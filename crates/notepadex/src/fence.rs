@@ -6,9 +6,9 @@
 //! opens more folders to all of them. The choices are in `fence.json` in
 //! this computer's settings folder, never in a synced one.
 //!
-//! Not fenced in: what the user starts by hand (terminals, tasks, tests,
-//! the debugger), formatters, and programs on servers, in WSL and in dev
-//! containers.
+//! A project's own code has a fence of its own (crate::restricted). Not
+//! fenced in: terminals, notebooks, and programs on servers, in WSL and in
+//! dev containers.
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
 use crate::app::App;
@@ -102,7 +102,9 @@ pub fn start() {
         return;
     }
     let mut read: Vec<PathBuf> = nex_ext::Store::default_root().into_iter().collect();
-    read.extend(crate::lsp::config_dir().map(|d| d.join("lsp-servers")));
+    for tools in ["lsp-servers", "debug-adapters"] {
+        read.extend(crate::lsp::config_dir().map(|d| d.join(tools)));
+    }
     read.extend(
         std::env::current_exe()
             .ok()
@@ -346,6 +348,7 @@ fn contents(ui: &mut egui::Ui, s: &mut Settings) -> bool {
                     Kind::Agent => "agent",
                     Kind::Mcp => "MCP server",
                     Kind::Server => "language server",
+                    Kind::Code => "project",
                 };
                 let mut on = s.fenced.contains(kind) && !s.outside.contains(k);
                 let tick = ui.add_enabled(

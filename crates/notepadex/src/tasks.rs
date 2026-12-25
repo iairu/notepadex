@@ -131,6 +131,8 @@ pub struct Resolved {
     pub args: Vec<String>,
     pub env: Vec<(String, String)>,
     pub cwd: Option<PathBuf>,
+    /// The project it was filled in for, which may not be where it runs.
+    pub project: Option<PathBuf>,
     pub use_new_terminal: bool,
     pub allow_concurrent_runs: bool,
     pub reveal: Reveal,
@@ -509,12 +511,13 @@ pub fn substitute(s: &str, vars: &Context) -> Option<String> {
 /// value. The working folder defaults to the project's root, else the
 /// document's folder.
 pub fn resolve(def: &TaskDef, vars: &Context) -> Option<Resolved> {
+    let project = vars
+        .get("ZED_WORKTREE_ROOT")
+        .or_else(|| vars.get("ZED_DIRNAME"))
+        .map(PathBuf::from);
     let cwd = match &def.cwd {
         Some(c) => Some(PathBuf::from(substitute(c, vars)?)),
-        None => vars
-            .get("ZED_WORKTREE_ROOT")
-            .or_else(|| vars.get("ZED_DIRNAME"))
-            .map(PathBuf::from),
+        None => project.clone(),
     };
     let mut problem_matcher = def.problem_matcher.clone();
     matcher_folders(&mut problem_matcher, &|d| substitute(d, vars));
@@ -532,6 +535,7 @@ pub fn resolve(def: &TaskDef, vars: &Context) -> Option<Resolved> {
             .map(|(k, v)| Some((k.clone(), substitute(v, vars)?)))
             .collect::<Option<_>>()?,
         cwd,
+        project,
         use_new_terminal: def.use_new_terminal,
         allow_concurrent_runs: def.allow_concurrent_runs,
         reveal: def.reveal,
@@ -1711,6 +1715,19 @@ fn start(app: &mut App, ctx: &egui::Context, run: u64, task: &Resolved) -> Resul
         program = crate::terminal::remote_argv(&server, &script);
         (cwd, env) = (None, Vec::new());
     }
+    let places = [task.project.as_deref(), cwd.as_deref()];
+    let places: Vec<&Path> = places.into_iter().flatten().collect();
+    // (one that runs on a server does not run here)
+    let limits = match &cwd {
+        Some(_) => {
+            let tools = match &task.project {
+                Some(p) => crate::toolchains::activated(app, p),
+                None => Vec::new(),
+            };
+            crate::restricted::limits(app, &places, &tools)?
+        }
+        None => None,
+    };
     let (id, new) = crate::terminal::spawn_task(
         app,
         ctx,
@@ -1719,6 +1736,7 @@ fn start(app: &mut App, ctx: &egui::Context, run: u64, task: &Resolved) -> Resul
         program,
         cwd,
         env,
+        limits,
         task.reveal,
         task.hide,
         task.use_new_terminal,

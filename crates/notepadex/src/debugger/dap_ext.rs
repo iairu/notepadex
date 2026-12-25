@@ -345,10 +345,12 @@ pub fn task_def(t: &nex_ext_host::TaskTemplate) -> crate::tasks::TaskDef {
 /// Runs a build task to its end, with the variables `activated` of the
 /// project's toolchains where it has none of its own. `Err` with the end of its output when it
 /// fails. `there`: the server it runs on, and the project's folder there.
+/// `limits`: what it may open here (crate::restricted).
 pub fn run_build(
     task: &crate::tasks::Resolved,
     activated: &[(String, String)],
     there: Option<&(nex_core::ssh::Server, String)>,
+    limits: Option<&nex_fence::Limits>,
 ) -> Result<(), String> {
     if let Some((server, dir)) = there {
         let cwd = task.cwd.as_ref().map(|c| c.to_string_lossy());
@@ -371,7 +373,10 @@ pub fn run_build(
     let windows = cfg!(windows);
     let argv = crate::tasks::argv(task, windows);
     let (program, args) = argv.split_first().ok_or("the build task is empty")?;
-    let mut cmd = std::process::Command::new(program);
+    let mut cmd = match limits {
+        Some(l) => l.command(Path::new(program))?,
+        None => std::process::Command::new(program),
+    };
     cmd.args(args)
         .envs(activated.iter().chain(&task.env).map(|(k, v)| (k, v)))
         .stdin(std::process::Stdio::null());

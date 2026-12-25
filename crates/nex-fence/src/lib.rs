@@ -16,6 +16,11 @@
 //! programs do for them over a socket is not covered.
 //!
 //! Nothing is fenced until the application calls [`configure`] and [`set`].
+//!
+//! A project's own code (its tasks, tests...) runs inside a narrower fence,
+//! [`Limits`]: such a program may mean harm, so what the project's files
+//! name is not opened, and it gets none of the keys in the environment. It
+//! is also kept from the services that start programs for whoever asks.
 
 mod places;
 mod rules;
@@ -28,6 +33,7 @@ mod macos;
 #[cfg(windows)]
 mod windows;
 
+pub use places::is_tool;
 use rules::{Access, Rules};
 
 use std::collections::BTreeSet;
@@ -44,9 +50,13 @@ pub enum Kind {
     Mcp,
     /// A language server.
     Server,
+    /// A project's own code ([`Limits`]), which the settings here say
+    /// nothing about.
+    Code,
 }
 
 impl Kind {
+    /// Those of the settings.
     pub const ALL: [Kind; 3] = [Kind::Agent, Kind::Mcp, Kind::Server];
 
     /// Its name in the settings.
@@ -55,6 +65,7 @@ impl Kind {
             Kind::Agent => "agents",
             Kind::Mcp => "mcpServers",
             Kind::Server => "languageServers",
+            Kind::Code => "projectCode",
         }
     }
 }
@@ -237,16 +248,130 @@ pub fn command(
     };
     let _ = std::fs::create_dir_all(&setup.data);
     let rules = places::rules(kind, id, program, needs, &setup, &folders);
-    fence(program, &rules, &setup.data)
+    fence(program, &rules, &setup.data, false)
 }
 
-/// A command that runs `program` with exactly these rules.
-#[cfg_attr(not(windows), allow(unused_variables))]
-fn fence(program: &Path, rules: &Rules, data: &Path) -> Result<Command, String> {
+/// What a project's own code may open, besides the system and the tools.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Limits {
+    /// The project's folders.
+    pub projects: Vec<PathBuf>,
+    /// What the user opened to it.
+    pub folders: Vec<Folder>,
+    /// Variables that name tools (`PATH`, `VIRTUAL_ENV`). Only such as the
+    /// user chose: what they name is opened.
+    pub tools: Vec<(String, String)>,
+}
+
+impl Limits {
+    /// A command that runs `program` inside the fence, or why it cannot: it
+    /// is never run without.
+    pub fn command(&self, program: &Path) -> Result<Command, String> {
+        support().map_err(|e| format!("It cannot run restricted. {e}"))?;
+        let setup = state().setup.clone();
+        let setup = setup.ok_or("It cannot run restricted: not configured.")?;
+        let _ = std::fs::create_dir_all(&setup.data);
+        let needs = Needs {
+            write: self.projects.clone(),
+            tools: self.tools.clone(),
+            ..Default::default()
+        };
+        let rules = places::rules(Kind::Code, "", program, &needs, &setup, &self.folders);
+        let mut cmd = fence(program, &rules, &setup.data, true)?;
+        for (name, _) in std::env::vars_os() {
+            if name.to_str().is_none_or(is_secret) {
+                cmd.env_remove(name);
+            }
+        }
+        Ok(cmd)
+    }
+}
+
+/// Has `cmd` run in the terminal `tty`, which is its own then.
+#[cfg(unix)]
+pub fn in_terminal(cmd: &mut Command, tty: &Path) -> std::io::Result<()> {
+    use std::os::unix::fs::OpenOptionsExt;
+    use std::os::unix::process::CommandExt;
+    let tty = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .custom_flags(libc::O_NOCTTY)
+        .open(tty)?;
+    cmd.stdin(tty.try_clone()?)
+        .stdout(tty.try_clone()?)
+        .stderr(tty);
+    // SAFETY: between fork and exec only plain system calls are made.
+    unsafe {
+        cmd.pre_exec(|| {
+            for signal in [
+                libc::SIGCHLD,
+                libc::SIGHUP,
+                libc::SIGINT,
+                libc::SIGQUIT,
+                libc::SIGTERM,
+                libc::SIGALRM,
+            ] {
+                libc::signal(signal, libc::SIG_DFL);
+            }
+            if libc::setsid() == -1 || libc::ioctl(0, libc::TIOCSCTTY as _, 0) == -1 {
+                return Err(std::io::Error::last_os_error());
+            }
+            Ok(())
+        });
+    }
+    Ok(())
+}
+
+/// Whether variable `name` is likely to hold a key or a password.
+fn is_secret(name: &str) -> bool {
+    let name = name.to_ascii_uppercase();
+    [
+        "TOKEN",
+        "SECRET",
+        "PASSWORD",
+        "PASSWD",
+        "PASSPHRASE",
+        "APIKEY",
+        "API_KEY",
+        "ACCESS_KEY",
+        "ACCESS_KEY_ID",
+        "PRIVATE_KEY",
+        "SECRET_KEY",
+        "CREDENTIALS",
+        "_PAT",
+        "_AUTH",
+    ]
+    .iter()
+    .any(|end| name.ends_with(end))
+}
+
+/// The folder for temporary files that both NotepadEX and the fenced
+/// programs open: on Windows theirs is another than the user's.
+pub fn temp() -> PathBuf {
+    match data() {
+        Some(d) if cfg!(windows) => d.join("temp"),
+        _ => std::env::temp_dir(),
+    }
+}
+
+/// Whether a project's code is also kept from what starts programs for
+/// others: the desktop's services, Docker, other terminals. Some Linux
+/// systems do not let programs do that.
+pub fn services_closed() -> bool {
     #[cfg(target_os = "linux")]
-    let mut cmd = linux::command(program, rules)?;
+    return linux::hides();
+    #[cfg(not(target_os = "linux"))]
+    true
+}
+
+/// A command that runs `program` with exactly these rules. `hostile`: it is
+/// a project's own code.
+#[allow(unused_variables)]
+fn fence(program: &Path, rules: &Rules, data: &Path, hostile: bool) -> Result<Command, String> {
+    #[cfg(target_os = "linux")]
+    let mut cmd = linux::command(program, rules, hostile)?;
     #[cfg(target_os = "macos")]
-    let mut cmd = macos::command(program, rules);
+    let mut cmd = macos::command(program, rules, hostile);
     #[cfg(windows)]
     let mut cmd = windows::command(program, rules, data)?;
     #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
@@ -256,4 +381,24 @@ fn fence(program: &Path, rules: &Rules, data: &Path) -> Result<Command, String> 
     cmd.env_remove("SSH_AUTH_SOCK")
         .env_remove("DBUS_SESSION_BUS_ADDRESS");
     Ok(cmd)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn variables_with_keys() {
+        for name in [
+            "GITHUB_TOKEN",
+            "AWS_ACCESS_KEY_ID",
+            "OPENAI_API_KEY",
+            "db_password",
+        ] {
+            assert!(is_secret(name), "{name}");
+        }
+        for name in ["PATH", "HOME", "KEYBOARD", "npm_config_cache", "XAUTHORITY"] {
+            assert!(!is_secret(name), "{name}");
+        }
+    }
 }

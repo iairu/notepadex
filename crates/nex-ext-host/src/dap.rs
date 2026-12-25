@@ -50,6 +50,17 @@ pub struct AdapterStart {
     /// and the address are that server's then, and so are the paths in the
     /// session's configuration.
     pub server: Option<Server>,
+    /// What the adapter, and the program it debugs, may open on this
+    /// computer; everything without.
+    pub limits: Option<nex_fence::Limits>,
+}
+
+/// `program`, within `limits` when there are some.
+fn process(program: &Path, limits: Option<&nex_fence::Limits>) -> Result<Process, String> {
+    match limits {
+        Some(l) => l.command(program),
+        None => Ok(Process::new(program)),
+    }
 }
 
 /// A debug session to start.
@@ -410,7 +421,7 @@ impl Connection {
         }
         let mut child = None;
         if let Some(program) = &start.program {
-            let mut cmd = Process::new(program);
+            let mut cmd = process(program, start.limits.as_ref())?;
             cmd.args(&start.args)
                 .envs(start.env.iter().map(|(k, v)| (k, v)))
                 .stdin(Stdio::piped())
@@ -1612,7 +1623,7 @@ fn run(
                                 json!({"processId": pid})
                             })
                         }
-                        None => run_in_terminal(&args),
+                        None => run_in_terminal(&args, start.adapter.limits.as_ref()),
                     },
                     "startDebugging" => {
                         let mut adapter = start.adapter.clone();
@@ -1823,7 +1834,8 @@ fn run(
 }
 
 /// `runInTerminal`: NotepadEX has no terminal; the program runs on its own.
-fn run_in_terminal(args: &Value) -> Result<Value, String> {
+/// The adapter asks for it, so it gets no more than the adapter.
+fn run_in_terminal(args: &Value, limits: Option<&nex_fence::Limits>) -> Result<Value, String> {
     let argv: Vec<String> = args["args"]
         .as_array()
         .map(|a| {
@@ -1833,7 +1845,7 @@ fn run_in_terminal(args: &Value) -> Result<Value, String> {
         })
         .unwrap_or_default();
     let (program, rest) = argv.split_first().ok_or("no program")?;
-    let mut cmd = Process::new(program);
+    let mut cmd = process(Path::new(program), limits)?;
     cmd.args(rest);
     if let Some(cwd) = args["cwd"].as_str().filter(|c| !c.is_empty()) {
         cmd.current_dir(cwd);

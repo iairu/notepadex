@@ -15,11 +15,28 @@ pub fn support() -> Result<(), String> {
     Ok(())
 }
 
-pub fn command(program: &Path, rules: &Rules) -> Command {
+pub fn command(program: &Path, rules: &Rules, hostile: bool) -> Command {
+    let mut profile = profile(rules);
+    if hostile {
+        profile.push_str(SERVICES);
+    }
     let mut cmd = Command::new(PROGRAM);
-    cmd.arg("-p").arg(profile(rules)).arg(program);
+    cmd.arg("-p").arg(profile).arg(program);
     cmd
 }
+
+/// Closes what starts programs for others: launchd, `open`, Docker, the
+/// keys of ssh-agent and other terminals.
+const SERVICES: &str = r##"(deny job-creation)
+(deny lsopen)
+(deny network-outbound
+    (literal "/private/var/run/docker.sock")
+    (regex #"/\.docker/")
+    (regex #"/\.colima/")
+    (regex #"/\.orbstack/")
+    (regex #"^/private/tmp/com\.apple\.launchd\.")
+    (regex #"^/private/tmp/tmux-"))
+"##;
 
 fn profile(rules: &Rules) -> String {
     // (events would let it ask the Finder for files)

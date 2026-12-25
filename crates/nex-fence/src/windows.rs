@@ -28,6 +28,7 @@
 //! token. All use the same pipes, and end together.
 
 mod account;
+mod terminal;
 
 use crate::{Access, Rules};
 use serde_json::{json, Value};
@@ -718,15 +719,23 @@ fn changes(spec: &Value, temp: &Path) -> Vec<(OsString, OsString)> {
 
 /// How a program is started with this process's pipes.
 fn startup() -> STARTUPINFOW {
+    // SAFETY: plain calls.
+    let own =
+        [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE].map(|n| unsafe { GetStdHandle(n) });
+    startup_with(own)
+}
+
+/// How a program is started with these as its input, output and errors.
+fn startup_with([input, output, errors]: [HANDLE; 3]) -> STARTUPINFOW {
     // SAFETY: a structure of numbers and pointers, for which 0 is fine.
     let mut s: STARTUPINFOW = unsafe { std::mem::zeroed() };
     s.cb = size_of::<STARTUPINFOW>() as u32;
     s.dwFlags = STARTF_USESTDHANDLES;
     // SAFETY: plain calls; a handle that is none is left alone.
     unsafe {
-        s.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
-        s.hStdOutput = GetStdHandle(STD_OUTPUT_HANDLE);
-        s.hStdError = GetStdHandle(STD_ERROR_HANDLE);
+        s.hStdInput = input;
+        s.hStdOutput = output;
+        s.hStdError = errors;
         for h in [s.hStdInput, s.hStdOutput, s.hStdError] {
             SetHandleInformation(h, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
         }
@@ -868,7 +877,10 @@ fn outer(args: &[OsString]) -> Result<u32, String> {
         .map(|n| &groups[n])
         .collect();
     let args: Option<Vec<&str>> = args.iter().map(|a| a.to_str()).collect();
+    // a program of another user cannot use this one's console
+    let terminal = terminal::Outer::new()?;
     let spec = json!({
+        "terminal": terminal.as_ref().map(|t| t.size()),
         "program": program.to_str().ok_or("its path has letters that are none")?,
         "args": args.ok_or("its arguments have letters that are none")?,
         "folder": std::env::current_dir().ok().and_then(|d| d.to_str().map(str::to_string)),
@@ -885,6 +897,10 @@ fn outer(args: &[OsString]) -> Result<u32, String> {
     let variables = variables(changes(&spec, &plain(&temp)));
     // a folder that the account can open; the wanted one comes later
     let root = wide(&system_root());
+    let startup = match &terminal {
+        Some(t) => startup_with(t.handles()),
+        None => startup(),
+    };
     // SAFETY: the structures are zeroed as documented, and every pointer
     // lives through its call.
     let process = unsafe {
@@ -899,7 +915,7 @@ fn outer(args: &[OsString]) -> Result<u32, String> {
             CREATE_SUSPENDED | CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT,
             variables.as_ptr().cast(),
             root.as_ptr(),
-            &startup(),
+            &startup,
             from_mut(&mut process),
         );
         if ok == 0 {
@@ -913,7 +929,12 @@ fn outer(args: &[OsString]) -> Result<u32, String> {
         unsafe { TerminateProcess(process.hProcess, 1) };
         return Err(e);
     }
+    let relay = terminal.map(terminal::Outer::start);
     let code = wait(process);
+    if let Some(relay) = relay {
+        // the last of what it wrote
+        let _ = relay.join();
+    }
     drop(held);
     code
 }
@@ -942,6 +963,10 @@ fn inner() -> Result<u32, String> {
     let (exe, mut line) = command_line(&program, &args)?;
     let exe = wide(exe.as_os_str());
     let folder = spec["folder"].as_str().map(|f| wide(OsStr::new(f)));
+    if let Some(size) = terminal::given_size(&spec["terminal"]) {
+        return terminal::run(size, &token, &exe, &mut line, folder.as_deref())
+            .map_err(|e| format!("{}: {e}", program.display()));
+    }
     // SAFETY: the structures are zeroed as documented, and every pointer
     // lives through its call.
     let process = unsafe {

@@ -486,6 +486,20 @@ fn next(app: &mut App, ctx: &egui::Context, on_save: bool) {
         _ => String::new(),
     };
     let env = crate::toolchains::activated(app, &s.dir);
+    let limits = if elsewhere(&s.dir) {
+        Ok(None)
+    } else {
+        crate::restricted::limits(app, &[&s.dir], &env)
+    };
+    let limits = match limits {
+        Ok(l) => l,
+        Err(e) => {
+            app.tests.queue.clear();
+            app.tests.problem = Some((e.into(), s.dir.clone()));
+            app.tests.changed();
+            return;
+        }
+    };
     let t = &mut app.tests;
     let Some(project) = t.project_mut(s.framework, &s.dir) else {
         return next(app, ctx, on_save);
@@ -502,6 +516,10 @@ fn next(app: &mut App, ctx: &egui::Context, on_save: bool) {
     let install = crate::lsp::config_dir().map(|d| d.join("debug-adapters"));
     let mut tools = Tools::new(python, install);
     tools.env = env;
+    if limits.is_some() {
+        t.add_log(crate::restricted::ABOUT);
+    }
+    tools.restrict(limits);
     tools.allowed = t.allowed.clone();
     let (tx, rx) = channel();
     let stop = Arc::new(AtomicBool::new(false));
