@@ -2890,11 +2890,18 @@ impl Document {
     /// EditorConfig's `trim_trailing_whitespace` (spaces and tabs at the
     /// ends of lines) and `insert_final_newline = true` (a line break after
     /// the last line), applied before saving as one undo step that keeps
-    /// the selections where they were. Returns whether the text changed.
-    pub fn tidy_for_save(&mut self, trim: bool, final_newline: bool) -> bool {
+    /// the selections where they were. `typing`: lines that have a caret
+    /// stay as they are. Returns whether the text changed.
+    pub fn tidy_for_save(&mut self, trim: bool, final_newline: bool, typing: bool) -> bool {
+        let busy: HashSet<usize> = match typing {
+            true => (self.selections().iter())
+                .map(|s| self.line_of(s.caret))
+                .collect(),
+            false => HashSet::new(),
+        };
         let mut cuts: Vec<(usize, usize)> = Vec::new();
         if trim {
-            for line in 0..self.len_lines() {
+            for line in (0..self.len_lines()).filter(|l| !busy.contains(l)) {
                 let text = self.line_text(line);
                 let kept = text.trim_end_matches([' ', '\t']).chars().count();
                 let total = text.chars().count();
@@ -2904,7 +2911,8 @@ impl Document {
                 }
             }
         }
-        let add_break = final_newline && {
+        let last = self.len_lines().saturating_sub(1);
+        let add_break = final_newline && !busy.contains(&last) && {
             let len = self.len_chars();
             len > 0 && !matches!(self.slice(len - 1, len).as_str(), "\n" | "\r")
         };
@@ -3890,18 +3898,28 @@ mod tests {
     fn tidy_for_save_trims_and_ends_with_a_break() {
         let mut d = Document::from_bytes(b"a  \r\nbc\t \r\nd ");
         d.select(7, 7); // after "bc\t", inside the trailing whitespace
-        assert!(d.tidy_for_save(true, true));
+        assert!(d.tidy_for_save(true, true, false));
         assert_eq!(d.text(), "a\r\nbc\r\nd\r\n");
         assert_eq!(d.sel.caret, 5);
         assert!(d.undo());
         assert_eq!(d.text(), "a  \r\nbc\t \r\nd ");
         let mut d = Document::from_bytes(b"ok\n");
-        assert!(!d.tidy_for_save(true, true));
+        assert!(!d.tidy_for_save(true, true, false));
         let mut d = Document::new();
-        assert!(!d.tidy_for_save(true, true));
+        assert!(!d.tidy_for_save(true, true, false));
         let mut d = Document::from_bytes(b"x\ry ");
-        assert!(d.tidy_for_save(false, true));
+        assert!(d.tidy_for_save(false, true, false));
         assert_eq!(d.text(), "x\ry \r");
+        // while typing, the lines with a caret stay
+        let mut d = Document::from_bytes(b"a \nb \nc ");
+        d.select(3, 5);
+        assert!(d.tidy_for_save(true, true, true));
+        assert_eq!(d.text(), "a\nb \nc\n");
+        let mut d = Document::from_bytes(b"a \nb ");
+        d.select(5, 5);
+        assert!(d.tidy_for_save(true, true, true));
+        assert_eq!((d.text().as_str(), d.sel.caret), ("a\nb ", 4));
+        assert!(!d.tidy_for_save(true, true, true));
     }
 
     #[test]
