@@ -1044,8 +1044,9 @@ mod tests {
         p.write("a.txt", "a needle");
         let first = SearchIndex::new(p.store());
         first.set_roots(&[p.root()]);
-        let saved = || std::fs::read_dir(p.store()).is_ok_and(|d| d.count() == 1);
-        wait("saved", saved);
+        // (by its name: a file next to it is written first)
+        let file = stored(&p.store(), &first.0.shared.folders()[0]);
+        wait("saved", || file.exists());
         drop(first);
         let shared = Shared::default();
         let index = SearchIndex(Arc::new(Inner {
