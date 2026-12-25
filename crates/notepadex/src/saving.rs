@@ -159,8 +159,9 @@ mod desktop {
     /// `held`. None: it is written.
     fn changed(content: &FileContent, path: &Path, held: Stamp) -> Option<Outcome> {
         let now = crate::app::file_stamp(path);
-        // (a file that is gone is written again)
-        let (_, size) = now.filter(|_| now != held)?;
+        // (a file that is gone is written again, and writing over a folder
+        // fails)
+        let (_, size) = now.filter(|_| now != held && !path.is_dir())?;
         let there = (size <= MAX_READ).then(|| nex_core::fs::read(path).ok());
         let there = there.flatten();
         if there.is_some() && content.to_bytes().ok() == there {

@@ -19,6 +19,7 @@
 mod change;
 mod content;
 mod look;
+pub mod reader;
 mod review;
 mod side;
 #[cfg(test)]
@@ -27,22 +28,15 @@ mod write;
 
 use crate::app::App;
 use crate::scroll_menu::ResponseExt as _;
-use content::{pdf_string, Entry, Extras, Goal, Note, Places};
+use content::{Extras, Goal, Note};
 use egui::{pos2, vec2, Color32, Rect, Sense, Stroke, Ui};
-use hayro::hayro_interpret::font::GlyphRun;
-use hayro::hayro_interpret::{
-    interpret_page, BlendMode, ClipPath, Context, Device, DrawMode, DrawProps, Image,
-    ImageDrawProps, InterpreterCache, InterpreterSettings, SoftMask, TransformExt,
-};
 use hayro::hayro_syntax::object::ObjectIdentifier;
-use hayro::hayro_syntax::Pdf;
-use hayro::kurbo::{BezPath, Point};
 use look::Markup;
+use reader::Doc;
 use review::{Card, Edit, Subject, Tool, Typing};
 use side::{Picked, Side};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-use std::sync::Arc;
 
 pub const CMD_PDF_VIEWER: i32 = 900_850;
 pub const CMD_PDF_AS_TEXT: i32 = 900_851;
@@ -286,186 +280,11 @@ impl PageText {
     }
 }
 
-/// Collects the characters a page draws.
-struct TextDevice {
-    runs: Vec<Vec<(String, Point, egui::Vec2, egui::Vec2)>>,
-}
-
-impl<'a> Device<'a> for TextDevice {
-    fn draw_path(&mut self, _: &BezPath, _: DrawProps<'a>, _: &DrawMode) {}
-    fn push_clip_path(&mut self, _: &ClipPath) {}
-    fn push_transparency_group(
-        &mut self,
-        _: f32,
-        _: Option<SoftMask<'a>>,
-        _: BlendMode,
-        _: bool,
-        _: bool,
-    ) {
-    }
-    fn draw_glyph_run(&mut self, run: &GlyphRun<'_, 'a>, props: DrawProps<'a>, _: &DrawMode) {
-        let mut out = Vec::new();
-        for g in run.glyphs() {
-            let Some(text) = g.as_unicode().map(|u| match u {
-                hayro::hayro_interpret::hayro_cmap::BfString::Char(c) => c.to_string(),
-                hayro::hayro_interpret::hayro_cmap::BfString::String(s) => s,
-            }) else {
-                continue;
-            };
-            if text.chars().all(|c| c.is_control()) {
-                continue;
-            }
-            // glyph space: 1000 units to the em
-            let t = props.transform * g.transform();
-            let o = t * Point::ZERO;
-            let x = t * Point::new(1000.0, 0.0);
-            let y = t * Point::new(0.0, 1000.0);
-            out.push((
-                text,
-                o,
-                vec2((x.x - o.x) as f32, (x.y - o.y) as f32),
-                vec2((y.x - o.x) as f32, (y.y - o.y) as f32),
-            ));
-        }
-        if !out.is_empty() {
-            self.runs.push(out);
-        }
-    }
-    fn draw_image(&mut self, _: Image<'a, '_>, _: ImageDrawProps<'a>) {}
-    fn pop_clip(&mut self) {}
-    fn pop_transparency_group(&mut self) {}
-}
-
-fn interpreter_settings() -> InterpreterSettings {
-    InterpreterSettings::default()
-}
-
-/// The text of page `index`, with where each character is.
-pub fn page_text(pdf: &Pdf, index: usize) -> PageText {
-    let Some(page) = pdf.pages().get(index) else {
-        return PageText::default();
-    };
-    let (w, h) = page.render_dimensions();
-    let cache = InterpreterCache::new();
-    let mut ctx = Context::new(
-        page.initial_transform(true).to_kurbo(),
-        hayro::kurbo::Rect::new(0.0, 0.0, w as f64, h as f64),
-        &cache,
-        page.xref(),
-        interpreter_settings(),
-    );
-    let mut dev = TextDevice { runs: Vec::new() };
-    // (hayro fails on some damaged files: the page has the text until there)
-    nex_core::panics::quietly(|| interpret_page(page, &mut ctx, &mut dev));
-    glyphs_of(dev.runs)
-}
-
-/// Lays out the characters drawn: their boxes, and the spaces and line
-/// breaks between them.
-fn glyphs_of(runs: Vec<Vec<(String, Point, egui::Vec2, egui::Vec2)>>) -> PageText {
-    let mut glyphs: Vec<Glyph> = Vec::new();
-    // the previous glyph: its origin, advance direction (unit), em size
-    let mut prev: Option<(egui::Pos2, egui::Vec2, egui::Vec2, f32)> = None;
-    for run in runs {
-        for (i, (text, o, ex, ey)) in run.iter().enumerate() {
-            let o = pos2(o.x as f32, o.y as f32);
-            let em = ex.length().max(0.1);
-            let dir = *ex / em;
-            // the advance: to the next glyph of the run, if it is near
-            let adv = run
-                .get(i + 1)
-                .map(|n| (pos2(n.1.x as f32, n.1.y as f32) - o).dot(dir))
-                .filter(|a| *a > 0.0 && *a < em * 1.5)
-                .unwrap_or(em * 0.5 * text.chars().count().max(1) as f32);
-            // up the page: 0.8 em above the baseline, 0.2 below
-            let up = *ey / ey.length().max(0.1) * em;
-            let up = if ey.length() < 0.1 {
-                vec2(0.0, -em)
-            } else {
-                up
-            };
-            let a = o + up * 0.8;
-            let b = o - up * 0.2;
-            let pts = [a, b, a + dir * adv, b + dir * adv];
-            let rect = Rect::from_points(&pts);
-            let before = match prev {
-                None => "",
-                Some((po, pdir, pend, pem)) => {
-                    // distance across the line, and the gap along it
-                    let across = (o - po).dot(vec2(-pdir.y, pdir.x)).abs();
-                    let gap = (o - (po + pend)).dot(pdir);
-                    if across > pem.min(em) * 0.5 || gap < -pem * 2.0 {
-                        "\n"
-                    } else if gap > pem.min(em) * 0.15
-                        && !text.starts_with(' ')
-                        && !glyphs.last().is_some_and(|g| g.text.ends_with(' '))
-                    {
-                        " "
-                    } else {
-                        ""
-                    }
-                }
-            };
-            prev = Some((o, dir, dir * adv, em));
-            glyphs.push(Glyph {
-                text: text.clone(),
-                rect,
-                before,
-            });
-        }
-    }
-    PageText::new(glyphs)
-}
-
-/// Draws page `index` at `scale` pixels per PDF point, on white.
-pub fn render_page(pdf: &Pdf, index: usize, scale: f32) -> Option<egui::ColorImage> {
-    let page = pdf.pages().get(index)?;
-    let (w, h) = page.render_dimensions();
-    let longest = w.max(h).max(1.0);
-    let scale = scale.min(MAX_SIDE as f32 / longest).max(0.01);
-    // (hayro fails on some damaged files)
-    let pix = nex_core::panics::quietly(|| {
-        hayro::render(
-            page,
-            &hayro::RenderCache::new(),
-            &interpreter_settings(),
-            &hayro::RenderSettings::default(),
-            &hayro::PixmapSettings {
-                x_scale: scale,
-                y_scale: scale,
-                bg_color: hayro::vello_cpu::color::palette::css::WHITE,
-            },
-        )
-    })?;
-    let size = [pix.width() as usize, pix.height() as usize];
-    if size[0] == 0 || size[1] == 0 {
-        return None;
-    }
-    Some(egui::ColorImage::from_rgba_premultiplied(
-        size,
-        pix.data_as_u8_slice(),
-    ))
-}
-
 /// A page's picture.
 struct Rendered {
     texture: egui::TextureHandle,
     /// Pixels per PDF point.
     scale: f32,
-}
-
-/// An open PDF file.
-struct Doc {
-    pdf: Arc<Pdf>,
-    /// Each page's size in PDF points, as shown (rotation applied).
-    sizes: Vec<(f32, f32)>,
-    bytes: usize,
-    title: Option<String>,
-    version: String,
-    places: Places,
-    outline: Vec<Entry>,
-    /// The file asks for its table of contents to be shown.
-    wants_outline: bool,
 }
 
 /// A page drawn: its number, scale and picture.
@@ -496,6 +315,8 @@ struct View {
     pages: HashMap<usize, Rendered>,
     /// Pages being drawn (desktop: on other threads), with their scale.
     pending: HashMap<usize, f32>,
+    /// Pages that could not be drawn.
+    unreadable: HashSet<usize>,
     #[cfg(not(target_arch = "wasm32"))]
     done: (
         std::sync::mpsc::Sender<Drawn>,
@@ -540,6 +361,19 @@ struct View {
     exact: bool,
 }
 
+/// A file that is being opened, of a revision of the document.
+struct Opening {
+    revision: u64,
+    doc: std::sync::mpsc::Receiver<Result<Doc, String>>,
+}
+
+/// How long the window waits for a file to open before it says that it does.
+#[cfg(not(target_arch = "wasm32"))]
+const PATIENCE: std::time::Duration = match cfg!(test) {
+    true => std::time::Duration::from_secs(60),
+    false => std::time::Duration::from_millis(250),
+};
+
 /// The viewer's state: on or off, the tabs shown as text, and each tab's
 /// document.
 pub struct Pdfs {
@@ -547,6 +381,8 @@ pub struct Pdfs {
     pub enabled: bool,
     pub as_text: HashSet<u64>,
     views: HashMap<u64, View>,
+    /// Those being opened.
+    opening: HashMap<u64, Opening>,
     /// Whether the panel with the contents and the comments is open. None:
     /// where the file asks for it.
     pub sidebar: Option<bool>,
@@ -562,6 +398,7 @@ impl Default for Pdfs {
             enabled: true,
             as_text: HashSet::new(),
             views: HashMap::new(),
+            opening: HashMap::new(),
             sidebar: None,
             side: Side::Contents,
             side_width: 230.0,
@@ -598,43 +435,35 @@ fn bytes_of(app: &App, index: usize) -> Vec<u8> {
     doc.to_bytes()
 }
 
-/// Reads a PDF file.
-fn open(bytes: Vec<u8>) -> Result<Doc, String> {
-    let len = bytes.len();
-    let pdf = Pdf::new(bytes).map_err(|e| match e {
-        hayro::hayro_syntax::LoadPdfError::Decryption(_) => {
-            "the file is protected by a password".to_string()
-        }
-        _ => "it is not a PDF file, or it is damaged".to_string(),
-    })?;
-    let sizes: Vec<(f32, f32)> = pdf.pages().iter().map(|p| p.render_dimensions()).collect();
-    if sizes.is_empty() {
-        return Err("it has no pages".into());
+/// The file of tab `index`, opened at once, or on a thread when it takes
+/// longer: None until then.
+fn opened(app: &mut App, index: usize, id: u64, rev: u64) -> Option<Result<Doc, String>> {
+    let known = app.pdfs.opening.get(&id);
+    let new = known.is_none_or(|o| o.revision != rev);
+    if new {
+        let (send, doc) = std::sync::mpsc::channel();
+        let bytes = bytes_of(app, index);
+        let work = move || {
+            let _ = send.send(Doc::open(bytes));
+        };
+        #[cfg(target_arch = "wasm32")]
+        work();
+        #[cfg(not(target_arch = "wasm32"))]
+        std::thread::spawn(work);
+        app.pdfs.opening.insert(id, Opening { revision: rev, doc });
     }
-    let title = pdf
-        .metadata()
-        .title
-        .as_deref()
-        .map(pdf_string)
-        .filter(|t| !t.trim().is_empty());
-    let version = format!("{:?}", pdf.version())
-        .trim_start_matches("Pdf")
-        .to_string();
-    let version = match version.len() {
-        2 => format!("{}.{}", &version[..1], &version[1..]),
-        _ => version,
+    let doc = &app.pdfs.opening[&id].doc;
+    #[cfg(not(target_arch = "wasm32"))]
+    let doc = match new {
+        true => doc.recv_timeout(PATIENCE).ok(),
+        false => doc.try_recv().ok(),
     };
-    let places = Places::new(&pdf);
-    Ok(Doc {
-        outline: content::outline(&pdf, &places),
-        wants_outline: content::wants_outline(&pdf),
-        places,
-        pdf: Arc::new(pdf),
-        sizes,
-        bytes: len,
-        title,
-        version,
-    })
+    #[cfg(target_arch = "wasm32")]
+    let doc = doc.try_recv().ok();
+    if doc.is_some() {
+        app.pdfs.opening.remove(&id);
+    }
+    doc
 }
 
 fn ensure(app: &mut App, index: usize) {
@@ -643,7 +472,9 @@ fn ensure(app: &mut App, index: usize) {
     if app.pdfs.views.get(&id).is_some_and(|v| v.revision == rev) {
         return;
     }
-    let doc = open(bytes_of(app, index));
+    let Some(doc) = opened(app, index, id, rev) else {
+        return;
+    };
     let mut old = app.pdfs.views.remove(&id);
     if let (Some(v), Ok(new)) = (&mut old, &doc) {
         if v.page_count() == new.sizes.len() {
@@ -675,6 +506,7 @@ fn ensure(app: &mut App, index: usize) {
             resolved: 1.0,
             pages: HashMap::new(),
             pending: HashMap::new(),
+            unreadable: HashSet::new(),
             #[cfg(not(target_arch = "wasm32"))]
             done: std::sync::mpsc::channel(),
             text: (0..pages).map(|_| None).collect(),
@@ -740,6 +572,7 @@ impl View {
         // the old pictures show until the new ones are there, and those
         // being drawn come too late
         self.pending.clear();
+        self.unreadable.clear();
         #[cfg(not(target_arch = "wasm32"))]
         {
             self.done = std::sync::mpsc::channel();
@@ -773,9 +606,7 @@ impl View {
         let Ok(doc) = &self.doc else {
             return;
         };
-        self.extras
-            .entry(i)
-            .or_insert_with(|| content::extras(&doc.pdf, &doc.places, i));
+        self.extras.entry(i).or_insert_with(|| doc.extras(i));
     }
 
     /// Goes on reading the pages for the list of comments, for a moment;
@@ -952,7 +783,7 @@ impl View {
             return;
         };
         if i < self.text.len() && self.text[i].is_none() {
-            self.text[i] = Some(page_text(&doc.pdf, i));
+            self.text[i] = Some(doc.text(i));
         }
     }
 
@@ -1185,13 +1016,16 @@ fn ready(app: &mut App, index: usize) -> Result<(), String> {
         return Err("the file is too large".into());
     }
     let v = app.pdfs.views.get_mut(&tab.id).ok_or("it is not open")?;
-    let pdf = &v.doc.as_ref().map_err(|e| e.clone())?.pdf;
+    if v.revision != tab.doc.revision() {
+        return Err("it is still being opened".into());
+    }
+    let file = v.doc.as_ref().map_err(|e| e.clone())?.data.clone();
     if v.exact {
         return Ok(());
     }
     // the document holds the file as text: not in every encoding are that
     // the same bytes again
-    let bytes = pdf.data().as_ref();
+    let bytes = &file[..];
     if tab.doc.to_bytes() != bytes {
         if tab.doc.is_dirty() {
             return Err("its text cannot hold it".into());
@@ -1221,9 +1055,10 @@ fn append(
     let tab = &mut app.tabs[index];
     let v = app.pdfs.views.get_mut(&tab.id).ok_or("it is not open")?;
     let old = v.doc.as_ref().map_err(|e| e.clone())?;
-    let mut bytes = old.pdf.data().as_ref().to_vec();
-    bytes.extend(added.as_bytes());
-    let new = open(bytes)?;
+    if !added.is_ascii() {
+        return Err("the change could not be written".into());
+    }
+    let new = old.with(added.as_bytes())?;
     if new.sizes != old.sizes {
         return Err("the file is damaged".into());
     }
@@ -1360,11 +1195,12 @@ pub fn checked(app: &App, id: i32) -> bool {
 
 /// Forgets the documents of closed tabs.
 pub fn frame(app: &mut App) {
-    if app.pdfs.views.is_empty() && app.pdfs.as_text.is_empty() {
+    if app.pdfs.views.is_empty() && app.pdfs.opening.is_empty() && app.pdfs.as_text.is_empty() {
         return;
     }
     let ids: HashSet<u64> = app.tabs.iter().map(|t| t.id).collect();
     app.pdfs.views.retain(|id, _| ids.contains(id));
+    app.pdfs.opening.retain(|id, _| ids.contains(id));
     app.pdfs.as_text.retain(|id| ids.contains(id));
 }
 
@@ -1380,11 +1216,11 @@ fn request(v: &mut View, ctx: &egui::Context, tab_id: u64, i: usize, scale: f32)
             return;
         }
         v.pending.insert(i, scale);
-        let pdf = doc.pdf.clone();
+        let doc = doc.clone();
         let tx = v.done.0.clone();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let img = render_page(&pdf, i, scale);
+            let img = doc.page(i, scale);
             let _ = tx.send((i, scale, img));
             ctx.request_repaint();
         });
@@ -1397,13 +1233,15 @@ fn request(v: &mut View, ctx: &egui::Context, tab_id: u64, i: usize, scale: f32)
             return;
         }
         v.pending.insert(i, scale);
-        if let Some(img) = render_page(&doc.pdf, i, scale) {
+        if let Some(img) = doc.page(i, scale) {
             let texture = ctx.load_texture(
                 format!("pdf-{tab_id}-{i}"),
                 img,
                 egui::TextureOptions::LINEAR,
             );
             v.pages.insert(i, Rendered { texture, scale });
+        } else {
+            v.unreadable.insert(i);
         }
         ctx.request_repaint();
     }
@@ -1421,6 +1259,8 @@ fn receive(v: &mut View, ctx: &egui::Context, tab_id: u64) {
                 egui::TextureOptions::LINEAR,
             );
             v.pages.insert(i, Rendered { texture, scale });
+        } else {
+            v.unreadable.insert(i);
         }
     }
     #[cfg(target_arch = "wasm32")]
@@ -1505,7 +1345,19 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let ctx = ui.ctx().clone();
     let selection_color = t.selection.gamma_multiply(0.45);
     let match_color = Color32::from_rgba_unmultiplied(255, 200, 0, 90);
+    let opening = app.pdfs.opening.contains_key(&tab_id);
+    if opening {
+        // (looked for again)
+        ctx.request_repaint_after(std::time::Duration::from_millis(50));
+    }
     let Some(v) = app.pdfs.views.get_mut(&tab_id) else {
+        painter.text(
+            area.center(),
+            egui::Align2::CENTER_CENTER,
+            "Opening the PDF…",
+            egui::FontId::proportional(14.0),
+            t.dim_text,
+        );
         return;
     };
     receive(v, &ctx, tab_id);
@@ -1756,6 +1608,10 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 egui::FontId::proportional(14.0),
                 t.dim_text,
             );
+            if !opening && crate::apart::offer(ui, area) {
+                app.pdfs.views.clear();
+                ctx.request_repaint();
+            }
             return;
         }
         Ok(d) => d.sizes.clone(),
@@ -1839,10 +1695,14 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                     );
                 }
                 None => {
+                    let text = match v.unreadable.contains(&i) {
+                        true => format!("Page {} could not be drawn", i + 1),
+                        false => format!("Page {}", i + 1),
+                    };
                     painter.text(
                         page_rect.center(),
                         egui::Align2::CENTER_CENTER,
-                        format!("Page {}", i + 1),
+                        text,
                         egui::FontId::proportional(14.0),
                         Color32::GRAY,
                     );
@@ -1897,6 +1757,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 .is_some_and(|r| (r.scale - scale).abs() / scale < 0.02);
             if !fresh
                 && !v.pending.contains_key(&i)
+                && !v.unreadable.contains(&i)
                 && page_rect.intersects(viewport.translate(origin.to_vec2()))
             {
                 request(v, &ctx, tab_id, i, scale);

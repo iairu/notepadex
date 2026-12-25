@@ -525,9 +525,9 @@ fn same(a: &Path, b: &Path) -> bool {
     a == b
         || (nex_core::ssh::locate(a).is_none()
             && nex_core::ssh::locate(b).is_none()
-            && std::fs::canonicalize(a)
+            && nex_core::fs::canonicalize(a)
                 .ok()
-                .is_some_and(|a| std::fs::canonicalize(b).ok() == Some(a)))
+                .is_some_and(|a| nex_core::fs::canonicalize(b).ok() == Some(a)))
 }
 
 /// Opens the saved files that `there` finds a counterpart for in place of
@@ -574,8 +574,8 @@ fn opened(app: &mut App, ctx: &egui::Context, server: &Server, folder: &str) {
         // both are written alike: the server gave them (`host::look`)
         Some(_) => (from, Some(config)),
         None => (
-            std::fs::canonicalize(&local).unwrap_or(local),
-            std::fs::canonicalize(&config).ok(),
+            nex_core::fs::canonicalize(&local).unwrap_or(local),
+            nex_core::fs::canonicalize(&config).ok(),
         ),
     };
     let rel_config = config.and_then(|c| c.strip_prefix(&canonical).map(slashes).ok());

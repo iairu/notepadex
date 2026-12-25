@@ -401,20 +401,15 @@ fn read(ctx: &egui::Context, data: Arc<Vec<u8>>) -> Picture {
 
 /// The picture in the file `data`, no larger than a texture can be.
 fn decode(data: &[u8]) -> Option<egui::ColorImage> {
-    const MOST: u32 = 4096;
-    if nex_diagram::excalidraw::sniff(data) == "image/svg+xml" {
-        let tree = crate::md_images::parse_svg(data).ok()?;
-        let long = tree.size().width().max(tree.size().height()).max(1.0);
-        let scale = (1024.0 / long).clamp(2.0, 8.0).min(MOST as f32 / long);
-        return crate::md_images::rasterize_svg(&tree, scale).ok();
-    }
-    let mut image = image::load_from_memory(data).ok()?;
-    if image.width().max(image.height()) > MOST {
-        image = image.thumbnail(MOST, MOST);
-    }
-    let size = [image.width() as usize, image.height() as usize];
-    let pixels = image.into_rgba8().into_raw();
-    Some(egui::ColorImage::from_rgba_unmultiplied(size, &pixels))
+    use crate::apart::{picture, How, Scale};
+    let how = match nex_diagram::excalidraw::sniff(data) {
+        "image/svg+xml" => How::svg(Scale::Sharp {
+            side: 1024.0,
+            least: 2.0,
+        }),
+        _ => How::within(crate::md_images::MAX_SIDE),
+    };
+    Some(picture(data, how).ok()?.colours())
 }
 
 /// Lines on the screen, and whether each is closed.

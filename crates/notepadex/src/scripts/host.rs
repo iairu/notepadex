@@ -356,7 +356,7 @@ fn now(app: &mut App, ctx: &egui::Context, op: &str, args: &[Val]) -> Result<Val
             }
             app.open_path(&path);
             // not when it asks something first (a password, its size)
-            let path = std::fs::canonicalize(&path).unwrap_or(path);
+            let path = nex_core::fs::canonicalize(&path).unwrap_or(path);
             let path = nex_core::wsl::normalize(&path);
             match app.tabs.iter().find(|t| t.doc.path.as_ref() == Some(&path)) {
                 Some(t) => t.id.into(),

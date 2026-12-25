@@ -328,6 +328,10 @@ impl App {
             crate::restricted::run(self, ctx);
             return;
         }
+        if crate::publish::handles(id) {
+            crate::publish::run(self, ctx);
+            return;
+        }
         if id == crate::fence::CMD_ACCESS {
             crate::fence::run(self, ctx);
             return;
