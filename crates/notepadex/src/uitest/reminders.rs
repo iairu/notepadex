@@ -131,7 +131,10 @@ fn a_day() {
         notices::answer(&ctx, 4, Answer::Open);
         wait(&mut ui, 1);
         let doc = &ui.app().tab().doc;
-        assert_eq!(doc.path.as_ref(), Some(&file));
+        // (tabs have real paths: on Windows the temporary folder may have a
+        // short name)
+        let real = |p: &std::path::Path| nex_core::fs::canonicalize(p).unwrap();
+        assert_eq!(doc.path.as_deref().map(real), Some(real(&file)));
         assert!(doc
             .line_text(doc.line_of(doc.sel.caret))
             .contains("] Stand-up"));

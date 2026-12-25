@@ -51,6 +51,8 @@ fn save_over_a_zed_theme() {
         click(&mut ui, "Bold");
         ui.shot("styles-changed");
         // something is in the way: the reason is shown, the change is kept
+        // (nothing was kept in the folder for settings so far)
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
         std::fs::write(&themes, "").unwrap();
         click(&mut ui, "Save & Close");
         assert!(ui

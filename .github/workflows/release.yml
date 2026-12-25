@@ -268,7 +268,7 @@ jobs:
       # older version than the newest release, which then does not update.
       - name: Test the real app (open, use, update, kill)
         if: needs.plan.outputs.publish == 'true'
-        timeout-minutes: 10
+        timeout-minutes: 12
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

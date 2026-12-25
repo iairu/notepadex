@@ -40,6 +40,13 @@ fn read(path: &std::path::Path) -> String {
     std::fs::read_to_string(path).unwrap_or_default()
 }
 
+/// The Scratchpad, which has the line breaks of the system.
+fn scratchpad() -> String {
+    let text = read(&crate::notes::scratchpad_path());
+    assert_eq!(text.contains("\r\n"), cfg!(windows), "{text:?}");
+    text.replace("\r\n", "\n")
+}
+
 #[test]
 fn notes_go_where_they_belong() {
     isolated("quick_note::notes_go_where_they_belong", || {
@@ -62,14 +69,13 @@ fn notes_go_where_they_belong() {
 
         note(&mut ui, Key::Num2, "a thought");
         note(&mut ui, Key::Num2, "another");
-        let pad = read(&crate::notes::scratchpad_path());
-        assert_eq!(pad, "a thought\n\nanother\n");
+        assert_eq!(scratchpad(), "a thought\n\nanother\n");
 
         // the last choice is kept
         run(&mut ui, CMD_QUICK_NOTE);
         ui.type_text("a third");
         ui.key(Modifiers::NONE, Key::Enter);
-        assert!(read(&crate::notes::scratchpad_path()).ends_with("\n\na third\n"));
+        assert!(scratchpad().ends_with("\n\na third\n"));
 
         note(&mut ui, Key::Num3, "Call Mia tomorrow !high");
         let tasks = ui.app().todo.settings().tasks_file();
@@ -155,7 +161,7 @@ fn nothing_typed_is_lost() {
         ui.key(Modifiers::CTRL, Key::Num2);
         ui.key(Modifiers::NONE, Key::Enter);
         assert!(ui.dialogs().is_empty());
-        assert_eq!(read(&crate::notes::scratchpad_path()), "half a thought\n");
+        assert_eq!(scratchpad(), "half a thought\n");
         run(&mut ui, CMD_QUICK_NOTE);
         ui.key(Modifiers::NONE, Key::Enter);
         assert_eq!(ui.dialogs(), ["Quick Note"]);

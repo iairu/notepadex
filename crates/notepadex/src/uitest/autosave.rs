@@ -168,7 +168,11 @@ fn on_leaving() {
 #[test]
 fn each_folder_has_its_choice() {
     isolated("autosave::each_folder_has_its_choice", || {
-        let folder = work_dir().join("mine");
+        // (tabs have real paths: on Windows the temporary folder may have a
+        // short name)
+        let folder = nex_core::fs::canonicalize(&work_dir())
+            .unwrap()
+            .join("mine");
         let settings = serde_json::json!({
             "enabled": false, "pauseSeconds": 2,
             "folders": { (folder.display().to_string()): true,
