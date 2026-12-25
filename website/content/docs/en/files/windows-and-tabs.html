@@ -31,7 +31,8 @@ new: 0.6.7
 
 <h2 id="sleeping-tabs" data-en>Sleeping tabs</h2>
 <p>In the desktop app, a tab that has been out of sight for 10 minutes goes to sleep: its text is packed in memory, so many large open files take less of it. Click the tab and it is back, with its caret, bookmarks, folds and undo steps. The file isn't read again for that.</p>
-<p>A tab with unsaved changes keeps its text loaded. To change the time, or to turn this off, set <code>sleep_tabs_after</code> in <a href="/docs/customize/settings-json/">settings.json</a>.</p>
+<p>Tabs go to sleep sooner when all of them together take more than about 256 MB: first the one you looked at longest ago. Pictures, PDFs, drawings and logs free their memory too, and open again where you were.</p>
+<p>A tab with unsaved changes keeps its text loaded. To change the time or the limit, or to turn them off, set <code>sleep_tabs_after</code> and <code>tabs_memory_limit</code> in <a href="/docs/customize/settings-json/">settings.json</a>.</p>
 
 <h2 id="panels">Panels</h2>
 <p>The panels of the View menu (Folder as Workspace, Document List, Document Map, Function List, the Project Panels, Clipboard History, the ASCII Codes Insertion Panel) and those NotepadEX adds (Git, Markdown Preview, the terminal, Search results) all dock the same way.</p>

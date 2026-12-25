@@ -7423,6 +7423,7 @@ name = "nex-log"
 version = "0.6.0"
 dependencies = [
  "fancy-regex 0.22.0",
+ "lz4_flex",
  "miniz_oxide 0.9.1",
  "nex-core",
 ]
@@ -7877,6 +7878,7 @@ dependencies = [
  "wgpu 30.0.2",
  "windows 0.101.0",
  "windows-sys 0.101.0",
+ "zbus",
  "zip 9.10.1",
 ]
 

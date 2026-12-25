@@ -1,7 +1,8 @@
 <!--
 title: Tasks and Kanban boards
 seo: To-do list and Kanban boards in Markdown
-description: Keep tasks as plain Markdown in NotepadEX: Kanban boards you drag cards on, and a To-Do panel with due dates, priorities, repeats and a calendar.
+description: Keep tasks as plain Markdown in NotepadEX: Kanban boards you drag cards on, and a To-Do panel with due dates, reminders, priorities, repeats and a calendar.
+new: 0.6.10
 -->
 <p>Tasks in NotepadEX are lines of plain Markdown. A <b>Kanban board</b> shows a Markdown file as columns of cards, and the <b>To-Do</b> panel collects the tasks of all your notes and the <code>TODO</code> comments of your project in one list or calendar. The files stay readable in any other editor, and use the same marks as the Kanban and Tasks plugins of Obsidian.</p>
 <figure><img src="/docs-img/kanban-board.webp" alt="A Kanban board in NotepadEX with the columns Backlog, In progress, Review and Done"><figcaption>A Markdown file shown as a Kanban board.</figcaption></figure>
@@ -20,7 +21,12 @@ description: Keep tasks as plain Markdown in NotepadEX: Kanban boards you drag c
 <p><b>View &gt; To-Do</b> opens a panel with the tasks of your notes folder, of the open workspace and of the open files. It also finds comments such as <code>TODO</code> and <code>FIXME</code> in source code. Tick a task in the panel and its file is changed, open or not. Click a task to go to its line.</p>
 <figure><img src="/docs-img/todo-calendar.webp" alt="The To-Do panel of NotepadEX showing tasks on a month calendar"><figcaption>The calendar of the To-Do panel.</figcaption></figure>
 <p><b>Calendar</b> shows the tasks by their due date. Drag a task onto a day to move it there. Open circles are the coming dates of tasks that repeat.</p>
-<p>Type in the box at the top to add a task. NotepadEX reads the date, the priority and the repeat out of the words: <code>Send invoices friday !high every month #money</code>. New tasks go to <code>Documents/NotepadEX/Tasks.md</code>, unless you choose another file in the settings of the panel (the <b>☰</b> menu).</p>
+<p>Type in the box at the top to add a task. NotepadEX reads the date, the priority and the repeat out of the words: <code>Send invoices friday !high every month #money</code>, or <code>Call Mia tomorrow 15:00</code>. New tasks go to <code>Documents/NotepadEX/Tasks.md</code>, unless you choose another file in the settings of the panel (the <b>☰</b> menu).</p>
+
+<h2 id="reminders" data-en>Be reminded</h2>
+<p>A task with a time as well as a date gets a notification from your system when it is due. <b>Done</b> on the notification ticks the task, <b>Snooze</b> brings it back 10 minutes later, and a click on the notification goes to the task. If you miss the notification, or your system does not show any, the reminder waits in a small window inside NotepadEX.</p>
+<p>When NotepadEX starts, and when a new day begins, it lists what is due today and, folded, what is overdue. Tick a task there, click it to go to it, or snooze it until later. <b>Hide Until Tomorrow</b> keeps the list away for the rest of the day. <b>Due Today</b> in the <a href="/docs/customize/title-bar-and-palette/">command palette</a> shows it at any time.</p>
+<p>NotepadEX has to be running to remind you. To keep it running when you close its window, choose <b>Settings &gt; Preferences &gt; MISC. &gt; system tray</b>. A reminder that was due while NotepadEX was closed comes at the next start. The <b>☰</b> menu of the To-Do panel, under <b>Settings</b>, turns the list and the notifications off and changes how long Snooze waits.</p>
 
 <h2 id="marks">Dates, priorities and repeats</h2>
 <p>Right-click a task, or put the caret on it and run <b>Edit Task at Caret</b> from the <a href="/docs/customize/title-bar-and-palette/">command palette</a>, to set these in a window. <kbd>Ctrl+Alt+X</kbd> ticks the task at the caret, or makes a task of the line.</p>
@@ -28,6 +34,7 @@ description: Keep tasks as plain Markdown in NotepadEX: Kanban boards you drag c
 <thead><tr><th>Mark</th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td><code>📅 2026-12-24</code></td><td>Due date. <code>due:2026-12-24</code>, <code>[due:: 2026-12-24]</code> and <code>@{2026-12-24}</code> are read too.</td></tr>
+<tr><td><code>⏰ 15:00</code></td><td>The time on the due date, when you are reminded. <code>time:15:00</code>, <code>[time:: 15:00]</code>, <code>@@{15:00}</code> and a time right after the due date are read too. <code>⏰ 2026-12-23 15:00</code> reminds you on another day than the due date.</td></tr>
 <tr><td><code>⏳ 2026-12-24</code>, <code>🛫 2026-12-24</code></td><td>Scheduled date and start date.</td></tr>
 <tr><td><code>🔺 ⏫ 🔼 🔽 ⏬</code></td><td>Priority, from highest to lowest.</td></tr>
 <tr><td><code>🔁 every week on Friday</code></td><td>Repeat. Ticking the task adds the next one with its new date.</td></tr>

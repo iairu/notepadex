@@ -1,5 +1,5 @@
 //! Tabs left unused go to sleep ([`crate::sleep`]) and wake when they are
-//! wanted.
+//! wanted, and so do the ones left longest when there are too many.
 
 use super::driver::Ui;
 use super::{isolated, work_dir};
@@ -111,6 +111,165 @@ fn unused_tabs_sleep_and_wake() {
         assert!(ui.app().tabs[0].doc.text().contains("item_0"));
         // and it sleeps again
         until(&mut ui, &[true, false, false, false, false]);
+    });
+}
+
+/// Frames until `done`.
+fn wait(ui: &mut Ui, what: &str, mut done: impl FnMut(&mut Ui) -> bool) {
+    let began = Instant::now();
+    while !done(ui) {
+        let long = began.elapsed() > Duration::from_secs(20);
+        assert!(!long, "waited for {what}");
+        std::thread::sleep(Duration::from_millis(5));
+        ui.frame();
+    }
+}
+
+fn label(ui: &Ui, text: &str) -> bool {
+    ui.seen().iter().any(|s| s.label == text || s.value == text)
+}
+
+/// With too much in memory, tabs of every kind are freed, the one seen
+/// longest ago first, and come back as they were left.
+#[test]
+fn over_the_limit_the_oldest_go_first() {
+    isolated("sleep::over_the_limit_the_oldest_go_first", || {
+        use std::io::Write;
+        const MB: usize = 1 << 20;
+        let lines = |from: usize, n: usize| -> String {
+            let line = |n| format!("2026-12-25 10:00:{:02} INFO request {n}\n", n % 60);
+            (from..from + n).map(line).collect()
+        };
+        let names = ["a.png", "b.pdf", "c.log", "d.txt", "e.rs", "f.rs", "g.rs"];
+        let files = names.map(|n| work_dir().join(n));
+        let picture = image::RgbaImage::from_pixel(900, 900, image::Rgba([9, 99, 200, 255]));
+        picture.save(&files[0]).unwrap();
+        std::fs::write(&files[1], crate::pdf_view::tests::report()).unwrap();
+        let log = lines(0, 30_000);
+        std::fs::write(&files[2], &log).unwrap();
+        std::fs::write(&files[3], &log).unwrap();
+        for f in &files[4..] {
+            std::fs::write(f, text(1)).unwrap();
+        }
+        let mut ui = Ui::sized(false, &files, egui::vec2(1200.0, 800.0));
+        ui.app().sleep.after = Some(1e9);
+        ui.app().sleep.limit = Some(1 << 40);
+        let page = ui.app().dialogs.preference_page_mut("MISC.");
+        page.selected.insert("IDC_COMBO_FILEUPDATECHOICE".into(), 2);
+        ui.app().tabs[3].view.monitoring = true;
+        ui.app().tabs[3].view.read_only = true;
+        let id = |ui: &mut Ui, i: usize| ui.app().tabs[i].id;
+
+        // each is looked at, and left in some state
+        ui.app().activate(0);
+        ui.settle();
+        ui.app()
+            .pending_commands
+            .push(crate::image_view::CMD_IMAGE_ACTUAL);
+        ui.app()
+            .pending_commands
+            .push(crate::image_view::CMD_IMAGE_ZOOM_IN);
+        ui.settle();
+        assert!(label(&ui, "125%"));
+        ui.app().activate(1);
+        ui.settle();
+        ui.app()
+            .pending_commands
+            .push(crate::pdf_view::CMD_PDF_NEXT_PAGE);
+        ui.settle();
+        let pdf = id(&mut ui, 1);
+        wait(&mut ui, "the pages", |ui| {
+            crate::pdf_view::weight(ui.app(), pdf) > MB
+        });
+        ui.app().activate(2);
+        ui.settle();
+        ui.app()
+            .pending_commands
+            .push(crate::log_viewer::CMD_LOG_VIEWER);
+        let log_id = id(&mut ui, 2);
+        wait(&mut ui, "the log", |ui| {
+            crate::log_viewer::weight(ui.app(), log_id).1 > MB
+        });
+        for i in 3..7 {
+            ui.app().activate(i);
+            ui.settle();
+        }
+        // unsaved, and seen long ago
+        ui.app().tabs[4].doc.replace_range(0, 0, "// new\n");
+        for _ in 0..30 {
+            ui.frame();
+        }
+        assert_eq!(asleep(&mut ui), [false; 7], "it all fits");
+        let picture = id(&mut ui, 0);
+        let freed = |ui: &mut Ui| {
+            [
+                crate::image_view::weight(ui.app(), picture) == 0,
+                crate::pdf_view::weight(ui.app(), pdf) == 0,
+                crate::log_viewer::weight(ui.app(), log_id).1 == 0,
+            ]
+        };
+        assert_eq!(freed(&mut ui), [false; 3]);
+
+        // a little too much: the picture goes, the others stay
+        let all = crate::sleep::weight(ui.app());
+        ui.app().sleep.limit = Some(all - MB);
+        for _ in 0..30 {
+            ui.frame();
+        }
+        let first = [true, false, false, false, false, false, false];
+        until(&mut ui, &first);
+        assert_eq!(freed(&mut ui), [true, false, false]);
+
+        // far too much: all but the one shown, the one before it and the
+        // unsaved one, whose text stays
+        ui.app().sleep.limit = Some(1);
+        until(&mut ui, &[true, false, true, true, false, false, false]);
+        assert_eq!(freed(&mut ui), [true; 3]);
+
+        // the logs go on being written to, and sleep on
+        let more = lines(30_000, 50);
+        for f in &files[2..4] {
+            let file = std::fs::OpenOptions::new().append(true).open(f);
+            file.unwrap().write_all(more.as_bytes()).unwrap();
+        }
+        let len = log.len() + more.len();
+        wait(&mut ui, "the new lines", |ui| {
+            ui.app().tabs[3].doc.len_bytes() == len
+        });
+        assert_eq!(asleep(&mut ui)[2..4], [true, true]);
+        assert!(crate::sleep::weight(ui.app()) < all);
+
+        // all as they were
+        ui.app().sleep.limit = Some(1 << 40);
+        ui.app().activate(3);
+        ui.settle();
+        let doc = &ui.app().tabs[3].doc;
+        assert!(doc.text() == format!("{log}{more}"));
+        assert!(!doc.is_dirty() && doc.sel.caret == len);
+        ui.app().activate(2);
+        ui.settle();
+        // the lines are there at once, the new ones too
+        assert!(crate::log_viewer::weight(ui.app(), log_id).1 > MB);
+        for id in [
+            crate::log_viewer::CMD_SELECT_ALL,
+            crate::log_viewer::CMD_COPY,
+        ] {
+            ui.app().pending_commands.push(id);
+            ui.settle();
+        }
+        assert!(ui.clipboard.trim_end() == format!("{log}{more}").trim_end());
+        ui.app().activate(0);
+        ui.settle();
+        assert!(label(&ui, "125%") && label(&ui, "900 × 900"));
+        ui.app().activate(1);
+        ui.settle();
+        wait(&mut ui, "the pages again", |ui| {
+            crate::pdf_view::weight(ui.app(), pdf) > MB
+        });
+        assert!(label(&ui, "2"), "the page it was at");
+        ui.app().activate(4);
+        ui.settle();
+        assert!(ui.app().tabs[4].doc.text() == format!("// new\n{}", text(1)));
     });
 }
 

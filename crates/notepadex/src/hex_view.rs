@@ -414,6 +414,24 @@ fn ensure(app: &mut App, index: usize) {
     }
 }
 
+/// How many bytes [`free`] would give back of tab `id`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn weight(app: &App, id: u64) -> usize {
+    app.hex.views.get(&id).map_or(0, |v| v.bytes.capacity())
+}
+
+/// Lets go of the bytes of tab `id`, which is not on screen (crate::sleep):
+/// they are taken from the document again.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn free(app: &mut App, id: u64) {
+    if let Some(v) = app.hex.views.get_mut(&id) {
+        v.bytes = Vec::new();
+        v.diffs = Vec::new();
+        v.compared_at = (u64::MAX, u64::MAX);
+        v.revision = u64::MAX;
+    }
+}
+
 /// Text that is saved as exactly `bytes` in `encoding`, or else in ANSI
 /// (which holds every byte), with the encoding it is in.
 pub fn text_for(bytes: &[u8], encoding: Encoding) -> (String, Encoding) {
