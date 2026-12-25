@@ -1,14 +1,14 @@
 # Crashes, power cuts and full disks
 
 What NotepadEX does so that no text is lost, and what it can't do. A [robot](ROBOT.md) tests it: it uses
-NotepadEX at random, kills it and looks for lost text.
+NotepadEX at random, kills it or [cuts the power](ROBOT.md#power-cuts), and looks for lost text.
 
 ## Saving a file
 
 The new content is written to a file next to yours, flushed to the disk, and then takes its
 place in one step. If the program is killed, the power goes or the disk is full, your file has
 its old content or the new one, never a part of it. Permissions, owner, attributes and links
-stay as they were.
+stay as they were. Once a document counts as saved, its new content is on the disk for good.
 
 Files with hard links, files of another user, files another program holds open and files on
 Windows network drives can't be replaced that way. They are written in place, and their new
@@ -156,7 +156,8 @@ changed, so a crash in the middle leaves a way back. The next start then says th
 - Changes to password-protected documents are not kept. Changes to documents that are in no file are kept only
   while the session snapshot is on.
 - A file that was changed after the replacement is left out of the undo.
-- After a power cut, the last files changed may be missing: the disk is not waited for at each file.
+- After a power cut, each file has its old content or the new one, and what was changed can be undone. The
+  last files changed may have their old content.
 - The web app keeps nothing after its page is closed.
 
 `crates/notepadex/src/undo_log/mod.rs` has the details.

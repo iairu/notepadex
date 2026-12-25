@@ -32,6 +32,7 @@ mod side;
 mod view;
 
 use crate::app::App;
+use crate::tint::Tint;
 use edit::Line;
 pub use export::pdf;
 use export::Format;
@@ -117,22 +118,32 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
     .chain(exports)
 }
 
-/// What a diagram is drawn with: the colours of lines and ground.
-type Colors = [nex_umlet::Rgba; 2];
+/// What a diagram is drawn with, in the colours of `tint`.
+fn layers(d: &Diagram, tint: &Tint) -> Vec<Layer> {
+    use nex_umlet::Shape;
+    let mut all = nex_umlet::export::layers(d, &nex_umlet::Look::PRINT);
+    for s in all.iter_mut().flat_map(|l| &mut l.shapes) {
+        match s {
+            Shape::Path { fill, stroke, .. } => {
+                *fill = fill.map(|c| tint.rgba(c));
+                if let Some(s) = stroke {
+                    s.color = tint.rgba(s.color);
+                }
+            }
+            Shape::Text(t) => t.color = tint.rgba(t.color),
+        }
+    }
+    all
+}
 
 /// Diagrams are drawn anew when they or the colours change.
 #[derive(Default)]
-struct Drawing(Option<(Colors, Vec<Layer>)>);
+struct Drawing(Option<(Tint, Vec<Layer>)>);
 
 impl Drawing {
-    fn of(&mut self, d: &Diagram, colors: Colors) -> &[Layer] {
-        if self.0.as_ref().is_none_or(|(c, _)| *c != colors) {
-            let look = nex_umlet::Look {
-                ink: colors[0],
-                paper: colors[1],
-                ..nex_umlet::Look::PRINT
-            };
-            self.0 = Some((colors, nex_umlet::export::layers(d, &look)));
+    fn of(&mut self, d: &Diagram, tint: Tint) -> &[Layer] {
+        if self.0.as_ref().is_none_or(|(c, _)| *c != tint) {
+            self.0 = Some((tint, layers(d, &tint)));
         }
         self.0.as_ref().map_or(&[], |(_, l)| l)
     }

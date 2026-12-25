@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Build from source](BUILDING.md) · [Crashes, power cuts and full disks](RECOVERY.md)
 
-The robot uses NotepadEX at random: it types, presses keys, opens menus and dialogs, clicks, drags, opens and saves files, and changes files as another program would. In the middle of that it kills NotepadEX, starts it again and looks whether any text was lost. Everything is in [`crates/notepadex/src/uitest/robot`](../crates/notepadex/src/uitest/robot/mod.rs).
+The robot uses NotepadEX at random: it types, presses keys, opens menus and dialogs, clicks, drags, opens and saves files, and changes files as another program would. In the middle of that it kills NotepadEX or cuts the power, starts it again and looks whether any text was lost. Everything is in [`crates/notepadex/src/uitest/robot`](../crates/notepadex/src/uitest/robot/mod.rs).
 
 It runs the whole program without a window, in a folder of its own: your settings, files and clipboard are not touched. `cargo test` does two short runs, always the same ones.
 
@@ -20,6 +20,7 @@ In PowerShell, set the variables first: `$env:NEX_ROBOT_MINUTES = 120`.
 | `NEX_ROBOT_RUNS` | How many runs, instead of or besides the time |
 | `NEX_ROBOT_SEED` | The seed of the first run; the next ones count up. Without it, 1: set another one to try something new. |
 | `NEX_ROBOT_AT_ONCE` | Runs at the same time. Without it, one for every two processor cores. |
+| `NEX_ROBOT_POWER` | `1`: every kill is a [power cut](#power-cuts). `0`: none is. Without it, half of them are. |
 | `NEX_ROBOT_KEEP` | The folder for the runs that failed. Without it, one in the folder for temporary files. |
 
 The [Test robot workflow](../.github/workflows/robot.yml) does the same on GitHub. It runs only when started by hand, and keeps the runs that failed as an artifact.
@@ -33,7 +34,17 @@ A run starts NotepadEX six times. Each time but the last it does up to 80 steps,
 - **After a pause:** unsaved text is in the session, and what counts as saved is in its file.
 - **All the time:** NotepadEX does not crash, end by itself or hang for 90 seconds.
 
-It can't tell whether what is on the screen looks right, and it doesn't use what leaves the window: the terminal, tasks, the debugger, servers and Notepad++ plugins. A power cut is more than a kill, and is not tested: what NotepadEX wrote just before a kill is still on the disk. Files too large to load and password-protected documents are left out, as the session never has their text.
+It can't tell whether what is on the screen looks right, and it doesn't use what leaves the window: the terminal, tasks, the debugger, servers and Notepad++ plugins. Power cuts are simulated on Linux only. Files too large to load and password-protected documents are left out, as the session never has their text.
+
+## Power cuts
+
+What a program writes is in memory first, and the system puts it on the disk later, unless the program waits for that. After a kill all of it still gets there. After a power cut the newest part is missing: a file has its old content, a part of the new one or zeros, a renamed file has its old name, a deleted file is back.
+
+On Linux the robot writes down every step NotepadEX does on the disk, and which of them it waited for. After a kill it takes away what the disk may not have had yet, at random, and starts NotepadEX with what is left. Half of these disks keep new names in their order, as ext4, XFS and NTFS do. The others bring the name of a flushed file along before older ones, as Btrfs and F2FS do. [`power.rs`](../crates/notepadex/src/uitest/robot/power.rs) has the details.
+
+[`power_cuts.rs`](../crates/notepadex/src/uitest/power_cuts.rs) does the same without the robot, for saving, sessions, settings, Replace in Files and huge files: it cuts the power after each single step, in 12 ways each. For huge files each cut needs a start of NotepadEX, so `cargo test` does 16. `NEX_POWER_CUTS=300 cargo test -p notepadex power_cuts::huge` does more.
+
+This is a model. It does not test a real disk, nor one that says it has written what it has not. Files that other programs write, such as git, are left as they are.
 
 ## Repeat a failure
 
@@ -45,6 +56,7 @@ The message names the folder of the run. It has:
 | `shorter.jsonl` | The same without the steps that the failure does not need (with `NEX_ROBOT_MINUTES` only) |
 | `failure.txt`, `output-<start>.txt` | What was wrong, and what the program printed |
 | `documents-<start>.jsonl` | What the documents had, moment by moment |
+| `disk-<start>` | What NotepadEX did on the disk (Linux) |
 | `home` | The files and settings of the program, as they were left |
 
 ```sh

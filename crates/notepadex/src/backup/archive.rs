@@ -132,7 +132,7 @@ pub fn write(
     part.push(".part");
     let part = PathBuf::from(part);
     let written = write_new(roots, parts, &part, password, progress).and_then(|report| {
-        std::fs::rename(&part, dest)?;
+        nex_core::safe_write::rename(&part, dest)?;
         Ok(report)
     });
     if written.is_err() {

@@ -12,7 +12,18 @@ description: Browse and install extensions in NotepadEX with the Zed Extensions 
 <li>Open the <b>Browse</b> tab, type a name in <b>Search Zed extensions</b> and press <kbd>Enter</kbd>. The drop-down next to it (<b>Everything</b>) narrows the list to what an extension provides, such as themes or language servers.</li>
 <li>Click <b>Install</b>. The status line says when it is installed.</li>
 </ol>
-<p>The <b>Installed</b> tab lists your extensions, with what each brings. <b>Update</b> appears when a newer version is out, and <b>Disable</b>, <b>Enable</b> and <b>Uninstall</b> do what they say. The Plugins Admin of the NPP Plug-Ins menu manages the same extensions in Notepad++'s dialog, marked <b>Zed Extension</b> in its <b>Type</b> column.</p>
+<p>The <b>Installed</b> tab lists your extensions, with what each brings. <b>Update</b> appears under Browse when a newer version is out, and <b>Disable</b>, <b>Enable</b> and <b>Uninstall</b> do what they say. The Plugins Admin of the NPP Plug-Ins menu manages the same extensions in Notepad++'s dialog, marked <b>Zed Extension</b> in its <b>Type</b> column.</p>
+
+<h2 id="updates" data-en>Look at an update, and go back</h2>
+<p><b>Update</b> downloads the new version and first shows what it changes. Nothing is replaced until you click <b>Update</b> again in that window. It lists:</p>
+<ul>
+<li>what deserves a second look: another author or repository, program code where there was none, more programs it declares to run, and installed files that were changed since;</li>
+<li>language servers, commands, languages and themes that come or go;</li>
+<li>every file that changes. Click a text file to see its lines.</li>
+</ul>
+<p>The version you had is kept. <b>Go Back...</b> on the <b>Installed</b> tab returns to it, after showing what that changes, and the newer one is then kept in its place. One earlier version is kept for each extension, until you uninstall it.</p>
+<p><b>Details</b> says when and from where an extension was installed, gives the SHA-256 checksum of its download, and checks whether its files are still the ones that were installed.</p>
+<p>Zed's registry publishes no checksums, so a version that is new to your computer cannot be checked against one. NotepadEX remembers the checksum of each version it installs. If the registry later sends another file under the same version number, it warns you before installing it.</p>
 
 <h2 id="provides">What an extension can bring</h2>
 <table>
