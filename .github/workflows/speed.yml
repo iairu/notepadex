@@ -44,15 +44,23 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/cargo-cache
         with:
-          # the caches of ci.yml and release.yml need the space
-          save-if: false
+          name: ${{ runner.os == 'Windows' && 'windows-release' || 'linux-release' }}
       - name: Install a display to run on
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y xvfb libxkbcommon-x11-0 libgl1-mesa-dri
       - name: Build
-        run: cargo build --release -p notepadex --locked
+        # the same commands as in build-caches.json, to use what is cached
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            target=x86_64-pc-windows-msvc
+            cargo build --workspace --release --locked --target "$target"
+            mkdir -p target/release
+            cp "target/$target/release/"*.{exe,dll} target/release/
+          else
+            cargo build --release --locked -p notepadex -p nex-profile
+          fi
       # The server has no graphics card, and Windows itself draws only OpenGL
       # 1.1 without one: Mesa's OpenGL, used because it lies beside the
       # program.

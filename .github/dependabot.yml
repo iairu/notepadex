@@ -38,7 +38,7 @@ updates:
   # this updates both. A version is proposed a week after it came out, because
   # a hijacked one is usually found within days.
   - package-ecosystem: github-actions
-    directory: /
+    directories: [/, /.github/actions/cargo-cache]
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
     groups:
