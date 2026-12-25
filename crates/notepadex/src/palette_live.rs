@@ -11,6 +11,22 @@ pub fn update(app: &mut App) {
     crate::file_prefs::load(app);
     crate::closed_unsaved::look_again(app);
     app.palette.live = entries(app);
+    // what the results are sorted by
+    if app.palette.history.is_empty() {
+        app.palette.history = app.file_prefs.palette.clone();
+    }
+    app.palette.recent_files = app.file_prefs.recent.clone();
+    app.palette.documents_shown = crate::switcher::by_use(app)
+        .into_iter()
+        .filter_map(|id| Some(app.tabs.iter().find(|t| t.id == id)?.full_name()))
+        .collect();
+}
+
+/// `name` was picked: it comes sooner from now on.
+pub fn used(app: &mut App, name: &str) {
+    app.palette.history.add(name);
+    app.file_prefs.palette = app.palette.history.clone();
+    crate::file_prefs::store(app);
 }
 
 pub fn entries(app: &App) -> Vec<Entry> {

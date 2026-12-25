@@ -203,6 +203,7 @@ mod overwrite;
 mod pace;
 mod palette;
 mod palette_live;
+mod palette_rank;
 mod panels;
 mod passwords;
 mod pdf_view;
