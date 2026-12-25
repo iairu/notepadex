@@ -114,6 +114,7 @@ mod note_links;
 mod notes_media;
 mod offline;
 mod pdf;
+mod plugin_access;
 mod plugin_popups;
 mod profiler;
 mod project;
