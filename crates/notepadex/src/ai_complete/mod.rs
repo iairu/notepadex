@@ -25,7 +25,8 @@
 //! chat prompt, like the Ollama models that cannot fill in the middle. The web app talks to Ollama from
 //! the page, so Ollama has to allow the page's origin (`OLLAMA_ORIGINS`).
 //!
-//! On the desktop GitHub Copilot can complete instead (see `copilot.rs`).
+//! On the desktop GitHub Copilot can complete instead (see `copilot.rs`),
+//! or a model that runs inside NotepadEX (see `offline.rs`).
 
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) mod copilot;
@@ -76,12 +77,43 @@ const DIFF_CHARS: usize = 3_000;
 /// Larger documents get no predicted edits.
 const PREDICT_MAX_BYTES: usize = 20_000_000;
 
+/// What completes.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub enum Source {
+    /// A model of Ollama or of a hosted provider.
+    #[default]
+    Model,
+    /// A model that runs inside NotepadEX (on the desktop).
+    BuiltIn,
+    /// GitHub Copilot (on the desktop).
+    Copilot,
+}
+
+impl Source {
+    fn id(self) -> &'static str {
+        match self {
+            Source::Model => "model",
+            Source::BuiltIn => "builtin",
+            Source::Copilot => "copilot",
+        }
+    }
+
+    fn from_id(id: &str) -> Source {
+        match id {
+            "builtin" => Source::BuiltIn,
+            "copilot" => Source::Copilot,
+            _ => Source::Model,
+        }
+    }
+}
+
 /// The settings (aiCompletion.json).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Settings {
     pub enabled: bool,
-    /// GitHub Copilot completes, not the model below (on the desktop).
-    pub copilot: bool,
+    pub source: Source,
+    /// The model inside NotepadEX; empty: none was chosen.
+    pub built_in: String,
     /// The GitHub Enterprise server Copilot is on; empty: github.com.
     pub github: String,
     /// Copilot may look at the other open files and the project's folders.
@@ -112,7 +144,8 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             enabled: false,
-            copilot: false,
+            source: Source::Model,
+            built_in: String::new(),
             github: String::new(),
             copilot_related: false,
             url: String::new(),
@@ -140,7 +173,8 @@ impl Settings {
         };
         Settings {
             enabled: b("enabled", d.enabled),
-            copilot: v["source"].as_str() == Some("copilot"),
+            source: Source::from_id(v["source"].as_str().unwrap_or_default()),
+            built_in: s("builtInModel"),
             github: s("githubEnterpriseUrl"),
             copilot_related: b("relatedFilesCopilot", d.copilot_related),
             url: s("ollamaUrl"),
@@ -159,7 +193,8 @@ impl Settings {
     pub fn to_json(&self) -> Value {
         json!({
             "enabled": self.enabled,
-            "source": if self.copilot { "copilot" } else { "model" },
+            "source": self.source.id(),
+            "builtInModel": self.built_in,
             "githubEnterpriseUrl": self.github,
             "relatedFilesCopilot": self.copilot_related,
             "ollamaUrl": self.url,
@@ -506,7 +541,28 @@ impl AiComplete {
 
     /// GitHub Copilot completes: never in the web app.
     fn by_copilot(&self) -> bool {
-        self.settings.copilot && !crate::platform::IS_WEB
+        self.settings.source == Source::Copilot && !crate::platform::IS_WEB
+    }
+
+    /// The model inside NotepadEX completes: never in the web app.
+    fn by_built_in(&self) -> bool {
+        self.settings.source == Source::BuiltIn && !crate::platform::IS_WEB
+    }
+
+    /// Next edits are offered. The built-in models are too small for them.
+    fn predicts(&self) -> bool {
+        self.settings.enabled && self.settings.predict && !self.by_built_in()
+    }
+
+    /// A built-in model was downloaded: it is the one to use.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn built_in_ready(&mut self, m: &nex_offline::models::ModelInfo) {
+        self.load();
+        self.settings.source = Source::BuiltIn;
+        self.settings.built_in = m.id.to_string();
+        self.error = None;
+        self.error_told = false;
+        self.save();
     }
 
     fn load(&mut self) {
@@ -589,7 +645,7 @@ pub fn checked(app: &App, id: i32) -> bool {
     let s = &app.ai_complete.settings;
     match id {
         CMD_TOGGLE => s.enabled,
-        CMD_PREDICT => s.enabled && s.predict,
+        CMD_PREDICT => app.ai_complete.predicts(),
         _ => false,
     }
 }
@@ -631,6 +687,13 @@ pub fn edit_menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
 
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     app.ai_complete.load();
+    if matches!(id, CMD_PREDICT | CMD_NEXT_EDIT) && app.ai_complete.by_built_in() {
+        app.notify(
+            ctx,
+            "The built-in model does not predict edits: choose another one in AI Completion Settings",
+        );
+        return;
+    }
     match id {
         CMD_TOGGLE => {
             let on = !app.ai_complete.settings.enabled;
@@ -696,6 +759,10 @@ fn ready(app: &mut App, ctx: &egui::Context) -> bool {
     if app.ai_complete.by_copilot() {
         return copilot::ready(app);
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    if app.ai_complete.by_built_in() {
+        return built_in(app).is_some();
+    }
     !server_and_model(app, ctx).1.is_empty()
 }
 
@@ -712,7 +779,7 @@ fn drop_offers(app: &mut App) {
 
 fn open_window(app: &mut App, ctx: &egui::Context) {
     app.ai_complete.window = true;
-    if app.ai_complete.by_copilot() {
+    if app.ai_complete.by_copilot() || app.ai_complete.by_built_in() {
         return;
     }
     let (url, _) = server_and_model(app, ctx);
@@ -808,6 +875,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     if a.last != Some(key) {
         let same = a.last.filter(|(t, ..)| *t == tab_id).map(|(_, r, _)| r);
         a.last = Some(key);
+        #[cfg(not(target_arch = "wasm32"))]
+        if a.by_built_in() && a.pending.take().is_some() {
+            // it is asked again after the next pause
+            crate::offline::cancel();
+        }
         if same == Some(revision) {
             // only the caret moved: nothing to complete there, but the edit
             // still leads somewhere
@@ -825,12 +897,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     if !a.settings.enabled {
         a.edited_at = None;
     }
-    if ask_next && a.settings.enabled && a.settings.predict {
+    if ask_next && a.predicts() {
         // a predicted edit was made: the one after it
         a.edited_at = None;
         a.plan = [Stage::Edit(0), Stage::Edit(1)].into();
     }
-    let on = a.settings.enabled && a.settings.predict;
+    let on = a.predicts();
     if switched && on && left_something(app, i, di) {
         app.ai_complete.edited_at = Some(now);
     }
@@ -848,8 +920,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         None => false,
     };
     let forced = a.forced || a.forced_edit;
-    // (Copilot drops a request when a newer one comes)
-    if a.pending.is_some() && !(a.by_copilot() && (due || forced)) {
+    // (Copilot and the built-in model drop a request when a newer one comes)
+    let newest = a.by_copilot() || a.by_built_in();
+    if a.pending.is_some() && !(newest && (due || forced)) {
         return;
     }
     let view = &app.tabs[i].view;
@@ -865,7 +938,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         a.forced = false;
     } else if due {
         let doc_tab = app.tabs[di].id;
-        let last = match a.settings.predict {
+        let last = match a.predicts() {
             true => a.history.last_event(),
             false => None,
         };
@@ -920,6 +993,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             }
             #[cfg(not(target_arch = "wasm32"))]
             _ if app.ai_complete.by_copilot() => copilot::ask(app, ctx, i, stage, forced),
+            #[cfg(not(target_arch = "wasm32"))]
+            Stage::Complete if app.ai_complete.by_built_in() => {
+                ask_built_in(app, ctx, i, di, forced)
+            }
             Stage::Complete => ask_completion(app, ctx, i, di),
             Stage::Edit(n) => ask_edit(app, ctx, i, di, n),
         };
@@ -1017,6 +1094,113 @@ fn no_model(app: &mut App, ctx: &egui::Context) -> Sent {
     );
     app.ai_complete.plan.clear();
     Sent::Nothing
+}
+
+/// The chosen model inside NotepadEX, when it was downloaded.
+#[cfg(not(target_arch = "wasm32"))]
+fn built_in(app: &App) -> Option<&'static nex_offline::models::ModelInfo> {
+    nex_offline::models::completes(&app.ai_complete.settings.built_in)
+        .filter(|m| crate::offline::is_ready(m))
+}
+
+/// The text before the caret that the built-in model gets begins at a
+/// multiple of this many characters: at the same place while the user
+/// types on, so that the model has read most of it before.
+#[cfg(not(target_arch = "wasm32"))]
+const BUILT_IN_STEP: usize = 1_000;
+#[cfg(not(target_arch = "wasm32"))]
+const BUILT_IN_SUFFIX: usize = 400;
+/// Once a completion has begun, the time for the rest of it.
+#[cfg(not(target_arch = "wasm32"))]
+const BUILT_IN_TIME: std::time::Duration = std::time::Duration::from_secs(4);
+
+/// Whether the caret's line has text before the caret and the next line is
+/// there already.
+#[cfg(not(target_arch = "wasm32"))]
+fn finishes_line(around: &Around) -> bool {
+    let next = around.suffix.split('\n').nth(1);
+    !around.line_before().trim().is_empty() && next.is_some_and(|l| !l.trim().is_empty())
+}
+
+/// Asks the model inside NotepadEX for a completion at the caret. It gets
+/// less of the document than a server, and nothing of other files: it
+/// runs on the processor alone.
+#[cfg(not(target_arch = "wasm32"))]
+fn ask_built_in(app: &mut App, ctx: &egui::Context, i: usize, di: usize, forced: bool) -> Sent {
+    let Some(model) = built_in(app) else {
+        if forced {
+            app.ai_complete.error_told = false;
+        }
+        tell(
+            app,
+            ctx,
+            "The built-in model is not on this computer. Download it in Edit > AI Completion > AI Completion Settings, or choose another one there.".into(),
+        );
+        app.ai_complete.plan.clear();
+        return Sent::Nothing;
+    };
+    let doc = &app.tabs[di].doc;
+    let caret = doc.sel.caret;
+    let from = (caret / BUILT_IN_STEP).saturating_sub(1) * BUILT_IN_STEP;
+    let to = (caret + BUILT_IN_SUFFIX).min(doc.len_chars());
+    let mut around = Around {
+        prefix: lf(&doc.slice(from, caret)),
+        suffix: lf(&doc.slice(caret, to)),
+        ..Around::default()
+    };
+    let clean_around = around.clone();
+    let mut secrets = Vec::new();
+    if app.agent.hides() {
+        let start = from.saturating_sub(MARGIN_CHARS);
+        let end = (to + MARGIN_CHARS).min(doc.len_chars());
+        let zero = doc.char_to_offset(start);
+        let at = |c: usize| doc.char_to_offset(c) - zero;
+        if let Some(h) = crate::leaks::Hidden::of(doc.slice(start, end)) {
+            if h.is_in_one(at(caret)) {
+                // a password or key is being written
+                return Sent::Nothing;
+            }
+            around.prefix = lf(&h.part(at(from)..at(caret)));
+            around.suffix = lf(&h.part(at(caret)..at(to)));
+            secrets = h.secrets();
+        }
+    }
+    // in the middle of the text only the line is finished: a small model
+    // writes the lines after it once more, a little different
+    let max_lines = match finishes_line(&clean_around) {
+        true => 1,
+        false => app.ai_complete.settings.max_lines.max(1) as usize,
+    };
+    let request = nex_offline::complete::Request {
+        prefix: around.prefix,
+        suffix: around.suffix,
+        max_lines,
+        max_tokens: (max_lines * 40).min(200),
+        time: BUILT_IN_TIME,
+    };
+    let revision = doc.revision();
+    let tab_id = app.tabs[i].id;
+    let a = &mut app.ai_complete;
+    let id = a.next_id;
+    a.next_id += 1;
+    a.pending = Some(Pending {
+        id,
+        tab_id,
+        revision,
+        caret,
+        chat: false,
+        around: clean_around,
+        edit: None,
+        secrets,
+    });
+    let (tx, wake) = (a.tx.clone(), ctx.clone());
+    crate::offline::complete(model, request, move |r| {
+        // in the shape of Ollama's /api/generate answer
+        let r = r.map(|text| json!({ "response": text }).to_string());
+        let _ = tx.send(Reply::Complete(id, r));
+        wake.request_repaint();
+    });
+    Sent::Asked
 }
 
 /// Asks for a completion at the caret.
@@ -1569,6 +1753,8 @@ fn window(app: &mut App, ctx: &egui::Context) {
         )
     };
     let t = app.theme;
+    #[cfg(not(target_arch = "wasm32"))]
+    let (offline, mut ask_offline) = (&app.offline, None);
     let a = &mut app.ai_complete;
     if crate::os_window::escaped(ctx, egui::Id::unique("ai_completion_settings")) {
         open = false;
@@ -1588,12 +1774,31 @@ fn window(app: &mut App, ctx: &egui::Context) {
             {
                 ui.horizontal(|ui| {
                     ui.label("Completions from:");
-                    let on = &mut a.settings.copilot;
-                    ui.radio_value(on, false, "An AI model");
-                    ui.radio_value(on, true, "GitHub Copilot");
+                    let from = &mut a.settings.source;
+                    ui.radio_value(from, Source::Model, "An AI model");
+                    ui.radio_value(from, Source::BuiltIn, "Built in, offline");
+                    ui.radio_value(from, Source::Copilot, "GitHub Copilot");
                 });
                 ui.add_space(4.0);
-                if a.settings.copilot {
+                if a.settings.source == Source::BuiltIn {
+                    ui.label("These models run inside NotepadEX, without Ollama:");
+                    ask_offline = offline.completion_models(ui, &t, &mut a.settings.built_in);
+                    ui.add_space(4.0);
+                    egui::Grid::new("ai_built_in_grid")
+                        .num_columns(2)
+                        .spacing([8.0, 6.0])
+                        .show(ui, |ui| pace_rows(ui, &mut a.settings));
+                    ui.add_space(6.0);
+                    let about = "Downloading is optional: nothing is fetched until you press \
+                         Download, and everything else works without it. Once a model is \
+                         here it needs no internet, and your text stays on this computer. \
+                         These small models finish lines and short blocks; they do not \
+                         predict the next edit.";
+                    ui.add(egui::Label::new(RichText::new(about).small().weak()).wrap());
+                    error_line(ui, a);
+                    return;
+                }
+                if a.settings.source == Source::Copilot {
                     copilot::settings(ui, a);
                     error_line(ui, a);
                     return;
@@ -1703,6 +1908,10 @@ fn window(app: &mut App, ctx: &egui::Context) {
             }
             error_line(ui, a);
         });
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(ask) = ask_offline {
+        app.offline.act(ctx, ask);
+    }
     if !open {
         app.ai_complete.window = false;
     }
@@ -1712,15 +1921,17 @@ fn window(app: &mut App, ctx: &egui::Context) {
         }
         if app.ai_complete.settings.model != before.model
             || app.ai_complete.settings.provider != before.provider
-            || app.ai_complete.settings.copilot != before.copilot
+            || app.ai_complete.settings.source != before.source
+            || app.ai_complete.settings.built_in != before.built_in
             || app.ai_complete.settings.edit_model != before.edit_model
         {
             app.ai_complete.error = None;
             app.ai_complete.error_told = false;
         }
         app.ai_complete.save();
-        // the list of models was not asked for while Copilot was chosen
-        refresh |= before.copilot && !app.ai_complete.settings.copilot;
+        // the list of models was not asked for while something else was chosen
+        refresh |=
+            before.source != Source::Model && app.ai_complete.settings.source == Source::Model;
     }
     if refresh {
         let (url, _) = server_and_model(app, ctx);
@@ -1813,7 +2024,8 @@ mod tests {
     fn settings_round_trip() {
         let s = Settings {
             enabled: true,
-            copilot: true,
+            source: Source::Copilot,
+            built_in: "qwen2.5-coder-0.5b".into(),
             github: "https://octo.ghe.com".into(),
             copilot_related: true,
             url: "localhost".into(),
@@ -1828,6 +2040,9 @@ mod tests {
             related_hosted: true,
         };
         assert_eq!(Settings::from_json(&s.to_json()), s);
+        for source in [Source::Model, Source::BuiltIn, Source::Copilot] {
+            assert_eq!(Source::from_id(source.id()), source);
+        }
         // out of range and missing values
         let d = Settings::from_json(&json!({ "delayMs": 5, "maxLines": 1000 }));
         assert_eq!((d.delay_ms, d.max_lines, d.enabled), (100, 40, false));
@@ -1991,6 +2206,14 @@ mod tests {
             "a + b;"
         );
         assert_eq!(clean("x<CURSOR>y\r\nz", true, &c, 8), "xy\nz");
+    }
+
+    #[test]
+    fn a_line_in_the_middle_is_only_finished() {
+        assert!(finishes_line(&around("a\n  for x in ", ":\n    y()\n")));
+        assert!(!finishes_line(&around("a\n  ", "\n    y()\n")));
+        assert!(!finishes_line(&around("fn a() {", "\n\nfn b() {}\n")));
+        assert!(!finishes_line(&around("fn a() {", "")));
     }
 
     #[test]

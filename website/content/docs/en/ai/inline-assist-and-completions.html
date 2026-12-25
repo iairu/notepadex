@@ -29,6 +29,15 @@ new: 0.6.8
 <p><b>AI Completion Settings...</b> chooses the server, the model, the pause and the most lines of a completion. Small models made for filling in code answer fastest, for example:</p>
 <pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
 
+<h2 id="built-in" data-en>Completions without Ollama</h2>
+<p>On the desktop, NotepadEX can run a small model itself. Nothing is downloaded until you ask for it, and everything else works without it.</p>
+<ol class="steps">
+<li>Choose <b>Edit &gt; AI Completion &gt; AI Completion Settings...</b> and select <b>Built in, offline</b>.</li>
+<li>Press <b>Download</b> beside a model. <b>Qwen2.5-Coder 0.5B</b> (874 MB) is quick and good for finishing a line. <b>Qwen2.5-Coder 1.5B</b> (1.9 GB) writes better code and is two to three times slower.</li>
+<li>Turn on <b>Show completions as you type</b>.</li>
+</ol>
+<p>From then on it works without internet, and your text stays on your computer. The model needs 1 to 2.2 GB of memory while it is in use. It does not predict your next edit. <b>Delete</b> removes it again.</p>
+
 <h2 id="next-edit">Your next edit</h2>
 <p>An edit often leaves something to change elsewhere: a renamed variable is still used under its old name, a new field or argument is missing where it is needed. <b>Edit &gt; AI Completion &gt; Predict the Next Edit</b> offers that change in its place, with the old text on red and the new line in a green box. It is on when completions as you type are on.</p>
 <table>

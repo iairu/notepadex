@@ -104,8 +104,8 @@ Principles:
 - Shortcuts that work in one place only (editor, terminal, Explorer, Search results, Agent
   Panel): Settings > Shortcut Mapper > Modify > Works in.
 - Search by Meaning (Search > Search by Meaning): questions in plain language over the
-  workspace folders and the notes folder. An embedding model (the user's Ollama; OpenAI or
-  OpenRouter when chosen) makes a vector of each passage, and results are ranked by meaning
+  workspace folders and the notes folder. An embedding model (one inside NotepadEX, downloaded when asked for; the
+  user's Ollama; OpenAI or OpenRouter when chosen) makes a vector of each passage, and results are ranked by meaning
   and by words. The index is in `semantic/` in this computer's settings folder, never in a
   shared one, and holds no text of the files. Each folder is indexed only after the user's click, which names
   the place its text goes to when that is not this computer. The agent has the same search

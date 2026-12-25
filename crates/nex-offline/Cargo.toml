@@ -1,0 +1,16 @@
+[package]
+name = "nex-offline"
+description = "NotepadEX's built-in AI: small models for completions and Search by Meaning that run on this computer, without Ollama"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+nex-models = { path = "../nex-models" }
+# Runs the models: the runtime dictation and the OCR already use, in pure
+# Rust. "contrib": the operators of the 4-bit quantized models.
+rten = { version = "0.28", default-features = false, features = ["onnx_format", "contrib"] }
+rten-tensor = "0.28"
+# Text to the numbers the models read and back. Without its default
+# features it is pure Rust.
+tokenizers = { version = "0.23", default-features = false, features = ["fancy-regex"] }

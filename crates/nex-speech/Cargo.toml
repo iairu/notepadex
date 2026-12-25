@@ -13,8 +13,7 @@ rten-tensor = "0.28"
 # The spectrogram the models listen to.
 rustfft = "6"
 serde_json = "1"
-sha2 = "0.11"
-ureq = { version = "2.12", features = ["native-certs"] }
+nex-models = { path = "../nex-models" }
 # How repetitive a text is (Whisper's compression ratio).
 miniz_oxide = "0.8"
 # Audio files, in pure Rust: MP3, M4A, FLAC, Ogg Vorbis, WAV, MKV, WebM, CAF, AIFF.

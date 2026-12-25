@@ -138,6 +138,9 @@ rten = { version = "0.28", default-features = false, features = ["onnx_format"] 
 # Edit > Dictation: speech to text with a Whisper model on this computer
 # (pure Rust, on rten; the models are downloaded when they are chosen).
 nex-speech = { path = "../nex-speech" }
+# Completions and Search by Meaning without Ollama (pure Rust, on rten; the
+# models are downloaded only when the user asks for one).
+nex-offline = { path = "../nex-offline" }
 # File > Collaborate: voice calls.
 nex-voice = { path = "../nex-voice" }
 getrandom = "0.4"

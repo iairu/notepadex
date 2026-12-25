@@ -37,6 +37,8 @@
 //! - `notes_media` writes by hand and records audio in a note.
 //! - `next_edit` takes the edits predicted by a stand-in for Ollama.
 //! - `note_links` renames notes, and their links follow.
+//! - `offline` looks that no built-in AI model is downloaded unasked, and
+//!   completes and searches with the real ones.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
@@ -107,6 +109,7 @@ mod motion;
 mod next_edit;
 mod note_links;
 mod notes_media;
+mod offline;
 mod pdf;
 mod plugin_popups;
 mod profiler;

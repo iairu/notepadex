@@ -1,0 +1,10 @@
+[package]
+name = "nex-models"
+description = "Downloads the neural network models NotepadEX runs on this computer, each file pinned to a revision and checked"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+sha2 = "0.11"
+ureq = { version = "2.12", features = ["native-certs"] }

@@ -224,6 +224,9 @@ pub struct App {
     pub agent: crate::agent::Agent,
     /// Edit > AI Completion: Ollama completions as you type.
     pub ai_complete: crate::ai_complete::AiComplete,
+    /// The built-in AI's models (crate::offline).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub offline: crate::offline::Offline,
     /// Edit > Dictation (crate::dictation).
     #[cfg(not(target_arch = "wasm32"))]
     pub dictation: crate::dictation::Dictation,
@@ -1491,6 +1494,8 @@ impl App {
             terminal: Default::default(),
             agent: Default::default(),
             ai_complete: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            offline: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             dictation: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
@@ -5471,6 +5476,8 @@ impl App {
         part("note_audio", || crate::note_audio::frame(self, &ctx));
         part("live_images", || crate::live_images::frame(self, &ctx));
         part("ocr", || crate::ocr::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("offline", || crate::offline::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("dictation", || crate::dictation::frame(self, &ctx));
         part("encryption", || crate::encryption::show(self, &ctx));

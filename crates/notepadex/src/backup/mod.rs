@@ -161,7 +161,8 @@ impl Roots {
 /// What the settings folder has that is of the computer, not of the user:
 /// downloads, caches, locks, the link to the cloud (each device has its own),
 /// what was trusted here, and tools found here.
-const NOT_CARRIED: [&str; 30] = [
+const NOT_CARRIED: [&str; 31] = [
+    "ai-models",
     "before-restore",
     "cloud",
     "connections.jsonl",
