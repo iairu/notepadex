@@ -21,6 +21,8 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  # as in build-caches.json, to use what is cached
+  CARGO_PROFILE_DEV_DEBUG: 0
   CARGO_NET_RETRY: 5
 
 jobs:
@@ -37,10 +39,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/cargo-cache
         with:
-          # the caches of ci.yml and release.yml need the space
-          save-if: false
+          name: linux-test
       - name: Interface tests
         run: |
           cargo test -p notepadex --locked uitest:: -- --include-ignored
