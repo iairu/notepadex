@@ -1457,6 +1457,8 @@ pub fn settings(s: &mut crate::editor::EditorSettings) {
     s.prefs.border = 0;
     s.prefs.edge_line = false;
     s.prefs.distraction_free = false;
+    s.prefs.zen = false;
+    s.typewriter = false;
 }
 
 /// A gap: rows the side has no line for.

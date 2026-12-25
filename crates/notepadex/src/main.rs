@@ -277,6 +277,7 @@ mod workers;
 mod wrap;
 mod wrap_column;
 mod zed_theme;
+mod zen;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {

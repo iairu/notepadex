@@ -610,7 +610,9 @@ pub fn sync(app: &mut App, ctx: &egui::Context, bodies: Vec<(u16, Rect)>) {
         }
     }
     app.panels.open = open;
-    app.npp.open_panels = panels::open_value(&app.panels.open);
+    // those Zen Mode put away are open the next time too
+    let all = [&app.panels.open[..], &app.zen.panels.open[..]].concat();
+    app.npp.open_panels = panels::open_value(&all);
     // The windows are changed once the panels are no longer borrowed, with
     // the App reachable: a panel answers WM_SIZE by asking the editor
     // (ComparePlus divides by SCI_GETLINECOUNT, which must not be 0).

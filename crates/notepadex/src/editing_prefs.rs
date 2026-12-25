@@ -110,6 +110,9 @@ pub struct EditPrefs {
     /// View > Distraction Free Mode is on (not a preference: the editor
     /// pads the text by `distraction_free_div` then).
     pub distraction_free: bool,
+    /// View > Zen Mode is on (crate::zen): the same column, and nothing
+    /// beside it.
+    pub zen: bool,
     /// Preferences > Cloud & Link > Clickable Link Settings (off in a
     /// large file unless Performance allows it).
     pub links: crate::links::LinkStyle,
@@ -156,6 +159,7 @@ impl Default for EditPrefs {
             distraction_free_div: 4,
             bookmark_margin: true,
             distraction_free: false,
+            zen: false,
             links: crate::links::LinkStyle::Off,
             no_brace_match: false,
         }

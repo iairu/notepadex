@@ -837,6 +837,8 @@ pub fn panels_value(app: &App) -> String {
     app.panels
         .open
         .iter()
+        // Zen Mode gives them back when it ends
+        .chain(&app.zen.panels.open)
         // their plugins open these (crate::nexplugins, crate::npp)
         .filter(|p| {
             use crate::panels::Panel;

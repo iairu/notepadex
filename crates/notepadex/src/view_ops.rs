@@ -31,6 +31,8 @@ pub struct WindowModes {
     pub post_it: bool,
     /// Distraction Free: full screen, Post-It and the text in a column.
     pub distraction_free: bool,
+    /// Zen Mode: full screen and the text alone (crate::zen).
+    pub zen: bool,
     /// Zoom > Synchronize Across Views.
     pub zoom_sync: bool,
 }
@@ -38,7 +40,12 @@ pub struct WindowModes {
 impl WindowModes {
     /// Whether the window's bars are hidden.
     pub fn bare(&self) -> bool {
-        self.post_it || self.distraction_free
+        self.post_it || self.distraction_free || self.zen
+    }
+
+    /// Whether the window fills the screen.
+    pub fn fills_screen(&self) -> bool {
+        self.full_screen || self.distraction_free || self.zen
     }
 }
 
@@ -61,11 +68,13 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         }
         IDM_VIEW_FULLSCREENTOGGLE => {
             app.modes.full_screen = !app.modes.full_screen;
-            ctx.send_viewport_cmd(ViewportCommand::Fullscreen(
-                app.modes.full_screen || app.modes.distraction_free,
-            ));
+            ctx.send_viewport_cmd(ViewportCommand::Fullscreen(app.modes.fills_screen()));
         }
         IDM_VIEW_POSTIT => {
+            if app.modes.zen {
+                crate::zen::leave(app, ctx);
+                return true;
+            }
             if app.modes.distraction_free {
                 // leaves Distraction Free, as Notepad++ does
                 return run(app, ctx, IDM_VIEW_DISTRACTIONFREE);
@@ -73,10 +82,11 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
             app.modes.post_it = !app.modes.post_it;
         }
         IDM_VIEW_DISTRACTIONFREE => {
+            if app.modes.zen {
+                crate::zen::leave(app, ctx);
+            }
             app.modes.distraction_free = !app.modes.distraction_free;
-            ctx.send_viewport_cmd(ViewportCommand::Fullscreen(
-                app.modes.distraction_free || app.modes.full_screen,
-            ));
+            ctx.send_viewport_cmd(ViewportCommand::Fullscreen(app.modes.fills_screen()));
         }
         IDM_VIEW_ZOOM_SYNC => app.modes.zoom_sync = !app.modes.zoom_sync,
 

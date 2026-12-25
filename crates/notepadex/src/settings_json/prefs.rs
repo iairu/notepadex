@@ -1170,6 +1170,13 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "typewriter",
+        "NotepadEXView/typewriter",
+        Bool,
+        "View > Typewriter Mode",
+    ),
+    (
+        "view",
         "inline_blame",
         "NotepadEXView/gitInlineBlame",
         Bool,

@@ -429,6 +429,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.settings.scroll_marks).into(),
         set: |a, v| a.settings.scroll_marks = is_true(v),
     },
+    // View > Typewriter Mode (crate::zen)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "typewriter",
+        get: |a| yes_no(a.settings.typewriter).into(),
+        set: |a, v| a.settings.typewriter = is_true(v),
+    },
     // View > Graph View (crate::notes_graph)
     Setting {
         gui_config: "NotepadEXView",

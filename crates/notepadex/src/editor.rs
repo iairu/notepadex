@@ -12,6 +12,18 @@ use nex_core::{Document, Selection};
 const BOOKMARK: Color32 = Color32::from_rgb(0x40, 0x60, 0xE0);
 
 /// Per-document view state.
+/// View > Typewriter Mode: what was drawn last.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Typewriter {
+    /// The room above the first line, the height of a row and how many
+    /// there are.
+    above: f32,
+    row_h: f32,
+    rows: usize,
+    /// The caret's row was in the middle (not scrolled away from).
+    held: bool,
+}
+
 #[derive(Debug, Clone, Default)]
 pub struct ViewState {
     /// Where the caret's line is on screen, when it is visible (set every
@@ -199,6 +211,8 @@ pub struct ViewState {
     pub shift_lines: isize,
     /// How far the text was scrolled in the last frame, in points.
     pub scroll_top: f32,
+    /// Typewriter Mode, as drawn last.
+    pub typewriter: Typewriter,
     /// A side of View > Compare: its gaps and colours, and how far it is
     /// scrolled (crate::compare, set before each frame).
     pub compare: Option<crate::compare::SideView>,
@@ -992,6 +1006,9 @@ pub struct EditorSettings {
     /// View > Minimap and Scroll Bar Marks (crate::minimap).
     pub minimap: bool,
     pub scroll_marks: bool,
+    /// View > Typewriter Mode: the caret's line stays in the middle
+    /// (crate::zen).
+    pub typewriter: bool,
 }
 
 /// Columns from the caret to the input method's caret in the text it is
@@ -2267,21 +2284,22 @@ fn show_editor(
         14.0
     };
     // Git: the lines changed since the last commit, beside Change History
-    let git_marks = view.git.clone();
+    // (none of them in Zen Mode)
+    let git_marks = view.git.clone().filter(|_| !pf.zen);
     let wiki_links = view.wiki_links;
     let conflicts = view.conflicts.clone().filter(|c| !c.is_empty());
     let agent_lines = view.agent_lines.clone();
     let git_w = if git_marks.is_some() { 4.0 } else { 0.0 };
     // Tasks: a ▶ beside the lines that can run (tests, main)
-    let run_marks = view.runnables.clone();
-    let test_marks = view.tests.clone();
+    let run_marks = view.runnables.clone().filter(|_| !pf.zen);
+    let test_marks = view.tests.clone().filter(|_| !pf.zen);
     let run_w = if run_marks.is_some() || test_marks.is_some() {
         14.0
     } else {
         0.0
     };
     // Test Explorer: which lines the tests ran
-    let coverage = view.coverage.clone();
+    let coverage = view.coverage.clone().filter(|_| !pf.zen);
     let cover_w = if coverage.is_some() { 6.0 } else { 0.0 };
     let cover_left = number_w + mark_w + history_w + git_w;
     let run_left = cover_left + cover_w;
@@ -2290,8 +2308,8 @@ fn show_editor(
 
     let outer = ui.available_rect_before_wrap();
     // Padding: room between the margins and the text, and at the right;
-    // in Distraction Free a share of the width on both sides
-    let free = if pf.distraction_free {
+    // in Distraction Free and Zen Mode a share of the width on both sides
+    let free = if pf.distraction_free || pf.zen {
         (outer.width() / pf.distraction_free_div.max(3) as f32).floor()
     } else {
         0.0
@@ -2637,14 +2655,22 @@ fn show_editor(
     };
     // Enable scrolling beyond last line: the last line can go up to the
     // top of the window
+    // Typewriter Mode: the first and the last line reach the middle
+    let middle = if s.typewriter {
+        ((outer.height() - row_h) / 2.0).max(0.0).floor()
+    } else {
+        0.0
+    };
     let beyond = if pf.scroll_beyond_last_line {
         (outer.height() - row_h).max(0.0)
+    } else if s.typewriter {
+        middle + 1.0
     } else {
         0.0
     };
     // View > Compare: the gap above the first line
     let compared = view.compare.as_ref().map(|c| c.decor.clone());
-    let above = compared.as_ref().map_or(0, |c| c.above) as f32 * row_h;
+    let above = middle + compared.as_ref().map_or(0, |c| c.above) as f32 * row_h;
     let content_h = above + rows as f32 * row_h + beyond;
     // Live Markdown Editing: the heading the caret is in, on larger columns
     let live_band = view
@@ -2677,6 +2703,25 @@ fn show_editor(
         },
         None => grid,
     };
+    // the text stays where it is on screen when the mode begins or ends. In
+    // the mode, the row in the middle stays there when the window grows or
+    // shrinks; the caret's also when the lines wrap anew or are zoomed
+    let last = view.typewriter;
+    view.typewriter = Typewriter {
+        above: middle,
+        row_h,
+        rows,
+        held: last.held,
+    };
+    let began = middle > 0.0 && last.above == 0.0;
+    let moved = if began || middle == 0.0 {
+        middle - last.above
+    } else {
+        0.0
+    };
+    if began || middle > 0.0 && last.held && last != view.typewriter {
+        view.reveal_caret = true;
+    }
     let reveal = if view.reveal_caret {
         Some(screen_locate(
             &lay,
@@ -2719,9 +2764,13 @@ fn show_editor(
     // text on screen stays where it is
     let shift = std::mem::take(&mut view.shift_lines);
     if let Some(row) = view.map.scroll_to.take() {
-        area = area.vertical_scroll_offset(row * row_h);
-    } else if shift != 0 && scroll_to.is_none() {
-        area = area.vertical_scroll_offset((view.scroll_top + shift as f32 * row_h).max(0.0));
+        area = area.vertical_scroll_offset(above + row * row_h);
+    } else if moved != 0.0 || shift != 0 && scroll_to.is_none() {
+        let to = view.scroll_top + moved + shift as f32 * row_h;
+        area = area.vertical_scroll_offset(to.max(0.0));
+    }
+    if pf.zen {
+        area = area.scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
     }
     // the two sides of a comparison scroll together
     if let Some(c) = &mut view.compare {
@@ -2739,6 +2788,10 @@ fn show_editor(
         view.scroll_top = viewport.top();
         if let Some(c) = &mut view.compare {
             c.drawn = viewport.min.to_vec2();
+        }
+        if s.typewriter {
+            let row = screen_locate(&lay, doc, doc.sel.caret, tab, view.rtl, false).0;
+            view.typewriter.held = (viewport.top() - row as f32 * row_h).abs() < 1.0;
         }
         let origin = ui.min_rect().min + vec2(0.0, above);
         let viewport = viewport.translate(vec2(0.0, -above));
@@ -2781,10 +2834,19 @@ fn show_editor(
             } else {
                 x - 4.0 * char_w
             };
-            let target = Rect::from_min_max(
+            let mut target = Rect::from_min_max(
                 pos2(left.max(origin.x), (y - sticky_h).max(origin.y)),
                 pos2(x + 4.0 * char_w + side_w, bottom),
             );
+            // (not while the pointer selects: the text would run away
+            // under it)
+            if s.typewriter && view.drag.is_none() {
+                // sideways as always; the row goes to the middle, however
+                // little it is away from it
+                target.min.y = ui.clip_rect().center().y;
+                target.max.y = target.min.y;
+                ui.scroll_with_delta(vec2(0.0, viewport.top() + above - row as f32 * row_h));
+            }
             ui.scroll_to_rect(target, None);
         }
 
@@ -2830,7 +2892,7 @@ fn show_editor(
         view.map.pos = crate::minimap::ScrollPos {
             row: viewport.top().max(0.0) / row_h,
             page: outer.height() / row_h,
-            max: ((content_h - outer.height()) / row_h).max(0.0),
+            max: ((content_h - above - outer.height()) / row_h).max(0.0),
         };
         // the miniature here and the one in the Document Map panel
         let map_rect = Rect::from_min_max(
@@ -3412,7 +3474,7 @@ fn show_editor(
         let mut caret_rows: Option<Rect> = None;
         let edge_bg = pf.edge_background_column().map(usize::from);
         let mut row = first;
-        if above > 0.0 {
+        if above > middle {
             let gap = Rect::from_min_max(
                 pos2(clip.left(), origin.y - above),
                 pos2(clip.right(), origin.y),
@@ -4484,7 +4546,7 @@ fn show_editor(
             );
         }
         // Vertical Edge Settings: a line at each column
-        if edge_bg.is_none() {
+        if edge_bg.is_none() && !pf.zen {
             // and the ruler of View > Word Wrap Column, unless an edge is there
             let ruler = s.wrap.ruler_column().filter(|c| !pf.edges().contains(c));
             for &col in pf.edges().iter().chain(ruler.as_ref()) {
@@ -4612,7 +4674,7 @@ fn show_editor(
                 let list = view.conflicts.as_ref();
                 list.is_some_and(|c| c.iter().any(|c| c.start == l))
             };
-            if let Some((line, text, tip)) = view.git_blame.clone() {
+            if let Some((line, text, tip)) = view.git_blame.clone().filter(|_| !pf.zen) {
                 if line < doc.len_lines() && !on_conflict(line) {
                     let (row, mut x, y) = end_of(line);
                     // after an inlay hint or code lens of the line
@@ -6451,6 +6513,7 @@ mod tests {
             sticky_scroll: false,
             minimap: false,
             scroll_marks: false,
+            typewriter: false,
         }
     }
 

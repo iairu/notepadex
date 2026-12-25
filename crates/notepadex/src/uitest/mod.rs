@@ -134,6 +134,7 @@ mod toolbar;
 mod toolchains;
 mod umlet;
 mod update;
+mod zen;
 
 use std::cell::RefCell;
 use std::path::PathBuf;
