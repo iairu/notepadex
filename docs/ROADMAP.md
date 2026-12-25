@@ -77,7 +77,9 @@ Principles:
   `settings.json` keys that match. Clicking a setting opens its page, scrolls to it and
   flashes it; the page shown marks every matching setting.
 - Tabs unused for 10 minutes sleep: their text is packed in memory and unpacked when it is
-  wanted (`sleep_tabs_after` in `settings.json`).
+  wanted (`sleep_tabs_after` in `settings.json`). They sleep earlier when all tabs together
+  take more than 256 MB (`tabs_memory_limit`), the one seen longest ago first. Pictures,
+  PDFs, drawings and logs are freed too, and are back when their tab is shown.
 - Preferences > Performance > Undo memory per document: older undo steps are kept
   compactly, and the oldest are forgotten past the limit (64 MB; 0 for no limit).
 - Preferences > MISC. > Disable all animations: scrolling, menus, dialogs, the caret, the
