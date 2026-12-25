@@ -17,7 +17,7 @@ libc = "0.2"
 [target.'cfg(windows)'.dependencies]
 # Names of the identities that folders are opened to.
 sha2 = "0.11"
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_NetworkManagement_NetManagement",
     "Win32_Security",
