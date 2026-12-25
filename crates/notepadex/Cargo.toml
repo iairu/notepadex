@@ -196,7 +196,7 @@ raw-window-handle = "0.6"
 # (In Cargo.lock, gpu-allocator 0.28 has to have the same version of
 # `windows` as wgpu-hal: it accepts older ones, which do not build.)
 eframe = { version = "0.38", default-features = false, features = ["wgpu_no_default_features"] }
-wgpu = { version = "30", default-features = false, features = ["std", "dx12", "wgsl"] }
+wgpu = { version = "31", default-features = false, features = ["std", "dx12", "wgsl"] }
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
     "Win32_Globalization",
