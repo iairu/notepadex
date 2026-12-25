@@ -88,3 +88,43 @@ fn streams_and_stops() {
         std::fs::remove_dir_all(&dir).unwrap();
     });
 }
+
+/// With the folder in the workspace, files that cannot match are not read,
+/// and what another program writes is found all the same.
+#[test]
+fn an_indexed_folder() {
+    super::isolated("find_files::an_indexed_folder", || {
+        let dir = super::work_dir();
+        for i in 0..200 {
+            let text = if i % 50 == 0 {
+                "a needle\n"
+            } else {
+                "a haystack\n"
+            };
+            std::fs::write(dir.join(format!("{i:04}.txt")), text).unwrap();
+        }
+        let mut ui = Ui::sized(true, &[], egui::vec2(1200.0, 800.0));
+        crate::file_finder::add_folder(ui.app(), dir.clone());
+        wait(&mut ui, "indexed", |ui| {
+            crate::file_finder::index(ui.app()).is_some_and(|i| i.files() == 200)
+        });
+        let mut search = |expected: usize| {
+            open(&mut ui);
+            let find = &mut ui.app().dialogs.find;
+            find.set_text("IDFINDWHAT", "needle");
+            find.set_text("IDD_FINDINFILES_DIR_COMBO", dir.display().to_string());
+            ui.settle();
+            press(&mut ui, "Find All");
+            wait(&mut ui, "end", |ui| {
+                !crate::find_ops::is_searching(ui.app())
+            });
+            ui.settle();
+            let last = &ui.app().find_results.main.searches[0];
+            assert_eq!((last.hits(), last.searched), (expected, 200));
+        };
+        search(4);
+        // the same size as before
+        std::fs::write(dir.join("0007.txt"), "my needles\n").unwrap();
+        search(5);
+    });
+}
