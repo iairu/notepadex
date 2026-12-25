@@ -1,6 +1,6 @@
 //! Tries the fence on this computer with real programs, each without it and
 //! inside it: `cargo run -p nex-fence --example check`. The workflow
-//! "Language servers" runs it with "fence". On Windows it needs an
+//! "NotepadEX" (ci.yml) runs it before a release. On Windows it needs an
 //! administrator: it adds the account and removes it again.
 //!
 //! It makes `nex-fence-check` in the home folder and removes it again.

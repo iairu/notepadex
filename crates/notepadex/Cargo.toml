@@ -136,7 +136,7 @@ nex-voice = { path = "../nex-voice" }
 getrandom = "0.4"
 ureq = { version = "2.12", features = ["native-certs"] }
 # ? > Update NotepadEX: the signature of a release.
-minisign-verify = "0.2.5"
+minisign-verify = "0.3.2"
 # The HTTP client: HTTP/1.1 and HTTP/2, the cookies servers set, and the
 # connections of WebSockets and gRPC.
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2", "cookies", "gzip", "brotli", "deflate"] }

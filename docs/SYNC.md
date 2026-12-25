@@ -23,7 +23,7 @@ documents is in Dropbox too, under the same id.
 - **Desktop:** at launch, the first window opens one more window for each session in Dropbox
   that this computer has never had (`notepadex --session <id>`). Sessions it had come back as
   the session code decides (the windows of the last run reopen).
-- **Web app** (one window, as on a phone): when Dropbox is linked and holds sessions, a picker
+- **Web app** (each browser tab is a window with a session of its own): when Dropbox is linked and holds sessions, a picker
   comes first. It lists each session with its device, age and documents: **Open** one, start a
   **New session**, or **Remove** one (this deletes its documents from Dropbox, after a second
   click). Picking another session than the browser had replaces the tabs; tabs whose text the
