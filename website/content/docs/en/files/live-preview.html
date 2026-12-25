@@ -1,0 +1,45 @@
+<!--
+title: Live preview for web pages
+nav: Live preview for web pages
+seo: Live preview of HTML in your browser
+description: See an HTML page in your browser update as you type in NotepadEX, with its CSS and JavaScript, before you save. You can open it on your phone too.
+-->
+<p><b>View &gt; Live Preview in Browser</b> opens the HTML page you are editing in your browser and updates it as you type, before you save. Changes to its style sheets, scripts and pictures show too, also when another program makes them.</p>
+
+<h2 id="start">Show a page</h2>
+<ol class="steps" data-howto="Preview an HTML page live in the browser">
+<li>Open a saved HTML file (<code>.html</code> or <code>.htm</code>).</li>
+<li>Choose <b>View &gt; Live Preview in Browser</b>, or run it from the <a href="/docs/customize/title-bar-and-palette/">command palette</a> (<kbd>Ctrl+Shift+P</kbd>). The page opens in your default browser.</li>
+<li>Edit the page, or a style sheet or script it uses, and watch the browser.</li>
+</ol>
+<p>A small window has the address, a link to copy for another browser, and <b>Stop Preview</b>. The preview goes on when you close that window, until you stop it or close NotepadEX.</p>
+<p>How the page updates depends on what you change:</p>
+<ul>
+<li><b>Style sheets</b> are exchanged at once. The page keeps its place and what you typed into it.</li>
+<li><b>Pages without scripts</b> change in place too.</li>
+<li><b>Scripts, pictures, and pages that have scripts</b> load the page again after a short pause in your typing.</li>
+</ul>
+<p><b>View &gt; View Current File in</b> works as in Notepad++: it opens the saved file itself, without updates.</p>
+
+<h2 id="folder">Files in a folder above</h2>
+<p>The browser gets the files in the page's own folder and the folders in it. When a page uses something from a folder above, such as <code>../style.css</code>, the window lists it under <b>Not in this folder</b>. Click <b>...</b> beside <b>Folder</b> and choose the folder that has everything.</p>
+
+<h2 id="phone">Open it on your phone</h2>
+<ol>
+<li>Connect the phone to the same network as your computer.</li>
+<li>In the window of the preview, turn on <b>Let phones and other devices on my network open it</b>.</li>
+<li>Scan the code with the phone's camera. If Windows asks about its firewall, allow NotepadEX on private networks.</li>
+</ol>
+<p>If the phone finds nothing and the window offers several addresses, choose another one. Some guest networks keep devices apart; there it does not work.</p>
+<p>This is off at first, and off again with every new preview. While it is on, whoever has the link can open the files in the folder. The connection is not encrypted, so use it in networks you trust.</p>
+
+<h2 id="safety">What others can reach</h2>
+<ul>
+<li>Only browsers on this computer can connect, unless you let other devices in.</li>
+<li>The page opens only with the link from NotepadEX. Other programs, other users of the computer and other websites are refused.</li>
+<li>Hidden files such as <code>.env</code> and <code>.git</code> are never sent, nor are files outside the folder or lists of files.</li>
+<li>The page's own scripts can read other files in the folder if they know their names. Preview only pages you trust, and not from a folder full of private files, such as Downloads.</li>
+</ul>
+
+<h2 id="limits">What it does not do</h2>
+<p>The preview shows files. It runs no PHP or other server programs, and forms that send something get no answer. Pages on a server opened over SFTP, and password-protected files, cannot be previewed. The web app has no live preview, because a browser page cannot be a server.</p>
