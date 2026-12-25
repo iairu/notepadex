@@ -27,6 +27,8 @@ pub struct Kept {
     sending: BTreeMap<PathBuf, usize>,
     /// Copies that were on their way when it went wrong.
     cut: BTreeSet<PathBuf>,
+    /// Copies on their way that an earlier start did not get there.
+    again: BTreeSet<PathBuf>,
 }
 
 impl Default for Kept {
@@ -63,6 +65,7 @@ impl Kept {
             copies,
             sending: BTreeMap::new(),
             cut: BTreeSet::new(),
+            again: BTreeSet::new(),
         }
     }
 
@@ -128,8 +131,18 @@ impl Kept {
 
     /// The copy is on its way.
     pub fn begin(&mut self, local: &Path) {
+        self.again.remove(local);
         *self.sending.entry(local.to_path_buf()).or_default() += 1;
         self.change(local, |c| c.unsent = true);
+    }
+
+    /// After [`begin`](Self::begin): an earlier start began it.
+    pub fn begun_before(&mut self, local: &Path) {
+        self.again.insert(local.to_path_buf());
+    }
+
+    pub fn is_begun_before(&self, local: &Path) -> bool {
+        self.again.contains(local)
     }
 
     fn one_less(&mut self, local: &Path) -> bool {

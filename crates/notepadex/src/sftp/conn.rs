@@ -274,7 +274,8 @@ pub fn send_left(app: &mut App) {
         if server.is_container() {
             mark_unsent(app, &local);
         } else {
-            upload(app, server, remote, local, false);
+            upload(app, server, remote, local.clone(), false);
+            app.sftp.kept.begun_before(&local);
         }
     }
 }
@@ -393,8 +394,12 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 }
                 if upload {
                     if let Some(local) = &local {
-                        let open = tab_of(app, local).is_some();
-                        app.sftp.kept.failed(local, open);
+                        // the next start tries once more: this one may end
+                        // before the session has that the document is not
+                        // saved
+                        let told =
+                            app.sftp.kept.is_begun_before(local) && tab_of(app, local).is_some();
+                        app.sftp.kept.failed(local, told);
                         mark_unsent(app, local);
                     }
                     app.dialogs.message(
