@@ -34,11 +34,25 @@ not affected, and NotepadEX says which text it couldn't read. If the session's o
   asks about it after the restart.
 - Saving never undoes another program's change without a question, also after a restart: NotepadEX
   looks at the file right before it writes it, and offers to compare or merge the two texts.
-  The web app doesn't do this.
+  The web app does this for files it writes in place (Chrome, Edge and other Chromium browsers) and
+  for notes in the browser's storage. Other browsers download a new file instead.
 - Unsaved changes to password-protected documents and to files too large to load are never put
   in the session. Save those yourself.
 - With the session snapshot turned off in Preferences > Backup, unsaved text isn't kept between
   runs, except in documents [closed without saving](#documents-closed-without-saving).
+
+### Tabs of the web app
+
+Each browser tab keeps its own documents in the browser's IndexedDB, so tabs don't replace each other's.
+
+- **Reloading a tab** brings back its own documents.
+- **Opening a new tab** brings back the documents of tabs you closed. If you closed several, they all
+  come back in that tab. When two of them had different text for the same file, the second opens as a
+  document without a file.
+- **If a tab disappeared without being closed**, for example after a crash, a new tab brings back its
+  documents once no other NotepadEX tab is open.
+- **In a browser without Web Locks** (Safari before 15.4), NotepadEX can't tell which tabs are open. A new
+  tab then also takes over a tab that stored nothing for ten minutes.
 
 ### Documents closed without saving
 

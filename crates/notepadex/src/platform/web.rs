@@ -342,7 +342,20 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
         .clone()
         .filter(|p| !ask && crate::notes::stored_in_browser(p))
     {
-        return match crate::notes::store_text(&path, &tab.doc.text()) {
+        let text = tab.doc.text();
+        let now = crate::app::file_stamp(&path);
+        let id = tab.id;
+        // another tab of the browser changed it
+        if let Some(held) = app.watch.held(id, &path) {
+            let there = crate::notes::read_text(&path).filter(|there| *there != text);
+            if let (true, Some(there)) = (now != held, there) {
+                let there = Some(there.into_bytes());
+                crate::overwrite::ask(app, index, path, false, now, there, false);
+                return false;
+            }
+        }
+        let tab = &mut app.tabs[index];
+        return match crate::notes::store_text(&path, &text) {
             Ok(()) => {
                 tab.doc.mark_saved_as(&path);
                 true
