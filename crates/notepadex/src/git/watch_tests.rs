@@ -25,7 +25,7 @@ fn repository(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("nex_git_watch_{name}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    let dir = std::fs::canonicalize(&dir).unwrap();
+    let dir = nex_core::fs::canonicalize(&dir).unwrap();
     run(&dir, &["init", "-b", "main"]);
     run(&dir, &["config", "user.name", "T"]);
     run(&dir, &["config", "user.email", "t@example.com"]);
@@ -232,7 +232,7 @@ fn worktrees_and_submodules() {
     let _ = std::fs::remove_dir_all(&tree);
     let name = plain(&tree);
     run(&dir, &["worktree", "add", "-b", "other", &name]);
-    let tree = std::fs::canonicalize(&tree).unwrap();
+    let tree = nex_core::fs::canonicalize(&tree).unwrap();
     let mut kept = Kept::new(&tree);
     write(file(&tree, 1), "changed\n");
     kept.settle("a change in a worktree");
