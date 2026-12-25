@@ -46,6 +46,7 @@
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
+//! - `reminders` waits until tasks are due, and answers the notifications.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `robot` uses the program at random, kills it, and looks for lost text.
 //! - `restricted` runs a task that reads other files, in Restricted Mode.
@@ -124,6 +125,7 @@ mod profiler;
 mod project;
 mod python_env;
 mod raster;
+mod reminders;
 mod replace_files;
 #[cfg(unix)]
 mod restricted;

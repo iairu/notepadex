@@ -203,6 +203,9 @@ libc = "0.2"
 # What kind of display the window is on (src/repaint.rs).
 [target.'cfg(target_os = "linux")'.dependencies]
 raw-window-handle = "0.6"
+# Notifications of the desktop (src/notices.rs), over D-Bus as the icon in
+# the tray.
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
 
 [target.'cfg(windows)'.dependencies]
 # DirectX 12, where there is no OpenGL (src/graphics.rs): remote desktops,
@@ -213,7 +216,8 @@ raw-window-handle = "0.6"
 eframe = { version = "0.38", default-features = false, features = ["wgpu_no_default_features"] }
 wgpu = { version = "30", default-features = false, features = ["std", "dx12", "wgsl"] }
 # The installed fonts: DirectWrite looks for new ones (src/installed_fonts.rs).
-windows = { version = "0.101", features = ["Win32_Graphics_DirectWrite"] }
+# "UI_Notifications": the notifications of reminders (src/notices.rs).
+windows = { version = "0.101", features = ["Win32_Graphics_DirectWrite", "Data_Xml_Dom", "Foundation", "UI_Notifications"] }
 windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Globalization",

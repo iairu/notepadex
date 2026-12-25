@@ -7853,6 +7853,7 @@ dependencies = [
  "wgpu 30.0.2",
  "windows 0.101.0",
  "windows-sys 0.101.0",
+ "zbus",
  "zip 9.10.1",
 ]
 
