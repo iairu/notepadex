@@ -627,7 +627,8 @@ pub const CASES: &[Case] = &[
         Seen,
     ),
     then(
-        &["IDM_VIEW_GOTO_ANOTHER_VIEW"],
+        // (moving the only document leaves one view, as in Notepad++)
+        &["IDM_VIEW_CLONE_TO_ANOTHER_VIEW"],
         "View > Focus on Another View",
         "a",
         Seen,

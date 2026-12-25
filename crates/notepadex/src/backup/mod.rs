@@ -228,6 +228,7 @@ const KNOWN: &[&str] = &[
     "aiCompletion.json",
     "apiKeys.json",
     "autoCompletion",
+    "autosave.json",
     "channels.json",
     "clipper.ini",
     "collaboration.json",

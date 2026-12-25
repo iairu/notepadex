@@ -266,6 +266,23 @@ pub const STORES: &[Store] = &[
         reload: |a, _| a.logs.reload_settings(),
         private: false,
     },
+    #[cfg(not(target_arch = "wasm32"))]
+    Store {
+        section: "automatic_saving",
+        window: "Automatic Saving",
+        file: crate::autosave::FILE,
+        format: Format::Json,
+        keys: &[
+            ("enabled", "enabled", Bool, "Files save themselves"),
+            ("after_pause", "afterPause", Bool, "Save after a pause in the typing"),
+            ("pause_seconds", "pauseSeconds", Number(1, crate::autosave::MAX_PAUSE as i64), "How long the pause is"),
+            ("when_switching", "whenSwitching", Bool, "Save when you go to another tab or program"),
+            ("folders", "folders", Any, "Whether the files in a folder save themselves: { \"C:\\\\work\": true }"),
+        ],
+        reload: |a, _| a.autosave.reload_settings(),
+        // the folders are this computer's
+        private: true,
+    },
 ];
 
 /// Reads the values of a window's file.
@@ -512,6 +529,7 @@ mod tests {
         has("to_do", &crate::todo::default_text());
         has("log_viewer", &crate::log_viewer::default_text());
         has("dictation", &crate::dictation::default_text());
+        has("automatic_saving", &crate::autosave::default_text());
         // its passwords do not belong in settings.json
         assert!(store("web_clipper").keys.iter().all(|k| k.1 != "key"));
     }

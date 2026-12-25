@@ -3,6 +3,7 @@
 
 use super::{edit, paint, Change, Drawing, View};
 use crate::app::{read_config, write_config};
+use crate::scroll_menu::UiExt as _;
 use crate::theme::Theme;
 use crate::tint::Tint;
 use egui::{pos2, vec2, Key, Modifiers, Pos2, Rect, Sense, Stroke, Ui};
@@ -466,7 +467,7 @@ fn properties(ui: &mut Ui, view: &mut View, look: &Look<'_>) -> Change {
                 ui.menu_button("+ Property", |ui| {
                     ui.set_min_width(240.0);
                     for p in edit::properties(first) {
-                        ui.menu_button(format!("{}   {}", p.key, p.what), |ui| {
+                        ui.scroll_menu_button(format!("{}   {}", p.key, p.what), |ui| {
                             egui::ScrollArea::vertical()
                                 .max_height(360.0)
                                 .show(ui, |ui| {
