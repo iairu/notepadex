@@ -5,8 +5,15 @@ name: Language servers
 # down without leaving processes behind (crates/nex-lsp/examples/check).
 #
 # Only started by hand (Actions > Language servers > Run workflow): it
-# downloads some gigabytes from other projects, whose new releases can break
-# it without any change here.
+# downloads some gigabytes from other projects.
+#
+# With "pins" it looks up newer versions of the tools instead, and leaves
+# them as the artifact pins.json: put it in crates/nex-lsp, run this workflow
+# again to check the servers, and commit it.
+#
+# With "fence" it tries File > Program Access instead: agents, MCP servers,
+# language servers and tools inside the fence, and that it holds
+# (crates/nex-fence/examples/check.rs).
 
 on:
   workflow_dispatch:
@@ -19,6 +26,14 @@ on:
         type: choice
         options: [all, windows, linux, macos]
         default: all
+      pins:
+        description: 'Only look up newer versions (pins.json)'
+        type: boolean
+        default: false
+      fence:
+        description: 'Only try the fence around programs'
+        type: boolean
+        default: false
 
 concurrency:
   group: language-servers-${{ github.ref }}
@@ -35,20 +50,63 @@ env:
   SERVERS: ${{ inputs.servers }}
 
 jobs:
-  # Every download of every system, looked up without fetching it.
-  downloads:
-    name: Downloads exist
-    if: inputs.servers == ''
+  fence:
+    name: Fence, ${{ matrix.system }}
+    if: inputs.fence
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ${{ fromJSON(inputs.systems == 'all' && '["windows","linux","macos"]' || format('["{0}"]', inputs.systems)) }}
+    runs-on: ${{ matrix.system == 'linux' && 'ubuntu-latest' || format('{0}-latest', matrix.system) }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+          components: rust-analyzer
+      - run: cargo run --locked -p nex-fence --example check
+
+  # The versions and checksums NotepadEX installs, a week behind the newest.
+  pins:
+    name: Newer versions
+    if: inputs.pins && !inputs.fence
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Look them up
+        run: >
+          cargo run --locked -p nex-lsp --example pins --
+          "$(date -u -d '7 days ago' +%F)" $SERVERS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: pins
+          path: crates/nex-lsp/pins.json
+
+  # Every download of every system, looked up without fetching it.
+  downloads:
+    name: Downloads exist
+    if: ${{ inputs.servers == '' && !inputs.pins && !inputs.fence }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo run --locked -p nex-lsp --example check -- --assets
 
   installed:
     name: ${{ matrix.system }}, ${{ matrix.kind }}
+    if: ${{ !inputs.pins && !inputs.fence }}
     strategy:
       fail-fast: false
       matrix:
@@ -60,13 +118,15 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: ${{ matrix.kind }}
       # The programs whose languages these servers cannot do without.
-      - uses: erlef/setup-beam@v1
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         if: matrix.kind == 'download' && matrix.system != 'macos'
         continue-on-error: true
         with:
@@ -81,8 +141,8 @@ jobs:
       - name: Nim
         if: matrix.kind == 'download' && matrix.system != 'macos'
         continue-on-error: true
-        uses: jiro4989/setup-nim-action@v2
-      - uses: hashicorp/setup-terraform@v4
+        uses: jiro4989/setup-nim-action@ffdfa74c59695df1548c2048caf44dc1c60220a3 # v2.5.2
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         if: matrix.kind == 'download'
         with:
           terraform_wrapper: false
@@ -98,16 +158,16 @@ jobs:
             curl -fsSLo /tmp/libpcre3.deb "$base/$deb"
             sudo dpkg -i /tmp/libpcre3.deb
           }
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: matrix.kind == 'toolchain'
         with:
           go-version: stable
           cache: false
-      - uses: ruby/setup-ruby@v1
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973 # v1.349.0
         if: matrix.kind == 'toolchain'
         with:
           ruby-version: '3.4'
-      - uses: cachix/install-nix-action@v32
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
         if: matrix.kind == 'toolchain' && matrix.system != 'windows'
         continue-on-error: true
       - name: Check the servers
@@ -122,7 +182,7 @@ jobs:
   # say. One job each, so that one that no longer builds stays alone.
   by-hand:
     name: By hand, ${{ matrix.server }}
-    if: inputs.systems == 'all' || inputs.systems == 'linux'
+    if: ${{ !inputs.pins && !inputs.fence && (inputs.systems == 'all' || inputs.systems == 'linux') }}
     strategy:
       fail-fast: false
       matrix:
@@ -143,12 +203,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: inputs.servers == '' || contains(format(' {0} ', inputs.servers), format(' {0} ', matrix.server))
         id: wanted
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
         if: steps.wanted.outcome == 'success'
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: steps.wanted.outcome == 'success'
         with:
           key: by-hand

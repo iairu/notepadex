@@ -11,9 +11,11 @@
 //! agents adds others by their command line.
 
 use super::checkpoints::Checkpoint;
-use super::rpc::{Incoming, Peer};
+use super::rpc::{Incoming, Peer, Who};
+use super::unsafe_options::{self, Risk};
 use super::{Agent, Call, CallState, Entry, Thread};
 use crate::app::App;
+use nex_fence::Kind;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -29,6 +31,8 @@ pub struct AgentSpec {
     pub command: String,
     pub args: Vec<String>,
     pub env: Vec<(String, String)>,
+    /// The keys among these that are kept apart (see [`super::keep`]).
+    pub saved: super::keep::Saved,
 }
 
 impl AgentSpec {
@@ -38,26 +42,39 @@ impl AgentSpec {
         if name.is_empty() || command.is_empty() {
             return None;
         }
+        let mut saved = Vec::new();
+        let args = super::keep::read_args(&v["args"], &mut saved);
+        let env = super::keep::read_env(&v["env"], &mut saved);
         Some(AgentSpec {
             id: format!("custom:{name}"),
             name,
             command,
-            args: super::context_servers::strings(&v["args"]),
-            env: super::context_servers::env_of(&v["env"]),
+            args,
+            env,
+            saved,
         })
     }
 
     pub fn to_json(&self) -> Value {
-        let env: serde_json::Map<String, Value> = self
-            .env
-            .iter()
-            .map(|(k, v)| (k.clone(), json!(v)))
-            .collect();
-        json!({ "name": self.name, "command": self.command, "args": self.args, "env": env })
+        json!({
+            "name": self.name,
+            "command": self.command,
+            "args": super::keep::args_json(&self.args, &self.saved),
+            "env": super::keep::env_json(&self.env, &self.saved),
+        })
+    }
+
+    /// What its command line and variables say, for the files they name.
+    fn named(&self) -> Vec<String> {
+        let values = self.env.iter().map(|(_, v)| v);
+        self.args.iter().chain(values).cloned().collect()
     }
 
     pub fn command_line(&self) -> String {
-        super::rpc::join_command(&self.command, &self.args)
+        super::rpc::join_command(
+            &self.command,
+            &super::keep::shown_args(&self.args, &self.saved),
+        )
     }
 }
 
@@ -72,6 +89,7 @@ pub fn presets() -> Vec<AgentSpec> {
             command: s("npx"),
             args: vec![s("-y"), s("@zed-industries/claude-agent-acp")],
             env: Vec::new(),
+            saved: Vec::new(),
         },
         AgentSpec {
             id: s("gemini"),
@@ -79,6 +97,7 @@ pub fn presets() -> Vec<AgentSpec> {
             command: s("gemini"),
             args: vec![s("--acp")],
             env: Vec::new(),
+            saved: Vec::new(),
         },
         AgentSpec {
             id: s("codex"),
@@ -86,6 +105,23 @@ pub fn presets() -> Vec<AgentSpec> {
             command: s("npx"),
             args: vec![s("-y"), s("@zed-industries/codex-acp")],
             env: Vec::new(),
+            saved: Vec::new(),
+        },
+        AgentSpec {
+            id: s("opencode"),
+            name: s("OpenCode"),
+            command: s("opencode"),
+            args: vec![s("acp")],
+            env: Vec::new(),
+            saved: Vec::new(),
+        },
+        AgentSpec {
+            id: s("antigravity"),
+            name: s("Antigravity"),
+            command: s("agy"),
+            args: vec![s("acp")],
+            env: Vec::new(),
+            saved: Vec::new(),
         },
     ]
 }
@@ -122,6 +158,8 @@ enum Pending {
 pub struct Connection {
     pub spec: AgentSpec,
     peer: Option<Peer>,
+    /// The folders it may work in, when it is fenced in.
+    may_open: Option<Vec<PathBuf>>,
     pub state: ConnState,
     /// How it can be signed in to (`authMethods`).
     pub auth_methods: Vec<Value>,
@@ -146,7 +184,13 @@ impl Connections {
     }
 
     /// The agent running, started if it is not (or has failed).
-    fn ensure(&mut self, spec: &AgentSpec, ctx: &egui::Context, cwd: &Path) -> &mut Connection {
+    fn ensure(
+        &mut self,
+        spec: &AgentSpec,
+        ctx: &egui::Context,
+        cwd: &Path,
+        needs: nex_fence::Needs,
+    ) -> &mut Connection {
         let alive = self
             .list
             .iter()
@@ -155,7 +199,8 @@ impl Connections {
             Some(i) => i,
             None => {
                 self.list.retain(|c| c.spec.id != spec.id);
-                self.list.push(Connection::start(spec.clone(), ctx, cwd));
+                self.list
+                    .push(Connection::start(spec.clone(), ctx, cwd, needs));
                 self.list.len() - 1
             }
         };
@@ -164,17 +209,31 @@ impl Connections {
 }
 
 impl Connection {
-    fn start(spec: AgentSpec, ctx: &egui::Context, cwd: &Path) -> Connection {
+    fn start(
+        spec: AgentSpec,
+        ctx: &egui::Context,
+        cwd: &Path,
+        needs: nex_fence::Needs,
+    ) -> Connection {
         let wake = ctx.clone();
+        let may_open = nex_fence::is_fenced(Kind::Agent, &spec.id).then(|| needs.write.clone());
         let mut c = Connection {
             spec,
             peer: None,
+            may_open,
             state: ConnState::Starting,
             auth_methods: Vec::new(),
             loads: false,
             pending: HashMap::new(),
         };
+        let who = Who {
+            kind: Kind::Agent,
+            id: &c.spec.id,
+            name: &c.spec.name,
+            needs,
+        };
         match Peer::spawn(
+            &who,
             &c.spec.command,
             &c.spec.args,
             &c.spec.env,
@@ -182,6 +241,8 @@ impl Connection {
             move || wake.request_repaint(),
         ) {
             Ok(mut peer) => {
+                #[cfg(not(target_arch = "wasm32"))]
+                peer.watch(nex_helpers::Kind::Agent, &c.spec.name, Some(cwd));
                 let id = peer.request(
                     "initialize",
                     json!({
@@ -217,41 +278,112 @@ fn hint(spec: &AgentSpec, e: &str) -> String {
     let what = match spec.command.as_str() {
         "npx" | "node" => " Install Node.js (https://nodejs.org) for npx.",
         "gemini" => " Install Gemini CLI: npm install -g @google/gemini-cli",
+        "opencode" => " Install OpenCode: https://opencode.ai",
+        "agy" => " Install the Antigravity CLI: https://antigravity.google",
         _ => "",
     };
     format!("{e}.{what}")
 }
 
-/// The folder an agent program runs in: the project's first root, else the
-/// home folder. A session works there too, or in its thread's copy of it.
-fn cwd(app: &App) -> PathBuf {
+/// The folder agent `id` runs in: the project's first root, else the home
+/// folder, or an empty one when that is closed to it. A session works there
+/// too, or in its thread's copy of it.
+fn cwd(app: &App, id: &str) -> PathBuf {
+    #[cfg(not(target_arch = "wasm32"))]
+    let none = || nex_fence::is_fenced(Kind::Agent, id).then(crate::fence::no_project);
+    #[cfg(target_arch = "wasm32")]
+    let none = || {
+        let _ = id;
+        None
+    };
     super::tools::project_roots(app)
         .into_iter()
         .next()
+        .or_else(none)
         .or_else(|| {
             std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from)
         })
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
+/// What an agent works with besides its own files: the project, the copies
+/// of projects made for threads, and what the MCP servers it starts are
+/// told to use.
+fn needs(app: &App, spec: &AgentSpec, dir: &Path) -> nex_fence::Needs {
+    let copies = super::copies::root();
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = std::fs::create_dir_all(&copies);
+    let mut write = super::tools::project_roots(app);
+    write.push(dir.to_path_buf());
+    write.push(copies);
+    let mut named = spec.named();
+    let servers = app.agent.settings.servers.iter();
+    named.extend(servers.filter(|s| s.enabled).flat_map(|s| s.named()));
+    nex_fence::Needs {
+        write,
+        named,
+        ..Default::default()
+    }
+}
+
+/// Ends agent `id` when it may not open a folder of the project that was
+/// opened after it started: it starts again with the next message. While
+/// it works on another thread, says so instead.
+fn follow_project(a: &mut Agent, id: &str, needs: &nex_fence::Needs) -> Result<(), String> {
+    let Some(conn) = a.connections.get(id) else {
+        return Ok(());
+    };
+    let covered = |then: &Vec<PathBuf>| crate::fence::covers(then, &needs.write);
+    if conn.may_open.as_ref().is_none_or(covered) {
+        return Ok(());
+    }
+    let working = a
+        .history
+        .iter()
+        .any(|t| t.external.as_deref() == Some(id) && t.acp_busy);
+    if working {
+        return Err(format!(
+            "{} is still working in another folder, and may not open this one yet. Send the message again when it is done.",
+            conn.spec.name
+        ));
+    }
+    a.connections.list.retain(|c| c.spec.id != id);
+    fail_threads(a, id, "The agent was started again.");
+    Ok(())
+}
+
+/// Ends every agent: what they may open changed.
+pub fn stop_all(a: &mut Agent) {
+    let ids: Vec<String> = (a.connections.list.drain(..)).map(|c| c.spec.id).collect();
+    for id in ids {
+        fail_threads(a, &id, "The agent was stopped: what it may open changed.");
+    }
+}
+
 /// Sends the thread's message to its external agent: at once when its
 /// session is open, else once it is.
 pub fn send(app: &mut App, ctx: &egui::Context, text: String) {
-    let dir = cwd(app);
-    let a = &mut app.agent;
-    let Some(id) = a.thread.external.clone() else {
+    let Some(id) = app.agent.thread.external.clone() else {
         return;
     };
-    let Some(spec) = find(&a.settings.agents, &id) else {
+    let dir = cwd(app, &id);
+    let spec = find(&app.agent.settings.agents, &id);
+    let needs = spec.as_ref().map(|s| needs(app, s, &dir));
+    let a = &mut app.agent;
+    let (Some(spec), Some(needs)) = (spec, needs) else {
         a.thread.entries.push(Entry::Error(format!(
             "The agent {id} is not set up any more."
         )));
         return;
     };
+    if let Err(e) = follow_project(a, &id, &needs) {
+        a.thread.entries.push(Entry::Error(e));
+        return;
+    }
     a.thread.acp_busy = true;
     a.thread.queued = Some(text);
     let serial = a.thread.serial;
-    let conn = a.connections.ensure(&spec, ctx, &dir);
+    let conn = a.connections.ensure(&spec, ctx, &dir, needs);
     if let ConnState::Failed(e) = &conn.state {
         let e = e.clone();
         a.thread.acp_busy = false;
@@ -410,7 +542,7 @@ pub fn authenticate(app: &mut App, ctx: &egui::Context, method: &Value) {
         argv.extend(super::context_servers::strings(&method["args"]));
         let mut env = spec.env.clone();
         env.extend(super::context_servers::env_of(&method["env"]));
-        let dir = cwd(app);
+        let dir = cwd(app, &id);
         let label = format!("{} sign-in", spec.name);
         let line = super::rpc::join_command(&argv[0], &argv[1..]);
         if let Err(e) = crate::terminal::spawn_task(
@@ -472,13 +604,13 @@ pub fn retry(app: &mut App, ctx: &egui::Context) {
         }
     }
     if let Some(text) = last {
+        let text = super::mentions::expand(app, &text);
         send(app, ctx, text);
     }
 }
 
 /// Every frame: what the agents sent.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
-    let dir = cwd(app);
     let mut i = 0;
     while i < app.agent.connections.list.len() {
         let got: Vec<Incoming> = match app.agent.connections.list[i].peer.as_ref() {
@@ -486,6 +618,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             None => Vec::new(),
         };
         let id = app.agent.connections.list[i].spec.id.clone();
+        if got.is_empty() {
+            i += 1;
+            continue;
+        }
+        let dir = cwd(app, &id);
         for m in got {
             handle(app, ctx, &id, m, &dir);
         }
@@ -662,6 +799,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                     .collect();
                 let mut refused = false;
                 let mut allowed = None;
+                let any = unsafe_options::allowed(Risk::AllowRequests);
                 match app.agent.thread_by_session(&sid) {
                     Some(t) => {
                         let i = tool_call(t, tc, app_roots_none());
@@ -669,7 +807,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                         // the end
                         let once = options.iter().find(|o| o.2 == "allow_once");
                         let once = once.map(|o| o.0.clone());
-                        let own = stays_in_copy(t, i);
+                        let own = any || stays_in_copy(t, i);
                         let c = &mut t.calls[i];
                         if let Some(once) = once.filter(|_| own) {
                             c.state = CallState::Running;
@@ -711,6 +849,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
             } else {
                 why
             };
+            let why = why + crate::fence::hint(Kind::Agent, id);
             if let Some(conn) = app.agent.connections.get_mut(id) {
                 let spec = conn.spec.clone();
                 conn.state = ConnState::Failed(why.clone());
@@ -809,7 +948,13 @@ fn request(app: &mut App, _id: &str, method: &str, params: &Value) -> Answer {
                     m.checkpoint.keep_path(&p);
                 }
             }
+            let before = (!own)
+                .then(|| super::changes::before_file(app, &p))
+                .flatten();
             write_file(app, &p, content, own).map_err(|e| (-32603, e))?;
+            if let Some(b) = before {
+                super::changes::after(app, b);
+            }
             Ok(Value::Null)
         })),
         _ => Answer::Now(Err((
@@ -1166,6 +1311,7 @@ mod tests {
             command: "goose".into(),
             args: vec!["acp".into()],
             env: vec![],
+            saved: vec![],
         };
         assert_eq!(AgentSpec::from_json(&a.to_json()), Some(a.clone()));
         assert_eq!(find(std::slice::from_ref(&a), "custom:Goose"), Some(a));

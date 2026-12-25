@@ -1,8 +1,8 @@
 //! Desktop host: a worker thread, blocking HTTP, a file for the link.
 
 use super::{
-    handle, parse_redirect, Command, DiskFolders, Event, DESKTOP_REDIRECT_PORT,
-    DESKTOP_REDIRECT_URI,
+    handle, parse_redirect, Command, DiskFolders, Event, KeyKeeper, DESKTOP_REDIRECT_PORT,
+    DESKTOP_REDIRECT_URI, KEY_NAME, NEWEST_NAME,
 };
 use crate::{Client, HttpRequest, HttpResponse, Platform, SyncEngine};
 use serde_json::Value;
@@ -105,6 +105,18 @@ impl Platform for Native {
             }
         }
     }
+
+    fn store_newest(&self, text: &str) {
+        Host::save(NEWEST_NAME, text);
+    }
+
+    fn load_newest(&self) -> Option<String> {
+        Host::load(NEWEST_NAME)
+    }
+
+    fn drop_newest(&self) {
+        Host::remove(NEWEST_NAME);
+    }
 }
 
 /// Where the documents are kept as the cloud last had them.
@@ -168,6 +180,7 @@ fn config_dir() -> Option<PathBuf> {
 /// The system's credential store, which the application hands to the
 /// host: each secret has an account name. The calls may ask the user
 /// something and take long; they run on the worker thread.
+#[derive(Clone, Copy)]
 pub struct Vault {
     pub read: fn(&str) -> Option<String>,
     /// Fails when the secret was not kept.
@@ -275,6 +288,75 @@ impl LinkFile {
     }
 }
 
+/// Reads and writes `sync-key.json`, the key of the end-to-end encryption
+/// ([`SyncEngine::key_json`]), with the key itself in the [`Vault`] where
+/// there is one, as [`LinkFile`] does with the token.
+struct KeyStore {
+    vault: Option<Vault>,
+    /// The file as it was last read, and what came of it: the vault is not
+    /// asked twice about the same.
+    read: Option<(String, Option<String>)>,
+}
+
+impl KeyStore {
+    fn account(id: &str) -> String {
+        format!("cloud-sync-key-{id}")
+    }
+
+    fn load(&mut self) -> Option<String> {
+        let text = Host::load(KEY_NAME)?;
+        if let Some((_, key)) = self.read.as_ref().filter(|(read, _)| *read == text) {
+            return key.clone();
+        }
+        let key = self.unpack(&text);
+        self.read = Some((text, key.clone()));
+        key
+    }
+
+    fn unpack(&self, text: &str) -> Option<String> {
+        let mut value: Value = serde_json::from_str(text).ok()?;
+        if let Some(id) = value["vault"].as_str().map(str::to_owned) {
+            value["key"] = (self.vault?.read)(&Self::account(&id))?.into();
+            value.as_object_mut()?.remove("vault");
+        }
+        Some(value.to_string())
+    }
+
+    /// `None`: there is no key any more.
+    fn save(&mut self, key: Option<&str>) {
+        self.read = None;
+        let old = Host::load(KEY_NAME)
+            .and_then(|text| serde_json::from_str::<Value>(&text).ok())
+            .and_then(|value| value["vault"].as_str().map(str::to_owned));
+        let Some(key) = key else {
+            Host::remove(KEY_NAME);
+            if let (Some(vault), Some(id)) = (&self.vault, old) {
+                (vault.delete)(&Self::account(&id));
+            }
+            return;
+        };
+        let text = self
+            .vault
+            .and_then(|vault| {
+                let mut value: Value = serde_json::from_str(key).ok()?;
+                let secret = value["key"].as_str()?.to_owned();
+                let id = old.unwrap_or_else(Host::new_id);
+                let account = Self::account(&id);
+                (vault.write)(&account, &secret).ok()?;
+                // Without this key the cloud cannot be read: be sure that
+                // the vault gives it back.
+                if (vault.read)(&account)? != secret {
+                    return None;
+                }
+                value["key"] = "".into();
+                value["vault"] = id.into();
+                Some(value.to_string())
+            })
+            .unwrap_or_else(|| key.to_owned());
+        Host::save(KEY_NAME, &text);
+    }
+}
+
 /// Waits for the service to say that something changed, on a thread of
 /// its own: the answer takes up to two and a half minutes. After a change
 /// it rests until the next request, which the worker sends after each
@@ -373,9 +455,12 @@ impl Host {
                         .build(),
                     folders: config_dir().map(DiskFolders::new),
                 };
+                let mut key_store = KeyStore { vault, read: None };
                 let mut file = LinkFile::new(vault);
                 let saved = Self::load("sync").and_then(|text| file.unpack(&text));
                 let mut engine = SyncEngine::with_client(client, saved.as_deref());
+                let mut keeper = KeyKeeper::default();
+                keeper.start(&mut engine, key_store.load());
                 // A link made by an older version.
                 let state = engine.state_json();
                 if file.wants_move(&state) {
@@ -386,7 +471,11 @@ impl Host {
                     // Everything that queued up meanwhile is one batch.
                     let mut batch = vec![first];
                     batch.extend(inbox.try_iter());
+                    keeper.before(&mut engine, &platform, || key_store.load());
                     let (events, state) = pollster::block_on(handle(&mut engine, &platform, batch));
+                    if let Some(key) = keeper.after(&engine) {
+                        key_store.save(key.as_deref());
+                    }
                     if let Some(state) = state {
                         Self::save("sync", &file.pack(&state));
                     }
@@ -466,6 +555,12 @@ impl Host {
             return;
         }
         write_file(&dir.join(format!("{name}.json")), value.as_bytes());
+    }
+
+    fn remove(name: &str) {
+        if let Some(dir) = config_dir() {
+            let _ = std::fs::remove_file(dir.join(format!("{name}.json")));
+        }
     }
 }
 

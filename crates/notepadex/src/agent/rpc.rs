@@ -7,7 +7,7 @@
 
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, ChildStdin, Stdio};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
 
@@ -95,10 +95,25 @@ pub fn find_program(program: &str) -> String {
     program.to_string()
 }
 
+/// Who a program is, and what it needs, for the fence around it
+/// ([`crate::fence`]).
+pub struct Who<'a> {
+    pub kind: nex_fence::Kind,
+    pub id: &'a str,
+    pub name: &'a str,
+    pub needs: nex_fence::Needs,
+}
+
 /// A running program spoken to in JSON-RPC.
 pub struct Peer {
     stdin: Arc<Mutex<ChildStdin>>,
     child: Child,
+    /// While it is watched for what it uses.
+    #[cfg(not(target_arch = "wasm32"))]
+    helper: Option<nex_helpers::Helper>,
+    /// Why it was ended for that, for the thread that sees it end.
+    #[cfg(not(target_arch = "wasm32"))]
+    ending: Arc<Mutex<Option<nex_helpers::EndingOf>>>,
     next: u64,
     pub rx: Receiver<Incoming>,
 }
@@ -107,6 +122,7 @@ impl Peer {
     /// Starts `program` with `args` and `env` in `cwd`; `wake` is called
     /// whenever it sends something.
     pub fn spawn(
+        who: &Who,
         program: &str,
         args: &[String],
         env: &[(String, String)],
@@ -117,7 +133,13 @@ impl Peer {
             return Err(format!("{program} is a program: it needs the desktop app."));
         }
         let found = find_program(program);
-        let mut cmd = Command::new(&found);
+        let mut cmd = nex_fence::command(
+            who.kind,
+            who.id,
+            who.name,
+            std::path::Path::new(&found),
+            &who.needs,
+        )?;
         // a script's interpreter (npx's node) is beside it: put its folder
         // on PATH for a program started from the desktop, which lacks it
         if let Some(dir) = std::path::Path::new(&found)
@@ -179,13 +201,40 @@ impl Peer {
         }
         let w = wake.clone();
         let tail = stderr.clone();
-        std::thread::spawn(move || read_loop(stdout, &tx, &*w, &tail));
+        #[cfg(not(target_arch = "wasm32"))]
+        let ending: Arc<Mutex<Option<nex_helpers::EndingOf>>> = Arc::default();
+        #[cfg(not(target_arch = "wasm32"))]
+        let ended = ending.clone();
+        let why = move || {
+            #[cfg(not(target_arch = "wasm32"))]
+            if let Some(e) = ended.lock().ok().and_then(|e| e.as_ref()?.get()) {
+                return format!("The program was {e}.");
+            }
+            last_lines(&tail)
+        };
+        std::thread::spawn(move || read_loop(stdout, &tx, &*w, &why));
         Ok(Peer {
             stdin: Arc::new(Mutex::new(stdin)),
             child,
+            #[cfg(not(target_arch = "wasm32"))]
+            helper: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            ending,
             next: 1,
             rx,
         })
+    }
+
+    /// Has it stopped when it uses too much memory, and listed as `name`
+    /// in Helper Programs.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn watch(&mut self, kind: nex_helpers::Kind, name: &str, folder: Option<&std::path::Path>) {
+        let folder = folder.map(|f| f.to_path_buf());
+        let helper = nex_helpers::Helper::watch(kind, name, folder, self.child.id());
+        if let Ok(mut e) = self.ending.lock() {
+            *e = Some(helper.ending());
+        }
+        self.helper = Some(helper);
     }
 
     fn write(&self, v: &Value) {
@@ -223,12 +272,25 @@ impl Peer {
 
 impl Drop for Peer {
     fn drop(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        drop(self.helper.take());
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
 }
 
-fn read_loop(out: impl Read, tx: &Sender<Incoming>, wake: &dyn Fn(), stderr: &Arc<Mutex<String>>) {
+/// The last lines of the error output.
+fn last_lines(stderr: &Mutex<String>) -> String {
+    stderr
+        .lock()
+        .map(|s| {
+            let lines: Vec<&str> = s.lines().filter(|l| !l.trim().is_empty()).collect();
+            lines[lines.len().saturating_sub(6)..].join("\n")
+        })
+        .unwrap_or_default()
+}
+
+fn read_loop(out: impl Read, tx: &Sender<Incoming>, wake: &dyn Fn(), why: &dyn Fn() -> String) {
     let mut reader = BufReader::new(out);
     let mut line = String::new();
     loop {
@@ -247,14 +309,7 @@ fn read_loop(out: impl Read, tx: &Sender<Incoming>, wake: &dyn Fn(), stderr: &Ar
     }
     // give the error output a moment to arrive: it says why
     std::thread::sleep(std::time::Duration::from_millis(150));
-    let why = stderr
-        .lock()
-        .map(|s| {
-            let lines: Vec<&str> = s.lines().filter(|l| !l.trim().is_empty()).collect();
-            lines[lines.len().saturating_sub(6)..].join("\n")
-        })
-        .unwrap_or_default();
-    let _ = tx.send(Incoming::Closed(why));
+    let _ = tx.send(Incoming::Closed(why()));
     wake();
 }
 
@@ -391,7 +446,13 @@ mod tests {
     #[test]
     fn a_program_is_spoken_to() {
         // `cat` answers every line with itself: a request comes back as one
-        let mut p = Peer::spawn("cat", &[], &[], None, || {}).expect("cat runs");
+        let who = Who {
+            kind: nex_fence::Kind::Mcp,
+            id: "cat",
+            name: "cat",
+            needs: Default::default(),
+        };
+        let mut p = Peer::spawn(&who, "cat", &[], &[], None, || {}).expect("cat runs");
         let id = p.request("ping", json!({}));
         match p.rx.recv_timeout(std::time::Duration::from_secs(5)) {
             Ok(Incoming::Request {

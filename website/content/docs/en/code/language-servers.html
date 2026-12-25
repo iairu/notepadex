@@ -3,7 +3,7 @@ title: Language servers
 seo: Language servers (LSP): completion, rename
 description: NotepadEX runs language servers for completion, hover, definitions, references, rename, code actions, inlay hints and diagnostics, and installs them.
 -->
-<p>A language server is a program that understands one language deeply: it knows where a function is defined, what type a variable has and which lines have errors. NotepadEX starts the right language server for the file in the active tab, as Zed and VS Code do, and installs it for you the first time. It knows about 70 servers, from rust-analyzer and clangd to Pyright, gopls and the TypeScript server.</p>
+<p>A language server is a program that understands one language deeply: it knows where a function is defined, what type a variable has and which lines have errors. NotepadEX starts the right language server for the file in the active tab, as Zed and VS Code do, and offers to install it for you the first time. It knows about 70 servers, from rust-analyzer and clangd to Pyright, gopls and the TypeScript server.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="A Go file with an error underlined and its message in a tooltip, and the completion list of gopls open"><figcaption>gopls in a Go file: a diagnostic, its tooltip and completions.</figcaption></figure>
 
 <h2>What you get without doing anything</h2>
@@ -44,17 +44,24 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 <figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Inlay hints after Rust function calls showing parameter types, and the palette listing the symbols of the file after typing @"><figcaption>Inlay hints, and <code>@</code> in the palette for the file's symbols.</figcaption></figure>
 
 <h2>How servers are installed</h2>
-<p>When you open a file whose server is not on your computer, NotepadEX installs it once, in the background, and starts it when it is ready. The status bar shows the progress.</p>
+<p>When you open a file whose server is not on your computer, NotepadEX asks before it installs it. The question names the server, its version and where it comes from:</p>
+<ul>
+<li><b>Install</b> installs it in the background and starts it when it is ready. The status bar shows the progress.</li>
+<li><b>Not Now</b> asks again after you restart NotepadEX.</li>
+<li><b>Don't Ask Again</b> leaves this server out, until you choose <b>Language Server: Install for This Language</b> in the palette.</li>
+</ul>
 <table>
 <thead><tr><th>Kind</th><th>How</th><th>Examples</th></tr></thead>
 <tbody>
-<tr><td>Downloaded</td><td>The latest release for your system, from the server's GitHub releases</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>Downloaded</td><td>A release for your system, from the server's GitHub releases</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
 <tr><td>npm</td><td>Installed with npm. Without Node.js on the computer, NotepadEX downloads its own copy of the Node.js LTS first</td><td>Pyright, the TypeScript, HTML, CSS and JSON servers, bash-language-server, ESLint, Tailwind CSS</td></tr>
 <tr><td>go, cargo, pip, gem, dotnet</td><td>That toolchain installs it, if it is on your computer</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
 <tr><td>By hand</td><td>The status bar says what to install</td><td>Haskell (ghcup), OCaml (opam), Swift (comes with the toolchain)</td></tr>
 </tbody>
 </table>
-<p>Servers are kept in <code>lsp-servers</code> in the settings folder. A server already on your <code>PATH</code> always wins over a downloaded one, so a version you installed yourself is used. To install on request instead, set <code>"auto_install": false</code> (below) and use <b>Language Server: Install for This Language</b> in the palette.</p>
+<p>In a project folder, NotepadEX first asks whether you <a href="/docs/files/workspace-and-projects/#trust">trust the folder</a>, as a server runs what the project's files tell it to. On Linux and macOS, a server opens <a href="/docs/files/workspace-and-projects/#program-access">the project and its own files</a>, not the rest of your home folder.</p>
+<p>Servers are kept in <code>lsp-servers</code> in the settings folder. A server already on your <code>PATH</code> always wins over a downloaded one, so a version you installed yourself is used. To install servers without being asked, set <code>"auto_install": true</code> in <code>lsp.json</code> (below). With <code>false</code> you are never asked, and <b>Language Server: Install for This Language</b> in the palette installs one.</p>
+<p>Each NotepadEX installs fixed versions of the servers, not whatever is newest that day. For downloads, npm and Python packages, Node.js and Java it also checks that the files are exactly the expected ones, and does not run a file that was changed. Newer versions of the servers come with newer versions of NotepadEX. Two tools are not fixed: GitHub Copilot's language server, which GitHub requires to be recent, and what Zed extensions download.</p>
 <p>Some servers run beside the main one: ESLint, Tailwind CSS and Biome beside the TypeScript server, Ruff beside Pyright. ESLint, Tailwind CSS and Biome only start in projects that have their configuration file.</p>
 
 <h2>Settings: lsp.json</h2>
@@ -67,7 +74,7 @@ description: NotepadEX runs language servers for completion, hover, definitions,
   "linked_edits": true,
   "document_colors": true,
   "update_imports_on_rename": true,
-  "auto_install": true,
+  "auto_install": false,
   "servers": {
     "pyright": { "enabled": false },
     "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
@@ -104,6 +111,10 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 <p>With <b>Automatic</b>, a project gets the version such a file asks for, also from <code>.tool-versions</code> or <code>mise.toml</code>, and otherwise the system's. When that version is not installed, the list says so; NotepadEX does not install one. After you install a version or change such a file, choose <b>Refresh Versions</b> in the list.</p>
 <p><a href="/docs/code/tasks/">Tasks</a>, <a href="/docs/code/test-explorer/">tests</a>, the <a href="/docs/code/debugger/">debugger</a>, formatters and new <a href="/docs/code/terminal/">terminals</a> of the project use the version. So do rust-analyzer and gopls, and Eclipse JDT LS checks your code against that JDK. The JavaScript and TypeScript servers go on running on a Node.js of their own. A terminal that is open already keeps its version, and your shell's startup files can still change it.</p>
 <p>This is for files on this computer, in the desktop app. In WSL, over SSH and in dev containers, the version installed there is used.</p>
+
+<h2 id="memory" data-en>When a server uses too much memory</h2>
+<p>NotepadEX stops a server that uses more than half of your computer's memory, before it slows down everything else, and tells you. The server starts again by itself once. If the same happens within an hour, it stays stopped until you choose <b>Language Server: Restart</b>.</p>
+<p><b>File &gt; Helper Programs</b> shows how much memory and processor time each language server, agent and MCP server uses. You can stop or restart them there, and choose another limit or none. Agents may use more than the limit, because of the builds they run, but when the computer is almost out of memory, the largest program is stopped, agents too. Servers on another computer, in a container or in WSL are not measured.</p>
 
 <h2>Platform notes</h2>
 <div class="os">

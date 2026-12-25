@@ -78,13 +78,32 @@ fn new_host(work_dir: PathBuf, server: Option<Server>) -> ExtensionHost {
                 s.push((id.to_string(), status));
             }
         }),
+        ask: Arc::new(crate::ext_permissions::ask),
+    })
+}
+
+/// The hosts of [`host_on`].
+static HOSTS: Mutex<Vec<(Server, Arc<ExtensionHost>)>> = Mutex::new(Vec::new());
+
+/// The code of the extensions starts anew when it is next needed.
+pub fn unload_all() {
+    host().unload_all();
+    for (_, h) in HOSTS.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+        h.unload_all();
+    }
+}
+
+/// The folder an extension writes to, for what runs on `server`.
+pub fn work_dir(server: Option<&Server>, info: &ExtensionInfo) -> Result<PathBuf, String> {
+    Ok(match server {
+        Some(s) => host_on(s)?.work_dir(&info.id),
+        None => host().work_dir(&info.id),
     })
 }
 
 /// The host whose extensions see `server` as their computer. What they
 /// download for it is kept by platform, for every server like it.
 fn host_on(server: &Server) -> Result<Arc<ExtensionHost>, String> {
-    static HOSTS: Mutex<Vec<(Server, Arc<ExtensionHost>)>> = Mutex::new(Vec::new());
     let known = |hosts: &[(Server, Arc<ExtensionHost>)]| {
         let found = hosts.iter().find(|(s, _)| s == server);
         found.map(|(_, h)| h.clone())
@@ -139,6 +158,22 @@ pub fn load_on(
     }
 }
 
+/// What `command` of an extension names, for a program that is to run on
+/// `server`: a file in the extension's folder here, or a program there.
+pub fn own_program(
+    server: Option<&Server>,
+    info: &ExtensionInfo,
+    command: &str,
+) -> Result<PathBuf, String> {
+    let own = work_dir(server, info)?.join(command);
+    // relative to its work folder, as zedex takes it
+    Ok(if !command.starts_with('/') && own.is_file() {
+        own
+    } else {
+        PathBuf::from(command)
+    })
+}
+
 /// Makes what an extension said of its debug adapter fit `server`: a
 /// program it downloaded is copied there, and the paths in `bin` are of
 /// the copy.
@@ -152,11 +187,8 @@ pub fn move_adapter(
     use nex_ext_host::there::{moved, push};
     let work = host_on(server)?.work_dir(&info.id);
     if let Some(c) = &mut bin.command {
-        // relative to its work folder, as zedex takes it
-        let own = work.join(&*c);
-        if !c.starts_with('/') && own.is_file() {
-            *c = own.to_string_lossy().into_owned();
-        }
+        let own = own_program(Some(server), info, c)?;
+        *c = own.to_string_lossy().into_owned();
     }
     fn strings(v: &mut serde_json::Value, f: &mut dyn FnMut(&mut String)) {
         match v {
@@ -241,8 +273,12 @@ impl ExtensionLauncher for Launcher {
         let initialization_options =
             json(ext.language_server_initialization_options(server, language, wt.clone())?);
         let settings = json(ext.language_server_workspace_configuration(server, wt)?);
+        let program = program(info, &command.command);
+        let named = program.to_string_lossy();
+        crate::ext_permissions::ask_run(info, &named, &command.args, &command.env, None)
+            .map_err(|e| format!("{}: {e}", info.name))?;
         Ok(ExtensionLaunch {
-            program: program(info, &command.command),
+            program,
             args: command.args,
             env: command.env,
             initialization_options,

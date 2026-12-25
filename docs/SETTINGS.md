@@ -46,6 +46,7 @@ file shared with Zed works as is.
 | `sleep_tabs_after` | Minutes after which a tab that is out of sight and unchanged frees its memory (default 10, `0` never; global file only) |
 | `terminal.shell_integration` | `false` starts shells without the script that marks each command and its result (global file only) |
 | `terminal.restore` | `false` leaves the terminals of the last session closed (global file only) |
+| `terminal.warn_before_paste` | `false` pastes into the terminal without asking, even text that runs at once or has hidden characters (global file only) |
 
 A [profile](PROFILES.md) with its own Preferences has a global `settings.json` of its own.
 
@@ -81,12 +82,29 @@ The list is a valid `settings.json`, so parts of it can be copied over.
 - A project's `.zed/settings.json` can't set any of these, so that a folder you open
   can't change the program.
 - Passwords, tokens and keys are not in the file: the GitHub token and the webhook URL of
-  Preferences > Integrations, the web clipper's pairing key and the API keys stay where they
-  are. Neither is the settings folder of Preferences > Cloud & Link, where `settings.json`
+  Preferences > Integrations, the web clipper's pairing key and the API keys are stored
+  apart from the settings (see [Passwords and keys](#passwords-and-keys)). Neither is the settings folder of Preferences > Cloud & Link, where `settings.json`
   itself is found.
 - An exported profile leaves out `agent`, `ai_completion`, `web_clipper`, `collaboration`,
   `mcp_server`, `integrations` and folders of this computer, and so does an import.
 - The web app does not read `settings.json`.
+
+### Passwords and keys
+
+The GitHub token and the webhook URL of Preferences > Integrations, the web clipper's pairing
+key, and the environment variables and keys of the agent's MCP servers and external agents are
+each in a file of their own in `keys` in the settings folder of this computer. The files are
+encrypted with a key in the Windows Credential Manager, the macOS Keychain or the Secret Service
+on Linux. What an earlier version left in `config.xml`, `clipper.ini` or `agent.json` is moved
+at the next start, or when the agent or the clipper is first used.
+
+- They stay on this computer. Settings Sync doesn't send them, and with the settings in a cloud
+  folder each computer is given its own.
+- `agent.json` has `{ "saved": "<name>" }` where a key was. A key you type into `agent.json`
+  is moved the next time it is read; one you write into `settings.json` stays there.
+- Without a credential store, or with a folder chosen with `-settingsDir`, the files are not
+  encrypted, but only your user account can read them.
+- A program that runs as you can still ask the credential store, as NotepadEX does.
 
 ### Adding a setting to the program
 

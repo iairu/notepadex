@@ -35,6 +35,31 @@ new: 0.6.7
 </ul>
 <p>In a git repository the names are coloured by their <a href="/docs/code/git/">git status</a>, as in Zed and VS Code. Symbolic links are followed only when <b>Preferences &gt; MISC.</b> allows it.</p>
 
+<h2 id="trust" data-en>Trust a folder</h2>
+<p>A project's own files can start programs: its settings name a formatter, its build files run as a language server loads them, and its git settings can hold commands. NotepadEX therefore asks <b>Do you trust this folder?</b> the first time one of these would start. You can read, search and edit everything before you answer.</p>
+<p>Until you trust the folder:</p>
+<ul>
+<li><a href="/docs/code/formatting/">Prettier and other formatter programs</a> do not run, and saving saves the file as it is.</li>
+<li><a href="/docs/code/language-servers/">Language servers</a> are neither started nor downloaded for it. NotepadEX's own completion and checks still work.</li>
+<li><a href="/docs/code/git/">Git</a> shows the branch and your changes, but runs no hooks, and it asks before it stages, commits, pulls or pushes. When the repository's settings may start a program, git waits altogether.</li>
+<li>Tests do not run on every save, the project's Python environment is not used in new terminals and notebooks, dev containers do not start, and the agent does not make copies of the project.</li>
+</ul>
+<p>Tasks, debugging, tests and notebook cells that you start yourself run as before, so look at what they do first.</p>
+<p><b>Trust Folder</b> counts for all the folders inside too, and <b>Trust Everything in</b> the folder above is for the place you keep your own projects. <b>Don't Trust</b> is remembered as well: the status bar then says <b>Not trusted</b>, and a click on it asks again. If you close the question, NotepadEX asks again the next time it starts. <b>File &gt; Trusted Folders...</b> lists your answers and changes them. They stay on this computer and are not synced.</p>
+<p>A file you open by itself, outside a folder, gets most language servers without a question, as they do not see the project around it.</p>
+
+<h2 id="program-access" data-en>What programs may open</h2>
+<p>AI agents such as Claude Code, MCP servers and language servers are programs of their own. On Linux and macOS, NotepadEX limits them to the project, their own files and the tools installed on your computer. Your documents, other projects, SSH keys, saved passwords and browsers stay closed to them, and to every program they start.</p>
+<p><b>File &gt; Program Access...</b> changes this:</p>
+<ul>
+<li>Clear a box at the top to stop limiting agents, MCP servers or language servers.</li>
+<li>Clear the box of one program under <b>Programs</b> when it needs all your files. Programs are listed once they have run.</li>
+<li><b>Allow a Folder...</b> opens another folder to all of them, such as a library beside your project. Tick <b>May change it</b> if they may also write there.</li>
+</ul>
+<p>The programs start again with the new choice. It stays on this computer and is not synced.</p>
+<p>The limit is about files: the programs can still use the internet. An agent cannot use your SSH keys, so push over SSH from NotepadEX or a terminal. If commands that Codex runs fail, let Codex out: it has a limit of its own. Terminals, tasks, tests and programs on servers, in WSL and in dev containers are not limited. On Linux this needs version 5.13 or later.</p>
+<p>On Windows, press <b>Set Up...</b> in that window first. NotepadEX then adds a Windows user that these programs run as, and Windows asks for an administrator once. Until then they can open all your files. Afterwards they can still read, but not change, folders outside your user folder that every user of the computer may read. The first start in a large project takes longer. Programs from the Microsoft Store do not run this way. <b>Remove...</b> deletes the user again.</p>
+
 <h2 id="new-window" data-en>Open a subfolder in a new window</h2>
 <p>Right-click a folder in the tree and choose <b>Open in New Window</b>. A second NotepadEX window opens with that folder as its workspace, and the first window stays as it is. Each window remembers its own folders. This needs the desktop app.</p>
 

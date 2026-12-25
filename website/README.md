@@ -98,11 +98,17 @@ node build.mjs && bash build-app.sh
 python3 -m http.server -d dist    # then open http://localhost:8000/app/
 ```
 
-You need Rust (`rustup`). The script adds the `wasm32-unknown-unknown` target and downloads the `wasm-bindgen` tool in the version `Cargo.lock` asks for (into `.tools/`). If `wasm-opt` from Binaryen is installed, it is used to make the download smaller.
+You need Rust (`rustup`). The script adds the `wasm32-unknown-unknown` target and downloads the `wasm-bindgen` tool in the version `Cargo.lock` asks for (into `.tools/`) and compares it with the checksum in the script. When the script has no checksum for that version yet, Cargo builds the tool instead. If `wasm-opt` from Binaryen is installed, it is used to make the download smaller.
 
 The language servers of the web app (JSON, CSS, HTML, JavaScript and TypeScript, TOML and YAML) are web workers in `dist/app/lsp/`. Their code is in `crates/nex-lsp/web`; the script installs its npm packages and bundles them. `npm test` in that folder runs their tests.
 
 The script stamps the page and the service worker with a hash of the build. A new build therefore replaces the copy that browsers and home screen apps keep for use without a connection.
+
+### Which scripts may run
+
+Every page has a Content-Security-Policy in a `<meta>` element, which `csp.mjs` writes: only scripts from the site itself and the ones inside the page, listed by their hash. An `onclick="..."` attribute or a script from another site does not run. The policy travels with the page, so the web app of an older release and one you host yourself keep the policy they were built with. `vercel.json` adds `frame-ancestors`, which a `<meta>` element can't set.
+
+The web app may also run WebAssembly, and connect to any address, because AI servers, sync and the HTTP client go where the user says. It can't use `eval`. The JavaScript of tasks and `.http` files runs in `static/app/task-worker.js`, a worker with its own rules. If you set a policy with `script-src` as a header for `/app/`, allow `'unsafe-eval'` for that file.
 
 The home screen icons in `static/app/icons/` are rendered from `docs/brand/logo/app-icon-glass.svg` (`-maskable` for the two `maskable-*.png`).
 

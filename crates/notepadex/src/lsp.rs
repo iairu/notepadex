@@ -432,7 +432,11 @@ fn describe(state: &ServerState, progress: &HashMap<String, String>) -> Option<S
             ..
         } => format!("{server} is not installed: Ctrl+Shift+P, \"Install for This Language\""),
         ServerState::Missing { hint, .. } => format!("No language server: {hint}"),
-        ServerState::Failed { server, error } => format!("{server} failed: {error}"),
+        ServerState::Failed { server, error } => format!(
+            "{server} failed: {error}{}",
+            crate::fence::hint(nex_fence::Kind::Server, server)
+        ),
+        ServerState::Untrusted { server } => format!("{server}: the folder is not trusted"),
     })
 }
 
@@ -575,6 +579,9 @@ fn config_path() -> Option<PathBuf> {
 
 fn load_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
     let (mut config, error) = read_config(path);
+    config.trust = Some(nex_lsp::config::Trust(std::sync::Arc::new(
+        crate::trust::is_trusted,
+    )));
     // the built-in engine offers the words of Notepad++'s langs.model too
     config.keywords = Some(nex_lsp::config::KeywordSource(std::sync::Arc::new(
         |lang| {
@@ -608,6 +615,11 @@ fn read_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
     };
     config.install_dir = config_dir().map(|d| d.join("lsp-servers"));
     (config, error)
+}
+
+/// The settings that say what may be installed.
+pub(crate) fn install_config(app: &mut App, ctx: &egui::Context) -> Config {
+    load_config(native(app, ctx).config_path.as_ref()).0
 }
 
 pub(crate) fn to_lsp(doc: &Document, pos: usize) -> Position {
@@ -1005,6 +1017,13 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
             text,
             choices,
         } => crate::lsp_features::question(app, ctx, question, server, text, choices),
+        Event::Untrusted { folder, server } => {
+            crate::trust::held(&folder, &format!("the language server {server}"))
+        }
+        Event::AskInstall { server, offer } => {
+            use crate::lsp_features::Offered;
+            crate::lsp_features::ask_install(app, ctx, Offered::Server(server), &offer);
+        }
         Event::Message { server, text } => app.notify(ctx, format!("{server}: {text}")),
         Event::Installed { server, result } => match result {
             Ok(()) => {

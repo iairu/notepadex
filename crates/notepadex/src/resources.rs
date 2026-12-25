@@ -105,6 +105,46 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_INTEG_DROPBOX_STATUS 27220\n",
     "#define IDC_INTEG_DROPBOX_BUTTON 27221\n",
     "#define IDC_INTEG_STATUS 27222\n",
+    // Preferences > AI Agent (see agent/prefs_page.rs)
+    "#define IDD_PREFERENCE_SUB_AGENT 27400\n",
+    "#define IDC_AGENT_PROVIDER_GB_STATIC 27401\n",
+    "#define IDC_AGENT_PROVIDER_STATIC 27402\n",
+    "#define IDC_AGENT_PROVIDER_COMBO 27403\n",
+    "#define IDC_AGENT_OPEN_BUTTON 27404\n",
+    "#define IDC_AGENT_PROFILE_STATIC 27405\n",
+    "#define IDC_AGENT_PROFILE_COMBO 27406\n",
+    "#define IDC_CHECK_AGENT_THINKING 27407\n",
+    "#define IDC_AGENT_CONN_GB_STATIC 27408\n",
+    "#define IDC_AGENT_URL_STATIC 27409\n",
+    "#define IDC_AGENT_URL_EDIT 27410\n",
+    "#define IDC_AGENT_KEY_STATIC 27411\n",
+    "#define IDC_AGENT_KEY_EDIT 27412\n",
+    "#define IDC_AGENT_KEY_SAVE_BUTTON 27413\n",
+    "#define IDC_AGENT_MODEL_STATIC 27414\n",
+    "#define IDC_AGENT_MODEL_COMBO 27415\n",
+    "#define IDC_AGENT_REFRESH_BUTTON 27416\n",
+    "#define IDC_AGENT_CTX_STATIC 27417\n",
+    "#define IDC_AGENT_CTX_EDIT 27418\n",
+    "#define IDC_AGENT_CTX_UNIT_STATIC 27419\n",
+    "#define IDC_AGENT_STATUS_STATIC 27420\n",
+    "#define IDC_AGENT_CLI_GB_STATIC 27421\n",
+    "#define IDC_AGENT_CLI_CMD_STATIC 27422\n",
+    "#define IDC_AGENT_CLI_CMD_EDIT 27423\n",
+    "#define IDC_AGENT_CLI_BROWSE_BUTTON 27424\n",
+    "#define IDC_AGENT_CLI_NAME_STATIC 27425\n",
+    "#define IDC_AGENT_CLI_NAME_EDIT 27426\n",
+    "#define IDC_AGENT_CLI_ADD_BUTTON 27427\n",
+    "#define IDC_AGENT_BEHAVIOR_GB_STATIC 27428\n",
+    "#define IDC_AGENT_DOCK_GROUPED_CHECK 27429\n",
+    "#define IDC_AGENT_NOTIFY_CHECK 27430\n",
+    "#define IDC_AGENT_FONT_STATIC 27431\n",
+    "#define IDC_AGENT_FONT_EDIT 27432\n",
+    "#define IDC_AGENT_COMPACT_CHECK 27433\n",
+    "#define IDC_AGENT_COMPACT_PCT_EDIT 27434\n",
+    "#define IDC_AGENT_COMPACT_UNIT_STATIC 27435\n",
+    "#define IDC_AGENT_RULES_CHECK 27436\n",
+    "#define IDC_AGENT_EDIT_RULES_BUTTON 27437\n",
+    "#define IDC_AGENT_UNSAFE_BUTTON 27438\n",
     // Preferences > Keymap (see keymap.rs and vim.rs)
     "#define IDD_PREFERENCE_SUB_KEYMAP 27900\n",
     "#define IDC_VIM_GB_STATIC 27901\n",
@@ -155,6 +195,7 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_MCP_CLAUDEDESKTOP_STATIC 27010\n",
     "#define IDC_MCP_COPY_CODE_BUTTON 27011\n",
     "#define IDC_MCP_COPY_DESKTOP_BUTTON 27012\n",
+    "#define IDC_MCP_NEW_KEY_BUTTON 27013\n",
     // Preferences > Title Bar (see window_prefs.rs)
     "#define IDD_PREFERENCE_SUB_TITLEBAR 27100\n",
     "#define IDC_TITLEBAR_GB_STATIC 27101\n",
@@ -179,6 +220,11 @@ const NOTEPADEX_IDS: &str = concat!(
     // MISC. > Command Line (see command_line_tools.rs)
     "#define IDC_CHECK_COMMANDLINETOOLS 27311\n",
     "#define IDC_COMMANDLINETOOLS_STATIC 27312\n",
+    // Cloud & Link > Pictures in Documents (see doc_sources.rs)
+    "#define IDC_WEBPICTURES_GB_STATIC 27313\n",
+    "#define IDC_CHECK_WEBPICTURES 27314\n",
+    // Backup > Keep documents closed without saving (see closed_unsaved.rs)
+    "#define IDC_CHECK_KEEPCLOSED 27315\n",
     // Highlighting > Incorrect Syntax (see syntax_errors.rs)
     "#define IDC_SYNTAXERRORS_GB_STATIC 27304\n",
     "#define IDC_CHECK_SYNTAXERRORS 27305\n",
@@ -208,8 +254,56 @@ BEGIN
     LTEXT           "Claude Code: run this command in a terminal",IDC_MCP_CLAUDECODE_STATIC,90,112,270,8
     EDITTEXT        IDC_MCP_CLAUDECODE_EDIT,90,123,270,12,ES_AUTOHSCROLL | ES_READONLY
     LTEXT           "Claude Desktop: Settings > Developer > Edit Config, then add the copied server to ""mcpServers"" in claude_desktop_config.json and restart Claude.",IDC_MCP_CLAUDEDESKTOP_STATIC,90,142,270,26
-    PUSHBUTTON      "Copy Claude Code Command",IDC_MCP_COPY_CODE_BUTTON,90,175,130,14
-    PUSHBUTTON      "Copy Claude Desktop Config",IDC_MCP_COPY_DESKTOP_BUTTON,230,175,130,14
+    PUSHBUTTON      "Copy Claude Code Command",IDC_MCP_COPY_CODE_BUTTON,90,175,105,14
+    PUSHBUTTON      "Copy Claude Desktop Config",IDC_MCP_COPY_DESKTOP_BUTTON,200,175,105,14
+    PUSHBUTTON      "New Key",IDC_MCP_NEW_KEY_BUTTON,310,175,50,14
+END
+
+IDD_PREFERENCE_SUB_AGENT DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "Model",IDC_AGENT_PROVIDER_GB_STATIC,74,2,297,94,BS_CENTER
+    LTEXT           "Provider:",IDC_AGENT_PROVIDER_STATIC,90,14,45,8
+    COMBOBOX        IDC_AGENT_PROVIDER_COMBO,140,12,140,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "Open Panel",IDC_AGENT_OPEN_BUTTON,285,11,75,14
+    LTEXT           "Address:",IDC_AGENT_URL_STATIC,90,30,45,8
+    EDITTEXT        IDC_AGENT_URL_EDIT,140,28,220,12,ES_AUTOHSCROLL
+    LTEXT           "API key:",IDC_AGENT_KEY_STATIC,90,46,45,8
+    EDITTEXT        IDC_AGENT_KEY_EDIT,140,44,140,12,ES_AUTOHSCROLL | ES_PASSWORD
+    PUSHBUTTON      "Save Key",IDC_AGENT_KEY_SAVE_BUTTON,285,43,75,14
+    LTEXT           "Model:",IDC_AGENT_MODEL_STATIC,90,62,45,8
+    COMBOBOX        IDC_AGENT_MODEL_COMBO,140,60,140,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "Refresh",IDC_AGENT_REFRESH_BUTTON,285,59,75,14
+    LTEXT           "",IDC_AGENT_STATUS_STATIC,90,77,270,17
+
+    GROUPBOX        "Agent",IDC_AGENT_CONN_GB_STATIC,74,100,297,54,BS_CENTER
+    LTEXT           "Profile:",IDC_AGENT_PROFILE_STATIC,90,111,45,8
+    COMBOBOX        IDC_AGENT_PROFILE_COMBO,140,109,60,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Context:",IDC_AGENT_CTX_STATIC,215,111,38,8
+    EDITTEXT        IDC_AGENT_CTX_EDIT,255,109,40,12,ES_NUMBER
+    LTEXT           "tokens",IDC_AGENT_CTX_UNIT_STATIC,300,111,60,8
+    CONTROL         "Let models think",IDC_CHECK_AGENT_THINKING,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,125,120,10
+    CONTROL         "Condense at",IDC_AGENT_COMPACT_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,215,125,70,10
+    EDITTEXT        IDC_AGENT_COMPACT_PCT_EDIT,287,124,22,12,ES_NUMBER
+    LTEXT           "% of the context",IDC_AGENT_COMPACT_UNIT_STATIC,312,126,56,8
+    CONTROL         "Follow the rules files",IDC_AGENT_RULES_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,139,120,10
+    PUSHBUTTON      "Edit My Rules",IDC_AGENT_EDIT_RULES_BUTTON,215,137,72,14
+    PUSHBUTTON      "Unsafe Options...",IDC_AGENT_UNSAFE_BUTTON,291,137,76,14
+
+    GROUPBOX        "Panel",IDC_AGENT_BEHAVIOR_GB_STATIC,74,157,145,48,BS_CENTER
+    CONTROL         "Group with panels (tabs)",IDC_AGENT_DOCK_GROUPED_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,82,168,130,9
+    CONTROL         "Say when it is done",IDC_AGENT_NOTIFY_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,82,180,130,9
+    LTEXT           "Text size:",IDC_AGENT_FONT_STATIC,82,193,45,8
+    EDITTEXT        IDC_AGENT_FONT_EDIT,130,191,24,11,ES_NUMBER
+
+    GROUPBOX        "Add an External Agent (ACP)",IDC_AGENT_CLI_GB_STATIC,224,157,147,48,BS_CENTER
+    LTEXT           "Command:",IDC_AGENT_CLI_CMD_STATIC,230,171,38,8
+    EDITTEXT        IDC_AGENT_CLI_CMD_EDIT,270,169,54,12,ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...",IDC_AGENT_CLI_BROWSE_BUTTON,327,168,40,14
+    LTEXT           "Name:",IDC_AGENT_CLI_NAME_STATIC,230,189,38,8
+    EDITTEXT        IDC_AGENT_CLI_NAME_EDIT,270,187,54,12,ES_AUTOHSCROLL
+    PUSHBUTTON      "Add",IDC_AGENT_CLI_ADD_BUTTON,327,186,40,14
 END
 
 IDD_PREFERENCE_SUB_INTEGRATIONS DIALOGEX 115, 10, 460, 205
@@ -341,6 +435,21 @@ BEGIN
     LTEXT           "Undo memory per document:",IDC_STATIC_PERFORMANCE_UNDO,79,162,118,8
     EDITTEXT        IDC_EDIT_PERFORMANCE_UNDO,201,160,24,12,ES_RIGHT | ES_NUMBER
     LTEXT           "MB   (1 - 4096, 0: no limit)",IDC_STATIC_PERFORMANCE_UNDO_MB,228,162,140,8
+END
+
+IDD_PREFERENCE_SUB_BACKUP DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    CONTROL         "Keep documents closed without saving for 7 days, encrypted",IDC_CHECK_KEEPCLOSED,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,85,92,270,10
+END
+
+IDD_PREFERENCE_SUB_CLOUD_LINK DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "Pictures in Documents",IDC_WEBPICTURES_GB_STATIC,89,186,268,19,BS_CENTER
+    CONTROL         "Show web pictures without asking",IDC_CHECK_WEBPICTURES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,95,194,256,10
 END
 
 IDD_PREFERENCE_SUB_MISC DIALOGEX 115, 10, 460, 205
@@ -991,9 +1100,9 @@ mod tests {
     fn resources_load() {
         let n = npp();
         // Notepad++'s 70, NotepadEX's own Preferences > MCP Server,
-        // Integrations, Title Bar, Keymap and Fonts, and the layouts of the Find
+        // AI Agent, Integrations, Title Bar, Keymap and Fonts, and the layouts of the Find
         // dialog's 5 tabs
-        assert_eq!(n.resources.dialogs.len(), 80);
+        assert_eq!(n.resources.dialogs.len(), 81);
         assert_eq!(cmd::IDM_FILE_NEW, 41001);
         assert_eq!(n.command_names[&41001], "IDM_FILE_NEW");
         assert!(dialog("IDD_PREFERENCE_BOX").w == 580);

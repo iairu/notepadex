@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::mpsc::{channel, Receiver, Sender};
 
 const PROGRAM: &str = "copilot-language-server";
@@ -72,7 +72,9 @@ pub fn find(install_dir: &Path) -> Option<PathBuf> {
         .or_else(|| installed(install_dir).into_iter().next().map(|(_, p)| p))
 }
 
-/// Downloads the newest language server from npm, unless it is there.
+/// Downloads the newest language server from npm, unless it is there. It is
+/// not pinned as the servers are ([`crate::pins`]), because GitHub stops
+/// serving old versions; the file must be the one npm's registry lists.
 /// `progress` hears of the bytes so far and of all of them (0: unknown).
 pub fn download(install_dir: &Path, progress: impl Fn(u64, u64)) -> Result<PathBuf, String> {
     let package = package().ok_or("GitHub Copilot has no language server for this system")?;
@@ -94,6 +96,8 @@ pub fn download(install_dir: &Path, progress: impl Fn(u64, u64)) -> Result<PathB
         return Ok(p);
     }
     let bytes = install::get_with(url, progress)?;
+    let integrity = about["dist"]["integrity"].as_str().unwrap_or_default();
+    crate::pins::check_integrity(PROGRAM, &bytes, integrity)?;
     let own = install_dir.join(PROGRAM);
     let new = own.join(format!("{version}.new"));
     let dir = own.join(version);
@@ -349,7 +353,19 @@ fn serve(
     let (read, write, mut tree) = match launch {
         Launch::Streams(r, w) => (r, w, None),
         Launch::Program(program, install_dir) => {
-            let mut cmd = Command::new(&program);
+            let needs = nex_fence::Needs {
+                read: std::iter::once(install_dir.clone())
+                    .chain(options.folders.iter().cloned())
+                    .collect(),
+                ..Default::default()
+            };
+            let mut cmd = nex_fence::command(
+                nex_fence::Kind::Server,
+                "copilot",
+                "GitHub Copilot",
+                &program,
+                &needs,
+            )?;
             cmd.arg("--stdio")
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
@@ -357,6 +373,7 @@ fn serve(
             install::hide_console(&mut cmd);
             let mut tree =
                 Tree::spawn(&mut cmd).map_err(|e| format!("{}: {e}", program.display()))?;
+            tree.watch(nex_helpers::Kind::LanguageServer, "GitHub Copilot", None);
             let child = tree.child();
             let (Some(out), Some(input), Some(err)) =
                 (child.stdout.take(), child.stdin.take(), child.stderr.take())
@@ -398,7 +415,10 @@ fn serve(
     let result = loop {
         match inbox.recv() {
             Ok(Msg::Ask(a)) => server.ask(a),
-            Ok(Msg::In(Inbound::Closed { .. })) => break Err(server.last_words.clone()),
+            Ok(Msg::In(Inbound::Closed { .. })) => {
+                let ending = tree.as_ref().and_then(Tree::ending);
+                break Err(ending.map_or(server.last_words.clone(), |e| e.to_string()));
+            }
             Ok(Msg::In(m)) => server.receive(m),
             Ok(Msg::Quit) | Err(_) => break Ok(()),
         }

@@ -204,15 +204,17 @@ fn reply(first: &str, results: usize, released: bool) -> Option<Value> {
 
 /// A server that answers every conversation on its own, the "Slow job"
 /// once it is released.
-fn many_at_once() -> (String, Arc<std::sync::atomic::AtomicBool>) {
+fn many_at_once() -> (String, Arc<std::sync::atomic::AtomicBool>, Asked) {
     use std::sync::atomic::{AtomicBool, Ordering};
     let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
     let released = Arc::new(AtomicBool::new(false));
     let go = released.clone();
+    let asked = Asked::default();
+    let all = asked.clone();
     std::thread::spawn(move || {
         for stream in listener.incoming() {
-            let go = go.clone();
+            let (go, log) = (go.clone(), all.clone());
             std::thread::spawn(move || {
                 let mut stream = stream.unwrap();
                 let mut reader = BufReader::new(stream.try_clone().unwrap());
@@ -238,9 +240,12 @@ fn many_at_once() -> (String, Arc<std::sync::atomic::AtomicBool>) {
                 } else {
                     let v: Value = serde_json::from_slice(&body).unwrap();
                     let messages = v["messages"].as_array().unwrap();
+                    log.lock().unwrap().push(messages.clone());
                     let of = |role: &str| messages.iter().filter(|m| m["role"] == role).count();
                     let user = messages.iter().find(|m| m["role"] == "user").unwrap();
+                    // (without what it mentions)
                     let user = user["content"].as_str().unwrap();
+                    let user = user.split(" @").next().unwrap();
                     let message = loop {
                         match reply(user, of("tool"), go.load(Ordering::Relaxed)) {
                             Some(m) => break m,
@@ -258,7 +263,7 @@ fn many_at_once() -> (String, Arc<std::sync::atomic::AtomicBool>) {
             });
         }
     });
-    (url, released)
+    (url, released, asked)
 }
 
 /// A second job starts while the first goes on, works in its own copy of
@@ -285,7 +290,7 @@ fn several_jobs() {
         git(&["init", "-q"]);
         git(&["add", "-A"]);
         git(&["commit", "-q", "-m", "one"]);
-        let (url, released) = many_at_once();
+        let (url, released, _) = many_at_once();
         std::fs::create_dir_all(crate::app::config_dir()).unwrap();
         std::fs::write(
             crate::app::config_dir().join("agent.json"),
@@ -385,4 +390,319 @@ fn press_soon(ui: &mut Ui, label: &str) {
         ui.settle();
     }
     press(ui, label);
+}
+
+/// Types a message and sends it.
+fn say(ui: &mut Ui, text: &str) {
+    ui.type_text(text);
+    ui.settle();
+    press(ui, "Send");
+}
+
+/// `@` puts a file into a message, but none with secrets in it; and what
+/// the agent changed is accepted, rejected, or the user's own once edited.
+#[test]
+fn mentions_and_changes() {
+    super::isolated("agent::mentions_and_changes", || {
+        let app = super::work_dir().join("app");
+        std::fs::create_dir_all(&app).unwrap();
+        let app = std::fs::canonicalize(app).unwrap();
+        let file = app.join("a.txt");
+        let text: String = (1..=9).map(|i| format!("line {i}\n")).collect();
+        std::fs::write(&file, &text).unwrap();
+        std::fs::write(app.join(".env"), "TOKEN=hush\n").unwrap();
+        let (url, _, asked) = many_at_once();
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        std::fs::write(
+            crate::app::config_dir().join("agent.json"),
+            json!({ "ollamaUrl": url, "alwaysAllow": ["edit_file", "write_file"] }).to_string(),
+        )
+        .unwrap();
+        let size = egui::vec2(1200.0, 1000.0);
+        let mut ui = Ui::sized(false, std::slice::from_ref(&file), size);
+        ui.app().panels.folders = vec![app.clone()];
+        open_panel(&mut ui);
+        wait(&mut ui, "stand-in");
+
+        // the list under the caret completes it
+        ui.type_text("Change the top @a.t");
+        ui.settle();
+        ui.shot("agent-mention");
+        ui.key(egui::Modifiers::NONE, egui::Key::Tab);
+        ui.settle();
+        assert!(shows(&ui, "Change the top @app/a.txt "));
+        press(&mut ui, "Send");
+        wait(&mut ui, "The top is changed.");
+        let first = asked.lock().unwrap()[0][1]["content"].to_string();
+        assert!(first.contains("<file path=") && first.contains("line 9"));
+
+        // a new file: accepted
+        assert_eq!(ui.app().tabs.len(), 2);
+        press_soon(&mut ui, "Accept");
+        assert!(!shows(&ui, "Accept"));
+        assert!(app.join("new.txt").exists());
+        // an edit: rejected
+        ui.app().activate(0);
+        ui.settle();
+        ui.shot("agent-change-bar");
+        assert_eq!(*ui.app().tabs[0].view.agent_lines, [0]);
+        press(&mut ui, "Reject");
+        assert!(!shows(&ui, "Reject"));
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), text);
+        assert_eq!(ui.app().tabs[0].doc.text(), text);
+        assert!(ui.app().tabs[0].view.agent_lines.is_empty());
+
+        // a file with secrets is not sent
+        press(&mut ui, "✚ New Thread");
+        say(&mut ui, "Change the top @.env");
+        wait(&mut ui, "The top is changed.");
+        let all = asked.lock().unwrap();
+        let last = Value::Array(all.last().unwrap().clone()).to_string();
+        assert!(last.contains(".env is not attached") && !last.contains("hush"));
+        drop(all);
+
+        // once the user types in it, the change is theirs
+        ui.app().activate(0);
+        ui.settle();
+        assert!(shows(&ui, "Reject"));
+        ui.app().tab().doc.insert("mine ");
+        ui.settle();
+        assert!(!shows(&ui, "Reject"));
+        assert!(ui.app().tabs[0].doc.text().contains("mine "));
+
+        // a command
+        press(&mut ui, "✚ New Thread");
+        say(&mut ui, "/skills");
+        assert!(shows(&ui, "There are no skills."));
+    });
+}
+
+/// Preferences > AI Agent shows the settings, and changes them.
+#[test]
+fn the_settings_page() {
+    super::isolated("agent::the_settings_page", || {
+        let (url, _, _) = many_at_once();
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        let file = crate::app::config_dir().join("agent.json");
+        std::fs::write(&file, json!({ "ollamaUrl": url }).to_string()).unwrap();
+        let mut ui = Ui::sized(false, &[], egui::vec2(1200.0, 900.0));
+        open_panel(&mut ui);
+        wait(&mut ui, "stand-in");
+        let ctx = ui.h.ctx.clone();
+        agent::run(ui.app(), &ctx, agent::CMD_AGENT_SETTINGS);
+        ui.settle();
+        wait(&mut ui, "1 model");
+        ui.shot("agent-settings-page");
+        assert!(shows(&ui, &url), "the address is shown");
+        // into a tab among the panels, and back
+        let boxed = |ui: &Ui| {
+            let seen = ui.seen();
+            let b = seen.iter().find(|s| s.label.contains("Group with panels"));
+            b.unwrap().rect.center()
+        };
+        let at = boxed(&ui);
+        ui.click_at(at);
+        ui.settle();
+        assert!(ui.app().panels.is_open(crate::panels::Panel::Agent));
+        assert!(!ui.app().agent.open && agent::is_open(ui.app()));
+        let kept: Value = serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        assert_eq!(kept["dockGrouped"], true);
+        press(&mut ui, "Open Panel");
+        assert!(!ui.app().dialogs.preferences_open);
+        ui.shot("agent-grouped");
+        assert!(shows(&ui, "✚ New Thread"));
+        agent::run(ui.app(), &ctx, agent::CMD_AGENT_PANEL);
+        ui.settle();
+        assert!(!agent::is_open(ui.app()));
+    });
+}
+
+/// Turns an unsafe option on, as a user does.
+fn allow_risk(ui: &mut Ui, title: &str, phrase: &str) {
+    press(ui, &format!("Turn On: {title}"));
+    ui.settle();
+    ui.type_text(phrase);
+    ui.settle();
+    press(ui, "Turn On");
+    wait(ui, &format!("Turn Off: {title}"));
+}
+
+fn open_unsafe(ui: &mut Ui) {
+    let ctx = ui.h.ctx.clone();
+    agent::run(ui.app(), &ctx, agent::CMD_AGENT_SETTINGS);
+    ui.settle();
+    press(ui, "Unsafe Options...");
+    ui.settle();
+}
+
+/// The unsafe options are off, whatever the settings files say, until
+/// their words are typed; then `@` attaches a file with secrets, and Reject
+/// takes back the user's edits too.
+#[test]
+fn unsafe_options_are_typed() {
+    use agent::unsafe_options::{allowed, Risk};
+    super::isolated("agent::unsafe_options_are_typed", || {
+        let app = super::work_dir().join("app");
+        std::fs::create_dir_all(&app).unwrap();
+        let app = std::fs::canonicalize(app).unwrap();
+        let file = app.join("a.txt");
+        std::fs::write(&file, "line 1\nline 2\n").unwrap();
+        std::fs::write(app.join(".env"), "TOKEN=hush-Zx81qPw7Lk29\n").unwrap();
+        let (url, _, asked) = many_at_once();
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        std::fs::write(
+            crate::app::config_dir().join("agent.json"),
+            json!({
+                "ollamaUrl": url, "alwaysAllow": ["edit_file", "write_file"],
+                "overwrite": true, "send-secrets": true,
+                "agent-unsafe-options": "overwrite,send-secrets",
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let mut ui = Ui::sized(
+            false,
+            std::slice::from_ref(&file),
+            egui::vec2(1200.0, 1000.0),
+        );
+        ui.app().panels.folders = vec![app.clone()];
+        open_panel(&mut ui);
+        wait(&mut ui, "stand-in");
+        assert!(Risk::ALL.into_iter().all(|r| !allowed(r)));
+        assert!(!shows(&ui, "Unsafe Options"));
+
+        open_unsafe(&mut ui);
+        let title = Risk::SendSecrets.title();
+        press(&mut ui, &format!("Turn On: {title}"));
+        ui.settle();
+        ui.shot("agent-unsafe-options");
+        // (pasted, or something else)
+        let paste = egui::Event::Paste(Risk::SendSecrets.phrase().into());
+        ui.h.event(paste);
+        ui.settle();
+        ui.key(egui::Modifiers::NONE, egui::Key::Enter);
+        ui.settle();
+        assert!(!allowed(Risk::SendSecrets));
+        press(&mut ui, "Cancel");
+        press(&mut ui, &format!("Turn On: {title}"));
+        ui.settle();
+        ui.type_text("yes");
+        ui.key(egui::Modifiers::NONE, egui::Key::Enter);
+        ui.settle();
+        assert!(!allowed(Risk::SendSecrets));
+        press(&mut ui, "Cancel");
+
+        allow_risk(&mut ui, title, Risk::SendSecrets.phrase());
+        assert!(allowed(Risk::SendSecrets) && !allowed(Risk::Overwrite));
+        allow_risk(&mut ui, Risk::Overwrite.title(), Risk::Overwrite.phrase());
+        ui.shot("agent-unsafe-options-on");
+        ui.app().dialogs.preferences_open = false;
+        ui.key(egui::Modifiers::NONE, egui::Key::Escape);
+        ui.settle();
+        assert!(shows(&ui, "Unsafe Options: 2"), "the panel says so");
+
+        press(&mut ui, "✚ New Thread");
+        say(&mut ui, "Change the top @.env");
+        wait(&mut ui, "The top is changed.");
+        let sent = asked.lock().unwrap().last().unwrap().clone();
+        assert!(Value::Array(sent).to_string().contains("hush-Zx81qPw7Lk29"));
+
+        // the bar stays, and Reject takes back both
+        ui.app().activate(0);
+        ui.settle();
+        ui.app().tab().doc.insert("mine ");
+        ui.settle();
+        press(&mut ui, "Reject");
+        assert_eq!(ui.app().tabs[0].doc.text(), "line 1\nline 2\n");
+
+        // off again without words
+        open_unsafe(&mut ui);
+        press(&mut ui, &format!("Turn Off: {title}"));
+        assert!(!allowed(Risk::SendSecrets) && allowed(Risk::Overwrite));
+    });
+}
+
+/// An external agent that asks before it changes a file waits for the user,
+/// and only goes on by itself, over unsaved edits, when both are allowed.
+#[cfg(unix)]
+#[test]
+fn external_agents_ask() {
+    use agent::unsafe_options::Risk;
+    const AGENT: &str = r#"
+say() { printf '{"jsonrpc":"2.0",%s}\n' "$1"; }
+while read -r line; do
+  id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+  case "$line" in
+    *'"initialize"'*) say "\"id\":$id,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{}}" ;;
+    *'"session/new"'*) say "\"id\":$id,\"result\":{\"sessionId\":\"s1\"}" ;;
+    *'"session/prompt"'*)
+      say '"id":"p1","method":"session/request_permission","params":{"sessionId":"s1","toolCall":{"toolCallId":"t1","title":"Write it","kind":"edit"},"options":[{"optionId":"no","name":"Refuse it","kind":"reject_once"},{"optionId":"yes","name":"Go on then","kind":"allow_once"}]}'
+      read -r answer
+      case "$answer" in *'"yes"'*) echo "from the agent" > "$1"; sleep 4 ;; esac
+      say "\"id\":$id,\"result\":{\"stopReason\":\"end_turn\"}" ;;
+  esac
+done
+"#;
+    super::isolated("agent::external_agents_ask", || {
+        let app = super::work_dir().join("app");
+        std::fs::create_dir_all(&app).unwrap();
+        let app = std::fs::canonicalize(app).unwrap();
+        let (file, script) = (app.join("a.txt"), super::work_dir().join("agent.sh"));
+        std::fs::write(&file, "line 1\n").unwrap();
+        std::fs::write(&script, AGENT).unwrap();
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        std::fs::write(
+            crate::app::config_dir().join("agent.json"),
+            json!({
+                "externalAgent": "custom:Script",
+                "externalAgents": [{
+                    "id": "custom:Script", "name": "Script", "command": "sh",
+                    "args": [script, file],
+                }],
+                "ollamaUrl": "http://127.0.0.1:9",
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let mut ui = Ui::sized(
+            false,
+            std::slice::from_ref(&file),
+            egui::vec2(1200.0, 1000.0),
+        );
+        ui.app().panels.folders = vec![app.clone()];
+        open_panel(&mut ui);
+        ui.app().tab().doc.insert("mine ");
+        say_to(&mut ui, "Write");
+        wait(&mut ui, "Go on then");
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "line 1\n");
+        press(&mut ui, "Refuse it");
+
+        open_unsafe(&mut ui);
+        for r in [Risk::AllowRequests, Risk::Overwrite] {
+            allow_risk(&mut ui, r.title(), r.phrase());
+        }
+        ui.app().dialogs.preferences_open = false;
+        ui.key(egui::Modifiers::NONE, egui::Key::Escape);
+        ui.settle();
+        say_to(&mut ui, "Write again");
+        let started = Instant::now();
+        while ui.app().tabs[0].doc.text() != "from the agent\n" {
+            assert!(started.elapsed() < Duration::from_secs(20), "not reloaded");
+            assert!(!shows(&ui, "Go on then"), "nothing is asked");
+            std::thread::sleep(Duration::from_millis(20));
+            ui.settle();
+        }
+    });
+}
+
+/// Types into the panel's field, wherever the focus is, and sends it.
+fn say_to(ui: &mut Ui, text: &str) {
+    let field = ui
+        .seen()
+        .into_iter()
+        .filter(|s| matches!(s.role, Role::MultilineTextInput | Role::TextInput))
+        .max_by(|a, b| a.rect.top().total_cmp(&b.rect.top()))
+        .unwrap();
+    ui.click_at(field.rect.center());
+    say(ui, text);
 }

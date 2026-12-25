@@ -2,12 +2,13 @@
 //! credential store: the Windows Credential Manager, the macOS Keychain,
 //! or the Secret Service (GNOME Keyring, KWallet) through `secret-tool`
 //! on Linux. Where there is none, a file only the user can read in the
-//! settings folder. (The web app: the browser's storage.) The provider's environment variable
+//! settings folder. The web app encrypts them (`secrets_web.rs`). The provider's environment variable
 //! (`ANTHROPIC_API_KEY`…) is used when no key is saved.
 //!
 //! Keys are read once and kept in memory for the session.
 
 use super::providers::Provider;
+use super::unsafe_options;
 use std::collections::HashMap;
 use std::sync::Mutex;
 
@@ -35,7 +36,7 @@ fn account(p: Provider) -> String {
 /// The key to use, and where it comes from.
 pub fn key(p: Provider) -> (Option<String>, Source) {
     if let Some(k) = saved(p) {
-        let source = if file_only() {
+        let source = if file_only() || plain() {
             Source::File
         } else {
             Source::Store
@@ -58,7 +59,14 @@ fn saved(p: Provider) -> Option<String> {
     let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
     let map = cache.get_or_insert_with(HashMap::new);
     map.entry(p)
-        .or_insert_with(|| imp::read(&account(p)).filter(|k| !k.is_empty()))
+        .or_insert_with(|| {
+            let kept = || imp::read(&account(p));
+            let key = match plain() {
+                true => file::read(&account(p)).or_else(kept),
+                false => kept(),
+            };
+            key.filter(|k| !k.is_empty())
+        })
         .clone()
 }
 
@@ -66,7 +74,9 @@ fn saved(p: Provider) -> Option<String> {
 pub fn set(p: Provider, key: &str) -> Result<(), String> {
     let key = key.trim();
     let result = if key.is_empty() {
-        imp::delete(&account(p))
+        file::delete(&account(p)).and(imp::delete(&account(p)))
+    } else if plain() {
+        file::write(&account(p), key)
     } else {
         imp::write(
             &account(p),
@@ -85,6 +95,59 @@ pub fn set(p: Provider, key: &str) -> Result<(), String> {
         }
     }
     result
+}
+
+// ----- keys as plain text --------------------------------------------------------
+
+/// The user allowed keys in the file, though there is a credential store.
+fn plain() -> bool {
+    !file_only() && unsafe_options::allowed(unsafe_options::Risk::PlainKeys)
+}
+
+type Write<'a> = &'a mut dyn FnMut(&str, &str) -> Result<(), String>;
+
+/// Moves the keys of `accounts`: all are written, and only then taken
+/// away from where they were, so that a failure loses none.
+fn shift(
+    accounts: &[String],
+    read: &dyn Fn(&str) -> Option<String>,
+    write: Write,
+    delete: &mut dyn FnMut(&str) -> Result<(), String>,
+) -> Result<(), String> {
+    let keys = accounts.iter().filter_map(|a| Some((a, read(a)?)));
+    let keys: Vec<_> = keys.filter(|k| !k.1.is_empty()).collect();
+    for (a, key) in &keys {
+        write(a, key)?;
+    }
+    keys.iter().try_for_each(|(a, _)| delete(a))
+}
+
+fn accounts() -> Vec<String> {
+    Provider::ALL.into_iter().map(account).collect()
+}
+
+/// Moves the keys from the credential store to the file.
+pub(super) fn to_plain() -> Result<(), String> {
+    let r = shift(
+        &accounts(),
+        &|a| imp::read(a),
+        &mut |a, k| file::write(a, k),
+        &mut |a| imp::delete(a),
+    );
+    *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    r
+}
+
+/// And back.
+pub(super) fn from_plain() -> Result<(), String> {
+    let r = shift(
+        &accounts(),
+        &|a| file::read(a),
+        &mut |a, k| imp::write(a, k, "NotepadEX API key"),
+        &mut |a| file::delete(a),
+    );
+    *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    r
 }
 
 // ----- other secrets (the passwords of crate::database) -------------------------
@@ -134,17 +197,14 @@ pub fn delete_password(account: &str) {
 
 /// Another secret kept in the same place (the GitHub panel's token), by
 /// its account name. Not cached: these may start a program each time.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn read(account: &str) -> Option<String> {
     imp::read(account)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 pub fn write(account: &str, secret: &str, label: &str) -> Result<(), String> {
     imp::write(account, secret, label)
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 pub fn delete(account: &str) -> Result<(), String> {
     imp::delete(account)
 }
@@ -165,9 +225,23 @@ pub fn masked(key: &str) -> String {
     format!("{head}…{tail}")
 }
 
+#[cfg(target_arch = "wasm32")]
+#[path = "secrets_web.rs"]
+mod file;
+#[cfg(target_arch = "wasm32")]
+pub use file::{start, sync};
+
+/// Whether a saved key is there at the next start.
+pub fn kept() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    return file::kept();
+    #[cfg(not(target_arch = "wasm32"))]
+    true
+}
+
 /// The fallback file: `apiKeys.json` in the settings folder, readable by
 /// the user alone.
-#[allow(dead_code)]
+#[cfg(not(target_arch = "wasm32"))]
 mod file {
     use serde_json::{Map, Value};
 
@@ -180,13 +254,6 @@ mod file {
             .unwrap_or_default()
     }
 
-    #[cfg(target_arch = "wasm32")]
-    fn store(map: &Map<String, Value>) -> Result<(), String> {
-        let text = serde_json::to_string_pretty(map).unwrap_or_default();
-        crate::app::write_raw(NAME, &text).map_err(|e| e.to_string())
-    }
-
-    #[cfg(not(target_arch = "wasm32"))]
     fn store(map: &Map<String, Value>) -> Result<(), String> {
         let p = crate::app::config_dir().join(NAME);
         if let Some(dir) = p.parent() {
@@ -494,6 +561,32 @@ mod imp {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn moved_keys_are_never_lost() {
+        use std::cell::RefCell;
+        let from = RefCell::new(HashMap::from([("a", "1"), ("b", "2")]));
+        let names = ["a", "b", "c"].map(String::from);
+        let read = |a: &str| from.borrow().get(a).map(|k| k.to_string());
+        let mut delete = |a: &str| {
+            from.borrow_mut().remove(a);
+            Ok(())
+        };
+        let mut full = |a: &str, _: &str| match a {
+            "a" => Ok(()),
+            _ => Err("full".to_string()),
+        };
+        assert!(shift(&names, &read, &mut full, &mut delete).is_err());
+        assert_eq!(from.borrow().len(), 2);
+        let mut to = HashMap::new();
+        let mut write = |a: &str, k: &str| {
+            to.insert(a.to_string(), k.to_string());
+            Ok(())
+        };
+        shift(&names, &read, &mut write, &mut delete).unwrap();
+        assert!(from.borrow().is_empty());
+        assert_eq!((to["a"].as_str(), to["b"].as_str()), ("1", "2"));
+    }
 
     #[test]
     fn keys_are_masked() {

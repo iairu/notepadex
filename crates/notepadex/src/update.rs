@@ -12,13 +12,15 @@ use egui::{Align, Layout};
 mod desktop;
 #[cfg(not(target_arch = "wasm32"))]
 mod install;
+#[cfg(not(target_arch = "wasm32"))]
+mod signature;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub mod testing;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use desktop::{helper, on_exit, status};
+pub use desktop::{download_previous, go_back, helper, on_exit, previous, status, Previous};
 
 #[derive(Default)]
 pub struct Updater {

@@ -9,6 +9,17 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 
 <h2 id="v0-6-8" data-en>Version 0.6.8</h2>
 <ul>
+<li><a href="/docs/files/workspace-and-projects/#program-access">Programs are limited to the project</a>: AI agents, MCP servers and language servers no longer open the rest of your files. File &gt; Program Access allows more. On Windows, set it up there first.</li>
+<li><a href="/docs/code/language-servers/#memory">A language server cannot use up your memory any more</a>: one that goes too far is stopped, and <b>File &gt; Helper Programs</b> shows what each of them uses.</li>
+<li>Passwords and keys inside ordinary files stay with you: AI models <a href="/docs/ai/agent-panel/#hidden-secrets">get placeholders</a>, and NotepadEX asks before one goes into <a href="/docs/integrations/gist-and-webhooks/">a gist, a chat</a> or <a href="/docs/sync/collaboration/#secrets">a shared session</a>.</li>
+<li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">NotepadEX asks before a save loses characters</a>: text that an older encoding such as ANSI cannot hold is no longer saved as <code>?</code> without a word, and one click saves the file as UTF-8 instead.</li>
+<li><a href="/docs/code/terminal/#paste">Safer pastes into the terminal</a>: NotepadEX shows the text and asks first when it would run at once or has hidden characters.</li>
+<li><a href="/docs/code/databases/#dangerous">NotepadEX asks before dangerous SQL</a>: <code>DROP</code>, <code>TRUNCATE</code>, and <code>DELETE</code> or <code>UPDATE</code> without <code>WHERE</code>. On a connection you mark as production, it asks before every change.</li>
+<li><a href="/docs/files/workspace-and-projects/#trust">NotepadEX asks before it trusts a folder</a>: until you say yes, a project you downloaded cannot start formatters, language servers or programs in its git settings.</li>
+<li><a href="/docs/help/troubleshooting/#window">Works without good graphics</a>: on Windows remote desktops, virtual machines and old drivers without OpenGL, NotepadEX draws with DirectX instead of closing without a message.</li>
+<li><a href="/docs/extensions/zed-extensions/#permissions">Zed extensions ask first</a>: before one downloads something, sends data or starts a program, NotepadEX shows what it is and waits for your answer.</li>
+<li>A safer web app: AI keys and the sign-in of Cloud Sync are <a href="/docs/ai/">encrypted in the browser</a>, damaged settings come back from a copy, and the page runs no scripts but its own.</li>
+<li>Safer notes: pictures <a href="/docs/files/markdown-preview/#web-pictures">from the web and from network servers</a> are loaded only when you say so. Before, a picture in a document could tell a site that you opened it, or make Windows send a server your login details.</li>
 <li>Local History is gone: earlier versions of files are git's job. <a href="/docs/files/local-history/">Initialize Git Repository</a> in the File menu sets a folder up and says why.</li>
 <li><a href="/docs/code/github/">Merge, close and label pull requests</a> without leaving the editor, and work with GitLab's merge requests and issues in the same panel.</li>
 <li><a href="/docs/code/language-servers/#toolchains">Choose the version of Node.js, Rust, Go or Java</a> of each project on the status bar.</li>
@@ -21,11 +32,13 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li>The <a href="/docs/code/databases/">database panel</a> completes <a href="/docs/code/databases/#names">table and column names</a> in SQL documents, shows <a href="/docs/code/databases/#plans">query plans</a> and connects <a href="/docs/code/databases/#ssh">through SSH</a>.</li>
 <li><a href="/docs/code/databases/#design">Design databases</a> without SQL: make and change tables in a window, see <a href="/docs/code/databases/#diagram">a diagram of how they are linked</a>, and connect to <a href="/docs/code/databases/#sql-server">SQL Server</a>.</li>
 <li><a href="/docs/sync/collaboration/#project-folder">Share a project folder</a>: the people you work with browse, open, search and save its files, and create, rename and delete them.</li>
+<li><a href="/docs/sync/collaboration/#let-in">You are asked before anybody joins your session</a>, and invitations expire.</li>
 <li><a href="/docs/sync/collaboration/#terminal">Share a terminal</a>: others watch it, or type in it while you let them.</li>
 <li><a href="/docs/sync/collaboration/#web">Share documents from the web app</a> through your own relay.</li>
 <li><a href="/docs/sync/collaboration/#calls">Voice calls</a> with the people you share with, and <a href="/docs/sync/collaboration/#channels">channels</a>: places where the same people meet again to talk and write notes, without a server.</li>
 <li><a href="/docs/ai/inline-assist-and-completions/#next-edit">Your next edit is predicted</a>: after a change, the model offers what else it needs elsewhere in the file, and <kbd>Tab</kbd> goes there and makes it. Completions also read related parts of other files.</li>
 <li><a href="/docs/sync/synced-folders/">Synced folders</a>: keep whole folders the same on every computer, open or not, with merging and older versions.</li>
+<li><a href="/docs/sync/encryption/">End-to-end encryption</a> of everything Cloud Sync stores, with a password only you know. It is off until you turn it on. NotepadEX <a href="/docs/sync/encryption/#old-files">warns you when the cloud returns old files</a> or leaves some out.</li>
 <li><a href="/docs/files/csv-tables/">CSV Table View</a> is a spreadsheet: select and paste blocks of cells, add and delete rows and columns, move with the keyboard, and use sums and formulas. It has <a href="/docs/files/csv-tables/#filters">filters for each column</a>, <a href="/docs/files/csv-tables/#charts">charts</a> and <a href="/docs/files/csv-tables/#pivot-tables">pivot tables</a>.</li>
 <li><a href="/docs/files/csv-tables/#excel">Excel files open as a table</a>: change the cells of every sheet and save, and the workbook keeps its formatting, charts and macros.</li>
 <li><a href="/docs/notes/linked-notes-and-graph/#rename">Links follow a renamed or moved note</a>: see which links change in all notes, and undo them together with the rename.</li>
@@ -43,6 +56,11 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li>Notebooks and <code># %%</code> cells run in the <a href="/docs/code/notebooks-and-repl/#python-environment">project's Python environment</a>: its <code>venv</code> folder by default, or any environment or interpreter you link.</li>
 <li>Jupyter kernels end with NotepadEX, <strong>Interrupt Kernel</strong> works on Windows, and a cell that prints without end no longer fills the memory.</li>
 <li>Auto-completion no longer goes quiet after you look at its page in <a href="/docs/customize/preferences/">Preferences</a>. Closed documents give back all their memory.</li>
+<li>AI assistants need <a href="/docs/integrations/claude-mcp/#key">a key</a> to connect to NotepadEX's MCP server, so other programs cannot read your documents through it. If an assistant is connected already, copy its setup again.</li>
+<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">Documents closed without saving</a> can come back for 7 days, with <kbd>Ctrl+Shift+T</kbd> or from the File menu.</li>
+<li><a href="/docs/files/sessions-and-backup/#encryption">Unsaved text is encrypted</a> on the disk, and so are the keys of your <a href="/docs/sync/collaboration/#channels">channels</a>.</li>
+<li><a href="/docs/search/structural-search/">Structural Replace</a> can be undone, in all its files at once and also in those that are not open.</li>
+<li><a href="/docs/search/find-in-files/#undo">Replace in Files can be undone after a restart</a> or a crash, for 30 days.</li>
 </ul>
 
 <h2 id="v0-6-7" data-en>Version 0.6.7</h2>
@@ -69,7 +87,7 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">Unused tabs go to sleep</a> and free most of their memory.</li>
 <li>Files on slow or network drives no longer freeze the window: they are opened, saved and compared in the background.</li>
 <li>Replace All and Find are faster in large files.</li>
-<li>Windows: a Notepad++ plugin that crashed is left out at the next start, and a plugin can run in a process of its own (<b>Run Separately</b> in Plugins Admin), so that its crash does not close NotepadEX.</li>
+<li>Windows: Notepad++ plugins <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">run in processes of their own</a>, so a crash of one does not close NotepadEX. The few that have to run inside are left out at the next start after a crash.</li>
 <li>Undo no longer takes ever more memory, and its limit is <a href="/docs/customize/preferences/">in Preferences</a>.</li>
 <li><a href="/docs/customize/toolbar-and-tab-bar/#customize-toolbar">Customize Toolbar</a>: put any menu command on the toolbar, take any button off, and show or hide the buttons of each plugin.</li>
 <li><a href="/docs/customize/preferences/#animations">Disable all animations</a> in Preferences.</li>

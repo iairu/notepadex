@@ -57,3 +57,7 @@ description: Install Notepad++ plugins on Windows with Plugins Admin, use the bu
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>In Plugins Admin, Zed extensions sit beside the DLLs: the extension registry fills <b>Available</b> and <b>Updates</b>, and extensions that cannot be read are under <b>Incompatible</b>. <b>Settings &gt; Import &gt; Import Zed Extension(s)...</b> installs an extension from a folder with an <code>extension.toml</code>.</p>
+
+<h2 id="separate" data-en>When a Notepad++ plugin crashes</h2>
+<p>Each plugin runs in a process of its own, so a crash of it does not close NotepadEX. NotepadEX tells you, goes on without the plugin, and loads it again at the next start. A plugin that needs to be inside NotepadEX, such as HexEditor, runs there. When NotepadEX finds another one that does, it asks you to restart.</p>
+<p>If a plugin misses something or is slow with large documents, choose it on the <b>Installed</b> tab, click <b>Run Inside</b> and restart. A crash of that plugin then closes NotepadEX, too. <b>Run Separately</b> undoes this.</p>

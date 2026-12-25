@@ -20,6 +20,7 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { brandPages } from "./brand.mjs";
+import { withPolicy } from "./csp.mjs";
 import { buildDocs } from "./docs.mjs";
 import { LANGS } from "./langs.mjs";
 import { existsSync, readFileSync } from "node:fs";
@@ -286,6 +287,7 @@ ${body}
   <footer class="foot">
     <p class="small">${fillIn(esc(T.license), { gpl: `<a href="${REPO}/blob/main/LICENSE">${esc(T.gpl)}</a>`, github: `<a href="${REPO}">GitHub</a>` })}</p>
     <p class="small">${fillIn(esc(T.help), { issue: `<a href="${REPO}/issues/new/choose">${esc(T.openIssue)}</a>` })}</p>
+    <p class="small"><a href="/code-signing-policy/" hreflang="en">Code signing policy</a> · <a href="/privacy/" hreflang="en">Privacy policy</a></p>
     <p class="theme"><span class="label" id="theme-label">${esc(T.theme)}</span>
       <button type="button" class="theme-button" data-set-theme="night" aria-describedby="theme-label">${esc(T.night)}</button><button type="button" class="theme-button" data-set-theme="day" aria-describedby="theme-label">${esc(T.day)}</button>
     </p>
@@ -316,7 +318,7 @@ ${body}
 async function writePage(url, html) {
   const file = url.endsWith("/") ? path.join(out, url, "index.html") : path.join(out, url);
   await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, html);
+  await writeFile(file, withPolicy(html));
 }
 
 const pages = await readContent("pages");

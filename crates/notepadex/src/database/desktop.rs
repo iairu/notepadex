@@ -4,7 +4,7 @@ use super::designer::{self, Designer, NewLink, Task};
 use super::diagram::{self, Diagram};
 use super::results::{self, Browse, Tab};
 use super::saved::{self, Saved, Settings};
-use super::windows::{self, Ask, Edit, EditAct, Review, ReviewAct};
+use super::windows::{self, Ask, Edit, EditAct, Review, ReviewAct, Risk};
 use super::*;
 use crate::agent::secrets;
 use crate::motion::UiExt as _;
@@ -12,7 +12,7 @@ use crate::panels::Panel;
 use crate::scroll_menu::{ResponseExt as _, UiExt as _};
 use egui::{pos2, vec2, Align2, Context, FontId, Rect, RichText, Sense};
 use nex_db::{
-    sql, ColumnInfo, Columns, Config, Connection, Details, Event, Format, Item, Kind, Limit,
+    sql, ColumnInfo, Columns, Config, Connection, Details, Event, Format, Harm, Item, Kind, Limit,
     Namespace, TableKind,
 };
 use std::collections::{HashMap, HashSet};
@@ -25,6 +25,8 @@ const MAX_LOG: usize = 500;
 const ROW_CHOICES: [usize; 5] = [100, 1000, 10_000, 100_000, usize::MAX];
 /// The most rows an export of a whole table holds in memory.
 const EXPORT_BYTES: usize = 1024 * 1024 * 1024;
+/// The most statements the question before a run shows.
+const MAX_RISKS: usize = 100;
 
 /// A statement of a document: its text, the document's tab, and where it
 /// starts (in characters).
@@ -135,6 +137,8 @@ pub struct Database {
     removing: Option<String>,
     value: Option<(String, String)>,
     review: Option<Review>,
+    /// Statements that run once the user says yes, and their connection.
+    risk: Option<(Risk, String, Vec<Statement>)>,
     /// The tab whose changes are to be discarded, and whether it closes.
     discarding: Option<(u64, bool)>,
     /// The windows that make or change a table.
@@ -164,8 +168,10 @@ enum Act {
     Run(bool),
     /// The plan of the statement at the caret; measured or not.
     ExplainCaret(bool),
-    /// Statements for a connection.
+    /// Statements for a connection; asks first about some, see [`risk`].
     Execute(String, Vec<Statement>),
+    /// The same, after a yes.
+    ExecuteAsked(String, Vec<Statement>),
     /// Their plans.
     Explain(String, Vec<Statement>, bool),
     Stop,
@@ -209,6 +215,15 @@ impl Database {
 
     fn title(&mut self, id: &str) -> String {
         self.saved(id).map(|s| s.config.title()).unwrap_or_default()
+    }
+
+    /// The connection's name, for a window that changes something on it.
+    fn title_marked(&mut self, id: &str) -> String {
+        match self.saved(id) {
+            Some(s) if s.config.production => format!("{} (production)", s.config.title()),
+            Some(s) => s.config.title(),
+            None => String::new(),
+        }
     }
 
     /// Changes the saved connections; what fails goes to Messages.
@@ -283,6 +298,7 @@ impl Database {
                 .ok_or_else(|| "The saved password could not be read. Type it again.".to_string()),
         };
         let repaint = ctx.clone();
+        nex_core::ssh_key::ask_again();
         let conn = Connection::open(s.config, password, move || repaint.request_repaint());
         conn.load_schema();
         conn.load_columns();
@@ -306,6 +322,8 @@ impl Database {
     }
 
     fn disconnect(&mut self, id: &str) {
+        // it may be another database when it is connected again
+        self.risk.take_if(|(_, conn, _)| conn == id);
         let Some(o) = self.open.remove(id) else {
             return;
         };
@@ -826,7 +844,7 @@ impl Database {
         table: Option<(String, Task)>,
         link: Option<NewLink>,
     ) {
-        let on = self.title(&conn);
+        let on = self.title_marked(&conn);
         let Some(o) = self.open.get(&conn) else {
             return;
         };
@@ -885,7 +903,7 @@ impl Database {
         self.review = Some(Review {
             tab,
             table,
-            on: self.title(&conn),
+            on: self.title_marked(&conn),
             sql,
             in_transaction: self.open.get(&conn).is_some_and(|o| o.in_transaction),
             running: false,
@@ -1045,6 +1063,30 @@ impl Database {
             }
         }
     }
+}
+
+/// What to ask before the statements run; `None`: nothing.
+fn risk(on: String, kind: Kind, production: bool, list: &[Statement]) -> Option<Risk> {
+    let mut found = Vec::new();
+    let (mut risky, mut commits) = (0, false);
+    for s in list {
+        for d in nex_db::dangers(&s.text, kind, production) {
+            risky += 1;
+            commits |= kind == Kind::MySql
+                && matches!(d.harm, Harm::Drop | Harm::DropPart | Harm::Truncate);
+            if found.len() < MAX_RISKS {
+                found.push((d.harm, one_line(&d.text, 200)));
+            }
+        }
+    }
+    (risky > 0).then_some(Risk {
+        on,
+        production,
+        found,
+        risky,
+        all: list.len(),
+        commits,
+    })
 }
 
 /// A statement on one line, cut short.
@@ -1309,6 +1351,22 @@ fn act(app: &mut App, ctx: &Context, what: Act) {
         Act::Execute(id, list) => {
             let db = &mut app.database;
             if !db.connect(ctx, &id, Some(Act::Execute(id.clone(), list.clone()))) {
+                return;
+            }
+            let Some(config) = db.saved(&id).map(|s| s.config) else {
+                return;
+            };
+            let on = config.title();
+            db.risk = risk(on, config.kind, config.production, &list)
+                .map(|r| (r, id.clone(), list.clone()));
+            if db.risk.is_none() {
+                act(app, ctx, Act::ExecuteAsked(id, list));
+            }
+        }
+        Act::ExecuteAsked(id, list) => {
+            let db = &mut app.database;
+            let after = Act::ExecuteAsked(id.clone(), list.clone());
+            if !db.connect(ctx, &id, Some(after)) {
                 return;
             }
             let limit = Limit::rows(db.settings().rows);
@@ -1851,6 +1909,16 @@ fn windows(app: &mut App, ctx: &Context) {
             }
         }
     }
+    if let Some((r, id, _)) = &db.risk {
+        let in_transaction = db.open.get(id).is_some_and(|o| o.in_transaction);
+        if let Some(yes) = windows::risk(ctx, r, in_transaction) {
+            let asked = db.risk.take().filter(|_| yes);
+            if let Some((_, id, list)) = asked {
+                act(app, ctx, Act::ExecuteAsked(id, list));
+            }
+        }
+    }
+    let db = &mut app.database;
     if let Some(id) = db.removing.clone() {
         let title = db.title(&id);
         if let Some(yes) = windows::remove(ctx, &title) {
@@ -2061,7 +2129,13 @@ fn bar(db: &mut Database, ui: &mut Ui, doc: Option<u64>, acts: &mut Vec<Act>) {
         {
             acts.push(Act::Run(true));
         }
-        let kind = target.as_deref().and_then(|id| db.saved(id)).map(|s| s.config.kind);
+        let config = target.as_deref().and_then(|id| db.saved(id)).map(|s| s.config);
+        if config.as_ref().is_some_and(|c| c.production) {
+            let colour = ui.visuals().error_fg_color;
+            ui.label(RichText::new("Production").strong().color(colour))
+                .on_hover_text("NotepadEX asks before each statement that changes something");
+        }
+        let kind = config.map(|c| c.kind);
         ui.add_enabled_ui(ready, |ui| {
             ui.scroll_menu_button("Explain ⏷", |ui| {
                 if ui
@@ -2186,11 +2260,12 @@ fn tree_rows(db: &mut Database) -> Vec<Row> {
             None if failed.is_some() => "not connected".into(),
             None => String::new(),
         };
-        let note = if s.config.read_only {
-            format!("{note} read-only").trim().to_string()
-        } else {
-            note
-        };
+        let marks = [
+            (s.config.read_only, " read-only"),
+            (s.config.production, " production"),
+        ];
+        let marks: String = marks.iter().filter(|m| m.0).map(|m| m.1).collect();
+        let note = format!("{note}{marks}").trim().to_string();
         out.push(Row {
             depth: 0,
             expanded: Some(on),

@@ -1,12 +1,13 @@
 use super::desktop::*;
 use super::install::{self, Kind};
+use super::signature;
 use sha2::Digest as _;
 use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering::Relaxed;
 
 fn put(kind: Kind, package: &Path, exe: &Path) -> Result<(), String> {
-    install::install(kind, package, exe, Path::new("log"))
+    install::install(kind, package, exe, Path::new("log"), false)
 }
 
 fn folder(name: &str) -> PathBuf {
@@ -45,6 +46,7 @@ fn package(name: &str, body: &[u8]) -> Package {
         url: serve(body.to_vec()),
         size: body.len() as u64,
         sha256,
+        signed: false,
     }
 }
 
@@ -87,6 +89,87 @@ fn reads_a_release() {
     assert_eq!(r.package(Kind::MacApp), None);
     assert!(Release::parse(&serde_json::json!({"message": "Not Found"})).is_err());
     assert!(Release::parse(&serde_json::json!({"tag_name": "v1/../x"})).is_err());
+}
+
+/// A key made for this test, a checksum file and its signature.
+const KEY: &str = "RWSVgdI5tjVrOYOhDqSNOsDR/5trF1og/cZA1QZ+ZisPsxSUNQQZ6q+g";
+const SUMS: &str = "e0ce1a7f3f76d7bfda0ffdae6e0226aa63b3009c4c4a770c321876aecad0a6c1 *NotepadEX-9.1.0-windows-x64.msi\n";
+const SIGNATURE: &str = "untrusted comment: signature from minisign secret key\n\
+RUSVgdI5tjVrOVjoiDcfSvW9hTo9Bdr98VphdrfYJu2Elj8SU7DqQhLdp6PFUQrQElrfWp9DZkCXkvAY3GdXiqhEe6gPLMpt7Qc=\n\
+trusted comment: timestamp\n\
+Qaa1jIcJq389Wcil8AdAkhnehuJ35ZtD+kpnkwmx3tiC5hkW4TYIE4QrS7ODFq38Gk5epxAuVfwcHWY+mnUgDg==\n";
+const SIGNED: &str = "e0ce1a7f3f76d7bfda0ffdae6e0226aa63b3009c4c4a770c321876aecad0a6c1";
+
+#[test]
+fn checks_signatures() {
+    const NAME: &str = "NotepadEX-9.1.0-windows-x64.msi";
+    let check = |key: &str, name: &str, sums: &str| {
+        signature::checked_with([key].into_iter(), name, sums, SIGNATURE)
+    };
+    assert_eq!(check(KEY, NAME, SUMS).unwrap(), SIGNED);
+    let other = "RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3";
+    assert!(check(other, NAME, SUMS).is_err());
+    assert!(check("nonsense", NAME, SUMS).is_err());
+    assert!(check(KEY, NAME, &SUMS.replace("e0ce", "00ce")).is_err());
+    // an old package as a new version
+    let newer = "NotepadEX-9.2.0-windows-x64.msi";
+    assert!(check(KEY, newer, SUMS).is_err());
+    assert!(signature::checked_with([KEY].into_iter(), NAME, SUMS, "").is_err());
+}
+
+#[test]
+fn offers_only_what_is_signed() {
+    let release = |names: &[&str]| Release {
+        version: "9.1.0".into(),
+        page: String::new(),
+        packages: names
+            .iter()
+            .map(|n| Package {
+                name: n.to_string(),
+                url: n.to_string(),
+                size: 3,
+                sha256: "github's".into(),
+                signed: false,
+            })
+            .collect(),
+    };
+    const MSI: &str = "NotepadEX-9.1.0-windows-x64.msi";
+    let get = |url: &str| {
+        Ok(if url.ends_with(signature::ENDING) {
+            SIGNATURE
+        } else {
+            SUMS
+        }
+        .to_string())
+    };
+    let check = |name: &str, sums: &str, signature: &str| {
+        signature::checked_with([KEY].into_iter(), name, sums, signature)
+    };
+    let sums = format!("{MSI}.sha256");
+    let signature = format!("{sums}.minisig");
+    let deb = "notepadex_9.1.0_amd64.deb";
+
+    let mut r = release(&[deb, MSI, &sums, &signature]);
+    r.check_signature(Some(Kind::Msi), get, check).unwrap();
+    let p = r.package(Kind::Msi).unwrap();
+    assert!(p.signed);
+    assert_eq!(p.sha256, SIGNED);
+    // the release is genuine, but there is nothing for this copy yet
+    let mut r = release(&[deb, MSI, &sums, &signature]);
+    r.check_signature(Some(Kind::Deb), get, check).unwrap();
+    assert_eq!(r.package(Kind::Deb), None);
+
+    let mut r = release(&[MSI, &sums]);
+    let e = r.check_signature(Some(Kind::Msi), get, check).unwrap_err();
+    assert!(e.contains("not signed"), "{e}");
+    // the same signature beside another file
+    let mut r = release(&[
+        deb,
+        &format!("{deb}.sha256"),
+        &format!("{deb}.sha256.minisig"),
+    ]);
+    assert!(r.check_signature(Some(Kind::Deb), get, check).is_err());
+    assert!(r.packages.is_empty());
 }
 
 #[test]
@@ -215,6 +298,13 @@ fn replaces_the_appimage() {
         use std::os::unix::fs::PermissionsExt as _;
         assert_eq!(exe.metadata().unwrap().permissions().mode() & 0o777, 0o755);
     }
+    // and back
+    assert!(install::has_old_files(&exe));
+    install::put_back(&exe).unwrap();
+    assert_eq!(std::fs::read(&exe).unwrap(), b"old");
+    assert!(!install::has_old_files(&exe));
+    assert!(install::put_back(&exe).is_err());
+    assert_eq!(std::fs::read(&exe).unwrap(), b"old");
     install::clean_up(&exe);
     assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
     let _ = std::fs::remove_dir_all(&dir);

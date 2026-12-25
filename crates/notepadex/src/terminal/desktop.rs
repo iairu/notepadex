@@ -667,7 +667,14 @@ pub(super) fn new_pane(
     // a remote folder's stand-in is no place to work in
     let dir = dir.filter(|d| nex_core::ssh::locate(d).is_none());
     let env = match &dir {
-        Some(d) if !is_remote(shell) => crate::toolchains::activated(app, d),
+        // (an environment that came with the project has its own `ls`)
+        Some(d) if !is_remote(shell) => match crate::toolchains::python_of(app, d) {
+            Some(py) if crate::trust::held_with(app, d, &py.prefix) => {
+                crate::trust::held(d, "its Python environment in the terminal");
+                Vec::new()
+            }
+            _ => crate::toolchains::activated(app, d),
+        },
         _ => Vec::new(),
     };
     let marked = crate::settings_json::terminal().shell_integration;

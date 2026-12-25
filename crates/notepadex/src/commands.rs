@@ -324,6 +324,19 @@ impl App {
             crate::convert_ui::run(self, ctx, id);
             return;
         }
+        if id == crate::fence::CMD_ACCESS {
+            crate::fence::run(self, ctx);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::helpers::CMD_SHOW {
+            crate::helpers::run(self);
+            return;
+        }
+        if crate::trust::handles(id) {
+            crate::trust::run(self, ctx, id);
+            return;
+        }
         if crate::devcontainer::handles(id) {
             crate::devcontainer::run(self, ctx, id);
             return;
@@ -1127,6 +1140,7 @@ impl App {
             _ if crate::search_ops::run(self, ctx, id) => {}
             _ if crate::file_ops::run(self, ctx, id) => edited = false,
             _ if crate::file_prefs::run(self, id) => edited = false,
+            _ if crate::closed_unsaved::run(self, id) => edited = false,
             _ if crate::view_ops::run(self, ctx, id) => edited = false,
             _ if crate::syntax::run_command(self, ctx, id) => edited = false,
             _ if crate::lsp::run_command(self, ctx, id) => {}

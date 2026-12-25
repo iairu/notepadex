@@ -15,13 +15,14 @@ use nex_core::{decode, Document, Encoding};
 use nex_sync::host::{Command, Event, Host};
 use nex_sync::{merge_text, Action, Client, DocId, Provider, SessionId, SessionInfo, Status};
 
+mod encryption;
 #[cfg(not(target_arch = "wasm32"))]
 mod folders;
 mod icons;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use folders::file_changed;
 mod sessions;
-pub(crate) use sessions::ago;
+pub(crate) use sessions::{ago, now_ms};
 mod settings;
 use std::collections::HashMap;
 
@@ -479,6 +480,8 @@ pub struct Cloud {
     max_mb: u32,
     /// Settings Sync: what is synced besides the documents.
     settings: settings::SettingsSync,
+    /// End-to-end encryption: what is typed in the window.
+    encryption: encryption::Ui,
     /// Synced folders (desktop).
     #[cfg(not(target_arch = "wasm32"))]
     folders: folders::FolderSync,
@@ -506,6 +509,18 @@ fn credential_store() -> Option<nex_sync::host::Vault> {
         },
         delete: secrets::delete_password,
     })
+}
+
+/// The web app's: encrypted in the browser.
+#[cfg(target_arch = "wasm32")]
+fn credential_store() -> nex_sync::host::Vault {
+    use crate::agent::secrets::sync;
+    nex_sync::host::Vault {
+        read: sync::read,
+        write: sync::write,
+        delete: sync::delete,
+        stored: crate::platform::web_settings::secrets_stored,
+    }
 }
 
 /// Where the size limit of synced files is kept.
@@ -557,10 +572,7 @@ impl Cloud {
         let ctx = ctx.clone();
         self.active = Some(client.provider);
         let wake = move || ctx.request_repaint();
-        #[cfg(not(target_arch = "wasm32"))]
         let host = Host::with_client(client, credential_store(), wake);
-        #[cfg(target_arch = "wasm32")]
-        let host = Host::with_client(client, wake);
         sessions::start(self, &host);
         settings::start(self, &host);
         #[cfg(not(target_arch = "wasm32"))]
@@ -766,6 +778,16 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                     #[cfg(not(target_arch = "wasm32"))]
                     cloud.folders.reset();
                 }
+                if let Some(text) = status
+                    .linked
+                    .then(|| encryption::news(cloud.status.encryption, status.encryption))
+                    .flatten()
+                {
+                    app.notify(ctx, text);
+                }
+                if let Some(text) = encryption::old_files_news(&cloud.status, &status) {
+                    app.notify(ctx, &text);
+                }
                 // After a sync: something still to send means that
                 // commands arrived after the round started, so go again
                 // right away. (A batch of commands without a sync answers
@@ -774,6 +796,8 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                     cloud.next_sync = now
                         + if status.last_error.is_some() {
                             POLL_AFTER_ERROR
+                        } else if let Some(pause) = encryption::pause(status.encryption) {
+                            pause
                         } else if status.pending > 0 || status.files_left > 0 {
                             0.2
                         } else if cloud.active != Some(Provider::Dropbox)
@@ -813,6 +837,12 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
             // Folders are synced by the desktop program.
             #[cfg(target_arch = "wasm32")]
             Event::Folders(_) => {}
+            Event::Encryption(result) => {
+                if result.is_ok() {
+                    cloud.next_sync = cloud.next_sync.min(now);
+                }
+                cloud.encryption.answered(result);
+            }
             Event::Previews(list) => sessions::previews_arrived(&mut cloud, list),
         }
     }
@@ -1330,6 +1360,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         let ready = cloud.ready_for_provider();
         #[cfg_attr(target_arch = "wasm32", allow(unused_assignments, unused_variables))]
         let unlink = icons::card(ui, |ui| account_ui(ui, ctx, cloud, ready));
+        if ready && cloud.status.linked {
+            encryption::ui(ui, cloud);
+        }
         if ready {
             documents_ui(ui, cloud);
         }
@@ -1386,7 +1419,14 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
                 return;
             };
             if linked {
-                if ui.add(icons::button(Icon::Unlink, "Unlink")).clicked() {
+                let mut button = ui.add(icons::button(Icon::Unlink, "Unlink"));
+                if cloud.status.encryption != nex_sync::Encryption::Off {
+                    button = button.on_hover_text(
+                        "Linking again asks for the encryption password. Without it, the files \
+                         in the cloud are lost if no other device syncs them.",
+                    );
+                }
+                if button.clicked() {
                     host.send(Command::Unlink);
                     unlink = true;
                 }
@@ -1416,10 +1456,20 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
     if !cloud.ready {
         ui.label("Starting...");
     } else if linked {
+        let held = encryption::status_line(cloud.status.encryption);
         match &cloud.status.last_error {
+            None if held.is_some() => {
+                if let Some((icon, text)) = held {
+                    icons::line(ui, icon, weak, text);
+                }
+            }
             Some(e) => {
                 let text = egui::RichText::new(e.as_str()).color(error);
                 icons::line(ui, Icon::Warning, error, text);
+            }
+            None if !cloud.status.held.is_empty() => {
+                let text = "Some files in the cloud are missing or old. See below.";
+                icons::line(ui, Icon::Warning, ui.visuals().warn_fg_color, text);
             }
             None if cloud.status.pending > 0 => {
                 icons::line(ui, Icon::Sync, weak, "Sending changes...");

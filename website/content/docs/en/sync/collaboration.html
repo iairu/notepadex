@@ -10,11 +10,23 @@ new: 0.6.8
 <h2>Share a document</h2>
 <ol class="steps">
 <li>Open the document and choose <b>File &gt; Collaborate &gt; Share This Document…</b>.</li>
-<li>Check the name the others will see, whether they can edit or only watch, and whether people on the internet may join. Press <b>Share</b>.</li>
+<li>Check the name the others will see, whether they can edit or only watch, whether people on the internet may join, and when invitations expire. Press <b>Share</b>.</li>
 <li>Press <b>Copy Invitation</b> and send the line that starts with <code>notepadex-share:</code> to the others.</li>
+<li>When somebody comes with it, NotepadEX asks you. Press <b>Let In</b> or <b>Decline</b>.</li>
 </ol>
-<div class="callout"><p>Whoever has the invitation can join. Send it only to people you trust.</p></div>
+<div class="callout"><p>The name in the question is what the other person typed. If you do not expect them, decline.</p></div>
 <p>The same command on another document adds it to the session. The Collaborate window lists the people and the documents, stops sharing one, removes somebody and ends the session. Password-protected documents, pictures, PDF files and documents over 32 MB cannot be shared.</p>
+<h3 id="secrets" data-en>Passwords and keys in shared documents</h3>
+<p>NotepadEX asks before it shares a document that seems to hold a password or key. If you paste one into a shared document, your changes wait until you take it out or press <b>Send Anyway</b>.</p>
+
+<h2 id="let-in" data-en>Choose who gets in</h2>
+<p>Nobody sees anything of a session before you let them in. Somebody whose connection drops comes back without a question within three minutes.</p>
+<ul>
+<li>An invitation expires one hour after you last copied it. <b>Invitations expire after</b> changes that to 15 minutes, 8 hours or 1 day.</li>
+<li>After that, <b>Copy Invitation</b> makes a new one.</li>
+<li><b>New Invitation</b> makes one at once, and those sent before let nobody in any more.</li>
+</ul>
+<p>Those who are in the session already stay. A <a href="#channels">channel</a> does not ask: its invitation lets people in for good.</p>
 
 <h2 id="project-folder">Share a project folder</h2>
 <p><b>File &gt; Collaborate &gt; Share Project Folder…</b> shares a whole folder: one that is open in Folder as Workspace, or another. The others get the <b>Shared Project</b> panel, where they can:</p>
@@ -27,7 +39,8 @@ new: 0.6.8
 </ul>
 <p>The files they open appear in tabs behind yours, and close again when nobody uses them. What the others delete goes to the trash of your computer, and you are told who changed what. Those who only watch cannot change anything.</p>
 <p>Hidden files, files named in <code>.gitignore</code> and files that usually hold keys, such as <code>.env</code> or <code>id_rsa</code>, are left out: the others cannot see, open or search them.</p>
-<div class="callout"><p>Passwords written into ordinary files are visible, and whoever can edit can change files that you run later. Share a folder only with people you trust, or let them only watch.</p></div>
+<p>A file in which NotepadEX finds a password or key opens for the others only after you agree, and searches show <code>*</code> in its place.</p>
+<div class="callout"><p>Not every password in a file can be recognised, and whoever can edit can change files that you run later. Share a folder only with people you trust, or let them only watch.</p></div>
 <p>Both sides need a version of NotepadEX with this feature.</p>
 
 <h2 id="terminal" data-en>Share a terminal</h2>
@@ -44,7 +57,7 @@ new: 0.6.8
 <p>In the web app, <b>File &gt; Collaborate &gt; Share This Document…</b> starts a session through your own <a href="#who-can-connect">relay</a>. Keep the page open: the session ends when you close or reload it. Folders and terminals can be shared from the desktop program only.</p>
 
 <h2>Join a session</h2>
-<p>Choose <b>File &gt; Collaborate &gt; Join Session…</b>, paste the invitation and press <b>Join</b>. The shared documents open in tabs. They are in no file on your computer, so save one to keep a copy.</p>
+<p>Choose <b>File &gt; Collaborate &gt; Join Session…</b>, paste the invitation and press <b>Join</b>. The person who shares is asked whether to let you in. Then the shared documents open in tabs. They are in no file on your computer, so save one to keep a copy.</p>
 
 <h2>While you work together</h2>
 <ul>

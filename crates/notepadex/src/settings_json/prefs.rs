@@ -671,6 +671,7 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 "IDC_CHECK_KEEPABSENTFILESINSESSION",
                 Bool,
             ),
+            ("keep_closed_unsaved", "IDC_CHECK_KEEPCLOSED", Bool),
             (
                 "on_save",
                 "IDC_RADIO_BKNONE",
@@ -831,6 +832,7 @@ const PREFS: &[(&str, &str, &[Row])] = &[
             ("no_underline", "IDC_CHECK_CLICKABLELINK_NOUNDERLINE", Bool),
             ("full_box", "IDC_CHECK_CLICKABLELINK_FULLBOXMODE", Bool),
             ("schemes", "IDC_URISCHEMES_EDIT", List(' ')),
+            ("show_web_pictures", "IDC_CHECK_WEBPICTURES", Bool),
         ],
     ),
     (

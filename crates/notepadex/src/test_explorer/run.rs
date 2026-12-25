@@ -26,8 +26,16 @@ const JS_COVERAGE: &[&str] = &["@vitest/coverage-v8", "@vitest/coverage-istanbul
 #[derive(Debug, Clone, PartialEq)]
 pub struct Problem {
     pub text: String,
-    /// The button's text and the command it runs in a terminal.
-    pub fix: Option<(String, String)>,
+    pub fix: Option<Fix>,
+}
+
+/// The button beside a problem.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Fix {
+    /// Its text and the command it runs in a terminal.
+    Command(String, String),
+    /// Downloads this debug adapter and debugs again.
+    Download(&'static str),
 }
 
 impl From<String> for Problem {
@@ -201,6 +209,8 @@ pub struct Tools {
     pub scratch: PathBuf,
     /// Where NotepadEX keeps the debug adapters it downloads.
     pub install: Option<PathBuf>,
+    /// The debug adapters the user let be downloaded.
+    pub allowed: Vec<&'static str>,
     /// The variables of the project's toolchains (crate::toolchains).
     pub env: Vec<(String, String)>,
     /// What was found on the server of a remote project.
@@ -213,6 +223,7 @@ impl Tools {
             python,
             scratch: scratch_dir(),
             install,
+            allowed: Vec::new(),
             env: Vec::new(),
             there: None,
         }
@@ -435,7 +446,10 @@ fn js_tool(project: &Project, tools: &Tools) -> Result<String, Problem> {
             "{module} is not installed in {}.",
             crate::remote::shown(&project.dir)
         ),
-        fix: Some(("Install Packages".into(), "npm install".into())),
+        fix: Some(Fix::Command(
+            "Install Packages".into(),
+            "npm install".into(),
+        )),
     })
 }
 
@@ -632,7 +646,7 @@ pub fn plan(
                         return Err(Problem {
                             text: "Vitest needs the package @vitest/coverage-v8 for coverage."
                                 .into(),
-                            fix: Some((
+                            fix: Some(Fix::Command(
                                 "Install It".into(),
                                 "npm install --save-dev @vitest/coverage-v8".into(),
                             )),
@@ -727,7 +741,7 @@ fn missing(line: &str, python: &str, there: bool) -> Option<Problem> {
     let fix = |text: &str, label: &str, command: String| {
         Some(Problem {
             text: text.into(),
-            fix: Some((label.into(), command)),
+            fix: Some(Fix::Command(label.into(), command)),
         })
     };
     if line.contains("no such command: `llvm-cov`") {
@@ -1350,7 +1364,7 @@ fn run_all(
             if found.is_empty() && project.framework == Framework::Dotnet && texts.is_empty() {
                 return Err(Problem {
                     text: "Coverage of .NET tests needs the package coverlet.collector.".into(),
-                    fix: Some((
+                    fix: Some(Fix::Command(
                         "Install It".into(),
                         "dotnet add package coverlet.collector".into(),
                     )),
@@ -1433,45 +1447,6 @@ fn cpp_programs(
 
 // ---- debugging -------------------------------------------------------------------
 
-const JS_DEBUG: nex_lsp::servers::Download = nex_lsp::servers::Download {
-    repo: "microsoft/vscode-js-debug",
-    assets: &[("any", "js-debug-dap-v*.tar.gz")],
-    bin: "dapDebugServer.js",
-    java: None,
-};
-
-const CODELLDB: nex_lsp::servers::Download = nex_lsp::servers::Download {
-    repo: "vadimcn/codelldb",
-    assets: &[
-        ("linux-x64", "codelldb-linux-x64.vsix"),
-        ("linux-arm64", "codelldb-linux-arm64.vsix"),
-        ("macos-x64", "codelldb-darwin-x64.vsix"),
-        ("macos-arm64", "codelldb-darwin-arm64.vsix"),
-        ("windows-x64", "codelldb-win32-x64.vsix"),
-    ],
-    bin: "codelldb",
-    java: None,
-};
-
-/// The .NET debugger; its releases have no build for macOS.
-const NETCOREDBG: nex_lsp::servers::Download = nex_lsp::servers::Download {
-    repo: "Samsung/netcoredbg",
-    assets: &[
-        ("linux-x64", "netcoredbg-linux-amd64.tar.gz"),
-        ("linux-arm64", "netcoredbg-linux-arm64.tar.gz"),
-        ("windows-x64", "netcoredbg-win64.zip"),
-    ],
-    bin: "netcoredbg",
-    java: None,
-};
-
-const PHP_DEBUG: nex_lsp::servers::Download = nex_lsp::servers::Download {
-    repo: "xdebug/vscode-php-debug",
-    assets: &[("any", "php-debug-*.vsix")],
-    bin: "phpDebug.js",
-    java: None,
-};
-
 /// The debugger of Rust and C++: its name and how it starts.
 fn native(side: &Side, tell: &dyn Fn(Event)) -> Result<(&'static str, AdapterStart), Problem> {
     if let Some(lldb) = side.which("lldb-dap") {
@@ -1479,7 +1454,7 @@ fn native(side: &Side, tell: &dyn Fn(Event)) -> Result<(&'static str, AdapterSta
     }
     // not an installed GDB or lldb-dap: the one of Ubuntu 24.04 runs
     // the program before the breakpoints are in, the other crashes
-    let codelldb = side.adapter("codelldb", "CodeLLDB", &CODELLDB, tell)?;
+    let codelldb = side.adapter("codelldb", "CodeLLDB", tell)?;
     let port = side.free_port()?;
     let args = vec!["--port".into(), port.to_string()];
     Ok(("codelldb", side.start(&codelldb, args, Some(port))))
@@ -1611,13 +1586,12 @@ impl Side<'_> {
         }
     }
 
-    /// A debug adapter NotepadEX downloads the first time it is needed;
+    /// A debug adapter NotepadEX downloads, once the user agreed;
     /// that of a server is copied there.
     fn adapter(
         &self,
-        id: &str,
+        id: &'static str,
         name: &str,
-        d: &nex_lsp::servers::Download,
         tell: &dyn Fn(Event),
     ) -> Result<String, Problem> {
         let dir = self
@@ -1634,8 +1608,21 @@ impl Side<'_> {
         let program = match have() {
             Some(p) => p,
             None => {
+                let d = nex_lsp::servers::debugger(id)
+                    .ok_or_else(|| format!("{name} is not known."))?;
+                if !self.tools.allowed.contains(&id) {
+                    return Err(Problem {
+                        text: format!(
+                            "Debugging needs {name}, which is not installed. NotepadEX would \
+                             download version {} from github.com/{} and run it.",
+                            nex_lsp::pins::version(id).unwrap_or_default(),
+                            d.repo
+                        ),
+                        fix: Some(Fix::Download(id)),
+                    });
+                }
                 tell(Event::Line(format!("Downloading {name}...")));
-                nex_lsp::install::download_for(platform, id, d, &dir, true)
+                nex_lsp::install::download_for(platform, id, d, &dir)
                     .map_err(|e| format!("{name} could not be downloaded: {e}"))?;
                 have().ok_or_else(|| format!("{name} was downloaded but not found."))?
             }
@@ -1795,7 +1782,7 @@ pub fn debug(
             });
             let dlv = dlv.ok_or_else(|| Problem {
                 text: "Debugging Go tests needs Delve.".into(),
-                fix: Some((
+                fix: Some(Fix::Command(
                     "Install Delve".into(),
                     "go install github.com/go-delve/delve/cmd/dlv@latest".into(),
                 )),
@@ -1890,7 +1877,7 @@ pub fn debug(
                             .to_string()
                             .into(),
                     ),
-                    None => side.adapter("netcoredbg", "netcoredbg", &NETCOREDBG, tell)?,
+                    None => side.adapter("netcoredbg", "netcoredbg", tell)?,
                 };
             let step = languages::dotnet_debug(project, id, tools);
             tell(Event::Line(shown_command(&step)));
@@ -1913,7 +1900,10 @@ pub fn debug(
             if !has.lines().any(|l| l.trim().eq_ignore_ascii_case("xdebug")) {
                 return Err(Problem {
                     text: "Debugging PHP tests needs Xdebug.".into(),
-                    fix: Some(("Install Xdebug".into(), "pecl install xdebug".into())),
+                    fix: Some(Fix::Command(
+                        "Install Xdebug".into(),
+                        "pecl install xdebug".into(),
+                    )),
                 });
             }
             let (script, args) = languages::php_debug(project, id)?;
@@ -1924,7 +1914,7 @@ pub fn debug(
             let node = node.ok_or_else(|| {
                 "The PHP debugger needs Node.js, which was not found.".to_string()
             })?;
-            let server = side.adapter("php-debug", "the PHP debugger", &PHP_DEBUG, tell)?;
+            let server = side.adapter("php-debug", "the PHP debugger", tell)?;
             Ok(start(
                 "php",
                 side.start(&node, vec![server], None),
@@ -1956,7 +1946,7 @@ pub fn debug(
                 };
                 return Err(Problem {
                     text: "Debugging Ruby tests needs the gem debug.".into(),
-                    fix: Some(("Install debug".into(), command.into())),
+                    fix: Some(Fix::Command("Install debug".into(), command.into())),
                 });
             }
             let adapter = side.start(&ruby, args, Some(port));
@@ -1980,7 +1970,7 @@ pub fn debug(
                 })?,
                 None => tools.program("node"),
             };
-            let server = side.adapter("js-debug", "the JavaScript debugger", &JS_DEBUG, tell)?;
+            let server = side.adapter("js-debug", "the JavaScript debugger", tell)?;
             let port = side.free_port()?;
             let mut args = js_args(project, std::slice::from_ref(id));
             if project.framework == Framework::Vitest {
@@ -2031,6 +2021,7 @@ mod tests {
             python: "python3".into(),
             scratch: PathBuf::from("/s"),
             install: None,
+            allowed: Vec::new(),
             env: Vec::new(),
             there: None,
         };
@@ -2148,7 +2139,10 @@ mod tests {
             false,
         )
         .unwrap();
-        assert_eq!(p.fix.unwrap().1, "python3 -m pip install coverage");
+        let Some(Fix::Command(_, command)) = p.fix else {
+            panic!("no command");
+        };
+        assert_eq!(command, "python3 -m pip install coverage");
         assert!(missing("error: no such command: `llvm-cov`", "", false).is_some());
         assert!(missing("No module named pytester", "", false).is_none());
     }
@@ -2185,6 +2179,7 @@ mod tests {
                 },
                 scratch: scratch_dir(),
                 install: Some(std::env::temp_dir().join("notepadex-adapters")),
+                allowed: nex_lsp::servers::DEBUGGERS.iter().map(|d| d.0).collect(),
                 env: Vec::new(),
                 there: None,
             }

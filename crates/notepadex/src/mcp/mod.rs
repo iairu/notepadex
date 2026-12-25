@@ -10,6 +10,9 @@
 //! --mcp-stdio` is a bridge between standard input and output and that
 //! address ([`bridge`]).
 //!
+//! Whoever connects must send the server's key ([`key`]), which the setups
+//! copied from Preferences have in them.
+//!
 //! The server runs on threads of its own; a tool call is handed to the
 //! window, which runs it between two frames ([`frame`]), so tools see and
 //! change the documents exactly as the user does.
@@ -24,6 +27,7 @@ pub const ALLOW_EDIT: &str = "IDC_CHECK_MCP_ALLOWEDIT";
 const STATUS: &str = "IDC_MCP_STATUS_STATIC";
 const CLAUDE_CODE: &str = "IDC_MCP_CLAUDECODE_EDIT";
 const COPY_CODE: &str = "IDC_MCP_COPY_CODE_BUTTON";
+const NEW_KEY: &str = "IDC_MCP_NEW_KEY_BUTTON";
 const COPY_DESKTOP: &str = "IDC_MCP_COPY_DESKTOP_BUTTON";
 
 /// The texts of the page that the program writes (not settings).
@@ -38,6 +42,8 @@ pub const SERVER_NAME: &str = "notepadex";
 pub mod bridge;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) mod http;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod key;
 #[cfg(not(target_arch = "wasm32"))]
 mod protocol;
 // (the web app has no server, but its agent uses the tools)
@@ -74,21 +80,22 @@ pub fn url(port: u16) -> String {
 }
 
 /// The command that adds the server to Claude Code.
-pub fn claude_code_command(port: u16) -> String {
+pub fn claude_code_command(port: u16, key: &str) -> String {
     format!(
-        "claude mcp add --transport http {SERVER_NAME} {}",
+        "claude mcp add --transport http {SERVER_NAME} {} --header \"Authorization: Bearer {key}\"",
         url(port)
     )
 }
 
 /// The server entry for `claude_desktop_config.json`: NotepadEX started
 /// as the stdio bridge.
-pub fn claude_desktop_config(program: &str) -> String {
+pub fn claude_desktop_config(program: &str, key: &str) -> String {
     let config = serde_json::json!({
         "mcpServers": {
             SERVER_NAME: {
                 "command": program,
                 "args": ["--mcp-stdio"],
+                "env": { "NOTEPADEX_MCP_KEY": key },
             }
         }
     });
@@ -105,7 +112,15 @@ fn set_state(text: String) {
     }
 }
 
+/// A program without the key was refused.
+#[cfg(not(target_arch = "wasm32"))]
+static REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 fn state() -> String {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(problem) = key::problem() {
+        return problem;
+    }
     STATE.lock().map(|s| s.clone()).unwrap_or_default()
 }
 
@@ -118,7 +133,7 @@ pub fn sync_page(d: &mut DialogState) {
     for id in [PORT, "IDC_MCP_PORT_STATIC", ALLOW_EDIT] {
         crate::prefs::grey(d, id, web || !s.enabled);
     }
-    for id in [COPY_CODE, COPY_DESKTOP, CLAUDE_CODE] {
+    for id in [COPY_CODE, COPY_DESKTOP, NEW_KEY, CLAUDE_CODE] {
         crate::prefs::grey(d, id, web);
     }
     let status = if web {
@@ -131,7 +146,8 @@ pub fn sync_page(d: &mut DialogState) {
         state()
     };
     d.set_text(STATUS, status);
-    d.set_text(CLAUDE_CODE, claude_code_command(s.port));
+    // the copied command has the key; it is not for everybody who sees the page
+    d.set_text(CLAUDE_CODE, claude_code_command(s.port, "<key>"));
 }
 
 /// The page's buttons.
@@ -143,18 +159,46 @@ pub fn page_events(
     let s = settings(app.dialogs.preference_page(PAGE));
     match events.clicked.as_deref() {
         Some(COPY_CODE) => {
-            ctx.copy_text(claude_code_command(s.port));
-            app.notify(ctx, "Claude Code command copied");
+            if let Some(key) = key_for_setup(app, ctx) {
+                ctx.copy_text(claude_code_command(s.port, &key));
+                app.notify(ctx, "Claude Code command copied, with the key in it");
+            }
         }
         Some(COPY_DESKTOP) => {
             let program = crate::appimage::program()
                 .map(|p| p.display().to_string())
                 .unwrap_or_else(|_| "notepadex".to_string());
-            ctx.copy_text(claude_desktop_config(&program));
-            app.notify(ctx, "Claude Desktop configuration copied");
+            if let Some(key) = key_for_setup(app, ctx) {
+                ctx.copy_text(claude_desktop_config(&program, &key));
+                app.notify(
+                    ctx,
+                    "Claude Desktop configuration copied, with the key in it",
+                );
+            }
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        Some(NEW_KEY) => match key::renew() {
+            Ok(_) => app.notify(
+                ctx,
+                "New key made. Assistants need their setup copied again: the old key is refused",
+            ),
+            Err(e) => app.notify(ctx, e),
+        },
         _ => {}
     }
+}
+
+/// The server's key, to be copied into the setup of an assistant. The user
+/// is told when there is none.
+pub fn key_for_setup(app: &mut crate::app::App, ctx: &egui::Context) -> Option<String> {
+    #[cfg(not(target_arch = "wasm32"))]
+    match key::get() {
+        Ok(key) => return Some(key),
+        Err(e) => app.notify(ctx, e),
+    }
+    #[cfg(target_arch = "wasm32")]
+    let _ = (app, ctx);
+    None
 }
 
 /// The server of this window, when it runs.
@@ -170,6 +214,9 @@ pub struct Mcp {
     /// A port it could not listen on, and when it last tried.
     #[cfg(not(target_arch = "wasm32"))]
     failed: Option<(u16, std::time::Instant)>,
+    /// The user was told about a program without the key.
+    #[cfg(not(target_arch = "wasm32"))]
+    told: bool,
 }
 
 /// Every frame: starts or stops the server as the page says, and runs
@@ -186,12 +233,24 @@ pub fn frame(app: &mut crate::app::App, ctx: &egui::Context) {
             start(app, ctx, port);
         }
     }
+    if !app.mcp.told && REFUSED.load(std::sync::atomic::Ordering::Relaxed) {
+        app.mcp.told = true;
+        app.notify(
+            ctx,
+            "A program without the key was refused by the MCP server. If it was your AI assistant, copy its setup again: Preferences > MCP Server",
+        );
+    }
     let calls: Vec<protocol::Call> = match &app.mcp.calls {
         Some(rx) => rx.try_iter().collect(),
         None => return,
     };
     for call in calls {
-        let result = tools::call(app, ctx, &call.name, &call.args, s.allow_edit);
+        let result = crate::agent::hide::revealed(app, &call.name, &call.args).and_then(|args| {
+            let by = crate::agent::hide::Caller::Mcp {
+                allow_edit: s.allow_edit,
+            };
+            tools::call(app, ctx, &call.name, &args, by)
+        });
         let _ = call.reply.send(result);
     }
 }
@@ -218,7 +277,7 @@ fn start(app: &mut crate::app::App, ctx: &egui::Context, port: u16) {
             app.mcp.running = Some(port);
             app.mcp.failed = None;
             set_state(format!(
-                "Running at {}. Only programs on this computer can connect.",
+                "Running at {}. Only programs on this computer that have the key can connect.",
                 url(port)
             ));
         }
@@ -257,10 +316,12 @@ mod tests {
     #[test]
     fn claude_desktop_config_runs_the_bridge() {
         let v: serde_json::Value =
-            serde_json::from_str(&claude_desktop_config(r"C:\NotepadEX\notepadex.exe")).unwrap();
+            serde_json::from_str(&claude_desktop_config(r"C:\NotepadEX\notepadex.exe", "k3y"))
+                .unwrap();
         let server = &v["mcpServers"][SERVER_NAME];
         assert_eq!(server["command"], r"C:\NotepadEX\notepadex.exe");
         assert_eq!(server["args"][0], "--mcp-stdio");
+        assert_eq!(server["env"][key::VARIABLE], "k3y");
     }
 
     #[test]
@@ -274,6 +335,7 @@ mod tests {
             CLAUDE_CODE,
             COPY_CODE,
             COPY_DESKTOP,
+            NEW_KEY,
         ] {
             assert!(
                 dlg.controls.iter().any(|c| c.id_name == id),

@@ -143,22 +143,56 @@ pub fn decode_code_page(bytes: &[u8], cp: u16) -> String {
 }
 
 fn encode_with(enc: &'static encoding_rs::Encoding, text: &str) -> Vec<u8> {
-    let mut encoder = enc.new_encoder();
     let mut out = Vec::with_capacity(text.len());
+    encode_to(enc, text, |part| match part {
+        Ok(bytes) => out.extend_from_slice(bytes),
+        Err(_) => out.push(b'?'),
+    });
+    out
+}
+
+/// Gives `sink` the bytes of `text` in `enc`, and in their places the
+/// characters it cannot hold.
+fn encode_to(
+    enc: &'static encoding_rs::Encoding,
+    text: &str,
+    mut sink: impl FnMut(Result<&[u8], char>),
+) {
+    let mut encoder = enc.new_encoder();
     let mut buf = [0u8; 4096];
     let mut rest = text;
     loop {
         let (result, read, written) =
             encoder.encode_from_utf8_without_replacement(rest, &mut buf, true);
-        out.extend_from_slice(&buf[..written]);
+        sink(Ok(&buf[..written]));
         rest = &rest[read..];
         match result {
             encoding_rs::EncoderResult::InputEmpty => break,
             encoding_rs::EncoderResult::OutputFull => {}
-            encoding_rs::EncoderResult::Unmappable(_) => out.push(b'?'),
+            encoding_rs::EncoderResult::Unmappable(c) => sink(Err(c)),
         }
     }
-    out
+}
+
+/// Calls `lost` with every character of `text` that a file in `encoding`
+/// cannot hold: [`encode`] makes each a `?`.
+pub fn lost_characters(text: &str, encoding: Encoding, mut lost: impl FnMut(char)) {
+    let cp = match encoding {
+        Encoding::Ansi => ansi_code_page(),
+        Encoding::CodePage(cp) => cp,
+        _ => return,
+    };
+    if let Some(enc) = codec(cp) {
+        encode_to(enc, text, |part| {
+            if let Err(c) = part {
+                lost(c);
+            }
+        });
+    } else if let Some(t) = oem_table(cp) {
+        text.chars()
+            .filter(|c| !c.is_ascii() && !t.contains(c))
+            .for_each(lost);
+    }
 }
 
 /// Encodes `text` in code page `cp`; what it cannot hold becomes `?`.
@@ -483,16 +517,17 @@ pub fn detect_charset(bytes: &[u8]) -> Option<u16> {
 /// page when the detector only fell back to Windows-1252 or when the text
 /// reads the same in it.
 fn detect_charset_for(bytes: &[u8], ansi: u16) -> Option<u16> {
-    let mut det = chardetng::EncodingDetector::new();
+    use chardetng::{EncodingDetector, Iso2022JpDetection, Utf8Detection};
+    let mut det = EncodingDetector::new(Iso2022JpDetection::Allow);
     let sample = &bytes[..bytes.len().min(DETECT_SAMPLE)];
     det.feed(sample, sample.len() == bytes.len());
     // UTF-8 is not allowed: the bytes failed to decode as UTF-8, and
     // reading them as such would lose the invalid bytes on save
-    let mut guess = det.guess(None, false);
+    let mut guess = det.guess(None, Utf8Detection::Deny);
     if let (Some(tld), Some(ansi_enc)) = (country_of(ansi), codec(ansi)) {
         let non_ascii = sample.iter().filter(|b| !b.is_ascii()).count();
         if non_ascii < SHORT_SAMPLE {
-            let local = det.guess(Some(tld), false);
+            let local = det.guess(Some(tld), Utf8Detection::Deny);
             if local != guess && reads_plausibly(local, sample) {
                 guess = local;
             }
@@ -725,6 +760,22 @@ mod tests {
         assert_eq!(decode_code_page(b"\x80\xb0", 437), "Ç░");
         assert_eq!(encode_code_page("Ç░", 437), b"\x80\xb0");
         assert_eq!(Encoding::CodePage(1251).display_name(), "Windows-1251");
+    }
+
+    #[test]
+    fn tells_what_is_lost() {
+        let lost = |text: &str, encoding| {
+            let mut out = String::new();
+            lost_characters(text, encoding, |c| out.push(c));
+            out
+        };
+        let text = "Zażółć → 日本";
+        assert_eq!(lost(text, Encoding::CodePage(1252)), "żłć→日本");
+        assert_eq!(lost(text, Encoding::CodePage(1250)), "→日本");
+        assert_eq!(lost(text, Encoding::CodePage(437)), "żłć→日本");
+        assert_eq!(lost(text, Encoding::Utf8), "");
+        assert_eq!(lost(text, Encoding::Utf16LeBom), "");
+        assert_eq!(lost("h\u{e9}llo", Encoding::CodePage(1252)), "");
     }
 
     #[test]

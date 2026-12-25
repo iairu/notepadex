@@ -63,6 +63,8 @@ pub const DEFAULT_URL: &str = "http://127.0.0.1:11434";
 /// The most of the document sent before and after the caret.
 const PREFIX_CHARS: usize = 6_000;
 const SUFFIX_CHARS: usize = 2_000;
+/// Looked through for secrets on both sides of that, so that none is cut.
+const MARGIN_CHARS: usize = 8_000;
 /// A first request may wait for the model to load.
 const TIMEOUT_MS: u32 = 60_000;
 /// The context window asked of Ollama: its own default can be too small
@@ -397,6 +399,8 @@ struct Pending {
     around: Around,
     /// A request for the next edit, not for a completion.
     edit: Option<EditAsk>,
+    /// What the placeholders in its text stand for.
+    secrets: Vec<String>,
 }
 
 /// What a request for the next edit was made of.
@@ -976,6 +980,7 @@ fn sources(app: &App, di: usize, text: String) -> related::Sources {
     let own = &app.tabs[di];
     let mut out = related::Sources {
         text,
+        hide: app.agent.hides(),
         ..Default::default()
     };
     for t in &app.tabs {
@@ -1028,6 +1033,27 @@ fn ask_completion(app: &mut App, ctx: &egui::Context, i: usize, di: usize) -> Se
     let caret = doc.sel.caret;
     let from = caret.saturating_sub(PREFIX_CHARS);
     let to = (caret + SUFFIX_CHARS).min(doc.len_chars());
+    let mut secrets = Vec::new();
+    let mut hidden = None;
+    if app.agent.hides() {
+        let start = from.saturating_sub(MARGIN_CHARS);
+        let end = (to + MARGIN_CHARS).min(doc.len_chars());
+        let at = doc.char_to_offset(caret) - doc.char_to_offset(start);
+        if let Some(h) = crate::leaks::Hidden::of(doc.slice(start, end)) {
+            if h.is_in_one(at) {
+                // a password or key is being written
+                return Sent::Nothing;
+            }
+            let before = lf(&h.part(0..at));
+            let skip = before.chars().count().saturating_sub(PREFIX_CHARS);
+            let after = lf(&h.part(at..usize::MAX));
+            hidden = Some((
+                before.chars().skip(skip).collect::<String>(),
+                after.chars().take(SUFFIX_CHARS).collect::<String>(),
+            ));
+            secrets = h.secrets();
+        }
+    }
     let language = crate::lsp::language_of(app, i);
     let around = Around {
         prefix: lf(&doc.slice(from, caret)),
@@ -1049,6 +1075,9 @@ fn ask_completion(app: &mut App, ctx: &egui::Context, i: usize, di: usize) -> Se
     });
     let max_lines = app.ai_complete.settings.max_lines;
     let mut full = around.clone();
+    if let Some((prefix, suffix)) = hidden {
+        (full.prefix, full.suffix) = (prefix, suffix);
+    }
     let hosted = !provider.is_empty();
     let name = model.clone();
     let make = move || {
@@ -1073,6 +1102,7 @@ fn ask_completion(app: &mut App, ctx: &egui::Context, i: usize, di: usize) -> Se
         chat: hosted || !caps.insert,
         around,
         edit: None,
+        secrets,
     };
     send(app, ctx, ask, pending, make);
     Sent::Asked
@@ -1136,10 +1166,31 @@ fn ask_edit(app: &mut App, ctx: &egui::Context, i: usize, di: usize, n: usize) -
     // the excerpt again, and some more for what the edit adds
     let max_tokens = (excerpt.len() as u64 / 2 + 150).min(1_600);
     let hosted = !provider.is_empty();
-    let (name, shown) = (model.clone(), excerpt.clone());
+    let hides = app.agent.hides();
+    let whole = hides
+        .then(|| crate::leaks::Hidden::of(text.clone()))
+        .flatten();
+    // (every line of a private key is one of its own: the lines stay)
+    let shown = match &whole {
+        Some(h) => {
+            let text = h.part(0..text.len());
+            let lines: Vec<&str> = text
+                .split('\n')
+                .map(|l| l.strip_suffix('\r').unwrap_or(l))
+                .collect();
+            lines[range.clone()].join("\n")
+        }
+        None => excerpt.clone(),
+    };
+    let secrets = whole.map(|h| h.secrets()).unwrap_or_default();
+    let name = model.clone();
     let make = move || {
         let related = sources.map(|s| s.find()).unwrap_or_default();
-        let prompt = predict::prompt(&file, language, &related, &events, &shown);
+        let mut prompt = predict::prompt(&file, language, &related, &events, &shown);
+        if hides {
+            // those in the edits
+            prompt = crate::leaks::hide(&prompt).into_owned();
+        }
         if hosted {
             return prompt;
         }
@@ -1176,6 +1227,7 @@ fn ask_edit(app: &mut App, ctx: &egui::Context, i: usize, di: usize, n: usize) -
             excerpt,
             last,
         }),
+        secrets,
     };
     send(app, ctx, ask, pending, make);
     Sent::Asked
@@ -1325,6 +1377,8 @@ fn receive(app: &mut App, ctx: &egui::Context, r: Reply) {
                 }
             };
             let raw = v["response"].as_str().unwrap_or_default();
+            // (a secret of another place is not offered)
+            let raw = &crate::leaks::reveal(raw, &p.secrets).unwrap_or_default();
             app.ai_complete.error = None;
             app.ai_complete.error_told = false;
             // what is left of the plan, if this brought nothing

@@ -84,7 +84,7 @@ pub const STORES: &[Store] = &[
         file: "agent.json",
         format: Format::Json,
         keys: &[
-            ("provider", "provider", Kind::Words(&["ollama", "anthropic", "openai", "openrouter"]), "Where the model is"),
+            ("provider", "provider", Kind::Words(&["ollama", "anthropic", "openai", "openrouter", "gemini", "custom"]), "Where the model is"),
             ("model", "model", Text, "The model"),
             ("ollama_url", "ollamaUrl", Text, "The address of Ollama; empty: this computer"),
             ("profile", "profile", Kind::Words(&["Write", "Ask", "Minimal"]), "The tools the agent has"),
@@ -98,6 +98,16 @@ pub const STORES: &[Store] = &[
             ("max_tool_rounds", "maxToolRounds", Number(1, 10_000), "Tool rounds after which a job pauses"),
             ("keep_threads", "keepThreads", Bool, "Keep the threads when NotepadEX closes"),
             ("own_copy", "ownCopy", Bool, "Work in an own copy of the project"),
+            ("custom_url", "customUrl", Text, "The address of your own server with OpenAI's API: \"http://localhost:1234/v1\""),
+            ("always_deny", "alwaysDeny", Strings, "Tools the agent never has"),
+            ("system_prompt", "systemPrompt", Text, "More instructions for every thread"),
+            ("temperature", "temperature", Kind::Decimal(0.0, 2.0), "How freely models answer; 0: as the provider sets it"),
+            ("dock_grouped", "dockGrouped", Bool, "Show the panel as a tab among the other panels"),
+            ("notify_on_done", "notifyOnDone", Bool, "Say when the agent is done"),
+            ("font_size", "fontSize", Number(0, 28), "The panel's text size; 0: the window's"),
+            ("auto_condense", "autoCondense", Bool, "Condense a conversation before the context window is full"),
+            ("condense_at", "condenseAt", Number(30, 95), "At how much of the window, in percent"),
+            ("hide_secrets", "hideSecrets", Bool, "Hide passwords and keys in the text that AI models get"),
         ],
         reload: |a, ctx| a.agent.reload_settings(ctx),
         private: true,
@@ -109,7 +119,7 @@ pub const STORES: &[Store] = &[
         format: Format::Json,
         keys: &[
             ("enabled", "enabled", Bool, "Suggest text while typing"),
-            ("provider", "provider", Text, "Where the model is: \"ollama\", \"anthropic\", \"openai\" or \"openrouter\"; empty: Ollama"),
+            ("provider", "provider", Text, "Where the model is: \"ollama\", \"anthropic\", \"openai\", \"openrouter\", \"gemini\" or \"custom\" (the Agent Panel's own server); empty: Ollama"),
             ("model", "model", Text, "The model; empty: the Agent Panel's"),
             ("ollama_url", "ollamaUrl", Text, "The address of Ollama; empty: the Agent Panel's"),
             ("delay_ms", "delayMs", Number(100, 3000), "The pause after typing before asking, in milliseconds"),
@@ -183,7 +193,7 @@ pub const STORES: &[Store] = &[
         window: "Web Clipper",
         file: "clipper.ini",
         format: Format::Ini,
-        // its pairing key is a password and stays in its file
+        // its pairing key is a password: see crate::passwords
         keys: &[
             ("enabled", "enabled", Bool, "Take notes from the browser extension"),
             ("port", "port", Number(1024, 65535), "The port it listens on"),
@@ -203,6 +213,7 @@ pub const STORES: &[Store] = &[
             ("others_can_edit", "others_can_edit", Bool, "The others can edit a document you share"),
             ("internet", "internet", Bool, "Share over the internet, through a relay"),
             ("relay", "relay", Text, "The address of the relay"),
+            ("invitation_minutes", "invitation_minutes", Kind::Numbers(&[15, 60, 480, 1440]), "How long an invitation lets people in, in minutes"),
         ],
         reload: |a, _| a.collab.reload_settings(),
         private: true,

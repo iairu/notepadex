@@ -3,7 +3,7 @@
 //! session.
 
 use super::call::{self, Place};
-use super::{cursors, open_doc, share_tab, sync, wake, Open};
+use super::{cursors, guard, open_doc, share_tab, sync, unshareable, wake, Open, Waiting};
 use crate::app::App;
 use crate::motion::UiExt as _;
 use egui::RichText;
@@ -54,6 +54,15 @@ pub struct Channels {
 }
 
 impl Channels {
+    /// The notes, while they are open.
+    pub(super) fn open(&self) -> impl Iterator<Item = &Open> {
+        self.open.values()
+    }
+
+    pub(super) fn open_mut(&mut self) -> impl Iterator<Item = &mut Open> {
+        self.open.values_mut()
+    }
+
     pub fn live(&self) -> Option<&Live> {
         self.live.as_ref()
     }
@@ -67,19 +76,121 @@ impl Channels {
     }
 }
 
-fn read() -> Vec<Kept> {
-    crate::app::read_config(CONFIG)
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default()
+fn parse(text: &str) -> Vec<Kept> {
+    serde_json::from_str(text).unwrap_or_default()
+}
+
+/// The list as it is stored. An error when it is encrypted and cannot be
+/// opened: it must not be written over then.
+fn read() -> Result<Vec<Kept>, String> {
+    #[allow(unused_mut)]
+    let mut list = crate::app::read_config(CONFIG).map_or_else(Vec::new, |t| parse(&t));
+    #[cfg(not(target_arch = "wasm32"))]
+    for k in sealed::read()? {
+        // the readable file is the newer one where both are there: it was
+        // written without a key, or by an earlier version
+        if !list.iter().any(|l| l.channel.id == k.channel.id) {
+            list.push(k);
+        }
+    }
+    Ok(list)
+}
+
+fn write(list: &[Kept]) -> std::io::Result<()> {
+    let text = serde_json::to_string_pretty(list).unwrap_or_default();
+    #[cfg(not(target_arch = "wasm32"))]
+    if sealed::write(&text) {
+        return Ok(());
+    }
+    crate::app::write_config(CONFIG, &text)?;
+    #[cfg(not(target_arch = "wasm32"))]
+    sealed::remove();
+    Ok(())
+}
+
+/// The list encrypted for this computer (crate::vault): the keys of channels
+/// let anybody in who has them.
+#[cfg(not(target_arch = "wasm32"))]
+mod sealed {
+    use super::{parse, Kept, CONFIG};
+    use crate::app::{config_dir, local_config_dir};
+    use crate::vault::{self, Opened};
+    use std::path::PathBuf;
+
+    fn path() -> PathBuf {
+        local_config_dir().join("channels.sealed")
+    }
+
+    pub fn read() -> Result<Vec<Kept>, String> {
+        let bytes = match std::fs::read(path()) {
+            Ok(bytes) => bytes,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(e) => return Err(format!("The channels could not be read: {e}")),
+        };
+        match vault::open(bytes) {
+            Opened::Content(text) => Ok(parse(&String::from_utf8_lossy(&text))),
+            Opened::Locked => Err(format!(
+                "Your channels are encrypted, and their key could not be read from {}. They are \
+                 kept: start NotepadEX again when it can be read.",
+                vault::store_name()
+            )),
+            Opened::Damaged => Err(format!(
+                "Your channels could not be read: {} is damaged.",
+                path().display()
+            )),
+        }
+    }
+
+    /// Stores the list encrypted in the place of the readable file; false
+    /// when that cannot be done. The settings folder of a cloud service is
+    /// shared by computers that do not have this one's keys.
+    pub fn write(text: &str) -> bool {
+        if config_dir() != local_config_dir() {
+            return false;
+        }
+        let Some(sealed) = vault::seal(text.as_bytes()) else {
+            return false;
+        };
+        let stored = std::fs::create_dir_all(local_config_dir())
+            .and_then(|()| nex_core::safe_write::write(path(), sealed));
+        if stored.is_err() {
+            return false;
+        }
+        let plain = config_dir().join(crate::profiles::resolve(CONFIG));
+        match std::fs::remove_file(&plain) {
+            Ok(()) => true,
+            // left there, it would count
+            Err(e) => e.kind() == std::io::ErrorKind::NotFound,
+        }
+    }
+
+    pub fn remove() {
+        let _ = std::fs::remove_file(path());
+    }
+
+    /// Encrypts a list that is still in the readable file.
+    pub fn upgrade(list: &[Kept]) {
+        if list.is_empty() || crate::app::read_config(CONFIG).is_none() {
+            return;
+        }
+        if let Ok(text) = serde_json::to_string_pretty(list) {
+            write(&text);
+        }
+    }
 }
 
 /// Changes the list and keeps it. Another window may have changed it, too:
 /// what is there now is what is changed.
 fn change(app: &mut App, change: impl FnOnce(&mut Vec<Kept>)) {
-    let mut list = read();
+    let mut list = match read() {
+        Ok(list) => list,
+        Err(e) => {
+            app.collab.channels.problem = e;
+            return;
+        }
+    };
     change(&mut list);
-    let text = serde_json::to_string_pretty(&list).unwrap_or_default();
-    if let Err(e) = crate::app::write_config(CONFIG, &text) {
+    if let Err(e) = write(&list) {
         app.collab.channels.problem = format!("The channels could not be saved: {e}");
     }
     app.collab.channels.list = list;
@@ -136,9 +247,16 @@ fn enter(app: &mut App, ctx: &egui::Context, id: [u8; 16]) {
     leave(app);
     app.collab.load();
     app.collab.store();
-    let kept = read().into_iter().find(|k| k.channel.id == id);
+    let list = read();
     let c = &mut app.collab;
     c.channels.problem.clear();
+    let kept = match list {
+        Ok(list) => list.into_iter().find(|k| k.channel.id == id),
+        Err(e) => {
+            c.channels.problem = e;
+            None
+        }
+    };
     if let Some(k) = kept {
         c.channels.live = Some(Live::enter(k.channel, &c.name, wake(ctx)));
     }
@@ -154,6 +272,7 @@ pub fn leave(app: &mut App) -> bool {
     }
     let notes = notes_tab(app).map(|i| app.tabs[crate::views::document_index(app, i)].id);
     let doc = notes.and_then(|id| app.tabs.iter_mut().find(|t| t.id == id));
+    let held = app.collab.channels.open().any(|o| o.guard.is_holding());
     let ch = &mut app.collab.channels;
     let Some(mut live) = ch.live.take() else {
         return false;
@@ -161,13 +280,14 @@ pub fn leave(app: &mut App) -> bool {
     // the last words typed go out first
     if let Some(tab) = doc {
         match live.notes() {
-            Some(id) => {
+            Some(id) if !held => {
                 if let Some(s) = live.session_mut() {
                     let _ = s.sync(id, &mut tab.doc);
                 }
                 live.settle(Some(&mut tab.doc));
             }
-            None => live.meanwhile(&tab.doc),
+            // (or was not to go out yet: it stays with the channel here)
+            _ => live.meanwhile(&tab.doc),
         }
     }
     let channel = live.leave();
@@ -239,7 +359,13 @@ fn attach_notes(app: &mut App) {
 /// Once a frame.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     if !std::mem::replace(&mut app.collab.channels.loaded, true) {
-        app.collab.channels.list = read();
+        match read() {
+            Ok(list) => app.collab.channels.list = list,
+            Err(e) => app.collab.channels.problem = e,
+        }
+        // the list of an earlier version is encrypted now
+        #[cfg(not(target_arch = "wasm32"))]
+        sealed::upgrade(&app.collab.channels.list);
         let first = app.collab.channels.list.iter().find(|k| k.at_start);
         if let Some(id) = first.map(|k| k.channel.id) {
             enter(app, ctx, id);
@@ -362,6 +488,10 @@ fn post(app: &mut App) {
         0 => first,
         n => format!("{first} and {n} more"),
     };
+    // what the channel shows is always one that works
+    if s.invitation_expired() {
+        s.extend_invitation();
+    }
     live.post(s.invite().map(|i| Posting {
         invitation: i.to_string(),
         about,
@@ -369,8 +499,12 @@ fn post(app: &mut App) {
 }
 
 /// Shares the current document in a session of its own, for the channel.
-fn share_here(app: &mut App, ctx: &egui::Context) {
+pub(super) fn share_here(app: &mut App, ctx: &egui::Context) {
     if app.collab.session.is_none() {
+        let index = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
+        if unshareable(app, index).is_empty() && guard::ask(app, index, Waiting::Channel) {
+            return;
+        }
         let relay = app
             .collab
             .channels
@@ -381,6 +515,7 @@ fn share_here(app: &mut App, ctx: &egui::Context) {
             can_edit: true,
             internet: relay.is_some(),
             relay,
+            lifetime: app.collab.lifetime(),
         };
         match Session::host(&options, wake(ctx)) {
             Ok(s) => app.collab.session = Some(s),

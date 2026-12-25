@@ -349,7 +349,7 @@ fn show_choose(app: &mut App, ctx: &egui::Context) {
 }
 
 /// Overwrites a password typed into a field before it is dropped.
-fn wipe(s: &mut String) {
+pub(crate) fn wipe(s: &mut String) {
     // SAFETY: zero bytes are valid UTF-8
     for b in unsafe { s.as_bytes_mut() } {
         unsafe { std::ptr::write_volatile(b, 0) };

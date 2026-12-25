@@ -278,7 +278,7 @@ fn rescue_unsaved(app: &App) {
         if !d.is_dirty() || t.split.shadow || d.is_outside() || (in_session && !d.is_encrypted()) {
             continue;
         }
-        let Ok(bytes) = d.file_bytes() else { continue };
+        let Ok(bytes) = d.whole_bytes() else { continue };
         let name: String = t
             .name()
             .chars()
@@ -301,6 +301,10 @@ pub fn saves_dir() -> PathBuf {
 /// opened as unsaved documents, and the reports of the last run are shown.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn startup(app: &mut App) {
+    // they wait for the next normal start, with the session
+    if crate::safe_start::on() {
+        return;
+    }
     for u in nex_core::safe_write::unfinished(&saves_dir()) {
         let index = match app
             .tabs
@@ -431,9 +435,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     .on_hover_text("From the next start on, in a process of its own: a crash of the plugin then does not close NotepadEX. A few plugins may miss something there.")
                     .clicked()
                 {
-                    let mut apart = crate::npp::guard::apart(&root);
-                    apart.set(dll, true);
-                    *back = apart.store(&root).is_ok()
+                    let mut places = crate::npp::guard::places(&root);
+                    places.choose(dll, true);
+                    *back = places.store(&root).is_ok()
                         && crate::npp::guard::allow(&root, dll).is_ok();
                 }
                 if ui

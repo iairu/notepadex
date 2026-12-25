@@ -5,14 +5,14 @@ description: Let an AI agent read, write and search the files of your project in
 new: 0.6.8
 -->
 <p><b>View &gt; Agent Panel</b> opens a chat with an agent that can read and change the files of your project: the folders in the Explorer, or without them the folders of the open files. It also works on the open documents, unsaved ones included. Set up a model first, see <a href="/docs/ai/">AI</a>.</p>
-<div class="callout"><p>The panel works in the <a href="/docs/getting-started/web-app/">web app</a> too, with Ollama, Claude, OpenAI and OpenRouter models. External agents, MCP servers and copies of the project need the desktop program.</p></div>
+<div class="callout"><p>The panel works in the <a href="/docs/getting-started/web-app/">web app</a> too, with Ollama, Claude, OpenAI, OpenRouter and Gemini models. External agents, MCP servers and copies of the project need the desktop program.</p></div>
 <figure><img src="/docs-img/agent-panel.webp" alt="A thread in the Agent Panel: the request to add a circle, the file the agent has read, its answer, and an edit that waits for Allow or Deny"><figcaption>The agent has read a file and waits for your answer before it edits it.</figcaption></figure>
 
 <h2>Approve changes</h2>
 <p>A tool that changes something waits on a card that shows the change as a diff:</p>
 <ul>
 <li><b>Allow</b> runs it once.</li>
-<li><b>Always Allow</b> runs that tool without asking from then on. The settings list these tools and can take them back.</li>
+<li><b>Always Allow</b> runs that tool without asking from then on, except outside the project and on <a href="#what-it-reads">files with secrets</a>. The settings list these tools and can take them back.</li>
 <li><b>Deny</b> tells the model it was refused.</li>
 </ul>
 <p>The profile next to the model decides what the agent may use at all:</p>
@@ -26,7 +26,24 @@ new: 0.6.8
 </table>
 <p>A model that cannot use tools still answers, and each code block has <b>New File</b>, <b>Insert</b> and <b>Copy</b>.</p>
 
+<h2 id="what-it-reads" data-en>What it may read</h2>
+<p>The agent reads the files of the project and the open documents without asking. With a hosted model, what it reads is sent to that provider. So it asks first, in every profile, before it opens:</p>
+<ul>
+<li><b>a file or folder outside the project</b>, also when a link in the project leads there;</li>
+<li><b>a file that may hold passwords or keys</b>, in the project or open in a tab: <code>.env</code>, <code>*.pem</code>, <code>id_rsa</code>, <code>credentials.json</code>, everything in <code>.ssh</code> and the like. Searches leave these files out.</li>
+</ul>
+<p>The card shows where the file really is. <b>Allow</b> is for one time, and <b>Allow in This Thread</b> also for the next times in the same thread. <b>Always Allow</b> does not cover these files, so a change to one asks too. To let the agent use another folder freely, add it to the workspace.</p>
+<h3 id="hidden-secrets" data-en>Hidden passwords and keys</h3>
+<p><b>Passwords and keys inside ordinary files are hidden.</b> The model gets a placeholder like <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code> in their place, in the agent, in Inline Assist and in completions. When the agent edits the file, the secret is put back. <b>Hide passwords and keys in the text that models get</b> in the panel's settings turns this off.</p>
+<div class="callout"><p>Not every secret can be recognised, so keep them out of source files where you can. External agents and MCP servers do not ask before they read. On Linux and macOS they open only <a href="/docs/files/workspace-and-projects/#program-access">the project and their own files</a>. Nothing is hidden from external agents.</p></div>
+<p>Without a workspace, a file opened directly in your home folder or at the top of a drive does not make that whole folder the project. The agent then works with the open file only.</p>
+
+<h2>Add files to a message</h2>
+<p>Type <code>@</code> and a part of a name to put a file of the project into the message, <code>@selection</code> for the selected text, or <code>@open</code> for the open documents. A file that may hold passwords or keys is not added this way.</p>
+<p><code>/</code> has commands: <code>/compact</code> condenses the conversation, <code>/clear</code> starts a new thread, <code>/rules</code> shows the rules in use, and <code>/skills</code> lists the skills. A skill is a folder with a <code>SKILL.md</code> in the project's <code>skills</code> folder, or in the <code>skills</code> folder beside NotepadEX's settings.</p>
+
 <h2>Undo what it did</h2>
+<p>After the agent changes a document, the bar above it shows how many lines are new and gone. <b>Accept</b> keeps the change and <b>Reject</b> takes it back. The bar goes away as soon as you edit the document yourself.</p>
 <p>Under each of your messages that led to a change, <b>Restore Checkpoint</b> puts every file and document back as it was before that message. It is there for messages sent since NotepadEX started.</p>
 
 <h2>Long jobs</h2>
@@ -46,6 +63,19 @@ new: 0.6.8
 </ul>
 <p>The project has to be in a git repository on this computer. Files that git ignores are not in the copy.</p>
 
+<h2>Settings</h2>
+<p><b>Settings &gt; Preferences &gt; AI Agent</b> has the provider, its key and the model, and how the panel looks: <b>Group with panels</b> makes it a tab among the other panels. The provider <b>OpenAI-compatible</b> is for a server of your own, such as LM Studio.</p>
+
+<h2 id="unsafe-options" data-en>Unsafe options</h2>
+<p><b>Unsafe Options...</b> on the same page has four options that are off. Each says what can go wrong, and is turned on only by typing its sentence by hand:</p>
+<ul>
+<li><b>Allow every request of external agents</b>: they run commands and change files without asking.</li>
+<li><b>Keep API keys as plain text</b>: in <code>apiKeys.json</code> in the settings folder, instead of the system's credential store.</li>
+<li><b>Let agents overwrite my edits</b>: a file that an agent changes replaces the open document, unsaved edits included, and <b>Reject</b> also takes back what you typed after the agent.</li>
+<li><b>Let @ attach files with passwords</b>: they go to the model as they are, and so do files outside the project.</li>
+</ul>
+<p>The panel shows how many are on. They are for this computer only, are kept where the API keys are and not in <code>settings.json</code> or <code>agent.json</code>, and <b>Turn Off</b> needs no typing.</p>
+
 <h2>Rules</h2>
 <p>The agent follows the first rules file it finds at the top of a project folder, such as <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> or <code>CLAUDE.md</code>. <b>Settings &gt; Rules &gt; Edit My Rules</b> has your own rules for every project.</p>
 
@@ -57,6 +87,8 @@ new: 0.6.8
 <tr><td>Claude Code</td><td>Node.js</td></tr>
 <tr><td>Gemini CLI</td><td><code>npm install -g @google/gemini-cli</code></td></tr>
 <tr><td>Codex</td><td>Node.js</td></tr>
+<tr><td>OpenCode</td><td>The <code>opencode</code> program</td></tr>
+<tr><td>Antigravity</td><td>The <code>agy</code> program</td></tr>
 </tbody>
 </table>
 <p><b>Settings &gt; External agents</b> adds any other agent that speaks the <a href="https://agentclientprotocol.com">Agent Client Protocol</a>, by its command line.</p>

@@ -1,6 +1,6 @@
 //! The worker thread that owns the language servers.
 
-use crate::config::{Config, Launch, Resolved};
+use crate::config::{Config, Launch, MayInstall, Resolved};
 use crate::features::{self, Answer, Legend, Query, Triggers, WorkspaceEdit};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::process::Tree;
@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 #[cfg(not(target_arch = "wasm32"))]
-use std::process::{Command as Process, Stdio};
+use std::process::Stdio;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(not(target_arch = "wasm32"))]
@@ -44,6 +44,10 @@ const QUIT_TIMEOUT: Duration = Duration::from_millis(2500);
 /// A server that crashes this often within [`CRASH_WINDOW`] stays down.
 const MAX_CRASHES: usize = 4;
 const CRASH_WINDOW: Duration = Duration::from_secs(180);
+/// One that was stopped for the memory it used starts again, unless that
+/// happened before within this time.
+#[cfg(not(target_arch = "wasm32"))]
+const CUT_OFF_WINDOW: Duration = Duration::from_secs(3600);
 
 /// The editor's name for an open document (a tab id).
 pub type DocId = u64;
@@ -150,6 +154,10 @@ pub enum ServerState {
         server: String,
         error: String,
     },
+    /// It would start, but its project's folder is not trusted.
+    Untrusted {
+        server: String,
+    },
 }
 
 /// How a server that was told to stop ended.
@@ -162,6 +170,16 @@ pub enum Exit {
     Unanswered,
     /// It had to be killed.
     Killed,
+}
+
+/// An answer to the question whether a tool may be installed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Consent {
+    Install,
+    /// Not in this session.
+    NotNow,
+    /// Do not ask again.
+    Never,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -202,6 +220,13 @@ pub enum Event {
         text: String,
         choices: Vec<String>,
     },
+    /// `server` did not start, as `folder` is not trusted
+    /// ([`Config::trust`]).
+    Untrusted { folder: PathBuf, server: String },
+    /// `server` is missing and may be installed, if the user agrees:
+    /// answered by [`Command::InstallAnswer`]. `offer` names the version
+    /// and where it comes from.
+    AskInstall { server: String, offer: String },
     /// An install finished; the error says why it failed.
     Installed {
         server: String,
@@ -277,6 +302,11 @@ impl std::fmt::Debug for Text {
 
 #[derive(Debug)]
 pub enum Command {
+    /// What the user said to [`Event::AskInstall`].
+    InstallAnswer {
+        server: String,
+        answer: Consent,
+    },
     Open {
         doc: DocId,
         path: PathBuf,
@@ -413,11 +443,14 @@ impl LspManager {
             next_question: 1,
             installs: Default::default(),
             installing: Default::default(),
+            asked: Default::default(),
             launches: Default::default(),
             stopping: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             quit: Default::default(),
             crashes: Default::default(),
+            cut_off: Default::default(),
+            down: Default::default(),
             errors: Default::default(),
             later: Later::default(),
             progress: HashMap::new(),
@@ -653,6 +686,8 @@ struct Worker {
     installs: std::collections::HashSet<String>,
     /// Downloads running now.
     installing: std::collections::HashSet<String>,
+    /// The servers the user was asked about in this session.
+    asked: std::collections::HashSet<String>,
     /// How extension servers start, per server and root; `None` while the
     /// extension is being asked.
     launches: HashMap<(String, PathBuf), Option<Result<crate::config::ExtensionLaunch, String>>>,
@@ -662,6 +697,11 @@ struct Worker {
     quit: Arc<AtomicBool>,
     /// When a server crashed lately, by server and root.
     crashes: HashMap<(String, PathBuf), Vec<Instant>>,
+    /// When a server was last stopped for the memory it used.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    cut_off: HashMap<(String, PathBuf), Instant>,
+    /// Servers that stay stopped until the user restarts them, and why.
+    down: HashMap<(String, PathBuf), String>,
     /// Why a built-in server's programs did not start, by server.
     errors: HashMap<String, String>,
     /// What waits for the typing to pause.
@@ -1521,10 +1561,13 @@ impl Worker {
                 }
             }
             Command::Install { doc } => self.install(doc),
+            Command::InstallAnswer { server, answer } => self.install_answer(&server, answer),
             Command::Restart { doc } => {
                 // everything gets another chance
                 self.config.broken.clear();
                 self.crashes.clear();
+                self.cut_off.clear();
+                self.down.clear();
                 self.errors.clear();
                 let conns = self
                     .docs
@@ -1532,6 +1575,14 @@ impl Worker {
                     .map(|d| d.servers.clone())
                     .unwrap_or_default();
                 let mut docs: HashSet<DocId> = HashSet::from([doc]);
+                // the others whose server stays stopped
+                docs.extend(
+                    self.docs
+                        .iter()
+                        .filter(|(_, d)| d.servers.is_empty())
+                        .filter(|(_, d)| matches!(d.failure, Some(ServerState::Failed { .. })))
+                        .map(|(id, _)| *id),
+                );
                 for conn in conns {
                     if let Some(s) = self.servers.get(&conn) {
                         docs.extend(s.docs.iter().copied());
@@ -1545,6 +1596,8 @@ impl Worker {
             Command::SetConfig(config) => {
                 self.config = config;
                 self.crashes.clear();
+                self.cut_off.clear();
+                self.down.clear();
                 self.errors.clear();
                 self.launches.retain(|_, l| l.is_none());
                 let ids: Vec<u64> = self.servers.keys().copied().collect();
@@ -2105,12 +2158,35 @@ impl Worker {
         let wsl = nex_core::wsl::locate(&path).map(|(distro, _)| distro);
         // a file of a remote folder: the servers of its server, run there
         let ssh = nex_core::ssh::locate(&path);
-        let resolved = match (&wsl, &ssh) {
+        let mut resolved = match (&wsl, &ssh) {
             (Some(distro), _) => self.config.resolve_all_in_wsl(language, &distro.name),
             (None, Some((server, _))) => self.config.resolve_all_remote(language, server),
             (None, None) => self.config.resolve_all(language),
         };
-        if resolved.is_empty() {
+        let folder = self.folders.holding(&path);
+        // before anything is downloaded: a server runs what the project's
+        // files say, such as build scripts and plugins
+        if let Some((held, server)) = self.held_back(
+            language,
+            &path,
+            folder.as_deref(),
+            &mut resolved,
+            wsl.is_some(),
+            &ssh,
+        ) {
+            self.emit(Event::Untrusted {
+                folder: held,
+                server: server.clone(),
+            });
+            if resolved.is_empty() {
+                let state = ServerState::Untrusted { server };
+                if let Some(d) = self.docs.get_mut(&doc) {
+                    d.failure = Some(state.clone());
+                }
+                self.emit(Event::Status { doc, state });
+                return;
+            }
+        } else if resolved.is_empty() {
             if let Some((host, _)) = &ssh {
                 let state = match self.missing_state(language, &path) {
                     ServerState::Missing { server, hint, .. } => ServerState::Missing {
@@ -2148,17 +2224,24 @@ impl Worker {
                 return;
             }
             let state = self.missing_state(language, &path);
-            // like zedex, fetch a missing server the first time a file
-            // needs it, unless lsp.json says "auto_install": false
+            // the first time a file needs a missing server, offer it
+            // (lsp.json's "auto_install": installed without a question, or
+            // not at all)
             if let ServerState::Missing {
                 server,
                 installable: true,
                 ..
             } = &state
             {
-                if self.config.auto_install() && !self.installs.contains(server) {
-                    self.install(doc);
-                    return;
+                if !self.installs.contains(server) {
+                    match self.config.may_install(server) {
+                        MayInstall::Yes => {
+                            self.install(doc);
+                            return;
+                        }
+                        MayInstall::Ask => self.ask_install(&server.clone()),
+                        MayInstall::No => {}
+                    }
                 }
             }
             // one is installed but does not start: say why
@@ -2175,10 +2258,9 @@ impl Worker {
             self.emit(Event::Status { doc, state });
             return;
         }
-        if wsl.is_none() && ssh.is_none() {
+        if wsl.is_none() && ssh.is_none() && self.allowed(&path, folder.as_deref()) {
             self.install_addons(language, &path, &resolved);
         }
-        let folder = self.folders.holding(&path);
         let library = folder.is_none() && ssh.is_none() && scope::is_library(&path);
         let mut conns = Vec::new();
         let mut failure = None;
@@ -2199,6 +2281,16 @@ impl Worker {
                     .find(|(_, s)| s.id == r.id && s.root == root && s.single == scope.single)
                     .map(|(c, _)| *c)
             });
+            let stopped = self.down.get(&(r.id.clone(), root.clone()));
+            if let Some(error) = stopped.filter(|_| existing.is_none()) {
+                if i == 0 {
+                    failure = Some(ServerState::Failed {
+                        server: r.id.clone(),
+                        error: error.clone(),
+                    });
+                }
+                continue;
+            }
             let concrete;
             let r = match &r.launch {
                 Launch::Extension { language } if existing.is_none() => {
@@ -2275,7 +2367,13 @@ impl Worker {
             let r = &r;
             let conn = match existing {
                 Some(c) => c,
-                None => match self.start(r, &scope, wsl.as_ref(), ssh.as_ref().map(|(s, _)| s)) {
+                None => match self.start(
+                    r,
+                    &scope,
+                    wsl.as_ref(),
+                    ssh.as_ref().map(|(s, _)| s),
+                    scope.single.then_some(path.as_path()),
+                ) {
                     Ok(c) => {
                         self.servers.get_mut(&c).expect("started").rust = rust;
                         c
@@ -2318,6 +2416,69 @@ impl Worker {
             }
         }
         self.emit_status(doc);
+    }
+
+    /// Whether servers may be downloaded for `path`: in an opened folder
+    /// that is trusted, or for a file by itself.
+    fn allowed(&self, path: &Path, folder: Option<&Path>) -> bool {
+        folder.is_none() || self.config.trusts(path.parent().unwrap_or(path))
+    }
+
+    /// Takes the servers out of `resolved` that would work in a folder that
+    /// is not trusted: that folder, and the first of them. NotepadEX's own
+    /// engine takes the place of the main one. A server given a file by
+    /// itself runs in an empty folder, where the project has no say.
+    fn held_back(
+        &self,
+        language: &str,
+        path: &Path,
+        folder: Option<&Path>,
+        resolved: &mut Vec<Resolved>,
+        wsl: bool,
+        ssh: &Option<(nex_core::ssh::Server, String)>,
+    ) -> Option<(PathBuf, String)> {
+        self.config.trust.as_ref()?;
+        let dir = path.parent().unwrap_or(path);
+        let trusted = self.config.trusts(dir);
+        // the source of a library goes to the server of the project it was
+        // reached from
+        let library = folder.is_none() && ssh.is_none() && scope::is_library(path);
+        let mut held = None;
+        let main = resolved.first().filter(|r| !r.addon).map(|r| r.id.clone());
+        resolved.retain(|r| {
+            let program = matches!(r.launch, Launch::Process { .. } | Launch::Extension { .. });
+            if !program || (library && self.library_host(&r.id).is_some()) {
+                return true;
+            }
+            let Some(s) = self.scope(r, path, folder, wsl, ssh.as_ref()) else {
+                return true;
+            };
+            if s.single && !dir.starts_with(&s.root) {
+                return true;
+            }
+            // (the project may start above a folder that is trusted)
+            let place = if !trusted {
+                dir
+            } else if !self.config.trusts(&s.root) {
+                s.root.as_path()
+            } else {
+                return true;
+            };
+            held.get_or_insert_with(|| (place.to_path_buf(), r.id.clone()));
+            false
+        });
+        // none is installed: it is not offered here either
+        if resolved.is_empty() && held.is_none() && !self.allowed(path, folder) {
+            if let ServerState::Missing { server, .. } = self.missing_state(language, path) {
+                held = Some((dir.to_path_buf(), server));
+            }
+        }
+        if held.is_some() && main.is_none_or(|m| resolved.first().is_none_or(|r| r.id != m)) {
+            if let Some(own) = self.config.resolve_built_in(language) {
+                resolved.insert(0, own);
+            }
+        }
+        held
     }
 
     /// A running server `id` of this machine that a library's source file
@@ -2447,12 +2608,50 @@ impl Worker {
         program.is_some_and(|p| self.config.broken.insert(p))
     }
 
-    /// Downloads the linters that `path`'s project is set up for and that
-    /// are not installed yet, as zedex does.
-    fn install_addons(&mut self, language: &str, path: &Path, resolved: &[Resolved]) {
-        if !self.config.auto_install() {
+    /// Offers `server`, once, if its installer can run here.
+    fn ask_install(&mut self, server: &str) {
+        let Some(spec) = servers::by_id(server).filter(|s| crate::install::can_install(s)) else {
             return;
+        };
+        if self.asked.insert(server.to_string()) {
+            self.emit(Event::AskInstall {
+                server: server.to_string(),
+                offer: crate::install::offer(spec, self.config.install_dir.as_deref()),
+            });
         }
+    }
+
+    fn install_answer(&mut self, server: &str, answer: Consent) {
+        match answer {
+            Consent::NotNow => {}
+            Consent::Never => self.config.set_declined(server, true),
+            Consent::Install => {
+                let Some(spec) = servers::by_id(server) else {
+                    return;
+                };
+                self.start_install(spec);
+                let waiting: Vec<DocId> = self
+                    .docs
+                    .iter()
+                    .filter(|(_, d)| d.servers.is_empty())
+                    .filter(|(_, d)| {
+                        matches!(self.missing_state(d.language(), &d.path),
+                            ServerState::Missing { server: s, .. } if s == server)
+                    })
+                    .map(|(id, _)| *id)
+                    .collect();
+                for doc in waiting {
+                    let server = server.to_string();
+                    let state = ServerState::Installing { server };
+                    self.emit(Event::Status { doc, state });
+                }
+            }
+        }
+    }
+
+    /// Installs or offers the linters that `path`'s project is set up for
+    /// and that are not installed yet.
+    fn install_addons(&mut self, language: &str, path: &Path, resolved: &[Resolved]) {
         for id in self.config.candidates(language) {
             let Some(spec) = servers::by_id(&id).filter(|s| s.addon && s.install.downloads())
             else {
@@ -2475,7 +2674,11 @@ impl Worker {
             {
                 continue;
             }
-            self.start_install(spec);
+            match self.config.may_install(&id) {
+                MayInstall::Yes => self.start_install(spec),
+                MayInstall::Ask => self.ask_install(&id),
+                MayInstall::No => {}
+            }
         }
     }
 
@@ -2580,8 +2783,38 @@ impl Worker {
         Ok(Connection::to_worker(id))
     }
 
+    /// What server `r` opens when it is fenced in (crate nex-fence): the
+    /// opened folder its project is in, its own data, and the environment
+    /// it was given. Without a folder, `beside` is the file it starts for:
+    /// what lies next to that is read, such as the headers it includes.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn needs(
+        &self,
+        r: &Resolved,
+        root: &Path,
+        vars: &crate::config::Vars,
+        beside: Option<&Path>,
+    ) -> nex_fence::Needs {
+        let mut write = vec![root.to_path_buf(), vars.data_dir()];
+        write.extend(self.folders.holding(&root.join("file")));
+        // not all of Downloads or Documents
+        let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
+        let home = home.map(PathBuf::from).unwrap_or_default();
+        let read = (beside.and_then(Path::parent).into_iter())
+            .filter(|d| *d != home && d.parent() != Some(home.as_path()) && !home.starts_with(d))
+            .map(Path::to_path_buf)
+            .collect();
+        nex_fence::Needs {
+            write,
+            read,
+            tools: r.env.clone(),
+            ..Default::default()
+        }
+    }
+
     /// Runs server `r` (or reaches it over TCP) as connection `id`.
     #[cfg(not(target_arch = "wasm32"))]
+    #[allow(clippy::too_many_arguments)]
     fn connect(
         &self,
         id: u64,
@@ -2590,6 +2823,7 @@ impl Worker {
         vars: &crate::config::Vars,
         wsl: Option<&nex_core::wsl::Distro>,
         ssh: Option<&nex_core::ssh::Server>,
+        beside: Option<&Path>,
     ) -> Result<(Connection, Option<Tree>), String> {
         // the built-in engine runs here and names files as NotepadEX does
         let here = r.launch == Launch::BuiltIn;
@@ -2684,7 +2918,13 @@ impl Worker {
                         )
                     }
                     None => {
-                        let mut cmd = Process::new(program);
+                        let mut cmd = nex_fence::command(
+                            nex_fence::Kind::Server,
+                            &r.id,
+                            &r.id,
+                            program,
+                            &self.needs(r, root, vars, beside),
+                        )?;
                         cmd.args(args).current_dir(root);
                         for (k, v) in &r.env {
                             cmd.env(k, v);
@@ -2698,6 +2938,7 @@ impl Worker {
                 crate::install::hide_console(&mut cmd);
                 let mut tree = Tree::spawn(&mut cmd)
                     .map_err(|e| format!("cannot start {}: {e}", program.display()))?;
+                tree.watch(nex_helpers::Kind::LanguageServer, &r.id, Some(root));
                 let child = tree.child();
                 let stdin = child.stdin.take().unwrap();
                 let stdout = child.stdout.take().unwrap();
@@ -2751,6 +2992,7 @@ impl Worker {
         scope: &Scope,
         wsl: Option<&nex_core::wsl::Distro>,
         ssh: Option<&nex_core::ssh::Server>,
+        beside: Option<&Path>,
     ) -> Result<u64, String> {
         let root = scope.root.as_path();
         let id = self.next_conn;
@@ -2759,10 +3001,10 @@ impl Worker {
         let vars =
             crate::config::Vars::new(self.config.install_dir.as_deref(), &r.id, &root_uri, root);
         #[cfg(not(target_arch = "wasm32"))]
-        let (conn, child) = self.connect(id, r, root, &vars, wsl, ssh)?;
+        let (conn, child) = self.connect(id, r, root, &vars, wsl, ssh, beside)?;
         #[cfg(target_arch = "wasm32")]
         let conn = {
-            let _ = (wsl, ssh);
+            let _ = (wsl, ssh, beside);
             self.connect(id, r)?
         };
         let name = vars.fill_str("${rootName}");
@@ -2776,7 +3018,12 @@ impl Worker {
         let params = json!({
             // a browser has no processes, and a server elsewhere would
             // look for this process there, not find it and stop
-            "processId": if cfg!(target_arch = "wasm32") || ssh.is_some() || wsl.is_some() {
+            // (nor may one that is fenced in ask about it)
+            "processId": if cfg!(target_arch = "wasm32")
+                || ssh.is_some()
+                || wsl.is_some()
+                || nex_fence::is_fenced(nex_fence::Kind::Server, &r.id)
+            {
                 Value::Null
             } else {
                 json!(std::process::id())
@@ -3082,6 +3329,7 @@ impl Worker {
             return;
         }
         self.installs.insert(server.clone());
+        self.config.set_declined(&server, false);
         // a new copy may work where the old one did not
         if let Some(own) = self.config.own_dir(spec.id) {
             self.config.broken.retain(|p| !p.starts_with(&own));
@@ -3144,6 +3392,10 @@ impl Worker {
                 let Some(s) = self.servers.get_mut(&conn) else {
                     return;
                 };
+                #[cfg(not(target_arch = "wasm32"))]
+                if let Some(why) = s.child.as_ref().and_then(Tree::ending) {
+                    return self.was_ended(conn, why);
+                }
                 let error = match last_words(s.stderr.iter()) {
                     w if w.is_empty() => "the server stopped".to_string(),
                     w => format!("the server stopped: {w}"),
@@ -3156,14 +3408,37 @@ impl Worker {
         }
     }
 
+    /// A server was ended for what it used, or by the user in Helper
+    /// Programs.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn was_ended(&mut self, conn: u64, why: nex_helpers::Ending) {
+        use nex_helpers::Ending;
+        let Some(s) = self.servers.get(&conn) else {
+            return;
+        };
+        let key = (s.id.clone(), s.root.clone());
+        let again = match why {
+            Ending::Restart => true,
+            Ending::Stopped => false,
+            // a fresh start may do with less, but not for ever
+            Ending::TooMuch { .. } | Ending::Scarce { .. } => self
+                .cut_off
+                .insert(key.clone(), Instant::now())
+                .is_none_or(|t| t.elapsed() > CUT_OFF_WINDOW),
+        };
+        let error = format!("{why}. \"Language Server: Restart\" starts it again");
+        if !again {
+            self.down.insert(key, error.clone());
+        }
+        self.gone(conn, error, again);
+    }
+
     /// A running server went away by itself: it is started again, unless
     /// that keeps happening.
     fn crashed(&mut self, conn: u64, error: String) {
-        let Some(s) = self.servers.remove(&conn) else {
+        let Some(s) = self.servers.get(&conn) else {
             return;
         };
-        #[cfg(target_arch = "wasm32")]
-        crate::web::stop(conn);
         let now = Instant::now();
         let crashes = self
             .crashes
@@ -3172,6 +3447,17 @@ impl Worker {
         crashes.retain(|t| now.duration_since(*t) < CRASH_WINDOW);
         crashes.push(now);
         let again = crashes.len() < MAX_CRASHES;
+        self.gone(conn, error, again);
+    }
+
+    /// Forgets a server that ended; its documents get a new one if it is to
+    /// start `again`.
+    fn gone(&mut self, conn: u64, error: String, again: bool) {
+        let Some(s) = self.servers.remove(&conn) else {
+            return;
+        };
+        #[cfg(target_arch = "wasm32")]
+        crate::web::stop(conn);
         // requests nobody will answer now
         for pending in s.pending.into_values() {
             self.unanswered(pending);

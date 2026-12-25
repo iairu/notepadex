@@ -234,3 +234,101 @@ fn new_files_and_backups() {
         assert_eq!(read(&files[0]), "text\n");
     });
 }
+
+#[test]
+fn asks_before_characters_are_lost() {
+    isolated("saving::asks_before_characters_are_lost", || {
+        const TITLE: &str = "Some characters would be lost";
+        let latin = nex_core::Encoding::CodePage(1252);
+        let (mut ui, files) = open(&["a.txt", "b.txt"]);
+        ui.app().doc().encoding = latin;
+        ui.type_text("→ ");
+        run(&mut ui, IDM_FILE_SAVE);
+        assert!(shows(&ui, TITLE));
+        assert_eq!(read(&files[1]), "text\n");
+        press(&mut ui, "Cancel");
+        assert!(!shows(&ui, TITLE));
+        assert!(ui.app().doc().is_dirty());
+
+        run(&mut ui, IDM_FILE_SAVE);
+        press(&mut ui, "Save Anyway");
+        saved(&mut ui);
+        assert_eq!(read(&files[1]), "? text\n");
+        assert_eq!(ui.text(), "→ text\n");
+
+        // not again about the same, but about others
+        ui.type_text("→ ");
+        run(&mut ui, IDM_FILE_SAVE);
+        saved(&mut ui);
+        assert_eq!(read(&files[1]), "? ? text\n");
+        ui.type_text("日 ");
+        run(&mut ui, IDM_FILE_SAVE);
+        press(&mut ui, "Save as UTF-8");
+        saved(&mut ui);
+        assert_eq!(read(&files[1]), "→ → 日 text\n");
+        assert_eq!(ui.app().doc().encoding, nex_core::Encoding::Utf8);
+
+        // a tab that closes waits for the answer
+        ui.app().doc().encoding = latin;
+        ui.type_text("ł ");
+        run(&mut ui, IDM_FILE_CLOSE);
+        press(&mut ui, "Yes");
+        assert!(shows(&ui, TITLE));
+        assert_eq!(ui.app().tabs.len(), 2);
+        press(&mut ui, "Save as UTF-8");
+        until(&mut ui, "closed", |ui| ui.app().tabs.len() == 1);
+        assert_eq!(read(&files[1]), "→ → 日 ł text\n");
+    });
+}
+
+#[test]
+fn asks_before_a_change_is_undone() {
+    isolated("saving::asks_before_a_change_is_undone", || {
+        const TITLE: &str = "Another program changed this file";
+        let (mut ui, files) = open(&["a.txt"]);
+        let file = &files[0];
+        // whatever the detection of changes is set to
+        let page = ui.app().dialogs.preference_page_mut("MISC.");
+        page.selected.insert("IDC_COMBO_FILEUPDATECHOICE".into(), 2);
+        std::fs::write(file, "one\ntwo\nthree\nfour\n").unwrap();
+        assert!(crate::file_watch::reload(ui.app(), 0, false));
+        ui.settle();
+        ui.type_text("my ");
+
+        // only touched, or written again as it was
+        std::fs::write(file, "one\ntwo\nthree\nfour\n").unwrap();
+        run(&mut ui, IDM_FILE_SAVE);
+        saved(&mut ui);
+        assert!(!shows(&ui, TITLE));
+        assert_eq!(read(file), "my one\ntwo\nthree\nfour\n");
+
+        ui.type_text("own ");
+        std::fs::write(file, "my one\ntwo\nthree\nfour of theirs\n").unwrap();
+        run(&mut ui, IDM_FILE_SAVE);
+        until(&mut ui, "asked", |ui| shows(ui, TITLE));
+        press(&mut ui, "Cancel");
+        assert_eq!(read(file), "my one\ntwo\nthree\nfour of theirs\n");
+        assert!(ui.app().doc().is_dirty());
+
+        // both changes, without a conflict
+        run(&mut ui, IDM_FILE_SAVE);
+        until(&mut ui, "asked again", |ui| shows(ui, TITLE));
+        press(&mut ui, "Merge...");
+        let both = "my own one\ntwo\nthree\nfour of theirs\n";
+        assert_eq!(ui.text(), both);
+        run(&mut ui, IDM_FILE_SAVE);
+        saved(&mut ui);
+        assert!(!shows(&ui, TITLE));
+        assert_eq!(read(file), both);
+
+        // a tab that closes waits for the answer
+        std::fs::write(file, "theirs\n").unwrap();
+        ui.app().doc().mark_dirty();
+        run(&mut ui, IDM_FILE_CLOSE);
+        press(&mut ui, "Yes");
+        until(&mut ui, "asked before closing", |ui| shows(ui, TITLE));
+        assert_eq!(read(file), "theirs\n");
+        press(&mut ui, "Overwrite");
+        until(&mut ui, "saved", |_| read(file) == both);
+    });
+}

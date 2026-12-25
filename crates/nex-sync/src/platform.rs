@@ -50,6 +50,16 @@ pub trait Platform {
     }
     /// Forgets the content kept for one document, or for all of them.
     fn drop_base(&self, _id: Option<&str>) {}
+    /// Keeps what the engine knows of the newest state of the encrypted
+    /// cloud, for the next run and the other windows of this device.
+    /// Optional: without it, old files are only noticed within a run and
+    /// from what the devices recorded in the cloud.
+    fn store_newest(&self, _text: &str) {}
+    /// What [`store_newest`](Self::store_newest) kept.
+    fn load_newest(&self) -> Option<String> {
+        None
+    }
+    fn drop_newest(&self) {}
     /// The files of synced folders, where the host has any (the browser
     /// has not).
     fn folders(&self) -> Option<&dyn crate::FolderHost> {

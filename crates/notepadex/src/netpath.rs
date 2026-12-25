@@ -6,7 +6,9 @@
 //! to a server of an attacker. So, as Notepad++ does, NotepadEX asks before
 //! it opens such a path on its own: the files of a session (the last one at
 //! startup, or File > Load Session), the files of a Project Panel workspace
-//! and `file://` links of the editor. A file the user opens with File > Open
+//! and `file://` links of the editor. The pictures a document names are left
+//! out until the user wants to see them (doc_sources), and then asked about
+//! here. A file the user opens with File > Open
 //! or on the command line is opened without asking.
 //!
 //! The answers are kept in `serverWhiteList.xml` of the settings folder,
@@ -239,6 +241,8 @@ pub enum Origin {
     #[allow(dead_code)]
     ToolbarConf,
     ProjectPanel,
+    /// Something a document names (doc_sources).
+    Document,
 }
 
 impl Origin {
@@ -248,6 +252,7 @@ impl Origin {
             Origin::Link => "Clickable file:// link",
             Origin::ToolbarConf => "Loading toolbarButtonsConf.xml",
             Origin::ProjectPanel => "Loading Project Panel XML file",
+            Origin::Document => "File named in a document",
         }
     }
 }

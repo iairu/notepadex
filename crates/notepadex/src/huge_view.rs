@@ -21,6 +21,8 @@ mod code;
 pub use code::{play, run_macro};
 
 use crate::app::App;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::file_watch::Stamp;
 use code::Folds;
 use egui::{pos2, vec2, Color32, Event, FontId, Key, Rect, Sense, Stroke, Ui};
 use nex_core::huge::{
@@ -383,6 +385,9 @@ struct View {
     /// the rows.
     part: Option<code::Part>,
     colors: code::Colors,
+    /// A character that was typed or put in by Replace and that the
+    /// encoding cannot hold: to be told of.
+    lost: Option<char>,
 }
 
 impl View {
@@ -408,6 +413,7 @@ impl View {
             folds: Folds::default(),
             part: None,
             colors: Vec::new(),
+            lost: None,
         }
     }
 
@@ -436,6 +442,7 @@ impl View {
     fn edit(&mut self, range: Option<Range<u64>>, text: &str, typing: bool) {
         if let Ok(d) = &mut self.doc {
             let range = range.unwrap_or(d.sel.range());
+            nex_core::lost_characters(text, d.encoding(), |c| self.lost = Some(c));
             let len = d.snapshot().codec().encode(text).len() as u64;
             self.folds.follow(&range, len);
             d.replace(range, text, typing);
@@ -586,6 +593,7 @@ impl View {
             let Ok(q) = self.find.query(s.codec()) else {
                 return;
             };
+            nex_core::lost_characters(&self.find.with, d.encoding(), |c| self.lost = Some(c));
             let with = Replacement::new(&self.find.with, &q, s.codec());
             let one = s.replace_all(&q, &with, sel.clone(), 1, &Progress::default());
             if let (Ok((new, 1)), Ok(d)) = (one, &mut self.doc) {
@@ -606,6 +614,7 @@ impl View {
         let Ok(q) = self.find.query(s.codec()) else {
             return;
         };
+        nex_core::lost_characters(&self.find.with, d.encoding(), |c| self.lost = Some(c));
         let with = Replacement::new(&self.find.with, &q, s.codec());
         self.job = Some(Job::start(ctx, "Replacing", move |p| {
             let all = s.start()..s.len();
@@ -1043,8 +1052,36 @@ pub fn save(app: &mut App, index: usize, ask: bool) -> bool {
     } else {
         own.clone()
     };
-    start_save(app, index, path.clone(), Some(path))
+    // (the Save As dialog has asked already)
+    let held = match ask {
+        true => None,
+        false => app.watch.held(app.tabs[index].id, &path),
+    };
+    start_save(app, index, path.clone(), Some(path), held)
 }
+
+/// Saves tab `index` over its file, which another program changed: the
+/// user has seen that it did, when the file had `stamp`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn save_over(app: &mut App, index: usize, path: PathBuf, stamp: Stamp) -> bool {
+    start_save(app, index, path.clone(), Some(path), Some(stamp))
+}
+
+/// Why nothing was saved: another program changed the file, which has this
+/// stamp now.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug)]
+struct Changed(Stamp);
+
+#[cfg(not(target_arch = "wasm32"))]
+impl std::fmt::Display for Changed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Another program changed the file.")
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl std::error::Error for Changed {}
 
 #[cfg(target_arch = "wasm32")]
 pub fn save(_: &mut App, _: usize, _: bool) -> bool {
@@ -1062,9 +1099,9 @@ pub fn save_copy(app: &mut App) {
     if let Some(path) = ask_path(app, index, "Save a Copy As") {
         // the document itself, chosen as its own copy
         if app.tabs[index].doc.path.as_ref() == Some(&path) {
-            start_save(app, index, path.clone(), Some(path));
+            start_save(app, index, path.clone(), Some(path), None);
         } else {
-            start_save(app, index, path, None);
+            start_save(app, index, path, None, None);
         }
     }
 }
@@ -1084,9 +1121,16 @@ fn ask_path(app: &App, index: usize, title: &str) -> Option<PathBuf> {
 }
 
 /// Writes the document to `path`. `becomes`: the document's file from then
-/// on (not for a copy).
+/// on (not for a copy). `held`: the stamp the file has when nobody else
+/// changed it, if that is known.
 #[cfg(not(target_arch = "wasm32"))]
-fn start_save(app: &mut App, index: usize, path: PathBuf, becomes: Option<PathBuf>) -> bool {
+fn start_save(
+    app: &mut App,
+    index: usize,
+    path: PathBuf,
+    becomes: Option<PathBuf>,
+    held: Option<Stamp>,
+) -> bool {
     // Preferences > Backup: Backup on save, in the background too
     let backup = becomes
         .as_ref()
@@ -1097,6 +1141,11 @@ fn start_save(app: &mut App, index: usize, path: PathBuf, becomes: Option<PathBu
     let Ok(d) = &v.doc else { return false };
     let (snap, state) = (d.snapshot().clone(), d.state());
     v.job = Some(Job::start(&app.huge.ctx, "Saving", move |p| {
+        let now = held.and_then(|_| crate::app::file_stamp(&path));
+        if now.is_some() && held != Some(now) {
+            let changed = std::io::Error::other(Changed(now));
+            return Done::Saved(Err(changed), state, becomes);
+        }
         let backed_up = match backup.as_ref().and_then(|b| b.place()) {
             Some(to) => std::fs::copy(&path, to).map(|_| ()).map_err(|e| {
                 std::io::Error::other(format!(
@@ -1118,6 +1167,18 @@ fn finish_jobs(app: &mut App, ctx: &egui::Context) {
         let Some(v) = app.huge.views.get_mut(&id) else {
             continue;
         };
+        if let (Some(c), Ok(d)) = (v.lost.take(), &v.doc) {
+            let encoding = d.encoding().display_name();
+            app.notify(
+                ctx,
+                format!(
+                    "The encoding of this file, {encoding}, cannot hold \"{c}\": it is a \"?\" now"
+                ),
+            );
+            // (the view is borrowed from the app again)
+            ctx.request_repaint();
+            continue;
+        }
         let Some(job) = &v.job else { continue };
         let done = match job.done.try_recv() {
             Ok(done) => done,
@@ -1167,6 +1228,14 @@ fn finish_jobs(app: &mut App, ctx: &egui::Context) {
             Done::Replaced(Err(e), _) => app.dialogs.message("Replace All", e.to_string()),
             Done::Saved(Ok(saved), state, becomes) => {
                 saved_file(app, ctx, i, saved, state, becomes);
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            Done::Saved(Err(e), _, Some(path))
+                if e.get_ref().is_some_and(|e| e.is::<Changed>()) =>
+            {
+                let changed = e.get_ref().and_then(|e| e.downcast_ref::<Changed>());
+                let stamp = changed.and_then(|c| c.0);
+                crate::overwrite::ask(app, i, path, false, stamp, None, false);
             }
             Done::Saved(Err(e), ..) => {
                 app.stop_closing();

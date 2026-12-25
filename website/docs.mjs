@@ -38,6 +38,7 @@ import { LANGS } from "./langs.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
+import { withPolicy } from "./csp.mjs";
 import { execSync } from "node:child_process";
 import path from "node:path";
 
@@ -553,7 +554,7 @@ ${footer(page)}`;
 
       const file = path.join(out, page.path, "index.html");
       await mkdir(path.dirname(file), { recursive: true });
-      await writeFile(file, doc);
+      await writeFile(file, withPolicy(doc));
 
       if (L.code === "en") {
         if (title.length > 65) problems.push(`${page.path}: title is ${title.length} characters, keep it to 65 (set "seo:")`);
