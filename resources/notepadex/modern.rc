@@ -91,7 +91,7 @@ BEGIN
     LTEXT           "Ctrl+Shift+P and the title bar's search box no longer open it. Go to Symbol and Slash Commands keep their lists, and every command stays in the menus.",IDC_DISABLEPALETTE_STATIC,20,86,372,16
 END
 
-IDD_PREFERENCE_SUB_EDITING DIALOGEX 115, 10, 400, 269
+IDD_PREFERENCE_SUB_EDITING DIALOGEX 115, 10, 400, 282
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
@@ -123,7 +123,8 @@ BEGIN
     CONTROL         "Disable advanced scrolling feature due to touchpad issue",IDC_CHECK_DISABLEADVANCEDSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,226,384,10
     CONTROL         "Disable selected text drag-and-drop",IDC_CHECK_DISABLESELECTEDTEXTDRAGDROP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,239,384,10
     CONTROL         "Enable word wrap by default for each document",IDC_CHECK_WORDWRAPBYDEFAULT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,252,384,10
-    GROUPBOX        "Editor",IDC_STATIC,0,120,400,149
+    CONTROL         "Enable sticky scroll by default for each document",IDC_CHECK_STICKYSCROLLBYDEFAULT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,265,384,10
+    GROUPBOX        "Editor",IDC_STATIC,0,120,400,162
 END
 
 IDD_PREFERENCE_SUB_EDITING2 DIALOGEX 115, 10, 400, 183
