@@ -327,6 +327,11 @@ impl App {
             return;
         }
         #[cfg(not(target_arch = "wasm32"))]
+        if crate::quick_note::handles(id) {
+            crate::quick_note::run(self, ctx, id);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
         if id == crate::autosave::CMD_SETTINGS {
             crate::autosave::run(self);
             return;
