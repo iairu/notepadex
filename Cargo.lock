@@ -7187,6 +7187,7 @@ dependencies = [
  "ratex-font",
  "ratex-parser",
  "roxmltree",
+ "serde",
  "sha1 0.11.0",
  "unicode-width 0.2.3",
  "zip 9.10.1",
@@ -7688,6 +7689,7 @@ name = "nex-xlsx"
 version = "0.6.0"
 dependencies = [
  "roxmltree",
+ "serde",
  "zip 9.10.1",
 ]
 

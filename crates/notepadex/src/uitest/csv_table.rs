@@ -439,3 +439,41 @@ fn sheets_of_a_workbook_are_kept() {
         assert!(saved(1).starts_with("Who,What\nEva,"));
     });
 }
+
+/// A system that refuses the locked-down process: a workbook is opened, and
+/// saved, without it only once the user says so.
+#[test]
+fn workbooks_without_protection_are_asked_about() {
+    super::isolated(
+        "csv_table::workbooks_without_protection_are_asked_about",
+        || {
+            use crate::csv_view::excel;
+            let file = super::work_dir().join("budget.xlsx");
+            let budget = include_bytes!("../../../../website/shots/files/budget.xlsx");
+            std::fs::write(&file, budget).unwrap();
+            crate::apart::refuse_for_tests();
+            let mut ui = Ui::sized(true, &[], egui::vec2(1500.0, 800.0));
+            let open = |ui: &mut Ui| {
+                ui.app().open_path(&file);
+                ui.settle();
+                let app = ui.app();
+                excel::of(&app.tabs[app.active].doc).is_some()
+            };
+            let press = |ui: &mut Ui, label: &str| {
+                let at = seen(ui, label).rect.center();
+                ui.click_at(at);
+                ui.settle();
+            };
+            assert!(!open(&mut ui));
+            ui.shot("excel-unprotected");
+            press(&mut ui, "Cancel");
+            assert!(!ui.seen().iter().any(|s| is(s, "Cancel")));
+            assert!(!open(&mut ui));
+            press(&mut ui, "Continue Without Protection");
+            let active = ui.app().active;
+            assert!(excel::of(&ui.app().tabs[active].doc).is_some());
+            assert!(ui.text().contains("Travel,2026-01-15,450"));
+            assert_eq!(ui.message(), None);
+        },
+    );
+}

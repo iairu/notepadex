@@ -1,7 +1,7 @@
 //! Reads files in the process itself, which here is the test harness with
-//! one of the first two tests.
+//! one of the first three tests.
 
-use super::link::{self, serve};
+use super::link::{self, serve, For};
 use super::*;
 use crate::pdf_view::reader::{Change, Doc};
 use crate::pdf_view::tests::{build, report};
@@ -10,13 +10,19 @@ use std::time::Instant;
 #[test]
 #[ignore = "only the process that reads runs it"]
 fn process() {
-    std::process::exit(serve(false));
+    std::process::exit(serve(For::Plain));
 }
 
 #[test]
 #[ignore = "only the process that reads runs it"]
 fn process_with_fonts() {
-    std::process::exit(serve(true));
+    std::process::exit(serve(For::Fonts));
+}
+
+#[test]
+#[ignore = "only the process that reads runs it"]
+fn process_for_office() {
+    std::process::exit(serve(For::Office));
 }
 
 fn png(side: u32) -> Vec<u8> {
@@ -185,4 +191,46 @@ fn a_question_that_takes_too_long_is_ended() {
     assert!(reader
         .ask(1, &file, ask, Vec::new(), Duration::from_secs(20))
         .is_ok());
+}
+
+const BUDGET: &[u8] = include_bytes!("../../../../website/shots/files/budget.xlsx");
+
+#[test]
+fn workbooks_are_the_same_from_the_process() {
+    use office::{Sheet, Workbook};
+    let work = || {
+        let (book, sheet, grid) = Workbook::open(BUDGET.to_vec(), Sheet::Active).unwrap();
+        assert!(!grid.rows.is_empty() && !grid.formulas.is_empty());
+        let other = book.about().visible().into_iter().find(|s| *s != sheet);
+        let other = book.read(other.unwrap()).unwrap();
+        let mut changes = nex_xlsx::Changes::default();
+        assert_eq!(book.write(sheet, &changes).unwrap(), BUDGET);
+        changes.cells.insert((40, 2), "Ľudmila".into());
+        let file = book.write(sheet, &changes).unwrap();
+        let name = book.about().sheets[sheet].name.clone();
+        let (_, _, now) = Workbook::open(file.clone(), Sheet::Named(name)).unwrap();
+        assert_eq!(now.rows[40][2], "Ľudmila");
+        assert!(Workbook::open(BUDGET.to_vec(), Sheet::Named("none".into())).is_err());
+        assert!(Workbook::open(BUDGET.to_vec(), Sheet::Number(99)).is_err());
+        assert!(book.read(99).is_err());
+        (book.about().clone(), grid, other, file)
+    };
+    let here = work();
+    let _apart = Apart::on();
+    assert!(work() == here);
+}
+
+#[test]
+fn an_office_file_that_ends_the_process_is_only_not_read() {
+    use nex_convert::Format;
+    let _apart = Apart::on();
+    let e = office::import(ENDS_IT.to_vec(), Format::Docx).unwrap_err();
+    assert!(e.contains("reading it failed"), "{e}");
+    let open = |b: &[u8]| office::Workbook::open(b.to_vec(), office::Sheet::Active).err();
+    let e = open(ENDS_IT).unwrap();
+    assert!(e.contains("reading it failed"), "{e}");
+    // one that is only no such file says so
+    assert!(open(b"nothing").unwrap().contains("not an Excel workbook"));
+    assert!(open(&BUDGET[..BUDGET.len() / 2]).is_some());
+    assert!(open(BUDGET).is_none());
 }

@@ -1,13 +1,15 @@
 //! Excel workbooks in the CSV table. The document of an `.xlsx` file is one
 //! of its sheets, as CSV; saving it puts the cells that changed into the
-//! workbook, which keeps everything else it has (`nex-xlsx`).
+//! workbook, which keeps everything else it has (`nex-xlsx`). Both are done
+//! in the locked-down process (`crate::apart::office`).
 
 use super::edits::At;
 use super::formula::{self, Shown};
 use super::{escape, parse, Parsed};
+use crate::apart::office::{Sheet, Workbook};
 use crate::app::App;
 use nex_core::{Document, FileFormat};
-use nex_xlsx::{Book, Changes, Grid, Kind, Outcome};
+use nex_xlsx::{Changes, Grid, Kind, Outcome};
 use std::collections::{HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -31,7 +33,7 @@ fn extension(path: &Path) -> Option<&'static str> {
 /// The workbook of a document, and the sheet that is its text.
 pub struct ExcelFile {
     /// None when its file could not be read again.
-    book: Option<Arc<Book>>,
+    book: Option<Arc<Workbook>>,
     sheet: usize,
     name: String,
     /// The sheet as it is in `book`.
@@ -51,8 +53,14 @@ fn same(ours: &Shown, theirs: &Outcome) -> bool {
 }
 
 impl ExcelFile {
-    fn new(book: Arc<Book>, sheet: usize) -> Result<ExcelFile, String> {
-        let base = book.read(sheet)?;
+    /// The file `bytes` at a sheet of it.
+    fn open(bytes: Vec<u8>, sheet: Sheet) -> Result<ExcelFile, String> {
+        let (book, sheet, base) = Workbook::open(bytes, sheet)?;
+        Ok(Self::new(Arc::new(book), sheet, base))
+    }
+
+    /// `book` at `sheet`, whose cells are `base`.
+    fn new(book: Arc<Workbook>, sheet: usize, base: Grid) -> ExcelFile {
         let results = formula::evaluate(&base.rows, false);
         let sure = base
             .formulas
@@ -65,14 +73,14 @@ impl ExcelFile {
             })
             .map(|(at, _)| *at)
             .collect();
-        Ok(ExcelFile {
-            name: book.sheets()[sheet].name.clone(),
+        ExcelFile {
+            name: book.about().sheets[sheet].name.clone(),
             book: Some(book),
             sheet,
             base,
             sure,
             kept: None,
-        })
+        }
     }
 
     /// A workbook that cannot be read now.
@@ -115,7 +123,7 @@ impl ExcelFile {
     /// Excel's for those that can't be. With the cells that have Excel's.
     pub fn results(&self, values: &[Vec<String>]) -> (HashMap<At, Shown>, HashSet<At>) {
         let mut theirs = HashSet::new();
-        let date1904 = self.book.as_ref().is_some_and(|b| b.date1904());
+        let date1904 = self.book.as_ref().is_some_and(|b| b.about().date1904);
         let mut results = formula::evaluate(values, false);
         for (at, shown) in &mut results {
             let Some(f) = self.base.formulas.get(at) else {
@@ -195,7 +203,7 @@ impl ExcelFile {
 
     /// The sheets to choose from: their numbers and names.
     pub fn sheets(&self) -> Vec<(usize, &str)> {
-        let Some(book) = &self.book else {
+        let Some(book) = self.book.as_ref().map(|b| b.about()) else {
             return Vec::new();
         };
         let mut all = book.visible();
@@ -203,7 +211,7 @@ impl ExcelFile {
             all.push(self.sheet);
         }
         all.into_iter()
-            .map(|i| (i, book.sheets()[i].name.as_str()))
+            .map(|i| (i, book.sheets[i].name.as_str()))
             .collect()
     }
 }
@@ -253,9 +261,7 @@ pub fn document(bytes: Vec<u8>, path: &Path) -> Result<Document, String> {
         true => nex_xlsx::create("Sheet1", &Changes::default(), false)?,
         false => bytes,
     };
-    let book = Book::open(bytes)?;
-    let sheet = book.active();
-    Ok(document_of(ExcelFile::new(Arc::new(book), sheet)?, path))
+    Ok(document_of(ExcelFile::open(bytes, Sheet::Active)?, path))
 }
 
 /// Opens a workbook: `None` when `path` is not one.
@@ -299,8 +305,9 @@ pub fn reloaded(old: &Document, new: Document) -> Document {
         return new;
     };
     let found = now.book.as_ref().and_then(|b| {
-        let sheet = b.position(&was.name).filter(|s| *s != now.sheet)?;
-        ExcelFile::new(b.clone(), sheet).ok()
+        let sheet = b.about().position(&was.name);
+        let sheet = sheet.filter(|s| *s != now.sheet)?;
+        Some(ExcelFile::new(b.clone(), sheet, b.read(sheet).ok()?))
     });
     match (found, new.path.clone()) {
         (Some(file), Some(path)) => document_of(file, &path),
@@ -341,12 +348,8 @@ pub fn restored(doc: &mut Document, part: Option<&str>) {
         false => from_kept.or_else(|| Some((nex_core::fs::read(&path).ok()?, None))),
     };
     let file = found.and_then(|(bytes, kept)| {
-        let book = Book::open(bytes).ok()?;
-        let sheet = match &name {
-            Some(n) => book.position(n)?,
-            None => book.active(),
-        };
-        let mut file = ExcelFile::new(Arc::new(book), sheet).ok()?;
+        let sheet = name.clone().map_or(Sheet::Active, Sheet::Named);
+        let mut file = ExcelFile::open(bytes, sheet).ok()?;
         file.kept = kept;
         Some(file)
     });
@@ -420,12 +423,12 @@ pub fn show_sheet(app: &mut App, index: usize, sheet: usize) {
             (true, false) => file.kept.clone(),
             (true, true) => Some(keep(&bytes)?),
         };
-        let book = if changed {
-            Arc::new(Book::open(bytes)?)
+        let mut new = if changed {
+            ExcelFile::open(bytes, Sheet::Number(sheet))?
         } else {
-            old
+            let base = old.read(sheet)?;
+            ExcelFile::new(old, sheet, base)
         };
-        let mut new = ExcelFile::new(book, sheet)?;
         new.kept = kept;
         Ok::<_, String>(new)
     };
@@ -562,11 +565,7 @@ pub fn became(app: &mut App, index: usize) {
     if !is_excel(&path) {
         return;
     }
-    let open = |bytes: Vec<u8>| {
-        let book = Book::open(bytes)?;
-        let sheet = book.active();
-        ExcelFile::new(Arc::new(book), sheet)
-    };
+    let open = |bytes: Vec<u8>| ExcelFile::open(bytes, Sheet::Active);
     // the text may have been typed in since: it is that of now
     let now = new_workbook(app, index, &path).and_then(open);
     let on_disk = nex_core::fs::read(&path)

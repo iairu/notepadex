@@ -15,9 +15,40 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, Weak};
 use std::time::{Duration, Instant};
 
 const ARGUMENT: &str = "--read-apart";
-/// The argument after it: with the system's fonts, for text in SVG pictures.
-const WITH_FONTS: &str = "fonts";
-const PLAIN: &str = "plain";
+
+/// What a process is for. Its name is the argument after [`ARGUMENT`].
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum For {
+    /// Pictures, or one PDF.
+    Plain,
+    /// Pictures with the system's fonts, for text in SVG.
+    Fonts,
+    /// One Word, EPUB, HTML or Excel file.
+    Office,
+}
+
+impl For {
+    const ALL: [For; 3] = [For::Plain, For::Fonts, For::Office];
+
+    fn name(self) -> &'static str {
+        match self {
+            For::Plain => "plain",
+            For::Fonts => "fonts",
+            For::Office => "office",
+        }
+    }
+
+    /// The most memory it may have.
+    fn memory(self) -> u64 {
+        match self {
+            // three million cells take 1.2 GB, and a sheet can have a
+            // million rows
+            For::Office => 16 << 30,
+            _ => nex_cell::MEMORY,
+        }
+    }
+}
+
 /// The longest a picture may take, and a PDF to be opened.
 const LIMIT: Duration = Duration::from_secs(30);
 /// How long the process for pictures stays for the next one.
@@ -27,7 +58,7 @@ const TURNS: usize = 4;
 /// How often the reader of one PDF may fail before no new one is started.
 const FAULTS: u32 = 4;
 /// Objects can lie deep in each other.
-const STACK: usize = 32 << 20;
+pub(super) const STACK: usize = 32 << 20;
 /// The longest message and the most bytes that are taken from the process.
 const MESSAGE: u32 = 256 << 20;
 const BYTES: u64 = 2 << 30;
@@ -78,16 +109,20 @@ pub fn run_if_asked() -> Option<i32> {
     if args.next()? != ARGUMENT {
         return None;
     }
-    Some(serve(args.next().is_some_and(|a| a == WITH_FONTS)))
+    let what = args.next();
+    let what = For::ALL
+        .into_iter()
+        .find(|w| what.as_ref().is_some_and(|a| a == w.name()));
+    Some(what.map_or(1, serve))
 }
 
-pub(super) fn serve(fonts: bool) -> i32 {
-    if fonts {
+pub(super) fn serve(what: For) -> i32 {
+    if what == For::Fonts {
         crate::md_images::load_fonts();
     } else {
         super::picture::no_fonts();
     }
-    if nex_cell::shut().is_err() {
+    if nex_cell::shut(what.memory()).is_err() {
         return 1;
     }
     let shelf = Arc::new(Shelf::default());
@@ -135,7 +170,51 @@ static REFUSED: Mutex<Option<(Instant, String)>> = Mutex::new(None);
 /// Whether files are read in the process. (The tests' program is not
 /// NotepadEX: those that are about the process ask for it.)
 pub fn apart() -> bool {
-    !cfg!(test) && !HERE.load(Ordering::Relaxed)
+    #[cfg(test)]
+    if !Apart::is_on() {
+        return false;
+    }
+    !HERE.load(Ordering::Relaxed)
+}
+
+/// While a test holds this, its thread reads files in the process.
+#[cfg(test)]
+pub struct Apart(());
+
+#[cfg(test)]
+thread_local!(static APART: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+/// The same for all threads, see [`refuse_for_tests`].
+#[cfg(test)]
+static ALL_APART: AtomicBool = AtomicBool::new(false);
+
+#[cfg(test)]
+impl Apart {
+    pub fn on() -> Apart {
+        APART.set(true);
+        Apart(())
+    }
+
+    fn is_on() -> bool {
+        APART.get() || ALL_APART.load(Ordering::Relaxed)
+    }
+}
+
+#[cfg(test)]
+impl Drop for Apart {
+    fn drop(&mut self) {
+        APART.set(false);
+    }
+}
+
+/// Goes on as on a system that refuses the process. Only for a test with a
+/// program of its own.
+#[cfg(test)]
+pub fn refuse_for_tests() {
+    ALL_APART.store(true, Ordering::Relaxed);
+    *lock(&REFUSED) = Some((
+        Instant::now(),
+        "NotepadEX reads it only in a protected process, and it was refused".into(),
+    ));
 }
 
 pub fn refused() -> bool {
@@ -182,33 +261,32 @@ struct Link {
     next: AtomicU32,
 }
 
-fn start_cell(fonts: bool) -> Result<Cell, String> {
+fn start_cell(what: For) -> Result<Cell, String> {
     let program = std::env::current_exe().map_err(|e| e.to_string())?;
-    let kind = if fonts { WITH_FONTS } else { PLAIN };
     // the tests' program is the test harness
     #[cfg(test)]
     let args = {
-        let test = match fonts {
-            true => "apart::tests::process_with_fonts",
-            false => "apart::tests::process",
+        let test = match what {
+            For::Plain => "apart::tests::process",
+            For::Fonts => "apart::tests::process_with_fonts",
+            For::Office => "apart::tests::process_for_office",
         };
-        let _ = kind;
         [test, "--exact", "--ignored", "--nocapture"]
     };
     #[cfg(not(test))]
-    let args = [ARGUMENT, kind];
-    Cell::start(&program, &args)
+    let args = [ARGUMENT, what.name()];
+    Cell::start(&program, &args, what.memory())
 }
 
 impl Link {
-    fn start(fonts: bool) -> Result<Arc<Link>, String> {
+    fn start(what: For) -> Result<Arc<Link>, String> {
         // not again for every picture of a page
         if let Some((when, why)) = &*lock(&REFUSED) {
             if when.elapsed() < IDLE {
                 return Err(why.clone());
             }
         }
-        let mut cell = match start_cell(fonts) {
+        let mut cell = match start_cell(what) {
             Ok(cell) => cell,
             Err(e) => {
                 let why = format!("NotepadEX reads it only in a protected process, and {e}");
@@ -296,6 +374,13 @@ type Shared = Mutex<Option<(Arc<Link>, Instant)>>;
 /// The processes without and with fonts.
 static SHARED: [Shared; 2] = [const { Mutex::new(None) }; 2];
 
+fn pictures(fonts: bool) -> For {
+    match fonts {
+        true => For::Fonts,
+        false => For::Plain,
+    }
+}
+
 /// The process that reads pictures, started when there is none.
 fn shared(fonts: bool) -> Result<Arc<Link>, String> {
     let mut place = lock(&SHARED[usize::from(fonts)]);
@@ -304,7 +389,7 @@ fn shared(fonts: bool) -> Result<Arc<Link>, String> {
         return Ok(link.clone());
     }
     *place = None;
-    let link = Link::start(fonts)?;
+    let link = Link::start(pictures(fonts))?;
     *place = Some((link.clone(), Instant::now()));
     let this = Arc::downgrade(&link);
     std::thread::spawn(move || retire(fonts, this));
@@ -358,7 +443,7 @@ pub(super) fn about_picture(ask: Ask, bytes: &[u8]) -> Reply {
     let read = |fonts: bool| -> Reply {
         match shared(fonts)?.ask(&ask, &bytes, LIMIT) {
             // another picture may have ended it: once more, alone
-            Err(Fault::Gone) => Link::start(fonts)?.ask(&ask, &bytes, LIMIT),
+            Err(Fault::Gone) => Link::start(pictures(fonts))?.ask(&ask, &bytes, LIMIT),
             done => done,
         }
         .map_err(Fault::text)
@@ -367,6 +452,16 @@ pub(super) fn about_picture(ask: Ask, bytes: &[u8]) -> Reply {
         (Answer::NeedsFonts, _) => read(true),
         done => Ok(done),
     }
+}
+
+// ----- office files --------------------------------------------------------------
+
+/// Asks a process that is started for this question alone: what one file did
+/// to its reader must not reach what is written into another.
+pub(super) fn alone(ask: &Ask, bytes: &Arc<Vec<u8>>, limit: Duration) -> Reply {
+    Link::start(For::Office)?
+        .ask(ask, bytes, limit)
+        .map_err(Fault::text)
 }
 
 // ----- PDFs --------------------------------------------------------------------
@@ -389,7 +484,7 @@ impl PdfLink {
         if self.faults.load(Ordering::Relaxed) >= FAULTS {
             return Err(Fault::Gone.text());
         }
-        let link = Link::start(false)?;
+        let link = Link::start(For::Plain)?;
         *place = Some((link.clone(), HashSet::new()));
         Ok(link)
     }
