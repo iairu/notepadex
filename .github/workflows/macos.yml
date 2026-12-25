@@ -163,8 +163,9 @@ jobs:
             fi
           done
 
-  # notepadex.com reads the releases from GitHub when it is built, so a new
-  # build puts the packages on its pages.
+  # notepadex.com reads the releases from GitHub when it is built, and offers
+  # one only once these packages are there (website/releases.mjs): this is what
+  # puts a new release on it.
   website:
     name: Publish notepadex.com
     needs: add
@@ -172,3 +173,43 @@ jobs:
     permissions:
       contents: write
     uses: ./.github/workflows/website.yml
+
+  # Until the packages are there, notepadex.com offers the release before. Nobody
+  # gets a mail about a failed run that a workflow started, so an issue says it.
+  # The run that adds them closes it.
+  report:
+    name: Say when they are missing
+    needs: [check, macos, add]
+    if: always() && needs.check.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          ADDED: ${{ needs.add.result == 'success' }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="The macOS packages of $TAG are missing"
+          api="repos/$GITHUB_REPOSITORY/issues"
+          number=$(gh api "$api?state=open&creator=github-actions%5Bbot%5D&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ "$ADDED" = true ]; then
+            if [ -n "$number" ]; then
+              gh api "$api/$number/comments" -f body="They are there now: $RUN" --silent
+              gh api -X PATCH "$api/$number" -f state=closed --silent
+            fi
+            exit 0
+          fi
+          body="The macOS packages of $TAG were not built or not added: $RUN
+
+          Windows and Linux have the release. notepadex.com goes on offering the release before, until the packages are there or a newer release has them.
+
+          To try again: Actions > macOS packages of a release > Run workflow, with the branch main and the release $TAG. When no Mac was free, choose an Intel one."
+          if [ -n "$number" ]; then
+            gh api "$api/$number/comments" -f body="$body" --silent
+          else
+            gh api "$api" -f title="$title" -f body="$body" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --silent
+          fi

@@ -9,7 +9,7 @@
 # service worker of static/app/ with the build.
 #
 # The production build on Vercel does not compile anything: it takes the web app
-# of the newest release, which the Release workflow made with this same script.
+# of the release it offers, which the Release workflow made with this same script.
 # Compiling it with full link-time optimization needs more than the 8 GB of
 # Vercel's build machine. Previews are compiled there, with less optimization.
 #
@@ -30,12 +30,18 @@ if [ ! -f "$out/index.html" ]; then
 fi
 
 # ----- the released web app (production on Vercel) ------------------------------
-# Puts the web app of the newest release into dist/app/. The version comes from
-# the address that /releases/latest redirects to, which has no request limit.
+# Puts the web app of the release that the website offers (build.mjs) into
+# dist/app/. When build.mjs did not reach GitHub, that is the newest one: its
+# version comes from the address that /releases/latest redirects to, which has
+# no request limit.
 released_app() {
   local releases=https://github.com/iairu/notepadex/releases tag name tmp
-  tag="$(curl -sSfL --retry 5 -o /dev/null -w '%{url_effective}' "$releases/latest")" || return 1
-  tag="${tag##*/}"
+  if [ -s "$here/dist/downloads/latest/version.txt" ]; then
+    tag="v$(cat "$here/dist/downloads/latest/version.txt")"
+  else
+    tag="$(curl -sSfL --retry 5 -o /dev/null -w '%{url_effective}' "$releases/latest")" || return 1
+    tag="${tag##*/}"
+  fi
   case "$tag" in v[0-9]*) ;; *) echo "build-app.sh: no release found" >&2; return 1 ;; esac
   name="NotepadEX-${tag#v}-web"
   tmp="$(mktemp -d)"
