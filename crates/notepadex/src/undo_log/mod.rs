@@ -10,7 +10,9 @@
 //!
 //! * what takes back the changes of a file is there before the file is
 //!   changed, so that a crash at any point leaves a way back;
-//! * a frame cut short is the last one, and its file was not changed yet.
+//! * a frame cut short is the last one, and its file was not changed yet;
+//! * it is flushed to the disk before the file is changed ([`Log::flush`]),
+//!   so a power cut is no different.
 //!
 //! The window that made a replacement holds its file locked. The next start
 //! takes over the files nobody holds. They are removed once undone, when
@@ -74,6 +76,8 @@ struct State {
     /// Why something could not be kept.
     failed: Option<String>,
     removed: bool,
+    /// How many records were added.
+    added: u64,
 }
 
 pub struct Log {
@@ -81,6 +85,8 @@ pub struct Log {
     /// Documents that are in no file are kept too.
     untitled: bool,
     state: Mutex<State>,
+    /// How many of the records are on the disk.
+    flushed: Mutex<u64>,
 }
 
 fn folder() -> PathBuf {
@@ -156,7 +162,9 @@ impl Log {
                 head,
                 failed: None,
                 removed: false,
+                added: 0,
             }),
+            flushed: Mutex::new(0),
         }
     }
 
@@ -189,6 +197,27 @@ impl Log {
             }
         }
         write(&mut s, &Record::File(undo.number(), undo));
+    }
+
+    /// Waits until the disk has all that was added. When several threads
+    /// wait, one flush is enough for all of them.
+    pub fn flush(&self) {
+        let wanted = self.state().added;
+        let mut flushed = self.flushed.lock().unwrap_or_else(|e| e.into_inner());
+        if *flushed >= wanted {
+            return;
+        }
+        let (file, added) = {
+            let s = self.state();
+            (s.open.as_ref().map(|o| o.file.try_clone()), s.added)
+        };
+        match file
+            .transpose()
+            .and_then(|f| f.map_or(Ok(()), |f| f.sync_data()))
+        {
+            Ok(()) => *flushed = added,
+            Err(e) => self.state().failed = Some(e.to_string()),
+        }
     }
 
     pub fn not_changed(&self, number: u64) {
@@ -229,6 +258,7 @@ impl Log {
 
 fn write(s: &mut State, record: &Record<&Undo>) {
     let Some(open) = &mut s.open else { return };
+    s.added += 1;
     if let Err(e) = open.add(record) {
         s.failed = Some(e.to_string());
     }
@@ -259,7 +289,7 @@ pub fn take_over() -> (Vec<Found>, bool) {
     take_over_in(&folder())
 }
 
-fn take_over_in(folder: &Path) -> (Vec<Found>, bool) {
+pub(crate) fn take_over_in(folder: &Path) -> (Vec<Found>, bool) {
     let (mut found, mut held) = (Vec::new(), false);
     for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
         let path = entry.path();

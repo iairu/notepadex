@@ -16,7 +16,7 @@ pub(crate) struct Watch {
 
 #[cfg(not(windows))]
 impl Watch {
-    pub fn new(cmd: &mut Command) -> Watch {
+    pub fn new(cmd: &mut Command, _limited: bool) -> Watch {
         cmd.env("JPY_PARENT_PID", std::process::id().to_string());
         // a group of its own: Ctrl+C in the terminal NotepadEX was started
         // from is not for it, and its own programs are interrupted with it
@@ -56,7 +56,15 @@ fn signal_group(signal: i32, pid: u32) -> bool {
 
 #[cfg(windows)]
 impl Watch {
-    pub fn new(cmd: &mut Command) -> Watch {
+    /// A `limited` one runs as another user of Windows, through a program
+    /// that hands no handles on: it cannot be interrupted this way.
+    pub fn new(cmd: &mut Command, limited: bool) -> Watch {
+        if limited {
+            return Watch {
+                interrupt: None,
+                parent: None,
+            };
+        }
         use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
         use windows_sys::Win32::Foundation::{DuplicateHandle, DUPLICATE_SAME_ACCESS, HANDLE};
         use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;

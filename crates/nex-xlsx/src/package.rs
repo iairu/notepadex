@@ -2,6 +2,7 @@
 
 use crate::style::Styles;
 use roxmltree::{Document, Node};
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::io::{Cursor, Read, Write};
 use zip::write::SimpleFileOptions;
@@ -13,7 +14,7 @@ const MAX_PART: u64 = 1 << 30;
 const RELATIONS: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const STRICT_RELATIONS: &str = "http://purl.oclc.org/ooxml/officeDocument/relationships";
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SheetInfo {
     pub name: String,
     pub hidden: bool,
@@ -21,11 +22,40 @@ pub struct SheetInfo {
     pub(crate) part: Option<String>,
 }
 
+/// The sheets of a workbook.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct About {
+    pub sheets: Vec<SheetInfo>,
+    /// The sheet Excel shows first.
+    pub active: usize,
+    /// Whether the days are counted from 1904.
+    pub date1904: bool,
+}
+
+impl About {
+    /// Whether the sheet `i` is there and has cells.
+    pub fn has_cells(&self, i: usize) -> bool {
+        self.sheets.get(i).is_some_and(|s| s.part.is_some())
+    }
+
+    /// The sheets that have cells and can be seen: their numbers.
+    pub fn visible(&self) -> Vec<usize> {
+        (0..self.sheets.len())
+            .filter(|i| self.has_cells(*i))
+            .filter(|i| !self.sheets[*i].hidden || *i == self.active)
+            .collect()
+    }
+
+    pub fn position(&self, name: &str) -> Option<usize> {
+        let found = self.sheets.iter().position(|s| s.name == name)?;
+        self.has_cells(found).then_some(found)
+    }
+}
+
 /// An opened workbook.
 pub struct Book {
     pub(crate) bytes: Vec<u8>,
-    sheets: Vec<SheetInfo>,
-    active: usize,
+    about: About,
     pub(crate) date1904: bool,
     pub(crate) workbook: String,
     pub(crate) relations: HashMap<String, Relation>,
@@ -234,8 +264,11 @@ impl Book {
         drop(doc);
         Ok(Book {
             bytes,
-            sheets,
-            active,
+            about: About {
+                sheets,
+                active,
+                date1904,
+            },
             date1904,
             workbook,
             relations,
@@ -244,31 +277,13 @@ impl Book {
         })
     }
 
+    /// What is known without reading a sheet.
+    pub fn about(&self) -> &About {
+        &self.about
+    }
+
     pub fn sheets(&self) -> &[SheetInfo] {
-        &self.sheets
-    }
-
-    /// Whether the days are counted from 1904.
-    pub fn date1904(&self) -> bool {
-        self.date1904
-    }
-
-    /// The sheet Excel shows first.
-    pub fn active(&self) -> usize {
-        self.active
-    }
-
-    /// The sheets that have cells and can be seen: their numbers.
-    pub fn visible(&self) -> Vec<usize> {
-        (0..self.sheets.len())
-            .filter(|i| self.sheets[*i].part.is_some())
-            .filter(|i| !self.sheets[*i].hidden || *i == self.active)
-            .collect()
-    }
-
-    pub fn position(&self, name: &str) -> Option<usize> {
-        let found = self.sheets.iter().position(|s| s.name == name)?;
-        self.sheets[found].part.as_ref().map(|_| found)
+        &self.about.sheets
     }
 
     /// The file as it was opened.

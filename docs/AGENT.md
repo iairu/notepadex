@@ -147,7 +147,23 @@ What it does not do:
 - An agent cannot use your SSH keys, so `git push` over SSH fails inside it. Push from NotepadEX or a terminal.
 - Codex has a sandbox of its own for the commands it runs, which may not start inside another one. If its commands fail, let Codex out in File > Program Access; its own sandbox then still applies.
 - An agent's sign-in in a terminal runs outside the fence. If another sign-in cannot open the browser, sign in with the agent's own command in a terminal.
-- Terminals and notebooks are not fenced in (tasks, tests, formatters and the debugger have [Restricted Mode](TESTS.md#restricted-mode)), nor are programs on servers, in WSL and in dev containers.
+- Terminals, notebooks, tasks, tests, formatters and the debugger have a fence of their own, [Restricted Mode](TESTS.md#restricted-mode). Programs on servers, in WSL and in dev containers are not fenced in.
+
+### Notepad++ plugins
+
+On Windows the fence also holds Notepad++ plugins that run in a process of their own. It is off for the plugins that were there when limits came, and for those first loaded before **Set Up** was pressed. A plugin that is new after that is limited, unless `NEEDS_MORE` in `crates/notepadex/src/npp/limit.rs` names it. The names of the plugins met so far are in `plugins/.notepadex-met` of this computer's settings folder. Tick or clear a plugin's box in File > Program Access and start NotepadEX again.
+
+A limited plugin opens:
+
+- the folders of the workspace, as they were when NotepadEX started (for changing too)
+- the `plugins` folder (read only) and its `Config` folder, which all plugins share
+- NotepadEX's program folder, the system, temporary files and the folders allowed in Program Access
+
+It gets no keys or passwords from the environment. NotepadEX opens and saves files for plugins (`NPPM_DOOPEN`, `NPPM_LOADSESSION`, `NPPM_SAVECURRENTFILEAS` and the session messages), so for a limited one it asks you first when the file is outside of these folders and not open already.
+
+With **Only these sites**, the proxy described below is also given to WinINet, through a small proxy in the plugin's process that adds the password. Plugins with libcurl use the variables. Others, WinHTTP among them, cannot connect.
+
+What it does not do: a plugin runs on your desktop, has the text of every open document, and can send keys and menu commands to NotepadEX. So the fence is no wall for one that is made to do harm. While NotepadEX runs as administrator a limited plugin does not start, because Windows keeps windows of programs with fewer rights apart. Other plugins run as before.
 
 ## Where programs may connect
 
@@ -164,7 +180,7 @@ When you choose **Only these sites**, the list starts with the sites the program
 
 When a limited program asks for another site, it is blocked and NotepadEX offers to allow that site.
 
-**File > Program Connections** is the log: which program connected to which site, how often, when, how much it sent and received, and what was blocked. It has the names of sites and their ports, not the addresses of pages and not what was sent. It is `connections.jsonl` in this computer's settings folder (about 2 MB at most, then the oldest go) and is not synced. **Clear Log** deletes it, and "Keep a log of connections" in Program Access turns it off for programs that may connect to any site.
+**File > Program Connections** is the log: which program, or code of a project in Restricted Mode, connected to which site, how often, when, how much it sent and received, and what was blocked. It has the names of sites and their ports, not the addresses of pages and not what was sent. It is `connections.jsonl` in this computer's settings folder (about 2 MB at most, then the oldest go) and is not synced. **Clear Log** deletes it, and "Keep a log of connections" in Program Access turns it off for programs that may connect to any site.
 
 How it works: NotepadEX is a proxy for these programs, on this computer only, with a password for each of them. They learn of it from the usual variables (`HTTPS_PROXY`, `HTTP_PROXY`, `NODE_USE_ENV_PROXY`). Encrypted connections stay encrypted; NotepadEX sees the name of the site. When NotepadEX itself was started with `HTTPS_PROXY` or `HTTP_PROXY`, it connects through that proxy. (A SOCKS proxy is left to the programs. They cannot be limited then.) For a limited program the system closes every other way:
 

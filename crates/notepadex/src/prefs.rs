@@ -471,6 +471,8 @@ pub struct State {
     pub huge: Option<std::path::PathBuf>,
     /// The file the user agreed to open.
     pub huge_ok: Option<std::path::PathBuf>,
+    /// Office files waiting for "Continue Without Protection".
+    pub unprotected: crate::apart::office::Unprotected,
     /// The cloud folder last written to the cloud choice (None inside:
     /// no cloud); None until the page was first looked at.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -502,6 +504,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
     }
     huge_file_question(app, ctx);
+    crate::apart::office::question(app, ctx);
     restore_panels(app);
     #[cfg(not(target_arch = "wasm32"))]
     store_cloud_choice(app);

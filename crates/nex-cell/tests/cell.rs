@@ -1,7 +1,7 @@
 //! Starts this very file again as a process in a cell, which then tries what
 //! it must not be able to do.
 
-use nex_cell::Cell;
+use nex_cell::{Cell, MEMORY};
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream, UdpSocket};
 use std::time::Duration;
@@ -21,7 +21,7 @@ fn main() {
     let letter_box = letters.local_addr().unwrap().port();
 
     let exe = std::env::current_exe().unwrap();
-    let mut cell = Cell::start(&exe, &[INSIDE]).unwrap();
+    let mut cell = Cell::start(&exe, &[INSIDE], MEMORY).unwrap();
     let (mut to, from) = cell.pipes().unwrap();
     let mut from = BufReader::new(from);
     let mut ask = |question: String| {
@@ -70,8 +70,8 @@ fn main() {
     std::fs::remove_file(&secret).unwrap();
 
     // a process that does not shut itself in is not used
-    assert!(Cell::start(&exe, &[INSIDE, "open"]).is_err());
-    assert!(Cell::start(&exe.with_extension("gone"), &[]).is_err());
+    assert!(Cell::start(&exe, &[INSIDE, "open"], MEMORY).is_err());
+    assert!(Cell::start(&exe.with_extension("gone"), &[], MEMORY).is_err());
     println!("test result: ok");
 }
 
@@ -80,7 +80,7 @@ fn inside() {
         println!("not shut");
         return;
     }
-    nex_cell::shut().unwrap();
+    nex_cell::shut(MEMORY).unwrap();
     for line in std::io::stdin().lines() {
         let line = line.unwrap();
         let (what, with) = line.split_once(' ').unwrap_or((&line, ""));

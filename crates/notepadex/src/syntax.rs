@@ -241,22 +241,24 @@ impl Tab {
     }
 
     /// The highlights of `range` (bytes of the document), from its first
-    /// part when it is `large`.
+    /// part when it is `large`. Without `wait` a long injection has none
+    /// until it is parsed.
     fn spans(
         &mut self,
         registry: &mut Registry,
         large: bool,
         range: Range<usize>,
         keep: &dyn Fn(u32) -> bool,
+        wait: bool,
     ) -> Vec<nex_syntax::Span> {
         if !large {
-            return self.parser.highlights(registry, range, keep);
+            return self.parser.highlights(registry, range, keep, wait);
         }
         let Some(Part { window, parser, .. }) = self.parts.first_mut() else {
             return Vec::new();
         };
         let inside = window.inside(range.start)..window.inside(range.end);
-        let mut spans = parser.highlights(registry, inside, keep);
+        let mut spans = parser.highlights(registry, inside, keep, wait);
         for s in &mut spans {
             (s.start, s.end) = (window.outside(s.start), window.outside(s.end));
         }
@@ -378,8 +380,10 @@ impl Parser {
         registry: &mut Registry,
         range: std::ops::Range<usize>,
         keep: &dyn Fn(u32) -> bool,
+        wait: bool,
     ) -> Vec<nex_syntax::Span> {
         match self {
+            Parser::Tree { doc, .. } if !wait => doc.highlights_soon(registry, range, keep).0,
             Parser::Tree { doc, .. } => doc.highlights(registry, range, keep),
             Parser::Lexer(doc) => doc.highlights(registry, range, keep),
         }
@@ -537,6 +541,10 @@ pub struct Syntax {
     pub enabled: bool,
     /// [`MAX_BYTES`]; less in the tests.
     limit: usize,
+    /// Long injections are waited for too in
+    /// [`capture_ranges`](Self::capture_ranges): a command reads all of
+    /// the text.
+    pub patient: bool,
     registry: Registry,
     tabs: HashMap<u64, Tab>,
     /// Style key to how it is drawn; `None` inside: not drawn.
@@ -575,6 +583,7 @@ impl Syntax {
         Syntax {
             enabled: true,
             limit: MAX_BYTES,
+            patient: false,
             registry: Registry::new(),
             tabs: HashMap::new(),
             palette: Vec::new(),
@@ -971,7 +980,7 @@ impl Syntax {
         };
         let mut spans = Vec::new();
         for r in stretches {
-            spans.extend(tab.spans(&mut self.registry, large, r, &keep));
+            spans.extend(tab.spans(&mut self.registry, large, r, &keep, true));
         }
         self.resolve(extension_theme);
         self.runs(doc, &spans, first, last)
@@ -1047,7 +1056,7 @@ impl Syntax {
         let palette = &self.palette;
         let keep = |k: u32| !matches!(palette.get(k as usize), Some(None));
         let tab = self.tabs.get_mut(&tab_id).expect("just made");
-        let spans = tab.spans(&mut self.registry, true, start..end, &keep);
+        let spans = tab.spans(&mut self.registry, true, start..end, &keep, false);
         self.resolve(extension_theme);
         self.runs(doc, &spans, first, last)
     }
@@ -1120,6 +1129,18 @@ impl Syntax {
         true
     }
 
+    /// A number that changes when more of tab `tab_id` was parsed:
+    /// [`capture_ranges`](Self::capture_ranges) then has more to tell.
+    pub fn trees(&mut self, tab_id: u64) -> u64 {
+        match self.tabs.get_mut(&tab_id).map(|t| &mut t.parser) {
+            Some(Parser::Tree { doc, .. }) => {
+                doc.poll();
+                doc.trees()
+            }
+            _ => 0,
+        }
+    }
+
     /// The char ranges of lines `first..last` that a highlight name
     /// matching `wanted` covers ("comment", "string"...), one list a line,
     /// for the spell checker. Lines longer than [`LONG_LINE`] have none.
@@ -1158,7 +1179,7 @@ impl Syntax {
         let tab = self.tabs.get_mut(&tab_id)?;
         let mut spans = Vec::new();
         for r in stretches(doc, first, last, &|_| 0..0) {
-            spans.extend(tab.spans(&mut self.registry, large, r, &|_| true));
+            spans.extend(tab.spans(&mut self.registry, large, r, &|_| true, self.patient));
         }
         let mut out = Vec::with_capacity(last - first);
         let mut si = 0;
@@ -1359,7 +1380,7 @@ impl Syntax {
             Some(Some(p)) => p.is_some(),
             _ => true,
         };
-        let spans = tab.spans(&mut self.registry, true, range, &keep);
+        let spans = tab.spans(&mut self.registry, true, range, &keep, true);
         self.resolve(extension_theme);
         let paint =
             |s: nex_syntax::Span| Some((s.start..s.end, (*self.palette.get(s.key as usize)?)??));

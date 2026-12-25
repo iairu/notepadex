@@ -40,7 +40,7 @@ struct Row {
 }
 
 #[cfg(any(target_arch = "wasm32", feature = "registry"))]
-type Job = std::sync::mpsc::Receiver<Result<Option<Vec<nex_ext::registry::Entry>>, String>>;
+type Job = std::sync::mpsc::Receiver<Result<Vec<nex_ext::registry::Entry>, String>>;
 
 #[derive(Default)]
 pub struct PluginsAdmin {
@@ -50,7 +50,7 @@ pub struct PluginsAdmin {
     #[cfg(any(target_arch = "wasm32", feature = "registry"))]
     job: Option<Job>,
     /// The Zed Extensions Manager installs what was chosen here.
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(any(target_arch = "wasm32", feature = "registry"))]
     installing: bool,
     /// What is going on, or went wrong, for the box below the list.
     status: Option<String>,
@@ -359,7 +359,7 @@ fn fetch(app: &mut App, ctx: &egui::Context) {
         let (tx, rx) = std::sync::mpsc::channel();
         let ctx = ctx.clone();
         crate::extensions::find("", None, move |list| {
-            let _ = tx.send(list.map(Some));
+            let _ = tx.send(list);
             ctx.request_repaint();
         });
         app.plugins_admin.job = Some(rx);
@@ -376,27 +376,19 @@ fn fetch(app: &mut App, ctx: &egui::Context) {
     }
 }
 
-/// Runs `work` (an install or an update) off the UI thread; the list is
-/// read again when it is done.
-#[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
-fn start(
-    app: &mut App,
-    ctx: &egui::Context,
-    what: String,
-    work: impl FnOnce() -> Result<(), String> + Send + 'static,
-) {
-    let (tx, rx) = std::sync::mpsc::channel();
-    let ctx = ctx.clone();
-    std::thread::spawn(move || {
-        let _ = tx.send(work().map(|_| None));
-        ctx.request_repaint();
-    });
-    app.plugins_admin.job = Some(rx);
-    app.plugins_admin.status = Some(what);
+impl PluginsAdmin {
+    /// An extension was updated in a window of its own: the lists are read
+    /// again.
+    pub fn extensions_changed(&mut self) {
+        #[cfg(any(target_arch = "wasm32", feature = "registry"))]
+        {
+            self.installing = true;
+        }
+    }
 }
 
 fn poll(app: &mut App) -> bool {
-    #[cfg(target_arch = "wasm32")]
+    #[cfg(any(target_arch = "wasm32", feature = "registry"))]
     if app.plugins_admin.installing {
         let Some(said) = crate::extensions::finished(app) else {
             return false;
@@ -415,13 +407,9 @@ fn poll(app: &mut App) -> bool {
         };
         app.plugins_admin.job = None;
         match done {
-            Ok(Some(list)) => {
+            Ok(list) => {
                 app.plugins_admin.list = Some(list);
                 app.plugins_admin.status = None;
-            }
-            Ok(None) => {
-                app.extensions.store.reload();
-                app.plugins_admin.status = Some("Done.".into());
             }
             Err(e) => app.plugins_admin.status = Some(e),
         }
@@ -843,24 +831,12 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
             }
         }
         Some("IDC_PLUGINADM_INSTALL" | "IDC_PLUGINADM_UPDATE") if !ids.is_empty() => {
-            #[cfg(target_arch = "wasm32")]
+            #[cfg(any(target_arch = "wasm32", feature = "registry"))]
             if !app.plugins_admin.installing {
                 let wanted = ids.iter().map(|id| (id.clone(), id.clone())).collect();
                 crate::extensions::install_all(app, ctx, wanted);
                 app.plugins_admin.installing = true;
                 app.plugins_admin.status = Some("Installing...".into());
-            }
-            #[cfg(all(not(target_arch = "wasm32"), feature = "registry"))]
-            {
-                let root = app.extensions.store.root.clone();
-                let ids = ids.clone();
-                start(app, ctx, "Installing...".into(), move || {
-                    let mut store = nex_ext::Store::open(root);
-                    for id in &ids {
-                        nex_ext::registry::install(&mut store, id)?;
-                    }
-                    Ok(())
-                });
             }
             s.multi.insert(LIST.into(), Default::default());
             refill = true;
@@ -896,7 +872,7 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
             for dll in npp_ids.iter().filter_map(|f| npp_dll(f)) {
                 app.plugins_admin.status = Some(match npp_set_apart(&dll, b == APART) {
                     Ok(()) if b == APART => "From the next start on, a crash of this plugin does not close NotepadEX. If the plugin then misses something, choose Run Inside again.".into(),
-                    Ok(()) => "From the next start on, this plugin runs inside NotepadEX. A crash of it closes NotepadEX, too.".into(),
+                    Ok(()) => "From the next start on, this plugin runs inside NotepadEX. A crash of it closes NotepadEX, too, and File > Program Access cannot limit it.".into(),
                     Err(e) => e.to_string(),
                 });
             }

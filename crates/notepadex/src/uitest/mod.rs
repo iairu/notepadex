@@ -22,6 +22,8 @@
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
+//! - `extensions` updates a Zed extension from a stand-in for the registry,
+//!   and goes back.
 //! - `fields` edits input fields with the keyboard, the document behind them
 //!   left alone.
 //! - `folders` syncs a folder with another device, through a Dropbox in memory.
@@ -93,6 +95,7 @@ mod diagram;
 mod dialogs;
 mod docs;
 mod driver;
+mod extensions;
 mod fields;
 mod find_files;
 mod folders;
@@ -106,6 +109,7 @@ mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
 mod live_markdown;
+mod live_page;
 mod macros;
 mod many;
 mod master_password;
@@ -116,7 +120,10 @@ mod note_links;
 mod notes_media;
 mod offline;
 mod pdf;
+mod plugin_access;
 mod plugin_popups;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod power_cuts;
 mod profiler;
 mod project;
 mod python_env;
@@ -159,6 +166,11 @@ pub fn ran(id: i32) {
 /// Called before `bytes` are written into the file `path`, from any thread.
 pub fn writes(path: &std::path::Path, bytes: &[u8]) {
     robot::writes(path, bytes);
+}
+
+/// Called before the session is stored as `app` is now.
+pub fn stores(app: &crate::app::App) {
+    robot::stores(app);
 }
 
 /// Whether this process runs an interface test.

@@ -21,7 +21,7 @@ fn venv(dir: &Path) -> bool {
 }
 
 /// Frames until `ok`.
-fn until(ui: &mut Ui, what: &str, mut ok: impl FnMut(&mut Ui) -> bool) {
+pub(super) fn until(ui: &mut Ui, what: &str, mut ok: impl FnMut(&mut Ui) -> bool) {
     let end = Instant::now() + Duration::from_secs(30);
     while !ok(ui) {
         assert!(Instant::now() < end, "never: {what}");
@@ -34,7 +34,7 @@ fn status(ui: &mut Ui) -> String {
     crate::python_env::status_text(ui.app()).unwrap_or_default()
 }
 
-fn notebook(dir: &Path, cells: &[&str]) -> PathBuf {
+pub(super) fn notebook(dir: &Path, cells: &[&str]) -> PathBuf {
     let cell = |s: &&str| {
         serde_json::json!({
             "cell_type": "code", "execution_count": null, "metadata": {},
@@ -56,7 +56,7 @@ fn notebook(dir: &Path, cells: &[&str]) -> PathBuf {
 
 /// Runs the cell at the start of line `line`, and gives the notebook's
 /// file once `expect` is in it.
-fn run_cell(ui: &mut Ui, line: usize, expect: &str) -> serde_json::Value {
+pub(super) fn run_cell(ui: &mut Ui, line: usize, expect: &str) -> serde_json::Value {
     let doc = &mut ui.app().tabs[0].doc;
     let at = doc.line_start(line);
     doc.set_caret(at, false);

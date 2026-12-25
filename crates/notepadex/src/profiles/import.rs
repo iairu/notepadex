@@ -476,7 +476,9 @@ fn import(app: &mut App, ctx: &egui::Context, s: &State) -> std::io::Result<()> 
     }
     if s.extensions && p.owns(Part::Extensions) {
         let missing = i.bundle.missing_extensions(app);
-        let missing = missing.into_iter().map(|e| (e.id, e.name)).collect();
+        let missing: Vec<_> = missing.into_iter().map(|e| (e.id, e.name)).collect();
+        // where their progress is shown
+        app.extensions.window_open |= !missing.is_empty() && !crate::platform::IS_WEB;
         crate::extensions::install_all(app, ctx, missing);
     }
     Ok(())
