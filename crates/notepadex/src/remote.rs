@@ -683,6 +683,11 @@ impl Tree {
         Ok((files, texts))
     }
 
+    /// The files under the folder that the filters keep (their stand-ins).
+    pub fn files(&self) -> Result<Vec<PathBuf>, String> {
+        Ok(self.list()?.iter().map(|r| self.local(r)).collect())
+    }
+
     /// The files under the folder that the filters keep: paths from it,
     /// `/` between names, sorted.
     fn list(&self) -> Result<Vec<String>, String> {

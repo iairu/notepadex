@@ -7157,6 +7157,7 @@ dependencies = [
  "base64 0.23.1",
  "libc",
  "portable-pty",
+ "serde",
  "serde_json",
  "sha2 0.11.3",
  "web-time",
@@ -7425,9 +7426,12 @@ dependencies = [
 name = "nex-syntax"
 version = "0.6.0"
 dependencies = [
+ "cc",
  "js-sys",
  "nex-core",
+ "nex-tables",
  "roxmltree",
+ "serde_json",
  "streaming-iterator",
  "tree-sitter",
  "tree-sitter-ada",
@@ -7510,6 +7514,29 @@ dependencies = [
  "tree-sitter-zig",
  "wasm-bindgen",
  "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "nex-tables"
+version = "0.6.0"
+dependencies = [
+ "miniz_oxide 0.9.1",
+]
+
+[[package]]
+name = "nex-terminal"
+version = "0.6.0"
+dependencies = [
+ "getrandom 0.4.4",
+ "libc",
+ "nex-fence",
+ "portable-pty",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "vt100",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -7658,6 +7685,7 @@ dependencies = [
  "nex-spell",
  "nex-sync",
  "nex-syntax",
+ "nex-terminal",
  "nex-umlet",
  "nex-voice",
  "nex-xlsx",
