@@ -4,6 +4,7 @@
 
 use nex_core::ssh::{local_of, Server};
 use nex_ext_host::dap::{AdapterStart, Command, Session, SessionStart, SourceBreakpoint, Update};
+use nex_fence::Limits;
 use serde_json::json;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
@@ -28,20 +29,32 @@ fn setup() -> &'static Path {
         // -d <distro> -e <program and arguments>
         let wsl = "#!/bin/sh\n[ \"$1 $3\" = '-d -e' ] || exit 9\nshift 3\nexec \"$@\"\n";
         let wsl = program(&dir, "wsl", wsl);
+        std::fs::create_dir(dir.join("home")).unwrap();
+        // the program of Restricted Mode, which `cargo test --workspace`
+        // builds beside this one
+        let exe = std::env::current_exe().unwrap();
+        let mut fence = exe.ancestors().map(|p| p.join("nex-fence-there"));
+        if let Some(fence) = fence.find(|p| p.is_file()) {
+            for system in ["linux-x64", "linux-arm64"] {
+                std::fs::copy(&fence, dir.join(system)).unwrap();
+            }
+        }
         // SAFETY: every test comes through here before it starts a thread
         // that reads the environment.
         unsafe {
+            std::env::set_var("NOTEPADEX_FENCE", &dir);
             std::env::set_var("NOTEPADEX_SSH", ssh);
             std::env::set_var("NOTEPADEX_WSL", wsl);
             std::env::set_var("NOTEPADEX_SFTP_CACHE", dir.join("stand-ins"));
             std::env::set_var("XDG_CACHE_HOME", dir.join("cache"));
             std::env::set_var("SHELL", "/bin/sh");
+            std::env::set_var("HOME", dir.join("home"));
         }
         dir
     })
 }
 
-fn start(server: &Server, port: Option<u16>) -> (Session, PathBuf) {
+fn start(server: &Server, port: Option<u16>, limits: Option<Limits>) -> (Session, PathBuf) {
     // the path has what a stand-in's name encodes
     let there = "/srv/a:b/prog.py";
     let file = local_of(server, there);
@@ -56,6 +69,7 @@ fn start(server: &Server, port: Option<u16>) -> (Session, PathBuf) {
                 env: vec![("NEX_FAKE_DAP_CAPS".into(), "it's 1".into())],
                 tcp: port.map(|p| ("127.0.0.1".into(), p, None)),
                 server: Some(server.clone()),
+                limits,
                 ..Default::default()
             },
             request: "launch".into(),
@@ -74,7 +88,11 @@ fn start(server: &Server, port: Option<u16>) -> (Session, PathBuf) {
 }
 
 fn stops_steps_and_ends(server: &Server, port: Option<u16>) {
-    let (s, file) = start(server, port);
+    stops_within(server, port, None);
+}
+
+fn stops_within(server: &Server, port: Option<u16>, limits: Option<Limits>) {
+    let (s, file) = start(server, port, limits);
     let mut said = String::new();
     let mut stops = Vec::new();
     loop {
@@ -127,6 +145,53 @@ fn in_a_distro() {
     stops_steps_and_ends(&server, None);
     let port = nex_core::there::free_port(&server).unwrap();
     stops_steps_and_ends(&server, Some(port));
+}
+
+/// In Restricted Mode, once its program is there.
+#[cfg(target_os = "linux")]
+#[test]
+fn within_limits() {
+    use nex_core::there::{run, sh};
+    use nex_fence::there;
+    let dir = setup();
+    if !dir.join("linux-x64").is_file() {
+        eprintln!("not tried: nex-fence-there is not built");
+        return;
+    }
+    let adapter = Path::new(env!("CARGO_BIN_EXE_nex-fake-dap"));
+    let distro = nex_core::wsl::Distro::new("Ubuntu");
+    for server in [Server::parse("me@host").unwrap(), Server::wsl(&distro)] {
+        let said = run(&server, &there::look()).unwrap();
+        let system = said.lines().find_map(|l| l.strip_prefix("NEX:system="));
+        let program = there::program(system.unwrap()).unwrap();
+        let script = nex_core::ssh::login_shell(&server, &sh(&there::install()));
+        nex_core::ssh::run_input(&server, &script, Some(program)).unwrap();
+        let can = there::Support::parse(&run(&server, &there::check()).unwrap()).unwrap();
+        if can.files.is_err() || can.sites.is_err() {
+            eprintln!("not tried: {can:?}");
+            return;
+        }
+        let limits = Limits {
+            projects: vec![dir.join("project")],
+            folders: vec![nex_fence::Folder {
+                path: adapter.parent().unwrap().into(),
+                write: false,
+            }],
+            sites: Some(nex_fence::Sites {
+                id: "sftp://me@host/project".into(),
+                name: "Code of project".into(),
+                list: Vec::new(),
+            }),
+            server: Some(there::OnServer {
+                must: true,
+                not_at_home: false,
+            }),
+            ..Default::default()
+        };
+        stops_within(&server, None, Some(limits.clone()));
+        let port = nex_core::there::free_port(&server).unwrap();
+        stops_within(&server, Some(port), Some(limits));
+    }
 }
 
 #[test]

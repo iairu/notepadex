@@ -54,11 +54,18 @@ impl Drop for Process {
     }
 }
 
-fn spawn(server: &Server, script: &str) -> Result<Child, String> {
+/// Runs `script` on `server`, within `limits` when there are some.
+fn spawn(
+    server: &Server,
+    script: &str,
+    limits: Option<&nex_fence::Limits>,
+) -> Result<Child, String> {
     if server.is_container() {
         // a stopped container is started, and one that is gone says so
         nex_core::container::info(server)?;
     }
+    let limited = limits.map(|l| l.there(script));
+    let script = limited.as_deref().unwrap_or(script);
     command(server, &login_shell(server, &sh(script)))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -173,9 +180,11 @@ pub(crate) fn open(
         let line = words(&p.to_string_lossy(), &start.args);
         (setting(cwd.as_deref(), &start.env), line)
     });
+    let limits = start.limits.as_ref();
     let Some((host, port, timeout)) = &start.tcp else {
         let (setting, line) = line.ok_or("no adapter program")?;
-        let child = spawn(server, &format!("{setting}{}", streams_script(&line)))?;
+        let script = format!("{setting}{}", streams_script(&line));
+        let child = spawn(server, &script, limits)?;
         let (r, w, p) = streams(child, tx, said)?;
         return Ok((r, w, vec![p]));
     };
@@ -183,7 +192,7 @@ pub(crate) fn open(
     if let Some((setting, line)) = line {
         let seconds = timeout.map_or(20, |t| t.as_secs().clamp(20, 120));
         let script = format!("{setting}{}", listener_script(&line, *port, seconds));
-        let mut child = spawn(server, &script)?;
+        let mut child = spawn(server, &script, limits)?;
         let out = child.stdout.take().ok_or("no stdout")?;
         if let Some(err) = child.stderr.take() {
             follow_errors(err, tx.clone(), said.clone());
@@ -208,7 +217,8 @@ pub(crate) fn open(
     if host.is_empty() || !host.chars().all(ok) {
         return Err(format!("{host} is not the address of a debug adapter"));
     }
-    let child = spawn(server, &relay_script(host, *port))?;
+    // (ours, not the project's)
+    let child = spawn(server, &relay_script(host, *port), None)?;
     let (r, w, mut p) = streams(child, tx, said)?;
     // after the adapter: it ends when that hangs up
     p.grace = Duration::from_secs(1);
@@ -221,6 +231,7 @@ pub(crate) fn open(
 pub(crate) fn run_in_terminal(
     server: &Server,
     args: &Value,
+    limits: Option<&nex_fence::Limits>,
     tx: &Sender<In>,
 ) -> Result<(Process, i64), String> {
     let argv: Vec<String> = args["args"]
@@ -243,7 +254,7 @@ pub(crate) fn run_in_terminal(
         setting(args["cwd"].as_str(), &env),
         watched(&words(program, rest)),
     );
-    let mut child = spawn(server, &script)?;
+    let mut child = spawn(server, &script, limits)?;
     let out = child.stdout.take().ok_or("no stdout")?;
     let input = child.stdin.take();
     let said = Said::default();

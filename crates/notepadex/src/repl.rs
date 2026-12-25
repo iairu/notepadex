@@ -1335,6 +1335,7 @@ pub fn enabled(app: &App, id: i32) -> bool {
 #[cfg(not(target_arch = "wasm32"))]
 mod desktop {
     use super::*;
+    use nex_core::ssh::Server;
     use nex_kernel::kernel::{Event, Kernel};
     use nex_kernel::kernelspec::{self, KernelSpec, Place};
     use nex_kernel::output;
@@ -1344,8 +1345,22 @@ mod desktop {
     pub struct Session {
         kernel: Kernel,
         ready: bool,
-        /// It cannot open the user's other files (crate::restricted).
-        restricted: bool,
+        /// What it may open when that is not everything (crate::restricted),
+        /// and the server it runs on.
+        limits: Option<(nex_fence::Limits, Option<Server>)>,
+    }
+
+    /// Whether what started with `limits` cannot open the user's other files,
+    /// as far as it is known.
+    fn restricted(limits: &Option<(nex_fence::Limits, Option<Server>)>) -> bool {
+        match limits {
+            None => false,
+            Some((_, None)) => true,
+            Some((l, Some(server))) => {
+                crate::restricted::there::support(server).is_some()
+                    && !crate::restricted::ran_free(server, l)
+            }
+        }
     }
 
     #[derive(Default)]
@@ -1464,20 +1479,13 @@ mod desktop {
         dir: &Path,
         spec: &KernelSpec,
     ) -> Result<Option<nex_fence::Limits>, String> {
-        let kernelspec::Launch::Jupyter { argv, env, .. } = &spec.launch else {
+        let kernelspec::Launch::Jupyter { env, .. } = &spec.launch else {
             return crate::restricted::limits_typed(app, dir, &[]);
         };
         let env: Vec<_> = env.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
         let limits = crate::restricted::limits_typed(app, dir, &env)?;
         Ok(limits.map(|mut l| {
-            // The user installed it, unlike a Python environment, which the
-            // project's settings may name.
-            if !spec.is_environment() {
-                let program = argv.first().map(Path::new).filter(|p| p.is_absolute());
-                let places = [spec.dir.as_deref(), program.and_then(Path::parent)];
-                let places = places.into_iter().flatten();
-                (l.tools).extend(places.map(|p| ("PATH".into(), p.to_string_lossy().into())));
-            }
+            l.tools.extend(spec.tools());
             l
         }))
     }
@@ -1497,15 +1505,20 @@ mod desktop {
         let ctx2 = ctx.clone();
         let wake = Arc::new(move || ctx2.request_repaint());
         let chosen = app.repl.native.chosen.get(&id).cloned();
-        let mut restricted = false;
-        let mut limits = |app: &App, spec: &KernelSpec| -> Result<_, String> {
-            let limits = match &folder {
-                Some(dir) if spec.place == Place::Here => limits(app, dir, spec)?,
-                _ => None,
-            };
-            restricted = limits.is_some();
-            Ok(limits)
+        let limits = |app: &App, spec: &KernelSpec| -> Result<_, String> {
+            match (&folder, &spec.place) {
+                (Some(dir), Place::Here) => limits(app, dir, spec),
+                (Some(dir), Place::On(server)) => {
+                    let limits = crate::restricted::limits_typed_there(app, server, dir)?;
+                    Ok(limits.map(|mut l| {
+                        l.tools.extend(spec.tools());
+                        l
+                    }))
+                }
+                _ => Ok(None),
+            }
         };
+        let within;
         let kernel = match (chosen, there) {
             (Some(spec), there) => {
                 // the file's folder, when the kernel runs where the file is
@@ -1515,7 +1528,14 @@ mod desktop {
                     _ => None,
                 };
                 match limits(app, &spec) {
-                    Ok(l) => Kernel::start_within(&spec, cwd.as_deref(), l, wake),
+                    Ok(l) => {
+                        let on = match &spec.place {
+                            Place::On(s) => Some(s.clone()),
+                            _ => None,
+                        };
+                        within = l.clone().map(|l| (l, on));
+                        Kernel::start_within(&spec, cwd.as_deref(), l, wake)
+                    }
                     Err(e) => {
                         app.dialogs.message("REPL", e);
                         return false;
@@ -1525,11 +1545,28 @@ mod desktop {
             (None, Some((server, dir))) => {
                 let (language, named) = wanted(app, di);
                 let dir = Path::new(&dir);
-                Kernel::find(&server, &language, named.as_deref(), Some(dir), wake)
+                let limits = match &folder {
+                    Some(f) => crate::restricted::limits_typed_there(app, &server, f),
+                    None => Ok(None),
+                };
+                match limits {
+                    Ok(l) => {
+                        within = l.clone().map(|l| (l, Some(server.clone())));
+                        let named = named.as_deref();
+                        Kernel::find(&server, &language, named, Some(dir), l, wake)
+                    }
+                    Err(e) => {
+                        app.dialogs.message("REPL", e);
+                        return false;
+                    }
+                }
             }
             (None, None) => {
                 match spec_for(app, di).and_then(|spec| Ok((limits(app, &spec)?, spec))) {
-                    Ok((l, spec)) => Kernel::start_within(&spec, folder.as_deref(), l, wake),
+                    Ok((l, spec)) => {
+                        within = l.clone().map(|l| (l, None));
+                        Kernel::start_within(&spec, folder.as_deref(), l, wake)
+                    }
                     Err(e) => {
                         app.dialogs.message("REPL", e);
                         return false;
@@ -1542,7 +1579,11 @@ mod desktop {
             format!(
                 "Starting kernel: {}{}",
                 kernel.spec.display_name,
-                if restricted { " (restricted)" } else { "" }
+                if restricted(&within) {
+                    " (restricted)"
+                } else {
+                    ""
+                }
             ),
         );
         if kernel.spec.is_environment() && kernel.spec.is_builtin() {
@@ -1559,7 +1600,7 @@ mod desktop {
             Session {
                 kernel,
                 ready: false,
-                restricted,
+                limits: within,
             },
         );
         true
@@ -1867,7 +1908,7 @@ mod desktop {
                     }
                     Event::Died { message } => {
                         let session = app.repl.native.sessions.remove(&tab);
-                        let restricted = session.as_ref().is_some_and(|s| s.restricted);
+                        let restricted = session.as_ref().is_some_and(|s| restricted(&s.limits));
                         let hint = match restricted {
                             true => format!("\n\n{}", crate::restricted::HINT),
                             false => String::new(),

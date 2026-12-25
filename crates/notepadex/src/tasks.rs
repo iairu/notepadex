@@ -682,12 +682,14 @@ pub fn argv(r: &Resolved, windows: bool) -> Vec<String> {
 /// What runs on `server` for a task of a remote folder: its command line in
 /// folder `dir` there, with `env`. The paths filled in from the document
 /// are stand-ins here ([`nex_core::ssh`]), and the server's own there.
+/// `limits`: what it may open there (crate::restricted).
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn remote_script(
     server: &nex_core::ssh::Server,
     dir: &str,
     r: &Resolved,
     env: &[(String, String)],
+    limits: Option<&nex_fence::Limits>,
 ) -> String {
     use nex_core::ssh::{in_dir, login_shell, quote};
     let there = |s: &str| nex_core::there::text_on(server, s);
@@ -708,7 +710,11 @@ pub fn remote_script(
         }
         None => line.push_str(&command_line(&task, false)),
     }
-    login_shell(server, &in_dir(dir, &format!("{{ {line}\n}}")))
+    let script = in_dir(dir, &format!("{{ {line}\n}}"));
+    match limits {
+        Some(l) => login_shell(server, &nex_core::there::sh(&l.there(&script))),
+        None => login_shell(server, &script),
+    }
 }
 
 // ---- what the active document offers ----------------------------------------
@@ -1750,27 +1756,28 @@ fn start(app: &mut App, ctx: &egui::Context, run: u64, task: &Resolved) -> Resul
     // a task of a remote folder runs on its server
     let mut program = argv(task, windows);
     let mut cwd = task.cwd.clone();
-    if let Some((server, dir)) = cwd.as_deref().and_then(nex_core::ssh::locate) {
-        if crate::terminal::container_starting(cwd.as_deref()) {
-            return Err(crate::terminal::CONTAINER_STARTING.into());
-        }
-        let script = remote_script(&server, &dir, task, &env);
-        program = crate::terminal::remote_argv(&server, &script);
-        (cwd, env) = (None, Vec::new());
+    let there = cwd.as_deref().and_then(nex_core::ssh::locate);
+    if there.is_some() && crate::terminal::container_starting(cwd.as_deref()) {
+        return Err(crate::terminal::CONTAINER_STARTING.into());
     }
     let places = [task.project.as_deref(), cwd.as_deref()];
     let places: Vec<&Path> = places.into_iter().flatten().collect();
-    // (one that runs on a server does not run here)
-    let limits = match &cwd {
-        Some(_) => {
+    let limits = match (&there, &cwd) {
+        (Some((server, _)), _) => crate::restricted::limits_there(app, server, &places)?,
+        (None, Some(_)) => {
             let tools = match &task.project {
                 Some(p) => crate::toolchains::activated(app, p),
                 None => Vec::new(),
             };
             crate::restricted::limits(app, &places, &tools)?
         }
-        None => None,
+        (None, None) => None,
     };
+    if let Some((server, dir)) = &there {
+        let script = remote_script(server, dir, task, &env, limits.as_ref());
+        program = crate::terminal::remote_argv(server, &script);
+        (cwd, env) = (None, Vec::new());
+    }
     // (filled in before Restricted Mode was turned on)
     if limits.is_some() && task.secret {
         return Err("The task has a key of your environment in it, which Restricted Mode keeps from it. Choose it in Run > Run Task again.".into());
@@ -1793,6 +1800,7 @@ fn start(app: &mut App, ctx: &egui::Context, run: u64, task: &Resolved) -> Resul
         cwd,
         env,
         limits,
+        there.map(|(server, _)| server),
         task.reveal,
         task.hide,
         task.use_new_terminal,

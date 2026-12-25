@@ -345,7 +345,7 @@ pub fn task_def(t: &nex_ext_host::TaskTemplate) -> crate::tasks::TaskDef {
 /// Runs a build task to its end, with the variables `activated` of the
 /// project's toolchains where it has none of its own. `Err` with the end of its output when it
 /// fails. `there`: the server it runs on, and the project's folder there.
-/// `limits`: what it may open here (crate::restricted).
+/// `limits`: what it may open (crate::restricted).
 pub fn run_build(
     task: &crate::tasks::Resolved,
     activated: &[(String, String)],
@@ -356,7 +356,7 @@ pub fn run_build(
         let cwd = task.cwd.as_ref().map(|c| c.to_string_lossy());
         let cwd = cwd.map(|c| nex_core::there::text_on(server, &c));
         let dir = cwd.as_ref().filter(|c| c.starts_with('/')).unwrap_or(dir);
-        let script = crate::tasks::remote_script(server, dir, task, &task.env);
+        let script = crate::tasks::remote_script(server, dir, task, &task.env, limits);
         // what it says comes on both streams; the last of it is enough
         let script = format!("{{ {script}\n}} 2>&1");
         return nex_core::ssh::run(server, &crate::remote::sh(&script))

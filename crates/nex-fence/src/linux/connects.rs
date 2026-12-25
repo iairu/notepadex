@@ -10,6 +10,10 @@
 //! Sockets that are files are left to the program. From Linux 6.7 on,
 //! Landlock closes TCP to the program itself, so one that puts another
 //! socket in the place of such a file gets nowhere.
+//!
+//! Docker does not let the programs in a container take over the sockets of
+//! others. There the program connects itself after it was asked about, which
+//! one that means harm can use to go elsewhere.
 
 use super::network::{check, filter, receive, send, Asked};
 use std::io;
@@ -65,12 +69,18 @@ pub struct Asks {
 
 impl Asks {
     pub fn new(may: May) -> io::Result<Asks> {
+        Asks::with(may, itself())
+    }
+
+    /// `takes`: this process makes the connections.
+    fn with(may: May, takes: bool) -> io::Result<Asks> {
         let (from, to) = UnixStream::pair()?;
         std::thread::Builder::new().spawn(move || {
             // one for each start of the command, until that is dropped
             while let Some((_, questions)) = receive(&from) {
                 let may = may.clone();
-                let _ = std::thread::Builder::new().spawn(move || answer(&questions.into(), &may));
+                let _ = std::thread::Builder::new()
+                    .spawn(move || answer(&questions.into(), &may, takes));
             }
         })?;
         Ok(Asks {
@@ -107,7 +117,7 @@ impl Asks {
 
 /// Answers the questions of a program and all that it starts, until they
 /// have ended.
-fn answer(questions: &Arc<OwnedFd>, may: &May) {
+fn answer(questions: &Arc<OwnedFd>, may: &May, takes: bool) {
     loop {
         let mut wait = libc::pollfd {
             fd: questions.as_raw_fd(),
@@ -132,9 +142,13 @@ fn answer(questions: &Arc<OwnedFd>, may: &May) {
                 continue;
             }
         }
-        match Connect::of(questions, &call) {
+        match Connect::of(questions, &call, takes) {
             Err(e) => reply(questions, &call, Err(e)),
             Ok(None) => go_on(questions, &call),
+            Ok(Some(c)) if c.socket.is_none() => match c.check(may) {
+                Ok(()) => go_on(questions, &call),
+                Err(e) => reply(questions, &call, Err(e)),
+            },
             Ok(Some(c)) if !c.waits() => reply(questions, &call, c.run(may)),
             Ok(Some(c)) => {
                 let (questions, may) = (questions.clone(), may.clone());
@@ -183,8 +197,8 @@ fn go_on(questions: &OwnedFd, call: &Call) {
 
 /// A connection over the internet's protocols that was asked for.
 struct Connect {
-    /// The program's own socket.
-    socket: OwnedFd,
+    /// The program's own socket, where it can be had.
+    socket: Option<OwnedFd>,
     /// A copy that the program cannot change.
     address: Address,
     length: u32,
@@ -195,29 +209,14 @@ struct Address([u8; 128]);
 
 impl Connect {
     /// `None` when it is about another kind of socket.
-    fn of(questions: &OwnedFd, call: &Call) -> io::Result<Option<Connect>> {
+    fn of(questions: &OwnedFd, call: &Call, takes: bool) -> io::Result<Option<Connect>> {
         let refuse = |e: c_int| io::Error::from_raw_os_error(e);
-        let status = std::fs::read_to_string(format!("/proc/{}/status", call.pid))?;
-        let process: c_int = (status.lines())
-            .find_map(|l| l.strip_prefix("Tgid:")?.trim().parse().ok())
-            .ok_or_else(|| refuse(libc::ESRCH))?;
-        // SAFETY: new descriptors of this process's own, or errors.
-        let socket = unsafe {
-            let fd = check(libc::syscall(libc::SYS_pidfd_open, process, 0) as c_int)?;
-            let process = OwnedFd::from_raw_fd(fd);
-            // (or its number is another program's by now)
-            still_there(questions, call)?;
-            let fd = libc::syscall(
-                libc::SYS_pidfd_getfd,
-                process.as_raw_fd(),
-                call.args[0] as c_int,
-                0,
-            );
-            OwnedFd::from_raw_fd(check(fd as c_int)?)
-        };
-        let family = option(&socket, libc::SO_DOMAIN)?;
-        if family != libc::AF_INET && family != libc::AF_INET6 {
-            return Ok(None);
+        let socket = takes.then(|| Self::socket(questions, call)).transpose()?;
+        if let Some(s) = &socket {
+            let family = option(s, libc::SO_DOMAIN)?;
+            if family != libc::AF_INET && family != libc::AF_INET6 {
+                return Ok(None);
+            }
         }
         let length = call.args[2] as u32;
         let mut address = Address([0; 128]);
@@ -239,6 +238,13 @@ impl Connect {
             return Err(refuse(libc::EFAULT));
         }
         still_there(questions, call)?;
+        // (by its address, when the socket is not to be had)
+        if socket.is_none() && length >= 2 {
+            let family = c_int::from(u16::from_ne_bytes([address.0[0], address.0[1]]));
+            if family != libc::AF_INET && family != libc::AF_INET6 {
+                return Ok(None);
+            }
+        }
         Ok(Some(Connect {
             socket,
             address,
@@ -246,24 +252,54 @@ impl Connect {
         }))
     }
 
+    /// The socket that the call is about.
+    fn socket(questions: &OwnedFd, call: &Call) -> io::Result<OwnedFd> {
+        let status = std::fs::read_to_string(format!("/proc/{}/status", call.pid))?;
+        let process: c_int = (status.lines())
+            .find_map(|l| l.strip_prefix("Tgid:")?.trim().parse().ok())
+            .ok_or_else(|| io::Error::from_raw_os_error(libc::ESRCH))?;
+        // SAFETY: new descriptors of this process's own, or errors.
+        unsafe {
+            let fd = check(libc::syscall(libc::SYS_pidfd_open, process, 0) as c_int)?;
+            let process = OwnedFd::from_raw_fd(fd);
+            // (or its number is another program's by now)
+            still_there(questions, call)?;
+            let fd = libc::syscall(
+                libc::SYS_pidfd_getfd,
+                process.as_raw_fd(),
+                call.args[0] as c_int,
+                0,
+            );
+            Ok(OwnedFd::from_raw_fd(check(fd as c_int)?))
+        }
+    }
+
     /// Whether connecting holds up who does it.
     fn waits(&self) -> bool {
-        // SAFETY: a plain call.
-        let flags = unsafe { libc::fcntl(self.socket.as_raw_fd(), libc::F_GETFL) };
-        flags & libc::O_NONBLOCK == 0
+        self.socket.as_ref().is_some_and(|s| {
+            // SAFETY: a plain call.
+            let flags = unsafe { libc::fcntl(s.as_raw_fd(), libc::F_GETFL) };
+            flags & libc::O_NONBLOCK == 0
+        })
+    }
+
+    /// An error when it may not go there.
+    fn check(&self, may: &May) -> io::Result<()> {
+        match place(&self.address.0[..self.length as usize])? {
+            Some((ip, port)) if !may(ip, port) => Err(io::Error::from_raw_os_error(libc::EACCES)),
+            _ => Ok(()),
+        }
     }
 
     fn run(&self, may: &May) -> io::Result<()> {
-        let refuse = |e: c_int| io::Error::from_raw_os_error(e);
-        if let Some((ip, port)) = place(&self.address.0[..self.length as usize])? {
-            if !may(ip, port) {
-                return Err(refuse(libc::EACCES));
-            }
-        }
+        self.check(may)?;
+        let Some(socket) = &self.socket else {
+            return Err(io::Error::from_raw_os_error(libc::EACCES));
+        };
         // SAFETY: the address is as long as said.
         let r = unsafe {
             let at = self.address.0.as_ptr().cast();
-            libc::connect(self.socket.as_raw_fd(), at, self.length)
+            libc::connect(socket.as_raw_fd(), at, self.length)
         };
         check(r).map(|_| ())
     }
@@ -314,17 +350,25 @@ fn option(socket: &OwnedFd, name: c_int) -> io::Result<c_int> {
     Ok(value)
 }
 
-/// Whether it works on this system: tried once, with a real connection.
+/// Whether it works on this system, one way or the other.
 pub fn works() -> bool {
     static WORKS: OnceLock<bool> = OnceLock::new();
-    *WORKS.get_or_init(|| super::network::FILTER_WORKS && tried().unwrap_or(false))
+    itself() || *WORKS.get_or_init(|| super::network::FILTER_WORKS && tried(false).unwrap_or(false))
 }
 
-fn tried() -> io::Result<bool> {
+/// Whether this process can make the connections of others: tried once, with
+/// a real one.
+pub fn itself() -> bool {
+    static WORKS: OnceLock<bool> = OnceLock::new();
+    *WORKS.get_or_init(|| super::network::FILTER_WORKS && tried(true).unwrap_or(false))
+}
+
+fn tried(takes: bool) -> io::Result<bool> {
     use std::os::unix::process::CommandExt;
     let listener = TcpListener::bind("127.0.0.1:0")?;
     let port = listener.local_addr()?.port();
-    let asks = Asks::new(Arc::new(move |ip, p| ip.is_loopback() && p == port))?;
+    let may: May = Arc::new(move |ip, p| ip.is_loopback() && p == port);
+    let asks = Asks::with(may, takes)?;
     let mut cmd = std::process::Command::new("/bin/sh");
     cmd.args(["-c", ":"]);
     // SAFETY: between fork and exec only plain system calls are made, with
@@ -356,6 +400,24 @@ fn tried() -> io::Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Also where the sockets of others are not to be had.
+    #[test]
+    fn both_ways_ask() {
+        let there = std::process::Command::new("/bin/sh")
+            .arg("-c")
+            .arg(":")
+            .status();
+        if !super::super::network::FILTER_WORKS || there.is_err() {
+            return;
+        }
+        for takes in [true, false] {
+            match tried(takes) {
+                Ok(worked) => assert!(worked, "{takes}"),
+                Err(e) => println!("not here ({takes}): {e}"),
+            }
+        }
+    }
 
     #[test]
     fn places() {

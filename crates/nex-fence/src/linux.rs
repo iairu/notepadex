@@ -17,6 +17,9 @@ use std::sync::OnceLock;
 
 mod connects;
 mod network;
+mod there;
+
+pub use there::main as there_main;
 
 const VERSION: u32 = 1;
 const RULE_PATH_BENEATH: libc::c_int = 1;
@@ -210,6 +213,10 @@ impl Hidden {
             "/run/libvirt",
             "/run/screen",
             "/run/tmux",
+            // WSL: what starts programs of Windows, and Docker Desktop
+            "/run/WSL",
+            "/mnt/wsl/docker-desktop",
+            "/mnt/wslg",
             // programs of an X server can type into each other
             "/tmp/.X11-unix",
             "/tmp/.ICE-unix",
@@ -388,7 +395,7 @@ pub fn code_sites_support() -> Result<(), String> {
 /// Whether a program that is made to get around the limit on sites fails,
 /// too.
 pub fn code_sites_hold() -> bool {
-    version() >= 4
+    version() >= 4 && connects::itself()
 }
 
 /// What a project's code may connect to: this computer, where the proxy is,
@@ -438,7 +445,9 @@ fn command_with(
         .map(|d| cannot(network::Inside::new(d)))
         .transpose()?;
     let filter = port.map(|_| network::filter(network::Asked::Nothing));
-    let set = cannot(ruleset(rules, port.is_some() || asks.is_some(), port))?;
+    // (closed to the program itself, where NotepadEX connects for it)
+    let closed = port.is_some() || (asks.is_some() && connects::itself());
+    let set = cannot(ruleset(rules, closed, port))?;
     let mut cmd = Command::new(program);
     let hidden = (hostile && hides()).then(|| Hidden::new(names));
     if hostile {

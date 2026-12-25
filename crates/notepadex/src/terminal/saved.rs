@@ -4,7 +4,7 @@
 //! anew. Kept on this computer only (never in the synced session), in
 //! `terminal/sessions/<session>.json` of the settings folder.
 
-use super::desktop::{new_pane, Tab};
+use super::desktop::{found_again, new_pane, Tab};
 use super::layout::Node;
 use super::screen::Screen;
 use super::session::{Session, Size};
@@ -94,6 +94,8 @@ struct Kept {
     screen: Arc<Mutex<Screen>>,
     /// Its shell's host ([`Session::kept`]).
     host: Option<String>,
+    /// The limits it has on a server.
+    there: Option<nex_fence::Limits>,
 }
 
 /// A terminal that was read.
@@ -104,6 +106,7 @@ struct Read {
     cwd: Option<PathBuf>,
     text: Option<String>,
     host: Option<String>,
+    there: Option<nex_fence::Limits>,
 }
 
 fn keep(app: &App) -> (Print, Vec<Kept>) {
@@ -125,6 +128,7 @@ fn keep(app: &App) -> (Print, Vec<Kept>) {
                 cwd: p.session.cwd(),
                 screen: p.session.shared(),
                 host: p.session.kept().map(str::to_owned),
+                there: p.session.there().map(|(_, limits)| limits.clone()),
             });
         }
     }
@@ -146,6 +150,7 @@ fn write(path: &Path, print: &Print, kept: Vec<Kept>) {
                 "cwd": k.cwd.map(|d| d.to_string_lossy().into_owned()),
                 "text": text,
                 "host": k.host,
+                "there": k.there,
             });
             (k.id.to_string(), v)
         })
@@ -196,6 +201,7 @@ fn read(v: &Value) -> Option<(Vec<Read>, Vec<Tab>)> {
                     cwd: p["cwd"].as_str().map(PathBuf::from),
                     text: p["text"].as_str().map(str::to_owned),
                     host: p["host"].as_str().map(str::to_owned),
+                    there: serde_json::from_value(p["there"].clone()).ok().flatten(),
                 }),
                 None => match tree.clone().without(id) {
                     Some(rest) => tree = rest,
@@ -309,10 +315,12 @@ pub fn bring_back(app: &mut App, ctx: &egui::Context) {
             cwd,
             text,
             host,
+            there,
         } = pane;
         let runs =
             host.and_then(|h| Session::attach(ctx, &super::keep::dir(), &h, &shell, cwd.clone()));
-        if let Some(s) = runs {
+        if let Some(mut s) = runs {
+            found_again(&mut s, &shell, cwd, there);
             started.push((id, Pane::new(s, Some(shell))));
             continue;
         }
@@ -396,6 +404,11 @@ mod tests {
             kind: Kind::Wsl(Some("U".into())),
             default: false,
         };
+        let limits = nex_fence::Limits {
+            projects: vec!["/srv/app".into()],
+            server: Some(Default::default()),
+            ..Default::default()
+        };
         let kept = vec![
             Kept {
                 id: 1,
@@ -403,6 +416,7 @@ mod tests {
                 cwd: Some("/tmp".into()),
                 screen: screen("hello"),
                 host: Some("ab".into()),
+                there: Some(limits.clone()),
             },
             Kept {
                 id: 2,
@@ -410,6 +424,7 @@ mod tests {
                 cwd: None,
                 screen: screen(""),
                 host: None,
+                there: None,
             },
         ];
         write(&path, &print, kept);
@@ -424,6 +439,7 @@ mod tests {
                 cwd: Some("/tmp".into()),
                 text: Some("hello".into()),
                 host: Some("ab".into()),
+                there: Some(limits),
             }
         );
         assert_eq!(panes[1].shell, wsl);
