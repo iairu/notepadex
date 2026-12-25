@@ -7037,6 +7037,7 @@ dependencies = [
  "sha2 0.11.3",
  "sum_tree",
  "text",
+ "web-time",
  "windows-sys 0.101.0",
  "xattr",
 ]
@@ -7158,6 +7159,7 @@ dependencies = [
  "portable-pty",
  "serde_json",
  "sha2 0.11.3",
+ "web-time",
  "windows-sys 0.101.0",
 ]
 
