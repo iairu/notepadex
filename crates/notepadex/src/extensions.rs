@@ -84,12 +84,12 @@ struct Arrived {
 impl Arrived {
     fn take(&mut self, store: &mut Store, id: &str, name: String, got: Result<Vec<u8>, String>) {
         let pending = got.and_then(|archive| prepare(store, Some(id), archive));
-        let done = pending.and_then(|p| match Review::install(p) {
+        let done = pending.and_then(|p| match Review::install(Box::new(p)) {
             Ok(review) => {
                 self.reviews.push(review);
                 Ok(false)
             }
-            Err(new) => apply(store, new).map(|()| true),
+            Err(new) => apply(store, *new).map(|()| true),
         });
         match done {
             Ok(true) => self.installed.push(name),

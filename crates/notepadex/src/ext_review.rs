@@ -15,7 +15,7 @@ const MAX_FILES: usize = 300;
 
 enum Step {
     /// Install what was downloaded.
-    Install(Pending),
+    Install(Box<Pending>),
     GoBack,
 }
 
@@ -30,7 +30,7 @@ pub struct Review {
 
 impl Review {
     /// None when there is nothing to ask.
-    pub fn install(mut pending: Pending) -> Result<Review, Pending> {
+    pub fn install(mut pending: Box<Pending>) -> Result<Review, Box<Pending>> {
         match pending.review.take() {
             Some(changes) => Ok(Review {
                 step: Step::Install(pending),
@@ -243,7 +243,7 @@ fn answer(app: &mut App, ctx: &egui::Context, review: Review) {
     let store = &mut app.extensions.store;
     let (done, said) = match review.step {
         Step::Install(pending) => (
-            crate::extensions::apply(store, pending),
+            crate::extensions::apply(store, *pending),
             if review.changes.from.is_some() {
                 format!("Updated {name} to v{to}.")
             } else {
