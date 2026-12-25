@@ -84,7 +84,10 @@ export function serve(create, port = globalThis) {
   };
   const server = create(host);
 
-  const notifications = {
+  // Maps, so that a method is only ever one of these: an object also answers to
+  // "constructor" and the other names every object has.
+  const requests = new Map(Object.entries(server.requests));
+  const notifications = new Map(Object.entries({
     "textDocument/didOpen": ({ textDocument: t }) => {
       documents.set(t.uri, TextDocument.create(t.uri, t.languageId, t.version, t.text));
       host.onDocument?.(t.uri);
@@ -111,7 +114,7 @@ export function serve(create, port = globalThis) {
     "nex/changed": () => host.onFilesChanged?.(),
     "$/cancelRequest": ({ id }) => cancelled.add(id),
     exit: () => port.close?.(),
-  };
+  }));
 
   const answer = async (id, method, params) => {
     if (method === "initialize") {
@@ -126,7 +129,7 @@ export function serve(create, port = globalThis) {
       };
     }
     if (method === "shutdown") return null;
-    const handler = server.requests[method];
+    const handler = requests.get(method);
     if (!handler) {
       throw Object.assign(new Error(`${method} is not supported`), { code: METHOD_NOT_FOUND });
     }
@@ -151,7 +154,7 @@ export function serve(create, port = globalThis) {
       return;
     }
     if (id === undefined || id === null) {
-      notifications[method]?.(params ?? {});
+      notifications.get(method)?.(params ?? {});
       return;
     }
     answer(id, method, params ?? {}).then(
