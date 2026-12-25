@@ -3,9 +3,12 @@
 //! The settings, the session and its documents are read before there is
 //! anything to show, and that can take seconds: the first start after a
 //! while finds nothing of it in the memory of the system. So the window
-//! comes first, as the outline of what it will be ([`Boot`]), and the
-//! program is made behind it. A document that is still being read has the
-//! same outline in its place ([`document`]).
+//! comes first, empty and in its colours, while the files of the settings
+//! folder are read beside it ([`Boot`]); then the program is made. When that
+//! reading takes noticeably long ([`SLOW`]) the window shows the outline of
+//! what it will be. A document that is still being read has the same outline
+//! in its place ([`document`]), just as late: an outline that is there for
+//! a moment only flickers.
 
 use crate::app::App;
 use crate::theme::Theme;
@@ -13,6 +16,9 @@ use egui::{pos2, vec2, Color32, Context, CornerRadius, Painter, Rect, Ui};
 
 /// How often the outline of a document is drawn, in seconds.
 const STEP: f64 = 1.0 / 30.0;
+
+/// What is there sooner has no outline before it, in seconds.
+const SLOW: f64 = 0.3;
 
 /// The look the stored settings give, before the program is there.
 #[cfg(not(target_arch = "wasm32"))]
@@ -39,9 +45,59 @@ pub struct Boot {
     app: Option<Box<App>>,
     theme: Theme,
     title_bar: bool,
-    /// Frames of the outline that are still to be drawn. The window appears
-    /// after the first one, and what was drawn before that may be lost.
+    /// Frames that are still to be drawn first. The window appears after
+    /// the first one, and what was drawn before that may be lost.
     frames: u32,
+    /// Since when the window waits.
+    began: std::time::Instant,
+    /// Tells when the settings folder was read; it closes then.
+    reading: std::sync::mpsc::Receiver<()>,
+}
+
+/// The program is made after this long even if the settings folder is still
+/// being read, in seconds.
+#[cfg(not(target_arch = "wasm32"))]
+const PATIENCE: f64 = 10.0;
+
+/// Reads the files of the settings folders that the start needs, so that
+/// the system has them in its memory when the window's thread asks for them:
+/// that thread cannot draw while it waits for the disk.
+#[cfg(not(target_arch = "wasm32"))]
+fn read_ahead() -> std::sync::mpsc::Receiver<()> {
+    let (reading, read) = std::sync::mpsc::channel();
+    // without a thread `reading` closes at once
+    let _ = std::thread::Builder::new()
+        .name("settings".into())
+        .spawn(move || {
+            let settings = crate::app::config_dir();
+            let local = crate::app::local_config_dir();
+            read_files(&settings.join("sessions"));
+            read_files(&settings);
+            if local != settings {
+                read_files(&local);
+            }
+            crate::startup::mark("settings folder read");
+            drop(reading);
+        });
+    read
+}
+
+/// Reads the files in `folder`, not those in the folders in it.
+#[cfg(not(target_arch = "wasm32"))]
+fn read_files(folder: &std::path::Path) {
+    /// Larger ones are indexes and logs; the start does not wait for them.
+    const LARGEST: u64 = 4 << 20;
+    const MOST: usize = 300;
+    let Ok(files) = std::fs::read_dir(folder) else {
+        return;
+    };
+    for file in files.flatten().take(MOST) {
+        // a link's own: what it leads to may be a pipe
+        let small = |m: std::fs::Metadata| m.is_file() && m.len() <= LARGEST;
+        if file.metadata().is_ok_and(small) {
+            let _ = std::fs::read(file.path());
+        }
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -59,12 +115,15 @@ impl Boot {
             theme: Theme::new(crate::theme::Mode::Light),
             title_bar: !crate::window_prefs::stored_native_titlebar(stored),
             frames: 2,
+            began: std::time::Instant::now(),
+            reading: std::sync::mpsc::channel().1,
         };
         if at_once {
             boot.make(ctx);
         } else {
             boot.theme = theme(ctx, stored);
             boot.theme.apply(ctx);
+            boot.reading = read_ahead();
         }
         boot
     }
@@ -94,21 +153,34 @@ impl eframe::App for Boot {
         if let Some(app) = &mut self.app {
             return app.ui(ui, frame);
         }
-        window(ui, &self.theme, self.title_bar);
         let ctx = ui.ctx().clone();
+        let waited = self.began.elapsed().as_secs_f64();
+        let outline = waited >= SLOW;
+        window(ui, &self.theme, self.title_bar, outline.then(|| light(ui)));
         // closed before it was there: nothing was opened, nothing is stored
         if ctx.input(|i| i.viewport().close_requested()) {
             return;
         }
+        let read = self.reading.try_recv() == Err(std::sync::mpsc::TryRecvError::Disconnected);
         if self.frames > 0 {
             self.frames -= 1;
-            crate::startup::mark("outline of the window drawn");
-        } else {
+            crate::startup::mark(match outline {
+                true => "outline of the window drawn",
+                false => "empty window drawn",
+            });
+            ctx.request_repaint();
+        } else if read || waited >= PATIENCE {
+            if outline {
+                // that of a document goes on where this one ends
+                Waiting::since(&ctx, f64::NEG_INFINITY);
+            }
             self.make(&ctx);
             // its fonts and sizes count from the next pass on
             ctx.request_discard("the program is there");
+            ctx.request_repaint();
+        } else {
+            ctx.request_repaint_after(std::time::Duration::from_millis(10));
         }
-        ctx.request_repaint();
     }
 
     fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
@@ -120,9 +192,10 @@ impl eframe::App for Boot {
 
 // ----- outlines -------------------------------------------------------------
 
-/// The outline of the whole window.
+/// The whole window in its colours, and its outline when there is a `light`
+/// for it.
 #[cfg(not(target_arch = "wasm32"))]
-fn window(ui: &mut Ui, t: &Theme, title_bar: bool) {
+fn window(ui: &mut Ui, t: &Theme, title_bar: bool, light: Option<Light>) {
     let full = ui.max_rect();
     let p = ui.painter().clone();
     p.rect_filled(full, 0.0, t.bg);
@@ -134,6 +207,9 @@ fn window(ui: &mut Ui, t: &Theme, title_bar: bool) {
         r
     };
     let bars = |r: Rect, x: f32, widths: &[f32], height: f32, gap: f32| {
+        if light.is_none() {
+            return;
+        }
         let mut x = r.left() + x;
         for w in widths {
             let at = pos2(x, r.center().y - height / 2.0);
@@ -154,17 +230,71 @@ fn window(ui: &mut Ui, t: &Theme, title_bar: bool) {
     let status = Rect::from_min_max(pos2(full.left(), full.bottom() - 24.0), full.max);
     bars(status, 10.0, &[150.0, 90.0], 9.0, 40.0);
     let page = Rect::from_min_max(pos2(full.left(), top), pos2(full.right(), status.top()));
-    lines(&p, page, t.editor.bg, t.editor.fg, None);
+    page_ui(&p, page, t, light);
 }
 
-/// In place of a document that is being read: its outline, with a light
-/// that goes over it (not with Preferences > MISC. > Disable all animations).
+/// Since when there is no document to show.
+#[derive(Clone, Copy)]
+struct Waiting {
+    since: f64,
+    /// The last frame that waited.
+    frame: u64,
+}
+
+impl Waiting {
+    fn id() -> egui::Id {
+        egui::Id::unique("boot::Waiting")
+    }
+
+    fn since(ctx: &Context, since: f64) {
+        let frame = ctx.cumulative_frame_nr();
+        ctx.data_mut(|d| d.insert_temp(Self::id(), Waiting { since, frame }));
+    }
+
+    /// For how long, in seconds. Asked in every frame that waits.
+    fn how_long(ctx: &Context) -> f64 {
+        let (now, frame) = (ctx.input(|i| i.time), ctx.cumulative_frame_nr());
+        let since = ctx
+            .data(|d| d.get_temp::<Waiting>(Self::id()))
+            .filter(|w| frame <= w.frame + 1)
+            .map_or(now, |w| w.since);
+        Self::since(ctx, since);
+        now - since
+    }
+}
+
+/// In place of a document that is being read: an empty page, and its
+/// outline once that takes long.
 pub fn document(ui: &Ui, rect: Rect, t: &Theme) {
-    let time = (!crate::motion::off()).then(|| ui.input(|i| i.time));
-    lines(ui.painter(), rect, t.editor.bg, t.editor.fg, time);
-    if time.is_some() {
-        let next = std::time::Duration::from_secs_f64(STEP);
-        ui.ctx().request_repaint_after(next);
+    let left = SLOW - Waiting::how_long(ui.ctx());
+    if left > 0.0 {
+        page_ui(ui.painter(), rect, t, None);
+        let left = std::time::Duration::from_secs_f64(left);
+        ui.ctx().request_repaint_after(left);
+    } else {
+        page_ui(ui.painter(), rect, t, Some(light(ui)));
+    }
+}
+
+/// The time of the light that goes over an outline; none with Preferences >
+/// MISC. > Disable all animations.
+type Light = Option<f64>;
+
+/// The light now. Has the next frame drawn for it.
+fn light(ui: &Ui) -> Light {
+    if crate::motion::off() {
+        return None;
+    }
+    let next = std::time::Duration::from_secs_f64(STEP);
+    ui.ctx().request_repaint_after(next);
+    Some(ui.input(|i| i.time))
+}
+
+fn page_ui(p: &Painter, rect: Rect, t: &Theme, light: Option<Light>) {
+    let p = p.with_clip_rect(rect.intersect(p.clip_rect()));
+    p.rect_filled(rect, 0.0, t.editor.bg);
+    if let Some(light) = light {
+        lines(&p, rect, t.editor.bg, t.editor.fg, light);
     }
 }
 
@@ -175,11 +305,9 @@ const WIDTHS: &[f32] = &[
     0.52, 0.0,
 ];
 
-fn lines(p: &Painter, rect: Rect, ground: Color32, text: Color32, time: Option<f64>) {
+fn lines(p: &Painter, rect: Rect, ground: Color32, text: Color32, time: Light) {
     const HEIGHT: f32 = 22.0;
     const LEFT: f32 = 56.0;
-    let p = p.with_clip_rect(rect.intersect(p.clip_rect()));
-    p.rect_filled(rect, 0.0, ground);
     let room = (rect.width() - LEFT - 24.0).clamp(0.0, 900.0);
     let count = ((rect.height() - 12.0) / HEIGHT).max(0.0) as usize;
     for n in 0..count.min(WIDTHS.len() * 2) {
@@ -198,5 +326,51 @@ fn lines(p: &Painter, rect: Rect, ground: Color32, text: Color32, time: Option<f
         if part > 0.0 {
             bar(LEFT, room * part);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// How many shapes a frame at `time` draws in place of a document.
+    fn shapes(ctx: &Context, time: f64, waits: bool) -> usize {
+        let input = egui::RawInput {
+            time: Some(time),
+            screen_rect: Some(Rect::from_min_size(pos2(0.0, 0.0), vec2(800.0, 600.0))),
+            ..Default::default()
+        };
+        let theme = Theme::new(crate::theme::Mode::Light);
+        let mut out = ctx.run_ui(input, |ui| {
+            if waits {
+                document(ui, ui.max_rect(), &theme);
+            }
+        });
+        out.textures_delta.clear();
+        out.shapes.len()
+    }
+
+    /// A document that is there soon has no outline before it, and each one
+    /// is waited for anew.
+    #[test]
+    fn only_a_slow_document_has_an_outline() {
+        let ctx = Context::default();
+        let empty = shapes(&ctx, 1.0, true);
+        assert_eq!(shapes(&ctx, 1.0 + SLOW * 0.9, true), empty);
+        assert!(shapes(&ctx, 1.0 + SLOW * 1.1, true) > empty + 10);
+        // it is there, and later another one is read
+        shapes(&ctx, 2.0, false);
+        shapes(&ctx, 2.1, false);
+        assert_eq!(shapes(&ctx, 5.0, true), empty);
+        assert!(shapes(&ctx, 5.0 + SLOW * 1.1, true) > empty + 10);
+    }
+
+    /// The outline of the window goes over into that of the document.
+    #[test]
+    fn an_outline_that_is_there_stays() {
+        let ctx = Context::default();
+        let nothing = shapes(&ctx, 1.0, false);
+        Waiting::since(&ctx, f64::NEG_INFINITY);
+        assert!(shapes(&ctx, 1.1, true) > nothing + 10);
     }
 }
