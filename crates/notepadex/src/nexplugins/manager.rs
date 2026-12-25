@@ -369,7 +369,7 @@ fn act(app: &mut App, ctx: &egui::Context, what: Do) {
             }
         }
         Do::Install => pick(app, ctx),
-        Do::Sample => installed(app, ctx, super::SAMPLE, None),
+        Do::Sample => installed(app, ctx, super::sample_wasm(), None),
         Do::Reload => reload(app, ctx),
         Do::Guide => {
             if let Err(e) = crate::platform::open_url(ctx, GUIDE) {

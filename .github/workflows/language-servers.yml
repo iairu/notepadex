@@ -39,6 +39,8 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  # as in build-caches.json, to use what is cached
+  CARGO_PROFILE_DEV_DEBUG: 0
   # The GitHub API answers a runner's shared address only rarely without it.
   GITHUB_TOKEN: ${{ github.token }}
   SERVERS: ${{ inputs.servers }}
@@ -55,7 +57,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/cargo-cache
+        with:
+          name: linux-test
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - name: Look them up
         run: >
@@ -78,7 +82,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/cargo-cache
+        with:
+          name: linux-test
       - run: cargo run --locked -p nex-lsp --example check -- --assets
 
   installed:
@@ -99,9 +105,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
           toolchain: stable
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/cargo-cache
         with:
-          key: ${{ matrix.kind }}
+          name: ${{ matrix.system == 'macos' && 'macos-release' || format('{0}-small', matrix.system) }}
       # The programs whose languages these servers cannot do without.
       - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
         if: matrix.kind == 'download' && matrix.system != 'macos'
@@ -187,10 +193,10 @@ jobs:
         with:
           toolchain: stable
         if: steps.wanted.outcome == 'success'
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: ./.github/actions/cargo-cache
         if: steps.wanted.outcome == 'success'
         with:
-          key: by-hand
+          name: linux-test
       - name: Set up ${{ matrix.server }}
         if: steps.wanted.outcome == 'success'
         run: .github/scripts/setup-language-server.sh ${{ matrix.server }}
