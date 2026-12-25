@@ -161,6 +161,10 @@ mod desktop {
         let now = crate::app::file_stamp(path);
         // (a file that is gone is written again)
         let (_, size) = now.filter(|_| now != held)?;
+        if path.is_dir() {
+            // nobody's text: writing says what is wrong
+            return None;
+        }
         let there = (size <= MAX_READ).then(|| nex_core::fs::read(path).ok());
         let there = there.flatten();
         if there.is_some() && content.to_bytes().ok() == there {

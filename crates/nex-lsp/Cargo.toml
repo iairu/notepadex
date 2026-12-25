@@ -14,7 +14,7 @@ regex = "1"
 # The files whose renames a server wants to hear of.
 globset = "0.4"
 # Which Cargo workspace a Rust file belongs to.
-toml = { version = "0.9", default-features = false, features = ["parse", "serde", "std"] }
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # Stopping servers that use too much memory.
@@ -34,7 +34,7 @@ lzma-rs = "0.3"
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_System_JobObjects",

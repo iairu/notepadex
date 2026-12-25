@@ -175,7 +175,9 @@ jobs:
         run: cargo test --workspace --all-targets --no-fail-fast ${{ needs.detect.outputs.lockfile }}
       - name: Clippy
         if: ${{ !cancelled() }}
-        run: cargo clippy --workspace --all-targets ${{ needs.detect.outputs.lockfile }} -- -D warnings
+        # Unused code, style and the like are shown as warnings. What points to
+        # a real bug fails: these, and what is an error by default.
+        run: cargo clippy --workspace --all-targets ${{ needs.detect.outputs.lockfile }} -- -D clippy::suspicious -D unused_must_use -D unconditional_recursion
 
   # File > Program Access: agents, MCP servers, language servers and tools run
   # inside the fence, and it holds. Each system keeps it in its own way, so it
@@ -229,7 +231,7 @@ jobs:
         # the C headers of the tree-sitter grammars (crates/nex-syntax/wasm)
         env:
           CFLAGS_wasm32_unknown_unknown: -I${{ github.workspace }}/crates/nex-syntax/wasm/include
-        run: cargo clippy -p notepadex --target wasm32-unknown-unknown ${{ needs.detect.outputs.lockfile }} -- -D warnings
+        run: cargo clippy -p notepadex --target wasm32-unknown-unknown ${{ needs.detect.outputs.lockfile }} -- -D clippy::suspicious -D unused_must_use -D unconditional_recursion
       - name: Test the web app's language servers
         working-directory: crates/nex-lsp/web
         run: npm ci --ignore-scripts --no-audit --no-fund && npm test

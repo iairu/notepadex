@@ -55,7 +55,7 @@ eframe = { version = "0.38", default-features = false, features = ["default_font
 egui = "0.38"
 serde_json = "1"
 roxmltree = "0.21.3"
-fancy-regex = "0.21"
+fancy-regex = "0.22"
 # Find: the [[=e=]] equivalence classes of Boost regular expressions.
 unicode-normalization = "0.1"
 base64 = "0.22"
@@ -148,13 +148,13 @@ bytes = "1"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 # The Agent Panel's Claude models: the official Anthropic SDK.
-anthropic = { version = "0.4", default-features = false, features = ["rustls"] }
+anthropic = { version = "0.5", default-features = false, features = ["rustls"] }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "sync", "time", "net"] }
 # Plugins Admin: the zips of Notepad++ plugins.
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 # The icon in the system tray (Preferences > MISC., -systemtray). On Linux
 # a StatusNotifierItem over D-Bus (ksni), so no GTK is needed.
-tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
+tray-icon = { version = "0.29", default-features = false, features = ["ksni"] }
 # Moving and copying files to and from remote folders (SSH), and Find in
 # Files there: the files travel in tar archives.
 tar = "0.4"
@@ -175,7 +175,7 @@ portable-pty = "0.9"
 trash = "5"
 # Folder as Workspace follows files made, renamed and deleted by other
 # programs.
-notify = "8"
+notify = "9"
 # The image viewer: TIFF and TGA, on the desktop only (the web app keeps
 # to the common formats, to stay small).
 image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png", "jpeg", "gif", "webp", "tiff", "tga"] }
@@ -197,7 +197,7 @@ raw-window-handle = "0.6"
 # `windows` as wgpu-hal: it accepts older ones, which do not build.)
 eframe = { version = "0.38", default-features = false, features = ["wgpu_no_default_features"] }
 wgpu = { version = "30", default-features = false, features = ["std", "dx12", "wgsl"] }
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Globalization",
     "Win32_Graphics_Dwm",
@@ -206,6 +206,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_Storage_Xps",
     "Win32_System_DataExchange",
     "Win32_System_Diagnostics_Debug",
+    "Win32_System_Kernel",
     "Win32_System_Memory",
     "Win32_System_LibraryLoader",
     "Win32_System_ProcessStatus",

@@ -22,7 +22,7 @@ fn next(m: &LspManager, want: impl Fn(&Event) -> bool) -> Event {
     loop {
         let e = m
             .wait(Duration::from_secs(10))
-            .expect("the server answers within 10 s");
+            .unwrap_or_else(|| panic!("no answer in 10 s; running: {:?}", nex_helpers::usage()));
         if want(&e) {
             return e;
         }

@@ -696,6 +696,7 @@ done
 }
 
 /// Types into the panel's field, wherever the focus is, and sends it.
+#[cfg(unix)]
 fn say_to(ui: &mut Ui, text: &str) {
     let field = ui
         .seen()

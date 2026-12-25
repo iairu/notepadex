@@ -597,7 +597,11 @@ fn an_older_version_still_joins() {
         .collect();
     assert!(
         rest.iter()
-            .all(|m| matches!(m, ToPeer::Closed(_) | ToPeer::Ping)),
+            // (where the carets are in what it has may still be on the way)
+            .all(|m| matches!(
+                m,
+                ToPeer::Closed(_) | ToPeer::Ping | ToPeer::Cursor(_, Some(1), _)
+            )),
         "{rest:?}"
     );
     std::fs::remove_dir_all(dir).unwrap();

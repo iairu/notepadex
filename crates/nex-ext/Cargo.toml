@@ -9,7 +9,7 @@ license.workspace = true
 nex-core = { path = "../nex-core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-toml = { version = "0.9", default-features = false, features = ["parse", "serde", "std"] }
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 
 [features]
 # The extension registry (https://api.zed.dev): browse and download.
