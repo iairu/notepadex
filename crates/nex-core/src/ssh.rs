@@ -365,7 +365,7 @@ pub fn locate(local: &Path) -> Option<(Server, String)> {
     }
     let root = cache_root();
     remote_of(&root, local).or_else(|| {
-        let canonical = std::fs::canonicalize(&root).ok()?;
+        let canonical = crate::fs::canonicalize(&root).ok()?;
         remote_of(&canonical, local)
     })
 }

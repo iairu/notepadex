@@ -273,7 +273,7 @@ fn several_jobs() {
     super::isolated("agent::several_jobs", || {
         let app = super::work_dir().join("app");
         std::fs::create_dir_all(&app).unwrap();
-        let app = std::fs::canonicalize(app).unwrap();
+        let app = nex_core::fs::canonicalize(&app).unwrap();
         let git = |args: &[&str]| {
             let out = std::process::Command::new("git")
                 .arg("-C")
@@ -406,7 +406,7 @@ fn mentions_and_changes() {
     super::isolated("agent::mentions_and_changes", || {
         let app = super::work_dir().join("app");
         std::fs::create_dir_all(&app).unwrap();
-        let app = std::fs::canonicalize(app).unwrap();
+        let app = nex_core::fs::canonicalize(&app).unwrap();
         let file = app.join("a.txt");
         let text: String = (1..=9).map(|i| format!("line {i}\n")).collect();
         std::fs::write(&file, &text).unwrap();
@@ -544,7 +544,7 @@ fn unsafe_options_are_typed() {
     super::isolated("agent::unsafe_options_are_typed", || {
         let app = super::work_dir().join("app");
         std::fs::create_dir_all(&app).unwrap();
-        let app = std::fs::canonicalize(app).unwrap();
+        let app = nex_core::fs::canonicalize(&app).unwrap();
         let file = app.join("a.txt");
         std::fs::write(&file, "line 1\nline 2\n").unwrap();
         std::fs::write(app.join(".env"), "TOKEN=hush-Zx81qPw7Lk29\n").unwrap();
@@ -646,7 +646,7 @@ done
     super::isolated("agent::external_agents_ask", || {
         let app = super::work_dir().join("app");
         std::fs::create_dir_all(&app).unwrap();
-        let app = std::fs::canonicalize(app).unwrap();
+        let app = nex_core::fs::canonicalize(&app).unwrap();
         let (file, script) = (app.join("a.txt"), super::work_dir().join("agent.sh"));
         std::fs::write(&file, "line 1\n").unwrap();
         std::fs::write(&script, AGENT).unwrap();

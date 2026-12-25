@@ -1011,7 +1011,7 @@ fn same_path(a: &Path, b: &str) -> bool {
     a == b
         || a.to_string_lossy()
             .eq_ignore_ascii_case(&b.to_string_lossy())
-        || std::fs::canonicalize(b).is_ok_and(|c| c == a)
+        || nex_core::fs::canonicalize(b).is_ok_and(|c| c == a)
 }
 
 fn reload(app: &mut App, i: usize) -> bool {
