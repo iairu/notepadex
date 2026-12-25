@@ -185,7 +185,7 @@ pub(super) fn real(path: &Path) -> Option<PathBuf> {
     let mut rest = Vec::new();
     let mut real = loop {
         if std::fs::symlink_metadata(known).is_ok() {
-            break std::fs::canonicalize(known).ok()?;
+            break nex_core::fs::canonicalize(known).ok()?;
         }
         match (known.parent(), known.components().next_back()) {
             (Some(up), Some(Component::Normal(name))) => {
@@ -202,7 +202,7 @@ pub(super) fn real(path: &Path) -> Option<PathBuf> {
 /// Whether `path` is a file or folder inside `dir`, whatever links lead
 /// there, and not git's own.
 fn within(dir: &Path, path: &Path) -> bool {
-    let Ok(dir) = std::fs::canonicalize(dir) else {
+    let Ok(dir) = nex_core::fs::canonicalize(dir) else {
         return false;
     };
     let Some(real) = real(path) else {
@@ -295,7 +295,7 @@ fn fill(repo: &Path, dir: &Path, unsaved: &[(PathBuf, Vec<u8>)]) -> Result<Strin
         git(repo, &["worktree", "add", "-q", "--detach", &to, &head])?;
     }
     carry_over(repo, dir)?;
-    if let Ok(real) = std::fs::canonicalize(repo) {
+    if let Ok(real) = nex_core::fs::canonicalize(repo) {
         for (path, bytes) in unsaved {
             let Ok(rest) = path.strip_prefix(&real).or(path.strip_prefix(repo)) else {
                 continue;
@@ -675,7 +675,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&base);
         let repo = base.join("app");
         std::fs::create_dir_all(repo.join("src")).unwrap();
-        let repo = std::fs::canonicalize(repo).unwrap();
+        let repo = nex_core::fs::canonicalize(&repo).unwrap();
         // no git on this computer: nothing to test
         git(&repo, &["init", "-q"]).ok()?;
         std::fs::write(repo.join(".gitignore"), "*.log\n").unwrap();

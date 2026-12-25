@@ -21,7 +21,10 @@
 </p>
 
 <p align="center">
-  <a href="docs/images/workspace.png"><img alt="NotepadEX in dark mode with the Explorer on the left, a draw.io diagram, an Excalidraw drawing, a Markdown note and a log file in split views, and the Graph View on the right" src="docs/images/workspace.png" width="100%"></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-dark.webp">
+    <img alt="NotepadEX with the Explorer of a small Rust project on the left, a source file with colors, folding and the Git margin in the middle, and a hand-drawn Excalidraw diagram on the right" src="docs/images/main-light.webp" width="100%">
+  </picture>
 </p>
 
 <p align="center">
@@ -46,18 +49,36 @@
 
 ## Features
 
-The screenshot above shows six of them in one window, without a plugin:
+The picture above shows the [Explorer](https://www.notepadex.com/docs/files/workspace-and-projects/), code with [syntax highlighting](https://www.notepadex.com/docs/code/syntax-highlighting/), folding and the [Git margin](https://www.notepadex.com/docs/code/git/), and an [Excalidraw drawing](https://www.notepadex.com/docs/files/excalidraw-and-drawio/) beside it. None of it needs a plugin, and neither do these:
 
-| Where | What | Good for |
-| :-- | :-- | :-- |
-| Left | [**Explorer**](https://www.notepadex.com/docs/files/workspace-and-projects/) | Open files, the folder tree, and the outline and timeline of the current file |
-| Top | [**draw.io diagrams**](https://www.notepadex.com/docs/files/excalidraw-and-drawio/) | `.drawio` files with a shape library, pages and layers |
-| Bottom left | [**Excalidraw drawings**](https://www.notepadex.com/docs/files/excalidraw-and-drawio/) | Hand-drawn sketches with a pen, shapes, arrows and text |
-| Bottom right | [**Live Markdown editing**](https://www.notepadex.com/docs/notes/live-markdown/) | Notes that are rendered while you type, with a formatting bar |
-| Below the note | [**Log viewer**](https://www.notepadex.com/docs/files/log-viewer/) | Large logs: levels, filters, jumping to a time, following and merging |
-| Right | [**Graph View**](https://www.notepadex.com/docs/notes/linked-notes-and-graph/) | Your notes and the links between them |
+### Diagrams
 
-And around them:
+Open and edit [`.drawio` and `.excalidraw` files](https://www.notepadex.com/docs/files/excalidraw-and-drawio/), with a shape library, pages and layers.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagram-dark.webp">
+  <img alt="A draw.io flowchart of an order in NotepadEX, with the shape library on the left and colors and layers on the right" src="docs/images/diagram-light.webp" width="100%">
+</picture>
+
+### Notes
+
+[Markdown is rendered while you type](https://www.notepadex.com/docs/notes/live-markdown/), and the [Graph View](https://www.notepadex.com/docs/notes/linked-notes-and-graph/) shows the links between your notes.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/notes-dark.webp">
+  <img alt="A travel note in NotepadEX with a checklist, a tip and a table rendered in place, and the graph of the linked notes on the right" src="docs/images/notes-light.webp" width="100%">
+</picture>
+
+### Logs
+
+The [log viewer](https://www.notepadex.com/docs/files/log-viewer/) colors and counts the levels of large logs, filters them, jumps to a time or the next error, and follows and merges files.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/log-dark.webp">
+  <img alt="A log in the log viewer of NotepadEX, with buttons for each level, a timeline, and an error with its traceback in red" src="docs/images/log-light.webp" width="100%">
+</picture>
+
+### And more
 
 - **Familiar:** the classic menus, dialogs and shortcuts, [macros](https://www.notepadex.com/docs/editing/macros/), [column editing](https://www.notepadex.com/docs/editing/multiple-cursors/) and [Notepad++ plugins](https://www.notepadex.com/docs/extensions/notepad-plus-plus-plugins/) on Windows.
 - **Code tools:** [language servers](https://www.notepadex.com/docs/code/language-servers/), [git](https://www.notepadex.com/docs/code/git/), a [terminal](https://www.notepadex.com/docs/code/terminal/), a [debugger](https://www.notepadex.com/docs/code/debugger/), [compare and merge](https://www.notepadex.com/docs/code/compare/), [databases](https://www.notepadex.com/docs/code/databases/) and a [command palette](https://www.notepadex.com/docs/customize/title-bar-and-palette/).

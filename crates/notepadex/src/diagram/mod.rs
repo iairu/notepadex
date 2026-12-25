@@ -517,7 +517,7 @@ impl View {
 
 /// What a file is by its name: `Some(true)` for draw.io, `Some(false)` for
 /// Excalidraw.
-fn kind_of(name: &str) -> Option<bool> {
+pub fn kind_of(name: &str) -> Option<bool> {
     let name = name.to_ascii_lowercase();
     let is = |ends: &[&str]| ends.iter().any(|e| name.ends_with(e));
     if is(&[".drawio", ".dio", ".drawio.xml"]) {
@@ -1036,6 +1036,23 @@ fn act(app: &mut App, ctx: &egui::Context, index: usize, view: &mut View, id: i3
     }
 }
 
+/// The pages of the diagram file `text` as SVG, without the empty ones.
+pub fn svgs(text: &str, drawio: bool) -> Result<Vec<String>, String> {
+    let fonts: Fonts = std::sync::Arc::new(fonts::Widths::new(None));
+    let mut doc = Doc::parse(text, drawio, fonts.clone())?;
+    let mut out = Vec::new();
+    for page in 0..doc.get().pages().len().max(1) {
+        doc.edit().show_page(page);
+        if !doc.get().shapes().is_empty() {
+            out.push(picture(doc.get(), &fonts, &[])?);
+        }
+    }
+    if out.is_empty() {
+        return Err("the diagram is empty".into());
+    }
+    Ok(out)
+}
+
 /// The diagram (or `ids` of it, and what belongs to them) as SVG.
 fn picture(m: &dyn Model, fonts: &Fonts, ids: &[Id]) -> Result<String, String> {
     use base64::Engine;
@@ -1207,8 +1224,8 @@ fn insert_picture(app: &mut App, ctx: &egui::Context, _: &mut View) {
 fn add_picture(view: &mut View, data: Vec<u8>, at: Option<P>) -> Result<(), String> {
     let mime = excalidraw::sniff(&data);
     let (w, h) = if mime == "image/svg+xml" {
-        let s = crate::md_images::parse_svg(&data)?.size();
-        (f64::from(s.width()), f64::from(s.height()))
+        let s = crate::apart::svg_size(&data)?;
+        (f64::from(s.x), f64::from(s.y))
     } else {
         let (w, h) = image::ImageReader::new(std::io::Cursor::new(&data))
             .with_guessed_format()

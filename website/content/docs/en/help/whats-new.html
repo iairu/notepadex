@@ -10,6 +10,7 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <h2 id="v0-6-8" data-en>Version 0.6.8</h2>
 <ul>
 <li><a href="/docs/files/workspace-and-projects/#program-access">Programs are limited to the project</a>: AI agents, MCP servers and language servers no longer open the rest of your files. File &gt; Program Access allows more. On Windows, set it up there first.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Harmful pictures and PDFs are locked in</a>: the desktop app reads them in a separate process that cannot open your files or use the internet.</li>
 <li><a href="/docs/files/workspace-and-projects/#program-sites">Choose where AI agents connect</a>: limit an agent, MCP server or language server to the sites you list, and see its connections in <b>File &gt; Program Connections</b>.</li>
 <li><a href="/docs/code/language-servers/#memory">A language server cannot use up your memory any more</a>: one that goes too far is stopped, and <b>File &gt; Helper Programs</b> shows what each of them uses.</li>
 <li>Passwords and keys inside ordinary files stay with you: AI models <a href="/docs/ai/agent-panel/#hidden-secrets">get placeholders</a>, and NotepadEX asks before one goes into <a href="/docs/integrations/gist-and-webhooks/">a gist, a chat</a> or <a href="/docs/sync/collaboration/#secrets">a shared session</a>.</li>
@@ -30,11 +31,12 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li>Low-level debugging: <a href="/docs/code/debugger/#value-changes">pause when a value changes</a>, and view and change <a href="/docs/code/debugger/#memory">memory</a> and <a href="/docs/code/debugger/#disassembly">machine code</a>.</li>
 <li><a href="/docs/code/dev-containers/#ssh">Dev containers on SSH servers</a>: open a folder of a server in its container, which is built and runs there.</li>
 <li><a href="/docs/notes/handwriting-and-recordings/">Handwriting and recordings in notes</a>: write with a pen inside a Markdown note, record while you type, and click the transcript to hear a place again.</li>
+<li><a href="/docs/notes/publish-as-website/">Publish notes as a website</a>: a folder of notes becomes a website with working links, search, a graph and diagrams, as plain files for any web host.</li>
 <li>The <a href="/docs/code/http-client/">HTTP client</a> speaks <a href="/docs/code/http-client/#http2">HTTP/2</a>, <a href="/docs/code/http-client/#websocket">WebSocket</a> and <a href="/docs/code/http-client/#grpc">gRPC</a>, and <a href="/docs/code/http-client/#scripts">scripts check the answers</a>.</li>
 <li>The <a href="/docs/code/databases/">database panel</a> completes <a href="/docs/code/databases/#names">table and column names</a> in SQL documents, shows <a href="/docs/code/databases/#plans">query plans</a> and connects <a href="/docs/code/databases/#ssh">through SSH</a>.</li>
 <li><a href="/docs/code/databases/#design">Design databases</a> without SQL: make and change tables in a window, see <a href="/docs/code/databases/#diagram">a diagram of how they are linked</a>, and connect to <a href="/docs/code/databases/#sql-server">SQL Server</a>.</li>
 <li><a href="/docs/sync/collaboration/#project-folder">Share a project folder</a>: the people you work with browse, open, search and save its files, and create, rename and delete them.</li>
-<li><a href="/docs/sync/collaboration/#let-in">You are asked before anybody joins your session</a>, and invitations expire.</li>
+<li><a href="/docs/sync/collaboration/#let-in">You are asked before anybody joins your session</a> or <a href="/docs/sync/collaboration/#channels">channel</a>, and invitations expire.</li>
 <li><a href="/docs/sync/collaboration/#terminal">Share a terminal</a>: others watch it, or type in it while you let them.</li>
 <li><a href="/docs/sync/collaboration/#web">Share documents from the web app</a> through your own relay.</li>
 <li><a href="/docs/sync/collaboration/#calls">Voice calls</a> with the people you share with, and <a href="/docs/sync/collaboration/#channels">channels</a>: places where the same people meet again to talk and write notes, without a server.</li>

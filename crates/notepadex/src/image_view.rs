@@ -9,6 +9,7 @@
 //! "Copy Text" reads the text in the picture (crate::ocr).
 //! The web app opens PNG, BMP and ICO files.
 
+use crate::apart::{How, Scale};
 use crate::app::App;
 use egui::{pos2, vec2, Color32, Rect, Sense, Stroke, Ui};
 use std::collections::{HashMap, HashSet};
@@ -69,6 +70,16 @@ struct View {
     fit: f32,
 }
 
+/// What reading a picture gave: its pixels, how many bytes the file has, and
+/// whether it is an animation.
+type Read = Result<(egui::ColorImage, usize, bool), String>;
+
+/// A picture that is being read, of a revision of the document.
+struct Coming {
+    revision: u64,
+    read: std::sync::mpsc::Receiver<Read>,
+}
+
 struct Picture {
     texture: egui::TextureHandle,
     /// Pixels.
@@ -88,6 +99,7 @@ pub struct Images {
     /// Tabs shown as text (by tab id).
     pub as_text: HashSet<u64>,
     views: HashMap<u64, View>,
+    coming: HashMap<u64, Coming>,
 }
 
 impl Default for Images {
@@ -96,6 +108,7 @@ impl Default for Images {
             enabled: true,
             as_text: HashSet::new(),
             views: HashMap::new(),
+            coming: HashMap::new(),
         }
     }
 }
@@ -109,67 +122,21 @@ pub fn shows(app: &App, index: usize) -> bool {
         && tab.doc.path.as_deref().and_then(format_of).is_some()
 }
 
-/// Decodes `bytes` (an SVG is drawn at `svg_px` for its longer side).
+/// Decodes `bytes` (crate::apart), and whether it is an animation. An SVG is
+/// drawn sharp, up to 4096 pixels on the longer side.
 pub fn decode(bytes: &[u8], format: &str) -> Result<(egui::ColorImage, bool), String> {
-    if format == "SVG" {
-        return svg(bytes);
-    }
-    let animated = format == "GIF" && gif_frames(bytes) > 1;
-    let img = image::load_from_memory(bytes).map_err(|e| e.to_string())?;
-    let rgba = img.to_rgba8();
-    let size = [rgba.width() as usize, rgba.height() as usize];
-    Ok((
-        egui::ColorImage::from_rgba_unmultiplied(size, rgba.as_raw()),
-        animated,
-    ))
-}
-
-/// How many frames a GIF has (counts image descriptors, roughly).
-fn gif_frames(bytes: &[u8]) -> usize {
-    // a graphic control extension precedes each frame of an animation
-    bytes
-        .windows(3)
-        .filter(|w| w == &[0x21, 0xF9, 0x04])
-        .count()
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn svg(bytes: &[u8]) -> Result<(egui::ColorImage, bool), String> {
-    use resvg::{tiny_skia, usvg};
-    let tree = usvg::Tree::from_data(
-        bytes,
-        &usvg::Options::default(),
-        &usvg::Resolvers {
-            image_href: crate::md_images::no_files(),
-            ..Default::default()
+    let how = match format {
+        "SVG" => How::svg(Scale::Sharp {
+            side: 2048.0,
+            least: 1.0,
+        }),
+        _ => How {
+            tga: format == "TGA",
+            ..How::whole()
         },
-    )
-    .map_err(|e| e.to_string())?;
-    let size = tree.size();
-    // drawn sharp up to 4096 pixels on the longer side
-    let longest = size.width().max(size.height()).max(1.0);
-    let scale = (2048.0 / longest).clamp(1.0, 8.0).min(4096.0 / longest);
-    let w = (size.width() * scale).ceil().max(1.0) as u32;
-    let h = (size.height() * scale).ceil().max(1.0) as u32;
-    let mut pixmap = tiny_skia::Pixmap::new(w, h).ok_or("the picture is too large")?;
-    // (resvg fails on some damaged files)
-    nex_core::panics::quietly(|| {
-        resvg::render(
-            &tree,
-            tiny_skia::Transform::from_scale(scale, scale),
-            &mut pixmap.as_mut(),
-        )
-    })
-    .ok_or("the picture is damaged")?;
-    Ok((
-        egui::ColorImage::from_rgba_premultiplied([w as usize, h as usize], pixmap.data()),
-        false,
-    ))
-}
-
-#[cfg(target_arch = "wasm32")]
-fn svg(_bytes: &[u8]) -> Result<(egui::ColorImage, bool), String> {
-    Err("SVG pictures open as text in the web app".into())
+    };
+    let image = crate::apart::picture(bytes, how)?;
+    Ok((image.colours(), image.animated()))
 }
 
 /// The file's bytes: from disk on the desktop, from the document in the
@@ -185,7 +152,16 @@ pub fn bytes_of(app: &App, index: usize) -> Result<Vec<u8>, String> {
     Ok(doc.to_bytes())
 }
 
-/// Picture of tab `index`, decoded again when the file changed.
+/// How long the window waits for a picture before it says that it is being
+/// read.
+#[cfg(not(target_arch = "wasm32"))]
+const PATIENCE: std::time::Duration = match cfg!(test) {
+    true => std::time::Duration::from_secs(60),
+    false => std::time::Duration::from_millis(150),
+};
+
+/// Picture of tab `index`, decoded again when the file changed: at once, or
+/// on a thread when it takes longer.
 fn ensure(app: &mut App, ctx: &egui::Context, index: usize) {
     let tab = &app.tabs[index];
     let (id, rev) = (tab.id, tab.doc.revision());
@@ -193,9 +169,53 @@ fn ensure(app: &mut App, ctx: &egui::Context, index: usize) {
         return;
     }
     let format = tab.doc.path.as_deref().and_then(format_of).unwrap_or("PNG");
-    let picture = bytes_of(app, index).and_then(|bytes| {
-        let (image, animated) = decode(&bytes, format)?;
+    let known = app.images.coming.get(&id);
+    let new = known.is_none_or(|c| c.revision != rev);
+    if new {
+        let (send, read) = std::sync::mpsc::channel();
+        let bytes = bytes_of(app, index);
+        let work = move || {
+            let _ = send.send(bytes.and_then(|bytes| {
+                let (image, animated) = decode(&bytes, format)?;
+                Ok((image, bytes.len(), animated))
+            }));
+        };
+        #[cfg(target_arch = "wasm32")]
+        work();
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let ctx = ctx.clone();
+            std::thread::spawn(move || {
+                work();
+                ctx.request_repaint();
+            });
+        }
+        let coming = Coming {
+            revision: rev,
+            read,
+        };
+        app.images.coming.insert(id, coming);
+    }
+    let read = &app.images.coming[&id].read;
+    #[cfg(not(target_arch = "wasm32"))]
+    let read = match new {
+        true => read.recv_timeout(PATIENCE).ok(),
+        false => read.try_recv().ok(),
+    };
+    #[cfg(target_arch = "wasm32")]
+    let read = read.try_recv().ok();
+    let Some(read) = read else {
+        return;
+    };
+    app.images.coming.remove(&id);
+    let most = ctx.input(|i| i.max_texture_side);
+    let picture = read.and_then(|(image, bytes, animated)| {
         let [w, h] = image.resolution();
+        if w > most || h > most {
+            return Err(format!(
+                "{w} × {h} pixels are too many for the graphics card"
+            ));
+        }
         Ok(Picture {
             texture: ctx.load_texture(
                 format!("image-view-{id}"),
@@ -205,7 +225,7 @@ fn ensure(app: &mut App, ctx: &egui::Context, index: usize) {
             width: w as u32,
             height: h as u32,
             format,
-            bytes: bytes.len(),
+            bytes,
             animated,
         })
     });
@@ -317,11 +337,13 @@ pub fn checked(app: &App, id: i32) -> bool {
 
 /// Forgets the pictures of closed tabs.
 pub fn frame(app: &mut App) {
-    if app.images.views.is_empty() && app.images.as_text.is_empty() {
+    if app.images.views.is_empty() && app.images.coming.is_empty() && app.images.as_text.is_empty()
+    {
         return;
     }
     let ids: HashSet<u64> = app.tabs.iter().map(|t| t.id).collect();
     app.images.views.retain(|id, _| ids.contains(id));
+    app.images.coming.retain(|id, _| ids.contains(id));
     app.images.as_text.retain(|id| ids.contains(id));
 }
 
@@ -344,7 +366,15 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let mut command = None;
     let focused = index == app.active && !app.palette.open;
     let ocr_busy = app.ocr.busy();
+    let coming = app.images.coming.contains_key(&tab_id);
     let Some(view) = app.images.views.get_mut(&tab_id) else {
+        painter.text(
+            area.center(),
+            egui::Align2::CENTER_CENTER,
+            "Opening the picture…",
+            egui::FontId::proportional(14.0),
+            t.dim_text,
+        );
         return;
     };
     let fit = match &view.picture {
@@ -431,6 +461,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         });
     }
 
+    let mut again = false;
     match &view.picture {
         Err(e) => {
             painter.text(
@@ -440,6 +471,8 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 egui::FontId::proportional(14.0),
                 t.dim_text,
             );
+            // (read again in the next frame)
+            again = !coming && crate::apart::offer(ui, area);
         }
         Ok(p) => {
             let size = vec2(p.width as f32, p.height as f32) * zoom;
@@ -512,6 +545,10 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::Grab);
             }
         }
+    }
+    if again {
+        app.images.views.clear();
+        ui.ctx().request_repaint();
     }
     if focused && command.is_none() {
         ui.input_mut(|i| {

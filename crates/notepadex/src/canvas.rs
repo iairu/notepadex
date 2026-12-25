@@ -177,7 +177,7 @@ impl Side {
 }
 
 /// The middle of side `side` of `r`.
-fn anchor(r: Rect, side: Side) -> Pos2 {
+pub(crate) fn anchor(r: Rect, side: Side) -> Pos2 {
     match side {
         Side::Top => r.center_top(),
         Side::Right => r.right_center(),
@@ -187,7 +187,7 @@ fn anchor(r: Rect, side: Side) -> Pos2 {
 }
 
 /// The sides facing each other, for an edge that names none.
-fn facing(a: Rect, b: Rect) -> (Side, Side) {
+pub(crate) fn facing(a: Rect, b: Rect) -> (Side, Side) {
     let d = b.center() - a.center();
     if d.x.abs() >= d.y.abs() {
         if d.x >= 0.0 {
@@ -698,12 +698,12 @@ impl Board {
 
 /// The control points of the curve from `p0` (leaving side `s0`) to `p3`
 /// (arriving at side `s3`).
-fn curve(p0: Pos2, s0: Side, p3: Pos2, s3: Side) -> [Pos2; 4] {
+pub(crate) fn curve(p0: Pos2, s0: Side, p3: Pos2, s3: Side) -> [Pos2; 4] {
     let d = (p0.distance(p3) * 0.4).clamp(30.0, 160.0);
     [p0, p0 + s0.normal() * d, p3 + s3.normal() * d, p3]
 }
 
-fn bezier_at(c: &[Pos2; 4], t: f32) -> Pos2 {
+pub(crate) fn bezier_at(c: &[Pos2; 4], t: f32) -> Pos2 {
     let u = 1.0 - t;
     let v = c[0].to_vec2() * (u * u * u)
         + c[1].to_vec2() * (3.0 * u * u * t)

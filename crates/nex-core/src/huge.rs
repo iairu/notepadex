@@ -15,11 +15,17 @@
 //!   an old tree is an undo step (trees share their nodes).
 //! * [`Query`]: find, count and replace over the bytes, read in chunks, on
 //!   whichever thread the caller likes.
+//! * [`Edit`]: each change as bytes to be kept somewhere, from which the
+//!   document is made again after a crash ([`Kept`]).
 //!
 //! Positions are byte offsets. The text is shown in rows
 //! ([`Snapshot::row_start`], [`Snapshot::row_end`]): a row is a line, or a
 //! part of a line longer than [`SEGMENT`], so that a file that is one line
 //! of a gigabyte scrolls like any other.
+
+mod edits;
+
+pub use edits::{Edit, Head, Kept, Recovered};
 
 use crate::encoding::{ansi_code_page, decode, decode_code_page, encode, encode_code_page};
 use crate::{is_word_char, Encoding, Eol};
@@ -105,6 +111,10 @@ impl Source {
             }
         }
         Ok(())
+    }
+
+    fn stamp(&self) -> Option<Stamp> {
+        Some((self.modified?, self.len))
     }
 
     /// Whether another program wrote over the file since it was opened.
@@ -364,15 +374,28 @@ pub struct Index {
     covered: AtomicU64,
     len: u64,
     stop: AtomicBool,
+    /// Offsets that will be asked for, in order: where the pieces of a
+    /// document that comes back begin and end. The line breaks before each
+    /// are counted on the way, instead of reading a block for each later.
+    marks: Vec<u64>,
+    mark_counts: RwLock<Vec<u64>>,
 }
 
 impl Index {
     fn new(len: u64) -> Index {
+        Index::marked(len, Vec::new())
+    }
+
+    fn marked(len: u64, mut marks: Vec<u64>) -> Index {
+        marks.sort_unstable();
+        marks.dedup();
         Index {
             counts: RwLock::new(vec![0]),
             covered: AtomicU64::new(0),
             len,
             stop: AtomicBool::new(false),
+            marks,
+            mark_counts: Default::default(),
         }
     }
 
@@ -388,6 +411,8 @@ impl Index {
             covered: AtomicU64::new(covered),
             len,
             stop: AtomicBool::new(false),
+            marks: Vec::new(),
+            mark_counts: Default::default(),
         }
     }
 
@@ -404,9 +429,28 @@ impl Index {
         let mut at = self.covered();
         let mut total = read_lock(&self.counts).last().copied().unwrap_or(0);
         let mut buf = vec![0u8; CHUNK as usize];
+        let mut marks = &self.marks[..];
         while at < self.len && !self.stop.load(Ordering::Relaxed) {
             let n = (self.len - at).min(CHUNK) as usize;
             source.read(at, &mut buf[..n]);
+            let here = marks.partition_point(|m| *m < at + n as u64);
+            if here > 0 {
+                let (mut from, mut sum) = (0, total);
+                let counts: Vec<u64> = marks[..here]
+                    .iter()
+                    .map(|m| {
+                        let to = (m - at) as usize;
+                        sum += codec.count_newlines(&buf[from..to]);
+                        from = to;
+                        sum
+                    })
+                    .collect();
+                self.mark_counts
+                    .write()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .extend(counts);
+                marks = &marks[here..];
+            }
             let sums: Vec<u64> = buf[..n]
                 .chunks(BLOCK as usize)
                 .map(|b| {
@@ -427,6 +471,11 @@ impl Index {
     fn before(&self, source: &Source, codec: Codec, offset: u64) -> Option<u64> {
         if offset > self.covered() {
             return None;
+        }
+        if let Ok(i) = self.marks.binary_search(&offset) {
+            if let Some(n) = read_lock(&self.mark_counts).get(i) {
+                return Some(*n);
+            }
         }
         let block = offset / BLOCK;
         let base = *read_lock(&self.counts).get(block as usize)?;
@@ -1129,6 +1178,17 @@ impl Snapshot {
     /// Writes the document to `path`: into a new file next to it, which
     /// then takes its place, so that the file is whole at every moment.
     pub fn save(&self, path: &Path, progress: &Progress) -> io::Result<Saved> {
+        self.save_telling(path, progress, |_| {})
+    }
+
+    /// As [`Snapshot::save`]. `ready` gets the stamp that the new file has,
+    /// right before that takes the place of the old one.
+    pub fn save_telling(
+        &self,
+        path: &Path,
+        progress: &Progress,
+        ready: impl FnOnce(Stamp),
+    ) -> io::Result<Saved> {
         progress.start(self.len());
         if self.source.overwritten() {
             return Err(io::Error::other(
@@ -1160,6 +1220,9 @@ impl Snapshot {
         if let Err(e) = written {
             let _ = std::fs::remove_file(&temp);
             return Err(e);
+        }
+        if let Some(stamp) = stamp_of(&temp) {
+            ready(stamp);
         }
         match std::fs::rename(&temp, &path) {
             Ok(()) => Ok(Saved::Done),
@@ -1203,6 +1266,11 @@ impl Snapshot {
         drop(out);
         file.sync_all()
     }
+}
+
+fn stamp_of(path: &Path) -> Option<Stamp> {
+    let meta = std::fs::metadata(path).ok()?;
+    Some((meta.modified().ok()?, meta.len()))
 }
 
 /// The file could not be replaced while it is open; nothing is lost.
@@ -1302,7 +1370,7 @@ impl Snapshot {
     }
 
     /// The pieces with `range` replaced by `text`.
-    fn splice(&self, range: Range<u64>, text: Vec<u8>) -> SumTree<Piece> {
+    fn splice(&self, range: Range<u64>, text: Arc<[u8]>) -> SumTree<Piece> {
         let mut c = self.tree.cursor::<Sum>(());
         let mut out = c.slice(&At(range.start), Bias::Right);
         if let Some(p) = c.item() {
@@ -1316,7 +1384,7 @@ impl Snapshot {
                 Piece {
                     len: text.len() as u64,
                     newlines: Some(self.codec.count_newlines(&text)),
-                    text: Text::Added(text.into(), 0),
+                    text: Text::Added(text, 0),
                 },
                 (),
             );
@@ -1534,6 +1602,27 @@ impl Select {
     }
 }
 
+/// What the file on the disk holds.
+struct Base {
+    /// Another one for every file and every save.
+    id: u64,
+    /// The pieces that were saved; none while the file is the one that was
+    /// opened.
+    tree: Option<SumTree<Piece>>,
+    stamp: Option<Stamp>,
+}
+
+impl Base {
+    fn new(tree: Option<SumTree<Piece>>, stamp: Option<Stamp>) -> Base {
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        Base {
+            id: NEXT.fetch_add(1, Ordering::Relaxed),
+            tree,
+            stamp,
+        }
+    }
+}
+
 struct Step {
     tree: SumTree<Piece>,
     state: u64,
@@ -1558,6 +1647,10 @@ pub struct HugeDoc {
     typing_at: Option<u64>,
     /// While changes are one undo step: whether it has begun.
     group: Option<bool>,
+    base: Base,
+    /// The state that is being saved.
+    saving: Option<(u64, SumTree<Piece>)>,
+    log: edits::Log,
 }
 
 impl Drop for HugeDoc {
@@ -1587,14 +1680,26 @@ impl HugeDoc {
     }
 
     fn over(source: Source, index: Index, codec: Codec, eol: Eol, path: &Path) -> HugeDoc {
+        let doc = HugeDoc::uncounted(source, index, codec, eol, path);
+        doc.count();
+        doc
+    }
+
+    /// Counts the lines on another thread.
+    fn count(&self) {
+        let (index, source) = (self.snap.index.clone(), self.snap.source.clone());
+        let codec = self.snap.codec;
+        std::thread::spawn(move || index.fill(&source, codec));
+    }
+
+    fn uncounted(source: Source, index: Index, codec: Codec, eol: Eol, path: &Path) -> HugeDoc {
+        let base = Base::new(None, source.stamp());
         let snap = Snapshot {
             tree: whole(source.len),
             source: Arc::new(source),
             index: Arc::new(index),
             codec,
         };
-        let (index, source) = (snap.index.clone(), snap.source.clone());
-        std::thread::spawn(move || index.fill(&source, codec));
         let at = snap.start();
         HugeDoc {
             snap,
@@ -1612,6 +1717,9 @@ impl HugeDoc {
             revision: 0,
             typing_at: None,
             group: None,
+            base,
+            saving: None,
+            log: Default::default(),
         }
     }
 
@@ -1648,6 +1756,7 @@ impl HugeDoc {
             return false;
         }
         self.snap.codec = new;
+        self.log.edits.push(Edit::Encoding(encoding));
         self.typing_at = None;
         self.revision += 1;
         true
@@ -1661,8 +1770,22 @@ impl HugeDoc {
         self.saved_state != Some(self.state)
     }
 
-    /// The text of the state `state` is now in the file at `path`.
-    pub fn mark_saved(&mut self, state: u64, path: &Path) {
+    /// The text as it is now is about to be saved.
+    pub fn save_begins(&mut self) {
+        self.saving = Some((self.state, self.snap.tree.clone()));
+    }
+
+    /// The text of the state `state` is now in the file at `path`, which
+    /// has the stamp `stamp`.
+    pub fn mark_saved(&mut self, state: u64, path: &Path, stamp: Option<Stamp>) {
+        let tree = match self.saving.take() {
+            Some((s, tree)) if s == state => Some(tree),
+            _ => (state == self.state).then(|| self.snap.tree.clone()),
+        };
+        // without it the changes since then cannot be told from the file
+        let stamp = stamp.or_else(|| stamp_of(path)).filter(|_| tree.is_some());
+        self.base = Base::new(tree, stamp);
+        self.forget_edits();
         self.saved_state = Some(state);
         self.path = path.to_path_buf();
         self.typing_at = None;
@@ -1671,6 +1794,7 @@ impl HugeDoc {
     /// The file is not where it belongs yet (its server did not take it).
     pub fn mark_unsaved(&mut self) {
         self.saved_state = None;
+        self.checkpoint();
     }
 
     /// Which text this is, for [`HugeDoc::mark_saved`].
@@ -1696,12 +1820,18 @@ impl HugeDoc {
         self.snap.tree = SumTree::from_iter(pieces, ());
     }
 
-    fn change(&mut self, tree: SumTree<Piece>, keep_step: bool) {
+    /// Whether the next change begins an undo step. `goes_on`: not by
+    /// itself.
+    fn begins_step(&mut self, goes_on: bool) -> bool {
         let grouped = self
             .group
             .as_mut()
             .is_some_and(|g| std::mem::replace(g, true));
-        if !keep_step && !grouped {
+        !goes_on && !grouped
+    }
+
+    fn change(&mut self, tree: SumTree<Piece>, step: bool) {
+        if step {
             self.undo.push(Step {
                 tree: self.snap.tree.clone(),
                 state: self.state,
@@ -1712,6 +1842,7 @@ impl HugeDoc {
             }
         }
         self.redo.clear();
+        self.log.changed(self.state, step);
         self.last_state += 1;
         self.state = self.last_state;
         self.revision += 1;
@@ -1724,13 +1855,29 @@ impl HugeDoc {
     pub fn replace(&mut self, range: Range<u64>, text: &str, typing: bool) {
         let start = range.start.clamp(self.snap.start(), self.snap.len());
         let end = range.end.clamp(start, self.snap.len());
-        let mut bytes = self.snap.codec.encode(text);
+        let bytes = self.snap.codec.encode(text);
         if start == end && bytes.is_empty() {
             return;
         }
-        let caret = start + bytes.len() as u64;
         let goes_on = typing && start == end && self.typing_at == Some(start);
-        let mut from = start;
+        let step = self.begins_step(goes_on && self.saved_state != Some(self.state));
+        self.put(start..end, bytes.into(), goes_on, step);
+        self.typing_at = typing.then_some(self.sel.caret);
+    }
+
+    /// Replaces `range`, which is in the document. `goes_on`: with the
+    /// piece before it, if that is short.
+    fn put(&mut self, range: Range<u64>, bytes: Arc<[u8]>, goes_on: bool, step: bool) {
+        self.log.edits.push(Edit::Put {
+            goes_on,
+            step,
+            sel: self.sel,
+            range: range.clone(),
+            bytes: bytes.clone(),
+        });
+        let Range { start, end } = range;
+        let caret = start + bytes.len() as u64;
+        let (mut from, mut text) = (start, bytes);
         if goes_on {
             // into the piece typed so far
             let mut c = self.snap.tree.cursor::<Sum>(());
@@ -1741,26 +1888,25 @@ impl HugeDoc {
                 ..
             }) = c.item()
             {
-                if c.start().len + len == start && *len as usize + bytes.len() <= MERGE {
-                    let mut all = b[*o..o + *len as usize].to_vec();
-                    all.append(&mut bytes);
-                    bytes = all;
+                if c.start().len + len == start && *len as usize + text.len() <= MERGE {
+                    text = [&b[*o..o + *len as usize], &text[..]].concat().into();
                     from = c.start().len;
                 }
             }
         }
-        let tree = self.snap.splice(from..end, bytes);
-        self.change(tree, goes_on && self.saved_state != Some(self.state));
+        let tree = self.snap.splice(from..end, text);
+        self.change(tree, step);
         self.sel = Select {
             anchor: caret,
             caret,
         };
-        self.typing_at = typing.then_some(caret);
     }
 
     /// Takes the result of a Replace All made from the current text.
     pub fn apply(&mut self, new: Replaced) {
-        self.change(new.0, false);
+        let step = self.begins_step(false);
+        self.log.edits.push(self.tree_edit(new.0.clone(), step));
+        self.change(new.0, step);
         let at = self.snap.snap(self.sel.caret);
         self.sel = Select {
             anchor: at,
@@ -1788,10 +1934,18 @@ impl HugeDoc {
         if let Some(begun) = &mut self.group {
             *begun = false;
         }
-        let from = if back { &mut self.undo } else { &mut self.redo };
-        let Some(s) = from.pop() else {
+        let popped = if back {
+            self.undo.pop()
+        } else {
+            self.redo.pop()
+        };
+        let Some(s) = popped else {
             return false;
         };
+        if !self.log.goes_to(s.state, self.state, self.sel) {
+            let edit = self.tree_edit(s.tree.clone(), true);
+            self.log.edits.push(edit);
+        }
         let now = Step {
             tree: std::mem::replace(&mut self.snap.tree, s.tree),
             state: self.state,
@@ -1935,10 +2089,10 @@ fn first_eol(head: &[u8], encoding: Encoding) -> Option<Eol> {
 mod tests {
     use super::*;
 
-    struct Temp(PathBuf);
+    pub(super) struct Temp(pub(super) PathBuf);
 
     impl Temp {
-        fn new(name: &str, bytes: &[u8]) -> Temp {
+        pub(super) fn new(name: &str, bytes: &[u8]) -> Temp {
             let dir = std::env::temp_dir().join(format!("nex_huge_{}_{name}", std::process::id()));
             std::fs::create_dir_all(&dir).unwrap();
             let path = dir.join("file.txt");
@@ -1946,7 +2100,7 @@ mod tests {
             Temp(path)
         }
 
-        fn open(&self) -> HugeDoc {
+        pub(super) fn open(&self) -> HugeDoc {
             let mut doc = HugeDoc::open(&self.0, None).unwrap();
             while !doc.snapshot().index.done() {
                 std::thread::yield_now();
@@ -1962,14 +2116,14 @@ mod tests {
         }
     }
 
-    fn all(doc: &HugeDoc) -> Vec<u8> {
+    pub(super) fn all(doc: &HugeDoc) -> Vec<u8> {
         doc.snapshot().read(0..u64::MAX)
     }
 
     /// A small generator of numbers, the same every run.
-    struct Rng(u64);
+    pub(super) struct Rng(pub(super) u64);
     impl Rng {
-        fn below(&mut self, n: u64) -> u64 {
+        pub(super) fn below(&mut self, n: u64) -> u64 {
             self.0 ^= self.0 << 13;
             self.0 ^= self.0 >> 7;
             self.0 ^= self.0 << 17;
@@ -1978,7 +2132,7 @@ mod tests {
     }
 
     /// Lines, offsets and rows of `doc` against its bytes in memory.
-    fn check(doc: &HugeDoc, text: &[u8]) {
+    pub(super) fn check(doc: &HugeDoc, text: &[u8]) {
         let s = doc.snapshot();
         assert_eq!(s.len(), text.len() as u64);
         assert!(all(doc) == text);
@@ -2052,7 +2206,7 @@ mod tests {
         assert_eq!(all(&doc), b"a123b");
         // the saved state is one undo comes back to
         doc.replace(4..4, "4", true);
-        doc.mark_saved(doc.state(), &file.0);
+        doc.mark_saved(doc.state(), &file.0, None);
         doc.replace(5..5, "5", true);
         assert!(doc.undo() && !doc.is_dirty());
         assert_eq!(all(&doc), b"a1234b");
@@ -2269,7 +2423,7 @@ mod tests {
         let p = Progress::default();
         assert_eq!(doc.snapshot().save(&file.0, &p).unwrap(), Saved::Done);
         assert!(std::fs::read(&file.0).unwrap() == want);
-        doc.mark_saved(doc.state(), &file.0);
+        doc.mark_saved(doc.state(), &file.0, None);
         assert!(!doc.is_dirty());
         // undo still works after the file was replaced, and saves again
         assert!(doc.undo() && doc.is_dirty());

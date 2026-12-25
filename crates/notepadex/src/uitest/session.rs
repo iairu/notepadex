@@ -7,7 +7,7 @@ use nex_session::store::Store;
 use std::time::{Duration, Instant};
 
 /// Stores the session of `ui`, whose window started without one.
-fn keep_session(ui: &mut Ui) {
+pub(super) fn keep_session(ui: &mut Ui) {
     let launch = crate::platform::Launch::parse(vec!["-multiInst".into()]);
     ui.app().session.persist = true;
     crate::platform::startup(ui.app(), &egui::Context::default(), &launch);

@@ -527,9 +527,8 @@ mod files {
             .iter()
             .find(|f| name_of(f) == name)
             .ok_or_else(|| format!("the workspace has no folder \"{name}\""))?;
-        let root = root
-            .canonicalize()
-            .map_err(|e| format!("{}: {e}", root.display()))?;
+        let root =
+            nex_core::fs::canonicalize(root).map_err(|e| format!("{}: {e}", root.display()))?;
         let mut full = root.clone();
         for part in parts.filter(|p| !p.is_empty()) {
             let plain = matches!(
@@ -546,7 +545,7 @@ mod files {
         let mut there = full.as_path();
         let real = loop {
             if there.symlink_metadata().is_ok() {
-                break there.canonicalize().map_err(|e| format!("{path}: {e}"))?;
+                break nex_core::fs::canonicalize(there).map_err(|e| format!("{path}: {e}"))?;
             }
             there = there.parent().ok_or("not a path")?;
         };
@@ -638,8 +637,9 @@ mod files {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let dirs = [crate::app::config_dir(), crate::app::local_config_dir()];
-            dirs.iter()
-                .any(|d| file.starts_with(d.canonicalize().unwrap_or_else(|_| d.clone())))
+            dirs.iter().any(|d| {
+                file.starts_with(nex_core::fs::canonicalize(d).unwrap_or_else(|_| d.clone()))
+            })
         }
         #[cfg(target_arch = "wasm32")]
         {
