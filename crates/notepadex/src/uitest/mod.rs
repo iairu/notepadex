@@ -9,6 +9,7 @@
 //! - `menus` clicks every entry of every menu, and compares what the editing
 //!   commands did with `cases`.
 //! - `autoscroll` scrolls with a middle click.
+//! - `backup` backs everything up, and restores it on another computer.
 //! - `build_errors` runs tasks, whose errors are underlined.
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
@@ -66,6 +67,7 @@
 
 mod agent;
 mod autoscroll;
+mod backup;
 mod build_errors;
 mod cases;
 mod cells;
@@ -104,6 +106,7 @@ mod note_links;
 mod notes_media;
 mod pdf;
 mod plugin_popups;
+mod profiler;
 mod project;
 mod python_env;
 mod raster;

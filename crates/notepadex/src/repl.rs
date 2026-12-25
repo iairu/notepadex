@@ -45,7 +45,7 @@ use std::sync::{Arc, Mutex};
 
 mod blocks;
 #[cfg(not(target_arch = "wasm32"))]
-mod servers;
+pub mod servers;
 mod widgets;
 
 use blocks::{Act, Block, Kind};

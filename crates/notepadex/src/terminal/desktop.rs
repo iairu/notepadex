@@ -275,6 +275,23 @@ pub fn task_screen(app: &App, id: u64) -> Option<Arc<Mutex<Screen>>> {
     Some(k.pane.session.shared())
 }
 
+/// The process of task terminal `id`, while it runs.
+pub fn task_process(app: &App, id: u64) -> Option<u32> {
+    let k = app.terminal.tasks.iter().find(|k| k.id == id)?;
+    k.exit.is_none().then(|| k.pane.session.process_id())?
+}
+
+/// Stops task terminal `id`: with Ctrl+C, so that it can still write what
+/// it has, or at once when `now`.
+pub fn stop_task_of(app: &mut App, id: u64, now: bool) {
+    if let Some(k) = app.terminal.tasks.iter_mut().find(|k| k.id == id) {
+        match now {
+            true => k.pane.session.kill(),
+            false => k.pane.session.write(b"\x03"),
+        }
+    }
+}
+
 /// Notes the tasks that ended, and closes those that hide when they do.
 /// Returns the ids, labels and exit codes of those that ended this frame.
 pub fn poll_tasks(app: &mut App) -> Vec<(u64, String, i32)> {

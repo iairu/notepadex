@@ -122,7 +122,8 @@ fn shift(
     keys.iter().try_for_each(|(a, _)| delete(a))
 }
 
-fn accounts() -> Vec<String> {
+/// The names the keys of the providers are saved under.
+pub fn accounts() -> Vec<String> {
     Provider::ALL.into_iter().map(account).collect()
 }
 
@@ -186,6 +187,21 @@ pub fn read_password(account: &str) -> Option<String> {
         .decode(text.trim().strip_prefix(ENCODED)?)
         .ok()?;
     String::from_utf8(bytes).ok()
+}
+
+/// What [`read`] gave on another computer, kept in this one's credential
+/// store. False when it could not be.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn take_over(account: &str, secret: &str) -> bool {
+    use base64::Engine;
+    let password = secret.trim().strip_prefix(ENCODED).and_then(|t| {
+        let bytes = base64::engine::general_purpose::STANDARD.decode(t).ok()?;
+        String::from_utf8(bytes).ok()
+    });
+    match password {
+        Some(p) => store_password(account, &p, "NotepadEX").is_ok(),
+        None => write(account, secret, "NotepadEX").is_ok(),
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]

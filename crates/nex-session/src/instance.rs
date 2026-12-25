@@ -73,6 +73,11 @@ fn lock_is_held(dir: &Path) -> Option<bool> {
     }
 }
 
+/// Whether a NotepadEX runs that other launches hand their files to.
+pub fn is_running(dir: &Path) -> bool {
+    dir.join("instance.lock").is_file() && lock_is_held(dir) == Some(true)
+}
+
 fn token() -> String {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).expect("the operating system provides randomness");

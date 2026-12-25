@@ -632,6 +632,14 @@ pub fn command_line(r: &Resolved, windows: bool) -> String {
     line
 }
 
+/// The words of a task's command. (A command written as a line may have
+/// quotes and more: its words are only looked at.)
+#[cfg(not(target_arch = "wasm32"))]
+pub fn words(r: &Resolved) -> Vec<String> {
+    let command = r.command.split_whitespace().map(str::to_string);
+    command.chain(r.args.iter().cloned()).collect()
+}
+
 /// What runs: the task's shell (or the system's) with the command line.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn argv(r: &Resolved, windows: bool) -> Vec<String> {
@@ -1767,6 +1775,15 @@ fn start(app: &mut App, ctx: &egui::Context, run: u64, task: &Resolved) -> Resul
     if limits.is_some() && task.secret {
         return Err("The task has a key of your environment in it, which Restricted Mode keeps from it. Choose it in Run > Run Task again.".into());
     }
+    let recording = crate::profiler::take(app, task);
+    if let Some(r) = &recording {
+        if limits.is_some() {
+            crate::profiler::missing(app, crate::profiler::restricted());
+            return Err("Restricted Mode keeps the profiler out".into());
+        }
+        r.env(&mut env);
+        r.wrap(&mut program, &words(task));
+    }
     let (id, new) = crate::terminal::spawn_task(
         app,
         ctx,
@@ -1782,6 +1799,11 @@ fn start(app: &mut App, ctx: &egui::Context, run: u64, task: &Resolved) -> Resul
         task.allow_concurrent_runs,
     )
     .map_err(|e| format!("The task could not start: {e}"))?;
+    match recording {
+        Some(r) if new => crate::profiler::started(app, id, task, r),
+        Some(_) => app.notify(ctx, "It is running already: stop it to profile it"),
+        None => {}
+    }
     if new {
         if let Err(e) = crate::build_errors::started(app, run, id, task) {
             app.notify(ctx, format!("Task \"{}\": {e}", task.label));
@@ -1860,6 +1882,41 @@ pub fn enabled(app: &App, id: i32) -> bool {
             true
         }
     }
+}
+
+/// Whether tasks run or wait for others to end.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn busy(app: &App) -> bool {
+    app.tasks.runs.busy()
+}
+
+/// The task of the runnable at the caret or above it, else the first one
+/// that runs the file.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn at_caret(app: &mut App) -> Option<Resolved> {
+    if app.tabs.is_empty() {
+        return None;
+    }
+    let index = app.active.min(app.tabs.len() - 1);
+    let di = crate::views::document_index(app, index);
+    let line = app.tabs[di].doc.line_of(app.tabs[di].doc.sel.caret);
+    let runnables = runnables_of(app, index);
+    // (a `main` further down is still what the file is for)
+    let above = runnables.iter().rev().filter(|(l, _)| *l <= line);
+    let is_main = |r: &nex_syntax::Runnable| r.tags.iter().any(|t| t.contains("main"));
+    let below = runnables.iter().filter(|(l, r)| *l > line && is_main(r));
+    let order: Vec<nex_syntax::Runnable> = above.chain(below).map(|(_, r)| r.clone()).collect();
+    for r in &order {
+        if let Some(t) = tasks_for_runnable(app, index, r).into_iter().next() {
+            return Some(t);
+        }
+    }
+    let lang = grammar_of(app, index).unwrap_or("");
+    let vars = context(app, index);
+    language_tasks(lang)
+        .iter()
+        .filter(|d| d.label.starts_with("Run '"))
+        .find_map(|d| resolve(d, &vars))
 }
 
 /// Runs the task of the runnable on `line` of tab `index` (the first
@@ -2055,6 +2112,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 /// The palette's `!` row `i` was chosen.
 pub fn run_offered(app: &mut App, ctx: &egui::Context, i: usize, history: bool) {
     if let Some(t) = app.tasks.offered.get(i).cloned() {
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::profiler::picked(app, ctx, &t) {
+            return;
+        }
         run_task_with(app, ctx, t, history);
     }
 }

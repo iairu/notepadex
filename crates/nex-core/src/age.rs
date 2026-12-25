@@ -16,6 +16,7 @@ use hkdf::Hkdf;
 use hmac::{Hmac, Mac};
 use sha2::Sha256;
 use std::fmt;
+use std::io::{self, BufRead, Read, Write};
 
 const INTRO: &[u8] = b"age-encryption.org/v1\n";
 const SCRYPT_LABEL: &[u8] = b"age-encryption.org/v1/scrypt";
@@ -101,34 +102,9 @@ pub fn encrypt_with(
     armor: bool,
     log_n: u8,
 ) -> Result<Vec<u8>, Error> {
-    let mut file_key = [0u8; 16];
-    let mut salt = [0u8; 16];
-    let mut nonce = [0u8; 16];
-    getrandom::fill(&mut file_key).map_err(|_| Error::Random)?;
-    getrandom::fill(&mut salt).map_err(|_| Error::Random)?;
-    getrandom::fill(&mut nonce).map_err(|_| Error::Random)?;
-
-    let wrap_key = scrypt_key(password, &salt, log_n)?;
-    let wrapped = ChaCha20Poly1305::new_from_slice(&wrap_key)
-        .map_err(|_| Error::Damaged("key"))?
-        .encrypt(&[0u8; 12].into(), &file_key[..])
-        .map_err(|_| Error::Damaged("wrap"))?;
-
+    let (header, cipher) = new_header(password, log_n)?;
     let mut out = Vec::with_capacity(plain.len() + plain.len() / CHUNK * TAG + 256);
-    out.extend_from_slice(INTRO);
-    out.extend_from_slice(b"-> scrypt ");
-    out.extend_from_slice(STANDARD_NO_PAD.encode(salt).as_bytes());
-    out.extend_from_slice(format!(" {log_n}\n").as_bytes());
-    // 32 bytes: 43 characters, one line shorter than 64
-    out.extend_from_slice(STANDARD_NO_PAD.encode(&wrapped).as_bytes());
-    out.extend_from_slice(b"\n---");
-    let mac = header_mac(&file_key, &out)?;
-    out.push(b' ');
-    out.extend_from_slice(STANDARD_NO_PAD.encode(mac).as_bytes());
-    out.push(b'\n');
-
-    out.extend_from_slice(&nonce);
-    let cipher = payload_cipher(&file_key, &nonce)?;
+    out.extend_from_slice(&header);
     let count = plain.len().div_ceil(CHUNK).max(1);
     for i in 0..count {
         let chunk = &plain[(i * CHUNK).min(plain.len())..((i + 1) * CHUNK).min(plain.len())];
@@ -154,6 +130,40 @@ pub fn encrypt_with(
     Ok(out)
 }
 
+/// The beginning of a new file, up to the first chunk, and what encrypts
+/// the chunks.
+fn new_header(password: &str, log_n: u8) -> Result<(Vec<u8>, ChaCha20Poly1305), Error> {
+    let mut file_key = [0u8; 16];
+    let mut salt = [0u8; 16];
+    let mut nonce = [0u8; 16];
+    getrandom::fill(&mut file_key).map_err(|_| Error::Random)?;
+    getrandom::fill(&mut salt).map_err(|_| Error::Random)?;
+    getrandom::fill(&mut nonce).map_err(|_| Error::Random)?;
+
+    let wrap_key = scrypt_key(password, &salt, log_n)?;
+    let wrapped = ChaCha20Poly1305::new_from_slice(&wrap_key)
+        .map_err(|_| Error::Damaged("key"))?
+        .encrypt(&[0u8; 12].into(), &file_key[..])
+        .map_err(|_| Error::Damaged("wrap"))?;
+
+    let mut out = Vec::with_capacity(256);
+    out.extend_from_slice(INTRO);
+    out.extend_from_slice(b"-> scrypt ");
+    out.extend_from_slice(STANDARD_NO_PAD.encode(salt).as_bytes());
+    out.extend_from_slice(format!(" {log_n}\n").as_bytes());
+    // 32 bytes: 43 characters, one line shorter than 64
+    out.extend_from_slice(STANDARD_NO_PAD.encode(&wrapped).as_bytes());
+    out.extend_from_slice(b"\n---");
+    let mac = header_mac(&file_key, &out)?;
+    out.push(b' ');
+    out.extend_from_slice(STANDARD_NO_PAD.encode(mac).as_bytes());
+    out.push(b'\n');
+
+    out.extend_from_slice(&nonce);
+    let cipher = payload_cipher(&file_key, &nonce)?;
+    Ok((out, cipher))
+}
+
 /// Decrypts an age file encrypted with a password.
 pub fn decrypt(file: &[u8], password: &str) -> Result<Vec<u8>, Error> {
     let dearmored;
@@ -166,6 +176,38 @@ pub fn decrypt(file: &[u8], password: &str) -> Result<Vec<u8>, Error> {
         }
         None => file,
     };
+    let (pos, file_key) = open_header(file, password)?;
+
+    // the payload
+    let payload = &file[pos..];
+    if payload.len() < 16 + TAG {
+        return Err(Error::Damaged("payload too short"));
+    }
+    let (nonce, mut sealed) = payload.split_at(16);
+    let cipher = payload_cipher(&file_key, nonce)?;
+    let mut plain = Vec::with_capacity(sealed.len());
+    let mut i = 0u64;
+    loop {
+        let n = sealed.len().min(CHUNK + TAG);
+        let last = n == sealed.len();
+        if n < TAG || (last && n == TAG && i > 0) {
+            return Err(Error::Damaged("payload chunk"));
+        }
+        let chunk = cipher
+            .decrypt(&chunk_nonce(i, last).into(), &sealed[..n])
+            .map_err(|_| Error::Damaged("payload does not decrypt"))?;
+        plain.extend_from_slice(&chunk);
+        sealed = &sealed[n..];
+        if last {
+            break;
+        }
+        i += 1;
+    }
+    Ok(plain)
+}
+
+/// Where the payload of a file begins, and its key.
+fn open_header(file: &[u8], password: &str) -> Result<(usize, Vec<u8>), Error> {
     let rest = file
         .strip_prefix(INTRO)
         .ok_or(Error::Damaged("not an age file"))?;
@@ -248,33 +290,146 @@ pub fn decrypt(file: &[u8], password: &str) -> Result<Vec<u8>, Error> {
     m.update(&file[..header_len]);
     m.verify_slice(&mac)
         .map_err(|_| Error::Damaged("header MAC does not match"))?;
+    Ok((pos, file_key))
+}
 
-    // the payload
-    let payload = &file[pos..];
-    if payload.len() < 16 + TAG {
-        return Err(Error::Damaged("payload too short"));
+// ----- files too large for the memory ---------------------------------------
+
+/// Encrypts what is written to it, in the binary form. Without
+/// [`Writer::finish`] the file has no end, and does not open.
+pub struct Writer<W: Write> {
+    out: W,
+    cipher: ChaCha20Poly1305,
+    /// The chunk being filled: whether it is the last one is only known
+    /// when more comes, or the end.
+    chunk: Vec<u8>,
+    count: u64,
+}
+
+impl<W: Write> Writer<W> {
+    pub fn new(mut out: W, password: &str) -> io::Result<Writer<W>> {
+        let (header, cipher) = new_header(password, WORK_FACTOR)?;
+        out.write_all(&header)?;
+        Ok(Writer {
+            out,
+            cipher,
+            chunk: Vec::with_capacity(CHUNK),
+            count: 0,
+        })
     }
-    let (nonce, mut sealed) = payload.split_at(16);
-    let cipher = payload_cipher(&file_key, nonce)?;
-    let mut plain = Vec::with_capacity(sealed.len());
-    let mut i = 0u64;
-    loop {
-        let n = sealed.len().min(CHUNK + TAG);
-        let last = n == sealed.len();
-        if n < TAG || (last && n == TAG && i > 0) {
-            return Err(Error::Damaged("payload chunk"));
+
+    fn put(&mut self, last: bool) -> io::Result<()> {
+        let sealed = self
+            .cipher
+            .encrypt(&chunk_nonce(self.count, last).into(), &self.chunk[..])
+            .map_err(|_| Error::Damaged("payload"))?;
+        self.count += 1;
+        self.chunk.clear();
+        self.out.write_all(&sealed)
+    }
+
+    /// Writes the end, and gives back what was written to.
+    pub fn finish(mut self) -> io::Result<W> {
+        self.put(true)?;
+        self.out.flush()?;
+        Ok(self.out)
+    }
+}
+
+impl<W: Write> Write for Writer<W> {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        if bytes.is_empty() {
+            return Ok(0);
         }
-        let chunk = cipher
-            .decrypt(&chunk_nonce(i, last).into(), &sealed[..n])
+        if self.chunk.len() == CHUNK {
+            self.put(false)?;
+        }
+        let n = bytes.len().min(CHUNK - self.chunk.len());
+        self.chunk.extend_from_slice(&bytes[..n]);
+        Ok(n)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.out.flush()
+    }
+}
+
+/// Decrypts a binary age file while it is read. A file that was cut short or
+/// changed gives an error, not an early end.
+pub struct Reader<R: BufRead> {
+    file: R,
+    cipher: ChaCha20Poly1305,
+    plain: Vec<u8>,
+    /// How much of `plain` was read.
+    at: usize,
+    count: u64,
+    ended: bool,
+}
+
+/// More than the header of any file with a password.
+const MAX_HEADER: usize = 4096;
+
+impl<R: BufRead> Reader<R> {
+    pub fn new(mut file: R, password: &str) -> io::Result<Reader<R>> {
+        let mut header = Vec::new();
+        loop {
+            let line = header.len();
+            let left = (MAX_HEADER - line) as u64;
+            (&mut file).take(left).read_until(b'\n', &mut header)?;
+            if line == 0 && header != INTRO {
+                return Err(Error::Damaged("not an age file").into());
+            }
+            if header.len() == line || !header.ends_with(b"\n") {
+                return Err(Error::Damaged("header ends early").into());
+            }
+            if header[line..].starts_with(b"---") {
+                break;
+            }
+        }
+        let (_, file_key) = open_header(&header, password)?;
+        let mut nonce = [0; 16];
+        file.read_exact(&mut nonce)
+            .map_err(|_| Error::Damaged("payload too short"))?;
+        Ok(Reader {
+            file,
+            cipher: payload_cipher(&file_key, &nonce)?,
+            plain: Vec::new(),
+            at: 0,
+            count: 0,
+            ended: false,
+        })
+    }
+
+    fn next_chunk(&mut self) -> io::Result<()> {
+        let mut sealed = Vec::with_capacity(CHUNK + TAG);
+        (&mut self.file)
+            .take((CHUNK + TAG) as u64)
+            .read_to_end(&mut sealed)?;
+        let last = self.file.fill_buf()?.is_empty();
+        if sealed.len() < TAG || (last && sealed.len() == TAG && self.count > 0) {
+            return Err(Error::Damaged("payload chunk").into());
+        }
+        self.plain = self
+            .cipher
+            .decrypt(&chunk_nonce(self.count, last).into(), &sealed[..])
             .map_err(|_| Error::Damaged("payload does not decrypt"))?;
-        plain.extend_from_slice(&chunk);
-        sealed = &sealed[n..];
-        if last {
-            break;
-        }
-        i += 1;
+        self.at = 0;
+        self.count += 1;
+        self.ended = last;
+        Ok(())
     }
-    Ok(plain)
+}
+
+impl<R: BufRead> Read for Reader<R> {
+    fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+        while self.at == self.plain.len() && !self.ended {
+            self.next_chunk()?;
+        }
+        let n = out.len().min(self.plain.len() - self.at);
+        out[..n].copy_from_slice(&self.plain[self.at..self.at + n]);
+        self.at += n;
+        Ok(n)
+    }
 }
 
 fn scrypt_key(password: &str, salt: &[u8], log_n: u8) -> Result<[u8; 32], Error> {
@@ -347,7 +502,6 @@ impl<'a> LineReader<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::io::{Read, Write};
 
     // a small work factor keeps the tests quick
     const N: u8 = 10;
@@ -372,6 +526,36 @@ mod tests {
                 assert_eq!(decrypt(&file, "pässwörd").unwrap(), plain, "len {len}");
             }
         }
+    }
+
+    #[test]
+    fn streams_are_the_same_files() {
+        for len in [0, 1, CHUNK - 1, CHUNK, CHUNK + 1, 2 * CHUNK, 2 * CHUNK + 7] {
+            let plain: Vec<u8> = (0..len).map(|i| (i * 31 % 251) as u8).collect();
+            let mut w = Writer::new(Vec::new(), "p").unwrap();
+            // in pieces that do not fit the chunks
+            for piece in plain.chunks(1000) {
+                w.write_all(piece).unwrap();
+            }
+            let file = w.finish().unwrap();
+            assert_eq!(decrypt(&file, "p").unwrap(), plain, "len {len}");
+            let read = |file: &[u8], password: &str| {
+                let mut out = Vec::new();
+                Reader::new(file, password)?.read_to_end(&mut out)?;
+                io::Result::Ok(out)
+            };
+            assert_eq!(read(&file, "p").unwrap(), plain, "len {len}");
+            assert!(read(&file, "q").is_err());
+            for cut in [10, file.len() / 2, file.len() - 1] {
+                assert!(read(&file[..cut], "p").is_err(), "{len} cut to {cut}");
+            }
+            // a whole chunk is missing at the end
+            if len > CHUNK {
+                let tail = (len - 1) % CHUNK + 1 + TAG;
+                assert!(read(&file[..file.len() - tail], "p").is_err());
+            }
+        }
+        assert!(Reader::new(&b"hello\n"[..], "p").is_err());
     }
 
     #[test]
