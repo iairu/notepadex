@@ -38,9 +38,9 @@ pub use document::{
     DEFAULT_UNDO_LIMIT,
 };
 pub use encoding::{
-    ansi_code_page, code_page_for_locale, decode, decode_as, decode_code_page, detect_charset,
-    detect_eol, detects_encoding, encode, encode_code_page, lost_characters, set_detect_encoding,
-    set_system_locale, Encoding, Eol, CHARACTER_SETS,
+    ansi_code_page, code_page_for_locale, decode, decode_as, decode_code_page, decode_vec,
+    detect_charset, detect_eol, detects_encoding, encode, encode_code_page, lost_characters,
+    set_detect_encoding, set_system_locale, Encoding, Eol, CHARACTER_SETS,
 };
 pub use lang::{LangType, Language};
 pub use search::{find, SearchOptions};
