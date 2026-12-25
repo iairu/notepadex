@@ -70,6 +70,7 @@ enum Run {
 #[cfg(not(target_arch = "wasm32"))]
 type Tap = Box<dyn FnMut(&[u8]) + Send>;
 
+#[cfg(not(target_arch = "wasm32"))]
 struct Program {
     /// To the thread that writes to it: a program that does not read must
     /// not hold up the window.
