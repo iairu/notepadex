@@ -313,6 +313,11 @@ fn main() -> eframe::Result {
     }
     #[cfg(target_os = "linux")]
     appimage::start();
+    // the process that holds a terminal: it outlives this NotepadEX (on
+    // Windows that is a program of its own)
+    if let Some(code) = nex_terminal::host::run_if_asked() {
+        std::process::exit(code);
+    }
     // a Notepad++ plugin in a process of its own
     #[cfg(windows)]
     npp::apart::run_if_asked();

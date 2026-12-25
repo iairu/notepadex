@@ -22,6 +22,12 @@ mod tests;
 #[cfg(not(target_arch = "wasm32"))]
 pub use desktop::{download_previous, go_back, helper, on_exit, previous, status, Previous};
 
+/// NotepadEX ends to be started again, by the updater.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn restarts(app: &App) -> bool {
+    app.updater.desktop.leaving()
+}
+
 #[derive(Default)]
 pub struct Updater {
     /// Set Updater Proxy: the dialog's fields while it is open.

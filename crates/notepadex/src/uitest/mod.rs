@@ -69,6 +69,7 @@
 //! - `syntax_errors` types mistakes and puts them right, and turns the
 //!   underlines off.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
+//! - `terminals` ends NotepadEX and starts it again while a shell runs.
 //! - `toolbar` puts commands on the toolbar and takes them off.
 //! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
 //! - `umlet` makes a UMLet diagram: adds, moves, joins, types, exports.
@@ -162,6 +163,8 @@ mod styles;
 mod submenus;
 mod syntax_errors;
 mod tabs;
+#[cfg(unix)]
+mod terminals;
 mod toolbar;
 mod toolchains;
 mod umlet;
