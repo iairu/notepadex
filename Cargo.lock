@@ -385,7 +385,7 @@ dependencies = [
  "base64 0.23.1",
  "bytes",
  "futures-util",
- "gloo-timers",
+ "gloo-timers 0.3.0",
  "hmac",
  "http",
  "http-body",
@@ -4603,6 +4603,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "gloo-timers"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a4460540da666acdb5722b2a62ac47d18f627fcfc0c728d04dc7226b3f6d40a7"
+dependencies = [
+ "futures-channel",
+ "futures-core",
+ "js-sys",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "glow"
 version = "0.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6931,7 +6943,7 @@ dependencies = [
  "futures-channel",
  "futures-util",
  "getrandom 0.4.4",
- "gloo-timers",
+ "gloo-timers 0.4.1",
  "if-addrs",
  "igd-next",
  "ignore",
