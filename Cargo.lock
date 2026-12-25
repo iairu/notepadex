@@ -3365,7 +3365,6 @@ dependencies = [
  "egui-wgpu",
  "egui-winit",
  "egui_glow",
- "egui_system_font_provider",
  "glow 0.17.0",
  "glutin",
  "glutin-winit",
@@ -4373,6 +4372,7 @@ dependencies = [
  "arrayvec",
  "cfg-if",
  "gimli 0.33.0",
+ "macho-unwind-info",
  "pe-unwind-info",
 ]
 
@@ -6559,6 +6559,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dae608c151f68243f2b000364e1f7b186d9c29845f7d2d85bd31b9ad77ad552b"
 
 [[package]]
+name = "macho-unwind-info"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bb4bdc8b0ce69932332cf76d24af69c3a155242af95c226b2ab6c2e371ed1149"
+dependencies = [
+ "thiserror 2.0.21",
+ "zerocopy",
+ "zerocopy-derive",
+]
+
+[[package]]
 name = "macro_rules_attribute"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7187,6 +7198,7 @@ dependencies = [
  "ratex-font",
  "ratex-parser",
  "roxmltree",
+ "serde",
  "sha1 0.11.0",
  "unicode-width 0.2.3",
  "zip 9.10.1",
@@ -7475,6 +7487,7 @@ dependencies = [
  "base64 0.23.1",
  "flate2",
  "framehop",
+ "libc",
  "object 0.40.0",
  "pdb-addr2line",
  "serde",
@@ -7688,6 +7701,7 @@ name = "nex-xlsx"
 version = "0.6.0"
 dependencies = [
  "roxmltree",
+ "serde",
  "zip 9.10.1",
 ]
 

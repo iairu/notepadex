@@ -528,7 +528,7 @@ mod disk {
                 f.write_all(&body)?;
                 f.sync_all()
             })
-            .and_then(|()| std::fs::rename(&tmp, &path));
+            .and_then(|()| nex_core::safe_write::rename(&tmp, &path));
         if written.is_err() {
             let _ = std::fs::remove_file(&tmp);
         }

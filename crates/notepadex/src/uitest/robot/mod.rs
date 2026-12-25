@@ -11,6 +11,9 @@
 //!   saved, has to be there after the next start.
 //! * [`kill`] ends the program, on Linux also at a certain write, rename or
 //!   removal of a file.
+//! * [`power`] turns some of these kills into power cuts (on Linux): what
+//!   the program did to files is written down ([`disk`]), and what it did not
+//!   wait for may be missing at the next start.
 //! * Every step is written down before it is done ([`trace`]). A failure
 //!   keeps its folder, with `steps.jsonl` to repeat it and `shorter.jsonl`,
 //!   the same without the steps that do not matter.
@@ -18,9 +21,13 @@
 //! `cargo test` does a few short runs, always the same ones. docs/ROBOT.md
 //! says how to let it run for hours, and how to repeat a failure.
 
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+pub mod disk;
 mod journal;
 mod kill;
 mod life;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+pub mod power;
 mod steps;
 mod trace;
 
@@ -39,6 +46,8 @@ const DIR: &str = "NEX_ROBOT_DIR";
 const SEED: &str = "NEX_ROBOT_RUN";
 const LIFE: &str = "NEX_ROBOT_LIFE";
 const PLAY: &str = "NEX_ROBOT_PLAY";
+/// Where it writes down what it does to files, for [`power`].
+const RECORD: &str = "NEX_ROBOT_RECORD";
 
 /// How a start ended as it should: closed, or killed by the robot.
 const END: &str = "end.txt";
@@ -53,6 +62,11 @@ const PATIENCE: Duration = Duration::from_secs(90);
 /// NotepadEX is about to save `bytes` as the file `path`.
 pub fn writes(path: &Path, bytes: &[u8]) {
     journal::writes(path, bytes);
+}
+
+/// The session is about to be stored as `app` is now.
+pub fn stores(app: &crate::app::App) {
+    life::stores(app);
 }
 
 /// The process of one start.
@@ -276,6 +290,8 @@ fn run_harmed(
     };
     // the last one only looks at what the one before left
     trace::write(&dir.join("none.jsonl"), &Vec::new());
+    #[allow(unused_mut)]
+    let mut cuts = String::new();
     for life in 0..=lives {
         let play = match play {
             _ if life == lives => {
@@ -285,12 +301,59 @@ fn run_harmed(
             Some(_) => Some("play.jsonl"),
             None => None,
         };
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        let before = (life < lives && loses_power(seed, life)).then(|| power::Files::of(&home));
         start(dir, &home, seed, life, play.map(|p| dir.join(p)))
-            .map_err(|e| format!("{e}\nin start {life} of {}", lives + 1))?;
+            .map_err(|e| format!("{e}\nin start {life} of {}{cuts}", lives + 1))?;
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        if let Some(before) = before {
+            if let Some(disk) = cut_power(dir, &home, &before, seed, life) {
+                cuts += &format!(", the power was cut at the end of start {life} ({disk:?})");
+            }
+        }
     }
     // (the last start wrote its end down as a step)
     let steps = trace::read_all(&dir.join(trace::FILE));
     Ok(steps.iter().filter(|(life, _)| *life < lives).count())
+}
+
+/// Whether a kill at the end of this start is a power cut. Half of them are,
+/// or as `NEX_ROBOT_POWER` says: 0 for none, 1 for all.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn loses_power(seed: u64, life: usize) -> bool {
+    match std::env::var("NEX_ROBOT_POWER").as_deref() {
+        Ok("0") => false,
+        Ok("1") => true,
+        _ => Rng::new(seed.wrapping_mul(31) ^ life as u64).below(2) == 0,
+    }
+}
+
+/// When the program was killed, not closed, its files are left as after a
+/// power cut.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn cut_power(
+    dir: &Path,
+    home: &Path,
+    before: &power::Files,
+    seed: u64,
+    life: usize,
+) -> Option<power::Disk> {
+    let end = std::fs::read_to_string(dir.join(END)).ok()?;
+    if !end.starts_with("killed") {
+        return None;
+    }
+    let steps = power::read(&dir.join(format!("disk-{life}")));
+    let mut rng = Rng::new(seed.wrapping_mul(7919) ^ life as u64);
+    let disk = match rng.below(2) {
+        0 => power::Disk::Journal,
+        _ => power::Disk::Loose,
+    };
+    power::cut(home, before, &steps, disk, &mut rng);
+    // a write in place that was cut short is looked for a moment later
+    if std::fs::read_dir(home.join("notepadex/saves")).is_ok_and(|d| d.count() > 0) {
+        std::thread::sleep(Duration::from_millis(2100));
+    }
+    Some(disk)
 }
 
 /// One start of the program, until it ends.
@@ -311,6 +374,7 @@ fn start(
         .env(DIR, dir)
         .env(SEED, seed.to_string())
         .env(LIFE, life.to_string())
+        .env(RECORD, dir.join(format!("disk-{life}")))
         .stdout(Stdio::from(out.try_clone().unwrap()))
         .stderr(out);
     if let Some(play) = play {

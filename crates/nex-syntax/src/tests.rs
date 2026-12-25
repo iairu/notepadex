@@ -302,6 +302,41 @@ fn a_long_document_begins_in_the_background() {
     assert_eq!(all(&mut doc, &mut reg), all(&mut fresh, &mut reg));
 }
 
+/// A code block that is not closed has all that is after it: drawing does
+/// not wait until that is parsed.
+#[test]
+fn a_long_injection_is_not_waited_for() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("markdown").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config);
+    let item = "fn item(a: &str) -> u32 { g(a, 1) }\n";
+    let code = item.repeat(crate::syntax::SHORT / item.len() + 1);
+    doc.set_text(format!("# Title\n\n```rust\n{code}"));
+    let shown = 0..200;
+    let trees = doc.trees();
+    let (_, whole) = doc.highlights_soon(&mut reg, shown.clone(), &|_| true);
+    assert!(!whole);
+    // it is still the one that is being parsed after an edit before it
+    let new = doc.text().replacen("Title", "Long title", 1);
+    let edit = crate::syntax::diff(doc.text(), &new);
+    assert!(doc.edit(&edit, &new[edit.start_byte..edit.new_end_byte]));
+    doc.finish();
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let spans = loop {
+        let (spans, whole) = doc.highlights_soon(&mut reg, shown.clone(), &|_| true);
+        if whole {
+            break spans;
+        }
+        assert!(std::time::Instant::now() < until, "it never came");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    };
+    assert!(doc.trees() > trees);
+    let config = reg.builtin("markdown").unwrap();
+    let mut fresh = DocSyntax::new(&mut reg, config);
+    fresh.set_text(new);
+    assert_eq!(spans, fresh.highlights(&mut reg, shown, &|_| true));
+}
+
 /// What is injected keeps its colours when the text before it is edited.
 #[test]
 fn injected_text_moves_along() {

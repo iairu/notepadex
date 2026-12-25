@@ -119,7 +119,10 @@ mod note_links;
 mod notes_media;
 mod offline;
 mod pdf;
+mod plugin_access;
 mod plugin_popups;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod power_cuts;
 mod profiler;
 mod project;
 mod python_env;
@@ -163,6 +166,11 @@ pub fn ran(id: i32) {
 /// Called before `bytes` are written into the file `path`, from any thread.
 pub fn writes(path: &std::path::Path, bytes: &[u8]) {
     robot::writes(path, bytes);
+}
+
+/// Called before the session is stored as `app` is now.
+pub fn stores(app: &crate::app::App) {
+    robot::stores(app);
 }
 
 /// Whether this process runs an interface test.

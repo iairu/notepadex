@@ -826,6 +826,7 @@ pub fn debug_info(app: &App, ctx: &egui::Context) -> String {
         let args: Vec<String> = std::env::args().skip(1).collect();
         s += &format!("Command Line: {}\n", args.join(" "));
         s += &format!("Graphics: {}\n", crate::graphics::used());
+        s += &format!("Start: {}\n", crate::startup::summary());
     }
     #[cfg(target_arch = "wasm32")]
     {

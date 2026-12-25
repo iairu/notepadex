@@ -14,9 +14,10 @@ mod style;
 mod value;
 mod write;
 
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 
-pub use package::{is_protected, Book, SheetInfo};
+pub use package::{is_protected, About, Book, SheetInfo};
 pub use write::create;
 
 /// A cell, by row and column from 0.
@@ -29,7 +30,7 @@ pub const MAX_COLS: usize = 16_384;
 pub const MAX_TEXT: usize = 32_767;
 
 /// The cells of a sheet, from A1 on.
-#[derive(Debug, Default, Clone)]
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Grid {
     /// Every row is as long as the widest one.
     pub rows: Vec<Vec<String>>,
@@ -37,7 +38,7 @@ pub struct Grid {
     pub formulas: HashMap<At, Formula>,
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Formula {
     /// The result that was stored with it, if any was.
     pub result: Option<Outcome>,
@@ -45,14 +46,14 @@ pub struct Formula {
 }
 
 /// The result of a formula.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Outcome {
     pub text: String,
     pub number: Option<f64>,
 }
 
 /// How the number of a cell is shown.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum Kind {
     #[default]
     General,
@@ -67,7 +68,7 @@ pub enum Kind {
 }
 
 /// What to write into a sheet.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Changes {
     /// The new texts of cells, an empty one for a cell that is cleared.
     pub cells: BTreeMap<At, String>,

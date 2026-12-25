@@ -888,7 +888,7 @@ fn save_session(app: &App, path: &str, files: Vec<String>) -> bool {
     !path.is_empty() && nex_core::safe_write::write(path, xml).is_ok()
 }
 
-/// A question of a plugin in the process `pid` ([`super::apart::ask`]): the
+/// A question of a plugin in the process `pid` ([`wire::ask`]): the
 /// result, and the bytes that go with it.
 pub fn asked(app: &mut App, pid: u32, question: &[u8]) -> (isize, Vec<u8>) {
     let r = answer(app, pid, &mut Reader(question)).unwrap_or_default();
@@ -897,7 +897,7 @@ pub fn asked(app: &mut App, pid: u32, question: &[u8]) -> (isize, Vec<u8>) {
 }
 
 fn answer(app: &mut App, pid: u32, r: &mut Reader) -> Option<(isize, Vec<u8>)> {
-    use super::apart::ask;
+    use wire::ask;
     let done = |r: isize| Some((r, Vec::new()));
     match r.number()? {
         ask::NPP => {
@@ -1006,7 +1006,7 @@ fn answer(app: &mut App, pid: u32, r: &mut Reader) -> Option<(isize, Vec<u8>)> {
     }
 }
 
-fn same_path(a: &Path, b: &str) -> bool {
+pub(super) fn same_path(a: &Path, b: &str) -> bool {
     let b = Path::new(b);
     a == b
         || a.to_string_lossy()
@@ -1032,7 +1032,7 @@ fn reload(app: &mut App, i: usize) -> bool {
 }
 
 /// The files of a session file, or None if it is not one.
-fn session_files(path: &str) -> Option<Vec<String>> {
+pub(super) fn session_files(path: &str) -> Option<Vec<String>> {
     let xml = std::fs::read_to_string(path).ok()?;
     let doc = roxmltree::Document::parse(&xml).ok()?;
     Some(

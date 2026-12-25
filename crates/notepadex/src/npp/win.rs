@@ -12,7 +12,8 @@
 
 use super::msgs::*;
 use super::{
-    guard, link, menubar, place, wire, NppPlugins, ID_DYNAMIC, ID_DYNAMIC_LAST, ID_FIRST, ID_LAST,
+    guard, limit, link, menubar, place, wire, NppPlugins, ID_DYNAMIC, ID_DYNAMIC_LAST, ID_FIRST,
+    ID_LAST,
 };
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
@@ -1014,6 +1015,7 @@ fn load_all(app: &mut App, npp: HWND) {
     super::list::apply_removals(&super::user_plugin_dir());
     super::leave_out(app);
     let mut paths = super::installed();
+    meet(app, &paths);
     paths.retain(|p| super::left_out(p).is_none());
     if paths.is_empty() {
         return;
@@ -1021,10 +1023,11 @@ fn load_all(app: &mut App, npp: HWND) {
     guard::start(&super::user_plugin_dir(), &paths);
     let _ = std::fs::create_dir_all(super::config_dir());
     app.npp.host = Some(Host::new(npp));
+    let work = link::workspace(app);
     // the processes start while the other plugins are loaded
     let apart: Vec<Option<Result<u32, String>>> = paths
         .iter()
-        .map(|p| super::runs_apart(p).then(|| link::start(npp, p)))
+        .map(|p| super::runs_apart(p).then(|| link::start(npp, p, &work)))
         .collect();
     for (index, (path, apart)) in paths.into_iter().zip(apart).enumerate() {
         let Some(data) = app.npp.host.as_ref().map(|h| h.data()) else {
@@ -1120,6 +1123,39 @@ fn load_all(app: &mut App, npp: HWND) {
         plugin_message(app, message);
     }
     guard::ready();
+}
+
+/// Decides which of the plugins that are new are limited, and tells the
+/// user of those that are.
+fn meet(app: &mut App, dlls: &[std::path::PathBuf]) {
+    let root = super::user_plugin_dir();
+    let before = limit::met(&root);
+    let mut s = nex_fence::settings();
+    let can = nex_fence::support().is_ok() && !link::is_admin();
+    let new = limit::meet(before.as_ref(), dlls, &s, can, super::runs_apart);
+    if before.as_ref() == Some(&new.met) {
+        return;
+    }
+    let Some(ctx) = app.npp.ctx.clone() else {
+        return;
+    };
+    if !new.outside.is_empty() {
+        s.outside.extend(new.outside);
+        if !crate::fence::keep(app, &ctx, s) {
+            // they are new at the next start again
+            return;
+        }
+    }
+    let _ = limit::store_met(&root, &new.met);
+    if !new.limited.is_empty() {
+        app.notify(
+            &ctx,
+            format!(
+                "{} may open your workspace and its own files only. File > Program Access changes this",
+                new.limited.join(", ")
+            ),
+        );
+    }
 }
 
 /// The name and the menu entries of a plugin that was loaded in a process
@@ -1330,6 +1366,15 @@ pub fn needs_inside(app: &mut App, pid: u32, partner: &str) {
         .into_iter()
         .chain(partner)
         .collect();
+    // inside it would have no limits: that is for the user to say
+    let limited = |p: &&&Plugin| matches!(p.body, Body::Apart(id) if link::is_limited(id));
+    if let Some(p) = both.iter().find(limited) {
+        let text = format!("{} cannot do everything while it is limited. If you trust it, choose Run Inside in Plugins Admin > Installed", p.name.replace('&', ""));
+        if let Some(ctx) = app.npp.ctx.clone() {
+            app.notify(&ctx, text);
+        }
+        return;
+    }
     // one alone would gain nothing inside
     if both.iter().any(|p| places.chosen_apart(&p.path)) {
         return;

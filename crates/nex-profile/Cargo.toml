@@ -17,9 +17,13 @@ addr2line = "0.27"
 object = { version = "0.40", default-features = false, features = ["read"] }
 pdb-addr2line = "0.12"
 
+# Walks the copied stacks of programs, and of a thread that hangs.
+framehop = { version = "0.17", default-features = false, features = ["std", "pe", "macho"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [target.'cfg(windows)'.dependencies]
-# Walks the copied stacks of programs.
-framehop = { version = "0.17", default-features = false, features = ["std", "pe"] }
 windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_System_Diagnostics_Debug",

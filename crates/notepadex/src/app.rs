@@ -1207,16 +1207,12 @@ fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
 }
 
 impl App {
-    pub fn new(cc: &eframe::CreationContext<'_>, launch: crate::platform::Launch) -> Self {
-        let ctx = &cc.egui_ctx;
+    pub fn new(ctx: &egui::Context, launch: crate::platform::Launch) -> Self {
         ctx.add_plugin(crate::a11y::Outputs::default());
         #[cfg(target_arch = "wasm32")]
         crate::a11y_web::start(ctx);
         ctx.add_plugin(crate::motion::Wheel);
         ctx.add_plugin(crate::autoscroll::Autoscroll::default());
-        // last: it takes the frame as the others leave it
-        #[cfg(not(target_arch = "wasm32"))]
-        crate::repaint::install(cc);
         // Ctrl+Plus/Minus zoom the editor's text (View > Zoom), not the
         // whole window as egui would
         ctx.options_mut(|o| o.zoom_with_keyboard = false);
@@ -1586,6 +1582,8 @@ impl App {
         crate::ssh_trust::begin(ctx);
         // The session first: files of the command line join it.
         app.opening.set_wake(ctx);
+        #[cfg(windows)]
+        crate::terminal::distros::look(ctx);
         crate::platform::startup(&mut app, ctx, &launch);
         #[cfg(not(target_arch = "wasm32"))]
         {
@@ -4425,6 +4423,8 @@ impl eframe::App for App {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        // closing that takes long leaves a report, too
+        crate::freeze::closing();
         crate::note_audio::on_exit(self);
         crate::saving::wait_all(self);
         crate::closed_unsaved::on_exit(self);
@@ -4443,6 +4443,7 @@ impl eframe::App for App {
         // dropped): nobody has to watch that. (Plugins may look at their
         // windows until here.)
         crate::os_window::out_of_sight();
+        crate::freeze::out_of_sight();
         // the dev containers this window started (`shutdownAction`)
         nex_core::container::stop_started();
         // Preferences > MISC. > Auto-updater: installs the update that is
@@ -4516,6 +4517,8 @@ impl App {
         self.cancel_tab_drag(&ctx);
         crate::crash::part("other windows", || crate::multiwindow::poll(self, &ctx));
         crate::file_prefs::poll(self);
+        #[cfg(windows)]
+        crate::terminal::distros::frame(self);
 
         let mut commands = std::mem::take(&mut self.pending_commands);
         let modal_open = !self.close_queue.is_empty() || crate::os_window::modal_open();
@@ -4984,6 +4987,10 @@ impl App {
                         rect: full,
                         bar: Rect::NOTHING,
                     }];
+                    if crate::session::is_coming(self) {
+                        crate::boot::document(ui, full, &self.theme);
+                        return;
+                    }
                     let index = self.active.min(self.tabs.len() - 1);
                     self.guarded_pane(ui, index, commands);
                     return;
