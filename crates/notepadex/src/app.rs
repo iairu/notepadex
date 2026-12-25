@@ -1470,7 +1470,7 @@ impl App {
                 colors: theme.editor,
                 font_style: Default::default(),
                 markdown_tables: false,
-                sticky_scroll: true,
+                sticky_scroll: false,
                 minimap: true,
                 scroll_marks: true,
                 typewriter: false,
@@ -1831,8 +1831,13 @@ impl App {
         self.active = self.tabs.len() - 1;
         // Preferences > Editing 1 > Enable word wrap by default for each
         // document
-        if crate::editing_prefs::read(&self.dialogs).wrap_by_default {
+        let editing = crate::editing_prefs::read(&self.dialogs);
+        if editing.wrap_by_default {
             self.settings.word_wrap = true;
+        }
+        // ... > Enable sticky scroll by default for each document
+        if editing.sticky_by_default {
+            self.settings.sticky_scroll = true;
         }
     }
 
