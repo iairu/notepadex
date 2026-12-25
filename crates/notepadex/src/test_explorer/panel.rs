@@ -239,7 +239,8 @@ fn problem(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
                     }
                 }
                 Some(Fix::Download(id)) => {
-                    if ui.button("Download and Debug").clicked() {
+                    let resp = ui.button("Download and Debug");
+                    if resp.clicked() {
                         acts.push(Act::Download(id));
                     }
                 }
