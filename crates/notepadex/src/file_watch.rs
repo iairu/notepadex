@@ -27,7 +27,6 @@ struct Held {
     path: PathBuf,
     stamp: Stamp,
     /// [`nex_core::Document::saved_text`] is what was in the file.
-    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     based: bool,
 }
 
@@ -122,28 +121,24 @@ impl Watch {
 
     /// The stamp `path` has when nobody but the document of `tab` changed
     /// it. None when that is not known.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn held(&self, tab: u64, path: &std::path::Path) -> Option<Stamp> {
         let h = self.held.get(&tab)?;
         (h.path == path).then_some(h.stamp)
     }
 
     /// Whether the document of `tab` knows the text its file had.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn is_based(&self, tab: u64) -> bool {
         self.held.get(&tab).is_some_and(|h| h.based)
     }
 
     /// The user is asked elsewhere about the change of `path` to `stamp`
     /// ([`crate::overwrite`]), so not here too.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn told(&mut self, tab: u64, path: PathBuf, stamp: Stamp) {
         self.known.insert(tab, (path, stamp));
         self.asking.take_if(|a| a.tab() == tab);
     }
 
     /// The document of `tab` was written to `path`, which had `stamp` then.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn wrote(&mut self, tab: u64, path: PathBuf, stamp: Stamp) {
         self.hold(tab, path, stamp, true);
     }
@@ -166,13 +161,13 @@ impl Watch {
         self.restored.remove(&tab);
     }
 
-    /// The stamp of `path` when its document was last read or written.
+    /// The web app can look at a file of the last visit only now: a change
+    /// since then is noticed.
     #[cfg(target_arch = "wasm32")]
-    pub fn stamp_of(&self, path: &std::path::Path) -> Stamp {
-        self.known
-            .values()
-            .find(|(p, _)| p == path)
-            .and_then(|(_, s)| *s)
+    pub fn recall(&mut self, tab: u64) {
+        if let Some(h) = self.held.get(&tab) {
+            self.known.insert(tab, (h.path.clone(), h.stamp));
+        }
     }
 }
 
@@ -201,6 +196,25 @@ impl Watch {
         // (whether it is there is seen at the first look: it can be on a
         // slow drive)
         self.restored.insert(tab);
+    }
+}
+
+impl Watch {
+    /// The web app: the text of a file came back from the session, without
+    /// unsaved changes. A file changed since then is read again
+    /// (`platform/web_fs.rs`), or asked about if the text was changed before
+    /// the browser gave access to it.
+    pub fn restored_clean(&mut self, tab: u64, path: PathBuf, (time, size): (u64, u64)) {
+        let time = SystemTime::UNIX_EPOCH + std::time::Duration::from_nanos(time);
+        let stamp = Some((time, size));
+        self.held.insert(
+            tab,
+            Held {
+                path,
+                stamp,
+                based: true,
+            },
+        );
     }
 }
 

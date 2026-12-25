@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 /// A folder at hand and one that will not answer.
 fn folders() -> (PathBuf, PathBuf) {
-    let dir = work_dir().canonicalize().unwrap();
+    let dir = nex_core::fs::canonicalize(&work_dir()).unwrap();
     let both = (dir.join("fast"), dir.join("slow"));
     std::fs::create_dir_all(&both.0).unwrap();
     std::fs::create_dir_all(&both.1).unwrap();

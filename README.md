@@ -21,7 +21,10 @@
 </p>
 
 <p align="center">
-  <a href="docs/images/workspace.png"><img alt="NotepadEX in dark mode with the Explorer on the left, a draw.io diagram, an Excalidraw drawing, a Markdown note and a log file in split views, and the Graph View on the right" src="docs/images/workspace.png" width="100%"></a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/main-dark.webp">
+    <img alt="NotepadEX with the Explorer of a small Rust project on the left, a source file with colors, folding and the Git margin in the middle, and a hand-drawn Excalidraw diagram on the right" src="docs/images/main-light.webp" width="100%">
+  </picture>
 </p>
 
 <p align="center">
@@ -46,18 +49,36 @@
 
 ## Features
 
-The screenshot above shows six of them in one window, without a plugin:
+The picture above shows the [Explorer](https://www.notepadex.com/docs/files/workspace-and-projects/), code with [syntax highlighting](https://www.notepadex.com/docs/code/syntax-highlighting/), folding and the [Git margin](https://www.notepadex.com/docs/code/git/), and an [Excalidraw drawing](https://www.notepadex.com/docs/files/excalidraw-and-drawio/) beside it. None of it needs a plugin, and neither do these:
 
-| Where | What | Good for |
-| :-- | :-- | :-- |
-| Left | [**Explorer**](https://www.notepadex.com/docs/files/workspace-and-projects/) | Open files, the folder tree, and the outline and timeline of the current file |
-| Top | [**draw.io diagrams**](https://www.notepadex.com/docs/files/excalidraw-and-drawio/) | `.drawio` files with a shape library, pages and layers |
-| Bottom left | [**Excalidraw drawings**](https://www.notepadex.com/docs/files/excalidraw-and-drawio/) | Hand-drawn sketches with a pen, shapes, arrows and text |
-| Bottom right | [**Live Markdown editing**](https://www.notepadex.com/docs/notes/live-markdown/) | Notes that are rendered while you type, with a formatting bar |
-| Below the note | [**Log viewer**](https://www.notepadex.com/docs/files/log-viewer/) | Large logs: levels, filters, jumping to a time, following and merging |
-| Right | [**Graph View**](https://www.notepadex.com/docs/notes/linked-notes-and-graph/) | Your notes and the links between them |
+### Diagrams
 
-And around them:
+Open and edit [`.drawio` and `.excalidraw` files](https://www.notepadex.com/docs/files/excalidraw-and-drawio/), with a shape library, pages and layers.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/diagram-dark.webp">
+  <img alt="A draw.io flowchart of an order in NotepadEX, with the shape library on the left and colors and layers on the right" src="docs/images/diagram-light.webp" width="100%">
+</picture>
+
+### Notes
+
+[Markdown is rendered while you type](https://www.notepadex.com/docs/notes/live-markdown/), and the [Graph View](https://www.notepadex.com/docs/notes/linked-notes-and-graph/) shows the links between your notes.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/notes-dark.webp">
+  <img alt="A travel note in NotepadEX with a checklist, a tip and a table rendered in place, and the graph of the linked notes on the right" src="docs/images/notes-light.webp" width="100%">
+</picture>
+
+### Logs
+
+The [log viewer](https://www.notepadex.com/docs/files/log-viewer/) colors and counts the levels of large logs, filters them, jumps to a time or the next error, and follows and merges files.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/log-dark.webp">
+  <img alt="A log in the log viewer of NotepadEX, with buttons for each level, a timeline, and an error with its traceback in red" src="docs/images/log-light.webp" width="100%">
+</picture>
+
+### And more
 
 - **Familiar:** the classic menus, dialogs and shortcuts, [macros](https://www.notepadex.com/docs/editing/macros/), [column editing](https://www.notepadex.com/docs/editing/multiple-cursors/) and [Notepad++ plugins](https://www.notepadex.com/docs/extensions/notepad-plus-plus-plugins/) on Windows.
 - **Code tools:** [language servers](https://www.notepadex.com/docs/code/language-servers/), [git](https://www.notepadex.com/docs/code/git/), a [terminal](https://www.notepadex.com/docs/code/terminal/), a [debugger](https://www.notepadex.com/docs/code/debugger/), [compare and merge](https://www.notepadex.com/docs/code/compare/), [databases](https://www.notepadex.com/docs/code/databases/) and a [command palette](https://www.notepadex.com/docs/customize/title-bar-and-palette/).
@@ -92,7 +113,7 @@ Every page of [notepadex.com/docs](https://www.notepadex.com/docs/), which is in
 | **[Getting started](https://www.notepadex.com/docs/getting-started/)** | [Install](https://www.notepadex.com/docs/getting-started/install/) · [First steps](https://www.notepadex.com/docs/getting-started/first-steps/) · [Everything in one window](https://www.notepadex.com/docs/getting-started/one-window/) · [The web app](https://www.notepadex.com/docs/getting-started/web-app/) · [Coming from Notepad++](https://www.notepadex.com/docs/getting-started/coming-from-notepad-plus-plus/) · [Command line](https://www.notepadex.com/docs/getting-started/command-line/) · [Updating](https://www.notepadex.com/docs/getting-started/updating/) |
 | **[Editing](https://www.notepadex.com/docs/editing/)** | [Tabs and views](https://www.notepadex.com/docs/editing/tabs-and-views/) · [Multiple cursors](https://www.notepadex.com/docs/editing/multiple-cursors/) · [Line operations](https://www.notepadex.com/docs/editing/line-operations/) · [Vim and Helix modes](https://www.notepadex.com/docs/editing/vim-and-helix/) · [Auto-completion](https://www.notepadex.com/docs/editing/auto-completion/) · [Spell checking](https://www.notepadex.com/docs/editing/spell-check/) · [Dictation and audio transcription](https://www.notepadex.com/docs/editing/dictation/) · [Macros](https://www.notepadex.com/docs/editing/macros/) · [Bookmarks and highlighting](https://www.notepadex.com/docs/editing/bookmarks-and-highlighting/) · [Encodings and line endings](https://www.notepadex.com/docs/editing/encodings-and-line-endings/) · [Wrap, folding and symbols](https://www.notepadex.com/docs/editing/wrap-folding-and-symbols/) |
 | **[Search](https://www.notepadex.com/docs/search/)** | [Find and replace](https://www.notepadex.com/docs/search/find-and-replace/) · [Regular expressions](https://www.notepadex.com/docs/search/regular-expressions/) · [Find in Files](https://www.notepadex.com/docs/search/find-in-files/) · [Go to File](https://www.notepadex.com/docs/search/go-to-file/) · [Structural search and replace](https://www.notepadex.com/docs/search/structural-search/) · [Search by meaning](https://www.notepadex.com/docs/search/search-by-meaning/) · [Search results](https://www.notepadex.com/docs/search/search-results/) |
-| **[Code](https://www.notepadex.com/docs/code/)** | [Syntax highlighting](https://www.notepadex.com/docs/code/syntax-highlighting/) · [User Defined Languages](https://www.notepadex.com/docs/code/user-defined-languages/) · [Language servers](https://www.notepadex.com/docs/code/language-servers/) · [Outline and breadcrumbs](https://www.notepadex.com/docs/code/outline-and-breadcrumbs/) · [Formatting](https://www.notepadex.com/docs/code/formatting/) · [Tasks](https://www.notepadex.com/docs/code/tasks/) · [Terminal](https://www.notepadex.com/docs/code/terminal/) · [HTTP client](https://www.notepadex.com/docs/code/http-client/) · [Git](https://www.notepadex.com/docs/code/git/) · [GitHub pull requests](https://www.notepadex.com/docs/code/github/) · [Debugger](https://www.notepadex.com/docs/code/debugger/) · [Test Explorer](https://www.notepadex.com/docs/code/test-explorer/) · [Notebooks and the REPL](https://www.notepadex.com/docs/code/notebooks-and-repl/) · [Databases](https://www.notepadex.com/docs/code/databases/) · [Compare](https://www.notepadex.com/docs/code/compare/) · [WSL](https://www.notepadex.com/docs/code/wsl/) · [Dev containers](https://www.notepadex.com/docs/code/dev-containers/) |
+| **[Code](https://www.notepadex.com/docs/code/)** | [Syntax highlighting](https://www.notepadex.com/docs/code/syntax-highlighting/) · [User Defined Languages](https://www.notepadex.com/docs/code/user-defined-languages/) · [Language servers](https://www.notepadex.com/docs/code/language-servers/) · [Outline and breadcrumbs](https://www.notepadex.com/docs/code/outline-and-breadcrumbs/) · [Formatting](https://www.notepadex.com/docs/code/formatting/) · [Tasks](https://www.notepadex.com/docs/code/tasks/) · [Terminal](https://www.notepadex.com/docs/code/terminal/) · [HTTP client](https://www.notepadex.com/docs/code/http-client/) · [Git](https://www.notepadex.com/docs/code/git/) · [GitHub pull requests](https://www.notepadex.com/docs/code/github/) · [Debugger](https://www.notepadex.com/docs/code/debugger/) · [Test Explorer](https://www.notepadex.com/docs/code/test-explorer/) · [Profiler](https://www.notepadex.com/docs/code/profiler/) · [Notebooks and the REPL](https://www.notepadex.com/docs/code/notebooks-and-repl/) · [Databases](https://www.notepadex.com/docs/code/databases/) · [Compare](https://www.notepadex.com/docs/code/compare/) · [WSL](https://www.notepadex.com/docs/code/wsl/) · [Dev containers](https://www.notepadex.com/docs/code/dev-containers/) |
 | **[Files](https://www.notepadex.com/docs/files/)** | [Workspace and projects](https://www.notepadex.com/docs/files/workspace-and-projects/) · [Sessions and backup](https://www.notepadex.com/docs/files/sessions-and-backup/) · [File history with git](https://www.notepadex.com/docs/files/local-history/) · [Changed files and monitoring](https://www.notepadex.com/docs/files/monitoring/) · [Log viewer](https://www.notepadex.com/docs/files/log-viewer/) · [Data Tree](https://www.notepadex.com/docs/files/data-tree/) · [CSV and Markdown tables](https://www.notepadex.com/docs/files/csv-tables/) · [Hex editor](https://www.notepadex.com/docs/files/hex-editor/) · [Huge files](https://www.notepadex.com/docs/files/huge-files/) · [Password-protected files](https://www.notepadex.com/docs/files/password-protected-files/) · [SFTP / SSH](https://www.notepadex.com/docs/files/sftp/) · [Image and PDF viewers](https://www.notepadex.com/docs/files/image-and-pdf-viewers/) · [Markdown preview](https://www.notepadex.com/docs/files/markdown-preview/) · [Note properties and queries](https://www.notepadex.com/docs/files/note-properties-and-queries/) · [Tasks and Kanban boards](https://www.notepadex.com/docs/files/tasks-and-kanban/) · [Excalidraw and draw.io](https://www.notepadex.com/docs/files/excalidraw-and-drawio/) · [UMLet diagrams](https://www.notepadex.com/docs/files/umlet-diagrams/) · [Printing](https://www.notepadex.com/docs/files/printing/) · [Word, EPUB and HTML](https://www.notepadex.com/docs/files/word-epub-and-html/) · [Windows and panels](https://www.notepadex.com/docs/files/windows-and-tabs/) |
 | **[Notes](https://www.notepadex.com/docs/notes/)** | [Links, tags and the graph](https://www.notepadex.com/docs/notes/linked-notes-and-graph/) · [Daily notes and templates](https://www.notepadex.com/docs/notes/daily-notes-and-templates/) · [Live Markdown editing](https://www.notepadex.com/docs/notes/live-markdown/) · [Handwriting and recordings](https://www.notepadex.com/docs/notes/handwriting-and-recordings/) · [Canvas](https://www.notepadex.com/docs/notes/canvas/) |
 | **[AI](https://www.notepadex.com/docs/ai/)** | [Agent Panel](https://www.notepadex.com/docs/ai/agent-panel/) · [Inline Assist and completions](https://www.notepadex.com/docs/ai/inline-assist-and-completions/) |

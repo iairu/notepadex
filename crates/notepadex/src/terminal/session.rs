@@ -114,29 +114,96 @@ impl Input {
     }
 }
 
+/// What to start in a terminal.
+#[cfg(not(target_arch = "wasm32"))]
+enum Start {
+    Free(CommandBuilder),
+    /// Inside the fence (nex-fence).
+    Limited(std::process::Command),
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Start {
+    fn run(
+        self,
+        pair: &portable_pty::PtyPair,
+        dir: Option<&std::path::Path>,
+    ) -> Result<Box<dyn portable_pty::Child + Send + Sync>, String> {
+        let vars = [
+            ("TERM", "xterm-256color"),
+            ("COLORTERM", "truecolor"),
+            ("TERM_PROGRAM", "NotepadEX"),
+        ];
+        let mut cmd = match self {
+            Start::Free(cmd) => cmd,
+            #[cfg(unix)]
+            Start::Limited(mut cmd) => {
+                cmd.envs(vars);
+                if let Some(d) = dir {
+                    cmd.current_dir(d);
+                }
+                let tty = pair.master.tty_name().ok_or("the terminal has no name")?;
+                nex_fence::in_terminal(&mut cmd, &tty).map_err(|e| e.to_string())?;
+                return Ok(Box::new(cmd.spawn().map_err(|e| e.to_string())?));
+            }
+            #[cfg(windows)]
+            Start::Limited(cmd) => {
+                let mut c = CommandBuilder::new(cmd.get_program());
+                c.args(cmd.get_args());
+                // only the variables the fence leaves
+                c.env_clear();
+                for (k, v) in std::env::vars_os() {
+                    c.env(k, v);
+                }
+                for (k, v) in cmd.get_envs() {
+                    match v {
+                        Some(v) => c.env(k, v),
+                        None => c.env_remove(k),
+                    }
+                }
+                c
+            }
+        };
+        for (k, v) in vars {
+            cmd.env(k, v);
+        }
+        if let Some(d) = dir {
+            cmd.cwd(d);
+        }
+        pair.slave.spawn_command(cmd).map_err(|e| e.to_string())
+    }
+}
+
 /// The most that others type ahead of a program that does not read.
 #[cfg(not(target_arch = "wasm32"))]
 const TYPED_AHEAD: usize = 1 << 20;
 
 #[cfg(not(target_arch = "wasm32"))]
 impl Session {
-    /// A program (a task) in a terminal: `argv` in `dir` with `env`.
+    /// A program (a task) in a terminal: `argv` in `dir` with `env`,
+    /// restricted to `limits` when there are some.
     pub fn program(
         ctx: &egui::Context,
         dir: Option<PathBuf>,
         size: Size,
         argv: &[String],
         env: &[(String, String)],
+        limits: Option<&nex_fence::Limits>,
     ) -> Result<Session, String> {
         let mut argv = argv.to_vec();
         let hang_up = nex_core::container::hang_up(&mut argv);
         let (program, args) = argv.split_first().ok_or("no command")?;
+        if let Some(limits) = limits {
+            let mut c = limits.command(std::path::Path::new(program))?;
+            c.args(args).envs(env.iter().map(|(k, v)| (k, v)));
+            return Session::spawn(ctx, dir, size, Start::Limited(c), program.clone(), None);
+        }
         let mut c = CommandBuilder::new(program);
         c.args(args);
         for (k, v) in env {
             c.env(k, v);
         }
-        let mut s = Session::spawn(ctx, dir, size, c, program.clone(), None)?;
+        let mut s = Session::spawn(ctx, dir, size, Start::Free(c), program.clone(), None)?;
         s.program_mut().hang_up = hang_up;
         Ok(s)
     }
@@ -173,7 +240,8 @@ impl Session {
                 for (k, v) in env.iter().cloned().chain(start.env) {
                     c.env(k, v);
                 }
-                let mut s = Session::spawn(ctx, dir, size, c, shell.name.clone(), before)?;
+                let mut s =
+                    Session::spawn(ctx, dir, size, Start::Free(c), shell.name.clone(), before)?;
                 s.program_mut().hang_up = hang_up;
                 return Ok(s);
             }
@@ -206,7 +274,7 @@ impl Session {
         }
         c.env("WSLENV", list);
         // wsl.exe is told the folder with --cd
-        let mut s = Session::spawn(ctx, None, size, c, shell.name.clone(), before)?;
+        let mut s = Session::spawn(ctx, None, size, Start::Free(c), shell.name.clone(), before)?;
         let p = s.program_mut();
         p.dir = dir;
         p.distro = distro.clone();
@@ -217,23 +285,17 @@ impl Session {
         ctx: &egui::Context,
         dir: Option<PathBuf>,
         size: Size,
-        mut cmd: CommandBuilder,
+        start: Start,
         name: String,
         before: Option<&str>,
     ) -> Result<Session, String> {
         let pair = portable_pty::native_pty_system()
             .openpty(size.pty())
             .map_err(|e| e.to_string())?;
-        cmd.env("TERM", "xterm-256color");
-        cmd.env("COLORTERM", "truecolor");
-        cmd.env("TERM_PROGRAM", "NotepadEX");
         let dir = dir.filter(|d| d.is_dir()).or_else(|| {
             std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from)
         });
-        if let Some(d) = &dir {
-            cmd.cwd(d);
-        }
-        let child = pair.slave.spawn_command(cmd).map_err(|e| e.to_string())?;
+        let child = start.run(&pair, dir.as_deref())?;
         drop(pair.slave);
         let mut reader = pair.master.try_clone_reader().map_err(|e| e.to_string())?;
         let input = Input::start(pair.master.take_writer().map_err(|e| e.to_string())?);
@@ -435,6 +497,16 @@ impl Session {
             #[cfg(not(target_arch = "wasm32"))]
             Run::Here(p) => p.exit_code(),
             Run::Elsewhere(_) => None,
+        }
+    }
+
+    /// The process that runs in it, when it is on this computer.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn process_id(&self) -> Option<u32> {
+        match &self.run {
+            Run::Here(p) => p.child.process_id(),
+            #[allow(unreachable_patterns)]
+            _ => None,
         }
     }
 

@@ -435,7 +435,7 @@ fn folder_targets(
         .filter_map(|t| Some((t.path.clone()?, t)))
         .collect();
     let mut out = Vec::new();
-    for f in crate::file_finder::list_files(&[dir.to_path_buf()]) {
+    for f in crate::file_finder::list_all(&[dir.to_path_buf()]) {
         let name = f
             .path
             .file_name()
@@ -454,7 +454,7 @@ fn folder_targets(
             continue;
         }
         // tabs hold canonical paths
-        let real = std::fs::canonicalize(&f.path)
+        let real = nex_core::fs::canonicalize(&f.path)
             .map(|p| nex_core::wsl::normalize(&p))
             .unwrap_or_else(|_| f.path.clone());
         if let Some(t) = open.remove(&real) {
@@ -1612,7 +1612,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("node_modules")).unwrap();
         std::fs::create_dir_all(dir.join("vendor")).unwrap();
-        let dir = std::fs::canonicalize(&dir).unwrap();
+        let dir = nex_core::fs::canonicalize(&dir).unwrap();
         let write = |n: &str, b: &[u8]| std::fs::write(dir.join(n), b).unwrap();
         write("a.js", b"\xEF\xBB\xBFf(1);\r\nf(2);\r\n");
         write("b.ts", b"let x: number = f(1);\n");

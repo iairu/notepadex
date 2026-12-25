@@ -11,6 +11,8 @@ license.workspace = true
 vt100 = "0.18"
 nex-core = { path = "../nex-core" }
 nex-fence = { path = "../nex-fence" }
+# What the process that reads pictures and PDFs is asked and answers.
+postcard = { version = "1", default-features = false, features = ["use-std"] }
 # View > Data Tree: JSON, YAML, TOML and XML as an editable tree.
 nex-data = { path = "../nex-data" }
 nex-rc = { path = "../nex-rc" }
@@ -52,7 +54,8 @@ lyon_tessellation = "1"
 # Clocks that work in the web app too.
 web-time = "1"
 eframe = { version = "0.38", default-features = false, features = ["default_fonts", "system_fonts", "glow", "x11", "wayland", "clipboard", "links", "accesskit"] }
-egui = "0.38"
+# "serde": places on a page, as the process that reads PDFs tells them.
+egui = { version = "0.38", features = ["serde"] }
 serde_json = "1"
 roxmltree = "0.21.3"
 fancy-regex = "0.21"
@@ -107,6 +110,8 @@ memchr = "2"
 
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Find in Files: which files need not be read.
+nex-index = { path = "../nex-index" }
 # View > Database: SQLite, PostgreSQL and MySQL connections.
 nex-db = { path = "../nex-db" }
 # Search > Search by Meaning: a folder's files without those that
@@ -115,6 +120,8 @@ ignore = "0.4"
 # The Wasm code of zedex extensions (language servers, slash commands,
 # context servers, debug adapters).
 nex-ext-host = { path = "../nex-ext-host" }
+# The process that reads pictures and PDFs: no files, no network.
+nex-cell = { path = "../nex-cell" }
 # File > Helper Programs: what language servers, agents and MCP servers use.
 nex-helpers = { path = "../nex-helpers" }
 # Every built-in grammar, and the grammars of zedex extensions (WebAssembly).
@@ -136,7 +143,7 @@ nex-voice = { path = "../nex-voice" }
 getrandom = "0.4"
 ureq = { version = "2.12", features = ["native-certs"] }
 # ? > Update NotepadEX: the signature of a release.
-minisign-verify = "0.2.5"
+minisign-verify = "0.3.2"
 # The HTTP client: HTTP/1.1 and HTTP/2, the cookies servers set, and the
 # connections of WebSockets and gRPC.
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2", "cookies", "gzip", "brotli", "deflate"] }
@@ -167,15 +174,20 @@ mlua = { version = "0.12", features = ["lua54", "vendored"] }
 webbrowser = "1"
 # Icon themes of extensions: their SVG icons.
 resvg = { version = "0.51", default-features = false, features = ["text", "fontdb", "system-fonts"] }
+# The version resvg has: keeps the fonts open for the process that reads
+# pictures, which cannot open files.
+fontdb = { version = "0.24", features = ["memmap"] }
 # Preferences > General > Dialog Font: the installed fonts.
 fontique = { version = "0.14", default-features = false, features = ["system", "fontconfig-dlopen"] }
+# Run > Profiler: records programs and tests.
+nex-profile = { path = "../nex-profile" }
 # View > Terminal: a shell in a pseudo-terminal (ConPTY on Windows).
 portable-pty = "0.9"
 # Folder as Workspace > Delete: to the Recycle Bin (the trash elsewhere).
 trash = "5"
 # Folder as Workspace follows files made, renamed and deleted by other
 # programs.
-notify = "8"
+notify = "9.0.1"
 # The image viewer: TIFF and TGA, on the desktop only (the web app keeps
 # to the common formats, to stay small).
 image = { version = "0.25", default-features = false, features = ["bmp", "ico", "png", "jpeg", "gif", "webp", "tiff", "tga"] }

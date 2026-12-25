@@ -711,6 +711,10 @@ pub const NOTHING_TO_SEE: &[(&str, &str)] = &[
         "Run > Tests > Show Coverage in Margin",
         "no tests ran with coverage",
     ),
+    (
+        "Run > Profiler > Show Slow Lines in Editor",
+        "nothing was profiled",
+    ),
     ("Encoding > UTF-8", "it is UTF-8 already"),
     ("Encoding > Convert to UTF-8", "it is UTF-8 already"),
     (

@@ -304,7 +304,10 @@ fn links_from_text(text: &str) -> Vec<Link> {
                 doc: parts.next()?.to_owned(),
                 hash: parts.next()?.to_owned(),
                 name: parts.next()?.to_owned(),
-                path: parts.next().filter(|p| !p.is_empty()).map(str::to_owned),
+                path: (parts.next().filter(|p| !p.is_empty())).map(|p| {
+                    let path = nex_core::fs::plain(p.into());
+                    path.display().to_string()
+                }),
             })
         })
         .collect()

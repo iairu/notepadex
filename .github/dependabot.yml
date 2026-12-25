@@ -16,6 +16,10 @@ updates:
         versions: [">=49"]
       - dependency-name: wasmtime-wasi
         versions: [">=49"]
+      # Only the wgpu that eframe uses counts: ours turns DirectX 12 on in it
+      # (crates/notepadex/Cargo.toml). Raise it together with eframe.
+      - dependency-name: wgpu
+        versions: [">=31"]
     groups:
       # Only the same version of both works together (crates/nex-shell).
       windows:

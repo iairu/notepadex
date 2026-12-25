@@ -24,6 +24,10 @@ pub mod rebase;
 pub mod refs;
 pub mod stash;
 pub mod undo;
+#[cfg(not(target_arch = "wasm32"))]
+mod watch;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod watch_tests;
 
 use crate::app::App;
 use crate::motion::UiExt as _;
@@ -281,7 +285,13 @@ pub struct Status {
 
 /// Reads `git status --porcelain=v2 --branch -z`.
 pub fn parse_status(out: &str) -> Status {
+    parse_all(out).0
+}
+
+/// The same, and the files and folders it says are ignored.
+fn parse_all(out: &str) -> (Status, Vec<String>) {
     let mut s = Status::default();
+    let mut ignored = Vec::new();
     let mut fields = out.split('\0');
     while let Some(entry) = fields.next() {
         if let Some(h) = entry.strip_prefix("# ") {
@@ -316,6 +326,10 @@ pub fn parse_status(out: &str) -> Status {
                 });
                 continue;
             }
+            Some('!') => {
+                ignored.push(entry[2..].to_string());
+                continue;
+            }
             _ => continue,
         };
         let cols: Vec<&str> = entry.splitn(parts, ' ').collect();
@@ -339,7 +353,7 @@ pub fn parse_status(out: &str) -> Status {
             fields.next();
         }
     }
-    s
+    (s, ignored)
 }
 
 // ----- state ---------------------------------------------------------------
@@ -350,7 +364,11 @@ enum Reply {
     Root(PathBuf, Option<PathBuf>),
     /// The committed texts of files.
     Bases(Vec<(PathBuf, Base)>),
-    Status(PathBuf, Option<Status>),
+    /// The status of a repository, and how long git took.
+    Status(PathBuf, Option<Status>, std::time::Duration),
+    /// The status of some of its files (None: all have to be asked about).
+    #[cfg(not(target_arch = "wasm32"))]
+    Part(PathBuf, Option<watch::Part>, std::time::Duration),
     /// The blame of a tab's text at a revision.
     Blame(u64, u64, Option<blame::Blame>),
     /// The branches of a repository.
@@ -494,8 +512,15 @@ pub struct Git {
     making: HashMap<u64, Making>,
     /// Questions asked and not answered yet.
     asked: std::collections::HashSet<String>,
-    /// When each repository's status was last asked for.
+    /// When the status of all files of each repository was last asked for.
     polled: HashMap<PathBuf, f64>,
+    /// The repositories watched for changes.
+    #[cfg(not(target_arch = "wasm32"))]
+    watches: HashMap<PathBuf, watch::Watch>,
+    /// What had been found on servers when the status was asked for last
+    /// ([`crate::folder_watch::FolderWatch::reports_on_server`]).
+    #[cfg(not(target_arch = "wasm32"))]
+    reports: Option<u64>,
     /// When `poll_now` last cleared `polled`.
     forced: f64,
     /// Commands running.
@@ -546,12 +571,34 @@ impl Git {
     }
 
     /// Asks for the status again soon (files changed on disk), at most
-    /// once a second however often they change (a build writing files).
+    /// once a second however often they change (a build writing files). Not
+    /// for a repository that is watched, which knows what changed.
     pub fn poll_now(&mut self, now: f64) {
         if now - self.forced > 1.0 {
             self.forced = now;
-            self.polled.clear();
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let watches = &self.watches;
+                (self.polled).retain(|root, _| watches.get(root).is_some_and(|w| w.on()));
+            }
         }
+    }
+
+    /// How many repositories are watched, and when the status of all files
+    /// was last asked for.
+    #[cfg(test)]
+    pub fn watched(&self) -> usize {
+        self.watches.values().filter(|w| w.on()).count()
+    }
+
+    #[cfg(test)]
+    pub fn asked_all(&self) -> Vec<f64> {
+        self.polled.values().copied().collect()
+    }
+
+    /// Asks for the status of all files again: Refresh.
+    pub fn refresh(&mut self) {
+        self.polled.clear();
     }
 }
 
@@ -640,6 +687,9 @@ fn git_unguarded(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<
             line.push(' ');
             line.push_str(&nex_core::ssh::quote(a));
         }
+        if crate::trust::only_reads(args) {
+            return nex_core::ssh::read(&server, &line, input);
+        }
         return nex_core::ssh::run_input(&server, &line, input).map(String::into_bytes);
     }
     // A folder inside WSL: the distro's git, which sees Linux paths, file
@@ -709,6 +759,14 @@ fn git_unguarded(dir: &Path, args: &[&str], input: Option<&[u8]>) -> Result<Vec<
         Err(err)
     }
 }
+
+/// How many repositories are watched at once.
+#[cfg(not(target_arch = "wasm32"))]
+const WATCHED: usize = 4;
+/// How often all files of a watched repository are looked at, in seconds,
+/// in case the system missed a change.
+#[cfg(not(target_arch = "wasm32"))]
+const CHECK: f64 = 120.0;
 
 /// How many files one git reads the committed texts of.
 #[cfg(not(target_arch = "wasm32"))]
@@ -976,12 +1034,13 @@ fn make_link(
 #[cfg(not(target_arch = "wasm32"))]
 fn operation(root: &Path) -> Option<&'static str> {
     if let Some((server, remote)) = nex_core::ssh::locate(root) {
-        // one round trip: the files git leaves while it is stopped
+        // the files git leaves while it is stopped, in one round trip
         let script = format!(
             "d=$(git -C {} rev-parse --absolute-git-dir) || exit 1; for f in rebase-merge rebase-apply MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do [ -e \"$d/$f\" ] && echo $f; done; exit 0",
             nex_core::ssh::quote(&remote)
         );
-        let found = nex_core::ssh::run(&server, &script).ok()?;
+        let found = nex_core::ssh::read(&server, &script, None).ok()?;
+        let found = String::from_utf8_lossy(&found);
         return operation_of(found.lines().map(str::trim));
     }
     let dir = git(root, &["rev-parse", "--absolute-git-dir"]).ok()?;
@@ -1012,6 +1071,8 @@ impl Git {
         self.roots.clear();
         self.polled.clear();
         self.made.clear();
+        // those that could not be watched may be now
+        self.watches.retain(|_, w| w.on());
     }
 
     /// The tab `id` closed: what is known of its text goes too.
@@ -1096,7 +1157,8 @@ impl Git {
                     None => match nex_core::ssh::locate(&dir) {
                         // the server's, with a path there
                         Some((server, _)) => nex_core::ssh::local_of(&server, &r),
-                        None => std::fs::canonicalize(&r).unwrap_or_else(|_| PathBuf::from(r)),
+                        None => nex_core::fs::canonicalize(Path::new(&r))
+                            .unwrap_or_else(|_| PathBuf::from(r)),
                     },
                 });
             Reply::Root(dir, root)
@@ -1125,9 +1187,89 @@ impl Git {
         }
     }
 
-    fn ask_status(&mut self, ctx: &egui::Context, root: &Path) {
+    /// Asks for the status of repository `root` when it may have changed: of
+    /// the files that did, or of all when it is not known which, and where
+    /// the disk cannot be watched every `every` seconds. A git that takes
+    /// long is asked less often. Returns whether all were asked about.
+    fn keep_status(&mut self, ctx: &egui::Context, root: &Path, now: f64, every: f64) -> bool {
+        use std::time::{Duration, Instant};
+        let clock = Instant::now();
+        if !self.watches.contains_key(root) {
+            // the least recently used one makes room
+            if self.watches.len() >= WATCHED {
+                let oldest = self.watches.iter().min_by_key(|(_, w)| w.used);
+                if let Some(oldest) = oldest.map(|(r, _)| r.clone()) {
+                    self.watches.remove(&oldest);
+                    self.polled.remove(&oldest);
+                }
+            }
+            (self.watches).insert(root.to_path_buf(), watch::Watch::new(root, ctx));
+        }
+        let Some(w) = self.watches.get_mut(root) else {
+            return false;
+        };
+        w.used = clock;
+        if self.asked.contains(&format!("status {}", root.display())) {
+            return false;
+        }
+        let polled = self.polled.get(root).copied();
+        let on = w.on();
+        let every = if on {
+            CHECK
+        } else {
+            every.max(w.took.as_secs_f64() * 5.0)
+        };
+        let left = polled.map_or(0.0, |at| at + every - now);
+        if left <= 0.0 {
+            let _ = w.dirty().take();
+            self.polled.insert(root.to_path_buf(), now);
+            self.ask_status(ctx, root);
+            return true;
+        }
+        let mut again = Duration::from_secs_f64(left);
+        let wait = w.dirty().wait(clock).filter(|_| on);
+        if let Some(wait) = wait {
+            let rested = (w.done + w.took * 3).saturating_duration_since(clock);
+            let wait = wait.max(rested);
+            if wait.is_zero() {
+                let ask = w.dirty().take();
+                match ask {
+                    watch::Ask::All => {
+                        self.polled.insert(root.to_path_buf(), now);
+                        self.ask_status(ctx, root);
+                        return true;
+                    }
+                    watch::Ask::Paths(paths) => self.ask_part(ctx, root, paths),
+                }
+                return false;
+            }
+            again = again.min(wait);
+        }
+        ctx.request_repaint_after(again);
+        false
+    }
+
+    /// Asks for the status of these files alone.
+    fn ask_part(&mut self, ctx: &egui::Context, root: &Path, paths: Vec<(String, bool)>) {
+        let Some(dirty) = self.watches.get(root).map(watch::Watch::shared) else {
+            return;
+        };
         let root = root.to_path_buf();
         self.spawn(ctx, format!("status {}", root.display()), move || {
+            let start = std::time::Instant::now();
+            let part = watch::ask(&root, paths, &dirty);
+            Reply::Part(root, part, start.elapsed())
+        });
+    }
+
+    fn ask_status(&mut self, ctx: &egui::Context, root: &Path) {
+        let dirty = self.watches.get(root).map(watch::Watch::shared);
+        let root = root.to_path_buf();
+        self.spawn(ctx, format!("status {}", root.display()), move || {
+            let start = std::time::Instant::now();
+            if let Some(dirty) = &dirty {
+                watch::read_submodules(&root, dirty);
+            }
             let status = git(
                 &root,
                 &["status", "--porcelain=v2", "--branch", "-z", "-uall"],
@@ -1138,7 +1280,7 @@ impl Git {
                 s.operation = operation(&root);
                 s
             });
-            Reply::Status(root, status)
+            Reply::Status(root, status, start.elapsed())
         });
     }
 
@@ -1411,21 +1553,27 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         if let Some(path) = &active.doc.path {
             app.git.last_root = app.git.root_of(path).map(Path::to_path_buf);
         }
-        // the active repository's status every few seconds
+        // the active repository's status: as its files change, or where they
+        // cannot be watched every few seconds
         if let Some(root) = current_root(app) {
-            let last = app.git.polled.get(&root).copied().unwrap_or(f64::MIN);
-            let every = if app.panels.is_open(crate::panels::Panel::Git)
+            // a folder watched on its server: when something changed there
+            let reports = app.panels.watch.reports_on_server(&root);
+            let news = reports.is_some() && app.git.reports != reports;
+            let every = if news {
+                1.0
+            } else if reports.is_some() {
+                30.0
+            } else if app.panels.is_open(crate::panels::Panel::Git)
                 || app.panels.is_open(crate::panels::Panel::GitHub)
             {
                 3.0
             } else {
                 10.0
             };
-            if now - last > every {
-                app.git.polled.insert(root.clone(), now);
-                app.git.ask_status(ctx, &root);
+            let asked = app.git.keep_status(ctx, &root, now, every);
+            if asked {
+                app.git.reports = reports;
             }
-            ctx.request_repaint_after(std::time::Duration::from_secs_f64(every));
         }
         // the committed texts of the documents in a repository: those of the
         // documents on screen first, the others wait in line behind them
@@ -1747,33 +1895,36 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
                 app.git.bases.insert(file, base);
             }
         }
-        Reply::Status(root, status) => {
+        Reply::Status(root, status, took) => {
             app.git.asked.remove(&format!("status {}", root.display()));
+            if let Some(w) = app.git.watches.get_mut(&root) {
+                (w.took, w.done) = (took, std::time::Instant::now());
+                w.failed = status.is_none();
+            }
             match status {
-                Some(s) => {
-                    // a new commit: the committed texts are read again
-                    let old = app.git.repos.get(&root).map(|o| o.oid.clone());
-                    if old.is_some_and(|o| o != s.oid) {
-                        forget_bases(app, &root);
-                    }
-                    if app
-                        .git
-                        .repos
-                        .get(&root)
-                        .is_some_and(|o| o.oid != s.oid || o.branch != s.branch)
-                    {
-                        app.git.logs.remove(&root);
-                    }
-                    // the changes shown in the Git Panel are read again
-                    if app.git.repos.get(&root) != Some(&s) {
-                        app.git.diffs.retain(|(r, _, _), _| r != &root);
-                        app.git.branches.remove(&root);
-                    }
-                    app.git.repos.insert(root, s);
-                }
+                Some(s) => take_status(app, root, s),
                 None => {
                     app.git.repos.remove(&root);
                 }
+            }
+        }
+        Reply::Part(root, part, took) => {
+            app.git.asked.remove(&format!("status {}", root.display()));
+            // the changes of these files shown in the Git Panel are read
+            // again, even if the files are listed as before
+            if let Some(part) = &part {
+                (app.git.diffs).retain(|(r, path, _), _| r != &root || !part.about(path));
+            }
+            let old = app.git.repos.get(&root);
+            let status = part.and_then(|part| part.merge(old?));
+            if let Some(w) = app.git.watches.get_mut(&root) {
+                (w.took, w.done) = (took, std::time::Instant::now());
+                if status.is_none() {
+                    w.dirty().set_all(w.done);
+                }
+            }
+            if let Some(s) = status {
+                take_status(app, root, s);
             }
         }
         Reply::Blame(tab, revision, blame) => {
@@ -1924,6 +2075,27 @@ fn take_reply(app: &mut App, ctx: &egui::Context, reply: Reply) {
             app.git.polled.remove(&root);
         }
     }
+}
+
+/// Takes in the status of repository `root`.
+#[cfg(not(target_arch = "wasm32"))]
+fn take_status(app: &mut App, root: PathBuf, s: Status) {
+    let old = app.git.repos.get(&root);
+    if old == Some(&s) {
+        return;
+    }
+    let (commit, branch) = old.map_or((false, false), |o| (o.oid != s.oid, o.branch != s.branch));
+    // a new commit: the committed texts are read again
+    if commit {
+        forget_bases(app, &root);
+    }
+    if commit || branch {
+        app.git.logs.remove(&root);
+    }
+    // the changes shown in the Git Panel are read again
+    app.git.diffs.retain(|(r, _, _), _| r != &root);
+    app.git.branches.remove(&root);
+    app.git.repos.insert(root, s);
 }
 
 /// Reads the committed texts of a repository's files again.

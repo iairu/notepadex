@@ -72,6 +72,14 @@ impl Rules {
         }
     }
 
+    /// Opens what is at `path` for reading at most.
+    pub fn only_read(&mut self, path: &Path) {
+        let Some(p) = real(path) else { return };
+        if self.access(&p) == Access::Write {
+            self.put(p, Access::Read);
+        }
+    }
+
     /// Forgets places that are only read inside one that is written.
     pub(crate) fn merge_tools(&mut self) {
         let inner: Vec<PathBuf> = self

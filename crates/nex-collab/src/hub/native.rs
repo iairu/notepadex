@@ -3,6 +3,7 @@
 
 use super::{Conn, Control, Event, Invitations, Setup, State};
 use crate::link;
+use crate::members::Guard;
 use crate::relay::{self, Registration, Relay};
 use crate::secure::{self, Secret, Wire};
 use crate::session::Ear;
@@ -120,6 +121,12 @@ impl Hub {
         self.door.invitations.lock().unwrap().extend();
     }
 
+    /// What people may come with now, after something changed in the
+    /// channel.
+    pub fn admit_with(&self, guard: &Guard) {
+        self.door.invitations.lock().unwrap().passes = guard.passes();
+    }
+
     pub fn control(&self, c: Control) {
         let _ = self.events.send(Event::Control(c));
     }
@@ -215,8 +222,9 @@ fn welcome(wire: Wire, door: &Arc<Door>, events: &mpsc::Sender<Event>, ids: &Ato
 }
 
 fn greet(wire: Wire, id: Conn, door: &Door, events: mpsc::Sender<Event>) -> std::io::Result<()> {
-    let secrets = door.invitations.lock().unwrap().secrets.clone();
+    let secrets = door.invitations.lock().unwrap().all();
     let (which, halves) = secure::accept(wire, &secrets)?;
+    let hash = halves.0.hash();
     // the hub hears of the connection before its first message
     let (ready, go) = mpsc::channel::<()>();
     let go = Mutex::new(Some(go));
@@ -235,7 +243,7 @@ fn greet(wire: Wire, id: Conn, door: &Door, events: mpsc::Sender<Event>) -> std:
         },
     )?;
     let closed = door.invitations.lock().unwrap().closed(&secrets[which]);
-    let _ = events.send(Event::Connected(id, tx, closed));
+    let _ = events.send(Event::Connected(id, tx, closed, hash));
     drop(ready);
     Ok(())
 }

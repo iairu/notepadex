@@ -13,6 +13,7 @@ pub use native::{Hub, Line};
 #[cfg(target_arch = "wasm32")]
 pub use web::{Core, Hub};
 
+use crate::members::{self, Guard, Key, Pass};
 use crate::secure::{self, Secret};
 use crate::session::Ear;
 use crate::wire::*;
@@ -76,8 +77,11 @@ pub const OVER: &str = "The session was ended by the person who shared.";
 pub const MOVED: &str = "The channel moved.";
 pub const REMOVED: &str = "The person who shares removed you from the session.";
 pub const DECLINED: &str = "The person who shares did not let you in.";
+const NOT_LET_IN: &str = "You were not let into the channel.";
 
 const FULL: &str = "The session is full.";
+const VOID: &str = "This invitation is no longer valid: ask for a new one.";
+const EXPIRED: &str = "This invitation has expired: ask for a new one.";
 
 /// How a hub is started.
 pub struct Setup<'a> {
@@ -91,6 +95,9 @@ pub struct Setup<'a> {
     pub port: u16,
     /// The hub of a channel, and the channel's seal.
     pub channel: Option<[u8; 16]>,
+    /// Who belongs to it, unless everybody who has its secret does (a
+    /// channel of an earlier version).
+    pub guard: Option<Guard>,
 }
 
 /// The invitations made so far.
@@ -102,6 +109,8 @@ struct Invitations {
     /// When the newest one stops letting anybody new in. By the clock on
     /// the wall, which goes on while the computer sleeps.
     until: Option<SystemTime>,
+    /// What people come with to a channel with a [`Guard`].
+    passes: Vec<(Secret, Pass)>,
 }
 
 impl Invitations {
@@ -110,9 +119,16 @@ impl Invitations {
             secrets: vec![setup.secret],
             lifetime: setup.lifetime,
             until: None,
+            passes: setup.guard.as_ref().map(Guard::passes).unwrap_or_default(),
         };
         all.extend();
         all
+    }
+
+    /// Every secret that somebody may come with.
+    fn all(&self) -> Vec<Secret> {
+        let passes = self.passes.iter().map(|p| p.0);
+        self.secrets.iter().copied().chain(passes).collect()
     }
 
     fn extend(&mut self) {
@@ -140,10 +156,19 @@ impl Invitations {
     /// Why this invitation lets nobody new in, if it does not. (Asked by
     /// the secret: a newer one may have come during the handshake.)
     fn closed(&self, secret: &Secret) -> Closed {
+        let pass = self.passes.iter().find(|p| p.0 == *secret);
+        if let Some((_, pass)) = pass {
+            return match pass {
+                Pass::Until(t) if *t > members::now() => None,
+                Pass::Until(_) => Some(EXPIRED),
+                Pass::Void => Some(VOID),
+                Pass::Member => Some("You are no member of this channel: ask for an invitation."),
+            };
+        }
         if self.secrets[0] != *secret {
-            Some("This invitation is no longer valid: ask for a new one.")
+            Some(VOID)
         } else if self.expired() {
-            Some("This invitation has expired: ask for a new one.")
+            Some(EXPIRED)
         } else {
             None
         }
@@ -156,14 +181,34 @@ type Closed = Option<&'static str>;
 /// Somebody who waits to be let in. Until then they are told nothing of
 /// the session, and nothing they send counts.
 struct Knock {
-    peer: Peer,
-    name: String,
-    protocol: u16,
+    who: Arrival,
     since: Instant,
 }
 
+/// Somebody who is about to take part.
+struct Arrival {
+    peer: Peer,
+    name: String,
+    protocol: u16,
+    /// Of their connection ([`secure::Opener::hash`]).
+    hash: [u8; 32],
+    /// Their key in the channel, which they proved to have.
+    key: Option<Key>,
+}
+
+/// Somebody who has not said Hello yet.
+struct Stranger {
+    peer: Peer,
+    /// Whether their invitation still lets somebody new in.
+    closed: Closed,
+    since: Instant,
+    hash: [u8; 32],
+    key: Option<Key>,
+}
+
 enum Event {
-    Connected(Conn, Peer, Closed),
+    /// With the hash of the connection.
+    Connected(Conn, Peer, Closed, [u8; 32]),
     Message(Conn, ToHub),
     Gone(Conn),
     Control(Control),
@@ -183,6 +228,8 @@ struct Member {
     voice: Allowance,
     /// Gets what the shared terminal writes.
     watches: bool,
+    /// Theirs in the channel.
+    key: Option<Key>,
 }
 
 /// How many pieces of a voice a member may still send: 50 a second are
@@ -252,6 +299,7 @@ struct State {
     can_edit: bool,
     /// The seal of the channel this is the hub of.
     channel: Option<[u8; 16]>,
+    guard: Option<Guard>,
     reach: Vec<IpAddr>,
     /// Where the voices for the person who shares go.
     ear: Ear,
@@ -260,10 +308,9 @@ struct State {
     members: BTreeMap<PersonId, Member>,
     next: PersonId,
     docs: BTreeMap<DocId, Doc>,
-    /// Connected, but has not said Hello; and whether their invitation
-    /// still lets somebody new in.
-    waiting: BTreeMap<Conn, (Peer, Closed, Instant)>,
-    /// Said Hello, and wait for the one who shares to let them in.
+    /// Connected, but has not said Hello.
+    waiting: BTreeMap<Conn, Stranger>,
+    /// Said Hello, and wait to be let in.
     knocks: BTreeMap<Conn, Knock>,
     wake: Wake,
 }
@@ -290,10 +337,12 @@ impl State {
             posting: None,
             voice: Allowance::new(),
             watches: false,
+            key: setup.guard.as_ref().map(Guard::key),
         };
         State {
             can_edit: setup.can_edit,
             channel: setup.channel,
+            guard: setup.guard.clone(),
             reach: Vec::new(),
             ear,
             project: None,
@@ -311,8 +360,15 @@ impl State {
     /// state is to be dropped.
     fn event(&mut self, e: Event) -> bool {
         match e {
-            Event::Connected(id, tx, closed) => {
-                self.waiting.insert(id, (tx, closed, Instant::now()));
+            Event::Connected(id, peer, closed, hash) => {
+                let stranger = Stranger {
+                    peer,
+                    closed,
+                    since: Instant::now(),
+                    hash,
+                    key: None,
+                };
+                self.waiting.insert(id, stranger);
             }
             Event::Message(conn, m) => self.message(conn, m),
             Event::Gone(conn) => {
@@ -330,14 +386,11 @@ impl State {
                 }
             }
             Event::Control(Control::Message(ToHub::Bye)) => {
-                self.others(HOST, &ToPeer::Ended(OVER.into()));
-                for k in self.knocks.values() {
-                    let _ = k.peer.send(ToPeer::Ended(OVER.into()));
-                }
+                self.end(OVER);
                 return false;
             }
             Event::Control(Control::End(why)) => {
-                self.others(HOST, &ToPeer::Ended(why.into()));
+                self.end(why);
                 return false;
             }
             Event::Control(c) => self.control(c),
@@ -345,6 +398,14 @@ impl State {
         }
         self.forget_the_lost();
         true
+    }
+
+    /// Tells everybody that it is over.
+    fn end(&self, why: &str) {
+        self.others(HOST, &ToPeer::Ended(why.into()));
+        for k in self.knocks.values() {
+            let _ = k.who.peer.send(ToPeer::Ended(why.into()));
+        }
     }
 
     fn member_of(&self, conn: Conn) -> Option<PersonId> {
@@ -501,8 +562,38 @@ impl State {
                 let reach = ToPeer::Reach(self.reach.clone());
                 self.others(0, &reach);
             }
+            ToHub::Know(state) => {
+                if self.guard.as_mut().is_some_and(|g| g.merge(state)) {
+                    self.tell_members();
+                }
+            }
+            ToHub::Admit(conn, entry) => {
+                let Some(g) = &mut self.guard else {
+                    return false;
+                };
+                let Some(entry) = entry else {
+                    self.admit(conn, false);
+                    return true;
+                };
+                // (somebody else may have answered already)
+                let Some(key) = self.knocks.get(&conn).and_then(|k| k.who.key) else {
+                    return true;
+                };
+                if entry.key != key || g.is_full() {
+                    return entry.key == key;
+                }
+                let state = members::State::from(entry);
+                let new = g.merge(state);
+                if !g.has(&key) {
+                    return false;
+                }
+                if new {
+                    self.tell_members();
+                }
+                self.admit(conn, true);
+            }
             ToHub::Rekey(token, who, keys) => {
-                if secure::seal(&token) != seal {
+                if self.guard.is_some() || secure::seal(&token) != seal {
                     return false;
                 }
                 if who != HOST {
@@ -523,6 +614,35 @@ impl State {
         true
     }
 
+    /// Something is new of who belongs to the channel: tells everybody,
+    /// and sends away those who do not any more.
+    fn tell_members(&mut self) {
+        let Some(g) = &self.guard else {
+            return;
+        };
+        let state = g.state().clone();
+        let out: Vec<(PersonId, Option<members::State>)> = self
+            .members
+            .iter()
+            .filter(|(_, m)| !m.key.is_some_and(|k| g.has(&k)))
+            .map(|(id, m)| (*id, m.key.and_then(|k| g.removal(&k))))
+            .collect();
+        for (id, proof) in out.iter().filter(|o| o.0 != HOST) {
+            if let Some(proof) = proof {
+                self.send(*id, ToPeer::Know(None, proof.clone()));
+            }
+            self.send(*id, ToPeer::Ended(REMOVED.into()));
+            self.leave(*id);
+        }
+        // the hub comes last: the others know by then when it is its own
+        // member who was sent away
+        self.others(HOST, &ToPeer::Know(None, state.clone()));
+        self.send(HOST, ToPeer::Know(None, state));
+        if out.iter().any(|o| o.0 == HOST) {
+            self.send(HOST, ToPeer::Ended(REMOVED.into()));
+        }
+    }
+
     fn leave(&mut self, id: PersonId) {
         if self.members.remove(&id).is_some() {
             self.others(id, &ToPeer::Left(id));
@@ -540,13 +660,16 @@ impl State {
             self.leave(id);
         }
         self.waiting
-            .retain(|_, w| w.2.elapsed() < Duration::from_secs(10));
+            .retain(|_, w| w.since.elapsed() < Duration::from_secs(10));
         let before = self.knocks.len();
+        let why = match self.channel {
+            None => "Nobody let you in. Ask the person who shares, and join again.",
+            Some(_) => "Nobody let you in. Ask somebody in the channel, and enter again.",
+        };
         self.knocks.retain(|_, k| {
             let on = k.since.elapsed() < KNOCK;
             if !on {
-                let why = "Nobody let you in. Ask the person who shares, and join again.";
-                let _ = k.peer.send(ToPeer::Ended(why.into()));
+                let _ = k.who.peer.send(ToPeer::Ended(why.into()));
             }
             on
         });
@@ -642,6 +765,18 @@ impl State {
             self.hello(conn, protocol, &name, resume);
             return;
         }
+        if let ToHub::Prove(p) = m {
+            let stranger = self.waiting.get_mut(&conn);
+            if let (Some(g), Some(w)) = (&mut self.guard, stranger) {
+                if g.check(&p, &w.hash, false) {
+                    w.key = Some(p.key);
+                    if g.learn(&p) {
+                        self.tell_members();
+                    }
+                }
+            }
+            return;
+        }
         let Some(id) = self.member_of(conn) else {
             return;
         };
@@ -734,11 +869,11 @@ impl State {
     }
 
     fn hello(&mut self, conn: Conn, protocol: u16, name: &str, resume: Option<Resume>) {
-        let Some((tx, closed, _)) = self.waiting.remove(&conn) else {
+        let Some(w) = self.waiting.remove(&conn) else {
             return;
         };
         let refuse = |why: &str| {
-            let _ = tx.send(ToPeer::Ended(why.into()));
+            let _ = w.peer.send(ToPeer::Ended(why.into()));
         };
         if !(OLDEST..=PROTOCOL).contains(&protocol) {
             return refuse(
@@ -755,40 +890,69 @@ impl State {
             if resume.is_some() {
                 return refuse("You were away for too long. Join again with the invitation.");
             }
-            if let Some(why) = closed {
+            let member = match (&self.guard, &w.key) {
+                (None, _) => false,
+                (Some(_), None) => {
+                    return refuse("This channel needs a newer version of NotepadEX: update it.");
+                }
+                (Some(g), Some(key)) => {
+                    if let Some(proof) = g.removal(key) {
+                        let _ = w.peer.send(ToPeer::Know(None, proof));
+                        return refuse(REMOVED);
+                    }
+                    g.has(key)
+                }
+            };
+            if let Some(why) = w.closed.filter(|_| !member) {
                 return refuse(why);
             }
             if self.members.len() >= MAX_PEOPLE {
                 return refuse(FULL);
             }
-            // the members of a channel need nobody to let them in
-            if self.channel.is_none() {
+            // the members of a channel need nobody to let them in, and in
+            // one of an earlier version that is everybody
+            if !member && (self.channel.is_none() || self.guard.is_some()) {
                 if self.knocks.len() >= MAX_KNOCKS {
                     return refuse("Too many people wait to be let in. Try again later.");
                 }
                 if protocol >= WITH_WAITING {
-                    let _ = tx.send(ToPeer::Waiting);
+                    let _ = w.peer.send(ToPeer::Waiting);
                 }
                 let knock = Knock {
-                    peer: tx,
-                    name: clean_name(name, "Guest"),
-                    protocol,
+                    who: w.arrives(name, protocol),
                     since: Instant::now(),
                 };
                 self.knocks.insert(conn, knock);
                 return self.tell_knocks();
             }
         }
-        self.enter(conn, tx, protocol, name, back, resume);
+        self.enter(conn, w.arrives(name, protocol), back, resume);
     }
 
-    /// Tells the one who shares who waits to be let in.
+    /// Tells the one who shares, or everybody in a channel, who waits to be
+    /// let in.
     fn tell_knocks(&self) {
-        let all = self.knocks.iter().map(|(id, k)| (*id, k.name.clone()));
+        if self.guard.is_some() {
+            return self.others(0, &ToPeer::Asking(self.applicants()));
+        }
+        let all = self.knocks.iter().map(|(id, k)| (*id, k.who.name.clone()));
         self.send(HOST, ToPeer::Knocks(all.collect()));
     }
 
-    /// The one who shares lets somebody in who waits for it, or not.
+    fn applicants(&self) -> Vec<Applicant> {
+        let all = self.knocks.iter().filter_map(|(id, k)| {
+            let key = k.who.key?;
+            Some(Applicant {
+                id: *id,
+                name: k.who.name.clone(),
+                key,
+                code: members::code(&k.who.hash, &key),
+            })
+        });
+        all.collect()
+    }
+
+    /// Somebody who waits for it is let in, or not.
     fn admit(&mut self, conn: Conn, yes: bool) {
         // (they may have given up meanwhile)
         let Some(k) = self.knocks.remove(&conn) else {
@@ -796,31 +960,25 @@ impl State {
         };
         self.tell_knocks();
         let why = match yes {
+            false if self.channel.is_some() => NOT_LET_IN,
             false => DECLINED,
             true if self.members.len() >= MAX_PEOPLE => FULL,
-            true => return self.enter(conn, k.peer, k.protocol, &k.name, None, None),
+            true => return self.enter(conn, k.who, None, None),
         };
-        let _ = k.peer.send(ToPeer::Ended(why.into()));
+        let _ = k.who.peer.send(ToPeer::Ended(why.into()));
     }
 
     /// Somebody takes part from now on: as the participant they were
     /// before, or as somebody new.
-    fn enter(
-        &mut self,
-        conn: Conn,
-        tx: Peer,
-        protocol: u16,
-        name: &str,
-        back: Option<PersonId>,
-        resume: Option<Resume>,
-    ) {
+    fn enter(&mut self, conn: Conn, who: Arrival, back: Option<PersonId>, resume: Option<Resume>) {
+        let protocol = who.protocol;
         let id = back.unwrap_or_else(|| {
             self.next += 1;
             self.next - 1
         });
         let info = PersonInfo {
             id,
-            name: clean_name(name, "Guest"),
+            name: who.name,
             host: false,
             away: false,
         };
@@ -832,7 +990,7 @@ impl State {
         let member = Member {
             info: info.clone(),
             token,
-            conn: Some((conn, tx)),
+            conn: Some((conn, who.peer)),
             left_at: None,
             cursor: (None, Vec::new()),
             protocol,
@@ -840,8 +998,13 @@ impl State {
             posting: None,
             voice: Allowance::new(),
             watches: false,
+            key: who.key,
         };
         self.members.insert(id, member);
+        if let Some(g) = &self.guard {
+            let proof = g.prove(&who.hash, true);
+            self.send(id, ToPeer::Know(Some(proof), g.state().clone()));
+        }
         self.send(
             id,
             ToPeer::Welcome {
@@ -891,5 +1054,25 @@ impl State {
             }
         }
         self.others(id, &ToPeer::Person(info));
+        if self.guard.is_some() {
+            let keys = self
+                .members
+                .iter()
+                .filter_map(|(id, m)| Some((*id, m.key?)));
+            self.others(0, &ToPeer::Who(keys.collect()));
+            self.send(id, ToPeer::Asking(self.applicants()));
+        }
+    }
+}
+
+impl Stranger {
+    fn arrives(self, name: &str, protocol: u16) -> Arrival {
+        Arrival {
+            peer: self.peer,
+            name: clean_name(name, "Guest"),
+            protocol,
+            hash: self.hash,
+            key: self.key,
+        }
     }
 }

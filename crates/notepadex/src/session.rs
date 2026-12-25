@@ -6,8 +6,9 @@
 //!   from disk; unsaved text is stored in the session, like Notepad++'s
 //!   backup snapshots, so quitting does not ask about unsaved changes.
 //! * Web app: the browser's IndexedDB (`platform/web_store.rs`), with the
-//!   text of every document. Browsers without it use the local storage,
-//!   under [`KEY`], which holds about 5 MB; earlier versions always did.
+//!   text of every document, for each tab of the browser on its own. A new
+//!   tab goes on with the documents of tabs that were closed. Browsers
+//!   without IndexedDB use the local storage, which holds about 5 MB.
 //!
 //! The session is written a moment after it stops changing, and right away
 //! when the window closes.
@@ -23,10 +24,6 @@ use std::rc::Rc;
 
 #[cfg(target_arch = "wasm32")]
 use crate::platform::web_store;
-
-/// Where the web app keeps its session in the local storage.
-#[cfg(target_arch = "wasm32")]
-pub const KEY: &str = "notepadex.session.v1";
 
 /// Seconds without a change before the session is written.
 const QUIET: f64 = 0.5;
@@ -70,6 +67,8 @@ struct Meta {
     /// Read-only, pinned, colour, RTL.
     flags: (bool, bool, Option<u8>, bool),
     shown_as: Vec<&'static str>,
+    /// The web app: the file the text goes with.
+    disk: Option<(u64, u64)>,
 }
 
 /// The session of this window and what was last written of it.
@@ -275,7 +274,10 @@ fn tab_state(
         pinned: t.pinned,
         colour: t.colour,
         rtl: t.view.rtl,
-        disk: dirty.then(|| app.watch.stamp(app.tabs[d].id)).flatten(),
+        // (the web app may see the file only once the text was changed)
+        disk: (dirty || (crate::platform::IS_WEB && keep_text))
+            .then(|| app.watch.stamp(app.tabs[d].id))
+            .flatten(),
         backup: None,
         part: crate::csv_view::excel::part(doc).filter(|_| keep_text),
         text_file: None,
@@ -305,7 +307,8 @@ pub fn unsaved(app: &App, i: usize) -> (TabState, nex_core::FrozenText) {
 /// Opens a document of [`unsaved`] with its text. Beside its file, when that
 /// is open already, it is a document of its own. Returns its tab; none when
 /// the user is asked about its file first (the Network Path Warning).
-pub fn bring_back(app: &mut App, t: TabState) -> Option<u64> {
+pub fn bring_back(app: &mut App, mut t: TabState) -> Option<u64> {
+    plain_name(&mut t);
     let is_open = t.name.as_deref().is_some_and(|name| {
         let is_it = |x: &crate::app::Tab| x.doc.path.as_deref() == Some(Path::new(name));
         app.tabs.iter().any(is_it)
@@ -628,11 +631,13 @@ fn apply_state(app: &mut App, i: usize, t: &TabState, bytes: bool) {
         tab.colour = t.colour;
     }
     tab.pinned |= t.pinned;
-    if let (true, Some(_), Some(disk), Some(path)) =
-        (t.dirty, &t.text, t.disk, tab.doc.path.clone())
-    {
+    if let (Some(_), Some(disk), Some(path)) = (&t.text, t.disk, tab.doc.path.clone()) {
         let id = tab.id;
-        app.watch.restored(id, path, disk);
+        if t.dirty {
+            app.watch.restored(id, path, disk);
+        } else {
+            app.watch.restored_clean(id, path, disk);
+        }
     }
     if let Some(names) = &t.shown_as {
         crate::shown_as::restore(app, i, names);
@@ -662,11 +667,23 @@ pub fn apply(app: &mut App, session: &Session) -> bool {
     open(app, session, true) > 0
 }
 
+/// The file of a session's tab as the paths of tabs are written: older
+/// versions wrote `\\?\C:\x`.
+fn plain_name(t: &mut TabState) {
+    if let Some(name) = &mut t.name {
+        let path = nex_core::fs::plain(PathBuf::from(&*name));
+        *name = path.display().to_string();
+    }
+}
+
 /// Opens the documents of `session` in their views, with their state.
 /// `replace`: in place of the open documents, if any of the session's can
 /// be opened. Otherwise next to them: a file already open keeps its tab
 /// and takes the session's state. Returns how many documents are open.
 fn open(app: &mut App, session: &Session, replace: bool) -> usize {
+    let mut session = session.clone();
+    session.tabs.iter_mut().for_each(plain_name);
+    let session = &session;
     for t in &session.tabs {
         if let (Some(name), Some(shown_as)) = (&t.name, &t.shown_as) {
             crate::shown_as::before_reading(app, Path::new(name), shown_as);
@@ -1033,6 +1050,9 @@ fn print(app: &App) -> Vec<Print> {
                     ),
                     flags: (t.view.read_only, t.pinned, t.colour, t.view.rtl),
                     shown_as: crate::shown_as::of(app, i),
+                    disk: crate::platform::IS_WEB
+                        .then(|| app.watch.stamp(t.id))
+                        .flatten(),
                 },
             }
         })
@@ -1162,10 +1182,6 @@ fn settle(app: &mut App, ctx: &egui::Context, now: f64) {
             return;
         }
         state.ended = Some(outcome == Outcome::Stored);
-        if outcome == Outcome::Stored {
-            // the copy of an earlier version, or of a visit without IndexedDB
-            crate::platform::storage_remove(KEY);
-        }
     }
     let Some(ok) = state.ended.take() else {
         return;
@@ -1270,7 +1286,7 @@ fn store_open(app: &mut App) -> Option<bool> {
     if !web_store::usable() {
         let mut session = snapshot(app);
         session.tabs.extend(waiting.iter().cloned());
-        return Some(crate::platform::storage_set(KEY, &session.to_json()));
+        return Some(web_store::save_locally(&session));
     }
     // each text is stored on its own, and only when it changed: the session
     // has its key
@@ -1291,7 +1307,8 @@ fn store_open(app: &mut App) -> Option<bool> {
         });
         session.tabs.push(t);
     }
-    web_store::save(&session, fresh);
+    let blank = waiting.is_empty() && app.tabs.iter().all(is_blank);
+    web_store::save(&session, blank, fresh);
     None
 }
 
@@ -1319,22 +1336,75 @@ pub fn new_id() -> String {
     nex_session::new_id()
 }
 
-/// The web app: brings back the documents of the last visit. They are in
-/// IndexedDB. An earlier version, or a visit without IndexedDB, left them in
-/// the local storage: the newer of the two comes back.
+/// A document without a file and without text.
+#[cfg(target_arch = "wasm32")]
+fn is_blank(tab: &crate::app::Tab) -> bool {
+    tab.doc.path.is_none() && !tab.doc.is_outside() && tab.doc.len_chars() == 0
+}
+
+/// The web app: brings back the documents of this tab of the browser. A new
+/// tab brings back those of all the tabs that were closed.
 #[cfg(target_arch = "wasm32")]
 pub fn restore(app: &mut App) {
-    let id = app.session.id.clone();
-    let local = crate::platform::storage_get(KEY).and_then(|t| Session::from_json(&t, &id));
-    let newest = [web_store::take_loaded(), local]
-        .into_iter()
-        .flatten()
-        .max_by_key(|s| s.updated_ms);
-    if let Some(mut session) = newest {
-        if session.id.is_empty() {
-            session.id = id;
-        }
-        apply(app, &session);
-        app.session.id = session.id;
+    let mut sessions = web_store::take_loaded().into_iter();
+    let Some(mut first) = sessions.next() else {
+        return;
+    };
+    if first.id.is_empty() {
+        first.id = app.session.id.clone();
     }
+    apply(app, &first);
+    app.session.id = first.id;
+    let front = app.tabs.get(app.active).map(|t| t.id);
+    for session in sessions {
+        for t in session.tabs {
+            // (the document of a clone comes with its twin)
+            if t.clone_of.is_none() {
+                bring_along(app, t);
+            }
+        }
+    }
+    if let Some(i) = app.tabs.iter().position(|t| Some(t.id) == front) {
+        app.activate(i);
+    }
+}
+
+/// Opens a document of a closed tab of the browser next to those there are.
+#[cfg(target_arch = "wasm32")]
+fn bring_along(app: &mut App, t: TabState) {
+    let text = t.text.clone().unwrap_or_default();
+    let open = app.tabs.iter().find(|o| match (&o.doc.path, &t.name) {
+        (Some(path), Some(name)) => path.as_path() == Path::new(name),
+        (None, None) => o.untitled == t.untitled,
+        _ => false,
+    });
+    let same = open.is_some_and(|o| o.doc.text() == text);
+    if same || (t.name.is_none() && text.is_empty()) {
+        return;
+    }
+    let mut t = TabState {
+        // the cloud has it in the session of the closed tab
+        sync: None,
+        view: 0,
+        shown: true,
+        ..t
+    };
+    if open.is_some() {
+        // another text for the same file: a document of its own
+        let name = t.name.take();
+        let name = name.as_deref().unwrap_or(&t.untitled);
+        let name = name.rsplit(['/', '\\']).next().unwrap_or(name).to_owned();
+        let taken = |n: &str| (app.tabs.iter()).any(|o| o.doc.path.is_none() && o.untitled == n);
+        t.untitled = (2..)
+            .map(|n| format!("{name} ({n})"))
+            .find(|n| !taken(n))
+            .unwrap_or(name);
+        t.dirty = true;
+        t.disk = None;
+    }
+    let session = Session {
+        tabs: vec![t],
+        ..Default::default()
+    };
+    self::open(app, &session, false);
 }

@@ -16,8 +16,9 @@
 //! * Answers are kept in `trust.json` in this computer's settings folder,
 //!   never in a synced one. File > Trusted Folders lists them.
 //!
-//! What the user starts by hand (a task, a debug scenario, a test, a cell)
-//! runs as before. The web app starts no programs and asks nothing.
+//! What the user starts by hand runs: tasks, debug scenarios and tests
+//! without access to the user's other files (crate::restricted), a cell as
+//! in any folder. The web app starts no programs and asks nothing.
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
 use crate::app::App;
@@ -172,7 +173,7 @@ fn plain(path: PathBuf) -> PathBuf {
 
 /// How `folder` is kept: where it really is, whatever links lead there. One
 /// on a server is named with the server.
-fn real(folder: &Path) -> PathBuf {
+pub(crate) fn real(folder: &Path) -> PathBuf {
     if let Some((server, path)) = nex_core::ssh::locate(folder) {
         let path = lexical(Path::new(&path));
         return PathBuf::from(server.url(&path.to_string_lossy().replace('\\', "/")));
@@ -298,7 +299,7 @@ impl Trust {
 type StatusOf = (Option<PathBuf>, Vec<PathBuf>, u64, usize);
 
 /// The folder a question about `dir` is about.
-fn folder_of(app: &App, dir: &Path) -> PathBuf {
+pub(crate) fn folder_of(app: &App, dir: &Path) -> PathBuf {
     let workspace = (app.panels.folders.iter())
         .filter(|f| dir.starts_with(f))
         .max_by_key(|f| f.components().count());
@@ -309,7 +310,7 @@ fn folder_of(app: &App, dir: &Path) -> PathBuf {
 }
 
 /// The active document's folder, else the first of the workspace.
-fn active_folder(app: &App) -> Option<PathBuf> {
+pub(crate) fn active_folder(app: &App) -> Option<PathBuf> {
     let tab = app.tabs.get(app.active)?;
     match tab.doc.path.as_deref().and_then(Path::parent) {
         Some(dir) => Some(folder_of(app, dir)),
@@ -478,7 +479,7 @@ fn question(app: &mut App, ctx: &egui::Context) {
             ui.set_max_width(440.0);
             ui.add(egui::Label::new(egui::RichText::new(key.display().to_string()).strong()).wrap());
             ui.add_space(6.0);
-            ui.label("Its own files can start programs on this computer. Trust it only if you know where it comes from. Until then you can read and edit everything in it.");
+            ui.label("Its own files can start programs on this computer. Trust it only if you know where it comes from. Until then you can read and edit everything in it, and its tasks and tests run without access to your other files, where this computer can do that.");
             if !what.is_empty() {
                 ui.add_space(6.0);
                 ui.label("Waiting for your answer:");
@@ -777,6 +778,17 @@ enum Refused {
     Setting(String),
     /// The settings could not be read.
     Unknown(String),
+}
+
+/// Whether `git args` changes nothing.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn only_reads(args: &[&str]) -> bool {
+    let mut args = args;
+    while let ["-c", _, rest @ ..] = args {
+        args = rest;
+    }
+    args.split_first()
+        .is_some_and(|(command, rest)| reads(command, rest))
 }
 
 fn guarded(

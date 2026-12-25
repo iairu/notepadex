@@ -21,7 +21,7 @@ pub mod html_out;
 pub mod markdown;
 pub mod markdown_out;
 pub mod math;
-mod package;
+pub mod package;
 pub mod picture;
 
 use std::collections::{HashMap, HashSet};
@@ -192,6 +192,8 @@ pub struct Image {
 
 /// Draws SVG as PNG, at a scale.
 pub type SvgToPng<'a> = dyn Fn(&[u8], f32) -> Result<Vec<u8>, String> + 'a;
+/// Makes a PNG file of another picture.
+pub type ToPng<'a> = dyn Fn(&[u8]) -> Result<Vec<u8>, String> + 'a;
 
 /// What the program gives an export.
 pub struct Assets<'a> {
@@ -201,6 +203,8 @@ pub struct Assets<'a> {
     pub diagram: &'a dyn Fn(&str) -> Result<String, String>,
     /// Draws SVG as PNG, at a scale.
     pub svg_to_png: &'a SvgToPng<'a>,
+    /// Makes a PNG file of a picture of another kind (not SVG).
+    pub to_png: &'a ToPng<'a>,
     /// The title of a document that names none (its file's name).
     pub fallback_title: &'a str,
     /// Now, as `2026-12-22T16:00:00Z`.
@@ -429,7 +433,7 @@ pub fn plain(v: &[Inline]) -> String {
 
 /// Heading names, as GitHub makes them.
 #[derive(Default)]
-pub(crate) struct Slugs(HashSet<String>);
+pub struct Slugs(HashSet<String>);
 
 impl Slugs {
     pub fn next(&mut self, text: &str) -> String {
@@ -463,7 +467,7 @@ pub(crate) fn rtl(s: &str) -> bool {
 }
 
 /// `s` for XML and HTML text.
-pub(crate) fn esc(s: &str) -> String {
+pub fn esc(s: &str) -> String {
     let mut o = String::with_capacity(s.len());
     for c in s.chars() {
         match c {
@@ -479,7 +483,7 @@ pub(crate) fn esc(s: &str) -> String {
 }
 
 /// `s` for an attribute in double quotes.
-pub(crate) fn attr_esc(s: &str) -> String {
+pub fn attr_esc(s: &str) -> String {
     esc(s).replace('"', "&quot;").replace('\n', "&#10;")
 }
 

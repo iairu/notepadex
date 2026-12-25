@@ -10,7 +10,8 @@ use super::report::{self, Report};
 use super::xml;
 use crate::remote::sh;
 use nex_ext_host::dap::AdapterStart;
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use nex_profile::Recording;
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -52,6 +53,8 @@ pub enum Event {
     Coverage(HashMap<PathBuf, FileCoverage>),
     /// The debugger is to start this.
     Debug(Box<nex_ext_host::dap::SessionStart>),
+    /// Where the tests spent their time.
+    Profile(Result<crate::profiler::Found, String>),
     /// The run ended, with why it did not work.
     Done(Option<Problem>),
 }
@@ -213,6 +216,8 @@ pub struct Tools {
     pub allowed: Vec<&'static str>,
     /// The variables of the project's toolchains (crate::toolchains).
     pub env: Vec<(String, String)>,
+    /// What the tests may open on this computer (crate::restricted).
+    pub limits: Option<nex_fence::Limits>,
     /// What was found on the server of a remote project.
     there: Option<There>,
 }
@@ -225,8 +230,19 @@ impl Tools {
             install,
             allowed: Vec::new(),
             env: Vec::new(),
+            limits: None,
             there: None,
         }
+    }
+
+    /// Has the tests run restricted to `limits`, when there are some.
+    pub fn restrict(&mut self, limits: Option<nex_fence::Limits>) {
+        if limits.is_some() {
+            // where both sides can write
+            let name = self.scratch.file_name().unwrap_or_default();
+            self.scratch = nex_fence::temp().join(name);
+        }
+        self.limits = limits;
     }
 
     pub fn scratch(&self, name: &str) -> String {
@@ -817,18 +833,28 @@ fn missing(line: &str, python: &str, there: bool) -> Option<Problem> {
     None
 }
 
+/// `program`, restricted to `limits` when there are some.
+fn command(program: &str, limits: Option<&nex_fence::Limits>) -> Result<Command, String> {
+    match limits {
+        Some(l) => l.command(Path::new(program)),
+        None => Ok(Command::new(program)),
+    }
+}
+
 /// Runs a command, its output and errors together, line by line, until
-/// it ends or `stop` is set. `tick` is called ten times a second and once
-/// at the end.
+/// it ends or `stop` is set. `started` is told its process, and `tick` is
+/// called ten times a second and once at the end.
 fn run_step(
     step: &Step,
     dir: &Path,
+    limits: Option<&nex_fence::Limits>,
     stop: &AtomicBool,
+    started: impl FnOnce(u32),
     mut line: impl FnMut(String),
     mut tick: impl FnMut(),
 ) -> Result<bool, String> {
     let (reader, writer) = std::io::pipe().map_err(|e| e.to_string())?;
-    let mut cmd = Command::new(&step.program);
+    let mut cmd = command(&step.program, limits)?;
     cmd.args(&step.args)
         .envs(step.env.iter().map(|(k, v)| (k, v)))
         .current_dir(step.cwd.as_deref().map_or(dir, Path::new))
@@ -838,6 +864,7 @@ fn run_step(
     nex_lsp::install::hide_console(&mut cmd);
     let mut tree = nex_lsp::process::Tree::spawn(&mut cmd)
         .map_err(|e| format!("{} did not start: {e}", step.program))?;
+    started(tree.child().id());
     // this process's ends of the pipe, or it never closes
     drop(cmd);
     let (tx, rx) = channel();
@@ -1147,11 +1174,12 @@ pub fn run(
     project: &Project,
     selection: &[CaseId],
     covered: bool,
+    recording: Option<Recording>,
     tools: &Tools,
     stop: &AtomicBool,
     tell: &dyn Fn(Event),
 ) {
-    let result = run_all(project, selection, covered, tools, stop, tell);
+    let result = run_all(project, selection, covered, recording, tools, stop, tell);
     tell(Event::Done(result.err()));
 }
 
@@ -1181,10 +1209,60 @@ fn shown_command(step: &Step) -> String {
     line
 }
 
+/// `step` with the profiler in it or before it.
+fn record_step(step: &Step, recording: &Recording) -> Step {
+    let mut step = step.clone();
+    recording.env(&mut step.env);
+    let mut argv = vec![step.program];
+    argv.append(&mut step.args);
+    let words = argv.clone();
+    recording.wrap(&mut argv, &words);
+    step.program = argv.remove(0);
+    step.args = argv;
+    step
+}
+
+/// Go measures the tests of one package at a time.
+fn profile_go(plan: &mut Plan, project: &Project, recording: &Recording) {
+    let mut steps = Vec::new();
+    for step in std::mem::take(&mut plan.steps) {
+        let is_package = |a: &&String| *a == "." || a.starts_with("./");
+        let mut packages: Vec<String> = step.args.iter().filter(is_package).cloned().collect();
+        if packages.iter().any(|p| p == "./...") {
+            let all: BTreeSet<&str> = project
+                .cases
+                .iter()
+                .map(|c| c.id.container.as_str())
+                .collect();
+            packages = all
+                .into_iter()
+                .map(|c| match c {
+                    "." => ".".to_string(),
+                    c => format!("./{c}"),
+                })
+                .collect();
+        }
+        for package in packages {
+            let mut step = step.clone();
+            step.args.retain(|a| !is_package(&a));
+            let n = steps.len();
+            let path = |p: PathBuf| p.display().to_string();
+            step.args
+                .push(format!("-cpuprofile={}", path(recording.go_profile(n))));
+            // the program is left where the profile is wanted
+            let program = recording.scratch(&format!("go-{n}.test"));
+            step.args.extend(["-o".into(), path(program), package]);
+            steps.push(step);
+        }
+    }
+    plan.steps = steps;
+}
+
 fn run_all(
     project: &Project,
     selection: &[CaseId],
     covered: bool,
+    mut recording: Option<Recording>,
     tools: &Tools,
     stop: &AtomicBool,
     tell: &dyn Fn(Event),
@@ -1214,6 +1292,12 @@ fn run_all(
             nex_lsp::toolchain::set_vars(&mut step.env, own);
         }
     };
+    if let Some(r) = recording
+        .as_ref()
+        .filter(|_| project.framework == Framework::Go)
+    {
+        profile_go(&mut plan, project, r);
+    }
     plan.steps.iter_mut().for_each(with_env);
     let names = xml::Names::new(project, &place);
     let began = file_time_now();
@@ -1298,7 +1382,28 @@ fn run_all(
                     read += new.len();
                     String::from_utf8_lossy(new).lines().for_each(on_report);
                 };
-                run_step(step, &project.dir, stop, &mut line, tick).map(|ok| {
+                // what only prepares is not looked at
+                let mut own = None;
+                let recorded = recording.as_mut().filter(|_| !step.quiet && !step.must);
+                if let Some(r) = &recorded {
+                    own = Some(record_step(step, r));
+                }
+                let started = |pid| {
+                    if let Some(r) = recorded {
+                        r.attach(pid);
+                    }
+                };
+                let run = own.as_ref().unwrap_or(step);
+                run_step(
+                    run,
+                    &project.dir,
+                    tools.limits.as_ref(),
+                    stop,
+                    started,
+                    &mut line,
+                    tick,
+                )
+                .map(|ok| {
                     let files = step.report.as_ref();
                     let files = files.map(|f| f.read(&project.dir, step_began));
                     (ok, files.unwrap_or_default())
@@ -1376,6 +1481,10 @@ fn run_all(
             tell(Event::Coverage(found));
         }
     }
+    if let Some(r) = recording.filter(|_| any) {
+        tell(Event::Line("Reading the recording...".into()));
+        tell(Event::Profile(crate::profiler::read(r, &project.dir)));
+    }
     if failed && !any {
         return Err(Problem::from(
             "The tests did not run: see the log.".to_string(),
@@ -1409,7 +1518,15 @@ fn capture(
         _ => {
             let own = std::mem::replace(&mut step.env, tools.env.clone());
             nex_lsp::toolchain::set_vars(&mut step.env, own);
-            run_step(&step, &project.dir, stop, line, || {})?
+            run_step(
+                &step,
+                &project.dir,
+                tools.limits.as_ref(),
+                stop,
+                |_| {},
+                line,
+                || {},
+            )?
         }
     };
     Ok((ok, said))
@@ -1476,6 +1593,7 @@ fn dotnet_host(
     let (tx, rx) = channel::<String>();
     let (dir, remote) = (project.dir.clone(), project.remote.clone());
     let (there, halt) = (tools.there.clone(), ended.clone());
+    let limits = tools.limits.clone();
     std::thread::spawn(move || {
         let line = |l: String| {
             // nobody listens any more once it is debugged
@@ -1483,7 +1601,7 @@ fn dotnet_host(
         };
         let _ = match (&remote, &there) {
             (Some(r), Some(t)) => run_step_there(&step, r, t, &halt, line, |_| {}).map(|r| r.0),
-            _ => run_step(&step, &dir, &halt, line, || {}),
+            _ => run_step(&step, &dir, limits.as_ref(), &halt, |_| {}, line, || {}),
         };
     });
     loop {
@@ -1552,7 +1670,7 @@ impl Side<'_> {
     /// What a program says, on both its outputs.
     fn output_of(&self, program: &str, args: &[&str]) -> Option<String> {
         let Some(r) = self.remote else {
-            return output_of(program, args, &self.tools.env);
+            return output_of(program, args, self.tools);
         };
         let words: Vec<String> = std::iter::once(&program)
             .chain(args)
@@ -1575,6 +1693,7 @@ impl Side<'_> {
             tcp: port.map(|p| ("127.0.0.1".to_string(), p, Some(Duration::from_secs(20)))),
             server: self.remote.map(|r| r.server.clone()),
             env: self.tools.env.clone(),
+            limits: self.tools.limits.clone(),
         }
     }
 
@@ -1647,10 +1766,10 @@ fn free_port() -> Result<u16, String> {
         .map_err(|e| e.to_string())
 }
 
-fn output_of(program: &str, args: &[&str], env: &[(String, String)]) -> Option<String> {
-    let mut cmd = Command::new(program);
+fn output_of(program: &str, args: &[&str], tools: &Tools) -> Option<String> {
+    let mut cmd = command(program, tools.limits.as_ref()).ok()?;
     cmd.args(args)
-        .envs(env.iter().map(|(k, v)| (k, v)))
+        .envs(tools.env.iter().map(|(k, v)| (k, v)))
         .stdin(Stdio::null());
     nex_lsp::install::hide_console(&mut cmd);
     let out = cmd.output().ok()?;
@@ -1695,7 +1814,10 @@ fn cargo_program(
     };
     let ok = match (side.remote, &side.tools.there) {
         (Some(remote), Some(there)) => run_step_there(&step, remote, there, stop, line, |_| {})?.0,
-        _ => run_step(&step, &project.dir, stop, line, || {})?,
+        _ => {
+            let limits = side.tools.limits.as_ref();
+            run_step(&step, &project.dir, limits, stop, |_| {}, line, || {})?
+        }
     };
     if !ok {
         return Err("The tests did not compile: see the log.".to_string().into());
@@ -2023,6 +2145,7 @@ mod tests {
             install: None,
             allowed: Vec::new(),
             env: Vec::new(),
+            limits: None,
             there: None,
         };
         plan(p, selection, covered, &tools)
@@ -2171,14 +2294,28 @@ mod tests {
         };
         let tools = |p: &Project| {
             let own = p.dir.join(".venv/bin/python");
+            // as in Restricted Mode, with NEX_TEST_RESTRICTED set
+            let restricted = std::env::var_os("NEX_TEST_RESTRICTED").is_some();
+            let adapters = std::env::temp_dir().join("notepadex-adapters");
+            if restricted {
+                nex_fence::configure(nex_fence::Setup {
+                    data: std::env::temp_dir().join("notepadex-fence"),
+                    read: vec![adapters.clone()],
+                    log: None,
+                });
+            }
             Tools {
+                limits: restricted.then(|| nex_fence::Limits {
+                    projects: vec![p.dir.clone()],
+                    ..Default::default()
+                }),
                 python: if own.exists() {
                     own.display().to_string()
                 } else {
                     "python3".into()
                 },
                 scratch: scratch_dir(),
-                install: Some(std::env::temp_dir().join("notepadex-adapters")),
+                install: Some(adapters),
                 allowed: nex_lsp::servers::DEBUGGERS.iter().map(|d| d.0).collect(),
                 env: Vec::new(),
                 there: None,
@@ -2194,7 +2331,7 @@ mod tests {
             let go = |p: &mut Project, ids: &[CaseId], covered: bool| {
                 let events = std::cell::RefCell::new(Vec::new());
                 p.start(ids);
-                run(p, ids, covered, &tools(p), &stop, &|e| {
+                run(p, ids, covered, None, &tools(p), &stop, &|e| {
                     events.borrow_mut().push(e)
                 });
                 let mut log = String::new();
@@ -2208,6 +2345,7 @@ mod tests {
                             }
                         }
                         Event::Done(problem) => assert_eq!(problem, None, "{log}"),
+                        Event::Profile(_) => {}
                         Event::Debug(_) => unreachable!(),
                     }
                 }
@@ -2283,18 +2421,26 @@ mod tests {
         };
         let stop = AtomicBool::new(false);
         let stopped = std::cell::Cell::new(false);
-        run(&p, &[], false, &Tools::default(), &stop, &|e| match e {
-            // the first test is told of while the second one runs
-            Event::Report((id, o)) if id.path == ["test_a"] => {
-                if o.status == super::super::Status::Passed {
-                    std::thread::sleep(Duration::from_millis(700));
-                    assert_eq!(sleeps(), 1);
-                    stop.store(true, Ordering::Relaxed);
+        run(
+            &p,
+            &[],
+            false,
+            None,
+            &Tools::default(),
+            &stop,
+            &|e| match e {
+                // the first test is told of while the second one runs
+                Event::Report((id, o)) if id.path == ["test_a"] => {
+                    if o.status == super::super::Status::Passed {
+                        std::thread::sleep(Duration::from_millis(700));
+                        assert_eq!(sleeps(), 1);
+                        stop.store(true, Ordering::Relaxed);
+                    }
                 }
-            }
-            Event::Done(problem) => stopped.set(problem.is_some_and(|p| p.text == "Stopped")),
-            _ => {}
-        });
+                Event::Done(problem) => stopped.set(problem.is_some_and(|p| p.text == "Stopped")),
+                _ => {}
+            },
+        );
         assert!(stopped.get());
         std::thread::sleep(Duration::from_secs(1));
         assert_eq!(sleeps(), 0);
@@ -2343,5 +2489,135 @@ mod tests {
             }
         }
         panic!("{} did not stop: {said}", p.framework.name());
+    }
+}
+
+#[cfg(test)]
+mod profile_tests {
+    use super::super::model;
+    use super::*;
+    use crate::profiler::Found;
+
+    /// Profiles all tests of a project with these files.
+    fn profile(name: &str, files: &[(&str, &str)], framework: Framework) -> Found {
+        let dir =
+            std::env::temp_dir().join(format!("nex-profile-tests-{}-{name}", std::process::id()));
+        for (path, text) in files {
+            let path = dir.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+        let projects = model::scan(std::slice::from_ref(&dir));
+        let mut all = projects.into_iter();
+        let project = all.find(|p| p.framework == framework).unwrap();
+        let recording = crate::profiler::record_tests(&project, false).unwrap();
+        let events = std::cell::RefCell::new(Vec::new());
+        let (tools, stop) = (Tools::new("python3".into(), None), AtomicBool::new(false));
+        run(&project, &[], false, Some(recording), &tools, &stop, &|e| {
+            events.borrow_mut().push(e)
+        });
+        std::fs::remove_dir_all(&dir).unwrap();
+        let mut log = String::new();
+        let mut found = None;
+        for e in events.into_inner() {
+            match e {
+                Event::Line(l) => log.push_str(&format!("{l}\n")),
+                Event::Profile(f) => found = Some(f),
+                _ => {}
+            }
+        }
+        match found {
+            Some(Ok(f)) => f,
+            other => panic!("{:?}\n{log}", other.map(|f| f.err())),
+        }
+    }
+
+    fn there(tool: &str, args: &[&str]) -> bool {
+        let run = Command::new(tool).args(args).output();
+        run.is_ok_and(|o| o.status.success())
+    }
+
+    fn slowest(f: &Found) -> (String, usize) {
+        let l = &f.lines[0];
+        let name = l.path.file_name().unwrap().to_string_lossy();
+        (name.to_string(), l.line + 1)
+    }
+
+    #[test]
+    fn pytest_is_profiled() {
+        if !there("python3", &["-m", "pytest", "--version"]) {
+            return;
+        }
+        let test = "\
+def slow():
+    return sum(i * i for i in range(9_000_000))
+
+
+def test_it():
+    assert slow() > 0
+";
+        let found = profile("py", &[("test_it.py", test)], Framework::Pytest);
+        assert_eq!(slowest(&found), ("test_it.py".into(), 2));
+    }
+
+    #[test]
+    fn go_is_profiled_by_package() {
+        if !there("go", &["version"]) {
+            return;
+        }
+        let package = |name: &str| {
+            format!(
+                "package {name}\n\nimport \"testing\"\n\nfunc slow() (x int) {{\n\tfor i := 0; i \
+                 < 900000000; i++ {{\n\t\tx += i % 7\n\t}}\n\treturn\n}}\n\nfunc TestIt(t \
+                 *testing.T) {{\n\tif slow() == 0 {{\n\t\tt.Fail()\n\t}}\n}}\n"
+            )
+        };
+        let files = [
+            ("go.mod", "module example.com/x\n\ngo 1.21\n".to_string()),
+            ("a/a_test.go", package("a")),
+            ("b/b_test.go", package("b")),
+        ];
+        let files: Vec<(&str, &str)> = files.iter().map(|(p, t)| (*p, t.as_str())).collect();
+        let found = profile("go", &files, Framework::Go);
+        let names: BTreeSet<_> = found.lines.iter().map(|l| l.path.file_name()).collect();
+        assert_eq!(names.len(), 2);
+        assert!([6, 7].contains(&slowest(&found).1), "{:?}", slowest(&found));
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn cargo_test_is_profiled() {
+        if !there("perf", &["--version"]) {
+            return;
+        }
+        let lib = "\
+pub fn slow(n: u64) -> u64 {
+    let mut x = 1;
+    for i in 1..n {
+        x = (x ^ i).rotate_left(3) % 1_000_003;
+    }
+    x
+}
+
+#[test]
+fn it() {
+    assert!(slow(60_000_000) > 0);
+}
+";
+        let files = [
+            (
+                "Cargo.toml",
+                "[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[workspace]\n",
+            ),
+            ("src/lib.rs", lib),
+        ];
+        let found = profile("rs", &files, Framework::Cargo);
+        assert_eq!(slowest(&found).0, "lib.rs");
+        let funcs = found.profile.funcs.iter();
+        let names: Vec<&str> = funcs.map(|f| f.name.as_str()).collect();
+        // what builds it is not in there
+        assert!(!names.iter().any(|n| n.contains("rustc")), "{names:?}");
+        let slow = found.profile.funcs.iter().find(|f| f.name.contains("slow"));
+        assert!(slow.unwrap().time.total > found.profile.seconds * 0.8);
     }
 }

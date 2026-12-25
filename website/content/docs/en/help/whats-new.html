@@ -9,7 +9,11 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 
 <h2 id="v0-6-8" data-en>Version 0.6.8</h2>
 <ul>
+<li><a href="/docs/search/find-in-files/#big-projects">Faster search in big projects</a>: Find in Files opens only the files that can hold a match, and Go to File lists up to 500,000 files.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>: tasks, tests and debugging in a folder you do not trust run without access to your other files. <b>Run &gt; Restricted Mode</b> turns it on for any project.</li>
 <li><a href="/docs/files/workspace-and-projects/#program-access">Programs are limited to the project</a>: AI agents, MCP servers and language servers no longer open the rest of your files. File &gt; Program Access allows more. On Windows, set it up there first.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Harmful pictures and PDFs are locked in</a>: the desktop app reads them in a separate process that cannot open your files or use the internet.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-sites">Choose where AI agents connect</a>: limit an agent, MCP server or language server to the sites you list, and see its connections in <b>File &gt; Program Connections</b>.</li>
 <li><a href="/docs/code/language-servers/#memory">A language server cannot use up your memory any more</a>: one that goes too far is stopped, and <b>File &gt; Helper Programs</b> shows what each of them uses.</li>
 <li>Passwords and keys inside ordinary files stay with you: AI models <a href="/docs/ai/agent-panel/#hidden-secrets">get placeholders</a>, and NotepadEX asks before one goes into <a href="/docs/integrations/gist-and-webhooks/">a gist, a chat</a> or <a href="/docs/sync/collaboration/#secrets">a shared session</a>.</li>
 <li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">NotepadEX asks before a save loses characters</a>: text that an older encoding such as ANSI cannot hold is no longer saved as <code>?</code> without a word, and one click saves the file as UTF-8 instead.</li>
@@ -18,6 +22,7 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li><a href="/docs/files/workspace-and-projects/#trust">NotepadEX asks before it trusts a folder</a>: until you say yes, a project you downloaded cannot start formatters, language servers or programs in its git settings.</li>
 <li><a href="/docs/help/troubleshooting/#window">Works without good graphics</a>: on Windows remote desktops, virtual machines and old drivers without OpenGL, NotepadEX draws with DirectX instead of closing without a message.</li>
 <li><a href="/docs/extensions/zed-extensions/#permissions">Zed extensions ask first</a>: before one downloads something, sends data or starts a program, NotepadEX shows what it is and waits for your answer.</li>
+<li><a href="/docs/code/profiler/">A profiler</a>: run a program or a test and see the slow lines in the editor, with a flame graph of where the time goes.</li>
 <li>A safer web app: AI keys and the sign-in of Cloud Sync are <a href="/docs/ai/">encrypted in the browser</a>, damaged settings come back from a copy, and the page runs no scripts but its own.</li>
 <li>Safer notes: pictures <a href="/docs/files/markdown-preview/#web-pictures">from the web and from network servers</a> are loaded only when you say so. Before, a picture in a document could tell a site that you opened it, or make Windows send a server your login details.</li>
 <li>Local History is gone: earlier versions of files are git's job. <a href="/docs/files/local-history/">Initialize Git Repository</a> in the File menu sets a folder up and says why.</li>
@@ -28,11 +33,12 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li>Low-level debugging: <a href="/docs/code/debugger/#value-changes">pause when a value changes</a>, and view and change <a href="/docs/code/debugger/#memory">memory</a> and <a href="/docs/code/debugger/#disassembly">machine code</a>.</li>
 <li><a href="/docs/code/dev-containers/#ssh">Dev containers on SSH servers</a>: open a folder of a server in its container, which is built and runs there.</li>
 <li><a href="/docs/notes/handwriting-and-recordings/">Handwriting and recordings in notes</a>: write with a pen inside a Markdown note, record while you type, and click the transcript to hear a place again.</li>
+<li><a href="/docs/notes/publish-as-website/">Publish notes as a website</a>: a folder of notes becomes a website with working links, search, a graph and diagrams, as plain files for any web host.</li>
 <li>The <a href="/docs/code/http-client/">HTTP client</a> speaks <a href="/docs/code/http-client/#http2">HTTP/2</a>, <a href="/docs/code/http-client/#websocket">WebSocket</a> and <a href="/docs/code/http-client/#grpc">gRPC</a>, and <a href="/docs/code/http-client/#scripts">scripts check the answers</a>.</li>
 <li>The <a href="/docs/code/databases/">database panel</a> completes <a href="/docs/code/databases/#names">table and column names</a> in SQL documents, shows <a href="/docs/code/databases/#plans">query plans</a> and connects <a href="/docs/code/databases/#ssh">through SSH</a>.</li>
 <li><a href="/docs/code/databases/#design">Design databases</a> without SQL: make and change tables in a window, see <a href="/docs/code/databases/#diagram">a diagram of how they are linked</a>, and connect to <a href="/docs/code/databases/#sql-server">SQL Server</a>.</li>
 <li><a href="/docs/sync/collaboration/#project-folder">Share a project folder</a>: the people you work with browse, open, search and save its files, and create, rename and delete them.</li>
-<li><a href="/docs/sync/collaboration/#let-in">You are asked before anybody joins your session</a>, and invitations expire.</li>
+<li><a href="/docs/sync/collaboration/#let-in">You are asked before anybody joins your session</a> or <a href="/docs/sync/collaboration/#channels">channel</a>, and invitations expire.</li>
 <li><a href="/docs/sync/collaboration/#terminal">Share a terminal</a>: others watch it, or type in it while you let them.</li>
 <li><a href="/docs/sync/collaboration/#web">Share documents from the web app</a> through your own relay.</li>
 <li><a href="/docs/sync/collaboration/#calls">Voice calls</a> with the people you share with, and <a href="/docs/sync/collaboration/#channels">channels</a>: places where the same people meet again to talk and write notes, without a server.</li>
@@ -57,6 +63,7 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li>Jupyter kernels end with NotepadEX, <strong>Interrupt Kernel</strong> works on Windows, and a cell that prints without end no longer fills the memory.</li>
 <li>Auto-completion no longer goes quiet after you look at its page in <a href="/docs/customize/preferences/">Preferences</a>. Closed documents give back all their memory.</li>
 <li>AI assistants need <a href="/docs/integrations/claude-mcp/#key">a key</a> to connect to NotepadEX's MCP server, so other programs cannot read your documents through it. If an assistant is connected already, copy its setup again.</li>
+<li><a href="/docs/files/sftp/#shared-connection">Faster work on servers</a>: git and file commands in a remote folder share one connection, which comes back by itself, and files that other programs change there show up on their own.</li>
 <li><a href="/docs/files/sessions-and-backup/#closed-without-saving">Documents closed without saving</a> can come back for 7 days, with <kbd>Ctrl+Shift+T</kbd> or from the File menu.</li>
 <li><a href="/docs/files/sessions-and-backup/#encryption">Unsaved text is encrypted</a> on the disk, and so are the keys of your <a href="/docs/sync/collaboration/#channels">channels</a>.</li>
 <li><a href="/docs/search/structural-search/">Structural Replace</a> can be undone, in all its files at once and also in those that are not open.</li>

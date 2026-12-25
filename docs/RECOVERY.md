@@ -35,11 +35,44 @@ not affected, and NotepadEX says which text it couldn't read. If the session's o
   asks about it after the restart.
 - Saving never undoes another program's change without a question, also after a restart: NotepadEX
   looks at the file right before it writes it, and offers to compare or merge the two texts.
-  The web app doesn't do this.
-- Unsaved changes to password-protected documents and to files too large to load are never put
-  in the session. Save those yourself.
+  The web app does this for files it writes in place (Chrome, Edge and other Chromium browsers) and
+  for notes in the browser's storage. Other browsers download a new file instead.
+- Unsaved changes to password-protected documents are never put in the session. Save those yourself.
+- Files too large to load have [their own way](#huge-files).
 - With the session snapshot turned off in Preferences > Backup, unsaved text isn't kept between
   runs, except in documents [closed without saving](#documents-closed-without-saving).
+
+### Huge files
+
+Files of 512 MB and more stay on the disk while you edit them. Each unsaved change is recorded at once in
+`sessions/<session id>/<id>.edits` of the settings folder, and is safe from a power cut about a second later.
+After a crash, the next start brings the changes back, still unsaved, with their undo steps. The record holds
+only the changes, so it stays small however large the file is. It is deleted when the file is saved or closed.
+
+- The changes fit only the file they were made in. If text was added to its end meanwhile, they still
+  fit. If another program changed it otherwise, NotepadEX says so, opens what you had put in as a new document
+  and keeps the record as `<id>.edits.damaged`.
+- If the file isn't there, for example on a drive that is not connected, the changes are kept until a start at
+  which it is.
+- Closing NotepadEX still asks whether to save a huge file.
+- Undoing a change after you saved brings back text that is in no file any more. Up to 1 GB of it is recorded.
+  Above that, and when the disk is full, the status bar says that the changes are not kept.
+- Nothing is recorded with the session snapshot turned off, or with `-nosession`.
+
+`crates/notepadex/src/huge_view/kept.rs` and `crates/nex-core/src/huge/edits.rs` have the details.
+
+### Tabs of the web app
+
+Each browser tab keeps its own documents in the browser's IndexedDB, so tabs don't replace each other's.
+
+- **Reloading a tab** brings back its own documents.
+- **Opening a new tab** brings back the documents of tabs you closed. If you closed several, they all
+  come back in that tab. When two of them had different text for the same file, the second opens as a
+  document without a file.
+- **If a tab disappeared without being closed**, for example after a crash, a new tab brings back its
+  documents once no other NotepadEX tab is open.
+- **In a browser without Web Locks** (Safari before 15.4), NotepadEX can't tell which tabs are open. A new
+  tab then also takes over a tab that stored nothing for ten minutes.
 
 ### Documents closed without saving
 
@@ -65,8 +98,8 @@ stored in the session, saved or closed.
 The texts are encrypted (XChaCha20-Poly1305), as `<text>.sealed` in the session's folder. The keys are
 in the Windows Credential Manager, the macOS Keychain or the Secret Service on Linux; `keys/text-key`
 in the settings folder names the one in use. No key is ever replaced or deleted, and every file names
-its own. Changed Excel workbooks that are in no file yet (`workbooks`) and the list of channels
-(`channels.sealed`) are encrypted the same way. `crates/notepadex/src/vault.rs` has the details.
+its own. The records of [huge files](#huge-files), changed Excel workbooks that are in no file yet
+(`workbooks`) and the list of channels (`channels.sealed`) are encrypted the same way. `crates/notepadex/src/vault.rs` has the details.
 
 - Text stored by an earlier version stays readable and is encrypted when it is stored again.
 - Without a credential store, or when it doesn't answer within 30 seconds, new text is stored

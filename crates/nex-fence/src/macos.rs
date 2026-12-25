@@ -15,13 +15,31 @@ pub fn support() -> Result<(), String> {
     Ok(())
 }
 
-pub fn command(program: &Path, rules: &Rules) -> Command {
+pub fn command(program: &Path, rules: &Rules, only: Option<u16>, hostile: bool) -> Command {
+    let mut profile = profile(rules, only);
+    if hostile {
+        profile.push_str(SERVICES);
+    }
     let mut cmd = Command::new(PROGRAM);
-    cmd.arg("-p").arg(profile(rules)).arg(program);
+    cmd.arg("-p").arg(profile).arg(program);
     cmd
 }
 
-fn profile(rules: &Rules) -> String {
+/// Closes what starts programs for others: launchd, `open`, Docker, the
+/// keys of ssh-agent and other terminals.
+const SERVICES: &str = r##"(deny job-creation)
+(deny lsopen)
+(deny network-outbound
+    (literal "/private/var/run/docker.sock")
+    (regex #"/\.docker/")
+    (regex #"/\.colima/")
+    (regex #"/\.orbstack/")
+    (regex #"^/private/tmp/com\.apple\.launchd\.")
+    (regex #"^/private/tmp/tmux-"))
+"##;
+
+/// `only`: the port on this computer that is all it may connect to.
+fn profile(rules: &Rules, only: Option<u16>) -> String {
     // (events would let it ask the Finder for files)
     let mut out = String::from(
         "(version 1)\n(allow default)\n(deny appleevent-send)\n(deny file-write* (subpath \"/\"))\n",
@@ -43,6 +61,17 @@ fn profile(rules: &Rules) -> String {
     // Names, sizes and dates stay visible: programs look at the folders
     // above their own.
     out.push_str("(allow file-read-metadata (subpath \"/\"))\n");
+    if let Some(port) = only {
+        // Sockets that are files stay, but not the one that looks names up:
+        // a name can carry what a program wants to send.
+        let _ = write!(
+            out,
+            "(deny network-outbound)\n\
+             (allow network-outbound (remote unix-socket (subpath \"/\")))\n\
+             (deny network-outbound (literal \"/private/var/run/mDNSResponder\"))\n\
+             (allow network-outbound (remote ip \"localhost:{port}\"))\n"
+        );
+    }
     out
 }
 
@@ -56,7 +85,9 @@ mod tests {
         let dir = std::env::temp_dir();
         r.close(dir.parent().unwrap_or(&dir));
         r.insist(&dir, Access::Write);
-        let p = profile(&r);
+        let p = profile(&r, None);
+        assert!(!p.contains("network"));
+        assert!(profile(&r, Some(81)).contains("\"localhost:81\""));
         let at = |s: &str| p.rfind(s).unwrap();
         assert!(at("(deny file-read* file-write*") < at("(allow file-read* file-write*"));
     }

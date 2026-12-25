@@ -17,7 +17,32 @@ const WEB: &[Kind] = &[
     Kind::Ico,
 ];
 
-const CSS: &str = include_str!("export.css");
+/// The style of a page.
+pub const CSS: &str = include_str!("export.css");
+
+/// Draws what a page of a website has in files beside it. The addresses in
+/// the document are those of the website already.
+pub trait Page {
+    /// Code in colours, as HTML; None to show it plain.
+    fn code(&mut self, lang: &str, text: &str) -> Option<String>;
+    /// A [`Block::Diagram`], as HTML.
+    fn diagram(&mut self, source: &str) -> String;
+    /// A picture, as HTML.
+    fn image(&mut self, image: &crate::Image) -> String;
+}
+
+/// The blocks and notes of `doc` as HTML, without a page around them.
+pub fn fragment(doc: &Document, assets: &Assets, page: &mut dyn Page) -> Output {
+    let mut place = |_: Picture| String::new();
+    let mut w = Writer::new(doc, assets, false, WEB, &mut place);
+    w.page = Some(page);
+    let mut body = w.blocks(&doc.blocks);
+    body.push_str(&w.notes());
+    Output {
+        bytes: body.into_bytes(),
+        warnings: std::mem::take(&mut w.pictures.warnings),
+    }
+}
 
 pub fn write(doc: &Document, assets: &Assets) -> Output {
     let mut place = |p: Picture| {
@@ -93,6 +118,8 @@ pub(crate) struct Writer<'a> {
     pub pictures: Pictures<'a>,
     /// An EPUB chapter: the notes have the names of the book.
     epub: bool,
+    /// A page of a website.
+    page: Option<&'a mut dyn Page>,
     kinds: &'static [Kind],
     /// Puts a picture where the page finds it; returns its address.
     place: &'a mut dyn FnMut(Picture) -> String,
@@ -117,6 +144,7 @@ impl<'a> Writer<'a> {
             doc,
             pictures: Pictures::new(assets),
             epub,
+            page: None,
             kinds,
             place,
             placed: HashMap::new(),
@@ -203,7 +231,9 @@ impl<'a> Writer<'a> {
                 } else {
                     format!(" class=\"language-{}\"", attr_esc(lang))
                 };
-                format!("<pre><code{class}>{}\n</code></pre>\n", esc(text))
+                let coloured = self.page.as_mut().and_then(|p| p.code(lang, text));
+                let text = coloured.unwrap_or_else(|| esc(text));
+                format!("<pre><code{class}>{text}\n</code></pre>\n")
             }
             Block::Quote {
                 alert: Some(a),
@@ -266,6 +296,9 @@ impl<'a> Writer<'a> {
                 None => format!("<pre class=\"math\"><code>{}</code></pre>\n", esc(tex)),
             },
             Block::Diagram(source) => {
+                if let Some(page) = &mut self.page {
+                    return page.diagram(source);
+                }
                 let key = format!("mermaid:{source}");
                 if !self.placed.contains_key(&key) {
                     let p = self.pictures.diagram(source, self.kinds);
@@ -461,6 +494,9 @@ impl<'a> Writer<'a> {
     }
 
     fn image(&mut self, i: &crate::Image) -> String {
+        if let Some(page) = &mut self.page {
+            return page.image(i);
+        }
         if !self.placed.contains_key(&i.src) {
             let p = self.pictures.get(&i.src, self.kinds).map(|p| {
                 let (w, h) = (p.width, p.height);
@@ -508,7 +544,8 @@ fn direction(v: &[Inline]) -> &'static str {
     }
 }
 
-pub(crate) fn has_scheme(url: &str) -> bool {
+/// Whether an address names its protocol (`https:`, `mailto:`).
+pub fn has_scheme(url: &str) -> bool {
     url.split_once(':').is_some_and(|(s, _)| {
         s.len() > 1
             && s.chars()
@@ -516,8 +553,8 @@ pub(crate) fn has_scheme(url: &str) -> bool {
     })
 }
 
-/// A name an XML `id` may have.
-pub(crate) fn place_name(id: &str) -> String {
+/// `id` as the pages have it: a name an XML `id` may have.
+pub fn place_name(id: &str) -> String {
     let id: String = id
         .chars()
         .map(|c| if c.is_whitespace() { '-' } else { c })

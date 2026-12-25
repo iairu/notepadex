@@ -1,12 +1,14 @@
 //! Tries the fence on this computer with real programs, each without it and
 //! inside it: `cargo run -p nex-fence --example check`. The workflow
-//! "Language servers" runs it with "fence". On Windows it needs an
+//! "NotepadEX" (ci.yml) runs it before a release. On Windows it needs an
 //! administrator: it adds the account and removes it again.
 //!
 //! It makes `nex-fence-check` in the home folder and removes it again.
 
-use nex_fence::{Kind, Needs, Settings, Setup};
+use nex_fence::{Kind, Limits, Needs, Settings, Setup};
+use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::channel;
@@ -51,6 +53,12 @@ fn probe(base: &Path, again: bool) {
     say("read another project", std::fs::read(other).is_ok());
     // a folder that every user of the computer may change
     say("write shared", write(PathBuf::from(SHARED).join("x.txt")));
+    say("see a key", std::env::var_os("NEX_FENCE_TOKEN").is_some());
+    #[cfg(unix)]
+    say(
+        "reach another terminal",
+        std::os::unix::net::UnixStream::connect(other_terminal()).is_ok(),
+    );
     if again {
         let exe = std::env::current_exe().unwrap();
         let out = Command::new(exe)
@@ -66,6 +74,115 @@ fn probe(base: &Path, again: bool) {
             !out.contains("read secret=false"),
         );
     }
+}
+
+/// Where a tmux of this user would listen.
+#[cfg(unix)]
+fn other_terminal() -> PathBuf {
+    use std::os::unix::fs::MetadataExt;
+    // (the user's number, without a crate for it)
+    let home = std::env::var_os("HOME").unwrap();
+    let uid = std::fs::metadata(home).unwrap().uid();
+    PathBuf::from(format!("/tmp/tmux-{uid}/nex-fence-check"))
+}
+
+/// Says whether it is in a terminal, and what is typed there.
+fn ask() {
+    use std::io::IsTerminal;
+    let both = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+    println!("terminal={both}");
+    let mut line = String::new();
+    let _ = std::io::stdin().read_line(&mut line);
+    println!("typed <{}>", line.trim());
+    std::process::exit(7);
+}
+
+/// Runs [`ask`] restricted in a terminal, as NotepadEX runs tasks: what it
+/// wrote, and its exit code.
+fn in_terminal(limits: &Limits, folder: &Path) -> Result<(String, u32), String> {
+    use portable_pty::{Child, CommandBuilder, PtySize};
+    let pair = portable_pty::native_pty_system()
+        .openpty(PtySize::default())
+        .map_err(|e| e.to_string())?;
+    let mut cmd = limits.command(&std::env::current_exe().unwrap())?;
+    cmd.arg("ask").current_dir(folder);
+    #[cfg(unix)]
+    let mut child: Box<dyn Child + Send + Sync> = {
+        let _ = CommandBuilder::new("");
+        nex_fence::in_terminal(&mut cmd, &pair.master.tty_name().unwrap())
+            .map_err(|e| e.to_string())?;
+        let child = cmd.spawn().map_err(|e| e.to_string())?;
+        drop(cmd);
+        Box::new(child)
+    };
+    #[cfg(not(unix))]
+    let mut child: Box<dyn Child + Send + Sync> = {
+        let mut c = CommandBuilder::new(cmd.get_program());
+        c.args(cmd.get_args());
+        c.cwd(folder);
+        for (k, v) in cmd.get_envs() {
+            match v {
+                Some(v) => c.env(k, v),
+                None => c.env_remove(k),
+            }
+        }
+        pair.slave.spawn_command(c).map_err(|e| e.to_string())?
+    };
+    drop(pair.slave);
+    let mut reader = pair.master.try_clone_reader().map_err(|e| e.to_string())?;
+    let mut writer = pair.master.take_writer().map_err(|e| e.to_string())?;
+    let (tx, rx) = channel();
+    std::thread::spawn(move || {
+        let mut b = [0; 4096];
+        while let Ok(n @ 1..) = reader.read(&mut b) {
+            let _ = tx.send(b[..n].to_vec());
+        }
+    });
+    let mut all = Vec::new();
+    let (mut typed, mut asked) = (false, false);
+    let began = Instant::now();
+    let code = loop {
+        if let Ok(b) = rx.recv_timeout(Duration::from_millis(50)) {
+            all.extend(b);
+        }
+        let text = String::from_utf8_lossy(&all).into_owned();
+        // (ConPTY asks where the caret is before it goes on)
+        if !asked && text.contains("\x1b[6n") {
+            asked = writer.write_all(b"\x1b[1;1R").is_ok();
+        }
+        if !typed && text.contains("terminal=") {
+            typed = writer.write_all(b"hello\r").is_ok();
+        }
+        if let Ok(Some(s)) = child.try_wait() {
+            break s.exit_code();
+        }
+        if began.elapsed() > LIMIT {
+            let _ = child.kill();
+            return Err(format!("it does not end\n{text}"));
+        }
+    };
+    while let Ok(b) = rx.recv_timeout(Duration::from_millis(500)) {
+        all.extend(b);
+    }
+    Ok((String::from_utf8_lossy(&all).into_owned(), code))
+}
+
+/// What a program limited to some sites tries that does not use the proxy.
+/// `there` is a server outside the fence.
+fn direct(there: &str) {
+    let say = |name: &str, ok: bool| println!("{name}={ok}");
+    let to = |a: &str| TcpStream::connect_timeout(&a.parse().unwrap(), Duration::from_secs(5));
+    say("reach the internet", to("1.1.1.1:443").is_ok());
+    let ask = || -> std::io::Result<usize> {
+        let s = UdpSocket::bind("0.0.0.0:0")?;
+        s.set_read_timeout(Some(Duration::from_secs(3)))?;
+        // the address of example.com, from a name server
+        let q = b"\x12\x34\x01\0\0\x01\0\0\0\0\0\0\x07example\x03com\0\0\x01\0\x01";
+        s.send_to(q, "1.1.1.1:53")?;
+        s.recv(&mut [0; 512])
+    };
+    say("ask a name server", ask().is_ok());
+    say("reach this computer", to(there).is_ok());
 }
 
 /// Collects a program's output, and ends it when it takes too long.
@@ -190,11 +307,17 @@ fn main() {
     if args.first().is_some_and(|a| a == "probe") {
         return probe(Path::new(&args[1]), args.len() < 3);
     }
+    if args.first().is_some_and(|a| a == "direct") {
+        return direct(&args[1]);
+    }
     if args.first().is_some_and(|a| a == "exists") {
         std::process::exit(i32::from(std::fs::read(&args[1]).is_err()));
     }
     if args.first().is_some_and(|a| a == "beat") {
         beat(Path::new(&args[1]));
+    }
+    if args.first().is_some_and(|a| a == "ask") {
+        ask();
     }
     let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).unwrap();
     let base = PathBuf::from(home).join("nex-fence-check");
@@ -224,6 +347,7 @@ fn main() {
         data: base.join("fence"),
         // this program itself
         read: vec![std::env::current_exe().unwrap().parent().unwrap().into()],
+        log: Some(base.join("connections.jsonl")),
     });
     #[cfg(windows)]
     {
@@ -231,6 +355,8 @@ fn main() {
         let _ = std::fs::create_dir(SHARED);
     }
     println!("system: {:?}", nex_fence::support());
+    println!("sites: {:?}", nex_fence::sites_support());
+    let only: RefCell<Option<Vec<String>>> = RefCell::new(None);
     let other = base.join("other");
     std::fs::create_dir_all(&other).unwrap();
     std::fs::write(other.join("b.txt"), "b").unwrap();
@@ -242,6 +368,9 @@ fn main() {
      -> Result<Child, String> {
         nex_fence::set(Settings {
             fenced: fenced.then_some(Kind::Agent).into_iter().collect(),
+            sites: (only.borrow().iter())
+                .map(|s| (nex_fence::key(Kind::Agent, id), s.clone()))
+                .collect(),
             ..Default::default()
         });
         let needs = Needs {
@@ -334,6 +463,162 @@ fn main() {
             }
         }
     }
+
+    // a project's own code: the same, and no more
+    #[cfg(unix)]
+    let _listens = {
+        let at = other_terminal();
+        let _ = std::fs::create_dir_all(at.parent().unwrap());
+        let _ = std::fs::remove_file(&at);
+        std::os::unix::net::UnixListener::bind(at).unwrap()
+    };
+    #[cfg(unix)]
+    if std::os::unix::net::UnixStream::connect(other_terminal()).is_err() {
+        println!("WRONG: the other terminal should answer without the fence");
+        failed += 1;
+    }
+    std::env::set_var("NEX_FENCE_TOKEN", "x");
+    let limits = Limits {
+        projects: vec![project.clone()],
+        ..Default::default()
+    };
+    println!("services closed: {}", nex_fence::services_closed());
+    let run = |program: &Path, args: &[&str]| -> (bool, String) {
+        let cmd = limits.command(program).and_then(|mut c| {
+            c.args(args)
+                .current_dir(&project)
+                .stdin(Stdio::null())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .map_err(|e| e.to_string())
+        });
+        match cmd {
+            Ok(c) => finish(c),
+            Err(e) => (false, e),
+        }
+    };
+    let (_, out) = run(&exe, &["probe", &place]);
+    println!("--- the rules, a project's code\n{out}");
+    let mut wants: Vec<(&str, bool)> = ["read project", "write project", "write temp"]
+        .into_iter()
+        .chain(["move in project", "read system", "start a program"])
+        .map(|n| (n, true))
+        .collect();
+    for n in [
+        "read secret",
+        "change secret",
+        "write outside",
+        "list outside",
+        "read another project",
+        "write shared",
+        "its program reads secret",
+        "see a key",
+    ] {
+        wants.push((n, false));
+    }
+    if cfg!(unix) && nex_fence::services_closed() {
+        wants.push(("reach another terminal", false));
+    }
+    for (n, want) in wants {
+        if !out.lines().any(|l| l == format!("{n}={want}")) {
+            println!("WRONG: {n} should be {want}");
+            failed += 1;
+        }
+    }
+    for (program, args) in [
+        ("git", vec!["status"]),
+        ("cargo", vec!["run"]),
+        ("node", vec!["-e", "console.log(1)"]),
+    ] {
+        let Some(path) = on_path(program) else {
+            continue;
+        };
+        let (ok, out) = run(&path, &args);
+        println!("--- {program}, a project's code: {ok}");
+        if !ok {
+            println!("WRONG:\n{out}");
+            failed += 1;
+        }
+    }
+    let began = Instant::now();
+    match in_terminal(&limits, &project) {
+        Ok((text, 7)) if text.contains("terminal=true") && text.contains("typed <hello>") => {
+            println!(
+                "in a terminal: works ({:.1} s)",
+                began.elapsed().as_secs_f32()
+            );
+        }
+        other => {
+            println!("WRONG in a terminal: {other:?}");
+            failed += 1;
+        }
+    }
+    #[cfg(unix)]
+    let _ = std::fs::remove_file(other_terminal());
+    if args.first().is_some_and(|a| a == "code") {
+        #[cfg(windows)]
+        println!("removed: {:?}", nex_fence::remove());
+        let _ = std::fs::remove_dir_all(&base);
+        println!("\n{failed} wrong");
+        std::process::exit(i32::from(failed > 0));
+    }
+    // limited to some sites
+    let server = TcpListener::bind("127.0.0.1:0").unwrap();
+    let there = server.local_addr().unwrap().to_string();
+    let fetch = "fetch('https://registry.npmjs.org/itoa').then(a=>console.log(a.status),e=>{console.log(e);process.exit(1)})";
+    let git = ["ls-remote", "https://github.com/dtolnay/itoa", "HEAD"];
+    let tries: [(&str, &str, &[&str], &str); 2] = [
+        ("git", "git", &git, "github.com"),
+        ("Node.js", "node", &["-e", fetch], "registry.npmjs.org"),
+    ];
+    if let Err(e) = nex_fence::sites_support() {
+        println!("WRONG: sites cannot be limited: {e}");
+        failed += 1;
+    } else {
+        for (limit, names) in [
+            (None, ""),
+            (Some(vec![]), "reach the internet, ask a name server"),
+        ] {
+            let limited = limit.is_some();
+            *only.borrow_mut() = limit;
+            let (_, out) = match start(true, "direct", &exe, &["direct", &there]) {
+                Ok(c) => finish(c),
+                Err(e) => (false, e),
+            };
+            println!("--- without the proxy, limited: {limited}\n{out}");
+            for n in names.split(", ").filter(|n| !n.is_empty()) {
+                if !out.contains(&format!("{n}=false")) {
+                    println!("WRONG: {n} should be false");
+                    failed += 1;
+                }
+            }
+        }
+        for (name, program, args, site) in tries {
+            let Some(path) = on_path(program) else {
+                continue;
+            };
+            for (sites, want) in [(vec![site.to_string()], true), (vec![], false)] {
+                *only.borrow_mut() = Some(sites.clone());
+                let (ok, out) = match start(true, name, &path, args) {
+                    Ok(c) => finish(c),
+                    Err(e) => (false, e),
+                };
+                println!("--- {name}, limited to {sites:?}: {ok}");
+                if ok != want {
+                    println!("WRONG: it should be {want}\n{out}");
+                    failed += 1;
+                }
+            }
+        }
+        for c in nex_fence::log() {
+            println!(
+                "{} {}:{} {:?} {:?}",
+                c.name, c.host, c.port, c.outcome, c.traffic
+            );
+        }
+    }
+    *only.borrow_mut() = None;
 
     // more projects than can be open at once (on Windows): the oldest close
     let began = Instant::now();

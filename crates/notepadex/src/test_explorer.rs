@@ -16,6 +16,8 @@
 //! * "Run with Coverage" marks the lines that ran (green), that did not
 //!   (red) and whose branches ran only in part (yellow) beside the line
 //!   numbers, and lists how much of each file ran.
+//! * "Profile Test" records where the test spends its time
+//!   (crate::profiler).
 //! * "Debug Test" starts the test in the debugger, with the breakpoints
 //!   set in the margin.
 //! * "Run Affected Tests on Save" runs the tests in a saved file and in
@@ -41,9 +43,12 @@ pub const CMD_CLEAR: i32 = 923_410;
 pub const CMD_STOP: i32 = 923_411;
 pub const CMD_REFRESH: i32 = 923_412;
 pub const CMD_ON_SAVE: i32 = 923_413;
+pub const CMD_PROFILE_ALL: i32 = 923_414;
+pub const CMD_PROFILE_FILE: i32 = 923_415;
+pub const CMD_PROFILE_AT_CARET: i32 = 923_416;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_TEST_EXPLORER..=CMD_ON_SAVE).contains(&id)
+    (CMD_TEST_EXPLORER..=CMD_PROFILE_AT_CARET).contains(&id)
 }
 
 /// Run > Tests: title and command; 0 is a separator.
@@ -62,6 +67,10 @@ pub const MENU: &[(&str, i32)] = &[
     ("Run All Tests with Coverage", CMD_COVER_ALL),
     ("Run Tests in Current File with Coverage", CMD_COVER_FILE),
     ("Show Coverage in Margin", CMD_SHOW_COVERAGE),
+    ("", 0),
+    ("Profile All Tests", CMD_PROFILE_ALL),
+    ("Profile Tests in Current File", CMD_PROFILE_FILE),
+    ("Profile Test at Caret", CMD_PROFILE_AT_CARET),
     ("", 0),
     ("Find Tests Again", CMD_REFRESH),
     ("Clear Results and Coverage", CMD_CLEAR),
@@ -180,7 +189,11 @@ mod state;
 mod xml;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use panel::panel_ui;
+pub use coverage::{hash_lines, moved};
+#[cfg(not(target_arch = "wasm32"))]
+pub use model::Project;
+#[cfg(not(target_arch = "wasm32"))]
+pub use panel::{open as open_at, panel_ui};
 #[cfg(not(target_arch = "wasm32"))]
 pub use state::{checked, decorate, enabled, frame, margin_clicked, run, saved, TestExplorer};
 

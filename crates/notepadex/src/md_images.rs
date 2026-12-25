@@ -17,6 +17,8 @@ use egui::load::{ImageLoadResult, ImageLoader, ImagePoll, LoadError, SizeHint};
 use egui::{ColorImage, Context, Vec2};
 use resvg::{tiny_skia, usvg};
 
+use crate::apart::{How, Scale};
+
 /// The scheme of the pictures the document names by a path:
 /// `nexmd-local://<the document's folder>|<the path as written>`.
 pub const LOCAL: &str = "nexmd-local://";
@@ -124,44 +126,69 @@ fn is_svg(uri: &str, bytes: &[u8]) -> bool {
         || (head.starts_with("<!doctype svg"))
 }
 
+static FONTS: OnceLock<usvg::FontdbResolver> = OnceLock::new();
+
+/// Opens the system's fonts for good, while this process may open files
+/// (crate::apart).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn load_fonts() {
+    let mut db = usvg::fontdb::Database::new();
+    db.load_system_fonts();
+    let all: Vec<_> = db.faces().map(|f| f.id).collect();
+    for id in all {
+        // SAFETY: a font that is overwritten while it is mapped could read
+        // as something else. This process has nothing to lose.
+        if unsafe { db.make_shared_face_data(id) }.is_none() {
+            db.remove_face(id);
+        }
+    }
+    let _ = FONTS.set(usvg::FontdbResolver::new(|| with_own_fonts(db)));
+}
+
 /// The fonts SVG text is drawn with: the system's on the desktop, and
 /// NotepadEX's own everywhere (the only ones in the web app).
 fn font_resolver() -> &'static usvg::FontdbResolver {
-    static FONTS: OnceLock<usvg::FontdbResolver> = OnceLock::new();
     FONTS.get_or_init(|| {
         usvg::FontdbResolver::new(|| {
+            #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
             let mut db = usvg::fontdb::Database::new();
             #[cfg(not(target_arch = "wasm32"))]
-            db.load_system_fonts();
-            let system = !db.is_empty();
-            let egui_fonts = egui::FontDefinitions::default();
-            for data in egui_fonts.font_data.values() {
-                db.load_font_data((*data.font).as_ref().to_vec());
+            if crate::apart::may_load_fonts() {
+                db.load_system_fonts();
             }
-            db.load_font_data(nex_diagram::HAND.to_vec());
-            db.load_font_data(crate::symbol_fonts::SYMBOLS.to_vec());
-            for file in [
-                "KaTeX_SansSerif-Regular.ttf",
-                "KaTeX_SansSerif-Bold.ttf",
-                "KaTeX_SansSerif-Italic.ttf",
-                "KaTeX_Main-Regular.ttf",
-                "KaTeX_Main-Bold.ttf",
-                "KaTeX_Typewriter-Regular.ttf",
-            ] {
-                if let Some(bytes) = ratex_katex_fonts::ttf_bytes(file) {
-                    db.load_font_data(bytes.into_owned());
-                }
-            }
-            if !system {
-                db.set_sans_serif_family("KaTeX_SansSerif");
-                db.set_serif_family("KaTeX_Main");
-                db.set_monospace_family("Hack");
-                db.set_cursive_family("KaTeX_SansSerif");
-                db.set_fantasy_family("KaTeX_SansSerif");
-            }
-            db
+            with_own_fonts(db)
         })
     })
+}
+
+fn with_own_fonts(mut db: usvg::fontdb::Database) -> usvg::fontdb::Database {
+    let system = !db.is_empty();
+    let egui_fonts = egui::FontDefinitions::default();
+    for data in egui_fonts.font_data.values() {
+        db.load_font_data((*data.font).as_ref().to_vec());
+    }
+    db.load_font_data(nex_diagram::HAND.to_vec());
+    db.load_font_data(crate::symbol_fonts::SYMBOLS.to_vec());
+    for file in [
+        "KaTeX_SansSerif-Regular.ttf",
+        "KaTeX_SansSerif-Bold.ttf",
+        "KaTeX_SansSerif-Italic.ttf",
+        "KaTeX_Main-Regular.ttf",
+        "KaTeX_Main-Bold.ttf",
+        "KaTeX_Typewriter-Regular.ttf",
+    ] {
+        if let Some(bytes) = ratex_katex_fonts::ttf_bytes(file) {
+            db.load_font_data(bytes.into_owned());
+        }
+    }
+    if !system {
+        db.set_sans_serif_family("KaTeX_SansSerif");
+        db.set_serif_family("KaTeX_Main");
+        db.set_monospace_family("Hack");
+        db.set_cursive_family("KaTeX_SansSerif");
+        db.set_fantasy_family("KaTeX_SansSerif");
+    }
+    db
 }
 
 /// For SVG from anywhere: the pictures inside it are shown when they are
@@ -213,26 +240,20 @@ pub fn rasterize_svg(tree: &usvg::Tree, scale: f32) -> Result<ColorImage, String
 }
 
 fn decode_svg(bytes: &[u8], hint: SizeHint) -> Result<ColorImage, String> {
-    let tree = parse_svg(bytes)?;
-    let size = tree.size();
-    let (w, h) = (size.width().max(1.0), size.height().max(1.0));
     let scale = match hint {
-        SizeHint::Scale(s) => s.into_inner(),
-        SizeHint::Width(px) => px as f32 / w,
-        SizeHint::Height(px) => px as f32 / h,
-        SizeHint::Size { width, height, .. } => (width as f32 / w).min(height as f32 / h),
+        SizeHint::Scale(s) => Scale::Times(s.into_inner()),
+        SizeHint::Width(px) => Scale::Width(px as f32),
+        SizeHint::Height(px) => Scale::Height(px as f32),
+        SizeHint::Size { width, height, .. } => Scale::Within(width as f32, height as f32),
     };
-    rasterize_svg(&tree, scale)
+    crate::apart::picture(bytes, How::svg(scale)).map(|i| i.colours())
 }
 
 fn decode_raster(bytes: &[u8]) -> Result<ColorImage, String> {
-    let mut image = image::load_from_memory(bytes).map_err(|e| e.to_string())?;
-    if image.width() > MAX_SIDE || image.height() > MAX_SIDE {
-        image = image.thumbnail(MAX_SIDE, MAX_SIDE);
-    }
-    let rgba = image.to_rgba8();
-    let size = [rgba.width() as usize, rgba.height() as usize];
-    Ok(ColorImage::from_rgba_unmultiplied(size, rgba.as_raw()))
+    let image = crate::apart::picture(bytes, How::within(MAX_SIDE))?.colours();
+    // (shown at the size it has now)
+    let [w, h] = image.resolution();
+    Ok(image.with_source_size(Vec2::new(w as f32, h as f32)))
 }
 
 /// The bytes of a `data:` URL.
@@ -253,8 +274,13 @@ fn data_url(uri: &str) -> Result<Vec<u8>, String> {
     }
 }
 
-/// A decoded picture, or why it can't be.
-type Decoded = Result<Arc<ColorImage>, String>;
+/// A decoded picture, or why it can't be. Empty while it is being decoded.
+type Decoded = Arc<OnceLock<Result<Arc<ColorImage>, String>>>;
+
+/// How long the window waits for a picture. Most are there by then, and the
+/// page does not jump.
+#[cfg(not(target_arch = "wasm32"))]
+const PATIENCE: std::time::Duration = std::time::Duration::from_millis(60);
 
 #[derive(Clone)]
 enum Bytes {
@@ -493,22 +519,51 @@ impl ImageLoader for Loader {
             uri.to_string(),
             if svg { size_hint } else { SizeHint::default() },
         );
-        let mut images = self.images.lock().unwrap();
-        let image = images.entry(key).or_insert_with(|| {
+        let decode = move |bytes: &[u8]| {
             if dark {
-                decode_svg(&crate::ink::drawing::for_dark(&bytes), size_hint)
+                decode_svg(&crate::ink::drawing::for_dark(bytes), size_hint)
             } else if svg {
-                decode_svg(&bytes, size_hint)
+                decode_svg(bytes, size_hint)
             } else {
-                decode_raster(&bytes)
+                decode_raster(bytes)
             }
             .map(Arc::new)
-        });
-        match image {
-            Ok(image) => Ok(ImagePoll::Ready {
+        };
+        let (place, new, others) = {
+            let mut images = self.images.lock().unwrap();
+            let others = images.values().any(|i| i.get().is_none());
+            let new = !images.contains_key(&key);
+            (images.entry(key).or_default().clone(), new, others)
+        };
+        if new {
+            #[cfg(target_arch = "wasm32")]
+            {
+                let _ = others;
+                let _ = place.set(decode(&bytes));
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let (done, wait) = std::sync::mpsc::channel::<()>();
+                let (place, ctx) = (place.clone(), ctx.clone());
+                std::thread::spawn(move || {
+                    let _ = place.set(decode(&bytes));
+                    drop(done);
+                    ctx.request_repaint();
+                });
+                // one at a time: a page can have many
+                if cfg!(test) {
+                    let _ = wait.recv();
+                } else if !others {
+                    let _ = wait.recv_timeout(PATIENCE);
+                }
+            }
+        }
+        match place.get() {
+            None => Ok(ImagePoll::Pending { size: None }),
+            Some(Ok(image)) => Ok(ImagePoll::Ready {
                 image: image.clone(),
             }),
-            Err(e) => Err(LoadError::Loading(e.clone())),
+            Some(Err(e)) => Err(LoadError::Loading(e.clone())),
         }
     }
 
@@ -538,7 +593,10 @@ impl ImageLoader for Loader {
             .lock()
             .unwrap()
             .values()
-            .map(|i| i.as_ref().map_or(0, |i| i.pixels().len() * 4))
+            .map(|i| match i.get() {
+                Some(Ok(i)) => i.pixels().len() * 4,
+                _ => 0,
+            })
             .sum();
         bytes + images
     }
@@ -549,6 +607,7 @@ impl ImageLoader for Loader {
             .unwrap()
             .values()
             .any(|b| matches!(b, Bytes::Pending))
+            || (self.images.lock().unwrap().values()).any(|i| i.get().is_none())
     }
 }
 

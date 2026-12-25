@@ -119,7 +119,7 @@ fn a_projects_environment_is_used() {
         let python = nex_lsp::python::interpreter_of(&far).unwrap();
         // (projects are named by the paths of tabs, which are real ones: on
         // Windows the temporary folder may have a short name)
-        let project = std::fs::canonicalize(&work).unwrap();
+        let project = nex_core::fs::canonicalize(&work).unwrap();
         crate::python_env::link(ui.app(), &project, &python).unwrap();
         ui.settle();
         assert!(status(&mut ui).contains("(far-env)"));

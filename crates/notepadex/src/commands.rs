@@ -296,6 +296,10 @@ impl App {
             crate::test_explorer::run(self, ctx, id);
             return;
         }
+        if crate::profiler::handles(id) {
+            crate::profiler::run(self, ctx, id);
+            return;
+        }
         if crate::repl::handles(id) {
             crate::repl::run(self, ctx, id);
             return;
@@ -324,8 +328,21 @@ impl App {
             crate::convert_ui::run(self, ctx, id);
             return;
         }
+        if id == crate::restricted::CMD_RESTRICTED {
+            crate::restricted::run(self, ctx);
+            return;
+        }
+        if crate::publish::handles(id) {
+            crate::publish::run(self, ctx);
+            return;
+        }
         if id == crate::fence::CMD_ACCESS {
             crate::fence::run(self, ctx);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::connections::CMD_SHOW {
+            crate::connections::run(self, ctx);
             return;
         }
         #[cfg(not(target_arch = "wasm32"))]

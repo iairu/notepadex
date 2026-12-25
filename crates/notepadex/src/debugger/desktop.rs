@@ -1095,7 +1095,25 @@ fn start(app: &mut App, ctx: &egui::Context) {
         app.debugger.state.status = crate::terminal::CONTAINER_STARTING.into();
         return;
     }
-    let vars = crate::tasks::context(app, app.active);
+    // the toolchains of the active file's project
+    let path = app.tab().doc.path.clone();
+    let activated = crate::toolchains::activated_for(app, path.as_deref());
+    let limits = match root(app).filter(|_| there.is_none()) {
+        Some(root) => match crate::restricted::limits(app, &[&root], &activated) {
+            Ok(l) => l,
+            Err(e) => {
+                let state = &mut app.debugger.state;
+                state.window_open = true;
+                state.status = e;
+                return;
+            }
+        },
+        None => None,
+    };
+    let mut vars = crate::tasks::context(app, app.active);
+    if limits.is_some() {
+        vars.insert(crate::tasks::RESTRICTED.into(), "1".into());
+    }
     let mut own = vars.clone();
     if let Some((server, _)) = &there {
         dap_ext::vars_on(server, &mut own);
@@ -1105,9 +1123,6 @@ fn start(app: &mut App, ctx: &egui::Context) {
         paths_on(server, &mut config);
     }
     let config = config.to_string();
-    // the toolchains of the active file's project
-    let path = app.tab().doc.path.clone();
-    let activated = crate::toolchains::activated_for(app, path.as_deref());
     // the scenario's build task, filled in
     let (build, by) = {
         let state = &app.debugger.state;
@@ -1176,6 +1191,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
     };
     let name = match &there {
         Some((server, _)) => format!("{name} on {}", nex_core::there::label(server)),
+        None if limits.is_some() => format!("{name} (restricted)"),
         None => name,
     };
     // ended sessions make room
@@ -1209,7 +1225,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
                 }
                 let _ = tx.send(Job::Busy(format!("Building: {}...", task.label)));
                 ctx.request_repaint();
-                dap_ext::run_build(task, &activated, there.as_ref())?;
+                dap_ext::run_build(task, &activated, there.as_ref(), limits.as_ref())?;
                 let mut task = task.clone();
                 if let Some(server) = server {
                     dap_ext::task_on(server, &mut task);
@@ -1296,6 +1312,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
                     cwd: Some(PathBuf::from(bin.cwd.unwrap_or(root))),
                     tcp,
                     server: server.cloned(),
+                    limits,
                 },
                 request: request.into(),
                 configuration,

@@ -19,7 +19,9 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-voice` | Voice calls: Opus, echo cancelling, microphone and loudspeakers | none: beyond Notepad++ |
 | `nex-relay` | The relay for people who cannot connect directly: a small server of its own, not part of the app | none: beyond Notepad++ |
 | `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, JSON, CSS, HTML, TypeScript, TOML and YAML servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
+| `nex-profile` | The profiler: records Python, Node.js, Ruby and Java from the inside and compiled programs from the outside, reads the profiles of other tools, and works out the time of functions and lines | none: beyond Notepad++ |
 | `nex-db` | Databases: SQLite, PostgreSQL, MySQL and SQL Server connections on a worker thread, a splitter of SQL scripts, designs of tables, export of results | none: beyond Notepad++ |
+| `nex-cell` | A process that shuts itself in, without files, network or other programs. The desktop app reads pictures and PDFs in it (`notepadex/src/apart`) | none: beyond Notepad++ |
 | `nex-ext`, `nex-ext-host` | Zed (zedex) extensions: installing them, and running their WebAssembly code in wasmtime | none: beyond Notepad++ |
 | `nex-plugin-api`, `nex-plugin` | NotepadEX's own plugins: what they and the application say to each other, and the SDK to write them with ([PLUGIN_SDK.md](PLUGIN_SDK.md)) | none: beyond Notepad++ |
 | `nex-shell` | "Edit with NotepadEX" in the Windows 11 Explorer context menu | `NppShell` |
@@ -138,6 +140,12 @@ Principles:
   (`.git`, `node_modules`, `target` and hidden folders are left out). `Ctrl+P` therefore
   no longer prints while the palette is on; Print keeps it when Title Bar > Command
   Palette > Disable is checked or another command is given the key.
+- Find in Files with an index (`nex-index`, `crates/notepadex/src/search_index.rs`): of each text
+  file of the workspace folders it knows which sequences of three characters are in it, and a
+  search does not open files that lack one its matches need. The index only rules files out: each
+  search asks the disk for the size and times of every file and reads those that changed, so its
+  results never depend on a file watcher. The indexes are in `search-index/` in this computer's
+  settings folder. Desktop only.
 - Recent folders: every folder opened as workspace is remembered (15 at most). File >
   Recent Folders and the palette's `~` mode open one again in place of the workspace.
 - Daily notes, as in Obsidian and Logseq: File > Daily Notes > Today's Daily Note
