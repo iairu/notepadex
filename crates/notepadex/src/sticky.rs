@@ -59,11 +59,18 @@ fn continues(text: &str) -> bool {
         || text.starts_with("where ")
 }
 
+/// Does `line` end with `;` or `}`?
+fn ends_statement(doc: &Document, line: usize) -> bool {
+    let end = doc.line_end(line);
+    let tail = doc.slice(doc.line_start(line).max(end.saturating_sub(200)), end);
+    tail.trim_end().ends_with([';', '}'])
+}
+
 /// The line that names the block `header` heads: itself, or where its
 /// statement starts (`fn f(` above `) -> T {`, the line above a lone `{`).
 /// `None` for a block without a name, such as a comment.
 fn named_line(doc: &Document, header: usize, lang: &LangPairs, tab: usize) -> Option<usize> {
-    let full = doc.line_text(header);
+    let full = crate::long_line::head(doc, header);
     let text = full.trim();
     let comment = |t: &str| {
         let starts = |c: &str| !c.is_empty() && t.starts_with(c);
@@ -78,7 +85,7 @@ fn named_line(doc: &Document, header: usize, lang: &LangPairs, tab: usize) -> Op
     }
     let indent = indent_of(&full, tab);
     for line in (header.saturating_sub(REACH)..header).rev() {
-        let full = doc.line_text(line);
+        let full = crate::long_line::head(doc, line);
         let text = full.trim();
         if text.is_empty() || comment(text) || indent_of(&full, tab) > indent {
             continue;
@@ -87,7 +94,7 @@ fn named_line(doc: &Document, header: usize, lang: &LangPairs, tab: usize) -> Op
             continue;
         }
         // the statement before ended here: the block has no head of its own
-        if text.ends_with([';', '}']) || !text.chars().any(char::is_alphanumeric) {
+        if ends_statement(doc, line) || !text.chars().any(char::is_alphanumeric) {
             return None;
         }
         return Some(line);

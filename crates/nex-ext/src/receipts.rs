@@ -609,6 +609,7 @@ impl Store {
     /// updates that were never answered. Once, as the program starts.
     pub fn tidy(&mut self) {
         let _ = remove(&self.root.join("pending"));
+        self.finish_old_installs();
         for item in fs::list(&self.root.join("previous")).unwrap_or_default() {
             let id = (item.name.strip_prefix('.')).and_then(|n| n.strip_suffix(".replaced"));
             let Some(id) = id.filter(|id| check_id(id).is_ok()) else {
@@ -622,6 +623,27 @@ impl Store {
             } else {
                 remove(&item.path)
             };
+        }
+    }
+
+    /// Up to 0.6.9 an extension was copied to `installed/.<id>.installing`
+    /// and then renamed. Where that failed (on Windows, while another
+    /// program read the files), those versions went on using it under this
+    /// name, so it has to stay installed.
+    fn finish_old_installs(&self) {
+        for item in fs::list(&self.installed_dir()).unwrap_or_default() {
+            let id = (item.name.strip_prefix('.')).and_then(|n| n.strip_suffix(".installing"));
+            let Some(id) = id.filter(|id| item.dir && check_id(id).is_ok()) else {
+                continue;
+            };
+            let dest = self.installed_dir().join(id);
+            // beside a version that works, or not readable itself: it stays
+            // where it is, and is not shown
+            if Manifest::load(&dest).is_ok() || Manifest::load(&item.path).is_err() {
+                continue;
+            }
+            // (what is there was half removed for the new one)
+            let _ = remove(&dest).and_then(|()| move_dir(&item.path, &dest));
         }
     }
 
