@@ -107,6 +107,9 @@ pub struct CompletionItem {
     /// Where the caret goes, in chars from the start of `insert_text`
     /// (the first tab stop of a snippet); `None` puts it at the end.
     pub caret: Option<usize>,
+    /// The snippet that `insert_text` was, if it was one
+    /// ([`nex_core::snippet`]).
+    pub snippet: Option<String>,
     /// The range to replace, when the server gave one.
     pub range: Option<Range>,
     pub filter_text: String,
@@ -808,83 +811,13 @@ pub(crate) fn parse_range(v: &Value) -> Range {
 }
 
 /// Expands an LSP snippet to plain text: `${1:name}` becomes `name`, tab
-/// stops and `$0` disappear; returns where the first tab stop was.
+/// stops and `$0` disappear; returns where the first tab stop was, in chars.
 pub fn expand_snippet(s: &str) -> (String, Option<usize>) {
-    let mut out = String::new();
-    let mut first: Option<(u32, usize)> = None;
-    let stop = |n: u32, at: usize, first: &mut Option<(u32, usize)>| {
-        // $0 is the final position: only used when nothing else is
-        let rank = if n == 0 { u32::MAX } else { n };
-        if first.is_none_or(|(r, _)| rank < r) {
-            *first = Some((rank, at));
-        }
-    };
-    let chars: Vec<char> = s.chars().collect();
-    let mut i = 0;
-    let mut depth_close: Vec<usize> = Vec::new();
-    while i < chars.len() {
-        let c = chars[i];
-        if c == '\\' && i + 1 < chars.len() {
-            out.push(chars[i + 1]);
-            i += 2;
-            continue;
-        }
-        if c == '}' && !depth_close.is_empty() {
-            depth_close.pop();
-            i += 1;
-            continue;
-        }
-        if c == '$' && i + 1 < chars.len() {
-            let at = out.chars().count();
-            if chars[i + 1].is_ascii_digit() {
-                let mut j = i + 1;
-                let mut n = 0u32;
-                while j < chars.len() && chars[j].is_ascii_digit() {
-                    n = n * 10 + chars[j].to_digit(10).unwrap();
-                    j += 1;
-                }
-                stop(n, at, &mut first);
-                i = j;
-                continue;
-            }
-            if chars[i + 1] == '{' {
-                let mut j = i + 2;
-                let mut n = 0u32;
-                let mut digits = false;
-                while j < chars.len() && chars[j].is_ascii_digit() {
-                    n = n * 10 + chars[j].to_digit(10).unwrap();
-                    j += 1;
-                    digits = true;
-                }
-                if digits {
-                    stop(n, at, &mut first);
-                }
-                if j < chars.len() && chars[j] == ':' {
-                    depth_close.push(i);
-                    i = j + 1;
-                    continue;
-                }
-                if j < chars.len() && chars[j] == '|' {
-                    // choice: keep the first option
-                    let rest: String = chars[j + 1..].iter().collect();
-                    let end = rest.find("|}").unwrap_or(rest.len());
-                    let choice = rest[..end].split(',').next().unwrap_or("");
-                    out.push_str(choice);
-                    i = j + 1 + rest[..end].chars().count() + 2;
-                    continue;
-                }
-                // ${1} or ${VAR}
-                while j < chars.len() && chars[j] != '}' {
-                    j += 1;
-                }
-                i = j + 1;
-                continue;
-            }
-        }
-        out.push(c);
-        i += 1;
-    }
-    (out, first.map(|(_, at)| at))
+    let r = nex_core::snippet::Template::parse(s).render(&Default::default());
+    let first = r.first();
+    let at = r.stops.iter().find(|s| Some(s.number) == first);
+    let caret = at.map(|s| r.text[..s.start].chars().count());
+    (r.text, caret)
 }
 
 /// `text` without the Markdown images whose picture is in their address
@@ -955,10 +888,11 @@ pub(crate) fn parse_completion(item: &Value, server: u64) -> CompletionItem {
             None,
         ),
     };
-    let (insert_text, caret) = if snippet {
-        expand_snippet(&raw)
+    let (insert_text, caret, snippet) = if snippet {
+        let (text, caret) = expand_snippet(&raw);
+        (text, caret, Some(raw))
     } else {
-        (raw, None)
+        (raw, None, None)
     };
     CompletionItem {
         detail: item["detail"].as_str().map(str::to_owned),
@@ -975,6 +909,7 @@ pub(crate) fn parse_completion(item: &Value, server: u64) -> CompletionItem {
         label,
         insert_text,
         caret,
+        snippet,
         range,
     }
 }

@@ -468,7 +468,7 @@ fn on_rows(
 }
 
 /// The parts of a char range on the rows shown: row, first and end column.
-fn row_spans(
+pub fn row_spans(
     doc: &Document,
     lay: &Layout,
     (start, end): (usize, usize),
