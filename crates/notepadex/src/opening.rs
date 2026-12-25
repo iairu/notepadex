@@ -30,8 +30,9 @@ use std::time::{Duration, Instant, SystemTime};
 
 /// How long the window waits before it goes on without the file.
 pub const PATIENCE: Duration = Duration::from_millis(100);
-/// The same for the documents of the last session: there is no window yet.
-pub const SESSION_PATIENCE: Duration = Duration::from_millis(1500);
+/// The same for the documents of the last session: the outline of the window
+/// (crate::boot) stands still meanwhile.
+pub const SESSION_PATIENCE: Duration = Duration::from_millis(300);
 /// The time in one frame for files that have arrived.
 const SHARE: Duration = Duration::from_millis(10);
 /// Files being read are listed after this.
@@ -768,6 +769,11 @@ pub fn later(app: &mut App, session: Session, mut take: impl FnMut(&Path) -> Tak
     }
     app.opening.here = place(app);
     app.opening.groups.push(group);
+}
+
+/// Files are on their way.
+pub fn any(app: &App) -> bool {
+    app.opening.groups.iter().any(Group::waits)
 }
 
 /// Whether the user waits where they were when a file was last asked for.
