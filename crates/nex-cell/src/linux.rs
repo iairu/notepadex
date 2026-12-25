@@ -171,10 +171,10 @@ fn filter(arch: u32) -> Vec<sock_filter> {
     f
 }
 
-pub fn shut() -> Result<(), String> {
+pub fn shut(memory: u64) -> Result<(), String> {
     let arch = ARCH.ok_or("NotepadEX has no filter for this kind of processor")?;
     crate::unix::close_others();
-    crate::unix::limit();
+    crate::unix::limit(memory);
     let mut steps = filter(arch);
     let program = sock_fprog {
         len: steps.len() as u16,

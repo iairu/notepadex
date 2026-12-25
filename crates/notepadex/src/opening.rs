@@ -551,6 +551,12 @@ fn open_read(app: &mut App, mut read: Read) -> Option<u64> {
             return None;
         }
         Err(e) => {
+            use crate::apart::office::{ask_without, Again};
+            if crate::csv_view::excel::is_excel(&path)
+                && ask_without(app, &e.to_string(), Again::Open(path.clone()))
+            {
+                return None;
+            }
             app.dialogs.message(
                 "Open file failed",
                 format!("Cannot open file \"{}\".\n{e}", path.display()),

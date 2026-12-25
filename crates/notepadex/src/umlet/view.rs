@@ -130,18 +130,17 @@ fn draw(
     after: &mut Vec<i32>,
 ) -> Change {
     let t = app.theme;
-    let colors = app.settings.colors;
     let tab_id = app.tabs[index].id;
     let can_edit = !app.tabs[index].view.read_only;
     let full = ui.available_rect_before_wrap();
     ui.allocate_rect(full, Sense::hover());
     let painter = ui.painter_at(full);
-    let rgba = |c: Color32| c.to_srgba_unmultiplied();
-    let (drawn, back) = if side.white {
-        ([[0, 0, 0, 255], [255; 4]], Color32::WHITE)
+    let tint = if side.white {
+        Tint::OWN
     } else {
-        ([rgba(colors.fg), rgba(colors.bg)], colors.bg)
+        app.syntax.tint(&app.settings.colors)
     };
+    let back = tint.paper();
     painter.rect_filled(full, 0.0, back);
     let header = Rect::from_min_size(full.min, vec2(full.width(), 30.0));
     painter.rect_filled(header, 0.0, t.bg);
@@ -158,8 +157,7 @@ fn draw(
         area.max.x = r.min.x;
         let look = side::Look {
             theme: &t,
-            colors: drawn,
-            back,
+            tint,
             can_edit,
             tab: tab_id,
         };
@@ -232,13 +230,8 @@ fn draw(
             if let Some(by) = by {
                 let mut d = Diagram::default();
                 d.insert(&elements, by);
-                let look = nex_umlet::Look {
-                    ink: drawn[0],
-                    paper: drawn[1],
-                    ..nex_umlet::Look::PRINT
-                };
                 // (drawn on top of the rest, below)
-                let layers = nex_umlet::export::layers(&d, &look);
+                let layers = super::layers(&d, &tint);
                 let above = ui
                     .ctx()
                     .layer_painter(egui::LayerId::new(
@@ -278,7 +271,7 @@ fn draw(
         }
     }
     let mut set: Option<(&str, Option<String>)> = None;
-    resp.context_menu(|ui| menu(ui, view, can_edit, after, &mut set));
+    resp.context_menu(|ui| menu(ui, view, can_edit, after, &mut set, tint));
     if let Some((key, value)) = set {
         if side::set(view, key, value.as_deref()) {
             change = Change::Done;
@@ -302,18 +295,10 @@ fn draw(
     }
 
     // --- drawing --------------------------------------------------------
-    grid(
-        &clip,
-        view,
-        if side.white {
-            Color32::BLACK
-        } else {
-            colors.fg
-        },
-    );
+    grid(&clip, view, tint.ink());
     let at = view.at();
     if let Ok(d) = &view.diagram {
-        paint::draw(&clip, at, view.drawing.of(d, drawn));
+        paint::draw(&clip, at, view.drawing.of(d, tint));
         for i in &view.selected {
             let Some(e) = d.elements.get(*i) else {
                 continue;
@@ -716,7 +701,7 @@ fn toolbar(
                 ),
                 (
                     "White",
-                    "Black on white, as it is exported and printed",
+                    "The colours in the file, on white: as it is exported and printed",
                     CMD_WHITE,
                     side.white,
                 ),
@@ -820,6 +805,7 @@ fn menu(
     can_edit: bool,
     after: &mut Vec<i32>,
     set: &mut Option<(&str, Option<String>)>,
+    tint: Tint,
 ) {
     use crate::resources::cmd::IDM_EDIT_PASTE;
     let n = view.selected.len();
@@ -834,7 +820,7 @@ fn menu(
         ui.add_enabled_ui(some, |ui| {
             for (label, key) in [("Foreground Colour", "fg"), ("Background Colour", "bg")] {
                 ui.menu_button(label, |ui| {
-                    if let Some(c) = side::colors(ui) {
+                    if let Some(c) = side::colors(ui, &tint) {
                         *set = Some((key, c));
                     }
                 });

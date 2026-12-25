@@ -60,7 +60,7 @@ For a Python file the status bar has a list of the project's environments, and f
 
 `"auto_install"` in `lsp.json` changes the question: `true` installs missing servers without asking, `false` never offers them; the command palette's "Language Server: Install for This Language" still installs on request. A program on `PATH` wins over a downloaded one, unless it does not start: then the next one found is used, and a downloaded one if there is none (rustup, for example, puts a `rust-analyzer` on `PATH` that only prints an error until the component is installed). Linters that run beside the main server are offered as well, ESLint, Tailwind CSS and Biome only in projects that have their configuration file.
 
-A server that crashes is started again, up to three times in three minutes; "Language Server: Restart" always gives it another chance. When the last file of a server closes, or NotepadEX does, the server is asked to shut down and given time to save its caches. If it does not exit, it is ended together with everything it started.
+A server that crashes is started again, up to three times in three minutes; "Language Server: Restart" always gives it another chance. When the last file of a server closes, or NotepadEX does, the server is asked to shut down and given time to save its caches. The window does not wait for that: it is gone at once. If it does not exit, it is ended together with everything it started.
 
 Language servers that enabled zedex extensions declare are started too, by running a program of the server's name.
 

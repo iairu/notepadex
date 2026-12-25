@@ -13,9 +13,11 @@ impl Process {
     }
 }
 
+/// (The process limits its own memory: [`limit`].)
 pub fn start(
     program: &Path,
     args: &[&str],
+    _memory: u64,
     input: PipeReader,
     output: PipeWriter,
 ) -> io::Result<Process> {
@@ -50,12 +52,12 @@ pub fn close_others() {
 
 /// No memory without end, and no picture of the memory on disk after a
 /// crash.
-pub fn limit() {
+pub fn limit(memory: u64) {
     #[cfg(target_os = "linux")]
     let what = libc::RLIMIT_DATA;
     #[cfg(not(target_os = "linux"))]
     let what = libc::RLIMIT_AS;
-    for (what, most) in [(what, crate::MEMORY), (libc::RLIMIT_CORE, 0)] {
+    for (what, most) in [(what, memory), (libc::RLIMIT_CORE, 0)] {
         let limit = libc::rlimit {
             rlim_cur: most as libc::rlim_t,
             rlim_max: most as libc::rlim_t,

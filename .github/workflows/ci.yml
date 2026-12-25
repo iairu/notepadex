@@ -207,7 +207,7 @@ jobs:
           components: rust-analyzer
       - name: Try the fence with real programs
         run: cargo run ${{ needs.detect.outputs.lockfile }} -p nex-fence --example check
-      # The process that reads pictures and PDFs (crates/nex-cell/tests/cell.rs):
+      # The process that reads pictures, PDFs and Office files (crates/nex-cell/tests/cell.rs):
       # it tries everything it must not be able to do.
       - name: Try the locked-down process
         if: ${{ !cancelled() }}
@@ -330,6 +330,12 @@ jobs:
         timeout-minutes: 12
         shell: pwsh
         run: installer/test/smoke.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName (Get-Item target/released/*.msi).FullName
+      # As a user has it: the newest release updates itself to this build,
+      # which is then used, killed and started again. macos.yml does the same
+      # with the macOS packages.
+      - name: Test the real app (open, use, update, kill)
+        timeout-minutes: 10
+        run: python installer/test/real_app.py --old target/released/*.msi --new dist/*.msi
       - name: Test the installer wizard
         timeout-minutes: 5
         shell: pwsh
@@ -356,6 +362,7 @@ jobs:
           path: |
             dist/wizard
             dist/installer-logs
+            dist/real-app
 
   # Notes that every job above passed on these files, and the version of the
   # packages. .github/scripts/tested-run.sh looks for it.

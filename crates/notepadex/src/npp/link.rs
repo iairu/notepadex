@@ -11,13 +11,18 @@
 //! * while it waits, and between frames, the plugin's questions arrive at
 //!   [`proc`] and are answered from the App.
 
+use super::limit;
 use super::win::{self, wide, ScNotification};
 use super::wire::Writer;
+use crate::app::App;
+use nex_fence::Folder;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::os::windows::io::AsRawHandle as _;
 use std::path::{Path, PathBuf};
+use std::process::{Command, Stdio};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::{HANDLE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::ClientToScreen;
@@ -46,14 +51,36 @@ pub mod kind {
 
 /// The argument that makes this program a plugin's process.
 pub const ARGUMENT: &str = "--notepad++-plugin";
+/// The variable that says to it that it may connect to some sites only.
+pub const SITES: &str = "NOTEPADEX_PLUGIN_SITES";
 
 /// How long a plugin may do nothing before the user is asked about it.
 const PATIENCE: Duration = Duration::from_secs(10);
 
+/// How long the process may take to start. A limited one waits until its
+/// folders are opened to it, which takes a while for a large project.
+const START: Duration = Duration::from_secs(20);
+const START_LIMITED: Duration = Duration::from_secs(180);
+/// How long a file is not asked about again that the user refused.
+const REFUSED: Duration = Duration::from_secs(30);
+
+/// By plugin, files, and whether it is to save them.
+type Answers = HashMap<(u32, String, bool), (bool, Instant)>;
+
 /// A plugin's process.
 struct Peer {
+    /// The process that was started, whose number stands for the plugin.
     process: std::process::Child,
+    /// The one with the plugin's windows. A limited plugin has another one:
+    /// that which was started keeps its limits (crate nex-fence).
+    windows: u32,
+    /// What the process says to be known by, until it did.
+    pass: String,
     dll: PathBuf,
+    /// The folders of a limited plugin, besides those of the workspace.
+    limits: Option<Vec<Folder>>,
+    /// What it complained of while it started.
+    errors: Arc<Mutex<String>>,
     /// Its windows: where it takes calls, and what the plugin takes for
     /// Notepad++ and its two editors. Null until it said hello.
     control: HWND,
@@ -72,6 +99,8 @@ thread_local! {
     /// The results of calls that are done.
     static DONE: RefCell<HashMap<usize, Vec<u8>>> = RefCell::new(HashMap::new());
     static NEXT: Cell<usize> = const { Cell::new(1) };
+    /// What the user said about files of limited plugins, and when.
+    static SAID: RefCell<Answers> = RefCell::new(HashMap::new());
 }
 
 fn peer<R>(pid: u32, f: impl FnOnce(&mut Peer) -> R) -> Option<R> {
@@ -159,11 +188,39 @@ pub fn message_window(class: &str, f: WNDPROC) -> HWND {
     }
 }
 
-fn process_of(window: HWND) -> u32 {
+/// The process that made `window`.
+fn maker(window: HWND) -> u32 {
     let mut pid = 0;
     // SAFETY: any handle may be asked about.
     unsafe { GetWindowThreadProcessId(window, &raw mut pid) };
     pid
+}
+
+/// The number of the plugin that `window` belongs to.
+fn plugin_of(window: HWND) -> Option<u32> {
+    let pid = maker(window);
+    PEERS.with(|p| {
+        let p = p.borrow();
+        let found = p.iter().find(|p| p.windows == pid && !p.buried)?;
+        Some(found.process.id())
+    })
+}
+
+/// A process says that it is ready, with its windows and its pass.
+fn greeted(from: HWND, bytes: &[u8]) -> Option<()> {
+    let mut r = super::wire::Reader(bytes);
+    let [npp, first, second] = [r.number()?, r.number()?, r.number()?].map(|w| w as HWND);
+    let pass = r.text().filter(|p| !p.is_empty())?;
+    PEERS.with(|p| {
+        let mut p = p.borrow_mut();
+        let p = p.iter_mut().find(|p| p.pass == pass)?;
+        p.pass.clear();
+        p.windows = maker(from);
+        p.control = from;
+        p.npp = npp;
+        p.sci = [first, second];
+        Some(())
+    })
 }
 
 /// What plugins send: they are ready, a call is done, or a question.
@@ -172,26 +229,22 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
         return DefWindowProcW(hwnd, msg, w, l);
     }
     let from = w as HWND;
-    let pid = process_of(from);
-    let (Some(control), Some((kind, id, bytes))) = (peer(pid, |p| p.control), received(l)) else {
+    let Some((kind, id, bytes)) = received(l) else {
+        return 0;
+    };
+    if kind == kind::HELLO {
+        return greeted(from, &bytes).is_some() as isize;
+    }
+    let Some((pid, control)) = plugin_of(from).and_then(|p| Some((p, peer(p, |p| p.control)?)))
+    else {
         return 0;
     };
     match kind {
-        kind::HELLO => {
-            let mut r = super::wire::Reader(&bytes);
-            let mut window = || r.number().unwrap_or(0) as HWND;
-            let (npp, sci) = (window(), [window(), window()]);
-            peer(pid, |p| {
-                p.control = from;
-                p.npp = npp;
-                p.sci = sci;
-            });
-            1
-        }
         kind::DONE => {
             DONE.with(|d| d.borrow_mut().insert(id, bytes));
             1
         }
+        kind::ASK if !may(pid, &bytes) => 0,
         kind::ASK => {
             let (r, out) =
                 win::with_app(|app| super::host::asked(app, pid, &bytes)).unwrap_or_default();
@@ -204,25 +257,200 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
     }
 }
 
-/// Starts the process for the plugin `dll`: `hello` waits for it.
-pub fn start(main: HWND, dll: &Path) -> Result<u32, String> {
+/// Whether a limited plugin may have NotepadEX do what `question` says. The
+/// user is asked about files that it could not open itself.
+fn may(pid: u32, question: &[u8]) -> bool {
+    let Some(Some(mut folders)) = peer(pid, |p| p.limits.clone()) else {
+        return true;
+    };
+    let Some(wish) = limit::files(question) else {
+        return true;
+    };
+    let known = win::with_app(|app| {
+        folders.extend(workspace(app).into_iter().map(writable));
+        let open = |path: &str| {
+            app.tabs.iter().any(|t| match &t.doc.path {
+                // (a server is not asked about its file)
+                Some(p) if limit::on_network(path) => {
+                    p.to_string_lossy().eq_ignore_ascii_case(path)
+                }
+                Some(p) => super::host::same_path(p, path),
+                None => t.untitled == path,
+            })
+        };
+        let covered =
+            |path: &str, write| open(path) || limit::covered(&folders, Path::new(path), write);
+        let mut missing = Vec::new();
+        if !covered(&wish.path, wish.write) {
+            missing.push(wish.path.clone());
+        } else if wish.session {
+            let files = super::host::session_files(&wish.path).unwrap_or_default();
+            missing.extend(files.into_iter().filter(|f| !covered(f, false)));
+        }
+        missing
+    });
+    // (without the App the question gets no answer either)
+    let Some(missing) = known else { return false };
+    let Some(first) = missing.first() else {
+        return true;
+    };
+    // a session is asked about once, for all that is in it
+    let about = missing.join("\n");
+    let key = (pid, about, wish.write);
+    let said = SAID.with(|s| s.borrow().get(&key).copied());
+    if let Some((yes, at)) = said {
+        if yes || at.elapsed() < REFUSED {
+            return yes;
+        }
+    }
+    let name = peer(pid, |p| name(&p.dll)).unwrap_or_default();
+    let what = if wish.write { "save" } else { "open" };
+    let more = match missing.len() - 1 {
+        0 => String::new(),
+        n => format!("\nand {n} more"),
+    };
+    let yes = yes_or_no(&format!(
+        "The plugin {name} wants to {what} this file:\n\n{first}{more}\n\nThe plugin is limited to your workspace and its own files. Allow it?"
+    ));
+    SAID.with(|s| s.borrow_mut().insert(key, (yes, Instant::now())));
+    yes
+}
+
+fn writable(path: PathBuf) -> Folder {
+    Folder { path, write: true }
+}
+
+/// The folders of the workspace, which limited plugins open. Not those of
+/// single files: Downloads would be one.
+pub fn workspace(app: &App) -> Vec<PathBuf> {
+    app.panels.folders.clone()
+}
+
+/// Whether the plugin with this number is limited.
+pub fn is_limited(pid: u32) -> bool {
+    peer(pid, |p| p.limits.is_some()) == Some(true)
+}
+
+/// Whether NotepadEX runs as an administrator. Windows lets no window of
+/// a program with fewer rights, as a limited one is, belong to it then.
+pub fn is_admin() -> bool {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::Security::{
+        GetTokenInformation, TokenElevation, TOKEN_ELEVATION, TOKEN_QUERY,
+    };
+    use windows_sys::Win32::System::Threading::{GetCurrentProcess, OpenProcessToken};
+    let mut token = std::ptr::null_mut();
+    let mut found = TOKEN_ELEVATION { TokenIsElevated: 0 };
+    let mut size = 0;
+    // SAFETY: the calls fill in what they are given; the handle is closed.
+    unsafe {
+        if OpenProcessToken(GetCurrentProcess(), TOKEN_QUERY, &raw mut token) == 0 {
+            return false;
+        }
+        GetTokenInformation(
+            token,
+            TokenElevation,
+            (&raw mut found).cast(),
+            std::mem::size_of::<TOKEN_ELEVATION>() as u32,
+            &raw mut size,
+        );
+        CloseHandle(token);
+    }
+    found.TokenIsElevated != 0
+}
+
+/// The command for a limited plugin, and the folders it may open.
+fn limited(exe: &Path, dll: &Path, work: &[PathBuf]) -> Result<(Command, Vec<Folder>), String> {
+    let settings = nex_fence::settings();
+    let id = limit::id(dll);
+    if is_admin() {
+        return Err("It is limited in File > Program Access, which does not work while NotepadEX runs as administrator.".into());
+    }
+    let plugins = dll.parent().and_then(Path::parent);
+    let plugins: Vec<PathBuf> = plugins.map(Path::to_path_buf).into_iter().collect();
+    let write: Vec<PathBuf> = [super::config_dir()]
+        .into_iter()
+        .chain(work.iter().cloned())
+        .collect();
+    let needs = nex_fence::Needs {
+        read: plugins.clone(),
+        write,
+        ..Default::default()
+    };
+    let mut cmd = nex_fence::command(nex_fence::Kind::Plugin, &id, &id, exe, &needs)?;
+    for (name, _) in std::env::vars_os() {
+        if name.to_str().is_none_or(nex_fence::is_secret) {
+            cmd.env_remove(name);
+        }
+    }
+    let key = nex_fence::key(nex_fence::Kind::Plugin, &id);
+    if settings.sites.contains_key(&key) {
+        cmd.env(SITES, "1");
+    }
+    let read = plugins
+        .into_iter()
+        .chain(exe.parent().map(Path::to_path_buf));
+    let mut may: Vec<Folder> = read.map(|path| Folder { path, write: false }).collect();
+    may.push(writable(super::config_dir()));
+    may.extend(settings.folders);
+    Ok((cmd, may))
+}
+
+/// Whether `dll` is limited when it starts now, or does not start at all:
+/// one that may only connect to some sites never runs without that limit.
+fn starts_limited(dll: &Path) -> bool {
+    let s = nex_fence::settings();
+    let id = limit::id(dll);
+    let key = nex_fence::key(nex_fence::Kind::Plugin, &id);
+    limit::wanted(&s, dll)
+        && (s.sites.contains_key(&key) || nex_fence::is_fenced(nex_fence::Kind::Plugin, &id))
+}
+
+/// A word nobody else knows.
+fn new_pass() -> Result<String, String> {
+    let mut b = [0u8; 16];
+    getrandom::fill(&mut b).map_err(|e| e.to_string())?;
+    Ok(b.iter().map(|b| format!("{b:02x}")).collect())
+}
+
+/// Starts the process for the plugin `dll`: `hello` waits for it. `work`:
+/// the folders of the workspace.
+pub fn start(main: HWND, dll: &Path, work: &[PathBuf]) -> Result<u32, String> {
     if CONTROL.with(|c| c.get()).is_null() {
         CONTROL.with(|c| c.set(message_window("NotepadEXPlugins", Some(proc))));
     }
     let control = CONTROL.with(|c| c.get());
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
-    let process = std::process::Command::new(exe)
+    let (mut cmd, limits) = if starts_limited(dll) {
+        let (mut cmd, may) = limited(&exe, dll, work)?;
+        cmd.stderr(Stdio::piped());
+        (cmd, Some(may))
+    } else {
+        (Command::new(exe), None)
+    };
+    let pass = new_pass()?;
+    let mut process = cmd
         .arg(ARGUMENT)
         .arg((control as usize).to_string())
         .arg((main as usize).to_string())
+        .arg(&pass)
         .arg(dll)
         .spawn()
         .map_err(|e| e.to_string())?;
+    let errors = Arc::new(Mutex::new(String::new()));
+    if let Some(from) = process.stderr.take() {
+        let errors = errors.clone();
+        std::thread::spawn(move || keep_errors(from, &errors));
+    }
     let pid = process.id();
     PEERS.with(|p| {
         p.borrow_mut().push(Peer {
             process,
+            windows: 0,
+            pass,
             dll: dll.to_path_buf(),
+            limits,
+            errors,
             control: std::ptr::null_mut(),
             npp: std::ptr::null_mut(),
             sci: [std::ptr::null_mut(); 2],
@@ -233,14 +461,36 @@ pub fn start(main: HWND, dll: &Path) -> Result<u32, String> {
     Ok(pid)
 }
 
+/// Reads what a process complains of, so that it never waits for that. The
+/// first of it is kept.
+fn keep_errors(mut from: impl std::io::Read, errors: &Mutex<String>) {
+    let mut part = [0; 1024];
+    while let Ok(n @ 1..) = from.read(&mut part) {
+        let mut all = errors.lock().unwrap_or_else(|e| e.into_inner());
+        if all.len() < 2000 {
+            all.push_str(&String::from_utf8_lossy(&part[..n]));
+        }
+    }
+}
+
 /// Waits until the process takes calls.
 pub fn hello(pid: u32) -> Result<(), String> {
     let ready = || peer(pid, |p| !p.control.is_null()) == Some(true);
-    if wait(pid, &ready, Some(Duration::from_secs(20))) {
+    let limited = is_limited(pid);
+    let time = if limited { START_LIMITED } else { START };
+    if wait(pid, &ready, Some(time)) {
         return Ok(());
     }
     stop(pid);
-    Err("Its process did not start.".into())
+    if !limited {
+        return Err("Its process did not start.".into());
+    }
+    let errors = peer(pid, |p| p.errors.clone()).unwrap_or_default();
+    let errors = errors.lock().unwrap_or_else(|e| e.into_inner());
+    Err(format!(
+        "Its process did not start with the limits of File > Program Access. {}",
+        errors.trim()
+    ))
 }
 
 /// Waits until `until` holds, answering the plugin's questions. False when
@@ -320,17 +570,21 @@ fn responds(pid: u32) -> bool {
 
 fn ask_to_stop(pid: u32) -> bool {
     let name = peer(pid, |p| name(&p.dll)).unwrap_or_default();
-    let text = wide(&format!(
+    yes_or_no(&format!(
         "The plugin {name} is not responding. Stop it?\n\nYour documents are not affected."
-    ));
-    let title = wide("NotepadEX");
+    ))
+}
+
+/// Asks the user. Somebody who types on while the box opens says no.
+fn yes_or_no(text: &str) -> bool {
+    let (text, title) = (wide(text), wide("NotepadEX"));
     // SAFETY: a message box, which shows although the window is busy.
     unsafe {
         MessageBoxW(
             std::ptr::null_mut(),
             text.as_ptr(),
             title.as_ptr(),
-            MB_YESNO | MB_ICONWARNING | MB_SETFOREGROUND | MB_TASKMODAL,
+            MB_YESNO | MB_DEFBUTTON2 | MB_ICONWARNING | MB_SETFOREGROUND | MB_TASKMODAL,
         ) == IDYES
     }
 }
@@ -365,7 +619,7 @@ pub fn call(pid: u32, kind: usize, bytes: &[u8]) -> Option<Vec<u8>> {
     if kind == kind::COMMAND {
         // its dialogs may come to the front
         // SAFETY: any process may be named.
-        unsafe { AllowSetForegroundWindow(pid) };
+        unsafe { AllowSetForegroundWindow(peer(pid, |p| p.windows).unwrap_or(pid)) };
     }
     let us = CONTROL.with(|c| c.get());
     send(control, us, kind, id, bytes, Some(PATIENCE));
@@ -403,10 +657,10 @@ pub fn notify(pid: u32, from: isize, n: &ScNotification) {
     call(pid, kind::NOTIFY, &bytes.0);
 }
 
-/// The process that window `w` belongs to, if it is a plugin's.
+/// The number of the plugin that window `w` belongs to, if it has a process
+/// of its own.
 pub fn owner(w: HWND) -> Option<u32> {
-    let pid = process_of(w);
-    peer(pid, |_| pid)
+    plugin_of(w)
 }
 
 /// The plugins whose processes ended since the last time.

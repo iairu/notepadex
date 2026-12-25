@@ -123,11 +123,28 @@ jobs:
       - name: Write the release version into Cargo.toml
         run: .github/scripts/stamp-version.sh "${TAG#v}"
       - name: Build (Apple silicon)
-        run: cargo build --release --locked -p notepadex --target aarch64-apple-darwin
+        run: cargo build --release --locked -p notepadex -p nex-profile --target aarch64-apple-darwin
       - name: Build (Intel)
-        run: cargo build --release --locked -p notepadex --target x86_64-apple-darwin
+        run: cargo build --release --locked -p notepadex -p nex-profile --target x86_64-apple-darwin
       - name: Package
         run: .github/scripts/package-macos.sh "${TAG#v}"
+      # As ci.yml does it with the Windows installer: the release before
+      # updates itself to this one, which is then used, killed and started
+      # again. A failure keeps back only the macOS packages.
+      - name: Test the real app (open, use, update, kill)
+        if: hashFiles('installer/test/real_app.py') != ''
+        timeout-minutes: 15
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          old=$(.github/scripts/release-before.sh "${TAG#v}" -macos-universal.zip target/before)
+          python3 installer/test/real_app.py --old "$old" --new dist/*.zip --dmg dist/*.dmg --version "${TAG#v}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: real-app-macos
+          if-no-files-found: ignore
+          path: dist/real-app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notepadex-macos-universal

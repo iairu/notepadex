@@ -363,7 +363,7 @@ impl FolderHost for DiskFolders {
                 }
                 let _ = fs::set_permissions(&temporary, there.permissions());
             }
-            fs::rename(&temporary, &path).map_err(error)?;
+            nex_core::safe_write::rename(&temporary, &path).map_err(error)?;
             look(&path)?.map(|m| stamp_of(&m)).ok_or(CHANGED.into())
         })();
         if result.is_err() {

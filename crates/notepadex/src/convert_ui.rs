@@ -84,9 +84,9 @@ enum Done {
     Imported {
         /// The file's name without its extension.
         stem: String,
-        /// Its folder (none in the web app).
+        /// Where it is (none in the web app).
         #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-        dir: Option<PathBuf>,
+        path: Option<PathBuf>,
         import: Box<Result<Import, String>>,
     },
 }
@@ -251,9 +251,21 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 app.convert.export = None;
                 written(app, ctx, result);
             }
-            Done::Imported { stem, dir, import } => match *import {
-                Ok(import) => finish_import(app, ctx, &stem, dir, import),
-                Err(e) => app.dialogs.message("Import as Markdown", e),
+            Done::Imported { stem, path, import } => match *import {
+                Ok(import) => {
+                    let dir = path.and_then(|p| p.parent().map(PathBuf::from));
+                    finish_import(app, ctx, &stem, dir, import);
+                }
+                Err(e) => {
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if let Some(path) = path {
+                        use crate::apart::office::{ask_without, Again};
+                        if ask_without(app, &e, Again::Import(path)) {
+                            continue;
+                        }
+                    }
+                    app.dialogs.message("Import as Markdown", e);
+                }
             },
         }
     }
@@ -401,8 +413,8 @@ fn import(app: &mut App, ctx: &egui::Context) {
         crate::platform::pick_files_for(move |name, bytes| {
             let _ = send.send(Done::Imported {
                 stem: stem_of(&name),
-                dir: None,
-                import: Box::new(read(&name, &bytes)),
+                path: None,
+                import: Box::new(read(&name, bytes)),
             });
             ctx.request_repaint();
         });
@@ -415,7 +427,7 @@ fn stem_of(name: &str) -> String {
 }
 
 /// Reads a file by its name; by what is in it when the name says nothing.
-fn read(name: &str, bytes: &[u8]) -> Result<Import, String> {
+fn read(name: &str, bytes: Vec<u8>) -> Result<Import, String> {
     let format = Format::of_name(name)
         .or_else(|| bytes.starts_with(b"PK").then_some(Format::Docx))
         .or_else(|| {
@@ -424,11 +436,11 @@ fn read(name: &str, bytes: &[u8]) -> Result<Import, String> {
                 .then_some(Format::Docx)
         })
         .ok_or("Only Word documents (.docx), EPUB books and web pages can be imported.")?;
-    nex_convert::import(bytes, format).map_err(|e| format!("{name}: {e}"))
+    crate::apart::office::import(bytes, format).map_err(|e| format!("{name}: {e}"))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn import_path(app: &mut App, ctx: &egui::Context, path: PathBuf) {
+pub fn import_path(app: &mut App, ctx: &egui::Context, path: PathBuf) {
     crate::file_prefs::used_path(app, &path);
     app.notify(ctx, "Importing...");
     start(app, ctx, move || {
@@ -442,7 +454,7 @@ fn import_path(app: &mut App, ctx: &egui::Context, path: PathBuf) {
             .map_err(|e| format!("{}: {e}", path.display()))
             .and_then(|bytes| {
                 // a file damaged beyond what the reader knows
-                std::panic::catch_unwind(|| read(&name, &bytes))
+                std::panic::catch_unwind(|| read(&name, bytes))
                     .unwrap_or_else(|_| Err(format!("{name}: the file is damaged")))
             })
             .map(|mut import| {
@@ -452,7 +464,7 @@ fn import_path(app: &mut App, ctx: &egui::Context, path: PathBuf) {
             });
         Done::Imported {
             stem: stem_of(&name),
-            dir,
+            path: Some(path),
             import: Box::new(import),
         }
     });
@@ -565,6 +577,8 @@ mod tests {
 
     #[test]
     fn exports_and_imports_with_pictures_and_diagrams() {
+        // the files are read in the process
+        let _apart = crate::apart::Apart::on();
         let dir = std::env::temp_dir().join(format!("nex-convert-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
@@ -589,7 +603,7 @@ mod tests {
             let out = dir.join(format!("out.{}", format.extension()));
             let (_, warnings) = write(&doc, format, &images, "x", &out).unwrap();
             assert!(warnings.is_empty(), "{format:?}: {warnings:?}");
-            let import = read(&out.display().to_string(), &std::fs::read(&out).unwrap()).unwrap();
+            let import = read(&out.display().to_string(), std::fs::read(&out).unwrap()).unwrap();
             let md = dir.join(format!("my {}.md", format.extension()));
             for turn in ["", "-2"] {
                 assert_eq!(save_import(&import, &md).unwrap(), 1, "{format:?}");
