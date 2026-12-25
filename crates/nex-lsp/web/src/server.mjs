@@ -130,7 +130,7 @@ export function serve(create, port = globalThis) {
     }
     if (method === "shutdown") return null;
     const handler = requests.get(method);
-    if (!handler) {
+    if (typeof handler !== "function") {
       throw Object.assign(new Error(`${method} is not supported`), { code: METHOD_NOT_FOUND });
     }
     // let the changes and cancellations already on their way arrive first
@@ -154,7 +154,8 @@ export function serve(create, port = globalThis) {
       return;
     }
     if (id === undefined || id === null) {
-      notifications.get(method)?.(params ?? {});
+      const notified = notifications.get(method);
+      if (typeof notified === "function") notified(params ?? {});
       return;
     }
     answer(id, method, params ?? {}).then(
