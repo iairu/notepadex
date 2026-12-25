@@ -1,7 +1,7 @@
 title: Privacy policy
 summary: What NotepadEX and notepadex.com send over the internet, when, and to whom. There is no account, no telemetry and no advertising.
 seotitle: NotepadEX privacy policy
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 <h1 class="title">Privacy policy</h1>
 <p>NotepadEX does not collect data about you. It has no account, no telemetry and no advertising, and the project runs no server that receives your documents. Your files, settings and crash reports stay on your computer unless you use a feature that sends them somewhere.</p>
@@ -15,6 +15,7 @@ updated: 2026-12-24
   <li><b>AI.</b> The agent, inline edits, completions and search by meaning send your prompts and the text they need, which can include parts of your files, to the model you choose. With Ollama on your own computer, that text stays there. With a hosted model, such as those of <a href="https://www.anthropic.com/legal/privacy">Anthropic</a>, <a href="https://openai.com/policies/privacy-policy/">OpenAI</a> or <a href="https://openrouter.ai/privacy">OpenRouter</a>, it goes to that provider. Nothing is sent before you set a model up.</li>
   <li><b>Cloud sync.</b> What you choose to sync goes to your own <a href="https://www.dropbox.com/privacy">Dropbox</a>, <a href="https://policies.google.com/privacy">Google Drive</a> or <a href="https://privacy.microsoft.com/privacystatement">OneDrive</a>.</li>
   <li><b>Collaboration.</b> Documents, voice and terminals that you share go to the people you invite, encrypted from end to end. If you use a relay, it passes the data on and cannot read it.</li>
+  <li><b>Search on Internet</b> opens your browser with the text you selected, at the search engine you chose.</li>
   <li><b>Git, GitHub, GitLab, databases, SSH, the HTTP client and webhooks</b> connect to the servers you name.</li>
   <li><b>Downloads.</b> Language servers, extensions, plugins, spelling dictionaries, and the models for dictation, for reading text in pictures and for the built-in AI come from their publishers, such as GitHub, npm, Zed, jsDelivr or Hugging Face.</li>
   <li><b>Pictures from the web</b> in your notes are loaded only after you allow it.</li>
@@ -24,8 +25,17 @@ updated: 2026-12-24
 <h2 class="heading" id="crashes">Crash reports</h2>
 <p>When a part of NotepadEX fails or its window hangs, it writes a report to the settings folder on your computer. It is never sent. You can look at it, and attach it to a GitHub issue yourself.</p>
 
+<h2 class="heading" id="community">When you take part in the project</h2>
+<p>NotepadEX is developed in public on GitHub. You need no account to use the program, but you need one there to report a bug or send a change. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a> applies.</p>
+<ul>
+  <li><b>Issues, discussions and pull requests</b> are public, with your GitHub name and everything you attach. Look through crash reports, debug information, screenshots and sample files first: they can contain folder names, your user name or private text.</li>
+  <li><b>Commits</b> carry the name and email address set in your Git. Once a change is merged, they stay in the public history and in every copy of it, and cannot really be taken back. To keep your address private, use the <a href="https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address">no-reply address</a> that GitHub gives you.</li>
+  <li><b>Security reports</b> sent through the <a href="{{repo}}/security/policy">security policy</a> are private between you and the maintainer. A published advisory thanks you by name, unless you would rather not be named.</li>
+</ul>
+<p>The project uses this only to work on NotepadEX, and does not sell it or build profiles from it. You can edit or delete your own comments on GitHub, or ask for an issue to be removed. The <a href="/terms/#contribute">terms of service</a> say which license your contribution gets.</p>
+
 <h2 class="heading" id="website">This website and the web app</h2>
-<p>notepadex.com has no analytics and no advertising. It remembers the day or night theme you choose, in your browser. The site is hosted by <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, which processes technical data such as IP addresses to deliver it. The web app runs in your browser and keeps your documents and settings in the browser's storage.</p>
+<p>notepadex.com has no analytics and no advertising. It sets no cookies. It remembers the day or night theme you choose, and in the documentation your system, in your browser only. The site is hosted by <a href="https://vercel.com/legal/privacy-policy">Vercel</a>, which processes technical data such as IP addresses to deliver it. The web app runs in your browser and keeps your documents and settings in the browser's storage.</p>
 
 <h2 class="heading" id="remove">Remove your data</h2>
 <p>Uninstall NotepadEX, then delete its settings folder. <a href="/docs/getting-started/install/">Install NotepadEX</a> says how, and where the folder is on each system. For data in a service you connected, use that service.</p>

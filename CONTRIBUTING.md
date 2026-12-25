@@ -19,3 +19,13 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D clippy::suspicious -D unused_must_use -D unconditional_recursion
 cargo test --workspace --all-targets
 ```
+
+Leave passwords, keys and private files out of your commits. GitHub stops a push with a key it recognizes; if one gets through anyway, make the key invalid first, then tell us [privately](SECURITY.md). A vulnerability is also reported there, and not in a pull request.
+
+## The license of your contribution
+
+You keep the copyright of what you send, and there is no agreement to sign. By sending a change you agree that it gets the license of the files it belongs to: the [GNU GPL, version 3 or later](LICENSE), or the [MIT license](crates/nex-plugin/LICENSE) for the plugin SDK (`crates/nex-plugin` and `crates/nex-plugin-api`).
+
+Send only what you may share under that license. If your change contains work of others, name the source and its license in the pull request, and add their notice to [docs/CREDITS.md](docs/CREDITS.md).
+
+The [terms of service](https://www.notepadex.com/terms/) say the same in more words, the [privacy policy](https://www.notepadex.com/privacy/) says what becomes public when you contribute, and the [Code of Conduct](CODE_OF_CONDUCT.md) applies to everybody.

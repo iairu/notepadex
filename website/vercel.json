@@ -22,6 +22,8 @@
     { "source": "/help/", "destination": "/docs/", "permanent": false },
     { "source": "/help/:path+/", "destination": "/docs/:path+/", "permanent": false },
     { "source": "/support/", "destination": "/online-help/", "permanent": false },
+    { "source": "/terms-of-service/", "destination": "/terms/", "permanent": true },
+    { "source": "/privacy-policy/", "destination": "/privacy/", "permanent": true },
     { "source": "/feedback/", "destination": "https://github.com/iairu/notepadex/issues/new?template=feedback.yml", "permanent": false }
   ],
   "headers": [
