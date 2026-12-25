@@ -850,7 +850,7 @@ fn read_scenarios(app: &mut App) {
                 .get(&root)
                 .and_then(|files| files.iter().find(|(p, _)| *p == path))
                 .map(|(_, text)| text.clone()),
-            None => std::fs::read_to_string(&path).ok(),
+            None => crate::drives::read_to_string(&path),
         };
         let Some(text) = text else {
             continue;
@@ -959,6 +959,9 @@ fn edit_scenarios(app: &mut App, ctx: &egui::Context) {
         None => crate::app::config_dir().join("debug.json"),
     };
     let there = nex_core::ssh::locate(&path);
+    if there.is_none() && crate::drives::refuses(app, &path) {
+        return;
+    }
     if there.is_some() || !path.exists() {
         let adapter = adapters(app)
             .first()
@@ -1435,7 +1438,7 @@ fn reveal(app: &mut App, path: &Path, line: usize) {
     let known = |t: &crate::app::Tab| t.doc.path.as_deref() == Some(path);
     // a file of a server is fetched
     let there = nex_core::ssh::locate(path).is_some();
-    if !app.tabs.iter().any(known) && !there && !path.is_file() {
+    if !app.tabs.iter().any(known) && !there && crate::drives::is_file(path) != Some(true) {
         return;
     }
     app.open_path_then(path, move |app| {

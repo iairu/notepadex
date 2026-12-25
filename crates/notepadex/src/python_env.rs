@@ -125,11 +125,13 @@ impl PythonEnvs {
     /// linked.
     fn envs(&mut self, root: &Path) -> Vec<PythonEnv> {
         self.load();
-        let found = self
-            .detected
-            .entry(root.to_path_buf())
-            .or_insert_with(|| python::detect(root));
-        let mut all = found.clone();
+        if !self.detected.contains_key(root) {
+            let dir = root.to_path_buf();
+            if let Some(found) = crate::drives::ask(root, move || python::detect(&dir)) {
+                self.detected.insert(root.to_path_buf(), found);
+            }
+        }
+        let mut all = self.detected.get(root).cloned().unwrap_or_default();
         for l in &self.linked {
             if !all.iter().any(|e| e.place() == l.place()) {
                 all.push(l.clone());
@@ -248,19 +250,22 @@ fn project_of(app: &mut App, path: &Path) -> Option<PathBuf> {
         return Some(r.clone());
     }
     let known = crate::tasks::known_root(app, path);
-    // an opened folder is where it ends, also when the file is right in it
-    let highest = match &known {
-        Some(k) => Some(k.clone()),
-        None => highest(path),
-    };
-    let top = known
-        .or_else(|| crate::tasks::find_root(path))
-        .unwrap_or_else(|| parent.clone());
     app.python_env.load();
-    let chosen = &app.python_env.chosen;
-    let root = project_folder(&parent, &top, highest.as_deref(), |d| {
-        chosen.contains_key(d)
-    });
+    let chosen: Vec<PathBuf> = app.python_env.chosen.keys().cloned().collect();
+    let (file, dir) = (path.to_path_buf(), parent.clone());
+    let root = crate::drives::ask(path, move || {
+        // an opened folder is where it ends, also when the file is right in it
+        let highest = match &known {
+            Some(k) => Some(k.clone()),
+            None => highest(&file),
+        };
+        let top = known
+            .or_else(|| crate::tasks::find_root(&file))
+            .unwrap_or_else(|| dir.clone());
+        project_folder(&dir, &top, highest.as_deref(), |d| {
+            chosen.iter().any(|c| c == d)
+        })
+    })?;
     app.python_env.roots.insert(parent, root.clone());
     Some(root)
 }

@@ -179,25 +179,26 @@ pub fn decode(bytes: &[u8], format: &str) -> Result<(egui::ColorImage, bool), St
 }
 
 /// The file's bytes: from disk on the desktop, from the document in the
-/// web app.
-pub fn bytes_of(app: &App, index: usize) -> Result<Vec<u8>, String> {
+/// web app. Read on any thread, as the file can be on a slow drive.
+pub fn source(
+    app: &App,
+    index: usize,
+) -> impl FnOnce() -> Result<Vec<u8>, String> + Send + 'static {
     let doc = &app.tabs[index].doc;
-    #[cfg(not(target_arch = "wasm32"))]
-    if let Some(p) = &doc.path {
-        if let Ok(b) = std::fs::read(p) {
-            return Ok(b);
-        }
+    let (path, text, encoding) = (doc.path.clone(), doc.frozen_text(), doc.encoding);
+    move || {
+        #[cfg(test)]
+        path.iter().for_each(|p| crate::opening::tests::be_slow(p));
+        let on_disk = path.filter(|_| !crate::platform::IS_WEB);
+        let read = on_disk.and_then(|p| std::fs::read(p).ok());
+        Ok(read.unwrap_or_else(|| nex_core::encode(&text.into_text(), encoding)))
     }
-    Ok(doc.to_bytes())
 }
 
 /// How long the window waits for a picture before it says that it is being
 /// read.
 #[cfg(not(target_arch = "wasm32"))]
-const PATIENCE: std::time::Duration = match cfg!(test) {
-    true => std::time::Duration::from_secs(60),
-    false => std::time::Duration::from_millis(150),
-};
+const PATIENCE: std::time::Duration = std::time::Duration::from_millis(150);
 
 /// Picture of tab `index`, decoded again when the file changed: at once, or
 /// on a thread when it takes longer.
@@ -212,9 +213,9 @@ fn ensure(app: &mut App, ctx: &egui::Context, index: usize) {
     let new = known.is_none_or(|c| c.revision != rev);
     if new {
         let (send, read) = std::sync::mpsc::channel();
-        let bytes = bytes_of(app, index);
+        let bytes = source(app, index);
         let work = move || {
-            let _ = send.send(bytes.and_then(|bytes| {
+            let _ = send.send(bytes().and_then(|bytes| {
                 let (image, animated) = decode(&bytes, format)?;
                 Ok((image, bytes.len(), animated))
             }));
@@ -235,10 +236,12 @@ fn ensure(app: &mut App, ctx: &egui::Context, index: usize) {
         };
         app.images.coming.insert(id, coming);
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    let patience = app.opening.patience(PATIENCE);
     let read = &app.images.coming[&id].read;
     #[cfg(not(target_arch = "wasm32"))]
     let read = match new {
-        true => read.recv_timeout(PATIENCE).ok(),
+        true => read.recv_timeout(patience).ok(),
         false => read.try_recv().ok(),
     };
     #[cfg(target_arch = "wasm32")]

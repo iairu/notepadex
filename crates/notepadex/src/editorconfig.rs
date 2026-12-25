@@ -30,7 +30,12 @@ impl Cache {
         if let Some(c) = self.files.borrow().get(path) {
             return c.clone();
         }
-        let config = Rc::new(EditorConfig::for_path(path));
+        let file = path.to_path_buf();
+        let Some(config) = crate::drives::ask(path, move || EditorConfig::for_path(&file)) else {
+            // (looked for again once the drive answers)
+            return Rc::default();
+        };
+        let config = Rc::new(config);
         self.files
             .borrow_mut()
             .insert(path.to_path_buf(), config.clone());

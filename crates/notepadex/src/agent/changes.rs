@@ -126,7 +126,7 @@ pub(super) fn before_file(app: &App, path: &Path) -> Option<Before> {
             tab: None,
             path: Some(path.to_path_buf()),
             kept: Checkpoint::default(),
-            text: match nex_core::fs::exists(path) {
+            text: match crate::drives::exists(path)? {
                 true => plain(&tools::read_text(app, path).ok()?),
                 false => String::new(),
             },

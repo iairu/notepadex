@@ -857,3 +857,21 @@ fn a_part_in_another_language_is_coloured_when_its_grammar_has_loaded() {
     let js = registry.builtin("javascript").unwrap();
     assert!(js.outline.get().is_some() && js.runnables.get().is_some());
 }
+
+#[test]
+fn a_tree_weighs_many_times_its_text() {
+    let mut reg = Registry::new();
+    let mut weight = |name: &str, text: String| {
+        let config = reg.builtin(name).unwrap();
+        let mut doc = DocSyntax::new(&mut reg, config);
+        let len = text.len();
+        doc.set_text(text);
+        doc.weight() / len
+    };
+    // (what was measured, and the text)
+    let rust = weight("rust", "fn a(b: u32) -> u32 { b + 1 }\n".repeat(500));
+    assert!((30..90).contains(&rust), "{rust}");
+    let markdown = weight("markdown", "# A\n\nSome text of it\n\n".repeat(500));
+    assert!((40..160).contains(&markdown), "{markdown}");
+    assert!(weight("json", format!("\"{}\"", "a".repeat(10_000))) < 5);
+}

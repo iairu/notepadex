@@ -1812,6 +1812,10 @@ fn run_tool(app: &mut App, ctx: &egui::Context, i: usize) {
 
 /// Runs one of the agent's own tools.
 fn run_now(app: &mut App, ctx: &egui::Context, name: &str, args: &Value) -> CallState {
+    // (it may have waited for the user since it was asked for)
+    if let Err(e) = tools::drives_answer(app, name, args) {
+        return CallState::Failed(e);
+    }
     let mut before = None;
     if tools::writes(name) {
         keep_before(app, name, args);
@@ -1913,6 +1917,12 @@ fn finish(app: &mut App, ctx: &egui::Context, s: Stream) {
             a.settings.profile.allows(&c.name)
         };
         let own = !a.thread.trees.is_empty();
+        if allowed && !a.context.has(&c.name) {
+            if let Err(e) = tools::drives_answer(app, &c.name, &c.args) {
+                app.agent.thread.calls[i].state = CallState::Failed(e);
+                continue;
+            }
+        }
         // (an MCP server's tools have their own arguments)
         let reach = if !allowed || a.context.has(&c.name) {
             Vec::new()
@@ -2177,7 +2187,8 @@ fn call_title(app: &App, c: &Call) -> String {
         "write_file" => {
             let roots = tools::roots(app);
             let exists = tools::resolve(&roots, s("path")).is_ok_and(|p| {
-                !reach::far(roots.iter().map(|r| r.as_path()), &p) && fs::exists(&p)
+                !reach::far(roots.iter().map(|r| r.as_path()), &p)
+                    && crate::drives::exists(&p) == Some(true)
             });
             if exists {
                 format!("Overwrite {first}")
@@ -2350,7 +2361,7 @@ fn call_preview(roots: &[std::path::PathBuf], ui: &mut Ui, i: usize, c: &Call) {
             let old = tools::resolve(roots, &s("path"))
                 .ok()
                 .filter(|p| !reach::far(roots.iter().map(|r| r.as_path()), p))
-                .and_then(|p| fs::read_to_string(&p).ok());
+                .and_then(|p| crate::drives::read_to_string(&p));
             match old {
                 Some(old) => diff_ui(
                     ui,

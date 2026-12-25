@@ -11,6 +11,7 @@ use crate::toolchain::{self, Lang};
 use crate::uri::{path_from_uri, path_to_uri};
 use nex_core::Language;
 use serde_json::{json, Value};
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 #[cfg(not(target_arch = "wasm32"))]
@@ -303,6 +304,40 @@ impl std::fmt::Debug for Text {
     }
 }
 
+/// The text the servers have of a document.
+enum Held {
+    Awake(String),
+    /// Packed (LZ4), see [`Command::Rest`].
+    Packed(Vec<u8>),
+}
+
+impl Held {
+    fn get(&self) -> Cow<'_, str> {
+        match self {
+            Held::Awake(text) => Cow::Borrowed(text),
+            Held::Packed(p) => Cow::Owned(unpack(p)),
+        }
+    }
+
+    fn into_text(self) -> String {
+        match self {
+            Held::Awake(text) => text,
+            Held::Packed(p) => unpack(&p),
+        }
+    }
+
+    fn rest(&mut self) {
+        if let Held::Awake(text) = self {
+            *self = Held::Packed(lz4_flex::compress_prepend_size(text.as_bytes()));
+        }
+    }
+}
+
+fn unpack(packed: &[u8]) -> String {
+    let text = lz4_flex::decompress_size_prepended(packed).expect("packed by Held::rest");
+    String::from_utf8(text).expect("packed from a str")
+}
+
 #[derive(Debug)]
 pub enum Command {
     /// What the user said to [`Event::AskInstall`].
@@ -321,6 +356,10 @@ pub enum Command {
         text: Text,
     },
     Saved {
+        doc: DocId,
+    },
+    /// Nobody looks at the document: its text is packed until it is needed.
+    Rest {
         doc: DocId,
     },
     Close {
@@ -623,7 +662,7 @@ struct Doc {
     path: PathBuf,
     uri: String,
     language: &'static Language,
-    text: String,
+    text: Held,
     version: i32,
     /// Connection ids of its servers, the main one first.
     servers: Vec<u64>,
@@ -1312,7 +1351,7 @@ impl Worker {
                         uri: crate::web::uri_for(doc, &path),
                         path,
                         language,
-                        text: text.make(),
+                        text: Held::Awake(text.make()),
                         version: 0,
                         servers: Vec::new(),
                         diagnostics: HashMap::new(),
@@ -1327,12 +1366,15 @@ impl Worker {
                     return;
                 };
                 let text = text.make();
-                if d.text == text {
+                let old = std::mem::replace(&mut d.text, Held::Awake(String::new())).into_text();
+                if old == text {
+                    d.text = Held::Awake(old);
                     return;
                 }
-                let old = std::mem::replace(&mut d.text, text);
+                d.text = Held::Awake(text);
                 d.version += 1;
                 let d = &self.docs[&doc];
+                let text = d.text.get();
                 let mut incremental = None;
                 for conn in d.servers.clone() {
                     let Some(s) = self.servers.get(&conn) else {
@@ -1344,9 +1386,9 @@ impl Worker {
                     let change = match sync_kind(&s.capabilities) {
                         0 => continue,
                         2 => incremental
-                            .get_or_insert_with(|| incremental_change(&old, &d.text))
+                            .get_or_insert_with(|| incremental_change(&old, &text))
                             .clone(),
-                        _ => json!({"text": d.text}),
+                        _ => json!({"text": text}),
                     };
                     let _ = s.conn.notify(
                         "textDocument/didChange",
@@ -1357,6 +1399,11 @@ impl Worker {
                     );
                 }
                 self.later.pull(doc);
+            }
+            Command::Rest { doc } => {
+                if let Some(d) = self.docs.get_mut(&doc) {
+                    d.text.rest();
+                }
             }
             Command::Saved { doc } => {
                 let Some(d) = self.docs.get(&doc) else { return };
@@ -1370,7 +1417,7 @@ impl Worker {
                     let save = &s.capabilities["textDocumentSync"]["save"];
                     let mut params = json!({"textDocument": {"uri": d.uri}});
                     if save["includeText"].as_bool() == Some(true) {
-                        params["text"] = json!(d.text);
+                        params["text"] = json!(d.text.get());
                     }
                     let _ = s.conn.notify("textDocument/didSave", params);
                 }
@@ -2685,7 +2732,7 @@ impl Worker {
                 "uri": d.uri,
                 "languageId": servers::language_id(d.language, Some(&d.path)),
                 "version": d.version,
-                "text": d.text,
+                "text": d.text.get(),
             }}),
         );
         s.opened.insert(doc);

@@ -175,6 +175,31 @@ fn plain(path: PathBuf) -> PathBuf {
 /// How `folder` is kept: where it really is, whatever links lead there. One
 /// on a server is named with the server.
 pub(crate) fn real(folder: &Path) -> PathBuf {
+    real_now(folder).unwrap_or_else(|| plain(folder.to_path_buf()))
+}
+
+/// The same, as it was last while its drive does not answer. None when it
+/// never did.
+fn real_now(folder: &Path) -> Option<PathBuf> {
+    #[cfg(not(target_arch = "wasm32"))]
+    static LAST: Mutex<BTreeMap<PathBuf, PathBuf>> = Mutex::new(BTreeMap::new());
+    let asked = folder.to_path_buf();
+    let now = crate::drives::ask(folder, move || look_up(&asked));
+    #[cfg(not(target_arch = "wasm32"))]
+    if crate::drives::is_elsewhere(folder) {
+        let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
+        return match now {
+            Some(real) => {
+                last.insert(folder.to_path_buf(), real.clone());
+                Some(real)
+            }
+            None => last.get(folder).cloned(),
+        };
+    }
+    now
+}
+
+fn look_up(folder: &Path) -> PathBuf {
     if let Some((server, path)) = nex_core::ssh::locate(folder) {
         let path = lexical(Path::new(&path));
         return PathBuf::from(server.url(&path.to_string_lossy().replace('\\', "/")));
@@ -205,7 +230,8 @@ pub fn is_trusted(folder: &Path) -> bool {
     if nex_core::ssh::locate(folder).is_some_and(|(s, _)| s.is_container()) {
         return true;
     }
-    decision(&store().answers, &real(folder)) == Some(true)
+    // (a folder that cannot be looked at now is not trusted)
+    real_now(folder).is_some_and(|f| decision(&store().answers, &f) == Some(true))
 }
 
 /// Whether `inner` (a Python environment, say) came with the project that
@@ -215,7 +241,11 @@ pub fn held_with(app: &App, dir: &Path, inner: &Path) -> bool {
         return false;
     }
     let folder = folder_of(app, dir);
-    inner.starts_with(&folder) || real(inner).starts_with(real(&folder))
+    inner.starts_with(&folder)
+        || match (real_now(inner), real_now(&folder)) {
+            (Some(inner), Some(folder)) => inner.starts_with(folder),
+            _ => true,
+        }
 }
 
 // ----- asking ----------------------------------------------------------------
@@ -337,13 +367,16 @@ pub fn status_text(app: &mut App) -> Option<&'static str> {
     let show = match &app.trust.status {
         Some((o, show)) if *o == of => *show,
         _ => {
-            let show = active_folder(app).is_some_and(|f| {
-                let key = real(&f);
-                !is_trusted(&f)
+            let folder = active_folder(app);
+            let show = folder.as_ref().is_some_and(|f| {
+                let key = real(f);
+                !is_trusted(f)
                     && (app.trust.held.contains_key(&key)
                         || decision(&store().answers, &key) == Some(false))
             });
-            app.trust.status = Some((of, show));
+            if !folder.is_some_and(|f| crate::drives::is_silent(&f)) {
+                app.trust.status = Some((of, show));
+            }
             show
         }
     };
@@ -384,6 +417,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             continue;
         }
         let folder = folder_of(app, &a.folder);
+        if crate::drives::is_silent(&folder) {
+            // (which folder it is, is known once its drive answers)
+            push(&a.folder, &a.what, a.insist);
+            continue;
+        }
         let key = real(&folder);
         let decided = decision(&store().answers, &key).is_some();
         let t = &mut app.trust;

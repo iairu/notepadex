@@ -281,6 +281,63 @@ fn over_the_limit_the_oldest_go_first() {
     });
 }
 
+/// A syntax tree counts as what it is, many times its text. The servers'
+/// text of a tab that is freed is packed, until the tab is edited.
+#[test]
+fn trees_and_the_servers_texts_count() {
+    isolated("sleep::trees_and_the_servers_texts_count", || {
+        let files: Vec<PathBuf> = (0..3).map(|n| work_dir().join(format!("{n}.rs"))).collect();
+        for (n, f) in files.iter().enumerate() {
+            std::fs::write(f, text(n)).unwrap();
+        }
+        let len = text(0).len();
+        let mut ui = Ui::sized(false, &files, egui::vec2(1000.0, 700.0));
+        ui.app().sleep.after = Some(1e9);
+        ui.app().sleep.limit = Some(1 << 40);
+        let id = ui.app().tabs[0].id;
+        for i in 0..3 {
+            ui.app().activate(i);
+            ui.settle();
+        }
+        wait(&mut ui, "the tree", |ui| {
+            ui.app().syntax.weight(id, len) > 15 * len
+        });
+        wait(&mut ui, "the servers' text", |ui| {
+            crate::lsp::weight(ui.app(), id) == len
+        });
+        ui.app().sleep.limit = Some(1);
+        until(&mut ui, &[true, false, false]);
+        assert_eq!(ui.app().syntax.weight(id, len), 0);
+        assert_eq!(crate::lsp::weight(ui.app(), id), 0);
+        ui.app().sleep.limit = Some(1 << 40);
+        ui.app().activate(0);
+        ui.settle();
+        assert_eq!(crate::lsp::weight(ui.app(), id), 0, "looking needs no text");
+        ui.type_text("x");
+        wait(&mut ui, "the servers' text again", |ui| {
+            crate::lsp::weight(ui.app(), id) == len + 1
+        });
+    });
+}
+
+/// Freed memory is given back in a pause, once.
+#[test]
+fn freed_memory_is_given_back_in_a_pause() {
+    isolated("sleep::freed_memory_is_given_back_in_a_pause", || {
+        let mut ui = Ui::sized(false, &[], egui::vec2(1000.0, 700.0));
+        ui.settle();
+        ui.type_text("x");
+        assert!(ui.app().sleep.owes());
+        wait(&mut ui, "a pause", |ui| !ui.app().sleep.owes());
+        for _ in 0..30 {
+            ui.frame();
+        }
+        assert!(!ui.app().sleep.owes(), "nothing was done since");
+        ui.type_text("y");
+        assert!(ui.app().sleep.owes());
+    });
+}
+
 /// How much memory it saves: `cargo test --release -p notepadex --
 /// --ignored --nocapture memory_of_unused_tabs`.
 #[cfg(target_os = "linux")]

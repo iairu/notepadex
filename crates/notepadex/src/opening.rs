@@ -1008,6 +1008,10 @@ pub mod tests {
         FAST.notify_all();
     }
 
+    pub fn slow_dir() -> Option<PathBuf> {
+        SLOW.lock().unwrap().clone()
+    }
+
     /// Whether there is such a folder: the window then waits no longer than
     /// it does for the user.
     pub fn is_slow() -> bool {

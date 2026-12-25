@@ -11,12 +11,12 @@ fn current(app: &App) -> Option<&Tab> {
 }
 
 /// The document's file exists. A file on a server or a network share is
-/// taken to exist: asking could block the menu.
+/// taken to exist, and so is one on a drive that does not answer.
 fn has_file(tab: &Tab) -> bool {
     tab.doc.path.as_ref().is_some_and(|p| {
         nex_core::ssh::locate(p).is_some()
             || crate::netpath::is_unc_path(&p.to_string_lossy())
-            || p.exists()
+            || crate::drives::facts(p).is_none_or(|f| f.exists)
     })
 }
 
@@ -57,7 +57,7 @@ pub fn checked(app: &App, id: i32) -> Option<bool> {
             return Some(tab.doc.path.as_ref().is_some_and(|p| {
                 nex_core::ssh::locate(p).is_none()
                     && !crate::netpath::is_unc_path(&p.to_string_lossy())
-                    && std::fs::metadata(p).is_ok_and(|m| m.permissions().readonly())
+                    && crate::drives::facts(p).is_some_and(|f| f.read_only)
             }))
         }
         _ => return None,

@@ -16,6 +16,7 @@
 //! - `closing` closes the window with something to store, to save or to ask.
 //! - `csv_table` edits a CSV file as a spreadsheet.
 //! - `database` changes the rows of a table in the Database panel.
+//! - `dead_drive` uses the menus while the drive of the files does not answer.
 //! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
 //! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
@@ -102,6 +103,8 @@ mod connections;
 mod copilot;
 mod csv_table;
 mod database;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod dead_drive;
 mod debugger;
 mod diagram;
 mod dialogs;
