@@ -11,4 +11,4 @@ nex-core = { path = "../nex-core" }
 # Filters and highlight rules.
 fancy-regex = "0.22"
 # Rotated logs that were compressed (app.log.2.gz).
-miniz_oxide = "0.8"
+miniz_oxide = "0.9"

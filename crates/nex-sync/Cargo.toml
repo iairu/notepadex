@@ -9,7 +9,7 @@ license.workspace = true
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.11"
-base64 = "0.22"
+base64 = "0.23"
 # End-to-end encryption: the key is locked with the password in the age
 # format (nex_core::age); the rest is what nex-core uses for it as well.
 nex-core = { path = "../nex-core" }
