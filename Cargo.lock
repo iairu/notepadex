@@ -2843,6 +2843,7 @@ dependencies = [
  "cfg-if",
  "cpufeatures 0.3.2",
  "curve25519-dalek-derive",
+ "digest 0.11.3",
  "fiat-crypto",
  "rustc_version",
  "subtle",
@@ -3226,6 +3227,28 @@ checksum = "ad0cd7b06ea90f9f9dc0170e86e3965fbef8361954f934dd1eefb0d966e75da5"
 dependencies = [
  "bytemuck",
  "emath",
+]
+
+[[package]]
+name = "ed25519"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "29fcf32e6c73d1079f83ab4d782de2d81620346a5f38c6237a86a22f8368980a"
+dependencies = [
+ "signature",
+]
+
+[[package]]
+name = "ed25519-dalek"
+version = "3.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6ebaa1a2bf1290ab3bfe5a7b771d050ebffab2711c19a81691c683a5144a25de"
+dependencies = [
+ "curve25519-dalek",
+ "ed25519",
+ "sha2 0.11.3",
+ "subtle",
+ "zeroize",
 ]
 
 [[package]]
@@ -6940,6 +6963,7 @@ name = "nex-collab"
 version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
+ "ed25519-dalek",
  "futures-channel",
  "futures-util",
  "getrandom 0.4.4",
@@ -6956,6 +6980,7 @@ dependencies = [
  "rustls",
  "rustls-native-certs 0.8.5",
  "serde",
+ "serde_json",
  "sha2 0.11.3",
  "similar",
  "snow",

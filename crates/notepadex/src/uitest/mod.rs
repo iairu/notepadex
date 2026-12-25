@@ -89,6 +89,7 @@ mod graph;
 mod help;
 #[cfg(unix)]
 mod helpers;
+mod huge_edits;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;

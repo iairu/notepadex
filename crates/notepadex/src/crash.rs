@@ -248,6 +248,7 @@ fn restart(app: &mut App, rescue: bool) -> ! {
     if rescue {
         let _ = guarded("rescue", || rescue_unsaved(app));
     }
+    let _ = guarded("huge files", || crate::huge_view::kept::flush(app));
     report::ended();
     // one that fails right away would do so forever
     if crate::startup::uptime() > Duration::from_secs(20) {
