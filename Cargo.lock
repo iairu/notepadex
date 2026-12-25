@@ -7222,7 +7222,7 @@ name = "nex-index"
 version = "0.6.0"
 dependencies = [
  "crc32fast",
- "fancy-regex 0.21.0",
+ "fancy-regex 0.22.0",
  "regex-syntax",
 ]
 
@@ -7311,7 +7311,7 @@ dependencies = [
  "pdb-addr2line",
  "serde",
  "serde_json",
- "windows-sys 0.61.2",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
