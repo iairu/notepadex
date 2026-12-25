@@ -1,12 +1,14 @@
 //! Tries the fence on this computer with real programs, each without it and
 //! inside it: `cargo run -p nex-fence --example check`. The workflow
-//! "Language servers" runs it with "fence". On Windows it needs an
+//! "NotepadEX" (ci.yml) runs it before a release. On Windows it needs an
 //! administrator: it adds the account and removes it again.
 //!
 //! It makes `nex-fence-check` in the home folder and removes it again.
 
 use nex_fence::{Kind, Needs, Settings, Setup};
+use std::cell::RefCell;
 use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{TcpListener, TcpStream, UdpSocket};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc::channel;
@@ -66,6 +68,24 @@ fn probe(base: &Path, again: bool) {
             !out.contains("read secret=false"),
         );
     }
+}
+
+/// What a program limited to some sites tries that does not use the proxy.
+/// `there` is a server outside the fence.
+fn direct(there: &str) {
+    let say = |name: &str, ok: bool| println!("{name}={ok}");
+    let to = |a: &str| TcpStream::connect_timeout(&a.parse().unwrap(), Duration::from_secs(5));
+    say("reach the internet", to("1.1.1.1:443").is_ok());
+    let ask = || -> std::io::Result<usize> {
+        let s = UdpSocket::bind("0.0.0.0:0")?;
+        s.set_read_timeout(Some(Duration::from_secs(3)))?;
+        // the address of example.com, from a name server
+        let q = b"\x12\x34\x01\0\0\x01\0\0\0\0\0\0\x07example\x03com\0\0\x01\0\x01";
+        s.send_to(q, "1.1.1.1:53")?;
+        s.recv(&mut [0; 512])
+    };
+    say("ask a name server", ask().is_ok());
+    say("reach this computer", to(there).is_ok());
 }
 
 /// Collects a program's output, and ends it when it takes too long.
@@ -190,6 +210,9 @@ fn main() {
     if args.first().is_some_and(|a| a == "probe") {
         return probe(Path::new(&args[1]), args.len() < 3);
     }
+    if args.first().is_some_and(|a| a == "direct") {
+        return direct(&args[1]);
+    }
     if args.first().is_some_and(|a| a == "exists") {
         std::process::exit(i32::from(std::fs::read(&args[1]).is_err()));
     }
@@ -224,6 +247,7 @@ fn main() {
         data: base.join("fence"),
         // this program itself
         read: vec![std::env::current_exe().unwrap().parent().unwrap().into()],
+        log: Some(base.join("connections.jsonl")),
     });
     #[cfg(windows)]
     {
@@ -231,6 +255,8 @@ fn main() {
         let _ = std::fs::create_dir(SHARED);
     }
     println!("system: {:?}", nex_fence::support());
+    println!("sites: {:?}", nex_fence::sites_support());
+    let only: RefCell<Option<Vec<String>>> = RefCell::new(None);
     let other = base.join("other");
     std::fs::create_dir_all(&other).unwrap();
     std::fs::write(other.join("b.txt"), "b").unwrap();
@@ -242,6 +268,9 @@ fn main() {
      -> Result<Child, String> {
         nex_fence::set(Settings {
             fenced: fenced.then_some(Kind::Agent).into_iter().collect(),
+            sites: (only.borrow().iter())
+                .map(|s| (nex_fence::key(Kind::Agent, id), s.clone()))
+                .collect(),
             ..Default::default()
         });
         let needs = Needs {
@@ -334,6 +363,63 @@ fn main() {
             }
         }
     }
+
+    // limited to some sites
+    let server = TcpListener::bind("127.0.0.1:0").unwrap();
+    let there = server.local_addr().unwrap().to_string();
+    let fetch = "fetch('https://registry.npmjs.org/itoa').then(a=>console.log(a.status),e=>{console.log(e);process.exit(1)})";
+    let git = ["ls-remote", "https://github.com/dtolnay/itoa", "HEAD"];
+    let tries: [(&str, &str, &[&str], &str); 2] = [
+        ("git", "git", &git, "github.com"),
+        ("Node.js", "node", &["-e", fetch], "registry.npmjs.org"),
+    ];
+    if let Err(e) = nex_fence::sites_support() {
+        println!("WRONG: sites cannot be limited: {e}");
+        failed += 1;
+    } else {
+        for (limit, names) in [
+            (None, ""),
+            (Some(vec![]), "reach the internet, ask a name server"),
+        ] {
+            let limited = limit.is_some();
+            *only.borrow_mut() = limit;
+            let (_, out) = match start(true, "direct", &exe, &["direct", &there]) {
+                Ok(c) => finish(c),
+                Err(e) => (false, e),
+            };
+            println!("--- without the proxy, limited: {limited}\n{out}");
+            for n in names.split(", ").filter(|n| !n.is_empty()) {
+                if !out.contains(&format!("{n}=false")) {
+                    println!("WRONG: {n} should be false");
+                    failed += 1;
+                }
+            }
+        }
+        for (name, program, args, site) in tries {
+            let Some(path) = on_path(program) else {
+                continue;
+            };
+            for (sites, want) in [(vec![site.to_string()], true), (vec![], false)] {
+                *only.borrow_mut() = Some(sites.clone());
+                let (ok, out) = match start(true, name, &path, args) {
+                    Ok(c) => finish(c),
+                    Err(e) => (false, e),
+                };
+                println!("--- {name}, limited to {sites:?}: {ok}");
+                if ok != want {
+                    println!("WRONG: it should be {want}\n{out}");
+                    failed += 1;
+                }
+            }
+        }
+        for c in nex_fence::log() {
+            println!(
+                "{} {}:{} {:?} {:?}",
+                c.name, c.host, c.port, c.outcome, c.traffic
+            );
+        }
+    }
+    *only.borrow_mut() = None;
 
     // more projects than can be open at once (on Windows): the oldest close
     let began = Instant::now();

@@ -72,6 +72,8 @@ mod clones;
 mod collab;
 mod compare;
 mod completion;
+#[cfg(target_os = "linux")]
+mod connections;
 mod copilot;
 mod csv_table;
 mod database;
