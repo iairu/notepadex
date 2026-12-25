@@ -1342,6 +1342,8 @@ mod desktop {
     pub struct Session {
         kernel: Kernel,
         ready: bool,
+        /// It cannot open the user's other files (crate::restricted).
+        restricted: bool,
     }
 
     #[derive(Default)]
@@ -1453,6 +1455,31 @@ mod desktop {
         }
     }
 
+    /// What a kernel of this computer may open for a document in `dir`
+    /// (crate::restricted).
+    fn limits(
+        app: &App,
+        dir: &Path,
+        spec: &KernelSpec,
+    ) -> Result<Option<nex_fence::Limits>, String> {
+        let kernelspec::Launch::Jupyter { argv, env, .. } = &spec.launch else {
+            return crate::restricted::limits_typed(app, dir, &[]);
+        };
+        let env: Vec<_> = env.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+        let limits = crate::restricted::limits_typed(app, dir, &env)?;
+        Ok(limits.map(|mut l| {
+            // The user installed it, unlike a Python environment, which the
+            // project's settings may name.
+            if !spec.is_environment() {
+                let program = argv.first().map(Path::new).filter(|p| p.is_absolute());
+                let places = [spec.dir.as_deref(), program.and_then(Path::parent)];
+                let places = places.into_iter().flatten();
+                (l.tools).extend(places.map(|p| ("PATH".into(), p.to_string_lossy().into())));
+            }
+            l
+        }))
+    }
+
     /// Starts tab `di`'s kernel unless it runs: the one picked for it, else
     /// one where the file is.
     pub fn ensure(app: &mut App, ctx: &egui::Context, di: usize) -> bool {
@@ -1468,32 +1495,53 @@ mod desktop {
         let ctx2 = ctx.clone();
         let wake = Arc::new(move || ctx2.request_repaint());
         let chosen = app.repl.native.chosen.get(&id).cloned();
+        let mut restricted = false;
+        let mut limits = |app: &App, spec: &KernelSpec| -> Result<_, String> {
+            let limits = match &folder {
+                Some(dir) if spec.place == Place::Here => limits(app, dir, spec)?,
+                _ => None,
+            };
+            restricted = limits.is_some();
+            Ok(limits)
+        };
         let kernel = match (chosen, there) {
             (Some(spec), there) => {
                 // the file's folder, when the kernel runs where the file is
                 let cwd = match (&spec.place, there) {
                     (Place::On(s), Some((server, dir))) if *s == server => Some(dir.into()),
-                    (Place::Here, None) => folder,
+                    (Place::Here, None) => folder.clone(),
                     _ => None,
                 };
-                Kernel::start(&spec, cwd.as_deref(), wake)
+                match limits(app, &spec) {
+                    Ok(l) => Kernel::start_within(&spec, cwd.as_deref(), l, wake),
+                    Err(e) => {
+                        app.dialogs.message("REPL", e);
+                        return false;
+                    }
+                }
             }
             (None, Some((server, dir))) => {
                 let (language, named) = wanted(app, di);
                 let dir = Path::new(&dir);
                 Kernel::find(&server, &language, named.as_deref(), Some(dir), wake)
             }
-            (None, None) => match spec_for(app, di) {
-                Ok(spec) => Kernel::start(&spec, folder.as_deref(), wake),
-                Err(e) => {
-                    app.dialogs.message("REPL", e);
-                    return false;
+            (None, None) => {
+                match spec_for(app, di).and_then(|spec| Ok((limits(app, &spec)?, spec))) {
+                    Ok((l, spec)) => Kernel::start_within(&spec, folder.as_deref(), l, wake),
+                    Err(e) => {
+                        app.dialogs.message("REPL", e);
+                        return false;
+                    }
                 }
-            },
+            }
         };
         app.notify(
             ctx,
-            format!("Starting kernel: {}", kernel.spec.display_name),
+            format!(
+                "Starting kernel: {}{}",
+                kernel.spec.display_name,
+                if restricted { " (restricted)" } else { "" }
+            ),
         );
         if kernel.spec.is_environment() && kernel.spec.is_builtin() {
             app.notify(
@@ -1509,6 +1557,7 @@ mod desktop {
             Session {
                 kernel,
                 ready: false,
+                restricted,
             },
         );
         true
@@ -1815,17 +1864,18 @@ mod desktop {
                         }
                     }
                     Event::Died { message } => {
-                        let name = app
-                            .repl
-                            .native
-                            .sessions
-                            .remove(&tab)
-                            .map(|s| s.kernel.spec.display_name.clone());
+                        let session = app.repl.native.sessions.remove(&tab);
+                        let restricted = session.as_ref().is_some_and(|s| s.restricted);
+                        let hint = match restricted {
+                            true => format!("\n\n{}", crate::restricted::HINT),
+                            false => String::new(),
+                        };
+                        let name = session.map(|s| s.kernel.spec.display_name.clone());
                         stopped(app, di, "Kernel died");
                         app.dialogs.message(
                             "REPL",
                             format!(
-                                "{}\n\n{message}",
+                                "{}\n\n{message}{hint}",
                                 name.unwrap_or_else(|| "The kernel".into())
                             ),
                         );

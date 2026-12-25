@@ -790,7 +790,7 @@ pub mod report {
 
     /// The time now (UTC), as "2026-12-22 17:11:36".
     #[cfg(not(target_arch = "wasm32"))]
-    fn time() -> String {
+    pub fn time() -> String {
         let s = crate::file_prefs::stamp(nex_session::now_ms() as i64 / 1000);
         match s.split_once('_') {
             Some((d, t)) if t.len() == 6 => format!("{d} {}:{}:{}", &t[..2], &t[2..4], &t[4..]),

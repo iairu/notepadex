@@ -210,6 +210,10 @@ impl App {
             self.bar.window.open = true;
             return;
         }
+        if crate::snippets::handles(id) {
+            crate::snippets::run(self, id);
+            return;
+        }
         // Undo, Copy, Save... on the other side of a comparison
         if crate::compare::run_beside(self, ctx, id) {
             return;
@@ -358,6 +362,11 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         if id == crate::helpers::CMD_SHOW {
             crate::helpers::run(self);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::live_page::CMD_LIVE_PAGE {
+            crate::live_page::run(self, ctx);
             return;
         }
         if crate::trust::handles(id) {

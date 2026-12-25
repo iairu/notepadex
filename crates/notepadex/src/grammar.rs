@@ -686,6 +686,7 @@ pub fn prepare(
         tab.id,
         doc.revision(),
         doc.lineage(),
+        syntax.trees(tab.id),
         language.name,
         s.comments,
         first,
@@ -787,7 +788,9 @@ fn start_search(app: &mut App, ctx: &egui::Context, forward: bool) {
         return;
     };
     let lines = doc.len_lines();
+    syntax.patient = true;
     let (mut parts, _) = parts_of(syntax, tab.id, language, doc, way, 0, lines);
+    syntax.patient = false;
     parts.sort_by_key(|p| p.1.range());
     let sel = doc.sel;
     // round the text once: from the caret on, then what is before it

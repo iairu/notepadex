@@ -13,6 +13,8 @@ pub struct EditTask {
     priority: Priority,
     /// Due, scheduled and start, as typed.
     dates: [String; 3],
+    /// The time of the due day, as typed.
+    time: String,
     repeat: String,
     month: (i64, u32),
     focused: bool,
@@ -33,6 +35,7 @@ pub fn open(app: &mut App, entry: Entry) {
         text: m.text.clone(),
         priority: m.priority,
         dates: [show(m.due), show(m.scheduled), show(m.start)],
+        time: m.time.map(date::clock_text).unwrap_or_default(),
         repeat: m.repeat.map(|r| r.to_string()).unwrap_or_default(),
         month: (y, mo),
         focused: false,
@@ -47,6 +50,7 @@ fn apply(
     text: &str,
     priority: Priority,
     dates: &[String; 3],
+    time: &str,
     repeat: &str,
     today: Day,
 ) -> Result<Line, String> {
@@ -67,8 +71,23 @@ fn apply(
                 format!("{name} \"{t}\" is not a date (2026-12-24, friday, in 3 days...)")
             })?),
         };
-        l.set_day(*field, day);
+        if *field == Field::Due {
+            l.set_due(day);
+        } else {
+            l.set_day(*field, day);
+        }
     }
+    let clock = match time.trim() {
+        "" => None,
+        t => Some(
+            date::natural_clock(t)
+                .ok_or_else(|| format!("Time: \"{t}\" is not a time (15:00, 3pm...)"))?,
+        ),
+    };
+    if clock.is_some() && Meta::of(&l.body).day().is_none() {
+        return Err("Time: the task needs a due date too".into());
+    }
+    l.set_time(clock);
     let rule = match repeat.trim() {
         "" => None,
         t => Some(Rule::parse(t).ok_or_else(|| {
@@ -146,6 +165,18 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
                             }
                         });
                         ui.end_row();
+                        if i == 0 {
+                            ui.label("Time:");
+                            ui.horizontal(|ui| {
+                                ui.add(
+                                    egui::TextEdit::singleline(&mut e.time)
+                                        .hint_text("15:00, 3pm")
+                                        .desired_width(200.0),
+                                );
+                                ui.weak("NotepadEX reminds you then");
+                            });
+                            ui.end_row();
+                        }
                     }
                     ui.label("Repeat:");
                     ui.horizontal(|ui| {
@@ -193,7 +224,7 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
     if save {
         let new = Line::parse(&e.entry.item.raw)
             .ok_or_else(|| "It is not a list item".to_string())
-            .and_then(|l| apply(&l, &e.text, e.priority, &e.dates, &e.repeat, today));
+            .and_then(|l| apply(&l, &e.text, e.priority, &e.dates, &e.time, &e.repeat, today));
         match new {
             Ok(l) => {
                 let paths = super::unopened(app, &e.entry);
@@ -222,24 +253,28 @@ mod tests {
         let m = Meta::of(&old.body);
         let same = ["2026-12-24".to_string(), String::new(), String::new()];
         // nothing changed: the line stays as it was
-        let l = apply(&old, &m.text, m.priority, &same, "every week", today).unwrap();
+        let l = apply(&old, &m.text, m.priority, &same, "", "every week", today).unwrap();
         assert_eq!(l, old);
         let l = apply(
             &old,
             "Pay it ^b1",
             Priority::None,
             &["friday".into(), "tomorrow".into(), String::new()],
+            "3pm",
             "",
             today,
         )
         .unwrap();
         assert_eq!(
             l.to_string(),
-            "- [ ] Pay it 📅 2026-12-25 ⏳ 2026-12-23 ^b1"
+            "- [ ] Pay it ⏰ 15:00 📅 2026-12-25 ⏳ 2026-12-23 ^b1"
         );
-        assert!(apply(&old, " ", Priority::None, &same, "", today).is_err());
-        assert!(apply(&old, "a", Priority::None, &same, "often", today).is_err());
+        assert!(apply(&old, " ", Priority::None, &same, "", "", today).is_err());
+        assert!(apply(&old, "a", Priority::None, &same, "", "often", today).is_err());
         let bad = ["soon".to_string(), String::new(), String::new()];
-        assert!(apply(&old, "a", Priority::None, &bad, "", today).is_err());
+        assert!(apply(&old, "a", Priority::None, &bad, "", "", today).is_err());
+        let none = [String::new(), String::new(), String::new()];
+        assert!(apply(&old, "a", Priority::None, &none, "9:00", "", today).is_err());
+        assert!(apply(&old, "a", Priority::None, &same, "nine", "", today).is_err());
     }
 }

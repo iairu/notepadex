@@ -17,6 +17,8 @@ sha2 = "0.11"
 getrandom = "0.4"
 # Kernels on SSH servers, in dev containers and in WSL (nex_core::ssh).
 nex-core = { path = "../nex-core" }
+# Kernels of projects that are not trusted (Limits).
+nex-fence = { path = "../nex-fence" }
 # A running Jupyter server: its REST API, and a WebSocket to each kernel.
 ureq = { version = "2.12", features = ["native-certs"] }
 url = "2"

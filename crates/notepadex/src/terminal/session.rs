@@ -52,6 +52,8 @@ pub struct Session {
     size: Size,
     name: String,
     run: Run,
+    /// It cannot open the user's other files (crate::restricted).
+    pub restricted: bool,
 }
 
 /// Where the program runs.
@@ -196,7 +198,9 @@ impl Session {
         if let Some(limits) = limits {
             let mut c = limits.command(std::path::Path::new(program))?;
             c.args(args).envs(env.iter().map(|(k, v)| (k, v)));
-            return Session::spawn(ctx, dir, size, Start::Limited(c), program.clone(), None);
+            let mut s = Session::spawn(ctx, dir, size, Start::Limited(c), program.clone(), None)?;
+            s.restricted = true;
+            return Ok(s);
         }
         let mut c = CommandBuilder::new(program);
         c.args(args);
@@ -209,7 +213,9 @@ impl Session {
     }
 
     /// A shell, marked by its script (crate::terminal::integration) when
-    /// `marked`, with the variables `env`. `before` is what an earlier shell left on the screen.
+    /// `marked`, with the variables `env`, restricted to `limits` when there
+    /// are some. `before` is what an earlier shell left on the screen.
+    #[allow(clippy::too_many_arguments)]
     pub fn shell(
         ctx: &egui::Context,
         dir: Option<PathBuf>,
@@ -217,6 +223,7 @@ impl Session {
         shell: &Shell,
         env: &[(String, String)],
         marked: bool,
+        limits: Option<&nex_fence::Limits>,
         before: Option<&str>,
     ) -> Result<Session, String> {
         let distro = match &shell.kind {
@@ -235,6 +242,24 @@ impl Session {
                     });
                 let hang_up = nex_core::container::hang_up(&mut start.argv);
                 let (program, args) = start.argv.split_first().ok_or("no command")?;
+                if let Some(limits) = limits {
+                    let mut c = limits.command(std::path::Path::new(program))?;
+                    // (it complains when it cannot write its settings)
+                    if crate::shells::program_key(program) == "fish" {
+                        c.arg("--no-config");
+                    }
+                    c.args(args)
+                        .envs(env.iter().cloned().chain(start.env))
+                        // the scripts leave the user's own startup files out
+                        .env(crate::tasks::RESTRICTED, "1")
+                        // and what was typed is kept nowhere
+                        .env("HISTFILE", "")
+                        .env("fish_history", "");
+                    let start = Start::Limited(c);
+                    let mut s = Session::spawn(ctx, dir, size, start, shell.name.clone(), before)?;
+                    s.restricted = true;
+                    return Ok(s);
+                }
                 let mut c = CommandBuilder::new(program);
                 c.args(args);
                 for (k, v) in env.iter().cloned().chain(start.env) {
@@ -367,6 +392,7 @@ impl Session {
                 hang_up: None,
                 tap,
             }),
+            restricted: false,
         })
     }
 
@@ -407,6 +433,7 @@ impl Session {
             },
             name,
             run: Run::Elsewhere(Vec::new()),
+            restricted: false,
         }
     }
 
@@ -593,8 +620,17 @@ mod tests {
             default: false,
         };
         let size = Size::default();
-        let mut s =
-            Session::shell(&ctx, Some("/usr".into()), size, &shell, &[], true, None).unwrap();
+        let mut s = Session::shell(
+            &ctx,
+            Some("/usr".into()),
+            size,
+            &shell,
+            &[],
+            true,
+            None,
+            None,
+        )
+        .unwrap();
         wait(&s, "a prompt", |s| !s.marks.is_empty());
         std::thread::sleep(std::time::Duration::from_millis(400));
         s.write(b"cd /usr/bin\r");
@@ -652,7 +688,7 @@ mod windows_tests {
             default: false,
         };
         let size = Size::default();
-        let mut s = Session::shell(&ctx, None, size, &shell, &[], true, None).unwrap();
+        let mut s = Session::shell(&ctx, None, size, &shell, &[], true, None, None).unwrap();
         for (n, line) in ["echo nex42", fails, ""].iter().enumerate() {
             let mut there = false;
             for _ in 0..600 {

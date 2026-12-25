@@ -24,6 +24,7 @@ mod backup;
 mod bench;
 mod bidi;
 mod boost_regex;
+mod boot;
 mod brackets;
 mod breadcrumbs;
 #[cfg(not(target_arch = "wasm32"))]
@@ -107,6 +108,8 @@ mod font_picker;
 mod font_prefs;
 mod font_preview;
 mod formatters;
+#[cfg(not(target_arch = "wasm32"))]
+mod found_fonts;
 mod freeze;
 mod front_matter;
 mod function_list;
@@ -140,6 +143,9 @@ mod links;
 mod live_blocks;
 mod live_images;
 mod live_markdown;
+// a browser page cannot listen for others
+#[cfg(not(target_arch = "wasm32"))]
+mod live_page;
 mod log_viewer;
 mod lossy_save;
 mod lsp;
@@ -178,6 +184,7 @@ mod note_props;
 mod note_query;
 mod notes;
 mod notes_graph;
+mod notices;
 mod npp;
 mod ocr;
 #[cfg(not(target_arch = "wasm32"))]
@@ -235,6 +242,7 @@ mod shortcuts;
 mod shown_as;
 #[cfg(not(target_arch = "wasm32"))]
 mod sleep;
+mod snippets;
 mod spell;
 #[cfg(not(target_arch = "wasm32"))]
 mod ssh_trust;
@@ -412,6 +420,8 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport,
         dithering: repaint::DITHERING,
+        // found_fonts does it, without the window waiting for them
+        system_font_fallback: false,
         ..Default::default()
     };
     startup::mark("window icon");
@@ -420,19 +430,37 @@ fn main() -> eframe::Result {
         wanted_graphics.as_deref(),
         Box::new(move |cc| {
             startup::mark("window and graphics created");
-            let mut app = app::App::new(cc, launch);
-            if let Some(tab) = window
-                .tab_file
-                .as_deref()
-                .and_then(multiwindow::read_tab_file)
-            {
-                multiwindow::receive_tab(&mut app, tab, None);
-            }
-            app.windows.place = window.pos_px;
-            let mut app = Box::new(app);
-            // Notepad++ plugins send messages between frames too
-            npp::register(&mut app);
-            Ok(app)
+            found_fonts::install(&cc.egui_ctx);
+            let repaint = repaint::prepare(cc);
+            // nobody waits for a window that goes to the tray, and scripts
+            // count its frames
+            let at_once =
+                launch.system_tray || launch.cmdline.quick_print || safe_start::scripted();
+            let make = move |ctx: &egui::Context| {
+                let mut app = app::App::new(ctx, launch);
+                // last: it takes the frame as the other plugins leave it
+                if let Some(repaint) = repaint {
+                    ctx.add_plugin(repaint);
+                }
+                if let Some(tab) = window
+                    .tab_file
+                    .as_deref()
+                    .and_then(multiwindow::read_tab_file)
+                {
+                    multiwindow::receive_tab(&mut app, tab, None);
+                }
+                app.windows.place = window.pos_px;
+                let mut app = Box::new(app);
+                // Notepad++ plugins send messages between frames too
+                npp::register(&mut app);
+                app
+            };
+            Ok(Box::new(boot::Boot::new(
+                &cc.egui_ctx,
+                &stored,
+                at_once,
+                make,
+            )))
         }),
     );
     freeze::over();
@@ -473,7 +501,7 @@ fn main() {
             .start(
                 canvas,
                 eframe::WebOptions::default(),
-                Box::new(|cc| Ok(Box::new(app::App::new(cc, Default::default())))),
+                Box::new(|cc| Ok(Box::new(app::App::new(&cc.egui_ctx, Default::default())))),
             )
             .await;
         platform::started(runner);
