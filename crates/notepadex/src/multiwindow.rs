@@ -932,7 +932,8 @@ mod native {
         payload.help = crate::help::page_of(app, index);
         if keep {
             // a second copy of a file: from the disk, as Notepad++ does
-            if let Some(path) = payload.path.clone() {
+            let there = |p: &PathBuf| crate::drives::answers(p);
+            if let Some(path) = payload.path.clone().filter(there) {
                 if let Ok(doc) = nex_core::Document::load(&path) {
                     payload.text = doc.text();
                     payload.encoding = doc.encoding;

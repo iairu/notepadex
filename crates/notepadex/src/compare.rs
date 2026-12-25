@@ -977,6 +977,7 @@ pub fn compare_with_file_text(app: &mut App, path: PathBuf, text: String) {
 fn read_text(path: &std::path::Path) -> std::io::Result<String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
+        crate::drives::check(path).map_err(std::io::Error::other)?;
         let doc = nex_core::Document::load(path)?;
         Ok(doc.text())
     }

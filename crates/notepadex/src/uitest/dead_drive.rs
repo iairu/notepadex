@@ -164,6 +164,39 @@ fn the_window_goes_on() {
     });
 }
 
+/// A command that reads the files waits for the saves, but not for those a
+/// drive never finishes.
+#[test]
+fn a_save_that_never_ends() {
+    isolated("dead_drive::a_save_that_never_ends", || {
+        use crate::resources::cmd::{IDM_FILE_RELOAD, IDM_FILE_SAVE};
+        let (mut ui, dir) = stopped("other.txt");
+        ui.slow_disk = true;
+        let writing = crate::saving::SLOW_DISK.lock().unwrap();
+        let ctx = ui.h.ctx.clone();
+        ui.app().doc().insert("typed ");
+        ui.app().run_command(&ctx, IDM_FILE_SAVE);
+        ui.settle();
+        let front = ui.app().active;
+        assert!(crate::saving::of_tab(ui.app(), front));
+        let began = Instant::now();
+        ui.app().run_command(&ctx, IDM_FILE_RELOAD);
+        assert!(began.elapsed() < Duration::from_secs(5));
+        ui.settle();
+        let says = |s: super::driver::Seen| (s.label + &s.value).contains("still being saved");
+        assert!(ui.seen().into_iter().any(says));
+        none_touched("a command during a save");
+        menus::close_dialogs(&mut ui);
+        // it answers again: the file is saved
+        touch::watch(false);
+        set_slow(None);
+        drop(writing);
+        crate::saving::wait_all(ui.app());
+        let text = std::fs::read_to_string(dir.join("other.txt")).unwrap();
+        assert!(text.contains("typed "), "{text}");
+    });
+}
+
 /// Clicks every entry of the menu `title`, each in a fresh NotepadEX.
 fn try_menu(title: &str) {
     let (mut ui, _) = stopped("other.txt");

@@ -207,7 +207,9 @@ impl App {
             return;
         }
         crate::ink::before_command(self, ctx, id);
-        crate::saving::before_command(self, id);
+        if !crate::saving::before_command(self, id) {
+            return;
+        }
         if id == crate::toolbar::CMD_CUSTOMIZE {
             self.bar.window.open = true;
             return;
