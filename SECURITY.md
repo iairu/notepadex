@@ -60,6 +60,17 @@ A problem in Notepad++, Zed, a language server, a plugin or a library belongs to
 
 When you test, use your own computer, accounts and files. Do not try to reach the data of others, and do not overload notepadex.com or a relay. As long as you follow this policy, we see your research as welcome help and will not take legal action over it.
 
+## What watches the repository
+
+These are turned on for this repository, besides your reports:
+
+- **Code scanning.** [CodeQL](.github/workflows/codeql.yml) looks for security mistakes in the Rust, JavaScript, TypeScript and Python code and in the workflows, on every push to `main` and once a week on `develop`.
+- **Dependabot alerts** tell the maintainer when a package NotepadEX uses has a known vulnerability. The [package scan](.github/workflows/package-scan.yml) checks this again for every release, which is not published when it fails.
+- **Secret scanning** looks for passwords and keys in the repository. A push that contains one GitHub recognizes is stopped.
+- **Private vulnerability reporting** is the form linked at the top, and [security advisories](https://github.com/iairu/notepadex/security/advisories) list the problems that were made public after a fix.
+
+If you find a leaked key or a vulnerable package that these missed, report it privately as well.
+
 ## Check a download
 
 Get NotepadEX only from [notepadex.com](https://www.notepadex.com/downloads/latest/) or the [releases page](https://github.com/iairu/notepadex/releases). The [code signing policy](https://www.notepadex.com/code-signing-policy/) explains how to check a package with its checksum and signature. If a file claims to be NotepadEX and does not match, do not run it, and report it as above.

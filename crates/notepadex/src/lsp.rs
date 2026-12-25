@@ -998,6 +998,9 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
                 }
                 crate::lsp_features::drop_late(app, ctx, doc);
             }
+            if let ServerState::Installing { server } = &state {
+                crate::lsp_features::drop_offer(app, ctx, server);
+            }
             native(app, ctx).states.insert(doc, state);
         }
         Event::Progress { server, message } => {
@@ -1022,12 +1025,13 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
         }
         Event::AskInstall { server, offer } => {
             use crate::lsp_features::Offered;
-            crate::lsp_features::ask_install(app, ctx, Offered::Server(server), &offer);
+            crate::lsp_features::ask_install(app, ctx, Offered::Server(server), &offer, false);
         }
         Event::Message { server, text } => app.notify(ctx, format!("{server}: {text}")),
         Event::Installed { server, result } => match result {
             Ok(()) => {
                 native(app, ctx).install_asked = false;
+                crate::lsp_features::drop_offer(app, ctx, &server);
                 app.notify(ctx, format!("{server} installed"));
             }
             Err(e) if std::mem::take(&mut native(app, ctx).install_asked) => app.dialogs.message(

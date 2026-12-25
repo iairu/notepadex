@@ -252,6 +252,7 @@ mod spell;
 #[cfg(not(target_arch = "wasm32"))]
 mod ssh_trust;
 mod startup;
+mod status_popup;
 mod sticky;
 mod structural;
 mod styler;

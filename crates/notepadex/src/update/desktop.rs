@@ -15,7 +15,8 @@
 use super::install::{self, Kind};
 use super::signature;
 use crate::app::App;
-use egui::{Align, Layout, RichText};
+use crate::status_popup;
+use egui::RichText;
 use serde::{Deserialize, Serialize};
 use sha2::Digest as _;
 use std::io::{Read as _, Write as _};
@@ -31,7 +32,6 @@ const BY_TAG: &str = "https://api.github.com/repos/iairu/notepadex/releases/tags
 const DOWNLOADS: &str = "https://github.com/iairu/notepadex/releases/download/";
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
 const TITLE: &str = "Update NotepadEX";
-const WIDTH: f32 = 340.0;
 /// A window that is open for days looks again this often.
 const AGAIN: Duration = Duration::from_secs(6 * 3600);
 /// How often a window tries to become the one that looks for updates.
@@ -790,7 +790,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
     };
     let mut open = true;
     let mut action = None;
-    crate::os_window::simple(ctx, "update", TITLE, WIDTH, &mut open, |ui| {
+    crate::os_window::simple(ctx, "update", TITLE, status_popup::WIDTH, &mut open, |ui| {
         contents(ui, &t, u, others, true, &mut action);
     });
     if !open {
@@ -820,27 +820,13 @@ pub fn status(app: &mut App, ui: &mut egui::Ui) {
         Stage::Failed(_) => ("Update failed".to_string(), None),
     };
     let t = app.theme;
-    let font = egui::FontId::proportional(12.0);
-    let galley = ui.painter().layout_no_wrap(text.clone(), font, t.text);
     // as wide at 5% as at 100%
-    let width = if part.is_some() {
-        84.0
-    } else {
-        galley.size().x + 12.0
+    let (width, up) = match part {
+        Some(_) => (84.0, 1.0),
+        None => (status_popup::field_width(ui, &text), 0.0),
     };
-    let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, 18.0), egui::Sense::click());
-    crate::a11y::button(&resp, &text);
-    if resp.hovered() {
-        ui.painter().rect_filled(rect, 2.0, t.hot_bg);
-    }
-    let line = egui::Stroke::new(1.0, t.line);
-    ui.painter().vline(rect.left(), rect.y_range(), line);
-    let up = if part.is_some() { 1.0 } else { 0.0 };
-    let at = egui::pos2(
-        rect.left() + 6.0,
-        rect.center().y - galley.size().y / 2.0 - up,
-    );
-    ui.painter().galley(at, galley, t.text);
+    let resp = status_popup::field(ui, &t, &text, width, up);
+    let rect = resp.rect;
     if let Some(part) = part {
         let track = egui::Rect::from_min_max(
             egui::pos2(rect.left() + 6.0, rect.bottom() - 3.0),
@@ -853,23 +839,13 @@ pub fn status(app: &mut App, ui: &mut egui::Ui) {
     }
     let resp = resp.on_hover_text(TITLE);
     let mut action = None;
-    egui::Popup::menu(&resp)
-        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .show(|ui| {
-            ui.set_width(WIDTH);
-            // it has buttons, not the entries of a menu
-            ui.set_style(ui.ctx().global_style());
-            let others = crate::platform::other_windows_running(app);
-            if let Some(u) = &app.updater.desktop.update {
-                egui::Frame::new().inner_margin(6).show(ui, |ui| {
-                    // not justified, as a menu is
-                    ui.vertical(|ui| contents(ui, &t, u, others, false, &mut action));
-                });
-            }
-            if action.is_some_and(|a| a != Do::Page) {
-                ui.close();
-            }
-        });
+    status_popup::show(&resp, |ui| {
+        let others = crate::platform::other_windows_running(app);
+        if let Some(u) = &app.updater.desktop.update {
+            contents(ui, &t, u, others, false, &mut action);
+        }
+        action.is_some_and(|a| a != Do::Page)
+    });
     if let Some(action) = action {
         let ctx = ui.ctx().clone();
         act(app, &ctx, action);
@@ -893,14 +869,10 @@ fn contents(
 ) {
     let version = &u.release.version;
     let mut buttons: Vec<(&str, Do, bool)> = Vec::new();
-    let heading = |ui: &mut egui::Ui, text: String| {
-        ui.label(RichText::new(text).size(15.0).strong());
-        ui.add_space(4.0);
-    };
     let dim = |text: &str| RichText::new(text).color(t.dim_text);
     match &u.stage {
         Stage::Offer(kind) => {
-            heading(ui, format!("NotepadEX v{version} is available"));
+            status_popup::heading(ui, format!("NotepadEX v{version} is available"));
             match kind {
                 Ok(kind) => {
                     let size = u.release.package(*kind).map_or(0, |p| p.size);
@@ -922,7 +894,7 @@ fn contents(
         Stage::Downloading(kind, d) => {
             let size = u.release.package(*kind).map_or(0, |p| p.size);
             let (have, part) = progress(u, *kind, d);
-            heading(ui, format!("Downloading NotepadEX v{version}"));
+            status_popup::heading(ui, format!("Downloading NotepadEX v{version}"));
             ui.add(
                 egui::ProgressBar::new(part)
                     .desired_width(ui.available_width())
@@ -942,7 +914,7 @@ fn contents(
             buttons.push(("Cancel", Do::Cancel, true));
         }
         Stage::Ready(kind) => {
-            heading(ui, format!("NotepadEX v{version} is ready"));
+            status_popup::heading(ui, format!("NotepadEX v{version} is ready"));
             ui.label(match kind {
                 Kind::Msi => "It is installed after you quit NotepadEX, whenever that is. Windows asks for permission then.",
                 Kind::Deb => "It is installed after you quit NotepadEX, whenever that is. You are asked for your password then.",
@@ -957,7 +929,7 @@ fn contents(
             buttons.push(("Skip This Version", Do::Skip, true));
         }
         Stage::Failed(e) => {
-            heading(ui, format!("NotepadEX v{version} was not installed"));
+            status_popup::heading(ui, format!("NotepadEX v{version} was not installed"));
             ui.label(e.as_str());
             buttons.push(("Try Again", Do::Update, true));
             buttons.push(("Open Download Page", Do::Page, true));
@@ -972,19 +944,9 @@ fn contents(
     if window && !matches!(u.stage, Stage::Offer(_)) {
         buttons.push(("Close", Do::Close, true));
     }
-    ui.add_space(8.0);
-    ui.allocate_ui_with_layout(
-        egui::vec2(ui.available_width(), 24.0),
-        Layout::right_to_left(Align::Center),
-        |ui| {
-            for (text, what, enabled) in buttons.into_iter().rev() {
-                let button = egui::Button::new(text).min_size(egui::vec2(75.0, 22.0));
-                if ui.add_enabled(enabled, button).clicked() {
-                    *action = Some(what);
-                }
-            }
-        },
-    );
+    if let Some(pressed) = status_popup::buttons(ui, buttons) {
+        *action = Some(pressed);
+    }
 }
 
 fn act(app: &mut App, ctx: &egui::Context, action: Do) {

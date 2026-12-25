@@ -2945,6 +2945,10 @@ fn show_editor(
         if s.rainbow && doc.len_chars() <= crate::brackets::MAX_CHARS {
             let (a, b) = view.visible_lines;
             let lines = view.rainbow.lines(doc, &s.lang_pairs, a, b);
+            if lines.is_none() {
+                ui.ctx().request_repaint();
+            }
+            let lines = lines.unwrap_or_default();
             colored.resize(lines.len().max(colored.len()), Vec::new());
             let colours = crate::brackets::palette(k.bg);
             for (runs, brackets) in colored.iter_mut().zip(&lines) {

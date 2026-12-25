@@ -17,6 +17,7 @@ use crate::app::App;
 use crate::hits::{FileHits, Hit};
 use crate::lsp::{from_lsp, to_lsp, *};
 use crate::lsp_ui::SemanticSpan;
+use crate::status_popup;
 use nex_core::Document;
 use nex_lsp::features::{
     CodeAction, CodeLens, ColorInfo, ColorPresentation, FileChange, FormatOptions, LspCommand,
@@ -257,15 +258,26 @@ pub enum Offered {
     Prettier(crate::formatters::Waiting),
 }
 
-enum Asks {
-    /// A server, by the number of its question.
-    Server(u64),
-    Install(Offered),
+impl Offered {
+    fn name(&self) -> &str {
+        match self {
+            Offered::Server(server) => server,
+            Offered::Prettier(_) => "Prettier",
+        }
+    }
 }
 
-/// A question a server asks, or NotepadEX before it installs something.
+/// Something NotepadEX would install, once the user says so.
+struct Offer {
+    of: Offered,
+    text: String,
+    /// Its popup opens without a click.
+    open: bool,
+}
+
+/// A question a server asks, by its number.
 struct Question {
-    of: Asks,
+    id: u64,
     server: String,
     text: String,
     choices: Vec<String>,
@@ -296,6 +308,10 @@ pub struct State {
     rename: Option<RenameBox>,
     color: Option<ColorBox>,
     questions: VecDeque<Question>,
+    /// They wait in the status bar, one at a time.
+    offers: VecDeque<Offer>,
+    /// The status bar has no room for them.
+    offers_squeezed: bool,
     /// The colours last shown, by tab, as the server gave them.
     colors: HashMap<u64, (u64, Vec<ColorInfo>)>,
     auto: HashMap<u64, Auto>,
@@ -2141,6 +2157,7 @@ fn popups(app: &mut App, ctx: &egui::Context) {
     rename_box(app, ctx);
     color_box(app, ctx);
     question_box(app, ctx);
+    offer_box(app, ctx);
 }
 
 fn color32(c: [f32; 4]) -> egui::Color32 {
@@ -2221,30 +2238,126 @@ pub fn question(
     choices: Vec<String>,
 ) {
     state(app, ctx).questions.push_back(Question {
-        of: Asks::Server(id),
+        id,
         server,
         text,
         choices,
     });
 }
 
-/// Asks before something is installed. `offer` says which version of what,
-/// and from where.
-pub fn ask_install(app: &mut App, ctx: &egui::Context, of: Offered, offer: &str) {
+/// Asks before something is installed, in the status bar. `offer` says which
+/// version of what, and from where; with `open` it does not wait for a
+/// click.
+pub fn ask_install(app: &mut App, ctx: &egui::Context, of: Offered, offer: &str, open: bool) {
     let what = match &of {
-        Offered::Server(_) => "This file has a language server that is not installed.",
+        Offered::Server(_) => "A file you opened has a language server that is not installed.",
         Offered::Prettier(_) => "Prettier formats this file, and is not installed.",
     };
-    state(app, ctx).questions.push_back(Question {
-        of: Asks::Install(of),
-        server: "Install a tool?".into(),
-        text: format!(
-            "{what}\n\nNotepadEX would install {offer}. It is a program that runs on your computer."
-        ),
-        choices: ["Install", "Not Now", "Don't Ask Again"]
-            .map(String::from)
-            .to_vec(),
+    let text = format!(
+        "{what} NotepadEX would install {offer}. It is a program that runs on your computer."
+    );
+    drop_offer(app, ctx, of.name());
+    let offers = &mut state(app, ctx).offers;
+    let new = Offer { of, text, open };
+    if open {
+        offers.push_front(new);
+    } else {
+        offers.push_back(new);
+    }
+    ctx.request_repaint();
+}
+
+/// `name` is not offered any more: it is being installed, or offered anew.
+pub fn drop_offer(app: &mut App, ctx: &egui::Context, name: &str) {
+    state(app, ctx).offers.retain(|o| o.of.name() != name);
+}
+
+/// The first offer in the status bar: a click opens it.
+pub fn install_field(app: &mut App, ui: &mut egui::Ui) {
+    let t = app.theme;
+    let Some(s) = app.lsp.native.as_mut().map(|n| &mut n.features) else {
+        return;
+    };
+    let Some(offer) = s.offers.front_mut() else {
+        return;
+    };
+    let text = format!("Install {}?", offer.of.name());
+    let width = status_popup::field_width(ui, &text);
+    s.offers_squeezed = ui.available_width() < width;
+    if s.offers_squeezed {
+        return;
+    }
+    let resp = status_popup::field(ui, &t, &text, width, 0.0);
+    if std::mem::take(&mut offer.open) {
+        egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(&resp));
+    }
+    let mut answer = None;
+    status_popup::show(&resp, |ui| {
+        status_popup::heading(ui, &text);
+        answer = offer_ui(ui, offer);
+        answer.is_some()
     });
+    if let Some(answer) = answer {
+        let ctx = ui.ctx().clone();
+        answer_offer(app, &ctx, answer);
+    }
+}
+
+fn offer_ui(ui: &mut egui::Ui, offer: &Offer) -> Option<Consent> {
+    ui.label(&offer.text);
+    let buttons = vec![
+        ("Install", Consent::Install, true),
+        ("Not Now", Consent::NotNow, true),
+        ("Don't Ask Again", Consent::Never, true),
+    ];
+    status_popup::buttons(ui, buttons)
+}
+
+fn answer_offer(app: &mut App, ctx: &egui::Context, answer: Consent) {
+    let n = native(app, ctx);
+    match n.features.offers.pop_front().map(|o| o.of) {
+        Some(Offered::Server(server)) => {
+            n.manager.send(Command::InstallAnswer { server, answer });
+        }
+        Some(Offered::Prettier(waiting)) => {
+            crate::formatters::prettier_answer(app, ctx, waiting, answer);
+        }
+        None => {}
+    }
+}
+
+/// The offer as a window: there is no status bar, or no room in it.
+fn offer_box(app: &mut App, ctx: &egui::Context) {
+    let hidden = app
+        .dialogs
+        .preference_page("General")
+        .checked("IDC_CHECK_HIDESTATUSBAR");
+    let s = state(app, ctx);
+    if !(hidden || s.offers_squeezed) || !s.questions.is_empty() {
+        return;
+    }
+    let Some(offer) = s.offers.front() else {
+        return;
+    };
+    let id = egui::Id::unique("install_offer");
+    let mut open = !crate::os_window::escaped(ctx, id);
+    let mut answer = None;
+    egui::Window::new(format!("Install {}?", offer.of.name()))
+        .id(id)
+        .collapsible(false)
+        .resizable(false)
+        .open(&mut open)
+        .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -40.0))
+        .show(ctx, |ui| {
+            ui.set_width(status_popup::WIDTH);
+            answer = offer_ui(ui, offer);
+        });
+    if !open {
+        answer = Some(Consent::NotNow);
+    }
+    if let Some(answer) = answer {
+        answer_offer(app, ctx, answer);
+    }
 }
 
 fn question_box(app: &mut App, ctx: &egui::Context) {
@@ -2279,20 +2392,8 @@ fn question_box(app: &mut App, ctx: &egui::Context) {
         let Some(q) = n.features.questions.pop_front() else {
             return;
         };
-        let answer = match choice {
-            Some(0) => Consent::Install,
-            Some(2) => Consent::Never,
-            _ => Consent::NotNow,
-        };
-        match q.of {
-            Asks::Server(question) => n.manager.send(Command::Reply { question, choice }),
-            Asks::Install(Offered::Server(server)) => {
-                n.manager.send(Command::InstallAnswer { server, answer })
-            }
-            Asks::Install(Offered::Prettier(waiting)) => {
-                crate::formatters::prettier_answer(app, ctx, waiting, answer)
-            }
-        }
+        let question = q.id;
+        n.manager.send(Command::Reply { question, choice });
     }
 }
 

@@ -202,8 +202,12 @@ impl Tab {
                 match done.try_recv() {
                     Ok(items) => {
                         if *of == revision {
-                            self.outline = Some((revision, Arc::new(items.outline)));
-                            self.runnables = Some((revision, Arc::new(items.runnables)));
+                            let outline = Some((revision, Arc::new(items.outline)));
+                            let runnables = Some((revision, Arc::new(items.runnables)));
+                            nex_syntax::drop_behind((
+                                std::mem::replace(&mut self.outline, outline),
+                                std::mem::replace(&mut self.runnables, runnables),
+                            ));
                         }
                         self.making = None;
                     }
@@ -641,6 +645,21 @@ impl Syntax {
         self.registry.set_wake(move || ctx.request_repaint());
     }
 
+    /// Takes the grammars compiled in the background, once a frame.
+    pub fn receive(&mut self) {
+        self.registry.receive();
+    }
+
+    /// See [`Registry::loading`].
+    pub fn loading(&self) -> bool {
+        self.registry.loading()
+    }
+
+    /// See [`Registry::loaded`].
+    pub fn loaded(&self) -> usize {
+        self.registry.loaded()
+    }
+
     /// Starts compiling the grammar of a document in the background, so
     /// it is (nearly) ready by the time the document is drawn.
     pub fn prepare(&mut self, lang: &Language, doc: &Document) {
@@ -950,7 +969,24 @@ impl Syntax {
         last: usize,
         shown: &Shown,
     ) -> Vec<Vec<Run>> {
-        let last = last.min(doc.len_lines());
+        let lines = first..last;
+        self.lines_or_wait(tab_id, lang, doc, extension_theme, lines, shown, true)
+    }
+
+    /// [`lines`](Self::lines); without `wait` a part in another language has
+    /// no colours until its grammar has loaded and it is parsed.
+    #[allow(clippy::too_many_arguments)]
+    fn lines_or_wait(
+        &mut self,
+        tab_id: u64,
+        lang: &Language,
+        doc: &Document,
+        extension_theme: Option<&nex_ext::ThemeDef>,
+        lines: Range<usize>,
+        shown: &Shown,
+        wait: bool,
+    ) -> Vec<Vec<Run>> {
+        let (first, last) = (lines.start, lines.end.min(doc.len_lines()));
         if !self.enabled || first >= last {
             return Vec::new();
         }
@@ -980,7 +1016,7 @@ impl Syntax {
         };
         let mut spans = Vec::new();
         for r in stretches {
-            spans.extend(tab.spans(&mut self.registry, large, r, &keep, true));
+            spans.extend(tab.spans(&mut self.registry, large, r, &keep, wait));
         }
         self.resolve(extension_theme);
         self.runs(doc, &spans, first, last)
@@ -988,7 +1024,8 @@ impl Syntax {
 
     /// [`lines`](Self::lines) for a document that is typed in: those of a
     /// long one are highlighted in the background, and until that is done
-    /// the colours there are move along with the text.
+    /// the colours there are move along with the text. A part in another
+    /// language has no colours until its grammar has loaded.
     #[allow(clippy::too_many_arguments)]
     pub fn lines_soon(
         &mut self,
@@ -1020,7 +1057,9 @@ impl Syntax {
                     }
                     let palette = &self.palette;
                     let keep = || palette.iter().map(|p| !matches!(p, Some(None))).collect();
-                    let look = (self.theme_changes, palette.len());
+                    // (both only grow)
+                    let known = palette.len() + self.registry.loaded();
+                    let look = (self.theme_changes, known);
                     let tab = self.tabs.get_mut(&tab_id).expect("just made");
                     if let Parser::Tree { doc: syntax, .. } = &mut tab.parser {
                         let registry = &mut self.registry;
@@ -1033,7 +1072,15 @@ impl Syntax {
                 }
             }
         }
-        self.lines(tab_id, lang, doc, extension_theme, first, last, shown)
+        self.lines_or_wait(
+            tab_id,
+            lang,
+            doc,
+            extension_theme,
+            first..last,
+            shown,
+            false,
+        )
     }
 
     /// The runs of lines `first..last` of a long document that is parsed for
@@ -1415,7 +1462,7 @@ impl Syntax {
         }
         match change {
             Some(c) => tab.move_items(&c),
-            None => (tab.outline, tab.runnables) = (None, None),
+            None => nex_syntax::drop_behind((tab.outline.take(), tab.runnables.take())),
         }
         tab.at = Some(doc.text_state());
     }

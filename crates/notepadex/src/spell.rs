@@ -787,6 +787,8 @@ fn mode(
     if is_prose(language) {
         return match syntax.capture_ranges(tab_id, language, doc, first, last, not_prose) {
             Some(r) => Mode::Except(r),
+            // it may be code
+            None if syntax.loading() => Mode::Nothing,
             None => Mode::All,
         };
     }
@@ -895,6 +897,7 @@ pub fn prepare(app: &mut App, index: usize, doc_index: usize, language: &Languag
     let key = hash_of((
         doc.revision(),
         syntax.trees(doc_tab.id),
+        syntax.loaded(),
         first,
         last,
         spell.generation,
@@ -920,7 +923,6 @@ pub fn prepare(app: &mut App, index: usize, doc_index: usize, language: &Languag
     misses.retain(|&(a, b)| !(a < caret && caret == b));
     let v = &mut tabs[index].view.spell;
     v.misses = misses;
-    // while a grammar loads, try again on the next frame
     v.key = key;
 }
 
