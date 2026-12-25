@@ -105,6 +105,7 @@ mod help;
 #[cfg(unix)]
 mod helpers;
 mod huge_edits;
+mod icon_themes;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;

@@ -82,7 +82,7 @@ mermaid-rs-renderer = { version = "0.3.1", default-features = false }
 # Draws the math and the diagrams (SVG, with their text) into textures.
 tiny-skia = "0.12"
 ttf-parser = "0.25"
-resvg = { version = "0.51", default-features = false, features = ["text", "fontdb"] }
+resvg = { version = "0.51", default-features = false, features = ["text", "fontdb", "raster-images"] }
 # View > Live Markdown Editing: the inline Markdown of each line.
 pulldown-cmark = { version = "0.13", default-features = false }
 # View > CSV Table View: the grid of a CSV or TSV file.
@@ -176,7 +176,7 @@ mlua = { version = "0.12", features = ["lua54", "vendored"] }
 # Opens links in the default browser (ShellExecute on Windows).
 webbrowser = "1"
 # Icon themes of extensions: their SVG icons.
-resvg = { version = "0.51", default-features = false, features = ["text", "fontdb", "system-fonts"] }
+resvg = { version = "0.51", default-features = false, features = ["text", "fontdb", "system-fonts", "raster-images"] }
 # The version resvg has: keeps the fonts open for the process that reads
 # pictures, which cannot open files.
 fontdb = { version = "0.24", features = ["memmap"] }

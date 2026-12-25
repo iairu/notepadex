@@ -334,6 +334,12 @@ impl Toolbar {
         }
     }
 
+    /// The Fluent icons as they come: no other colour and no other set was
+    /// chosen, so an icon theme may give them its colours.
+    pub fn is_default_look(&self) -> bool {
+        self.set != IconSet::Standard && self.colour == IconColour::Default && !self.complete
+    }
+
     /// What the icon pixels of the colour to change become, or None to
     /// keep the icons as they are. `Some((true, c))`: every pixel.
     pub fn recolour(&self, dark: bool) -> Option<(bool, Color32)> {
