@@ -141,6 +141,7 @@ impl Weight {
 }
 
 /// About how many bytes the tabs take.
+#[cfg(test)]
 pub fn weight(app: &App) -> usize {
     (0..app.tabs.len()).map(|i| Weight::of(app, i).all()).sum()
 }

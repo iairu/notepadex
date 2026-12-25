@@ -13,7 +13,7 @@ use std::time::Duration;
 /// How long the window waits for a log to be unpacked before it says so.
 const PATIENCE: Duration = match cfg!(test) {
     true => Duration::from_secs(60),
-    false => Duration::from_millis(40),
+    false => Duration::from_millis(16),
 };
 /// When this many bytes wait, the log is unpacked to take them in.
 const MOST_WAITING: usize = 16 << 20;

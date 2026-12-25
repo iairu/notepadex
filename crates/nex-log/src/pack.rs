@@ -19,10 +19,15 @@ impl Blocks {
     }
 
     fn bytes(&self) -> Vec<u8> {
-        let mut out = Vec::new();
-        for b in &self.0 {
-            let b = lz4_flex::decompress_size_prepended(b);
-            out.extend_from_slice(&b.expect("packed by Blocks::of"));
+        let blocks = self.0.iter().map(|b| {
+            let block = lz4_flex::block::uncompressed_size(b);
+            block.expect("packed by Blocks::of")
+        });
+        let mut out = vec![0; blocks.clone().map(|(len, _)| len).sum()];
+        let mut at = 0;
+        for (_, b) in blocks {
+            let len = lz4_flex::block::decompress_into(b, &mut out[at..]);
+            at += len.expect("packed by Blocks::of");
         }
         out
     }
@@ -102,11 +107,21 @@ impl PackedSource {
             let level = Level::ALL.into_iter().find(|l| *l as u8 == k & 0xF);
             level.expect("packed from a level")
         };
-        let starts = Numbers::unpack(&self.starts).into_iter();
-        let keys = Numbers::unpack(&self.keys);
-        let lines = starts.zip(keys).zip(self.kinds.bytes());
+        // somebody waits for it: at the same time
+        let (text, starts, keys) = std::thread::scope(|s| {
+            let starts = s.spawn(|| Numbers::unpack(&self.starts));
+            let keys = s.spawn(|| Numbers::unpack(&self.keys));
+            let text = String::from_utf8(self.text.bytes());
+            let numbers = |n: std::thread::ScopedJoinHandle<Vec<i64>>| n.join().expect("numbers");
+            (
+                text.expect("packed from a str"),
+                numbers(starts),
+                numbers(keys),
+            )
+        });
+        let lines = starts.into_iter().zip(keys).zip(self.kinds.bytes());
         Source {
-            text: String::from_utf8(self.text.bytes()).expect("packed from a str"),
+            text,
             lines: lines
                 .map(|((start, key), k)| Line {
                     start: start as usize,
