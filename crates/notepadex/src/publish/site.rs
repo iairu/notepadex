@@ -969,6 +969,7 @@ impl Builder<'_> {
             images: &images,
             diagram: &|_| Err(String::new()),
             svg_to_png: &|_, _| Err(String::new()),
+            to_png: &|_| Err(String::new()),
             fallback_title: "",
             now: "",
         };
