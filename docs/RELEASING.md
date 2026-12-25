@@ -2,7 +2,7 @@
 
 [README](../README.md) · [Contributing](../CONTRIBUTING.md) · [Build from source](BUILDING.md)
 
-Every push to `main` is released automatically by the [release workflow](../.github/workflows/release.yml), once CI has passed on that commit. It builds the Windows .zip and .msi, the macOS .dmg and .zip, the Linux .tar.gz, .AppImage and .deb and the web app, tags the commit and publishes a GitHub release with notes generated from the merged pull requests. Nothing is released when CI fails. The Windows packages and the web app are not built a second time: they are the ones that CI built and tested in the pull request, from exactly the same files and with the same version. Only when there are none, or when SignPath signs the packages, the release builds them itself.
+Every push to `main` is released automatically by the [release workflow](../.github/workflows/release.yml), once CI has passed on that commit. It builds the Windows .zip and .msi, the Linux .tar.gz, .AppImage and .deb and the web app, tags the commit and publishes a GitHub release with notes generated from the merged pull requests. Nothing is released when CI fails. The Windows packages and the web app are not built a second time: they are the ones that CI built and tested in the pull request, from exactly the same files and with the same version. Only when there are none, or when SignPath signs the packages, the release builds them itself. The macOS .dmg and .zip come later, because GitHub has few Macs: once the release is out, it starts [macos.yml](../.github/workflows/macos.yml), which checks the fence around programs on macOS, builds the packages and adds them to the release. When that fails or gets no Mac, start it again by hand.
 
 The version is the newest release's with the patch number raised by one (0.2.6, then 0.2.7, and so on). For a new minor or major version, set it in `Cargo.toml` (for example `0.3.0`) and merge that through `develop` to `main`; the next release uses it.
 
@@ -45,7 +45,7 @@ Sign the release before it too, with `-Tag` (for example `-Tag v0.6.8`). When an
 
 Sign only a release you expected. The script cannot know whether somebody else changed the code or the workflow that built it.
 
-Until a release is signed, copies that check signatures do not install or announce it, and **? > Update NotepadEX** says that it is not signed yet. When the macOS packages are added later (`macos.yml`), run the script again: it signs only what is missing.
+Until a release is signed, copies that check signatures do not install or announce it, and **? > Update NotepadEX** says that it is not signed yet. The macOS packages are added to a release later (`macos.yml`): run the script once they are there, or again if you ran it before. It signs only what is missing.
 
 What is signed is each package's `.sha256` file, which names the package and its version, so an old package cannot be passed off as a new one. The signature is `<package>.sha256.minisig`. Anybody can check it: `minisign -Vm <package>.sha256 -P <public key>`.
 

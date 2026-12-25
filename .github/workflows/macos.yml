@@ -1,8 +1,9 @@
 name: macOS packages of a release
 
-# Builds the macOS universal .dmg and .zip of a release that went out without
-# them, because no macOS runner was free, and adds them to it. Runs only when
-# started by hand (Actions > macOS packages of a release > Run workflow).
+# Builds the macOS universal .dmg and .zip of a release that is out, and adds
+# them to it. release.yml starts it after every release, which so does not
+# wait for one of GitHub's few Macs. When it fails or gets no Mac, start it by
+# hand (Actions > macOS packages of a release > Run workflow).
 # The Intel Macs are a pool of their own, slower but mostly free;
 # macos-latest is an Apple silicon one, as in release.yml.
 # Files that the release has stay as they are.
@@ -52,6 +53,10 @@ jobs:
     runs-on: ${{ inputs.runner }}
     # an Intel Mac takes about two hours
     timeout-minutes: 180
+    permissions:
+      # for has-cache.sh
+      actions: read
+      contents: read
     env:
       TAG: ${{ inputs.tag }}
     steps:
@@ -62,12 +67,34 @@ jobs:
         with:
           toolchain: stable
           targets: aarch64-apple-darwin,x86_64-apple-darwin
+          components: rust-analyzer
       - id: rust
-        run: echo "date=$(curl -fsSL --retry 5 https://static.rust-lang.org/dist/channel-rust-stable-date.txt)" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNNER_NAMED: ${{ inputs.runner }}
+        # A cache is saved only where develop has none (has-cache.sh says why),
+        # and only of the Macs that build the releases.
+        run: |
+          date=$(curl -fsSL --retry 5 https://static.rust-lang.org/dist/channel-rust-stable-date.txt)
+          save=false
+          if [ "$RUNNER_NAMED" = macos-latest ] && [ "$GITHUB_REF" = refs/heads/develop ] &&
+            [ -f .github/scripts/has-cache.sh ] &&
+            [ "$(.github/scripts/has-cache.sh develop "v0-rust-macos-$date-macos-")" = false ]; then save=true; fi
+          echo "date=$date" >> "$GITHUB_OUTPUT"
+          echo "save=$save" >> "$GITHUB_OUTPUT"
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: macos-${{ steps.rust.outputs.date }}
-          save-if: false
+          save-if: ${{ steps.rust.outputs.save == 'true' }}
+      # The fence around programs and the locked-down process, as ci.yml tries
+      # them on Windows and Linux. Here because Macs are few: a failure keeps
+      # back only the macOS packages.
+      - name: Try the fence with real programs
+        if: hashFiles('crates/nex-fence/examples/check.rs') != ''
+        run: cargo run --locked -p nex-fence --example check
+      - name: Try the locked-down process
+        if: hashFiles('crates/nex-cell/tests/cell.rs') != ''
+        run: cargo test --locked -p nex-cell
       - name: Write the release version into Cargo.toml
         run: .github/scripts/stamp-version.sh "${TAG#v}"
       - name: Build (Apple silicon)
