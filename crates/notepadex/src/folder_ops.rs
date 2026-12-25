@@ -374,7 +374,12 @@ fn remove_all(p: &Path) -> std::io::Result<()> {
 
 /// What the tree's drag and drop carries: the file or folder dragged.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Dragged(pub PathBuf);
+pub struct Dragged {
+    pub path: PathBuf,
+    /// Whether it can go to another folder: not a root of the tree, nor
+    /// what can only be read. The editor opens it all the same.
+    pub movable: bool,
+}
 
 /// A drop in the tree: what, into which folder, and whether to copy.
 #[derive(Debug, Clone, PartialEq)]

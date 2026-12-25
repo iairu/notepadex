@@ -360,6 +360,8 @@ pub struct App {
     pub lossy: crate::lossy_save::Questions,
     /// Files another program changed before they were saved.
     pub overwrites: crate::overwrite::Questions,
+    /// Many files dropped at once: asked about first.
+    pub open_many: crate::drag_open::Question,
     /// View > Log Viewer (crate::log_viewer).
     pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
@@ -1512,6 +1514,7 @@ impl App {
             saves: Default::default(),
             lossy: Default::default(),
             overwrites: Default::default(),
+            open_many: Default::default(),
             logs: Default::default(),
             canvas: Default::default(),
             umlet: Default::default(),
@@ -2038,6 +2041,15 @@ impl App {
             ));
         }
         crate::views::drop_target(self, None, p).map(|(d, r)| (Arrival::View(d), r))
+    }
+
+    /// The tab bar of a window that is not split: its views have none.
+    pub fn single_tab_bar(&self) -> Rect {
+        if crate::views::is_split(self) {
+            Rect::NOTHING
+        } else {
+            self.tab_bar_rect
+        }
     }
 
     /// Shows where a dragged tab goes if it is dropped now.
@@ -4604,6 +4616,7 @@ impl App {
         crate::crash::part("cloud", || crate::cloud::leaving_frame(self, &ctx));
         crate::crash::part("lossy_save", || crate::lossy_save::frame(self, &ctx));
         crate::crash::part("overwrite", || crate::overwrite::frame(self, &ctx));
+        crate::crash::part("drag_open", || crate::drag_open::frame(self, &ctx));
 
         // Preferences > MISC.: "Close to system tray" hides the window.
         let close_requested = ctx.input(|i| i.viewport().close_requested())
@@ -5218,6 +5231,8 @@ impl App {
                 }
                 self.views.last_top = Some((self.tabs[focused].id, top));
             });
+        // a file or folder of the Explorer dropped on the editor
+        crate::drag_open::over_editor(self, ctx);
     }
 
     /// [`App::editor_pane`]: when it fails, the other tabs still work.
