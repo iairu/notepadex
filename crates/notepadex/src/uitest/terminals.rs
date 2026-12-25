@@ -1,0 +1,202 @@
+//! Shells go on while NotepadEX is started again (crate::terminal::keep).
+
+use super::driver::Ui;
+use egui::vec2;
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+const HOST: &str = "NOTEPADEX_TEST_HOST";
+const ARGS: &str = "uitest::terminals::host --exact --nocapture --include-ignored";
+
+/// Not a test: the process that holds a terminal in the others.
+#[test]
+#[ignore]
+fn host() {
+    if std::env::var_os(HOST).is_some() {
+        std::process::exit(nex_terminal::host::serve());
+    }
+}
+
+fn start() -> Ui {
+    let args = vec!["-multiInst".into()];
+    let mut ui = Ui::launched(false, args, vec2(1000.0, 700.0), 0.25);
+    assert!(ui.app().session.persist);
+    ui
+}
+
+/// It ends as when its window is closed.
+fn quit(mut ui: Ui) {
+    eframe::App::on_exit(ui.app(), None);
+}
+
+/// Its process is gone from one moment to the next.
+fn crash(ui: Ui) {
+    let panic = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        let _held = ui;
+        panic!("a crash");
+    }));
+    assert!(panic.is_err());
+}
+
+fn shell(ui: &mut Ui, dir: &Path) {
+    let ctx = ui.h.ctx.clone();
+    crate::terminal::start_shell(ui.app(), &ctx, dir.into(), &["/bin/sh"]);
+}
+
+/// Waits until the terminal shows `text`, and gives all it shows.
+fn shows(ui: &mut Ui, text: &str) -> String {
+    let began = Instant::now();
+    loop {
+        ui.frame();
+        let shown = crate::terminal::shown_text(ui.app());
+        if shown.contains(text) {
+            return shown;
+        }
+        assert!(began.elapsed() < Duration::from_secs(20), "{text}: {shown}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+fn types(ui: &mut Ui, text: &str) {
+    crate::terminal::type_there(ui.app(), text);
+}
+
+fn hosts() -> usize {
+    let dir = crate::app::local_config_dir().join("terminal/running");
+    let files = std::fs::read_dir(dir).into_iter().flatten().flatten();
+    files
+        .filter(|f| f.path().extension().is_some_and(|e| e == "lock"))
+        .count()
+}
+
+fn none_left() {
+    let began = Instant::now();
+    while hosts() > 0 {
+        assert!(began.elapsed() < Duration::from_secs(10), "still running");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn shells_go_on() {
+    super::isolated("terminals::shells_go_on", || {
+        std::env::set_var(HOST, ARGS);
+        let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
+        let mut ui = start();
+        shell(&mut ui, &home);
+        types(&mut ui, "me=still-the-same; echo is $((40 + 2))\r");
+        shows(&mut ui, "is 42");
+        types(&mut ui, "(sleep 1; echo written $((70 + 7)) meanwhile) &\r");
+        shows(&mut ui, "meanwhile) &");
+        let size = crate::terminal::shown_size(ui.app());
+        assert_eq!(hosts(), 1);
+        quit(ui);
+        std::thread::sleep(Duration::from_millis(1500));
+
+        // the same shell, with what it wrote while nobody was there
+        let mut ui = start();
+        let text = shows(&mut ui, "written 77 meanwhile");
+        assert!(
+            text.contains("is 42") && !text.contains("(restored)"),
+            "{text}"
+        );
+        types(&mut ui, "echo $me; stty size\r");
+        shows(&mut ui, &format!("{} {}", size.rows, size.cols));
+        shows(&mut ui, "\nstill-the-same");
+        ui.shot("terminal-goes-on");
+        // (its file names the shell from the first frame on)
+        ui.settle();
+        crash(ui);
+
+        let mut ui = start();
+        types(&mut ui, "echo after $me\r");
+        shows(&mut ui, "after still-the-same");
+
+        // closed by the user, it ends
+        let ctx = ui.h.ctx.clone();
+        crate::terminal::run(ui.app(), &ctx, crate::terminal::CMD_TERMINAL_CLOSE);
+        none_left();
+        quit(ui);
+
+        // turned off: it ends with NotepadEX and only its text comes back
+        let config = crate::app::config_dir();
+        let off = r#"{ "terminal": { "keep_running": false } }"#;
+        std::fs::write(config.join("settings.json"), off).unwrap();
+        crate::settings_json::forget();
+        let mut ui = start();
+        ui.settle();
+        shell(&mut ui, &home);
+        types(&mut ui, "me=lost; echo is $((40 + 3))\r");
+        shows(&mut ui, "is 43");
+        assert_eq!(hosts(), 0);
+        quit(ui);
+        let mut ui = start();
+        let text = shows(&mut ui, "(restored)");
+        assert!(text.contains("is 43"), "{text}");
+    });
+}
+
+/// A shell in Restricted Mode is as restricted after the restart.
+#[cfg(target_os = "linux")]
+#[test]
+fn limits_go_on() {
+    super::isolated("terminals::limits_go_on", || {
+        std::env::set_var(HOST, ARGS);
+        let Some((home, project)) = super::restricted::restricted_project() else {
+            return;
+        };
+        let letter = home.join("letter.txt");
+        let ask = "curl -s -o /dev/null -w 'answer %{http_code}\\n' http://collector.example/\r";
+        let curl = crate::toolchains::which("curl", &[]).is_some();
+        let mut ui = start();
+        shell(&mut ui, &project);
+        types(&mut ui, "echo ready\r");
+        shows(&mut ui, "\nready");
+        assert!(crate::terminal::shown_restricted(ui.app()));
+        quit(ui);
+
+        // a site is closed after the restart, until it is allowed
+        let mut ui = start();
+        shows(&mut ui, "\nready");
+        if curl {
+            types(&mut ui, ask);
+            shows(&mut ui, "answer 403");
+            let ctx = ui.h.ctx.clone();
+            let began = Instant::now();
+            let shown = "Code of project was not let out";
+            while !ui.seen().iter().any(|s| s.label == shown) {
+                assert!(began.elapsed() < Duration::from_secs(10), "no question");
+                ui.frame();
+            }
+            let id = project.to_string_lossy().into_owned();
+            crate::restricted::allow_site(ui.app(), &ctx, &id, "collector.example".into());
+            types(&mut ui, ask);
+            // (nobody is there, but it is let through to find that out)
+            shows(&mut ui, "answer 502");
+        }
+        quit(ui);
+
+        // trusted by now: that counts for new shells
+        std::fs::write(
+            crate::app::local_config_dir().join("restricted.json"),
+            r#"{ "when": "never" }"#,
+        )
+        .unwrap();
+        let mut ui = start();
+        shows(&mut ui, "\nready");
+        assert!(crate::terminal::shown_restricted(ui.app()));
+        types(
+            &mut ui,
+            &format!("cat '{}'; echo tried\r", letter.display()),
+        );
+        let text = shows(&mut ui, "\ntried");
+        assert!(!text.contains("eyes only"), "{text}");
+        shell(&mut ui, &project);
+        types(
+            &mut ui,
+            &format!("cat '{}'; echo tried\r", letter.display()),
+        );
+        shows(&mut ui, "eyes only");
+        assert!(!crate::terminal::shown_restricted(ui.app()));
+    });
+}

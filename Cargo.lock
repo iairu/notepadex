@@ -7156,6 +7156,7 @@ dependencies = [
  "base64 0.23.1",
  "libc",
  "portable-pty",
+ "serde",
  "serde_json",
  "sha2 0.11.3",
  "windows-sys 0.101.0",
@@ -7500,6 +7501,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-terminal"
+version = "0.6.0"
+dependencies = [
+ "getrandom 0.4.4",
+ "libc",
+ "nex-fence",
+ "portable-pty",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "tempfile",
+ "vt100",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
 name = "nex-umlet"
 version = "0.6.0"
 dependencies = [
@@ -7645,6 +7662,7 @@ dependencies = [
  "nex-spell",
  "nex-sync",
  "nex-syntax",
+ "nex-terminal",
  "nex-umlet",
  "nex-voice",
  "nex-xlsx",

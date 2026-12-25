@@ -329,8 +329,18 @@ pub fn allow_site(app: &mut App, ctx: &egui::Context, id: &str, site: String) {
 /// Tells the code that runs which sites it may connect to now.
 fn publish(choices: &Choices) {
     for id in nex_fence::code_projects() {
-        nex_fence::set_code_sites(&id, choices.sites(Path::new(&id)));
+        let sites = choices.sites(Path::new(&id));
+        // (a kept terminal has its fence in a process of its own)
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::terminal::sites_changed(&id, &sites);
+        nex_fence::set_code_sites(&id, sites);
     }
+}
+
+/// The sites that the code of project `id` ([`nex_fence::Sites::id`]) may
+/// connect to, `None` for any; nothing when that cannot be told now.
+pub fn sites_now(id: &str) -> Option<Option<Vec<String>>> {
+    Some(load().ok()?.sites(Path::new(id)))
 }
 
 /// Whether the code of the project in `place` runs restricted now.

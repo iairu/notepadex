@@ -195,6 +195,8 @@ egui_system_font_provider = "0.38"
 nex-profile = { path = "../nex-profile" }
 # View > Terminal: a shell in a pseudo-terminal (ConPTY on Windows).
 portable-pty = "0.9"
+# And the process it runs in, to go on without NotepadEX.
+nex-terminal = { path = "../nex-terminal" }
 # Folder as Workspace > Delete: to the Recycle Bin (the trash elsewhere).
 trash = "5"
 # Folder as Workspace follows files made, renamed and deleted by other

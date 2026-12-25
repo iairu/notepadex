@@ -290,7 +290,7 @@ jobs:
             dist/*.msi
             dist/*.sha256
 
-  # Signs notepadex.exe, notepadex_shell.dll and the .msi, for releases only.
+  # Signs notepadex.exe, notepadex-terminal.exe, notepadex_shell.dll and the .msi, for releases only.
   # SignPath gets the packages of the job above, signs what
   # packaging/windows/signpath.xml lists once the request is approved on its
   # website, and returns them. They take the place of the unsigned ones. A
@@ -326,7 +326,7 @@ jobs:
           $name = "NotepadEX-$env:VERSION-windows-x64"
           Expand-Archive "dist/$name.zip" unpacked
           if (-not (Test-Path "unpacked/$name/bin/notepadex.cmd")) { throw 'files are missing in the signed .zip' }
-          foreach ($file in "dist/$name.msi", "unpacked/$name/notepadex.exe") {
+          foreach ($file in "dist/$name.msi", "unpacked/$name/notepadex.exe", "unpacked/$name/notepadex-terminal.exe") {
             $s = Get-AuthenticodeSignature $file
             if ($s.Status -ne 'Valid') { throw "$file is not signed: $($s.StatusMessage)" }
             Write-Output "$file is signed by $($s.SignerCertificate.Subject)"

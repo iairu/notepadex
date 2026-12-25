@@ -36,7 +36,7 @@ if [ -z "$msi_version" ]; then
 fi
 
 bin="target/$target/release"
-for file in notepadex.exe notepadex_shell.dll; do
+for file in notepadex.exe notepadex-terminal.exe notepadex_shell.dll; do
   if [ ! -f "$bin/$file" ]; then
     echo "error: $bin/$file is missing; build NotepadEX first (cargo build --workspace)" >&2
     exit 1

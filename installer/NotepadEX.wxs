@@ -14,7 +14,7 @@
   sparse package for the Windows 11 menu (ContextMenu below).
 
   Preprocessor variables: Version (three numbers), BinDir (the folder with
-  notepadex.exe and notepadex_shell.dll), LicenseRtf (the licence as rich
+  notepadex.exe, notepadex-terminal.exe and notepadex_shell.dll), LicenseRtf (the licence as rich
   text), ShellDir (the signed context menu package and its certificate) and
   ShellThumbprint (that certificate's thumbprint), all from build.sh. Other
   paths are relative to the repository root.
@@ -74,6 +74,12 @@
                     Description="The notepad, extended."
                     WorkingDirectory="INSTALLFOLDER" Advertise="no" />
         </File>
+      </Component>
+      <!-- Holds the terminals, so that they go on while an update replaces
+           notepadex.exe: it runs as a copy in the user's settings folder
+           (crates/nex-terminal), so nothing holds this file. -->
+      <Component>
+        <File Id="NotepadExTerminalExe" Source="$(var.BinDir)\notepadex-terminal.exe" KeyPath="yes" />
       </Component>
       <Component>
         <File Id="NotepadExIco" Source="docs\brand\logo\notepadex.ico" KeyPath="yes" />

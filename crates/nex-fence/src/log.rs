@@ -1,6 +1,7 @@
 //! The log of connections: a file with a line for each one as it begins and
 //! another as it ends. It has the names of sites, not what was asked there.
 
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::io::Write;
@@ -13,7 +14,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 const FULL: u64 = 1 << 20;
 
 /// How a connection went.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Outcome {
     Connected,
     /// It is not among the program's sites.
@@ -22,7 +23,7 @@ pub enum Outcome {
     Failed(String),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Connection {
     /// Seconds since 1970.
     pub time: u64,
