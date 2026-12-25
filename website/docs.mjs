@@ -418,6 +418,8 @@ ${ld.map(ldTag).join("\n")}
       <a href="${site("/news/", "news")}">${esc(T.news)}</a>
       <a href="${site("/compare/", "compare")}">${esc(T.compare)}</a>
       <a href="${repo}">GitHub</a>
+      <a href="/privacy/" hreflang="en">Privacy policy</a>
+      <a href="/terms/" hreflang="en">Terms of service</a>
     </nav>
     ${langMenu(page, "foot")}
   </div>

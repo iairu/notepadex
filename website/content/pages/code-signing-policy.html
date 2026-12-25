@@ -1,7 +1,7 @@
 title: Code signing policy
 summary: How NotepadEX releases are built, approved and signed, who may do it, and how to check that a download is genuine.
 seotitle: NotepadEX code signing policy
-updated: 2026-12-24
+updated: 2026-12-25
 ---
 <h1 class="title">Code signing policy</h1>
 <p>This page says who can release NotepadEX, how the packages are built and signed, and how you can check a download.</p>
@@ -26,6 +26,15 @@ updated: 2026-12-24
   <li>Approvers: <a href="https://github.com/iairu">iairu</a></li>
 </ul>
 <p>Everybody with one of these roles must use multi-factor authentication for GitHub and for SignPath.</p>
+
+<h2 class="heading" id="source">How the source code is watched</h2>
+<p>The releases are built from the public repository, so problems should be found there first. These are on:</p>
+<ul>
+  <li><b>Code scanning.</b> CodeQL looks for security mistakes in the code of the program, the web app, this website and the release workflows, on every push to <code>main</code> and once a week.</li>
+  <li><b>Dependency alerts.</b> Dependabot reports a known vulnerability in a package NotepadEX uses. Each release is also checked against the lists of known vulnerabilities, and is not published when the check fails.</li>
+  <li><b>Secret scanning.</b> GitHub looks for passwords and keys in the repository, and stops a push that contains one it recognizes.</li>
+  <li><b>Private reports.</b> Anybody can <a href="{{repo}}/security/advisories/new">report a vulnerability privately</a>. The <a href="{{repo}}/security/policy">security policy</a> says what happens then, and fixed problems are published as <a href="{{repo}}/security/advisories">security advisories</a>.</li>
+</ul>
 
 <h2 class="heading" id="updates">Signature on updates</h2>
 <p>The checksum of each package is also signed with a separate key, for Windows, macOS and Linux. The key is on the maintainer's own computer and not on GitHub, so somebody who took over the GitHub account could not sign with it. Versions after 0.6.8 check this signature before they install an update.</p>
