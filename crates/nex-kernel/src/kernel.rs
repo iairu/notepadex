@@ -144,9 +144,20 @@ impl Kernel {
         cwd: Option<&Path>,
         wake: Arc<dyn Fn() + Send + Sync>,
     ) -> Kernel {
+        Kernel::start_within(spec, cwd, None, wake)
+    }
+
+    /// The same, restricted to `limits` when there are some and it runs on
+    /// this computer.
+    pub fn start_within(
+        spec: &KernelSpec,
+        cwd: Option<&Path>,
+        limits: Option<nex_fence::Limits>,
+        wake: Arc<dyn Fn() + Send + Sync>,
+    ) -> Kernel {
         let known = spec.clone();
         Kernel::spawn(spec.clone(), cwd, wake, move |cwd, cmds, emit| {
-            launch(known, cwd, cmds, emit)
+            launch(known, cwd, limits, cmds, emit)
         })
     }
 
@@ -184,7 +195,7 @@ impl Kernel {
             match crate::kernelspec::pick(&specs, &language, named.as_deref()) {
                 Some(spec) => {
                     emit.send(Event::Found(spec.clone()));
-                    launch(spec.clone(), cwd, cmds, emit)
+                    launch(spec.clone(), cwd, None, cmds, emit)
                 }
                 None => emit.send(Event::Died {
                     message: format!(
@@ -272,7 +283,13 @@ impl Drop for Kernel {
     }
 }
 
-fn launch(spec: KernelSpec, cwd: Option<PathBuf>, cmds: Receiver<Cmd>, emit: Emit) {
+fn launch(
+    spec: KernelSpec,
+    cwd: Option<PathBuf>,
+    limits: Option<nex_fence::Limits>,
+    cmds: Receiver<Cmd>,
+    emit: Emit,
+) {
     if let Place::Web(server) = &spec.place {
         return crate::web::run(server, &spec.name, cmds, emit);
     }
@@ -289,13 +306,33 @@ fn launch(spec: KernelSpec, cwd: Option<PathBuf>, cmds: Receiver<Cmd>, emit: Emi
             Some(s) => {
                 crate::remote::run(s, &spec.name, argv, env, interrupt_message, cwd, cmds, emit)
             }
-            None => crate::jupyter::run(&spec.name, argv, env, interrupt_message, cwd, cmds, emit),
+            None => crate::jupyter::run(
+                &spec.name,
+                argv,
+                env,
+                interrupt_message,
+                cwd,
+                limits,
+                cmds,
+                emit,
+            ),
         },
         Launch::BuiltIn {
             program,
             language,
             env,
-        } => crate::repl::run(server, &program, &language, env, cwd, cmds, emit),
+        } => crate::repl::run(server, &program, &language, env, cwd, limits, cmds, emit),
+    }
+}
+
+/// A command that runs `program`, within `limits` when there are some.
+pub(crate) fn command(
+    program: &str,
+    limits: Option<&nex_fence::Limits>,
+) -> Result<std::process::Command, String> {
+    match limits {
+        Some(l) => l.command(Path::new(program)),
+        None => Ok(std::process::Command::new(program)),
     }
 }
 

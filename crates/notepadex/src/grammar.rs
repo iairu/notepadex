@@ -16,7 +16,6 @@
 //! some 150 MB of memory.
 
 use crate::app::App;
-use crate::syntax::Ask;
 use nex_core::{Document, Language, TextState};
 use nex_grammar::{Block, English, Format, Issue, Line, Options, Rule};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
@@ -560,7 +559,6 @@ fn comment(capture: &str) -> bool {
 
 /// The paragraphs of lines `first..last` (of all, where the whole text is
 /// read). False when the highlighting is not ready to tell them.
-#[allow(clippy::too_many_arguments)]
 fn parts_of(
     syntax: &mut crate::syntax::Syntax,
     tab_id: u64,
@@ -569,7 +567,6 @@ fn parts_of(
     way: Way,
     first: usize,
     last: usize,
-    ask: Ask,
 ) -> (Vec<Part>, bool) {
     let mut ready = true;
     let blocks = match way {
@@ -577,17 +574,9 @@ fn parts_of(
         Way::Prose | Way::Comments => {
             let last = last.min(doc.len_lines());
             let ranges = if way == Way::Comments {
-                syntax.capture_ranges(tab_id, language, doc, first, last, comment, ask)
+                syntax.capture_ranges(tab_id, language, doc, first, last, comment)
             } else {
-                syntax.capture_ranges(
-                    tab_id,
-                    language,
-                    doc,
-                    first,
-                    last,
-                    crate::spell::not_prose,
-                    ask,
-                )
+                syntax.capture_ranges(tab_id, language, doc, first, last, crate::spell::not_prose)
             };
             ready = ranges.is_some();
             if !ready && way == Way::Comments {
@@ -697,13 +686,15 @@ pub fn prepare(
         tab.id,
         doc.revision(),
         doc.lineage(),
+        syntax.trees(tab.id),
+        syntax.loaded(),
         language.name,
         s.comments,
         first,
         last,
     ));
     if view.key != key {
-        let (parts, ready) = parts_of(syntax, tab.id, language, doc, way, first, last, Ask::Soon);
+        let (parts, ready) = parts_of(syntax, tab.id, language, doc, way, first, last);
         view.parts = parts;
         view.key = if ready { key } else { 0 };
         view.shown = 0;
@@ -798,7 +789,9 @@ fn start_search(app: &mut App, ctx: &egui::Context, forward: bool) {
         return;
     };
     let lines = doc.len_lines();
-    let (mut parts, _) = parts_of(syntax, tab.id, language, doc, way, 0, lines, Ask::Now);
+    syntax.patient = true;
+    let (mut parts, _) = parts_of(syntax, tab.id, language, doc, way, 0, lines);
+    syntax.patient = false;
     parts.sort_by_key(|p| p.1.range());
     let sel = doc.sel;
     // round the text once: from the caret on, then what is before it

@@ -84,11 +84,6 @@ pub struct Registry {
     /// (see [`Registry::builtin_nowait`]).
     #[cfg(not(target_arch = "wasm32"))]
     pending: HashMap<String, std::sync::mpsc::Receiver<Made>>,
-    /// A frame is being drawn: a grammar of a part of the text (JavaScript
-    /// in HTML) is not waited for (see [`Registry::drawing`]).
-    drawing: bool,
-    /// Such a part was left out since then.
-    left_out: bool,
     /// Called from the background thread when a grammar is ready.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) wake: Option<Arc<dyn Fn() + Send + Sync>>,
@@ -170,8 +165,6 @@ impl Registry {
             wasm_loader: None,
             #[cfg(not(target_arch = "wasm32"))]
             pending: HashMap::new(),
-            drawing: false,
-            left_out: false,
             #[cfg(not(target_arch = "wasm32"))]
             wake: None,
         }
@@ -292,23 +285,18 @@ impl Registry {
         self.configs.len()
     }
 
-    /// While `on`, a grammar for a part of the text in another language is
-    /// loaded in the background, and the part left without highlights until
-    /// it is there. Returns whether one was left out since the last call.
-    pub fn drawing(&mut self, on: bool) -> bool {
-        self.drawing = on;
-        std::mem::take(&mut self.left_out)
-    }
-
-    /// [`by_name`](Self::by_name) for a part of the text; an `Err` while its
-    /// grammar loads.
-    pub(crate) fn injected(&mut self, name: &str) -> Result<Option<Arc<HighlightConfig>>, ()> {
-        if self.drawing {
+    /// [`by_name`](Self::by_name) for a part of the text (JavaScript in HTML).
+    /// Without `wait` an `Err` while its grammar loads in the background.
+    pub(crate) fn injected(
+        &mut self,
+        name: &str,
+        wait: bool,
+    ) -> Result<Option<Arc<HighlightConfig>>, ()> {
+        if !wait {
             match self.builtin_nowait(name) {
                 Loading::Ready(Some(config)) => return Ok(Some(config)),
                 Loading::Ready(None) => {}
                 Loading::Pending => {
-                    self.left_out = true;
                     return Err(());
                 }
             }

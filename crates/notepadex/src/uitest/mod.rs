@@ -46,6 +46,7 @@
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
+//! - `reminders` waits until tasks are due, and answers the notifications.
 //! - `replace_files` replaces in files, and undoes it.
 //! - `robot` uses the program at random, kills it, and looks for lost text.
 //! - `restricted` runs a task that reads other files, in Restricted Mode.
@@ -109,6 +110,7 @@ mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
 mod live_markdown;
+mod live_page;
 mod macros;
 mod many;
 mod master_password;
@@ -119,6 +121,7 @@ mod note_links;
 mod notes_media;
 mod offline;
 mod pdf;
+mod plugin_access;
 mod plugin_popups;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod power_cuts;
@@ -126,6 +129,7 @@ mod profiler;
 mod project;
 mod python_env;
 mod raster;
+mod reminders;
 mod replace_files;
 #[cfg(unix)]
 mod restricted;
@@ -136,6 +140,7 @@ mod session;
 mod settings_json;
 mod sleep;
 mod slow_files;
+mod snippets;
 mod status_bar;
 mod syntax_errors;
 mod tabs;

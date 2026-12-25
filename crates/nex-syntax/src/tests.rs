@@ -344,6 +344,41 @@ fn an_edit_all_over_a_long_document_is_parsed_in_the_background() {
     is_right(&mut doc, &mut reg);
 }
 
+/// A code block that is not closed has all that is after it: drawing does
+/// not wait until that is parsed.
+#[test]
+fn a_long_injection_is_not_waited_for() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("markdown").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config);
+    let item = "fn item(a: &str) -> u32 { g(a, 1) }\n";
+    let code = item.repeat(crate::syntax::SHORT / item.len() + 1);
+    doc.set_text(format!("# Title\n\n```rust\n{code}"));
+    let shown = 0..200;
+    let trees = doc.trees();
+    let (_, whole) = doc.highlights_soon(&mut reg, shown.clone(), &|_| true);
+    assert!(!whole);
+    // it is still the one that is being parsed after an edit before it
+    let new = doc.text().replacen("Title", "Long title", 1);
+    let edit = crate::syntax::diff(doc.text(), &new);
+    assert!(doc.edit(&edit, &new[edit.start_byte..edit.new_end_byte]));
+    doc.finish();
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let spans = loop {
+        let (spans, whole) = doc.highlights_soon(&mut reg, shown.clone(), &|_| true);
+        if whole {
+            break spans;
+        }
+        assert!(std::time::Instant::now() < until, "it never came");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    };
+    assert!(doc.trees() > trees);
+    let config = reg.builtin("markdown").unwrap();
+    let mut fresh = DocSyntax::new(&mut reg, config);
+    fresh.set_text(new);
+    assert_eq!(spans, fresh.highlights(&mut reg, shown, &|_| true));
+}
+
 /// What is injected keeps its colours when the text before it is edited.
 #[test]
 fn injected_text_moves_along() {
@@ -781,7 +816,7 @@ fn a_part_in_another_language_is_coloured_when_its_grammar_has_loaded() {
     doc.set_text(text.to_string());
     let script = text.find("let").unwrap()..text.find("</script").unwrap();
     let mut inside = |registry: &mut Registry| {
-        let spans = doc.highlights(registry, 0..text.len(), &|_| true);
+        let spans = doc.highlights_soon(registry, 0..text.len(), &|_| true).0;
         let of = |s: &&Span| {
             script.contains(&s.start)
                 && registry
@@ -790,17 +825,14 @@ fn a_part_in_another_language_is_coloured_when_its_grammar_has_loaded() {
         };
         spans.iter().filter(of).count()
     };
-    registry.drawing(true);
     let before = registry.loaded();
     assert_eq!(inside(&mut registry), 0);
-    assert!(registry.drawing(true), "it was left out");
     woken
         .recv_timeout(std::time::Duration::from_secs(30))
         .expect("woken when ready");
     registry.receive();
     assert!(registry.loaded() > before);
     assert!(inside(&mut registry) > 0);
-    assert!(!registry.drawing(false));
     let js = registry.builtin("javascript").unwrap();
     assert!(js.outline.get().is_some() && js.runnables.get().is_some());
 }

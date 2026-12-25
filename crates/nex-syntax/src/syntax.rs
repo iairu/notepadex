@@ -87,6 +87,9 @@ pub struct DocSyntax {
     trees: u64,
     #[cfg(not(target_arch = "wasm32"))]
     job: Option<Job>,
+    /// The long injections that are parsed in the background.
+    #[cfg(not(target_arch = "wasm32"))]
+    injecting: Vec<Injecting>,
     /// Called when a parse in the background is done.
     #[cfg(not(target_arch = "wasm32"))]
     wake: Option<Arc<dyn Fn() + Send + Sync>>,
@@ -119,6 +122,14 @@ struct Job {
     edits: Vec<InputEdit>,
 }
 
+/// An injection that is parsed in the background.
+#[cfg(not(target_arch = "wasm32"))]
+struct Injecting {
+    place: Place,
+    config: Arc<HighlightConfig>,
+    done: std::sync::mpsc::Receiver<Option<Tree>>,
+}
+
 impl DocSyntax {
     pub fn new(registry: &mut Registry, config: Arc<HighlightConfig>) -> DocSyntax {
         let mut parser = registry.parser(&config);
@@ -133,6 +144,8 @@ impl DocSyntax {
             trees: 0,
             #[cfg(not(target_arch = "wasm32"))]
             job: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            injecting: Vec::new(),
             #[cfg(not(target_arch = "wasm32"))]
             wake: registry.wake.clone(),
         }
@@ -165,11 +178,27 @@ impl DocSyntax {
         self.trees
     }
 
-    /// Takes the tree a parse in the background made, when it is done.
+    /// Takes the trees parses in the background made, when they are done.
     pub fn poll(&mut self) {
         #[cfg(not(target_arch = "wasm32"))]
         {
             use std::sync::mpsc::TryRecvError;
+            let before = self.injecting.len();
+            let injected = &mut self.injected;
+            self.injecting.retain(|i| {
+                let tree = match i.done.try_recv() {
+                    Ok(tree) => tree,
+                    Err(TryRecvError::Empty) => return true,
+                    // it panicked: that text stays without colours
+                    Err(TryRecvError::Disconnected) => None,
+                };
+                let found = tree.map(|t| (i.config.clone(), t));
+                injected.insert(i.place.clone(), found);
+                false
+            });
+            if self.injecting.len() < before {
+                self.trees += 1;
+            }
             let Some(job) = &self.job else { return };
             let (parser, tree) = match job.done.try_recv() {
                 Ok((parser, tree)) => (Some(parser), tree),
@@ -387,22 +416,34 @@ impl DocSyntax {
         if let Some(job) = &mut self.job {
             job.edits.push(*edit);
         }
+        // where an injection is now, when its text is still the same
+        let moved = |(lang, start, end): Place| -> Option<Place> {
+            if end < edit.start_byte {
+                Some((lang, start, end))
+            } else if start > edit.old_end_byte {
+                let now = |at: usize| at - edit.old_end_byte + edit.new_end_byte;
+                Some((lang, now(start), now(end)))
+            } else {
+                None
+            }
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.injecting = std::mem::take(&mut self.injecting)
+                .into_iter()
+                .filter_map(|i| {
+                    let place = moved(i.place)?;
+                    Some(Injecting { place, ..i })
+                })
+                .collect();
+        }
         let injected = std::mem::take(&mut self.injected);
         if injected.len() > MAX_INJECTED {
             return;
         }
         self.injected = injected
             .into_iter()
-            .filter_map(|((lang, start, end), tree)| {
-                if end < edit.start_byte {
-                    Some(((lang, start, end), tree))
-                } else if start > edit.old_end_byte {
-                    let now = |at: usize| at - edit.old_end_byte + edit.new_end_byte;
-                    Some(((lang, now(start), now(end)), tree))
-                } else {
-                    None
-                }
-            })
+            .filter_map(|(place, tree)| Some((moved(place)?, tree)))
             .collect();
     }
 
@@ -459,24 +500,101 @@ impl DocSyntax {
         range: Range<usize>,
         keep: &dyn Fn(u32) -> bool,
     ) -> Vec<Span> {
+        self.highlights_or_wait(registry, range, keep, true).0
+    }
+
+    /// The [`highlights`](Self::highlights) there are without waiting for
+    /// the grammar of an injection (see [`Registry::loaded`]), nor for
+    /// a long injection (a code block that is not closed takes all that is
+    /// after it): that is parsed in the background, and is another of the
+    /// [`trees`](Self::trees) when done. Whether nothing is missing.
+    pub fn highlights_soon(
+        &mut self,
+        registry: &mut Registry,
+        range: Range<usize>,
+        keep: &dyn Fn(u32) -> bool,
+    ) -> (Vec<Span>, bool) {
+        self.highlights_or_wait(registry, range, keep, false)
+    }
+
+    fn highlights_or_wait(
+        &mut self,
+        registry: &mut Registry,
+        range: Range<usize>,
+        keep: &dyn Fn(u32) -> bool,
+        wait: bool,
+    ) -> (Vec<Span>, bool) {
         self.poll();
         let range = range.start.min(self.text.len())..range.end.min(self.text.len());
         if range.is_empty() {
-            return Vec::new();
+            return (Vec::new(), true);
         }
         let Some(tree) = self.tree.clone() else {
-            return Vec::new();
+            return (Vec::new(), !self.pending());
         };
         let (config, text) = (self.config.clone(), self.text.clone());
-        spans_of(&config, &tree, &text, range, keep, &mut |place, text| {
+        let mut whole = true;
+        let spans = spans_of(&config, &tree, &text, range, keep, &mut |place, text| {
             if !self.injected.contains_key(place) {
                 // asked for again when its grammar has loaded
-                let config = registry.injected(&place.0).ok()?;
-                let parsed = self.parse_injection(registry, &place.0, config, text);
+                let Ok(config) = registry.injected(&place.0, wait) else {
+                    whole = false;
+                    return None;
+                };
+                self.languages.insert(place.0.clone(), config.clone());
+                if !wait && self.inject_behind(&config, place, text) {
+                    whole = false;
+                    return None;
+                }
+                let parsed = config.and_then(|c| self.parse_injection(registry, c, text));
                 self.injected.insert(place.clone(), parsed);
             }
             self.injected.get(place).cloned().flatten()
-        })
+        });
+        (spans, whole)
+    }
+
+    /// Has a long injection parsed in the background, unless it is
+    /// already. False when it is to be parsed at once: it is short, or its
+    /// language is none or one of an extension.
+    #[allow(unused_variables)]
+    fn inject_behind(
+        &mut self,
+        config: &Option<Arc<HighlightConfig>>,
+        place: &Place,
+        text: &str,
+    ) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if text.len() >= SHORT {
+            if self.injecting.iter().any(|i| i.place == *place) {
+                return true;
+            }
+            let Some(config) = config.clone().filter(|c| !c.wasm) else {
+                return false;
+            };
+            let (send, done) = std::sync::mpsc::channel();
+            let language = config.language.clone();
+            let text = text.to_string();
+            let wake = self.wake.clone();
+            std::thread::spawn(move || {
+                let mut parser = Parser::new();
+                let tree = parser
+                    .set_language(&language)
+                    .ok()
+                    .and_then(|_| parser.parse(&text, None));
+                let _ = send.send(tree);
+                if let Some(wake) = wake {
+                    wake();
+                }
+            });
+            self.injecting.push(Injecting {
+                place: place.clone(),
+                config,
+                done,
+            });
+            return true;
+        }
+        false
     }
 
     /// The [`highlights`](Self::highlights) of `range` made in the
@@ -499,6 +617,8 @@ impl DocSyntax {
             .map(|(p, i)| (p.clone(), i.clone()))
             .collect();
         let languages = self.languages.clone();
+        // those come with another tree
+        let injecting: Vec<Place> = self.injecting.iter().map(|i| i.place.clone()).collect();
         let wake = self.wake.clone();
         std::thread::spawn(move || {
             let mut made: HashMap<Place, Option<Injected>> = HashMap::new();
@@ -507,6 +627,9 @@ impl DocSyntax {
             let mut inject = |place: &Place, text: &str| {
                 if let Some(i) = near.get(place).or_else(|| made.get(place)) {
                     return i.clone();
+                }
+                if injecting.contains(place) {
+                    return None;
                 }
                 let config = match languages.get(&place.0) {
                     Some(Some(c)) if !c.wasm => c.clone(),
@@ -555,12 +678,9 @@ impl DocSyntax {
     fn parse_injection(
         &mut self,
         registry: &mut Registry,
-        lang: &str,
-        config: Option<Arc<HighlightConfig>>,
+        config: Arc<HighlightConfig>,
         text: &str,
     ) -> Option<Injected> {
-        self.languages.insert(lang.to_string(), config.clone());
-        let config = config?;
         let mut parser = if config.wasm {
             registry.parser(&config)
         } else {

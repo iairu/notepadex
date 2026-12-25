@@ -128,16 +128,29 @@ pub fn chips_job(
     if let Some(c) = priority_colour(meta.priority, t) {
         put(format!("⚑ {}", meta.priority.name()), c);
     }
+    // the time stands with the day it is for
+    let mut time = meta.time.map(date::clock_text);
     if let Some(d) = meta.due {
-        put(
-            format!("📅 {}", date::label(d, today)),
-            due_colour(d, today, closed, t),
-        );
+        let mut text = format!("📅 {}", date::label(d, today));
+        if meta.remind.is_none_or(|r| r == d) {
+            if let Some(time) = time.take() {
+                text.push_str(&format!(" {time}"));
+            }
+        }
+        put(text, due_colour(d, today, closed, t));
     }
     if let Some(d) = meta.scheduled {
         put(
             format!("⏳ {}", date::label(d, today)),
             due_colour(d, today, closed, t),
+        );
+    }
+    if let Some(time) = time {
+        let day = meta.remind.map(|d| date::label(d, today) + " ");
+        put(
+            format!("⏰ {}{time}", day.unwrap_or_default()),
+            meta.remind
+                .map_or(t.dim_text, |d| due_colour(d, today, closed, t)),
         );
     }
     if let Some(d) = meta.start.filter(|d| *d > today) {

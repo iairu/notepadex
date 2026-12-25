@@ -226,6 +226,12 @@ Some things only work inside NotepadEX. These plugins run there:
 plugin a process of its own again. NotepadEX keeps to your choice. Each choice takes effect at the next
 start.
 
+### Limited plugins
+
+A plugin in a process of its own can also be [limited](AGENT.md#notepad-plugins) to the workspace and the
+plugins' folders. NotepadEX does not move a limited plugin inside by itself, because nothing limits it there.
+It says so, and **Run Inside** is up to you. A plugin inside is never limited.
+
 ## When NotepadEX doesn't start
 
 A start counts as failed when NotepadEX crashes, or hangs until you end it, within the first 20 seconds.
@@ -255,7 +261,8 @@ How the previous version comes back depends on how NotepadEX was installed:
 
 Every failure leaves a report in `crashes` in the settings folder: the version, the system, what
 failed, the last command numbers and the call stack. Quoted text is taken out of error messages,
-so a report has no text of your documents. The last 20 are kept.
+so a report has no text of your documents. The last 20 are kept, and the last 10 of
+[freezes](#when-the-window-hangs).
 
 **? > Crash Reports...** lists them. **Report on GitHub...** opens a new issue in the browser with
 the version and system filled in, and the folder with the report, which you can attach.
@@ -263,13 +270,24 @@ NotepadEX never sends a report itself.
 
 ## When the window hangs
 
-If NotepadEX is busy for more than three seconds and doesn't answer, it writes a freeze report into
-the same folder while it hangs: which part was busy (a command, opening a file, a plugin), for how
-long, the last command numbers, and how many documents are open and how long the active one is. It
-has no names or text of documents, and no call stack.
+If NotepadEX is busy for more than a second and doesn't answer, it writes a freeze report into
+the same folder while it hangs:
 
-- If the window answers again, the status bar says so, once in a run.
+- **Place:** the function of NotepadEX that it hung in, with its source file and line.
+- **Call stack:** how it got there, down to the system's function that it waits for, if it waits. The stack is
+  read four times a second, so work that goes on is told from a single slow call.
+- Which part was busy (a command, opening a file, a plugin) and for how long, the last command numbers, how many
+  documents are open and how long the active one is.
+
+It has no names or text of documents.
+
+- If the window answers again after three seconds or more, the status bar says so, once in a run. Shorter
+  freezes are only listed in **? > Crash Reports...**.
 - If you end the program while it hangs, the next start shows the report.
+- Closing counts too, until the window is gone. NotepadEX then waits for programs it started, such as language
+  servers. That leaves a report only after 10 seconds.
+- On Linux the stack can't be read while the system itself is stuck, for example in a network drive that is gone.
+  The report then says "Place: not known".
 
 Open and Save dialogs, message boxes and the dialogs of plugins don't count, nor does the time the
 computer sleeps. At most three such reports are written in a run, one for each thing that hangs.
@@ -280,4 +298,9 @@ The web app has none.
 `NOTEPADEX_PANIC=terminal,command` makes those parts fail each time they run. `editor*` matches
 every part whose name begins with `editor`, and `window@30` fails 30 seconds after the launch.
 
-`NOTEPADEX_FREEZE=command:6` makes that part take six seconds, the first time it runs.
+`NOTEPADEX_FREEZE=command:6` makes that part take six seconds, the first time it runs. `closing:6` does so
+when NotepadEX closes.
+
+The packages have no debug information. `nex-names` (crates/nex-profile) puts a compressed table of the functions
+and lines behind the program when they are made, or on macOS into the application's `Resources`. A program you
+built yourself has them anyway. Without either, a report has addresses such as `notepadex.exe+0x1a2b3c`.

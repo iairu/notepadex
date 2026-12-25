@@ -1491,7 +1491,7 @@ pub fn answer(app: &mut App, ctx: &egui::Context, request: u64, answer: Answer) 
                 .filter(|e| e.range.end.line <= line && e.range.start.line < line.max(1))
                 .collect();
             if !edits.is_empty() {
-                apply_text_edits(&mut app.tabs[i].doc, &edits);
+                apply_beside(&mut app.tabs[i].doc, &edits);
             }
         }
         (
@@ -1691,6 +1691,20 @@ pub fn apply_text_edits(doc: &mut Document, edits: &[TextEdit]) {
     doc.end_undo_group();
     let to = (caret as isize + shift).clamp(0, doc.len_chars() as isize) as usize;
     doc.set_caret(to, false);
+}
+
+/// [`apply_text_edits`] above what is being typed: the selections stay on
+/// their text.
+pub fn apply_beside(doc: &mut Document, edits: &[TextEdit]) {
+    let before = (doc.sel, doc.extra.clone(), doc.sel.caret);
+    apply_text_edits(doc, edits);
+    let by = doc.sel.caret as isize - before.2 as isize;
+    let moved = |p: usize| (p as isize + by).max(0) as usize;
+    let moved = |s: nex_core::Selection| nex_core::Selection {
+        anchor: moved(s.anchor),
+        caret: moved(s.caret),
+    };
+    doc.set_selections(moved(before.0), before.1.into_iter().map(moved).collect());
 }
 
 /// Applies a workspace edit: open documents are edited in place, other
