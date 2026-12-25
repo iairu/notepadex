@@ -7602,6 +7602,7 @@ dependencies = [
  "nex-log",
  "nex-lsp",
  "nex-plugin-api",
+ "nex-profile",
  "nex-rc",
  "nex-redraw",
  "nex-session",

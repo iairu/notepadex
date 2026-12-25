@@ -1,0 +1,49 @@
+<!--
+title: Profiler
+seo: Find slow code with a flame graph
+description: Record a program or test in NotepadEX and see its slow lines in the editor and a flame graph, for Python, JavaScript, Ruby, Java, Go, Rust, C and C++.
+new: 0.6.8
+-->
+<p><b>Run &gt; Profiler &gt; Profile Program at Caret</b> runs the program in the active file and records where its time goes. When it ends, each slow line in the editor shows how much of the time it took, and the Profiler panel shows a flame graph. Nothing has to be changed in the code.</p>
+<figure><img src="/docs-img/profiler.webp" alt="A Python program whose slow lines are tinted orange and show their share of the time, and below it the Profiler panel with a flame graph"><figcaption>The slow lines beside the code, and the flame graph.</figcaption></figure>
+<table>
+<thead><tr><th>Language</th><th>Recorded by</th><th>Needs</th></tr></thead>
+<tbody>
+<tr><td>Python 3</td><td>Itself, every 2 ms or so</td><td>Nothing</td></tr>
+<tr><td>JavaScript and TypeScript (Node.js)</td><td>Itself (V8), every 1 ms</td><td>Nothing</td></tr>
+<tr><td>Ruby</td><td>Itself, every 10 ms (every 100 ms before Ruby 3.4)</td><td>Nothing</td></tr>
+<tr><td>Java and other languages of the JVM</td><td>Itself (Flight Recorder), every 10 ms</td><td>A JDK 11 or newer</td></tr>
+<tr><td>Tests of Go</td><td><code>go test -cpuprofile</code></td><td>Nothing</td></tr>
+<tr><td>Rust, C, C++, Go and other compiled programs</td><td>Linux: <code>perf</code>. Windows: NotepadEX itself. macOS: <code>sample</code></td><td>Linux: <code>perf</code>, and the permission to use it</td></tr>
+</tbody>
+</table>
+<p>When something is missing on Linux, the panel says so and has a button that runs the command in the terminal.</p>
+
+<h2>What to record</h2>
+<ul>
+<li><b>Profile Program at Caret</b> runs what the ▶ at the caret would, or the file.</li>
+<li><b>Profile Task…</b> records any task of the list, those of <a href="/docs/code/tasks/"><code>tasks.json</code></a> included. The tasks it depends on run first and are not recorded.</li>
+<li><b>Profile Last Program Again</b> is for after a change. The last ten recordings stay in the panel, to compare.</li>
+<li><b>Run &gt; Tests &gt; Profile Test at Caret</b>, or Profile Test in the context menu of the <a href="/docs/code/test-explorer/">Test Explorer</a>, records tests.</li>
+<li><b>Open Profile…</b> reads what another tool wrote: a <code>.cpuprofile</code> of Node.js or Chrome, a <code>pprof</code> file, the text of <code>perf script</code>, or folded stacks.</li>
+</ul>
+<p><b>Stop</b> ends a program that runs on, such as a server, as Ctrl+C does, and shows what was recorded until then. A second click ends it at once; then Python and Ruby may have written nothing.</p>
+
+<h2>Read the result</h2>
+<ul>
+<li><b>In the editor:</b> <code>38% · 1.2 s</code> is the share of the time spent on the line, with the libraries it called. <code>100% · 3.1 s in calls</code> is a line that mostly waited for other functions of the project. The deeper the tint, the slower the line itself. The marks follow your edits, a line that you change loses its mark, and <b>Show Slow Lines in Editor</b> hides them.</li>
+<li><b>Flame Graph:</b> each bar is a function, below the one that called it, and as wide as its time. Orange bars are your code, the deeper the more time in the function itself; grey ones are libraries. Click a bar to give it all the room, double-click it to go to the source, and search to frame what matches. <b>My code</b> leaves out what a runtime or a test runner does before your code is reached.</li>
+<li><b>Slow Lines</b> and <b>Slow Functions</b> list the same times. Click the head of a column to sort by it, and a row to go there.</li>
+</ul>
+<p>The times are estimates from many looks at the program, so what ran for a few milliseconds only may be missing. For Python and Ruby they include waiting, for a disk, a network or <code>sleep</code>; for all others only computing counts. The panel says which it is.</p>
+<p>Rust, C and C++ are much slower without optimisation, and other lines may be the slow ones: record <code>cargo run --release</code> for what your users get. NotepadEX has Cargo keep the line numbers in release builds. For your own C and C++ builds, add <code>-g</code>.</p>
+
+<h2>Limits</h2>
+<ul>
+<li>Programs of .NET and PHP cannot be recorded.</li>
+<li>Programs and tests on servers, in containers and in WSL cannot be recorded yet.</li>
+<li>Python lets the profiler look only at certain points, so the time of a loop can be shown on one of its lines instead of each. The times of functions are right.</li>
+<li>For JavaScript, a line has only its own time, because V8 does not tell on which line a call was made.</li>
+<li>Gradle runs without its daemon while it is recorded, which takes longer to start.</li>
+<li>The web app has no profiler, because it cannot start programs.</li>
+</ul>

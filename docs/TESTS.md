@@ -24,6 +24,7 @@ Java, C# and C++ are compiled first; the Log tab shows what the compiler says. A
 - **Results:** select a test for its message, output and a link to the line that failed. That line also shows the message in the editor.
 - **Debugging:** the bug button, or Debug Test in the context menu, starts the test in the debugger with your breakpoints. CodeLLDB crashes on some classes of GoogleTest; when LLVM's `lldb-dap` is on the `PATH`, that is used instead.
 - **Coverage:** the Coverage button runs the tests and draws a strip in the editor margin: green lines ran, red ones did not, yellow ones left a branch out. The Coverage tab lists the files. The strip follows your edits, and Run > Tests > Show Coverage in Margin hides it.
+- **Profiling:** Profile Test in the context menu, or Run > Tests > Profile Test at Caret, records where the test spends its time. See [Profiler](PROFILER.md).
 
 Tests made while running, such as parameter sets, `test.each`, data sets and Go subtests, appear under their test after the first run. So do Rust's doc tests, which cannot be debugged and are not measured.
 

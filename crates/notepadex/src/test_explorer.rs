@@ -195,10 +195,7 @@ pub use model::Project;
 #[cfg(not(target_arch = "wasm32"))]
 pub use panel::{open as open_at, panel_ui};
 #[cfg(not(target_arch = "wasm32"))]
-pub use state::{
-    checked, decorate, enabled, frame, margin_clicked, run, saved, start_all, Mode, Selection,
-    TestExplorer,
-};
+pub use state::{checked, decorate, enabled, frame, margin_clicked, run, saved, TestExplorer};
 
 #[cfg(target_arch = "wasm32")]
 mod web {

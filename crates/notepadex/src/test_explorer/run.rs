@@ -11,7 +11,7 @@ use super::xml;
 use crate::remote::sh;
 use nex_ext_host::dap::AdapterStart;
 use nex_profile::Recording;
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -2272,7 +2272,7 @@ mod tests {
             let go = |p: &mut Project, ids: &[CaseId], covered: bool| {
                 let events = std::cell::RefCell::new(Vec::new());
                 p.start(ids);
-                run(p, ids, covered, &tools(p), &stop, &|e| {
+                run(p, ids, covered, None, &tools(p), &stop, &|e| {
                     events.borrow_mut().push(e)
                 });
                 let mut log = String::new();
@@ -2286,6 +2286,7 @@ mod tests {
                             }
                         }
                         Event::Done(problem) => assert_eq!(problem, None, "{log}"),
+                        Event::Profile(_) => {}
                         Event::Debug(_) => unreachable!(),
                     }
                 }
@@ -2361,18 +2362,26 @@ mod tests {
         };
         let stop = AtomicBool::new(false);
         let stopped = std::cell::Cell::new(false);
-        run(&p, &[], false, &Tools::default(), &stop, &|e| match e {
-            // the first test is told of while the second one runs
-            Event::Report((id, o)) if id.path == ["test_a"] => {
-                if o.status == super::super::Status::Passed {
-                    std::thread::sleep(Duration::from_millis(700));
-                    assert_eq!(sleeps(), 1);
-                    stop.store(true, Ordering::Relaxed);
+        run(
+            &p,
+            &[],
+            false,
+            None,
+            &Tools::default(),
+            &stop,
+            &|e| match e {
+                // the first test is told of while the second one runs
+                Event::Report((id, o)) if id.path == ["test_a"] => {
+                    if o.status == super::super::Status::Passed {
+                        std::thread::sleep(Duration::from_millis(700));
+                        assert_eq!(sleeps(), 1);
+                        stop.store(true, Ordering::Relaxed);
+                    }
                 }
-            }
-            Event::Done(problem) => stopped.set(problem.is_some_and(|p| p.text == "Stopped")),
-            _ => {}
-        });
+                Event::Done(problem) => stopped.set(problem.is_some_and(|p| p.text == "Stopped")),
+                _ => {}
+            },
+        );
         assert!(stopped.get());
         std::thread::sleep(Duration::from_secs(1));
         assert_eq!(sleeps(), 0);
@@ -2421,5 +2430,135 @@ mod tests {
             }
         }
         panic!("{} did not stop: {said}", p.framework.name());
+    }
+}
+
+#[cfg(test)]
+mod profile_tests {
+    use super::super::model;
+    use super::*;
+    use crate::profiler::Found;
+
+    /// Profiles all tests of a project with these files.
+    fn profile(name: &str, files: &[(&str, &str)], framework: Framework) -> Found {
+        let dir =
+            std::env::temp_dir().join(format!("nex-profile-tests-{}-{name}", std::process::id()));
+        for (path, text) in files {
+            let path = dir.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+        let projects = model::scan(std::slice::from_ref(&dir));
+        let mut all = projects.into_iter();
+        let project = all.find(|p| p.framework == framework).unwrap();
+        let recording = crate::profiler::record_tests(&project).unwrap();
+        let events = std::cell::RefCell::new(Vec::new());
+        let (tools, stop) = (Tools::new("python3".into(), None), AtomicBool::new(false));
+        run(&project, &[], false, Some(recording), &tools, &stop, &|e| {
+            events.borrow_mut().push(e)
+        });
+        std::fs::remove_dir_all(&dir).unwrap();
+        let mut log = String::new();
+        let mut found = None;
+        for e in events.into_inner() {
+            match e {
+                Event::Line(l) => log.push_str(&format!("{l}\n")),
+                Event::Profile(f) => found = Some(f),
+                _ => {}
+            }
+        }
+        match found {
+            Some(Ok(f)) => f,
+            other => panic!("{:?}\n{log}", other.map(|f| f.err())),
+        }
+    }
+
+    fn there(tool: &str, args: &[&str]) -> bool {
+        let run = Command::new(tool).args(args).output();
+        run.is_ok_and(|o| o.status.success())
+    }
+
+    fn slowest(f: &Found) -> (String, usize) {
+        let l = &f.lines[0];
+        let name = l.path.file_name().unwrap().to_string_lossy();
+        (name.to_string(), l.line + 1)
+    }
+
+    #[test]
+    fn pytest_is_profiled() {
+        if !there("python3", &["-m", "pytest", "--version"]) {
+            return;
+        }
+        let test = "\
+def slow():
+    return sum(i * i for i in range(9_000_000))
+
+
+def test_it():
+    assert slow() > 0
+";
+        let found = profile("py", &[("test_it.py", test)], Framework::Pytest);
+        assert_eq!(slowest(&found), ("test_it.py".into(), 2));
+    }
+
+    #[test]
+    fn go_is_profiled_by_package() {
+        if !there("go", &["version"]) {
+            return;
+        }
+        let package = |name: &str| {
+            format!(
+                "package {name}\n\nimport \"testing\"\n\nfunc slow() (x int) {{\n\tfor i := 0; i \
+                 < 900000000; i++ {{\n\t\tx += i % 7\n\t}}\n\treturn\n}}\n\nfunc TestIt(t \
+                 *testing.T) {{\n\tif slow() == 0 {{\n\t\tt.Fail()\n\t}}\n}}\n"
+            )
+        };
+        let files = [
+            ("go.mod", "module example.com/x\n\ngo 1.21\n".to_string()),
+            ("a/a_test.go", package("a")),
+            ("b/b_test.go", package("b")),
+        ];
+        let files: Vec<(&str, &str)> = files.iter().map(|(p, t)| (*p, t.as_str())).collect();
+        let found = profile("go", &files, Framework::Go);
+        let names: BTreeSet<_> = found.lines.iter().map(|l| l.path.file_name()).collect();
+        assert_eq!(names.len(), 2);
+        assert!([6, 7].contains(&slowest(&found).1), "{:?}", slowest(&found));
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn cargo_test_is_profiled() {
+        if !there("perf", &["--version"]) {
+            return;
+        }
+        let lib = "\
+pub fn slow(n: u64) -> u64 {
+    let mut x = 1;
+    for i in 1..n {
+        x = (x ^ i).rotate_left(3) % 1_000_003;
+    }
+    x
+}
+
+#[test]
+fn it() {
+    assert!(slow(60_000_000) > 0);
+}
+";
+        let files = [
+            (
+                "Cargo.toml",
+                "[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[workspace]\n",
+            ),
+            ("src/lib.rs", lib),
+        ];
+        let found = profile("rs", &files, Framework::Cargo);
+        assert_eq!(slowest(&found).0, "lib.rs");
+        let funcs = found.profile.funcs.iter();
+        let names: Vec<&str> = funcs.map(|f| f.name.as_str()).collect();
+        // what builds it is not in there
+        assert!(!names.iter().any(|n| n.contains("rustc")), "{names:?}");
+        let slow = found.profile.funcs.iter().find(|f| f.name.contains("slow"));
+        assert!(slow.unwrap().time.total > found.profile.seconds * 0.8);
     }
 }

@@ -592,7 +592,7 @@ impl App {
                 (_, Panel::Npp(_)) => self.npp.docking.size(side.index()),
                 (Place::Top | Place::Bottom, Panel::TableView | Panel::Http | Panel::Help) => 280.0,
                 (_, Panel::TableView) => 420.0,
-                (Place::Top | Place::Bottom, Panel::Database) => 320.0,
+                (Place::Top | Place::Bottom, Panel::Database | Panel::Profiler) => 320.0,
                 (_, Panel::Database) => 460.0,
                 (Place::Top | Place::Bottom, _) => 200.0,
                 (_, Panel::DocumentMap) => 140.0,

@@ -262,9 +262,7 @@ fn profile(app: &mut App, ctx: &egui::Context, task: Resolved) {
         app.notify(ctx, "The profiler is still at work");
         return;
     }
-    if !app.panels.is_open(Panel::Profiler) {
-        app.panels.toggle(Panel::Profiler);
-    }
+    app.panels.show(Panel::Profiler);
     app.profiler.problem = None;
     let there = |d: &Path| nex_core::there::locate(d).is_some();
     if task.cwd.as_deref().is_some_and(there) {
@@ -355,9 +353,7 @@ fn stop(app: &mut App, ctx: &egui::Context) {
 
 /// Something is needed before tests can be recorded.
 pub fn missing(app: &mut App, missing: Missing) {
-    if !app.panels.is_open(Panel::Profiler) {
-        app.panels.toggle(Panel::Profiler);
-    }
+    app.panels.show(Panel::Profiler);
     app.profiler.problem = Some(missing);
 }
 
@@ -379,9 +375,7 @@ pub fn record_tests(project: &crate::test_explorer::Project) -> Result<Recording
 
 /// The tests called `name` were recorded.
 pub fn recorded_tests(app: &mut App, name: &str, found: Result<Found, String>) {
-    if !app.panels.is_open(Panel::Profiler) {
-        app.panels.toggle(Panel::Profiler);
-    }
+    app.panels.show(Panel::Profiler);
     match found {
         Ok(f) => app.profiler.keep(format!("Test: {name}"), f),
         Err(e) => app.profiler.problem = Some(problem(e)),
@@ -467,9 +461,7 @@ pub fn open(app: &mut App, ctx: &egui::Context, path: &Path) {
         app.notify(ctx, "The profiler is still at work");
         return;
     }
-    if !app.panels.is_open(Panel::Profiler) {
-        app.panels.toggle(Panel::Profiler);
-    }
+    app.panels.show(Panel::Profiler);
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     // the paths in it are looked for in the open folder
     let folder = app.panels.folders.first().cloned();
@@ -618,7 +610,9 @@ pub fn decorate(app: &mut App, index: usize, decor: &mut PluginDecor) {
         if time.own >= seconds * LEAST {
             let look = decor.lines.entry(*line).or_default();
             // a breakpoint and the like are more important
-            look.background.get_or_insert(heat(share, dark));
+            // and the colours of the code are to stay readable
+            let tint = heat(share, dark).gamma_multiply(0.5);
+            look.background.get_or_insert(tint);
         }
         let run = AnnotationRun {
             text: note(time, seconds),

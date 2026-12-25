@@ -37,6 +37,8 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
             problem(app, ui, &mut acts);
             if app.profiler.current().is_none() {
                 nothing(app, ui);
+                // the dock would shrink to it, and stay so
+                ui.take_available_space();
                 return;
             }
             choices(app, ui, &mut acts);

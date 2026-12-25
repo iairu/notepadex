@@ -48,7 +48,7 @@ pub const MENU: &[(&str, i32)] = &[
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
     MENU.iter()
         .filter(|(_, id)| *id != 0)
-        .map(|(t, id)| (format!("Run > Profiler > {t}"), *id))
+        .map(|(t, id)| (format!("Profiler: {t}"), *id))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -58,6 +58,8 @@ mod state;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use panel::panel_ui;
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub use state::Tab;
 #[cfg(not(target_arch = "wasm32"))]
 pub use state::{
     checked, decorate, enabled, ended, frame, missing, picked, read, record_tests, recorded_tests,
