@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/nex-rc", "crates/nex-cell", "crates/nex-redraw", "crates/nex-relay", "crates/nex-core", "crates/nex-convert", "crates/nex-damaged", "crates/nex-data", "crates/nex-dialogs", "crates/nex-diagram", "crates/nex-collab", "crates/nex-db", "crates/nex-kernel", "crates/nex-helpers", "crates/nex-http", "crates/nex-index", "crates/nex-live-page", "crates/nex-log", "crates/nex-ext", "crates/nex-ext-host", "crates/nex-fence", "crates/nex-grammar", "crates/nex-plugin", "crates/nex-plugin-api", "crates/nex-profile", "crates/nex-lsp", "crates/nex-models", "crates/nex-offline", "crates/nex-session", "crates/nex-spell", "crates/nex-shell", "crates/nex-speech", "crates/nex-split", "crates/nex-syntax", "crates/nex-sync", "crates/nex-umlet", "crates/nex-voice", "crates/nex-xlsx", "crates/notepadex"]
+members = ["crates/nex-rc", "crates/nex-cell", "crates/nex-redraw", "crates/nex-relay", "crates/nex-core", "crates/nex-convert", "crates/nex-damaged", "crates/nex-data", "crates/nex-dialogs", "crates/nex-diagram", "crates/nex-collab", "crates/nex-db", "crates/nex-kernel", "crates/nex-helpers", "crates/nex-http", "crates/nex-index", "crates/nex-live-page", "crates/nex-log", "crates/nex-ext", "crates/nex-ext-host", "crates/nex-fence", "crates/nex-grammar", "crates/nex-plugin", "crates/nex-plugin-api", "crates/nex-profile", "crates/nex-lsp", "crates/nex-models", "crates/nex-offline", "crates/nex-session", "crates/nex-spell", "crates/nex-shell", "crates/nex-speech", "crates/nex-split", "crates/nex-syntax", "crates/nex-tables", "crates/nex-sync", "crates/nex-umlet", "crates/nex-voice", "crates/nex-xlsx", "crates/notepadex"]
 # Plugins are built for WebAssembly, each on its own (plugins/README.md).
 exclude = ["plugins", "crates/nex-db/vendor", "crates/nex-grammar/vendor"]
 
@@ -87,6 +87,13 @@ opt-level = 2
 [profile.dev.package.nex-profile]
 debug = true
 
+# The tables of the grammars, 96 MB: read and packed when nex-syntax is
+# built, and unpacked in the tests.
+[profile.dev.package.nex-tables]
+opt-level = 3
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+
 # The interface tests (crates/notepadex/src/uitest) draw many thousands of
 # frames: egui optimized makes them several times faster.
 [profile.dev.package.egui]
@@ -116,6 +123,12 @@ strip = "none"
 # Other packages: the names of their functions will do.
 [profile.release.package."*"]
 debug = false
+
+# These also run in a build script, which would be unoptimized.
+[profile.release.package.nex-tables]
+opt-level = 3
+[profile.release.package.miniz_oxide]
+opt-level = 3
 
 # The web app (website/build-app.sh): small first, it is downloaded on phones.
 [profile.web]

@@ -7425,9 +7425,12 @@ dependencies = [
 name = "nex-syntax"
 version = "0.6.0"
 dependencies = [
+ "cc",
  "js-sys",
  "nex-core",
+ "nex-tables",
  "roxmltree",
+ "serde_json",
  "streaming-iterator",
  "tree-sitter",
  "tree-sitter-ada",
@@ -7510,6 +7513,13 @@ dependencies = [
  "tree-sitter-zig",
  "wasm-bindgen",
  "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "nex-tables"
+version = "0.6.0"
+dependencies = [
+ "miniz_oxide 0.9.1",
 ]
 
 [[package]]
