@@ -323,7 +323,7 @@ pub fn in_terminal(cmd: &mut Command, tty: &Path) -> std::io::Result<()> {
 }
 
 /// Whether variable `name` is likely to hold a key or a password.
-fn is_secret(name: &str) -> bool {
+pub fn is_secret(name: &str) -> bool {
     let name = name.to_ascii_uppercase();
     [
         "TOKEN",

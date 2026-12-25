@@ -1013,6 +1013,9 @@ fn start(
     let (tx, rx) = channel();
     let text = app.tabs[index].doc.text();
     let steps = p.steps;
+    #[cfg(target_arch = "wasm32")]
+    let limits = None;
+    #[cfg(not(target_arch = "wasm32"))]
     let limits = match path.as_deref().and_then(Path::parent) {
         Some(dir) => {
             let tools = crate::toolchains::activated(app, dir);

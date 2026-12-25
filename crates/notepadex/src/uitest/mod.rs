@@ -38,6 +38,7 @@
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
 //! - `replace_files` replaces in files, and undoes it.
+//! - `restricted` runs a task that reads other files, in Restricted Mode.
 //! - `saving` types, closes and fails while a file is being written.
 //! - `screen_reader` reads a long note as a screen reader does.
 //! - `session` types in a large document while the session is stored.
@@ -104,6 +105,8 @@ mod project;
 mod python_env;
 mod raster;
 mod replace_files;
+#[cfg(unix)]
+mod restricted;
 mod saving;
 mod screen_reader;
 mod session;

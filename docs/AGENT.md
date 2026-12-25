@@ -147,7 +147,7 @@ What it does not do:
 - An agent cannot use your SSH keys, so `git push` over SSH fails inside it. Push from NotepadEX or a terminal.
 - Codex has a sandbox of its own for the commands it runs, which may not start inside another one. If its commands fail, let Codex out in File > Program Access; its own sandbox then still applies.
 - An agent's sign-in in a terminal runs outside the fence. If another sign-in cannot open the browser, sign in with the agent's own command in a terminal.
-- Terminals, tasks, tests, the debugger, notebooks and formatters are not fenced in, nor are programs on servers, in WSL and in dev containers.
+- Terminals and notebooks are not fenced in (tasks, tests, formatters and the debugger have [Restricted Mode](TESTS.md#restricted-mode)), nor are programs on servers, in WSL and in dev containers.
 
 ## Rules
 

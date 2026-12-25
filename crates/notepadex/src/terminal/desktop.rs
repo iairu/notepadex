@@ -1286,7 +1286,7 @@ mod tests {
         let ctx = egui::Context::default();
         let argv = ["/bin/cat".to_string()];
         Pane::new(
-            Session::program(&ctx, None, Size::default(), &argv, &[]).unwrap(),
+            Session::program(&ctx, None, Size::default(), &argv, &[], None).unwrap(),
             None,
         )
     }

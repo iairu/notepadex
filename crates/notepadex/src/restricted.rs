@@ -228,6 +228,21 @@ pub fn limits(
     Ok(Some(limits))
 }
 
+/// Whether the code of the project in `place` runs restricted now.
+pub fn restricts(app: &App, place: &Path) -> bool {
+    if !place.is_absolute() || nex_core::ssh::locate(place).is_some() {
+        return false;
+    }
+    let folder = crate::trust::folder_of(app, place);
+    let trusts = crate::trust::is_trusted(&folder);
+    let about = load().map(|c| c.about(&crate::trust::real(&folder), trusts));
+    match about {
+        Ok(None) => false,
+        Ok(Some(Why::NotTrusted)) => nex_fence::support().is_ok(),
+        _ => true,
+    }
+}
+
 // ----- the window --------------------------------------------------------------
 
 #[derive(Default)]

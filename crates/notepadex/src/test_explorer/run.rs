@@ -2214,14 +2214,27 @@ mod tests {
         };
         let tools = |p: &Project| {
             let own = p.dir.join(".venv/bin/python");
+            // as in Restricted Mode, with NEX_TEST_RESTRICTED set
+            let restricted = std::env::var_os("NEX_TEST_RESTRICTED").is_some();
+            let adapters = std::env::temp_dir().join("notepadex-adapters");
+            if restricted {
+                nex_fence::configure(nex_fence::Setup {
+                    data: std::env::temp_dir().join("notepadex-fence"),
+                    read: vec![adapters.clone()],
+                });
+            }
             Tools {
+                limits: restricted.then(|| nex_fence::Limits {
+                    projects: vec![p.dir.clone()],
+                    ..Default::default()
+                }),
                 python: if own.exists() {
                     own.display().to_string()
                 } else {
                     "python3".into()
                 },
                 scratch: scratch_dir(),
-                install: Some(std::env::temp_dir().join("notepadex-adapters")),
+                install: Some(adapters),
                 allowed: nex_lsp::servers::DEBUGGERS.iter().map(|d| d.0).collect(),
                 env: Vec::new(),
                 there: None,

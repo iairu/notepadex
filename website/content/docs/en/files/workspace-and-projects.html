@@ -44,7 +44,7 @@ new: 0.6.7
 <li><a href="/docs/code/git/">Git</a> shows the branch and your changes, but runs no hooks, and it asks before it stages, commits, pulls or pushes. When the repository's settings may start a program, git waits altogether.</li>
 <li>Tests do not run on every save, the project's Python environment is not used in new terminals and notebooks, dev containers do not start, and the agent does not make copies of the project.</li>
 </ul>
-<p>Tasks, debugging, tests and notebook cells that you start yourself run as before, so look at what they do first.</p>
+<p>Tasks, tests and debugging that you start yourself run in <a href="#restricted-mode">Restricted Mode</a>, without your other files. Notebook cells and terminals run as in any folder, so look at what they do first.</p>
 <p><b>Trust Folder</b> counts for all the folders inside too, and <b>Trust Everything in</b> the folder above is for the place you keep your own projects. <b>Don't Trust</b> is remembered as well: the status bar then says <b>Not trusted</b>, and a click on it asks again. If you close the question, NotepadEX asks again the next time it starts. <b>File &gt; Trusted Folders...</b> lists your answers and changes them. They stay on this computer and are not synced.</p>
 <p>A file you open by itself, outside a folder, gets most language servers without a question, as they do not see the project around it.</p>
 
@@ -57,8 +57,25 @@ new: 0.6.7
 <li><b>Allow a Folder...</b> opens another folder to all of them, such as a library beside your project. Tick <b>May change it</b> if they may also write there.</li>
 </ul>
 <p>The programs start again with the new choice. It stays on this computer and is not synced.</p>
-<p>The limit is about files: the programs can still use the internet. An agent cannot use your SSH keys, so push over SSH from NotepadEX or a terminal. If commands that Codex runs fail, let Codex out: it has a limit of its own. Terminals, tasks, tests and programs on servers, in WSL and in dev containers are not limited. On Linux this needs version 5.13 or later.</p>
+<p>The limit is about files: the programs can still use the internet. An agent cannot use your SSH keys, so push over SSH from NotepadEX or a terminal. If commands that Codex runs fail, let Codex out: it has a limit of its own. Tasks and tests have <a href="#restricted-mode">limits of their own</a>. Terminals and programs on servers, in WSL and in dev containers are not limited. On Linux this needs version 5.13 or later.</p>
 <p>On Windows, press <b>Set Up...</b> in that window first. NotepadEX then adds a Windows user that these programs run as, and Windows asks for an administrator once. Until then they can open all your files. Afterwards they can still read, but not change, folders outside your user folder that every user of the computer may read. The first start in a large project takes longer. Programs from the Microsoft Store do not run this way. <b>Remove...</b> deletes the user again.</p>
+
+<h2 id="restricted-mode" data-en>Restricted Mode: run a project's code without your other files</h2>
+<p>In a folder you do not <a href="#trust">trust</a>, or have not answered about yet, the project's tasks, its tests and the programs you debug run in Restricted Mode. They open the project, the system and the tools installed on your computer. Your documents, other projects, SSH keys, saved passwords and browsers stay closed to them, and they do not get the keys and passwords in your environment variables, such as <code>GITHUB_TOKEN</code>. The terminal says <b>(restricted)</b> beside the task's name.</p>
+<p><b>Run &gt; Restricted Mode...</b> changes this:</p>
+<ul>
+<li>Under <b>Use Restricted Mode</b>, choose folders you do not trust, every folder, or only the folders you choose. In a trusted folder it covers formatters too.</li>
+<li><b>Run this project's code in Restricted Mode</b> turns it on or off for the project of the open file.</li>
+<li><b>Allow a Folder...</b> opens another folder to this project's code, such as a library beside it. Tick <b>May change it</b> if it may also write there.</li>
+</ul>
+<p>What it does not do:</p>
+<ul>
+<li>The code can still use the internet, and it can change the project itself and the download caches of tools such as cargo and npm. What it leaves there can run later without limits.</li>
+<li>Terminals, notebooks, and everything on servers, in WSL and in dev containers run without these limits.</li>
+<li>On Linux, programs with windows need Wayland, and Docker is closed. Some systems, such as recent versions of Ubuntu, do not let NotepadEX close the services of the desktop, which can start programs without limits. The window says so then.</li>
+<li>The debugger cannot attach to a program that runs outside of it.</li>
+</ul>
+<p>It needs the same as <a href="#program-access">Program Access</a>: Linux 5.13 or later, macOS, or on Windows the user that <b>File &gt; Program Access...</b> sets up. Without that, code of folders you do not trust runs without limits, and code of projects you chose Restricted Mode for does not run.</p>
 
 <h2 id="new-window" data-en>Open a subfolder in a new window</h2>
 <p>Right-click a folder in the tree and choose <b>Open in New Window</b>. A second NotepadEX window opens with that folder as its workspace, and the first window stays as it is. Each window remembers its own folders. This needs the desktop app.</p>

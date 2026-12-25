@@ -374,7 +374,7 @@ pub fn run_build(
     let argv = crate::tasks::argv(task, windows);
     let (program, args) = argv.split_first().ok_or("the build task is empty")?;
     let mut cmd = match limits {
-        Some(l) => l.command(Path::new(program))?,
+        Some(l) => l.command(std::path::Path::new(program))?,
         None => std::process::Command::new(program),
     };
     cmd.args(args)

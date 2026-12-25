@@ -1095,16 +1095,6 @@ fn start(app: &mut App, ctx: &egui::Context) {
         app.debugger.state.status = crate::terminal::CONTAINER_STARTING.into();
         return;
     }
-    let vars = crate::tasks::context(app, app.active);
-    let mut own = vars.clone();
-    if let Some((server, _)) = &there {
-        dap_ext::vars_on(server, &mut own);
-    }
-    substitute(&mut config, &own);
-    if let Some((server, _)) = &there {
-        paths_on(server, &mut config);
-    }
-    let config = config.to_string();
     // the toolchains of the active file's project
     let path = app.tab().doc.path.clone();
     let activated = crate::toolchains::activated_for(app, path.as_deref());
@@ -1120,6 +1110,19 @@ fn start(app: &mut App, ctx: &egui::Context) {
         },
         None => None,
     };
+    let mut vars = crate::tasks::context(app, app.active);
+    if limits.is_some() {
+        vars.insert(crate::tasks::RESTRICTED.into(), "1".into());
+    }
+    let mut own = vars.clone();
+    if let Some((server, _)) = &there {
+        dap_ext::vars_on(server, &mut own);
+    }
+    substitute(&mut config, &own);
+    if let Some((server, _)) = &there {
+        paths_on(server, &mut config);
+    }
+    let config = config.to_string();
     // the scenario's build task, filled in
     let (build, by) = {
         let state = &app.debugger.state;
