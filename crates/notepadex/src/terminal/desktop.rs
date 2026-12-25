@@ -336,6 +336,31 @@ pub fn task_text(app: &App) -> String {
         .collect()
 }
 
+/// Starts the shell `argv` in `dir`, shown, and gives its screen.
+#[cfg(test)]
+pub fn start_shell(
+    app: &mut App,
+    ctx: &egui::Context,
+    dir: PathBuf,
+    argv: &[&str],
+) -> Arc<Mutex<Screen>> {
+    let shell = Shell {
+        name: argv[0].into(),
+        kind: Kind::Program(argv.iter().map(|a| a.to_string()).collect()),
+        default: false,
+    };
+    launch(app, ctx, Some(dir), &shell, Place::Tab, None);
+    app.terminal.open = true;
+    app.terminal.active().unwrap().session.shared()
+}
+
+/// Types `text` in the terminal shown.
+#[cfg(test)]
+pub fn type_there(app: &mut App, text: &str) {
+    let pane = app.terminal.active().unwrap();
+    pane.session.write(text.as_bytes());
+}
+
 /// Stops the running task terminal shown (or the last one running).
 pub fn stop_task(app: &mut App) -> bool {
     let t = &mut app.terminal;
@@ -708,8 +733,16 @@ pub(super) fn new_pane(
         },
         _ => Vec::new(),
     };
-    let marked = crate::settings_json::terminal().shell_integration;
-    let session = Session::shell(ctx, dir, size, shell, &env, marked, before)?;
+    let limits = match (&dir, &shell.kind) {
+        (Some(d), Kind::Program(_)) if !is_remote(shell) => {
+            crate::restricted::limits_typed(app, d, &env)?
+        }
+        _ => None,
+    };
+    // (without the scripts, bash asks for files that are closed to it)
+    let marked = crate::settings_json::terminal().shell_integration || limits.is_some();
+    let limits = limits.as_ref();
+    let session = Session::shell(ctx, dir, size, shell, &env, marked, limits, before)?;
     Ok(Pane::new(session, Some(shell.clone())))
 }
 
@@ -983,6 +1016,8 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     }
     let mut hide = false;
     let mut command = None;
+    let shell_shown = app.terminal.showing.is_none() && app.terminal.picker.is_none();
+    let restricted = shell_shown && (app.terminal.active()).is_some_and(|p| p.session.restricted);
     let title = match app.terminal.showing.and_then(|i| app.terminal.tasks.get(i)) {
         Some(k) if k.restricted => format!("Task: {} (restricted)", k.label),
         Some(k) => format!("Task: {}", k.label),
@@ -1032,6 +1067,15 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 "The others in the session see a terminal of yours. Click to stop sharing it",
             ) {
                 command = Some(crate::collab::CMD_STOP_TERMINAL);
+            }
+        }
+        if restricted {
+            let tip = format!(
+                "{} Once you trust the folder, a new terminal runs without limits. Click for Restricted Mode",
+                crate::restricted::ABOUT
+            );
+            if button(ui, "Restricted", "Restricted", &tip) {
+                command = Some(crate::restricted::CMD_RESTRICTED);
             }
         }
         if button(
@@ -1161,6 +1205,8 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     if let Some(id) = command {
         if crate::collab::handles(id) {
             crate::collab::run(app, &ctx, id);
+        } else if id == crate::restricted::CMD_RESTRICTED {
+            crate::restricted::run(app, &ctx);
         } else {
             run(app, &ctx, id);
         }

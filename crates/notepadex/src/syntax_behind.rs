@@ -176,7 +176,7 @@ fn now(
 ) -> Vec<Span> {
     let keep = keep();
     let keep = |k: u32| keep.get(k as usize).copied().unwrap_or(true);
-    syntax.highlights(registry, range, &keep)
+    syntax.highlights_soon(registry, range, &keep).0
 }
 
 /// Whether what `edit` put in goes on with the word before it.

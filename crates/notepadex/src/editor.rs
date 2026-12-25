@@ -26,6 +26,9 @@ pub struct Typewriter {
 
 #[derive(Debug, Clone, Default)]
 pub struct ViewState {
+    /// The snippets of the document, and the one being filled in
+    /// (crate::snippets).
+    pub snippets: crate::snippets::InView,
     /// Where the caret's line is on screen, when it is visible (set every
     /// frame): Inline Assist opens under it.
     pub caret_rect: Option<egui::Rect>,
@@ -2589,6 +2592,14 @@ fn show_editor(
                             continue;
                         }
                     }
+                    // from one place of a snippet to the next, or a short
+                    // word that becomes one
+                    if key == Key::Tab
+                        && plain
+                        && crate::snippets::tab_key(doc, view, modifiers.shift, s)
+                    {
+                        continue;
+                    }
                     if key == Key::Escape
                         && (view.lsp.completion.is_some() || view.lsp.calltip.is_some())
                     {
@@ -2596,6 +2607,10 @@ fn show_editor(
                         if !view.lsp.close_completion() {
                             view.lsp.calltip = None;
                         }
+                        dismissed = true;
+                    } else if key == Key::Escape && view.snippets.session.is_some() {
+                        view.snippets.session = None;
+                        doc.clear_extra_selections();
                         dismissed = true;
                     } else if !(plain && crate::lsp_ui::completion_key(&mut view.lsp, key))
                         && !(pf.virtual_space
@@ -2623,6 +2638,7 @@ fn show_editor(
         if dismissed {
             ui.input_mut(|i| while i.consume_key(Modifiers::NONE, Key::Escape) {});
         }
+        crate::snippets::check(doc, view);
         if before
             != (
                 doc.sel,
@@ -4618,6 +4634,17 @@ fn show_editor(
                 live_spans,
             );
         }
+        crate::snippets::paint(
+            &painter,
+            doc,
+            &lay,
+            view,
+            tab,
+            first..last,
+            |col| origin.x + text_left + col as f32 * char_w,
+            |row| origin.y + row as f32 * row_h,
+            k.fg,
+        );
         for (style, colour) in crate::grammar::colours() {
             if view.grammar.issues.is_empty() {
                 break;

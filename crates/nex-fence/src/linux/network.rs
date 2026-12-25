@@ -17,7 +17,7 @@ use std::sync::OnceLock;
 
 use libc::{c_int, sock_filter};
 
-fn check(r: c_int) -> io::Result<c_int> {
+pub(super) fn check(r: c_int) -> io::Result<c_int> {
     if r < 0 {
         Err(io::Error::last_os_error())
     } else {
@@ -132,8 +132,8 @@ impl Inside {
     /// Between fork and exec: only plain system calls.
     pub fn enter(&self) -> io::Result<()> {
         self.maps.unshare()?;
-        // SAFETY: the structures are zeroed as documented and live through
-        // the calls; the control buffer has room for one descriptor.
+        // SAFETY: the structure is zeroed as documented and lives through
+        // the calls.
         unsafe {
             let s = check(libc::socket(
                 libc::AF_INET,
@@ -151,36 +151,46 @@ impl Inside {
             ))?;
             check(libc::listen(s, 128))?;
 
-            let pid = libc::getpid().to_ne_bytes();
-            let mut part = libc::iovec {
-                iov_base: pid.as_ptr().cast_mut().cast(),
-                iov_len: pid.len(),
-            };
-            let mut control = Control([0; 64]);
-            let mut m: libc::msghdr = std::mem::zeroed();
-            m.msg_iov = &raw mut part;
-            m.msg_iovlen = 1;
-            m.msg_control = control.0.as_mut_ptr().cast();
-            m.msg_controllen = libc::CMSG_SPACE(4) as _;
-            let c = libc::CMSG_FIRSTHDR(&raw const m);
-            (*c).cmsg_level = libc::SOL_SOCKET;
-            (*c).cmsg_type = libc::SCM_RIGHTS;
-            (*c).cmsg_len = libc::CMSG_LEN(4) as _;
-            libc::CMSG_DATA(c).cast::<RawFd>().write_unaligned(s);
-            let n = libc::sendmsg(self.to.as_raw_fd(), &raw const m, libc::MSG_NOSIGNAL);
-            if n < 0 {
-                return Err(io::Error::last_os_error());
-            }
+            let sent = send(&self.to, s);
             libc::close(s);
+            sent
         }
-        Ok(())
     }
 }
 
-/// The program's process and its socket.
-fn receive(from: &UnixStream) -> Option<(c_int, OwnedFd)> {
+/// Sends this process's number and `fd` through `to`. Only plain system
+/// calls: it runs between fork and exec.
+pub(super) fn send(to: &UnixStream, fd: RawFd) -> io::Result<()> {
+    // SAFETY: the structures are zeroed as documented and live through the
+    // call; the control buffer has room for one descriptor.
+    unsafe {
+        let pid = libc::getpid().to_ne_bytes();
+        let mut part = libc::iovec {
+            iov_base: pid.as_ptr().cast_mut().cast(),
+            iov_len: pid.len(),
+        };
+        let mut control = Control([0; 64]);
+        let mut m: libc::msghdr = std::mem::zeroed();
+        m.msg_iov = &raw mut part;
+        m.msg_iovlen = 1;
+        m.msg_control = control.0.as_mut_ptr().cast();
+        m.msg_controllen = libc::CMSG_SPACE(4) as _;
+        let c = libc::CMSG_FIRSTHDR(&raw const m);
+        (*c).cmsg_level = libc::SOL_SOCKET;
+        (*c).cmsg_type = libc::SCM_RIGHTS;
+        (*c).cmsg_len = libc::CMSG_LEN(4) as _;
+        libc::CMSG_DATA(c).cast::<RawFd>().write_unaligned(fd);
+        if libc::sendmsg(to.as_raw_fd(), &raw const m, libc::MSG_NOSIGNAL) < 0 {
+            return Err(io::Error::last_os_error());
+        }
+    }
+    Ok(())
+}
+
+/// The program's process, and the descriptor it sent.
+pub(super) fn receive(from: &UnixStream) -> Option<(c_int, OwnedFd)> {
     let mut pid = [0u8; 4];
-    // SAFETY: as in `enter`; a descriptor that arrived is this process's own.
+    // SAFETY: as in `send`; a descriptor that arrived is this process's own.
     unsafe {
         let mut part = libc::iovec {
             iov_base: pid.as_mut_ptr().cast(),
@@ -261,11 +271,20 @@ const ARCH: u32 = 0;
 /// Whether [`filter`] knows this kind of processor.
 pub const FILTER_WORKS: bool = ARCH != 0;
 
+/// What the filter has NotepadEX decide.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Asked {
+    Nothing,
+    /// Every `connect` ([`super::connects`]).
+    Connections,
+}
+
 const FASTOPEN: u32 = 0x2000_0000;
 
 /// The filter for system calls: sockets of this computer, TCP, and what
-/// tells a program its own addresses. Nothing that goes around Landlock.
-pub fn filter() -> Vec<sock_filter> {
+/// tells a program its own addresses. Nothing that goes around Landlock, or
+/// around the questions of [`Asked::Connections`].
+pub fn filter(asked: Asked) -> Vec<sock_filter> {
     const LOAD: u16 = 0x20;
     const AND: u16 = 0x54;
     const IS: u16 = 0x15;
@@ -274,6 +293,7 @@ pub fn filter() -> Vec<sock_filter> {
     const RETURN: u16 = 0x06;
     const ALLOW: u32 = 0x7fff_0000;
     const ERROR: u32 = 0x0005_0000;
+    const ASK: u32 = 0x7fc0_0000;
     let op = |code, k| sock_filter {
         code,
         jt: 0,
@@ -305,6 +325,10 @@ pub fn filter() -> Vec<sock_filter> {
     // it can make sockets without the calls below
     f.push(test(IS, libc::SYS_io_uring_setup as u32, 0, 1));
     f.push(op(RETURN, ERROR | libc::ENOSYS as u32));
+    if asked == Asked::Connections {
+        f.push(test(IS, libc::SYS_connect as u32, 0, 1));
+        f.push(op(RETURN, ASK));
+    }
     for (n, flags) in [
         (libc::SYS_sendto, 3),
         (libc::SYS_sendmsg, 2),
