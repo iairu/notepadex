@@ -16,6 +16,8 @@ mod api_list;
 mod app;
 mod appimage;
 mod autocomplete;
+#[cfg(not(target_arch = "wasm32"))]
+mod autosave;
 mod autoscroll;
 #[cfg(not(target_arch = "wasm32"))]
 mod backup;
@@ -83,6 +85,7 @@ mod file_prefs;
 mod file_search;
 mod file_watch;
 mod find;
+mod icon_palette;
 // its options by name are for scripts, which the web app has not
 #[cfg(not(target_arch = "wasm32"))]
 mod connections;

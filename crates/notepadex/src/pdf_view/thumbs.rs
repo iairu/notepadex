@@ -170,6 +170,13 @@ impl Thumbs {
         }
     }
 
+    /// How many bytes the pictures take.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn weight(&self) -> usize {
+        let sizes = self.pictures.values().map(|r| r.texture.resolution());
+        sizes.map(|[w, h]| 4 * w * h).sum()
+    }
+
     #[cfg(test)]
     pub fn count(&self) -> usize {
         self.pictures.len()

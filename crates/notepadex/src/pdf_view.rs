@@ -312,6 +312,9 @@ enum Target {
 struct View {
     revision: u64,
     doc: Result<Doc, String>,
+    /// The file was closed while the tab is not on screen, and had so many
+    /// pages.
+    closed: Option<usize>,
     zoom: Zoom,
     /// What it came to last frame.
     resolved: f32,
@@ -474,7 +477,8 @@ fn opened(app: &mut App, index: usize, id: u64, rev: u64) -> Option<Result<Doc, 
 fn ensure(app: &mut App, index: usize) {
     let tab = &app.tabs[index];
     let (id, rev) = (tab.id, tab.doc.revision());
-    if app.pdfs.views.get(&id).is_some_and(|v| v.revision == rev) {
+    let view = app.pdfs.views.get(&id);
+    if view.is_some_and(|v| v.revision == rev && v.closed.is_none()) {
         return;
     }
     let Some(doc) = opened(app, index, id, rev) else {
@@ -482,9 +486,14 @@ fn ensure(app: &mut App, index: usize) {
     };
     let mut old = app.pdfs.views.remove(&id);
     if let (Some(v), Ok(new)) = (&mut old, &doc) {
-        if v.page_count() == new.sizes.len() {
+        if v.closed.unwrap_or_else(|| v.page_count()) == new.sizes.len() {
             // changed, undone or written anew: all else stays as it was
             let mut v = old.unwrap();
+            if v.closed.take().is_some() && v.revision == rev {
+                v.doc = doc;
+                app.pdfs.views.insert(id, v);
+                return;
+            }
             v.renew(doc.unwrap_or_else(|_| unreachable!()), None);
             v.revision = rev;
             app.pdfs.views.insert(id, v);
@@ -507,6 +516,7 @@ fn ensure(app: &mut App, index: usize) {
         View {
             revision: rev,
             doc,
+            closed: None,
             zoom: old.as_ref().map(|v| v.zoom).unwrap_or(Zoom::Auto),
             resolved: 1.0,
             pages: HashMap::new(),
@@ -541,6 +551,22 @@ fn ensure(app: &mut App, index: usize) {
     );
 }
 
+/// How many bytes [`free`] would give back of tab `id`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn weight(app: &App, id: u64) -> usize {
+    app.pdfs.views.get(&id).map_or(0, View::weight)
+}
+
+/// Lets go of the pages of tab `id`, which is not on screen, and closes its
+/// file (crate::sleep). It is opened again where it was.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn free(app: &mut App, id: u64) {
+    let clean = app.tabs.iter().any(|t| t.id == id && !t.doc.is_dirty());
+    if let Some(v) = app.pdfs.views.get_mut(&id) {
+        v.free(clean);
+    }
+}
+
 /// The top of each page and the content's size, in screen points, at
 /// `zoom`.
 fn layout(sizes: &[(f32, f32)], zoom: f32) -> (Vec<f32>, egui::Vec2) {
@@ -556,6 +582,38 @@ fn layout(sizes: &[(f32, f32)], zoom: f32) -> (Vec<f32>, egui::Vec2) {
 }
 
 impl View {
+    /// Whether nothing is being written or marked in it.
+    fn rests(&self) -> bool {
+        self.card.is_none() && self.typing.is_none() && self.selection.is_none()
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn weight(&self) -> usize {
+        let pages = self.pages.values();
+        let pictures: usize = pages
+            .map(|r| 4 * r.texture.resolution()[0] * r.texture.resolution()[1])
+            .sum();
+        // twice: the process that reads it has the file too
+        let file = self.doc.as_ref().map_or(0, |d| 2 * d.data.len());
+        pictures + self.thumbs.weight() + if self.rests() { file } else { 0 }
+    }
+
+    fn free(&mut self, close: bool) {
+        self.pages.clear();
+        self.pending.clear();
+        self.thumbs = Default::default();
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            // those being drawn come too late
+            self.done = std::sync::mpsc::channel();
+        }
+        if close && self.rests() && self.doc.is_ok() {
+            self.closed = Some(self.page_count());
+            self.doc = Err(String::new());
+            self.text.fill_with(|| None);
+        }
+    }
+
     fn page_count(&self) -> usize {
         self.doc.as_ref().map(|d| d.sizes.len()).unwrap_or(0)
     }
@@ -890,6 +948,7 @@ impl View {
         let Some(&(p, s, e)) = self.matches.get(self.match_index) else {
             return;
         };
+        self.read_text(p);
         self.selection = Some(((p, s), (p, e)));
         self.current = p;
         self.page_field = (p + 1).to_string();
@@ -1362,7 +1421,8 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         // (looked for again)
         ctx.request_repaint_after(std::time::Duration::from_millis(50));
     }
-    let Some(v) = app.pdfs.views.get_mut(&tab_id) else {
+    let view = app.pdfs.views.get_mut(&tab_id);
+    let Some(v) = view.filter(|v| v.closed.is_none()) else {
         painter.text(
             area.center(),
             egui::Align2::CENTER_CENTER,

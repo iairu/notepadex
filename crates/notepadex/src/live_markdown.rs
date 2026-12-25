@@ -1651,6 +1651,9 @@ pub struct Hit {
     pub rect: Rect,
     /// Where the galley is drawn, from the origin.
     pub at: egui::Vec2,
+    /// The room a row has above and below its text.
+    pub above: f32,
+    pub below: f32,
     pub galley: Arc<egui::Galley>,
     pub src: Vec<usize>,
     pub links: Vec<(usize, usize, String)>,
@@ -1671,6 +1674,8 @@ impl Hit {
             line_len: 0,
             rect,
             at: rect.min.to_vec2(),
+            above: 0.0,
+            below: 0.0,
             galley: ctx.fonts_mut(|f| f.layout_job(none)),
             src: Vec::new(),
             links: Vec::new(),
@@ -1704,9 +1709,10 @@ pub fn spans_of(
             .galley
             .pos_from_cursor(CCursor::new(k + 1))
             .translate(h.at);
+        let bottom = a.max.y + h.below;
         match out.last_mut() {
-            Some(o) if k <= last.saturating_add(2) && o.2 == a.max.y => o.1 = b.min.x,
-            _ => out.push((a.min.x, b.min.x, a.max.y)),
+            Some(o) if k <= last.saturating_add(2) && o.2 == bottom => o.1 = b.min.x,
+            _ => out.push((a.min.x, b.min.x, bottom)),
         }
         last = k;
     }
@@ -1767,7 +1773,10 @@ pub fn click_at(hits: &[Hit], doc: &Document, rel: egui::Pos2, ctrl: bool) -> Op
     let under = |k: usize| {
         let a = h.galley.pos_from_cursor(CCursor::new(k));
         let b = h.galley.pos_from_cursor(CCursor::new(k + 1));
-        a.min.y <= local.y && local.y <= a.max.y && a.min.x <= local.x && local.x <= b.min.x
+        a.min.y - h.above <= local.y
+            && local.y <= a.max.y + h.below
+            && a.min.x <= local.x
+            && local.x <= b.min.x
     };
     let k = [i.saturating_sub(1), i].into_iter().find(|&k| under(k))?;
     h.links
@@ -1799,7 +1808,11 @@ pub struct Look<'a> {
     pub y: f32,
     /// The rows the line has, with the room a large heading takes.
     pub rows: usize,
+    /// The line's first row, counted from the origin.
+    pub row: usize,
     pub row_h: f32,
+    /// From the top of a row to its text, as on the lines being edited.
+    pub lead: f32,
     pub char_w: f32,
     pub font: &'a FontId,
     pub fg: Color32,
@@ -1912,6 +1925,19 @@ pub fn paint(
     } else {
         look.row_h
     };
+    let ctx = p.ctx();
+    let (advance, font_h) =
+        ctx.fonts_mut(|f| (f.glyph_width(&base_font, 'm'), f.row_height(&base_font)));
+    // Where the text of row `n` begins. The editor places the line with the
+    // very same sums once the caret is on it: any other way of rounding to
+    // pixels moves the text by one at some sizes.
+    let text_top = |n: usize| {
+        if scale > 1.0 {
+            look.y + n as f32 * line_h + (line_h - font_h) / 2.0
+        } else {
+            look.origin.y + (look.row + n) as f32 * look.row_h + look.lead
+        }
+    };
     let format = |st: St, only_bold: bool, lead_spacing: f32| {
         let bold = st.bold || line.heading > 0;
         let mut colour = if st.link || st.tag {
@@ -1942,18 +1968,12 @@ pub fn paint(
         if st.strike {
             f.strikethrough = Stroke::new(1.0, colour);
         }
-        if !only_bold {
-            if st.mark {
-                f.background = mark_background(look.bg);
-            } else if (st.code || st.tag) && !line.code_block {
-                f.background = code_bg;
-            }
-        }
-        f.line_height = Some(line_h);
+        // (the rows are put in their places below)
+        f.line_height = Some(font_h);
         f.valign = match st.shift {
             1 => egui::Align::Min,
             -1 => egui::Align::Max,
-            _ => egui::Align::Center,
+            _ => f.valign,
         };
         f.extra_letter_spacing = lead_spacing;
         f
@@ -1961,8 +1981,6 @@ pub fn paint(
     // each char in its columns, as the line's source has them
     let column = look.char_w * scale;
     let free = line.chars.iter().any(|c| joined(c.c));
-    let ctx = p.ctx();
-    let advance = ctx.fonts_mut(|f| f.glyph_width(&base_font, 'm'));
     let spacing = if free { 0.0 } else { column - advance };
     let job_of = |only_bold: bool| {
         let mut job = LayoutJob::default();
@@ -2024,50 +2042,74 @@ pub fn paint(
         job.wrap.max_width = f32::INFINITY;
         job
     };
-    let galley = p.layout_job(job_of(false));
-    // a heading taller than a row sits centred on its rows
-    let galley_h = galley.size().y.max(1.0);
-    let lift = if line.heading > 0 {
-        (rows_h - galley_h) / 2.0
-    } else {
-        0.0
+    let at = pos2(look.x, text_top(0));
+    // each row on the pixel where the editor draws it (the layout is kept
+    // from frame to frame, and only copied when a row has to move)
+    let ppp = ctx.pixels_per_point();
+    let px = |y: f32| (y * ppp).round() / ppp;
+    let on_rows = |mut galley: Arc<egui::Galley>| {
+        let top = |n: usize| px(text_top(n)) - px(at.y);
+        let off = |(n, r): (usize, &egui::epaint::text::PlacedRow)| (r.pos.y - top(n)).abs() > 0.01;
+        if galley.rows.iter().enumerate().any(off) {
+            let g = Arc::make_mut(&mut galley);
+            let (mut up, mut down) = (0.0f32, 0.0f32);
+            for (n, r) in g.rows.iter_mut().enumerate() {
+                let dy = top(n) - r.pos.y;
+                r.pos.y += dy;
+                (up, down) = (up.min(dy), down.max(dy));
+                g.rect.max.y = g.rect.max.y.max(r.pos.y + r.size.y);
+            }
+            g.mesh_bounds.min.y += up;
+            g.mesh_bounds.max.y += down;
+        }
+        galley
     };
-    let at = pos2(look.x, look.y + lift);
+    let galley = on_rows(p.layout_job(job_of(false)));
     let clip = p.with_clip_rect(p.clip_rect().intersect(area.expand2(vec2(4.0, 4.0))));
-    // highlights first, under the text
-    for &(a, b, colour) in look.marks {
+    // what is under the text: as high as its row, as on the lines being
+    // edited. `fill(a, b, colour)` takes chars of one row
+    let mut row_of = Vec::with_capacity(line.chars.len());
+    let mut n = 0;
+    for c in &line.chars {
+        row_of.push(n);
+        n += (c.c == '\n') as usize;
+    }
+    let fill = |a: usize, b: usize, colour: Color32| {
+        let x = |k: usize| at.x + galley.pos_from_cursor(CCursor::new(k)).min.x;
+        let top = look.y + row_of[a] as f32 * line_h;
+        let r = Rect::from_min_max(pos2(x(a), top), pos2(x(b), top + line_h));
+        clip.rect_filled(r, 2.0, colour);
+    };
+    let runs = |wanted: &dyn Fn(usize) -> Option<Color32>| {
         let mut k = 0;
         while k < line.chars.len() {
-            if line.chars[k].src >= a && line.chars[k].src < b {
-                let s = k;
-                while k < line.chars.len()
-                    && line.chars[k].src >= a
-                    && line.chars[k].src < b
-                    && line.chars[k].c != '\n'
-                {
-                    k += 1;
-                }
-                let r0 = galley.pos_from_cursor(CCursor::new(s));
-                let r1 = galley.pos_from_cursor(CCursor::new(k));
-                if (r0.min.y - r1.min.y).abs() < 1.0 {
-                    let r = Rect::from_min_max(
-                        at + vec2(r0.min.x, r0.min.y),
-                        at + vec2(r1.min.x, r0.max.y),
-                    );
-                    clip.rect_filled(r, 2.0, colour);
-                }
-                k = k.max(s + 1);
-            } else {
+            let from = k;
+            let colour = wanted(k).filter(|_| line.chars[k].c != '\n');
+            k += 1;
+            let Some(colour) = colour else { continue };
+            while k < line.chars.len() && line.chars[k].c != '\n' && wanted(k) == Some(colour) {
                 k += 1;
             }
+            fill(from, k, colour);
         }
+    };
+    runs(&|k| {
+        let st = line.chars[k].st;
+        if st.mark {
+            Some(mark_background(look.bg))
+        } else {
+            ((st.code || st.tag) && !line.code_block).then_some(code_bg)
+        }
+    });
+    for &(a, b, colour) in look.marks {
+        runs(&|k| (a..b).contains(&line.chars[k].src).then_some(colour));
     }
     let has_bold = fake_bold && line.chars.iter().any(|c| c.st.bold || line.heading > 0);
     clip.galley(at, galley.clone(), fg);
     if has_bold {
         // the built-in font has no bold: the bold text again, a little
         // to the right
-        let over = p.layout_job(job_of(true));
+        let over = on_rows(p.layout_job(job_of(true)));
         clip.galley(at + vec2(0.7 * scale, 0.0), over, fg);
     }
     let char_rect = |k: usize| {
@@ -2186,6 +2228,8 @@ pub fn paint(
         line_len,
         rect: area.translate(-look.origin.to_vec2()),
         at: at - look.origin,
+        above: at.y - look.y,
+        below: (line_h - font_h - (at.y - look.y)).max(0.0),
         galley,
         src: line.chars.iter().map(|c| c.src).collect(),
         links: line.links.clone(),
@@ -2422,9 +2466,11 @@ mod tests {
                 painter: &painter,
                 origin: pos2(0.0, 0.0),
                 x: 40.0,
-                y: 20.0,
+                y: 16.0,
                 rows: 1,
+                row: 1,
                 row_h: 16.0,
+                lead: 0.0,
                 char_w: 8.0,
                 font: &font,
                 fg: Color32::BLACK,
@@ -2451,7 +2497,7 @@ mod tests {
         // a click past the end lands at the end of the line
         let mut fresh = hits[0].clone();
         fresh.revision = doc.revision();
-        let end = pos_at(&[fresh.clone()], &doc, pos2(590.0, 28.0)).unwrap();
+        let end = pos_at(&[fresh.clone()], &doc, pos2(590.0, 24.0)).unwrap();
         assert_eq!(end, doc.line_start(1) + doc.line_text(1).chars().count());
         // Ctrl+click on the link's text opens it
         let k = fresh.src.iter().position(|&s| s == 16).unwrap();
