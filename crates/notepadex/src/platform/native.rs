@@ -230,7 +230,7 @@ impl Launch {
                     }
                 }
                 // a file on a server (crate::sftp), as it is
-                Some(a) if a.len() > 7 && a[..7].eq_ignore_ascii_case("sftp://") => {
+                Some(a) if nex_core::ssh::strip_prefix_ci(&a, "sftp://").is_some() => {
                     launch.files.push(std::path::PathBuf::from(a))
                 }
                 // (its real name is looked up once there is a window)

@@ -1099,6 +1099,7 @@ fn ready(app: &mut App, index: usize) -> Result<(), String> {
             return Err("its text cannot hold it".into());
         }
         doc.path = tab.doc.path.clone();
+        doc.goes_on_from(&tab.doc);
         tab.doc = doc;
         v.revision = tab.doc.revision();
     }

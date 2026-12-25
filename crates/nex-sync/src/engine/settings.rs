@@ -227,7 +227,10 @@ impl SyncEngine {
     fn in_scope(&self, name: &str) -> bool {
         self.setting_scope.iter().any(|s| {
             if s.ends_with('/') {
-                name.len() > s.len() && name[..s.len()].eq_ignore_ascii_case(s)
+                name.len() > s.len()
+                    && name
+                        .get(..s.len())
+                        .is_some_and(|n| n.eq_ignore_ascii_case(s))
             } else {
                 name.eq_ignore_ascii_case(s)
             }

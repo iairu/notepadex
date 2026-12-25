@@ -192,7 +192,7 @@ mod tests {
         kept.set_stamp(&b, stamp(5));
 
         let kept = Kept::of(&dir);
-        assert_eq!(kept.left(), [a.clone()]);
+        assert_eq!(kept.left(), std::slice::from_ref(&a));
         assert_eq!(kept.stamp(&a), stamp(2));
         assert_eq!(kept.stamp(&b), stamp(5));
         assert_eq!(kept.stamp(&c), stamp(1));
