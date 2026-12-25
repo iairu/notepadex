@@ -11,9 +11,9 @@ use nex_session::store::{Store, EDITS};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-const LINE: &str = "0123456789\n";
+pub const LINE: &str = "0123456789\n";
 
-fn open(files: &[PathBuf]) -> Ui {
+pub fn open(files: &[PathBuf]) -> Ui {
     let mut ui = Ui::sized(false, files, vec2(1000.0, 700.0));
     keep_session(&mut ui);
     ui.settle();
@@ -24,10 +24,15 @@ fn open(files: &[PathBuf]) -> Ui {
 fn start(name: &str) -> (Ui, PathBuf) {
     let file = super::work_dir().join(name);
     std::fs::write(&file, LINE.repeat(5000)).unwrap();
-    let mut ui = open(std::slice::from_ref(&file));
+    (on_demand(&file), file)
+}
+
+/// A window with `file`, on demand.
+pub fn on_demand(file: &Path) -> Ui {
+    let mut ui = open(&[file.to_path_buf()]);
     run(&mut ui, CMD_ON_DEMAND);
     assert!(ui.app().tabs[0].doc.is_outside());
-    (ui, file)
+    ui
 }
 
 fn run(ui: &mut Ui, id: i32) {
@@ -59,8 +64,13 @@ fn files() -> Vec<PathBuf> {
 /// Ends the window as a crash does, once its session and its changes are
 /// stored: nobody is asked and nothing is saved.
 fn end(mut ui: Ui) {
-    until(&mut ui, "stored", |ui| crate::session::is_stored(ui.app()));
-    // (another thread writes them, which would still do so after the crash)
+    stored(&mut ui);
+}
+
+/// Goes on until the session and the changes are stored.
+pub fn stored(ui: &mut Ui) {
+    until(ui, "stored", |ui| crate::session::is_stored(ui.app()));
+    // (another thread writes them, which would still do so after a crash)
     kept::flush(ui.app());
 }
 
@@ -71,11 +81,11 @@ fn crash(ui: Ui) -> Ui {
     open(&[])
 }
 
-fn rows(ui: &mut Ui) -> Vec<String> {
+pub fn rows(ui: &mut Ui) -> Vec<String> {
     seen(ui.app(), 0).rows
 }
 
-fn save(ui: &mut Ui) {
+pub fn save(ui: &mut Ui) {
     run(ui, IDM_FILE_SAVE);
     until(ui, "saved", |ui| {
         !crate::huge_view::saving(ui.app(), 0) && !ui.app().tabs[0].doc.is_dirty()

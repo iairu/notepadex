@@ -137,6 +137,8 @@ fn unpack(
             }
             io::Write::write_all(&mut file, &buffer[..n])?;
         }
+        // the next start puts it in place, also after a power cut
+        file.sync_all()?;
         prepared.files += 1;
     }
     drain(tar)?;
@@ -319,7 +321,7 @@ fn settings(new: &Path, paths: &Paths) -> io::Result<()> {
             continue;
         };
         if let Some(text) = paths.map_text(&text) {
-            fs::write(&file, text)?;
+            nex_core::safe_write::write_quick(&file, text)?;
         }
     }
     Ok(())
@@ -394,7 +396,7 @@ fn sessions(roots: &Roots, new: &Path, paths: &Paths) -> io::Result<()> {
             if v["open"] == true {
                 open.push((v["updated_ms"].as_u64().unwrap_or(0), path, v));
             } else {
-                fs::write(path, v.to_string())?;
+                nex_core::safe_write::write_quick(path, v.to_string())?;
             }
         }
     }
@@ -403,7 +405,7 @@ fn sessions(roots: &Roots, new: &Path, paths: &Paths) -> io::Result<()> {
     open.sort_by_key(|(at, _, _)| *at);
     for (i, (_, path, mut v)) in open.into_iter().enumerate() {
         v["updated_ms"] = (now + AHEAD + i as u64).into();
-        fs::write(path, v.to_string())?;
+        nex_core::safe_write::write_quick(path, v.to_string())?;
     }
     Ok(())
 }
