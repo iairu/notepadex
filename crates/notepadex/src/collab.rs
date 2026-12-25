@@ -256,7 +256,7 @@ pub struct Collab {
     copied: f64,
     /// Who asked to be let in when the question was last shown, and since
     /// when it looks like that.
-    asking: (Vec<nex_collab::wire::KnockId>, f64),
+    asking: (Vec<(bool, nex_collab::wire::KnockId)>, f64),
     loaded: bool,
     /// A folder is to be shared, not the document: this one.
     whole: bool,
@@ -913,7 +913,9 @@ fn poll(app: &mut App, ctx: &egui::Context) {
             | Event::Marked(..)
             | Event::Brought(_)
             | Event::Reach(_)
-            | Event::Rekeyed(_) => {}
+            | Event::Rekeyed(_)
+            | Event::Know(_)
+            | Event::Applied(_) => {}
             Event::Project => project_changed(app, ctx),
             Event::Answered(n, answer) => panel::answered(app, ctx, n, answer),
             #[cfg(not(target_arch = "wasm32"))]
@@ -1647,30 +1649,64 @@ fn span(minutes: u64) -> String {
     }
 }
 
-/// Asks the one who shares whether to let in those who wait for it. It
-/// takes no key, as they may be typing.
+/// Somebody who waits to be let in.
+struct Asks {
+    /// Into the channel, not into the session.
+    channel: bool,
+    id: nex_collab::wire::KnockId,
+    name: String,
+    /// What they see as well.
+    code: Option<String>,
+}
+
+/// Asks whether to let in those who wait for it, into the session shared
+/// here or the channel. It takes no key, as they may be typing.
 fn knocks(app: &mut App, ctx: &egui::Context) {
-    let Some(s) = app.collab.session.as_ref() else {
-        app.collab.asking.0.clear();
-        return;
+    let mut all: Vec<Asks> = Vec::new();
+    if let Some(s) = &app.collab.session {
+        all.extend(s.knocks().iter().map(|(id, name)| Asks {
+            channel: false,
+            id: *id,
+            name: name.clone(),
+            code: None,
+        }));
+    }
+    let session = !all.is_empty();
+    #[cfg(not(target_arch = "wasm32"))]
+    let place = {
+        let (waiting, place) = channels::applicants(app);
+        all.extend(waiting.iter().map(|a| Asks {
+            channel: true,
+            id: a.id,
+            name: a.name.clone(),
+            code: Some(a.code.clone()),
+        }));
+        place.to_string()
     };
+    #[cfg(target_arch = "wasm32")]
+    let place = String::new();
     let now = ctx.input(|i| i.time);
-    let ids: Vec<_> = s.knocks().iter().map(|k| k.0).collect();
+    let ids: Vec<_> = all.iter().map(|a| (a.channel, a.id)).collect();
     if ids != app.collab.asking.0 {
         app.collab.asking = (ids, now);
     }
-    if s.knocks().is_empty() {
+    if all.is_empty() {
         return;
     }
     let calm = app.collab.asking.1 + CALM - now;
     if calm > 0.0 {
         ctx.request_repaint_after(Duration::from_secs_f64(calm + 0.02));
     }
+    let others_edit = app
+        .collab
+        .session
+        .as_ref()
+        .is_some_and(|s| s.others_can_edit());
     #[cfg(not(target_arch = "wasm32"))]
-    let types = app.collab.mine.is_shared() && app.collab.mine.typing && s.others_can_edit();
+    let types = app.collab.mine.is_shared() && app.collab.mine.typing && others_edit;
     #[cfg(target_arch = "wasm32")]
     let types = false;
-    let gets = match (s.others_can_edit(), types) {
+    let gets = match (others_edit, types) {
         (_, true) => {
             "They will see and edit what you share, and can run any command on this computer in \
              the terminal you share."
@@ -1687,36 +1723,64 @@ fn knocks(app: &mut App, ctx: &egui::Context) {
         .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 80.0))
         .show(ctx, |ui| {
             ui.set_width(380.0);
-            for (id, name) in s.knocks() {
-                ui.push_id(id, |ui| {
-                    let asks = RichText::new(format!("\"{name}\" wants to join")).strong();
-                    ui.add(egui::Label::new(asks).wrap());
+            for a in &all {
+                ui.push_id((a.channel, a.id), |ui| {
+                    let to = match a.channel {
+                        true => format!(" the channel \"{place}\""),
+                        false => String::new(),
+                    };
+                    let asks = format!("\"{}\" wants to join{to}", a.name);
+                    ui.add(egui::Label::new(RichText::new(asks).strong()).wrap());
+                    if let Some(code) = &a.code {
+                        ui.label(format!("Their code: {code}"));
+                    }
                     ui.add_enabled_ui(calm <= 0.0, |ui| {
                         ui.horizontal(|ui| {
                             if ui.button("Let In").clicked() {
-                                answer = Some((*id, true));
+                                answer = Some((a.channel, a.id, true));
                             }
                             if ui.button("Decline").clicked() {
-                                answer = Some((*id, false));
+                                answer = Some((a.channel, a.id, false));
                             }
                         });
                     });
                     ui.add_space(6.0);
                 });
             }
-            let gets = RichText::new(gets);
-            let gets = match types {
-                true => gets.color(ui.visuals().warn_fg_color),
-                false => gets,
+            if session {
+                let gets = RichText::new(gets);
+                let gets = match types {
+                    true => gets.color(ui.visuals().warn_fg_color),
+                    false => gets,
+                };
+                ui.add(egui::Label::new(gets).wrap());
+            }
+            let channel = all.iter().any(|a| a.channel);
+            if channel {
+                let gets = "Whoever you let into the channel is a member from then on: they read \
+                            and write its notes, and come back without a question.";
+                ui.add(egui::Label::new(gets).wrap());
+            }
+            let doubt = match channel {
+                true => {
+                    "The name is what they typed. To be sure, ask them for the code that their \
+                     NotepadEX shows. If you do not expect them, decline."
+                }
+                false => "The name is what they typed. If you do not expect them, decline.",
             };
-            ui.add(egui::Label::new(gets).wrap());
-            let doubt = "The name is what they typed. If you do not expect them, decline.";
             ui.add(egui::Label::new(RichText::new(doubt).weak()).wrap());
         });
-    if let (Some((id, yes)), Some(s)) = (answer, &mut app.collab.session) {
-        s.admit(id, yes);
-        ctx.request_repaint();
+    match answer {
+        #[cfg(not(target_arch = "wasm32"))]
+        Some((true, id, yes)) => channels::admit(app, id, yes),
+        Some((_, id, yes)) => {
+            if let Some(s) = &mut app.collab.session {
+                s.admit(id, yes);
+            }
+        }
+        None => return,
     }
+    ctx.request_repaint();
 }
 
 /// The window in a session: the invitation, the people, the documents.
@@ -2049,6 +2113,20 @@ pub fn test_share(app: &mut App, ctx: &egui::Context, dir: &std::path::Path) -> 
         ..i
     }
     .to_string()
+}
+
+/// For the interface tests: opens the Channels window.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub fn test_channels(app: &mut App) {
+    app.collab.load();
+    app.collab.name = "Ann".into();
+    channels::window(app);
+}
+
+/// For the interface tests: the channel one is in.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub fn test_live(app: &mut App) -> Option<&mut nex_collab::channel::Live> {
+    app.collab.channels.live_mut()
 }
 
 /// For the interface tests: joins with an invitation.
