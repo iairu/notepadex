@@ -561,6 +561,8 @@ fn open_read(app: &mut App, mut read: Read) -> Option<u64> {
     if let (Some(stamp), false) = (read.stamp, crate::platform::IS_WEB) {
         // what was changed since then is noticed (crate::file_watch)
         app.watch.known_as(id, path, stamp);
+    } else if crate::platform::IS_WEB && nex_core::fs::covers(&path) {
+        app.watch.synced(id, path);
     }
     Some(id)
 }

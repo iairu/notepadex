@@ -966,6 +966,14 @@ pub fn compare_with_file_titled(app: &mut App, path: PathBuf, title: String) {
     }
 }
 
+/// The same with the text the file has, which the web app has read already.
+#[cfg(target_arch = "wasm32")]
+pub fn compare_with_file_text(app: &mut App, path: PathBuf, text: String) {
+    let index = app.active.min(app.tabs.len() - 1);
+    let title = path.display().to_string();
+    start(app, index, Source::File(path), title, text);
+}
+
 fn read_text(path: &std::path::Path) -> std::io::Result<String> {
     #[cfg(not(target_arch = "wasm32"))]
     {

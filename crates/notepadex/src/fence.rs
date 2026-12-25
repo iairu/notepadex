@@ -4,7 +4,8 @@
 //!
 //! File > Program Access lets a kind of program or a single one out, and
 //! opens more folders to all of them. The choices are in `fence.json` in
-//! this computer's settings folder, never in a synced one.
+//! this computer's settings folder, never in a synced one. So are the sites
+//! a program is limited to; [`crate::connections`] shows where they connect.
 //!
 //! Not fenced in: what the user starts by hand (terminals, tasks, tests,
 //! the debugger), formatters, and programs on servers, in WSL and in dev
@@ -47,6 +48,8 @@ pub struct Access {
     work: Option<std::sync::mpsc::Receiver<Result<(), String>>>,
     #[cfg(windows)]
     failed: Option<String>,
+    /// The sites of limited programs as they are being typed.
+    typed: std::collections::BTreeMap<String, String>,
 }
 
 fn file() -> PathBuf {
@@ -76,6 +79,14 @@ fn parse(text: &str) -> Settings {
                 })
             })
             .collect(),
+        sites: (v["sites"].as_object().into_iter().flatten())
+            .map(|(k, list)| {
+                let list = list.as_array().into_iter().flatten();
+                let list = list.filter_map(|s| nex_fence::site(s.as_str()?));
+                (k.clone(), list.collect())
+            })
+            .collect(),
+        log: v["logConnections"].as_bool().unwrap_or(true),
     }
 }
 
@@ -83,7 +94,9 @@ fn to_text(s: &Settings) -> String {
     let folders: Vec<Value> = (s.folders.iter())
         .map(|f| json!({ "path": f.path.to_string_lossy(), "write": f.write }))
         .collect();
-    let mut v = json!({ "outside": s.outside, "folders": folders });
+    let mut v = json!({
+        "outside": s.outside, "folders": folders, "sites": s.sites, "logConnections": s.log,
+    });
     for k in Kind::ALL {
         v[k.key()] = s.fenced.contains(&k).into();
     }
@@ -111,6 +124,7 @@ pub fn start() {
     nex_fence::configure(nex_fence::Setup {
         data: crate::app::local_config_dir().join("fence"),
         read,
+        log: Some(crate::app::local_config_dir().join("connections.jsonl")),
     });
     nex_fence::set(parse(&std::fs::read_to_string(file()).unwrap_or_default()));
 }
@@ -132,6 +146,9 @@ pub fn covers(then: &[PathBuf], now: &[PathBuf]) -> bool {
 /// Said with a failure of a program that is fenced in.
 pub fn hint(kind: Kind, id: &str) -> &'static str {
     if nex_fence::is_fenced(kind, id) {
+        if nex_fence::settings().sites.contains_key(&key(kind, id)) {
+            return "\nIt may only open the project and connect to its sites. If it needs more, see File > Program Access.";
+        }
         "\nIt may only open the project. If it needs more, see File > Program Access."
     } else {
         ""
@@ -149,11 +166,21 @@ pub fn run(app: &mut App, ctx: &egui::Context) {
 /// The programs start again, with what they may open now.
 #[cfg(not(target_arch = "wasm32"))]
 fn apply(app: &mut App, ctx: &egui::Context, settings: Settings) {
-    if nex_fence::settings() == settings {
+    let before = nex_fence::settings();
+    if before == settings {
         return;
     }
+    // which sites they are counts at once, without a new start
+    let but_sites = |s: &Settings| {
+        let mut s = s.clone();
+        s.sites.values_mut().for_each(Vec::clear);
+        s
+    };
+    let same = but_sites(&before) == but_sites(&settings);
     nex_fence::set(settings);
-    restart(app, ctx);
+    if !same {
+        restart(app, ctx);
+    }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -184,7 +211,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     #[cfg(windows)]
     if let Some(result) = app.fence.work.as_ref().and_then(|w| w.try_recv().ok()) {
         app.fence.work = None;
-        app.fence.failed = result.err();
+        app.fence.failed = result.err().or_else(|| {
+            let missing = nex_fence::support().and_then(|_| nex_fence::sites_support());
+            let missing = missing.err().filter(|_| nex_fence::support().is_ok());
+            missing.map(|e| format!("Programs cannot be limited to some sites: {e}"))
+        });
         // (also when only a part was done)
         restart(app, ctx);
     }
@@ -195,8 +226,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let mut s = before.clone();
     let mut open = true;
     let mut add = false;
-    #[cfg(windows)]
     let access = &mut app.fence;
+    let mut connections = false;
     crate::os_window::simple(
         ctx,
         "program-access",
@@ -206,10 +237,16 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         |ui| {
             #[cfg(windows)]
             account(ui, access);
-            add = contents(ui, &mut s);
+            add = contents(ui, &mut s, &mut access.typed, &mut connections);
         },
     );
     app.fence.open = open;
+    if !open {
+        app.fence.typed.clear();
+    }
+    if connections {
+        crate::connections::run(app, ctx);
+    }
     if s != before {
         keep(app, ctx, s);
     }
@@ -231,7 +268,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 pub fn frame(_: &mut App, _: &egui::Context) {}
 
 #[cfg(not(target_arch = "wasm32"))]
-fn keep(app: &mut App, ctx: &egui::Context, s: Settings) {
+pub fn keep(app: &mut App, ctx: &egui::Context, s: Settings) {
     let path = file();
     let written = path
         .parent()
@@ -257,13 +294,26 @@ fn account(ui: &mut egui::Ui, access: &mut Access) {
     let button = if there { "Remove..." } else { "Set Up..." };
     ui.horizontal(|ui| {
         let idle = access.work.is_none();
+        let mut go = None;
         if ui.add_enabled(idle, egui::Button::new(button)).clicked() {
+            go = Some(there);
+        }
+        // an account of an earlier version, or a firewall rule that is gone
+        if there
+            && nex_fence::sites_support().is_err()
+            && ui
+                .add_enabled(idle, egui::Button::new("Set Up Sites..."))
+                .clicked()
+        {
+            go = Some(false);
+        }
+        if let Some(remove) = go {
             let (tx, rx) = std::sync::mpsc::channel();
             access.work = Some(rx);
             access.failed = None;
             let ctx = ui.ctx().clone();
             std::thread::spawn(move || {
-                let result = if there {
+                let result = if remove {
                     nex_fence::remove()
                 } else {
                     nex_fence::set_up()
@@ -283,8 +333,50 @@ fn account(ui: &mut egui::Ui, access: &mut Access) {
     ui.add_space(10.0);
 }
 
+/// Where a program connected to, by the log: what it is limited to first.
+#[cfg(not(target_arch = "wasm32"))]
+fn used_sites(key: &str) -> Vec<String> {
+    let mut sites: Vec<String> = nex_fence::log()
+        .iter()
+        .filter(|c| c.key == key && c.outcome == nex_fence::Outcome::Connected)
+        .filter_map(crate::connections::site_of)
+        .collect();
+    sites.sort();
+    sites.dedup();
+    sites
+}
+
+/// The sites of a limited program, one on each line.
+#[cfg(not(target_arch = "wasm32"))]
+fn sites(ui: &mut egui::Ui, name: &str, list: &mut Vec<String>, typed: &mut String) {
+    let read = |text: &str| -> Vec<String> { text.lines().filter_map(nex_fence::site).collect() };
+    // (also when a site was allowed in the other window)
+    if read(typed) != *list {
+        *typed = list.join("\n");
+    }
+    let edit = egui::TextEdit::multiline(typed)
+        .hint_text("api.example.com\n*.example.com")
+        .desired_rows(list.len().clamp(2, 6))
+        .desired_width(f32::INFINITY);
+    let edit = ui.add(edit);
+    crate::a11y::rename(&edit, &format!("Sites of {name}, one on each line"));
+    if edit.changed() {
+        *list = read(typed);
+    }
+    let wrong = |l: &&str| !l.trim().is_empty() && nex_fence::site(l).is_none();
+    if let Some(l) = typed.lines().find(wrong) {
+        ui.colored_label(ui.visuals().error_fg_color, format!("Not a site: {l}"));
+    }
+}
+
 /// The window's contents; whether a folder is to be added.
-fn contents(ui: &mut egui::Ui, s: &mut Settings) -> bool {
+#[cfg(not(target_arch = "wasm32"))]
+fn contents(
+    ui: &mut egui::Ui,
+    s: &mut Settings,
+    typed: &mut std::collections::BTreeMap<String, String>,
+    connections: &mut bool,
+) -> bool {
     if let Err(why) = nex_fence::support() {
         // ([`account`] says it)
         if cfg!(windows) {
@@ -319,7 +411,7 @@ fn contents(ui: &mut egui::Ui, s: &mut Settings) -> bool {
         .map(|p| (key(p.kind, &p.id), p.name, p.kind))
         .collect();
     // those let out before that did not run yet
-    for k in &s.outside {
+    for k in s.outside.iter().chain(s.sites.keys()) {
         if programs.iter().any(|p| p.0 == *k) {
             continue;
         }
@@ -335,11 +427,15 @@ fn contents(ui: &mut egui::Ui, s: &mut Settings) -> bool {
     if programs.is_empty() {
         ui.weak("Programs are listed here once they have run.");
     } else {
-        ui.weak("Clear the box of a program that needs all your files.");
+        ui.weak("Clear the box of a program that needs all your files. It may connect to any site then, too.");
+    }
+    let can_limit = nex_fence::sites_support();
+    if let Err(why) = &can_limit {
+        ui.weak(format!("Sites cannot be limited on this computer: {why}"));
     }
     egui::ScrollArea::vertical()
         .id_salt("programs")
-        .max_height(180.0)
+        .max_height(240.0)
         .show(ui, |ui| {
             for (k, name, kind) in &programs {
                 let what = match kind {
@@ -348,19 +444,54 @@ fn contents(ui: &mut egui::Ui, s: &mut Settings) -> bool {
                     Kind::Server => "language server",
                 };
                 let mut on = s.fenced.contains(kind) && !s.outside.contains(k);
-                let tick = ui.add_enabled(
-                    s.fenced.contains(kind),
-                    egui::Checkbox::new(&mut on, format!("{name} ({what})")),
-                );
-                if tick.changed() {
-                    if on {
-                        s.outside.remove(k);
-                    } else {
-                        s.outside.insert(k.clone());
+                let was_on = on;
+                ui.horizontal(|ui| {
+                    let tick = ui.add_enabled(
+                        s.fenced.contains(kind),
+                        egui::Checkbox::new(&mut on, format!("{name} ({what})")),
+                    );
+                    if tick.changed() {
+                        if on {
+                            s.outside.remove(k);
+                        } else {
+                            s.outside.insert(k.clone());
+                        }
                     }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        let limited = was_on && s.sites.contains_key(k);
+                        let mut now = limited;
+                        let title = |l| if l { "Only these sites" } else { "Any site" };
+                        // (one that is limited can always be let out)
+                        ui.add_enabled_ui(was_on && (can_limit.is_ok() || limited), |ui| {
+                            let list = egui::ComboBox::from_id_salt(("sites", k))
+                                .selected_text(title(limited))
+                                .show_ui(ui, |ui| {
+                                    for l in [false, true] {
+                                        ui.selectable_value(&mut now, l, title(l));
+                                    }
+                                });
+                            crate::a11y::rename(&list.response, &format!("Sites of {name}"));
+                        });
+                        if now && !limited {
+                            s.sites.insert(k.clone(), used_sites(k));
+                        } else if limited && !now {
+                            s.sites.remove(k);
+                        }
+                    });
+                });
+                if let Some(list) = s.sites.get_mut(k).filter(|_| was_on) {
+                    ui.indent(("sites of", k), |ui| {
+                        sites(ui, name, list, typed.entry(k.clone()).or_default());
+                    });
                 }
             }
         });
+
+    ui.add_space(6.0);
+    ui.horizontal(|ui| {
+        ui.checkbox(&mut s.log, "Keep a log of connections");
+        *connections = ui.button(crate::connections::TITLE).clicked();
+    });
 
     ui.add_space(10.0);
     ui.strong("More folders");
@@ -406,6 +537,9 @@ mod tests {
             path: "/data".into(),
             write: true,
         });
+        s.sites
+            .insert(key(Kind::Mcp, "docs"), vec!["*.example.com".into()]);
+        s.log = false;
         assert_eq!(parse(&to_text(&s)), s);
     }
 

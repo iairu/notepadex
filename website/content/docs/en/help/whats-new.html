@@ -10,6 +10,7 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <h2 id="v0-6-8" data-en>Version 0.6.8</h2>
 <ul>
 <li><a href="/docs/files/workspace-and-projects/#program-access">Programs are limited to the project</a>: AI agents, MCP servers and language servers no longer open the rest of your files. File &gt; Program Access allows more. On Windows, set it up there first.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-sites">Choose where AI agents connect</a>: limit an agent, MCP server or language server to the sites you list, and see its connections in <b>File &gt; Program Connections</b>.</li>
 <li><a href="/docs/code/language-servers/#memory">A language server cannot use up your memory any more</a>: one that goes too far is stopped, and <b>File &gt; Helper Programs</b> shows what each of them uses.</li>
 <li>Passwords and keys inside ordinary files stay with you: AI models <a href="/docs/ai/agent-panel/#hidden-secrets">get placeholders</a>, and NotepadEX asks before one goes into <a href="/docs/integrations/gist-and-webhooks/">a gist, a chat</a> or <a href="/docs/sync/collaboration/#secrets">a shared session</a>.</li>
 <li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">NotepadEX asks before a save loses characters</a>: text that an older encoding such as ANSI cannot hold is no longer saved as <code>?</code> without a word, and one click saves the file as UTF-8 instead.</li>
@@ -57,6 +58,7 @@ description: The latest changes to NotepadEX by version: the Help Book in the ap
 <li>Jupyter kernels end with NotepadEX, <strong>Interrupt Kernel</strong> works on Windows, and a cell that prints without end no longer fills the memory.</li>
 <li>Auto-completion no longer goes quiet after you look at its page in <a href="/docs/customize/preferences/">Preferences</a>. Closed documents give back all their memory.</li>
 <li>AI assistants need <a href="/docs/integrations/claude-mcp/#key">a key</a> to connect to NotepadEX's MCP server, so other programs cannot read your documents through it. If an assistant is connected already, copy its setup again.</li>
+<li><a href="/docs/files/sftp/#shared-connection">Faster work on servers</a>: git and file commands in a remote folder share one connection, which comes back by itself, and files that other programs change there show up on their own.</li>
 <li><a href="/docs/files/sessions-and-backup/#closed-without-saving">Documents closed without saving</a> can come back for 7 days, with <kbd>Ctrl+Shift+T</kbd> or from the File menu.</li>
 <li><a href="/docs/files/sessions-and-backup/#encryption">Unsaved text is encrypted</a> on the disk, and so are the keys of your <a href="/docs/sync/collaboration/#channels">channels</a>.</li>
 <li><a href="/docs/search/structural-search/">Structural Replace</a> can be undone, in all its files at once and also in those that are not open.</li>

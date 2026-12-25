@@ -81,6 +81,8 @@ mod file_search;
 mod file_watch;
 mod find;
 // its options by name are for scripts, which the web app has not
+#[cfg(not(target_arch = "wasm32"))]
+mod connections;
 mod fence;
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod find_macro;

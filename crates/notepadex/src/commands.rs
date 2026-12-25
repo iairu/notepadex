@@ -334,6 +334,11 @@ impl App {
             return;
         }
         #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::connections::CMD_SHOW {
+            crate::connections::run(self, ctx);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
         if id == crate::helpers::CMD_SHOW {
             crate::helpers::run(self);
             return;
