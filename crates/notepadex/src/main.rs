@@ -120,6 +120,7 @@ mod help;
 mod helpers;
 mod hex_view;
 mod hierarchy;
+mod hits;
 mod http_client;
 mod http_net;
 mod http_panel;

@@ -14,7 +14,7 @@
 //! touch, unsaved, so they can be reviewed and undone.
 
 use crate::app::App;
-use crate::find_ops::{FileHits, Hit};
+use crate::hits::{FileHits, Hit};
 use crate::lsp::{from_lsp, to_lsp, *};
 use crate::lsp_ui::SemanticSpan;
 use nex_core::Document;
@@ -1916,7 +1916,7 @@ fn file_hits(
             Hit {
                 line,
                 cols: (a, b.max(a)),
-                text: format!("{}{}", doc.line_text(line), suffix(i)),
+                text: format!("{}{}", doc.line_text(line), suffix(i)).into(),
                 more: Vec::new(),
             }
         })
@@ -2013,7 +2013,7 @@ fn show_problems(app: &mut App, ctx: &egui::Context) {
         // the messages, for the editable excerpts
         fh.notes = list
             .iter()
-            .zip(&fh.hits)
+            .zip(fh.hits.iter())
             .zip(notes)
             .map(|((d, h), text)| crate::multibuffer::Note {
                 line: h.line,
