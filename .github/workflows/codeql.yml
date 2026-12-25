@@ -1,0 +1,82 @@
+name: CodeQL
+
+# Looks for security mistakes in NotepadEX's own code. The findings are under
+# Security > Code scanning.
+#
+# It runs on every push to `main` (a release), once a week on `develop`, and
+# by hand (Actions > CodeQL > Run workflow). Feature pull requests and pushes
+# to `develop` do not start it, like the rest of CI (ci.yml), and no release
+# waits for it.
+#
+# Not scanned:
+# - C: the only C code is the vendored SCSS grammar, which tree-sitter
+#   generates. The .h files in resources/npp are Notepad++'s and not compiled.
+# - Go, Java, Kotlin and Ruby: a few sample files for screenshots, and three
+#   small Ruby helpers.
+# - PowerShell and CSS: CodeQL does not know them.
+# Known holes in packages are the job of package-scan.yml.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+  schedule:
+    # Mondays, 05:31 UTC, on the default branch (develop)
+    - cron: '31 5 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: codeql-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.minutes }}
+    permissions:
+      contents: read
+      # to upload the findings
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The program. Nothing is built, but CodeQL runs the build scripts
+          # and expands the macros, so it needs cargo, which the runner has.
+          - language: rust
+            minutes: 120
+          # The web app's platform code, the Web Clipper and the website
+          - language: javascript-typescript
+            minutes: 20
+          # tools, installer tests, notebook and profiler helpers
+          - language: python
+            minutes: 20
+          # these workflows
+          - language: actions
+            minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          config: |
+            paths-ignore:
+              # code of other projects
+              - '**/vendor/**'
+              - 'resources/npp/**'
+              # sample files for screenshots
+              - 'website/shots/files/**'
+      - name: Analyze
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: '/language:${{ matrix.language }}'
