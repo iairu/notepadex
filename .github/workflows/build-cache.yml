@@ -16,6 +16,8 @@ name: Build caches
 # - The caches of a repository may take 10 GB together. Beyond that, GitHub
 #   deletes those that were not used for the longest time. So there is one of
 #   each kind, and only with what is needed (.github/scripts/cargo-cache.py).
+#   The sources of the packages are not in them: cargo downloads all in ten
+#   seconds, and in seven caches they would take 2 GB.
 
 on:
   workflow_run:
@@ -113,7 +115,7 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
           "$python" .github/scripts/cargo-cache.py build "$NAME"
-          du -sh target ~/.cargo/registry/{index,cache} ~/.cargo/git/{db,checkouts}
+          du -sh target ~/.cargo/registry/index ~/.cargo/git/{db,checkouts}
       - name: Delete the cache before this one
         env:
           GH_TOKEN: ${{ github.token }}
@@ -131,7 +133,6 @@ jobs:
           # as in .github/actions/cargo-cache
           path: |
             ~/.cargo/registry/index
-            ~/.cargo/registry/cache
             ~/.cargo/git/db
             ~/.cargo/git/checkouts
             target

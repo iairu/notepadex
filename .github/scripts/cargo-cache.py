@@ -90,7 +90,6 @@ def build(name):
         messages = cargo(command, '--message-format=json', stdout=subprocess.PIPE).stdout
         keep |= used_folders(messages, {package['id'] for package in own})
     prune_target(keep)
-    prune_registry()
     prune_git()
 
 
@@ -126,15 +125,6 @@ def prune_target(keep):
             elif not entry.name.startswith('.'):
                 entry.unlink()
     print(f'{len(keep)} compiled packages, {deleted} deleted')
-
-
-def prune_registry():
-    lock = (ROOT / 'Cargo.lock').read_text(encoding='utf-8')
-    wanted = {f'{name}-{version}.crate' for name, version in
-              re.findall(r'^name = "(.+)"\nversion = "(.+)"$', lock, re.MULTILINE)}
-    for file in (CARGO_HOME / 'registry/cache').glob('*/*.crate'):
-        if file.name not in wanted:
-            file.unlink()
 
 
 def prune_git():

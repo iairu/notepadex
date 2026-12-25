@@ -39,7 +39,6 @@ runs:
         # as in build-cache.yml: GitHub finds a cache only with the same paths
         path: |
           ~/.cargo/registry/index
-          ~/.cargo/registry/cache
           ~/.cargo/git/db
           ~/.cargo/git/checkouts
           target
