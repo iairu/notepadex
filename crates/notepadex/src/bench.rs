@@ -8,7 +8,8 @@
 //! 1. Startup: from the launch to the end of the first frame.
 //! 2. Idle: nothing is touched; the frames drawn and the processor time
 //!    spent are counted.
-//! 3. Typing in the middle of the document, a character a frame.
+//! 3. Typing in the middle of the document (or of its only line), a
+//!    character a frame.
 //! 4. The rest after it, when the work that waited is made up for: its
 //!    longest frame is how long a key pressed then has to wait.
 //! 5. Moving the caret down with the arrow key, a line a frame.
@@ -438,7 +439,10 @@ fn follow(app: &mut App) {
 fn middle(app: &mut App) {
     let tab = app.tab();
     let line = tab.doc.len_lines() / 2;
-    let at = tab.doc.line_start(line);
+    let at = match tab.doc.len_lines() {
+        1 => tab.doc.len_chars() / 2,
+        _ => tab.doc.line_start(line),
+    };
     tab.doc.set_caret(at, false);
     tab.view.reveal_caret = true;
     tab.view.focus = true;

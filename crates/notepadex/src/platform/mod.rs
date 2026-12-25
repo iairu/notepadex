@@ -23,6 +23,8 @@ pub fn on_thread(work: impl FnOnce() + Send + 'static) {
 }
 
 #[cfg(target_arch = "wasm32")]
+pub mod parts;
+#[cfg(target_arch = "wasm32")]
 pub mod web_extensions;
 #[cfg(target_arch = "wasm32")]
 pub mod web_fs;
