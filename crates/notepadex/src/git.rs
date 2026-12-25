@@ -1621,7 +1621,14 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                     Base::Ignored => 2,
                 },
             );
-            if app.git.made.get(&tab.id) == Some(&key) {
+            let made = app.git.made.get(&tab.id);
+            if made == Some(&key) {
+                continue;
+            }
+            // a file that is followed, and grows while its tab sleeps: that
+            // is no reason to wake it
+            let grew = made.is_some_and(|(_, base)| *base == key.1);
+            if grew && tab.doc.is_asleep() && !shown.contains(&i) {
                 continue;
             }
             // while it is typed in the marks move along with the text

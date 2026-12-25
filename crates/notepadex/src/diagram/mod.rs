@@ -732,6 +732,21 @@ fn new_diagram(app: &mut App, drawio: bool) {
     app.push_tab(doc, name);
 }
 
+/// How many bytes [`free`] would give back of tab `id`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn weight(app: &App, id: u64) -> usize {
+    app.diagram.views.get(&id).map_or(0, |v| v.cache.size())
+}
+
+/// Lets go of what the diagram of tab `id`, which is not on screen, is drawn
+/// with (crate::sleep): it is made again from the diagram.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn free(app: &mut App, id: u64) {
+    if let Some(v) = app.diagram.views.get_mut(&id) {
+        v.cache = Cache::default();
+    }
+}
+
 /// Writes what changed into the document, as one undo step.
 fn commit(app: &mut App, ctx: &egui::Context, index: usize, view: &mut View) {
     if !std::mem::take(&mut view.pending) {

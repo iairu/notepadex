@@ -216,6 +216,29 @@ impl Cache {
         }
     }
 
+    /// About how many bytes it takes.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn size(&self) -> usize {
+        let pieces = self.drawn.values().flat_map(|d| &d.pieces);
+        let triangles: usize = pieces
+            .map(|p| match p {
+                Piece::Mesh(m) => {
+                    m.vertices.capacity() * size_of::<egui::epaint::Vertex>()
+                        + m.indices.capacity() * size_of::<u32>()
+                }
+                // (mostly the letters' triangles)
+                Piece::Text(t, _) => 200 * t.galley.job.text.len(),
+            })
+            .sum();
+        let pictures: usize = (self.pictures.values())
+            .map(|p| match &p.1 {
+                Picture::Ready(t) => 4 * t.resolution()[0] * t.resolution()[1],
+                _ => 0,
+            })
+            .sum();
+        triangles + pictures
+    }
+
     /// The colour image of `data`, once it is read.
     fn picture(&mut self, ctx: &egui::Context, data: &Arc<Vec<u8>>) -> &Picture {
         let key = Arc::as_ptr(data) as usize;
