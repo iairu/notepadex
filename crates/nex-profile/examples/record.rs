@@ -9,7 +9,8 @@ fn main() -> Result<(), String> {
     let mut recording = Recording::new(native).map_err(|m| m.text)?;
     let mut env = Vec::new();
     recording.env(&mut env);
-    recording.wrap(&mut argv);
+    let words = argv.clone();
+    recording.wrap(&mut argv, &words);
     let (program, args) = argv.split_first().ok_or("no command")?;
     let mut child = std::process::Command::new(program)
         .args(args)

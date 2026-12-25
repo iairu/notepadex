@@ -45,6 +45,20 @@ impl Framework {
         }
     }
 
+    /// Whether the profiler can record its tests (crate::profiler).
+    pub fn profiles(self) -> bool {
+        !matches!(
+            self,
+            Framework::Dotnet | Framework::PhpUnit | Framework::Pest
+        )
+    }
+
+    /// Whether its tests are compiled programs, which are recorded from
+    /// the outside. (Go's have a profiler in them.)
+    pub fn compiled(self) -> bool {
+        matches!(self, Framework::Cargo | Framework::CMake)
+    }
+
     /// Whether single tests of it can be debugged: NotepadEX has no
     /// debugger for Java.
     pub fn debugs(self) -> bool {

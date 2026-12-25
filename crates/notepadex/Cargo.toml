@@ -169,6 +169,8 @@ webbrowser = "1"
 resvg = { version = "0.51", default-features = false, features = ["text", "fontdb", "system-fonts"] }
 # Preferences > General > Dialog Font: the installed fonts.
 fontique = { version = "0.14", default-features = false, features = ["system", "fontconfig-dlopen"] }
+# Run > Profiler: records programs and tests.
+nex-profile = { path = "../nex-profile" }
 # View > Terminal: a shell in a pseudo-terminal (ConPTY on Windows).
 portable-pty = "0.9"
 # Folder as Workspace > Delete: to the Recycle Bin (the trash elsewhere).

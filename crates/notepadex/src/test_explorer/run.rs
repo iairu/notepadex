@@ -10,6 +10,7 @@ use super::report::{self, Report};
 use super::xml;
 use crate::remote::sh;
 use nex_ext_host::dap::AdapterStart;
+use nex_profile::Recording;
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
@@ -52,6 +53,8 @@ pub enum Event {
     Coverage(HashMap<PathBuf, FileCoverage>),
     /// The debugger is to start this.
     Debug(Box<nex_ext_host::dap::SessionStart>),
+    /// Where the tests spent their time.
+    Profile(Result<crate::profiler::Found, String>),
     /// The run ended, with why it did not work.
     Done(Option<Problem>),
 }
@@ -818,12 +821,13 @@ fn missing(line: &str, python: &str, there: bool) -> Option<Problem> {
 }
 
 /// Runs a command, its output and errors together, line by line, until
-/// it ends or `stop` is set. `tick` is called ten times a second and once
+/// it ends or `stop` is set. `started` is told its process, and `tick` is called ten times a second and once
 /// at the end.
 fn run_step(
     step: &Step,
     dir: &Path,
     stop: &AtomicBool,
+    started: impl FnOnce(u32),
     mut line: impl FnMut(String),
     mut tick: impl FnMut(),
 ) -> Result<bool, String> {
@@ -838,6 +842,7 @@ fn run_step(
     nex_lsp::install::hide_console(&mut cmd);
     let mut tree = nex_lsp::process::Tree::spawn(&mut cmd)
         .map_err(|e| format!("{} did not start: {e}", step.program))?;
+    started(tree.child().id());
     // this process's ends of the pipe, or it never closes
     drop(cmd);
     let (tx, rx) = channel();
@@ -1147,11 +1152,12 @@ pub fn run(
     project: &Project,
     selection: &[CaseId],
     covered: bool,
+    recording: Option<Recording>,
     tools: &Tools,
     stop: &AtomicBool,
     tell: &dyn Fn(Event),
 ) {
-    let result = run_all(project, selection, covered, tools, stop, tell);
+    let result = run_all(project, selection, covered, recording, tools, stop, tell);
     tell(Event::Done(result.err()));
 }
 
@@ -1181,10 +1187,60 @@ fn shown_command(step: &Step) -> String {
     line
 }
 
+/// `step` with the profiler in it or before it.
+fn record_step(step: &Step, recording: &Recording) -> Step {
+    let mut step = step.clone();
+    recording.env(&mut step.env);
+    let mut argv = vec![step.program];
+    argv.append(&mut step.args);
+    let words = argv.clone();
+    recording.wrap(&mut argv, &words);
+    step.program = argv.remove(0);
+    step.args = argv;
+    step
+}
+
+/// Go measures the tests of one package at a time.
+fn profile_go(plan: &mut Plan, project: &Project, recording: &Recording) {
+    let mut steps = Vec::new();
+    for step in std::mem::take(&mut plan.steps) {
+        let is_package = |a: &&String| *a == "." || a.starts_with("./");
+        let mut packages: Vec<String> = step.args.iter().filter(is_package).cloned().collect();
+        if packages.iter().any(|p| p == "./...") {
+            let all: BTreeSet<&str> = project
+                .cases
+                .iter()
+                .map(|c| c.id.container.as_str())
+                .collect();
+            packages = all
+                .into_iter()
+                .map(|c| match c {
+                    "." => ".".to_string(),
+                    c => format!("./{c}"),
+                })
+                .collect();
+        }
+        for package in packages {
+            let mut step = step.clone();
+            step.args.retain(|a| !is_package(&a));
+            let n = steps.len();
+            let path = |p: PathBuf| p.display().to_string();
+            step.args
+                .push(format!("-cpuprofile={}", path(recording.go_profile(n))));
+            // the program is left where the profile is wanted
+            let program = recording.scratch(&format!("go-{n}.test"));
+            step.args.extend(["-o".into(), path(program), package]);
+            steps.push(step);
+        }
+    }
+    plan.steps = steps;
+}
+
 fn run_all(
     project: &Project,
     selection: &[CaseId],
     covered: bool,
+    mut recording: Option<Recording>,
     tools: &Tools,
     stop: &AtomicBool,
     tell: &dyn Fn(Event),
@@ -1214,6 +1270,12 @@ fn run_all(
             nex_lsp::toolchain::set_vars(&mut step.env, own);
         }
     };
+    if let Some(r) = recording
+        .as_ref()
+        .filter(|_| project.framework == Framework::Go)
+    {
+        profile_go(&mut plan, project, r);
+    }
     plan.steps.iter_mut().for_each(with_env);
     let names = xml::Names::new(project, &place);
     let began = file_time_now();
@@ -1298,7 +1360,19 @@ fn run_all(
                     read += new.len();
                     String::from_utf8_lossy(new).lines().for_each(on_report);
                 };
-                run_step(step, &project.dir, stop, &mut line, tick).map(|ok| {
+                // what only prepares is not looked at
+                let mut own = None;
+                let recorded = recording.as_mut().filter(|_| !step.quiet && !step.must);
+                if let Some(r) = &recorded {
+                    own = Some(record_step(step, r));
+                }
+                let started = |pid| {
+                    if let Some(r) = recorded {
+                        r.attach(pid);
+                    }
+                };
+                let run = own.as_ref().unwrap_or(step);
+                run_step(run, &project.dir, stop, started, &mut line, tick).map(|ok| {
                     let files = step.report.as_ref();
                     let files = files.map(|f| f.read(&project.dir, step_began));
                     (ok, files.unwrap_or_default())
@@ -1376,6 +1450,10 @@ fn run_all(
             tell(Event::Coverage(found));
         }
     }
+    if let Some(r) = recording.filter(|_| any) {
+        tell(Event::Line("Reading the recording...".into()));
+        tell(Event::Profile(crate::profiler::read(r, &project.dir)));
+    }
     if failed && !any {
         return Err(Problem::from(
             "The tests did not run: see the log.".to_string(),
@@ -1409,7 +1487,7 @@ fn capture(
         _ => {
             let own = std::mem::replace(&mut step.env, tools.env.clone());
             nex_lsp::toolchain::set_vars(&mut step.env, own);
-            run_step(&step, &project.dir, stop, line, || {})?
+            run_step(&step, &project.dir, stop, |_| {}, line, || {})?
         }
     };
     Ok((ok, said))
@@ -1483,7 +1561,7 @@ fn dotnet_host(
         };
         let _ = match (&remote, &there) {
             (Some(r), Some(t)) => run_step_there(&step, r, t, &halt, line, |_| {}).map(|r| r.0),
-            _ => run_step(&step, &dir, &halt, line, || {}),
+            _ => run_step(&step, &dir, &halt, |_| {}, line, || {}),
         };
     });
     loop {
@@ -1695,7 +1773,7 @@ fn cargo_program(
     };
     let ok = match (side.remote, &side.tools.there) {
         (Some(remote), Some(there)) => run_step_there(&step, remote, there, stop, line, |_| {})?.0,
-        _ => run_step(&step, &project.dir, stop, line, || {})?,
+        _ => run_step(&step, &project.dir, stop, |_| {}, line, || {})?,
     };
     if !ok {
         return Err("The tests did not compile: see the log.".to_string().into());

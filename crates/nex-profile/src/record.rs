@@ -3,6 +3,7 @@
 use crate::native;
 use crate::profile::Raw;
 use crate::read;
+use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -28,8 +29,10 @@ pub struct Recording {
     dir: PathBuf,
     /// Compiled programs are recorded too.
     native: bool,
+    /// How many commands `perf` was put before.
+    wrapped: Cell<usize>,
     #[cfg(any(windows, target_os = "macos"))]
-    watch: Option<outside::Watch>,
+    watches: Vec<outside::Watch>,
 }
 
 /// Whether a command line only runs programs that are recorded from the
@@ -86,8 +89,9 @@ impl Recording {
         let recording = Recording {
             dir,
             native,
+            wrapped: Cell::new(0),
             #[cfg(any(windows, target_os = "macos"))]
-            watch: None,
+            watches: Vec::new(),
         };
         let write = |name: &str, text: &str| std::fs::write(recording.dir.join(name), text);
         std::fs::create_dir(recording.dir.join("python"))
@@ -150,18 +154,46 @@ impl Recording {
         }
     }
 
-    /// Puts the profiler of the system in front of a command, where it has
-    /// one that starts programs.
-    pub fn wrap(&self, argv: &mut Vec<String>) {
+    /// Puts the profiler of the system in front of `argv`, where it has one
+    /// that starts programs. `words` are the command itself, when `argv`
+    /// has a shell run it: what Cargo has to build is built before, as
+    /// everything a compiler does would be recorded too.
+    pub fn wrap(&self, argv: &mut Vec<String>, words: &[String]) {
         if !self.native || !cfg!(target_os = "linux") {
             return;
         }
-        let mut all = vec!["perf".to_string()];
+        let n = self.wrapped.replace(self.wrapped.get() + 1);
+        let mut all: Vec<String> = Vec::new();
+        if let Some(build) = build_first(words) {
+            let build: Vec<String> = build.iter().map(|w| quote(w)).collect();
+            all.extend(["/bin/sh".into(), "-c".into()]);
+            all.push(format!("{} && exec \"$@\"", build.join(" ")));
+            all.push("sh".into());
+        }
+        all.push("perf".into());
         all.extend(native::perf::RECORD.iter().map(|a| a.to_string()));
-        all.push(self.dir.join("perf.data").display().to_string());
+        all.push(
+            self.dir
+                .join(format!("perf-{n}.data"))
+                .display()
+                .to_string(),
+        );
         all.push("--".into());
         all.append(argv);
         *argv = all;
+    }
+
+    /// Whether [`Recording::stop`] ends what it is recording.
+    pub fn stops(&self) -> bool {
+        self.native && cfg!(target_os = "linux")
+    }
+
+    /// Has the profiler end the command it started, `pid`, and write what
+    /// it has.
+    pub fn stop(&self, pid: u32) {
+        let _ = Command::new("kill")
+            .args(["-INT", &pid.to_string()])
+            .status();
     }
 
     /// Looks at process `pid` and those it starts, until they end. For the
@@ -169,7 +201,7 @@ impl Recording {
     pub fn attach(&mut self, pid: u32) {
         #[cfg(any(windows, target_os = "macos"))]
         if self.native {
-            self.watch = Some(outside::Watch::start(pid, &self.dir));
+            self.watches.push(outside::Watch::start(pid, &self.dir));
         }
         #[cfg(not(any(windows, target_os = "macos")))]
         let _ = pid;
@@ -181,7 +213,7 @@ impl Recording {
         let mut raw = Raw::default();
         let mut problems = Vec::new();
         #[cfg(any(windows, target_os = "macos"))]
-        if let Some(w) = self.watch.take() {
+        for w in std::mem::take(&mut self.watches) {
             match w.finish() {
                 Ok(r) => raw.merge(r),
                 Err(e) => problems.push(e),
@@ -262,6 +294,60 @@ fn ruby_option(dir: &str) -> String {
         true => String::new(),
         false => format!("-r{dir}/profile.rb"),
     }
+}
+
+fn quote(word: &str) -> String {
+    format!("'{}'", word.replace('\'', r"'\''"))
+}
+
+/// The command that builds what a command of Cargo runs.
+fn build_first(words: &[String]) -> Option<Vec<String>> {
+    // options whose value is the next word
+    const VALUES: &[&str] = &[
+        "-p",
+        "--package",
+        "--bin",
+        "--example",
+        "--test",
+        "--bench",
+        "--exclude",
+        "-F",
+        "--features",
+        "--profile",
+        "--target",
+        "--target-dir",
+        "--manifest-path",
+        "--color",
+        "-j",
+        "--jobs",
+        "--config",
+        "-Z",
+        "--message-format",
+    ];
+    let (cargo, rest) = words.split_first()?;
+    let name = cargo.rsplit('/').next()?;
+    let (verb, rest) = rest.split_first()?;
+    if name != "cargo" {
+        return None;
+    }
+    let mut out = vec![cargo.clone()];
+    match verb.as_str() {
+        "run" | "r" => out.push("build".into()),
+        "test" | "t" | "bench" => out.extend([verb.clone(), "--no-run".into()]),
+        _ => return None,
+    }
+    let mut rest = rest.iter();
+    while let Some(w) = rest.next() {
+        // what comes now is for the program, or the name of a test
+        if w == "--" || !w.starts_with('-') {
+            break;
+        }
+        out.push(w.clone());
+        if VALUES.contains(&w.as_str()) {
+            out.extend(rest.next().cloned());
+        }
+    }
+    Some(out)
 }
 
 /// The tool of the JDK beside the Java that ran.
@@ -479,6 +565,27 @@ mod tests {
         for l in ["cargo test", "./a.out", "go run .", ""] {
             assert!(!is_inside(l), "{l}");
         }
+    }
+
+    #[test]
+    fn cargo_builds_before_it_is_recorded() {
+        let build = |line: &str| {
+            let words: Vec<String> = line.split(' ').map(str::to_string).collect();
+            build_first(&words).map(|w| w.join(" "))
+        };
+        let is = |line: &str, want: &str| assert_eq!(build(line).as_deref(), Some(want));
+        is(
+            "cargo run -p a --release -- -p x",
+            "cargo build -p a --release",
+        );
+        is("cargo run --bin a b --c", "cargo build --bin a");
+        is(
+            "/x/cargo test --lib some::test",
+            "/x/cargo test --no-run --lib",
+        );
+        assert_eq!(build("cargo clean"), None);
+        assert_eq!(build("go run ."), None);
+        assert_eq!(quote("it's"), r"'it'\''s'");
     }
 
     #[test]

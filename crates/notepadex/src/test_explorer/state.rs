@@ -19,6 +19,7 @@ pub enum Mode {
     Run,
     Cover,
     Debug,
+    Profile,
 }
 
 /// Tests chosen in a project, by its folder and tool: the list of
@@ -232,6 +233,13 @@ impl TestExplorer {
             .collect()
     }
 
+    /// Whether tests are recorded for the profiler.
+    pub fn profiling(&self) -> bool {
+        self.running
+            .as_ref()
+            .is_some_and(|r| r.mode == Mode::Profile)
+    }
+
     fn all(&self) -> Vec<Selection> {
         self.projects
             .iter()
@@ -379,6 +387,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     let mode = match id {
         CMD_COVER_ALL | CMD_COVER_FILE => Mode::Cover,
         CMD_DEBUG_AT_CARET => Mode::Debug,
+        CMD_PROFILE_ALL | CMD_PROFILE_FILE | CMD_PROFILE_AT_CARET => Mode::Profile,
         _ => Mode::Run,
     };
     let here = (!app.tabs.is_empty()).then(|| {
@@ -388,17 +397,21 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     });
     let path = here.as_ref().and_then(|(p, _)| p.clone());
     let chosen = match (id, path, here) {
-        (CMD_RUN_ALL | CMD_COVER_ALL, _, _) => app.tests.all(),
-        (CMD_RUN_FILE | CMD_COVER_FILE, Some(p), _) => app.tests.of_file(&p),
-        (CMD_RUN_AT_CARET | CMD_DEBUG_AT_CARET, Some(p), Some((_, line))) => {
-            app.tests.at_line(&p, line).into_iter().collect()
-        }
+        (CMD_RUN_ALL | CMD_COVER_ALL | CMD_PROFILE_ALL, _, _) => app.tests.all(),
+        (CMD_RUN_FILE | CMD_COVER_FILE | CMD_PROFILE_FILE, Some(p), _) => app.tests.of_file(&p),
+        (
+            CMD_RUN_AT_CARET | CMD_DEBUG_AT_CARET | CMD_PROFILE_AT_CARET,
+            Some(p),
+            Some((_, line)),
+        ) => app.tests.at_line(&p, line).into_iter().collect(),
         _ => Vec::new(),
     };
     if chosen.is_empty() {
         let text = match id {
-            CMD_RUN_ALL | CMD_COVER_ALL => "No tests were found in the open folders",
-            CMD_RUN_FILE | CMD_COVER_FILE => "No tests were found in this file",
+            CMD_RUN_ALL | CMD_COVER_ALL | CMD_PROFILE_ALL => {
+                "No tests were found in the open folders"
+            }
+            CMD_RUN_FILE | CMD_COVER_FILE | CMD_PROFILE_FILE => "No tests were found in this file",
             _ => "The caret is not in a test",
         };
         app.notify(ctx, text);
@@ -490,9 +503,6 @@ fn next(app: &mut App, ctx: &egui::Context, on_save: bool) {
     let Some(project) = t.project_mut(s.framework, &s.dir) else {
         return next(app, ctx, on_save);
     };
-    if mode != Mode::Debug {
-        project.start(&s.ids);
-    }
     let project = project.clone();
     let name = match s.ids.as_slice() {
         [one] if !one.path.is_empty() => s.framework.join(&one.path),
@@ -500,9 +510,28 @@ fn next(app: &mut App, ctx: &egui::Context, on_save: bool) {
         _ => project.name.clone(),
     };
     let install = crate::lsp::config_dir().map(|d| d.join("debug-adapters"));
+    // what the profiler needs is said by its panel
+    let recording = match mode {
+        Mode::Profile => match crate::profiler::record_tests(&project) {
+            Ok(r) => Some(r),
+            Err(missing) => {
+                app.tests.queue.clear();
+                crate::profiler::missing(app, missing);
+                return;
+            }
+        },
+        _ => None,
+    };
+    let t = &mut app.tests;
     let mut tools = Tools::new(python, install);
     tools.env = env;
     tools.allowed = t.allowed.clone();
+    if let Some(p) = t
+        .project_mut(s.framework, &s.dir)
+        .filter(|_| mode != Mode::Debug)
+    {
+        p.start(&s.ids);
+    }
     let (tx, rx) = channel();
     let stop = Arc::new(AtomicBool::new(false));
     t.running = Some(Running {
@@ -528,7 +557,15 @@ fn next(app: &mut App, ctx: &egui::Context, on_save: bool) {
                 Err(p) => tell(Event::Done(Some(p))),
             }
         } else {
-            run::run(&project, &s.ids, mode == Mode::Cover, &tools, stop, tell);
+            run::run(
+                &project,
+                &s.ids,
+                mode == Mode::Cover,
+                recording,
+                &tools,
+                stop,
+                tell,
+            );
         }
     });
 }
@@ -547,6 +584,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
     let t = &mut app.tests;
     let mut done = None;
     let mut debug = None;
+    let mut profile = None;
     for e in events {
         match e {
             Event::Line(l) => t.add_log(&l),
@@ -562,8 +600,12 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                 t.changed();
             }
             Event::Debug(start) => debug = Some(start),
+            Event::Profile(found) => profile = Some(found),
             Event::Done(problem) => done = Some(problem),
         }
+    }
+    if let Some(found) = profile {
+        crate::profiler::recorded_tests(app, &name, found);
     }
     if let Some(start) = debug {
         crate::debugger::start_session(app, ctx, format!("Test: {name}"), *start);

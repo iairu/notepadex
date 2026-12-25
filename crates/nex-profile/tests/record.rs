@@ -17,7 +17,8 @@ fn record(dir: &Path, native: bool, argv: &[&str]) -> Option<Profile> {
     let mut argv: Vec<String> = argv.iter().map(|a| a.to_string()).collect();
     let mut env = Vec::new();
     recording.env(&mut env);
-    recording.wrap(&mut argv);
+    let words = argv.clone();
+    recording.wrap(&mut argv, &words);
     let started = Command::new(&argv[0])
         .args(&argv[1..])
         .envs(env)
