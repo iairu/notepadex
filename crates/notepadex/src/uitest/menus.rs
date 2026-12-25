@@ -601,11 +601,7 @@ const NOT_IN_PALETTE: &[(&str, &str)] = &[
         "NPP Plug-Ins > DSpellCheck > Change Current Language > More Languages...",
         "Manage Dictionaries...",
     ),
-    (
-        "Zed Extensions > Icon Theme > No extension icon themes installed",
-        "says so",
-    ),
-    ("Zed Extensions > 1 extension(s) installed", "says so"),
+    ("Zed Extensions > 2 extension(s) installed", "says so"),
 ];
 
 /// Every command of the menus is in the command palette under the name it
@@ -667,6 +663,19 @@ fn palette_finds_the_spell_checker() {
         let before = ui.app().spell.auto;
         ui.key(Modifiers::NONE, Key::Enter);
         assert_ne!(ui.app().spell.auto, before);
+        // it is remembered: first when nothing is typed, and in the history
+        ui.app().palette.show(">");
+        ui.settle();
+        let rows = ui.app().palette.rows(&[], 1, &|_| None);
+        assert!(rows[0]
+            .label
+            .ends_with("Spell Check Document Automatically"));
+        assert_eq!(rows[0].detail, "recently used");
+        let kept = crate::file_prefs::history_text(&ui.app().file_prefs);
+        assert!(
+            kept.contains(&format!("palette=1 {}\n", rows[0].label)),
+            "{kept}"
+        );
     });
 }
 

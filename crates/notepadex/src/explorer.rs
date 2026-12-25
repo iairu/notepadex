@@ -2080,8 +2080,9 @@ fn row_ui(ui: &mut Ui, row: &Row, ex: &mut Explorer, tree: &TreeCtx, acts: &mut 
     if resp.secondary_clicked() {
         acts.push(Act::Select(row.path.clone()));
     }
-    if !row.root && nex_core::fs::writable(&row.path) {
-        drag_source(ui, &resp, &row.path, &row.name);
+    if !row.new_entry {
+        let movable = !row.root && nex_core::fs::writable(&row.path);
+        drag_source(ui, &resp, &row.path, &row.name, movable);
     }
     let into = if row.dir {
         row.path.clone()
@@ -2411,9 +2412,13 @@ fn keys(ex: &mut Explorer, rows: &[Row], acts: &mut Vec<Act>) {
 }
 
 /// Lets a file or folder of the tree be dragged (onto a folder, to move it
-/// there), shown by its name under the pointer.
-fn drag_source(ui: &mut Ui, drag: &egui::Response, path: &Path, name: &str) {
-    drag.dnd_set_drag_payload(crate::folder_ops::Dragged(path.to_path_buf()));
+/// there, or onto the editor, to open it), shown by its name under the
+/// pointer.
+fn drag_source(ui: &mut Ui, drag: &egui::Response, path: &Path, name: &str, movable: bool) {
+    drag.dnd_set_drag_payload(crate::folder_ops::Dragged {
+        path: path.to_path_buf(),
+        movable,
+    });
     if drag.dragged() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
         if let Some(pos) = ui.ctx().pointer_interact_pos() {
@@ -2447,9 +2452,9 @@ fn drop_target(
     let Some(dragged) = row.dnd_hover_payload::<crate::folder_ops::Dragged>() else {
         return;
     };
-    let from = &dragged.0;
+    let from = &dragged.path;
     // nowhere to go: onto itself, into itself, or where it already is
-    if into.starts_with(from) || from.parent() == Some(into) {
+    if !dragged.movable || into.starts_with(from) || from.parent() == Some(into) {
         ui.ctx().set_cursor_icon(egui::CursorIcon::NoDrop);
         return;
     }
@@ -2462,7 +2467,7 @@ fn drop_target(
     );
     if let Some(dragged) = row.dnd_release_payload::<crate::folder_ops::Dragged>() {
         *out = Some(crate::folder_ops::Drop {
-            from: dragged.0.clone(),
+            from: dragged.path.clone(),
             to_dir: into.to_path_buf(),
             copy: ui.input(|i| i.modifiers.ctrl || i.modifiers.alt),
         });

@@ -23,6 +23,7 @@
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
+//! - `drag_open` drags files and folders of the Explorer onto the editor.
 //! - `extensions` updates a Zed extension from a stand-in for the registry,
 //!   and goes back.
 //! - `fields` edits input fields with the keyboard, the document behind them
@@ -105,6 +106,7 @@ mod debugger;
 mod diagram;
 mod dialogs;
 mod docs;
+mod drag_open;
 mod driver;
 mod extensions;
 mod fields;

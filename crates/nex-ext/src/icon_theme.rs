@@ -82,9 +82,12 @@ pub struct IconTheme {
     pub file_stems: HashMap<String, String>,
     pub file_suffixes: HashMap<String, String>,
     pub file_icons: HashMap<String, PathBuf>,
+    /// A folder with a dot, a dash or underscores around its name (`.src`,
+    /// `__src__`) has the icon of the name.
+    pub(crate) folder_marks: bool,
     /// The stems and suffixes in lower case, for names written otherwise
     /// (README.MD, dockerfile).
-    folded: HashMap<String, String>,
+    pub(crate) folded: HashMap<String, String>,
 }
 
 /// The types of files a theme knows: zedex's own, and the theme's over them.
@@ -148,33 +151,30 @@ impl IconThemeFamily {
             themes: f
                 .themes
                 .into_iter()
-                .map(|mut t| {
-                    t.file_stems = types(icon_types::STEMS, t.file_stems);
-                    t.file_suffixes = types(icon_types::SUFFIXES, t.file_suffixes);
-                    t
-                })
-                .map(|t| IconTheme {
-                    folded: folded(&t.file_suffixes, &t.file_stems),
-                    name: t.name,
-                    appearance: match t.appearance.as_deref() {
-                        Some("light") => Some(Appearance::Light),
-                        Some("dark") => Some(Appearance::Dark),
-                        _ => None,
-                    },
-                    folder: pair(&t.directory_icons),
-                    named_folders: t
-                        .named_directory_icons
-                        .iter()
-                        .map(|(k, v)| (k.clone(), pair(v)))
-                        .collect(),
-                    chevrons: pair(&t.chevron_icons),
-                    file_stems: t.file_stems,
-                    file_suffixes: t.file_suffixes,
-                    file_icons: t
-                        .file_icons
-                        .into_iter()
-                        .filter_map(|(k, v)| Some((k, resolve(dir, &v.path)?)))
-                        .collect(),
+                .map(|t| {
+                    let mut theme = IconTheme {
+                        name: t.name,
+                        appearance: match t.appearance.as_deref() {
+                            Some("light") => Some(Appearance::Light),
+                            Some("dark") => Some(Appearance::Dark),
+                            _ => None,
+                        },
+                        folder: pair(&t.directory_icons),
+                        named_folders: t
+                            .named_directory_icons
+                            .iter()
+                            .map(|(k, v)| (k.clone(), pair(v)))
+                            .collect(),
+                        chevrons: pair(&t.chevron_icons),
+                        file_icons: t
+                            .file_icons
+                            .into_iter()
+                            .filter_map(|(k, v)| Some((k, resolve(dir, &v.path)?)))
+                            .collect(),
+                        ..IconTheme::default()
+                    };
+                    theme.set_types(t.file_stems, t.file_suffixes);
+                    theme
                 })
                 .collect(),
         })
@@ -182,6 +182,17 @@ impl IconThemeFamily {
 }
 
 impl IconTheme {
+    /// Which files have which type, over what zedex knows itself.
+    pub(crate) fn set_types(
+        &mut self,
+        stems: HashMap<String, String>,
+        suffixes: HashMap<String, String>,
+    ) {
+        self.file_stems = types(icon_types::STEMS, stems);
+        self.file_suffixes = types(icon_types::SUFFIXES, suffixes);
+        self.folded = folded(&self.file_suffixes, &self.file_stems);
+    }
+
     fn icon_for_type(&self, typ: &str) -> Option<&Path> {
         self.file_icons.get(typ).map(PathBuf::as_path)
     }
@@ -211,6 +222,13 @@ impl IconTheme {
     /// name, the extension; then the same with upper and lower case alike,
     /// and last the `default` icon.
     pub fn file_icon(&self, path: &Path) -> Option<&Path> {
+        // README.md is a readme.md before it is any .md
+        let name = path.file_name().and_then(|n| n.to_str());
+        let whole = name.filter(|n| !self.file_stems.contains_key(*n));
+        let whole = whole.and_then(|n| self.folded.get(&n.to_lowercase()));
+        if let Some(p) = whole.and_then(|typ| self.icon_for_type(typ)) {
+            return Some(p);
+        }
         self.find_icon(path, |key| {
             self.file_stems
                 .get(key)
@@ -263,7 +281,15 @@ impl IconTheme {
             .map(str::trim)
             .and_then(|n| {
                 let folders = &self.named_folders;
-                folders.get(n).or_else(|| folders.get(&n.to_lowercase()))
+                let bare = || n.trim_start_matches(['.', '_', '-']).trim_end_matches('_');
+                folders
+                    .get(n)
+                    .or_else(|| folders.get(&n.to_lowercase()))
+                    .or_else(|| {
+                        folders
+                            .get(&bare().to_lowercase())
+                            .filter(|_| self.folder_marks)
+                    })
             })
             .and_then(|p| pick(p, expanded))
             .or_else(|| pick(&self.folder, expanded))
