@@ -237,7 +237,8 @@ impl Tools {
 
     /// Has the tests run restricted to `limits`, when there are some.
     pub fn restrict(&mut self, limits: Option<nex_fence::Limits>) {
-        if limits.is_some() {
+        // (on a server the script makes one)
+        if limits.as_ref().is_some_and(|l| l.server.is_none()) {
             // where both sides can write
             let name = self.scratch.file_name().unwrap_or_default();
             self.scratch = nex_fence::temp().join(name);
@@ -291,6 +292,8 @@ struct There {
     js_coverage: bool,
     /// The folder of a C++ project's last build.
     build: Option<String>,
+    /// What the project's code may open there.
+    limits: Option<nex_fence::Limits>,
 }
 
 /// Longer command lines than this are split (Windows allows 32,767
@@ -922,7 +925,12 @@ const FILE_MARK: &str = "=== NotepadEX: file ";
 
 /// Makes the run's folder on the server, with our pytest plugin in it, and
 /// looks for what the project needs there, in one connection.
-fn prepare_there(project: &Project, remote: &Remote) -> Result<There, Problem> {
+/// What runs there keeps to `limits`.
+fn prepare_there(
+    project: &Project,
+    remote: &Remote,
+    limits: Option<&nex_fence::Limits>,
+) -> Result<There, Problem> {
     let find_up = |tests: &str| {
         format!("e=$PWD; while :; do {tests}; [ \"$e\" = / ] && break; e=$(dirname \"$e\"); done")
     };
@@ -982,7 +990,16 @@ fn prepare_there(project: &Project, remote: &Remote) -> Result<There, Problem> {
         js_tool: value("js"),
         js_coverage: value("cover").is_some(),
         build: value("build"),
+        limits: limits.cloned(),
     })
+}
+
+/// `script` for a server, within `limits` when there are some.
+fn within(script: String, limits: Option<&nex_fence::Limits>) -> String {
+    match limits {
+        Some(l) => l.there(&script),
+        None => script,
+    }
 }
 
 /// What runs on the server for a step. Its output and errors come on the
@@ -1064,6 +1081,7 @@ fn run_step_there(
     mut report: impl FnMut(&str),
 ) -> Result<(bool, String), String> {
     let script = step_script(step, &remote.dir, &there.scratch);
+    let script = within(script, there.limits.as_ref());
     let script = nex_core::ssh::login_shell(&remote.server, &sh(&script));
     let mut cmd = nex_core::ssh::command(&remote.server, &script);
     cmd.stdin(Stdio::piped())
@@ -1271,7 +1289,7 @@ fn run_all(
     let mut _scratch = (None, None);
     let place = match &project.remote {
         Some(r) => {
-            let there = prepare_there(project, r)?;
+            let there = prepare_there(project, r, tools.limits.as_ref())?;
             _scratch.0 = Some(ScratchThere(r.server.clone(), there.scratch.clone()));
             let place = Place::remote(&project.dir, r, &there.real);
             tools.python = there.python.clone();
@@ -1681,6 +1699,7 @@ impl Side<'_> {
             nex_core::ssh::quote(&r.dir),
             words.join(" ")
         );
+        let script = within(script, self.tools.limits.as_ref());
         nex_core::there::run(&r.server, &script).ok()
     }
 
@@ -1849,7 +1868,7 @@ pub fn debug(
     let mut tools = tools.clone();
     let mut _scratch = None;
     if let Some(r) = &project.remote {
-        let there = prepare_there(project, r)?;
+        let there = prepare_there(project, r, tools.limits.as_ref())?;
         _scratch = Some(ScratchThere(r.server.clone(), there.scratch.clone()));
         tools.python = there.python.clone();
         tools.there = Some(there);
@@ -2392,7 +2411,8 @@ mod tests {
     }
 
     /// Stop ends the tests on the server too
-    /// (`NOTEPADEX_SFTP_TEST=user@host:port`, with pytest there).
+    /// (`NOTEPADEX_SFTP_TEST=user@host:port`, with pytest there), also in
+    /// Restricted Mode when this build has the program for it.
     #[test]
     fn stops_on_a_server() {
         use nex_core::ssh::{local_of, run as there, Server};
@@ -2419,16 +2439,29 @@ mod tests {
                 .filter(|l| *l == format!("sleep {long}"))
                 .count()
         };
-        let stop = AtomicBool::new(false);
-        let stopped = std::cell::Cell::new(false);
-        run(
-            &p,
-            &[],
-            false,
-            None,
-            &Tools::default(),
-            &stop,
-            &|e| match e {
+        let mut all = vec![None];
+        if crate::restricted::there::built() {
+            crate::restricted::there::prepare(&server, || {});
+            all.push(Some(nex_fence::Limits {
+                projects: vec![PathBuf::from(&dir)],
+                sites: Some(nex_fence::Sites {
+                    id: dir.clone(),
+                    name: "tests".into(),
+                    list: Vec::new(),
+                }),
+                server: Some(nex_fence::there::OnServer {
+                    must: true,
+                    not_at_home: false,
+                }),
+                ..Default::default()
+            }));
+        }
+        for limits in all {
+            let mut tools = Tools::default();
+            tools.restrict(limits);
+            let stop = AtomicBool::new(false);
+            let stopped = std::cell::Cell::new(false);
+            run(&p, &[], false, None, &tools, &stop, &|e| match e {
                 // the first test is told of while the second one runs
                 Event::Report((id, o)) if id.path == ["test_a"] => {
                     if o.status == super::super::Status::Passed {
@@ -2439,11 +2472,11 @@ mod tests {
                 }
                 Event::Done(problem) => stopped.set(problem.is_some_and(|p| p.text == "Stopped")),
                 _ => {}
-            },
-        );
-        assert!(stopped.get());
-        std::thread::sleep(Duration::from_secs(1));
-        assert_eq!(sleeps(), 0);
+            });
+            assert!(stopped.get());
+            std::thread::sleep(Duration::from_secs(1));
+            assert_eq!(sleeps(), 0);
+        }
         there(&server, &format!("rm -rf {dir}")).unwrap();
     }
 

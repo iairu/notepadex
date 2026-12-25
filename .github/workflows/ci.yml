@@ -293,6 +293,9 @@ jobs:
           .github/scripts/stamp-version.sh "$version"
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then name=dev; else name=$version; fi
           echo "version=$name" >> "$GITHUB_ENV"
+      # What keeps up Restricted Mode on servers, which each build carries.
+      - name: Build the fence for servers
+        run: .github/scripts/build-fence.sh
       - name: Build
         run: cargo build --workspace --release ${{ needs.detect.outputs.lockfile }} --target ${{ matrix.target }}
       - name: Collect the program files

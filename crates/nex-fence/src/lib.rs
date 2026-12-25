@@ -34,13 +34,15 @@
 //! is also kept from the services that start programs for whoever asks, and
 //! it can be limited to some sites too ([`Sites`]). It still reaches other
 //! programs on this computer, and is reached by them: on Linux NotepadEX
-//! decides about each of its connections (`linux/connects.rs`).
+//! decides about each of its connections (`linux/connects.rs`). On servers,
+//! in WSL and in dev containers it is kept inside the same fence ([`there`]).
 
 mod log;
 mod places;
 mod proxy;
 mod rules;
 mod sites;
+pub mod there;
 
 #[cfg(target_os = "linux")]
 mod linux;
@@ -53,6 +55,8 @@ mod windows;
 pub use places::is_tool;
 use rules::{Access, Rules};
 
+#[cfg(target_os = "linux")]
+pub use linux::there_main;
 pub use log::{Connection, Outcome};
 pub use sites::site;
 
@@ -512,12 +516,17 @@ pub struct Limits {
     pub tools: Vec<(String, String)>,
     /// Where it may connect; anywhere without.
     pub sites: Option<Sites>,
+    /// It runs on a server, which the paths are of then ([`there`]).
+    pub server: Option<there::OnServer>,
 }
 
 impl Limits {
     /// A command that runs `program` inside the fence, or why it cannot: it
     /// is never run without.
     pub fn command(&self, program: &Path) -> Result<Command, String> {
+        if self.server.is_some() {
+            return Err("It cannot run here with the limits of a server.".into());
+        }
         support().map_err(|e| format!("It cannot run restricted. {e}"))?;
         let setup = state().setup.clone();
         let setup = setup.ok_or("It cannot run restricted: not configured.")?;

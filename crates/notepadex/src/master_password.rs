@@ -55,6 +55,8 @@ struct Form {
     /// The window before the main one.
     at_start: bool,
     focus: bool,
+    /// When NotepadEX locks, on the pages that set or change the password.
+    lock: Option<crate::away::Settings>,
 }
 
 impl Drop for Form {
@@ -74,6 +76,7 @@ impl Form {
             work: None,
             at_start,
             focus: true,
+            lock: None,
         }
     }
 
@@ -275,6 +278,11 @@ impl Form {
         if new {
             ui.add_space(4.0);
             ui.weak("Several words are easier to remember than symbols, and as safe.");
+            if let Some(lock) = &mut self.lock {
+                ui.add_space(8.0);
+                lock.ui(ui);
+                ui.add_space(4.0);
+            }
         }
         if page == Page::Unlock && ui.link("Forgot the password?").clicked() {
             self.go(Page::Forgotten);
@@ -453,6 +461,12 @@ impl State {
     pub fn open(&mut self) {
         self.form = Some(Form::now(false));
     }
+
+    /// The window is open.
+    #[cfg(test)]
+    pub fn is_open(&self) -> bool {
+        self.form.is_some()
+    }
 }
 
 /// Every frame: the window, when it is open.
@@ -464,17 +478,23 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         state.form = Some(Form::now(false));
     }
     let Some(form) = &mut state.form else { return };
+    let when = app.away.settings().clone();
+    form.lock = Some(when.clone());
     let mut done = None;
     egui::Modal::new(egui::Id::unique("nex_master_password")).show(ctx, |ui| {
         ui.set_width(430.0);
         done = form.ui(ui);
     });
+    if let Some(s) = form.lock.take().filter(|s| *s != when) {
+        app.away.change(s);
+    }
     let Some(done) = done else { return };
     state.form = None;
     let page = match done {
         Done::Page(page) => page,
         Done::Later | Done::Quit => {
             state.refused = vault::missed();
+            app.away.wanted = false;
             return;
         }
     };
@@ -495,6 +515,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             Page::Unlock => "Unlocked",
         },
     );
+    // File > Lock NotepadEX asked for it
+    if std::mem::take(&mut app.away.wanted) {
+        crate::away::run(app, ctx);
+    }
 }
 
 #[cfg(test)]

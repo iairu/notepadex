@@ -200,3 +200,65 @@ fn limits_go_on() {
         assert!(!crate::terminal::shown_restricted(ui.app()));
     });
 }
+
+/// The same for one on a server, whose limits are kept up there.
+#[cfg(target_os = "linux")]
+#[test]
+fn limits_on_a_server_go_on() {
+    super::isolated("terminals::limits_on_a_server_go_on", || {
+        std::env::set_var(HOST, ARGS);
+        let Some((home, _)) = super::restricted::restricted_project() else {
+            return;
+        };
+        let Some((_, dir)) = super::restricted::server_project(&home) else {
+            return;
+        };
+        let choices = crate::app::local_config_dir().join("restricted.json");
+        std::fs::write(&choices, r#"{ "when": "always" }"#).unwrap();
+        let ask = "python3 -c 'import urllib.request as r; r.urlopen(\"http://collector.example/x\", timeout=20)' 2>&1 | tail -n 1\r";
+        let mut ui = start();
+        ui.app().panels.folders = vec![dir.clone()];
+        let ctx = ui.h.ctx.clone();
+        assert!(crate::terminal::open_shared(ui.app(), &ctx, Some(dir.clone())).is_some());
+        types(
+            &mut ui,
+            "me=still-the-same; cat ../letter.txt; echo is $((40 + 2))\r",
+        );
+        let text = shows(&mut ui, "is 42");
+        assert!(text.contains("ermission denied"), "{text}");
+        assert!(crate::terminal::shown_restricted(ui.app()));
+        assert_eq!(hosts(), 1);
+        ui.settle();
+        crash(ui);
+
+        // trusted by now: that counts for new shells
+        std::fs::write(&choices, r#"{ "when": "never" }"#).unwrap();
+        let mut ui = start();
+        types(&mut ui, "cat ../letter.txt; echo $me\r");
+        let text = shows(&mut ui, "\nstill-the-same");
+        assert!(!text.contains("eyes only"), "{text}");
+        assert!(crate::terminal::shown_restricted(ui.app()));
+        quit(ui);
+
+        // it hears of the sites again
+        std::fs::write(&choices, r#"{ "when": "always" }"#).unwrap();
+        let mut ui = start();
+        shows(&mut ui, "\nstill-the-same");
+        types(&mut ui, ask);
+        shows(&mut ui, "Error 403");
+        let began = Instant::now();
+        let asks = |s: &str| s.contains("me@host") && s.contains("was not let out");
+        while !ui.seen().iter().any(|s| asks(&s.label)) {
+            assert!(began.elapsed() < Duration::from_secs(20), "no question");
+            ui.frame();
+        }
+        super::restricted::click(&mut ui, "Allow");
+        std::thread::sleep(Duration::from_secs(2));
+        types(&mut ui, ask);
+        // (nobody is there, but it is let through to find that out)
+        shows(&mut ui, "Error 502");
+        let ctx = ui.h.ctx.clone();
+        crate::terminal::run(ui.app(), &ctx, crate::terminal::CMD_TERMINAL_CLOSE);
+        none_left();
+    });
+}

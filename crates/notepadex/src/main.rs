@@ -20,6 +20,8 @@ mod autocomplete;
 mod autosave;
 mod autoscroll;
 #[cfg(not(target_arch = "wasm32"))]
+mod away;
+#[cfg(not(target_arch = "wasm32"))]
 mod backup;
 // Measures the program (bench/run.py): the desktop app.
 #[cfg(not(target_arch = "wasm32"))]

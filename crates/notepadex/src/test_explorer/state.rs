@@ -499,10 +499,9 @@ fn next(app: &mut App, ctx: &egui::Context, on_save: bool) {
         _ => String::new(),
     };
     let env = crate::toolchains::activated(app, &s.dir);
-    let limits = if elsewhere(&s.dir) {
-        Ok(None)
-    } else {
-        crate::restricted::limits(app, &[&s.dir], &env)
+    let limits = match nex_core::there::locate(&s.dir) {
+        Some((server, _)) => crate::restricted::limits_there(app, &server, &[&s.dir]),
+        None => crate::restricted::limits(app, &[&s.dir], &env),
     };
     let limits = match limits {
         Ok(l) => l,

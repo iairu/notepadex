@@ -66,6 +66,12 @@ impl Servers {
         self.error = None;
     }
 
+    /// Whether the server was asked already.
+    fn asked(&self, place: &Place) -> bool {
+        let lists = self.lists.lock().unwrap_or_else(|e| e.into_inner());
+        lists.iter().any(|(p, _)| p == place)
+    }
+
     /// The kernels of a server, asked for the first time.
     fn list(
         &self,
@@ -190,6 +196,16 @@ pub fn picker(app: &mut App, ctx: &egui::Context) {
     let current = desktop::current(app, di);
     let here = List::Found(desktop::here(app, di));
     let there = desktop::there(app, di);
+    // (asking runs the project's own Python)
+    let limits = match (&there, app.tabs[di].doc.path.as_deref()) {
+        (Some((server, _)), Some(path))
+            if !(app.repl.native.servers).asked(&Place::On(server.clone())) =>
+        {
+            let dir = path.parent().unwrap_or(path);
+            crate::restricted::limits_typed_there(app, server, dir)
+        }
+        _ => Ok(None),
+    };
     let name = app.tabs[di].name().to_string();
     let servers = &mut app.repl.native.servers;
     let web = servers.web.get_or_insert_with(load).clone();
@@ -216,7 +232,7 @@ pub fn picker(app: &mut App, ctx: &egui::Context) {
                     let place = Place::On(server.clone());
                     let (s, d) = (server.clone(), dir.clone());
                     let list = servers.list(ctx, &place, move || {
-                        nex_kernel::remote::discover(&s, Some(&d))
+                        nex_kernel::remote::discover(&s, Some(&d), limits?.as_ref())
                     });
                     pick = kernels(ui, &list, current.as_ref());
                     ui.add_space(6.0);
