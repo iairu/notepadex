@@ -27,6 +27,7 @@ fn exported(md: &str, format: Format) -> Output {
         images: &images,
         diagram: &|_| Ok(SVG.to_string()),
         svg_to_png: &|_, _| Ok(PNG.to_vec()),
+        to_png: &|_| Ok(PNG.to_vec()),
         fallback_title: "notes",
         now: "2026-01-01T00:00:00Z",
     };

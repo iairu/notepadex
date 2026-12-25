@@ -11,6 +11,8 @@ license.workspace = true
 vt100 = "0.18"
 nex-core = { path = "../nex-core" }
 nex-fence = { path = "../nex-fence" }
+# What the process that reads pictures and PDFs is asked and answers.
+postcard = { version = "1", default-features = false, features = ["use-std"] }
 # View > Data Tree: JSON, YAML, TOML and XML as an editable tree.
 nex-data = { path = "../nex-data" }
 nex-rc = { path = "../nex-rc" }
@@ -52,7 +54,8 @@ lyon_tessellation = "1"
 # Clocks that work in the web app too.
 web-time = "1"
 eframe = { version = "0.38", default-features = false, features = ["default_fonts", "system_fonts", "glow", "x11", "wayland", "clipboard", "links", "accesskit"] }
-egui = "0.38"
+# "serde": places on a page, as the process that reads PDFs tells them.
+egui = { version = "0.38", features = ["serde"] }
 serde_json = "1"
 roxmltree = "0.21.3"
 fancy-regex = "0.21"
@@ -115,6 +118,8 @@ ignore = "0.4"
 # The Wasm code of zedex extensions (language servers, slash commands,
 # context servers, debug adapters).
 nex-ext-host = { path = "../nex-ext-host" }
+# The process that reads pictures and PDFs: no files, no network.
+nex-cell = { path = "../nex-cell" }
 # File > Helper Programs: what language servers, agents and MCP servers use.
 nex-helpers = { path = "../nex-helpers" }
 # Every built-in grammar, and the grammars of zedex extensions (WebAssembly).
@@ -167,6 +172,9 @@ mlua = { version = "0.12", features = ["lua54", "vendored"] }
 webbrowser = "1"
 # Icon themes of extensions: their SVG icons.
 resvg = { version = "0.51", default-features = false, features = ["text", "fontdb", "system-fonts"] }
+# The version resvg has: keeps the fonts open for the process that reads
+# pictures, which cannot open files.
+fontdb = { version = "0.24", features = ["memmap"] }
 # Preferences > General > Dialog Font: the installed fonts.
 fontique = { version = "0.14", default-features = false, features = ["system", "fontconfig-dlopen"] }
 # View > Terminal: a shell in a pseudo-terminal (ConPTY on Windows).

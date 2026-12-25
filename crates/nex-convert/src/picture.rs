@@ -103,12 +103,7 @@ impl Picture {
             // twice its size, to be sharp on paper
             (assets.svg_to_png)(&self.bytes, 2.0)?
         } else {
-            let image = image::load_from_memory(&self.bytes).map_err(|e| e.to_string())?;
-            let mut png = std::io::Cursor::new(Vec::new());
-            image
-                .write_to(&mut png, image::ImageFormat::Png)
-                .map_err(|e| e.to_string())?;
-            png.into_inner()
+            (assets.to_png)(&self.bytes)?
         };
         Ok(Picture {
             kind: Kind::Png,

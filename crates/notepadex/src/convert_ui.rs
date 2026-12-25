@@ -300,6 +300,7 @@ fn write(
             images,
             diagram: &|source| crate::md_mermaid::to_svg(source, false),
             svg_to_png: &svg_to_png,
+            to_png: &crate::apart::to_png,
             fallback_title: title,
             now: &utc_now(),
         },
@@ -339,8 +340,8 @@ fn written(app: &mut App, ctx: &egui::Context, result: Result<(String, Vec<Strin
 }
 
 pub fn svg_to_png(svg: &[u8], scale: f32) -> Result<Vec<u8>, String> {
-    let tree = crate::md_images::parse_svg(svg)?;
-    let picture = crate::md_images::rasterize_svg(&tree, scale)?;
+    use crate::apart::{How, Scale};
+    let picture = crate::apart::picture(svg, How::svg(Scale::Times(scale)))?.colours();
     let [w, h] = picture.resolution();
     let rgba: Vec<u8> = picture
         .pixels()
