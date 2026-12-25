@@ -22,6 +22,7 @@ import { fileURLToPath } from "node:url";
 import { brandPages } from "./brand.mjs";
 import { withPolicy } from "./csp.mjs";
 import { buildDocs } from "./docs.mjs";
+import { stripTags } from "./html.mjs";
 import { LANGS } from "./langs.mjs";
 import { existsSync, readFileSync } from "node:fs";
 import { PACKAGES, downloadTable, fetchReleases, generatedPage, packagesOf, waitingForMac } from "./releases.mjs";
@@ -91,8 +92,7 @@ const esc = (s) =>
 const jsonLd = (data) => `<script type="application/ld+json">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>`;
 
 const text = (html) =>
-  html
-    .replace(/<[^>]+>/g, "")
+  stripTags(html)
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")
     .replace(/&quot;/g, '"')

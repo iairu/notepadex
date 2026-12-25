@@ -90,7 +90,7 @@
   // ---- search ----
   var dlg = document.getElementById("search"), input = document.getElementById("search-input"), out = document.getElementById("search-results");
   if (!dlg) return;
-  var emptyHtml = out.innerHTML, index = null, hits = [], sel = 0, lastFocus = null;
+  var empty = Array.prototype.slice.call(out.childNodes), index = null, hits = [], sel = 0, lastFocus = null;
   function load() {
     if (index) return Promise.resolve(index);
     return fetch((root.getAttribute("data-docs") || "/docs") + "/search-index.json").then(function (r) { return r.json(); }).then(function (d) {
@@ -98,11 +98,12 @@
       return index;
     });
   }
+  function show(nodes) { out.replaceChildren.apply(out, nodes); }
   function open() {
     lastFocus = document.activeElement;
     dlg.hidden = false;
     document.body.style.overflow = "hidden";
-    input.value = ""; out.innerHTML = emptyHtml;
+    input.value = ""; show(empty);
     input.focus();
     load();
   }
@@ -111,11 +112,20 @@
     document.body.style.overflow = "";
     if (lastFocus) lastFocus.focus();
   }
-  function escHtml(s) { return s.replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  // An element with text and elements inside: what is found is never read as HTML.
+  function el(name, inside) {
+    var n = document.createElement(name);
+    n.append.apply(n, inside);
+    return n;
+  }
+  // The text in pieces, with the terms in <mark>.
   function hl(text, terms) {
-    var s = escHtml(text);
-    terms.forEach(function (t) { if (t.length > 1) s = s.replace(new RegExp("(" + t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>"); });
-    return s;
+    var words = terms.filter(function (t) { return t.length > 1; })
+      .sort(function (a, b) { return b.length - a.length; })
+      .map(function (t) { return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); });
+    if (!words.length) return [text];
+    // split() puts what the group matched at the odd places
+    return text.split(new RegExp("(" + words.join("|") + ")", "i")).map(function (s, i) { return i % 2 ? el("mark", [s]) : s; });
   }
   function snippet(p, terms) {
     var at = -1;
@@ -126,7 +136,7 @@
   }
   function search(q) {
     var terms = q.toLowerCase().split(/\s+/).filter(Boolean);
-    if (!terms.length) { out.innerHTML = emptyHtml; hits = []; return; }
+    if (!terms.length) { show(empty); hits = []; return; }
     var res = [];
     index.forEach(function (p) {
       var score = 0, all = true;
@@ -149,10 +159,22 @@
     });
     res.sort(function (a, b) { return b.score - a.score; });
     hits = res.slice(0, 12); sel = 0;
-    if (!hits.length) { out.innerHTML = '<div class="search__empty"><p>' + (dlg.getAttribute("data-none") || "Nothing found for “{q}”.").replace("{q}", escHtml(q)) + '</p></div>'; return; }
-    out.innerHTML = hits.map(function (h, i) {
-      return '<a class="hit" role="option" id="hit' + i + '" aria-selected="' + (i === 0) + '" href="' + h.p.u + h.a + '"><small>' + escHtml(h.p.s) + '</small><b>' + hl(h.p.t, terms) + '</b><span>' + hl(snippet(h.p, terms), terms) + "</span></a>";
-    }).join("");
+    if (!hits.length) {
+      var none = document.getElementById("search-none").content.cloneNode(true);
+      // "{q}" stands in the message's own text, not in its link
+      none.querySelector("p").childNodes.forEach(function (n) { if (n.nodeType === 3) n.data = n.data.split("{q}").join(q); });
+      show([none]);
+      return;
+    }
+    show(hits.map(function (h, i) {
+      var a = el("a", [el("small", [h.p.s]), el("b", hl(h.p.t, terms)), el("span", hl(snippet(h.p, terms), terms))]);
+      a.className = "hit";
+      a.id = "hit" + i;
+      a.setAttribute("role", "option");
+      a.setAttribute("aria-selected", String(i === 0));
+      a.setAttribute("href", h.p.u + h.a);
+      return a;
+    }));
   }
   function move(d) {
     if (!hits.length) return;
