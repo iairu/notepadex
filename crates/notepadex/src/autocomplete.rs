@@ -86,7 +86,7 @@ impl Scan {
         };
         let (found, stop) = (scan.found.clone(), scan.stop.clone());
         let (rope, prefix) = (doc.rope().clone(), scan.prefix.clone());
-        std::thread::spawn(move || {
+        crate::platform::on_thread(move || {
             let text = rope.to_string();
             drop(rope);
             if let Some(words) = words_in(&text, &prefix, ignore_numbers, &stop) {
