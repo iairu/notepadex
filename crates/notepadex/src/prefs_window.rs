@@ -404,6 +404,7 @@ const SYNONYMS: &[(&str, &str)] = &[
     ("tabs", "indent"),
     ("theme", "dark mode"),
     ("theme", "style"),
+    ("autosave", "automatic saving"),
     ("autosave", "backup"),
     ("autosave", "snapshot"),
     ("whitespace", "space"),

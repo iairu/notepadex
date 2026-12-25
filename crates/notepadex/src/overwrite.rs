@@ -38,6 +38,13 @@ pub struct Questions(
     bool,
 );
 
+#[cfg(not(target_arch = "wasm32"))]
+impl Questions {
+    pub fn any(&self) -> bool {
+        !self.0.is_empty()
+    }
+}
+
 #[derive(Clone, Copy, PartialEq)]
 enum Answer {
     Compare,

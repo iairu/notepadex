@@ -575,6 +575,9 @@ pub struct App {
     pub file_prefs: crate::file_prefs::State,
     /// Documents closed without saving that can come back.
     pub closed_unsaved: crate::closed_unsaved::State,
+    /// File > Automatic Saving.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub autosave: crate::autosave::State,
     /// Settings > Snippets (crate::snippets).
     pub snippets: crate::snippets::Snippets,
     /// `config.xml`: Preferences and View toggles kept between launches.
@@ -969,6 +972,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     for (label, id) in crate::encryption::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    for (label, id) in crate::autosave::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1631,6 +1641,8 @@ impl App {
             print_ui: Default::default(),
             file_prefs: Default::default(),
             closed_unsaved: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            autosave: Default::default(),
             snippets: Default::default(),
             config: Default::default(),
             npp: Default::default(),
@@ -2288,6 +2300,11 @@ impl App {
                 self.close_tab(id);
                 continue;
             }
+            // one that saves itself is written, and closed then
+            #[cfg(not(target_arch = "wasm32"))]
+            if crate::autosave::before_close(self, i) {
+                continue;
+            }
             // Ask: Save file "name" ?
             if self.active != i {
                 self.activate(i);
@@ -2610,6 +2627,19 @@ impl App {
                         crate::notes::file_menu(self, ui, clicked, &|id| {
                             self.shortcut_text.get(&id).cloned()
                         });
+                    }
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if *id == cmd::IDM_FILE_SAVEALL {
+                        // beyond Notepad++: files that save themselves
+                        use crate::autosave as a;
+                        let tick = if a::checked(self) { "✔ " } else { "" };
+                        let mut button = egui::Button::new(format!("{tick}{}", a::TITLE));
+                        if let Some(s) = self.shortcut_text(a::CMD_SETTINGS) {
+                            button = button.shortcut_text(s);
+                        }
+                        if ui.add(button).clicked() {
+                            *clicked = Some(a::CMD_SETTINGS);
+                        }
                     }
                     if *id == cmd::IDM_VIEW_DISTRACTIONFREE {
                         // beyond Notepad++: the text alone, and the caret's
@@ -4555,7 +4585,11 @@ impl App {
         // Preferences > MISC.: "Close to system tray" hides the window.
         let close_requested = ctx.input(|i| i.viewport().close_requested())
             && !crate::tray::intercept_close(self, &ctx)
-            && !crate::saving::hold_exit(self, &ctx);
+            && {
+                #[cfg(not(target_arch = "wasm32"))]
+                crate::autosave::before_exit(self);
+                !crate::saving::hold_exit(self, &ctx)
+            };
         // Window close button. Unsaved documents stay in the session of the
         // last window; otherwise they are asked about first.
         if close_requested && self.allow_exit {
@@ -5574,6 +5608,8 @@ impl App {
         part("scripts", || crate::scripts::frame(self, &ctx));
         part("http_client", || crate::http_client::frame(self, &ctx));
         part("closed_unsaved", || crate::closed_unsaved::frame(self));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("autosave", || crate::autosave::frame(self, &ctx));
         part("snippets", || crate::snippets::frame(self, &ctx));
         part("file_finder", || crate::file_finder::frame(self, &ctx));
         part("notes", || crate::notes::frame(self, &ctx));

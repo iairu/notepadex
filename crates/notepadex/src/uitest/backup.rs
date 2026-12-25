@@ -258,6 +258,8 @@ fn wait(ui: &mut Ui, text: &str) {
         std::thread::sleep(Duration::from_millis(20));
         ui.settle();
     }
+    // the window finds its new size and place before it is clicked
+    ui.settle();
 }
 
 fn type_into(ui: &mut Ui, field: usize, text: &str) {

@@ -78,6 +78,7 @@
 //! file boxes are kept in ([`outside`], crate `nex-dialogs`).
 
 mod agent;
+mod autosave;
 mod autoscroll;
 mod backup;
 mod build_errors;

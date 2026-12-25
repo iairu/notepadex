@@ -16,6 +16,8 @@ mod api_list;
 mod app;
 mod appimage;
 mod autocomplete;
+#[cfg(not(target_arch = "wasm32"))]
+mod autosave;
 mod autoscroll;
 #[cfg(not(target_arch = "wasm32"))]
 mod backup;
