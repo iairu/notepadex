@@ -317,6 +317,15 @@ jobs:
           mkdir -p target/installer
           NEX_MSI_VERSION=0.0.1 installer/build.sh "${{ matrix.target }}" old
           mv dist/NotepadEX-old-* target/installer/
+      # Before the tests: when one fails, real-app.yml can try this installer again
+      # without a new build. Nothing is published unless all of them pass.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notepadex-installer-${{ matrix.target }}
+          if-no-files-found: error
+          path: |
+            dist/*.msi
+            dist/*.msi.sha256
       - name: Download the newest release, to test upgrading it
         env:
           GH_TOKEN: ${{ github.token }}
@@ -348,13 +357,6 @@ jobs:
           path: |
             dist/*.zip
             dist/*.zip.sha256
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: notepadex-installer-${{ matrix.target }}
-          if-no-files-found: error
-          path: |
-            dist/*.msi
-            dist/*.msi.sha256
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
