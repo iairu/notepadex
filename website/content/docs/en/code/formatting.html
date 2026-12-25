@@ -10,7 +10,7 @@ description: Format documents in NotepadEX with Prettier, the language server or
 <h2>Which formatter runs</h2>
 <p>By default (<code>"formatter": "auto"</code>), NotepadEX tries in order:</p>
 <ol>
-<li><b>Prettier</b> for the languages it formats: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL and more. It uses the project's own Prettier (<code>node_modules/.bin/prettier</code>), the one on your <code>PATH</code>, or offers to install it with npm the first time. A Prettier config file in the project is respected.</li>
+<li><b>Prettier</b> for the languages it formats: JavaScript, TypeScript, JSON, CSS, SCSS, HTML, Markdown, YAML, GraphQL and more. It uses the project's own Prettier (<code>node_modules/.bin/prettier</code>), the one on your <code>PATH</code>, or offers to install it with npm: click <b>Install Prettier?</b> in the status bar. The question opens by itself when you format a document by hand. A Prettier config file in the project is respected.</li>
 <li>The <b>language server</b> of the file, if it can format.</li>
 <li>A <b>formatter program</b> found on your computer, such as rustfmt, gofmt, ruff or black, clang-format, shfmt, stylua or taplo.</li>
 </ol>
