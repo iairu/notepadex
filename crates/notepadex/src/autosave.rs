@@ -398,7 +398,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
         .default_width(460.0)
         .show(ctx, |ui| {
             ui.set_width(460.0);
-            ui.checkbox(&mut s.on, "Save files automatically");
+            ui.checkbox(&mut s.on, "Save files automatically in all folders");
             ui.add_space(8.0);
             ui.strong("When");
             ui.horizontal(|ui| {

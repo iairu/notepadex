@@ -283,7 +283,7 @@ fn the_window() {
         run(&mut ui, crate::autosave::CMD_SETTINGS);
         press(&mut ui, "Remove");
         assert!(shows(&ui, "\"a.txt\" does not save itself."));
-        press(&mut ui, "Save files automatically");
+        press(&mut ui, "Save files automatically in all folders");
         assert!(shows(&ui, "\"a.txt\" saves itself."));
     });
 }
