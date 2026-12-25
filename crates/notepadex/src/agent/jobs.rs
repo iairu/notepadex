@@ -241,8 +241,15 @@ impl Agent {
     /// Looks whether the project can be copied, when it changed.
     pub(super) fn look_at_project(&mut self, roots: &[PathBuf]) {
         if self.copyable.0 != roots {
-            let can = roots.iter().any(|r| copies::repo_of(r).is_some());
-            self.copyable = (roots.to_vec(), can);
+            let of = |r: &PathBuf| {
+                let folder = r.clone();
+                crate::drives::ask(r, move || copies::repo_of(&folder))
+            };
+            let repos: Vec<Option<Option<PathBuf>>> = roots.iter().map(of).collect();
+            let can = repos.iter().flatten().flatten().next().is_some();
+            // (a drive that does not answer is asked again)
+            let known = repos.iter().all(Option::is_some);
+            self.copyable = (if known { roots.to_vec() } else { Vec::new() }, can);
         }
     }
 }

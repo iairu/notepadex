@@ -57,6 +57,7 @@ impl LivePage {
 
     fn start(&mut self, folder: &Path) -> Result<(), String> {
         self.stop();
+        crate::drives::check(folder)?;
         let folder = folder.canonicalize().map_err(|e| e.to_string())?;
         let again = self.again.take().filter(|(f, _)| *f == folder);
         let preview = Preview::start(&folder, again.map(|(_, a)| a))
@@ -219,7 +220,18 @@ fn send_changes(app: &mut App) {
             continue;
         }
         if !live.places.contains_key(path) {
-            let place = preview.name_of(path).and_then(|_| path.canonicalize().ok());
+            let place = match preview.name_of(path) {
+                Some(_) => {
+                    let asked = path.clone();
+                    let real = move || asked.canonicalize().ok();
+                    // (one whose drive does not answer is asked for again)
+                    let Some(real) = crate::drives::ask(path, real) else {
+                        continue;
+                    };
+                    real
+                }
+                None => None,
+            };
             live.places.insert(path.clone(), place);
         }
         if let Some(Some(place)) = live.places.get(path) {
@@ -318,7 +330,7 @@ fn change_folder(app: &mut App, ctx: &egui::Context, folder: &Path) {
         return;
     };
     let page = p.root().join(&live.page);
-    let inside = (folder.canonicalize().ok()).is_some_and(|f| page.starts_with(f));
+    let inside = page.starts_with(crate::drives::real(folder));
     if !inside {
         live.error = Some("Choose a folder that has the page in it.".into());
         return;

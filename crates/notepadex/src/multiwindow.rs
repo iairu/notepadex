@@ -958,6 +958,9 @@ mod native {
     /// Opens `dir` in a new window, as the only folder of its Folder as
     /// Workspace. This window stays as it is.
     pub fn open_folder(app: &mut App, ctx: &egui::Context, dir: &std::path::Path) {
+        if crate::drives::refuses(app, dir) {
+            return;
+        }
         if !nex_core::fs::is_dir(dir) {
             app.notify(ctx, format!("\"{}\" doesn't exist anymore", dir.display()));
             return;

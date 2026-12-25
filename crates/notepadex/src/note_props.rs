@@ -145,6 +145,9 @@ fn edit_on_disk(
     path: &Path,
     change: impl FnOnce(&str) -> Option<Edit>,
 ) {
+    if crate::drives::refuses(app, path) {
+        return;
+    }
     match edit_file(path, change) {
         Ok(Some(text)) => {
             crate::wiki::note_written(app, path, &text);

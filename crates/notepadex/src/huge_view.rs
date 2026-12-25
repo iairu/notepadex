@@ -959,6 +959,13 @@ pub fn selection(app: &App, index: usize) -> (usize, usize) {
     (sel.0 as usize, sel.1 as usize)
 }
 
+/// Whether the file of tab `index` can be read now. Nothing here reads it
+/// while its drive does not answer: the window would wait for that.
+fn answers(app: &App, index: usize) -> bool {
+    let path = app.tabs[index].doc.path.as_deref();
+    path.is_none_or(crate::drives::answered_lately)
+}
+
 /// The document of tab `index`, opened when it is first shown and again
 /// after a reload.
 fn ensure(app: &mut App, index: usize) {
@@ -1016,7 +1023,7 @@ fn sync(doc: &mut Document, huge: &HugeDoc) {
 
 /// The caret and the size, for the status bar.
 pub fn status(app: &App) -> Option<(String, String)> {
-    if !active(app) {
+    if !active(app) || !answers(app, active_doc(app)) {
         return None;
     }
     let v = app.huge.views.get(&app.tabs[active_doc(app)].id)?;
@@ -1391,8 +1398,9 @@ pub fn monitor(app: &mut App) {
         if !tab.view.monitoring || !tab.doc.is_outside() || app.logs.is_on(tab.id) {
             continue;
         }
-        let stamp = tab.doc.path.as_deref().and_then(crate::app::file_stamp);
-        if stamp.is_some() && stamp != tab.view.monitor_stamp {
+        let stamp = tab.doc.path.as_deref().and_then(crate::drives::facts);
+        let stamp = stamp.and_then(|f| f.stamp);
+        if stamp.is_some() && stamp != tab.view.monitor_stamp && answers(app, i) {
             app.tabs[i].view.monitor_stamp = stamp;
             follow(app, i);
             // read already, should monitoring be turned off
@@ -1554,6 +1562,10 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     if !shows(app, index) {
         return;
     }
+    if !answers(app, index) {
+        app.notify(ctx, "The drive of this file does not answer");
+        return;
+    }
     ensure(app, index);
     if matches!(id, CMD_FOLD | CMD_UNFOLD | CMD_UNFOLD_ALL) {
         code::fold_command(app, ctx, index, id);
@@ -1649,10 +1661,18 @@ fn delete(v: &mut View, forward: bool, word: bool) {
 /// "Open in Editor": loads the file, and the other way round.
 fn switch(app: &mut App, ctx: &egui::Context, index: usize) {
     let doc = &app.tabs[index].doc;
-    let Some(path) = doc.path.clone().filter(|p| p.is_file()) else {
+    let Some(path) = doc.path.clone() else {
         app.notify(ctx, "Only a file on this computer can be opened on demand");
         return;
     };
+    if crate::drives::refuses(app, &path) {
+        return;
+    }
+    if !path.is_file() {
+        app.notify(ctx, "Only a file on this computer can be opened on demand");
+        return;
+    }
+    let doc = &app.tabs[index].doc;
     if doc.is_dirty() || saving(app, index) {
         app.notify(ctx, "Save the file first");
         return;
@@ -1693,6 +1713,20 @@ const BAR: f32 = 14.0;
 
 /// Draws tab `index`'s document in place of its editor.
 pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
+    if !answers(app, index) {
+        let full = ui.available_rect_before_wrap();
+        ui.allocate_rect(full, Sense::hover());
+        let painter = ui.painter_at(full);
+        painter.rect_filled(full, 0.0, app.settings.colors.bg);
+        painter.text(
+            full.center(),
+            egui::Align2::CENTER_CENTER,
+            "The drive of this file does not answer. It is shown again when it does.",
+            FontId::proportional(14.0),
+            app.theme.dim_text,
+        );
+        return;
+    }
     ensure(app, index);
     let ctx = ui.ctx().clone();
     let tab_id = app.tabs[index].id;

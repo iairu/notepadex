@@ -261,7 +261,8 @@ pub const VIEW: &[Setting] = &[
                 .split('|')
                 .filter(|p| !p.is_empty())
                 .map(std::path::PathBuf::from)
-                .filter(|p| p.is_dir())
+                // (one on a drive that does not answer may be there)
+                .filter(|p| crate::drives::is_dir(p) != Some(false))
                 .collect();
         },
     },

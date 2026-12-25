@@ -260,7 +260,7 @@ fn read_settings(root: Option<&Path>) -> (Vec<Settings>, Vec<String>) {
     let mut out = Vec::new();
     let mut errors = Vec::new();
     for p in settings_files(root) {
-        let Ok(text) = std::fs::read_to_string(&p) else {
+        let Some(text) = crate::drives::read_to_string(&p) else {
             continue;
         };
         match parse_settings(&text) {
@@ -580,7 +580,11 @@ pub fn run_step(
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    if let Some(d) = step.cwd.as_ref().filter(|d| d.is_dir()) {
+    if let Some(d) = step
+        .cwd
+        .as_ref()
+        .filter(|d| crate::drives::is_dir(d) == Some(true))
+    {
         cmd.current_dir(d);
     }
     cmd.envs(step.env.iter().map(|(k, v)| (k, v)));
@@ -627,13 +631,16 @@ fn find_prettier(from: Option<&Path>) -> Option<PathBuf> {
     } else {
         "prettier"
     };
-    let mut dir = from;
-    while let Some(d) = dir {
-        let p = d.join("node_modules").join(".bin").join(name);
-        if p.is_file() {
-            return Some(p);
+    let nearest = |from: &Path| {
+        let from = from.to_path_buf();
+        move || {
+            from.ancestors()
+                .map(|d| d.join("node_modules").join(".bin").join(name))
+                .find(|p| p.is_file())
         }
-        dir = d.parent();
+    };
+    if let Some(p) = from.and_then(|d| crate::drives::ask(d, nearest(d)).flatten()) {
+        return Some(p);
     }
     nex_lsp::install::which("prettier", install_dir().as_deref(), PRETTIER.id)
 }
@@ -1109,6 +1116,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 
 /// Opens (or makes) a settings.json with the formatter settings shown.
 fn edit(app: &mut App, ctx: &egui::Context, path: PathBuf) {
+    if crate::drives::refuses(app, &path) {
+        return;
+    }
     if !path.exists() {
         if let Some(d) = path.parent() {
             let _ = std::fs::create_dir_all(d);

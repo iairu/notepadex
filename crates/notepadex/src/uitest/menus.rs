@@ -103,7 +103,7 @@ pub fn new_buttons(ui: &Ui, before: &[Seen]) -> Vec<Seen> {
 }
 
 /// The titles of the menu bar.
-fn bar(ui: &Ui) -> Vec<Seen> {
+pub fn bar(ui: &Ui) -> Vec<Seen> {
     let all = buttons(ui);
     let first = all.iter().position(|b| b.label == "File").unwrap();
     let last = all.iter().position(|b| b.label == "?").unwrap();
@@ -111,13 +111,13 @@ fn bar(ui: &Ui) -> Vec<Seen> {
 }
 
 #[derive(Clone, Debug)]
-struct Entry {
-    path: Vec<String>,
-    enabled: bool,
+pub struct Entry {
+    pub path: Vec<String>,
+    pub enabled: bool,
 }
 
 /// Opens the menu at `path` and returns its entries.
-fn open(ui: &mut Ui, path: &[String]) -> Vec<Seen> {
+pub fn open(ui: &mut Ui, path: &[String]) -> Vec<Seen> {
     let title = bar(ui)
         .into_iter()
         .find(|b| b.label == path[0])
@@ -142,7 +142,7 @@ fn open(ui: &mut Ui, path: &[String]) -> Vec<Seen> {
 }
 
 /// Every entry of the menu `title` and of its sub-menus.
-fn entries(ui: &mut Ui, title: &str) -> Vec<Entry> {
+pub fn entries(ui: &mut Ui, title: &str) -> Vec<Entry> {
     /// `list` are the entries of the menu `path`, which is open.
     fn walk(ui: &mut Ui, path: &[String], list: Vec<Seen>, out: &mut Vec<Entry>) {
         let mut before = buttons(ui);

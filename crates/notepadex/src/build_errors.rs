@@ -103,6 +103,11 @@ pub struct BuildErrors {
 /// The folder with the workspace's `Cargo.lock`, else the outermost
 /// `Cargo.toml` around `dir`.
 fn cargo_folder(dir: &Path) -> Option<PathBuf> {
+    let from = dir.to_path_buf();
+    crate::drives::ask(dir, move || cargo_folder_above(&from))?
+}
+
+fn cargo_folder_above(dir: &Path) -> Option<PathBuf> {
     let up = || dir.ancestors().take(ABOVE);
     up().find(|d| d.join("Cargo.lock").is_file())
         .or_else(|| up().filter(|d| d.join("Cargo.toml").is_file()).last())
@@ -369,14 +374,12 @@ fn find(app: &App, place: &Place, dir: Option<&str>, path: &str) -> Option<PathB
             if open(&found) {
                 return Some(found);
             }
-            if !found.is_file() {
+            if crate::drives::is_file(&found) != Some(true) {
                 return None;
             }
             // an open file may go by another name (a link)
-            let same = |p: &Path| {
-                p.file_name() == found.file_name()
-                    && std::fs::canonicalize(p).ok() == std::fs::canonicalize(&found).ok()
-            };
+            let same =
+                |p: &Path| p.file_name() == found.file_name() && crate::notes::same_file(p, &found);
             let mut paths = app.tabs.iter().filter_map(|t| t.doc.path.as_deref());
             let known = paths.find(|p| same(p)).map(Path::to_path_buf);
             Some(known.unwrap_or(found))

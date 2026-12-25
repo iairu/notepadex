@@ -1455,6 +1455,9 @@ fn create(app: &mut App, ctx: &egui::Context, name: &str, from: Option<&Path>) -
         );
         return None;
     };
+    if crate::drives::refuses(app, &path) {
+        return None;
+    }
     if nex_core::fs::exists(&path) {
         return Some(path);
     }

@@ -198,7 +198,7 @@ fn take_news(app: &mut App) {
         let mut place = n.place;
         place.revision = tab.doc.revision();
         app.monitor.read.insert(n.tab, place);
-        app.watch.synced(n.tab, n.path);
+        app.watch.wrote(n.tab, n.path, n.stamp);
     }
 }
 

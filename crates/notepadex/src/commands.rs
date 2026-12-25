@@ -192,6 +192,8 @@ impl App {
         if crate::npp::intercept(self, id) {
             return;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        let _patiently = crate::drives::patiently();
         crate::crash::part("command", || self.run_command_unguarded(ctx, id));
     }
 
@@ -1036,7 +1038,7 @@ impl App {
                     // follows its end, like tail -f.
                     tab.view.monitoring = true;
                     tab.view.read_only = true;
-                    tab.view.monitor_stamp = crate::app::file_stamp(&path);
+                    tab.view.monitor_stamp = crate::drives::stamp(&path);
                     let end = tab.doc.len_chars();
                     tab.doc.set_caret(end, false);
                 } else {

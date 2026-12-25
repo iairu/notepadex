@@ -857,7 +857,7 @@ fn can_write(roots: &[PathBuf]) -> bool {
 /// file selected, else the first root.
 fn target_dir(ex: &Explorer, roots: &[PathBuf]) -> Option<PathBuf> {
     match &ex.selected {
-        Some(p) if nex_core::fs::is_dir(p) => Some(p.clone()),
+        Some(p) if crate::drives::is_dir(p) == Some(true) => Some(p.clone()),
         Some(p) => p.parent().map(Path::to_path_buf),
         None => roots.first().cloned(),
     }
@@ -942,6 +942,12 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
             let Some((from, cut)) = app.panels.explorer.clip.clone() else {
                 return;
             };
+            if [&from, &dir]
+                .into_iter()
+                .any(|p| crate::drives::refuses(app, p))
+            {
+                return;
+            }
             let beside = !cut && from.parent() == Some(dir.as_path());
             let result = if let Some(r) = crate::remote::transfer(&from, &dir, !cut, beside) {
                 // a remote folder on either side: done over SSH
@@ -2213,7 +2219,9 @@ fn row_menu(
         let path = path.to_path_buf();
         pick(ui, "Select for Compare", "", Act::ComparePick(path.clone()));
         // two files, or two folders
-        if compare.is_some_and(|c| c != path && c.exists() && c.is_dir() == dir) {
+        if compare.is_some_and(|c| {
+            c != path && crate::drives::facts(c).is_some_and(|f| f.exists && f.dir == dir)
+        }) {
             pick(ui, "Compare with Selected", "", Act::CompareWith(path));
         }
         ui.separator();

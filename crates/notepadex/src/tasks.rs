@@ -720,6 +720,12 @@ pub fn project_root(app: &App, path: Option<&Path>) -> Option<PathBuf> {
     known_root(app, path).or_else(|| find_root(path))
 }
 
+/// [`project_root`] for what is kept: None when the drive does not answer
+/// now.
+pub fn sure_root(app: &App, path: &Path) -> Option<PathBuf> {
+    known_root(app, path).or_else(|| look_for_root(path)?)
+}
+
 /// The same as far as it is known without looking at the disk.
 pub fn known_root(app: &App, path: &Path) -> Option<PathBuf> {
     if let Some(r) = app
@@ -736,6 +742,16 @@ pub fn known_root(app: &App, path: &Path) -> Option<PathBuf> {
 
 /// A folder above `path` with a .zed or .git folder, else its own.
 pub fn find_root(path: &Path) -> Option<PathBuf> {
+    look_for_root(path).unwrap_or_else(|| path.parent().map(Path::to_path_buf))
+}
+
+/// The same; None when the drive does not answer now.
+fn look_for_root(path: &Path) -> Option<Option<PathBuf>> {
+    let file = path.to_path_buf();
+    crate::drives::ask(path, move || root_above(&file))
+}
+
+fn root_above(path: &Path) -> Option<PathBuf> {
     let mut dir = path.parent();
     while let Some(d) = dir {
         if d.join(".zed").is_dir() || d.join(".git").exists() {
@@ -795,7 +811,13 @@ pub fn context(app: &mut App, index: usize) -> Context {
                 }
             }
         }
-        language_context(path, &mut v);
+        let file = path.clone();
+        let of_language = move || {
+            let mut v = Context::new();
+            language_context(&file, &mut v);
+            v
+        };
+        v.extend(crate::drives::ask(path, of_language).unwrap_or_default());
     } else if let Some(r) = root {
         v.insert("ZED_WORKTREE_ROOT".into(), r.display().to_string());
     } else if crate::platform::IS_WEB {
@@ -1264,7 +1286,7 @@ pub fn file_tasks(app: &App, root: Option<&Path>) -> (Vec<TaskDef>, Vec<String>)
         return (tasks, errors);
     }
     for (path, vscode) in task_files(app, root) {
-        let Ok(text) = std::fs::read_to_string(&path) else {
+        let Some(text) = crate::drives::read_to_string(&path) else {
             continue;
         };
         let source = path.display().to_string();
@@ -1933,6 +1955,9 @@ pub fn run_runnable_at(app: &mut App, ctx: &egui::Context, index: usize, line: u
 
 /// Opens (or makes) a `tasks.json` with an example task.
 fn edit(app: &mut App, ctx: &egui::Context, path: PathBuf) {
+    if crate::drives::refuses(app, &path) {
+        return;
+    }
     if !path.exists() {
         if let Some(d) = path.parent() {
             let _ = std::fs::create_dir_all(d);
@@ -2102,7 +2127,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             );
             app.palette.tasks_recent = recent;
             app.tasks.offered = list;
-            app.tasks.offered_for = Some(key);
+            // (the tasks of a drive that does not answer yet come later)
+            let path = app.tabs[di].doc.path.as_deref();
+            let silent = path.is_some_and(crate::drives::is_silent);
+            app.tasks.offered_for = (!silent).then_some(key);
         }
     } else {
         app.tasks.offered_for = None;

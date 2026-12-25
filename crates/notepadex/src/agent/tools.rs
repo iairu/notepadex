@@ -711,6 +711,27 @@ pub fn files_of(app: &App, name: &str, args: &Value) -> Vec<PathBuf> {
     out
 }
 
+/// Fails when a drive that the call works on does not answer: the tools run
+/// on the window's thread. A place on another computer that the user was not
+/// asked about is not touched.
+pub fn drives_answer(app: &App, name: &str, args: &Value) -> Result<(), String> {
+    let named: Vec<&str> = ["path", "source_path", "destination_path"]
+        .iter()
+        .filter_map(|k| args.get(*k).and_then(Value::as_str))
+        .collect();
+    if named.is_empty() && !matches!(name, "grep" | "find_path") {
+        return Ok(());
+    }
+    let mut all = roots(app);
+    all.extend(project_roots(app));
+    let far = |p: &PathBuf| super::reach::far(all.iter().map(PathBuf::as_path), p);
+    let paths = named.iter().filter_map(|p| resolve(&all, p).ok());
+    let paths: Vec<PathBuf> = paths.filter(|p| !far(p)).collect();
+    all.iter()
+        .chain(&paths)
+        .try_for_each(|p| crate::drives::check(p))
+}
+
 /// Runs a tool.
 pub fn call(
     app: &mut App,

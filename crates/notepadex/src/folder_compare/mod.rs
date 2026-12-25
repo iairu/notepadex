@@ -113,8 +113,7 @@ pub fn is_view(app: &App, tab: u64) -> bool {
 
 /// A folder as the paths of open documents are written.
 fn resolved(path: &Path) -> PathBuf {
-    let path = nex_core::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    nex_core::wsl::normalize(&path)
+    nex_core::wsl::normalize(&crate::drives::real(path))
 }
 
 fn shown_path(path: &Path) -> String {
@@ -131,7 +130,10 @@ fn last_name(path: &Path) -> String {
 /// Opens two folders in a new tab.
 pub fn open(app: &mut App, ctx: &egui::Context, left: &Path, right: &Path) {
     for p in [left, right] {
-        if !p.is_dir() {
+        if crate::drives::refuses(app, p) {
+            return;
+        }
+        if crate::drives::is_dir(p) != Some(true) {
             let text = format!("{}: the folder does not exist", p.display());
             app.dialogs.message("Compare Folders", text);
             return;
@@ -166,6 +168,9 @@ pub fn open(app: &mut App, ctx: &egui::Context, left: &Path, right: &Path) {
 
 /// Compares two paths: files in the compare view, folders in a tab.
 pub fn open_pair(app: &mut App, ctx: &egui::Context, left: &Path, right: &Path) {
+    if crate::drives::refuses(app, left) || crate::drives::refuses(app, right) {
+        return;
+    }
     match (left.is_dir(), right.is_dir()) {
         (true, true) => open(app, ctx, left, right),
         (false, false) => {
@@ -477,7 +482,8 @@ fn form_ui(app: &mut App, ctx: &egui::Context) {
     if go {
         let [l, r] = [typed_path(&fields[0]), typed_path(&fields[1])];
         open(app, ctx, &l, &r);
-        if l.is_dir() && r.is_dir() {
+        let there = |p: &Path| crate::drives::is_dir(p) == Some(true);
+        if there(&l) && there(&r) {
             return;
         }
     }

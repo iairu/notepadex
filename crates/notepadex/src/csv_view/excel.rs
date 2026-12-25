@@ -516,7 +516,7 @@ pub fn saved_to<R>(
             }
             return write(&mut app.tabs[index].doc);
         }
-        (Some(_), None) if own == Some(path) && nex_core::fs::metadata(path).is_ok() => {
+        (Some(_), None) if own == Some(path) && crate::drives::exists(path) != Some(false) => {
             return Err(io::Error::other(
                 "The workbook is not read, and its other sheets would be lost. Save under another name.",
             ));

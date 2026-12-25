@@ -365,7 +365,10 @@ fn write(app: &mut App, ctx: &Context, drawing: &Drawing) -> bool {
         return true;
     };
     let Some(file) = &s.file else { return true };
-    match nex_core::fs::write(file, drawing.to_svg().as_bytes()) {
+    let saved = crate::drives::check(file)
+        .map_err(std::io::Error::other)
+        .and_then(|()| nex_core::fs::write(file, drawing.to_svg().as_bytes()));
+    match saved {
         Ok(()) => {
             s.dirty = false;
             s.new = false;

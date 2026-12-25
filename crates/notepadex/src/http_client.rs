@@ -447,6 +447,7 @@ pub fn utc_offset() -> i64 {
 
 /// What the variables of a document need: its folder, and in the web app
 /// the open documents in place of files.
+#[derive(Clone)]
 struct Machine {
     dir: Option<PathBuf>,
     open: Vec<(String, Vec<u8>)>,
@@ -552,6 +553,15 @@ const PUBLIC: &str = "http-client.env.json";
 const PRIVATE: &str = "http-client.private.env.json";
 
 fn environments(m: &Machine) -> Result<Environments, String> {
+    let Some(dir) = &m.dir else {
+        return environments_near(m);
+    };
+    let asked = m.clone();
+    crate::drives::ask(dir, move || environments_near(&asked))
+        .unwrap_or_else(|| Err(crate::drives::silent(dir)))
+}
+
+fn environments_near(m: &Machine) -> Result<Environments, String> {
     let mut envs = Environments::default();
     let dir = m.nearest(&[PUBLIC, PRIVATE]);
     for (name, private) in [(PUBLIC, false), (PRIVATE, true)] {
@@ -1364,7 +1374,17 @@ fn edit_environments(app: &mut App, ctx: &egui::Context, private: bool) {
         return;
     }
     let machine = active(app).map(|di| Machine::of(app, di));
-    let dir = machine.and_then(|m| m.nearest(&[PUBLIC, PRIVATE]).or(m.dir));
+    if let Some(dir) = machine.as_ref().and_then(|m| m.dir.clone()) {
+        if crate::drives::refuses(app, &dir) {
+            return;
+        }
+    }
+    let nearest = |m: Machine| {
+        let dir = m.dir.clone()?;
+        let near = crate::drives::ask(&dir, move || m.nearest(&[PUBLIC, PRIVATE]));
+        near.flatten().or(Some(dir))
+    };
+    let dir = machine.and_then(nearest);
     let Some(dir) = dir else {
         app.dialogs.message(
             TITLE,
@@ -1395,7 +1415,7 @@ pub fn go_to(app: &mut App, ctx: &egui::Context, id: u64) {
     let Some(path) = e
         .file
         .clone()
-        .filter(|p| crate::platform::IS_WEB || p.is_file())
+        .filter(|p| crate::platform::IS_WEB || crate::drives::is_file(p) == Some(true))
     else {
         // written anew from what the history knows
         new_document(app, &format!("{} {}\n", e.method, e.url), "http");

@@ -1325,7 +1325,7 @@ fn open_path(
     line: Option<usize>,
     column: Option<usize>,
 ) {
-    if path.is_dir() {
+    if crate::drives::is_dir(path) == Some(true) {
         if let Err(e) = crate::platform::reveal_in_file_manager(path) {
             app.notify(ctx, format!("{}: {e}", path.display()));
         }

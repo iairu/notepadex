@@ -61,6 +61,7 @@ mod dialogs;
 mod dictation;
 mod doc_sources;
 mod dock;
+mod drives;
 mod edit_ops;
 mod editing_prefs;
 mod editor;

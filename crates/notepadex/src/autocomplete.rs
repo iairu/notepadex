@@ -362,14 +362,19 @@ fn path_entries(doc: &Document, dir: &str, partial: &str) -> Vec<String> {
         }
     }
     let lower = partial.to_lowercase();
-    let mut out: Vec<String> = std::fs::read_dir(&path)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|e| e.file_name().to_string_lossy().to_string())
-        .filter(|n| n.to_lowercase().starts_with(&lower))
-        .collect();
-    out.sort_by_key(|n| n.to_lowercase());
+    let folder = path.clone();
+    let list = move || {
+        let mut out: Vec<String> = std::fs::read_dir(&folder)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.file_name().to_string_lossy().to_string())
+            .collect();
+        out.sort_by_key(|n| n.to_lowercase());
+        out
+    };
+    let mut out = crate::drives::ask(&path, list).unwrap_or_default();
+    out.retain(|n| n.to_lowercase().starts_with(&lower));
     out
 }
 

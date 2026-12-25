@@ -745,7 +745,7 @@ pub fn reveal_in_file_manager(path: &std::path::Path) -> std::io::Result<()> {
             .spawn()
             .map(let_go)
     } else {
-        let dir = if path.is_dir() {
+        let dir = if crate::drives::is_dir(path) == Some(true) {
             path
         } else {
             path.parent().unwrap_or(path)
@@ -761,6 +761,7 @@ pub fn open_terminal(dir: &std::path::Path, powershell: bool) -> std::io::Result
     if crate::outside::kept_in("terminal", &dir.display().to_string()) {
         return Ok(());
     }
+    crate::drives::check(dir).map_err(std::io::Error::other)?;
     if cfg!(target_os = "windows") {
         let program = if powershell { "powershell" } else { "cmd" };
         let mut c = Command::new("cmd");

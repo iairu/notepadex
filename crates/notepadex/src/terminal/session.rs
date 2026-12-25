@@ -317,9 +317,12 @@ impl Session {
         let pair = portable_pty::native_pty_system()
             .openpty(size.pty())
             .map_err(|e| e.to_string())?;
-        let dir = dir.filter(|d| d.is_dir()).or_else(|| {
-            std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from)
-        });
+        let dir = dir
+            .filter(|d| crate::drives::is_dir(d) == Some(true))
+            .or_else(|| {
+                std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
+                    .map(PathBuf::from)
+            });
         // A program started where Ctrl+C is ignored hands that on to all it
         // starts: nothing in the terminal could be stopped with it.
         #[cfg(windows)]
