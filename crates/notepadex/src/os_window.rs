@@ -198,6 +198,33 @@ pub fn out_of_sight() {
     });
 }
 
+/// NotepadEX was locked or unlocked. The windows of the dialogs that are
+/// open go with the lock, and are made anew after it, where they were.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn forget_open() {
+    with(|r| {
+        (r.modal, r.modal_now) = (None, None);
+        r.shown.clear();
+        r.shown_now.clear();
+        r.hidden.clear();
+    });
+}
+
+/// Every frame while NotepadEX is locked: hides the windows that it does not
+/// draw itself, those of Notepad++ plugins, in the main window or not.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn cover_others() {
+    #[cfg(windows)]
+    with(|r| r.win.cover_others());
+}
+
+/// Those that [`cover_others`] hid are shown again.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn show_covered() {
+    #[cfg(windows)]
+    with(|r| r.win.show_covered());
+}
+
 /// Call at the end of the main window's frame: covers it while a modal
 /// dialog is open, and a click on it brings the dialog forward. Returns
 /// whether a dialog drawn inside the main window closed with the keyboard
@@ -386,6 +413,8 @@ pub fn show<R>(
             return (crate::crash::area(ui, spec.key, body), shown, false);
         }
         let ctx = ui.ctx().clone();
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::away::note_use(&ctx);
         // Escape closes a list that hangs open before its dialog
         let listing = egui::Popup::is_any_open(&ctx);
         let (close, escape, focused, outer) = ctx.input(|i| {
@@ -571,9 +600,10 @@ mod win {
     use windows_sys::Win32::Foundation::{HWND, LPARAM};
     use windows_sys::Win32::System::Threading::GetCurrentThreadId;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        EnumThreadWindows, GetWindow, GetWindowTextW, IsWindow, IsWindowVisible,
-        SetLayeredWindowAttributes, ShowWindow, GWLP_HWNDPARENT, GWL_EXSTYLE, GW_OWNER, LWA_ALPHA,
-        SW_HIDE, WS_EX_LAYERED,
+        EnumChildWindows, EnumThreadWindows, EnumWindows, GetAncestor, GetParent, GetWindow,
+        GetWindowTextW, IsWindow, IsWindowVisible, SetLayeredWindowAttributes, ShowWindow,
+        ShowWindowAsync, GA_ROOTOWNER, GWLP_HWNDPARENT, GWL_EXSTYLE, GW_OWNER, LWA_ALPHA, SW_HIDE,
+        SW_SHOWNA, WS_EX_LAYERED,
     };
 
     #[cfg(target_pointer_width = "64")]
@@ -588,6 +618,8 @@ mod win {
         main: Option<isize>,
         /// Each dialog's window, and the alpha last given to it.
         dialogs: HashMap<ViewportId, (isize, u8)>,
+        /// What was hidden when NotepadEX was locked.
+        covered: Vec<isize>,
     }
 
     impl State {
@@ -599,6 +631,67 @@ mod win {
             if let Ok(h) = frame.window_handle() {
                 if let RawWindowHandle::Win32(h) = h.as_raw() {
                     self.main = Some(h.hwnd.get());
+                }
+            }
+        }
+
+        pub fn cover_others(&mut self) {
+            struct Found {
+                main: HWND,
+                windows: Vec<isize>,
+            }
+            unsafe extern "system" fn child(hwnd: HWND, found: LPARAM) -> i32 {
+                // SAFETY: `found` is the Found below.
+                unsafe {
+                    let found = &mut *(found as *mut Found);
+                    // (what is in it goes with it)
+                    if GetParent(hwnd) == found.main && IsWindowVisible(hwnd) != 0 {
+                        found.windows.push(hwnd as isize);
+                    }
+                }
+                1
+            }
+            // (a plugin in a process of its own has windows there)
+            unsafe extern "system" fn top(hwnd: HWND, found: LPARAM) -> i32 {
+                // SAFETY: `found` is the Found below.
+                unsafe {
+                    let found = &mut *(found as *mut Found);
+                    if hwnd != found.main
+                        && IsWindowVisible(hwnd) != 0
+                        && GetAncestor(hwnd, GA_ROOTOWNER) == found.main
+                    {
+                        found.windows.push(hwnd as isize);
+                    }
+                }
+                1
+            }
+            let Some(main) = self.main else { return };
+            let mut found = Found {
+                main: main as HWND,
+                windows: Vec::new(),
+            };
+            let to = &mut found as *mut Found as LPARAM;
+            // SAFETY: the callbacks run within these calls, with `found`.
+            unsafe {
+                EnumChildWindows(found.main, Some(child), to);
+                EnumWindows(Some(top), to);
+            }
+            for hwnd in found.windows {
+                // SAFETY: a window that is gone by now is an error.
+                unsafe { ShowWindowAsync(hwnd as HWND, SW_HIDE) };
+                if !self.covered.contains(&hwnd) {
+                    self.covered.push(hwnd);
+                }
+            }
+        }
+
+        pub fn show_covered(&mut self) {
+            for hwnd in std::mem::take(&mut self.covered) {
+                // SAFETY: as above.
+                unsafe {
+                    if IsWindow(hwnd as HWND) != 0 {
+                        ShowWindowAsync(hwnd as HWND, SW_SHOWNA);
+                    }
                 }
             }
         }

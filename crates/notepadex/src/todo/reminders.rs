@@ -578,8 +578,15 @@ fn check(app: &mut App, ctx: &egui::Context, minute: i64, remind: bool) {
     }
     let snooze = app.todo.settings().snooze;
     let today = date::today();
+    let locked = app.is_locked();
     let st = &mut app.todo.reminders;
     let mut tell = |keys: Vec<Key>, title: String, text: String, buttons| {
+        let (title, text, buttons) = if locked {
+            let (title, text) = without_text(keys.len(), "due");
+            (title, text, Vec::new())
+        } else {
+            (title, text, buttons)
+        };
         st.last_id += 1;
         st.shown.insert(st.last_id, keys);
         notices::show(
@@ -610,12 +617,35 @@ fn check(app: &mut App, ctx: &egui::Context, minute: i64, remind: bool) {
     }
 }
 
-/// "5 tasks are due", and the first of them.
-fn summary(keys: &[Key], what: &str) -> (String, String) {
-    let title = match keys.len() {
+fn how_many(n: usize, what: &str) -> String {
+    match n {
         1 => format!("1 task is {what}"),
         n => format!("{n} tasks are {what}"),
-    };
+    }
+}
+
+/// What a notification says while NotepadEX is locked.
+fn without_text(n: usize, what: &str) -> (String, String) {
+    let text = "Unlock NotepadEX to see more.".to_string();
+    (how_many(n, what), text)
+}
+
+/// NotepadEX was locked or unlocked: the notifications on the screen say too
+/// much, or too little. Their reminders are in the window once it is
+/// unlocked.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn lock_changed(app: &mut App, ctx: &egui::Context) {
+    for (id, keys) in std::mem::take(&mut app.todo.reminders.shown) {
+        notices::hide(ctx, id);
+        if !keys.is_empty() {
+            show_cards(app, &keys);
+        }
+    }
+}
+
+/// "5 tasks are due", and the first of them.
+fn summary(keys: &[Key], what: &str) -> (String, String) {
+    let title = how_many(keys.len(), what);
     let mut names: Vec<String> = keys.iter().take(3).map(|k| draw::plain(&k.text)).collect();
     if keys.len() > names.len() {
         names.push(format!("and {} more", keys.len() - names.len()));
@@ -636,6 +666,7 @@ fn when_text(m: &super::item::Meta, today: date::Day) -> String {
 /// The start, or midnight: lists what is due today.
 fn begin_day(app: &mut App, ctx: &egui::Context, day: date::Day) {
     let hidden = app.tray.hidden;
+    let locked = app.is_locked();
     let st = &mut app.todo.reminders;
     let due: Vec<Key> = st
         .list
@@ -652,7 +683,10 @@ fn begin_day(app: &mut App, ctx: &egui::Context, day: date::Day) {
     if hidden && date::clock_now() > 0 {
         st.last_id += 1;
         st.shown.insert(st.last_id, Vec::new());
-        let (title, text) = summary(&due, "due today");
+        let (title, text) = match locked {
+            true => without_text(due.len(), "due today"),
+            false => summary(&due, "due today"),
+        };
         notices::show(
             ctx,
             Notice {
@@ -880,7 +914,7 @@ fn answered(app: &mut App, ctx: &egui::Context, id: u64, answer: Answer) {
         }
         Answer::Open => {
             crate::tray::restore(app, ctx);
-            match one {
+            match one.filter(|_| !app.is_locked()) {
                 Some(key) => {
                     app.todo.reminders.note(|b| b.dismiss(&key));
                     go(app, ctx, &key);
