@@ -357,6 +357,12 @@ impl SessionHost {
         self.listener = None;
     }
 
+    /// Where the session `id` is stored, if it is this window's to write.
+    pub fn store_of(&self, id: &str) -> Option<&Store> {
+        let claim = self.claim.as_ref()?;
+        self.store.as_ref().filter(|_| claim.id == id)
+    }
+
     pub fn save(&self, unwritten: Unwritten) -> bool {
         match (&self.store, &self.claim) {
             (Some(store), Some(claim)) if claim.id == unwritten.session.id => {
@@ -443,6 +449,7 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
         match wanted.and_then(|s| store.claim(&s.id).map(|c| (s, c))) {
             Some((session, claim)) => {
                 crate::session::restore_folders(app, &session);
+                let edits = crate::huge_view::kept::find(app, &store, &session);
                 let restored = crate::crash::part("restoring the session", || {
                     crate::session::apply(app, &session);
                 });
@@ -450,6 +457,7 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
                     app.session.id = session.id.clone();
                     app.session.desktop.claim = Some(claim);
                     tell_unreadable(app, &store, &session);
+                    crate::huge_view::kept::opened(app, ctx, edits, &session);
                 } else {
                     // what came back goes on as another session: the stored
                     // one keeps the text of the rest
@@ -607,8 +615,9 @@ pub fn closing(app: &mut App, asked: bool) -> bool {
         // asked about
         let stored = crate::session::write(app, true);
         // the session never keeps the text of a password-protected
-        // document or of a huge file, so their unsaved changes are asked
-        // about
+        // document, so its unsaved changes are asked about. Those of a huge
+        // file are kept for a crash, but they are lost when another program
+        // changes the file before the next start: they are asked about too
         let protected = app
             .tabs
             .iter()
