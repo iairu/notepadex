@@ -311,8 +311,21 @@ fn replaced_files() {
     let Some(written) = written("replaced_files", prepare, body) else {
         return;
     };
+    // A program that another test starts at this moment has a copy of the lock
+    // on the file that was looked at last, until it runs.
+    let take_over = |home: &Path| {
+        let started = std::time::Instant::now();
+        loop {
+            let (found, held) = take_over_in(&home.join("notepadex/replacements"));
+            if !held {
+                return found;
+            }
+            assert!(started.elapsed().as_secs() < 30, "somebody holds the file");
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        }
+    };
     written.at_every_step(|home, steps| {
-        let found = take_over_in(&home.join("notepadex/replacements")).0;
+        let found = take_over(home);
         let undone: Vec<_> = found.iter().flat_map(|f| &f.files).collect();
         (0..FILES).try_for_each(|n| {
             let path = home.join("work").join(name(n));
