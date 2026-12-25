@@ -13,10 +13,15 @@
 //! whole text (Fold All, plugins...) needs "Open in Editor", which loads
 //! the file as before.
 //!
+//! Unsaved changes are kept on the disk as they are made, and come back
+//! after a crash ([`kept`]).
+//!
 //! The tab's document is a stand-in without text
 //! ([`nex_core::Document::outside`]).
 
 mod code;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod kept;
 
 pub use code::{play, run_macro};
 
@@ -85,6 +90,9 @@ pub struct Huge {
     /// Where the caret goes in a tab that has not been shown yet: a
     /// session's, or the command line's.
     restore: HashMap<u64, Place>,
+    /// The unsaved changes on the disk.
+    #[cfg(not(target_arch = "wasm32"))]
+    kept: kept::State,
 }
 
 /// Where to put the caret of a file once it is open.
@@ -103,7 +111,12 @@ enum Done {
     Found(std::io::Result<Option<Range<u64>>>, u64),
     Replaced(std::io::Result<(Replaced, u64)>, u64),
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-    Saved(std::io::Result<Saved>, u64, Option<PathBuf>),
+    Saved(
+        std::io::Result<Saved>,
+        u64,
+        Option<PathBuf>,
+        Option<nex_core::huge::Stamp>,
+    ),
 }
 
 struct Job {
@@ -886,6 +899,18 @@ impl Huge {
         from.remove(path);
         to.insert(path.to_path_buf());
     }
+
+    /// The document of tab `from` belongs to tab `to` now.
+    pub fn moved(&mut self, from: u64, to: u64) {
+        if let Some(v) = self.views.remove(&from) {
+            self.views.insert(to, v);
+        }
+        if let Some(place) = self.restore.remove(&from) {
+            self.restore.insert(to, place);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.kept.moved(from, to);
+    }
 }
 
 // ----- the tabs ------------------------------------------------------------------------
@@ -1135,16 +1160,20 @@ fn start_save(
     let backup = becomes
         .as_ref()
         .and_then(|p| crate::file_prefs::backup(app, p));
-    let Some(v) = app.huge.views.get_mut(&app.tabs[index].id) else {
+    let id = app.tabs[index].id;
+    // the changes are kept until the file has them
+    let saving = becomes.as_ref().and_then(|_| kept::saving(app, id));
+    let Some(v) = app.huge.views.get_mut(&id) else {
         return false;
     };
-    let Ok(d) = &v.doc else { return false };
+    let Ok(d) = &mut v.doc else { return false };
+    d.save_begins();
     let (snap, state) = (d.snapshot().clone(), d.state());
     v.job = Some(Job::start(&app.huge.ctx, "Saving", move |p| {
         let now = held.and_then(|_| crate::app::file_stamp(&path));
         if now.is_some() && held != Some(now) {
             let changed = std::io::Error::other(Changed(now));
-            return Done::Saved(Err(changed), state, becomes);
+            return Done::Saved(Err(changed), state, becomes, None);
         }
         let backed_up = match backup.as_ref().and_then(|b| b.place()) {
             Some(to) => std::fs::copy(&path, to).map(|_| ()).map_err(|e| {
@@ -1155,7 +1184,15 @@ fn start_save(
             }),
             None => Ok(()),
         };
-        Done::Saved(backed_up.and_then(|()| snap.save(&path, p)), state, becomes)
+        let mut stamp = None;
+        let ready = |s| {
+            stamp = Some(s);
+            if let Some(saving) = saving {
+                saving.ready(s);
+            }
+        };
+        let saved = backed_up.and_then(|()| snap.save_telling(&path, p, ready));
+        Done::Saved(saved, state, becomes, stamp)
     }));
     true
 }
@@ -1226,11 +1263,11 @@ fn finish_jobs(app: &mut App, ctx: &egui::Context) {
                 note = Some("Replace All was cancelled, nothing was replaced".into())
             }
             Done::Replaced(Err(e), _) => app.dialogs.message("Replace All", e.to_string()),
-            Done::Saved(Ok(saved), state, becomes) => {
-                saved_file(app, ctx, i, saved, state, becomes);
+            Done::Saved(Ok(saved), state, becomes, stamp) => {
+                saved_file(app, ctx, i, saved, (state, stamp), becomes);
             }
             #[cfg(not(target_arch = "wasm32"))]
-            Done::Saved(Err(e), _, Some(path))
+            Done::Saved(Err(e), _, Some(path), _)
                 if e.get_ref().is_some_and(|e| e.is::<Changed>()) =>
             {
                 let changed = e.get_ref().and_then(|e| e.downcast_ref::<Changed>());
@@ -1263,7 +1300,7 @@ fn saved_file(
     ctx: &egui::Context,
     index: usize,
     saved: Saved,
-    state: u64,
+    (state, stamp): (u64, Option<nex_core::huge::Stamp>),
     becomes: Option<PathBuf>,
 ) {
     let id = app.tabs[index].id;
@@ -1286,7 +1323,7 @@ fn saved_file(
     match saved {
         Saved::Done => {
             if let Ok(d) = &mut v.doc {
-                d.mark_saved(state, &path);
+                d.mark_saved(state, &path, stamp);
             }
         }
         // the file has to be closed before the new one takes its place
@@ -1321,7 +1358,11 @@ fn saved_file(
 /// Every frame: background work, and documents of closed tabs.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     app.huge.ctx = ctx.clone();
+    #[cfg(not(target_arch = "wasm32"))]
+    kept::bring_back(app, ctx);
     if app.huge.views.is_empty() && app.huge.restore.is_empty() {
+        #[cfg(not(target_arch = "wasm32"))]
+        kept::frame(app, ctx);
         return;
     }
     let ids: HashSet<u64> = app
@@ -1333,6 +1374,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     app.huge.views.retain(|id, _| ids.contains(id));
     app.huge.restore.retain(|id, _| ids.contains(id));
     finish_jobs(app, ctx);
+    #[cfg(not(target_arch = "wasm32"))]
+    kept::frame(app, ctx);
 }
 
 /// View > Monitoring of huge files: their new end is read, not all of it.
