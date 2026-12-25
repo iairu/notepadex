@@ -23,9 +23,14 @@ packages `debugpy`, `reportlab` and `matplotlib`, the language servers `gopls` a
 GitHub and the AI models are played by the small servers in `files/`; no scene
 signs in anywhere. `web.cjs` needs Playwright.
 
-Four pictures are not made here: `workspace.webp` is a hand-picked one of a
-real project, `installer-wizard.webp` needs Windows, `dictation.webp` needs a
-microphone, and `dev-container.webp` needs Docker.
+Three pictures are not made here: `installer-wizard.webp` needs Windows,
+`dictation.webp` needs a microphone, and `dev-container.webp` needs Docker.
+Do not add pictures of your own desktop: they show folders, programs and
+documents that are nobody else's business.
+
+The scenes `readme` and `tour` take the pictures of the README of the
+repository, on dark and on light. A picture named `readme-log-dark` goes to
+`docs/images/log-dark.webp`.
 
 ## A scene
 
@@ -37,6 +42,7 @@ folder, and the working folder is the scene's own home, empty at the start.
 | `sh cp -r $SHOTS_DIR/files/notes .` | Runs a shell command |
 | `env NAME value` | Sets an environment variable |
 | `open dark 1100x700 a.rs -n15` | Starts NotepadEX in a window of that size, with files and command line switches |
+| `scale 2` | Pixels of the pictures for each point, for the windows opened after it; 1.5 without it |
 | `folder notes` | Opens a folder in the Explorer |
 | `run IDM_VIEW_TAB_NEXT` | Runs a command by its name or number |
 | `palette Monokai`, `find main` | Runs a command from the palette, or only opens the palette with that text |

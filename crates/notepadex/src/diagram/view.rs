@@ -1183,6 +1183,9 @@ fn draw(
     let can_edit = !app.tabs[index].view.read_only;
     let full = ui.available_rect_before_wrap();
     ui.allocate_rect(full, Sense::hover());
+    // two diagrams can stand side by side: each has panels of its own
+    let own = egui::UiBuilder::new().id_salt(("diagram_view", tab_id));
+    let ui = &mut ui.new_child(own.max_rect(full));
     let painter = ui.painter_at(full);
     let dark = t.is_dark() && !side.light;
     let paper = view.model().and_then(|m| m.background());
