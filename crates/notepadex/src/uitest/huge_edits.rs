@@ -79,6 +79,8 @@ fn save(ui: &mut Ui) {
 
 /// The text of the message box.
 fn told(ui: &mut Ui) -> String {
+    // (the file is looked at on another thread)
+    until(ui, "a message", |ui| !ui.dialogs().is_empty());
     assert_eq!(ui.dialogs(), ["Unsaved changes"]);
     let seen = ui.seen();
     seen.iter().map(|s| format!("{s:?}\n")).collect()
