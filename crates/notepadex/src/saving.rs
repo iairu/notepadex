@@ -367,7 +367,17 @@ mod desktop {
                 return None;
             }
             Err(e) => {
-                failed(app, &path, &e);
+                use crate::apart::office::{ask_without, Again};
+                let again = Again::Save {
+                    tab: app.tabs[index].id,
+                    path: path.clone(),
+                    becomes,
+                    backs_up,
+                };
+                let excel = crate::csv_view::excel::is_excel(&path);
+                if !excel || !ask_without(app, &e.to_string(), again) {
+                    failed(app, &path, &e);
+                }
                 return None;
             }
         };

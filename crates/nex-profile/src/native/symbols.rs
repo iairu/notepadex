@@ -20,13 +20,64 @@ pub enum Kind {
 /// The calls at each address, the outermost first: several where functions
 /// were put into others. Addresses without any are left out.
 pub fn find(path: &Path, kind: Kind, addresses: &[u64]) -> HashMap<u64, Vec<RawFrame>> {
-    if let Some(found) = pdb_beside(path)
-        .filter(|_| kind == Kind::Memory)
-        .and_then(|pdb| from_pdb(&pdb, addresses))
-    {
-        return found;
+    look_up(path, kind, |at| {
+        addresses
+            .iter()
+            .map(|a| (*a, at(*a)))
+            .filter(|(_, f)| !f.is_empty())
+            .collect()
+    })
+    .unwrap_or_default()
+}
+
+/// Reads the debug information of the program at `path` and lets `ask` look
+/// addresses up in it. None when it can't be read.
+pub fn look_up<R>(
+    path: &Path,
+    kind: Kind,
+    ask: impl FnOnce(&mut dyn FnMut(u64) -> Vec<RawFrame>) -> R,
+) -> Option<R> {
+    if let Some(pdb) = pdb_beside(path).filter(|_| kind == Kind::Memory) {
+        let data = File::open(pdb).ok().and_then(|f| {
+            let pdb = pdb_addr2line::pdb::PDB::open(f).ok()?;
+            pdb_addr2line::ContextPdbData::try_from_pdb(pdb).ok()
+        });
+        let flags = TypeFormatterFlags::default() | TypeFormatterFlags::NO_ARGUMENTS;
+        if let Some(context) = data
+            .as_ref()
+            .and_then(|d| d.make_context_with_formatter_flags(flags).ok())
+        {
+            return Some(ask(&mut |a| in_pdb(&context, a)));
+        }
     }
-    from_dwarf(path, kind, addresses).unwrap_or_default()
+    let dwarf = Dwarf::open(path, kind)?;
+    Some(ask(&mut |a| dwarf.frames(a)))
+}
+
+/// Whether the program has more than the names of its functions.
+pub fn has_lines(path: &Path) -> bool {
+    pdb_beside(path).is_some()
+        || File::open(path).ok().is_some_and(|f| {
+            let data = object::ReadCache::new(f);
+            let file = object::File::parse(&data);
+            file.is_ok_and(|f| f.section_by_name(".debug_line").is_some())
+        })
+}
+
+/// Where the program for this processor is in its file: a Mac's may hold
+/// one for each kind of Mac.
+pub fn own_part<'a, R: object::ReadRef<'a>>(data: R) -> Option<(u64, u64)> {
+    use object::read::macho::{FatArch as _, MachOFatFile32};
+    let Ok(fat) = MachOFatFile32::parse(data) else {
+        return Some((0, data.len().ok()?));
+    };
+    let own = if cfg!(target_arch = "aarch64") {
+        object::Architecture::Aarch64
+    } else {
+        object::Architecture::X86_64
+    };
+    let part = fat.arches().iter().find(|a| a.architecture() == own)?;
+    Some(part.file_range())
 }
 
 /// The debug information that Microsoft's linker writes beside a program,
@@ -49,53 +100,71 @@ fn pdb_beside(path: &Path) -> Option<PathBuf> {
     [named, near].into_iter().find(|p| is_pdb(p))
 }
 
-fn from_pdb(pdb: &Path, addresses: &[u64]) -> Option<HashMap<u64, Vec<RawFrame>>> {
-    let pdb = pdb_addr2line::pdb::PDB::open(File::open(pdb).ok()?).ok()?;
-    let data = pdb_addr2line::ContextPdbData::try_from_pdb(pdb).ok()?;
-    let flags = TypeFormatterFlags::default() | TypeFormatterFlags::NO_ARGUMENTS;
-    let context = data.make_context_with_formatter_flags(flags).ok()?;
-    let mut out = HashMap::new();
-    for a in addresses {
-        let Some(found) = u32::try_from(*a)
-            .ok()
-            .and_then(|a| context.find_frames(a).ok()?)
-        else {
-            continue;
-        };
-        let frames = found.frames.iter().rev().map(|f| RawFrame {
-            name: f.function.as_deref().map(tidy_name).unwrap_or_default(),
-            file: f.file.as_deref().unwrap_or("").to_string(),
-            line: f.line.unwrap_or(0),
-            start: 0,
-        });
-        out.insert(*a, frames.filter(|f| !f.name.is_empty()).collect());
-    }
-    Some(out)
+fn in_pdb(context: &pdb_addr2line::Context<'_, '_>, address: u64) -> Vec<RawFrame> {
+    let found = u32::try_from(address)
+        .ok()
+        .and_then(|a| context.find_frames(a).ok()?);
+    let Some(found) = found else {
+        return Vec::new();
+    };
+    let frames = found.frames.iter().rev().map(|f| RawFrame {
+        name: f.function.as_deref().map(demangled).unwrap_or_default(),
+        file: f.file.as_deref().unwrap_or("").to_string(),
+        line: f.line.unwrap_or(0),
+        start: 0,
+    });
+    frames.filter(|f| !f.name.is_empty()).collect()
 }
 
-fn from_dwarf(path: &Path, kind: Kind, addresses: &[u64]) -> Option<HashMap<u64, Vec<RawFrame>>> {
-    let loader = addr2line::Loader::new(path).ok()?;
-    let segments = match kind {
-        Kind::Memory => Vec::new(),
-        Kind::File => {
-            let data = object::ReadCache::new(File::open(path).ok()?);
-            let program = object::File::parse(&data).ok()?;
-            let of = program.segments().map(|s| (s.file_range(), s.address()));
-            of.collect()
-        }
-    };
-    let mut out = HashMap::new();
-    for a in addresses {
-        let probe = match kind {
-            Kind::Memory => Some(loader.relative_address_base() + a),
-            Kind::File => segments
+/// Where the program wants to begin in memory.
+pub fn base<'a>(program: &impl object::Object<'a>) -> u64 {
+    // (for a Mac's, `object` says 0)
+    let text = program
+        .segments()
+        .find(|s| matches!(s.name(), Ok(Some("__TEXT"))));
+    text.map_or(program.relative_address_base(), |s| s.address())
+}
+
+struct Dwarf {
+    loader: addr2line::Loader,
+    base: u64,
+    /// The parts of the file and where they are in memory, for
+    /// [`Kind::File`].
+    segments: Option<Vec<((u64, u64), u64)>>,
+}
+
+impl Dwarf {
+    fn open(path: &Path, kind: Kind) -> Option<Dwarf> {
+        let loader = addr2line::Loader::new(path).ok()?;
+        let data = object::ReadCache::new(File::open(path).ok()?);
+        let program = object::File::parse(&data).ok()?;
+        let segments = match kind {
+            Kind::Memory => None,
+            Kind::File => {
+                let of = program.segments().map(|s| (s.file_range(), s.address()));
+                Some(of.collect())
+            }
+        };
+        Some(Dwarf {
+            base: base(&program),
+            loader,
+            segments,
+        })
+    }
+
+    fn frames(&self, a: u64) -> Vec<RawFrame> {
+        let probe = match &self.segments {
+            None => Some(self.base + a),
+            Some(segments) => segments
                 .iter()
-                .find(|((start, size), _)| (*start..start + size).contains(a))
+                .find(|((start, size), _)| (*start..start + size).contains(&a))
                 .map(|((start, _), address)| a - start + address),
         };
-        let Some(probe) = probe else { continue };
+        let Some(probe) = probe else {
+            return Vec::new();
+        };
         let mut frames = Vec::new();
-        if let Ok(mut found) = loader.find_frames(probe) {
+        if let Ok(mut found) = self.loader.find_frames(probe) {
             while let Ok(Some(f)) = found.next() {
                 let name = f.function.as_ref().and_then(|n| n.demangle().ok());
                 let place = f.location.as_ref();
@@ -107,21 +176,25 @@ fn from_dwarf(path: &Path, kind: Kind, addresses: &[u64]) -> Option<HashMap<u64,
                 });
             }
         }
+        // Of the function itself, not of those put into it, the symbol has
+        // the whole name. With line tables only, the debug information has
+        // but the last part, or nothing.
+        if frames.last().is_none_or(|f| !f.name.contains("::")) {
+            if let Some(name) = self.loader.find_symbol(probe).map(demangled) {
+                match frames.last_mut() {
+                    Some(f) if f.name.is_empty() || name.contains("::") => f.name = name,
+                    Some(_) => {}
+                    None => frames.push(RawFrame {
+                        name,
+                        ..Default::default()
+                    }),
+                }
+            }
+        }
         frames.retain(|f| !f.name.is_empty());
-        if frames.is_empty() {
-            // no debug information: the name at least
-            let name = loader.find_symbol(probe).map(demangled);
-            frames.extend(name.map(|name| RawFrame {
-                name,
-                ..Default::default()
-            }));
-        }
         frames.reverse();
-        if !frames.is_empty() {
-            out.insert(*a, frames);
-        }
+        frames
     }
-    Some(out)
 }
 
 fn demangled(name: &str) -> String {

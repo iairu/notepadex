@@ -8,5 +8,7 @@ license.workspace = true
 [dependencies]
 # The XML of the parts, with where each element is in them.
 roxmltree = "0.21.3"
+# A sheet is read in one process and shown in another.
+serde = { version = "1", features = ["derive"] }
 # .xlsx and .xlsm files are zip archives.
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }

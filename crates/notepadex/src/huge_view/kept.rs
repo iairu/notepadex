@@ -129,7 +129,7 @@ impl Open {
             open.sync()?;
             // Windows replaces no file that is open
             drop(old);
-            std::fs::rename(&tmp, path)?;
+            nex_core::safe_write::rename(&tmp, path)?;
             Ok(open)
         })();
         if written.is_err() {

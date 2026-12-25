@@ -25,6 +25,8 @@ impl Log {
 
     pub fn add(&self, _: &Undo) {}
 
+    pub fn flush(&self) {}
+
     pub fn not_changed(&self, _: u64) {}
 
     pub fn left(&self, _: Vec<u64>) {}

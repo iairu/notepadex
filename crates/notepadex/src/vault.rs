@@ -144,7 +144,7 @@ pub fn write_note(name: &str, text: &str) -> std::io::Result<()> {
             f.write_all(text.as_bytes())?;
             f.sync_all()
         })
-        .and_then(|()| std::fs::rename(&tmp, dir.join(name)));
+        .and_then(|()| nex_core::safe_write::rename(&tmp, &dir.join(name)));
     if written.is_err() {
         let _ = std::fs::remove_file(&tmp);
     }

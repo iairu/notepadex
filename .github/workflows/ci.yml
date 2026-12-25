@@ -207,7 +207,7 @@ jobs:
           components: rust-analyzer
       - name: Try the fence with real programs
         run: cargo run ${{ needs.detect.outputs.lockfile }} -p nex-fence --example check
-      # The process that reads pictures and PDFs (crates/nex-cell/tests/cell.rs):
+      # The process that reads pictures, PDFs and Office files (crates/nex-cell/tests/cell.rs):
       # it tries everything it must not be able to do.
       - name: Try the locked-down process
         if: ${{ !cancelled() }}
