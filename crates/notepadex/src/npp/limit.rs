@@ -193,8 +193,8 @@ pub fn files(question: &[u8]) -> Option<Wish> {
                 return None;
             }
             // as it is read when the question is answered
-            let units: Vec<u16> = (r.bytes()?.chunks_exact(2))
-                .map(|b| u16::from_ne_bytes([b[0], b[1]]))
+            let units: Vec<u16> = (r.bytes()?.as_chunks::<2>().0.iter())
+                .map(|b| u16::from_ne_bytes(*b))
                 .take_while(|c| *c != 0)
                 .collect();
             wish(String::from_utf16_lossy(&units), write, session)

@@ -64,6 +64,9 @@ const START_LIMITED: Duration = Duration::from_secs(180);
 /// How long a file is not asked about again that the user refused.
 const REFUSED: Duration = Duration::from_secs(30);
 
+/// By plugin, files, and whether it is to save them.
+type Answers = HashMap<(u32, String, bool), (bool, Instant)>;
+
 /// A plugin's process.
 struct Peer {
     /// The process that was started, whose number stands for the plugin.
@@ -97,8 +100,7 @@ thread_local! {
     static DONE: RefCell<HashMap<usize, Vec<u8>>> = RefCell::new(HashMap::new());
     static NEXT: Cell<usize> = const { Cell::new(1) };
     /// What the user said about files of limited plugins, and when.
-    static SAID: RefCell<HashMap<(u32, String, bool), (bool, Instant)>> =
-        RefCell::new(HashMap::new());
+    static SAID: RefCell<Answers> = RefCell::new(HashMap::new());
 }
 
 fn peer<R>(pid: u32, f: impl FnOnce(&mut Peer) -> R) -> Option<R> {
