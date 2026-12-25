@@ -629,7 +629,7 @@ mod files {
         if let Some(dir) = file.parent() {
             std::fs::create_dir_all(dir).map_err(|e| format!("{path}: {e}"))?;
         }
-        std::fs::write(&file, text).map_err(|e| format!("{path}: {e}"))
+        nex_core::safe_write::write(&file, text).map_err(|e| format!("{path}: {e}"))
     }
 
     /// Whether `file` is one of NotepadEX's own settings.

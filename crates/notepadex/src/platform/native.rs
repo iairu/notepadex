@@ -1320,7 +1320,7 @@ fn linux_associate(ext: &str, register: bool) -> Result<(), String> {
     let text = std::fs::read_to_string(&file).unwrap_or_default();
     let updated = crate::file_prefs::set_mime_default(&text, &mime, "notepadex.desktop", register);
     std::fs::create_dir_all(&config).map_err(|e| e.to_string())?;
-    std::fs::write(&file, updated).map_err(|e| e.to_string())
+    nex_core::safe_write::write(&file, updated).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

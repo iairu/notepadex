@@ -337,7 +337,7 @@ fn add_examples(app: &mut App, ctx: &egui::Context) {
             let path = dir.join(name);
             // one that was changed stays as it is
             if !path.exists() {
-                std::fs::write(path, text)?;
+                nex_core::safe_write::write_quick(path, text)?;
                 added += 1;
             }
         }
