@@ -60,7 +60,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 /// What a program is to NotepadEX.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
