@@ -12,8 +12,8 @@ name = "notepadex_shell"
 crate-type = ["cdylib", "rlib"]
 
 [target.'cfg(windows)'.dependencies]
-windows-core = "0.62"
-windows = { version = "0.62", features = [
+windows-core = "0.101"
+windows = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_System_Com",

@@ -10,6 +10,16 @@ updates:
       # (crates/nex-speech/Cargo.toml).
       - dependency-name: cpal
         versions: [">=0.17"]
+      # The grammars of extensions (tree-sitter) need 48, which gets security
+      # updates until August 2028. Raise all three together.
+      - dependency-name: wasmtime
+        versions: [">=49"]
+      - dependency-name: wasmtime-wasi
+        versions: [">=49"]
+    groups:
+      # Only the same version of both works together (crates/nex-shell).
+      windows:
+        patterns: ["windows", "windows-core"]
   # The workflows name each action by commit, with its version in a comment;
   # this updates both. A version is proposed a week after it came out, because
   # a hijacked one is usually found within days.
