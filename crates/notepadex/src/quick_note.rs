@@ -563,11 +563,17 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
     }
 }
 
-/// NotepadEX closes: a note that was not added is there the next time.
-pub fn on_exit(app: &mut App) {
-    if let Some(h) = &mut app.quick_note.hotkey {
+/// The window closes: another one may have the shortcut. (It is asked for
+/// again if this one stays.)
+pub fn let_go(app: &mut App) {
+    if let Some(mut h) = app.quick_note.hotkey.take() {
         h.release();
     }
+}
+
+/// NotepadEX closes: a note that was not added is there the next time.
+pub fn on_exit(app: &mut App) {
+    let_go(app);
     if let Some(state) = &app.quick_note.state {
         let s = lock(state);
         if !s.text.trim().is_empty() {

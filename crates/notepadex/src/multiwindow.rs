@@ -680,6 +680,14 @@ mod native {
             w
         }
 
+        /// The window closes: no other one hands it a tab any more.
+        pub fn leave(&mut self) {
+            if self.entry.take().is_some() {
+                let _ = std::fs::remove_file(self.file());
+            }
+            self.incoming = None;
+        }
+
         /// The folder all windows share.
         pub fn dir(&self) -> &Path {
             &self.dir

@@ -245,6 +245,11 @@ pub fn download(app: &mut App, server: Server, remote: String, open: bool) {
 
 /// Sends the local copy `local` to `remote` on `server`.
 pub fn upload(app: &mut App, server: Server, remote: String, local: PathBuf, force: bool) {
+    let sftp = &mut app.sftp;
+    if !sftp.left_sent && sftp.kept.is_unsent(&local) && sftp.kept.others_send() {
+        *sftp.held.entry(local).or_default() |= force;
+        return;
+    }
     let expect = app.sftp.kept.stamp(&local);
     let again = app.sftp.kept.may_be_cut(&local);
     app.sftp.kept.begin(&local);
@@ -263,8 +268,16 @@ pub fn upload(app: &mut App, server: Server, remote: String, local: PathBuf, for
     );
 }
 
-/// Sends what an earlier start saved and did not get to its server.
+/// Sends what an earlier start saved and did not get to its server, and
+/// what waited for that one to end.
 pub fn send_left(app: &mut App) {
+    app.sftp.left_sent = true;
+    app.sftp.kept.read_again();
+    for (local, force) in std::mem::take(&mut app.sftp.held) {
+        if let Some((server, remote)) = super::remote_file(&local) {
+            upload(app, server, remote, local, force);
+        }
+    }
     for local in app.sftp.kept.left() {
         let Some((server, remote)) = super::remote_file(&local) else {
             continue;
@@ -285,9 +298,16 @@ pub fn send_left(app: &mut App) {
 pub fn on_exit(app: &mut App) {
     const PATIENCE: Duration = Duration::from_secs(10);
     let end = Instant::now() + PATIENCE;
+    if !app.sftp.held.is_empty() {
+        while app.sftp.kept.others_send() && Instant::now() < end {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        send_left(app);
+    }
     while app.sftp.kept.is_sending() {
         let left = end.saturating_duration_since(Instant::now());
         let Ok(reply) = app.sftp.conns.rx.recv_timeout(left) else {
+            app.sftp.kept.cut_off();
             return;
         };
         match reply.done {

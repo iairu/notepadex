@@ -37,9 +37,9 @@ def longest(limit):
 
 
 def main():
-    print(squares(5_000_000))
+    print(squares(10_000_000))
     print(longest(30_000))
-    print(sum(report(400) for _ in range(400)))
+    print(sum(report(400) for _ in range(150)))
 
 
 if __name__ == '__main__':
@@ -145,7 +145,7 @@ fn slow_lines_and_a_flame_graph() {
 #[test]
 fn stopped_and_in_the_dark() {
     super::isolated("profiler::stopped_and_in_the_dark", || {
-        let text = TEXT.replace("5_000_000", "5_000_000_000").replace(
+        let text = TEXT.replace("10_000_000", "10_000_000_000").replace(
             "import json\n",
             "import json; print('started', flush=True)\n",
         );

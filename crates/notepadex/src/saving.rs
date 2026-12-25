@@ -588,6 +588,11 @@ mod desktop {
         app.saves.exit = true;
     }
 
+    /// The window closes once all is written.
+    pub fn exits(app: &App) -> bool {
+        app.saves.exit
+    }
+
     /// Waits for the `k`th save, which has begun: its number, and whether
     /// it went well (None: it goes on, see [`finish`]). None when its drive
     /// does not answer any more: the save goes on by itself.

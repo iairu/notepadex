@@ -1427,6 +1427,13 @@ pub fn run(app: &mut App, _ctx: &egui::Context, id: i32) {
 
 pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
     if !app.npp.seen.ready {
+        // the plugins of a NotepadEX whose window is gone save their
+        // settings: the ones here read them after that
+        if crate::leaving::others_work() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            super::popups_frame(app, &mut super::tell);
+            return;
+        }
         app.npp.seen.ready = true;
         if let Some(npp) = main_hwnd(frame) {
             load_all(app, npp);
@@ -1727,8 +1734,13 @@ pub fn shutdown(app: &mut App) {
     if app.npp.host.is_none() {
         return;
     }
-    notify_npp(app, NPPN_BEFORESHUTDOWN, 0);
-    notify_npp(app, NPPN_SHUTDOWN, 0);
+    {
+        // some save which of their panels are open by asking Windows what
+        // can be seen
+        let _seem = crate::os_window::seem_visible();
+        notify_npp(app, NPPN_BEFORESHUTDOWN, 0);
+        notify_npp(app, NPPN_SHUTDOWN, 0);
+    }
     guard::stop();
     call(app, None, link::quit);
     unregister();

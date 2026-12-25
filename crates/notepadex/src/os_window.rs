@@ -114,9 +114,9 @@ struct Registry {
     hidden: HashMap<ViewportId, u32>,
     #[cfg(windows)]
     win: win::State,
-    /// Hides the main window.
+    /// Shows or hides the main window.
     #[cfg(not(any(windows, target_arch = "wasm32")))]
-    hide_main: Option<Box<dyn Fn()>>,
+    show_main: Option<Box<dyn Fn(bool)>>,
 }
 
 thread_local! {
@@ -159,13 +159,13 @@ pub fn begin_frame(ctx: &egui::Context, frame: &eframe::Frame) {
     with(|r| r.win.set_main(frame));
     #[cfg(not(any(windows, target_arch = "wasm32")))]
     with(|r| {
-        if r.hide_main.is_none() {
+        if r.show_main.is_none() {
             // (not kept alive by it)
             let window = frame.winit_window().map(std::sync::Arc::downgrade);
-            r.hide_main = window.map(|w| -> Box<dyn Fn()> {
-                Box::new(move || {
+            r.show_main = window.map(|w| -> Box<dyn Fn(bool)> {
+                Box::new(move |on| {
                     if let Some(w) = w.upgrade() {
-                        w.set_visible(false);
+                        w.set_visible(on);
                     }
                 })
             });
@@ -183,19 +183,39 @@ pub fn begin_frame(ctx: &egui::Context, frame: &eframe::Frame) {
     }
 }
 
-/// The program ends, and nothing is drawn any more: takes its windows off
-/// the screen at once, so that what still has to end (language servers save
-/// their caches) does not leave a window that answers nobody.
+/// The window closes: takes the program's windows off the screen at once.
+/// What is left to do is done after that, by nobody watching.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn out_of_sight() {
     #[cfg(windows)]
-    win::hide_all();
+    with(|r| r.win.hide_all());
     #[cfg(not(windows))]
+    show_main(false);
+}
+
+/// Back again: the window does not close after all.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn into_sight() {
+    #[cfg(windows)]
+    with(|r| r.win.show_hidden());
+    #[cfg(not(windows))]
+    show_main(true);
+}
+
+#[cfg(not(any(windows, target_arch = "wasm32")))]
+fn show_main(on: bool) {
     with(|r| {
-        if let Some(hide) = &r.hide_main {
-            hide();
+        if let Some(show) = &r.show_main {
+            show(on);
         }
     });
+}
+
+/// While it lives, Windows calls the windows visible that
+/// [`out_of_sight`] hid, and still shows none of them.
+#[cfg(windows)]
+pub fn seem_visible() -> impl Drop {
+    win::Seeming::new(with(|r| r.win.hidden().to_vec()))
 }
 
 /// NotepadEX was locked or unlocked. The windows of the dialogs that are
@@ -598,12 +618,13 @@ mod win {
     use egui::ViewportId;
     use std::collections::HashMap;
     use windows_sys::Win32::Foundation::{HWND, LPARAM};
+    use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};
     use windows_sys::Win32::System::Threading::GetCurrentThreadId;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         EnumChildWindows, EnumThreadWindows, EnumWindows, GetAncestor, GetParent, GetWindow,
         GetWindowTextW, IsWindow, IsWindowVisible, SetLayeredWindowAttributes, ShowWindow,
-        ShowWindowAsync, GA_ROOTOWNER, GWLP_HWNDPARENT, GWL_EXSTYLE, GW_OWNER, LWA_ALPHA, SW_HIDE,
-        SW_SHOWNA, WS_EX_LAYERED,
+        ShowWindowAsync, GA_ROOTOWNER, GWLP_HWNDPARENT, GWL_EXSTYLE, GWL_STYLE, GW_OWNER,
+        LWA_ALPHA, SW_HIDE, SW_SHOW, SW_SHOWNA, WS_EX_LAYERED, WS_VISIBLE,
     };
 
     #[cfg(target_pointer_width = "64")]
@@ -618,6 +639,8 @@ mod win {
         main: Option<isize>,
         /// Each dialog's window, and the alpha last given to it.
         dialogs: HashMap<ViewportId, (isize, u8)>,
+        /// What `hide_all` hid.
+        hidden: Vec<isize>,
         /// What was hidden when NotepadEX was locked.
         covered: Vec<isize>,
     }
@@ -739,18 +762,82 @@ mod win {
         }
     }
 
-    /// Hides the main window and the dialogs: every window of this thread.
-    pub fn hide_all() {
-        unsafe extern "system" fn each(hwnd: HWND, _: LPARAM) -> i32 {
+    /// Every window of this thread that can be seen: the main window, the
+    /// dialogs, and what plugins opened.
+    fn visible() -> Vec<isize> {
+        unsafe extern "system" fn each(hwnd: HWND, found: LPARAM) -> i32 {
+            // SAFETY: the list below, which outlives the call.
             unsafe {
                 if IsWindowVisible(hwnd) != 0 {
-                    ShowWindow(hwnd, SW_HIDE);
+                    (*(found as *mut Vec<isize>)).push(hwnd as isize);
                 }
             }
             1
         }
-        // SAFETY: only windows of this thread are given to the callback.
-        unsafe { EnumThreadWindows(GetCurrentThreadId(), Some(each), 0) };
+        let mut found: Vec<isize> = Vec::new();
+        // SAFETY: the callback gets the list, and only during this call.
+        unsafe { EnumThreadWindows(GetCurrentThreadId(), Some(each), &raw mut found as LPARAM) };
+        found
+    }
+
+    impl State {
+        pub fn hide_all(&mut self) {
+            self.hidden = visible();
+            // the dialogs before the window that owns them, which would
+            // come to the front otherwise
+            let main = self.main;
+            self.hidden.sort_by_key(|h| Some(*h) == main);
+            for h in &self.hidden {
+                // SAFETY: a window of this thread.
+                unsafe { ShowWindow(*h as HWND, SW_HIDE) };
+            }
+        }
+
+        pub fn show_hidden(&mut self) {
+            for h in std::mem::take(&mut self.hidden).into_iter().rev() {
+                // SAFETY: one that is gone meanwhile is refused.
+                unsafe { ShowWindow(h as HWND, SW_SHOW) };
+            }
+        }
+
+        pub fn hidden(&self) -> &[isize] {
+            &self.hidden
+        }
+    }
+
+    /// See [`super::seem_visible`]. They get the style of visible windows
+    /// while the compositor is told to leave them out.
+    pub struct Seeming(Vec<isize>);
+
+    impl Seeming {
+        pub fn new(windows: Vec<isize>) -> Seeming {
+            let cloak = |h: &isize| {
+                let on: i32 = 1;
+                // SAFETY: a window of this thread, or none any more: then
+                // the calls fail. `on` is a BOOL, as DWMWA_CLOAK wants.
+                unsafe {
+                    let hwnd = *h as HWND;
+                    let size = std::mem::size_of_val(&on) as u32;
+                    let on = (&raw const on).cast();
+                    if DwmSetWindowAttribute(hwnd, DWMWA_CLOAK as _, on, size) < 0 {
+                        return false;
+                    }
+                    let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+                    SetWindowLongPtrW(hwnd, GWL_STYLE, style | WS_VISIBLE as isize);
+                }
+                true
+            };
+            Seeming(windows.into_iter().filter(cloak).collect())
+        }
+    }
+
+    impl Drop for Seeming {
+        fn drop(&mut self) {
+            for h in &self.0 {
+                // SAFETY: as above. It stays cloaked: it is not shown again.
+                unsafe { ShowWindow(*h as HWND, SW_HIDE) };
+            }
+        }
     }
 
     struct Search {
