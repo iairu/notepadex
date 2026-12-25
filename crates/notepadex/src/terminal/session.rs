@@ -61,7 +61,7 @@ pub struct Session {
 /// Where the program runs.
 enum Run {
     #[cfg(not(target_arch = "wasm32"))]
-    Here(Program),
+    Here(Box<Program>),
     /// On another computer: what is typed is collected for it.
     Elsewhere(Vec<u8>),
 }
@@ -351,7 +351,7 @@ impl Session {
             screen,
             size,
             name,
-            run: Run::Here(Program {
+            run: Run::Here(Box::new(Program {
                 input,
                 pid: child.process_id(),
                 held: Held::Here { master, child },
@@ -361,7 +361,7 @@ impl Session {
                 distro: None,
                 hang_up: None,
                 tap,
-            }),
+            })),
             restricted: spec.limits.is_some(),
         })
     }
@@ -448,7 +448,7 @@ impl Session {
             screen,
             size,
             name,
-            run: Run::Here(Program {
+            run: Run::Here(Box::new(Program {
                 input,
                 pid: host.info.pid,
                 held: Held::Kept { host, code },
@@ -458,20 +458,25 @@ impl Session {
                 distro: None,
                 hang_up: None,
                 tap,
-            }),
+            })),
             restricted,
         }
     }
 
     /// The host of a program that goes on without NotepadEX.
-    pub fn kept(&self) -> Option<&str> {
+    fn host(&self) -> Option<&client::Kept> {
         match &self.run {
-            Run::Here(Program {
-                held: Held::Kept { host, .. },
-                ..
-            }) => Some(&host.id),
-            _ => None,
+            Run::Here(p) => match &p.held {
+                Held::Kept { host, .. } => Some(host),
+                Held::Here { .. } => None,
+            },
+            Run::Elsewhere(_) => None,
         }
+    }
+
+    /// Its name.
+    pub fn kept(&self) -> Option<&str> {
+        self.host().map(|h| h.id.as_str())
     }
 
     /// NotepadEX ends: the program goes on for `time`, for the next one to
@@ -480,11 +485,7 @@ impl Session {
         if self.exit_code().is_some() {
             return;
         }
-        if let Run::Here(Program {
-            held: Held::Kept { host, .. },
-            ..
-        }) = &self.run
-        {
+        if let Some(host) = self.host() {
             host.alone(time);
             host.hang_up();
         }
@@ -492,11 +493,7 @@ impl Session {
 
     /// Waits until its host has heard what was said last.
     pub fn wait(&self, time: std::time::Duration) {
-        if let Run::Here(Program {
-            held: Held::Kept { host, .. },
-            ..
-        }) = &self.run
-        {
+        if let Some(host) = self.host() {
             host.wait(time);
         }
     }
