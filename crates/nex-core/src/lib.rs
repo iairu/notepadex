@@ -17,6 +17,7 @@ pub mod fs;
 pub mod huge;
 pub mod lang;
 pub mod leaks;
+pub mod master;
 mod oem;
 pub mod panics;
 pub mod safe_write;

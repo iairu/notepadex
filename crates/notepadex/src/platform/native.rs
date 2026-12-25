@@ -353,6 +353,11 @@ pub struct Written {
 }
 
 impl SessionHost {
+    /// The next write stores every text again.
+    pub fn forget_texts(&mut self) {
+        self.texts.lock().unwrap_or_else(|e| e.into_inner()).clear();
+    }
+
     /// Lets go of the session, for the window that takes its place.
     pub fn release(&mut self) {
         self.finish_writing();
@@ -552,11 +557,9 @@ pub fn reopen(id: &str) {
         return;
     }
     if let Ok(exe) = crate::appimage::program() {
-        let _ = std::process::Command::new(exe)
-            .arg("--session")
-            .arg(id)
-            .spawn()
-            .map(let_go);
+        let mut command = std::process::Command::new(exe);
+        command.arg("--session").arg(id);
+        let _ = crate::vault::start_window(&mut command).map(let_go);
     }
 }
 
