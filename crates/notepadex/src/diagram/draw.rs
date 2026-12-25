@@ -775,4 +775,38 @@ mod tests {
         area(&flat, Color32::RED, &mut m);
         assert!((covered(&m) - 1200.0).abs() < 1.0);
     }
+
+    /// The outline of a short stroke folds back on itself: its smooth edge
+    /// once shot out in long spikes.
+    #[test]
+    fn short_strokes_have_no_spikes() {
+        let strokes = [
+            [p(11.0, -6.0), p(26.0, -11.0)],
+            [p(4.0, 0.0), p(12.0, 1.0)],
+            [p(5.0, 7.0), p(17.0, 16.0)],
+            [p(-2.0, 12.0), p(-2.0, 16.0)],
+            [p(-7.0, -4.0), p(-14.0, -6.0)],
+        ];
+        for k in 0..2000_u32 {
+            let from = p(f64::from(k * 37 % 600), f64::from(k * 53 % 400));
+            let [a, b] = strokes[k as usize % strokes.len()];
+            let points = [from, from + a, from + b];
+            let edge = nex_diagram::freehand::outline(&points, &[], 8.5, k % 2 == 0);
+            let path = nex_diagram::freehand::smooth(&edge);
+            let mut maker = Maker {
+                tess: Tessellator::new(1.0, Default::default(), [64, 64], Vec::new()),
+                zoom: 1.0,
+                tint: Tint::OWN,
+                mesh: Mesh::default(),
+                pieces: Vec::new(),
+            };
+            let flat = maker.flat(&path);
+            maker.fill(&flat, &Color([200, 100, 120, 255]).into(), true);
+            let room = Rect::from_points(&flat[0].0).expand(2.0);
+            assert!(!maker.mesh.is_empty());
+            for v in &maker.mesh.vertices {
+                assert!(room.contains(v.pos), "{points:?}: {:?}", v.pos);
+            }
+        }
+    }
 }
