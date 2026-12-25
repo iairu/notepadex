@@ -1,5 +1,5 @@
 //! A cell: a process that opens no files, reaches no network and starts no
-//! programs. NotepadEX reads files from anywhere in one (pictures, PDFs), so
+//! programs. NotepadEX reads files from anywhere in one (pictures, PDFs, Office files), so
 //! that a file which takes over its reader gets nowhere from there: it can
 //! only answer on the pipe that asked.
 //!
@@ -46,8 +46,8 @@ const NOISE: usize = 64 << 10;
 /// The longest a process may take to shut itself in: it may have fonts to
 /// find first, on a slow disk.
 const PATIENCE: Duration = Duration::from_secs(30);
-/// The most memory a process may have.
-const MEMORY: u64 = 4 << 30;
+/// The most memory a process may have for most files.
+pub const MEMORY: u64 = 4 << 30;
 
 /// The variables a process gets: those that say where fonts and libraries
 /// are. Others may hold secrets.
@@ -92,21 +92,23 @@ pub struct Cell {
 
 impl Cell {
     /// Starts `program`, which has to call [`shut`]. Waits until it did.
-    pub fn start(program: &Path, args: &[&str]) -> Result<Cell, String> {
-        let first = Self::attempt(program, args);
+    /// Both are told the most memory the process may have: Windows is told
+    /// here, the others there.
+    pub fn start(program: &Path, args: &[&str], memory: u64) -> Result<Cell, String> {
+        let first = Self::attempt(program, args, memory);
         // a program in a folder that no container may read
         #[cfg(windows)]
         if first.is_err() && windows::open_program(program).is_ok() {
-            return Self::attempt(program, args);
+            return Self::attempt(program, args, memory);
         }
         first
     }
 
-    fn attempt(program: &Path, args: &[&str]) -> Result<Cell, String> {
+    fn attempt(program: &Path, args: &[&str], memory: u64) -> Result<Cell, String> {
         let failed = |e: io::Error| format!("its process could not be started: {e}");
         let (theirs, to) = io::pipe().map_err(failed)?;
         let (from, answers) = io::pipe().map_err(failed)?;
-        let process = system::start(program, args, theirs, answers).map_err(failed)?;
+        let process = system::start(program, args, memory, theirs, answers).map_err(failed)?;
         let mut cell = Cell {
             process,
             to: Some(to),
@@ -178,8 +180,8 @@ fn ready(from: &mut impl Read) -> Result<(), String> {
 /// In the process that was started: gives up files, the network and other
 /// programs for good, for all threads, and tells the one that waits for it.
 /// What is open or loaded already stays usable.
-pub fn shut() -> Result<(), String> {
-    let done = system::shut();
+pub fn shut(memory: u64) -> Result<(), String> {
+    let done = system::shut(memory);
     let mut out = io::stdout().lock();
     let told = match &done {
         Ok(()) => out.write_all(READY),

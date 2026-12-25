@@ -93,6 +93,14 @@ pub fn unload_all() {
     }
 }
 
+/// The code of one extension, which was updated or removed.
+pub fn unload(id: &str) {
+    host().unload(id);
+    for (_, h) in HOSTS.lock().unwrap_or_else(|e| e.into_inner()).iter() {
+        h.unload(id);
+    }
+}
+
 /// The folder an extension writes to, for what runs on `server`.
 pub fn work_dir(server: Option<&Server>, info: &ExtensionInfo) -> Result<PathBuf, String> {
     Ok(match server {

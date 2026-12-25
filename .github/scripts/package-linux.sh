@@ -3,7 +3,7 @@
 # launcher entry, its icons and install.sh), an .AppImage (one file that runs
 # without unpacking) and a .deb, each with a .sha256 beside it.
 #
-#   cargo build --release -p notepadex
+#   cargo build --release -p notepadex -p nex-profile
 #   .github/scripts/package-linux.sh <version> [binary]
 #
 # Writes dist/NotepadEX-<version>-linux-x64.tar.gz, the same .AppImage and
@@ -21,6 +21,16 @@ if [ ! -x "$program" ]; then
   exit 1
 fi
 mkdir -p dist
+
+# Without its symbols the program is much smaller. The names of its functions
+# go behind it in a small table, for the reports of freezes. Without that a
+# report has only addresses.
+mkdir -p target/packaged
+cp "$program" target/packaged/notepadex
+strip target/packaged/notepadex
+target/release/nex-names "$program" target/packaged/notepadex ||
+  echo "::warning::The reports of freezes will not say where the program hung."
+program=target/packaged/notepadex
 
 # ----- portable .tar.gz -----------------------------------------------------
 name="NotepadEX-$version-linux-x64"

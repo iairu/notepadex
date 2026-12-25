@@ -28,6 +28,8 @@
 #[cfg(not(target_arch = "wasm32"))]
 pub mod guard;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod limit;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod list;
 pub mod msgs;
 pub mod panels;
@@ -38,6 +40,8 @@ mod wire;
 
 #[cfg(windows)]
 pub mod apart;
+#[cfg(any(windows, test))]
+mod door;
 #[cfg(windows)]
 mod host;
 #[cfg(windows)]

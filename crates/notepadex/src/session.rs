@@ -1276,6 +1276,8 @@ fn store_open(app: &mut App) -> Option<bool> {
 /// The session as it is now, with the documents that wait for an answer.
 #[cfg(not(target_arch = "wasm32"))]
 fn unwritten(app: &App) -> crate::platform::Unwritten {
+    #[cfg(test)]
+    crate::uitest::stores(app);
     let mut frozen = Vec::new();
     let mut session = snapshot_with(app, |doc| {
         frozen.push(((doc.lineage(), doc.revision()), doc.frozen_text()));

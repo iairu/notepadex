@@ -7,6 +7,10 @@
 //! this computer's settings folder, never in a synced one. So are the sites
 //! a program is limited to; [`crate::connections`] shows where they connect.
 //!
+//! Notepad++ plugins that are new are limited too, on Windows. Which those
+//! are is decided when one is first loaded ([`crate::npp::limit`]). A choice
+//! about one counts from the next start of NotepadEX on.
+//!
 //! A project's own code, terminals and notebooks have a fence of their own
 //! (crate::restricted). Not fenced in: programs on servers, in WSL and in
 //! dev containers.
@@ -25,7 +29,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
     (!crate::platform::IS_WEB)
         .then(|| {
             (
-                "Program Access: What Agents and Servers May Open".to_string(),
+                "Program Access: What Agents, Servers and Plugins May Open".to_string(),
                 CMD_ACCESS,
             )
         })
@@ -50,6 +54,32 @@ pub struct Access {
     failed: Option<String>,
     /// The sites of limited programs as they are being typed.
     typed: std::collections::BTreeMap<String, String>,
+    /// The Notepad++ plugins, looked for as the window opens.
+    pub plugins: Option<Vec<Plugin>>,
+}
+
+/// A Notepad++ plugin in the window.
+#[derive(Clone, Debug)]
+pub struct Plugin {
+    pub name: String,
+    /// It runs inside NotepadEX, where nothing can limit it.
+    pub inside: bool,
+}
+
+#[cfg(windows)]
+fn plugins() -> Vec<Plugin> {
+    let all = crate::npp::installed().into_iter();
+    all.map(|dll| Plugin {
+        name: crate::npp::limit::id(&dll),
+        inside: !crate::npp::runs_apart(&dll),
+    })
+    .collect()
+}
+
+/// (Only Windows runs them.)
+#[cfg(not(any(windows, target_arch = "wasm32")))]
+fn plugins() -> Vec<Plugin> {
+    Vec::new()
 }
 
 fn file() -> PathBuf {
@@ -174,9 +204,14 @@ fn apply(app: &mut App, ctx: &egui::Context, settings: Settings) {
     if before == settings {
         return;
     }
-    // which sites they are counts at once, without a new start
+    // which sites they are counts at once, without a new start, and
+    // plugins do not start again
+    let plugin = |k: &str| k.starts_with(&key(Kind::Plugin, ""));
     let but_sites = |s: &Settings| {
         let mut s = s.clone();
+        s.fenced.remove(&Kind::Plugin);
+        s.outside.retain(|k| !plugin(k));
+        s.sites.retain(|k, _| !plugin(k));
         s.sites.values_mut().for_each(Vec::clear);
         s
     };
@@ -232,6 +267,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let mut add = false;
     let access = &mut app.fence;
     let mut connections = false;
+    let plugins = access.plugins.get_or_insert_with(plugins).clone();
     crate::os_window::simple(
         ctx,
         "program-access",
@@ -241,12 +277,13 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         |ui| {
             #[cfg(windows)]
             account(ui, access);
-            add = contents(ui, &mut s, &mut access.typed, &mut connections);
+            add = contents(ui, &mut s, &plugins, &mut access.typed, &mut connections);
         },
     );
     app.fence.open = open;
     if !open {
         app.fence.typed.clear();
+        app.fence.plugins = None;
     }
     if connections {
         crate::connections::run(app, ctx);
@@ -271,18 +308,21 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 #[cfg(target_arch = "wasm32")]
 pub fn frame(_: &mut App, _: &egui::Context) {}
 
+/// Keeps the choices; whether they are in the file.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn keep(app: &mut App, ctx: &egui::Context, s: Settings) {
+pub fn keep(app: &mut App, ctx: &egui::Context, s: Settings) -> bool {
     let path = file();
     let written = path
         .parent()
         .map_or(Ok(()), std::fs::create_dir_all)
         .and_then(|_| nex_core::safe_write::write(path.clone(), to_text(&s)));
+    let kept = written.is_ok();
     if let Err(e) = written {
         app.notify(ctx, format!("{}: {e}", path.display()));
     }
     app.fence.modified = modified();
     apply(app, ctx, s);
+    kept
 }
 
 /// Set Up and Remove, for the account that Windows needs.
@@ -292,7 +332,7 @@ fn account(ui: &mut egui::Ui, access: &mut Access) {
     if there {
         ui.label("The programs run as a Windows user of their own.");
     } else {
-        ui.label("External agents, MCP servers and language servers may open all your files now. To limit them to the project, NotepadEX adds a Windows user that they run as. Windows asks for an administrator once.");
+        ui.label("External agents, MCP servers and language servers may open all your files now. To limit them to the project, NotepadEX adds a Windows user that they run as. Windows asks for an administrator once. Notepad++ plugins that you install after that are limited too.");
     }
     ui.add_space(6.0);
     let button = if there { "Remove..." } else { "Set Up..." };
@@ -378,6 +418,7 @@ pub fn sites(ui: &mut egui::Ui, name: &str, list: &mut Vec<String>, typed: &mut 
 fn contents(
     ui: &mut egui::Ui,
     s: &mut Settings,
+    plugins: &[Plugin],
     typed: &mut std::collections::BTreeMap<String, String>,
     connections: &mut bool,
 ) -> bool {
@@ -397,7 +438,14 @@ fn contents(
         (Kind::Agent, "Limit external agents to the project"),
         (Kind::Mcp, "Limit MCP servers to the project"),
         (Kind::Server, "Limit language servers to the project"),
+        (
+            Kind::Plugin,
+            "Limit Notepad++ plugins to the workspace and their own files",
+        ),
     ] {
+        if kind == Kind::Plugin && !cfg!(windows) && plugins.is_empty() {
+            continue;
+        }
         let mut on = s.fenced.contains(&kind);
         if ui.checkbox(&mut on, label).changed() {
             if on {
@@ -412,6 +460,7 @@ fn contents(
     ui.strong("Programs");
     let mut programs: Vec<(String, String, Kind)> = nex_fence::seen()
         .into_iter()
+        .filter(|p| p.kind != Kind::Plugin)
         .map(|p| (key(p.kind, &p.id), p.name, p.kind))
         .collect();
     // those let out before that did not run yet
@@ -419,7 +468,8 @@ fn contents(
         if programs.iter().any(|p| p.0 == *k) {
             continue;
         }
-        let kind = Kind::ALL.into_iter().find(|t| {
+        let mut kinds = Kind::ALL.into_iter().filter(|t| *t != Kind::Plugin);
+        let kind = kinds.find(|t| {
             k.strip_prefix(t.key())
                 .is_some_and(|rest| rest.starts_with(':'))
         });
@@ -428,10 +478,22 @@ fn contents(
             programs.push((k.clone(), name, kind));
         }
     }
+    // plugins are listed when they are installed
+    programs.extend(plugins.iter().map(|p| {
+        let k = key(Kind::Plugin, &p.name);
+        (k, p.name.clone(), Kind::Plugin)
+    }));
+    let inside = |k: &str| {
+        let name = k.strip_prefix(&key(Kind::Plugin, "")).unwrap_or_default();
+        plugins.iter().any(|p| p.inside && p.name == name)
+    };
     if programs.is_empty() {
         ui.weak("Programs are listed here once they have run.");
     } else {
         ui.weak("Clear the box of a program that needs all your files. It may connect to any site then, too.");
+    }
+    if !plugins.is_empty() {
+        ui.weak("What you choose for a plugin counts when NotepadEX starts again.");
     }
     let can_limit = nex_fence::sites_support();
     if let Err(why) = &can_limit {
@@ -446,15 +508,21 @@ fn contents(
                     Kind::Agent => "agent",
                     Kind::Mcp => "MCP server",
                     Kind::Server => "language server",
+                    Kind::Plugin if inside(k) => "plugin, runs inside NotepadEX",
+                    Kind::Plugin => "plugin",
                     Kind::Code => "project",
                 };
-                let mut on = s.fenced.contains(kind) && !s.outside.contains(k);
+                let can = s.fenced.contains(kind) && !inside(k);
+                let mut on = can && !s.outside.contains(k);
                 let was_on = on;
                 ui.horizontal(|ui| {
-                    let tick = ui.add_enabled(
-                        s.fenced.contains(kind),
-                        egui::Checkbox::new(&mut on, format!("{name} ({what})")),
-                    );
+                    let tick = ui
+                        .add_enabled(can, egui::Checkbox::new(&mut on, format!("{name} ({what})")));
+                    let tick = if inside(k) {
+                        tick.on_disabled_hover_text("Nothing can limit it there. Choose Run Separately in Plugins Admin > Installed first.")
+                    } else {
+                        tick
+                    };
                     if tick.changed() {
                         if on {
                             s.outside.remove(k);
@@ -535,7 +603,7 @@ mod tests {
     #[test]
     fn choices_are_kept() {
         let mut s = parse("");
-        assert_eq!(s.fenced.len(), if DEFAULT { 3 } else { 0 });
+        assert_eq!(s.fenced.len(), if DEFAULT { 4 } else { 0 });
         s.fenced.remove(&Kind::Mcp);
         s.outside.insert(key(Kind::Agent, "claude-code"));
         s.folders.push(Folder {

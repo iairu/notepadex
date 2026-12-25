@@ -6,7 +6,9 @@
 //! not written again, and a damaged file costs one document. A text file is
 //! never changed: a changed text gets a new file, then the JSON that names it
 //! replaces the old one, and only then are the files nothing names any more
-//! removed. A crash at any point leaves a JSON whose texts are all there.
+//! removed. Each of these steps is flushed to the disk before the next one
+//! begins. A crash or a power cut at any point leaves a JSON whose texts are
+//! all there.
 //! Earlier versions had the texts in the JSON; such a session is read as it
 //! is, and its texts get their files when it is stored next.
 //!
@@ -402,7 +404,8 @@ impl Store {
                 f.write_all(session.to_json_with(text_files).as_bytes())?;
                 f.sync_all()
             })
-            .and_then(|()| fs::rename(&tmp, self.file(&session.id)));
+            .and_then(|()| fs::rename(&tmp, self.file(&session.id)))
+            .map(|()| flush_name(&self.file(&session.id)));
         if written.is_err() {
             // a full disk: the half of it gives its room back
             let _ = fs::remove_file(&tmp);
@@ -590,6 +593,21 @@ fn create_private(path: &Path) -> io::Result<File> {
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
     options.open(path)
+}
+
+/// Waits until the disk has the new name of a file: else a power cut brings
+/// the old session back, whose texts are removed next. (As in nex-core's
+/// `safe_write`.)
+fn flush_name(path: &Path) {
+    // the folder has the names of its files
+    #[cfg(unix)]
+    let flushed = path.parent().and_then(|dir| File::open(dir).ok());
+    // NTFS has them in its journal, which is flushed with any file
+    #[cfg(not(unix))]
+    let flushed = OpenOptions::new().write(true).open(path).ok();
+    if let Some(f) = flushed {
+        let _ = f.sync_all();
+    }
 }
 
 fn create_private_dir(path: &Path) -> io::Result<()> {
