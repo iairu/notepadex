@@ -340,7 +340,7 @@ impl Store {
         self.get(id).is_some()
     }
 
-    fn enabled(&self) -> impl Iterator<Item = &Extension> {
+    pub fn enabled(&self) -> impl Iterator<Item = &Extension> {
         self.extensions.iter().filter(|e| e.enabled)
     }
 
@@ -505,16 +505,6 @@ impl Store {
             .filter_map(|l| l.match_len(&name).map(|n| (n, l)))
             .max_by_key(|(n, _)| *n)
             .map(|(_, l)| l)
-    }
-
-    /// The snippets for a language (by name, any case), including those for
-    /// every language.
-    pub fn snippets_for(&self, language: Option<&str>) -> Vec<&Snippet> {
-        let language = language.map(str::to_lowercase);
-        self.enabled()
-            .flat_map(|e| e.snippets.iter())
-            .filter(|s| s.language.is_none() || s.language == language)
-            .collect()
     }
 
     /// The language servers declared by enabled extensions, with their

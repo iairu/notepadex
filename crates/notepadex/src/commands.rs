@@ -210,6 +210,10 @@ impl App {
             self.bar.window.open = true;
             return;
         }
+        if crate::snippets::handles(id) {
+            crate::snippets::run(self, id);
+            return;
+        }
         // Undo, Copy, Save... on the other side of a comparison
         if crate::compare::run_beside(self, ctx, id) {
             return;

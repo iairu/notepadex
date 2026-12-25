@@ -161,7 +161,7 @@ impl Roots {
 /// What the settings folder has that is of the computer, not of the user:
 /// downloads, caches, locks, the link to the cloud (each device has its own),
 /// what was trusted here, and tools found here.
-const NOT_CARRIED: [&str; 31] = [
+const NOT_CARRIED: [&str; 33] = [
     "ai-models",
     "before-restore",
     "cloud",
@@ -177,8 +177,10 @@ const NOT_CARRIED: [&str; 31] = [
     "instance.lock",
     "keys",
     "lsp-servers",
+    "notification-icon.png",
     "ocr",
     "python-envs.json",
+    "reminders.json",
     "replacements",
     "restoring",
     "saves",
@@ -220,7 +222,7 @@ const NOTES: [&str; 3] = ["notes", "scratchpad.md", "templates"];
 
 /// The names NotepadEX gives in a settings folder, for one that may have
 /// other files too ([`Roots::own`]).
-const KNOWN: [&str; 61] = [
+const KNOWN: [&str; 62] = [
     "agent.json",
     "agentThreads",
     "aiCompletion.json",
@@ -268,6 +270,7 @@ const KNOWN: [&str; 61] = [
     "sftpServers.json",
     "shortcuts.xml",
     "skills",
+    "snippets.json",
     "spellcheck.json",
     "startup.lua",
     "stylers.xml",

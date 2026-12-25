@@ -47,7 +47,7 @@ fn kind_of(name: &str) -> Option<Kind> {
     Some(match file {
         "config.xml" | "shortcuts.xml" => Kind::Xml,
         "stylers.xml" | "stylersDark.xml" | "themes/DarkModeDefault.xml" => Kind::Styles,
-        "profile.json" => Kind::Json,
+        "profile.json" | "snippets.json" => Kind::Json,
         "settings.json" => Kind::UserJson,
         _ => return None,
     })

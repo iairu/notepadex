@@ -185,6 +185,8 @@ pub struct Scope {
     /// Folders of notes besides them, and the file new tasks go to.
     pub extra: Vec<PathBuf>,
     pub marks: Vec<String>,
+    /// Only the notes, which have the tasks, and not the source files.
+    pub notes_only: bool,
 }
 
 fn stamp(path: &Path) -> Option<Stamp> {
@@ -224,7 +226,7 @@ pub fn scan(scope: &Scope, old: &Index) -> Index {
         }
         let note = crate::wiki::is_note_path(&path);
         let name = file_name(&path);
-        if !note && comments::syntax_of(&name).is_none() {
+        if !note && (scope.notes_only || comments::syntax_of(&name).is_none()) {
             continue;
         }
         let Some(st) = stamp(&path) else {
@@ -464,6 +466,7 @@ mod tests {
             folders: vec![dir.clone()],
             extra: vec![dir.join("a.md")],
             marks: marks(),
+            notes_only: false,
         };
         let first = scan(&scope, &Index::default());
         let rels: Vec<&str> = first.files.iter().map(|f| f.source.rel.as_str()).collect();

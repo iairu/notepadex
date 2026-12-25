@@ -183,6 +183,7 @@ mod note_props;
 mod note_query;
 mod notes;
 mod notes_graph;
+mod notices;
 mod npp;
 mod ocr;
 #[cfg(not(target_arch = "wasm32"))]
@@ -240,6 +241,7 @@ mod shortcuts;
 mod shown_as;
 #[cfg(not(target_arch = "wasm32"))]
 mod sleep;
+mod snippets;
 mod spell;
 #[cfg(not(target_arch = "wasm32"))]
 mod ssh_trust;

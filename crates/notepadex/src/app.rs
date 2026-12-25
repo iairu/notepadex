@@ -526,6 +526,8 @@ pub struct App {
     pub file_prefs: crate::file_prefs::State,
     /// Documents closed without saving that can come back.
     pub closed_unsaved: crate::closed_unsaved::State,
+    /// Settings > Snippets (crate::snippets).
+    pub snippets: crate::snippets::Snippets,
     /// `config.xml`: Preferences and View toggles kept between launches.
     pub config: crate::config::Config,
     /// Notepad++ plugins (DLLs, Windows only).
@@ -779,6 +781,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     for (label, id) in crate::toolbar::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    for (label, id) in crate::snippets::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1577,6 +1585,7 @@ impl App {
             print_ui: Default::default(),
             file_prefs: Default::default(),
             closed_unsaved: Default::default(),
+            snippets: Default::default(),
             config: Default::default(),
             npp: Default::default(),
             nexplugins: Default::default(),
@@ -2715,14 +2724,17 @@ impl App {
                             // the open documents.
                             ui.separator();
                             crate::profiles::menu(self, ui, clicked);
-                            let id = crate::toolbar::CMD_CUSTOMIZE;
-                            let title = format!("{}...", crate::toolbar::TITLE);
-                            let mut button = egui::Button::new(title);
-                            if let Some(s) = self.shortcut_text(id) {
-                                button = button.shortcut_text(s);
-                            }
-                            if ui.add(button).clicked() {
-                                *clicked = Some(id);
+                            for (id, title) in [
+                                (crate::toolbar::CMD_CUSTOMIZE, crate::toolbar::TITLE),
+                                (crate::snippets::CMD_WINDOW, crate::snippets::TITLE),
+                            ] {
+                                let mut button = egui::Button::new(format!("{title}..."));
+                                if let Some(s) = self.shortcut_text(id) {
+                                    button = button.shortcut_text(s);
+                                }
+                                if ui.add(button).clicked() {
+                                    *clicked = Some(id);
+                                }
                             }
                             if ui.button(crate::cloud::CLOUD_SYNC_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SYNC);
@@ -4426,6 +4438,7 @@ impl eframe::App for App {
         crate::safe_start::frame(ctx);
         crate::npp::ui_begin();
         crate::crash::part("tray", || crate::tray::poll(self, ctx));
+        crate::crash::part("reminders", || crate::todo::reminders::poll(self, ctx));
         crate::npp::ui_end();
     }
 
@@ -4450,6 +4463,7 @@ impl eframe::App for App {
         crate::note_audio::on_exit(self);
         crate::saving::wait_all(self);
         crate::closed_unsaved::on_exit(self);
+        crate::snippets::on_exit(self);
         crate::huge_view::kept::on_exit(self);
         crate::scripts::shutdown(self);
         crate::collab::exit(self);
@@ -5264,6 +5278,7 @@ impl App {
         // Preferences > Indentation, Auto-Completion and Delimiter for the
         // document's language
         crate::lang_prefs::editor_settings(self, doc_index, language, &mut settings);
+        crate::snippets::prepare(self, index, doc_index, language);
         // Preferences > Performance: no rainbow brackets in a large file
         settings.rainbow &= large.is_none();
         // Smart Highlighting (also in the other view, when asked) and
@@ -5516,6 +5531,7 @@ impl App {
         part("scripts", || crate::scripts::frame(self, &ctx));
         part("http_client", || crate::http_client::frame(self, &ctx));
         part("closed_unsaved", || crate::closed_unsaved::frame(self));
+        part("snippets", || crate::snippets::frame(self, &ctx));
         part("file_finder", || crate::file_finder::frame(self, &ctx));
         part("notes", || crate::notes::frame(self, &ctx));
         part("wrap_column", || crate::wrap_column::frame(self, &ctx));
