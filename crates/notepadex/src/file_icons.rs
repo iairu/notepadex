@@ -138,7 +138,6 @@ fn bitmap(data: &[u8], px: u32) -> Option<egui::ColorImage> {
 
 /// Draws an icon file (SVG, or a picture) into a square image of `px` pixels.
 pub fn rasterize(file: &Path, px: u32) -> Option<egui::ColorImage> {
-    use resvg::tiny_skia;
     if let Some(svg) = nex_ext::material::icon(file) {
         return draw_svg(svg, px);
     }
@@ -151,6 +150,7 @@ pub fn rasterize(file: &Path, px: u32) -> Option<egui::ColorImage> {
 }
 
 fn draw_svg(data: &[u8], px: u32) -> Option<egui::ColorImage> {
+    use resvg::tiny_skia;
     let tree = crate::md_images::parse_svg(data).ok()?;
     let mut pixmap = tiny_skia::Pixmap::new(px, px)?;
     let size = tree.size();
