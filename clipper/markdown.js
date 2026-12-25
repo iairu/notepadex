@@ -172,7 +172,7 @@
       if (!href) return text;
       if (!text) return "";
       const title = a.getAttribute("title");
-      const t = title ? ` "${title.replace(/"/g, '\\"')}"` : "";
+      const t = title ? ` "${title.replace(/[\\"]/g, "\\$&")}"` : "";
       return `[${text}](${linkTarget(href)}${t})`;
     }
 
@@ -296,7 +296,9 @@
     cell(td) {
       return this.finish(this.inline(td))
         .replace(/\s*\n\s*/g, "<br>")
-        .replace(/\|/g, "\\|");
+        // a "|" would end the cell. In `code` a backslash before it is not
+        // escaped yet and would undo the one put here.
+        .replace(/(\\*)\|/g, (_, slashes) => `${slashes}${slashes.length % 2 ? "\\" : ""}\\|`);
     }
 
     table(el) {

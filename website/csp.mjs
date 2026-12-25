@@ -47,8 +47,8 @@ const CHARSET = '<meta charset="utf-8">';
 export function withPolicy(html, app = false) {
   if (!html.includes(CHARSET)) throw new Error("csp.mjs: the page has no " + CHARSET);
   const hashes = new Set();
-  for (const [, attributes, code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)) {
-    if (/\bsrc=|application\/ld\+json/.test(attributes)) continue;
+  for (const [, attributes, code] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi)) {
+    if (/\bsrc=|application\/ld\+json/i.test(attributes)) continue;
     hashes.add(`'sha256-${createHash("sha256").update(code).digest("base64")}'`);
   }
   const rules = { ...(app ? APP : SITE) };
