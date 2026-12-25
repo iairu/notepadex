@@ -290,7 +290,7 @@ mod zen;
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
-    // the process that reads pictures and PDFs: shut in before anything else
+    // the process that reads pictures, PDFs and Office files: shut in before anything else
     if let Some(code) = apart::run_if_asked() {
         std::process::exit(code);
     }
@@ -437,6 +437,7 @@ fn main() -> eframe::Result {
             Ok(app)
         }),
     );
+    freeze::over();
     if result.is_ok() {
         safe_start::over();
     }

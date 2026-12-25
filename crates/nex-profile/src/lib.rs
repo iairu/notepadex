@@ -13,7 +13,11 @@
 //! [`read`] reads what they write, and the files of other profilers. The
 //! result is a [`Profile`]: the functions, who called whom, and the time
 //! of each line.
+//!
+//! [`stack`] looks at a thread of the program itself, one that hangs, and
+//! [`names`] knows the functions of a program without debug information.
 
+pub mod names;
 mod native;
 mod own;
 mod paths;
@@ -21,6 +25,7 @@ pub mod profile;
 pub mod read;
 mod record;
 mod sourcemap;
+pub mod stack;
 
 pub use profile::{Clock, Func, LineTime, Lines, Node, Profile, Raw, Tree};
 pub use read::open;

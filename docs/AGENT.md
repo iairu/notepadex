@@ -149,6 +149,22 @@ What it does not do:
 - An agent's sign-in in a terminal runs outside the fence. If another sign-in cannot open the browser, sign in with the agent's own command in a terminal.
 - Terminals and notebooks are not fenced in (tasks, tests, formatters and the debugger have [Restricted Mode](TESTS.md#restricted-mode)), nor are programs on servers, in WSL and in dev containers.
 
+### Notepad++ plugins
+
+On Windows the fence also holds Notepad++ plugins that run in a process of their own. It is off for the plugins that were there when limits came, and for those first loaded before **Set Up** was pressed. A plugin that is new after that is limited, unless `NEEDS_MORE` in `crates/notepadex/src/npp/limit.rs` names it. The names of the plugins met so far are in `plugins/.notepadex-met` of this computer's settings folder. Tick or clear a plugin's box in File > Program Access and start NotepadEX again.
+
+A limited plugin opens:
+
+- the folders of the workspace, as they were when NotepadEX started (for changing too)
+- the `plugins` folder (read only) and its `Config` folder, which all plugins share
+- NotepadEX's program folder, the system, temporary files and the folders allowed in Program Access
+
+It gets no keys or passwords from the environment. NotepadEX opens and saves files for plugins (`NPPM_DOOPEN`, `NPPM_LOADSESSION`, `NPPM_SAVECURRENTFILEAS` and the session messages), so for a limited one it asks you first when the file is outside of these folders and not open already.
+
+With **Only these sites**, the proxy described below is also given to WinINet, through a small proxy in the plugin's process that adds the password. Plugins with libcurl use the variables. Others, WinHTTP among them, cannot connect.
+
+What it does not do: a plugin runs on your desktop, has the text of every open document, and can send keys and menu commands to NotepadEX. So the fence is no wall for one that is made to do harm. While NotepadEX runs as administrator a limited plugin does not start, because Windows keeps windows of programs with fewer rights apart. Other plugins run as before.
+
 ## Where programs may connect
 
 In File > Program Access, each program has a list beside it: **Any site**, or **Only these sites** with one site on each line:

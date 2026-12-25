@@ -10,6 +10,26 @@
 use super::msgs::*;
 use super::sci::{bytes_at, c_str, CharacterRange, TextRange, TextToFind};
 
+/// The questions besides the messages that are passed on.
+pub mod ask {
+    /// A message to the main window: its number and what [`super::pack`] made.
+    pub const NPP: isize = 0;
+    /// One to a Scintilla window: the view first.
+    pub const SCI: isize = 1;
+    /// The text of a view, if it is not the one the plugin has.
+    pub const TEXT: isize = 2;
+    pub const DOCK: isize = 3;
+    pub const TOOLBAR: isize = 4;
+    pub const NEW_VIEW: isize = 5;
+    pub const SESSION_FILES: isize = 6;
+    pub const SAVE_SESSION: isize = 7;
+    /// A menu command (`WM_COMMAND`).
+    pub const COMMAND: isize = 8;
+    /// The plugin does something that only works inside NotepadEX. With the
+    /// name of the plugin it has a message for (`NPPM_MSGTOPLUGIN`), or none.
+    pub const NEEDS_INSIDE: isize = 9;
+}
+
 // ----- bytes ------------------------------------------------------------------
 
 /// Numbers and byte strings, one after the other.

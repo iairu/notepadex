@@ -29,6 +29,10 @@ if [ ! -f "$release/notepadex.exe" ]; then
   echo "error: no notepadex.exe in $release" >&2
   exit 1
 fi
+# The names of its functions, for the reports of freezes. The installer takes
+# the same file afterwards. Without them a report has only addresses.
+"$release/nex-names.exe" "$release/notepadex.exe" ||
+  echo "::warning::The reports of freezes will not say where the program hung."
 cp "$release/notepadex.exe" "$stage/"
 # `notepadex`, and `nex` for short, for cmd, PowerShell and WSL shells (bin/ on PATH)
 mkdir -p "$stage/bin"

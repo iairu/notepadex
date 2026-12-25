@@ -1224,7 +1224,7 @@ impl Snapshot {
         if let Some(stamp) = stamp_of(&temp) {
             ready(stamp);
         }
-        match std::fs::rename(&temp, &path) {
+        match crate::safe_write::rename(&temp, &path) {
             Ok(()) => Ok(Saved::Done),
             Err(e) if path.exists() => {
                 log_rename(&e);
@@ -2000,7 +2000,7 @@ impl HugeDoc {
         drop(self);
         // a search that is being cancelled may hold the file for a moment
         let mut tries = 0;
-        while let Err(e) = std::fs::rename(temp, path) {
+        while let Err(e) = crate::safe_write::rename(temp, path) {
             tries += 1;
             if tries == 20 {
                 return Err(io::Error::new(

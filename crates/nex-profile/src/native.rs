@@ -4,7 +4,8 @@ pub mod perf;
 #[cfg(any(target_os = "macos", test))]
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub mod sample;
-mod symbols;
+pub mod symbols;
+pub mod unwind;
 #[cfg(windows)]
 pub mod windows;
 

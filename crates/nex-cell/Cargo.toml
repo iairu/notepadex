@@ -1,6 +1,6 @@
 [package]
 name = "nex-cell"
-description = "A process without files and without a network, in which NotepadEX reads pictures and PDFs"
+description = "A process without files and without a network, in which NotepadEX reads pictures, PDFs and Office files"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

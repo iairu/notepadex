@@ -20,6 +20,16 @@ fn journal<R>(f: impl FnOnce(&mut Journal) -> R) -> R {
     JOURNAL.with(|j| f(j.borrow_mut().as_mut().expect("a journal")))
 }
 
+/// The next start may have the documents as they are now, in the middle of a
+/// frame: the end can come before that is over.
+pub fn stores(app: &crate::app::App) {
+    JOURNAL.with(|j| {
+        if let Some(j) = j.borrow_mut().as_mut() {
+            j.look(app);
+        }
+    });
+}
+
 fn journal_file(dir: &Path, life: usize) -> PathBuf {
     dir.join(format!("documents-{life}.jsonl"))
 }
@@ -61,6 +71,10 @@ pub fn run() {
     let (seed, life) = (number(super::SEED), number(super::LIFE) as usize);
     let steps = std::env::var_os(super::PLAY).map(|file| trace::read(Path::new(&file), life));
 
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    if let Some(record) = std::env::var_os(super::RECORD) {
+        super::disk::record(Path::new(&record), &dir.join("home"));
+    }
     let mut ui = start(life);
     let old = life
         .checked_sub(1)

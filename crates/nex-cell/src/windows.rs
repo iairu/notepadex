@@ -65,7 +65,9 @@ fn container() -> io::Result<PSID> {
     let sid = SID.get_or_init(|| {
         let mut sid: PSID = null_mut();
         let name = wide(OsStr::new(NAME));
-        let about = wide(OsStr::new("Reads pictures and PDFs for NotepadEX"));
+        let about = wide(OsStr::new(
+            "Reads pictures, PDFs and Office files for NotepadEX",
+        ));
         // SAFETY: the texts are C strings, there are no capabilities, and
         // Windows allocates the identity.
         let r = unsafe {
@@ -163,7 +165,7 @@ impl Drop for Attributes {
     }
 }
 
-fn job() -> io::Result<OwnedHandle> {
+fn job(memory: u64) -> io::Result<OwnedHandle> {
     // SAFETY: plain calls; the structures are zeroed as documented and have
     // the sizes told.
     unsafe {
@@ -178,7 +180,7 @@ fn job() -> io::Result<OwnedHandle> {
             | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
             | JOB_OBJECT_LIMIT_PROCESS_MEMORY;
         limits.BasicLimitInformation.ActiveProcessLimit = 1;
-        limits.ProcessMemoryLimit = usize::try_from(crate::MEMORY).unwrap_or(usize::MAX);
+        limits.ProcessMemoryLimit = usize::try_from(memory).unwrap_or(usize::MAX);
         check(SetInformationJobObject(
             job.as_raw_handle(),
             JobObjectExtendedLimitInformation,
@@ -223,6 +225,7 @@ fn block(mut variables: Vec<(OsString, OsString)>) -> Vec<u16> {
 pub fn start(
     program: &Path,
     args: &[&str],
+    memory: u64,
     input: PipeReader,
     output: PipeWriter,
 ) -> io::Result<Process> {
@@ -241,7 +244,7 @@ pub fn start(
         CapabilityCount: 0,
         Reserved: 0,
     }];
-    let job = job()?;
+    let job = job(memory)?;
     let mut attributes = Attributes::new(2)?;
     attributes.set(PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES, &capabilities)?;
     // these and no others of this process
@@ -365,8 +368,9 @@ fn let_in(program: &Path) -> io::Result<()> {
     }
 }
 
-/// The process is in the container from the start: this makes sure of it.
-pub fn shut() -> Result<(), String> {
+/// The process is in the container from the start, and its job limits the
+/// memory: this makes sure of the container.
+pub fn shut(_memory: u64) -> Result<(), String> {
     // SAFETY: the token is open for the second call, which gets the size of
     // a number.
     unsafe {
