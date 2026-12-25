@@ -594,7 +594,7 @@ pub(crate) fn open_settings(app: &mut App) {
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        let _ = std::fs::write(&path, crate::ext_host::SETTINGS_TEMPLATE);
+        let _ = nex_core::safe_write::write(&path, crate::ext_host::SETTINGS_TEMPLATE);
     }
     app.open_path(&path);
 }

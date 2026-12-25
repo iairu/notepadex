@@ -4617,6 +4617,8 @@ impl eframe::App for App {
         crate::cloud::wait_for(self, last_sync);
         crate::leaving::worked(self);
 
+        // what was saved last may be on its way to a server still
+        crate::sftp::on_exit(self);
         // a recording that is still made is finished
         crate::note_audio::on_exit(self);
         // the dev containers this window started (`shutdownAction`)

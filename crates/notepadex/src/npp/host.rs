@@ -1019,8 +1019,9 @@ fn reload(app: &mut App, i: usize) -> bool {
         return false;
     };
     match nex_core::Document::load(&path) {
-        Ok(doc) => {
+        Ok(mut doc) => {
             let caret = app.tabs[i].doc.sel.caret;
+            doc.goes_on_from(&app.tabs[i].doc);
             app.tabs[i].doc = doc;
             app.tabs[i].doc.set_caret(caret, false);
             let id = app.tabs[i].id;

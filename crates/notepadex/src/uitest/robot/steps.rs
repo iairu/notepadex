@@ -40,6 +40,31 @@ pub enum Step {
     SaveAs(String),
     /// Another program writes this into a file.
     Outside(String, String),
+    /// Runs a task of the project ([`tasks`]).
+    Task(String),
+    /// A task writes this into a file (on Unix).
+    TaskWrites(String, String),
+    /// Debugs the document in front with [`super::adapter`], which does what
+    /// follows from this number.
+    Debug(u64),
+    /// An entry of Run > Debug.
+    Debugger(String),
+    /// What a Notepad++ plugin does.
+    Plugin(Vec<super::plugin::Message>),
+    /// File > Open from Server, with this file.
+    OpenRemote(String),
+    /// File > Save to Server, over what is there.
+    SaveRemote(String),
+    /// Saves, and says yes when the file was changed on the server.
+    SaveOver,
+    /// Another user of the server writes this into a file.
+    OutsideRemote(String, String),
+    /// A folder of the server in the Explorer.
+    RemoteFolder,
+    /// Whether the server can be reached.
+    Reachable(bool),
+    /// Every answer of the server takes so many milliseconds.
+    Slow(u64),
     /// Undoes up to so many edits and does them again.
     UndoRedo(u32),
     Wait(f32),
@@ -59,9 +84,6 @@ pub enum Step {
 /// for something that never comes.
 const LEFT_ALONE: &[&str] = &[
     "Terminal",
-    "Run",
-    "Task",
-    "Debug",
     "Collaborat",
     "Update",
     "Install",
@@ -70,7 +92,6 @@ const LEFT_ALONE: &[&str] = &[
     "Dictat",
     "Microphone",
     "Dev Container",
-    "Server",
     "Sync",
     "Restart",
 ];
@@ -224,8 +245,23 @@ pub fn question(ui: &Ui) -> Option<egui::Rect> {
     (ui.h.ctx).memory(|m| m.area_rect(m.top_modal_layer()?.id))
 }
 
-/// The next step. May open menus to see what is in them.
-pub fn choose(ui: &mut Ui, rng: &mut Rng) -> Step {
+/// The files of a folder that can be opened, by name.
+fn files_of(dir: &std::path::Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().is_file())
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|n| !n.starts_with('.'))
+        .collect();
+    names.sort();
+    names
+}
+
+/// The next step. May open menus to see what is in them. `others` of 100
+/// steps have to do with other programs.
+pub fn choose(ui: &mut Ui, rng: &mut Rng, others: usize) -> Step {
     let seen: Vec<Seen> = ui.seen().into_iter().filter(can_be_clicked).collect();
     let question = question(ui);
     let is_asked = |s: &&Seen| match question {
@@ -238,6 +274,9 @@ pub fn choose(ui: &mut Ui, rng: &mut Rng) -> Step {
             true => key("Escape", false, false, false, 1),
             false => click(in_dialogs[rng.below(in_dialogs.len())], false),
         };
+    }
+    if rng.below(100) < others {
+        return other_programs(ui, rng);
     }
     match rng.below(100) {
         0..=27 => Step::Type(words(rng, 4)),
@@ -256,15 +295,7 @@ pub fn choose(ui: &mut Ui, rng: &mut Rng) -> Step {
         62..=63 => key("T", true, true, false, 1),
         64..=65 => Step::SaveAs(file_name(rng)),
         66..=68 => {
-            let mut names: Vec<String> = std::fs::read_dir(work_dir())
-                .into_iter()
-                .flatten()
-                .flatten()
-                .filter(|e| e.path().is_file())
-                .filter_map(|e| e.file_name().into_string().ok())
-                .filter(|n| !n.starts_with('.'))
-                .collect();
-            names.sort();
+            let names = files_of(&work_dir());
             let name = match names.is_empty() {
                 true => return Step::Wait(1.0),
                 false => pick(rng, &names).clone(),
@@ -286,11 +317,195 @@ pub fn choose(ui: &mut Ui, rng: &mut Rng) -> Step {
     }
 }
 
+// ----- tasks, the debugger, plugins and servers -----------------------------------
+
+/// The tasks of the project. What they say is the same in every shell.
+pub const TASKS: &str = r#"[
+    {"label": "Say", "command": "echo 'a.txt:1:1: error: odd'; echo 'b.md:2:1: warning: odder'"},
+    {"label": "Fail", "command": "echo 'gone.c:3:1: error: no'; exit 3"},
+    {"label": "Many", "command": "cat", "args": ["long.txt", "long.txt"]},
+    {"label": "Sleep", "command": "sleep 600", "allow_concurrent_runs": true},
+    {"label": "After", "command": "echo after", "depends_on": ["Say", "Many"], "hide": "always"},
+    {"label": "Never", "command": "echo never", "depends_on": ["Fail"], "reveal": "never"}
+]"#;
+const TASK_LABELS: &[&str] = &["Say", "Fail", "Many", "Sleep", "After", "Never"];
+
+/// What a task writes comes from here.
+const STAGED: &str = ".task-writes";
+const HALF: &str = ".task-writes-half";
+
+/// There is a server to open files from.
+fn has_server() -> bool {
+    std::env::var_os("NOTEPADEX_SSH").is_some()
+}
+
+fn is_debugging(ui: &mut Ui) -> bool {
+    crate::debugger::is_live(ui.app())
+}
+
+/// A step that needs another program, or plays one.
+fn other_programs(ui: &mut Ui, rng: &mut Rng) -> Step {
+    if is_debugging(ui) && !one_in(rng, 3) {
+        let (_, entry) = *pick(rng, crate::debugger::COMMANDS);
+        return Step::Debugger(entry.into());
+    }
+    match rng.below(20) {
+        0..=2 => Step::Task(pick(rng, TASK_LABELS).to_string()),
+        3 if cfg!(unix) => {
+            let names = files_of(&work_dir());
+            match names.is_empty() {
+                true => Step::TaskWrites(file_name(rng), lines(rng, 4)),
+                false => Step::TaskWrites(pick(rng, &names).clone(), lines(rng, 4)),
+            }
+        }
+        4..=5 => Step::Debug(rng.below(1 << 30) as u64),
+        6..=9 => Step::Plugin(super::plugin::choose(ui, rng)),
+        _ if has_server() => on_server(rng),
+        _ => Step::Plugin(super::plugin::choose(ui, rng)),
+    }
+}
+
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn on_server(rng: &mut Rng) -> Step {
+    use super::server;
+    let dir = kill::dir().unwrap_or_default();
+    if !server::is_reachable(&dir) && one_in(rng, 3) {
+        return Step::Reachable(true);
+    }
+    let names = files_of(&server::home(&dir));
+    let name = match names.is_empty() {
+        true => file_name(rng),
+        false => pick(rng, &names).clone(),
+    };
+    match rng.below(20) {
+        0..=6 => Step::OpenRemote(name),
+        7..=9 => Step::SaveRemote(match one_in(rng, 4) {
+            true => name,
+            false => file_name(rng),
+        }),
+        10 => Step::SaveOver,
+        11..=13 => Step::OutsideRemote(name, lines(rng, 4)),
+        14 => Step::RemoteFolder,
+        15..=16 => Step::Reachable(one_in(rng, 3)),
+        _ => Step::Slow(rng.below(40) as u64),
+    }
+}
+
+#[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+fn on_server(rng: &mut Rng) -> Step {
+    Step::Wait(rng.below(30) as f32 / 10.0)
+}
+
+fn run_task(ui: &mut Ui, label: &str) {
+    let ctx = ui.h.ctx.clone();
+    crate::tasks::run(ui.app(), &ctx, crate::tasks::CMD_TASK_SPAWN);
+    ui.frame();
+    ui.type_text(label);
+    ui.key(Modifiers::NONE, Key::Enter);
+}
+
+/// The document in front, or no file at all, in a debugger whose adapter
+/// makes everything up.
+fn debug(ui: &mut Ui, seed: u64) {
+    use nex_ext_host::dap::{AdapterStart, SessionStart};
+    let port = std::env::var(super::ADAPTER).ok();
+    let Some(port) = port.and_then(|p| p.parse::<u16>().ok()) else {
+        return;
+    };
+    let ctx = ui.h.ctx.clone();
+    let file = ui.app().doc().path.clone().unwrap_or_default();
+    let start = SessionStart {
+        adapter_id: "Robot".into(),
+        adapter: AdapterStart {
+            tcp: Some(("127.0.0.1".into(), port, None)),
+            ..Default::default()
+        },
+        request: "launch".into(),
+        configuration: serde_json::json!({"seed": seed, "program": file}),
+        ..Default::default()
+    };
+    crate::debugger::start_session(ui.app(), &ctx, "Robot".into(), start);
+    ui.settle();
+}
+
+/// Draws until nothing is on its way to or from a server, or for so long.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+pub fn until_sent(ui: &mut Ui, seconds: u64) -> bool {
+    let end = std::time::Instant::now() + std::time::Duration::from_secs(seconds);
+    while ui.app().sftp.conns.busy > 0 || ui.app().saves.any() {
+        if std::time::Instant::now() > end {
+            return false;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(2));
+        ui.frame();
+    }
+    true
+}
+
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn server_step(ui: &mut Ui, step: &Step) {
+    use super::server;
+    let dir = kill::dir().unwrap_or_default();
+    let url = |name: &str| {
+        let path = server::home(&dir).join(name);
+        format!("sftp://{}{}", server::NAME, path.display())
+    };
+    // yes to all that is asked from here on, until it is on the server
+    let agreed = |ui: &mut Ui, f: &mut dyn FnMut(&mut Ui)| {
+        server::may_overwrite(&dir, true);
+        for _ in 0..3 {
+            rfd::script::answer_message(rfd::MessageDialogResult::Yes);
+        }
+        f(ui);
+        until_sent(ui, 10);
+        rfd::script::forget_answers();
+        server::may_overwrite(&dir, false);
+    };
+    match step {
+        Step::OpenRemote(name) => {
+            ui.app().open_path(std::path::Path::new(&url(name)));
+            ui.settle();
+        }
+        Step::SaveRemote(name) => {
+            let ctx = ui.h.ctx.clone();
+            crate::sftp::dev_open(ui.app(), &url(""));
+            crate::sftp::run(ui.app(), &ctx, crate::sftp::CMD_SAVE);
+            until_sent(ui, 5);
+            ui.settle();
+            let of_window = |s: &Seen| s.dialog.as_deref() == Some("Save to Server (SFTP)");
+            let seen: Vec<Seen> = ui.seen().into_iter().filter(of_window).collect();
+            let field = seen
+                .iter()
+                .rfind(|s| s.role == Role::TextInput && s.enabled);
+            if let Some(field) = field {
+                ui.click_at(field.rect.center());
+                ui.key(CTRL, Key::A);
+                ui.type_text(name);
+                let button = ui.seen().into_iter().find(|s| s.label == "Save Here");
+                if let Some(button) = button.filter(|b| b.enabled) {
+                    agreed(ui, &mut |ui| ui.click_at(button.rect.center()));
+                }
+            }
+        }
+        Step::SaveOver => agreed(ui, &mut |ui| ui.key(CTRL, Key::S)),
+        Step::OutsideRemote(name, text) => server::others(&dir, name, text),
+        Step::RemoteFolder => {
+            let on = nex_core::ssh::Server::parse(server::NAME).unwrap();
+            let folder = server::home(&dir).display().to_string();
+            crate::remote::open_folder(ui.app(), &on, &folder);
+            ui.settle();
+        }
+        Step::Reachable(yes) => server::reachable(&dir, *yes),
+        Step::Slow(millis) => server::slow(&dir, *millis),
+        _ => {}
+    }
+}
+
 // ----- menus -------------------------------------------------------------------
 
 const MENUS: &[&str] = &[
     "File", "File", "Edit", "Edit", "Edit", "Search", "Search", "View", "View", "Encoding",
-    "Language", "Settings", "Tools", "Macro", "Plugins", "Window", "?",
+    "Language", "Settings", "Tools", "Macro", "Run", "Plugins", "Window", "?",
 ];
 
 fn menu_title(ui: &Ui, title: &str) -> Option<Seen> {
@@ -460,6 +675,40 @@ pub fn perform(ui: &mut Ui, step: &Step) {
             });
             ui.settle();
         }
+        Step::Task(label) => run_task(ui, label),
+        Step::TaskWrites(name, text) => {
+            kill::not_counted(|| {
+                let _ = std::fs::write(work_dir().join(STAGED), text);
+            });
+            // whole at once: the task may be stopped in the middle
+            let file = |name: &str| {
+                let path = work_dir().join(name).display().to_string();
+                crate::tasks::quote_posix(&path)
+            };
+            let (from, half, to) = (file(STAGED), file(HALF), file(name));
+            let command = format!("cp {from} {half} && mv -f {half} {to}");
+            let ctx = ui.h.ctx.clone();
+            crate::tasks::run_one_off(ui.app(), &ctx, &command, false);
+            ui.settle();
+        }
+        Step::Debug(seed) => debug(ui, *seed),
+        Step::Debugger(entry) => {
+            let known = crate::debugger::COMMANDS.iter().find(|c| c.1 == entry);
+            if let Some((id, _)) = known {
+                let ctx = ui.h.ctx.clone();
+                ui.app().run_command(&ctx, *id);
+                ui.settle();
+            }
+        }
+        Step::Plugin(messages) => super::plugin::send(ui, messages),
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        Step::OpenRemote(_)
+        | Step::SaveRemote(_)
+        | Step::SaveOver
+        | Step::OutsideRemote(..)
+        | Step::RemoteFolder
+        | Step::Reachable(_)
+        | Step::Slow(_) => server_step(ui, step),
         Step::UndoRedo(times) => {
             let mut undone = 0;
             for _ in 0..*times {
@@ -475,6 +724,8 @@ pub fn perform(ui: &mut Ui, step: &Step) {
         }
         Step::Wait(seconds) => wait(ui, *seconds),
         Step::Rest | Step::Close => {}
+        #[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+        _ => {}
         Step::KillOnDisk(n) => kill::at_disk_step(*n),
         Step::KillAfter(micros) => kill::after(*micros),
         Step::Kill => kill::now("between two steps"),

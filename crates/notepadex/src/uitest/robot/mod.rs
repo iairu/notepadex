@@ -9,6 +9,10 @@
 //! * [`journal`] writes down what the documents had, outside of the reach
 //!   of the program. What the program says is stored, and what counts as
 //!   saved, has to be there after the next start.
+//! * What other programs do comes from the robot, too: [`server`] is one to
+//!   open files from, over a stand-in for `ssh`, [`adapter`] a debug adapter,
+//!   and [`plugin`] sends what Notepad++ plugins send. Both go on when the
+//!   program is killed, as the real ones do.
 //! * [`kill`] ends the program, on Linux also at a certain write, rename or
 //!   removal of a file.
 //! * [`power`] turns some of these kills into power cuts (on Linux): what
@@ -21,13 +25,17 @@
 //! `cargo test` does a few short runs, always the same ones. docs/ROBOT.md
 //! says how to let it run for hours, and how to repeat a failure.
 
+mod adapter;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 pub mod disk;
 mod journal;
 mod kill;
 mod life;
+mod plugin;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 pub mod power;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod server;
 mod steps;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 pub mod touch;
@@ -50,6 +58,9 @@ const LIFE: &str = "NEX_ROBOT_LIFE";
 const PLAY: &str = "NEX_ROBOT_PLAY";
 /// Where it writes down what it does to files, for [`power`].
 const RECORD: &str = "NEX_ROBOT_RECORD";
+
+/// The port of the debug adapter.
+const ADAPTER: &str = "NEX_ROBOT_ADAPTER";
 
 /// How a start ended as it should: closed, or killed by the robot.
 const END: &str = "end.txt";
@@ -173,6 +184,55 @@ fn notices_what_is_lost() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// What is saved into a file of a server gets there, though NotepadEX is
+/// killed or closed right after, or in the middle of it.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+#[test]
+fn what_is_saved_gets_to_the_server() {
+    use steps::Step::*;
+    if crate::uitest::running() {
+        return;
+    }
+    let save = Key {
+        key: "S".into(),
+        ctrl: true,
+        shift: false,
+        alt: false,
+        times: 1,
+    };
+    let begin = |end: Vec<steps::Step>| {
+        let mut steps = vec![OpenRemote("there.txt".into()), Rest, Type("mine ".into())];
+        steps.extend(end);
+        steps.into_iter().map(|s| (0, s)).collect::<Trace>()
+    };
+    let ends = [
+        ("killed", begin(vec![Slow(150), save.clone(), Kill])),
+        // (the file on the server is empty then)
+        (
+            "cut",
+            begin(vec![Slow(150), save.clone(), KillAfter(200_000), Rest]),
+        ),
+        ("closed", begin(vec![Slow(150), save.clone(), Close])),
+        ("down", begin(vec![Reachable(false), save, Close])),
+    ];
+    std::thread::scope(|scope| {
+        for (name, steps) in &ends {
+            scope.spawn(move || {
+                let dir = folder().join(format!("server-{name}"));
+                if let Err(what) = run(&dir, 1, Some(steps)) {
+                    panic!("{name}: {what}\nkept in {}", dir.display());
+                }
+                let there = std::fs::read_to_string(server::home(&dir).join("there.txt"));
+                // (what is refused at once is not saved, and shown so)
+                if *name != "down" {
+                    assert!(there.unwrap().contains("mine "), "{name}");
+                }
+                let _ = std::fs::remove_dir_all(&dir);
+            });
+        }
+    });
+}
+
 fn folder() -> PathBuf {
     std::env::var_os("NEX_ROBOT_KEEP").map_or_else(
         || std::env::temp_dir().join(format!("notepadex-robot-{}", std::process::id())),
@@ -249,7 +309,8 @@ fn shorten(dir: &Path, seed: u64, mut steps: Trace, wanted: &str) {
 
 /// The files the first start opens.
 fn files(work: &Path, seed: u64) {
-    std::fs::create_dir_all(work).unwrap();
+    std::fs::create_dir_all(work.join(".zed")).unwrap();
+    std::fs::write(work.join(".zed/tasks.json"), steps::TASKS).unwrap();
     let mut rng = Rng::new(seed);
     let mut write = |name: &str, most: usize| {
         let text = steps::lines(&mut rng, most);
@@ -283,6 +344,16 @@ fn run_harmed(
     let _ = std::fs::remove_dir_all(dir);
     let home = dir.join("home");
     files(&home.join("work"), seed);
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    let _server = {
+        let server = server::Server::start(dir);
+        let mut rng = Rng::new(seed ^ 0x5e4e4);
+        for name in ["there.txt", "there.rs"] {
+            let text = steps::lines(&mut rng, 40);
+            std::fs::write(server::home(dir).join(name), text).unwrap();
+        }
+        server
+    };
     let lives = match play {
         Some(steps) => {
             trace::write(&dir.join("play.jsonl"), steps);
@@ -358,6 +429,12 @@ fn cut_power(
     Some(disk)
 }
 
+/// The port of the debug adapter, one for all runs.
+fn adapter() -> u16 {
+    static PORT: std::sync::OnceLock<u16> = std::sync::OnceLock::new();
+    *PORT.get_or_init(adapter::start)
+}
+
 /// One start of the program, until it ends.
 fn start(
     dir: &Path,
@@ -377,8 +454,11 @@ fn start(
         .env(SEED, seed.to_string())
         .env(LIFE, life.to_string())
         .env(RECORD, dir.join(format!("disk-{life}")))
+        .env(ADAPTER, adapter().to_string())
         .stdout(Stdio::from(out.try_clone().unwrap()))
         .stderr(out);
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    command.envs(server::vars(dir));
     if let Some(play) = play {
         command.env(PLAY, play);
     }

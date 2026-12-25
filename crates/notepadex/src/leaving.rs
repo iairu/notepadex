@@ -7,7 +7,8 @@
 //!    Should that fail, the window comes back ([`frame`]) and asks.
 //! 3. [`stored`]: the session is let go.
 //! 4. Plugins end and the last changes go to the cloud, until [`worked`].
-//! 5. Language servers, kernels and containers end.
+//! 5. Files on their way to a server get there (crate::sftp has a mark for
+//!    that), and language servers, kernels and containers end.
 //!
 //! NotepadEX can be started again at any time meanwhile, as a process of its
 //! own. Two locked files in `<config dir>/leaving` keep the two apart:
@@ -35,7 +36,7 @@ const SESSION: &str = "session";
 const WORK: &str = "work";
 
 /// A file that is locked while this lives.
-struct Mark {
+pub struct Mark {
     file: Option<File>,
     path: PathBuf,
 }
@@ -43,7 +44,7 @@ struct Mark {
 impl Mark {
     /// It has its name only once it is locked: nobody takes it for one that
     /// was left behind.
-    fn new(dir: &Path, kind: &str) -> Option<Mark> {
+    pub fn new(dir: &Path, kind: &str) -> Option<Mark> {
         std::fs::create_dir_all(dir).ok()?;
         let path = dir.join(format!("{}.{kind}", std::process::id()));
         let new = path.with_extension(format!("{kind}.new"));
@@ -59,6 +60,13 @@ impl Mark {
     }
 }
 
+impl Mark {
+    /// Holds it until the process has ended.
+    pub fn stays(self) {
+        std::mem::forget(self);
+    }
+}
+
 impl Drop for Mark {
     fn drop(&mut self) {
         self.file = None;
@@ -67,7 +75,7 @@ impl Drop for Mark {
 }
 
 /// Whether another process holds a mark of this kind.
-fn held(dir: &Path, kind: &str) -> bool {
+pub fn held(dir: &Path, kind: &str) -> bool {
     let own = std::process::id().to_string();
     let entries = std::fs::read_dir(dir).into_iter().flatten().flatten();
     let mut found = false;
@@ -212,8 +220,13 @@ pub fn worked(app: &mut App) {
 /// As if another process, whose window is gone, were still at work.
 #[cfg(test)]
 pub fn other_process_works() -> impl Drop {
-    let mut mark = Mark::new(&dir(), WORK).unwrap();
-    let path = mark.path.with_file_name(format!("1.{WORK}"));
+    mark_of_another(&dir(), WORK)
+}
+
+#[cfg(test)]
+pub fn mark_of_another(dir: &Path, kind: &str) -> Mark {
+    let mut mark = Mark::new(dir, kind).unwrap();
+    let path = mark.path.with_file_name(format!("1.{kind}"));
     std::fs::rename(&mark.path, &path).unwrap();
     mark.path = path;
     mark

@@ -230,7 +230,7 @@ impl Launch {
                     }
                 }
                 // a file on a server (crate::sftp), as it is
-                Some(a) if a.len() > 7 && a[..7].eq_ignore_ascii_case("sftp://") => {
+                Some(a) if nex_core::ssh::strip_prefix_ci(a, "sftp://").is_some() => {
                     launch.files.push(std::path::PathBuf::from(a))
                 }
                 // (its real name is looked up once there is a window)
@@ -1344,7 +1344,7 @@ fn linux_associate(ext: &str, register: bool) -> Result<(), String> {
     let text = std::fs::read_to_string(&file).unwrap_or_default();
     let updated = crate::file_prefs::set_mime_default(&text, &mime, "notepadex.desktop", register);
     std::fs::create_dir_all(&config).map_err(|e| e.to_string())?;
-    std::fs::write(&file, updated).map_err(|e| e.to_string())
+    nex_core::safe_write::write(&file, updated).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

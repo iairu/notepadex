@@ -125,3 +125,54 @@ fn it_waits_for_another_process() {
         assert!(crate::cloud::started(ui.app()));
     });
 }
+
+#[cfg(unix)]
+#[test]
+fn uploads_of_another_process() {
+    isolated("closing::uploads_of_another_process", || {
+        // a server that never answers
+        let ssh = std::env::temp_dir().join(format!("nex-ssh-{}", std::process::id()));
+        std::fs::write(&ssh, "#!/bin/sh\nexec sleep 20\n").unwrap();
+        std::fs::set_permissions(&ssh, std::os::unix::fs::PermissionsExt::from_mode(0o755))
+            .unwrap();
+        std::env::set_var("NOTEPADEX_SSH", &ssh);
+        let (server, remote) = crate::sftp::parse_url("sftp://me@host/home/a.txt").unwrap();
+        let root = crate::sftp::cache_root();
+        let copy = crate::sftp::local_path(&root, &server, &remote);
+        std::fs::create_dir_all(copy.parent().unwrap()).unwrap();
+        std::fs::write(&copy, "one\n").unwrap();
+        let note = |unsent: bool| {
+            let name = copy.strip_prefix(&root).unwrap().to_str().unwrap();
+            let all = serde_json::json!({ "copies": { name: { "unsent": unsent } } });
+            std::fs::write(root.join("copies.json"), all.to_string()).unwrap();
+        };
+        let frames = |ui: &mut Ui| (0..10).for_each(|_| ui.frame());
+        let sends = |ui: &mut Ui| ui.app().sftp.kept.is_sending();
+
+        // the process whose window is gone gets it there
+        note(true);
+        let mark = || crate::leaving::mark_of_another(&root.join("sending"), "sending");
+        let other = mark();
+        let mut ui = window(&[]);
+        frames(&mut ui);
+        assert!(!sends(&mut ui));
+        note(false);
+        drop(other);
+        frames(&mut ui);
+        assert!(!sends(&mut ui) && !ui.app().sftp.kept.is_unsent(&copy));
+
+        // saved here meanwhile: goes after it
+        note(true);
+        let other = mark();
+        let mut ui = window(&[]);
+        frames(&mut ui);
+        crate::sftp::saved_file(ui.app(), &copy);
+        frames(&mut ui);
+        assert!(!sends(&mut ui));
+        note(false);
+        drop(other);
+        frames(&mut ui);
+        assert!(sends(&mut ui) && ui.app().sftp.kept.is_unsent(&copy));
+        let _ = std::fs::remove_file(&ssh);
+    });
+}

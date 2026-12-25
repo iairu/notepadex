@@ -180,6 +180,8 @@ struct Run {
     scopes: Vec<(Variable, Vec<Variable>)>,
     children: HashMap<i64, Vec<Variable>>,
     expanded: HashSet<i64>,
+    /// Those asked for again since the variables were read.
+    asked: HashSet<i64>,
     output: String,
     verified: HashMap<PathBuf, Vec<(usize, bool)>>,
     watches: Vec<Watch>,
@@ -238,7 +240,10 @@ impl Run {
     /// Asks again for the children of the variables that are open.
     fn carry(&mut self, old: &[Variable], new: &[Variable]) {
         for r in carry(old, new, &mut self.expanded, &mut self.children) {
-            self.send(Command::Expand(r));
+            // (once: a list can hold itself)
+            if self.asked.insert(r) {
+                self.send(Command::Expand(r));
+            }
         }
     }
 
@@ -280,6 +285,7 @@ impl Run {
             scopes: Vec::new(),
             children: HashMap::new(),
             expanded: HashSet::new(),
+            asked: HashSet::new(),
             output: String::new(),
             verified: HashMap::new(),
             watches: Vec::new(),
@@ -996,7 +1002,7 @@ fn edit_scenarios(app: &mut App, ctx: &egui::Context) {
         if let Some(d) = path.parent() {
             let _ = std::fs::create_dir_all(d);
         }
-        if let Err(e) = std::fs::write(&path, example) {
+        if let Err(e) = nex_core::safe_write::write(&path, example) {
             app.notify(ctx, format!("{}: {e}", path.display()));
             return;
         }
@@ -1565,6 +1571,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                 }
                 Update::Refreshed(id, scopes) => {
                     if run.frame == Some(id) {
+                        run.asked.clear();
                         let old = std::mem::replace(&mut run.scopes, scopes.clone());
                         for (scope, vars) in &old {
                             if let Some((s, new)) =
@@ -1774,7 +1781,7 @@ fn schema_ui(ui: &mut egui::Ui, schema: &Value, config: &str, acts: &mut Vec<Act
 }
 
 /// The variables in `container` (a scope or a variable), and those open
-/// below them.
+/// below them. `above`: the variables these are in, by their references.
 #[allow(clippy::too_many_arguments)]
 fn variable_rows(
     ui: &mut egui::Ui,
@@ -1783,19 +1790,19 @@ fn variable_rows(
     place: &low_level::Place,
     run: &Run,
     edit: &mut Edits,
-    depth: usize,
+    above: &mut Vec<i64>,
     acts: &mut Vec<Act>,
 ) {
     for v in vars {
         ui.horizontal(|ui| {
-            ui.add_space(depth as f32 * 14.0);
-            expander(ui, v, run, acts);
+            ui.add_space(above.len() as f32 * 14.0);
+            expander(ui, v, run, above, acts);
             ui.label(RichText::new(&v.name).strong());
             let more = low_level::More::of(run, Some(container), v, place);
             value_ui(ui, v, run.target_of(container, v), more, true, edit, acts);
         });
         let inside = place.inside(v, place.expression(v, low_level::is_gdb(run)));
-        children(ui, v, &inside, run, edit, depth, acts);
+        children(ui, v, &inside, run, edit, above, acts);
     }
 }
 
@@ -1881,8 +1888,12 @@ fn value_ui(
     }
 }
 
-fn expander(ui: &mut egui::Ui, v: &Variable, run: &Run, acts: &mut Vec<Act>) {
-    if v.reference != 0 {
+fn expander(ui: &mut egui::Ui, v: &Variable, run: &Run, above: &[i64], acts: &mut Vec<Act>) {
+    if above.contains(&v.reference) {
+        // a list that holds itself has no end
+        ui.add_enabled(false, egui::Button::new("▸").small())
+            .on_disabled_hover_text("This is a value it is in: it is open above.");
+    } else if v.reference != 0 {
         let open = run.expanded.contains(&v.reference);
         if ui.small_button(if open { "▾" } else { "▸" }).clicked() {
             acts.push(if open {
@@ -1902,21 +1913,15 @@ fn children(
     inside: &low_level::Place,
     run: &Run,
     edit: &mut Edits,
-    depth: usize,
+    above: &mut Vec<i64>,
     acts: &mut Vec<Act>,
 ) {
-    if v.reference != 0 && run.expanded.contains(&v.reference) {
-        if let Some(children) = run.children.get(&v.reference) {
-            variable_rows(
-                ui,
-                children,
-                v.reference,
-                inside,
-                run,
-                edit,
-                depth + 1,
-                acts,
-            );
+    let r = v.reference;
+    if r != 0 && run.expanded.contains(&r) && !above.contains(&r) {
+        if let Some(children) = run.children.get(&r) {
+            above.push(r);
+            variable_rows(ui, children, r, inside, run, edit, above, acts);
+            above.pop();
         }
     }
 }
@@ -2379,14 +2384,15 @@ fn debugger_ui(
                         if vars.is_empty() && scope.reference != 0 {
                             // read when it is opened, as registers often are
                             ui.horizontal(|ui| {
-                                expander(ui, scope, run, acts);
+                                expander(ui, scope, run, &[], acts);
                                 ui.label(title);
                             });
-                            children(ui, scope, &place, run, edit, 0, acts);
+                            children(ui, scope, &place, run, edit, &mut Vec::new(), acts);
                             continue;
                         }
                         ui.label(title);
-                        variable_rows(ui, vars, scope.reference, &place, run, edit, 0, acts);
+                        let above = &mut Vec::new();
+                        variable_rows(ui, vars, scope.reference, &place, run, edit, above, acts);
                     }
                 }
             });
@@ -2443,7 +2449,7 @@ fn watch_ui(app: &mut App, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
                 ui.horizontal(|ui| {
                     match (value, run) {
                         (Some(Watch { result: Ok(v), .. }), Some(run)) => {
-                            expander(ui, v, run, acts);
+                            expander(ui, v, run, &[], acts);
                             ui.label(RichText::new(w).strong());
                             let target = run.target(w).filter(|_| stopped && !v.read_only);
                             let more =
@@ -2469,7 +2475,7 @@ fn watch_ui(app: &mut App, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
                 });
                 if let (Some(Watch { result: Ok(v), .. }), Some(run)) = (value, run) {
                     let inside = low_level::Place::default().inside(v, Some(w.clone()));
-                    children(ui, v, &inside, run, edit, 0, acts);
+                    children(ui, v, &inside, run, edit, &mut Vec::new(), acts);
                 }
             }
         });

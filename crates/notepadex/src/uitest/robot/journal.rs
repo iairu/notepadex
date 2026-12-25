@@ -275,6 +275,10 @@ impl Journal {
             }
         }
         for (path, (at, doc)) in saved {
+            // on a server: `life` looks there
+            if crate::sftp::parse_url(path).is_some() {
+                continue;
+            }
             // renamed since
             let renamed = |d: &Doc| d.id == doc.id && d.name != doc.name;
             if self.moments[at..].iter().flatten().any(renamed) {

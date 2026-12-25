@@ -125,6 +125,26 @@ fn underlined_followed_and_listed() {
     });
 }
 
+/// Backspace over the `!` of Run Task leaves the list of files.
+#[test]
+fn the_list_of_tasks_left() {
+    super::isolated("build_errors::the_list_of_tasks_left", || {
+        let (mut ui, _) = open(r#"[{"label": "Check it", "command": "echo"}]"#);
+        for typed in ["", "\u{e9}"] {
+            let ctx = ui.h.ctx.clone();
+            crate::tasks::run(ui.app(), &ctx, crate::tasks::CMD_TASK_SPAWN);
+            ui.frame();
+            let all = Modifiers::CTRL | Modifiers::COMMAND;
+            ui.h.key_press_modifiers(all, Key::A);
+            ui.h.key_press_modifiers(Modifiers::NONE, Key::Backspace);
+            ui.type_text(typed);
+            assert!(ui.app().palette.open);
+            assert_eq!(ui.app().palette.query, typed);
+            ui.key(Modifiers::NONE, Key::Escape);
+        }
+    });
+}
+
 /// More output than the terminal keeps.
 #[test]
 fn a_long_output() {
