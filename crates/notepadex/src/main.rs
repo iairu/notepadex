@@ -151,6 +151,7 @@ mod live_markdown;
 #[cfg(not(target_arch = "wasm32"))]
 mod live_page;
 mod log_viewer;
+mod long_line;
 mod lossy_save;
 mod lsp;
 mod lsp_features;
