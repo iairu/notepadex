@@ -4851,13 +4851,12 @@ impl App {
             .show(ui, |ui| {
                 let full = ui.max_rect();
                 self.views.area = full;
-                self.views.panes.clear();
                 if !crate::views::is_split(self) {
-                    self.views.panes.push(crate::views::Pane {
+                    self.views.panes = vec![crate::views::Pane {
                         view: crate::views::MAIN,
                         rect: full,
                         bar: Rect::NOTHING,
-                    });
+                    }];
                     let index = self.active.min(self.tabs.len() - 1);
                     self.guarded_pane(ui, index, commands);
                     return;
@@ -4888,6 +4887,9 @@ impl App {
                     }
                     ui.painter().rect_filled(s.rect, 0.0, self.theme.edge);
                 }
+                // the tab bars look up where a dragged tab is in the views
+                // of the last frame: these are not all known yet
+                let mut shown = Vec::with_capacity(panes.len());
                 for (view, rect) in panes {
                     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
                     child.set_clip_rect(rect);
@@ -4910,9 +4912,7 @@ impl App {
                         child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
                         child.set_clip_rect(inner);
                     }
-                    self.views
-                        .panes
-                        .push(crate::views::Pane { view, rect, bar });
+                    shown.push(crate::views::Pane { view, rect, bar });
                     let Some(mut index) = crate::views::shown_in(self, view) else {
                         continue;
                     };
@@ -4929,6 +4929,7 @@ impl App {
                     }
                     self.guarded_pane(&mut child, index, commands);
                 }
+                self.views.panes = shown;
                 // View > Synchronize Vertical Scrolling: the other views
                 // follow by as many lines as the focused one scrolled
                 let focused = self.active.min(self.tabs.len() - 1);
