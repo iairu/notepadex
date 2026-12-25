@@ -190,3 +190,59 @@ fn read_review_and_fill_in() {
         assert!(!ui.app().tab().doc.is_dirty());
     });
 }
+
+#[test]
+fn page_thumbnails() {
+    isolated("pdf::page_thumbnails", || {
+        use crate::pdf_view::tests::{book, small_pictures};
+        let path = work_dir().join("book.pdf");
+        std::fs::write(&path, book(200)).unwrap();
+        let size = vec2(1100.0, 860.0);
+        let mut ui = Ui::sized(false, std::slice::from_ref(&path), size);
+        drawn(&mut ui);
+        // the panel is closed: nothing is drawn for it
+        assert_eq!(small_pictures(ui.app()), 0);
+        press(&mut ui, Role::Button, "Contents");
+        press(&mut ui, Role::Button, "Thumbnails");
+        drawn(&mut ui);
+        ui.shot("pdf-thumbnails");
+        let some = small_pictures(ui.app());
+        assert!((4..=30).contains(&some), "{some}");
+        assert_eq!(find(&ui, Role::Button, "Page 1").toggled, Some(true));
+
+        // a click goes there
+        press(&mut ui, Role::Button, "Page 3");
+        assert_eq!(find(&ui, Role::TextInput, "").value, "3");
+        assert_eq!(find(&ui, Role::Button, "Page 3").toggled, Some(true));
+
+        // the list goes along with the pages, and lets go of what it left
+        ui.app()
+            .pending_commands
+            .push(crate::pdf_view::CMD_PDF_LAST_PAGE);
+        ui.settle();
+        drawn(&mut ui);
+        ui.shot("pdf-thumbnails-end");
+        assert_eq!(find(&ui, Role::Button, "Page 200").toggled, Some(true));
+        assert!(all(&ui, Role::Button, "Page 3").is_empty());
+        assert!(small_pictures(ui.app()) <= 30);
+
+        // scrolled on its own it stays where it is
+        let list = find(&ui, Role::Button, "Page 200").rect.center();
+        ui.hover(list);
+        ui.wheel(4000.0);
+        drawn(&mut ui);
+        assert!(all(&ui, Role::Button, "Page 200").is_empty());
+        assert_eq!(find(&ui, Role::TextInput, "").value, "200");
+
+        // which list it was is a setting
+        assert_eq!(crate::pdf_view::side_setting(ui.app()), "thumbnails");
+        // the command closes it, and opens it again
+        for open in [false, true] {
+            ui.app()
+                .pending_commands
+                .push(crate::pdf_view::CMD_PDF_THUMBNAILS);
+            ui.settle();
+            assert_eq!(all(&ui, Role::Button, "Thumbnails").len(), open as usize);
+        }
+    });
+}

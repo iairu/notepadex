@@ -1,5 +1,5 @@
-//! The panel left of the pages: the table of contents, and the list of
-//! comments.
+//! The panel left of the pages: the table of contents, the list of
+//! comments, and small pictures of the pages ([`super::thumbs`]).
 
 use super::content::{Goal, Note, NoteKind};
 use super::{Pdfs, View};
@@ -15,12 +15,41 @@ pub enum Side {
     #[default]
     Contents,
     Comments,
+    Thumbnails,
+}
+
+impl Side {
+    const ALL: [Side; 3] = [Side::Contents, Side::Comments, Side::Thumbnails];
+
+    /// As it is in the settings.
+    pub fn name(self) -> &'static str {
+        match self {
+            Side::Contents => "contents",
+            Side::Comments => "comments",
+            Side::Thumbnails => "thumbnails",
+        }
+    }
+
+    pub fn named(name: &str) -> Side {
+        let found = Self::ALL.into_iter().find(|s| s.name() == name);
+        found.unwrap_or_default()
+    }
+
+    /// What the command `id` shows.
+    pub fn of_command(id: i32) -> Side {
+        match id {
+            super::CMD_PDF_COMMENTS => Side::Comments,
+            super::CMD_PDF_THUMBNAILS => Side::Thumbnails,
+            _ => Side::Contents,
+        }
+    }
 }
 
 /// What was clicked in the panel.
 pub enum Picked {
     Goal(Goal),
     Note(usize, ObjectIdentifier),
+    Page(usize),
 }
 
 /// The colour a comment shows in.
@@ -65,7 +94,7 @@ pub fn show(
     let ui = &mut inner;
     ui.set_clip_rect(rect.intersect(ui.clip_rect()));
     let count = v.all_notes().filter(|n| n.reply_to.is_none()).count();
-    ui.horizontal(|ui| {
+    ui.horizontal_wrapped(|ui| {
         ui.selectable_value(side, Side::Contents, "Contents");
         let more = if v.scanned < v.page_count() { "+" } else { "" };
         let label = match count {
@@ -73,11 +102,13 @@ pub fn show(
             n => format!("Comments ({n}{more})"),
         };
         ui.selectable_value(side, Side::Comments, label);
+        ui.selectable_value(side, Side::Thumbnails, "Thumbnails");
     });
     ui.separator();
     match side {
         Side::Contents => contents(ui, v, t, tab_id),
         Side::Comments => comments(ui, v, t, tab_id),
+        Side::Thumbnails => super::thumbs::show(ui, v, t, tab_id),
     }
 }
 
