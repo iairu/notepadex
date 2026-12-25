@@ -109,11 +109,25 @@ fn toolbar_icons(
     (name, icon, disabled): (&str, &str, &str),
     style: &crate::window_prefs::Toolbar,
     px: u32,
+    theme: Option<&nex_ext::IconTheme>,
 ) -> [TextureHandle; 4] {
     use crate::window_prefs::{recolour_icon, secondary, IconSet};
     let load = |image: egui::ColorImage, key: String| {
         ctx.load_texture(key, image, egui::TextureOptions::LINEAR)
     };
+    // the icon theme of an extension, unless Preferences > Toolbar asks for
+    // other icons or colours
+    let themed = theme
+        .filter(|_| style.is_default_look())
+        .and_then(|t| themed_toolbar_icon(ctx, name, icon, style, px, t));
+    if let Some(image) = themed {
+        let off = load(
+            crate::icon_palette::faded(&image),
+            format!("{name}#theme-disabled"),
+        );
+        let enabled = load(image, format!("{name}#theme"));
+        return [enabled.clone(), off.clone(), enabled, off];
+    }
     if style.set == IconSet::Standard {
         // the bitmaps of old Notepad++, greyed out when disabled
         let bmp = crate::tables::TOOLBAR_STANDARD
@@ -159,17 +173,52 @@ fn toolbar_icons(
     ]
 }
 
+/// The icon of a toolbar button with an icon theme: the theme's own folder
+/// and file icons where they say what the button does, the Fluent icon in
+/// the colours of the theme elsewhere.
+fn themed_toolbar_icon(
+    ctx: &egui::Context,
+    name: &str,
+    icon: &str,
+    style: &crate::window_prefs::Toolbar,
+    px: u32,
+    theme: &nex_ext::IconTheme,
+) -> Option<egui::ColorImage> {
+    let palette = crate::file_icons::look(ctx).palette?;
+    let folder = |open| crate::file_icons::rasterize(theme.folder_icon(Path::new(""), open)?, px);
+    let own = match name {
+        // (a theme may draw both alike: these two buttons must differ)
+        "IDM_FILE_OPEN" => folder(true).filter(|open| {
+            folder(false).is_some_and(|shut| crate::icon_palette::differ(open, &shut))
+        }),
+        "IDM_VIEW_FILEBROWSER" => folder(false),
+        _ => None,
+    };
+    if own.is_some() {
+        return own;
+    }
+    let path = if style.set.filled() {
+        icon.replace("/regular/", "/filled/")
+    } else {
+        icon.to_string()
+    };
+    let mut image = load_icon_sized(&path, px)?;
+    palette.colour_fluent(&mut image, crate::icon_palette::role_of(name));
+    Some(image)
+}
+
 /// The icons of Notepad++'s toolbar, by command.
 fn all_toolbar_icons(
     ctx: &egui::Context,
     style: &crate::window_prefs::Toolbar,
     px: u32,
+    theme: Option<&nex_ext::IconTheme>,
 ) -> HashMap<i32, crate::toolbar::Icons> {
     let buttons = tables::TOOLBAR.iter();
     buttons
         .filter_map(|source| {
             let id = resources::command_id(source.0)?;
-            Some((id, toolbar_icons(ctx, *source, style, px)))
+            Some((id, toolbar_icons(ctx, *source, style, px, theme)))
         })
         .collect()
 }
@@ -526,6 +575,9 @@ pub struct App {
     pub file_prefs: crate::file_prefs::State,
     /// Documents closed without saving that can come back.
     pub closed_unsaved: crate::closed_unsaved::State,
+    /// File > Automatic Saving.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub autosave: crate::autosave::State,
     /// Settings > Snippets (crate::snippets).
     pub snippets: crate::snippets::Snippets,
     /// `config.xml`: Preferences and View toggles kept between launches.
@@ -573,13 +625,10 @@ pub fn write_raw(name: &str, text: &str) -> std::io::Result<()> {
 fn put_raw(name: &str, text: &str) -> std::io::Result<()> {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let dir = config_dir();
-        std::fs::create_dir_all(&dir)?;
-        let path = dir.join(name);
-        if name.starts_with("profiles/") {
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir)?;
-            }
+        let path = config_dir().join(name);
+        // `themes/` and `profiles/<id>/` too
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
         }
         nex_core::safe_write::write(path, text)
     }
@@ -929,6 +978,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     #[cfg(not(target_arch = "wasm32"))]
+    for (label, id) in crate::autosave::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    #[cfg(not(target_arch = "wasm32"))]
     out.push(Entry {
         label: crate::master_password::PALETTE_ENTRY.into(),
         action: Action::Command(crate::master_password::CMD_MASTER_PASSWORD),
@@ -1261,7 +1317,7 @@ impl App {
         );
         let toolbar_icon_px = icon_pixel_size(ctx, toolbar_style.set.size());
         let mut bar = crate::toolbar::Bar::default();
-        bar.icons = all_toolbar_icons(ctx, &toolbar_style, toolbar_icon_px);
+        bar.icons = all_toolbar_icons(ctx, &toolbar_style, toolbar_icon_px, None);
         // the document state icons of the tabs
         let tab_icon_px = icon_pixel_size(ctx, 16);
         let tab_icons = load_tab_icons(ctx, tab_icon_px);
@@ -1585,6 +1641,8 @@ impl App {
             print_ui: Default::default(),
             file_prefs: Default::default(),
             closed_unsaved: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            autosave: Default::default(),
             snippets: Default::default(),
             config: Default::default(),
             npp: Default::default(),
@@ -2242,6 +2300,11 @@ impl App {
                 self.close_tab(id);
                 continue;
             }
+            // one that saves itself is written, and closed then
+            #[cfg(not(target_arch = "wasm32"))]
+            if crate::autosave::before_close(self, i) {
+                continue;
+            }
             // Ask: Save file "name" ?
             if self.active != i {
                 self.activate(i);
@@ -2564,6 +2627,19 @@ impl App {
                         crate::notes::file_menu(self, ui, clicked, &|id| {
                             self.shortcut_text.get(&id).cloned()
                         });
+                    }
+                    #[cfg(not(target_arch = "wasm32"))]
+                    if *id == cmd::IDM_FILE_SAVEALL {
+                        // beyond Notepad++: files that save themselves
+                        use crate::autosave as a;
+                        let tick = if a::checked(self) { "✔ " } else { "" };
+                        let mut button = egui::Button::new(format!("{tick}{}", a::TITLE));
+                        if let Some(s) = self.shortcut_text(a::CMD_SETTINGS) {
+                            button = button.shortcut_text(s);
+                        }
+                        if ui.add(button).clicked() {
+                            *clicked = Some(a::CMD_SETTINGS);
+                        }
                     }
                     if *id == cmd::IDM_VIEW_DISTRACTIONFREE {
                         // beyond Notepad++: the text alone, and the caret's
@@ -3845,24 +3921,14 @@ impl App {
                     tab.view.read_only,
                     tab.view.monitoring,
                 );
-                // the icon theme of an extension: the file's icon, with a
-                // dot while it has unsaved changes
-                let file_icon = crate::file_icons::file(
-                    ui.ctx(),
-                    self.extensions.store.icon_theme(),
-                    Path::new(&tab.name()),
-                );
-                if let Some(tex) = file_icon {
+                // the icon theme of an extension: the file's icon, with the
+                // state of the document in its corner
+                if let Some(theme) = self.extensions.store.icon_theme() {
                     let c = at(6.0 + 8.0, 1.0);
                     let r = Rect::from_center_size(c, vec2(16.0, 16.0));
-                    crate::file_icons::paint(ui, &tex, r);
-                    if tab.doc.is_dirty() {
-                        ui.painter().circle_filled(
-                            r.right_bottom() - vec2(1.0, 1.0),
-                            3.0,
-                            Color32::from_rgb(0xD0, 0x30, 0x30),
-                        );
-                    }
+                    crate::file_icons::paint_file(ui, theme, Path::new(&tab.name()), r, &t);
+                    let state = (tab.doc.is_dirty(), tab.view.read_only, tab.view.monitoring);
+                    crate::file_icons::badge(ui.painter(), r, state, fill);
                 } else if let Some(tex) = self.tab_icons.get(icon) {
                     let c = at(6.0 + 8.0, 1.0);
                     egui::Image::new((tex.id(), vec2(16.0, 16.0)))
@@ -4520,7 +4586,11 @@ impl App {
         // Preferences > MISC.: "Close to system tray" hides the window.
         let close_requested = ctx.input(|i| i.viewport().close_requested())
             && !crate::tray::intercept_close(self, &ctx)
-            && !crate::saving::hold_exit(self, &ctx);
+            && {
+                #[cfg(not(target_arch = "wasm32"))]
+                crate::autosave::before_exit(self);
+                !crate::saving::hold_exit(self, &ctx)
+            };
         // Window close button. Unsaved documents stay in the session of the
         // last window; otherwise they are asked about first.
         if close_requested && self.allow_exit {
@@ -4759,14 +4829,21 @@ impl App {
 }
 
 impl App {
-    /// Remakes the toolbar and tab icons when Preferences > Toolbar or the
-    /// display DPI scale changed.
+    /// Remakes the toolbar and tab icons when Preferences > Toolbar, the icon
+    /// theme, the colours of the window or the display DPI scale changed.
     fn sync_toolbar_icons(&mut self, ctx: &egui::Context, style: crate::window_prefs::Toolbar) {
         let px = icon_pixel_size(ctx, style.set.size());
-        if style != self.toolbar_style || px != self.toolbar_icon_px {
+        self.extensions.store.icons_dark = self.theme.is_dark();
+        let store = &self.extensions.store;
+        let themed = crate::file_icons::sync(ctx, store, self.theme.bg, self.theme.text);
+        let theme = store.icon_theme();
+        if themed {
+            self.panels.function_list.forget_icons();
+        }
+        if themed || style != self.toolbar_style || px != self.toolbar_icon_px {
             self.toolbar_style = style;
             self.toolbar_icon_px = px;
-            self.bar.icons = all_toolbar_icons(ctx, &style, px);
+            self.bar.icons = all_toolbar_icons(ctx, &style, px, theme);
         }
         let tab_px = icon_pixel_size(ctx, 16);
         if tab_px != self.tab_icon_px {
@@ -5533,6 +5610,8 @@ impl App {
         part("scripts", || crate::scripts::frame(self, &ctx));
         part("http_client", || crate::http_client::frame(self, &ctx));
         part("closed_unsaved", || crate::closed_unsaved::frame(self));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("autosave", || crate::autosave::frame(self, &ctx));
         part("snippets", || crate::snippets::frame(self, &ctx));
         part("file_finder", || crate::file_finder::frame(self, &ctx));
         part("notes", || crate::notes::frame(self, &ctx));

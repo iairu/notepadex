@@ -32,6 +32,18 @@ description: Fixes for common NotepadEX problems: the first start, a window that
 </ul>
 <p>On Windows the buttons are called <b>Yes</b>, <b>No</b>, <b>OK</b> and <b>Cancel</b>, and the text says what each one does. To start safely at any time, run <code>notepadex -safeStart</code>.</p>
 
+<h2 id="slow-start" data-en>NotepadEX starts slowly</h2>
+<p><b>? &gt; Debug Info</b> shows how long this start took and its three longest steps, after <b>Start</b>. The last 20 starts are in <code>starts.log</code> in the settings folder of this computer, so you can look up a slow one later. The file holds steps and times, no names of your files. On Windows its first line is the time before NotepadEX's own code began, which goes to Windows and to antivirus programs.</p>
+<p>If you <a href="{{newissue}}">report a slow start</a>, attach that file.</p>
+
+<h2 id="freeze" data-en>NotepadEX hangs or a part of it fails</h2>
+<p>When a part of NotepadEX fails, or the window does not answer for more than a second, NotepadEX writes a report on your computer. <b>? &gt; Crash Reports...</b> lists them:</p>
+<ul>
+<li><b>Show Report</b> opens one. A freeze report says where in the program NotepadEX hung, what was running and for how long. It has no names or text of your documents.</li>
+<li><b>Report on GitHub...</b> opens a new issue in your browser, and the folder with the report for you to attach. NotepadEX never sends a report itself.</li>
+</ul>
+<p>If you had to end NotepadEX while it hung, the next start shows the report, and your <a href="/docs/files/sessions-and-backup/#snapshot">unsaved documents</a> come back. The web app writes no reports.</p>
+
 <h2 id="reset">Start with clean settings</h2>
 <p>To find out whether a setting causes a problem, start once with an empty settings folder, without touching your own:</p>
 <pre><code>notepadex -settingsDir="/tmp/notepadex-clean"</code></pre>

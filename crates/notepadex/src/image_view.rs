@@ -100,6 +100,44 @@ pub struct Images {
     pub as_text: HashSet<u64>,
     views: HashMap<u64, View>,
     coming: HashMap<u64, Coming>,
+    /// Where the pictures were that [`free`] let go of: they are read again
+    /// when their tab is shown.
+    freed: HashMap<u64, Place>,
+}
+
+/// How a picture is looked at.
+#[derive(Clone, Copy)]
+struct Place {
+    zoom: Option<f32>,
+    offset: egui::Vec2,
+    fit: f32,
+}
+
+impl View {
+    fn place(&self) -> Place {
+        Place {
+            zoom: self.zoom,
+            offset: self.offset,
+            fit: self.fit,
+        }
+    }
+}
+
+/// How many bytes the picture of tab `id` takes.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn weight(app: &App, id: u64) -> usize {
+    let view = app.images.views.get(&id);
+    view.and_then(|v| v.picture.as_ref().ok())
+        .map_or(0, |p| 4 * p.width as usize * p.height as usize)
+}
+
+/// Lets go of the picture of tab `id`, which is not on screen
+/// (crate::sleep).
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn free(app: &mut App, id: u64) {
+    if let Some(view) = app.images.views.remove(&id) {
+        app.images.freed.insert(id, view.place());
+    }
 }
 
 impl Default for Images {
@@ -109,6 +147,7 @@ impl Default for Images {
             as_text: HashSet::new(),
             views: HashMap::new(),
             coming: HashMap::new(),
+            freed: HashMap::new(),
         }
     }
 }
@@ -229,15 +268,16 @@ fn ensure(app: &mut App, ctx: &egui::Context, index: usize) {
             animated,
         })
     });
-    let old = app.images.views.remove(&id);
+    let old = app.images.views.remove(&id).map(|v| v.place());
+    let old = old.or(app.images.freed.remove(&id));
     app.images.views.insert(
         id,
         View {
             revision: rev,
             picture,
-            zoom: old.as_ref().and_then(|v| v.zoom),
-            offset: old.as_ref().map(|v| v.offset).unwrap_or_default(),
-            fit: old.map(|v| v.fit).unwrap_or(1.0),
+            zoom: old.and_then(|p| p.zoom),
+            offset: old.map(|p| p.offset).unwrap_or_default(),
+            fit: old.map(|p| p.fit).unwrap_or(1.0),
         },
     );
 }
@@ -337,13 +377,14 @@ pub fn checked(app: &App, id: i32) -> bool {
 
 /// Forgets the pictures of closed tabs.
 pub fn frame(app: &mut App) {
-    if app.images.views.is_empty() && app.images.coming.is_empty() && app.images.as_text.is_empty()
-    {
+    let i = &app.images;
+    if i.views.is_empty() && i.coming.is_empty() && i.freed.is_empty() && i.as_text.is_empty() {
         return;
     }
     let ids: HashSet<u64> = app.tabs.iter().map(|t| t.id).collect();
     app.images.views.retain(|id, _| ids.contains(id));
     app.images.coming.retain(|id, _| ids.contains(id));
+    app.images.freed.retain(|id, _| ids.contains(id));
     app.images.as_text.retain(|id| ids.contains(id));
 }
 

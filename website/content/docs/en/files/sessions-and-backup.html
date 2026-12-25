@@ -28,6 +28,24 @@ new: 0.6.8
 </div><!-- /os -->
 <p>Turn the snapshot off and NotepadEX behaves like a classic editor again: it asks about each unsaved document when you close it.</p>
 
+<h2 id="automatic-saving" data-en>Automatic saving</h2>
+<p>The snapshot keeps your changes, but your files stay as they were until you save them. If you want NotepadEX to save the files too, open <b>File &gt; Automatic Saving...</b> on the desktop. It is off until you turn it on there.</p>
+<ul>
+<li><b>Save files automatically in all folders</b> turns it on for every file, except in folders that have a choice of their own.</li>
+<li><b>After a pause of</b> saves once you have not typed for that long (1 second by default).</li>
+<li><b>When I switch to another tab or program</b> saves the document you leave, or all of them when you go to another program. With either choice, closing a tab saves it without asking.</li>
+<li><b>Folders</b> can have a choice of their own: <b>Saves itself</b> or <b>Saved by hand</b>. It counts for everything in the folder, and the closest folder wins.</li>
+</ul>
+<p>What to know about it:</p>
+<ul>
+<li>If another program changed the file, NotepadEX asks before it overwrites that change. If you press <b>Cancel</b>, the file does not save itself again until you save it. A file that was deleted is not created again.</li>
+<li>If a file cannot be saved, or characters would be lost in its encoding, the status bar says so. Save the file yourself to go on.</li>
+<li>Files are not formatted when they save themselves, and after a pause the line you are typing in keeps its trailing spaces.</li>
+<li><b>Backup on save</b> copies the version from before the first automatic save, not each one.</li>
+<li>Files on a server are sent when you switch away, not after each pause, unless the pause is the only choice you ticked.</li>
+<li>Documents without a file, workbooks, PDF files and files too large to load are saved by hand.</li>
+</ul>
+
 <h2 id="closed-without-saving" data-en>Documents closed without saving</h2>
 <p>If you close a document and answer <b>No</b> when NotepadEX asks whether to save it, you can still get the text back for 7 days:</p>
 <ul>

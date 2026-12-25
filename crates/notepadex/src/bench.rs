@@ -18,7 +18,9 @@
 //! 9. Typing at [`CARETS`] carets at once.
 //! 10. Typing in a document changed in [`EDITS`] places, as after a long
 //!     session or a Replace All.
-//! 11. With several files open: going to the next tab, a tab a frame.
+//! 11. With several files open: going to the next tab, a tab a frame, and
+//!     then [`LEFT`] seconds in which nothing is done, for the memory of the
+//!     tabs that were left.
 //!
 //! With `NOTEPADEX_BENCH_WORK=file` it does the things that can make the
 //! window hang instead, on that file (it is changed). Each is started in
@@ -57,6 +59,8 @@ const CARETS: usize = 100;
 const EDITS: usize = 4000;
 /// Seconds of the rest after typing.
 const REST: f64 = 1.0;
+/// Seconds after going through the tabs.
+const LEFT: f64 = 6.0;
 /// What is typed, over and over.
 const TYPED: &str = "let value = compute(index, 42); // note\n";
 
@@ -84,6 +88,7 @@ enum Step {
     Carets,
     Edited,
     Switching,
+    Left,
     Work(Work),
 }
 
@@ -136,7 +141,7 @@ impl Step {
     /// What the times of its frames are called, and the step after it.
     fn timed(self) -> Option<(&'static str, Option<Step>)> {
         Some(match self {
-            Step::Settle | Step::Idle | Step::Work(_) => return None,
+            Step::Settle | Step::Idle | Step::Left | Step::Work(_) => return None,
             Step::Typing => ("typing", Some(Step::Rest)),
             Step::Rest => ("rest", Some(Step::Caret)),
             Step::Caret => ("caret", Some(Step::Scrolling)),
@@ -199,7 +204,7 @@ pub fn input(app: &mut App, ctx: &egui::Context, raw: &mut RawInput) {
         modifiers: Modifiers::NONE,
     };
     match b.step {
-        Step::Settle | Step::Idle | Step::Rest => {}
+        Step::Settle | Step::Idle | Step::Rest | Step::Left => {}
         Step::Work(work) => {
             let first = b.frames == 0;
             let again = b.frames < FINDS;
@@ -324,6 +329,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 return;
             }
         }
+        Step::Left => {
+            if since >= LEFT {
+                b.memory("memory_left_mb");
+                b.end();
+            }
+        }
         Step::Work(work) => {
             b.frames += 1;
             b.times.extend(took.map(|t| t.as_secs_f64() * 1000.0));
@@ -367,6 +378,13 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 // one document: there is no other tab to go to
                 let next = next.filter(|n| *n != Step::Switching || app.tabs.len() > 1);
                 let Some(next) = next else {
+                    if step == Step::Switching {
+                        b.memory("memory_after_mb");
+                        b.next(Step::Left);
+                        wake(ctx, LEFT);
+                        app.bench = Some(b);
+                        return;
+                    }
                     b.end();
                 };
                 match next {
@@ -458,7 +476,9 @@ fn edit_everywhere(app: &mut App) {
 impl Bench {
     /// Writes the result and quits.
     fn end(&mut self) -> ! {
-        self.memory("memory_after_mb");
+        if !self.result.contains_key("memory_after_mb") {
+            self.memory("memory_after_mb");
+        }
         let text = serde_json::Value::Object(std::mem::take(&mut self.result)).to_string();
         let saved = std::fs::write(&self.out, text);
         std::process::exit(if saved.is_ok() { 0 } else { 1 });

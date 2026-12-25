@@ -12,6 +12,11 @@ env NOTEPADEX_PREFS ""
 open light 1100x760 handbook.pdf
 sleep 1.5
 shot pdf-viewer
+click Button:Contents
+click Button:Thumbnails
+sleep 1
+shot pdf-thumbnails
+click Button:Contents
 key Ctrl+F
 type paper
 sleep 1

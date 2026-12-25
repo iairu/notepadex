@@ -43,6 +43,7 @@
 pub mod archive;
 pub mod builtin;
 pub mod icon_theme;
+mod icon_types;
 pub mod language;
 pub mod manifest;
 pub mod receipts;

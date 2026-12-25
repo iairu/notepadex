@@ -1160,6 +1160,33 @@ impl Document {
         Some(Bedding(self.buffer.sleep(bed.packed), before))
     }
 
+    /// Puts `text` after that of a sleeping document, which sleeps on, and
+    /// counts as saved: its file has the text already (View > Monitoring).
+    /// It is no undo step. False when the document is awake.
+    pub fn append_asleep(&mut self, text: &str) -> bool {
+        if !self.is_asleep() || self.is_dirty() {
+            return false;
+        }
+        if text.is_empty() {
+            return true;
+        }
+        let text = self.to_internal(text);
+        let end = self.len_bytes();
+        if !self.buffer.append(&text) {
+            return false;
+        }
+        self.settled.note_append();
+        self.revision += 1;
+        // Change History: a change that reached the end goes on
+        let to = Anchor::max_for_buffer(BufferId::new(1).expect("1 is a valid buffer id"));
+        if self.changes.last().is_none_or(|c| c.1 != to) {
+            let from = history::anchor_of_beginning(end);
+            self.changes.push((from, to, true));
+        }
+        self.mark_saved();
+        true
+    }
+
     // ----- the zedex core -----------------------------------------------
 
     /// The zedex buffer under this document: its rope, anchors, versions
@@ -2930,11 +2957,18 @@ impl Document {
     /// EditorConfig's `trim_trailing_whitespace` (spaces and tabs at the
     /// ends of lines) and `insert_final_newline = true` (a line break after
     /// the last line), applied before saving as one undo step that keeps
-    /// the selections where they were. Returns whether the text changed.
-    pub fn tidy_for_save(&mut self, trim: bool, final_newline: bool) -> bool {
+    /// the selections where they were. `typing`: lines that have a caret
+    /// stay as they are. Returns whether the text changed.
+    pub fn tidy_for_save(&mut self, trim: bool, final_newline: bool, typing: bool) -> bool {
+        let busy: HashSet<usize> = match typing {
+            true => (self.selections().iter())
+                .map(|s| self.line_of(s.caret))
+                .collect(),
+            false => HashSet::new(),
+        };
         let mut cuts: Vec<(usize, usize)> = Vec::new();
         if trim {
-            for line in 0..self.len_lines() {
+            for line in (0..self.len_lines()).filter(|l| !busy.contains(l)) {
                 let text = self.line_text(line);
                 let kept = text.trim_end_matches([' ', '\t']).chars().count();
                 let total = text.chars().count();
@@ -2944,7 +2978,8 @@ impl Document {
                 }
             }
         }
-        let add_break = final_newline && {
+        let last = self.len_lines().saturating_sub(1);
+        let add_break = final_newline && !busy.contains(&last) && {
             let len = self.len_chars();
             len > 0 && !matches!(self.slice(len - 1, len).as_str(), "\n" | "\r")
         };
@@ -3137,6 +3172,60 @@ mod tests {
             while doc.undo() {}
             assert_eq!(doc.text(), text);
             assert!(doc.can_redo() && doc.is_dirty());
+        }
+    }
+
+    #[test]
+    fn a_sleeping_document_grows_with_its_file() {
+        for (text, more) in [
+            ("one\ntwo\n", "three\nčtyři"),
+            ("one\rtwo\r", "three\r"),
+            ("", "a\r\n"),
+            ("no break", " here"),
+        ] {
+            let mut doc = Document::from_bytes(text.as_bytes());
+            assert!(!doc.append_asleep(more), "it is awake");
+            doc.insert("x");
+            doc.mark_clean();
+            let state = doc.text_state();
+            doc.toggle_bookmark(0);
+            doc.set_caret(1, false);
+            sleep(&mut doc);
+            let asleep = doc.text_state();
+            // more than a block of it
+            let more = more.repeat(200_000);
+            for part in [&more, "", "end of it", &more] {
+                assert!(doc.append_asleep(part));
+            }
+            let want = format!("x{text}{more}end of it{more}");
+            assert!(doc.is_asleep() && !doc.is_dirty());
+            assert!(!doc.is_state(&state) && !doc.is_state(&asleep));
+            let sizes = (doc.len_chars(), doc.len_bytes(), doc.len_lines());
+            assert!(doc.asleep_size().unwrap() * 2 < want.len());
+
+            // what is in the buffer: LFs for lone CRs
+            let inside = Document::from_bytes(want.as_bytes());
+            assert_eq!(sizes.0, inside.len_chars());
+            let lines = doc.len_lines();
+            assert!(doc.change_since(&state).is_none(), "nobody can tell");
+            assert!(doc.text() == want);
+            assert!(!doc.is_asleep());
+            assert_eq!(sizes, (doc.len_chars(), doc.len_bytes(), doc.len_lines()));
+            assert_eq!((doc.sel.caret, doc.has_bookmark(0)), (1, true));
+            // Change History has it as saved, to the end
+            let changed = doc.changed_lines();
+            assert_eq!(changed.keys().next_back(), Some(&(lines - 1)));
+            assert!(changed.values().all(|saved| *saved));
+
+            // the step before is still there, and it sleeps again
+            sleep(&mut doc);
+            assert!(doc.undo() && doc.is_dirty());
+            assert!(doc.text() == want[1..]);
+            assert!(doc.redo() && !doc.is_dirty());
+            assert!(doc.text() == want);
+            sleep(&mut doc);
+            doc.mark_dirty();
+            assert!(!doc.append_asleep("no"), "it has unsaved changes");
         }
     }
 
@@ -3930,18 +4019,28 @@ mod tests {
     fn tidy_for_save_trims_and_ends_with_a_break() {
         let mut d = Document::from_bytes(b"a  \r\nbc\t \r\nd ");
         d.select(7, 7); // after "bc\t", inside the trailing whitespace
-        assert!(d.tidy_for_save(true, true));
+        assert!(d.tidy_for_save(true, true, false));
         assert_eq!(d.text(), "a\r\nbc\r\nd\r\n");
         assert_eq!(d.sel.caret, 5);
         assert!(d.undo());
         assert_eq!(d.text(), "a  \r\nbc\t \r\nd ");
         let mut d = Document::from_bytes(b"ok\n");
-        assert!(!d.tidy_for_save(true, true));
+        assert!(!d.tidy_for_save(true, true, false));
         let mut d = Document::new();
-        assert!(!d.tidy_for_save(true, true));
+        assert!(!d.tidy_for_save(true, true, false));
         let mut d = Document::from_bytes(b"x\ry ");
-        assert!(d.tidy_for_save(false, true));
+        assert!(d.tidy_for_save(false, true, false));
         assert_eq!(d.text(), "x\ry \r");
+        // while typing, the lines with a caret stay
+        let mut d = Document::from_bytes(b"a \nb \nc ");
+        d.select(3, 5);
+        assert!(d.tidy_for_save(true, true, true));
+        assert_eq!(d.text(), "a\nb \nc\n");
+        let mut d = Document::from_bytes(b"a \nb ");
+        d.select(5, 5);
+        assert!(d.tidy_for_save(true, true, true));
+        assert_eq!((d.text().as_str(), d.sel.caret), ("a\nb ", 4));
+        assert!(!d.tidy_for_save(true, true, true));
     }
 
     #[test]

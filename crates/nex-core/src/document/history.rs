@@ -169,6 +169,14 @@ impl Settled {
         self.forget_all();
     }
 
+    /// Text was put after that of a document that sleeps. It is in no
+    /// step, and who follows the text cannot tell what changed.
+    pub(super) fn note_append(&mut self) {
+        self.forget_redo();
+        self.before = None;
+        self.epoch += 1;
+    }
+
     /// Others edited the text since the buffer began.
     pub(super) fn is_remote(&self) -> bool {
         self.remote
@@ -244,6 +252,21 @@ fn moved(a: &Anchor, from: &BufferSnapshot) -> Anchor {
         Bias::Right if at == from.len() => Anchor::max_for_buffer(id),
         // a buffer begins with one insertion of all its text
         bias => Anchor::new(clock::Lamport::new(ReplicaId::LOCAL), at as u32, bias, id),
+    }
+}
+
+/// The anchor at byte `at` of the text a buffer begins with, before what is
+/// typed there.
+pub(super) fn anchor_of_beginning(at: usize) -> Anchor {
+    let id = BufferId::new(1).expect("1 is a valid buffer id");
+    match at {
+        0 => Anchor::min_for_buffer(id),
+        _ => Anchor::new(
+            clock::Lamport::new(ReplicaId::LOCAL),
+            at as u32,
+            Bias::Left,
+            id,
+        ),
     }
 }
 

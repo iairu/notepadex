@@ -17,6 +17,8 @@
 //! app, are shown as they are in the editor. The engine is the crate
 //! nex-log; the drawing is in [`ui`].
 
+#[cfg(not(target_arch = "wasm32"))]
+mod rest;
 mod ui;
 
 pub use ui::{rules_window, show};
@@ -26,6 +28,8 @@ use nex_log::model::{self, LineId, Merged, Timeline};
 use nex_log::parse::{self, Goto, Level};
 use nex_log::rules::{Filter, Highlight, Pattern};
 use nex_log::tail;
+#[cfg(not(target_arch = "wasm32"))]
+pub use rest::{pack, weight};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -206,6 +210,9 @@ struct Feed {
     missing: Option<String>,
     /// The lines new files began at after a rotation.
     marks: Vec<u32>,
+    /// What its file had that is new while the view rests ([`rest`]).
+    #[cfg(not(target_arch = "wasm32"))]
+    waiting: rest::Waiting,
     /// Bytes left out at the start of a very large log.
     skipped: u64,
     /// The older files there are, and whether they were loaded.
@@ -217,7 +224,10 @@ struct Feed {
 
 /// The log view of one document.
 struct View {
+    /// Empty while the view rests.
     merged: Merged,
+    #[cfg(not(target_arch = "wasm32"))]
+    rest: Option<rest::Rest>,
     feeds: Vec<Feed>,
     follow: bool,
     /// The read-only state the document had, whether this view turned
@@ -276,6 +286,8 @@ impl View {
     fn new() -> View {
         View {
             merged: Merged::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            rest: None,
             feeds: Vec::new(),
             follow: false,
             was_read_only: false,
@@ -313,6 +325,8 @@ impl View {
     }
 
     fn add(&mut self, feed: Feed) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.wake();
         self.merged.add_source();
         self.feeds.push(feed);
     }
@@ -590,7 +604,8 @@ impl View {
                         left = true;
                         break;
                     }
-                    let Ok(event) = follower.events.try_recv() else {
+                    let event = feed.waiting.next();
+                    let Some(event) = event.or_else(|| follower.events.try_recv().ok()) else {
                         break;
                     };
                     match event {
@@ -844,6 +859,8 @@ fn file_feed(
         loading: true,
         missing: None,
         marks: Vec::new(),
+        #[cfg(not(target_arch = "wasm32"))]
+        waiting: Default::default(),
         skipped: 0,
         older,
         with_older,
@@ -876,6 +893,8 @@ fn tab_feed(
         loading: true,
         missing: None,
         marks: Vec::new(),
+        #[cfg(not(target_arch = "wasm32"))]
+        waiting: Default::default(),
         skipped: 0,
         older: Vec::new(),
         with_older: false,
@@ -1049,6 +1068,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     let Some(view) = app.logs.views.get_mut(&tab_id) else {
         return;
     };
+    #[cfg(not(target_arch = "wasm32"))]
+    view.wake();
     let mut note = None;
     match id {
         CMD_OLDER_FILES => {
@@ -1182,6 +1203,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     // the documents shown as they are in the editor, when they changed
     let mut wanted: HashMap<u64, Option<u64>> = HashMap::new();
     for view in app.logs.views.values() {
+        #[cfg(not(target_arch = "wasm32"))]
+        if view.rests() {
+            continue;
+        }
         for f in &view.feeds {
             #[cfg_attr(target_arch = "wasm32", allow(irrefutable_let_patterns))]
             if let Origin::Text { tab, revision } = f.origin {
@@ -1222,6 +1247,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 continue;
             }
             view.on_screen.store(on_screen, Relaxed);
+            #[cfg(not(target_arch = "wasm32"))]
+            if !view.go_on_resting(ctx) {
+                continue;
+            }
             more |= view.pump(&texts, zone, &mut notes, &over);
             // (what is not taken in now is in the next frame)
             loop {

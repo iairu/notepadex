@@ -1,6 +1,7 @@
 //! The diagram in its tab: the toolbar, the pointer and the keys.
 
 use super::*;
+use crate::scroll_menu::UiExt as _;
 use egui::{pos2, vec2, Color32, FontId, Key, Modifiers, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use nex_umlet::file::{snap_pt, GRID};
 use nex_umlet::relation;
@@ -819,7 +820,7 @@ fn menu(
     if n > 0 {
         ui.add_enabled_ui(some, |ui| {
             for (label, key) in [("Foreground Colour", "fg"), ("Background Colour", "bg")] {
-                ui.menu_button(label, |ui| {
+                ui.scroll_menu_button(label, |ui| {
                     if let Some(c) = side::colors(ui, &tint) {
                         *set = Some((key, c));
                     }
@@ -830,7 +831,7 @@ fn menu(
         entry(ui, some && n > 1, "Group (G)", CMD_GROUP);
         entry(ui, some && grouped(view), "Ungroup (U)", CMD_UNGROUP);
         ui.add_enabled_ui(some && n > 1, |ui| {
-            ui.menu_button("Align", |ui| {
+            ui.scroll_menu_button("Align", |ui| {
                 for (i, (name, _)) in LINES.iter().enumerate() {
                     entry(ui, true, name, CMD_LINE_UP + i as i32);
                 }
@@ -852,7 +853,7 @@ fn menu(
     }
     ui.separator();
     entry(ui, true, "Copy as Picture", CMD_COPY_IMAGE);
-    ui.menu_button("Export", |ui| export_menu(ui, after));
+    ui.scroll_menu_button("Export", |ui| export_menu(ui, after));
     after.extend(crate::redraw::button(ui, nex_redraw::Format::Umlet));
 }
 
