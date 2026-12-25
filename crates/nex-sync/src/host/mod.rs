@@ -7,7 +7,8 @@
 //! `fetch`. Both keep the link to the account between runs: in
 //! `sync.json` of the configuration folder (its token in the system's
 //! credential store, if the application has one: `Vault`), and in
-//! `localStorage`.
+//! `localStorage` (the link and the key through the application's own
+//! `Vault`).
 //!
 //! The redirect URIs below have to be registered, character for character,
 //! with the application: in the Dropbox App Console, as authorized redirect
@@ -32,7 +33,7 @@ pub use native::{Host, Vault};
 #[cfg(target_arch = "wasm32")]
 mod web;
 #[cfg(target_arch = "wasm32")]
-pub use web::Host;
+pub use web::{Host, Vault};
 
 /// Where the service sends the browser back to on the desktop: a listener that
 /// lives on this port of the machine itself while a link is in progress.

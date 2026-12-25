@@ -1,6 +1,7 @@
 // What the web app keeps in IndexedDB beside its settings, which are in
 // localStorage: good copies of them (good_copies/web.rs), and the key that
-// encrypts the saved API keys (agent/secrets_web.rs).
+// encrypts the saved API keys and the link of Cloud Sync
+// (agent/secrets_web.rs).
 //
 // The key cannot be exported: scripts can use it in this browser, but never
 // read it. The encrypted texts stay in localStorage, which web workers (the
@@ -140,4 +141,25 @@ export function secretSave(account, secret) {
 export function secretRemove(account) {
   const done = queue.then(() => localStorage.removeItem(PREFIX + account));
   queue = done.catch(() => {});
+}
+
+/** Resolves once every change so far is stored. */
+export function secretsStored() {
+  return queue;
+}
+
+/** `changed(account, secret)` when another tab saved a secret, or removed it
+ * (undefined). */
+export function secretsWatch(changed) {
+  window.addEventListener("storage", (event) => {
+    if (!key || !event.key?.startsWith(PREFIX)) return;
+    const account = event.key.slice(PREFIX.length);
+    // what is stored by now, after this tab's own changes
+    queue = queue
+      .then(async () => {
+        const text = localStorage.getItem(event.key);
+        changed(account, text === null ? undefined : await unseal(account, text));
+      })
+      .catch((err) => console.warn("NotepadEX: a key of another tab cannot be decrypted:", account, err));
+  });
 }

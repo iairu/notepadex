@@ -7,11 +7,13 @@
 //!
 //! All are decrypted before the app starts and kept in memory. In a browser
 //! that cannot encrypt (a page without https, some private windows) they
-//! are only in memory: none is ever written as plain text.
+//! are only in memory: none is ever written as plain text. The link of Cloud
+//! Sync is the exception ([`sync`]).
 
 use crate::platform::{storage_get, storage_remove, storage_set, web_settings};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
+use wasm_bindgen::prelude::Closure;
 
 /// Where earlier versions kept the secrets, as plain text.
 const OLD: &str = "notepadex:apiKeys.json";
@@ -69,6 +71,20 @@ pub async fn start(stored: Option<Vec<String>>) {
             forget_old(&account);
         }
     }
+    sync::start(kept).await;
+    watch();
+}
+
+/// Follows what other tabs of the browser save and remove.
+fn watch() {
+    let changed = Closure::<dyn Fn(String, Option<String>)>::new(|account, secret| {
+        with(|s| match secret {
+            Some(secret) => s.all.insert(account, secret),
+            None => s.all.remove(&account),
+        });
+    });
+    web_settings::secrets_watch(changed.as_ref());
+    changed.forget();
 }
 
 /// Whether secrets outlive the page.
@@ -110,4 +126,67 @@ pub fn delete(account: &str) -> Result<(), String> {
     web_settings::secret_remove(account);
     forget_old(account);
     Ok(())
+}
+
+/// The link of Cloud Sync and the key of its encryption, by the names that
+/// `nex_sync::host` has for them. Linking leaves the page and comes back, so
+/// where the browser cannot encrypt they are stored as plain text, as all
+/// earlier versions did.
+pub mod sync {
+    use super::*;
+
+    const NAMES: [&str; 2] = ["sync", "sync-key"];
+
+    fn plain(name: &str) -> String {
+        format!("notepadex.{name}.v1")
+    }
+
+    fn account(name: &str) -> String {
+        format!("cloud-{name}")
+    }
+
+    /// Encrypts what is there as plain text. It is newer than an encrypted
+    /// one: an earlier version, or a failed write, left it.
+    pub(super) async fn start(kept: bool) {
+        for name in NAMES.into_iter().filter(|_| kept) {
+            if let Some(text) = storage_get(&plain(name)) {
+                with(|s| s.all.insert(account(name), text.clone()));
+                if web_settings::secret_save(account(name), text).await.is_ok() {
+                    storage_remove(&plain(name));
+                }
+            }
+        }
+    }
+
+    pub fn read(name: &str) -> Option<String> {
+        if kept() {
+            super::read(&account(name))
+        } else {
+            storage_get(&plain(name))
+        }
+    }
+
+    pub fn write(name: &str, text: &str) {
+        if !kept() {
+            storage_set(&plain(name), text);
+            return;
+        }
+        with(|s| s.all.insert(account(name), text.to_string()));
+        let (name, text) = (name.to_string(), text.to_string());
+        wasm_bindgen_futures::spawn_local(async move {
+            match web_settings::secret_save(account(&name), text.clone()).await {
+                Ok(_) => storage_remove(&plain(&name)),
+                // better than to lose the link
+                Err(_) => {
+                    storage_set(&plain(&name), &text);
+                }
+            }
+        });
+    }
+
+    pub fn delete(name: &str) {
+        with(|s| s.all.remove(&account(name)));
+        storage_remove(&plain(name));
+        web_settings::secret_remove(&account(name));
+    }
 }

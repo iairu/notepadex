@@ -92,7 +92,23 @@ fn storage() -> Option<web_sys::Storage> {
     web_sys::window()?.local_storage().ok()?
 }
 
+/// Where the application keeps the link and the key of the encryption, by
+/// the names of [`Host::load`]. The browser has no place of its own for
+/// secrets, and encrypts only asynchronously.
+#[derive(Clone, Copy)]
+pub struct Vault {
+    pub read: fn(&str) -> Option<String>,
+    pub write: fn(&str, &str),
+    pub delete: fn(&str),
+    /// Resolves once all that was written is stored.
+    pub stored: fn() -> js_sys::Promise,
+}
+
+/// The name of the link to the account.
+const LINK_NAME: &str = "sync";
+
 struct Shared {
+    vault: Vault,
     engine: RefCell<Option<SyncEngine>>,
     keeper: RefCell<KeyKeeper>,
     inbox: RefCell<Vec<Command>>,
@@ -166,17 +182,18 @@ impl Host {
     /// `wake` is called when events are waiting. If the page was loaded by
     /// the redirect that ends an authorization, the link is completed and
     /// the code disappears from the address bar.
-    pub fn new(app_key: &str, wake: impl Fn() + 'static) -> Host {
-        Self::with_client(Client::dropbox(app_key), wake)
+    pub fn new(app_key: &str, vault: Vault, wake: impl Fn() + 'static) -> Host {
+        Self::with_client(Client::dropbox(app_key), vault, wake)
     }
 
     /// A host for any service; `wake` as in [`new`](Self::new).
-    pub fn with_client(client: Client, wake: impl Fn() + 'static) -> Host {
-        let mut engine = SyncEngine::with_client(client, Self::load("sync").as_deref());
+    pub fn with_client(client: Client, vault: Vault, wake: impl Fn() + 'static) -> Host {
+        let mut engine = SyncEngine::with_client(client, (vault.read)(LINK_NAME).as_deref());
         let mut keeper = KeyKeeper::default();
-        keeper.start(&mut engine, Self::load(KEY_NAME));
+        keeper.start(&mut engine, (vault.read)(KEY_NAME));
         let host = Host {
             shared: Rc::new(Shared {
+                vault,
                 engine: RefCell::new(Some(engine)),
                 keeper: RefCell::new(keeper),
                 inbox: RefCell::new(Vec::new()),
@@ -229,18 +246,18 @@ impl Host {
                     break;
                 };
                 let mut keeper = shared.keeper.take();
-                keeper.before(&mut engine, &Web, || Host::load(KEY_NAME));
+                keeper.before(&mut engine, &Web, || (shared.vault.read)(KEY_NAME));
                 let (events, state) = handle(&mut engine, &Web, batch).await;
                 if let Some(key) = keeper.after(&engine) {
                     match key {
-                        Some(key) => Host::save(KEY_NAME, &key),
-                        None => Host::remove(KEY_NAME),
+                        Some(key) => (shared.vault.write)(KEY_NAME, &key),
+                        None => (shared.vault.delete)(KEY_NAME),
                     }
                 }
                 shared.keeper.replace(keeper);
                 *shared.engine.borrow_mut() = Some(engine);
                 if let Some(state) = state {
-                    Host::save("sync", &state);
+                    (shared.vault.write)(LINK_NAME, &state);
                 }
                 shared.outbox.borrow_mut().extend(events);
                 (shared.wake)();
@@ -263,9 +280,18 @@ impl Host {
     }
 
     /// True: the page itself goes to the service and is loaded again when the
-    /// user comes back.
+    /// user comes back. It leaves once the begun link is stored, which the
+    /// next page needs.
     pub fn open_url(&self, url: &str) -> bool {
-        web_sys::window().is_some_and(|w| w.location().assign(url).is_ok())
+        let Some(window) = web_sys::window() else {
+            return false;
+        };
+        let (stored, url) = (self.shared.vault.stored, url.to_string());
+        spawn_local(async move {
+            let _ = JsFuture::from(stored()).await;
+            let _ = window.location().assign(&url);
+        });
+        true
     }
 
     pub fn new_id() -> String {

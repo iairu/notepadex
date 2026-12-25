@@ -229,7 +229,7 @@ pub fn masked(key: &str) -> String {
 #[path = "secrets_web.rs"]
 mod file;
 #[cfg(target_arch = "wasm32")]
-pub use file::start;
+pub use file::{start, sync};
 
 /// Whether a saved key is there at the next start.
 pub fn kept() -> bool {

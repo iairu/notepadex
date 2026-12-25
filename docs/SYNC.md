@@ -118,7 +118,7 @@ names. Losing the password and every device that has the key loses the cloud cop
 with the password in the age format (scrypt, `nex_core::age`), with the state of the encryption and
 a MAC of that state. A new password locks the same key again. On the device the key is in
 `sync-key.json` of the configuration folder, its secret part in the credential store where there is
-one (`NotepadEX` / `cloud-sync-key-<id>`), or in `localStorage` in the web app.
+one (`NotepadEX` / `cloud-sync-key-<id>`), or encrypted in the browser in the web app (see below).
 
 **Files** are at `/encrypted/v1/` plus the path they would have, with the secret part of the path
 sealed (HMAC-SHA256 as synthetic nonce and as key stream, base32, in pieces of 200 characters). Ids
@@ -186,7 +186,7 @@ the same on every device and keeps two documents of the same name apart.
 | Where | What |
 | --- | --- |
 | `crates/nex-sync` | The engine: OAuth (PKCE), the Dropbox HTTP API, reconciliation. No I/O of its own: HTTP, randomness and the clock come from a `Platform` trait. Tested against a Dropbox in memory (`tests/common`) |
-| `crates/nex-sync/src/host` | The two hosts (feature `host`): a worker thread with blocking HTTP on the desktop, `fetch` and `localStorage` in the browser |
+| `crates/nex-sync/src/host` | The two hosts (feature `host`): a worker thread with blocking HTTP on the desktop, `fetch` in the browser, where the application encrypts the link (`Vault`) |
 | `crates/nex-sync/src/crypt.rs`, `src/engine/encryption.rs`, `src/store.rs` | End-to-end encryption: keys and formats, turning it on and off, and sealing on the way to the service |
 | `crates/nex-sync/src/newest.rs`, `src/engine/held.rs` | Noticing old and missing files with encryption on |
 | `crates/notepadex/src/cloud/encryption.rs` | Its part of the Cloud Sync window |
@@ -202,7 +202,12 @@ the configuration folder (`%APPDATA%\NotepadEX`, `~/.config/notepadex`,
 `~/Library/Application Support/NotepadEX`), with the rest of the state. A token that an older
 version left in `sync.json` moves at the first start. Where there is no credential store, or
 it refuses the token, the token stays in `sync.json`, readable by the user only. The access
-token is only in memory. In the browser the link is in `localStorage`.
+token is only in memory.
+
+The web app encrypts the link and the key of the encryption with AES-256-GCM before they go into
+`localStorage`, like the API keys ([AGENT.md](AGENT.md)). What an earlier version left there as plain
+text is encrypted at the next start, and the link stays. A browser that can't encrypt keeps them as
+plain text, because linking leaves the page and comes back.
 
 ## The Dropbox app
 
@@ -264,5 +269,5 @@ Give each instance its own `XDG_CONFIG_HOME` to play two devices.
 - Two devices typing in the same line at the same moment end in a conflicted copy.
 - The web app does not have synced folders.
 - Settings files are not merged: the cloud's copy wins.
-- The web app keeps the refresh token in `localStorage`; browsers have no credential store
-  for it.
+- Browsers have no credential store. The web app encrypts the refresh token, but a script that
+  runs in its page could still use it.
