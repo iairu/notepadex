@@ -1521,11 +1521,32 @@ pub fn handle_key_multi(
         doc.begin_undo_group();
     }
     let mut used = false;
-    doc.for_each_selection(|d| {
-        // each caret keeps its own column
+    // plain erasing: at all carets at once
+    let erases = !ctrl && view.live_md.is_none() && !(key == Key::Delete && m.shift);
+    let unindents = |d: &Document| {
+        key == Key::Backspace
+            && s.indent.backspace_unindents
+            && d.selections()
+                .iter()
+                .any(|s| crate::typing::in_indent(d, *s))
+    };
+    if erases && !m.alt && matches!(key, Key::Backspace | Key::Delete) && !unindents(doc) {
         view.desired_col = None;
-        used |= handle_key(d, view, key, m, page, s);
-    });
+        doc.edit_selections(|d, s| {
+            let range = match key {
+                Key::Backspace => d.back_range(s),
+                _ => d.forward_range(s),
+            };
+            (range, String::new())
+        });
+        used = true;
+    } else {
+        doc.for_each_selection(|d| {
+            // each caret keeps its own column
+            view.desired_col = None;
+            used |= handle_key(d, view, key, m, page, s);
+        });
+    }
     if view.rect.is_some() {
         doc.end_undo_group();
         after_rect_edit(doc, view, tab);
@@ -1541,17 +1562,23 @@ pub fn type_multi(doc: &mut Document, view: &mut ViewState, text: &str, tab: usi
         doc.begin_undo_group();
         fill_rect(doc, &r, tab);
     }
-    doc.for_each_selection(|d| {
-        if overtype && d.sel.is_empty() {
-            // replace as many characters as are typed, but never the
-            // line ending
-            let caret = d.sel.caret;
-            let end = d.line_end(d.line_of(caret));
-            let over = (caret + text.chars().count()).min(end);
-            d.select(caret, over);
+    let place = |d: &Document, s: nex_core::Selection| {
+        if !overtype || !s.is_empty() {
+            return s.start()..s.end();
         }
-        d.type_text(text);
-    });
+        // replace as many characters as are typed, but never the line ending
+        let end = d.line_end(d.line_of(s.caret));
+        s.caret..(s.caret + text.chars().count()).min(end)
+    };
+    if doc.has_multiple() {
+        doc.edit_selections(|d, s| (place(d, s), text.to_string()));
+    } else {
+        if overtype && doc.sel.is_empty() {
+            let over = place(doc, doc.sel);
+            doc.select(over.start, over.end);
+        }
+        doc.type_text(text);
+    }
     if rect.is_some() {
         doc.end_undo_group();
         after_rect_edit(doc, view, tab);
