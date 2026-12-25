@@ -259,6 +259,15 @@ pub fn frame(app: &mut crate::app::App, ctx: &egui::Context) {
 pub fn frame(_app: &mut crate::app::App, _ctx: &egui::Context) {}
 
 #[cfg(not(target_arch = "wasm32"))]
+impl Mcp {
+    /// The program ends: another window may have the port.
+    pub fn stop(&mut self) {
+        self.server = None;
+        self.calls = None;
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
 fn start(app: &mut crate::app::App, ctx: &egui::Context, port: u16) {
     // another window (or program) has the port: try again now and then
     if let Some((p, when)) = app.mcp.failed {

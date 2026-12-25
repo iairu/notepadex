@@ -495,9 +495,9 @@ pub struct Cloud {
     /// A close was sent that no sync has carried to the cloud yet.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     unsynced_close: bool,
-    /// The window closes once this last sync is done.
-    #[cfg(not(target_arch = "wasm32"))]
-    leaving: Option<Leaving>,
+    /// What to start with once another process, whose window is gone, has
+    /// sent its last changes: both would sync the same documents.
+    waiting: Option<(Client, KeySource)>,
     /// Shown as linked in a picture ([`pose_linked`]).
     #[cfg(test)]
     posed: bool,
@@ -555,6 +555,11 @@ impl Cloud {
         };
         cloud.fill_own_inputs();
         if let Some((client, source)) = client_for(provider) {
+            #[cfg(not(target_arch = "wasm32"))]
+            if crate::leaving::others_work() {
+                cloud.waiting = Some((client, source));
+                return cloud;
+            }
             cloud.start(ctx, client, source);
         }
         cloud
@@ -644,6 +649,7 @@ impl Cloud {
                 host.send(Command::SetClient { client });
                 self.key_source = Some(source);
             }
+            None if self.waiting.is_some() => self.waiting = Some((client, source)),
             None => self.start(ctx, client, source),
         }
     }
@@ -737,12 +743,17 @@ impl Cloud {
 
 /// Once a frame: applies what arrived and sends what changed.
 pub fn poll(app: &mut App, ctx: &egui::Context) {
-    if app.cloud.host.is_none() {
-        return;
-    }
-    // the window closes: only the last sync counts (see `leaving_frame`)
     #[cfg(not(target_arch = "wasm32"))]
-    if app.cloud.leaving.is_some() {
+    if app.cloud.waiting.is_some() {
+        if crate::leaving::others_work() {
+            ctx.request_repaint_after(Duration::from_millis(200));
+            return;
+        }
+        if let Some((client, source)) = app.cloud.waiting.take() {
+            app.cloud.start(ctx, client, source);
+        }
+    }
+    if app.cloud.host.is_none() {
         return;
     }
     #[cfg(test)]
@@ -1259,44 +1270,15 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
     }
 }
 
-/// How long the last sync may hold up closing.
+/// How long the last sync may take, once the window is gone.
 #[cfg(not(target_arch = "wasm32"))]
-const LEAVE_LIMIT: Duration = Duration::from_secs(4);
-/// A last sync that takes longer than this is shown.
-#[cfg(not(target_arch = "wasm32"))]
-const LEAVE_SHOWN: Duration = Duration::from_millis(250);
+const LAST_SYNC: Duration = Duration::from_secs(15);
 
-/// The last sync, which the window waits for before it closes.
+/// The program ends: sends what was typed last. The documents stay in the
+/// cloud. The answers to wait for, with [`wait_for`]; None: the cloud has
+/// everything.
 #[cfg(not(target_arch = "wasm32"))]
-struct Leaving {
-    began: Instant,
-    /// The answers of the sync thread still to come.
-    answers: u32,
-    /// The window was told to close.
-    over: bool,
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-impl Leaving {
-    fn count(&mut self, events: Vec<Event>) {
-        for event in events {
-            if matches!(event, Event::Status(_)) {
-                self.answers = self.answers.saturating_sub(1);
-            }
-        }
-    }
-
-    fn left(&self) -> Duration {
-        match self.answers {
-            0 => Duration::ZERO,
-            _ => LEAVE_LIMIT.saturating_sub(self.began.elapsed()),
-        }
-    }
-}
-
-/// Sends what was typed last. None: the cloud has everything.
-#[cfg(not(target_arch = "wasm32"))]
-fn send_last(app: &mut App) -> Option<Leaving> {
+pub fn send_last(app: &mut App) -> Option<u32> {
     let cloud = &mut app.cloud;
     if !cloud.status.linked {
         return None;
@@ -1322,110 +1304,32 @@ fn send_last(app: &mut App) -> Option<Leaving> {
         return None;
     }
     host.send(Command::Sync);
-    Some(Leaving {
-        began: Instant::now(),
-        answers: if cloud.syncing { 2 } else { 1 },
-        over: false,
-    })
+    Some(if cloud.syncing { 2 } else { 1 })
 }
 
-/// The window is about to close: sends what was typed last, and keeps the
-/// window for a moment until it has arrived. The documents stay in the
-/// cloud.
+/// Waits for the last sync, for a limited time. What it does not send goes
+/// at the next start, as the session has it.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn leave(app: &mut App, ctx: &egui::Context) {
-    match &app.cloud.leaving {
-        Some(l) if l.over => return,
-        // the close button once more
-        Some(_) => {}
-        None => {
-            let Some(mut leaving) = send_last(app) else {
-                return;
-            };
-            // nobody sees the window: nothing to show
-            let hidden = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
-            if hidden || app.tray.hidden {
-                while !leaving.left().is_zero() {
-                    let Some(host) = &app.cloud.host else { return };
-                    leaving.count(host.wait(leaving.left()));
-                }
-                return;
-            }
-            app.cloud.leaving = Some(leaving);
-        }
-    }
-    ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
-    ctx.request_repaint();
-}
-
-/// Every frame: the window that waits for the last sync says so, and closes
-/// after it.
-#[cfg(not(target_arch = "wasm32"))]
-pub fn leaving_frame(app: &mut App, ctx: &egui::Context) {
-    let Some(leaving) = &mut app.cloud.leaving else {
+pub fn wait_for(app: &App, answers: Option<u32>) {
+    let (Some(mut answers), Some(host)) = (answers, &app.cloud.host) else {
         return;
     };
-    if leaving.over {
-        return;
+    let began = Instant::now();
+    while answers > 0 {
+        let left = LAST_SYNC.saturating_sub(began.elapsed());
+        if left.is_zero() {
+            return;
+        }
+        for event in host.wait(left) {
+            if matches!(event, Event::Status(_)) {
+                answers = answers.saturating_sub(1);
+            }
+        }
     }
-    if let Some(host) = &app.cloud.host {
-        leaving.count(host.poll());
-    }
-    let mut now = false;
-    if leaving.began.elapsed() >= LEAVE_SHOWN {
-        let service = app.cloud.active.unwrap_or_default();
-        now = leaving_box(ctx, &service.to_string(), leaving.began.elapsed());
-    }
-    if now || leaving.left().is_zero() {
-        leaving.over = true;
-        // not to the system tray: that was decided before
-        app.tray.quitting = true;
-        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-    }
-    // the thread that syncs wakes the window; this moves the bar
-    ctx.request_repaint_after(Duration::from_millis(30));
-}
-
-/// "Closing NotepadEX", with a bar that moves. Whether Close Now was
-/// pressed.
-#[cfg(not(target_arch = "wasm32"))]
-fn leaving_box(ctx: &egui::Context, service: &str, since: Duration) -> bool {
-    let mut now = false;
-    egui::Modal::new(egui::Id::unique("closes_once_synced")).show(ctx, |ui| {
-        ui.set_width(320.0);
-        ui.heading("Closing NotepadEX");
-        ui.add_space(8.0);
-        ui.label(format!("Sending your last changes to {service}..."));
-        ui.add_space(8.0);
-        let (bar, _) = ui.allocate_exact_size(egui::vec2(320.0, 6.0), egui::Sense::hover());
-        let colors = (
-            ui.visuals().extreme_bg_color,
-            ui.visuals().selection.bg_fill,
-        );
-        ui.painter().rect_filled(bar, 3.0, colors.0);
-        // how long it takes is not known: a piece that goes to and fro
-        let part = if crate::motion::off() {
-            0.5
-        } else {
-            0.5 - 0.5 * (since.as_secs_f32() * 3.0).cos()
-        };
-        let mut piece = bar;
-        piece.set_width(bar.width() * 0.3);
-        let piece = piece.translate(egui::vec2(bar.width() * 0.7 * part, 0.0));
-        ui.painter().rect_filled(piece, 3.0, colors.1);
-        ui.add_space(12.0);
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            now = ui
-                .add_sized([110.0, 22.0], egui::Button::new("Close Now"))
-                .on_hover_text("Closes without waiting for the rest to be sent")
-                .clicked();
-        });
-    });
-    now
 }
 
 /// Desktop: the window closes while others stay open. Its session is
-/// marked closed in the cloud (by [`leave`], which follows), so that no
+/// marked closed in the cloud (by [`send_last`], which follows), so that no
 /// device opens it again on its own; the session manager still lists it.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn close_session(app: &mut App) {
@@ -1471,17 +1375,21 @@ pub fn pose_linked(app: &mut App, documents: usize, folders: &[std::path::PathBu
     }
 }
 
-/// A linked window whose last sync, when it closes, goes on until it is
-/// `answered` or time is up.
+/// A linked window with something to send when it closes.
 #[cfg(test)]
-pub fn pose_unsent(app: &mut App, answered: bool) {
+pub fn pose_unsent(app: &mut App) {
     pose_linked(app, 0, &[]);
     let cloud = &mut app.cloud;
     // nothing is linked in truth: the thread answers a sync at once
     cloud.host = Some(Host::new("key", || {}));
     cloud.unsynced_close = true;
-    // the answer of one that nobody sent never comes
-    cloud.syncing = !answered;
+    cloud.syncing = false;
+}
+
+/// Whether syncing began.
+#[cfg(test)]
+pub fn started(app: &App) -> bool {
+    app.cloud.host.is_some()
 }
 
 /// The session manager as a pane of the main window (floating or docked).

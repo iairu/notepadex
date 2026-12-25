@@ -13,7 +13,7 @@
 //! - `build_errors` runs tasks, whose errors are underlined.
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
-//! - `closing` closes the window while the cloud has not got everything.
+//! - `closing` closes the window with something to store, to save or to ask.
 //! - `csv_table` edits a CSV file as a spreadsheet.
 //! - `database` changes the rows of a table in the Database panel.
 //! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.

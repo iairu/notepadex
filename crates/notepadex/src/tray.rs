@@ -205,6 +205,12 @@ fn show_icon(_app: &mut App, _ctx: &Context) -> bool {
     false
 }
 
+/// The window closes: its icon goes too.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn leave(app: &mut App) {
+    remove_icon(app);
+}
+
 fn remove_icon(app: &mut App) {
     #[cfg(not(target_arch = "wasm32"))]
     {
