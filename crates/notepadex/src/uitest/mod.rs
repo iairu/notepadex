@@ -9,6 +9,7 @@
 //! - `menus` clicks every entry of every menu, and compares what the editing
 //!   commands did with `cases`.
 //! - `autoscroll` scrolls with a middle click.
+//! - `backup` backs everything up, and restores it on another computer.
 //! - `build_errors` runs tasks, whose errors are underlined.
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
@@ -30,14 +31,20 @@
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
+//! - `master_password` sets, enters, changes, removes and forgets the master
+//!   password.
 //! - `motion` turns the animations off, and looks for any left.
 //! - `notes_media` writes by hand and records audio in a note.
 //! - `next_edit` takes the edits predicted by a stand-in for Ollama.
 //! - `note_links` renames notes, and their links follow.
+//! - `offline` looks that no built-in AI model is downloaded unasked, and
+//!   completes and searches with the real ones.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
 //! - `replace_files` replaces in files, and undoes it.
+//! - `robot` uses the program at random, kills it, and looks for lost text.
+//! - `restricted` runs a task that reads other files, in Restricted Mode.
 //! - `saving` types, closes and fails while a file is being written.
 //! - `screen_reader` reads a long note as a screen reader does.
 //! - `session` types in a large document while the session is stored.
@@ -65,6 +72,7 @@
 
 mod agent;
 mod autoscroll;
+mod backup;
 mod build_errors;
 mod cases;
 mod cells;
@@ -96,17 +104,23 @@ mod leaks;
 mod live_markdown;
 mod macros;
 mod many;
+mod master_password;
 mod menus;
 mod motion;
 mod next_edit;
 mod note_links;
 mod notes_media;
+mod offline;
 mod pdf;
 mod plugin_popups;
+mod profiler;
 mod project;
 mod python_env;
 mod raster;
 mod replace_files;
+#[cfg(unix)]
+mod restricted;
+mod robot;
 mod saving;
 mod screen_reader;
 mod session;
@@ -135,6 +149,11 @@ static OUTSIDE: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new()
 /// Called by `App::run_command` for every command that runs.
 pub fn ran(id: i32) {
     RAN.with(|r| r.borrow_mut().push(id));
+}
+
+/// Called before `bytes` are written into the file `path`, from any thread.
+pub fn writes(path: &std::path::Path, bytes: &[u8]) {
+    robot::writes(path, bytes);
 }
 
 /// Whether this process runs an interface test.
@@ -186,37 +205,7 @@ pub fn isolated(name: &str, body: impl FnOnce()) {
     std::fs::create_dir_all(&home).unwrap();
     let log = home.join("output.txt");
     let out = std::fs::File::create(&log).unwrap();
-    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
-        .args([
-            &format!("uitest::{name}"),
-            "--exact",
-            "--nocapture",
-            "--include-ignored",
-        ])
-        .arg("--test-threads=1")
-        .env(CHILD, name)
-        .env("HOME", &home)
-        .env("USERPROFILE", &home)
-        .env("APPDATA", home.join("AppData"))
-        .env("LOCALAPPDATA", home.join("LocalAppData"))
-        .env("XDG_CONFIG_HOME", home.join("config"))
-        .env("XDG_DATA_HOME", home.join("data"))
-        .env("XDG_CACHE_HOME", home.join("cache"))
-        .env("XDG_RUNTIME_DIR", &home)
-        .env("NOTEPADEX_CONFIG_DIR", home.join("notepadex"))
-        .env("NOTEPADEX_NO_PLUGINS", "1")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        // the network is away: what comes from it differs from run to run
-        .env("HTTPS_PROXY", "http://127.0.0.1:9")
-        .env("HTTP_PROXY", "http://127.0.0.1:9")
-        .env("ALL_PROXY", "http://127.0.0.1:9")
-        .env("https_proxy", "http://127.0.0.1:9")
-        .env("http_proxy", "http://127.0.0.1:9")
-        .env("all_proxy", "http://127.0.0.1:9")
-        .env_remove("NO_PROXY")
-        .env_remove("no_proxy")
-        .current_dir(&home)
-        .stdin(std::process::Stdio::null())
+    let mut child = child(name, &home)
         .stdout(out.try_clone().unwrap())
         .stderr(out)
         .spawn()
@@ -245,6 +234,44 @@ pub fn isolated(name: &str, body: impl FnOnce()) {
         Some(s) => panic!("{name}: {s}, see its output above"),
         None => panic!("{name} did not end within {} s", limit.as_secs()),
     }
+}
+
+/// The process of a test: this test program again, with only the test
+/// `name`, kept in the folder `home`.
+fn child(name: &str, home: &std::path::Path) -> std::process::Command {
+    let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+    child
+        .args([
+            &format!("uitest::{name}"),
+            "--exact",
+            "--nocapture",
+            "--include-ignored",
+        ])
+        .arg("--test-threads=1")
+        .env(CHILD, name)
+        .env("HOME", home)
+        .env("USERPROFILE", home)
+        .env("APPDATA", home.join("AppData"))
+        .env("LOCALAPPDATA", home.join("LocalAppData"))
+        .env("XDG_CONFIG_HOME", home.join("config"))
+        .env("XDG_DATA_HOME", home.join("data"))
+        .env("XDG_CACHE_HOME", home.join("cache"))
+        .env("XDG_RUNTIME_DIR", home)
+        .env("NOTEPADEX_CONFIG_DIR", home.join("notepadex"))
+        .env("NOTEPADEX_NO_PLUGINS", "1")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        // the network is away: what comes from it differs from run to run
+        .env("HTTPS_PROXY", "http://127.0.0.1:9")
+        .env("HTTP_PROXY", "http://127.0.0.1:9")
+        .env("ALL_PROXY", "http://127.0.0.1:9")
+        .env("https_proxy", "http://127.0.0.1:9")
+        .env("http_proxy", "http://127.0.0.1:9")
+        .env("all_proxy", "http://127.0.0.1:9")
+        .env_remove("NO_PROXY")
+        .env_remove("no_proxy")
+        .current_dir(home)
+        .stdin(std::process::Stdio::null());
+    child
 }
 
 /// A folder for the files of a test, in its own home.

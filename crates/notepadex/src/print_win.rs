@@ -186,6 +186,10 @@ pub fn print(job: &Job, ask: bool) -> Result<Option<String>, String> {
             "The diagram opened as a PDF: print it from there".into(),
         ));
     }
+    // (the default printer may ask for the name of a file)
+    if crate::outside::kept_in("print", &job.title) {
+        return Ok(None);
+    }
     // SAFETY: plain Win32 calls on a PRINTDLGW this function owns.
     let mut pd: PRINTDLGW = unsafe { std::mem::zeroed() };
     pd.lStructSize = std::mem::size_of::<PRINTDLGW>() as u32;

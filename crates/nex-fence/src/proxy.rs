@@ -294,11 +294,12 @@ struct Request<'a> {
 }
 
 fn say(to: &mut TcpStream, status: &str, more: &str, text: &str) {
-    let _ = write!(
-        to,
+    // in one piece: some programs look at the first packet only
+    let answer = format!(
         "HTTP/1.1 {status}\r\n{more}Content-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}",
         text.len()
     );
+    let _ = to.write_all(answer.as_bytes());
     let _ = to.shutdown(Shutdown::Write);
     // What is still on its way is read, or the answer could be lost.
     let _ = to.set_read_timeout(Some(Duration::from_millis(500)));

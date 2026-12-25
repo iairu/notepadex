@@ -40,6 +40,11 @@ pub trait Cipher: Send + Sync {
     /// Whether the key of a sealed text can be had, of which `head` is the
     /// beginning. True for one that is damaged: no key would help it.
     fn has_key(&self, head: &[u8]) -> bool;
+    /// Whether a text that [`Cipher::seal`] did not take is stored as it is.
+    /// Else its session cannot be stored.
+    fn may_store_plain(&self) -> bool {
+        true
+    }
 }
 
 /// The beginning of a sealed text that [`Cipher::has_key`] gets.
@@ -371,6 +376,10 @@ impl Store {
                     create_private_dir(&self.texts_dir(&session.id))?;
                     new.push(file.clone());
                     let sealed = self.cipher.as_ref().and_then(|c| c.seal(text.as_bytes()));
+                    let refused = |c: &Arc<dyn Cipher>| !c.may_store_plain();
+                    if sealed.is_none() && self.cipher.as_ref().is_some_and(refused) {
+                        return Err(io::Error::other("the text must not be stored readable"));
+                    }
                     let (path, bytes) = match &sealed {
                         Some(sealed) => (self.sealed_path(&session.id, &file), &sealed[..]),
                         None => (self.text_path(&session.id, &file), text.as_bytes()),

@@ -37,10 +37,13 @@ mod view;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
+#[cfg(test)]
+pub use desktop::task_text;
 #[cfg(not(target_arch = "wasm32"))]
 pub use desktop::{
     container_starting, on_exit, open_in, open_shared, poll_tasks, remote_argv, run, running_tasks,
-    spawn_task, stop_task, task_screen, ui, Terminal, CONTAINER_STARTING,
+    spawn_task, stop_task, stop_task_of, task_process, task_screen, ui, Terminal,
+    CONTAINER_STARTING,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use links::resolve as resolve_path;

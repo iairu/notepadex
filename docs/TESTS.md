@@ -24,6 +24,7 @@ Java, C# and C++ are compiled first; the Log tab shows what the compiler says. A
 - **Results:** select a test for its message, output and a link to the line that failed. That line also shows the message in the editor.
 - **Debugging:** the bug button, or Debug Test in the context menu, starts the test in the debugger with your breakpoints. CodeLLDB crashes on some classes of GoogleTest; when LLVM's `lldb-dap` is on the `PATH`, that is used instead.
 - **Coverage:** the Coverage button runs the tests and draws a strip in the editor margin: green lines ran, red ones did not, yellow ones left a branch out. The Coverage tab lists the files. The strip follows your edits, and Run > Tests > Show Coverage in Margin hides it.
+- **Profiling:** Profile Test in the context menu, or Run > Tests > Profile Test at Caret, records where the test spends its time. See [Profiler](PROFILER.md).
 
 Tests made while running, such as parameter sets, `test.each`, data sets and Go subtests, appear under their test after the first run. So do Rust's doc tests, which cannot be debugged and are not measured.
 
@@ -32,6 +33,20 @@ Tests made while running, such as parameter sets, `test.each`, data sets and Go 
 Turn on **Run > Tests > Run Affected Tests on Save**, or the On Save button of the Test Explorer. Each time you save a file, the tests in it run, and so do the tests in files that use it, directly or by way of other files. The results appear in the margin and in the panel. A message appears only when tests begin to fail or pass again.
 
 What uses a file is read from the code: imports in Rust, Python, Go, JavaScript and TypeScript, `#include` in C++, and the names of classes in Java, C#, PHP and Ruby. A test that reaches a file in another way, such as by reading it or by its name in a string, is not found: use Run All for those. Saving again while the tests run starts them again with the new code. Tests you started yourself are finished first.
+
+## Restricted Mode
+
+In a folder you do not trust, tests, tasks and the programs you debug run in a fence that the operating system keeps. They open the project, the repository around it, the system, and the tools and caches in the home folder (the list is in `crates/nex-fence/src/places.rs`). The rest of the home folder, other users' folders and other drives are closed, and variables that look like keys (`GITHUB_TOKEN`, `AWS_SECRET_ACCESS_KEY`) are taken out. **Run > Restricted Mode** turns this on for every folder or a single one, where it covers formatters too, and opens more folders to a project. The choices are in `restricted.json` in this computer's settings folder and are not synced.
+
+It is the fence of [agents and language servers](AGENT.md#what-programs-may-open), made narrower:
+
+- What the project's own files name is not opened: the folder, the program and the variables of a task, or another repository in a `.git` file.
+- Programs in the caches that run later, such as `~/.dotnet/tools`, are only read.
+- **Linux:** the sockets of the desktop's services, X11, Docker, ssh-agent and tmux are hidden, because each of them can start a program outside the fence. Wayland stays. This needs user namespaces, which Ubuntu 24.04 and later do not allow. The files are closed there too, but a program that means harm can get around that, and the window says so.
+- **macOS:** launchd, `open`, Docker, ssh-agent and tmux are closed.
+- **Windows:** it uses the Windows user of File > Program Access. A task in the terminal gets a console of that user.
+
+It does not close the network. The code can change the project, its `.git` folder included, and the caches that projects share, such as `~/.cargo/registry`. What it leaves there can run later outside the fence.
 
 ## Remote folders, containers and WSL
 

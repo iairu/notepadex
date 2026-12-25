@@ -250,6 +250,10 @@ pub fn defaults(page: &str, d: &mut DialogState) {
             d.set_checked("IDC_CHECK_REMEMBERSESSION", true);
             d.set_checked("IDC_BACKUPDIR_RESTORESESSION_CHECK", true);
             d.set_checked("IDC_CHECK_KEEPCLOSED", true);
+            // the web app keeps its text in the browser
+            for id in ["IDC_MASTERPASSWORD_BUTTON", "IDC_MASTERPASSWORD_STATIC"] {
+                d.visibility.insert(id.into(), !crate::platform::IS_WEB);
+            }
             d.set_text("IDC_BACKUPDIR_RESTORESESSION_EDIT", "7");
             d.set_text("IDD_BACKUPDIR_RESTORESESSION_PATH_EDIT", snapshot_path());
             d.set_enabled("IDC_BACKUPDIR_CHECK", false);

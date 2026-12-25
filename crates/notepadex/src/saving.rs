@@ -158,6 +158,10 @@ mod desktop {
     /// What becomes of the save when `path` no longer has the stamp
     /// `held`. None: it is written.
     fn changed(content: &FileContent, path: &Path, held: Stamp) -> Option<Outcome> {
+        // (nor is a folder a change of the file: writing says what is wrong)
+        if nex_core::fs::is_dir(path) {
+            return None;
+        }
         let now = crate::app::file_stamp(path);
         // (a file that is gone is written again, and writing over a folder
         // fails)
@@ -191,6 +195,8 @@ mod desktop {
             Ok(b) => b,
             Err(e) => return Outcome::Failed(e),
         };
+        #[cfg(test)]
+        crate::uitest::writes(path, &bytes);
         if let Err(e) = nex_core::safe_write::write(path, &bytes) {
             return Outcome::Failed(e);
         }

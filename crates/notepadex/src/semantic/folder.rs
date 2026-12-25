@@ -565,7 +565,7 @@ pub fn find(
 mod tests {
     use super::super::embed::tests::server;
     use super::*;
-    use crate::agent::providers::Provider;
+    use crate::semantic::embed::Host;
 
     struct Temp(PathBuf);
     impl Temp {
@@ -586,7 +586,7 @@ mod tests {
                 &self.0.join("store"),
                 self.0.join("project"),
                 Embedder {
-                    provider: Provider::Ollama,
+                    host: Host::OLLAMA,
                     url: url.into(),
                     model: "test-embed".into(),
                 },

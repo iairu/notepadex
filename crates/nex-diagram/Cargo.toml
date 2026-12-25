@@ -7,10 +7,10 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-# "raw_value": the elements of an Excalidraw file that were not changed are
-# written back as they were read.
-serde_json = { version = "1", features = ["raw_value"] }
 roxmltree = "0.21.3"
-base64 = "0.22"
+base64 = "0.23"
 # The compressed pages of draw.io files, and scenes inside PNG files.
-miniz_oxide = "0.8"
+miniz_oxide = "0.9"
+
+[dev-dependencies]
+serde_json = "1"

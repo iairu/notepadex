@@ -9,8 +9,8 @@
 //! send the server's key, as `Authorization: Bearer <key>` ([`super::key`]).
 
 use super::protocol::{self, Call, Window};
-use std::io::{BufRead, BufReader, Write};
-use std::net::{TcpListener, TcpStream};
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::{Shutdown, TcpListener, TcpStream};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{mpsc, Arc};
 use std::time::Duration;
@@ -226,13 +226,28 @@ fn serve(stream: TcpStream, window: &Window) -> std::io::Result<()> {
             head.push_str("Connection: close\r\n");
         }
         head.push_str("\r\n");
-        writer.write_all(head.as_bytes())?;
-        writer.write_all(&body)?;
-        writer.flush()?;
+        let mut answer = head.into_bytes();
+        answer.extend(body);
+        writer.write_all(&answer)?;
         if close {
-            break;
+            return hang_up(reader);
         }
     }
+    Ok(())
+}
+
+/// Closes a connection once the client has the answer. Closed at once, it
+/// is reset when anything the client sent was not read yet, and Windows
+/// then drops an answer that is still on its way.
+pub fn hang_up(mut reader: BufReader<TcpStream>) -> std::io::Result<()> {
+    let stream = reader.get_ref();
+    stream.shutdown(Shutdown::Write)?;
+    stream.set_read_timeout(Some(Duration::from_secs(2)))?;
+    // (no more than a request: a client may go on sending for ever)
+    std::io::copy(
+        &mut reader.by_ref().take(MAX_BODY as u64),
+        &mut std::io::sink(),
+    )?;
     Ok(())
 }
 

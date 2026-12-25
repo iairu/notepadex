@@ -25,7 +25,7 @@
 
 use super::{ensure, sync, View};
 use crate::app::App;
-use crate::vault::{self, Opened};
+use crate::vault::{self, Master, Opened};
 use nex_core::huge::{Edit, Head, HugeDoc, Kept, Recovered, Stamp};
 use nex_core::seal::{self, Key};
 use nex_session::store::{Store, EDITS};
@@ -96,16 +96,22 @@ impl Write for Open {
 
 impl Open {
     /// Writes a new file with `edits` in the place of the one at `path`.
-    fn create(path: &Path, head: &Head, edits: &[Edit], old: Option<Open>) -> io::Result<Open> {
+    fn create(
+        folder: &Folder,
+        path: &Path,
+        head: &Head,
+        edits: &[Edit],
+        old: Option<Open>,
+    ) -> io::Result<Open> {
         let key: Key = vault::random().ok_or_else(|| io::Error::other("no random numbers"))?;
-        let sealed = vault::seal(&key);
+        let sealed = vault::seal_or_refuse(&key)?;
         let tmp = path.with_extension("edits.tmp");
         let mut options = OpenOptions::new();
         options.write(true).create(true).truncate(true);
         #[cfg(unix)]
         std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
         let written = (|| {
-            let mut file = options.open(&tmp)?;
+            let mut file = folder.with(|| options.open(&tmp))?;
             file.write_all(MAGIC)?;
             let first = put_frame(&mut file, sealed.as_deref().unwrap_or(&key))?;
             let mut open = Open {
@@ -153,6 +159,8 @@ enum Content {
         key: Key,
         len: u64,
         whole: bool,
+        /// The key is in it as it is.
+        plain: bool,
     },
     /// Its key cannot be had now.
     Locked,
@@ -190,12 +198,14 @@ fn read(path: &Path) -> io::Result<Content> {
         end += 4 + part.len();
     }
     let whole = end == bytes.len();
+    let plain = frame_at(MAGIC.len()).is_some_and(|k| seal::key_id(k).is_none());
     Ok(match Kept::read(&content) {
         Some(kept) => Content::Kept {
             kept,
             key,
             len,
             whole,
+            plain,
         },
         None => Content::Damaged,
     })
@@ -231,6 +241,7 @@ enum Job {
     /// Writes the file anew.
     Start {
         file: u64,
+        folder: Folder,
         path: PathBuf,
         head: Box<Head>,
         edits: Vec<Edit>,
@@ -264,6 +275,7 @@ fn work(jobs: Receiver<Job>) {
         match job {
             Ok(Job::Start {
                 file,
+                folder,
                 path,
                 head,
                 edits,
@@ -271,7 +283,7 @@ fn work(jobs: Receiver<Job>) {
                 stale,
             }) => {
                 let old = files.remove(&file).map(|f| f.0);
-                match Open::create(&path, &head, &edits, old) {
+                match Open::create(&folder, &path, &head, &edits, old) {
                     Ok(open) => {
                         shared.first.store(open.len, Ordering::Relaxed);
                         shared.len.store(open.len, Ordering::Relaxed);
@@ -330,6 +342,8 @@ struct Mine {
     /// Errors, one after the other, and when it is tried again.
     errors: u32,
     retry_at: Option<Instant>,
+    /// It is to be written anew: how it is encrypted changed.
+    anew: bool,
 }
 
 /// What an earlier run kept.
@@ -339,6 +353,7 @@ pub struct Found {
     key: Key,
     len: u64,
     whole: bool,
+    plain: bool,
     /// The document's file without links.
     real: Option<PathBuf>,
 }
@@ -370,6 +385,13 @@ impl State {
     fn new_file(&mut self) -> u64 {
         self.next += 1;
         self.next
+    }
+
+    /// Every file is written anew soon.
+    pub fn write_anew(&mut self) {
+        for m in self.mine.values_mut() {
+            m.anew = true;
+        }
     }
 
     pub fn moved(&mut self, from: u64, to: u64) {
@@ -411,7 +433,7 @@ impl State {
             return;
         };
         let how = m.shared.how.load(Ordering::Acquire);
-        let other = m.base != d.base_id() || m.path.parent() != Some(&folder.path);
+        let other = m.anew || m.base != d.base_id() || m.path.parent() != Some(&folder.path);
         let len = m.shared.len.load(Ordering::Relaxed);
         let long = len > LONG.max(4 * m.shared.first.load(Ordering::Relaxed));
         let due = how == FAILED && m.retry_at.is_some_and(|at| Instant::now() >= at);
@@ -464,28 +486,51 @@ impl State {
             shared: Default::default(),
             errors,
             retry_at: None,
+            anew: false,
         };
-        let made = folder.store.edits_dir(&folder.id);
-        match (head, made) {
-            (Some(head), Ok(_)) => self.send(Job::Start {
+        match head {
+            Some(head) => self.send(Job::Start {
                 file,
+                folder: folder.clone(),
                 path,
                 head: Box::new(head),
                 edits,
                 shared: mine.shared.clone(),
                 stale,
             }),
-            _ => mine.shared.how.store(FAILED, Ordering::Release),
+            None => mine.shared.how.store(FAILED, Ordering::Release),
         }
         self.mine.insert(tab, mine);
     }
 }
 
 /// Where the changes are kept.
+#[derive(Clone)]
 struct Folder {
     store: Store,
     id: String,
     path: PathBuf,
+}
+
+impl Folder {
+    /// Makes a file in the folder, which is made too. A session that is
+    /// stored meanwhile removes the folder while it is empty: then again.
+    fn with<T>(&self, make: impl Fn() -> io::Result<T>) -> io::Result<T> {
+        let mut tries = 0;
+        loop {
+            match self.store.edits_dir(&self.id).and_then(|_| make()) {
+                Err(e) if is_removed(&e) && tries < 20 => tries += 1,
+                made => return made,
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+}
+
+/// Windows denies access to a folder that is about to be gone.
+fn is_removed(e: &io::Error) -> bool {
+    e.kind() == io::ErrorKind::NotFound
+        || cfg!(windows) && e.kind() == io::ErrorKind::PermissionDenied
 }
 
 /// None when unsaved text is not kept (Preferences > Backup, `-nosession`).
@@ -560,6 +605,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             TOO_LARGE => format!(
                 "The unsaved changes of {name} are too large to be kept for a crash: save it"
             ),
+            _ if vault::missed() => format!(
+                "The unsaved changes of {name} are not stored until you enter the master password"
+            ),
             _ => format!(
                 "The unsaved changes of {name} could not be stored (is the disk full?): save it"
             ),
@@ -568,6 +616,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     for note in notes {
         app.notify(ctx, note);
     }
+}
+
+/// The unsaved changes of `tab` are in a file, or on their way to it.
+pub fn is_kept(app: &App, tab: u64) -> bool {
+    let mine = app.huge.kept.mine.get(&tab);
+    mine.is_some_and(|m| m.shared.how.load(Ordering::Acquire) == FINE)
 }
 
 /// Waits until the changes so far are on the disk.
@@ -638,6 +692,7 @@ pub fn find(app: &mut App, store: &Store, session: &Session) -> Vec<Found> {
                 key,
                 len,
                 whole,
+                plain,
             }) => {
                 app.huge.choose(&kept.head.path, true);
                 found.push(Found {
@@ -647,6 +702,7 @@ pub fn find(app: &mut App, store: &Store, session: &Session) -> Vec<Found> {
                     key,
                     len,
                     whole,
+                    plain,
                 });
             }
             Ok(Content::Damaged) => {
@@ -723,6 +779,7 @@ fn give_back(app: &mut App, ctx: &egui::Context, index: usize, found: Found) {
         key,
         len,
         whole: read_whole,
+        plain,
         ..
     } = found;
     let tab = &app.tabs[index];
@@ -795,9 +852,12 @@ fn give_back(app: &mut App, ctx: &egui::Context, index: usize, found: Found) {
         shared: Default::default(),
         errors: 0,
         retry_at: None,
+        anew: false,
     };
     let opened = OpenOptions::new().read(true).write(true).open(&mine.path);
-    if let (Some(count), true, Ok(mut file)) = (count, whole, opened) {
+    // (a master password was set since)
+    let readable = plain && vault::master() == Master::Open;
+    if let (Some(count), true, false, Ok(mut file)) = (count, whole, readable, opened) {
         if file.seek(SeekFrom::End(0)).is_ok_and(|end| end == len) {
             (mine.base, mine.count) = (base, count);
             mine.shared.first.store(len, Ordering::Relaxed);

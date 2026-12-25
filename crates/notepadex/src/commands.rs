@@ -230,6 +230,11 @@ impl App {
             crate::profiles::run(self, ctx, id);
             return;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::backup::handles(id) {
+            crate::backup::run(self, ctx, id);
+            return;
+        }
         if crate::nexplugins::handles(id) {
             crate::nexplugins::run(self, ctx, id);
             return;
@@ -261,6 +266,11 @@ impl App {
         }
         if crate::encryption::handles(id) {
             crate::encryption::run(self, ctx, id);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::master_password::CMD_MASTER_PASSWORD {
+            self.master_password.open();
             return;
         }
         if crate::replace_files::handles(id) {
@@ -296,6 +306,10 @@ impl App {
             crate::test_explorer::run(self, ctx, id);
             return;
         }
+        if crate::profiler::handles(id) {
+            crate::profiler::run(self, ctx, id);
+            return;
+        }
         if crate::repl::handles(id) {
             crate::repl::run(self, ctx, id);
             return;
@@ -322,6 +336,10 @@ impl App {
         }
         if crate::convert_ui::handles(id) {
             crate::convert_ui::run(self, ctx, id);
+            return;
+        }
+        if id == crate::restricted::CMD_RESTRICTED {
+            crate::restricted::run(self, ctx);
             return;
         }
         if crate::publish::handles(id) {
@@ -574,13 +592,7 @@ impl App {
             // ----- File ----------------------------------------------------
             IDM_FILE_NEW => self.new_document(),
             IDM_FILE_OPEN => crate::platform::open_dialog(self),
-            IDM_FILE_RELOAD => {
-                if self.tab().doc.path.is_some() && !crate::file_watch::reload(self, active, false)
-                {
-                    self.dialogs
-                        .message("Reload failed", "The file could not be read.");
-                }
-            }
+            IDM_FILE_RELOAD => crate::file_watch::reload_asked(self, active),
             IDM_FILE_SAVE => {
                 // format on save: the save follows the formatting
                 let formatting = crate::formatters::format_before_save(self, ctx, active);
@@ -954,11 +966,11 @@ impl App {
             }
 
             // ----- Encoding ------------------------------------------------
-            IDM_FORMAT_ANSI => self.doc().encoding = Encoding::Ansi,
-            IDM_FORMAT_AS_UTF_8 => self.doc().encoding = Encoding::Utf8,
-            IDM_FORMAT_UTF_8 => self.doc().encoding = Encoding::Utf8Bom,
-            IDM_FORMAT_UTF_16BE => self.doc().encoding = Encoding::Utf16BeBom,
-            IDM_FORMAT_UTF_16LE => self.doc().encoding = Encoding::Utf16LeBom,
+            IDM_FORMAT_ANSI => self.doc().change_encoding(Encoding::Ansi),
+            IDM_FORMAT_AS_UTF_8 => self.doc().change_encoding(Encoding::Utf8),
+            IDM_FORMAT_UTF_8 => self.doc().change_encoding(Encoding::Utf8Bom),
+            IDM_FORMAT_UTF_16BE => self.doc().change_encoding(Encoding::Utf16BeBom),
+            IDM_FORMAT_UTF_16LE => self.doc().change_encoding(Encoding::Utf16LeBom),
 
             // ----- dialogs whose behaviour comes in later milestones --------
             IDM_SETTING_PREFERENCE => self.dialogs.preferences_open = true,

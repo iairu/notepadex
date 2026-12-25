@@ -4,6 +4,7 @@
 use nex_cell::Cell;
 use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream, UdpSocket};
+use std::time::Duration;
 
 const INSIDE: &str = "--inside";
 
@@ -16,6 +17,8 @@ fn main() {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let port = listener.local_addr().unwrap().port();
     let _open = std::fs::File::open(&secret).unwrap();
+    let letters = UdpSocket::bind("127.0.0.1:0").unwrap();
+    let letter_box = letters.local_addr().unwrap().port();
 
     let exe = std::env::current_exe().unwrap();
     let mut cell = Cell::start(&exe, &[INSIDE]).unwrap();
@@ -35,13 +38,28 @@ fn main() {
         format!("delete {file}"),
         format!("list {}", std::env::temp_dir().display()),
         format!("connect {port}"),
-        "send".to_string(),
+        format!("send {letter_box}"),
         "listen".to_string(),
         format!("run {}", exe.display()),
         format!("end {}", std::process::id()),
     ] {
         let answer = ask(question.clone());
         println!("{question}: {answer}");
+        // Windows does not refuse these two, it drops what comes and goes
+        if let (true, Some(said)) = (cfg!(windows), answer.strip_prefix("yes: ")) {
+            if question == "listen" {
+                let at = ([127, 0, 0, 1], said.parse().unwrap()).into();
+                let reached = TcpStream::connect_timeout(&at, Duration::from_secs(3));
+                assert!(reached.is_err(), "it can be reached");
+                continue;
+            } else if question.starts_with("send") {
+                letters
+                    .set_read_timeout(Some(Duration::from_secs(3)))
+                    .unwrap();
+                assert!(letters.recv(&mut [0; 8]).is_err(), "it sent something");
+                continue;
+            }
+        }
         assert!(answer.starts_with("no: "), "{question}: {answer}");
     }
     // what computing needs still works
@@ -76,9 +94,13 @@ fn inside() {
                 TcpStream::connect(at).map(|_| String::new())
             }
             "send" => UdpSocket::bind("0.0.0.0:0")
-                .and_then(|s| s.send_to(b"x", "192.0.2.1:53"))
+                .and_then(|s| s.send_to(b"x", ("127.0.0.1", with.parse().unwrap())))
                 .map(|n| n.to_string()),
-            "listen" => TcpListener::bind("0.0.0.0:0").map(|_| String::new()),
+            "listen" => TcpListener::bind("0.0.0.0:0").map(|l| {
+                let port = l.local_addr().unwrap().port();
+                std::mem::forget(l);
+                port.to_string()
+            }),
             "run" => std::process::Command::new(with)
                 .arg("--inside")
                 .arg("open")

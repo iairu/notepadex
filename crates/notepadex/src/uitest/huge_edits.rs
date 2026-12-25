@@ -56,12 +56,17 @@ fn files() -> Vec<PathBuf> {
         .collect()
 }
 
-/// Ends the window as a crash does, once its session is stored: nobody is
-/// asked and nothing is saved. Then the next start.
-fn crash(mut ui: Ui) -> Ui {
+/// Ends the window as a crash does, once its session and its changes are
+/// stored: nobody is asked and nothing is saved.
+fn end(mut ui: Ui) {
     until(&mut ui, "stored", |ui| crate::session::is_stored(ui.app()));
+    // (another thread writes them, which would still do so after the crash)
     kept::flush(ui.app());
-    drop(ui);
+}
+
+/// A crash, and the next start.
+fn crash(ui: Ui) -> Ui {
+    end(ui);
     // (the lock of the session goes with the program)
     open(&[])
 }
@@ -182,8 +187,7 @@ fn another_program_changed_the_file() {
     super::isolated("huge_edits::another_program_changed_the_file", || {
         let (mut ui, file) = start("changed.txt");
         ui.type_text("typed ");
-        until(&mut ui, "stored", |ui| crate::session::is_stored(ui.app()));
-        drop(ui);
+        end(ui);
         std::fs::write(&file, "another text\n".repeat(4000)).unwrap();
         let mut ui = open(&[]);
         let message = told(&mut ui);
@@ -205,14 +209,12 @@ fn a_missing_file() {
     super::isolated("huge_edits::a_missing_file", || {
         let (mut ui, file) = start("missing.txt");
         ui.type_text("typed ");
-        until(&mut ui, "stored", |ui| crate::session::is_stored(ui.app()));
-        drop(ui);
+        end(ui);
         let away = file.with_extension("away");
         std::fs::rename(&file, &away).unwrap();
         let mut ui = open(&[]);
         assert!(told(&mut ui).contains("missing.txt"));
-        until(&mut ui, "stored", |ui| crate::session::is_stored(ui.app()));
-        drop(ui);
+        end(ui);
         assert_eq!(files().len(), 1);
         std::fs::rename(&away, &file).unwrap();
         let mut ui = open(&[]);
@@ -222,5 +224,55 @@ fn a_missing_file() {
         let i = ui.app().tabs.iter().position(|t| t.doc.is_dirty()).unwrap();
         ui.settle();
         assert_eq!(seen(ui.app(), i).rows[0], "typed 0123456789");
+    });
+}
+
+/// Whether the key in the file is sealed.
+fn is_sealed() -> bool {
+    let files = files();
+    let bytes = std::fs::read(&files[0]).unwrap_or_default();
+    files.len() == 1 && bytes.get(12..20) == Some(b"NEXSEAL1")
+}
+
+#[test]
+fn behind_a_master_password() {
+    super::isolated("huge_edits::behind_a_master_password", || {
+        crate::vault::install();
+        let (mut ui, _) = start("secret.txt");
+        ui.type_text("typed ");
+        until(&mut ui, "kept", |_| files().len() == 1);
+        assert!(!is_sealed());
+
+        // set while the program runs
+        crate::vault::set_master("words").unwrap();
+        crate::session::store_anew(ui.app());
+        until(&mut ui, "sealed", |_| is_sealed());
+        let mut ui = crash(ui);
+        assert_eq!(rows(&mut ui)[0], "typed 0123456789");
+
+        // written without one, and found after it was set
+        crate::vault::remove_master("words").unwrap();
+        crate::session::store_anew(ui.app());
+        until(&mut ui, "readable", |_| !files().is_empty() && !is_sealed());
+        crate::vault::set_master("words").unwrap();
+        let mut ui = crash(ui);
+        until(&mut ui, "sealed", |_| is_sealed());
+        assert_eq!(rows(&mut ui)[0], "typed 0123456789");
+
+        // not entered: the session waits, and nothing readable is written
+        until(&mut ui, "stored", |ui| crate::session::is_stored(ui.app()));
+        kept::flush(ui.app());
+        crate::vault::forget();
+        ui.type_text("more ");
+        crate::session::store_anew(ui.app());
+        for _ in 0..20 {
+            ui.frame();
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(is_sealed());
+        drop(ui);
+        let store = Store::open_default().unwrap();
+        assert!(store.previous().is_none());
+        assert_eq!(store.locked().len(), 1);
     });
 }

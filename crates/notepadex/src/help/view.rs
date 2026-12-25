@@ -572,6 +572,8 @@ fn footer(
 /// What the drawing of a page's blocks shares.
 struct Draw<'a> {
     view: &'a mut View,
+    /// The page drawn: Back may have gone to another one in this frame.
+    page: &'a str,
     pictures: &'a mut super::Pictures,
     /// The words searched for, marked in the text.
     words: Vec<String>,
@@ -600,6 +602,7 @@ fn page_text(
     let mut draw = Draw {
         size: dialog::font().size * 1.06 * view.zoom,
         view,
+        page: &p.key,
         pictures,
         words,
         link: None,
@@ -985,7 +988,7 @@ impl Draw<'_> {
             }
             Block::Platforms(tabs) => self.platforms(ui, tabs),
             Block::Question { question, answer } => {
-                let id = (self.view.page.clone(), book::line_text(question));
+                let id = (self.page.to_owned(), book::line_text(question));
                 let text = answer
                     .iter()
                     .map(|b| format!("{b:?}").to_lowercase())
@@ -1180,7 +1183,7 @@ impl Draw<'_> {
     fn sizes(&mut self, ui: &Ui, head: &[Line], rows: &[Vec<Line>], width: f32) -> Columns {
         self.count += 1;
         let key = (
-            self.view.page.clone(),
+            self.page.to_owned(),
             self.count,
             (width * 4.0 + self.size * 100_000.0) as u32,
         );

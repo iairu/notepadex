@@ -83,7 +83,7 @@ fn sample() -> Ui {
     ui
 }
 
-fn buttons(ui: &Ui) -> Vec<Seen> {
+pub fn buttons(ui: &Ui) -> Vec<Seen> {
     ui.seen()
         .into_iter()
         .filter(|s| s.role == Role::Button)
@@ -91,7 +91,7 @@ fn buttons(ui: &Ui) -> Vec<Seen> {
 }
 
 /// The buttons on the screen that are not in `before`.
-fn new_buttons(ui: &Ui, before: &[Seen]) -> Vec<Seen> {
+pub fn new_buttons(ui: &Ui, before: &[Seen]) -> Vec<Seen> {
     buttons(ui)
         .into_iter()
         .filter(|b| {
@@ -308,6 +308,9 @@ fn try_case(case: &Case, entry: &Entry, problems: &mut Problems) {
 struct State {
     texts: Vec<(String, String)>,
     selection: String,
+    /// The styled ranges and the bookmarks of each document. What is
+    /// painted does not show that some are gone.
+    marks: Vec<(Vec<(u8, usize, usize)>, Vec<usize>)>,
     /// The colours of the tabs.
     colours: Vec<Option<u8>>,
     screen: Vec<String>,
@@ -337,6 +340,11 @@ impl State {
                 .tabs
                 .iter()
                 .map(|t| (t.name(), t.doc.text().to_string()))
+                .collect(),
+            marks: app
+                .tabs
+                .iter()
+                .map(|t| (t.doc.all_marks(), t.doc.bookmarks().collect()))
                 .collect(),
             colours: app.tabs.iter().map(|t| t.colour).collect(),
             selection: {
@@ -374,6 +382,9 @@ impl State {
         }
         if self.selection != after.selection {
             out.push("selection".to_string());
+        }
+        if self.marks != after.marks {
+            out.push("marks".to_string());
         }
         if self.colours != after.colours {
             out.push("tab colours".to_string());

@@ -44,6 +44,7 @@ mod runs;
 
 use crate::app::App;
 use serde_json::Value;
+use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -131,6 +132,10 @@ pub struct Resolved {
     pub args: Vec<String>,
     pub env: Vec<(String, String)>,
     pub cwd: Option<PathBuf>,
+    /// Whether a key of the environment was filled in.
+    pub secret: bool,
+    /// The project it was filled in for, which may not be where it runs.
+    pub project: Option<PathBuf>,
     pub use_new_terminal: bool,
     pub allow_concurrent_runs: bool,
     pub reveal: Reveal,
@@ -437,12 +442,34 @@ pub fn parse_vscode_tasks(text: &str, source: &str) -> Result<Vec<TaskDef>, Stri
 /// The variables a task can use, by name without the `$`.
 pub type Context = BTreeMap<String, String>;
 
+/// Set among the variables of a project whose code runs in Restricted
+/// Mode: what its files say is then not filled in with the user's keys.
+pub const RESTRICTED: &str = "NOTEPADEX_RESTRICTED";
+
 /// Fills in `$NAME`, `${NAME}` and `${NAME:default}` from `vars`, then
 /// from the environment. `None` when a variable has no value and no
 /// default (the task is then not offered). `$$` is a `$`.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn substitute(s: &str, vars: &Context) -> Option<String> {
-    let lookup = |name: &str| -> Option<String> {
-        vars.get(name).cloned().or_else(|| std::env::var(name).ok())
+    fill(s, vars, &Cell::new(false))
+}
+
+/// The same; `secret` is set when a key of the environment was filled in.
+/// In Restricted Mode such a variable is empty, as it is not there for the
+/// program either.
+fn fill(s: &str, vars: &Context, secret: &Cell<bool>) -> Option<String> {
+    let lookup = |name: &str, default: bool| -> Option<String> {
+        if let Some(v) = vars.get(name) {
+            return Some(v.clone());
+        }
+        let v = std::env::var(name).ok()?;
+        if nex_fence::is_secret(name) {
+            if vars.contains_key(RESTRICTED) {
+                return (!default).then(String::new);
+            }
+            secret.set(true);
+        }
+        Some(v)
     };
     let b = s.as_bytes();
     let mut out = String::with_capacity(s.len());
@@ -480,9 +507,9 @@ pub fn substitute(s: &str, vars: &Context) -> Option<String> {
                     Some(k) => (&inner[..k], Some(&inner[k + 1..])),
                     None => (inner, None),
                 };
-                match (lookup(name), default) {
+                match (lookup(name, default.is_some()), default) {
                     (Some(v), _) => out.push_str(&v),
-                    (None, Some(d)) => out.push_str(&substitute(d, vars)?),
+                    (None, Some(d)) => out.push_str(&fill(d, vars, secret)?),
                     (None, None) => return None,
                 }
                 i = end + 1;
@@ -493,7 +520,7 @@ pub fn substitute(s: &str, vars: &Context) -> Option<String> {
                 while end < b.len() && (b[end].is_ascii_alphanumeric() || b[end] == b'_') {
                     end += 1;
                 }
-                out.push_str(&lookup(&s[start..end])?);
+                out.push_str(&lookup(&s[start..end], false)?);
                 i = end;
             }
             _ => {
@@ -509,29 +536,32 @@ pub fn substitute(s: &str, vars: &Context) -> Option<String> {
 /// value. The working folder defaults to the project's root, else the
 /// document's folder.
 pub fn resolve(def: &TaskDef, vars: &Context) -> Option<Resolved> {
+    let project = vars
+        .get("ZED_WORKTREE_ROOT")
+        .or_else(|| vars.get("ZED_DIRNAME"))
+        .map(PathBuf::from);
+    let secret = Cell::new(false);
     let cwd = match &def.cwd {
-        Some(c) => Some(PathBuf::from(substitute(c, vars)?)),
-        None => vars
-            .get("ZED_WORKTREE_ROOT")
-            .or_else(|| vars.get("ZED_DIRNAME"))
-            .map(PathBuf::from),
+        Some(c) => Some(PathBuf::from(fill(c, vars, &secret)?)),
+        None => project.clone(),
     };
     let mut problem_matcher = def.problem_matcher.clone();
-    matcher_folders(&mut problem_matcher, &|d| substitute(d, vars));
-    Some(Resolved {
-        label: substitute(&def.label, vars)?,
-        command: substitute(&def.command, vars)?,
+    matcher_folders(&mut problem_matcher, &|d| fill(d, vars, &secret));
+    let mut task = Resolved {
+        label: fill(&def.label, vars, &secret)?,
+        command: fill(&def.command, vars, &secret)?,
         args: def
             .args
             .iter()
-            .map(|a| substitute(a, vars))
+            .map(|a| fill(a, vars, &secret))
             .collect::<Option<_>>()?,
         env: def
             .env
             .iter()
-            .map(|(k, v)| Some((k.clone(), substitute(v, vars)?)))
+            .map(|(k, v)| Some((k.clone(), fill(v, vars, &secret)?)))
             .collect::<Option<_>>()?,
         cwd,
+        project,
         use_new_terminal: def.use_new_terminal,
         allow_concurrent_runs: def.allow_concurrent_runs,
         reveal: def.reveal,
@@ -540,13 +570,16 @@ pub fn resolve(def: &TaskDef, vars: &Context) -> Option<Resolved> {
         depends_on: def
             .depends_on
             .iter()
-            .map(|d| substitute(d, vars).unwrap_or_else(|| d.clone()))
+            .map(|d| fill(d, vars, &secret).unwrap_or_else(|| d.clone()))
             .collect(),
         in_sequence: def.in_sequence,
         background: def.background,
         problem_matcher,
         one_off: None,
-    })
+        secret: false,
+    };
+    task.secret = secret.get();
+    Some(task)
 }
 
 /// A command typed in the task modal, as a task: its label is the
@@ -597,6 +630,14 @@ pub fn command_line(r: &Resolved, windows: bool) -> String {
         });
     }
     line
+}
+
+/// The words of a task's command. (A command written as a line may have
+/// quotes and more: its words are only looked at.)
+#[cfg(not(target_arch = "wasm32"))]
+pub fn words(r: &Resolved) -> Vec<String> {
+    let command = r.command.split_whitespace().map(str::to_string);
+    command.chain(r.args.iter().cloned()).collect()
 }
 
 /// What runs: the task's shell (or the system's) with the command line.
@@ -763,6 +804,12 @@ pub fn context(app: &mut App, index: usize) -> Context {
         v.insert("ZED_FILE".into(), name.clone());
         v.insert("ZED_FILENAME".into(), name.clone());
         v.insert("ZED_STEM".into(), name);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(place) = v.get("ZED_WORKTREE_ROOT").or_else(|| v.get("ZED_DIRNAME")) {
+        if crate::restricted::restricts(app, Path::new(place)) {
+            v.insert(RESTRICTED.into(), "1".into());
+        }
     }
     // the Python environment picked for the project (Zed's name)
     #[cfg(not(target_arch = "wasm32"))]
@@ -1711,6 +1758,32 @@ fn start(app: &mut App, ctx: &egui::Context, run: u64, task: &Resolved) -> Resul
         program = crate::terminal::remote_argv(&server, &script);
         (cwd, env) = (None, Vec::new());
     }
+    let places = [task.project.as_deref(), cwd.as_deref()];
+    let places: Vec<&Path> = places.into_iter().flatten().collect();
+    // (one that runs on a server does not run here)
+    let limits = match &cwd {
+        Some(_) => {
+            let tools = match &task.project {
+                Some(p) => crate::toolchains::activated(app, p),
+                None => Vec::new(),
+            };
+            crate::restricted::limits(app, &places, &tools)?
+        }
+        None => None,
+    };
+    // (filled in before Restricted Mode was turned on)
+    if limits.is_some() && task.secret {
+        return Err("The task has a key of your environment in it, which Restricted Mode keeps from it. Choose it in Run > Run Task again.".into());
+    }
+    let recording = crate::profiler::take(app, task);
+    if let Some(r) = &recording {
+        if limits.is_some() {
+            crate::profiler::missing(app, crate::profiler::restricted());
+            return Err("Restricted Mode keeps the profiler out".into());
+        }
+        r.env(&mut env);
+        r.wrap(&mut program, &words(task));
+    }
     let (id, new) = crate::terminal::spawn_task(
         app,
         ctx,
@@ -1719,12 +1792,18 @@ fn start(app: &mut App, ctx: &egui::Context, run: u64, task: &Resolved) -> Resul
         program,
         cwd,
         env,
+        limits,
         task.reveal,
         task.hide,
         task.use_new_terminal,
         task.allow_concurrent_runs,
     )
     .map_err(|e| format!("The task could not start: {e}"))?;
+    match recording {
+        Some(r) if new => crate::profiler::started(app, id, task, r),
+        Some(_) => app.notify(ctx, "It is running already: stop it to profile it"),
+        None => {}
+    }
     if new {
         if let Err(e) = crate::build_errors::started(app, run, id, task) {
             app.notify(ctx, format!("Task \"{}\": {e}", task.label));
@@ -1803,6 +1882,41 @@ pub fn enabled(app: &App, id: i32) -> bool {
             true
         }
     }
+}
+
+/// Whether tasks run or wait for others to end.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn busy(app: &App) -> bool {
+    app.tasks.runs.busy()
+}
+
+/// The task of the runnable at the caret or above it, else the first one
+/// that runs the file.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn at_caret(app: &mut App) -> Option<Resolved> {
+    if app.tabs.is_empty() {
+        return None;
+    }
+    let index = app.active.min(app.tabs.len() - 1);
+    let di = crate::views::document_index(app, index);
+    let line = app.tabs[di].doc.line_of(app.tabs[di].doc.sel.caret);
+    let runnables = runnables_of(app, index);
+    // (a `main` further down is still what the file is for)
+    let above = runnables.iter().rev().filter(|(l, _)| *l <= line);
+    let is_main = |r: &nex_syntax::Runnable| r.tags.iter().any(|t| t.contains("main"));
+    let below = runnables.iter().filter(|(l, r)| *l > line && is_main(r));
+    let order: Vec<nex_syntax::Runnable> = above.chain(below).map(|(_, r)| r.clone()).collect();
+    for r in &order {
+        if let Some(t) = tasks_for_runnable(app, index, r).into_iter().next() {
+            return Some(t);
+        }
+    }
+    let lang = grammar_of(app, index).unwrap_or("");
+    let vars = context(app, index);
+    language_tasks(lang)
+        .iter()
+        .filter(|d| d.label.starts_with("Run '"))
+        .find_map(|d| resolve(d, &vars))
 }
 
 /// Runs the task of the runnable on `line` of tab `index` (the first
@@ -1998,6 +2112,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 /// The palette's `!` row `i` was chosen.
 pub fn run_offered(app: &mut App, ctx: &egui::Context, i: usize, history: bool) {
     if let Some(t) = app.tasks.offered.get(i).cloned() {
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::profiler::picked(app, ctx, &t) {
+            return;
+        }
         run_task_with(app, ctx, t, history);
     }
 }
@@ -2112,6 +2230,24 @@ mod tests {
             ..Default::default()
         };
         assert!(resolve(&d, &v).is_none());
+    }
+
+    #[test]
+    fn keys_stay_out_of_restricted_tasks() {
+        std::env::set_var("NEX_TEST_TASK_TOKEN", "t0p");
+        let def = TaskDef {
+            command: "a$NEX_TEST_TASK_TOKEN".into(),
+            args: vec!["${NEX_TEST_TASK_TOKEN:none}".into()],
+            ..Default::default()
+        };
+        let mut v = Context::new();
+        let t = resolve(&def, &v).unwrap();
+        assert_eq!((t.command.as_str(), t.args[0].as_str()), ("at0p", "t0p"));
+        assert!(t.secret);
+        v.insert(RESTRICTED.into(), "1".into());
+        let t = resolve(&def, &v).unwrap();
+        assert_eq!((t.command.as_str(), t.args[0].as_str()), ("a", "none"));
+        assert!(!t.secret);
     }
 
     #[test]

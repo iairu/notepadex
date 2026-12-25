@@ -17,6 +17,8 @@ mod app;
 mod appimage;
 mod autocomplete;
 mod autoscroll;
+#[cfg(not(target_arch = "wasm32"))]
+mod backup;
 // Measures the program (bench/run.py): the desktop app.
 #[cfg(not(target_arch = "wasm32"))]
 mod bench;
@@ -139,6 +141,8 @@ mod lsp_features;
 mod lsp_ui;
 mod macros;
 mod markdown;
+#[cfg(not(target_arch = "wasm32"))]
+mod master_password;
 mod mcp;
 mod md_bar;
 mod md_format;
@@ -170,6 +174,8 @@ mod notes;
 mod notes_graph;
 mod npp;
 mod ocr;
+#[cfg(not(target_arch = "wasm32"))]
+mod offline;
 mod opening;
 mod os_window;
 #[cfg(not(target_arch = "wasm32"))]
@@ -190,6 +196,7 @@ mod print_pdf;
 mod print_ui;
 #[cfg(windows)]
 mod print_win;
+mod profiler;
 mod profiles;
 mod publish;
 #[cfg(not(target_arch = "wasm32"))]
@@ -201,12 +208,15 @@ mod repaint;
 mod repl;
 mod replace_files;
 mod resources;
+mod restricted;
 #[cfg(not(target_arch = "wasm32"))]
 mod safe_start;
 mod saving;
 mod script_fonts;
 mod scripts;
 mod scroll_menu;
+#[cfg(not(target_arch = "wasm32"))]
+mod search_index;
 mod search_ops;
 mod semantic;
 mod session;
@@ -330,6 +340,9 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     startup::mark("no running NotepadEX to hand over to");
+    // a backup to restore (Settings > Restore a Backup...): before anything
+    // reads what it replaces
+    backup::restore::at_start();
     // the last start failed: how to start this time
     if safe_start::begin(&mut launch) {
         return Ok(());
@@ -346,6 +359,14 @@ fn main() -> eframe::Result {
     });
 
     let stored = config::read();
+    // a driver's OpenGL may be what ended the last start
+    let wanted_graphics = (launch.cmdline.graphics.clone())
+        .or_else(|| safe_start::on().then(|| "directx".to_owned()));
+    // before anything reads what it protects
+    if !master_password::at_start(&mut launch, &stored, wanted_graphics.as_deref()) {
+        safe_start::over();
+        return Ok(());
+    }
     // Preferences > MISC. > Disable all animations
     motion::startup(&stored);
     let mut viewport = egui::ViewportBuilder::default()
@@ -386,9 +407,6 @@ fn main() -> eframe::Result {
         ..Default::default()
     };
     startup::mark("window icon");
-    // a driver's OpenGL may be what ended the last start
-    let wanted_graphics = (launch.cmdline.graphics.clone())
-        .or_else(|| safe_start::on().then(|| "directx".to_owned()));
     let result = graphics::run(
         options,
         wanted_graphics.as_deref(),

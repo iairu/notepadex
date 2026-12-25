@@ -17,6 +17,7 @@ pub mod fs;
 pub mod huge;
 pub mod lang;
 pub mod leaks;
+pub mod master;
 mod oem;
 pub mod panics;
 pub mod safe_write;
@@ -38,8 +39,8 @@ pub use document::{
 };
 pub use encoding::{
     ansi_code_page, code_page_for_locale, decode, decode_as, decode_code_page, detect_charset,
-    detect_eol, encode, encode_code_page, lost_characters, set_detect_encoding, set_system_locale,
-    Encoding, Eol, CHARACTER_SETS,
+    detect_eol, detects_encoding, encode, encode_code_page, lost_characters, set_detect_encoding,
+    set_system_locale, Encoding, Eol, CHARACTER_SETS,
 };
 pub use lang::{LangType, Language};
 pub use search::{find, SearchOptions};

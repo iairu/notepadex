@@ -1,6 +1,7 @@
 # Crashes, power cuts and full disks
 
-What NotepadEX does so that no text is lost, and what it can't do.
+What NotepadEX does so that no text is lost, and what it can't do. A [robot](ROBOT.md) tests it: it uses
+NotepadEX at random, kills it and looks for lost text.
 
 ## Saving a file
 
@@ -84,8 +85,8 @@ name are encrypted with the key described below. The file is deleted once the do
 stored in the session, saved or closed.
 
 - At most 50 documents and 200 MB are kept. The oldest go first.
-- Text that can't be encrypted (no credential store, or a settings folder chosen with `-settingsDir`) is
-  not written to the disk. Such a document can come back until you close the window. The same goes for
+- Text that can't be encrypted (no credential store, or a settings folder chosen with `-settingsDir`,
+  and no [master password](#master-password)) is not written to the disk. Such a document can come back until you close the window. The same goes for
   the web app, until you leave the page, and for windows started with `-nosession`.
 - Password-protected documents and files too large to load are not kept.
 - If the file is open again, the unsaved text opens beside it as a document of its own.
@@ -103,15 +104,45 @@ its own. The records of [huge files](#huge-files), changed Excel workbooks that 
 - Text stored by an earlier version stays readable and is encrypted when it is stored again.
 - Without a credential store, or when it doesn't answer within 30 seconds, new text is stored
   unencrypted, as before. So is text in a settings folder chosen with `-settingsDir`, which may
-  be moved to another computer.
+  be moved to another computer. A [master password](#master-password) covers both.
 - If the key of a session can't be read, the session is left as it is and NotepadEX goes on with a
   new one, and says so. The session opens at the next start at which the key can be read.
 - An earlier version can't read encrypted text. It leaves the files, and the text comes back as
   "recovered 1" and so on when a newer version opens the session.
 - The key is only on this computer. A copy of the settings folder on another one doesn't open the
-  text, so save unsaved documents before you move.
+  text. A [backup](BACKUP.md) brings the key along, so use that to move.
 - Texts in `recovered` and `saves`, which are there to be opened by hand or for a moment only, are not
   encrypted, nor are file names.
+
+### Master password
+
+**Preferences > Backup > Master Password...** sets a password that NotepadEX asks for at each start. All that
+the list above encrypts is then encrypted with keys that only this password opens, whatever the computer:
+also without a credential store, and in a settings folder chosen with `-settingsDir`, on every computer the
+folder goes to. The passwords and keys of settings are encrypted the same way, and so is `apiKeys.json`
+where there is no credential store.
+
+- The keys are in `keys/master-password`, an age file in JSON (scrypt, 2^18), with a second copy beside it.
+  The password itself is stored nowhere.
+- Setting it encrypts at once what is stored unencrypted. Only undo data of earlier replacements and
+  workbooks kept before stay as they are, until their 30 and 90 days are over.
+- **Continue Without It** at the start leaves the last session closed. Unsaved text and passwords are not
+  stored in that run, instead of being stored unencrypted.
+- Windows that NotepadEX opens itself get the keys from the window that opens them. A window that was open
+  when another one set the password asks for it.
+- After **Remove**, new text is stored as it would be without a master password. The older keys go to the
+  credential store, or without one into files in `keys` that only you can read.
+- A forgotten password can't be recovered. **Forgot the password?** starts over: the session opens without
+  the texts that can't be read, and the encrypted files are kept.
+- A [backup](BACKUP.md) and a restore need the master password entered. The backup opens with its own
+  password. On a computer with a master password, the keys that a restore brings are kept behind it. Text that
+  the backup has unencrypted stays so until it is stored again.
+- A copy of the settings folder made before the password was changed still opens with the old one.
+- The key of the MCP server is not covered without a credential store, because assistants connect
+  while nobody can enter a password. Neither are the terminals that come back after a restart.
+- The web app has no master password.
+
+`crates/notepadex/src/master_password.rs` and `crates/nex-core/src/master.rs` have the details.
 
 ## Replace in Files
 

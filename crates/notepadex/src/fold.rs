@@ -686,19 +686,20 @@ pub fn run(app: &mut App, id: i32) -> bool {
                 doc.sel.anchor.min(doc.sel.caret),
                 doc.sel.anchor.max(doc.sel.caret),
             );
-            let (first, mut last) = (doc.line_of(a), doc.line_of(b));
+            let (mut first, mut last) = (doc.line_of(a), doc.line_of(b));
             // a selection that ends at a line start leaves that line out
             if last > first && doc.line_start(last) == b {
                 last -= 1;
             }
-            doc.hide_lines(first, last);
-            // the caret goes to the line after the hidden ones (or before)
-            let to = if last + 1 < doc.len_lines() {
-                doc.line_start(last + 1)
-            } else {
-                doc.line_end(first.saturating_sub(1))
-            };
-            doc.set_caret(to, false);
+            // the first and the last line of a document always stay, as in
+            // Notepad++
+            first = first.max(1);
+            last = last.min(doc.len_lines().saturating_sub(2));
+            if first <= last {
+                doc.hide_lines(first, last);
+                // the caret goes to the line after the hidden ones
+                doc.set_caret(doc.line_start(last + 1), false);
+            }
         }
         _ => return false,
     }

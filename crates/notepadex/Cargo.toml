@@ -58,11 +58,11 @@ eframe = { version = "0.38", default-features = false, features = ["default_font
 egui = { version = "0.38", features = ["serde"] }
 serde_json = "1"
 roxmltree = "0.21.3"
-fancy-regex = "0.21"
+fancy-regex = "0.22"
 # Find: the [[=e=]] equivalence classes of Boost regular expressions.
 unicode-normalization = "0.1"
-base64 = "0.22"
-miniz_oxide = "0.8"
+base64 = "0.23"
+miniz_oxide = "0.9"
 md-5 = "0.11"
 sha1 = "0.11"
 sha2 = "0.11"
@@ -110,6 +110,8 @@ memchr = "2"
 
 # The desktop build: native file dialogs.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# Find in Files: which files need not be read.
+nex-index = { path = "../nex-index" }
 # View > Database: SQLite, PostgreSQL and MySQL connections.
 nex-db = { path = "../nex-db" }
 # Search > Search by Meaning: a folder's files without those that
@@ -136,6 +138,9 @@ rten = { version = "0.28", default-features = false, features = ["onnx_format"] 
 # Edit > Dictation: speech to text with a Whisper model on this computer
 # (pure Rust, on rten; the models are downloaded when they are chosen).
 nex-speech = { path = "../nex-speech" }
+# Completions and Search by Meaning without Ollama (pure Rust, on rten; the
+# models are downloaded only when the user asks for one).
+nex-offline = { path = "../nex-offline" }
 # File > Collaborate: voice calls.
 nex-voice = { path = "../nex-voice" }
 getrandom = "0.4"
@@ -153,13 +158,13 @@ bytes = "1"
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["handshake"] }
 # The Agent Panel's Claude models: the official Anthropic SDK.
-anthropic = { version = "0.4", default-features = false, features = ["rustls"] }
+anthropic = { version = "0.5", default-features = false, features = ["rustls"] }
 tokio = { version = "1", features = ["rt", "rt-multi-thread", "macros", "sync", "time", "net"] }
 # Plugins Admin: the zips of Notepad++ plugins.
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
 # The icon in the system tray (Preferences > MISC., -systemtray). On Linux
 # a StatusNotifierItem over D-Bus (ksni), so no GTK is needed.
-tray-icon = { version = "0.28", default-features = false, features = ["ksni"] }
+tray-icon = { version = "0.29", default-features = false, features = ["ksni"] }
 # Moving and copying files to and from remote folders (SSH), and Find in
 # Files there: the files travel in tar archives.
 tar = "0.4"
@@ -177,6 +182,8 @@ resvg = { version = "0.51", default-features = false, features = ["text", "fontd
 fontdb = { version = "0.24", features = ["memmap"] }
 # Preferences > General > Dialog Font: the installed fonts.
 fontique = { version = "0.14", default-features = false, features = ["system", "fontconfig-dlopen"] }
+# Run > Profiler: records programs and tests.
+nex-profile = { path = "../nex-profile" }
 # View > Terminal: a shell in a pseudo-terminal (ConPTY on Windows).
 portable-pty = "0.9"
 # Folder as Workspace > Delete: to the Recycle Bin (the trash elsewhere).
@@ -205,15 +212,17 @@ raw-window-handle = "0.6"
 # `windows` as wgpu-hal: it accepts older ones, which do not build.)
 eframe = { version = "0.38", default-features = false, features = ["wgpu_no_default_features"] }
 wgpu = { version = "30", default-features = false, features = ["std", "dx12", "wgsl"] }
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Globalization",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
     "Win32_Security_Credentials",
     "Win32_Storage_Xps",
+    "Win32_System_Console",
     "Win32_System_DataExchange",
     "Win32_System_Diagnostics_Debug",
+    "Win32_System_Kernel",
     "Win32_System_Memory",
     "Win32_System_LibraryLoader",
     "Win32_System_ProcessStatus",
@@ -258,6 +267,6 @@ rfd = { path = "../nex-dialogs", package = "nex-dialogs", features = ["script"] 
 [build-dependencies]
 nex-rc = { path = "../nex-rc" }
 # Packs the nativeLang translations (build.rs).
-miniz_oxide = "0.8"
+miniz_oxide = "0.9"
 # The icon and version information of notepadex.exe (build.rs).
 embed-resource = "3"

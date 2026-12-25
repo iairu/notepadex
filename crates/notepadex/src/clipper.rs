@@ -562,9 +562,10 @@ mod server {
             ));
         }
         head.push_str("\r\n");
-        writer.write_all(head.as_bytes())?;
-        writer.write_all(&body)?;
-        writer.flush()
+        let mut answer = head.into_bytes();
+        answer.extend(body);
+        writer.write_all(&answer)?;
+        crate::mcp::http::hang_up(reader)
     }
 
     #[cfg(test)]

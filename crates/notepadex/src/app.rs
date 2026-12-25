@@ -224,6 +224,9 @@ pub struct App {
     pub agent: crate::agent::Agent,
     /// Edit > AI Completion: Ollama completions as you type.
     pub ai_complete: crate::ai_complete::AiComplete,
+    /// The built-in AI's models (crate::offline).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub offline: crate::offline::Offline,
     /// Edit > Dictation (crate::dictation).
     #[cfg(not(target_arch = "wasm32"))]
     pub dictation: crate::dictation::Dictation,
@@ -328,9 +331,14 @@ pub struct App {
     /// The window of a safe start (crate::safe_start).
     #[cfg(not(target_arch = "wasm32"))]
     pub safe_start: crate::safe_start::State,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub backup: crate::backup::State,
     /// File > Password Protection and the password of encrypted files
     /// being opened (crate::encryption).
     pub encryption: crate::encryption::State,
+    /// Preferences > Backup > Master Password... (crate::master_password).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub master_password: crate::master_password::State,
     /// What the command line's switches leave for the run (crate::cmdline).
     pub cmdline: crate::cmdline::State,
     /// Search > Search by Meaning (crate::semantic).
@@ -348,6 +356,8 @@ pub struct App {
     pub build_errors: crate::build_errors::BuildErrors,
     /// Run > Tests: the Test Explorer (crate::test_explorer).
     pub tests: crate::test_explorer::TestExplorer,
+    /// Run > Profiler (crate::profiler).
+    pub profiler: crate::profiler::Profiler,
     /// Run > Run Cell or Selection: kernels and outputs (crate::repl).
     pub repl: crate::repl::Repl,
     /// NPP Plug-Ins > Lua Scripts (crate::scripts).
@@ -373,6 +383,7 @@ pub struct App {
     pub devcontainers: crate::devcontainer::DevContainers,
     pub trust: crate::trust::Trust,
     pub fence: crate::fence::Access,
+    pub restricted: crate::restricted::Window,
     /// File > Program Connections (crate::connections).
     #[cfg(not(target_arch = "wasm32"))]
     pub connections: crate::connections::Connections,
@@ -749,6 +760,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("Settings: {}", crate::cloud::CLOUD_SESSIONS_TITLE),
         action: Action::Command(crate::cloud::CMD_CLOUD_SESSIONS),
     });
+    #[cfg(not(target_arch = "wasm32"))]
+    for (label, id) in crate::backup::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::profiles::palette_entries() {
         out.push(Entry {
             label,
@@ -897,6 +915,11 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    out.push(Entry {
+        label: crate::master_password::PALETTE_ENTRY.into(),
+        action: Action::Command(crate::master_password::CMD_MASTER_PASSWORD),
+    });
     for (label, id) in crate::formatters::palette_entries() {
         out.push(Entry {
             label,
@@ -923,6 +946,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             });
         }
         for (label, id) in crate::test_explorer::palette_entries() {
+            out.push(Entry {
+                label,
+                action: Action::Command(id),
+            });
+        }
+        for (label, id) in crate::profiler::palette_entries() {
             out.push(Entry {
                 label,
                 action: Action::Command(id),
@@ -969,7 +998,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
-    for (label, id) in crate::fence::palette_entries() {
+    for (label, id) in crate::fence::palette_entries().chain(crate::restricted::palette_entries()) {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1407,6 +1436,7 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             build_errors: Default::default(),
             tests: Default::default(),
+            profiler: Default::default(),
             repl: Default::default(),
             scripts: Default::default(),
             http: Default::default(),
@@ -1416,6 +1446,7 @@ impl App {
             devcontainers: Default::default(),
             trust: Default::default(),
             fence: Default::default(),
+            restricted: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             connections: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
@@ -1429,7 +1460,11 @@ impl App {
             crash: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             safe_start: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            backup: Default::default(),
             encryption: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            master_password: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
@@ -1459,6 +1494,8 @@ impl App {
             terminal: Default::default(),
             agent: Default::default(),
             ai_complete: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            offline: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             dictation: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
@@ -1561,6 +1598,8 @@ impl App {
         crate::crash::startup(&mut app);
         #[cfg(not(target_arch = "wasm32"))]
         crate::safe_start::startup(&mut app, ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::backup::startup(&mut app);
         #[cfg(not(target_arch = "wasm32"))]
         crate::replace_files::startup(&mut app, ctx);
         #[cfg(not(target_arch = "wasm32"))]
@@ -2592,7 +2631,7 @@ impl App {
                     }
                 }
                 MenuItem::Popup { text, items } => {
-                    let settings_menu = text == "&Settings";
+                    let settings_menu = text == "Se&ttings";
                     let plugins_menu = text == "&Plugins";
                     let macro_menu = text == "&Macro";
                     let view_menu = text == "&View";
@@ -2659,6 +2698,8 @@ impl App {
                             if ui.button(crate::cloud::CLOUD_SESSIONS_TITLE).clicked() {
                                 *clicked = Some(crate::cloud::CMD_CLOUD_SESSIONS);
                             }
+                            #[cfg(not(target_arch = "wasm32"))]
+                            crate::backup::menu(self, ui, clicked);
                         }
                         if search_menu {
                             // Beyond Notepad++: Replace in Files is undone as
@@ -2863,6 +2904,12 @@ impl App {
                                     *clicked = Some(*id);
                                 }
                             }
+                            // what tasks, tests and debugging may open
+                            if !crate::platform::IS_WEB
+                                && ui.button(crate::restricted::TITLE).clicked()
+                            {
+                                *clicked = Some(crate::restricted::CMD_RESTRICTED);
+                            }
                         }
                         if run_menu {
                             // Beyond Notepad++: the requests of .http files
@@ -2891,6 +2938,27 @@ impl App {
                                         button = button.shortcut_text(s.as_str());
                                     }
                                     let enabled = crate::test_explorer::enabled(self, *id);
+                                    if ui.add_enabled(enabled, button).clicked() {
+                                        *clicked = Some(*id);
+                                    }
+                                }
+                            });
+                            // Beyond Notepad++: the profiler
+                            ui.scroll_menu_button(crate::profiler::TITLE, |ui| {
+                                for (title, id) in crate::profiler::MENU {
+                                    if *id == 0 {
+                                        ui.separator();
+                                        continue;
+                                    }
+                                    let title = match crate::profiler::checked(self, *id) {
+                                        true => format!("✔ {title}"),
+                                        false => title.to_string(),
+                                    };
+                                    let mut button = egui::Button::new(title);
+                                    if let Some(s) = self.shortcut_text.get(id) {
+                                        button = button.shortcut_text(s.as_str());
+                                    }
+                                    let enabled = crate::profiler::enabled(self, *id);
                                     if ui.add_enabled(enabled, button).clicked() {
                                         *clicked = Some(*id);
                                     }
@@ -3420,6 +3488,7 @@ impl App {
             id if crate::wrap_column::handles(id) => crate::wrap_column::checked(self, id),
             id if crate::encryption::handles(id) => crate::encryption::checked(self, id),
             id if crate::test_explorer::handles(id) => crate::test_explorer::checked(self, id),
+            id if crate::profiler::handles(id) => crate::profiler::checked(self, id),
             crate::git::CMD_GIT_PANEL => self.panels.is_open(crate::panels::Panel::Git),
             crate::git::CMD_GITHUB_PANEL => self.panels.is_open(crate::panels::Panel::GitHub),
             crate::git::CMD_GIT_INLINE_BLAME => !self.git.blame_off,
@@ -5365,6 +5434,7 @@ impl App {
         part("pdf_view", || crate::pdf_view::frame(self));
         part("tasks", || crate::tasks::frame(self, &ctx));
         part("test_explorer", || crate::test_explorer::frame(self, &ctx));
+        part("profiler", || crate::profiler::frame(self, &ctx));
         part("repl", || crate::repl::frame(self, &ctx));
         part("database", || crate::database::frame(self, &ctx));
         part("scripts", || crate::scripts::frame(self, &ctx));
@@ -5382,6 +5452,7 @@ impl App {
         part("devcontainer", || crate::devcontainer::frame(self, &ctx));
         part("trust", || crate::trust::frame(self, &ctx));
         part("fence", || crate::fence::frame(self, &ctx));
+        part("restricted", || crate::restricted::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("connections", || crate::connections::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
@@ -5406,8 +5477,14 @@ impl App {
         part("live_images", || crate::live_images::frame(self, &ctx));
         part("ocr", || crate::ocr::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
+        part("offline", || crate::offline::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
         part("dictation", || crate::dictation::frame(self, &ctx));
         part("encryption", || crate::encryption::show(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("master_password", || {
+            crate::master_password::frame(self, &ctx)
+        });
         #[cfg(not(target_arch = "wasm32"))]
         part("python_env", || crate::python_env::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
@@ -5429,6 +5506,8 @@ impl App {
         part("crash reports", || crate::crash::show(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("safe start", || crate::safe_start::show(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("backup", || crate::backup::show(self, &ctx));
         crate::which_key::show(self, &ctx);
         self.palette_ui(&ctx, bar);
         if !self.sync_decorations(&ctx) {

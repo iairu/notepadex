@@ -900,6 +900,12 @@ impl Huge {
         to.insert(path.to_path_buf());
     }
 
+    /// How unsaved changes are encrypted changed.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn write_anew(&mut self) {
+        self.kept.write_anew();
+    }
+
     /// The document of tab `from` belongs to tab `to` now.
     pub fn moved(&mut self, from: u64, to: u64) {
         if let Some(v) = self.views.remove(&from) {

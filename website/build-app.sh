@@ -171,18 +171,18 @@ if [ ! -x "$bindgen" ]; then
   # wasm-bindgen release. Until then, cargo builds the tool from the source,
   # which takes some minutes longer.
   case "$version-$(uname -s)-$(uname -m)" in
-    0.2.130-Linux-x86_64)
+    0.2.131-Linux-x86_64)
       triple=x86_64-unknown-linux-musl
-      sha256=9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f ;;
-    0.2.130-Linux-aarch64)
+      sha256=98086fb6ceb07d67906c476c7d1ea86fa1a0c6b8ccf5d1023acdaf7088fec862 ;;
+    0.2.131-Linux-aarch64)
       triple=aarch64-unknown-linux-musl
-      sha256=99ffc93ce80081b91632e2b539b782821a8f3439ab0fddc645287462b2f55d3d ;;
-    0.2.130-Darwin-arm64)
+      sha256=7fee020e871fe4dc66dbda572e7a12f3d7d8178e026f7f287802d0c44daf5b42 ;;
+    0.2.131-Darwin-arm64)
       triple=aarch64-apple-darwin
-      sha256=b90ddb9357f584b1af897d58ad77e4cce2b48fc17e2a967bc249a87f72809444 ;;
-    0.2.130-Darwin-x86_64)
+      sha256=b3aa94863df5fda275ba85dd57b3efbe594adf3112d2c21b869d6621da964c0a ;;
+    0.2.131-Darwin-x86_64)
       triple=x86_64-apple-darwin
-      sha256=eb209c115b7cb95832423c1aa3f4d06d6c53f63ef74fc4b6fb79ef0b2eea5f10 ;;
+      sha256=562673e35c0bb5932bcf1ee24596156ad6a4e061f6e8661aea9ad93751626dcf ;;
     *) triple= ;;
   esac
   mkdir -p "$tools/wasm-bindgen-$version"

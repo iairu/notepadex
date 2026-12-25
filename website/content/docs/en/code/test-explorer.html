@@ -42,6 +42,9 @@ description: List, run and debug the tests of a project in NotepadEX in Rust, Py
 <h2>Coverage</h2>
 <p>The <b>Coverage</b> button runs the tests and draws a strip in the editor margin: green lines ran, red ones did not, and yellow ones left a branch out. The <b>Coverage</b> tab lists the files. <b>Run &gt; Tests &gt; Show Coverage in Margin</b> hides the strip.</p>
 
+<h2 id="profile" data-en>Find out why a test is slow</h2>
+<p><b>Profile Test</b> in the context menu, or <b>Run &gt; Tests &gt; Profile Test at Caret</b>, records where the test spends its time, and shows the slow lines in the editor. See <a href="/docs/code/profiler/">Profiler</a>.</p>
+
 <h2>Remote folders, containers and WSL</h2>
 <p>In a folder opened over SSH, in a <a href="/docs/code/dev-containers/">dev container</a> and in a folder of <a href="/docs/code/wsl/">WSL</a>, the tests run there, with the tools installed there, and can be <a href="/docs/code/debugger/#elsewhere">debugged there</a> too. CodeLLDB, js-debug, netcoredbg and the adapter for PHP are copied to the server on first use; debugpy, Delve, Xdebug and Ruby's debug gem have to be installed on it.</p>
 <p>The web app has no Test Explorer because it cannot start programs.</p>

@@ -365,7 +365,7 @@ fn format_into(chars: &[char], caps: &Captures<'_, str>, out: &mut Cased) {
 pub type Found = (usize, usize);
 
 /// Where the search goes on after match `m`; None at the end of `text`.
-fn after_match(text: &str, m: Found) -> Option<usize> {
+pub fn after_match(text: &str, m: Found) -> Option<usize> {
     if m.1 > m.0 {
         return Some(m.1);
     }

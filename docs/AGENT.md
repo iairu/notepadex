@@ -147,7 +147,7 @@ What it does not do:
 - An agent cannot use your SSH keys, so `git push` over SSH fails inside it. Push from NotepadEX or a terminal.
 - Codex has a sandbox of its own for the commands it runs, which may not start inside another one. If its commands fail, let Codex out in File > Program Access; its own sandbox then still applies.
 - An agent's sign-in in a terminal runs outside the fence. If another sign-in cannot open the browser, sign in with the agent's own command in a terminal.
-- Terminals, tasks, tests, the debugger, notebooks and formatters are not fenced in, nor are programs on servers, in WSL and in dev containers.
+- Terminals and notebooks are not fenced in (tasks, tests, formatters and the debugger have [Restricted Mode](TESTS.md#restricted-mode)), nor are programs on servers, in WSL and in dev containers.
 
 ## Where programs may connect
 
@@ -242,6 +242,24 @@ ollama pull qwen2.5-coder:1.5b
 
 Other models get the document with the caret marked and are asked for the
 missing text alone; they are slower.
+
+### Built in, without Ollama
+
+On the desktop, AI Completion Settings > **Built in, offline** completes with a model that runs inside NotepadEX. No model comes with the program and none is downloaded by itself: press **Download** beside one. After that it needs no internet, and the text stays on this computer.
+
+| Model | Download | Memory | |
+| --- | --- | --- | --- |
+| Qwen2.5-Coder 0.5B | 874 MB | about 1 GB | quick, good for finishing a line |
+| Qwen2.5-Coder 1.5B | 1.9 GB | about 2.2 GB | better code, two to three times slower |
+
+- The models are Alibaba Cloud's, under the Apache 2.0 license, and come from huggingface.co in fixed versions. Each file is checked against its SHA-256 before it is used. A download that was stopped goes on where it was; **Delete** removes a model.
+- They are in `ai-models` in the settings folder of this computer and are not synced. When the synced settings choose a model that another computer does not have, NotepadEX says so there and downloads nothing.
+- The model runs on the processor alone. It gets the 1,000 to 2,000 characters before the caret and 400 after it, and nothing of other files. In the middle of the text it finishes the line; at the end of a block it writes up to the most lines you set. The first completion takes longer, since the model is loaded. After ten minutes without use its memory is given back.
+- These models are too small to predict the next edit, and the Agent Panel and Inline Assist do not use them.
+
+Search by Meaning has a built-in model too: IBM's Granite Embedding 97M (123 MB, many languages), which its panel offers to download.
+
+The engine is `crates/nex-offline`.
 
 **GitHub Copilot.** On the desktop, AI Completion Settings can take the
 completions from GitHub Copilot instead of a model. **Install and Sign In**
