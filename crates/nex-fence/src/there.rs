@@ -15,8 +15,9 @@
 use crate::log::{self, Outcome};
 use crate::{Folder, Kind, Limits, Sites};
 use base64::Engine;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 /// Where the program and what it writes are, in the home folder there. The
@@ -31,7 +32,7 @@ const WAIT: u32 = 60;
 pub(crate) const FREE: &str = "NotepadEX: this runs without limits";
 
 /// That [`Limits`] are for code on a server.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct OnServer {
     /// It does not run where the limits cannot be kept up. Without this it
     /// runs without them there, and says so.
@@ -110,8 +111,8 @@ impl Support {
     }
 }
 
-/// Names this run of NotepadEX to the program, so that each hears of its own
-/// code only.
+/// Names this NotepadEX to the program, so that each hears of its own code
+/// only. The next run has the same name: terminals outlive this one.
 fn own() -> &'static str {
     static OWN: OnceLock<String> = OnceLock::new();
     OWN.get_or_init(|| {
@@ -120,8 +121,33 @@ fn own() -> &'static str {
             let state = std::collections::hash_map::RandomState::new();
             state.build_hasher().finish()
         };
-        format!("{:016x}{:016x}", n(), n())
+        let new = format!("{:016x}{:016x}", n(), n());
+        crate::data().and_then(|d| kept(&d, &new)).unwrap_or(new)
     })
+}
+
+/// The name in `dir`, our folder, which is `new` when there is none yet.
+fn kept(dir: &Path, new: &str) -> Option<String> {
+    let file = dir.join("name");
+    let read = || {
+        let name = std::fs::read_to_string(&file).ok()?;
+        let fine = name.len() == new.len() && name.bytes().all(|b| b.is_ascii_hexdigit());
+        fine.then_some(name)
+    };
+    if let Some(name) = read() {
+        return Some(name);
+    }
+    // whole or not at all: another window may do the same
+    std::fs::create_dir_all(dir).ok()?;
+    let part = dir.join(format!("name-{new}"));
+    std::fs::write(&part, new).ok()?;
+    let _ = std::fs::hard_link(&part, &file);
+    let name = read().or_else(|| {
+        std::fs::rename(&part, &file).ok()?;
+        read()
+    });
+    let _ = std::fs::remove_file(&part);
+    name
 }
 
 pub(crate) fn hash(bytes: &[u8]) -> u64 {
@@ -382,6 +408,19 @@ mod tests {
                 not_at_home: false,
             }),
         }
+    }
+
+    #[test]
+    fn the_name_stays() {
+        let dir = std::env::temp_dir().join(format!("nex-fence-name-{}", std::process::id()));
+        let (a, b) = ("0".repeat(32), "1".repeat(32));
+        assert_eq!(kept(&dir, &a), Some(a.clone()));
+        assert_eq!(kept(&dir, &b), Some(a));
+        // what is no name is replaced
+        std::fs::write(dir.join("name"), "../x").unwrap();
+        assert_eq!(kept(&dir, &b), Some(b));
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 1);
+        std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]

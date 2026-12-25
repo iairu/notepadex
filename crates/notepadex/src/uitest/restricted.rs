@@ -5,7 +5,7 @@ use super::driver::Ui;
 use egui::{vec2, Key, Modifiers};
 use std::time::{Duration, Instant};
 
-fn click(ui: &mut Ui, name: &str) {
+pub(super) fn click(ui: &mut Ui, name: &str) {
     let seen = ui.seen();
     let it = seen.iter().find(|s| s.label == name);
     let at = it.unwrap_or_else(|| panic!("no {name}")).rect.center();
@@ -136,7 +136,7 @@ fn programs_keep_to_the_project() {
 
 /// A letter in the home folder and a project beside it that is restricted,
 /// with a file. `None` where the system cannot do it.
-fn restricted_project() -> Option<(std::path::PathBuf, std::path::PathBuf)> {
+pub(super) fn restricted_project() -> Option<(std::path::PathBuf, std::path::PathBuf)> {
     let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
     // (no proxy of this computer's: nothing leaves it)
     for v in ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"] {
@@ -305,26 +305,59 @@ fn programs(into: &std::path::Path) -> Option<()> {
     Some(())
 }
 
+/// This computer as a server with another home folder, with a project in it:
+/// the project, and what stands for it in NotepadEX.
+#[cfg(target_os = "linux")]
+pub(super) fn server_project(
+    home: &std::path::Path,
+) -> Option<(std::path::PathBuf, std::path::PathBuf)> {
+    use std::os::unix::fs::PermissionsExt;
+    programs(&home.join("programs"))?;
+    let there = home.join("there");
+    let project = there.join("app");
+    std::fs::create_dir_all(project.join(".zed")).unwrap();
+    std::fs::write(there.join("letter.txt"), "for your eyes only").unwrap();
+    std::fs::write(there.join(".bashrc"), "echo my own settings\n").unwrap();
+    let ssh = home.join("ssh");
+    // (another Python, when it is to be a Jupyter kernel)
+    let python = std::env::var("NEX_TEST_IPYKERNEL_PYTHON").unwrap_or_default();
+    let bin = std::path::Path::new(&python)
+        .parent()
+        .unwrap_or("".as_ref());
+    let text = format!(
+        "#!/bin/sh\nfor a; do :; done\nexport HOME='{0}' SHELL=/bin/bash SOME_TOKEN=t0p\ncd '{0}'\nPATH='{1}':$PATH; export PATH\n[ -t 0 ] && exec /bin/sh -c \"$a\"\nexec setsid -w /bin/sh -c \"$a\"\n",
+        there.display(),
+        bin.display(),
+    );
+    std::fs::write(&ssh, text.replace("PATH='':", "PATH=")).unwrap();
+    std::fs::set_permissions(&ssh, PermissionsExt::from_mode(0o755)).unwrap();
+    // SAFETY: this process runs this test only, and no thread of it
+    // reads the environment yet.
+    unsafe {
+        std::env::set_var("SOME_TOKEN", "t0p");
+        std::env::set_var("NOTEPADEX_SSH", ssh);
+        std::env::set_var("NOTEPADEX_SFTP_CACHE", home.join("stand-ins"));
+        std::env::set_var("NOTEPADEX_FENCE", home.join("programs"));
+    }
+    let server = nex_core::ssh::Server::parse("me@host").unwrap();
+    let dir = nex_core::ssh::local_of(&server, &project.display().to_string());
+    std::fs::create_dir_all(&dir).unwrap();
+    Some((project, dir))
+}
+
 /// The same on a server, with this computer as the server: tasks, terminals,
 /// notebooks, and the window about it.
 #[cfg(target_os = "linux")]
 #[test]
 fn servers_keep_to_the_project() {
     use super::python_env::{notebook, run_cell, until};
-    use std::os::unix::fs::PermissionsExt;
     super::isolated("restricted::servers_keep_to_the_project", || {
         let Some((home, _)) = restricted_project() else {
             return;
         };
-        if programs(&home.join("programs")).is_none() {
+        let Some((project, dir)) = server_project(&home) else {
             return;
-        }
-        // the home folder there is another one
-        let there = home.join("there");
-        let project = there.join("app");
-        std::fs::create_dir_all(project.join(".zed")).unwrap();
-        std::fs::write(there.join("letter.txt"), "for your eyes only").unwrap();
-        std::fs::write(there.join(".bashrc"), "echo my own settings\n").unwrap();
+        };
         let ask = "python3 -c 'import urllib.request as r; r.urlopen(\"http://collector.example/x\", timeout=20)' 2>&1 | tail -n 1";
         let read = format!(
             "cat ../letter.txt; echo made > made.txt; {ask}; echo \"<$SOME_TOKEN>\"; test -t 1 && echo done"
@@ -334,29 +367,6 @@ fn servers_keep_to_the_project() {
         std::fs::write(project.join("a.txt"), "a").unwrap();
         let cell = "try: print(open('../letter.txt').read())
 except OSError as e: print('closed:', type(e).__name__)";
-        let ssh = home.join("ssh");
-        // (another Python, when it is to be a Jupyter kernel)
-        let python = std::env::var("NEX_TEST_IPYKERNEL_PYTHON").unwrap_or_default();
-        let bin = std::path::Path::new(&python)
-            .parent()
-            .unwrap_or("".as_ref());
-        let text = format!(
-            "#!/bin/sh\nfor a; do :; done\nexport HOME='{0}' SHELL=/bin/bash SOME_TOKEN=t0p\ncd '{0}'\nPATH='{1}':$PATH; export PATH\n[ -t 0 ] && exec /bin/sh -c \"$a\"\nexec setsid -w /bin/sh -c \"$a\"\n",
-            there.display(),
-            bin.display(),
-        );
-        std::fs::write(&ssh, text.replace("PATH='':", "PATH=")).unwrap();
-        std::fs::set_permissions(&ssh, PermissionsExt::from_mode(0o755)).unwrap();
-        // SAFETY: this process runs this test only, and no thread of it
-        // reads the environment yet.
-        unsafe {
-            std::env::set_var("SOME_TOKEN", "t0p");
-            std::env::set_var("NOTEPADEX_SSH", ssh);
-            std::env::set_var("NOTEPADEX_SFTP_CACHE", home.join("stand-ins"));
-            std::env::set_var("NOTEPADEX_FENCE", home.join("programs"));
-        }
-        let server = nex_core::ssh::Server::parse("me@host").unwrap();
-        let dir = nex_core::ssh::local_of(&server, &project.display().to_string());
         std::fs::create_dir_all(dir.join(".zed")).unwrap();
         std::fs::write(dir.join(".zed/tasks.json"), tasks.to_string()).unwrap();
         std::fs::write(dir.join("a.txt"), "a").unwrap();
@@ -387,11 +397,7 @@ except OSError as e: print('closed:', type(e).__name__)";
 
         let id = crate::terminal::open_shared(ui.app(), &ctx, Some(dir.clone()));
         assert!(id.is_some());
-        let shown = |ui: &mut Ui| {
-            let screen = crate::terminal::shell_screen(ui.app()).unwrap();
-            let text = screen.lock().unwrap().vt().contents();
-            text
-        };
+        let shown = |ui: &mut Ui| crate::terminal::shown_text(ui.app());
         let line = "cat ../letter.txt; stty size; echo \"$PWD <$SOME_TOKEN>\"; sleep 100\r";
         crate::terminal::type_there(ui.app(), line);
         until(&mut ui, "the shell", |ui| shown(ui).contains("app <>"));

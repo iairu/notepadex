@@ -47,6 +47,7 @@ file shared with Zed works as is.
 | `tabs_memory_limit` | Megabytes all open tabs may take together, about (default 256, `0` for no limit; global file only). Past it, the tabs seen longest ago free their memory first, without waiting for `sleep_tabs_after` |
 | `terminal.shell_integration` | `false` starts shells without the script that marks each command and its result (global file only) |
 | `terminal.restore` | `false` leaves the terminals of the last session closed (global file only) |
+| `terminal.keep_running` | `false` ends the shells with NotepadEX. Otherwise they go on while it is updated, started again or has crashed (global file only) |
 | `terminal.warn_before_paste` | `false` pastes into the terminal without asking, even text that runs at once or has hidden characters (global file only) |
 
 A [profile](PROFILES.md) with its own Preferences has a global `settings.json` of its own.

@@ -257,6 +257,7 @@ Write-Host "Explorer's classic menu for a .txt file: $($verbs -join ', ')"
 Assert ($verbs -contains 'Edit with NotepadEX') 'Explorer lists "Edit with NotepadEX" for a .txt file'
 Assert (@($verbs -eq 'Edit with NotepadEX').Count -eq 1) 'Explorer lists it once'
 Assert (Test-Path "$dir\notepadex_shell.dll") 'notepadex_shell.dll is installed'
+Assert (Test-Path "$dir\notepadex-terminal.exe") 'notepadex-terminal.exe is installed'
 Assert ((Get-MenuCert).Count -eq 1) 'one NotepadEX certificate in Trusted People (the older one was removed)'
 if ($win11) {
     $package = Wait-MenuPackage 1

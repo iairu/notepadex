@@ -105,14 +105,14 @@ fn look(server: &Server) -> Result<Support, String> {
     Support::parse(&said).ok_or_else(|| "it did not answer".into())
 }
 
-/// The code of project `id` starts on `server`, and may connect to `list`:
+/// The code of project `id` starts on `server`, and may connect to `sites`:
 /// what is refused is told from now on.
-pub fn follow(server: &Server, id: &str, list: Vec<String>) {
+pub fn follow(server: &Server, id: &str, sites: Sites) {
     let mut all = servers();
     let side = all.entry(server.clone()).or_default();
-    let new = side.sites.insert(id.into(), Some(list.clone())) != Some(Some(list.clone()));
+    let new = side.sites.insert(id.into(), sites.clone()) != Some(sites.clone());
     if let Some(news) = &side.news {
-        if !new || news.send(there::changed(id, Some(&list))).is_ok() {
+        if !new || news.send(there::changed(id, sites.as_deref())).is_ok() {
             return;
         }
     }

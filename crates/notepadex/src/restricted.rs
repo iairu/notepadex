@@ -409,7 +409,7 @@ fn start_there(
         if start.limit_sites(known.map_or(Ok(()), |k| k.sites))? {
             let id = start.key.to_string_lossy().into_owned();
             nex_fence::set_code_sites(&id, Some(list.clone()));
-            there::follow(server, &id, list.clone());
+            there::follow(server, &id, Some(list.clone()));
             let label = nex_core::there::label(server);
             start.limits.sites = Some(nex_fence::Sites {
                 name: format!("{} on {label}", name_of(&start.key)),
@@ -419,6 +419,18 @@ fn start_there(
         }
     }
     Ok(Some(start.limits))
+}
+
+/// What an earlier NotepadEX started on `server` with `limits` still runs:
+/// it hears of the sites again.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn still_there(server: &Server, limits: &Limits) {
+    there::prepare(server, || {});
+    let Some(sites) = &limits.sites else { return };
+    // what was chosen in the meantime
+    let now = sites_now(&sites.id).unwrap_or_else(|| Some(sites.list.clone()));
+    nex_fence::set_code_sites(&sites.id, now.clone());
+    there::follow(server, &sites.id, now);
 }
 
 /// Whether what started on `server` with `limits` runs without them, as the
@@ -471,8 +483,17 @@ fn publish(choices: &Choices) {
         let sites = choices.sites(Path::new(&id));
         #[cfg(not(target_arch = "wasm32"))]
         there::changed(&id, &sites);
+        // (a kept terminal has its fence in a process of its own)
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::terminal::sites_changed(&id, &sites);
         nex_fence::set_code_sites(&id, sites);
     }
+}
+
+/// The sites that the code of project `id` ([`nex_fence::Sites::id`]) may
+/// connect to, `None` for any; nothing when that cannot be told now.
+pub fn sites_now(id: &str) -> Option<Option<Vec<String>>> {
+    Some(load().ok()?.sites(Path::new(id)))
 }
 
 /// Whether the code of the project in `place` runs restricted now.

@@ -358,17 +358,32 @@ pub fn start_shell(
     app.terminal.active().unwrap().session.shared()
 }
 
-/// The screen of the shell shown.
-#[cfg(test)]
-pub fn shell_screen(app: &mut App) -> Option<Arc<Mutex<Screen>>> {
-    Some(app.terminal.active()?.session.shared())
-}
-
 /// Types `text` in the terminal shown.
 #[cfg(test)]
 pub fn type_there(app: &mut App, text: &str) {
     let pane = app.terminal.active().unwrap();
     pane.session.write(text.as_bytes());
+}
+
+/// The terminal shown: its text, the rows above the screen too.
+#[cfg(test)]
+pub fn shown_text(app: &mut App) -> String {
+    let pane = app.terminal.active();
+    pane.map_or(String::new(), |p| {
+        let mut s = p.session.screen();
+        let above = s.saved(1000).unwrap_or_default();
+        format!("{above}\n{}", s.vt().contents())
+    })
+}
+
+#[cfg(test)]
+pub fn shown_size(app: &mut App) -> Size {
+    app.terminal.active().unwrap().session.size()
+}
+
+#[cfg(test)]
+pub fn shown_restricted(app: &mut App) -> bool {
+    app.terminal.active().unwrap().session.is_restricted()
 }
 
 /// Stops the running task terminal shown (or the last one running).
@@ -735,6 +750,24 @@ fn server_of(shell: &Shell, dir: &std::path::Path) -> Option<Server> {
     }
 }
 
+/// What a shell that still runs was opened with: its folder on a server, and
+/// the limits it has there.
+pub(super) fn found_again(
+    session: &mut Session,
+    shell: &Shell,
+    dir: Option<PathBuf>,
+    limits: Option<nex_fence::Limits>,
+) {
+    let Some(dir) = dir else { return };
+    if let (Some(limits), Some(server)) = (limits, server_of(shell, &dir)) {
+        crate::restricted::still_there(&server, &limits);
+        session.restricted_on(server, limits);
+    }
+    if is_remote(shell) {
+        session.opened_for(dir);
+    }
+}
+
 /// A shell on a server for `folder` there, within what its code may open.
 /// `None` when that is everything.
 fn limited_there(
@@ -751,9 +784,21 @@ fn limited_there(
     let Some(limits) = crate::restricted::limits_typed_there(app, &server, folder)? else {
         return Ok(None);
     };
+    let keep = super::keep::of(app, shell);
+    let keep = keep.as_ref();
     let mut session = if server.distro().is_some() {
         let dir = Some(folder.to_path_buf());
-        Session::shell(ctx, dir, size, shell, &[], false, Some(&limits), before)?
+        Session::shell(
+            ctx,
+            dir,
+            size,
+            shell,
+            &[],
+            false,
+            Some(&limits),
+            before,
+            keep,
+        )?
     } else {
         let dir = nex_core::there::path_on(&server, folder).unwrap_or_default();
         let script = limits.there(&super::session::limited_shell(&dir));
@@ -762,7 +807,7 @@ fn limited_there(
             kind: Kind::Program(remote_argv(&server, &script)),
             ..shell.clone()
         };
-        Session::shell(ctx, None, size, &limited, &[], false, None, before)?
+        Session::shell(ctx, None, size, &limited, &[], false, None, before, keep)?
     };
     session.restricted_on(server, limits);
     Ok(Some(session))
@@ -811,7 +856,18 @@ pub(super) fn new_pane(
     // (without the scripts, bash asks for files that are closed to it)
     let marked = crate::settings_json::terminal().shell_integration || limits.is_some();
     let limits = limits.as_ref();
-    let mut session = Session::shell(ctx, dir, size, shell, &env, marked, limits, before)?;
+    let keep = super::keep::of(app, shell);
+    let mut session = Session::shell(
+        ctx,
+        dir,
+        size,
+        shell,
+        &env,
+        marked,
+        limits,
+        before,
+        keep.as_ref(),
+    )?;
     if let Some(d) = remote {
         session.opened_for(d);
     }
@@ -848,9 +904,11 @@ fn close(app: &mut App, id: u64) {
     }
 }
 
-/// The window closes: what the terminals show is kept for the next launch.
+/// The window closes: what the terminals show is kept for the next launch,
+/// and so are their programs, for a while.
 pub fn on_exit(app: &mut App) {
     super::saved::save_now(app);
+    super::keep::on_exit(app);
 }
 
 /// The list of shells in the terminal's place: the arrow keys move,

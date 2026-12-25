@@ -60,6 +60,7 @@ pub use linux::there_main;
 pub use log::{Connection, Outcome};
 pub use sites::site;
 
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -106,7 +107,7 @@ pub fn key(kind: Kind, id: &str) -> String {
 }
 
 /// A folder or file the user opened to every fenced program.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Folder {
     pub path: PathBuf,
     pub write: bool,
@@ -162,7 +163,7 @@ impl Default for Settings {
 }
 
 /// What of NotepadEX's own the programs need.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Setup {
     /// A folder of the fence's own, for temporary files and notes.
     pub data: PathBuf,
@@ -224,6 +225,11 @@ fn state() -> MutexGuard<'static, State> {
 /// Said once, as the application starts.
 pub fn configure(setup: Setup) {
     state().setup = Some(setup);
+}
+
+/// What [`configure`] was told.
+pub fn setup() -> Option<Setup> {
+    state().setup.clone()
 }
 
 /// The user's choices, for the programs started from now on.
@@ -310,7 +316,9 @@ pub fn on_refusal(wake: impl Fn() + Send + Sync + 'static) {
     state().wake = Some(Arc::new(wake));
 }
 
-fn refused(c: Connection) {
+/// Takes in a connection that was refused by this fence in another process
+/// of NotepadEX's (the host of a terminal).
+pub fn refused(c: Connection) {
     let wake = {
         let mut s = state();
         // (a program may try for ever while nobody looks)
@@ -486,7 +494,7 @@ fn way_out(kind: Kind, id: &str, name: &str, limited: bool) -> Result<Option<pro
 
 /// The sites a project's code may connect to. Programs on this computer can
 /// always be reached: tests and debuggers need that.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Sites {
     /// Names the project in the log and for [`set_code_sites`].
     pub id: String,
@@ -497,7 +505,7 @@ pub struct Sites {
 }
 
 /// What a project's own code may open, besides the system and the tools.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Limits {
     /// The project's folders.
     pub projects: Vec<PathBuf>,
