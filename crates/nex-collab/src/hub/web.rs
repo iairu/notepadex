@@ -54,7 +54,7 @@ impl Core {
     }
 
     pub fn secrets(&self) -> Vec<Secret> {
-        self.invitations.borrow().secrets.clone()
+        self.invitations.borrow().all()
     }
 
     /// Why this invitation lets nobody new in, if it does not.
@@ -64,10 +64,10 @@ impl Core {
 
     /// Somebody with an invitation is there, and `closed` is why it lets
     /// nobody new in. Returns their number.
-    pub(crate) fn connected(&self, out: Out<ToPeer>, closed: Closed) -> u64 {
+    pub(crate) fn connected(&self, out: Out<ToPeer>, closed: Closed, hash: [u8; 32]) -> u64 {
         let id = self.ids.get();
         self.ids.set(id + 1);
-        self.event(Event::Connected(id, Peer::There(out), closed));
+        self.event(Event::Connected(id, Peer::There(out), closed, hash));
         id
     }
 

@@ -1012,7 +1012,7 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
         Act::Command(id) => app.pending_commands.push(id),
         Act::Refresh => {
             app.panels.watch.invalidate();
-            app.git.poll_now(ctx.input(|i| i.time));
+            app.git.refresh();
         }
         Act::CollapseAll => app.panels.explorer.collapse_all(),
         Act::ToggleFilter => {

@@ -1406,7 +1406,7 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&file).unwrap(), "two");
         // never over a folder, or a tab with unsaved changes
         assert!(write_new_file(&[], &dir, "x", true).is_err());
-        let mut open = tab(1, "", Some(std::fs::canonicalize(&file).unwrap()));
+        let mut open = tab(1, "", Some(nex_core::fs::canonicalize(&file).unwrap()));
         open.doc.insert("unsaved");
         assert!(write_new_file(&[open], &file, "three", true)
             .unwrap_err()

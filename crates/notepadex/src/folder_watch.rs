@@ -7,6 +7,9 @@
 //! The tree reads each expanded folder from a cache that a change on disk
 //! empties. Where the folders cannot be watched (the web app, or too many
 //! files for inotify) the cache is read again every two seconds instead.
+//!
+//! A folder of a server is watched there (nex_core::ssh::watch); its
+//! listings come over SFTP (crate::remote).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -39,11 +42,7 @@ pub struct FolderWatch {
     /// The roots being watched (or being set up to be).
     roots: Vec<PathBuf>,
     #[cfg(not(target_arch = "wasm32"))]
-    watcher: Option<notify::RecommendedWatcher>,
-    /// The watcher being made on a thread: watching a big tree recursively
-    /// walks it (inotify), which must not hold the window.
-    #[cfg(not(target_arch = "wasm32"))]
-    pending: Option<std::sync::mpsc::Receiver<Option<notify::RecommendedWatcher>>>,
+    watched: Vec<crate::disk_watch::Subscription>,
     /// Set by the watcher's thread when something under a root changed.
     changed: Arc<AtomicBool>,
     /// The files that changed, and whether each is new, for the language
@@ -53,6 +52,15 @@ pub struct FolderWatch {
     listings: HashMap<PathBuf, (f64, Vec<Entry>)>,
     /// The folders of servers (crate::remote), listed over SFTP.
     pub remote: crate::remote::Listings,
+    /// The watches of the folders on servers, each with its folders.
+    #[cfg(not(target_arch = "wasm32"))]
+    servers: Vec<(Vec<PathBuf>, nex_core::ssh::Watch)>,
+    /// What those found and the listings have not been told yet.
+    #[cfg(not(target_arch = "wasm32"))]
+    news: Arc<std::sync::Mutex<Vec<nex_core::ssh::News>>>,
+    /// How often they found something.
+    #[cfg(not(target_arch = "wasm32"))]
+    reports: Arc<std::sync::atomic::AtomicU64>,
 }
 
 impl std::fmt::Debug for FolderWatch {
@@ -69,10 +77,22 @@ impl FolderWatch {
     /// Whether the disk is being watched.
     pub fn watching(&self) -> bool {
         #[cfg(not(target_arch = "wasm32"))]
-        let watching = self.watcher.is_some();
+        let watching = !self.watched.is_empty()
+            && (self.watched.iter()).all(|w| w.state() == crate::disk_watch::State::On);
         #[cfg(target_arch = "wasm32")]
         let watching = false;
         watching
+    }
+
+    /// For a folder that is watched on its server right now: how often a
+    /// change was found on servers so far.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn reports_on_server(&self, dir: &Path) -> Option<u64> {
+        let watched = |(roots, watch): &(Vec<PathBuf>, nex_core::ssh::Watch)| {
+            watch.live() && roots.iter().any(|r| dir.starts_with(r))
+        };
+        let live = self.servers.iter().any(watched);
+        live.then(|| self.reports.load(Ordering::Acquire))
     }
 
     /// The files that changed since the last call, and whether each is new.
@@ -98,19 +118,6 @@ impl FolderWatch {
             );
             self.start(ctx);
         }
-        #[cfg(not(target_arch = "wasm32"))]
-        if let Some(rx) = &self.pending {
-            match rx.try_recv() {
-                Ok(w) => {
-                    self.watcher = w;
-                    self.pending = None;
-                    // what changed while it was being set up
-                    self.listings.clear();
-                }
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => self.pending = None,
-                Err(std::sync::mpsc::TryRecvError::Empty) => {}
-            }
-        }
         let changed = self.changed.swap(false, Ordering::AcqRel);
         if changed {
             self.listings.clear();
@@ -130,29 +137,61 @@ impl FolderWatch {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn start(&mut self, ctx: &egui::Context) {
-        self.watcher = None;
-        self.pending = None;
-        if self.roots.is_empty() {
-            return;
+        self.watched.clear();
+        self.watch_servers(ctx);
+        for root in &self.roots {
+            // a remote folder's stand-in is not where its files change
+            if nex_core::ssh::locate(root).is_some() {
+                continue;
+            }
+            let (changed, files) = (self.changed.clone(), self.files.clone());
+            let ctx = ctx.clone();
+            // documents are known by their real path: so should changes be
+            let on_event = move |event: &notify::Event| note(event, &changed, &files, &ctx);
+            self.watched
+                .push(crate::disk_watch::subscribe_real(root, on_event));
         }
-        let (tx, rx) = std::sync::mpsc::channel();
-        self.pending = Some(rx);
-        // a remote folder's stand-in is not where its files change
-        let roots: Vec<PathBuf> = self
-            .roots
-            .iter()
-            .filter(|r| nex_core::ssh::locate(r).is_none())
-            .cloned()
-            .collect();
-        if roots.is_empty() {
-            return;
+    }
+
+    /// Watches the roots that are on servers.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn watch_servers(&mut self, ctx: &egui::Context) {
+        use nex_core::ssh;
+        self.servers.clear();
+        let mut servers: HashMap<ssh::Server, (Vec<PathBuf>, Vec<String>)> = HashMap::new();
+        for root in &self.roots {
+            if let Some((server, path)) = ssh::locate(root) {
+                let (roots, paths) = servers.entry(server).or_default();
+                roots.push(root.clone());
+                paths.push(path);
+            }
         }
-        let changed = self.changed.clone();
-        let files = self.files.clone();
-        let ctx = ctx.clone();
-        std::thread::spawn(move || {
-            let _ = tx.send(make_watcher(&roots, changed, files, ctx));
-        });
+        for (server, (roots, paths)) in servers {
+            let (files, changed) = (self.files.clone(), self.changed.clone());
+            let (news, reports) = (self.news.clone(), self.reports.clone());
+            let (ctx, of) = (ctx.clone(), server.clone());
+            let tell = move |found: Vec<ssh::News>| {
+                if let Ok(mut files) = files.lock() {
+                    for n in &found {
+                        if let ssh::News::File(path, new) = n {
+                            note_file(&mut files, ssh::local_of(&of, path), *new);
+                        }
+                    }
+                }
+                if let Ok(mut news) = news.lock() {
+                    let here = |path: &str| ssh::local_of(&of, path).to_string_lossy().into_owned();
+                    news.extend(found.into_iter().filter_map(|n| match n {
+                        ssh::News::File(..) => None,
+                        ssh::News::Folder(path) => Some(ssh::News::Folder(here(&path))),
+                        ssh::News::Everything => Some(n),
+                    }));
+                }
+                reports.fetch_add(1, Ordering::AcqRel);
+                changed.store(true, Ordering::Release);
+                ctx.request_repaint();
+            };
+            self.servers.push((roots, ssh::watch(&server, paths, tell)));
+        }
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -162,6 +201,20 @@ impl FolderWatch {
     /// changed (or, unwatched, every two seconds).
     pub fn list(&mut self, ctx: &egui::Context, dir: &Path) -> std::io::Result<&[Entry]> {
         if let Some((server, path)) = nex_core::ssh::locate(dir) {
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                let news = match self.news.lock() {
+                    Ok(mut news) => std::mem::take(&mut *news),
+                    Err(_) => Vec::new(),
+                };
+                for n in news {
+                    match n {
+                        nex_core::ssh::News::Folder(dir) => self.remote.stale(Path::new(&dir)),
+                        _ => self.remote.invalidate(),
+                    }
+                }
+                self.remote.watched = self.reports_on_server(dir).is_some();
+            }
             return self.remote.list(ctx, dir, &server, &path);
         }
         let now = ctx.input(|i| i.time);
@@ -214,69 +267,45 @@ pub fn shows(path: &Path) -> bool {
     !path.components().any(|c| c.as_os_str() == ".git")
 }
 
-/// Notes the files of `event` for the language servers, but not what
-/// builds and package managers write by the thousand.
+/// Notes a file for the language servers, but not what builds and package
+/// managers write by the thousand; whether it did.
+#[cfg(not(target_arch = "wasm32"))]
+fn note_file(files: &mut HashMap<PathBuf, bool>, path: PathBuf, new: bool) -> bool {
+    let written = path.components().any(|c| {
+        let c = c.as_os_str();
+        c == ".git" || c == "target" || c == "node_modules"
+    });
+    let kept = !written && files.len() < MAX_CHANGED;
+    if kept {
+        *files.entry(path).or_default() |= new;
+    }
+    kept
+}
+
 #[cfg(not(target_arch = "wasm32"))]
 fn note_files(files: &Changes, event: &notify::Event, ctx: &egui::Context) {
-    let written = |p: &Path| {
-        p.components().any(|c| {
-            let c = c.as_os_str();
-            c == ".git" || c == "target" || c == "node_modules"
-        })
-    };
     let Ok(mut files) = files.lock() else { return };
-    for p in event.paths.iter().filter(|p| !written(p)) {
-        if files.len() < MAX_CHANGED {
-            *files.entry(p.clone()).or_default() |= event.kind.is_create();
+    for p in &event.paths {
+        if note_file(&mut files, p.clone(), event.kind.is_create()) {
             // several changes at once are told together
             ctx.request_repaint_after(std::time::Duration::from_millis(250));
         }
     }
 }
 
+/// Takes in a change on disk, on the watcher's thread.
 #[cfg(not(target_arch = "wasm32"))]
-fn make_watcher(
-    roots: &[PathBuf],
-    changed: Arc<AtomicBool>,
-    files: Changes,
-    ctx: egui::Context,
-) -> Option<notify::RecommendedWatcher> {
-    use notify::{EventKind, RecursiveMode, Watcher};
-    // following links would walk folders that link to each other over and
-    // over; what they lead to is listed again every 30 seconds
-    let config = notify::Config::default().with_follow_symlinks(false);
-    let changes = move |res: notify::Result<notify::Event>| {
-        let Ok(event) = res else {
-            // an overflow: something changed, but not said what
-            changed.store(true, Ordering::Release);
-            ctx.request_repaint();
-            return;
-        };
-        if matches!(event.kind, EventKind::Access(_)) {
-            return;
-        }
-        note_files(&files, &event, &ctx);
-        // contents only: the tree shows names, not what files hold
-        if matches!(
-            event.kind,
-            EventKind::Modify(notify::event::ModifyKind::Data(_))
-        ) {
-            return;
-        }
-        if event.need_rescan() || event.paths.iter().any(|p| shows(p)) {
-            changed.store(true, Ordering::Release);
-            ctx.request_repaint();
-        }
-    };
-    let mut watcher = notify::RecommendedWatcher::new(changes, config).ok()?;
-    let mut any = false;
-    for root in roots {
-        // documents are known by their real path: so should changes be
-        let real = std::fs::canonicalize(root).ok().filter(|_| cfg!(unix));
-        let root = real.as_deref().unwrap_or(root);
-        any |= watcher.watch(root, RecursiveMode::Recursive).is_ok();
+fn note(event: &notify::Event, changed: &AtomicBool, files: &Changes, ctx: &egui::Context) {
+    use notify::event::{EventKind, ModifyKind};
+    note_files(files, event, ctx);
+    // contents only: the tree shows names, not what files hold
+    if matches!(event.kind, EventKind::Modify(ModifyKind::Data(_))) {
+        return;
     }
-    any.then_some(watcher)
+    if event.need_rescan() || event.paths.iter().any(|p| shows(p)) {
+        changed.store(true, Ordering::Release);
+        ctx.request_repaint();
+    }
 }
 
 #[cfg(test)]
@@ -340,6 +369,9 @@ mod tests {
             watch.sync(&ctx, std::slice::from_ref(&dir));
         }
         assert!(watch.watching());
+        // (that it watches now counts as a change)
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        watch.sync(&ctx, std::slice::from_ref(&dir));
         assert!(watch.list(&ctx, &dir).unwrap().is_empty());
         std::fs::write(dir.join("new.txt"), "").unwrap();
         let start = std::time::Instant::now();
@@ -354,5 +386,60 @@ mod tests {
             .collect();
         assert_eq!(names, ["new.txt"]);
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// A folder on a server is watched there: against a local sshd
+    /// (`NOTEPADEX_SFTP_TEST=user@host:port`).
+    #[test]
+    fn sees_changes_on_a_server() {
+        use nex_core::ssh;
+        let Ok(target) = std::env::var("NOTEPADEX_SFTP_TEST") else {
+            return;
+        };
+        let server = ssh::Server::parse(&target).unwrap();
+        // the same cache as crate::remote's test, which runs beside it
+        let cache = std::env::temp_dir().join(format!("nex-remote-cache-{}", std::process::id()));
+        std::env::set_var("NOTEPADEX_SFTP_CACHE", &cache);
+        let dir = ssh::run(&server, "mktemp -d").unwrap().trim().to_string();
+        ssh::run(
+            &server,
+            &format!("mkdir {dir}/src && echo 1 > {dir}/old.txt"),
+        )
+        .unwrap();
+        let root = ssh::local_of(&server, &dir);
+        let ctx = egui::Context::default();
+        let mut watch = FolderWatch::default();
+        let names = |watch: &mut FolderWatch, wanted: &[&str]| {
+            let start = std::time::Instant::now();
+            loop {
+                watch.sync(&ctx, std::slice::from_ref(&root));
+                let entries = watch.list(&ctx, &root).unwrap();
+                let names: Vec<_> = entries.iter().map(|e| e.name.clone()).collect();
+                if names == wanted {
+                    return;
+                }
+                assert!(start.elapsed().as_secs() < 20, "{names:?}");
+                std::thread::sleep(std::time::Duration::from_millis(50));
+            }
+        };
+        names(&mut watch, &["src", "old.txt"]);
+        while watch.reports_on_server(&root.join("src")).is_none() {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        assert_eq!(watch.reports_on_server(Path::new("/elsewhere")), None);
+        watch.take_files();
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        // the frames' time stands still here: only the watch can tell
+        ssh::run(
+            &server,
+            &format!("cd {dir} && echo 2 > old.txt && : > new.txt"),
+        )
+        .unwrap();
+        names(&mut watch, &["src", "new.txt", "old.txt"]);
+        let files: HashMap<_, _> = watch.take_files().into_iter().collect();
+        assert!(files[&root.join("new.txt")]);
+        assert!(files.contains_key(&root.join("old.txt")));
+        assert!(watch.reports_on_server(&root) >= Some(1));
+        let _ = ssh::run(&server, &format!("rm -rf {dir}"));
     }
 }

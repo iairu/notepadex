@@ -555,9 +555,43 @@ pub fn step(
     }
 }
 
+/// Where the dots of a graph go when it has come to rest: for a drawing of
+/// it elsewhere (crate::publish).
+pub fn lay_out(keys: &[&str], edges: &[(usize, usize)]) -> Vec<Vec2> {
+    let mut nodes: Vec<Node> = keys
+        .iter()
+        .enumerate()
+        .map(|(k, key)| {
+            // the golden angle
+            let a = k as f32 * 2.399_963;
+            let r = LINK_LENGTH * 0.6 * (k as f32 + 1.0).sqrt();
+            Node {
+                pos: vec2(a.cos() * r, a.sin() * r) + jitter(key) * 0.1,
+                ..Node::new(key.to_string(), String::new(), NodeKind::Note(k))
+            }
+        })
+        .collect();
+    for &(a, b) in edges {
+        nodes[a].degree += 1;
+        nodes[b].degree += 1;
+    }
+    let opts = Options::default();
+    let mut alpha = 1.0;
+    while alpha > MIN_ALPHA {
+        step(&mut nodes, edges, &opts, alpha, None);
+        alpha *= 0.985;
+    }
+    nodes.into_iter().map(|n| n.pos).collect()
+}
+
+/// The hue of a tag, in degrees.
+pub fn tag_hue(tag: &str) -> u64 {
+    hash(tag) % 360
+}
+
 /// The colour of a tag: a hue from its name.
 fn tag_colour(tag: &str, dark: bool) -> Color32 {
-    let hue = (hash(tag) % 360) as f32 / 360.0;
+    let hue = tag_hue(tag) as f32 / 360.0;
     let (s, v) = if dark { (0.55, 0.9) } else { (0.65, 0.75) };
     egui::ecolor::Hsva::new(hue, s, v, 1.0).into()
 }

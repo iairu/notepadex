@@ -52,7 +52,8 @@ impl Toolchains {
             let projects = v["projects"][lang.id()].as_object();
             for (root, home) in projects.into_iter().flatten() {
                 if let Some(home) = home.as_str() {
-                    self.chosen.insert((lang, root.into()), home.into());
+                    let root = nex_core::fs::plain(root.into());
+                    self.chosen.insert((lang, root), home.into());
                 }
             }
         }
@@ -179,9 +180,9 @@ pub fn activated(app: &mut App, dir: &Path) -> Vec<(String, String)> {
         return Vec::new();
     }
     let mut vars = Vec::new();
-    // Projects are named by the paths of tabs, without links and, on
-    // Windows, as `\\?\C:\...`. A terminal's folder may not be.
-    let real = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    // Projects are named by the paths of tabs, without links. A terminal's
+    // folder may not be.
+    let real = nex_core::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
     for t in app.toolchains.holding(dir, &real) {
         let new = t.env_vars(toolchain::path_of(&vars));
         toolchain::set_vars(&mut vars, new);
@@ -197,7 +198,7 @@ pub fn activated(app: &mut App, dir: &Path) -> Vec<(String, String)> {
 /// written.
 pub fn python_of(app: &mut App, dir: &Path) -> Option<nex_lsp::python::PythonEnv> {
     crate::python_env::for_dir(app, dir).or_else(|| {
-        let real = std::fs::canonicalize(dir).ok()?;
+        let real = nex_core::fs::canonicalize(dir).ok()?;
         crate::python_env::for_dir(app, &real)
     })
 }

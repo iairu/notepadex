@@ -16,6 +16,10 @@
 //! and a session with encrypted texts is left alone ([`Store::is_locked`]):
 //! it opens once the key is there again.
 //!
+//! The changes of files too large to load are there too, in `<id>.edits`.
+//! The program writes and removes these files itself (its
+//! `huge_view/kept.rs`), and the session does not name them.
+//!
 //! A window that shows a session holds `<id>.lock` locked for as long as it
 //! runs ([`Store::claim`]). The lock goes away with the process, even when it
 //! crashes, so "is this session open somewhere" is always answered by the
@@ -40,6 +44,11 @@ pub trait Cipher: Send + Sync {
 
 /// The beginning of a sealed text that [`Cipher::has_key`] gets.
 const HEAD: u64 = 64;
+
+/// What the files with the changes of a huge file end in.
+pub const EDITS: &str = "edits";
+/// Where in them the sealed key begins.
+pub const EDITS_KEY: usize = 12;
 
 static CIPHER: OnceLock<Arc<dyn Cipher>> = OnceLock::new();
 
@@ -149,18 +158,53 @@ impl Store {
         let _ = fs::remove_file(self.text_path(id, text_file));
     }
 
+    /// The folder for the files with the changes of huge files, which is
+    /// made when it is not there.
+    pub fn edits_dir(&self, id: &str) -> io::Result<PathBuf> {
+        if !is_valid_id(id) {
+            return Err(io::ErrorKind::InvalidInput.into());
+        }
+        create_private_dir(&self.dir)?;
+        let dir = self.texts_dir(id);
+        create_private_dir(&dir)?;
+        Ok(dir)
+    }
+
+    /// The files with the changes of huge files of a session.
+    pub fn edits(&self, id: &str) -> Vec<PathBuf> {
+        if !is_valid_id(id) {
+            return Vec::new();
+        }
+        let entries = fs::read_dir(self.texts_dir(id)).into_iter().flatten();
+        let mut files: Vec<PathBuf> = entries
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|e| e == EDITS))
+            .collect();
+        files.sort();
+        files
+    }
+
     /// Whether a text of the session is encrypted and its key cannot be had
     /// now. Such a session must not be opened: its texts would be missing.
     pub fn is_locked(&self, session: &Session) -> bool {
         let files = session.tabs.iter().filter_map(|t| t.text_file.as_ref());
-        files
+        let texts = files
             .filter_map(|f| self.held_path(&session.id, f))
             .filter(|p| is_sealed(p))
-            .any(|p| {
-                let mut head = Vec::new();
-                let read = File::open(&p).and_then(|f| f.take(HEAD).read_to_end(&mut head));
-                read.is_ok() && !self.cipher.as_ref().is_some_and(|c| c.has_key(&head))
-            })
+            .map(|p| (p, 0));
+        let edits = self.edits(&session.id).into_iter();
+        texts.chain(edits.map(|p| (p, EDITS_KEY))).any(|(p, skip)| {
+            let mut head = Vec::new();
+            let read =
+                File::open(&p).and_then(|f| f.take(skip as u64 + HEAD).read_to_end(&mut head));
+            let sealed = head.get(skip..).unwrap_or_default();
+            match &self.cipher {
+                Some(c) => read.is_ok() && !c.has_key(sealed),
+                // (these may be there without a key)
+                None => read.is_ok() && skip == 0,
+            }
+        })
     }
 
     /// The sessions that would come back at a launch, but are locked.
@@ -239,7 +283,8 @@ impl Store {
             .ok()
             .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
             .map_or(0, |d| d.as_millis() as u64);
-        (!files.is_empty()).then(|| Session {
+        // (the files of the changes in huge files know theirs themselves)
+        (!files.is_empty() || !self.edits(id).is_empty()).then(|| Session {
             updated_ms,
             tabs: (files.into_iter().enumerate())
                 .map(|(i, file)| recovered(i, file))
@@ -456,7 +501,10 @@ impl Store {
             .into_iter()
             .filter(|s| s.id != except && s.open && !self.is_held(&s.id))
             // a window with folders of its own is worth it without documents
-            .filter(|s| !s.is_empty() || s.folders.as_ref().is_some_and(|f| !f.is_empty()))
+            .filter(|s| {
+                let has_folders = s.folders.as_ref().is_some_and(|f| !f.is_empty());
+                !s.is_empty() || has_folders || !self.edits(&s.id).is_empty()
+            })
             .filter(|s| !self.is_locked(s))
             .collect()
     }
@@ -636,6 +684,30 @@ mod tests {
         cipher.set(true);
         assert!(store.locked().is_empty());
         assert_eq!(texts(&store.load(ID).unwrap()), [Some("one"), None]);
+        let _ = fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn changes_of_huge_files_wait_for_their_key_too() {
+        let (_, store, cipher) = sealing("edits");
+        let mut s = with_texts(&[]);
+        s.tabs.push(TabState {
+            name: Some("/huge.log".into()),
+            ..Default::default()
+        });
+        store.save(&s).unwrap();
+        let file = store.edits_dir(ID).unwrap().join("1.edits");
+        fs::write(&file, b"NEXEDIT1    a sealed key").unwrap();
+        assert!(store.previous().is_some());
+        cipher.set(false);
+        assert!(store.previous().is_none());
+        assert_eq!(store.locked().len(), 1);
+        cipher.set(true);
+        // storing the session leaves them, also when its JSON is damaged
+        store.save(&s).unwrap();
+        fs::write(store.file(ID), "{").unwrap();
+        assert_eq!(store.previous().unwrap().id, ID);
+        assert_eq!(store.edits(ID), [file]);
         let _ = fs::remove_dir_all(store.dir());
     }
 

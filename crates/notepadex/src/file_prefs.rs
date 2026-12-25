@@ -764,18 +764,20 @@ pub fn history_text(s: &State) -> String {
 }
 
 pub fn parse_history(text: &str, s: &mut State) {
+    // (older versions wrote `\\?\C:\x`)
+    let plain = |v: &str| nex_core::fs::plain(PathBuf::from(v));
     for line in text.lines() {
         match line.split_once('=') {
-            Some(("lastdir", v)) if !v.is_empty() => s.last_dir = Some(PathBuf::from(v)),
-            Some(("recent", v)) if !v.is_empty() => s.recent.push(PathBuf::from(v)),
+            Some(("lastdir", v)) if !v.is_empty() => s.last_dir = Some(plain(v)),
+            Some(("recent", v)) if !v.is_empty() => s.recent.push(plain(v)),
             Some(("closed", v)) => {
                 if let Some((at, path)) = v.split_once(' ') {
                     if let Ok(at) = at.parse() {
-                        s.closed_at.insert(PathBuf::from(path), at);
+                        s.closed_at.insert(plain(path), at);
                     }
                 }
             }
-            Some(("folder", v)) if !v.is_empty() => s.folders.push(PathBuf::from(v)),
+            Some(("folder", v)) if !v.is_empty() => s.folders.push(plain(v)),
             Some(("assoc", v)) if !v.is_empty() => s.registered.push(v.to_string()),
             _ => {}
         }
@@ -1283,6 +1285,20 @@ mod tests {
         assert_eq!(tab_name_from("  My: notes?  "), "My notes");
         assert_eq!(tab_name_from(""), "");
         assert_eq!(tab_name_from(&"x".repeat(100)).len(), 63);
+    }
+
+    #[test]
+    fn history_of_older_versions() {
+        let mut s = State::default();
+        let text = concat!(
+            "recent=\\\\?\\C:\\notes\\a.drawio\n",
+            "closed=5 \\\\?\\C:\\notes\\a.drawio\n",
+            "folder=\\\\?\\UNC\\srv\\share\n"
+        );
+        parse_history(text, &mut s);
+        assert_eq!(s.recent, [Path::new(r"C:\notes\a.drawio")]);
+        assert_eq!(s.closed_at.get(&s.recent[0]), Some(&5));
+        assert_eq!(s.folders, [Path::new(r"\\srv\share")]);
     }
 
     #[test]

@@ -72,6 +72,8 @@ mod clones;
 mod collab;
 mod compare;
 mod completion;
+#[cfg(target_os = "linux")]
+mod connections;
 mod copilot;
 mod csv_table;
 mod database;
@@ -87,6 +89,7 @@ mod graph;
 mod help;
 #[cfg(unix)]
 mod helpers;
+mod huge_edits;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;

@@ -196,7 +196,7 @@ impl SshMap {
     pub fn new(server: nex_core::ssh::Server) -> SshMap {
         let root = nex_core::ssh::cache_root();
         let mut roots = vec![root.clone()];
-        if let Ok(c) = std::fs::canonicalize(&root) {
+        if let Ok(c) = nex_core::fs::canonicalize(&root) {
             if c != root {
                 roots.push(c);
             }

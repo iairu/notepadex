@@ -84,8 +84,10 @@ impl PythonEnvs {
         };
         if let Some(map) = v.get("projects").and_then(Value::as_object) {
             for (root, prefix) in map {
-                self.chosen
-                    .insert(PathBuf::from(root), prefix.as_str().map(PathBuf::from));
+                self.chosen.insert(
+                    nex_core::fs::plain(PathBuf::from(root)),
+                    prefix.as_str().map(PathBuf::from),
+                );
             }
         }
         // (one that is gone is not shown, and forgotten at the next change)

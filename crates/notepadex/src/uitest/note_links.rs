@@ -19,7 +19,7 @@ fn read(p: &Path) -> String {
 fn notes(dark: bool) -> (Ui, PathBuf) {
     let dir = work_dir().join("notes");
     std::fs::create_dir_all(dir.join("journal")).unwrap();
-    let dir = dir.canonicalize().unwrap();
+    let dir = nex_core::fs::canonicalize(&dir).unwrap();
     std::fs::write(dir.join("Plan.md"), "# Goals\n\nBack to [[Home]].\n").unwrap();
     std::fs::write(dir.join("Home.md"), HOME).unwrap();
     std::fs::write(dir.join("journal/Log.md"), LOG).unwrap();

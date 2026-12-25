@@ -100,6 +100,7 @@ fn exported(format: nex_convert::Format) -> Vec<u8> {
         images: &images,
         diagram: &|_| Err("none".into()),
         svg_to_png: &|_, _| Err("none".into()),
+        to_png: &|_| Err("none".into()),
         fallback_title: "notes",
         now: "2026-01-01T00:00:00Z",
     };
