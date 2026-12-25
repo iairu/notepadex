@@ -546,7 +546,7 @@ jobs:
             --title "NotepadEX ${TAG#v}" \
             --notes-file notes.md $prerelease
 
-  # A run of its own: the next release does not wait for a Mac either.
+  # A run of its own, on main: the next release does not wait for a Mac either.
   start-macos:
     name: Start the macOS packages
     needs: [plan, release]
@@ -562,13 +562,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
-          BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           have=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
           if grep -q 'macos-universal\.dmg$' <<<"$have" && grep -q 'macos-universal\.zip$' <<<"$have"; then
             echo "The release $TAG has its macOS packages already."
           else
-            gh workflow run macos.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH" -f "tag=$TAG" -f runner=macos-latest
+            gh workflow run macos.yml --repo "$GITHUB_REPOSITORY" --ref main -f "tag=$TAG" -f runner=macos-latest
           fi
 
   # notepadex.com reads the releases from GitHub when it is built, so a new
