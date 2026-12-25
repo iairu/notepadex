@@ -487,7 +487,8 @@ pub fn expand_vars(text: &str) -> String {
 
 /// Files and folders dropped onto the window, as Notepad++ takes them:
 /// files are opened; folders open as workspaces, or all their files are
-/// opened with "Open all files of folder" on. Folders and files together
+/// opened with "Open all files of folder" on, after a question when they
+/// are many. Folders and files together
 /// are refused in the workspace mode.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn open_dropped(app: &mut App, paths: Vec<PathBuf>) {
@@ -496,18 +497,20 @@ pub fn open_dropped(app: &mut App, paths: Vec<PathBuf>) {
     let look = move || {
         let (folders, files): (Vec<PathBuf>, Vec<PathBuf>) =
             paths.into_iter().partition(|p| p.is_dir());
+        let which = crate::drag_open::Which {
+            hidden: true,
+            links: true,
+        };
         let mut all = Vec::new();
         for f in folders.iter().filter(|_| open_all) {
-            let start = all.len();
-            files_in(f, &mut all);
-            all[start..].sort();
+            all.extend(crate::drag_open::files_in(f, which));
         }
         (folders, files, all)
     };
     crate::opening::aside(app, look, move |app, (folders, files, mut all)| {
         if open_all || folders.is_empty() {
             all.extend(files);
-            crate::opening::open_all(app, all);
+            crate::drag_open::open_or_ask(app, all);
         } else if !files.is_empty() {
             app.dialogs.message(
                 "Invalid action",
@@ -521,22 +524,6 @@ pub fn open_dropped(app: &mut App, paths: Vec<PathBuf>) {
             }
         }
     });
-}
-
-/// Every file under `dir`, subfolders included.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-fn files_in(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for e in entries.flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            files_in(&p, out);
-        } else {
-            out.push(p);
-        }
-    }
 }
 
 // ----- Recent Files History -------------------------------------------------
