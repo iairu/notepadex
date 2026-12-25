@@ -1,0 +1,32 @@
+[package]
+name = "nex-terminal"
+description = "Programs in terminals that go on while NotepadEX is started again: each has a small process of its own"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# That process on Windows, where a program that runs cannot be replaced: the
+# update of NotepadEX must not wait for the terminals. Elsewhere notepadex
+# itself is started once more.
+[[bin]]
+name = "notepadex-terminal"
+path = "src/main.rs"
+
+[dependencies]
+nex-fence = { path = "../nex-fence" }
+getrandom = "0.4"
+portable-pty = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+vt100 = "0.18"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_Console"] }
+
+[dev-dependencies]
+tempfile = "3"
+libc = "0.2"

@@ -7,8 +7,9 @@ carets, and typing after 4,000 scattered changes. It makes the documents
 itself: code (also in a git repository), text, Markdown (also edited live), HTML, Perl, JSON, a
 long JSON on one line and prose with Word wrap.
 
-Three cases have many files open: `200 files` and `1000 files` in a git
-repository, and `mixed`, 156 live logs, canvases, boards, drawings, pictures,
+Four cases have many files open: `200 files` and `1000 files` in a git
+repository, `long files`, three copies of seven of the long documents, and
+`mixed`, 156 live logs, canvases, boards, drawings, pictures,
 tables, notebooks, short and long code files side by side, with the logs being
 written to meanwhile. These also go through the tabs, one a frame
 (`switching`). `memory_after_mb` is the memory right after that, and

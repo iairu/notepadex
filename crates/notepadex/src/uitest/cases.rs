@@ -727,7 +727,7 @@ pub const NOTHING_TO_SEE: &[(&str, &str)] = &[
         "chosen already",
     ),
     (
-        "Zed Extensions > Icon Theme > None (document state icons)",
+        "Zed Extensions > Icon Theme > Material Icon Theme",
         "chosen already",
     ),
     ("View > Word Wrap Column > Window Width", "chosen already"),

@@ -25,6 +25,8 @@ pub mod npp_style;
 #[cfg(all(target_arch = "wasm32", not(feature = "full")))]
 pub mod ondemand;
 pub mod outline;
+#[cfg(not(target_arch = "wasm32"))]
+mod packed;
 pub mod registry;
 pub mod runnables;
 pub mod structural;

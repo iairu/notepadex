@@ -131,7 +131,7 @@ fn programs_keep_to_the_project() {
 
 /// A letter in the home folder and a project beside it that is restricted,
 /// with a file. `None` where the system cannot do it.
-fn restricted_project() -> Option<(std::path::PathBuf, std::path::PathBuf)> {
+pub(super) fn restricted_project() -> Option<(std::path::PathBuf, std::path::PathBuf)> {
     let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
     // (no proxy of this computer's: nothing leaves it)
     for v in ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"] {

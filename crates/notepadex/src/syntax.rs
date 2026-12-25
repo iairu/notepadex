@@ -1352,12 +1352,16 @@ impl Syntax {
         }
 
         // another part, around the range
+        let (behind, ahead) = match doc.len_bytes() > self.limit {
+            true => (window::BEHIND, window::AHEAD),
+            false => (window::NEAR, window::NEAR),
+        };
         let line_at = |at: usize| {
             let row = rope.offset_to_point(at).row;
             rope.point_to_offset(nex_core::text::Point::new(row, 0))
         };
         let clip = |at: usize| rope.clip_offset(at.min(rope.len()), nex_core::text::Bias::Left);
-        let mut from = line_at(clip(range.start.saturating_sub(window::BEHIND)));
+        let mut from = line_at(clip(range.start.saturating_sub(behind)));
         if range.start - from > window::LONGEST {
             // a very long line before the screen
             from = range.start;
@@ -1365,7 +1369,7 @@ impl Syntax {
         let before = slice(from..range.start);
         let start = from + window::start_in(&before, lang.lang_type);
         // whole lines, unless they are very long
-        let end = clip(range.end + window::AHEAD);
+        let end = clip(range.end + ahead);
         let end = line_at(end).max(range.end);
         let head = slice(0..clip(256));
         let make = |start: usize, parser: &Parser, registry: &mut Registry| {
@@ -1376,6 +1380,9 @@ impl Syntax {
             };
             let mut parser = parser.again(registry);
             parser.set_text(whole(&window));
+            if let Parser::Tree { doc, .. } = &mut parser {
+                doc.edits_behind();
+            }
             Part {
                 window,
                 parser,

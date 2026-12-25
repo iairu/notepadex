@@ -239,7 +239,9 @@ fn cross(a: Pos2, b: Pos2, c: Pos2) -> f32 {
     (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x)
 }
 
-/// Turns one way only, once around.
+/// Turns one way only, once around, and never (almost) straight back: egui
+/// makes the edge of a convex shape smooth, and draws a long spike where it
+/// folds back on itself.
 pub fn convex(p: &[Pos2]) -> bool {
     let n = p.len();
     let mut sign = 0.0f32;
@@ -247,6 +249,9 @@ pub fn convex(p: &[Pos2]) -> bool {
     for i in 0..n {
         let (a, b, c) = (p[i], p[(i + 1) % n], p[(i + 2) % n]);
         let k = cross(a, b, c);
+        if (b - a).normalized().dot((c - b).normalized()) < -0.98 {
+            return false;
+        }
         turned += k.atan2((b - a).dot(c - b));
         if k.abs() < 1e-4 {
             continue;
@@ -386,5 +391,13 @@ mod tests {
             })
             .collect();
         assert!(!convex(&star));
+        // there and back again
+        let fold = [
+            pos2(0.0, 0.0),
+            pos2(10.0, 0.0),
+            pos2(20.0, 0.0),
+            pos2(10.0, 0.0001),
+        ];
+        assert!(!convex(&fold));
     }
 }

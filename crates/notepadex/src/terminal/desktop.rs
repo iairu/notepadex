@@ -361,6 +361,27 @@ pub fn type_there(app: &mut App, text: &str) {
     pane.session.write(text.as_bytes());
 }
 
+/// The terminal shown: its text, the rows above the screen too.
+#[cfg(test)]
+pub fn shown_text(app: &mut App) -> String {
+    let pane = app.terminal.active();
+    pane.map_or(String::new(), |p| {
+        let mut s = p.session.screen();
+        let above = s.saved(1000).unwrap_or_default();
+        format!("{above}\n{}", s.vt().contents())
+    })
+}
+
+#[cfg(test)]
+pub fn shown_size(app: &mut App) -> Size {
+    app.terminal.active().unwrap().session.size()
+}
+
+#[cfg(test)]
+pub fn shown_restricted(app: &mut App) -> bool {
+    app.terminal.active().unwrap().session.restricted
+}
+
 /// Stops the running task terminal shown (or the last one running).
 pub fn stop_task(app: &mut App) -> bool {
     let t = &mut app.terminal;
@@ -742,7 +763,18 @@ pub(super) fn new_pane(
     // (without the scripts, bash asks for files that are closed to it)
     let marked = crate::settings_json::terminal().shell_integration || limits.is_some();
     let limits = limits.as_ref();
-    let session = Session::shell(ctx, dir, size, shell, &env, marked, limits, before)?;
+    let keep = super::keep::of(app, shell);
+    let session = Session::shell(
+        ctx,
+        dir,
+        size,
+        shell,
+        &env,
+        marked,
+        limits,
+        before,
+        keep.as_ref(),
+    )?;
     Ok(Pane::new(session, Some(shell.clone())))
 }
 
@@ -776,9 +808,11 @@ fn close(app: &mut App, id: u64) {
     }
 }
 
-/// The window closes: what the terminals show is kept for the next launch.
+/// The window closes: what the terminals show is kept for the next launch,
+/// and so are their programs, for a while.
 pub fn on_exit(app: &mut App) {
     super::saved::save_now(app);
+    super::keep::on_exit(app);
 }
 
 /// The list of shells in the terminal's place: the arrow keys move,
