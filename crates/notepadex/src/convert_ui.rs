@@ -12,6 +12,7 @@
 
 use crate::app::App;
 use crate::md_images::Loader;
+use crate::scroll_menu::UiExt as _;
 use nex_convert::{Assets, Document, Format, Import};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -63,7 +64,7 @@ pub fn file_menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
         response
     };
     ui.add_enabled_ui(app.command_enabled(CMD_EXPORT_DOCX), |ui| {
-        ui.menu_button("Export Markdown", |ui| {
+        ui.scroll_menu_button("Export Markdown", |ui| {
             for (id, _, name) in EXPORTS {
                 item(ui, format!("{name}..."), id);
             }

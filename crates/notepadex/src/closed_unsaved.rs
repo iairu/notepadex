@@ -196,7 +196,7 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
         }
         ui.separator();
         // one more step: they are gone for good
-        ui.menu_button("Delete All", |ui| {
+        ui.scroll_menu_button("Delete All", |ui| {
             let text = match copies.len() {
                 1 => "Delete This Document for Good".to_owned(),
                 n => format!("Delete These {n} Documents for Good"),
