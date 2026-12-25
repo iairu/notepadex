@@ -8,6 +8,7 @@
 
 use std::sync::{Mutex, MutexGuard};
 
+#[cfg_attr(not(any(windows, target_os = "linux", test)), allow(dead_code))]
 pub struct Notice {
     pub id: u64,
     pub title: String,
@@ -16,6 +17,7 @@ pub struct Notice {
     pub buttons: Vec<(&'static str, String)>,
 }
 
+#[cfg_attr(not(any(windows, target_os = "linux", test)), allow(dead_code))]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Answer {
     /// The notification itself was clicked.

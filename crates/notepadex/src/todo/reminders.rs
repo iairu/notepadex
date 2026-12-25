@@ -218,11 +218,20 @@ fn write_book(book: &Book) {
     };
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let path = crate::app::local_config_dir().join(FILE);
-        let new = path.with_extension("json.tmp");
-        if std::fs::write(&new, text).is_ok() {
-            let _ = std::fs::rename(&new, &path);
-        }
+        use std::sync::Mutex;
+        static NEXT: Mutex<Option<String>> = Mutex::new(None);
+        static WRITING: Mutex<()> = Mutex::new(());
+        *NEXT.lock().unwrap_or_else(|e| e.into_inner()) = Some(text);
+        // on another thread: the disk may take its time. One at a time, and
+        // each writes the newest.
+        crate::workers::run(|| {
+            let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
+            let text = NEXT.lock().unwrap_or_else(|e| e.into_inner()).take();
+            if let Some(text) = text {
+                let path = crate::app::local_config_dir().join(FILE);
+                let _ = nex_core::safe_write::write_quick(path, text);
+            }
+        });
     }
     #[cfg(target_arch = "wasm32")]
     let _ = crate::app::write_raw(FILE, &text);
@@ -316,6 +325,7 @@ pub struct State {
     looked: Option<i64>,
     /// The notes changed: look again.
     look: bool,
+    #[cfg(not(target_arch = "wasm32"))]
     in_front: bool,
     docs: HashMap<u64, DocTasks>,
     /// Documents that are being read for tasks.
