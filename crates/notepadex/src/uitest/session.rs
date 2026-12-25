@@ -260,6 +260,8 @@ fn documents_are_shown_as_they_were() {
             ("board.canvas", "{\"nodes\":[],\"edges\":[]}"),
             ("json.canvas", "{\"nodes\":[],\"edges\":[]}"),
             ("bytes.txt", "bytes"),
+            ("table.csv", "a,b\n1,2\n"),
+            ("text.csv", "a,b\n1,2\n"),
         ]
         .map(|(name, text)| {
             let file = super::work_dir().join(name);
@@ -279,6 +281,7 @@ fn documents_are_shown_as_they_were() {
             ("live.md", crate::live_markdown::CMD_LIVE_MARKDOWN),
             ("json.canvas", crate::canvas::CMD_CANVAS_AS_TEXT),
             ("bytes.txt", crate::hex_view::CMD_VIEW_IN_HEX),
+            ("table.csv", crate::csv_view::CMD_TABLE_VIEW),
         ] {
             go(&mut ui, name);
             ui.app().run_command(&ctx, id);
@@ -293,17 +296,20 @@ fn documents_are_shown_as_they_were() {
                 app.tabs[i].view.live_md.is_some(),
                 crate::canvas::shows(app, i),
                 crate::hex_view::shows(app, i),
+                crate::csv_view::shows(app, i),
             )
         };
         let check = |ui: &mut Ui| {
             for (name, want) in [
-                ("server.log", (true, false, false, false)),
-                ("text.log", (false, false, false, false)),
-                ("live.md", (false, true, false, false)),
-                ("source.md", (false, false, false, false)),
-                ("board.canvas", (false, false, true, false)),
-                ("json.canvas", (false, false, false, false)),
-                ("bytes.txt", (false, false, false, true)),
+                ("server.log", (true, false, false, false, false)),
+                ("text.log", (false, false, false, false, false)),
+                ("live.md", (false, true, false, false, false)),
+                ("source.md", (false, false, false, false, false)),
+                ("board.canvas", (false, false, true, false, false)),
+                ("json.canvas", (false, false, false, false, false)),
+                ("bytes.txt", (false, false, false, true, false)),
+                ("table.csv", (false, false, false, false, true)),
+                ("text.csv", (false, false, false, false, false)),
             ] {
                 assert_eq!(shown(ui, name), want, "{name}");
             }

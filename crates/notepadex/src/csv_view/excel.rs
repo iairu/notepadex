@@ -276,7 +276,8 @@ pub fn opened(app: &mut App) {
         if let Some(path) = app.tab().doc.path.clone() {
             crate::file_prefs::opened(app, &path);
         }
-        app.panels.show(crate::panels::Panel::TableView);
+        let id = app.tab().id;
+        app.tables.on.insert(id);
     }
 }
 
@@ -474,13 +475,12 @@ pub fn workbook(
 fn new_workbook(app: &App, index: usize, path: &Path) -> Result<Vec<u8>, String> {
     let tab = &app.tabs[index];
     let text = tab.doc.text();
-    let tv = &app.table_view;
-    let shown = tv.is_of(tab.id);
+    let tv = super::grid::of_document(app, index);
     let (delim, comma) = match of(&tab.doc) {
         Some(_) => (DELIM, false),
         None => {
             let ext = super::extension(app, index);
-            let delim = shown.then(|| tv.delim()).flatten();
+            let delim = tv.and_then(|tv| tv.delim());
             let delim = delim.unwrap_or_else(|| super::sniff(&text, ext.as_deref()));
             let comma = formula::decimal_comma(&parse(&text, delim).values, delim);
             (delim, comma)
@@ -488,7 +488,7 @@ fn new_workbook(app: &App, index: usize, path: &Path) -> Result<Vec<u8>, String>
     };
     let parsed = parse(&text, delim);
     let results = formula::evaluate(&parsed.values, comma);
-    let header = !shown || tv.has_header();
+    let header = tv.is_none_or(|tv| tv.has_header());
     let name = path.file_stem().unwrap_or_default().to_string_lossy();
     workbook(&parsed, &results, comma, header, &name)
 }

@@ -123,7 +123,8 @@ impl Weight {
             + crate::image_view::weight(app, id)
             + crate::pdf_view::weight(app, id)
             + crate::diagram::weight(app, id)
-            + crate::hex_view::weight(app, id);
+            + crate::hex_view::weight(app, id)
+            + crate::csv_view::weight(app, id);
         let (log, freed) = crate::log_viewer::weight(app, id);
         w.loose += freed;
         w.stays += log - freed;
@@ -364,6 +365,7 @@ fn strip(app: &mut App, i: usize) {
     crate::pdf_view::free(app, id);
     crate::diagram::free(app, id);
     crate::hex_view::free(app, id);
+    crate::csv_view::free(app, id);
     crate::log_viewer::pack(app, id);
     let tab = &mut app.tabs[i];
     let syntax = app.syntax.take(tab.id);

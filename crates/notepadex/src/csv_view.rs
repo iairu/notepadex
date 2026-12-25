@@ -1,5 +1,5 @@
-//! Beyond Notepad++: View > CSV Table View. The active CSV or TSV file as
-//! a spreadsheet beside the editor.
+//! Beyond Notepad++: View > CSV Table View. A CSV or TSV file as a
+//! spreadsheet, in its tab in place of the text.
 //!
 //! - this file reads tables, sorts and filters them;
 //! - [`formula`] works out the cells that start with `=`;
@@ -7,9 +7,9 @@
 //!   text;
 //! - [`filter`] is the filter of a column;
 //! - [`chart`] and [`pivot`] are what [`pages`] shows beside the table;
-//!   [`scene`] draws a chart in the panel or as a picture;
+//!   [`scene`] draws a chart in the tab or as a picture;
 //! - [`excel`] opens and saves the sheets of Excel workbooks;
-//! - [`grid`] is the panel: the selection, the keyboard, the clipboard.
+//! - [`grid`] is what the tab shows: the selection, the keyboard, the clipboard.
 
 mod chart;
 mod edits;
@@ -24,13 +24,69 @@ mod scene;
 use crate::app::App;
 use std::ops::Range;
 
-pub use grid::{command, panel_ui, take_keys, TableView};
+pub use grid::{command, frame, free, show, take_keys, weight, TableView, Tables};
 
 pub const CMD_TABLE_VIEW: i32 = 905_300;
 pub const TITLE: &str = "CSV Table View";
 
 pub fn handles(id: i32) -> bool {
     id == CMD_TABLE_VIEW
+}
+
+/// Whether tab `index` shows a table in place of its text. A clone in
+/// another view has a choice of its own: one can be the table, and the other
+/// the text.
+pub fn shows(app: &App, index: usize) -> bool {
+    let Some(tab) = app
+        .tabs
+        .get(index)
+        .filter(|t| app.tables.on.contains(&t.id))
+    else {
+        return false;
+    };
+    let doc = crate::views::document_index(app, index);
+    !app.compares.contains_key(&tab.id)
+        && !crate::log_viewer::shows(app, doc)
+        && !crate::huge_view::shows(app, doc)
+        && !crate::hex_view::shows(app, doc)
+}
+
+/// Whether the active tab shows a table.
+pub fn active(app: &App) -> bool {
+    !app.tabs.is_empty() && shows(app, app.active.min(app.tabs.len() - 1))
+}
+
+/// View > CSV Table View: the active tab as a table, or as text again. The
+/// caret of the text is in the cell that was selected.
+pub fn toggle(app: &mut App, ctx: &egui::Context) {
+    if app.tabs.is_empty() {
+        return;
+    }
+    let index = app.active.min(app.tabs.len() - 1);
+    let doc = crate::views::document_index(app, index);
+    if crate::huge_view::shows(app, doc) {
+        app.notify(ctx, "This file is too large to show as a table");
+        return;
+    }
+    if crate::image_view::shows(app, doc) || crate::pdf_view::shows(app, doc) {
+        app.notify(ctx, "This document has no text to show as a table");
+        return;
+    }
+    let id = app.tabs[index].id;
+    if shows(app, index) {
+        grid::finish(app, ctx, index);
+        app.tables.on.remove(&id);
+    } else {
+        // from a log or from bytes, straight to the table
+        if crate::log_viewer::shows(app, doc) {
+            crate::log_viewer::run(app, ctx, crate::log_viewer::CMD_LOG_VIEWER);
+        }
+        if crate::hex_view::shows(app, doc) {
+            crate::hex_view::run(app, ctx, crate::hex_view::CMD_VIEW_IN_HEX);
+        }
+        app.tables.on.insert(id);
+    }
+    app.tabs[index].view.focus = true;
 }
 
 /// The fields of a CSV text: each record's char range (without its line

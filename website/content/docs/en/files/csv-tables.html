@@ -5,13 +5,16 @@ description: Edit CSV, TSV and Excel files as a spreadsheet, with formulas, filt
 new: 0.6.8
 -->
 <h2>CSV files as a table</h2>
-<p><b>View &gt; CSV Table View</b> shows the active CSV or TSV file as a spreadsheet beside the editor. The text stays open next to it: a change in the table changes the text at once, as one undo step, and a click on a cell moves the caret there. Only the fields you change are written; the rest of the file stays as it is.</p>
-<figure><img src="/docs-img/csv-table.webp" alt="CSV Table View with a list of trips under the text of the file, a block of cells selected, and their sum and average below"><figcaption>A CSV file as a spreadsheet, under its text.</figcaption></figure>
+<p><b>View &gt; CSV Table View</b> shows the active CSV or TSV file as a spreadsheet, in the file's own tab. Each tab keeps its choice, also after a restart. <b>Open as Text</b>, or the same command again, goes back to the text, with the caret in the cell you had selected. A change in the table is one undo step of the document. Only the fields you change are written; the rest of the file stays as it is.</p>
+<figure><img src="/docs-img/csv-table.webp" alt="CSV Table View with a list of trips in the tab of the file, a block of cells selected, and their sum and average below"><figcaption>A CSV file as a spreadsheet, in its own tab.</figcaption></figure>
 <ul>
 <li>The arrow buttons beside a column's letter sort by it: up, down, and back as in the file. The file keeps its order until you click <b>Apply Sort to File</b>.</li>
 <li><b>Filter</b> shows only the rows that have the text you type. To filter <a href="#filters">one column</a>, use the funnel beside its letter.</li>
 <li>The <b>Delimiter</b> is found by itself. Choose comma, semicolon, tab or pipe when the guess is wrong, and tick <b>First row is header</b> if it is: the header then stays in sight.</li>
 <li>Drag the edge of a column's letter to size it, or double-click it to fit the text.</li>
+<li>Drag the scroll bars at the right and at the bottom to go to any row and column. The column letters, the header and the row numbers stay in sight.</li>
+<li><b>Search &gt; Find</b> searches the file, and selects the cell with what it found.</li>
+<li>To see the text and the table side by side, right-click the tab and choose <b>Clone to Other View</b>: one of the two can show the table, and the other the text.</li>
 </ul>
 
 <h3 id="cells">Select and type</h3>
@@ -48,7 +51,7 @@ new: 0.6.8
 <p>A row shows when it passes the filters of all columns. A funnel in colour is a filter that is on, and <b>Clear Filters</b> takes all of them away. Filters hide rows in the table only: the file keeps every row.</p>
 
 <h2 id="pivot-tables" data-en>Pivot tables</h2>
-<p><b>Pivot Table</b>, at the top of the panel, groups the rows by the values of a column and adds up another one. Choose what makes the <b>Rows</b>, what makes the <b>Columns</b> if you want any, and what to work out under <b>Values</b>: a sum, a count, an average, the smallest, the largest, or how many different values there are. Dates such as <code>2026-12-24</code> can be grouped by month, quarter or year.</p>
+<p><b>Pivot Table</b>, at the top of the table, groups the rows by the values of a column and adds up another one. Choose what makes the <b>Rows</b>, what makes the <b>Columns</b> if you want any, and what to work out under <b>Values</b>: a sum, a count, an average, the smallest, the largest, or how many different values there are. Dates such as <code>2026-12-24</code> can be grouped by month, quarter or year.</p>
 <figure><img src="/docs-img/csv-pivot.webp" alt="A pivot table with the units sold in each region, one column for each product, and totals"><figcaption>Units sold, by region and product.</figcaption></figure>
 <p>It counts only the rows that the filters let through, and follows every change of the table. <b>Copy</b> puts it on the clipboard, <b>Open as CSV</b> opens it in a new tab, and <b>Chart It</b> draws it.</p>
 
@@ -58,10 +61,10 @@ new: 0.6.8
 <p><b>Copy Picture</b>, <b>Save as PNG</b> and <b>Save as SVG</b> give you the chart on a white background, for a document or a slide. NotepadEX remembers the chart and the pivot table of each file.</p>
 
 <h2 id="excel" data-en>Excel files</h2>
-<p>Open an <code>.xlsx</code> or <code>.xlsm</code> workbook like any other file. The table shows one of its sheets, and <b>Sheet</b> goes to the others. Change cells, rows and columns as in a CSV file, and save with <kbd>Ctrl+S</kbd>. Only the cells you changed are written into the workbook: its formatting, its charts, its macros and its other sheets stay.</p>
-<figure><img src="/docs-img/excel.webp" alt="A workbook with a budget: the sheet as a table with dates, amounts and percentages, and its cells as text above"><figcaption>A sheet of an Excel workbook, with its formulas in the text.</figcaption></figure>
+<p>Open an <code>.xlsx</code> or <code>.xlsm</code> workbook like any other file. Its tab shows one of the sheets as a table, and <b>Sheet</b> goes to the others. Change cells, rows and columns as in a CSV file, and save with <kbd>Ctrl+S</kbd>. Only the cells you changed are written into the workbook: its formatting, its charts, its macros and its other sheets stay.</p>
+<figure><img src="/docs-img/excel.webp" alt="A workbook with a budget: the sheet as a table with dates, amounts and percentages"><figcaption>A sheet of an Excel workbook.</figcaption></figure>
 <ul>
-<li>The text above the table is the sheet as CSV, with formulas as they are in Excel.</li>
+<li><b>Open as Text</b> shows the sheet as CSV, with formulas as they are in Excel.</li>
 <li>A result in grey comes from Excel: NotepadEX can't work out that formula, and shows what Excel had when it saved the file. Excel works out all formulas again when it opens the workbook.</li>
 <li><b>Save as Excel</b> saves a copy of a CSV file as a workbook, and <b>Save as CSV</b> saves what a sheet shows. <b>File &gt; Save As</b> with the extension <code>.xlsx</code> or <code>.csv</code> does the same and goes on with the new file.</li>
 </ul>

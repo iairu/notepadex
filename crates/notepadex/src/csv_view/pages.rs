@@ -8,7 +8,7 @@ use super::pivot::{Pivot, Table};
 use super::scene::Scene;
 use super::{escape, excel, Rows};
 use crate::app::App;
-use egui::{vec2, Id, Sense, Ui};
+use egui::{vec2, Sense, Ui};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -106,7 +106,7 @@ fn store(app: &App, index: usize) {
 
 // ----- the pages --------------------------------------------------------
 
-/// A chart and a pivot table are not lower than this: in a low panel the
+/// A chart and a pivot table are not lower than this: in a low tab the
 /// page scrolls instead.
 const LOWEST: f32 = 170.0;
 
@@ -138,11 +138,15 @@ pub fn ui(app: &mut App, ui: &mut Ui, index: usize) {
     let before = setup.clone();
     let mut done = std::mem::take(&mut app.table_view.done);
     let mut asks = Vec::new();
-    // the panel keeps its size, whatever is on the page
     let full = ui.available_rect_before_wrap();
     ui.allocate_rect(full, Sense::hover());
     let mut page = ui.new_child(egui::UiBuilder::new().max_rect(full.shrink2(vec2(6.0, 4.0))));
     page.set_clip_rect(full.intersect(ui.clip_rect()));
+    // bars that are always in sight, as those of the table
+    page.spacing_mut().scroll = egui::style::ScrollStyle {
+        bar_width: crate::scroll_bar::BAR - 4.0,
+        ..egui::style::ScrollStyle::solid()
+    };
     egui::ScrollArea::vertical()
         .id_salt(("csv_page", app.table_view.page.label()))
         .auto_shrink([false, false])
@@ -197,6 +201,7 @@ fn answer(app: &mut App, ctx: &egui::Context, index: usize, ask: Ask) {
             tab.doc.set_caret(0, false);
             tab.untitled = "pivot table.csv".into();
             let id = tab.id;
+            app.tables.on.insert(id);
             if let Some(l) = nex_core::lang::by_name("csv") {
                 app.lsp.chosen.insert(id, l);
             }
@@ -267,18 +272,19 @@ fn pivot_page(
     let filled = !table.cells.is_empty();
     ui.horizontal_wrapped(|ui| {
         ui.checkbox(&mut pivot.totals, "Totals");
-        ui.add_enabled_ui(filled, |ui| {
-            if ui.button("Chart It").clicked() {
-                asks.push(Ask::Chart);
-            }
-            if ui.button("Copy").clicked() {
-                asks.push(Ask::Copy(table.lines()));
-            }
-            let open = ui.button("Open as CSV");
-            if open.on_hover_text("In a new tab").clicked() {
-                asks.push(Ask::Open(table.lines()));
-            }
-        });
+        if !filled {
+            ui.disable();
+        }
+        if ui.button("Chart It").clicked() {
+            asks.push(Ask::Chart);
+        }
+        if ui.button("Copy").clicked() {
+            asks.push(Ask::Copy(table.lines()));
+        }
+        let open = ui.button("Open as CSV");
+        if open.on_hover_text("In a new tab").clicked() {
+            asks.push(Ask::Open(table.lines()));
+        }
     });
     ui.separator();
     if let Some(note) = &table.note {
@@ -336,10 +342,10 @@ fn chart_page(
             ..to
         };
         ui.ctx().request_repaint();
-        ui.data_mut(|d| d.insert_temp(Id::unique("csv_chart_other"), true));
+        ui.data_mut(|d| d.insert_temp(tv.id("chart_other"), true));
         return;
     }
-    let again = Id::unique("csv_chart_other");
+    let again = tv.id("chart_other");
     if ui.data_mut(|d| d.remove_temp::<bool>(again)) == Some(true) {
         let new = Chart::guess(rows, of_pivot);
         chart.x = new.x;
@@ -391,7 +397,7 @@ fn chart_page(
         "" => "Chart".to_string(),
         t => format!("Chart: {t}"),
     };
-    crate::a11y::label(ui, Id::unique("csv_chart"), rect, &name);
+    crate::a11y::label(ui, tv.id("chart"), rect, &name);
     if let Some(at) = resp.hover_pos() {
         if let Some(hint) = Hint::find(&hints, at - rect.min.to_vec2()) {
             if let Some(band) = hint.band() {

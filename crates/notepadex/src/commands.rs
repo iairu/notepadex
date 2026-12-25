@@ -546,7 +546,7 @@ impl App {
             return;
         }
         if crate::csv_view::handles(id) {
-            self.panels.toggle(crate::panels::Panel::TableView);
+            crate::csv_view::toggle(self, ctx);
             return;
         }
         if crate::data_view::handles(id) {

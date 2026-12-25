@@ -816,7 +816,6 @@ fn panel_checkbox(p: crate::panels::Panel) -> &'static str {
         | Panel::GitHub
         | Panel::MarkdownPreview
         | Panel::Agent
-        | Panel::TableView
         | Panel::DataTree
         | Panel::Database
         | Panel::Semantic

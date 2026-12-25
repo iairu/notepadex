@@ -4520,6 +4520,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) {
         || crate::umlet::shows(app, doc_index)
         || crate::diagram::shows(app, doc_index)
         || crate::kanban::shows(app, doc_index)
+        || crate::csv_view::shows(app, index)
     {
         return;
     }

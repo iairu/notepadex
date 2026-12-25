@@ -296,6 +296,7 @@ pub struct App {
     pub note_audio: crate::note_audio::NoteAudio,
     /// View > CSV Table View (crate::csv_view).
     pub table_view: crate::csv_view::TableView,
+    pub tables: crate::csv_view::Tables,
     /// View > Data Tree (crate::data_view).
     pub data_view: crate::data_view::DataView,
     /// View > Database (crate::database).
@@ -1599,6 +1600,7 @@ impl App {
             ink: Default::default(),
             data_view: Default::default(),
             table_view: Default::default(),
+            tables: Default::default(),
             database: Default::default(),
             screenshot: None,
             pace: Default::default(),
@@ -3415,7 +3417,9 @@ impl App {
         let tv = crate::csv_view::CMD_TABLE_VIEW;
         if ui
             .button(check(self.command_checked(tv), crate::csv_view::TITLE))
-            .on_hover_text("Edit a CSV or TSV file as a spreadsheet, with formulas")
+            .on_hover_text(
+                "Show a CSV or TSV file as a spreadsheet, with formulas, or its text again",
+            )
             .clicked()
         {
             *clicked = Some(tv);
@@ -3614,7 +3618,7 @@ impl App {
             crate::collab::CMD_PANEL => self.panels.is_open(crate::panels::Panel::SharedProject),
             crate::todo::CMD_TODO => self.panels.is_open(crate::panels::Panel::Todo),
             crate::http_client::CMD_PANEL => self.panels.is_open(crate::panels::Panel::Http),
-            crate::csv_view::CMD_TABLE_VIEW => self.panels.is_open(crate::panels::Panel::TableView),
+            crate::csv_view::CMD_TABLE_VIEW => crate::csv_view::active(self),
             crate::data_view::CMD_DATA_TREE => self.panels.is_open(crate::panels::Panel::DataTree),
             crate::breadcrumbs::CMD_BREADCRUMBS => self.breadcrumbs.show,
             id if crate::live_markdown::handles(id) => crate::live_markdown::checked(self, id),
@@ -5325,6 +5329,11 @@ impl App {
             crate::pdf_view::show(self, ui, shown_doc);
             return;
         }
+        // View > CSV Table View: the spreadsheet
+        if crate::csv_view::shows(self, index) {
+            crate::csv_view::show(self, ui, index);
+            return;
+        }
         self.text_editor(ui, index, commands);
     }
 
@@ -5615,6 +5624,7 @@ impl App {
         part("umlet", || crate::umlet::frame(self));
         part("diagram", || crate::diagram::frame(self, &ctx));
         part("kanban", || crate::kanban::frame(self));
+        part("csv_view", || crate::csv_view::frame(self, &ctx));
         part("help", || crate::help::frame(self, &ctx));
         part("todo", || crate::todo::frame(self, &ctx));
         part("pdf_view", || crate::pdf_view::frame(self));
