@@ -161,7 +161,7 @@ impl Roots {
 /// What the settings folder has that is of the computer, not of the user:
 /// downloads, caches, locks, the link to the cloud (each device has its own),
 /// what was trusted here, and tools found here.
-const NOT_CARRIED: [&str; 29] = [
+const NOT_CARRIED: [&str; 30] = [
     "before-restore",
     "cloud",
     "connections.jsonl",
@@ -181,6 +181,7 @@ const NOT_CARRIED: [&str; 29] = [
     "replacements",
     "restoring",
     "saves",
+    "search-index",
     "semantic",
     "speech",
     "starting",
@@ -194,7 +195,7 @@ const NOT_CARRIED: [&str; 29] = [
 ];
 
 /// What stays on the computer when the settings are in a folder of the cloud.
-const LOCAL: [(&str, Part); 14] = [
+const LOCAL: [(&str, Part); 16] = [
     ("sessions", Part::Documents),
     ("closed", Part::Documents),
     ("workbooks", Part::Documents),
@@ -203,9 +204,11 @@ const LOCAL: [(&str, Part); 14] = [
     ("wasm-plugins", Part::Plugins),
     ("extension-settings.json", Part::Plugins),
     ("channels.sealed", Part::Settings),
+    ("fence.json", Part::Settings),
     ("file_history.txt", Part::Settings),
     ("lsp.json", Part::Settings),
     ("profiles.json", Part::Settings),
+    ("restricted.json", Part::Settings),
     ("semantic.json", Part::Settings),
     ("stylerTheme.txt", Part::Settings),
     ("extensions", Part::Plugins),

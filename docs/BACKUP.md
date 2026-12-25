@@ -21,7 +21,7 @@ another one. Both are in the desktop app only.
   there after the move they are kept until it is. If it is another version, what you typed opens as a document
   of its own.
 - The link of Cloud Sync, trusted folders, permissions of extensions, and tools found on the computer.
-- Downloads: language servers, debug adapters, speech and OCR models, the index of Search by Meaning.
+- Downloads: language servers, debug adapters, speech and OCR models, the indexes of Search by Meaning and Find in Files.
 - Tokens of GitHub Enterprise and self-hosted GitLab servers.
 - Notepad++ plugins, when a Windows backup is restored on another system.
 - In a settings folder you chose (`-settingsDir`, Settings on cloud): files NotepadEX doesn't know.
