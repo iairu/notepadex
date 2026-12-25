@@ -1,0 +1,16 @@
+[package]
+name = "nex-split"
+description = "Splits the NotepadEX web app into the part that starts it and parts that load after it"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+wasmparser = "0.264"
+wasm-encoder = { version = "0.264", features = ["wasmparser"] }
+rustc-demangle = "0.1"
+sha2 = "0.11"
+
+[dev-dependencies]
+wat = "1"

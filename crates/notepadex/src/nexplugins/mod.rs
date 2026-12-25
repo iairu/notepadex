@@ -43,7 +43,11 @@ const CMD_PANEL_LAST: i32 = 999_999;
 pub const MANAGER_TITLE: &str = "NotepadEX Plugins...";
 
 /// The plugin that comes with NotepadEX, to try and to learn from.
-const SAMPLE: &[u8] = include_bytes!("../../../../plugins/todo-lens/todo-lens.wasm");
+/// Not inlined, so that the web app loads it later (docs/WEB_PARTS.md).
+#[inline(never)]
+fn sample_wasm() -> &'static [u8] {
+    include_bytes!("../../../../plugins/todo-lens/todo-lens.wasm")
+}
 const SAMPLE_ID: &str = "todo-lens";
 
 /// The lines kept of a plugin's log.
@@ -1005,7 +1009,7 @@ mod tests {
     use super::*;
 
     fn sample() -> Plugin {
-        Plugin::new(manifest::read(SAMPLE).unwrap(), Entry::default())
+        Plugin::new(manifest::read(sample_wasm()).unwrap(), Entry::default())
     }
 
     /// The bundled sample is built from the sources beside it.

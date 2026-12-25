@@ -14,6 +14,13 @@ if ($Released) { $Released = (Resolve-Path $Released).Path }
 $dir = Join-Path $env:ProgramFiles 'NotepadEX'
 $logs = Join-Path (Split-Path $Msi) 'installer-logs'
 New-Item -ItemType Directory -Force $logs | Out-Null
+# Windows Installer must not close GitHub's own programs (close_no_programs in
+# real_app.py says why).
+if ($env:GITHUB_ACTIONS -eq 'true') {
+    $policies = 'HKLM:\Software\Policies\Microsoft\Windows\Installer'
+    New-Item -Path $policies -Force | Out-Null
+    Set-ItemProperty $policies -Name DisableAutomaticApplicationShutdown -Value 1 -Type DWord
+}
 
 function Invoke-Msi([string[]]$Arguments, [string]$Log) {
     $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList ($Arguments + @('/qn', '/norestart', '/l*v', "`"$logs\$Log`""))
