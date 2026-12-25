@@ -333,6 +333,9 @@ pub struct App {
     /// File > Password Protection and the password of encrypted files
     /// being opened (crate::encryption).
     pub encryption: crate::encryption::State,
+    /// Preferences > Backup > Master Password... (crate::master_password).
+    #[cfg(not(target_arch = "wasm32"))]
+    pub master_password: crate::master_password::State,
     /// What the command line's switches leave for the run (crate::cmdline).
     pub cmdline: crate::cmdline::State,
     /// Search > Search by Meaning (crate::semantic).
@@ -909,6 +912,11 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    out.push(Entry {
+        label: crate::master_password::PALETTE_ENTRY.into(),
+        action: Action::Command(crate::master_password::CMD_MASTER_PASSWORD),
+    });
     for (label, id) in crate::formatters::palette_entries() {
         out.push(Entry {
             label,
@@ -1452,6 +1460,8 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             backup: Default::default(),
             encryption: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            master_password: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
@@ -5464,6 +5474,10 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         part("dictation", || crate::dictation::frame(self, &ctx));
         part("encryption", || crate::encryption::show(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("master_password", || {
+            crate::master_password::frame(self, &ctx)
+        });
         #[cfg(not(target_arch = "wasm32"))]
         part("python_env", || crate::python_env::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]

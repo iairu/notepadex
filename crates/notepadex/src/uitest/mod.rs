@@ -31,6 +31,8 @@
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
+//! - `master_password` sets, enters, changes, removes and forgets the master
+//!   password.
 //! - `motion` turns the animations off, and looks for any left.
 //! - `notes_media` writes by hand and records audio in a note.
 //! - `next_edit` takes the edits predicted by a stand-in for Ollama.
@@ -99,6 +101,7 @@ mod leaks;
 mod live_markdown;
 mod macros;
 mod many;
+mod master_password;
 mod menus;
 mod motion;
 mod next_edit;

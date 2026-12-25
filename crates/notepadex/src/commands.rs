@@ -268,6 +268,11 @@ impl App {
             crate::encryption::run(self, ctx, id);
             return;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::master_password::CMD_MASTER_PASSWORD {
+            self.master_password.open();
+            return;
+        }
         if crate::replace_files::handles(id) {
             crate::replace_files::run(self, ctx, id);
             return;
