@@ -1,0 +1,7 @@
+sh mkdir -p .config/notepadex shop && cp $SHOTS_DIR/files/snippets.json .config/notepadex/ && printf '# Orders\n\nTwo tables and a chair.\n' > shop/orders.md
+open dark 1200x760 shop/orders.md
+palette Settings: Snippets
+sleep 0.3
+click "Function with a test*"
+sleep 0.3
+shot snippets

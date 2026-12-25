@@ -271,6 +271,7 @@ const KNOWN: [&str; 62] = [
     "sftpServers.json",
     "shortcuts.xml",
     "skills",
+    "snippets.json",
     "spellcheck.json",
     "startup.lua",
     "stylers.xml",

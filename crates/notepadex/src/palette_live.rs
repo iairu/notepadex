@@ -66,5 +66,8 @@ pub fn entries(app: &App) -> Vec<Entry> {
     for (id, name) in crate::closed_unsaved::entries(app) {
         add(format!("File: Closed Without Saving: {name}"), id);
     }
+    for (label, id) in crate::snippets::live_entries(app) {
+        add(label, id);
+    }
     out
 }

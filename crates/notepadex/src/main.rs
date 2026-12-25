@@ -243,6 +243,7 @@ mod shortcuts;
 mod shown_as;
 #[cfg(not(target_arch = "wasm32"))]
 mod sleep;
+mod snippets;
 mod spell;
 #[cfg(not(target_arch = "wasm32"))]
 mod ssh_trust;

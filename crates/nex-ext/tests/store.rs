@@ -104,8 +104,9 @@ fn install_use_disable_and_uninstall() {
     assert!(store.language_for_path(Path::new("a.txt")).is_none());
 
     // snippets and language servers
-    assert_eq!(store.snippets_for(Some("Toy")).len(), 1);
-    assert_eq!(store.snippets_for(Some("rust")).len(), 0);
+    let snippets: Vec<_> = store.enabled().flat_map(|e| &e.snippets).collect();
+    assert_eq!(snippets.len(), 1);
+    assert_eq!(snippets[0].language.as_deref(), Some("toy"));
     assert_eq!(store.language_servers()[0].1, "toy-ls");
 
     // the state survives a restart
