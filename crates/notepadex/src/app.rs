@@ -363,6 +363,8 @@ pub struct App {
     pub notes: crate::notes::Notes,
     /// File > Export Markdown and Import as Markdown (crate::convert_ui).
     pub convert: crate::convert_ui::ConvertUi,
+    /// File > Publish Notes as Website (crate::publish).
+    pub publish: crate::publish::Publish,
     /// File > Print's dialog on macOS and Linux (crate::print_ui).
     pub print_ui: crate::print_ui::PrintUi,
     /// File > Open from Server (SFTP) (crate::sftp; desktop only).
@@ -1026,6 +1028,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::publish::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::print_ui::palette_entries() {
         out.push(Entry {
             label,
@@ -1304,6 +1312,9 @@ impl App {
         for (title, id) in crate::convert_ui::palette_entries() {
             command_titles.insert(id, title);
         }
+        for (title, id) in crate::publish::palette_entries() {
+            command_titles.insert(id, title);
+        }
         command_titles.insert(
             crate::cloud::CMD_CLOUD_SESSIONS,
             crate::cloud::CLOUD_SESSIONS_TITLE.to_string(),
@@ -1520,6 +1531,7 @@ impl App {
             editor_font: Default::default(),
             editor_font_base: None,
             convert: Default::default(),
+            publish: Default::default(),
             print_ui: Default::default(),
             file_prefs: Default::default(),
             closed_unsaved: Default::default(),
@@ -4867,13 +4879,12 @@ impl App {
             .show(ui, |ui| {
                 let full = ui.max_rect();
                 self.views.area = full;
-                self.views.panes.clear();
                 if !crate::views::is_split(self) {
-                    self.views.panes.push(crate::views::Pane {
+                    self.views.panes = vec![crate::views::Pane {
                         view: crate::views::MAIN,
                         rect: full,
                         bar: Rect::NOTHING,
-                    });
+                    }];
                     let index = self.active.min(self.tabs.len() - 1);
                     self.guarded_pane(ui, index, commands);
                     return;
@@ -4904,6 +4915,9 @@ impl App {
                     }
                     ui.painter().rect_filled(s.rect, 0.0, self.theme.edge);
                 }
+                // the tab bars look up where a dragged tab is in the views
+                // of the last frame: these are not all known yet
+                let mut shown = Vec::with_capacity(panes.len());
                 for (view, rect) in panes {
                     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
                     child.set_clip_rect(rect);
@@ -4926,9 +4940,7 @@ impl App {
                         child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
                         child.set_clip_rect(inner);
                     }
-                    self.views
-                        .panes
-                        .push(crate::views::Pane { view, rect, bar });
+                    shown.push(crate::views::Pane { view, rect, bar });
                     let Some(mut index) = crate::views::shown_in(self, view) else {
                         continue;
                     };
@@ -4945,6 +4957,7 @@ impl App {
                     }
                     self.guarded_pane(&mut child, index, commands);
                 }
+                self.views.panes = shown;
                 // View > Synchronize Vertical Scrolling: the other views
                 // follow by as many lines as the focused one scrolled
                 let focused = self.active.min(self.tabs.len() - 1);
@@ -5377,6 +5390,7 @@ impl App {
         part("wrap_column", || crate::wrap_column::frame(self, &ctx));
         part("print_ui", || crate::print_ui::frame(self, &ctx));
         part("convert_ui", || crate::convert_ui::frame(self, &ctx));
+        part("publish", || crate::publish::frame(self, &ctx));
         part("sftp", || crate::sftp::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("ssh_trust", || crate::ssh_trust::frame(self, &ctx));

@@ -115,15 +115,11 @@ fn shrink(img: image::RgbaImage) -> (ColorImage, (usize, usize)) {
 
 /// PNG, JPEG, GIF (its first frame), WebP, BMP...
 fn decode_file(bytes: &[u8]) -> Option<image::RgbaImage> {
-    let mut r = image::ImageReader::new(std::io::Cursor::new(bytes))
-        .with_guessed_format()
-        .ok()?;
-    let mut limits = image::Limits::default();
-    limits.max_image_width = Some(16_384);
-    limits.max_image_height = Some(16_384);
-    limits.max_alloc = Some(MAX_PIXELS as u64 * 4);
-    r.limits(limits);
-    Some(r.decode().ok()?.into_rgba8())
+    let how = crate::apart::How {
+        pixels: Some(MAX_PIXELS as u64),
+        ..crate::apart::How::whole()
+    };
+    crate::apart::picture(bytes, how).ok()?.into_rgba()
 }
 
 fn base64(data: &[u8]) -> Option<Vec<u8>> {

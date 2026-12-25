@@ -369,7 +369,7 @@ pub fn from_json(dbg: &mut Debugger, v: &serde_json::Value) {
             disabled: b["enabled"].as_bool() == Some(false),
         };
         dbg.breakpoints
-            .entry(PathBuf::from(path))
+            .entry(nex_core::fs::plain(PathBuf::from(path)))
             .or_default()
             .insert((line as usize).saturating_sub(1), bp);
     }

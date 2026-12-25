@@ -1,4 +1,4 @@
-//! Zip archives: .docx and .epub files.
+//! Zip archives: .docx and .epub files, and websites to download.
 
 use std::io::{Cursor, Read, Write};
 use zip::write::SimpleFileOptions;
@@ -10,6 +10,12 @@ const MAX_FILE: u64 = 128 << 20;
 const MAX_ALL: u64 = 512 << 20;
 
 pub struct Builder(zip::ZipWriter<Cursor<Vec<u8>>>);
+
+impl Default for Builder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl Builder {
     pub fn new() -> Self {

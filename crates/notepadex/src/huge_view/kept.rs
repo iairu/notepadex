@@ -648,7 +648,7 @@ pub fn find(app: &mut App, store: &Store, session: &Session) -> Vec<Found> {
                 app.huge.choose(&kept.head.path, true);
                 found.push(Found {
                     path,
-                    real: std::fs::canonicalize(&kept.head.path).ok(),
+                    real: nex_core::fs::canonicalize(&kept.head.path).ok(),
                     kept,
                     key,
                     len,

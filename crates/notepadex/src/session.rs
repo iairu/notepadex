@@ -307,7 +307,8 @@ pub fn unsaved(app: &App, i: usize) -> (TabState, nex_core::FrozenText) {
 /// Opens a document of [`unsaved`] with its text. Beside its file, when that
 /// is open already, it is a document of its own. Returns its tab; none when
 /// the user is asked about its file first (the Network Path Warning).
-pub fn bring_back(app: &mut App, t: TabState) -> Option<u64> {
+pub fn bring_back(app: &mut App, mut t: TabState) -> Option<u64> {
+    plain_name(&mut t);
     let is_open = t.name.as_deref().is_some_and(|name| {
         let is_it = |x: &crate::app::Tab| x.doc.path.as_deref() == Some(Path::new(name));
         app.tabs.iter().any(is_it)
@@ -666,11 +667,23 @@ pub fn apply(app: &mut App, session: &Session) -> bool {
     open(app, session, true) > 0
 }
 
+/// The file of a session's tab as the paths of tabs are written: older
+/// versions wrote `\\?\C:\x`.
+fn plain_name(t: &mut TabState) {
+    if let Some(name) = &mut t.name {
+        let path = nex_core::fs::plain(PathBuf::from(&*name));
+        *name = path.display().to_string();
+    }
+}
+
 /// Opens the documents of `session` in their views, with their state.
 /// `replace`: in place of the open documents, if any of the session's can
 /// be opened. Otherwise next to them: a file already open keeps its tab
 /// and takes the session's state. Returns how many documents are open.
 fn open(app: &mut App, session: &Session, replace: bool) -> usize {
+    let mut session = session.clone();
+    session.tabs.iter_mut().for_each(plain_name);
+    let session = &session;
     for t in &session.tabs {
         if let (Some(name), Some(shown_as)) = (&t.name, &t.shown_as) {
             crate::shown_as::before_reading(app, Path::new(name), shown_as);

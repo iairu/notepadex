@@ -634,10 +634,7 @@ fn picture_of(o: &Output) -> Option<Picture> {
     let (mime, pixels) = o.image()?;
     let own = match pixels {
         Some((w, h)) => egui::vec2(w as f32, h as f32),
-        None => {
-            let tree = crate::md_images::parse_svg(&o.image_bytes(mime)?).ok()?;
-            egui::vec2(tree.size().width(), tree.size().height())
-        }
+        None => crate::apart::svg_size(&o.image_bytes(mime)?).ok()?,
     };
     if own.x < 1.0 || own.y < 1.0 {
         return None;
@@ -664,24 +661,17 @@ fn picture_of(o: &Output) -> Option<Picture> {
 /// Decodes the picture of output `o`, no larger than it is drawn at
 /// `ppp` pixels per point.
 fn decode(o: &Output, p: &Picture, ppp: f32) -> Result<egui::ColorImage, String> {
+    use crate::apart::{How, Scale};
     let bytes = o.image_bytes(&p.mime).ok_or("not base64")?;
     let tallest = crate::live_images::MAX_HEIGHT * ppp;
-    if p.mime == "image/svg+xml" {
-        let tree = crate::md_images::parse_svg(&bytes)?;
-        let scale = (p.size.y * ppp).min(tallest) / tree.size().height();
-        return crate::md_images::rasterize_svg(&tree, scale);
-    }
-    let mut image = image::load_from_memory(&bytes).map_err(|e| e.to_string())?;
-    let (side, tallest) = (crate::md_images::MAX_SIDE, tallest.ceil() as u32);
-    if image.width() > side || image.height() > tallest {
-        image = image.thumbnail(side, tallest);
-    }
-    let rgba = image.to_rgba8();
-    let size = [rgba.width() as usize, rgba.height() as usize];
-    Ok(egui::ColorImage::from_rgba_unmultiplied(
-        size,
-        rgba.as_raw(),
-    ))
+    let how = match p.mime.as_str() {
+        "image/svg+xml" => How::svg(Scale::Height((p.size.y * ppp).min(tallest))),
+        _ => How {
+            most: [crate::md_images::MAX_SIDE, tallest.ceil() as u32],
+            ..How::whole()
+        },
+    };
+    crate::apart::picture(&bytes, how).map(|i| i.colours())
 }
 
 /// What is under a run's line, made again when the run changes.

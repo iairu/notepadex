@@ -1,0 +1,35 @@
+# The smaller pictures of the README of the repository: a diagram, notes and a log
+sh python3 $SHOTS_DIR/files/drawings.py && python3 $SHOTS_DIR/files/logs.py && cp -r $SHOTS_DIR/files/notes . && cp $SHOTS_DIR/files/trip.md "notes/Travel/Weekend in Lisbon.md"
+scale 2
+# (Live Markdown Editing stays on for the light window)
+open dark 1200x640 order.drawio
+sleep 1.5
+shot readme-diagram-dark
+open dark 1200x640 "notes/Travel/Weekend in Lisbon.md"
+folder notes
+palette View: Live Markdown Editing
+run 904602
+drag 980,400 800,400
+sleep 3
+shot readme-notes-dark
+open dark 1200x640 app.log
+run 918400
+sleep 0.5
+palette Log Viewer: Previous Error
+sleep 1
+shot readme-log-dark
+open light 1200x640 order.drawio
+sleep 1.5
+shot readme-diagram-light
+open light 1200x640 "notes/Travel/Weekend in Lisbon.md"
+folder notes
+run 904602
+drag 980,400 800,400
+sleep 3
+shot readme-notes-light
+open light 1200x640 app.log
+run 918400
+sleep 0.5
+palette Log Viewer: Previous Error
+sleep 1
+shot readme-log-light

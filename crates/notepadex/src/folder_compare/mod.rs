@@ -113,7 +113,7 @@ pub fn is_view(app: &App, tab: u64) -> bool {
 
 /// A folder as the paths of open documents are written.
 fn resolved(path: &Path) -> PathBuf {
-    let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+    let path = nex_core::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     nex_core::wsl::normalize(&path)
 }
 

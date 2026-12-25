@@ -539,7 +539,7 @@ impl Stat {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn of(m: &std::fs::Metadata, utc_offset: i64) -> Stat {
+    pub(crate) fn of(m: &std::fs::Metadata, utc_offset: i64) -> Stat {
         let secs = |t: std::io::Result<std::time::SystemTime>| {
             let t = t.ok()?.duration_since(std::time::UNIX_EPOCH).ok()?;
             Some(t.as_secs() as i64 + utc_offset)
@@ -576,7 +576,7 @@ pub struct Index {
 }
 
 /// The path a tab opened at `path` gets (`App::open_path`): links are
-/// followed, and on Windows it starts with `\\?\`. Folders keep the path
+/// followed. Folders keep the path
 /// they were opened with, which may be another one for the same place.
 pub(crate) fn tab_path(path: &Path) -> PathBuf {
     // a remote folder is no folder here
@@ -1850,7 +1850,7 @@ mod tests {
             .collect();
         assert_eq!(back, vec!["notes/Plan.md"]);
         // a folder opened by another path: the notes have their tabs' paths
-        let real = std::fs::canonicalize(&dir).unwrap();
+        let real = nex_core::fs::canonicalize(&dir).unwrap();
         for root in [dir.clone(), dir.join("notes").join("..")] {
             let index = scan(std::slice::from_ref(&root));
             assert_eq!((&index.roots[0], &index.real_roots[0]), (&root, &real));
