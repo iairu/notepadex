@@ -124,11 +124,20 @@ version = "0.26.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "59317f77929f0e679d39364702289274de2f0f0b22cbf50b2b8cff2169a0b27a"
 dependencies = [
+ "gimli 0.33.0",
+]
+
+[[package]]
+name = "addr2line"
+version = "0.27.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e567177890eb1617b1f774005b66b26b2377afd138a2ca37aae7d8f0c81429d4"
+dependencies = [
  "cpp_demangle",
  "fallible-iterator 0.3.0",
- "gimli",
+ "gimli 0.34.1",
  "memmap2",
- "object",
+ "object 0.40.0",
  "rustc-demangle",
  "smallvec",
  "typed-arena",
@@ -2250,7 +2259,7 @@ dependencies = [
  "cranelift-control",
  "cranelift-entity",
  "cranelift-isle",
- "gimli",
+ "gimli 0.33.0",
  "hashbrown 0.17.2",
  "libm",
  "log",
@@ -4363,7 +4372,7 @@ checksum = "8900ed2d6eb9ba0288d5407360d7627c84d1e941e681905f6aa72dc8c78fd6a4"
 dependencies = [
  "arrayvec",
  "cfg-if",
- "gimli",
+ "gimli 0.33.0",
  "pe-unwind-info",
 ]
 
@@ -4710,6 +4719,15 @@ dependencies = [
  "fnv",
  "hashbrown 0.16.1",
  "indexmap",
+ "stable_deref_trait",
+]
+
+[[package]]
+name = "gimli"
+version = "0.34.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2b83c778dfa203a4d6e56e6669997027f9ff599f84068cb77b1384f4f2a6628b"
+dependencies = [
  "stable_deref_trait",
 ]
 
@@ -7126,7 +7144,7 @@ dependencies = [
 name = "nex-collab"
 version = "0.6.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "ed25519-dalek",
  "futures-channel",
  "futures-util",
@@ -7161,7 +7179,7 @@ dependencies = [
 name = "nex-convert"
 version = "0.6.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "html5ever",
  "image",
  "markup5ever_rcdom",
@@ -7179,7 +7197,7 @@ name = "nex-core"
 version = "0.6.0"
 dependencies = [
  "age",
- "base64 0.22.1",
+ "base64 0.23.1",
  "chacha20poly1305",
  "chardetng",
  "clock",
@@ -7256,8 +7274,8 @@ dependencies = [
 name = "nex-diagram"
 version = "0.6.0"
 dependencies = [
- "base64 0.22.1",
- "miniz_oxide 0.8.9",
+ "base64 0.23.1",
+ "miniz_oxide 0.9.1",
  "roxmltree",
  "serde_json",
 ]
@@ -7287,7 +7305,7 @@ name = "nex-ext-host"
 version = "0.6.0"
 dependencies = [
  "anyhow",
- "base64 0.22.1",
+ "base64 0.23.1",
  "flate2",
  "nex-core",
  "nex-fence",
@@ -7310,7 +7328,7 @@ dependencies = [
 name = "nex-fence"
 version = "0.6.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "libc",
  "portable-pty",
  "serde_json",
@@ -7338,7 +7356,7 @@ dependencies = [
 name = "nex-http"
 version = "0.6.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "encoding_rs",
  "prost",
  "prost-reflect",
@@ -7361,7 +7379,7 @@ dependencies = [
 name = "nex-kernel"
 version = "0.6.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "futures-util",
  "getrandom 0.4.4",
  "hmac",
@@ -7384,7 +7402,7 @@ name = "nex-log"
 version = "0.6.0"
 dependencies = [
  "fancy-regex 0.22.0",
- "miniz_oxide 0.8.9",
+ "miniz_oxide 0.9.1",
  "nex-core",
 ]
 
@@ -7392,7 +7410,7 @@ dependencies = [
 name = "nex-lsp"
 version = "0.6.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "flate2",
  "globset",
  "libc",
@@ -7452,11 +7470,11 @@ dependencies = [
 name = "nex-profile"
 version = "0.6.0"
 dependencies = [
- "addr2line",
- "base64 0.22.1",
+ "addr2line 0.27.1",
+ "base64 0.23.1",
  "flate2",
  "framehop",
- "object",
+ "object 0.40.0",
  "pdb-addr2line",
  "serde",
  "serde_json",
@@ -7471,7 +7489,7 @@ version = "0.6.0"
 name = "nex-redraw"
 version = "0.6.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "nex-diagram",
  "nex-umlet",
 ]
@@ -7512,7 +7530,7 @@ name = "nex-speech"
 version = "0.6.0"
 dependencies = [
  "cpal",
- "miniz_oxide 0.8.9",
+ "miniz_oxide 0.9.1",
  "nex-models",
  "opus-pure",
  "rten",
@@ -7527,7 +7545,7 @@ name = "nex-spell"
 version = "0.6.0"
 dependencies = [
  "encoding_rs",
- "miniz_oxide 0.8.9",
+ "miniz_oxide 0.9.1",
  "spellbook",
 ]
 
@@ -7535,7 +7553,7 @@ dependencies = [
 name = "nex-sync"
 version = "0.6.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "chacha20poly1305",
  "getrandom 0.4.4",
  "hkdf",
@@ -7728,7 +7746,7 @@ dependencies = [
  "accesskit_consumer",
  "anthropic",
  "arboard",
- "base64 0.22.1",
+ "base64 0.23.1",
  "bytes",
  "eframe",
  "egui",
@@ -7758,7 +7776,7 @@ dependencies = [
  "memchr",
  "mermaid-rs-renderer",
  "minisign-verify",
- "miniz_oxide 0.8.9",
+ "miniz_oxide 0.9.1",
  "mlua",
  "nex-cell",
  "nex-collab",
@@ -8386,9 +8404,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2e5a6c098c7a3b6547378093f5cc30bc54fd361ce711e05293a5cc589562739b"
 dependencies = [
  "crc32fast",
- "flate2",
  "hashbrown 0.17.2",
  "indexmap",
+ "memchr",
+]
+
+[[package]]
+name = "object"
+version = "0.40.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dd229a0361b9d0d4396176e02d65897f487eebeab7caa6d443855ee152ca0b9c"
+dependencies = [
+ "flate2",
  "memchr",
  "ruzstd",
 ]
@@ -10480,9 +10507,9 @@ dependencies = [
 
 [[package]]
 name = "ruzstd"
-version = "0.8.3"
+version = "0.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a7c1c839d570d835527c9a5e4db7cb2198683a988cb9d7293fc8674e6bd58fc8"
+checksum = "69e4ce4a039f42bf25920b95667e4d789e98749ab11bbb8d2c2936f788421bb5"
 dependencies = [
  "twox-hash",
 ]
@@ -13944,7 +13971,7 @@ version = "48.0.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b3899b4efc95957811d57dd6ea9ed6d8aec57d34d62bccefa2fd2bc9c80f4d3b"
 dependencies = [
- "addr2line",
+ "addr2line 0.26.1",
  "async-trait",
  "bitflags 2.13.2",
  "bumpalo",
@@ -13955,7 +13982,7 @@ dependencies = [
  "log",
  "mach2 0.6.0",
  "memfd",
- "object",
+ "object 0.39.1",
  "once_cell",
  "postcard",
  "pulley-interpreter",
@@ -14003,11 +14030,11 @@ dependencies = [
  "cranelift-bforest",
  "cranelift-bitset",
  "cranelift-entity",
- "gimli",
+ "gimli 0.33.0",
  "hashbrown 0.17.2",
  "indexmap",
  "log",
- "object",
+ "object 0.39.1",
  "postcard",
  "rustc-demangle",
  "semver",
@@ -14077,10 +14104,10 @@ dependencies = [
  "cranelift-entity",
  "cranelift-frontend",
  "cranelift-native",
- "gimli",
+ "gimli 0.33.0",
  "itertools 0.14.0",
  "log",
- "object",
+ "object 0.39.1",
  "pulley-interpreter",
  "smallvec",
  "target-lexicon",
@@ -14135,7 +14162,7 @@ checksum = "46f232a76e5517fc321ecc04732231ee15619c14e6a4b4d39af5bfb5d1527757"
 dependencies = [
  "cranelift-codegen",
  "log",
- "object",
+ "object 0.39.1",
  "wasmtime-environ",
 ]
 
