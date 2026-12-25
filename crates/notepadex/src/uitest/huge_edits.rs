@@ -56,12 +56,17 @@ fn files() -> Vec<PathBuf> {
         .collect()
 }
 
-/// Ends the window as a crash does, once its session is stored: nobody is
-/// asked and nothing is saved. Then the next start.
-fn crash(mut ui: Ui) -> Ui {
+/// Ends the window as a crash does, once its session and its changes are
+/// stored: nobody is asked and nothing is saved.
+fn end(mut ui: Ui) {
     until(&mut ui, "stored", |ui| crate::session::is_stored(ui.app()));
+    // (another thread writes them, which would still do so after the crash)
     kept::flush(ui.app());
-    drop(ui);
+}
+
+/// A crash, and the next start.
+fn crash(ui: Ui) -> Ui {
+    end(ui);
     // (the lock of the session goes with the program)
     open(&[])
 }
@@ -79,8 +84,6 @@ fn save(ui: &mut Ui) {
 
 /// The text of the message box.
 fn told(ui: &mut Ui) -> String {
-    // (the file is looked at on another thread)
-    until(ui, "a message", |ui| !ui.dialogs().is_empty());
     assert_eq!(ui.dialogs(), ["Unsaved changes"]);
     let seen = ui.seen();
     seen.iter().map(|s| format!("{s:?}\n")).collect()
@@ -184,8 +187,7 @@ fn another_program_changed_the_file() {
     super::isolated("huge_edits::another_program_changed_the_file", || {
         let (mut ui, file) = start("changed.txt");
         ui.type_text("typed ");
-        until(&mut ui, "stored", |ui| crate::session::is_stored(ui.app()));
-        drop(ui);
+        end(ui);
         std::fs::write(&file, "another text\n".repeat(4000)).unwrap();
         let mut ui = open(&[]);
         let message = told(&mut ui);
@@ -207,14 +209,12 @@ fn a_missing_file() {
     super::isolated("huge_edits::a_missing_file", || {
         let (mut ui, file) = start("missing.txt");
         ui.type_text("typed ");
-        until(&mut ui, "stored", |ui| crate::session::is_stored(ui.app()));
-        drop(ui);
+        end(ui);
         let away = file.with_extension("away");
         std::fs::rename(&file, &away).unwrap();
         let mut ui = open(&[]);
         assert!(told(&mut ui).contains("missing.txt"));
-        until(&mut ui, "stored", |ui| crate::session::is_stored(ui.app()));
-        drop(ui);
+        end(ui);
         assert_eq!(files().len(), 1);
         std::fs::rename(&away, &file).unwrap();
         let mut ui = open(&[]);
