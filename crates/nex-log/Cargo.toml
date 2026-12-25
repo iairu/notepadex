@@ -10,5 +10,7 @@ license.workspace = true
 nex-core = { path = "../nex-core" }
 # Filters and highlight rules.
 fancy-regex = "0.22"
+# Logs nobody looks at (pack.rs), as nex-core packs documents.
+lz4_flex = { version = "0.14", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
 # Rotated logs that were compressed (app.log.2.gz).
 miniz_oxide = "0.9"

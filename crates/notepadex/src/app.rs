@@ -576,13 +576,10 @@ pub fn write_raw(name: &str, text: &str) -> std::io::Result<()> {
 fn put_raw(name: &str, text: &str) -> std::io::Result<()> {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let dir = config_dir();
-        std::fs::create_dir_all(&dir)?;
-        let path = dir.join(name);
-        if name.starts_with("profiles/") {
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir)?;
-            }
+        let path = config_dir().join(name);
+        // `themes/` and `profiles/<id>/` too
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
         }
         nex_core::safe_write::write(path, text)
     }
