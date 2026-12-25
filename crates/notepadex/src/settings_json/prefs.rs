@@ -1131,7 +1131,14 @@ const VIEW: &[ViewRow] = &[
         "pdf_panel",
         "NotepadEXView/pdfPanel",
         Text,
-        "The panel with the contents and comments of a PDF: \"yes\", \"no\" or \"auto\"",
+        "The panel with the contents, comments and thumbnails of a PDF: \"yes\", \"no\" or \"auto\"",
+    ),
+    (
+        "view",
+        "pdf_panel_shows",
+        "NotepadEXView/pdfPanelShows",
+        Choice(&["contents", "comments", "thumbnails"]),
+        "What that panel shows",
     ),
     (
         "view",
