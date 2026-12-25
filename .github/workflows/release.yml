@@ -547,6 +547,8 @@ jobs:
             --notes-file notes.md $prerelease
 
   # A run of its own, on main: the next release does not wait for a Mac either.
+  # It also publishes notepadex.com, which offers a release once the macOS
+  # packages are there.
   start-macos:
     name: Start the macOS packages
     needs: [plan, release]
@@ -566,16 +568,7 @@ jobs:
           have=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
           if grep -q 'macos-universal\.dmg$' <<<"$have" && grep -q 'macos-universal\.zip$' <<<"$have"; then
             echo "The release $TAG has its macOS packages already."
+            gh workflow run website.yml --repo "$GITHUB_REPOSITORY" --ref main
           else
             gh workflow run macos.yml --repo "$GITHUB_REPOSITORY" --ref main -f "tag=$TAG" -f runner=macos-latest
           fi
-
-  # notepadex.com reads the releases from GitHub when it is built, so a new
-  # build puts this release on its pages.
-  website:
-    name: Publish notepadex.com
-    needs: release
-    if: always() && needs.release.result == 'success'
-    permissions:
-      contents: write
-    uses: ./.github/workflows/website.yml
