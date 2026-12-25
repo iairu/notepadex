@@ -1115,7 +1115,7 @@ fn edit(app: &mut App, ctx: &egui::Context, path: PathBuf) {
         }
         let example = "// Zed's settings: NotepadEX reads the formatting ones.\n\
 {\n  // \"auto\" (Prettier, else the language server, else a formatter program),\n  // \"language_server\", \"prettier\", or a command that reads the text and\n  // writes it formatted:\n  // \"formatter\": { \"external\": { \"command\": \"rustfmt\", \"arguments\": [\"--edition\", \"2021\"] } },\n  \"formatter\": \"auto\",\n  // \"format_on_save\": \"on\",\n  \"prettier\": {\n    // \"allowed\": true,\n    // \"singleQuote\": true,\n    // \"plugins\": [\"prettier-plugin-tailwindcss\"]\n  },\n  \"languages\": {\n    // \"Python\": { \"formatter\": { \"external\": { \"command\": \"black\", \"arguments\": [\"-q\", \"-\"] } } }\n  }\n}\n";
-        if let Err(e) = std::fs::write(&path, example) {
+        if let Err(e) = nex_core::safe_write::write(&path, example) {
             app.notify(ctx, format!("{}: {e}", path.display()));
             return;
         }

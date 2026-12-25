@@ -43,6 +43,21 @@ fn fail(what: &str) -> ! {
     std::process::exit(3);
 }
 
+/// What other users wrote into files of the server, in all starts.
+const BY_OTHERS: &str = "server-others.txt";
+
+fn note_on_server(dir: &Path, text: &str) {
+    use std::io::Write;
+    let mut options = std::fs::OpenOptions::new();
+    let file = options.create(true).append(true).open(dir.join(BY_OTHERS));
+    let _ = file.and_then(|mut f| writeln!(f, "{}", journal::hash(text.as_bytes())));
+}
+
+fn on_server(dir: &Path) -> Vec<u64> {
+    let text = std::fs::read_to_string(dir.join(BY_OTHERS)).unwrap_or_default();
+    text.lines().filter_map(|l| l.parse().ok()).collect()
+}
+
 /// The seconds between two frames, as the program sees them.
 const STEP: f32 = 0.1;
 
@@ -53,6 +68,7 @@ fn start(life: usize) -> Ui {
         let mut files: Vec<PathBuf> = std::fs::read_dir(work_dir())
             .unwrap()
             .map(|e| e.unwrap().path())
+            .filter(|p| p.is_file())
             .collect();
         files.sort();
         args.extend(files.into_iter().map(Into::into));
@@ -75,6 +91,12 @@ pub fn run() {
     if let Some(record) = std::env::var_os(super::RECORD) {
         super::disk::record(Path::new(&record), &dir.join("home"));
     }
+    let only_looks = steps.as_ref().is_some_and(Vec::is_empty);
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    if only_looks && seed % 2 == 1 {
+        // (else it is back a little later)
+        super::server::reachable(&dir, true);
+    }
     let mut ui = start(life);
     let old = life
         .checked_sub(1)
@@ -93,6 +115,9 @@ pub fn run() {
     ui.on_frame = Some(|app| journal(|j| j.look(app)));
 
     let mut robot = Robot { ui, life, dir };
+    if only_looks {
+        robot.arrived(true);
+    }
     match steps {
         Some(steps) => {
             for step in &steps {
@@ -114,8 +139,10 @@ struct Robot {
 impl Robot {
     fn wander(&mut self, seed: u64) {
         let mut rng = Rng::new(seed.wrapping_mul(1009) ^ (self.life as u64 + 1));
+        // some starts are mostly about other programs
+        let others = if rng.below(3) == 0 { 35 } else { 3 };
         for _ in 0..rng.below(60) + 5 {
-            let step = steps::choose(&mut self.ui, &mut rng);
+            let step = steps::choose(&mut self.ui, &mut rng, others);
             self.step(&step);
         }
         let end = match rng.below(10) {
@@ -126,7 +153,7 @@ impl Robot {
         };
         self.step(&end);
         for _ in 0..12 {
-            let step = steps::choose(&mut self.ui, &mut rng);
+            let step = steps::choose(&mut self.ui, &mut rng, others);
             self.step(&step);
         }
     }
@@ -141,9 +168,13 @@ impl Robot {
         match step {
             Step::Rest => self.rest(),
             Step::Close => self.close(),
-            Step::Outside(name, text) => {
+            Step::Outside(name, text) | Step::TaskWrites(name, text) => {
                 let path = work_dir().join(name).display().to_string();
                 journal(|j| j.outside(path, text.as_bytes()));
+                perform(&mut self.ui, step);
+            }
+            Step::OutsideRemote(_, text) => {
+                note_on_server(&self.dir, text);
                 perform(&mut self.ui, step);
             }
             _ => perform(&mut self.ui, step),
@@ -151,6 +182,12 @@ impl Robot {
         // File > Exit, or the last document was asked about
         while self.ui.window.iter().any(|w| w == "Close") {
             self.close();
+        }
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        if let Some(what) = super::server::overwritten(&self.dir) {
+            fail(&format!(
+                "overwritten on the server: {what}, which somebody else wrote\nafter {step:?}"
+            ));
         }
         if let Some(wrong) = before.wrong(&mut self.ui, step) {
             fail(&format!("{wrong}\nafter {step:?}"));
@@ -184,7 +221,58 @@ impl Robot {
                 "not saved: {name} counts as saved with {text}, which is not in the file"
             ));
         }
+        self.arrived(false);
     }
+
+    /// What counts as saved in a file of the server has to be there, once it
+    /// had time to get there. `connect`: the server can be reached again.
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    fn arrived(&mut self, connect: bool) {
+        use super::server;
+        if connect {
+            server::reachable(&self.dir, true);
+            server::slow(&self.dir, 0);
+        }
+        if !server::is_reachable(&self.dir) {
+            return;
+        }
+        let ui = &mut self.ui;
+        // (it may try again only after a while)
+        wait(ui, 1.0);
+        if !steps::until_sent(ui, 30) {
+            let app = self.ui.app();
+            let (busy, saves) = (app.sftp.conns.busy, app.saves.any());
+            let kept = app.sftp.kept.is_sending();
+            fail(&format!(
+                "not sent: after 30 seconds, jobs {busy}, saves {saves}, sending {kept}"
+            ));
+        }
+        ui.settle();
+        let others = on_server(&self.dir);
+        let wrong = journal(|j| {
+            let all = j.last();
+            let here = |d: &&Doc| d.in_file && !d.dirty && d.bytes.is_some();
+            // (of two documents of a file, one has the older text)
+            let alone = |d: &&Doc| all.iter().filter(|o| o.name == d.name).count() == 1;
+            let missing = |d: &&Doc| {
+                let Some((_, path)) = crate::sftp::parse_url(&d.name) else {
+                    return false;
+                };
+                let there = std::fs::read(path).ok().map(|b| journal::hash(&b));
+                there.is_some_and(|t| Some(t) != d.bytes && !others.contains(&t))
+            };
+            let d = all.iter().filter(here).filter(alone).find(missing)?;
+            Some((d.name.clone(), short(j.text(d))))
+        });
+        if let Some((name, text)) = wrong {
+            fail(&format!(
+                "not on the server: {name} counts as saved with {text}, which never got there"
+            ));
+        }
+    }
+
+    #[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+    fn arrived(&mut self, _connect: bool) {}
 
     /// The window's close button, as the system tells of it. The program
     /// may ask something first; else it ends.
@@ -249,10 +337,12 @@ impl Before {
         let (Step::Type(text), Some((id, head, tail))) = (step, &self.typing) else {
             return None;
         };
-        let doc = ui.app().doc();
-        let now = doc.text();
+        // (a file that arrives meanwhile may be in front now)
+        let tabs = &ui.app().tabs;
+        let doc = tabs.iter().find(|t| t.doc.lineage() == *id);
+        let now = doc.map_or(String::new(), |t| t.doc.text());
         let wanted = format!("{head}{text}{tail}");
-        (doc.lineage() != *id || now != wanted).then(|| {
+        (now != wanted).then(|| {
             format!(
                 "typing: typed {text:?}, and the document has {}, not {}",
                 short(&now),
@@ -326,6 +416,7 @@ fn typing(ui: &mut Ui) -> Option<(u64, String, String)> {
         && view.rect.is_none()
         && view.virtual_space.is_none()
         && view.preedit.is_empty()
+        && view.popups.list.is_none()
         && !doc.has_multiple()
         && !doc.is_outside()
         && crate::shown_as::of(app, i).is_empty()

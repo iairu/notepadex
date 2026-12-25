@@ -328,6 +328,12 @@ impl App {
             }
         }
 
+        // Post-It and Distraction Free Mode have no title bar: at the top
+        let window = ctx.content_rect();
+        let bar = match bar.is_positive() {
+            true => bar,
+            false => window.with_max_y(window.top()),
+        };
         let field = palette_box(bar);
         let width = field
             .width()
@@ -603,8 +609,9 @@ impl App {
             }
             None => {}
         }
-        if tasks_mode {
-            let query = self.palette.query[1..].trim().to_string();
+        // (the `!` may just have been deleted)
+        let task_query = self.palette.query.strip_prefix('!');
+        if let Some(query) = task_query.map(|q| q.trim().to_string()) {
             if one_off && !query.is_empty() {
                 self.palette.close();
                 self.tab().view.focus = true;

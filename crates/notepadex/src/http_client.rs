@@ -1374,7 +1374,7 @@ fn edit_environments(app: &mut App, ctx: &egui::Context, private: bool) {
     };
     let path = dir.join(name);
     if !path.exists() {
-        if let Err(e) = std::fs::write(&path, example) {
+        if let Err(e) = nex_core::safe_write::write(&path, example) {
             app.dialogs
                 .message(TITLE, format!("{}: {e}", path.display()));
             return;

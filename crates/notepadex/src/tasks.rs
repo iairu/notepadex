@@ -1942,7 +1942,7 @@ fn edit(app: &mut App, ctx: &egui::Context, path: PathBuf) {
 // $ZED_WORKTREE_ROOT, $ZED_ROW, $ZED_COLUMN, $ZED_SYMBOL, $ZED_SELECTED_TEXT,\n\
 // with a default: ${ZED_SELECTED_TEXT:nothing}\n\
 [\n  {\n    \"label\": \"Example task\",\n    \"command\": \"echo\",\n    \"args\": [\"$ZED_FILENAME\", \"line\", \"$ZED_ROW\"],\n    // \"cwd\": \"$ZED_WORKTREE_ROOT\",\n    // \"env\": { \"NAME\": \"value\" },\n    // \"use_new_terminal\": false,\n    // \"allow_concurrent_runs\": false,\n    // \"reveal\": \"always\",       // or \"no_focus\", \"never\"\n    // \"hide\": \"never\",          // or \"always\", \"on_success\"\n    // \"depends_on\": [\"Build\"],  // tasks that run first\n    // \"problem_matcher\": [],    // do not underline its errors\n    // \"tags\": [\"rust-test\"]     // run from these runnables' ▶ too\n  }\n]\n";
-        if let Err(e) = std::fs::write(&path, example) {
+        if let Err(e) = nex_core::safe_write::write(&path, example) {
             app.notify(ctx, format!("{}: {e}", path.display()));
             return;
         }

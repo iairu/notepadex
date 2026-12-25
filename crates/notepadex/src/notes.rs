@@ -332,7 +332,7 @@ mod store {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        std::fs::write(path, text)
+        nex_core::safe_write::write(path, text)
     }
 
     /// The files of `dir`, by name.

@@ -880,7 +880,7 @@ fn mirror(app: &mut App, ctx: &egui::Context) {
                 .duration_since(SystemTime::UNIX_EPOCH)
                 .map_or(0, |d| d.as_secs() as u32),
         };
-        app.sftp.stamps.insert(path.clone(), stamp);
+        app.sftp.kept.set_stamp(&path, Some(stamp));
         if std::fs::read(&path).is_ok_and(|b| b == bytes) || std::fs::write(&path, bytes).is_err() {
             continue;
         }

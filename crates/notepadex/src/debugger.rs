@@ -411,6 +411,12 @@ fn save(app: &App) {
     }
 }
 
+/// Whether a program is being debugged.
+#[cfg(test)]
+pub fn is_live(app: &App) -> bool {
+    desktop::status(app).2 > 0
+}
+
 pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
     ui.scroll_menu_button(crate::native_lang::ui("Debug").as_ref(), |ui| {
         let desktop = !crate::platform::IS_WEB;
