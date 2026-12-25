@@ -6,6 +6,8 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+# Clocks that work in the web app too.
+web-time = "1"
 encoding_rs = "0.8"
 # Guesses the legacy character set of files that are not UTF-8 or UTF-16
 # (Cyrillic, Central European, Shift-JIS, GBK...). Pure Rust, so it works
