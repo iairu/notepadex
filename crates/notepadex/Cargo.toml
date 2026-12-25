@@ -58,7 +58,7 @@ eframe = { version = "0.38", default-features = false, features = ["default_font
 egui = { version = "0.38", features = ["serde"] }
 serde_json = "1"
 roxmltree = "0.21.3"
-fancy-regex = "0.21"
+fancy-regex = "0.22"
 # Find: the [[=e=]] equivalence classes of Boost regular expressions.
 unicode-normalization = "0.1"
 base64 = "0.22"
