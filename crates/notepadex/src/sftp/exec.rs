@@ -6,7 +6,7 @@
 use super::proto::too_large;
 use super::proto::{Attrs, Entry, Sink};
 use super::Server;
-use nex_core::ssh::{command, quote, run_bytes};
+use nex_core::ssh::{command, quote};
 use std::io::{self, Read, Write};
 use std::process::{Child, Stdio};
 
@@ -62,7 +62,7 @@ impl Files {
     }
 
     fn run(&self, script: &str) -> io::Result<Vec<u8>> {
-        run_bytes(&self.server, script, None).map_err(failed)
+        nex_core::ssh::read(&self.server, script, None).map_err(failed)
     }
 
     /// The absolute path of folder `path`; "." is the home folder.
