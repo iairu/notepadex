@@ -327,6 +327,15 @@ pub fn running_tasks(app: &App) -> Vec<String> {
         .collect()
 }
 
+/// What the task terminals show.
+#[cfg(test)]
+pub fn task_text(app: &App) -> String {
+    let tasks = app.terminal.tasks.iter();
+    tasks
+        .map(|k| k.pane.session.screen().vt().contents())
+        .collect()
+}
+
 /// Stops the running task terminal shown (or the last one running).
 pub fn stop_task(app: &mut App) -> bool {
     let t = &mut app.terminal;

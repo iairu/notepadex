@@ -37,6 +37,8 @@ mod view;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
+#[cfg(test)]
+pub use desktop::task_text;
 #[cfg(not(target_arch = "wasm32"))]
 pub use desktop::{
     container_starting, on_exit, open_in, open_shared, poll_tasks, remote_argv, run, running_tasks,

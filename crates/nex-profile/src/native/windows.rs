@@ -9,8 +9,9 @@ use framehop::{CacheNative, ExplicitModuleSectionInfo, Module, UnwinderNative};
 use object::{Object as _, ObjectSection as _};
 use std::collections::{HashMap, HashSet};
 use std::ffi::c_void;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{channel, Receiver, Sender};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use windows_sys::Win32::Foundation::{CloseHandle, FILETIME, HANDLE, INVALID_HANDLE_VALUE};
@@ -38,6 +39,9 @@ const LOOK: Duration = Duration::from_millis(50);
 const STACK: usize = 128 << 10;
 /// The most calls in a stack.
 const DEEP: usize = 512;
+/// The most stacks of a process that wait for its files: beyond, their time
+/// counts for the last one.
+const WAITING: usize = 1000;
 /// A thread that computed for fewer seconds than this is looked at later.
 const LEAST: f64 = 0.0002;
 
@@ -77,18 +81,35 @@ struct Process {
     threads: HashMap<u32, Thread>,
     /// Where its files are in memory: start, end and which.
     modules: Vec<(u64, u64, usize)>,
+    /// Those of `modules` that `unwinder` does not know yet.
+    unread: Vec<(u64, u64, usize)>,
+    /// What was copied before all of them were read.
+    samples: Vec<Sample>,
     unwinder: UnwinderNative<Arc<[u8]>>,
     cache: CacheNative,
     /// When its files were looked for last.
     looked: Option<Instant>,
 }
 
-/// The files of programs, read once.
-#[derive(Default)]
+/// A thread as it was copied, and the seconds it had computed.
+struct Sample {
+    registers: Box<Registers>,
+    stack: Vec<u8>,
+    seconds: f64,
+}
+
+/// The files of programs, read once. Another thread reads them: that can
+/// take longer than a short program runs.
 struct Files {
     paths: Vec<PathBuf>,
+    /// The first of `paths`, as far as they are read.
     sections: Vec<Sections>,
+    ask: Sender<PathBuf>,
+    answers: Receiver<Sections>,
 }
+
+/// The seconds and the number of samples of each stack.
+type Stacks = HashMap<Vec<Option<At>>, (f64, u64)>;
 
 /// A part of a program: its name, where it is and its bytes.
 type Section = (String, u64, Arc<[u8]>);
@@ -102,34 +123,66 @@ struct Sections {
 }
 
 impl Files {
+    fn new() -> Files {
+        let (ask, asked) = channel::<PathBuf>();
+        let (answer, answers) = channel();
+        std::thread::spawn(move || {
+            for path in asked {
+                if answer
+                    .send(Sections::read(&path).unwrap_or_default())
+                    .is_err()
+                {
+                    return;
+                }
+            }
+        });
+        Files {
+            paths: Vec::new(),
+            sections: Vec::new(),
+            ask,
+            answers,
+        }
+    }
+
     fn get(&mut self, path: PathBuf) -> usize {
         if let Some(i) = self.paths.iter().position(|p| *p == path) {
             return i;
         }
-        let read = |path: &PathBuf| -> Option<Sections> {
-            let data = object::ReadCache::new(std::fs::File::open(path).ok()?);
-            let file = object::File::parse(&data).ok()?;
-            let wanted = [
-                ".text",
-                ".pdata",
-                ".rdata",
-                ".xdata",
-                ".eh_frame",
-                ".eh_frame_hdr",
-            ];
-            let parts = file.sections().filter_map(|s| {
-                let name = s.name().ok()?;
-                let bytes = wanted.contains(&name).then(|| s.data().ok())??;
-                Some((name.to_string(), s.address(), bytes.into()))
-            });
-            Some(Sections {
-                base: file.relative_address_base(),
-                parts: parts.collect(),
-            })
-        };
-        self.sections.push(read(&path).unwrap_or_default());
+        let _ = self.ask.send(path.clone());
         self.paths.push(path);
         self.paths.len() - 1
+    }
+
+    /// Takes what was read since, or waits for all of it.
+    fn take(&mut self, all: bool) {
+        self.sections.extend(self.answers.try_iter());
+        while all && self.sections.len() < self.paths.len() {
+            self.sections.push(self.answers.recv().unwrap_or_default());
+        }
+    }
+}
+
+impl Sections {
+    fn read(path: &Path) -> Option<Sections> {
+        let data = object::ReadCache::new(std::fs::File::open(path).ok()?);
+        let file = object::File::parse(&data).ok()?;
+        let wanted = [
+            ".text",
+            ".pdata",
+            ".rdata",
+            ".xdata",
+            ".eh_frame",
+            ".eh_frame_hdr",
+        ];
+        let parts = file.sections().filter_map(|s| {
+            let name = s.name().ok()?;
+            let bytes = wanted.contains(&name).then(|| s.data().ok())??;
+            Some((name.to_string(), s.address(), bytes.into()))
+        });
+        Some(Sections {
+            base: file.relative_address_base(),
+            parts: parts.collect(),
+        })
     }
 }
 
@@ -224,6 +277,8 @@ impl Process {
             handle,
             threads: HashMap::new(),
             modules: Vec::new(),
+            unread: Vec::new(),
+            samples: Vec::new(),
             unwinder: UnwinderNative::new(),
             cache: CacheNative::new(),
             looked: None,
@@ -245,6 +300,17 @@ impl Process {
             }
             let i = files.get(path);
             self.modules.push((start, start + size, i));
+            self.unread.push((start, start + size, i));
+        }
+    }
+
+    /// Finds the calls of what was copied, once the files are read.
+    fn unwind(&mut self, files: &Files, stacks: &mut Stacks) {
+        if self.samples.is_empty() {
+            return;
+        }
+        let read = |m: &mut (u64, u64, usize)| m.2 < files.sections.len();
+        for (start, end, i) in self.unread.extract_if(.., read) {
             let s = &files.sections[i];
             let mut info = ExplicitModuleSectionInfo {
                 base_svma: s.base,
@@ -265,7 +331,17 @@ impl Process {
             }
             let name = files.paths[i].display().to_string();
             self.unwinder
-                .add_module(Module::new(name, start..start + size, start, info));
+                .add_module(Module::new(name, start..end, start, info));
+        }
+        if !self.unread.is_empty() {
+            return;
+        }
+        for s in std::mem::take(&mut self.samples) {
+            let calls = calls(self, &s.registers.0, &s.stack);
+            let calls = calls.into_iter().map(|a| self.module(a)).collect();
+            let e = stacks.entry(calls).or_default();
+            e.0 += s.seconds;
+            e.1 += 1;
         }
     }
 
@@ -430,11 +506,13 @@ fn calls(p: &mut Process, c: &CONTEXT, stack: &[u8]) -> Vec<u64> {
 /// Looks at process `root` and all it starts, until `stop`.
 pub fn watch(root: u32, stop: &AtomicBool) -> Result<Raw, String> {
     let rate = cycles_in_a_second();
-    let mut files = Files::default();
+    let mut files = Files::new();
     let mut family: HashSet<u32> = HashSet::from([root]);
     let mut watched: HashMap<u32, Process> = HashMap::new();
     let mut refused: HashSet<u32> = HashSet::new();
-    let mut stacks: HashMap<Vec<Option<At>>, (f64, u64)> = HashMap::new();
+    let mut stacks = Stacks::new();
+    // the processes that ended before their files were read
+    let mut ended: Vec<Process> = Vec::new();
     let mut stack = Vec::new();
     let mut looked: Option<Instant> = None;
     let mut only_32 = false;
@@ -442,7 +520,8 @@ pub fn watch(root: u32, stop: &AtomicBool) -> Result<Raw, String> {
         if looked.is_none_or(|t| t.elapsed() > LOOK) {
             looked = Some(Instant::now());
             let all = processes();
-            watched.retain(|_, p| !p.ended());
+            let over = watched.extract_if(|_, p| p.ended()).map(|(_, p)| p);
+            ended.extend(over.filter(|p| !p.samples.is_empty()));
             // a parent is not always before its child in the list
             loop {
                 let before = family.len();
@@ -503,6 +582,7 @@ pub fn watch(root: u32, stop: &AtomicBool) -> Result<Raw, String> {
         } else {
             EVERY
         });
+        files.take(false);
         for (pid, p) in &mut watched {
             let mut busy: Vec<(u32, f64)> = Vec::new();
             for (tid, t) in &mut p.threads {
@@ -520,13 +600,24 @@ pub fn watch(root: u32, stop: &AtomicBool) -> Result<Raw, String> {
                 if again && p.module(ip).is_none() || p.looked.is_none() {
                     p.look_at_modules(*pid, &mut files);
                 }
-                let calls = calls(p, &registers.0, &stack);
-                let calls = calls.into_iter().map(|a| p.module(a)).collect();
-                let e = stacks.entry(calls).or_default();
-                e.0 += seconds;
-                e.1 += 1;
+                let full = p.samples.len() >= WAITING;
+                match p.samples.last_mut() {
+                    Some(last) if full => last.seconds += seconds,
+                    _ => p.samples.push(Sample {
+                        registers,
+                        stack: stack.clone(),
+                        seconds,
+                    }),
+                }
             }
+            p.unwind(&files, &mut stacks);
         }
+    }
+    ended.extend(watched.into_values());
+    ended.retain(|p| !p.samples.is_empty());
+    files.take(!ended.is_empty());
+    for p in &mut ended {
+        p.unwind(&files, &mut stacks);
     }
     if stacks.is_empty() && only_32 {
         return Err("Only programs of 64 bits that run as you can be recorded.".into());

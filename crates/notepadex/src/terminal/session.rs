@@ -295,6 +295,13 @@ impl Session {
         let dir = dir.filter(|d| d.is_dir()).or_else(|| {
             std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from)
         });
+        // A program started where Ctrl+C is ignored hands that on to all it
+        // starts: nothing in the terminal could be stopped with it.
+        #[cfg(windows)]
+        // SAFETY: no handler is given, this only sets how Ctrl+C is taken.
+        unsafe {
+            windows_sys::Win32::System::Console::SetConsoleCtrlHandler(None, 0);
+        }
         let child = start.run(&pair, dir.as_deref())?;
         drop(pair.slave);
         let mut reader = pair.master.try_clone_reader().map_err(|e| e.to_string())?;
