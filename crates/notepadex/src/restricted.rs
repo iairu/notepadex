@@ -411,6 +411,7 @@ enum Act {
     AnySite(PathBuf, bool),
     Sites(PathBuf, Vec<String>),
     Access,
+    #[cfg(not(target_arch = "wasm32"))]
     Connections,
 }
 
@@ -492,6 +493,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             });
         }
         Some(Act::Access) => crate::fence::run(app, ctx),
+        #[cfg(not(target_arch = "wasm32"))]
         Some(Act::Connections) => crate::connections::run(app, ctx),
     }
 }
@@ -618,6 +620,7 @@ fn contents(
                     }
                 });
             crate::a11y::rename(&list.response, "Sites of this project's code");
+            #[cfg(not(target_arch = "wasm32"))]
             if ui.button(crate::connections::TITLE).clicked() {
                 act = Some(Act::Connections);
             }
