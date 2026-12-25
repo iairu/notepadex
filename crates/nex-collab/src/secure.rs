@@ -80,6 +80,8 @@ fn noise(e: snow::Error) -> io::Error {
 pub type Keys = (Sealer, Opener);
 
 fn keys(state: HandshakeState) -> io::Result<Keys> {
+    let hash = state.get_handshake_hash();
+    let hash = std::array::from_fn(|i| hash.get(i).copied().unwrap_or_default());
     let keys = Arc::new(state.into_stateless_transport_mode().map_err(noise)?);
     let sealer = Sealer {
         keys: keys.clone(),
@@ -89,6 +91,7 @@ fn keys(state: HandshakeState) -> io::Result<Keys> {
         keys,
         count: 0,
         message: None,
+        hash,
     };
     Ok((sealer, opener))
 }
@@ -172,9 +175,16 @@ pub struct Opener {
     count: u64,
     /// The message that is not whole yet, and how long it will be.
     message: Option<(usize, Vec<u8>)>,
+    hash: [u8; 32],
 }
 
 impl Opener {
+    /// What only the two sides of this connection have: the hash of its
+    /// handshake.
+    pub fn hash(&self) -> [u8; 32] {
+        self.hash
+    }
+
     /// Takes the next Noise message; returns the message it completes.
     pub fn open(&mut self, cipher: &[u8]) -> io::Result<Option<Vec<u8>>> {
         let mut plain = vec![0u8; cipher.len()];
@@ -313,6 +323,11 @@ mod native {
     }
 
     impl Receiver {
+        /// [`Opener::hash`].
+        pub fn hash(&self) -> [u8; 32] {
+            self.opener.hash()
+        }
+
         /// Gives up when nothing arrives for this long.
         pub fn set_silence(&self, most: Duration) -> io::Result<()> {
             match &self.wire {
