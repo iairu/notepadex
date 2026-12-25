@@ -115,6 +115,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 }
 
 /// The program ends: what was typed last is kept too.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn on_exit(app: &mut App) {
     if app.snippets.window.changed.is_some() {
         save(app);

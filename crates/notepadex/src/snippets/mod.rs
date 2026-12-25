@@ -17,7 +17,9 @@ mod window;
 
 pub use own::Own;
 pub use session::{check, insert, jump, paint, Session};
-pub use window::{frame, on_exit};
+pub use window::frame;
+#[cfg(not(target_arch = "wasm32"))]
+pub use window::on_exit;
 
 use crate::app::App;
 use crate::editor::{EditorSettings, ViewState};
