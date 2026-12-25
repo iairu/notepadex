@@ -1026,7 +1026,7 @@ fn start(
         None => None,
     };
     let repaint = ctx.clone();
-    std::thread::spawn(move || {
+    crate::platform::on_thread(move || {
         let _ = tx.send(run_plan(steps, text, limits));
         repaint.request_repaint();
     });

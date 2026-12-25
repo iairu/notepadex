@@ -45,7 +45,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, SystemTime};
+use web_time::Instant;
 
 use nex_core::lang::Language;
 use serde_json::Value;
@@ -728,7 +729,7 @@ fn project(app: &App, path: &Path) -> Option<File> {
         let (send, reading) = channel();
         let (path, root) = (path.to_path_buf(), crate::tasks::known_root(app, path));
         let wake = app.opening.wake().filter(|_| p.checked.is_none());
-        std::thread::spawn(move || {
+        crate::platform::on_thread(move || {
             #[cfg(test)]
             crate::opening::tests::be_slow(&path);
             let _ = send.send(read_project(
@@ -739,8 +740,12 @@ fn project(app: &App, path: &Path) -> Option<File> {
             }
         });
         if p.checked.is_none() {
-            let patience = app.opening.patience(crate::opening::PATIENCE);
-            if let Ok(file) = reading.recv_timeout(patience) {
+            // (the web app has read it by now, and cannot wait)
+            #[cfg(target_arch = "wasm32")]
+            let answer = reading.try_recv();
+            #[cfg(not(target_arch = "wasm32"))]
+            let answer = reading.recv_timeout(app.opening.patience(crate::opening::PATIENCE));
+            if let Ok(file) = answer {
                 p.file = file;
                 p.checked = Some(Instant::now());
             }

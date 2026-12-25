@@ -154,7 +154,7 @@ impl Thread {
         self.reviewing = Reviewing::default();
         if !trees.is_empty() {
             let at = self.copy_dir();
-            std::thread::spawn(move || copies::remove(&at, &trees));
+            crate::platform::on_thread(move || copies::remove(&at, &trees));
         }
     }
 
@@ -167,7 +167,7 @@ impl Thread {
     ) {
         let (tx, rx) = std::sync::mpsc::channel();
         let (mut trees, touched, wake) = (self.trees.clone(), self.touched(), ctx.clone());
-        std::thread::spawn(move || {
+        crate::platform::on_thread(move || {
             let done = work(&mut trees);
             let mut review = copies::gather(&trees, &touched);
             if let Err(e) = done {
@@ -315,7 +315,7 @@ pub(super) fn begin(app: &mut App, ctx: &egui::Context, then: Then) {
         .collect();
     let (tx, rx) = std::sync::mpsc::channel();
     let wake = ctx.clone();
-    std::thread::spawn(move || {
+    crate::platform::on_thread(move || {
         let _ = tx.send(copies::prepare(&at, &roots, &unsaved));
         wake.request_repaint();
     });

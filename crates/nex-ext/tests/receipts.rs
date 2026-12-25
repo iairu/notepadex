@@ -278,3 +278,50 @@ fn an_extension_from_before_there_were_receipts() {
     store.reload();
     assert_eq!(version(&store), "1.0.0");
 }
+
+/// What 0.6.9 left on the disk, after an update to this version.
+#[test]
+fn the_extensions_of_an_earlier_version_stay_installed() {
+    let root = temp("earlier");
+    let installed = root.join("installed");
+    let put = |folder: &str, id: &str, version: &str| {
+        let dir = installed.join(folder);
+        std::fs::create_dir_all(&dir).unwrap();
+        let text = format!(
+            "id = \"{id}\"\nname = \"{id}\"\nversion = \"{version}\"\nschema_version = 1\n"
+        );
+        std::fs::write(dir.join("extension.toml"), text).unwrap();
+    };
+    put("good", "good", "1.0.0");
+    // its last step failed: 0.6.9 used it from there
+    put(".late.installing", "late", "1.0.0");
+    // a failed update, beside the version that works
+    put("both", "both", "1.0.0");
+    put(".both.installing", "both", "2.0.0");
+    // the old version was half removed for the new one
+    std::fs::create_dir_all(installed.join("torn/icons")).unwrap();
+    put(".torn.installing", "torn", "2.0.0");
+    // half of a copy
+    std::fs::create_dir_all(installed.join(".half.installing/icons")).unwrap();
+    let state = r#"{ "disabled": ["good"], "dev": ["late"], "theme": null, "icon_theme": "Late" }"#;
+    std::fs::write(root.join("state.json"), state).unwrap();
+
+    // more than one start
+    for _ in 0..2 {
+        let mut store = Store::open(&root);
+        store.tidy();
+        store.reload();
+        let version = |id: &str| store.get(id).map(|e| e.manifest.version.as_str());
+        assert_eq!(version("good"), Some("1.0.0"));
+        assert_eq!(version("late"), Some("1.0.0"));
+        assert_eq!(version("both"), Some("1.0.0"));
+        assert_eq!(version("torn"), Some("2.0.0"));
+        assert_eq!(version("half"), None);
+        assert!(!store.get("good").unwrap().enabled);
+        assert!(store.get("late").unwrap().dev);
+        assert_eq!(store.state.icon_theme.as_deref(), Some("Late"));
+        assert!(installed.join("late/extension.toml").is_file());
+        assert!(!installed.join("torn/icons").exists());
+        store.save_state().unwrap();
+    }
+}
