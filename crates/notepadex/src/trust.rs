@@ -25,7 +25,8 @@ use crate::app::App;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, SystemTime};
+use web_time::Instant;
 
 /// The question about the folder of the active document.
 pub const CMD_TRUST: i32 = 928_100;

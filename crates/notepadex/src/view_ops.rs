@@ -439,8 +439,8 @@ pub fn summary(app: &mut App) -> String {
             t.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .map(|d| {
                     let local = d.as_secs() as i64 + crate::platform::clock_secs()
-                        - std::time::SystemTime::now()
-                            .duration_since(std::time::UNIX_EPOCH)
+                        - web_time::SystemTime::now()
+                            .duration_since(web_time::UNIX_EPOCH)
                             .map(|n| n.as_secs() as i64)
                             .unwrap_or(0);
                     crate::edit_ops::format_date_time("yyyy-MM-dd HH:mm:ss", local)

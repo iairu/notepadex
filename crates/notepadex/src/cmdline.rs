@@ -467,8 +467,8 @@ pub fn startup(
                 }
             },
             Ghost::Name(n) => {
-                let seed = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
+                let seed = web_time::SystemTime::now()
+                    .duration_since(web_time::UNIX_EPOCH)
                     .map(|d| d.as_secs())
                     .unwrap_or(0);
                 let t = easter_egg(n, seed);

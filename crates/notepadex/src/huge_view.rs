@@ -140,7 +140,7 @@ impl Job {
         let progress = Arc::new(Progress::default());
         let (tx, done) = channel();
         let (p, ctx) = (progress.clone(), ctx.clone());
-        std::thread::spawn(move || {
+        crate::platform::on_thread(move || {
             let _ = tx.send(work(&p));
             ctx.request_repaint();
         });
@@ -575,7 +575,7 @@ impl View {
             count.finished.clone(),
         );
         let ctx = ctx.clone();
-        std::thread::spawn(move || {
+        crate::platform::on_thread(move || {
             let all = snap.find_all(&query, &progress, |starts| {
                 let mut f = found.lock().unwrap_or_else(|e| e.into_inner());
                 let room = (MAX_MATCHES as usize).saturating_sub(f.0.len());

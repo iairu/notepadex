@@ -30,7 +30,7 @@ updated: 2026-12-25
 <h2 class="heading" id="source">How the source code is watched</h2>
 <p>The releases are built from the public repository, so problems should be found there first. These are on:</p>
 <ul>
-  <li><b>Code scanning.</b> CodeQL looks for security mistakes in the code of the program, the web app, this website and the release workflows, on every push to <code>main</code> and once a week.</li>
+  <li><b>Code scanning.</b> CodeQL looks for security mistakes in the code of the program, the web app, this website and the release workflows, on every push to <code>main</code>.</li>
   <li><b>Dependency alerts.</b> Dependabot reports a known vulnerability in a package NotepadEX uses. Each release is also checked against the lists of known vulnerabilities, and is not published when the check fails.</li>
   <li><b>Secret scanning.</b> GitHub looks for passwords and keys in the repository, and stops a push that contains one it recognizes.</li>
   <li><b>Private reports.</b> Anybody can <a href="{{repo}}/security/advisories/new">report a vulnerability privately</a>. The <a href="{{repo}}/security/policy">security policy</a> says what happens then, and fixed problems are published as <a href="{{repo}}/security/advisories">security advisories</a>.</li>

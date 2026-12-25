@@ -1,0 +1,7 @@
+# For Clippy on the web app only (the "web" job of ci.yml): what compiles for
+# a browser but stops the program when it runs there. On the desktop,
+# web_time is std::time.
+disallowed-methods = [
+    { path = "std::time::Instant::now", reason = "browsers do not have this clock: use web_time::Instant" },
+    { path = "std::time::SystemTime::now", reason = "browsers do not have this clock: use web_time::SystemTime" },
+]
