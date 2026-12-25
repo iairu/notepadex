@@ -12,7 +12,7 @@ spellbook = "0.4"
 # Dictionaries in a legacy encoding (`SET ISO8859-2`...).
 encoding_rs = "0.8"
 # The bundled en_US dictionary, packed by build.rs.
-miniz_oxide = "0.8"
+miniz_oxide = "0.9"
 
 [build-dependencies]
-miniz_oxide = "0.8"
+miniz_oxide = "0.9"

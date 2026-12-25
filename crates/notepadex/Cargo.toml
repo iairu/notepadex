@@ -61,8 +61,8 @@ roxmltree = "0.21.3"
 fancy-regex = "0.22"
 # Find: the [[=e=]] equivalence classes of Boost regular expressions.
 unicode-normalization = "0.1"
-base64 = "0.22"
-miniz_oxide = "0.8"
+base64 = "0.23"
+miniz_oxide = "0.9"
 md-5 = "0.11"
 sha1 = "0.11"
 sha2 = "0.11"
@@ -263,6 +263,6 @@ rfd = { path = "../nex-dialogs", package = "nex-dialogs", features = ["script"] 
 [build-dependencies]
 nex-rc = { path = "../nex-rc" }
 # Packs the nativeLang translations (build.rs).
-miniz_oxide = "0.8"
+miniz_oxide = "0.9"
 # The icon and version information of notepadex.exe (build.rs).
 embed-resource = "3"

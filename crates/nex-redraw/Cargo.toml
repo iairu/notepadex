@@ -9,4 +9,4 @@ repository.workspace = true
 [dependencies]
 nex-diagram = { path = "../nex-diagram" }
 nex-umlet = { path = "../nex-umlet" }
-base64 = "0.22"
+base64 = "0.23"
