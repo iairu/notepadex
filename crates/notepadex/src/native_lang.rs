@@ -508,7 +508,7 @@ fn packed(file: &str) -> Option<&'static [u8]> {
     NATIVE_LANGS
         .iter()
         .find(|(f, _)| f.eq_ignore_ascii_case(file))
-        .map(|(_, b)| *b)
+        .map(|(_, b)| b())
 }
 
 /// The XML of an embedded translation.
@@ -523,7 +523,7 @@ pub fn xml(file: &str) -> Option<String> {
 pub fn languages() -> Vec<(&'static str, &'static str)> {
     let mut out: Vec<_> = LANGUAGE_NAMES
         .iter()
-        .filter(|(_, f)| packed(f).is_some())
+        .filter(|(_, f)| NATIVE_LANGS.iter().any(|(n, _)| n.eq_ignore_ascii_case(f)))
         .copied()
         .collect();
     out.sort_by_key(|(_, f)| f.to_lowercase());
