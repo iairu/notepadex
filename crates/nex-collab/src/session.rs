@@ -3,6 +3,7 @@
 //! the hub in the same process.
 
 use crate::hub::{Control, Hub};
+use crate::members::{self, Guard, Key};
 use crate::shared::{Damaged, Shared};
 use crate::wire::*;
 use crate::{Internet, Invite, Meeting, Relay, Through, Wake};
@@ -46,6 +47,9 @@ mod web {
         }
     }
 }
+
+pub(crate) const CLOSED: &str = "The connection was closed.";
+const NOT_A_MEMBER: &str = "Whoever answers there is no member of this channel.";
 
 /// How long somebody whose connection dropped tries to get back.
 const RETRY: Duration = Duration::from_secs(170);
@@ -141,6 +145,10 @@ pub enum Event {
     Brought(Notes),
     Reach(Vec<std::net::IpAddr>),
     Rekeyed(Keys),
+    /// Something is known of who belongs to the channel.
+    Know(members::State),
+    /// Somebody wants to be let into the channel ([`Session::applicants`]).
+    Applied(Applicant),
     Joined(String),
     Left(String),
     /// The session is live (again).
@@ -150,8 +158,9 @@ pub enum Event {
 }
 
 pub(crate) enum Net {
-    /// Connected, and whether that is through the relay.
-    Up(Out, bool),
+    /// Connected, whether that is through the relay, and the hash of the
+    /// connection.
+    Up(Out, bool, [u8; 32]),
     Message(ToPeer),
     Down,
     Failed(String),
@@ -215,6 +224,14 @@ pub struct Session {
     voice: VoiceLine,
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     reached: bool,
+    /// Who one is in the channel, and whom the hub may be. Nothing it says
+    /// counts before it proved that ([`Session::hub_key`]).
+    guard: Option<Guard>,
+    hash: [u8; 32],
+    hub_key: Option<Key>,
+    /// Of those who are there.
+    keys: BTreeMap<PersonId, Key>,
+    applicants: Vec<Applicant>,
 }
 
 impl Session {
@@ -228,6 +245,7 @@ impl Session {
             lifetime: Some(options.lifetime),
             port: crate::hub::PORT,
             channel: None,
+            guard: None,
         };
         let key = crate::secure::random();
         Session::start(options, setup, key, None, VoiceLine::default(), wake)
@@ -244,6 +262,7 @@ impl Session {
     ) -> std::io::Result<Session> {
         let (out, inbox) = mpsc::channel();
         let channel = setup.channel.is_some();
+        let hub_key = setup.guard.as_ref().map(Guard::key);
         let hub = Hub::start(setup, out, voice.ear(), wake.clone())?;
         #[cfg(not(target_arch = "wasm32"))]
         voice.through_hub(hub.line());
@@ -274,7 +293,7 @@ impl Session {
                 meeting: options.relay.clone().map(|r| Meeting::new(r, &key)),
                 through,
                 #[cfg(not(target_arch = "wasm32"))]
-                _kept: (opening, registration),
+                _kept: (opening, registration.into_iter().collect()),
                 #[cfg(target_arch = "wasm32")]
                 _kept: registration,
             },
@@ -300,6 +319,11 @@ impl Session {
             next_doc: 1,
             cursor: (None, Vec::new()),
             wake,
+            guard: None,
+            hash: [0; 32],
+            hub_key,
+            keys: BTreeMap::new(),
+            applicants: Vec::new(),
         })
     }
 
@@ -307,7 +331,8 @@ impl Session {
     /// [`Event::Connected`] arrives.
     pub fn join(invite: Invite, name: &str, wake: Wake) -> Session {
         let patience = Duration::from_secs(12);
-        Session::connect(invite, name, patience, false, VoiceLine::default(), wake)
+        let voice = VoiceLine::default();
+        Session::connect(invite, name, patience, false, None, voice, wake)
     }
 
     pub(crate) fn connect(
@@ -315,6 +340,7 @@ impl Session {
         name: &str,
         patience: Duration,
         channel: bool,
+        guard: Option<Guard>,
         voice: VoiceLine,
         wake: Wake,
     ) -> Session {
@@ -357,6 +383,11 @@ impl Session {
             next_doc: 1,
             cursor: (None, Vec::new()),
             wake,
+            guard,
+            hash: [0; 32],
+            hub_key: None,
+            keys: BTreeMap::new(),
+            applicants: Vec::new(),
         }
     }
 
@@ -448,6 +479,52 @@ impl Session {
     /// Whether the one who shares is being asked to let one in.
     pub fn is_waiting(&self) -> bool {
         self.waiting && self.state == State::Connecting
+    }
+
+    // ----- channels whose members have keys -------------------------------
+
+    /// The key of the member who has the channel open, once proved.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn hub_key(&self) -> Option<Key> {
+        self.hub_key
+    }
+
+    /// The key of somebody who is there.
+    pub fn key_of(&self, id: PersonId) -> Option<Key> {
+        self.keys.get(&id).copied()
+    }
+
+    /// Who waits to be let into the channel.
+    pub fn applicants(&self) -> &[Applicant] {
+        &self.applicants
+    }
+
+    /// The code that those who can let one in see next to one's name.
+    pub fn code(&self) -> Option<String> {
+        let g = self.guard.as_ref().filter(|_| self.is_waiting())?;
+        Some(members::code(&self.hash, &g.key()))
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn answered(&mut self, id: KnockId) {
+        self.applicants.retain(|a| a.id != id);
+    }
+
+    /// What people may come with now.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn admit_with(&self, guard: &Guard) {
+        if let Side::Host { hub, .. } = &self.side {
+            hub.admit_with(guard);
+        }
+    }
+
+    /// Lets people in at another room of the relay as well, where members
+    /// look who were away when the channel moved.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn also_at(&mut self, relay: &Relay, key: [u8; 32]) {
+        if let Side::Host { hub, _kept, .. } = &mut self.side {
+            _kept.1.push(hub.register(relay, key, None, |_| {}));
+        }
     }
 
     /// Whether people can join through the relay.
@@ -827,6 +904,7 @@ impl Session {
         }
         self.people.clear();
         self.knocks.clear();
+        self.applicants.clear();
         if !self.is_over() {
             self.state = State::Ended(String::new());
         }
@@ -920,7 +998,8 @@ impl Session {
                 },
                 Side::Guest { net, .. } => match net.try_recv() {
                     Ok(Net::Message(m)) => m,
-                    Ok(Net::Up(tx, relayed)) => {
+                    Ok(Net::Up(tx, relayed, hash)) => {
+                        self.hash = hash;
                         self.up(tx, relayed);
                         continue;
                     }
@@ -952,6 +1031,9 @@ impl Session {
         };
         self.reached = true;
         *relayed = through_relay;
+        if let Some(g) = &self.guard {
+            let _ = tx.send(ToHub::Prove(g.prove(&self.hash, false)));
+        }
         let _ = tx.send(ToHub::Hello {
             protocol: PROTOCOL,
             name: self.name.clone(),
@@ -981,7 +1063,7 @@ impl Session {
         #[cfg(not(target_arch = "wasm32"))]
         self.voice.hang_up();
         if token.is_none() || self.channel {
-            return self.end("The connection was closed.".into(), events);
+            return self.end(CLOSED.into(), events);
         }
         *net = connect(
             invite.clone(),
@@ -997,7 +1079,35 @@ impl Session {
     }
 
     fn message(&mut self, m: ToPeer, events: &mut Vec<Event>) {
+        let known = self.guard.is_none() || self.hub_key.is_some();
+        let harmless = matches!(
+            m,
+            ToPeer::Know(..) | ToPeer::Waiting | ToPeer::Ended(_) | ToPeer::Ping
+        );
+        if !known && !harmless {
+            return self.end(NOT_A_MEMBER.into(), events);
+        }
         match m {
+            ToPeer::Know(proof, state) => {
+                if let (Some(g), Some(p)) = (&mut self.guard, proof) {
+                    g.merge(state.clone().signed_only());
+                    if !(g.check(&p, &self.hash, true) && g.has(&p.key) && g.is_member()) {
+                        return self.end(NOT_A_MEMBER.into(), events);
+                    }
+                    self.hub_key = Some(p.key);
+                }
+                events.push(Event::Know(match self.hub_key {
+                    Some(_) => state,
+                    None => state.signed_only(),
+                }));
+            }
+            ToPeer::Who(keys) => self.keys = keys.into_iter().collect(),
+            ToPeer::Asking(all) => {
+                for a in all.iter().filter(|a| !self.applicants.contains(a)) {
+                    events.push(Event::Applied(a.clone()));
+                }
+                self.applicants = all;
+            }
             ToPeer::Welcome {
                 you,
                 token: mine,
@@ -1266,7 +1376,7 @@ mod native {
     }
 
     /// The port on the router and the place at the relay.
-    pub type Kept = (Option<reach::Opening>, Option<Registration>);
+    pub type Kept = (Option<reach::Opening>, Vec<Registration>);
 
     /// How long the direct ways are tried before the relay is, too.
     const HEAD_START: Duration = Duration::from_secs(2);
@@ -1294,6 +1404,7 @@ mod native {
                             if cancel.load(Ordering::Relaxed) {
                                 return;
                             }
+                            let hash = halves.0.hash();
                             // the way out is known before anything comes in
                             let (ready, go) = mpsc::channel::<()>();
                             let go = Mutex::new(Some(go));
@@ -1318,7 +1429,7 @@ mod native {
                             );
                             match link {
                                 Ok(link) => {
-                                    let _ = tx.send(Net::Up(link, relayed));
+                                    let _ = tx.send(Net::Up(link, relayed, hash));
                                     drop(ready);
                                     wake();
                                     return;

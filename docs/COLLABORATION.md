@@ -112,15 +112,27 @@ The voices go the same way as the edits: through the computer of the person who 
 A session ends when the person who shares it stops. A channel stays: it is a place where the same people meet again, to talk, to write notes together and to show each other what they work on. No server keeps it. Whoever comes first opens it, and when that person leaves, somebody else who is there takes over by themselves.
 
 1. Choose **File > Collaborate > Channels…**, give the channel a name and press **Create Channel**. Enter a [relay](#a-relay) when the members are not all on one network or VPN; it cannot be added later.
-2. Press **Copy Invitation** and send the line that starts with `notepadex-channel:` to the members. It works until somebody is removed.
-3. They paste it under "Add a channel you were invited to". From then on the channel is in their list, and **Enter** goes into it.
+2. Press **Copy Invitation** and send the line that starts with `notepadex-channel:` to the others.
+3. They paste it under "Add a channel you were invited to" and wait. Everybody in the channel is asked: press **Let In** or **Decline**. The first answer counts.
+4. From then on they are a member. The channel is in their list, and **Enter** goes into it without a question, whoever is there.
 
 In a channel:
 
 - **Notes** are a document that everybody in the channel can write in. Every member keeps a copy, so they are there whoever comes first. Notes that were written apart are merged when the members meet; where two changed the same line, both versions stay.
 - **Share "…" Here** shares the current document and shows it to the channel, where the others press **Join**. "Show what I share to this channel" does so with a session you already have.
 - **More > Enter When NotepadEX Starts** goes in by itself.
-- The person who made the channel can **Remove** a member. The channel gets new keys then, and those who are there get them at once. Members who are away need a new invitation.
+- **Not here now** lists the members who are away.
+- The person who made the channel can **Remove** a member, there or away, for good. The others stay members, those who are away too. Somebody who was removed can only come back with a new invitation, and when they are let in again.
+
+### Who gets into a channel
+
+- An invitation only lets somebody ask. It expires after the time chosen under **Invitations expire after**, the same as for sessions, which starts anew with **Copy Invitation**. **Take Them Back** ends all invitations at once, and so does removing somebody. The members stay in all these cases.
+- Until they are let in, they get nothing: no notes, and no names of people. When nobody is in the channel, NotepadEX tries again every few seconds.
+- The name in the question is what the other person typed. Next to it is a code of six digits, which their NotepadEX shows as well. Ask them for it, by phone for example, to be sure who it is.
+- Every member can invite somebody and let them in, not only the one who made the channel.
+- A question that nobody answers ends after ten minutes. Up to eight people can wait at once.
+
+A channel made with an earlier version goes on as it was: everybody who has its invitation can come in, and nobody is asked. The person who made it can change that with **Ask Before Anybody Joins…**. The others need this version of NotepadEX and a new invitation then. The notes stay.
 
 You are in one channel at a time, and can be in a session besides. Without a relay, the members look for each other at the addresses in the invitation and at those where they met before. The web app has no channels.
 
@@ -173,7 +185,11 @@ To offer a relay to everybody, set the repository variable `NOTEPADEX_RELAY` (Se
 - Connections use the Noise protocol (`Noise_NNpsk0_25519_ChaChaPoly_BLAKE2s`) with that secret: nobody without the invitation can connect, read along or change anything, or even ask to be let in.
 - That holds for a relay, too: the encryption is between the participants, and the secret never goes to the relay. It sees the internet addresses of those who connect, when, and how much they send. It could cut a connection, but not read or change what is sent. It keeps no log.
 - Voices are encrypted like everything else. The computer of the person who shares passes them on and could listen in, as it takes part in the session anyway; a relay cannot. Nothing is recorded.
-- The invitation of a channel is the key to it for good, not only for one session. Everybody who has it can come in at any time, and nobody is asked. The keys and your copy of the notes are in `channels.sealed` in the configuration folder, encrypted with a key in the system's credential store. Without a credential store, with a folder chosen with `-settingsDir`, and with the settings in a cloud folder (Preferences > Cloud & Link), which other computers read too, they are in `channels.json`, not encrypted.
+- Each member of a channel has a key pair of their own (Ed25519), made on their computer for that channel alone. A member is somebody whose key was signed by the one who made the channel, or by another member. On each connection both sides sign what only this connection has, so knowing the secret of the channel is not enough to come in, or to pass for the one who has it open.
+- Only the one who made the channel can sign that somebody is removed. The channel gets a new secret then, which the removed person never gets. No server tells the members: somebody who was away learns it when they next meet a member who knows. Until then, they could meet the removed person and take them for a member.
+- Whoever makes the channel and loses their computer cannot remove anybody any more; make a new channel then.
+- In a channel made with an earlier version, the invitation is the key to it for good: everybody who has it can come in at any time, and nobody is asked, until the one who made it changes that.
+- The keys of your channels and your copy of the notes are in `channels.sealed` in the configuration folder, encrypted with a key in the system's credential store. Without a credential store, with a folder chosen with `-settingsDir`, and with the settings in a cloud folder (Preferences > Cloud & Link), which other computers read too, they are in `channels.json`, not encrypted.
 - "Only watch" is enforced by the computer that shares.
 - So is what a shared folder gives away: every file that somebody asks for is looked up in the list made there, and links are checked again when it is opened. Whoever can edit can change the files of the folder, also those that you run later, such as build scripts: share it only with people you trust, or let them only watch.
 - Creating, renaming and deleting go by the same list, and names that lead out of the folder are refused.
@@ -182,6 +198,6 @@ To offer a relay to everybody, set the repository variable `NOTEPADEX_RELAY` (Se
 
 ## How it works
 
-Every participant holds each shared document as a CRDT, the `text::Buffer` of the zedex editing core, so edits made at the same moment end up the same everywhere without locks. The crate `nex-collab` has the shared documents (`shared.rs`), the hub in the app of the person who shares (`hub.rs`, with `hub/native.rs` and `hub/web.rs` for the desktop and the web app), the shared folder (`project.rs`), the encrypted connections (`secure.rs`), the way through a relay (`relay.rs`, and `relay_web.rs` in the web app) and the messages (`wire.rs`), and the channels (`channel.rs`). The crate `nex-voice` has the calls: Opus at 16 kHz in packets of 20 ms, with the echo cancelling and noise suppression of WebRTC, both in Rust. `crates/notepadex/src/collab.rs` ties it to the tabs and the window, `collab/folder.rs` answers what the others ask of the folder, `collab/panel.rs` is the Shared Project panel, and `collab/terminal.rs` the shared terminal.
+Every participant holds each shared document as a CRDT, the `text::Buffer` of the zedex editing core, so edits made at the same moment end up the same everywhere without locks. The crate `nex-collab` has the shared documents (`shared.rs`), the hub in the app of the person who shares (`hub.rs`, with `hub/native.rs` and `hub/web.rs` for the desktop and the web app), the shared folder (`project.rs`), the encrypted connections (`secure.rs`), the way through a relay (`relay.rs`, and `relay_web.rs` in the web app), the messages (`wire.rs`), the channels (`channel.rs`) and who belongs to them (`members.rs`). The crate `nex-voice` has the calls: Opus at 16 kHz in packets of 20 ms, with the echo cancelling and noise suppression of WebRTC, both in Rust. `crates/notepadex/src/collab.rs` ties it to the tabs and the window, `collab/folder.rs` answers what the others ask of the folder, `collab/panel.rs` is the Shared Project panel, and `collab/terminal.rs` the shared terminal.
 
 `NOTEPADEX_COLLAB_SHARE=file` shares the document opened at the start and writes the invitation to `file`, and with `NOTEPADEX_COLLAB_FOLDER=folder` shares that folder instead; `NOTEPADEX_COLLAB_JOIN=file` joins with it, once it is let in in the window of the one who shares. Together with `NOTEPADEX_CONFIG_DIR` they run several people on one computer, for tests.
