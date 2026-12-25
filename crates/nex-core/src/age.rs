@@ -478,6 +478,12 @@ fn chunk_nonce(counter: u64, last: bool) -> [u8; 12] {
 
 /// The Base64 between the armor lines, without line breaks.
 fn armored_body(bytes: &[u8]) -> Option<String> {
+    // (asked of every file a search reads: most are told by one byte; what
+    // is not ASCII may be a space to `trim`)
+    let first = bytes.iter().find(|b| !matches!(b, b'\t'..=b'\r' | b' '))?;
+    if first.is_ascii() && *first != b'-' {
+        return None;
+    }
     let text = std::str::from_utf8(bytes).ok()?.trim();
     let inner = text.strip_prefix(ARMOR_BEGIN)?.strip_suffix(ARMOR_END)?;
     Some(inner.split_whitespace().collect())

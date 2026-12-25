@@ -45,6 +45,7 @@ new: 0.6.7
 <ul>
 <li>The results are the same as without the index. Each search checks the size and the times of every file, and reads the ones that changed.</li>
 <li>Rare words gain the most. Searches for one or two characters, or for something most files contain, still read the files.</li>
+<li>A search that finds millions of matches lists them all, and the panel still scrolls smoothly, also with <b>Word wrap long lines</b>. Of a very long line, as in a minified file, the panel shows the first 2,048 characters, as Notepad++ does. Copying gives the whole line.</li>
 <li>The index is in <code>search-index</code> in the settings folder of this computer and is not synced. It holds the names of the files and which groups of three characters occur in them, not their text. You can delete it at any time.</li>
 <li>Files that OneDrive or iCloud Drive keeps online only are not downloaded for the index.</li>
 <li>Remote folders are searched on their server, without an index. The web app has none either.</li>

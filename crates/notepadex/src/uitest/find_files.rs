@@ -128,3 +128,65 @@ fn an_indexed_folder() {
         search(5);
     });
 }
+
+/// Wrapped lines out of view cost nothing either, and the list is scrolled
+/// to any of them, the last too.
+#[test]
+fn a_long_wrapped_list() {
+    super::isolated("find_files::a_long_wrapped_list", || {
+        let dir = super::work_dir();
+        for i in 0..200 {
+            let line =
+                |n: usize| format!("a needle {} end{i}-{n}\n", "and more words ".repeat(n % 40));
+            let text: String = (0..500).map(line).collect();
+            std::fs::write(dir.join(format!("{i:04}.txt")), text).unwrap();
+        }
+        let mut ui = Ui::sized(true, &[], egui::vec2(1200.0, 800.0));
+        ui.app().find_results.main.wrap = true;
+        open(&mut ui);
+        let find = &mut ui.app().dialogs.find;
+        find.set_text("IDFINDWHAT", "needle");
+        find.set_text("IDD_FINDINFILES_DIR_COMBO", dir.display().to_string());
+        ui.settle();
+        press(&mut ui, "Find All");
+        wait(&mut ui, "end", |ui| {
+            !crate::find_ops::is_searching(ui.app())
+        });
+        ui.app().dialogs.find_open = false;
+        ui.settle();
+        assert_eq!(hits(&mut ui), 100_000);
+        assert!(shows(&ui, "(100000 hits in 200 files of 200 searched)"));
+        assert!(shows(&ui, "end0-0"));
+        assert!(!shows(&ui, "end0-400"));
+        // a line further with each turn of the wheel: none is passed over
+        let numbers = |ui: &Ui| -> Vec<usize> {
+            let seen = ui.seen();
+            let texts = seen.iter().flat_map(|s| [&s.label, &s.value]);
+            let mut n: Vec<usize> = texts
+                .filter_map(|t| t.rsplit_once("end0-")?.1.trim().parse().ok())
+                .collect();
+            n.sort_unstable();
+            n.dedup();
+            n
+        };
+        let at = ui
+            .seen()
+            .into_iter()
+            .find(|s| s.label.contains("end0-0") || s.value.contains("end0-0"))
+            .unwrap()
+            .rect
+            .center();
+        ui.hover(at);
+        let mut last = *numbers(&ui).last().unwrap();
+        for _ in 0..30 {
+            ui.wheel(-60.0);
+            let now = numbers(&ui);
+            assert!(now[0] <= last + 1, "{now:?} after {last}");
+            assert!(now.windows(2).all(|w| w[1] == w[0] + 1), "{now:?}");
+            last = *now.last().unwrap();
+        }
+        assert!(last > 40, "{last}");
+        ui.wheel(-1e9);
+        assert!(shows(&ui, "end199-499"), "the last line");
+    });
+}
