@@ -723,6 +723,10 @@ fn vk_display(vk: &str) -> String {
 
 /// A file's modification time and size, to tell when it changed.
 pub fn file_stamp(path: &std::path::Path) -> Option<(std::time::SystemTime, u64)> {
+    #[cfg(target_arch = "wasm32")]
+    if crate::notes::stored_in_browser(path) {
+        return crate::notes::stamp(path);
+    }
     let meta = nex_core::fs::metadata(path).ok()?;
     Some((meta.modified?, meta.len))
 }
@@ -2219,9 +2223,13 @@ impl App {
                         if a == SaveOrNot::YesToAll {
                             self.close_all_answer = Some(SaveOrNot::Yes);
                         }
+                        // closed once it is written
+                        if crate::saving::of_tab(self, i) {
+                            continue;
+                        }
                         self.close_queue.pop_front();
                         self.close_tab(id);
-                    } else if crate::lossy_save::asks(self, i) {
+                    } else if crate::lossy_save::asks(self, i) || crate::overwrite::asks(self, i) {
                         return;
                     } else {
                         crate::platform::close_once_saved(id);
@@ -2329,7 +2337,8 @@ impl App {
             }
             let saved = crate::platform::save_tab(self, index, ask);
             crate::npp::saving(self, index, Some(saved));
-            if saved {
+            // (what the browser is writing is saved once it says so)
+            if saved && !crate::saving::of_tab(self, index) {
                 self.saved(index);
             }
             saved

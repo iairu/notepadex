@@ -34,7 +34,8 @@ not affected, and NotepadEX says which text it couldn't read. If the session's o
   asks about it after the restart.
 - Saving never undoes another program's change without a question, also after a restart: NotepadEX
   looks at the file right before it writes it, and offers to compare or merge the two texts.
-  The web app doesn't do this.
+  The web app does this for files it writes in place (Chrome, Edge and other Chromium browsers) and
+  for notes in the browser's storage. Other browsers download a new file instead.
 - Unsaved changes to password-protected documents are never put in the session. Save those yourself.
 - Files too large to load have [their own way](#huge-files).
 - With the session snapshot turned off in Preferences > Backup, unsaved text isn't kept between
@@ -58,6 +59,19 @@ only the changes, so it stays small however large the file is. It is deleted whe
 - Nothing is recorded with the session snapshot turned off, or with `-nosession`.
 
 `crates/notepadex/src/huge_view/kept.rs` and `crates/nex-core/src/huge/edits.rs` have the details.
+
+### Tabs of the web app
+
+Each browser tab keeps its own documents in the browser's IndexedDB, so tabs don't replace each other's.
+
+- **Reloading a tab** brings back its own documents.
+- **Opening a new tab** brings back the documents of tabs you closed. If you closed several, they all
+  come back in that tab. When two of them had different text for the same file, the second opens as a
+  document without a file.
+- **If a tab disappeared without being closed**, for example after a crash, a new tab brings back its
+  documents once no other NotepadEX tab is open.
+- **In a browser without Web Locks** (Safari before 15.4), NotepadEX can't tell which tabs are open. A new
+  tab then also takes over a tab that stored nothing for ten minutes.
 
 ### Documents closed without saving
 
@@ -83,8 +97,8 @@ stored in the session, saved or closed.
 The texts are encrypted (XChaCha20-Poly1305), as `<text>.sealed` in the session's folder. The keys are
 in the Windows Credential Manager, the macOS Keychain or the Secret Service on Linux; `keys/text-key`
 in the settings folder names the one in use. No key is ever replaced or deleted, and every file names
-its own. The records of [huge files](#huge-files), changed Excel workbooks that are in no file yet (`workbooks`) and the list of channels
-(`channels.sealed`) are encrypted the same way. `crates/notepadex/src/vault.rs` has the details.
+its own. The records of [huge files](#huge-files), changed Excel workbooks that are in no file yet
+(`workbooks`) and the list of channels (`channels.sealed`) are encrypted the same way. `crates/notepadex/src/vault.rs` has the details.
 
 - Text stored by an earlier version stays readable and is encrypted when it is stored again.
 - Without a credential store, or when it doesn't answer within 30 seconds, new text is stored

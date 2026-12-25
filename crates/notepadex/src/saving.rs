@@ -27,13 +27,16 @@ pub use web::*;
 #[cfg(not(target_arch = "wasm32"))]
 pub use desktop::*;
 
-/// The web app hands its files to the browser, which writes them.
+/// The web app hands its files to the browser, which writes them
+/// (`platform/web_fs.rs`).
 #[cfg(target_arch = "wasm32")]
 mod web {
     use crate::app::App;
 
-    pub fn of_tab(_: &App, _: usize) -> bool {
-        false
+    /// Whether the document of tab `index` is being saved.
+    pub fn of_tab(app: &App, index: usize) -> bool {
+        let lineage = app.tabs.get(index).map(|t| t.doc.lineage());
+        lineage.is_some_and(crate::platform::web_fs::is_saving)
     }
     pub fn before_command(_: &mut App, _: i32) {}
     pub fn wait_all(_: &mut App) {}
