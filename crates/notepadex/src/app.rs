@@ -483,6 +483,8 @@ pub struct App {
     pub ask: Option<crate::file_ops::Ask>,
     /// Always on Top, Full Screen, Post-It, Distraction Free.
     pub modes: crate::view_ops::WindowModes,
+    /// View > Zen Mode (crate::zen).
+    pub zen: crate::zen::Zen,
     pub updater: crate::update::Updater,
     /// Run dialog: the commands run before, newest first.
     pub run_history: Vec<String>,
@@ -1088,7 +1090,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::breadcrumbs::TITLE),
         action: Action::Command(crate::breadcrumbs::CMD_BREADCRUMBS),
     });
-    for (id, title) in crate::minimap::MENU {
+    for (id, title) in crate::zen::MENU.into_iter().chain(crate::minimap::MENU) {
         out.push(Entry {
             label: format!("View: {title}"),
             action: Action::Command(id),
@@ -1386,6 +1388,7 @@ impl App {
                 sticky_scroll: true,
                 minimap: true,
                 scroll_marks: true,
+                typewriter: false,
             },
             bar,
             toolbar_style,
@@ -1535,6 +1538,7 @@ impl App {
             special_paste: None,
             ask: None,
             modes: Default::default(),
+            zen: Default::default(),
             updater: Default::default(),
             run_history: Vec::new(),
             plugins_admin: Default::default(),
@@ -2538,6 +2542,20 @@ impl App {
                             self.shortcut_text.get(&id).cloned()
                         });
                     }
+                    if *id == cmd::IDM_VIEW_DISTRACTIONFREE {
+                        // beyond Notepad++: the text alone, and the caret's
+                        // line in the middle
+                        for (id, title) in crate::zen::MENU {
+                            let tick = if self.command_checked(id) { "✔ " } else { "" };
+                            let mut button = egui::Button::new(format!("{tick}{title}"));
+                            if let Some(s) = self.shortcut_text(id) {
+                                button = button.shortcut_text(s);
+                            }
+                            if ui.add(button).clicked() {
+                                *clicked = Some(id);
+                            }
+                        }
+                    }
                     if *id == cmd::IDM_VIEW_WRAP {
                         // beyond Notepad++: the column to wrap at
                         crate::wrap_column::menu(self, ui, clicked);
@@ -3473,6 +3491,7 @@ impl App {
             id if crate::ink::handles(id) => self.ink.sheet.is_some(),
             #[cfg(not(target_arch = "wasm32"))]
             id if crate::note_audio::handles(id) => crate::note_audio::checked(self, id),
+            id if crate::zen::handles(id) => crate::zen::checked(self, id),
             id if crate::minimap::handles(id) => crate::minimap::checked(self, id),
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
@@ -4604,7 +4623,7 @@ impl App {
 
         self.sync_dialog_font(&ctx, rebuild);
         let panel = egui::Frame::new().fill(self.theme.bg);
-        // Post-It and Distraction Free: the text alone
+        // Post-It, Distraction Free and Zen Mode: the text alone
         let bare = self.modes.bare();
         let bar = if bare {
             Rect::NOTHING
@@ -4658,6 +4677,7 @@ impl App {
         part("file_watch", || crate::file_watch::frame(self, &ctx));
         part("switcher", || crate::switcher::frame(self, &ctx));
         self.editor_area(ui, &ctx, &mut commands);
+        crate::zen::frame(self, &ctx);
         // a panel dragged by its caption follows the pointer and docks
         // where it is dropped
         let theme = self.theme;
@@ -5232,6 +5252,9 @@ impl App {
         let map_open = self.panels.visible(crate::panels::Panel::DocumentMap);
         settings.minimap &= !bare && !touch && !(map_open && focused);
         settings.scroll_marks &= !bare;
+        if self.modes.zen {
+            crate::zen::editor_settings(&mut settings);
+        }
         if self.tabs[index].view.compare.is_some() {
             crate::compare::settings(&mut settings);
         }

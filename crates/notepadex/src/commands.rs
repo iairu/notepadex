@@ -502,6 +502,10 @@ impl App {
             self.breadcrumbs.show = !self.breadcrumbs.show;
             return;
         }
+        if crate::zen::handles(id) {
+            crate::zen::run(self, ctx, id);
+            return;
+        }
         if crate::minimap::handles(id) {
             crate::minimap::run(self, id);
             return;

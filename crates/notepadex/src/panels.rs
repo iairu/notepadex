@@ -256,6 +256,13 @@ pub struct Panels {
     pub explorer: crate::explorer::Explorer,
 }
 
+/// The panels that were open, and the ones shown in the docks.
+#[derive(Default)]
+pub struct PutAway {
+    pub open: Vec<Panel>,
+    shown: [[Option<Panel>; 2]; 4],
+}
+
 impl Panels {
     pub fn is_open(&self, p: Panel) -> bool {
         self.open.contains(&p)
@@ -306,6 +313,32 @@ impl Panels {
             if *shown == Some(p) {
                 *shown = None;
             }
+        }
+    }
+
+    /// Closes every panel for a while (crate::zen).
+    pub fn put_away(&mut self) -> PutAway {
+        PutAway {
+            open: std::mem::take(&mut self.open),
+            shown: std::mem::take(&mut self.shown),
+        }
+    }
+
+    /// The panels come back, before those opened meanwhile.
+    pub fn put_back(&mut self, was: PutAway) {
+        let since = std::mem::replace(&mut self.open, was.open);
+        for p in since {
+            if !self.is_open(p) {
+                self.open.push(p);
+            }
+        }
+        for (now, was) in self
+            .shown
+            .iter_mut()
+            .flatten()
+            .zip(was.shown.into_iter().flatten())
+        {
+            *now = now.or(was);
         }
     }
 
