@@ -96,6 +96,8 @@ pub struct State {
     /// Recent Folder as Workspace folders, the most recent first
     /// (crate::file_finder).
     pub folders: Vec<PathBuf>,
+    /// What was picked in the command palette.
+    pub palette: crate::palette_rank::History,
     /// The folder the last Open or Save As dialog ended in.
     last_dir: Option<PathBuf>,
     /// Extensions registered with File Association.
@@ -764,6 +766,9 @@ pub fn history_text(s: &State) -> String {
     for e in &s.registered {
         out += &format!("assoc={e}\n");
     }
+    for line in s.palette.lines() {
+        out += &format!("palette={line}\n");
+    }
     out
 }
 
@@ -782,6 +787,7 @@ pub fn parse_history(text: &str, s: &mut State) {
                 }
             }
             Some(("folder", v)) if !v.is_empty() => s.folders.push(plain(v)),
+            Some(("palette", v)) => s.palette.read(v),
             Some(("assoc", v)) if !v.is_empty() => s.registered.push(v.to_string()),
             _ => {}
         }
@@ -1307,7 +1313,11 @@ mod tests {
 
     #[test]
     fn history_round_trips() {
+        let mut palette = crate::palette_rank::History::default();
+        palette.add("Help: About Zed");
+        palette.add("File: Save As...");
         let s = State {
+            palette,
             last_dir: Some(PathBuf::from("/tmp")),
             recent: vec![PathBuf::from("/a.txt"), PathBuf::from("/b c.txt")],
             registered: vec![".txt".into()],
@@ -1320,6 +1330,7 @@ mod tests {
         assert_eq!(back.recent, s.recent);
         assert_eq!(back.folders, s.folders);
         assert_eq!(back.registered, s.registered);
+        assert_eq!(back.palette, s.palette);
     }
 
     #[test]

@@ -6,8 +6,11 @@
 //! switches between the open documents and finds the files of the
 //! Folder as Workspace folders (Ctrl+P, VS Code's Go to File).
 
+use crate::palette_rank::{self as rank, History};
 use nex_rc::{strip_mnemonic, MenuItem};
 use std::cell::RefCell;
+use std::collections::HashMap;
+use std::ffi::OsStr;
 use std::path::PathBuf;
 
 /// One runnable command: a menu entry with its full menu path.
@@ -143,8 +146,15 @@ pub struct Palette {
     /// The commands that depend on what is installed, saved and open, given
     /// by `crate::palette_live` when the palette opens.
     pub live: Vec<Entry>,
-    /// Most recently used commands first.
-    pub recent: Vec<String>,
+    /// The commands, settings and slash commands picked before.
+    pub history: History,
+    /// The symbols picked before, while the program runs.
+    pub symbol_history: History,
+    /// The full names of the open documents, the one shown now first and
+    /// then the others by when they were shown last.
+    pub documents_shown: Vec<String>,
+    /// The recently closed files, the most recent first.
+    pub recent_files: Vec<PathBuf>,
     /// Scroll the selected row into view.
     pub reveal: bool,
     /// `@` / `#` modes: what the language server found, kept up to date
@@ -170,11 +180,14 @@ pub struct Palette {
     pub recent_folders: Vec<PathBuf>,
     /// The file rows of the last query: matching thousands of paths each
     /// frame would be slow. Keyed by query and `files_generation`.
-    file_rows: RefCell<Option<(String, u64, Vec<Row>)>>,
+    file_rows: RefCell<Option<(String, u64, Vec<(i32, Row)>)>>,
 }
 
 /// Go to File lists at most this many files.
 const MAX_FILE_ROWS: usize = 200;
+
+/// This many recently used commands come first while nothing is typed.
+const MAX_RECENT_COMMANDS: usize = 50;
 
 pub const HELP: &[(&str, &str, &str)] = &[
     ("", "Go to Document or File", "Ctrl+P"),
@@ -344,36 +357,120 @@ impl Fuzzy {
         best
     }
 
-    /// The score of a file, and the chars of its name matched. Matches in
+    /// How good a result named `text` is ([`rank::quality`]), the score
+    /// telling equally good ones apart: add [`points`] to it.
+    fn rank(&mut self, text: &str) -> Option<i32> {
+        let score = self.score(text)?.clamp(-400, 400);
+        Some(points(rank::quality(&self.best, &self.lower, &self.starts)) + score)
+    }
+
+    /// [`Fuzzy::rank`] of a command: by its name, or by its name with the
+    /// menus it is in. The chars of `label` matched are in `best`.
+    fn command(&mut self, label: &str) -> Option<i32> {
+        let whole = self.rank(label)? + points(rank::IN_PATH);
+        let Some(name) = label.rfind(": ").map(|i| i + 2) else {
+            return Some(whole - points(rank::IN_PATH));
+        };
+        let of_label = std::mem::take(&mut self.best);
+        match self.rank(&label[name..]) {
+            Some(rank) if rank >= whole => {
+                let before = label[..name].chars().count();
+                self.best.iter_mut().for_each(|c| *c += before);
+                Some(rank)
+            }
+            _ => {
+                self.best = of_label;
+                Some(whole)
+            }
+        }
+    }
+
+    /// The rank of a file, and the chars of its name matched. Matches in
     /// the file name count most.
     fn file(&mut self, f: &FileEntry) -> Option<i32> {
         if self.misses(&f.rel) {
             return None;
         }
         let name = f.rel.rfind('/').map_or(0, |i| i + 1);
-        if let Some(score) = self.score(&f.rel[name..]) {
-            return Some(score + 10);
+        if let Some(rank) = self.rank(&f.rel[name..]) {
+            return Some(rank);
         }
-        let score = self.score(&f.rel)?;
+        let rank = self.rank(&f.rel)? + points(rank::IN_PATH);
         // matched over the path: mark what fell in the name
         self.best.retain(|&c| c >= f.name_at);
         self.best.iter_mut().for_each(|c| *c -= f.name_at);
-        Some(score)
+        Some(rank)
     }
 }
 
-/// The best `most` files for `q`: the best score first, then the shorter
-/// path, then the path itself (with nothing typed: the first files).
-fn best_files(files: &[FileEntry], q: &str, most: usize) -> Vec<usize> {
+/// Points of [`crate::palette_rank`], next to which the scores of
+/// [`fuzzy`] only tell equals apart.
+fn points(n: i32) -> i32 {
+    n * 1000
+}
+
+/// The rows by rank, those ranked the same in their order.
+fn ranked(mut rows: Vec<(i32, Row)>) -> Vec<Row> {
+    rows.sort_by_key(|(rank, _)| std::cmp::Reverse(*rank));
+    rows.into_iter().map(|(_, row)| row).collect()
+}
+
+/// The files used lately, and how much that counts.
+struct RecentFiles<'a> {
+    points: HashMap<&'a OsStr, i32>,
+    /// The lengths of their paths: most files are told apart by it.
+    lengths: Vec<usize>,
+}
+
+impl<'a> RecentFiles<'a> {
+    fn new(recent: &'a [PathBuf]) -> Self {
+        let mut points = HashMap::new();
+        for (i, path) in recent.iter().enumerate() {
+            points
+                .entry(path.as_os_str())
+                .or_insert_with(|| self::points(rank::used(i, 1)));
+        }
+        let mut lengths: Vec<usize> = points.keys().map(|p| p.len()).collect();
+        lengths.sort_unstable();
+        lengths.dedup();
+        RecentFiles { points, lengths }
+    }
+
+    fn of(&self, f: &FileEntry) -> i32 {
+        let path = f.path.as_os_str();
+        if self.lengths.binary_search(&path.len()).is_err() {
+            return 0;
+        }
+        self.points.get(path).copied().unwrap_or(0)
+    }
+}
+
+/// The best `most` files for `q` with their ranks: the best first, then the
+/// shorter path, then the path itself (with nothing typed: the recent
+/// files, then the first ones).
+fn best_files(
+    files: &[FileEntry],
+    q: &str,
+    recent: &RecentFiles,
+    most: usize,
+) -> Vec<(i32, usize)> {
     if q.is_empty() {
-        return (0..files.len().min(most)).collect();
+        let mut found: Vec<(i32, usize)> = files
+            .iter()
+            .enumerate()
+            .map(|(i, f)| (recent.of(f), i))
+            .filter(|(rank, i)| *rank > 0 || *i < most)
+            .collect();
+        found.sort_by_key(|(rank, i)| (std::cmp::Reverse(*rank), *i));
+        found.truncate(most);
+        return found;
     }
     let best_of = |from: usize, files: &[FileEntry]| {
         let mut fuzzy = Fuzzy::new(q);
         let mut found: Vec<(i32, usize)> = files
             .iter()
             .enumerate()
-            .filter_map(|(i, f)| Some((fuzzy.file(f)?, from + i)))
+            .filter_map(|(i, f)| Some((fuzzy.file(f)? + recent.of(f), from + i)))
             .collect();
         keep_best(&mut found, most, |i| &files[i - from].rel);
         found
@@ -401,10 +498,10 @@ fn best_files(files: &[FileEntry], q: &str, most: usize) -> Vec<usize> {
     #[cfg(target_arch = "wasm32")]
     let mut found = best_of(0, files);
     keep_best(&mut found, most, |i| &files[i].rel);
-    found.into_iter().map(|(_, i)| i).collect()
+    found
 }
 
-/// Leaves the best `most` of `found` (scores and files), in order.
+/// Leaves the best `most` of `found` (ranks and files), in order.
 fn keep_best<'a>(found: &mut Vec<(i32, usize)>, most: usize, rel: impl Fn(usize) -> &'a String) {
     let order = |a: &(i32, usize), b: &(i32, usize)| {
         let (x, y) = (rel(a.1), rel(b.1));
@@ -460,6 +557,8 @@ impl Palette {
         self.selected = 0;
         self.focus = true;
         self.reveal = true;
+        // what is open and recent may have changed
+        *self.file_rows.get_mut() = None;
     }
 
     pub fn close(&mut self) {
@@ -486,12 +585,6 @@ impl Palette {
         self.entries.iter().chain(&self.live)
     }
 
-    pub fn used(&mut self, label: &str) {
-        self.recent.retain(|r| r != label);
-        self.recent.insert(0, label.to_string());
-        self.recent.truncate(50);
-    }
-
     /// Rows for the current input. `documents` are the open documents'
     /// names with their full paths; `shortcut` gives a command's key text.
     pub fn rows(
@@ -510,56 +603,80 @@ impl Palette {
         match self.mode() {
             Mode::Commands => {
                 let q = self.query[1..].trim();
-                let mut rows: Vec<(i32, usize, Row)> = Vec::new();
+                let used = self.history.places();
+                let mut fuzzy = Fuzzy::new(q);
+                // what comes first: the rank, or while nothing is typed the
+                // group (recently used, important, others) and place in it
+                let mut rows: Vec<(i32, usize, usize, Row)> = Vec::new();
                 for (order, e) in self.commands().enumerate() {
-                    if let Some((mut score, matched)) = fuzzy(q, &e.label) {
-                        // "markdown": Language: Markdown goes before the many
-                        // commands of the Markdown: category
-                        let name = e.label.rsplit(": ").next().unwrap_or_default();
-                        if name.eq_ignore_ascii_case(q) {
-                            score += 10;
+                    let Some(mut rank) = fuzzy.command(&e.label) else {
+                        continue;
+                    };
+                    let detail = match &e.action {
+                        Action::Command(id) => shortcut(*id).unwrap_or_default(),
+                        _ => String::new(),
+                    };
+                    let history = used.get(e.label.as_str());
+                    let mut then = order;
+                    if q.is_empty() {
+                        rank = 0;
+                        if let Some((place, _)) =
+                            history.filter(|(place, _)| *place < MAX_RECENT_COMMANDS)
+                        {
+                            (rank, then) = (2, *place);
+                        } else if let Some(place) = rank::important(e) {
+                            (rank, then) = (1, place);
                         }
-                        let recent = self.recent.iter().position(|r| *r == e.label);
-                        // recently used first (in order of use), then by score
-                        let rank = match recent {
-                            Some(r) if q.is_empty() => 1_000_000 - r as i32,
-                            Some(_) => score + 4,
-                            None => score,
+                    } else {
+                        // many settings have the same short name ("Hide"), and
+                        // so have the commands of plugins ("About")
+                        if rank::is_special(e) {
+                            rank = rank.min(points(rank::EXACT_SPECIAL));
+                        }
+                        rank += points(rank::command(e, !detail.is_empty()));
+                        if let Some((place, times)) = history {
+                            rank += points(rank::used(*place, *times));
+                        }
+                    }
+                    rows.push((
+                        rank,
+                        then,
+                        order,
+                        Row {
+                            label: e.label.clone(),
+                            matched: fuzzy.best.clone(),
+                            detail,
+                            action: Some(e.action.clone()),
+                            separator: false,
+                        },
+                    ));
+                }
+                if q.is_empty() {
+                    rows.sort_by_key(|r| (std::cmp::Reverse(r.0), r.1, r.2));
+                } else {
+                    rows.sort_by_key(|r| (std::cmp::Reverse(r.0), r.3.label.len(), r.2));
+                }
+                if q.is_empty() {
+                    // a line above each group, and its name on its first row
+                    let mut above = None;
+                    for (group, _, _, row) in &mut rows {
+                        if above == Some(*group) {
+                            continue;
+                        }
+                        row.separator = above.is_some();
+                        above = Some(*group);
+                        let name = match *group {
+                            2 => "recently used",
+                            1 => "commonly used",
+                            _ => continue,
                         };
-                        rows.push((
-                            rank,
-                            order,
-                            Row {
-                                label: e.label.clone(),
-                                matched,
-                                detail: match &e.action {
-                                    Action::Command(id) => shortcut(*id).unwrap_or_default(),
-                                    _ => String::new(),
-                                },
-                                action: Some(e.action.clone()),
-                                separator: false,
-                            },
-                        ));
+                        row.detail = match row.detail.as_str() {
+                            "" => name.to_string(),
+                            keys => format!("{name}    {keys}"),
+                        };
                     }
                 }
-                rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-                let mut rows: Vec<Row> = rows.into_iter().map(|r| r.2).collect();
-                if q.is_empty() && !self.recent.is_empty() {
-                    let n = self
-                        .commands()
-                        .filter(|e| self.recent.contains(&e.label))
-                        .count();
-                    if let Some(first) = rows.first_mut() {
-                        first.detail = if first.detail.is_empty() {
-                            "recently used".to_string()
-                        } else {
-                            format!("recently used    {}", first.detail)
-                        };
-                    }
-                    if let Some(row) = rows.get_mut(n) {
-                        row.separator = true;
-                    }
-                }
+                let mut rows: Vec<Row> = rows.into_iter().map(|r| r.3).collect();
                 if rows.is_empty() {
                     rows.push(plain("No matching commands".into(), String::new(), None));
                 }
@@ -567,34 +684,49 @@ impl Palette {
             }
             Mode::Documents => {
                 let q = self.query.trim();
-                let mut rows: Vec<(i32, usize, Row)> = Vec::new();
+                let mut fuzzy = Fuzzy::new(q);
+                let mut rows: Vec<(i32, Row)> = Vec::new();
                 for (i, (name, path)) in documents.iter().enumerate() {
-                    if let Some((score, matched)) = fuzzy(q, name) {
-                        rows.push((
-                            score,
-                            i,
-                            Row {
-                                label: name.clone(),
-                                matched,
-                                detail: if path == name {
-                                    String::new()
-                                } else {
-                                    path.clone()
-                                },
-                                action: Some(Action::Document(i)),
-                                separator: false,
+                    let Some(rank) = fuzzy.rank(name) else {
+                        continue;
+                    };
+                    let shown = self.documents_shown.iter().position(|d| d == path);
+                    let history = match (shown, q.is_empty()) {
+                        // the one shown now is where one goes last
+                        (Some(0), true) => -1,
+                        (Some(0), false) | (None, _) => 0,
+                        (Some(n), true) => (1000 - n as i32).max(1),
+                        (Some(n), false) => points(rank::used(n - 1, 1)),
+                    };
+                    rows.push((
+                        rank + history + points(rank::OPEN),
+                        Row {
+                            label: name.clone(),
+                            matched: fuzzy.best.clone(),
+                            detail: if path == name {
+                                String::new()
+                            } else {
+                                path.clone()
                             },
-                        ));
-                    }
+                            action: Some(Action::Document(i)),
+                            separator: false,
+                        },
+                    ));
                 }
-                rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-                let mut rows: Vec<Row> = rows.into_iter().map(|r| r.2).collect();
                 let open: Vec<&str> = documents.iter().map(|(_, p)| p.as_str()).collect();
                 let mut files = self.file_rows(q, &open);
-                if let Some(first) = files.first_mut() {
-                    first.separator = !rows.is_empty();
-                }
-                rows.extend(files);
+                let mut rows = if q.is_empty() {
+                    // the open documents, a line, and the files
+                    if let Some((_, first)) = files.first_mut() {
+                        first.separator = !rows.is_empty();
+                    }
+                    let mut rows = ranked(rows);
+                    rows.extend(files.into_iter().map(|(_, row)| row));
+                    rows
+                } else {
+                    rows.extend(files);
+                    ranked(rows)
+                };
                 if self.files.is_none() && self.scanning {
                     let mut row = plain("Looking for files…".into(), String::new(), None);
                     row.separator = !rows.is_empty();
@@ -620,21 +752,23 @@ impl Palette {
             }
             Mode::RecentFolders => {
                 let q = self.query[1..].trim();
-                let mut rows: Vec<(i32, usize, Row)> = Vec::new();
+                let mut fuzzy = Fuzzy::new(q);
+                let mut rows: Vec<(i32, Row)> = Vec::new();
                 for (i, dir) in self.recent_folders.iter().enumerate() {
                     let name = dir
                         .file_name()
                         .map(|n| n.to_string_lossy().into_owned())
                         .unwrap_or_else(|| dir.display().to_string());
                     let full = dir.display().to_string();
-                    let found = fuzzy(q, &name)
-                        .map(|(s, m)| (s + 10, m))
-                        .or_else(|| fuzzy(q, &full).map(|(s, _)| (s, Vec::new())));
-                    if let Some((score, matched)) = found {
-                        let score = if q.is_empty() { 0 } else { score };
+                    let found = match fuzzy.rank(&name) {
+                        Some(rank) => Some((rank, fuzzy.best.clone())),
+                        None => fuzzy
+                            .rank(&full)
+                            .map(|rank| (rank + points(rank::IN_PATH), Vec::new())),
+                    };
+                    if let Some((rank, matched)) = found {
                         rows.push((
-                            score,
-                            i,
+                            rank + points(rank::used(i, 1)),
                             Row {
                                 label: name,
                                 matched,
@@ -645,8 +779,7 @@ impl Palette {
                         ));
                     }
                 }
-                rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-                let mut rows: Vec<Row> = rows.into_iter().map(|r| r.2).collect();
+                let mut rows = ranked(rows);
                 if rows.is_empty() {
                     let text = if self.recent_folders.is_empty() {
                         "No recent folders: File > Open Folder as Workspace... adds them"
@@ -682,16 +815,28 @@ impl Palette {
                 let q = self.query[1..].trim();
                 // the server already matched project symbols; the document's
                 // are matched here and keep their order when nothing is typed
-                let mut rows: Vec<(i32, usize, Row)> = Vec::new();
+                let used = self.symbol_history.places();
+                let mut fuzzy = Fuzzy::new(q);
+                let mut rows: Vec<(i32, Row)> = Vec::new();
                 for (i, s) in symbols.iter().enumerate() {
-                    let found = fuzzy(q, &s.label).or_else(|| {
-                        (self.mode() == Mode::WorkspaceSymbols).then(|| (0, Vec::new()))
-                    });
-                    if let Some((score, matched)) = found {
-                        let score = if q.is_empty() { 0 } else { score };
+                    let name = s.label.trim_start();
+                    let indent = s.label.chars().count() - name.chars().count();
+                    let found = match fuzzy.rank(name) {
+                        Some(rank) => {
+                            let matched = fuzzy.best.iter().map(|c| c + indent).collect();
+                            Some((rank, matched))
+                        }
+                        None => (self.mode() == Mode::WorkspaceSymbols).then(|| (0, Vec::new())),
+                    };
+                    if let Some((mut rank, matched)) = found {
+                        if !q.is_empty() {
+                            rank += points(rank::symbol(&s.label, &s.detail));
+                            if let Some((place, times)) = used.get(name) {
+                                rank += points(rank::used(*place, *times));
+                            }
+                        }
                         rows.push((
-                            score,
-                            i,
+                            rank,
                             Row {
                                 label: s.label.clone(),
                                 matched,
@@ -702,8 +847,7 @@ impl Palette {
                         ));
                     }
                 }
-                rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-                let mut rows: Vec<Row> = rows.into_iter().map(|r| r.2).collect();
+                let mut rows = ranked(rows);
                 if rows.is_empty() {
                     let text = if self.mode() == Mode::WorkspaceSymbols && q.is_empty() {
                         "Type a symbol name to search the project"
@@ -732,9 +876,9 @@ impl Palette {
     }
 
     /// Go to File: the workspace's files matching `q` (a file name or a
-    /// path), best first, leaving out the open documents (`open`: their
+    /// path) with their ranks, best first, leaving out the open documents (`open`: their
     /// full paths). Matches in the file name count most.
-    fn file_rows(&self, q: &str, open: &[&str]) -> Vec<Row> {
+    fn file_rows(&self, q: &str, open: &[&str]) -> Vec<(i32, Row)> {
         let Some(files) = &self.files else {
             return Vec::new();
         };
@@ -744,20 +888,22 @@ impl Palette {
             }
         }
         let mut fuzzy = Fuzzy::new(q);
-        let rows: Vec<Row> = best_files(files, q, MAX_FILE_ROWS + open.len())
+        let recent = RecentFiles::new(&self.recent_files);
+        let rows: Vec<(i32, Row)> = best_files(files, q, &recent, MAX_FILE_ROWS + open.len())
             .into_iter()
-            .map(|i| &files[i])
-            .filter(|f| !open.contains(&f.path.display().to_string().as_str()))
+            .map(|(rank, i)| (rank, &files[i]))
+            .filter(|(_, f)| !open.contains(&f.path.display().to_string().as_str()))
             .take(MAX_FILE_ROWS)
-            .map(|f| {
+            .map(|(rank, f)| {
                 fuzzy.file(f);
-                Row {
+                let row = Row {
                     label: f.rel.chars().skip(f.name_at).collect(),
                     matched: fuzzy.best.clone(),
                     detail: f.rel.chars().take(f.name_at.saturating_sub(1)).collect(),
                     action: Some(Action::File(f.path.clone())),
                     separator: false,
-                }
+                };
+                (rank, row)
             })
             .collect();
         *self.file_rows.borrow_mut() = Some((q.to_string(), self.files_generation, rows.clone()));
@@ -829,16 +975,23 @@ impl Palette {
                 return rows;
             }
         }
-        let mut rows: Vec<(i32, usize, Row)> = Vec::new();
+        let used = self.history.places();
+        let mut fuzzy = Fuzzy::new(name);
+        let mut rows: Vec<(i32, Row)> = Vec::new();
         for (i, c) in self.slash.iter().enumerate() {
             let label = format!("/{}", c.name);
-            if let Some((score, matched)) = fuzzy(name, &c.name) {
+            if let Some(mut rank) = fuzzy.rank(&c.name) {
+                if let Some((place, times)) = used.get(label.as_str()) {
+                    rank += match name.is_empty() {
+                        true => (History::MOST - place) as i32,
+                        false => points(rank::used(*place, *times)),
+                    };
+                }
                 rows.push((
-                    score,
-                    i,
+                    rank,
                     Row {
                         // the label has a leading slash
-                        matched: matched.into_iter().map(|m| m + 1).collect(),
+                        matched: fuzzy.best.iter().map(|m| m + 1).collect(),
                         label,
                         detail: if c.description.is_empty() {
                             c.extension.clone()
@@ -858,8 +1011,7 @@ impl Palette {
                 ));
             }
         }
-        rows.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-        let mut rows: Vec<Row> = rows.into_iter().map(|r| r.2).collect();
+        let mut rows = ranked(rows);
         if rows.is_empty() {
             rows.push(plain(
                 "No matching slash commands".into(),
@@ -895,7 +1047,8 @@ impl Palette {
     }
 
     /// `!` mode, as Zed's task modal lists them: the tasks run lately
-    /// first (marked ↻), a line, then the others; what was typed can run
+    /// first (marked ↻), a line, then the others, and by rank once something
+    /// is typed; what was typed can run
     /// as a one-off command, the last row (the only one when no task
     /// matches it, so that Enter runs it).
     fn task_rows(&self) -> Vec<Row> {
@@ -910,36 +1063,32 @@ impl Palette {
         let Some(tasks) = &self.tasks else {
             return vec![plain("Looking for tasks…".into())];
         };
-        let mut rows: Vec<(bool, i32, usize, Row)> = Vec::new();
+        let mut fuzzy = Fuzzy::new(q);
+        let mut rows: Vec<(i32, Row)> = Vec::new();
         for (i, t) in tasks.iter().enumerate() {
-            if let Some((score, matched)) = fuzzy(q, &t.label) {
+            if let Some(mut rank) = fuzzy.rank(&t.label) {
                 let recent = i < self.tasks_recent;
-                let score = if q.is_empty() { 0 } else { score };
+                if recent && !q.is_empty() {
+                    rank += points(rank::used(i, 1));
+                }
                 rows.push((
-                    recent,
-                    score,
-                    i,
+                    rank,
                     Row {
                         label: t.label.clone(),
-                        matched,
+                        matched: fuzzy.best.clone(),
                         detail: if recent {
                             format!("↻ {}", t.detail)
                         } else {
                             t.detail.clone()
                         },
                         action: Some(Action::Task(i)),
-                        separator: false,
+                        // (nothing typed: the recent ones, a line, the others)
+                        separator: q.is_empty() && i > 0 && i == self.tasks_recent,
                     },
                 ));
             }
         }
-        rows.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.cmp(&a.1)).then(a.2.cmp(&b.2)));
-        if let Some(first_other) = rows.iter().position(|r| !r.0) {
-            if first_other > 0 {
-                rows[first_other].3.separator = true;
-            }
-        }
-        let mut rows: Vec<Row> = rows.into_iter().map(|r| r.3).collect();
+        let mut rows = ranked(rows);
         if !q.is_empty() {
             let one_off = Row {
                 label: q.to_string(),
@@ -976,20 +1125,25 @@ mod tests {
                 FileEntry::new(PathBuf::from(&rel), rel)
             })
             .collect();
+        let used = [files[29_000].path.clone(), files[7].path.clone()];
+        let recent = RecentFiles::new(&used);
         for q in ["net", "d9 file", "file_123", "é"] {
+            let mut fuzzy = Fuzzy::new(q);
             let mut all: Vec<(i32, usize)> = files
                 .iter()
                 .enumerate()
-                .filter_map(|(i, f)| {
-                    let name = fuzzy(q, &f.rel[f.name_at..]).map(|(s, _)| s + 10);
-                    Some((name.or_else(|| Some(fuzzy(q, &f.rel)?.0))?, i))
-                })
+                .filter_map(|(i, f)| Some((fuzzy.file(f)? + recent.of(f), i)))
                 .collect();
             all.sort_by_key(|(s, i)| (-s, files[*i].rel.len(), &files[*i].rel));
-            let expected: Vec<usize> = all.iter().take(200).map(|f| f.1).collect();
-            assert_eq!(best_files(&files, q, 200), expected, "{q}");
+            all.truncate(200);
+            assert_eq!(best_files(&files, q, &recent, 200), all, "{q}");
         }
-        assert_eq!(best_files(&files, "", 3), [0, 1, 2]);
+        // nothing typed: the recent files, then the first ones
+        let first: Vec<usize> = best_files(&files, "", &recent, 4)
+            .into_iter()
+            .map(|(_, i)| i)
+            .collect();
+        assert_eq!(first, [29_000, 7, 0, 1]);
     }
 
     fn palette() -> Palette {
@@ -1224,12 +1378,149 @@ mod tests {
         let rows = p.rows(&docs, 10, &none);
         assert_eq!(rows[0].label, "File: Save As...");
         // recently used commands come first when nothing is typed
-        p.used("Help: About Notepad++");
+        p.history.add("Help: About Notepad++");
         p.query = ">".into();
         let rows = p.rows(&docs, 10, &none);
         assert_eq!(rows[0].label, "Help: About Notepad++");
         assert!(rows[1].separator);
         p.query = ">zzzzqq".into();
         assert_eq!(p.rows(&docs, 10, &none)[0].action, None);
+    }
+    fn labels(p: &Palette, docs: &[(String, String)]) -> Vec<String> {
+        let rows = p.rows(docs, 1, &|_| None);
+        rows.into_iter().map(|r| r.label).collect()
+    }
+
+    /// The good matches first, the important ones before the others, and
+    /// never a setting or a context menu before the command itself.
+    #[test]
+    fn commands_by_importance() {
+        let mut p = palette();
+        for (q, first) in [
+            ("save", "File: Save"),
+            ("sa", "File: Save"),
+            ("open", "File: Open..."),
+            ("new", "File: New"),
+            ("find", "Search: Find..."),
+            ("replace", "Search: Replace..."),
+            ("find in", "Search: Find in Files..."),
+            ("close", "File: Close"),
+            ("word wrap", "View: Word wrap"),
+            ("wrap", "View: Word wrap"),
+            ("pref", "Settings: Preferences..."),
+            ("copy", "Edit: Copy"),
+            ("undo", "Edit: Undo"),
+            ("print", "File: Print..."),
+            ("file save", "File: Save"),
+            ("zoom in", "View: Zoom: Zoom In (Ctrl+Mouse Wheel Up)"),
+            ("about", "Help: About NotepadEX"),
+            ("format", "Edit: Format Document"),
+            ("json", "Language: JSON"),
+        ] {
+            p.query = format!(">{q}");
+            let rows = labels(&p, &[]);
+            assert_eq!(rows[0], first, "{q}: {:?}", &rows[..rows.len().min(8)]);
+        }
+        // nothing typed: the important ones, a line, then the menus
+        p.query = ">".into();
+        let rows = p.rows(&[], 1, &|_| None);
+        for (row, id) in rows.iter().zip(rank::IMPORTANT) {
+            assert_eq!(row.action, Some(Action::Command(*id)));
+        }
+        assert_eq!(rows[0].detail, "commonly used");
+        assert!(rows[rank::IMPORTANT.len()].separator);
+        assert_eq!(rows.iter().filter(|r| r.separator).count(), 1);
+    }
+
+    #[test]
+    fn commands_by_history() {
+        let mut p = palette();
+        p.query = ">sa".into();
+        p.history.add("File: Save All");
+        assert_eq!(labels(&p, &[])[0], "File: Save All");
+        // a poor match stays behind however often it was used
+        let poor = "Settings: Style Configurator...";
+        (0..9).for_each(|_| p.history.add(poor));
+        p.query = ">sor".into();
+        let rows = labels(&p, &[]);
+        let place = |l: &str| rows.iter().position(|r| r.contains(l)).unwrap();
+        assert!(place("Sort Lines") < place(poor), "{:?}", &rows[..5]);
+        // and the whole name typed is meant
+        (0..9).for_each(|_| p.history.add("File: Save As..."));
+        p.query = ">save".into();
+        assert_eq!(labels(&p, &[])[..2], ["File: Save", "File: Save As..."]);
+        // nothing typed: the latest first
+        p.query = ">".into();
+        let rows = labels(&p, &[]);
+        assert_eq!(rows[..3], ["File: Save As...", poor, "File: Save All"]);
+    }
+
+    #[test]
+    fn documents_and_files_by_history() {
+        let doc = |n: &str| (n.to_string(), format!("/p/{n}"));
+        let docs = [doc("a.rs"), doc("my_animation.rs"), doc("b.rs")];
+        let mut p = Palette::default();
+        p.documents_shown = vec!["/p/a.rs".into(), "/p/b.rs".into()];
+        p.files = Some(
+            ["domain.rs", "main.rs", "src/main.rs", "z/main.rs"]
+                .iter()
+                .map(|r| FileEntry::new(PathBuf::from("/p").join(r), r.to_string()))
+                .collect(),
+        );
+        p.recent_files = vec![PathBuf::from("/p/z/main.rs")];
+        // the document shown before, those not shown yet, the one shown now;
+        // then the files, the recent one first
+        p.show("");
+        let rows = labels(&p, &docs);
+        assert_eq!(rows[..4], ["b.rs", "my_animation.rs", "a.rs", "main.rs"]);
+        let file = |i: usize| p.rows(&docs, 1, &|_| None)[i].action.clone();
+        assert_eq!(file(3), Some(Action::File("/p/z/main.rs".into())));
+        // typed: a file with the name before a document with its letters
+        p.query = "main".into();
+        let file = |i: usize| p.rows(&docs, 1, &|_| None)[i].action.clone();
+        assert_eq!(file(0), Some(Action::File("/p/z/main.rs".into())));
+        assert_eq!(file(1), Some(Action::File("/p/main.rs".into())));
+        let rows = labels(&p, &docs);
+        assert_eq!(rows[3..], ["domain.rs", "my_animation.rs"]);
+    }
+
+    #[test]
+    fn other_modes_by_history() {
+        let entry = |label: &str, detail: &str| SymbolEntry {
+            label: label.into(),
+            detail: detail.into(),
+        };
+        let mut p = Palette::default();
+        p.symbols = Some(vec![
+            entry("  load_all", "variable"),
+            entry("load_file", "function"),
+            entry("Loader", "struct"),
+            entry("reload", "function"),
+        ]);
+        p.query = "@".into();
+        assert_eq!(labels(&p, &[])[0], "  load_all"); // the outline's order
+        p.query = "@load".into();
+        let rows = labels(&p, &[]);
+        assert_eq!(rows, ["load_file", "  load_all", "Loader", "reload"]);
+        p.symbol_history.add("load_all");
+        assert_eq!(labels(&p, &[])[0], "  load_all");
+
+        p.tasks = Some(vec![entry("run ubuntu", ""), entry("build", "")]);
+        p.tasks_recent = 1;
+        p.query = "!bu".into();
+        assert_eq!(labels(&p, &[])[..2], ["build", "run ubuntu"]);
+
+        let slash = |name: &str| SlashEntry {
+            name: name.into(),
+            description: String::new(),
+            requires_argument: false,
+            extension: "X".into(),
+        };
+        p.slash = vec![slash("date"), slash("docs")];
+        p.history.add("/docs");
+        for q in ["/", "/d"] {
+            p.query = q.into();
+            assert_eq!(labels(&p, &[]), ["/docs", "/date"]);
+        }
     }
 }
