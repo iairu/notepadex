@@ -55,6 +55,8 @@ pub struct Watch {
 enum Ask {
     /// Modified by another program: reload?
     Reload(u64),
+    /// File > Reload from Disk: lose the changes?
+    Discard(u64),
     /// Deleted: keep it in the editor?
     Keep(u64),
 }
@@ -62,7 +64,7 @@ enum Ask {
 impl Ask {
     fn tab(self) -> u64 {
         match self {
-            Ask::Reload(id) | Ask::Keep(id) => id,
+            Ask::Reload(id) | Ask::Discard(id) | Ask::Keep(id) => id,
         }
     }
 }
@@ -246,6 +248,20 @@ fn compare(watch: &mut Watch, tab: u64, path: &std::path::Path, now: Stamp) -> C
             }
             Change::None
         }
+    }
+}
+
+/// File > Reload from Disk: asks first when changes would be lost.
+pub fn reload_asked(app: &mut App, index: usize) {
+    let tab = &app.tabs[index];
+    if tab.doc.path.is_none() {
+        return;
+    }
+    if tab.doc.is_dirty() {
+        app.watch.asking = Some(Ask::Discard(tab.id));
+    } else if !reload(app, index, false) {
+        app.dialogs
+            .message("Reload failed", "The file could not be read.");
     }
 }
 
@@ -525,6 +541,13 @@ fn ask(app: &mut App, ctx: &egui::Context) {
                 crate::remote::shown(&path)
             ),
         ),
+        Ask::Discard(_) => (
+            "Reload",
+            format!(
+                "\"{}\"\n\nAre you sure you want to reload the current file and lose the changes made in NotepadEX?",
+                crate::remote::shown(&path)
+            ),
+        ),
         Ask::Keep(_) => (
             "Keep non existing file",
             format!(
@@ -554,8 +577,10 @@ fn ask(app: &mut App, ctx: &egui::Context) {
     };
     app.watch.asking = None;
     match (asking, yes) {
-        (Ask::Reload(_), true) => {
-            let go_to_end = detection(app).is_some_and(|d| d.go_to_end);
+        (Ask::Discard(_), false) => {}
+        (Ask::Reload(_) | Ask::Discard(_), true) => {
+            let follows = matches!(asking, Ask::Reload(_));
+            let go_to_end = follows && detection(app).is_some_and(|d| d.go_to_end);
             if !reload(app, index, go_to_end) {
                 app.notify(
                     ctx,

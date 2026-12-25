@@ -829,6 +829,11 @@ impl ViewState {
                 *h = true;
             }
         }
+        // the lines around the hidden ones were deleted: one stays, or there
+        // would be nothing to click on
+        if !hidden.is_empty() && hidden.iter().all(|h| *h) {
+            hidden[0] = false;
+        }
         hidden
     }
 

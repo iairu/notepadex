@@ -83,7 +83,7 @@ fn sample() -> Ui {
     ui
 }
 
-fn buttons(ui: &Ui) -> Vec<Seen> {
+pub fn buttons(ui: &Ui) -> Vec<Seen> {
     ui.seen()
         .into_iter()
         .filter(|s| s.role == Role::Button)
@@ -91,7 +91,7 @@ fn buttons(ui: &Ui) -> Vec<Seen> {
 }
 
 /// The buttons on the screen that are not in `before`.
-fn new_buttons(ui: &Ui, before: &[Seen]) -> Vec<Seen> {
+pub fn new_buttons(ui: &Ui, before: &[Seen]) -> Vec<Seen> {
     buttons(ui)
         .into_iter()
         .filter(|b| {

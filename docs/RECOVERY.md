@@ -1,6 +1,7 @@
 # Crashes, power cuts and full disks
 
-What NotepadEX does so that no text is lost, and what it can't do.
+What NotepadEX does so that no text is lost, and what it can't do. A [robot](ROBOT.md) tests it: it uses
+NotepadEX at random, kills it and looks for lost text.
 
 ## Saving a file
 
