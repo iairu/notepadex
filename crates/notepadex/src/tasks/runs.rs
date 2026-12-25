@@ -36,6 +36,13 @@ pub struct Runs {
     last_id: u64,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+impl Runs {
+    pub fn busy(&self) -> bool {
+        !self.runs.is_empty()
+    }
+}
+
 /// The jobs of `task`: it and what it depends on among `others`, each
 /// once. `one_at_a_time`: no two together, whatever they say.
 pub fn plan(task: &Resolved, others: &[Resolved], one_at_a_time: bool) -> Result<Vec<Job>, String> {
@@ -212,7 +219,10 @@ pub fn advance(app: &mut App, ctx: &egui::Context, ended: Vec<Ended>) {
     let mut runs = std::mem::take(&mut app.tasks.runs.runs);
     for (id, label, code) in ended {
         #[cfg(not(target_arch = "wasm32"))]
-        crate::build_errors::ended(app, id);
+        {
+            crate::build_errors::ended(app, id);
+            crate::profiler::ended(app, ctx, id);
+        }
         // one that another waits for only says so when it fails
         let mut quiet = false;
         for run in &mut runs {

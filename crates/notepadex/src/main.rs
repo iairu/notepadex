@@ -190,6 +190,7 @@ mod print_pdf;
 mod print_ui;
 #[cfg(windows)]
 mod print_win;
+mod profiler;
 mod profiles;
 mod publish;
 #[cfg(not(target_arch = "wasm32"))]

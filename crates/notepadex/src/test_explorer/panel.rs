@@ -197,6 +197,7 @@ fn summary(app: &App, ui: &mut Ui) {
                 Mode::Run => "Running",
                 Mode::Cover => "Running with coverage:",
                 Mode::Debug => "Starting the debugger for",
+                Mode::Profile => "Profiling",
             };
             ui.label(format!("{what} {}", r.name));
         } else if t.searching.is_some() {
@@ -442,6 +443,7 @@ fn row_menu(app: &App, ui: &mut Ui, n: &Node, acts: &mut Vec<Act>) {
     let doc = n.id.as_ref().is_some_and(|i| i.container == "doc");
     let debugs = app.tests.projects[n.project].framework.debugs()
         && n.id.as_ref().is_some_and(|i| debugged(&i.container));
+    let profiles = app.tests.projects[n.project].framework.profiles();
     let entries = [
         (format!("Run {what}"), Mode::Run, free),
         (
@@ -453,6 +455,11 @@ fn row_menu(app: &App, ui: &mut Ui, n: &Node, acts: &mut Vec<Act>) {
             "Debug Test".to_string(),
             Mode::Debug,
             free && n.test && debugs,
+        ),
+        (
+            format!("Profile {what}"),
+            Mode::Profile,
+            free && !doc && profiles,
         ),
     ];
     for (label, mode, on) in entries {
@@ -713,7 +720,7 @@ fn shown_path(app: &App, path: &Path) -> String {
 }
 
 /// Shows a line of a file in the editor.
-fn open(app: &mut App, path: &Path, line: usize) {
+pub fn open(app: &mut App, path: &Path, line: usize) {
     match app
         .tabs
         .iter()

@@ -104,6 +104,7 @@ mod note_links;
 mod notes_media;
 mod pdf;
 mod plugin_popups;
+mod profiler;
 mod project;
 mod python_env;
 mod raster;

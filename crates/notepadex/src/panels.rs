@@ -47,6 +47,8 @@ pub enum Panel {
     Semantic,
     /// Beyond Notepad++: Run > Tests > Test Explorer.
     Tests,
+    /// Beyond Notepad++: Run > Profiler (crate::profiler).
+    Profiler,
     /// Beyond Notepad++: NPP Plug-Ins > Lua Scripts > Show Script Console.
     ScriptConsole,
     /// Beyond Notepad++: the calls or types around a symbol
@@ -96,6 +98,7 @@ impl Panel {
             Panel::Database => crate::database::TITLE,
             Panel::Semantic => crate::semantic::TITLE,
             Panel::Tests => crate::test_explorer::TITLE,
+            Panel::Profiler => crate::profiler::TITLE,
             Panel::ScriptConsole => crate::scripts::TITLE,
             Panel::Hierarchy => "Hierarchy",
             Panel::Http => crate::http_client::PANEL_TITLE,
@@ -129,6 +132,7 @@ impl Panel {
             Panel::Database => crate::database::CMD_DATABASE,
             Panel::Semantic => crate::semantic::CMD_SEMANTIC,
             Panel::Tests => crate::test_explorer::CMD_TEST_EXPLORER,
+            Panel::Profiler => crate::profiler::CMD_PANEL,
             Panel::ScriptConsole => crate::scripts::CMD_CONSOLE,
             Panel::Hierarchy => crate::lsp::CMD_LSP_HIERARCHY,
             Panel::Http => crate::http_client::CMD_PANEL,
@@ -165,6 +169,7 @@ impl Panel {
             Panel::Database,
             Panel::Semantic,
             Panel::Tests,
+            Panel::Profiler,
             Panel::ScriptConsole,
             Panel::Hierarchy,
             Panel::Http,
@@ -203,7 +208,7 @@ impl Panel {
             Place::Left
         } else if matches!(
             self,
-            Panel::TableView | Panel::Database | Panel::ScriptConsole
+            Panel::TableView | Panel::Database | Panel::ScriptConsole | Panel::Profiler
         ) {
             // wide rather than tall
             Place::Bottom
@@ -587,7 +592,7 @@ impl App {
                 (_, Panel::Npp(_)) => self.npp.docking.size(side.index()),
                 (Place::Top | Place::Bottom, Panel::TableView | Panel::Http | Panel::Help) => 280.0,
                 (_, Panel::TableView) => 420.0,
-                (Place::Top | Place::Bottom, Panel::Database) => 320.0,
+                (Place::Top | Place::Bottom, Panel::Database | Panel::Profiler) => 320.0,
                 (_, Panel::Database) => 460.0,
                 (Place::Top | Place::Bottom, _) => 200.0,
                 (_, Panel::DocumentMap) => 140.0,
@@ -747,6 +752,7 @@ impl App {
                 Panel::Database => crate::database::panel_ui(self, ui),
                 Panel::Semantic => crate::semantic::panel_ui(self, ui),
                 Panel::Tests => crate::test_explorer::panel_ui(self, ui),
+                Panel::Profiler => crate::profiler::panel_ui(self, ui),
                 Panel::ScriptConsole => crate::scripts::panel_ui(self, ui),
                 Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
                 Panel::Http => crate::http_panel::panel_ui(self, ui),

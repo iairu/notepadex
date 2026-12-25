@@ -296,6 +296,10 @@ impl App {
             crate::test_explorer::run(self, ctx, id);
             return;
         }
+        if crate::profiler::handles(id) {
+            crate::profiler::run(self, ctx, id);
+            return;
+        }
         if crate::repl::handles(id) {
             crate::repl::run(self, ctx, id);
             return;

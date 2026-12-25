@@ -500,6 +500,16 @@ impl Session {
         }
     }
 
+    /// The process that runs in it, when it is on this computer.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn process_id(&self) -> Option<u32> {
+        match &self.run {
+            Run::Here(p) => p.child.process_id(),
+            #[allow(unreachable_patterns)]
+            _ => None,
+        }
+    }
+
     pub fn kill(&mut self) {
         #[cfg(not(target_arch = "wasm32"))]
         if let Run::Here(p) = &mut self.run {
