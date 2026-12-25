@@ -5,6 +5,8 @@ uses that, kills it, and looks whether everything is still there.
 
     python installer/test/real_app.py --old <package> --new <package> [--dmg <the new .dmg>]
 
+Without --old it installs the new version itself, and tries the rest.
+
 The packages are .msi on Windows, .zip on macOS and .tar.gz on Linux (which
 needs a display: xvfb-run). It drives the released program as it is, through
 its own MCP server (docs/MCP.md). It does not press keys or the mouse; the
@@ -403,8 +405,9 @@ def try_it(app: App, args: argparse.Namespace, tmp: Path) -> None:
     letter = tmp / "letter.txt"
     letter.write_bytes(SAVED.encode())
 
-    print("== the version before ==")
-    system.install(args.old)
+    first = args.old or args.new
+    print(f"== {first.name} ==")
+    system.install(first)
     app.write_settings()
     old = app.start(letter)
     check(app.texts().get("letter.txt") == (SAVED, False), "it opens a file")
@@ -412,10 +415,15 @@ def try_it(app: App, args: argparse.Namespace, tmp: Path) -> None:
     app.tool("new_document", text=UNSAVED)
     unsaved = next(name for name, (text, _) in app.texts().items() if text == UNSAVED)
 
-    print("== it updates itself ==")
-    update(app, args.new, args.version)
+    if args.old:
+        print("== it updates itself ==")
+        update(app, args.new, args.version)
+    else:
+        print("== starting it again ==")
+        app.quit()
+        old = None
     new = app.start()
-    check(new == args.version != old, f"NotepadEX {old} became {new}")
+    check(new == args.version != old, f"NotepadEX {old} became {new}" if old else f"it is NotepadEX {new}")
     changed = SAVED.replace("line\n", "line\nA new line\n", 1)
     now = app.texts()
     check(now.get("letter.txt") == (changed, True), "the unsaved change is still there")
@@ -524,7 +532,7 @@ def give_up_after(seconds: float, app: App) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Tries the packages of a release.")
-    parser.add_argument("--old", type=Path, required=True, help="the package of the release before")
+    parser.add_argument("--old", type=Path, help="the package of the release before")
     parser.add_argument("--new", type=Path, required=True, help="the package to try")
     parser.add_argument("--dmg", type=Path, help="macOS: the .dmg to try")
     parser.add_argument("--version", help="of the new package (otherwise Cargo.toml's)")

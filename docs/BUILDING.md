@@ -49,7 +49,7 @@ After each step every document must be there, unsaved text included, and saved f
 
 - **Windows:** in the installer job of [ci.yml](../.github/workflows/ci.yml), with the `.msi`, when `develop` goes into `main`. A failure stops the release.
 - **macOS:** in [macos.yml](../.github/workflows/macos.yml), after a release is out. A failure keeps back only the macOS packages.
-- **Published releases:** [real-app.yml](../.github/workflows/real-app.yml), started by hand, tries an update between two of them on Windows or macOS in a few minutes.
+- **Published releases:** [real-app.yml](../.github/workflows/real-app.yml), started by hand, tries an update between two of them on Windows or macOS in a few minutes. With the number of a NotepadEX run it takes the Windows installer that was built there.
 
 A picture of the program is in the run's artifacts `installer-test-...` and `real-app-macos`. After a failure, so are one of the screen, the logs and the settings folder.
 
