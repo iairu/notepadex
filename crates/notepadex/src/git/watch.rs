@@ -235,7 +235,7 @@ fn git_dirs(root: &Path) -> Vec<PathBuf> {
     let named = |from: &Path, file: &str, prefix: &str| {
         let text = std::fs::read_to_string(from.join(file)).ok()?;
         let dir = from.join(text.trim().strip_prefix(prefix)?.trim());
-        std::fs::canonicalize(dir).ok()
+        nex_core::fs::canonicalize(&dir).ok()
     };
     if !root.join(".git").is_file() {
         return Vec::new();
@@ -286,7 +286,7 @@ impl Watch {
     pub fn new(root: &Path, ctx: &egui::Context) -> Watch {
         let dirty: Arc<Mutex<Dirty>> = Arc::default();
         let mut folders = Vec::new();
-        let home = std::env::home_dir().and_then(|h| std::fs::canonicalize(h).ok());
+        let home = std::env::home_dir().and_then(|h| nex_core::fs::canonicalize(&h).ok());
         if watchable(root, home.as_deref()) {
             // the files of a `.git` elsewhere: its own, then the shared ones
             let others = git_dirs(root).into_iter().enumerate();
