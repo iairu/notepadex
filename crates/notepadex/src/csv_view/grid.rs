@@ -471,6 +471,32 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+/// About how many bytes [`free`] would give back of tab `id`.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn weight(app: &App, id: u64) -> usize {
+    /// What a cell takes besides its text: its place, its value.
+    const CELL: usize = 48;
+    let current = Some(&app.table_view).filter(|tv| tv.tab == Some(id));
+    let cache = current
+        .or_else(|| app.tables.others.get(&id))
+        .and_then(|tv| tv.cache.as_ref());
+    cache.map_or(0, |c| c.parsed.len + c.records() * c.parsed.cols * CELL)
+}
+
+/// Lets go of the cells of tab `id`, which is not on screen (crate::sleep):
+/// they are read from the document again.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn free(app: &mut App, id: u64) {
+    let tv = match app.table_view.tab == Some(id) {
+        true => Some(&mut app.table_view),
+        false => app.tables.others.get_mut(&id),
+    };
+    if let Some(tv) = tv.filter(|tv| tv.editing.is_none()) {
+        tv.cache = None;
+        tv.done = Done::default();
+    }
+}
+
 /// When the caret of the text was moved by something else, such as a search
 /// or Undo, its cell is selected.
 fn from_text(tv: &mut TableView, doc: &nex_core::Document) {

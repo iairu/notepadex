@@ -24,7 +24,7 @@ mod scene;
 use crate::app::App;
 use std::ops::Range;
 
-pub use grid::{command, frame, show, take_keys, TableView, Tables};
+pub use grid::{command, frame, free, show, take_keys, weight, TableView, Tables};
 
 pub const CMD_TABLE_VIEW: i32 = 905_300;
 pub const TITLE: &str = "CSV Table View";

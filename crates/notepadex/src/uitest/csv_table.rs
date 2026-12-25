@@ -422,6 +422,16 @@ fn in_the_tab_of_the_file() {
         ui.app().activate(first);
         ui.settle();
         assert!(name(&ui, "B3"));
+        // the memory of the cells is freed out of sight (crate::sleep)
+        let id = ui.app().tab().id;
+        assert!(crate::csv_view::weight(ui.app(), id) > 0);
+        ui.app().activate(new);
+        ui.settle();
+        crate::csv_view::free(ui.app(), id);
+        assert_eq!(crate::csv_view::weight(ui.app(), id), 0);
+        ui.app().activate(first);
+        ui.settle();
+        assert!(name(&ui, "B3"));
         // what is typed in a cell is kept by a command, and by another tab
         ui.type_text("5");
         ui.app().run_command(&ctx, IDM_FILE_SAVE);
