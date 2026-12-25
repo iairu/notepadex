@@ -3,10 +3,11 @@ name: CodeQL
 # Looks for security mistakes in NotepadEX's own code. The findings are under
 # Security > Code scanning.
 #
-# It runs on every push to `main` (a release), once a week on `develop`, and
-# by hand (Actions > CodeQL > Run workflow). Feature pull requests and pushes
-# to `develop` do not start it, like the rest of CI (ci.yml), and no release
-# waits for it.
+# It runs only when a pull request is merged into `main` (a release), or by
+# hand (Actions > CodeQL > Run workflow). Pull requests and pushes to other
+# branches do not start it, and no release waits for it. GitHub's own "default
+# setup" of CodeQL has to stay off: it scans every pull request, and GitHub
+# refuses the results of this file while it is on.
 #
 # Not scanned:
 # - C: the only C code is the vendored SCSS grammar, which tree-sitter
@@ -22,9 +23,6 @@ on:
     paths-ignore:
       - '**.md'
       - 'LICENSE'
-  schedule:
-    # Mondays, 05:31 UTC, on the default branch (develop)
-    - cron: '31 5 * * 1'
   workflow_dispatch:
 
 concurrency:

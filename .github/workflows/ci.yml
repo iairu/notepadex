@@ -225,7 +225,9 @@ jobs:
         # the C headers of the tree-sitter grammars (crates/nex-syntax/wasm)
         env:
           CFLAGS_wasm32_unknown_unknown: -I${{ github.workspace }}/crates/nex-syntax/wasm/include
-        run: cargo clippy -p notepadex --target wasm32-unknown-unknown ${{ needs.detect.outputs.lockfile }} -- -D clippy::suspicious -D unused_must_use -D unconditional_recursion
+          # what would stop the app in a browser
+          CLIPPY_CONF_DIR: ${{ github.workspace }}/.github/clippy-web
+        run: cargo clippy -p notepadex --target wasm32-unknown-unknown ${{ needs.detect.outputs.lockfile }} -- -D clippy::disallowed_methods -D clippy::suspicious -D unused_must_use -D unconditional_recursion
       - name: Test the web app's language servers
         working-directory: crates/nex-lsp/web
         run: npm ci --ignore-scripts --no-audit --no-fund && npm test
