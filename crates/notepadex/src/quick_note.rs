@@ -635,10 +635,13 @@ fn change(
     path: &Path,
     f: impl FnOnce(&mut nex_core::Document),
 ) -> Result<(), String> {
-    let on_disk = |app: &App, f: &mut dyn FnMut(&mut nex_core::Document)| {
+    let on_disk = |app: &mut App, f: &mut dyn FnMut(&mut nex_core::Document)| {
         let mut doc = crate::todo::load(path)?;
         f(&mut doc);
-        crate::todo::save(app, path, &doc)
+        crate::todo::save(app, path, &doc)?;
+        // (its tasks have reminders)
+        crate::todo::written(app, path, &doc);
+        Ok(())
     };
     let mut f = Some(f);
     let mut f = move |doc: &mut nex_core::Document| {
@@ -824,7 +827,7 @@ fn body(ui: &mut Ui, s: &mut State) {
                 egui::TextEdit::multiline(&mut s.text)
                     .id(id)
                     .hint_text(match s.target {
-                        Target::Tasks => "A task: Call Mia tomorrow !high",
+                        Target::Tasks => "A task: Call Mia tomorrow 15:00",
                         _ => "A note",
                     })
                     .return_key(egui::KeyboardShortcut::new(Modifiers::SHIFT, Key::Enter))

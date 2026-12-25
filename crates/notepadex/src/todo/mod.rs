@@ -9,6 +9,9 @@
 //!   ([`query`]).
 //! - A task has a due date, a priority and a repeat, written in its line
 //!   ([`item`]). Ticking a repeating task adds its next time above it.
+//! - A task with a time (`⏰ 15:00`) is reminded of with a notification of
+//!   the system, and what is due today is listed at the start
+//!   ([`reminders`]).
 //! - Calendar shows a month with the tasks on their days; a task dragged
 //!   onto a day is due that day.
 //! - Add a Task reads words ("Call Mia tomorrow !high every week") and puts
@@ -31,6 +34,7 @@ mod edit;
 pub mod item;
 mod panel;
 pub mod query;
+pub mod reminders;
 pub mod repeat;
 pub mod scan;
 
@@ -54,19 +58,21 @@ pub const CMD_TICK: i32 = 927_403;
 pub const CMD_EDIT: i32 = 927_404;
 pub const CMD_OPEN_FILE: i32 = 927_405;
 pub const CMD_SETTINGS: i32 = 927_406;
+pub const CMD_DUE: i32 = 927_407;
 
 const SETTINGS_FILE: &str = "todo.ini";
 /// The files are looked at again after this long while the panel is open.
 const RESCAN_SECONDS: f64 = 10.0;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_TODO..=CMD_SETTINGS).contains(&id)
+    (CMD_TODO..=CMD_DUE).contains(&id)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
     [
         ("View: To-Do", CMD_TODO),
         ("To-Do: Calendar", CMD_CALENDAR),
+        ("To-Do: Due Today", CMD_DUE),
         ("To-Do: Add a Task", CMD_ADD),
         ("To-Do: Tick Task at Caret", CMD_TICK),
         ("To-Do: Edit Task at Caret", CMD_EDIT),
@@ -144,6 +150,12 @@ pub struct Settings {
     pub tasks: bool,
     pub comments: bool,
     pub calendar: bool,
+    /// A notification when a task with a time is due.
+    pub remind: bool,
+    /// What is due today is listed at the start.
+    pub today: bool,
+    /// The minutes that Snooze waits.
+    pub snooze: u32,
 }
 
 impl Default for Settings {
@@ -158,6 +170,9 @@ impl Default for Settings {
             tasks: true,
             comments: true,
             calendar: false,
+            remind: true,
+            today: true,
+            snooze: 10,
         }
     }
 }
@@ -179,6 +194,15 @@ impl Settings {
                 "tasks" => s.tasks = on,
                 "comments" => s.comments = on,
                 "calendar" => s.calendar = on,
+                "remind" => s.remind = on,
+                "today" => s.today = on,
+                "snooze" => {
+                    s.snooze = v
+                        .parse()
+                        .ok()
+                        .filter(|m| (1..=1440).contains(m))
+                        .unwrap_or(s.snooze);
+                }
                 "group" => {
                     if let Some(g) = Group::ALL.iter().find(|g| g.1 == v) {
                         s.group = g.0;
@@ -197,7 +221,7 @@ impl Settings {
 
     fn to_text(&self) -> String {
         format!(
-            "file={}\nmarks={}\nstamp={}\nnotes={}\ntasks={}\ncomments={}\ncalendar={}\ngroup={}\nshow={}\n",
+            "file={}\nmarks={}\nstamp={}\nnotes={}\ntasks={}\ncomments={}\ncalendar={}\nremind={}\ntoday={}\nsnooze={}\ngroup={}\nshow={}\n",
             self.file,
             self.marks,
             u8::from(self.stamp),
@@ -205,6 +229,9 @@ impl Settings {
             u8::from(self.tasks),
             u8::from(self.comments),
             u8::from(self.calendar),
+            u8::from(self.remind),
+            u8::from(self.today),
+            self.snooze,
             self.group.name(),
             self.show.name(),
         )
@@ -262,6 +289,7 @@ pub struct Todo {
     list: Arc<Vec<Entry>>,
     panel: panel::State,
     edit: Option<edit::EditTask>,
+    pub reminders: reminders::State,
 }
 
 #[cfg(test)]
@@ -342,6 +370,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             }
             crate::notes::open_note(app, &path, |_| ());
         }
+        CMD_DUE => reminders::open(app, ctx),
         CMD_SETTINGS => app.todo.settings_edit = Some(app.todo.settings().clone()),
         _ => {}
     }
@@ -354,12 +383,7 @@ fn holds_tasks(app: &App, index: usize) -> bool {
         Some(p) => crate::wiki::is_note_path(p) || crate::markdown::is_markdown(app, index),
         None => {
             crate::markdown::is_markdown(app, index)
-                || crate::lsp::language_of(app, index)
-                    .name
-                    .eq_ignore_ascii_case("normal text")
-                || crate::lsp::language_of(app, index)
-                    .name
-                    .eq_ignore_ascii_case("text")
+                || crate::lsp::language_of(app, index).lang_type == nex_core::LangType::TEXT
         }
     }
 }
@@ -526,7 +550,7 @@ fn act_now(app: &mut App, ctx: &egui::Context, action: Action) {
         }
         Action::Due(e, day) => {
             change(app, ctx, &e, |mut l| {
-                l.set_day(Field::Due, day);
+                l.set_due(day);
                 vec![l]
             });
         }
@@ -637,6 +661,18 @@ fn change_file(app: &mut App, e: &Entry, f: impl FnOnce(Line) -> Vec<Line>) -> R
     Ok(())
 }
 
+/// A note was written by another part of the program: its tasks are known at
+/// once.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) fn written(app: &mut App, path: &Path, doc: &nex_core::Document) {
+    let source = Source {
+        tab: None,
+        rel: scan::file_name(path),
+        path: Some(path.to_path_buf()),
+    };
+    reread(app, &source, doc);
+}
+
 /// Puts the tasks of a file that was just written in the index, before the
 /// next look at the disk.
 fn reread(app: &mut App, source: &Source, doc: &nex_core::Document) {
@@ -652,15 +688,18 @@ fn reread(app: &mut App, source: &Source, doc: &nex_core::Document) {
         source: Arc::new(source.clone()),
         items: items.into_iter().map(Arc::new).collect(),
     });
-    let index = Arc::make_mut(&mut app.todo.index);
-    match index
-        .files
-        .iter_mut()
-        .find(|f| f.source.path.as_ref() == Some(path))
-    {
-        Some(f) => *f = new,
-        None => index.files.push(new),
+    for index in [&mut app.todo.index, &mut app.todo.reminders.index] {
+        let index = Arc::make_mut(index);
+        match index
+            .files
+            .iter_mut()
+            .find(|f| f.source.path.as_ref() == Some(path))
+        {
+            Some(f) => *f = new.clone(),
+            None => index.files.push(new.clone()),
+        }
     }
+    app.todo.reminders.reread();
     app.todo.generation += 1;
     app.todo.asked_at = None;
 }
@@ -767,6 +806,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         refresh_list(app);
     }
     edit::window(app, ctx);
+    reminders::window(app, ctx);
     settings_window(app, ctx);
 }
 
@@ -790,6 +830,7 @@ fn scope(app: &mut App) -> Scope {
         folders: app.panels.folders.clone(),
         extra,
         marks: s.mark_list(),
+        notes_only: false,
     }
 }
 
@@ -1032,6 +1073,19 @@ fn settings_window(app: &mut App, ctx: &egui::Context) {
                 &mut s.stamp,
                 "Write the day every task was done (otherwise only for tasks with dates)",
             );
+            ui.checkbox(&mut s.today, "List what is due today when NotepadEX starts");
+            ui.horizontal(|ui| {
+                ui.checkbox(
+                    &mut s.remind,
+                    "Notify me when a task with a time is due. Snooze waits",
+                );
+                ui.add_enabled(
+                    s.remind,
+                    egui::DragValue::new(&mut s.snooze)
+                        .range(1..=1440)
+                        .suffix(" minutes"),
+                );
+            });
             ui.separator();
             ui.horizontal(|ui| {
                 save = ui.button("Save").clicked();
@@ -1065,6 +1119,9 @@ mod tests {
             tasks: true,
             comments: false,
             calendar: true,
+            remind: false,
+            today: false,
+            snooze: 25,
         };
         assert_eq!(Settings::parse(&s.to_text()), s);
         assert_eq!(s.mark_list(), ["TODO", "NOTE"]);

@@ -6,8 +6,12 @@
 //! `due:2026-12-24` of todo.txt, and Obsidian Kanban's `@{2026-12-24}`. A
 //! line is changed in the form it uses already, and everything else in it
 //! is kept as it was; a new mark is an emoji.
+//!
+//! The time of day it is due is `⏰ 15:00` (or `[time:: 15:00]`,
+//! `time:15:00`, and `@@{15:00}` on a board). `⏰ 2026-12-24 15:00`, as
+//! Obsidian's Reminder plugin writes it, is a reminder on a day of its own.
 
-use super::date::{self, Day};
+use super::date::{self, Clock, Day};
 use super::repeat::Rule;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default, Hash)]
@@ -70,6 +74,8 @@ impl Priority {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Field {
     Due,
+    /// The time of day, with a day when that is not the due one.
+    Time,
     Scheduled,
     Start,
     Created,
@@ -84,6 +90,7 @@ impl Field {
     fn key(self) -> &'static str {
         match self {
             Field::Due => "due",
+            Field::Time => "time",
             Field::Scheduled => "scheduled",
             Field::Start => "start",
             Field::Created => "created",
@@ -97,6 +104,7 @@ impl Field {
     fn keyed(key: &str) -> Option<Field> {
         Some(match key.to_lowercase().as_str() {
             "due" => Field::Due,
+            "time" => Field::Time,
             "scheduled" => Field::Scheduled,
             "start" => Field::Start,
             "created" => Field::Created,
@@ -111,6 +119,7 @@ impl Field {
     fn emoji(self) -> &'static str {
         match self {
             Field::Due => "📅",
+            Field::Time => "⏰",
             Field::Scheduled => "⏳",
             Field::Start => "🛫",
             Field::Created => "➕",
@@ -142,8 +151,10 @@ enum Style {
     Dataview(bool),
     /// `due:x`
     Plain,
-    /// `@{x}`
+    /// `@{x}`, and `@@{x}` for a time
     Kanban,
+    /// A time right after the due date: `📅 2026-12-24 15:00`.
+    Bare,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -165,7 +176,24 @@ fn write_mark(field: Field, style: Style, value: &str) -> String {
             format!("{a}{}:: {value}{b}", field.key())
         }
         Style::Plain => format!("{}:{value}", field.key()),
+        Style::Kanban if field == Field::Time => format!("@@{{{value}}}"),
         Style::Kanban => format!("@{{{value}}}"),
+        Style::Bare => value.to_string(),
+    }
+}
+
+/// `15:00`, or `2026-12-24 15:00`.
+fn parse_time(value: &str) -> Option<(Option<Day>, Clock)> {
+    match value.split_once(' ') {
+        Some((day, clock)) => Some((Some(date::parse_iso(day)?), date::parse_clock(clock)?)),
+        None => Some((None, date::parse_clock(value)?)),
+    }
+}
+
+fn time_text(day: Option<Day>, clock: Clock) -> String {
+    match day {
+        Some(d) => format!("{} {}", date::iso(d), date::clock_text(clock)),
+        None => date::clock_text(clock),
     }
 }
 
@@ -174,6 +202,7 @@ fn valid(field: Field, value: &str) -> bool {
     match field {
         Field::Priority => Priority::named(value).is_some(),
         Field::Repeat => Rule::parse(value).is_some(),
+        Field::Time => parse_time(value).is_some(),
         _ => date::parse_iso(value).is_some(),
     }
 }
@@ -195,17 +224,13 @@ fn mark_at(s: &str, fresh: bool) -> Option<(Field, Style, String, usize)> {
             return valid(field, value)
                 .then(|| (field, Style::Dataview(c == '('), value.to_string(), end + 1));
         }
-        // @{2026-12-24}
-        if let Some(rest) = s.strip_prefix("@{") {
-            let value = &rest[..rest.find('}')?];
-            return valid(Field::Due, value).then(|| {
-                (
-                    Field::Due,
-                    Style::Kanban,
-                    value.to_string(),
-                    value.len() + 3,
-                )
-            });
+        // @{2026-12-24} and @@{15:00}
+        for (open, field) in [("@{", Field::Due), ("@@{", Field::Time)] {
+            if let Some(rest) = s.strip_prefix(open) {
+                let value = &rest[..rest.find('}')?];
+                let len = open.len() + value.len() + 1;
+                return valid(field, value).then(|| (field, Style::Kanban, value.to_string(), len));
+            }
         }
         // due:2026-12-24
         if c.is_ascii_alphabetic() {
@@ -257,9 +282,35 @@ fn mark_at(s: &str, fresh: bool) -> Option<(Field, Style, String, usize)> {
             len + text.len(),
         ));
     }
+    if c == '⏰' {
+        // the day and the time, or the time alone
+        let word = value.split(char::is_whitespace).next()?;
+        let (from, time) = match date::parse_iso(word) {
+            Some(_) => (word.len() + 1, value.get(word.len() + 1..)?),
+            None => (0, value),
+        };
+        let digits = time
+            .find(|c: char| !c.is_ascii_digit() && c != ':')
+            .unwrap_or(time.len());
+        let value = &value[..from + digits];
+        return valid(Field::Time, value).then(|| {
+            (
+                Field::Time,
+                Style::Emoji,
+                value.to_string(),
+                len + value.len(),
+            )
+        });
+    }
     let field = DATE_EMOJI.iter().find(|(e, _)| *e == c)?.1;
     let value = value.get(..10)?;
     valid(field, value).then(|| (field, Style::Emoji, value.to_string(), len + 10))
+}
+
+/// The time that `rest`, what follows a due date, starts with.
+fn bare_time(rest: &str) -> Option<&str> {
+    let word = rest.strip_prefix(' ')?.split(char::is_whitespace).next()?;
+    date::parse_clock(word).map(|_| word)
 }
 
 /// Splits a task's text at its marks. Joined again, the pieces are `body`.
@@ -284,6 +335,18 @@ fn segments(body: &str) -> Vec<Seg> {
             prev = raw.chars().next_back().unwrap_or(' ');
             out.push(Seg::Mark(field, style, value, raw.to_string()));
             i += len;
+            if (field, style) == (Field::Due, Style::Emoji) {
+                if let Some(clock) = bare_time(&body[i..]) {
+                    out.push(Seg::Text(" ".into()));
+                    out.push(Seg::Mark(
+                        Field::Time,
+                        Style::Bare,
+                        clock.into(),
+                        clock.into(),
+                    ));
+                    i += 1 + clock.len();
+                }
+            }
             continue;
         }
         text.push(c);
@@ -301,6 +364,9 @@ fn segments(body: &str) -> Vec<Seg> {
 pub struct Meta {
     pub text: String,
     pub due: Option<Day>,
+    /// The time of day, and the day of the reminder when it has its own.
+    pub time: Option<Clock>,
+    pub remind: Option<Day>,
     pub scheduled: Option<Day>,
     pub start: Option<Day>,
     pub done: Option<Day>,
@@ -323,6 +389,11 @@ impl Meta {
                     let day = date::parse_iso(&value);
                     match field {
                         Field::Due => m.due = day,
+                        Field::Time => {
+                            if let Some((day, clock)) = parse_time(&value) {
+                                (m.remind, m.time) = (day, Some(clock));
+                            }
+                        }
                         Field::Scheduled => m.scheduled = day,
                         Field::Start => m.start = day,
                         Field::Done => m.done = day,
@@ -343,9 +414,17 @@ impl Meta {
         m
     }
 
-    /// The day it is planned for: its due date, else the scheduled one.
+    /// The day it is planned for: its due date, else the scheduled one,
+    /// else that of its reminder.
     pub fn day(&self) -> Option<Day> {
-        self.due.or(self.scheduled)
+        self.due.or(self.scheduled).or(self.remind)
+    }
+
+    /// When it is to be reminded of, in minutes since 1970: only a task
+    /// with a time and a day.
+    pub fn when(&self) -> Option<i64> {
+        let day = self.remind.or(self.day())?;
+        Some(day * date::DAY + i64::from(self.time?))
     }
 }
 
@@ -374,11 +453,24 @@ pub fn set(body: &str, field: Field, value: Option<&str>) -> String {
                 .find_map(|s| match s {
                     Seg::Mark(_, style @ Style::Dataview(_), ..) => Some(*style),
                     // (a repeat has no plain form)
-                    Seg::Mark(_, Style::Plain, ..) if field != Field::Repeat => Some(Style::Plain),
+                    Seg::Mark(_, Style::Plain, ..)
+                        if field != Field::Repeat && !value.contains(' ') =>
+                    {
+                        Some(Style::Plain)
+                    }
+                    Seg::Mark(_, Style::Kanban, ..) if field == Field::Time => Some(Style::Kanban),
                     _ => None,
                 })
                 .unwrap_or(Style::Emoji);
             let mark = write_mark(field, style, value);
+            // a time goes before the other emoji: Obsidian's Tasks reads
+            // them from the end, up to one it does not know
+            if (field, style) == (Field::Time, Style::Emoji) {
+                if let Some(i) = segs.iter().position(|s| matches!(s, Seg::Mark(..))) {
+                    segs.insert(i, Seg::Text(format!("{mark} ")));
+                    return join(&segs);
+                }
+            }
             // before a block id (`^abc123`), which has to stay last
             let (text, id) = split_block_id(body);
             let text = text.trim_end();
@@ -505,6 +597,29 @@ impl Line {
         self.set(field, day.map(date::iso).as_deref());
     }
 
+    /// Makes it due on `day`: a reminder for the day it was due moves
+    /// along, and without a day there is no time.
+    pub fn set_due(&mut self, day: Option<Day>) {
+        let m = Meta::of(&self.body);
+        self.set_day(Field::Due, day);
+        match (day, m.time) {
+            (None, Some(_)) if m.due.is_some() => self.set(Field::Time, None),
+            (Some(d), Some(clock)) if m.remind.is_some() && m.remind == m.day() => {
+                self.set(Field::Time, Some(&time_text(Some(d), clock)));
+            }
+            _ => {}
+        }
+    }
+
+    /// Sets the time of day, or takes it out.
+    pub fn set_time(&mut self, clock: Option<Clock>) {
+        let m = Meta::of(&self.body);
+        if clock != m.time {
+            let text = clock.map(|c| time_text(m.remind, c));
+            self.set(Field::Time, text.as_deref());
+        }
+    }
+
     pub fn set_priority(&mut self, p: Priority) {
         let name = p.name().to_lowercase();
         self.set(
@@ -567,7 +682,7 @@ fn next_time(line: &Line, meta: &Meta, rule: Rule, today: Day) -> Line {
     next.body = split_block_id(&next.body).0.to_string();
     next.set(Field::Done, None);
     next.set(Field::Cancelled, None);
-    let reference = meta.due.or(meta.scheduled).or(meta.start);
+    let reference = meta.due.or(meta.scheduled).or(meta.start).or(meta.remind);
     let from = if rule.when_done {
         today
     } else {
@@ -585,6 +700,9 @@ fn next_time(line: &Line, meta: &Meta, rule: Rule, today: Day) -> Line {
                 if let Some(d) = day {
                     next.set_day(field, Some(d + at - r));
                 }
+            }
+            if let (Some(d), Some(clock)) = (meta.remind, meta.time) {
+                next.set(Field::Time, Some(&time_text(Some(d + at - r), clock)));
             }
         }
         None => next.set_day(Field::Due, Some(at)),
@@ -606,9 +724,51 @@ pub struct Quick {
     pub meta: Meta,
 }
 
+/// The time in the words of a task, which it is taken out of: one after
+/// "at", or at the end; and "in 20 minutes" at the end, which has a day.
+fn take_time(words: &mut Vec<&str>, today: Day, now: Clock) -> Option<(Option<Day>, Clock)> {
+    let len = words.len();
+    if len > 3 && words[len - 3].eq_ignore_ascii_case("in") {
+        let each = match words[len - 1].to_lowercase().as_str() {
+            "min" | "mins" | "minute" | "minutes" => 1,
+            "h" | "hour" | "hours" => 60,
+            _ => 0,
+        };
+        let n = match words[len - 2] {
+            "a" | "an" | "one" => Some(1),
+            n => n.parse::<u16>().ok(),
+        };
+        if let Some(n) = n.filter(|_| each > 0) {
+            words.truncate(len - 3);
+            let at = i64::from(now) + i64::from(n) * each;
+            let day = today + at.div_euclid(date::DAY);
+            return Some((Some(day), at.rem_euclid(date::DAY) as Clock));
+        }
+    }
+    for i in 1..len {
+        for n in (1..=2.min(len - i)).rev() {
+            let Some(clock) = date::natural_clock(&words[i..i + n].join(" ")) else {
+                continue;
+            };
+            let named = words[i - 1].eq_ignore_ascii_case("at");
+            if named || i + n == len {
+                let from = if named && i > 1 { i - 1 } else { i };
+                words.drain(from..i + n);
+                return Some((None, clock));
+            }
+        }
+    }
+    None
+}
+
 /// Reads a task typed in words. A date counts at the end, or after "by",
-/// "on" or "due"; `!` sets the priority; "every ..." repeats it.
+/// "on" or "due", a time ("15:00", "3pm") at the end or after "at"; `!`
+/// sets the priority; "every ..." repeats it.
 pub fn quick(text: &str, today: Day) -> Quick {
+    quick_at(text, today, date::clock_now())
+}
+
+fn quick_at(text: &str, today: Day, now: Clock) -> Quick {
     let mut words: Vec<&str> = text.split_whitespace().collect();
     let mut priority = None;
     words.retain(|w| {
@@ -631,9 +791,17 @@ pub fn quick(text: &str, today: Day) -> Quick {
             }
         }
     }
-    // (a date written as a mark is one already)
-    let marked = Meta::of(&words.join(" ")).day().is_some();
-    let mut day = None;
+    // (a date or time written as a mark is one already)
+    let had = Meta::of(&words.join(" "));
+    let marked = had.day().is_some();
+    let timed = had.time.is_some();
+    let mut time = if timed {
+        None
+    } else {
+        take_time(&mut words, today, now)
+    };
+    let mut day = time.and_then(|t| t.0).filter(|_| !marked);
+    let marked = marked || day.is_some();
     'find: for i in 1..words.len() {
         if marked {
             break;
@@ -654,8 +822,12 @@ pub fn quick(text: &str, today: Day) -> Quick {
             }
         }
     }
+    // "Meeting 15:00 tomorrow"
+    if time.is_none() && !timed && day.is_some() {
+        time = take_time(&mut words, today, now).filter(|t| t.0.is_none());
+    }
+    let time = time.map(|t| t.1);
     let mut body = words.join(" ");
-    let had = Meta::of(&body);
     if let Some(p) = priority.filter(|p| *p != Priority::None) {
         body = set(&body, Field::Priority, Some(&p.name().to_lowercase()));
     }
@@ -664,9 +836,15 @@ pub fn quick(text: &str, today: Day) -> Quick {
         body = set(&body, Field::Repeat, Some(&r.to_string()));
     }
     if had.day().is_none() || day.is_some() {
-        if let Some(d) = day.or_else(|| rule_set.map(|r| r.first(today))) {
+        // a time that is over today is meant for the next day
+        let from = today + i64::from(time.is_some_and(|t| t <= now));
+        let first = rule_set.map(|r| r.first(from)).or(time.map(|_| from));
+        if let Some(d) = day.or(first) {
             body = set(&body, Field::Due, Some(&date::iso(d)));
         }
+    }
+    if let Some(t) = time {
+        body = set(&body, Field::Time, Some(&date::clock_text(t)));
     }
     let meta = Meta::of(&body);
     Quick { body, meta }
@@ -740,6 +918,85 @@ mod tests {
     }
 
     #[test]
+    fn times() {
+        for s in [
+            "a ⏰ 15:00 📅 2026-12-24",
+            "a ⏰15:00 📅 2026-12-24",
+            "a time:15:00 due:2026-12-24",
+            "a [time:: 15:00] [due:: 2026-12-24]",
+            "a @{2026-12-24} @@{15:00}",
+            "a ⏰ 2026-12-24 15:00",
+            "a 📅 2026-12-24 15:00",
+        ] {
+            let m = Meta::of(s);
+            assert_eq!(m.text, "a", "{s}");
+            assert_eq!(m.when(), Some(d("2026-12-24") * date::DAY + 900), "{s}");
+        }
+        for s in [
+            "a ⏰ 25:00",
+            "a ⏰ soon",
+            "a ⏰ 2026-12-24",
+            "a ⏰ 1é",
+            "a ⏰",
+        ] {
+            let m = Meta::of(s);
+            assert_eq!((m.text.as_str(), m.time), (s, None));
+        }
+        assert_eq!(Meta::of("a ⏰ 15:00").when(), None);
+        let changed = |s: &str, f: &dyn Fn(&mut Line)| {
+            let mut l = Line::parse(&format!("- [ ] {s}")).unwrap();
+            f(&mut l);
+            l.body
+        };
+        let time = |s: &str, t| changed(s, &|l| l.set_time(t));
+        assert_eq!(
+            time("a 📅 2026-12-24", Some(545)),
+            "a ⏰ 09:05 📅 2026-12-24"
+        );
+        assert_eq!(time("a ⏰ 09:05 📅 2026-12-24", None), "a 📅 2026-12-24");
+        assert_eq!(
+            time("a @{2026-12-24}", Some(545)),
+            "a @{2026-12-24} @@{09:05}"
+        );
+        assert_eq!(
+            time("a due:2026-12-24", Some(545)),
+            "a due:2026-12-24 time:09:05"
+        );
+        assert_eq!(
+            time("a ⏰ 2026-12-23 15:00", Some(545)),
+            "a ⏰ 2026-12-23 09:05"
+        );
+        assert_eq!(
+            time("a 📅 2026-12-24 15:00 b", Some(545)),
+            "a 📅 2026-12-24 09:05 b"
+        );
+        assert_eq!(time("a 📅 2026-12-24 15:00", None), "a 📅 2026-12-24");
+        let due = |s: &str, day: Option<&str>| changed(s, &|l| l.set_due(day.map(d)));
+        assert_eq!(
+            due("a ⏰ 2026-12-24 15:00 📅 2026-12-24", Some("2026-12-26")),
+            "a ⏰ 2026-12-26 15:00 📅 2026-12-26"
+        );
+        // a reminder before the due day stays
+        assert_eq!(
+            due("a ⏰ 2026-12-23 15:00 📅 2026-12-24", Some("2026-12-26")),
+            "a ⏰ 2026-12-23 15:00 📅 2026-12-26"
+        );
+        assert_eq!(due("a ⏰ 15:00 📅 2026-12-24", None), "a");
+        let next = |s: &str| {
+            let l = Line::parse(s).unwrap();
+            toggle(&l, d("2026-12-22"), false).next.unwrap().to_string()
+        };
+        assert_eq!(
+            next("- [ ] a 🔁 every week ⏰ 09:00 📅 2026-12-22"),
+            "- [ ] a 🔁 every week ⏰ 09:00 📅 2026-12-29"
+        );
+        assert_eq!(
+            next("- [ ] a 🔁 every week ⏰ 2026-12-21 09:00 📅 2026-12-22"),
+            "- [ ] a 🔁 every week ⏰ 2026-12-28 09:00 📅 2026-12-29"
+        );
+    }
+
+    #[test]
     fn marks_change_in_place() {
         let due = |b: &str, v: Option<&str>| set(b, Field::Due, v);
         assert_eq!(due("a", Some("2026-12-24")), "a 📅 2026-12-24");
@@ -801,7 +1058,23 @@ mod tests {
     #[test]
     fn typed_in_words() {
         let today = d("2026-12-22");
-        let q = |s: &str| quick(s, today).body;
+        let q = |s: &str| quick_at(s, today, 10 * 60).body;
+        assert_eq!(
+            q("Call Mia tomorrow at 15:00"),
+            "Call Mia ⏰ 15:00 📅 2026-12-23"
+        );
+        assert_eq!(q("Meeting 3pm friday"), "Meeting ⏰ 15:00 📅 2026-12-25");
+        assert_eq!(q("Call at 11:00 Mia"), "Call Mia ⏰ 11:00 📅 2026-12-22");
+        // over already: tomorrow
+        assert_eq!(q("Call Mia 9:30"), "Call Mia ⏰ 09:30 📅 2026-12-23");
+        assert_eq!(
+            q("Stand up every day at 9:00 !high"),
+            "Stand up ⏰ 09:00 ⏫ 🔁 every day 📅 2026-12-23"
+        );
+        assert_eq!(q("Tea in 20 minutes"), "Tea ⏰ 10:20 📅 2026-12-22");
+        assert_eq!(q("Tea in 15 hours"), "Tea ⏰ 01:00 📅 2026-12-23");
+        assert_eq!(q("Win 3:2 at home"), "Win 3:2 at home");
+        assert_eq!(q("a ⏰ 08:00 friday"), "a ⏰ 08:00 📅 2026-12-25");
         assert_eq!(q("Call Mia tomorrow"), "Call Mia 📅 2026-12-23");
         assert_eq!(
             q("Pay rent !high every month on the 1st #home"),

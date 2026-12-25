@@ -144,6 +144,9 @@ mod links;
 mod live_blocks;
 mod live_images;
 mod live_markdown;
+// a browser page cannot listen for others
+#[cfg(not(target_arch = "wasm32"))]
+mod live_page;
 mod log_viewer;
 mod lossy_save;
 mod lsp;
@@ -182,6 +185,7 @@ mod note_props;
 mod note_query;
 mod notes;
 mod notes_graph;
+mod notices;
 mod npp;
 mod ocr;
 #[cfg(not(target_arch = "wasm32"))]
