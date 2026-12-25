@@ -63,7 +63,6 @@ pub fn write_quick(path: impl AsRef<Path>, bytes: impl AsRef<[u8]>) -> io::Resul
 
 /// Gives the file `temp`, whose content is flushed, the name `path`, which
 /// may be another file's. Once this returns, a power cut does not undo it.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn rename(temp: &Path, path: &Path) -> io::Result<()> {
     std::fs::rename(temp, path)?;
     flush_name(path);
@@ -71,7 +70,6 @@ pub fn rename(temp: &Path, path: &Path) -> io::Result<()> {
 }
 
 /// Waits until the disk has the new name of the file `path`.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn flush_name(path: &Path) {
     // the folder has the names of its files
     #[cfg(unix)]
