@@ -890,6 +890,27 @@ const PREFS: &[(&str, &str, &[Row])] = &[
         "fonts",
         crate::font_prefs::PAGE,
         &[
+            ("custom_editor_font", crate::font_prefs::OWN, Bool),
+            ("editor_font", crate::font_prefs::CHOSEN, Text),
+            ("editor_font_size", crate::font_prefs::SIZE, Number(4, 72)),
+            ("editor_font_bold", crate::font_prefs::BOLD, Bool),
+            ("editor_font_italic", crate::font_prefs::ITALIC, Bool),
+            ("editor_font_underline", crate::font_prefs::UNDERLINE, Bool),
+            (
+                "editor_font_weight",
+                crate::font_prefs::WEIGHT,
+                Choice(crate::font_prefs::WEIGHTS),
+            ),
+            (
+                "line_height",
+                crate::font_prefs::LINE,
+                Choice(crate::font_prefs::LINES),
+            ),
+            (
+                "letter_spacing",
+                crate::font_prefs::SPACING,
+                Choice(crate::font_prefs::SPACINGS),
+            ),
             ("ligatures", "IDC_CHECK_FONTS_LIGATURES", Bool),
             ("split_ligature_at_caret", "IDC_CHECK_FONTS_SPLIT", Bool),
             ("color_emoji", "IDC_CHECK_FONTS_EMOJI", Bool),
@@ -1233,6 +1254,8 @@ const NOT_HERE: &[&str] = &[
     // other forms of rows above
     "IDC_COMBO_LOCALIZATION",
     "IDC_COMBO_DIALOG_FONT_NAME",
+    crate::font_prefs::EDITOR,
+    crate::font_prefs::SIZE,
 ];
 
 /// Descriptions for the settings whose label does not say enough.
@@ -1240,6 +1263,18 @@ const WHAT: &[(&str, &str)] = &[
     (
         "general.dialog_font",
         "The font of the menus and dialogs; empty: the built-in one",
+    ),
+    (
+        "fonts.custom_editor_font",
+        "The editor's font, size and style are those below, whatever the theme says",
+    ),
+    (
+        "fonts.editor_font",
+        "The editor's font with \"custom_editor_font\"; empty: the built-in one",
+    ),
+    (
+        "fonts.letter_spacing",
+        "Pixels added between the characters of the editor",
     ),
     (
         "toolbar.custom_color",

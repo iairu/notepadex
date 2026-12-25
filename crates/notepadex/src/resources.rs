@@ -181,6 +181,23 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_CHECK_FONTS_SHARP 28515\n",
     "#define IDC_FONTS_SHARP_NOTE 28516\n",
     "#define IDC_FONTS_STATUS_STATIC 28517\n",
+    "#define IDC_FONTS_EDITOR_GB_STATIC 28518\n",
+    "#define IDC_CHECK_FONTS_OWN 28519\n",
+    "#define IDC_FONTS_EDITOR_STATIC 28520\n",
+    "#define IDC_FONTS_EDITOR_COMBO 28521\n",
+    "#define IDC_FONTS_SIZE_STATIC 28522\n",
+    "#define IDC_FONTS_SIZE_COMBO 28523\n",
+    "#define IDC_FONTS_WEIGHT_STATIC 28524\n",
+    "#define IDC_FONTS_WEIGHT_COMBO 28525\n",
+    "#define IDC_FONTS_LINE_STATIC 28526\n",
+    "#define IDC_FONTS_LINE_COMBO 28527\n",
+    "#define IDC_FONTS_SPACING_STATIC 28528\n",
+    "#define IDC_FONTS_SPACING_COMBO 28529\n",
+    "#define IDC_CHECK_FONTS_BOLD 28530\n",
+    "#define IDC_CHECK_FONTS_ITALIC 28531\n",
+    "#define IDC_CHECK_FONTS_UNDERLINE 28532\n",
+    "#define IDC_FONTS_PREVIEW_LIGHT 28533\n",
+    "#define IDC_FONTS_PREVIEW_DARK 28534\n",
     // Preferences > MCP Server (see mcp/mod.rs)
     "#define IDD_PREFERENCE_SUB_MCP 27000\n",
     "#define IDC_MCP_GB_STATIC 27001\n",
@@ -363,30 +380,48 @@ BEGIN
     LTEXT           "",IDC_KEYMAP_STATUS_STATIC,185,181,175,18
 END
 
-IDD_PREFERENCE_SUB_FONTS DIALOGEX 115, 10, 400, 214
+IDD_PREFERENCE_SUB_FONTS DIALOGEX 115, 10, 400, 348
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
-    GROUPBOX        "Ligatures and OpenType Features",IDC_FONTS_LIGATURES_GB_STATIC,0,0,400,72,BS_CENTER
-    CONTROL         "Draw &ligatures (=> != >=) when the editor's font has them",IDC_CHECK_FONTS_LIGATURES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,15,384,10
-    CONTROL         "Show the single &characters while the caret is on a ligature",IDC_CHECK_FONTS_SPLIT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,20,28,372,10
-    LTEXT           "Features:",IDC_FONTS_FEATURES_STATIC,8,43,40,8
-    EDITTEXT        IDC_FONTS_FEATURES_EDIT,52,41,340,12,ES_AUTOHSCROLL
-    LTEXT           "Such as ss01, zero, cv05=2 or -calt. The font decides which ones there are.",IDC_FONTS_FEATURES_NOTE,52,57,340,8
+    GROUPBOX        "Editor Font",IDC_FONTS_EDITOR_GB_STATIC,0,0,400,127,BS_CENTER
+    CONTROL         "&Use this font with every theme",IDC_CHECK_FONTS_OWN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,15,146,10
+    LTEXT           "Font:",IDC_FONTS_EDITOR_STATIC,8,32,28,8
+    COMBOBOX        IDC_FONTS_EDITOR_COMBO,38,30,116,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Size:",IDC_FONTS_SIZE_STATIC,8,48,28,8
+    COMBOBOX        IDC_FONTS_SIZE_COMBO,38,46,44,80,CBS_DROPDOWN | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Weight:",IDC_FONTS_WEIGHT_STATIC,8,64,28,8
+    COMBOBOX        IDC_FONTS_WEIGHT_COMBO,38,62,116,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "&Bold",IDC_CHECK_FONTS_BOLD,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,79,38,10
+    CONTROL         "&Italic",IDC_CHECK_FONTS_ITALIC,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,50,79,40,10
+    CONTROL         "U&nderline",IDC_CHECK_FONTS_UNDERLINE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,94,79,60,10
+    LTEXT           "Line height:",IDC_FONTS_LINE_STATIC,8,95,58,8
+    COMBOBOX        IDC_FONTS_LINE_COMBO,70,93,84,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Letter spacing:",IDC_FONTS_SPACING_STATIC,8,111,58,8
+    COMBOBOX        IDC_FONTS_SPACING_COMBO,70,109,84,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "",IDC_FONTS_PREVIEW_LIGHT,"FontPreview",WS_BORDER,162,15,230,52
+    CONTROL         "",IDC_FONTS_PREVIEW_DARK,"FontPreview",WS_BORDER,162,70,230,52
 
-    GROUPBOX        "Fallback Fonts",IDC_FONTS_FALLBACK_GB_STATIC,0,79,400,60,BS_CENTER
-    LTEXT           "Characters the editor's font lacks come from the first of these that has them, separated by commas:",IDC_FONTS_FALLBACK_NOTE,8,94,384,8
-    EDITTEXT        IDC_FONTS_FALLBACK_EDIT,8,105,384,12,ES_AUTOHSCROLL
-    LTEXT           "Installed:",IDC_FONTS_FALLBACK_STATIC,8,123,40,8
-    COMBOBOX        IDC_FONTS_FALLBACK_COMBO,52,121,220,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    PUSHBUTTON      "&Add",IDC_FONTS_FALLBACK_ADD_BUTTON,278,120,50,14
+    GROUPBOX        "Ligatures and OpenType Features",IDC_FONTS_LIGATURES_GB_STATIC,0,134,400,72,BS_CENTER
+    CONTROL         "Draw &ligatures (=> != >=) when the editor's font has them",IDC_CHECK_FONTS_LIGATURES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,149,384,10
+    CONTROL         "Show the single &characters while the caret is on a ligature",IDC_CHECK_FONTS_SPLIT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,20,162,372,10
+    LTEXT           "Features:",IDC_FONTS_FEATURES_STATIC,8,177,40,8
+    EDITTEXT        IDC_FONTS_FEATURES_EDIT,52,175,340,12,ES_AUTOHSCROLL
+    LTEXT           "Such as ss01, zero, cv05=2 or -calt. The font decides which ones there are.",IDC_FONTS_FEATURES_NOTE,52,191,340,8
 
-    GROUPBOX        "Rendering",IDC_FONTS_RENDERING_GB_STATIC,0,146,400,50,BS_CENTER
-    CONTROL         "&Emoji in colour",IDC_CHECK_FONTS_EMOJI,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,161,384,10
-    CONTROL         "&Sharp text: fit letters and columns to the pixels of the screen",IDC_CHECK_FONTS_SHARP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,174,384,10
-    LTEXT           "Editing 1 > Enable smooth font turns this off.",IDC_FONTS_SHARP_NOTE,20,186,372,8
+    GROUPBOX        "Fallback Fonts",IDC_FONTS_FALLBACK_GB_STATIC,0,213,400,60,BS_CENTER
+    LTEXT           "Characters the editor's font lacks come from the first of these that has them, separated by commas:",IDC_FONTS_FALLBACK_NOTE,8,228,384,8
+    EDITTEXT        IDC_FONTS_FALLBACK_EDIT,8,239,384,12,ES_AUTOHSCROLL
+    LTEXT           "Installed:",IDC_FONTS_FALLBACK_STATIC,8,257,40,8
+    COMBOBOX        IDC_FONTS_FALLBACK_COMBO,52,255,220,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "&Add",IDC_FONTS_FALLBACK_ADD_BUTTON,278,254,50,14
 
-    LTEXT           "",IDC_FONTS_STATUS_STATIC,0,202,400,8
+    GROUPBOX        "Rendering",IDC_FONTS_RENDERING_GB_STATIC,0,280,400,50,BS_CENTER
+    CONTROL         "&Emoji in colour",IDC_CHECK_FONTS_EMOJI,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,295,384,10
+    CONTROL         "&Sharp text: fit letters and columns to the pixels of the screen",IDC_CHECK_FONTS_SHARP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,308,384,10
+    LTEXT           "Editing 1 > Enable smooth font turns this off.",IDC_FONTS_SHARP_NOTE,20,320,372,8
+
+    LTEXT           "",IDC_FONTS_STATUS_STATIC,0,336,400,8
 END
 
 IDD_PREFERENCE_SUB_TITLEBAR DIALOGEX 115, 10, 460, 205

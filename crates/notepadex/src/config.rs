@@ -461,6 +461,7 @@ fn kept(id: &str) -> bool {
         return id.starts_with("#tab:")
             || id == "#disabled_langs"
             || id == crate::window_prefs::FONT_CHOSEN
+            || id == crate::font_prefs::CHOSEN
             || id.ends_with("#picker");
     }
     !crate::prefs::COMPUTED.contains(&id) && !crate::integrations::is_password(id)
@@ -480,6 +481,8 @@ pub fn split_preference(key: &str) -> Option<(&str, &str, &str)> {
 
 /// Every persisted value of a Preferences page.
 fn page_values(title: &str, page: &DialogState, out: &mut Values) {
+    // the theme's font on the Fonts page is shown, not set
+    let page = &*crate::font_prefs::stored(title, page);
     for (id, v) in page.checks.iter().filter(|(id, _)| kept(id)) {
         out.insert(format!("Preferences/{title}/Check/{id}"), yes_no(*v).into());
     }
@@ -521,6 +524,7 @@ pub fn is_known_key(key: &str) -> bool {
     let mut dialogs = pages.map(|(_, d)| crate::resources::dialog(d));
     id.starts_with('#')
         || id == crate::window_prefs::FONT_CHOSEN
+        || id == crate::font_prefs::CHOSEN
         || id == crate::window_prefs::TOOLBAR_PICKER
         || dialogs.any(|d| d.control(id).is_some())
 }

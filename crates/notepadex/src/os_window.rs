@@ -354,10 +354,12 @@ pub fn show<R>(
             return (crate::crash::area(ui, spec.key, body), shown, false);
         }
         let ctx = ui.ctx().clone();
+        // Escape closes a list that hangs open before its dialog
+        let listing = egui::Popup::is_any_open(&ctx);
         let (close, escape, focused, outer) = ctx.input(|i| {
             (
                 i.viewport().close_requested(),
-                i.key_pressed(egui::Key::Escape),
+                !listing && i.key_pressed(egui::Key::Escape),
                 i.viewport().focused.unwrap_or(true),
                 i.viewport().outer_rect,
             )

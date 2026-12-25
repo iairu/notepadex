@@ -1482,7 +1482,7 @@ fn open_styler(app: &mut App, lang: usize, style: usize) {
         "Monaco",
         "Menlo",
     ];
-    let mut fonts: Vec<String> = fonts.iter().map(|f| f.to_string()).collect();
+    let mut fonts = crate::font_picker::with_installed(&fonts, None);
     if !fonts.contains(&st.font_name) {
         fonts.push(st.font_name.clone());
     }
