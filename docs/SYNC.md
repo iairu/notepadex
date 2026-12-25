@@ -30,6 +30,8 @@ documents is in Dropbox too, under the same id.
   cloud does not have yet come along as new documents, so nothing is lost.
 - Closing the last document of a session ends it in Dropbox. Closing or quitting a window
   does not.
+- A window that closes sends what was typed last first, for four seconds at most. When that
+  takes a moment, it says so with a moving bar; **Close Now** does not wait.
 - Two devices can show the same session at once; what either opens appears on the other.
 
 
