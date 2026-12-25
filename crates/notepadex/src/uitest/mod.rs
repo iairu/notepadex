@@ -33,6 +33,7 @@
 //! - `install_offer` answers whether to install a language server.
 //! - `leaks` does things again and again, and looks at what is left behind.
 //! - `live_markdown` types, formats and clicks in a note shown rendered.
+//! - `long_lines` compares a very long line with a shorter one.
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
@@ -119,6 +120,7 @@ mod large;
 mod leaks;
 mod live_markdown;
 mod live_page;
+mod long_lines;
 mod macros;
 mod many;
 mod master_password;

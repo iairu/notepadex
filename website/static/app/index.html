@@ -227,10 +227,13 @@
   }
   start();
 
-  // Offline use and "Add to Home Screen": keep a copy of the app on the device.
+  // Offline use and "Add to Home Screen": keep a copy of the app on the
+  // device, once all of it is here (parts.js). Before that it would compete
+  // with what the app needs to start.
   const secure = location.protocol === "https:" || location.hostname === "localhost";
   if ("serviceWorker" in navigator && secure) {
-    navigator.serviceWorker.register("sw.js", { scope: "./" }).catch((err) => console.warn(err));
+    window.addEventListener("notepadex-complete", () =>
+      navigator.serviceWorker.register("sw.js", { scope: "./" }).catch((err) => console.warn(err)));
   }
 </script>
 </body>
