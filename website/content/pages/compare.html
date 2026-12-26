@@ -122,7 +122,7 @@ wide: yes
 <div class="band" style="padding-top:0"><div class="wrap">
 <section class="sec" id="typing">
 <h2>Typing speed</h2>
-<p>The time from a key press to the changed pixel on screen; lower is better. NotepadEX is the fastest in every test on both computers. VS Code was measured on the first one only; in the 50 MB file it is less than 1 ms behind.</p>
+<p>The time from a key press to the changed pixel on screen; lower is better. NotepadEX is the fastest on both computers in every test that another editor was measured in. VS Code was measured on the first one only; in the 50 MB file it is less than 1 ms behind.</p>
 <h3>Linux computer without a graphics card</h3>
 <p><b>These numbers are up to date for v0.6.8+.</b> Earlier versions do not have the faster drawing.</p>
 <div class="scroll"><table class="spd">
@@ -141,24 +141,54 @@ wide: yes
 <li>NotepadEX <code>21d09a4</code>, VS Code 1.151.1, Zed 1.33.0; Ubuntu 24.04, Intel Xeon.</li>
 </ul>
 <h3>Windows laptop</h3>
-<p><b>These numbers are out of date, even against <code>develop</code>.</b> They are from before the faster autocomplete for large files and the faster drawing, which are already on <code>develop</code> and in the Linux numbers above. The laptop has not been measured again since.</p>
+<p>NotepadEX v0.6.11 on both graphics cards of the same laptop, with animations disabled. The Zed numbers are from 23 December, measured the same way.</p>
 <div class="scroll"><table class="spd">
 <thead><tr><th scope="col">File</th><th scope="col" class="ex">NotepadEX</th><th scope="col">Zed</th><th scope="col">Zed − NotepadEX</th></tr></thead>
 <tbody>
-<tr><th scope="row">Rust, 227 KB<small>Autocomplete on · Intel UHD</small></th><td class="ex w">21.7 ms</td><td>31.0 ms</td><td>+9.3 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Autocomplete off · Intel UHD</small></th><td class="ex w">21.8 ms</td><td>31.5 ms</td><td>+9.7 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocomplete on · Intel UHD</small></th><td class="ex w">73.2 ms</td><td>409.8 ms</td><td>+336.6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocomplete off · Intel UHD</small></th><td class="ex w">24.6 ms</td><td>549.3 ms</td><td>+524.7 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Autocomplete on · NVIDIA T1200</small></th><td class="ex w">25.3 ms</td><td>30.2 ms</td><td>+4.9 ms</td></tr>
-<tr><th scope="row">Rust, 227 KB<small>Autocomplete off · NVIDIA T1200</small></th><td class="ex w">24.9 ms</td><td>31.5 ms</td><td>+6.6 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocomplete on · NVIDIA T1200</small></th><td class="ex w">76.7 ms</td><td>400.9 ms</td><td>+324.2 ms</td></tr>
-<tr><th scope="row">JSON, 50 MB<small>Autocomplete off · NVIDIA T1200</small></th><td class="ex w">25.4 ms</td><td>536.8 ms</td><td>+511.4 ms</td></tr>
+<tr><th scope="row">Rust, 8 KB<small>Autocomplete on · Intel UHD</small></th><td class="ex">22.0 ms</td><td>not measured</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete on · Intel UHD</small></th><td class="ex w">20.6 ms</td><td>31.0 ms</td><td>+10.4 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete off · Intel UHD</small></th><td class="ex w">20.2 ms</td><td>31.5 ms</td><td>+11.3 ms</td></tr>
+<tr><th scope="row">JSON, 5 MB<small>Autocomplete on · Intel UHD</small></th><td class="ex">27.9 ms</td><td>not measured</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete on · Intel UHD</small></th><td class="ex w">24.2 ms</td><td>409.8 ms</td><td>+385.6 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete off · Intel UHD</small></th><td class="ex w">22.8 ms</td><td>549.3 ms</td><td>+526.5 ms</td></tr>
+<tr><th scope="row">Rust, 8 KB<small>Autocomplete on · NVIDIA T1200</small></th><td class="ex">27.1 ms</td><td>not measured</td><td>–</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete on · NVIDIA T1200</small></th><td class="ex w">25.0 ms</td><td>30.2 ms</td><td>+5.2 ms</td></tr>
+<tr><th scope="row">Rust, 227 KB<small>Autocomplete off · NVIDIA T1200</small></th><td class="ex w">25.0 ms</td><td>31.5 ms</td><td>+6.5 ms</td></tr>
+<tr><th scope="row">JSON, 5 MB<small>Autocomplete on · NVIDIA T1200</small></th><td class="ex">27.6 ms</td><td>not measured</td><td>–</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete on · NVIDIA T1200</small></th><td class="ex w">26.2 ms</td><td>400.9 ms</td><td>+374.7 ms</td></tr>
+<tr><th scope="row">JSON, 50 MB<small>Autocomplete off · NVIDIA T1200</small></th><td class="ex w">27.1 ms</td><td>536.8 ms</td><td>+509.7 ms</td></tr>
 </tbody></table></div>
 <ul>
-<li>Each number is the middle one of three runs of 50 keys, measured on 23 December 2026.</li>
-<li>The 60 Hz screen changes only every 16.7 ms, so the difference in the Rust file is hard to notice.</li>
+<li>Each number is the middle one of three runs of 50 keys. NotepadEX was measured on 26 December 2026, Zed on 23 December 2026.</li>
+<li>The 60 Hz screen changes only every 16.7 ms, so differences of a few ms are hard to notice.</li>
 <li>In the 50 MB file the Zed runs differed a lot: from 265 to 593 ms.</li>
-<li>NotepadEX <code>2045c49</code>, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+<li>Animations are on by default in v0.6.11. With them on, the typing medians were within 1.5 ms of these.</li>
+<li>NotepadEX v0.6.11, Zed 1.33.0; Windows 11, Intel Core i7-12800H.</li>
+</ul>
+<h3>Launch, caret and closing on the laptop</h3>
+<p>NotepadEX v0.6.11 only; no other editor was measured here. Launch is the time until the window appears, then until its picture stops changing.</p>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Launch with</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">No file</th><td>0.20 s, 0.33 s</td><td>1.24 s, 1.66 s</td></tr>
+<tr><th scope="row">Rust, 8 KB</th><td>0.17 s, 0.34 s</td><td>0.87 s, 1.26 s</td></tr>
+<tr><th scope="row">Rust, 227 KB</th><td>0.18 s, 0.34 s</td><td>0.86 s, 1.26 s</td></tr>
+<tr><th scope="row">JSON, 5 MB</th><td>0.18 s, 0.85 s</td><td>0.80 s, 1.66 s</td></tr>
+<tr><th scope="row">JSON, 50 MB</th><td>0.18 s, 0.89 s</td><td>0.84 s, 1.73 s</td></tr>
+</tbody></table></div>
+<div class="scroll"><table class="spd">
+<thead><tr><th scope="col">Action</th><th scope="col">Intel UHD</th><th scope="col">NVIDIA T1200</th></tr></thead>
+<tbody>
+<tr><th scope="row">Move the caret<small>Left and down, all files</small></th><td>17 to 21 ms</td><td>22 to 29 ms</td></tr>
+<tr><th scope="row">Page Down, until the page stands still<small>Animations disabled</small></th><td>about 50 ms</td><td>about 65 ms</td></tr>
+<tr><th scope="row">Page Down, until the page stands still<small>Animations on</small></th><td>about 350 ms</td><td>about 415 ms</td></tr>
+<tr><th scope="row">Close, until the window is gone<small>All files</small></th><td>under 25 ms</td><td>under 25 ms</td></tr>
+</tbody></table></div>
+<ul>
+<li>Launch: the middle one of five launches, with new settings and no plugins. NotepadEX had been started shortly before, so the first launch after turning the computer on may be slower.</li>
+<li>With no file, launches on the T1200 varied from 0.8 to 1.8 seconds.</li>
+<li>Caret: medians of 30 presses, three runs for each file. Page Down: 40 presses for each number, in the 227 KB file.</li>
+<li>NotepadEX uses the Intel graphics here unless told otherwise, and the laptop's screen is connected to them.</li>
 </ul>
 </section>
 

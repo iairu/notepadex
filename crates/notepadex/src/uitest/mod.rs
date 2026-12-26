@@ -48,6 +48,7 @@
 //! - `note_links` renames notes, and their links follow.
 //! - `offline` looks that no built-in AI model is downloaded unasked, and
 //!   completes and searches with the real ones.
+//! - `panes` scrolls two views together, and to a line and the caret at once.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `prefs_styles` sets things up on the first start, and changes settings in
 //!   Preferences as Zed and VS Code show them.
@@ -60,6 +61,7 @@
 //! - `restricted` runs a task that reads other files, in Restricted Mode.
 //! - `saving` types, closes and fails while a file is being written.
 //! - `screen_reader` reads a long note as a screen reader does.
+//! - `search` finds and replaces in files of other encodings.
 //! - `session` types in a large document while the session is stored.
 //! - `settings_json` changes settings in `settings.json` and in the program,
 //!   and gives a command a key in one place.
@@ -142,6 +144,7 @@ mod next_edit;
 mod note_links;
 mod notes_media;
 mod offline;
+mod panes;
 mod pdf;
 mod plugin_access;
 mod plugin_popups;
@@ -162,6 +165,7 @@ mod restricted;
 mod robot;
 mod saving;
 mod screen_reader;
+mod search;
 mod session;
 mod settings_json;
 mod sleep;

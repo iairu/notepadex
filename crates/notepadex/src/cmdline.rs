@@ -522,16 +522,12 @@ fn apply_to_tab(app: &mut App, o: &Options, i: usize) {
         let id = app.tabs[i].id;
         app.lsp.chosen.insert(id, l);
     }
+    if o.monitor && !app.tabs[i].view.monitoring {
+        app.start_monitoring(i);
+    }
     let tab = &mut app.tabs[i];
     if o.read_only || o.full_read_only.is_some() {
         tab.view.read_only = true;
-    }
-    if o.monitor {
-        if let Some(path) = tab.doc.path.clone() {
-            tab.view.monitoring = true;
-            tab.view.read_only = true;
-            tab.view.monitor_stamp = crate::drives::stamp(&path);
-        }
     }
     if tab.doc.is_outside() {
         use crate::huge_view::Place;

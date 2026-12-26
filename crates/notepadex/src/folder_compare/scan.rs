@@ -281,7 +281,7 @@ fn same_content(a: &Path, b: &Path, same_len: bool, ignore_eol: bool) -> std::io
         return Ok(false);
     }
     let (a, b) = (std::fs::read(a)?, std::fs::read(b)?);
-    if is_binary(&a) || is_binary(&b) {
+    if nex_core::is_binary(&a) || nex_core::is_binary(&b) {
         return Ok(false);
     }
     // every byte but a \r before a \n
@@ -311,12 +311,6 @@ fn same_bytes(a: &Path, b: &Path) -> std::io::Result<bool> {
             return Ok(true);
         }
     }
-}
-
-/// Whether the start of a file is not text (UTF-16 with a mark is).
-pub fn is_binary(bytes: &[u8]) -> bool {
-    let head = &bytes[..bytes.len().min(8000)];
-    !head.starts_with(&[0xFF, 0xFE]) && !head.starts_with(&[0xFE, 0xFF]) && head.contains(&0)
 }
 
 /// Looks at one file again after it was saved. False when it is not among

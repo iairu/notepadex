@@ -7,7 +7,8 @@ docs/RELEASING.md, "Signing updates", explains why and how.
   tools\sign-release.ps1 -Tag v0.7.0    signs that one
 
 Run it on your own computer, never in GitHub Actions: the point of the key is
-that GitHub does not have it. It needs minisign (scoop install minisign).
+that GitHub does not have it. It needs minisign (scoop install minisign). With
+GitHub's tool gh (scoop install gh) it logs in and uploads the signatures.
 Files that are signed already are left alone, so it can run again when a
 package was added later. It works in Windows PowerShell and PowerShell 7.
 #>
@@ -65,7 +66,28 @@ if (@(Get-Content $keysFile | ForEach-Object { $_.Trim() }) -cnotcontains $publi
 }
 
 $which = if ($Tag) { "tags/$Tag" } else { 'latest' }
-$release = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/$which" -UseBasicParsing -Headers @{ 'User-Agent' = 'notepadex-sign' }
+if (Get-Command gh -ErrorAction SilentlyContinue) {
+    # Logged in, GitHub answers more often, and the signatures can be uploaded.
+    # What gh writes to its error stream must not end the script (PowerShell 5).
+    $ErrorActionPreference = 'Continue'
+    & gh auth token --hostname github.com 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host 'Log in to GitHub first. gh shows a code and opens the browser.'
+        & gh auth login --hostname github.com --git-protocol https --web
+        if ($LASTEXITCODE -ne 0) { Stop-With 'the login to GitHub did not work.' }
+    }
+    $json = & gh api "repos/$repo/releases/$which"
+    $failed = $LASTEXITCODE -ne 0
+    $ErrorActionPreference = 'Stop'
+    if ($failed) { Stop-With 'GitHub did not send the release. If the login is no longer valid, run "gh auth login" and try again.' }
+    $release = ($json -join "`n") | ConvertFrom-Json
+} else {
+    try {
+        $release = Invoke-RestMethod "https://api.github.com/repos/$repo/releases/$which" -UseBasicParsing -Headers @{ 'User-Agent' = 'notepadex-sign' }
+    } catch {
+        Stop-With "GitHub did not send the release: $($_.Exception.Message) To log in, install GitHub's tool with `"scoop install gh`" and run this again."
+    }
+}
 $Tag = $release.tag_name
 $assets = @{}
 foreach ($a in $release.assets) { $assets[$a.name] = $a }
