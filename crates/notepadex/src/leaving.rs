@@ -137,7 +137,7 @@ fn asks(app: &App) -> bool {
     !app.session.persist
         || !crate::file_prefs::snapshot_mode(app)
         || crate::platform::other_windows_running(app)
-        || dirty.any(|t| t.doc.is_encrypted() || t.doc.is_outside())
+        || dirty.any(|t| t.doc.is_outside())
 }
 
 /// The window was asked to close: takes it off the screen, unless there is

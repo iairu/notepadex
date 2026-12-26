@@ -44,7 +44,7 @@ A run starts NotepadEX six times. Each time but the last it does up to 80 steps,
 - **In the terminal:** every shell that still runs is in a terminal again after the next start, and does what is typed into it. After a pause, the next start would find every shell.
 - **All the time:** NotepadEX does not crash, end by itself or hang for 90 seconds.
 
-It can't tell whether what is on the screen looks right. Power cuts are simulated on Linux only. Files too large to load and password-protected documents are left out, as the session never has their text.
+It can't tell whether what is on the screen looks right. Power cuts are simulated on Linux only. Files too large to load are left out, as the session never has their text, and so are password-protected documents, which ask for their password after a restart.
 
 ## Power cuts
 

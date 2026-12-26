@@ -36,7 +36,10 @@
 //! programs on this computer, and is reached by them: on Linux NotepadEX
 //! decides about each of its connections (`linux/connects.rs`). On servers,
 //! in WSL and in dev containers it is kept inside the same fence ([`there`]).
+//!
+//! Narrower still is that of a terminal in which others type ([`Guest`]).
 
+mod guest;
 mod log;
 mod places;
 mod proxy;
@@ -52,6 +55,7 @@ mod macos;
 #[cfg(windows)]
 mod windows;
 
+pub use guest::{guest_sites_support, guest_support, guests_kept_from_here, holds_home, Guest};
 pub use places::is_tool;
 use rules::{Access, Rules};
 
@@ -465,7 +469,7 @@ pub fn command(
     let _ = std::fs::create_dir_all(&setup.data);
     let rules = places::rules(kind, id, program, needs, &setup, &folders);
     let only = door.as_ref().filter(|_| limited);
-    fence(program, &rules, only, &setup.data, false).map(give)
+    fence(program, &rules, only, &setup.data, Held::Program).map(give)
 }
 
 /// The proxy for a program; `None` when its connections are its own affair.
@@ -518,6 +522,21 @@ pub struct Limits {
     pub sites: Option<Sites>,
     /// It runs on a server, which the paths are of then ([`there`]).
     pub server: Option<there::OnServer>,
+    /// Others type in it. The rest of this structure opens nothing more
+    /// than it says then.
+    #[serde(default)]
+    pub guest: Option<Guest>,
+}
+
+/// Whom a fence is for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Held {
+    /// A program the user chose.
+    Program,
+    /// A project's own code.
+    Code,
+    /// Other people ([`Guest`]).
+    Guest,
 }
 
 impl Limits {
@@ -531,6 +550,9 @@ impl Limits {
         let setup = state().setup.clone();
         let setup = setup.ok_or("It cannot run restricted: not configured.")?;
         let _ = std::fs::create_dir_all(&setup.data);
+        if let Some(g) = &self.guest {
+            return guest::command(self, g, program, &setup);
+        }
         let needs = Needs {
             write: self.projects.clone(),
             tools: self.tools.clone(),
@@ -538,7 +560,7 @@ impl Limits {
         };
         let rules = places::rules(Kind::Code, "", program, &needs, &setup, &self.folders);
         let door = self.sites.as_ref().map(Self::way_out).transpose()?;
-        let mut cmd = fence(program, &rules, door.as_ref(), &setup.data, true)?;
+        let mut cmd = fence(program, &rules, door.as_ref(), &setup.data, Held::Code)?;
         // (what is on this computer is reached without the proxy)
         for (name, value) in door.iter().flat_map(|d| proxy::variables(d, false)) {
             match value {
@@ -556,6 +578,10 @@ impl Limits {
 
     fn way_out(sites: &Sites) -> Result<proxy::Door, String> {
         code_sites_support().map_err(|e| format!("Its connections cannot be limited. {e}"))?;
+        Limits::door(sites)
+    }
+
+    fn door(sites: &Sites) -> Result<proxy::Door, String> {
         set_code_sites(&sites.id, Some(sites.list.clone()));
         proxy::door(proxy::Client {
             key: key(Kind::Code, &sites.id),
@@ -643,19 +669,19 @@ pub fn services_closed() -> bool {
 }
 
 /// A command that runs `program` with exactly these rules, and with `only`
-/// that way to the network. `hostile`: it is a project's own code.
+/// that way to the network.
 #[allow(unused_variables)]
 fn fence(
     program: &Path,
     rules: &Rules,
     only: Option<&proxy::Door>,
     data: &Path,
-    hostile: bool,
+    held: Held,
 ) -> Result<Command, String> {
     #[cfg(target_os = "linux")]
-    let mut cmd = linux::command(program, rules, only, hostile)?;
+    let mut cmd = linux::command(program, rules, only, held)?;
     #[cfg(target_os = "macos")]
-    let mut cmd = macos::command(program, rules, only.map(|d| d.port), hostile);
+    let mut cmd = macos::command(program, rules, only.map(|d| d.port), held);
     #[cfg(windows)]
     let mut cmd = windows::command(program, rules, only.is_some(), data)?;
     #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]

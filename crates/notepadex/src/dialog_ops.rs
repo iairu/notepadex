@@ -869,6 +869,7 @@ pub fn debug_info(app: &App, ctx: &egui::Context) -> String {
     );
     #[cfg(windows)]
     {
+        s += &format!("Foreign Code: {}\n", crate::foreign::debug_info());
         s += &format!("Explorer Menu: {}\n", crate::shell_menu::debug_info());
     }
     s += "Extensions: ";

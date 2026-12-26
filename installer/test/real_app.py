@@ -10,8 +10,10 @@ Without --old it installs the new version itself, and tries the rest.
 The packages are .msi on Windows, .zip on macOS and .tar.gz on Linux (which
 needs a display: xvfb-run). It drives the released program as it is, through
 its own MCP server (docs/MCP.md). It does not press keys or the mouse; the
-interface tests do that. What it leaves in --out: a picture of the program,
-and after a failure one of the screen, the settings folder and the logs.
+interface tests do that. Only the boxes of Windows get keys here: those tests
+do not see them. What it leaves in --out: pictures of the program and of
+those boxes, and after a failure one of the screen, the settings folder and
+the logs.
 
 It installs and removes NotepadEX, so it does not start on a computer that has
 it. On Windows it needs an elevated shell.
@@ -153,6 +155,17 @@ class Windows:
         end = time.monotonic() + 90
         while not self.menu() and time.monotonic() < end:
             time.sleep(0.5)
+
+    def plant(self) -> None:
+        """Files with the names of libraries that NotepadEX needs from its
+        start. It would not start if Windows took them from its folder."""
+        self.planted = [self.folder / n for n in ("VCRUNTIME140.dll", "dwmapi.dll", "dxgi.dll")]
+        for file in self.planted:
+            file.write_bytes(b"not a library")
+
+    def unplant(self) -> None:
+        for file in self.planted:
+            file.unlink()
 
     def remove(self, package: Path) -> None:
         self.msiexec("/x", package, "real-app-remove.log")
@@ -476,6 +489,10 @@ def try_it(app: App, args: argparse.Namespace, tmp: Path) -> None:
     check(letter.read_bytes().decode() == changed, "Save writes the file")
     check(not app.texts()["letter.txt"][1], "it counts as saved")
 
+    if WINDOWS:
+        print("== closing without saving ==")
+        ask_to_save(app, second)
+
     print("== killing it ==")
     started_well(app)
     wait_for("the files of the old version are gone", 90, lambda: not system.leftovers())
@@ -485,10 +502,15 @@ def try_it(app: App, args: argparse.Namespace, tmp: Path) -> None:
     time.sleep(3)  # unsaved text is stored a second after the last change
     app.kill()
     check(letter.read_bytes().decode() == changed, "the saved file is whole")
+    if WINDOWS:
+        system.plant()
     app.start()
     now = app.texts()
     check(now == before, f"every document is back ({', '.join(before)})")
     app.quit()
+    if WINDOWS:
+        system.unplant()
+        print("ok: libraries planted beside it were not loaded")
     reports = [p.name for p in (system.settings / "crashes").glob("*")]
     check(not reports, f"there are no crash reports {reports}")
     crash(app, before)
@@ -551,6 +573,147 @@ def crash(app: App, before: dict) -> None:
     check(len(reports()) == 3, "quitting is no crash")
 
 
+class Box:
+    """A box of Windows that the program shows. Keys are sent to the control
+    with the focus: the box may not be in front of the other programs."""
+
+    ENTER, ESCAPE, TAB, RIGHT = 0x0D, 0x1B, 0x09, 0x27
+
+    def __init__(self, app: App, title: str):
+        import ctypes
+        from ctypes import wintypes
+
+        self.user32 = ctypes.WinDLL("user32")
+        self.wintypes = wintypes
+        self.each = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        self.user32.GetWindow.restype = wintypes.HWND
+        self.user32.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
+        self.pid = app.process.pid
+        self.window = wait_for(f'the box "{title}"', 30, lambda: self.find(title))
+        self.owner = self.user32.GetWindow(self.window, 4)  # GW_OWNER
+        # the buttons come a moment after the window
+        wait_for("a button has the focus", 10, self.focus)
+
+    def text(self, window) -> str:
+        import ctypes
+
+        text = ctypes.create_unicode_buffer(500)
+        self.user32.GetWindowTextW(self.wintypes.HWND(window), text, 500)
+        return text.value
+
+    def kind(self, window) -> str:
+        import ctypes
+
+        name = ctypes.create_unicode_buffer(100)
+        self.user32.GetClassNameW(self.wintypes.HWND(window), name, 100)
+        return name.value
+
+    def find(self, title: str):
+        import ctypes
+
+        found = []
+
+        def look(window, _):
+            pid = self.wintypes.DWORD()
+            self.user32.GetWindowThreadProcessId(self.wintypes.HWND(window), ctypes.byref(pid))
+            visible = self.user32.IsWindowVisible(self.wintypes.HWND(window))
+            if pid.value == self.pid and visible and self.kind(window) == "#32770":
+                if self.text(window) == title:
+                    found.append(window)
+            return True
+
+        self.user32.EnumWindows(self.each(look), 0)
+        return found[0] if found else None
+
+    def buttons(self) -> list[str]:
+        found = []
+
+        def look(window, _):
+            if self.kind(window) == "Button" and self.text(window):
+                if self.user32.IsWindowVisible(self.wintypes.HWND(window)):
+                    found.append(self.text(window))
+            return True
+
+        self.user32.EnumChildWindows(self.wintypes.HWND(self.window), self.each(look), 0)
+        return found
+
+    def focused(self):
+        import ctypes
+
+        w = self.wintypes
+
+        class Info(ctypes.Structure):
+            _fields_ = [("size", w.DWORD), ("flags", w.DWORD)]
+            _fields_ += [(n, w.HWND) for n in ("active", "focus", "capture", "menu", "move", "caret")]
+            _fields_ += [("rect", w.RECT)]
+
+        info = Info(size=ctypes.sizeof(Info))
+        thread = self.user32.GetWindowThreadProcessId(w.HWND(self.window), None)
+        self.user32.GetGUIThreadInfo(thread, ctypes.byref(info))
+        return info.focus
+
+    def focus(self) -> str:
+        """The text of the button with the focus."""
+        window = self.focused()
+        return self.text(window) if window and self.kind(window) == "Button" else ""
+
+    def key(self, key: int) -> None:
+        window = self.wintypes.HWND(self.focused() or self.window)
+        self.user32.PostMessageW(window, 0x0100, key, 1)  # WM_KEYDOWN
+        self.user32.PostMessageW(window, 0x0101, key, 0xC0000001 - (1 << 32))  # WM_KEYUP
+
+    def moves_to(self, key: int, button: str) -> None:
+        self.key(key)
+        wait_for(f"the focus is on {button} (it is on {self.focus()})", 10, lambda: self.focus() == button)
+
+    def gone(self) -> bool:
+        return not self.user32.IsWindow(self.wintypes.HWND(self.window))
+
+    def owner_takes_input(self) -> bool:
+        return bool(self.user32.IsWindowEnabled(self.wintypes.HWND(self.owner)))
+
+
+def ask_to_save(app: App, last: Path) -> None:
+    """The question whether to save is a box of Windows. `last` is the last tab."""
+    app.tool("new_document", text="one\n")
+    first = next(d for d in app.documents() if d["active"])
+
+    app.tool("close_document", document=first["id"])
+    box = Box(app, "Save")
+    check(box.buttons() == ["&Yes", "&No", "&Cancel"], f"a box asks whether to save: {box.buttons()}")
+    check(box.focus() == "&Yes", f"Yes has the focus ({box.focus()})")
+    check(box.owner and not box.owner_takes_input(), "the window waits for the box")
+    photo(app.out / "save-box.png")
+    box.moves_to(Box.TAB, "&No")
+    box.moves_to(Box.RIGHT, "&Cancel")
+    box.key(Box.ESCAPE)
+    wait_for("Escape closes the box", 10, box.gone)
+    wait_for("the window takes input again", 10, box.owner_takes_input)
+    time.sleep(1)
+    check(first["name"] in app.texts(), "and the document stays open")
+
+    app.tool("close_document", document=first["id"])
+    box = Box(app, "Save")
+    box.moves_to(Box.TAB, "&No")
+    box.key(Box.ENTER)
+    wait_for("Tab and Enter close it without saving", 10, lambda: first["name"] not in app.texts())
+
+    before = app.texts()
+    app.tool("new_document", text="one\n")
+    app.tool("new_document", text="two\n")
+    app.tool("activate_document", document=str(last))
+    app.tool("run_command", command="IDM_FILE_CLOSEALL_TORIGHT")
+    box = Box(app, "Save")
+    all_five = ["&Yes", "&No", "&Cancel", "Yes to &all", "N&o to all"]
+    check(box.buttons() == all_five, f"several documents: {box.buttons()}")
+    photo(app.out / "save-box-several.png")
+    for button in all_five[1:]:
+        box.moves_to(Box.TAB, button)
+    box.key(Box.ENTER)
+    wait_for("No to all closes them all", 10, lambda: app.texts() == before)
+    check(box.gone(), "it asks once")
+
+
 def picture(app: App, tmp: Path) -> None:
     """What the program draws, as it says itself (Windows and macOS keep other
     programs from looking). A window of one colour makes a tiny picture."""
@@ -564,9 +727,8 @@ def picture(app: App, tmp: Path) -> None:
     check(size > 20_000, f"it draws its window ({size // 1000} KB)")
 
 
-def keep_traces(app: App) -> None:
-    """What helps to find out why it failed."""
-    screen = app.out / "screen.png"
+def photo(screen: Path) -> None:
+    """A picture of the screen."""
     if WINDOWS:
         script = (
             "Add-Type -AssemblyName System.Drawing, System.Windows.Forms;"
@@ -580,8 +742,13 @@ def keep_traces(app: App) -> None:
         command = ["screencapture", "-x", str(screen)]
     else:
         command = ["true"]
+    subprocess.run(command, timeout=60, **APART)
+
+
+def keep_traces(app: App) -> None:
+    """What helps to find out why it failed."""
     try:
-        subprocess.run(command, timeout=60, **APART)
+        photo(app.out / "screen.png")
         if app.process and (MAC or app.running()):
             print("processes were left running; ending them")
             app.kill()

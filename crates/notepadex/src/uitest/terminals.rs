@@ -240,7 +240,11 @@ fn limits_on_a_server_go_on() {
         let mut ui = start();
         ui.app().panels.folders = vec![dir.clone()];
         let ctx = ui.h.ctx.clone();
-        assert!(crate::terminal::open_shared(ui.app(), &ctx, Some(dir.clone())).is_some());
+        assert!(
+            crate::terminal::open_shared(ui.app(), &ctx, Some(dir.clone()), false)
+                .unwrap()
+                .is_some()
+        );
         types(
             &mut ui,
             "me=still-the-same; cat ../letter.txt; echo is $((40 + 2))\r",

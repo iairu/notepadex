@@ -67,13 +67,33 @@ The person who shares can show the others a terminal. It is off until you turn i
 
 1. Choose **File > Collaborate > Share Terminal…**, or go to **Terminal** in the Collaborate window.
 2. Leave **The others can type in it** off to let them watch, or tick it to let them type.
-3. Press **Share Terminal**. A new shell starts in your Terminal panel, in the shared folder if there is one. Your other terminals are not shown to anybody.
+3. Leave **Limit it to what I share** ticked, and enter the sites it may connect to, if any. See [Limits](#limits-of-a-shared-terminal).
+4. Press **Share Terminal**. A new shell starts in your Terminal panel, in the shared folder if there is one. Your other terminals are not shown to anybody.
 
 The others see it in the **Shared Terminal** panel, in the web app too. The status bar says that a terminal is shared, and the button above it names who is typing.
 
-**Letting others type lets them run any command on your computer, as you.** They reach all your files and accounts then, not only the shared folder. Do it only with people you would let sit at your keyboard. Those who may only watch the session can never type.
+Letting others type lets them run commands on your computer. In a limited terminal those reach the shared folder and the sites you allowed. **Without the limit they run as you** and reach all your files and accounts: do that only with people you would let sit at your keyboard. Those who may only watch the session can never type.
 
-To take it back, press **Stop Sharing** above the terminal, or choose **File > Collaborate > Stop Sharing Terminal**. The others see nothing more and can type nothing from that moment. Unticking the box stops the typing only. The shell stays open for you, and programs that somebody started in it keep running until you end them. The next terminal you share is for watching again until you tick the box.
+To take it back, press **Stop Sharing** above the terminal, or choose **File > Collaborate > Stop Sharing Terminal**. The others see nothing more and can type nothing from that moment. Unticking the box stops the typing only. The shell stays open for you, and programs that somebody started in it keep running until you end them. The next terminal you share is for watching again until you tick the box, and limited again. **Stop Sharing Folder** also takes back a terminal that is limited to that folder.
+
+### Limits of a shared terminal
+
+A limited terminal is kept to this by the operating system, with all that is started in it:
+
+- **Files:** of yours, it opens only the shared folder, but all of that: hidden files too, and files with passwords, about which NotepadEX asks before it shares them as documents. The system and installed programs can be read. The rest of your home folder, the repository around the shared folder, the settings and caches of your tools, and temporary files are closed. The terminal has an empty home folder of its own for those, so Git does not know your name there. Without a shared folder it starts in that home folder and opens none of your files.
+- **Sites:** it connects only to the sites in the list under **It may connect to**, one on each line. When it tries another, a notice names the site, and **Allow** lets it through from then on. You can change the list while the terminal is shared. It is kept for the folder on this computer, apart from the sites of the project's own code. **Any site** lifts this limit, for your network and programs on this computer too.
+- **Programs on this computer**, such as a database, count as a site: allow `localhost:5432`, for example. Only programs that use a proxy reach it.
+- Variables that look like keys or hold an address with a password are taken out. Your startup files and history are not used, and `sudo` and SSH keys do not work.
+
+**Limited** above the terminal shows that it is on. The limit cannot be changed while a terminal is shared, except for its sites. What to know:
+
+- **Linux:** needs Linux 5.13 or later on an x64 or ARM64 processor, and for the sites Linux 6.7 or a system with unprivileged user namespaces. Sockets that are files are closed, so Docker, `tmux` and programs that talk that way do not work in it. A server started in it cannot be opened in your browser, unless you chose Any site.
+- **macOS:** the clipboard and the keychain are closed too. Programs in the terminal cannot connect to each other over the network, unless you chose Any site.
+- **Windows:** needs the Windows user of **File > Program Access**; the window offers to set it up. Programs on this computer stay reachable, and the caches of your tools can be changed.
+- **Servers, WSL and dev containers:** a shared folder there is limited in the same way, by the system there.
+- If it cannot be limited, it is not shared, and the window says why. That is so too when the shared folder holds your home folder.
+
+The others can change every file in the shared folder. What they leave there, such as a build script or a Git hook, runs without limits when you run it later.
 
 One terminal can be shared at a time. Everything that is shown in it goes to the others, passwords printed by a program included. When a program writes very much at once, they get the screen as it is a moment later instead of every line.
 
@@ -193,7 +213,7 @@ To offer a relay to everybody, set the repository variable `NOTEPADEX_RELAY` (Se
 - "Only watch" is enforced by the computer that shares.
 - So is what a shared folder gives away: every file that somebody asks for is looked up in the list made there, and links are checked again when it is opened. Whoever can edit can change the files of the folder, also those that you run later, such as build scripts: share it only with people you trust, or let them only watch.
 - Creating, renaming and deleting go by the same list, and names that lead out of the folder are refused.
-- What somebody types in a shared terminal is passed on only while the person who shares has a terminal shared, lets others type in it, and lets that person edit. The computer that shares checks this for every key. A shell cannot be kept inside the shared folder, so there is no such limit.
+- What somebody types in a shared terminal is passed on only while the person who shares has a terminal shared, lets others type in it, and lets that person edit. The computer that shares checks this for every key. Unless that person turned it off, the system keeps the shell to the shared folder and to the sites they allowed ([Limits](#limits-of-a-shared-terminal)); a shell that cannot be kept to them does not start.
 - Somebody who joins gets the shared text as it was when it was shared and every edit since, so text deleted during the session does reach them. What was deleted before does not.
 
 ## How it works

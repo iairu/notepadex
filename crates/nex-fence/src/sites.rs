@@ -61,6 +61,11 @@ pub fn site(text: &str) -> Option<String> {
     })
 }
 
+/// Whether `site` ([`site`]) is this computer.
+pub(crate) fn names_here(site: &str) -> bool {
+    plain_host(split_port(site).map_or(site, |(h, _)| h)) == "localhost"
+}
+
 /// Whether `site` ([`site`]) stands for this host and port.
 fn fits(site: &str, host: &str, port: u16) -> bool {
     let (name, only) = match split_port(site) {

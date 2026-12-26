@@ -368,6 +368,38 @@ pub fn filter(asked: Asked) -> Vec<sock_filter> {
     f
 }
 
+/// Closes sockets that are files, which Landlock does not. A pair of
+/// sockets stays: that leads nowhere else.
+pub fn no_socket_files() -> Vec<sock_filter> {
+    let op = |code, jt, jf, k| sock_filter { code, jt, jf, k };
+    let refuse = |e: c_int| op(0x06, 0, 0, 0x0005_0000 | e as u32);
+    let allow = op(0x06, 0, 0, 0x7fff_0000);
+    let mut f = vec![
+        op(0x20, 0, 0, 4),
+        op(0x15, 1, 0, ARCH),
+        refuse(libc::EPERM),
+        op(0x20, 0, 0, 0),
+    ];
+    if cfg!(target_arch = "x86_64") {
+        f.extend([op(0x35, 0, 1, 0x4000_0000), refuse(libc::EPERM)]);
+    }
+    f.extend([
+        op(0x15, 0, 1, libc::SYS_io_uring_setup as u32),
+        refuse(libc::ENOSYS),
+        op(0x15, 1, 0, libc::SYS_socket as u32),
+        allow,
+        // (the family)
+        op(0x20, 0, 0, 16),
+        op(0x15, 0, 1, libc::AF_UNIX as u32),
+        refuse(libc::EACCES),
+        // the computer around a virtual one, WSL's Windows too
+        op(0x15, 0, 1, libc::AF_VSOCK as u32),
+        refuse(libc::EACCES),
+        allow,
+    ]);
+    f
+}
+
 /// Between fork and exec, after `PR_SET_NO_NEW_PRIVS`.
 pub fn install(filter: &[sock_filter]) -> io::Result<()> {
     let program = libc::sock_fprog {

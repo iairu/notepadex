@@ -4,7 +4,7 @@
 
 use crate::proxy::Door;
 use crate::rules::real;
-use crate::{Access, Rules};
+use crate::{Access, Held, Rules};
 use std::ffi::{CStr, CString};
 use std::io;
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
@@ -383,6 +383,15 @@ pub fn sites_support() -> Result<(), String> {
     }
 }
 
+/// Whether a terminal can be limited for others ([`crate::Guest`]).
+pub fn guest_support() -> Result<(), String> {
+    if network::FILTER_WORKS {
+        Ok(())
+    } else {
+        Err("This needs an x64 or ARM64 processor.".into())
+    }
+}
+
 /// Whether a project's code can be limited to some sites.
 pub fn code_sites_support() -> Result<(), String> {
     if connects::works() {
@@ -409,9 +418,9 @@ pub fn command(
     program: &Path,
     rules: &Rules,
     only: Option<&Door>,
-    hostile: bool,
+    held: Held,
 ) -> Result<Command, String> {
-    command_with(program, rules, only, network::own_works(), hostile)
+    command_with(program, rules, only, network::own_works(), held)
 }
 
 fn cannot<T>(r: io::Result<T>) -> Result<T, String> {
@@ -423,8 +432,13 @@ fn command_with(
     rules: &Rules,
     only: Option<&Door>,
     own_network: bool,
-    hostile: bool,
+    held: Held,
 ) -> Result<Command, String> {
+    let hostile = held == Held::Code;
+    let guest = held == Held::Guest;
+    if guest {
+        guest_support()?;
+    }
     // (its programs talk to each other and to NotepadEX over the network)
     let asks = only
         .filter(|_| hostile)
@@ -445,6 +459,7 @@ fn command_with(
         .map(|d| cannot(network::Inside::new(d)))
         .transpose()?;
     let filter = port.map(|_| network::filter(network::Asked::Nothing));
+    let no_files = guest.then(network::no_socket_files);
     // (closed to the program itself, where NotepadEX connects for it)
     let closed = port.is_some() || (asks.is_some() && connects::itself());
     let set = cannot(ruleset(rules, closed, port))?;
@@ -472,7 +487,11 @@ fn command_with(
             if let Some(a) = &asks {
                 a.install()?;
             }
-            filter.as_deref().map_or(Ok(()), network::install)
+            // (both count)
+            for f in [&filter, &no_files].into_iter().flatten() {
+                network::install(f)?;
+            }
+            Ok(())
         });
     }
     Ok(cmd)
@@ -527,7 +546,8 @@ def pair():
     a, b = socket.socketpair(); a.send(b"x"); b.recv(1)
 tries("pair", pair)
 "#;
-        for own in [true, false] {
+        let ways = [true, false].map(|own| [Held::Program, Held::Guest].map(|h| (own, h)));
+        for (own, held) in ways.into_iter().flatten() {
             if (own && !network::own_works()) || (!own && version() < 4) {
                 println!("not here: {own}");
                 continue;
@@ -535,7 +555,7 @@ tries("pair", pair)
             let mut rules = Rules::default();
             rules.open(Path::new("/"), Access::Write);
             let mut cmd =
-                command_with(Path::new("python3"), &rules, Some(&door), own, false).unwrap();
+                command_with(Path::new("python3"), &rules, Some(&door), own, held).unwrap();
             let out = cmd
                 .args(["-c", test, &door.port.to_string(), &other.to_string()])
                 .output()
@@ -544,7 +564,7 @@ tries("pair", pair)
             assert_eq!(
                 text,
                 "proxy yes\nother no\nudp no\nfast open no\nmptcp no\npair yes\n",
-                "own network: {own}\n{}",
+                "own network: {own}, {held:?}\n{}",
                 String::from_utf8_lossy(&out.stderr)
             );
         }
@@ -617,7 +637,7 @@ l.accept()[0].sendall(b"hello")
 "#;
         let mut rules = Rules::default();
         rules.open(Path::new("/"), Access::Write);
-        let mut cmd = command(Path::new("python3"), &rules, Some(&door), true).unwrap();
+        let mut cmd = command(Path::new("python3"), &rules, Some(&door), Held::Code).unwrap();
         cmd.args(["-c", test, &other.to_string()])
             .stdout(std::process::Stdio::piped());
         let mut child = cmd.spawn().unwrap();

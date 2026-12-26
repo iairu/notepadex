@@ -596,6 +596,69 @@ fn main() {
             }
         }
     }
+    // a terminal that others type in: less than that
+    for sites in [None, Some(Vec::new())] {
+        let limited = sites.is_some();
+        let limits = Limits {
+            sites: sites.map(|list| nex_fence::Sites {
+                id: "guest".into(),
+                name: "Shared terminal".into(),
+                list,
+            }),
+            guest: Some(nex_fence::Guest {
+                id: "guest".into(),
+                tty: None,
+            }),
+            ..limits.clone()
+        };
+        let run = |args: &[&str]| -> (bool, String) {
+            let cmd = limits.command(&exe).and_then(|mut c| {
+                c.args(args)
+                    .current_dir(&project)
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::piped())
+                    .stderr(Stdio::piped())
+                    .spawn()
+                    .map_err(|e| e.to_string())
+            });
+            match cmd {
+                Ok(c) => finish(c),
+                Err(e) => (false, e),
+            }
+        };
+        let (_, mut out) = run(&["probe", &place]);
+        let mut wants = vec![
+            ("read project", true),
+            ("write project", true),
+            ("write temp", true),
+            ("read system", true),
+            ("start a program", true),
+            ("read secret", false),
+            ("change secret", false),
+            ("write outside", false),
+            ("list outside", false),
+            ("read another project", false),
+            ("write shared", false),
+            ("its program reads secret", false),
+            ("see a key", false),
+        ];
+        if cfg!(unix) {
+            wants.push(("reach another terminal", false));
+        }
+        if limited {
+            out += &run(&["direct", &there]).1;
+            wants.push(("reach the internet", false));
+            wants.push(("ask a name server", false));
+            wants.push(("reach this computer", !nex_fence::guests_kept_from_here()));
+        }
+        println!("--- a terminal of others, limited sites: {limited}\n{out}");
+        for (n, want) in wants {
+            if !out.lines().any(|l| l == format!("{n}={want}")) {
+                println!("WRONG: {n} should be {want}");
+                failed += 1;
+            }
+        }
+    }
     let began = Instant::now();
     match in_terminal(&limits, &project) {
         Ok((text, 7)) if text.contains("terminal=true") && text.contains("typed <hello>") => {

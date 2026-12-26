@@ -11,7 +11,7 @@ use crate::app::App;
 use crate::lsp_ui::{CompletionEntry, CompletionList, Squiggle};
 use crate::scroll_menu::UiExt as _;
 use nex_core::{lang, Document, Language};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
 /// Command palette entries (outside the Notepad++ command range).
@@ -177,7 +177,7 @@ pub fn container_changed(app: &mut App, ctx: &egui::Context) {
                 .is_some_and(|(s, _)| s.is_container())
         })
         .map(|t| t.id)
-        .filter(|t| !server_running(app, *t))
+        .filter(|t| !server_running(app, *t) && !resting(app, *t))
         .collect();
     for doc in tabs {
         native(app, ctx).manager.send(Command::Restart { doc });
@@ -192,6 +192,13 @@ pub fn server_running(app: &App, tab: u64) -> bool {
             Some(nex_lsp::ServerState::Running { .. })
         )
     })
+}
+
+/// Whether the language server of tab `tab` was stopped as nobody used it,
+/// or starts after that: what it is asked is answered once it runs.
+pub fn resting(app: &App, tab: u64) -> bool {
+    let native = app.lsp.native.as_ref();
+    native.is_some_and(|n| n.resting.contains(&tab))
 }
 
 /// Whether it is NotepadEX's own engine that serves tab `tab`.
@@ -412,6 +419,13 @@ pub(crate) struct Native {
     folders: Vec<PathBuf>,
     synced: HashMap<u64, Synced>,
     states: HashMap<u64, ServerState>,
+    /// Tabs whose server rests, or starts after that. What it said last is
+    /// still shown.
+    resting: HashSet<u64>,
+    /// When the servers were last told what is on screen, by the clock of
+    /// [`crate::away::used_ms`], and what that was.
+    #[cfg(not(target_arch = "wasm32"))]
+    in_use: (u64, HashSet<u64>),
     progress: HashMap<String, String>,
     completion: Option<Completion>,
     hover: Option<(u64, u64, usize)>,
@@ -427,6 +441,7 @@ fn describe(state: &ServerState, progress: &HashMap<String, String>) -> Option<S
         },
         ServerState::Starting { server } => format!("{server}: starting…"),
         ServerState::Installing { server } => format!("{server}: installing…"),
+        ServerState::Resting { server } => format!("{server}: resting"),
         ServerState::Missing {
             server,
             installable: true,
@@ -615,6 +630,11 @@ fn read_config(path: Option<&PathBuf>) -> (Config, Option<String>) {
         None => (Config::default(), None),
     };
     config.install_dir = config_dir().map(|d| d.join("lsp-servers"));
+    // longer than it takes to tell the servers that they are used
+    #[cfg(not(test))]
+    if let Some(minutes) = config.rest_minutes.as_mut().filter(|m| **m > 0.0) {
+        *minutes = minutes.max(1.0);
+    }
     (config, error)
 }
 
@@ -656,6 +676,9 @@ pub(crate) fn native<'a>(app: &'a mut App, ctx: &egui::Context) -> &'a mut Nativ
             folders: Vec::new(),
             synced: HashMap::new(),
             states: HashMap::new(),
+            resting: HashSet::new(),
+            #[cfg(not(target_arch = "wasm32"))]
+            in_use: Default::default(),
             progress: HashMap::new(),
             completion: None,
             hover: None,
@@ -692,6 +715,8 @@ fn native_command(app: &mut App, ctx: &egui::Context, id: i32, name: Option<&str
             }
             Some(state) if id == CMD_LSP_DEFINITION => match state {
                 ServerState::Running { .. } => None,
+                // this very command wakes it
+                ServerState::Resting { server } => Some(format!("{server}: starting…")),
                 state => describe(state, &n.progress),
             },
             Some(_) => None,
@@ -742,6 +767,7 @@ const CONFIG_TEMPLATE: &str = r#"{
     "// example-disable": { "enabled": false },
     "// example-custom": { "command": "/path/to/server", "args": ["--stdio"], "languages": ["tcl"] }
   },
+  "// rest_after": "minutes without use after which a server is stopped until you return (30; 0: never)",
   "languages": {
     "// python": ["pylsp"]
   }
@@ -808,6 +834,8 @@ fn native_frame(app: &mut App, ctx: &egui::Context) {
         n.extension_servers = servers;
     }
     sync_documents(app, ctx);
+    #[cfg(not(target_arch = "wasm32"))]
+    tell_in_use(app);
     crate::lsp_features::take_late(app, ctx);
     let events = native(app, ctx).manager.poll();
     for e in events {
@@ -817,6 +845,32 @@ fn native_frame(app: &mut App, ctx: &egui::Context) {
     completion_labels(app);
     refresh_completion(app, ctx);
     crate::lsp_features::frame(app, ctx);
+}
+
+/// Milliseconds of work after which the servers are told of it again.
+#[cfg(not(target_arch = "wasm32"))]
+const TELL_EVERY: u64 = if cfg!(test) { 1 } else { 15_000 };
+
+/// Tells the servers which documents are on screen while somebody works:
+/// those of other documents rest after a while, and all do when nobody is
+/// there.
+#[cfg(not(target_arch = "wasm32"))]
+fn tell_in_use(app: &mut App) {
+    if app.away.locked() {
+        return;
+    }
+    let used = crate::away::used_ms();
+    let shown = crate::sleep::shown(app);
+    let Some(n) = app.lsp.native.as_mut() else {
+        return;
+    };
+    // (the clock may be set back)
+    let again = used.abs_diff(n.in_use.0) >= TELL_EVERY;
+    if again || shown != n.in_use.1 {
+        let docs = shown.iter().copied().collect();
+        n.manager.send(Command::InUse(docs));
+        n.in_use = (used, shown);
+    }
 }
 
 /// About how many bytes the text of tab `id` takes that the servers are
@@ -886,12 +940,14 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
     for id in gone {
         n.synced.remove(&id);
         n.states.remove(&id);
+        n.resting.remove(&id);
         n.manager.send(Command::Close { doc: id });
     }
     for (id, path, language, revision, len, dirty) in tabs {
         let Some(path) = path.filter(|_| language.name != "normal") else {
             if n.synced.remove(&id).is_some() {
                 n.states.remove(&id);
+                n.resting.remove(&id);
                 n.manager.send(Command::Close { doc: id });
             }
             continue;
@@ -1005,7 +1061,28 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
             );
         }
         Event::Status { doc, state } => {
-            if !matches!(state, ServerState::Running { .. }) {
+            let n = native(app, ctx);
+            let rested = match state {
+                ServerState::Resting { .. } => true,
+                ServerState::Starting { .. } => n.resting.contains(&doc),
+                _ => false,
+            };
+            if rested {
+                n.resting.insert(doc);
+                // all of it is asked for again
+                n.features.server_changed(doc);
+            } else {
+                n.resting.remove(&doc);
+            }
+            if rested {
+                // the colours, hints and folds stay until there are new ones
+                if let Some(i) = find(app, doc) {
+                    let l = &mut app.tabs[i].view.lsp;
+                    if l.completion.as_ref().is_some_and(|c| !c.local) {
+                        l.completion = None;
+                    }
+                }
+            } else if !matches!(state, ServerState::Running { .. }) {
                 if let Some(i) = find(app, doc) {
                     let l = &mut app.tabs[i].view.lsp;
                     // (not NotepadEX's own list: crate::autocomplete)

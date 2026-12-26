@@ -308,15 +308,26 @@ pub struct SessionHost {
     next_listen_try: f64,
 }
 
-/// The text file of each stored text, by its document's lineage and revision.
-type TextFiles = HashMap<(u64, u64), String>;
+/// Tells a text: its document's lineage and revision, and the id of its
+/// password (0 without one).
+pub type TextKey = (u64, u64, u64);
+
+/// The text file of each stored text.
+type TextFiles = HashMap<TextKey, String>;
+
+/// A text to be stored, and what encrypts it when its document has a password.
+pub struct UnwrittenText {
+    /// The index of its tab.
+    pub tab: usize,
+    pub key: TextKey,
+    pub text: nex_core::FrozenText,
+    pub encryption: Option<nex_core::Encryption>,
+}
 
 /// A session to be stored, whose texts are not put together yet.
 pub struct Unwritten {
     pub session: nex_session::Session,
-    /// The texts of the tabs, by index, with their document's lineage and
-    /// revision.
-    pub texts: Vec<(usize, (u64, u64), nex_core::FrozenText)>,
+    pub texts: Vec<UnwrittenText>,
 }
 
 impl Unwritten {
@@ -327,12 +338,20 @@ impl Unwritten {
         // left whole by a write that failed badly
         let mut files = files.lock().unwrap_or_else(|e| e.into_inner());
         let mut keys = Vec::new();
-        for (i, key, text) in texts {
-            let held = files.get(&key).filter(|f| store.holds(&session.id, f));
-            let tab = &mut session.tabs[i];
+        for t in texts {
+            let held = files.get(&t.key).filter(|f| store.holds(&session.id, f));
+            let tab = &mut session.tabs[t.tab];
             tab.text_file = held.cloned();
-            tab.text = held.is_none().then(|| text.into_text());
-            keys.push((i, key));
+            tab.text = match (held, &t.encryption) {
+                (Some(_), _) => None,
+                (None, None) => Some(t.text.into_text()),
+                (None, Some(e)) => match e.seal(t.text.into_text().as_bytes()) {
+                    Ok(sealed) => Some(sealed),
+                    // never as it is
+                    Err(_) => return false,
+                },
+            };
+            keys.push((t.tab, t.key));
         }
         let Ok(stored) = store.save(&session) else {
             return false;
@@ -655,28 +674,29 @@ pub fn closing(app: &mut App, asked: bool) -> bool {
         // without the snapshot (Preferences > Backup) unsaved documents are
         // asked about
         let stored = crate::session::write(app, true);
-        // the session never keeps the text of a password-protected
-        // document, so its unsaved changes are asked about. Those of a huge
-        // file are kept for a crash, but they are lost when another program
-        // changes the file before the next start: they are asked about too
-        let protected = app
+        // the changes of a huge file are kept for a crash, but they are lost
+        // when another program changes the file before the next start: they
+        // are asked about
+        let huge = app
             .tabs
             .iter()
-            .any(|t| (t.doc.is_encrypted() || t.doc.is_outside()) && t.doc.is_dirty());
-        return stored && crate::file_prefs::snapshot_mode(app) && !protected;
+            .any(|t| t.doc.is_outside() && t.doc.is_dirty());
+        return stored && crate::file_prefs::snapshot_mode(app) && !huge;
     }
     if !asked && app.tabs.iter().any(|t| t.doc.is_dirty()) {
         return false;
     }
     // No device opens this session on its own any more.
     crate::cloud::close_session(app);
-    let session = crate::session::snapshot(app);
-    if session.is_empty() {
+    if crate::session::is_empty(app) {
         if let Some(store) = &app.session.desktop.store {
             store.remove(&app.session.id);
         }
     } else {
-        crate::session::write(app, false);
+        // text that still waits for its password is asked for at the next
+        // launch: nobody would find it in a closed session
+        let waits = crate::session::waits_for_password(app);
+        crate::session::write(app, waits);
     }
     true
 }
