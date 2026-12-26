@@ -116,6 +116,21 @@ pub fn sizes(roots: &Roots) -> BTreeMap<Part, u64> {
 
 // ----- writing --------------------------------------------------------------
 
+/// What a backup is encrypted with.
+#[derive(Clone, Copy)]
+pub enum Lock<'a> {
+    Password(&'a str),
+    /// Made of a password earlier ([`super::auto`]).
+    Kept(&'a age::Sealer),
+}
+
+/// Where a backup is written before it has its name.
+pub fn part_file(dest: &Path) -> PathBuf {
+    let mut part = dest.as_os_str().to_owned();
+    part.push(".part");
+    PathBuf::from(part)
+}
+
 /// Writes the parts to `dest`, which is replaced once the new file was read
 /// back.
 pub fn write(
@@ -125,13 +140,21 @@ pub fn write(
     password: &str,
     progress: &Progress,
 ) -> Result<Report, String> {
+    write_with(roots, parts, dest, Lock::Password(password), progress)
+}
+
+pub fn write_with(
+    roots: &Roots,
+    parts: &BTreeSet<Part>,
+    dest: &Path,
+    lock: Lock<'_>,
+    progress: &Progress,
+) -> Result<Report, String> {
     if vault::locked() {
         return Err(LOCKED.into());
     }
-    let mut part = dest.as_os_str().to_owned();
-    part.push(".part");
-    let part = PathBuf::from(part);
-    let written = write_new(roots, parts, &part, password, progress).and_then(|report| {
+    let part = part_file(dest);
+    let written = write_new(roots, parts, &part, lock, progress).and_then(|report| {
         nex_core::safe_write::rename(&part, dest)?;
         Ok(report)
     });
@@ -145,7 +168,7 @@ fn write_new(
     roots: &Roots,
     parts: &BTreeSet<Part>,
     path: &Path,
-    password: &str,
+    lock: Lock<'_>,
     progress: &Progress,
 ) -> io::Result<Report> {
     let mut items = list(roots);
@@ -158,7 +181,11 @@ fn write_new(
     options.write(true).create(true).truncate(true);
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    let file = age::Writer::new(BufWriter::new(options.open(path)?), password)?;
+    let file = BufWriter::new(options.open(path)?);
+    let file = match lock {
+        Lock::Password(password) => age::Writer::new(file, password)?,
+        Lock::Kept(sealer) => age::Writer::of(file, sealer)?,
+    };
     let gz = flate2::write::GzEncoder::new(file, flate2::Compression::fast());
     let mut out = Out {
         tar: tar::Builder::new(gz),
@@ -212,7 +239,7 @@ fn write_new(
     file.sync_all()?;
     report.bytes = file.metadata()?.len();
     drop(file);
-    check(path, password, &names, progress)?;
+    check(path, lock, &names, progress)?;
     Ok(report)
 }
 
@@ -404,8 +431,16 @@ impl<R: Read> Read for Scan<'_, R> {
 pub type Source = flate2::read::GzDecoder<age::Reader<BufReader<File>>>;
 
 pub fn open(path: &Path, password: &str) -> io::Result<tar::Archive<Source>> {
+    open_with(path, Lock::Password(password))
+}
+
+fn open_with(path: &Path, lock: Lock<'_>) -> io::Result<tar::Archive<Source>> {
     let file = BufReader::with_capacity(1 << 17, File::open(path)?);
-    let file = age::Reader::new(file, password).map_err(|e| {
+    let file = match lock {
+        Lock::Password(password) => age::Reader::new(file, password),
+        Lock::Kept(sealer) => age::Reader::of(file, sealer),
+    };
+    let file = file.map_err(|e| {
         let inner = e.get_ref().and_then(|e| e.downcast_ref::<age::Error>());
         match inner {
             Some(age::Error::Damaged("not an age file") | age::Error::NotPassword) => {
@@ -445,13 +480,13 @@ pub fn drain(tar: tar::Archive<Source>) -> io::Result<()> {
 /// A backup is only one when it can be read.
 fn check(
     path: &Path,
-    password: &str,
+    lock: Lock<'_>,
     names: &BTreeSet<String>,
     progress: &Progress,
 ) -> io::Result<()> {
     let bad = |why: String| io::Error::other(format!("The backup could not be read back: {why}"));
     let read = || -> io::Result<BTreeSet<String>> {
-        let mut tar = open(path, password)?;
+        let mut tar = open_with(path, lock)?;
         let mut found = BTreeSet::new();
         for entry in tar.entries()? {
             let mut entry = entry?;

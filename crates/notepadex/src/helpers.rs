@@ -180,7 +180,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
             });
             ui.weak(match limit {
                 Limit::Off => "Nothing is stopped, even when this computer runs out of memory.",
-                _ => "Agents may use more, because of the builds they run. When this computer is almost out of memory, the largest program is stopped, agents too.",
+                _ => "Agents may use more, because of the builds they run. When this computer is almost out of memory, NotepadEX first frees what it can of its own. If that is not enough, the largest program is stopped, agents too.",
             });
         },
     );

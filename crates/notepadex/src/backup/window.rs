@@ -1,6 +1,8 @@
-//! The two windows: Settings > Back Up NotepadEX... and Restore a Backup...
+//! The windows of Settings > Back Up NotepadEX... and Restore a Backup...
+//! ([`auto`] has its own).
 
 use super::archive::{self, Report};
+use super::auto;
 use super::restore::{self, Prepared};
 use super::{Manifest, Part, Progress, Roots, CANCELLED, EXTENSION};
 use crate::app::App;
@@ -13,16 +15,19 @@ use std::sync::Arc;
 
 const CMD_BACK_UP: i32 = 909_100;
 const CMD_RESTORE: i32 = 909_101;
-const ITEMS: [(&str, i32); 2] = [
+const CMD_AUTOMATIC: i32 = 909_102;
+const ITEMS: [(&str, i32); 3] = [
     ("Back Up NotepadEX...", CMD_BACK_UP),
+    ("Automatic Backups...", CMD_AUTOMATIC),
     ("Restore a Backup...", CMD_RESTORE),
 ];
-const WIDTH: f32 = 520.0;
+pub(super) const WIDTH: f32 = 520.0;
 /// The file has everything in it, and may lie around for years.
-const SHORTEST: usize = 8;
+pub(super) const SHORTEST: usize = 8;
+pub(super) const WARN_NOT_OPEN: &str = "Some text is encrypted with a key that could not be read from {}. It opens on this computer only.";
 
 pub fn handles(id: i32) -> bool {
-    (CMD_BACK_UP..=CMD_RESTORE).contains(&id)
+    (CMD_BACK_UP..=CMD_AUTOMATIC).contains(&id)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -45,13 +50,16 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
 }
 
 /// Work on another thread, and what comes of it.
-struct Job<T> {
-    progress: Arc<Progress>,
+pub(super) struct Job<T> {
+    pub(super) progress: Arc<Progress>,
     result: Receiver<T>,
 }
 
 impl<T: Send + 'static> Job<T> {
-    fn start(ctx: &egui::Context, work: impl FnOnce(&Progress) -> T + Send + 'static) -> Job<T> {
+    pub(super) fn start(
+        ctx: &egui::Context,
+        work: impl FnOnce(&Progress) -> T + Send + 'static,
+    ) -> Job<T> {
         let progress = Arc::new(Progress::default());
         let (send, result) = channel();
         let (ctx, p) = (ctx.clone(), progress.clone());
@@ -66,7 +74,7 @@ impl<T: Send + 'static> Job<T> {
     }
 
     /// None while it goes on.
-    fn poll(&self) -> Option<Result<T, String>> {
+    pub(super) fn poll(&self) -> Option<Result<T, String>> {
         match self.result.try_recv() {
             Ok(t) => Some(Ok(t)),
             Err(TryRecvError::Empty) => None,
@@ -85,6 +93,7 @@ impl<T> Drop for Job<T> {
 pub struct State {
     back_up: Option<BackUp>,
     restore: Option<Restore>,
+    pub(super) auto: auto::State,
 }
 
 struct BackUp {
@@ -148,6 +157,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 open(app, path);
             }
         }
+        CMD_AUTOMATIC => auto::run(app, ctx),
         _ => {}
     }
 }
@@ -167,6 +177,8 @@ pub fn startup(app: &mut App) {
 }
 
 pub fn show(app: &mut App, ctx: &egui::Context) {
+    auto::work(app, ctx);
+    auto::show(app, ctx);
     if let Some(mut w) = app.backup.back_up.take() {
         if show_back_up(app, ctx, &mut w) {
             app.backup.back_up = Some(w);
@@ -179,7 +191,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     }
 }
 
-fn size(bytes: u64) -> String {
+pub(super) fn size(bytes: u64) -> String {
     match bytes {
         0..1024 => format!("{bytes} bytes"),
         1024..1_048_576 => format!("{} KB", bytes / 1024),
@@ -188,7 +200,7 @@ fn size(bytes: u64) -> String {
     }
 }
 
-fn check_parts(
+pub(super) fn check_parts(
     ui: &mut Ui,
     chosen: &mut BTreeSet<Part>,
     there: &BTreeSet<Part>,
@@ -212,7 +224,7 @@ fn check_parts(
     }
 }
 
-fn password_field(ui: &mut Ui, label: &str, value: &mut String, focus: bool) -> bool {
+pub(super) fn password_field(ui: &mut Ui, label: &str, value: &mut String, focus: bool) -> bool {
     let name = ui.label(label);
     let field = egui::TextEdit::singleline(value)
         .password(true)
@@ -224,14 +236,14 @@ fn password_field(ui: &mut Ui, label: &str, value: &mut String, focus: bool) -> 
     r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter))
 }
 
-fn error_label(ui: &mut Ui, error: Option<&String>) {
+pub(super) fn error_label(ui: &mut Ui, error: Option<&String>) {
     if let Some(e) = error {
         ui.add_space(4.0);
         ui.colored_label(ui.visuals().error_fg_color, e);
     }
 }
 
-fn bar(ui: &mut Ui, what: &str, progress: &Progress) -> bool {
+pub(super) fn bar(ui: &mut Ui, what: &str, progress: &Progress) -> bool {
     ui.label(what);
     ui.add(egui::ProgressBar::new(progress.part()).show_percentage());
     ui.ctx()
@@ -299,10 +311,8 @@ fn show_back_up(app: &mut App, ctx: &egui::Context, w: &mut BackUp) -> bool {
             let warn = ui.visuals().warn_fg_color;
             if report.no_key > 0 {
                 ui.add_space(4.0);
-                ui.colored_label(warn, format!(
-                    "Some text is encrypted with a key that could not be read from {}. It opens on this computer only.",
-                    crate::vault::store_name()
-                ));
+                let store = crate::vault::store_name();
+                ui.colored_label(warn, WARN_NOT_OPEN.replace("{}", store));
             }
             if report.no_password > 0 {
                 ui.add_space(4.0);

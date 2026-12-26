@@ -28,7 +28,7 @@ description: 在 Windows 上用外掛管理安裝 Notepad++ 外掛，在所有�
 </ol>
 <p><b>更新</b> 頁籤會提供較新的版本，<b>已安裝</b> 則列出你已安裝的外掛，方便移除。如果要加入你自行下載的外掛 DLL，請把它放到下列資料夾中的 <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code>，然後重新啟動。</p>
 <p>外掛會和 Notepad++ 一樣從 <code>notepadex.exe</code> 旁的 <code>plugins</code> 資料夾載入，也會從外掛管理的安裝位置 <code>%APPDATA%\NotepadEX\plugins</code> 載入。外掛的設定會存放在 <code>%APPDATA%\NotepadEX\plugins\Config</code>。</p>
-<div class="callout"><p>NotepadEX 自己回應 Notepad++ 的外掛 API（<code>NPPM_*</code> 和 Scintilla 的 <code>SCI_*</code> 訊息），不需要 Scintilla 視窗。大多數外掛都能正常運作，但會在 Notepad++ 自己的視窗中繪圖的外掛可能無法運作。如果某個外掛行為異常，請以 <code>notepadex -noPlugin</code> 啟動一次，並<a href="{{newissue}}">提出 issue 告訴我們</a>。</p></div>
+<div class="callout"><p>NotepadEX 自己回應 Notepad++ 的外掛 API（<code>NPPM_*</code> 和 Scintilla 的 <code>SCI_*</code> 訊息），不需要 Scintilla 視窗。大多數外掛都能正常運作。如果某個外掛行為異常，請以 <code>notepadex -noPlugin</code> 啟動一次，並<a href="{{newissue}}">提出 issue 告訴我們</a>。</p></div>
 </div><!-- /panel -->
 <div data-os="mac,linux" data-label="macOS 與 Linux">
 <p>Notepad++ 外掛是 Windows DLL，因此無法在 macOS 或 Linux 上執行。上述內建外掛仍然可用，而 <a href="/docs/extensions/zed-extensions/">Zed 擴充功能</a>可以做到其他外掛大部分的功能。在這些系統上，外掛管理會列出並安裝 Zed 擴充功能。</p>

@@ -78,6 +78,8 @@
 //! - `toolbar` puts commands on the toolbar and takes them off.
 //! - `phone` opens every dialog on a screen as narrow as a phone's: all of it
 //!   is on the screen.
+//! - `plugin_ink` draws what Notepad++ plugins paint on the text, and asks
+//!   where the text is, as they do.
 //! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
 //! - `umlet` makes a UMLet diagram: adds, moves, joins, types, exports.
 //! - `update` downloads a new version in the updater's window.
@@ -150,6 +152,7 @@ mod panes;
 mod pdf;
 mod phone;
 mod plugin_access;
+mod plugin_ink;
 mod plugin_popups;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod power_cuts;

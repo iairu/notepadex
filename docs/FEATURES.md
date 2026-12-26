@@ -27,7 +27,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Encrypted unsaved text:** with a key in the system's credential store, or with a [master password](RECOVERY.md#master-password) where there is none.
 - **Undo after a restart:** in unsaved documents and saved files, [stored encrypted](RECOVERY.md#undo-after-a-restart).
 - **Lock when away:** with a master password, the files are hidden after some minutes without use or with Ctrl+Shift+F12. [Details](RECOVERY.md#lock).
-- **Backup and moving:** settings, sessions, unsaved text, plugins and passwords in one password-protected file, for a new computer. See [docs/BACKUP.md](BACKUP.md).
+- **Backup and moving:** settings, sessions, unsaved text, plugins and passwords in one password-protected file, for a new computer, or made every day or week in a folder of your choice. See [docs/BACKUP.md](BACKUP.md).
 - **HTTP client:** requests in `.http` files sent from the editor, the response beside them, with variables, environments, history and cURL in and out; HTTP/2, WebSocket connections, gRPC calls, and scripts that check the answers. See [docs/HTTP_CLIENT.md](HTTP_CLIENT.md).
 - **Web pages:** an HTML page in your browser updates as you type, with its CSS and JavaScript, and opens on your phone when you allow it.
 - **Data files:** JSON, YAML, TOML and XML as an editable tree beside the text, with JSONPath and XPath queries, formatting that keeps comments, sorting, conversion between the four, and JSON Schema checks.

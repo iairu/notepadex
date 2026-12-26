@@ -43,6 +43,18 @@ thread_local! {
     static CACHE: RefCell<Cache> = RefCell::new(Cache::default());
 }
 
+/// Forgets the formulas that are not on screen.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn free(ctx: &egui::Context) {
+    let pass = ctx.cumulative_pass_nr();
+    CACHE.with_borrow_mut(|cache| {
+        cache.drawn.retain(|_, d| pass.saturating_sub(d.used) < 2);
+        cache
+            .layouts
+            .retain(|_, (_, used)| pass.saturating_sub(*used) < 2);
+    });
+}
+
 /// Lays `tex` out as display (block) math or as inline (text) math.
 pub fn layout(tex: &str, display: bool) -> Layout {
     let nodes = ratex_parser::parse(tex).map_err(|e| e.to_string())?;

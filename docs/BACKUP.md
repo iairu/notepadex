@@ -2,7 +2,8 @@
 
 **Settings > Back Up NotepadEX...** writes what NotepadEX keeps for you to one `.nexbackup` file,
 encrypted with a password. **Settings > Restore a Backup...** brings it back, on the same computer or on
-another one. Both are in the desktop app only.
+another one. **Settings > Automatic Backups...** makes one [every day or week](#automatic-backups). All of
+it is in the desktop app only.
 
 | Part | What it is |
 | --- | --- |
@@ -25,6 +26,32 @@ another one. Both are in the desktop app only.
 - Tokens of GitHub Enterprise and self-hosted GitLab servers.
 - Notepad++ plugins, when a Windows backup is restored on another system.
 - In a settings folder you chose (`-settingsDir`, Settings on cloud): files NotepadEX doesn't know.
+
+- Other `.nexbackup` files, and the settings of automatic backups.
+
+## Automatic backups
+
+**Settings > Automatic Backups...** makes a backup every day or every week, to a folder you choose, and keeps
+the last 5 (or 1 to 100). It is off until you set it up. The first one is made as soon as you press Save.
+
+- **When:** a minute after the start at the earliest, once the last one is a day or a week old. If NotepadEX
+  isn't running then, it is made after the next start. **Back Up Now** makes one in between.
+- **While you work:** it runs in the background, and other work goes first. It has what is on the disk at that
+  moment, so what you typed in the last seconds may only be in the next one.
+- **What is deleted:** only backups that were made this way, in the folder that is set now, and only after a
+  newer one was written and read back. For a moment the folder needs room for one more.
+- **If it fails**, for example because the drive isn't connected, NotepadEX tries again every hour. After the
+  second time it tells you, once until you start it again. A folder that is missing is never created.
+- **With several windows** one of them makes the backup. With a [master password](RECOVERY.md#master-password)
+  that wasn't entered there is none.
+
+NotepadEX does not store the password. It stores what the password was made into for these backups, which
+opens them, but doesn't tell the password: encrypted with the key in the system's credential store, or with the
+master password. Without either it is in a file of the `keys` folder that only you can read. All backups made
+until you change the password share the scrypt part of their header; each is encrypted with a key of its own.
+
+Choose a folder on another drive, or one that is synced to the cloud. Several computers can use the same
+folder: each deletes only its own backups.
 
 ## Restoring
 

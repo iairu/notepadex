@@ -164,6 +164,8 @@ mod live_page;
 mod log_viewer;
 mod long_line;
 mod lossy_save;
+#[cfg(not(target_arch = "wasm32"))]
+mod low_memory;
 mod lsp;
 mod lsp_features;
 mod lsp_ui;
@@ -240,8 +242,8 @@ mod redraw;
 #[cfg(not(target_arch = "wasm32"))]
 mod relaunch;
 mod remote;
-#[cfg(not(target_arch = "wasm32"))]
 mod rendering;
+#[cfg(not(target_arch = "wasm32"))]
 mod repaint;
 mod repl;
 mod replace_files;

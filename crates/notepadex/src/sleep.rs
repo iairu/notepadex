@@ -11,8 +11,13 @@
 //! first, until the rest fits. What they take is reckoned ([`Weight`]), not
 //! measured, so it is about right only.
 //!
+//! When the computer itself runs short of memory (crate::low_memory), tabs
+//! sleep sooner ([`SHORT`]), and all that are out of sight at once when it is
+//! almost out of it, whatever the settings say.
+//!
 //! Documents with unsaved changes keep their text, the others keep what can
-//! be undone. A part of the program that wants the text of a sleeping document
+//! be undone. Only when the computer is almost out of memory long unsaved
+//! texts are packed as well: nothing of them is lost by that. A part of the program that wants the text of a sleeping document
 //! just gets it. That wakes the document, and the more often it happens the
 //! longer it is left awake.
 //!
@@ -26,6 +31,7 @@
 
 use crate::app::App;
 use nex_core::Bed;
+use nex_helpers::Shortage;
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
@@ -43,6 +49,11 @@ const LONGEST: u32 = 64;
 /// Seconds a tab is left awake that something wanted out of sight, also when
 /// there is too much in memory.
 const WANTED: f64 = 5.0;
+/// Seconds out of sight after which a tab sleeps, at the most, while the
+/// computer is short of memory.
+const SHORT: f64 = 60.0;
+/// Unsaved texts of fewer bytes stay as they are, always.
+const UNSAVED: usize = 1 << 20;
 /// Seconds without a key or a click after which freed memory is given back.
 const QUIET: f64 = 2.0;
 /// Bytes a document takes for each byte of its text, about.
@@ -74,6 +85,8 @@ pub struct Sleep {
     shown: HashSet<u64>,
     /// When the next tab is due.
     due: f64,
+    /// How short of memory the computer was then.
+    short: Shortage,
     /// The text being packed on another thread, and the tab it is of.
     packing: Option<(u64, Receiver<Bed>)>,
     /// Seconds out of sight, in place of the setting.
@@ -86,7 +99,16 @@ pub struct Sleep {
 
 impl Sleep {
     /// Seconds out of sight after which a tab sleeps; None: never.
-    fn after(&self) -> Option<f64> {
+    fn after(&self, short: Shortage) -> Option<f64> {
+        let set = self.after_setting();
+        match short {
+            Shortage::None => set,
+            Shortage::Low => set.map(|after| after.min(SHORT)),
+            Shortage::Scarce => Some(0.0),
+        }
+    }
+
+    fn after_setting(&self) -> Option<f64> {
         #[cfg(test)]
         if self.after.is_some() {
             return self.after;
@@ -122,14 +144,15 @@ struct Weight {
 }
 
 impl Weight {
-    fn of(app: &App, i: usize) -> Weight {
+    /// `short`: what is freed depends on it.
+    fn of(app: &App, i: usize, short: Shortage) -> Weight {
         let tab = &app.tabs[i];
         let (id, doc) = (tab.id, &tab.doc);
         let len = if doc.is_outside() { 0 } else { doc.len_bytes() };
         let mut w = Weight::default();
         match doc.asleep_size() {
             Some(packed) => w.stays += packed,
-            None if len >= SMALL && doc.can_sleep() => w.text = AWAKE * len,
+            None if may_pack(doc, short) => w.text = AWAKE * len,
             None => w.stays += AWAKE * len,
         }
         if tab.view.layout.is_some() || tab.view.folds.is_some() {
@@ -159,10 +182,19 @@ impl Weight {
     }
 }
 
+/// Whether the text of `doc` is to be packed when its tab is freed.
+fn may_pack(doc: &nex_core::Document, short: Shortage) -> bool {
+    let len = doc.len_bytes();
+    let unsaved = short == Shortage::Scarce && len >= UNSAVED && doc.can_sleep_unsaved();
+    len >= SMALL && (unsaved || doc.can_sleep())
+}
+
 /// About how many bytes the tabs take.
 #[cfg(test)]
 pub fn weight(app: &App) -> usize {
-    (0..app.tabs.len()).map(|i| Weight::of(app, i).all()).sum()
+    (0..app.tabs.len())
+        .map(|i| Weight::of(app, i, Shortage::None).all())
+        .sum()
 }
 
 /// The tabs whose document is on screen.
@@ -183,7 +215,8 @@ pub(crate) fn shown(app: &App) -> HashSet<u64> {
 /// Once a frame: frees the memory of tabs, one after the other.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     give_back_in_a_pause(app, ctx);
-    let (after, limit) = (app.sleep.after(), app.sleep.limit());
+    let short = crate::low_memory::short(app);
+    let (after, limit) = (app.sleep.after(short), app.sleep.limit());
     if after.is_none() && limit.is_none() {
         return;
     }
@@ -195,8 +228,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let packed = was_packing && app.sleep.packing.is_none();
     let shown = shown(app);
     let turned = app.sleep.shown != shown;
-    let every = EVERY.min(after.unwrap_or(EVERY));
-    if !packed && !turned && now - app.sleep.looked < every {
+    let shorter = std::mem::replace(&mut app.sleep.short, short) < short;
+    let every = match short {
+        Shortage::None => EVERY.min(after.unwrap_or(EVERY)),
+        _ => EVERY,
+    };
+    if !packed && !turned && !shorter && now - app.sleep.looked < every {
         wake_when_due(app, ctx, now);
         return;
     }
@@ -214,7 +251,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     // when the one seen last was seen, and which it is if it is one
     let mut last: Option<(f64, Option<usize>)> = None;
     for i in 0..app.tabs.len() {
-        let weight = Weight::of(app, i);
+        let weight = Weight::of(app, i, short);
         total += weight.all();
         let id = app.tabs[i].id;
         let idle = app.sleep.tabs.entry(id).or_insert(Idle {
@@ -251,12 +288,18 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     if let Some(after) = after {
         hidden.retain(|&(i, weight)| {
             let (since, _, times) = idle(app, i);
+            // (one that is wanted all the time would only be packed and
+            // unpacked: that takes memory too)
+            let after = match short {
+                Shortage::Scarce if times > 1 => WANTED,
+                _ => after,
+            };
             let due = since + after * f64::from(times);
             if now < due {
                 app.sleep.due = app.sleep.due.min(due);
                 return true;
             }
-            free(app, ctx, i);
+            free(app, ctx, i, short);
             total -= weight.text + weight.loose;
             false
         });
@@ -277,7 +320,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 app.sleep.due = app.sleep.due.min(due);
                 continue;
             }
-            free(app, ctx, i);
+            free(app, ctx, i, short);
             total -= weight.text + weight.loose;
         }
         // another tab is shown: its colours and pictures come in a moment
@@ -290,11 +333,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 
 /// Frees what tab `i` has in memory. Its text is packed after that of others
 /// which are being packed: until then it is tried again.
-fn free(app: &mut App, ctx: &egui::Context, i: usize) {
+fn free(app: &mut App, ctx: &egui::Context, i: usize, short: Shortage) {
     strip(app, i);
     let id = app.tabs[i].id;
     let doc = &mut app.tabs[i].doc;
-    if doc.is_asleep() || !doc.can_sleep() || doc.len_bytes() < SMALL {
+    if !may_pack(doc, short) {
         if let Some(idle) = app.sleep.tabs.get_mut(&id) {
             idle.freed = true;
         }
@@ -303,7 +346,8 @@ fn free(app: &mut App, ctx: &egui::Context, i: usize) {
     if app.sleep.packing.is_some() {
         return;
     }
-    if let Some(packer) = doc.packer() {
+    // (what may be packed was decided above)
+    if let Some(packer) = doc.packer_unsaved() {
         let (send, done) = std::sync::mpsc::channel();
         let ctx = ctx.clone();
         crate::workers::run(move || {
