@@ -677,6 +677,7 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 Bool,
             ),
             ("keep_closed_unsaved", "IDC_CHECK_KEEPCLOSED", Bool),
+            ("keep_undo_history", "IDC_CHECK_KEEPUNDO", Bool),
             (
                 "on_save",
                 "IDC_RADIO_BKNONE",

@@ -2,12 +2,13 @@
 //! concerned, so that the rest of the file, its quotes, its spaces and its
 //! line endings stay as they are.
 
-use super::formula::{self, Change};
+use super::formula::{self, Cells, Change};
+use super::records::Record;
 use super::{escape, Parsed};
 use std::collections::BTreeMap;
 use std::ops::Range;
 
-/// Char ranges of the text, in order and apart, and what comes there.
+/// Byte ranges of the text, in order and apart, and what comes there.
 pub type Edits = Vec<(Range<usize>, String)>;
 
 /// A cell, by record and field.
@@ -18,8 +19,6 @@ pub struct Source<'a> {
     pub parsed: &'a Parsed,
     pub delim: char,
     pub eol: &'a str,
-    /// Decimals are written `2,5`.
-    pub comma: bool,
 }
 
 /// Edits that touch are made one, for `Document::replace_many`.
@@ -41,21 +40,20 @@ fn tidy(mut edits: Edits) -> Edits {
 /// `text` with `edits` made.
 #[cfg(test)]
 pub fn apply(text: &str, edits: &Edits) -> String {
-    let chars: Vec<char> = text.chars().collect();
     let mut out = String::new();
     let mut at = 0;
     for (r, new) in edits {
-        out.extend(&chars[at..r.start]);
+        out.push_str(&text[at..r.start]);
         out.push_str(new);
         at = r.end;
     }
-    out.extend(&chars[at..]);
+    out.push_str(&text[at..]);
     out
 }
 
 impl Source<'_> {
     fn records(&self) -> usize {
-        self.parsed.records.len()
+        self.parsed.len()
     }
 
     /// A record of `fields`, never a blank line: that would be no record.
@@ -76,14 +74,12 @@ impl Source<'_> {
         if lines.is_empty() {
             return None;
         }
-        let end = self.parsed.len;
+        let end = self.parsed.size();
         let mut text = String::new();
         // the last record has no line ending yet
-        let open = self
-            .parsed
-            .records
-            .last()
-            .is_some_and(|r| Some(&r.end) == self.parsed.next.last());
+        let last = self.records().checked_sub(1);
+        let last = last.and_then(|r| self.parsed.record(r));
+        let open = last.is_some_and(|r| r.range().end == r.next());
         if open {
             text.push_str(self.eol);
         }
@@ -101,30 +97,31 @@ impl Source<'_> {
         // of the short records, and of the new ones
         let mut longer: BTreeMap<usize, BTreeMap<usize, &String>> = BTreeMap::new();
         for (&(r, c), value) in cells {
-            let Some(field) = self.parsed.fields.get(r).and_then(|f| f.get(c)) else {
+            let record = self.parsed.record(r);
+            let field = record.and_then(|r| Some((r, r.field(c)?)));
+            let Some((record, field)) = field else {
                 longer.entry(r).or_default().insert(c, value);
                 continue;
             };
-            if self.parsed.values[r][c] == *value {
+            if record.text(c) == value {
                 continue;
             }
             let mut text = escape(value, self.delim);
-            let quoted = self.parsed.quoted[r][c] && !text.starts_with('"');
-            if quoted || (value.is_empty() && self.parsed.fields[r].len() == 1) {
+            let quoted = record.quoted(c) && !text.starts_with('"');
+            if quoted || (value.is_empty() && record.len() == 1) {
                 text = format!("\"{text}\"");
             }
-            edits.push((field.clone(), text));
+            edits.push((field, text));
         }
         let mut new: Vec<String> = Vec::new();
         for (r, cells) in longer {
-            let have = self.parsed.fields.get(r).map_or(0, Vec::len);
             let Some(last) = cells.iter().rev().find(|c| !c.1.is_empty()).map(|c| *c.0) else {
                 continue;
             };
-            if r < self.records() {
-                let end = self.parsed.records[r].end;
+            if let Some(record) = self.parsed.record(r) {
+                let end = record.range().end;
                 let mut text = String::new();
-                for c in have..=last {
+                for c in record.len()..=last {
                     text.push(self.delim);
                     text.push_str(&escape(cells.get(&c).map_or("", |v| v), self.delim));
                 }
@@ -149,15 +146,13 @@ impl Source<'_> {
     /// the cells `gone`.
     fn formulas(&self, rows: bool, change: &Change, gone: impl Fn(At) -> bool) -> Edits {
         let mut edits = Edits::new();
-        for (r, row) in self.parsed.values.iter().enumerate() {
-            for (c, v) in row.iter().enumerate() {
-                if !formula::is_formula(v) || gone((r, c)) {
-                    continue;
-                }
-                if let Some(new) = formula::adjusted(v, self.comma, rows, change) {
-                    let text = escape(&new, self.delim);
-                    edits.push((self.parsed.fields[r][c].clone(), text));
-                }
+        for (r, c) in self.parsed.formulas() {
+            let Some(record) = self.parsed.record(r).filter(|_| !gone((r, c))) else {
+                continue;
+            };
+            let new = formula::adjusted(record.text(c), self.parsed.comma(), rows, change);
+            if let (Some(new), Some(field)) = (new, record.field(c)) {
+                edits.push((field, escape(&new, self.delim)));
             }
         }
         edits
@@ -168,10 +163,11 @@ impl Source<'_> {
         let blank = self.line(&vec![String::new(); self.parsed.cols.max(1)]);
         let lines = vec![blank; count];
         let mut edits = self.formulas(true, &Change::Insert { at, count }, |_| false);
-        match self.parsed.records.get(at) {
+        match self.parsed.record(at) {
             Some(r) => {
+                let start = r.range().start;
                 let text: String = lines.iter().map(|l| format!("{l}{}", self.eol)).collect();
-                edits.push((r.start..r.start, text));
+                edits.push((start..start, text));
             }
             None => edits.extend(self.append(&lines)),
         }
@@ -192,14 +188,17 @@ impl Source<'_> {
             }
             let (a, b) = (gone[first], gone[i]);
             i += 1;
-            // the last record without a line ending takes the one before it
-            let open = p.records[b].end == p.next[b];
-            let start = if open && a > 0 {
-                p.records[a - 1].end
-            } else {
-                p.records[a].start
+            let (Some(from), Some(to)) = (p.record(a), p.record(b)) else {
+                break;
             };
-            edits.push((start..p.next[b], String::new()));
+            // the last record without a line ending takes the one before it
+            let open = to.range().end == to.next();
+            let before = a.checked_sub(1).filter(|_| open);
+            let start = match before.and_then(|r| p.record(r)) {
+                Some(before) => before.range().end,
+                None => from.range().start,
+            };
+            edits.push((start..to.next(), String::new()));
         }
         tidy(edits)
     }
@@ -208,10 +207,10 @@ impl Source<'_> {
     pub fn insert_cols(&self, at: usize, count: usize) -> Edits {
         let mut edits = self.formulas(false, &Change::Insert { at, count }, |_| false);
         let text = self.delim.to_string().repeat(count);
-        for (r, fields) in self.parsed.fields.iter().enumerate() {
-            let pos = match fields.get(at) {
+        for record in self.parsed.records() {
+            let pos = match record.field(at) {
                 Some(f) => f.start,
-                None if fields.len() == at => self.parsed.records[r].end,
+                None if record.len() == at => record.range().end,
                 // a short record has no fields there
                 None => continue,
             };
@@ -224,20 +223,21 @@ impl Source<'_> {
     pub fn delete_cols(&self, gone: &[usize]) -> Edits {
         let is_gone = |c: usize| gone.binary_search(&c).is_ok();
         // what is left of a record must not be a blank line
-        let blank = |r: usize| {
-            let mut left = (0..self.parsed.fields[r].len()).filter(|c| !is_gone(*c));
+        let blank = |r: &Record| {
+            let mut left = (0..r.len()).filter(|c| !is_gone(*c));
             match (left.next(), left.next()) {
                 (None, _) => true,
-                (Some(c), None) => self.parsed.fields[r][c].is_empty(),
+                (Some(c), None) => r.field(c).is_some_and(|f| f.is_empty()),
                 _ => false,
             }
         };
         let mut edits = self.formulas(false, &Change::Delete(gone.to_vec()), |(_, c)| is_gone(c));
-        for (r, fields) in self.parsed.fields.iter().enumerate() {
-            if blank(r) {
-                edits.push((self.parsed.records[r].clone(), "\"\"".to_string()));
+        for record in self.parsed.records() {
+            if blank(&record) {
+                edits.push((record.range(), "\"\"".to_string()));
                 continue;
             }
+            let fields: Vec<_> = (0..record.len()).filter_map(|c| record.field(c)).collect();
             let mut c = 0;
             while c < fields.len() {
                 if !is_gone(c) {
@@ -279,7 +279,7 @@ pub fn read_block(text: &str, delim: char) -> Vec<Vec<String>> {
     } else {
         return vec![vec![text.trim_end_matches(['\r', '\n']).to_string()]];
     };
-    super::parse_with(text, by, true).values
+    super::parse_with(text, by, true).values()
 }
 
 /// Cells as the clipboard has them: tabs between, quoted where needed.
@@ -310,7 +310,6 @@ mod tests {
             parsed: &parsed,
             delim: ',',
             eol: if text.contains("\r\n") { "\r\n" } else { "\n" },
-            comma: false,
         };
         apply(text, &f(&source))
     }

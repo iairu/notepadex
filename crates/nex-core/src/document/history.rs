@@ -10,12 +10,17 @@
 //! Undo takes the steps of the buffer first and then the settled ones.
 //! The buffer of before stays until the next time, so that who follows the
 //! text ([`Document::change_since`]) need not start over.
+//!
+//! [`stored`] takes the steps to the disk and back.
 
 use super::*;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, Weak};
 use text::BufferSnapshot;
+
+mod stored;
+pub use stored::{HistoryPart, HistoryPlace, PartKey, StoredHistory};
 
 /// What [`undo_limit`] is until it is set.
 pub const DEFAULT_UNDO_LIMIT: usize = 64 * 1024 * 1024;
@@ -45,7 +50,7 @@ const ANCHOR_WEIGHT: usize = 64;
 
 /// At byte `start`, `old` bytes make way for `new` bytes. Documents in
 /// memory are far smaller than 4 GB: see [`crate::huge`].
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct Splice {
     start: u32,
     old: u32,
@@ -57,6 +62,8 @@ struct Splice {
 #[derive(Debug)]
 struct Step {
     id: TransactionId,
+    /// Steps next to each other with the same number are stored together.
+    batch: u32,
     sel: Option<StepSel>,
     /// In the order of the text, by its places before the step.
     splices: Box<[Splice]>,
@@ -84,6 +91,7 @@ impl Step {
             .collect();
         Step {
             id,
+            batch: 0,
             sel,
             splices,
             text: text.into(),
@@ -93,7 +101,7 @@ impl Step {
     /// The bytes it takes, with a little for the allocations.
     fn cost(&self) -> usize {
         std::mem::size_of::<Step>()
-            + 32
+            + 48
             + std::mem::size_of_val(&*self.splices)
             + self.text.len()
             + self
@@ -130,10 +138,14 @@ fn take_back(buffer: &mut text::Buffer, sels: &mut HashMap<TransactionId, StepSe
 pub(super) struct Settled {
     /// The newest last; the next one to redo last. More may be
     /// [`coming`](Self::coming).
-    undo: VecDeque<Step>,
+    undo: VecDeque<Arc<Step>>,
     /// The steps after those of `undo`.
     coming: Option<Coming>,
-    redo: VecDeque<Step>,
+    redo: VecDeque<Arc<Step>>,
+    /// The number of the batch that new steps go to, and the bytes in it.
+    batch: (u32, usize),
+    /// Steps came from the disk: they are looked at before they are used.
+    restored: bool,
     /// What both cost together.
     bytes: usize,
     /// The newest step forgotten: the state of the text below `undo`.
@@ -158,14 +170,18 @@ impl Settled {
         !self.undo.is_empty() || self.coming.is_some()
     }
 
-    /// Waits for the steps made on another thread, if there are some.
+    /// Waits for the steps made on another thread, if there are some. Whoever
+    /// reads `undo` calls this first.
     fn receive(&mut self) {
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(c) = self.coming.take() {
             match c.steps.join() {
                 Ok(steps) => {
                     self.bytes += steps.iter().map(Step::cost).sum::<usize>();
-                    self.undo.extend(steps.into_iter().rev());
+                    for step in steps.into_iter().rev() {
+                        let step = self.batched(step);
+                        self.undo.push_back(step);
+                    }
                     self.trim();
                 }
                 // without them those before are of another text
@@ -197,6 +213,18 @@ impl Settled {
         for s in self.redo.drain(..) {
             self.bytes -= s.cost();
         }
+    }
+
+    /// The number of its batch for a new step, which are given in the order
+    /// the steps were made in.
+    fn batched(&mut self, mut step: Step) -> Arc<Step> {
+        let (batch, bytes) = &mut self.batch;
+        if *bytes >= stored::BATCH {
+            (*batch, *bytes) = (*batch + 1, 0);
+        }
+        *bytes += step.cost();
+        step.batch = *batch;
+        Arc::new(step)
     }
 
     /// Forgets every step; the text stays the state it is.
@@ -413,8 +441,14 @@ impl Document {
         }
         let cost = |steps: &[Step]| steps.iter().map(Step::cost).sum::<usize>();
         self.settled.bytes += cost(&undone) + cost(&redone);
-        self.settled.undo.extend(undone.into_iter().rev());
-        self.settled.redo.extend(redone.into_iter().rev());
+        for step in undone.into_iter().rev() {
+            let step = self.settled.batched(step);
+            self.settled.undo.push_back(step);
+        }
+        for step in redone {
+            let step = self.settled.batched(step);
+            self.settled.redo.push_front(step);
+        }
         self.settled.trim();
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(top) = top.filter(|_| behind) {
@@ -474,13 +508,17 @@ impl Document {
         } else {
             &mut self.settled.undo
         };
-        let Some(mut step) = from.pop_back() else {
+        let Some(step) = from.pop_back() else {
             return false;
         };
         self.settled.bytes -= step.cost();
-        let sel = step.sel.take();
-
         let before = self.rope().clone();
+        if self.settled.restored && !step.fits(&before) {
+            self.settled.forget_all();
+            return false;
+        }
+        let sel = step.sel.clone();
+
         let mut edits = Vec::with_capacity(step.splices.len());
         let mut inverse = Vec::with_capacity(step.splices.len());
         let (mut at, mut shift) = (0, 0isize);
@@ -533,7 +571,9 @@ impl Document {
         let kind = if redo { StepKind::Redo } else { StepKind::Undo };
         self.last_step = (self.revision, kind);
 
-        let back = Step::new(step.id, sel, inverse.into_iter(), &before);
+        let mut back = Step::new(step.id, sel, inverse.into_iter(), &before);
+        back.batch = step.batch;
+        let back = Arc::new(back);
         self.settled.bytes += back.cost();
         if redo {
             self.settled.undo.push_back(back);

@@ -39,8 +39,29 @@ not affected, and NotepadEX says which text it couldn't read. If the session's o
   for notes in the browser's storage. Other browsers download a new file instead.
 - Unsaved changes to password-protected documents are [encrypted with their own password](#password-protected-documents).
 - Files too large to load have [their own way](#huge-files).
+- The undo steps come back too, see [Undo after a restart](#undo-after-a-restart).
 - With the session snapshot turned off in Preferences > Backup, unsaved text isn't kept between
   runs, except in documents [closed without saving](#documents-closed-without-saving).
+
+### Undo after a restart
+
+Undo and Redo go on where they were, in unsaved documents and in saved files. The undo steps are stored with
+the session, in `sessions/<session id>/<id>.undo` of the settings folder.
+
+- They hold text you deleted, so they are only stored encrypted, with the key [described below](#encryption).
+  Without a credential store, or in a settings folder chosen with `-settingsDir`, they are stored only if you
+  set a [master password](#master-password).
+- If another program changed a file while NotepadEX was closed, the file opens without them.
+- The newest 32 MB of steps of each document are stored. **Preferences > Performance** sets how much is kept
+  while NotepadEX runs.
+- They are deleted with the document's tab: closing a file forgets its undo steps, as before.
+- For a password-protected document they are encrypted with its password, and come back together with its
+  unsaved changes. Once it is saved, it has none after a restart.
+- Documents that others edited with you and the web app have none after a restart.
+- **Preferences > Backup > Keep the undo history of open documents after a restart** turns this off and
+  deletes what was stored. So does turning the session snapshot off.
+
+`crates/notepadex/src/undo_history.rs` and `crates/nex-core/src/document/history/stored.rs` have the details.
 
 ### Huge files
 

@@ -22,6 +22,12 @@
 //! The program writes and removes these files itself (its
 //! `huge_view/kept.rs`), and the session does not name them.
 //!
+//! The undo steps of the documents are beside the texts, in `<id>.undo`
+//! ([`Store::write_history`]). They hold text that was deleted, so they are
+//! only ever stored encrypted: without a key there are none. A session is as
+//! good without them: when one is missing or its key cannot be had, the
+//! document opens without its undo steps.
+//!
 //! A window that shows a session holds `<id>.lock` locked for as long as it
 //! runs ([`Store::claim`]). The lock goes away with the process, even when it
 //! crashes, so "is this session open somewhere" is always answered by the
@@ -56,6 +62,17 @@ const HEAD: u64 = 64;
 pub const EDITS: &str = "edits";
 /// Where in them the sealed key begins.
 pub const EDITS_KEY: usize = 12;
+
+/// Undo steps to be stored.
+pub enum Steps {
+    /// As they are: only a [`Cipher`] makes them fit for the disk.
+    Readable(Vec<u8>),
+    /// Encrypted already, with the password of their document.
+    Sealed(Vec<u8>),
+}
+
+/// What the files with undo steps end in.
+const HISTORY: &str = "undo";
 
 static CIPHER: OnceLock<Arc<dyn Cipher>> = OnceLock::new();
 
@@ -163,6 +180,79 @@ impl Store {
     fn remove_text(&self, id: &str, text_file: &str) {
         let _ = fs::remove_file(self.sealed_path(id, text_file));
         let _ = fs::remove_file(self.text_path(id, text_file));
+    }
+
+    fn history_path(&self, id: &str, file: &str) -> PathBuf {
+        self.texts_dir(id).join(format!("{file}.{HISTORY}"))
+    }
+
+    /// Whether the file with undo steps is there.
+    pub fn holds_history(&self, id: &str, file: &str) -> bool {
+        is_valid_id(id) && is_valid_id(file) && self.history_path(id, file).is_file()
+    }
+
+    /// Writes undo steps of a document to a new file, encrypted, and gives
+    /// its name. The next [`Store::save`] removes it unless a tab names it.
+    /// None when they cannot be encrypted: they are not stored then.
+    pub fn write_history(&self, id: &str, steps: &Steps) -> io::Result<Option<String>> {
+        if !is_valid_id(id) {
+            return Err(io::ErrorKind::InvalidInput.into());
+        }
+        let seal = |steps: &[u8]| self.cipher.as_ref().and_then(|c| c.seal(steps));
+        let sealed = match steps {
+            Steps::Readable(steps) => seal(steps),
+            Steps::Sealed(steps) => seal(steps).or_else(|| Some(steps.clone())),
+        };
+        let Some(sealed) = sealed else {
+            return Ok(None);
+        };
+        create_private_dir(&self.dir)?;
+        create_private_dir(&self.texts_dir(id))?;
+        let file = crate::new_id();
+        let path = self.history_path(id, &file);
+        let written = create_private(&path).and_then(|mut f| {
+            f.write_all(&sealed)?;
+            f.sync_all()
+        });
+        if written.is_err() {
+            // a full disk: it gives its room back
+            let _ = fs::remove_file(&path);
+        }
+        written.map(|()| Some(file))
+    }
+
+    pub fn remove_history(&self, id: &str, file: &str) {
+        if self.holds_history(id, file) {
+            let _ = fs::remove_file(self.history_path(id, file));
+        }
+    }
+
+    /// What [`Store::write_history`] wrote: [`Steps::Sealed`] ones are still
+    /// encrypted with their password, or, without their key, with that too.
+    /// None when the file is missing, or [`Steps::Readable`] ones are damaged
+    /// or their key cannot be had.
+    pub fn read_history(&self, id: &str, file: &str, sealed: bool) -> Option<Vec<u8>> {
+        if !self.holds_history(id, file) {
+            return None;
+        }
+        let bytes = fs::read(self.history_path(id, file)).ok()?;
+        let opened = self.cipher.as_ref().and_then(|c| c.open(&bytes));
+        opened.or_else(|| sealed.then_some(bytes))
+    }
+
+    /// Removes the files with undo steps that no tab of the session names.
+    fn remove_other_histories(&self, session: &Session) {
+        let entries = fs::read_dir(self.texts_dir(&session.id));
+        for entry in entries.into_iter().flatten().flatten() {
+            let name = entry.file_name().into_string().unwrap_or_default();
+            let ending = name.rsplit_once('.');
+            let Some((file, _)) = ending.filter(|(_, e)| *e == HISTORY) else {
+                continue;
+            };
+            if !(session.tabs.iter()).any(|t| t.history.iter().any(|f| f == file)) {
+                let _ = fs::remove_file(entry.path());
+            }
+        }
     }
 
     /// The folder for the files with the changes of huge files, which is
@@ -344,6 +434,7 @@ impl Store {
                         self.remove_text(&session.id, &old);
                     }
                 }
+                self.remove_other_histories(session);
                 // only when it is empty
                 let _ = fs::remove_dir(self.texts_dir(&session.id));
             }
@@ -690,6 +781,60 @@ mod tests {
         // and are not written again after that
         let files = store.save(&again).unwrap();
         assert_eq!(files[0], again.tabs[0].text_file);
+        let _ = fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn undo_steps_are_only_stored_encrypted() {
+        let (plain, store, cipher) = sealing("history");
+        assert_eq!(
+            plain
+                .write_history(ID, &Steps::Readable(b"steps".to_vec()))
+                .unwrap(),
+            None
+        );
+        assert!(!store.texts_dir(ID).exists());
+        let file = store
+            .write_history(ID, &Steps::Readable(b"steps".to_vec()))
+            .unwrap()
+            .unwrap();
+        let other = store
+            .write_history(ID, &Steps::Readable(b"others".to_vec()))
+            .unwrap()
+            .unwrap();
+        let on_disk = fs::read(store.history_path(ID, &file)).unwrap();
+        assert!(!on_disk.windows(5).any(|w| w == b"steps"));
+
+        // a saved document has steps too
+        let mut s = with_texts(&["one"]);
+        s.tabs[0].history = vec![file.clone()];
+        store.save(&s).unwrap();
+        assert!(!store.holds_history(ID, &other));
+        let again = store.previous().unwrap();
+        assert_eq!(again.tabs[0].history, [file.clone()]);
+        assert_eq!(store.read_history(ID, &file, false).unwrap(), b"steps");
+        // a session is not locked for them
+        cipher.set(false);
+        assert_eq!(store.read_history(ID, &file, false), None);
+        assert_eq!(
+            store
+                .write_history(ID, &Steps::Readable(b"steps".to_vec()))
+                .unwrap(),
+            None
+        );
+        // those of a document with a password are encrypted already
+        let own = Steps::Sealed(b"sealed".to_vec());
+        for has_key in [false, true] {
+            cipher.set(has_key);
+            let file = store.write_history(ID, &own).unwrap().unwrap();
+            assert_eq!(store.read_history(ID, &file, true).unwrap(), b"sealed");
+        }
+        let file = plain.write_history(ID, &own).unwrap().unwrap();
+        assert_eq!(plain.read_history(ID, &file, true).unwrap(), b"sealed");
+        // and they go with their document
+        s.tabs[0].history.clear();
+        store.save(&s).unwrap();
+        assert_eq!(endings(&store), ["sealed"]);
         let _ = fs::remove_dir_all(store.dir());
     }
 
