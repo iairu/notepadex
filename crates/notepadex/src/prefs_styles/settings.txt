@@ -62,6 +62,7 @@ fonts.editor_font|Appearance/Buffer Font|Font Family|Text Editor/Font|editor.fon
 fonts.editor_font_size|Appearance/Buffer Font|Font Size|Text Editor/Font|editor.fontSize|The size of the text in the editor, in points.
 view.zoom|Appearance/Buffer Font|Zoom|Text Editor/Font|editor.fontZoomLevel|How many points are added to the size of the text, as zooming with the mouse wheel does.
 fonts.editor_font_weight|Appearance/Buffer Font|Font Weight|Text Editor/Font|editor.fontWeight|How heavy the letters in the editor are.
+misc.rendering_mode|Appearance/Buffer Font|Rendering Mode|Text Editor/Font|editor.fontRendering|What draws the letters on Windows. DirectX also draws the window, after a restart.
 fonts.editor_font_bold|Appearance/Buffer Font|Bold|Text Editor/Font|editor.fontBold|Whether all text in the editor is bold.
 fonts.editor_font_italic|Appearance/Buffer Font|Italic|Text Editor/Font|editor.fontItalic|Whether all text in the editor is italic.
 fonts.editor_font_underline|Appearance/Buffer Font|Underline|Text Editor/Font|editor.fontUnderline|Whether all text in the editor is underlined.
