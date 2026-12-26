@@ -201,6 +201,7 @@ auto_completion.insert_with_enter|Languages & Tools/Completions|Accept With Ente
 auto_completion.ignore_numbers|Languages & Tools/Completions|Ignore Numbers|Text Editor/Suggestions|editor.suggest.ignoreNumbers|Whether nothing is suggested while a number is typed.
 auto_completion.parameter_hints|Languages & Tools/Completions|Auto Signature Help|Text Editor/Suggestions|editor.parameterHints.enabled|Whether to show the parameters of a function while its call is typed.
 highlighting.syntax_errors|Languages & Tools/Diagnostics|Syntax Errors|Text Editor|editor.syntaxErrors|Whether to underline incorrect syntax while typing.
+highlighting.deceptive_characters|Languages & Tools/Diagnostics|Deceptive Characters|Text Editor|editor.unicodeHighlight.enabled|Whether to mark invisible characters, characters that reverse the text, and letters that only look like Latin ones.
 highlighting.rainbow_brackets|Languages & Tools/Miscellaneous|Colorize Brackets|Text Editor|editor.bracketPairColorization.enabled|Whether brackets that belong together have their own color.
 links.clickable|Languages & Tools/Miscellaneous|Clickable Links|Text Editor|editor.links|Whether links in the text open with a double click.
 !links.no_underline|Languages & Tools/Miscellaneous|Underline Links|Text Editor|editor.linksUnderline|Whether links are underlined.

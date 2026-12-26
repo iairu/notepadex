@@ -101,10 +101,15 @@ Principles:
   tree-sitter grammar cannot make sense of, in most highlighted languages and those of
   extensions, with the reason as a tooltip and a mark on the scroll bar. Typing never
   waits for it, and a language server's own error on the same line is shown instead.
+- Preferences > Highlighting > Mark hidden and look-alike characters: controls that show
+  code in another order than it is read in ("Trojan Source"), invisible characters and the
+  text written with them, and letters of other scripts that look like Latin ones, each with
+  what it is as a tooltip and a way to put it right. A bar says when a document has some.
+  What is ordinary in a language or an emoji is not marked (`nex_core::deceptive`).
 - `settings.json` with per-language overrides, as in Zed: `tab_size`, `hard_tabs`,
   `auto_indent`, `soft_wrap`, `preferred_line_length`, `show_whitespaces`,
   `remove_trailing_whitespace_on_save`, `ensure_final_newline_on_save`, `use_autoclose`,
-  `syntax_errors` and `gutter.line_numbers`, at the top level and in `"languages": { "Python": {...} }`,
+  `syntax_errors`, `deceptive_characters` and `gutter.line_numbers`, at the top level and in `"languages": { "Python": {...} }`,
   on top of Preferences, in NotepadEX's settings folder and in a project's
   `.zed/settings.json`. See [SETTINGS.md](SETTINGS.md).
 - Everything in Preferences, the View menu and the windows with settings of their own is in

@@ -568,6 +568,7 @@ const PREFS: &[(&str, &str, &[Row])] = &[
             ),
             ("rainbow_brackets", "IDC_CHECK_RAINBOWBRACKETS", Bool),
             ("syntax_errors", "IDC_CHECK_SYNTAXERRORS", Bool),
+            ("deceptive_characters", "IDC_CHECK_DECEPTIVECHARS", Bool),
         ],
     ),
     (
