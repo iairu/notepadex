@@ -29,7 +29,7 @@ max(values)</code></pre>
 <p>In a folder you have not trusted, the kernel runs in <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>: without your other files, and without the internet until you allow a site.</p>
 
 <h2 id="python-environment" data-en>The project's Python environment</h2>
-<p>Notebooks and Python cells run in the environment that the status bar shows: the project's <code>.venv</code> or <code>venv</code> folder when there is one, or <a href="/docs/code/language-servers/#python">another one you pick or link</a>. With ipykernel installed in it, that is a Jupyter kernel. Without, it is the built-in REPL with the environment's packages; install ipykernel with <a href="#packages">Run &gt; Python Packages…</a> and restart the kernel for plots, tables and widgets.</p>
+<p>Notebooks and Python cells run in the environment that the status bar shows: the project's <code>.venv</code> or <code>venv</code> folder when there is one, or <a href="/docs/code/language-servers/#python">another one you pick or link</a>. With ipykernel installed in it, that is a Jupyter kernel. Without, it is the built-in REPL with the environment's packages, which shows graphs and tables too. For widgets, and for magics such as <code>%timeit</code>, install ipykernel with <a href="#packages">Run &gt; Python Packages…</a> and restart the kernel.</p>
 <p>Picking another environment stops the kernel, and the next cell you run starts one in the new environment. A notebook that names a kernel of its own, other than <code>python3</code>, gets that one when it is installed. <b>Run &gt; Select Kernel…</b> lists them all.</p>
 
 <h2 id="packages" data-en>Install the packages a notebook needs</h2>
@@ -48,7 +48,7 @@ max(values)</code></pre>
 
 <h2>Output</h2>
 <ul>
-<li>Plots and other pictures show under the cell. <b>Run &gt; Open Pictures of Cell</b> opens them in the image viewer.</li>
+<li>Graphs of <a href="https://matplotlib.org/">Matplotlib</a>, seaborn and pandas, and other pictures, show under the cell, with or without <code>plt.show()</code>. Only the library has to be <a href="#packages">installed</a>. <b>Run &gt; Open Pictures of Cell</b> opens them in the image viewer.</li>
 <li>Tables, such as a pandas DataFrame, show as tables. Click a column's name to sort by it, and <b>Open as CSV</b> to work on the table in a tab of its own.</li>
 <li>Markdown, HTML text and LaTeX formulas show formatted.</li>
 <li>Interactive web pages, such as Plotly and Bokeh charts, have a button that opens them in your browser. That runs the scripts in them, so use it only for notebooks you trust.</li>

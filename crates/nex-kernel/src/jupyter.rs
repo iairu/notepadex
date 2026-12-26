@@ -842,7 +842,7 @@ fn write_private(path: &std::path::Path, text: &str) -> std::io::Result<()> {
     options.open(path)?.write_all(text.as_bytes())
 }
 
-fn private_folder(dir: &std::path::Path) -> std::io::Result<()> {
+pub(crate) fn private_folder(dir: &std::path::Path) -> std::io::Result<()> {
     #[allow(unused_mut)]
     let mut options = std::fs::DirBuilder::new();
     #[cfg(unix)]
@@ -851,7 +851,7 @@ fn private_folder(dir: &std::path::Path) -> std::io::Result<()> {
 }
 
 /// A folder, with what the kernel put in it.
-struct RemoveFolderOnDrop(PathBuf);
+pub(crate) struct RemoveFolderOnDrop(pub(crate) PathBuf);
 
 impl Drop for RemoveFolderOnDrop {
     fn drop(&mut self) {

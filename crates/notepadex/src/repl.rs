@@ -1644,7 +1644,7 @@ mod desktop {
             app.notify(
                 ctx,
                 format!(
-                    "{}: for plots, tables and widgets, install ipykernel with Run > Python Packages…",
+                    "{}: for widgets, install ipykernel with Run > Python Packages…",
                     kernel.spec.display_name
                 ),
             );
@@ -2036,6 +2036,28 @@ mod tests {
         let mut d = Document::from_bytes(text.as_bytes());
         d.set_caret(caret, false);
         d
+    }
+
+    #[test]
+    fn a_plotly_figure_without_html_is_a_page() {
+        let output = Output::from_json(&serde_json::json!({
+            "output_type": "display_data",
+            "data": {"application/vnd.plotly.v1+json": {
+                "data": [{"y": [1, 3], "name": "</script><script>alert(1)"}],
+                "layout": {},
+            }},
+        }));
+        let made = blocks::of_output(&output.unwrap());
+        let [blocks::Block {
+            kind: blocks::Kind::Page(page),
+            ..
+        }] = &made[..]
+        else {
+            panic!("one page");
+        };
+        // nothing in the figure is a tag of the page
+        assert!(page.contains(r"\u003c/script>\u003cscript>alert(1)"));
+        assert_eq!(page.matches("</script>").count(), 2);
     }
 
     #[test]
