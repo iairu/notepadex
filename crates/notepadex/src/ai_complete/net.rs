@@ -45,7 +45,8 @@ mod imp {
         std::thread::spawn(move || done(fetch(&url, Some(make()), timeout_ms)));
     }
 
-    fn fetch(url: &str, body: Option<String>, timeout_ms: u32) -> Answer {
+    /// Waits for the answer: not for the window's thread.
+    pub fn fetch(url: &str, body: Option<String>, timeout_ms: u32) -> Answer {
         // Ollama is reached directly: a system proxy (HTTP_PROXY)
         // would send even 127.0.0.1 through it
         let agent = ureq::AgentBuilder::new()
@@ -129,4 +130,6 @@ mod imp {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+pub use imp::fetch;
 pub use imp::{page_origin, send, send_made};
