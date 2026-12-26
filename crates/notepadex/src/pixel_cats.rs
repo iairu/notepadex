@@ -488,7 +488,7 @@ impl Sheet {
         let (canvas, cats, scene) = draw(look);
         let image = ColorImage::new(canvas.size, canvas.px);
         Sheet {
-            texture: ctx.load_texture("pixel cats", image, egui::TextureOptions::NEAREST),
+            texture: crate::textures::kept(ctx, "pixel cats", image, egui::TextureOptions::NEAREST),
             size: canvas.size,
             cats,
             scene,
