@@ -2,8 +2,8 @@
 //! but its parent could learn how it ended.
 //!
 //! The handler may only do what is safe in the middle of anything. It writes
-//! to the pipe: the signal and where it happened, on Linux also the list of
-//! loaded files and the top of the stack. The other process then looks which
+//! to the pipe: the signal, where it happened, the list of loaded files and
+//! the top of the stack. The other process then looks which
 //! files the addresses on the stack are in. What else is on it, text
 //! included, is not kept.
 
@@ -23,7 +23,7 @@ const SIGNALS: [(c_int, &str); 7] = [
     (libc::SIGSYS, "SIGSYS"),
 ];
 /// The part of the stack that is looked at.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 const STACK: usize = 32 << 10;
 /// Files in a report.
 const FILES: usize = 8;
@@ -36,6 +36,8 @@ static BEFORE: OnceLock<[libc::sigaction; SIGNALS.len()]> = OnceLock::new();
 /// Early: whoever deals with signals after this passes on what is not theirs
 /// (WebAssembly does).
 pub fn install() {
+    #[cfg(target_os = "macos")]
+    images::watch();
     // SAFETY: handlers with the signature that SA_SIGINFO asks for. An
     // all-zero sigaction is a valid one.
     unsafe {
@@ -84,6 +86,19 @@ unsafe fn write_hex(fd: c_int, n: usize, end: u8) {
     write(fd, text.as_ptr(), text.len());
 }
 
+/// `ucontext_t` of macOS, which the libc crate does not have.
+#[cfg(target_os = "macos")]
+#[repr(C)]
+struct Context {
+    on_stack: c_int,
+    mask: libc::sigset_t,
+    stack: libc::stack_t,
+    link: *mut c_void,
+    machine_size: usize,
+    /// `mcontext64_t`
+    machine: *const u64,
+}
+
 /// Where the thread was: the instruction and the stack.
 #[allow(unused_variables)]
 unsafe fn place(context: *mut c_void) -> (usize, usize) {
@@ -99,6 +114,23 @@ unsafe fn place(context: *mut c_void) -> (usize, usize) {
     if let Some(c) = context.cast::<libc::ucontext_t>().as_ref() {
         return (c.uc_mcontext.pc as usize, c.uc_mcontext.sp as usize);
     }
+    #[cfg(target_os = "macos")]
+    if let Some(c) = context.cast::<Context>().as_ref() {
+        // Behind 16 bytes about the fault come the registers. arm64: x0 to
+        // x28, fp, lr, sp, pc. x86_64: 7 others, rsp, r8 to r15, rip.
+        const PC_SP: (usize, usize) = if cfg!(target_arch = "aarch64") {
+            (32, 31)
+        } else {
+            (16, 7)
+        };
+        if !c.machine.is_null() {
+            let registers = c.machine.add(2);
+            return (
+                registers.add(PC_SP.0).read() as usize,
+                registers.add(PC_SP.1).read() as usize,
+            );
+        }
+    }
     (0, 0)
 }
 
@@ -110,7 +142,7 @@ unsafe extern "C" fn died(signal: c_int, info: *mut libc::siginfo_t, context: *m
         write_hex(fd, signal as usize, b' ');
         write_hex(fd, pc, b' ');
         write_hex(fd, sp, b'\n');
-        #[cfg(target_os = "linux")]
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         write_more(fd, sp);
     }
     // whoever dealt with it before does so now: the fault happens again as
@@ -129,8 +161,21 @@ unsafe extern "C" fn died(signal: c_int, info: *mut libc::siginfo_t, context: *m
 }
 
 /// The loaded files, a NUL, and the stack from `sp` on.
-#[cfg(target_os = "linux")]
+#[cfg(any(target_os = "linux", target_os = "macos"))]
 unsafe fn write_more(fd: c_int, sp: usize) {
+    write_files(fd);
+    write(fd, [0u8].as_ptr(), 1);
+    // where there is no memory, writing fails and nothing else happens
+    let from = sp & !7;
+    for at in (from..from.saturating_add(STACK)).step_by(512) {
+        if from == 0 || !write(fd, at as *const u8, 512) {
+            break;
+        }
+    }
+}
+
+#[cfg(target_os = "linux")]
+unsafe fn write_files(fd: c_int) {
     // (not on the stack, which may be a small one)
     static mut BUFFER: [u8; 4096] = [0; 4096];
     let buffer = (&raw mut BUFFER).cast::<u8>();
@@ -144,12 +189,111 @@ unsafe fn write_more(fd: c_int, sp: usize) {
         }
         libc::close(maps);
     }
-    write(fd, [0u8].as_ptr(), 1);
-    // where there is no memory, writing fails and nothing else happens
-    let from = sp & !7;
-    for at in (from..from.saturating_add(STACK)).step_by(512) {
-        if from == 0 || !write(fd, at as *const u8, 512) {
-            break;
+}
+
+/// As the lines of Linux.
+#[cfg(target_os = "macos")]
+unsafe fn write_files(fd: c_int) {
+    images::each(|from, to, name| {
+        write_hex(fd, from, b'-');
+        write_hex(fd, to, b' ');
+        write(fd, b"r-xp ".as_ptr(), 5);
+        write(fd, name.cast(), libc::strlen(name));
+        write(fd, b"\n".as_ptr(), 1);
+    });
+}
+
+/// macOS: the loaded files. dyld tells them, but asking it takes a lock that
+/// the thread that died may hold. So they are noted while they are loaded.
+#[cfg(target_os = "macos")]
+// (libc wants its Mach types to come from another crate)
+#[allow(deprecated)]
+mod images {
+    use std::ffi::c_char;
+    use std::sync::atomic::{AtomicPtr, AtomicUsize, Ordering::SeqCst};
+
+    struct Image {
+        /// 0: none, or it was unloaded.
+        from: AtomicUsize,
+        to: AtomicUsize,
+        name: AtomicPtr<c_char>,
+    }
+
+    /// A program with windows has about 900.
+    static IMAGES: [Image; 4096] = [const {
+        Image {
+            from: AtomicUsize::new(0),
+            to: AtomicUsize::new(0),
+            name: AtomicPtr::new(std::ptr::null_mut()),
+        }
+    }; 4096];
+    static USED: AtomicUsize = AtomicUsize::new(0);
+
+    type Told = unsafe extern "C" fn(*const libc::mach_header, isize);
+
+    extern "C" {
+        fn _dyld_register_func_for_add_image(told: Told);
+        fn _dyld_register_func_for_remove_image(told: Told);
+    }
+
+    pub fn watch() {
+        // SAFETY: functions of the type that dyld asks for, which stay. The
+        // first is called for what is loaded already, too.
+        unsafe {
+            _dyld_register_func_for_add_image(added);
+            _dyld_register_func_for_remove_image(removed);
+        }
+    }
+
+    unsafe extern "C" fn added(header: *const libc::mach_header, _slide: isize) {
+        let mut found: libc::Dl_info = std::mem::zeroed();
+        let size = code_size(header.cast());
+        if size == 0 || libc::dladdr(header.cast(), &raw mut found) == 0 {
+            return;
+        }
+        if found.dli_fname.is_null() {
+            return;
+        }
+        let Some(image) = IMAGES.get(USED.fetch_add(1, SeqCst)) else {
+            return;
+        };
+        image.to.store(header as usize + size, SeqCst);
+        image.name.store(found.dli_fname.cast_mut(), SeqCst);
+        image.from.store(header as usize, SeqCst);
+    }
+
+    unsafe extern "C" fn removed(header: *const libc::mach_header, _slide: isize) {
+        for image in &IMAGES {
+            if image.from.load(SeqCst) == header as usize {
+                image.from.store(0, SeqCst);
+            }
+        }
+    }
+
+    /// The size of `__TEXT`, which begins with the header.
+    unsafe fn code_size(header: *const libc::mach_header_64) -> usize {
+        let mut at = header.add(1).cast::<u8>();
+        for _ in 0..(*header).ncmds {
+            let command = at.cast::<libc::load_command>();
+            if (*command).cmd == libc::LC_SEGMENT_64 {
+                let segment = at.cast::<libc::segment_command_64>();
+                let name = (*segment).segname.map(|c| c as u8);
+                if name.starts_with(b"__TEXT\0") {
+                    return (*segment).vmsize as usize;
+                }
+            }
+            at = at.add((*command).cmdsize as usize);
+        }
+        0
+    }
+
+    /// Only what is safe in the middle of anything.
+    pub unsafe fn each(mut tell: impl FnMut(usize, usize, *const c_char)) {
+        for image in &IMAGES[..USED.load(SeqCst).min(IMAGES.len())] {
+            let from = image.from.load(SeqCst);
+            if from != 0 {
+                tell(from, image.to.load(SeqCst), image.name.load(SeqCst));
+            }
         }
     }
 }
@@ -215,6 +359,31 @@ fn maps(text: &str) -> Vec<(usize, usize, String)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// What macOS says about this very program.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn knows_the_loaded_files() {
+        images::watch();
+        let mut text = String::new();
+        // SAFETY: the names of loaded files
+        unsafe {
+            images::each(|from, to, name| {
+                let name = std::ffi::CStr::from_ptr(name).to_string_lossy();
+                text += &format!("{from:016x}-{to:016x} r-xp {name}\n");
+            })
+        };
+        let maps = maps(&text);
+        let file = |at: usize| {
+            let found = maps.iter().find(|(from, to, _)| (*from..*to).contains(&at));
+            found.map(|(_, _, file)| file.as_str())
+        };
+        let own = std::env::current_exe().unwrap();
+        let own = own.file_name().unwrap().to_str();
+        assert_eq!(file(knows_the_loaded_files as *const () as usize), own);
+        let abort = file(libc::abort as *const () as usize);
+        assert_eq!(abort, Some("libsystem_c.dylib"));
+    }
 
     #[test]
     fn finds_the_files_on_the_stack() {

@@ -304,7 +304,6 @@ another file.
 - With a master password, the restarted NotepadEX asks for it.
 - Some drivers end the program without a fault, with an exit code like that of the Task Manager. That can't be
   told apart, so NotepadEX doesn't restart then.
-- On macOS the cause is often "not known".
 - On Linux the message needs `zenity` or a desktop portal. Without them NotepadEX just stays closed.
 
 For this, a second `notepadex` process waits for each window's process to end, and ends with it. It has no window
