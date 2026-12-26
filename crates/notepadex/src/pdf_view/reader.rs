@@ -43,6 +43,9 @@ pub enum Ask {
         /// The fonts that come with it.
         fonts: Vec<Font>,
     },
+    /// The file as it is printed. What comes with it, a PDF or nothing, goes
+    /// over its pages.
+    Arrange(super::arrange::Plan),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -58,6 +61,8 @@ pub enum Answer {
         /// Characters that need a font.
         missing: Vec<char>,
     },
+    /// The bytes are the PDF.
+    Arranged,
 }
 
 /// A change to the file, as [`change`] makes it.
@@ -271,6 +276,14 @@ impl Doc {
             .then(|| egui::ColorImage::from_rgba_premultiplied(size, &pixels))
     }
 
+    /// The file as it is printed, `over` (a PDF) over its pages.
+    pub fn arrange(&self, plan: super::arrange::Plan, over: Vec<u8>) -> Result<Vec<u8>, String> {
+        match self.ask(Ask::Arrange(plan), over, DRAWING)? {
+            (Answer::Arranged, pdf) if pdf.starts_with(b"%PDF") => Ok(pdf),
+            _ => Err("its reader gave no answer to that".into()),
+        }
+    }
+
     /// The links, comments and fields of page `index`.
     pub fn extras(&self, index: usize) -> Extras {
         match self.ask(Ask::Extras(index), Vec::new(), READING) {
@@ -401,6 +414,10 @@ impl Opened {
                     (Err(e), _) => Answer::Failed(e),
                 }
             }
+            Ask::Arrange(plan) => match super::arrange::arrange(pdf, &plan, with) {
+                Ok(made) => return (Answer::Arranged, made),
+                Err(e) => Answer::Failed(e),
+            },
         };
         (answer, Vec::new())
     }
