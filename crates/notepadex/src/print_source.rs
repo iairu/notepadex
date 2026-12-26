@@ -686,8 +686,36 @@ fn media(files: Vec<(String, Vec<u8>)>) -> HashMap<String, Vec<u8>> {
     files.into_iter().map(|(n, b)| (name(n), b)).collect()
 }
 
+/// `svg` with the pictures in it as PNG files that the process apart wrote:
+/// they came from the user's file, and the PDF writer reads them here.
+fn safe_pictures(svg: &str) -> String {
+    use base64::Engine;
+    const START: &str = "=\"data:";
+    let mut out = String::with_capacity(svg.len());
+    let mut rest = svg;
+    while let Some(at) = rest.find(START) {
+        let (before, link) = rest.split_at(at + START.len());
+        let (data, after) = link.split_at(link.find('"').unwrap_or(link.len()));
+        out.push_str(before);
+        let base64 = &base64::engine::general_purpose::STANDARD;
+        let bytes = data.split_once(";base64,");
+        let bytes = bytes.and_then(|(_, d)| base64.decode(d.trim()).ok());
+        match bytes.and_then(|b| picture(&b, Kind::Other)?.picture.png()) {
+            Some(png) => {
+                out.push_str("image/png;base64,");
+                base64.encode_string(&*png, &mut out);
+            }
+            None => out.push(','),
+        }
+        rest = after;
+    }
+    out.push_str(rest);
+    out
+}
+
 /// An SVG drawing of NotepadEX's own.
 fn drawing(svg: String) -> Result<Shown, String> {
+    let svg = safe_pictures(&svg);
     let size = crate::apart::svg_size(svg.as_bytes())?;
     Ok(Shown {
         size: (size.x * PX, size.y * PX),
@@ -1245,5 +1273,33 @@ impl Making {
             }
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use base64::Engine;
+
+    #[test]
+    fn pictures_in_drawings_are_written_anew() {
+        let mut gif = std::io::Cursor::new(Vec::new());
+        let dot = image::RgbaImage::from_pixel(3, 2, image::Rgba([9, 8, 7, 255]));
+        dot.write_to(&mut gif, image::ImageFormat::Gif).unwrap();
+        let gif = base64::engine::general_purpose::STANDARD.encode(gif.into_inner());
+        let svg = format!(
+            "<svg><image href=\"data:image/gif;base64,{gif}\"/>\
+             <image href=\"data:image/png;base64,AAAA\"/><g id=\"a\"/></svg>"
+        );
+        let safe = safe_pictures(&svg);
+        assert!(
+            safe.contains("href=\"data:image/png;base64,iVBOR"),
+            "{safe}"
+        );
+        assert!(
+            safe.contains("href=\"data:,\"/><g id=\"a\"/></svg>"),
+            "{safe}"
+        );
+        assert!(!safe.contains("gif") && !safe.contains("AAAA\""), "{safe}");
     }
 }

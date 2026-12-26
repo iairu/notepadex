@@ -374,6 +374,16 @@ pub enum Picture {
     Svg(std::sync::Arc<String>),
 }
 
+impl Picture {
+    /// The bytes of the PNG file, if it is one.
+    pub fn png(self) -> Option<std::sync::Arc<Vec<u8>>> {
+        match self {
+            Picture::Png(bytes) => Some(bytes),
+            Picture::Svg(_) => None,
+        }
+    }
+}
+
 /// Where a link on a page leads.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Goal {
