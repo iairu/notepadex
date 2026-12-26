@@ -276,6 +276,7 @@ impl<'app> GlowWinitApp<'app> {
         event_loop: &ActiveEventLoop,
         storage: Option<&dyn Storage>,
         native_options: &mut NativeOptions,
+        proxy: EventLoopProxy<UserEvent>,
     ) -> Result<(GlutinWindowContext, egui_glow::Painter)> {
         profiling::function_scope!();
         let mut window_settings = epi_integration::load_window_settings(storage);
@@ -289,7 +290,13 @@ impl<'app> GlowWinitApp<'app> {
         .with_visible(false); // Start hidden until we render the first frame to fix white flash on startup (https://github.com/emilk/egui/pull/3631)
 
         let mut glutin_window_context = unsafe {
-            GlutinWindowContext::new(egui_ctx, winit_window_builder, native_options, event_loop)?
+            GlutinWindowContext::new(
+                egui_ctx,
+                winit_window_builder,
+                native_options,
+                event_loop,
+                proxy,
+            )?
         };
 
         // Creates the window - must come before we create our glow context
@@ -337,6 +344,7 @@ impl<'app> GlowWinitApp<'app> {
             event_loop,
             storage.as_deref(),
             &mut self.native_options,
+            self.repaint_proxy.lock().clone(),
         )?;
         let gl = Arc::clone(painter.gl());
 
@@ -384,8 +392,9 @@ impl<'app> GlowWinitApp<'app> {
                 });
         }
 
+        // NotepadEX: a window that is there already has it (`early_window`)
         #[cfg(feature = "accesskit")]
-        {
+        if !cfg!(target_os = "windows") || self.native_options.early_window.is_none() {
             let event_loop_proxy = self.repaint_proxy.lock().clone();
             let viewport = glutin.viewports.get_mut(&ViewportId::ROOT).unwrap(); // we always have a root
             if let Viewport {
@@ -1310,6 +1319,9 @@ impl GlutinWindowContext {
         viewport_builder: ViewportBuilder,
         native_options: &NativeOptions,
         event_loop: &ActiveEventLoop,
+        #[cfg_attr(not(target_os = "windows"), expect(unused_variables))] proxy: EventLoopProxy<
+            UserEvent,
+        >,
     ) -> Result<Self> {
         profiling::function_scope!();
 
@@ -1365,21 +1377,39 @@ impl GlutinWindowContext {
         log::debug!("trying to create glutin Display with config: {config_template_builder:?}");
 
         // Create GL display. This may probably create a window too on most platforms. Definitely on `MS windows`. Never on Android.
-        let display_builder = glutin_winit::DisplayBuilder::new()
-            // we might want to expose this option to users in the future. maybe using an env var or using native_options.
-            //
-            // The justification for FallbackEgl over PreferEgl is at https://github.com/emilk/egui/pull/2526#issuecomment-1400229576 .
-            .with_preference(glutin_winit::ApiPreference::FallbackEgl)
-            .with_window_attributes(Some(egui_winit::apply_monitor_to_window_attributes(
+        // NotepadEX: on Windows the same in two parts. The window comes first
+        // there, and the program may show it while the driver is loaded.
+        #[cfg(target_os = "windows")]
+        let (window, gl_config, input) = {
+            let window = event_loop.create_window(egui_winit::apply_monitor_to_window_attributes(
                 egui_winit::create_winit_window_attributes(egui_ctx, viewport_builder.clone()),
                 &viewport_builder,
                 event_loop,
-            )));
+            ))?;
+            egui_winit::apply_viewport_builder_to_window(egui_ctx, &window, &viewport_builder);
+            let input =
+                epi_integration::early_window(egui_ctx, &window, native_options, event_loop, proxy);
+            let gl_config = config_for_window(event_loop, &window, &config_template_builder)
+                .map_err(|e| crate::Error::NoGlutinConfigs(config_template_builder.build(), e))?;
+            (Some(window), gl_config, input)
+        };
 
-        let (window, gl_config) = {
+        #[cfg(not(target_os = "windows"))]
+        let (window, gl_config, input) = {
+            let display_builder = glutin_winit::DisplayBuilder::new()
+                // we might want to expose this option to users in the future. maybe using an env var or using native_options.
+                //
+                // The justification for FallbackEgl over PreferEgl is at https://github.com/emilk/egui/pull/2526#issuecomment-1400229576 .
+                .with_preference(glutin_winit::ApiPreference::FallbackEgl)
+                .with_window_attributes(Some(egui_winit::apply_monitor_to_window_attributes(
+                    egui_winit::create_winit_window_attributes(egui_ctx, viewport_builder.clone()),
+                    &viewport_builder,
+                    event_loop,
+                )));
+
             profiling::scope!("DisplayBuilder::build");
 
-            display_builder
+            let (window, gl_config) = display_builder
                 .build(
                     event_loop,
                     config_template_builder.clone(),
@@ -1393,11 +1423,12 @@ impl GlutinWindowContext {
                         config
                     },
                 )
-                .map_err(|e| crate::Error::NoGlutinConfigs(config_template_builder.build(), e))?
+                .map_err(|e| crate::Error::NoGlutinConfigs(config_template_builder.build(), e))?;
+            if let Some(window) = &window {
+                egui_winit::apply_viewport_builder_to_window(egui_ctx, window, &viewport_builder);
+            }
+            (window, gl_config, None)
         };
-        if let Some(window) = &window {
-            egui_winit::apply_viewport_builder_to_window(egui_ctx, window, &viewport_builder);
-        }
 
         let gl_display = gl_config.display();
         log::debug!(
@@ -1461,7 +1492,7 @@ impl GlutinWindowContext {
                 viewport_ui_cb: None,
                 gl_surface: None,
                 window: window.map(Arc::new),
-                egui_winit: None,
+                egui_winit: input,
             },
         );
 
@@ -2108,6 +2139,31 @@ fn render_immediate_viewport(
     event_loop_context::with_current_event_loop(|event_loop| {
         glutin.handle_viewport_output(event_loop, egui_ctx, &viewport_output);
     });
+}
+
+/// NotepadEX: what `glutin_winit::DisplayBuilder::build` does once it has made
+/// the window.
+#[cfg(target_os = "windows")]
+#[expect(unsafe_code)]
+fn config_for_window(
+    event_loop: &ActiveEventLoop,
+    window: &Window,
+    template: &glutin::config::ConfigTemplateBuilder,
+) -> core::result::Result<glutin::config::Config, Box<dyn std::error::Error>> {
+    use glutin::display::{Display, DisplayApiPreference};
+    use glutin::prelude::*;
+    use raw_window_handle::HasDisplayHandle as _;
+
+    let handle = window.window_handle()?.as_raw();
+    let api = DisplayApiPreference::WglThenEgl(Some(handle));
+    let template = template.clone().compatible_with_native_window(handle);
+    // SAFETY: the handles are those of the event loop and of a window that
+    // outlives the display's use of it
+    unsafe {
+        let display = Display::new(event_loop.display_handle()?.as_raw(), api)?;
+        let config = display.find_configs(template.build())?.next();
+        config.ok_or_else(|| "no matching configuration".into())
+    }
 }
 
 /// The OpenGL contexts to ask for, in order of preference.

@@ -15,7 +15,7 @@ new: 0.6.8
 </ul>
 <p><b>Encryption</b> is automatic: connections to another computer are encrypted and the server's certificate is checked, and connections to this computer are not encrypted. For a server with a certificate from a private authority, choose the authority's PEM file under <b>CA certificate</b>. With <b>Read-only</b> on, statements that change something fail.</p>
 
-<h2 id="sql-server" data-en>Connect to SQL Server</h2>
+<h2 id="sql-server">Connect to SQL Server</h2>
 <ul>
 <li>Write the server's name under <b>Host</b>. For a named instance, write <code>server\instance</code>; NotepadEX asks the server's SQL Server Browser for its port.</li>
 <li>Enter the user and password of a SQL Server login. On Windows, leave <b>User</b> empty to sign in with your Windows account.</li>
@@ -51,7 +51,7 @@ new: 0.6.8
 <p>Nothing is written before you commit. All the changes are made, or none: if a statement fails, or its row is gone, the others are undone and your changes stay in the grid. While a transaction is open, the changes become part of it. Changes you have not committed are lost when you close NotepadEX.</p>
 <p>Rows are found by their primary key, so in a table without one you can only add rows. Views, generated columns and read-only connections cannot be changed.</p>
 
-<h2 id="design" data-en>Make and change tables without SQL</h2>
+<h2 id="design">Make and change tables without SQL</h2>
 <ol>
 <li>Choose <b>Design &gt; New Table</b> in the panel, or right-click a table for <b>Design Table</b>.</li>
 <li>Fill in the columns: name, type, whether it is part of the primary key, whether it is required, whether it counts up by itself, and its default. Below them, add foreign keys and indexes.</li>
@@ -62,7 +62,7 @@ new: 0.6.8
 <p>SQLite can change only a few things in place. For the others, NotepadEX makes the table again and copies its rows. It refuses when the table has something the window does not show and that would be lost, such as a <code>CHECK</code> rule.</p>
 <p><b>Drop Table</b> in the right-click menu deletes a table with its rows, after it has shown you the SQL. On read-only connections, tables cannot be changed.</p>
 
-<h2 id="diagram" data-en>See how tables are linked</h2>
+<h2 id="diagram">See how tables are linked</h2>
 <p><b>Design &gt; Show Diagram</b> draws the tables with their columns, and a line for each foreign key. A filled dot marks a primary key. The end of a line with three toes is the side that can have many rows, and a bar is the side with one.</p>
 <figure><img src="/docs-img/database-diagram.webp" alt="A diagram of seven tables of a shop, with lines from customers to orders and addresses, from orders to order items, and from suppliers to products"><figcaption>The tables of a shop.</figcaption></figure>
 <ul>
@@ -78,7 +78,7 @@ new: 0.6.8
 <p>Choose the connection at the top of the panel. In a SQL document, <kbd>Ctrl+Shift+Enter</kbd> runs the selection, or the statement at the caret. <b>Run &gt; SQL &gt; Run All Statements</b> runs the whole document and stops at the first error.</p>
 <p>Each statement that gives rows has a tab of its own. <b>Messages</b> lists every statement with its time and the rows it changed; click an error to go to the place it is about. <b>Stop</b> ends a statement that takes too long. While a transaction is open, the panel shows <b>Commit</b> and <b>Rollback</b>.</p>
 
-<h2 id="dangerous" data-en>NotepadEX asks before SQL that can delete a lot</h2>
+<h2 id="dangerous">NotepadEX asks before SQL that can delete a lot</h2>
 <p>Before it runs the SQL of a document, NotepadEX shows the statements that are easy to regret and waits for your <b>Run</b>:</p>
 <ul>
 <li><code>DROP</code>, and <code>ALTER TABLE</code> that drops a column or a partition.</li>

@@ -655,8 +655,11 @@ mod win {
     use egui::ViewportId;
     use std::collections::HashMap;
     use windows_sys::Win32::Foundation::{HWND, LPARAM};
-    use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};
-    use windows_sys::Win32::Graphics::Gdi::{CreateSolidBrush, DeleteObject, HBRUSH};
+    use windows_sys::Win32::Graphics::Dwm::{DwmFlush, DwmSetWindowAttribute, DWMWA_CLOAK};
+    use windows_sys::Win32::Graphics::Gdi::{
+        CreateSolidBrush, DeleteObject, GdiFlush, RedrawWindow, HBRUSH, RDW_ERASE, RDW_ERASENOW,
+        RDW_INVALIDATE,
+    };
     use windows_sys::Win32::System::Threading::GetCurrentThreadId;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         EnumChildWindows, EnumThreadWindows, EnumWindows, GetAncestor, GetParent, GetWindow,
@@ -868,8 +871,16 @@ mod win {
     impl Ground {
         /// Before the window is shown.
         pub fn new(frame: &eframe::Frame, colour: egui::Color32) -> Option<Ground> {
-            use raw_window_handle::{HasWindowHandle, RawWindowHandle};
-            let RawWindowHandle::Win32(h) = frame.window_handle().ok()?.as_raw() else {
+            use raw_window_handle::HasWindowHandle;
+            Ground::of(frame.window_handle().ok()?.as_raw(), colour)
+        }
+
+        /// The same, before there is a frame.
+        pub fn of(
+            window: raw_window_handle::RawWindowHandle,
+            colour: egui::Color32,
+        ) -> Option<Ground> {
+            let raw_window_handle::RawWindowHandle::Win32(h) = window else {
                 return None;
             };
             let hwnd = h.hwnd.get() as HWND;
@@ -883,6 +894,32 @@ mod win {
                 }
                 SetClassLongPtrW(hwnd, GCLP_HBRBACKGROUND, brush as _);
                 Some(Ground { hwnd, brush })
+            }
+        }
+
+        /// Shows the window with its colour in it. The compositor leaves the
+        /// window out until it was filled: else there could be a white one
+        /// for a moment.
+        pub fn show(&self, show: &dyn Fn()) {
+            // SAFETY: a window of this thread. `on` is a BOOL, as
+            // DWMWA_CLOAK wants.
+            let cloak = |on: i32| unsafe {
+                let size = std::mem::size_of_val(&on) as u32;
+                DwmSetWindowAttribute(self.hwnd, DWMWA_CLOAK as _, (&raw const on).cast(), size)
+            };
+            let hidden = cloak(1) >= 0;
+            show();
+            // SAFETY: as above
+            unsafe {
+                let how = RDW_ERASE | RDW_INVALIDATE | RDW_ERASENOW;
+                RedrawWindow(self.hwnd, std::ptr::null(), std::ptr::null_mut(), how);
+                if hidden {
+                    GdiFlush();
+                    DwmFlush();
+                }
+            }
+            if hidden {
+                cloak(0);
             }
         }
     }

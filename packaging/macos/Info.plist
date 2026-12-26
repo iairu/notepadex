@@ -22,6 +22,9 @@
   <string>6.0</string>
   <key>LSMinimumSystemVersion</key>
   <string>11.0</string>
+  <!-- MacBooks with two graphics cards: not the one that needs more power -->
+  <key>NSSupportsAutomaticGraphicsSwitching</key>
+  <true/>
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSMicrophoneUsageDescription</key>

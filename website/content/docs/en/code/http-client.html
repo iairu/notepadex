@@ -41,10 +41,10 @@ Authorization: Bearer {{login.response.body.$.token}}</code></pre>
 </tbody>
 </table>
 
-<h2 id="http2" data-en>HTTP/2</h2>
+<h2 id="http2">HTTP/2</h2>
 <p>An <code>https</code> server that has HTTP/2 is spoken to with it, others with HTTP/1.1. Write <code>HTTP/1.1</code> or <code>HTTP/2</code> after the address to choose, as in <code>GET https://example.com/ HTTP/2</code>. The panel shows which one was used.</p>
 
-<h2 id="websocket" data-en>WebSocket</h2>
+<h2 id="websocket">WebSocket</h2>
 <pre><code>### Chat
 WEBSOCKET ws://localhost:3000/chat
 
@@ -53,7 +53,7 @@ WEBSOCKET ws://localhost:3000/chat
 {"say": "Hello"}</code></pre>
 <p><code>===</code> on a line stands between messages, and <code>=== wait-for-server</code> waits for an answer before the next one. The panel shows the messages of both sides as they come. The connection stays open: type more messages in the box below, send them with <kbd>Ctrl+Enter</kbd>, and press <b>Disconnect</b> when you are done. <b>Send All Requests in File</b> closes it after the last message.</p>
 
-<h2 id="grpc" data-en>gRPC</h2>
+<h2 id="grpc">gRPC</h2>
 <pre><code>### One item
 # @proto ./shop.proto
 GRPC localhost:50051/shop.Items/Get
@@ -61,7 +61,7 @@ GRPC localhost:50051/shop.Items/Get
 {"id": 7}</code></pre>
 <p>The address ends with the service and the method, the headers are the metadata, and the message is JSON. Without <code># @proto</code> the server is asked to describe itself (server reflection). Write <code>grpcs://</code> before the address for an encrypted connection. Methods with streams work too: several messages stand between <code>===</code>, and the answers show as they come.</p>
 
-<h2 id="scripts" data-en>Scripts that check the answers</h2>
+<h2 id="scripts">Scripts that check the answers</h2>
 <p>JavaScript in <code>&gt; {% ... %}</code> after a request gets its response. In <code>&lt; {% ... %}</code> before the request it runs before it is sent. <code>&gt; ./check.js</code> runs a file.</p>
 <pre><code>POST {{host}}/login
 Content-Type: application/json
