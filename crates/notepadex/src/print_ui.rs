@@ -201,6 +201,7 @@ struct Preview {
     /// The sheet that is drawn, and the one that is shown.
     asked: Option<usize>,
     texture: Option<egui::TextureHandle>,
+    seen: crate::textures::Seen,
 }
 
 impl Preview {
@@ -215,11 +216,15 @@ impl Preview {
             asked: None,
             // (until the new one is drawn)
             texture: old.and_then(|p| p.texture),
+            seen: Default::default(),
         }
     }
 
     /// Draws sheet `page` beside the window.
     fn poll(&mut self, ctx: &egui::Context, page: usize) -> Result<(), String> {
+        if self.seen.lost() {
+            self.asked = None;
+        }
         if let Some(done) = self.drawing.as_ref().and_then(|d| d.try_recv().ok()) {
             self.drawing = None;
             let (doc, image) = done?;

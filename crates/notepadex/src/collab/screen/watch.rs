@@ -22,6 +22,7 @@ struct On {
     asked: bool,
     screen: Option<ScreenInfo>,
     texture: Option<TextureHandle>,
+    texture_there: crate::textures::Seen,
     /// What arrived and is not drawn yet, with the number of the screen.
     waiting: VecDeque<(u32, Vec<Tile>)>,
     /// Something was drawn.
@@ -56,6 +57,7 @@ pub fn open(app: &mut App, place: Place, who: PersonId) {
         asked: false,
         screen: None,
         texture: None,
+        texture_there: Default::default(),
         waiting: VecDeque::new(),
         there: false,
         actual: false,
@@ -195,6 +197,15 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
         return close(app);
     };
     let fits = screen.width.max(screen.height) as usize <= ctx.input(|i| i.max_texture_side);
+    if w.texture_there.lost() {
+        // only what changes is sent, but all of it to one who looks anew
+        w.screen = None;
+        if std::mem::take(&mut w.asked) {
+            if let Some(s) = w.place.session(app) {
+                s.see(None);
+            }
+        }
+    }
     if fits {
         if let Some(s) = w.place.session(app).filter(|_| live) {
             if !std::mem::replace(&mut w.asked, true) {

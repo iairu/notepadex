@@ -245,6 +245,22 @@ pub fn after_frame(app: &mut App, ctx: &egui::Context, whole: bool, viewport: eg
     ctx.request_repaint();
 }
 
+/// The graphics driver was reset and does not come back to this process, as
+/// after some updates of it: a new one gets the new driver, and draws in
+/// another way if there is none. `often`: it came back before, and was reset
+/// over and over. Then it is not used again if it was chosen; an update says
+/// nothing against it.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn graphics_lost(app: &mut App, often: bool) {
+    eprintln!("NotepadEX: the graphics driver did not come back, starting again");
+    if often {
+        let directx = crate::graphics::used().starts_with("DirectX");
+        let _ = guarded("graphics", || crate::gpu::choice::driver_failed(directx));
+    }
+    guarded("session", || crate::session::write(app, true));
+    restart(app, true);
+}
+
 #[cfg(target_arch = "wasm32")]
 fn restart(_app: &mut App, _rescue: bool) -> ! {
     panic!("the app cannot go on");

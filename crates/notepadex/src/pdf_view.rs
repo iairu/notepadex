@@ -396,6 +396,7 @@ pub struct Pdfs {
     side_width: f32,
     /// The colour to mark with (crate::pdf_view::review::COLOURS).
     colour: usize,
+    seen: crate::textures::Seen,
 }
 
 impl Default for Pdfs {
@@ -409,6 +410,7 @@ impl Default for Pdfs {
             side: Side::Contents,
             side_width: 280.0,
             colour: 0,
+            seen: Default::default(),
         }
     }
 }
@@ -1278,6 +1280,12 @@ pub fn frame(app: &mut App) {
     app.pdfs.opening.retain(|id, _| ids.contains(id));
     app.pdfs.as_text.retain(|id| ids.contains(id));
     app.pdfs.views.values_mut().for_each(|v| v.thumbs.tidy());
+    if app.pdfs.seen.lost() {
+        for v in app.pdfs.views.values_mut() {
+            v.pages.clear();
+            v.thumbs = Default::default();
+        }
+    }
 }
 
 /// Asks for page `i` drawn at `scale`.

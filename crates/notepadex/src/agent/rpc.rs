@@ -68,10 +68,16 @@ pub fn parse(line: &str) -> Option<Incoming> {
             let result = match v.get("error").filter(|e| !e.is_null()) {
                 Some(e) => Err(RpcError {
                     code: e["code"].as_i64().unwrap_or(-32603),
-                    message: e["message"]
-                        .as_str()
-                        .unwrap_or("The program reported an error.")
-                        .to_string(),
+                    message: {
+                        let message = e["message"].as_str();
+                        let message = message.unwrap_or("The program reported an error.");
+                        match e["data"]["details"].as_str() {
+                            Some(more) if message == "Internal error" => {
+                                format!("{message}: {more}")
+                            }
+                            _ => message.to_string(),
+                        }
+                    },
                 }),
                 None => Ok(v.get("result").cloned().unwrap_or(Value::Null)),
             };

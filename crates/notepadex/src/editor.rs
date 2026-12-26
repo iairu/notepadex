@@ -3481,6 +3481,15 @@ fn show_editor(
             if clicks == 1 && ctrl && !m.alt && !s.multi_editing {
                 view.lsp.definition_at = Some(doc.sel.caret);
             }
+            // a click on an import that is not installed offers to install it
+            if clicks == 1 && m.is_none() && doc.sel.is_empty() {
+                let pos = doc.sel.caret;
+                let mut missing = view.lsp.packages.shown();
+                if missing.any(|s| s.start <= pos && pos < s.end) {
+                    let at = resp.interact_pointer_pos();
+                    view.lsp.package_clicked = at.map(|p| (pos, p));
+                }
+            }
             // a button held down without moving selects nothing
             if resp.dragged() && view.press.is_none_or(|h| !h.down || h.at != p) {
                 let pos = hit(p, doc);
@@ -6632,7 +6641,7 @@ fn paint_marker_image(painter: &egui::Painter, r: Rect, img: &crate::npp::sci::M
 /// Draws a plugin's picture over `rect`.
 pub fn paint_picture(painter: &egui::Painter, rect: Rect, img: &crate::npp::sci::MarkerImage) {
     let ctx = painter.ctx();
-    let id = egui::Id::unique(("npp_marker_image", img.key()));
+    let id = egui::Id::unique(("npp_marker_image", img.key(), crate::textures::resets()));
     let tex = match ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
         Some(t) => t,
         None => {
