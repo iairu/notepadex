@@ -833,6 +833,12 @@ pub fn debug_info(app: &App, ctx: &egui::Context) -> String {
     {
         s += "Path: web app\n";
     }
+    if cfg!(windows) {
+        s += &format!(
+            "Scintilla Rendering Mode: {}\n",
+            crate::rendering::debug_info()
+        );
+    }
     s += &format!(
         "Multi-instance Mode: {}\n",
         match app

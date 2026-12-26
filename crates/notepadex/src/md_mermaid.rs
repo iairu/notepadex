@@ -43,6 +43,18 @@ thread_local! {
     static CACHE: RefCell<Cache> = RefCell::new(Cache::default());
 }
 
+/// Forgets the diagrams that are not on screen.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn free(ctx: &egui::Context) {
+    let pass = ctx.cumulative_pass_nr();
+    CACHE.with_borrow_mut(|cache| {
+        cache.drawn.retain(|_, d| pass.saturating_sub(d.used) < 2);
+        cache
+            .diagrams
+            .retain(|_, (_, used)| pass.saturating_sub(*used) < 2);
+    });
+}
+
 /// The diagram `source` as SVG, in the dark or the light theme. Waits for
 /// it: not for the window's thread.
 pub fn to_svg(source: &str, dark: bool) -> Result<String, String> {

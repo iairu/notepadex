@@ -97,6 +97,13 @@ impl<T: Send + Sync + 'static> Loaded<T> {
         std::thread::spawn(|| *lock(&self.model) = None);
     }
 
+    /// Lets go of a model that was not used for `idle`.
+    fn free(&'static self, idle: Duration) {
+        if lock(&self.used).is_some_and(|used| used.elapsed() >= idle) {
+            self.let_go();
+        }
+    }
+
     /// Lets go of a model not used for a while; else how long until then.
     fn rest(&'static self) -> Option<Duration> {
         let idle = (*lock(&self.used))?.elapsed();
@@ -110,6 +117,13 @@ impl<T: Send + Sync + 'static> Loaded<T> {
 
 static COMPLETER: Loaded<Mutex<Completer>> = Loaded::none();
 static EMBEDDER: Loaded<Embedder> = Loaded::none();
+
+/// Lets go of the models that were not used for `idle`.
+pub fn free(idle: Duration) {
+    COMPLETER.free(idle);
+    EMBEDDER.free(idle);
+}
+
 /// The completion that is waited for; 0: none.
 static WANTED: AtomicU64 = AtomicU64::new(0);
 

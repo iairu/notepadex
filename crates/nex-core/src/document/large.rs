@@ -94,14 +94,15 @@ fn read(mut file: impl Read, len: usize, piece: usize) -> io::Result<Option<Docu
 }
 
 /// A text as the bytes of a UTF-8 file, which are written as they come.
-struct Utf8<'a> {
-    text: &'a FrozenText,
+struct Utf8 {
+    rope: Rope,
+    cr_breaks: bool,
     bom: &'static [u8],
 }
 
-impl crate::safe_write::Content for Utf8<'_> {
+impl crate::safe_write::Content for Utf8 {
     fn len(&self) -> usize {
-        self.bom.len() + self.text.rope.len()
+        self.bom.len() + self.rope.len()
     }
 
     fn write(&self, range: Range<usize>, to: &mut dyn Write) -> io::Result<()> {
@@ -110,8 +111,8 @@ impl crate::safe_write::Content for Utf8<'_> {
         let range = range.start.saturating_sub(bom)..range.end.saturating_sub(bom);
         // (many short chunks, when much of the text was typed)
         let mut to = io::BufWriter::with_capacity(256 * 1024, to);
-        for chunk in self.text.rope.bytes_in_range(range) {
-            if self.text.cr_breaks {
+        for chunk in self.rope.bytes_in_range(range) {
+            if self.cr_breaks {
                 let chunk: Vec<u8> = chunk
                     .iter()
                     .map(|&b| if b == b'\n' { b'\r' } else { b })
@@ -137,7 +138,13 @@ impl FileContent {
         };
         match &self.text {
             Content::Text(text) if self.encryption.is_none() => {
-                crate::safe_write::write_content(path, &Utf8 { text, bom })
+                let (rope, cr_breaks) = (text.rope(), text.cr_breaks);
+                let content = Utf8 {
+                    rope,
+                    cr_breaks,
+                    bom,
+                };
+                crate::safe_write::write_content(path, &content)
             }
             _ => crate::safe_write::write(path, self.to_bytes()?),
         }
@@ -253,7 +260,8 @@ mod tests {
         let doc = Document::with_text(&"a😀b\n".repeat(100), true);
         let text = doc.frozen_text();
         let content = Utf8 {
-            text: &text,
+            rope: text.rope(),
+            cr_breaks: text.cr_breaks,
             bom: &[0xEF, 0xBB, 0xBF],
         };
         let mut all = vec![0xEF, 0xBB, 0xBF];
