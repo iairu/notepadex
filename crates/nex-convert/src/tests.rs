@@ -294,3 +294,12 @@ fn notes_keep_their_links() {
     assert!(plain.contains("Text(\"text \")"), "{plain}");
     assert!(plain.contains("[!tip] One two three"), "{plain}");
 }
+
+#[test]
+fn tasks_without_a_list_marker() {
+    let doc = crate::markdown::read("Today\n[x] done\n[ ] open\n    [ ] below\n");
+    assert_eq!(
+        crate::markdown_out::write(&doc).trim(),
+        "Today\n\n- [x] done\n- [ ] open\n  - [ ] below"
+    );
+}

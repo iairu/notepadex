@@ -663,7 +663,7 @@ fn plain_paragraph(line: &str) -> bool {
     let rule = signs.len() >= 3
         && matches!(signs[0], '-' | '*' | '_')
         && signs.iter().all(|c| *c == signs[0]);
-    l.quote.is_empty() && l.marker.is_empty() && l.heading == 0 && !rule
+    l.quote.is_empty() && !l.is_item() && l.heading == 0 && !rule
 }
 
 #[cfg(test)]

@@ -90,6 +90,7 @@ fn read_with(text: &str, notes: bool) -> Document {
         | Options::ENABLE_YAML_STYLE_METADATA_BLOCKS;
     let text = text.replace("\r\n", "\n");
     let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    let (text, _) = crate::tasks::with_markers(text);
     let mut yaml: Option<String> = None;
     let mut in_yaml = false;
     let mut wiki = false;
@@ -97,7 +98,7 @@ fn read_with(text: &str, notes: bool) -> Document {
     let mut events = Vec::new();
     // the first line of a quote: `[!tip] Title` ends with its line
     let mut quote: Option<String> = None;
-    for e in Parser::new_ext(text, options) {
+    for e in Parser::new_ext(&text, options) {
         if notes {
             match (&e, &mut quote) {
                 (Event::Start(Tag::BlockQuote(None)), _) => quote = Some(String::new()),

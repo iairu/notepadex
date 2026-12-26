@@ -899,7 +899,13 @@ impl ViewState {
             _ => {
                 self.fold_job = None;
                 let levels = std::sync::Arc::new(match server {
-                    Some(r) => crate::fold::from_ranges(doc.len_lines(), &r),
+                    Some(mut r) => {
+                        if language.name == "markdown" {
+                            std::sync::Arc::make_mut(&mut r)
+                                .retain(|&(line, _)| !crate::fold::heads_task(doc, line));
+                        }
+                        crate::fold::from_ranges(doc.len_lines(), &r)
+                    }
                     None => crate::fold::levels(doc, language, udl),
                 });
                 self.folds = Some((doc.revision(), key, levels.clone()));
