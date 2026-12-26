@@ -75,6 +75,50 @@ fn setup_on_the_first_start() {
     });
 }
 
+/// Vim is one of the hotkeys: it turns Vim mode on, and another choice turns
+/// it off again.
+#[test]
+fn setup_with_vim() {
+    isolated("prefs_styles::setup_with_vim", || {
+        use crate::keymap::{chosen, Preset};
+        use crate::vim::Mode;
+        fn pick(ui: &mut Ui, card: &str) {
+            let ctx = ui.h.ctx.clone();
+            crate::setup::run(ui.app(), &ctx, crate::setup::CMD_SETUP);
+            ui.settle();
+            click(ui, Role::RadioButton, card);
+        }
+        let mut ui = Ui::sized(true, &[], egui::vec2(1000.0, 760.0));
+        pick(&mut ui, "Vim");
+        ui.shot("setup-vim-dark");
+        click(&mut ui, Role::Button, "Done");
+        assert!(crate::vim::enabled(ui.app()));
+        assert_eq!(chosen(ui.app()), Preset::NotepadPlusPlus);
+        // the editor has the keys: typed in Insert mode, a line deleted
+        ui.type_text("ione");
+        ui.key(Modifiers::NONE, Key::Enter);
+        ui.type_text("two");
+        assert_eq!(ui.app().vim.mode, Mode::Insert);
+        ui.key(Modifiers::NONE, Key::Escape);
+        assert_eq!(ui.app().vim.mode, Mode::Normal);
+        ui.type_text("dd");
+        assert_eq!(ui.app().tab().doc.text().trim_end(), "one");
+        // Emacs in its place, with a word about the keys it replaces
+        pick(&mut ui, "Emacs");
+        ui.shot("setup-vim-to-emacs");
+        click(&mut ui, Role::Button, "Done");
+        assert!(!crate::vim::enabled(ui.app()));
+        assert_eq!(chosen(ui.app()), Preset::Emacs);
+        // Vim mode from Preferences > Keymap, over another editor's keys,
+        // stays as it is when nothing is chosen
+        crate::keymap::set_vim(ui.app(), true);
+        pick(&mut ui, "Vim");
+        click(&mut ui, Role::Button, "Done");
+        assert!(crate::vim::enabled(ui.app()));
+        assert_eq!(chosen(ui.app()), Preset::Emacs);
+    });
+}
+
 #[test]
 fn preferences_as_in_zed() {
     isolated("prefs_styles::preferences_as_in_zed", || {
