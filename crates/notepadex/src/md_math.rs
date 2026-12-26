@@ -37,6 +37,7 @@ struct Drawn {
 struct Cache {
     layouts: HashMap<(String, bool), (Layout, u64)>,
     drawn: HashMap<(String, bool, u32, u32, [u8; 4]), Drawn>,
+    seen: crate::textures::Seen,
 }
 
 thread_local! {
@@ -380,6 +381,9 @@ pub fn texture(
     let pass = ctx.cumulative_pass_nr();
     let ppp = ctx.pixels_per_point();
     CACHE.with_borrow_mut(|cache| {
+        if cache.seen.lost() {
+            cache.drawn.clear();
+        }
         let (layout, used) = cache
             .layouts
             .entry((tex.to_string(), display))

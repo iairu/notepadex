@@ -223,6 +223,14 @@ impl eframe::App for Boot {
         }
     }
 
+    fn on_graphics_reset(&mut self, ctx: &Context, restored: bool) {
+        if restored {
+            crate::textures::again(ctx);
+        } else if let Some(app) = &mut self.app {
+            crate::crash::graphics_lost(app);
+        }
+    }
+
     fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
         if let Some(app) = &mut self.app {
             app.on_exit(gl);

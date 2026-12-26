@@ -587,6 +587,13 @@ fn clear_color() -> [f32; 4] {
 /// long gradient, and it takes a computer without a graphics card longer.
 pub const DITHERING: bool = false;
 
+/// The graphics device was lost, and the picture with it (crate::textures).
+/// It is made again as a whole.
+pub fn forget() {
+    // (its painter stays as it is: OpenGL has thrown away what it had)
+    PICTURE.with_borrow_mut(|picture| *picture = None);
+}
+
 /// Before eframe draws a frame by itself, over `background`: it draws to the
 /// window, which it could not clear.
 fn by_itself(gl: &glow::Context, background: [f32; 4]) {

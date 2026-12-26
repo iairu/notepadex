@@ -1018,7 +1018,8 @@ pub fn toolbar_textures(app: &mut App, ctx: &egui::Context) {
             .unwrap_or_default();
         let tex = |img: Option<egui::ColorImage>, which: &str| {
             img.map(|i| {
-                ctx.load_texture(
+                crate::textures::kept(
+                    ctx,
                     format!("npp-toolbar-{n}-{which}"),
                     i,
                     egui::TextureOptions::LINEAR,
@@ -1034,7 +1035,8 @@ pub fn toolbar_textures(app: &mut App, ctx: &egui::Context) {
                 icons: [light, dark],
             });
         } else {
-            let none = ctx.load_texture(
+            let none = crate::textures::kept(
+                ctx,
                 format!("npp-toolbar-{n}-none"),
                 egui::ColorImage::filled([16, 16], egui::Color32::GRAY),
                 egui::TextureOptions::LINEAR,

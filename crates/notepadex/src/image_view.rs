@@ -103,6 +103,7 @@ pub struct Images {
     /// Where the pictures were that [`free`] let go of: they are read again
     /// when their tab is shown.
     freed: HashMap<u64, Place>,
+    seen: crate::textures::Seen,
 }
 
 /// How a picture is looked at.
@@ -148,6 +149,7 @@ impl Default for Images {
             views: HashMap::new(),
             coming: HashMap::new(),
             freed: HashMap::new(),
+            seen: Default::default(),
         }
     }
 }
@@ -203,6 +205,10 @@ const PATIENCE: std::time::Duration = std::time::Duration::from_millis(150);
 /// Picture of tab `index`, decoded again when the file changed: at once, or
 /// on a thread when it takes longer.
 fn ensure(app: &mut App, ctx: &egui::Context, index: usize) {
+    if app.images.seen.lost() {
+        let ids: Vec<u64> = app.images.views.keys().copied().collect();
+        ids.into_iter().for_each(|id| free(app, id));
+    }
     let tab = &app.tabs[index];
     let (id, rev) = (tab.id, tab.doc.revision());
     if app.images.views.get(&id).is_some_and(|v| v.revision == rev) {

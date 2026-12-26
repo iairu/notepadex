@@ -113,7 +113,7 @@ fn toolbar_icons(
 ) -> [TextureHandle; 4] {
     use crate::window_prefs::{recolour_icon, secondary, IconSet};
     let load = |image: egui::ColorImage, key: String| {
-        ctx.load_texture(key, image, egui::TextureOptions::LINEAR)
+        crate::textures::kept(ctx, key, image, egui::TextureOptions::LINEAR)
     };
     // the icon theme of an extension, unless Preferences > Toolbar asks for
     // other icons or colours
@@ -713,7 +713,8 @@ fn load_tab_icons(ctx: &egui::Context, px: u32) -> HashMap<&'static str, Texture
                 if let Some(image) = load_icon_sized(path, px) {
                     tab_icons.insert(
                         path,
-                        ctx.load_texture(
+                        crate::textures::kept(
+                            ctx,
                             format!("{path}#{px}"),
                             image,
                             egui::TextureOptions::LINEAR,

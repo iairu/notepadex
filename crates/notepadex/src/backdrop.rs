@@ -164,6 +164,7 @@ enum State {
 pub struct Backdrop {
     path: String,
     state: State,
+    seen: crate::textures::Seen,
 }
 
 /// The path typed; Windows puts quotes around one that it copies.
@@ -186,6 +187,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             _ if app.dialogs.preferences_open => State::Typed(ctx.input(|i| i.time)),
             _ => read_later(path, ctx),
         };
+    }
+    if b.seen.lost() && matches!(b.state, State::Ready(_)) {
+        b.state = read_later(path, ctx);
     }
     match &b.state {
         State::Typed(at) => {

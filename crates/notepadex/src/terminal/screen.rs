@@ -200,6 +200,7 @@ pub struct Screen {
     kitty: KittyStore,
     pub marks: Vec<Mark>,
     pub pictures: Vec<Shown>,
+    pub seen: crate::textures::Seen,
     pub links: Vec<Link>,
     open_link: Option<(String, Pos)>,
     /// The folder the shell says it is in.
@@ -250,6 +251,7 @@ impl Screen {
             kitty: KittyStore::default(),
             marks: Vec::new(),
             pictures: Vec::new(),
+            seen: Default::default(),
             links: Vec::new(),
             open_link: None,
             cwd: None,

@@ -6548,7 +6548,7 @@ fn paint_marker_image(painter: &egui::Painter, r: Rect, img: &crate::npp::sci::M
 /// Draws a plugin's picture over `rect`.
 pub fn paint_picture(painter: &egui::Painter, rect: Rect, img: &crate::npp::sci::MarkerImage) {
     let ctx = painter.ctx();
-    let id = egui::Id::unique(("npp_marker_image", img.key()));
+    let id = egui::Id::unique(("npp_marker_image", img.key(), crate::textures::resets()));
     let tex = match ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
         Some(t) => t,
         None => {

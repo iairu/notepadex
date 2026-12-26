@@ -282,6 +282,7 @@ mod desktop {
         /// With the pass each was last shown in.
         all: std::collections::HashMap<Wanted, (Picture, u64)>,
         changes: u64,
+        seen: crate::textures::Seen,
     }
 
     /// The picture `wanted`: `Err(true)` while it is being drawn,
@@ -298,6 +299,10 @@ mod desktop {
             // a font that could not be drawn may be there now
             cache.all.retain(|_, (p, _)| !matches!(p, Picture::None));
             cache.changes = changes;
+        }
+        if cache.seen.lost() {
+            // (those on their way are still to come)
+            cache.all.retain(|_, (p, _)| !matches!(p, Picture::Ready(_)));
         }
         let now = ctx.cumulative_pass_nr();
         for (w, image) in painter().done.lock().unwrap().try_iter() {

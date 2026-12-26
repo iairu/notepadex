@@ -1078,7 +1078,11 @@ impl Pane {
         }
         // the pictures, over the rows kept free for them
         let base = if alt { 0 } else { view_top };
+        let lost = screen.seen.lost();
         for p in &mut screen.pictures {
+            if lost {
+                p.texture = None;
+            }
             if p.row >= base + srows as u64 || p.row + p.rows as u64 <= base {
                 continue;
             }

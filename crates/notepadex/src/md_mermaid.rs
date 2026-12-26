@@ -37,6 +37,7 @@ struct Drawn {
 struct Cache {
     diagrams: HashMap<(String, bool), (Arc<Diagram>, u64)>,
     drawn: HashMap<(String, bool, u32), Drawn>,
+    seen: crate::textures::Seen,
 }
 
 thread_local! {
@@ -220,6 +221,9 @@ pub fn texture(
 ) -> Option<Result<(egui::TextureId, Vec2), String>> {
     let pass = ctx.cumulative_pass_nr();
     CACHE.with_borrow_mut(|cache| {
+        if cache.seen.lost() {
+            cache.drawn.clear();
+        }
         let tree = cache.tree(ctx, source, dark, pass)?;
         Some(tree.and_then(|tree| cache.fitted(ctx, source, dark, &tree, avail, pass)))
     })
