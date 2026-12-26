@@ -253,6 +253,29 @@ foreach ($id in 100, 101, 106, 179) {
   Assert ($large[0] -ne [System.IntPtr]::Zero) "notepadex.exe has icon $id"
 }
 Assert ((Get-ItemProperty 'HKLM:\Software\NotepadEX\Capabilities\FileAssociations').'.rs' -eq 'NotepadEX.rust') 'Default apps offers NotepadEX for .rs'
+# Where a program offers to open them, Windows can ask what to open them with
+# instead of running them. (Get-Item: an ItemProperty of '.bat' is no value of
+# the key.) The older version may have offered itself for them.
+function Test-ScriptsRun([string]$When) {
+    $capabilities = (Get-Item 'HKLM:\Software\NotepadEX\Capabilities\FileAssociations').GetValueNames()
+    foreach ($ext in '.bat', '.cmd', '.vbs', '.js', '.reg', '.ps1', '.py') {
+        $offers = Get-Item "HKLM:\Software\Classes\$ext\OpenWithProgids" -ErrorAction SilentlyContinue
+        $ours = @(if ($offers) { $offers.GetValueNames() -like 'NotepadEX*' })
+        Assert ($ours.Count -eq 0 -and $capabilities -notcontains $ext) "$When`: NotepadEX does not offer to open $ext files"
+    }
+    foreach ($ext in '.bat', '.cmd') {
+        $ran = Join-Path $logs "ran$ext.txt"
+        $script = Join-Path $logs "runs$ext"
+        Remove-Item $ran -ErrorAction SilentlyContinue
+        Set-Content $script "@echo ran> `"$ran`""
+        # ShellExecute, as Explorer does it
+        $null = (New-Object -ComObject WScript.Shell).Run("`"$script`"", 0, $false)
+        $deadline = (Get-Date).AddSeconds(30)
+        while (-not (Test-Path $ran) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
+        Assert (Test-Path $ran) "$When`: a $ext file runs"
+    }
+}
+Test-ScriptsRun 'after the upgrade'
 Assert ($null -ne (Get-ItemProperty 'HKLM:\Software\RegisteredApplications').NotepadEX) 'NotepadEX is listed for Default apps'
 
 Write-Host '== the context menu =='
@@ -433,6 +456,7 @@ if ($Released) {
     $had = (Test-OnPath 'Machine') -or (Test-OnPath 'User')
     Clear-MenuStatus
     Invoke-Msi @('/i', "`"$Msi`"") 'upgrade-released.log'
+    Test-ScriptsRun 'an update of the newest release'
     Test-Commands $had "an update of the newest release (it had the commands: $had)"
     Assert ((Get-Installed).Count -eq 1) "one entry in Installed apps, $((Get-Installed)[0].DisplayVersion)"
     Test-StartMenuIcon

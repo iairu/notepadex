@@ -66,6 +66,26 @@ pub fn is_ours(prog_id: &str) -> bool {
         .is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
 }
 
+/// Files that run when they are opened, by Windows or by the usual installer
+/// of their language. When a program offers to open such a type, Windows can
+/// ask which one to use instead of running the file. The installer therefore
+/// leaves them out (`RUN` in docs/brand/tools/file_type_icons.js).
+#[cfg(any(windows, test))]
+const RUN_WHEN_OPENED: [&str; 14] = [
+    ".bat", ".cmd", ".vbs", ".js", ".reg", ".ps1", ".py", ".pyw", ".rb", ".pl", ".lua", ".sh",
+    ".ahk", ".au3",
+];
+
+/// The extensions of [`RUN_WHEN_OPENED`], each with the file type that the
+/// installer offered for it up to 0.6.12: (".bat", "NotepadEX.batch").
+#[cfg(any(windows, test))]
+pub fn no_longer_offered() -> impl Iterator<Item = (&'static str, String)> {
+    RUN_WHEN_OPENED.into_iter().filter_map(|ext| {
+        let key = of(ext).key?;
+        Some((ext, format!("NotepadEX.{key}")))
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -83,6 +103,17 @@ mod tests {
         }
         assert!(is_ours(&rust.prog_id()) && is_ours(PROG_ID));
         assert!(!is_ours("NotepadEX.md") && !is_ours("NotepadEX_files"));
+    }
+
+    /// .bat and .cmd files stopped running where NotepadEX was installed.
+    #[test]
+    fn scripts_stay_with_what_runs_them() {
+        let all: Vec<_> = no_longer_offered().collect();
+        assert_eq!(all.len(), RUN_WHEN_OPENED.len());
+        for ext in [".bat", ".cmd"] {
+            assert!(all.contains(&(ext, "NotepadEX.batch".into())), "{ext}");
+        }
+        assert!(all.contains(&(".vbs", "NotepadEX.vb".into())));
     }
 
     /// The list, the pictures, the installer and the Mac's Info.plist agree
@@ -119,7 +150,10 @@ mod tests {
                 assert!(ext.starts_with('.') && seen.insert(ext), "{ext}");
                 // the installer has .md in NotepadEX.wxs
                 let offered = format!("Key=\"Software\\Classes\\{ext}\\OpenWithProgids\"");
-                assert!(ext == ".md" || installer.contains(&offered), "{ext}");
+                let wanted = ext != ".md" && !RUN_WHEN_OPENED.contains(&ext);
+                assert_eq!(installer.contains(&offered), wanted, "{ext}");
+                let listed = format!("Name=\"{ext}\" Value=\"NotepadEX.{key}\"");
+                assert_eq!(installer.contains(&listed), wanted, "{ext}");
                 let bare = &ext[1..];
                 assert!(mac.contains(&format!("<string>{bare}</string>")), "{ext}");
             }

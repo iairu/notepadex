@@ -800,7 +800,10 @@ pub fn load(app: &mut App) {
     }
     s.recent.truncate(max);
     #[cfg(windows)]
-    crate::platform::update_association_icons(s.registered.clone());
+    {
+        crate::platform::update_association_icons(s.registered.clone());
+        crate::platform::leave_scripts_to_windows();
+    }
 }
 
 pub fn store(app: &App) {
