@@ -222,6 +222,8 @@ Preferences > Fonts sets an editor font for every theme (size, weight, line heig
 spacing), previewed in light and dark, from a list that shows each font in its own letters
 and is searched by typing and filtered by kind. It also sets programming ligatures, OpenType features, a list of fallback fonts,
 colour emoji and text fitted to the pixels of the screen at any display scale.
+Preferences > Background Image puts a picture behind the text, in a corner or the middle,
+with its opacity and size.
 
 ### M3: syntax highlighting (done)
 

@@ -23,6 +23,7 @@ pub const GROUPS: &[(&str, &[&str])] = &[
     (
         "Text Editor",
         &[
+            "Background Image",
             "Cursor",
             "Find",
             "Font",

@@ -62,6 +62,15 @@ use As::{Bool, Choice, Colour, List, Name, Number, Percent, Radio, Slider, Text}
 
 const SYSTEM_TRAY: &[&str] = &["none", "minimize", "close", "minimize_and_close"];
 
+/// As [`crate::backdrop::CORNERS`].
+const CORNERS: &[&str] = &[
+    "bottom_right",
+    "bottom_left",
+    "top_right",
+    "top_left",
+    "center",
+];
+
 /// The controls of the Preferences pages.
 const PREFS: &[(&str, &str, &[Row])] = &[
     (
@@ -923,6 +932,20 @@ const PREFS: &[(&str, &str, &[Row])] = &[
         ],
     ),
     (
+        "background_image",
+        crate::backdrop::PAGE,
+        &[
+            ("path", crate::backdrop::PATH, Text),
+            ("opacity", crate::backdrop::OPACITY, Slider(0, 100)),
+            ("position", crate::backdrop::CORNER, Choice(CORNERS)),
+            (
+                "size",
+                crate::backdrop::SIZE,
+                Choice(crate::backdrop::SIZES),
+            ),
+        ],
+    ),
+    (
         "misc",
         "MISC.",
         &[
@@ -1304,6 +1327,18 @@ const WHAT: &[(&str, &str)] = &[
     (
         "fonts.letter_spacing",
         "Pixels added between the characters of the editor",
+    ),
+    (
+        "background_image.path",
+        "The picture behind the text of the editor, such as a PNG with a transparent background; empty: none",
+    ),
+    (
+        "background_image.opacity",
+        "How much of the picture shows, in percent",
+    ),
+    (
+        "background_image.size",
+        "The size of the picture, in percent of its own; it is never larger than the text area",
     ),
     (
         "toolbar.custom_color",

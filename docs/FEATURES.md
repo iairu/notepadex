@@ -23,6 +23,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Settings profiles:** named sets of preferences, shortcuts, theme, extensions and panels, switched at once, tied to folders, exported and synced, and imported from VS Code or an installed Notepad++. See [docs/PROFILES.md](PROFILES.md).
 - **Automatic saving:** files save themselves after a pause in the typing and when you switch to another tab or program. Off by default, for all files or folder by folder (**File > Automatic Saving**). If another program changed the file, you are asked before it is overwritten.
 - **Fonts:** a list with every font in its own letters, search, filters and a preview, ligatures, OpenType features and fallback fonts.
+- **Background image:** a picture behind the text, such as a transparent PNG in a corner of the editor, as faint as you like (**Preferences > Background Image**).
 - **Encrypted unsaved text:** with a key in the system's credential store, or with a [master password](RECOVERY.md#master-password) where there is none.
 - **Lock when away:** with a master password, the files are hidden after some minutes without use or with Ctrl+Shift+F12. [Details](RECOVERY.md#lock).
 - **Backup and moving:** settings, sessions, unsaved text, plugins and passwords in one password-protected file, for a new computer. See [docs/BACKUP.md](BACKUP.md).
