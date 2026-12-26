@@ -365,6 +365,84 @@ fn an_edit_all_over_a_long_document_is_parsed_in_the_background() {
     is_right(&mut doc, &mut reg);
 }
 
+/// Edits all over a long text, made at once, leave what is between them
+/// parsed, also when they come while it is parsed already.
+#[test]
+fn many_edits_go_on_from_the_tree() {
+    type Edits = Vec<(std::ops::Range<usize>, std::ops::Range<usize>)>;
+    // puts `new` in place of every `nth` `old`
+    let replace = |text: &str, old: &str, new: &str, nth: usize| -> (String, Edits) {
+        let (mut out, mut edits, mut last) = (String::new(), Vec::new(), 0);
+        for (at, _) in text.match_indices(old).step_by(nth) {
+            out.push_str(&text[last..at]);
+            edits.push((at..at + old.len(), out.len()..out.len() + new.len()));
+            out.push_str(new);
+            last = at + old.len();
+        }
+        out.push_str(&text[last..]);
+        (out, edits)
+    };
+    let mut reg = Registry::new();
+    let items = [
+        (
+            "rust",
+            "fn item(a: &str) -> u32 {\n    let s = \"é\"; g(a, s)\n}\n",
+        ),
+        (
+            "html",
+            "<p class=\"item\">é</p>\n<script>\nlet s = g(\"item\");\n</script>\n",
+        ),
+    ];
+    for (name, item) in items {
+        let config = reg.builtin(name).unwrap();
+        // few are made at once, and many in the background
+        for count in [40, 3_000] {
+            let text = item.repeat(count.max(2 * crate::LONG / item.len()));
+            let mut doc = DocSyntax::new(&mut reg, config.clone());
+            doc.set_text(text.clone());
+            doc.highlights(&mut reg, 0..2_000, &|_| true);
+            let nth = text.matches("item").count() / count;
+            let steps = [
+                ("item", "a_longer_one", nth, false),
+                ("é", "", 2 * nth, false),
+                (" s ", " s\n\n ", nth, true),
+                ("g(", "h(", 3 * nth, true),
+            ];
+            for (old, new, nth, wait) in steps {
+                let (text, edits) = replace(doc.text(), old, new, nth.max(1));
+                assert!(edits.len() > 5);
+                assert!(doc.edit_many(&edits, text.clone()));
+                assert_eq!(doc.text(), text);
+                // typed on meanwhile
+                let typed = format!("{text}\n");
+                let one = crate::syntax::diff(&text, &typed);
+                assert!(doc.edit(&one, "\n"));
+                if !wait {
+                    continue;
+                }
+                doc.finish();
+                let mut fresh = DocSyntax::new(&mut reg, config.clone());
+                fresh.set_text(typed.clone());
+                let all = 0..typed.len();
+                let spans = doc.highlights(&mut reg, all.clone(), &|_| true);
+                assert!(
+                    spans == fresh.highlights(&mut reg, all, &|_| true),
+                    "{name}"
+                );
+                let nodes = |d: &DocSyntax| d.tree().unwrap().root_node().to_sexp();
+                assert!(nodes(&doc) == nodes(&fresh), "{name}");
+            }
+            // edits that are not those of the text
+            let text = doc.text().to_string();
+            assert!(!doc.edit_many(&[(0..0, 0..1)], text.clone()));
+            assert!(!doc.edit_many(&[(3..4, 3..4), (1..2, 1..2)], text.clone()));
+            let far = text.len() + 1;
+            assert!(!doc.edit_many(&[(far..far, far..far)], text.clone()));
+            assert_eq!(doc.text(), text);
+        }
+    }
+}
+
 /// A code block that is not closed has all that is after it: drawing does
 /// not wait until that is parsed.
 #[test]

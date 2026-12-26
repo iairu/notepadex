@@ -634,3 +634,24 @@ fn storing_all_day() {
         bytes / 1024 / stored
     );
 }
+
+/// Who had the text as it was when a new buffer began still knows what
+/// changed since, however much was edited before that.
+#[test]
+fn what_follows_the_text_goes_on_after_a_large_edit() {
+    let mut d = doc(&"line\n".repeat(2_000), NO_LIMIT, 10_000);
+    let old = d.text_state();
+    let edits: Vec<_> = (0..2_000)
+        .map(|l| (l * 5..l * 5, "x".to_string()))
+        .collect();
+    d.replace_many(&edits);
+    let then = d.text_state();
+    d.set_caret(3, false);
+    d.type_text("é");
+    assert!(d.settled.before.is_none() && d.epoch() == then.epoch + 1);
+    let edits = d.edits_since(&then).unwrap();
+    assert_eq!(edits, [(3..3, 3..5)]);
+    let change = d.change_since(&then).unwrap();
+    assert_eq!((change.start, change.old_end, change.new_end), (3, 3, 5));
+    assert!(d.edits_since(&old).is_none(), "of the text before");
+}
