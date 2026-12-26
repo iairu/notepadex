@@ -23,7 +23,9 @@ pub struct Seen {
 }
 
 pub struct Ui {
-    pub h: Harness<'static, App>,
+    /// On the heap: it is 70 KB, copied several times where an unoptimized
+    /// build moves it, and a test's thread has only 2 MB of stack.
+    pub h: Box<Harness<'static, App>>,
     textures: Textures,
     pub size: egui::Vec2,
     /// The clipboard: what was copied, and what Paste pastes.
@@ -70,7 +72,7 @@ impl Ui {
             .renderer(textures.clone())
             .build_eframe(|cc| App::new(&cc.egui_ctx, launch));
         let mut ui = Ui {
-            h,
+            h: Box::new(h),
             textures,
             size,
             clipboard: String::new(),
