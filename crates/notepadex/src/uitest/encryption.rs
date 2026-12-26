@@ -19,9 +19,7 @@ fn start(args: &[&Path]) -> Ui {
 
 /// A protected file on the disk.
 fn protected(name: &str, text: &str) -> PathBuf {
-    // (as tabs have it: the temporary folder of Windows can have a short name)
-    let folder = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
-    let path = folder.join(name);
+    let path = super::work_dir().join(name);
     std::fs::write(
         &path,
         age::encrypt(text.as_bytes(), PASSWORD, false).unwrap(),
