@@ -142,6 +142,17 @@ pub fn pdf(svg: &str, title: &str, sheet: Option<&crate::print::Sheet>) -> Resul
     doc.finish().map_err(|e| format!("{e:?}"))
 }
 
+/// Draws `svg` in the box (x, y, width, height) of a page.
+pub fn draw_svg(s: &mut Surface<'_>, svg: &str, (x, y, w, h): (f32, f32, f32, f32)) {
+    let Ok(tree) = crate::md_images::parse_svg(svg.as_bytes()) else {
+        return;
+    };
+    let (sx, sy) = (w / tree.size().width(), h / tree.size().height());
+    s.push_transform(&krilla::geom::Transform::from_row(sx, 0.0, 0.0, sy, x, y));
+    group(s, &tree, tree.root(), &mut Fonts::new());
+    s.pop();
+}
+
 type Fonts = std::collections::HashMap<usvg::FontKey, Option<krilla::text::Font>>;
 type Surface<'a> = krilla::surface::Surface<'a>;
 

@@ -357,7 +357,11 @@ fn written(app: &mut App, ctx: &egui::Context, result: Result<(String, Vec<Strin
 
 pub fn svg_to_png(svg: &[u8], scale: f32) -> Result<Vec<u8>, String> {
     use crate::apart::{How, Scale};
-    let picture = crate::apart::picture(svg, How::svg(Scale::Times(scale)))?.colours();
+    to_png(&crate::apart::picture(svg, How::svg(Scale::Times(scale)))?.colours())
+}
+
+/// `picture` as a PNG file.
+pub fn to_png(picture: &egui::ColorImage) -> Result<Vec<u8>, String> {
     let [w, h] = picture.resolution();
     let rgba: Vec<u8> = picture
         .pixels()

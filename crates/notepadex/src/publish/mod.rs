@@ -21,6 +21,7 @@
 
 mod board;
 mod code;
+pub use code::Highlighter;
 mod page;
 mod site;
 #[cfg(test)]

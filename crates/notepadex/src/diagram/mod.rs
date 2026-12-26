@@ -541,6 +541,11 @@ fn kind(app: &App, index: usize) -> Option<bool> {
     }
 }
 
+/// Whether tab `index` is a draw.io diagram; None when it is no diagram.
+pub fn is_drawio(app: &App, index: usize) -> Option<bool> {
+    kind(app, index)
+}
+
 /// The same for Convert, and the page on view.
 pub fn kind_and_page(app: &App, index: usize) -> Option<(nex_redraw::Format, usize)> {
     let page = |v: &View| match &v.doc {

@@ -696,6 +696,132 @@ impl Board {
     }
 }
 
+/// The board as an SVG drawing on white, for printing. The text of a card is
+/// broken into lines by the usual width of letters.
+pub fn svg(board: &Board) -> Option<String> {
+    use nex_convert::esc;
+    const PAD: f32 = 24.0;
+    const LINE: f32 = 20.0;
+    let area = board.bounds()?.expand(PAD);
+    let hex = |c: Color32| format!("#{:02x}{:02x}{:02x}", c.r(), c.g(), c.b());
+    let own = |c: &Option<String>| c.as_deref().and_then(color_of);
+    let grey = Color32::from_gray(0x90);
+    let mut out = format!(
+        "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{w}\" height=\"{h}\" \
+         viewBox=\"{x} {y} {w} {h}\" font-family=\"sans-serif\" font-size=\"14\">",
+        x = area.min.x,
+        y = area.min.y,
+        w = area.width(),
+        h = area.height(),
+    );
+    let text = |x: f32, y: f32, style: &str, text: &str| {
+        format!("<text x=\"{x}\" y=\"{y}\" {style}>{}</text>", esc(text))
+    };
+    for n in board.nodes.iter().filter(|n| n.is_group()) {
+        let edge = own(&n.color).unwrap_or(grey);
+        out.push_str(&format!(
+            "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"8\" fill=\"{}\" \
+             fill-opacity=\"0.06\" stroke=\"{}\" stroke-width=\"1.5\"/>",
+            n.x,
+            n.y,
+            n.width,
+            n.height,
+            hex(edge),
+            hex(edge),
+        ));
+        if let Kind::Group { label: Some(l), .. } = &n.kind {
+            out.push_str(&text(n.x + 4.0, n.y - 6.0, "font-weight=\"bold\"", l));
+        }
+    }
+    for e in &board.edges {
+        let Some((from, a, to, b)) = board.edge_ends(e) else {
+            continue;
+        };
+        let c = curve(from, a, to, b);
+        let ink = hex(own(&e.color).unwrap_or(grey));
+        out.push_str(&format!(
+            "<path d=\"M{} {} C{} {} {} {} {} {}\" fill=\"none\" stroke=\"{ink}\" \
+             stroke-width=\"2\"/>",
+            c[0].x, c[0].y, c[1].x, c[1].y, c[2].x, c[2].y, c[3].x, c[3].y,
+        ));
+        let mut head = |tip: Pos2, side: Side| {
+            let (out_of, across) = (side.normal() * 11.0, side.normal().rot90() * 5.5);
+            let (p, q) = (tip + out_of + across, tip + out_of - across);
+            out.push_str(&format!(
+                "<path d=\"M{} {} L{} {} L{} {} Z\" fill=\"{ink}\"/>",
+                tip.x, tip.y, p.x, p.y, q.x, q.y,
+            ));
+        };
+        if e.arrow_at_start() {
+            head(from, a);
+        }
+        if e.arrow_at_end() {
+            head(to, b);
+        }
+        if let Some(l) = e.label.as_deref().filter(|l| !l.trim().is_empty()) {
+            let m = bezier_at(&c, 0.5);
+            let wide = l.chars().count() as f32 * 7.6 + 8.0;
+            out.push_str(&format!(
+                "<rect x=\"{}\" y=\"{}\" width=\"{wide}\" height=\"20\" fill=\"#ffffff\"/>",
+                m.x - wide / 2.0,
+                m.y - 10.0,
+            ));
+            out.push_str(&text(m.x, m.y + 5.0, "text-anchor=\"middle\"", l));
+        }
+    }
+    for n in board.nodes.iter().filter(|n| !n.is_group()) {
+        let edge = own(&n.color);
+        out.push_str(&format!(
+            "<rect x=\"{}\" y=\"{}\" width=\"{}\" height=\"{}\" rx=\"6\" fill=\"#ffffff\" \
+             stroke=\"{}\" stroke-width=\"1.5\"/>",
+            n.x,
+            n.y,
+            n.width,
+            n.height,
+            hex(edge.unwrap_or(grey)),
+        ));
+        let words = match &n.kind {
+            Kind::Text { text } => text.clone(),
+            Kind::File { file, .. } => file.clone(),
+            Kind::Link { url } => url.clone(),
+            Kind::Group { .. } => continue,
+            Kind::Other(kind) => kind.clone(),
+        };
+        let most = ((n.width - 20.0) / 7.3).max(4.0) as usize;
+        let rows = ((n.height - 12.0) / LINE).max(1.0) as usize;
+        let mut lines: Vec<(bool, String)> = Vec::new();
+        for l in words.lines() {
+            let bare = l.trim_start_matches('#');
+            let title = bare.len() < l.len() && bare.starts_with(' ');
+            let mut row = String::new();
+            let plain = if title { bare.trim() } else { l }.replace("**", "");
+            for word in plain.split(' ') {
+                let long = row.chars().count() + word.chars().count();
+                if !row.is_empty() && long >= most {
+                    lines.push((title, std::mem::take(&mut row)));
+                }
+                if !row.is_empty() {
+                    row.push(' ');
+                }
+                row.push_str(word);
+            }
+            lines.push((title, row));
+        }
+        let cut = lines.len() > rows;
+        lines.truncate(rows);
+        if let Some(last) = lines.last_mut().filter(|_| cut) {
+            last.1.push('…');
+        }
+        for (i, (title, l)) in lines.iter().enumerate() {
+            let style = if *title { "font-weight=\"bold\"" } else { "" };
+            let y = n.y + 22.0 + i as f32 * LINE;
+            out.push_str(&text(n.x + 10.0, y, style, l));
+        }
+    }
+    out.push_str("</svg>");
+    Some(out)
+}
+
 /// The control points of the curve from `p0` (leaving side `s0`) to `p3`
 /// (arriving at side `s3`).
 pub(crate) fn curve(p0: Pos2, s0: Side, p3: Pos2, s3: Side) -> [Pos2; 4] {

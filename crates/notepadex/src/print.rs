@@ -15,10 +15,6 @@
 //! line between it and the text. Long lines wrap at word boundaries, as
 //! Scintilla's print wrap mode does by default.
 
-// The Print dialog of macOS and Linux uses the paper sizes and page
-// ranges; Windows and the web app leave them to the system's dialog.
-#![cfg_attr(not(all(unix, not(target_arch = "wasm32"))), allow(dead_code))]
-
 use egui::Color32;
 
 /// Print > Color Options (Scintilla's print colour modes).
@@ -109,9 +105,41 @@ pub struct Options {
     pub bg: Color32,
     /// A formfeed character (U+000C) starts a new page.
     pub formfeed_breaks: bool,
+    /// Every colour as the grey it is as light as.
+    pub grey: bool,
 }
 
 impl Options {
+    /// The colour text of `c` is printed in. On white paper it is dark
+    /// enough to be read, whatever the theme is made for.
+    pub fn ink(&self, c: Color32) -> Color32 {
+        let c = match self.colours {
+            ColourMode::Wysiwyg => c,
+            ColourMode::Invert => invert_light(c),
+            ColourMode::BlackOnWhite => Color32::BLACK,
+            ColourMode::NoBackground => readable(c),
+        };
+        self.tone(c)
+    }
+
+    /// The background of the text; None: the paper.
+    pub fn ground(&self) -> Option<Color32> {
+        match self.colours {
+            ColourMode::Wysiwyg => Some(self.tone(self.bg)),
+            ColourMode::Invert => Some(self.tone(invert_light(self.bg))),
+            _ => None,
+        }
+    }
+
+    /// `c`, or its grey.
+    pub fn tone(&self, c: Color32) -> Color32 {
+        if self.grey {
+            grey(c)
+        } else {
+            c
+        }
+    }
+
     /// The header's font with Notepad++'s defaults filled in.
     pub fn header_font(&self) -> Font {
         with_defaults(&self.header_font)
@@ -169,7 +197,7 @@ pub fn expand(part: &str, v: &Vars) -> String {
 }
 
 /// Paper sizes offered by the Print dialog and Export to PDF.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum Paper {
     #[default]
     A4,
@@ -216,6 +244,7 @@ impl Paper {
 
     /// The paper of the user's region: Letter in the United States,
     /// Canada and the countries that follow them, A4 elsewhere.
+    #[cfg_attr(windows, allow(dead_code))]
     pub fn of_locale(locale: &str) -> Paper {
         let region = locale
             .split(['.', '@'])
@@ -258,10 +287,55 @@ impl Sheet {
     }
 }
 
+/// The grey as light as `c` is to the eye.
+pub fn grey(c: Color32) -> Color32 {
+    let [r, g, b] = [c.r(), c.g(), c.b()].map(f32::from);
+    let l = (0.299 * r + 0.587 * g + 0.114 * b).round() as u8;
+    Color32::from_rgb(l, l, l)
+}
+
+/// How much the colours stand out from each other (WCAG): 1 to 21.
+fn contrast(a: Color32, b: Color32) -> f32 {
+    let light = |c: Color32| {
+        let [r, g, b] = [c.r(), c.g(), c.b()].map(|v| {
+            let v = f32::from(v) / 255.0;
+            if v <= 0.040_45 {
+                v / 12.92
+            } else {
+                ((v + 0.055) / 1.055).powf(2.4)
+            }
+        });
+        0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05
+    };
+    let (a, b) = (light(a), light(b));
+    a.max(b) / a.min(b)
+}
+
+/// `c`, as much darker as it takes to be read on white paper (WCAG AA).
+pub fn readable(c: Color32) -> Color32 {
+    let c = Color32::from_rgb(c.r(), c.g(), c.b());
+    let dark = |by: u32| {
+        let part = |v: u8| (u32::from(v) * (20 - by) / 20) as u8;
+        Color32::from_rgb(part(c.r()), part(c.g()), part(c.b()))
+    };
+    (0..=20)
+        .map(dark)
+        .find(|c| contrast(*c, Color32::WHITE) >= 4.5)
+        .unwrap_or(Color32::BLACK)
+}
+
 /// Which of the backend's fonts draws a piece of text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Face {
-    Body { bold: bool, italic: bool },
+    Body {
+        bold: bool,
+        italic: bool,
+    },
+    /// The text of a formatted document (print_flow).
+    Prose {
+        bold: bool,
+        italic: bool,
+    },
     Header,
     Footer,
 }
@@ -286,6 +360,44 @@ pub struct Text {
     pub colour: Color32,
     pub face: Face,
     pub underline: bool,
+    pub strike: bool,
+    /// Points; None for the size of the face.
+    pub size: Option<f32>,
+}
+
+/// A picture on a page.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Picture {
+    /// A PNG file.
+    Png(std::sync::Arc<Vec<u8>>),
+    /// A drawing of NotepadEX's own.
+    Svg(std::sync::Arc<String>),
+}
+
+impl Picture {
+    /// The bytes of the PNG file, if it is one.
+    pub fn png(self) -> Option<std::sync::Arc<Vec<u8>>> {
+        match self {
+            Picture::Png(bytes) => Some(bytes),
+            Picture::Svg(_) => None,
+        }
+    }
+}
+
+/// Where a link on a page leads.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Goal {
+    Web(String),
+    /// The place of this name ([`Page::places`]).
+    Place(String),
+}
+
+/// A heading, for the bookmarks of a PDF.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Mark {
+    pub level: u8,
+    pub text: String,
+    pub y: f32,
 }
 
 /// A printed page.
@@ -298,6 +410,13 @@ pub struct Page {
     /// Lines of 1 device unit (or ½ point): (x1, y, x2).
     pub rules: Vec<(f32, f32, f32)>,
     pub texts: Vec<Text>,
+    /// Pictures, over the fills: (x, y, width, height, picture).
+    pub pictures: Vec<(f32, f32, f32, f32, Picture)>,
+    /// (x, y, width, height, goal)
+    pub links: Vec<(f32, f32, f32, f32, Goal)>,
+    pub marks: Vec<Mark>,
+    /// Names links lead to, and how far down they are.
+    pub places: Vec<(String, f32)>,
 }
 
 /// Pages to print: inclusive ranges of page numbers; empty for all.
@@ -473,15 +592,17 @@ fn wrap(cells: &[Cell], widths: &[f32], width: f32) -> Vec<(usize, usize)> {
     rows
 }
 
-/// Lays `lines` out on pages of `sheet`. Only the pages `ranges` asks for
-/// are returned, numbered as in the whole document.
-pub fn layout(
-    lines: &[Line],
-    o: &Options,
-    sheet: &Sheet,
-    ranges: &PageRanges,
-    m: &mut dyn Measure,
-) -> Vec<Page> {
+/// The part of a sheet the text is on, between the header and the footer.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Area {
+    pub left: f32,
+    pub top: f32,
+    pub right: f32,
+    pub bottom: f32,
+}
+
+/// Where the text of `o` goes on `sheet`.
+pub fn area(o: &Options, sheet: &Sheet, m: &mut dyn Measure) -> Area {
     let (page_w, page_h) = sheet.size;
     let [ut, ul, ur, ub] = sheet.unprintable;
     let user = o.margins_mm.map(|v| v.max(0.0) * MM);
@@ -501,36 +622,38 @@ pub fn layout(
     bottom -= marge;
     left += marge;
     right -= marge;
-    let has_header = o.header.iter().any(|p| !p.is_empty());
-    let has_footer = o.footer.iter().any(|p| !p.is_empty());
-    if has_header {
+    if o.header.iter().any(|p| !p.is_empty()) {
         top += header_h * 1.5;
     }
-    if has_footer {
+    if o.footer.iter().any(|p| !p.is_empty()) {
         bottom -= footer_h * 1.5;
     }
-    if right - left < 36.0 {
-        right = left + 36.0;
+    Area {
+        left,
+        top,
+        right: right.max(left + 36.0),
+        bottom: bottom.max(top + 36.0),
     }
-    if bottom - top < 36.0 {
-        bottom = top + 36.0;
-    }
+}
 
-    let colour = |c: Color32| match o.colours {
-        ColourMode::Wysiwyg | ColourMode::NoBackground => c,
-        ColourMode::Invert => invert_light(c),
-        ColourMode::BlackOnWhite => Color32::BLACK,
-    };
-    let bg = match o.colours {
-        ColourMode::Wysiwyg => Some(o.bg),
-        ColourMode::Invert => Some(invert_light(o.bg)),
-        _ => None,
-    };
-    let number_colour = match o.colours {
-        ColourMode::BlackOnWhite => Color32::BLACK,
-        ColourMode::Invert => invert_light(Color32::from_rgb(0x80, 0x80, 0x80)),
-        _ => Color32::from_rgb(0x80, 0x80, 0x80),
-    };
+/// Lays `lines` out on pages of `sheet`. Only the pages `ranges` asks for
+/// are returned, numbered as in the whole document.
+pub fn layout(
+    lines: &[Line],
+    o: &Options,
+    sheet: &Sheet,
+    ranges: &PageRanges,
+    m: &mut dyn Measure,
+) -> Vec<Page> {
+    let place = area(o, sheet, m);
+    let Area {
+        left,
+        top,
+        right,
+        bottom,
+    } = place;
+    let bg = o.ground();
+    let number_colour = o.ink(Color32::from_rgb(0x80, 0x80, 0x80));
     let plain = Face::Body {
         bold: false,
         italic: false,
@@ -619,6 +742,8 @@ pub fn layout(
                         colour: number_colour,
                         face: plain,
                         underline: false,
+                        strike: false,
+                        size: None,
                     });
                 }
                 let mut x = text_left;
@@ -639,12 +764,14 @@ pub fn layout(
                             x,
                             y: baseline,
                             text,
-                            colour: colour(r.colour),
+                            colour: o.ink(r.colour),
                             face: Face::Body {
                                 bold: r.bold,
                                 italic: r.italic,
                             },
                             underline: r.underline,
+                            strike: false,
+                            size: None,
                         });
                     }
                     x += w;
@@ -655,11 +782,25 @@ pub fn layout(
         }
     }
     finish(page, &mut pages);
+    margins(&mut pages, o, &place, m);
+    pages
+}
 
-    // headers, footers and their lines on every page
+/// Puts the headers, the footers and their lines on `pages`.
+pub fn margins(pages: &mut [Page], o: &Options, place: &Area, m: &mut dyn Measure) {
+    let Area {
+        left,
+        top,
+        right,
+        bottom,
+    } = *place;
+    let has_header = o.header.iter().any(|p| !p.is_empty());
+    let has_footer = o.footer.iter().any(|p| !p.is_empty());
+    let header_h = m.line_height(Face::Header);
+    let footer_h = m.line_height(Face::Footer);
     let header_descent = header_h - m.ascent(Face::Header);
     let footer_ascent = m.ascent(Face::Footer);
-    for page in &mut pages {
+    for page in pages {
         let n = page.number.to_string();
         let mut parts = |parts: &[String; 3], face: Face, baseline: f32| {
             for (k, part) in parts.iter().enumerate() {
@@ -680,6 +821,8 @@ pub fn layout(
                     colour: Color32::BLACK,
                     face,
                     underline: false,
+                    strike: false,
+                    size: None,
                 });
             }
         };
@@ -695,7 +838,6 @@ pub fn layout(
             page.rules.push((left, bottom + footer_h / 4.0, right));
         }
     }
-    pages
 }
 
 #[cfg(test)]

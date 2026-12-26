@@ -2,21 +2,54 @@
 title: Print and save as PDF
 nav: Printing
 seo: Print a document or save it as PDF
-description: Print a document from NotepadEX with its syntax colours, line numbers, margins, header and footer, or save it as a PDF, on Windows, macOS, Linux and the web.
+description: Print code, the Markdown preview, tables, pictures and PDFs with a preview, or save any file as a PDF, on Windows, macOS, Linux and the web.
 -->
-<p><b>File &gt; Print...</b> (<kbd>Ctrl+P</kbd>) prints the active document with its syntax colours, laid out by the settings in <b>Settings &gt; Preferences &gt; Print</b>.</p>
+<p><b>File &gt; Print...</b> (<kbd>Ctrl+P</kbd>) opens the Print window, with a preview of the pages beside everything you can choose about them. <b>File &gt; Print to File (PDF)...</b> saves the same pages as a PDF.</p>
 
-<h2>Print or save as PDF</h2>
-<p>NotepadEX turns the document into a print-ready page and opens it in your web browser together with the browser's print dialog. That dialog lists every printer on your computer and offers <b>Save as PDF</b> on every system, so printing works the same everywhere.</p>
-<figure><img src="/docs-img/print-page.webp" alt="A printed page of a Rust file with line numbers and syntax colours, the file's path and the date in the header and the page number in the footer"><figcaption>A printed page, with a header and a footer.</figcaption></figure>
+<h2 id="print" data-en>Print</h2>
+<figure><img src="/docs-img/print-window.webp" alt="The Print window with a checked box for the Markdown preview, choices for pages, paper and colours, and a preview of the printed page"><figcaption>The Print window with a Markdown document.</figcaption></figure>
+<ul>
+<li><b>Pages</b>: all, the selection, or pages such as <code>1-3, 5</code>; odd or even pages only; the last page first.</li>
+<li><b>Paper</b>: a size or one of your own, portrait or landscape, up to 16 pages on a sheet, or a <b>Booklet</b> to fold.</li>
+<li><b>Look</b>: colours, line numbers, greyscale, header and footer, page numbers, scale, margins, and a watermark such as "Draft".</li>
+</ul>
+<p>The preview follows as you choose, and the choices are kept for the next time. <b>File &gt; Print Now</b> prints on the default printer with the same choices, without asking.</p>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="Desktop"><p>The page opens in your default browser. Choose the printer, or <b>Save as PDF</b> (<b>Microsoft Print to PDF</b> on Windows works too), and print.</p></div><!-- /panel -->
-<div data-os="web" data-label="Web app"><p>The page opens in a new browser tab. If nothing opens, allow pop-ups for the site and print again.</p></div><!-- /panel -->
+<div data-os="windows" data-label="Windows"><p>After <b>Print...</b> in the Print window, the Print dialog of Windows asks for the printer, its properties and the copies.</p></div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS and Linux"><p>The Print window lists the printers of the system, with the copies and printing on both sides.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web app"><p>The pages open in the browser's print dialog, which lists the printers of the device. If nothing opens, allow pop-ups for the site and print again.</p></div><!-- /panel -->
 </div><!-- /os -->
-<p><b>File &gt; Print Now</b> prints the same page without stopping at the preferences first; in practice both end in the browser's dialog.</p>
+
+<h2 id="paper-colours" data-en>Colours for paper</h2>
+<p>With a dark theme, text is printed in the colours of the light theme, and any colour that is still too pale for white paper is made darker, so everything can be read. Choose <b>As on the screen</b> or <b>Inverted</b> under <b>Colours</b> for the colours of your theme.</p>
+
+<h2 id="kinds" data-en>Markdown preview, tables and other files</h2>
+<p>For Markdown, <b>Print the Markdown preview</b> prints headings, lists, tables, pictures, math and Mermaid diagrams as the preview shows them. Uncheck it to print the source. It can start with a table of contents, start a page at each main heading, and show the addresses of links.</p>
+<table>
+<thead><tr><th>File</th><th>What is printed</th></tr></thead>
+<tbody>
+<tr><td>CSV and Excel</td><td>A table, or the text of the file</td></tr>
+<tr><td>Notebooks</td><td>Text, code and results, or the code alone</td></tr>
+<tr><td>Web pages</td><td>The source, or the page as formatted text</td></tr>
+<tr><td>Word and EPUB</td><td>The document as formatted text</td></tr>
+<tr><td>Pictures, draw.io, Excalidraw, UMLet and canvas files</td><td>The picture or drawing</td></tr>
+<tr><td>PDF</td><td>Its pages: shrunk, filling the paper or in their actual size, with or without comments and form fields</td></tr>
+<tr><td>Files that are no text</td><td>Their bytes, as in the hex view</td></tr>
+</tbody>
+</table>
+<p>Files too large for the normal editor cannot be printed.</p>
+
+<h2 id="pdf-file" data-en>Print to a PDF file</h2>
+<p><b>File &gt; Print to File (PDF)...</b> works for every file in the table above. Besides the choices for paper, it has:</p>
+<ul>
+<li>Bookmarks from the headings and links that can be clicked, for formatted text.</li>
+<li>The version: PDF 1.4, 1.7 or 2.0, or PDF/A-2b and PDF/A-3b for archives.</li>
+<li>The author, compression, and opening the PDF when it is saved.</li>
+</ul>
+<p>Pictures, drawings and PDFs keep the size of their own pages unless you choose a paper.</p>
 
 <h2>Print settings</h2>
-<p><b>Settings &gt; Preferences &gt; Print</b> has the same options as in Notepad++:</p>
+<p><b>Settings &gt; Preferences &gt; Print</b> has the same options as in Notepad++. Line numbers, colours and margins can be changed in the Print window too:</p>
 <figure><img src="/docs-img/prefs-print.webp" alt="The Print page of Preferences with line numbers, colour options, margins, and the header and footer parts"><figcaption>Preferences &gt; Print.</figcaption></figure>
 <ul>
 <li><b>Print line number</b>: the line numbers at the left of each line.</li>

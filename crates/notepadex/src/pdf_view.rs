@@ -16,6 +16,7 @@
 //! ([`write`]) and is an edit of the document like any other: it is saved
 //! with Ctrl+S, and Ctrl+Z undoes it.
 
+pub mod arrange;
 mod change;
 mod content;
 mod look;
