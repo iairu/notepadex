@@ -9,6 +9,7 @@
 
 use super::link::{kind, message_window, received, send, ARGUMENT, SITES};
 use super::msgs::*;
+use super::sci::{has_old_range, widen_range};
 use super::win::{self, from_wide, to_wide, wide, DockData, Loaded, NppData, ScNotification};
 use super::wire::{self, ask as asks, Picture, Reader, Writer};
 use std::cell::{Cell, RefCell};
@@ -153,6 +154,7 @@ fn run(ask_at: HWND, main: HWND, pass: &str, dll: PathBuf) -> ! {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
     end_with(ask_at);
+    win::init_controls();
     win::register_class("NotepadEXPluginMain", npp_proc);
     win::register_class(win::SCI_CLASS, sci_proc);
     let npp = win::window("NotepadEXPluginMain", WS_POPUP | WS_CLIPCHILDREN, main, 0);
@@ -606,6 +608,10 @@ unsafe extern "system" fn sci_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
 unsafe fn sci(view: usize, msg: u32, w: usize, l: isize) -> isize {
     if matches!(msg, SCI_GETCHARACTERPOINTER | SCI_GETRANGEPOINTER) {
         return text(view, if msg == SCI_GETRANGEPOINTER { w } else { 0 });
+    }
+    // its memory is read here, where the plugin is
+    if has_old_range(msg, l, || sci(view, SCI_GETLENGTH, 0, 0) as usize) {
+        return widen_range(msg, l, |msg, l| sci(view, msg, w, l));
     }
     let mut picture = plugin(|p| {
         let picture = p.pictures.entry(view).or_default();

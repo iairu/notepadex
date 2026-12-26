@@ -320,8 +320,9 @@ pub unsafe fn tell_here(npp: HWND, client: HWND, code: u32) {
     SendMessageW(client, WM_NOTIFY, 0, &mut nm as *mut _ as isize);
 }
 
-/// `NPPM_DMMREGASDCKDLG`: takes a plugin's panel. Hidden until the plugin
-/// shows it.
+/// `NPPM_DMMREGASDCKDLG`: takes a plugin's panel. It is shown at once, as in
+/// Notepad++: some plugins (CSV Lint, MarkdownPanel) do not ask for it after
+/// this.
 ///
 /// # Safety
 /// The plugin gave its panel's data.
@@ -389,6 +390,7 @@ pub unsafe fn add(app: &mut App, data: &DockData) {
             p => p,
         },
     });
+    show(app, data.client, true);
 }
 
 /// `NPPM_DMMSHOW` and `NPPM_DMMHIDE`.
@@ -403,7 +405,7 @@ pub fn show(app: &mut App, client: HWND, show: bool) {
         // seen by the plugin at once: it may look at it, or give it the
         // keyboard. The next frame puts it where it goes.
         // SAFETY: the panel's window, inside a hidden one.
-        unsafe { ShowWindow(client, SW_SHOWNA) };
+        call(app, None, || unsafe { ShowWindow(client, SW_SHOWNA) });
         return;
     }
     // the plugin knows: it is not told that its panel is closed
