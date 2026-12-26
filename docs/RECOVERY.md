@@ -317,9 +317,12 @@ it. NotepadEX notices it, draws its windows anew and goes on: documents, undo, t
 not touched. The window may stand still for a moment, for as long as the driver takes to come back.
 
 - **If the driver is not back after 20 seconds**, or is reset five times within a minute, NotepadEX saves the
-  session and starts again with it. Terminals and programs running in them end then.
-- **OpenGL drivers** must say when they were reset, and nearly all of today's do. With one that does not, NotepadEX
+  session and starts again with it. Terminals and programs running in them end then. What you
+  typed while the window stood still may be missing.
+- **OpenGL drivers** must say when they were reset. With one that does not, NotepadEX
   notices it only once drawing fails.
+- **A graphics card or driver chosen** in Preferences > Graphics that is reset over and over goes back to
+  Automatic with that start.
 - Crashes inside the driver end the program: see [above](#when-notepadex-crashes).
 
 `crates/notepadex/vendor/eframe/NOTEPADEX.md` and `crates/notepadex/src/textures.rs` have the details.
