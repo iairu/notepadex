@@ -247,6 +247,8 @@ pub struct ViewExtra {
     /// Width of a char of the default style in pixels, height of a line.
     pub char_width: i32,
     pub line_height: i32,
+    /// Where the editor drew the text last.
+    pub drawn: Option<Drawn>,
     /// The last searched text (for `SCI_REPLACETARGETRE`).
     pub pattern: String,
     /// `SCI_SEARCHANCHOR`.
@@ -287,6 +289,7 @@ impl Default for ViewExtra {
             default_back: 0xFFFFFF,
             char_width: 8,
             line_height: 16,
+            drawn: None,
             pattern: String::new(),
             search_anchor: 0,
             list: Default::default(),
@@ -294,6 +297,17 @@ impl Default for ViewExtra {
             char_added: false,
         }
     }
+}
+
+/// Where the text of a view is, for the messages about places.
+#[derive(Debug, Clone)]
+pub struct Drawn {
+    pub area: crate::editor::TextArea,
+    pub layout: std::sync::Arc<crate::wrap::Layout>,
+    /// The document's revision `layout` is of.
+    pub revision: u64,
+    /// Pixels in a point.
+    pub scale: f32,
 }
 
 /// The value of `SC_MODEVENTMASKALL` and `SC_TIME_FOREVER`.
@@ -972,6 +986,24 @@ impl Sci<'_> {
         let start = self.doc.line_start(self.doc.line_of(pos));
         let text = self.doc.slice(start, pos);
         crate::editor::col_of(&text, text.chars().count(), self.extra.tab_width.max(1))
+    }
+
+    /// How the text is drawn, unless it changed since.
+    fn drawn(&self) -> Option<&Drawn> {
+        let drawn = self.extra.drawn.as_ref();
+        drawn.filter(|d| d.revision == self.doc.revision())
+    }
+
+    /// Where the caret at a position is, in pixels.
+    fn place(&self, byte: isize) -> Option<egui::Pos2> {
+        if let Some(d) = self.drawn() {
+            return Some(d.area.place(&d.layout, self.doc, self.pos(byte)) * d.scale);
+        }
+        // the text changed since: where it will be, but for wrapped lines
+        let d = self.extra.drawn.as_ref()?;
+        let row = d.layout.row_of_line(self.line_of(byte));
+        let at = egui::vec2(self.screen_column(byte) as f32, row as f32) * d.area.cell;
+        Some((d.area.origin + at) * d.scale)
     }
 
     /// The position of a column on a line (`SCI_FINDCOLUMN`).
@@ -1812,19 +1844,28 @@ impl Sci<'_> {
             SCI_TEXTWIDTH => {
                 // wide characters take two columns, as on screen
                 let text = String::from_utf8_lossy(c_str(l)).into_owned();
-                let n = crate::editor::col_of(&text, text.chars().count(), 1) as isize;
-                n * self.extra.char_width as isize
+                let n = crate::editor::col_of(&text, text.chars().count(), 1);
+                match &self.extra.drawn {
+                    Some(d) => (n as f32 * d.area.cell.x * d.scale).round() as isize,
+                    None => n as isize * self.extra.char_width as isize,
+                }
             }
             SCI_TEXTHEIGHT => self.extra.line_height as isize,
             SCI_POINTXFROMPOSITION => {
                 if l < 0 {
                     return 0;
                 }
+                if let Some(at) = self.place(l) {
+                    return at.x.round() as isize;
+                }
                 self.screen_column(l) as isize * self.extra.char_width as isize
             }
             SCI_POINTYFROMPOSITION => {
                 if l < 0 {
                     return 0;
+                }
+                if let Some(at) = self.place(l) {
+                    return at.y.round() as isize;
                 }
                 let line = self.line_of(l) as isize;
                 (line - self.view.visible_lines.0 as isize) * self.extra.line_height as isize
@@ -1833,6 +1874,19 @@ impl Sci<'_> {
             | SCI_POSITIONFROMPOINTCLOSE
             | SCI_CHARPOSITIONFROMPOINT
             | SCI_CHARPOSITIONFROMPOINTCLOSE => {
+                if let Some(d) = self.drawn() {
+                    let at = egui::pos2(wi as f32, l as f32) / d.scale;
+                    let cell = matches!(
+                        msg,
+                        SCI_CHARPOSITIONFROMPOINT | SCI_CHARPOSITIONFROMPOINTCLOSE
+                    );
+                    let (pos, inside) = d.area.position(&d.layout, self.doc, at, cell);
+                    let close = matches!(
+                        msg,
+                        SCI_POSITIONFROMPOINTCLOSE | SCI_CHARPOSITIONFROMPOINTCLOSE
+                    );
+                    return if close && !inside { -1 } else { self.byte(pos) };
+                }
                 let line = (self.view.visible_lines.0 as isize
                     + l / self.extra.line_height.max(1) as isize)
                     .max(0) as usize;
@@ -1858,12 +1912,13 @@ impl Sci<'_> {
                 0
             }
             SCI_GETMARGINWIDTHN | SCI_GETMARGINTYPEN => {
-                let m = self
-                    .extra
-                    .margins
-                    .get(&(w as u32))
-                    .copied()
-                    .unwrap_or_default();
+                // one that no plugin changed is as wide as it is drawn
+                let drawn = || {
+                    let d = self.extra.drawn.as_ref()?;
+                    Some(((d.area.margins.get(w)? * d.scale).round() as i32, 0))
+                };
+                let m = self.extra.margins.get(&(w as u32)).copied();
+                let m = m.or_else(drawn).unwrap_or_default();
                 if msg == SCI_GETMARGINWIDTHN {
                     m.0 as isize
                 } else {
