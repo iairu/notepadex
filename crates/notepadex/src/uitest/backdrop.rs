@@ -188,11 +188,12 @@ fn a_picture_of_its_own_behind_the_terminal() {
             std::thread::sleep(Duration::from_millis(20));
         }
         crate::terminal::type_there(ui.app(), "seq 1 40\r");
-        while !crate::terminal::shown_text(ui.app()).contains("40") {
+        while !crate::terminal::shown_text(ui.app()).contains("39\n40") {
             ui.frame();
             assert!(started.elapsed() < Duration::from_secs(60));
             std::thread::sleep(Duration::from_millis(20));
         }
+        ui.frame();
         ui.shot("backdrop-terminal");
         // in the corner of the terminal, and not in the editor
         let (n, at) = red(&ui);
