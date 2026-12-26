@@ -914,10 +914,18 @@ mod tests {
         let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/web/src");
         let read = |file: &str| std::fs::read_to_string(format!("{folder}/{file}")).unwrap();
         let tables = read("code-grammars.mjs") + &read("code-words.mjs");
-        for name in WEB_ONLY.iter().find(|s| s.id == "nex-code").unwrap().languages {
+        for name in WEB_ONLY
+            .iter()
+            .find(|s| s.id == "nex-code")
+            .unwrap()
+            .languages
+        {
             let id = nex_core::lang::by_name(name).unwrap().lsp_id;
             let key = |k: String| tables.contains(&format!("\n  {k}: {{"));
-            assert!(key(id.to_owned()) || key(format!("\"{id}\"")), "{name}: {id}");
+            assert!(
+                key(id.to_owned()) || key(format!("\"{id}\"")),
+                "{name}: {id}"
+            );
         }
     }
 

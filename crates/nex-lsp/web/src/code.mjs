@@ -258,7 +258,7 @@ export function create(host) {
     const after = d.to - d.start;
     const body = head.slice(after).search(FUNCTIONS.has(d.kind) || d.kind === KIND.class || d.kind === KIND.struct || d.kind === KIND.interface || d.kind === KIND.enum ? /\s*(?:\{|=>|\bdo\b|\n\s*\n|:\s*\n|\n(?![^(]*\)))/ : /\s*\n/);
     if (body >= 0) head = head.slice(0, after + body);
-    head = head.replace(/\s*\n\s*/g, " ").trim().slice(0, 300);
+    head = head.replace(/\s*\n\s*/g, " ").trim().replace(/;$/, "").slice(0, 300);
     const lines = text.slice(0, d.start).split("\n");
     lines.pop();
     const said = [];
