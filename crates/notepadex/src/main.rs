@@ -510,7 +510,7 @@ fn main() -> eframe::Result {
             };
             Ok(Box::new(boot::Boot::new(
                 &cc.egui_ctx,
-                &stored,
+                stored,
                 at_once,
                 make,
             )))
