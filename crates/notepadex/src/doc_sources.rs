@@ -207,8 +207,9 @@ enum Answer {
     Hide(Vec<Source>),
 }
 
-/// Once a frame, after the documents were drawn: the bar.
-pub fn frame(app: &mut App, ctx: &egui::Context) {
+/// Once a frame, after the documents were drawn: the bar. Returns the room
+/// it takes above the bottom of the window.
+pub fn frame(app: &mut App, ctx: &egui::Context) -> f32 {
     let always = app.dialogs.preference_page(PAGE).checked(SETTING);
     let (web, servers) = with(|s| {
         if std::mem::replace(&mut s.always, always) != always {
@@ -229,11 +230,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         (web, servers)
     });
     if web.is_empty() && servers.is_empty() {
-        return;
+        return 0.0;
     }
     let names: Vec<String> = servers.iter().map(|(s, _)| s.clone()).collect();
-    match bar(ctx, &app.theme, &web, &names) {
-        None => return,
+    let (answer, height) = bar(ctx, &app.theme, &web, &names);
+    match answer {
+        None => return height,
         Some(Answer::ShowWeb) => with(|s| s.sites.extend(web)),
         Some(Answer::AlwaysWeb) => app
             .dialogs
@@ -256,6 +258,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         Some(Answer::Hide(sources)) => with(|s| s.hidden.extend(sources)),
     }
     ctx.request_repaint();
+    height
 }
 
 fn bar(
@@ -263,9 +266,9 @@ fn bar(
     t: &crate::theme::Theme,
     web: &[String],
     servers: &[String],
-) -> Option<Answer> {
+) -> (Option<Answer>, f32) {
     let mut answer = None;
-    egui::Area::new(egui::Id::unique("doc_sources_bar"))
+    let shown = egui::Area::new(egui::Id::unique("doc_sources_bar"))
         .order(egui::Order::Foreground)
         .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-24.0, -40.0))
         .show(ctx, |ui| {
@@ -320,7 +323,7 @@ fn bar(
                     }
                 });
         });
-    answer
+    (answer, shown.response.rect.height() + 8.0)
 }
 
 #[cfg(test)]

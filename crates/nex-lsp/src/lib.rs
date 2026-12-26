@@ -41,7 +41,7 @@ pub mod toolchain;
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod uri;
 #[cfg(target_arch = "wasm32")]
-mod web;
+pub mod web;
 
 pub use config::Config;
 pub use features::{Answer, HierarchyItem, Query, Triggers, Way, WorkspaceEdit};

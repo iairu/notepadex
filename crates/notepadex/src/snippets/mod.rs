@@ -148,6 +148,7 @@ fn fits(scope: &str, language: &Language, path: Option<&Path>) -> bool {
     kind.into_iter().any(is)
         || scope.eq_ignore_ascii_case("plain text") && language.name == "normal"
         || scope.eq_ignore_ascii_case("shell script") && language.name == "bash"
+        || scope.eq_ignore_ascii_case("make") && language.name == "makefile"
         || nex_core::lang::by_zed_name(scope).is_some_and(|l| l.name == language.name)
             // (Notepad++ calls the one inside HTML so)
             && !scope.eq_ignore_ascii_case("javascript")

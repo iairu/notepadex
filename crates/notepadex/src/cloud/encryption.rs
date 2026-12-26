@@ -459,7 +459,7 @@ fn password(ui: &mut egui::Ui, label: &str, value: &mut String) -> bool {
             .add(
                 egui::TextEdit::singleline(value)
                     .password(true)
-                    .desired_width(240.0),
+                    .desired_width(crate::narrow::field(ui.ctx(), 240.0)),
             )
             .labelled_by(label.id);
         r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) && !value.is_empty()

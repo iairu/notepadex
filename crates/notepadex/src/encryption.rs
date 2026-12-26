@@ -278,7 +278,7 @@ fn password_field(ui: &mut egui::Ui, value: &mut String, focus: bool, ok: &mut b
     let r = ui.add(
         egui::TextEdit::singleline(value)
             .password(true)
-            .desired_width(220.0),
+            .desired_width(crate::narrow::field(ui.ctx(), 220.0)),
     );
     if focus && !r.has_focus() && ui.memory(|m| m.focused().is_none()) {
         r.request_focus();
@@ -303,8 +303,8 @@ fn show_unlock_kept(app: &mut App, ctx: &egui::Context, mut locked: Locked, kept
     let name = name.to_string_lossy().into_owned();
     let mut choice = None;
     egui::Modal::new(egui::Id::unique("nex_unlock_unsaved")).show(ctx, |ui| {
-        ui.set_min_width(400.0);
-        ui.set_max_width(400.0);
+        ui.set_min_width(crate::narrow::width(ui.ctx(), 400.0));
+        ui.set_max_width(crate::narrow::width(ui.ctx(), 400.0));
         let escape = ui.input(|i| i.key_pressed(egui::Key::Escape));
         let button = |ui: &mut egui::Ui, text: &str| {
             ui.add_sized([75.0, 22.0], egui::Button::new(text))
@@ -415,7 +415,7 @@ fn show_unlock(app: &mut App, ctx: &egui::Context) {
         .unwrap_or_else(|| locked.path.display().to_string());
     let (mut ok, mut cancel) = (false, false);
     egui::Modal::new(egui::Id::unique("nex_unlock_file")).show(ctx, |ui| {
-        ui.set_min_width(340.0);
+        ui.set_min_width(crate::narrow::width(ui.ctx(), 340.0));
         ui.heading("Password Protected File");
         ui.add_space(8.0);
         ui.label(format!(
@@ -467,7 +467,7 @@ fn show_choose(app: &mut App, ctx: &egui::Context) {
     let name = app.tabs[index].name();
     let (mut ok, mut cancel) = (false, false);
     egui::Modal::new(egui::Id::unique("nex_set_password")).show(ctx, |ui| {
-        ui.set_min_width(380.0);
+        ui.set_min_width(crate::narrow::width(ui.ctx(), 380.0));
         ui.heading(if protected {
             "Change Password"
         } else {

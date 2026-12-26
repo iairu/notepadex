@@ -8,7 +8,7 @@ use std::net::IpAddr;
 use std::sync::Arc;
 
 /// Goes up when the messages change: both sides must speak the same.
-pub const PROTOCOL: u16 = 5;
+pub const PROTOCOL: u16 = 6;
 /// The oldest one a hub still takes: it lacks shared folders, whose
 /// messages come last in the enums below and are not sent to such a guest.
 pub const OLDEST: u16 = 1;
@@ -21,6 +21,8 @@ pub const WITH_CALLS: u16 = 3;
 pub const WITH_TERMINAL: u16 = 4;
 /// The first one that is told when it has to wait to be let in.
 pub const WITH_WAITING: u16 = 5;
+/// The first one with shared screens.
+pub const WITH_SCREENS: u16 = 6;
 
 /// Somebody who asks to be let in, and has no number yet.
 pub type KnockId = u64;
@@ -263,6 +265,47 @@ pub struct CallInfo {
     pub deafened: bool,
 }
 
+/// A screen that somebody shows, as it is sent: large ones are made smaller
+/// before.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ScreenInfo {
+    /// Another one than before, or another size, has another number.
+    pub id: u32,
+    pub width: u32,
+    pub height: u32,
+}
+
+/// A square of a screen has so many pixels on each side, unless the edge
+/// cuts it.
+pub const TILE: u32 = 128;
+/// The most pixels of a screen in one direction, and in all.
+pub const MAX_SIDE: u32 = 4096;
+pub const MAX_PIXELS: u32 = 2560 * 1600;
+/// The largest square, in bytes.
+pub const MAX_TILE: usize = 60 << 10;
+
+impl ScreenInfo {
+    /// How many squares it has.
+    pub fn tiles(&self) -> u32 {
+        self.width.div_ceil(TILE) * self.height.div_ceil(TILE)
+    }
+
+    pub fn is_sane(&self) -> bool {
+        let side = 1..=MAX_SIDE;
+        side.contains(&self.width)
+            && side.contains(&self.height)
+            && self.width * self.height <= MAX_PIXELS
+    }
+}
+
+/// A square of a screen as it is now (crate nex-screen).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Tile {
+    /// Counted from the top left, line by line.
+    pub at: u16,
+    pub data: Vec<u8>,
+}
+
 /// A session that somebody shows to a channel.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Posting {
@@ -352,6 +395,16 @@ pub enum ToHub {
     Know(State),
     /// Lets in somebody who waits for it, or sends them away.
     Admit(KnockId, Option<Entry>),
+    // of shared screens
+    /// Shows a screen, or no longer.
+    Screen(Option<ScreenInfo>),
+    /// What changed on the screen with this number. The hub answers each
+    /// with [`ToPeer::Took`].
+    Tiles(u32, Vec<Tile>),
+    /// Wants to see the screen of this person, or none.
+    See(Option<PersonId>),
+    /// Has shown one more [`ToPeer::Tiles`].
+    Seen,
 }
 
 /// From the hub to a participant.
@@ -416,6 +469,16 @@ pub enum ToPeer {
     Who(Vec<(PersonId, Key)>),
     /// All who wait to be let in: any member can do that.
     Asking(Vec<Applicant>),
+    // of shared screens
+    /// Somebody shows a screen, or no longer.
+    Screen(PersonId, Option<ScreenInfo>),
+    /// What changed on the screen with this number of that person. Each is
+    /// answered with [`ToHub::Seen`].
+    Tiles(PersonId, u32, Vec<Tile>),
+    /// To the one who shows a screen: whether anybody looks at it.
+    Wanted(bool),
+    /// The same: the hub has one more [`ToHub::Tiles`].
+    Took,
 }
 
 pub fn encode<T: Serialize>(message: &T) -> Vec<u8> {

@@ -343,6 +343,11 @@ impl Item {
         }
         match &self.from {
             From::Page(_) => Control::Button("Configure"),
+            #[cfg(not(target_arch = "wasm32"))]
+            From::Json(path) if path[..] == ["terminal", "shell"] => {
+                let list = crate::terminal::shell_choices().into_iter();
+                Control::Pick(list.map(|(v, name)| (v.into(), Some(name))).collect())
+            }
             From::Json(path) => match &self.default {
                 Some(Value::Bool(_)) => Control::Switch,
                 Some(Value::Number(_)) => Control::Number(

@@ -119,6 +119,8 @@ pub struct ViewState {
     pub spell: crate::spell::SpellView,
     /// The same of its grammar and style checker (crate::grammar).
     pub grammar: crate::grammar::GrammarView,
+    /// Characters that are not what they look like (crate::deceptive).
+    pub deceptive: crate::deceptive::DeceptiveView,
     /// Preferences > Editing 1 > Line Wrap (set every frame).
     pub wrap_indent: crate::editing_prefs::WrapIndent,
     /// Preferences > Editing 1 > Enable virtual space: the caret stands
@@ -950,7 +952,13 @@ impl ViewState {
             _ => {
                 self.fold_job = None;
                 let levels = std::sync::Arc::new(match server {
-                    Some(r) => crate::fold::from_ranges(doc.len_lines(), &r),
+                    Some(mut r) => {
+                        if language.name == "markdown" {
+                            std::sync::Arc::make_mut(&mut r)
+                                .retain(|&(line, _)| !crate::fold::heads_task(doc, line));
+                        }
+                        crate::fold::from_ranges(doc.len_lines(), &r)
+                    }
                     None => crate::fold::levels(doc, language, udl),
                 });
                 self.folds = Some((doc.revision(), key, levels.clone()));
@@ -3562,13 +3570,16 @@ fn show_editor(
                 .map(|p| hit(p, doc));
             view.spell.context = at.and_then(|p| view.spell.word_at(doc, p));
             view.grammar.context = at.and_then(|p| view.grammar.issue_at(doc, p));
+            view.deceptive.context = at.and_then(|p| view.deceptive.mark_at(doc, p));
         }
         let word = view.spell.context.clone();
         let issue = view.grammar.context.clone();
+        let deceptive = view.deceptive.context.clone();
         resp.scroll_context_menu(|ui| {
             let under = crate::grammar::Under {
                 word: word.as_ref(),
                 issue: issue.as_ref(),
+                deceptive: deceptive.as_ref(),
             };
             context_menu(ui, under)
         });
@@ -4921,6 +4932,19 @@ fn show_editor(
                 live_spans,
             );
         }
+        if !view.deceptive.marks.is_empty() {
+            crate::deceptive::paint(
+                &painter,
+                doc,
+                &lay,
+                &view.deceptive,
+                tab,
+                first..last,
+                |col| origin.x + text_left + col as f32 * char_w,
+                |row| origin.y + row as f32 * row_h,
+                live_spans,
+            );
+        }
         if !view.lsp.virtual_text.is_empty() {
             crate::lsp_ui::paint_virtual_text(
                 &painter,
@@ -5022,7 +5046,8 @@ fn show_editor(
                     view.lsp.hover_at = Some(pos);
                 }
                 let remarks = view.grammar.tooltip(pos);
-                let texts = [crate::lsp_ui::tooltip_text(&view.lsp, pos), remarks];
+                let hidden = view.deceptive.tooltip(doc, pos);
+                let texts = [hidden, crate::lsp_ui::tooltip_text(&view.lsp, pos), remarks];
                 let text = texts.into_iter().flatten().collect::<Vec<_>>().join("\n\n");
                 if !text.is_empty() {
                     resp.clone().on_hover_ui_at_pointer(|ui| {

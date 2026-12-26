@@ -240,6 +240,9 @@ jobs:
       - name: Test the web app's language servers
         working-directory: crates/nex-lsp/web
         run: npm ci --ignore-scripts --no-audit --no-fund && npm test
+      - name: Test what runs extensions in the web app
+        working-directory: crates/nex-ext-host/web
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm test
       # As for the Windows build below.
       - name: Give the build the version of the next release
         run: |
@@ -347,7 +350,7 @@ jobs:
       # with the macOS packages.
       - name: Test the real app (open, use, update, kill)
         # (it ends by itself after 11 minutes, with what it was doing)
-        timeout-minutes: 12
+        timeout-minutes: 16
         run: python installer/test/real_app.py --old target/released/*.msi --new dist/*.msi
       - name: Test the installer wizard
         timeout-minutes: 5

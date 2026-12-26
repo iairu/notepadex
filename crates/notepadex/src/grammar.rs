@@ -59,6 +59,7 @@ pub struct ContextIssue {
 pub struct Under<'a> {
     pub word: Option<&'a crate::spell::ContextWord>,
     pub issue: Option<&'a ContextIssue>,
+    pub deceptive: Option<&'a (crate::deceptive::Mark, String)>,
 }
 
 /// What a view shows of the grammar checker.
@@ -517,6 +518,16 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
     s.generation += 1;
     ctx.request_repaint();
+}
+
+/// Lets go of the rules. They are loaded again when there is something new
+/// to check; what was found stays.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn free(app: &mut App) {
+    let s = &mut app.grammar;
+    if s.asked.is_empty() {
+        s.checker = None;
+    }
 }
 
 fn hash_of(parts: impl std::hash::Hash) -> u64 {

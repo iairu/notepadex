@@ -428,9 +428,12 @@ fn sub_page(
     dialogs::sync_preference_page(app, ui.ctx(), page);
     let preview = dialogs::font_preview(app, ui.ctx(), page);
     let state = app.dialogs.preference_page_mut(PREFERENCE_PAGES[page].0);
+    // on a phone: as wide as `rect`, beside the scroll bar
+    let narrow = (crate::narrow::phone(ui.ctx()))
+        .then(|| ((rect.width() - 12.0).max(200.0) / dialog::DLU_X) as i32);
     let size = vec2(
-        (PAGE_W_DLU as f32 * dialog::DLU_X).round(),
-        dialogs::preference_page_height(page, state),
+        (narrow.unwrap_or(PAGE_W_DLU) as f32 * dialog::DLU_X).round(),
+        dialogs::preference_page_height(ui.ctx(), page, state, narrow),
     );
     let now = ui.input(|i| i.time);
     if st
@@ -448,7 +451,7 @@ fn sub_page(
         .auto_shrink(false)
         .show(&mut ui, |ui| {
             let (r, _) = ui.allocate_exact_size(size, Sense::hover());
-            dialogs::draw_preference_page(
+            let drawn = dialogs::draw_preference_page(
                 ui,
                 r.min,
                 page,
@@ -456,7 +459,10 @@ fn sub_page(
                 preview.as_ref(),
                 &[],
                 st.reveal.as_ref(),
-            )
+                narrow,
+            );
+            crate::gpu::page(&mut app.gpu, ui, r.min, page, narrow);
+            drawn
         })
         .inner;
     if let Some(r) = &mut st.reveal {

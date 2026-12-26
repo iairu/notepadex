@@ -814,7 +814,9 @@ pub const EXPLORER_FOLDERS: &str = "GUIConfig/NotepadEXView/explorerFolders";
 pub fn device_only(key: &str) -> bool {
     key.starts_with("Preferences/Cloud & Link/")
         || split_preference(key).is_some_and(|(_, _, id)| {
-            id == crate::backdrop::PATH || crate::integrations::is_password(id)
+            id == crate::backdrop::EDITOR.path
+                || id == crate::backdrop::TERMINAL.path
+                || crate::integrations::is_password(id)
         })
 }
 

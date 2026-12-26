@@ -1,10 +1,12 @@
 //! Voice calls (crate nex_voice) with those in the session or the channel:
-//! joining and leaving, who speaks, and the sound devices.
+//! joining and leaving, who speaks, and the sound devices. In the web app
+//! the browser has the microphone, and there are no channels.
 
-use super::{colour, wake};
+use super::wake;
 use crate::app::App;
 use egui::{Color32, RichText};
 use nex_collab::wire::{CallInfo, PersonId};
+use nex_collab::{Session, VoiceLine};
 use nex_voice::{Call, Chime, Device};
 use std::collections::BTreeSet;
 use std::sync::mpsc::{channel, Receiver};
@@ -12,11 +14,52 @@ use std::sync::mpsc::{channel, Receiver};
 /// What the chosen microphone and loudspeakers are kept in.
 const CONFIG: &str = "voice.json";
 
-/// Whom one talks to.
+/// Whom one talks to, or shows a screen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub enum Place {
     Session,
     Channel,
+}
+
+impl Place {
+    /// The people there, while there is such a place.
+    pub fn session(self, app: &App) -> Option<&Session> {
+        match self {
+            Place::Session => app.collab.session.as_ref(),
+            #[cfg(not(target_arch = "wasm32"))]
+            Place::Channel => app.collab.channels.live().and_then(|l| l.session()),
+            #[cfg(target_arch = "wasm32")]
+            Place::Channel => None,
+        }
+    }
+
+    /// The way that voices and screens take to them.
+    pub fn line(self, app: &App) -> Option<VoiceLine> {
+        match self {
+            Place::Session => app.collab.session.as_ref().map(|s| s.voice()),
+            #[cfg(not(target_arch = "wasm32"))]
+            Place::Channel => app.collab.channels.live().map(|l| l.voice()),
+            #[cfg(target_arch = "wasm32")]
+            Place::Channel => None,
+        }
+    }
+
+    /// One is there no longer. (A channel that moves has no session for a
+    /// moment.)
+    pub fn is_gone(self, app: &App) -> bool {
+        self.line(app).is_none()
+    }
+
+    /// Its name in a sentence.
+    pub fn title(self, app: &App) -> String {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let (Place::Channel, Some(l)) = (self, app.collab.channels.live()) {
+            return format!("the channel \"{}\"", l.channel.name);
+        }
+        let _ = app;
+        "the session".into()
+    }
 }
 
 struct Active {
@@ -44,6 +87,7 @@ pub enum Action {
     Toggle,
     Mute,
     Deafen,
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     Quiet(PersonId, bool),
     Look,
     Devices(String, String),
@@ -82,11 +126,17 @@ fn some(id: &str) -> Option<String> {
     (!id.is_empty()).then(|| id.to_string())
 }
 
-/// Where a call can be: the channel one is in, else the session.
+/// Where the call is, or can be.
 pub fn place(app: &App) -> Option<Place> {
     if let Some(a) = &app.collab.calls.active {
         return Some(a.place);
     }
+    here(app)
+}
+
+/// Where the others are: in the channel one is in, else in the session.
+pub fn here(app: &App) -> Option<Place> {
+    #[cfg(not(target_arch = "wasm32"))]
     if app.collab.channels.live().is_some_and(|l| l.is_in()) {
         return Some(Place::Channel);
     }
@@ -110,11 +160,7 @@ fn toggle_at(app: &mut App, ctx: &egui::Context, place: Place) {
 }
 
 fn begin(app: &mut App, ctx: &egui::Context, place: Place) {
-    let line = match place {
-        Place::Session => app.collab.session.as_ref().map(|s| s.voice()),
-        Place::Channel => app.collab.channels.live().map(|l| l.voice()),
-    };
-    let Some(line) = line else {
+    let Some(line) = place.line(app) else {
         return;
     };
     let c = &mut app.collab.calls;
@@ -148,10 +194,13 @@ fn begin(app: &mut App, ctx: &egui::Context, place: Place) {
 /// Tells the others how one takes part.
 fn tell(app: &mut App) {
     let info = |place| app.collab.calls.at(place).map(|a| a.info);
-    let (session, channel) = (info(Place::Session), info(Place::Channel));
+    let session = info(Place::Session);
+    #[cfg(not(target_arch = "wasm32"))]
+    let channel = info(Place::Channel);
     if let Some(s) = &mut app.collab.session {
         s.set_call(session);
     }
+    #[cfg(not(target_arch = "wasm32"))]
     if let Some(l) = app.collab.channels.live_mut() {
         if l.call() != channel {
             l.set_call(channel);
@@ -164,11 +213,7 @@ pub fn end(app: &mut App) {
     let Some(a) = app.collab.calls.active.take() else {
         return;
     };
-    let line = match a.place {
-        Place::Session => app.collab.session.as_ref().map(|s| s.voice()),
-        Place::Channel => app.collab.channels.live().map(|l| l.voice()),
-    };
-    if let Some(line) = line {
+    if let Some(line) = a.place.line(app) {
         line.listen(None);
     }
     drop(a);
@@ -217,11 +262,17 @@ pub fn act(app: &mut App, ctx: &egui::Context, place: Place, action: Action) {
         Action::Look => {
             let (send, looking) = channel();
             let ctx = ctx.clone();
+            c.looking = Some(looking);
+            #[cfg(not(target_arch = "wasm32"))]
             std::thread::spawn(move || {
                 let _ = send.send((nex_voice::microphones(), nex_voice::speakers()));
                 ctx.request_repaint();
             });
-            c.looking = Some(looking);
+            #[cfg(target_arch = "wasm32")]
+            nex_voice::look(move |microphones, speakers| {
+                let _ = send.send((microphones, speakers));
+                ctx.request_repaint();
+            });
         }
         Action::Devices(microphone, speaker) => {
             (c.microphone, c.speaker) = (microphone, speaker);
@@ -235,11 +286,7 @@ pub fn act(app: &mut App, ctx: &egui::Context, place: Place, action: Action) {
 
 /// Somebody joined the call in `place`, or left it.
 pub fn called(app: &mut App, ctx: &egui::Context, place: Place, who: PersonId, on: bool) {
-    let session = match place {
-        Place::Session => app.collab.session.as_ref(),
-        Place::Channel => app.collab.channels.live().and_then(|l| l.session()),
-    };
-    let Some(session) = session else {
+    let Some(session) = place.session(app) else {
         return;
     };
     let name = session.people.get(&who).map(|p| p.info.name.clone());
@@ -250,10 +297,7 @@ pub fn called(app: &mut App, ctx: &egui::Context, place: Place, who: PersonId, o
         }
         a.call.chime(if on { Chime::Joined } else { Chime::Left });
     } else if let (true, 1, Some(name)) = (on, talking, name) {
-        let place = match app.collab.channels.live() {
-            Some(l) if place == Place::Channel => format!("the channel \"{}\"", l.channel.name),
-            _ => "the session".into(),
-        };
+        let place = place.title(app);
         app.notify(
             ctx,
             format!("{name} started a voice call in {place}: File > Collaborate > Join or Leave Voice Call"),
@@ -265,6 +309,7 @@ pub fn called(app: &mut App, ctx: &egui::Context, place: Place, who: PersonId, o
 }
 
 /// The others in the channel have other numbers now.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn again(app: &mut App) {
     let c = &mut app.collab.calls;
     if let Some(a) = c.at(Place::Channel) {
@@ -274,12 +319,8 @@ pub fn again(app: &mut App) {
 }
 
 pub fn frame(app: &mut App, _: &egui::Context) {
-    let gone = match app.collab.calls.active.as_ref().map(|a| a.place) {
-        Some(Place::Session) => app.collab.session.is_none(),
-        Some(Place::Channel) => app.collab.channels.live().is_none(),
-        None => false,
-    };
-    if gone {
+    let place = app.collab.calls.active.as_ref().map(|a| a.place);
+    if place.is_some_and(|p| p.is_gone(app)) {
         end(app);
     }
     let c = &mut app.collab.calls;
@@ -338,11 +379,7 @@ fn light(ui: &mut egui::Ui, on: bool) {
 /// The buttons of the call in `place`, and what they do.
 pub fn bar(app: &App, ui: &mut egui::Ui, place: Place, act: &mut dyn FnMut(Action)) {
     let c = &app.collab.calls;
-    let session = match place {
-        Place::Session => app.collab.session.as_ref(),
-        Place::Channel => app.collab.channels.live().and_then(|l| l.session()),
-    };
-    let Some(s) = session else {
+    let Some(s) = place.session(app) else {
         return;
     };
     let talking = s.people.values().filter(|p| p.call.is_some()).count();
@@ -403,12 +440,15 @@ pub fn bar(app: &App, ui: &mut egui::Ui, place: Place, act: &mut dyn FnMut(Actio
     });
     if let Some(a) = active {
         let status = a.call.status();
+        // (the browser does not try again by itself)
+        let again = if crate::platform::IS_WEB {
+            "."
+        } else {
+            ". Trying again…"
+        };
         for why in [status.microphone, status.speaker].into_iter().flatten() {
-            let mut why = why;
-            if let Some(first) = why.get_mut(..1) {
-                first.make_ascii_uppercase();
-            }
-            ui.colored_label(ui.visuals().error_fg_color, format!("{why}. Trying again…"));
+            let text = format!("{}{again}", sentence(why));
+            ui.add(egui::Label::new(RichText::new(text).color(ui.visuals().error_fg_color)).wrap());
         }
         ui.push_id(("voice", place == Place::Channel), |ui| {
             let r = ui.collapsing("Microphone and loudspeakers", |ui| devices(c, ui, act));
@@ -421,6 +461,14 @@ pub fn bar(app: &App, ui: &mut egui::Ui, place: Place, act: &mut dyn FnMut(Actio
     if !c.problem.is_empty() {
         ui.colored_label(ui.visuals().error_fg_color, &c.problem);
     }
+}
+
+/// The text, with a capital letter first.
+pub fn sentence(mut text: String) -> String {
+    if let Some(first) = text.get_mut(..1) {
+        first.make_ascii_uppercase();
+    }
+    text
 }
 
 fn devices(c: &Calls, ui: &mut egui::Ui, act: &mut dyn FnMut(Action)) {
@@ -439,9 +487,9 @@ fn devices(c: &Calls, ui: &mut egui::Ui, act: &mut dyn FnMut(Action)) {
                     "" => "The system's choice",
                     id => all.iter().find(|d| d.id == id).map_or(id, |d| &d.name),
                 };
-                egui::ComboBox::from_id_salt(title)
+                crate::narrow::combo(ui.ctx(), egui::ComboBox::from_id_salt(title))
                     .selected_text(name.chars().take(40).collect::<String>())
-                    .width(280.0)
+                    .width(crate::narrow::field(ui.ctx(), 280.0))
                     .show_ui(ui, |ui| {
                         ui.selectable_value(chosen, String::new(), "The system's choice");
                         for d in all {
@@ -460,6 +508,7 @@ fn devices(c: &Calls, ui: &mut egui::Ui, act: &mut dyn FnMut(Action)) {
 }
 
 /// The menu of somebody in the call: whether they are played here.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn silence(
     app: &App,
     ui: &mut egui::Ui,
@@ -483,9 +532,10 @@ pub fn silence(
 }
 
 /// The dot in somebody's colour.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn dot(app: &App, ui: &mut egui::Ui, who: PersonId) {
     let dark = app.settings.colors.bg.intensity() < 0.5;
     let (r, _) = ui.allocate_exact_size(egui::vec2(12.0, 16.0), egui::Sense::hover());
     ui.painter()
-        .circle_filled(r.center(), 5.0, colour(who, dark));
+        .circle_filled(r.center(), 5.0, super::colour(who, dark));
 }

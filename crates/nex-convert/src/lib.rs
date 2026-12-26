@@ -23,6 +23,7 @@ pub mod markdown_out;
 pub mod math;
 pub mod package;
 pub mod picture;
+pub mod tasks;
 
 use serde::{Deserialize, Deserializer, Serialize};
 use std::cell::Cell;

@@ -20,6 +20,7 @@
 //! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
 //! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
+//! - `deceptive` opens files with hidden and look-alike characters.
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
@@ -31,6 +32,8 @@
 //! - `folders` syncs a folder with another device, through a Dropbox in memory.
 //! - `fonts` picks the font of the editor from the list, and types to find it.
 //! - `graph` looks at linked notes in the Graph View.
+//! - `graphics` chooses what the window is drawn with, and cannot choose what
+//!   failed.
 //! - `help` reads the Help Book in its window, its panel and its tab.
 //! - `install_offer` answers whether to install a language server.
 //! - `leaks` does things again and again, and looks at what is left behind.
@@ -59,6 +62,7 @@
 //! - `quick_note` adds notes to the daily note, the Scratchpad and the tasks.
 //! - `reminders` waits until tasks are due, and answers the notifications.
 //! - `replace_files` replaces in files, and undoes it.
+//! - `kanban` makes a Kanban board, and shows it as text and back.
 //! - `robot` uses the program at random, kills it, and looks for lost text.
 //! - `restricted` runs a task that reads other files, in Restricted Mode.
 //! - `saving` types, closes and fails while a file is being written.
@@ -78,6 +82,8 @@
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `terminals` ends NotepadEX and starts it again while a shell runs.
 //! - `toolbar` puts commands on the toolbar and takes them off.
+//! - `phone` opens every dialog on a screen as narrow as a phone's: all of it
+//!   is on the screen.
 //! - `plugin_ink` draws what Notepad++ plugins paint on the text, and asks
 //!   where the text is, as they do.
 //! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
@@ -115,6 +121,7 @@ mod database;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod dead_drive;
 mod debugger;
+mod deceptive;
 mod diagram;
 mod dialogs;
 mod docs;
@@ -127,12 +134,14 @@ mod find_files;
 mod folders;
 mod fonts;
 mod graph;
+mod graphics;
 mod help;
 #[cfg(unix)]
 mod helpers;
 mod huge_edits;
 mod icon_themes;
 mod install_offer;
+mod kanban;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
@@ -150,6 +159,7 @@ mod notes_media;
 mod offline;
 mod panes;
 mod pdf;
+mod phone;
 mod plugin_access;
 mod plugin_ink;
 mod plugin_popups;
@@ -162,7 +172,6 @@ mod project;
 mod python_env;
 mod python_packages;
 mod quick_note;
-mod raster;
 mod reminders;
 mod replace_files;
 mod resting;
@@ -174,6 +183,7 @@ mod screen_reader;
 mod search;
 mod session;
 mod settings_json;
+mod shortcut_keys;
 mod sleep;
 mod slow_files;
 mod snippets;

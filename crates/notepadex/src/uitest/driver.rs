@@ -1,7 +1,7 @@
 //! NotepadEX with a pointer and a keyboard, and what it shows.
 
-use super::raster::{self, Textures};
 use crate::app::App;
+use crate::raster::{self, Textures};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, ViewportCommand};
 use egui_kittest::kittest::NodeT;
@@ -82,6 +82,13 @@ impl Ui {
         super::take_ran();
         super::take_outside();
         ui
+    }
+
+    /// The window gets another size, as when a phone is turned.
+    pub fn resize(&mut self, size: egui::Vec2) {
+        self.size = size;
+        self.h.set_size(size);
+        self.settle();
     }
 
     pub fn app(&mut self) -> &mut App {

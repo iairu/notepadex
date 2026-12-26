@@ -34,8 +34,8 @@ const APP = {
   "media-src": "'self' data: blob:",
   "font-src": "'self' data:",
   "connect-src": "'self' http: https: ws: wss: data: blob:",
-  // printing: a PDF in a hidden frame
-  "frame-src": "blob:",
+  // printing: a PDF in a hidden frame; ext/frame/, the sandbox of extensions
+  "frame-src": "'self' blob:",
   "manifest-src": "'self'",
   "base-uri": "'none'",
   "form-action": "'none'",

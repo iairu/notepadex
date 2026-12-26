@@ -480,6 +480,29 @@ pub fn verified(app: &App, path: &Path, line: usize) -> Option<bool> {
         .map(|(_, ok)| *ok)
 }
 
+/// Which panels are open: the Debugger, Watch, Memory and Disassembly.
+pub fn open_panes(app: &App) -> [bool; 4] {
+    let s = &app.debugger.state;
+    [
+        s.window_open,
+        s.watch_open,
+        s.panes.memory_open,
+        s.panes.code_open,
+    ]
+}
+
+/// Opens and closes them (crate::workspace_panels). What a running session
+/// shows stays open.
+pub fn set_open_panes(app: &mut App, open: [bool; 4]) {
+    let s = &mut app.debugger.state;
+    let runs = s.live() > 0;
+    let [window, watch, memory, code] = open;
+    s.window_open = window || runs && s.window_open;
+    s.watch_open = watch || runs && s.watch_open;
+    s.panes.memory_open = memory || runs && s.panes.memory_open;
+    s.panes.code_open = code || runs && s.panes.code_open;
+}
+
 pub fn show_watch(app: &mut App) {
     app.debugger.state.watch_open = true;
 }
@@ -2536,21 +2559,21 @@ fn breakpoint_dialog(app: &mut App, ctx: &egui::Context, acts: &mut Vec<Act>) {
                     ui.add(
                         egui::TextEdit::singleline(&mut ed.bp.condition)
                             .hint_text("stop when this is true: x > 10")
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     );
                     ui.end_row();
                     ui.label("Hit count:");
                     ui.add(
                         egui::TextEdit::singleline(&mut ed.bp.hit_condition)
                             .hint_text("5 (from the 5th hit on), ==5, >5, %5")
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     );
                     ui.end_row();
                     ui.label("Log message:");
                     let r = ui.add(
                         egui::TextEdit::singleline(&mut ed.bp.log_message)
                             .hint_text("write this instead of stopping: x is {x}")
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     );
                     if std::mem::take(&mut ed.focus_log) {
                         r.request_focus();
