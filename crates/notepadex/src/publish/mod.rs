@@ -383,13 +383,13 @@ enum Browse {
 }
 
 fn form(ui: &mut egui::Ui, w: &mut Window, folders: &[String], browse: &mut Option<Browse>) {
-    const WIDTH: f32 = 340.0;
+    let wide = crate::narrow::field(ui.ctx(), 340.0);
     let field = |ui: &mut egui::Ui, name: &str, value: &mut String, hint: &str| {
         let label = ui.label(name);
         ui.add(
             egui::TextEdit::singleline(value)
                 .hint_text(hint)
-                .desired_width(WIDTH),
+                .desired_width(wide),
         )
         .labelled_by(label.id)
     };
@@ -400,8 +400,8 @@ fn form(ui: &mut egui::Ui, w: &mut Window, folders: &[String], browse: &mut Opti
             if crate::platform::IS_WEB || folders.len() > 1 {
                 let label = ui.label("Notes folder:");
                 let mut chosen = w.choice.folder.clone();
-                egui::ComboBox::from_id_salt("publish_folder")
-                    .width(WIDTH)
+                crate::narrow::combo(ui.ctx(), egui::ComboBox::from_id_salt("publish_folder"))
+                    .width(wide)
                     .selected_text(&chosen)
                     .show_ui(ui, |ui| {
                         for f in folders {
@@ -440,8 +440,8 @@ fn form(ui: &mut egui::Ui, w: &mut Window, folders: &[String], browse: &mut Opti
                 "" => "Automatic",
                 home => home,
             };
-            egui::ComboBox::from_id_salt("publish_home")
-                .width(WIDTH)
+            crate::narrow::combo(ui.ctx(), egui::ComboBox::from_id_salt("publish_home"))
+                .width(wide)
                 .selected_text(shown)
                 .show_ui(ui, |ui| {
                     ui.selectable_value(&mut w.choice.home, String::new(), "Automatic")

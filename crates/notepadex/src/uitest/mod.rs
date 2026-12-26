@@ -58,6 +58,7 @@
 //! - `quick_note` adds notes to the daily note, the Scratchpad and the tasks.
 //! - `reminders` waits until tasks are due, and answers the notifications.
 //! - `replace_files` replaces in files, and undoes it.
+//! - `kanban` makes a Kanban board, and shows it as text and back.
 //! - `robot` uses the program at random, kills it, and looks for lost text.
 //! - `restricted` runs a task that reads other files, in Restricted Mode.
 //! - `saving` types, closes and fails while a file is being written.
@@ -77,6 +78,8 @@
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `terminals` ends NotepadEX and starts it again while a shell runs.
 //! - `toolbar` puts commands on the toolbar and takes them off.
+//! - `phone` opens every dialog on a screen as narrow as a phone's: all of it
+//!   is on the screen.
 //! - `plugin_ink` draws what Notepad++ plugins paint on the text, and asks
 //!   where the text is, as they do.
 //! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
@@ -133,6 +136,7 @@ mod helpers;
 mod huge_edits;
 mod icon_themes;
 mod install_offer;
+mod kanban;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
@@ -150,6 +154,7 @@ mod notes_media;
 mod offline;
 mod panes;
 mod pdf;
+mod phone;
 mod plugin_access;
 mod plugin_ink;
 mod plugin_popups;

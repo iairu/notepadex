@@ -503,7 +503,7 @@ impl Rows<'_> {
 /// under its text.
 fn hang_of(text: &str, width: usize) -> usize {
     let l = crate::md_format::Lead::of(text);
-    if l.marker.is_empty() && l.quote.is_empty() {
+    if !l.is_item() && l.quote.is_empty() {
         return 0;
     }
     l.content.min(width / 2)
@@ -743,8 +743,21 @@ fn block_prefix(chars: &[char]) -> (LiveLine, Prefix, usize) {
     let mut p = Prefix::default();
     let mut i = 0;
     // how deep the list is, by its indent
-    let depth = chars.iter().take_while(|&&c| c == ' ').count() / 2;
+    let depth = chars
+        .iter()
+        .take_while(|c| matches!(c, ' ' | '\t'))
+        .map(|&c| if c == '\t' { 2 } else { 1 })
+        .sum::<usize>()
+        / 2;
     let spaces = |from: usize| chars[from..].iter().take_while(|&&c| c == ' ').count();
+    let blanks = |from: usize| {
+        let blank = chars[from..].iter().take_while(|c| matches!(c, ' ' | '\t'));
+        blank.count()
+    };
+    let boxed = |i: usize| {
+        let start: String = chars[i.min(chars.len())..].iter().take(4).collect();
+        nex_convert::tasks::starts_with_box(&start)
+    };
     let push = |out: &mut LiveLine, c: char, src: usize| {
         out.chars.push(Ch {
             c,
@@ -766,12 +779,11 @@ fn block_prefix(chars: &[char]) -> (LiveLine, Prefix, usize) {
         }
     }
     for _ in 0..8 {
-        let n = spaces(i);
-        if n > 3 && p.list.is_none() && p.quote_depth == 0 {
-            break;
-        }
-        let at = i + n;
+        // an item may be deep in a list whose other lines are not seen here
+        let at = i + blanks(i);
+        let deep = at - i > 3 || chars[i..at].contains(&'\t');
         match chars.get(at) {
+            Some('>') if deep && p.list.is_none() && p.quote_depth == 0 => break,
             Some('>') => {
                 for k in i..at {
                     push(&mut out, ' ', k);
@@ -787,8 +799,8 @@ fn block_prefix(chars: &[char]) -> (LiveLine, Prefix, usize) {
                 continue;
             }
             Some('-' | '*' | '+') if matches!(chars.get(at + 1), Some(' ') | None) => {
-                for k in i..at {
-                    push(&mut out, ' ', k);
+                for (k, &c) in chars.iter().enumerate().take(at).skip(i) {
+                    push(&mut out, c, k);
                 }
                 out.bullets.push((out.chars.len(), depth));
                 push(&mut out, ' ', at);
@@ -811,6 +823,13 @@ fn block_prefix(chars: &[char]) -> (LiveLine, Prefix, usize) {
                 }
                 i = after + 1;
             }
+            // a task without a list marker
+            Some('[') if p.list.is_none() && boxed(at) => {
+                for (k, &c) in chars.iter().enumerate().take(at).skip(i) {
+                    push(&mut out, c, k);
+                }
+                i = at;
+            }
             _ => break,
         }
         // the item's space, then a task box
@@ -818,25 +837,21 @@ fn block_prefix(chars: &[char]) -> (LiveLine, Prefix, usize) {
         if chars.get(i) == Some(&' ') {
             push(&mut out, ' ', i);
             i += 1;
-            if chars.get(i) == Some(&'[')
-                && matches!(chars.get(i + 1), Some(' ' | 'x' | 'X'))
-                && chars.get(i + 2) == Some(&']')
-                && matches!(chars.get(i + 3), Some(' ') | None)
-            {
-                let ticked = chars[i + 1] != ' ';
-                item.task = Some(ticked);
-                let first = out.chars.len();
-                for k in i..i + 3 {
-                    push(&mut out, ' ', k);
-                }
-                out.task = Some((first, first + 3, i + 1, ticked));
-                // the box takes the bullet's place
-                if out.bullets.last().is_some_and(|b| b.0 == first - 2) {
-                    out.bullets.pop();
-                }
-                out.done = ticked;
-                i += 3;
+        }
+        if boxed(i) {
+            let ticked = chars[i + 1] != ' ';
+            item.task = Some(ticked);
+            let first = out.chars.len();
+            for k in i..i + 3 {
+                push(&mut out, ' ', k);
             }
+            out.task = Some((first, first + 3, i + 1, ticked));
+            // the box takes the bullet's place
+            if out.bullets.last().is_some_and(|b| b.0 + 2 == first) {
+                out.bullets.pop();
+            }
+            out.done = ticked;
+            i += 3;
         }
         p.list = Some(item);
     }
@@ -2320,6 +2335,28 @@ mod tests {
             l.chars.iter().map(|c| c.c).collect::<String>(),
             "        done"
         );
+        // without a list marker, and deep in a list, by spaces or tabs
+        for (text, box_at) in [
+            ("[ ] a", 0),
+            ("> [x] a", 2),
+            ("      - [ ] a", 8),
+            ("\t\t- [x] a", 4),
+            ("    [ ] a", 4),
+            ("- [ ] [ ] a", 2),
+        ] {
+            let l = line(text);
+            let (a, b, src, ticked) = l.task.unwrap_or_else(|| panic!("{text}"));
+            assert_eq!(
+                (a, b - a, ticked),
+                (box_at, 3, text.contains('x')),
+                "{text}"
+            );
+            assert_eq!(text.chars().nth(src - 1), Some('['));
+            assert!(l.bullets.is_empty(), "{text}");
+        }
+        for text in ["[x](a)", "[ ]a", "a [ ] b", "[1] a"] {
+            assert!(line(text).task.is_none(), "{text}");
+        }
         let q = line("> > quoted *text*");
         assert_eq!(q.bars, vec![0, 2]);
         assert!(q.chars.iter().any(|c| c.c == 't' && c.st.italic));

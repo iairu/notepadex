@@ -650,7 +650,7 @@ fn show(app: &mut App, ctx: &egui::Context) {
         .default_width(480.0)
         .default_pos(ctx.content_rect().center() - egui::vec2(240.0, 240.0))
         .show(ctx, |ui| {
-            ui.set_width(480.0);
+            ui.set_width(crate::narrow::width(ui.ctx(), 480.0));
             let most = (ctx.content_rect().height() - 90.0).max(200.0);
             egui::ScrollArea::vertical()
                 .max_height(most)
@@ -848,7 +848,7 @@ fn content(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                 egui::TextEdit::singleline(&mut app.collab.name)
                     .hint_text("as the others see it")
                     .char_limit(40)
-                    .desired_width(220.0),
+                    .desired_width(crate::narrow::field(ui.ctx(), 220.0)),
             )
             .labelled_by(l.id);
         });
@@ -867,7 +867,7 @@ fn content(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                     ui.add(
                         egui::TextEdit::singleline(&mut ch.new_name)
                             .char_limit(40)
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     )
                     .labelled_by(l.id);
                     ui.end_row();
@@ -876,7 +876,7 @@ fn content(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                         egui::TextEdit::singleline(&mut ch.new_relay)
                             .hint_text("wss://… (optional)")
                             .char_limit(200)
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     )
                     .labelled_by(l.id);
                     ui.end_row();
