@@ -333,10 +333,28 @@ pub fn simple<R>(
     } else {
         egui::Frame::window(&style)
     };
+    // on a phone: as wide as there is room for, and it scrolls
+    let phone = crate::narrow::phone(ctx);
+    let width = if phone {
+        crate::narrow::width(ctx, width)
+    } else {
+        width
+    };
     let mut spec = Spec::new(key, title, egui::vec2(width, 200.0));
     spec.auto_height = true;
     let (inner, shown) = show(ctx, spec, open, frame, |ui| {
         ui.set_width(width);
+        if phone {
+            let room = (ctx.content_rect().height() - 72.0).max(120.0);
+            return egui::ScrollArea::vertical()
+                .id_salt("phone")
+                .max_height(room)
+                .show(ui, |ui| {
+                    ui.set_max_width(width);
+                    body(ui)
+                })
+                .inner;
+        }
         body(ui)
     });
     if shown.escape {
@@ -555,7 +573,7 @@ fn embedded<R>(
         .resizable(spec.resizable)
         .frame(frame);
     if spec.resizable {
-        window = window.default_size(spec.size);
+        window = window.default_size(crate::narrow::size(ctx, spec.size));
     }
     window = if spec.embedded {
         // docked: kept at the right edge, as Notepad++ docks the UDL panel
@@ -565,6 +583,9 @@ fn embedded<R>(
             .pivot(egui::Align2::CENTER_CENTER)
             .default_pos(screen.center())
     };
+    if let Some(room) = crate::narrow::room(ctx, id) {
+        window = window.constrain_to(room);
+    }
     let mut hovered = false;
     // frames shown since it opened: the first ones only measure it
     let frames_id = Id::unique(("dialog-frames", spec.key));

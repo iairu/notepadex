@@ -1772,7 +1772,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
             ui.add_space(4.0);
             #[cfg(not(target_arch = "wasm32"))]
             {
-                ui.horizontal(|ui| {
+                crate::narrow::row(ui, |ui| {
                     ui.label("Completions from:");
                     let from = &mut a.settings.source;
                     ui.radio_value(from, Source::Model, "An AI model");
@@ -1812,7 +1812,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     let r = ui.add(
                         egui::TextEdit::singleline(&mut a.settings.url)
                             .hint_text(&agent_url)
-                            .desired_width(260.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 260.0)),
                     );
                     if r.lost_focus() {
                         refresh = true;
@@ -1820,7 +1820,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     ui.end_row();
 
                     ui.label("Model:");
-                    ui.horizontal(|ui| {
+                    crate::narrow::row(ui, |ui| {
                         let unset = match agent_model.is_empty() {
                             true => "Choose a model".to_string(),
                             false => format!("{agent_model} (Agent Panel)"),
@@ -1859,7 +1859,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     "Predict the next edit, also elsewhere in the file",
                 ),
             );
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 ui.add_space(20.0);
                 ui.label("Model for edits:");
                 ui.add_enabled_ui(on && a.settings.predict, |ui| {
@@ -1873,7 +1873,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                 &mut a.settings.related,
                 "Send related parts of other files and edits made in them",
             );
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 ui.add_space(20.0);
                 ui.add_enabled(
                     a.settings.related,
@@ -1962,7 +1962,7 @@ fn model_box(
     };
     egui::ComboBox::from_id_salt(id)
         .selected_text(shown)
-        .width(220.0)
+        .width(crate::narrow::field(ui.ctx(), 220.0))
         .height(320.0)
         .show_ui(ui, |ui| {
             if let Some(first) = first {

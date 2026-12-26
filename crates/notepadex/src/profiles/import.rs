@@ -243,7 +243,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         width,
         &mut open,
         |ui| {
-            ui.set_width(width);
+            ui.set_width(crate::narrow::width(ui.ctx(), width));
             contents(app, ui, &mut s, &mut ask);
         },
     );
@@ -327,7 +327,7 @@ fn source(ui: &mut Ui, s: &mut State, ask: &mut Option<Ask>) {
             let label = ui.label("From:").id;
             let before = s.picked;
             egui::ComboBox::from_id_salt("profile-import-from")
-                .width(260.0)
+                .width(crate::narrow::field(ui.ctx(), 260.0))
                 .selected_text(&s.found[s.picked].name)
                 .show_ui(ui, |ui| {
                     for (i, f) in s.found.iter().enumerate() {
@@ -366,8 +366,10 @@ fn preview(
 ) {
     ui.horizontal(|ui| {
         let label = ui.label("Name of the new profile:").id;
-        ui.add(egui::TextEdit::singleline(name).desired_width(240.0))
-            .labelled_by(label);
+        ui.add(
+            egui::TextEdit::singleline(name).desired_width(crate::narrow::field(ui.ctx(), 240.0)),
+        )
+        .labelled_by(label);
     });
     ui.add_space(6.0);
     ui.strong("Import");

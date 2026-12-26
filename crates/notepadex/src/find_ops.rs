@@ -2809,7 +2809,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     if let Some(confirm) = app.find_results.confirm.front().cloned() {
         let mut answer = None;
         egui::Modal::new(egui::Id::unique("replace_confirm")).show(ctx, |ui| {
-            ui.set_max_width(360.0);
+            ui.set_max_width(crate::narrow::width(ui.ctx(), 360.0));
             let text = match &confirm {
                 Confirm::Macro(_, _, text) => text.clone(),
                 Confirm::ReplaceInOpened(_) => {

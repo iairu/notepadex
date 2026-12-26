@@ -1060,7 +1060,7 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
         // where it takes no click or key meant for the text
         .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -40.0))
         .show(ctx, |ui| {
-            ui.set_width(380.0);
+            ui.set_width(crate::narrow::width(ui.ctx(), 380.0));
             egui::ScrollArea::vertical()
                 .max_height(300.0)
                 .show(ui, |ui| {

@@ -1395,7 +1395,7 @@ fn show(app: &mut App, ctx: &egui::Context) {
         .default_width(460.0)
         .default_pos(ctx.content_rect().center() - egui::vec2(230.0, 200.0))
         .show(ctx, |ui| {
-            ui.set_width(460.0);
+            ui.set_width(crate::narrow::width(ui.ctx(), 460.0));
             match app.collab.session.as_ref().map(|s| s.state.clone()) {
                 None => outside(app, ui, &mut action),
                 Some(Link::Connecting) => {
@@ -1556,7 +1556,7 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
             egui::TextEdit::singleline(&mut c.name)
                 .hint_text("as the others see it")
                 .char_limit(40)
-                .desired_width(220.0),
+                .desired_width(crate::narrow::field(ui.ctx(), 220.0)),
         )
         .labelled_by(l.id);
     });
@@ -1583,7 +1583,7 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                                 "wss://… (optional)"
                             })
                             .char_limit(200)
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     )
                     .labelled_by(l.id);
                 });
@@ -1756,7 +1756,7 @@ fn knocks(app: &mut App, ctx: &egui::Context) {
         .resizable(false)
         .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 80.0))
         .show(ctx, |ui| {
-            ui.set_width(380.0);
+            ui.set_width(crate::narrow::width(ui.ctx(), 380.0));
             for a in &all {
                 ui.push_id((a.channel, a.id), |ui| {
                     let to = match a.channel {

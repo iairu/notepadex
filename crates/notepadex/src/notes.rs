@@ -939,7 +939,7 @@ fn settings_window(app: &mut App, ctx: &egui::Context) {
                             ui.add(
                                 egui::TextEdit::singleline(&mut s.folder)
                                     .hint_text(hint)
-                                    .desired_width(300.0),
+                                    .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                             );
                             if ui.button("...").on_hover_text("Browse").clicked() {
                                 browse = true;
@@ -957,7 +957,10 @@ fn settings_window(app: &mut App, ctx: &egui::Context) {
                     });
                     ui.end_row();
                     ui.label("");
-                    ui.weak("yyyy MM dd: year, month, day; / makes folders (yyyy/MM/yyyy-MM-dd)");
+                    crate::narrow::weak(
+                        ui,
+                        "yyyy MM dd: year, month, day; / makes folders (yyyy/MM/yyyy-MM-dd)",
+                    );
                     ui.end_row();
                     ui.label("Template:");
                     let shown = if s.template.is_empty() {
@@ -979,7 +982,7 @@ fn settings_window(app: &mut App, ctx: &egui::Context) {
                         });
                     ui.end_row();
                     ui.label("Today's note:");
-                    ui.label(s.daily_path(secs).display().to_string());
+                    crate::narrow::path(ui, s.daily_path(secs).display().to_string());
                     ui.end_row();
                 });
             if let Some(e) = &app.notes.error {
@@ -1101,7 +1104,10 @@ fn save_as_window(app: &mut App, ctx: &egui::Context) {
         .resizable(false)
         .show(ctx, |ui| {
             ui.label("Template name:");
-            let r = ui.add(egui::TextEdit::singleline(&mut name).desired_width(280.0));
+            let r = ui.add(
+                egui::TextEdit::singleline(&mut name)
+                    .desired_width(crate::narrow::field(ui.ctx(), 280.0)),
+            );
             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                 save = true;
             }

@@ -108,14 +108,14 @@ pub fn edit(ctx: &Context, e: &mut Edit, store: bool) -> Option<EditAct> {
         .resizable(false)
         .default_width(480.0)
         .show(ctx, |ui| {
-            const W: f32 = 330.0;
+            let w = crate::narrow::field(ui.ctx(), 330.0);
             let c = &mut e.config;
             egui::Grid::new("db_connection_grid")
                 .num_columns(2)
                 .spacing([10.0, 8.0])
                 .show(ui, |ui| {
                     ui.label("Database:");
-                    ui.horizontal(|ui| {
+                    crate::narrow::row(ui, |ui| {
                         for k in Kind::ALL {
                             ui.radio_value(&mut c.kind, k, k.label());
                         }
@@ -124,15 +124,15 @@ pub fn edit(ctx: &Context, e: &mut Edit, store: bool) -> Option<EditAct> {
                     let hint = c.title();
                     let text = |ui: &mut egui::Ui, label: &str, v: &mut String, hint: &str| {
                         let l = ui.label(label);
-                        ui.add(TextEdit::singleline(v).hint_text(hint).desired_width(W))
+                        ui.add(TextEdit::singleline(v).hint_text(hint).desired_width(w))
                             .labelled_by(l.id);
                         ui.end_row();
                     };
                     text(ui, "Name:", &mut c.name, &hint);
                     if c.kind == Kind::Sqlite {
                         let l = ui.label("File:");
-                        ui.horizontal(|ui| {
-                            ui.add(TextEdit::singleline(&mut c.path).desired_width(W - 80.0))
+                        crate::narrow::row(ui, |ui| {
+                            ui.add(TextEdit::singleline(&mut c.path).desired_width(w - 80.0))
                                 .labelled_by(l.id);
                             if ui.button("Browse...").clicked() {
                                 if let Some(p) = pick_file("SQLite Database") {
@@ -161,7 +161,7 @@ pub fn edit(ctx: &Context, e: &mut Edit, store: bool) -> Option<EditAct> {
                                 TextEdit::singleline(&mut e.password)
                                     .password(true)
                                     .hint_text(if e.had_password { "(saved)" } else { "" })
-                                    .desired_width(W),
+                                    .desired_width(w),
                             )
                             .labelled_by(l.id);
                             ui.add_enabled(
@@ -179,7 +179,7 @@ pub fn edit(ctx: &Context, e: &mut Edit, store: bool) -> Option<EditAct> {
                         text(ui, "Database name:", &mut c.database, "");
                         ui.label("Encryption:");
                         egui::ComboBox::from_id_salt("db_tls")
-                            .width(W)
+                            .width(w)
                             .selected_text(c.tls.label())
                             .show_ui(ui, |ui| {
                                 for t in Tls::ALL {
@@ -189,11 +189,11 @@ pub fn edit(ctx: &Context, e: &mut Edit, store: bool) -> Option<EditAct> {
                         ui.end_row();
                         if c.tls() == Tls::Verify {
                             let l = ui.label("CA certificate:");
-                            ui.horizontal(|ui| {
+                            crate::narrow::row(ui, |ui| {
                                 ui.add(
                                     TextEdit::singleline(&mut c.ca_file)
                                         .hint_text("only for a private authority (PEM)")
-                                        .desired_width(W - 80.0),
+                                        .desired_width(w - 80.0),
                                 )
                                 .labelled_by(l.id);
                                 if ui.button("Browse...").clicked() {
@@ -208,7 +208,7 @@ pub fn edit(ctx: &Context, e: &mut Edit, store: bool) -> Option<EditAct> {
                         ui.add(
                             TextEdit::singleline(&mut c.ssh)
                                 .hint_text("no, or user@server")
-                                .desired_width(W),
+                                .desired_width(w),
                         )
                         .on_hover_text("For a database that only another server can reach: user@server, user@server:port, or a name from ~/.ssh/config. Your SSH keys and agent are used; a password is asked for when the server wants one.")
                         .labelled_by(l.id);
@@ -227,7 +227,7 @@ pub fn edit(ctx: &Context, e: &mut Edit, store: bool) -> Option<EditAct> {
                 ui.colored_label(ui.visuals().error_fg_color, m);
             }
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 if ui.button("Connect").clicked() {
                     act = Some(EditAct::Connect);
                 }
@@ -272,7 +272,7 @@ pub fn ask(ctx: &Context, a: &mut Ask) -> Option<bool> {
         .resizable(false)
         .show(ctx, |ui| {
             if let Some((_, said)) = &a.ssh {
-                ui.set_max_width(420.0);
+                ui.set_max_width(crate::narrow::width(ui.ctx(), 420.0));
                 ui.label(format!("The SSH server for {} refused the login:", a.title));
                 ui.weak(said);
                 ui.add_space(4.0);
@@ -287,7 +287,7 @@ pub fn ask(ctx: &Context, a: &mut Ask) -> Option<bool> {
                 .add(
                     TextEdit::singleline(&mut a.password)
                         .password(true)
-                        .desired_width(300.0),
+                        .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                 )
                 .labelled_by(l.id);
             if a.focus {
@@ -299,7 +299,7 @@ pub fn ask(ctx: &Context, a: &mut Ask) -> Option<bool> {
             }
             ui.weak("Kept in memory until NotepadEX is closed.");
             ui.add_space(4.0);
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 if ui.button("Connect").clicked() {
                     out = Some(true);
                 }
@@ -355,7 +355,7 @@ fn confirm(ctx: &Context, title: &str, text: &str, note: &str, yes: &str) -> Opt
             ui.label(text);
             ui.weak(note);
             ui.add_space(4.0);
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 if ui.button(yes).clicked() {
                     out = Some(true);
                 }
@@ -428,7 +428,7 @@ pub fn risk(ctx: &Context, r: &Risk, in_transaction: bool) -> Option<bool> {
                 "NotepadEX cannot undo this."
             });
             ui.add_space(4.0);
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 let label = match r.all {
                     1 => "Run".to_string(),
                     n => format!("Run All {n} Statements"),
@@ -464,7 +464,7 @@ pub fn value(ctx: &Context, name: &str, text: &str) -> bool {
         .collapsible(false)
         .default_size([460.0, 260.0])
         .show(ctx, |ui| {
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 if ui.button("Copy").clicked() {
                     ui.ctx().copy_text(text.to_string());
                 }
@@ -503,7 +503,7 @@ pub fn edit_value(ctx: &Context, name: &str, e: &mut Editing, note: Option<&str>
         .collapsible(false)
         .default_size([460.0, 260.0])
         .show(ctx, |ui| {
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 if ui.button("Apply").clicked() {
                     out = Some(true);
                 }
@@ -611,7 +611,7 @@ pub fn review(ctx: &Context, r: &Review) -> Option<ReviewAct> {
                     .show(ui, |ui| ui.colored_label(ui.visuals().error_fg_color, m));
             }
             ui.add_space(4.0);
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 let label = if r.in_transaction { "Run" } else { "Commit" };
                 if ui.add_enabled(!r.running, egui::Button::new(label)).clicked() {
                     out = Some(ReviewAct::Commit);

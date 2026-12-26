@@ -583,7 +583,7 @@ fn dialog(app: &mut App, ctx: &egui::Context) {
     let mut open = true;
     let (_, shown) = crate::os_window::show(ctx, spec, &mut open, frame, |ui| {
         let s = &mut app.print_ui;
-        ui.set_width(420.0);
+        ui.set_width(crate::narrow::width(ui.ctx(), 420.0));
         egui::Grid::new("print-grid")
             .num_columns(2)
             .spacing([12.0, 10.0])
@@ -592,7 +592,7 @@ fn dialog(app: &mut App, ctx: &egui::Context) {
                 ui.vertical(|ui| {
                     let label = s.printer.clone().unwrap_or_else(|| "Save as PDF".into());
                     egui::ComboBox::from_id_salt("print-printer")
-                        .width(300.0)
+                        .width(crate::narrow::field(ui.ctx(), 300.0))
                         .selected_text(label)
                         .show_ui(ui, |ui| {
                             if let Some(p) = &s.printers {

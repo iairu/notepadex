@@ -264,7 +264,7 @@ impl Form {
                     let label = ui.label(label);
                     let field = egui::TextEdit::singleline(value)
                         .password(true)
-                        .desired_width(260.0);
+                        .desired_width(crate::narrow::field(ui.ctx(), 260.0));
                     let field = ui.add(field).labelled_by(label.id);
                     if focus && i == 0 {
                         field.request_focus();
@@ -482,7 +482,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     form.lock = Some(when.clone());
     let mut done = None;
     egui::Modal::new(egui::Id::unique("nex_master_password")).show(ctx, |ui| {
-        ui.set_width(430.0);
+        ui.set_width(crate::narrow::width(ui.ctx(), 430.0));
         done = form.ui(ui);
     });
     if let Some(s) = form.lock.take().filter(|s| *s != when) {

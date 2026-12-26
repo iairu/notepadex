@@ -633,7 +633,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     spec.auto_height = !big;
     let (_, shown) = crate::os_window::show(ctx, spec, &mut open, frame, |ui| {
         if !big {
-            ui.set_width(size.x);
+            ui.set_width(crate::narrow::width(ui.ctx(), size.x));
         }
         body(ui)
     });
@@ -842,7 +842,7 @@ fn worktree_ui(
         ui.indent("old_branch", |ui| {
             egui::ComboBox::from_id_salt("worktree_branch")
                 .selected_text(&w.branch)
-                .width(260.0)
+                .width(crate::narrow::field(ui.ctx(), 260.0))
                 .show_ui(ui, |ui| {
                     for b in &w.branches {
                         ui.selectable_value(&mut w.branch, b.clone(), b);

@@ -583,7 +583,7 @@ fn ask(app: &mut App, ctx: &egui::Context) {
     };
     let mut answer = None;
     egui::Modal::new(egui::Id::unique("file_status_changed")).show(ctx, |ui| {
-        ui.set_max_width(420.0);
+        ui.set_max_width(crate::narrow::width(ui.ctx(), 420.0));
         ui.strong(title);
         ui.add_space(4.0);
         ui.label(text);

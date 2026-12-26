@@ -74,6 +74,8 @@
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `terminals` ends NotepadEX and starts it again while a shell runs.
 //! - `toolbar` puts commands on the toolbar and takes them off.
+//! - `phone` opens every dialog on a screen as narrow as a phone's: all of it
+//!   is on the screen.
 //! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
 //! - `umlet` makes a UMLet diagram: adds, moves, joins, types, exports.
 //! - `update` downloads a new version in the updater's window.
@@ -143,6 +145,7 @@ mod note_links;
 mod notes_media;
 mod offline;
 mod pdf;
+mod phone;
 mod plugin_access;
 mod plugin_popups;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]

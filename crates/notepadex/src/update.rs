@@ -112,7 +112,7 @@ fn proxy_dialog(app: &mut App, ctx: &egui::Context) {
     let mut close = false;
     let mut save = false;
     egui::Modal::new(egui::Id::unique("updater_proxy")).show(ctx, |ui| {
-        ui.set_min_width(340.0);
+        ui.set_min_width(crate::narrow::width(ui.ctx(), 340.0));
         ui.heading("Proxy Settings");
         ui.add_space(8.0);
         egui::Grid::new("proxy_grid").num_columns(2).show(ui, |ui| {

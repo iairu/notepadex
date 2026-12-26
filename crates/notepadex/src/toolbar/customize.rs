@@ -131,9 +131,14 @@ fn act(app: &App, bar: &mut Bar, t: Do) {
 }
 
 fn window(app: &App, bar: &Bar, search: &mut String, ui: &mut Ui, todo: &mut Vec<Do>) {
-    ui.horizontal_top(|ui| {
+    let phone = crate::narrow::phone(ui.ctx());
+    crate::narrow::beside(ui, |ui| {
         let gap = ui.spacing().item_spacing.x;
-        let w = (ui.available_width() - gap) / 2.0;
+        let w = if phone {
+            ui.available_width()
+        } else {
+            (ui.available_width() - gap) / 2.0
+        };
         ui.vertical(|ui| {
             ui.set_width(w);
             commands(app, bar, search, ui, todo);
