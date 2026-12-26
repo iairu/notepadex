@@ -1722,6 +1722,28 @@ pub fn load_choice() -> Option<String> {
     stored_choice(&crate::profiles::active())
 }
 
+/// The editor's colours as they will be with the picked Notepad++ theme or
+/// the changed extension theme `def`, before there is an [`App`]. Reads a
+/// theme only when there is such a one.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn stored_colors(
+    npp_theme: Option<String>,
+    def: Option<&nex_ext::ThemeDef>,
+    theme: &Theme,
+) -> EditorColors {
+    let own = match def {
+        Some(def) => crate::zed_theme::customized(&def.name),
+        None => npp_theme.is_some(),
+    };
+    if !own {
+        return theme.editor;
+    }
+    let mut syntax = Syntax::new();
+    syntax.npp_theme = npp_theme;
+    syntax.sync_theme(def, theme);
+    syntax.editor_colors(theme.editor)
+}
+
 /// The file of the picked Notepad++ theme.
 pub const CHOICE_FILE: &str = "stylerTheme.txt";
 

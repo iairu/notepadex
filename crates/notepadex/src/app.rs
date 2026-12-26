@@ -5234,7 +5234,7 @@ impl App {
                         bar: Rect::NOTHING,
                     }];
                     if crate::session::is_coming(self) {
-                        crate::boot::document(ui, full, &self.theme);
+                        crate::boot::document(ui, full, &self.settings.colors);
                         return;
                     }
                     let index = self.active.min(self.tabs.len() - 1);
