@@ -1,0 +1,148 @@
+//! View > Hide Passwords and Keys: the window looks the same whatever the
+//! password is, so nothing of it is on the screen. And what is copied with
+//! one in it is kept out of the clipboard's history.
+
+use super::driver::Ui;
+use crate::conceal::{CMD_HIDE, CMD_SHOW_LINE, SETTING};
+use crate::resources::cmd::*;
+use egui::{vec2, Event};
+
+const LINE: usize = 1;
+
+fn text(password: &str, key: &str) -> String {
+    let block = format!("{}\n", key.repeat(4)).repeat(5);
+    format!(
+        "user = anna\nDB_PASSWORD={password}\nurl = \"postgres://app:{password}@db.local/x\"\n\
+         -----BEGIN PRIVATE KEY-----\n{block}-----END PRIVATE KEY-----\nlast line\n"
+    )
+}
+
+fn open(file: &str, password: &str, key: &str) -> Ui {
+    let file = super::work_dir().join(file);
+    std::fs::write(&file, text(password, key)).unwrap();
+    Ui::sized(false, &[file], vec2(1100.0, 760.0))
+}
+
+fn run(ui: &mut Ui, id: i32) {
+    ui.app().pending_commands.push(id);
+    ui.settle();
+}
+
+fn select(ui: &mut Ui, from: usize, to: usize) {
+    let sel = nex_core::document::Selection {
+        anchor: from,
+        caret: to,
+    };
+    ui.app().doc_mut().sel = sel;
+    ui.settle();
+}
+
+#[test]
+fn nothing_of_a_password_is_on_the_screen() {
+    super::isolated("conceal::nothing_of_a_password_is_on_the_screen", || {
+        // (as wide, so that only the letters could tell them apart)
+        let secrets = [("hunter2x", "MIIEvQIBADANBgkq"), ("zebras9q", "Tq9Xb2LmW7RsKdPf")];
+        let step_in = |file: &str, what: &str, hidden: bool, act: &dyn Fn(&mut Ui)| {
+            let [a, b] = secrets.map(|(password, key)| {
+                // the same path for both: it is in the title
+                let mut ui = open(file, password, key);
+                if hidden {
+                    run(&mut ui, CMD_HIDE);
+                }
+                act(&mut ui);
+                ui.shot(&format!("conceal-{what}-{password}"));
+                (ui.picture(), ui.text())
+            });
+            assert_ne!(a.1, b.1);
+            let n = a.0.px.iter().zip(&b.0.px).filter(|(a, b)| a != b).count();
+            assert_eq!(n == 0, hidden, "{what}: {n} pixels differ");
+        };
+        let step = |what: &str, hidden: bool, act: &dyn Fn(&mut Ui)| {
+            step_in("settings.env", what, hidden, act)
+        };
+        step("shown", false, &|_| ());
+        step("text", true, &|_| ());
+        step("selected", true, &|ui| {
+            let len = ui.app().doc().len_chars();
+            select(ui, 0, len);
+        });
+        step("wrapped", true, &|ui| {
+            ui.app().settings.word_wrap = true;
+            ui.h.set_size(vec2(420.0, 760.0));
+            ui.size = vec2(420.0, 760.0);
+            ui.settle();
+        });
+        // a panel that shows what was copied, whole and the password alone
+        step("panel", true, &|ui| {
+            select(ui, 24, 32);
+            ui.h.event(Event::Copy);
+            ui.settle();
+            select(ui, 0, 32);
+            ui.h.event(Event::Copy);
+            ui.settle();
+            run(ui, IDM_EDIT_CLIPBOARDHISTORY_PANEL);
+            assert_eq!(ui.app().clipboard_history.entries.len(), 2);
+        });
+        step("map", true, &|ui| run(ui, IDM_VIEW_DOC_MAP));
+        step("hex", true, &|ui| run(ui, crate::hex_view::CMD_VIEW_IN_HEX));
+        step_in("notes.md", "markdown", true, &|ui| {
+            run(ui, crate::live_markdown::CMD_LIVE_MARKDOWN)
+        });
+    });
+}
+
+#[test]
+fn one_line_can_be_shown() {
+    super::isolated("conceal::one_line_can_be_shown", || {
+        let mut hidden = open("settings.env", "hunter2x", "MIIEvQIBADANBgkq");
+        run(&mut hidden, CMD_HIDE);
+        let at = hidden.app().doc().line_start(LINE) + 14;
+        select(&mut hidden, at, at);
+        let before = hidden.picture();
+        run(&mut hidden, CMD_SHOW_LINE);
+        assert!(hidden.app().command_checked(CMD_SHOW_LINE));
+        hidden.shot("conceal-line");
+        assert_ne!(before.px, hidden.picture().px);
+        // typing goes on in sight
+        hidden.type_text("9");
+        assert!(hidden.app().command_checked(CMD_SHOW_LINE));
+        // until the caret leaves the line
+        select(&mut hidden, 0, 0);
+        assert!(!hidden.app().command_checked(CMD_SHOW_LINE));
+        select(&mut hidden, at, at);
+        assert!(!hidden.app().command_checked(CMD_SHOW_LINE));
+    });
+}
+
+#[test]
+fn copied_passwords_are_marked() {
+    super::isolated("conceal::copied_passwords_are_marked", || {
+        let mut ui = open("settings.env", "hunter2x", "MIIEvQIBADANBgkq");
+        let marked = |ui: &mut Ui, from: usize, to: usize, event: Event| {
+            select(ui, from, to);
+            super::take_outside();
+            ui.h.event(event);
+            ui.settle();
+            let all = super::take_outside();
+            all.iter().any(|o| format!("{o:?}").contains("copy secret"))
+        };
+        assert!(!marked(&mut ui, 0, 11, Event::Copy));
+        assert_eq!(ui.clipboard, "user = anna");
+        // with its name, alone, and a part of it
+        assert!(marked(&mut ui, 0, 32, Event::Copy));
+        assert!(marked(&mut ui, 24, 32, Event::Copy));
+        assert_eq!(ui.clipboard, "hunter2x");
+        assert!(marked(&mut ui, 25, 30, Event::Copy));
+        let page = |ui: &mut Ui, on| {
+            let page = ui.app().dialogs.preference_page_mut("MISC.");
+            page.set_checked(SETTING, on);
+            ui.settle();
+        };
+        page(&mut ui, false);
+        assert!(!marked(&mut ui, 24, 32, Event::Copy));
+        page(&mut ui, true);
+        // it is gone from the text when the clipboard gets it
+        assert!(marked(&mut ui, 24, 32, Event::Cut));
+        assert_eq!(ui.clipboard, "hunter2x");
+    });
+}

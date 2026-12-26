@@ -35,6 +35,8 @@ misc.session_extension|General/Workspace Restoration|Session File Extension|Text
 misc.workspace_extension|General/Workspace Restoration|Workspace File Extension|Text Editor/Files|files.workspaceExtension|The extension of workspace files, which open in a Project Panel.
 lock.when_away|General/Security|Lock When Away|Security/Lock|security.lock.whenAway|Whether to lock NotepadEX when nobody uses it. Needs a master password.|=true
 lock.minutes|General/Security|Lock Delay (minutes)|Security/Lock|security.lock.minutes|After how many minutes without a key or the mouse NotepadEX is locked.|=10
+view.hide_passwords|General/Security|Hide Passwords|Security/Passwords|security.hidePasswords|Whether passwords and keys are hidden on the screen, in the text and in panels.
+misc.copied_passwords_not_in_history|General/Security|Keep Copied Passwords Out Of History|Security/Passwords|security.copiedPasswordsNotInHistory|Whether a copied password or key is kept out of the clipboard history and the cloud clipboard.
 misc.block_foreign_code|General/Security|Block Foreign Code|Security/Lock|security.blockForeignCode|Whether code that other programs try to load into NotepadEX is kept out. Windows only.
 >Backup|General/Security|Master Password And Backup Folder|Security/Lock|security.masterPassword|The master password, and where the snapshots of unsaved text are kept.
 >Cloud & Link|General/Scoped Settings|Settings Folder|Application/Settings Sync|settingsSync.folder|The folder the settings are kept in, such as one your cloud service synchronizes.

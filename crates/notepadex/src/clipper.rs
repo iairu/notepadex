@@ -950,7 +950,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                                 app.clipper.show_key = !app.clipper.show_key;
                             }
                             if ui.button("Copy").clicked() {
-                                ctx.copy_text(s.key.clone());
+                                crate::conceal::copy(ctx, s.key.clone());
                             }
                             if ui
                                 .button("New Key")

@@ -4132,6 +4132,8 @@ fn show_editor(
                         col += tab;
                     }
                 }
+                let secrets =
+                    crate::conceal::in_doc(doc, start + w_chars.start..start + w_chars.end);
                 let runs = line
                     .checked_sub(first_line)
                     .and_then(|i| colored.get(i))
@@ -4161,6 +4163,21 @@ fn show_editor(
                                 c.paint.color = k.fg.gamma_multiply(0.45);
                                 c.paint.bold &= s.font_style.force_bold == Some(true);
                             }
+                        }
+                    }
+                    // View > Hide Passwords and Keys: dots in their place
+                    // (a mark on a letter goes with it)
+                    for r in &secrets {
+                        let within = |c: &Cell| r.contains(&(start + c.at));
+                        cells.retain(|c| c.cols > 0 || !within(c));
+                        for c in cells.iter_mut().filter(|c| within(c)) {
+                            c.c = crate::conceal::DOT;
+                            c.paint = crate::syntax::Paint {
+                                color: k.fg,
+                                bold: false,
+                                italic: false,
+                                underline: false,
+                            };
                         }
                     }
                     if s.font_style.split_at_caret && focused {
@@ -4388,6 +4405,10 @@ fn show_editor(
                         // Preferences > Editing 2 > Non-Printing Characters:
                         // abbreviation or code point, and the colour; the
                         // control characters follow them only when asked
+                        let at = start + w_chars.start + i;
+                        if secrets.iter().any(|r| r.contains(&at)) {
+                            continue;
+                        }
                         if let Some((name, styled)) = repr.label(c) {
                             let colour = if styled && pf.npc_custom_color {
                                 k.npc_custom

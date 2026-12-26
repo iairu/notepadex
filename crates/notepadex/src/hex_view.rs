@@ -1353,6 +1353,9 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         let first = (viewport.top() / rh).floor().max(0.0) as usize;
         let last = ((viewport.bottom() / rh).ceil() as usize + 1).min(rows);
         let cell = opts.cell();
+        // View > Hide Passwords and Keys
+        let secrets = crate::conceal::in_bytes(&view.bytes, first * bpr..last * bpr);
+        let secret = |i: usize| secrets.iter().any(|r| r.contains(&i));
         for r in first..last {
             let y = origin.y + r as f32 * rh;
             let row_start = r * bpr;
@@ -1407,10 +1410,17 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 }
                 if i < len {
                     let col = opts.slot_col(j);
-                    hex_line.replace_range(col..col + cell, &opts.byte_text(view.bytes[i]));
+                    let shown = match secret(i) {
+                        true => "*".repeat(cell),
+                        false => opts.byte_text(view.bytes[i]),
+                    };
+                    hex_line.replace_range(col..col + cell, &shown);
                 }
                 if ti < len {
-                    text_line.push(shown_char(view.bytes[ti]));
+                    text_line.push(match secret(ti) {
+                        true => '*',
+                        false => shown_char(view.bytes[ti]),
+                    });
                 }
                 // the caret, in both panes: a bar in the pane that types,
                 // a frame in the other

@@ -457,6 +457,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.settings.scroll_marks).into(),
         set: |a, v| a.settings.scroll_marks = is_true(v),
     },
+    // View > Hide Passwords and Keys (crate::conceal)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "hideSecrets",
+        get: |a| yes_no(a.hide_secrets).into(),
+        set: |a, v| a.hide_secrets = is_true(v),
+    },
     // View > Typewriter Mode (crate::zen)
     Setting {
         gui_config: "NotepadEXView",

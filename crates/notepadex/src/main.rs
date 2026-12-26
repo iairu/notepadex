@@ -47,6 +47,7 @@ mod commands;
 mod compare;
 mod config;
 mod context_menu;
+mod conceal;
 mod convert_ui;
 mod crash;
 mod csv_view;

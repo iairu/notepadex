@@ -990,6 +990,11 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 Bool,
             ),
             ("block_foreign_code", "IDC_CHECK_BLOCKFOREIGN", Bool),
+            (
+                "copied_passwords_not_in_history",
+                crate::conceal::SETTING,
+                Bool,
+            ),
         ],
     ),
 ];
@@ -1232,6 +1237,13 @@ const VIEW: &[ViewRow] = &[
         "NotepadEXView/scrollBarMarks",
         Bool,
         "View > Scroll Bar Marks",
+    ),
+    (
+        "view",
+        "hide_passwords",
+        "NotepadEXView/hideSecrets",
+        Bool,
+        "View > Hide Passwords and Keys",
     ),
     (
         "view",

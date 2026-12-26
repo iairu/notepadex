@@ -1119,26 +1119,73 @@ pub fn copy_formats(ctx: &egui::Context, text: &str, rtf: Option<&str>, html: Op
     }
 }
 
+/// Puts a password or key on the clipboard, marked so that the system's
+/// clipboard history, its cloud clipboard and clipboard managers leave it
+/// out. False when that cannot be done here: it is copied as usual then.
+pub fn copy_secret(text: &str) -> bool {
+    !crate::outside::kept_in("copy secret", text) && copy_secret_native(text)
+}
+
+#[cfg(windows)]
+fn copy_secret_native(text: &str) -> bool {
+    // SAFETY: as in `copy_formats_native`
+    unsafe { win_clipboard::set(text, None, None, true) }
+}
+
+#[cfg(target_os = "macos")]
+fn copy_secret_native(text: &str) -> bool {
+    set_html(text, None, true)
+}
+
+#[cfg(all(not(windows), not(target_os = "macos")))]
+fn copy_secret_native(text: &str) -> bool {
+    // Wayland takes the clipboard from the window that has the keys, which
+    // arboard has none of
+    if std::env::var_os("WAYLAND_DISPLAY").is_some_and(|d| !d.is_empty()) {
+        return false;
+    }
+    set_html(text, None, true)
+}
+
 #[cfg(windows)]
 fn copy_formats_native(text: &str, rtf: Option<&str>, html: Option<&str>) -> bool {
     // SAFETY: the clipboard is opened, filled with memory it then owns,
     // and closed again.
-    unsafe { win_clipboard::set(text, rtf, html) }
+    unsafe { win_clipboard::set(text, rtf, html, crate::conceal::is_secret(text)) }
+}
+
+/// HTML with its text, or the text alone, marked as [`copy_secret`] does
+/// when it is `private`.
+#[cfg(not(windows))]
+fn set_html(text: &str, html: Option<&str>, private: bool) -> bool {
+    #[cfg(target_os = "macos")]
+    use arboard::SetExtApple as _;
+    #[cfg(not(target_os = "macos"))]
+    use arboard::SetExtLinux as _;
+    arboard::Clipboard::new()
+        .and_then(|mut c| {
+            let mut set = c.set();
+            if private {
+                set = set.exclude_from_history();
+            }
+            match html {
+                Some(h) => set.html(
+                    crate::bundled_plugins::html_document(h),
+                    Some(text.to_string()),
+                ),
+                None => set.text(text),
+            }
+        })
+        .is_ok()
 }
 
 #[cfg(target_os = "macos")]
 fn copy_formats_native(text: &str, rtf: Option<&str>, html: Option<&str>) -> bool {
     use std::io::Write;
-    if rtf.is_none() {
-        return arboard::Clipboard::new()
-            .and_then(|mut c| match html {
-                Some(h) => c.set_html(
-                    crate::bundled_plugins::html_document(h),
-                    Some(text.to_string()),
-                ),
-                None => c.set_text(text),
-            })
-            .is_ok();
+    // (AppleScript cannot mark what it copies)
+    let private = crate::conceal::is_secret(text);
+    if rtf.is_none() || private {
+        return set_html(text, html, private);
     }
     // AppleScript sets several flavours at once from a record; the data
     // goes as hex so nothing needs quoting
@@ -1170,17 +1217,12 @@ fn copy_formats_native(text: &str, rtf: Option<&str>, html: Option<&str>) -> boo
 fn copy_formats_native(text: &str, rtf: Option<&str>, html: Option<&str>) -> bool {
     // X11 and Wayland: arboard serves HTML with its text; RTF alone goes
     // through wl-copy or xclip, which take one flavour
-    if let Some(h) = html {
-        return arboard::Clipboard::new()
-            .and_then(|mut c| {
-                c.set_html(
-                    crate::bundled_plugins::html_document(h),
-                    Some(text.to_string()),
-                )
-            })
-            .is_ok();
+    let private = crate::conceal::is_secret(text);
+    if html.is_some() {
+        return set_html(text, html, private);
     }
-    let Some(r) = rtf else {
+    // (they cannot mark what they copy: the text alone is copied then)
+    let Some(r) = rtf.filter(|_| !private) else {
         return false;
     };
     use std::io::Write;
@@ -1248,7 +1290,28 @@ mod win_clipboard {
         s.encode_utf16().chain(std::iter::once(0)).collect()
     }
 
-    pub unsafe fn set(text: &str, rtf: Option<&str>, html: Option<&str>) -> bool {
+    /// Tells Windows to keep what is on the clipboard out of its history
+    /// and off the user's other devices, and clipboard managers to leave it
+    /// alone.
+    unsafe fn put_private() -> bool {
+        let mut ok = true;
+        for name in [
+            "ExcludeClipboardContentFromMonitorProcessing",
+            "CanIncludeInClipboardHistory",
+            "CanUploadToCloudClipboard",
+        ] {
+            let format = RegisterClipboardFormatW(wide(name).as_ptr());
+            ok &= format != 0 && put(format, &0u32.to_le_bytes());
+        }
+        ok
+    }
+
+    pub unsafe fn set(
+        text: &str,
+        rtf: Option<&str>,
+        html: Option<&str>,
+        private: bool,
+    ) -> bool {
         // another program may hold it for a moment
         let mut open = false;
         for _ in 0..10 {
@@ -1262,6 +1325,8 @@ mod win_clipboard {
             return false;
         }
         EmptyClipboard();
+        // before the text: whoever sees that knows it is private
+        let marked = !private || put_private();
         let units: Vec<u8> = wide(text).iter().flat_map(|u| u.to_le_bytes()).collect();
         let mut ok = put(CF_UNICODETEXT, &units);
         if let Some(r) = rtf {
@@ -1277,7 +1342,7 @@ mod win_clipboard {
             ok &= format != 0 && put(format, &bytes);
         }
         CloseClipboard();
-        ok
+        ok && marked
     }
 }
 

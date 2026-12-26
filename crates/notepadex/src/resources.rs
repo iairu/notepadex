@@ -259,6 +259,8 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_CHECK_WEBPICTURES 27314\n",
     // MISC. > Block code of other programs (see foreign.rs)
     "#define IDC_CHECK_BLOCKFOREIGN 27319\n",
+    // MISC. > Keep copied passwords out of clipboard history (see conceal.rs)
+    "#define IDC_CHECK_COPIEDSECRETS 27320\n",
     // Backup > Keep documents closed without saving (see closed_unsaved.rs)
     "#define IDC_CHECK_KEEPCLOSED 27315\n",
     // Backup > Keep the undo history (see undo_history.rs)
@@ -553,6 +555,7 @@ BEGIN
     CONTROL         "Disable smooth-scrolling",IDC_CHECK_NOSMOOTHSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,173,144,10
     CONTROL         "Middle-click scrolling",IDC_CHECK_MIDDLECLICKSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,186,144,10
     CONTROL         "Block code of other programs",IDC_CHECK_BLOCKFOREIGN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,100,144,10
+    CONTROL         "Keep copied passwords out of clipboard history",IDC_CHECK_COPIEDSECRETS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,250,112,204,10
     CONTROL         "Install the notepadex and nex commands",IDC_CHECK_COMMANDLINETOOLS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,186,200,10
     LTEXT           "",IDC_COMMANDLINETOOLS_STATIC,49,197,200,8
 END
