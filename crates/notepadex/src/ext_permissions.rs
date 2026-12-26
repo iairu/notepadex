@@ -470,7 +470,11 @@ fn window(app: &mut App, ctx: &egui::Context) {
         560.0,
         &mut open,
         |ui| {
-            ui.label("What Zed extensions may download, send and run on this computer. What is not listed is asked about.");
+            ui.label(if crate::platform::IS_WEB {
+                "What Zed extensions may download, send and run in this browser. What is not listed is asked about."
+            } else {
+                "What Zed extensions may download, send and run on this computer. What is not listed is asked about."
+            });
             ui.add_space(8.0);
             if kept.is_empty() {
                 ui.weak("Nothing yet. NotepadEX asks when an extension needs something.");

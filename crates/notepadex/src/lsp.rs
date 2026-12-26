@@ -278,7 +278,6 @@ pub fn extension_language(name: &str) -> &'static Language {
 
 /// The `nex_core::lang` name for a language named by an extension: a
 /// Notepad++ language when one has that name, else `ext:<name>`.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn language_name_for_extension(name: &str) -> String {
     extension_language(name).name.to_string()
 }
@@ -994,8 +993,8 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
 }
 
 /// Starts the servers again with the Python environments and toolchains
-/// now chosen (`crate::python_env`, `crate::toolchains`); nothing when none runs yet.
-#[cfg(not(target_arch = "wasm32"))]
+/// now chosen (`crate::python_env`, `crate::toolchains`), and by the new
+/// permissions of extensions; nothing when none runs yet.
 pub(crate) fn reload_config(app: &mut App, ctx: &egui::Context) {
     let chosen = Chosen::of(app);
     let Some(n) = app.lsp.native.as_mut() else {

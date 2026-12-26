@@ -104,6 +104,8 @@ When Chrome or Chromium is installed, the script takes the app apart: what it ne
 
 The language servers of the web app (JSON, CSS, HTML, JavaScript and TypeScript, TOML and YAML) are web workers in `dist/app/lsp/`. Their code is in `crates/nex-lsp/web`; the script installs its npm packages and bundles them. `npm test` in that folder runs their tests.
 
+What runs the code of Zed extensions in the web app is in `dist/app/ext/`, built in the same way from `crates/nex-ext-host/web`.
+
 The script stamps the page and the service worker with a hash of the build. A new build therefore replaces the copy that browsers and home screen apps keep for use without a connection.
 
 ### Which scripts may run

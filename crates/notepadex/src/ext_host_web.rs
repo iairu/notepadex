@@ -281,6 +281,9 @@ pub async fn call(info: &ExtensionInfo, name: &str, args: Value) -> Result<Value
     let page = page().await?;
     let settings = settings().to_string();
     let text = ext_call(&page, &info.id, name, &args.to_string(), &settings).await;
+    if matches!(status_of(&info.id), Some(HostStatus::Busy(_))) {
+        set_status(&info.id, HostStatus::Idle);
+    }
     let text = text.map_err(text_of)?.as_string().unwrap_or_default();
     let mut answer: Value = serde_json::from_str(&text).unwrap_or(Value::Null);
     for problem in ["error", "crash"] {

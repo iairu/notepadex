@@ -593,10 +593,7 @@ pub fn install_dev(app: &mut App, ctx: &egui::Context) {
 /// Opens `extension-settings.json`, made from a template the first time.
 pub(crate) fn open_settings(app: &mut App) {
     let path = crate::ext_host::settings_path();
-    if !crate::notes::exists(&path) {
-        let _ = crate::notes::write(&path, crate::ext_host::SETTINGS_TEMPLATE);
-    }
-    app.open_path(&path);
+    crate::notes::open_or_make(app, &path, crate::ext_host::SETTINGS_TEMPLATE);
 }
 
 #[cfg(not(target_arch = "wasm32"))]

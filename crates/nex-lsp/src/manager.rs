@@ -4152,6 +4152,16 @@ impl Worker {
                     });
                 }
             }
+            // Vue's server asks the editor to pass this on to a TypeScript
+            // server with Vue's plugin, and waits for the answer. There is
+            // none here: with "nothing" it does what it can by itself.
+            "tsserver/request" => {
+                let asked = params.as_array().into_iter().flatten();
+                let answers: Vec<Value> = asked.map(|r| json!([r[0], null])).collect();
+                if let Some(s) = self.servers.get(&conn) {
+                    let _ = s.conn.notify("tsserver/response", json!(answers));
+                }
+            }
             "$/progress" => {
                 let v = &params["value"];
                 let message = match v["kind"].as_str() {

@@ -73,7 +73,7 @@ function frame() {
         resolve({ window: f.contentWindow, has: new Set() });
       } else if (failed) failing.get(failed)?.(String(why));
     });
-    f.src = address("frame.html");
+    f.src = address("frame/");
     document.body.append(f);
   });
   return opening;

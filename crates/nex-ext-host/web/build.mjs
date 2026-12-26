@@ -1,12 +1,12 @@
 // Builds what runs the code of extensions in the web app:
 //   node build.mjs <folder>
-// writes frame.html (the sandbox), page.js (what the app loads), host.js
-// (runs extension.wasm), node.js (runs programs of npm) and the modules that
-// host.js needs to read a component.
+// writes frame/index.html (the sandbox), page.js (what the app loads), host.js
+// (runs extension.wasm), node.js (runs programs of npm), the modules that
+// host.js needs to read a component, and licenses.txt for the packages in them.
 
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -48,19 +48,36 @@ export const options = {
   plugins: [sucrase],
 };
 
+/** The licenses of the packages that `files` (paths in node_modules) come from. */
+function licenses(files) {
+  const packages = new Set(files.map((f) => /node_modules\/(?:@[^/]+\/)?[^/]+/.exec(f)?.[0]).filter(Boolean));
+  return [...packages].sort().map((dir) => {
+    const at = join(here, dir);
+    const { name, version, license } = JSON.parse(readFileSync(join(at, "package.json"), "utf8"));
+    const texts = readdirSync(at).filter((f) => /^(licen[cs]e|copying|notice)/i.test(f));
+    const text = texts.map((f) => readFileSync(join(at, f), "utf8").trim()).join("\n\n");
+    return `${name} ${version} (${typeof license === "string" ? license : "see below"})\n\n${text}`;
+  }).join(`\n\n${"-".repeat(78)}\n\n`) + "\n";
+}
+
 export async function buildAll(out) {
   mkdirSync(out, { recursive: true });
+  const files = new Set();
   for (const name of ["host", "node"]) {
-    await build({ ...options, format: "iife", entryPoints: [`src/${name}-worker.mjs`], outfile: join(out, `${name}.js`) });
+    const { metafile } = await build({ ...options, format: "iife", entryPoints: [`src/${name}-worker.mjs`], outfile: join(out, `${name}.js`), metafile: true });
+    for (const file of Object.keys(metafile.inputs)) files.add(file);
   }
   await build({ ...options, format: "esm", entryPoints: ["src/page.mjs"], outfile: join(out, "page.js") });
+  writeFileSync(join(out, "licenses.txt"), licenses([...files]));
 
   for (const m of MODULES) writeFileSync(join(out, m), readFileSync(join(jco, "vendor", m)));
 
   const script = readFileSync(join(here, "src/frame.js"), "utf8").trim();
   const hash = createHash("sha256").update(script).digest("base64");
   const policy = `default-src 'none'; script-src 'sha256-${hash}' 'unsafe-eval' 'wasm-unsafe-eval' blob:; worker-src blob:`;
-  writeFileSync(join(out, "frame.html"), [
+  // (a folder: Vercel would redirect frame.html)
+  mkdirSync(join(out, "frame"), { recursive: true });
+  writeFileSync(join(out, "frame/index.html"), [
     "<!DOCTYPE html>",
     '<html lang="en">',
     '<meta charset="utf-8">',

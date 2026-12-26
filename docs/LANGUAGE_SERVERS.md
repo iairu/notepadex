@@ -268,6 +268,8 @@ The servers see the folder opened as workspace, not only the open files. A worke
 
 Folders that searches leave out (`node_modules`, `dist`, `target`...) are not looked through, and files over 2 MB are skipped.
 
+Zed extensions bring servers for more languages, such as Svelte, Vue, PHP and Dockerfile, when the server is a package of npm that needs only Node.js. The extension's own code installs it, and it runs in the browser on a stand-in for Node.js ([crates/nex-ext-host/web](../crates/nex-ext-host/web/README.md)). For a language that the web app has a server of its own for, that one stays in use. Servers that are programs for one system, such as those written in Rust or Go, need the desktop program: the web app says so in the Zed Extensions Manager, and the built-in engine serves the file.
+
 ## Checking the servers
 
 `cargo run -p nex-lsp --example check` installs every server NotepadEX can install on the machine, starts each in a small project, asks for the outline, hover text, definitions, completions, problems and formatting it offers, edits the file, and shuts it down. Name servers to check only those; the options are described at the top of `crates/nex-lsp/examples/check/main.rs`. The **Language servers** workflow (Actions, started by hand) does the same on Windows, Linux and macOS, and also for most of the servers that are installed by hand.
