@@ -1273,6 +1273,8 @@ const NOT_HERE: &[&str] = &[
     "DockingManager/openPluginPanels",
     // done to the system at once, which keeps it
     "IDC_CHECK_COMMANDLINETOOLS",
+    // "terminal.shell"
+    "IDC_COMBO_TERMINALSHELL",
     // "format_on_save"
     "NotepadEXView/formatOnSave",
     // "tab_size", "hard_tabs" and "backspace_unindents", also per language

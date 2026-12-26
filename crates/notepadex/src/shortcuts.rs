@@ -13,6 +13,7 @@ use nex_rc::{strip_mnemonic, MenuItem};
 use places::Place;
 
 pub mod places;
+pub mod press;
 
 pub const FILE: &str = "shortcuts.xml";
 /// The `moduleName` of the scripts among the plugin commands.
@@ -128,8 +129,9 @@ pub fn key_name(key: Key) -> &'static str {
 pub fn key_choices() -> Vec<String> {
     let mut out = vec![String::new()];
     for (vk, _, name) in KEYS {
-        // the numeric pad's keys come once, under the main keyboard's names
-        if matches!(vk, 0x6B | 0x6D | 0x6F) {
+        // the numeric pad's keys come once, under the main keyboard's names,
+        // which has no + of its own
+        if matches!(vk, 0x6D | 0x6F) {
             continue;
         }
         out.push(name.to_string());
@@ -400,6 +402,7 @@ impl ScintillaKeys {
         events.retain_mut(|e| {
             let egui::Event::Key {
                 key,
+                physical_key,
                 modifiers,
                 pressed,
                 ..
@@ -407,8 +410,10 @@ impl ScintillaKeys {
             else {
                 return true;
             };
+            // Ctrl+Shift+1 comes as Ctrl+Shift+!
+            let shifted = press::known(*key, *physical_key).filter(|_| modifiers.shift);
             let found = map.iter().find(|(from, _)| {
-                from.logical_key == *key
+                (from.logical_key == *key || shifted == Some(from.logical_key))
                     && from.modifiers.ctrl == (modifiers.ctrl || modifiers.command)
                     && from.modifiers.alt == modifiers.alt
                     && from.modifiers.shift == modifiers.shift
@@ -1253,6 +1258,7 @@ pub fn key_template() -> &'static nex_rc::Dialog {
             top - 1,
             &["CBS_DROPDOWNLIST", "WS_VSCROLL", "WS_TABSTOP"],
         ));
+        press::add_field(&mut d);
         d
     })
 }
@@ -1595,6 +1601,8 @@ fn open_editor(app: &mut App, e: Entry) {
     s.set_items("IDC_KEY_COMBO", &refs);
     s.set_text("IDC_NAME_EDIT", name);
     s.set_text("#editable", if editable { "1" } else { "" });
+    // the keys can be pressed at once
+    s.focus = Some(press::FIELD.into());
     s.set_text("#entry", encode_entry(e));
     if let Entry::Scint(_) = e {
         let labels: Vec<String> = keys.iter().map(|(_, k)| label(k)).collect();
@@ -1621,6 +1629,12 @@ fn open_editor(app: &mut App, e: Entry) {
         s.set_text(&place_slot(*p), encode_key(k));
     }
     show_key(s, keys.first().map(|(_, k)| k));
+}
+
+/// The dialog of a menu command, as a double click in the grid opens it.
+#[cfg(test)]
+pub fn open_command(app: &mut App, id: i32) {
+    open_editor(app, Entry::Menu(id));
 }
 
 fn show_key(s: &mut DialogState, k: Option<&KeyboardShortcut>) {
@@ -1852,14 +1866,27 @@ fn key_dialog(app: &mut App, name: &str, s: &mut DialogState, ev: &DialogEvents)
     }
     let key = chosen_key(s);
     // the note under the fields: a conflict, or that no key disables it
-    let conflict = key.is_some_and(|k| {
-        all_keys(app)
-            .iter()
-            .any(|(o, _, other)| *o == (place, k) && *other != e)
+    let conflict = key.and_then(|k| {
+        let all = all_keys(app).into_iter();
+        all.filter(|(o, _, other)| *o == (place, k) && *other != e)
+            .map(|(_, text, _)| text)
+            .next()
     });
-    let note = if conflict {
+    let typed = key.is_some_and(|k| press::types_text(&k)) && name == EDIT_KEY;
+    let note = if let Some(other) = &conflict {
+        s.set_text(
+            "IDC_CONFLICT_STATIC",
+            format!("CONFLICT FOUND! Used by {}", used_by(other)),
+        );
         "conflict"
+    } else if typed {
+        s.set_text(
+            "IDC_WARNING_STATIC",
+            "Without Ctrl or Alt, you could not type this key any more.",
+        );
+        "warning"
     } else if key.is_none() {
+        s.texts.remove("IDC_WARNING_STATIC");
         "warning"
     } else {
         ""
@@ -1873,7 +1900,18 @@ fn key_dialog(app: &mut App, name: &str, s: &mut DialogState, ev: &DialogEvents)
             .unwrap_or_default();
         let sel = s.selected.get("IDC_LIST_KEYS").copied().unwrap_or(0);
         let mut changed_list = false;
+        let pressed = s.checked(press::PRESSED);
+        if ev.clicked.is_some() || ev.changed.as_deref() == Some("IDC_LIST_KEYS") {
+            s.set_checked(press::PRESSED, false);
+        }
         match ev.clicked.as_deref() {
+            // a shortcut pressed counts without Add or Apply
+            Some("IDOK") if pressed && key.is_none_or(|k| !keys.contains(&k)) => match key {
+                Some(k) if sel < keys.len() => keys[sel] = k,
+                Some(k) => keys.push(k),
+                None if sel < keys.len() => drop(keys.remove(sel)),
+                None => {}
+            },
             Some("IDC_BUTTON_ADD") => {
                 if let Some(k) = key {
                     if !keys.contains(&k) {
@@ -1937,6 +1975,14 @@ fn key_dialog(app: &mut App, name: &str, s: &mut DialogState, ev: &DialogEvents)
         return true;
     }
     false
+}
+
+/// The command in a line of the conflict report.
+fn used_by(line: &str) -> &str {
+    let name = line.split_once("   ").map_or(line, |(_, rest)| rest);
+    name.rsplit_once("  (")
+        .map_or(name, |(name, _)| name)
+        .trim()
 }
 
 fn delete_macro(app: &mut App, index: usize) {
