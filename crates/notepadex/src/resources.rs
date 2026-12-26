@@ -286,6 +286,9 @@ const NOTEPADEX_IDS: &str = concat!(
     // Highlighting > Incorrect Syntax (see syntax_errors.rs)
     "#define IDC_SYNTAXERRORS_GB_STATIC 27304\n",
     "#define IDC_CHECK_SYNTAXERRORS 27305\n",
+    // Highlighting > Deceptive Characters (see deceptive.rs)
+    "#define IDC_DECEPTIVECHARS_GB_STATIC 27917\n",
+    "#define IDC_CHECK_DECEPTIVECHARS 27918\n",
     // Performance > Undo History (see prefs.rs)
     "#define IDC_STATIC_PERFORMANCE_UNDO 27306\n",
     "#define IDC_EDIT_PERFORMANCE_UNDO 27307\n",
@@ -539,8 +542,10 @@ FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     GROUPBOX        "Rainbow Brackets",IDC_RAINBOW_GB_STATIC,61,145,337,30,BS_CENTER
     CONTROL         "Colour nested brackets by depth",IDC_CHECK_RAINBOWBRACKETS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,67,158,325,10
-    GROUPBOX        "Incorrect Syntax",IDC_SYNTAXERRORS_GB_STATIC,61,177,337,26,BS_CENTER
-    CONTROL         "Underline incorrect syntax while typing",IDC_CHECK_SYNTAXERRORS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,67,188,325,10
+    GROUPBOX        "Incorrect Syntax",IDC_SYNTAXERRORS_GB_STATIC,61,177,165,26,BS_CENTER
+    CONTROL         "Underline incorrect syntax while typing",IDC_CHECK_SYNTAXERRORS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,67,188,155,10
+    GROUPBOX        "Deceptive Characters",IDC_DECEPTIVECHARS_GB_STATIC,233,177,165,26,BS_CENTER
+    CONTROL         "Mark hidden and look-alike characters",IDC_CHECK_DECEPTIVECHARS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,239,188,155,10
 END
 
 IDD_PREFERENCE_SUB_AUTOCOMPLETION DIALOGEX 115, 10, 460, 205

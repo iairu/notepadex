@@ -21,7 +21,6 @@ pub enum Waiting {
     #[cfg(not(target_arch = "wasm32"))]
     Channel(u64),
     /// Somebody wants to open this file of the shared folder.
-    #[cfg(not(target_arch = "wasm32"))]
     File(std::path::PathBuf),
 }
 
@@ -63,7 +62,6 @@ pub fn ask(app: &mut App, index: usize, of: impl FnOnce(u64) -> Waiting) -> bool
 /// The user's answer.
 pub fn answered(app: &mut App, ctx: &egui::Context, w: Waiting, yes: bool) {
     let id = match w {
-        #[cfg(not(target_arch = "wasm32"))]
         Waiting::File(path) => return super::folder_allowed(app, ctx, path, yes),
         Waiting::Start(id) | Waiting::Share(id) => id,
         #[cfg(not(target_arch = "wasm32"))]
@@ -79,8 +77,9 @@ pub fn answered(app: &mut App, ctx: &egui::Context, w: Waiting, yes: bool) {
             app.activate(index);
             start(app, ctx);
         }
+        Waiting::File(_) => {}
         #[cfg(not(target_arch = "wasm32"))]
-        _ => {
+        Waiting::Channel(_) => {
             app.activate(index);
             super::channels::share_here(app, ctx);
         }

@@ -9,6 +9,7 @@
 pub mod age;
 mod asleep;
 pub mod container;
+pub mod deceptive;
 mod document;
 pub mod editorconfig;
 pub mod emoji;

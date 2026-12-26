@@ -64,21 +64,60 @@ fn is_rtl(c: char) -> bool {
     (c as u32) >= 0x0590 && matches!(bidi_class(c), R | AL | AN | RLE | RLO | RLI)
 }
 
+fn is_rtl_letter(c: char) -> bool {
+    use BidiClass::*;
+    (c as u32) >= 0x0590 && matches!(bidi_class(c), R | AL | AN)
+}
+
+static TRUE_ORDER: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// From now on, the characters that only order the text (`U+202E`...) have
+/// no say on a line without right-to-left letters, and none turns letters
+/// around: what a line shows is what it says (crate::deceptive).
+pub fn show_true_order(on: bool) {
+    TRUE_ORDER.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
 impl RowMap {
     /// The row `s0..s1` (char offsets) of the line `chars`, tabs every
     /// `tab` columns, the paragraph right to left with `base_rtl`. `None`
     /// when the row is shown in the order of the text: no right-to-left
     /// text in a left-to-right paragraph.
     pub fn new(chars: &[char], s0: usize, s1: usize, tab: usize, base_rtl: bool) -> Option<RowMap> {
+        let honest = TRUE_ORDER.load(std::sync::atomic::Ordering::Relaxed);
+        Self::ordered(chars, s0, s1, tab, base_rtl, honest)
+    }
+
+    /// `honest`: see [`show_true_order`].
+    fn ordered(
+        chars: &[char],
+        s0: usize,
+        s1: usize,
+        tab: usize,
+        base_rtl: bool,
+        honest: bool,
+    ) -> Option<RowMap> {
         let s1 = s1.min(chars.len());
         let s0 = s0.min(s1);
         if chars.len() > MAX_LINE || (!base_rtl && !has_rtl(chars)) {
             return None;
         }
+        let letters = !honest || chars.iter().any(|&c| is_rtl_letter(c));
+        if !base_rtl && !letters {
+            return None;
+        }
+        // an override, or any such character where there is nothing to order
+        let ignored = |c: char| {
+            honest
+                && (matches!(c, '\u{202D}' | '\u{202E}')
+                    || !letters && nex_core::deceptive::is_order_control(c))
+        };
         let base = if base_rtl { Level::rtl() } else { Level::ltr() };
         let mut levels = vec![base; s1 - s0];
         if s1 > s0 {
-            let text: String = chars.iter().collect();
+            // (a character without a direction, as long as those)
+            let shown = |&c: &char| if ignored(c) { '\u{200B}' } else { c };
+            let text: String = chars.iter().map(shown).collect();
             let starts: Vec<usize> = text
                 .char_indices()
                 .map(|(i, _)| i)
@@ -482,5 +521,20 @@ mod tests {
         // Bengali aa and Tamil i: spacing vowel signs, a column each
         assert_eq!(crate::editor::char_cols('\u{09BE}'), 1);
         assert_eq!(crate::editor::char_cols('\u{0BBF}'), 1);
+    }
+
+    /// Preferences > Highlighting > Deceptive Characters.
+    #[test]
+    fn hidden_characters_do_not_turn_code_around() {
+        let chars: Vec<char> = "a\u{202E}bc\u{2067}d".chars().collect();
+        let n = chars.len();
+        let new = |honest| RowMap::ordered(&chars, 0, n, 4, false, honest);
+        assert!(new(false).is_some());
+        assert!(new(true).is_none());
+        // Hebrew still runs from right to left, and Latin letters never do
+        let chars: Vec<char> = "אב\u{202E}xy".chars().collect();
+        let map = RowMap::ordered(&chars, 0, 5, 4, false, true).unwrap();
+        let cols: Vec<usize> = [0, 1, 3, 4].map(|i| map.vcol(i)).into();
+        assert_eq!(cols, [1, 0, 2, 3]);
     }
 }
