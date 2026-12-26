@@ -7111,6 +7111,7 @@ name = "nex-dialogs"
 version = "0.6.0"
 dependencies = [
  "rfd",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
