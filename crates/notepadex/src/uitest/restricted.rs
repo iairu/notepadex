@@ -395,7 +395,7 @@ except OSError as e: print('closed:', type(e).__name__)";
         let text = output(&mut ui, "Read it");
         assert!(text.contains("HTTP Error 502"), "{text}");
 
-        let id = crate::terminal::open_shared(ui.app(), &ctx, Some(dir.clone()));
+        let id = crate::terminal::open_shared(ui.app(), &ctx, Some(dir.clone()), false).unwrap();
         assert!(id.is_some());
         let shown = |ui: &mut Ui| crate::terminal::shown_text(ui.app());
         let line = "cat ../letter.txt; stty size; echo \"$PWD <$SOME_TOKEN>\"; sleep 100\r";
@@ -417,6 +417,29 @@ except OSError as e: print('closed:', type(e).__name__)";
         let text = shown(&mut ui);
         assert!(!text.contains("for your eyes only"), "{text}");
         assert!(text.contains("ermission denied"), "{text}");
+
+        // one for others opens the folder alone, and has its own sites
+        std::fs::write(project.join("../.gitconfig"), "for your eyes only").unwrap();
+        let id = crate::terminal::open_shared(ui.app(), &ctx, Some(dir.clone()), true);
+        assert!(id.unwrap().is_some());
+        let line = format!("cat ../letter.txt ../.gitconfig; ls /dev/pts; {ask}; tty; echo \"$PWD <$SOME_TOKEN>\"; sleep 100\r");
+        crate::terminal::type_there(ui.app(), &line);
+        until(&mut ui, "the others' shell", |ui| {
+            shown(ui).contains("app <>")
+        });
+        crate::terminal::type_there(ui.app(), "\x03");
+        crate::terminal::type_there(ui.app(), "echo ok > /dev/tty; echo en''d\r");
+        until(&mut ui, "the end", |ui| shown(ui).contains("\nend"));
+        let text = shown(&mut ui);
+        for closed in ["letter.txt: P", ".gitconfig: P", "'/dev/pts': P"] {
+            assert!(
+                text.contains(&format!("{closed}ermission denied")),
+                "{text}"
+            );
+        }
+        assert!(!text.contains("for your eyes only"), "{text}");
+        assert!(text.contains("\nok"), "{text}");
+        assert!(text.contains("HTTP Error 403"), "{text}");
 
         crate::restricted::run(ui.app(), &ctx);
         ui.settle();

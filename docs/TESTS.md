@@ -59,6 +59,8 @@ The code connects to no site unless you allow it. When it tries, a notice names 
 
 **Restricted** in the caption of the terminal shows that it is limited. Your own startup files and history are not used there, and `sudo` and SSH keys do not work. A terminal that is open stays as it was, also when it [keeps running](https://notepadex.com/docs/code/terminal/#programs-that-keep-running) while NotepadEX starts again: open a new one after you trust the folder. "For terminals and notebooks too" in Run > Restricted Mode turns this off. On Windows a limited notebook cannot be interrupted, only restarted, and shells that Windows Terminal opens are not limited.
 
+A terminal you share with others has narrower limits of its own, whatever is chosen here: see [Limits of a shared terminal](COLLABORATION.md#limits-of-a-shared-terminal).
+
 ### On servers, in WSL and in dev containers
 
 The same limits hold where the code runs elsewhere. NotepadEX copies a small Linux program (under 1 MB) to `~/.local/share/notepadex/fence` there, which starts the code inside the fence and answers for its sites. The home folder that is closed is the one there. Run > Restricted Mode is about the server's project then, and says what the server can do. **Allow** opens a site to what runs there already.
