@@ -1003,11 +1003,11 @@ impl App {
             }
 
             // ----- Encoding ------------------------------------------------
-            IDM_FORMAT_ANSI => self.doc().change_encoding(Encoding::Ansi),
-            IDM_FORMAT_AS_UTF_8 => self.doc().change_encoding(Encoding::Utf8),
-            IDM_FORMAT_UTF_8 => self.doc().change_encoding(Encoding::Utf8Bom),
-            IDM_FORMAT_UTF_16BE => self.doc().change_encoding(Encoding::Utf16BeBom),
-            IDM_FORMAT_UTF_16LE => self.doc().change_encoding(Encoding::Utf16LeBom),
+            IDM_FORMAT_ANSI => crate::view_ops::read_as(self, ctx, Encoding::Ansi),
+            IDM_FORMAT_AS_UTF_8 => crate::view_ops::read_as(self, ctx, Encoding::Utf8),
+            IDM_FORMAT_UTF_8 => crate::view_ops::read_as(self, ctx, Encoding::Utf8Bom),
+            IDM_FORMAT_UTF_16BE => crate::view_ops::read_as(self, ctx, Encoding::Utf16BeBom),
+            IDM_FORMAT_UTF_16LE => crate::view_ops::read_as(self, ctx, Encoding::Utf16LeBom),
 
             // ----- dialogs whose behaviour comes in later milestones --------
             IDM_SETTING_PREFERENCE => self.dialogs.preferences_open = true,
