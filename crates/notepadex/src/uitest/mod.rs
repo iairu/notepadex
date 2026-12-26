@@ -350,7 +350,13 @@ fn child(name: &str, home: &std::path::Path) -> std::process::Command {
 
 /// A folder for the files of a test, in its own home.
 pub fn work_dir() -> PathBuf {
-    let dir = std::env::current_dir().unwrap().join("work");
+    let home = std::env::current_dir().unwrap();
+    // (run by hand, in a debugger, a test starts where the shell is)
+    assert!(
+        !home.starts_with(env!("CARGO_MANIFEST_DIR")),
+        "start it in an empty folder: its files do not belong in the source"
+    );
+    let dir = home.join("work");
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
