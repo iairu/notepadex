@@ -856,7 +856,7 @@ pub fn forget() {
 
 /// The names a `"languages"` block can give `language`: Zed's, the
 /// Language menu's and `langs.xml`'s.
-fn names_of(language: &Language, file: Option<&str>) -> [&'static str; 3] {
+pub fn names_of(language: &Language, file: Option<&str>) -> [&'static str; 3] {
     let zed = nex_syntax::grammars::for_npp_language(language, file)
         .map(|g| crate::formatters::zed_language(g.name))
         .unwrap_or("");
