@@ -7,6 +7,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+nex-ext = { path = "../nex-ext" }
 nex-core = { path = "../nex-core" }
 nex-lsp = { path = "../nex-lsp" }
 nex-fence = { path = "../nex-fence" }

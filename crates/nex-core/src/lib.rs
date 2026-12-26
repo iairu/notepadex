@@ -16,6 +16,7 @@ pub mod emoji;
 mod encoding;
 pub mod fs;
 pub mod huge;
+pub mod jsonc;
 pub mod lang;
 pub mod leaks;
 pub mod master;

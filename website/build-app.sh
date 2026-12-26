@@ -254,6 +254,14 @@ npm ci --prefix "$servers" --ignore-scripts --no-audit --no-fund --loglevel=erro
 rm -rf "$out/lsp"
 node "$servers/build.mjs" "$out/lsp"
 
+# ----- extensions -------------------------------------------------------------
+# What runs the code of Zed extensions, fetched when an extension with code is
+# first used (crates/nex-ext-host/web).
+extensions="$repo/crates/nex-ext-host/web"
+npm ci --prefix "$extensions" --ignore-scripts --no-audit --no-fund --loglevel=error
+rm -rf "$out/ext"
+node "$extensions/build.mjs" "$out/ext"
+
 # Smaller still when Binaryen is installed (optional).
 if command -v wasm-opt >/dev/null 2>&1; then
   wasm-opt -Os --enable-bulk-memory --enable-nontrapping-float-to-int --enable-sign-ext --enable-mutable-globals \

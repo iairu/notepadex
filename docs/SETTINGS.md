@@ -51,6 +51,7 @@ file shared with Zed works as is.
 | `buffer_font_fallbacks` | Fonts tried in order for characters the editor's font lacks, such as `["Noto Sans JP"]` (global file only) |
 | `sleep_tabs_after` | Minutes after which a tab that is out of sight and unchanged frees its memory (default 10, `0` never; global file only). Sooner when [the computer runs short of memory](RECOVERY.md#when-memory-runs-out) |
 | `tabs_memory_limit` | Megabytes all open tabs may take together, about (default 256, `0` for no limit; global file only). Past it, the tabs seen longest ago free their memory first, without waiting for `sleep_tabs_after` |
+| `terminal.shell` | The shell of new terminals, by its name in View > Terminal > Choose Default Shell..., such as `"bash"`, or `"ask"` to choose every time. Without it NotepadEX asks at the first terminal (global file only) |
 | `terminal.shell_integration` | `false` starts shells without the script that marks each command and its result (global file only) |
 | `terminal.restore` | `false` leaves the terminals of the last session closed (global file only) |
 | `terminal.keep_running` | `false` ends the shells with NotepadEX. Otherwise they go on while it is updated, started again or has crashed (global file only) |

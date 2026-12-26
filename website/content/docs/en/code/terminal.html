@@ -10,8 +10,10 @@ description: A real terminal under the editor in NotepadEX: PowerShell, bash, zs
 <table>
 <thead><tr><th>Command (View &gt; Terminal)</th><th>What it opens</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>Shows or hides the panel, with a shell in the workspace folder</td></tr>
+<tr><td>Show Terminal</td><td>Shows the panel, with a shell in the workspace folder. Hides it when it is shown; the shells in it go on</td></tr>
 <tr><td>New Terminal</td><td>Another shell, in a tab of the panel</td></tr>
+<tr><td>New Terminal, Choose Shell...</td><td>Another terminal, with the shell you pick in a list</td></tr>
+<tr><td>Choose Default Shell...</td><td>Sets the shell of new terminals</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>A shell in the folder of the current file</td></tr>
 <tr><td>New WSL Terminal</td><td>The default WSL distro's shell (Windows); the palette lists one for each installed distro</td></tr>
 <tr><td>Split Terminal Right, Split Terminal Down</td><td>The same shell once more, in the same folder, beside or under this one</td></tr>
@@ -36,6 +38,13 @@ description: A real terminal under the editor in NotepadEX: PowerShell, bash, zs
 <p>The web app has no terminal: a browser cannot start a shell.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
+
+<h2 data-en>Your default shell</h2>
+<p>When you open your first terminal and there are several shells, NotepadEX asks which one new terminals should start. Pick one, or <b>Always ask me</b> to choose every time.</p>
+<p>To change it later, use <b>View &gt; Terminal &gt; Choose Default Shell...</b>, or <b>Settings &gt; Preferences &gt; MISC. &gt; Terminal</b>. For one terminal with another shell, click ▾ beside <b>New</b>. Folders in WSL and on servers open the shell of that place.</p>
+
+<h2 data-en>When a shell ends</h2>
+<p>Type <code>exit</code>, and the terminal closes with its shell. The panel closes with the last terminal in it. A shell that fails to start stays open, so that you can read why, and so does a finished <a href="/docs/code/tasks/">task</a>.</p>
 
 <h2>Using it</h2>
 <ul>

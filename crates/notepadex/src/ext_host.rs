@@ -1,12 +1,10 @@
 //! The Wasm code of installed zedex extensions (`extension.wasm`), run by
 //! nex-ext-host: language servers, slash commands, context servers and
-//! debug adapters. Desktop only.
+//! debug adapters. The web app has `ext_host_web.rs` in its place.
 
 use nex_core::ssh::Server;
-use nex_ext_host::{
-    ExtensionHost, ExtensionInfo, HostConfig, HostStatus, LocalWorktree, WasmExtension,
-    WorktreeDelegate,
-};
+use nex_ext_host::{ExtensionHost, HostConfig, LocalWorktree, WasmExtension, WorktreeDelegate};
+pub use nex_ext_host::{ExtensionInfo, HostStatus};
 use nex_lsp::config::{ExtensionLaunch, ExtensionLauncher};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

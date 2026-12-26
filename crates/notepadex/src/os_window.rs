@@ -593,7 +593,13 @@ fn embedded<R>(
     // frames shown since it opened: the first ones only measure it
     let frames_id = Id::unique(("dialog-frames", spec.key));
     let opened = !with(|r| r.shown.contains(&viewport_id(spec.key)));
-    with(|r| r.shown_now.push(viewport_id(spec.key)));
+    with(|r| {
+        r.shown_now.push(viewport_id(spec.key));
+        // its keys are not the main window's shortcuts here either
+        if spec.modal && !spec.embedded {
+            r.modal_now = Some(viewport_id(spec.key));
+        }
+    });
     let frames = ctx.data_mut(|d| {
         let n = d.get_temp_mut_or_default::<u32>(frames_id);
         *n = if opened { 1 } else { n.saturating_add(1) };
