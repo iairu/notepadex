@@ -31,7 +31,7 @@ use crate::session::{answers, Event, Options, Session, VoiceLine, CLOSED};
 use crate::shared::Edits;
 use crate::wire::{
     clean_name, Applicant, CallInfo, DocId, DocInfo, Keys, KnockId, Mark, Notes, PersonId, Posting,
-    ToHub, Version, HOST,
+    Tile, ToHub, Version, HOST,
 };
 use crate::{Invite, Meeting, Relay, Through, Wake};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -473,6 +473,10 @@ pub enum News {
     Called(PersonId, bool),
     /// Somebody shows a session.
     Posted(PersonId),
+    /// Somebody shows a screen, or no longer ([`Event::Screened`]).
+    Screened(PersonId, bool),
+    /// What changed on it ([`Event::Tiles`]).
+    Tiles(PersonId, u32, Vec<Tile>),
     /// Somebody with this name wants to be let in ([`Live::applicants`]).
     Applied(String),
     /// This one waits to be let in.
@@ -994,6 +998,8 @@ impl Live {
                 }
                 Event::Called(id, on) => news.push(News::Called(id, on)),
                 Event::Posted(id) => news.push(News::Posted(id)),
+                Event::Screened(id, on) => news.push(News::Screened(id, on)),
+                Event::Tiles(id, screen, tiles) => news.push(News::Tiles(id, screen, tiles)),
                 Event::Marked(id, version) => {
                     if self.notes == Some(id) {
                         self.marks.push(version);

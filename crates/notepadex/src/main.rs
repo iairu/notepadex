@@ -55,6 +55,7 @@ mod damaged;
 mod data_view;
 mod database;
 mod debugger;
+mod deceptive;
 mod devcontainer;
 mod diagram;
 mod dialog;
@@ -73,11 +74,10 @@ mod editor_font;
 mod editorconfig;
 mod encryption;
 mod explorer;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", path = "ext_host_web.rs")]
 mod ext_host;
 #[cfg_attr(target_arch = "wasm32", path = "ext_labels_web.rs")]
 mod ext_labels;
-#[cfg(not(target_arch = "wasm32"))]
 mod ext_permissions;
 mod ext_review;
 mod ext_tools;

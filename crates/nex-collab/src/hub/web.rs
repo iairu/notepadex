@@ -80,6 +80,18 @@ impl Core {
     }
 }
 
+/// Tells the hub something, while it is there.
+#[derive(Clone)]
+pub struct Line(Weak<Core>);
+
+impl Line {
+    pub fn control(&self, c: Control) {
+        if let Some(core) = self.0.upgrade() {
+            core.event(Event::Control(c));
+        }
+    }
+}
+
 /// The person who shares holds this; dropping it ends the session.
 pub struct Hub {
     core: Rc<Core>,
@@ -145,6 +157,10 @@ impl Hub {
     /// Has the invitation last its whole time from now on.
     pub fn extend_invitation(&self) {
         self.core.invitations.borrow_mut().extend();
+    }
+
+    pub fn line(&self) -> Line {
+        Line(Rc::downgrade(&self.core))
     }
 
     pub fn control(&self, c: Control) {

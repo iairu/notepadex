@@ -287,3 +287,94 @@ fn limits_on_a_server_go_on() {
         none_left();
     });
 }
+
+/// Waits until `done`.
+fn until(ui: &mut Ui, what: &str, done: impl Fn(&mut crate::app::App) -> bool) {
+    let began = Instant::now();
+    loop {
+        ui.frame();
+        if done(ui.app()) {
+            return;
+        }
+        assert!(began.elapsed() < Duration::from_secs(20), "{what}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn a_terminal_closes_with_its_shell() {
+    super::isolated("terminals::a_terminal_closes_with_its_shell", || {
+        let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
+        let mut ui = start();
+        shell(&mut ui, &home);
+        shell(&mut ui, &home);
+        ui.settle();
+        assert_eq!(ui.app().terminal.panes.len(), 2);
+        // with an error too, and only the one that ended
+        types(&mut ui, "exit 3\r");
+        until(&mut ui, "one is left", |a| a.terminal.panes.len() == 1);
+        assert!(ui.app().terminal.open);
+        types(&mut ui, "exit\r");
+        until(&mut ui, "the panel closes", |a| !a.terminal.open);
+        assert!(ui.app().terminal.panes.is_empty());
+
+        // one that fails by itself stays, to say why
+        let ctx = ui.h.ctx.clone();
+        let fails = ["/bin/sh", "-c", "echo no such server; exit 255"];
+        crate::terminal::start_shell(ui.app(), &ctx, home, &fails);
+        shows(&mut ui, "no such server");
+        std::thread::sleep(Duration::from_millis(300));
+        ui.settle();
+        assert!(ui.app().terminal.open);
+        assert_eq!(ui.app().terminal.panes.len(), 1);
+    });
+}
+
+#[test]
+fn the_default_shell() {
+    super::isolated("terminals::the_default_shell", || {
+        use crate::settings_json::{terminal, DefaultShell};
+        use crate::terminal::{CMD_TERMINAL, CMD_TERMINAL_DEFAULT, CMD_TERMINAL_NEW};
+        use egui::{Key, Modifiers};
+        let run = |ui: &mut Ui, id| {
+            let ctx = ui.h.ctx.clone();
+            crate::terminal::run(ui.app(), &ctx, id);
+            ui.settle();
+        };
+        let mut ui = start();
+        // the first terminal asks
+        run(&mut ui, CMD_TERMINAL);
+        ui.shot("default-shell-first");
+        assert_eq!(terminal().shell, DefaultShell::Unset);
+        assert!(ui.app().terminal.panes.is_empty());
+        ui.key(Modifiers::NONE, Key::Enter);
+        ui.settle();
+        assert!(matches!(terminal().shell, DefaultShell::Named(_)));
+        assert_eq!(ui.app().terminal.panes.len(), 1);
+        // the next one does not
+        run(&mut ui, CMD_TERMINAL_NEW);
+        assert_eq!(ui.app().terminal.panes.len(), 2);
+        // always ask: the last line of the list
+        run(&mut ui, CMD_TERMINAL_DEFAULT);
+        ui.key(Modifiers::NONE, Key::End);
+        ui.key(Modifiers::NONE, Key::Enter);
+        ui.settle();
+        assert_eq!(terminal().shell, DefaultShell::Ask);
+        run(&mut ui, CMD_TERMINAL_NEW);
+        assert_eq!(ui.app().terminal.panes.len(), 2);
+        ui.shot("default-shell-ask");
+        ui.key(Modifiers::NONE, Key::Enter);
+        ui.settle();
+        assert_eq!(ui.app().terminal.panes.len(), 3);
+        // Preferences show it, and change it
+        let mut page = crate::dialog::DialogState::default();
+        crate::terminal::sync_prefs(&mut page);
+        assert_eq!(page.selected[crate::terminal::SHELL_COMBO], 1);
+        // one that is not there: the list
+        let file = crate::settings_json::global_file();
+        std::fs::write(file, r#"{ "terminal": { "shell": "gone" } }"#).unwrap();
+        crate::settings_json::forget();
+        run(&mut ui, CMD_TERMINAL_NEW);
+        assert_eq!(ui.app().terminal.panes.len(), 3);
+    });
+}

@@ -128,6 +128,23 @@ impl<M: Serialize> Out<M> {
     }
 }
 
+/// Sends too, while the connection is there.
+pub struct Link(Weak<Way>);
+
+impl Link {
+    pub fn send(&self, m: ToHub) {
+        if let Some(way) = self.0.upgrade() {
+            let _ = way.send(&m);
+        }
+    }
+}
+
+impl Out {
+    pub fn link(&self) -> Link {
+        Link(Rc::downgrade(&self.0))
+    }
+}
+
 impl<M> Drop for Out<M> {
     fn drop(&mut self) {
         let _ = self.0.ws.close();
@@ -244,7 +261,7 @@ pub(crate) fn connect(
     invite: Invite,
     patience: Duration,
     cancel: Arc<AtomicBool>,
-    _: crate::session::VoiceLine,
+    voice: crate::session::VoiceLine,
     wake: Wake,
 ) -> mpsc::Receiver<Net> {
     let (tx, net) = mpsc::channel();
@@ -285,7 +302,11 @@ pub(crate) fn connect(
             return;
         }
         wake();
+        let ear = voice.ear();
         listen(&mut rx, opener, &way, ToHub::Ping, |message| {
+            let Some(message) = crate::session::past(&ear, message) else {
+                return true;
+            };
             let on = tx.send(Net::Message(message)).is_ok();
             wake();
             on

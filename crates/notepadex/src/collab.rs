@@ -24,21 +24,21 @@
 //!   here, and has them type in it while that is allowed.
 //!
 //! * Voice Call ([`call`]) talks to those in the session or the channel.
+//! * Share Screen… ([`screen`]) shows them a screen, which they look at in
+//!   a window.
 //! * Channels… ([`channels`]) are places that stay: whoever is in one can
 //!   talk, write its notes and show the others what they share.
 //!
-//! The web app shares documents and joins sessions through a relay, as a
-//! browser page cannot listen for others. It shares no folder, and has no
-//! terminal of its own.
+//! The web app shares and joins through a relay, as a browser page cannot
+//! listen for others. It has no terminal of its own, and no channels.
 
-#[cfg(not(target_arch = "wasm32"))]
 mod call;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod channels;
-#[cfg(not(target_arch = "wasm32"))]
 mod folder;
 mod guard;
 mod panel;
+mod screen;
 mod terminal;
 
 pub use guard::{answered, Waiting};
@@ -51,7 +51,6 @@ use nex_collab::wire::{Ask, DocId, DocInfo, PersonId};
 use nex_collab::{Event, Internet, Invite, Options, Relay, Session, State as Link, Through};
 use nex_core::{Document, Eol};
 use std::collections::BTreeMap;
-#[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -76,6 +75,8 @@ pub const CMD_SHARE_TERMINAL: i32 = 913_711;
 pub const CMD_STOP_TERMINAL: i32 = 913_712;
 /// The Shared Terminal panel.
 pub const CMD_TERMINAL: i32 = 913_713;
+pub const CMD_SHARE_SCREEN: i32 = 913_714;
+pub const CMD_STOP_SCREEN: i32 = 913_715;
 
 pub const MENU_TITLE: &str = "Collaborate";
 /// What the chosen name and options are kept in.
@@ -102,24 +103,17 @@ const LIFETIME: u64 = 60;
 const CALM: f64 = 0.7;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_SHARE..=CMD_TERMINAL).contains(&id)
+    (CMD_SHARE..=CMD_STOP_SCREEN).contains(&id)
 }
 
-/// What only the desktop app has, besides sharing.
-fn is_calling(id: i32) -> bool {
-    (CMD_CHANNELS..=CMD_MUTE).contains(&id)
-}
-
-/// Sharing more than documents, which the web app does not have.
-fn is_sharing(id: i32) -> bool {
-    matches!(
-        id,
-        CMD_SHARE_FOLDER | CMD_SHARE_TERMINAL | CMD_STOP_TERMINAL
-    )
+/// What the web app does not have: a terminal of its own, and channels,
+/// whose members listen for each other.
+fn is_desktop(id: i32) -> bool {
+    matches!(id, CMD_CHANNELS | CMD_SHARE_TERMINAL | CMD_STOP_TERMINAL)
 }
 
 /// The menu's items: title and command (0: a separator).
-const MENU: [(&str, i32); 17] = [
+const MENU: [(&str, i32); 19] = [
     ("Share This Document…", CMD_SHARE),
     ("Share Project Folder…", CMD_SHARE_FOLDER),
     ("Share Terminal…", CMD_SHARE_TERMINAL),
@@ -135,26 +129,16 @@ const MENU: [(&str, i32); 17] = [
     ("Channels…", CMD_CHANNELS),
     ("Join or Leave Voice Call", CMD_CALL),
     ("Mute or Unmute Microphone", CMD_MUTE),
+    ("Share Screen…", CMD_SHARE_SCREEN),
+    ("Stop Sharing Screen", CMD_STOP_SCREEN),
     ("", 0),
     ("Leave or End Session", CMD_LEAVE),
 ];
 
-/// Those of the web app: it shares documents only, and has no calls.
-const WEB: [usize; 10] = [0, 3, 5, 6, 7, 8, 9, 10, 11, 16];
-
 /// The items there are here.
 pub fn menu() -> impl Iterator<Item = (&'static str, i32)> {
-    let all = 0..if crate::platform::IS_WEB {
-        0
-    } else {
-        MENU.len()
-    };
-    let web = if crate::platform::IS_WEB {
-        &WEB[..]
-    } else {
-        &[]
-    };
-    all.chain(web.iter().copied()).map(|i| MENU[i])
+    let there = |m: &(&str, i32)| !(crate::platform::IS_WEB && is_desktop(m.1));
+    MENU.into_iter().filter(there)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -164,14 +148,14 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
 }
 
 pub fn enabled(app: &App, id: i32) -> bool {
-    if crate::platform::IS_WEB && (is_sharing(id) || is_calling(id)) {
+    if crate::platform::IS_WEB && is_desktop(id) {
         return false;
     }
     let live = app.collab.session.as_ref();
     let host = live.is_some_and(|s| s.is_host());
     match id {
         CMD_SHARE => live.is_none() || (host && shared_id(app, app.active).is_none()),
-        CMD_SHARE_FOLDER => live.is_none() || (host && !shares_folder(app)),
+        CMD_SHARE_FOLDER => has_folders() && (live.is_none() || (host && !shares_folder(app))),
         CMD_PANEL => {
             live.is_some_and(|s| s.project.is_some())
                 || app.panels.is_open(crate::panels::Panel::SharedProject)
@@ -189,27 +173,32 @@ pub fn enabled(app: &App, id: i32) -> bool {
                 .is_some_and(|id| live.is_some_and(|s| !s.is_quiet(id)))
         }
         CMD_LEAVE => live.is_some(),
-        #[cfg(not(target_arch = "wasm32"))]
         CMD_CALL => call::place(app).is_some(),
-        #[cfg(not(target_arch = "wasm32"))]
         CMD_MUTE => app.collab.calls.is_on(),
+        CMD_SHARE_SCREEN => !shows_screen(app) && call::here(app).is_some(),
+        CMD_STOP_SCREEN => shows_screen(app),
         _ => true,
     }
 }
 
+/// Whether a screen is shown to others from here, on which NotepadEX may be
+/// seen. True since a few frames before the first picture of it is taken.
+pub fn shows_screen(app: &App) -> bool {
+    app.collab.screens.is_on()
+}
+
 /// Whether a folder is shared from here.
 fn shares_folder(app: &App) -> bool {
-    #[cfg(not(target_arch = "wasm32"))]
-    return app
-        .collab
-        .session
-        .as_ref()
-        .is_some_and(|s| s.folder().is_some());
+    let session = app.collab.session.as_ref();
+    session.is_some_and(|s| s.folder().is_some())
+}
+
+/// Whether folders can be shared from here: not every browser opens them.
+fn has_folders() -> bool {
     #[cfg(target_arch = "wasm32")]
-    {
-        let _ = app;
-        false
-    }
+    return crate::platform::web_fs::has_folders();
+    #[cfg(not(target_arch = "wasm32"))]
+    true
 }
 
 /// A shared document in a tab here.
@@ -260,12 +249,10 @@ pub struct Collab {
     loaded: bool,
     /// A folder is to be shared, not the document: this one.
     whole: bool,
-    #[cfg(not(target_arch = "wasm32"))]
     dir: Option<PathBuf>,
-    #[cfg(not(target_arch = "wasm32"))]
     host: folder::Host,
-    #[cfg(not(target_arch = "wasm32"))]
     calls: call::Calls,
+    screens: screen::Screens,
     #[cfg(not(target_arch = "wasm32"))]
     channels: channels::Channels,
     #[cfg(not(target_arch = "wasm32"))]
@@ -400,7 +387,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             CMD_PANEL => "Nobody shares a folder with you",
             CMD_TERMINAL => "Nobody shares a terminal with you",
             CMD_STOP_TERMINAL => "No terminal is shared from here",
-            _ if crate::platform::IS_WEB && is_sharing(id) => "Not in the web app",
+            _ if crate::platform::IS_WEB && is_desktop(id) => "Not in the web app",
+            CMD_SHARE_FOLDER if !has_folders() => "This browser cannot open folders",
             CMD_SHARE_TERMINAL if app.collab.session.is_none() => {
                 "Share a document or a folder first, then the terminal"
             }
@@ -408,7 +396,9 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             CMD_LEAVE => "There is no session",
             CMD_CALL => "Join a session or a channel first, to talk to the others",
             CMD_MUTE => "You are in no voice call",
-            _ if is_calling(id) => "Not in the web app",
+            CMD_SHARE_SCREEN if shows_screen(app) => "Your screen is shown already",
+            CMD_SHARE_SCREEN => "Join a session or a channel first, to show the others a screen",
+            CMD_STOP_SCREEN => "Your screen is not shown",
             _ => "You are in a session already",
         };
         return app.notify(ctx, why);
@@ -446,10 +436,10 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_LEAVE => leave(app, ctx),
         #[cfg(not(target_arch = "wasm32"))]
         CMD_CHANNELS => channels::window(app),
-        #[cfg(not(target_arch = "wasm32"))]
         CMD_CALL => call::toggle(app, ctx),
-        #[cfg(not(target_arch = "wasm32"))]
         CMD_MUTE => call::mute(app),
+        CMD_SHARE_SCREEN => screen::share_here(app, ctx),
+        CMD_STOP_SCREEN => screen::stop(app),
         _ => {}
     }
 }
@@ -481,14 +471,12 @@ fn eol_name(e: Eol) -> &'static str {
 
 /// The folder offered to be shared: the one chosen, else the first of the
 /// workspace.
-#[cfg(not(target_arch = "wasm32"))]
 fn offered(app: &App) -> Option<PathBuf> {
     let chosen = app.collab.dir.clone();
     chosen.or_else(|| app.panels.folders.first().cloned())
 }
 
 /// Chooses the folder to share: one of the workspace, or another.
-#[cfg(not(target_arch = "wasm32"))]
 fn folder_menu(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
     let name = |d: &std::path::Path| match d.file_name() {
         Some(n) => n.to_string_lossy().into_owned(),
@@ -517,18 +505,12 @@ fn folder_menu(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
 
 /// Starts a session with the current document or a folder.
 fn start(app: &mut App, ctx: &egui::Context) {
-    #[cfg(not(target_arch = "wasm32"))]
     let whole = app.collab.whole.then(|| offered(app));
-    #[cfg(not(target_arch = "wasm32"))]
     if whole == Some(None) {
         app.collab.problem = "Choose the folder to share.".into();
         return;
     }
-    #[cfg(not(target_arch = "wasm32"))]
-    let one = whole.is_none();
-    #[cfg(target_arch = "wasm32")]
-    let one = true;
-    if one {
+    if whole.is_none() {
         let index = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
         if unshareable(app, index).is_empty() && guard::ask(app, index, Waiting::Start) {
             return;
@@ -560,14 +542,10 @@ fn start(app: &mut App, ctx: &egui::Context) {
         Ok(s) => {
             c.session = Some(s);
             c.problem.clear();
-            #[cfg(not(target_arch = "wasm32"))]
             let dir = whole.flatten();
-            #[cfg(not(target_arch = "wasm32"))]
             if let Some(dir) = &dir {
                 folder::share(app, ctx, dir);
             }
-            #[cfg(target_arch = "wasm32")]
-            let dir = None::<()>;
             if dir.is_none() {
                 share_tab(app, ctx, app.active);
             }
@@ -599,7 +577,6 @@ fn unshareable(app: &App, index: usize) -> &'static str {
 }
 
 /// The user said whether others may have a file of the folder.
-#[cfg(not(target_arch = "wasm32"))]
 fn folder_allowed(app: &mut App, ctx: &egui::Context, path: std::path::PathBuf, yes: bool) {
     folder::allowed(app, ctx, path, yes);
 }
@@ -689,6 +666,7 @@ fn leave(app: &mut App, ctx: &egui::Context) {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn exit(app: &mut App) {
     call::end(app);
+    screen::stop(app);
     let was_in = channels::leave(app);
     let session = app.collab.session.take();
     if session.is_some() || was_in {
@@ -702,12 +680,10 @@ pub fn exit(app: &mut App) {
 
 /// The session is over: the tabs are ordinary documents again.
 fn over(app: &mut App) {
+    folder::close_behind(app);
+    app.collab.host = Default::default();
     #[cfg(not(target_arch = "wasm32"))]
-    {
-        folder::close_behind(app);
-        app.collab.host = Default::default();
-        terminal::unshare(app);
-    }
+    terminal::unshare(app);
     app.collab.guest = Default::default();
     app.collab.theirs = Default::default();
     app.panels.close(crate::panels::Panel::SharedProject);
@@ -793,8 +769,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         sync(app, ctx);
     }
     panel::send_saves(app, ctx);
-    #[cfg(not(target_arch = "wasm32"))]
-    folder::frame(app);
+    folder::frame(app, ctx);
     if app.collab.session.is_some() {
         cursors(app, ctx);
     }
@@ -802,8 +777,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     {
         terminal::frame(app, ctx);
         channels::frame(app, ctx);
-        call::frame(app, ctx);
     }
+    call::frame(app, ctx);
+    screen::frame(app, ctx);
     guard::window(app, ctx);
     show(app, ctx);
     knocks(app, ctx);
@@ -856,10 +832,7 @@ pub fn save(app: &mut App, index: usize) -> bool {
 
 /// Tab `index` was written to its file.
 pub fn saved(app: &mut App, index: usize) {
-    #[cfg(not(target_arch = "wasm32"))]
     folder::saved(app, index);
-    #[cfg(target_arch = "wasm32")]
-    let _ = (app, index);
 }
 
 fn poll(app: &mut App, ctx: &egui::Context) {
@@ -895,7 +868,10 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                 }
             }
             Event::Waiting => app.notify(ctx, "Waiting for the person who shares to let you in"),
-            Event::Connected => app.notify(ctx, "Connected to the session"),
+            Event::Connected => {
+                screen::again(app, call::Place::Session);
+                app.notify(ctx, "Connected to the session");
+            }
             Event::Lost => {
                 app.collab.guest.lost();
                 app.collab.theirs.lost();
@@ -904,10 +880,11 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                     "Connection lost: go on editing, the changes are exchanged when it is back",
                 );
             }
-            #[cfg(not(target_arch = "wasm32"))]
             Event::Called(who, on) => call::called(app, ctx, call::Place::Session, who, on),
-            #[cfg(target_arch = "wasm32")]
-            Event::Called(..) => {}
+            Event::Screened(who, on) => screen::event(app, ctx, call::Place::Session, who, on),
+            Event::Tiles(who, n, tiles) => {
+                screen::tiles(app, call::Place::Session, who, n, tiles);
+            }
             // of channels
             Event::Posted(_)
             | Event::Marked(..)
@@ -918,10 +895,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
             | Event::Applied(_) => {}
             Event::Project => project_changed(app, ctx),
             Event::Answered(n, answer) => panel::answered(app, ctx, n, answer),
-            #[cfg(not(target_arch = "wasm32"))]
             Event::Asked(who, n, ask) => folder::asked(app, ctx, who, n, ask),
-            #[cfg(target_arch = "wasm32")]
-            Event::Asked(..) => {}
             Event::Renamed(id) => renamed(app, id),
             Event::Terminal => terminal::changed(app, ctx),
             Event::Output(bytes) => terminal::output(app, &bytes),
@@ -1281,14 +1255,18 @@ fn go_to(app: &mut App, id: PersonId) {
 pub fn status_text(app: &App) -> Option<(String, String, i32)> {
     let session = session_status(app);
     #[cfg(not(target_arch = "wasm32"))]
-    let (channel, call) = (channels::status_text(app), call::status_text(app));
+    let channel = channels::status_text(app);
     #[cfg(target_arch = "wasm32")]
-    let (channel, call) = (None::<(String, String)>, None);
+    let channel = None::<(String, String)>;
+    let (call, screen) = (call::status_text(app), screen::status_text(app));
     let command = match &channel {
         Some(_) => CMD_CHANNELS,
         None => CMD_WINDOW,
     };
-    let parts: Vec<(String, String)> = [session, channel, call].into_iter().flatten().collect();
+    let parts: Vec<(String, String)> = [session, channel, call, screen]
+        .into_iter()
+        .flatten()
+        .collect();
     if parts.is_empty() {
         return None;
     }
@@ -1335,13 +1313,9 @@ enum Action {
     Leave,
     Share,
     /// The folder to share.
-    #[cfg(not(target_arch = "wasm32"))]
     Choose(PathBuf),
-    #[cfg(not(target_arch = "wasm32"))]
     Browse,
-    #[cfg(not(target_arch = "wasm32"))]
     ShareFolder,
-    #[cfg(not(target_arch = "wasm32"))]
     StopFolder,
     #[cfg(not(target_arch = "wasm32"))]
     ShareTerminal,
@@ -1368,8 +1342,8 @@ enum Action {
     Remove(PersonId),
     /// Shows the Shared Project panel.
     Panel,
-    #[cfg(not(target_arch = "wasm32"))]
     Call(call::Action),
+    Screen(screen::Action),
 }
 
 fn show(app: &mut App, ctx: &egui::Context) {
@@ -1436,8 +1410,14 @@ fn show(app: &mut App, ctx: &egui::Context) {
             app.collab.problem.clear();
             share_tab(app, ctx, app.active);
         }
-        #[cfg(not(target_arch = "wasm32"))]
         Some(Action::Choose(dir)) => app.collab.dir = Some(dir),
+        #[cfg(target_arch = "wasm32")]
+        Some(Action::Browse) => {
+            crate::platform::pick_folder_then(app, ctx, |app, ctx, dir| {
+                app.collab.dir = Some(dir);
+                ctx.request_repaint();
+            });
+        }
         #[cfg(not(target_arch = "wasm32"))]
         Some(Action::Browse) => {
             let mut dialog = rfd::FileDialog::new().set_title("Folder to Share");
@@ -1448,17 +1428,16 @@ fn show(app: &mut App, ctx: &egui::Context) {
                 app.collab.dir = Some(d);
             }
         }
-        #[cfg(not(target_arch = "wasm32"))]
         Some(Action::ShareFolder) => {
             app.collab.problem.clear();
             if let Some(d) = offered(app) {
                 folder::share(app, ctx, &d);
             }
         }
-        #[cfg(not(target_arch = "wasm32"))]
         Some(Action::StopFolder) => {
             folder::unshare(app);
             // (it would still show the folder)
+            #[cfg(not(target_arch = "wasm32"))]
             if terminal::is_limited(app) {
                 terminal::unshare(app);
                 app.notify(ctx, "The folder and the terminal are no longer shared");
@@ -1489,8 +1468,8 @@ fn show(app: &mut App, ctx: &egui::Context) {
             }
         }
         Some(Action::Panel) => app.panels.show(crate::panels::Panel::SharedProject),
-        #[cfg(not(target_arch = "wasm32"))]
         Some(Action::Call(a)) => call::act(app, ctx, call::Place::Session, a),
+        Some(Action::Screen(a)) => screen::act(app, ctx, call::Place::Session, a),
         Some(Action::GoTo(id)) => go_to(app, id),
         Some(Action::Follow(id)) => {
             app.collab.follow = id;
@@ -1517,10 +1496,9 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
         ui.selectable_value(&mut c.page, Page::Join, "Join");
     });
     ui.separator();
-    #[cfg(not(target_arch = "wasm32"))]
     let mut folder = String::new();
-    #[cfg(not(target_arch = "wasm32"))]
-    if app.collab.page == Page::Share {
+    app.collab.whole &= has_folders();
+    if app.collab.page == Page::Share && has_folders() {
         ui.radio_value(
             &mut app.collab.whole,
             false,
@@ -1535,17 +1513,12 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
             folder = name.unwrap_or_else(|| d.display().to_string());
         }
         if app.collab.whole {
-            ui.add(
-                egui::Label::new(
-                    RichText::new(
-                        "The others can browse, open and search its files. When they can edit, \
-                         they save them here, and make, rename and delete files. Hidden files, files named in .gitignore and \
-                         key files are left out.",
-                    )
-                    .weak(),
-                )
-                .wrap(),
-            );
+            let what = "The others can browse, open and search its files. When they can edit, \
+                        they save them here, and make, rename and delete files. Hidden files, \
+                        files named in .gitignore and key files are left out.";
+            let web = " Keep this page in sight: browsers stop pages that are not.";
+            let web = if crate::platform::IS_WEB { web } else { "" };
+            ui.add(egui::Label::new(RichText::new(format!("{what}{web}")).weak()).wrap());
         }
         ui.add_space(6.0);
     }
@@ -1628,7 +1601,6 @@ fn outside(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                      to this computer; there is no server in between."
             });
             ui.add_space(8.0);
-            #[cfg(not(target_arch = "wasm32"))]
             let doc = if c.whole { folder } else { doc };
             let ready = !doc.is_empty() && !(web && c.relay.trim().is_empty());
             let doc = if !doc.is_empty() { doc } else { "…".into() };
@@ -1943,7 +1915,6 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                     Some(d) => format!("in {}", name_of(d)),
                     None => "elsewhere".into(),
                 });
-                #[cfg(not(target_arch = "wasm32"))]
                 call::badge(app, ui, call::Place::Session, *id, p.call);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if s.is_host() && ui.button("Remove").clicked() {
@@ -1960,20 +1931,22 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                     });
                 });
             });
+            screen::offer(app, ui, call::Place::Session, *id, p.screen, &mut |a| {
+                *action = Some(Action::Screen(a))
+            });
         });
     }
     if s.people.is_empty() {
         ui.weak("Nobody else is here yet.");
     }
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        ui.add_space(4.0);
-        call::bar(app, ui, call::Place::Session, &mut |a| {
-            *action = Some(Action::Call(a))
-        });
-    }
-    #[cfg(not(target_arch = "wasm32"))]
-    if s.is_host() {
+    ui.add_space(4.0);
+    call::bar(app, ui, call::Place::Session, &mut |a| {
+        *action = Some(Action::Call(a))
+    });
+    screen::bar(app, ui, call::Place::Session, &mut |a| {
+        *action = Some(Action::Screen(a))
+    });
+    if s.is_host() && has_folders() {
         ui.separator();
         ui.label(RichText::new("Project folder").strong());
         ui.horizontal(|ui| match s.folder() {
@@ -2143,6 +2116,12 @@ pub fn test_types(app: &mut App) -> bool {
     types && app.collab.theirs.open
 }
 
+/// For the interface tests: whether the screen of somebody is seen here.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub fn test_sees(app: &mut App) -> bool {
+    app.collab.screens.has_picture()
+}
+
 /// For the interface tests: joins with an invitation.
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub fn test_join(app: &mut App, ctx: &egui::Context, invitation: &str) {
@@ -2158,35 +2137,23 @@ mod tests {
 
     #[test]
     fn commands_are_in_the_menu_and_the_palette() {
-        for id in CMD_SHARE..=CMD_MUTE {
+        for id in CMD_SHARE..=CMD_STOP_SCREEN {
             assert!(handles(id) && MENU.iter().any(|m| m.1 == id));
             assert!(palette_entries().any(|e| e.1 == id));
         }
     }
 
     #[test]
-    fn the_web_app_shares_documents_only() {
-        let web: Vec<i32> = WEB.iter().map(|&i| MENU[i].1).collect();
+    fn the_web_app_has_all_but_terminals_and_channels() {
+        let missing: Vec<&str> = MENU
+            .iter()
+            .filter(|m| is_desktop(m.1))
+            .map(|m| m.0)
+            .collect();
         assert_eq!(
-            web,
-            [
-                CMD_SHARE,
-                CMD_STOP_SHARING,
-                CMD_COPY_INVITE,
-                0,
-                CMD_JOIN,
-                CMD_WINDOW,
-                CMD_PANEL,
-                CMD_TERMINAL,
-                0,
-                CMD_LEAVE
-            ]
+            missing,
+            ["Share Terminal…", "Stop Sharing Terminal", "Channels…"]
         );
-        // everything else is what the web app says it does not have
-        for (i, (title, id)) in MENU.iter().enumerate() {
-            let missing = !WEB.contains(&i) && *id != 0;
-            assert_eq!(is_sharing(*id) || is_calling(*id), missing, "{title}");
-        }
     }
 
     #[test]

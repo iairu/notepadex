@@ -26,13 +26,25 @@ const REST_MINUTES: f64 = 30.0;
 /// extension is asked for its command line, initialization options and
 /// workspace configuration (zedex's `language_server_command` and
 /// friends). Called on a background thread: it may download the server.
+#[cfg(not(target_arch = "wasm32"))]
 pub trait ExtensionLauncher: Send + Sync {
     fn launch(&self, server: &str, language: &str, root: &Path) -> Result<ExtensionLaunch, String>;
 }
 
+/// The same in the web app, which has no threads: `done` gets the answer.
+#[cfg(target_arch = "wasm32")]
+pub trait ExtensionLauncher: Send + Sync {
+    fn launch(&self, server: &str, language: &str, root: &Path, done: Launched);
+}
+
+#[cfg(target_arch = "wasm32")]
+pub type Launched = Box<dyn FnOnce(Result<ExtensionLaunch, String>)>;
+
 /// What the extension answered.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ExtensionLaunch {
+    /// The web app runs only what Node.js can run, with the files of
+    /// extension `program`.
     pub program: PathBuf,
     pub args: Vec<String>,
     pub env: Vec<(String, String)>,
@@ -125,6 +137,10 @@ pub struct Config {
     /// Programs of built-in servers that did not start: the next one that
     /// is found is used instead.
     pub broken: HashSet<PathBuf>,
+    /// The servers of extensions that the web app cannot run: the built-in
+    /// engine serves their languages.
+    #[cfg(target_arch = "wasm32")]
+    pub not_here: HashSet<String>,
 }
 
 /// A server ready to start for one language.
@@ -160,6 +176,13 @@ pub enum Launch {
     BuiltIn,
     /// A web worker of the web app: its script ([`servers::WEB_WORKERS`]).
     Worker(&'static str),
+    /// A program of npm that an extension of the web app installed: the
+    /// extension, and the program's file and arguments.
+    #[cfg(target_arch = "wasm32")]
+    Sandboxed {
+        extension: String,
+        args: Vec<String>,
+    },
 }
 
 fn strings(v: &Value) -> Option<Vec<String>> {
@@ -270,11 +293,37 @@ impl Config {
             }
         }
         ids.retain(|id| self.servers.get(id).and_then(|s| s.enabled) != Some(false));
-        // a browser starts no programs
-        if cfg!(target_arch = "wasm32") {
-            ids.retain(|id| id == crate::builtin::ID || servers::web_worker(id).is_some());
+        // a browser starts no programs; its own servers come before those of
+        // extensions, which are downloaded
+        #[cfg(target_arch = "wasm32")]
+        {
+            let worker = |id: &String| servers::web_worker(id).is_some();
+            ids.retain(|id| id == crate::builtin::ID || worker(id) || self.runs_here(id));
+            // one that was made for the language goes before `nex-code`, which
+            // knows names only, and shows the mistakes in the syntax itself
+            let extension = |id: &String| self.runs_here(id);
+            if ids.iter().any(|id| extension(id) && !self.is_addon(id)) {
+                ids.retain(|id| id != "nex-syntax");
+            }
+            // (the user's own order stays)
+            if !self.languages.contains_key(language) {
+                ids.sort_by_key(|id| match id.as_str() {
+                    crate::builtin::ID => 3,
+                    "nex-code" => 2,
+                    _ if extension(id) => 1,
+                    _ => 0,
+                });
+            }
         }
         ids
+    }
+
+    /// Whether the web app may be able to run server `id` of an extension.
+    #[cfg(target_arch = "wasm32")]
+    fn runs_here(&self, id: &str) -> bool {
+        self.launcher.is_some()
+            && !self.not_here.contains(id)
+            && (self.servers.get(id)).is_some_and(|s| s.extension && s.command.is_none())
     }
 
     /// The first server for `language` that can be started.
@@ -429,7 +478,10 @@ impl Config {
         let mut env = user.map(|u| u.env.clone()).unwrap_or_default();
         let launch = match (spec, user.and_then(|u| u.command.clone())) {
             _ if cfg!(target_arch = "wasm32") && id == crate::builtin::ID => Launch::BuiltIn,
-            _ if cfg!(target_arch = "wasm32") => Launch::Worker(servers::web_worker(id)?),
+            #[cfg(target_arch = "wasm32")]
+            _ if !from_extension || servers::web_worker(id).is_some() => {
+                Launch::Worker(servers::web_worker(id)?)
+            }
             _ if from_extension => Launch::Extension {
                 language: user
                     .and_then(|u| u.languages.first().cloned())
