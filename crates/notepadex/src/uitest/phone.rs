@@ -189,7 +189,7 @@ fn zoomed_in() {
         for _ in 0..20 {
             ui.h.step();
         }
-        assert!(before > 100.0 && before < 260.0, "{before} wide");
+        assert!(before > 100.0 && before < 200.0, "{before} wide");
         assert_eq!(wide(&ui), before);
         ui.shot("zoomed-in");
     });

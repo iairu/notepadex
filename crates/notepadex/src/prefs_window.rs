@@ -117,7 +117,7 @@ pub fn show_page(ctx: &egui::Context) {
 
 /// The window's width where it is [`narrow`].
 fn narrow_width(ctx: &egui::Context) -> f32 {
-    (ctx.content_rect().width() - 12.0).clamp(200.0, 640.0)
+    (ctx.content_rect().width() - 12.0).clamp(160.0, 640.0)
 }
 
 /// The width of a page in dialog units, where it is less than the
@@ -426,9 +426,11 @@ pub fn show(
         );
         ui.painter()
             .hline(footer.x_range(), footer.top(), Stroke::new(1.0, border));
+        // (outside the window they would make it wider, each frame)
+        let button_w = ((footer.width() - 2.0 * pad - 8.0) / 2.0).min(96.0);
         let close = Rect::from_min_size(
-            pos2(footer.right() - pad - 96.0, footer.center().y - 13.0),
-            vec2(96.0, 26.0),
+            pos2(footer.right() - pad - button_w, footer.center().y - 13.0),
+            vec2(button_w, 26.0),
         );
         let id = crate::resources::dialog("IDD_PREFERENCE_BOX")
             .control("IDC_BUTTON_CLOSE")
@@ -473,8 +475,8 @@ pub fn show(
             }
         }
         let setup = Rect::from_min_size(
-            pos2(close.left() - 104.0, close.top()),
-            vec2(96.0, close.height()),
+            pos2(close.left() - button_w - 8.0, close.top()),
+            vec2(button_w, close.height()),
         );
         let resp = ui
             .put(

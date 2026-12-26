@@ -26,7 +26,7 @@ pub fn width(ctx: &Context, wanted: f32) -> f32 {
     if crate::os_window::native(ctx) && ctx.viewport_id() != egui::ViewportId::ROOT {
         return wanted;
     }
-    wanted.min((ctx.content_rect().width() - BESIDE_CONTENTS).max(200.0))
+    wanted.min((ctx.content_rect().width() - BESIDE_CONTENTS).max(140.0))
 }
 
 /// Whether the program is on a screen as narrow as a phone's, and dialogs
@@ -114,7 +114,7 @@ pub fn size(ctx: &Context, wanted: impl Into<Vec2>) -> Vec2 {
 /// it is too wide for the main window as it is.
 pub fn dialog_width(ctx: &Context, dlg: &Dialog) -> Option<i32> {
     let room = ctx.content_rect().width() - BESIDE;
-    (crate::dialog::size_px(dlg).x > room).then(|| (room.max(200.0) / DLU_X) as i32)
+    (crate::dialog::size_px(dlg).x > room).then(|| (room.max(160.0) / DLU_X) as i32)
 }
 
 /// The space at the edges of a dialog, and between two controls.
