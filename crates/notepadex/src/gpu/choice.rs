@@ -10,7 +10,8 @@
 //! 2. While it starts, and until it was kept, a locked file in `<config
 //!    dir>/drawing` says so. One that nobody holds any more is a start that
 //!    crashed, or was ended because it hung: the next one takes Automatic,
-//!    and the choice cannot be made again until the driver is another one.
+//!    and the choice cannot be made again until the driver is another one
+//!    (or, if it was kept once, until it passed its test again).
 //! 3. A window that never comes is ended by [`watch`], with the same result.
 //! 4. Another driver, card or NotepadEX: the test is run once more, before
 //!    the window is made.
@@ -100,6 +101,16 @@ impl Stored {
         self.kept.retain(|k| k != id);
         if self.choice.as_deref() == Some(id) {
             self.choice = None;
+        }
+    }
+
+    /// A start with `id` did not go well. One that has worked before may
+    /// have ended with the computer: it is only tested again.
+    fn did_not_start(&mut self, id: &str) {
+        let worked = self.kept.iter().any(|k| k == id);
+        self.failed(id, "NotepadEX did not start properly with it");
+        if worked {
+            self.tests.remove(id);
         }
     }
 }
@@ -239,7 +250,7 @@ pub fn take_failed() -> bool {
     let cards = cards::list();
     change(&cards, |s| {
         for id in &failed {
-            s.failed(id, "NotepadEX did not start properly with it");
+            s.did_not_start(id);
             s.note = format!(
                 "NotepadEX did not start properly with {}, so it chooses by itself again how to draw.",
                 name(id, &cards)
@@ -513,6 +524,12 @@ mod tests {
         assert!(s.tests["software"].ok);
         s.fit("driver 1");
         assert_eq!(s.tests.len(), 2);
+        // the first start with it, and one after it was kept
+        s.did_not_start("software");
+        assert!(s.tests["software"].last);
+        s.kept = vec!["software".into()];
+        s.did_not_start("software");
+        assert!(!s.tests.contains_key("software") && s.kept.is_empty());
         s.fit("driver 2");
         assert!(s.tests.is_empty());
 

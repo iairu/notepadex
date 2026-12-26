@@ -8,6 +8,8 @@ const SPAN: f64 = 1.0;
 /// Numbers that change more often cannot be read.
 const STILL: f64 = 0.4;
 
+const WAIT: &str = "measuring...";
+
 #[derive(Default)]
 struct Meter {
     /// When each frame began, and the seconds the one before it took.
@@ -74,10 +76,10 @@ impl Meter {
     fn say(&self) -> String {
         let n = self.frames.len();
         let (Some(first), Some(last)) = (self.frames.front(), self.frames.back()) else {
-            return String::new();
+            return WAIT.into();
         };
         if n < 3 {
-            return String::new();
+            return WAIT.into();
         }
         let mean = self.frames.iter().map(|(_, s)| s).sum::<f32>() / n as f32;
         let span = last.0 - first.0;
@@ -97,7 +99,7 @@ mod tests {
     #[test]
     fn counts_the_frames_of_the_last_second() {
         let mut m = Meter::default();
-        assert_eq!(m.say(), "");
+        assert_eq!(m.say(), WAIT);
         for n in 0..300 {
             m.add(f64::from(n) / 60.0, 0.0023);
         }

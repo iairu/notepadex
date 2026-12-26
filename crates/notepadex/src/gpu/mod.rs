@@ -90,7 +90,10 @@ pub fn panel(st: &mut State, ui: &mut Ui, place: Place) {
     let automatic = match (crate::platform::IS_WEB, st.offers.is_empty()) {
         (true, _) => "the browser draws with WebGL".to_owned(),
         (_, true) => "OpenGL, on the graphics card the system chooses".to_owned(),
-        _ => "what starts fastest and works".to_owned(),
+        _ => match st.current_way() {
+            Some(way) if now.is_none() => format!("recommended: now {way}"),
+            _ => "recommended".to_owned(),
+        },
     };
     let mut pick = None;
     let live = meter::text(ui.ctx());
@@ -161,7 +164,7 @@ pub fn panel(st: &mut State, ui: &mut Ui, place: Place) {
     } else if changes {
         "NotepadEX starts again to use it, and asks whether to keep it. Without an answer it goes back by itself."
     } else {
-        "Only what draws rightly on this computer can be chosen."
+        "Only what draws correctly on this computer can be chosen. The one in use shows all the work of a frame, the others only the drawing in their test."
     };
     ui.label(egui::RichText::new(hint).font(font(0.95)).color(muted(ui)));
     // (in the setup it may be scrolled out of sight)
@@ -238,7 +241,7 @@ fn row(
     );
     let clicked = resp.clicked();
     if let Some(Status::Bad(why)) = status {
-        resp.on_hover_text(format!("{name_}: {why}.", name_ = what));
+        resp.on_hover_text(format!("{what}: {why}."));
     }
     clicked
 }
@@ -283,6 +286,10 @@ mod web {
 
         pub(super) fn idle(&self) -> bool {
             false
+        }
+
+        pub(super) fn current_way(&self) -> Option<String> {
+            None
         }
     }
 }
@@ -342,6 +349,10 @@ mod desktop {
 
         pub(super) fn idle(&self) -> bool {
             self.desktop.tests.is_none()
+        }
+
+        pub(super) fn current_way(&self) -> Option<String> {
+            crate::graphics::known()
         }
 
         pub(super) fn status(&self, id: &str) -> Status {
@@ -594,6 +605,7 @@ mod desktop {
         pub fn pretend(&mut self, cards: Vec<cards::Card>, tests: Vec<(&str, choice::Test)>) {
             let d = &mut self.desktop;
             d.known = true;
+            self.was_shown = false;
             self.offers = cards::offers(&cards);
             d.cards = cards;
             choice::pretend(&d.cards, tests);

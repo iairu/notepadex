@@ -223,7 +223,7 @@ fn choices(ui: &mut Ui, st: &mut State, now: Hotkeys, preset: Preset, gpu: &mut 
     ui.add_space(22.0);
     text(ui, "Make yourself at home", 1.75, strong, 4.0);
     let intro = "Coming from another editor? Keep what your fingers and eyes know. \
-                 You can change both at any time with Settings > Setup.";
+                 You can change all of it at any time with Settings > Setup.";
     text(ui, intro, 1.05, soft, 18.0);
 
     text(ui, "Hotkeys", 1.3, strong, 3.0);

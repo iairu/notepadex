@@ -130,10 +130,15 @@ fn directx(options: &mut NativeOptions, software: bool, card: Option<(u32, u32)>
 
 /// What the window is drawn with (Debug Info).
 pub fn used() -> String {
-    let way = USED.get().map_or("not known", |w| w.name());
+    known().unwrap_or_else(|| "not known".into())
+}
+
+/// The same, once there is a window.
+pub fn known() -> Option<String> {
+    let way = USED.get()?.name();
     match RENDERER.get().map(String::as_str) {
-        None | Some("") => way.to_owned(),
-        Some(card) => format!("{way}, {card}"),
+        None | Some("") => Some(way.to_owned()),
+        Some(card) => Some(format!("{way}, {card}")),
     }
 }
 

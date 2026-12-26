@@ -720,6 +720,42 @@ def ask_to_save(app: App, last: Path) -> None:
     check(box.gone(), "it asks once")
 
 
+def graphics(app: App) -> None:
+    """Preferences > Graphics: what can be chosen is tested in a process of
+    its own, and a start with a choice that nobody keeps goes back."""
+    print("== choosing how it draws ==")
+    ways = ["opengl", "directx", "software"] if WINDOWS else ["software"]
+    works = {}
+    for way in ways:
+        command = [str(app.system.exe), "--test-graphics", way]
+        env = os.environ | app.system.env
+        if not WINDOWS:
+            env["LIBGL_ALWAYS_SOFTWARE"] = "1"
+        done = subprocess.run(
+            command, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60
+        )
+        found = re.search(r"^notepadex-graphics (.*)$", done.stdout, re.MULTILINE)
+        print(f"{way}: {found[1] if found else done}")
+        works[way] = found and not json.loads(found[1])["why"]
+    # Windows and Mesa calculate it on the processor: that works everywhere
+    check(works["software"], "it draws rightly without a graphics card")
+
+    stored = app.system.settings / "graphics.json"
+    stored.write_text('{"choice": "software"}')
+    app.start()
+    now = json.loads(stored.read_text())
+    check(now["choice"] == "software" and now["tests"]["software"]["ok"], "it starts with a choice that works")
+    wait_for("nobody keeps it, and it ends", 90, lambda: not app.running())
+    wait_for("it starts again by itself", 60, app.answers)
+    now = json.loads(stored.read_text())
+    check(now["choice"] is None, "it draws as before again")
+    try:
+        app.tool("run_command", command="IDM_FILE_EXIT")
+    except NO_ANSWER:
+        pass
+    wait_for("it quits", 60, lambda: not processes(app))
+
+
 def picture(app: App, tmp: Path) -> None:
     """What the program draws, as it says itself (Windows and macOS keep other
     programs from looking). A window of one colour makes a tiny picture."""
@@ -795,7 +831,7 @@ def main() -> None:
     parser.add_argument("--new", type=Path, required=True, help="the package to try")
     parser.add_argument("--dmg", type=Path, help="macOS: the .dmg to try")
     parser.add_argument("--version", help="of the new package (otherwise Cargo.toml's)")
-    parser.add_argument("--limit", type=float, default=660, help="seconds it may take")
+    parser.add_argument("--limit", type=float, default=780, help="seconds it may take")
     parser.add_argument("--out", type=Path, default=ROOT / "dist" / "real-app")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
@@ -829,6 +865,8 @@ def main() -> None:
                 verify = ["codesign", "--verify", "--deep", "--strict", str(system.folder)]
                 check(subprocess.run(verify).returncode == 0, "its signature is whole")
             picture(app, tmp)
+            if not MAC:
+                graphics(app)
             system.remove(args.new)
         except (Failed, OSError, subprocess.SubprocessError) as e:
             print(f"::error::The real app: {e}" if ON_GITHUB else f"FAILED: {e}")

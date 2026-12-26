@@ -8,7 +8,7 @@ use super::choice::Test;
 use crate::raster::{self, Image, Textures};
 use eframe::glow::{self, HasContext as _};
 use egui::{pos2, vec2, Color32, Rect};
-use std::io::Read as _;
+use std::io::{BufRead as _, BufReader};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -59,12 +59,22 @@ pub fn test(id: &str, cards: &[Card], patience: Duration) -> Test {
     };
     let began = Instant::now();
     let output = child.stdout.take();
-    let reader = std::thread::spawn(move || {
-        let mut text = Vec::new();
-        if let Some(mut output) = output {
-            let _ = output.read_to_end(&mut text);
+    // line by line: something the driver started may keep the output open
+    let (tell, told) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        for line in output
+            .into_iter()
+            .flat_map(|o| BufReader::new(o).split(b'\n'))
+        {
+            let Ok(line) = line else {
+                return;
+            };
+            let line = String::from_utf8_lossy(&line).into_owned();
+            let last = line.starts_with(ANSWER);
+            if tell.send(line).is_err() || last {
+                return;
+            }
         }
-        String::from_utf8_lossy(&text).into_owned()
     });
     let hung = loop {
         match child.try_wait() {
@@ -76,10 +86,13 @@ pub fn test(id: &str, cards: &[Card], patience: Duration) -> Test {
     if hung {
         let _ = child.kill();
         let _ = child.wait();
-        // (what it started may hold the output: nobody waits for that)
         return failed("the driver does not answer");
     }
-    let text = reader.join().unwrap_or_default();
+    let mut text = String::new();
+    while let Ok(line) = told.recv_timeout(Duration::from_secs(1)) {
+        text += &line;
+        text.push('\n');
+    }
     judge(id, cards, &text)
 }
 
@@ -331,7 +344,6 @@ fn differs(right: &Image, drawn: &Image) -> Option<String> {
     let all = right.px.len().max(1);
     let share = wrong as f32 / all as f32;
     let mean = sum as f32 / all as f32;
-    eprintln!("TEMP share {share} mean {mean}");
     (share > 0.004 || mean > 2.0)
         .then(|| format!("it draws wrongly ({:.1}% of the picture)", share * 100.0))
 }
