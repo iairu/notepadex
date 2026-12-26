@@ -18,6 +18,8 @@ pub use scripted::{FileDialog, MessageDialog};
 
 #[cfg(windows)]
 pub mod question;
+#[cfg(windows)]
+pub mod working;
 
 #[cfg(not(target_arch = "wasm32"))]
 static ON_WAIT: std::sync::OnceLock<fn(bool)> = std::sync::OnceLock::new();
