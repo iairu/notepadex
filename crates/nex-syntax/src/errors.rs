@@ -101,7 +101,7 @@ pub fn errors(tree: &Tree, text: &str) -> Vec<SyntaxError> {
 }
 
 /// The bracket that closes `open`.
-fn closing(open: &str) -> Option<&'static str> {
+pub(crate) fn closing(open: &str) -> Option<&'static str> {
     Some(match open {
         "(" | "$(" | "@(" | "<(" | "#(" => ")",
         "[" | "#[" | "?[" => "]",
@@ -114,7 +114,7 @@ fn closing(open: &str) -> Option<&'static str> {
     })
 }
 
-fn is_closing(kind: &str) -> bool {
+pub(crate) fn is_closing(kind: &str) -> bool {
     matches!(kind, ")" | "]" | "}" | "]]" | "))" | "|}" | "|]")
 }
 

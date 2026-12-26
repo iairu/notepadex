@@ -79,6 +79,40 @@ impl Errors {
     ) -> (Arc<Vec<Squiggle>>, Option<f64>) {
         #[cfg(not(target_arch = "wasm32"))]
         self.receive(doc);
+        self.update_with(doc, now, |errors| {
+            syntax.poll();
+            // it repaints when the tree is there
+            if !syntax.pending() {
+                errors.look(syntax, doc);
+            }
+        })
+    }
+
+    /// [`update`](Self::update) for a large document without a tree of all
+    /// of it: `sections` finds them.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn update_in_parts(
+        &mut self,
+        sections: &mut crate::syntax_sections::Sections,
+        syntax: &DocSyntax,
+        doc: &Document,
+        now: f64,
+    ) -> (Arc<Vec<Squiggle>>, Option<f64>) {
+        self.making = None;
+        self.update_with(doc, now, |errors| match sections.scan() {
+            Some(scan) if sections.current() => errors.set(scan.errors.to_vec(), doc),
+            _ => sections.begin(syntax, doc),
+        })
+    }
+
+    /// Moves the mistakes along with the text, and has `look` look for them
+    /// again when it is time.
+    fn update_with(
+        &mut self,
+        doc: &Document,
+        now: f64,
+        look: impl FnOnce(&mut Errors),
+    ) -> (Arc<Vec<Squiggle>>, Option<f64>) {
         if !self.at.as_ref().is_some_and(|at| doc.is_state(at)) {
             match self.at.as_ref().and_then(|at| doc.change_since(at)) {
                 Some(c) => {
@@ -101,11 +135,7 @@ impl Errors {
         if self.of.is_some() && left > 0.0 {
             return (self.marks.clone(), Some(left));
         }
-        syntax.poll();
-        // it repaints when the tree is there
-        if !syntax.pending() {
-            self.look(syntax, doc);
-        }
+        look(self);
         (self.marks.clone(), None)
     }
 
@@ -237,10 +267,21 @@ pub fn prepare(
     if let Some(left) = again {
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(left + 0.01));
     }
+    let notebook = (!all.is_empty())
+        .then(|| crate::repl::fields::known(app, doc_index))
+        .flatten();
     let doc = &app.tabs[doc_index].doc;
     // (the errors of tasks are in the view that is drawn)
     let server = app.tabs[doc_index].view.lsp.squiggles.iter();
     let reported = server.chain(app.tabs[index].view.lsp.build.shown());
-    let hidden = known(&all, reported, doc);
+    let mut hidden = known(&all, reported, doc);
+    if let Some(n) = notebook {
+        // `%matplotlib inline` is right in a notebook
+        let last = doc.len_chars();
+        let magic = |i: &usize| n.is_magic(doc.line_of(all[*i].start.min(last)));
+        hidden.extend((0..all.len()).filter(magic));
+        hidden.sort_unstable();
+        hidden.dedup();
+    }
     app.tabs[index].view.lsp.syntax = crate::lsp_ui::SyntaxMarks { all, hidden };
 }

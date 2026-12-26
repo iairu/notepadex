@@ -5573,6 +5573,7 @@ impl App {
             let doc_index = crate::views::document_index(self, index);
             let language = crate::lsp::language_of(self, doc_index);
             crate::spell::prepare(self, index, doc_index, language, large.is_some());
+            crate::repl::fields::prepare(self, index, doc_index);
             crate::grammar::prepare(self, ui.ctx(), index, doc_index, language, large.is_some());
             // the errors of the tasks run
             #[cfg(not(target_arch = "wasm32"))]

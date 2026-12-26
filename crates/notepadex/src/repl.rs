@@ -11,8 +11,9 @@
 //!   to over ZeroMQ, or without Jupyter a built-in Python or Node.js REPL
 //!   (crate `nex-kernel`). Run > Select Kernel… picks another; each
 //!   document has a kernel of its own.
-//! * Jupyter notebooks (`.ipynb`) open as such a script of cells, with
-//!   their outputs under the cells, and are saved as notebooks again
+//! * Jupyter notebooks (`.ipynb`) open as such a script of cells, each cell
+//!   in a box with a button that runs it ([`fields`]), with their outputs
+//!   under the cells, and are saved as notebooks again
 //!   with the outputs of the cells run since.
 //! * Tables, formatted text and formulas show as such under the cell
 //!   ([`blocks`]), and the widgets of ipywidgets can be used there
@@ -44,6 +45,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 mod blocks;
+pub mod fields;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod servers;
 mod widgets;
@@ -452,7 +454,11 @@ fn is_notebook(path: &Path) -> bool {
 /// A notebook's file as a document of cells, its outputs under them.
 pub fn notebook_document(bytes: &[u8], path: &Path) -> Result<Document, String> {
     let nb = Notebook::parse(bytes)?;
-    let text = nb.to_percent();
+    let mut text = nb.to_percent();
+    if text.is_empty() {
+        // a cell to start in
+        text = format!("{} %%\n", nb.comment());
+    }
     let mut doc = Document::from_text(&text);
     doc.path = Some(path.to_path_buf());
     let mut store = Store {
@@ -526,7 +532,7 @@ pub fn intercept_bytes(app: &mut App, name: &str, bytes: &[u8]) -> bool {
     true
 }
 
-fn notebook_of(doc: &Document) -> Option<&NotebookFile> {
+pub fn notebook_of(doc: &Document) -> Option<&NotebookFile> {
     doc.format.as_ref()?.as_any().downcast_ref::<NotebookFile>()
 }
 
@@ -538,6 +544,8 @@ pub struct Repl {
     /// Outputs of documents that are not notebooks (a notebook keeps its
     /// own, to save them).
     stores: HashMap<u64, Shared>,
+    /// The cells of the notebooks shown.
+    known: HashMap<u64, Arc<fields::Known>>,
     /// The formatted text of outputs.
     markdown: egui_commonmark::CommonMarkCache,
     #[cfg(not(target_arch = "wasm32"))]
@@ -821,11 +829,12 @@ pub fn decorate(app: &App, index: usize, decor: &mut PluginDecor) {
 /// Over the text of tab `index`, once it is drawn: the tables, widgets and
 /// input fields of the outputs, on the places the editor kept for them.
 pub fn overlay(app: &mut App, ui: &mut egui::Ui, index: usize) {
+    let di = crate::views::document_index(app, index);
+    fields::overlay(app, ui, index, di);
     let spots = std::mem::take(&mut app.tabs[index].view.note_spots);
     if spots.is_empty() {
         return;
     }
-    let di = crate::views::document_index(app, index);
     let Some(shared) = store_of(app, di) else {
         return;
     };
@@ -1083,18 +1092,7 @@ fn jobs_here(doc: &Document) -> (Vec<Job>, Option<usize>) {
             .iter()
             .find(|c| c.start >= cell.end)
             .map(|c| doc.line_start(c.body.min(doc.len_lines().saturating_sub(1))));
-        let code = cell.source(&lines);
-        if cell.kind != CellKind::Code || code.trim().is_empty() {
-            return (Vec::new(), next);
-        }
-        return (
-            vec![Job {
-                code,
-                line: cell.last_line(&lines),
-                replaces: (cell.start, cell.end),
-            }],
-            next,
-        );
+        return (job_of(cell, &lines).into_iter().collect(), next);
     }
     // a script without cells runs line by line
     let next = (caret_line + 1 < doc.len_lines()).then(|| doc.line_start(caret_line + 1));
@@ -1115,22 +1113,28 @@ fn jobs_here(doc: &Document) -> (Vec<Job>, Option<usize>) {
     )
 }
 
+/// What runs `cell`; None: it has no code.
+fn job_of(cell: &cells::Cell, lines: &[&str]) -> Option<Job> {
+    let code = cell.source(lines);
+    (cell.kind == CellKind::Code && !code.trim().is_empty()).then(|| Job {
+        code,
+        line: cell.last_line(lines),
+        replaces: (cell.start, cell.end),
+    })
+}
+
+fn jobs_of(doc: &Document, cell: &cells::Cell) -> Vec<Job> {
+    let text = doc.text();
+    let lines: Vec<&str> = text.split('\n').collect();
+    job_of(cell, &lines).into_iter().collect()
+}
+
 /// Every code cell of the document (the whole of a script without cells).
 fn jobs_all(doc: &Document) -> Vec<Job> {
     let text = doc.text();
     let lines: Vec<&str> = text.split('\n').collect();
-    cells::split_lines(&lines)
-        .iter()
-        .filter(|c| c.kind == CellKind::Code)
-        .filter_map(|c| {
-            let code = c.source(&lines);
-            (!code.trim().is_empty()).then(|| Job {
-                code,
-                line: c.last_line(&lines),
-                replaces: (c.start, c.end),
-            })
-        })
-        .collect()
+    let found = cells::split_lines(&lines);
+    found.iter().filter_map(|c| job_of(c, &lines)).collect()
 }
 
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
@@ -1307,6 +1311,7 @@ fn open_pictures(app: &mut App, di: usize) {
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     let ids: std::collections::HashSet<u64> = app.tabs.iter().map(|t| t.id).collect();
     app.repl.stores.retain(|id, _| ids.contains(id));
+    app.repl.known.retain(|id, _| ids.contains(id));
     // a notebook is shown in its language (Python...), not as JSON
     for i in 0..app.tabs.len() {
         let id = app.tabs[i].id;
@@ -1739,7 +1744,7 @@ mod desktop {
         }
     }
 
-    fn execute(app: &mut App, ctx: &egui::Context, di: usize, jobs: Vec<Job>) {
+    pub fn execute(app: &mut App, ctx: &egui::Context, di: usize, jobs: Vec<Job>) {
         if jobs.is_empty() || !ensure(app, ctx, di) {
             return;
         }

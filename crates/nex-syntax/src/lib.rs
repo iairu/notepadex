@@ -29,6 +29,7 @@ pub mod outline;
 mod packed;
 pub mod registry;
 pub mod runnables;
+pub mod sections;
 pub mod structural;
 pub mod syntax;
 pub mod testcases;

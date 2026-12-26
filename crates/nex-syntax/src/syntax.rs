@@ -423,6 +423,24 @@ impl DocSyntax {
         done
     }
 
+    /// Has `make` done in the background, with the language of the text. It
+    /// repaints when that is there.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn behind<T: Send + 'static>(
+        &self,
+        make: impl FnOnce(&HighlightConfig) -> T + Send + 'static,
+    ) -> std::sync::mpsc::Receiver<T> {
+        let (send, done) = std::sync::mpsc::channel();
+        let (config, wake) = (self.config.clone(), self.wake.clone());
+        std::thread::spawn(move || {
+            let _ = send.send(make(&config));
+            if let Some(wake) = wake {
+                wake();
+            }
+        });
+        done
+    }
+
     /// How many bytes of the text are in errors: what the grammar could not
     /// make sense of.
     pub fn error_bytes(&self) -> usize {
