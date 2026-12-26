@@ -9,12 +9,14 @@
 pub mod age;
 mod asleep;
 pub mod container;
+pub mod deceptive;
 mod document;
 pub mod editorconfig;
 pub mod emoji;
 mod encoding;
 pub mod fs;
 pub mod huge;
+pub mod jsonc;
 pub mod lang;
 pub mod leaks;
 pub mod master;

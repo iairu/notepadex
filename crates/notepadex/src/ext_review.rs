@@ -134,7 +134,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let mut open = true;
     let mut go = false;
     let mut cancel = false;
-    let everything = allowed_everything(review.id());
+    let everything = crate::ext_permissions::allows_everything(review.id());
     crate::os_window::simple(ctx, "extension-review", &title, 640.0, &mut open, |ui| {
         ui.label(match &from {
             Some(from) => format!("v{from} is installed. This is what v{to} changes:"),
@@ -225,16 +225,6 @@ fn files(ui: &mut Ui, changes: &Changes, diffs: &mut HashMap<usize, (Vec<DiffLin
             n => format!("{n} files stay as they are."),
         });
     }
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-fn allowed_everything(id: &str) -> bool {
-    crate::ext_permissions::allows_everything(id)
-}
-
-#[cfg(target_arch = "wasm32")]
-fn allowed_everything(_id: &str) -> bool {
-    false
 }
 
 fn answer(app: &mut App, ctx: &egui::Context, review: Review) {

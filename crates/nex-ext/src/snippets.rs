@@ -6,11 +6,10 @@
 //! ```
 //!
 //! The file's name says the language (`snippets/rust.json`); a file named
-//! `snippets.json` is for every language.
+//! `snippets.json` is for every language. As in zedex, comments and trailing
+//! commas are allowed, and a snippet without a prefix is inserted by its name.
 
-use serde::Deserialize;
-use serde_json::Value;
-use std::collections::BTreeMap;
+use serde_json::{Map, Value};
 use std::path::Path;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,15 +24,6 @@ pub struct Snippet {
     pub language: Option<String>,
 }
 
-#[derive(Deserialize)]
-struct Raw {
-    #[serde(default)]
-    prefix: Value,
-    #[serde(default)]
-    body: Value,
-    description: Option<String>,
-}
-
 fn strings(v: &Value) -> Vec<String> {
     match v {
         Value::String(s) => vec![s.clone()],
@@ -46,9 +36,12 @@ fn strings(v: &Value) -> Vec<String> {
     }
 }
 
-/// Reads a snippet file's text; `file` decides the language.
+/// Reads a snippet file's text; `file` decides the language. What is not a
+/// snippet with a text is left out: it does not spoil the others.
 pub fn parse(text: &str, file: &Path) -> Result<Vec<Snippet>, String> {
-    let raw: BTreeMap<String, Raw> = serde_json::from_str(text).map_err(|e| e.to_string())?;
+    let text = text.trim_start_matches('\u{feff}');
+    let raw: Map<String, Value> =
+        serde_json::from_str(&nex_core::jsonc::strip(text)).map_err(|e| e.to_string())?;
     let stem = file
         .file_stem()
         .map(|s| s.to_string_lossy().to_ascii_lowercase())
@@ -56,12 +49,24 @@ pub fn parse(text: &str, file: &Path) -> Result<Vec<Snippet>, String> {
     let language = (stem != "snippets").then_some(stem);
     Ok(raw
         .into_iter()
-        .map(|(name, r)| Snippet {
-            name,
-            prefixes: strings(&r.prefix),
-            body: strings(&r.body).join("\n"),
-            description: r.description,
-            language: language.clone(),
+        .filter_map(|(name, r)| {
+            let body = strings(&r["body"]).join("\n").replace("\r\n", "\n");
+            if body.is_empty() {
+                return None;
+            }
+            let mut prefixes = strings(&r["prefix"]);
+            prefixes.retain(|p| !p.is_empty());
+            if prefixes.is_empty() {
+                prefixes.push(name.clone());
+            }
+            let description = strings(&r["description"]).join("\n");
+            Some(Snippet {
+                name,
+                prefixes,
+                body,
+                description: (!description.is_empty()).then_some(description),
+                language: language.clone(),
+            })
         })
         .collect())
 }
@@ -86,5 +91,26 @@ mod tests {
         )
         .unwrap();
         assert_eq!(all[0].language, None);
+    }
+    #[test]
+    fn reads_what_zed_reads() {
+        // as the registry's extensions have them
+        let s = parse(
+            r#"{
+                // by its name
+                "Du": { "body": ["Du($0)"], "description": ["a", "b"] },
+                "odd": 1,
+                "no text": { "prefix": "x" },
+                "log": { "prefix": "log", "body": "log();\r\n", },
+            }"#,
+            Path::new("snippets/C#.json"),
+        )
+        .unwrap();
+        assert_eq!(s.len(), 2);
+        assert_eq!(s[0].prefixes, ["Du"]);
+        assert_eq!(s[0].description.as_deref(), Some("a\nb"));
+        assert_eq!(s[0].language.as_deref(), Some("c#"));
+        assert_eq!(s[1].body, "log();\n");
+        assert!(parse("[]", Path::new("x.json")).is_err());
     }
 }
