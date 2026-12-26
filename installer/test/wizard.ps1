@@ -96,8 +96,23 @@ function Tick([IntPtr]$Control) {
     if (-not (Get-Ticked $Control)) { throw "Could not tick '$([NexUi]::Text($Control))'." }
 }
 function Assert([bool]$Condition, [string]$What) {
-    if (-not $Condition) { throw "FAILED: $What" }
-    Write-Host "ok: $What"
+    if ($Condition) { Write-Host "ok: $What" } else { Add-Failure $What }
+}
+# What fails is noted and the test goes on, so that one run shows all of it.
+# A page that does not come ends it: the pages after it need that one.
+$failures = @()
+function Add-Failure([string]$What) {
+    $script:failures += $What
+    if ($env:GITHUB_ACTIONS -eq 'true') { Write-Host "::error title=Installer wizard::$($What -replace '\r?\n', ' ')" } else { Write-Host "FAILED: $What" }
+}
+function Exit-Failed {
+    Write-Host "== the wizard: $($failures.Count) failed =="
+    $failures | ForEach-Object { Write-Host "  $_" }
+    exit 1
+}
+trap {
+    Add-Failure "line $($_.InvocationInfo.ScriptLineNumber): $_"
+    Exit-Failed
 }
 
 # What the wizard's answer about automatic updates left for NotepadEX.
@@ -182,12 +197,13 @@ foreach ($i in 1..100) {
 Unregister-Event -SourceIdentifier NexStart
 Assert ($null -ne $started) 'the launch tick started NotepadEX'
 Get-Process notepadex -ErrorAction SilentlyContinue | Stop-Process -Force
-Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started.TimeGenerated.AddSeconds(-5) } -ErrorAction SilentlyContinue |
-    Where-Object { $_.Message -match 'notepadex' } | ForEach-Object { Write-Host "event log: $($_.ProviderName): $($_.Message.Split("`n")[0])" }
+if ($started) { Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started.TimeGenerated.AddSeconds(-5) } -ErrorAction SilentlyContinue |
+    Where-Object { $_.Message -match 'notepadex' } | ForEach-Object { Write-Host "event log: $($_.ProviderName): $($_.Message.Split("`n")[0])" } }
 Start-Sleep -Seconds 1
 
 $remove = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/x', "`"$Msi`"", '/qn', '/norestart'
 Assert ($remove.ExitCode -eq 0) 'NotepadEX was removed again'
 Assert (-not (Test-Commands)) 'the notepadex and nex commands were removed too'
 Remove-Item 'HKCU:\Software\Classes\.md', 'HKCU:\Software\Classes\.txt' -Recurse -ErrorAction SilentlyContinue
+if ($failures) { Exit-Failed }
 Write-Host 'The wizard passed.'

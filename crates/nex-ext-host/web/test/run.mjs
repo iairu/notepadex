@@ -16,7 +16,8 @@ try {
   await buildAll(join(out, "ext"));
   const env = { ...process.env, BUILT: out };
   for (const args of [["--test", "host.test.mjs"], ["program.mjs"]]) {
-    failed ||= spawnSync(process.execPath, args, { cwd: here, env, stdio: "inherit" }).status ?? 1;
+    // both, also when the first one fails
+    failed = (spawnSync(process.execPath, args, { cwd: here, env, stdio: "inherit" }).status ?? 1) || failed;
   }
 } finally {
   rmSync(out, { recursive: true, force: true });

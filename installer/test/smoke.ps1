@@ -22,13 +22,36 @@ if ($env:GITHUB_ACTIONS -eq 'true') {
     Set-ItemProperty $policies -Name DisableAutomaticApplicationShutdown -Value 1 -Type DWord
 }
 
+# What fails is noted, and the test goes on with the next line, so that one run
+# shows all of it. Only without what it tests, NotepadEX installed as the next
+# lines expect it, does it stop: then $stop is set.
+$failures = @()
+$stop = $false
+function Add-Failure([string]$What) {
+    $script:failures += $What
+    # at once: the step can still run into its time limit
+    if ($env:GITHUB_ACTIONS -eq 'true') { Write-Host "::error title=Installer::$($What -replace '\r?\n', ' ')" } else { Write-Host "FAILED: $What" }
+}
+function Exit-Failed {
+    Write-Host "== the installer: $($failures.Count) failed =="
+    $failures | ForEach-Object { Write-Host "  $_" }
+    exit 1
+}
+trap {
+    Add-Failure "line $($_.InvocationInfo.ScriptLineNumber): $_"
+    if ($stop) {
+        Write-Host 'the rest needs this and was not tried'
+        Exit-Failed
+    }
+    continue
+}
+
 function Invoke-Msi([string[]]$Arguments, [string]$Log) {
     $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList ($Arguments + @('/qn', '/norestart', '/l*v', "`"$logs\$Log`""))
-    if ($p.ExitCode -ne 0) { throw "msiexec $Arguments failed with exit code $($p.ExitCode); see $Log" }
+    if ($p.ExitCode -ne 0) { $script:stop = $true; throw "msiexec $Arguments failed with exit code $($p.ExitCode); see $Log" }
 }
 function Assert([bool]$Condition, [string]$What) {
-    if (-not $Condition) { throw "FAILED: $What" }
-    Write-Host "ok: $What"
+    if ($Condition) { Write-Host "ok: $What" } else { Add-Failure $What }
 }
 # The context menu package, as Windows PowerShell's Appx module sees it
 # (for the user running the test, or for every user).
@@ -44,7 +67,7 @@ function Invoke-Bounded([int]$Seconds, [scriptblock]$Block, [object[]]$Arguments
     $job = Start-Job -ScriptBlock $Block -ArgumentList $Arguments
     if (-not (Wait-Job $job -Timeout $Seconds)) {
         Stop-Job $job; Remove-Job $job -Force
-        throw "FAILED: timed out after $Seconds s"
+        throw "timed out after $Seconds s"
     }
     try { Receive-Job $job -ErrorAction Stop } finally { Remove-Job $job -Force }
 }
@@ -221,7 +244,7 @@ $p = Start-Process "$updates\notepadex-helper.exe" -Wait -PassThru -RedirectStan
 $state = Get-Content -Raw "$updates\state.json"
 Write-Host "the updater: exit code $($p.ExitCode), $state"
 Copy-Item "$updates\install.log" "$logs\install.log"
-Assert ($p.ExitCode -eq 0) 'the updater installed the new version'
+if ($p.ExitCode -ne 0) { $stop = $true; throw "the updater did not install the new version: exit code $($p.ExitCode)" }
 Assert ($null -eq ($state | ConvertFrom-Json).ready) 'the updater is done with the package'
 Remove-Item Env:NOTEPADEX_CONFIG_DIR
 Remove-Item -Recurse (Join-Path $logs 'config') -ErrorAction SilentlyContinue
@@ -367,7 +390,7 @@ Remove-Item 'HKCU:\Software\Classes\.md', 'HKCU:\Software\Classes\.txt' -Recurse
 Write-Host '== back to the older version =='
 Invoke-Msi @('/i', "`"$Msi`"") 'install-before-back.log'
 $refused = $false
-try { Invoke-Msi @('/i', "`"$Older`"") 'older-refused.log' } catch { $refused = $true }
+try { Invoke-Msi @('/i', "`"$Older`"") 'older-refused.log' } catch { $refused = $true; $stop = $false }
 Assert ($refused -and (Get-Installed)[0].DisplayVersion -ne $olderVersion) 'an older package does not replace a newer version by itself'
 # As NotepadEX does it after an update that did not start (update/install.rs).
 Invoke-Msi @('/i', "`"$Older`"", 'NEX_GO_BACK=1', 'REINSTALLMODE=amus') 'back.log'
@@ -442,4 +465,5 @@ if ($Released) {
     Test-Commands $false 'removed after the update'
     Assert ((Wait-MenuPackage 0 -AllUsers).Count -eq 0) 'the Windows 11 context menu package is gone'
 }
+if ($failures) { Exit-Failed }
 Write-Host 'The installer passed.'

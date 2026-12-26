@@ -31,9 +31,17 @@ To run the same checks as the build server before sending a change:
 
 ```sh
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D clippy::suspicious -D unused_must_use -D unconditional_recursion
-cargo test --workspace --all-targets
+cargo clippy --workspace --all-targets --keep-going -- -D clippy::suspicious -D unused_must_use -D unconditional_recursion
+python tools/test.py
 ```
+
+`tools/test.py` runs every test, whatever fails on the way. `cargo test` runs nothing at all when one crate does not compile, and loses the other tests of a program that crashes; here only what needs the broken crate is left out. It ends with one list of everything that failed. Repair all of it, then run only those tests again:
+
+```sh
+python tools/test.py --failed
+```
+
+`python tools/test.py -p nex-core` tests one package, and `python tools/test.py -p nex-core -- undo` only the tests with `undo` in their name.
 
 ## Damaged files
 
