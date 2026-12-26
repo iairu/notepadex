@@ -766,7 +766,8 @@ fn rel_of(p: &Path) -> Option<String> {
 /// The command that sends the files named on its input, in a tar
 /// archive: for a plain search only those `grep` finds the text in
 /// (a file of another encoding may hold other letters where `grep` does
-/// not see them, so only text all in ASCII is narrowed).
+/// not see them, so only text all in ASCII is narrowed), and those with a
+/// UTF-16 mark, where even ASCII letters are two bytes.
 #[cfg(not(target_arch = "wasm32"))]
 fn fetch_script(dir: &str, q: &crate::find::Query) -> String {
     use crate::find::Mode;
@@ -776,13 +777,26 @@ fn fetch_script(dir: &str, q: &crate::find::Query) -> String {
         Mode::Normal => Some(q.text.clone()),
         Mode::Extended => Some(crate::find::expand_escapes(&q.text)),
     }
-    .filter(|n| !n.is_empty() && !n.contains(['\n', '\r', '\0']) && n.is_ascii());
+    .filter(|n| !n.is_empty() && !n.contains(['\n', '\r', '\0']) && n.is_ascii())
+    // (a long one leaves `xargs` no room for the names)
+    .filter(|n| n.len() <= 1000);
     let names = match needle {
-        Some(n) => format!(
-            "tr '\\n' '\\000' | xargs -0 grep -l -F {}-e {} -- 2>/dev/null | ",
-            if q.match_case { "" } else { "-i " },
-            quote(&n)
-        ),
+        // the names go through in portions, however many there are; `$1` is
+        // the text (`^` is the start of a line too: a few files too many)
+        Some(n) => {
+            let find = format!(
+                "text=$1; shift; grep -l -F {}-e \"$text\" -- \"$@\"; \
+                 LC_ALL=C; export LC_ALL; \
+                 grep -l -e \"^$(printf '\\377\\376')\" -e \"^$(printf '\\376\\377')\" -- \"$@\"",
+                if q.match_case { "" } else { "-i " },
+            );
+            // (sorted by bytes: other orders take some names for the same)
+            format!(
+                "tr '\\n' '\\000' | xargs -0 sh -c {} sh {} 2>/dev/null | LC_ALL=C sort -u | ",
+                quote(&find),
+                quote(&n)
+            )
+        }
         None => String::new(),
     };
     format!(
@@ -1001,9 +1015,11 @@ mod tests {
     fn narrows_plain_searches_on_the_server() {
         use crate::find::{Mode, Query};
         let plain = fetch_script("/srv", &Query::plain("it's", false, false));
-        assert!(plain.contains("grep -l -F -i -e 'it'\\''s' --"), "{plain}");
+        assert!(plain.contains("grep -l -F -i -e "), "{plain}");
+        assert!(plain.contains(" sh 'it'\\''s' 2>"), "{plain}");
         let cased = fetch_script("/srv", &Query::plain("x", true, false));
-        assert!(cased.contains("grep -l -F -e x --"), "{cased}");
+        assert!(cased.contains("grep -l -F -e "), "{cased}");
+        assert!(cased.contains(" sh x 2>"), "{cased}");
         for q in [
             Query {
                 text: "a.*b".into(),
@@ -1011,6 +1027,7 @@ mod tests {
                 ..Default::default()
             },
             Query::plain("caf\u{e9}", true, false),
+            Query::plain(&"long".repeat(300), true, false),
             Query {
                 text: "a\\nb".into(),
                 mode: Mode::Extended,
@@ -1076,6 +1093,68 @@ mod tests {
         assert_eq!(std::fs::read(file("other")).unwrap(), b"theirs");
         assert!(!dir.join("gone").exists());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    /// The command itself, run here: which files it sends.
+    #[cfg(unix)]
+    #[test]
+    fn sends_the_files_that_may_match() {
+        use crate::find::Query;
+        use std::io::Write;
+        use std::process::{Command, Stdio};
+        let dir = std::env::temp_dir().join(format!("nex-fetch-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("sub dir")).unwrap();
+        let utf16 = |mark: [u8; 2], bytes: fn(u16) -> [u8; 2]| {
+            let text = "an apple".encode_utf16().flat_map(bytes);
+            mark.into_iter().chain(text).collect::<Vec<u8>>()
+        };
+        let files = [
+            ("plain.txt", b"an apple".to_vec()),
+            ("upper.txt", b"one\nAPPLE\n".to_vec()),
+            ("other.txt", b"a pear \xFF\xFE".to_vec()),
+            ("sub dir/it's le.txt", utf16([0xFF, 0xFE], u16::to_le_bytes)),
+            ("be.txt", utf16([0xFE, 0xFF], u16::to_be_bytes)),
+            // the same name to `sort` in some languages
+            ("\u{560}.txt", b"a plum".to_vec()),
+            ("\u{588}.txt", b"a plum".to_vec()),
+        ];
+        // more names than fit in one argument
+        let mut names: String = (0..6000).map(|n| format!("./no such file {n}\n")).collect();
+        for (name, bytes) in &files {
+            std::fs::write(dir.join(name), bytes).unwrap();
+            names += &format!("./{name}\n");
+        }
+        let sent = |q: &Query| {
+            let mut child = Command::new("sh")
+                .arg("-c")
+                .arg(fetch_script(&dir.to_string_lossy(), q))
+                .env("LC_ALL", "en_US.UTF-8")
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .spawn()
+                .unwrap();
+            let mut input = child.stdin.take().unwrap();
+            input.write_all(names.as_bytes()).unwrap();
+            drop(input);
+            let out = child.wait_with_output().unwrap().stdout;
+            let mut archive = tar::Archive::new(&out[..]);
+            let entries = archive.entries().unwrap();
+            let mut names: Vec<String> = entries
+                .filter_map(|e| rel_of(&e.ok()?.path().ok()?))
+                .collect();
+            names.sort();
+            names
+        };
+        let marked = ["be.txt", "sub dir/it's le.txt"];
+        let found = sent(&Query::plain("apple", true, false));
+        assert_eq!(found, [marked[0], "plain.txt", marked[1]]);
+        let found = sent(&Query::plain("apple", false, false));
+        assert_eq!(found, [marked[0], "plain.txt", marked[1], "upper.txt"]);
+        assert_eq!(sent(&Query::plain("nowhere", true, false)), marked);
+        assert_eq!(sent(&Query::plain("a plum", true, false)).len(), 4);
+        // letters outside ASCII are looked for here, in every file
+        assert_eq!(sent(&Query::plain("\u{e9}", true, false)).len(), 7);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
