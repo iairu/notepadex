@@ -164,9 +164,10 @@ fn some_steps_are_not_stored() {
         write(&mut ui);
         assert!(files().len() == 2 && files().contains(&before[0]));
 
-        // a password-protected document
+        // a password-protected document without changes
         let password = nex_core::Encryption::new("secret", false);
         ui.app().doc().set_encryption(Some(password));
+        ui.app().doc().mark_clean();
         write(&mut ui);
         assert_eq!(files(), before);
 
@@ -189,5 +190,52 @@ fn some_steps_are_not_stored() {
         let doc = &mut ui.app().tabs[0].doc;
         assert_eq!(doc.text(), "kept");
         assert!(!doc.can_undo());
+    });
+}
+
+#[test]
+fn undo_in_a_protected_document() {
+    isolated("undo_history::undo_in_a_protected_document", || {
+        // the password of the document is enough
+        let mut ui = start();
+        let doc = ui.app().doc();
+        doc.set_encryption(Some(nex_core::Encryption::new("secret", false)));
+        for i in 0..3000 {
+            doc.insert(&format!("{i} {}", "x".repeat(300)));
+        }
+        doc.insert(DELETED);
+        doc.undo();
+        let text = doc.text();
+        end(&mut ui);
+        drop(ui);
+        assert!(files().len() > 2 && !is_readable(DELETED) && !is_readable("xxxxxxxx"));
+
+        // not unlocked yet: they stay
+        let mut ui = start();
+        let is_asked = |ui: &Ui| super::master_password::shows(ui, "has unsaved changes");
+        super::master_password::until(&mut ui, "asked", |ui| is_asked(ui));
+        write(&mut ui);
+        assert!(files().len() > 2);
+        ui.type_text("secret");
+        super::master_password::click(&mut ui, "OK");
+        ui.settle();
+        until_back(&mut ui);
+        let doc = ui.app().doc();
+        assert!(doc.text() == text && doc.is_dirty());
+        assert!(doc.redo() && doc.text().ends_with(DELETED));
+        while doc.undo() {}
+        assert!(doc.text().is_empty());
+
+        // the changes are deleted, and their steps with them
+        ui.app().doc().insert(DELETED);
+        end(&mut ui);
+        drop(ui);
+        let mut ui = start();
+        super::master_password::until(&mut ui, "asked", |ui| is_asked(ui));
+        let kept = crate::session::sealed(ui.app()).next().unwrap().clone();
+        assert!(!files().is_empty());
+        crate::session::forget_sealed(ui.app(), &kept);
+        write(&mut ui);
+        assert!(files().is_empty());
     });
 }

@@ -2,6 +2,10 @@
 //! runs on their computer and is in their Terminal panel like any other;
 //! the others see it in a panel of their own, and type in it while they
 //! are let. It is taken back with a click, and with the session.
+//!
+//! Unless the user says otherwise, that shell is limited
+//! ([`crate::restricted::limits_shared`]): it opens the shared folder, and
+//! connects to the sites the user allows.
 
 use crate::app::App;
 use crate::dock::Place;
@@ -165,7 +169,11 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
 #[cfg(not(target_arch = "wasm32"))]
 mod native {
     use super::*;
+    use crate::collab::Action;
+    use crate::restricted::SharedSites;
+    use egui::RichText;
     use nex_collab::wire::PersonId;
+    use std::path::{Path, PathBuf};
     use std::sync::{Arc, Mutex};
     use std::time::{Duration, Instant};
 
@@ -205,21 +213,216 @@ mod native {
         shared: Option<Shared>,
         /// The others may type: chosen before it is shared, and while it is.
         pub typing: bool,
+        /// The next one is not limited.
+        pub free: bool,
         last: u32,
+        /// The sites, as they are being typed.
+        typed: String,
+        /// Those chosen, when they were read, and for which folder.
+        sites: Option<(Instant, Option<PathBuf>, Result<SharedSites, String>)>,
     }
 
     struct Shared {
         /// The shell in the Terminal panel.
         pane: u64,
         info: TerminalInfo,
+        /// What it is limited to, if it is.
+        limits: Option<Limited>,
         meter: Arc<Mutex<Meter>>,
         /// Who typed last, and when.
         typist: Option<(PersonId, f64)>,
     }
 
+    /// What a terminal was limited to as it started.
+    struct Limited {
+        folder: Option<PathBuf>,
+        /// It connects anywhere, which cannot be changed any more.
+        any_site: bool,
+    }
+
     impl Mine {
         pub fn is_shared(&self) -> bool {
             self.shared.is_some()
+        }
+
+        fn limits(&self) -> Option<&Limited> {
+            self.shared.as_ref()?.limits.as_ref()
+        }
+    }
+
+    /// Whether a terminal is shared that is limited.
+    pub fn is_limited(app: &App) -> bool {
+        app.collab.mine.limits().is_some()
+    }
+
+    fn shared_folder(app: &App) -> Option<PathBuf> {
+        let folder = app.collab.session.as_ref()?.folder()?;
+        Some(folder.root.clone())
+    }
+
+    /// The folder that the sites are chosen for.
+    fn place(app: &App) -> Option<PathBuf> {
+        match &app.collab.mine.shared {
+            Some(s) => s.limits.as_ref()?.folder.clone(),
+            None => shared_folder(app),
+        }
+    }
+
+    /// Reads the sites when they may have changed: other windows and the
+    /// question about a blocked one change them too.
+    pub fn read_sites(app: &mut App) {
+        const RECHECK: Duration = Duration::from_secs(1);
+        let folder = place(app);
+        let known = app.collab.mine.sites.as_ref();
+        if known.is_none_or(|(at, of, _)| at.elapsed() > RECHECK || *of != folder) {
+            let sites = crate::restricted::shared_sites(folder.as_deref());
+            app.collab.mine.sites = Some((Instant::now(), folder, sites));
+        }
+    }
+
+    /// The user changed the sites.
+    pub fn set_sites(app: &mut App, ctx: &egui::Context, sites: SharedSites, text: String) {
+        let folder = place(app);
+        app.collab.mine.typed = text;
+        let known = app.collab.mine.sites.take();
+        if known.is_none_or(|(_, _, old)| old.as_ref() != Ok(&sites)) {
+            crate::restricted::set_shared_sites(app, ctx, folder.as_deref(), sites);
+        }
+        ctx.request_repaint();
+    }
+
+    /// Why a terminal cannot be limited here, if so.
+    fn trouble(folder: Option<&Path>, sites: &Result<SharedSites, String>) -> Option<String> {
+        let any = match sites {
+            Ok(s) => s.any,
+            Err(e) => return Some(e.clone()),
+        };
+        if folder.is_some_and(nex_fence::holds_home) {
+            return Some("The shared folder holds your home folder, so a limit would leave nearly everything open. Share a smaller folder.".into());
+        }
+        // (what a server can do shows when the terminal starts)
+        if folder.is_some_and(|f| nex_core::there::locate(f).is_some()) {
+            return None;
+        }
+        let can = if any {
+            nex_fence::guest_support()
+        } else {
+            nex_fence::guest_sites_support()
+        };
+        can.err()
+    }
+
+    /// What the Collaborate window says about the terminal.
+    pub fn section(app: &App, s: &nex_collab::Session, ui: &mut Ui, action: &mut Option<Action>) {
+        let mine = &app.collab.mine;
+        let shared = mine.is_shared();
+        let limited = if shared {
+            mine.limits().is_some()
+        } else {
+            !mine.free
+        };
+        let folder = place(app);
+        let none = Ok(SharedSites::default());
+        let sites = mine.sites.as_ref().map_or(&none, |s| &s.2);
+        let trouble = (limited && !shared).then(|| trouble(folder.as_deref(), sites));
+        let trouble = trouble.flatten();
+        let warn = ui.visuals().warn_fg_color;
+        ui.separator();
+        ui.label(RichText::new("Terminal").strong());
+        ui.horizontal(|ui| {
+            ui.weak(if shared {
+                "The others see the shared terminal."
+            } else {
+                "Starts a new shell that the others see."
+            });
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if shared && ui.button("Stop Sharing Terminal").clicked() {
+                    *action = Some(Action::StopTerminal);
+                }
+                let share = egui::Button::new("Share Terminal");
+                if !shared && ui.add_enabled(trouble.is_none(), share).clicked() {
+                    *action = Some(Action::ShareTerminal);
+                }
+            });
+        });
+        let mut typing = mine.typing && s.others_can_edit();
+        let allow = egui::Checkbox::new(&mut typing, "The others can type in it");
+        if ui.add_enabled(s.others_can_edit(), allow).changed() {
+            *action = Some(Action::LetType(typing));
+        }
+        let mut limit = limited;
+        let tick = egui::Checkbox::new(&mut limit, "Limit it to what I share");
+        let tick = ui.add_enabled(!shared, tick);
+        let tick = tick.on_disabled_hover_text("To change this, stop sharing the terminal first");
+        if tick.changed() {
+            *action = Some(Action::Limit(limit));
+        }
+        if limited {
+            let name = folder.as_deref().map(|f| match f.file_name() {
+                Some(n) => n.to_string_lossy().into_owned(),
+                None => f.display().to_string(),
+            });
+            let what = match (name, shared) {
+                (Some(n), _) => format!("Of your files, it opens only the folder \"{n}\", hidden files included."),
+                (None, false) => "No folder is shared, so it starts in an empty one and opens none of your files.".into(),
+                (None, true) => "It opens none of your files.".into(),
+            };
+            ui.add(egui::Label::new(RichText::new(what).weak()).wrap());
+            if let Some(why) = &trouble {
+                let text = RichText::new(why).color(ui.visuals().error_fg_color);
+                ui.add(egui::Label::new(text).wrap());
+                #[cfg(windows)]
+                if nex_fence::support().is_err()
+                    && ui.button("Set Up in Program Access...").clicked()
+                {
+                    *action = Some(Action::Access);
+                }
+            }
+            if let Ok(sites) = sites {
+                choose_sites(mine, sites, ui, action);
+            }
+        }
+        if typing && !limited {
+            let risk = "They run commands on this computer as you, and reach all your files, \
+                        not only the shared ones.";
+            ui.add(egui::Label::new(RichText::new(risk).color(warn)).wrap());
+        } else if typing && folder.is_some() {
+            let risk = "They can change every file in the folder, also those that you run later.";
+            ui.add(egui::Label::new(RichText::new(risk).color(warn)).wrap());
+        }
+    }
+
+    fn choose_sites(mine: &Mine, sites: &SharedSites, ui: &mut Ui, action: &mut Option<Action>) {
+        let title = |any| if any { "Any site" } else { "Only these sites" };
+        let mut new = sites.clone();
+        let mut typed = mine.typed.clone();
+        let fixed = mine.limits().is_some_and(|l| l.any_site);
+        ui.horizontal(|ui| {
+            ui.label("It may connect to:");
+            if fixed {
+                ui.label(title(true));
+                return;
+            }
+            let list = egui::ComboBox::from_id_salt("shared terminal sites")
+                .selected_text(title(new.any))
+                .show_ui(ui, |ui| {
+                    for any in [false, true] {
+                        ui.selectable_value(&mut new.any, any, title(any));
+                    }
+                });
+            crate::a11y::rename(&list.response, "Sites of the shared terminal");
+        });
+        if fixed || new.any {
+            let text = "Programs on this computer and in your network can be reached too.";
+            ui.weak(text);
+        } else {
+            crate::fence::sites(ui, "the shared terminal", &mut new.list, &mut typed);
+            if !nex_fence::guests_kept_from_here() {
+                ui.weak("Programs on this computer can be reached too.");
+            }
+        }
+        if new != *sites || typed != mine.typed {
+            *action = Some(Action::Sites(new, typed));
         }
     }
 
@@ -234,9 +437,26 @@ mod native {
         let Some(line) = session.terminal_line() else {
             return;
         };
-        let dir = session.folder().map(|f| f.root.clone());
-        let Some(pane) = crate::terminal::open_shared(app, ctx, dir) else {
-            return;
+        let dir = shared_folder(app);
+        let limited = !app.collab.mine.free;
+        let limits = if limited {
+            let sites = crate::restricted::shared_sites(dir.as_deref());
+            Some(Limited {
+                folder: dir.clone(),
+                any_site: sites.is_ok_and(|s| s.any),
+            })
+        } else {
+            None
+        };
+        app.collab.problem.clear();
+        let pane = match crate::terminal::open_shared(app, ctx, dir, limited) {
+            Ok(Some(pane)) => pane,
+            Ok(None) => return,
+            Err(e) => {
+                app.collab.problem = format!("The terminal cannot be shared: {e}");
+                app.collab.window = true;
+                return;
+            }
         };
         let mine = &mut app.collab.mine;
         let Some(shell) = app.terminal.running(pane) else {
@@ -266,6 +486,7 @@ mod native {
         mine.shared = Some(Shared {
             pane,
             info: info.clone(),
+            limits,
             meter,
             typist: None,
         });
@@ -281,8 +502,10 @@ mod native {
             s.share_terminal(None);
         }
         app.terminal.shared = None;
-        // the next one is only watched, until that is chosen again
+        // the next one is only watched and limited, until that is chosen
+        // again
         app.collab.mine.typing = false;
+        app.collab.mine.free = false;
         if let Some(shared) = app.collab.mine.shared.take() {
             if let Some(p) = app.terminal.running(shared.pane) {
                 p.session.set_tap(None);

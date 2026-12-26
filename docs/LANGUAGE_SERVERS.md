@@ -62,6 +62,8 @@ For a Python file the status bar has a list of the project's environments, and f
 
 A server that crashes is started again, up to three times in three minutes; "Language Server: Restart" always gives it another chance. When the last file of a server closes, or NotepadEX does, the server is asked to shut down and given time to save its caches. The window does not wait for that: it is gone at once. If it does not exit, it is ended together with everything it started.
 
+A server also stops when nobody has used it for 30 minutes: none of its files was on screen, or nobody touched the keyboard or the mouse in NotepadEX. The status bar says "resting" then, and the errors it found stay underlined and listed. It starts again by itself as soon as one of its files is on screen and you do something, and when it has something to do for a file out of sight: formatting it on save, or updating imports after a file was renamed. It then has to read the project again, as after opening the file. `"rest_after"` in `lsp.json` changes the minutes; `0` keeps servers running. NotepadEX's own engine, the servers of the web app and programs NotepadEX only connects to (Godot) do not rest.
+
 Language servers that enabled zedex extensions declare are started too, by running a program of the server's name.
 
 ### Memory
@@ -97,6 +99,7 @@ Typing never waits for a server. Servers run with a lower priority than the edit
   "document_colors": true,
   "update_imports_on_rename": true,
   "auto_install": false,
+  "rest_after": 30,
   "servers": {
     "pyright": { "enabled": false },
     "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },

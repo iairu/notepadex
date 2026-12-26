@@ -169,6 +169,10 @@ impl Loaded {
         if !is_x64(path) {
             return Err("Cannot load 32-bit plugin.".into());
         }
+        // it may load others from there by their names
+        if let Some(folder) = path.parent() {
+            nex_foreign::also_from(folder);
+        }
         let wpath = wide(&path.to_string_lossy());
         // SAFETY: loading and calling into the plugin is what this is for;
         // the exports are checked for before they are called.

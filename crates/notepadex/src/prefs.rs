@@ -82,6 +82,7 @@ pub fn defaults(title: &str, d: &mut DialogState) {
             );
         }
         "MISC." => {
+            d.set_checked(crate::foreign::SETTING, true);
             d.set_items(
                 "IDC_COMBO_FILEUPDATECHOICE",
                 &[
@@ -327,6 +328,8 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             );
             grey(d, "IDC_COMBO_AUTOUPDATE", crate::platform::IS_WEB);
             crate::command_line_tools::sync_page(d);
+            d.visibility
+                .insert(crate::foreign::SETTING.into(), cfg!(windows));
         }
         _ => {}
     }
@@ -383,6 +386,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &Dia
         "MISC." => {
             symlink_warning(app, events);
             crate::command_line_tools::page_events(app, events);
+            crate::foreign::page_events(app, events);
         }
         crate::mcp::PAGE => crate::mcp::page_events(app, ctx, events),
         crate::agent::PAGE => crate::agent::page_events(app, ctx, events),

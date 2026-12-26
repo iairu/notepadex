@@ -51,7 +51,8 @@ new: 0.6.8
 <ul>
 <li>Undo steps contain text you deleted, so they are only kept encrypted. Without a keyring, or in a settings folder chosen with <code>-settingsDir</code>, set a <a href="#master-password">master password</a> to have them after a restart.</li>
 <li>If another program changed a file while NotepadEX was closed, that file opens without its undo steps.</li>
-<li><a href="/docs/files/password-protected-files/">Password-protected documents</a> and documents that others edited with you start without undo steps.</li>
+<li>A <a href="/docs/files/password-protected-files/">password-protected document</a> has its undo steps back when you unlock its unsaved changes. Without unsaved changes it starts without them.</li>
+<li>Documents that others edited with you start without undo steps.</li>
 <li>Closing a tab forgets its undo steps.</li>
 </ul>
 <p>To turn this off, clear <b>Preferences &gt; Backup &gt; Keep the undo history of open documents after a restart, encrypted</b>. What was kept is deleted.</p>

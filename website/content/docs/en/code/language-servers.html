@@ -112,6 +112,10 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 <p><a href="/docs/code/tasks/">Tasks</a>, <a href="/docs/code/test-explorer/">tests</a>, the <a href="/docs/code/debugger/">debugger</a>, formatters and new <a href="/docs/code/terminal/">terminals</a> of the project use the version. So do rust-analyzer and gopls, and Eclipse JDT LS checks your code against that JDK. The JavaScript and TypeScript servers go on running on a Node.js of their own. A terminal that is open already keeps its version, and your shell's startup files can still change it.</p>
 <p>This is for files on this computer, in the desktop app. In WSL, over SSH and in dev containers, the version installed there is used.</p>
 
+<h2 id="resting" data-en>Servers you don't use rest</h2>
+<p>A language server that you haven't used for 30 minutes stops, so that it takes no memory. That is the case when none of its files was on screen, or when you did nothing in NotepadEX. The status bar then shows it as <b>resting</b>, and the errors it found stay where they are.</p>
+<p>It starts again by itself when you return to one of its files, and reads your project again, as when you first opened the file. To change the time, set <code>"rest_after"</code> in <code>lsp.json</code> to another number of minutes, or to <code>0</code> to keep servers running.</p>
+
 <h2 id="memory" data-en>When a server uses too much memory</h2>
 <p>NotepadEX stops a server that uses more than half of your computer's memory, before it slows down everything else, and tells you. The server starts again by itself once. If the same happens within an hour, it stays stopped until you choose <b>Language Server: Restart</b>.</p>
 <p><b>File &gt; Helper Programs</b> shows how much memory and processor time each language server, agent and MCP server uses. You can stop or restart them there, and choose another limit or none. Agents may use more than the limit, because of the builds they run, but when the computer is almost out of memory, the largest program is stopped, agents too. Servers on another computer, in a container or in WSL are not measured.</p>

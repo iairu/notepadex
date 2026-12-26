@@ -3,7 +3,7 @@
 use crate::app::App;
 use nex_core::{HistoryPart, PartKey};
 use nex_session::instance::Listener;
-use nex_session::store::Store;
+use nex_session::store::{Steps, Store};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -309,23 +309,42 @@ pub struct SessionHost {
     next_listen_try: f64,
 }
 
+/// Tells a text: its document's lineage and revision, and the id of its
+/// password (0 without one).
+pub type TextKey = (u64, u64, u64);
+
 /// The files of a stored session.
 #[derive(Default)]
 struct Files {
-    /// Of each text, by its document's lineage and revision.
-    texts: HashMap<(u64, u64), String>,
-    /// Of each part of the undo steps.
-    history: HashMap<PartKey, String>,
+    /// Of each text.
+    texts: HashMap<TextKey, String>,
+    /// Of each part of the undo steps, with the id of its password.
+    history: HashMap<(PartKey, u64), String>,
+}
+
+/// A text to be stored, and what encrypts it when its document has a password.
+pub struct UnwrittenText {
+    /// The index of its tab.
+    pub tab: usize,
+    pub key: TextKey,
+    pub text: nex_core::FrozenText,
+    pub encryption: Option<nex_core::Encryption>,
+}
+
+/// The undo steps of a document that are to be stored, and what encrypts
+/// them when it has a password.
+pub struct UnwrittenHistory {
+    /// The index of its tab.
+    pub tab: usize,
+    pub parts: Vec<HistoryPart>,
+    pub encryption: Option<nex_core::Encryption>,
 }
 
 /// A session to be stored, whose texts are not put together yet.
 pub struct Unwritten {
     pub session: nex_session::Session,
-    /// The texts of the tabs, by index, with their document's lineage and
-    /// revision.
-    pub texts: Vec<(usize, (u64, u64), nex_core::FrozenText)>,
-    /// The undo steps of the tabs, by index.
-    pub histories: Vec<(usize, Vec<HistoryPart>)>,
+    pub texts: Vec<UnwrittenText>,
+    pub histories: Vec<UnwrittenHistory>,
 }
 
 impl Unwritten {
@@ -340,22 +359,29 @@ impl Unwritten {
         // left whole by a write that failed badly
         let mut files = files.lock().unwrap_or_else(|e| e.into_inner());
         let mut keys = Vec::new();
-        for (i, key, text) in texts {
-            let held = files
-                .texts
-                .get(&key)
-                .filter(|f| store.holds(&session.id, f));
-            let tab = &mut session.tabs[i];
+        for t in texts {
+            let held = files.texts.get(&t.key);
+            let held = held.filter(|f| store.holds(&session.id, f));
+            let tab = &mut session.tabs[t.tab];
             tab.text_file = held.cloned();
-            tab.text = held.is_none().then(|| text.into_text());
-            keys.push((i, key));
+            tab.text = match (held, &t.encryption) {
+                (Some(_), _) => None,
+                (None, None) => Some(t.text.into_text()),
+                (None, Some(e)) => match e.seal(t.text.into_text().as_bytes()) {
+                    Ok(sealed) => Some(sealed),
+                    // never as it is
+                    Err(_) => return false,
+                },
+            };
+            keys.push((t.tab, t.key));
         }
         let mut history = HashMap::new();
         let mut new = Vec::new();
-        for (i, parts) in histories {
+        for h in histories {
             // (without them the session is stored all the same)
-            if let Some(all) = store_history(store, &session.id, parts, &files.history, &mut new) {
-                session.tabs[i].history = all.iter().map(|(_, file)| file.clone()).collect();
+            let tab = h.tab;
+            if let Some(all) = store_history(store, &session.id, h, &files.history, &mut new) {
+                session.tabs[tab].history = all.iter().map(|(_, file)| file.clone()).collect();
                 history.extend(all);
             }
         }
@@ -381,17 +407,23 @@ impl Unwritten {
 fn store_history(
     store: &Store,
     id: &str,
-    parts: Vec<HistoryPart>,
-    held: &HashMap<PartKey, String>,
+    history: UnwrittenHistory,
+    held: &HashMap<(PartKey, u64), String>,
     new: &mut Vec<String>,
-) -> Option<Vec<(PartKey, String)>> {
-    let mut all = Vec::with_capacity(parts.len());
-    for part in parts {
-        let key = part.key.clone();
+) -> Option<Vec<((PartKey, u64), String)>> {
+    let password = history.encryption;
+    let mut all = Vec::with_capacity(history.parts.len());
+    for part in history.parts {
+        let key = (part.key.clone(), password.as_ref().map_or(0, |e| e.id()));
         let file = match held.get(&key).filter(|f| store.holds_history(id, f)) {
             Some(file) => file.clone(),
             None => {
-                let file = store.write_history(id, &part.into_bytes()?).ok()??;
+                let steps = part.into_bytes()?;
+                let steps = match &password {
+                    Some(e) => Steps::Sealed(e.seal(&steps).ok()?.into_bytes()),
+                    None => Steps::Readable(steps),
+                };
+                let file = store.write_history(id, &steps).ok()??;
                 new.push(file.clone());
                 file
             }
@@ -414,11 +446,11 @@ impl SessionHost {
         *self.files.lock().unwrap_or_else(|e| e.into_inner()) = Files::default();
     }
 
-    /// Whether a part of the undo steps is stored. False while the session
-    /// is being written.
-    pub fn holds_history(&self, part: &PartKey) -> bool {
+    /// Whether a part of the undo steps is stored, encrypted with the
+    /// password of this id. False while the session is being written.
+    pub fn holds_history(&self, part: &PartKey, password: u64) -> bool {
         let files = self.files.try_lock();
-        files.is_ok_and(|files| files.history.contains_key(part))
+        files.is_ok_and(|files| files.history.contains_key(&(part.clone(), password)))
     }
 
     /// Where the sessions are.
@@ -712,28 +744,29 @@ pub fn closing(app: &mut App, asked: bool) -> bool {
         // without the snapshot (Preferences > Backup) unsaved documents are
         // asked about
         let stored = crate::session::write(app, true);
-        // the session never keeps the text of a password-protected
-        // document, so its unsaved changes are asked about. Those of a huge
-        // file are kept for a crash, but they are lost when another program
-        // changes the file before the next start: they are asked about too
-        let protected = app
+        // the changes of a huge file are kept for a crash, but they are lost
+        // when another program changes the file before the next start: they
+        // are asked about
+        let huge = app
             .tabs
             .iter()
-            .any(|t| (t.doc.is_encrypted() || t.doc.is_outside()) && t.doc.is_dirty());
-        return stored && crate::file_prefs::snapshot_mode(app) && !protected;
+            .any(|t| t.doc.is_outside() && t.doc.is_dirty());
+        return stored && crate::file_prefs::snapshot_mode(app) && !huge;
     }
     if !asked && app.tabs.iter().any(|t| t.doc.is_dirty()) {
         return false;
     }
     // No device opens this session on its own any more.
     crate::cloud::close_session(app);
-    let session = crate::session::snapshot(app);
-    if session.is_empty() {
+    if crate::session::is_empty(app) {
         if let Some(store) = &app.session.desktop.store {
             store.remove(&app.session.id);
         }
     } else {
-        crate::session::write(app, false);
+        // text that still waits for its password is asked for at the next
+        // launch: nobody would find it in a closed session
+        let waits = crate::session::waits_for_password(app);
+        crate::session::write(app, waits);
     }
     true
 }

@@ -6,7 +6,10 @@
 //!   `nex_session` keeps each in a file beside the texts of the session.
 //! * They hold text that was deleted, maybe on purpose. So they are only
 //!   stored encrypted ([`crate::vault`]): without a credential store or a
-//!   master password there are none, nor for password-protected documents.
+//!   master password there are none.
+//! * Those of a password-protected document are encrypted with its password,
+//!   like its unsaved text, and only stored along with that: a file without
+//!   changes is not in the session before its password is entered.
 //! * At the start the documents open without them. They are read on another
 //!   thread, and go before what was typed meanwhile. Those of a file that
 //!   another program changed do not fit its text, and are dropped.
@@ -46,7 +49,8 @@ fn is_on(app: &App) -> bool {
 /// Whether the steps of document `i` are to be stored, now or once they are
 /// back.
 pub fn is_kept(app: &App, i: usize) -> bool {
-    !crate::platform::IS_WEB && is_on(app) && !app.tabs[i].doc.is_encrypted()
+    let doc = &app.tabs[i].doc;
+    !crate::platform::IS_WEB && is_on(app) && (!doc.is_encrypted() || doc.is_dirty())
 }
 
 /// Document `i` of a session was opened, whose steps are in `files`.
@@ -99,9 +103,14 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 #[cfg(not(target_arch = "wasm32"))]
 fn begin(app: &mut App, ctx: &egui::Context) {
     let waiting = &mut app.undo_history.waiting;
-    let mut new: Vec<(u64, Vec<String>, HistoryPlace)> = waiting
+    let tabs = &app.tabs;
+    let mut new: Vec<_> = waiting
         .iter_mut()
-        .filter_map(|w| Some((w.tab, w.files.clone(), w.place.take()?)))
+        .filter_map(|w| {
+            let doc = &tabs.iter().find(|t| t.id == w.tab)?.doc;
+            let password = doc.encryption().cloned();
+            Some((w.tab, w.files.clone(), password, w.place.take()?))
+        })
         .collect();
     if new.is_empty() {
         return;
@@ -117,10 +126,16 @@ fn begin(app: &mut App, ctx: &egui::Context) {
     let ctx = ctx.clone();
     let thread = std::thread::Builder::new().name("undo steps".into());
     let begun = thread.spawn(move || {
-        for (tab, files, place) in new {
-            let parts = files.iter().map(|f| store.read_history(&id, f));
+        for (tab, files, password, place) in new {
+            let sealed = password.is_some();
+            let parts = files.iter().map(|f| store.read_history(&id, f, sealed));
+            let open = |parts: Vec<Vec<u8>>| match &password {
+                Some(e) => nex_core::age::decrypt_all(&parts, e.password()).ok(),
+                None => Some(parts),
+            };
             let history = parts
                 .collect::<Option<Vec<_>>>()
+                .and_then(open)
                 .and_then(|parts| StoredHistory::read(&parts))
                 .filter(|history| history.fits(&place));
             if send.send((tab, history.map(|h| (h, place)))).is_err() {

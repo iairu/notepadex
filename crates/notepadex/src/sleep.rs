@@ -166,7 +166,7 @@ pub fn weight(app: &App) -> usize {
 }
 
 /// The tabs whose document is on screen.
-fn shown(app: &App) -> HashSet<u64> {
+pub(crate) fn shown(app: &App) -> HashSet<u64> {
     let front = crate::views::view_ids(app)
         .into_iter()
         .filter_map(|v| crate::views::shown_in(app, v))

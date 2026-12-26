@@ -37,7 +37,7 @@ not affected, and NotepadEX says which text it couldn't read. If the session's o
   looks at the file right before it writes it, and offers to compare or merge the two texts.
   The web app does this for files it writes in place (Chrome, Edge and other Chromium browsers) and
   for notes in the browser's storage. Other browsers download a new file instead.
-- Unsaved changes to password-protected documents are never put in the session. Save those yourself.
+- Unsaved changes to password-protected documents are [encrypted with their own password](#password-protected-documents).
 - Files too large to load have [their own way](#huge-files).
 - The undo steps come back too, see [Undo after a restart](#undo-after-a-restart).
 - With the session snapshot turned off in Preferences > Backup, unsaved text isn't kept between
@@ -55,7 +55,9 @@ the session, in `sessions/<session id>/<id>.undo` of the settings folder.
 - The newest 32 MB of steps of each document are stored. **Preferences > Performance** sets how much is kept
   while NotepadEX runs.
 - They are deleted with the document's tab: closing a file forgets its undo steps, as before.
-- Password-protected documents, documents that others edited with you, and the web app have none after a restart.
+- For a password-protected document they are encrypted with its password, and come back together with its
+  unsaved changes. Once it is saved, it has none after a restart.
+- Documents that others edited with you and the web app have none after a restart.
 - **Preferences > Backup > Keep the undo history of open documents after a restart** turns this off and
   deletes what was stored. So does turning the session snapshot off.
 
@@ -79,6 +81,23 @@ only the changes, so it stays small however large the file is. It is deleted whe
 - Nothing is recorded with the session snapshot turned off, or with `-nosession`.
 
 `crates/notepadex/src/huge_view/kept.rs` and `crates/nex-core/src/huge/edits.rs` have the details.
+
+### Password-protected documents
+
+The session keeps their unsaved text as an age file made with the password of the document, so its plain text
+never reaches the disk. That is also so without a credential store and with `-settingsDir`. Where NotepadEX
+[encrypts the session](#encryption), it is encrypted a second time.
+
+- The next start asks for the password. **Later** leaves the changes stored: the next start asks again, and so does
+  **File > Password Protection > Unlock Unsaved Changes**, or opening the file. **Delete Changes** gives them up.
+- If you changed the password and did not save yet, the changes open with the new one. The file still has the old one.
+- Without the password, the changes can't be read by anyone. Delete them and the file as it was saved last opens.
+- Closing NotepadEX doesn't ask about them, as with other documents.
+- The first time a document's changes are stored takes about a second, in the background.
+- If the session itself is damaged, they come back as "recovered 1" and so on, and also ask for their password.
+- The web app keeps them the same way, and asks for the password when the page is loaded again.
+
+`crates/notepadex/src/encryption.rs` has the details.
 
 ### Tabs of the web app
 
