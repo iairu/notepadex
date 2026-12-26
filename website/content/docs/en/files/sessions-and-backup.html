@@ -94,6 +94,15 @@ new: 0.6.8
 </ul>
 <p>The web app has no backup.</p>
 
+<h2 id="automatic-backups" data-en>Make backups automatically</h2>
+<p><b>Settings &gt; Automatic Backups...</b> makes such a backup every day or every week, in the background:</p>
+<ol>
+<li>Choose <b>Every day</b> or <b>Every week</b>, and a folder. Best is one on another drive, or one that is synced to the cloud.</li>
+<li>Choose how many backups to keep. Older ones are deleted, but only those that were made this way.</li>
+<li>Type a password twice and press <b>Save</b>. The first backup is made at once.</li>
+</ol>
+<p>If NotepadEX is not running when a backup is due, it makes it after the next start. If the drive is not connected, it tries again every hour and tells you. You need the password to restore a backup: NotepadEX does not store it, and nobody can recover it.</p>
+
 <h2 id="master-password" data-en>Master password</h2>
 <p>With a master password, NotepadEX encrypts what it keeps for you on any computer, also on Linux without a keyring and in a portable settings folder (<code>-settingsDir</code>) that you carry on a USB stick. It covers unsaved text, documents closed without saving, API keys and the other passwords saved in the settings.</p>
 <ol>
