@@ -67,6 +67,8 @@ mod dictation;
 mod doc_sources;
 mod dock;
 mod drag_open;
+#[cfg(not(target_arch = "wasm32"))]
+mod drivers;
 mod drives;
 mod edit_ops;
 mod editing_prefs;
@@ -463,6 +465,8 @@ fn main() -> eframe::Result {
         let asks = !launch.system_tray && !launch.cmdline.quick_print;
         gpu::choice::startup(rendering::wants_directx(), asks);
     }
+    // after the choice: a card that was chosen is not left asleep
+    drivers::choose();
     // before anything reads what it protects
     if !master_password::at_start(&mut launch, &stored, wanted_graphics.as_deref()) {
         safe_start::over();
@@ -502,8 +506,16 @@ fn main() -> eframe::Result {
             rgba: icon.into_raw(),
         }));
     }
+    // nobody waits for a window that goes to the tray, and scripts count its
+    // frames
+    let at_once = launch.system_tray || launch.cmdline.quick_print || safe_start::scripted();
+    #[cfg(windows)]
+    let early_window = (!at_once).then(|| boot::early(stored.clone()));
+    #[cfg(not(windows))]
+    let early_window = None;
     let options = eframe::NativeOptions {
         viewport,
+        early_window,
         dithering: repaint::DITHERING,
         // found_fonts does it, without the window waiting for them
         system_font_fallback: false,
@@ -517,10 +529,6 @@ fn main() -> eframe::Result {
             startup::mark("window and graphics created");
             found_fonts::install(&cc.egui_ctx);
             let repaint = repaint::prepare(cc);
-            // nobody waits for a window that goes to the tray, and scripts
-            // count its frames
-            let at_once =
-                launch.system_tray || launch.cmdline.quick_print || safe_start::scripted();
             let make = move |ctx: &egui::Context| {
                 let mut app = app::App::new(ctx, launch);
                 // last: it takes the frame as the other plugins leave it

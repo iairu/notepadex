@@ -317,6 +317,12 @@ pub trait App {
     fn output_hook(&mut self, _ctx: &egui::Context, _output: &mut egui::FullOutput) {}
 }
 
+/// NotepadEX: see [`NativeOptions::early_window`]. It is given the window, the
+/// theme of the system, and what shows the window.
+#[cfg(not(target_arch = "wasm32"))]
+pub type EarlyWindow =
+    std::rc::Rc<dyn Fn(raw_window_handle::RawWindowHandle, Option<egui::Theme>, &dyn Fn())>;
+
 /// Options controlling the behavior of a native window.
 ///
 /// Additional windows can be opened using (egui viewports)[`egui::viewport`].
@@ -412,6 +418,11 @@ pub struct NativeOptions {
     #[cfg(feature = "wgpu_no_default_features")]
     pub wgpu_options: egui_wgpu::WgpuConfiguration,
 
+    /// NotepadEX: called with the first window before the graphics driver is
+    /// loaded, which can take most of a second. The window is still hidden
+    /// then. Only on Windows, where a window needs no driver.
+    pub early_window: Option<EarlyWindow>,
+
     /// Controls whether or not the native window position and size will be
     /// persisted (only if the "persistence" feature is enabled).
     pub persist_window: bool,
@@ -504,6 +515,8 @@ impl Clone for NativeOptions {
 
             persistence_path: self.persistence_path.clone(),
 
+            early_window: self.early_window.clone(),
+
             #[cfg(target_os = "android")]
             android_app: self.android_app.clone(),
 
@@ -541,6 +554,8 @@ impl Default for NativeOptions {
             #[cfg(feature = "wgpu_no_default_features")]
             wgpu_options: egui_wgpu::WgpuConfiguration::default()
                 .with_surface_config(egui_wgpu::SurfaceConfig::LOW_LATENCY),
+
+            early_window: None,
 
             persist_window: true,
 
