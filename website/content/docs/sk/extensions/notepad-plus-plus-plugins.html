@@ -28,7 +28,7 @@ description: Inštalujte doplnky Notepad++ na Windowse cez Správu doplnkov, pou
 </ol>
 <p>Karta <b>Aktualizácie</b> ponúka novšie verzie a <b>Nainštalované</b> uvádza, čo máte, pripravené na odstránenie. Ak chcete pridať DLL doplnku, ktorú ste si stiahli sami, vložte ju do <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> v priečinku uvedenom nižšie a reštartujte.</p>
 <p>Doplnky sa načítavajú z priečinka <code>plugins</code> vedľa <code>notepadex.exe</code>, ako v Notepad++, a z <code>%APPDATA%\NotepadEX\plugins</code>, kam ich inštaluje Správa doplnkov. Ich nastavenia sa ukladajú do <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
-<div class="callout"><p>NotepadEX odpovedá na API doplnkov Notepad++ (správy <code>NPPM_*</code> a Scintilla <code>SCI_*</code>) sám, bez okna Scintilla. Väčšina doplnkov funguje, ale doplnok, ktorý kreslí do vlastných okien Notepad++, fungovať nemusí. Ak sa niektorý správa zle, spustite raz <code>notepadex -noPlugin</code> a <a href="{{newissue}}">dajte nám vedieť v issue</a>.</p></div>
+<div class="callout"><p>NotepadEX odpovedá na API doplnkov Notepad++ (správy <code>NPPM_*</code> a Scintilla <code>SCI_*</code>) sám, bez okna Scintilla. Väčšina doplnkov funguje. Ak sa niektorý správa zle, spustite raz <code>notepadex -noPlugin</code> a <a href="{{newissue}}">dajte nám vedieť v issue</a>.</p></div>
 </div><!-- /panel -->
 <div data-os="mac,linux" data-label="macOS a Linux">
 <p>Doplnky Notepad++ sú DLL pre Windows, preto nemôžu bežať na macOS ani Linuxe. Vstavané doplnky uvedené vyššie tam sú a <a href="/docs/extensions/zed-extensions/">rozšírenia pre Zed</a> zvládnu väčšinu toho, čo robia ostatné doplnky. Správa doplnkov na týchto systémoch zobrazuje a inštaluje rozšírenia pre Zed.</p>

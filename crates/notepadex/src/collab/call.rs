@@ -439,9 +439,9 @@ fn devices(c: &Calls, ui: &mut egui::Ui, act: &mut dyn FnMut(Action)) {
                     "" => "The system's choice",
                     id => all.iter().find(|d| d.id == id).map_or(id, |d| &d.name),
                 };
-                egui::ComboBox::from_id_salt(title)
+                crate::narrow::combo(ui.ctx(), egui::ComboBox::from_id_salt(title))
                     .selected_text(name.chars().take(40).collect::<String>())
-                    .width(280.0)
+                    .width(crate::narrow::field(ui.ctx(), 280.0))
                     .show_ui(ui, |ui| {
                         ui.selectable_value(chosen, String::new(), "The system's choice");
                         for d in all {

@@ -46,3 +46,7 @@
 (link_reference_definition) @link_text.markup
 
 (link_destination) @link_uri.markup
+
+(task_list_marker_unchecked) @constant.task.markup
+
+(task_list_marker_checked) @string.task.markup

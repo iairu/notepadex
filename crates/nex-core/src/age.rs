@@ -141,7 +141,36 @@ impl Sealer {
         let (nonce, cipher) = new_payload(&self.file_key)?;
         seal_payload(&self.header, &nonce, &cipher, plain, armor)
     }
+
+    /// What [`Sealer::from_secret`] makes the same one of, without the
+    /// password. It opens every file of this sealer, so it has to be kept
+    /// like a password, but does not tell the password.
+    pub fn secret(&self) -> String {
+        let mut bytes = self.file_key.to_vec();
+        bytes.extend_from_slice(&self.header);
+        let text = STANDARD.encode(&bytes);
+        bytes.fill(0);
+        text
+    }
+
+    /// None for a text that is not the [`Sealer::secret`] of one.
+    pub fn from_secret(text: &str) -> Option<Sealer> {
+        let bytes = STANDARD.decode(text.trim()).ok()?;
+        let (key, header) = bytes.split_first_chunk::<16>()?;
+        // its last line is the MAC, up to and including "---"
+        let macced = header.len().checked_sub(MAC_LINE)?;
+        let mac = header_mac(key, header.get(..macced)?).ok()?;
+        let line = format!(" {}\n", STANDARD_NO_PAD.encode(mac));
+        (header.starts_with(INTRO) && header[macced..] == *line.as_bytes()).then(|| Sealer {
+            header: header.to_vec(),
+            file_key: *key,
+        })
+    }
 }
+
+/// What comes after the "---" of a header: a space, 32 bytes as Base64, and
+/// the end of the line.
+const MAC_LINE: usize = 1 + 43 + 1;
 
 impl Drop for Sealer {
     /// Overwrites the key, so it does not linger in freed memory.
@@ -393,10 +422,14 @@ pub struct Writer<W: Write> {
 }
 
 impl<W: Write> Writer<W> {
-    pub fn new(mut out: W, password: &str) -> io::Result<Writer<W>> {
-        let (header, file_key) = new_header(password, WORK_FACTOR)?;
-        let (nonce, cipher) = new_payload(&file_key)?;
-        out.write_all(&header)?;
+    pub fn new(out: W, password: &str) -> io::Result<Writer<W>> {
+        Writer::of(out, &Sealer::new(password)?)
+    }
+
+    /// The same without the password, and without its work.
+    pub fn of(mut out: W, sealer: &Sealer) -> io::Result<Writer<W>> {
+        let (nonce, cipher) = new_payload(&sealer.file_key)?;
+        out.write_all(&sealer.header)?;
         out.write_all(&nonce)?;
         Ok(Writer {
             out,
@@ -475,12 +508,26 @@ impl<R: BufRead> Reader<R> {
             }
         }
         let (_, file_key) = open_header(&header, password)?;
+        Reader::payload(file, &file_key)
+    }
+
+    /// Reads a file of `sealer` without the password.
+    pub fn of(mut file: R, sealer: &Sealer) -> io::Result<Reader<R>> {
+        let mut header = vec![0; sealer.header.len()];
+        file.read_exact(&mut header)?;
+        if header != sealer.header {
+            return Err(Error::WrongPassword.into());
+        }
+        Reader::payload(file, &sealer.file_key)
+    }
+
+    fn payload(mut file: R, file_key: &[u8]) -> io::Result<Reader<R>> {
         let mut nonce = [0; 16];
         file.read_exact(&mut nonce)
             .map_err(|_| Error::Damaged("payload too short"))?;
         Ok(Reader {
             file,
-            cipher: payload_cipher(&file_key, &nonce)?,
+            cipher: payload_cipher(file_key, &nonce)?,
             plain: Vec::new(),
             at: 0,
             count: 0,
@@ -649,6 +696,35 @@ mod tests {
         assert_eq!(a[..at], b[..at]);
         assert_ne!(a[at..at + 16], b[at..at + 16]);
         assert_ne!(a[at + 16..], b[at + 16..]);
+    }
+
+    #[test]
+    fn a_kept_sealer_needs_no_password() {
+        let sealer = Sealer::with("p", N).unwrap();
+        let secret = sealer.secret();
+        let again = Sealer::from_secret(&secret).unwrap();
+        let mut w = Writer::of(Vec::new(), &again).unwrap();
+        w.write_all(b"text").unwrap();
+        let file = w.finish().unwrap();
+        // the password still opens the file, and so does what was kept
+        assert_eq!(decrypt(&file, "p").unwrap(), b"text");
+        assert_eq!(decrypt(&file, "q"), Err(Error::WrongPassword));
+        let mut text = String::new();
+        let mut r = Reader::of(&file[..], &sealer).unwrap();
+        r.read_to_string(&mut text).unwrap();
+        assert_eq!(text, "text");
+        let other = Sealer::with("p", N).unwrap();
+        assert!(Reader::of(&file[..], &other).is_err());
+        // one that was damaged would write files that nothing opens
+        let bytes = STANDARD.decode(&secret).unwrap();
+        for i in [0, 15, 16, 60, bytes.len() - 2] {
+            let mut bad = bytes.clone();
+            bad[i] ^= 1;
+            assert!(Sealer::from_secret(&STANDARD.encode(bad)).is_none(), "{i}");
+        }
+        for bad in ["", "AAAA", "no base64", &STANDARD.encode(&bytes[..40])] {
+            assert!(Sealer::from_secret(bad).is_none(), "{bad}");
+        }
     }
 
     #[test]

@@ -1051,7 +1051,7 @@ fn settings_window(app: &mut App, ctx: &egui::Context) {
                         ui.add(
                             egui::TextEdit::singleline(&mut s.file)
                                 .hint_text(hint)
-                                .desired_width(320.0),
+                                .desired_width(crate::narrow::field(ui.ctx(), 320.0)),
                         );
                     }
                     ui.end_row();
@@ -1059,7 +1059,7 @@ fn settings_window(app: &mut App, ctx: &egui::Context) {
                     ui.add(
                         egui::TextEdit::singleline(&mut s.marks)
                             .hint_text("none")
-                            .desired_width(320.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 320.0)),
                     );
                     ui.end_row();
                 });

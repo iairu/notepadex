@@ -101,18 +101,8 @@ pub fn defaults(title: &str, d: &mut DialogState) {
                     "Minimize / Close to",
                 ],
             );
-            d.set_items(
-                "IDC_COMBO_SC_TECHNOLOGY_CHOICE",
-                &[
-                    "GDI (most compatible)",
-                    "DirectWrite (default)",
-                    "DirectWrite (retain frames)",
-                    "DirectWrite (draw to GDI DC)",
-                    "DirectWrite (DirectX 11)",
-                ],
-            );
-            d.selected
-                .insert("IDC_COMBO_SC_TECHNOLOGY_CHOICE".to_string(), 1);
+            d.set_items(crate::rendering::SETTING, &crate::rendering::MODES);
+            d.selected.insert(crate::rendering::SETTING.to_string(), 1);
             d.set_items(
                 "IDC_COMBO_AUTOUPDATE",
                 &[
@@ -322,11 +312,7 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             // part of it
             let still = d.checked(crate::motion::SETTING);
             grey(d, crate::motion::NO_SMOOTH, still);
-            // Scintilla's GDI and DirectWrite modes belong to Notepad++ on
-            // Windows: NotepadEX draws through OpenGL (WebGL on the web)
-            // and finds by itself what to use without it, so the choice is kept but has nothing to switch.
-            grey(d, "IDC_COMBO_SC_TECHNOLOGY_CHOICE", true);
-            d.set_text("IDC_SC_TECHNOLOGY_STATIC", RENDERING_NOTE);
+            crate::rendering::sync_page(d);
             // the web app has no system tray and updates itself
             grey(
                 d,
@@ -423,9 +409,6 @@ fn symlink_warning(app: &mut App, events: &DialogEvents) {
 }
 
 // ----- MISC. ------------------------------------------------------------------------
-
-/// The label beside MISC. > rendering mode, which NotepadEX cannot switch.
-pub const RENDERING_NOTE: &str = "rendering mode (Notepad++ only; NotepadEX has OpenGL)";
 
 /// "Mute all sounds": otherwise the system's alert sound, where Notepad++
 /// beeps (nothing found, no change to go to, the text direction already
@@ -640,7 +623,7 @@ fn huge_file_question(app: &mut App, ctx: &egui::Context) {
     };
     let mut answer = None;
     egui::Modal::new(egui::Id::unique("huge_file")).show(ctx, |ui| {
-        ui.set_max_width(400.0);
+        ui.set_max_width(crate::narrow::width(ui.ctx(), 400.0));
         ui.strong("Opening huge file warning");
         ui.add_space(4.0);
         ui.label(
@@ -962,9 +945,6 @@ mod tests {
         defaults("MISC.", &mut d);
         sync_page("MISC.", &mut d);
         assert!(!d.checked("IDC_CHECK_UPDATESILENTLY#disabled"));
-        // rendering mode is Notepad++'s on Windows: greyed and labelled
-        assert!(d.checked("IDC_COMBO_SC_TECHNOLOGY_CHOICE#disabled"));
-        assert_eq!(d.text("IDC_SC_TECHNOLOGY_STATIC"), RENDERING_NOTE);
         assert!(!d.checked("IDC_COMBO_AUTOUPDATE#disabled"));
         d.selected.insert("IDC_COMBO_FILEUPDATECHOICE".into(), 2);
         d.set_checked("IDC_CHECK_ENABLEDOCSWITCHER", false);

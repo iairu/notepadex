@@ -119,7 +119,7 @@ fn notice(app: &mut App, ctx: &egui::Context) {
         // where it takes no click or key meant for the text
         .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -40.0))
         .show(ctx, |ui| {
-            ui.set_max_width(420.0);
+            ui.set_max_width(crate::narrow::width(ui.ctx(), 420.0));
             ui.label(text);
             if let Some(folder) = folder {
                 ui.add_space(4.0);
@@ -180,7 +180,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
             });
             ui.weak(match limit {
                 Limit::Off => "Nothing is stopped, even when this computer runs out of memory.",
-                _ => "Agents may use more, because of the builds they run. When this computer is almost out of memory, the largest program is stopped, agents too.",
+                _ => "Agents may use more, because of the builds they run. When this computer is almost out of memory, NotepadEX first frees what it can of its own. If that is not enough, the largest program is stopped, agents too.",
             });
         },
     );
@@ -215,7 +215,11 @@ fn table(ui: &mut egui::Ui, list: &[Usage], processors: f32, stop: &mut Option<(
             ui.end_row();
             for u in list {
                 ui.vertical(|ui| {
-                    ui.set_width(230.0);
+                    ui.set_width(if crate::narrow::phone(ui.ctx()) {
+                        100.0
+                    } else {
+                        230.0
+                    });
                     ui.add(egui::Label::new(&u.name).truncate());
                     if let Some(folder) = &u.folder {
                         let folder = folder.display().to_string();
@@ -267,8 +271,8 @@ fn choose_limit(ui: &mut egui::Ui, limit: &mut Limit) -> egui::Response {
         Limit::Bytes(b) => nex_helpers::size(b),
         Limit::Off => "No limit".into(),
     };
-    egui::ComboBox::from_id_salt("helper-limit")
-        .width(220.0)
+    crate::narrow::combo(ui.ctx(), egui::ComboBox::from_id_salt("helper-limit"))
+        .width(crate::narrow::field(ui.ctx(), 220.0))
         .selected_text(name(*limit))
         .show_ui(ui, |ui| {
             ui.selectable_value(limit, Limit::Automatic, name(Limit::Automatic));

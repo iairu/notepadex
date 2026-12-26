@@ -202,7 +202,7 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
     let mut done = false;
     let mut cancel = false;
     egui::Modal::new(egui::Id::unique("folder_op")).show(ctx, |ui| {
-        ui.set_min_width(360.0);
+        ui.set_min_width(crate::narrow::width(ui.ctx(), 360.0));
         ui.heading(title);
         ui.add_space(8.0);
         ui.label(prompt);

@@ -278,7 +278,7 @@ fn strip_link_markup(text: &str) -> String {
 
 /// Whether a control is shown: as the template says, unless the program
 /// shows or hides it.
-fn shown(state: &DialogState, c: &Control) -> bool {
+pub fn shown(state: &DialogState, c: &Control) -> bool {
     match state.visibility.get(&key(c)) {
         Some(v) => *v,
         None => !c.not_styles.iter().any(|s| s == "WS_VISIBLE"),
@@ -315,6 +315,14 @@ pub fn apply_dialog_style(ui: &mut Ui) {
         .bg_stroke
         .color
         .lerp_to_gamma(accent, 0.25);
+}
+
+/// The label of a check box or radio button goes on in a second line where
+/// [`crate::narrow`] made room for one.
+fn wrap_if_tall(ui: &mut Ui, r: Rect) {
+    if r.height() >= 26.0 {
+        ui.style_mut().wrap_mode = Some(egui::TextWrapMode::Wrap);
+    }
 }
 
 /// What a trackbar goes over, and where it stands until it is set: the
@@ -524,7 +532,10 @@ pub fn show_controls(
                         UiBuilder::new()
                             .max_rect(r)
                             .layout(Layout::left_to_right(Align::Center)),
-                        |ui| ui.checkbox(&mut value, label),
+                        |ui| {
+                            wrap_if_tall(ui, r);
+                            ui.checkbox(&mut value, label)
+                        },
                     )
                     .inner;
                 if let Some(name) = &spoken {
@@ -552,7 +563,10 @@ pub fn show_controls(
                         UiBuilder::new()
                             .max_rect(r)
                             .layout(Layout::left_to_right(Align::Center)),
-                        |ui| ui.radio(selected, label),
+                        |ui| {
+                            wrap_if_tall(ui, r);
+                            ui.radio(selected, label)
+                        },
                     )
                     .inner;
                 if resp.clicked() {
@@ -690,8 +704,13 @@ pub fn show_controls(
                                     }
                                 }
                             });
+                        let mut resp = combo.response;
                         if let Some(name) = name {
-                            let _ = combo.response.labelled_by(name);
+                            resp = resp.labelled_by(name);
+                        }
+                        let tip = state.text(&format!("{k}#tip"));
+                        if !tip.is_empty() {
+                            resp.on_hover_text(tip);
                         }
                     });
                     state.selected.insert(k, sel);
@@ -951,6 +970,20 @@ pub fn tabs(
     let base = r.bottom();
     ui.painter()
         .hline(r.left()..=r.right(), base - 0.5, Stroke::new(1.0, line));
+    // closer together where they do not fit otherwise
+    let texts: f32 = labels
+        .iter()
+        .map(|l| {
+            let g = ui.painter().layout_no_wrap(l.clone(), font.clone(), strong);
+            g.size().x
+        })
+        .sum();
+    let n = labels.len().max(1) as f32;
+    // or, on a phone, smaller
+    let k = ((r.width() - 8.0 * n) / texts.max(1.0)).clamp(0.6, 1.0);
+    let font = FontId::new(font.size * k, font.family);
+    let texts = texts * k;
+    let pad = ((r.width() - texts) / n / 2.0).clamp(3.0, 10.0);
     let mut picked = None;
     let mut x = r.left();
     for (i, label) in labels.iter().enumerate() {
@@ -959,7 +992,7 @@ pub fn tabs(
         let galley = ui
             .painter()
             .layout_no_wrap(label.clone(), font.clone(), colour);
-        let w = galley.size().x + 20.0;
+        let w = galley.size().x + 2.0 * pad;
         let tab = Rect::from_min_max(pos2(x, r.top()), pos2(x + w, base));
         let resp = ui.interact(
             tab,
@@ -976,7 +1009,7 @@ pub fn tabs(
         }
         ui.painter().galley(
             pos2(
-                tab.left() + 10.0,
+                tab.left() + pad,
                 tab.center().y - galley.size().y / 2.0 - 1.0,
             ),
             galley,
@@ -1163,14 +1196,24 @@ pub fn show_window(
     open: &mut bool,
     state: &mut DialogState,
     visible: &dyn Fn(&Control) -> bool,
-    extra: impl FnOnce(&mut Ui, Pos2),
+    extra: impl FnOnce(&mut Ui, Pos2, &Dialog),
 ) -> DialogEvents {
     let mut events = DialogEvents::default();
+    let docked = state.text("#dock") == "1";
+    let native = crate::os_window::native(ctx) && !docked;
+    // on a phone: its controls below each other
+    let narrow = crate::narrow::dialog_width(ctx, dlg)
+        .filter(|_| !native)
+        .map(|width| crate::narrow::arrange(ctx, dlg, state, visible, width));
+    let dlg = narrow.as_ref().unwrap_or(dlg);
+    let placed: &dyn Fn(&Control) -> bool = &crate::narrow::placed;
+    let visible = if narrow.is_some() { placed } else { visible };
     let mut size = size_px(dlg);
     // a shorter dialog (the Find dialog's resize toggle), in dialog units
     if let Some(h) = state
         .texts
         .get("#height_dlu")
+        .filter(|_| narrow.is_none())
         .and_then(|h| h.parse::<f32>().ok())
     {
         size.y = size.y.min((h * DLU_Y).round());
@@ -1184,8 +1227,6 @@ pub fn show_window(
     let screen = ctx.content_rect();
     // a dialog taller than the window scrolls
     let max_height = (screen.height() - 40.0).max(100.0);
-    let docked = state.text("#dock") == "1";
-    let native = crate::os_window::native(ctx) && !docked;
     // in a window of its own the window is the dialog's frame
     let frame = if native {
         egui::Frame::NONE.fill(ctx.global_style().visuals.window_fill)
@@ -1210,7 +1251,7 @@ pub fn show_window(
         let body = |ui: &mut Ui| {
             let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
             events = show_controls(ui, dlg, rect.min, state, visible);
-            extra(ui, rect.min);
+            extra(ui, rect.min, dlg);
         };
         if size.y > max_height {
             egui::ScrollArea::vertical()
