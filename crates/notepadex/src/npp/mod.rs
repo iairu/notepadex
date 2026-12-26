@@ -48,6 +48,10 @@ mod host;
 mod link;
 #[cfg(windows)]
 mod menubar;
+#[cfg(any(windows, test))]
+mod own;
+#[cfg(windows)]
+mod own_window;
 #[cfg(windows)]
 mod place;
 #[cfg(windows)]
@@ -112,6 +116,10 @@ pub struct NppPlugins {
     /// Scintilla windows plugins made for themselves
     /// (`NPPM_CREATESCINTILLAHANDLE`): view 2 and on.
     pub extra: Vec<(Box<crate::app::Tab>, sci::ViewExtra)>,
+    /// The windows of those views, some in the process of their plugin: to
+    /// have them painted again.
+    #[cfg(windows)]
+    pub own_windows: HashMap<usize, windows_sys::Win32::Foundation::HWND>,
     /// `NPPM_SETSTATUSBAR`: a text for a field of the status bar, until the
     /// field changes.
     pub status: [Option<StatusText>; 6],
@@ -577,7 +585,7 @@ pub unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isi
                 _ => {}
             }
         }
-        // it is not drawn, and neither would its lists be
+        // the plugin's window shows the text alone ([`own`])
         tab.view.popups = Default::default();
         return r;
     }

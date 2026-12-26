@@ -217,6 +217,17 @@ pub struct ViewState {
     pub shift_lines: isize,
     /// How far the text was scrolled in the last frame, in points.
     pub scroll_top: f32,
+    /// The same at once, without an animation: a view that follows another
+    /// one counts from where it is.
+    pub follow_line: Option<usize>,
+    /// How far the text is scrolled sideways, in columns, and where to
+    /// scroll it to next.
+    pub scroll_left: f32,
+    pub scroll_to_left: Option<f32>,
+    /// `scroll_left` when View > Synchronize Horizontal Scrolling was
+    /// turned on or the document came into view: the views keep this
+    /// distance.
+    pub sync_left: f32,
     /// Typewriter Mode, as drawn last.
     pub typewriter: Typewriter,
     /// A side of View > Compare: its gaps and colours, and how far it is
@@ -2852,11 +2863,24 @@ fn show_editor(
     // others changed lines above the first one shown (crate::collab): the
     // text on screen stays where it is
     let shift = std::mem::take(&mut view.shift_lines);
+    let follow = view.follow_line.take().map(|l| lay.row_of_line(l));
     if let Some(row) = view.map.scroll_to.take() {
         area = area.vertical_scroll_offset(above + row * row_h);
+    } else if let Some(row) = follow {
+        let end = (content_h - outer.height()).max(0.0);
+        area = area.vertical_scroll_offset((above + row as f32 * row_h).min(end));
     } else if moved != 0.0 || shift != 0 && scroll_to.is_none() {
         let to = view.scroll_top + moved + shift as f32 * row_h;
         area = area.vertical_scroll_offset(to.max(0.0));
+    }
+    if let Some(left) = view.scroll_to_left.take().filter(|_| !lay.is_wrapped()) {
+        // (no further than the text goes: egui would draw one frame there)
+        let bar = match !pf.zen && content_h > outer.height() {
+            true => ui.spacing().scroll.allocated_width(),
+            false => 0.0,
+        };
+        let end = (content_w - (outer.width() - bar)).max(0.0);
+        area = area.horizontal_scroll_offset((left * char_w).clamp(0.0, end));
     }
     if pf.zen {
         area = area.scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
@@ -2875,6 +2899,7 @@ fn show_editor(
             content_h.max(viewport.height()),
         ));
         view.scroll_top = viewport.top();
+        view.scroll_left = viewport.left() / char_w;
         if let Some(c) = &mut view.compare {
             c.drawn = viewport.min.to_vec2();
         }
@@ -2944,7 +2969,18 @@ fn show_editor(
             // top: without it the line before would show its last pixels
             // and count as the first line shown
             let y = origin.y + row as f32 * row_h + ui.spacing().item_spacing.y;
-            let target = Rect::from_min_size(pos2(origin.x, y), vec2(1.0, viewport.height()));
+            // sideways the text stays where it is, or goes to the caret
+            let mut left = viewport.left();
+            if let Some((_, col)) = reveal {
+                let (caret, room) = (text_left + col as f32 * char_w, 4.0 * char_w);
+                if caret < left + gutter_w + room {
+                    left = (caret - text_left - room).max(0.0);
+                } else if caret > viewport.right() - side_w - room {
+                    left = caret + side_w + room - viewport.width();
+                }
+            }
+            let x = origin.x + left + ui.spacing().item_spacing.x;
+            let target = Rect::from_min_size(pos2(x, y), viewport.size());
             ui.scroll_to_rect(target, Some(egui::Align::TOP));
         }
 

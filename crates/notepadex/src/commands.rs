@@ -607,6 +607,26 @@ impl App {
         }
     }
 
+    /// View > Monitoring: the document of a tab follows its file, and is
+    /// read-only. Not with changes in it, which the file would replace.
+    pub fn start_monitoring(&mut self, index: usize) -> bool {
+        let tab = &mut self.tabs[index];
+        let Some(path) = tab.doc.path.clone() else {
+            return false;
+        };
+        if tab.doc.is_dirty() {
+            self.dialogs.message(
+                "Monitoring problem",
+                "The document is dirty. Please save the modification before monitoring it.",
+            );
+            return false;
+        }
+        tab.view.monitoring = true;
+        tab.view.read_only = true;
+        tab.view.monitor_stamp = crate::drives::stamp(&path);
+        true
+    }
+
     fn run_command_inner(&mut self, ctx: &egui::Context, id: i32) {
         if id >= CMD_ACTIVATE_TAB {
             self.activate((id - CMD_ACTIVATE_TAB) as usize);
@@ -1003,11 +1023,11 @@ impl App {
             }
 
             // ----- Encoding ------------------------------------------------
-            IDM_FORMAT_ANSI => self.doc().change_encoding(Encoding::Ansi),
-            IDM_FORMAT_AS_UTF_8 => self.doc().change_encoding(Encoding::Utf8),
-            IDM_FORMAT_UTF_8 => self.doc().change_encoding(Encoding::Utf8Bom),
-            IDM_FORMAT_UTF_16BE => self.doc().change_encoding(Encoding::Utf16BeBom),
-            IDM_FORMAT_UTF_16LE => self.doc().change_encoding(Encoding::Utf16LeBom),
+            IDM_FORMAT_ANSI => crate::view_ops::read_as(self, ctx, Encoding::Ansi),
+            IDM_FORMAT_AS_UTF_8 => crate::view_ops::read_as(self, ctx, Encoding::Utf8),
+            IDM_FORMAT_UTF_8 => crate::view_ops::read_as(self, ctx, Encoding::Utf8Bom),
+            IDM_FORMAT_UTF_16BE => crate::view_ops::read_as(self, ctx, Encoding::Utf16BeBom),
+            IDM_FORMAT_UTF_16LE => crate::view_ops::read_as(self, ctx, Encoding::Utf16LeBom),
 
             // ----- dialogs whose behaviour comes in later milestones --------
             IDM_SETTING_PREFERENCE => self.dialogs.preferences_open = true,
@@ -1045,14 +1065,14 @@ impl App {
                 if tab.view.monitoring {
                     tab.view.monitoring = false;
                     tab.view.read_only = false;
-                } else if let Some(path) = tab.doc.path.clone() {
-                    // Notepad++ makes a monitored document read-only and
-                    // follows its end, like tail -f.
-                    tab.view.monitoring = true;
-                    tab.view.read_only = true;
-                    tab.view.monitor_stamp = crate::drives::stamp(&path);
-                    let end = tab.doc.len_chars();
-                    tab.doc.set_caret(end, false);
+                } else if tab.doc.path.is_some() {
+                    // Notepad++ follows the end, like tail -f.
+                    let index = self.active.min(self.tabs.len() - 1);
+                    if self.start_monitoring(index) {
+                        let doc = self.doc();
+                        let end = doc.len_chars();
+                        doc.set_caret(end, false);
+                    }
                 } else {
                     self.notify(ctx, "Monitoring needs a document saved in a file");
                     edited = false;
@@ -1074,6 +1094,9 @@ impl App {
             }
             IDM_VIEW_SYNSCROLLH => {
                 self.sync_scroll.1 = !self.sync_scroll.1;
+                for tab in &mut self.tabs {
+                    tab.view.sync_left = tab.view.scroll_left;
+                }
                 edited = false;
             }
 

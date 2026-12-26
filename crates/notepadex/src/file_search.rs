@@ -414,7 +414,7 @@ mod threads {
         let at_once = len <= SMALL && len < most;
         let mut bytes = Vec::with_capacity(if len < most { whole } else { HEAD });
         read_more(file, &mut bytes, if at_once { whole } else { HEAD })?;
-        if memchr::memchr(0, &bytes[..bytes.len().min(HEAD)]).is_some() {
+        if nex_core::is_binary(&bytes) {
             return Ok(None);
         }
         if len >= most {
@@ -503,11 +503,15 @@ mod tests {
             std::fs::write(dir.join(sub).join(name), "needle").unwrap();
         }
         std::fs::write(dir.join("binary.txt"), b"needle\0needle").unwrap();
+        let utf16 = dir.join("utf16.txt");
+        let bytes = nex_core::encode("a Needle", nex_core::Encoding::Utf16LeBom);
+        std::fs::write(&utf16, bytes).unwrap();
+        expected.push(utf16);
         let (progress, rx) = start(request(&dir, "needle"), || {});
         let found: Vec<PathBuf> = all(rx).into_iter().filter_map(|f| f.path).collect();
         assert_eq!(found, expected);
         assert!(progress.is_listed());
-        assert_eq!((progress.searched(), progress.total()), (301, 301));
+        assert_eq!((progress.searched(), progress.total()), (302, 302));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 

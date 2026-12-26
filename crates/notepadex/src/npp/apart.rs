@@ -9,6 +9,9 @@
 
 use super::link::{kind, message_window, received, send, ARGUMENT, SITES};
 use super::msgs::*;
+use super::own;
+use super::own_window;
+use super::sci::{has_old_range, widen_range};
 use super::win::{self, from_wide, to_wide, wide, DockData, Loaded, NppData, ScNotification};
 use super::wire::{self, ask as asks, Picture, Reader, Writer};
 use std::cell::{Cell, RefCell};
@@ -44,8 +47,8 @@ struct Plugin {
     loaded: Option<Loaded>,
     /// The windows it was given.
     npp: HWND,
-    /// By view: the two editors, then those it made.
-    sci: Vec<HWND>,
+    /// The two editors.
+    sci: [HWND; 2],
     texts: HashMap<usize, Text>,
     pictures: HashMap<usize, Picture>,
     /// Its panels as it registered them.
@@ -153,14 +156,15 @@ fn run(ask_at: HWND, main: HWND, pass: &str, dll: PathBuf) -> ! {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
     end_with(ask_at);
+    win::init_controls();
     win::register_class("NotepadEXPluginMain", npp_proc);
     win::register_class(win::SCI_CLASS, sci_proc);
-    let npp = win::window("NotepadEXPluginMain", WS_POPUP | WS_CLIPCHILDREN, main, 0);
-    let sci = [0, 1].map(|view| win::window(win::SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, npp, view));
+    let npp = win::window("NotepadEXPluginMain", WS_POPUP | WS_CLIPCHILDREN, main);
+    let sci = [0, 1].map(|view| win::sci_window(npp, view));
     plugin(|p| {
         p.dll = dll;
         p.npp = npp;
-        p.sci = sci.to_vec();
+        p.sci = sci;
     });
     win::hook_dialog_keys();
     let control = message_window("NotepadEXPlugin", Some(control_proc));
@@ -461,14 +465,11 @@ unsafe fn nppm(msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             ask(q).0
         }
         NPPM_CREATESCINTILLAHANDLE => {
-            let view = ask(Writer::default().number(asks::NEW_VIEW)).0 as usize;
             let parent = match l as HWND {
                 h if h.is_null() => plugin(|p| p.npp),
                 h => h,
             };
-            let h = win::window(win::SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, parent, view);
-            plugin(|p| p.sci.push(h));
-            h as isize
+            win::window(win::SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, parent) as isize
         }
         NPPM_GETOPENFILENAMES_DEPRECATED
         | NPPM_GETOPENFILENAMESPRIMARY_DEPRECATED
@@ -582,16 +583,45 @@ unsafe fn dock(d: &DockData) -> LRESULT {
     ask(q).0
 }
 
+/// The view of a Scintilla window. One that the plugin made gets a view of
+/// its own when it is first used.
+fn view_of(hwnd: HWND) -> Option<usize> {
+    own_window::view_of(hwnd).or_else(|| {
+        let q = Writer::default().number(asks::NEW_VIEW);
+        // 0: NotepadEX cannot answer now
+        let view = ask(q.number(hwnd as isize)).0 as usize;
+        if view < own::FIRST {
+            return None;
+        }
+        own_window::set_view(hwnd, view);
+        Some(view)
+    })
+}
+
+/// A question about what a window of the plugin's own shows.
+fn ask_own(question: Writer) -> Option<Vec<u8>> {
+    let mut q = Writer::default().number(asks::OWN);
+    q.0.extend_from_slice(&question.0);
+    let (known, out) = ask(q);
+    (known != 0).then_some(out)
+}
+
 /// The window procedure of a Scintilla window.
 unsafe extern "system" fn sci_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-    let view = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as usize;
+    let editor = own_window::is_editor(hwnd);
     match msg {
         SCI_GETDIRECTFUNCTION => direct as *const () as isize,
         SCI_GETDIRECTSTATUSFUNCTION => direct_status as *const () as isize,
         SCI_GETDIRECTPOINTER => hwnd as isize,
-        2000..=4999 => sci(view, msg, w, l),
+        2000..=4999 => view_of(hwnd).map_or(0, |view| sci(view, msg, w, l)),
+        WM_NCDESTROY => {
+            own_window::forget(hwnd);
+            DefWindowProcW(hwnd, msg, w, l)
+        }
+        _ if !editor => own_window::window(hwnd, msg, w, l, view_of, ask_own)
+            .unwrap_or_else(|| DefWindowProcW(hwnd, msg, w, l)),
         WM_SETFOCUS => {
-            sci(view, SCI_GRABFOCUS, 0, 0);
+            sci(own_window::view_of(hwnd).unwrap_or(0), SCI_GRABFOCUS, 0, 0);
             SetForegroundWindow(MAIN.with(|m| m.get()));
             0
         }
@@ -606,6 +636,10 @@ unsafe extern "system" fn sci_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
 unsafe fn sci(view: usize, msg: u32, w: usize, l: isize) -> isize {
     if matches!(msg, SCI_GETCHARACTERPOINTER | SCI_GETRANGEPOINTER) {
         return text(view, if msg == SCI_GETRANGEPOINTER { w } else { 0 });
+    }
+    // its memory is read here, where the plugin is
+    if has_old_range(msg, l, || sci(view, SCI_GETLENGTH, 0, 0) as usize) {
+        return widen_range(msg, l, |msg, l| sci(view, msg, w, l));
     }
     let mut picture = plugin(|p| {
         let picture = p.pictures.entry(view).or_default();

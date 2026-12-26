@@ -704,8 +704,13 @@ pub fn show_controls(
                                     }
                                 }
                             });
+                        let mut resp = combo.response;
                         if let Some(name) = name {
-                            let _ = combo.response.labelled_by(name);
+                            resp = resp.labelled_by(name);
+                        }
+                        let tip = state.text(&format!("{k}#tip"));
+                        if !tip.is_empty() {
+                            resp.on_hover_text(tip);
                         }
                     });
                     state.selected.insert(k, sel);

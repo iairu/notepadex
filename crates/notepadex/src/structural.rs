@@ -566,15 +566,18 @@ fn search(mut job: Job) -> Result<Results, String> {
     Ok(out)
 }
 
-/// The text and encoding of a file, unless it is binary, encrypted or too
-/// large.
+/// The text and encoding of a file, unless it is binary, encrypted, too
+/// large or broken UTF-16, which would lose bytes when it is changed.
 fn read(path: &std::path::Path) -> Option<(String, nex_core::Encoding)> {
     let size = std::fs::metadata(path).ok()?.len();
     if size > MAX_BYTES as u64 {
         return None;
     }
     let bytes = std::fs::read(path).ok()?;
-    if bytes.iter().take(8000).any(|b| *b == 0) || nex_core::age::is_encrypted(&bytes) {
+    if nex_core::is_binary(&bytes)
+        || nex_core::age::is_encrypted(&bytes)
+        || crate::find_ops::is_broken_utf16(&bytes)
+    {
         return None;
     }
     Some(nex_core::decode(&bytes))
@@ -1652,6 +1655,44 @@ mod tests {
         write("b.ts", b"f(2);\n");
         assert!(replace("b.ts", &r.files[1]).is_err());
         assert_eq!(std::fs::read(dir.join("b.ts")).unwrap(), b"f(2);\n");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn searches_and_changes_utf16_files() {
+        use nex_core::Encoding;
+        let dir = std::env::temp_dir().join(format!("nex-structural-16-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let dir = nex_core::fs::canonicalize(&dir).unwrap();
+        let files = [
+            ("a.js", Encoding::Utf16LeBom),
+            ("b.js", Encoding::Utf16BeBom),
+        ];
+        for (name, encoding) in files {
+            std::fs::write(dir.join(name), nex_core::encode("f(1); // é\r\n", encoding)).unwrap();
+        }
+        // not text: left out, so that nothing in them is lost
+        std::fs::write(dir.join("binary.js"), b"f(1);\0").unwrap();
+        let mut broken = nex_core::encode("f(1);", Encoding::Utf16LeBom);
+        broken.push(b'x');
+        std::fs::write(dir.join("broken.js"), &broken).unwrap();
+        let q = Query {
+            scope: Scope::Folder,
+            folder: dir.display().to_string(),
+            ..query("f($X)", "")
+        };
+        let mut r = search_in(q, "javascript", Vec::new()).unwrap();
+        assert_eq!(found(&r), ["f(1)", "f(1)"]);
+        r.set_replacement(Some("g($X)"));
+        for ((name, encoding), f) in files.into_iter().zip(&r.files) {
+            edit_file(&dir.join(name), &f.name, &f.text, &chosen(f), None).unwrap();
+            assert_eq!(
+                std::fs::read(dir.join(name)).unwrap(),
+                nex_core::encode("g(1); // é\r\n", encoding),
+                "{name}"
+            );
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 

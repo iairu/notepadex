@@ -100,8 +100,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let questions: Vec<Question> = app
         .tabs
         .iter()
-        // the log viewer follows the file itself
+        // the log viewer follows the file itself, and a plugin may have
+        // changed the text
         .filter(|t| t.view.monitoring && !t.doc.is_outside() && !logs.is_on(t.id))
+        .filter(|t| !t.doc.is_dirty())
         .filter_map(|t| {
             Some(Question {
                 tab: t.id,
@@ -172,6 +174,7 @@ fn take_news(app: &mut App) {
         // changed, saved elsewhere or no longer monitored since: the next
         // look compares with what it is now
         if !tab.view.monitoring
+            || tab.doc.is_dirty()
             || tab.doc.revision() != n.revision
             || tab.doc.path.as_ref() != Some(&n.path)
         {

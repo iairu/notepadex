@@ -1059,6 +1059,14 @@ fn put_replacements(
 
 fn replace_in_opened(app: &mut App, ctx: &egui::Context) {
     let q = query(app);
+    // (it would be found between all the characters)
+    if q.text.is_empty() {
+        return;
+    }
+    if q.regex().is_err() {
+        app.notify(ctx, "Replace in Opened Files: Invalid Regular Expression");
+        return;
+    }
     let with = app.dialogs.find.text("IDREPLACEWITH").to_string();
     let mut total = 0;
     for i in 0..app.tabs.len() {
@@ -1392,8 +1400,7 @@ pub const MAX_SEARCHED: u64 = 100 * 1024 * 1024;
 /// or password-protected file.
 pub fn text_of(bytes: Vec<u8>) -> Option<String> {
     // binary files are left out, as Notepad++ does
-    let head = &bytes[..bytes.len().min(8000)];
-    if bytes.len() as u64 > MAX_SEARCHED || memchr::memchr(0, head).is_some() {
+    if bytes.len() as u64 > MAX_SEARCHED || nex_core::is_binary(&bytes) {
         return None;
     }
     // password-protected files: nothing to search without the password
@@ -1923,6 +1930,8 @@ fn press(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
         "IDREPLACEALL" => replace_all(app, ctx),
         "IDC_FINDALL_CURRENTFILE" => find_all(app, ctx, false),
         "IDC_FINDALL_OPENEDFILES" => find_all(app, ctx, true),
+        // nothing to find: nothing to ask either
+        "IDC_REPLACE_OPENEDFILES" if query(app).text.is_empty() => {}
         "IDC_REPLACE_OPENEDFILES" => {
             let step = FindStep::from_dialog(&app.dialogs.find, Button::ReplaceAllOpened);
             if asks_for_open_documents(app) {
@@ -2314,12 +2323,20 @@ fn save_multibuffer(app: &mut App, ctx: &egui::Context, k: usize) {
     let paths: Vec<PathBuf> = mb
         .edited_files()
         .into_iter()
-        .map(|i| &mb.files[i])
-        .filter(|f| tab_of(&app.tabs, f.tab, f.path.as_ref()).is_none())
-        .filter_map(|f| f.path.clone())
+        .filter_map(|i| mb.files[i].path.clone())
         .collect();
     let ctx = ctx.clone();
     crate::platform::with_files(app, paths, move |app| save_edited(app, &ctx, k));
+}
+
+/// Whether saving a file with a UTF-16 mark would lose bytes that are not
+/// UTF-16 text, such as half a character at its end.
+pub fn is_broken_utf16(bytes: &[u8]) -> bool {
+    let marked = bytes.starts_with(&[0xFF, 0xFE]) || bytes.starts_with(&[0xFE, 0xFF]);
+    marked && {
+        let (text, encoding) = nex_core::decode(bytes);
+        nex_core::encode(&text, encoding) != bytes
+    }
 }
 
 fn save_edited(app: &mut App, ctx: &egui::Context, k: usize) {
@@ -2334,6 +2351,12 @@ fn save_edited(app: &mut App, ctx: &egui::Context, k: usize) {
     let mut failed: Vec<String> = Vec::new();
     for file in mb.edited_files() {
         let info = mb.files[file].clone();
+        // open in a tab or not
+        let broken = |p| nex_core::fs::read(p).is_ok_and(|b| is_broken_utf16(&b));
+        if info.path.as_deref().is_some_and(broken) {
+            failed.push(info.name);
+            continue;
+        }
         match tab_of(&app.tabs, info.tab, info.path.as_ref()) {
             Some(i) => match mb.apply_to(file, &mut app.tabs[i].doc) {
                 // a document without a file keeps the edits unsaved
@@ -3594,6 +3617,16 @@ mod tests {
         assert!(!wildcard("*.rs", "main.rsx"));
         assert!(wildcard("*.*", "Makefile"));
         assert!(wildcard("ma?n.*", "main.c"));
+    }
+
+    #[test]
+    fn searches_utf16_files_but_not_binary_ones() {
+        use nex_core::Encoding;
+        for encoding in [Encoding::Utf16LeBom, Encoding::Utf16BeBom] {
+            let bytes = nex_core::encode("one naïve line", encoding);
+            assert_eq!(text_of(bytes).as_deref(), Some("one naïve line"));
+        }
+        assert_eq!(text_of(b"MZ\x90\0\x03\0\0\0one".to_vec()), None);
     }
 
     #[test]

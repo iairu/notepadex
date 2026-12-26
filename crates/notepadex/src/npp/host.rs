@@ -909,9 +909,12 @@ fn answer(app: &mut App, pid: u32, r: &mut Reader) -> Option<(isize, Vec<u8>)> {
         }
         ask::SCI => {
             let (view, msg) = (r.number()? as usize, r.number()? as u32);
-            // SAFETY: as above.
-            wire::answer(true, msg, r.bytes()?, &mut |m, w, l| unsafe {
-                super::sci_message(app, view, m, w, l)
+            let packed = r.bytes()?;
+            win::watch(app, view, |app| {
+                // SAFETY: as above.
+                wire::answer(true, msg, packed, &mut |m, w, l| unsafe {
+                    super::sci_message(app, view, m, w, l)
+                })
             })
         }
         ask::TEXT => {
@@ -981,7 +984,15 @@ fn answer(app: &mut App, pid: u32, r: &mut Reader) -> Option<(isize, Vec<u8>)> {
             });
             done(TRUE)
         }
-        ask::NEW_VIEW => done(win::new_view(app) as isize),
+        ask::NEW_VIEW => {
+            let hwnd = r.number()? as HWND;
+            // only its own windows
+            if super::link::owner(hwnd) != Some(pid) {
+                return done(0);
+            }
+            done(win::new_view(app, hwnd) as isize)
+        }
+        ask::OWN => super::own::answer(&mut app.npp, r).map(|out| (TRUE, out)),
         ask::SESSION_FILES => {
             let Some(files) = session_files(&r.text()?) else {
                 return done(FALSE);

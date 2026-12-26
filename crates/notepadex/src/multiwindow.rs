@@ -88,6 +88,11 @@ fn eol_from(name: &str) -> Eol {
 }
 
 impl TabPayload {
+    /// Tab `index`, with its document: its clone may have that.
+    pub fn of(app: &App, index: usize) -> Self {
+        Self::from_tab(&app.tabs[crate::views::document_index(app, index)])
+    }
+
     pub fn from_tab(tab: &Tab) -> Self {
         let doc = &tab.doc;
         TabPayload {
@@ -231,21 +236,41 @@ pub struct Dropped {
 /// Adds a tab that came from another window. An untouched "new 1" makes
 /// room for it, as for an opened file. `at` is where it goes; None puts it at
 /// the end of the tab bar.
-pub fn receive_tab(app: &mut App, payload: TabPayload, at: Option<Arrival>) {
+pub fn receive_tab(app: &mut App, mut payload: TabPayload, at: Option<Arrival>) {
     // The same file already open here: show it rather than open it twice.
-    if let Some(path) = &payload.path {
-        if let Some(i) = app
-            .tabs
-            .iter()
-            .position(|t| t.doc.path.as_ref() == Some(path))
-        {
-            if !payload.dirty || app.tabs[i].doc.is_dirty() {
-                app.activate(i);
-                return;
+    if let Some(path) = payload.path.clone() {
+        let has = |t: &Tab| t.doc.path.as_ref() == Some(&path) && !t.split.shadow;
+        let what = |p: &TabPayload| (p.text.clone(), p.encoding, p.eol);
+        // (the text of a file held on demand is not in the document)
+        let same = |t: &Tab| {
+            t.doc.is_dirty()
+                && !t.doc.is_outside()
+                && what(&TabPayload::from_tab(t)) == what(&payload)
+        };
+        let shown = |t: &Tab| has(t) && (!payload.dirty || same(t));
+        if let Some(i) = app.tabs.iter().position(shown) {
+            app.activate(i);
+            return;
+        }
+        if app.tabs.iter().any(|t| has(t) && t.doc.is_dirty()) {
+            // other changes in both, and the window it came from has let it
+            // go: "a (2).txt", not saved yet
+            let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+            let ext = path.extension().unwrap_or_default().to_string_lossy();
+            let dot = if ext.is_empty() { "" } else { "." };
+            payload.untitled = (2..)
+                .map(|n| format!("{stem} ({n}){dot}{ext}"))
+                .find(|name| app.tabs.iter().all(|t| t.name() != *name))
+                .unwrap_or_default();
+            payload.path = None;
+        } else {
+            // ours is unchanged, the arriving one is not: ours gives way (a
+            // clone has the document next, and gives way too)
+            while let Some(id) = app.tabs.iter().find(|t| has(t)).map(|t| t.id) {
+                app.remove_tab(id);
             }
-            // ours is clean, the arriving one has changes: it wins
-            app.tabs.remove(i);
-            app.active = app.active.min(app.tabs.len().saturating_sub(1));
+            // (closing them put the file among the recent ones)
+            crate::file_prefs::opened(app, &path);
         }
     }
     let help = payload.help.clone();
@@ -909,7 +934,7 @@ mod native {
         }
         // the other window reads and writes the file from now on
         crate::saving::wait_all(app);
-        let mut payload = TabPayload::from_tab(&app.tabs[index]);
+        let mut payload = TabPayload::of(app, index);
         payload.help = crate::help::page_of(app, index);
         // onto another NotepadEX window?
         if let Some(target) = &target {
@@ -964,9 +989,8 @@ mod native {
             return;
         }
         crate::saving::wait_all(app);
-        let tab = &app.tabs[index];
-        let id = tab.id;
-        let mut payload = TabPayload::from_tab(tab);
+        let id = app.tabs[index].id;
+        let mut payload = TabPayload::of(app, index);
         payload.help = crate::help::page_of(app, index);
         if keep {
             // a second copy of a file: from the disk, as Notepad++ does
