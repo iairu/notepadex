@@ -1,6 +1,7 @@
 // The worker that runs a program of an npm package: a language server (LSP)
 // or a context server (MCP). The app's messages are JSON-RPC objects.
 
+import "./node/first.mjs";
 import { Buffer } from "./node/buffer.mjs";
 import { framed, messages, startProgram } from "./node/main.mjs";
 import { connect } from "./port.mjs";

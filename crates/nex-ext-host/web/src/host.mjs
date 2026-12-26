@@ -34,7 +34,7 @@ export const NODE = "/usr/bin/node";
 export class Extension {
   /**
    * `transpile(bytes)` gives the files of jco; `broker(op, ...args)` asks the
-   * app (web_ext_host.js) and resolves to its answer.
+   * app (page.mjs) and resolves to its answer.
    */
   constructor({ id, wasm, units, transpile, broker }) {
     this.home = `/.notepadex/work/${id}`;
@@ -62,6 +62,8 @@ export class Extension {
 
   async #compile() {
     const files = await this.transpile(this.wasm);
+    const [, major, , minor, , patch] = files.api;
+    this.api = major * 1e6 + minor * 1e3 + patch;
     this.wasm = undefined;
     const modules = new Map();
     for (const [name, bytes] of Object.entries(files)) {
@@ -162,6 +164,8 @@ export class Extension {
   }
 
   #argument(a) {
+    // (a record before 0.0.6)
+    if (a?.$server) return this.api < 6 ? { name: a.$server, languageName: a.$language } : a.$server;
     if (a?.$worktree) return new this.Worktree(a.$worktree);
     if (a?.$project) return new this.Project(a.$project);
     return a;

@@ -66,6 +66,11 @@ export async function install(name, version, disk, root, broker) {
   };
 
   const queue = [{ name, range: version, from: "", wanted: true }];
+  // asked for now, needed when its turn comes
+  const add = (item) => {
+    queue.push(item);
+    if (!/[:/]/.test(item.range) && !there(item.name)) meta(item.name).catch(() => {});
+  };
   while (queue.length) {
     const { name: as, range: spec, from, wanted, optional } = queue.shift();
     let [n, range] = [as, spec];
@@ -104,13 +109,13 @@ export async function install(name, version, disk, root, broker) {
     placed.set(at, { version: v, dist: info.dist, bin: at.includes("/node_modules/") ? undefined : info.bin });
     if (placed.size > MOST_PACKAGES) throw new Error(`${name} needs more than ${MOST_PACKAGES} packages`);
     for (const [d, r] of Object.entries(info.dependencies ?? {})) {
-      if (info.optionalDependencies?.[d] === undefined) queue.push({ name: d, range: r, from: at });
+      if (info.optionalDependencies?.[d] === undefined) add({ name: d, range: r, from: at });
     }
     for (const [d, r] of Object.entries(info.optionalDependencies ?? {})) {
-      queue.push({ name: d, range: r, from: at, optional: true });
+      add({ name: d, range: r, from: at, optional: true });
     }
     for (const [d, r] of Object.entries(info.peerDependencies ?? {})) {
-      if (!info.peerDependenciesMeta?.[d]?.optional) queue.push({ name: d, range: r, from: at });
+      if (!info.peerDependenciesMeta?.[d]?.optional) add({ name: d, range: r, from: at });
     }
   }
 

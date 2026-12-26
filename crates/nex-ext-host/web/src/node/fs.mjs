@@ -409,56 +409,92 @@ export function makeFs(disk, cwd) {
   fs.watchFile = () => new FSWatcher();
   fs.unwatchFile = () => {};
 
-  fs.createReadStream = (path, options) => {
-    const { start = 0, end = Infinity, encoding, highWaterMark = 65536 } = typeof options === "string" ? { encoding: options } : (options ?? {});
-    let at = start;
-    let bytes;
-    const s = new Readable({
-      encoding,
-      highWaterMark,
-      read(size) {
-        try {
-          bytes ??= sync.readFile(options?.fd ?? path);
-        } catch (err) {
-          this.destroy(err);
-          return;
-        }
-        const stop = Math.min(bytes.length, end + 1, at + size);
-        const part = bytes.subarray(at, stop);
-        at = Math.max(at, stop);
-        this.push(part.length ? part : null);
-      },
+  // Functions, not classes: graceful-fs calls them on streams of its own
+  // and puts another `open` into them.
+  const setOf = (options) => (typeof options === "string" ? { encoding: options } : (options ?? {}));
+  function opened() {
+    if (typeof this.fd === "number") return;
+    fs.open(this.path, this.flags, this.mode, (err, fd) => {
+      if (err) return void this.destroy(err);
+      this.fd = fd;
+      this.emit("open", fd);
+      this.emit("ready");
     });
-    s.path = path;
-    s.close = (done) => s.destroy(null, done);
-    queueMicrotask(() => fs.existsSync(path) && (s.emit("open", 0), s.emit("ready")));
-    return s;
+  }
+  // `work` when the file is open
+  const whenOpen = (stream, work) => (typeof stream.fd === "number" ? work() : void stream.once("open", work));
+  const closed = (stream) => {
+    if (typeof stream.fd === "number" && stream.autoClose && open.has(stream.fd)) sync.close(stream.fd);
+    stream.fd = null;
   };
-  fs.createWriteStream = (path, options) => {
-    const fd = options?.fd ?? sync.open(path, options?.flags ?? "w");
-    const s = new Writable({
-      write(chunk, encoding, done) {
-        try {
-          sync.write(fd, typeof chunk === "string" ? Buffer.from(chunk, encoding) : chunk);
-          s.bytesWritten += chunk.length;
-          done();
-        } catch (err) {
-          done(err);
-        }
-      },
-      final(done) {
-        if (open.has(fd)) sync.close(fd);
+  const closing = {
+    value(done) {
+      if (done) this.once("close", done);
+      if (this instanceof ReadStream) this.destroy();
+      else this.end();
+    },
+    writable: true,
+  };
+
+  function ReadStream(path, options) {
+    if (!(this instanceof ReadStream)) return new ReadStream(path, options);
+    const o = setOf(options);
+    Readable.call(this, { encoding: o.encoding, highWaterMark: o.highWaterMark ?? 65536 });
+    Object.assign(this, {
+      path, fd: o.fd ?? null, flags: o.flags ?? "r", mode: o.mode ?? 0o666, start: o.start ?? 0, end: o.end ?? Infinity,
+      autoClose: o.autoClose ?? true, bytesRead: 0, pos: o.start ?? 0,
+    });
+    this.open();
+  }
+  ReadStream.prototype = Object.create(Readable.prototype, { constructor: { value: ReadStream }, close: closing });
+  ReadStream.prototype.open = opened;
+  ReadStream.prototype._read = function (size) {
+    whenOpen(this, () => {
+      try {
+        const part = Buffer.alloc(Math.max(0, Math.min(size, this.end + 1 - this.pos)));
+        const n = part.length ? sync.read(this.fd, part, 0, part.length, this.pos) : 0;
+        this.pos += n;
+        this.bytesRead += n;
+        this.push(n ? part.subarray(0, n) : null);
+      } catch (err) {
+        this.destroy(err);
+      }
+    });
+  };
+  ReadStream.prototype._destroy = function (err, done) {
+    closed(this);
+    done(err);
+  };
+
+  function WriteStream(path, options) {
+    if (!(this instanceof WriteStream)) return new WriteStream(path, options);
+    const o = setOf(options);
+    Writable.call(this, { decodeStrings: true, defaultEncoding: o.encoding ?? "utf8" });
+    Object.assign(this, {
+      path, fd: o.fd ?? null, flags: o.flags ?? "w", mode: o.mode ?? 0o666, autoClose: o.autoClose ?? true, bytesWritten: 0, pos: o.start ?? null,
+    });
+    this.open();
+  }
+  WriteStream.prototype = Object.create(Writable.prototype, { constructor: { value: WriteStream }, close: closing });
+  WriteStream.prototype.open = opened;
+  WriteStream.prototype._write = function (chunk, _encoding, done) {
+    whenOpen(this, () => {
+      try {
+        sync.write(this.fd, chunk, 0, chunk.length, this.pos);
+        if (this.pos !== null) this.pos += chunk.length;
+        this.bytesWritten += chunk.length;
         done();
-      },
+      } catch (err) {
+        done(err);
+      }
     });
-    s.path = path;
-    s.bytesWritten = 0;
-    s.close = (done) => s.end(done);
-    queueMicrotask(() => (s.emit("open", fd), s.emit("ready")));
-    return s;
   };
-  fs.ReadStream = Readable;
-  fs.WriteStream = Writable;
+  WriteStream.prototype._destroy = ReadStream.prototype._destroy;
+  Object.assign(fs, {
+    ReadStream, WriteStream, FileReadStream: ReadStream, FileWriteStream: WriteStream,
+    createReadStream: (path, options) => new fs.ReadStream(path, options),
+    createWriteStream: (path, options) => new fs.WriteStream(path, options),
+  });
   /** What is written to the standard streams by their numbers. */
   Object.defineProperty(fs, "onConsole", { set: (f) => (sync.console = f) });
   return fs;

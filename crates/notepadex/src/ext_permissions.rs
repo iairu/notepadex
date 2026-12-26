@@ -1,5 +1,5 @@
 //! What Zed extensions may do: before one downloads something, sends data
-//! or starts a program, a question in the corner asks. Desktop only.
+//! or starts a program, a question in the corner asks.
 //!
 //! * An answer covers what the question names (nex_ext_host::permissions):
 //!   a site or repository, an npm package, a program. "Allow Everything"
@@ -9,6 +9,7 @@
 //! * Answers are kept in `extension-permissions.json` in this computer's
 //!   settings folder, never in a synced one. Zed Extensions > Extension
 //!   Permissions lists them. They go when the extension is uninstalled.
+//!   The web app has them in the browser's storage.
 //!
 //! The settings file of extensions names context servers of the user's
 //! own: those start without a question.
@@ -16,13 +17,13 @@
 use crate::app::App;
 use crate::ext_review::{one_line, plain};
 use egui::RichText;
-use nex_ext_host::permissions::{text, Access, Request};
+use nex_ext::permissions::{text, Access, Request};
+#[cfg(not(target_arch = "wasm32"))]
 use nex_ext_host::ExtensionInfo;
 use std::collections::{BTreeMap, HashSet};
-use std::path::PathBuf;
-use std::sync::mpsc::{channel, Sender};
 use std::sync::{LazyLock, Mutex, MutexGuard};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 pub const WINDOW_TITLE: &str = "Extension Permissions";
 
@@ -85,13 +86,53 @@ fn decision(kept: &Kept, id: &str, request: &Request) -> Option<bool> {
     }
 }
 
-fn file() -> PathBuf {
-    crate::app::local_config_dir().join("extension-permissions.json")
+/// Where the answers are kept: not with the settings, which are synced.
+#[cfg(not(target_arch = "wasm32"))]
+mod store {
+    use std::path::PathBuf;
+
+    pub fn file() -> PathBuf {
+        crate::app::local_config_dir().join("extension-permissions.json")
+    }
+
+    pub fn read() -> String {
+        std::fs::read_to_string(file()).unwrap_or_default()
+    }
+
+    pub fn write(text: &str) -> std::io::Result<()> {
+        let path = file();
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        nex_core::safe_write::write(path, text)
+    }
 }
+
+#[cfg(target_arch = "wasm32")]
+mod store {
+    const KEY: &str = "notepadex-extension-permissions";
+
+    pub fn file() -> std::path::PathBuf {
+        "Extension Permissions".into()
+    }
+
+    pub fn read() -> String {
+        crate::platform::storage_get(KEY).unwrap_or_default()
+    }
+
+    pub fn write(text: &str) -> std::io::Result<()> {
+        if crate::platform::storage_set(KEY, text) {
+            Ok(())
+        } else {
+            Err(std::io::Error::other("the browser storage is full"))
+        }
+    }
+}
+use store::file;
 
 /// As the file has them now, with the answers given in other windows.
 fn read() -> Kept {
-    parse(&std::fs::read_to_string(file()).unwrap_or_default())
+    parse(&store::read())
 }
 
 /// Changes the file.
@@ -100,11 +141,7 @@ fn change(edit: impl FnOnce(&mut Kept)) -> std::io::Result<()> {
     let _one = WRITING.lock().unwrap_or_else(|e| e.into_inner());
     let mut kept = read();
     edit(&mut kept);
-    let path = file();
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    nex_core::safe_write::write(path, to_text(&kept))
+    store::write(&to_text(&kept))
 }
 
 /// Whether an extension may do all it asks for.
@@ -128,8 +165,21 @@ struct Question {
     name: String,
     request: Request,
     /// Who waits for the answer.
-    waiting: Vec<Sender<bool>>,
+    waiting: Vec<Waiting>,
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+type Waiting = Box<dyn FnOnce(bool) + Send>;
+/// (the web app has one thread)
+#[cfg(target_arch = "wasm32")]
+type Waiting = OneThread<Box<dyn FnOnce(bool)>>;
+
+#[cfg(target_arch = "wasm32")]
+struct OneThread<T>(T);
+// SAFETY: the web app is built without threads (no shared memory), so what
+// is made on one is never on another.
+#[cfg(target_arch = "wasm32")]
+unsafe impl<T> Send for OneThread<T> {}
 
 #[derive(Default)]
 struct State {
@@ -150,48 +200,86 @@ fn state() -> MutexGuard<'static, State> {
 /// Whether extension `info` may do what `request` says; the user is asked
 /// when there is no answer yet, so this may take long: never call it from
 /// the window's thread.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn ask(info: &ExtensionInfo, request: &Request) -> Result<(), String> {
-    // (the tests' extensions are their own)
-    if cfg!(test) {
+    let (tx, rx) = std::sync::mpsc::channel();
+    let tell = move |yes| {
+        let _ = tx.send(yes);
+    };
+    match decide(&info.id, &info.name, request, || Box::new(tell)) {
+        Some(answer) => answer,
+        None => said(request, rx.recv().unwrap_or(false)),
+    }
+}
+
+/// The same without waiting: `done` gets the answer.
+#[cfg(target_arch = "wasm32")]
+pub fn ask_then(
+    id: &str,
+    name: &str,
+    request: &Request,
+    done: impl FnOnce(Result<(), String>) + 'static,
+) {
+    let done = std::rc::Rc::new(std::cell::Cell::new(Some(done)));
+    let (asked, later) = (request.clone(), done.clone());
+    let tell = move |yes| {
+        if let Some(done) = later.take() {
+            done(said(&asked, yes));
+        }
+    };
+    if let Some(answer) = decide(id, name, request, || OneThread(Box::new(tell))) {
+        if let Some(done) = done.take() {
+            done(answer);
+        }
+    }
+}
+
+fn said(request: &Request, yes: bool) -> Result<(), String> {
+    if yes {
         return Ok(());
     }
-    let refused = || {
-        format!(
-            "not allowed: {}. Zed Extensions > Extension Permissions changes that",
-            one_line(&request.text(), 200)
-        )
+    Err(format!(
+        "not allowed: {}. Zed Extensions > Extension Permissions changes that",
+        one_line(&request.text(), 200)
+    ))
+}
+
+/// The answer, when there is one already; otherwise the user is asked, and
+/// what `waiting` makes hears of it.
+fn decide(
+    id: &str,
+    name: &str,
+    request: &Request,
+    waiting: impl FnOnce() -> Waiting,
+) -> Option<Result<(), String>> {
+    // (the tests' extensions are their own)
+    if cfg!(test) {
+        return Some(Ok(()));
+    }
+    if let Some(yes) = decision(&read(), id, request) {
+        return Some(said(request, yes));
+    }
+    let mut s = state();
+    let key = (id.to_string(), request.access, request.what.clone());
+    // no window that could ask
+    let Some(ctx) = s.ctx.clone().filter(|_| !s.later.contains(&key)) else {
+        return Some(said(request, false));
     };
-    let decided = |yes: bool| if yes { Ok(()) } else { Err(refused()) };
-    if let Some(yes) = decision(&read(), &info.id, request) {
-        return decided(yes);
+    match (s.questions.iter_mut()).find(|q| q.id == id && q.request == *request) {
+        Some(q) => q.waiting.push(waiting()),
+        None => s.questions.push(Question {
+            id: id.to_string(),
+            name: name.to_string(),
+            request: request.clone(),
+            waiting: vec![waiting()],
+        }),
     }
-    let (tx, rx) = channel();
-    {
-        let mut s = state();
-        let key = (info.id.clone(), request.access, request.what.clone());
-        // no window that could ask
-        let Some(ctx) = s.ctx.clone().filter(|_| !s.later.contains(&key)) else {
-            return Err(refused());
-        };
-        match s
-            .questions
-            .iter_mut()
-            .find(|q| q.id == info.id && q.request == *request)
-        {
-            Some(q) => q.waiting.push(tx),
-            None => s.questions.push(Question {
-                id: info.id.clone(),
-                name: info.name.clone(),
-                request: request.clone(),
-                waiting: vec![tx],
-            }),
-        }
-        ctx.request_repaint();
-    }
-    decided(rx.recv().unwrap_or(false))
+    ctx.request_repaint();
+    None
 }
 
 /// Asks before a program is started that extension `info` named.
+#[cfg(not(target_arch = "wasm32"))]
 pub fn ask_run(
     info: &ExtensionInfo,
     program: &str,
@@ -275,6 +363,9 @@ fn question(app: &mut App, ctx: &egui::Context) {
                     "The extension chooses what it downloads, and may use it as a program."
                 }
                 Access::Send => "What is sent can hold text of your project.",
+                Access::Run if crate::platform::IS_WEB => {
+                    "The program can read the files of the opened folder, and asks before it sends anything."
+                }
                 Access::Run => {
                     "A program can read and change your files, like any other on this computer."
                 }
@@ -329,17 +420,19 @@ fn question(app: &mut App, ctx: &egui::Context) {
     }
     // the same thing with other details, and all else after "everything"
     let all = matches!(answer, Answer::All);
-    s.questions.retain(|q| {
+    let (answered, rest) = (std::mem::take(&mut s.questions).into_iter()).partition(|q| {
         let same = q.request.access == key.0 && q.request.what == key.1;
-        let answered = q.id == id && (same || all);
-        if answered {
-            for w in &q.waiting {
-                let _ = w.send(yes);
-            }
-        }
-        !answered
+        q.id == id && (same || all)
     });
+    let answered: Vec<Question> = answered;
+    s.questions = rest;
+    // (they may ask the next thing at once)
     drop(s);
+    for w in answered.into_iter().flat_map(|q| q.waiting) {
+        #[cfg(target_arch = "wasm32")]
+        let w = w.0;
+        w(yes);
+    }
     if !yes {
         app.notify(
             ctx,

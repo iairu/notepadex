@@ -7,6 +7,7 @@
 //! Notepad++ ships with (crate::bundled_plugins).
 
 use crate::app::App;
+use crate::ext_host::HostStatus;
 use crate::ext_review::{self, Review};
 use crate::motion::UiExt as _;
 use crate::scroll_menu::UiExt as _;
@@ -308,16 +309,21 @@ pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
         item(ui, CMD_EXT_INSTALL_DEV, "Install Dev Extension...", folders);
         item(ui, CMD_EXT_OPEN_FOLDER, "Open Extensions Folder", desktop);
         item(ui, CMD_EXT_RELOAD, "Reload Extensions", ext.available);
-        item(ui, CMD_EXT_SETTINGS, "Extension Settings", desktop);
+        item(ui, CMD_EXT_SETTINGS, "Extension Settings", ext.available);
         item(
             ui,
             CMD_EXT_PERMISSIONS,
             "Extension Permissions...",
-            desktop,
+            ext.available,
         );
         ui.separator();
-        item(ui, CMD_EXT_SLASH, "Slash Commands...", desktop);
-        item(ui, CMD_EXT_CONTEXT_SERVERS, "Context Servers...", desktop);
+        item(ui, CMD_EXT_SLASH, "Slash Commands...", ext.available);
+        item(
+            ui,
+            CMD_EXT_CONTEXT_SERVERS,
+            "Context Servers...",
+            ext.available,
+        );
         crate::debugger::menu(app, ui, clicked);
         ui.separator();
         ui.scroll_menu_button(crate::native_lang::ui("Theme").as_ref(), |ui| {
@@ -442,13 +448,11 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_EXT_OPEN_FOLDER => open_folder(app),
         CMD_EXT_RELOAD => {
             app.extensions.store.reload();
-            #[cfg(not(target_arch = "wasm32"))]
             crate::ext_host::unload_all();
             let n = app.extensions.store.extensions.len();
             app.notify(ctx, format!("{n} Zed extension(s) loaded"));
         }
         CMD_EXT_SETTINGS => open_settings(app),
-        #[cfg(not(target_arch = "wasm32"))]
         CMD_EXT_PERMISSIONS => crate::ext_permissions::open_window(),
         CMD_EXT_SLASH => app.palette.show("/"),
         CMD_EXT_CONTEXT_SERVERS => crate::ext_tools::open_context_servers(app),
@@ -587,20 +591,13 @@ pub fn install_dev(app: &mut App, ctx: &egui::Context) {
 }
 
 /// Opens `extension-settings.json`, made from a template the first time.
-#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn open_settings(app: &mut App) {
     let path = crate::ext_host::settings_path();
-    if !path.exists() {
-        if let Some(dir) = path.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let _ = nex_core::safe_write::write(&path, crate::ext_host::SETTINGS_TEMPLATE);
+    if !crate::notes::exists(&path) {
+        let _ = crate::notes::write(&path, crate::ext_host::SETTINGS_TEMPLATE);
     }
     app.open_path(&path);
 }
-
-#[cfg(target_arch = "wasm32")]
-pub(crate) fn open_settings(_app: &mut App) {}
 
 #[cfg(not(target_arch = "wasm32"))]
 fn open_folder(app: &mut App) {
@@ -800,9 +797,7 @@ pub(crate) fn go_back(store: &mut Store, id: &str) -> Result<(), String> {
 
 /// The code of an extension that is replaced must not go on running.
 fn changed(id: &str) {
-    #[cfg(not(target_arch = "wasm32"))]
     crate::ext_host::unload(id);
-    let _ = id;
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -822,10 +817,13 @@ thread_local! {
 /// Uninstalls an extension.
 pub fn uninstall(store: &mut Store, id: &str) -> Result<(), String> {
     #[cfg(target_arch = "wasm32")]
-    crate::platform::web_extensions::forget(id);
+    {
+        crate::platform::web_extensions::forget(id);
+        let has_code = store.get(id).is_some_and(|e| e.manifest.has_wasm);
+        crate::ext_host::forget(id, has_code);
+    }
     store.uninstall(id)?;
     changed(id);
-    #[cfg(not(target_arch = "wasm32"))]
     crate::ext_permissions::forget(id);
     Ok(())
 }
@@ -1068,23 +1066,11 @@ fn installed_page(app: &mut App, ui: &mut Ui) {
                         ui.label(RichText::new(format!("{} snippet(s)", e.snippets.len())).small());
                     }
                 }
-                // a browser starts no programs
-                #[cfg(target_arch = "wasm32")]
-                if m.has_wasm && !e.builtin {
-                    ui.label(
-                        RichText::new(
-                            "Its language servers, commands and debuggers need the desktop app.",
-                        )
-                        .small()
-                        .italics(),
-                    );
-                }
-                #[cfg(not(target_arch = "wasm32"))]
                 match crate::ext_host::status_of(&m.id) {
-                    Some(nex_ext_host::HostStatus::Busy(s)) => {
+                    Some(HostStatus::Busy(s)) => {
                         ui.label(RichText::new(s).small().italics());
                     }
-                    Some(nex_ext_host::HostStatus::Failed(s)) => {
+                    Some(HostStatus::Failed(s)) => {
                         ui.colored_label(ui.visuals().warn_fg_color, RichText::new(s).small());
                     }
                     _ => {}

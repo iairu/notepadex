@@ -5812,7 +5812,8 @@ impl App {
         part("connections", || crate::connections::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("helpers", || crate::helpers::frame(self, &ctx));
-        #[cfg(not(target_arch = "wasm32"))]
+        #[cfg(target_arch = "wasm32")]
+        part("ext_host", || crate::ext_host::frame(self, &ctx));
         part("ext_permissions", || {
             crate::ext_permissions::frame(self, &ctx)
         });

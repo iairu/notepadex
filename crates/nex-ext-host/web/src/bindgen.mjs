@@ -5,10 +5,10 @@
 import { instantiate } from "../node_modules/@bytecodealliance/jco-transpile/vendor/js-component-bindgen-component-instantiation.js";
 import { bindgenOptions } from "../node_modules/@bytecodealliance/jco-transpile/dist/bindgen-options.js";
 import { Disk } from "./disk.mjs";
+import { MODULES } from "./modules.mjs";
 import { wasi } from "./wasi.mjs";
 
-/** The tool's core modules: `name` -> bytes or a compiled module. */
-export const MODULES = ["", "2", "3", "4"].map((n) => `js-component-bindgen-component.core${n}.wasm`);
+export { MODULES };
 
 /** `load(name)` gives a core module. Resolves to `transpile(component)`. */
 export async function bindgen(load) {
@@ -27,6 +27,16 @@ export async function bindgen(load) {
     for (const [name, { offset, length }] of inputFiles) {
       out[name] = component.slice(offset, offset + length);
     }
+    out.api = apiVersion(component);
     return out;
   };
+}
+
+/** The version of Zed's API an extension was built for, six bytes in a section of its own. */
+function apiVersion(component) {
+  const name = new TextEncoder().encode("zed:api-version");
+  for (let i = component.indexOf(name[0]); i >= 0; i = component.indexOf(name[0], i + 1)) {
+    if (name.every((b, n) => component[i + n] === b)) return component.slice(i + name.length, i + name.length + 6);
+  }
+  return new Uint8Array(6);
 }

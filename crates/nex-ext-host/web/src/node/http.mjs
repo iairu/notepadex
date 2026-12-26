@@ -81,7 +81,8 @@ export function makeHttp(fetch) {
           method: this.method,
           headers: [...this.headers.values()],
           body: body.length ? new Uint8Array(body) : undefined,
-          redirect: "manual",
+          // (a browser does not say where a redirect goes)
+          redirect: "follow",
           signal: this.ended.signal,
         });
         const bytes = Buffer.from(await response.arrayBuffer());

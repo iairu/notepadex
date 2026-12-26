@@ -48,6 +48,8 @@ mod icon_types;
 pub mod language;
 pub mod manifest;
 pub mod material;
+pub mod mcp;
+pub mod permissions;
 pub mod receipts;
 #[cfg(any(feature = "net", target_arch = "wasm32"))]
 pub mod registry;

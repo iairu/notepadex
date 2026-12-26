@@ -10,6 +10,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { MODULES } from "./src/modules.mjs";
+
 const here = dirname(fileURLToPath(import.meta.url));
 
 // What Sucrase makes of `import` must work in modules that have a `require`
@@ -29,6 +31,9 @@ const sucrase = {
   },
 };
 
+const jco = join(here, "node_modules/@bytecodealliance/jco-transpile");
+const version = JSON.parse(readFileSync(join(jco, "package.json"), "utf8")).version;
+
 export const options = {
   bundle: true,
   platform: "browser",
@@ -38,7 +43,8 @@ export const options = {
   logLevel: "warning",
   absWorkingDir: here,
   alias: { stream: "readable-stream" },
-  define: { global: "globalThis", "process.env.NODE_DEBUG": "undefined" },
+  define: { JCO: JSON.stringify(version), global: "globalThis", "process.env.NODE_DEBUG": "undefined" },
+  external: ["node:*"],
   plugins: [sucrase],
 };
 
@@ -49,9 +55,7 @@ export async function buildAll(out) {
   }
   await build({ ...options, format: "esm", entryPoints: ["src/page.mjs"], outfile: join(out, "page.js") });
 
-  const { MODULES } = await import("./src/bindgen.mjs");
-  const from = dirname(fileURLToPath(import.meta.resolve("@bytecodealliance/jco-transpile")));
-  for (const m of MODULES) writeFileSync(join(out, m), readFileSync(join(from, "../vendor", m)));
+  for (const m of MODULES) writeFileSync(join(out, m), readFileSync(join(jco, "vendor", m)));
 
   const script = readFileSync(join(here, "src/frame.js"), "utf8").trim();
   const hash = createHash("sha256").update(script).digest("base64");

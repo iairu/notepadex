@@ -7138,6 +7138,7 @@ dependencies = [
  "tar",
  "toml 1.2.3+spec-1.1.0",
  "ureq",
+ "url",
 ]
 
 [[package]]
@@ -7148,6 +7149,7 @@ dependencies = [
  "base64 0.23.1",
  "flate2",
  "nex-core",
+ "nex-ext",
  "nex-fence",
  "nex-helpers",
  "nex-lsp",

@@ -87,7 +87,10 @@ mod tests {
     #[test]
     fn comments_and_trailing_commas_go() {
         let text = "{ // one\n \"a\": \"// not, }\", /* two */ \"b\": [1, 2, /* x */ ], }";
-        let v: Vec<char> = strip(text).chars().filter(|c| *c != ' ' && *c != '\n').collect();
+        let v: Vec<char> = strip(text)
+            .chars()
+            .filter(|c| *c != ' ' && *c != '\n')
+            .collect();
         assert_eq!(String::from_iter(v), r#"{"a":"//not,}","b":[1,2]}"#);
     }
 }
