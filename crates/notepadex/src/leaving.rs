@@ -150,6 +150,7 @@ pub fn begin(app: &mut App) {
 
 fn leave(app: &mut App) {
     crate::freeze::closing();
+    crate::relaunch::closing(true);
     let dir = dir();
     app.leaving = State {
         since: Some(Instant::now()),
@@ -185,6 +186,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, closes: bool) {
     let asks = app.exit_after_close || !app.close_queue.is_empty();
     if asks || app.leaving.idle >= IDLE {
         app.leaving = State::default();
+        crate::relaunch::closing(false);
         crate::os_window::into_sight();
         crate::freeze::in_sight();
         app.windows = crate::multiwindow::Windows::start(ctx);

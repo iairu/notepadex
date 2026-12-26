@@ -20,6 +20,7 @@ it. On Windows it needs an elevated shell.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import faulthandler
 import hashlib
 import http.client
@@ -28,6 +29,7 @@ import os
 import re
 import secrets
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -48,6 +50,9 @@ SAVED = "The first line\nžluťoučký kůň, 日本語, 🦀\n"
 UNSAVED = "Not saved in the old version: ěščřž\n"
 SECOND = "opened by a second start\n"
 KILLED = "Not saved when it was killed: Ω\n"
+CRASHED = "Not saved when it crashed: ž\n"
+# A crash later than this after a start is not one of the start.
+CRASH_AFTER = 24
 
 
 class Failed(Exception):
@@ -258,25 +263,26 @@ class App:
 """
         )
 
-    def launch(self, *files: Path) -> subprocess.Popen:
-        """Starts the program, on macOS as Finder does."""
+    def launch(self, *files: Path, **more: str) -> subprocess.Popen:
+        """Starts the program, on macOS as Finder does. `more`: variables."""
         args = [str(f) for f in files]
+        variables = self.system.env | more
         with (self.out / "output.txt").open("ab") as output:
             if MAC:
                 command = ["open", "-n", "-a", str(self.system.folder)]
                 command += ["--stderr", str(self.out / "output.txt")]
-                for name, value in self.system.env.items():
+                for name, value in variables.items():
                     command += ["--env", f"{name}={value}"]
                 command += ["--args", *args]
             else:
                 command = [str(self.system.exe), *args]
-            env = os.environ | self.system.env
+            env = os.environ | variables
             return subprocess.Popen(command, env=env, stdout=output, stderr=output)
 
-    def start(self, *files: Path) -> str:
+    def start(self, *files: Path, **more: str) -> str:
         """Its version, once its window answers."""
         began = time.monotonic()
-        self.process = self.launch(*files)
+        self.process = self.launch(*files, **more)
 
         def answers():
             try:
@@ -347,6 +353,13 @@ class App:
             os.kill(self.pid, 0)
             return True
         except ProcessLookupError:
+            return False
+
+    def answers(self) -> bool:
+        try:
+            self.documents()
+            return True
+        except (*NO_ANSWER, Failed):
             return False
 
     def quit(self) -> None:
@@ -478,6 +491,64 @@ def try_it(app: App, args: argparse.Namespace, tmp: Path) -> None:
     app.quit()
     reports = [p.name for p in (system.settings / "crashes").glob("*")]
     check(not reports, f"there are no crash reports {reports}")
+    crash(app, before)
+
+
+def processes(app: App) -> set[int]:
+    """The processes of the installed program."""
+    if WINDOWS:
+        script = f"(Get-Process notepadex -ErrorAction SilentlyContinue | ? Path -eq '{app.system.exe}').Id"
+        command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script]
+    else:
+        command = ["pgrep", "-f", f"^{re.escape(str(app.system.exe))}"]
+    done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    return {int(n) for n in done.stdout.split()}
+
+
+def crash(app: App, before: dict) -> None:
+    """A fault that ends the process: it is started again, once."""
+    print("== crashing it ==")
+    folder = app.system.settings / "crashes"
+    wait_for("no NotepadEX is left", 30, lambda: not processes(app))
+    app.start(NOTEPADEX_FAULT=f"access*@{CRASH_AFTER}")
+    app.tool("new_document", text=CRASHED)
+    before = app.texts()
+    first = processes(app)
+    check(len(first) >= 2, "another process waits for a crash")
+    wait_for("it crashes", 60, lambda: not app.running())
+    wait_for("it is started again by itself", 60, app.answers)
+    now = app.texts()
+    check(now == before, "with every document")
+    reports = lambda: sorted(folder.glob("*.txt"))
+    check(len(reports()) == 1, "there is a report")
+    text = reports()[0].read_text(encoding="utf-8")
+    print(text)
+    check("Likely cause: an error in NotepadEX itself." in text, "it names the cause")
+    wait_for("it crashes again", 60, lambda: len(reports()) == 2)
+    time.sleep(10)
+    check(not app.answers(), "it is not started a second time")
+    left = processes(app)
+    check(not left & first, "the processes of the first one are gone")
+    # the message that asks
+    for pid in left:
+        with contextlib.suppress(OSError):
+            os.kill(pid, 9 if not WINDOWS else signal.SIGTERM)
+    wait_for("the message is gone", 30, lambda: not processes(app))
+
+    print("== giving up as the C library does ==")
+    app.start(NOTEPADEX_FAULT=f"abort@{CRASH_AFTER}")
+    wait_for("it ends", 60, lambda: not app.running())
+    wait_for("it is started again by itself", 60, app.answers)
+    check(app.texts() == before, "with every document")
+    newest = reports()[-1].read_text(encoding="utf-8")
+    print(newest)
+    check(len(reports()) == 3 and "Likely cause: " in newest, "there is a report")
+    try:
+        app.tool("run_command", command="IDM_FILE_EXIT")
+    except NO_ANSWER:
+        pass
+    wait_for("it quits, and nothing starts it again", 60, lambda: not processes(app))
+    check(len(reports()) == 3, "quitting is no crash")
 
 
 def picture(app: App, tmp: Path) -> None:
@@ -551,7 +622,7 @@ def main() -> None:
     parser.add_argument("--new", type=Path, required=True, help="the package to try")
     parser.add_argument("--dmg", type=Path, help="macOS: the .dmg to try")
     parser.add_argument("--version", help="of the new package (otherwise Cargo.toml's)")
-    parser.add_argument("--limit", type=float, default=480, help="seconds it may take")
+    parser.add_argument("--limit", type=float, default=660, help="seconds it may take")
     parser.add_argument("--out", type=Path, default=ROOT / "dist" / "real-app")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)

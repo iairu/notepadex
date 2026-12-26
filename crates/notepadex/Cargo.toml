@@ -211,6 +211,10 @@ image = { version = "0.25", default-features = false, features = ["bmp", "ico", 
 [target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
 libc = "0.2"
 
+# The signals of a crash (src/relaunch/signals.rs).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 # What kind of display the window is on (src/repaint.rs).
 [target.'cfg(target_os = "linux")'.dependencies]
 raw-window-handle = "0.6"
@@ -244,6 +248,8 @@ windows-sys = { version = "0.101", features = [
     "Win32_System_Console",
     "Win32_System_DataExchange",
     "Win32_System_Diagnostics_Debug",
+    "Win32_System_ErrorReporting",
+    "Win32_System_EventLog",
     "Win32_System_Kernel",
     "Win32_System_Memory",
     "Win32_System_LibraryLoader",

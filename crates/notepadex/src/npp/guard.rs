@@ -71,7 +71,6 @@ pub struct Skipped {
 }
 
 const SKIPPED: &str = ".notepadex-skipped";
-#[cfg_attr(not(windows), allow(dead_code))]
 const RUNNING: &str = ".notepadex-running-";
 
 /// Size and time of a DLL: another one is another version.
@@ -260,8 +259,18 @@ fn content(dlls: &[PathBuf]) -> Vec<u8> {
     out
 }
 
+/// The name of the plugin that process `pid`, which has ended, was in, and
+/// whether it was its code that failed. Nothing is changed: the next start
+/// finds the same ([`collect`]).
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn blamed_by(root: &Path, pid: u32) -> Option<(String, bool)> {
+    let bytes = std::fs::read(root.join(format!("{RUNNING}{pid}"))).ok()?;
+    let (dll, why) = blamed(&bytes)?;
+    let name = dll.file_stem()?.to_string_lossy().into_owned();
+    Some((name, why == Why::Crashed))
+}
+
 /// The plugin the file of a run that ended blames.
-#[cfg_attr(not(any(windows, test)), allow(dead_code))]
 fn blamed(bytes: &[u8]) -> Option<(PathBuf, Why)> {
     if !bytes.starts_with(MAGIC) || bytes.len() < HEAD {
         return None;
@@ -626,6 +635,8 @@ mod tests {
         assert!(collect(&root).is_empty());
         let running = root.join(format!("{RUNNING}1"));
         std::fs::write(&running, ended(&dlls, [2, 0, 1, 0])).unwrap();
+        assert_eq!(blamed_by(&root, 1), Some(("Two".into(), false)));
+        assert_eq!(blamed_by(&root, 2), None);
         assert_eq!(collect(&root), [(dlls[1].clone(), Why::Running)]);
         assert!(!running.exists());
         assert!(collect(&root).is_empty(), "told once");
