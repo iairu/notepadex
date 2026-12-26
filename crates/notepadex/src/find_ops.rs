@@ -6,13 +6,13 @@
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
 use crate::file_search::{Matcher, Progress};
-use crate::find::{replacement_at, replacements, to_byte, Query};
+use crate::find::{replacement_at, to_byte, Query};
 use crate::find_macro::{Button, FindStep};
 use crate::hits::{hits_at, FileHits, Hit};
 use crate::macros::{Step, Times};
 use crate::motion::UiExt as _;
 use crate::multibuffer::Multibuffer;
-use crate::quick_find::{self, Finder as TextFinder, Found, Job, Outcome, Stop};
+use crate::quick_find::{self, Finder as TextFinder, Found, Job, Outcome, Replacements, Stop};
 use crate::resources::cmd::*;
 use crate::scroll_menu::ResponseExt as _;
 use crate::search_ops::FIND_MARK_STYLE;
@@ -447,6 +447,7 @@ pub struct Results {
     going: Option<Going>,
     counting: Option<Counting>,
     marking: Option<Marking>,
+    replacing: Option<Replacing>,
 }
 
 impl Results {
@@ -536,6 +537,24 @@ struct Counting {
 struct Marking {
     job: Job<(usize, nex_core::FoundMarks)>,
     how: Marks,
+}
+
+/// Replace All.
+#[derive(Debug)]
+struct Replacing {
+    job: Job<Result<Replacements, String>>,
+    how: Replace,
+}
+
+#[derive(Debug, Clone)]
+struct Replace {
+    query: Query,
+    with: String,
+    /// The selection, in bytes; else the whole document.
+    within: Option<(usize, usize)>,
+    /// The document, and its text that is searched.
+    lineage: u64,
+    revision: u64,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -795,7 +814,12 @@ fn arrive(app: &mut App, ctx: &egui::Context, why: &Why, went: Went) -> bool {
 fn receive_searches(app: &mut App, ctx: &egui::Context) {
     let r = &app.find_results;
     let waiting = |r: &Results| {
-        let parts = [r.going.is_some(), r.counting.is_some(), r.marking.is_some()];
+        let parts = [
+            r.going.is_some(),
+            r.counting.is_some(),
+            r.marking.is_some(),
+            r.replacing.is_some(),
+        ];
         parts.into_iter().filter(|p| *p).count()
     };
     let before = waiting(r);
@@ -823,6 +847,13 @@ fn receive_searches(app: &mut App, ctx: &egui::Context) {
         match m.job.poll() {
             Ok(None) => app.find_results.marking = Some(m),
             Ok(Some((n, found))) => put_marks(app, ctx, n, found, m.how),
+            Err(()) => {}
+        }
+    }
+    if let Some(r) = app.find_results.replacing.take() {
+        match r.job.poll() {
+            Ok(None) => app.find_results.replacing = Some(r),
+            Ok(Some(edits)) => put_replacements(app, ctx, edits, r.how),
             Err(()) => {}
         }
     }
@@ -916,15 +947,19 @@ fn replace_all_in(
     lo: usize,
     hi: usize,
 ) -> Result<usize, String> {
+    let finder = TextFinder::new(q)?;
     let doc = &mut app.tabs[index].doc;
-    let edits = replacements(q, with, &doc.text(), lo, hi)?;
+    let (lo, hi) = (doc.char_to_offset(lo), doc.char_to_offset(hi));
+    let text = SearchText::new(doc);
+    let edits = finder.replacements(q, with, &text, lo, hi, &Stop::default())?;
+    drop(text);
     doc.replace_many(&edits);
     Ok(edits.len())
 }
 
 pub fn replace_all(app: &mut App, ctx: &egui::Context) {
-    let q = query(app);
-    if q.text.is_empty() {
+    let query = query(app);
+    if query.text.is_empty() {
         return;
     }
     if app.tab().view.read_only {
@@ -935,20 +970,91 @@ pub fn replace_all(app: &mut App, ctx: &egui::Context) {
         return;
     }
     let with = app.dialogs.find.text("IDREPLACEWITH").to_string();
-    let (lo, hi, in_sel) = range(app);
-    let index = app.active.min(app.tabs.len() - 1);
-    let place = if in_sel { "selection" } else { "entire file" };
-    match replace_all_in(app, index, &q, &with, lo, hi) {
-        Ok(1) => app.notify(
-            ctx,
-            format!("Replace All: 1 occurrence was replaced in {place}"),
-        ),
-        Ok(n) => app.notify(
-            ctx,
-            format!("Replace All: {n} occurrences were replaced in {place}"),
-        ),
-        Err(_) => app.notify(ctx, "Replace All: Invalid Regular Expression"),
+    let (lo, hi, in_sel) = byte_range(app);
+    let doc = app.doc();
+    let how = Replace {
+        query,
+        with,
+        within: in_sel.then_some((lo, hi)),
+        lineage: doc.lineage(),
+        revision: doc.revision(),
+    };
+    let text = SearchText::new(doc);
+    start_replacing(app, ctx, text, how);
+}
+
+/// Whether Replace All is at work in a large document.
+#[cfg(test)]
+pub fn is_replacing(app: &App) -> bool {
+    app.find_results.replacing.is_some()
+}
+
+/// Looks for what Replace All replaces in `text`, in a large document
+/// while the window goes on.
+fn start_replacing(app: &mut App, ctx: &egui::Context, text: SearchText, how: Replace) {
+    app.find_results.replacing = None;
+    let Ok(finder) = TextFinder::new(&how.query) else {
+        app.notify(ctx, "Replace All: Invalid Regular Expression");
+        return;
+    };
+    let now = !app.find_results.patient;
+    let what = how.clone();
+    let outcome = quick_find::run(ctx, text, now, move |text, stop| {
+        let (lo, hi) = what.within.unwrap_or((0, text.len()));
+        finder.replacements(&what.query, &what.with, text, lo, hi, stop)
+    });
+    match outcome {
+        Outcome::Done(edits) => put_replacements(app, ctx, edits, how),
+        Outcome::Later(job) => app.find_results.replacing = Some(Replacing { job, how }),
     }
+}
+
+/// Replaces what was found, if its document is still open.
+fn put_replacements(
+    app: &mut App,
+    ctx: &egui::Context,
+    edits: Result<Replacements, String>,
+    mut how: Replace,
+) {
+    let mut tabs = app.tabs.iter_mut();
+    let Some(tab) = tabs.find(|t| t.doc.lineage() == how.lineage) else {
+        return;
+    };
+    if tab.view.read_only {
+        return;
+    }
+    let Ok(edits) = edits else {
+        app.notify(ctx, "Replace All: Invalid Regular Expression");
+        return;
+    };
+    if tab.doc.revision() != how.revision {
+        // edited meanwhile: what was found is of another text
+        if how.within.is_some() {
+            app.notify(
+                ctx,
+                "Replace All: The text was changed meanwhile, so nothing was replaced",
+            );
+            return;
+        }
+        how.revision = tab.doc.revision();
+        let text = SearchText::new(&tab.doc);
+        app.find_results.patient = true;
+        start_replacing(app, ctx, text, how);
+        app.find_results.patient = false;
+        return;
+    }
+    tab.doc.replace_many(&edits);
+    let place = match how.within {
+        Some(_) => "selection",
+        None => "entire file",
+    };
+    app.notify(
+        ctx,
+        match edits.len() {
+            1 => format!("Replace All: 1 occurrence was replaced in {place}"),
+            n => format!("Replace All: {n} occurrences were replaced in {place}"),
+        },
+    );
 }
 
 fn replace_in_opened(app: &mut App, ctx: &egui::Context) {

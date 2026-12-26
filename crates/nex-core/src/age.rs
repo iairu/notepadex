@@ -85,6 +85,16 @@ pub fn is_encrypted(bytes: &[u8]) -> bool {
     bytes.starts_with(INTRO) || armored_body(bytes).is_some()
 }
 
+/// Whether a file that begins with `head` may be encrypted.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) fn looks_encrypted(head: &[u8]) -> bool {
+    let trimmed = head.trim_ascii_start();
+    // (what is not ASCII may be a space, too)
+    head.starts_with(INTRO)
+        || trimmed.starts_with(ARMOR_BEGIN.as_bytes())
+        || trimmed.first().is_some_and(|b| !b.is_ascii()) && is_encrypted(head)
+}
+
 /// True when `bytes` are an ASCII-armored age file.
 pub fn is_armored(bytes: &[u8]) -> bool {
     armored_body(bytes).is_some()

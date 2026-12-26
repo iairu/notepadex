@@ -203,13 +203,11 @@ mod desktop {
         if let Some(Err(target)) = backup.map(|b| b.copy()) {
             return Outcome::NoBackup(target);
         }
-        let bytes = match content.to_bytes() {
-            Ok(b) => b,
-            Err(e) => return Outcome::Failed(e),
-        };
         #[cfg(test)]
-        crate::uitest::writes(path, &bytes);
-        if let Err(e) = nex_core::safe_write::write(path, &bytes) {
+        if let Ok(bytes) = content.to_bytes() {
+            crate::uitest::writes(path, &bytes);
+        }
+        if let Err(e) = content.write_to(path) {
             return Outcome::Failed(e);
         }
         let stamp = crate::app::file_stamp(path);

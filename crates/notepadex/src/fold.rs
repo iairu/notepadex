@@ -169,9 +169,12 @@ impl Job {
                 Levels::default()
             } else {
                 // a CR that breaks lines is an LF here, which folds the same
-                let text = rope.to_string();
-                drop(rope);
-                levels_in(lang, udl.as_ref(), &text)
+                levels_by_indent(lang, udl.as_ref(), rope.chunks()).unwrap_or_else(|| {
+                    let mut text = String::with_capacity(rope.len());
+                    text.extend(rope.chunks());
+                    drop(rope);
+                    levels_in(lang, udl.as_ref(), &text)
+                })
             };
             *levels.lock().unwrap_or_else(|e| e.into_inner()) = Some(made);
             wake.request_repaint();
@@ -198,7 +201,21 @@ pub fn levels(doc: &Document, lang: &Language, udl: Option<&crate::udl::UserLang
     if doc.len_bytes() > MAX_BYTES {
         return Levels::default();
     }
-    levels_in(lang, udl, &doc.text())
+    levels_by_indent(lang, udl, doc.rope().chunks())
+        .unwrap_or_else(|| levels_in(lang, udl, &doc.text()))
+}
+
+/// The fold levels of a text that comes in parts, in a language where only
+/// the indentation counts (plain text): the text need not be in one piece
+/// for that. None in the others.
+fn levels_by_indent<'a>(
+    lang: &Language,
+    udl: Option<&crate::udl::UserLang>,
+    parts: impl Iterator<Item = &'a str>,
+) -> Option<Levels> {
+    use crate::fold_lang::{method, Method};
+    let by_indent = udl.is_none() && matches!(method(lang.follows()), Method::Indent(None));
+    by_indent.then(|| indent_levels(parts))
 }
 
 /// The fold levels of `text` in `lang`, or in a User Defined Language.
@@ -224,7 +241,7 @@ pub fn levels_of(lang: LangType, text: &str) -> Levels {
         }
         Method::Makefile(syn) => from_delta(&scan(text, &syn, &mut fl::Makefile::default())),
         Method::Indent(syn) => {
-            let mut levels = indent_levels(text);
+            let mut levels = indent_levels(std::iter::once(text));
             if let Some(syn) = syn {
                 // comments, regions and docstrings fold over the indentation
                 let delta = scan(text, &syn, &mut NoCode);
@@ -517,57 +534,67 @@ fn tag_delta(text: &str, lang: LangType) -> Vec<i32> {
 /// Levels from indentation: a line is a header when the next line with
 /// text is indented deeper. Blank lines take the level of the next line
 /// with text, so a fold ends at its last line with text.
-fn indent_levels(text: &str) -> Levels {
-    let lines: Vec<&str> = text.split('\n').collect();
-    let indent: Vec<Option<usize>> = lines
-        .iter()
-        .map(|l| {
-            let l = l.trim_end_matches('\r');
-            if l.trim().is_empty() {
-                None
-            } else {
-                Some(
-                    l.chars()
-                        .take_while(|c| c.is_whitespace())
-                        .map(|c| if c == '\t' { 4 } else { 1 })
-                        .sum(),
-                )
-            }
-        })
-        .collect();
+fn indent_levels<'a>(parts: impl Iterator<Item = &'a str>) -> Levels {
+    let indents = indents(parts);
     // depth of each line with text: the number of enclosing indents
-    let mut stack: Vec<usize> = Vec::new();
-    let mut depth = vec![0u32; lines.len()];
-    for (i, ind) in indent.iter().enumerate() {
-        if let Some(ind) = *ind {
-            while stack.last().is_some_and(|&s| s >= ind) {
+    let mut stack: Vec<u32> = Vec::new();
+    let mut depth = vec![0u32; indents.len()];
+    for (depth, &indent) in depth.iter_mut().zip(&indents) {
+        if indent != BLANK {
+            while stack.last().is_some_and(|&s| s >= indent) {
                 stack.pop();
             }
-            depth[i] = stack.len() as u32;
-            stack.push(ind);
+            *depth = stack.len() as u32;
+            stack.push(indent);
         }
     }
     // blank lines: the depth of the next line with text
     let mut next = 0u32;
-    for i in (0..lines.len()).rev() {
-        if indent[i].is_none() {
+    let mut header = vec![false; indents.len()];
+    for i in (0..indents.len()).rev() {
+        if indents[i] == BLANK {
             depth[i] = next;
         } else {
+            header[i] = next > depth[i];
             next = depth[i];
         }
     }
-    let header = (0..lines.len())
-        .map(|i| {
-            indent[i].is_some()
-                && (i + 1..lines.len())
-                    .find(|&j| indent[j].is_some())
-                    .is_some_and(|j| depth[j] > depth[i])
-        })
-        .collect();
     Levels {
         level: depth,
         header,
     }
+}
+
+/// In [`indents`]: a line without text.
+const BLANK: u32 = u32::MAX;
+
+/// How far each line is indented; a tab counts for four.
+fn indents<'a>(parts: impl Iterator<Item = &'a str>) -> Vec<u32> {
+    let mut out = Vec::new();
+    // of the line so far
+    let (mut indent, mut blank) = (0, true);
+    for mut part in parts {
+        while !part.is_empty() {
+            if blank {
+                let text = part.find(|c: char| c == '\n' || !c.is_whitespace());
+                let (space, rest) = part.split_at(text.unwrap_or(part.len()));
+                indent += space
+                    .chars()
+                    .map(|c| if c == '\t' { 4 } else { 1 })
+                    .sum::<u32>();
+                part = rest;
+                blank = part.is_empty() || part.starts_with('\n');
+            }
+            let Some(end) = part.find('\n') else {
+                break;
+            };
+            out.push(if blank { BLANK } else { indent });
+            (indent, blank) = (0, true);
+            part = &part[end + 1..];
+        }
+    }
+    out.push(if blank { BLANK } else { indent });
+    out
 }
 
 /// Depths from the "Folders in code 1/2" keywords of a UDL.
@@ -729,6 +756,24 @@ fn caret_to_visible(doc: &mut Document, levels: &Levels) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn indentation_of_a_text_in_parts() {
+        let text = "a\r\n  b\n\n\t c\r\n   \r\n    d\n\u{3000}é\ne  \n \t\n";
+        let blank = super::BLANK;
+        let all = [0, 2, blank, 5, blank, 4, 1, 0, blank, blank];
+        let starts: Vec<usize> = text.char_indices().map(|(i, _)| i).collect();
+        for &a in &starts {
+            for &b in starts.iter().filter(|b| **b >= a) {
+                let parts = [&text[..a], &text[a..b], &text[b..]];
+                assert_eq!(super::indents(parts.into_iter()), all, "{a} {b}");
+            }
+        }
+        let levels = super::indent_levels([text].into_iter());
+        assert_eq!(levels.level, [0, 1, 2, 2, 2, 2, 1, 0, 0, 0]);
+        let headers: Vec<usize> = (0..10).filter(|&i| levels.is_header(i)).collect();
+        assert_eq!(headers, [0, 1]);
+    }
 
     #[test]
     fn server_ranges() {

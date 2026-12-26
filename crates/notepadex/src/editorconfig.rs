@@ -129,12 +129,15 @@ fn apply_indent(config: &EditorConfig, base: Indent) -> (Indent, usize) {
 /// Reads a file in the encoding its EditorConfig `charset` names, with the
 /// line ending its `end_of_line` names for new lines.
 pub fn load(config: &EditorConfig, path: &Path) -> std::io::Result<Document> {
-    if config.is_empty() {
-        return Document::load(path);
-    }
-    let bytes = nex_core::fs::read(path)?;
-    let mut doc = Document::from_bytes_as(&bytes, config.charset);
-    doc.path = Some(path.to_path_buf());
+    let mut doc = match config.charset {
+        None => Document::load(path)?,
+        charset => {
+            let bytes = nex_core::fs::read(path)?;
+            let mut doc = Document::from_bytes_as(&bytes, charset);
+            doc.path = Some(path.to_path_buf());
+            doc
+        }
+    };
     if let Some(eol) = config.end_of_line {
         doc.eol = eol;
     }

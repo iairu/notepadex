@@ -26,6 +26,7 @@ use text::{
 };
 
 mod history;
+pub(crate) mod large;
 pub use history::{
     set_undo_limit, undo_limit, HistoryPart, HistoryPlace, PartKey, StoredHistory,
     DEFAULT_UNDO_LIMIT,
@@ -42,7 +43,7 @@ pub struct FrozenText {
 impl FrozenText {
     /// The same as [`Document::text`] gave at that moment.
     pub fn into_text(self) -> String {
-        external(self.rope.to_string(), self.cr_breaks)
+        external(whole(&self.rope), self.cr_breaks)
     }
 
     /// The line of char `pos`, as [`Document::line_of`] gave at that moment.
@@ -82,7 +83,7 @@ impl FileContent {
 
     fn plain(&self) -> Vec<u8> {
         match &self.text {
-            Content::Text(t) => encode(&external(t.rope.to_string(), t.cr_breaks), self.encoding),
+            Content::Text(t) => encode(&external(whole(&t.rope), t.cr_breaks), self.encoding),
             Content::Bytes(b) => b.clone(),
         }
     }
@@ -96,7 +97,7 @@ impl FileContent {
     pub fn to_document(&self, path: &Path) -> Document {
         let mut doc = match &self.text {
             Content::Text(t) => {
-                let mut doc = Document::with_text(&t.rope.to_string(), t.cr_breaks);
+                let mut doc = Document::with_rope(t.rope.clone(), t.cr_breaks);
                 doc.encoding = self.encoding;
                 doc.eol = self.eol;
                 doc
@@ -161,6 +162,14 @@ impl SaveMark {
     pub fn lineage(&self) -> u64 {
         self.text.lineage
     }
+}
+
+/// The text of `rope`, in a string that is as long as it has to be: one that
+/// grows as it goes takes up to twice that.
+fn whole(rope: &Rope) -> String {
+    let mut text = String::with_capacity(rope.len());
+    text.extend(rope.chunks());
+    text
 }
 
 /// `text` with the CRs of a [classic Mac](Eol::Mac) file back in place.
@@ -524,7 +533,11 @@ impl Clone for Document {
     /// A copy with the same text, file state, selection and bookmarks. The
     /// undo history is not copied: the copy starts a history of its own.
     fn clone(&self) -> Self {
-        let mut doc = Document::with_text(&self.buffer.text(), self.cr_breaks);
+        let rope = match self.buffer.asleep() {
+            Some(packed) => packed.rope(),
+            None => self.rope().clone(),
+        };
+        let mut doc = Document::with_rope(rope, self.cr_breaks);
         doc.path = self.path.clone();
         doc.encoding = self.encoding;
         doc.eol = self.eol;
@@ -604,7 +617,11 @@ impl Document {
 
     /// A document over `text` (with LFs for CRs when `cr_breaks`).
     fn with_text(text: &str, cr_breaks: bool) -> Self {
-        let buffer = new_buffer(Rope::from(text), cr_breaks);
+        Document::with_rope(Rope::from(text), cr_breaks)
+    }
+
+    fn with_rope(rope: Rope, cr_breaks: bool) -> Self {
+        let buffer = new_buffer(rope, cr_breaks);
         let mut doc = Document {
             born: buffer.version(),
             buffer: Cell::new(buffer),
@@ -807,6 +824,10 @@ impl Document {
     /// password: this fails with [`io::ErrorKind::PermissionDenied`], and
     /// [`Document::from_encrypted`] opens it.
     pub fn load(path: &Path) -> io::Result<Self> {
+        if let Some(mut doc) = large::load(path)? {
+            doc.path = Some(path.to_path_buf());
+            return Ok(doc);
+        }
         let bytes = crate::fs::read(path)?;
         if crate::age::is_encrypted(&bytes) {
             return Err(io::Error::new(
@@ -814,7 +835,7 @@ impl Document {
                 "the file is protected with a password",
             ));
         }
-        let mut doc = Document::from_bytes(&bytes);
+        let mut doc = Document::from_decoded(crate::encoding::decode_vec(bytes));
         doc.path = Some(path.to_path_buf());
         Ok(doc)
     }
@@ -1023,7 +1044,7 @@ impl Document {
             Some((before, version)) => before.rope_for_version(version),
             None => self.buffer.rope_for_version(&then.version),
         };
-        Some(self.to_external(rope.to_string()))
+        Some(self.to_external(whole(&rope)))
     }
 
     /// Takes what a save has to write, for another thread: the document
@@ -1551,7 +1572,7 @@ impl Document {
     }
 
     pub fn text(&self) -> String {
-        self.to_external(self.buffer.text())
+        self.to_external(whole(self.rope()))
     }
 
     /// Adds about `count` bytes of [`Document::text`] from byte `from` on to
