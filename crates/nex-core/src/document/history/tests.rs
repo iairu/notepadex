@@ -600,3 +600,37 @@ fn a_damaged_history_is_none() {
         }
     }
 }
+
+/// How long storing the steps takes: `cargo test --release -p nex-core
+/// storing_all_day -- --ignored --nocapture`.
+#[test]
+#[ignore = "a measurement"]
+fn storing_all_day() {
+    let mut d = Document::new();
+    let mut have = std::collections::HashSet::new();
+    let (mut slowest, mut slowest_write) = (Duration::ZERO, Duration::ZERO);
+    let (mut all, mut bytes, mut stored) = (Duration::ZERO, 0, 0);
+    for i in 0..200_000 {
+        d.type_text(if i % 6 == 5 { " " } else { "x" });
+        if i % 100 == 99 {
+            let at = std::time::Instant::now();
+            let parts = d.history_parts(&|key| have.contains(key)).unwrap();
+            slowest = slowest.max(at.elapsed());
+            all += at.elapsed();
+            for part in parts {
+                have.insert(part.key.clone());
+                let at = std::time::Instant::now();
+                if let Some(part) = part.into_bytes() {
+                    (bytes, stored) = (bytes + part.len(), stored + 1);
+                }
+                slowest_write = slowest_write.max(at.elapsed());
+            }
+        }
+    }
+    println!(
+        "2000 times: {:?} on average, slowest {slowest:?}, {stored} parts of {} KB, made on the \
+         writing thread in up to {slowest_write:?}",
+        all / 2000,
+        bytes / 1024 / stored
+    );
+}

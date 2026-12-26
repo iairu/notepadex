@@ -19,9 +19,10 @@
 
 use crate::app::App;
 use nex_core::{HistoryPlace, StoredHistory};
-use std::sync::mpsc::{Receiver, TryRecvError};
+use std::sync::mpsc::Receiver;
 
 /// A document whose steps are not back yet.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 struct Waiting {
     tab: u64,
     /// The files with them, which the session goes on naming until then.
@@ -33,6 +34,7 @@ struct Waiting {
 type Read = (u64, Option<(StoredHistory, HistoryPlace)>);
 
 #[derive(Default)]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub struct State {
     waiting: Vec<Waiting>,
     reading: Vec<Receiver<Read>>,
@@ -83,7 +85,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     app.undo_history.reading.retain(|answers| loop {
         match answers.try_recv() {
             Ok(it) => read.push(it),
-            Err(e) => break e == TryRecvError::Empty,
+            Err(e) => break e == std::sync::mpsc::TryRecvError::Empty,
         }
     });
     for (tab, history) in read {
