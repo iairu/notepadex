@@ -247,7 +247,7 @@ fn left_out(app: &App) -> Vec<String> {
     let kept = app.session.persist && crate::file_prefs::snapshot_mode(app);
     let is_out = |t: &&crate::app::Tab| {
         let is_lost = t.doc.is_outside() && !crate::huge_view::kept::is_kept(app, t.id);
-        t.doc.is_dirty() && (!kept || t.doc.is_encrypted() || is_lost)
+        t.doc.is_dirty() && (!kept || is_lost)
     };
     app.tabs.iter().filter(is_out).map(|t| t.name()).collect()
 }

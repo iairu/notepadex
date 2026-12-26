@@ -9,31 +9,36 @@
 //! again.
 //!
 //! The text of a protected document is kept out of everything else that
-//! writes to the disk or sends it away: the session's backup of unsaved
-//! text, cloud sync of the open documents and moving the
-//! tab to another window.
+//! writes to the disk or sends it away: cloud sync of the open documents and
+//! moving the tab to another window. Only the session keeps its unsaved text,
+//! encrypted with the document's own password ([`Encryption::seal`]). After a
+//! restart it waits in the session until that password is entered here; Unlock
+//! Unsaved Changes… asks for it again.
 
 use crate::app::App;
 use egui::{Align, Layout};
 use nex_core::{Document, Encryption};
+use nex_session::TabState;
 use std::collections::VecDeque;
 use std::path::Path;
 use std::path::PathBuf;
 
 pub const CMD_SET_PASSWORD: i32 = 905_500;
 pub const CMD_REMOVE_PASSWORD: i32 = 905_501;
+pub const CMD_UNLOCK_UNSAVED: i32 = 905_502;
 
 pub const MENU_TITLE: &str = "Password Protection";
 
 pub fn handles(id: i32) -> bool {
-    (CMD_SET_PASSWORD..=CMD_REMOVE_PASSWORD).contains(&id)
+    (CMD_SET_PASSWORD..=CMD_UNLOCK_UNSAVED).contains(&id)
 }
 
 /// The menu's items: title and command.
-pub fn menu_items() -> [(&'static str, i32); 2] {
+pub fn menu_items() -> [(&'static str, i32); 3] {
     [
         ("Set Password…", CMD_SET_PASSWORD),
         ("Remove Password", CMD_REMOVE_PASSWORD),
+        ("Unlock Unsaved Changes…", CMD_UNLOCK_UNSAVED),
     ]
 }
 
@@ -41,6 +46,10 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
     [
         ("Password Protection: Set Password", CMD_SET_PASSWORD),
         ("Password Protection: Remove Password", CMD_REMOVE_PASSWORD),
+        (
+            "Password Protection: Unlock Unsaved Changes",
+            CMD_UNLOCK_UNSAVED,
+        ),
     ]
     .into_iter()
     .map(|(t, id)| (t.to_string(), id))
@@ -55,9 +64,14 @@ pub fn checked(app: &App, id: i32) -> bool {
             .is_encrypted()
 }
 
-/// Remove Password needs a protected document.
+/// Remove Password needs a protected document, and Unlock Unsaved Changes…
+/// one whose password was not entered.
 pub fn enabled(app: &App, id: i32) -> bool {
-    id != CMD_REMOVE_PASSWORD || checked(app, CMD_SET_PASSWORD)
+    match id {
+        CMD_REMOVE_PASSWORD => checked(app, CMD_SET_PASSWORD),
+        CMD_UNLOCK_UNSAVED => crate::session::waits_for_password(app),
+        _ => true,
+    }
 }
 
 /// A file waiting for its password.
@@ -67,6 +81,10 @@ struct Locked {
     bytes: Vec<u8>,
     password: String,
     error: Option<String>,
+    /// Not the file but its unsaved changes, which the session kept.
+    kept: Option<Box<TabState>>,
+    /// Asks whether to delete those.
+    deleting: bool,
 }
 
 /// The password being chosen for a tab.
@@ -83,9 +101,16 @@ pub struct State {
     /// Encrypted files to unlock, asked one after the other.
     locked: VecDeque<Locked>,
     choosing: Option<Choosing>,
+    /// A window was open in the last frame: the text gets the keyboard back.
+    was_open: bool,
 }
 
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
+    if id == CMD_UNLOCK_UNSAVED {
+        let kept: Vec<TabState> = crate::session::sealed(app).cloned().collect();
+        kept.into_iter().for_each(|t| queue_kept(app, t));
+        return;
+    }
     let i = app.active.min(app.tabs.len().saturating_sub(1));
     let Some(tab_id) = app.tabs.get(i).map(|t| t.id) else {
         return;
@@ -160,16 +185,40 @@ fn looks_encrypted(head: &[u8]) -> bool {
         || trimmed.starts_with(b"-----BEGIN AGE ENCRYPTED FILE-----")
 }
 
-/// Asks the password of a file with these bytes, to open it.
+/// Asks the password of a file with these bytes, to open it: of its unsaved
+/// changes, when the session still has some.
 pub fn queue(app: &mut App, path: PathBuf, bytes: Vec<u8>) {
     if app.encryption.locked.iter().any(|l| l.path == path) {
         return;
+    }
+    let is_it = |t: &&TabState| t.name.as_deref().map(Path::new) == Some(path.as_path());
+    let kept = crate::session::sealed(app).find(is_it).cloned();
+    if let Some(kept) = kept {
+        return queue_kept(app, kept);
     }
     app.encryption.locked.push_back(Locked {
         path,
         bytes,
         password: String::new(),
         error: None,
+        kept: None,
+        deleting: false,
+    });
+}
+
+/// Asks the password of unsaved text that the session kept.
+pub fn queue_kept(app: &mut App, t: TabState) {
+    let is_it = |l: &Locked| l.kept.as_deref() == Some(&t);
+    if app.encryption.locked.iter().any(is_it) {
+        return;
+    }
+    app.encryption.locked.push_back(Locked {
+        path: PathBuf::from(t.name.as_ref().unwrap_or(&t.untitled)),
+        bytes: t.text.clone().unwrap_or_default().into_bytes(),
+        password: String::new(),
+        error: None,
+        kept: Some(Box::new(t)),
+        deleting: false,
     });
 }
 
@@ -190,9 +239,20 @@ fn open_unlocked(app: &mut App, path: PathBuf, mut doc: Document) {
 /// The password windows.
 pub fn show(app: &mut App, ctx: &egui::Context) {
     if app.encryption.choosing.is_some() {
+        app.encryption.was_open = true;
         show_choose(app, ctx);
     } else if !app.encryption.locked.is_empty() {
+        app.encryption.was_open = true;
         show_unlock(app, ctx);
+    } else if app.encryption.was_open {
+        // (egui takes the focus from what is behind a modal box)
+        if ctx.memory(|m| m.top_modal_layer().is_none()) {
+            app.encryption.was_open = false;
+            if let Some(tab) = app.tabs.get_mut(app.active) {
+                tab.view.focus = true;
+            }
+        }
+        ctx.request_repaint();
     }
 }
 
@@ -228,10 +288,126 @@ fn password_field(ui: &mut egui::Ui, value: &mut String, focus: bool, ok: &mut b
     }
 }
 
+/// What was chosen for unsaved text that the session kept.
+enum Choice {
+    Open,
+    Later,
+    /// Asks first.
+    Delete,
+    DeleteNow,
+    Back,
+}
+
+fn show_unlock_kept(app: &mut App, ctx: &egui::Context, mut locked: Locked, kept: Box<TabState>) {
+    let name = locked.path.file_name().unwrap_or(locked.path.as_os_str());
+    let name = name.to_string_lossy().into_owned();
+    let mut choice = None;
+    egui::Modal::new(egui::Id::unique("nex_unlock_unsaved")).show(ctx, |ui| {
+        ui.set_min_width(400.0);
+        ui.set_max_width(400.0);
+        let escape = ui.input(|i| i.key_pressed(egui::Key::Escape));
+        let button = |ui: &mut egui::Ui, text: &str| {
+            ui.add_sized([75.0, 22.0], egui::Button::new(text))
+                .clicked()
+        };
+        if locked.deleting {
+            ui.heading("Delete Unsaved Changes");
+            ui.add_space(8.0);
+            let mut text =
+                format!("The unsaved changes to \"{name}\" cannot be brought back after this.");
+            if kept.name.is_some() {
+                text.push_str(" The file itself stays as it was saved last.");
+            }
+            ui.label(text);
+            ui.add_space(12.0);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if button(ui, "Cancel") || escape {
+                    choice = Some(Choice::Back);
+                }
+                if button(ui, "Delete") {
+                    choice = Some(Choice::DeleteNow);
+                }
+            });
+            return;
+        }
+        ui.heading("Unsaved Changes");
+        ui.add_space(8.0);
+        ui.label(format!(
+            "\"{name}\" has unsaved changes, which were kept encrypted. \
+             Enter the password it had last to bring them back."
+        ));
+        ui.add_space(8.0);
+        let mut ok = false;
+        ui.horizontal(|ui| {
+            ui.label("Password");
+            password_field(ui, &mut locked.password, true, &mut ok);
+        });
+        if let Some(e) = &locked.error {
+            ui.add_space(4.0);
+            ui.colored_label(ui.visuals().error_fg_color, e);
+        }
+        ui.add_space(12.0);
+        ui.horizontal(|ui| {
+            if ui.button("Delete Changes…").clicked() {
+                choice = Some(Choice::Delete);
+            }
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                if button(ui, "Later") || escape {
+                    choice = Some(Choice::Later);
+                }
+                ok |= button(ui, "OK");
+            });
+        });
+        if ok && choice.is_none() {
+            choice = Some(Choice::Open);
+        }
+    });
+    match choice {
+        Some(Choice::Open) if !locked.password.is_empty() => {
+            match nex_core::age::decrypt(&locked.bytes, &locked.password) {
+                Ok(plain) => {
+                    let armor = kept.protected.unwrap_or(false);
+                    let encryption = Encryption::new(locked.password.as_str(), armor);
+                    wipe(&mut locked.password);
+                    crate::session::open_sealed(app, &kept, plain, encryption);
+                    return;
+                }
+                Err(e) => locked.error = Some(e.to_string()),
+            }
+            wipe(&mut locked.password);
+        }
+        Some(Choice::Later) => {
+            wipe(&mut locked.password);
+            app.notify(
+                ctx,
+                "The changes stay stored. File > Password Protection > Unlock Unsaved Changes brings them back",
+            );
+            return;
+        }
+        Some(Choice::Delete) => locked.deleting = true,
+        Some(Choice::Back) => locked.deleting = false,
+        Some(Choice::DeleteNow) => {
+            wipe(&mut locked.password);
+            crate::session::forget_sealed(app, &kept);
+            // what was saved is still there
+            if let (Some(name), false) = (&kept.name, crate::platform::IS_WEB) {
+                app.open_path(Path::new(name));
+            }
+            return;
+        }
+        Some(Choice::Open) | None => {}
+    }
+    locked.kept = Some(kept);
+    app.encryption.locked.push_front(locked);
+}
+
 fn show_unlock(app: &mut App, ctx: &egui::Context) {
     let Some(mut locked) = app.encryption.locked.pop_front() else {
         return;
     };
+    if let Some(kept) = locked.kept.take() {
+        return show_unlock_kept(app, ctx, locked, kept);
+    }
     let name = locked
         .path
         .file_name()

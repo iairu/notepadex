@@ -283,7 +283,7 @@ fn rescue_unsaved(app: &App) {
     let stamp = crate::file_prefs::stamp(crate::platform::clock_secs());
     for t in &app.tabs {
         let d = &t.doc;
-        if !d.is_dirty() || t.split.shadow || d.is_outside() || (in_session && !d.is_encrypted()) {
+        if !d.is_dirty() || t.split.shadow || d.is_outside() || in_session {
             continue;
         }
         let Ok(bytes) = d.whole_bytes() else { continue };
