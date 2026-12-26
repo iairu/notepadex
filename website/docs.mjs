@@ -27,12 +27,15 @@
 //     and async decoding. An image without alt stops the build.
 //   <details class="faq"><summary>Q</summary>A</details> is also written as FAQPage data.
 //   <ol class="steps"> numbered steps; with data-howto="Name" also HowTo data.
-//   <h2 data-en>       a section that is not translated yet: translations show it in
-//                      English until they have it too.
 //   {{repo}}, {{issues}}, {{newissue}} and {{version}} are replaced.
 //
-// Translations live in content/docs/<lang>/ with the same files and the same headings,
-// served at /<lang>/docs/. A page missing in a language falls back to English, noindex.
+// Translations live in content/docs/<lang>/ with the same files, served at
+// /<lang>/docs/. A page missing in a language falls back to English, noindex.
+// So does a section: content/docs/translated.json lists the headings (by id) that the
+// translations of a page have, in their order. A heading of the English page that is
+// not in the list shows in English, in its place, and one that the English page no
+// longer has is left out. After translating a page, update its list:
+//   node tools/translated-sections.mjs code/git
 
 import { LANGS } from "./langs.mjs";
 import { createHash } from "node:crypto";
@@ -77,7 +80,7 @@ function imageSize(file) {
   throw new Error(`unknown image format: ${file}`);
 }
 
-function readPage(file) {
+export function readPage(file) {
   const raw = readFileSync(file, "utf8").replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
   const m = raw.match(/^<!--\n([\s\S]*?)\n-->\n?/);
   if (!m) throw new Error(`${file}: no front matter`);
@@ -90,7 +93,7 @@ function readPage(file) {
   return { ...meta, body: raw.slice(m[0].length) };
 }
 
-const headingIds = (body) => {
+export const headingIds = (body) => {
   const ids = [];
   const used = new Set();
   body.replace(/<h([23])((?:\s[^>]*)?)>([\s\S]*?)<\/h\1>/g, (m, lvl, attrs, inner) => {
@@ -108,20 +111,36 @@ const headingIds = (body) => {
   return ids;
 };
 
-// A page's text before the first <h2>, and each <h2> with what follows it.
-const splitSections = (body) => body.split(/(?=<h2[\s>])/);
-const NOT_TRANSLATED = /^<h2(?=[^>]*\sdata-en[\s>])/;
+// A page's text before the first heading, and each heading with what follows it.
+const splitSections = (body) => body.split(/(?=<h[23][\s>])/);
+const closesItsTags = (html) => ["div", "details", "table", "ul", "ol"].every((t) => (html.match(new RegExp(`<${t}[\\s>]`, "g")) || []).length === (html.match(new RegExp(`</${t}>`, "g")) || []).length);
 
 /**
- * An English section marked <h2 data-en> is not translated yet. Translations
- * that lack such sections get them in English, in their places.
+ * A translation with the sections of the English page `en`: its own ones, and in
+ * English those it does not have. `list` is the page's entry in translated.json.
+ * Returns the body and how many sections are in English, or null when the
+ * translation fits neither the list nor the English page.
  */
-function addEnglishSections(body, english) {
-  const en = splitSections(english);
-  const own = splitSections(body);
-  if (own.length === en.length || own.length !== en.filter((s) => !NOT_TRANSLATED.test(s)).length) return body;
-  let i = 0;
-  return en.map((s) => (NOT_TRANSLATED.test(s) ? `<div lang="en">\n${s.trim()}\n</div>\n\n` : own[i++])).join("");
+export function fitTranslation(body, en, list) {
+  const [intro, ...own] = splitSections(body);
+  const [, ...english] = splitSections(en.body);
+  let from; // for each English section the index of the translated one, or -1
+  if (list?.length === own.length) {
+    // The id of a heading comes from its text until it is given another.
+    from = english.map((s, i) => {
+      const at = list.indexOf(en.ids[i]);
+      return at >= 0 ? at : list.indexOf(slugify(s.match(/^<h([23])[^>]*>([\s\S]*?)<\/h\1>/)?.[2] ?? ""));
+    });
+  } else if (own.length === english.length) from = own.map((_, i) => i);
+  else return null;
+  if (from.every((at, i) => at === i) && own.length === english.length) return { body, missing: 0 };
+  if (![...own, ...english].every(closesItsTags)) return null;
+  let html = intro;
+  from.forEach((at, i) => {
+    if (at >= 0) html += own[at];
+    else html += `${i && from[i - 1] < 0 ? "" : '<div lang="en">\n'}${english[i].trim()}\n${from[i + 1] < 0 ? "\n" : "</div>\n\n"}`;
+  });
+  return { body: html, missing: from.filter((at) => at < 0).length };
 }
 
 const ICON_SEARCH = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M21 21l-5.2-5.2M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"/></svg>`;
@@ -193,6 +212,8 @@ export async function buildDocs({ root, out, siteUrl, repo, latest, socialImage 
       return [e.key, { ...pg, ids: headingIds(pg.body) }];
     }),
   );
+  const TRANSLATED = JSON.parse(readFileSync(path.join(DOCS, "translated.json"), "utf8"));
+  const inEnglish = new Map(); // page: how many of its sections the translations lack
   const RELS = new Set(STRUCT.map((e) => e.rel));
   const LIVE = LANGS.filter((l) => l.code === "en" || existsSync(path.join(DOCS, l.code)));
   const llms = [];
@@ -209,9 +230,13 @@ export async function buildDocs({ root, out, siteUrl, repo, latest, socialImage 
       let pg = en;
       let translated = L.code === "en";
       if (!translated && existsSync(file)) {
-        pg = readPage(file);
-        pg.body = addEnglishSections(pg.body, en.body);
-        translated = true;
+        const own = readPage(file);
+        const fit = fitTranslation(own.body, en, TRANSLATED[e.key]);
+        if (fit) {
+          pg = { ...own, body: fit.body };
+          translated = true;
+          if (fit.missing) inEnglish.set(e.key, Math.max(fit.missing, inEnglish.get(e.key) || 0));
+        } else console.warn(`content/docs/${L.code}/${e.file}: shown in English, its headings fit neither translated.json nor the English page`);
       }
       return {
         ...pg,
@@ -246,7 +271,6 @@ export async function buildDocs({ root, out, siteUrl, repo, latest, socialImage 
       const used = new Set();
       let n = 0;
       const count = (html.match(/<h([23])(?:\s[^>]*)?>[\s\S]*?<\/h\1>/g) || []).length;
-      if (page.translated && L.code !== "en" && count !== page.enIds.length) problems.push(`${page.src}: ${count} headings, English has ${page.enIds.length}`);
       html = html.replace(/<h([23])((?:\s[^>]*)?)>([\s\S]*?)<\/h\1>/g, (all, lvl, attrs, inner) => {
         let id = (attrs.match(/\sid="([^"]+)"/) || [])[1];
         if (!id) {
@@ -309,7 +333,7 @@ ${panels.map((p, i) => `<div class="os-tabs__panel" role="tabpanel" id="${id}-p$
         howto.push({ name, steps });
         return m;
       });
-      html = html.replace(/ data-howto="[^"]+"/g, "").replace(/(<h2[^>]*?) data-en(?=[\s>])/g, "$1");
+      html = html.replace(/ data-howto="[^"]+"/g, "");
       return { html, toc, faq, howto };
     }
 
@@ -576,5 +600,6 @@ ${footer(page)}`;
     }
     await writeFile(path.join(out, L.base.slice(1), "search-index.json"), JSON.stringify(index));
   }
+  if (inEnglish.size) console.log(`Docs sections not translated yet, shown in English: ${[...inEnglish].map(([key, n]) => `${key} (${n})`).join(", ")}`);
   return { sitemap, problems, llms, images: images.size, languages: LIVE.length };
 }

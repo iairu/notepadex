@@ -4,7 +4,7 @@ NotepadEX starts a language server for the file in the active tab and shows what
 
 The completion list shows the documentation of the selected entry beside it, and an entry from another file or module brings its import along, in the same undo step. Unused code is faded and deprecated names are struck out; the tooltip of a problem also names its rule and the other places it is about.
 
-Everything else the server offers is under **NPP Plug-Ins > Language Server**, where Notepad++ puts what plugins add, and in the command palette as "Language Server: ...":
+Everything else the server offers is under **Plugins > Language Server**, where Notepad++ puts what plugins add, and in the command palette as "Language Server: ...":
 
 | Command | What it does |
 |---|---|

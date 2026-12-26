@@ -6,6 +6,9 @@
 # icon: the icon of Material Icon Theme in the corner (grid and cards are drawn
 #     in file_type_icons.js); colour: what it is on.
 #
+# The installer does not offer NotepadEX for the types that run when they are
+# opened, such as .bat (RUN in file_type_icons.js).
+#
 # After a change: node docs/brand/tools/file_type_icons.js (it says how).
 # id	key	name	icon	colour	extensions
 101	excalidraw	Excalidraw Drawing	excalidraw	#9A97FF	.excalidraw

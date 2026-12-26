@@ -180,9 +180,9 @@ fn plugins_and_macros() {
         let set = [icon(egui::Color32::RED), icon(egui::Color32::RED)];
         let app = ui.app();
         app.npp.commands = vec![
-            ("NPP Plug-Ins: Compare: Set as First".into(), 22100),
-            ("NPP Plug-Ins: Compare: Clear".into(), 22101),
-            ("NPP Plug-Ins: JSTool: Format".into(), 22102),
+            ("Plugins: Compare: Set as First".into(), 22100),
+            ("Plugins: Compare: Clear".into(), 22101),
+            ("Plugins: JSTool: Format".into(), 22102),
         ];
         for (command, tip) in [(22100, "Set as First"), (22102, "Format")] {
             app.npp.toolbar.push(ToolbarButton {
@@ -203,7 +203,7 @@ fn plugins_and_macros() {
         // one more command of a plugin, a macro
         ui.customize();
         ui.search("compare clear");
-        ui.in_window("NPP Plug-Ins > Compare > Clear");
+        ui.in_window("Plugins > Compare > Clear");
         ui.search("macro second");
         ui.in_window("Macro > Second");
         ui.shot("toolbar-plugins");
@@ -215,9 +215,9 @@ fn plugins_and_macros() {
         assert_eq!(last(&ui, 3), ["Second", "Set as First", "Format"]);
         // one of the plugin's own buttons off
         ui.search("jstool format");
-        ui.in_window("NPP Plug-Ins > JSTool > Format");
+        ui.in_window("Plugins > JSTool > Format");
         assert_eq!(last(&ui, 1), ["Set as First"]);
-        ui.in_window("NPP Plug-Ins > JSTool > Format");
+        ui.in_window("Plugins > JSTool > Format");
         assert_eq!(last(&ui, 1), ["Format"]);
         ui.in_window("Close");
 

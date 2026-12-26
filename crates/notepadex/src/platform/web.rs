@@ -566,6 +566,11 @@ pub fn request_special_paste(ctx: &egui::Context, html: bool) {
     CALLBACKS.with(|c| c.borrow_mut().push(deliver.into_js_value()));
 }
 
+/// Browsers have no way to keep a text out of the clipboard's history.
+pub fn copy_secret(_text: &str) -> bool {
+    false
+}
+
 /// NppExport's Copy to clipboard: browsers take `text/html` with the text
 /// (no RTF: that goes as its source text).
 pub fn copy_formats(ctx: &egui::Context, text: &str, rtf: Option<&str>, html: Option<&str>) {
@@ -608,7 +613,7 @@ pub fn fetch_pair(
     fetch_pair_js(first, second, &deliver);
 }
 
-/// NPP Plug-Ins > NotepadEX Plugins > Install Plugin...: asks for a .wasm file.
+/// Plugins > NotepadEX Plugins > Install Plugin...: asks for a .wasm file.
 pub fn pick_plugin(done: impl FnOnce(String, Vec<u8>) + 'static) {
     #[wasm_bindgen(module = "/src/platform/web.js")]
     extern "C" {

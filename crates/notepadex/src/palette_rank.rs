@@ -125,7 +125,8 @@ impl History {
     pub fn read(&mut self, line: &str) {
         if let Some((times, name)) = line.split_once(' ') {
             if let (Ok(times), true) = (times.parse(), self.0.len() < Self::MOST) {
-                self.0.push((name.to_string(), times));
+                let name = crate::native_lang::current_label(name);
+                self.0.push((name.into_owned(), times));
             }
         }
     }
@@ -201,7 +202,7 @@ const SPECIAL_MENUS: &[&str] = &[
     "Kanban",
     "Log Viewer",
     "Markdown Table",
-    "NPP Plug-Ins",
+    "Plugins",
     "PDF",
     "Structured Data",
     "UMLet",

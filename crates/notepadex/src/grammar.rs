@@ -1,4 +1,4 @@
-//! NPP Plug-Ins > DSpellCheck > Check Grammar and Style: the mistakes and
+//! Plugins > DSpellCheck > Check Grammar and Style: the mistakes and
 //! the clumsy sentences of English texts, underlined beside the misspelt
 //! words (crate::spell). It all happens on this computer: the rules are part
 //! of the program (crate `nex-grammar`), and nothing is sent anywhere.
@@ -757,7 +757,7 @@ pub fn colours() -> [(bool, egui::Color32); 2] {
 
 const TITLE: &str = "Grammar and Style";
 
-/// The commands of NPP Plug-Ins > DSpellCheck about grammar. False for any
+/// The commands of Plugins > DSpellCheck about grammar. False for any
 /// other command.
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
     match id {
@@ -777,7 +777,7 @@ fn start_search(app: &mut App, ctx: &egui::Context, forward: bool) {
     if !app.grammar.on {
         app.dialogs.message(
             TITLE,
-            "Grammar and style are not checked. Turn it on in NPP Plug-Ins > DSpellCheck > \
+            "Grammar and style are not checked. Turn it on in Plugins > DSpellCheck > \
              Check Grammar and Style.",
         );
         return;

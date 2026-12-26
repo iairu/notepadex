@@ -352,7 +352,7 @@ pub struct App {
     pub images: crate::image_view::Images,
     /// Text from pictures (crate::ocr).
     pub ocr: crate::ocr::Ocr,
-    /// NPP Plug-Ins > HEX-Editor (crate::hex_view).
+    /// Plugins > HEX-Editor (crate::hex_view).
     pub hex: crate::hex_view::Hex,
     /// Files too large to load, shown from the disk (crate::huge_view).
     pub huge: crate::huge_view::Huge,
@@ -418,7 +418,7 @@ pub struct App {
     pub profiler: crate::profiler::Profiler,
     /// Run > Run Cell or Selection: kernels and outputs (crate::repl).
     pub repl: crate::repl::Repl,
-    /// NPP Plug-Ins > Lua Scripts (crate::scripts).
+    /// Plugins > Lua Scripts (crate::scripts).
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub scripts: crate::scripts::Scripts,
     /// Run > HTTP Client: requests of .http files (crate::http_client).
@@ -456,6 +456,8 @@ pub struct App {
     pub helpers: crate::helpers::Helpers,
     /// Questions before secrets are shared (crate::leaks).
     pub leaks: crate::leaks::Leaks,
+    /// View > Hide Passwords and Keys (crate::conceal).
+    pub hide_secrets: bool,
     /// File > Collaborate (crate::collab).
     pub collab: crate::collab::Collab,
     /// View > Breadcrumbs (crate::breadcrumbs).
@@ -573,7 +575,7 @@ pub struct App {
     pub udl: crate::udl::Udls,
     pub views: crate::views::Views,
     pub conversion_panel: crate::bundled_plugins::ConversionPanel,
-    /// NPP Plug-Ins > DSpellCheck.
+    /// Plugins > DSpellCheck.
     pub spell: crate::spell::State,
     pub deceptive: crate::deceptive::State,
     /// Its Check Grammar and Style.
@@ -887,7 +889,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     for (label, id) in [
-        ("NPP Plug-Ins: Plugins Admin...", cmd::IDM_SETTING_PLUGINADM),
+        ("Plugins: Plugins Admin...", cmd::IDM_SETTING_PLUGINADM),
         (
             "Macro: Modify Shortcut/Delete Macro...",
             cmd::IDM_SETTING_SHORTCUT_MAPPER_MACRO,
@@ -903,7 +905,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     out.push(Entry {
-        label: format!("NPP Plug-Ins: {}", crate::nexplugins::MANAGER_TITLE),
+        label: format!("Plugins: {}", crate::nexplugins::MANAGER_TITLE),
         action: Action::Command(crate::nexplugins::CMD_MANAGER),
     });
     for (label, id) in crate::bundled_plugins::palette_entries() {
@@ -1214,7 +1216,11 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::breadcrumbs::TITLE),
         action: Action::Command(crate::breadcrumbs::CMD_BREADCRUMBS),
     });
-    for (id, title) in crate::zen::MENU.into_iter().chain(crate::minimap::MENU) {
+    for (id, title) in crate::zen::MENU
+        .into_iter()
+        .chain(crate::minimap::MENU)
+        .chain(crate::conceal::MENU)
+    {
         out.push(Entry {
             label: format!("View: {title}"),
             action: Action::Command(id),
@@ -1329,6 +1335,7 @@ impl App {
         ctx.add_plugin(crate::a11y::Outputs::default());
         #[cfg(target_arch = "wasm32")]
         crate::a11y_web::start(ctx);
+        ctx.add_plugin(crate::conceal::Conceal);
         ctx.add_plugin(crate::motion::Wheel);
         ctx.add_plugin(crate::autoscroll::Autoscroll::default());
         // Ctrl+Plus/Minus zoom the editor's text (View > Zoom), not the
@@ -1514,6 +1521,7 @@ impl App {
                 markdown_tables: false,
                 sticky_scroll: false,
                 backdrop: None,
+                cats: Default::default(),
                 minimap: true,
                 scroll_marks: true,
                 typewriter: false,
@@ -1590,6 +1598,7 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             helpers: Default::default(),
             leaks: Default::default(),
+            hide_secrets: false,
             semantic: Default::default(),
             replace_files: Default::default(),
             structural: Default::default(),
@@ -3543,7 +3552,7 @@ impl App {
         {
             *clicked = Some(bc);
         }
-        for (id, title) in crate::minimap::MENU {
+        for (id, title) in crate::minimap::MENU.into_iter().chain(crate::conceal::MENU) {
             let mut button = egui::Button::new(check(self.command_checked(id), title));
             if let Some(s) = self.shortcut_text(id) {
                 button = button.shortcut_text(s);
@@ -3575,7 +3584,7 @@ impl App {
         }
         if ui
             .add(button)
-            .on_hover_text("Show the document's bytes, and edit them (NPP Plug-Ins > HEX-Editor)")
+            .on_hover_text("Show the document's bytes, and edit them (Plugins > HEX-Editor)")
             .clicked()
         {
             *clicked = Some(hx);
@@ -3694,6 +3703,9 @@ impl App {
         match id {
             crate::spell::ID_AUTO => self.spell.auto,
             crate::grammar::ID_AUTO => self.grammar.on,
+            crate::pixel_cats::ID_OFF..=crate::pixel_cats::ID_RUN => {
+                crate::pixel_cats::checked(s.cats, id)
+            }
             id if crate::npp::handles(id) => crate::npp::command_checked(self, id),
             id if crate::nexplugins::handles(id) => {
                 crate::nexplugins::command_state(self, id).is_some_and(|s| s.1)
@@ -3721,6 +3733,7 @@ impl App {
             id if crate::note_audio::handles(id) => crate::note_audio::checked(self, id),
             id if crate::zen::handles(id) => crate::zen::checked(self, id),
             id if crate::minimap::handles(id) => crate::minimap::checked(self, id),
+            id if crate::conceal::handles(id) => crate::conceal::checked(self, id),
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
             id if crate::hex_view::handles(id) => crate::hex_view::checked(self, id),
@@ -4705,6 +4718,7 @@ impl App {
         // Preferences > MISC. > Disable all animations, Disable
         // smooth-scrolling, Middle-click scrolling
         crate::motion::sync(&self.dialogs, &ctx);
+        crate::conceal::frame(self);
         // screen readers: the window's name and what the status bar says
         crate::a11y::window(&ctx, &self.title, false, false);
         crate::a11y::live_region(&ctx);
@@ -5485,7 +5499,7 @@ impl App {
             crate::huge_view::show(self, ui, shown_doc);
             return;
         }
-        // NPP Plug-Ins > HEX-Editor > View in HEX: the bytes
+        // Plugins > HEX-Editor > View in HEX: the bytes
         if crate::hex_view::shows(self, shown_doc) {
             crate::hex_view::show(self, ui, shown_doc);
             return;
@@ -5554,7 +5568,7 @@ impl App {
         } else if live && self.live_markdown.bar && !self.modes.bare() {
             crate::md_bar::show(self, ui, index, commands);
         }
-        // NPP Plug-Ins > DSpellCheck: the misspelt words around the screen
+        // Plugins > DSpellCheck: the misspelt words around the screen
         {
             let doc_index = crate::views::document_index(self, index);
             let language = crate::lsp::language_of(self, doc_index);
@@ -5618,6 +5632,10 @@ impl App {
         let map_open = self.panels.visible(crate::panels::Panel::DocumentMap);
         settings.minimap &= !bare && !touch && !(map_open && focused);
         settings.scroll_marks &= !bare;
+        // Pixel Cats: in the editor one works in
+        if bare || !focused {
+            settings.cats.look = crate::pixel_cats::Look::Off;
+        }
         if self.modes.zen {
             crate::zen::editor_settings(&mut settings);
         }

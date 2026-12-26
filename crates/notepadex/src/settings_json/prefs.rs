@@ -1014,6 +1014,11 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 Bool,
             ),
             ("block_foreign_code", "IDC_CHECK_BLOCKFOREIGN", Bool),
+            (
+                "copied_passwords_not_in_history",
+                crate::conceal::SETTING,
+                Bool,
+            ),
         ],
     ),
 ];
@@ -1259,10 +1264,31 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "hide_passwords",
+        "NotepadEXView/hideSecrets",
+        Bool,
+        "View > Hide Passwords and Keys",
+    ),
+    (
+        "view",
         "typewriter",
         "NotepadEXView/typewriter",
         Bool,
         "View > Typewriter Mode",
+    ),
+    (
+        "view",
+        "pixel_cats",
+        "NotepadEXView/pixelCats",
+        Choice(crate::pixel_cats::LOOKS),
+        "Plugins > Pixel Cats",
+    ),
+    (
+        "view",
+        "pixel_cats_run",
+        "NotepadEXView/pixelCatsRun",
+        Bool,
+        "Plugins > Pixel Cats > Let Them Run",
     ),
     (
         "view",

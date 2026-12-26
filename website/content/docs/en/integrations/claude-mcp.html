@@ -17,7 +17,7 @@ description: Turn on NotepadEX's built-in MCP server so Claude Code and Claude D
 
 <p>Passwords and keys that NotepadEX finds in a document reach the assistant as placeholders, and become the secrets again when it edits the document through NotepadEX. <a href="/docs/ai/agent-panel/#hidden-secrets">A setting</a> turns this off.</p>
 
-<h2 id="key" data-en>The key</h2>
+<h2 id="key">The key</h2>
 <p>Only a program that sends the server's key gets in. NotepadEX makes the key by itself, and the setups you copy from Preferences have it in them, so there is nothing to type. NotepadEX keeps it in the Windows Credential Manager, the macOS Keychain or the Linux keyring; without a keyring, in a file that only you can read.</p>
 <p>If you connected an assistant with version 0.6.7 or earlier, copy its setup again and replace the old one: NotepadEX refuses it until it has the key.</p>
 <p>The assistant keeps the key in its own settings file, so do not share that file or put it into a project's repository. <b>New Key</b> on the MCP Server page makes another key and shuts out everything that has the old one. Copy the setup to your assistants again after that.</p>

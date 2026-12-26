@@ -651,43 +651,39 @@ pub const CASES: &[Case] = &[
     then(&["IDM_VIEW_FOLD_1"], "View > Unfold Level > 1", CPP, Seen),
     then(&["IDM_VIEW_FOLD_2"], "View > Unfold Level > 2", CPP, Seen),
     // ----- Plugins
+    case("Plugins > Converter > HEX -> ASCII", "«4869»", Text("Hi")),
     case(
-        "NPP Plug-Ins > Converter > HEX -> ASCII",
-        "«4869»",
-        Text("Hi"),
-    ),
-    case(
-        "NPP Plug-Ins > MIME Tools > Base64 Encode with padding",
+        "Plugins > MIME Tools > Base64 Encode with padding",
         "«Hello»",
         Text("SGVsbG8="),
     ),
     case(
-        "NPP Plug-Ins > MIME Tools > Base64 Decode",
+        "Plugins > MIME Tools > Base64 Decode",
         "«SGVsbG8=»",
         Text("Hello"),
     ),
     case(
-        "NPP Plug-Ins > MIME Tools > Base64 Decode strict",
+        "Plugins > MIME Tools > Base64 Decode strict",
         "«SGVsbG8=»",
         Text("Hello"),
     ),
     case(
-        "NPP Plug-Ins > MIME Tools > URL Encode",
+        "Plugins > MIME Tools > URL Encode",
         "«a b&c»",
         Text("a%20b&c"),
     ),
     case(
-        "NPP Plug-Ins > MIME Tools > URL Decode",
+        "Plugins > MIME Tools > URL Decode",
         "«a%20b%26c»",
         Text("a b&c"),
     ),
     case(
-        "NPP Plug-Ins > MIME Tools > Quoted-printable Encode",
+        "Plugins > MIME Tools > Quoted-printable Encode",
         "«a=b»",
         Text("a=3Db"),
     ),
     case(
-        "NPP Plug-Ins > MIME Tools > Quoted-printable Decode",
+        "Plugins > MIME Tools > Quoted-printable Decode",
         "«a=3Db»",
         Text("a=b"),
     ),
@@ -697,11 +693,11 @@ pub const CASES: &[Case] = &[
 /// "*" at the end stands for any entry of that menu.
 pub const NOTHING_TO_SEE: &[(&str, &str)] = &[
     (
-        "NPP Plug-Ins > DSpellCheck > Spell Check Document Automatically",
+        "Plugins > DSpellCheck > Spell Check Document Automatically",
         "no dictionary here",
     ),
     (
-        "NPP Plug-Ins > DSpellCheck > Check Grammar and Style",
+        "Plugins > DSpellCheck > Check Grammar and Style",
         "no mistakes in the sample, and kept in a file of its own",
     ),
     (
@@ -759,11 +755,12 @@ pub const NOTHING_TO_SEE: &[(&str, &str)] = &[
         "nothing is marked",
     ),
     (
-        "NPP Plug-Ins > DSpellCheck > Change Current Language > *",
+        "Plugins > DSpellCheck > Change Current Language > *",
         "the language in use",
     ),
     (
-        "NPP Plug-Ins > HEX-Editor > Clear Compare Result",
+        "Plugins > HEX-Editor > Clear Compare Result",
         "nothing was compared",
     ),
+    ("Plugins > Pixel Cats > Off", "off already"),
 ];
