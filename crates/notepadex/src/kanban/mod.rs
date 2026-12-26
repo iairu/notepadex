@@ -83,7 +83,15 @@ pub fn is_board(app: &App, index: usize) -> bool {
         && doc.slice(0, 3) == "---"
         && doc.len_bytes() as u64 <= crate::todo::scan::MAX_BYTES
         && is_board_head((0..doc.len_lines()).map(|l| doc.line_text(l)))
-        && crate::markdown::is_markdown(app, index)
+        && may_be_board(app, index)
+}
+
+/// Whether tab `index` is Markdown, or has no file yet and no language
+/// chosen: its front matter alone tells what it is, whatever its name.
+fn may_be_board(app: &App, index: usize) -> bool {
+    crate::markdown::is_markdown(app, index)
+        || (app.tabs[index].doc.path.is_none()
+            && crate::lsp::language_of(app, index).lang_type == nex_core::LangType::TEXT)
 }
 
 /// Whether tab `index` shows its board rather than its text.
@@ -233,6 +241,11 @@ fn new_board(app: &mut App) {
     doc.set_caret(0, false);
     doc.mark_clean();
     app.push_tab(doc, format!("new board {n}.md"));
+    // without a file yet, its name does not make it Markdown
+    let id = app.tab().id;
+    if let Some(markdown) = nex_core::lang::by_name("markdown") {
+        app.lsp.chosen.insert(id, markdown);
+    }
 }
 
 /// Reads the document again when it changed (an undo, an edit as text, a

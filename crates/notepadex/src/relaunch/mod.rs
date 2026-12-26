@@ -130,6 +130,8 @@ pub fn start(launch: &crate::platform::Launch, args: &[OsString]) {
         // whoever reads the output of NotepadEX must not wait for this one
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    // as it is now: later a driver may be told there which card to use
+    command.env_clear().envs(std::env::vars_os());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt as _;
@@ -373,22 +375,30 @@ fn wait(mut args: impl Iterator<Item = OsString>) -> Option<()> {
         }
         None => Cause::Own,
     };
+    // the next start is not to draw with the same card, if it was chosen
+    if matches!(cause, Cause::Driver { .. }) {
+        crate::gpu::choice::driver_failed(told.graphics.starts_with("DirectX"));
+    }
     match next(&told, ran, plain, again) {
         Next::Nothing => {}
         Next::Ask => {
             if ask(&cause) {
-                // the driver's OpenGL has failed twice
-                let other = matches!(cause, Cause::Driver { .. }) && told.graphics == "OpenGL";
-                let other = other && cfg!(windows);
+                // the driver has failed twice
+                let driver = cfg!(windows) && matches!(cause, Cause::Driver { .. });
+                let other = match told.graphics.as_str() {
+                    "OpenGL" if driver => Some("directx"),
+                    "DirectX 12" if driver => Some("software"),
+                    _ => None,
+                };
                 launch(way(&told, ran, plain), &told, &args, other);
             }
         }
-        way => launch(way, &told, &args, false),
+        way => launch(way, &told, &args, None),
     }
     Some(())
 }
 
-fn launch(way: Next, told: &Told, args: &[OsString], other_graphics: bool) {
+fn launch(way: Next, told: &Told, args: &[OsString], other_graphics: Option<&str>) {
     let Ok(program) = crate::appimage::program() else {
         return;
     };
@@ -406,8 +416,8 @@ fn launch(way: Next, told: &Told, args: &[OsString], other_graphics: bool) {
             command.args(args);
         }
     }
-    if other_graphics && !args.iter().any(|a| graphics(&a)) {
-        command.arg("-graphics=directx");
+    if let Some(other) = other_graphics.filter(|_| !args.iter().any(|a| graphics(&a))) {
+        command.arg(format!("-graphics={other}"));
     }
     // one that is to happen once
     if std::env::var(FAULT).is_ok_and(|f| !f.contains('*')) {

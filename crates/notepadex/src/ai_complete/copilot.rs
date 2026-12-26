@@ -667,7 +667,7 @@ pub(super) fn settings(ui: &mut egui::Ui, a: &mut AiComplete) {
                 .add(
                     egui::TextEdit::singleline(text)
                         .hint_text("https://github.com")
-                        .desired_width(260.0),
+                        .desired_width(crate::narrow::field(ui.ctx(), 260.0)),
                 )
                 .labelled_by(label.id)
                 .on_hover_text("Change it if your Copilot is on a GitHub Enterprise server");
@@ -720,7 +720,7 @@ fn account(ui: &mut egui::Ui, a: &mut AiComplete, ctx: &egui::Context) {
         let mb = |n: u64| n / 1_000_000;
         ui.add(
             egui::ProgressBar::new(if all == 0 { 0.0 } else { n as f32 / all as f32 })
-                .desired_width(260.0)
+                .desired_width(crate::narrow::field(ui.ctx(), 260.0))
                 .text(if all == 0 {
                     "Downloading…".to_string()
                 } else {
@@ -759,7 +759,7 @@ fn account(ui: &mut egui::Ui, a: &mut AiComplete, ctx: &egui::Context) {
             }
         }
         Some(State::Code { code, uri }) => {
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 ui.label("Your code:");
                 ui.add(
                     egui::Label::new(RichText::new(&code).monospace().strong()).selectable(true),
@@ -788,7 +788,7 @@ fn account(ui: &mut egui::Ui, a: &mut AiComplete, ctx: &egui::Context) {
             }
         }
         Some(State::SignedIn(user)) => {
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 ui.label(if user.is_empty() {
                     "Signed in".to_string()
                 } else {
@@ -801,7 +801,7 @@ fn account(ui: &mut egui::Ui, a: &mut AiComplete, ctx: &egui::Context) {
         }
         Some(State::NoAccess(why)) => {
             ui.add(egui::Label::new(why).wrap());
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 if ui.button("Copilot Plans on GitHub").clicked() {
                     if let Err(e) = crate::platform::open_url(ctx, PLANS) {
                         a.error = Some(format!("{PLANS}: {e}"));

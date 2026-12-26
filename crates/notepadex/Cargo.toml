@@ -20,12 +20,17 @@ nex-data = { path = "../nex-data" }
 nex-rc = { path = "../nex-rc" }
 # File > Export Markdown and Import as Markdown: Word, EPUB and HTML.
 nex-convert = { path = "../nex-convert" }
+# Letters drawn by GDI or DirectWrite (Preferences > MISC. > rendering mode).
+nex-letters = { path = "../nex-letters" }
 # Language servers: programs on the desktop, web workers in the web app.
 nex-lsp = { path = "../nex-lsp" }
 nex-sync = { path = "../nex-sync", features = ["host"] }
 # File > Collaborate: several people edit a document at once (the web app
 # joins sessions, through a relay).
 nex-collab = { path = "../nex-collab" }
+# ... voice calls, and sharing a screen.
+nex-voice = { path = "../nex-voice" }
+nex-screen = { path = "../nex-screen" }
 nex-session = { path = "../nex-session" }
 nex-ext = { path = "../nex-ext" }
 # Plugins > NotepadEX Plugins: what plugins and NotepadEX say to each other.
@@ -149,8 +154,6 @@ nex-speech = { path = "../nex-speech" }
 # Completions and Search by Meaning without Ollama (pure Rust, on rten; the
 # models are downloaded only when the user asks for one).
 nex-offline = { path = "../nex-offline" }
-# File > Collaborate: voice calls.
-nex-voice = { path = "../nex-voice" }
 getrandom = "0.4"
 ureq = { version = "2.12", features = ["native-certs"] }
 # ? > Update NotepadEX: the signature of a release.
@@ -239,7 +242,8 @@ eframe = { version = "0.38", default-features = false, features = ["wgpu_no_defa
 wgpu = { version = "30", default-features = false, features = ["std", "dx12", "wgsl"] }
 # The installed fonts: DirectWrite looks for new ones (src/installed_fonts.rs).
 # "UI_Notifications": the notifications of reminders (src/notices.rs).
-windows = { version = "0.101", features = ["Win32_Graphics_DirectWrite", "Data_Xml_Dom", "Foundation", "UI_Notifications"] }
+# "Dxgi": which graphics cards there are (src/gpu/cards.rs).
+windows = { version = "0.101", features = ["Win32_Graphics_DirectWrite", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Data_Xml_Dom", "Foundation", "UI_Notifications"] }
 windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Globalization",

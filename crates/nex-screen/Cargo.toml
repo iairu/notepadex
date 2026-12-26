@@ -1,0 +1,34 @@
+[package]
+name = "nex-screen"
+description = "NotepadEX screen sharing: takes pictures of the screen, and makes small messages of what changed on it"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# Squares with many colours are JPEG, the others are packed without loss.
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+miniz_oxide = "0.9"
+# Clocks, in the browser too.
+web-time = "1"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging"] }
+
+# ScreenCaptureKit is looked up when it is used: NotepadEX also starts on
+# versions of macOS that do not have it.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+libc = "0.2"
+objc2 = "0.6"
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }
+objc2-core-graphics = { version = "0.3", default-features = false, features = ["std", "objc2", "CGBitmapContext", "CGColorSpace", "CGContext", "CGDirectDisplay", "CGError", "CGImage", "CGWindow"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSEnumerator", "NSError", "NSString"] }
+
+# X11 in Rust, and on Wayland the portal, which asks the user, and GStreamer's
+# own program for the pictures: NotepadEX needs no library to build or start.
+[target.'cfg(target_os = "linux")'.dependencies]
+libc = "0.2"
+serde = "1"
+x11rb = { version = "0.13", default-features = false, features = ["randr", "xfixes"] }
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }

@@ -63,6 +63,15 @@ pub const LONG: usize = 32 << 10;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const WIDE: usize = 128 << 10;
 
+/// The tree of a long text is moved along with more edits than this in the
+/// background. It takes about 4 µs for each.
+#[cfg(not(target_arch = "wasm32"))]
+const MANY: usize = 500;
+
+/// For more edits than this at once the text is parsed anew: moving the tree
+/// along with them would take as long.
+const MOST: usize = 100_000;
+
 /// Drops `what` on another thread: the tree or the outline of a long text
 /// is so many pieces that this takes longer than a frame.
 pub fn drop_behind<T: Send + 'static>(what: T) {
@@ -180,10 +189,18 @@ pub enum Missing {
 /// A parse in the background.
 #[cfg(not(target_arch = "wasm32"))]
 struct Job {
-    /// The parser comes back with the tree.
-    done: std::sync::mpsc::Receiver<(Parser, Option<Tree>)>,
+    done: std::sync::mpsc::Receiver<Made>,
     /// The edits made since it began.
     edits: Vec<InputEdit>,
+}
+
+/// What a [`Job`] makes.
+#[cfg(not(target_arch = "wasm32"))]
+enum Made {
+    /// The tree from before, moved along with the edits the job was given.
+    Moved(Tree),
+    /// The new tree, or none. The parser comes back with it.
+    Parsed(Parser, Option<Tree>),
 }
 
 /// An injection that is parsed in the background.
@@ -284,11 +301,23 @@ impl DocSyntax {
                 self.trees += 1;
             }
             let Some(job) = &self.job else { return };
-            let (parser, tree) = match job.done.try_recv() {
-                Ok((parser, tree)) => (Some(parser), tree),
-                Err(TryRecvError::Empty) => return,
-                // it panicked: the tree there is will do until the next edit
-                Err(TryRecvError::Disconnected) => (None, None),
+            let (parser, tree) = loop {
+                match job.done.try_recv() {
+                    Ok(Made::Moved(mut tree)) => {
+                        let few = job.edits.len() <= MANY;
+                        if few && !job.edits.iter().any(|e| self.is_wide(e)) {
+                            job.edits.iter().for_each(|e| tree.edit(e));
+                            self.tree = Some(tree);
+                        } else {
+                            drop_behind(tree);
+                        }
+                    }
+                    Ok(Made::Parsed(parser, tree)) => break (Some(parser), tree),
+                    Err(TryRecvError::Empty) => return,
+                    // it panicked: the tree there is will do until the next
+                    // edit
+                    Err(TryRecvError::Disconnected) => break (None, None),
+                }
             };
             let edits = self.job.take().map(|j| j.edits).unwrap_or_default();
             if let Some(parser) = parser {
@@ -298,6 +327,11 @@ impl DocSyntax {
                 if edits.iter().any(|e| self.is_wide(e)) {
                     drop_behind((tree, self.tree.take()));
                     self.parse();
+                    return;
+                }
+                if edits.len() > MANY {
+                    drop_behind(self.tree.take());
+                    self.parse_behind(Some(tree), edits);
                     return;
                 }
                 for e in &edits {
@@ -425,7 +459,7 @@ impl DocSyntax {
         let edit = self.tree.is_some().then(|| diff(&self.text, &text));
         self.text = Arc::new(text);
         if let Some(edit) = edit {
-            self.edited(&edit);
+            self.edited(&[edit]);
         }
         self.parse_now();
     }
@@ -441,7 +475,7 @@ impl DocSyntax {
                 if text != *self.text {
                     let edit = diff(&self.text, &text);
                     self.text = Arc::new(text);
-                    self.edited(&edit);
+                    self.edited(&[edit]);
                     self.parse();
                 }
             } else {
@@ -475,7 +509,43 @@ impl DocSyntax {
             return false;
         }
         Arc::make_mut(&mut self.text).replace_range(range, inserted);
-        self.edited(edit);
+        self.edited(&[*edit]);
+        self.parse();
+        true
+    }
+
+    /// Makes many edits at once, however far apart: `edits` are the byte
+    /// ranges of the text before and of the new `text`, in order. Only what
+    /// is around each is parsed again. False when the edits do not fit, or
+    /// are better parsed anew; nothing is changed then.
+    pub fn edit_many(&mut self, edits: &[(Range<usize>, Range<usize>)], text: String) -> bool {
+        self.poll();
+        if self.tree.is_none() && !self.pending() {
+            return false;
+        }
+        let Some(edits) = input_edits(&self.text, &text, edits) else {
+            return false;
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        if edits.iter().any(|e| self.is_wide(e)) {
+            return false;
+        }
+        self.text = Arc::new(text);
+        #[cfg(not(target_arch = "wasm32"))]
+        if edits.len() > MANY && self.text.len() >= LONG {
+            let tree = self.tree.take();
+            self.move_injected(&edits);
+            match &mut self.job {
+                // made up for when it is done
+                Some(job) => {
+                    job.edits.extend(edits);
+                    drop_behind(tree);
+                }
+                None => self.parse_behind(tree, edits),
+            }
+            return true;
+        }
+        self.edited(&edits);
         self.parse();
         true
     }
@@ -486,30 +556,54 @@ impl DocSyntax {
         self.text.len() >= LONG && edit.old_end_byte - edit.start_byte >= WIDE
     }
 
-    /// Moves the trees along with an edit of the text, which is made
-    /// already.
-    fn edited(&mut self, edit: &InputEdit) {
+    /// Moves the trees along with edits of the text, which are made already,
+    /// one after the other.
+    fn edited(&mut self, edits: &[InputEdit]) {
         #[cfg(not(target_arch = "wasm32"))]
-        if self.is_wide(edit) {
+        if edits.iter().any(|e| self.is_wide(e)) {
             drop_behind(self.tree.take());
         }
         if let Some(tree) = &mut self.tree {
-            tree.edit(edit);
+            edits.iter().for_each(|e| tree.edit(e));
         }
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(job) = &mut self.job {
-            job.edits.push(*edit);
+            job.edits.extend(edits);
         }
+        self.move_injected(edits);
+    }
+
+    /// The part of [`edited`](Self::edited) that is about the injections.
+    /// `edits` are in the order of the text.
+    fn move_injected(&mut self, edits: &[InputEdit]) {
+        #[cfg(not(target_arch = "wasm32"))]
+        let none = self.injected.is_empty() && self.injecting.is_empty();
+        #[cfg(target_arch = "wasm32")]
+        let none = self.injected.is_empty();
+        if none {
+            return;
+        }
+        // where each took text away before all of them, and how far what is
+        // after it moves
+        let mut by = 0isize;
+        let places: Vec<(Range<usize>, isize)> = edits
+            .iter()
+            .map(|e| {
+                let old = |at: usize| (at as isize - by) as usize;
+                let range = old(e.start_byte)..old(e.old_end_byte);
+                by += e.new_end_byte as isize - e.old_end_byte as isize;
+                (range, by)
+            })
+            .collect();
         // where an injection is now, when its text is still the same
         let moved = |(lang, start, end): Place| -> Option<Place> {
-            if end < edit.start_byte {
-                Some((lang, start, end))
-            } else if start > edit.old_end_byte {
-                let now = |at: usize| at - edit.old_end_byte + edit.new_end_byte;
-                Some((lang, now(start), now(end)))
-            } else {
-                None
+            let next = places.partition_point(|(old, _)| old.end < start);
+            if places.get(next).is_some_and(|(old, _)| old.start <= end) {
+                return None;
             }
+            let by = next.checked_sub(1).map_or(0, |i| places[i].1);
+            let now = |at: usize| (at as isize + by) as usize;
+            Some((lang, now(start), now(end)))
         };
         #[cfg(not(target_arch = "wasm32"))]
         {
@@ -552,8 +646,7 @@ impl DocSyntax {
         if self.text.len() >= LONG
             || ((self.text.len() >= SHORT || self.edits_behind) && self.tree.is_some())
         {
-            let _ = self.parser.set_language(&self.config.language);
-            self.parse_behind();
+            self.parse_behind(self.tree.clone(), Vec::new());
             return;
         }
         self.parse_now();
@@ -566,18 +659,25 @@ impl DocSyntax {
         self.trees += 1;
     }
 
-    /// Parses the text in the background.
+    /// Parses the text in the background, starting from `tree`, which is
+    /// moved along with `edits` there first.
     #[cfg(not(target_arch = "wasm32"))]
-    fn parse_behind(&mut self) {
+    fn parse_behind(&mut self, mut tree: Option<Tree>, edits: Vec<InputEdit>) {
         let (send, done) = std::sync::mpsc::channel();
         let mut parser = std::mem::replace(&mut self.parser, Parser::new());
-        let (text, tree) = (self.text.clone(), self.tree.clone());
+        // an injection may have been parsed with it
+        let _ = parser.set_language(&self.config.language);
+        let text = self.text.clone();
         let wake = self.wake.clone();
         std::thread::spawn(move || {
+            if let Some(tree) = tree.as_mut().filter(|_| !edits.is_empty()) {
+                edits.iter().for_each(|e| tree.edit(e));
+                let _ = send.send(Made::Moved(tree.clone()));
+            }
             let tree = parser.parse(&*text, tree.as_ref());
             // before the text is handed back: an edit then need not copy it
             drop(text);
-            let _ = send.send((parser, tree));
+            let _ = send.send(Made::Parsed(parser, tree));
             if let Some(wake) = wake {
                 wake();
             }
@@ -1209,6 +1309,41 @@ pub fn diff(old: &str, new: &str) -> InputEdit {
         old_end_position: advance(start_position, &old[start..old_end]),
         new_end_position: advance(start_position, &new[start..new_end]),
     }
+}
+
+/// `edits` (byte ranges of `old` and of `new`, in order) as edits made one
+/// after the other. `None` when they do not turn the one text into the other,
+/// or are more than [`MOST`].
+fn input_edits(
+    old: &str,
+    new: &str,
+    edits: &[(Range<usize>, Range<usize>)],
+) -> Option<Vec<InputEdit>> {
+    if edits.len() > MOST {
+        return None;
+    }
+    let mut out = Vec::with_capacity(edits.len());
+    let (mut old_at, mut new_at, mut point) = (0, 0, Point::new(0, 0));
+    for (was, is) in edits {
+        let (gone, put) = (old.get(was.clone())?, new.get(is.clone())?);
+        // what is between them is the same
+        let between = new.get(new_at..is.start)?;
+        if was.start.checked_sub(old_at)? != between.len() {
+            return None;
+        }
+        let start = advance(point, between);
+        point = advance(start, put);
+        out.push(InputEdit {
+            start_byte: is.start,
+            old_end_byte: is.start + gone.len(),
+            new_end_byte: is.end,
+            start_position: start,
+            old_end_position: advance(start, gone),
+            new_end_position: point,
+        });
+        (old_at, new_at) = (was.end, is.end);
+    }
+    (old.len() - old_at == new.len() - new_at).then_some(out)
 }
 
 fn point_at(text: &str, byte: usize) -> Point {

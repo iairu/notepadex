@@ -104,6 +104,28 @@ pub struct Docking {
     over: Option<Target>,
     /// What is lit up as the place a pane goes to.
     shade: Option<Rect>,
+    /// The width (sides) or height (top, bottom) of the docked panes, by
+    /// [`size_key`]. Of this computer only: not in [`Docking::value`].
+    sizes: HashMap<String, f32>,
+    /// How often the sizes were replaced: egui keeps the size of a pane by
+    /// its id, so the pane gets another one.
+    resized: u32,
+    /// Counts the changes of all that is kept.
+    changes: u64,
+}
+
+/// The name of pane `key`'s size at `place`.
+fn size_key(key: &str, place: Place) -> String {
+    format!("{key}@{}", place.name())
+}
+
+/// The sizes a docked pane can have.
+fn size_range(place: Place) -> std::ops::RangeInclusive<f32> {
+    if matches!(place, Place::Left | Place::Right) {
+        90.0..=900.0
+    } else {
+        60.0..=900.0
+    }
 }
 
 /// Where a dragged pane would go if dropped now.
@@ -140,6 +162,55 @@ impl Docking {
         self.ratios = [0.0; 4];
         self.docked = None;
         self.drag = None;
+        self.changes += 1;
+    }
+
+    /// Another number after every change of what is kept: places, floating
+    /// windows, halves and sizes.
+    pub fn changes(&self) -> u64 {
+        self.changes
+    }
+
+    /// The sizes of the docked panes: `key@place=size;...`.
+    pub fn sizes_value(&self) -> String {
+        let mut all: Vec<String> = self
+            .sizes
+            .iter()
+            .map(|(k, s)| format!("{k}={}", s.round()))
+            .collect();
+        all.sort();
+        all.join(";")
+    }
+
+    /// Gives the docked panes the sizes of `value`, the others the ones
+    /// they start with.
+    pub fn restore_sizes(&mut self, value: &str) {
+        self.sizes.clear();
+        for item in value.split(';') {
+            let Some((key, size)) = item.rsplit_once('=') else {
+                continue;
+            };
+            if let Some(size) = size.parse::<f32>().ok().filter(|s| s.is_finite()) {
+                self.sizes.insert(key.to_string(), size.clamp(60.0, 900.0));
+            }
+        }
+        self.resized += 1;
+        self.changes += 1;
+    }
+
+    /// Pane `key`, which starts with `first`, was drawn with `size`.
+    fn sized(&mut self, ctx: &egui::Context, key: &str, place: Place, first: f32, size: f32) {
+        // a window made very small, or minimized, says nothing
+        let window = ctx.content_rect().size();
+        if !size.is_finite() || window.x < 400.0 || window.y < 300.0 {
+            return;
+        }
+        let key = size_key(key, place);
+        let was = self.sizes.get(&key).copied().unwrap_or(first);
+        if (was - size).abs() >= 1.0 {
+            self.sizes.insert(key, size);
+            self.changes += 1;
+        }
     }
 
     pub fn set_place(&mut self, key: &str, place: Place) {
@@ -155,6 +226,7 @@ impl Docking {
             self.second.remove(key);
         }
         self.moved = true;
+        self.changes += 1;
         self.docked = Some((key.to_string(), place));
     }
 
@@ -175,6 +247,7 @@ impl Docking {
         if let Some(r) = self.ratios.get_mut(side.index()) {
             *r = ratio.clamp(0.1, 0.9);
             self.moved = true;
+            self.changes += 1;
         }
     }
 
@@ -209,6 +282,7 @@ impl Docking {
     }
 
     pub fn restore(&mut self, value: &str) {
+        self.changes += 1;
         for item in value.split(';') {
             let Some((key, rest)) = item.split_once('=') else {
                 continue;
@@ -396,7 +470,11 @@ impl Docking {
     }
 
     pub fn set_float(&mut self, key: &str, rect: Rect) {
+        if self.floats.get(key) == Some(&rect) {
+            return;
+        }
         self.floats.insert(key.to_string(), rect);
+        self.changes += 1;
     }
 
     /// Shows pane `key` at its place, the docking manager lent to `body`.
@@ -414,11 +492,34 @@ impl Docking {
         } else {
             Rect::NOTHING
         };
-        let (out, rect) = container(ui, key, place, size, fill, float, |ui| {
+        let first = size;
+        let size = match self.sizes.get(&size_key(key, place)) {
+            Some(s) if place != Place::Float => *s,
+            _ => first,
+        };
+        let id = match self.resized {
+            0 => format!("dock_{key}"),
+            n => format!("dock_{key}_{n}"),
+        };
+        let (out, rect) = container(ui, key, id, place, size, fill, float, |ui| {
             crate::crash::area(ui, key, |ui| body(ui, self))
         });
-        if let Some(r) = rect {
-            self.set_float(key, r);
+        match place {
+            Place::Float => {
+                if let Some(r) = rect {
+                    self.set_float(key, r);
+                }
+            }
+            Place::Left | Place::Right => {
+                if let Some(r) = rect {
+                    self.sized(ui.ctx(), key, place, first, r.width());
+                }
+            }
+            Place::Top | Place::Bottom => {
+                if let Some(r) = rect {
+                    self.sized(ui.ctx(), key, place, first, r.height());
+                }
+            }
         }
         out.flatten()
     }
@@ -541,6 +642,7 @@ impl Docking {
                 self.floats.remove(&key);
             }
             self.moved = true;
+            self.changes += 1;
             self.drag = None;
         }
     }
@@ -548,10 +650,13 @@ impl Docking {
 
 /// The pane `key` at `place`: a docked panel on a side, or a window of its
 /// own at `float`. `size` is its first width (sides) or height (top,
-/// bottom). Returns what `body` did and, floating, the window's place.
-pub fn container<R>(
+/// bottom) and `id` what egui knows it by. Returns what `body` did and
+/// where it was drawn.
+#[allow(clippy::too_many_arguments)]
+fn container<R>(
     ui: &mut Ui,
     key: &str,
+    id: String,
     place: Place,
     size: f32,
     fill: Color32,
@@ -559,7 +664,6 @@ pub fn container<R>(
     body: impl FnOnce(&mut Ui) -> R,
 ) -> (Option<R>, Option<Rect>) {
     let frame = egui::Frame::new().fill(fill);
-    let id = format!("dock_{key}");
     let panel = match place {
         Place::Left => Some(egui::Panel::left(id)),
         Place::Right => Some(egui::Panel::right(id)),
@@ -568,19 +672,13 @@ pub fn container<R>(
         Place::Float => None,
     };
     if let Some(panel) = panel {
-        let range = if matches!(place, Place::Left | Place::Right) {
-            90.0..=900.0
-        } else {
-            60.0..=900.0
-        };
         let out = panel
             .resizable(true)
             .default_size(size)
-            .size_range(range)
+            .size_range(size_range(place))
             .frame(frame)
-            .show(ui, body)
-            .inner;
-        return (Some(out), None);
+            .show(ui, body);
+        return (Some(out.inner), Some(out.response.rect));
     }
     let ctx = ui.ctx().clone();
     // its name for a screen reader: "debugger" is the pane's key
@@ -724,6 +822,19 @@ mod tests {
         // docked again on an edge, it is in the first half
         e.set_place("git", Place::Right);
         assert!(!e.is_second("git"));
+    }
+
+    #[test]
+    fn keeps_sizes() {
+        let mut d = Docking::default();
+        let before = d.changes();
+        d.restore_sizes("left@left=312;terminal@bottom=NaN;agent_panel@right=5000;bad");
+        assert_ne!(d.changes(), before);
+        assert_eq!(d.sizes_value(), "agent_panel@right=900;left@left=312");
+        // config.xml, which goes to other computers, has none
+        assert_eq!(d.value(), "");
+        d.restore_sizes("");
+        assert_eq!(d.sizes_value(), "");
     }
 
     #[test]

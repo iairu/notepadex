@@ -25,6 +25,10 @@
 //! chat prompt, like the Ollama models that cannot fill in the middle. The web app talks to Ollama from
 //! the page, so Ollama has to allow the page's origin (`OLLAMA_ORIGINS`).
 //!
+//! Zed's own edit prediction models, Zeta 2 and 2.1, run on the Ollama
+//! server too, with the prompts they were trained on ([`zeta`];
+//! `zeta_model.rs` fetches 2.1 when the user asks for it).
+//!
 //! On the desktop GitHub Copilot can complete instead (see `copilot.rs`),
 //! or a model that runs inside NotepadEX (see `offline.rs`).
 
@@ -35,6 +39,9 @@ mod net;
 pub use net::page_origin;
 mod predict;
 mod related;
+mod zeta;
+#[cfg(not(target_arch = "wasm32"))]
+mod zeta_model;
 
 use crate::app::App;
 use crate::editor::{NextEdit, TextEdit};
@@ -74,6 +81,9 @@ const TIMEOUT_MS: u32 = 60_000;
 const NUM_CTX: u32 = 8_192;
 /// The most the diffs of the recent edits take in a prompt.
 const DIFF_CHARS: usize = 3_000;
+/// How far from the caret the text for a completion by Zeta is read, in
+/// lines: enough for what it is shown.
+const ZETA_REACH: usize = 600;
 /// Larger documents get no predicted edits.
 const PREDICT_MAX_BYTES: usize = 20_000_000;
 
@@ -87,6 +97,9 @@ pub enum Source {
     BuiltIn,
     /// GitHub Copilot (on the desktop).
     Copilot,
+    /// Zed's Zeta on Ollama, fetched from the settings window (on the
+    /// desktop).
+    Zeta,
 }
 
 impl Source {
@@ -95,6 +108,7 @@ impl Source {
             Source::Model => "model",
             Source::BuiltIn => "builtin",
             Source::Copilot => "copilot",
+            Source::Zeta => "zeta",
         }
     }
 
@@ -102,6 +116,7 @@ impl Source {
         match id {
             "builtin" => Source::BuiltIn,
             "copilot" => Source::Copilot,
+            "zeta" => Source::Zeta,
             _ => Source::Model,
         }
     }
@@ -445,6 +460,17 @@ struct EditAsk {
     line: usize,
     excerpt: String,
     last: history::Event,
+    zeta: Option<ZetaAsk>,
+}
+
+/// A request to one of Zed's models.
+#[derive(Debug, Clone)]
+struct ZetaAsk {
+    version: zeta::Version,
+    /// The excerpt as it was sent, its secrets hidden.
+    shown: String,
+    /// Asked for a completion.
+    completes: bool,
 }
 
 /// What to ask for after a pause, one after the other until one brings
@@ -482,6 +508,8 @@ pub struct AiComplete {
     forced_edit: bool,
     /// What is still to be asked for at the caret.
     plan: VecDeque<Stage>,
+    /// A completion was in that plan. With Zeta it is also the edit there.
+    completes: bool,
     pending: Option<Pending>,
     history: history::History,
     /// The edit elsewhere that a document was last looked through for, by
@@ -500,6 +528,8 @@ pub struct AiComplete {
     pub window: bool,
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) copilot: copilot::Copilot,
+    #[cfg(not(target_arch = "wasm32"))]
+    zeta: zeta_model::Zeta,
 }
 
 impl Default for AiComplete {
@@ -517,6 +547,7 @@ impl Default for AiComplete {
             forced: false,
             forced_edit: false,
             plan: VecDeque::new(),
+            completes: false,
             pending: None,
             history: Default::default(),
             looked: HashMap::new(),
@@ -529,6 +560,8 @@ impl Default for AiComplete {
             window: false,
             #[cfg(not(target_arch = "wasm32"))]
             copilot: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            zeta: Default::default(),
         }
     }
 }
@@ -547,6 +580,12 @@ impl AiComplete {
     /// The model inside NotepadEX completes: never in the web app.
     fn by_built_in(&self) -> bool {
         self.settings.source == Source::BuiltIn && !crate::platform::IS_WEB
+    }
+
+    /// Zeta, as fetched from the settings window: never in the web app,
+    /// where it is one of the server's models.
+    fn by_zeta(&self) -> bool {
+        self.settings.source == Source::Zeta && !crate::platform::IS_WEB
     }
 
     /// Next edits are offered. The built-in models are too small for them.
@@ -602,7 +641,7 @@ fn server_and_model(app: &mut App, ctx: &egui::Context) -> (String, String) {
 fn edit_model(app: &mut App, ctx: &egui::Context) -> (String, String, String) {
     let (url, provider, model) = server_provider_model(app, ctx);
     let s = &app.ai_complete.settings;
-    if s.edit_model.is_empty() {
+    if s.edit_model.is_empty() || app.ai_complete.by_zeta() {
         return (url, provider, model);
     }
     let own = match s.edit_provider == "ollama" {
@@ -617,6 +656,10 @@ fn server_provider_model(app: &mut App, ctx: &egui::Context) -> (String, String,
     let s = &app.ai_complete.settings;
     let (mut url, mut provider, mut model) =
         (normalise_url(&s.url), s.provider.clone(), s.model.clone());
+    #[cfg(not(target_arch = "wasm32"))]
+    if app.ai_complete.by_zeta() {
+        (provider, model) = (String::new(), zeta_model::MODEL.to_string());
+    }
     if url.is_none() || model.is_empty() {
         app.agent.load(ctx);
         if url.is_none() {
@@ -763,6 +806,10 @@ fn ready(app: &mut App, ctx: &egui::Context) -> bool {
     if app.ai_complete.by_built_in() {
         return built_in(app).is_some();
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    if app.ai_complete.by_zeta() {
+        return app.ai_complete.zeta.there == Some(zeta_model::There::Yes);
+    }
     !server_and_model(app, ctx).1.is_empty()
 }
 
@@ -782,8 +829,18 @@ fn open_window(app: &mut App, ctx: &egui::Context) {
     if app.ai_complete.by_copilot() || app.ai_complete.by_built_in() {
         return;
     }
+    ask_server(app, ctx);
+}
+
+/// Asks the server for what the settings window shows of it.
+fn ask_server(app: &mut App, ctx: &egui::Context) {
     let (url, _) = server_and_model(app, ctx);
-    app.ai_complete.list_models(ctx, &url);
+    let a = &mut app.ai_complete;
+    #[cfg(not(target_arch = "wasm32"))]
+    if a.by_zeta() {
+        return a.zeta.look(ctx, &url);
+    }
+    a.list_models(ctx, &url);
 }
 
 /// Every frame: the answers, the settings window, and a request after a
@@ -796,6 +853,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
     #[cfg(not(target_arch = "wasm32"))]
     copilot::frame(app, ctx);
+    #[cfg(not(target_arch = "wasm32"))]
+    zeta_model::frame(app, ctx);
     if app.ai_complete.window {
         window(app, ctx);
     }
@@ -816,7 +875,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let mut typed_over = false;
     if let Some(g) = app.tabs[i].view.ghost.clone() {
         let doc = &app.tabs[di].doc;
-        if !g.live(doc, &app.tabs[i].view) {
+        let view = &app.tabs[i].view;
+        // a list of words that opened meanwhile only hides it
+        let list = view.lsp.completion.is_some() || view.popups.list.is_some();
+        let waits = list && g.revision == revision && g.at == caret && doc.sel.is_empty();
+        if !waits && !g.live(doc, view) {
             let n = caret.saturating_sub(g.at);
             let typed = (g.revision != revision
                 && doc.sel.is_empty()
@@ -901,6 +964,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         // a predicted edit was made: the one after it
         a.edited_at = None;
         a.plan = [Stage::Edit(0), Stage::Edit(1)].into();
+        a.completes = false;
     }
     let on = a.predicts();
     if switched && on && left_something(app, i, di) {
@@ -956,6 +1020,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
     if due || forced {
         a.edited_at = None;
+        a.completes = a.plan.contains(&Stage::Complete);
     }
     if a.plan.is_empty() {
         return;
@@ -984,8 +1049,10 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         return;
     }
     while let Some(stage) = app.ai_complete.plan.pop_front() {
+        // Zeta also changes what follows the caret
+        let edits = !fits && app.ai_complete.predicts() && zeta_completes(app, ctx);
         let sent = match stage {
-            Stage::Complete if !fits => {
+            Stage::Complete if !fits && !edits => {
                 if forced {
                     app.notify(ctx, "AI completion: nothing to complete at the caret");
                 }
@@ -1209,6 +1276,9 @@ fn ask_completion(app: &mut App, ctx: &egui::Context, i: usize, di: usize) -> Se
     if model.is_empty() {
         return no_model(app, ctx);
     }
+    if let Some(version) = zeta_version(&provider, &model) {
+        return ask_zeta(app, ctx, (i, di), (url, model, version), None);
+    }
     let caps = match capabilities(app, ctx, &url, &provider, &model) {
         Some(c) => c,
         None => return Sent::Wait,
@@ -1298,6 +1368,9 @@ fn ask_edit(app: &mut App, ctx: &egui::Context, i: usize, di: usize, n: usize) -
     if model.is_empty() {
         return no_model(app, ctx);
     }
+    if let Some(version) = zeta_version(&provider, &model) {
+        return ask_zeta(app, ctx, (i, di), (url, model, version), Some(n));
+    }
     let tab = app.tabs[di].id;
     let others = app.ai_complete.settings.related_to(&provider);
     let mut events = app.ai_complete.history.events();
@@ -1311,17 +1384,7 @@ fn ask_edit(app: &mut App, ctx: &egui::Context, i: usize, di: usize, n: usize) -
         return Sent::Nothing;
     }
     let caret_line = doc.line_of(doc.sel.caret);
-    let first = caret_line.saturating_sub(predict::REACH);
-    let end = (caret_line + predict::REACH).min(doc.len_lines());
-    let text = {
-        let to = if end >= doc.len_lines() {
-            doc.len_chars()
-        } else {
-            doc.line_end(end - 1)
-        };
-        let bytes = doc.char_to_offset(doc.line_start(first))..doc.char_to_offset(to);
-        doc.rope().slice(bytes).to_string()
-    };
+    let (first, text) = text_near(doc, caret_line, predict::REACH);
     let lines: Vec<&str> = text
         .split('\n')
         .map(|l| l.strip_suffix('\r').unwrap_or(l))
@@ -1410,6 +1473,204 @@ fn ask_edit(app: &mut App, ctx: &egui::Context, i: usize, di: usize, n: usize) -
             line: first + range.start,
             excerpt,
             last,
+            zeta: None,
+        }),
+        secrets,
+    };
+    send(app, ctx, ask, pending, make);
+    Sent::Asked
+}
+
+/// The lines within `reach` of `line`, and the number of the first.
+fn text_near(doc: &nex_core::Document, line: usize, reach: usize) -> (usize, String) {
+    let first = line.saturating_sub(reach);
+    let end = (line + reach).min(doc.len_lines());
+    let to = if end >= doc.len_lines() {
+        doc.len_chars()
+    } else {
+        doc.line_end(end - 1)
+    };
+    let bytes = doc.char_to_offset(doc.line_start(first))..doc.char_to_offset(to);
+    (first, doc.rope().slice(bytes).to_string())
+}
+
+/// Lines without their line breaks.
+fn split_lines(text: &str) -> Vec<&str> {
+    text.split('\n')
+        .map(|l| l.strip_suffix('\r').unwrap_or(l))
+        .collect()
+}
+
+/// Which of Zed's models it is, on the user's Ollama.
+fn zeta_version(provider: &str, model: &str) -> Option<zeta::Version> {
+    match provider.is_empty() || provider == "ollama" {
+        true => zeta::Version::of(model),
+        false => None,
+    }
+}
+
+/// One of Zed's models gives the completions.
+fn zeta_completes(app: &mut App, ctx: &egui::Context) -> bool {
+    let a = &app.ai_complete;
+    if a.by_copilot() || a.by_built_in() {
+        return false;
+    }
+    let (_, provider, model) = server_provider_model(app, ctx);
+    zeta_version(&provider, &model).is_some()
+}
+
+/// Asks Zed's model what comes next: at the caret (`nth` is None), or in
+/// the n-th place worth trying.
+fn ask_zeta(
+    app: &mut App,
+    ctx: &egui::Context,
+    (i, di): (usize, usize),
+    (url, model, version): (String, String, zeta::Version),
+    nth: Option<usize>,
+) -> Sent {
+    #[cfg(not(target_arch = "wasm32"))]
+    if app.ai_complete.by_zeta() && app.ai_complete.zeta.there == Some(zeta_model::There::Another) {
+        app.ai_complete.plan.clear();
+        return Sent::Nothing;
+    }
+    let tab = app.tabs[di].id;
+    let others = app.ai_complete.settings.related_to("");
+    let mut events = app.ai_complete.history.events();
+    events.retain(|e| others || e.tab == tab);
+    let last = events.last().cloned();
+    // the completion of this plan is the edit around the caret as well
+    let twice = app.ai_complete.completes && zeta_completes(app, ctx);
+    let doc = &app.tabs[di].doc;
+    if doc.is_outside() || doc.is_asleep() || doc.len_bytes() > PREDICT_MAX_BYTES {
+        return Sent::Nothing;
+    }
+    let caret = doc.sel.caret;
+    let caret_line = doc.line_of(caret);
+    let reach = match nth {
+        Some(_) => predict::REACH,
+        None => ZETA_REACH,
+    };
+    let (first, text) = text_near(doc, caret_line, reach);
+    let lines = split_lines(&text);
+    let row = caret_line - first;
+    let target = match (nth, &last) {
+        (None, _) => row,
+        (Some(n), Some(last)) => match predict::places(&lines, row, last, last.tab == tab).get(n) {
+            Some((line, _)) => *line,
+            None => return Sent::Nothing,
+        },
+        (Some(_), None) => return Sent::Nothing,
+    };
+    let hides = app.agent.hides();
+    let hidden = match hides {
+        true => crate::leaks::Hidden::of(text.clone()),
+        false => None,
+    };
+    let whole = hidden.as_ref().map(|h| h.part(0..text.len()));
+    // (every line of a private key is one of its own: the lines stay)
+    let shown = whole.as_deref().map_or_else(|| lines.clone(), split_lines);
+    let Some(place) = zeta::Place::around(&shown, target) else {
+        return Sent::Nothing;
+    };
+    if place.region.end > lines.len() || zeta::confuses(&shown[place.context.clone()]) {
+        return Sent::Nothing;
+    }
+    let at = if place.region.contains(&row) {
+        if nth.is_some() && twice {
+            return Sent::Nothing;
+        }
+        let zero = doc.char_to_offset(doc.line_start(first));
+        let begin = doc.char_to_offset(doc.line_start(caret_line)) - zero;
+        let end = doc.char_to_offset(caret) - zero;
+        let before = match &hidden {
+            // a password or key is being written
+            Some(h) if h.is_in_one(end) => return Sent::Nothing,
+            Some(h) => h.part(begin..end).len(),
+            None => end - begin,
+        };
+        (row, before.min(shown[row].len()))
+    } else {
+        // as if the caret were there
+        (target, shown[target].len())
+    };
+    if !shown[at.0].is_char_boundary(at.1) {
+        return Sent::Nothing;
+    }
+    let excerpt = lines[place.region.clone()].join("\n");
+    let region = shown[place.region.clone()].join("\n");
+    let sources = others.then(|| {
+        let mut words = excerpt.clone();
+        for l in last.iter().flat_map(|e| &e.added) {
+            words.push('\n');
+            words += l;
+        }
+        sources(app, di, words)
+    });
+    let line = first + place.region.start;
+    // no more than the lines shown go to the request's thread
+    let context: Vec<String> = shown[place.context.clone()]
+        .iter()
+        .map(|l| l.to_string())
+        .collect();
+    let skip = place.context.start;
+    let place = zeta::Place {
+        region: place.region.start - skip..place.region.end - skip,
+        context: 0..context.len(),
+    };
+    let at = (at.0 - skip, at.1);
+    let secrets = hidden.map(|h| h.secrets()).unwrap_or_default();
+    let file = app.tabs[di].name();
+    // the region again, and some more for what the edit adds
+    let max_tokens = region.len() / 2 + 150;
+    let name = model.clone();
+    let make = move || {
+        let related = sources.map(|s| s.find()).unwrap_or_default();
+        if hides {
+            for e in &mut events {
+                e.unified = crate::leaks::hide(&e.unified).into_owned();
+            }
+        }
+        let lines: Vec<&str> = context.iter().map(String::as_str).collect();
+        let prompt = zeta::prompt(version, &file, &lines, &place, at, &events, &related);
+        // raw: without a template around the prompt
+        json!({
+            "model": name,
+            "prompt": prompt,
+            "raw": true,
+            "stream": false,
+            "keep_alive": "30m",
+            "options": {
+                "temperature": 0.0,
+                "num_predict": max_tokens,
+                "num_ctx": NUM_CTX,
+                "stop": [zeta::STOP],
+            },
+        })
+        .to_string()
+    };
+    let ask = Ask {
+        url,
+        provider: String::new(),
+        model,
+        system: "",
+        max_tokens: max_tokens as u64,
+    };
+    let pending = Pending {
+        id: 0,
+        tab_id: app.tabs[i].id,
+        revision: app.tabs[di].doc.revision(),
+        caret,
+        chat: false,
+        around: Around::default(),
+        edit: Some(EditAsk {
+            line,
+            excerpt,
+            last: last.unwrap_or_default(),
+            zeta: Some(ZetaAsk {
+                version,
+                shown: region,
+                completes: nth.is_none(),
+            }),
         }),
         secrets,
     };
@@ -1466,6 +1727,11 @@ fn send(
     let a = &mut app.ai_complete;
     let id = a.next_id;
     a.next_id += 1;
+    // (a large model takes longer to load)
+    let timeout = match pending.edit.as_ref().is_some_and(|e| e.zeta.is_some()) {
+        true => 2 * TIMEOUT_MS,
+        false => TIMEOUT_MS,
+    };
     a.pending = Some(Pending { id, ..pending });
     let tx = a.tx.clone();
     let wake = ctx.clone();
@@ -1501,7 +1767,7 @@ fn send(
         );
         return;
     }
-    net::send_made(format!("{}/api/generate", ask.url), make, TIMEOUT_MS, done);
+    net::send_made(format!("{}/api/generate", ask.url), make, timeout, done);
 }
 
 /// An error: in the settings window, and once on the status bar.
@@ -1557,10 +1823,18 @@ fn receive(app: &mut App, ctx: &egui::Context, r: Reply) {
                 Ok(v) => v,
                 Err(e) => {
                     app.ai_complete.plan.clear();
+                    let missing = e.starts_with("Ollama answered 404");
+                    let e = match missing && app.ai_complete.by_zeta() {
+                        true => "Zeta was not downloaded yet: see Edit > AI Completion > AI Completion Settings.".into(),
+                        false => e,
+                    };
                     return tell(app, ctx, e);
                 }
             };
             let raw = v["response"].as_str().unwrap_or_default();
+            let zeta = p.edit.as_ref().and_then(|e| e.zeta.as_ref());
+            let answer = zeta.map(|z| zeta::answer(z.version, &z.shown, raw).unwrap_or_default());
+            let raw = answer.as_deref().unwrap_or(raw);
             // (a secret of another place is not offered)
             let raw = &crate::leaks::reveal(raw, &p.secrets).unwrap_or_default();
             app.ai_complete.error = None;
@@ -1579,11 +1853,20 @@ fn receive(app: &mut App, ctx: &egui::Context, r: Reply) {
             }
             if let Some(ask) = &p.edit {
                 let cut = v["done_reason"] == "length";
-                let hunks = predict::hunks(&ask.excerpt, raw, cut, &ask.last);
+                let hunks = match zeta {
+                    Some(_) if raw.is_empty() => Vec::new(),
+                    Some(_) => zeta::hunks(&ask.excerpt, raw, &ask.last),
+                    None => predict::hunks(&ask.excerpt, raw, cut, &ask.last),
+                };
+                let completes = zeta.is_some_and(|z| z.completes);
                 let mut edits: Vec<TextEdit> =
                     hunks.iter().map(|h| edit_of(doc, ask.line, h)).collect();
                 // from the caret on, then those before it
                 edits.sort_by_key(|e| (e.end < caret, e.start));
+                if completes && !app.ai_complete.predicts() {
+                    // completions alone
+                    edits.retain(|e| e.start == caret && e.end == caret);
+                }
                 if edits.is_empty() {
                     return;
                 }
@@ -1592,10 +1875,20 @@ fn receive(app: &mut App, ctx: &egui::Context, r: Reply) {
                 let view = &mut app.tabs[i].view;
                 if edit.start == edit.end && edit.start == caret && fits_at(&line_after) {
                     // at the caret: as a completion
+                    let most = app.ai_complete.settings.max_lines.max(1) as usize;
+                    let text = match completes {
+                        true => edit
+                            .text
+                            .split('\n')
+                            .take(most)
+                            .collect::<Vec<_>>()
+                            .join("\n"),
+                        false => edit.text,
+                    };
                     view.ghost = Some(crate::editor::Ghost {
                         at: caret,
                         revision: p.revision,
-                        text: edit.text,
+                        text,
                         over: 0,
                     });
                 } else {
@@ -1754,6 +2047,8 @@ fn window(app: &mut App, ctx: &egui::Context) {
     };
     let t = app.theme;
     #[cfg(not(target_arch = "wasm32"))]
+    let zeta_url = server_and_model(app, ctx).0;
+    #[cfg(not(target_arch = "wasm32"))]
     let (offline, mut ask_offline) = (&app.offline, None);
     let a = &mut app.ai_complete;
     if crate::os_window::escaped(ctx, egui::Id::unique("ai_completion_settings")) {
@@ -1772,12 +2067,13 @@ fn window(app: &mut App, ctx: &egui::Context) {
             ui.add_space(4.0);
             #[cfg(not(target_arch = "wasm32"))]
             {
-                ui.horizontal(|ui| {
+                crate::narrow::row(ui, |ui| {
                     ui.label("Completions from:");
                     let from = &mut a.settings.source;
                     ui.radio_value(from, Source::Model, "An AI model");
                     ui.radio_value(from, Source::BuiltIn, "Built in, offline");
                     ui.radio_value(from, Source::Copilot, "GitHub Copilot");
+                    ui.radio_value(from, Source::Zeta, "Zed's Zeta");
                 });
                 ui.add_space(4.0);
                 if a.settings.source == Source::BuiltIn {
@@ -1803,6 +2099,11 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     error_line(ui, a);
                     return;
                 }
+                if a.settings.source == Source::Zeta {
+                    refresh = zeta_model::settings(ui, a, &zeta_url, &agent_url);
+                    error_line(ui, a);
+                    return;
+                }
             }
             egui::Grid::new("ai_completion_grid")
                 .num_columns(2)
@@ -1812,7 +2113,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     let r = ui.add(
                         egui::TextEdit::singleline(&mut a.settings.url)
                             .hint_text(&agent_url)
-                            .desired_width(260.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 260.0)),
                     );
                     if r.lost_focus() {
                         refresh = true;
@@ -1820,7 +2121,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     ui.end_row();
 
                     ui.label("Model:");
-                    ui.horizontal(|ui| {
+                    crate::narrow::row(ui, |ui| {
                         let unset = match agent_model.is_empty() {
                             true => "Choose a model".to_string(),
                             false => format!("{agent_model} (Agent Panel)"),
@@ -1859,7 +2160,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     "Predict the next edit, also elsewhere in the file",
                 ),
             );
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 ui.add_space(20.0);
                 ui.label("Model for edits:");
                 ui.add_enabled_ui(on && a.settings.predict, |ui| {
@@ -1869,11 +2170,22 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     model_box(ui, "ai_edit_model", chosen, same, Some(same), list, &hosted);
                 });
             });
+            let s = &a.settings;
+            let used = [(&s.provider, &s.model), (&s.edit_provider, &s.edit_model)];
+            if let Some(v) = (used.iter()).find_map(|(p, m)| zeta_version(p, m)) {
+                ui.add_space(4.0);
+                let about = format!(
+                    "{} is Zed's edit prediction model. It runs on your Ollama: nothing \
+                     is sent to Zed, and you need no Zed account.",
+                    v.title()
+                );
+                ui.add(egui::Label::new(RichText::new(about).small().weak()).wrap());
+            }
             ui.checkbox(
                 &mut a.settings.related,
                 "Send related parts of other files and edits made in them",
             );
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 ui.add_space(20.0);
                 ui.add_enabled(
                     a.settings.related,
@@ -1889,7 +2201,9 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     "Tab takes a completion, Ctrl+Right its next word, Esc drops it. \
                      Alt+\\ asks at once. Tab goes to a predicted edit, and Tab again \
                      makes it. Models that fill in the middle (qwen2.5-coder, \
-                     codestral, starcoder2, deepseek-coder) work best. The Agent Panel's \
+                     codestral, starcoder2, deepseek-coder) work best. Zed's own models, \
+                     Zeta 2 and Zeta 2.1, give completions and next edits in one answer; \
+                     they need about 6 GB of memory. The Agent Panel's \
                      hosted models (Claude, OpenAI, OpenRouter) also complete, more slowly.",
                 )
                 .small()
@@ -1929,14 +2243,13 @@ fn window(app: &mut App, ctx: &egui::Context) {
             app.ai_complete.error_told = false;
         }
         app.ai_complete.save();
-        // the list of models was not asked for while something else was chosen
-        refresh |=
-            before.source != Source::Model && app.ai_complete.settings.source == Source::Model;
+        // the server was not asked while something else was chosen
+        let source = app.ai_complete.settings.source;
+        refresh |= before.source != source && matches!(source, Source::Model | Source::Zeta);
     }
     if refresh {
-        let (url, _) = server_and_model(app, ctx);
         app.ai_complete.error = None;
-        app.ai_complete.list_models(ctx, &url);
+        ask_server(app, ctx);
     }
 }
 
@@ -1960,9 +2273,9 @@ fn model_box(
             None => model.clone(),
         }
     };
-    egui::ComboBox::from_id_salt(id)
+    crate::narrow::combo(ui.ctx(), egui::ComboBox::from_id_salt(id))
         .selected_text(shown)
-        .width(220.0)
+        .width(crate::narrow::field(ui.ctx(), 220.0))
         .height(320.0)
         .show_ui(ui, |ui| {
             if let Some(first) = first {
@@ -2040,7 +2353,12 @@ mod tests {
             related_hosted: true,
         };
         assert_eq!(Settings::from_json(&s.to_json()), s);
-        for source in [Source::Model, Source::BuiltIn, Source::Copilot] {
+        for source in [
+            Source::Model,
+            Source::BuiltIn,
+            Source::Copilot,
+            Source::Zeta,
+        ] {
             assert_eq!(Source::from_id(source.id()), source);
         }
         // out of range and missing values

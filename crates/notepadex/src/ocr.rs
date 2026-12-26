@@ -293,10 +293,21 @@ fn models_present() -> bool {
     false
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+static ENGINE: Mutex<Option<Arc<ocrs::OcrEngine>>> = Mutex::new(None);
+
+/// Lets go of the engine. It is made again for the next picture.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn free() {
+    // (one that is being made is wanted)
+    if let Ok(mut engine) = ENGINE.try_lock() {
+        *engine = None;
+    }
+}
+
 /// The engine, made once (its models read, downloaded first if need be).
 #[cfg(not(target_arch = "wasm32"))]
 fn engine() -> Result<Arc<ocrs::OcrEngine>, String> {
-    static ENGINE: Mutex<Option<Arc<ocrs::OcrEngine>>> = Mutex::new(None);
     // one at a time: a second picture waits for the first download
     let mut slot = ENGINE.lock().map_err(|_| "the OCR engine failed")?;
     if let Some(e) = slot.as_ref() {

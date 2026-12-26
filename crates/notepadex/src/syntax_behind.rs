@@ -86,6 +86,14 @@ impl Painted {
         self.arrived
     }
 
+    /// Whether there are highlights for `range` (bytes) of `doc`, moved along
+    /// with the text: they will do while there is no tree.
+    pub fn covers(&mut self, doc: &Document, range: &Range<usize>) -> bool {
+        self.follow(doc);
+        let all = |p: &Part| p.range.start <= range.start && range.end <= p.range.end;
+        self.parts.iter().any(all)
+    }
+
     /// The highlights to draw in `range` (bytes) of `doc`, whose text
     /// `syntax` has. `keep` tells which style keys are drawn in this `look`.
     pub fn spans(
@@ -124,7 +132,9 @@ impl Painted {
                 None => self.slow = true,
             }
         }
-        if !index.is_some_and(|i| ready(&self.parts[i])) && self.making.is_none() {
+        // without a tree there is nothing better to come
+        let can = self.making.is_none() && syntax.tree().is_some();
+        if !index.is_some_and(|i| ready(&self.parts[i])) && can {
             let around = range.len().max(AROUND);
             let range = range.start.saturating_sub(around)..range.end.saturating_add(around);
             self.making = Some(Making {
@@ -215,9 +225,10 @@ impl Painted {
             let Some(edits) = doc.edits_since(&p.at) else {
                 return false;
             };
+            let edits = near(&edits, &p.range);
             let word: Vec<bool> = edits.iter().map(|e| goes_on(doc, e)).collect();
-            p.range = moved(&p.range, &edits);
-            p.spans = move_spans(&p.spans, &edits, &word);
+            p.range = moved(&p.range, edits);
+            p.spans = move_spans(&p.spans, edits, &word);
             p.at = doc.text_state();
             true
         });
@@ -244,6 +255,14 @@ fn goes_on(doc: &Document, edit: &Edit) -> bool {
             .buffer()
             .text_for_range(edit.1.clone())
             .all(|t| t.chars().all(|c| c.is_alphanumeric() || c == '_'))
+}
+
+/// Those of `edits` that change `range` or what is in it. Of the ones before
+/// it the last is enough: it tells how far all after it moved.
+fn near<'a>(edits: &'a [Edit], range: &Range<usize>) -> &'a [Edit] {
+    let first = edits.partition_point(|(old, _)| old.end < range.start);
+    let last = edits.partition_point(|(old, _)| old.start <= range.end);
+    &edits[first.saturating_sub(1)..last.max(first)]
 }
 
 /// `range` with all that was put in at its ends.
@@ -419,6 +438,37 @@ mod tests {
         let more = ask(&mut painted, 0..6_000);
         assert!(more.len() > all.len() && more[..all.len() - 1] == all[..all.len() - 1]);
         assert_eq!(painted.late(), 1);
+    }
+
+    /// Of many edits only those at a part are looked at.
+    #[test]
+    fn edits_far_from_a_part_only_move_it() {
+        let every = |n: usize| -> Vec<Edit> {
+            let edit = |i: usize| (i * n..i * n + 2, i * (n + 1)..i * (n + 1) + 3);
+            (0..100).map(edit).collect()
+        };
+        for n in [3, 7, 40] {
+            let edits = every(n);
+            for range in [0..5, 100..130, 119..123, 290..400, 5_000..5_001] {
+                let spans: Vec<Span> = (range.start..range.end)
+                    .step_by(3)
+                    .map(|start| Span {
+                        start,
+                        end: (start + 2).min(range.end),
+                        key: 1,
+                    })
+                    .collect();
+                let few = near(&edits, &range);
+                assert_eq!(moved(&range, few), moved(&range, &edits));
+                let word = |edits: &[Edit]| vec![true; edits.len()];
+                assert_eq!(
+                    move_spans(&spans, few, &word(few)),
+                    move_spans(&spans, &edits, &word(&edits))
+                );
+            }
+        }
+        let few = every(40);
+        assert_eq!(near(&few, &(400..440)).len(), 3);
     }
 
     /// Whatever is typed, once it rests the colours are those of the text.

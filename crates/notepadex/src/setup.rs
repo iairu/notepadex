@@ -1,5 +1,5 @@
 //! The setup inside NotepadEX: which editor's hotkeys to use, and which
-//! editor's look Preferences should have. It opens by itself the first time
+//! editor's look Preferences should have, and what NotepadEX draws with. It opens by itself the first time
 //! NotepadEX starts, before there is a `config.xml`, and with Settings >
 //! Setup... later on. Notepad++'s are chosen until something else is.
 
@@ -143,7 +143,10 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         egui::Frame::window(&style).inner_margin(0.0)
     };
     let room = ctx.content_rect().size() - vec2(24.0, 64.0);
-    let size = vec2(860.0, 640.0);
+    // all of it at once, where the screen has room for that
+    let screen = ctx.input(|i| i.viewport().monitor_size).map(|s| s.y);
+    let height = screen.map_or(640.0, |h| (h - 120.0).clamp(640.0, 830.0));
+    let size = vec2(860.0, if native { height } else { 640.0 });
     let size = if native {
         size
     } else {
@@ -153,7 +156,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     let mut done = false;
     let now = Hotkeys::now(app);
     let preset = keymap::chosen(app);
-    let st = &mut app.setup;
+    let (st, gpu) = (&mut app.setup, &mut app.gpu);
     let title = if st.first {
         "Welcome to NotepadEX"
     } else {
@@ -169,7 +172,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         inner.set_clip_rect(body.intersect(ui.clip_rect()));
         egui::ScrollArea::vertical()
             .auto_shrink(false)
-            .show(&mut inner, |ui| choices(ui, st, now, preset));
+            .show(&mut inner, |ui| choices(ui, st, now, preset, gpu));
         done = footer(ui, foot, st);
     });
     if done {
@@ -178,6 +181,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             hotkeys.choose(app);
         }
         app.prefs_style.style = look;
+        app.gpu.done();
     }
     if done || shown.escape || !open {
         app.setup.open = false;
@@ -212,14 +216,14 @@ fn text(ui: &mut Ui, text: &str, scale: f32, colour: Color32, gap: f32) {
 
 /// `now` and `preset`: the hotkeys in use, and the preset with the commands'
 /// keys.
-fn choices(ui: &mut Ui, st: &mut State, now: Hotkeys, preset: Preset) {
+fn choices(ui: &mut Ui, st: &mut State, now: Hotkeys, preset: Preset, gpu: &mut crate::gpu::State) {
     ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
     let strong = ui.visuals().strong_text_color();
     let soft = muted(ui);
     ui.add_space(22.0);
     text(ui, "Make yourself at home", 1.75, strong, 4.0);
     let intro = "Coming from another editor? Keep what your fingers and eyes know. \
-                 You can change both at any time with Settings > Setup.";
+                 You can change all of it at any time with Settings > Setup.";
     text(ui, intro, 1.05, soft, 18.0);
 
     text(ui, "Hotkeys", 1.3, strong, 3.0);
@@ -310,6 +314,22 @@ fn choices(ui: &mut Ui, st: &mut State, now: Hotkeys, preset: Preset) {
         );
         preview(ui, sketch, style);
     });
+
+    ui.add_space(20.0);
+    text(ui, "Graphics", 1.3, strong, 3.0);
+    let what = "What should NotepadEX draw with? Automatic is right for most computers.";
+    text(ui, what, 1.0, soft, 9.0);
+    let room = Rect::from_min_size(
+        ui.cursor().min + vec2(PAD, 0.0),
+        vec2(ui.available_width() - 2.0 * PAD, 0.0),
+    );
+    let used = ui
+        .scope_builder(UiBuilder::new().max_rect(room), |ui| {
+            crate::gpu::panel(gpu, ui);
+        })
+        .response
+        .rect;
+    ui.advance_cursor_after_rect(used);
     ui.add_space(16.0);
 }
 

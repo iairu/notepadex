@@ -26,6 +26,14 @@ fn click(ui: &mut Ui, label: &str) {
     ui.click_at(at.center());
 }
 
+/// The same for a button in a window that is called like it.
+fn press(ui: &mut Ui, label: &str) {
+    let all = ui.seen().into_iter();
+    let mut buttons = all.filter(|s| s.role == egui::accesskit::Role::Button && s.label == label);
+    let at = buttons.next().unwrap_or_else(|| panic!("{label}")).rect;
+    ui.click_at(at.center());
+}
+
 /// Lets both go on until it is `done`.
 fn until(a: &mut Ui, b: &mut Ui, what: &str, mut done: impl FnMut(&mut Ui, &mut Ui) -> bool) {
     let start = Instant::now();
@@ -50,6 +58,89 @@ fn until(a: &mut Ui, b: &mut Ui, what: &str, mut done: impl FnMut(&mut Ui, &mut 
 
 fn names(ui: &mut Ui) -> Vec<String> {
     ui.app().tabs.iter().map(|t| t.name()).collect()
+}
+
+/// Bob in a session of Ann's, with this folder.
+fn together(dir: &std::path::Path) -> (Ui, Ui) {
+    let mut a = Ui::sized(false, &[], vec2(1000.0, 700.0));
+    let mut b = Ui::sized(false, &[], vec2(1000.0, 700.0));
+    let ctx = a.h.ctx.clone();
+    let invitation = crate::collab::test_share(a.app(), &ctx, dir);
+    let ctx = b.h.ctx.clone();
+    crate::collab::test_join(b.app(), &ctx, &invitation);
+    until(&mut a, &mut b, "Ann is asked", |a, _| {
+        find(a, "Let In").is_some_and(|s| s.enabled)
+    });
+    click(&mut a, "Let In");
+    until(&mut a, &mut b, "Bob is in", |_, b| {
+        b.app().panels.visible(Panel::SharedProject)
+    });
+    (a, b)
+}
+
+/// One shows a screen, the other looks at it, until the first one stops.
+fn show_a_screen(a: &mut Ui, b: &mut Ui, name: &str) {
+    use crate::collab::*;
+    let ctx = a.h.ctx.clone();
+    run(a.app(), &ctx, CMD_WINDOW);
+    a.settle();
+    assert!(!shows_screen(a.app()));
+    run(a.app(), &ctx, CMD_SHARE_SCREEN);
+    until(a, b, "which screen", |a, _| find(a, "Screen 2").is_some());
+    a.shot(&format!("screen-choose-{name}"));
+    press(a, "Share Screen");
+    a.frame();
+    assert!(shows_screen(a.app()), "from before the first picture on");
+    let ctx = b.h.ctx.clone();
+    run(b.app(), &ctx, CMD_WINDOW);
+    until(a, b, "it is offered", |_, b| find(b, "Watch").is_some());
+    b.shot(&format!("screen-offered-{name}"));
+    click(b, "Watch");
+    until(a, b, "it is seen", |a, b| {
+        test_sees(b.app()) && find(a, "somebody looks at yours").is_some()
+    });
+    b.shot(&format!("screen-seen-{name}"));
+    a.shot(&format!("screen-shown-{name}"));
+    // closing the window is told, and nothing is taken any more
+    b.key(Modifiers::NONE, Key::Escape);
+    until(a, b, "nobody looks", |a, _| {
+        find(a, "yours is shown, nobody looks at it now").is_some()
+    });
+    click(b, "Watch");
+    until(a, b, "it is seen again", |_, b| test_sees(b.app()));
+    click(a, "Stop Sharing Screen");
+    a.frame();
+    assert!(!shows_screen(a.app()));
+    until(a, b, "it is over", |_, b| {
+        !test_sees(b.app()) && find(b, "shows a screen").is_none()
+    });
+    assert!(!enabled(a.app(), CMD_STOP_SCREEN));
+}
+
+#[test]
+fn screens_are_shown_both_ways() {
+    super::isolated("collab::screens_are_shown_both_ways", || {
+        let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
+        let (mut a, mut b) = together(&dir);
+        show_a_screen(&mut a, &mut b, "host");
+        show_a_screen(&mut b, &mut a, "guest");
+        // it ends with the session
+        let ctx = b.h.ctx.clone();
+        crate::collab::run(b.app(), &ctx, crate::collab::CMD_SHARE_SCREEN);
+        until(&mut a, &mut b, "which screen", |_, b| {
+            find(b, "Screen 2").is_some()
+        });
+        press(&mut b, "Share Screen");
+        until(&mut a, &mut b, "Ann knows", |a, _| {
+            find(a, "Watch").is_some()
+        });
+        crate::collab::run(b.app(), &ctx, crate::collab::CMD_LEAVE);
+        b.settle();
+        assert!(!crate::collab::shows_screen(b.app()));
+        until(&mut a, &mut b, "Bob is gone", |a, _| {
+            find(a, "Watch").is_none()
+        });
+    });
 }
 
 #[test]

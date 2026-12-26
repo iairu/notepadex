@@ -154,6 +154,26 @@ struct Tab {
 /// the other view.
 const MAX_PARTS: usize = 3;
 
+/// A change that reaches over fewer bytes is parsed again as one, even when
+/// it was made of several edits.
+const NARROW: usize = 512;
+
+/// Edits of a text: byte ranges before and after them, in order.
+type Edits = [(Range<usize>, Range<usize>)];
+
+/// The single edits of the change `c`, when they are several with much
+/// between them that stayed the same.
+fn scattered(
+    doc: &Document,
+    since: &TextState,
+    c: &Change,
+) -> Option<Vec<(Range<usize>, Range<usize>)>> {
+    if c.old_end.max(c.new_end) - c.start < NARROW {
+        return None;
+    }
+    doc.edits_since(since).filter(|e| e.len() > 1)
+}
+
 /// A parsed part of a large document.
 struct Part {
     window: Window,
@@ -172,6 +192,27 @@ pub enum Ask {
     Soon,
     /// The document is being typed in (crate::pace): the ones there will do.
     Later,
+}
+
+/// Where byte `at` of the text before `edits` is now: one inside what was
+/// replaced goes to its end. `near` is kept from one call to the next, which
+/// is mostly about a place close by.
+fn offset_now(edits: &Edits, at: usize, near: &std::cell::Cell<usize>) -> usize {
+    let is_next = |i: usize| {
+        (i == 0 || edits[i - 1].0.end < at) && edits.get(i).is_none_or(|e| e.0.end >= at)
+    };
+    let i = near.get();
+    let next = (i..=(i + 2).min(edits.len()))
+        .find(|i| is_next(*i))
+        .unwrap_or_else(|| edits.partition_point(|(old, _)| old.end < at));
+    near.set(next);
+    match edits.get(next) {
+        Some((old, new)) if old.start < at => new.end,
+        _ => match next.checked_sub(1).map(|i| &edits[i]) {
+            Some((old, new)) => at - old.end + new.end,
+            None => at,
+        },
+    }
 }
 
 impl Ask {
@@ -275,18 +316,20 @@ impl Tab {
         spans
     }
 
-    /// Moves the outline and the runnables along with the text. They keep
-    /// their revision, so they are made again when that is asked for.
-    fn move_items(&mut self, c: &Change) {
+    /// Moves the outline and the runnables along with the text, `now` telling
+    /// where a place from byte `first` on is now. They keep their revision,
+    /// so they are made again when that is asked for.
+    fn move_items(&mut self, first: usize, now: impl Fn(usize) -> usize) {
         let moved = |r: &mut std::ops::Range<usize>| {
-            *r = c.offset_now(r.start)..c.offset_now(r.end);
+            *r = now(r.start)..now(r.end);
         };
         if let Some((_, items)) = &mut self.outline {
-            for i in Arc::make_mut(items) {
+            let after = |i: &&mut OutlineItem| i.range.end >= first;
+            for i in Arc::make_mut(items).iter_mut().filter(after) {
                 moved(&mut i.range);
                 moved(&mut i.name_range);
-                i.body.iter_mut().for_each(moved);
-                i.annotation.iter_mut().for_each(moved);
+                i.body.iter_mut().for_each(&moved);
+                i.annotation.iter_mut().for_each(&moved);
             }
         }
         if let Some((_, items)) = &mut self.runnables {
@@ -366,6 +409,11 @@ impl Parser {
         }
     }
 
+    #[cfg(test)]
+    fn is_pending(&self) -> bool {
+        matches!(self, Parser::Tree { doc, .. } if doc.pending())
+    }
+
     /// Waits until the text has been parsed once.
     fn begun(&mut self) {
         if self.beginning() {
@@ -391,6 +439,15 @@ impl Parser {
                 doc.edit(&edit, new)
             }
             Parser::Lexer(doc) => doc.edit(c.start..c.old_end, new),
+        }
+    }
+
+    /// Makes many edits of the text at once, which is `text` then. False when
+    /// it could not.
+    fn edit_many(&mut self, edits: &Edits, text: String) -> bool {
+        match self {
+            Parser::Tree { doc, .. } => doc.edit_many(edits, text),
+            Parser::Lexer(_) => false,
         }
     }
 
@@ -1099,7 +1156,7 @@ impl Syntax {
                 }
                 let tab = self.tabs.get_mut(&tab_id).expect("just made");
                 if tree && wanted.len() == 1 && (whole || !tab.parser.beginning()) {
-                    if tab.parser.beginning() {
+                    if tab.parser.beginning() && !tab.painted.covers(doc, &wanted[0]) {
                         return self.first_look(tab_id, lang, doc, extension_theme, first, last);
                     }
                     let palette = &self.palette;
@@ -1316,7 +1373,13 @@ impl Syntax {
         if !large {
             self.bring_up_to_date(tab_id, lang, doc);
             // the part on screen will do until all of it is parsed
-            large = self.tabs.get_mut(&tab_id)?.parser.beginning();
+            let tab = self.tabs.get_mut(&tab_id)?;
+            large = tab.parser.beginning();
+            #[cfg(not(target_arch = "wasm32"))]
+            if large && soon && end - start <= LONG_LINE && tab.captured.covers(doc, &(start..end))
+            {
+                large = false;
+            }
         }
         if large && !self.part(tab_id, lang, doc, start..end) {
             return None;
@@ -1423,6 +1486,17 @@ impl Syntax {
             let Some(c) = doc.change_since(at) else {
                 return false;
             };
+            if let Some(edits) = scattered(doc, at, &c) {
+                let Some(inner) = p.window.follow_many(&edits) else {
+                    return false;
+                };
+                p.at = Some(doc.text_state());
+                let whole = || whole(&p.window);
+                if !inner.is_empty() && (sql || !p.parser.edit_many(&inner, whole())) {
+                    p.parser.set_text(whole());
+                }
+                return true;
+            }
             let before = p.window.clone();
             if !p.window.follow(&c) {
                 return false;
@@ -1568,19 +1642,31 @@ impl Syntax {
         }
         // an edit of the text the parser has, when it is one
         let change = tab.at.as_ref().and_then(|at| doc.change_since(at));
-        let edited = change.filter(|_| !sql).is_some_and(|c| {
-            let new: String = doc.buffer().text_for_range(c.start..c.new_end).collect();
-            tab.parser.edit(&c, &new)
-        });
+        let many = (tab.at.as_ref().zip(change.as_ref()))
+            .filter(|_| matches!(tab.parser, Parser::Tree { .. }))
+            .and_then(|(at, c)| scattered(doc, at, c));
+        // several far apart: what is between them is not parsed again
+        let edited = many.as_ref().filter(|_| !sql);
+        let edited = edited.is_some_and(|e| tab.parser.edit_many(e, doc.buffer().text()));
+        let one = change.filter(|_| !sql && !edited);
+        let edited = edited
+            || one.is_some_and(|c| {
+                let new: String = doc.buffer().text_for_range(c.start..c.new_end).collect();
+                tab.parser.edit(&c, &new)
+            });
         if !edited {
             let text = doc.buffer().text();
             // the escapes keep every byte where it is
             let text = if sql { sql_escapes(text) } else { text };
             tab.parser.begin(text);
         }
-        match change {
-            Some(c) => tab.move_items(&c),
-            None => nex_syntax::drop_behind((tab.outline.take(), tab.runnables.take())),
+        match (change, many) {
+            (Some(c), Some(edits)) => {
+                let near = Default::default();
+                tab.move_items(c.start, |at| offset_now(&edits, at, &near));
+            }
+            (Some(c), None) => tab.move_items(c.start, |at| c.offset_now(at)),
+            (None, _) => nex_syntax::drop_behind((tab.outline.take(), tab.runnables.take())),
         }
         tab.at = Some(doc.text_state());
     }
@@ -2028,6 +2114,75 @@ mod tests {
         // and lines without end are left alone
         doc.insert(&"x ".repeat(window::LONGEST));
         assert!(parsed(&mut s, &doc, 0..9).is_empty());
+    }
+
+    #[test]
+    fn places_move_along_with_many_edits() {
+        let edits = [(2..4, 2..3), (6..6, 5..8), (10..12, 12..12)];
+        let near = std::cell::Cell::new(0);
+        let now: Vec<usize> = (0..15).map(|at| offset_now(&edits, at, &near)).collect();
+        assert_eq!(now, [0, 1, 2, 3, 3, 4, 5, 9, 10, 11, 12, 12, 12, 13, 14]);
+        // in any order
+        for at in [14, 0, 7, 12, 3, 13] {
+            assert_eq!(offset_now(&edits, at, &near), now[at]);
+        }
+    }
+
+    /// Changes all over a long document neither take its colours away nor
+    /// have a part of it parsed while the window waits.
+    #[test]
+    fn scattered_edits_keep_the_colours() {
+        for (limit, lines) in [(MAX_BYTES, 60_000), (0, 60_000)] {
+            let text = "fn a() {\n    let s = \"text\";\n}\n".repeat(lines / 3);
+            let mut doc = Document::from_bytes(text.as_bytes());
+            doc.path = Some("a.rs".into());
+            let lang = nex_core::lang::detect(std::path::Path::new("a.rs"));
+            let mut s = Syntax::new();
+            s.limit = limit;
+            s.sync_theme(None, &Theme::new(crate::theme::Mode::Light));
+            s.wait(lang, &doc);
+            let shown = 30_000..30_006;
+            let colours = |s: &mut Syntax, doc: &Document, all: bool| {
+                let look =
+                    |s: &mut Syntax| s.lines_soon(1, lang, doc, None, shown.start, shown.end, ALL);
+                let mut lines = look(s);
+                let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+                while all && (s.poll() || s.tabs[&1].parser.is_pending()) {
+                    assert!(std::time::Instant::now() < end);
+                    std::thread::sleep(std::time::Duration::from_millis(2));
+                }
+                if all {
+                    // those of the new tree come from the background
+                    for _ in 0..50 {
+                        lines = look(s);
+                        std::thread::sleep(std::time::Duration::from_millis(2));
+                    }
+                }
+                lines
+            };
+            let before = colours(&mut s, &doc, true);
+            assert!(before.iter().any(|l| !l.is_empty()));
+            let parts = s.tabs[&1].parts.len();
+            let edits: Vec<_> = (0..lines)
+                .step_by(30)
+                .map(|l| doc.char_to_offset(doc.line_start(l)))
+                .map(|at| (at..at, "  ".to_string()))
+                .collect();
+            doc.replace_many(&edits);
+            // the first line is two further in
+            let mut expected = before.clone();
+            for run in &mut expected[0] {
+                (run.start, run.end) = (run.start + 2, run.end + 2);
+            }
+            assert!(colours(&mut s, &doc, false) == expected);
+            let caret = doc.line_start(shown.start);
+            doc.set_caret(caret, false);
+            doc.type_text(" ");
+            doc.delete_back();
+            assert!(colours(&mut s, &doc, false) == expected);
+            assert_eq!(s.tabs[&1].parts.len(), parts, "no other part");
+            assert!(colours(&mut s, &doc, true) == expected);
+        }
     }
 
     /// The first look at a long file does not wait for all of it.

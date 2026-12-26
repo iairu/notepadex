@@ -102,7 +102,9 @@ You need Rust (`rustup`). The script adds the `wasm32-unknown-unknown` target an
 
 When Chrome or Chromium is installed, the script takes the app apart: what it needs to start stays in `notepadex_bg.wasm`, and the rest goes to `parts/`, which loads when the editor is there. [docs/WEB_PARTS.md](../docs/WEB_PARTS.md) explains how. Without Chrome the app stays in one piece.
 
-The language servers of the web app (JSON, CSS, HTML, JavaScript and TypeScript, TOML and YAML) are web workers in `dist/app/lsp/`. Their code is in `crates/nex-lsp/web`; the script installs its npm packages and bundles them. `npm test` in that folder runs their tests.
+The language servers of the web app are web workers in `dist/app/lsp/`. Their code is in `crates/nex-lsp/web`; the script installs its npm packages and bundles them. `npm test` in that folder runs their tests.
+
+What runs the code of Zed extensions in the web app is in `dist/app/ext/`, built in the same way from `crates/nex-ext-host/web`.
 
 The script stamps the page and the service worker with a hash of the build. A new build therefore replaces the copy that browsers and home screen apps keep for use without a connection.
 

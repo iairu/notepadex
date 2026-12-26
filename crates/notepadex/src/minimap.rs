@@ -469,14 +469,15 @@ pub fn git_colour(mark: LineMark) -> Color32 {
 
 /// The diagnostics marks are of: how often the server's were made and how
 /// many there are, those of the syntax and how many are hidden, the same of
-/// the tasks', and the text's revision.
-type DiagnosticsOf = (u64, usize, usize, usize, usize, usize, u64);
+/// the tasks', the text's revision, and the marks of deceptive characters.
+type DiagnosticsOf = (u64, usize, usize, usize, usize, usize, u64, usize);
 
 /// The marks of the lines with a diagnostic, found again only when those
 /// changed, or the text did and it rests: a file can have thousands.
 fn diagnostic_marks<'a>(
     doc: &Document,
     lsp: &crate::lsp_ui::LspView,
+    deceptive: &[crate::deceptive::Mark],
     busy: bool,
     kept: &'a mut Option<(DiagnosticsOf, Vec<Mark>)>,
 ) -> &'a [Mark] {
@@ -488,6 +489,7 @@ fn diagnostic_marks<'a>(
         std::sync::Arc::as_ptr(&lsp.build.all) as usize,
         lsp.build.hidden.len(),
         doc.revision(),
+        deceptive.as_ptr() as usize,
     );
     let still = |k: &DiagnosticsOf| (k.0, k.1) == (key.0, key.1) && (busy || k == &key);
     if !kept.as_ref().is_some_and(|(k, _)| still(k)) {
@@ -495,10 +497,17 @@ fn diagnostic_marks<'a>(
         let mut out: Vec<Mark> = Vec::new();
         // the most severe on top; hints are too many to help
         for severity in (1..=3).rev() {
+            let color = crate::lsp_ui::severity_color(severity);
+            let hidden = deceptive
+                .iter()
+                .filter(|m| crate::deceptive::colour(m.kind) == color)
+                .map(|m| (m.start, m.end));
             let mut lines: Vec<(usize, usize)> = lsp
                 .underlined()
                 .filter(|s| s.severity == severity)
-                .map(|s| (doc.line_of(s.start.min(last)), doc.line_of(s.end.min(last))))
+                .map(|s| (s.start, s.end))
+                .chain(hidden)
+                .map(|(a, b)| (doc.line_of(a.min(last)), doc.line_of(b.min(last))))
                 .collect();
             lines.sort_unstable();
             let from = out.len();
@@ -509,7 +518,7 @@ fn diagnostic_marks<'a>(
                         first: a,
                         last: b,
                         lane: Lane::Diagnostic,
-                        color: crate::lsp_ui::severity_color(severity),
+                        color,
                     }),
                 }
             }
@@ -550,7 +559,7 @@ pub fn marks(doc: &Document, view: &mut ViewState) -> Vec<Mark> {
         out.extend(there.map(|&l| one(l, Lane::Search, *color)));
     }
     let kept = &mut view.map.diagnostics;
-    let marks = diagnostic_marks(doc, &view.lsp, view.busy, kept).iter();
+    let marks = diagnostic_marks(doc, &view.lsp, &view.deceptive.marks, view.busy, kept).iter();
     out.extend(marks.filter(|m| m.first <= last).map(|m| Mark {
         last: m.last.min(last),
         ..*m

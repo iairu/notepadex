@@ -7,12 +7,15 @@ use super::session::{Session, Size};
 use super::view::{Act, Pane};
 use super::*;
 use crate::app::App;
+use crate::settings_json::DefaultShell;
 use crate::shells::{Kind, Shell};
 use egui::{pos2, Align2, FontId, Rect, Sense, Stroke, Ui};
 use nex_core::ssh::Server;
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 /// The terminal's name in the docking manager.
 const DOCK_KEY: &str = "terminal";
@@ -31,8 +34,11 @@ pub struct Terminal {
     pub open: bool,
     /// Give it the keyboard on the next frame.
     focus: bool,
+    /// It came back with the workspace: the list of shells is shown without
+    /// taking the keyboard.
+    came_back: bool,
     /// The shells, by their ids.
-    pub(super) panes: BTreeMap<u64, Pane>,
+    pub(crate) panes: BTreeMap<u64, Pane>,
     pub(super) tabs: Vec<Tab>,
     /// The tab shown.
     pub(super) tab: usize,
@@ -63,7 +69,24 @@ struct Picker {
     sel: usize,
     /// The folder the shell starts in.
     dir: Option<PathBuf>,
+    asks: Asks,
 }
+
+/// What a pick from the list decides.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Asks {
+    /// The shell of this terminal.
+    Shell,
+    /// The shell of every new terminal, and it starts: nobody chose yet.
+    First,
+    /// The shell of every new terminal (Choose Default Shell).
+    Default,
+}
+
+/// The last line of the list, when it asks for the default shell.
+const ALWAYS_ASK: &str = "Always ask me";
+/// Preferences: nothing is chosen yet.
+const ASK_ONCE: &str = "Ask at the next terminal";
 
 impl Picker {
     /// It only says that a dev container is starting.
@@ -368,6 +391,7 @@ pub fn try_shell(app: &mut App, ctx: &egui::Context, dir: PathBuf, argv: &[&str]
 #[cfg(test)]
 pub fn type_there(app: &mut App, text: &str) {
     let pane = app.terminal.active().unwrap();
+    pane.used = true;
     pane.session.write(text.as_bytes());
 }
 
@@ -452,13 +476,17 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     }
     match id {
         CMD_TERMINAL => {
-            app.terminal.open = !app.terminal.open || !has_focus(ctx);
+            // shells that ended while it was hidden do not close it again
+            close_ended(app, ctx);
+            app.terminal.open = !app.terminal.open;
             app.terminal.focus = app.terminal.open;
             if !app.terminal.open {
                 app.tab().view.focus = true;
             }
         }
-        CMD_TERMINAL_NEW => open_picker(app, None),
+        CMD_TERMINAL_NEW => new_terminal(app, ctx, None),
+        CMD_TERMINAL_CHOOSE => open_picker(app, None, Asks::Shell),
+        CMD_TERMINAL_DEFAULT => open_picker(app, None, Asks::Default),
         CMD_TERMINAL_HERE => {
             let dir = app
                 .tab()
@@ -467,7 +495,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 .as_deref()
                 .and_then(|p| p.parent())
                 .map(Into::into);
-            open_picker(app, dir);
+            new_terminal(app, ctx, dir);
         }
         CMD_TERMINAL_SPLIT_RIGHT => split(app, ctx, true),
         CMD_TERMINAL_SPLIT_DOWN => split(app, ctx, false),
@@ -561,16 +589,153 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 let text = text.replace("\r\n", "\r").replace('\n', "\r");
                 p.session.write(text.trim_end_matches('\r').as_bytes());
                 p.session.write(b"\r");
+                p.used = true;
             }
         }
         _ => {}
     }
 }
 
-/// A new shell in folder `dir`, shown: the list of shells first.
+/// A new shell in folder `dir`, shown.
 pub fn open_in(app: &mut App, ctx: &egui::Context, dir: PathBuf) {
     super::saved::bring_back(app, ctx);
-    open_picker(app, Some(dir));
+    new_terminal(app, ctx, Some(dir));
+}
+
+/// A new terminal: with the default shell, or with the list of shells when
+/// there is none, or the user wants to be asked.
+fn new_terminal(app: &mut App, ctx: &egui::Context, dir: Option<PathBuf>) {
+    let asks = match crate::settings_json::terminal().shell {
+        DefaultShell::Unset => Asks::First,
+        DefaultShell::Ask => Asks::Shell,
+        DefaultShell::Named(_) => {
+            let dir = dir.or_else(|| start_dir(app));
+            let shell = if container_starting(dir.as_deref()) {
+                None
+            } else {
+                shell_of(dir.as_deref()).or_else(default_shell)
+            };
+            match shell {
+                Some(shell) => start_or_list(app, ctx, dir, &shell),
+                // it is not on this computer (any more)
+                None => open_picker(app, dir, Asks::Shell),
+            }
+            return;
+        }
+    };
+    open_picker(app, dir, asks);
+}
+
+/// Starts `shell` in a tab of its own; the list shows when it does not start.
+fn start_or_list(app: &mut App, ctx: &egui::Context, dir: Option<PathBuf>, shell: &Shell) {
+    let before = app.terminal.next_id;
+    let external = matches!(shell.kind, Kind::External(_));
+    launch(app, ctx, dir.clone(), shell, Place::Tab, None);
+    if app.terminal.next_id != before {
+        app.terminal.open = true;
+        app.terminal.focus = true;
+    } else if !external {
+        open_picker(app, dir, Asks::Shell);
+    } else if app.terminal.tabs.is_empty() {
+        // it opened in Windows Terminal: nothing to show here
+        app.terminal.open = false;
+        app.tab().view.focus = true;
+    }
+}
+
+/// The shell of Preferences > MISC. > Default shell, when it is here.
+fn default_shell() -> Option<Shell> {
+    match crate::settings_json::terminal().shell {
+        DefaultShell::Named(name) => {
+            let mut list = crate::shells::detect().into_iter();
+            list.find(|s| s.name.eq_ignore_ascii_case(&name))
+        }
+        _ => None,
+    }
+}
+
+/// The list of Preferences > MISC. > Default shell.
+pub const SHELL_COMBO: &str = "IDC_COMBO_TERMINALSHELL";
+
+/// The shells of this computer, by name, and the one that is set although it
+/// is not there.
+fn shell_names() -> Vec<String> {
+    // looked for once in a while: it reads files, and the registry
+    const EVERY: Duration = Duration::from_secs(5);
+    thread_local! {
+        static NAMES: RefCell<Option<(Instant, Vec<String>)>> = const { RefCell::new(None) };
+    }
+    let mut names = NAMES.with(|n| {
+        let mut n = n.borrow_mut();
+        if n.as_ref().is_none_or(|(at, _)| at.elapsed() > EVERY) {
+            let list = crate::shells::detect().into_iter().map(|s| s.name);
+            *n = Some((Instant::now(), list.collect()));
+        }
+        n.as_ref().map(|n| n.1.clone()).unwrap_or_default()
+    });
+    if let DefaultShell::Named(n) = crate::settings_json::terminal().shell {
+        if !names.iter().any(|s| s.eq_ignore_ascii_case(&n)) {
+            names.push(n);
+        }
+    }
+    names
+}
+
+/// What `terminal.shell` can be, and how Preferences calls it.
+pub fn shell_choices() -> Vec<(String, String)> {
+    let first = [("", ASK_ONCE), ("ask", ALWAYS_ASK)].map(|(v, n)| (v.into(), n.into()));
+    let named = shell_names().into_iter().map(|n| (n.clone(), n));
+    first.into_iter().chain(named).collect()
+}
+
+/// Fills the list of the default shell, and shows the one chosen.
+pub fn sync_prefs(page: &mut crate::dialog::DialogState) {
+    let names = shell_names();
+    let selected = match crate::settings_json::terminal().shell {
+        DefaultShell::Unset => 0,
+        DefaultShell::Ask => 1,
+        DefaultShell::Named(n) => {
+            2 + names
+                .iter()
+                .position(|s| s.eq_ignore_ascii_case(&n))
+                .unwrap_or(0)
+        }
+    };
+    let first = [ASK_ONCE, ALWAYS_ASK].map(String::from);
+    let items = first.into_iter().chain(names).collect();
+    page.items.insert(SHELL_COMBO.into(), items);
+    page.selected.insert(SHELL_COMBO.into(), selected);
+}
+
+pub fn prefs_events(app: &mut App, ctx: &egui::Context, events: &crate::dialog::DialogEvents) {
+    if events.changed.as_deref() != Some(SHELL_COMBO) {
+        return;
+    }
+    let page = app.dialogs.preference_page("MISC.");
+    let i = page.selected.get(SHELL_COMBO).copied().unwrap_or(0);
+    let name = page.items.get(SHELL_COMBO).and_then(|l| l.get(i));
+    let shell = match (i, name) {
+        (0, _) | (_, None) => DefaultShell::Unset,
+        (1, _) => DefaultShell::Ask,
+        (_, Some(name)) => DefaultShell::Named(name.clone()),
+    };
+    set_default(app, ctx, shell);
+}
+
+/// Keeps the choice of the shell that new terminals start.
+pub fn set_default(app: &mut App, ctx: &egui::Context, shell: DefaultShell) {
+    let said = match &shell {
+        DefaultShell::Named(n) => {
+            format!("New terminals start {n}. View > Terminal > Choose Default Shell changes it")
+        }
+        DefaultShell::Ask => "New terminals ask which shell to start".to_string(),
+        DefaultShell::Unset => "The next terminal asks for the default shell".to_string(),
+    };
+    let value = shell.value();
+    match crate::settings_json::change(&[(vec!["terminal", "shell"], value)]) {
+        Ok(()) => app.notify(ctx, said),
+        Err(e) => app.notify(ctx, format!("The default shell was not saved: {e}")),
+    }
 }
 
 /// Starts a shell to share with others (crate::collab), in `dir` or where
@@ -721,7 +886,7 @@ pub const CONTAINER_STARTING: &str = "Waiting for the dev container to start..."
 /// Shows the list of shells; the one picked starts in `dir` (else
 /// [`start_dir`]). The distro of a folder inside WSL comes first, then
 /// the shell picked last, then the default one.
-fn open_picker(app: &mut App, dir: Option<PathBuf>) {
+fn open_picker(app: &mut App, dir: Option<PathBuf>, asks: Asks) {
     let mut shells = crate::shells::detect();
     let dir = dir.or_else(|| start_dir(app));
     app.terminal.showing = None;
@@ -737,16 +902,19 @@ fn open_picker(app: &mut App, dir: Option<PathBuf>) {
             }],
             sel: 0,
             dir,
+            asks: Asks::Shell,
         });
         return;
     }
     // a folder on a server: its shell there comes first
-    if let Some(remote) = dir.as_deref().and_then(remote_shell) {
+    let remote = dir.as_deref().and_then(remote_shell);
+    if let Some(remote) = remote.filter(|_| asks != Asks::Default) {
         shells.insert(0, remote);
         app.terminal.picker = Some(Picker {
             shells,
             sel: 0,
             dir,
+            asks: Asks::Shell,
         });
         return;
     }
@@ -754,8 +922,11 @@ fn open_picker(app: &mut App, dir: Option<PathBuf>) {
         .as_deref()
         .and_then(nex_core::wsl::locate)
         .map(|(d, _)| d.name);
-    let sel = distro
-        .and_then(|d| {
+    let sel = default_shell()
+        .filter(|_| asks == Asks::Default)
+        .and_then(|d| shells.iter().position(|s| s.name == d.name))
+        .or_else(|| {
+            let d = distro?;
             shells
                 .iter()
                 .position(|s| matches!(&s.kind, Kind::Wsl(Some(x)) if x.eq_ignore_ascii_case(&d)))
@@ -768,7 +939,19 @@ fn open_picker(app: &mut App, dir: Option<PathBuf>) {
         })
         .or_else(|| shells.iter().position(|s| s.default))
         .unwrap_or(0);
-    app.terminal.picker = Some(Picker { shells, sel, dir });
+    if asks != Asks::Shell {
+        shells.push(Shell {
+            name: ALWAYS_ASK.into(),
+            kind: Kind::Program(Vec::new()),
+            default: false,
+        });
+    }
+    app.terminal.picker = Some(Picker {
+        shells,
+        sel,
+        dir,
+        asks,
+    });
 }
 
 /// A shell started without asking (Run Selection): the distro's in a
@@ -783,26 +966,33 @@ fn start(app: &mut App, ctx: &egui::Context, dir: Option<PathBuf>, place: Place)
     launch(app, ctx, dir, &shell, place, None);
 }
 
-/// The shell that is started in `dir` without asking.
-fn shell_for(app: &App, dir: Option<&std::path::Path>) -> Shell {
-    if let Some(remote) = dir.and_then(remote_shell) {
-        return remote;
-    }
-    match dir.and_then(nex_core::wsl::locate) {
-        Some((d, _)) => Shell {
+/// The shell a folder on a server or inside WSL has, whatever the default.
+fn shell_of(dir: Option<&std::path::Path>) -> Option<Shell> {
+    let dir = dir?;
+    remote_shell(dir).or_else(|| {
+        let (d, _) = nex_core::wsl::locate(dir)?;
+        Some(Shell {
             name: format!("WSL: {}", d.name),
             kind: Kind::Wsl(Some(d.name)),
             default: false,
-        },
-        None => app.terminal.last.clone().unwrap_or_else(|| {
+        })
+    })
+}
+
+/// The shell that is started in `dir` without asking.
+fn shell_for(app: &App, dir: Option<&std::path::Path>) -> Shell {
+    let here = |s: &Shell| !matches!(s.kind, Kind::External(_));
+    shell_of(dir)
+        .or_else(|| default_shell().filter(here))
+        .or_else(|| app.terminal.last.clone())
+        .unwrap_or_else(|| {
             let list = crate::shells::detect();
             list.iter()
-                .find(|s| s.default && !matches!(s.kind, Kind::External(_)))
-                .or_else(|| list.iter().find(|s| !matches!(s.kind, Kind::External(_))))
+                .find(|s| s.default && here(s))
+                .or_else(|| list.iter().find(|s| here(s)))
                 .cloned()
                 .unwrap_or_else(|| list[0].clone())
-        }),
-    }
+        })
 }
 
 /// Starts `shell` in `dir`; one that runs in Windows Terminal opens there.
@@ -817,7 +1007,7 @@ fn launch(
 ) {
     if shell.kind == Kind::Program(Vec::new()) {
         // the dev container is starting: the list stays
-        open_picker(app, dir);
+        open_picker(app, dir, Asks::Shell);
         return;
     }
     if let Kind::External(argv) = &shell.kind {
@@ -1014,7 +1204,7 @@ fn split(app: &mut App, ctx: &egui::Context, beside: bool) {
         .active_shell()
         .map(|(_, p)| (p.shell.clone(), p.session.cwd()))
     else {
-        open_picker(app, None);
+        new_terminal(app, ctx, None);
         return;
     };
     let place = Place::Split { beside };
@@ -1032,6 +1222,44 @@ fn close(app: &mut App, id: u64) {
         app.tab().view.focus = true;
     } else {
         app.terminal.focus = true;
+    }
+}
+
+/// Closes the shells that ended, and the panel with the last terminal. One
+/// that failed before anything was typed stays: what it wrote says why.
+fn close_ended(app: &mut App, ctx: &egui::Context) {
+    let mut ended = Vec::new();
+    for (id, p) in &mut app.terminal.panes {
+        if !p.session.exited() {
+            continue;
+        }
+        match p.session.exit_code() {
+            Some(0) => ended.push(*id),
+            _ if p.used => ended.push(*id),
+            Some(_) => {}
+            // its output is over, its exit code is not known yet
+            None => ctx.request_repaint_after(Duration::from_millis(50)),
+        }
+    }
+    if ended.is_empty() {
+        return;
+    }
+    let focused = has_focus(ctx);
+    for id in ended {
+        app.terminal.close(id);
+    }
+    let t = &mut app.terminal;
+    if !t.tabs.is_empty() || t.picker.is_some() {
+        t.focus |= focused;
+    } else if !t.tasks.is_empty() {
+        // the output of a task is a terminal too
+        t.showing = t.showing.or(Some(t.tasks.len() - 1));
+        t.focus |= focused;
+    } else if t.open {
+        t.open = false;
+        if focused {
+            app.tab().view.focus = true;
+        }
     }
 }
 
@@ -1127,20 +1355,26 @@ fn picker_ui(app: &mut App, ui: &mut Ui, body: Rect) {
     }
     let painter = ui.painter_at(body);
     painter.rect_filled(body, 0.0, t.ctrl_bg);
-    painter.text(
+    let title = painter.text(
         pos2(body.left() + pad, body.top() + pad),
         Align2::LEFT_TOP,
-        "Choose a shell",
+        match p.asks {
+            Asks::Shell => "Choose a shell",
+            _ => "Which shell should new terminals start?",
+        },
         FontId::proportional(13.0),
         t.text,
     );
-    painter.text(
-        pos2(body.right() - pad, body.top() + pad),
-        Align2::RIGHT_TOP,
-        "↑↓ move   Enter open   1-9 pick   Esc cancel",
+    let keys = painter.layout_no_wrap(
+        "↑↓ move   Enter open   1-9 pick   Esc cancel".into(),
         FontId::proportional(12.0),
         t.dim_text,
     );
+    let at = pos2(body.right() - pad - keys.size().x, body.top() + pad);
+    // (a narrow panel has no room for both)
+    if at.x > title.right() + pad {
+        painter.galley(at, keys, t.dim_text);
+    }
     let first = if p.sel >= visible {
         p.sel + 1 - visible
     } else {
@@ -1195,7 +1429,10 @@ fn picker_ui(app: &mut App, ui: &mut Ui, body: Rect) {
             FontId::proportional(13.0),
             t.text,
         );
-        let mut detail = s.detail();
+        let mut detail = match s.name == ALWAYS_ASK {
+            true => "The list opens for each new terminal".to_string(),
+            false => s.detail(),
+        };
         if s.default {
             detail = format!("default · {detail}");
         }
@@ -1210,7 +1447,25 @@ fn picker_ui(app: &mut App, ui: &mut Ui, body: Rect) {
     if let Some(i) = chosen {
         let shell = p.shells[i].clone();
         let dir = p.dir.clone();
+        let asks = p.asks;
         app.terminal.picker = None;
+        if asks != Asks::Shell {
+            let ask = i + 1 == n;
+            let choice = match ask {
+                true => DefaultShell::Ask,
+                false => DefaultShell::Named(shell.name.clone()),
+            };
+            set_default(app, &ctx, choice);
+            ctx.request_repaint();
+            if asks == Asks::Default && !app.terminal.tabs.is_empty() {
+                app.terminal.focus = true;
+                return;
+            }
+            if ask {
+                open_picker(app, dir, Asks::Shell);
+                return;
+            }
+        }
         launch(app, &ctx, dir, &shell, Place::Tab, None);
         if app.terminal.tabs.is_empty() && matches!(shell.kind, crate::shells::Kind::External(_)) {
             // it opened in Windows Terminal: nothing to show here
@@ -1234,9 +1489,21 @@ fn picker_ui(app: &mut App, ui: &mut Ui, body: Rect) {
 
 // ----- the panel ---------------------------------------------------------------
 
+/// Shows the panel, or hides it, as the workspace had it
+/// (crate::workspace_panels); its shells go on. `start`: NotepadEX has just
+/// started, and `terminal.restore` says whether the panel comes back.
+pub fn show(app: &mut App, open: bool, start: bool) {
+    if start && !crate::settings_json::terminal().restore {
+        return;
+    }
+    app.terminal.came_back = open && !app.terminal.open;
+    app.terminal.open = open;
+}
+
 /// The terminal under the editor, while it is open.
 pub fn ui(app: &mut App, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
+    close_ended(app, &ctx);
     if !app.terminal.open {
         return;
     }
@@ -1249,29 +1516,34 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     {
         app.terminal.showing = None;
     }
-    // a shell that was left (exit) closes, unless it is the last one
-    let left: Vec<u64> = app
-        .terminal
-        .panes
-        .iter_mut()
-        .filter_map(|(id, p)| (p.session.exit_code() == Some(0)).then_some(*id))
-        .collect();
-    for id in left {
-        if app.terminal.panes.len() > 1 {
-            app.terminal.close(id);
-        }
-    }
     if app.terminal.tabs.is_empty()
         && app.terminal.showing.is_none()
         && app.terminal.picker.is_none()
     {
-        open_picker(app, None);
+        // one that came back leaves the keyboard to the text, and opens no
+        // other program's window
+        let back = app.terminal.came_back;
+        let outside = |s: Shell| matches!(s.kind, Kind::External(_));
+        if back && default_shell().is_some_and(outside) {
+            app.terminal.open = false;
+        } else {
+            new_terminal(app, &ctx, None);
+        }
+        if back {
+            app.terminal.focus = false;
+        }
+        if !app.terminal.open {
+            app.terminal.came_back = false;
+            return;
+        }
     }
+    app.terminal.came_back = false;
     if let Some(p) = &app.terminal.picker {
         // the dev container came up: its shell
         if p.waits() && !container_starting(p.dir.as_deref()) {
             let dir = p.dir.clone();
-            open_picker(app, dir);
+            app.terminal.picker = None;
+            new_terminal(app, &ctx, dir);
         }
     }
     let mut hide = false;
@@ -1348,9 +1620,17 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         }
         if button(
             ui,
+            "Shells",
+            "▾",
+            "Start another terminal: choose its shell from the list",
+        ) {
+            command = Some(CMD_TERMINAL_CHOOSE);
+        }
+        if button(
+            ui,
             "New",
             "New",
-            "Start another shell: choose one from the list",
+            "Start another terminal with the default shell",
         ) {
             command = Some(CMD_TERMINAL_NEW);
         }

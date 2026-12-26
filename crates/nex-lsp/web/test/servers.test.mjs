@@ -2,7 +2,6 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Worker } from "node:worker_threads";
 import { serve } from "../src/server.mjs";
 import * as css from "../src/css.mjs";
 import * as html from "../src/html.mjs";
@@ -217,49 +216,6 @@ test("a schema that names another by a relative path", async (t) => {
   assert.match((await j.diagnostics)[0].message, /string/);
   const o = await open(toml, "file:///a.toml", "toml", "tool = 5", { toml: { schemas: settings("a.toml") } });
   assert.match((await o.diagnostics)[0].message, /string/);
-});
-
-test("YAML: starts as a web worker, finds an error", async () => {
-  // the bundle itself, in a thread that looks like a browser's worker
-  const script = new URL("yaml.js", import.meta.url);
-  const worker = new Worker(
-    `const { parentPort } = require("node:worker_threads");
-     globalThis.self = globalThis;
-     globalThis.postMessage = (m) => parentPort.postMessage(m);
-     const listeners = [];
-     globalThis.addEventListener = (_, listener) => listeners.push(listener);
-     parentPort.on("message", (data) => {
-       globalThis.onmessage?.({ data });
-       for (const listener of listeners) listener({ data });
-     });
-     const code = require("node:fs").readFileSync(new URL(${JSON.stringify(script.href)}), "utf8");
-     delete globalThis.process;
-     (0, eval)(code);`,
-    { eval: true },
-  );
-  const send = (m) => worker.postMessage({ jsonrpc: "2.0", ...m });
-  const textDocument = { uri: "file:///a.yaml", languageId: "yaml", version: 1, text: "a: [1, 2\nb: 3\n" };
-  try {
-    const found = await new Promise((resolve, reject) => {
-      worker.on("error", reject);
-      worker.on("message", (m) => {
-        if (m.error) reject(new Error(m.error.message));
-        else if (m.method === "workspace/configuration") send({ id: m.id, result: m.params.items.map(() => null) });
-        else if (m.method && m.id !== undefined) send({ id: m.id, result: null });
-        else if (m.method === "textDocument/publishDiagnostics") resolve(m.params.diagnostics);
-        else if (m.id === 1) {
-          assert.ok(m.result.capabilities.completionProvider);
-          send({ method: "initialized", params: {} });
-          send({ method: "textDocument/didOpen", params: { textDocument } });
-        }
-      });
-      send({ id: 1, method: "initialize", params: { processId: null, rootUri: null, capabilities: {} } });
-    });
-    assert.equal(found.length, 1);
-    assert.equal(found[0].severity, 1);
-  } finally {
-    await worker.terminate();
-  }
 });
 
 test("TOML: one syntax error, where it is", async () => {

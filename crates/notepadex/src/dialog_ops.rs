@@ -47,6 +47,7 @@ pub fn template(name: &str) -> Option<&'static nex_rc::Dialog> {
     match name {
         crate::shortcuts::MAPPER => Some(crate::shortcuts::mapper_template()),
         crate::shortcuts::EDIT_KEY => Some(crate::shortcuts::key_template()),
+        crate::shortcuts::EDIT_SCINT => Some(crate::shortcuts::press::scintilla_template()),
         crate::styler::DIALOG => Some(crate::styler::template()),
         crate::plugins_admin::DIALOG => Some(crate::plugins_admin::template()),
         crate::udl::DIALOG => Some(crate::udl::template()),
@@ -831,6 +832,12 @@ pub fn debug_info(app: &App, ctx: &egui::Context) -> String {
     #[cfg(target_arch = "wasm32")]
     {
         s += "Path: web app\n";
+    }
+    if cfg!(windows) {
+        s += &format!(
+            "Scintilla Rendering Mode: {}\n",
+            crate::rendering::debug_info()
+        );
     }
     s += &format!(
         "Multi-instance Mode: {}\n",

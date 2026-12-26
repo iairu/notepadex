@@ -11,8 +11,11 @@ use crate::resources::{self, cmd};
 use egui::{Key, KeyboardShortcut, Modifiers};
 use nex_rc::{strip_mnemonic, MenuItem};
 use places::Place;
+use when::{Scope, When};
 
 pub mod places;
+pub mod press;
+pub mod when;
 
 pub const FILE: &str = "shortcuts.xml";
 /// The `moduleName` of the scripts among the plugin commands.
@@ -128,8 +131,9 @@ pub fn key_name(key: Key) -> &'static str {
 pub fn key_choices() -> Vec<String> {
     let mut out = vec![String::new()];
     for (vk, _, name) in KEYS {
-        // the numeric pad's keys come once, under the main keyboard's names
-        if matches!(vk, 0x6B | 0x6D | 0x6F) {
+        // the numeric pad's keys come once, under the main keyboard's names,
+        // which has no + of its own
+        if matches!(vk, 0x6D | 0x6F) {
             continue;
         }
         out.push(name.to_string());
@@ -400,6 +404,7 @@ impl ScintillaKeys {
         events.retain_mut(|e| {
             let egui::Event::Key {
                 key,
+                physical_key,
                 modifiers,
                 pressed,
                 ..
@@ -407,8 +412,10 @@ impl ScintillaKeys {
             else {
                 return true;
             };
+            // Ctrl+Shift+1 comes as Ctrl+Shift+!
+            let shifted = press::known(*key, *physical_key).filter(|_| modifiers.shift);
             let found = map.iter().find(|(from, _)| {
-                from.logical_key == *key
+                (from.logical_key == *key || shifted == Some(from.logical_key))
                     && from.modifiers.ctrl == (modifiers.ctrl || modifiers.command)
                     && from.modifiers.alt == modifiers.alt
                     && from.modifiers.shift == modifiers.shift
@@ -1018,9 +1025,14 @@ pub fn validate(xml: &str) -> Vec<String> {
     let mut seen: std::collections::HashMap<String, String> = Default::default();
     let mut check_key = |node: roxmltree::Node, what: String, problems: &mut Vec<String>| {
         // a key in one place is another than the same key everywhere
-        let place = node
-            .attribute("place")
-            .and_then(Place::from_id)
+        let place = match node.attribute("when") {
+            Some(w) => Scope::parse(w).ok(),
+            None => node
+                .attribute("place")
+                .and_then(Place::from_id)
+                .map(Scope::Place),
+        };
+        let place = place
             .filter(|_| node.has_tag_name(places::ELEMENT))
             .map(|p| format!(" ({})", p.title()))
             .unwrap_or_default();
@@ -1103,7 +1115,15 @@ pub fn validate(xml: &str) -> Vec<String> {
                     check_key(node, format!("Line {line}: Scintilla key"), &mut problems);
                 }
                 (places::SECTION, places::ELEMENT) => {
-                    if node.attribute("place").and_then(Place::from_id).is_none() {
+                    if let Some(w) = node.attribute("when") {
+                        let wrong = match When::parse(w) {
+                            Ok(w) => w.unknown(),
+                            Err(e) => Some(e),
+                        };
+                        if let Some(e) = wrong {
+                            problems.push(format!("Line {line}: when=\"{w}\": {e}"));
+                        }
+                    } else if node.attribute("place").and_then(Place::from_id).is_none() {
                         problems.push(format!(
                             "Line {line}: place must be one of {}.",
                             Place::ALL.map(Place::id).join(", ")
@@ -1203,11 +1223,13 @@ pub fn mapper_template() -> &'static nex_rc::Dialog {
     })
 }
 
-/// Notepad++'s Shortcut dialog with a row for the place the key works in.
+/// Notepad++'s Shortcut dialog with rows for the place the key works in and
+/// for a condition.
 pub fn key_template() -> &'static nex_rc::Dialog {
     static T: std::sync::OnceLock<nex_rc::Dialog> = std::sync::OnceLock::new();
     T.get_or_init(|| {
-        const ROW: i32 = 20;
+        const ROW: i32 = 18;
+        const ROWS: i32 = 3 * ROW + 2;
         let mut d = resources::dialog(EDIT_KEY).clone();
         let top = d.control("IDOK").map_or(66, |c| c.y);
         let (label, list) = match (d.control("IDC_NAME_STATIC"), d.control("IDC_NAME_EDIT")) {
@@ -1215,9 +1237,9 @@ pub fn key_template() -> &'static nex_rc::Dialog {
             _ => ((10, 43), (56, 118)),
         };
         for c in d.controls.iter_mut().filter(|c| c.y >= top) {
-            c.y += ROW;
+            c.y += ROWS;
         }
-        d.h += ROW;
+        d.h += ROWS;
         let control =
             |kind, id: &str, text: &str, (x, w): (i32, i32), y, styles: &[&str]| nex_rc::Control {
                 kind,
@@ -1228,10 +1250,10 @@ pub fn key_template() -> &'static nex_rc::Dialog {
                 x,
                 y,
                 w,
-                h: if styles.contains(&"CBS_DROPDOWNLIST") {
-                    80
-                } else {
-                    8
+                h: match kind {
+                    nex_rc::ControlKind::ComboBox => 120,
+                    nex_rc::ControlKind::Edit => 12,
+                    _ => 8,
                 },
                 styles: styles.iter().map(|s| s.to_string()).collect(),
                 not_styles: Vec::new(),
@@ -1253,6 +1275,47 @@ pub fn key_template() -> &'static nex_rc::Dialog {
             top - 1,
             &["CBS_DROPDOWNLIST", "WS_VSCROLL", "WS_TABSTOP"],
         ));
+        d.controls.push(control(
+            nex_rc::ControlKind::Text,
+            "IDC_KEY_WHEN_STATIC",
+            "C&ondition:",
+            label,
+            top + ROW + 1,
+            &["SS_RIGHT"],
+        ));
+        d.controls.push(control(
+            nex_rc::ControlKind::Edit,
+            WHEN_EDIT,
+            "",
+            list,
+            top + ROW - 1,
+            &["ES_AUTOHSCROLL", "WS_TABSTOP"],
+        ));
+        d.controls.push(control(
+            nex_rc::ControlKind::Text,
+            "IDC_KEY_WHEN_ADD_STATIC",
+            "A&dd:",
+            label,
+            top + 2 * ROW + 1,
+            &["SS_RIGHT"],
+        ));
+        d.controls.push(control(
+            nex_rc::ControlKind::ComboBox,
+            WHEN_COMBO,
+            "",
+            list,
+            top + 2 * ROW - 1,
+            &["CBS_DROPDOWNLIST", "WS_VSCROLL", "WS_TABSTOP"],
+        ));
+        // what is wrong with the condition, where the warnings are
+        if let Some(note) = d.control("IDC_CONFLICT_STATIC").cloned() {
+            d.controls.push(nex_rc::Control {
+                text: String::new(),
+                id_name: WHEN_NOTE.into(),
+                ..note
+            });
+        }
+        press::add_field(&mut d);
         d
     })
 }
@@ -1292,10 +1355,7 @@ enum Entry {
 /// one place behind `everywhere`: "Ctrl+N, Ctrl+T (Terminal)".
 fn keys_text(app: &App, id: i32, everywhere: Option<String>) -> String {
     let own = app.place_keys.iter().filter(|b| b.id == id);
-    let own = own.map(|b| {
-        let place = crate::native_lang::ui(b.place.title());
-        format!("{} ({place})", label(&b.key))
-    });
+    let own = own.map(|b| format!("{} ({})", label(&b.key), b.place.title()));
     everywhere
         .into_iter()
         .chain(own)
@@ -1384,7 +1444,7 @@ fn rows(app: &App, tab: usize) -> Vec<Row> {
 
 /// A key and where it applies; None: everywhere. The same key everywhere
 /// and in one place is no conflict: there the place's goes first.
-type PlacedKey = (Option<Place>, KeyboardShortcut);
+type PlacedKey = (Option<Scope>, KeyboardShortcut);
 
 /// Every key in use, with where it is used, for the conflict report.
 fn all_keys(app: &App) -> Vec<(PlacedKey, String, Entry)> {
@@ -1393,20 +1453,12 @@ fn all_keys(app: &App) -> Vec<(PlacedKey, String, Entry)> {
         for (i, r) in rows(app, tab).into_iter().enumerate() {
             let keys = entry_keys(app, r.what);
             for k in keys {
-                out.push((
-                    k,
-                    format!(
-                        "{} | {}   {}  ( {} )",
-                        TAB_NAMES[tab],
-                        i + 1,
-                        r.name,
-                        match k.0 {
-                            Some(p) => format!("{}, {}", label(&k.1), p.title()),
-                            None => label(&k.1),
-                        }
-                    ),
-                    r.what,
-                ));
+                let shown = match &k.0 {
+                    Some(p) => format!("{}, {}", label(&k.1), p.title()),
+                    None => label(&k.1),
+                };
+                let line = format!("{} | {}   {}  ( {shown} )", TAB_NAMES[tab], i + 1, r.name);
+                out.push((k, line, r.what));
             }
         }
     }
@@ -1436,7 +1488,7 @@ fn entry_keys(app: &App, e: Entry) -> Vec<PlacedKey> {
             .into_iter()
             .flat_map(|id| {
                 let own = app.place_keys.iter().filter(move |b| b.id == id);
-                let own = own.map(|b| (Some(b.place), b.key));
+                let own = own.map(|b| (Some(b.place.clone()), b.key));
                 key_of(app, id).map(|k| (None, k)).into_iter().chain(own)
             })
             .collect(),
@@ -1450,16 +1502,60 @@ fn has_places(e: Entry) -> bool {
 }
 
 const PLACE_COMBO: &str = "IDC_KEY_PLACE_COMBO";
+/// The condition, and what can be added to it.
+const WHEN_EDIT: &str = "IDC_KEY_WHEN_EDIT";
+const WHEN_COMBO: &str = "IDC_KEY_WHEN_COMBO";
+const WHEN_NOTE: &str = "IDC_KEY_WHEN_NOTE_STATIC";
+const WHEN_ROWS: [&str; 4] = [
+    "IDC_KEY_WHEN_STATIC",
+    WHEN_EDIT,
+    "IDC_KEY_WHEN_ADD_STATIC",
+    WHEN_COMBO,
+];
+/// The rows of the list of places before the conditions: Everywhere and
+/// the places. The command's conditions follow, then one for a new one.
+const FIRST_WHEN: usize = 1 + Place::ALL.len();
 
-/// The place chosen in the key dialog; None: everywhere.
-fn chosen_place(s: &DialogState) -> Option<Place> {
-    let i = s.selected.get(PLACE_COMBO).copied().unwrap_or(0);
-    Place::ALL.get(i.checked_sub(1)?).copied()
+/// The row chosen in the key dialog's list of places.
+fn chosen_place(s: &DialogState) -> usize {
+    s.selected.get(PLACE_COMBO).copied().unwrap_or(0)
 }
 
-/// Where the key dialog keeps the key of a place while another one shows.
-fn place_slot(p: Option<Place>) -> String {
-    format!("#key:{}", p.map_or("", Place::id))
+/// Where the key dialog keeps the key of a row of the list of places while
+/// another one shows, and the condition of a row.
+fn place_slot(row: usize) -> String {
+    format!("#key:{row}")
+}
+
+fn when_slot(row: usize) -> String {
+    format!("#when:{row}")
+}
+
+/// Where the key of a row of the list of places works: None for everywhere,
+/// and what is wrong with a condition.
+fn row_scope(s: &DialogState, row: usize) -> Result<Option<Scope>, String> {
+    if row < FIRST_WHEN {
+        let place = row.checked_sub(1).map(|i| Place::ALL[i]);
+        return Ok(place.map(Scope::Place));
+    }
+    let scope = Scope::parse(s.text(&when_slot(row)))?;
+    match &scope {
+        Scope::When(w) => match w.unknown() {
+            Some(e) => Err(e),
+            None => Ok(Some(scope)),
+        },
+        Scope::Place(_) => Ok(Some(scope)),
+    }
+}
+
+/// Shows the condition of the row chosen; the places have none.
+fn show_when(s: &mut DialogState, row: usize) {
+    let text = s.text(&when_slot(row)).to_string();
+    s.set_text(WHEN_EDIT, text);
+    s.selected.insert(WHEN_COMBO.into(), 0);
+    for id in WHEN_ROWS {
+        crate::prefs::grey(s, id, row < FIRST_WHEN);
+    }
 }
 
 fn encode_choice(k: Option<KeyboardShortcut>) -> String {
@@ -1583,6 +1679,7 @@ fn open_editor(app: &mut App, e: Entry) {
         ),
     };
     let keys = entry_keys(app, e);
+    let examples = when::examples(app);
     let template = if matches!(e, Entry::Scint(_)) {
         EDIT_SCINT
     } else {
@@ -1595,6 +1692,8 @@ fn open_editor(app: &mut App, e: Entry) {
     s.set_items("IDC_KEY_COMBO", &refs);
     s.set_text("IDC_NAME_EDIT", name);
     s.set_text("#editable", if editable { "1" } else { "" });
+    // the keys can be pressed at once
+    s.focus = Some(press::FIELD.into());
     s.set_text("#entry", encode_entry(e));
     if let Entry::Scint(_) = e {
         let labels: Vec<String> = keys.iter().map(|(_, k)| label(k)).collect();
@@ -1608,19 +1707,40 @@ fn open_editor(app: &mut App, e: Entry) {
         return;
     }
     s.set_text("#places", if has_places(e) { "1" } else { "" });
-    let everywhere = std::iter::once("Everywhere");
-    let titles: Vec<&str> = everywhere.chain(Place::ALL.map(Place::title)).collect();
-    s.set_items(PLACE_COMBO, &titles);
-    // a command with a key in one place only shows that one
-    let first = keys.first().and_then(|(p, _)| *p);
-    let index = first.and_then(|p| Place::ALL.iter().position(|o| *o == p));
-    s.selected
-        .insert(PLACE_COMBO.into(), index.map_or(0, |i| i + 1));
-    s.set_text("#place", first.map_or("", Place::id));
-    for (p, k) in &keys {
-        s.set_text(&place_slot(*p), encode_key(k));
+    let mut titles = vec!["Everywhere".to_string()];
+    titles.extend(Place::ALL.map(|p| p.title().to_string()));
+    let mut first = None;
+    for (scope, k) in &keys {
+        let row = match scope {
+            None => 0,
+            Some(Scope::Place(p)) => 1 + Place::ALL.iter().position(|o| o == p).unwrap_or(0),
+            Some(Scope::When(w)) => {
+                titles.push(w.to_string());
+                s.set_text(&when_slot(titles.len() - 1), w.to_string());
+                titles.len() - 1
+            }
+        };
+        s.set_text(&place_slot(row), encode_key(k));
+        // a command with a key in one place only shows that one
+        first.get_or_insert(row);
     }
+    titles.push("On a condition...".into());
+    let refs: Vec<&str> = titles.iter().map(|t| t.as_str()).collect();
+    s.set_items(PLACE_COMBO, &refs);
+    let first = first.unwrap_or(0);
+    s.selected.insert(PLACE_COMBO.into(), first);
+    s.set_text("#place", first.to_string());
+    let mut add = vec!["Choose..."];
+    add.extend(examples.iter().map(|e| e.as_str()));
+    s.set_items(WHEN_COMBO, &add);
+    show_when(s, first);
     show_key(s, keys.first().map(|(_, k)| k));
+}
+
+/// The dialog of a menu command, as a double click in the grid opens it.
+#[cfg(test)]
+pub fn open_command(app: &mut App, id: i32) {
+    open_editor(app, Entry::Menu(id));
 }
 
 fn show_key(s: &mut DialogState, k: Option<&KeyboardShortcut>) {
@@ -1715,6 +1835,10 @@ pub fn hidden(name: &str, s: &DialogState) -> Vec<&'static str> {
     let mut out = vec!["IDC_WARNING_STATIC", "IDC_CONFLICT_STATIC"];
     if name == EDIT_KEY && s.text("#places") != "1" {
         out.extend(["IDC_KEY_PLACE_STATIC", PLACE_COMBO]);
+        out.extend(WHEN_ROWS);
+    }
+    if s.text("#note") != "when" {
+        out.push(WHEN_NOTE);
     }
     match s.text("#note") {
         "warning" => out.retain(|c| *c != "IDC_WARNING_STATIC"),
@@ -1836,30 +1960,85 @@ fn mapper(app: &mut App, s: &mut DialogState, ev: &DialogEvents) -> bool {
     false
 }
 
+/// Adds what was picked in the list under the condition to it.
+fn add_to_when(s: &mut DialogState) {
+    let i = s.selected.insert(WHEN_COMBO.into(), 0).unwrap_or(0);
+    let picked = s.items.get(WHEN_COMBO).and_then(|v| v.get(i)).cloned();
+    let Some(picked) = picked.filter(|_| i > 0) else {
+        return;
+    };
+    let text = s.text(WHEN_EDIT).trim().to_string();
+    let both = match (When::parse(&text), When::parse(&picked)) {
+        _ if text.is_empty() => picked,
+        (Ok(a), Ok(b)) => a.and(b).to_string(),
+        _ => format!("{text} && {picked}"),
+    };
+    s.set_text(WHEN_EDIT, both);
+    s.focus = Some(WHEN_EDIT.into());
+}
+
 fn key_dialog(app: &mut App, name: &str, s: &mut DialogState, ev: &DialogEvents) -> bool {
     let Some(e) = decode_entry(s.text("#entry")) else {
         return false;
     };
     // another place was picked: its key shows, the other one is kept
     let place = chosen_place(s);
-    let shown = Place::from_id(s.text("#place"));
-    if name == EDIT_KEY && place != shown {
-        let key = chosen_key(s);
-        s.set_text(&place_slot(shown), encode_choice(key));
-        let next = decode_key(s.text(&place_slot(place)));
-        show_key(s, next.as_ref());
-        s.set_text("#place", place.map_or("", Place::id));
+    let shown: usize = s.text("#place").parse().unwrap_or(0);
+    if name == EDIT_KEY {
+        if place != shown {
+            let key = chosen_key(s);
+            s.set_text(&place_slot(shown), encode_choice(key));
+            let next = decode_key(s.text(&place_slot(place)));
+            show_key(s, next.as_ref());
+            s.set_text("#place", place.to_string());
+            show_when(s, place);
+            if place >= FIRST_WHEN && s.text(WHEN_EDIT).is_empty() {
+                s.focus = Some(WHEN_EDIT.into());
+            }
+        } else if place >= FIRST_WHEN {
+            if ev.changed.as_deref() == Some(WHEN_COMBO) {
+                add_to_when(s);
+            }
+            let text = s.text(WHEN_EDIT).to_string();
+            s.set_text(&when_slot(place), text);
+        }
     }
     let key = chosen_key(s);
+    let scope = if name == EDIT_KEY {
+        row_scope(s, place)
+    } else {
+        Ok(None)
+    };
     // the note under the fields: a conflict, or that no key disables it
-    let conflict = key.is_some_and(|k| {
-        all_keys(app)
-            .iter()
-            .any(|(o, _, other)| *o == (place, k) && *other != e)
+    let conflict = key.and_then(|k| {
+        let scope = scope.as_ref().ok()?;
+        let all = all_keys(app).into_iter();
+        all.filter(|(o, _, other)| o.1 == k && o.0 == *scope && *other != e)
+            .map(|(_, text, _)| text)
+            .next()
     });
-    let note = if conflict {
+    // (in one place only, a letter alone is as good as any key)
+    let everywhere = name == EDIT_KEY && scope == Ok(None);
+    let typed = everywhere && key.is_some_and(|k| press::types_text(&k));
+    let note = if let Err(e) = &scope {
+        let empty = s.text(WHEN_EDIT).trim().is_empty();
+        let example = "For example: language == Python".to_string();
+        s.set_text(WHEN_NOTE, if empty { example } else { e.clone() });
+        "when"
+    } else if let Some(other) = &conflict {
+        s.set_text(
+            "IDC_CONFLICT_STATIC",
+            format!("CONFLICT FOUND! Used by {}", used_by(other)),
+        );
         "conflict"
+    } else if typed {
+        s.set_text(
+            "IDC_WARNING_STATIC",
+            "Without Ctrl or Alt, you could not type this key any more.",
+        );
+        "warning"
     } else if key.is_none() {
+        s.texts.remove("IDC_WARNING_STATIC");
         "warning"
     } else {
         ""
@@ -1873,7 +2052,18 @@ fn key_dialog(app: &mut App, name: &str, s: &mut DialogState, ev: &DialogEvents)
             .unwrap_or_default();
         let sel = s.selected.get("IDC_LIST_KEYS").copied().unwrap_or(0);
         let mut changed_list = false;
+        let pressed = s.checked(press::PRESSED);
+        if ev.clicked.is_some() || ev.changed.as_deref() == Some("IDC_LIST_KEYS") {
+            s.set_checked(press::PRESSED, false);
+        }
         match ev.clicked.as_deref() {
+            // a shortcut pressed counts without Add or Apply
+            Some("IDOK") if pressed && key.is_none_or(|k| !keys.contains(&k)) => match key {
+                Some(k) if sel < keys.len() => keys[sel] = k,
+                Some(k) => keys.push(k),
+                None if sel < keys.len() => drop(keys.remove(sel)),
+                None => {}
+            },
             Some("IDC_BUTTON_ADD") => {
                 if let Some(k) = key {
                     if !keys.contains(&k) {
@@ -1917,6 +2107,26 @@ fn key_dialog(app: &mut App, name: &str, s: &mut DialogState, ev: &DialogEvents)
         return false;
     }
     if ev.clicked.as_deref() == Some("IDOK") {
+        s.set_text(&place_slot(place), encode_choice(key));
+        let mut own = Vec::new();
+        for row in 1..s.items.get(PLACE_COMBO).map_or(0, Vec::len) {
+            let Some(k) = decode_key(s.text(&place_slot(row))) else {
+                continue;
+            };
+            match row_scope(s, row) {
+                Ok(Some(scope)) => own.push((scope, k)),
+                Ok(None) => {}
+                // the dialog stays, with that condition and what is wrong
+                Err(_) => {
+                    s.selected.insert(PLACE_COMBO.into(), row);
+                    s.set_text("#place", row.to_string());
+                    show_key(s, Some(&k));
+                    show_when(s, row);
+                    s.focus = Some(WHEN_EDIT.into());
+                    return true;
+                }
+            }
+        }
         let new_name = s.text("IDC_NAME_EDIT").trim().to_string();
         if s.text("#editable") == "1" && !new_name.is_empty() {
             match e {
@@ -1925,18 +2135,26 @@ fn key_dialog(app: &mut App, name: &str, s: &mut DialogState, ev: &DialogEvents)
                 _ => {}
             }
         }
-        s.set_text(&place_slot(place), encode_choice(key));
         if let Some(id) = entry_id(e).filter(|_| has_places(e)) {
-            for p in Place::ALL {
-                places::set(app, id, p, decode_key(s.text(&place_slot(Some(p)))));
+            app.place_keys.retain(|b| b.id != id);
+            for (scope, k) in own {
+                places::set(app, id, scope, Some(k));
             }
         }
-        let everywhere = decode_key(s.text(&place_slot(None)));
+        let everywhere = decode_key(s.text(&place_slot(0)));
         assign(app, e, everywhere.into_iter().collect());
         app.dialogs.close_generic(name);
         return true;
     }
     false
+}
+
+/// The command in a line of the conflict report.
+fn used_by(line: &str) -> &str {
+    let name = line.split_once("   ").map_or(line, |(_, rest)| rest);
+    name.rsplit_once("  (")
+        .map_or(name, |(name, _)| name)
+        .trim()
 }
 
 fn delete_macro(app: &mut App, index: usize) {
@@ -2001,11 +2219,18 @@ mod tests {
     #[test]
     fn round_trip() {
         let p = Parsed {
-            places: vec![places::Stored {
-                place: Place::Terminal,
-                key: shortcut_of(true, false, false, 75).unwrap(),
-                command: places::Command::Macro("A & \"B\"".into()),
-            }],
+            places: vec![
+                places::Stored {
+                    place: Place::Terminal.into(),
+                    key: shortcut_of(true, false, false, 75).unwrap(),
+                    command: places::Command::Macro("A & \"B\"".into()),
+                },
+                places::Stored {
+                    place: Scope::parse("Editor && language == \"Shell Script\"").unwrap(),
+                    key: shortcut_of(true, false, false, 75).unwrap(),
+                    command: places::Command::Id(41001),
+                },
+            ],
             internal: vec![
                 (
                     41001,
@@ -2065,6 +2290,14 @@ mod tests {
         let problems = validate(bad);
         assert!(problems.iter().any(|p| p.contains("not a menu command")));
         assert!(problems.iter().any(|p| p.contains("also the shortcut")));
+        let when = |w: &str| {
+            validate(&format!(
+                r#"<NotepadPlus><PlaceShortcuts><PlaceShortcut when="{w}" id="41001" Ctrl="yes" Alt="no" Shift="no" Key="78"/></PlaceShortcuts></NotepadPlus>"#
+            ))
+        };
+        assert!(when("Editor &amp;&amp; language == Python").is_empty());
+        assert_eq!(when("Editor &amp;&amp;").len(), 1);
+        assert_eq!(when("Edtior").len(), 1);
     }
 
     #[test]

@@ -1304,6 +1304,11 @@ impl Worker {
                     result,
                 } => {
                     let ok = result.is_ok();
+                    // the web app's launcher tells the user itself; the
+                    // documents get the next server of their language
+                    #[cfg(target_arch = "wasm32")]
+                    let ok = ok || self.config.not_here.insert(server.clone());
+                    #[cfg(not(target_arch = "wasm32"))]
                     if let Err(error) = &result {
                         self.emit(Event::Installed {
                             server: server.clone(),
@@ -2985,7 +2990,7 @@ impl Worker {
     /// Starts the web worker of server `r`, or the built-in engine, as
     /// connection `id`.
     #[cfg(target_arch = "wasm32")]
-    fn connect(&self, id: u64, r: &Resolved) -> Result<Connection, String> {
+    fn connect(&self, id: u64, r: &Resolved, scope: &Scope) -> Result<Connection, String> {
         let (tx, wake) = (self.tx.clone(), self.wake.clone());
         let inbound = move |m| {
             let _ = tx.send(Msg::In(m));
@@ -2996,6 +3001,10 @@ impl Worker {
             Launch::BuiltIn => {
                 let keywords = self.config.keywords.as_ref().map(|k| k.0.clone());
                 crate::web::start_built_in(id, keywords, inbound);
+            }
+            Launch::Sandboxed { extension, args } => {
+                let root = (!scope.single).then_some(scope.root.as_path());
+                crate::web::start_program(extension, args, &r.env, root, id, inbound);
             }
             _ => return Err(format!("{} does not run in the web app", r.id)),
         }
@@ -3224,7 +3233,7 @@ impl Worker {
         #[cfg(target_arch = "wasm32")]
         let conn = {
             let _ = (wsl, ssh, beside);
-            self.connect(id, r)?
+            self.connect(id, r, scope)?
         };
         let name = vars.fill_str("${rootName}");
         let mut capabilities = features::client_capabilities();
@@ -3486,8 +3495,14 @@ impl Worker {
                     }
                 }
                 Some(Ok(Resolved {
+                    #[cfg(not(target_arch = "wasm32"))]
                     launch: Launch::Process {
                         program: l.program.clone(),
+                        args: l.args.clone(),
+                    },
+                    #[cfg(target_arch = "wasm32")]
+                    launch: Launch::Sandboxed {
+                        extension: l.program.to_string_lossy().into_owned(),
                         args: l.args.clone(),
                     },
                     initialization_options: r
@@ -3507,7 +3522,21 @@ impl Worker {
                 let tx = self.tx.clone();
                 let (server, language, root) =
                     (r.id.clone(), language.to_string(), root.to_path_buf());
-                // (the web app has no launcher)
+                #[cfg(target_arch = "wasm32")]
+                {
+                    let wake = self.wake.clone();
+                    let (s, r) = (server.clone(), root.clone());
+                    let done = move |result| {
+                        let _ = tx.send(Msg::Launched {
+                            server: s,
+                            root: r,
+                            result,
+                        });
+                        wake();
+                    };
+                    (launcher.0).launch(&server, &language, &root, Box::new(done));
+                }
+                #[cfg(not(target_arch = "wasm32"))]
                 std::thread::spawn(move || {
                     let result = launcher.0.launch(&server, &language, &root);
                     let _ = tx.send(Msg::Launched {
@@ -4121,6 +4150,16 @@ impl Worker {
                         path,
                         items,
                     });
+                }
+            }
+            // Vue's server asks the editor to pass this on to a TypeScript
+            // server with Vue's plugin, and waits for the answer. There is
+            // none here: with "nothing" it does what it can by itself.
+            "tsserver/request" => {
+                let asked = params.as_array().into_iter().flatten();
+                let answers: Vec<Value> = asked.map(|r| json!([r[0], null])).collect();
+                if let Some(s) = self.servers.get(&conn) {
+                    let _ = s.conn.notify("tsserver/response", json!(answers));
                 }
             }
             "$/progress" => {

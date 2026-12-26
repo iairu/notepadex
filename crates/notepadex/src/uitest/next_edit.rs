@@ -43,7 +43,9 @@ fn ollama(from: &'static str, to: &'static str) -> (String, Asked) {
                 let v: Value = serde_json::from_slice(&body).unwrap();
                 let prompt = v["prompt"].as_str().unwrap().to_string();
                 log.lock().unwrap().push(v.clone());
-                if v["suffix"].is_string() {
+                if v["raw"] == true {
+                    json!({ "response": zeta(&prompt, from, to) })
+                } else if v["suffix"].is_string() {
                     json!({ "response": "" })
                 } else {
                     let excerpt = prompt.rsplit("```\n").nth(1).unwrap();
@@ -61,6 +63,20 @@ fn ollama(from: &'static str, to: &'static str) -> (String, Asked) {
         }
     });
     (url, asked)
+}
+
+/// Zed's model: writes the marked region again, with `from` replaced by
+/// `to`.
+fn zeta(prompt: &str, from: &str, to: &str) -> String {
+    let own = prompt.rsplit("<filename>").next().unwrap();
+    let (region, end) = match own.split_once("<<<<<<< CURRENT\n") {
+        Some((_, r)) => (r.split_once("=======\n").unwrap().0, ">>>>>>> UPDATED\n"),
+        None => {
+            let at = own.find("<|marker_1|>").unwrap();
+            (&own[at..own.rfind("|>").unwrap() + 2], "")
+        }
+    };
+    region.replace("<|user_cursor|>", "").replace(from, to) + end
 }
 
 fn open(url: &str, model: &str, dark: bool, files: &[(&str, &str)]) -> Ui {
@@ -258,6 +274,88 @@ fn an_edit_in_one_file_leads_to_another() {
     });
 }
 
+#[test]
+fn zeds_model_predicts_at_the_caret_and_elsewhere() {
+    isolated(
+        "next_edit::zeds_model_predicts_at_the_caret_and_elsewhere",
+        || {
+            for model in ["zeta2", "hf.co/someone/zeta-2.1-GGUF:Q4_K_M"] {
+                let (url, asked) = ollama("count", "total");
+                let mut ui = open(&url, model, false, &[("sum.py", &code())]);
+                retype(&mut ui, "count", "total");
+                assert!(offered(&mut ui, 20), "nothing offered by {model}");
+                {
+                    let asked = asked.lock().unwrap();
+                    let last = asked.last().unwrap();
+                    let prompt = last["prompt"].as_str().unwrap();
+                    assert!(prompt.starts_with("<[fim-suffix]>"), "{prompt}");
+                    assert!(prompt.contains("-count = 0\n+total = 0\n"));
+                    assert!(last.get("suffix").is_none() && last.get("system").is_none());
+                }
+                // all of them, one after the other: also the last line,
+                // which is far from the caret
+                let end = Instant::now() + Duration::from_secs(40);
+                while ui.text().contains("count") {
+                    assert!(Instant::now() < end, "{}", ui.text());
+                    if offered(&mut ui, 1) {
+                        tab(&mut ui);
+                    }
+                }
+                assert!(ui.text().contains("    total += x"));
+                assert!(ui.text().ends_with("print(total)\n"));
+            }
+            // the settings say what it is
+            let (url, _) = ollama("count", "total");
+            let mut ui = open(&url, "zeta-2.1", true, &[("sum.py", &code())]);
+            let ctx = ui.h.ctx.clone();
+            ui.app().run_command(&ctx, crate::ai_complete::CMD_SETTINGS);
+            ui.settle();
+            ui.shot("next-edit-zeta-settings");
+        },
+    );
+}
+
+#[test]
+fn zeds_model_completes_and_gets_no_secrets() {
+    isolated(
+        "next_edit::zeds_model_completes_and_gets_no_secrets",
+        || {
+            let (url, asked) = ollama("x = su", "x = sum(y)");
+            let key = "ghp_0123456789abcdefghijABCDEFGHIJ456789";
+            let text = format!("token = \"{key}\"\ny = [1]\nx = s\nprint(x)\n");
+            let mut ui = open(&url, "zeta-2.1", false, &[("a.py", &text)]);
+            // completions alone
+            ui.app().ai_complete.settings.predict = false;
+            retype(&mut ui, "x = s", "x = su");
+            let end = Instant::now() + Duration::from_secs(20);
+            let shown = |ui: &mut Ui| {
+                let t = ui.app().tab();
+                (t.view.ghost.as_ref()).is_some_and(|g| g.live(&t.doc, &t.view))
+            };
+            let mut open_for = 0;
+            while !shown(&mut ui) {
+                let v = &ui.app().tab().view;
+                let list = v.lsp.completion.is_some() || v.popups.list.is_some();
+                assert!(Instant::now() < end, "nothing offered; a list: {list}");
+                open_for = if list { open_for + 1 } else { 0 };
+                if open_for > 20 {
+                    // it goes first, and the completion after it. (An Esc for
+                    // a list that is closing by itself would drop that)
+                    ui.key(Modifiers::NONE, Key::Escape);
+                }
+                ui.frame();
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            let ghost = ui.app().tab().view.ghost.clone().unwrap();
+            assert_eq!(ghost.text, "m(y)");
+            tab(&mut ui);
+            assert!(ui.text().contains("x = sum(y)\nprint(x)") && ui.text().contains(key));
+            let asked = asked.lock().unwrap();
+            assert!(!asked.is_empty() && !asked.iter().any(|v| v.to_string().contains(key)));
+        },
+    );
+}
+
 /// By hand, with a real Ollama: `NEX_OLLAMA_MODEL=qwen2.5-coder:3b cargo
 /// test -p notepadex next_edit -- --ignored --nocapture`.
 #[test]
@@ -286,5 +384,126 @@ fn with_a_real_model() {
         }
         println!("{}", ui.text());
         assert!(ui.text().contains("total += item.price;") && ui.text().contains("    total\n"));
+    });
+}
+
+/// An Ollama that has no model until it is told to fetch one, which is
+/// made of the file `sha`. Gives the requests' paths.
+fn empty_ollama(sha: &'static str) -> (String, Arc<Mutex<Vec<String>>>) {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    let log = Arc::new(Mutex::new(Vec::new()));
+    let seen = log.clone();
+    std::thread::spawn(move || {
+        let mut there = false;
+        for stream in listener.incoming() {
+            let mut stream = stream.unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut first = String::new();
+            reader.read_line(&mut first).unwrap();
+            let mut length = 0;
+            loop {
+                let mut line = String::new();
+                reader.read_line(&mut line).unwrap();
+                if line.trim().is_empty() {
+                    break;
+                }
+                if let Some(n) = line.to_lowercase().strip_prefix("content-length:") {
+                    length = n.trim().parse().unwrap();
+                }
+            }
+            let mut body = vec![0; length];
+            reader.read_exact(&mut body).unwrap();
+            let path = first.split(' ').nth(1).unwrap().to_string();
+            let mut status = "200 OK";
+            let text = match path.as_str() {
+                "/api/pull" => {
+                    there = true;
+                    "{\"status\":\"pulling\",\"total\":5000000000,\"completed\":2500000000}\n{\"status\":\"success\"}\n".to_string()
+                }
+                "/api/delete" => {
+                    there = false;
+                    String::new()
+                }
+                "/api/show" if there => {
+                    json!({ "modelfile": format!("FROM /blobs/sha256-{sha}\n") }).to_string()
+                }
+                "/api/tags" => json!({ "models": [] }).to_string(),
+                _ => {
+                    status = "404 Not Found";
+                    json!({ "error": "model not found" }).to_string()
+                }
+            };
+            log.lock().unwrap().push(path);
+            let _ = write!(
+                stream,
+                "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{text}",
+                text.len()
+            );
+        }
+    });
+    (url, seen)
+}
+
+/// Clicks `label` once it is there.
+fn click(ui: &mut Ui, label: &str) {
+    let at = wait_for(ui, label);
+    ui.click_at(at);
+    ui.frame();
+}
+
+fn wait_for(ui: &mut Ui, label: &str) -> egui::Pos2 {
+    let end = Instant::now() + Duration::from_secs(20);
+    loop {
+        ui.frame();
+        if let Some(s) = ui.seen().into_iter().find(|s| s.label == label) {
+            return s.rect.center();
+        }
+        let seen = || ui.seen().into_iter().map(|s| s.label).collect::<Vec<_>>();
+        assert!(Instant::now() < end, "no {label:?} in {:?}", seen());
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+#[test]
+fn zeta_is_fetched_only_when_asked_for() {
+    isolated("next_edit::zeta_is_fetched_only_when_asked_for", || {
+        let right = "f031e71d3a467f23457964f7168b9158189a91231efc28cc8b91e6ea473dd71b";
+        for (sha, dark) in [(right, false), ("0000", true)] {
+            let (url, seen) = empty_ollama(sha);
+            let mut ui = open(&url, "", dark, &[("sum.py", &code())]);
+            let ctx = ui.h.ctx.clone();
+            ui.app().run_command(&ctx, crate::ai_complete::CMD_SETTINGS);
+            ui.settle();
+            assert!(!ui.seen().iter().any(|s| s.label == "Download"));
+            click(&mut ui, "Zed's Zeta");
+            wait_for(&mut ui, "Download");
+            ui.shot("zeta-download");
+            let pulled = |seen: &Mutex<Vec<String>>| {
+                let seen = seen.lock().unwrap();
+                seen.iter().any(|p| p == "/api/pull")
+            };
+            assert!(!pulled(&seen), "fetched before it was asked for");
+            click(&mut ui, "Download");
+            if sha == right {
+                wait_for(&mut ui, "Delete");
+                ui.shot("zeta-ready");
+                assert!(ui.app().ai_complete.error.is_none());
+                click(&mut ui, "Delete");
+                wait_for(&mut ui, "Download");
+            } else {
+                // another file: deleted, and said so
+                let end = Instant::now() + Duration::from_secs(20);
+                while ui.app().ai_complete.error.is_none() {
+                    assert!(Instant::now() < end);
+                    ui.frame();
+                    std::thread::sleep(Duration::from_millis(10));
+                }
+                wait_for(&mut ui, "Download");
+                ui.shot("zeta-another-file");
+                assert!(seen.lock().unwrap().iter().any(|p| p == "/api/delete"));
+            }
+            assert!(pulled(&seen));
+        }
     });
 }

@@ -2366,7 +2366,7 @@ fn offer_box(app: &mut App, ctx: &egui::Context) {
         .open(&mut open)
         .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -40.0))
         .show(ctx, |ui| {
-            ui.set_width(status_popup::WIDTH);
+            ui.set_width(crate::narrow::width(ui.ctx(), status_popup::WIDTH));
             answer = offer_ui(ui, offer);
         });
     if !open {
@@ -2394,7 +2394,7 @@ fn question_box(app: &mut App, ctx: &egui::Context) {
         .open(&mut open)
         .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -40.0))
         .show(ctx, |ui| {
-            ui.set_max_width(420.0);
+            ui.set_max_width(crate::narrow::width(ui.ctx(), 420.0));
             ui.label(&q.text);
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
@@ -2587,7 +2587,10 @@ fn rename_box(app: &mut App, ctx: &egui::Context) {
         .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 80.0))
         .show(ctx, |ui| {
             ui.label("New name:");
-            let r = ui.add(egui::TextEdit::singleline(&mut b.name).desired_width(320.0));
+            let r = ui.add(
+                egui::TextEdit::singleline(&mut b.name)
+                    .desired_width(crate::narrow::field(ui.ctx(), 320.0)),
+            );
             if b.focus {
                 r.request_focus();
                 b.focus = false;

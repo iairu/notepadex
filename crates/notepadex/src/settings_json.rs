@@ -113,6 +113,11 @@ pub const KEYS: &[(&str, &str, &str)] = &[
         "Highlighting",
     ),
     (
+        "deceptive_characters",
+        "Mark invisible, reversed and look-alike characters",
+        "Highlighting",
+    ),
+    (
         "buffer_font_features",
         "OpenType features of the editor's font: { \"calt\": false, \"ss01\": true }",
         "Fonts",
@@ -136,6 +141,11 @@ pub const KEYS: &[(&str, &str, &str)] = &[
         "formatter",
         "\"auto\", \"language_server\", \"prettier\" or an external command",
         "",
+    ),
+    (
+        "terminal.shell",
+        "The shell that new terminals start, by its name in the list; \"ask\": choose each time",
+        "MISC.",
     ),
     (
         "terminal.shell_integration",
@@ -199,6 +209,7 @@ pub struct Overrides {
     pub ensure_final_newline_on_save: Option<bool>,
     pub use_autoclose: Option<bool>,
     pub syntax_errors: Option<bool>,
+    pub deceptive_characters: Option<bool>,
     pub line_numbers: Option<bool>,
     pub backspace_unindents: Option<bool>,
 }
@@ -220,6 +231,7 @@ impl Overrides {
             ensure_final_newline_on_save,
             use_autoclose,
             syntax_errors,
+            deceptive_characters,
             line_numbers,
             backspace_unindents
         );
@@ -231,10 +243,36 @@ impl Overrides {
     }
 }
 
+/// The shell that new terminals start: `"terminal.shell"`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub enum DefaultShell {
+    /// Nobody chose yet: the first terminal asks.
+    #[default]
+    Unset,
+    /// Each new terminal asks.
+    Ask,
+    /// By its name (crate::shells).
+    Named(String),
+}
+
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+impl DefaultShell {
+    /// As the file has it; `None`: not in it.
+    pub fn value(&self) -> Option<Value> {
+        match self {
+            DefaultShell::Unset => None,
+            DefaultShell::Ask => Some("ask".into()),
+            DefaultShell::Named(n) => Some(n.as_str().into()),
+        }
+    }
+}
+
 /// `"terminal"`: View > Terminal. Only the global file's counts.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub struct Terminal {
+    pub shell: DefaultShell,
     pub shell_integration: bool,
     pub restore: bool,
     pub keep_running: bool,
@@ -244,6 +282,7 @@ pub struct Terminal {
 impl Default for Terminal {
     fn default() -> Terminal {
         Terminal {
+            shell: DefaultShell::Unset,
             shell_integration: true,
             restore: true,
             keep_running: true,
@@ -277,6 +316,16 @@ fn parse_terminal(v: &Value) -> Result<Terminal, String> {
     match v.get("terminal") {
         None | Some(Value::Null) => {}
         Some(Value::Object(o)) => {
+            t.shell = match o.get("shell") {
+                None | Some(Value::Null) => DefaultShell::Unset,
+                Some(Value::String(s)) if s.trim().is_empty() || s == "system" => {
+                    DefaultShell::Unset
+                }
+                Some(Value::String(s)) if s.eq_ignore_ascii_case("ask") => DefaultShell::Ask,
+                Some(Value::String(s)) => DefaultShell::Named(s.trim().into()),
+                // (Zed's files hold other forms here, such as an object)
+                Some(_) => DefaultShell::Unset,
+            };
             for (key, to) in [
                 ("shell_integration", &mut t.shell_integration),
                 ("restore", &mut t.restore),
@@ -477,6 +526,7 @@ fn parse_level(v: &Value) -> Result<Overrides, String> {
     o.ensure_final_newline_on_save = bool_of("ensure_final_newline_on_save")?;
     o.use_autoclose = bool_of("use_autoclose")?;
     o.syntax_errors = bool_of("syntax_errors")?;
+    o.deceptive_characters = bool_of("deceptive_characters")?;
     o.backspace_unindents = bool_of("backspace_unindents")?;
     o.line_numbers = match v.get("gutter") {
         None | Some(Value::Null) => None,
@@ -799,7 +849,10 @@ fn read_project(root: Option<PathBuf>) -> Option<File> {
 pub fn terminal() -> Terminal {
     CACHE.with(|c| {
         let f = read(&mut c.borrow_mut(), &global_file());
-        f.as_ref().as_ref().map(|f| f.terminal).unwrap_or_default()
+        f.as_ref()
+            .as_ref()
+            .map(|f| f.terminal.clone())
+            .unwrap_or_default()
     })
 }
 
@@ -856,7 +909,7 @@ pub fn forget() {
 
 /// The names a `"languages"` block can give `language`: Zed's, the
 /// Language menu's and `langs.xml`'s.
-fn names_of(language: &Language, file: Option<&str>) -> [&'static str; 3] {
+pub fn names_of(language: &Language, file: Option<&str>) -> [&'static str; 3] {
     let zed = nex_syntax::grammars::for_npp_language(language, file)
         .map(|g| crate::formatters::zed_language(g.name))
         .unwrap_or("");
@@ -1073,6 +1126,7 @@ pub const TEMPLATE: &str = r#"// NotepadEX settings, in Zed's settings.json form
   // "ensure_final_newline_on_save": true,
   // "use_autoclose": true,
   // "syntax_errors": true,
+  // "deceptive_characters": true,
   // "gutter": { "line_numbers": true },
   // "buffer_font_features": { "calt": true, "ss01": false },
   // "buffer_font_fallbacks": ["Noto Sans Mono", "Noto Sans JP"],
@@ -1080,7 +1134,7 @@ pub const TEMPLATE: &str = r#"// NotepadEX settings, in Zed's settings.json form
   // "formatter": "auto",
   // "sleep_tabs_after": 10,         // minutes, 0: never
   // "tabs_memory_limit": 256,       // megabytes, 0: no limit
-  // "terminal": { "shell_integration": true, "restore": true, "warn_before_paste": true },
+  // "terminal": { "shell": "ask", "shell_integration": true, "restore": true, "warn_before_paste": true },
   // "tab_bar": { "vertical": true },
   // "dark_mode": { "mode": "system" },
   // "view": { "minimap": true, "word_wrap": false },

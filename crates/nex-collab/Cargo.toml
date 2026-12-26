@@ -22,12 +22,12 @@ snow = { version = "0.10", default-features = false, features = ["std", "use-cha
 web-time = "1"
 # Where a relay is.
 url = "2"
-
-[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # A shared folder: its files without those that .gitignore names, and the
 # search in them, in time that a hostile pattern cannot stretch.
 ignore = "0.4"
 regex = "1"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # The notes of a channel, changed by members who did not meet.
 nex-sync = { path = "../nex-sync" }
 similar = { version = "3", default-features = false, features = ["std", "text"] }

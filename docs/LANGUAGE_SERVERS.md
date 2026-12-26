@@ -68,7 +68,7 @@ Language servers that enabled zedex extensions declare are started too, by runni
 
 ### Memory
 
-A server that uses more than half of the computer's memory, together with everything it started, is stopped, and NotepadEX says so. It starts again by itself once. If the same happens within an hour, it stays stopped until "Language Server: Restart". When the computer is almost out of memory, the largest helper program is stopped.
+A server that uses more than half of the computer's memory, together with everything it started, is stopped, and NotepadEX says so. It starts again by itself once. If the same happens within an hour, it stays stopped until "Language Server: Restart". When the computer is almost out of memory, NotepadEX frees [what it can of its own](RECOVERY.md#when-memory-runs-out), and if that is not enough, the largest helper program is stopped.
 
 File > Helper Programs lists the language servers, agents and MCP servers with the memory and processor time they use, stops and restarts them, and changes the limit. The limit is kept in `helpers.json` in this computer's settings folder: `{ "memory_limit_gb": 4 }`, `"automatic"` or `false` for none. It does not apply to agents, whose builds may need more, except when memory runs out. A server on another computer, in a container or in WSL is not measured.
 
@@ -258,15 +258,42 @@ It does not know types and does not check expressions. A server for one of these
 
 ## The web app
 
-A browser cannot start programs, so the web app brings its servers along: web workers built from `crates/nex-lsp/web`, for JSON, CSS (with SCSS and Less), HTML, JavaScript and TypeScript, TOML and YAML. Each is fetched when a document of its language is first opened. The built-in engine is part of the app.
+A browser cannot start programs, so the web app brings its servers along: web workers built from `crates/nex-lsp/web`, listed in `WEB_WORKERS` (`crates/nex-lsp/src/servers.rs`). Each is fetched when a document of its language is first opened, and so is the WebAssembly of a parser. The built-in engine is part of the app.
 
 The servers see the folder opened as workspace, not only the open files. A worker cannot read files, so it asks the app for them (`crates/nex-lsp/src/web_project.rs` answers, `web/src/project.mjs` asks and keeps them) and hears when files change:
 
 - CSS and HTML share an index of names (`web/src/names.mjs`): custom properties, SCSS and Less variables, mixins, placeholders, animations, classes and ids. Go to Definition, references, hover and completion use it across files, and so does renaming, except for classes and ids. Imports, links and paths lead to the files.
 - JavaScript and TypeScript run on the TypeScript compiler's language service, one for each `tsconfig.json` or `jsconfig.json` in use. Types of packages come from `node_modules`, read as they are needed. Without `node_modules`, problems that only say a package is missing are not shown.
 - JSON, TOML and YAML also take schemas that are files of the folder (`"$schema": "./schema.json"`).
+- Python has basedpyright, in its build for browsers, and Ruff. Packages installed on the computer are not there, so an import that is not found is not reported.
+- Vue, Svelte and Astro turn a component into TypeScript (with `@vue/language-core`, `svelte2tsx` and `@astrojs/compiler`), and the TypeScript server reads that (`web/src/components.mjs`).
+- Shell, Prisma and Elm run the servers of the desktop program, which were written for Node.js: `web/src/node/` stands in for the parts of it that they use. ShellCheck, shfmt, `elm make` and elm-format are programs and not there. Elm's packages come from `raw.githubusercontent.com`.
+- XML is checked against its DTD or XML Schema by libxml2, when that is a file of the folder. Nothing is fetched from the web.
+- Markdown, GraphQL and Dockerfile use the language services of Visual Studio Code, GraphiQL and Docker.
+- PHP, Ruby, Lua and Go show mistakes in the syntax (`web/src/syntax.mjs`), and Go is formatted by gofmt.
+
+### Languages without their own server
+
+`nex-code` (`web/src/code.mjs`) serves the languages whose servers no browser can run. It reads the documents with a Tree-sitter grammar (`code-grammars.mjs`) or, for languages without one, with expressions (`code-words.mjs`), and offers definitions, references, hover, parameter hints, completion, the outline and project symbols. It goes by names and knows no types: two things of one name are both shown, and only names inside one function are renamed. It reports no mistakes, because the grammars lag behind the languages.
+
+Why these servers do not run in a browser:
+
+| Servers | Reason |
+| --- | --- |
+| clangd, rust-analyzer | They need threads with shared memory, a compiler's headers or the standard library's source, and have no published build for browsers. |
+| jdtls, Kotlin, Groovy, Metals | Java programs |
+| csharp-ls, FsAutoComplete, Bicep | .NET programs |
+| gopls, dart, sourcekit-lsp, zls, HLS, ocamllsp, elp, ElixirLS, Julia, R, Godot, PowerShell, MATLAB, Racket | They ask the language's own tools, which are programs. |
+| phpactor, ruby-lsp, solargraph, pylsp, PerlNavigator, Raku Navigator | They run in PHP, Ruby, Python, Perl or Raku. |
+| lua-language-server, nil, texlab, Gleam, terraform-ls, clojure-lsp, protols, vhdl_ls, Verible, asm-lsp, neocmakelsp, serve-d and other native programs | No published build for browsers |
+| tinymist | Its build for browsers is 32 MB and comes only inside an extension. |
+| Intelephense | Its license does not allow it to be passed on. |
+| ESLint, Tailwind CSS | Their settings are JavaScript files, which the page's security policy does not run. |
+| Biome | More than 27 MB, for what the other servers do already |
 
 Folders that searches leave out (`node_modules`, `dist`, `target`...) are not looked through, and files over 2 MB are skipped.
+
+Zed extensions bring servers for more languages, such as Intelephense for PHP, when the server is a package of npm that needs only Node.js. The extension's own code installs it, and it runs in the browser on a stand-in for Node.js ([crates/nex-ext-host/web](../crates/nex-ext-host/web/README.md)). Such a server takes the place of `nex-code`; where the web app has a server made for the language, that one stays in use. Servers that are programs for one system, such as those written in Rust or Go, need the desktop program: the web app says so in the Zed Extensions Manager, and its own servers serve the file.
 
 ## Checking the servers
 
