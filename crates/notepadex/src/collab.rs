@@ -749,9 +749,9 @@ fn open_doc(app: &mut App, id: DocId) {
     let text = shared.text();
     let mut doc = if shared.info.eol == "cr" {
         // held with LFs, as in the document it comes from
-        Document::from_bytes(text.replace('\n', "\r").as_bytes())
+        Document::from_text(&text.replace('\n', "\r"))
     } else {
-        Document::from_bytes(text.as_bytes())
+        Document::from_text(&text)
     };
     doc.encoding = nex_core::Encoding::Utf8;
     doc.eol = match shared.info.eol.as_str() {

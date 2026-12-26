@@ -246,7 +246,7 @@ pub fn of(doc: &Document) -> Option<&ExcelFile> {
 // ----- opening ----------------------------------------------------------
 
 fn document_of(file: ExcelFile, path: &Path) -> Document {
-    let mut doc = Document::from_bytes(file.text().as_bytes());
+    let mut doc = Document::from_text(&file.text());
     doc.encoding = nex_core::Encoding::Utf8;
     doc.eol = nex_core::Eol::Unix;
     doc.path = Some(path.to_path_buf());

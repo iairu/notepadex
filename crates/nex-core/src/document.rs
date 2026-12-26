@@ -635,6 +635,12 @@ impl Document {
         Document::from_decoded(decode(bytes))
     }
 
+    /// A document over text whose encoding is known, not detected: text can
+    /// look like the bytes of another one (with NULs, like UTF-16).
+    pub fn from_text(text: &str) -> Self {
+        Document::from_decoded((text.to_owned(), Encoding::Utf8))
+    }
+
     /// A document over file content in `charset` (EditorConfig's
     /// `charset`), or in the encoding detected when `None`.
     pub fn from_bytes_as(bytes: &[u8], charset: Option<Encoding>) -> Self {
@@ -3960,6 +3966,24 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn known_text_is_not_taken_for_bytes() {
+        for text in [
+            "\u{177}\u{ff}\x00w\x001\x000\x005\x003\x00 ",
+            "\u{feff}a\r\nb",
+            "a\rb",
+        ] {
+            let doc = Document::from_text(text);
+            assert_eq!((doc.text().as_str(), doc.encoding), (text, Encoding::Utf8));
+        }
+        assert_ne!(
+            Document::from_bytes(b"\x00w\x001\x000\x005\x003")
+                .text()
+                .len(),
+            10
+        );
     }
 
     #[test]

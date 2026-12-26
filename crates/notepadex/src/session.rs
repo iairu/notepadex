@@ -535,7 +535,7 @@ impl Files {
 fn doc_of(app: &App, t: &TabState, files: &mut Files) -> Option<Document> {
     let mut doc = match (&t.text, &t.name) {
         (Some(text), _) => {
-            let mut doc = Document::from_bytes(text.as_bytes());
+            let mut doc = Document::from_text(text);
             doc.encoding = encoding_from(&t.encoding);
             doc.path = t.name.as_ref().map(PathBuf::from);
             crate::repl::restored(&mut doc);

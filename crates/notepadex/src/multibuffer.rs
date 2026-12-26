@@ -253,7 +253,7 @@ pub struct Conflict {
 
 /// The lines of a text, without their line endings (`\r\n`, `\n` or `\r`).
 pub fn split_lines(text: &str) -> Vec<String> {
-    let doc = Document::from_bytes(text.as_bytes());
+    let doc = Document::from_text(text);
     (0..doc.len_lines()).map(|i| doc.line_text(i)).collect()
 }
 
