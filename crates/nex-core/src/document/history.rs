@@ -156,6 +156,9 @@ pub(super) struct Settled {
     pub(super) epoch: u32,
     /// The buffer of the epoch before, as it was at its end.
     pub(super) before: Option<BufferSnapshot>,
+    /// The revision of the text the buffer began with, unless text was put
+    /// after it then ([`note_append`](Self::note_append)).
+    pub(super) began: Option<u64>,
     /// Others edited the text in this epoch.
     remote: bool,
     /// The [`LineMark`]s given out, which move to a new buffer too.
@@ -248,6 +251,7 @@ impl Settled {
     pub(super) fn note_append(&mut self) {
         self.forget_redo();
         self.before = None;
+        self.began = None;
         self.epoch += 1;
     }
 
@@ -488,6 +492,7 @@ impl Document {
         let (_, at) = self.settled.limits();
         let small = self.settled.weight <= at.saturating_mul(8);
         self.settled.before = small.then_some(now);
+        self.settled.began = Some(self.revision);
         self.settled.epoch += 1;
         lock(&self.since).clear();
         self.settled.weight = 0;
