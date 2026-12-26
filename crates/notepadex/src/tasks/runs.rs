@@ -38,6 +38,11 @@ pub struct Runs {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl Runs {
+    /// The number of the run begun last.
+    pub fn last_id(&self) -> u64 {
+        self.last_id
+    }
+
     pub fn busy(&self) -> bool {
         !self.runs.is_empty()
     }
@@ -98,6 +103,17 @@ pub fn plan(task: &Resolved, others: &[Resolved], one_at_a_time: bool) -> Result
     };
     plan.add(task, &[])?;
     Ok(plan.jobs)
+}
+
+/// The jobs of `steps`, one after the other.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn in_a_row(steps: Vec<Resolved>) -> Vec<Job> {
+    let job = |(i, task): (usize, Resolved)| Job {
+        task,
+        needs: i.checked_sub(1).into_iter().collect(),
+        state: State::Waiting,
+    };
+    steps.into_iter().enumerate().map(job).collect()
 }
 
 /// What is to be done with a job that waits.
@@ -254,6 +270,11 @@ pub fn advance(app: &mut App, ctx: &egui::Context, ended: Vec<Ended>) {
             }
         }
         step(app, ctx, run);
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    for r in runs.iter().filter(|r| over(r)) {
+        let ok = r.jobs.iter().all(|j| j.state == State::Done);
+        crate::python_packages::ended(app, ctx, r.id, ok);
     }
     runs.retain(|r| !over(r));
     // (nothing starts a run meanwhile, but none is to be lost)

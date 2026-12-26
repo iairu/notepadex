@@ -56,6 +56,13 @@ pub fn of_output(o: &Output) -> Vec<Block> {
     if let Some(html) = o.text_of("text/html") {
         return of_html(html);
     }
+    // all that Plotly tells of a figure in some environments (no nbformat)
+    if let Some(figure) = o.json_of("application/vnd.plotly.v1+json") {
+        return vec![Block {
+            kind: Kind::Page(plotly_page(figure)),
+            height: 26.0,
+        }];
+    }
     if let Some(m) = o.text_of("text/markdown").filter(|m| !m.trim().is_empty()) {
         return vec![markdown(m.to_string())];
     }
@@ -63,6 +70,21 @@ pub fn of_output(o: &Output) -> Vec<Block> {
         return vec![markdown(formula(tex))];
     }
     Vec::new()
+}
+
+/// A page that draws a Plotly figure, as Plotly's own pages do: with its
+/// library from its site, in exactly this version.
+fn plotly_page(figure: &Value) -> String {
+    // nothing in the figure ends the script
+    let figure = figure.to_string().replace('<', "\\u003c");
+    format!(
+        r#"<script src="https://cdn.plot.ly/plotly-4.4.0.min.js" integrity="sha256-SykJdFShghKpPIB5RvR1cUu8GMVMraiuBiWJFWMwAT8=" crossorigin="anonymous"></script>
+<div id="figure" style="height:95vh"></div>
+<script>
+const figure = {figure};
+Plotly.newPlot("figure", figure.data, figure.layout, Object.assign({{responsive: true}}, figure.config));
+</script>"#
+    )
 }
 
 /// LaTeX as Jupyter has it (`$\displaystyle x$`) as a block of Markdown.

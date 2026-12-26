@@ -345,7 +345,9 @@ fn parse(text: &str) -> Vec<(String, Value)> {
     let Ok(mut v) = serde_json::from_str::<Value>(text) else {
         return Vec::new();
     };
-    let Some(list) = v["workspaces"].as_array_mut() else {
+    // (indexing with a name panics when the file is not an object)
+    let list = v.get_mut("workspaces").and_then(Value::as_array_mut);
+    let Some(list) = list else {
         return Vec::new();
     };
     std::mem::take(list)

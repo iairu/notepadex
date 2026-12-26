@@ -59,9 +59,11 @@ pub const CMD_REPL_SHUTDOWN: i32 = 916_105;
 pub const CMD_REPL_KERNEL: i32 = 916_106;
 pub const CMD_REPL_PICTURES: i32 = 916_107;
 pub const CMD_REPL_EXPAND: i32 = 916_108;
+/// Makes a Python environment for the document, or adds packages to one.
+pub const CMD_REPL_PACKAGES: i32 = 916_109;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_REPL_RUN..=CMD_REPL_EXPAND).contains(&id)
+    (CMD_REPL_RUN..=CMD_REPL_PACKAGES).contains(&id)
 }
 
 /// Run menu: title and command; 0 is a separator.
@@ -76,6 +78,8 @@ pub const MENU: &[(&str, i32)] = &[
     ("Interrupt Kernel", CMD_REPL_INTERRUPT),
     ("Restart Kernel", CMD_REPL_RESTART),
     ("Shut Down Kernel", CMD_REPL_SHUTDOWN),
+    ("", 0),
+    ("Python Packages…", CMD_REPL_PACKAGES),
 ];
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -361,6 +365,7 @@ pub struct Store {
     widgets: Widgets,
     /// What the widgets with pictures and text in them show.
     drawn: HashMap<String, widgets::Drawn>,
+    seen: crate::textures::Seen,
 }
 
 impl Store {
@@ -995,7 +1000,12 @@ fn load_pictures(app: &App, ctx: &egui::Context) {
         let on_screen = shown.iter().filter(|(_, s, _)| Arc::ptr_eq(s, &store));
         let lines: Vec<(usize, usize)> = on_screen.clone().map(|(_, _, l)| *l).collect();
         let doc = &app.tabs[on_screen.map(|(di, ..)| *di).next().unwrap_or(i)].doc;
-        for run in &mut lock(&store).runs {
+        let mut store = lock(&store);
+        if store.seen.lost() {
+            store.drawn.clear();
+            store.runs.iter_mut().for_each(Run::unload);
+        }
+        for run in &mut store.runs {
             let near = !lines.is_empty() && {
                 let line = doc.line_of_mark(&run.mark);
                 lines
@@ -1216,6 +1226,26 @@ pub fn environment_changed(app: &mut App, tabs: &[usize]) {
     desktop::environment_changed(app, tabs)
 }
 
+/// The kernel tab `di` runs is NotepadEX's own REPL.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn runs_builtin(app: &App, di: usize) -> bool {
+    let session = app.repl.native.sessions.get(&app.tabs[di].id);
+    session.is_some_and(|s| s.is_builtin())
+}
+
+/// The kernel picked for tab `id` in Select Kernel….
+#[cfg(not(target_arch = "wasm32"))]
+pub fn chosen_kernel(app: &App, id: u64) -> Option<&nex_kernel::kernelspec::KernelSpec> {
+    app.repl.native.chosen.get(&id)
+}
+
+/// The name of the kernel a notebook asks for; None: tab `di` is no notebook.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn notebook_kernel(app: &App, di: usize) -> Option<Option<String>> {
+    let nb = notebook_of(&app.tabs[di].doc)?;
+    Some(nb.notebook.kernel_name().map(String::from))
+}
+
 /// Open Pictures of Cell: the pictures under the caret's cell, in the
 /// image viewer.
 fn open_pictures(app: &mut App, di: usize) {
@@ -1368,6 +1398,12 @@ mod desktop {
         limits: Option<(nex_fence::Limits, Option<Server>)>,
     }
 
+    impl Session {
+        pub fn is_builtin(&self) -> bool {
+            self.kernel.spec.is_builtin()
+        }
+    }
+
     /// Whether what started with `limits` cannot open the user's other files,
     /// as far as it is known.
     fn restricted(limits: &Option<(nex_fence::Limits, Option<Server>)>) -> bool {
@@ -1473,7 +1509,7 @@ mod desktop {
         found.ok_or_else(|| {
             let lang = if language.is_empty() { "this document" } else { language.as_str() };
             format!(
-                "No kernel runs {lang}.\n\nInstall a Jupyter kernel for it (Python: pip install ipykernel; Julia: IJulia; R: IRkernel; Rust: evcxr_jupyter) or put python or node on the PATH, then pick it in Run > Select Kernel…."
+                "No kernel runs {lang}.\n\nInstall a Jupyter kernel for it (Python: Run > Python Packages…; Julia: IJulia; R: IRkernel; Rust: evcxr_jupyter) or put python or node on the PATH, then pick it in Run > Select Kernel…."
             )
         })
     }
@@ -1608,7 +1644,7 @@ mod desktop {
             app.notify(
                 ctx,
                 format!(
-                    "{}: for plots, tables and widgets, run pip install ipykernel in this environment",
+                    "{}: for widgets, install ipykernel with Run > Python Packages…",
                     kernel.spec.display_name
                 ),
             );
@@ -1756,6 +1792,7 @@ mod desktop {
                     app.notify(ctx, "Kernel shut down");
                 }
             }
+            CMD_REPL_PACKAGES => crate::python_packages::open(app, ctx, di),
             CMD_REPL_KERNEL => {
                 // look again: a kernel may have been installed since
                 app.repl.native.specs = None;
@@ -1999,6 +2036,28 @@ mod tests {
         let mut d = Document::from_bytes(text.as_bytes());
         d.set_caret(caret, false);
         d
+    }
+
+    #[test]
+    fn a_plotly_figure_without_html_is_a_page() {
+        let output = Output::from_json(&serde_json::json!({
+            "output_type": "display_data",
+            "data": {"application/vnd.plotly.v1+json": {
+                "data": [{"y": [1, 3], "name": "</script><script>alert(1)"}],
+                "layout": {},
+            }},
+        }));
+        let made = blocks::of_output(&output.unwrap());
+        let [blocks::Block {
+            kind: blocks::Kind::Page(page),
+            ..
+        }] = &made[..]
+        else {
+            panic!("one page");
+        };
+        // nothing in the figure is a tag of the page
+        assert!(page.contains(r"\u003c/script>\u003cscript>alert(1)"));
+        assert_eq!(page.matches("</script>").count(), 2);
     }
 
     #[test]

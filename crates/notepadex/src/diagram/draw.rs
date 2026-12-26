@@ -85,6 +85,7 @@ enum Picture {
 pub struct Cache {
     drawn: HashMap<Id, Drawn>,
     pictures: HashMap<usize, (Arc<Vec<u8>>, Picture)>,
+    seen: crate::textures::Seen,
     /// A text laid out in each frame: when it is another one, egui has
     /// thrown its letters away, and ours with them.
     probe: Option<Arc<egui::Galley>>,
@@ -124,6 +125,10 @@ impl Cache {
         });
         let same = self.probe.as_ref().is_some_and(|p| Arc::ptr_eq(p, &probe));
         self.probe = Some(probe);
+        if self.seen.lost() {
+            self.pictures.clear();
+            self.drawn.clear();
+        }
         if !same || self.tint != Some(look.tint) || self.ready != ready || self.scale != scale {
             self.drawn.clear();
             (self.tint, self.ready, self.scale) = (Some(look.tint), ready, scale);

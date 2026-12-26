@@ -11,6 +11,7 @@
 //! agents adds others by their command line.
 
 use super::checkpoints::Checkpoint;
+use super::models::Models;
 use super::rpc::{Incoming, Peer, Who};
 use super::unsafe_options::{self, Risk};
 use super::{Agent, Call, CallState, Entry, Thread};
@@ -87,7 +88,7 @@ pub fn presets() -> Vec<AgentSpec> {
             id: s("claude-code"),
             name: s("Claude Code"),
             command: s("npx"),
-            args: vec![s("-y"), s("@zed-industries/claude-agent-acp")],
+            args: vec![s("-y"), s("@agentclientprotocol/claude-agent-acp")],
             env: Vec::new(),
             saved: Vec::new(),
         },
@@ -152,6 +153,30 @@ enum Pending {
     LoadSession(u64),
     Prompt(u64),
     Authenticate(u64),
+    /// Opening a session before there is a message for it.
+    SpareSession(Place),
+    /// Having a thread's session ask before it changes something.
+    AskFirst(u64),
+    /// Having a thread's session use a model.
+    SetModel(u64, String),
+    /// The same for the spare session.
+    SetSpareModel(String),
+}
+
+/// Where a session works, and the MCP servers it has.
+#[derive(Debug, Clone, PartialEq)]
+struct Place {
+    dir: PathBuf,
+    servers: Vec<Value>,
+}
+
+/// A session opened when its agent was picked: it shows that the agent
+/// works, and says its models. The next new thread takes it.
+struct Spare {
+    session: String,
+    place: Place,
+    models: Option<Models>,
+    ask_first: Option<Value>,
 }
 
 /// A running agent program.
@@ -166,6 +191,9 @@ pub struct Connection {
     /// It can open earlier sessions again (`loadSession`).
     loads: bool,
     pending: HashMap<u64, Pending>,
+    spare: Option<Spare>,
+    /// The models it said last, in any session.
+    models: Option<Models>,
 }
 
 /// The running agents.
@@ -225,6 +253,8 @@ impl Connection {
             auth_methods: Vec::new(),
             loads: false,
             pending: HashMap::new(),
+            spare: None,
+            models: None,
         };
         let who = Who {
             kind: Kind::Agent,
@@ -263,6 +293,12 @@ impl Connection {
             }
         }
         c
+    }
+
+    /// A spare session is being opened there.
+    fn opening(&self, place: &Place) -> bool {
+        let is = |p: &Pending| matches!(p, Pending::SpareSession(at) if at == place);
+        self.pending.values().any(is)
     }
 
     fn request(&mut self, method: &str, params: Value, purpose: Pending) {
@@ -400,22 +436,273 @@ pub fn send(app: &mut App, ctx: &egui::Context, text: String) {
     // else: once initialized
 }
 
+/// The MCP servers for a session.
+fn servers(a: &Agent) -> Vec<Value> {
+    let servers = a.settings.servers.iter();
+    servers.filter(|s| s.enabled).map(|s| s.to_acp()).collect()
+}
+
+/// The agent was picked: starts it, unless it runs, and opens a session,
+/// which tells whether it can be used and which models it has.
+pub(super) fn look(app: &mut App, ctx: &egui::Context) {
+    let id = app.agent.settings.external.clone();
+    let dir = cwd(app, &id);
+    let a = &app.agent;
+    let Some(spec) = find(&a.settings.agents, &id) else {
+        let why = format!("The agent {id} is not set up any more.");
+        app.agent.checked(&id, Err(why));
+        return;
+    };
+    let needs = needs(app, &spec, &dir);
+    let a = &mut app.agent;
+    if let Err(why) = follow_project(a, &id, &needs) {
+        return a.checked(&id, Err(why));
+    }
+    let conn = a.connections.ensure(&spec, ctx, &dir, needs);
+    match conn.state.clone() {
+        ConnState::Failed(why) => a.checked(&id, Err(why)),
+        ConnState::Ready => open_spare(a, &id, &dir),
+        ConnState::Starting => {} // once initialized
+    }
+}
+
+/// Opens a session of agent `id` for the next new thread, unless there is
+/// one.
+fn open_spare(a: &mut Agent, id: &str, dir: &Path) {
+    let place = Place {
+        dir: dir.to_path_buf(),
+        servers: servers(a),
+    };
+    let Some(conn) = a.connections.get_mut(id) else {
+        return;
+    };
+    if conn.spare.as_ref().is_some_and(|s| s.place == place) {
+        return a.checked(id, Ok(()));
+    }
+    if !conn.opening(&place) {
+        let cwd = super::wsl::for_agent(Some(&conn.spec), &place.dir);
+        conn.request(
+            "session/new",
+            json!({ "cwd": cwd, "mcpServers": place.servers }),
+            Pending::SpareSession(place),
+        );
+    }
+}
+
+/// The spare session is open, or could not be.
+fn spare_opened(a: &mut Agent, id: &str, place: Place, r: Result<Value, super::rpc::RpcError>) {
+    let saved = a.settings.agent_models.get(id).cloned();
+    let Some(conn) = a.connections.get_mut(id) else {
+        return;
+    };
+    let name = conn.spec.name.clone();
+    let v = match r {
+        Ok(v) => v,
+        Err(e) => {
+            let why = if needs_sign_in(e.code, &e.message) {
+                format!("{name} asks you to sign in. Send it a message to see how.")
+            } else {
+                e.message
+            };
+            return a.checked(id, Err(why));
+        }
+    };
+    let Some(session) = v["sessionId"].as_str().map(str::to_string) else {
+        return a.checked(id, Err(format!("{name} opened no session.")));
+    };
+    let models = Models::read(&v);
+    conn.models = models.clone().or(conn.models.take());
+    let mut gone = None;
+    if let (Some(m), Some(want)) = (&models, saved) {
+        if !m.has(&want) {
+            gone = Some(no_longer(&name, &want, m));
+        } else if m.current != want {
+            let (method, params) = m.request(&session, &want);
+            conn.request(method, params, Pending::SetSpareModel(want));
+        }
+    }
+    conn.spare = Some(Spare {
+        session,
+        place,
+        models,
+        ask_first: asks_first(id, &v),
+    });
+    if gone.is_some() {
+        a.settings.agent_models.remove(id);
+        a.save_settings();
+    }
+    a.checked(id, gone.map_or(Ok(()), Err));
+}
+
+fn no_longer(name: &str, model: &str, m: &Models) -> String {
+    format!(
+        "{name} no longer offers the model {model}. Choose another one, or send a message to use {}.",
+        m.name(&m.current)
+    )
+}
+
+/// The agents that run but have no thread end, except the one picked.
+pub(super) fn end_unused(a: &mut Agent) {
+    let used: Vec<String> = std::iter::once(&a.thread)
+        .chain(&a.history)
+        .filter(|t| t.session.is_some() || t.busy())
+        .filter_map(|t| t.external.clone())
+        .chain([a.settings.external.clone()])
+        .collect();
+    a.connections.list.retain(|c| used.contains(&c.spec.id));
+}
+
+impl Agent {
+    /// The models of external agent `id`, once it said them: those of the
+    /// thread's session, else the last it said.
+    pub(super) fn agent_models(&self, id: &str) -> Option<&Models> {
+        let own = self.thread.external.as_deref() == Some(id);
+        let own = own.then_some(self.thread.models.as_ref()).flatten();
+        own.or_else(|| self.connections.get(id)?.models.as_ref())
+    }
+
+    /// The model picked for external agent `id`: the thread's, else the
+    /// one for new threads.
+    pub(super) fn agent_model(&self, id: &str) -> Option<String> {
+        if self.thread.external.as_deref() == Some(id) {
+            let session = self.thread.models.as_ref().map(|m| &m.current);
+            if let Some(m) = self.thread.agent_model.as_ref().or(session) {
+                return Some(m.clone());
+            }
+        }
+        self.settings.agent_models.get(id).cloned()
+    }
+}
+
+/// Has the agent picked use one of its models: in the thread shown, and
+/// in new ones.
+pub(super) fn pick_model(app: &mut App, ctx: &egui::Context, model: String) {
+    let a = &mut app.agent;
+    let id = a.settings.external.clone();
+    a.settings.agent_models.insert(id.clone(), model.clone());
+    a.save_settings();
+    if a.thread.external.as_deref() == Some(&id) {
+        a.thread.agent_model = Some(model);
+        let serial = a.thread.serial;
+        if a.thread.session.is_some() {
+            use_model(a, serial);
+        }
+        return;
+    }
+    let Some(conn) = a.connections.get_mut(&id) else {
+        return super::check::start(app, ctx);
+    };
+    let Some(s) = &conn.spare else {
+        return super::check::start(app, ctx);
+    };
+    a.check = None;
+    if let Some(m) = s.models.as_ref().filter(|m| m.current != model) {
+        let (method, params) = m.request(&s.session, &model);
+        conn.request(method, params, Pending::SetSpareModel(model));
+    }
+}
+
+/// The request that has a new session of Claude Code ask for permission,
+/// when it would decide by itself what needs one ("auto").
+fn asks_first(id: &str, v: &Value) -> Option<Value> {
+    let mut options = v["configOptions"].as_array()?.iter();
+    let mode = options.find(|o| o["category"] == "mode")?;
+    let mut modes = mode["options"].as_array()?.iter();
+    let decides = id == "claude-code" && mode["currentValue"] == "auto";
+    (decides && modes.any(|m| m["value"] == "default"))
+        .then(|| json!({ "sessionId": v["sessionId"], "configId": mode["id"], "value": "default" }))
+}
+
+/// Has the thread's session ask before it changes something, and use the
+/// model picked. True when it does already: a message can be sent.
+fn use_model(a: &mut Agent, serial: u64) -> bool {
+    let saved = &a.settings.agent_models;
+    let threads = std::iter::once(&mut a.thread).chain(a.history.iter_mut());
+    let Some(t) = threads.into_iter().find(|t| t.serial == serial) else {
+        return false;
+    };
+    if t.setting_model {
+        return false;
+    }
+    let (Some(id), Some(session)) = (&t.external, &t.session) else {
+        return false;
+    };
+    if let Some(mut params) = t.ask_first.clone() {
+        params["sessionId"] = json!(session);
+        let Some(conn) = a.connections.get_mut(id) else {
+            return false;
+        };
+        t.setting_model = true;
+        conn.request(
+            "session/set_config_option",
+            params,
+            Pending::AskFirst(serial),
+        );
+        return false;
+    }
+    let want = t.agent_model.clone().or_else(|| saved.get(id).cloned());
+    let (Some(m), Some(want)) = (&t.models, want) else {
+        return true;
+    };
+    if m.current == want {
+        t.agent_model = Some(want);
+        return true;
+    }
+    let Some(conn) = a.connections.get_mut(id) else {
+        return false;
+    };
+    if !m.has(&want) {
+        let why = no_longer(&conn.spec.name, &want, m);
+        model_refused(a, serial, &want, why);
+        return false;
+    }
+    let (method, params) = m.request(session, &want);
+    t.setting_model = true;
+    conn.request(method, params, Pending::SetModel(serial, want));
+    false
+}
+
+/// The thread's agent does not use `model`: says why, and forgets that it
+/// was picked. A message that waited for it is not sent to another model.
+fn model_refused(a: &mut Agent, serial: u64, model: &str, why: String) {
+    let Some(t) = a.thread_by_serial(serial) else {
+        return;
+    };
+    not_sent(t);
+    t.entries.push(Entry::Error(why));
+    if t.agent_model.as_deref() == Some(model) || t.agent_model.is_none() {
+        t.agent_model = t.models.as_ref().map(|m| m.current.clone());
+    }
+    let id = t.external.clone().unwrap_or_default();
+    forget_model(a, &id, model);
+}
+
+/// The message that waits is not sent.
+fn not_sent(t: &mut Thread) {
+    if t.queued.take().is_some() {
+        t.acp_busy = false;
+        t.document_given = None;
+    }
+}
+
+fn forget_model(a: &mut Agent, id: &str, model: &str) {
+    if a.settings.agent_models.get(id).is_some_and(|m| m == model) {
+        a.settings.agent_models.remove(id);
+        a.save_settings();
+    }
+}
+
 /// Opens the thread's session, or sends its queued message. `dir` is the
 /// project's folder.
 fn advance(a: &mut Agent, serial: u64, dir: &Path) {
-    let servers: Vec<Value> = a
-        .settings
-        .servers
-        .iter()
-        .filter(|s| s.enabled)
-        .map(|s| s.to_acp())
-        .collect();
+    let servers = servers(a);
     let Some(t) = a.thread_by_serial(serial) else {
         return;
     };
     let Some(id) = t.external.clone() else {
         return;
     };
+    let project = dir;
     let dir = &super::copies::mapped(&t.trees, dir);
     let session = t.session.clone();
     let Some(text) = t.queued.clone() else {
@@ -424,16 +711,38 @@ fn advance(a: &mut Agent, serial: u64, dir: &Path) {
     if session.is_some() && t.creating {
         return;
     }
+    if session.is_some() && !use_model(a, serial) {
+        return; // once it does
+    }
+    let threads = std::iter::once(&mut a.thread).chain(a.history.iter_mut());
+    let Some(t) = threads.into_iter().find(|t| t.serial == serial) else {
+        return;
+    };
+    let Some(conn) = a.connections.get_mut(&id) else {
+        return;
+    };
     let earlier = (t.resume.clone(), t.folder.clone());
-    let creating = session.is_none();
-    if creating {
+    if session.is_none() && earlier.0.is_none() {
+        let place = Place {
+            dir: dir.to_path_buf(),
+            servers: servers.clone(),
+        };
+        if conn.opening(&place) {
+            return; // once it is open
+        }
+        if let Some(s) = conn.spare.take_if(|s| s.place == place) {
+            t.session = Some(s.session);
+            t.models = s.models;
+            t.ask_first = s.ask_first;
+            t.folder = Some(dir.to_string_lossy().into_owned());
+            return advance(a, serial, project);
+        }
+    }
+    if session.is_none() {
         t.creating = true;
     } else {
         t.queued = None;
     }
-    let Some(conn) = a.connections.get_mut(&id) else {
-        return;
-    };
     let named = |dir: &Path| super::wsl::for_agent(Some(&conn.spec), dir);
     let (cwd, before) = (
         named(dir),
@@ -481,7 +790,7 @@ pub fn cancel(app: &mut App) {
             c.state = CallState::Failed("Cancelled".into());
         }
     }
-    a.thread.queued = None;
+    let unsent = a.thread.queued.take().is_some();
     if let Some(conn) = a.connections.get_mut(&id) {
         if let Some(p) = conn.peer.as_ref() {
             for rid in answers {
@@ -493,7 +802,7 @@ pub fn cancel(app: &mut App) {
         }
     }
     // the agent answers the prompt with "cancelled"; until then it is busy
-    if a.thread.session.is_none() {
+    if a.thread.session.is_none() || unsent {
         a.thread.acp_busy = false;
     }
 }
@@ -658,17 +967,97 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                     conn.state = ConnState::Ready;
                     conn.auth_methods = r["authMethods"].as_array().cloned().unwrap_or_default();
                     conn.loads = r["agentCapabilities"]["loadSession"].as_bool() == Some(true);
-                    let waiting: Vec<u64> = std::iter::once(&app.agent.thread)
-                        .chain(&app.agent.history)
-                        .filter(|t| t.external.as_deref() == Some(id) && t.queued.is_some())
-                        .map(|t| t.serial)
-                        .collect();
+                    let waiting = unsent(&app.agent, id);
+                    if app.agent.checking(id) {
+                        open_spare(&mut app.agent, id, dir);
+                    }
                     for s in waiting {
                         advance(&mut app.agent, s, dir);
                     }
                 }
+                (Pending::SpareSession(place), r) => {
+                    spare_opened(&mut app.agent, id, place, r);
+                    // the threads that waited for it take it, or open one
+                    for s in unsent(&app.agent, id) {
+                        advance(&mut app.agent, s, dir);
+                    }
+                }
+                (Pending::SetSpareModel(model), Ok(v)) => {
+                    if let Some(m) = conn.spare.as_mut().and_then(|s| s.models.as_mut()) {
+                        m.answered(&v, &model);
+                        conn.models = Some(m.clone());
+                    }
+                }
+                (Pending::SetSpareModel(model), Err(e)) => {
+                    let shown = conn
+                        .models
+                        .as_ref()
+                        .map_or(model.clone(), |m| m.name(&model));
+                    let a = &mut app.agent;
+                    forget_model(a, id, &model);
+                    if a.settings.external == id {
+                        a.say_trouble(cannot_use(&name, &shown, &e.message));
+                    }
+                }
+                (Pending::AskFirst(serial), r) => {
+                    let a = &mut app.agent;
+                    let Some(t) = a.thread_by_serial(serial) else {
+                        return;
+                    };
+                    t.setting_model = false;
+                    // (the answer says the mode again)
+                    let failed = match &r {
+                        Ok(v) if asks_first(id, v).is_some() => Some("it kept its mode"),
+                        Ok(_) => None,
+                        Err(e) => Some(e.message.as_str()),
+                    };
+                    if let Some(why) = failed {
+                        // nothing is sent to an agent that would not ask
+                        not_sent(t);
+                        t.entries.push(Entry::Error(format!(
+                            "{name} could not be told to ask before it changes something: {why}"
+                        )));
+                        return;
+                    }
+                    t.ask_first = None;
+                    if t.queued.is_some() {
+                        advance(a, serial, dir);
+                    } else {
+                        use_model(a, serial);
+                    }
+                }
+                (Pending::SetModel(serial, model), r) => {
+                    let a = &mut app.agent;
+                    let Some(t) = a.thread_by_serial(serial) else {
+                        return;
+                    };
+                    t.setting_model = false;
+                    match r {
+                        Ok(v) => {
+                            if let Some(m) = &mut t.models {
+                                m.answered(&v, &model);
+                                // (it may name the model in another way)
+                                if t.agent_model.as_ref().is_none_or(|x| *x == model) {
+                                    t.agent_model = Some(m.current.clone());
+                                }
+                            }
+                            // another one may have been picked meanwhile
+                            if t.queued.is_some() {
+                                advance(a, serial, dir);
+                            } else {
+                                use_model(a, serial);
+                            }
+                        }
+                        Err(e) => {
+                            let shown = t.models.as_ref().map_or(model.clone(), |m| m.name(&model));
+                            let why = cannot_use(&name, &shown, &e.message);
+                            model_refused(a, serial, &model, why);
+                        }
+                    }
+                }
                 (Pending::Initialize, Err(e)) => {
                     conn.state = ConnState::Failed(e.message.clone());
+                    app.agent.checked(id, Err(e.message.clone()));
                     fail_threads(&mut app.agent, id, &format!("{name}: {}", e.message));
                 }
                 (Pending::LoadSession(serial), r) => {
@@ -677,7 +1066,11 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                     };
                     t.creating = false;
                     match r {
-                        Ok(_) => t.session = t.resume.take(),
+                        Ok(v) => {
+                            t.session = t.resume.take();
+                            t.models = Models::read(&v);
+                            t.ask_first = asks_first(id, &v);
+                        }
                         Err(e) if needs_sign_in(e.code, &e.message) => {
                             t.acp_busy = false;
                             t.queued = None;
@@ -700,6 +1093,8 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                     match r {
                         Ok(v) => {
                             t.session = v["sessionId"].as_str().map(str::to_string);
+                            t.models = Models::read(&v);
+                            t.ask_first = asks_first(id, &v);
                             if t.session.is_some() {
                                 let folder = super::copies::mapped(&t.trees, dir);
                                 t.folder = Some(folder.to_string_lossy().into_owned());
@@ -858,6 +1253,13 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                 let sid = params["sessionId"].as_str().unwrap_or_default().to_string();
                 if let Some(t) = app.agent.thread_by_session(&sid) {
                     update(t, &params["update"]);
+                } else if let Some(conn) = app.agent.connections.get_mut(id) {
+                    let spare = conn.spare.as_mut().filter(|s| s.session == sid);
+                    let new = Models::read(&params["update"]);
+                    if let (Some(s), Some(new)) = (spare, new) {
+                        conn.models = Some(new.clone());
+                        s.models = Some(new);
+                    }
                 }
             }
         }
@@ -873,6 +1275,8 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                 conn.state = ConnState::Failed(why.clone());
                 conn.peer = None;
                 conn.pending.clear();
+                conn.spare = None;
+                app.agent.checked(id, Err(hint_short(&why)));
                 fail_threads(
                     &mut app.agent,
                     id,
@@ -882,6 +1286,19 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
             let _ = ctx;
         }
     }
+}
+
+/// The threads of agent `id` with a message that waits.
+fn unsent(a: &Agent, id: &str) -> Vec<u64> {
+    std::iter::once(&a.thread)
+        .chain(&a.history)
+        .filter(|t| t.external.as_deref() == Some(id) && t.queued.is_some())
+        .map(|t| t.serial)
+        .collect()
+}
+
+fn cannot_use(name: &str, model: &str, why: &str) -> String {
+    format!("{name} cannot use the model {model}: {why}")
 }
 
 fn forgot(name: &str) -> String {
@@ -917,6 +1334,9 @@ fn fail_threads(a: &mut Agent, id: &str, message: &str) {
         // opened again with the next message, if the agent can
         t.resume = t.session.take().or(t.resume.take());
         t.creating = false;
+        t.models = None;
+        t.setting_model = false;
+        t.ask_first = None;
         for c in &mut t.calls {
             c.permission = None;
             if matches!(c.state, CallState::Waiting | CallState::Running) {
@@ -1193,6 +1613,11 @@ fn update(t: &mut Thread, u: &Value) {
                 })
                 .collect();
         }
+        "config_option_update" => {
+            if let Some(new) = Models::read(u) {
+                t.models_changed(new);
+            }
+        }
         "usage_update" => {
             t.tokens = u["used"].as_u64().unwrap_or(t.tokens);
             t.context_size = u["size"].as_u64().unwrap_or(t.context_size);
@@ -1213,6 +1638,24 @@ mod tests {
             "Internal error: Authentication error · This may be a temporary network issue"
         ));
         assert!(!needs_sign_in(-32603, "Internal error: rate limited"));
+    }
+
+    #[test]
+    fn claude_code_is_told_to_ask() {
+        let session = |mode: &str| {
+            json!({ "sessionId": "s", "configOptions": [{
+                "id": "mode", "category": "mode", "type": "select", "currentValue": mode,
+                "options": [{ "value": "default" }, { "value": "acceptEdits" }, { "value": "auto" }],
+            }] })
+        };
+        assert_eq!(
+            asks_first("claude-code", &session("auto")),
+            Some(json!({ "sessionId": "s", "configId": "mode", "value": "default" }))
+        );
+        // (a mode of the user's own stays)
+        assert_eq!(asks_first("claude-code", &session("acceptEdits")), None);
+        assert_eq!(asks_first("custom:Other", &session("auto")), None);
+        assert_eq!(asks_first("claude-code", &json!({})), None);
     }
 
     #[test]

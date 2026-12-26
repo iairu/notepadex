@@ -482,6 +482,12 @@ pub fn picker(app: &mut App, ui: &mut egui::Ui) {
     let folder = ui.button("Link Environment Folder...").clicked();
     let program = !folder && ui.button("Link Interpreter...").clicked();
     let refresh = ui.button("Refresh Environments").clicked();
+    if ui.button("New Environment or Packages...").clicked() {
+        ui.close();
+        let ctx = ui.ctx().clone();
+        crate::python_packages::open(app, &ctx, index);
+        return;
+    }
     if folder || program {
         ui.close();
         let dialog = rfd::FileDialog::new().set_directory(&root);
@@ -521,6 +527,19 @@ pub fn picker(app: &mut App, ui: &mut egui::Ui) {
 pub fn link(app: &mut App, root: &Path, path: &Path) -> Result<(), String> {
     let before = app.python_env.effective(root);
     app.python_env.link(root, path)?;
+    changed(app, root, before);
+    Ok(())
+}
+
+/// Uses the environment at `path`, which was just made or filled, for project
+/// `root`.
+pub fn use_for(app: &mut App, root: &Path, path: &Path) -> Result<(), String> {
+    let before = app.python_env.effective(root);
+    let p = &mut app.python_env;
+    p.refresh();
+    if p.effective(root).is_none_or(|e| e.place() != path) {
+        p.link(root, path)?;
+    }
     changed(app, root, before);
     Ok(())
 }

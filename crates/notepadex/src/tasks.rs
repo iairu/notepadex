@@ -1774,6 +1774,50 @@ pub fn run_task(app: &mut App, ctx: &egui::Context, task: Resolved) {
     run_task_with(app, ctx, task, true);
 }
 
+/// Runs commands of NotepadEX itself for `project`, one after the other, each
+/// with its label. Gives the number [`crate::python_packages::ended`] hears
+/// of; None when the first could not start.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn run_steps(
+    app: &mut App,
+    ctx: &egui::Context,
+    project: &Path,
+    env: &[(String, String)],
+    steps: Vec<(String, Vec<String>)>,
+) -> Option<u64> {
+    let task = |(label, argv): (String, Vec<String>)| {
+        let (program, args) = argv.split_first()?;
+        let mut task = resolve(&one_off_def(""), &Context::new())?;
+        task.label = label;
+        task.command = program_here(program);
+        task.args = args.to_vec();
+        task.env = env.to_vec();
+        task.cwd = Some(project.to_path_buf());
+        task.project = Some(project.to_path_buf());
+        task.reveal = Reveal::NoFocus;
+        task.hide = Hide::OnSuccess;
+        Some(task)
+    };
+    let steps: Vec<Resolved> = steps.into_iter().filter_map(task).collect();
+    let started = runs::begin(app, ctx, runs::in_a_row(steps));
+    started.then(|| app.tasks.runs.last_id())
+}
+
+/// `program` as the system's shell runs it, its path quoted when needed.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn program_here(program: &str) -> String {
+    if !cfg!(windows) {
+        return quote_posix(program);
+    }
+    let quoted = quote_powershell(program);
+    if quoted == program {
+        quoted
+    } else {
+        // a quoted program is run with PowerShell's call operator
+        format!("& {quoted}")
+    }
+}
+
 /// Runs `command`, typed in the task modal, as a one-off task with the
 /// active document's variables.
 pub fn run_one_off(app: &mut App, ctx: &egui::Context, command: &str, history: bool) {

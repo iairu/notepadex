@@ -57,6 +57,8 @@
 //!   Preferences as Zed and VS Code show them.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
+//! - `python_packages` installs what a notebook imports, and makes an
+//!   environment from a template.
 //! - `quick_note` adds notes to the daily note, the Scratchpad and the tasks.
 //! - `reminders` waits until tasks are due, and answers the notifications.
 //! - `replace_files` replaces in files, and undoes it.
@@ -168,6 +170,7 @@ mod printing;
 mod profiler;
 mod project;
 mod python_env;
+mod python_packages;
 mod quick_note;
 mod reminders;
 mod replace_files;

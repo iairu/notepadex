@@ -424,11 +424,15 @@ enum Picture {
 #[derive(Default)]
 pub struct Pictures {
     loaded: HashMap<&'static str, (Picture, f64)>,
+    seen: crate::textures::Seen,
 }
 
 impl Pictures {
     /// Draws a picture as wide as there is room, or as it is.
     pub fn show(&mut self, ui: &mut Ui, name: &str, alt: &str) {
+        if self.seen.lost() {
+            self.loaded.clear();
+        }
         let Some((name, w, h, bytes)) = crate::resources::HELP_PICTURES
             .iter()
             .find(|p| p.0 == name)
