@@ -93,6 +93,7 @@ pub const STORES: &[Store] = &[
             ("thinking", "thinking", Bool, "Let models that can think do so"),
             ("external_agent", "externalAgent", Text, "The external agent used in place of a model; empty: none"),
             ("external_agents", "externalAgents", Any, "Your own external agents"),
+            ("external_agent_models", "externalAgentModels", Any, "The model picked for each external agent, by the agent's id"),
             ("context_servers", "contextServers", Any, "The MCP servers whose tools the agent has"),
             ("use_rules", "useRules", Bool, "Give the agent the project's rules files"),
             ("max_tool_rounds", "maxToolRounds", Number(1, 10_000), "Tool rounds after which a job pauses"),

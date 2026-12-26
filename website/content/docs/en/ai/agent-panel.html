@@ -79,12 +79,15 @@ new: 0.6.8
 <h2>Rules</h2>
 <p>The agent follows the first rules file it finds at the top of a project folder, such as <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> or <code>CLAUDE.md</code>. <b>Settings &gt; Rules &gt; Edit My Rules</b> has your own rules for every project.</p>
 
+<h2 data-en>When a model cannot be used</h2>
+<p>When you pick a model or an external agent, the panel looks whether it works. If it doesn't, the thread says why: the server cannot be reached, the model is not installed, the API key was refused, or the agent's program is missing. Fix it and press <b>Check Again</b>, or choose another one. A message to it is answered with the reason too.</p>
+
 <h2>External agents</h2>
 <p>The top of the model list has <b>External Agents</b>. They run with their own models, sign-in and billing, and show their plan, their answers and a card for each tool call here.</p>
 <table>
 <thead><tr><th>Agent</th><th>Needs</th></tr></thead>
 <tbody>
-<tr><td>Claude Code</td><td>Node.js</td></tr>
+<tr><td>Claude Code</td><td>Node.js 22</td></tr>
 <tr><td>Gemini CLI</td><td><code>npm install -g @google/gemini-cli</code></td></tr>
 <tr><td>Codex</td><td>Node.js</td></tr>
 <tr><td>OpenCode</td><td>The <code>opencode</code> program</td></tr>
@@ -92,6 +95,7 @@ new: 0.6.8
 </tbody>
 </table>
 <p><b>Settings &gt; External agents</b> adds any other agent that speaks the <a href="https://agentclientprotocol.com">Agent Client Protocol</a>, by its command line.</p>
+<p>The list beside the agent has <b>the agent's own models</b>. Your choice is used from the next message on, and in new threads.</p>
 
 <h2>More tools from MCP servers</h2>
 <p><b>Settings &gt; MCP servers</b> adds servers of the Model Context Protocol by a name and a command line. Their tools join the agent's own. Those that only read run at once, and all others ask first. See also <a href="/docs/integrations/context-servers/">context servers</a>.</p>
