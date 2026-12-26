@@ -66,7 +66,9 @@ impl Source {
         let mut next = Instant::now();
         let tick = Closure::<dyn FnMut()>::new(move || {
             let mut s = work.borrow_mut();
-            while let Some(cue) = { cues.borrow_mut().pop_front() } {
+            // (a function of its own, so that the borrow ends before the work)
+            let waiting = || cues.borrow_mut().pop_front();
+            while let Some(cue) = waiting() {
                 s.cue(cue);
             }
             if !s.may_look() {
