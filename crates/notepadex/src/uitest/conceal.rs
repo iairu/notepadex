@@ -74,12 +74,15 @@ fn nothing_of_a_password_is_on_the_screen() {
             });
             assert_ne!(a.1, b.1);
             // (a letter's edge is a shade off when it is elsewhere in the
-            // texture of the letters)
+            // texture of the letters, and a bar a pixel wider when they
+            // stand in another order)
             let off = |(a, b): &(&[u8; 4], &[u8; 4])| (0..4).any(|i| a[i].abs_diff(b[i]) > 3);
             let n = a.0.px.iter().zip(&b.0.px).filter(off).count();
             problems
                 .borrow_mut()
-                .check((n == 0) == hidden, || format!("{what}: {n} pixels differ"));
+                .check(if hidden { n <= 40 } else { n > 200 }, || {
+                    format!("{what}: {n} pixels differ")
+                });
         };
         let step = |what: &str, hidden: bool, act: &dyn Fn(&mut Ui)| {
             step_in("settings.env", what, hidden, act)

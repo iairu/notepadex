@@ -15,7 +15,6 @@ general.preferences_style|General/General Settings|Preferences Style|Workbench/S
 instances.mode|General/General Settings|On New Window|Window/New Window|window.openFilesInNewWindow|Whether files opened from outside go to the running window, or each to a window of its own.
 misc.system_tray|General/General Settings|System Tray|Window|window.minimizeToTray|When the window hides in the system tray.
 misc.mute_sounds|General/General Settings|Mute Sounds|Features/Accessibility Signals|accessibility.signals.mute|Whether to turn all sounds off.
-misc.rendering_mode|General/General Settings|Rendering Mode|Text Editor/Font|editor.renderingMode|What draws the letters on Windows. DirectX also draws the window, after a restart.
 *command_line_tools|General/General Settings|Install Command Line Tools|Application/Other|application.commandLineTools|Whether the notepadex and nex commands are installed for the terminal.
 backup.remember_session|General/Workspace Restoration|Restore On Startup|Window/New Window|window.restoreWindows|Whether to open the files of the last session again on startup.
 backup.snapshot|General/Workspace Restoration|Restore Unsaved Buffers|Text Editor/Files|files.hotExit|Whether unsaved text is kept in snapshots and comes back after a restart, without being asked to save.
@@ -84,7 +83,6 @@ background_image.position|Appearance/Background Image|Position|Text Editor/Backg
 background_image.size|Appearance/Background Image|Size|Text Editor/Background Image|editor.backgroundImage.size|The size of the picture, in percent of its own. It is never larger than the text area.
 >Background Image|Appearance/Background Image|Choose A Picture|Text Editor/Background Image|editor.backgroundImage.choose|The page with a button that looks for the picture's file.
 editing.smooth_font|Appearance/Text Rendering|Smooth Font|Workbench/Appearance|workbench.fontAliasing|Whether the edges of letters are smoothed.
-misc.rendering_mode|Appearance/Text Rendering|Rendering Mode|Text Editor/Font|editor.renderingMode|Whether GDI or DirectWrite draws the letters. Windows only.
 fonts.sharp_text|Appearance/Text Rendering|Sharp Text|Text Editor/Font|editor.fontHinting|Whether letters are fitted to the pixels of the screen, which is sharper at small sizes.
 fonts.color_emoji|Appearance/Text Rendering|Color Emoji|Text Editor/Font|editor.colorEmoji|Whether emoji are drawn in color.
 editing.caret_blink_rate|Appearance/Cursor|Cursor Blink Rate (milliseconds)|Text Editor/Cursor|editor.cursorBlinking|How long half a blink of the cursor takes. 2500 stops the blinking.

@@ -12,6 +12,9 @@
 //!   history and cloud clipboard) and for the clipboard managers of macOS and
 //!   Linux.
 //!
+//! While a screen is shared ([`crate::collab::shows_screen`]) they are hidden
+//! whatever is chosen, and no line can be shown.
+//!
 //! What is hidden is still there: it is copied, found and saved as ever.
 //! Pictures, PDF files and rendered web pages are not read.
 
@@ -126,8 +129,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
 
 /// Whether others see this screen now: secrets are hidden then, whatever
 /// is chosen.
-fn shares_screen(_app: &App) -> bool {
-    false
+fn shares_screen(app: &App) -> bool {
+    crate::collab::shows_screen(app)
 }
 
 /// Every frame, before anything is drawn.
