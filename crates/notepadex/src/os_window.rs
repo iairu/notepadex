@@ -318,6 +318,62 @@ fn block(ctx: &egui::Context, rect: Rect, modal: ViewportId) {
     }
 }
 
+/// The height of a title bar, or a little more.
+const TITLE: f32 = 36.0;
+
+/// Where a window of `size` (without its title bar) opens: centred over
+/// `parent`, a little above the middle. One that is taller than that stays
+/// on the `screen`, its title bar before all else: without it, it can neither
+/// be moved nor closed.
+fn over(parent: Rect, size: Vec2, screen: Option<Rect>) -> Pos2 {
+    let pos = parent.center() - size / 2.0 - egui::vec2(0.0, 15.0);
+    match screen {
+        Some(s) => pos
+            .min(s.max - size - egui::vec2(0.0, TITLE))
+            .max(s.min)
+            .round(),
+        // the title bar of the main window is on some screen
+        None => egui::pos2(pos.x, pos.y.max(parent.top())),
+    }
+}
+
+/// The part of the screen for windows, on the one with the main window.
+#[cfg(windows)]
+fn screen_of(ctx: &egui::Context, parent: Rect) -> Option<Rect> {
+    use windows_sys::Win32::Foundation::RECT;
+    use windows_sys::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MonitorFromRect, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    };
+    let scale = ctx.pixels_per_point();
+    let r = parent * scale;
+    let r = RECT {
+        left: r.left() as i32,
+        top: r.top() as i32,
+        right: r.right() as i32,
+        bottom: r.bottom() as i32,
+    };
+    // SAFETY: plain calls, with structures of this function
+    let work = unsafe {
+        let mut info: MONITORINFO = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        let monitor = MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST);
+        (GetMonitorInfoW(monitor, &mut info) != 0).then_some(info.rcWork)
+    }?;
+    let work = Rect::from_min_max(
+        egui::pos2(work.left as f32, work.top as f32),
+        egui::pos2(work.right as f32, work.bottom as f32),
+    );
+    Some(work / scale)
+}
+
+/// Known where the main window is on the first screen.
+#[cfg(not(windows))]
+fn screen_of(ctx: &egui::Context, parent: Rect) -> Option<Rect> {
+    let size = ctx.input(|i| i.viewport().monitor_size)?;
+    let screen = Rect::from_min_size(Pos2::ZERO, size);
+    screen.contains(parent.center()).then_some(screen)
+}
+
 /// A window of NotepadEX's own (not a Notepad++ dialog template): as wide
 /// as `width`, as tall as its contents, framed as egui frames a window.
 pub fn simple<R>(
@@ -410,7 +466,7 @@ pub fn show<R>(
                 .places
                 .get(&id)
                 .copied()
-                .or_else(|| parent.map(|p| p.center() - size / 2.0 - egui::vec2(0.0, 15.0)));
+                .or_else(|| parent.map(|p| over(p, size, screen_of(ctx, p))));
             match pos {
                 Some(pos) => r.opened_at.insert(id, pos),
                 None => r.opened_at.remove(&id),
@@ -633,6 +689,30 @@ fn embedded<R>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_tall_window_opens_with_its_title_bar_on_the_screen() {
+        use egui::{pos2, vec2, Rect};
+        let screen = Rect::from_min_size(pos2(0.0, 0.0), vec2(1536.0, 816.0));
+        let main = Rect::from_min_size(pos2(5.0, 10.0), vec2(1090.0, 690.0));
+        // small ones stay centred over the main window
+        let small = super::over(main, vec2(400.0, 200.0), Some(screen));
+        assert_eq!(small, pos2(350.0, 240.0));
+        let tall = super::over(main, vec2(860.0, 744.0), Some(screen));
+        assert_eq!(tall.y, 0.0);
+        // over one that is low, its buttons stay on the screen too
+        let low = main.translate(vec2(400.0, 300.0));
+        let at = super::over(low, vec2(860.0, 744.0), Some(screen));
+        assert!(at.y >= 0.0 && at.y + 744.0 < screen.bottom());
+        assert!(at.x + 860.0 <= screen.right());
+        // no room at all: the title bar comes first
+        assert_eq!(super::over(low, vec2(860.0, 900.0), Some(screen)).y, 0.0);
+        // a screen above the first one
+        let above = screen.translate(vec2(0.0, -816.0));
+        let main = main.translate(vec2(0.0, -816.0));
+        assert_eq!(super::over(main, vec2(860.0, 744.0), Some(above)).y, -816.0);
+        assert_eq!(super::over(main, vec2(860.0, 744.0), None).y, main.top());
+    }
 
     #[test]
     fn a_dialog_is_shown_at_its_final_size_only() {
