@@ -21,6 +21,11 @@ time, it is made from a commented template. A project can have its own
 }
 ```
 
+Preferences can also look and be sorted like the settings of Zed or VS Code, setting by
+setting: choose it in **Settings > Setup...**, which NotepadEX shows on its first start, or
+with `"general": { "preferences_style": "zed" }` (`"vscode"`, `"notepad++"`). The settings
+and where they are kept stay the same.
+
 Comments and trailing commas are allowed. Keys NotepadEX doesn't know are ignored, so a
 file shared with Zed works as is.
 

@@ -979,6 +979,13 @@ const SCI: &str = "ScintillaPrimaryView";
 const VIEW: &[ViewRow] = &[
     (
         "general",
+        "preferences_style",
+        "NotepadEXView/preferencesStyle",
+        Choice(crate::prefs_styles::STYLES),
+        "The editor whose settings window Preferences looks and is sorted like",
+    ),
+    (
+        "general",
         "localization",
         "NotepadEXView/localization",
         Text,
@@ -1228,6 +1235,8 @@ const VIEW: &[ViewRow] = &[
 /// What the tables above leave out on purpose. A control id, or a
 /// `GUIConfig` row.
 const NOT_HERE: &[&str] = &[
+    // whether the setup was there (crate::setup)
+    "NotepadEXView/setupDone",
     // where the window was, not a setting
     "NotepadEXView/panels",
     "NotepadEXView/explorer",
@@ -1708,7 +1717,7 @@ fn find<'a>(root: &'a Value, p: &Pref) -> Option<&'a Value> {
 
 /// How a value of `settings.json` goes into a setting. A View setting that
 /// is not in the table has no kind of its own.
-fn stored(p: &Pref, v: &Value) -> Result<Option<String>, String> {
+pub fn stored(p: &Pref, v: &Value) -> Result<Option<String>, String> {
     let bare = p.page.is_none() && matches!(p.held, Text) && p.name != "localization";
     match v {
         Value::Bool(_) if bare => Bool.stored(v),

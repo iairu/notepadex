@@ -102,6 +102,11 @@ fn points(text: &str) -> Option<f32> {
     (4.0..=72.0).contains(&p).then_some(p)
 }
 
+/// Whether the control `id` is the theme's font until the page has its own.
+pub fn of_theme(id: &str) -> bool {
+    OF_THEME.contains(&id)
+}
+
 /// The page `title` as it is stored: a font it only shows, the theme's, is
 /// left out.
 pub fn stored<'a>(title: &str, d: &'a DialogState) -> Cow<'a, DialogState> {

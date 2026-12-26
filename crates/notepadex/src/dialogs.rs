@@ -8,6 +8,9 @@ use crate::theme::{Mode, Tone};
 use egui::{pos2, vec2, Align, Layout, Rect};
 use nex_rc::{Control, ControlKind, Dialog};
 
+/// The list of the pages of Preferences.
+const PAGE_LIST: &str = "IDC_LIST_DLGTITLE";
+
 /// Preferences categories in Notepad++ order, with their sub-dialogs.
 pub const PREFERENCE_PAGES: &[(&str, &str)] = &[
     ("General", "IDD_PREFERENCE_SUB_GENERAL"),
@@ -434,6 +437,9 @@ pub struct Dialogs {
     pub preferences_open: bool,
     preferences: DialogState,
     preference_pages: Vec<DialogState>,
+    /// The page, and the control on it, something asked to show; for the
+    /// looks of Preferences that are sorted otherwise (crate::prefs_styles).
+    pub preference_asked: Option<(usize, Option<String>)>,
     pub find_open: bool,
     pub find_tab: usize,
     pub find: DialogState,
@@ -474,6 +480,7 @@ impl Dialogs {
         let about = About::ALL.map(about_dialog);
 
         Dialogs {
+            preference_asked: None,
             preferences_open: false,
             preferences,
             preference_pages: (0..PREFERENCE_PAGES.len())
@@ -670,9 +677,10 @@ impl Dialogs {
     /// Opens Preferences on `page` and points at one of its controls.
     pub fn open_preference(&mut self, page: usize, control: Option<String>, now: f64) {
         self.preferences_open = true;
+        self.preference_asked = Some((page, control.clone()));
         self.preferences
             .selected
-            .insert("IDC_LIST_DLGTITLE".to_string(), page);
+            .insert(PAGE_LIST.to_string(), page);
         self.preference_pages[page].highlight = control.map(|c| (c, now + 3.0));
     }
 
@@ -1015,59 +1023,37 @@ fn preference_template(name: &str) -> &'static Dialog {
     d
 }
 
+/// Preferences in the look that was chosen.
 fn show_preferences(app: &mut App, ctx: &egui::Context) {
     if !app.dialogs.preferences_open {
         return;
     }
-    let system_dark = ctx.system_theme() != Some(egui::Theme::Light);
-    let dark = app.dialogs.theme_mode(system_dark) != Mode::Light;
-    let d = &mut app.dialogs;
-    let page = d
+    if crate::prefs_styles::show(app, ctx) {
+        return;
+    }
+    app.dialogs.preference_asked = None;
+    let page = app
+        .dialogs
         .preferences
         .selected
-        .get("IDC_LIST_DLGTITLE")
+        .get(PAGE_LIST)
         .copied()
         .unwrap_or(0);
-    let title = PREFERENCE_PAGES[page].0;
-    let sub = preference_template(PREFERENCE_PAGES[page].1);
+    sync_preference_page(app, ctx, page);
+    let previews = font_preview(app, ctx, page);
+    let d = &mut app.dialogs;
     // the pages' names in the language of the localization
-    let titles = PREFERENCE_PAGES
+    let titles: Vec<String> = PREFERENCE_PAGES
         .iter()
         .map(|(t, _)| crate::native_lang::title(t).into_owned())
         .collect();
     d.preferences
         .items
-        .insert("IDC_LIST_DLGTITLE".to_string(), titles);
+        .insert(PAGE_LIST.to_string(), titles.clone());
     let page_state = &mut d.preference_pages[page];
-    if title == crate::window_prefs::GENERAL {
-        fill_font_names(page_state, ctx);
-        crate::native_lang::fill_combo(page_state);
-    }
-    if title == crate::font_prefs::PAGE {
-        crate::font_prefs::sync_fonts(page_state, &app.syntax.editor_font(), ctx);
-    }
-    crate::prefs::sync_page(title, page_state);
-    crate::file_prefs::update_enabled(page_state, title);
-    crate::window_prefs::sync_enabled(title, page_state, dark);
-    crate::lang_prefs::sync_page(title, page_state);
-    let moved = crate::lang_prefs::template(title, page_state);
-    let sub = moved.as_ref().unwrap_or(sub);
-    let hidden = crate::lang_prefs::hidden(page_state);
-    let visible = |c: &Control| !hidden.contains(&c.id_name);
     let mut open = true;
-    let mut page_events = dialog::DialogEvents::default();
-    let mut reset_to = None;
-    let previews = (title == crate::font_prefs::PAGE).then(|| {
-        crate::font_preview::Preview::new(
-            ctx,
-            &app.syntax,
-            &app.theme,
-            &app.extensions.store,
-            app.settings.font_style,
-            app.editor_font_base,
-        )
-    });
-    let page_height = dialog::size_px(sub).y;
+    let mut drawn = PageDrawn::default();
+    let page_height = preference_page_height(page, page_state);
     let query = crate::prefs_window::query(&d.preferences);
     let hits = preference_hits(&query);
     let json_hits = if crate::platform::IS_WEB {
@@ -1081,12 +1067,6 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         .filter(|h| h.page == page)
         .map(|h| h.key.as_str())
         .collect();
-    let titles = d
-        .preferences
-        .items
-        .get("IDC_LIST_DLGTITLE")
-        .cloned()
-        .unwrap_or_default();
     let outcome = crate::prefs_window::show(
         ctx,
         &mut open,
@@ -1096,22 +1076,130 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         &hits,
         &json_hits,
         |ui, origin, reveal| {
-            page_events = dialog::show_controls(ui, sub, origin, page_state, &visible);
-            if let Some(p) = &previews {
-                p.show(ui, sub, origin);
-            }
-            mark_settings(ui, sub, origin, &marked, reveal, &visible);
-            if title == crate::window_prefs::DARK_MODE {
-                reset_to = reset_menu(ui, sub, origin, page_state);
-            }
+            drawn = draw_preference_page(
+                ui,
+                origin,
+                page,
+                page_state,
+                previews.as_ref(),
+                &marked,
+                reveal,
+            );
         },
     );
-    if outcome.close {
-        open = false;
+    app.dialogs.preferences_open = open && !outcome.close;
+    after_preference_page(app, ctx, page, drawn);
+    if outcome.setup {
+        crate::setup::open(app);
     }
-    let open_settings_json = outcome.open_settings_json;
-    let list_settings = outcome.list_settings;
-    let page_state = &mut d.preference_pages[page];
+    if outcome.list_settings {
+        crate::settings_json::list::open(app, ctx);
+    }
+    if outcome.open_settings_json {
+        crate::settings_json::edit_global(app, ctx);
+    }
+}
+
+/// Before a page of Preferences is drawn: fills its lists, shows what
+/// applies and greys out what does not.
+pub fn sync_preference_page(app: &mut App, ctx: &egui::Context, page: usize) {
+    let system_dark = ctx.system_theme() != Some(egui::Theme::Light);
+    let dark = app.dialogs.theme_mode(system_dark) != Mode::Light;
+    let title = PREFERENCE_PAGES[page].0;
+    let page_state = &mut app.dialogs.preference_pages[page];
+    if title == crate::window_prefs::GENERAL {
+        fill_font_names(page_state, ctx);
+        crate::native_lang::fill_combo(page_state);
+    }
+    if title == crate::font_prefs::PAGE {
+        crate::font_prefs::sync_fonts(page_state, &app.syntax.editor_font(), ctx);
+    }
+    crate::prefs::sync_page(title, page_state);
+    crate::file_prefs::update_enabled(page_state, title);
+    crate::window_prefs::sync_enabled(title, page_state, dark);
+    crate::lang_prefs::sync_page(title, page_state);
+}
+
+/// The Fonts page's preview of the editor's font.
+pub fn font_preview(
+    app: &App,
+    ctx: &egui::Context,
+    page: usize,
+) -> Option<crate::font_preview::Preview> {
+    (PREFERENCE_PAGES[page].0 == crate::font_prefs::PAGE).then(|| {
+        crate::font_preview::Preview::new(
+            ctx,
+            &app.syntax,
+            &app.theme,
+            &app.extensions.store,
+            app.settings.font_style,
+            app.editor_font_base,
+        )
+    })
+}
+
+pub fn preference_page_height(page: usize, state: &DialogState) -> f32 {
+    let (title, name) = PREFERENCE_PAGES[page];
+    let moved = crate::lang_prefs::template(title, state);
+    dialog::size_px(moved.as_ref().unwrap_or(preference_template(name))).y
+}
+
+/// What was done on a page of Preferences in a frame.
+#[derive(Default)]
+pub struct PageDrawn {
+    events: dialog::DialogEvents,
+    /// Dark Mode > Reset's menu: the tone whose colours to take.
+    reset_to: Option<Tone>,
+}
+
+impl PageDrawn {
+    /// As if the control `id` had been changed on its page.
+    pub fn changed(id: &str) -> PageDrawn {
+        PageDrawn {
+            events: dialog::DialogEvents {
+                changed: Some(id.to_string()),
+                ..Default::default()
+            },
+            reset_to: None,
+        }
+    }
+}
+
+/// Draws the controls of a page of Preferences, after
+/// [`sync_preference_page`]. [`after_preference_page`] does what they ask.
+pub fn draw_preference_page(
+    ui: &mut egui::Ui,
+    origin: egui::Pos2,
+    page: usize,
+    state: &mut DialogState,
+    preview: Option<&crate::font_preview::Preview>,
+    marked: &[&str],
+    reveal: Option<&crate::prefs_window::Reveal>,
+) -> PageDrawn {
+    let (title, name) = PREFERENCE_PAGES[page];
+    let moved = crate::lang_prefs::template(title, state);
+    let sub = moved.as_ref().unwrap_or(preference_template(name));
+    let hidden = crate::lang_prefs::hidden(state);
+    let visible = |c: &Control| !hidden.contains(&c.id_name);
+    let events = dialog::show_controls(ui, sub, origin, state, &visible);
+    if let Some(p) = preview {
+        p.show(ui, sub, origin);
+    }
+    mark_settings(ui, sub, origin, marked, reveal, &visible);
+    let reset_to = (title == crate::window_prefs::DARK_MODE)
+        .then(|| reset_menu(ui, sub, origin, state))
+        .flatten();
+    PageDrawn { events, reset_to }
+}
+
+/// Does what the buttons and changed controls of a page ask for.
+pub fn after_preference_page(app: &mut App, ctx: &egui::Context, page: usize, drawn: PageDrawn) {
+    let title = PREFERENCE_PAGES[page].0;
+    let PageDrawn {
+        events: page_events,
+        mut reset_to,
+    } = drawn;
+    let page_state = &mut app.dialogs.preference_pages[page];
     match title {
         crate::window_prefs::DARK_MODE => {
             // Reset: the black tone's colours; its menu: another tone's
@@ -1131,7 +1219,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         "Backup" if page_events.clicked.as_deref() == Some(crate::master_password::BUTTON) => {
             // its window is in the main one, which this one may cover
             app.master_password.open();
-            open = false;
+            app.dialogs.preferences_open = false;
         }
         crate::window_prefs::GENERAL
             if page_events.changed.as_deref() == Some("IDC_COMBO_DIALOG_FONT_NAME") =>
@@ -1141,7 +1229,6 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         }
         _ => {}
     }
-    d.preferences_open = open;
     if title == crate::window_prefs::GENERAL
         && page_events.changed.as_deref() == Some(crate::native_lang::COMBO)
     {
@@ -1155,12 +1242,6 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         crate::prefs::page_events(app, ctx, title, &page_events);
     }
     crate::file_prefs::page_event(app, title, &page_events);
-    if list_settings {
-        crate::settings_json::list::open(app, ctx);
-    }
-    if open_settings_json {
-        crate::settings_json::edit_global(app, ctx);
-    }
 }
 
 /// Marks the controls of the page that match the search (`marked`), and

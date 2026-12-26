@@ -466,7 +466,11 @@ pub struct App {
     /// Helix mode (Preferences > Keymap): the engine and the tab it is on.
     pub helix: crate::helix::Helix,
     pub helix_tab: Option<u64>,
-    /// The Emacs keymap's Ctrl+X chords and the which-key popup.
+    /// The look of Preferences, and its window in that look.
+    pub prefs_style: crate::prefs_styles::State,
+    /// The setup window.
+    pub setup: crate::setup::State,
+    /// The keymap's two-key commands and the which-key popup.
     pub chords: crate::keymap::Chords,
     pub macros: crate::macros::Macros,
     pub panels: crate::panels::Panels,
@@ -1174,6 +1178,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::setup::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::keymap::palette_entries() {
         out.push(Entry {
             label,
@@ -1518,6 +1528,8 @@ impl App {
             helix: crate::helix::Helix::new(),
             helix_tab: None,
             chords: Default::default(),
+            prefs_style: Default::default(),
+            setup: Default::default(),
             compares: Default::default(),
             folder_compare: Default::default(),
             merge: Default::default(),
@@ -1815,6 +1827,9 @@ impl App {
         // (as in the web app), so that a screenshot shows them
         if std::env::var_os("NOTEPADEX_EMBED_DIALOGS").is_some() {
             ctx.set_embed_viewports(true);
+        }
+        if stored.is_empty() {
+            crate::setup::first_start(&mut app);
         }
         app
     }
@@ -2869,6 +2884,7 @@ impl App {
                             ui.separator();
                             crate::profiles::menu(self, ui, clicked);
                             for (id, title) in [
+                                (crate::setup::CMD_SETUP, crate::setup::TITLE),
                                 (crate::toolbar::CMD_CUSTOMIZE, crate::toolbar::TITLE),
                                 (crate::snippets::CMD_WINDOW, crate::snippets::TITLE),
                             ] {
@@ -4786,7 +4802,7 @@ impl App {
             crate::ink::take_keys(self, &ctx);
             crate::compare::take_keys(self, &ctx, &mut commands);
             // Vim or Helix mode takes the keys it uses before the
-            // shortcuts do, then the Emacs keymap's Ctrl+X chords
+            // shortcuts do, then the keymap's Ctrl+K or Ctrl+X chords
             crate::vim::frame(self, &ctx, &mut commands);
             crate::helix::frame(self, &ctx, &mut commands);
             crate::keymap::chord_frame(self, &ctx, &mut commands);
@@ -5802,6 +5818,7 @@ impl App {
         part("safe start", || crate::safe_start::show(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("backup", || crate::backup::show(self, &ctx));
+        part("setup", || crate::setup::show(self, &ctx));
         crate::which_key::show(self, &ctx);
         self.palette_ui(&ctx, bar);
         if !self.sync_decorations(&ctx) {
