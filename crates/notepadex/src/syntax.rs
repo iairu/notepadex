@@ -785,6 +785,17 @@ impl Syntax {
         self.registry.loaded()
     }
 
+    /// A number that changes when lines of tab `tab_id` have got colours
+    /// that [`lines_soon`](Self::lines_soon) gave none for before: they
+    /// took too long.
+    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
+    pub fn late(&self, tab_id: u64) -> u64 {
+        #[cfg(not(target_arch = "wasm32"))]
+        return self.tabs.get(&tab_id).map_or(0, |t| t.painted.late());
+        #[cfg(target_arch = "wasm32")]
+        0
+    }
+
     /// Starts compiling the grammar of a document in the background, so
     /// it is (nearly) ready by the time the document is drawn.
     pub fn prepare(&mut self, lang: &Language, doc: &Document) {
