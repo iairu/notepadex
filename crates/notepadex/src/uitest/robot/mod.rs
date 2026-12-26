@@ -13,6 +13,8 @@
 //!   open files from, over a stand-in for `ssh`, [`adapter`] a debug adapter,
 //!   and [`plugin`] sends what Notepad++ plugins send. Both go on when the
 //!   program is killed, as the real ones do.
+//! * [`shells`] are in the terminal, go on as well, and have to be there again
+//!   (on Linux).
 //! * [`kill`] ends the program, on Linux also at a certain write, rename or
 //!   removal of a file.
 //! * [`power`] turns some of these kills into power cuts (on Linux): what
@@ -36,6 +38,8 @@ mod plugin;
 pub mod power;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod server;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod shells;
 mod steps;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 pub mod touch;
@@ -354,6 +358,8 @@ fn run_harmed(
         }
         server
     };
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    let _ends = shells::Ends(dir);
     let lives = match play {
         Some(steps) => {
             trace::write(&dir.join("play.jsonl"), steps);
@@ -415,6 +421,8 @@ fn cut_power(
     if !end.starts_with("killed") {
         return None;
     }
+    // the shells go with everything else that runs
+    shells::end_all(dir);
     let steps = power::read(&dir.join(format!("disk-{life}")));
     let mut rng = Rng::new(seed.wrapping_mul(7919) ^ life as u64);
     let disk = match rng.below(2) {
@@ -458,7 +466,7 @@ fn start(
         .stdout(Stdio::from(out.try_clone().unwrap()))
         .stderr(out);
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
-    command.envs(server::vars(dir));
+    command.envs(server::vars(dir)).envs(shells::vars());
     if let Some(play) = play {
         command.env(PLAY, play);
     }

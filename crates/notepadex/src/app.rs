@@ -4859,6 +4859,9 @@ impl App {
         };
         self.panels_ui(ui);
         use crate::crash::part;
+        // also while no terminal is shown: a crash must not lose its shell
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::terminal::keep_noted(self, &ctx);
         if !bare {
             part("terminal", || crate::terminal::ui(self, ui));
             part("shared terminal", || crate::collab::terminal_ui(self, ui));

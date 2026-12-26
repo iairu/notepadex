@@ -1280,6 +1280,10 @@ fn screen_locate(
 ) -> (usize, usize) {
     let (row, col) = lay.locate(doc, pos, tab);
     let (line, seg) = lay.line_of_row(row);
+    // a plugin can hide the line `pos` is in: its row shows another line
+    if line != doc.line_of(pos) {
+        return (row, col);
+    }
     // (a very long line is shown in the order of its text)
     if crate::long_line::is_long(doc, line) {
         return (row, col);

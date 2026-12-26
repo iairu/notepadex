@@ -962,7 +962,7 @@ mod windows_tests {
             default: false,
         };
         let size = Size::default();
-        let mut s = Session::shell(&ctx, None, size, &shell, &[], true, None, None).unwrap();
+        let mut s = Session::shell(&ctx, None, size, &shell, &[], true, None, None, None).unwrap();
         for (n, line) in ["echo nex42", fails, ""].iter().enumerate() {
             let mut there = false;
             for _ in 0..600 {

@@ -348,6 +348,13 @@ pub fn start_shell(
     dir: PathBuf,
     argv: &[&str],
 ) -> Arc<Mutex<Screen>> {
+    try_shell(app, ctx, dir, argv);
+    app.terminal.active().unwrap().session.shared()
+}
+
+/// Starts it unless it can't: the message says why.
+#[cfg(test)]
+pub fn try_shell(app: &mut App, ctx: &egui::Context, dir: PathBuf, argv: &[&str]) {
     let shell = Shell {
         name: argv[0].into(),
         kind: Kind::Program(argv.iter().map(|a| a.to_string()).collect()),
@@ -355,7 +362,6 @@ pub fn start_shell(
     };
     launch(app, ctx, Some(dir), &shell, Place::Tab, None);
     app.terminal.open = true;
-    app.terminal.active().unwrap().session.shared()
 }
 
 /// Types `text` in the terminal shown.
@@ -363,6 +369,40 @@ pub fn start_shell(
 pub fn type_there(app: &mut App, text: &str) {
     let pane = app.terminal.active().unwrap();
     pane.session.write(text.as_bytes());
+}
+
+/// The shells that run and go on without NotepadEX, by their hosts.
+#[cfg(test)]
+pub fn shells(app: &mut App) -> Vec<String> {
+    let panes = app.terminal.panes.values_mut();
+    let running = panes.filter_map(|p| match p.session.exited() {
+        true => None,
+        false => Some(p.session.kept()?.to_owned()),
+    });
+    running.collect()
+}
+
+/// Whether a terminal has the shell of `host`, also one that has ended.
+#[cfg(test)]
+pub fn has_shell(app: &App, host: &str) -> bool {
+    let mut panes = app.terminal.panes.values();
+    panes.any(|p| p.session.kept() == Some(host))
+}
+
+/// The one of them that is typed in.
+#[cfg(test)]
+pub fn shown_shell(app: &mut App) -> Option<String> {
+    let (_, pane) = app.terminal.active_shell()?;
+    (!pane.session.exited()).then(|| pane.session.kept().map(str::to_owned))?
+}
+
+/// Types `text` into the shell of `host`.
+#[cfg(test)]
+pub fn type_into(app: &mut App, host: &str, text: &str) {
+    let mut panes = app.terminal.panes.values_mut();
+    if let Some(p) = panes.find(|p| p.session.kept() == Some(host)) {
+        p.session.write(text.as_bytes());
+    }
 }
 
 /// The terminal shown: its text, the rows above the screen too.
@@ -1106,7 +1146,6 @@ fn picker_ui(app: &mut App, ui: &mut Ui, body: Rect) {
 /// The terminal under the editor, while it is open.
 pub fn ui(app: &mut App, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    super::saved::frame(app, &ctx);
     if !app.terminal.open {
         return;
     }

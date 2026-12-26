@@ -271,6 +271,26 @@ fn another_encoding_is_a_change() {
 }
 
 #[test]
+fn the_caret_can_be_on_a_hidden_line() {
+    isolated("saving::the_caret_can_be_on_a_hidden_line", || {
+        let (mut ui, _) = open(&["a.txt"]);
+        // a plugin can hide any line, the first and the last too
+        for (first, last) in [(0, 0), (2, 2), (0, 2)] {
+            let doc = &mut ui.app().tab().doc;
+            doc.select_all();
+            doc.insert("(\u{5e9}\u{5dc}\u{5d5}\u{5dd})\nabc \u{5e9}\u{5dc}\n(\u{5e9}\u{5dc})");
+            doc.hide_lines(first, last);
+            for line in 0..3 {
+                let doc = &mut ui.app().tab().doc;
+                doc.set_caret(doc.line_start(line), false);
+                ui.settle();
+            }
+            ui.app().tab().doc.show_hidden_near(first);
+        }
+    });
+}
+
+#[test]
 fn hidden_lines_leave_one() {
     isolated("saving::hidden_lines_leave_one", || {
         let (mut ui, _) = open(&["a.txt"]);

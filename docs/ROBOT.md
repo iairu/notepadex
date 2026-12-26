@@ -11,6 +11,7 @@ It also uses what NotepadEX does with other programs. In one start of three that
 - **Tasks:** it runs the tasks of a small project, which print errors, fail, write a lot, go on for minutes, depend on each other or change an open file.
 - **The debugger:** it debugs the document in front, with the entries of **Run > Debug**. The debug adapter is the robot's ([`adapter.rs`](../crates/notepadex/src/uitest/robot/adapter.rs)): it stops at lines that are not there, answers late or not as asked, and crashes.
 - **Servers (Linux only):** it opens and saves files over SFTP, opens a folder of the server, writes into files as another user would, slows the server down and cuts the connection. The server is the robot's too ([`server.rs`](../crates/notepadex/src/uitest/robot/server.rs)), behind a stand-in for `ssh`, and goes on when NotepadEX is killed.
+- **The terminal (Linux only):** it opens shells, types commands into them, splits and closes terminals, and leaves shells with `exit`. The shells go on when NotepadEX is killed ([`shells.rs`](../crates/notepadex/src/uitest/robot/shells.rs)); a power cut ends them.
 - **Notepad++ plugins:** it sends the editor the messages that plugins send, also with positions that are not in the text ([`plugin.rs`](../crates/notepadex/src/uitest/robot/plugin.rs)). It does not load a plugin's DLL.
 
 ## Let it run
@@ -40,9 +41,10 @@ A run starts NotepadEX six times. Each time but the last it does up to 80 steps,
 - **While it runs:** typed text is where the caret was, undo and redo lead back to the same text, and no unsaved document closes without a question.
 - **After a pause:** unsaved text is in the session, and what counts as saved is in its file.
 - **On the server:** what counts as saved gets there, though NotepadEX was killed or closed in the middle of sending it. What another user wrote is not replaced without a question.
+- **In the terminal:** every shell that still runs is in a terminal again after the next start, and does what is typed into it. After a pause, the next start would find every shell.
 - **All the time:** NotepadEX does not crash, end by itself or hang for 90 seconds.
 
-It can't tell whether what is on the screen looks right, and it doesn't type into a shell in the terminal. Power cuts are simulated on Linux only. Files too large to load and password-protected documents are left out, as the session never has their text.
+It can't tell whether what is on the screen looks right. Power cuts are simulated on Linux only. Files too large to load and password-protected documents are left out, as the session never has their text.
 
 ## Power cuts
 
