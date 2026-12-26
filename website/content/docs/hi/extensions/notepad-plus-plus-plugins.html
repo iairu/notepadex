@@ -28,7 +28,7 @@ description: Windows पर प्लगइन एडमिन से Notepad++ 
 </ol>
 <p><b>Updates</b> टैब नए संस्करण देता है, और <b>Installed</b> आपके पास मौजूद प्लगइन दिखाता है, हटाने के लिए तैयार। खुद डाउनलोड की गई प्लगइन DLL जोड़ने के लिए, उसे नीचे दिए फ़ोल्डर के <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> में रखें और रीस्टार्ट करें।</p>
 <p>प्लगइन <code>notepadex.exe</code> के बगल वाले <code>plugins</code> फ़ोल्डर से लोड होते हैं, जैसे Notepad++ करता है, और <code>%APPDATA%\NotepadEX\plugins</code> से, जहाँ प्लगइन एडमिन उन्हें इंस्टॉल करता है। उनकी सेटिंग <code>%APPDATA%\NotepadEX\plugins\Config</code> में जाती हैं।</p>
-<div class="callout"><p>NotepadEX, Notepad++ प्लगइन API (<code>NPPM_*</code> और Scintilla <code>SCI_*</code> संदेश) का जवाब खुद देता है, बिना किसी Scintilla विंडो के। ज़्यादातर प्लगइन काम करते हैं, लेकिन जो प्लगइन Notepad++ की अपनी विंडो में कुछ बनाता है, वह शायद काम न करे। अगर कोई प्लगइन ठीक से काम न करे, तो एक बार <code>notepadex -noPlugin</code> के साथ शुरू करें और <a href="{{newissue}}">issue में हमें बताएँ</a>।</p></div>
+<div class="callout"><p>NotepadEX, Notepad++ प्लगइन API (<code>NPPM_*</code> और Scintilla <code>SCI_*</code> संदेश) का जवाब खुद देता है, बिना किसी Scintilla विंडो के। ज़्यादातर प्लगइन काम करते हैं। अगर कोई प्लगइन ठीक से काम न करे, तो एक बार <code>notepadex -noPlugin</code> के साथ शुरू करें और <a href="{{newissue}}">issue में हमें बताएँ</a>।</p></div>
 </div><!-- /panel -->
 <div data-os="mac,linux" data-label="macOS और Linux">
 <p>Notepad++ प्लगइन Windows DLL हैं, इसलिए वे macOS या Linux पर नहीं चल सकते। ऊपर के बिल्ट-इन प्लगइन मौजूद हैं, और <a href="/docs/extensions/zed-extensions/">Zed एक्सटेंशन</a> वह ज़्यादातर काम करते हैं जो दूसरे प्लगइन करते हैं। इन सिस्टम पर प्लगइन एडमिन Zed एक्सटेंशन दिखाता और इंस्टॉल करता है।</p>

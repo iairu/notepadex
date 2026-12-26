@@ -78,6 +78,8 @@
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `terminals` ends NotepadEX and starts it again while a shell runs.
 //! - `toolbar` puts commands on the toolbar and takes them off.
+//! - `plugin_ink` draws what Notepad++ plugins paint on the text, and asks
+//!   where the text is, as they do.
 //! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
 //! - `umlet` makes a UMLet diagram: adds, moves, joins, types, exports.
 //! - `update` downloads a new version in the updater's window.
@@ -150,6 +152,7 @@ mod offline;
 mod panes;
 mod pdf;
 mod plugin_access;
+mod plugin_ink;
 mod plugin_popups;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod power_cuts;

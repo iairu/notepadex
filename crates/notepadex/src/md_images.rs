@@ -644,8 +644,32 @@ pub fn install(ctx: &Context) {
         let loader = Loader::default();
         loader.drawings.0.lock().unwrap().1 = ctx.global_style().visuals.dark_mode;
         ctx.data_mut(|d| d.insert_temp(Drawings::id(), loader.drawings.clone()));
-        ctx.add_image_loader(Arc::new(loader));
+        let loader = Arc::new(loader);
+        ctx.data_mut(|d| d.insert_temp(egui::Id::unique(Loader::ID), loader.clone()));
+        ctx.add_image_loader(loader);
     }
+}
+
+/// How many bytes [`free`] can let go of.
+#[cfg(test)]
+pub fn kept(ctx: &Context) -> usize {
+    let loader = ctx.data(|d| d.get_temp::<Arc<Loader>>(egui::Id::unique(Loader::ID)));
+    loader.map_or(0, |l| l.byte_size())
+}
+
+/// Lets go of the files of the pictures, and of the pictures as they were
+/// read. What was shown of them stays: egui has it as textures.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn free(ctx: &Context) {
+    let Some(loader) = ctx.data(|d| d.get_temp::<Arc<Loader>>(egui::Id::unique(Loader::ID))) else {
+        return;
+    };
+    let mut bytes = loader.bytes.lock().unwrap();
+    bytes.retain(|_, b| !matches!(b, Bytes::Ready(_)));
+    drop(bytes);
+    // (one that is being read is waited for)
+    let mut images = loader.images.lock().unwrap();
+    images.retain(|_, i| !matches!(i.get(), Some(Ok(_))));
 }
 
 /// The pictures of an HTML block: each `<img>`'s `src`, `width` and `alt`.

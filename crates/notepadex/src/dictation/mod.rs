@@ -532,6 +532,15 @@ fn insert(doc: &mut Document, text: &str, follows: bool) {
     doc.insert(&text);
 }
 
+/// Lets go of the speech model, unless it is in use.
+pub fn free(app: &mut App) {
+    let writing = app.note_audio.transcribing();
+    let d = &mut app.dictation;
+    if d.session.is_none() && d.file.is_none() && !writing {
+        d.loaded.unload();
+    }
+}
+
 /// Every frame: what was heard goes into the documents, downloads and
 /// files go on, and the windows are drawn.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
