@@ -21,8 +21,9 @@ jobs:
           sed -i 's/^version.workspace.*/version="0.1.0"/;s/^edition.workspace.*/edition="2021"/;s/^license.workspace.*//' Cargo.toml
           echo '[workspace]' >> Cargo.toml
           cargo test --all-targets || true
+          find target -name "*.dll"
           echo "######## with link flags"
           PROBE_LINK=1 cargo test --all-targets || true
-          exe=$(ls target/debug/deps/foreign-*.exe | head -1)
+          exe=$(find target/debug -name "foreign-*.exe" | head -1)
           db=$(ls -d "/c/Program Files/Microsoft Visual Studio"/*/*/VC/Tools/MSVC/*/bin/Hostx64/x64/dumpbin.exe | head -1)
           MSYS_NO_PATHCONV=1 "$db" /dependents /loadconfig "$exe" | grep -iE "dll|Dependent"

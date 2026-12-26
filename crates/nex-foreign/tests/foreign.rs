@@ -31,7 +31,7 @@ mod probe {
     }
     fn dll() -> PathBuf {
         let exe = std::env::current_exe().unwrap();
-        exe.parent().unwrap().parent().unwrap().join("examples/foreign_hook.dll")
+        std::env::var_os("FOREIGN_DLL").map(PathBuf::from).or_else(|| exe.ancestors().map(|a| a.join("examples/foreign_hook.dll")).find(|p| p.is_file())).expect("the library")
     }
     fn load(p: &Path, flags: u32) -> HMODULE {
         unsafe { LoadLibraryExW(wide(p).as_ptr(), std::ptr::null_mut(), flags) }
@@ -160,6 +160,7 @@ mod probe {
     }
 
     fn all() {
+        std::env::set_var("FOREIGN_DLL", dll());
         let dir = std::env::temp_dir().join("nex foreign");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
