@@ -146,3 +146,26 @@ fn replace_nothing_in_opened_documents() {
         assert_eq!(ui.text(), "pear pear");
     });
 }
+
+/// A regular expression that is not valid is not "0 occurrences".
+#[test]
+fn replace_with_a_broken_expression() {
+    isolated("search::replace_with_a_broken_expression", || {
+        let path = work_dir().join("text.txt");
+        std::fs::write(&path, "apple").unwrap();
+        let mut ui = Ui::sized(false, &[path], egui::vec2(1400.0, 900.0));
+        let ctx = ui.h.ctx.clone();
+        ui.app().run_command(&ctx, IDM_SEARCH_REPLACE);
+        ui.settle();
+        let find = &mut ui.app().dialogs.find;
+        find.set_text("IDFINDWHAT", "(");
+        find.set_text("IDREPLACEWITH", "pear");
+        find.set_text("radio:IDNORMAL", "IDREGEXP");
+        find.set_checked("IDC_CONFIRMREPLACEOPENDOCS", false);
+        crate::find_ops::dialog_button(ui.app(), &ctx, "IDC_REPLACE_OPENEDFILES");
+        ui.settle();
+        let done = ui.message().unwrap_or_default();
+        assert!(done.contains("Invalid Regular Expression"), "{done}");
+        assert_eq!(ui.text(), "apple");
+    });
+}
