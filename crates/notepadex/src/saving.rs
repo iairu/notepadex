@@ -713,7 +713,7 @@ mod desktop {
         let text = format!("Saving \"{}\"...", name(&job.path));
         let mut cancel = false;
         egui::Modal::new(egui::Id::unique("closes_once_saved")).show(ctx, |ui| {
-            ui.set_min_width(300.0);
+            ui.set_min_width(crate::narrow::width(ui.ctx(), 300.0));
             ui.heading("Save");
             ui.add_space(8.0);
             ui.label(text);

@@ -2,7 +2,7 @@
 //! corner, and is only drawn, not made again, while the text is edited.
 
 use super::driver::Ui;
-use crate::backdrop::{CORNER, OPACITY, PAGE, PATH, STATUS};
+use crate::backdrop::{EDITOR, PAGE, TERMINAL};
 use egui::{vec2, Key, Modifiers};
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -34,7 +34,7 @@ fn red(ui: &Ui) -> (usize, egui::Vec2) {
 
 fn set(ui: &mut Ui, file: &Path) {
     let page = ui.app().dialogs.preference_page_mut(PAGE);
-    page.set_text(PATH, file.display().to_string());
+    page.set_text(EDITOR.path, file.display().to_string());
 }
 
 /// Frames until the picture is there, or is said to be none.
@@ -66,7 +66,7 @@ fn a_picture_behind_the_text() {
 
         set(&mut ui, &picture);
         let page = ui.app().dialogs.preference_page_mut(PAGE);
-        page.sliders.insert(OPACITY.into(), 40.0);
+        page.sliders.insert(EDITOR.opacity.into(), 40.0);
         wait(&mut ui, true);
         ui.settle();
         ui.shot("backdrop-corner");
@@ -91,14 +91,14 @@ fn a_picture_behind_the_text() {
         );
 
         let page = ui.app().dialogs.preference_page_mut(PAGE);
-        page.selected.insert(CORNER.into(), 3);
+        page.selected.insert(EDITOR.corner.into(), 3);
         ui.settle();
         let (_, now) = red(&ui);
         assert!(now.x < size.x * 0.4 && now.y < size.y * 0.5, "{now:?}");
 
         // the caret's line goes through it, and leaves no gap in it
         let page = ui.app().dialogs.preference_page_mut(PAGE);
-        page.selected.insert(CORNER.into(), 4);
+        page.selected.insert(EDITOR.corner.into(), 4);
         ui.settle();
         let away = red(&ui).0;
         ui.click_at(egui::pos2(size.x * 0.6, size.y * 0.55));
@@ -134,7 +134,7 @@ fn the_page_says_what_is_wrong() {
             ui.settle();
             std::thread::sleep(Duration::from_millis(50));
             let page = ui.app().dialogs.preference_page(PAGE);
-            let status = page.text(STATUS).to_string();
+            let status = page.text(EDITOR.status).to_string();
             if status.contains("not shown") {
                 break status;
             }
@@ -145,13 +145,67 @@ fn the_page_says_what_is_wrong() {
         set(&mut ui, &picture);
         wait(&mut ui, true);
         ui.settle();
-        assert_eq!(ui.app().dialogs.preference_page(PAGE).text(STATUS), "");
+        assert_eq!(
+            ui.app().dialogs.preference_page(PAGE).text(EDITOR.status),
+            ""
+        );
         ui.shot("backdrop-page");
         // Clear
         let clear = ui.seen().into_iter().find(|s| s.label == "Clear").unwrap();
         ui.click_at(clear.rect.center());
         ui.settle();
-        assert_eq!(ui.app().dialogs.preference_page(PAGE).text(PATH), "");
+        assert_eq!(ui.app().dialogs.preference_page(PAGE).text(EDITOR.path), "");
         assert!(ui.app().settings.backdrop.is_none());
+    });
+}
+
+#[cfg(unix)]
+#[test]
+fn a_picture_of_its_own_behind_the_terminal() {
+    super::isolated("backdrop::a_picture_of_its_own_behind_the_terminal", || {
+        let dir = super::work_dir();
+        let picture = dir.join("disc.png");
+        disc(&picture, 120);
+        let size = vec2(1000.0, 700.0);
+        let mut ui = Ui::sized(true, &[], size);
+        let page = ui.app().dialogs.preference_page_mut(PAGE);
+        page.set_text(TERMINAL.path, picture.display().to_string());
+        page.sliders.insert(TERMINAL.opacity.into(), 60.0);
+        // it is not read before there is a terminal
+        ui.settle();
+        std::thread::sleep(Duration::from_millis(300));
+        ui.settle();
+        let read = |ui: &mut Ui| ui.app().backdrops[1].is_ready();
+        assert!(!read(&mut ui));
+        let before = red(&ui).0;
+
+        let ctx = ui.h.ctx.clone();
+        crate::terminal::start_shell(ui.app(), &ctx, dir.clone(), &["/bin/sh"]);
+        let started = Instant::now();
+        while !read(&mut ui) {
+            ui.frame();
+            assert!(started.elapsed() < Duration::from_secs(60));
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        crate::terminal::type_there(ui.app(), "seq 1 40\r");
+        while !crate::terminal::shown_text(ui.app()).contains("39\n40") {
+            ui.frame();
+            assert!(started.elapsed() < Duration::from_secs(60));
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        ui.frame();
+        ui.shot("backdrop-terminal");
+        // in the corner of the terminal, and not in the editor
+        let (n, at) = red(&ui);
+        assert!((7_500..10_500).contains(&(n - before)), "{n} {before}");
+        assert!(at.x > size.x * 0.8 && at.y > size.y * 0.75, "{at:?}");
+        assert!(ui.app().settings.backdrop.is_none());
+
+        let page = ui.app().dialogs.preference_page_mut(PAGE);
+        page.set_text(TERMINAL.path, "");
+        ui.frame();
+        ui.frame();
+        assert!(!read(&mut ui));
+        assert!(red(&ui).0 < before + 1000);
     });
 }

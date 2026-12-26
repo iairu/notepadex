@@ -228,7 +228,7 @@ pub(super) fn password_field(ui: &mut Ui, label: &str, value: &mut String, focus
     let name = ui.label(label);
     let field = egui::TextEdit::singleline(value)
         .password(true)
-        .desired_width(260.0);
+        .desired_width(crate::narrow::field(ui.ctx(), 260.0));
     let r = ui.add(field).labelled_by(name.id);
     if focus && ui.memory(|m| m.focused().is_none()) {
         r.request_focus();

@@ -247,8 +247,8 @@ rm -rf "$out/grammars"
 node "$repo/crates/nex-syntax/wasm/build-grammars.mjs" "$out/grammars"
 
 # ----- language servers -------------------------------------------------------
-# JSON, CSS, HTML, TypeScript, TOML and YAML: web workers in lsp/, each fetched when a
-# document of its language is first opened (crates/nex-lsp/web).
+# Web workers in lsp/, each fetched when a document of its language is first
+# opened (crates/nex-lsp/web).
 servers="$repo/crates/nex-lsp/web"
 npm ci --prefix "$servers" --ignore-scripts --no-audit --no-fund --loglevel=error
 rm -rf "$out/lsp"
@@ -269,7 +269,7 @@ cd "$out"
 build="$(find . -type f ! -name sw.js ! -name index.html -print0 | sort -z | xargs -0 cat | cat - index.html sw.js | sum | cut -c1-12)"
 
 assets='["./", "manifest.webmanifest"'
-assets="$assets, \"notepadex.js?v=$build\", \"notepadex_bg.wasm?v=$build\", \"task-worker.js?v=$build\""
+assets="$assets, \"notepadex.js?v=$build\", \"notepadex_bg.wasm?v=$build\", \"task-worker.js?v=$build\", \"call.js?v=$build\""
 while IFS= read -r f; do
   assets="$assets, \"${f#./}\""
 done < <(find ./snippets ./icons ./parts -type f 2>/dev/null | sort)

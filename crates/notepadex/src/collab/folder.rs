@@ -1,6 +1,10 @@
 //! The folder that is shared, in the app of the person who shares: files
 //! the others ask for are opened here in tabs behind the current one, saved
 //! here when they save them, and made, renamed and deleted for them.
+//!
+//! In the web app a file arrives a moment after it was asked for, and what
+//! is deleted is gone: there is no recycle bin. So it waits for the first,
+//! and asks the user about the second.
 
 use super::{share_doc, shared_id, stop_sharing, unshareable, Open};
 use crate::app::App;
@@ -40,6 +44,12 @@ pub struct Host {
     asking: BTreeSet<PathBuf>,
     /// Whether the file in front has some: its tab, and which revision.
     front: Option<(u64, u64, bool)>,
+    /// Asked for, and still on the way from the browser.
+    #[cfg(target_arch = "wasm32")]
+    coming: Vec<(PersonId, u32, String)>,
+    /// Who wants to delete what.
+    #[cfg(target_arch = "wasm32")]
+    deleting: std::collections::VecDeque<(PersonId, u32, String)>,
 }
 
 /// Its real name, as the tabs have it.
@@ -117,9 +127,11 @@ pub fn asked(app: &mut App, ctx: &egui::Context, who: PersonId, n: u32, ask: Ask
         Ask::Save(doc) => app.collab.host.to_save.push(Saving { who, ask: n, doc }),
         Ask::Search(q) => app.collab.host.to_search.push((who, n, q)),
         Ask::StopSearch => session.stop_search(who),
-        Ask::NewFile(_) | Ask::NewFolder(_) | Ask::Rename(..) | Ask::Delete(_) => {
-            change(app, ctx, who, n, ask);
-        }
+        #[cfg(target_arch = "wasm32")]
+        Ask::Delete(rel) => ask_to_delete(app, who, n, rel),
+        #[cfg(not(target_arch = "wasm32"))]
+        Ask::Delete(_) => change(app, ctx, who, n, ask),
+        Ask::NewFile(_) | Ask::NewFolder(_) | Ask::Rename(..) => change(app, ctx, who, n, ask),
     }
 }
 
@@ -134,6 +146,79 @@ enum Changed {
 fn within(rel: &str, path: &str) -> bool {
     rel.strip_prefix(path)
         .is_some_and(|r| r.is_empty() || r.starts_with('/'))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn remove(path: &Path) -> Result<(), String> {
+    trash::delete(path).map_err(|e| e.to_string())
+}
+
+#[cfg(target_arch = "wasm32")]
+fn remove(path: &Path) -> Result<(), String> {
+    nex_core::fs::remove(path).map_err(|e| e.to_string())
+}
+
+/// Somebody wants to delete something: the user is asked.
+#[cfg(target_arch = "wasm32")]
+fn ask_to_delete(app: &mut App, who: PersonId, n: u32, rel: String) {
+    let folder = app.collab.session.as_ref().and_then(|s| s.folder());
+    let Some(folder) = folder else {
+        return fail(app, who, n, "No folder is shared any more.");
+    };
+    if let Err(why) = folder.files().may_delete(&rel) {
+        return fail(app, who, n, &why);
+    }
+    let waiting = &mut app.collab.host.deleting;
+    if waiting.len() >= 20 {
+        return fail(app, who, n, "Too much is waiting to be deleted already.");
+    }
+    waiting.push_back((who, n, rel));
+}
+
+/// Asks whether the others may delete what they want to.
+#[cfg(target_arch = "wasm32")]
+pub fn deletions(app: &mut App, ctx: &egui::Context) {
+    let Some((who, n, rel)) = app.collab.host.deleting.front().cloned() else {
+        return;
+    };
+    let people = app.collab.session.as_ref().map(|s| &s.people);
+    let Some(person) = people.and_then(|p| p.get(&who)) else {
+        app.collab.host.deleting.pop_front();
+        return;
+    };
+    let name = person.info.name.clone();
+    let mut answer = None;
+    egui::Window::new("Delete for Good?")
+        .id(egui::Id::unique("nex_collab_delete").with((who, n)))
+        .order(egui::Order::Foreground)
+        .collapsible(false)
+        .resizable(false)
+        .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 80.0))
+        .show(ctx, |ui| {
+            ui.set_width(crate::narrow::width(ui.ctx(), 380.0));
+            let asks = format!("\"{name}\" wants to delete \"{rel}\" in the folder you share.");
+            ui.add(egui::Label::new(egui::RichText::new(asks).strong()).wrap());
+            let gone = "Browsers have no recycle bin: it cannot be brought back.";
+            ui.add(egui::Label::new(gone).wrap());
+            ui.horizontal(|ui| {
+                if ui.button("Keep").clicked() {
+                    answer = Some(false);
+                }
+                if ui.button("Delete").clicked() {
+                    answer = Some(true);
+                }
+            });
+        });
+    let Some(yes) = answer else {
+        return;
+    };
+    app.collab.host.deleting.pop_front();
+    if yes {
+        change(app, ctx, who, n, Ask::Delete(rel));
+    } else {
+        fail(app, who, n, "The person who shares the folder keeps it.");
+    }
+    ctx.request_repaint();
 }
 
 /// Makes, renames or deletes a file or folder for somebody.
@@ -165,6 +250,7 @@ fn change(app: &mut App, ctx: &egui::Context, who: PersonId, n: u32, ask: Ask) {
         }
     }
     // what is being saved is there before it moves
+    #[cfg(not(target_arch = "wasm32"))]
     crate::saving::wait_all(app);
     let (job, ctx) = (ask.clone(), ctx.clone());
     opening::aside(
@@ -173,9 +259,7 @@ fn change(app: &mut App, ctx: &egui::Context, who: PersonId, n: u32, ask: Ask) {
             Ask::NewFile(rel) => files.create(rel, false).map(|_| Changed::Made),
             Ask::NewFolder(rel) => files.create(rel, true).map(|_| Changed::Made),
             Ask::Rename(from, to) => files.rename(from, to).map(|(a, b)| Changed::Moved(a, b)),
-            Ask::Delete(rel) => files
-                .delete(rel, |p| trash::delete(p).map_err(|e| e.to_string()))
-                .map(|_| Changed::Gone),
+            Ask::Delete(rel) => files.delete(rel, remove).map(|_| Changed::Gone),
             _ => Err("This cannot be done.".into()),
         },
         move |app, done| {
@@ -278,6 +362,14 @@ fn open(app: &mut App, who: PersonId, n: u32, rel: String) {
         return fail(app, who, n, "Too many files are open already.");
     }
     let files = folder.files();
+    #[cfg(target_arch = "wasm32")]
+    if files.is_loading(&rel) {
+        let coming = &mut app.collab.host.coming;
+        if coming.len() >= MAX_OPEN {
+            return fail(app, who, n, "Too many files are open already.");
+        }
+        return coming.push((who, n, rel));
+    }
     let name = rel.clone();
     let answers = app.collab.host.answers.clone();
     // the disk may be slow: the window does not wait for it
@@ -287,7 +379,7 @@ fn open(app: &mut App, who: PersonId, n: u32, rel: String) {
             let path = files.find_text(&name)?;
             let found = match answers.get(&path) {
                 Some(true) => Vec::new(),
-                _ => secrets_in(&path),
+                _ => secrets_in(&path)?,
             };
             Ok((path, found))
         },
@@ -324,13 +416,11 @@ fn open(app: &mut App, who: PersonId, n: u32, rel: String) {
 }
 
 /// The passwords and keys in a file, for the question about them.
-fn secrets_in(path: &Path) -> Vec<String> {
-    let Ok(bytes) = std::fs::read(path) else {
-        return Vec::new();
-    };
+fn secrets_in(path: &Path) -> Result<Vec<String>, String> {
+    let bytes = nex_core::fs::read(path).map_err(|_| "The file cannot be read.")?;
     let text = String::from_utf8(bytes)
         .unwrap_or_else(|e| nex_core::Document::from_bytes(e.as_bytes()).text());
-    crate::leaks::describe(&text)
+    Ok(crate::leaks::describe(&text))
 }
 
 /// Somebody wants a file with passwords or keys: the user is asked, once.
@@ -494,7 +584,21 @@ pub fn saved(app: &mut App, index: usize) {
 }
 
 /// Once a frame, after the shared texts were brought together.
-pub fn frame(app: &mut App) {
+pub fn frame(app: &mut App, ctx: &egui::Context) {
+    #[cfg(target_arch = "wasm32")]
+    {
+        for (who, n, rel) in std::mem::take(&mut app.collab.host.coming) {
+            open(app, who, n, rel);
+        }
+        deletions(app, ctx);
+        // the browser tells of no changes: it is asked now and then
+        let shared = app.collab.session.as_ref();
+        if shared.is_some_and(|s| s.folder().is_some() && !s.people.is_empty()) {
+            ctx.request_repaint_after(std::time::Duration::from_secs(1));
+        }
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    let _ = ctx;
     for s in std::mem::take(&mut app.collab.host.to_save) {
         save(app, s.who, s.ask, s.doc);
     }

@@ -185,8 +185,10 @@ pub const COMPUTED: &[&str] = &[
     crate::font_prefs::STATUS,
     crate::font_prefs::EDITOR,
     crate::font_prefs::INSTALLED,
-    crate::backdrop::PERCENT,
-    crate::backdrop::STATUS,
+    crate::backdrop::EDITOR.percent,
+    crate::backdrop::EDITOR.status,
+    crate::backdrop::TERMINAL.percent,
+    crate::backdrop::TERMINAL.status,
     // kept in agent.json
     crate::agent::CONTROLS[0],
     crate::agent::CONTROLS[1],
@@ -623,7 +625,7 @@ fn huge_file_question(app: &mut App, ctx: &egui::Context) {
     };
     let mut answer = None;
     egui::Modal::new(egui::Id::unique("huge_file")).show(ctx, |ui| {
-        ui.set_max_width(400.0);
+        ui.set_max_width(crate::narrow::width(ui.ctx(), 400.0));
         ui.strong("Opening huge file warning");
         ui.add_space(4.0);
         ui.label(

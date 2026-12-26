@@ -537,7 +537,8 @@ fn split_block_id(body: &str) -> (&str, &str) {
 /// A list item of a Markdown document, with its check box when it has one.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Line {
-    /// The indent, quote marks and list mark: `"  - "`.
+    /// The indent, quote marks and list mark: `"  - "`. A task may be
+    /// without a list mark.
     pub lead: String,
     /// What is in the check box: `' '`, `'x'`, `'/'`, `'-'`...
     pub status: Option<char>,
@@ -554,7 +555,18 @@ impl Line {
         } else if (1..=9).contains(&digits) && start[digits..].starts_with(['.', ')']) {
             digits + 1
         } else {
-            return None;
+            let mut c = start.chars();
+            let (open, status, close) = (c.next(), c.next()?, c.next());
+            let body = c.as_str();
+            let task = open == Some('[')
+                && matches!(status, ' ' | 'x' | 'X' | '-' | '/')
+                && close == Some(']')
+                && (body.is_empty() || body.starts_with([' ', '\t']));
+            return task.then(|| Line {
+                lead: line[..lead_len].to_string(),
+                status: Some(status),
+                body: body.get(1..).unwrap_or("").to_string(),
+            });
         };
         let rest = &start[mark..];
         let after = rest.trim_start_matches([' ', '\t']);
@@ -878,6 +890,14 @@ mod tests {
         assert_eq!(Line::parse("- [link](x)").unwrap().status, None);
         assert_eq!(Line::parse("- []()").unwrap().status, None);
         assert_eq!(Line::task("- [ ]").unwrap().body, "");
+        for s in ["[ ] a", "  [x] b", "> [/] c"] {
+            let l = Line::task(s).unwrap();
+            assert_eq!(l.to_string(), s);
+            assert_eq!(l.body.len(), 1);
+        }
+        for s in ["[1] a", "[x](a)", "[x]: a", "[]", "["] {
+            assert!(Line::parse(s).is_none(), "{s}");
+        }
         for s in ["", "text", "-x", "--- ", "1.5 l", "**bold**"] {
             assert!(Line::parse(s).is_none(), "{s}");
         }

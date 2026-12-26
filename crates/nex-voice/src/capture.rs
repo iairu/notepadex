@@ -1,9 +1,7 @@
 //! From the microphone to packets.
 
-use crate::{loudness, FRAME, HEAD, LAST, MAX_PACKET, STEP};
+use crate::{loudness, FRAME, HEAD, LAST, MAX_PACKET};
 use ropus::{Application, Bitrate, Channels, Encoder, Signal};
-use sonora::config::{AdaptiveDigital, EchoCanceller, GainController2, NoiseSuppression};
-use sonora::{AudioProcessing, Config, StreamConfig};
 use std::collections::VecDeque;
 
 /// Bits a second while somebody speaks.
@@ -17,8 +15,82 @@ const LINGER: u32 = 15;
 /// Packets kept from before the first loud one: so are the beginnings.
 const BEFORE: usize = 3;
 
+#[cfg(not(target_arch = "wasm32"))]
+mod cleaner {
+    use crate::STEP;
+    use sonora::config::{AdaptiveDigital, EchoCanceller, GainController2, NoiseSuppression};
+    use sonora::{AudioProcessing, Config, StreamConfig};
+
+    /// Takes out echo and noise, and evens out how loud somebody is.
+    pub struct Cleaner(AudioProcessing);
+
+    impl Cleaner {
+        pub fn new() -> Cleaner {
+            let config = Config {
+                echo_canceller: Some(EchoCanceller::default()),
+                noise_suppression: Some(NoiseSuppression::default()),
+                gain_controller2: Some(GainController2 {
+                    adaptive_digital: Some(AdaptiveDigital {
+                        max_gain_db: 24.0,
+                        initial_gain_db: 6.0,
+                        ..AdaptiveDigital::default()
+                    }),
+                    ..GainController2::default()
+                }),
+                ..Config::default()
+            };
+            let one = StreamConfig::new(crate::RATE, 1);
+            Cleaner(
+                AudioProcessing::builder()
+                    .config(config)
+                    .capture_config(one)
+                    .render_config(one)
+                    .build(),
+            )
+        }
+
+        pub fn played(&mut self, step: &[f32]) {
+            let mut out = [0.0; STEP];
+            let _ = self.0.process_render_f32(&[step], &mut [&mut out]);
+        }
+
+        pub fn clean(&mut self, step: &[f32]) -> [f32; STEP] {
+            let mut clean = [0.0; STEP];
+            let _ = self.0.set_stream_delay_ms(60);
+            if self
+                .0
+                .process_capture_f32(&[step], &mut [&mut clean])
+                .is_err()
+            {
+                clean.copy_from_slice(step);
+            }
+            clean
+        }
+    }
+}
+
+/// The browser has done it already.
+#[cfg(target_arch = "wasm32")]
+mod cleaner {
+    use crate::STEP;
+
+    pub struct Cleaner;
+
+    impl Cleaner {
+        pub fn new() -> Cleaner {
+            Cleaner
+        }
+
+        pub fn played(&mut self, _: &[f32]) {}
+
+        pub fn clean(&mut self, step: &[f32]) -> [f32; STEP] {
+            std::array::from_fn(|i| step.get(i).copied().unwrap_or(0.0))
+        }
+    }
+}
+
 pub struct Capture {
-    cleaner: AudioProcessing,
+    cleaner: cleaner::Cleaner,
     encoder: Encoder,
     /// The step that waits for the other half of its frame.
     half: Vec<f32>,
@@ -39,26 +111,8 @@ impl Default for Capture {
 
 impl Capture {
     pub fn new() -> Capture {
-        let config = Config {
-            echo_canceller: Some(EchoCanceller::default()),
-            noise_suppression: Some(NoiseSuppression::default()),
-            gain_controller2: Some(GainController2 {
-                adaptive_digital: Some(AdaptiveDigital {
-                    max_gain_db: 24.0,
-                    initial_gain_db: 6.0,
-                    ..AdaptiveDigital::default()
-                }),
-                ..GainController2::default()
-            }),
-            ..Config::default()
-        };
-        let one = StreamConfig::new(crate::RATE, 1);
         Capture {
-            cleaner: AudioProcessing::builder()
-                .config(config)
-                .capture_config(one)
-                .render_config(one)
-                .build(),
+            cleaner: cleaner::Cleaner::new(),
             encoder: Encoder::builder(crate::RATE, Channels::Mono, Application::Voip)
                 .bitrate(Bitrate::Bits(BITS))
                 .signal(Signal::Voice)
@@ -77,8 +131,7 @@ impl Capture {
     /// What the loudspeakers play now, so that it is taken out of what the
     /// microphone hears.
     pub fn played(&mut self, step: &[f32]) {
-        let mut out = [0.0; STEP];
-        let _ = self.cleaner.process_render_f32(&[step], &mut [&mut out]);
+        self.cleaner.played(step);
     }
 
     /// Somebody is speaking.
@@ -104,15 +157,7 @@ impl Capture {
     /// send: none while it is quiet, and several when somebody begins to
     /// speak, which also gives the others something to play at once.
     pub fn heard(&mut self, step: &[f32]) -> Vec<Vec<u8>> {
-        let mut clean = [0.0; STEP];
-        let _ = self.cleaner.set_stream_delay_ms(60);
-        if self
-            .cleaner
-            .process_capture_f32(&[step], &mut [&mut clean])
-            .is_err()
-        {
-            clean.copy_from_slice(step);
-        }
+        let clean = self.cleaner.clean(step);
         self.half.extend_from_slice(&clean);
         if self.half.len() < FRAME {
             return Vec::new();

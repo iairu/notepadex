@@ -406,10 +406,20 @@ impl MemFs {
         if !self.is_dir(dir) {
             return Err(io::ErrorKind::NotFound.into());
         }
+        let items = self.known(dir);
         let d = self.dirs.entry(dir.to_path_buf()).or_default();
-        let items = d
-            .entries
-            .iter()
+        if !d.asked && (!d.listed || self.now - d.at > STALE) {
+            self.ask_list(dir);
+        }
+        Ok(items)
+    }
+
+    /// The names in `dir` as far as they are known; asks for nothing.
+    pub fn known(&self, dir: &Path) -> Vec<Item> {
+        let entries = self.dirs.get(dir).map(|d| &d.entries);
+        entries
+            .into_iter()
+            .flatten()
             .map(|(name, is_dir)| Item {
                 name: name.clone(),
                 path: dir.join(name),
@@ -417,11 +427,7 @@ impl MemFs {
                 link: false,
                 special: false,
             })
-            .collect();
-        if !d.asked && (!d.listed || self.now - d.at > STALE) {
-            self.ask_list(dir);
-        }
-        Ok(items)
+            .collect()
     }
 
     /// A number that grows when files changed, came or went.

@@ -122,7 +122,10 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
                 .spacing([8.0, 6.0])
                 .show(ui, |ui| {
                     ui.label("Task:");
-                    let r = ui.add(egui::TextEdit::singleline(&mut e.text).desired_width(340.0));
+                    let r = ui.add(
+                        egui::TextEdit::singleline(&mut e.text)
+                            .desired_width(crate::narrow::field(ui.ctx(), 340.0)),
+                    );
                     if !e.focused {
                         e.focused = true;
                         r.request_focus();
@@ -148,7 +151,7 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
                             ui.add(
                                 egui::TextEdit::singleline(&mut e.dates[i])
                                     .hint_text("friday, in 3 days, 2026-12-24")
-                                    .desired_width(200.0),
+                                    .desired_width(crate::narrow::field(ui.ctx(), 200.0)),
                             );
                             let day = date::natural(&e.dates[i], today);
                             ui.menu_button("📅", |ui| {
@@ -171,7 +174,7 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
                                 ui.add(
                                     egui::TextEdit::singleline(&mut e.time)
                                         .hint_text("15:00, 3pm")
-                                        .desired_width(200.0),
+                                        .desired_width(crate::narrow::field(ui.ctx(), 200.0)),
                                 );
                                 ui.weak("NotepadEX reminds you then");
                             });
@@ -183,7 +186,7 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
                         ui.add(
                             egui::TextEdit::singleline(&mut e.repeat)
                                 .hint_text("every week on Monday")
-                                .desired_width(200.0),
+                                .desired_width(crate::narrow::field(ui.ctx(), 200.0)),
                         );
                         ui.menu_button("🔁", |ui| {
                             for r in [

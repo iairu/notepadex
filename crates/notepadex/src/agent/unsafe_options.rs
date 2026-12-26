@@ -260,7 +260,7 @@ fn ask(ui: &mut egui::Ui, risk: Risk, w: &mut Window) {
         let field = ui.add(
             egui::TextEdit::singleline(&mut w.typed)
                 .id(id)
-                .desired_width(280.0),
+                .desired_width(crate::narrow::field(ui.ctx(), 280.0)),
         );
         crate::a11y::rename(
             &field,

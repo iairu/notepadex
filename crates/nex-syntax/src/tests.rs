@@ -131,7 +131,7 @@ fn injects_languages() {
 
     let config = reg.builtin("markdown").unwrap();
     let mut doc = DocSyntax::new(&mut reg, config);
-    let text = "# Title\n\nSome *em* text\n\n```rust\nfn x() {}\n```\n";
+    let text = "# Title\n\nSome *em* text\n\n- [ ] a\n- [x] b\n\n```rust\nfn x() {}\n```\n";
     doc.set_text(text.into());
     let spans = doc.highlights(&mut reg, 0..text.len(), &|_| true);
     let got = spans_text(&reg, text, &spans);
@@ -141,6 +141,12 @@ fn injects_languages() {
         "{got:?}"
     );
     assert!(got.iter().any(|(_, c)| c.starts_with("title")), "{got:?}");
+    for want in [
+        ("[ ]", "constant.task.markup"),
+        ("[x]", "string.task.markup"),
+    ] {
+        assert!(got.iter().any(|(t, c)| (*t, &**c) == want), "{got:?}");
+    }
 }
 
 #[test]

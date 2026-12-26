@@ -21,7 +21,6 @@ pub enum Waiting {
     #[cfg(not(target_arch = "wasm32"))]
     Channel(u64),
     /// Somebody wants to open this file of the shared folder.
-    #[cfg(not(target_arch = "wasm32"))]
     File(std::path::PathBuf),
 }
 
@@ -63,7 +62,6 @@ pub fn ask(app: &mut App, index: usize, of: impl FnOnce(u64) -> Waiting) -> bool
 /// The user's answer.
 pub fn answered(app: &mut App, ctx: &egui::Context, w: Waiting, yes: bool) {
     let id = match w {
-        #[cfg(not(target_arch = "wasm32"))]
         Waiting::File(path) => return super::folder_allowed(app, ctx, path, yes),
         Waiting::Start(id) | Waiting::Share(id) => id,
         #[cfg(not(target_arch = "wasm32"))]
@@ -79,8 +77,9 @@ pub fn answered(app: &mut App, ctx: &egui::Context, w: Waiting, yes: bool) {
             app.activate(index);
             start(app, ctx);
         }
+        Waiting::File(_) => {}
         #[cfg(not(target_arch = "wasm32"))]
-        _ => {
+        Waiting::Channel(_) => {
             app.activate(index);
             super::channels::share_here(app, ctx);
         }
@@ -144,7 +143,7 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
             // where it takes no click or key meant for the text
             .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -40.0))
             .show(ctx, |ui| {
-                ui.set_max_width(400.0);
+                ui.set_max_width(crate::narrow::width(ui.ctx(), 400.0));
                 let text = format!(
                     "What you just wrote in \"{}\" seems to hold a password or key. Your changes go to the others once you take it out again, or send it anyway.",
                     name.unwrap_or_default()
