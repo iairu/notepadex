@@ -1,0 +1,168 @@
+name: Small updates
+
+# Makes the small updates of a release: patches, so that an installed older
+# version downloads only what changed (.github/scripts/small-updates.sh). Then
+# it installs the release before on Windows, makes the new installer from it
+# with the patch, and lets NotepadEX update itself with that
+# (installer/test/real_app.py).
+#
+# release.yml and macos.yml call it with the packages they are about to
+# publish, and add the artifact "small-updates" to the release. Without it the
+# release is as good; its updates are only bigger.
+#
+# Started by hand it does the same with a release that is out, to try a
+# change to all this. Nothing is published then.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+      ref:
+        description: 'The commit whose scripts are used'
+        required: true
+        type: string
+      ci_run:
+        description: 'The run of ci.yml that has the Windows packages, if this one has not'
+        required: false
+        type: string
+        default: ''
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The release, for example 0.6.11 (empty: the newest)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  # for the packages of a CI run
+  actions: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_NET_RETRY: 5
+
+jobs:
+  make:
+    name: Make the patches
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      version: ${{ steps.packages.outputs.version }}
+      windows: ${{ steps.make.outputs.windows }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: github.event_name != 'workflow_dispatch' || inputs.ref != ''
+        with:
+          pattern: notepadex-*
+          merge-multiple: true
+          path: packages
+      - name: Get the Windows packages from CI
+        if: inputs.ci_run != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          run-id: ${{ inputs.ci_run }}
+          github-token: ${{ github.token }}
+          pattern: notepadex-*
+          merge-multiple: true
+          path: packages
+      - name: Get the packages of the release
+        id: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          REF: ${{ inputs.ref }}
+        run: |
+          version="${VERSION#v}"
+          if [ -z "$REF" ]; then
+            if [ -z "$version" ]; then
+              version=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+              version="${version#v}"
+            fi
+            gh release download "v$version" --repo "$GITHUB_REPOSITORY" --dir packages \
+              --pattern '*-windows-x64.msi' --pattern '*-windows-x64.zip' \
+              --pattern '*-linux-x64.tar.gz' --pattern '*_amd64.deb' --pattern '*-macos-universal.zip'
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          ls -l packages
+      - name: Install the tools for the packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y msitools gcab cabextract zip unzip xz-utils
+      - name: Build nex-patch
+        run: cargo build --release --locked -p nex-patch --features make
+      - name: Make the patches
+        id: make
+        timeout-minutes: 30
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.packages.outputs.version }}
+        run: |
+          .github/scripts/small-updates.sh "$VERSION" packages small
+          if grep -qs '\.msi"' "small/NotepadEX-$VERSION-windows-x64.patches.json"; then
+            echo "windows=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: small-updates
+          if-no-files-found: ignore
+          path: small
+
+  try:
+    name: Update with one on Windows
+    needs: make
+    if: needs.make.outputs.windows == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: small-updates
+          path: small
+      - name: Build nex-patch
+        run: cargo build --release --locked -p nex-patch --features make
+      - name: Make the installer from the release before and the patch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.make.outputs.version }}
+        run: |
+          name="NotepadEX-$VERSION-windows-x64"
+          (cd small && sha256sum -c "$name.patches.json.sha256")
+          old=$(.github/scripts/release-before.sh "$VERSION" -windows-x64.msi target/before)
+          before=$(basename "$old" -windows-x64.msi)
+          # only unpacks it: the files are those that it installs
+          MSYS_NO_PATHCONV=1 msiexec.exe /a "$(cygpath -w "$old")" /qn "TARGETDIR=$(cygpath -w "$PWD/target/installed")"
+          folder=$(dirname "$(find target/installed -name notepadex.exe)")
+          mkdir target/made
+          time target/release/nex-patch apply "small/$name.from-${before#NotepadEX-}.patch" \
+            "$name.msi" "$folder" "target/made/$name.msi"
+          echo "old=$old" >> "$GITHUB_ENV"
+          echo "new=target/made/$name.msi" >> "$GITHUB_ENV"
+      - name: Test the real app (open, use, update, kill)
+        timeout-minutes: 15
+        run: python installer/test/real_app.py --old "$old" --new "$new" --version "${{ needs.make.outputs.version }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: real-app-small-update
+          if-no-files-found: ignore
+          path: dist/real-app
