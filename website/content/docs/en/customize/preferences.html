@@ -49,7 +49,7 @@ new: 0.6.8
 <tr><td>Integrations</td><td>AI assistants, GitHub Gist, chat webhooks and Dropbox in one place (NotepadEX; see <a href="/docs/integrations/">Integrations</a>)</td></tr>
 <tr><td>Keymap</td><td>Vim and Helix modes, and the shortcuts of other editors (NotepadEX; see <a href="/docs/editing/vim-and-helix/">Vim and Helix modes</a>)</td></tr>
 <tr><td>Fonts</td><td>The editor's font, ligatures, OpenType features, fallback fonts and emoji (NotepadEX; see <a href="/docs/customize/fonts/">Fonts</a>)</td></tr>
-<tr><td>MISC.</td><td>File change detection, Document Switcher, Document Map, sounds, updates, <a href="#animations">animations</a>, <a href="#scrolling">scrolling</a> and more</td></tr>
+<tr><td>MISC.</td><td>File change detection, Document Switcher, Document Map, sounds, updates, <a href="#animations">animations</a>, <a href="#scrolling">scrolling</a>, <a href="#foreign-code">code of other programs</a> and more</td></tr>
 </tbody>
 </table>
 <p>Most settings take effect as soon as you change them. The <a href="/docs/reference/settings/">reference</a> lists every setting of every page.</p>
@@ -62,6 +62,14 @@ new: 0.6.8
 <h2 id="scrolling">Scrolling</h2>
 <p>A middle click in the text, a list or a panel puts a mark there: move the mouse away from it and the view scrolls that way, faster the further you go. Click again, turn the wheel or press <kbd>Esc</kbd> to stop. You can also hold the button down and let go to stop. A middle click on a tab still closes it. Uncheck <b>Middle-click scrolling</b> on the <b>MISC.</b> page to turn this off.</p>
 <p>Check <b>Disable smooth-scrolling</b>, next to <b>Disable all animations</b>, and the wheel scrolls at once instead of gliding, while everything else keeps its animations.</p>
+
+<h2 id="foreign-code">Code of other programs</h2>
+<p>On Windows, some programs load a library of their own into every window you open. NotepadEX refuses those. If a program that works inside other windows, such as a window manager, a macro recorder or a dictionary, does nothing in NotepadEX, uncheck <b>Block code of other programs</b> on the <b>MISC.</b> page and start NotepadEX again. <b>? &gt; Debug Info</b> shows the state after <b>Foreign Code</b>.</p>
+<ul>
+<li>They are let in by themselves while a screen reader runs, or when one of your keyboards is an input method of the old kind, because those may need it.</li>
+<li>Whatever you choose, NotepadEX does not take libraries from its own folder, the folder of your document or <code>PATH</code> in place of those of Windows.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ plugins</a> keep working, with the libraries they bring along. Graphics drivers, what Explorer adds to the Open and Save dialogs, and antivirus programs are not blocked.</li>
+</ul>
 
 <h2 id="settings-folder">Where settings are kept</h2>
 <p>Settings are kept in Notepad++'s files (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> and the rest) in the settings folder:</p>

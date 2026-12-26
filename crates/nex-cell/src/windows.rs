@@ -369,7 +369,8 @@ fn let_in(program: &Path) -> io::Result<()> {
 }
 
 /// The process is in the container from the start, and its job limits the
-/// memory: this makes sure of the container.
+/// memory: this makes sure of the container. No other code gets into it
+/// from here on, where Windows can do that.
 pub fn shut(_memory: u64) -> Result<(), String> {
     // SAFETY: the token is open for the second call, which gets the size of
     // a number.
@@ -393,7 +394,10 @@ pub fn shut(_memory: u64) -> Result<(), String> {
         .map_err(|e| e.to_string())?;
         match inside {
             0 => Err("Windows did not put it into its container".into()),
-            _ => Ok(()),
+            _ => {
+                nex_foreign::lock();
+                Ok(())
+            }
         }
     }
 }

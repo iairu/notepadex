@@ -200,6 +200,11 @@ jobs:
       - name: Try the locked-down process
         if: ${{ !cancelled() }}
         run: cargo test ${{ needs.detect.outputs.lockfile }} -p nex-cell
+      # Libraries of other programs stay out of NotepadEX
+      # (crates/nex-foreign/tests/foreign.rs): planted ones and hooks.
+      - name: Try to get foreign code in
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: cargo test ${{ needs.detect.outputs.lockfile }} -p nex-foreign
 
   # The web app is the same program compiled to WebAssembly and built by
   # Vercel with website/build-app.sh. This job runs that script, so a change

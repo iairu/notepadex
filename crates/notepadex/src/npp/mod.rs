@@ -53,6 +53,10 @@ mod place;
 #[cfg(windows)]
 mod win;
 
+/// What the process of a plugin is started with.
+#[cfg(windows)]
+pub use link::ARGUMENT as PLUGIN_ARGUMENT;
+
 use crate::app::App;
 
 /// `-pluginMessage="..."`: told to the plugins once they are ready
