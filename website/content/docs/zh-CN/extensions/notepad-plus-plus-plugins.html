@@ -28,7 +28,7 @@ description: 在 Windows 上通过插件管理安装 Notepad++ 插件，在所�
 </ol>
 <p><b>可更新</b>标签页提供较新的版本，<b>已安装</b>标签页列出你已有的插件，可以在这里移除。如果要添加你自己下载的插件 DLL，请把它放到下面文件夹的 <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> 中，然后重启。</p>
 <p>与 Notepad++ 一样，插件会从 <code>notepadex.exe</code> 旁边的 <code>plugins</code> 文件夹加载，也会从插件管理安装插件的 <code>%APPDATA%\NotepadEX\plugins</code> 加载。插件的设置保存在 <code>%APPDATA%\NotepadEX\plugins\Config</code> 中。</p>
-<div class="callout"><p>NotepadEX 自己响应 Notepad++ 插件 API（<code>NPPM_*</code> 和 Scintilla <code>SCI_*</code> 消息），并不需要 Scintilla 窗口。大多数插件都能正常工作，但直接在 Notepad++ 自身窗口中绘制内容的插件可能不行。如果某个插件工作异常，请用 <code>notepadex -noPlugin</code> 启动一次，并<a href="{{newissue}}">提交 issue 告诉我们</a>。</p></div>
+<div class="callout"><p>NotepadEX 自己响应 Notepad++ 插件 API（<code>NPPM_*</code> 和 Scintilla <code>SCI_*</code> 消息），并不需要 Scintilla 窗口。大多数插件都能正常工作。如果某个插件工作异常，请用 <code>notepadex -noPlugin</code> 启动一次，并<a href="{{newissue}}">提交 issue 告诉我们</a>。</p></div>
 </div><!-- /panel -->
 <div data-os="mac,linux" data-label="macOS 和 Linux">
 <p>Notepad++ 插件是 Windows DLL，因此无法在 macOS 或 Linux 上运行。上面的内置插件在这些系统上都有，而其他插件的大部分功能可以由 <a href="/docs/extensions/zed-extensions/">Zed 扩展</a>提供。在这些系统上，插件管理会列出并安装 Zed 扩展。</p>

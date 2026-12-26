@@ -30,6 +30,9 @@ pub mod ask {
     pub const NEEDS_INSIDE: isize = 9;
     /// What a Scintilla window the plugin made shows ([`super::super::own`]).
     pub const OWN: isize = 10;
+    /// The views to paint on, and what was painted ([`super::super::ink`]).
+    pub const VIEWS: isize = 11;
+    pub const INK: isize = 12;
 }
 
 // ----- bytes ------------------------------------------------------------------

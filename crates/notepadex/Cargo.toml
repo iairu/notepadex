@@ -20,6 +20,8 @@ nex-data = { path = "../nex-data" }
 nex-rc = { path = "../nex-rc" }
 # File > Export Markdown and Import as Markdown: Word, EPUB and HTML.
 nex-convert = { path = "../nex-convert" }
+# Letters drawn by GDI or DirectWrite (Preferences > MISC. > rendering mode).
+nex-letters = { path = "../nex-letters" }
 # Language servers: programs on the desktop, web workers in the web app.
 nex-lsp = { path = "../nex-lsp" }
 nex-sync = { path = "../nex-sync", features = ["host"] }

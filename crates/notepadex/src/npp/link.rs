@@ -49,6 +49,9 @@ pub mod kind {
     pub const DONE: usize = 22;
 }
 
+/// Posted to a plugin's process: paint on the views ([`super::ink`]).
+pub const PAINT: u32 = WM_APP + 1;
+
 /// The argument that makes this program a plugin's process.
 pub const ARGUMENT: &str = "--notepad++-plugin";
 /// The variable that says to it that it may connect to some sites only.
@@ -99,6 +102,8 @@ thread_local! {
     /// The results of calls that are done.
     static DONE: RefCell<HashMap<usize, Vec<u8>>> = RefCell::new(HashMap::new());
     static NEXT: Cell<usize> = const { Cell::new(1) };
+    /// The plugins that were told to paint and did not send it yet.
+    static PAINTING: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
     /// What the user said about files of limited plugins, and when.
     static SAID: RefCell<Answers> = RefCell::new(HashMap::new());
 }
@@ -246,6 +251,9 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
         }
         kind::ASK if !may(pid, &bytes) => 0,
         kind::ASK => {
+            if super::wire::Reader(&bytes).number() == Some(super::wire::ask::INK) {
+                PAINTING.with(|p| p.borrow_mut().retain(|p| *p != pid));
+            }
             let (r, out) =
                 win::with_app(|app| super::host::asked(app, pid, &bytes)).unwrap_or_default();
             if !out.is_empty() {
@@ -626,6 +634,38 @@ pub fn call(pid: u32, kind: usize, bytes: &[u8]) -> Option<Vec<u8>> {
     let done = || DONE.with(|d| d.borrow().contains_key(&id));
     wait(pid, &done, None);
     DONE.with(|d| d.borrow_mut().remove(&id))
+}
+
+/// Tells the plugin that a view was painted, without waiting for it: it asks
+/// what there is to paint on when it comes to that.
+pub fn paint(pid: u32) {
+    if let Some(control) = peer(pid, |p| p.control).filter(|c| !c.is_null()) {
+        PAINTING.with(|p| p.borrow_mut().push(pid));
+        // SAFETY: a message without memory, to a window that may be gone.
+        unsafe { PostMessageW(control, PAINT, 0, 0) };
+    }
+}
+
+/// Answers questions until the plugins `pids` have painted, but no longer
+/// than `limit`. Call it within [`win::call`].
+pub fn serve(pids: &[u32], limit: Duration) {
+    let since = Instant::now();
+    let busy = || PAINTING.with(|p| p.borrow().iter().any(|p| pids.contains(p)));
+    while busy() {
+        let left = limit.saturating_sub(since.elapsed()).as_millis() as u32;
+        if left == 0 {
+            return;
+        }
+        // SAFETY: only messages that were sent are looked at; they are
+        // answered within PeekMessageW.
+        unsafe {
+            let none = std::ptr::null();
+            MsgWaitForMultipleObjectsEx(0, none, left, QS_SENDMESSAGE, MWMO_INPUTAVAILABLE);
+            let mut m: MSG = std::mem::zeroed();
+            let sent = PM_NOREMOVE | QS_SENDMESSAGE << 16;
+            PeekMessageW(&raw mut m, std::ptr::null_mut(), 0, 0, sent);
+        }
+    }
 }
 
 /// `beNotified` of the plugin. `from`: 0 the main window, 1 and 2 the
