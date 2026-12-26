@@ -575,13 +575,13 @@ fn place_one(i: &mut Item, from: i32, x0: i32, y: i32, room: i32) -> i32 {
             (i.x, i.w) = (x0, room + indent);
         } else {
             // (a text that is set later may be longer)
-            i.w = i.w.clamp(i.natural, room);
+            i.w = i.w.max(i.natural).min(room);
             i.h = i.h.min(COMBO_H);
         }
         return i.bottom();
     }
     i.w = i.w.min(room);
-    i.x = x0 + indent.clamp(0, room - i.w);
+    i.x = x0 + indent.min(room - i.w).max(0);
     i.bottom()
 }
 
@@ -625,7 +625,7 @@ fn flow_in_order(row: &mut [Item], from: i32, x0: i32, y: i32, room: i32) -> i32
         let mut free = room - used;
         let fields = line.iter().filter(|i| i.field).count() as i32;
         for i in line.iter_mut().filter(|i| !i.field) {
-            let more = (i.w - i.least).clamp(0, if i.button { free } else { 0 });
+            let more = (i.w - i.least).min(if i.button { free } else { 0 }).max(0);
             i.w = i.least + more;
             free -= more;
         }
@@ -677,14 +677,25 @@ pub fn fit(ctx: &Context) {
             .filter_map(|l| Some((l, m.area_rect(l.id)?)))
             .collect()
     });
+    // a window that opens has its size only after a frame or two
+    let id = egui::Id::unique("too-large-windows");
+    let before: Vec<egui::LayerId> = ctx.data(|d| d.get_temp(id)).unwrap_or_default();
+    let mut large = Vec::new();
     for (layer, rect) in windows {
         let k = scale(rect.size(), screen.size());
+        if k < 1.0 {
+            large.push(layer);
+            if !before.contains(&layer) {
+                ctx.request_repaint();
+                continue;
+            }
+        }
         let old = ctx.layer_transform_to_global(layer);
         if k < 1.0 {
             let to = egui::emath::TSTransform::from_scaling(k);
             let size = rect.size() * k;
             // where it is, but on the screen
-            let min = rect.min.clamp(screen.min, screen.max - size);
+            let min = rect.min.min(screen.max - size).max(screen.min);
             let to = egui::emath::TSTransform::from_translation(min - to * rect.min) * to;
             if old != Some(to) {
                 ctx.set_transform_layer(layer, to);
@@ -695,6 +706,9 @@ pub fn fit(ctx: &Context) {
             ctx.request_repaint();
         }
     }
+    if large != before {
+        ctx.data_mut(|d| d.insert_temp(id, large));
+    }
 }
 
 /// The room of a window that is drawn smaller, which is more than the
@@ -702,8 +716,10 @@ pub fn fit(ctx: &Context) {
 pub fn room(ctx: &Context, window: egui::Id) -> Option<Rect> {
     let layer = egui::LayerId::new(egui::Order::Middle, window);
     let k = ctx.layer_transform_to_global(layer)?.scaling;
+    let rect = ctx.memory(|m| m.area_rect(window))?;
     let screen = ctx.content_rect();
-    (k < 1.0).then(|| Rect::from_min_size(screen.min, screen.size() / k))
+    // (as large as the window is and no more, or it would grow into it)
+    (k < 1.0).then(|| Rect::from_min_size(screen.min, screen.size().max(rect.size())))
 }
 
 /// The screen has become narrower, as when a phone is turned: windows that
@@ -755,6 +771,21 @@ mod tests {
     fn overlap(a: &Control, b: &Control) -> i32 {
         let (a, b) = (rect(a), rect(b));
         (a.2.min(b.2) - a.0.max(b.0)).min(a.3.min(b.3) - a.1.max(b.1))
+    }
+
+    /// Not even a tiny screen, or the long texts of a translation, end the
+    /// program.
+    #[test]
+    fn no_room_at_all() {
+        let state = DialogState::default();
+        for dlg in &crate::resources::npp().resources.dialogs {
+            for width in [1, 60, 133, 180, 252] {
+                for letter in [0.0, 5.6, 15.0] {
+                    let measure = |t: &str| t.chars().count() as f32 * letter;
+                    arrange_measured(dlg, &state, &|_| true, width, &measure);
+                }
+            }
+        }
     }
 
     /// Every Notepad++ dialog and every page of Preferences, as wide as

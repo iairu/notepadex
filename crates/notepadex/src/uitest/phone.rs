@@ -166,6 +166,35 @@ fn find() {
     });
 }
 
+/// A page zoomed in to twice its size leaves half of a phone: dialogs are
+/// made smaller there, and stay as they are.
+#[test]
+fn zoomed_in() {
+    isolated("phone::zoomed_in", || {
+        let mut ui = Ui::sized(false, &[], vec2(195.0, 422.0));
+        ui.app().dialogs.preferences_open = true;
+        ui.settle();
+        let wide = |ui: &Ui| {
+            let widths = ui.h.ctx.memory(|m| {
+                let layers = m.areas().visible_layer_ids();
+                let windows = layers.iter().filter(|l| l.order == egui::Order::Middle);
+                windows
+                    .filter_map(|l| m.area_rect(l.id))
+                    .map(|r| r.width())
+                    .collect::<Vec<_>>()
+            });
+            widths.into_iter().fold(0.0, f32::max)
+        };
+        let before = wide(&ui);
+        for _ in 0..20 {
+            ui.h.step();
+        }
+        assert!(before > 100.0 && before < 260.0, "{before} wide");
+        assert_eq!(wide(&ui), before);
+        ui.shot("zoomed-in");
+    });
+}
+
 /// Every page of Preferences: from the list of pages to the page and back.
 #[test]
 fn preferences() {
