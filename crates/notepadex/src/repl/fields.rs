@@ -211,7 +211,7 @@ pub fn prepare(app: &mut App, index: usize, di: usize) {
             continue;
         }
         // a line is added to the end of a cell: in the box as well
-        let typed = cell.contains(caret).then_some(caret).unwrap_or(0);
+        let typed = if cell.contains(caret) { caret } else { 0 };
         drawn.boxes.push(Field {
             cell: cell.start,
             first: cell.body,
