@@ -740,10 +740,10 @@ pub fn perform(ui: &mut Ui, step: &Step) {
         }
         Step::Wait(seconds) => wait(ui, *seconds),
         Step::Rest | Step::Close => {}
-        #[cfg(not(all(target_os = "linux", target_env = "gnu")))]
-        _ => {}
         Step::KillOnDisk(n) => kill::at_disk_step(*n),
         Step::KillAfter(micros) => kill::after(*micros),
         Step::Kill => kill::now("between two steps"),
+        #[cfg(not(all(target_os = "linux", target_env = "gnu")))]
+        _ => {}
     }
 }
