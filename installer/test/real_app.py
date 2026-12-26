@@ -355,8 +355,14 @@ class App:
         """The text of each document by its name, and whether it is unsaved."""
         found = {}
         for d in self.documents():
-            text = self.tool("read_document", document=d["id"]).replace("\r\n", "\n")
-            found[d["name"]] = (text, d["modified"])
+            try:
+                text = self.tool("read_document", document=d["id"])
+            except Failed:
+                # it can close after the list was made
+                if any(now["id"] == d["id"] for now in self.documents()):
+                    raise
+                continue
+            found[d["name"]] = (text.replace("\r\n", "\n"), d["modified"])
         return found
 
     def running(self) -> bool:
