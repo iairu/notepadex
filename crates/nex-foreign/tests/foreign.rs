@@ -61,7 +61,8 @@ mod attempts {
         // SAFETY: as above
         unsafe {
             let f = GetProcAddress(library, c"called".as_ptr().cast()).unwrap();
-            std::mem::transmute::<_, extern "system" fn() -> u32>(f)()
+            let f: extern "system" fn() -> u32 = std::mem::transmute(f);
+            f()
         }
     }
 
@@ -101,7 +102,13 @@ mod attempts {
         let args: Vec<String> = std::env::args().skip(1).collect();
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
         match args[..] {
-            ["starts"] => println!("yes"),
+            ["starts"] => {
+                // the C runtime is part of the program
+                // SAFETY: only looks for it
+                let m = unsafe { GetModuleHandleW(wide("VCRUNTIME140.dll").as_ptr()) };
+                assert!(m.is_null());
+                println!("yes");
+            }
             ["finds", how, folder] => {
                 match how {
                     "open" => {}
@@ -279,15 +286,6 @@ mod attempts {
             std::fs::write(folder.join(bait), "not a library").unwrap();
         }
         assert_eq!(said(Command::new(&program).arg("starts")).trim(), "yes");
-        let mine = std::fs::read(&program).unwrap();
-        let needs = |name: &[u8]| {
-            mine.windows(name.len())
-                .any(|w| w.eq_ignore_ascii_case(name))
-        };
-        assert!(
-            !needs(b"VCRUNTIME140.dll\0"),
-            "the C runtime is not part of it"
-        );
 
         std::fs::remove_dir_all(&folder).unwrap();
         println!("test result: ok");

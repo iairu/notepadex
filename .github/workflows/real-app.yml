@@ -1,44 +1,92 @@
 name: Real app
-# TEMPORARY on this branch: tries Windows protections. Restored before merging.
+
+# Optional: runs only when someone starts it (Actions > Real app > Run
+# workflow). It installs a published release, lets it update itself to a newer
+# version, and uses, kills and starts that (installer/test/real_app.py).
+# ci.yml and macos.yml do the same with the packages they built. This one
+# builds nothing and takes a few minutes, so it is the place to find out why
+# that test fails on a system, or to try a change to it: also with the
+# installer of a run of ci.yml that failed.
+
 on:
   workflow_dispatch:
+    inputs:
+      system:
+        description: 'The system'
+        type: choice
+        default: windows-latest
+        options:
+          - windows-latest
+          - macos-latest
+      version:
+        description: 'The release to update to, for example 0.6.9 (empty: the newest)'
+        required: false
+        default: ''
+      run:
+        description: 'Windows: update to the installer of this NotepadEX run instead (its number)'
+        required: false
+        default: ''
+      update:
+        description: 'Begin with the release before (off: only install and use the version)'
+        type: boolean
+        default: true
+
+concurrency:
+  group: real-app-${{ github.ref }}-${{ inputs.system }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
-env:
-  CARGO_PROFILE_DEV_DEBUG: 0
-  CARGO_INCREMENTAL: 0
+  # for the installer of a run
+  actions: read
+
 jobs:
-  small:
-    runs-on: windows-latest
-    timeout-minutes: 30
+  real-app:
+    name: Real app (${{ inputs.system }})
+    runs-on: ${{ inputs.system }}
+    timeout-minutes: 25
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+      - name: Download the packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          RUN: ${{ inputs.run }}
+          UPDATE: ${{ inputs.update }}
+          ENDING: ${{ inputs.system == 'windows-latest' && '-windows-x64.msi' || '-macos-universal.zip' }}
+        run: |
+          version="${VERSION#v}"
+          if [ -n "$RUN" ]; then
+            gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name notepadex-installer-x86_64-pc-windows-msvc --dir target/new
+            rm -f target/new/*.sha256
+            version=$(basename target/new/*"$ENDING" "$ENDING")
+            version="${version#NotepadEX-}"
+          elif [ -z "$version" ]; then
+            version=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+            version="${version#v}"
+          fi
+          old=
+          if [ "$UPDATE" = true ]; then
+            old=$(.github/scripts/release-before.sh "$version" "$ENDING" target/before)
+          fi
+          if [ -z "$RUN" ]; then
+            gh release download "v$version" --repo "$GITHUB_REPOSITORY" --pattern "*$ENDING" --dir target/new
+          fi
+          {
+            echo "old=$old"
+            echo "version=$version"
+          } >> "$GITHUB_ENV"
+      - name: Test the real app (open, use, update, kill)
+        timeout-minutes: 15
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
+          "$python" installer/test/real_app.py ${old:+--old "$old"} --new target/new/* --version "$version"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
-          toolchain: stable
-      - run: cargo test --locked -p nex-foreign -- --nocapture
-      - if: always()
-        run: cargo test --locked -p nex-cell
-      - if: always()
-        run: cargo test --locked -p nex-terminal
-  app:
-    runs-on: windows-latest
-    timeout-minutes: 80
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
-        with:
-          toolchain: stable
-      - run: cargo test --locked -p notepadex -- npp apart foreign mermaid
-      - run: |
-          cargo build --locked -p notepadex -p nex-shell -p nex-terminal
-          db=$(ls -d "/c/Program Files/Microsoft Visual Studio"/*/*/VC/Tools/MSVC/*/bin/Hostx64/x64/dumpbin.exe | head -1)
-          for f in notepadex.exe notepadex-terminal.exe notepadex_shell.dll; do
-            MSYS_NO_PATHCONV=1 "$db" /dependents /loadconfig target/debug/$f | grep -iE "\.dll|Dependent"
-          done
+          name: real-app-${{ inputs.system }}
+          if-no-files-found: ignore
+          path: dist/real-app
