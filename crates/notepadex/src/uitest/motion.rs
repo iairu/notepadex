@@ -277,3 +277,36 @@ fn the_setting_of_windows_changes() {
         }
     });
 }
+
+/// A key in each frame, as on a slow computer, after the caret went far
+/// away: the text comes to it and stays there, whichever way it moves.
+#[test]
+fn typing_stays_at_the_caret() {
+    super::isolated("motion::typing_stays_at_the_caret", || {
+        let mut problems = super::Problems::default();
+        for off in [true, false] {
+            let mut ui = open(off);
+            for line in [250, 40, 480] {
+                let app = ui.app();
+                let at = app.doc().line_start(line);
+                app.doc().set_caret(at, false);
+                app.tab().view.reveal_caret = true;
+                app.tab().view.focus = true;
+                for key in 0..90 {
+                    ui.h.event(Event::Text("x".into()));
+                    ui.frame();
+                    // with an animation it takes its time
+                    if key >= if off { 2 } else { 60 } {
+                        let (first, end) = ui.app().tab().view.visible_lines;
+                        problems.check((first..end).contains(&line), || {
+                            format!(
+                                "still: {off}, key {key}: lines {first} to {end}, caret in {line}"
+                            )
+                        });
+                    }
+                }
+            }
+        }
+        problems.finish();
+    });
+}

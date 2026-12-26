@@ -2935,7 +2935,15 @@ fn show_editor(
     } else {
         ScrollArea::both()
     };
-    let mut area = area.id_salt(id).auto_shrink([false, false]);
+    // Without an animation egui moves to a place only after it has laid the
+    // next frame out. A key in that frame asks for the same way again, and
+    // the text runs past the caret by as much, then back, for as long as each
+    // frame has a key. Told here, it moves at once.
+    let glides = ui.style().scroll_animation != egui::style::ScrollAnimation::none();
+    let mut area = area
+        .id_salt(id)
+        .auto_shrink([false, false])
+        .animated(glides);
     // others changed lines above the first one shown (crate::collab): the
     // text on screen stays where it is
     let shift = std::mem::take(&mut view.shift_lines);
