@@ -744,12 +744,23 @@ pub fn hook_dialog_keys() {
 /// A view for `hwnd`, a Scintilla window of a plugin, with a document of its
 /// own.
 pub fn new_view(app: &mut App, hwnd: HWND) -> usize {
-    let view = own::FIRST + app.npp.extra.len();
-    let id = u64::MAX - 1 - app.npp.extra.len() as u64;
-    app.npp
-        .extra
-        .push((super::blank_tab(id), Default::default()));
-    app.npp.own_windows.insert(view, hwnd);
+    let npp = &mut app.npp;
+    // that of a window that is gone, or one more: a plugin may make a window
+    // each time it shows its panel
+    // SAFETY: any handle can be asked about.
+    let gone = |h: &HWND| unsafe { IsWindow(*h) == 0 };
+    let free = npp.own_windows.iter().find(|(_, h)| gone(h));
+    let view = free.map_or(own::FIRST + npp.extra.len(), |(view, _)| *view);
+    let index = view - own::FIRST;
+    let new = (
+        super::blank_tab(u64::MAX - 1 - index as u64),
+        Default::default(),
+    );
+    match npp.extra.get_mut(index) {
+        Some(old) => *old = new,
+        None => npp.extra.push(new),
+    }
+    npp.own_windows.insert(view, hwnd);
     view
 }
 

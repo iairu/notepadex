@@ -67,7 +67,7 @@ pub fn answer(npp: &mut NppPlugins, r: &mut Reader) -> Option<Vec<u8>> {
             let rows = end.saturating_sub(top) as isize;
             // from where the last step goes, painted or not
             let top = to.or(view.scroll_to_line).unwrap_or(top) as isize;
-            let top = top.saturating_add(lines + pages.saturating_mul(rows));
+            let top = top.saturating_add(lines.saturating_add(pages.saturating_mul(rows)));
             view.scroll_to_line = Some(top.max(0) as usize);
             Writer::default().number(1)
         }
@@ -77,7 +77,7 @@ pub fn answer(npp: &mut NppPlugins, r: &mut Reader) -> Option<Vec<u8>> {
             let doc = &npp.extra[view - FIRST].0.doc;
             let (caret, line) = (doc.sel.caret, doc.line_of(doc.sel.caret));
             // (positions are bytes)
-            let at = doc.slice(0, caret).len();
+            let at = doc.char_to_offset(caret);
             Writer::default().number(at as isize).number(line as isize)
         }
         _ => return None,
@@ -208,7 +208,7 @@ fn click(npp: &mut NppPlugins, view: usize, x: i32, y: i32) {
     let (tab, extra) = &mut npp.extra[view - FIRST];
     let row = (y / extra.line_height.max(1)).max(0) as usize;
     let line = (tab.view.visible_lines.0 + row).min(tab.doc.len_lines().saturating_sub(1));
-    let col = ((x - MARGIN) / extra.char_width.max(1)).max(0) as usize;
+    let col = (x.saturating_sub(MARGIN) / extra.char_width.max(1)).max(0) as usize;
     let chars = columns(&tab.doc, line, extra.tab_width)
         .into_iter()
         .take_while(|(_, _, to)| *to <= col)
@@ -290,6 +290,17 @@ mod tests {
         // a console goes to its last line
         assert!(message(&mut npp, SCI_GOTOPOS, c.len() - 1, b"\0").1);
         assert_eq!(show(&mut npp).0, 2);
+        // a plugin in a process of its own can send any numbers
+        let (big, small) = (isize::MAX, isize::MIN);
+        ask(&mut npp, scroll_question(FIRST, big, big, Some(usize::MAX)));
+        ask(
+            &mut npp,
+            page_question(FIRST, usize::MAX / 2, usize::MAX / 2, (i32::MIN, 0)),
+        );
+        ask(&mut npp, scroll_question(FIRST, small, small, None));
+        assert_eq!(show(&mut npp).0, 0);
+        ask(&mut npp, click_question(FIRST, i32::MIN, i32::MIN));
+        ask(&mut npp, click_question(FIRST, i32::MAX, i32::MAX));
         // the user's own documents are not shown this way
         let q = page_question(0, 3, 20, (8, 16));
         assert_eq!(answer(&mut npp, &mut Reader(&q.0)), None);
