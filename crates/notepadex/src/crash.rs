@@ -511,9 +511,12 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 });
         }
         ui.add_space(8.0);
-        ui.horizontal(|ui| {
+        crate::narrow::row(ui, |ui| {
             let any = s.selected.is_some();
-            if ui.add_enabled(any, egui::Button::new("Show Report")).clicked() {
+            if ui
+                .add_enabled(any, egui::Button::new("Show Report"))
+                .clicked()
+            {
                 action = Some(Do::Show);
             }
             if ui

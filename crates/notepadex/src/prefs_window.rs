@@ -97,6 +97,36 @@ pub fn took_find_key(ctx: &egui::Context) -> bool {
         .is_some()
 }
 
+/// Whether the pages and the page do not fit beside each other, as on a
+/// phone: one is shown after the other then.
+fn narrow(ctx: &egui::Context) -> bool {
+    let whole = SIDEBAR_W + (PAGE_W_DLU as f32 * dialog::DLU_X).round() + 2.0 * PAD;
+    !crate::os_window::native(ctx) && ctx.content_rect().width() < whole + 12.0
+}
+
+/// The key of whether the page is shown, and not the list of pages, where
+/// it is [`narrow`].
+fn page_id() -> egui::Id {
+    egui::Id::unique("preferences-page-shown")
+}
+
+/// Shows the page chosen, where there is no room for the list beside it.
+pub fn show_page(ctx: &egui::Context) {
+    ctx.data_mut(|d| d.insert_temp(page_id(), true));
+}
+
+/// The window's width where it is [`narrow`].
+fn narrow_width(ctx: &egui::Context) -> f32 {
+    (ctx.content_rect().width() - 12.0).clamp(160.0, 640.0)
+}
+
+/// The width of a page in dialog units, where it is less than the
+/// template's.
+pub fn narrow_page(ctx: &egui::Context) -> Option<i32> {
+    let room = ((narrow_width(ctx) - 16.0) / dialog::DLU_X) as i32;
+    narrow(ctx).then(|| room.min(PAGE_W_DLU))
+}
+
 /// Draws the window. `titles` are the pages' names as shown; `hits` the
 /// settings that match the search text (by page) and `json_hits` the
 /// `settings.json` keys that do, with what they do. `body` draws the
@@ -151,9 +181,26 @@ pub fn show(
     }
     let screen = ctx.content_rect();
     let page_w = (PAGE_W_DLU as f32 * dialog::DLU_X).round();
-    let width = SIDEBAR_W + page_w + 2.0 * PAD;
+    let narrow = narrow(ctx);
+    let (width, side_w, pad) = if narrow {
+        let width = narrow_width(ctx);
+        (width, width, 8.0)
+    } else {
+        (SIDEBAR_W + page_w + 2.0 * PAD, SIDEBAR_W, PAD)
+    };
     // the same size for every page: a taller page scrolls
-    let height = (screen.height() - 48.0).clamp(320.0, 620.0);
+    let height = if narrow {
+        (screen.height() - 48.0).clamp(200.0, 760.0)
+    } else {
+        (screen.height() - 48.0).clamp(320.0, 620.0)
+    };
+    // where there is room for one of them: the page, or the list of pages
+    let page_id = page_id();
+    if reveal.as_ref().is_some_and(|r| r.scroll) {
+        show_page(ctx);
+    }
+    let page_shown = ctx.data(|d| d.get_temp::<bool>(page_id)).unwrap_or(false);
+    let (with_list, with_page) = (!narrow || !page_shown, !narrow || page_shown);
     let title = crate::native_lang::title("Preferences").into_owned();
     let native = crate::os_window::native(ctx);
     let frame = if native {
@@ -169,172 +216,208 @@ pub fn show(
         let border = visuals.widgets.noninteractive.bg_stroke.color;
         let font = dialog::font();
 
-        // ----- sidebar
-        let side = Rect::from_min_size(rect.min, vec2(SIDEBAR_W, height));
-        let side_fill = if visuals.dark_mode {
-            visuals.panel_fill.lerp_to_gamma(Color32::BLACK, 0.18)
-        } else {
-            visuals.panel_fill.lerp_to_gamma(Color32::BLACK, 0.025)
-        };
-        ui.painter().rect_filled(
-            side,
-            CornerRadius {
-                sw: 6,
-                ..Default::default()
-            },
-            side_fill,
+        let side = Rect::from_min_size(
+            rect.min,
+            vec2(side_w, if narrow { height - FOOTER_H } else { height }),
         );
-        ui.painter()
-            .vline(side.right(), side.y_range(), Stroke::new(1.0, border));
-        let search = Rect::from_min_size(side.min + vec2(12.0, 12.0), vec2(SIDEBAR_W - 24.0, 24.0));
-        let filter = state.texts.entry(FILTER.to_string()).or_default();
-        let resp = ui
-            .scope_builder(UiBuilder::new().max_rect(search), |ui| {
-                ui.add_sized(
-                    search.size(),
-                    egui::TextEdit::singleline(filter)
-                        .hint_text(format!(
-                            "🔍 {}",
-                            crate::native_lang::title("Search settings")
-                        ))
-                        .margin(egui::Margin::symmetric(8, 4))
-                        .align(egui::Align2::LEFT_CENTER),
-                )
-            })
-            .inner;
-        resp.widget_info(|| {
-            egui::WidgetInfo::labeled(egui::Role::TextInput, true, "Search settings")
-        });
-        let find = if native {
-            take_find_key(ui.ctx())
-        } else {
-            ui.data_mut(|d| d.remove_temp::<bool>(egui::Id::unique(FIND_KEY)))
-                .is_some()
-        };
-        if find {
-            // with its text selected: typing starts a new search
-            resp.request_focus();
-            let mut edit = egui::TextEdit::load_state(ui.ctx(), resp.id).unwrap_or_default();
-            edit.cursor
-                .set_char_range(Some(egui::text::CCursorRange::two(
-                    egui::text::CCursor::new(0),
-                    egui::text::CCursor::new(filter.chars().count()),
-                )));
-            edit.store(ui.ctx(), resp.id);
-            ui.ctx().request_repaint();
-        }
-        let query = filter.trim().to_lowercase();
-        let list = Rect::from_min_max(
-            pos2(side.left() + 8.0, search.bottom() + 10.0),
-            pos2(side.right() - 8.0, side.bottom() - 8.0),
-        );
-        let mut chosen = page;
-        let mut reveal_next: Option<String> = None;
-        ui.scope_builder(UiBuilder::new().max_rect(list), |ui| {
-            egui::ScrollArea::vertical()
-                .id_salt("preferences-pages")
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    ui.spacing_mut().item_spacing.y = 0.0;
-                    let mut shown = 0;
-                    for (i, name) in titles.iter().enumerate() {
-                        let page_hits = || hits.iter().filter(move |h| h.page == i);
-                        if !query.is_empty()
-                            && !super_matches(name, &query)
-                            && page_hits().next().is_none()
-                        {
-                            continue;
-                        }
-                        shown += 1;
-                        let resp = page_row(ui, &visuals, &font, name, i == page, 0.0);
-                        if resp.clicked() {
-                            chosen = i;
-                        }
-                        // the page's settings that match, under it
-                        if query.is_empty() {
-                            continue;
-                        }
-                        for hit in page_hits() {
-                            if hit_row(ui, &visuals, &font, &hit.label, None) {
-                                chosen = i;
-                                reveal_next = Some(hit.key.clone());
-                            }
-                        }
-                    }
-                    if !json_hits.is_empty() {
-                        shown += 1;
-                        ui.add_space(8.0);
-                        let (row, _) = ui
-                            .allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::hover());
-                        ui.painter().text(
-                            row.left_center() + vec2(12.0, 0.0),
-                            Align2::LEFT_CENTER,
-                            "settings.json",
-                            font.clone(),
-                            visuals.strong_text_color(),
-                        );
-                        for (key, what) in json_hits {
-                            if hit_row(ui, &visuals, &font, key, Some(what)) {
-                                out.open_settings_json = true;
-                            }
-                        }
-                    }
-                    if shown == 0 {
-                        ui.add_space(6.0);
-                        ui.label(
-                            egui::RichText::new(crate::native_lang::title("No matching settings"))
-                                .color(visuals.weak_text_color()),
-                        );
-                    }
-                });
-        });
-        // Up and Down move through the pages while the sidebar has
-        // nothing else to do with them
-        if !ctx.egui_wants_keyboard_input() && ui.ui_contains_pointer() {
-            let (up, down) = ui.input(|i| {
-                (
-                    i.key_pressed(egui::Key::ArrowUp),
-                    i.key_pressed(egui::Key::ArrowDown),
-                )
+        if with_list {
+            // ----- sidebar
+            let side_fill = if visuals.dark_mode {
+                visuals.panel_fill.lerp_to_gamma(Color32::BLACK, 0.18)
+            } else {
+                visuals.panel_fill.lerp_to_gamma(Color32::BLACK, 0.025)
+            };
+            ui.painter().rect_filled(
+                side,
+                CornerRadius {
+                    sw: 6,
+                    ..Default::default()
+                },
+                side_fill,
+            );
+            if !narrow {
+                ui.painter()
+                    .vline(side.right(), side.y_range(), Stroke::new(1.0, border));
+            }
+            let search =
+                Rect::from_min_size(side.min + vec2(12.0, 12.0), vec2(side_w - 24.0, 24.0));
+            let filter = state.texts.entry(FILTER.to_string()).or_default();
+            let resp = ui
+                .scope_builder(UiBuilder::new().max_rect(search), |ui| {
+                    ui.add_sized(
+                        search.size(),
+                        egui::TextEdit::singleline(filter)
+                            .hint_text(format!(
+                                "🔍 {}",
+                                crate::native_lang::title("Search settings")
+                            ))
+                            .margin(egui::Margin::symmetric(8, 4))
+                            .align(egui::Align2::LEFT_CENTER),
+                    )
+                })
+                .inner;
+            resp.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::Role::TextInput, true, "Search settings")
             });
-            if up && chosen > 0 {
-                chosen -= 1;
-            } else if down && chosen + 1 < titles.len() {
-                chosen += 1;
+            let find = if native {
+                take_find_key(ui.ctx())
+            } else {
+                ui.data_mut(|d| d.remove_temp::<bool>(egui::Id::unique(FIND_KEY)))
+                    .is_some()
+            };
+            if find {
+                // with its text selected: typing starts a new search
+                resp.request_focus();
+                let mut edit = egui::TextEdit::load_state(ui.ctx(), resp.id).unwrap_or_default();
+                edit.cursor
+                    .set_char_range(Some(egui::text::CCursorRange::two(
+                        egui::text::CCursor::new(0),
+                        egui::text::CCursor::new(filter.chars().count()),
+                    )));
+                edit.store(ui.ctx(), resp.id);
+                ui.ctx().request_repaint();
+            }
+            let query = filter.trim().to_lowercase();
+            let list = Rect::from_min_max(
+                pos2(side.left() + 8.0, search.bottom() + 10.0),
+                pos2(side.right() - 8.0, side.bottom() - 8.0),
+            );
+            let mut chosen = page;
+            let mut go_to_page = false;
+            let mut reveal_next: Option<String> = None;
+            ui.scope_builder(UiBuilder::new().max_rect(list), |ui| {
+                egui::ScrollArea::vertical()
+                    .id_salt("preferences-pages")
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        ui.spacing_mut().item_spacing.y = 0.0;
+                        let mut shown = 0;
+                        for (i, name) in titles.iter().enumerate() {
+                            let page_hits = || hits.iter().filter(move |h| h.page == i);
+                            if !query.is_empty()
+                                && !super_matches(name, &query)
+                                && page_hits().next().is_none()
+                            {
+                                continue;
+                            }
+                            shown += 1;
+                            let resp = page_row(ui, &visuals, &font, name, i == page, 0.0);
+                            if resp.clicked() {
+                                chosen = i;
+                                go_to_page = true;
+                            }
+                            // the page's settings that match, under it
+                            if query.is_empty() {
+                                continue;
+                            }
+                            for hit in page_hits() {
+                                if hit_row(ui, &visuals, &font, &hit.label, None) {
+                                    chosen = i;
+                                    reveal_next = Some(hit.key.clone());
+                                }
+                            }
+                        }
+                        if !json_hits.is_empty() {
+                            shown += 1;
+                            ui.add_space(8.0);
+                            let (row, _) = ui.allocate_exact_size(
+                                vec2(ui.available_width(), ROW_H),
+                                Sense::hover(),
+                            );
+                            ui.painter().text(
+                                row.left_center() + vec2(12.0, 0.0),
+                                Align2::LEFT_CENTER,
+                                "settings.json",
+                                font.clone(),
+                                visuals.strong_text_color(),
+                            );
+                            for (key, what) in json_hits {
+                                if hit_row(ui, &visuals, &font, key, Some(what)) {
+                                    out.open_settings_json = true;
+                                }
+                            }
+                        }
+                        if shown == 0 {
+                            ui.add_space(6.0);
+                            ui.label(
+                                egui::RichText::new(crate::native_lang::title(
+                                    "No matching settings",
+                                ))
+                                .color(visuals.weak_text_color()),
+                            );
+                        }
+                    });
+            });
+            // Up and Down move through the pages while the sidebar has
+            // nothing else to do with them
+            if !ctx.egui_wants_keyboard_input() && ui.ui_contains_pointer() {
+                let (up, down) = ui.input(|i| {
+                    (
+                        i.key_pressed(egui::Key::ArrowUp),
+                        i.key_pressed(egui::Key::ArrowDown),
+                    )
+                });
+                if up && chosen > 0 {
+                    chosen -= 1;
+                } else if down && chosen + 1 < titles.len() {
+                    chosen += 1;
+                }
+            }
+            state.selected.insert(LIST.to_string(), chosen);
+            if narrow && go_to_page {
+                show_page(ctx);
+                ctx.request_repaint();
+            }
+            if let Some(key) = reveal_next {
+                state.texts.insert(REVEAL.to_string(), key);
+                ctx.request_repaint();
             }
         }
-        state.selected.insert(LIST.to_string(), chosen);
-        if let Some(key) = reveal_next {
-            state.texts.insert(REVEAL.to_string(), key);
-            ctx.request_repaint();
-        }
 
-        // ----- page
-        let content = Rect::from_min_max(pos2(side.right(), rect.top()), rect.max);
-        let heading = titles.get(page).cloned().unwrap_or_default();
-        ui.painter().text(
-            pos2(content.left() + PAD, content.top() + 18.0),
-            Align2::LEFT_TOP,
-            heading,
-            egui::FontId::new(font.size * 1.55, font.family.clone()),
-            visuals.strong_text_color(),
-        );
-        let view = Rect::from_min_max(
-            pos2(content.left(), content.top() + HEADER_H),
-            pos2(content.right(), content.bottom() - FOOTER_H),
-        );
-        ui.scope_builder(UiBuilder::new().max_rect(view), |ui| {
-            egui::ScrollArea::vertical()
-                .id_salt(("preferences-page", page))
-                .auto_shrink([false, false])
-                .show(ui, |ui| {
-                    let (r, _) = ui.allocate_exact_size(
-                        vec2(view.width(), page_height + 12.0),
-                        Sense::hover(),
-                    );
-                    body(ui, r.min + vec2(PAD, 4.0), reveal.as_ref());
-                });
-        });
+        let content = if narrow {
+            rect
+        } else {
+            Rect::from_min_max(pos2(side.right(), rect.top()), rect.max)
+        };
+        if with_page {
+            // ----- page
+            let heading = titles.get(page).cloned().unwrap_or_default();
+            // on a phone: back to the list of pages
+            let mut heading_x = content.left() + pad;
+            if narrow {
+                let back = Rect::from_min_size(content.min + vec2(pad, 12.0), vec2(32.0, 30.0));
+                let resp = ui.put(back, egui::Button::new("⏴"));
+                crate::a11y::rename(&resp, "All pages");
+                if resp.clicked() {
+                    ctx.data_mut(|d| d.insert_temp(page_id, false));
+                    ctx.request_repaint();
+                }
+                heading_x = back.right() + 10.0;
+            }
+            ui.painter().text(
+                pos2(heading_x, content.top() + 18.0),
+                Align2::LEFT_TOP,
+                heading,
+                egui::FontId::new(font.size * 1.55, font.family.clone()),
+                visuals.strong_text_color(),
+            );
+            let view = Rect::from_min_max(
+                pos2(content.left(), content.top() + HEADER_H),
+                pos2(content.right(), content.bottom() - FOOTER_H),
+            );
+            ui.scope_builder(UiBuilder::new().max_rect(view), |ui| {
+                egui::ScrollArea::vertical()
+                    .id_salt(("preferences-page", page))
+                    .auto_shrink([false, false])
+                    .show(ui, |ui| {
+                        let (r, _) = ui.allocate_exact_size(
+                            vec2(view.width(), page_height + 12.0),
+                            Sense::hover(),
+                        );
+                        body(ui, r.min + vec2(pad, 4.0), reveal.as_ref());
+                    });
+            });
+        }
 
         // ----- footer
         let footer = Rect::from_min_max(
@@ -343,9 +426,11 @@ pub fn show(
         );
         ui.painter()
             .hline(footer.x_range(), footer.top(), Stroke::new(1.0, border));
+        // (outside the window they would make it wider, each frame)
+        let button_w = ((footer.width() - 2.0 * pad - 8.0) / 2.0).min(96.0);
         let close = Rect::from_min_size(
-            pos2(footer.right() - PAD - 96.0, footer.center().y - 13.0),
-            vec2(96.0, 26.0),
+            pos2(footer.right() - pad - button_w, footer.center().y - 13.0),
+            vec2(button_w, 26.0),
         );
         let id = crate::resources::dialog("IDD_PREFERENCE_BOX")
             .control("IDC_BUTTON_CLOSE")
@@ -360,7 +445,7 @@ pub fn show(
         }
         // NotepadEX's own: the settings Preferences has no page for, and
         // the per-language overrides (crate::settings_json)
-        if !crate::platform::IS_WEB {
+        if !crate::platform::IS_WEB && !narrow {
             let json = Rect::from_min_size(
                 pos2(content.left() + PAD, footer.center().y - 13.0),
                 vec2(150.0, 26.0),
@@ -390,8 +475,8 @@ pub fn show(
             }
         }
         let setup = Rect::from_min_size(
-            pos2(close.left() - 104.0, close.top()),
-            vec2(96.0, close.height()),
+            pos2(close.left() - button_w - 8.0, close.top()),
+            vec2(button_w, close.height()),
         );
         let resp = ui
             .put(
@@ -406,6 +491,10 @@ pub fn show(
     // Escape closes it, as Cancel does in Notepad++
     if shown.escape {
         out.close = true;
+    }
+    if out.close || !*open {
+        // it opens with the list of pages
+        ctx.data_mut(|d| d.remove::<bool>(page_id));
     }
     out
 }
@@ -466,7 +555,13 @@ pub fn page_row(
     on: bool,
     indent: f32,
 ) -> egui::Response {
-    let (row, resp) = ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click());
+    // for a finger, higher ones
+    let height = if crate::narrow::phone(ui.ctx()) {
+        32.0
+    } else {
+        ROW_H
+    };
+    let (row, resp) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
     crate::a11y::item(&resp, name, on);
     let accent = dialog::accent(visuals);
     if on {

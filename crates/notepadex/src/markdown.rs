@@ -82,7 +82,9 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
     });
     // a recording is a block of its own, which shows its player
     let (body, sounds) = with_players(&text[body_at..]);
-    let mut text_mut = body.clone();
+    // (tasks without a list marker are tasks too)
+    let (listed, added) = nex_convert::tasks::with_markers(&body);
+    let mut text_mut = listed.into_owned();
     let players = std::rc::Rc::new(Players::new(app, index, &base));
     let queries = std::rc::Rc::new(crate::note_query::ui::Blocks::new(app, index));
     egui::ScrollArea::vertical()
@@ -155,6 +157,14 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
         });
     let ctx = ui.ctx().clone();
     players.finish(app, &ctx);
+    let text_mut = if added.is_empty() {
+        text_mut
+    } else {
+        match nex_convert::tasks::without_markers(&text_mut, &added) {
+            Some(text) => text,
+            None => return,
+        }
+    };
     let text_mut = if sounds.is_empty() {
         text_mut
     } else {

@@ -2417,7 +2417,7 @@ impl App {
                     let name = self.tabs[i].full_name();
                     let mut answer = None;
                     egui::Modal::new(egui::Id::unique("save_or_not")).show(ctx, |ui| {
-                        ui.set_min_width(300.0);
+                        ui.set_min_width(crate::narrow::width(ui.ctx(), 300.0));
                         ui.heading("Save");
                         ui.add_space(8.0);
                         ui.label(format!("Save file \"{name}\" ?"));
@@ -4960,6 +4960,8 @@ impl App {
         crate::config::Config::follow_json(self, &ctx);
         crate::config::Config::autosave(self, &ctx, close_requested);
         crate::good_copies::report(self);
+        // on a phone
+        crate::narrow::fit(&ctx);
         // a modal dialog's window covers the main window
         if crate::os_window::end_frame(&ctx) {
             // a dialog in the main window closed: back to the editor

@@ -580,11 +580,15 @@ pub(super) fn show_versions(app: &mut App, ctx: &egui::Context) {
                      was synced, replaced or deleted.";
         icons::line(ui, Icon::History, ui.visuals().weak_text_color(), about);
         ui.add_space(6.0);
-        let height = 320.0;
-        ui.horizontal_top(|ui| {
-            ui.allocate_ui(egui::vec2(230.0, height), |ui| {
+        let (side, height) = if crate::narrow::phone(ui.ctx()) {
+            (ui.available_width(), 200.0)
+        } else {
+            (230.0, 320.0)
+        };
+        crate::narrow::beside(ui, |ui| {
+            ui.allocate_ui(egui::vec2(side, height), |ui| {
                 ui.vertical(|ui| {
-                    ui.set_min_size(egui::vec2(230.0, height));
+                    ui.set_min_size(egui::vec2(side, height));
                     files_ui(ui, &mut window);
                 });
             });

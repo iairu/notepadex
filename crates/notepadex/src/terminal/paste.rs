@@ -156,7 +156,7 @@ impl Question {
         let first = !std::mem::replace(&mut self.drawn, true);
         let mut answer = None;
         let modal = egui::Modal::new(egui::Id::unique("terminal_paste")).show(ctx, |ui| {
-            ui.set_width(520.0);
+            ui.set_width(crate::narrow::width(ui.ctx(), 520.0));
             ui.heading("Paste this into the terminal?");
             ui.add_space(8.0);
             let runs = self.runs(bracketed);

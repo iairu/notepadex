@@ -731,8 +731,8 @@ fn answer_later(app: &mut App, ctx: &egui::Context) {
     let id = egui::Id::unique("script_question");
     let modal = |title: &str, add: &mut dyn FnMut(&mut Ui)| {
         egui::Modal::new(id).show(ctx, |ui| {
-            ui.set_min_width(320.0);
-            ui.set_max_width(560.0);
+            ui.set_min_width(crate::narrow::width(ui.ctx(), 320.0));
+            ui.set_max_width(crate::narrow::width(ui.ctx(), 560.0));
             ui.heading(title);
             ui.add_space(8.0);
             add(ui);
@@ -853,7 +853,7 @@ fn new_script_ui(app: &mut App, ctx: &egui::Context) {
     let (enter, escape) = ctx.input(|i| (i.key_pressed(Key::Enter), i.key_pressed(Key::Escape)));
     let (mut ok, mut cancel) = (!focus && enter, escape);
     egui::Modal::new(egui::Id::unique("new_script")).show(ctx, |ui| {
-        ui.set_min_width(320.0);
+        ui.set_min_width(crate::narrow::width(ui.ctx(), 320.0));
         ui.heading("New Script");
         ui.add_space(8.0);
         let label = ui.label("Name:");
