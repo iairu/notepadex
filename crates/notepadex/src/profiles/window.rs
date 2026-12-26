@@ -122,15 +122,20 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     let mut ask = None;
     let width = 660.0_f32.min(ctx.content_rect().width() - 40.0);
     crate::os_window::simple(ctx, "profiles", super::TITLE, width, &mut open, |ui| {
-        ui.horizontal_top(|ui| {
-            let side = (width * 0.3).max(130.0);
+        let phone = crate::narrow::phone(ui.ctx());
+        crate::narrow::beside(ui, |ui| {
+            let side = if phone {
+                ui.available_width()
+            } else {
+                (width * 0.3).max(130.0)
+            };
             ui.vertical(|ui| {
                 ui.set_width(side);
                 side_list(app, ui, &w, &mut ask);
             });
             ui.separator();
             ui.vertical(|ui| {
-                ui.set_width(width - side - 24.0);
+                ui.set_width(if phone { side } else { width - side - 24.0 });
                 match &mut w.view {
                     View::New(_) => new_form(app, ui, &mut w, &mut ask),
                     View::Export(_) => export_form(app, ui, &mut w, &mut ask),
@@ -373,7 +378,10 @@ fn details(app: &App, ui: &mut Ui, w: &mut State, ask: &mut Option<Ask>) {
         ui.horizontal(|ui| {
             let label = ui.label("Name:").id;
             let field = ui
-                .add(egui::TextEdit::singleline(&mut w.name).desired_width(240.0))
+                .add(
+                    egui::TextEdit::singleline(&mut w.name)
+                        .desired_width(crate::narrow::field(ui.ctx(), 240.0)),
+                )
                 .labelled_by(label);
             if field.lost_focus() && w.name.trim() != p.name {
                 match super::name_problem(&app.profiles.list, &p.id, &w.name) {
@@ -498,7 +506,10 @@ fn new_form(app: &App, ui: &mut Ui, w: &mut State, ask: &mut Option<Ask>) {
     ui.horizontal(|ui| {
         let label = ui.label("Name:").id;
         let field = ui
-            .add(egui::TextEdit::singleline(&mut n.name).desired_width(240.0))
+            .add(
+                egui::TextEdit::singleline(&mut n.name)
+                    .desired_width(crate::narrow::field(ui.ctx(), 240.0)),
+            )
             .labelled_by(label);
         if std::mem::take(&mut n.focus) {
             field.request_focus();

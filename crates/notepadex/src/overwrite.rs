@@ -154,7 +154,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     });
     let mut answer = None;
     let modal = egui::Modal::new(egui::Id::unique("overwrite_changed")).show(ctx, |ui| {
-        ui.set_width(480.0);
+        ui.set_width(crate::narrow::width(ui.ctx(), 480.0));
         ui.heading("Another program changed this file");
         ui.add_space(8.0);
         ui.strong(crate::remote::shown(&q.path));
