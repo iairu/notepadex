@@ -47,7 +47,8 @@ const FRAMES: u32 = 3;
 const DRAWN: Duration = Duration::from_millis(100);
 
 const WARNING: &str = "Everything on the screen is seen by those who look at it: messages that \
-                       pop up, passwords you show, other windows.";
+                       pop up, other windows. NotepadEX hides the passwords and keys it finds in its \
+                       own windows, but it can miss one.";
 
 /// What the interface and the part that takes the pictures both know.
 #[derive(Default)]

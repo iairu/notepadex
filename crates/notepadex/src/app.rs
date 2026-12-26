@@ -456,6 +456,8 @@ pub struct App {
     pub helpers: crate::helpers::Helpers,
     /// Questions before secrets are shared (crate::leaks).
     pub leaks: crate::leaks::Leaks,
+    /// View > Hide Passwords and Keys (crate::conceal).
+    pub hide_secrets: bool,
     /// File > Collaborate (crate::collab).
     pub collab: crate::collab::Collab,
     /// View > Breadcrumbs (crate::breadcrumbs).
@@ -1214,7 +1216,11 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: format!("View: {}", crate::breadcrumbs::TITLE),
         action: Action::Command(crate::breadcrumbs::CMD_BREADCRUMBS),
     });
-    for (id, title) in crate::zen::MENU.into_iter().chain(crate::minimap::MENU) {
+    for (id, title) in crate::zen::MENU
+        .into_iter()
+        .chain(crate::minimap::MENU)
+        .chain(crate::conceal::MENU)
+    {
         out.push(Entry {
             label: format!("View: {title}"),
             action: Action::Command(id),
@@ -1329,6 +1335,7 @@ impl App {
         ctx.add_plugin(crate::a11y::Outputs::default());
         #[cfg(target_arch = "wasm32")]
         crate::a11y_web::start(ctx);
+        ctx.add_plugin(crate::conceal::Conceal);
         ctx.add_plugin(crate::motion::Wheel);
         ctx.add_plugin(crate::autoscroll::Autoscroll::default());
         // Ctrl+Plus/Minus zoom the editor's text (View > Zoom), not the
@@ -1590,6 +1597,7 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             helpers: Default::default(),
             leaks: Default::default(),
+            hide_secrets: false,
             semantic: Default::default(),
             replace_files: Default::default(),
             structural: Default::default(),
@@ -3543,7 +3551,7 @@ impl App {
         {
             *clicked = Some(bc);
         }
-        for (id, title) in crate::minimap::MENU {
+        for (id, title) in crate::minimap::MENU.into_iter().chain(crate::conceal::MENU) {
             let mut button = egui::Button::new(check(self.command_checked(id), title));
             if let Some(s) = self.shortcut_text(id) {
                 button = button.shortcut_text(s);
@@ -3721,6 +3729,7 @@ impl App {
             id if crate::note_audio::handles(id) => crate::note_audio::checked(self, id),
             id if crate::zen::handles(id) => crate::zen::checked(self, id),
             id if crate::minimap::handles(id) => crate::minimap::checked(self, id),
+            id if crate::conceal::handles(id) => crate::conceal::checked(self, id),
             id if crate::compare::handles(id) => crate::compare::checked(self, id),
             id if crate::image_view::handles(id) => crate::image_view::checked(self, id),
             id if crate::hex_view::handles(id) => crate::hex_view::checked(self, id),
@@ -4705,6 +4714,7 @@ impl App {
         // Preferences > MISC. > Disable all animations, Disable
         // smooth-scrolling, Middle-click scrolling
         crate::motion::sync(&self.dialogs, &ctx);
+        crate::conceal::frame(self);
         // screen readers: the window's name and what the status bar says
         crate::a11y::window(&ctx, &self.title, false, false);
         crate::a11y::live_region(&ctx);

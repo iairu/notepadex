@@ -91,6 +91,11 @@ fn show_a_screen(a: &mut Ui, b: &mut Ui, name: &str) {
     press(a, "Share Screen");
     a.frame();
     assert!(shows_screen(a.app()), "from before the first picture on");
+    // passwords are hidden meanwhile (crate::conceal), and none can be shown
+    a.frame();
+    assert!(crate::conceal::on() && !a.app().hide_secrets);
+    run(a.app(), &ctx, crate::conceal::CMD_SHOW_LINE);
+    assert!(!a.app().command_checked(crate::conceal::CMD_SHOW_LINE));
     let ctx = b.h.ctx.clone();
     run(b.app(), &ctx, CMD_WINDOW);
     until(a, b, "it is offered", |_, b| find(b, "Watch").is_some());
@@ -111,6 +116,8 @@ fn show_a_screen(a: &mut Ui, b: &mut Ui, name: &str) {
     click(a, "Stop Sharing Screen");
     a.frame();
     assert!(!shows_screen(a.app()));
+    a.frame();
+    assert!(!crate::conceal::on());
     until(a, b, "it is over", |_, b| {
         !test_sees(b.app()) && find(b, "shows a screen").is_none()
     });

@@ -538,6 +538,10 @@ impl App {
             crate::zen::run(self, ctx, id);
             return;
         }
+        if crate::conceal::handles(id) {
+            crate::conceal::run(self, ctx, id);
+            return;
+        }
         if crate::minimap::handles(id) {
             crate::minimap::run(self, id);
             return;
