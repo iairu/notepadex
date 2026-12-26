@@ -325,7 +325,7 @@ fn choices(ui: &mut Ui, st: &mut State, now: Hotkeys, preset: Preset, gpu: &mut 
     );
     let used = ui
         .scope_builder(UiBuilder::new().max_rect(room), |ui| {
-            crate::gpu::panel(gpu, ui, crate::gpu::Place::Setup);
+            crate::gpu::panel(gpu, ui);
         })
         .response
         .rect;

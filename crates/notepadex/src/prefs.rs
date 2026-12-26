@@ -387,6 +387,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &Dia
         crate::keymap::PAGE => crate::keymap::page_events(app, ctx, events),
         crate::font_prefs::PAGE => crate::font_prefs::page_events(app, events),
         crate::backdrop::PAGE => crate::backdrop::page_events(app, ctx, events),
+        crate::gpu::PAGE => crate::gpu::page_events(app, events),
         _ => {}
     }
 }

@@ -23,6 +23,8 @@ use egui::{pos2, vec2, Align2, Color32, FontId, Rect, Sense, Stroke, Ui, UiBuild
 pub const PAGE: &str = "Graphics";
 /// Where the page has room for [`panel`].
 const AREA: &str = "IDC_GRAPHICS_AREA_STATIC";
+const TRY: &str = "IDC_GRAPHICS_TRY_BUTTON";
+const TEST: &str = "IDC_GRAPHICS_TEST_BUTTON";
 
 /// Which of the rendering modes ([`crate::rendering`]) draw letters in
 /// another way.
@@ -65,12 +67,6 @@ enum Status {
 
 // ----- the panel ---------------------------------------------------------------
 
-#[derive(Clone, Copy, PartialEq)]
-pub enum Place {
-    Preferences,
-    Setup,
-}
-
 fn font(scale: f32) -> FontId {
     let f = dialog::font();
     FontId::new((f.size * scale * 2.0).round() / 2.0, f.family)
@@ -82,7 +78,7 @@ fn muted(ui: &Ui) -> Color32 {
 }
 
 /// The ways to draw, one below the other, as wide as `ui`.
-pub fn panel(st: &mut State, ui: &mut Ui, place: Place) {
+pub fn panel(st: &mut State, ui: &mut Ui) {
     st.shown = true;
     ui.spacing_mut().item_spacing.y = 2.0;
     let now = st.in_use();
@@ -145,20 +141,6 @@ pub fn panel(st: &mut State, ui: &mut Ui, place: Place) {
     }
     ui.add_space(6.0);
     let changes = st.selected.is_some();
-    if place == Place::Preferences && !st.offers.is_empty() {
-        ui.horizontal(|ui| {
-            let button = egui::Button::new("Restart and Try It");
-            if ui.add_enabled(changes, button).clicked() {
-                st.apply = true;
-            }
-            let idle = st.idle();
-            let button = egui::Button::new("Test Again");
-            if ui.add_enabled(idle, button).clicked() {
-                st.test_again = true;
-            }
-        });
-        ui.add_space(4.0);
-    }
     let hint = if st.offers.is_empty() {
         ""
     } else if changes {
@@ -248,7 +230,7 @@ fn row(
 
 /// How wide a control of the page is on one that is `page` wide.
 pub fn width(c: &nex_rc::Control, page: Option<i32>) -> i32 {
-    page.map_or(c.w, |page| page - 2 * c.x)
+    page.map_or(c.w, |page| c.w.min(page - 2 * c.x))
 }
 
 /// The page of Preferences: the panel, where its template has room.
@@ -268,7 +250,25 @@ pub fn page(st: &mut State, ui: &mut Ui, origin: egui::Pos2, page: usize, width:
     ui.set_clip_rect(rect.intersect(ui.clip_rect()));
     egui::ScrollArea::vertical()
         .auto_shrink(false)
-        .show(&mut ui, |ui| panel(st, ui, Place::Preferences));
+        .show(&mut ui, |ui| panel(st, ui));
+}
+
+/// The buttons of the page.
+pub fn page_events(app: &mut App, events: &dialog::DialogEvents) {
+    match events.clicked.as_deref() {
+        Some(TRY) => app.gpu.done(),
+        Some(TEST) => app.gpu.test_again = true,
+        _ => {}
+    }
+}
+
+/// Which of them can be used.
+fn sync_buttons(app: &mut App) {
+    let (changes, idle) = (app.gpu.selected.is_some(), app.gpu.idle());
+    let some = !app.gpu.offers.is_empty();
+    let page = app.dialogs.preference_page_mut(PAGE);
+    crate::prefs::grey(page, TRY, !changes);
+    crate::prefs::grey(page, TEST, !(some && idle));
 }
 
 impl State {
@@ -304,6 +304,7 @@ mod web {
 #[cfg(target_arch = "wasm32")]
 pub fn frame(app: &mut App, _: &egui::Context) {
     app.gpu.shown = false;
+    sync_buttons(app);
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -505,6 +506,9 @@ mod desktop {
         }
         if let Some(mode) = st.new_letters.take() {
             set_rendering_mode(app, mode);
+        }
+        if app.gpu.was_shown {
+            sync_buttons(app);
         }
         directx_mode(app);
         app.gpu.letters = rendering_mode(app);
