@@ -162,6 +162,21 @@ impl PythonEnvs {
         }
     }
 
+    /// Whether what a look saw is not what was found before: the environment
+    /// was made between the two, or an old answer of a slow drive was used.
+    fn missed(&self, (dir, seen): &Around) -> bool {
+        let (Some(root), Some(nearest)) = (self.roots.get(dir), seen.first()) else {
+            return false;
+        };
+        let Some(found) = self.detected.get(root) else {
+            return false;
+        };
+        // (a folder something was picked for stays the project's)
+        let elsewhere = !self.chosen.contains_key(root) && nearest.parent() != Some(root);
+        let mut own = seen.iter().filter(|v| v.parent() == Some(root));
+        elsewhere || own.any(|v| !found.iter().any(|e| e.prefix == *v))
+    }
+
     /// Looks for the environments again.
     fn refresh(&mut self) {
         self.detected.clear();
@@ -211,7 +226,7 @@ fn highest(path: &Path) -> Option<PathBuf> {
 /// The virtual environments beside the folders from `dir` up to `top`, the
 /// nearest folder's first.
 fn around(dir: &Path, top: Option<&Path>) -> Vec<PathBuf> {
-    up_to(dir, top).flat_map(python::venvs_in).collect()
+    up_to(dir, top).flat_map(python::whole_venvs_in).collect()
 }
 
 /// `dir` and the folders above it, up to `top`.
@@ -234,7 +249,7 @@ fn project_folder(
     let find =
         |ok: &dyn Fn(&Path) -> bool| up_to(dir, highest).find(|d| ok(d)).map(Path::to_path_buf);
     find(&|d| picked(d))
-        .or_else(|| find(&|d| !python::venvs_in(d).is_empty()))
+        .or_else(|| find(&|d| !python::whole_venvs_in(d).is_empty()))
         .or_else(|| find(&|d| MARKERS.iter().any(|m| d.join(m).exists())))
         .unwrap_or_else(|| top.to_path_buf())
 }
@@ -339,7 +354,7 @@ fn look_again(app: &mut App, ctx: &egui::Context) {
             .around
             .as_ref()
             .is_some_and(|a| a.0 == seen.0 && *a != seen);
-        if changed {
+        if changed || p.missed(&seen) {
             p.refresh();
         }
         p.around = Some(seen);
@@ -366,6 +381,12 @@ fn look_again(app: &mut App, ctx: &egui::Context) {
         *to.lock().unwrap_or_else(|e| e.into_inner()) = Some((dir, found));
         ctx.request_repaint();
     });
+}
+
+/// Whether the folders of the active file were looked at.
+#[cfg(test)]
+pub fn has_looked(app: &App) -> bool {
+    app.python_env.around.is_some()
 }
 
 /// Once a frame, before the language servers: finds the environments of
@@ -550,6 +571,9 @@ mod tests {
         // one folder up, by a name of its own
         std::fs::create_dir_all(top.join("my-env")).unwrap();
         std::fs::write(top.join("my-env/pyvenv.cfg"), "version = 3.12.1\n").unwrap();
+        // (still being made)
+        assert_eq!(of(none), top.join("service"));
+        std::fs::write(top.join("my-env/python.exe"), "").unwrap();
         assert_eq!(of(none), top);
         assert_eq!(around(&deep, Some(&top)), [top.join("my-env")]);
         // in no repository, some folders up; in one, up to it
