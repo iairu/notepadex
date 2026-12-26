@@ -118,6 +118,15 @@ const DRIVERS: &[(&str, &str)] = &[
     ("libglx.so", ""),
     ("libegl.so", ""),
     ("libgldispatch", ""),
+    // macOS
+    ("agxmetal", "Apple"),
+    ("applemetalopenglrenderer", "Apple"),
+    ("appleintel", "Intel"),
+    ("amdradeon", "AMD"),
+    ("amdmtl", "AMD"),
+    ("geforce", "NVIDIA"),
+    ("glengine", ""),
+    ("libgl.dylib", ""),
 ];
 
 /// Everything goes through these: they say nothing about who called them.
@@ -141,6 +150,13 @@ const RUNTIMES: &[&str] = &[
     "libstdc++",
     "libgcc_s",
     "[vdso]",
+    "dyld",
+    "libsystem_",
+    "libdyld",
+    "libdispatch",
+    "libobjc",
+    "libc++",
+    "corefoundation",
 ];
 
 fn driver(file: &str) -> Option<Cause> {
@@ -230,6 +246,15 @@ mod tests {
         );
         assert_eq!(
             of(ACCESS, &["notepadex.exe", "ntdll.dll"], None),
+            Cause::Own
+        );
+        // macOS: `abort`
+        assert_eq!(
+            of(
+                0,
+                &["libsystem_kernel.dylib", "libsystem_c.dylib", "notepadex"],
+                None
+            ),
             Cause::Own
         );
         // the driver called back into NotepadEX
