@@ -164,10 +164,9 @@ impl Test {
 
     /// Takes over a `when` of VS Code; None when it asks something that is
     /// not known here.
-    fn from_vscode(self) -> Option<Test> {
+    fn of_vscode(self) -> Option<Test> {
         let is = |n: &str| Some(Test::Is(n.into()));
-        let both =
-            |a: Test, b: Test| Some((Box::new(a.from_vscode()?), Box::new(b.from_vscode()?)));
+        let both = |a: Test, b: Test| Some((Box::new(a.of_vscode()?), Box::new(b.of_vscode()?)));
         match self {
             Test::Is(n) => match n.as_str() {
                 "editorTextFocus" | "editorFocus" | "textInputFocus" => is("Editor"),
@@ -193,7 +192,7 @@ impl Test {
                 let (n, v) = vscode_value(&n, v)?;
                 Some(Test::NotEqual(n, v))
             }
-            Test::Not(t) => Some(Test::Not(Box::new(t.from_vscode()?))),
+            Test::Not(t) => Some(Test::Not(Box::new(t.of_vscode()?))),
             Test::And(a, b) => both(*a, *b).map(|(a, b)| Test::And(a, b)),
             Test::Or(a, b) => both(*a, *b).map(|(a, b)| Test::Or(a, b)),
         }
@@ -296,7 +295,7 @@ impl When {
     /// A VS Code `when` that asks more than one place does, all of it
     /// known here.
     pub fn from_vscode(when: &str) -> Option<When> {
-        let test = When::parse(when).ok()?.0.from_vscode()?;
+        let test = When::parse(when).ok()?.0.of_vscode()?;
         test.finer().then_some(When(test))
     }
 
