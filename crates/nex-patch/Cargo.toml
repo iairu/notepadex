@@ -13,7 +13,7 @@ sha2 = "0.11"
 # The parts of a patch are packed with xz.
 lzma-rs = "0.3"
 # Only to make patches: where the code and the tables of a program are.
-object = { version = "0.40", default-features = false, features = ["read", "std"], optional = true }
+object = { version = "0.41", default-features = false, features = ["read", "std"], optional = true }
 
 [features]
 make = ["dep:object"]
