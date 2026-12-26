@@ -2321,7 +2321,7 @@ fn save_multibuffer(app: &mut App, ctx: &egui::Context, k: usize) {
 
 /// Whether saving a file with a UTF-16 mark would lose bytes that are not
 /// UTF-16 text, such as half a character at its end.
-fn is_broken_utf16(bytes: &[u8]) -> bool {
+pub fn is_broken_utf16(bytes: &[u8]) -> bool {
     let marked = bytes.starts_with(&[0xFF, 0xFE]) || bytes.starts_with(&[0xFE, 0xFF]);
     marked && {
         let (text, encoding) = nex_core::decode(bytes);
