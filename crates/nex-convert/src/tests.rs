@@ -303,3 +303,13 @@ fn tasks_without_a_list_marker() {
         "Today\n\n- [x] done\n- [ ] open\n  - [ ] below"
     );
 }
+
+#[test]
+fn only_tasks_have_no_bullets() {
+    let html = exported("- plain\n- [ ] task\n\ntext\n\n[x] alone\n", Format::Html);
+    let html = String::from_utf8(html.bytes).unwrap();
+    let mixed = "<ul>\n<li>plain</li>\n<li class=\"task\"><input";
+    assert!(html.contains(mixed), "{html}");
+    let tasks = "<ul class=\"tasks\">\n<li class=\"task\"><input";
+    assert!(html.contains(tasks), "{html}");
+}
