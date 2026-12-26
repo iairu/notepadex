@@ -74,6 +74,11 @@ fonts.split_ligature_at_caret|Appearance/Buffer Font|Split Ligature At Cursor|Te
 >Fonts|Appearance/Buffer Font|Font Preview|Text Editor/Font|editor.fontPreview|The page with a preview of the editor's font and all that belongs to it.
 general.dialog_font|Appearance/UI Font|Font Family|Workbench/Appearance|workbench.fontFamily|The font of the menus and dialogs. Empty for the built-in one.
 general.dialog_font_size|Appearance/UI Font|Font Size|Workbench/Appearance|workbench.fontSize|The size of the text in the menus and dialogs, in points.
+background_image.path|Appearance/Background Image|Image|Text Editor/Background Image|editor.backgroundImage.path|The picture behind the text of the editor, such as a PNG with a transparent background. Empty for none.
+background_image.opacity|Appearance/Background Image|Opacity|Text Editor/Background Image|editor.backgroundImage.opacity|How much of the picture shows, in percent.
+background_image.position|Appearance/Background Image|Position|Text Editor/Background Image|editor.backgroundImage.position|The corner of the text area the picture is in.
+background_image.size|Appearance/Background Image|Size|Text Editor/Background Image|editor.backgroundImage.size|The size of the picture, in percent of its own. It is never larger than the text area.
+>Background Image|Appearance/Background Image|Choose A Picture|Text Editor/Background Image|editor.backgroundImage.choose|The page with a button that looks for the picture's file.
 editing.smooth_font|Appearance/Text Rendering|Smooth Font|Workbench/Appearance|workbench.fontAliasing|Whether the edges of letters are smoothed.
 fonts.sharp_text|Appearance/Text Rendering|Sharp Text|Text Editor/Font|editor.fontHinting|Whether letters are fitted to the pixels of the screen, which is sharper at small sizes.
 fonts.color_emoji|Appearance/Text Rendering|Color Emoji|Text Editor/Font|editor.colorEmoji|Whether emoji are drawn in color.

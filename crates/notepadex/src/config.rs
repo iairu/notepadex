@@ -802,10 +802,13 @@ pub const EXPLORER_FOLDERS: &str = "GUIConfig/NotepadEXView/explorerFolders";
 
 /// True for values that belong to this device and are not synced to the
 /// others (Settings Sync): the settings folder of Preferences > Cloud & Link,
+/// the picture of Background Image, a file of this device,
 /// and passwords, which only a `config.xml` of an earlier version has.
 pub fn device_only(key: &str) -> bool {
     key.starts_with("Preferences/Cloud & Link/")
-        || split_preference(key).is_some_and(|(_, _, id)| crate::integrations::is_password(id))
+        || split_preference(key).is_some_and(|(_, _, id)| {
+            id == crate::backdrop::PATH || crate::integrations::is_password(id)
+        })
 }
 
 /// `config.xml` as Settings Sync sends it: without the values of this
@@ -1124,6 +1127,9 @@ mod tests {
         ));
         assert!(device_only(
             "Preferences/Integrations/Text/IDC_INTEG_GIST_TOKEN_EDIT"
+        ));
+        assert!(device_only(
+            "Preferences/Background Image/Text/IDC_BACKDROP_PATH_EDIT"
         ));
         assert!(!device_only(
             "Preferences/Integrations/Check/IDC_CHECK_INTEG_GIST_PUBLIC"

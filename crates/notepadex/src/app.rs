@@ -256,6 +256,8 @@ pub struct App {
     pub editor_font: crate::editor_font::EditorFont,
     /// The theme's font size in pixels, if it gives one.
     pub editor_font_base: Option<f32>,
+    /// The picture behind the text (Preferences > Background Image).
+    pub backdrop: crate::backdrop::Backdrop,
     pub active: usize,
     /// The MCP server (Preferences > MCP Server); the web app has none.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -1499,6 +1501,7 @@ impl App {
                 font_style: Default::default(),
                 markdown_tables: false,
                 sticky_scroll: false,
+                backdrop: None,
                 minimap: true,
                 scroll_marks: true,
                 typewriter: false,
@@ -1686,6 +1689,7 @@ impl App {
             zoom: 0.0,
             editor_font: Default::default(),
             editor_font_base: None,
+            backdrop: Default::default(),
             convert: Default::default(),
             publish: Default::default(),
             print_ui: Default::default(),
@@ -4876,6 +4880,8 @@ impl App {
             line_height: fonts.line_height,
             ..font.style
         };
+
+        crate::backdrop::frame(self, &ctx);
 
         self.sync_dialog_font(&ctx, rebuild);
         let panel = egui::Frame::new().fill(self.theme.bg);
