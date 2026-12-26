@@ -25,7 +25,8 @@ fn protected(name: &str, text: &str) -> PathBuf {
         age::encrypt(text.as_bytes(), PASSWORD, false).unwrap(),
     )
     .unwrap();
-    path
+    // as tabs have it: the temporary folder may have a short name on Windows
+    nex_core::fs::canonicalize(&path).unwrap()
 }
 
 fn enter(ui: &mut Ui, password: &str) {
@@ -76,7 +77,8 @@ fn changes_come_back_after_a_crash() {
         let changed = format!("{SECRET}Monday\n");
         assert_eq!(ui.text(), changed);
         let doc = ui.app().doc();
-        assert!(doc.is_dirty() && doc.path.as_deref() == Some(&*file));
+        assert!(doc.is_dirty());
+        assert_eq!(doc.path.as_deref(), Some(&*file));
         assert_eq!(doc.encryption(), Some(&Encryption::new(PASSWORD, false)));
         assert_eq!(ui.app().tabs.len(), 1);
         until_stored(&mut ui);
