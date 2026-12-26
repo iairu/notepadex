@@ -26,7 +26,10 @@ use text::{
 };
 
 mod history;
-pub use history::{set_undo_limit, undo_limit, DEFAULT_UNDO_LIMIT};
+pub use history::{
+    set_undo_limit, undo_limit, HistoryPart, HistoryPlace, PartKey, StoredHistory,
+    DEFAULT_UNDO_LIMIT,
+};
 
 /// The text of a document at one moment ([`Document::frozen_text`]). A clone
 /// shares the text.

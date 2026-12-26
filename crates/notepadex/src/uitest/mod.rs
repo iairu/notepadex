@@ -173,6 +173,7 @@ mod terminals;
 mod toolbar;
 mod toolchains;
 mod umlet;
+mod undo_history;
 mod update;
 mod zen;
 

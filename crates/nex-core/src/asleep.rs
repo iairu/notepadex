@@ -67,12 +67,17 @@ impl Packed {
 
     fn text(&self) -> String {
         let mut text = Vec::with_capacity(self.bytes);
+        self.read(|piece| text.extend_from_slice(piece));
+        String::from_utf8(text).expect("packed from a str")
+    }
+
+    /// Hands out the text piece by piece.
+    pub fn read(&self, mut piece: impl FnMut(&[u8])) {
         for block in &self.blocks {
             let block = lz4_flex::decompress_size_prepended(block);
-            text.extend_from_slice(&block.expect("packed by Packed::new"));
+            piece(&block.expect("packed by Packed::new"));
         }
-        text.extend_from_slice(self.tail.as_bytes());
-        String::from_utf8(text).expect("packed from a str")
+        piece(self.tail.as_bytes());
     }
 
     /// Puts `text` after what there is.
@@ -119,6 +124,11 @@ impl Cell {
             Some(_) => None,
             None => self.packed.as_deref(),
         }
+    }
+
+    /// The same, to be kept.
+    pub fn asleep_text(&self) -> Option<Arc<Packed>> {
+        self.asleep().and(self.packed.clone())
     }
 
     /// The packed text, awake or not.

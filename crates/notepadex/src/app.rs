@@ -589,6 +589,7 @@ pub struct App {
     pub file_prefs: crate::file_prefs::State,
     /// Documents closed without saving that can come back.
     pub closed_unsaved: crate::closed_unsaved::State,
+    pub undo_history: crate::undo_history::State,
     /// File > Automatic Saving.
     #[cfg(not(target_arch = "wasm32"))]
     pub autosave: crate::autosave::State,
@@ -1678,6 +1679,7 @@ impl App {
             print_ui: Default::default(),
             file_prefs: Default::default(),
             closed_unsaved: Default::default(),
+            undo_history: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             autosave: Default::default(),
             snippets: Default::default(),

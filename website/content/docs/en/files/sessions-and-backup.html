@@ -46,6 +46,17 @@ new: 0.6.8
 <li>Documents without a file, workbooks, PDF files and files too large to load are saved by hand.</li>
 </ul>
 
+<h2 id="undo-after-restart" data-en>Undo after a restart</h2>
+<p>On the desktop, <kbd>Ctrl+Z</kbd> also takes back what you did before you closed NotepadEX, or before it crashed. This works in documents you have not saved and in saved files that were open.</p>
+<ul>
+<li>Undo steps contain text you deleted, so they are only kept encrypted. Without a keyring, or in a settings folder chosen with <code>-settingsDir</code>, set a <a href="#master-password">master password</a> to have them after a restart.</li>
+<li>If another program changed a file while NotepadEX was closed, that file opens without its undo steps.</li>
+<li>A <a href="/docs/files/password-protected-files/">password-protected document</a> has its undo steps back when you unlock its unsaved changes. Without unsaved changes it starts without them.</li>
+<li>Documents that others edited with you start without undo steps.</li>
+<li>Closing a tab forgets its undo steps.</li>
+</ul>
+<p>To turn this off, clear <b>Preferences &gt; Backup &gt; Keep the undo history of open documents after a restart, encrypted</b>. What was kept is deleted.</p>
+
 <h2 id="closed-without-saving" data-en>Documents closed without saving</h2>
 <p>If you close a document and answer <b>No</b> when NotepadEX asks whether to save it, you can still get the text back for 7 days:</p>
 <ul>
