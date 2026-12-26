@@ -17,7 +17,13 @@ description: How NotepadEX tells you about a new version and how to update it on
 <li><b>Enable on NotepadEX exit</b> looks for an update, downloads and installs it only after you quit.</li>
 <li><b>Disable</b> leaves it to you: <b>? &gt; Update NotepadEX</b> checks at any time.</li>
 </ul>
-<p>Behind a proxy, enter it in <b>? &gt; Set Updater Proxy</b>. A copy that came from another package manager, or in a folder you cannot write to, does not update itself; the status bar then only tells you about the new version.</p>
+<p>The Windows installer asks for this too, with <b>Update NotepadEX automatically</b> on its last page. The tick starts as you had it, and an update that NotepadEX installs itself does not ask again.</p>
+<p>Behind a proxy, enter it in <b>? &gt; Set Updater Proxy</b>. A copy that came from another package manager than winget, or in a folder you cannot write to, does not update itself; the status bar then only tells you about the new version.</p>
+
+<h2 id="winget" data-en>Installed with winget</h2>
+<p>NotepadEX does not update itself when winget installed it. It only tells you about a new version. To update, quit NotepadEX and run this in a terminal:</p>
+<pre><code>winget upgrade iairu.notepadex</code></pre>
+<p>A new version can take a while to get into winget. If you installed with winget before NotepadEX had this rule, that copy still updates itself. To hand it back to winget, uninstall it and install it with winget again; your settings stay.</p>
 
 <h2 id="return" data-en>Return to the previous version</h2>
 <p>If a new version crashes or hangs within its first 20 seconds, open NotepadEX again: it offers to return to the version you had. The portable Windows build, the macOS app, the AppImage and the .tar.gz keep that version until the new one has started well, so it is back at once. With the Windows installer and the .deb package, NotepadEX <a href="/docs/help/troubleshooting/#safe-start">starts safely</a>, downloads the previous version and installs it after you quit; this works from the second version that has this feature. The version you left is not installed by itself again.</p>
