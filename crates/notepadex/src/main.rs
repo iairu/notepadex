@@ -241,6 +241,7 @@ mod redraw;
 mod relaunch;
 mod remote;
 #[cfg(not(target_arch = "wasm32"))]
+mod rendering;
 mod repaint;
 mod repl;
 mod replace_files;
@@ -433,9 +434,11 @@ fn main() -> eframe::Result {
 
     let stored = config::read();
     foreign::hooks(&stored);
-    // a driver's OpenGL may be what ended the last start
+    // Preferences > MISC. > rendering mode
+    rendering::startup(&stored);
+    // the driver may be what ended the last start
     let wanted_graphics = (launch.cmdline.graphics.clone())
-        .or_else(|| safe_start::on().then(|| "directx".to_owned()));
+        .or_else(|| safe_start::on().then(|| safe_graphics().to_owned()));
     // before anything reads what it protects
     if !master_password::at_start(&mut launch, &stored, wanted_graphics.as_deref()) {
         safe_start::over();
@@ -531,6 +534,16 @@ fn main() -> eframe::Result {
         std::process::exit(code);
     }
     result
+}
+
+/// What a safe start draws with: not what the last start did.
+#[cfg(not(target_arch = "wasm32"))]
+fn safe_graphics() -> &'static str {
+    if rendering::wants_directx() {
+        "software"
+    } else {
+        "directx"
+    }
 }
 
 /// The web app: runs in the canvas with the id `notepadex` of the page that

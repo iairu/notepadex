@@ -971,6 +971,11 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 Choice(SYSTEM_TRAY),
             ),
             (
+                "rendering_mode",
+                crate::rendering::SETTING,
+                Choice(crate::rendering::NAMES),
+            ),
+            (
                 "auto_update",
                 "IDC_COMBO_AUTOUPDATE",
                 Choice(&["off", "on_startup", "on_exit"]),
@@ -1307,8 +1312,6 @@ const NOT_HERE: &[&str] = &[
     "IDC_REGEXT_LANG_LIST",
     "IDC_REGEXT_LANGEXT_LIST",
     "IDC_REGEXT_REGISTEREDEXTS_LIST",
-    // no choice: greyed out, with its reason beside it
-    "IDC_COMBO_SC_TECHNOLOGY_CHOICE",
     // shown, not set
     "IDD_BACKUPDIR_RESTORESESSION_PATH_EDIT",
     "IDC_MCP_CLAUDECODE_EDIT",
@@ -1398,6 +1401,10 @@ const WHAT: &[(&str, &str)] = &[
     (
         "language_menu.disabled_languages",
         "Languages taken out of the Language menu, by their langs.xml names",
+    ),
+    (
+        "misc.rendering_mode",
+        "What draws the letters on Windows; \"directwrite_directx\" also draws the window with DirectX, after a restart",
     ),
     ("auto_completion.source", "What auto-completion suggests"),
     (

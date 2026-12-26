@@ -1,8 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/nex-rc", "crates/nex-cell", "crates/nex-redraw", "crates/nex-relay", "crates/nex-core", "crates/nex-convert", "crates/nex-damaged", "crates/nex-data", "crates/nex-dialogs", "crates/nex-diagram", "crates/nex-collab", "crates/nex-db", "crates/nex-kernel", "crates/nex-helpers", "crates/nex-http", "crates/nex-index", "crates/nex-live-page", "crates/nex-log", "crates/nex-ext", "crates/nex-ext-host", "crates/nex-fence", "crates/nex-foreign", "crates/nex-grammar", "crates/nex-plugin", "crates/nex-plugin-api", "crates/nex-profile", "crates/nex-lsp", "crates/nex-models", "crates/nex-offline", "crates/nex-patch", "crates/nex-session", "crates/nex-spell", "crates/nex-shell", "crates/nex-speech", "crates/nex-split", "crates/nex-syntax", "crates/nex-tables", "crates/nex-sync", "crates/nex-terminal", "crates/nex-umlet", "crates/nex-voice", "crates/nex-xlsx", "crates/notepadex"]
+members = ["crates/nex-rc", "crates/nex-cell", "crates/nex-redraw", "crates/nex-relay", "crates/nex-core", "crates/nex-convert", "crates/nex-damaged", "crates/nex-data", "crates/nex-dialogs", "crates/nex-diagram", "crates/nex-collab", "crates/nex-db", "crates/nex-kernel", "crates/nex-letters", "crates/nex-helpers", "crates/nex-http", "crates/nex-index", "crates/nex-live-page", "crates/nex-log", "crates/nex-ext", "crates/nex-ext-host", "crates/nex-fence", "crates/nex-foreign", "crates/nex-grammar", "crates/nex-plugin", "crates/nex-plugin-api", "crates/nex-profile", "crates/nex-lsp", "crates/nex-models", "crates/nex-offline", "crates/nex-patch", "crates/nex-session", "crates/nex-spell", "crates/nex-shell", "crates/nex-speech", "crates/nex-split", "crates/nex-syntax", "crates/nex-tables", "crates/nex-sync", "crates/nex-terminal", "crates/nex-umlet", "crates/nex-voice", "crates/nex-xlsx", "crates/notepadex"]
 # Plugins are built for WebAssembly, each on its own (plugins/README.md).
-exclude = ["plugins", "crates/nex-db/vendor", "crates/nex-grammar/vendor"]
+exclude = ["plugins", "crates/nex-db/vendor", "crates/nex-grammar/vendor", "crates/nex-letters/vendor"]
 
 [workspace.package]
 version = "0.6.0"
@@ -162,3 +162,5 @@ tiberius = { path = "crates/nex-db/vendor/tiberius" }
 winauth = { path = "crates/nex-db/vendor/winauth" }
 harper-core = { path = "crates/nex-grammar/vendor/harper-core" }
 burn-candle = { path = "crates/nex-grammar/vendor/burn-candle" }
+# 0.38.1 that lets GDI and DirectWrite draw the letters (its NOTEPADEX.md)
+epaint = { path = "crates/nex-letters/vendor/epaint" }
