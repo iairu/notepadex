@@ -20,7 +20,7 @@ click "ALT"
 click "ComboBox:SHIFT"
 sleep 0.2
 hover 494,330
-wheel -900
+wheel -1000
 sleep 0.4
 click "U"
 sleep 0.3
