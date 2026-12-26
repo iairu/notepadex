@@ -29,6 +29,8 @@ pub mod position;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod process;
 pub mod python;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod python_packages;
 mod rpc;
 // the web app's documents are in no folder
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]

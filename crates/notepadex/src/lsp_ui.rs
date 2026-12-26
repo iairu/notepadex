@@ -221,6 +221,8 @@ pub struct LspView {
     pub syntax: SyntaxMarks,
     /// The errors of tasks (crate::build_errors).
     pub build: SyntaxMarks,
+    /// The imports whose package is not installed (crate::python_packages).
+    pub packages: SyntaxMarks,
     /// The server's hover text and the char range it is about.
     pub hover: Option<(usize, usize, String)>,
     pub completion: Option<CompletionList>,
@@ -252,6 +254,9 @@ pub struct LspView {
     pub accept: Option<usize>,
     /// Ctrl+click: go to the definition of what is here.
     pub definition_at: Option<usize>,
+    /// A click on one of `packages`: on this position, and where on the
+    /// screen.
+    pub package_clicked: Option<(usize, Pos2)>,
     /// Where `hover_at` was last set, so that a resting pointer asks once.
     pub(crate) hover_sent: Option<usize>,
 }
@@ -266,7 +271,9 @@ impl LspView {
     /// Everything to underline: what the server and the tasks report, and
     /// what the grammar found where they report nothing.
     pub fn underlined(&self) -> impl Iterator<Item = &Squiggle> {
-        self.reported().chain(self.syntax.shown())
+        self.reported()
+            .chain(self.syntax.shown())
+            .chain(self.packages.shown())
     }
 
     /// What the language server reports, and what tasks do on other lines.

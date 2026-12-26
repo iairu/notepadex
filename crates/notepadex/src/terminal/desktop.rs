@@ -321,6 +321,15 @@ pub fn poll_tasks(app: &mut App) -> Vec<(u64, String, i32)> {
     ended
 }
 
+/// Closes the panel when neither a shell nor a task's output is in it.
+pub fn close_if_empty(app: &mut App) {
+    let t = &mut app.terminal;
+    if t.panes.is_empty() && t.showing.is_none() {
+        t.open = false;
+        t.picker = None;
+    }
+}
+
 /// The tasks running now (label), for the Run menu.
 pub fn running_tasks(app: &App) -> Vec<String> {
     app.terminal

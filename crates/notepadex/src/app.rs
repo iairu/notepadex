@@ -539,6 +539,9 @@ pub struct App {
     /// The Python environment of each Python project.
     #[cfg(not(target_arch = "wasm32"))]
     pub python_env: crate::python_env::PythonEnvs,
+    /// The packages Python files import and do not have.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub python_packages: crate::python_packages::PythonPackages,
     /// The versions of Node.js, Rust, Go and Java (crate::toolchains).
     #[cfg(not(target_arch = "wasm32"))]
     pub toolchains: crate::toolchains::Toolchains,
@@ -1658,6 +1661,8 @@ impl App {
             lsp: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             python_env: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            python_packages: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             toolchains: Default::default(),
             syntax: Default::default(),
@@ -5526,6 +5531,9 @@ impl App {
             // the errors of the tasks run
             #[cfg(not(target_arch = "wasm32"))]
             crate::build_errors::prepare(self, index, doc_index);
+            // the packages a Python file imports and does not have
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::python_packages::prepare(self, ui.ctx(), index, doc_index, large.is_some());
             // Preferences > Highlighting > Incorrect Syntax
             crate::syntax_errors::prepare(self, ui.ctx(), index, doc_index, language);
         }
@@ -5844,6 +5852,10 @@ impl App {
         });
         #[cfg(not(target_arch = "wasm32"))]
         part("python_env", || crate::python_env::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("python_packages", || {
+            crate::python_packages::frame(self, &ctx)
+        });
         #[cfg(not(target_arch = "wasm32"))]
         part("toolchains", || crate::toolchains::frame(self, &ctx));
         part("lsp", || crate::lsp::frame(self, &ctx));
