@@ -319,11 +319,14 @@ pub struct Trust {
     status: Option<(StatusOf, bool)>,
 }
 
-#[cfg(not(target_arch = "wasm32"))]
 impl Trust {
-    /// A question about a folder is in the corner of the window.
+    /// A question about a folder is in the corner of the window; the web
+    /// app has none.
     pub fn asks(&self) -> bool {
-        !self.questions.is_empty()
+        #[cfg(not(target_arch = "wasm32"))]
+        return !self.questions.is_empty();
+        #[cfg(target_arch = "wasm32")]
+        false
     }
 }
 
