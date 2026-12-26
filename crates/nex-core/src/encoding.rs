@@ -745,6 +745,16 @@ mod tests {
     }
 
     #[test]
+    fn every_byte_survives_in_oem() {
+        let bytes: Vec<u8> = (0..=255).collect();
+        for (cp, _) in crate::oem::OEM {
+            let text = decode_code_page(&bytes, *cp);
+            assert_eq!(encode_code_page(&text, *cp), bytes, "{cp}");
+            assert!(!text.contains('\u{fffd}'), "{cp}");
+        }
+    }
+
+    #[test]
     fn round_trips() {
         let text = "héllo wörld €\r\n";
         for enc in [
