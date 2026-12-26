@@ -255,8 +255,10 @@ impl Board {
                 b.head.push(line);
                 continue;
             };
-            let starts_card =
-                !was_fenced && !line.starts_with([' ', '\t', '>']) && Line::parse(&line).is_some();
+            let starts_card = !was_fenced
+                    && !line.starts_with([' ', '\t', '>'])
+                    // (a card is an item of a list)
+                    && Line::parse(&line).is_some_and(|l| !l.lead.is_empty());
             if starts_card {
                 lane.cards.push(Card {
                     line: n,
