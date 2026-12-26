@@ -7,6 +7,9 @@
 //! ([`super::reach`]): a file outside the project, or one that may hold
 //! passwords or keys, is not put into the message. The agent can ask for it
 //! with its tools, and then the user is asked.
+//!
+//! Every message also says which document is in front of the user
+//! ([`active_document`]).
 
 use super::unsafe_options::{self, Risk};
 use super::{condense, reach, tools, Agent, Entry};
@@ -28,6 +31,9 @@ const COMMANDS: &[(&str, &str)] = &[
     ("/rules", "show the rules in use"),
     ("/skills", "list the skills"),
 ];
+
+/// The most of the active document an external agent is given, in bytes.
+const MAX_DOCUMENT: usize = 100_000;
 
 /// What a message that is one of [`COMMANDS`] asks for.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -168,7 +174,134 @@ pub(super) fn expand(app: &mut App, text: &str) -> String {
             out.push_str(&more);
         }
     }
+    if !own {
+        left = MAX_DOCUMENT.saturating_sub(out.len()).max(4_000);
+    }
+    if let Some(document) = active_document(app, &out, own, left) {
+        out.push_str("\n\n");
+        out.push_str(&document);
+    }
     out
+}
+
+/// The document last active in the editor, for "summarize the document". A
+/// model with tools reads it with them. The others, and external agents
+/// where the file on disk is not what the user sees or may be closed to
+/// them, get its text: at most `max` bytes, once for as long as it stays
+/// the same. `message` is what the message holds already.
+fn active_document(app: &mut App, message: &str, own: bool, max: usize) -> Option<String> {
+    if app.tabs.is_empty() {
+        return None;
+    }
+    let active = app.active.min(app.tabs.len() - 1);
+    // (tabs without a document)
+    if crate::help::shows(app, active) || crate::folder_compare::shows(app, active) {
+        return None;
+    }
+    let i = crate::views::document_index(app, active);
+    let tab = &app.tabs[i];
+    let (path, dirty) = (tab.doc.path.clone(), tab.doc.is_dirty());
+    // of a picture, a PDF or a file too large for the editor there is none
+    let has_text = !crate::image_view::shows(app, i)
+        && !crate::pdf_view::shows(app, i)
+        && !crate::huge_view::shows(app, i);
+
+    let roots = tools::project_roots(app);
+    let spec = app.agent.external();
+    let mut inside = false;
+    let mut place = match &path {
+        None => "untitled, not saved to a file".to_string(),
+        Some(p) if own => format!("path: {}", tools::display(&roots, p)),
+        // it works in the first folder, or in a copy of it
+        Some(p) => match roots.first().and_then(|r| p.strip_prefix(r).ok()) {
+            Some(rest) => {
+                inside = true;
+                let rest = rest.to_string_lossy().replace('\\', "/");
+                format!("path in your working folder: {rest}")
+            }
+            None => format!("path: {}", super::wsl::for_agent(spec.as_ref(), p)),
+        },
+    };
+    if let Some(p) = path.as_ref().filter(|_| !own) {
+        place.push_str(&super::wsl::hint(spec.as_ref(), p));
+    }
+    if dirty && path.is_some() {
+        place.push_str("; with unsaved changes");
+    }
+    let mut about = format!("{} ({place})", tab.name());
+
+    let a = &app.agent;
+    let reads = own
+        && a.settings.profile != tools::Profile::Minimal
+        && a.model().is_none_or(|m| m.supports_tools());
+    let denied = own && a.settings.always_deny.iter().any(|t| t == "read_document");
+    let shown = path.as_ref().map(|p| tools::display(&roots, p));
+    let mentioned =
+        shown.is_some_and(|shown| message.contains(&format!("<file path=\"{shown}\">")));
+    let mut text = None;
+    if tab.doc.len_bytes() == 0 && has_text {
+        about.push_str("\nIt is empty.");
+    } else if mentioned {
+        about.push_str("\nIts text is above.");
+    } else if reads && !denied && has_text {
+        about.push_str(&format!(
+            "\nWhen the message is about it, read it with read_document (document: {}) first.",
+            tab.id
+        ));
+    } else if denied || !has_text || !own && inside && !dirty {
+        // (an external agent opens the file itself)
+    } else if reach::holds(app, tab) {
+        about.push('\n');
+        about.push_str(&withheld("Its text"));
+    } else {
+        // (not all of a long one: only its beginning is copied and searched)
+        let long = tab.doc.len_bytes() > max.saturating_mul(4);
+        let all = match long {
+            true => tab.doc.slice(0, max),
+            false => tab.doc.text(),
+        };
+        // (the whole of a very long one is never searched, its beginning is)
+        let hides =
+            long && app.agent.hides() || super::hide::hides(app, tab, super::hide::Caller::Agent);
+        let hidden = match hides {
+            true => crate::leaks::hide(&all).into_owned(),
+            false => all.clone(),
+        };
+        if !own && hidden != all {
+            about.push_str("\nA <HIDDEN_SECRET_…> in its text stands for a password or key: never write one to a file.");
+        }
+        if long {
+            about.push_str("\nIt is long: this is only its beginning.");
+        }
+        text = Some(condense::clip(&hidden, max));
+    }
+
+    let block = |text: &str| {
+        format!(
+            "<active_document>\n{about}\nThe user has this document in front of them: \"the document\", \"this file\" and the like mean it, not a README or another file. Leave it aside when the message is about something else.{text}\n</active_document>"
+        )
+    };
+    let Some(text) = text else {
+        return Some(block(""));
+    };
+    let whole = block(&format!("\n<text>\n{text}\n</text>"));
+    let t = &mut app.agent.thread;
+    let given = if own {
+        // (gone once the older messages are condensed)
+        t.messages
+            .iter()
+            .any(|m| m["content"].as_str().is_some_and(|c| c.contains(&whole)))
+    } else {
+        use std::hash::{DefaultHasher, Hash, Hasher};
+        let mut h = DefaultHasher::new();
+        (app.tabs[i].id, &whole).hash(&mut h);
+        let before = t.document_given.replace(h.finish());
+        t.session.is_some() && before == t.document_given
+    };
+    Some(match given {
+        true => block("\nIts text has not changed since an earlier message gave it."),
+        false => whole,
+    })
 }
 
 fn withheld(what: &str) -> String {
