@@ -54,8 +54,9 @@ pub struct Painted {
     making: Option<Making>,
     /// How often some came from the background.
     arrived: u64,
-    /// They took too long to wait for, and none were quick since.
-    slow: bool,
+    /// They took too long to wait for with this tree ([`DocSyntax::trees`]),
+    /// and none of a later one were quick.
+    slow: Option<u64>,
     /// Some were missing in what [`spans`](Self::spans) gave.
     lacking: bool,
     /// How often some came after that.
@@ -117,7 +118,7 @@ impl Painted {
             .position(|p| covers(p) && ready(p))
             .or_else(|| self.parts.iter().position(covers));
         let mut index = found;
-        if index.is_none() && !self.slow {
+        if index.is_none() && self.slow.is_none() {
             match now(syntax, registry, range.clone(), keep) {
                 Some(spans) => {
                     self.add(Part {
@@ -129,7 +130,7 @@ impl Painted {
                     });
                     index = Some(0);
                 }
-                None => self.slow = true,
+                None => self.slow = Some(syntax.trees()),
             }
         }
         // without a tree there is nothing better to come
@@ -188,7 +189,10 @@ impl Painted {
         let mut made = m.came.take().expect("just seen");
         let current = doc.is_state(&m.at);
         syntax.took(&mut made, current);
-        self.slow &= !made.quick;
+        // the same tree can be quick in one place and slow in the next
+        if made.quick && self.slow != Some(syntax.trees()) {
+            self.slow = None;
+        }
         // a language injected for the first time is loaded here
         let missing = syntax.load_missing(registry, &made);
         if missing != Missing::Nothing && !current {
@@ -196,9 +200,9 @@ impl Painted {
             return;
         }
         let spans = match missing {
-            Missing::Here if !self.slow => {
+            Missing::Here if self.slow.is_none() => {
                 let spans = now(syntax, registry, m.range.clone(), keep);
-                self.slow = spans.is_none();
+                self.slow = spans.is_none().then(|| syntax.trees());
                 spans.unwrap_or(made.spans)
             }
             _ => made.spans,
@@ -414,6 +418,7 @@ mod tests {
         let text = "fn item(a: u32) -> u32 { g(a, 1) }\n".repeat(2_000);
         let doc = Document::from_bytes(text.as_bytes());
         syntax.set_text(text);
+        let tree = syntax.trees();
         let mut painted = Painted::default();
         let mut ask = |painted: &mut Painted, range: Range<usize>| {
             painted.spans(&mut syntax, &mut registry, &doc, range, (0, 0), &Vec::new)
@@ -423,7 +428,7 @@ mod tests {
         assert_eq!(painted.late(), 0);
         // nothing of it is there
         painted.making = None;
-        painted.slow = true;
+        painted.slow = Some(tree);
         assert_eq!(ask(&mut painted, 30_000..31_000), []);
         painted.making = None;
         // the first half is
@@ -438,6 +443,8 @@ mod tests {
         let more = ask(&mut painted, 0..6_000);
         assert!(more.len() > all.len() && more[..all.len() - 1] == all[..all.len() - 1]);
         assert_eq!(painted.late(), 1);
+        // however quick these were
+        assert_eq!(painted.slow, Some(tree));
     }
 
     /// Of many edits only those at a part are looked at.

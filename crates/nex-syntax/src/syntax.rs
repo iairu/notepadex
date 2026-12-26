@@ -68,6 +68,26 @@ pub(crate) const WIDE: usize = 128 << 10;
 #[cfg(not(target_arch = "wasm32"))]
 const MANY: usize = 500;
 
+/// A tree is moved along with edits for this long, the rest is done in the
+/// background: in one that is tens of thousands of levels deep, as with a
+/// bracket that is not closed yet, a single edit takes milliseconds.
+#[cfg(not(target_arch = "wasm32"))]
+const MOVING: std::time::Duration = std::time::Duration::from_millis(8);
+
+/// Moves `tree` along with `edits`, for as long as [`MOVING`], and gives
+/// those that are left.
+#[cfg(not(target_arch = "wasm32"))]
+fn move_along<'a>(tree: &mut Tree, edits: &'a [InputEdit]) -> &'a [InputEdit] {
+    let begun = std::time::Instant::now();
+    for (i, e) in edits.iter().enumerate() {
+        if i > 0 && begun.elapsed() >= MOVING {
+            return &edits[i..];
+        }
+        tree.edit(e);
+    }
+    &[]
+}
+
 /// For more edits than this at once the text is parsed anew: moving the tree
 /// along with them would take as long.
 const MOST: usize = 100_000;
@@ -305,9 +325,9 @@ impl DocSyntax {
                 match job.done.try_recv() {
                     Ok(Made::Moved(mut tree)) => {
                         let few = job.edits.len() <= MANY;
-                        if few && !job.edits.iter().any(|e| self.is_wide(e)) {
-                            job.edits.iter().for_each(|e| tree.edit(e));
-                            self.tree = Some(tree);
+                        let can = few && !job.edits.iter().any(|e| self.is_wide(e));
+                        if can && move_along(&mut tree, &job.edits).is_empty() {
+                            drop_behind(self.tree.replace(tree));
                         } else {
                             drop_behind(tree);
                         }
@@ -334,8 +354,12 @@ impl DocSyntax {
                     self.parse_behind(Some(tree), edits);
                     return;
                 }
-                for e in &edits {
-                    tree.edit(e);
+                let left = move_along(&mut tree, &edits);
+                if !left.is_empty() {
+                    // the tree from before has the edits already, and will
+                    // do until then
+                    self.parse_behind(Some(tree), left.to_vec());
+                    return;
                 }
                 drop_behind(self.tree.replace(tree));
                 self.trees += 1;
