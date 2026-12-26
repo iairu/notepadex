@@ -27,7 +27,8 @@ fn protected(name: &str, text: &str) -> PathBuf {
         age::encrypt(text.as_bytes(), PASSWORD, false).unwrap(),
     )
     .unwrap();
-    path
+    // as tabs have it: the temporary folder may have a short name on Windows
+    nex_core::fs::canonicalize(&path).unwrap()
 }
 
 fn enter(ui: &mut Ui, password: &str) {
