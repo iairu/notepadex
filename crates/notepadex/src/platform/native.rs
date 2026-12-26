@@ -1318,10 +1318,6 @@ pub fn associate(ext: &str, register: bool) -> Result<(), String> {
     }
 }
 
-/// The file type NotepadEX registers its extensions to.
-#[cfg(windows)]
-const PROG_ID: &str = "NotepadEX_file";
-
 #[cfg(windows)]
 fn reg(args: &[&str]) -> Result<String, String> {
     use std::os::windows::process::CommandExt;
@@ -1338,30 +1334,73 @@ fn reg(args: &[&str]) -> Result<String, String> {
     }
 }
 
+/// The default value of a key of the registry.
+#[cfg(windows)]
+fn reg_default(key: &str) -> Option<String> {
+    let out = reg(&["query", key, "/ve"]).ok()?;
+    let line = out.lines().find(|l| l.contains("REG_SZ"))?;
+    Some(line.split("REG_SZ").nth(1)?.trim().to_string())
+}
+
+/// Gives the extensions registered by a version before the icons of file
+/// types their icons, once: that version had one file type for all of them,
+/// with the icon of the program (",0").
+#[cfg(windows)]
+pub fn update_association_icons(registered: Vec<String>) {
+    if registered.is_empty() || crate::outside::kept_in("associate", "icons") {
+        return;
+    }
+    std::thread::spawn(move || {
+        let old = crate::file_type_icons::PROG_ID;
+        let icon = reg_default(&format!(r"HKCU\Software\Classes\{old}\DefaultIcon"));
+        if !icon.is_some_and(|i| i.ends_with(",0")) {
+            return;
+        }
+        for ext in &registered {
+            let current = reg_default(&format!(r"HKCU\Software\Classes\{ext}"));
+            if current.as_deref() == Some(old) {
+                let _ = windows_associate(ext, true);
+            }
+        }
+        // also when no extension has the general type any more
+        if let Ok(exe) = std::env::current_exe() {
+            let _ = reg(&[
+                "add",
+                &format!(r"HKCU\Software\Classes\{old}\DefaultIcon"),
+                "/ve",
+                "/d",
+                &format!(
+                    "{},-{}",
+                    exe.display(),
+                    crate::file_type_icons::DEFAULT_ICON
+                ),
+                "/f",
+            ]);
+        }
+    });
+}
+
 /// As Notepad++ does under HKEY_CLASSES_ROOT, for this user
 /// (HKCU\Software\Classes, no administrator needed): the extension's file
-/// type becomes NotepadEX's, the one before is kept in "NotepadEX_backup"
-/// and put back when the extension is unregistered.
+/// type becomes NotepadEX's ([`crate::file_type_icons`]), the one before is
+/// kept in "NotepadEX_backup" and put back when the extension is unregistered.
 #[cfg(windows)]
 fn windows_associate(ext: &str, register: bool) -> Result<(), String> {
     let key = format!(r"HKCU\Software\Classes\{ext}");
-    let current = reg(&["query", &key, "/ve"]).ok().and_then(|out| {
-        out.lines()
-            .find(|l| l.contains("REG_SZ"))
-            .and_then(|l| l.split("REG_SZ").nth(1))
-            .map(|v| v.trim().to_string())
-    });
+    let current = reg_default(&key);
     if register {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let command = format!("\"{}\" \"%1\"", exe.display());
-        let prog = format!(r"HKCU\Software\Classes\{PROG_ID}");
-        reg(&["add", &prog, "/ve", "/d", "NotepadEX file", "/f"])?;
+        let kind = crate::file_type_icons::of(ext);
+        let prog_id = kind.prog_id();
+        let prog = format!(r"HKCU\Software\Classes\{prog_id}");
+        reg(&["add", &prog, "/ve", "/d", kind.name, "/f"])?;
         reg(&[
             "add",
             &format!(r"{prog}\DefaultIcon"),
             "/ve",
             "/d",
-            &format!("{},0", exe.display()),
+            &format!("{},-{}", exe.display(), kind.icon),
             "/f",
         ])?;
         reg(&[
@@ -1372,10 +1411,11 @@ fn windows_associate(ext: &str, register: bool) -> Result<(), String> {
             &command,
             "/f",
         ])?;
-        if let Some(old) = current.filter(|c| !c.is_empty() && c != PROG_ID) {
+        if let Some(old) = current.filter(|c| !c.is_empty() && !crate::file_type_icons::is_ours(c))
+        {
             reg(&["add", &key, "/v", "NotepadEX_backup", "/d", &old, "/f"])?;
         }
-        reg(&["add", &key, "/ve", "/d", PROG_ID, "/f"])?;
+        reg(&["add", &key, "/ve", "/d", &prog_id, "/f"])?;
     } else {
         let backup = reg(&["query", &key, "/v", "NotepadEX_backup"])
             .ok()
@@ -1390,7 +1430,10 @@ fn windows_associate(ext: &str, register: bool) -> Result<(), String> {
                 reg(&["add", &key, "/ve", "/d", &old, "/f"])?;
                 let _ = reg(&["delete", &key, "/v", "NotepadEX_backup", "/f"]);
             }
-            None if current.as_deref() == Some(PROG_ID) => {
+            None if current
+                .as_deref()
+                .is_some_and(crate::file_type_icons::is_ours) =>
+            {
                 let _ = reg(&["delete", &key, "/ve", "/f"]);
             }
             None => {}

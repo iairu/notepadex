@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="256" height="256" role="img" aria-label="Style Sheet"><title>Style Sheet</title>
+<path fill="#FFFFFF" stroke="#0D0D12" stroke-width="1" stroke-linejoin="miter" d="M4.5 0.5H19.5L26.5 7.5V31.5H4.5Z"/>
+<path fill="#D7D7DC" stroke="#0D0D12" stroke-width="1" stroke-linejoin="miter" d="M19.5 0.5V7.5H26.5Z"/>
+<path fill="#9A9AA6" d="M8 11H22V12.6H8Z M8 14.6H20V16.2H8Z M8 18.2H22V19.8H8Z M8 21.8H22V23.4H8Z M8 25.4H15V27H8Z"/>
+<g transform="translate(15 16)">
+  <rect x="-1" y="-1" width="17" height="17" fill="#0D0D12"/>
+  <g transform="scale(0.46875)"><path fill="#A78BFA" d="M0 0H26L32 6V32H0Z"/><g transform="translate(-0.6667 -0.6667) scale(1.0417)"><path fill="#0D0D12" d="M20 18h-2v-2h-2v2c0 .193 0 .703 1.254 1.033A3.345 3.345 0 0 1 20 22h2v2h2v-2c0-.388-.562-.851-1.254-1.034C20.356 20.34 20 18.84 20 18m-3.254 2.966C14.356 20.34 14 18.84 14 18h-2v-2h-2v8h2v-2h4v2h2v-2c0-.388-.562-.851-1.254-1.034"/><path fill="#0D0D12" d="M24 4H4v20a4 4 0 0 0 4 4h16.16A3.84 3.84 0 0 0 28 24.16V8a4 4 0 0 0-4-4m2 14h-2v-2h-2v2c0 .193 0 .703 1.254 1.033A3.345 3.345 0 0 1 26 22v2a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2 2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2 2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2 2 2 0 0 1 2-2h2a2 2 0 0 1 2 2 2 2 0 0 1 2-2h2a2 2 0 0 1 2 2Z"/></g></g>
+</g>
+</svg>

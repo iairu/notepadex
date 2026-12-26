@@ -57,6 +57,8 @@
       <ComponentGroupRef Id="Program" />
       <ComponentGroupRef Id="CommandLine" />
       <ComponentGroupRef Id="FileTypes" />
+      <!-- installer/FileTypes.wxs: the types with an icon of their own. -->
+      <ComponentGroupRef Id="MoreFileTypes" />
       <ComponentGroupRef Id="ContextMenu" />
     </Feature>
 
@@ -161,7 +163,7 @@
         <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.md">
           <RegistryValue Value="Markdown Document" Type="string" KeyPath="yes" />
           <RegistryValue Name="FriendlyTypeName" Value="Markdown Document" Type="string" />
-          <RegistryValue Key="DefaultIcon" Value="[#NotepadExFileIco]" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-104" Type="string" />
           <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
         </RegistryKey>
         <RegistryValue Root="HKLM" Key="Software\Classes\.md\OpenWithProgids" Name="NotepadEX.md" Value="" Type="string" />

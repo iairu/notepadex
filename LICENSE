@@ -73,7 +73,8 @@ License (Part 5):
   Material Icon Theme
   (https://github.com/material-extensions/vscode-material-icon-theme),
   Copyright (c) 2025 Material Extensions: the built-in icons of files and
-  folders (crates/nex-ext/assets/material-icon-theme), as in the Zed extension
+  folders (crates/nex-ext/assets/material-icon-theme), and the signs on the
+  icons of file types (docs/brand/file-icons), as in the Zed extension
   of that name (https://github.com/zed-extensions/material-icon-theme). The
   theme draws on Material Design Icons (https://pictogrammers.com/library/mdi/)
   and Google's Material Symbols (https://fonts.google.com/icons), Apache
