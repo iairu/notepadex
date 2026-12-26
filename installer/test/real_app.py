@@ -149,6 +149,17 @@ class Windows:
         while not self.menu() and time.monotonic() < end:
             time.sleep(0.5)
 
+    def plant(self) -> None:
+        """Files with the names of libraries that NotepadEX needs from its
+        start. It would not start if Windows took them from its folder."""
+        self.planted = [self.folder / n for n in ("VCRUNTIME140.dll", "dwmapi.dll", "dxgi.dll")]
+        for file in self.planted:
+            file.write_bytes(b"not a library")
+
+    def unplant(self) -> None:
+        for file in self.planted:
+            file.unlink()
+
     def remove(self, package: Path) -> None:
         self.msiexec("/x", package, "real-app-remove.log")
         check(not self.exe.exists(), "NotepadEX was removed")
@@ -472,10 +483,15 @@ def try_it(app: App, args: argparse.Namespace, tmp: Path) -> None:
     time.sleep(3)  # unsaved text is stored a second after the last change
     app.kill()
     check(letter.read_bytes().decode() == changed, "the saved file is whole")
+    if WINDOWS:
+        system.plant()
     app.start()
     now = app.texts()
     check(now == before, f"every document is back ({', '.join(before)})")
     app.quit()
+    if WINDOWS:
+        system.unplant()
+        print("ok: libraries planted beside it were not loaded")
     reports = [p.name for p in (system.settings / "crashes").glob("*")]
     check(not reports, f"there are no crash reports {reports}")
 

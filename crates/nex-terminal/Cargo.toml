@@ -14,6 +14,7 @@ path = "src/main.rs"
 
 [dependencies]
 nex-fence = { path = "../nex-fence" }
+nex-foreign = { path = "../nex-foreign" }
 getrandom = "0.4"
 portable-pty = "0.9"
 serde = { version = "1", features = ["derive"] }

@@ -6960,6 +6960,7 @@ name = "nex-cell"
 version = "0.6.0"
 dependencies = [
  "libc",
+ "nex-foreign",
  "windows-sys 0.101.0",
 ]
 
@@ -7161,6 +7162,13 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "web-time",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "nex-foreign"
+version = "0.6.0"
+dependencies = [
  "windows-sys 0.101.0",
 ]
 
@@ -7531,6 +7539,7 @@ dependencies = [
  "getrandom 0.4.4",
  "libc",
  "nex-fence",
+ "nex-foreign",
  "portable-pty",
  "serde",
  "serde_json",
@@ -7668,6 +7677,7 @@ dependencies = [
  "nex-ext",
  "nex-ext-host",
  "nex-fence",
+ "nex-foreign",
  "nex-grammar",
  "nex-helpers",
  "nex-http",

@@ -1,198 +1,295 @@
+//! Starts this very file again as processes with and without protection, and
+//! tries to get a library into them. Each attempt is made without
+//! protection too: it has to work there, or it would show nothing.
+
 #[cfg(not(windows))]
-fn main() {}
-#[cfg(windows)]
-fn main() { probe::main() }
+fn main() {
+    println!("only for Windows");
+}
 
 #[cfg(windows)]
-mod probe {
-    use std::os::windows::io::AsRawHandle;
-    use std::process::{Command, Stdio};
-    use std::io::{BufRead, BufReader, Write};
+fn main() {
+    attempts::main();
+}
+
+#[cfg(windows)]
+mod attempts {
+    use nex_foreign::Hooks;
+    use std::ffi::OsStr;
+    use std::io::{BufRead, BufReader};
     use std::os::windows::ffi::OsStrExt;
     use std::path::{Path, PathBuf};
-    use windows_sys::Win32::Foundation::*;
-    use windows_sys::Win32::System::LibraryLoader::*;
-    use windows_sys::Win32::System::Threading::*;
+    use std::process::{Command, Stdio};
+    use std::ptr::{null, null_mut};
+    use std::time::Duration;
+    use windows_sys::Win32::Foundation::{FreeLibrary, HMODULE};
+    use windows_sys::Win32::System::LibraryLoader::{
+        GetModuleHandleW, GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS,
+        LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR,
+    };
+    use windows_sys::Win32::System::Threading::GetCurrentThreadId;
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
-    fn wide(p: &Path) -> Vec<u16> { p.as_os_str().encode_wide().chain([0]).collect() }
-    fn err() -> String { std::io::Error::last_os_error().to_string() }
-    fn set(policy: PROCESS_MITIGATION_POLICY, flags: u32) {
-        let ok = unsafe { SetProcessMitigationPolicy(policy, (&raw const flags).cast(), 4) };
-        if ok == 0 { println!("  set {policy} {flags:#x}: {}", err()); }
+    /// The library that must not get in.
+    const LIBRARY: &str = "nex_foreign_hook.dll";
+
+    fn wide(s: impl AsRef<OsStr>) -> Vec<u16> {
+        s.as_ref().encode_wide().chain([0]).collect()
     }
-    fn get(policy: PROCESS_MITIGATION_POLICY) -> u32 {
-        let mut f = 0u32;
-        let ok = unsafe { GetProcessMitigationPolicy(GetCurrentProcess(), policy, (&raw mut f).cast(), 4) };
-        if ok == 0 { u32::MAX } else { f }
+
+    fn load(path: impl AsRef<OsStr>, flags: u32) -> Option<HMODULE> {
+        // SAFETY: libraries of this test or of Windows
+        let m = unsafe { LoadLibraryExW(wide(path).as_ptr(), null_mut(), flags) };
+        (!m.is_null()).then_some(m)
     }
-    fn state() -> String {
-        format!("image {:#x} ext {:#x} dyn {:#x} sig {:#x}", get(ProcessImageLoadPolicy), get(ProcessExtensionPointDisablePolicy), get(ProcessDynamicCodePolicy), get(ProcessSignaturePolicy))
+
+    fn found(name: &str) -> bool {
+        let got = load(name, 0);
+        if let Some(m) = got {
+            // SAFETY: just loaded
+            unsafe { FreeLibrary(m) };
+        }
+        got.is_some()
     }
-    fn dll() -> PathBuf { std::env::var_os("FOREIGN_DLL").unwrap().into() }
-    fn compile() {
-        let dir = std::env::temp_dir().join("nex foreign lib");
-        std::fs::create_dir_all(&dir).unwrap();
-        let (src, dll) = (dir.join("hook.rs"), dir.join("foreign_hook.dll"));
-        std::fs::write(&src, include_str!("hook.rs.txt")).unwrap();
-        println!("rustc: {}", run(Command::new("rustc").args(["--edition", "2024", "--crate-type", "cdylib", "-o"]).arg(&dll).arg(&src)));
-        std::env::set_var("FOREIGN_DLL", dll);
+
+    fn hook_of(library: HMODULE) -> HOOKPROC {
+        // SAFETY: hook.rs.txt has it, with this type
+        unsafe { std::mem::transmute(GetProcAddress(library, c"hook".as_ptr().cast())) }
     }
-    fn load(p: &Path, flags: u32) -> HMODULE {
-        unsafe { LoadLibraryExW(wide(p).as_ptr(), std::ptr::null_mut(), flags) }
-    }
-    fn called(m: HMODULE) -> u32 {
-        unsafe { let f: extern "system" fn() -> u32 = std::mem::transmute(GetProcAddress(m, c"called".as_ptr().cast()).unwrap()); f() }
-    }
-    fn hookproc(m: HMODULE) -> HOOKPROC {
-        unsafe { std::mem::transmute(GetProcAddress(m, c"hook".as_ptr().cast())) }
-    }
-    fn messages(n: u32) {
+
+    fn called(library: HMODULE) -> u32 {
+        // SAFETY: as above
         unsafe {
-            let w = CreateWindowExW(0, wide(Path::new("STATIC")).as_ptr(), std::ptr::null(), 0, 0,0,10,10, std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null());
-            for _ in 0..n {
+            let f = GetProcAddress(library, c"called".as_ptr().cast()).unwrap();
+            std::mem::transmute::<_, extern "system" fn() -> u32>(f)()
+        }
+    }
+
+    /// A window that gets messages, for a while.
+    fn messages(count: u32) {
+        // SAFETY: a window of this thread, gone at the end
+        unsafe {
+            let class = wide("STATIC");
+            let w = CreateWindowExW(
+                0,
+                class.as_ptr(),
+                null(),
+                0,
+                0,
+                0,
+                9,
+                9,
+                null_mut(),
+                null_mut(),
+                null_mut(),
+                null(),
+            );
+            assert!(!w.is_null());
+            for _ in 0..count {
                 PostMessageW(w, WM_USER, 0, 0);
                 let mut m: MSG = std::mem::zeroed();
-                while PeekMessageW(&mut m, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 { DispatchMessageW(&m); }
-                std::thread::sleep(std::time::Duration::from_millis(20));
+                while PeekMessageW(&mut m, null_mut(), 0, 0, PM_REMOVE) != 0 {
+                    DispatchMessageW(&m);
+                }
+                std::thread::sleep(Duration::from_millis(20));
             }
             DestroyWindow(w);
         }
     }
-    fn me() -> Command { Command::new(std::env::current_exe().unwrap()) }
-    fn run(c: &mut Command) -> String {
-        match c.output() { Ok(o) => format!("{} [{}]{}", String::from_utf8_lossy(&o.stdout).trim(), o.status, String::from_utf8_lossy(&o.stderr).trim()), Err(e) => format!("not started: {e}") }
-    }
 
     pub fn main() {
-        let a: Vec<String> = std::env::args().skip(1).collect();
-        match a.first().map(String::as_str) {
-            Some("state") => println!("{}", state()),
-            Some("inherit") => {
-                set(ProcessImageLoadPolicy, a[1].parse().unwrap());
-                set(ProcessExtensionPointDisablePolicy, a[2].parse().unwrap());
-                println!("parent: {}", state());
-                println!("child: {}", run(me().arg("state")));
-                println!("grandchild by cmd: {}", run(Command::new("cmd").args(["/c", &std::env::current_exe().unwrap().display().to_string(), "state"])));
-                println!("child with off: {}", with_off());
-                if let Some(p) = a.get(3) { println!("child on share: {}", run(Command::new(p).arg("state"))); }
-            }
-            // hooks a plugin makes for its own thread
-            Some("own") => {
-                if a[1] == "1" { set(ProcessExtensionPointDisablePolicy, 1); }
-                let m = load(&dll(), 0);
-                if m.is_null() { println!("dll: {}", err()); return; }
-                for (name, module) in [("null", std::ptr::null_mut()), ("dll", m)] {
-                    let before = called(m);
-                    let h = unsafe { SetWindowsHookExW(WH_GETMESSAGE, hookproc(m), module, GetCurrentThreadId()) };
-                    let e = if h.is_null() { err() } else { String::new() };
-                    messages(5);
-                    println!("  hook with {name}: called {} {e}", called(m) - before);
-                    unsafe { UnhookWindowsHookEx(h) };
+        let args: Vec<String> = std::env::args().skip(1).collect();
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        match args[..] {
+            ["starts"] => println!("yes"),
+            ["finds", how, folder] => {
+                match how {
+                    "open" => {}
+                    "window" => assert!(nex_foreign::only_from_windows()),
+                    "plugin" => assert!(nex_foreign::not_from_current_folder()),
+                    _ => {
+                        assert!(nex_foreign::only_from_windows());
+                        assert!(nex_foreign::also_from(Path::new(folder)));
+                    }
                 }
+                println!("{}", found(LIBRARY));
+                // as plugins are loaded, and what Windows has
+                let flags = LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS;
+                assert!(load(Path::new(folder).join(LIBRARY), flags).is_some());
+                assert!(found("opengl32.dll"));
             }
-            // a program that hooks all
-            Some("hooker") => {
-                let m = load(&dll(), 0);
-                let h = unsafe { SetWindowsHookExW(WH_GETMESSAGE, hookproc(m), m, 0) };
-                println!("{}", if h.is_null() { err() } else { "hooked".into() });
-                let mut s = String::new();
-                std::io::stdin().read_line(&mut s).unwrap();
+            // a program that hooks every window, until its input ends
+            ["hooks", library] => {
+                let m = load(library, 0).unwrap();
+                // SAFETY: the hook goes with this process
+                let hook = unsafe { SetWindowsHookExW(WH_GETMESSAGE, hook_of(m), m, 0) };
+                println!("{}", !hook.is_null());
+                let _ = std::io::stdin().read_line(&mut String::new());
             }
-            Some("victim") => {
-                if a[1] == "1" { set(ProcessExtensionPointDisablePolicy, 1); }
+            ["hooked", how] => {
+                if how == "window" {
+                    println!("{:?}", nex_foreign::refuse_hooks());
+                } else {
+                    println!("open");
+                }
                 messages(25);
-                let got = unsafe { GetModuleHandleW(wide(Path::new("foreign_hook.dll")).as_ptr()) };
-                println!("foreign library inside: {}", !got.is_null());
+                // SAFETY: only looks for it
+                let m = unsafe { GetModuleHandleW(wide(LIBRARY).as_ptr()) };
+                println!("{}", !m.is_null());
             }
-            Some("search") => {
-                let step = |what: &str| {
-                    let m = load(Path::new("planted.dll"), 0);
-                    println!("  {what}: {}", if m.is_null() { err() } else { "loaded".into() });
-                    if !m.is_null() { unsafe { FreeLibrary(m) }; }
-                };
-                step("as Windows has it");
-                unsafe { SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32 | LOAD_LIBRARY_SEARCH_USER_DIRS) };
-                step("system only");
-                let p = load(&std::env::current_dir().unwrap().join("planted.dll"), LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
-                println!("  whole path: {}", !p.is_null());
-                if !p.is_null() { unsafe { FreeLibrary(p) }; }
-                unsafe { AddDllDirectory(wide(&std::env::current_dir().unwrap()).as_ptr()) };
-                step("folder added");
-                println!("  opengl32 {}", !load(Path::new("opengl32.dll"), 0).is_null());
+            // what plugins do for their own dialogs
+            ["own-hook", library] => {
+                assert_eq!(nex_foreign::refuse_hooks(), Hooks::Refused);
+                let m = load(library, 0).unwrap();
+                for module in [null_mut(), m] {
+                    let before = called(m);
+                    // SAFETY: a hook of this thread, removed again
+                    unsafe {
+                        let thread = GetCurrentThreadId();
+                        let hook = SetWindowsHookExW(WH_GETMESSAGE, hook_of(m), module, thread);
+                        assert!(!hook.is_null());
+                        messages(3);
+                        UnhookWindowsHookEx(hook);
+                    }
+                    assert!(called(m) > before);
+                }
+                println!("yes");
             }
-            Some("remote") => {
-                println!("  before: {}", !load(Path::new(&a[1]), 0).is_null());
-                set(ProcessImageLoadPolicy, 1);
-                let m = load(&Path::new(&a[1]).with_file_name("planted2.dll"), 0);
-                println!("  after: {}", if m.is_null() { err() } else { "loaded".into() });
+            ["locked", library] => {
+                assert!(nex_foreign::lock());
+                println!("{}", load(library, 0).is_some());
+                assert!(found("dwmapi.dll"));
+                assert_eq!(std::thread::spawn(|| 7).join().unwrap(), 7);
+                assert!(std::panic::catch_unwind(|| panic!("caught")).is_err());
             }
-            Some("reader") => {
-                set(ProcessDynamicCodePolicy, 1); set(ProcessSignaturePolicy, 1); set(ProcessImageLoadPolicy, 7); set(ProcessExtensionPointDisablePolicy, 1); set(ProcessStrictHandleCheckPolicy, 3);
-                println!("  {}", state());
-                let m = load(&dll(), 0);
-                println!("  own dll: {}", if m.is_null() { err() } else { "loaded".into() });
-                println!("  dwmapi: {}", !load(Path::new("dwmapi.dll"), LOAD_LIBRARY_SEARCH_SYSTEM32).is_null());
-                println!("  threads {}", std::thread::spawn(|| 7).join().unwrap());
+            // the programs of the user are as free as ever
+            ["starts-others", how, program] => {
+                if how == "window" {
+                    assert!(nex_foreign::only_from_windows());
+                    assert_eq!(nex_foreign::refuse_hooks(), Hooks::Refused);
+                }
+                let folder = Path::new(program).parent().unwrap();
+                let mut other = Command::new(program);
+                other.args(["finds", "open"]).arg(folder);
+                print!("{}", said(other.current_dir(folder)));
             }
             _ => all(),
         }
     }
 
-    fn with_off() -> String {
-        unsafe {
-            let mut size = 0;
-            InitializeProcThreadAttributeList(std::ptr::null_mut(), 1, 0, &mut size);
-            let mut list = vec![0usize; size / 8 + 1];
-            let l = list.as_mut_ptr().cast();
-            InitializeProcThreadAttributeList(l, 1, 0, &mut size);
-            // extension points off<<32: ALWAYS_OFF = 2<<32; image: 2<<52, 2<<56, 2<<60
-            let flags: u64 = (2 << 32) | (2 << 52) | (2 << 56) | (2 << 60);
-            if UpdateProcThreadAttribute(l, 0, 0x20007, (&raw const flags).cast(), 8, std::ptr::null_mut(), std::ptr::null()) == 0 { return err(); }
-            let mut si: STARTUPINFOEXW = std::mem::zeroed();
-            si.StartupInfo.cb = size_of::<STARTUPINFOEXW>() as u32;
-            si.lpAttributeList = l;
-            let mut line: Vec<u16> = format!("\"{}\" state\0", std::env::current_exe().unwrap().display()).encode_utf16().collect();
-            let out = std::io::stdout(); let _ = out.lock().flush();
-            si.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
-            si.StartupInfo.hStdOutput = out.as_raw_handle();
-            SetHandleInformation(out.as_raw_handle(), HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT);
-            let mut pi: PROCESS_INFORMATION = std::mem::zeroed();
-            if CreateProcessW(std::ptr::null(), line.as_mut_ptr(), std::ptr::null(), std::ptr::null(), 1, EXTENDED_STARTUPINFO_PRESENT, std::ptr::null(), std::ptr::null(), &raw const si.StartupInfo, &mut pi) == 0 { return err(); }
-            WaitForSingleObject(pi.hProcess, INFINITE);
-            "(line above)".into()
-        }
+    /// What a process says, which has to end well.
+    fn said(command: &mut Command) -> String {
+        let done = command.output().unwrap();
+        let errors = String::from_utf8_lossy(&done.stderr);
+        assert!(
+            done.status.success(),
+            "{command:?}: {} {errors}",
+            done.status
+        );
+        String::from_utf8(done.stdout).unwrap()
+    }
+
+    fn me(args: &[&str]) -> Command {
+        let mut c = Command::new(std::env::current_exe().unwrap());
+        c.args(args);
+        c
+    }
+
+    fn compile(folder: &Path) -> PathBuf {
+        let source = folder.join("hook.rs");
+        std::fs::write(&source, include_str!("hook.rs.txt")).unwrap();
+        let library = folder.join(LIBRARY);
+        let rustc = std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into());
+        said(
+            Command::new(rustc)
+                .args(["--edition", "2024", "--crate-type", "cdylib", "-o"])
+                .args([&library, &source]),
+        );
+        library
     }
 
     fn all() {
-        compile();
-        let dir = std::env::temp_dir().join("nex foreign");
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        for n in ["planted.dll", "planted2.dll"] { std::fs::copy(dll(), dir.join(n)).unwrap(); }
-        let exe = std::env::current_exe().unwrap();
-        std::fs::copy(&exe, dir.join("copy.exe")).unwrap();
-        let share = |n: &str| { let p = dir.join(n).display().to_string(); format!(r"\\localhost\{}$\{}", &p[..1], &p[3..]) };
-        println!("plain: {}", run(me().arg("state")));
-        println!("== inherit nothing\n{}", run(me().args(["inherit", "0", "0"]).arg(share("copy.exe"))));
-        println!("== inherit all\n{}", run(me().args(["inherit", "7", "1"]).arg(share("copy.exe"))));
-        println!("== remote\n{}", run(me().arg("remote").arg(share("planted.dll"))));
-        for on in ["0", "1"] {
-            println!("== own hooks, protection {on}\n{}", run(me().args(["own", on])));
+        let folder = std::env::temp_dir().join(format!("nex foreign {}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let library = compile(&folder);
+        let library = library.to_str().unwrap();
+        let place = folder.to_str().unwrap();
+
+        // a library in the current folder
+        for (how, gets_in) in [
+            ("open", "true"),
+            ("window", "false"),
+            ("plugin", "false"),
+            ("plugin inside", "true"),
+        ] {
+            let got = said(me(&["finds", how, place]).current_dir(&folder));
+            println!("found in the current folder, {how}: {got}");
+            assert_eq!(got.trim(), gets_in, "{how}");
         }
-        let mut h = me().arg("hooker").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
-        let mut said = String::new();
-        BufReader::new(h.stdout.take().unwrap()).read_line(&mut said).unwrap();
-        println!("== hooker: {said}");
-        for on in ["0", "1"] { println!("victim, protection {on}: {}", run(me().args(["victim", on]))); }
-        drop(h.stdin.take()); let _ = h.wait();
-        println!("== search\n{}", run(me().arg("search").current_dir(&dir)));
-        println!("== reader\n{}", run(me().arg("reader")));
-        // libraries beside the program that it needs from the start
-        for bait in ["user32.dll", "version.dll", "VCRUNTIME140.dll", "bcryptprimitives.dll"] {
-            std::fs::write(dir.join(bait), b"nothing").unwrap();
-            println!("beside it {bait}: {}", run(Command::new(dir.join("copy.exe")).arg("state")));
-            let _ = std::fs::remove_file(dir.join(bait));
+        // and in one of PATH: plugins may count on that
+        let path = format!("{place};{}", std::env::var("PATH").unwrap());
+        for (how, gets_in) in [("window", "false"), ("plugin", "true")] {
+            let got = said(me(&["finds", how, place]).env("PATH", &path));
+            println!("found in PATH, {how}: {got}");
+            assert_eq!(got.trim(), gets_in, "{how}");
         }
+
+        let mut hooker = me(&["hooks", library])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut hooked = String::new();
+        BufReader::new(hooker.stdout.take().unwrap())
+            .read_line(&mut hooked)
+            .unwrap();
+        assert_eq!(hooked.trim(), "true");
+        let open = said(&mut me(&["hooked", "open"]));
+        let window = said(&mut me(&["hooked", "window"]));
+        drop(hooker.stdin.take());
+        hooker.wait().unwrap();
+        println!("hooked by another program: {open} {window}");
+        assert_eq!(open.split_whitespace().last(), Some("true"));
+        assert_eq!(
+            window.split_whitespace().collect::<Vec<_>>(),
+            ["Refused", "false"]
+        );
+        assert_eq!(said(&mut me(&["own-hook", library])).trim(), "yes");
+
+        assert_eq!(said(&mut me(&["locked", library])).trim(), "false");
+
+        // a program on a network drive, started by a protected one
+        let program = folder.join("other.exe");
+        std::fs::copy(std::env::current_exe().unwrap(), &program).unwrap();
+        let (drive, rest) = (&place[..1], &place[3..]);
+        let shared = format!(r"\\localhost\{drive}$\{rest}\other.exe");
+        for program in [program.to_str().unwrap(), &shared] {
+            if !Path::new(program).is_file() {
+                println!("{program}: this computer does not share its drives");
+                continue;
+            }
+            for how in ["open", "window"] {
+                let got = said(&mut me(&["starts-others", how, program]));
+                assert_eq!(got.trim(), "true", "{program}, {how}");
+            }
+        }
+
+        // libraries it needs from the start, planted beside it
+        for bait in ["VCRUNTIME140.dll", "version.dll", "dwmapi.dll"] {
+            std::fs::write(folder.join(bait), "not a library").unwrap();
+        }
+        assert_eq!(said(Command::new(&program).arg("starts")).trim(), "yes");
+        let mine = std::fs::read(&program).unwrap();
+        let needs = |name: &[u8]| {
+            mine.windows(name.len())
+                .any(|w| w.eq_ignore_ascii_case(name))
+        };
+        assert!(
+            !needs(b"VCRUNTIME140.dll\0"),
+            "the C runtime is not part of it"
+        );
+
+        std::fs::remove_dir_all(&folder).unwrap();
+        println!("test result: ok");
     }
 }

@@ -115,6 +115,7 @@ mod font_features;
 mod font_picker;
 mod font_prefs;
 mod font_preview;
+mod foreign;
 mod formatters;
 #[cfg(not(target_arch = "wasm32"))]
 mod found_fonts;
@@ -320,6 +321,7 @@ fn small_pieces_are_freed_at_once() {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
+    foreign::begin();
     // the process that reads pictures, PDFs and Office files: shut in before anything else
     if let Some(code) = apart::run_if_asked() {
         std::process::exit(code);
@@ -409,6 +411,7 @@ fn main() -> eframe::Result {
     });
 
     let stored = config::read();
+    foreign::hooks(&stored);
     // a driver's OpenGL may be what ended the last start
     let wanted_graphics = (launch.cmdline.graphics.clone())
         .or_else(|| safe_start::on().then(|| "directx".to_owned()));
