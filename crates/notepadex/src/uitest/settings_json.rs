@@ -218,7 +218,7 @@ fn a_key_on_a_condition() {
         crate::shortcuts::save(ui.app());
         crate::shortcuts::reload(ui.app());
         assert_eq!(ui.app().place_keys.len(), 4);
-        let mut press = |ui: &mut Ui, tab: usize| {
+        let press = |ui: &mut Ui, tab: usize| {
             ui.app().active = tab;
             ui.app().tab().view.focus = true;
             ui.settle();

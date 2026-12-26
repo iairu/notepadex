@@ -258,6 +258,7 @@ pub struct App {
     pub editor_font_base: Option<f32>,
     /// The pictures behind the text (Preferences > Background Image).
     pub backdrops: crate::backdrop::Backdrops,
+    pub gpu: crate::gpu::State,
     pub active: usize,
     /// The MCP server (Preferences > MCP Server); the web app has none.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -1478,6 +1479,7 @@ impl App {
         let windows = crate::multiwindow::Windows::start(ctx);
         crate::startup::mark("windows");
         let mut app = App {
+            gpu: Default::default(),
             tabs: Vec::new(),
             active: 0,
             next_tab_id: 1,
@@ -4602,6 +4604,8 @@ impl eframe::App for App {
         crate::safe_start::frame(ctx);
         #[cfg(not(target_arch = "wasm32"))]
         crate::relaunch::frame(self);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::gpu::logic(self, ctx);
         crate::npp::ui_begin();
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::part("lock", || crate::away::poll(self, ctx));
@@ -4614,6 +4618,7 @@ impl eframe::App for App {
 
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         crate::npp::ui_begin();
+        crate::gpu::measured(ui.ctx(), frame.info().cpu_usage);
         // a panic in a part of the frame ends that part, one anywhere else
         // the frame; the program goes on
         let ctx = ui.ctx().clone();
@@ -5904,6 +5909,7 @@ impl App {
         part("crash reports", || crate::crash::show(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("safe start", || crate::safe_start::show(self, &ctx));
+        part("graphics", || crate::gpu::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("backup", || crate::backup::show(self, &ctx));
         part("setup", || crate::setup::show(self, &ctx));

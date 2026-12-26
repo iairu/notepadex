@@ -242,7 +242,8 @@ eframe = { version = "0.38", default-features = false, features = ["wgpu_no_defa
 wgpu = { version = "30", default-features = false, features = ["std", "dx12", "wgsl"] }
 # The installed fonts: DirectWrite looks for new ones (src/installed_fonts.rs).
 # "UI_Notifications": the notifications of reminders (src/notices.rs).
-windows = { version = "0.101", features = ["Win32_Graphics_DirectWrite", "Data_Xml_Dom", "Foundation", "UI_Notifications"] }
+# "Dxgi": which graphics cards there are (src/gpu/cards.rs).
+windows = { version = "0.101", features = ["Win32_Graphics_DirectWrite", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Data_Xml_Dom", "Foundation", "UI_Notifications"] }
 windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Globalization",

@@ -199,6 +199,8 @@ mod tests {
         );
         // its pages are drawn again by src/pdf_view.rs
         bad.retain(|p| !p.ends_with("thumbs.rs"));
+        // tries a driver in a process of its own, without a window
+        bad.retain(|p| !p.ends_with("probe.rs"));
         assert!(bad.is_empty(), "see src/textures.rs: {bad:?}");
     }
 }
