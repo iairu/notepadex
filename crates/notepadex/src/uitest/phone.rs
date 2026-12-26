@@ -140,7 +140,7 @@ menus! {
     tools "Tools",
     macros "Macro",
     run "Run",
-    plugins "NPP Plug-Ins",
+    plugins "Plugins",
     extensions "Zed Extensions",
     agents "Agents",
     window "Window",

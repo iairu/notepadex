@@ -1,4 +1,4 @@
-//! NPP Plug-Ins > Pixel Cats: they run after the pointer at the bottom of the
+//! Plugins > Pixel Cats: they run after the pointer at the bottom of the
 //! editor, never over the text, and are at rest when it is.
 
 use super::driver::Ui;

@@ -352,7 +352,7 @@ pub struct App {
     pub images: crate::image_view::Images,
     /// Text from pictures (crate::ocr).
     pub ocr: crate::ocr::Ocr,
-    /// NPP Plug-Ins > HEX-Editor (crate::hex_view).
+    /// Plugins > HEX-Editor (crate::hex_view).
     pub hex: crate::hex_view::Hex,
     /// Files too large to load, shown from the disk (crate::huge_view).
     pub huge: crate::huge_view::Huge,
@@ -418,7 +418,7 @@ pub struct App {
     pub profiler: crate::profiler::Profiler,
     /// Run > Run Cell or Selection: kernels and outputs (crate::repl).
     pub repl: crate::repl::Repl,
-    /// NPP Plug-Ins > Lua Scripts (crate::scripts).
+    /// Plugins > Lua Scripts (crate::scripts).
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub scripts: crate::scripts::Scripts,
     /// Run > HTTP Client: requests of .http files (crate::http_client).
@@ -575,7 +575,7 @@ pub struct App {
     pub udl: crate::udl::Udls,
     pub views: crate::views::Views,
     pub conversion_panel: crate::bundled_plugins::ConversionPanel,
-    /// NPP Plug-Ins > DSpellCheck.
+    /// Plugins > DSpellCheck.
     pub spell: crate::spell::State,
     pub deceptive: crate::deceptive::State,
     /// Its Check Grammar and Style.
@@ -889,7 +889,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     for (label, id) in [
-        ("NPP Plug-Ins: Plugins Admin...", cmd::IDM_SETTING_PLUGINADM),
+        ("Plugins: Plugins Admin...", cmd::IDM_SETTING_PLUGINADM),
         (
             "Macro: Modify Shortcut/Delete Macro...",
             cmd::IDM_SETTING_SHORTCUT_MAPPER_MACRO,
@@ -905,7 +905,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         });
     }
     out.push(Entry {
-        label: format!("NPP Plug-Ins: {}", crate::nexplugins::MANAGER_TITLE),
+        label: format!("Plugins: {}", crate::nexplugins::MANAGER_TITLE),
         action: Action::Command(crate::nexplugins::CMD_MANAGER),
     });
     for (label, id) in crate::bundled_plugins::palette_entries() {
@@ -3584,7 +3584,7 @@ impl App {
         }
         if ui
             .add(button)
-            .on_hover_text("Show the document's bytes, and edit them (NPP Plug-Ins > HEX-Editor)")
+            .on_hover_text("Show the document's bytes, and edit them (Plugins > HEX-Editor)")
             .clicked()
         {
             *clicked = Some(hx);
@@ -5499,7 +5499,7 @@ impl App {
             crate::huge_view::show(self, ui, shown_doc);
             return;
         }
-        // NPP Plug-Ins > HEX-Editor > View in HEX: the bytes
+        // Plugins > HEX-Editor > View in HEX: the bytes
         if crate::hex_view::shows(self, shown_doc) {
             crate::hex_view::show(self, ui, shown_doc);
             return;
@@ -5568,7 +5568,7 @@ impl App {
         } else if live && self.live_markdown.bar && !self.modes.bare() {
             crate::md_bar::show(self, ui, index, commands);
         }
-        // NPP Plug-Ins > DSpellCheck: the misspelt words around the screen
+        // Plugins > DSpellCheck: the misspelt words around the screen
         {
             let doc_index = crate::views::document_index(self, index);
             let language = crate::lsp::language_of(self, doc_index);

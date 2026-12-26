@@ -114,7 +114,7 @@ pub struct ViewState {
     /// Highlights set before each frame: Smart Highlighting and matching
     /// tags (style and char range, see [`mark_colour`]).
     pub extra_marks: Vec<(u8, usize, usize)>,
-    /// NPP Plug-Ins > DSpellCheck: the misspelt words on screen (set before
+    /// Plugins > DSpellCheck: the misspelt words on screen (set before
     /// each frame by crate::spell) and the one right-clicked.
     pub spell: crate::spell::SpellView,
     /// The same of its grammar and style checker (crate::grammar).
@@ -1087,7 +1087,7 @@ pub struct EditorSettings {
     pub sticky_scroll: bool,
     /// Preferences > Background Image: the picture behind the text.
     pub backdrop: Option<crate::backdrop::Shown>,
-    /// NPP Plug-Ins > Pixel Cats.
+    /// Plugins > Pixel Cats.
     pub cats: crate::pixel_cats::Options,
     /// View > Minimap and Scroll Bar Marks (crate::minimap).
     pub minimap: bool,
