@@ -1094,6 +1094,9 @@ impl App {
             }
             IDM_VIEW_SYNSCROLLH => {
                 self.sync_scroll.1 = !self.sync_scroll.1;
+                for tab in &mut self.tabs {
+                    tab.view.sync_left = tab.view.scroll_left;
+                }
                 edited = false;
             }
 

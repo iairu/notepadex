@@ -4571,9 +4571,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) {
                 env.clipboard = crate::platform::clipboard_text();
             }
             let mut kept = Vec::with_capacity(events.len());
+            let caret = doc.sel.caret;
             for ev in events {
                 feed_event(vim, doc, ev, ctrl_keys, &mut env, &mut fx, &mut kept);
             }
+            // (`z.` and Ctrl+D scroll, and move it too)
+            fx.moved |= fx.scroll_top.is_some() && doc.sel.caret != caret;
             ctx.input_mut(|i| {
                 kept.append(&mut i.events);
                 i.events = kept;

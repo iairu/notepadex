@@ -48,6 +48,7 @@
 //! - `note_links` renames notes, and their links follow.
 //! - `offline` looks that no built-in AI model is downloaded unasked, and
 //!   completes and searches with the real ones.
+//! - `panes` scrolls two views together, and to a line and the caret at once.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `prefs_styles` sets things up on the first start, and changes settings in
 //!   Preferences as Zed and VS Code show them.
@@ -143,6 +144,7 @@ mod next_edit;
 mod note_links;
 mod notes_media;
 mod offline;
+mod panes;
 mod pdf;
 mod plugin_access;
 mod plugin_popups;
