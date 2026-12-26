@@ -208,6 +208,9 @@ struct Painter {
     at: Option<Instant>,
     /// It is told again then, though nothing changed.
     again: Option<Instant>,
+    /// The graphics card forgot the sheets: it is shown no view once, so
+    /// that it sends all of them again and not only what changed.
+    lost: bool,
     sheets: [Sheet; 2],
 }
 
@@ -222,17 +225,23 @@ impl Painter {
 pub struct Ink {
     looks: [Option<Look>; 2],
     painters: HashMap<u32, Painter>,
+    seen: crate::textures::Seen,
 }
 
 impl Ink {
     /// Whether plugin `who` is to paint, and how soon. At once: it counts
     /// as told.
     pub fn due(&mut self, who: u32) -> Option<Duration> {
+        if self.seen.lost() {
+            for p in self.painters.values_mut() {
+                p.lost |= p.paints() || p.busy;
+            }
+        }
         let p = self.painters.entry(who).or_default();
         if p.busy {
             return None;
         }
-        if p.saw == Some(self.looks) {
+        if p.saw == Some(self.looks) && !p.lost {
             let left = p.again?.saturating_duration_since(Instant::now());
             if !left.is_zero() {
                 return Some(left);
@@ -267,10 +276,15 @@ impl Ink {
     /// The views for plugin `who` to paint on.
     pub fn views(&mut self, who: u32) -> [Option<Canvas>; 2] {
         let p = self.painters.entry(who).or_default();
-        p.saw = Some(self.looks);
-        p.at = Some(Instant::now());
+        let looks = match std::mem::take(&mut p.lost) {
+            true => [None; 2],
+            false => self.looks,
+        };
+        p.saw = Some(looks);
+        // (none seen: it is told of the views right after)
+        p.at = (looks == self.looks).then(Instant::now);
         p.again = None;
-        self.looks.map(|l| l.map(|l| l.canvas))
+        looks.map(|l| l.map(|l| l.canvas))
     }
 
     /// Plugin `who` has painted: takes what it sent. None when that is not
@@ -522,6 +536,40 @@ mod tests {
         assert!(!wait.is_zero() && wait <= REST);
         ink.forget(7);
         assert!(ink.painters.is_empty());
+    }
+
+    /// A plugin sends only what changed, but after a driver reset all of it.
+    #[test]
+    fn paintings_come_back_after_a_reset() {
+        let ctx = egui::Context::default();
+        let mut ink = Ink::default();
+        ink.looks[0] = Some(look(200, 130, 1));
+        let mut sent: [Sent; 2] = Default::default();
+        let mut round = |ink: &mut Ink| {
+            assert!(ink.due(7).unwrap().is_zero());
+            let views = ink.views(7);
+            let mut w = Writer::default();
+            for (sent, view) in sent.iter_mut().zip(views) {
+                let size = view.map_or([0; 2], |v| [v.place[2] as usize, v.place[3] as usize]);
+                let k = pixel(view.map_or(0, |v| key(v.back)));
+                let mut p = vec![k; size[0] * size[1]];
+                p.iter_mut().take(1).for_each(|p| *p = 0);
+                w = sent.write(w, size, view.map(|_| (&*p, k))).0;
+            }
+            assert!(ink.take(&ctx, 7, &mut Reader(&w.0)).is_some());
+        };
+        let texture = |ink: &Ink| ink.painters[&7].sheets[0].tiles[&[0, 0]].0.id();
+        round(&mut ink);
+        let before = texture(&ink);
+        assert_eq!(ink.due(7), None);
+
+        crate::textures::again(&ctx);
+        round(&mut ink);
+        assert_eq!(sizes(&ink), 0, "the empty ones are gone");
+        round(&mut ink);
+        assert_eq!(sizes(&ink), 1);
+        assert_ne!(texture(&ink), before);
+        assert_eq!(ink.due(7), None, "and that was it");
     }
 
     /// A plugin in a process of its own may send anything.

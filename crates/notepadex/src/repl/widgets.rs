@@ -53,6 +53,7 @@ fn item(ctx: &egui::Context, o: &Output) -> Item {
         if let Ok(image) = decode(o, &p, ctx.pixels_per_point()) {
             p.state = PictureState::Ready {
                 see_through: image.pixels().iter().any(|c| c.a() < 255),
+                // `Store::seen` (textures::Seen) forgets it after a driver reset
                 texture: ctx.load_texture("repl", image, egui::TextureOptions::LINEAR),
             };
             return Item::Picture(p);

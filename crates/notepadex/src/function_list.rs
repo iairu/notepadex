@@ -1890,7 +1890,7 @@ impl crate::app::App {
                     None => crate::app::load_icon_sized(&path, 32),
                 };
                 if let Some(img) = img {
-                    let tex = ctx.load_texture(&path, img, egui::TextureOptions::LINEAR);
+                    let tex = crate::textures::kept(ctx, &path, img, egui::TextureOptions::LINEAR);
                     fl.icons.insert(path, tex);
                 }
             }

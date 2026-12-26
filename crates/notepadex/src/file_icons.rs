@@ -32,6 +32,7 @@ struct Kept {
     textures: HashMap<PathBuf, Option<TextureHandle>>,
     /// The size they were drawn at, in pixels.
     px: u32,
+    seen: crate::textures::Seen,
     look: Arc<Look>,
     made_for: Option<MadeFor>,
 }
@@ -59,7 +60,7 @@ fn texture(ctx: &Context, file: &Path) -> Option<TextureHandle> {
     let cache = cache(ctx);
     let px = pixels(ctx);
     let mut kept = cache.0.lock().ok()?;
-    if kept.px != px {
+    if kept.seen.lost() || kept.px != px {
         // another screen, or another zoom: drawn anew to stay sharp
         kept.px = px;
         kept.textures.clear();

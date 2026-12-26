@@ -73,6 +73,8 @@ pub struct Boot {
     began: std::time::Instant,
     /// Tells when the settings folder was read; it closes then.
     reading: std::sync::mpsc::Receiver<()>,
+    /// When the graphics driver was reset last.
+    reset: Option<std::time::Instant>,
 }
 
 /// The program is made after this long even if the settings folder is still
@@ -144,6 +146,7 @@ impl Boot {
             frames: 2,
             began: std::time::Instant::now(),
             reading: std::sync::mpsc::channel().1,
+            reset: None,
         };
         if at_once {
             boot.make(ctx);
@@ -222,6 +225,17 @@ impl eframe::App for Boot {
             ctx.request_repaint();
         } else {
             ctx.request_repaint_after(std::time::Duration::from_millis(10));
+        }
+    }
+
+    fn on_graphics_reset(&mut self, ctx: &Context, restored: bool) {
+        if restored {
+            eprintln!("NotepadEX: the graphics driver was reset, the window is drawn anew");
+            crate::textures::again(ctx);
+            self.reset = Some(std::time::Instant::now());
+        } else if let Some(app) = &mut self.app {
+            let often = |at: std::time::Instant| at.elapsed().as_secs() < 60;
+            crate::crash::graphics_lost(app, self.reset.is_some_and(often));
         }
     }
 
