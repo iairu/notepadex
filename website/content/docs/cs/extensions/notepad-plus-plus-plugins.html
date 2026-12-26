@@ -28,7 +28,7 @@ description: Instalujte pluginy pro Notepad++ ve Windows přes Správu pluginů,
 </ol>
 <p>Karta <b>Updates</b> nabízí novější verze a <b>Installed</b> ukazuje, co máte, připravené k odebrání. Chcete-li přidat DLL pluginu, které jste si stáhli sami, umístěte ho do <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> v jedné ze složek níže a restartujte.</p>
 <p>Pluginy se načítají ze složky <code>plugins</code> vedle <code>notepadex.exe</code>, stejně jako v Notepad++, a z <code>%APPDATA%\NotepadEX\plugins</code>, kam je instaluje Správa pluginů. Jejich nastavení se ukládá do <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
-<div class="callout"><p>NotepadEX sám odpovídá na API pluginů Notepad++ (zprávy <code>NPPM_*</code> a Scintilla <code>SCI_*</code>), bez okna Scintilla. Většina pluginů funguje, ale plugin, který kreslí do vlastních oken Notepad++, fungovat nemusí. Pokud se některý chová špatně, spusťte jednou <code>notepadex -noPlugin</code> a <a href="{{newissue}}">dejte nám vědět v issue</a>.</p></div>
+<div class="callout"><p>NotepadEX sám odpovídá na API pluginů Notepad++ (zprávy <code>NPPM_*</code> a Scintilla <code>SCI_*</code>), bez okna Scintilla. Většina pluginů funguje. Pokud se některý chová špatně, spusťte jednou <code>notepadex -noPlugin</code> a <a href="{{newissue}}">dejte nám vědět v issue</a>.</p></div>
 </div><!-- /panel -->
 <div data-os="mac,linux" data-label="macOS a Linux">
 <p>Pluginy pro Notepad++ jsou DLL pro Windows, takže v macOS ani Linuxu běžet nemohou. Výše uvedené vestavěné pluginy tam jsou a <a href="/docs/extensions/zed-extensions/">rozšíření Zed</a> zvládnou většinu toho, co dělají ostatní pluginy. Správa pluginů v těchto systémech vypisuje a instaluje rozšíření Zed.</p>

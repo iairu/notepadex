@@ -137,6 +137,13 @@ pub struct Cover {
     windows: Vec<(HWND, Cut)>,
 }
 
+impl Cover {
+    /// Where view `view` is, while it is shown.
+    pub fn place(&self, view: usize) -> Option<Area> {
+        self.views[view]
+    }
+}
+
 pub fn register_classes() {
     win::register_class(PANEL_CLASS, frame_proc);
     win::register_class(PANE_CLASS, pane_proc);
