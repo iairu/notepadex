@@ -36,7 +36,7 @@ pub mod panels;
 pub mod popup;
 pub mod sci;
 #[cfg(any(windows, test))]
-mod wire;
+pub mod wire;
 
 #[cfg(windows)]
 pub mod apart;
@@ -44,6 +44,10 @@ pub mod apart;
 mod door;
 #[cfg(windows)]
 mod host;
+#[cfg(any(windows, test))]
+pub mod ink;
+#[cfg(windows)]
+mod ink_window;
 #[cfg(windows)]
 mod link;
 #[cfg(windows)]
@@ -120,6 +124,11 @@ pub struct NppPlugins {
     /// have them painted again.
     #[cfg(windows)]
     pub own_windows: HashMap<usize, windows_sys::Win32::Foundation::HWND>,
+    /// What plugins painted straight onto the text.
+    #[cfg(any(windows, test))]
+    pub ink: ink::Ink,
+    /// What a plugin asks now needs no new frame.
+    pub quiet: bool,
     /// `NPPM_SETSTATUSBAR`: a text for a field of the status bar, until the
     /// field changes.
     pub status: [Option<StatusText>; 6],
@@ -361,7 +370,12 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui, n: u16) {
 pub fn frame_end(app: &mut App, ctx: &egui::Context) {
     let bodies = std::mem::take(&mut app.npp.bodies);
     #[cfg(windows)]
-    place::sync(app, ctx, bodies);
+    {
+        place::sync(app, ctx, bodies);
+        win::paint_views(app, ctx);
+    }
+    #[cfg(any(windows, test))]
+    ink::draw(app, ctx);
     #[cfg(not(windows))]
     let _ = (bodies, ctx);
 }
@@ -608,8 +622,16 @@ pub unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isi
             show_bytes(app, i);
         }
     }
+    // the view that is on screen knows where its text is
+    let drawn = shown.and_then(|i| drawn(app, i)).filter(|_| !replaced);
     let npp = &mut app.npp;
     let extra = &mut npp.views[view.min(1)];
+    if let Some(d) = &drawn {
+        let cell = d.area.cell * d.scale;
+        extra.char_width = (cell.x.round() as i32).max(1);
+        extra.line_height = (cell.y.round() as i32).max(1);
+    }
+    extra.drawn = drawn;
     extra.tab_width = tab_width;
     extra.wrap = wrap;
     extra.default_fore = fore;
@@ -664,10 +686,22 @@ pub unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isi
             sci::Effect::Unsupported(m) => *app.npp.unanswered.entry(m).or_default() += 1,
         }
     }
-    if let Some(ctx) = &app.npp.ctx {
+    if let Some(ctx) = app.npp.ctx.as_ref().filter(|_| !app.npp.quiet) {
         ctx.request_repaint();
     }
     result
+}
+
+/// Where the text of tab `i` was drawn last.
+fn drawn(app: &App, i: usize) -> Option<sci::Drawn> {
+    let view = &app.tabs[i].view;
+    let (key, layout) = view.layout.as_ref()?;
+    Some(sci::Drawn {
+        area: view.text_area?,
+        layout: layout.clone(),
+        revision: key.0,
+        scale: app.npp.ctx.as_ref()?.pixels_per_point(),
+    })
 }
 
 /// A plugin shows the bytes of document `i` in place of its text. Those of

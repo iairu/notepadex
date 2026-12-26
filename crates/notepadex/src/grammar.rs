@@ -520,6 +520,16 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     ctx.request_repaint();
 }
 
+/// Lets go of the rules. They are loaded again when there is something new
+/// to check; what was found stays.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn free(app: &mut App) {
+    let s = &mut app.grammar;
+    if s.asked.is_empty() {
+        s.checker = None;
+    }
+}
+
 fn hash_of(parts: impl std::hash::Hash) -> u64 {
     use std::hash::{BuildHasher, BuildHasherDefault};
     BuildHasherDefault::<std::collections::hash_map::DefaultHasher>::default().hash_one(parts)

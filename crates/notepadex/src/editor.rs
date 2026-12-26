@@ -149,6 +149,8 @@ pub struct ViewState {
     /// Where the editor was drawn last frame, in points (crate::npp sizes
     /// the plugins' Scintilla windows to it).
     pub screen_rect: Option<egui::Rect>,
+    /// Where the text was drawn in it (crate::npp tells plugins).
+    pub text_area: Option<TextArea>,
     /// The lines changed since the last commit (crate::git, set when the
     /// document is in a git repository).
     pub git: Option<std::sync::Arc<crate::git::Marks>>,
@@ -237,6 +239,55 @@ pub struct ViewState {
     pub compare: Option<crate::compare::SideView>,
     /// The minimap and the marks along the scroll bar (crate::minimap).
     pub map: crate::minimap::MapState,
+}
+
+/// Where the text is in the editor, in points from the top left corner of
+/// [`ViewState::screen_rect`]: how a position becomes a place, and back.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TextArea {
+    /// The first column of the first row, scrolled as it is.
+    pub origin: egui::Pos2,
+    /// The size of a column and of a row.
+    pub cell: egui::Vec2,
+    /// The widths of the margins, as Notepad++ numbers them: line numbers,
+    /// bookmarks, folding, and the others.
+    pub margins: [f32; 4],
+    /// Edit > Text Direction RTL: x is mirrored, both sides add up to this.
+    pub mirror: Option<f32>,
+    pub tab: usize,
+}
+
+impl TextArea {
+    fn flip(&self, x: f32) -> f32 {
+        self.mirror.map_or(x, |m| m - x)
+    }
+
+    /// The top left corner of the caret at `pos`.
+    pub fn place(&self, lay: &Layout, doc: &Document, pos: usize) -> egui::Pos2 {
+        let (row, col) = screen_locate(lay, doc, pos, self.tab, self.mirror.is_some(), false);
+        let at = self.origin + vec2(col as f32, row as f32) * self.cell;
+        pos2(self.flip(at.x), at.y)
+    }
+
+    /// The position at a place: the nearest one, or that of the character
+    /// there (`cell`). And whether there is text at that place.
+    pub fn position(
+        &self,
+        lay: &Layout,
+        doc: &Document,
+        at: egui::Pos2,
+        cell: bool,
+    ) -> (usize, bool) {
+        let col = (self.flip(at.x) - self.origin.x) / self.cell.x;
+        let row = (at.y - self.origin.y) / self.cell.y;
+        let last = lay.rows().saturating_sub(1);
+        let nearest = if cell { col } else { col + 0.5 };
+        let (r, c) = (row.max(0.0) as usize, nearest.max(0.0) as usize);
+        let pos = screen_pos_at(lay, doc, r.min(last), c, self.tab, self.mirror.is_some());
+        let end = screen_locate(lay, doc, pos, self.tab, self.mirror.is_some(), false).1;
+        let inside = row >= 0.0 && r <= last && col >= 0.0 && col <= end as f32 + 1.0;
+        (pos, inside)
+    }
 }
 
 /// Somebody else in a shared document (crate::collab).
@@ -901,7 +952,13 @@ impl ViewState {
             _ => {
                 self.fold_job = None;
                 let levels = std::sync::Arc::new(match server {
-                    Some(r) => crate::fold::from_ranges(doc.len_lines(), &r),
+                    Some(mut r) => {
+                        if language.name == "markdown" {
+                            std::sync::Arc::make_mut(&mut r)
+                                .retain(|&(line, _)| !crate::fold::heads_task(doc, line));
+                        }
+                        crate::fold::from_ranges(doc.len_lines(), &r)
+                    }
                     None => crate::fold::levels(doc, language, udl),
                 });
                 self.folds = Some((doc.revision(), key, levels.clone()));
@@ -2913,6 +2970,14 @@ fn show_editor(
         let viewport = viewport.translate(vec2(0.0, -above));
         let mut clip = ui.clip_rect();
         clip.max.x = clip.max.x.min(outer.right() - side_w);
+        let corner = view.screen_rect.unwrap_or(outer).min.to_vec2();
+        view.text_area = Some(TextArea {
+            origin: origin + vec2(text_left, 0.0) - corner,
+            cell: vec2(char_w, row_h),
+            margins: [number_w, mark_w, fold_w, fold_left - number_w - mark_w],
+            mirror: (view.rtl).then(|| clip.left() + clip.right() - 2.0 * corner.x),
+            tab,
+        });
         let painter = ui.painter().with_clip_rect(clip);
         // Edit > Text Direction RTL: everything drawn is mirrored at the end,
         // and the pointer is mirrored back here

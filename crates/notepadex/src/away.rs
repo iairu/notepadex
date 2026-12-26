@@ -482,6 +482,8 @@ fn work(app: &mut App, ctx: &Context) {
     part("sftp", || crate::sftp::frame(app, ctx));
     part("devcontainer", || crate::devcontainer::frame(app, ctx));
     part("helpers", || crate::helpers::frame(app, ctx));
+    part("low_memory", || crate::low_memory::frame(app, ctx));
+    part("sleep", || crate::sleep::frame(app, ctx));
     part("semantic", || crate::semantic::frame(app, ctx));
     part("collab", || crate::collab::frame(app, ctx));
     part("dictation", || crate::dictation::frame(app, ctx));
@@ -490,6 +492,7 @@ fn work(app: &mut App, ctx: &Context) {
     part("lsp", || crate::lsp::frame(app, ctx));
     part("update", || crate::update::frame(app, ctx));
     part("cloud", || crate::cloud::poll(app, ctx));
+    part("backup", || crate::backup::auto::work(app, ctx));
     part("debugger", || crate::debugger::frame(app, ctx));
 }
 

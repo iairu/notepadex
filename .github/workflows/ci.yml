@@ -205,6 +205,10 @@ jobs:
       - name: Try to get foreign code in
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         run: cargo test ${{ needs.detect.outputs.lockfile }} -p nex-foreign
+      # Preferences > MISC. > rendering mode (crates/nex-letters)
+      - name: Draw letters with GDI and DirectWrite
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: cargo test ${{ needs.detect.outputs.lockfile }} -p nex-letters
 
   # The web app is the same program compiled to WebAssembly and built by
   # Vercel with website/build-app.sh. This job runs that script, so a change

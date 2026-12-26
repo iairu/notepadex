@@ -240,7 +240,10 @@ fn webp_size(b: &[u8]) -> Option<(u32, u32)> {
 /// The icon, manifest and version information of `notepadex.exe`. Icon 1 is
 /// the first icon of the program, the one Windows shows for it. The manifest
 /// asks for version 6 of the common controls, as Notepad++'s does: boxes of
-/// the system look as in other programs, and there are task dialogs.
+/// the system look as in other programs, and there are task dialogs. It also
+/// says that the program knows Windows 10 and 11, as Notepad++'s does: only
+/// then a window inside another one can be a layered one, which
+/// src/npp/ink_window.rs needs.
 fn windows_resources(manifest: &Path) {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
@@ -297,7 +300,10 @@ BEGIN
   "<dependency><dependentAssembly><assemblyIdentity type=""win32"" "
   "name=""Microsoft.Windows.Common-Controls"" version=""6.0.0.0"" "
   "processorArchitecture=""*"" publicKeyToken=""6595b64144ccf1df"" language=""*""/>"
-  "</dependentAssembly></dependency></assembly>"
+  "</dependentAssembly></dependency>"
+  "<compatibility xmlns=""urn:schemas-microsoft-com:compatibility.v1""><application>"
+  "<supportedOS Id=""{{8e0f7a12-bfb3-4fe8-b9a5-48fd50a15a9a}}""/>"
+  "</application></compatibility></assembly>"
 END
 
 1 VERSIONINFO

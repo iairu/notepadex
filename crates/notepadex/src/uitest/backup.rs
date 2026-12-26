@@ -2,6 +2,7 @@
 //! computer to another, which are two folders here.
 
 use super::driver::Ui;
+use crate::backup::auto::{self, load, look_now, Outcome};
 use crate::backup::restore::{apply, at_start, done, is_waiting, prepare};
 use crate::backup::{archive, Part, Progress, Roots};
 use crate::vault;
@@ -319,5 +320,173 @@ fn windows() {
         at_start();
         assert!(!is_waiting(&here));
         assert!(done().unwrap().contains("is restored"));
+    });
+}
+
+// ----- automatic backups ----------------------------------------------------
+
+/// The backups in a folder, the oldest first.
+fn backups(folder: &Path) -> Vec<PathBuf> {
+    let entries = std::fs::read_dir(folder).unwrap().flatten();
+    let mut all: Vec<_> = entries.map(|e| e.path()).collect();
+    all.sort_by_key(|p| (p.metadata().unwrap().modified().unwrap(), p.clone()));
+    all
+}
+
+fn until(ui: &mut Ui, what: &str, done: impl Fn(&mut Ui) -> bool) {
+    let started = Instant::now();
+    while !done(ui) {
+        if started.elapsed() > Duration::from_secs(60) {
+            ui.shot("waiting");
+            panic!("not {what}: {:?}", load());
+        }
+        std::thread::sleep(Duration::from_millis(20));
+        ui.settle();
+    }
+    ui.settle();
+}
+
+fn state_file() -> PathBuf {
+    Roots::here().local.join(auto::FILE)
+}
+
+/// As if the last backup was made long ago.
+fn age_last() {
+    let mut v: Value = serde_json::from_str(&read(state_file())).unwrap();
+    v["last_ms"] = 1.into();
+    std::fs::write(state_file(), v.to_string()).unwrap();
+}
+
+#[test]
+fn automatic() {
+    super::isolated("backup::automatic", || {
+        let folder = super::work_dir().join("backups");
+        std::fs::create_dir_all(&folder).unwrap();
+        // files of the user stay, whatever they are called
+        let own = folder.join("NotepadEX.nexbackup");
+        std::fs::write(&own, "mine").unwrap();
+        let mut ui = Ui::sized(true, &[], egui::vec2(1100.0, 900.0));
+        // nothing happens before it is set up
+        look_now(ui.app());
+        ui.settle();
+        assert!(!auto::is_running(ui.app()) && !state_file().exists());
+
+        press(&mut ui, "Settings");
+        press(&mut ui, "Automatic Backups...");
+        ui.settle();
+        ui.shot("automatic-off");
+        let every_day = |ui: &mut Ui| {
+            let day = ui.seen().into_iter().find(|s| s.label == "Every day");
+            ui.click_at(day.unwrap().rect.center());
+        };
+        every_day(&mut ui);
+        wait(&mut ui, "nobody can recover it");
+        press(&mut ui, "Save");
+        assert!(shows(&ui, "Choose a folder for the backups"));
+        rfd::script::answer_paths([folder.clone()]);
+        press(&mut ui, "Choose...");
+        type_into(&mut ui, 0, PASSWORD);
+        type_into(&mut ui, 1, "another one");
+        press(&mut ui, "Save");
+        assert!(shows(&ui, "do not match"));
+        ui.key(egui::Modifiers::COMMAND, egui::Key::A);
+        type_into(&mut ui, 1, "");
+        ui.key(egui::Modifiers::COMMAND, egui::Key::A);
+        ui.type_text(PASSWORD);
+        ui.shot("automatic");
+        press(&mut ui, "Save");
+        // the first one is made at once
+        wait(&mut ui, "Last backup:");
+        ui.shot("automatic-made");
+        let first = load().made[0].clone();
+        assert_eq!(backups(&folder).len(), 2);
+        let manifest = archive::manifest(&first, PASSWORD).unwrap();
+        assert_eq!(manifest.parts.len(), 4);
+        assert!(archive::manifest(&first, "another").is_err());
+        // the password is nowhere on the disk
+        let keys = Roots::here().local.join("keys");
+        for file in std::fs::read_dir(keys).unwrap().flatten() {
+            let bytes = std::fs::read(file.path()).unwrap();
+            use base64::Engine;
+            let coded = base64::engine::general_purpose::STANDARD.encode(PASSWORD);
+            for secret in [PASSWORD, &coded] {
+                assert!(!String::from_utf8_lossy(&bytes).contains(secret));
+            }
+        }
+        press(&mut ui, "Close");
+
+        // not due: nothing
+        look_now(ui.app());
+        ui.settle();
+        assert!(!auto::is_running(ui.app()));
+        // due: more are made, and the oldest go
+        for n in 2..=7 {
+            age_last();
+            look_now(ui.app());
+            until(&mut ui, "made", |ui| {
+                !auto::is_running(ui.app()) && load().last_ms > 1
+            });
+            assert_eq!(load().made.len(), n.min(5));
+            // (its name may be used again after this)
+            assert!(first.exists() == (n <= 5) || n > 6);
+        }
+        assert_eq!(read(&own), "mine");
+        assert_eq!(backups(&folder).len(), 6);
+        // it restores
+        let last = load().made.last().unwrap().clone();
+        let parts = Part::ALL.into();
+        let b = computer("b");
+        prepare(&b, &last, PASSWORD, &parts, &Progress::default()).unwrap();
+        apply(&b).unwrap();
+        // and does not bring what makes backups here
+        assert!(!b.local.join(auto::FILE).exists());
+        assert!(!b.local.join("keys").join(auto::KEY_FILE).exists());
+
+        // the drive is away: nothing is lost or made, and it is told once
+        let away = super::work_dir().join("away");
+        std::fs::rename(&folder, &away).unwrap();
+        let here = Roots::here();
+        age_last();
+        let again = || auto::make(&here, false, &Progress::default());
+        assert!(matches!(again(), Outcome::Failed(why) if why.contains("is not there")));
+        look_now(ui.app());
+        wait(&mut ui, "The automatic backup was not made");
+        ui.shot("automatic-failed");
+        assert!(!folder.exists() && load().made.len() == 5);
+        press(&mut ui, "OK");
+        std::fs::rename(&away, &folder).unwrap();
+
+        // one that the computer did not finish is taken away
+        let mut v: Value = serde_json::from_str(&read(state_file())).unwrap();
+        let cut = folder.join("cut.nexbackup");
+        v["writing"] = cut.display().to_string().into();
+        std::fs::write(state_file(), v.to_string()).unwrap();
+        std::fs::write(archive::part_file(&cut), "half").unwrap();
+        // a stopped one leaves nothing behind either
+        let stopped = Progress::default();
+        stopped.cancel();
+        assert_eq!(auto::make(&here, false, &stopped), Outcome::Nothing);
+        assert_eq!(backups(&folder).len(), 6);
+        // one window at a time
+        let lock = std::fs::File::create(here.local.join("automatic-backup.lock")).unwrap();
+        lock.lock().unwrap();
+        assert_eq!(again(), Outcome::Busy);
+        drop(lock);
+        assert_eq!(again(), Outcome::Made);
+        assert_eq!(again(), Outcome::Nothing);
+        assert_eq!((load().failures, load().failed.as_str()), (0, ""));
+
+        // off: what opens the backups is gone, and they stay
+        press(&mut ui, "Settings");
+        press(&mut ui, "Automatic Backups...");
+        wait(&mut ui, "The backups have a password.");
+        ui.shot("automatic-again");
+        let never = ui.seen().into_iter().find(|s| s.label == "Never").unwrap();
+        ui.click_at(never.rect.center());
+        press(&mut ui, "Save");
+        until(&mut ui, "off", |_| {
+            !here.local.join("keys").join(auto::KEY_FILE).exists()
+        });
+        assert_eq!(backups(&folder).len(), 6);
     });
 }
