@@ -240,7 +240,6 @@ mod redraw;
 #[cfg(not(target_arch = "wasm32"))]
 mod relaunch;
 mod remote;
-#[cfg(not(target_arch = "wasm32"))]
 mod rendering;
 mod repaint;
 mod repl;
