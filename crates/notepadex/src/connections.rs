@@ -188,7 +188,7 @@ fn notice(app: &mut App, ctx: &egui::Context) {
         // where it takes no click or key meant for the text
         .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -40.0))
         .show(ctx, |ui| {
-            ui.set_max_width(420.0);
+            ui.set_max_width(crate::narrow::width(ui.ctx(), 420.0));
             let site = site_of(&c).unwrap_or_default();
             ui.label(format!(
                 "{} tried to connect to {site}, which is not one of its sites.",
@@ -198,7 +198,7 @@ fn notice(app: &mut App, ctx: &egui::Context) {
                 ui.weak(format!("{more} more after this one"));
             }
             ui.add_space(8.0);
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 no = ui.button("Keep Blocked").clicked();
                 yes = ui.button("Allow").clicked();
                 show = ui.button(TITLE).clicked();
@@ -239,10 +239,10 @@ fn window(app: &mut App, ctx: &egui::Context) {
                 ui.weak("The log is turned off in Program Access. Only programs that are limited to some sites are in it.");
             }
             ui.add_space(6.0);
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 let filter = egui::TextEdit::singleline(&mut of.filter)
                     .hint_text("Program or site")
-                    .desired_width(220.0);
+                    .desired_width(crate::narrow::field(ui.ctx(), 220.0));
                 let filter = ui.add(filter);
                 crate::a11y::rename(&filter, "Show only this program or site");
                 let each = ui.checkbox(&mut of.each, "Every connection");
@@ -250,10 +250,17 @@ fn window(app: &mut App, ctx: &egui::Context) {
                     of.read = None;
                     ui.ctx().request_repaint();
                 }
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                let mut buttons = |ui: &mut egui::Ui| {
                     clear = ui.button("Clear Log").clicked();
                     access = ui.button(crate::fence::TITLE).clicked();
-                });
+                };
+                if crate::narrow::phone(ui.ctx()) {
+                    ui.end_row();
+                    buttons(ui);
+                } else {
+                    let right = egui::Layout::right_to_left(egui::Align::Center);
+                    ui.with_layout(right, buttons);
+                }
             });
             ui.add_space(6.0);
             if of.rows.is_empty() {
@@ -306,7 +313,7 @@ fn table(ui: &mut egui::Ui, rows: &[Row], permit: &mut Option<Connection>) {
         })
         .inner
     };
-    ui.horizontal(|ui| {
+    crate::narrow::row(ui, |ui| {
         for (title, width) in COLUMNS {
             cell(ui, width, egui::RichText::new(title).strong());
         }
@@ -319,7 +326,7 @@ fn table(ui: &mut egui::Ui, rows: &[Row], permit: &mut Option<Connection>) {
         .show_rows(ui, height, rows.len(), |ui, range| {
             for r in &rows[range] {
                 let c = &r.last;
-                ui.horizontal(|ui| {
+                crate::narrow::row(ui, |ui| {
                     let mut widths = COLUMNS.iter().map(|c| c.1);
                     let mut next =
                         |ui: &mut egui::Ui, text| cell(ui, widths.next().unwrap_or(60.0), text);

@@ -84,6 +84,13 @@ impl Ui {
         ui
     }
 
+    /// The window gets another size, as when a phone is turned.
+    pub fn resize(&mut self, size: egui::Vec2) {
+        self.size = size;
+        self.h.set_size(size);
+        self.settle();
+    }
+
     pub fn app(&mut self) -> &mut App {
         self.h.state_mut()
     }

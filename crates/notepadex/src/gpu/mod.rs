@@ -246,8 +246,14 @@ fn row(
     clicked
 }
 
+/// How wide a control of the page is on one that is `page` wide.
+pub fn width(c: &nex_rc::Control, page: Option<i32>) -> i32 {
+    page.map_or(c.w, |page| page - 2 * c.x)
+}
+
 /// The page of Preferences: the panel, where its template has room.
-pub fn page(st: &mut State, ui: &mut Ui, origin: egui::Pos2, page: usize) {
+/// `width`: that of the page in dialog units, when it is a phone's.
+pub fn page(st: &mut State, ui: &mut Ui, origin: egui::Pos2, page: usize, width: Option<i32>) {
     let (title, name) = crate::dialogs::PREFERENCE_PAGES[page];
     if title != PAGE {
         return;
@@ -256,7 +262,8 @@ pub fn page(st: &mut State, ui: &mut Ui, origin: egui::Pos2, page: usize) {
     let Some(area) = dialog.control(AREA) else {
         return;
     };
-    let rect = dialog::rect_px(origin, area);
+    let mut rect = dialog::rect_px(origin, area);
+    rect.set_width(self::width(area, width) as f32 * dialog::DLU_X);
     let mut ui = ui.new_child(UiBuilder::new().max_rect(rect).id_salt("graphics"));
     ui.set_clip_rect(rect.intersect(ui.clip_rect()));
     egui::ScrollArea::vertical()

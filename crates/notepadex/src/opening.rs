@@ -964,7 +964,7 @@ fn show(app: &mut App, ctx: &egui::Context) {
         .collapsible(false)
         .resizable(false)
         .show(ctx, |ui| {
-            ui.set_width(340.0);
+            ui.set_width(crate::narrow::width(ui.ctx(), 340.0));
             for (file, seconds) in files.iter_mut().take(LISTED) {
                 ui.horizontal(|ui| {
                     if ui.button("Cancel").clicked() {

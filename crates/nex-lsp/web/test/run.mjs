@@ -20,6 +20,11 @@ await build({
   external: ["node:*"],
 });
 await bundle(out);
-const { status } = spawnSync(process.execPath, ["--test", file], { stdio: "inherit" });
+const here = (name) => new URL(name, import.meta.url);
+const { status } = spawnSync(process.execPath, ["--test", file, fileURLToPath(here("code.test.mjs")), fileURLToPath(here("workers.test.mjs"))], {
+  stdio: "inherit",
+  // for worker.mjs
+  env: { ...process.env, NEX_LSP_OUT: out },
+});
 rmSync(out, { recursive: true, force: true });
 process.exit(status ?? 1);

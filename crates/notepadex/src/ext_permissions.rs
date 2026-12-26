@@ -256,7 +256,7 @@ fn question(app: &mut App, ctx: &egui::Context) {
         // where it takes no click or key meant for the text
         .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -40.0))
         .show(ctx, |ui| {
-            ui.set_max_width(440.0);
+            ui.set_max_width(crate::narrow::width(ui.ctx(), 440.0));
             ui.label(format!("{name} wants to:"));
             ui.add_space(4.0);
             let what = one_line(&request.text(), 300);

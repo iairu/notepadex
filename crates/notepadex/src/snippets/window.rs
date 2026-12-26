@@ -261,9 +261,13 @@ fn window(store: &nex_ext::Store, state: &mut Snippets, ui: &mut Ui, todo: &mut 
     if !there {
         state.window.selected = None;
     }
-    ui.horizontal_top(|ui| {
+    crate::narrow::beside(ui, |ui| {
         ui.vertical(|ui| {
-            ui.set_width(LIST_W);
+            ui.set_width(if crate::narrow::phone(ui.ctx()) {
+                ui.available_width()
+            } else {
+                LIST_W
+            });
             list(store, state, ui);
         });
         ui.add_space(8.0);
@@ -466,8 +470,8 @@ fn fields(state: &mut Snippets, i: usize, ui: &mut Ui) {
                     .collect::<Vec<_>>()
                     .join(", "),
             };
-            egui::ComboBox::from_id_salt("snippet_language")
-                .width(220.0)
+            crate::narrow::combo(ui.ctx(), egui::ComboBox::from_id_salt("snippet_language"))
+                .width(crate::narrow::field(ui.ctx(), 220.0))
                 .height(320.0)
                 .selected_text(shown)
                 .show_ui(ui, |ui| {
