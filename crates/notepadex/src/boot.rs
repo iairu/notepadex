@@ -225,6 +225,7 @@ impl eframe::App for Boot {
 
     fn on_graphics_reset(&mut self, ctx: &Context, restored: bool) {
         if restored {
+            eprintln!("NotepadEX: the graphics driver was reset, the window is drawn anew");
             crate::textures::again(ctx);
         } else if let Some(app) = &mut self.app {
             crate::crash::graphics_lost(app);

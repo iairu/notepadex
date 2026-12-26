@@ -137,6 +137,8 @@ pub fn run(options: NativeOptions, wanted: Option<&str>, create: AppCreator<'_>)
                         nex_core::panics::handled_no_more();
                         let _ = USED.set(way);
                         simulate(&cc.egui_ctx);
+                        #[cfg(windows)]
+                        display::watch(cc);
                         let create = creator.take().ok_or("the window was made twice")?;
                         create(cc)
                     }),
@@ -184,6 +186,56 @@ pub fn run(options: NativeOptions, wanted: Option<&str>, create: AppCreator<'_>)
         tell(&failed, create.borrow().is_none());
     }
     last
+}
+
+/// A window that nobody uses draws nothing, so it would stay empty after a
+/// driver was updated. Windows tells every window that the screens changed:
+/// the frame drawn then finds out about the reset.
+#[cfg(windows)]
+mod display {
+    use raw_window_handle::{HasWindowHandle as _, RawWindowHandle};
+    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows_sys::Win32::UI::Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{WM_DISPLAYCHANGE, WM_NCDESTROY};
+
+    const ID: usize = 0x4e45_5844;
+
+    pub fn watch(cc: &eframe::CreationContext<'_>) {
+        let Ok(RawWindowHandle::Win32(window)) = cc.window_handle().map(|h| h.as_raw()) else {
+            return;
+        };
+        let ctx = Box::into_raw(Box::new(cc.egui_ctx.clone()));
+        // SAFETY: the window of this thread. `ctx` lives until it is gone.
+        unsafe {
+            if SetWindowSubclass(window.hwnd.get() as HWND, Some(proc), ID, ctx as usize) == 0 {
+                drop(Box::from_raw(ctx));
+            }
+        }
+    }
+
+    unsafe extern "system" fn proc(
+        window: HWND,
+        message: u32,
+        w: WPARAM,
+        l: LPARAM,
+        _: usize,
+        ctx: usize,
+    ) -> LRESULT {
+        let ctx = ctx as *mut egui::Context;
+        match message {
+            // (not from here: egui may be in the middle of a frame)
+            WM_DISPLAYCHANGE => {
+                let ctx = (*ctx).clone();
+                std::thread::spawn(move || ctx.request_repaint());
+            }
+            WM_NCDESTROY => {
+                RemoveWindowSubclass(window, Some(proc), ID);
+                drop(Box::from_raw(ctx));
+            }
+            _ => {}
+        }
+        DefSubclassProc(window, message, w, l)
+    }
 }
 
 /// Development hook: `NOTEPADEX_GRAPHICS_RESET=5` loses the graphics device

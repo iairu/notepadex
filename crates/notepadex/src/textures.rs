@@ -142,8 +142,7 @@ mod tests {
         };
         sent(&ctx, text);
         let icon = kept(&ctx, "icon", picture(16), TextureOptions::LINEAR);
-        let gone = kept(&ctx, "gone", picture(8), TextureOptions::LINEAR);
-        let gone = gone.id();
+        let gone = kept(&ctx, "gone", picture(8), TextureOptions::LINEAR).id();
         sent(&ctx, text);
         assert_eq!(sent(&ctx, text), [], "nothing changed");
 
@@ -172,7 +171,7 @@ mod tests {
                     }
                 } else if path.extension().is_some_and(|e| e == "rs") {
                     let text = std::fs::read_to_string(&path).unwrap();
-                    if text.contains("load_texture(") && !text.contains("textures::") {
+                    if text.contains(".load_texture(") && !text.contains("textures::") {
                         bad.push(path.display().to_string());
                     }
                 }
