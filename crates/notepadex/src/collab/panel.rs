@@ -487,8 +487,7 @@ fn edit_ui(app: &mut App, ctx: &egui::Context) {
                 .filter(|p| p.doc.and_then(|d| session.path(d)).is_some_and(inside))
                 .map(|p| p.info.name.as_str())
                 .collect();
-            let mut prompt =
-                format!("Move \"{path}\"{all} to the trash on the computer of {host}?");
+            let mut prompt = format!("Delete \"{path}\"{all} on the computer of {host}?");
             if !there.is_empty() {
                 prompt += &format!("\n\nIn it now: {}.", there.join(", "));
             }

@@ -26,30 +26,137 @@ use {crate::relay::connect, crate::relay::Out};
 #[cfg(target_arch = "wasm32")]
 type Kept = Option<crate::relay::Registration>;
 
-/// The web app has no calls: nobody speaks or hears.
+/// Something for the one who shows a screen, which goes past the interface
+/// like the voices.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Cue {
+    /// Whether anybody looks at it.
+    Wanted(bool),
+    /// The hub has one more message of [`VoiceLine::show`].
+    Took,
+    /// The connection is another one: nothing sent before counts.
+    Again,
+}
+
+/// The same for the web app, which has one thread.
 #[cfg(target_arch = "wasm32")]
 mod web {
-    use crate::wire::PersonId;
+    use super::*;
+    use crate::hub::Line;
+    use crate::relay::{Link, Out};
+    use std::cell::{Cell, RefCell};
+    use std::rc::Rc;
 
+    type Hears = Box<dyn Fn(PersonId, Vec<u8>)>;
+    type Cues = Box<dyn Fn(Cue)>;
+
+    /// Where the voices of the others go. (What gets them must not call the
+    /// session or the hub, which may be at work.)
     #[derive(Clone, Default)]
-    pub struct Ear;
-
-    impl Ear {
-        pub(crate) fn hear(&self, _: PersonId, _: Vec<u8>) {}
+    pub struct Ear {
+        voices: Rc<RefCell<Option<Hears>>>,
+        cues: Rc<RefCell<Option<Cues>>>,
     }
 
+    impl Ear {
+        pub(crate) fn hear(&self, from: PersonId, piece: Vec<u8>) {
+            if let Some(hears) = self.voices.borrow().as_ref() {
+                hears(from, piece);
+            }
+        }
+
+        pub(crate) fn cue(&self, cue: Cue) {
+            if let Some(tell) = self.cues.borrow().as_ref() {
+                tell(cue);
+            }
+        }
+    }
+
+    enum Way {
+        Hub(Line),
+        Link(Link),
+    }
+
+    /// The way voices and screens take past the interface: a page in the
+    /// background draws no frames.
     #[derive(Clone, Default)]
-    pub struct VoiceLine(());
+    pub struct VoiceLine {
+        out: Rc<RefCell<Option<Way>>>,
+        ear: Ear,
+        screen: Rc<Cell<Option<ScreenInfo>>>,
+    }
 
     impl VoiceLine {
-        pub(super) fn ear(&self) -> Ear {
-            Ear
+        fn send(&self, m: ToHub) {
+            match self.out.borrow().as_ref() {
+                Some(Way::Hub(hub)) => hub.control(Control::Message(m)),
+                Some(Way::Link(link)) => link.send(m),
+                None => {}
+            }
+        }
+
+        /// Sends a piece of one's own voice to those in the call.
+        pub fn say(&self, piece: Vec<u8>) {
+            self.send(ToHub::Voice(piece));
+        }
+
+        /// Hands what the others say to `hears`, or to nobody.
+        pub fn listen(&self, hears: Option<Hears>) {
+            *self.ear.voices.borrow_mut() = hears;
+        }
+
+        /// Shows a screen of this size, or none any more.
+        pub fn set_screen(&self, screen: Option<ScreenInfo>) {
+            if self.screen.replace(screen) != screen {
+                self.send(ToHub::Screen(screen));
+            }
+        }
+
+        pub(super) fn screen(&self) -> Option<ScreenInfo> {
+            self.screen.get()
+        }
+
+        /// Sends what changed on it.
+        pub fn show(&self, screen: u32, tiles: Vec<Tile>) {
+            self.send(ToHub::Tiles(screen, tiles));
+        }
+
+        /// Hands what the one who shows a screen has to know to `tell`.
+        pub fn cues(&self, tell: Option<Cues>) {
+            *self.ear.cues.borrow_mut() = tell;
+        }
+
+        pub(crate) fn ear(&self) -> Ear {
+            self.ear.clone()
+        }
+
+        pub(super) fn through_hub(&self, hub: Line) {
+            *self.out.borrow_mut() = Some(Way::Hub(hub));
+        }
+
+        pub(super) fn through_link(&self, out: &Out) {
+            *self.out.borrow_mut() = Some(Way::Link(out.link()));
+        }
+
+        pub(super) fn hang_up(&self) {
+            *self.out.borrow_mut() = None;
         }
     }
 }
 
 pub(crate) const CLOSED: &str = "The connection was closed.";
 const NOT_A_MEMBER: &str = "Whoever answers there is no member of this channel.";
+
+/// Hands on what goes past the interface, and returns the rest.
+pub(crate) fn past(ear: &Ear, m: ToPeer) -> Option<ToPeer> {
+    match m {
+        ToPeer::Voice(from, piece) => ear.hear(from, piece),
+        ToPeer::Wanted(yes) => ear.cue(Cue::Wanted(yes)),
+        ToPeer::Took => ear.cue(Cue::Took),
+        m => return Some(m),
+    }
+    None
+}
 
 /// How long somebody whose connection dropped tries to get back.
 const RETRY: Duration = Duration::from_secs(170);
@@ -90,6 +197,8 @@ pub struct Person {
     pub call: Option<CallInfo>,
     /// The session they show to the channel.
     pub posting: Option<Posting>,
+    /// The screen they show.
+    pub screen: Option<ScreenInfo>,
 }
 
 impl Person {
@@ -100,6 +209,7 @@ impl Person {
             sels: Vec::new(),
             call: None,
             posting: None,
+            screen: None,
         }
     }
 }
@@ -123,6 +233,12 @@ pub enum Event {
     Called(PersonId, bool),
     /// Somebody shows a session to the channel, or no longer.
     Posted(PersonId),
+    /// Somebody shows a screen, or no longer. With one's own number, it is
+    /// not taken: there are too many.
+    Screened(PersonId, bool),
+    /// What changed on the screen with this number of the person one looks
+    /// at ([`Session::see`]). Say [`Session::seen`] for each.
+    Tiles(PersonId, u32, Vec<Tile>),
     /// A document is another file of the shared folder now: it was renamed.
     Renamed(DocId),
     /// A terminal is shared ([`Session::terminal`]), changed, or is no
@@ -212,7 +328,6 @@ pub struct Session {
     next_ask: u32,
     /// The terminal that is shared.
     terminal: Option<TerminalInfo>,
-    #[cfg(not(target_arch = "wasm32"))]
     folder: Option<crate::project::Folder>,
     next_doc: DocId,
     cursor: (Option<DocId>, Vec<Sel>),
@@ -264,8 +379,12 @@ impl Session {
         let channel = setup.channel.is_some();
         let hub_key = setup.guard.as_ref().map(Guard::key);
         let hub = Hub::start(setup, out, voice.ear(), wake.clone())?;
-        #[cfg(not(target_arch = "wasm32"))]
         voice.through_hub(hub.line());
+        // (a channel that moved here)
+        if let Some(screen) = voice.screen() {
+            hub.control(Control::Message(ToHub::Screen(Some(screen))));
+        }
+        voice.ear().cue(Cue::Again);
         let internet = Arc::new(Mutex::new(Internet::Off));
         #[cfg(not(target_arch = "wasm32"))]
         let opening = options.internet.then(|| {
@@ -314,7 +433,6 @@ impl Session {
             located: BTreeMap::new(),
             next_ask: 0,
             terminal: None,
-            #[cfg(not(target_arch = "wasm32"))]
             folder: None,
             next_doc: 1,
             cursor: (None, Vec::new()),
@@ -378,7 +496,6 @@ impl Session {
             located: BTreeMap::new(),
             next_ask: 0,
             terminal: None,
-            #[cfg(not(target_arch = "wasm32"))]
             folder: None,
             next_doc: 1,
             cursor: (None, Vec::new()),
@@ -675,7 +792,6 @@ impl Session {
 
     /// Shares the names of the files in `root`; the files themselves are
     /// handed out when somebody asks ([`Event::Asked`]).
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn share_folder(&mut self, root: &std::path::Path) -> std::io::Result<()> {
         if let Side::Host { hub, .. } = &self.side {
             self.folder = Some(crate::project::Folder::share(
@@ -688,7 +804,6 @@ impl Session {
     }
 
     /// Stops that. The files of it that are open stay shared.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn unshare_folder(&mut self) {
         if let (Side::Host { hub, .. }, Some(_)) = (&self.side, self.folder.take()) {
             hub.control(Control::Project(None));
@@ -696,7 +811,6 @@ impl Session {
     }
 
     /// The folder that is shared from here.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn folder(&self) -> Option<&crate::project::Folder> {
         self.folder.as_ref()
     }
@@ -704,7 +818,6 @@ impl Session {
     /// Searches the shared folder for somebody; the answers go to them as
     /// they come. `open` has the text of files that are being edited, by
     /// their paths in the folder.
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn search(
         &mut self,
         person: PersonId,
@@ -722,7 +835,6 @@ impl Session {
         }
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     pub fn stop_search(&mut self, person: PersonId) {
         if let Some(f) = &mut self.folder {
             f.stop_search(person);
@@ -788,7 +900,18 @@ impl Session {
         self.call
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
+    /// Looks at the screen that somebody shows, or at none.
+    pub fn see(&self, who: Option<PersonId>) {
+        self.send(ToHub::See(who));
+    }
+
+    /// One more [`Event::Tiles`] is on the screen here: only then do more
+    /// follow.
+    pub fn seen(&self) {
+        self.send(ToHub::Seen);
+    }
+
+    /// The way for voices and screens.
     pub fn voice(&self) -> VoiceLine {
         self.voice.clone()
     }
@@ -884,12 +1007,8 @@ impl Session {
         if let (Side::Host { hub, .. }, Some(why)) = (&self.side, why) {
             hub.control(Control::End(why));
         }
-        #[cfg(not(target_arch = "wasm32"))]
         self.voice.hang_up();
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            self.folder = None;
-        }
+        self.folder = None;
         self.project = None;
         self.terminal = None;
         match std::mem::replace(&mut self.side, Side::Over) {
@@ -980,9 +1099,10 @@ impl Session {
 
     /// Takes in what arrived.
     pub fn poll(&mut self) -> Vec<Event> {
-        #[cfg(not(target_arch = "wasm32"))]
         if let Some(f) = &mut self.folder {
             f.watched(!self.people.is_empty());
+            #[cfg(target_arch = "wasm32")]
+            f.poll();
         }
         let mut events = Vec::new();
         loop {
@@ -1042,8 +1162,7 @@ impl Session {
                 docs: self.docs.iter().map(|(id, d)| (*id, d.seen())).collect(),
             }),
         });
-        #[cfg(not(target_arch = "wasm32"))]
-        self.voice.through_link(tx.clone());
+        self.voice.through_link(&tx);
         *out = Some(tx);
     }
 
@@ -1060,7 +1179,6 @@ impl Session {
             return;
         };
         *out = None;
-        #[cfg(not(target_arch = "wasm32"))]
         self.voice.hang_up();
         if token.is_none() || self.channel {
             return self.end(CLOSED.into(), events);
@@ -1140,6 +1258,10 @@ impl Session {
                 if self.call.is_some() {
                     self.send(ToHub::Call(self.call));
                 }
+                if let Some(screen) = self.voice.screen() {
+                    self.send(ToHub::Screen(Some(screen)));
+                }
+                self.voice.ear().cue(Cue::Again);
                 events.push(Event::Connected);
             }
             ToPeer::Opened(d) => match (d.base, self.docs.get_mut(&d.id)) {
@@ -1249,6 +1371,9 @@ impl Session {
                     if p.call.is_some() {
                         events.push(Event::Called(id, false));
                     }
+                    if p.screen.is_some() {
+                        events.push(Event::Screened(id, false));
+                    }
                     events.push(Event::Left(p.info.name));
                 }
             }
@@ -1273,7 +1398,19 @@ impl Session {
                 }
             }
             // these go past here (VoiceLine)
-            ToPeer::Voice(..) => {}
+            ToPeer::Voice(..) | ToPeer::Wanted(_) | ToPeer::Took => {}
+            ToPeer::Screen(id, screen) => {
+                let screen = screen.filter(ScreenInfo::is_sane);
+                if id == self.me {
+                    events.push(Event::Screened(id, screen.is_some()));
+                } else if let Some(p) = self.people.get_mut(&id) {
+                    if p.screen.is_some() != screen.is_some() {
+                        events.push(Event::Screened(id, screen.is_some()));
+                    }
+                    p.screen = screen;
+                }
+            }
+            ToPeer::Tiles(id, screen, tiles) => events.push(Event::Tiles(id, screen, tiles)),
             ToPeer::Posted(id, posting) => {
                 if let Some(p) = self.people.get_mut(&id) {
                     p.posting = posting;
@@ -1316,14 +1453,25 @@ mod native {
     pub type Out = mpsc::Sender<ToHub>;
     type Hears = Box<dyn Fn(PersonId, Vec<u8>) + Send>;
 
+    type Cues = Box<dyn Fn(Cue) + Send>;
+
     /// Where the voices of the others go, on any thread.
     #[derive(Clone, Default)]
-    pub struct Ear(Arc<Mutex<Option<Hears>>>);
+    pub struct Ear {
+        voices: Arc<Mutex<Option<Hears>>>,
+        cues: Arc<Mutex<Option<Cues>>>,
+    }
 
     impl Ear {
         pub(crate) fn hear(&self, from: PersonId, piece: Vec<u8>) {
-            if let Some(hears) = self.0.lock().unwrap().as_ref() {
+            if let Some(hears) = self.voices.lock().unwrap().as_ref() {
                 hears(from, piece);
+            }
+        }
+
+        pub(crate) fn cue(&self, cue: Cue) {
+            if let Some(tell) = self.cues.lock().unwrap().as_ref() {
+                tell(cue);
             }
         }
     }
@@ -1339,26 +1487,53 @@ mod native {
     pub struct VoiceLine {
         out: Arc<Mutex<Option<Way>>>,
         ear: Ear,
+        screen: Arc<Mutex<Option<ScreenInfo>>>,
     }
 
     impl VoiceLine {
-        /// Sends a piece of one's own voice to those in the call.
-        pub fn say(&self, piece: Vec<u8>) {
+        fn send(&self, m: ToHub) {
             match self.out.lock().unwrap().as_ref() {
-                Some(Way::Hub(hub)) => hub.control(Control::Message(ToHub::Voice(piece))),
+                Some(Way::Hub(hub)) => hub.control(Control::Message(m)),
                 Some(Way::Link(out)) => {
-                    let _ = out.send(ToHub::Voice(piece));
+                    let _ = out.send(m);
                 }
                 None => {}
             }
         }
 
-        /// Hands what the others say to `hears`, or to nobody.
-        pub fn listen(&self, hears: Option<Hears>) {
-            *self.ear.0.lock().unwrap() = hears;
+        /// Sends a piece of one's own voice to those in the call.
+        pub fn say(&self, piece: Vec<u8>) {
+            self.send(ToHub::Voice(piece));
         }
 
-        pub(super) fn ear(&self) -> Ear {
+        /// Shows a screen of this size, or none any more.
+        pub fn set_screen(&self, screen: Option<ScreenInfo>) {
+            let old = std::mem::replace(&mut *self.screen.lock().unwrap(), screen);
+            if old != screen {
+                self.send(ToHub::Screen(screen));
+            }
+        }
+
+        pub(super) fn screen(&self) -> Option<ScreenInfo> {
+            *self.screen.lock().unwrap()
+        }
+
+        /// Sends what changed on it.
+        pub fn show(&self, screen: u32, tiles: Vec<Tile>) {
+            self.send(ToHub::Tiles(screen, tiles));
+        }
+
+        /// Hands what the one who shows a screen has to know to `tell`.
+        pub fn cues(&self, tell: Option<Cues>) {
+            *self.ear.cues.lock().unwrap() = tell;
+        }
+
+        /// Hands what the others say to `hears`, or to nobody.
+        pub fn listen(&self, hears: Option<Hears>) {
+            *self.ear.voices.lock().unwrap() = hears;
+        }
+
+        pub(crate) fn ear(&self) -> Ear {
             self.ear.clone()
         }
 
@@ -1366,8 +1541,8 @@ mod native {
             *self.out.lock().unwrap() = Some(Way::Hub(hub));
         }
 
-        pub(super) fn through_link(&self, out: Out) {
-            *self.out.lock().unwrap() = Some(Way::Link(out));
+        pub(super) fn through_link(&self, out: &Out) {
+            *self.out.lock().unwrap() = Some(Way::Link(out.clone()));
         }
 
         pub(super) fn hang_up(&self) {
@@ -1417,13 +1592,14 @@ mod native {
                                     if let Some(go) = go.lock().unwrap().take() {
                                         let _ = go.recv();
                                     }
-                                    if let Some(ToPeer::Voice(from, piece)) = m {
-                                        return ear.hear(from, piece);
-                                    }
-                                    let _ = events.send(match m {
-                                        Some(m) => Net::Message(m),
-                                        None => Net::Down,
-                                    });
+                                    let Some(m) = m.map(|m| past(&ear, m)) else {
+                                        let _ = events.send(Net::Down);
+                                        return woken();
+                                    };
+                                    let Some(m) = m else {
+                                        return;
+                                    };
+                                    let _ = events.send(Net::Message(m));
                                     woken();
                                 },
                             );

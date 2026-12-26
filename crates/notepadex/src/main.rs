@@ -56,6 +56,7 @@ mod damaged;
 mod data_view;
 mod database;
 mod debugger;
+mod deceptive;
 mod devcontainer;
 mod diagram;
 mod dialog;

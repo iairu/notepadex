@@ -44,6 +44,7 @@ file shared with Zed works as is.
 | `ensure_final_newline_on_save` | End the file with a line break when saving |
 | `use_autoclose` | `false` stops inserting closing brackets and quotes |
 | `syntax_errors` | `false` stops underlining incorrect syntax, `true` does it even when Preferences > Highlighting has it off |
+| `deceptive_characters` | `false` stops marking invisible, reversed and look-alike characters, `true` does it even when Preferences > Highlighting has it off |
 | `gutter.line_numbers` | `false` hides the line number margin |
 | `formatter`, `format_on_save`, `prettier` | Formatting, see Edit > Format |
 | `buffer_font_features` | OpenType features of the editor's font, such as `{ "calt": false, "zero": true, "cv05": 2 }` (global file only) |
@@ -78,7 +79,7 @@ The list is a valid `settings.json`, so parts of it can be copied over.
 
 | Section | Where else it is set |
 | --- | --- |
-| `general`, `toolbar`, `tab_bar`, `title_bar`, `editing`, `dark_mode`, `margins`, `new_document`, `default_directory`, `recent_files`, `language_menu`, `indentation`, `highlighting`, `print`, `searching`, `backup`, `auto_completion`, `instances`, `date_time`, `delimiter`, `performance`, `links`, `search_engine`, `mcp_server`, `integrations`, `keymap`, `fonts`, `background_image`, `misc` | The pages of Preferences |
+| `general`, `toolbar`, `tab_bar`, `title_bar`, `editing`, `dark_mode`, `margins`, `new_document`, `default_directory`, `recent_files`, `language_menu`, `indentation`, `highlighting`, `print`, `searching`, `backup`, `auto_completion`, `instances`, `date_time`, `delimiter`, `performance`, `links`, `search_engine`, `mcp_server`, `integrations`, `keymap`, `fonts`, `background_image`, `terminal_background_image`, `misc` | The pages of Preferences |
 | `view`, `search_results` | The View menu and the Search results window's menu |
 | `spell_check`, `grammar_check`, `agent`, `ai_completion`, `dictation`, `daily_notes`, `to_do`, `quick_note`, `web_clipper`, `collaboration`, `hex_editor`, `log_viewer`, `automatic_saving`, `lock` | Their windows |
 

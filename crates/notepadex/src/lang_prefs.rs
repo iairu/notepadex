@@ -80,6 +80,7 @@ pub fn defaults(title: &str, d: &mut DialogState) {
             d.set_checked("IDC_CHECK_ENABLTAGATTRHILITE", true);
             d.set_checked(RAINBOW_BRACKETS, true);
             d.set_checked(crate::syntax_errors::SETTING, true);
+            d.set_checked(crate::deceptive::SETTING, true);
         }
         "Auto-Completion" => d.set_checked(LANGUAGE_PAIRS, true),
         "Delimiter" => {

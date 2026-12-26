@@ -1,7 +1,7 @@
 //! Whole sessions over real connections on this computer.
 
-use nex_collab::wire::{Answer, Ask, DocInfo, Query};
-use nex_collab::{Event, Invite, Options, Relay, Session, State, Through};
+use nex_collab::wire::{Answer, Ask, DocInfo, Query, ScreenInfo, Tile};
+use nex_collab::{Cue, Event, Invite, Options, Relay, Session, State, Through};
 use nex_core::Document;
 use std::io::{Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
@@ -747,4 +747,128 @@ fn a_session_that_is_not_there() {
         "no relay is there",
         |s| matches!(&s[0].session.state, State::Ended(w) if w.contains("cannot be used")),
     );
+}
+
+/// The squares that somebody was sent, as they are now.
+fn squares(side: &Side, whose: u16, screen: u32) -> std::collections::BTreeMap<u16, Vec<u8>> {
+    let mut all = std::collections::BTreeMap::new();
+    for e in &side.events {
+        if let Event::Tiles(w, s, tiles) = e {
+            if (*w, *s) == (whose, screen) {
+                all.extend(tiles.iter().map(|t| (t.at, t.data.clone())));
+            }
+        }
+    }
+    all
+}
+
+fn tile(at: u16, byte: u8, len: usize) -> Tile {
+    let data = vec![byte; len];
+    Tile { at, data }
+}
+
+#[test]
+fn a_screen_reaches_those_who_look() {
+    let mut a = host("x", true);
+    let i = invite(&a);
+    let (mut b, mut c) = (guest(i.clone(), "Bob"), guest(i, "Cid"));
+    until(&mut [&mut a, &mut b, &mut c], "all in", |s| {
+        s.iter().all(|s| s.session.people.len() == 2)
+    });
+    let bob = b.session.me;
+    let cues = Arc::new(Mutex::new(Vec::new()));
+    let told = cues.clone();
+    let line = b.session.voice();
+    line.cues(Some(Box::new(move |c| told.lock().unwrap().push(c))));
+    let info = ScreenInfo {
+        id: 7,
+        width: 1000,
+        height: 500,
+    };
+    line.set_screen(Some(info));
+    let shown = |s: &Side| s.session.people[&bob].screen == Some(info);
+    until(&mut [&mut a, &mut b, &mut c], "it is told", |s| {
+        shown(s[0]) && shown(s[2])
+    });
+    assert_eq!(b.session.people[&8].screen, None);
+    // nobody looks yet, but the hub has it from now on
+    line.show(7, vec![tile(0, 1, 100), tile(31, 1, 100), tile(32, 1, 100)]);
+    until(&mut [&mut a, &mut b, &mut c], "it took them", |_| {
+        cues.lock().unwrap().contains(&Cue::Took)
+    });
+    assert_eq!(cues.lock().unwrap()[0], Cue::Wanted(false));
+
+    c.session.see(Some(bob));
+    until(&mut [&mut a, &mut b, &mut c], "the first look", |s| {
+        // (32 squares, so there is no 33rd)
+        squares(s[2], bob, 7).keys().eq([0, 31].iter())
+    });
+    assert_eq!(cues.lock().unwrap().last(), Some(&Cue::Wanted(true)));
+
+    // Cid shows nothing of it for a while: what changes meanwhile is
+    // skipped, and does not pile up
+    for n in 2..200u8 {
+        line.show(7, vec![tile(3, n, 40_000)]);
+    }
+    until(&mut [&mut a, &mut b, &mut c], "all taken", |_| {
+        let cues = cues.lock().unwrap();
+        cues.iter().filter(|c| **c == Cue::Took).count() == 199
+    });
+    let some = |s: &Side| {
+        let tiles = s.events.iter().filter(|e| matches!(e, Event::Tiles(..)));
+        tiles.count()
+    };
+    assert!(some(&c) < 10, "{}", some(&c));
+    for _ in 0..some(&c) {
+        c.session.seen();
+    }
+    until(&mut [&mut a, &mut b, &mut c], "the last one", |s| {
+        squares(s[2], bob, 7)[&3][0] == 199
+    });
+    assert!(!a.events.iter().any(|e| matches!(e, Event::Tiles(..))));
+
+    // too large, too many
+    line.show(7, vec![tile(4, 1, 1 << 20)]);
+    line.show(6, vec![tile(5, 1, 10)]);
+    // the one who shares looks, too
+    a.session.see(Some(bob));
+    until(&mut [&mut a, &mut b, &mut c], "the host sees", |s| {
+        squares(s[0], bob, 7).keys().eq([0, 3, 31].iter())
+    });
+    line.set_screen(None);
+    until(&mut [&mut a, &mut b, &mut c], "it is over", |s| {
+        s[0].session.people[&bob].screen.is_none() && s[2].session.people[&bob].screen.is_none()
+    });
+    let over = Event::Screened(bob, false);
+    assert!(a.events.contains(&over) && c.events.contains(&over));
+}
+
+#[test]
+fn a_screen_is_there_after_a_lost_connection() {
+    let mut a = host("x", true);
+    let mut through = invite(&a);
+    let wire = Wire::to(a.session.port().unwrap());
+    through.addresses[0].1 = wire.port;
+    let mut b = guest(through, "Bob");
+    until(&mut [&mut a, &mut b], "in", |s| {
+        s.iter().all(|s| s.session.people.len() == 1)
+    });
+    let info = ScreenInfo {
+        id: 1,
+        width: 300,
+        height: 300,
+    };
+    let bob = b.session.me;
+    b.session.voice().set_screen(Some(info));
+    until(&mut [&mut a, &mut b], "shown", |s| {
+        s[0].session.people[&bob].screen.is_some()
+    });
+    wire.cut();
+    until(&mut [&mut a, &mut b], "gone", |s| {
+        s[0].session.people[&bob].screen.is_none()
+    });
+    wire.mend();
+    until(&mut [&mut a, &mut b], "back", |s| {
+        s[0].session.people[&bob].screen == Some(info)
+    });
 }
