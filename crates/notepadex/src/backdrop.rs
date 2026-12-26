@@ -273,7 +273,7 @@ fn step(
         };
     }
     if b.seen.lost() && matches!(b.state, State::Ready(_)) {
-        b.state = read_later(path, ctx);
+        b.state = read_later(path, ctx, of);
     }
     match &b.state {
         State::Typed(at) => {
