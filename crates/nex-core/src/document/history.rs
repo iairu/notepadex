@@ -103,11 +103,36 @@ impl Step {
     }
 }
 
+/// The undo steps of a buffer, made on another thread: thousands of edits
+/// (typing at a hundred carets) take longer to take back than a frame.
+struct Coming {
+    /// The newest of them.
+    top: TransactionId,
+    #[cfg(not(target_arch = "wasm32"))]
+    steps: std::thread::JoinHandle<Vec<Step>>,
+}
+
+/// Takes back every step of `buffer`, which tells what each did to the text.
+/// The newest first.
+fn take_back(buffer: &mut text::Buffer, sels: &mut HashMap<TransactionId, StepSel>) -> Vec<Step> {
+    let edits = buffer.subscribe();
+    let mut undone = Vec::new();
+    while let Some((id, _)) = buffer.undo() {
+        let patch = edits.consume().into_inner().into_iter();
+        let sel = sels.remove(&id);
+        undone.push(Step::new(id, sel, patch, buffer.as_rope()));
+    }
+    undone
+}
+
 /// See the module.
 #[derive(Default)]
 pub(super) struct Settled {
-    /// The newest last; the next one to redo last.
+    /// The newest last; the next one to redo last. More may be
+    /// [`coming`](Self::coming).
     undo: VecDeque<Step>,
+    /// The steps after those of `undo`.
+    coming: Option<Coming>,
     redo: VecDeque<Step>,
     /// What both cost together.
     bytes: usize,
@@ -130,7 +155,26 @@ pub(super) struct Settled {
 
 impl Settled {
     pub(super) fn can_undo(&self) -> bool {
-        !self.undo.is_empty()
+        !self.undo.is_empty() || self.coming.is_some()
+    }
+
+    /// Waits for the steps made on another thread, if there are some.
+    fn receive(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(c) = self.coming.take() {
+            match c.steps.join() {
+                Ok(steps) => {
+                    self.bytes += steps.iter().map(Step::cost).sum::<usize>();
+                    self.undo.extend(steps.into_iter().rev());
+                    self.trim();
+                }
+                // without them those before are of another text
+                Err(_) => {
+                    self.forget_all();
+                    self.bottom = Some(c.top);
+                }
+            }
+        }
     }
 
     pub(super) fn can_redo(&self) -> bool {
@@ -139,7 +183,8 @@ impl Settled {
 
     /// The step that led to the text the buffer began with.
     pub(super) fn top(&self) -> Option<TransactionId> {
-        self.undo.back().map(|s| s.id).or(self.bottom)
+        let coming = self.coming.as_ref().map(|c| c.top);
+        coming.or(self.undo.back().map(|s| s.id)).or(self.bottom)
     }
 
     /// An edit went into the buffer.
@@ -157,6 +202,7 @@ impl Settled {
     /// Forgets every step; the text stays the state it is.
     pub(super) fn forget_all(&mut self) {
         self.bottom = self.top();
+        self.coming = None;
         self.undo = VecDeque::new();
         self.redo = VecDeque::new();
         self.bytes = 0;
@@ -332,26 +378,32 @@ impl Document {
     /// `redo`: what was undone can still be done again.
     fn settle_and(&mut self, redo: bool) {
         debug_assert_eq!(self.open_groups, 0);
+        self.settled.receive();
         let now = self.buffer.snapshot().clone();
-
-        // Taking back every step tells what each did to the text.
-        let edits = self.buffer.subscribe();
+        let clock = self.buffer.lamport_clock;
+        let mut sels = std::mem::take(&mut self.steps);
+        let top = self.buffer.peek_undo_stack().map(|e| e.transaction_id());
+        let waiting = self.buffer.peek_redo_stack().map(|e| e.transaction_id());
         let mut undone = Vec::new();
         let mut redone = Vec::new();
-        let waiting = self.buffer.peek_redo_stack().map(|e| e.transaction_id());
-        while let Some((id, _)) = self.buffer.undo() {
-            let patch = edits.consume().into_inner().into_iter();
-            let sel = self.steps.remove(&id);
-            undone.push(Step::new(id, sel, patch, self.buffer.as_rope()));
+        let buffer = Cell::new(new_buffer(now.as_rope().clone(), self.cr_breaks));
+        let mut old = std::mem::replace(&mut self.buffer, buffer);
+        #[cfg(not(target_arch = "wasm32"))]
+        let behind = !redo || waiting.is_none();
+        #[cfg(target_arch = "wasm32")]
+        let behind = false;
+        if !behind {
+            undone = take_back(&mut old, &mut sels);
         }
         if redo && waiting.is_some() {
+            let edits = old.subscribe();
             let mut found = false;
-            while let Some((id, _)) = self.buffer.redo() {
+            while let Some((id, _)) = old.redo() {
                 let patch = edits.consume().into_inner().into_iter();
                 found |= waiting == Some(id);
                 if found {
-                    let sel = self.steps.remove(&id);
-                    redone.push(Step::new(id, sel, patch, self.buffer.as_rope()));
+                    let sel = sels.remove(&id);
+                    redone.push(Step::new(id, sel, patch, old.as_rope()));
                 }
             }
         }
@@ -363,11 +415,13 @@ impl Document {
         self.settled.undo.extend(undone.into_iter().rev());
         self.settled.redo.extend(redone.into_iter().rev());
         self.settled.trim();
-        self.steps = HashMap::new();
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(top) = top.filter(|_| behind) {
+            let steps = std::thread::spawn(move || take_back(&mut old, &mut sels));
+            self.settled.coming = Some(Coming { top, steps });
+        }
         self.mergeable = None;
 
-        let clock = self.buffer.lamport_clock;
-        self.buffer = Cell::new(new_buffer(now.as_rope().clone(), self.cr_breaks));
         self.born = self.buffer.version();
         // so that the numbers of steps are never used twice
         self.buffer.lamport_clock = clock;
@@ -413,6 +467,7 @@ impl Document {
         } else {
             self.settle_if_heavy(false);
         }
+        self.settled.receive();
         let from = if redo {
             &mut self.settled.redo
         } else {

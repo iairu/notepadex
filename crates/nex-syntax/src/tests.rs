@@ -400,6 +400,34 @@ fn a_long_injection_is_not_waited_for() {
     assert_eq!(spans, fresh.highlights(&mut reg, shown, &|_| true));
 }
 
+/// The paragraphs of a long note are injections: more than a few are not
+/// waited for either, and all of them get their colours.
+#[test]
+fn many_injections_are_not_waited_for() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("markdown").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config.clone());
+    let part = "Some *text* with `code`, and **more** of it.\n\n";
+    let text = part.repeat(crate::syntax::SHORT / part.len() + 1);
+    doc.set_text(text.clone());
+    let shown = 0..20_000;
+    let (first, whole) = doc.highlights_soon(&mut reg, shown.clone(), &|_| true);
+    // those at the start are there at once
+    assert!(!whole && !first.is_empty());
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let spans = loop {
+        let (spans, whole) = doc.highlights_soon(&mut reg, shown.clone(), &|_| true);
+        if whole {
+            break spans;
+        }
+        assert!(std::time::Instant::now() < until, "they never came");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    };
+    let mut fresh = DocSyntax::new(&mut reg, config);
+    fresh.set_text(text);
+    assert_eq!(spans, fresh.highlights(&mut reg, shown, &|_| true));
+}
+
 /// What is injected keeps its colours when the text before it is edited.
 #[test]
 fn injected_text_moves_along() {
