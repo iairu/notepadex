@@ -15,11 +15,6 @@ windows-sys = { version = "0.101", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 
-# The library that the test has other programs load.
-[[example]]
-name = "foreign_hook"
-crate-type = ["cdylib"]
-
 # The tests start this file again as the processes they look at.
 [[test]]
 name = "foreign"

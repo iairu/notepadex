@@ -29,9 +29,14 @@ mod probe {
     fn state() -> String {
         format!("image {:#x} ext {:#x} dyn {:#x} sig {:#x}", get(ProcessImageLoadPolicy), get(ProcessExtensionPointDisablePolicy), get(ProcessDynamicCodePolicy), get(ProcessSignaturePolicy))
     }
-    fn dll() -> PathBuf {
-        let exe = std::env::current_exe().unwrap();
-        std::env::var_os("FOREIGN_DLL").map(PathBuf::from).or_else(|| exe.ancestors().map(|a| a.join("examples/foreign_hook.dll")).find(|p| p.is_file())).expect("the library")
+    fn dll() -> PathBuf { std::env::var_os("FOREIGN_DLL").unwrap().into() }
+    fn compile() {
+        let dir = std::env::temp_dir().join("nex foreign lib");
+        std::fs::create_dir_all(&dir).unwrap();
+        let (src, dll) = (dir.join("hook.rs"), dir.join("foreign_hook.dll"));
+        std::fs::write(&src, include_str!("hook.rs.txt")).unwrap();
+        println!("rustc: {}", run(Command::new("rustc").args(["--edition", "2024", "--crate-type", "cdylib", "-o"]).arg(&dll).arg(&src)));
+        std::env::set_var("FOREIGN_DLL", dll);
     }
     fn load(p: &Path, flags: u32) -> HMODULE {
         unsafe { LoadLibraryExW(wide(p).as_ptr(), std::ptr::null_mut(), flags) }
@@ -160,7 +165,7 @@ mod probe {
     }
 
     fn all() {
-        std::env::set_var("FOREIGN_DLL", dll());
+        compile();
         let dir = std::env::temp_dir().join("nex foreign");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
