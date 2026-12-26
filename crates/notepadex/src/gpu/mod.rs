@@ -126,6 +126,8 @@ pub fn panel(st: &mut State, ui: &mut Ui) {
     if cfg!(windows) {
         ui.add_space(6.0);
         ui.horizontal_wrapped(|ui| {
+            // each button nearer to its own name than to the next one
+            ui.spacing_mut().item_spacing.x = 16.0;
             ui.label("Letters are drawn by");
             for (mode, name) in LETTERS {
                 // (the other modes draw letters as DirectWrite does)
