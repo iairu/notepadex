@@ -250,3 +250,49 @@ fn opens_from_preferences() {
         assert!(ui.dialogs().contains(&crate::toolbar::TITLE.to_string()));
     });
 }
+
+/// The colour behind a button's icon: just inside its corner.
+fn behind(ui: &Ui, name: &str) -> egui::Color32 {
+    let r = on_bar(ui, name).rect;
+    let p = ui.picture();
+    let at = (r.top() as usize + 3) * p.size[0] + r.left() as usize + 3;
+    let [red, green, blue, _] = p.px[at];
+    egui::Color32::from_rgb(red, green, blue)
+}
+
+#[test]
+fn dark_themes_keep_buttons_dark_behind_their_icons() {
+    isolated(
+        "toolbar::dark_themes_keep_buttons_dark_behind_their_icons",
+        || {
+            let mut ui = Ui::sized(true, &[], SIZE);
+            ui.app().settings.word_wrap = true;
+            ui.app().settings.indent_guides = false;
+            let mut themes = vec![None];
+            themes
+                .extend(["Frappé", "Macchiato", "Mocha"].map(|n| Some(format!("Catppuccin {n}"))));
+            for name in themes {
+                ui.app()
+                    .extensions
+                    .store
+                    .set_theme(name.as_deref())
+                    .unwrap();
+                ui.settle();
+                let t = ui.app().theme;
+                assert!(t.is_dark());
+                let shot = name.as_deref().unwrap_or("Black").replace(' ', "-");
+
+                // the switched on Word wrap, and Open under the pointer
+                let at = on_bar(&ui, "Open").rect.center();
+                ui.hover(at);
+                ui.settle();
+                ui.shot(&format!("toolbar-dark-{shot}"));
+                let (on, hot) = (behind(&ui, "Word wrap"), behind(&ui, "Open"));
+                assert_eq!(on, t.tool_fill(false), "{shot}");
+                assert_eq!(hot, t.tool_fill(true), "{shot}");
+                // still told from a button that is off
+                assert_eq!(behind(&ui, "Show Indent Guide"), t.bg, "{shot}");
+            }
+        },
+    );
+}
