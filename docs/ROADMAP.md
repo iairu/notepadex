@@ -17,6 +17,7 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-collab` | Real-time collaboration: shared documents (CRDT), the hub, encrypted connections, channels | none: beyond Notepad++ |
 | `nex-xlsx` | Excel workbooks: reads the sheets, and writes changed cells while the rest of the file stays | none: beyond Notepad++ |
 | `nex-voice` | Voice calls: Opus, echo cancelling, microphone and loudspeakers | none: beyond Notepad++ |
+| `nex-screen` | Screen sharing: pictures of the screen, and small messages of what changed on it | none: beyond Notepad++ |
 | `nex-relay` | The relay for people who cannot connect directly: a small server of its own, not part of the app | none: beyond Notepad++ |
 | `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
 | `nex-foreign` | Keeps code of other programs out of NotepadEX on Windows: where libraries are loaded from, and the hooks of other programs | none: beyond Notepad++ |
@@ -186,10 +187,10 @@ Principles:
   other dark tones and black in light mode. The "Customized" tone has its colour pickers.
 - File > Collaborate: several people edit the same documents at once, with everybody's
   carets and selections, connected directly with an invitation, or through a relay
-  (`nex-relay`), which the web app joins with and shares documents through, too. A whole project
+  (`nex-relay`), which the web app joins with and shares documents and folders through, too. A whole project
   folder can be shared: the others browse, open, search and save its files in the Shared Project
   panel, and create, rename and delete them. The one who shares can show a terminal and let the
-  others type in it. Voice calls,
+  others type in it. Everybody can show a screen. Voice calls, in the web app too,
   and channels where the same people meet again and keep notes, need no server either. See
   [COLLABORATION.md](COLLABORATION.md).
 - Dropbox sync of the open documents (`Settings > Dropbox Sync...`): what is open is in
