@@ -471,6 +471,19 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.settings.typewriter).into(),
         set: |a, v| a.settings.typewriter = is_true(v),
     },
+    // NPP Plug-Ins > Pixel Cats (crate::pixel_cats)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pixelCats",
+        get: |a| a.settings.cats.look.number().to_string(),
+        set: |a, v| a.settings.cats.look = crate::pixel_cats::Look::read(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pixelCatsRun",
+        get: |a| yes_no(a.settings.cats.run).into(),
+        set: |a, v| a.settings.cats.run = is_true(v),
+    },
     // View > Graph View (crate::notes_graph)
     Setting {
         gui_config: "NotepadEXView",

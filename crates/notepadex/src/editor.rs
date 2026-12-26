@@ -239,6 +239,8 @@ pub struct ViewState {
     pub compare: Option<crate::compare::SideView>,
     /// The minimap and the marks along the scroll bar (crate::minimap).
     pub map: crate::minimap::MapState,
+    /// The Pixel Cats, while they are shown here.
+    pub cats: Option<Box<crate::pixel_cats::State>>,
 }
 
 /// Where the text is in the editor, in points from the top left corner of
@@ -1081,6 +1083,8 @@ pub struct EditorSettings {
     pub sticky_scroll: bool,
     /// Preferences > Background Image: the picture behind the text.
     pub backdrop: Option<crate::backdrop::Shown>,
+    /// NPP Plug-Ins > Pixel Cats.
+    pub cats: crate::pixel_cats::Options,
     /// View > Minimap and Scroll Bar Marks (crate::minimap).
     pub minimap: bool,
     pub scroll_marks: bool,
@@ -2459,15 +2463,19 @@ fn show_editor(
     let side_w = map_w + strip_w;
     // Background Image: beside the margins and the scroll bars
     let bars = ui.spacing().scroll.allocated_width();
-    let backdrop = s.backdrop.and_then(|b| {
-        let area = Rect::from_min_max(
-            outer.min + vec2(gutter_w, 0.0),
-            outer.max - vec2(side_w + bars, bars),
-        );
-        b.within(area, ui.pixels_per_point())
-    });
+    let behind = Rect::from_min_max(
+        outer.min + vec2(gutter_w, 0.0),
+        outer.max - vec2(side_w + bars, bars),
+    );
+    let backdrop = s
+        .backdrop
+        .and_then(|b| b.within(behind, ui.pixels_per_point()));
     if let Some(b) = &backdrop {
         b.paint(ui.painter(), outer);
+    }
+    let cats = crate::pixel_cats::stage(&mut view.cats, ui.ctx(), s.cats.look, behind);
+    if let Some(c) = &cats {
+        c.paint(ui.painter(), outer);
     }
     // Word wrap: as many columns as fit beside the margins and the
     // vertical scroll bar.
@@ -4008,6 +4016,9 @@ fn show_editor(
                             // the picture goes on over it
                             if let Some(b) = backdrop.as_ref().filter(|_| bg.is_opaque()) {
                                 b.paint(&painter, band);
+                            }
+                            if let Some(c) = cats.as_ref().filter(|_| bg.is_opaque()) {
+                                c.paint(&painter, band);
                             }
                         }
                         LineIndicator::Frame(_) => {
@@ -5988,6 +5999,13 @@ fn show_editor(
             });
         }
 
+        // ---- Pixel Cats, where all of the above left room ----------------
+        if let (Some(stage), Some(state)) = (cats, view.cats.as_deref_mut()) {
+            let may_run = s.cats.run && !crate::motion::system_off(ui.ctx());
+            let picture = backdrop.as_ref().map(|b| b.texture());
+            crate::pixel_cats::show(state, stage, &painter, may_run, first_shape, picture);
+        }
+
         // ---- the minimap and the marks along the scroll bar --------------
         if side_w > 0.0 {
             let marks = crate::minimap::marks(doc, view);
@@ -6851,6 +6869,7 @@ mod tests {
             markdown_tables: false,
             sticky_scroll: false,
             backdrop: None,
+            cats: Default::default(),
             minimap: false,
             scroll_marks: false,
             typewriter: false,

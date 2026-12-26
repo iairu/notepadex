@@ -51,7 +51,7 @@ pub fn jumps() -> bool {
 /// Visual effects > Animation effects. Looked up at most once a second, by
 /// the frames there are anyway, so it holds for the first key after a
 /// change.
-fn system_off(ctx: &Context) -> bool {
+pub fn system_off(ctx: &Context) -> bool {
     let now = ctx.input(|i| i.time);
     let id = egui::Id::unique("animation effects of the system");
     let due = ctx.data_mut(|d| {
