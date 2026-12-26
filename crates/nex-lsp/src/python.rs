@@ -223,6 +223,14 @@ pub fn venvs_in(dir: &Path) -> Vec<PathBuf> {
     found
 }
 
+/// Those of [`venvs_in`] that can be used. One that is still being made has
+/// its `pyvenv.cfg` before its interpreter.
+pub fn whole_venvs_in(dir: &Path) -> Vec<PathBuf> {
+    let mut found = venvs_in(dir);
+    found.retain(|p| venv_at(p, Kind::Venv).is_some());
+    found
+}
+
 /// The environment at `path`, which the user picked: the folder of one, or
 /// an interpreter, in an environment or not.
 pub fn at(path: &Path) -> Option<PythonEnv> {
