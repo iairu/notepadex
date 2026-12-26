@@ -83,9 +83,10 @@ pub fn parse_key(text: &str) -> Result<(Key, Modifiers), String> {
 }
 
 /// A command's name without what tells nothing apart: case, "...", the
-/// way menu levels are written.
+/// way menu levels are written, and the old name of the Plugins menu.
 fn plain(name: &str) -> String {
-    name.replace(" > ", ": ")
+    let name = name.replace(" > ", ": ");
+    crate::native_lang::current_label(&name)
         .replace(['…', '&'], "")
         .replace("...", "")
         .trim()
@@ -505,6 +506,17 @@ fn document(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn commands_by_the_old_name_of_the_plugins_menu() {
+        let new = plain("Plugins: MIME Tools: Base64 Encode");
+        for name in [
+            "NPP Plug-Ins > MIME Tools > Base64 Encode",
+            "npp plug-ins: MIME Tools: Base64 Encode...",
+        ] {
+            assert_eq!(plain(name), new);
+        }
+    }
 
     #[test]
     fn keys_by_name() {

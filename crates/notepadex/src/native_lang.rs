@@ -674,24 +674,50 @@ pub fn startup(chosen: &str, code: Option<&str>) {
 pub const NATIVE_LANG_XML: &str = "nativeLang.xml";
 
 /// What NotepadEX calls a menu or an entry of Notepad++'s menus in English,
-/// so that Notepad++ plugins and Zed extensions are not mistaken for each
-/// other: `Plugins` is `NPP Plug-Ins`, and `Import plugin(s)...`, which
-/// takes the folder of a Zed extension, says so.
+/// so that plugins and Zed extensions are not mistaken for each other:
+/// `Import plugin(s)...`, which takes the folder of a Zed extension, says so.
 pub fn english_name(text: &str) -> &str {
     match text {
-        "&Plugins" => "NPP Plug-Ins",
         "Import plugin(s)..." => "Import Zed Extension(s)...",
         _ => text,
     }
 }
 
-/// The same in a translation, whose word for plugins stays: "Wtyczki (NPP)".
-fn tagged(translated: &str, text: &str) -> String {
-    let tag = match text {
-        "&Plugins" => "NPP",
-        "Import plugin(s)..." => "Zed",
-        _ => return translated.to_string(),
-    };
+/// The same in a translation, whose word for plugins stays.
+fn renamed(translated: &str, text: &str) -> String {
+    match text {
+        "Import plugin(s)..." => tagged(translated, text, "Zed"),
+        _ => translated.to_string(),
+    }
+}
+
+/// What the Plugins menu used to be called: toolbars, the palette's history
+/// and Lua scripts may still name its commands so.
+const OLD_PLUGINS_MENU: &str = "NPP Plug-Ins: ";
+
+/// The name in the command palette of a command that was kept by its name,
+/// in any case, as scripts may write it.
+pub fn current_label(label: &str) -> Cow<'_, str> {
+    match label.split_at_checked(OLD_PLUGINS_MENU.len()) {
+        Some((menu, rest)) if menu.eq_ignore_ascii_case(OLD_PLUGINS_MENU) => {
+            Cow::Owned(format!("Plugins: {rest}"))
+        }
+        _ => Cow::Borrowed(label),
+    }
+}
+
+/// The heading over the plugin DLLs of Notepad++ in the Plugins menu, apart
+/// from NotepadEX's own plugins: "Wtyczki (Notepad++)" in a translation.
+#[cfg(any(windows, test))]
+pub fn npp_plugins_heading() -> String {
+    match popup("&Plugins") {
+        Cow::Owned(t) => tagged(&t, "&Plugins", "Notepad++"),
+        Cow::Borrowed(_) => "Notepad++ Plugins".into(),
+    }
+}
+
+/// `translated`, which stands for `text`, with `tag` after it.
+fn tagged(translated: &str, text: &str, tag: &str) -> String {
     // the access key of Chinese, Japanese and Korean: "プラグイン(&P)"
     let translated = match translated.find("(&") {
         Some(at) if translated[at..].chars().nth(3) == Some(')') => {
@@ -716,7 +742,7 @@ pub fn popup(text: &str) -> Cow<'_, str> {
         .get(&normalize(text))
         .and_then(|id| lang.menus.get(id))
     {
-        Some(t) => Cow::Owned(tagged(t, text)),
+        Some(t) => Cow::Owned(renamed(t, text)),
         None => Cow::Borrowed(english_name(text)),
     }
 }
@@ -724,7 +750,7 @@ pub fn popup(text: &str) -> Cow<'_, str> {
 /// A menu command.
 pub fn command(id: i32, text: &str) -> Cow<'_, str> {
     match current().and_then(|l| l.commands.get(&id).cloned()) {
-        Some(t) => Cow::Owned(tagged(&t, text)),
+        Some(t) => Cow::Owned(renamed(&t, text)),
         None => Cow::Borrowed(english_name(text)),
     }
 }
@@ -1719,23 +1745,42 @@ mod tests {
     fn plugins_and_extensions_are_told_apart() {
         use crate::resources::cmd::IDM_SETTING_IMPORTPLUGIN as IMPORT;
         set(None);
-        assert_eq!(popup("&Plugins"), "NPP Plug-Ins");
+        assert_eq!(popup("&Plugins"), "&Plugins");
+        assert_eq!(npp_plugins_heading(), "Notepad++ Plugins");
         assert_eq!(
             command(IMPORT, "Import plugin(s)..."),
             "Import Zed Extension(s)..."
         );
-        for (file, plugins) in [
-            ("polish.xml", "Wtyczki (NPP)"),
-            ("slovak.xml", "Doplnky (NPP)"),
-            ("japanese.xml", "プラグイン (NPP)"),
+        for (file, plugins, npp) in [
+            ("polish.xml", "Wtyczki", "Wtyczki (Notepad++)"),
+            ("slovak.xml", "Doplnky", "Doplnky (Notepad++)"),
+            ("japanese.xml", "プラグイン", "プラグイン (Notepad++)"),
             // no translation of the menu
-            ("urdu.xml", "NPP Plug-Ins"),
+            ("urdu.xml", "Plugins", "Notepad++ Plugins"),
         ] {
             set(Some(file));
-            assert_eq!(popup("&Plugins"), plugins, "{file}");
+            let menu = nex_rc::strip_mnemonic(&popup("&Plugins"));
+            assert!(
+                menu.starts_with(plugins) && !menu.contains("NPP"),
+                "{file}: {menu}"
+            );
+            assert_eq!(npp_plugins_heading(), npp, "{file}");
             assert!(command(IMPORT, "Import plugin(s)...").contains("Zed"));
         }
         set(None);
+    }
+
+    #[test]
+    fn labels_with_the_old_name_of_the_plugins_menu() {
+        let new = "Plugins: Compare: Set as First";
+        assert_eq!(current_label("NPP Plug-Ins: Compare: Set as First"), new);
+        assert_eq!(current_label("npp plug-ins: Compare: Set as First"), new);
+        assert_eq!(current_label(new), new);
+        assert_eq!(current_label("プラグイン"), "プラグイン");
+        assert_eq!(
+            current_label("File: NPP Plug-Ins: "),
+            "File: NPP Plug-Ins: "
+        );
     }
 
     #[test]

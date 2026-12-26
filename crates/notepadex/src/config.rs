@@ -471,7 +471,7 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.settings.typewriter).into(),
         set: |a, v| a.settings.typewriter = is_true(v),
     },
-    // NPP Plug-Ins > Pixel Cats (crate::pixel_cats)
+    // Plugins > Pixel Cats (crate::pixel_cats)
     Setting {
         gui_config: "NotepadEXView",
         attribute: "pixelCats",

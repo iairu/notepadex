@@ -1281,14 +1281,14 @@ const VIEW: &[ViewRow] = &[
         "pixel_cats",
         "NotepadEXView/pixelCats",
         Choice(crate::pixel_cats::LOOKS),
-        "NPP Plug-Ins > Pixel Cats",
+        "Plugins > Pixel Cats",
     ),
     (
         "view",
         "pixel_cats_run",
         "NotepadEXView/pixelCatsRun",
         Bool,
-        "NPP Plug-Ins > Pixel Cats > Let Them Run",
+        "Plugins > Pixel Cats > Let Them Run",
     ),
     (
         "view",

@@ -98,7 +98,7 @@ pub fn title(id: i32) -> Option<&'static str> {
 }
 
 /// Command palette entries, under the names of the menu:
-/// "NPP Plug-Ins: DSpellCheck: Next Misspelling". HEX-Editor has its own
+/// "Plugins: DSpellCheck: Next Misspelling". HEX-Editor has its own
 /// ([`crate::hex_view::palette_entries`]).
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
     let menus = MENUS.iter().filter(|(m, _)| *m != crate::hex_view::TITLE);
@@ -106,7 +106,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
         entries
             .iter()
             .filter(|(id, _)| *id != 0)
-            .map(move |(id, title)| (format!("NPP Plug-Ins: {menu}: {title}"), *id))
+            .map(move |(id, title)| (format!("Plugins: {menu}: {title}"), *id))
     })
 }
 

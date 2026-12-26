@@ -10,7 +10,7 @@
 //! * [`runtime`]: a running plugin;
 //! * [`host`]: what a plugin may ask for, and the permissions;
 //! * [`panel`]: draws the plugins' panels and decorations;
-//! * [`manager`]: NPP Plug-Ins > NotepadEX Plugins.
+//! * [`manager`]: Plugins > NotepadEX Plugins.
 
 mod host;
 mod manager;
@@ -31,7 +31,7 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 use store::Entry;
 
-/// NPP Plug-Ins > NotepadEX Plugins...
+/// Plugins > NotepadEX Plugins...
 pub const CMD_MANAGER: i32 = 990_000;
 /// The commands of the plugins, by a hash of their names.
 const CMD_FIRST: i32 = 990_100;
@@ -572,7 +572,7 @@ pub fn mapper_commands(app: &App) -> Vec<(i32, String, String)> {
 pub fn palette_entries(app: &App) -> Vec<(String, i32)> {
     let mut out = Vec::new();
     for p in app.nexplugins.list.iter().filter(|p| p.active()) {
-        let path = format!("NPP Plug-Ins: {}", p.manifest.name);
+        let path = format!("Plugins: {}", p.manifest.name);
         for (def, c) in p.manifest.commands.iter().zip(&p.commands) {
             out.push((format!("{path}: {}", def.title), c.cmd));
         }
