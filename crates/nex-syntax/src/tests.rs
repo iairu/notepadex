@@ -987,3 +987,99 @@ fn a_tree_weighs_many_times_its_text() {
     assert!((40..160).contains(&markdown), "{markdown}");
     assert!(weight("json", format!("\"{}\"", "a".repeat(10_000))) < 5);
 }
+
+/// The highlights of parts of what is nested very deep (each operator is a
+/// level), or of a crowd of children of one error, are right, and what is
+/// looked at for them is near them.
+#[test]
+fn a_part_of_something_huge_is_highlighted_alone() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("rust").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config);
+    let sum = format!(
+        "fn a() {{ let s = 1{}; }}\nfn b() {{}}\n",
+        " + 1".repeat(5_000)
+    );
+    let nested = format!("fn a() {{ {}1{} }}\n", "(".repeat(2_000), ")".repeat(2_000));
+    let item = "fn a() { b(1); }\n".repeat(3_000);
+    let crowd = format!("{item}fn c() {{ let x = (1 {{\n{item}");
+    for (text, crowded) in [(sum, false), (nested, false), (crowd, true)] {
+        doc.set_text(text.clone());
+        let root = doc.tree().unwrap().root_node();
+        assert!(!crowded || (root.is_error() && root.child_count() > 2_000));
+        // as many levels of a node as there are around a part at most
+        for at in (0..text.len()).step_by(text.len() / 7) {
+            let range = at..(at + 60).min(text.len());
+            for (node, part) in crate::syntax::pieces_of(root, range.clone()) {
+                assert!(range.start <= part.start && part.end <= range.end);
+                let mut cursor = node.walk();
+                let mut levels = 0;
+                while cursor.goto_first_child_for_byte(part.start).is_some() {
+                    levels += 1;
+                }
+                assert!(levels < 700, "{levels} levels at {at}");
+                assert!(!node.is_error() || node.child_count() < 2_000);
+            }
+        }
+        for at in (0..text.len()).step_by(text.len() / 7) {
+            let range = at..(at + 60).min(text.len());
+            let spans = doc.highlights(&mut reg, range.clone(), &|_| true);
+            for (i, c) in text[range.clone()].char_indices() {
+                let i = at + i;
+                let key = spans.iter().find(|s| s.start <= i && i < s.end);
+                let name = key.map(|s| reg.key(s.key).unwrap().1.to_string());
+                let expected = match c {
+                    '1' => "number",
+                    '+' => "operator",
+                    '(' | ')' | '{' | '}' => "punctuation.bracket",
+                    _ => continue,
+                };
+                assert_eq!(name.as_deref(), Some(expected), "{c} at {i}");
+            }
+        }
+    }
+}
+
+#[test]
+fn edits_made_during_a_parse_do_not_hold_up_a_deep_tree() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("rust").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config.clone());
+    let head = "fn a() { let s = ";
+    doc.begin(format!("{head}1{}; }}\n", " + 1".repeat(60_000)));
+    // each edit changes every level of the tree that is being made
+    let point = |at: usize| tree_sitter::Point::new(0, at);
+    let edits = 300;
+    for i in 0..edits {
+        let at = head.len() + i;
+        let edit = InputEdit {
+            start_byte: at,
+            old_end_byte: at,
+            new_end_byte: at + 1,
+            start_position: point(at),
+            old_end_position: point(at),
+            new_end_position: point(at + 1),
+        };
+        assert!(doc.edit(&edit, "2"));
+    }
+    assert!(doc.pending());
+    let mut longest = std::time::Duration::ZERO;
+    let mut polls = 0;
+    while doc.pending() {
+        let begun = std::time::Instant::now();
+        doc.poll();
+        longest = longest.max(begun.elapsed());
+        polls += 1;
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    eprintln!("the longest of {polls} took {longest:?}");
+    // all of them together take seconds
+    assert!(longest.as_millis() < 500, "{longest:?}");
+    let mut anew = DocSyntax::new(&mut reg, config);
+    anew.set_text(doc.text().to_string());
+    let sexp = |d: &DocSyntax| {
+        let root = d.tree().unwrap().root_node();
+        (root.byte_range(), root.descendant_count(), root.has_error())
+    };
+    assert_eq!(sexp(&doc), sexp(&anew));
+}

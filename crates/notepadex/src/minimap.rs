@@ -63,6 +63,10 @@ const LEFT: f32 = 5.0;
 const MAX_COLS: usize = 4000;
 /// Lines whose colours are kept at most.
 const MAX_CACHED: usize = 20_000;
+/// When more stretches of lines than this are missing, those this near are
+/// highlighted together, with the lines between them.
+const STRETCHES: usize = 4;
+const NEAR: usize = 100;
 /// Larger documents are not searched for marks as they change.
 const MAX_SEARCH: usize = 4 << 20;
 
@@ -218,6 +222,8 @@ pub struct Cache {
     moved: bool,
     /// The grammars that had loaded when the lines were made.
     loaded: usize,
+    /// See [`late`](Self::late).
+    late: u64,
     /// The editor drew since the Document Map did. The panel is drawn
     /// before the editor, so right after a command changed the text it
     /// shows the colours of the text before for that frame.
@@ -230,6 +236,16 @@ impl Cache {
     pub fn loaded(&mut self, grammars: usize) {
         if std::mem::replace(&mut self.loaded, grammars) != grammars {
             self.lines.clear();
+        }
+    }
+
+    /// Makes the lines without colours again when `late` is another number:
+    /// some have come that were too slow to wait for
+    /// ([`Syntax::late`](crate::syntax::Syntax::late)).
+    pub fn late(&mut self, late: u64) {
+        if std::mem::replace(&mut self.late, late) != late {
+            self.lines
+                .retain(|_, segs| segs.is_empty() || segs.iter().any(|s| s.color.is_some()));
         }
     }
 
@@ -298,11 +314,15 @@ impl Cache {
             .filter(|l| !self.lines.contains_key(l))
             .collect();
         missing.dedup();
-        // neighbours are highlighted together
-        for run in missing.chunk_by(|a, b| a + 1 == *b) {
+        // neighbours are highlighted together, and when there are many
+        // stretches also those near each other: each call goes through the
+        // levels of the syntax tree above it
+        let stretches = missing.chunk_by(|a, b| a + 1 == *b).count();
+        let near = if stretches > STRETCHES { NEAR } else { 1 };
+        for run in missing.chunk_by(|a, b| b - a <= near) {
             let (first, last) = (run[0], run[run.len() - 1] + 1);
             let colored = highlight(doc, first, last, &|_| 0..MAX_COLS);
-            for line in first..last {
+            for &line in run {
                 let runs = colored.get(line - first).map_or(&[][..], |r| &r[..]);
                 let segs = segments(&crate::long_line::head(doc, line), runs, tab);
                 self.lines.insert(line, segs);
@@ -892,6 +912,43 @@ mod tests {
         assert_eq!(cache.lines.len(), 4);
         cache.refresh(&d, 4, (1, 2), &[vec![run(0, 1, Color32::BLUE)]]);
         assert_eq!(cache.lines.len(), 1);
+    }
+
+    #[test]
+    fn late_colours_are_asked_for() {
+        let doc = doc("fn a\nb\n\n");
+        let mut cache = Cache::default();
+        let red = run(0, 2, Color32::RED);
+        let runs = [vec![red], vec![], vec![]];
+        cache.refresh(&doc, 4, (0, 3), &runs);
+        cache.late(0);
+        assert_eq!(cache.lines.len(), 3);
+        cache.late(1);
+        // the one with words and no colours is made again
+        let mut kept: Vec<usize> = cache.lines.keys().copied().collect();
+        kept.sort_unstable();
+        assert_eq!(kept, [0, 2]);
+    }
+
+    #[test]
+    fn scattered_lines_are_highlighted_together() {
+        let doc = doc(&"word\n".repeat(600));
+        let lay = Layout::new(&doc, None, 4);
+        let mut cache = Cache::default();
+        let mut asked = Vec::new();
+        let mut ask = |doc: &Document, first: usize, last: usize, _: &crate::syntax::Shown| {
+            asked.push((first, last));
+            vec![Vec::new(); last.min(doc.len_lines()) - first]
+        };
+        cache.fill(&doc, 4, &lay, 0..600, &mut ask);
+        cache.lines.retain(|l, _| l % 7 != 3 && *l != 500);
+        cache.fill(&doc, 4, &lay, 0..200, &mut ask);
+        cache.lines.remove(&3);
+        cache.lines.remove(&400);
+        cache.fill(&doc, 4, &lay, 0..600, &mut ask);
+        assert_eq!(asked[..2], [(0, 600), (3, 200)]);
+        assert_eq!(asked[2], (3, 4));
+        assert_eq!(cache.lines.len(), 600);
     }
 
     #[test]

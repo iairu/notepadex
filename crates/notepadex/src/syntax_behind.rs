@@ -4,11 +4,12 @@
 //!
 //! Only a part of the document that was not shown lately (it was scrolled
 //! or jumped to) is highlighted at once, or it would flash up without
-//! colours.
+//! colours. Where that takes too long (the grammar can make nothing of a
+//! long text) it does, and gets them when they are done.
 
 use crate::syntax_window::Window;
 use nex_core::{Document, TextState};
-use nex_syntax::{DocSyntax, Highlights, Registry, Span};
+use nex_syntax::{DocSyntax, Highlights, Missing, Registry, Span};
 use std::ops::Range;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
@@ -56,9 +57,22 @@ pub struct Painted {
     making: Option<Making>,
     /// How often some came from the background.
     arrived: u64,
+    /// They took too long to wait for with this tree ([`DocSyntax::trees`]),
+    /// and none of a later one were quick.
+    slow: Option<u64>,
+    /// Some were missing in what [`spans`](Self::spans) gave.
+    lacking: bool,
+    /// How often some came after that.
+    late: u64,
 }
 
 impl Painted {
+    /// A number that changes when highlights have come after some that
+    /// [`spans`](Self::spans) did not give, as they took too long.
+    pub fn late(&self) -> u64 {
+        self.late
+    }
+
     /// A number that changes when better highlights than those
     /// [`spans`](Self::spans) gave last have come.
     pub fn arrived(&mut self) -> u64 {
@@ -109,20 +123,25 @@ impl Painted {
             .iter()
             .position(|p| covers(p) && ready(p))
             .or_else(|| self.parts.iter().position(covers));
-        let index = found.unwrap_or_else(|| {
-            let spans = now(syntax, registry, window, range.clone(), keep);
-            self.add(Part {
-                range: range.clone(),
-                spans,
-                at: doc.text_state(),
-                of,
-                around: false,
-            });
-            0
-        });
+        let mut index = found;
+        if index.is_none() && self.slow.is_none() {
+            match now(syntax, registry, window, range.clone(), keep) {
+                Some(spans) => {
+                    self.add(Part {
+                        range: range.clone(),
+                        spans,
+                        at: doc.text_state(),
+                        of,
+                        around: false,
+                    });
+                    index = Some(0);
+                }
+                None => self.slow = Some(syntax.trees()),
+            }
+        }
         // without a tree there is nothing better to come
         let can = self.making.is_none() && syntax.tree().is_some();
-        if !ready(&self.parts[index]) && can {
+        if !index.is_some_and(|i| ready(&self.parts[i])) && can {
             let around = range.len().max(AROUND);
             let (first, end) = window.map_or((0, doc.len_bytes()), |w| (w.start, w.end));
             let from = range.start.saturating_sub(around).max(first);
@@ -136,7 +155,18 @@ impl Painted {
                 came: None,
             });
         }
-        let part = &self.parts[index];
+        // without one of all of it, the one that has most of it will do
+        let part = index.map(|i| &self.parts[i]).or_else(|| {
+            self.lacking = true;
+            let shared = |p: &&Part| {
+                let end = p.range.end.min(range.end);
+                end.saturating_sub(p.range.start.max(range.start))
+            };
+            self.parts.iter().max_by_key(shared)
+        });
+        let Some(part) = part else {
+            return Vec::new();
+        };
         let first = part.spans.partition_point(|s| s.end <= range.start);
         part.spans[first..]
             .iter()
@@ -169,20 +199,34 @@ impl Painted {
         let mut made = m.came.take().expect("just seen");
         let current = doc.is_state(&m.at);
         syntax.took(&mut made, current);
-        let spans = match (made.partial, current) {
-            // a language injected for the first time is loaded here
-            (true, true) => now(syntax, registry, window, m.range.clone(), keep),
+        // the same tree can be quick in one place and slow in the next
+        if made.quick && self.slow != Some(syntax.trees()) {
+            self.slow = None;
+        }
+        // a language injected for the first time is loaded here
+        let missing = syntax.load_missing(registry, &made);
+        if missing != Missing::Nothing && !current {
             // the colours before are nearer to it
-            (true, false) => return,
+            return;
+        }
+        let spans = match missing {
+            Missing::Here if self.slow.is_none() => {
+                let spans = now(syntax, registry, window, m.range.clone(), keep);
+                self.slow = spans.is_none().then(|| syntax.trees());
+                spans.unwrap_or_else(|| outside(m.window.as_ref(), made.spans))
+            }
             // (the window may have moved along with the text since)
             _ => outside(m.window.as_ref(), made.spans),
         };
+        if std::mem::take(&mut self.lacking) {
+            self.late += 1;
+        }
         self.add(Part {
             range: m.range,
             spans,
             at: m.at,
             of: m.of,
-            around: true,
+            around: missing != Missing::Again,
         });
     }
 
@@ -223,17 +267,19 @@ fn outside(window: Option<&Window>, mut spans: Vec<Span>) -> Vec<Span> {
     spans
 }
 
+/// The highlights of `range`; `None` when they take too long.
 fn now(
     syntax: &mut DocSyntax,
     registry: &mut Registry,
     window: Option<&Window>,
     range: Range<usize>,
     keep: &dyn Fn() -> Vec<bool>,
-) -> Vec<Span> {
+) -> Option<Vec<Span>> {
     let keep = keep();
     let keep = |k: u32| keep.get(k as usize).copied().unwrap_or(true);
     let range = inside(window, &range);
-    outside(window, syntax.highlights_soon(registry, range, &keep).0)
+    let spans = syntax.highlights_in_time(registry, range, &keep)?;
+    Some(outside(window, spans))
 }
 
 /// Whether what `edit` put in goes on with the word before it.
@@ -391,6 +437,53 @@ mod tests {
         assert_eq!(moved(&(10..20), &[(15..30, 15..15)]), 10..15);
         assert_eq!(moved(&(10..20), &[(0..30, 0..0)]), 0..0);
         assert_eq!(moved(&(10..20), &[(25..26, 25..25)]), 10..20);
+    }
+
+    /// Highlights that take too long are not waited for: the part that is
+    /// there is given until all of it is.
+    #[test]
+    fn slow_colours_come_late() {
+        let mut registry = Registry::new();
+        let config = registry.builtin("rust").unwrap();
+        let mut syntax = DocSyntax::new(&mut registry, config);
+        let text = "fn item(a: u32) -> u32 { g(a, 1) }\n".repeat(2_000);
+        let doc = Document::from_bytes(text.as_bytes());
+        syntax.set_text(text);
+        let tree = syntax.trees();
+        let mut painted = Painted::default();
+        let mut ask = |painted: &mut Painted, range: Range<usize>| {
+            painted.spans(
+                &mut syntax,
+                &mut registry,
+                &doc,
+                None,
+                range,
+                (0, 0),
+                &Vec::new,
+            )
+        };
+        let all = ask(&mut painted, 0..3_000);
+        assert!(!all.is_empty());
+        assert_eq!(painted.late(), 0);
+        // nothing of it is there
+        painted.making = None;
+        painted.slow = Some(tree);
+        assert_eq!(ask(&mut painted, 30_000..31_000), []);
+        painted.making = None;
+        // the first half is
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        let some = ask(&mut painted, 0..6_000);
+        assert_eq!(some, all);
+        while painted.late() == 0 {
+            assert!(std::time::Instant::now() < end, "they never came");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            ask(&mut painted, 0..6_000);
+        }
+        let more = ask(&mut painted, 0..6_000);
+        assert!(more.len() > all.len() && more[..all.len() - 1] == all[..all.len() - 1]);
+        assert_eq!(painted.late(), 1);
+        // however quick these were
+        assert_eq!(painted.slow, Some(tree));
     }
 
     /// Of many edits only those at a part are looked at.
