@@ -216,6 +216,25 @@ fn new_header(password: &str, log_n: u8) -> Result<(Vec<u8>, [u8; 16]), Error> {
 
 /// Decrypts an age file encrypted with a password.
 pub fn decrypt(file: &[u8], password: &str) -> Result<Vec<u8>, Error> {
+    decrypt_with(file, password, &mut None)
+}
+
+/// The same for many files. Those of one [`Sealer`] take no longer than a
+/// single one, as the password is worked on only once.
+pub fn decrypt_all(files: &[Vec<u8>], password: &str) -> Result<Vec<Vec<u8>>, Error> {
+    let mut opened = None;
+    let files = files.iter();
+    files
+        .map(|f| decrypt_with(f, password, &mut opened))
+        .collect()
+}
+
+/// `opened`: the header of the file before and its key.
+fn decrypt_with(
+    file: &[u8],
+    password: &str,
+    opened: &mut Option<(Vec<u8>, Vec<u8>)>,
+) -> Result<Vec<u8>, Error> {
     let dearmored;
     let file = match armored_body(file) {
         Some(body) => {
@@ -226,7 +245,14 @@ pub fn decrypt(file: &[u8], password: &str) -> Result<Vec<u8>, Error> {
         }
         None => file,
     };
-    let (pos, file_key) = open_header(file, password)?;
+    let (pos, file_key) = match opened {
+        Some((header, key)) if file.starts_with(header) => (header.len(), key.clone()),
+        _ => {
+            let (pos, key) = open_header(file, password)?;
+            *opened = Some((file[..pos].to_vec(), key.clone()));
+            (pos, key)
+        }
+    };
 
     // the payload
     let payload = &file[pos..];
@@ -598,6 +624,14 @@ mod tests {
             assert_eq!(decrypt(file, "p").unwrap(), text.as_bytes());
             assert_eq!(decrypt(file, "q"), Err(Error::WrongPassword));
         }
+        let all = [
+            &files[..],
+            &[encrypt_with(b"other", "p", false, N).unwrap()],
+        ]
+        .concat();
+        let plain = decrypt_all(&all, "p").unwrap();
+        assert_eq!(plain, [&b"one"[..], b"one", b"two", b"other"]);
+        assert_eq!(decrypt_all(&all, "q"), Err(Error::WrongPassword));
         // the payloads have different keys
         let raw = |f: &[u8]| STANDARD.decode(armored_body(f).unwrap()).unwrap();
         let (a, b) = (raw(&files[0]), raw(&files[1]));

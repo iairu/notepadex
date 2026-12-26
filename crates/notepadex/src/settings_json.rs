@@ -380,7 +380,7 @@ impl Kind {
         }
     }
 
-    fn check(&self, v: &Value) -> Result<(), String> {
+    pub fn check(&self, v: &Value) -> Result<(), String> {
         let ok = match self {
             Kind::Bool => v.is_boolean(),
             Kind::Number(a, b) => v.as_i64().is_some_and(|n| (*a..=*b).contains(&n)),
@@ -395,7 +395,7 @@ impl Kind {
     }
 
     /// The word `v` is, as the window writes it.
-    fn word(&self, v: &Value) -> Option<&'static str> {
+    pub fn word(&self, v: &Value) -> Option<&'static str> {
         let (Kind::Words(words), Some(v)) = (self, v.as_str()) else {
             return None;
         };
@@ -690,6 +690,15 @@ pub fn root() -> Rc<Value> {
 /// Sets values in NotepadEX's own `settings.json`: only them, whatever else
 /// is in it. It is made when it is not there.
 pub fn write(changes: &[(Vec<&str>, Value)]) -> Result<(), String> {
+    let changes: Vec<_> = changes
+        .iter()
+        .map(|(at, value)| (at.clone(), Some(value.clone())))
+        .collect();
+    change(&changes)
+}
+
+/// As [`write`]; `None` takes a setting out of the file.
+pub fn change(changes: &[(Vec<&str>, Option<Value>)]) -> Result<(), String> {
     let path = global_file();
     let said = |e: String| format!("{}: {e}", path.display());
     let mut text = match std::fs::read_to_string(&path) {
@@ -700,7 +709,11 @@ pub fn write(changes: &[(Vec<&str>, Value)]) -> Result<(), String> {
     // a file with a mistake in it is the user's to mend
     parse_global(&text).map_err(said)?;
     for (at, value) in changes {
-        text = edit::set(&text, at, value).map_err(said)?;
+        text = match value {
+            Some(value) => edit::set(&text, at, value),
+            None => edit::remove(&text, at),
+        }
+        .map_err(said)?;
     }
     parse_global(&text).map_err(said)?;
     if let Some(d) = path.parent() {

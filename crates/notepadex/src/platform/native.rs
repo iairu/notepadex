@@ -1,8 +1,9 @@
 //! The desktop side: native dialogs and the file system.
 
 use crate::app::App;
+use nex_core::{HistoryPart, PartKey};
 use nex_session::instance::Listener;
-use nex_session::store::Store;
+use nex_session::store::{Steps, Store};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -298,8 +299,8 @@ impl Launch {
 pub struct SessionHost {
     store: Option<Store>,
     claim: Option<nex_session::store::Claim>,
-    /// The files of the texts that are stored.
-    texts: Arc<Mutex<TextFiles>>,
+    /// The files of what is stored.
+    files: Arc<Mutex<Files>>,
     listener: Option<Listener>,
     /// The session is being written on a thread of its own.
     writing: Option<std::thread::JoinHandle<Written>>,
@@ -312,8 +313,14 @@ pub struct SessionHost {
 /// password (0 without one).
 pub type TextKey = (u64, u64, u64);
 
-/// The text file of each stored text.
-type TextFiles = HashMap<TextKey, String>;
+/// The files of a stored session.
+#[derive(Default)]
+struct Files {
+    /// Of each text.
+    texts: HashMap<TextKey, String>,
+    /// Of each part of the undo steps, with the id of its password.
+    history: HashMap<(PartKey, u64), String>,
+}
 
 /// A text to be stored, and what encrypts it when its document has a password.
 pub struct UnwrittenText {
@@ -324,22 +331,37 @@ pub struct UnwrittenText {
     pub encryption: Option<nex_core::Encryption>,
 }
 
+/// The undo steps of a document that are to be stored, and what encrypts
+/// them when it has a password.
+pub struct UnwrittenHistory {
+    /// The index of its tab.
+    pub tab: usize,
+    pub parts: Vec<HistoryPart>,
+    pub encryption: Option<nex_core::Encryption>,
+}
+
 /// A session to be stored, whose texts are not put together yet.
 pub struct Unwritten {
     pub session: nex_session::Session,
     pub texts: Vec<UnwrittenText>,
+    pub histories: Vec<UnwrittenHistory>,
 }
 
 impl Unwritten {
-    /// Stores the session: only the texts that `files` does not have are
-    /// put together and written.
-    fn store(self, store: &Store, files: &Mutex<TextFiles>) -> bool {
-        let Unwritten { mut session, texts } = self;
+    /// Stores the session: only the texts and undo steps that `files` does
+    /// not have are put together and written.
+    fn store(self, store: &Store, files: &Mutex<Files>) -> bool {
+        let Unwritten {
+            mut session,
+            texts,
+            histories,
+        } = self;
         // left whole by a write that failed badly
         let mut files = files.lock().unwrap_or_else(|e| e.into_inner());
         let mut keys = Vec::new();
         for t in texts {
-            let held = files.get(&t.key).filter(|f| store.holds(&session.id, f));
+            let held = files.texts.get(&t.key);
+            let held = held.filter(|f| store.holds(&session.id, f));
             let tab = &mut session.tabs[t.tab];
             tab.text_file = held.cloned();
             tab.text = match (held, &t.encryption) {
@@ -353,15 +375,62 @@ impl Unwritten {
             };
             keys.push((t.tab, t.key));
         }
+        let mut history = HashMap::new();
+        let mut new = Vec::new();
+        for h in histories {
+            // (without them the session is stored all the same)
+            let tab = h.tab;
+            if let Some(all) = store_history(store, &session.id, h, &files.history, &mut new) {
+                session.tabs[tab].history = all.iter().map(|(_, file)| file.clone()).collect();
+                history.extend(all);
+            }
+        }
         let Ok(stored) = store.save(&session) else {
+            // a full disk: they give their room back
+            for file in new {
+                store.remove_history(&session.id, &file);
+            }
             return false;
         };
-        *files = keys
+        files.history = history;
+        files.texts = keys
             .into_iter()
             .filter_map(|(i, key)| Some((key, stored[i].clone()?)))
             .collect();
         true
     }
+}
+
+/// Stores the undo steps of a document, and gives the file of each part.
+/// `held`: the files there are, `new`: those that were written. None when
+/// they cannot be stored, which must not keep the text from being stored.
+fn store_history(
+    store: &Store,
+    id: &str,
+    history: UnwrittenHistory,
+    held: &HashMap<(PartKey, u64), String>,
+    new: &mut Vec<String>,
+) -> Option<Vec<((PartKey, u64), String)>> {
+    let password = history.encryption;
+    let mut all = Vec::with_capacity(history.parts.len());
+    for part in history.parts {
+        let key = (part.key.clone(), password.as_ref().map_or(0, |e| e.id()));
+        let file = match held.get(&key).filter(|f| store.holds_history(id, f)) {
+            Some(file) => file.clone(),
+            None => {
+                let steps = part.into_bytes()?;
+                let steps = match &password {
+                    Some(e) => Steps::Sealed(e.seal(&steps).ok()?.into_bytes()),
+                    None => Steps::Readable(steps),
+                };
+                let file = store.write_history(id, &steps).ok()??;
+                new.push(file.clone());
+                file
+            }
+        };
+        all.push((key, file));
+    }
+    Some(all)
 }
 
 /// How a write of the session went.
@@ -372,9 +441,21 @@ pub struct Written {
 }
 
 impl SessionHost {
-    /// The next write stores every text again.
+    /// The next write stores every text again, and all undo steps.
     pub fn forget_texts(&mut self) {
-        self.texts.lock().unwrap_or_else(|e| e.into_inner()).clear();
+        *self.files.lock().unwrap_or_else(|e| e.into_inner()) = Files::default();
+    }
+
+    /// Whether a part of the undo steps is stored, encrypted with the
+    /// password of this id. False while the session is being written.
+    pub fn holds_history(&self, part: &PartKey, password: u64) -> bool {
+        let files = self.files.try_lock();
+        files.is_ok_and(|files| files.history.contains_key(&(part.clone(), password)))
+    }
+
+    /// Where the sessions are.
+    pub fn store(&self) -> Option<Store> {
+        self.store.clone()
     }
 
     /// Lets go of the session, for the window that takes its place.
@@ -399,7 +480,7 @@ impl SessionHost {
     pub fn save(&self, unwritten: Unwritten) -> bool {
         match (&self.store, &self.claim) {
             (Some(store), Some(claim)) if claim.id == unwritten.session.id => {
-                unwritten.store(store, &self.texts)
+                unwritten.store(store, &self.files)
             }
             _ => false,
         }
@@ -415,7 +496,7 @@ impl SessionHost {
             (Some(store), Some(claim)) if claim.id == unwritten.session.id => store.clone(),
             _ => return false,
         };
-        let files = self.texts.clone();
+        let files = self.files.clone();
         let thread = std::thread::Builder::new().name("session".into());
         let begun = thread.spawn(move || {
             let begun = std::time::Instant::now();
@@ -643,6 +724,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         }
         ctx.request_repaint_after(std::time::Duration::from_secs(2));
     }
+    crate::undo_history::frame(app, ctx);
     crate::session::autosave(app, ctx);
 }
 

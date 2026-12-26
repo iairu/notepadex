@@ -522,6 +522,10 @@ impl App {
             crate::navigation::run(self, ctx, id);
             return;
         }
+        if crate::setup::handles(id) {
+            crate::setup::run(self, ctx, id);
+            return;
+        }
         if crate::keymap::handles(id) {
             crate::keymap::run(self, ctx, id);
             return;
