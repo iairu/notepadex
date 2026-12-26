@@ -327,18 +327,20 @@ fn zeds_model_completes_and_gets_no_secrets() {
             // completions alone
             ui.app().ai_complete.settings.predict = false;
             retype(&mut ui, "x = s", "x = su");
-            ui.key(Modifiers::NONE, Key::Escape);
             let end = Instant::now() + Duration::from_secs(20);
             let shown = |ui: &mut Ui| {
                 let t = ui.app().tab();
                 (t.view.ghost.as_ref()).is_some_and(|g| g.live(&t.doc, &t.view))
             };
+            let mut open_for = 0;
             while !shown(&mut ui) {
                 let v = &ui.app().tab().view;
                 let list = v.lsp.completion.is_some() || v.popups.list.is_some();
                 assert!(Instant::now() < end, "nothing offered; a list: {list}");
-                if list {
-                    // it may open after the Esc above, and goes first
+                open_for = if list { open_for + 1 } else { 0 };
+                if open_for > 20 {
+                    // it goes first, and the completion after it. (An Esc for
+                    // a list that is closing by itself would drop that)
                     ui.key(Modifiers::NONE, Key::Escape);
                 }
                 ui.frame();
