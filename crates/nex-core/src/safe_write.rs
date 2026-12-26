@@ -566,20 +566,23 @@ mod imp {
             .map_err(|e| (e, true))
     }
 
-    /// Bytes, and then others.
-    struct WithHead<'a>(&'a [u8], &'a dyn Content);
-
-    impl Content for WithHead<'_> {
-        fn len(&self) -> usize {
-            self.0.len() + self.1.len()
+    /// The head comes last, once the disk has the bytes: with a head, the
+    /// copy is taken for whole.
+    fn fill_copy(copy: &Path, head: &[u8], bytes: &dyn Content) -> io::Result<()> {
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
         }
-
-        fn write(&self, range: Range<usize>, to: &mut dyn Write) -> io::Result<()> {
-            let head = self.0.len();
-            to.write_all(&self.0[range.start.min(head)..range.end.min(head)])?;
-            let rest = range.start.saturating_sub(head)..range.end.saturating_sub(head);
-            self.1.write(rest, to)
-        }
+        let mut f = options.open(copy)?;
+        f.write_all(&vec![0; head.len()])?;
+        bytes.write(0..bytes.len(), &mut f)?;
+        f.sync_all()?;
+        f.seek(SeekFrom::Start(0))?;
+        f.write_all(head)?;
+        f.sync_all()
     }
 
     fn keep_copy(dir: &Path, path: &Path, bytes: &dyn Content) -> io::Result<PathBuf> {
@@ -591,7 +594,7 @@ mod imp {
         let copy = dir.join(format!("{}.save", unique()));
         let mut head = HEADER.to_vec();
         head.extend_from_slice(format!("{name}\n{}\n", bytes.len()).as_bytes());
-        let written = fill(&copy, &WithHead(&head, bytes), true);
+        let written = fill_copy(&copy, &head, bytes);
         if let Err(e) = written {
             let _ = std::fs::remove_file(&copy);
             return Err(e);

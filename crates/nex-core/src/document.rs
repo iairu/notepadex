@@ -39,7 +39,7 @@ pub struct FrozenText {
 impl FrozenText {
     /// The same as [`Document::text`] gave at that moment.
     pub fn into_text(self) -> String {
-        external(self.rope.to_string(), self.cr_breaks)
+        external(whole(&self.rope), self.cr_breaks)
     }
 
     /// The line of char `pos`, as [`Document::line_of`] gave at that moment.
@@ -79,7 +79,7 @@ impl FileContent {
 
     fn plain(&self) -> Vec<u8> {
         match &self.text {
-            Content::Text(t) => encode(&external(t.rope.to_string(), t.cr_breaks), self.encoding),
+            Content::Text(t) => encode(&external(whole(&t.rope), t.cr_breaks), self.encoding),
             Content::Bytes(b) => b.clone(),
         }
     }
@@ -158,6 +158,14 @@ impl SaveMark {
     pub fn lineage(&self) -> u64 {
         self.text.lineage
     }
+}
+
+/// The text of `rope`, in a string that is as long as it has to be: one that
+/// grows as it goes takes up to twice that.
+fn whole(rope: &Rope) -> String {
+    let mut text = String::with_capacity(rope.len());
+    text.extend(rope.chunks());
+    text
 }
 
 /// `text` with the CRs of a [classic Mac](Eol::Mac) file back in place.
@@ -993,7 +1001,7 @@ impl Document {
             Some((before, version)) => before.rope_for_version(version),
             None => self.buffer.rope_for_version(&then.version),
         };
-        Some(self.to_external(rope.to_string()))
+        Some(self.to_external(whole(&rope)))
     }
 
     /// Takes what a save has to write, for another thread: the document
@@ -1521,7 +1529,7 @@ impl Document {
     }
 
     pub fn text(&self) -> String {
-        self.to_external(self.buffer.text())
+        self.to_external(whole(self.rope()))
     }
 
     /// The character at char index `pos` ('\0' past the end).
