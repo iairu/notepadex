@@ -60,6 +60,8 @@ pub const PREFERENCE_PAGES: &[(&str, &str)] = &[
     (crate::font_prefs::PAGE, "IDD_PREFERENCE_SUB_FONTS"),
     // NotepadEX's own page (not in Notepad++): see backdrop.rs
     (crate::backdrop::PAGE, "IDD_PREFERENCE_SUB_BACKDROP"),
+    // NotepadEX's own page (not in Notepad++): see gpu/mod.rs
+    (crate::gpu::PAGE, "IDD_PREFERENCE_SUB_GRAPHICS"),
     ("MISC.", "IDD_PREFERENCE_SUB_MISC"),
 ];
 
@@ -977,7 +979,7 @@ fn show_goto(app: &mut App, ctx: &egui::Context) {
 
 /// A Preferences page's template, with the colour pickers Notepad++ adds
 /// to it at run time (`move2CtrlLeft`: 25 px, 5 px left of a text).
-fn preference_template(name: &str) -> &'static Dialog {
+pub fn preference_template(name: &str) -> &'static Dialog {
     use std::collections::HashMap;
     use std::sync::{Mutex, OnceLock};
     static CACHE: OnceLock<Mutex<HashMap<String, &'static Dialog>>> = OnceLock::new();
@@ -1045,7 +1047,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         .unwrap_or(0);
     sync_preference_page(app, ctx, page);
     let previews = font_preview(app, ctx, page);
-    let d = &mut app.dialogs;
+    let (d, gpu) = (&mut app.dialogs, &mut app.gpu);
     // the pages' names in the language of the localization
     let titles: Vec<String> = PREFERENCE_PAGES
         .iter()
@@ -1091,6 +1093,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
                 reveal,
                 width,
             );
+            crate::gpu::page(gpu, ui, origin, page, width);
         },
     );
     app.dialogs.preferences_open = open && !outcome.close;
@@ -1159,6 +1162,15 @@ fn page_template(
         None => Cow::Borrowed(preference_template(name)),
     };
     let Some(width) = width else { return whole };
+    // its list is not made of controls
+    if title == crate::gpu::PAGE {
+        let mut whole = whole.into_owned();
+        whole.w = width;
+        for c in &mut whole.controls {
+            c.w = crate::gpu::width(c, Some(width));
+        }
+        return Cow::Owned(whole);
+    }
     let hidden = crate::lang_prefs::hidden(state);
     let visible = |c: &Control| !hidden.contains(&c.id_name);
     Cow::Owned(crate::narrow::arrange(ctx, &whole, state, &visible, width))

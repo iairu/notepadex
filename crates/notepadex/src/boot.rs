@@ -176,6 +176,8 @@ impl eframe::App for Boot {
     fn logic(&mut self, ctx: &Context, frame: &mut eframe::Frame) {
         if let Some(app) = &mut self.app {
             app.logic(ctx, frame);
+        } else {
+            crate::gpu::choice::alive();
         }
     }
 
