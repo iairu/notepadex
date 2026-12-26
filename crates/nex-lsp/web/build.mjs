@@ -114,7 +114,14 @@ const node = (name) => join(src, "node", `${name}.mjs`);
 /** Node.js for the servers that expect it, and nothing in place of what they cannot do here. */
 const played = {
   name: "node",
-  setup({ onResolve }) {
+  setup({ onLoad, onResolve }) {
+    // It looks for the folder where the schema begins further up for ever when that is the topmost
+    // one, as it is for a document in no folder.
+    onLoad({ filter: /[\\/]schema-files-loader[\\/]dist[\\/]index\.js$/ }, ({ path }) => {
+      const code = readFileSync(path, "utf8"), line = "const parentDir = import_node_path2.default.dirname(dir);";
+      if (code.split(line).length !== 2) throw new Error("@prisma/schema-files-loader has changed: look at the change made to it in build.mjs");
+      return { contents: code.replace(line, `${line}\n    if (parentDir === dir) return dir;`) };
+    });
     const parts = { fs: "fs", "fs/promises": "fs-promises", os: "os", util: "util", url: "url", child_process: "nothing",
       crypto: "nothing", module: "nothing", process: "process", perf_hooks: "perf",
       execa: "nothing", "vscode-languageserver/node": "connection",
@@ -160,7 +167,7 @@ export async function bundle(out) {
       ...options,
       entryPoints: entries(NODE_SERVERS),
       inject: [node("process")],
-      define: { ...RESOLVE.define, __dirname: '"/server"' },
+      define: { ...RESOLVE.define, __dirname: '"/server"', global: "globalThis" },
       plugins: [played],
     }),
     // A worker's script cannot wait; a function in it can. The messages that

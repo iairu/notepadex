@@ -24,6 +24,8 @@ served("python: types over the folder", "python", {
   assert.deepEqual(places(await s.ask("definition")), ["shapes/box.py:3"]);
   assert.match(said(await s.ask("hover")), /How large/);
   assert.ok(labels(await s.ask("completion")).includes("area"));
+  // `str` is in no file of the folder
+  assert.deepEqual(await s.request("textDocument/definition", { textDocument: { uri: s.uri }, position: { line: 3, character: 4 } }), []);
   // a file that comes later
   s.files["shapes/ring.py"] = "def ring() -> int: return 1\n";
   s.send({ method: "nex/changed" });
@@ -56,6 +58,11 @@ served("prisma: a model that is not there", "prisma", {
   file: "schema.prisma", language: "prisma", settings: { prisma: { enableDiagnostics: true } },
   files: { "schema.prisma": "datasource db {\n  provider = \"sqlite\"\n}\n\nmodel User {\n  id Int @id\n  posts Pos¦t[]\n}\n" },
 }, async (s) => assert.match(found(await s.mistakes((l) => l.length > 0)).join("\n"), /7: .*Post/));
+
+served("prisma: a file by itself", "prisma", {
+  file: "schema.prisma", language: "prisma", settings: { prisma: { enableDiagnostics: true } }, folder: false,
+  files: { "schema.prisma": "model User {\n  id Int @id\n  posts Post[]\n}\n" },
+}, async (s) => assert.match(found(await s.mistakes((l) => l.length > 0)).join("\n"), /3: .*Post/));
 
 served("elm: definitions without the network", "elm", {
   file: "src/Main.elm", language: "elm",

@@ -31,6 +31,7 @@ const host = {
     });
   },
 };
+const BROUGHT = "file:///typeshed-fallback/";
 const READ = /(\.pyi?|\/pyrightconfig\.json|\/pyproject\.toml|\/py\.typed)$/i;
 const project = new Project(host, (uri) => READ.test(uri), update);
 
@@ -104,5 +105,9 @@ server.onmessage = ({ data }) => {
   if (data?.type === "browser/newWorker") {
     const { initialData, port } = data;
     start({ type: "browser/boot", mode: "background", initialData, port }, [port]);
-  } else self.postMessage(data);
+    return;
+  }
+  // the types that it brings along are no files that the editor could open
+  if (Array.isArray(data.result)) data.result = data.result.filter((r) => !String(r?.uri ?? r?.targetUri).startsWith(BROUGHT));
+  self.postMessage(data);
 };

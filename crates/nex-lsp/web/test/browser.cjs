@@ -51,5 +51,8 @@ globalThis.fetch.call;
 net("data:,").catch(() => {});
 // what some servers ask to tell a browser from Node.js
 delete globalThis.process;
+delete globalThis.global;
+delete globalThis.setImmediate;
+delete globalThis.clearImmediate;
 if (!workerData.network) delete globalThis.Buffer;
 (0, eval)(code);

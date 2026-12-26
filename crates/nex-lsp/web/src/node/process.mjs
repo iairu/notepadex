@@ -17,3 +17,7 @@ export const process = {
 };
 export default process;
 export const { env, argv, platform, cwd, nextTick } = process;
+
+// (browsers have none)
+globalThis.setImmediate ??= (done, ...given) => setTimeout(done, 0, ...given);
+globalThis.clearImmediate ??= (timer) => clearTimeout(timer);

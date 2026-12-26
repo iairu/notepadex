@@ -42,6 +42,10 @@ function text(path, encoding) {
 
 /** The names in a folder. One around the opened folder is there, and shows nothing. */
 function folder(name) {
+  if (project && !project.host.root) {
+    const inside = [...project.host.documents.keys()].map(pathOf).filter((p) => p.slice(0, p.lastIndexOf("/") + 1) === (name === "/" ? name : `${name}/`));
+    if (inside.length) return new Map(inside.map((p) => [p.slice(p.lastIndexOf("/") + 1), false]));
+  }
   const above = name === "/" || project?.host.root?.startsWith(`${uriOf(name)}/`);
   return project?.folders.get(uriOf(name)) ?? (above ? new Map() : undefined);
 }

@@ -6,6 +6,10 @@ import { connect, held } from "./node/connection.mjs";
 import { bring } from "./node/files.mjs";
 import { bytes } from "./wasm.mjs";
 
+// its WebAssembly tells here what went wrong, before it stops
+let reason = "";
+globalThis.PRISMA_WASM_PANIC_REGISTRY = { get: () => reason, set_message: (message) => (reason = message) };
+
 held(async () => {
   // read as soon as the server is loaded
   bring("/server/prisma_schema_build_bg.wasm", await bytes(schema));

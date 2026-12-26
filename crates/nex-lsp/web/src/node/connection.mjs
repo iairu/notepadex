@@ -2,6 +2,7 @@
 // web worker they run in, instead of a pipe.
 
 import { BrowserMessageReader, BrowserMessageWriter, createConnection, ProposedFeatures } from "vscode-languageserver/browser";
+import { TextDocument } from "vscode-languageserver-textdocument";
 import { Project } from "../project.mjs";
 import { mount } from "./files.mjs";
 
@@ -23,6 +24,16 @@ export function connect(wanted, changed) {
   };
   const project = new Project(host, wanted, () => changed?.());
   mount(project);
+  // a document in no folder is the only file that there is
+  const take = self.onmessage;
+  self.onmessage = (event) => {
+    const { method, params } = event.data;
+    if (!host.root && method === "textDocument/didOpen") {
+      const { uri, languageId, version, text } = params.textDocument;
+      host.documents.set(uri, TextDocument.create(uri, languageId, version, text));
+    } else if (!host.root && method === "textDocument/didClose") host.documents.delete(params.textDocument.uri);
+    take.call(self, event);
+  };
   connection.onNotification("nex/changed", () => host.onFilesChanged());
   return {
     connection,

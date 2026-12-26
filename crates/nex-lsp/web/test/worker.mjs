@@ -14,8 +14,10 @@ const ROOT = "file:///w";
  */
 export async function start(script, { file, language, files, settings = {}, options = null, folder = true }) {
   files = { ...files };
-  const uri = (path) => `${ROOT}/${encodeURI(path)}`;
-  const path = (u) => decodeURIComponent(u.slice(ROOT.length + 1));
+  // the documents of no folder are at the top (crates/nex-lsp/src/web.rs)
+  const root = folder ? ROOT : "file://";
+  const uri = (path) => `${root}/${encodeURI(path)}`;
+  const path = (u) => decodeURIComponent(u.slice(root.length + 1));
   const marked = files[file];
   const offset = Math.max(marked.indexOf(MARK), 0);
   const before = marked.slice(0, offset).split("\n");
