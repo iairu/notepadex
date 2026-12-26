@@ -28,6 +28,14 @@ fn run(ui: &mut Ui, id: i32) {
     ui.settle();
 }
 
+/// (What is chosen in the View menu is stored for the next window.)
+fn turn_on(ui: &mut Ui, id: i32) {
+    if !ui.app().command_checked(id) {
+        run(ui, id);
+    }
+    assert!(ui.app().command_checked(id));
+}
+
 fn select(ui: &mut Ui, from: usize, to: usize) {
     let sel = nex_core::Selection {
         anchor: from,
@@ -40,10 +48,10 @@ fn select(ui: &mut Ui, from: usize, to: usize) {
 #[test]
 fn nothing_of_a_password_is_on_the_screen() {
     super::isolated("conceal::nothing_of_a_password_is_on_the_screen", || {
-        // (as wide, so that only the letters could tell them apart)
+        // (of the same letters: a bar is as wide as what is under it)
         let secrets = [
             ("hunter2x", "MIIEvQIBADANBgkq"),
-            ("zebras9q", "Tq9Xb2LmW7RsKdPf"),
+            ("rx2nethu", "vEIIMQqkgBNADABI"),
         ];
         let problems = std::cell::RefCell::new(super::Problems::default());
         let step_in = |file: &str, what: &str, hidden: bool, act: &dyn Fn(&mut Ui)| {
@@ -96,13 +104,13 @@ fn nothing_of_a_password_is_on_the_screen() {
             select(ui, 0, 32);
             ui.h.event(Event::Copy);
             ui.settle();
-            run(ui, IDM_EDIT_CLIPBOARDHISTORY_PANEL);
+            turn_on(ui, IDM_EDIT_CLIPBOARDHISTORY_PANEL);
             assert_eq!(ui.app().clipboard_history.entries.len(), 2);
         });
-        step("map", true, &|ui| run(ui, IDM_VIEW_DOC_MAP));
+        step("map", true, &|ui| turn_on(ui, IDM_VIEW_DOC_MAP));
         step("hex", true, &|ui| run(ui, crate::hex_view::CMD_VIEW_IN_HEX));
         step_in("notes.md", "markdown", true, &|ui| {
-            run(ui, crate::live_markdown::CMD_LIVE_MARKDOWN)
+            turn_on(ui, crate::live_markdown::CMD_LIVE_MARKDOWN)
         });
         problems.into_inner().finish();
     });

@@ -1077,6 +1077,8 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
             let mut info = format!("Offset 0x{at:X} ({at})");
             if !sel.is_empty() {
                 info.push_str(&format!("  ·  {} selected", sel.len()));
+            } else if !crate::conceal::in_bytes(&view.bytes, at..at + 1).is_empty() {
+                info.push_str("  ·  hidden");
             } else if let Some(b) = view.bytes.get(at) {
                 info.push_str(&format!("  ·  0x{b:02X} = {b}"));
             }

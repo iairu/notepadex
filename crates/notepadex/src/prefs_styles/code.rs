@@ -60,7 +60,7 @@ pub const GROUPS: &[(&str, &[&str])] = &[
         "Application",
         &["Keyboard", "Settings Sync", "Update", "Other"],
     ),
-    ("Security", &["Lock"]),
+    ("Security", &["Lock", "Passwords"]),
     (
         "Extensions",
         &[
