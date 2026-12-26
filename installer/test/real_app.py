@@ -750,7 +750,11 @@ def graphics(app: App, tmp: Path) -> None:
         )
         found = re.search(r"^notepadex-graphics (.*)$", done.stdout, re.MULTILINE)
         print(f"{way}: {found[1] if found else done}")
-        works[way] = found and not json.loads(found[1])["why"]
+        answer = json.loads(found[1]) if found else {"why": "no answer", "renderer": ""}
+        # without a card Windows calculates DirectX too: that is "software",
+        # and NotepadEX takes it for nothing else
+        calculated = "basic render" in answer["renderer"].lower()
+        works[way] = not answer["why"] and calculated == (way == "software" and WINDOWS)
     # Windows and Mesa calculate it on the processor: that works everywhere
     check(works["software"], "it draws correctly without a graphics card")
     if WINDOWS:
