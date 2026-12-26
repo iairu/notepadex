@@ -1,6 +1,6 @@
 //! Preferences > MISC. > Disable all animations, and Disable
 //! smooth-scrolling for the part of it that is scrolling (NotepadEX's own
-//! settings).
+//! settings). Both are checked unless the user unchecks them.
 //!
 //! What moves by itself in NotepadEX, and what stands still with it:
 //!
@@ -91,9 +91,15 @@ fn ask_system() -> bool {
 /// first window opens without an effect too.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn startup(stored: &crate::config::Values) {
-    set(stored
+    set(stored_off(stored));
+}
+
+/// Whether the stored settings have animations off: they are unless the
+/// user turned them on, as only what differs from the default is stored.
+fn stored_off(stored: &crate::config::Values) -> bool {
+    stored
         .get(&format!("Preferences/{PAGE}/Check/{SETTING}"))
-        .is_some_and(|v| crate::config::is_true(v)));
+        .is_none_or(|v| crate::config::is_true(v))
 }
 
 fn set(off: bool) {
@@ -406,6 +412,33 @@ mod tests {
             assert!((sum - points).length() < 0.01, "{sum:?} for {points:?}");
         }
         assert_eq!(pieces(Event::Copy, 40.0, 600.0), [Event::Copy]);
+    }
+
+    /// Off for whoever never chose, with a settings file from before this
+    /// was the default too; a choice stays. The first window and the
+    /// settings page agree.
+    #[test]
+    fn off_unless_chosen() {
+        let page = |checks: &str| {
+            format!("<NotepadPlus><Preferences><Page name=\"MISC.\">{checks}</Page></Preferences></NotepadPlus>")
+        };
+        let check = |id: &str, v: &str| format!("<Check id=\"{id}\" value=\"{v}\" />");
+        for (file, off, no_smooth) in [
+            (String::new(), true, true),
+            (page(&check("IDC_CHECK_MUTE_SOUNDS", "yes")), true, true),
+            (page(&check(SETTING, "yes")), true, true),
+            (page(&check(NO_SMOOTH, "yes")), true, true),
+            (page(&check(SETTING, "no")), false, true),
+            (page(&check(NO_SMOOTH, "no")), true, false),
+        ] {
+            let stored = crate::config::from_xml(&file);
+            let mut d = crate::dialogs::Dialogs::new();
+            crate::config::apply_dialogs(&mut d, &stored);
+            let p = d.preference_page(PAGE);
+            assert_eq!(p.checked(SETTING), off, "{file}");
+            assert_eq!(p.checked(NO_SMOOTH), no_smooth, "{file}");
+            assert_eq!(stored_off(&stored), off, "{file}");
+        }
     }
 
     #[test]

@@ -11,6 +11,7 @@ fn open(off: bool) -> Ui {
     let mut ui = Ui::paced(false, &[f], vec2(1100.0, 800.0), 1.0 / 60.0);
     let page = ui.app().dialogs.preference_page_mut("MISC.");
     page.set_checked(SETTING, off);
+    page.set_checked(NO_SMOOTH, false);
     ui.settle();
     // the caret comes to rest, and what opening the file showed
     frames(&mut ui, 60);
@@ -138,6 +139,25 @@ fn found_in_preferences() {
         let check = find(&ui, egui::accesskit::Role::CheckBox).unwrap();
         ui.click_at(check.rect.left_center() + vec2(6.0, 0.0));
         assert!(!crate::motion::off());
+    });
+}
+
+/// As NotepadEX starts for somebody who never chose: nothing moves.
+#[test]
+fn still_from_the_start() {
+    super::isolated("motion::still_from_the_start", || {
+        let f = super::work_dir().join("long.txt");
+        std::fs::write(&f, "line\n".repeat(500)).unwrap();
+        let mut ui = Ui::paced(false, &[f], vec2(1100.0, 800.0), 1.0 / 60.0);
+        ui.settle();
+        assert!(crate::motion::off());
+        let page = ui.app().dialogs.preference_page("MISC.");
+        assert!(page.checked(SETTING) && page.checked(NO_SMOOTH));
+        ui.click_at(pos2(500.0, 140.0));
+        frames(&mut ui, 60);
+        for (key, jumped) in keys_jump(&mut ui) {
+            assert!(jumped, "{key}");
+        }
     });
 }
 
