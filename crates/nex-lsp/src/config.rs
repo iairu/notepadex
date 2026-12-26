@@ -305,12 +305,15 @@ impl Config {
             if ids.iter().any(|id| extension(id) && !self.is_addon(id)) {
                 ids.retain(|id| id != "nex-syntax");
             }
-            ids.sort_by_key(|id| match id.as_str() {
-                crate::builtin::ID => 3,
-                "nex-code" => 2,
-                _ if extension(id) => 1,
-                _ => 0,
-            });
+            // (the user's own order stays)
+            if !self.languages.contains_key(language) {
+                ids.sort_by_key(|id| match id.as_str() {
+                    crate::builtin::ID => 3,
+                    "nex-code" => 2,
+                    _ if extension(id) => 1,
+                    _ => 0,
+                });
+            }
         }
         ids
     }
