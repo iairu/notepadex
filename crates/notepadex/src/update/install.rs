@@ -445,16 +445,31 @@ fn msi(package: &Path, exe: &Path, log: &Path, back: bool) -> Result<(), String>
     } else {
         ""
     };
-    let status = std::process::Command::new(PathBuf::from(root).join(r"System32\msiexec.exe"))
-        .raw_arg(format!(
-            "/i \"{}\" /passive /norestart /l*v \"{}\" INSTALLFOLDER=\"{}\" MSIRMSHUTDOWN=2{older}",
-            package.display(),
-            log.display(),
-            folder.trim_end_matches('\\'),
-        ))
-        .status()
-        .map_err(|e| e.to_string())?;
-    match status.code().unwrap_or(1) {
+    let properties = format!(
+        "INSTALLFOLDER=\"{}\" MSIRMSHUTDOWN=2{older}",
+        folder.trim_end_matches('\\'),
+    );
+    let heading = if back {
+        "NotepadEX returns to the previous version"
+    } else {
+        "NotepadEX is being updated"
+    };
+    // the same as /norestart
+    let quiet = format!("{properties} REBOOT=ReallySuppress");
+    let code = match super::windows_installer::install(package, &quiet, log, heading) {
+        Some(code) => code as i32,
+        None => std::process::Command::new(PathBuf::from(root).join(r"System32\msiexec.exe"))
+            .raw_arg(format!(
+                "/i \"{}\" /passive /norestart /l*v \"{}\" {properties}",
+                package.display(),
+                log.display(),
+            ))
+            .status()
+            .map_err(|e| e.to_string())?
+            .code()
+            .unwrap_or(1),
+    };
+    match code {
         // 3010, 1641: installed, Windows wants a restart
         0 | 3010 | 1641 => Ok(()),
         1602 => Err("the installation was cancelled".into()),

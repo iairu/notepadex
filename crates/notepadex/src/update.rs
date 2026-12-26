@@ -14,6 +14,8 @@ mod desktop;
 mod install;
 #[cfg(windows)]
 mod installer;
+#[cfg(windows)]
+mod windows_installer;
 #[cfg(not(target_arch = "wasm32"))]
 mod signature;
 #[cfg(not(target_arch = "wasm32"))]
