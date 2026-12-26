@@ -19,7 +19,7 @@ description: Install Notepad++ plugins on Windows with Plugins Admin, use the bu
 </table>
 <p>MIME Tools, Converter and NppExport work on the selection, or the whole document when nothing is selected, in the desktop program and the web app.</p>
 
-<h2 id="built-into-notepadex" data-en>Plugins you no longer need</h2>
+<h2 id="built-into-notepadex">Plugins you no longer need</h2>
 <p>NotepadEX does by itself what many Notepad++ plugins add. Plugins Admin on Windows shows these as <b>Built In</b> in the <b>Type</b> column of the <b>Available</b> tab. Choose one and the box below the list says where the feature is; <b>Open Built-In</b> goes there. A few, such as those that change the text, only say where they are.</p>
 <table>
 <thead><tr><th>Plugin</th><th>In NotepadEX</th></tr></thead>
@@ -59,11 +59,11 @@ description: Install Notepad++ plugins on Windows with Plugins Admin, use the bu
 </div><!-- /os -->
 <p>In Plugins Admin, Zed extensions sit beside the DLLs: the extension registry fills <b>Available</b> and <b>Updates</b>, and extensions that cannot be read are under <b>Incompatible</b>. <b>Settings &gt; Import &gt; Import Zed Extension(s)...</b> installs an extension from a folder with an <code>extension.toml</code>.</p>
 
-<h2 id="separate" data-en>When a Notepad++ plugin crashes</h2>
+<h2 id="separate">When a Notepad++ plugin crashes</h2>
 <p>Each plugin runs in a process of its own, so a crash of it does not close NotepadEX. NotepadEX tells you, goes on without the plugin, and loads it again at the next start. A plugin that needs to be inside NotepadEX, such as HexEditor, runs there. When NotepadEX finds another one that does, it asks you to restart.</p>
 <p>If a plugin misses something or is slow with large documents, choose it on the <b>Installed</b> tab, click <b>Run Inside</b> and restart. A crash of that plugin then closes NotepadEX, too. <b>Run Separately</b> undoes this.</p>
 
-<h2 id="limits" data-en>Limit what a plugin can open</h2>
+<h2 id="limits">Limit what a plugin can open</h2>
 <p>On Windows, NotepadEX can keep a plugin to your workspace and the plugins' own folders. Your other documents, SSH keys, saved passwords and browsers stay closed to it. This uses the same Windows user as <a href="/docs/files/workspace-and-projects/#program-access">Program Access</a>: choose <b>File &gt; Program Access...</b> and press <b>Set Up...</b> once.</p>
 <ul>
 <li><b>Plugins you already have are not limited.</b> To limit one, tick its box in <b>File &gt; Program Access...</b> and restart NotepadEX.</li>

@@ -45,22 +45,22 @@ new: 0.6.8
 <p>In a file whose numbers have a decimal comma, such as <code>2,5</code>, formulas use it too, with semicolons between the arguments: <code>=ROUND(A2*1,2;1)</code>.</p>
 <p>For a program that can't read formulas, select the cells and choose <b>Replace Formulas with Results</b> from the menu of a right click.</p>
 
-<h2 id="filters" data-en>Filter by column</h2>
+<h2 id="filters">Filter by column</h2>
 <p>The funnel beside a column's letter opens the filter of that column. Choose a condition, such as <b>Contains</b>, <b>Is more than</b> or <b>Is between</b>, or untick the values you don't want to see. A search finds a value in a long list, and the number beside each one says how many rows have it.</p>
 <figure><img src="/docs-img/csv-filter.webp" alt="The filter of the column Region, with the value East unticked and the other three regions ticked"><figcaption>Rows of the region East are hidden.</figcaption></figure>
 <p>A row shows when it passes the filters of all columns. A funnel in colour is a filter that is on, and <b>Clear Filters</b> takes all of them away. Filters hide rows in the table only: the file keeps every row.</p>
 
-<h2 id="pivot-tables" data-en>Pivot tables</h2>
+<h2 id="pivot-tables">Pivot tables</h2>
 <p><b>Pivot Table</b>, at the top of the table, groups the rows by the values of a column and adds up another one. Choose what makes the <b>Rows</b>, what makes the <b>Columns</b> if you want any, and what to work out under <b>Values</b>: a sum, a count, an average, the smallest, the largest, or how many different values there are. Dates such as <code>2026-12-24</code> can be grouped by month, quarter or year.</p>
 <figure><img src="/docs-img/csv-pivot.webp" alt="A pivot table with the units sold in each region, one column for each product, and totals"><figcaption>Units sold, by region and product.</figcaption></figure>
 <p>It counts only the rows that the filters let through, and follows every change of the table. <b>Copy</b> puts it on the clipboard, <b>Open as CSV</b> opens it in a new tab, and <b>Chart It</b> draws it.</p>
 
-<h2 id="charts" data-en>Charts</h2>
+<h2 id="charts">Charts</h2>
 <p><b>Chart</b> draws the rows that are shown as columns, bars, lines, an area, a pie or a scatter chart. Choose the column that names the groups and one or more columns with the values. When several rows have the same name, <b>Same name</b> adds them up, counts them or takes their average. Point at a part of the chart to read its numbers.</p>
 <figure><img src="/docs-img/csv-chart.webp" alt="A chart with a stacked column for each region, a colour for each product, and the numbers of one region beside the pointer"><figcaption>A chart of the pivot table.</figcaption></figure>
 <p><b>Copy Picture</b>, <b>Save as PNG</b> and <b>Save as SVG</b> give you the chart on a white background, for a document or a slide. NotepadEX remembers the chart and the pivot table of each file.</p>
 
-<h2 id="excel" data-en>Excel files</h2>
+<h2 id="excel">Excel files</h2>
 <p>Open an <code>.xlsx</code> or <code>.xlsm</code> workbook like any other file. Its tab shows one of the sheets as a table, and <b>Sheet</b> goes to the others. Change cells, rows and columns as in a CSV file, and save with <kbd>Ctrl+S</kbd>. Only the cells you changed are written into the workbook: its formatting, its charts, its macros and its other sheets stay.</p>
 <figure><img src="/docs-img/excel.webp" alt="A workbook with a budget: the sheet as a table with dates, amounts and percentages"><figcaption>A sheet of an Excel workbook.</figcaption></figure>
 <ul>

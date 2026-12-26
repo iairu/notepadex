@@ -16,9 +16,11 @@ Run the same checks as the build server. [docs/BUILDING.md](docs/BUILDING.md) ha
 
 ```sh
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D clippy::suspicious -D unused_must_use -D unconditional_recursion
-cargo test --workspace --all-targets
+cargo clippy --workspace --all-targets --keep-going -- -D clippy::suspicious -D unused_must_use -D unconditional_recursion
+python tools/test.py
 ```
+
+The last one runs every test, whatever fails on the way, and ends with one list of what failed. Repair all of it, then run only those tests again with `python tools/test.py --failed`. The build server works the same way: a check that fails does not stop the others.
 
 Leave passwords, keys and private files out of your commits. GitHub stops a push with a key it recognizes; if one gets through anyway, make the key invalid first, then tell us [privately](SECURITY.md). A vulnerability is also reported there, and not in a pull request.
 

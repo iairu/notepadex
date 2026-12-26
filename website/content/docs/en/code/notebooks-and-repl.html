@@ -38,11 +38,11 @@ max(values)</code></pre>
 <p><b>Interrupt Kernel</b> stops code that takes too long, <b>Restart Kernel</b> starts with empty variables, and <b>Shut Down Kernel</b> ends it.</p>
 <p>In a folder you have not trusted, the kernel runs in <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>: without your other files, and without the internet until you allow a site.</p>
 
-<h2 id="python-environment" data-en>The project's Python environment</h2>
+<h2 id="python-environment">The project's Python environment</h2>
 <p>Notebooks and Python cells run in the environment that the status bar shows: the project's <code>.venv</code> or <code>venv</code> folder when there is one, or <a href="/docs/code/language-servers/#python">another one you pick or link</a>. With ipykernel installed in it, that is a Jupyter kernel. Without, it is the built-in REPL with the environment's packages, which shows graphs and tables too. For widgets, and for magics such as <code>%timeit</code>, install ipykernel with <a href="#packages">Run &gt; Python Packages…</a> and restart the kernel.</p>
 <p>Picking another environment stops the kernel, and the next cell you run starts one in the new environment. A notebook that names a kernel of its own, other than <code>python3</code>, gets that one when it is installed. <b>Run &gt; Select Kernel…</b> lists them all.</p>
 
-<h2 id="packages" data-en>Install the packages a notebook needs</h2>
+<h2 id="packages">Install the packages a notebook needs</h2>
 <p>An import whose package is not installed is underlined in notebooks and Python files, also without a language server. Click it to install the package:</p>
 <ul>
 <li><b>Install to .venv</b> installs it to the project's environment, with pip, <code>uv add</code>, <code>uv pip</code> or <code>poetry add</code>, as the environment was made. The box shows the command first, and the command runs in the terminal.</li>
@@ -66,17 +66,17 @@ max(values)</code></pre>
 <li><b>Clear Outputs</b> takes the outputs away.</li>
 </ul>
 
-<h2 id="input" data-en>Code that asks for input</h2>
+<h2 id="input">Code that asks for input</h2>
 <p>When code calls <code>input()</code> or <code>getpass()</code>, a field shows under the cell. Type the answer and press <kbd>Enter</kbd>; the code then goes on. This works in Jupyter kernels and in the built-in Python REPL.</p>
 
-<h2 id="widgets" data-en>Interactive widgets</h2>
+<h2 id="widgets">Interactive widgets</h2>
 <p>The widgets of <a href="https://ipywidgets.readthedocs.io/">ipywidgets</a> work under the cell: sliders, text fields, lists, buttons, date and color pickers, file uploads, progress bars (tqdm too), tabs and boxes, and <code>interact</code>.</p>
 <pre><code># %%
 from ipywidgets import interact
 interact(lambda x: x * x, x=(0, 20))</code></pre>
 <p>Widgets need a Jupyter kernel with ipywidgets installed. Saving the notebook keeps how they look; run their cell again to use them. Widgets that bring their own JavaScript, such as ipympl and anywidget, need Jupyter in a browser.</p>
 
-<h2 id="servers" data-en>Servers and containers</h2>
+<h2 id="servers">Servers and containers</h2>
 <p>Open a file or folder on an <a href="/docs/files/sftp/">SSH server</a>, in a <a href="/docs/code/dev-containers/">dev container</a> or in <a href="/docs/code/wsl/">WSL</a>, and its code runs there, in the file's folder. A virtual environment of the project comes first, then the kernels Jupyter has there. The server needs Python 3.</p>
 <p>To use a Jupyter server that is already running (JupyterLab, Notebook or JupyterHub):</p>
 <ol>

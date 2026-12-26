@@ -102,8 +102,8 @@ jobs:
         if: hashFiles('crates/nex-fence/examples/check.rs') != ''
         run: cargo run --locked -p nex-fence --example check
       - name: Try the locked-down process
-        if: hashFiles('crates/nex-cell/tests/cell.rs') != ''
-        run: cargo test --locked -p nex-cell
+        if: ${{ !cancelled() && hashFiles('crates/nex-cell/tests/cell.rs') != '' }}
+        run: cargo test --locked -p nex-cell --no-fail-fast
       - name: Write the release version into Cargo.toml
         run: .github/scripts/stamp-version.sh "${TAG#v}"
       # What keeps up Restricted Mode on servers, which each build carries.

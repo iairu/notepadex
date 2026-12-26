@@ -196,7 +196,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: .github/scripts/check-version.sh "${GITHUB_REF_NAME#v}"
       - name: Unit and UI tests
-        run: cargo test --workspace --all-targets --locked
+        run: cargo test --workspace --all-targets --no-fail-fast --locked
 
   package:
     name: Package (${{ matrix.name }})
@@ -250,6 +250,7 @@ jobs:
       - name: Zip the portable package
         run: .github/scripts/package.sh "${{ matrix.target }}" "$version"
       - name: Build the installer
+        id: installer
         timeout-minutes: 5
         run: |
           installer/build.sh --tools
@@ -261,13 +262,20 @@ jobs:
           wait "$old" || { cat old.log; exit 1; }
           mv dist/NotepadEX-old-* target/installer/
       - name: Test the installer (silent install, upgrade, removal)
+        id: smoke
         timeout-minutes: 5
         shell: pwsh
         run: installer/test/smoke.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName
+      # As in ci.yml: the next test runs too. (an older release has no such script)
+      - name: Remove what the installer test left
+        if: ${{ !cancelled() && steps.smoke.outcome == 'failure' && hashFiles('installer/test/remove.ps1') != '' }}
+        timeout-minutes: 5
+        shell: pwsh
+        run: installer/test/remove.ps1
       # As in ci.yml. Only for what is published: other packages can have an
       # older version than the newest release, which then does not update.
       - name: Test the real app (open, use, update, kill)
-        if: needs.plan.outputs.publish == 'true'
+        if: ${{ !cancelled() && steps.installer.outcome == 'success' && needs.plan.outputs.publish == 'true' }}
         timeout-minutes: 12
         env:
           GH_TOKEN: ${{ github.token }}
@@ -423,7 +431,8 @@ jobs:
       - name: Try the fence with real programs
         run: cargo run --locked -p nex-fence --example check
       - name: Try the locked-down process
-        run: cargo test --locked -p nex-cell
+        if: ${{ !cancelled() }}
+        run: cargo test --locked -p nex-cell --no-fail-fast
       - name: Write the release version into Cargo.toml
         if: needs.plan.outputs.stamp == 'true'
         shell: bash

@@ -58,5 +58,17 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2"
+  },
+  "overrides": {
+    "browser-basedpyright": {
+      "crypto-browserify": "npm:path-browserify@1.0.1"
+    },
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "domutils": "4.1.2",
+    "deepmerge-ts": "8.0.2",
+    "effect": "3.22.1",
+    "minimatch": "11.0.10",
+    "zod": "4.6.6"
   }
 }
