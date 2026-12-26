@@ -133,6 +133,11 @@ export class Project {
   }
 }
 
+/** The path in a file URI, and the URI of a path as the editor writes it (uri.rs). */
+export const pathOf = (uri) => decodeURIComponent(uri.slice("file://".length));
+export const uriOf = (path) =>
+  `file://${encodeURIComponent(path).replace(/%2F/g, "/").replace(/[!'()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`)}`;
+
 /** The part of a URI after the last dot, in small letters. */
 export const ending = (uri) => /\.([^./]+)$/.exec(uri)?.[1].toLowerCase() ?? "";
 

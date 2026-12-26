@@ -515,7 +515,7 @@ fn question(app: &mut App, ctx: &egui::Context) {
         // where it takes no click or key meant for the text
         .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -40.0))
         .show(ctx, |ui| {
-            ui.set_max_width(440.0);
+            ui.set_max_width(crate::narrow::width(ui.ctx(), 440.0));
             ui.add(egui::Label::new(egui::RichText::new(key.display().to_string()).strong()).wrap());
             ui.add_space(6.0);
             ui.label("Its own files can start programs on this computer. Trust it only if you know where it comes from. Until then you can read and edit everything in it, and its tasks, tests, terminals and notebooks run without access to your other files and the internet, where this computer can do that.");

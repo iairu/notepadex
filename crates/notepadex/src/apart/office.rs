@@ -291,7 +291,7 @@ pub fn question(app: &mut App, ctx: &egui::Context) {
     }
     let mut answer = None;
     egui::Modal::new(egui::Id::unique("unprotected")).show(ctx, |ui| {
-        ui.set_max_width(440.0);
+        ui.set_max_width(crate::narrow::width(ui.ctx(), 440.0));
         ui.strong("The locked-down process did not start");
         ui.add_space(4.0);
         for again in asked.again.iter().take(SHOWN) {

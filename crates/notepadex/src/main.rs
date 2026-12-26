@@ -190,6 +190,7 @@ mod monitor;
 mod motion;
 mod multibuffer;
 mod multiwindow;
+mod narrow;
 mod native_for;
 mod native_lang;
 mod navigation;
@@ -242,8 +243,8 @@ mod redraw;
 #[cfg(not(target_arch = "wasm32"))]
 mod relaunch;
 mod remote;
-#[cfg(not(target_arch = "wasm32"))]
 mod rendering;
+#[cfg(not(target_arch = "wasm32"))]
 mod repaint;
 mod repl;
 mod replace_files;

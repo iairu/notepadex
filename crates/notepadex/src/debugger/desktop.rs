@@ -2536,21 +2536,21 @@ fn breakpoint_dialog(app: &mut App, ctx: &egui::Context, acts: &mut Vec<Act>) {
                     ui.add(
                         egui::TextEdit::singleline(&mut ed.bp.condition)
                             .hint_text("stop when this is true: x > 10")
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     );
                     ui.end_row();
                     ui.label("Hit count:");
                     ui.add(
                         egui::TextEdit::singleline(&mut ed.bp.hit_condition)
                             .hint_text("5 (from the 5th hit on), ==5, >5, %5")
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     );
                     ui.end_row();
                     ui.label("Log message:");
                     let r = ui.add(
                         egui::TextEdit::singleline(&mut ed.bp.log_message)
                             .hint_text("write this instead of stopping: x is {x}")
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     );
                     if std::mem::take(&mut ed.focus_log) {
                         r.request_focus();

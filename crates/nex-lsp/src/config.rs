@@ -498,7 +498,7 @@ impl Config {
                 .or_else(|| spec.and_then(|s| parse_static(s.initialization_options))),
             settings: user
                 .and_then(|u| u.settings.clone())
-                .or_else(|| spec.and_then(|s| parse_static(s.settings))),
+                .or_else(|| spec.and_then(|s| parse_static(servers::settings(s)))),
             addon: self.is_addon(id),
             requires_marker: spec.is_some_and(|s| s.requires_marker)
                 && user.and_then(|u| u.root_markers.as_ref()).is_none(),
