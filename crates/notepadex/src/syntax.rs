@@ -144,6 +144,10 @@ struct Tab {
     /// The highlights made in the background.
     #[cfg(not(target_arch = "wasm32"))]
     painted: crate::syntax_behind::Painted,
+    /// The same with those that are not drawn, for
+    /// [`capture_ranges_soon`](Syntax::capture_ranges_soon).
+    #[cfg(not(target_arch = "wasm32"))]
+    captured: crate::syntax_behind::Painted,
 }
 
 /// The parts kept of a document: the editor's, the minimap's and that of
@@ -241,6 +245,8 @@ impl Tab {
             errors: Errors::default(),
             #[cfg(not(target_arch = "wasm32"))]
             painted: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            captured: Default::default(),
         }
     }
 
@@ -1223,13 +1229,36 @@ impl Syntax {
     /// A number that changes when more of tab `tab_id` was parsed:
     /// [`capture_ranges`](Self::capture_ranges) then has more to tell.
     pub fn trees(&mut self, tab_id: u64) -> u64 {
-        match self.tabs.get_mut(&tab_id).map(|t| &mut t.parser) {
-            Some(Parser::Tree { doc, .. }) => {
+        let Some(tab) = self.tabs.get_mut(&tab_id) else {
+            return 0;
+        };
+        // (both only grow)
+        #[cfg(not(target_arch = "wasm32"))]
+        let captured = tab.captured.arrived();
+        #[cfg(target_arch = "wasm32")]
+        let captured = 0;
+        match &mut tab.parser {
+            Parser::Tree { doc, .. } => {
                 doc.poll();
-                doc.trees()
+                doc.trees() + captured
             }
-            _ => 0,
+            Parser::Lexer(_) => 0,
         }
+    }
+
+    /// [`capture_ranges`](Self::capture_ranges) for a document that is typed
+    /// in: a long one is looked through in the background, and until that is
+    /// done the ranges there are move along with the text.
+    /// [`trees`](Self::trees) tells when to ask again.
+    pub fn capture_ranges_soon(
+        &mut self,
+        tab_id: u64,
+        lang: &Language,
+        doc: &Document,
+        lines: Range<usize>,
+        wanted: impl Fn(&str) -> bool,
+    ) -> Option<Vec<Vec<(usize, usize)>>> {
+        self.captures(tab_id, lang, doc, lines, wanted, true)
     }
 
     /// The char ranges of lines `first..last` that a highlight name
@@ -1246,6 +1275,20 @@ impl Syntax {
         last: usize,
         wanted: impl Fn(&str) -> bool,
     ) -> Option<Vec<Vec<(usize, usize)>>> {
+        self.captures(tab_id, lang, doc, first..last, wanted, false)
+    }
+
+    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
+    fn captures(
+        &mut self,
+        tab_id: u64,
+        lang: &Language,
+        doc: &Document,
+        lines: Range<usize>,
+        wanted: impl Fn(&str) -> bool,
+        soon: bool,
+    ) -> Option<Vec<Vec<(usize, usize)>>> {
+        let (first, last) = (lines.start, lines.end);
         if !self.enabled || first >= last || doc.is_outside() {
             return None;
         }
@@ -1269,7 +1312,20 @@ impl Syntax {
         }
         let tab = self.tabs.get_mut(&tab_id)?;
         let mut spans = Vec::new();
-        for r in stretches(doc, first, last, &|_| 0..0) {
+        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
+        let mut rest = stretches(doc, first, last, &|_| 0..0);
+        #[cfg(not(target_arch = "wasm32"))]
+        if soon && !large && doc.len_bytes() >= nex_syntax::SHORT && rest.len() == 1 {
+            if let Parser::Tree { doc: syntax, .. } = &mut tab.parser {
+                let registry = &mut self.registry;
+                let range = rest.remove(0);
+                let look = (0, registry.loaded());
+                spans = tab
+                    .captured
+                    .spans(syntax, registry, doc, range, look, &Vec::new);
+            }
+        }
+        for r in rest {
             spans.extend(tab.spans(&mut self.registry, large, r, &|_| true, self.patient));
         }
         let mut out = Vec::with_capacity(last - first);

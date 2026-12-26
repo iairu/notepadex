@@ -318,10 +318,11 @@ impl Document {
     ///
     /// Whether they may be stored is for the caller to know
     /// ([`Document::is_encrypted`]).
-    pub fn history_parts(&self, known: &dyn Fn(&PartKey) -> bool) -> Option<Vec<HistoryPart>> {
+    pub fn history_parts(&mut self, known: &dyn Fn(&PartKey) -> bool) -> Option<Vec<HistoryPart>> {
         if self.is_outside() || self.settled.is_remote() || !(self.can_undo() || self.can_redo()) {
             return None;
         }
+        self.settled.receive();
         let settled = &self.settled;
         let mut parts = Vec::new();
         let mut add = |steps: &VecDeque<Arc<Step>>, places: Vec<std::ops::Range<usize>>, redo| {
