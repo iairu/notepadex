@@ -3,7 +3,7 @@
 //! session.
 
 use super::call::{self, Place};
-use super::{cursors, guard, open_doc, share_tab, sync, unshareable, wake, Open, Waiting};
+use super::{cursors, guard, open_doc, screen, share_tab, sync, unshareable, wake, Open, Waiting};
 use crate::app::App;
 use crate::motion::UiExt as _;
 use egui::RichText;
@@ -440,6 +440,7 @@ fn meet(app: &mut App, ctx: &egui::Context) {
     live.mend();
     if news.contains(&News::Again) {
         call::again(app);
+        screen::again(app, Place::Channel);
     }
     if news.contains(&News::Notes) {
         attach_notes(app);
@@ -475,6 +476,8 @@ fn meet(app: &mut App, ctx: &egui::Context) {
                 app.notify(ctx, text);
             }
             News::Called(who, on) => call::called(app, ctx, Place::Channel, who, on),
+            News::Screened(who, on) => screen::event(app, ctx, Place::Channel, who, on),
+            News::Tiles(who, n, tiles) => screen::tiles(app, Place::Channel, who, n, tiles),
             News::Posted(who) => {
                 let people = app.collab.channels.live().and_then(|l| l.session());
                 let person = people.and_then(|s| s.people.get(&who));
@@ -632,6 +635,7 @@ enum Action {
     /// Gives a channel of an earlier version member keys.
     Close([u8; 16]),
     Call(call::Action),
+    Screen(screen::Action),
 }
 
 fn show(app: &mut App, ctx: &egui::Context) {
@@ -807,6 +811,7 @@ fn act(app: &mut App, ctx: &egui::Context, action: Action) {
             keep_live(app);
         }
         Action::Call(a) => call::act(app, ctx, Place::Channel, a),
+        Action::Screen(a) => screen::act(app, ctx, Place::Channel, a),
     }
 }
 
@@ -1148,6 +1153,9 @@ fn inside(app: &App, ui: &mut egui::Ui, live: &Live, action: &mut Option<Action>
                     }
                 });
             });
+            screen::offer(app, ui, Place::Channel, *id, p.screen, &mut |a| {
+                *action = Some(Action::Screen(a))
+            });
             if let Some(posting) = &p.posting {
                 ui.horizontal(|ui| {
                     ui.add_space(18.0);
@@ -1169,6 +1177,9 @@ fn inside(app: &App, ui: &mut egui::Ui, live: &Live, action: &mut Option<Action>
     ui.add_space(4.0);
     call::bar(app, ui, Place::Channel, &mut |a| {
         *action = Some(Action::Call(a))
+    });
+    screen::bar(app, ui, Place::Channel, &mut |a| {
+        *action = Some(Action::Screen(a))
     });
     ui.add_space(4.0);
     ui.horizontal(|ui| {

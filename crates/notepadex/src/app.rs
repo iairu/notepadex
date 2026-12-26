@@ -256,8 +256,9 @@ pub struct App {
     pub editor_font: crate::editor_font::EditorFont,
     /// The theme's font size in pixels, if it gives one.
     pub editor_font_base: Option<f32>,
-    /// The picture behind the text (Preferences > Background Image).
-    pub backdrop: crate::backdrop::Backdrop,
+    /// The pictures behind the text (Preferences > Background Image).
+    pub backdrops: crate::backdrop::Backdrops,
+    pub gpu: crate::gpu::State,
     pub active: usize,
     /// The MCP server (Preferences > MCP Server); the web app has none.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -560,6 +561,8 @@ pub struct App {
     pub modes: crate::view_ops::WindowModes,
     /// View > Zen Mode (crate::zen).
     pub zen: crate::zen::Zen,
+    /// Which panels each workspace has open.
+    pub workspace_panels: crate::workspace_panels::State,
     pub updater: crate::update::Updater,
     /// Run dialog: the commands run before, newest first.
     pub run_history: Vec<String>,
@@ -569,6 +572,7 @@ pub struct App {
     pub conversion_panel: crate::bundled_plugins::ConversionPanel,
     /// NPP Plug-Ins > DSpellCheck.
     pub spell: crate::spell::State,
+    pub deceptive: crate::deceptive::State,
     /// Its Check Grammar and Style.
     pub grammar: crate::grammar::State,
     pub find_results: crate::find_ops::Results,
@@ -1476,6 +1480,7 @@ impl App {
         let windows = crate::multiwindow::Windows::start(ctx);
         crate::startup::mark("windows");
         let mut app = App {
+            gpu: Default::default(),
             tabs: Vec::new(),
             active: 0,
             next_tab_id: 1,
@@ -1673,6 +1678,7 @@ impl App {
             ask: None,
             modes: Default::default(),
             zen: Default::default(),
+            workspace_panels: Default::default(),
             updater: Default::default(),
             run_history: Vec::new(),
             plugins_admin: Default::default(),
@@ -1680,6 +1686,7 @@ impl App {
             views: Default::default(),
             conversion_panel: Default::default(),
             spell: Default::default(),
+            deceptive: Default::default(),
             grammar: Default::default(),
             find_results: Default::default(),
             autocomplete: Default::default(),
@@ -1694,7 +1701,7 @@ impl App {
             zoom: 0.0,
             editor_font: Default::default(),
             editor_font_base: None,
-            backdrop: Default::default(),
+            backdrops: Default::default(),
             convert: Default::default(),
             publish: Default::default(),
             print_ui: Default::default(),
@@ -4599,6 +4606,8 @@ impl eframe::App for App {
         crate::safe_start::frame(ctx);
         #[cfg(not(target_arch = "wasm32"))]
         crate::relaunch::frame(self);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::gpu::logic(self, ctx);
         crate::npp::ui_begin();
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::part("lock", || crate::away::poll(self, ctx));
@@ -4611,6 +4620,7 @@ impl eframe::App for App {
 
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         crate::npp::ui_begin();
+        crate::gpu::measured(ui.ctx(), frame.info().cpu_usage);
         // a panic in a part of the frame ends that part, one anywhere else
         // the frame; the program goes on
         let ctx = ui.ctx().clone();
@@ -4640,6 +4650,7 @@ impl eframe::App for App {
         crate::huge_view::kept::on_exit(self);
         crate::scripts::shutdown(self);
         crate::collab::exit(self);
+        crate::workspace_panels::on_exit(self);
         // View > Terminal: the shells come back at the next launch
         crate::terminal::on_exit(self);
         // Agent Panel: the threads are there again at the next launch
@@ -4808,7 +4819,17 @@ impl App {
         // the CSV table's own keys, while it has the keyboard
         crate::csv_view::take_keys(self, &ctx);
         crate::structural::keys(self, &ctx);
-        // the terminal keeps the keys for its shell
+        // the terminal keeps the keys for its shell, but for the one that
+        // hides it again
+        if !modal_open && !self.palette.open && crate::terminal::has_focus(&ctx) {
+            let id = crate::terminal::CMD_TERMINAL;
+            if let Some(s) = crate::shortcuts::key_of(self, id) {
+                if ctx.input_mut(|i| consume_exactly(i, &s)) {
+                    commands.push(id);
+                }
+            }
+        }
+        // (else they are the menus')
         if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
             crate::ink::take_keys(self, &ctx);
             crate::compare::take_keys(self, &ctx, &mut commands);
@@ -4898,8 +4919,11 @@ impl App {
         } else {
             self.window_bars(ui, &mut commands, panel)
         };
-        self.panels_ui(ui);
         use crate::crash::part;
+        part("workspace panels", || {
+            crate::workspace_panels::frame(self, &ctx);
+        });
+        self.panels_ui(ui);
         // also while no terminal is shown: a crash must not lose its shell
         #[cfg(not(target_arch = "wasm32"))]
         crate::terminal::keep_noted(self, &ctx);
@@ -5535,6 +5559,9 @@ impl App {
             crate::build_errors::prepare(self, index, doc_index);
             // Preferences > Highlighting > Incorrect Syntax
             crate::syntax_errors::prepare(self, ui.ctx(), index, doc_index, language);
+            // Preferences > Highlighting > Deceptive Characters
+            let large = large.is_some();
+            crate::deceptive::prepare(self, ui.ctx(), index, doc_index, language, large);
         }
         // a clone shown in the unfocused view draws its twin's document
         let doc_index = crate::views::document_index(self, index);
@@ -5679,7 +5706,15 @@ impl App {
         let spell = &mut self.spell;
         let mut spell_action = None;
         let mut grammar_action = None;
+        let mut put_right = None;
+        let read_only = view.read_only;
         editor::show(ui, doc, view, &settings, id, &mut highlight, |ui, under| {
+            // over a character that is not what it looks like
+            if let Some(it) = under.deceptive {
+                if crate::deceptive::context_items(ui, it, read_only) {
+                    put_right = Some(it.clone());
+                }
+            }
             // over a misspelt word: its corrections first
             if let Some(word) = under.word.filter(|_| spell.active()) {
                 spell_action = crate::spell::context_items(spell, ui, word);
@@ -5718,6 +5753,9 @@ impl App {
         commands.extend(view.map.command.take());
         if let Some(action) = spell_action {
             crate::spell::apply(spell, doc, action);
+        }
+        if let Some(it) = put_right {
+            crate::deceptive::put_right(doc, &it);
         }
         if let Some(action) = grammar_action {
             crate::grammar::apply(&mut self.grammar, doc, action);
@@ -5762,7 +5800,11 @@ impl App {
         part("ai_complete", || crate::ai_complete::frame(self, &ctx));
         part("lang_prefs", || crate::lang_prefs::frame(self));
         part("find_ops", || crate::find_ops::frame(self, &ctx));
-        part("doc_sources", || crate::doc_sources::frame(self, &ctx));
+        let mut room = 0.0;
+        part("doc_sources", || {
+            room = crate::doc_sources::frame(self, &ctx)
+        });
+        part("deceptive", || crate::deceptive::frame(self, &ctx, room));
         part("netpath", || crate::netpath::frame(self, &ctx));
         part("bundled_plugins", || {
             crate::bundled_plugins::show(self, &ctx)
@@ -5821,9 +5863,10 @@ impl App {
         part("connections", || crate::connections::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("helpers", || crate::helpers::frame(self, &ctx));
+        #[cfg(target_arch = "wasm32")]
+        part("ext_host", || crate::ext_host::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("low_memory", || crate::low_memory::frame(self, &ctx));
-        #[cfg(not(target_arch = "wasm32"))]
         part("ext_permissions", || {
             crate::ext_permissions::frame(self, &ctx)
         });
@@ -5872,6 +5915,7 @@ impl App {
         part("crash reports", || crate::crash::show(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("safe start", || crate::safe_start::show(self, &ctx));
+        part("graphics", || crate::gpu::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("backup", || crate::backup::show(self, &ctx));
         part("setup", || crate::setup::show(self, &ctx));
@@ -5929,10 +5973,21 @@ pub fn consume_shortcut(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool 
             | Key::Home
             | Key::End
     );
-    if !moves {
-        return i.consume_shortcut(s);
-    }
     let mut taken = false;
+    if !moves {
+        if i.consume_shortcut(s) {
+            return true;
+        }
+        // Ctrl+Shift+1 comes as Ctrl+Shift+!
+        if s.modifiers.shift {
+            i.events.retain(|e| {
+                let hit = crate::shortcuts::press::is_shifted(e, s);
+                taken |= hit;
+                !hit
+            });
+        }
+        return taken;
+    }
     i.events.retain(|e| {
         let egui::Event::Key {
             key,
@@ -5951,6 +6006,19 @@ pub fn consume_shortcut(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool 
         !hit
     });
     taken
+}
+
+/// The same, only with just the shortcut's modifiers: Ctrl+Shift+T is the
+/// shell's when Ctrl+T is the shortcut. What it would type goes too.
+fn consume_exactly(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool {
+    let (m, want) = (i.modifiers, s.modifiers);
+    let ctrl = want.ctrl || want.command;
+    let same = m.alt == want.alt && m.shift == want.shift && (m.ctrl || m.command) == ctrl;
+    if !same || !consume_shortcut(i, s) {
+        return false;
+    }
+    i.events.retain(|e| !matches!(e, egui::Event::Text(_)));
+    true
 }
 
 /// The editor's zoom keys pressed this frame, as View > Zoom commands.

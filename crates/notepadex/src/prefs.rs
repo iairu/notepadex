@@ -174,6 +174,8 @@ pub const COMPUTED: &[&str] = &[
     "IDC_SETTINGSONCLOUD_WARNING_STATIC",
     "IDC_WHICHPART_STATIC",
     "IDC_EDIT_VIEWPANEL",
+    // kept as "terminal.shell" in settings.json
+    "IDC_COMBO_TERMINALSHELL",
     // kept as the file of the language (config.rs)
     "IDC_COMBO_LOCALIZATION",
     crate::mcp::COMPUTED[0],
@@ -185,8 +187,10 @@ pub const COMPUTED: &[&str] = &[
     crate::font_prefs::STATUS,
     crate::font_prefs::EDITOR,
     crate::font_prefs::INSTALLED,
-    crate::backdrop::PERCENT,
-    crate::backdrop::STATUS,
+    crate::backdrop::EDITOR.percent,
+    crate::backdrop::EDITOR.status,
+    crate::backdrop::TERMINAL.percent,
+    crate::backdrop::TERMINAL.status,
     // kept in agent.json
     crate::agent::CONTROLS[0],
     crate::agent::CONTROLS[1],
@@ -301,6 +305,8 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             grey(d, "IDC_SEARCHENGINE_EDIT", !custom);
         }
         "MISC." => {
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::terminal::sync_prefs(d);
             let detect_off = choice(d, "IDC_COMBO_FILEUPDATECHOICE") == 2;
             grey(d, "IDC_CHECK_UPDATESILENTLY", detect_off);
             grey(d, "IDC_CHECK_UPDATEGOTOEOF", detect_off);
@@ -380,6 +386,8 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &Dia
             symlink_warning(app, events);
             crate::command_line_tools::page_events(app, events);
             crate::foreign::page_events(app, events);
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::terminal::prefs_events(app, ctx, events);
         }
         crate::mcp::PAGE => crate::mcp::page_events(app, ctx, events),
         crate::agent::PAGE => crate::agent::page_events(app, ctx, events),
@@ -387,6 +395,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &Dia
         crate::keymap::PAGE => crate::keymap::page_events(app, ctx, events),
         crate::font_prefs::PAGE => crate::font_prefs::page_events(app, events),
         crate::backdrop::PAGE => crate::backdrop::page_events(app, ctx, events),
+        crate::gpu::PAGE => crate::gpu::page_events(app, events),
         _ => {}
     }
 }
@@ -871,6 +880,25 @@ fn panels_restricted(app: &App) -> bool {
 pub fn plugin_panels_kept(app: &App) -> bool {
     let page = app.dialogs.preference_page("Multi-Instance & Date");
     !panels_restricted(app) || page.checked("IDC_CHECK_PLUGINPANEL")
+}
+
+/// Whether a panel open at the last exit comes back at the start.
+pub fn panel_kept(app: &App, p: crate::panels::Panel) -> bool {
+    let page = app.dialogs.preference_page("Multi-Instance & Date");
+    !panels_restricted(app) || page.checked(panel_checkbox(p))
+}
+
+/// The same for NotepadEX's own panels: they go with the plugins' panels.
+pub fn own_panels_kept(app: &App) -> bool {
+    panel_kept(app, crate::panels::Panel::Agent)
+}
+
+impl State {
+    /// The panels of config.xml do not come back: the workspace has its own
+    /// (crate::workspace_panels).
+    pub fn no_panels(&mut self) {
+        self.panels = None;
+    }
 }
 
 /// The first frame: the panels open at the last exit come back. Without a

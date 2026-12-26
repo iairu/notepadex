@@ -15,6 +15,7 @@ const ELSEWHERE: &[&str] = &[
     "show_whitespaces",
     "use_autoclose",
     "syntax_errors",
+    "deceptive_characters",
     "buffer_font_features",
     "buffer_font_fallbacks",
     "gutter.line_numbers",

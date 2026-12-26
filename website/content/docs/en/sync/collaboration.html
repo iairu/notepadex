@@ -4,7 +4,7 @@ seo: Edit a document together in real time
 description: Share open documents from NotepadEX, edit them with others at the same time and talk, end-to-end encrypted, without an account or a server in between.
 new: 0.6.8
 -->
-<p>Several people can edit the same documents at once and see each other's carets. One person shares, and the others connect straight to that person's NotepadEX. There is no account. It is in the desktop program, under <b>File &gt; Collaborate</b>. The web app can join a session that uses a <a href="#who-can-connect">relay</a>, and <a href="#web">share documents</a> through one.</p>
+<p>Several people can edit the same documents at once and see each other's carets. One person shares, and the others connect straight to that person's NotepadEX. There is no account. It is in the desktop program, under <b>File &gt; Collaborate</b>. The web app can join a session that uses a <a href="#who-can-connect">relay</a>, and <a href="#web">start one</a> itself.</p>
 <figure><img src="/docs-img/collab-share.webp" alt="The Collaborate window after a document was shared, with the button Copy Invitation, the people in the session and the shared documents"><figcaption>A shared document. Send the invitation to the people you want to work with.</figcaption></figure>
 
 <h2>Share a document</h2>
@@ -54,7 +54,24 @@ new: 0.6.8
 <p><b>Stop Sharing</b> above the terminal takes it back at once. The shell stays open for you, and programs that were started in it keep running until you end them.</p>
 
 <h2 id="web" data-en>Share from the web app</h2>
-<p>In the web app, <b>File &gt; Collaborate &gt; Share This Document…</b> starts a session through your own <a href="#who-can-connect">relay</a>. Keep the page open: the session ends when you close or reload it. Folders and terminals can be shared from the desktop program only.</p>
+<p>In the web app, <b>File &gt; Collaborate &gt; Share This Document…</b> starts a session through your own <a href="#who-can-connect">relay</a>. Keep the page open: the session ends when you close or reload it. You can talk in it and <a href="#screen">show your screen</a> too.</p>
+<p>Project folders can be shared from browsers that open folders. Chrome and Edge can also save in them. Keep these in mind:</p>
+<ul>
+<li>Leave the page in sight, for example in a window of its own. Browsers stop a page that is hidden, and files open for the others only when it is back.</li>
+<li>You are asked before somebody deletes a file, as browsers have no recycle bin.</li>
+</ul>
+<p>Terminals and channels need the desktop program.</p>
+
+<h2 id="screen" data-en>Show your screen</h2>
+<p>Everybody in a session or a channel can show a screen, and the others choose whether to look at it. Up to four people can do so at once.</p>
+<ol class="steps">
+<li>Press <b>Share Screen…</b> in the Collaborate or the Channels window, or choose <b>File &gt; Collaborate &gt; Share Screen…</b>.</li>
+<li>Choose the screen and press <b>Share Screen</b>. In the web app the browser asks, and offers single windows and tabs too.</li>
+<li>The others press <b>Watch</b> below your name. A window opens with your screen, in <b>Fit to Window</b> or <b>Actual Size</b>.</li>
+</ol>
+<div class="callout"><p>Those who watch see everything on that screen: messages that pop up, other windows, passwords you show. Close what is not for them first.</p></div>
+<p><b>Stop Sharing Screen</b> ends it. While your screen is shown, the status bar says so. Nothing is sent while nobody watches. Text stays sharp, but videos do not play smoothly, and sound is not sent.</p>
+<p>macOS asks once whether NotepadEX may record the screen. On Linux with Wayland your desktop asks which screen to show, and NotepadEX needs GStreamer with its PipeWire plugin.</p>
 
 <h2>Join a session</h2>
 <p>Choose <b>File &gt; Collaborate &gt; Join Session…</b>, paste the invitation and press <b>Join</b>. The person who shares is asked whether to let you in. Then the shared documents open in tabs. They are in no file on your computer, so save one to keep a copy.</p>

@@ -888,6 +888,11 @@ pub fn show_controls(
                         events.changed = Some(k);
                     }
                 }
+                crate::shortcuts::press::CLASS => {
+                    // (it says what it is itself)
+                    name_of_field = None;
+                    crate::shortcuts::press::show(ui, r, &k, state, &mut events);
+                }
                 "syslistview32" => list_view(ui, dlg, c, r, &k, state, &mut events),
                 "systabcontrol32" if state.items.contains_key(&k) => {
                     let items = state.items.get(&k).cloned().unwrap_or_default();

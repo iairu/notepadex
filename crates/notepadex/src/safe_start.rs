@@ -277,6 +277,20 @@ pub fn over() {
     }
 }
 
+/// The last start failed for a reason that is known and dealt with: nobody
+/// is asked about it.
+pub fn forgive() {
+    take_failed(&dir());
+}
+
+/// Before there is a window: NotepadEX starts once more, as it was started.
+pub fn again() {
+    over();
+    if let Ok(exe) = crate::appimage::program() {
+        start_again(&exe, std::env::args_os().skip(1));
+    }
+}
+
 fn start_again(exe: &Path, args: impl IntoIterator<Item = std::ffi::OsString>) {
     let mut command = std::process::Command::new(exe);
     command.args(args).stdin(std::process::Stdio::null());

@@ -480,6 +480,29 @@ pub fn verified(app: &App, path: &Path, line: usize) -> Option<bool> {
         .map(|(_, ok)| *ok)
 }
 
+/// Which panels are open: the Debugger, Watch, Memory and Disassembly.
+pub fn open_panes(app: &App) -> [bool; 4] {
+    let s = &app.debugger.state;
+    [
+        s.window_open,
+        s.watch_open,
+        s.panes.memory_open,
+        s.panes.code_open,
+    ]
+}
+
+/// Opens and closes them (crate::workspace_panels). What a running session
+/// shows stays open.
+pub fn set_open_panes(app: &mut App, open: [bool; 4]) {
+    let s = &mut app.debugger.state;
+    let runs = s.live() > 0;
+    let [window, watch, memory, code] = open;
+    s.window_open = window || runs && s.window_open;
+    s.watch_open = watch || runs && s.watch_open;
+    s.panes.memory_open = memory || runs && s.panes.memory_open;
+    s.panes.code_open = code || runs && s.panes.code_open;
+}
+
 pub fn show_watch(app: &mut App) {
     app.debugger.state.watch_open = true;
 }

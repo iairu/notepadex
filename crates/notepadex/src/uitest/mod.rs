@@ -20,6 +20,7 @@
 //! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
 //! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
+//! - `deceptive` opens files with hidden and look-alike characters.
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
@@ -31,6 +32,8 @@
 //! - `folders` syncs a folder with another device, through a Dropbox in memory.
 //! - `fonts` picks the font of the editor from the list, and types to find it.
 //! - `graph` looks at linked notes in the Graph View.
+//! - `graphics` chooses what the window is drawn with, and cannot choose what
+//!   failed.
 //! - `help` reads the Help Book in its window, its panel and its tab.
 //! - `install_offer` answers whether to install a language server.
 //! - `leaks` does things again and again, and looks at what is left behind.
@@ -116,6 +119,7 @@ mod database;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod dead_drive;
 mod debugger;
+mod deceptive;
 mod diagram;
 mod dialogs;
 mod docs;
@@ -128,6 +132,7 @@ mod find_files;
 mod folders;
 mod fonts;
 mod graph;
+mod graphics;
 mod help;
 #[cfg(unix)]
 mod helpers;
@@ -164,7 +169,6 @@ mod profiler;
 mod project;
 mod python_env;
 mod quick_note;
-mod raster;
 mod reminders;
 mod replace_files;
 mod resting;
@@ -176,6 +180,7 @@ mod screen_reader;
 mod search;
 mod session;
 mod settings_json;
+mod shortcut_keys;
 mod sleep;
 mod slow_files;
 mod snippets;

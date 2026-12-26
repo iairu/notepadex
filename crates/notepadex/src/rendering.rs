@@ -9,7 +9,8 @@
 //! - DirectWrite drawing to a DC of GDI: with the contrast that is set for
 //!   the screen (Windows' "ClearType Text Tuner").
 //! - DirectWrite with DirectX: the window is drawn with DirectX instead of
-//!   OpenGL ([`crate::graphics`]), from the next start on.
+//!   OpenGL from the next start on, as if Preferences > Graphics said so
+//!   ([`crate::gpu`]), and only if that works on this computer.
 //!
 //! The system draws each glyph once, for the picture that egui puts text
 //! together from ([`nex_letters`]). So the modes differ in how text looks,
@@ -42,8 +43,8 @@ pub const NAMES: &[&str] = &[
     "directwrite_directx",
 ];
 
-const DEFAULT: u8 = 1;
-const DIRECTX: u8 = 4;
+pub const DEFAULT: u8 = 1;
+pub const DIRECTX: u8 = 4;
 const NONE: u8 = u8::MAX;
 
 /// The mode the letters are drawn in now.
@@ -84,7 +85,7 @@ pub fn startup(stored: &crate::config::Values) {
     set(mode);
 }
 
-/// The window is to be drawn with DirectX.
+/// The window is to be drawn with DirectX, unless something else was chosen.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn wants_directx() -> bool {
     cfg!(windows) && STARTED.load(Ordering::Relaxed) == DIRECTX
