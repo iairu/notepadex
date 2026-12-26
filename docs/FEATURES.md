@@ -14,6 +14,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Foreign code stays out:** on Windows, NotepadEX loads no libraries planted beside it or beside a document, and refuses those that other programs hook into every window. Notepad++ plugins are the exception. **Preferences > MISC.** has a switch for the hooks.
 - **Works without good graphics:** on Windows without a working OpenGL driver (remote desktops, virtual machines, old drivers) the window is drawn with DirectX 12, if need be without a graphics card.
 - **Helper programs:** what each language server, agent and MCP server uses, and a limit that stops one before it slows down the computer.
+- **Restarts after a crash:** once, with the same documents, and names the likely cause, such as a graphics driver. See [docs/RECOVERY.md](RECOVERY.md#when-notepadex-crashes).
 - **Freeze and crash reports:** they say where NotepadEX hung or failed, and stay on your computer until you attach one to an issue. See [docs/RECOVERY.md](RECOVERY.md#when-the-window-hangs).
 - **Extension permissions:** a Zed extension asks before it downloads, sends data or starts a program, and is stopped when it uses too much time or memory.
 - **Extension updates you can check:** an update of a Zed extension shows what it changes, file by file, before it is installed, and the version before it is kept to go back to.

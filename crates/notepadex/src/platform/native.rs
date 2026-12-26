@@ -675,12 +675,24 @@ pub fn launch_for(request: &nex_session::instance::Request) {
 
 /// Opens a stored session in a window of its own.
 pub fn reopen(id: &str) {
+    open_session(id, false);
+}
+
+/// The same, because this window failed (crate::crash).
+pub fn start_again(id: &str) {
+    open_session(id, true);
+}
+
+fn open_session(id: &str, failed: bool) {
     if crate::outside::kept_in("new window", id) {
         return;
     }
     if let Ok(exe) = crate::appimage::program() {
         let mut command = std::process::Command::new(exe);
         command.arg("--session").arg(id);
+        if failed {
+            crate::relaunch::mark(&mut command);
+        }
         let _ = crate::vault::start_window(&mut command).map(let_go);
     }
 }

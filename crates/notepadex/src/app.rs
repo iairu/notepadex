@@ -4572,6 +4572,8 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         #[cfg(not(target_arch = "wasm32"))]
         crate::safe_start::frame(ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::relaunch::frame(self);
         crate::npp::ui_begin();
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::part("lock", || crate::away::poll(self, ctx));

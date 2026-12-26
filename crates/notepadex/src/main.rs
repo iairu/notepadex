@@ -229,6 +229,8 @@ mod publish;
 #[cfg(not(target_arch = "wasm32"))]
 mod python_env;
 mod redraw;
+#[cfg(not(target_arch = "wasm32"))]
+mod relaunch;
 mod remote;
 #[cfg(not(target_arch = "wasm32"))]
 mod repaint;
@@ -366,16 +368,21 @@ fn main() -> eframe::Result {
     if let Some(code) = update::helper() {
         std::process::exit(code);
     }
+    // the process that waits for a crash of another NotepadEX
+    if let Some(code) = relaunch::run_if_asked() {
+        std::process::exit(code);
+    }
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     small_pieces_are_freed_at_once();
     startup::begin();
+    relaunch::begin();
     // on Windows this program also starts the limited ones (File > Program
     // Access)
     nex_fence::run_if_asked();
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     // a window opened for a tab dragged out of another one
     let window = multiwindow::Launch::take_from(&mut args.clone());
-    let mut launch = platform::Launch::parse(args);
+    let mut launch = platform::Launch::parse(args.clone());
     // -settingsDir="dir": every settings file of this run lives there
     if let Some(dir) = &launch.cmdline.settings_dir {
         let dir = nex_session::instance::absolute(dir);
@@ -401,6 +408,8 @@ fn main() -> eframe::Result {
     if safe_start::begin(&mut launch) {
         return Ok(());
     }
+    // from here on a crash starts NotepadEX again
+    relaunch::start(&launch, &args);
     // which settings profile: before anything reads a settings file
     profiles::startup(launch.cmdline.profile.as_deref());
     fence::start();

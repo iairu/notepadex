@@ -13,6 +13,8 @@
 //!   (quoted text is taken out). Nothing is ever sent. The Crash Reports
 //!   window shows them, and opens a GitHub issue for the user to attach
 //!   one to, when the user asks for it.
+//! * A fault that is no panic ends the program at once. Another process then
+//!   starts it again ([`crate::relaunch`]).
 //! * A window that hangs leaves a report there too ([`crate::freeze`]).
 //!
 //! The web app is built without unwinding, so there a panic ends it; the
@@ -256,15 +258,21 @@ fn restart(app: &mut App, rescue: bool) -> ! {
     }
     let _ = guarded("huge files", || crate::huge_view::kept::flush(app));
     report::ended();
+    if crate::relaunch::in_a_loop() {
+        crate::relaunch::give_up();
     // one that fails right away would do so forever
-    if crate::startup::uptime() > Duration::from_secs(20) {
+    } else if crate::startup::uptime() > Duration::from_secs(20) {
         app.session.desktop.release();
         if app.session.persist {
-            crate::platform::reopen(&app.session.id);
+            crate::platform::start_again(&app.session.id);
         } else if let Ok(exe) = crate::appimage::program() {
             let mut command = std::process::Command::new(exe);
+            crate::relaunch::mark(&mut command);
             let _ = crate::vault::start_window(command.arg("-nosession"));
         }
+    } else {
+        // the start failed: the next one asks how
+        crate::relaunch::failed();
     }
     std::process::exit(101);
 }
@@ -413,7 +421,20 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     let s = &mut app.crash;
     crate::os_window::simple(ctx, "crash-reports", TITLE, 520.0, &mut open, |ui| {
         if s.after_crash {
-            ui.strong("NotepadEX did not close properly the last time.");
+            ui.strong(if crate::relaunch::started_again() {
+                "NotepadEX crashed and was restarted."
+            } else {
+                "NotepadEX did not close properly the last time."
+            });
+            // (a plugin is named below)
+            let cause = s
+                .reports
+                .iter()
+                .find(|r| r.closed)
+                .map(|r| r.cause.as_str());
+            if let Some(cause) = cause.filter(|c| !c.is_empty() && s.plugins.is_empty()) {
+                ui.label(format!("Likely cause: {cause}"));
+            }
             ui.label("The documents of the last session were opened again. Check the unsaved ones, then save them.");
         } else if s.failed_now {
             ui.strong("A part of NotepadEX failed. The rest goes on.");
@@ -581,7 +602,13 @@ pub mod report {
         pub path: PathBuf,
         pub label: String,
         pub closed: bool,
+        /// What most likely ended the program, when that was found out
+        /// ([`crate::relaunch`]).
+        pub cause: String,
     }
+
+    /// Begins the line with the cause.
+    pub const CAUSE: &str = "Likely cause: ";
 
     #[derive(Default)]
     struct Writer {
@@ -886,6 +913,7 @@ pub mod report {
                 Entry {
                     label: format!("{}   {}", field("Time:"), field("Error:")),
                     closed: path.to_string_lossy().ends_with(CLOSED),
+                    cause: field(CAUSE),
                     path,
                 }
             })
@@ -954,16 +982,18 @@ pub mod report {
     /// plugin or a driver) end the program at once. Windows tells the
     /// program first, which writes where it happened: code and module.
     #[cfg(windows)]
-    mod native {
+    pub mod native {
         use super::*;
         use std::os::windows::ffi::OsStrExt;
         use std::sync::OnceLock;
-        use windows_sys::Win32::Foundation::{CloseHandle, HMODULE, INVALID_HANDLE_VALUE};
+        use windows_sys::Win32::Foundation::{
+            CloseHandle, EXCEPTION_STACK_OVERFLOW, HMODULE, INVALID_HANDLE_VALUE,
+        };
         use windows_sys::Win32::Storage::FileSystem::{
             CreateFileW, WriteFile, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, FILE_GENERIC_WRITE,
         };
         use windows_sys::Win32::System::Diagnostics::Debug::{
-            SetUnhandledExceptionFilter, EXCEPTION_POINTERS,
+            RtlCaptureStackBackTrace, SetUnhandledExceptionFilter, EXCEPTION_POINTERS,
         };
         use windows_sys::Win32::System::LibraryLoader::{
             GetModuleFileNameW, GetModuleHandleExW, GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
@@ -995,9 +1025,22 @@ pub mod report {
         }
 
         /// Text on the stack.
-        struct Line {
-            bytes: [u8; 512],
+        pub struct Line {
+            bytes: [u8; 1024],
             len: usize,
+        }
+
+        impl Line {
+            pub fn new() -> Line {
+                Line {
+                    bytes: [0; 1024],
+                    len: 0,
+                }
+            }
+
+            pub fn text(&self) -> &[u8] {
+                &self.bytes[..self.len]
+            }
         }
 
         impl std::fmt::Write for Line {
@@ -1006,6 +1049,72 @@ pub mod report {
                 self.bytes[self.len..self.len + n].copy_from_slice(&s.as_bytes()[..n]);
                 self.len += n;
                 Ok(())
+            }
+        }
+
+        /// The file whose code is at `address`.
+        unsafe fn module_at(address: *const std::ffi::c_void) -> HMODULE {
+            let mut module: HMODULE = std::ptr::null_mut();
+            GetModuleHandleExW(
+                GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS
+                    | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                address.cast(),
+                &mut module,
+            );
+            module
+        }
+
+        unsafe fn write_name(line: &mut Line, module: HMODULE) {
+            use std::fmt::Write;
+            if module.is_null() {
+                return;
+            }
+            let mut name = [0u16; 260];
+            let len = GetModuleFileNameW(module, name.as_mut_ptr(), name.len() as u32) as usize;
+            // the file name alone: its folder may have the user's name
+            let name = &name[..len.min(name.len())];
+            let start = name
+                .iter()
+                .rposition(|c| *c == u16::from(b'\\'))
+                .map_or(0, |i| i + 1);
+            for c in char::decode_utf16(name[start..].iter().copied()) {
+                let _ = line.write_char(c.unwrap_or('?'));
+            }
+        }
+
+        /// The files the code at `address`, which failed on this thread, is in
+        /// and was called through (`deep`), with a `|` between them: they
+        /// tell the cause (crate::relaunch). Allocates nothing.
+        ///
+        /// # Safety
+        ///
+        /// From a handler of exceptions.
+        pub unsafe fn write_calls(line: &mut Line, address: *const std::ffi::c_void, deep: bool) {
+            use std::fmt::Write;
+            let mut last = module_at(address);
+            write_name(line, last);
+            if !deep {
+                return;
+            }
+            let mut stack = [std::ptr::null_mut(); 62];
+            let n = RtlCaptureStackBackTrace(
+                0,
+                stack.len() as u32,
+                stack.as_mut_ptr(),
+                std::ptr::null_mut(),
+            );
+            // the innermost ones are the handler and what called it: those of
+            // the fault come after its address
+            let stack = &stack[..usize::from(n)];
+            let at = |p: &*mut std::ffi::c_void| p.cast_const() == address;
+            let from = stack.iter().position(at).unwrap_or(0);
+            for p in &stack[from..] {
+                let module = module_at(*p);
+                if module != last {
+                    last = module;
+                    let _ = line.write_char('|');
+                    write_name(line, module);
+                }
             }
         }
 
@@ -1019,42 +1128,23 @@ pub mod report {
             };
             let address = record.ExceptionAddress;
             crate::npp::guard::crashed_at(address);
-            let mut module: HMODULE = std::ptr::null_mut();
-            let mut name = [0u16; 260];
-            let mut len = 0;
-            if GetModuleHandleExW(
-                GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS
-                    | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                address as *const u16,
-                &mut module,
-            ) != 0
-            {
-                len = GetModuleFileNameW(module, name.as_mut_ptr(), name.len() as u32) as usize;
-            }
-            // the file name alone: its folder may have the user's name
-            let name = &name[..len.min(name.len())];
-            let start = name
-                .iter()
-                .rposition(|c| *c == u16::from(b'\\'))
-                .map_or(0, |i| i + 1);
-            let mut line = Line {
-                bytes: [0; 512],
-                len: 0,
-            };
+            let module = module_at(address);
+            let mut line = Line::new();
             use std::fmt::Write;
             let _ = write!(
                 line,
                 "Error: exception {:08X} in ",
                 record.ExceptionCode as u32
             );
-            for c in char::decode_utf16(name[start..].iter().copied()) {
-                let _ = line.write_char(c.unwrap_or('?'));
-            }
+            write_name(&mut line, module);
             let _ = write!(
                 line,
-                "\nPlace: +{:X}\n",
+                "\nPlace: +{:X}\nCalls: ",
                 (address as usize).wrapping_sub(module as usize)
             );
+            let deep = record.ExceptionCode != EXCEPTION_STACK_OVERFLOW;
+            write_calls(&mut line, address, deep);
+            let _ = line.write_char('\n');
             let file = CreateFileW(
                 path.as_ptr(),
                 FILE_GENERIC_WRITE,
@@ -1066,7 +1156,7 @@ pub mod report {
             );
             if file != INVALID_HANDLE_VALUE {
                 let mut done = 0;
-                for part in [head.as_bytes(), &line.bytes[..line.len]] {
+                for part in [head.as_bytes(), line.text()] {
                     WriteFile(
                         file,
                         part.as_ptr(),
