@@ -441,9 +441,9 @@ pub fn find_chars(
     Ok(found.iter().map(|(a, b)| (map[a], map[b])).collect())
 }
 
-/// What Replace All puts in for every match of `q` in `text` between char
-/// indices `lo..hi`: byte ranges, in order, and what comes there. The text
-/// is gone through once.
+/// What Replace All puts in for every match of `q` in `text` between the
+/// bytes `lo..hi`: byte ranges, in order, and what comes there. The text is
+/// gone through once.
 pub fn replacements(
     q: &Query,
     with: &str,
@@ -452,7 +452,6 @@ pub fn replacements(
     hi: usize,
 ) -> Result<Vec<(Range<usize>, String)>, String> {
     let re = q.regex()?;
-    let (lo, hi) = (to_byte(text, lo), to_byte(text, hi));
     let same = match q.mode {
         Mode::Normal => with.to_string(),
         Mode::Extended => expand_escapes(with),
@@ -507,7 +506,13 @@ mod tests {
         lo: usize,
         hi: usize,
     ) -> Result<(String, usize), String> {
-        let edits = super::replacements(q, with, text, lo, hi)?;
+        let (from, to) = (to_byte(text, lo), to_byte(text, hi));
+        let edits = super::replacements(q, with, text, from, to)?;
+        // a plain text is replaced piece by piece in a document
+        let whole = nex_core::SearchText::new(&nex_core::Document::from_text(text));
+        let finder = crate::quick_find::Finder::new(q)?;
+        let same = finder.replacements(q, with, &whole, from, to, &Default::default())?;
+        assert_eq!(same, edits);
         let mut out = String::new();
         let mut last = to_byte(text, lo);
         for (r, new) in &edits {

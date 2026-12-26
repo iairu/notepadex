@@ -21,7 +21,7 @@
 use std::sync::{Arc, OnceLock};
 use text::{Buffer, BufferSnapshot, Rope};
 
-use crate::document::new_buffer;
+use crate::document::{large::rope_of, new_buffer};
 
 /// The text is packed in blocks of about this many bytes.
 const BLOCK: usize = 1 << 20;
@@ -65,14 +65,15 @@ impl Packed {
         }
     }
 
-    fn text(&self) -> String {
-        let mut text = Vec::with_capacity(self.bytes);
-        for block in &self.blocks {
+    /// The text, unpacked a block at a time.
+    pub fn rope(&self) -> Rope {
+        let blocks = self.blocks.iter().map(|block| {
             let block = lz4_flex::decompress_size_prepended(block);
-            text.extend_from_slice(&block.expect("packed by Packed::new"));
-        }
-        text.extend_from_slice(self.tail.as_bytes());
-        String::from_utf8(text).expect("packed from a str")
+            let block = block.expect("packed by Packed::new");
+            String::from_utf8(block).expect("packed from a str")
+        });
+        let tail = std::iter::once(self.tail.clone());
+        rope_of(self.bytes, blocks.chain(tail))
     }
 
     /// Puts `text` after what there is.
@@ -154,7 +155,7 @@ impl std::ops::Deref for Cell {
     fn deref(&self) -> &Buffer {
         self.buffer.get_or_init(|| {
             let packed = self.packed.as_ref().expect("asleep or awake");
-            let mut buffer = new_buffer(Rope::from(packed.text().as_str()), packed.cr_breaks);
+            let mut buffer = new_buffer(packed.rope(), packed.cr_breaks);
             if let Some(clock) = self.clock {
                 buffer.lamport_clock = clock;
             }
