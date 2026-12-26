@@ -133,19 +133,22 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 app.notify(ctx, "The document is not a picture the viewer opens");
                 return;
             };
-            let picture = crate::image_view::bytes_of(app, index)
-                .and_then(|bytes| crate::image_view::decode(&bytes, format).map(|(i, _)| i));
-            match picture {
+            let (bytes, ctx) = (crate::image_view::source(app, index), ctx.clone());
+            let read = move || {
+                let decode = |b: Vec<u8>| crate::image_view::decode(&b, format).map(|(i, _)| i);
+                bytes().and_then(decode)
+            };
+            crate::opening::aside(app, read, move |app, picture| match picture {
                 Ok(image) => {
                     let target = if id == CMD_OCR_COPY {
                         Target::Clipboard
                     } else {
                         Target::NewTab
                     };
-                    start(app, ctx, Arc::new(image), target);
+                    start(app, &ctx, Arc::new(image), target);
                 }
-                Err(e) => app.notify(ctx, format!("The picture could not be read: {e}")),
-            }
+                Err(e) => app.notify(&ctx, format!("The picture could not be read: {e}")),
+            });
         }
         CMD_OCR_PASTE => match clipboard_picture() {
             Some(image) => {

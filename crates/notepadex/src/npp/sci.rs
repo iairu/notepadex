@@ -2508,7 +2508,11 @@ impl Sci<'_> {
             | SCI_STYLESETSIZE
             | SCI_COLOURISE => 0,
             SCI_SHOWLINES | SCI_HIDELINES => {
-                let (a, b) = (w.min(l.max(0) as usize), w.max(l.max(0) as usize));
+                // (Scintilla takes no range that ends before it begins)
+                let Some(b) = usize::try_from(l).ok().filter(|b| w <= *b) else {
+                    return 0;
+                };
+                let a = w;
                 if msg == SCI_HIDELINES && b < self.doc.len_lines() {
                     self.doc.hide_lines(a, b);
                 } else if msg == SCI_SHOWLINES && !self.doc.hidden_ranges().is_empty() {
@@ -2798,6 +2802,19 @@ mod tests {
         assert_eq!(f.send(SCI_GETSELECTIONSTART, 0, 0), 4);
         f.send_str(SCI_APPENDTEXT, 3, "ghi");
         assert_eq!(f.doc.text(), "abcdefghi");
+    }
+
+    #[test]
+    fn lines_are_hidden_from_first_to_last() {
+        let mut f = Fixture::new("a\nb\nc\nd");
+        for (first, last) in [(0, -1), (2, 1), (1, 9)] {
+            f.send(SCI_HIDELINES, first, last);
+            assert!(f.doc.hidden_ranges().is_empty(), "{first} to {last}");
+        }
+        f.send(SCI_HIDELINES, 1, 2);
+        assert_eq!(f.doc.hidden_ranges(), [(1, 2)]);
+        f.send(SCI_SHOWLINES, 1, 2);
+        assert!(f.doc.hidden_ranges().is_empty());
     }
 
     #[test]

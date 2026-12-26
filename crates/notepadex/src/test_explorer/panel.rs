@@ -727,7 +727,9 @@ pub fn open(app: &mut App, path: &Path, line: usize) {
         .position(|t| t.doc.path.as_deref() == Some(path))
     {
         Some(i) => app.activate(i),
-        None if path.is_file() || nex_core::ssh::locate(path).is_some() => {
+        None if crate::drives::is_file(path) == Some(true)
+            || nex_core::ssh::locate(path).is_some() =>
+        {
             // a file of a server comes a moment later
             let at = path.to_path_buf();
             app.open_path_then(path, move |app| show_line(app, &at, line));

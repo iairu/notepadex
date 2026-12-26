@@ -321,7 +321,6 @@ impl Opening {
     }
 
     /// The names of the files on their way.
-    #[cfg(test)]
     pub fn waiting(&self) -> Vec<PathBuf> {
         let files = self.groups.iter().flat_map(|g| &g.files);
         files
@@ -1006,6 +1005,10 @@ pub mod tests {
     pub fn set_slow(dir: Option<PathBuf>) {
         *SLOW.lock().unwrap() = dir;
         FAST.notify_all();
+    }
+
+    pub fn slow_dir() -> Option<PathBuf> {
+        SLOW.lock().unwrap().clone()
     }
 
     /// Whether there is such a folder: the window then waits no longer than

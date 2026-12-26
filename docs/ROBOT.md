@@ -6,6 +6,14 @@ The robot uses NotepadEX at random: it types, presses keys, opens menus and dial
 
 It runs the whole program without a window, in a folder of its own: your settings, files and clipboard are not touched. `cargo test` does two short runs, always the same ones.
 
+It also uses what NotepadEX does with other programs. In one start of three that is a third of the steps:
+
+- **Tasks:** it runs the tasks of a small project, which print errors, fail, write a lot, go on for minutes, depend on each other or change an open file.
+- **The debugger:** it debugs the document in front, with the entries of **Run > Debug**. The debug adapter is the robot's ([`adapter.rs`](../crates/notepadex/src/uitest/robot/adapter.rs)): it stops at lines that are not there, answers late or not as asked, and crashes.
+- **Servers (Linux only):** it opens and saves files over SFTP, opens a folder of the server, writes into files as another user would, slows the server down and cuts the connection. The server is the robot's too ([`server.rs`](../crates/notepadex/src/uitest/robot/server.rs)), behind a stand-in for `ssh`, and goes on when NotepadEX is killed.
+- **The terminal (Linux only):** it opens shells, types commands into them, splits and closes terminals, and leaves shells with `exit`. The shells go on when NotepadEX is killed ([`shells.rs`](../crates/notepadex/src/uitest/robot/shells.rs)); a power cut ends them.
+- **Notepad++ plugins:** it sends the editor the messages that plugins send, also with positions that are not in the text ([`plugin.rs`](../crates/notepadex/src/uitest/robot/plugin.rs)). It does not load a plugin's DLL.
+
 ## Let it run
 
 ```sh
@@ -32,9 +40,11 @@ A run starts NotepadEX six times. Each time but the last it does up to 80 steps,
 - **After each start:** every document that the session had is there, with its last stored text or a later one. Every saved file is whole.
 - **While it runs:** typed text is where the caret was, undo and redo lead back to the same text, and no unsaved document closes without a question.
 - **After a pause:** unsaved text is in the session, and what counts as saved is in its file.
+- **On the server:** what counts as saved gets there, though NotepadEX was killed or closed in the middle of sending it. What another user wrote is not replaced without a question.
+- **In the terminal:** every shell that still runs is in a terminal again after the next start, and does what is typed into it. After a pause, the next start would find every shell.
 - **All the time:** NotepadEX does not crash, end by itself or hang for 90 seconds.
 
-It can't tell whether what is on the screen looks right, and it doesn't use what leaves the window: the terminal, tasks, the debugger, servers and Notepad++ plugins. Power cuts are simulated on Linux only. Files too large to load and password-protected documents are left out, as the session never has their text.
+It can't tell whether what is on the screen looks right. Power cuts are simulated on Linux only. Files too large to load and password-protected documents are left out, as the session never has their text.
 
 ## Power cuts
 
@@ -57,6 +67,7 @@ The message names the folder of the run. It has:
 | `failure.txt`, `output-<start>.txt` | What was wrong, and what the program printed |
 | `documents-<start>.jsonl` | What the documents had, moment by moment |
 | `disk-<start>` | What NotepadEX did on the disk (Linux) |
+| `server` | The files of the server (Linux) |
 | `home` | The files and settings of the program, as they were left |
 
 ```sh

@@ -58,7 +58,7 @@ if [ -z "$msi_version" ]; then
 fi
 
 bin="target/$target/release"
-for file in notepadex.exe notepadex_shell.dll; do
+for file in notepadex.exe notepadex-terminal.exe notepadex_shell.dll; do
   if [ ! -f "$bin/$file" ]; then
     echo "error: $bin/$file is missing; build NotepadEX first (cargo build --workspace)" >&2
     exit 1
@@ -111,9 +111,20 @@ password="$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
 thumbprint="$(NEX_PFX="$(cygpath -w "$shell/sign.pfx")" NEX_CER="$(cygpath -w "$shell/NotepadEX-ContextMenu.cer")" NEX_PASSWORD="$password" \
   powershell.exe -NoProfile -NonInteractive -Command '
     $ErrorActionPreference = "Stop"
-    $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=NotepadEX" -FriendlyName "NotepadEX context menu" `
-      -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(30) `
-      -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+    # Windows can refuse this with "Access is denied", probably while the
+    # other build makes its own.
+    for ($try = 1; ; $try++) {
+      try {
+        $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=NotepadEX" -FriendlyName "NotepadEX context menu" `
+          -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(30) `
+          -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+        break
+      } catch {
+        if ($try -ge 5) { throw }
+        [Console]::Error.WriteLine("The certificate was not made, trying again: $_")
+        Start-Sleep -Seconds 5
+      }
+    }
     try {
       $secure = ConvertTo-SecureString -String $env:NEX_PASSWORD -Force -AsPlainText
       Export-PfxCertificate -Cert $cert -FilePath $env:NEX_PFX -Password $secure | Out-Null

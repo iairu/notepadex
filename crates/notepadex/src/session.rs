@@ -439,7 +439,8 @@ pub fn restore_folders(app: &mut App, session: &Session) {
         app.panels.folders = folders
             .iter()
             .map(std::path::PathBuf::from)
-            .filter(|p| nex_core::fs::is_dir(p))
+            // (kept while its drive does not answer)
+            .filter(|p| crate::drives::is_dir(p) != Some(false))
             .collect();
     }
 }
@@ -480,7 +481,7 @@ pub fn load_npp_xml(app: &mut App, xml: &str) -> Option<usize> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn read_backup(path: &str) -> Option<String> {
-    let bytes = std::fs::read(path).ok()?;
+    let bytes = crate::drives::read(Path::new(path))?;
     Some(Document::from_bytes(&bytes).text())
 }
 

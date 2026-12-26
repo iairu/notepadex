@@ -9,6 +9,7 @@
 //! * [`view`]: one terminal: its text, keys, mouse, search and links
 //! * [`paste`]: the question before pasted text that would run at once
 //! * [`session`]: the program in the pseudo-terminal
+//! * [`keep`]: shells go on while NotepadEX is started again
 //! * [`screen`]: what it wrote: the text, the commands run, links, pictures
 //! * [`integration`]: the scripts that make shells mark their commands
 //! * [`saved`]: terminals come back with the session
@@ -17,6 +18,8 @@
 mod desktop;
 #[cfg(not(target_arch = "wasm32"))]
 mod integration;
+#[cfg(not(target_arch = "wasm32"))]
+mod keep;
 #[cfg(not(target_arch = "wasm32"))]
 mod layout;
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -44,13 +47,20 @@ pub use desktop::{
     CONTAINER_STARTING,
 };
 #[cfg(test)]
-pub use desktop::{start_shell, task_text, type_there};
+pub use desktop::{
+    has_shell, shells, shown_restricted, shown_shell, shown_size, shown_text, start_shell,
+    task_text, try_shell, type_into, type_there,
+};
 #[cfg(not(target_arch = "wasm32"))]
 pub use integration::dir as scripts;
 #[cfg(not(target_arch = "wasm32"))]
 pub use links::resolve as resolve_path;
 #[cfg(not(target_arch = "wasm32"))]
+pub use saved::frame as keep_noted;
+#[cfg(not(target_arch = "wasm32"))]
 pub use screen::{snapshot, Screen};
+#[cfg(not(target_arch = "wasm32"))]
+pub use session::sites::changed as sites_changed;
 pub use session::{Session, Size};
 pub use view::{Act, Pane};
 #[cfg(target_arch = "wasm32")]

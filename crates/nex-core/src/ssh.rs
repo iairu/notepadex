@@ -224,8 +224,9 @@ impl std::fmt::Display for Server {
 }
 
 pub fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
-    (s.len() >= prefix.len() && s[..prefix.len()].eq_ignore_ascii_case(prefix))
-        .then(|| &s[prefix.len()..])
+    // (a text of the user: its first bytes may end inside a character)
+    let (start, rest) = s.split_at_checked(prefix.len())?;
+    start.eq_ignore_ascii_case(prefix).then_some(rest)
 }
 
 /// `sftp://user@host:port/path` -> the server and the absolute path.
@@ -963,6 +964,9 @@ mod tests {
         let (_, p) = parse_url("SFTP://host/~/notes.txt").unwrap();
         assert_eq!(p, "notes.txt");
         assert!(parse_url("/home/me").is_none());
+        // (the seventh byte is inside a character)
+        assert!(parse_url("abc日本.txt").is_none());
+        assert!(Server::parse("ß 😀").is_none());
     }
 
     #[test]

@@ -18,10 +18,18 @@
 //! * The choices are in `restricted.json` in this computer's settings
 //!   folder, never in a synced one.
 //!
-//! What runs on servers, in WSL and in dev containers is not restricted.
+//! What runs on servers, in WSL and in dev containers is kept to the same, by
+//! a program that NotepadEX brings there ([`there`], [`limits_there`]).
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
+#[cfg(not(target_arch = "wasm32"))]
+pub mod there;
+
 use crate::app::App;
+use nex_core::ssh::Server;
+#[cfg(not(target_arch = "wasm32"))]
+use nex_fence::there::OnServer;
+use nex_fence::there::Support;
 use nex_fence::{Folder, Limits};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -214,6 +222,82 @@ fn load() -> Result<Choices, String> {
 
 // ----- for what starts code ----------------------------------------------------
 
+/// The limits of code that starts now, before it is known what the system it
+/// runs on can do.
+struct Start {
+    limits: Limits,
+    why: Why,
+    /// The folder whose sites count.
+    key: PathBuf,
+    trusted: bool,
+}
+
+impl Start {
+    /// `None` when it runs without limits. `here`: whether a place counts for
+    /// where the code runs.
+    fn of(
+        app: &App,
+        choices: &Choices,
+        places: &[&Path],
+        here: impl Fn(&Path) -> bool,
+    ) -> Option<Start> {
+        let mut limits = Limits::default();
+        let mut why = None;
+        let mut of = None;
+        let mut trusted = true;
+        for (i, place) in places.iter().enumerate() {
+            if !here(place) {
+                continue;
+            }
+            let folder = crate::trust::folder_of(app, place);
+            let trusts = crate::trust::is_trusted(&folder);
+            let key = crate::trust::real(&folder);
+            let about = choices.about(&key, trusts);
+            if about == Some(Why::NotTrusted) {
+                crate::trust::held(&folder, "running its code without limits");
+            }
+            if about.is_some() {
+                trusted &= trusts;
+                why = why.filter(|w| *w == Why::Chosen).or(about);
+                of.get_or_insert_with(|| key.clone());
+            }
+            // the project itself, and another folder when its code runs there
+            if i == 0 || about.is_some() {
+                limits.folders.extend(choices.open(&key));
+                limits.projects.push(folder);
+            }
+        }
+        Some(Start {
+            limits,
+            why: why?,
+            key: of?,
+            trusted,
+        })
+    }
+
+    /// Where files cannot be closed, because of `e`: it runs without limits,
+    /// or not at all.
+    fn without(&self, e: &str) -> Result<Option<Limits>, String> {
+        match self.why {
+            Why::NotTrusted => Ok(None),
+            Why::Chosen => Err(format!(
+                "This project's code runs in Restricted Mode only, which does not work here: {e} See Run > Restricted Mode."
+            )),
+        }
+    }
+
+    /// Whether its sites are limited, where the system `can` do that or not.
+    fn limit_sites(&self, can: Result<(), String>) -> Result<bool, String> {
+        match (can, self.why) {
+            (Ok(()), _) => Ok(true),
+            (Err(_), Why::NotTrusted) => Ok(false),
+            (Err(e), Why::Chosen) => Err(format!(
+                "This project's code may only connect to the sites you allow, which cannot be kept up here: {e} To run it all the same, choose Any site in Run > Restricted Mode."
+            )),
+        }
+    }
+}
+
 /// What the code of a project may open when it starts now, `None` when it
 /// runs without limits, or why it must not run. `places` are the project's
 /// folder and, when that is another, the one it runs in; `tools` the
@@ -223,73 +307,138 @@ pub fn limits(
     places: &[&Path],
     tools: &[(String, String)],
 ) -> Result<Option<Limits>, String> {
+    // (what is on a server runs there: limits_there)
+    let here = |p: &Path| p.is_absolute() && nex_core::ssh::locate(p).is_none();
+    limits_here(app, places, tools, here)
+}
+
+fn limits_here(
+    app: &App,
+    places: &[&Path],
+    tools: &[(String, String)],
+    here: impl Fn(&Path) -> bool,
+) -> Result<Option<Limits>, String> {
     let choices = load()?;
-    let mut limits = Limits::default();
-    let mut why = None;
-    // the folder whose sites count
-    let mut of = None;
-    let mut trusted = true;
-    for (i, place) in places.iter().enumerate() {
-        // (what is on a server runs there)
-        if !place.is_absolute() || nex_core::ssh::locate(place).is_some() {
-            continue;
-        }
-        let folder = crate::trust::folder_of(app, place);
-        let trusts = crate::trust::is_trusted(&folder);
-        let key = crate::trust::real(&folder);
-        let about = choices.about(&key, trusts);
-        if about == Some(Why::NotTrusted) {
-            crate::trust::held(&folder, "running its code without limits");
-        }
-        if about.is_some() {
-            trusted &= trusts;
-            why = why.filter(|w| *w == Why::Chosen).or(about);
-            of.get_or_insert_with(|| key.clone());
-        }
-        // the project itself, and another folder when its code runs there
-        if i == 0 || about.is_some() {
-            limits.folders.extend(choices.open(&key));
-            limits.projects.push(folder);
-        }
-    }
-    let Some(why) = why else {
+    let Some(mut start) = Start::of(app, &choices, places, here) else {
         return Ok(None);
     };
     if let Err(e) = nex_fence::support() {
-        return match why {
-            Why::NotTrusted => Ok(None),
-            Why::Chosen => Err(format!(
-                "This project's code runs in Restricted Mode only, which does not work here: {e} See Run > Restricted Mode."
-            )),
-        };
+        return start.without(&e);
     }
-    let sites = of.and_then(|key| choices.sites(&key).map(|list| (key, list)));
-    if let Some((key, list)) = sites {
-        match (nex_fence::code_sites_support(), why) {
-            (Ok(()), _) => {
-                limits.sites = Some(nex_fence::Sites {
-                    name: name_of(&key),
-                    id: key.to_string_lossy().into_owned(),
-                    list,
-                });
-            }
-            (Err(_), Why::NotTrusted) => {}
-            (Err(e), Why::Chosen) => {
-                return Err(format!(
-                    "This project's code may only connect to the sites you allow, which cannot be kept up here: {e} To run it all the same, choose Any site in Run > Restricted Mode."
-                ))
-            }
+    if let Some(list) = choices.sites(&start.key) {
+        if start.limit_sites(nex_fence::code_sites_support())? {
+            start.limits.sites = Some(nex_fence::Sites {
+                name: name_of(&start.key),
+                id: start.key.to_string_lossy().into_owned(),
+                list,
+            });
         }
     }
     // (a project can name any folder as its tools')
-    if trusted {
-        limits.tools = tools
+    if start.trusted {
+        start.limits.tools = tools
             .iter()
             .filter(|(k, _)| k == "PATH" || nex_fence::is_tool(k))
             .cloned()
             .collect();
     }
-    Ok(Some(limits))
+    Ok(Some(start.limits))
+}
+
+/// The same for code that runs on `server`, a WSL distro or a dev container
+/// too. What starts there goes through [`Limits::there`].
+#[cfg(not(target_arch = "wasm32"))]
+pub fn limits_there(
+    app: &App,
+    server: &Server,
+    places: &[&Path],
+) -> Result<Option<Limits>, String> {
+    start_there(app, &load()?, server, places, false)
+}
+
+/// The same for a terminal or a notebook in `place`, which is on `server`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn limits_typed_there(
+    app: &App,
+    server: &Server,
+    place: &Path,
+) -> Result<Option<Limits>, String> {
+    let choices = load()?;
+    if !choices.typed {
+        return Ok(None);
+    }
+    start_there(app, &choices, server, &[place], true)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn start_there(
+    app: &App,
+    choices: &Choices,
+    server: &Server,
+    places: &[&Path],
+    typed: bool,
+) -> Result<Option<Limits>, String> {
+    let on = |p: &Path| nex_core::there::path_on(server, p);
+    let Some(mut start) = Start::of(app, choices, places, |p| on(p).is_some()) else {
+        return Ok(None);
+    };
+    if !there::built() {
+        return start.without("This build of NotepadEX does not have the program for servers.");
+    }
+    let named = |p: &PathBuf| on(p).map_or_else(|| p.clone(), PathBuf::from);
+    start.limits.projects = start.limits.projects.iter().map(named).collect();
+    for f in &mut start.limits.folders {
+        f.path = named(&f.path);
+    }
+    start.limits.server = Some(OnServer {
+        must: start.why == Why::Chosen,
+        not_at_home: typed,
+    });
+    there::prepare(server, || {});
+    // what is not known yet, the server decides when it starts
+    let known = there::support(server).and_then(Result::ok);
+    if let Some(known) = &known {
+        if known.frees(&start.limits) {
+            return Ok(None);
+        }
+        if let Err(e) = &known.files {
+            return start.without(e);
+        }
+    }
+    if let Some(list) = choices.sites(&start.key) {
+        if start.limit_sites(known.map_or(Ok(()), |k| k.sites))? {
+            let id = start.key.to_string_lossy().into_owned();
+            nex_fence::set_code_sites(&id, Some(list.clone()));
+            there::follow(server, &id, Some(list.clone()));
+            let label = nex_core::there::label(server);
+            start.limits.sites = Some(nex_fence::Sites {
+                name: format!("{} on {label}", name_of(&start.key)),
+                id,
+                list,
+            });
+        }
+    }
+    Ok(Some(start.limits))
+}
+
+/// What an earlier NotepadEX started on `server` with `limits` still runs:
+/// it hears of the sites again.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn still_there(server: &Server, limits: &Limits) {
+    there::prepare(server, || {});
+    let Some(sites) = &limits.sites else { return };
+    // what was chosen in the meantime
+    let now = sites_now(&sites.id).unwrap_or_else(|| Some(sites.list.clone()));
+    nex_fence::set_code_sites(&sites.id, now.clone());
+    there::follow(server, &sites.id, now);
+}
+
+/// Whether what started on `server` with `limits` runs without them, as the
+/// server cannot keep them up or the project is the home folder there.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn ran_free(server: &Server, limits: &Limits) -> bool {
+    let known = there::support(server).and_then(Result::ok);
+    known.is_some_and(|k| k.frees(limits))
 }
 
 /// The same for a terminal or a notebook in `place`.
@@ -307,7 +456,8 @@ pub fn limits_typed(
     if home.is_some_and(|h| crate::trust::real(Path::new(&h)).starts_with(folder)) {
         return Ok(None);
     }
-    limits(app, &[place], tools)
+    // (a kernel of this computer may run a notebook of a server)
+    limits_here(app, &[place], tools, Path::is_absolute)
 }
 
 /// What the code of a project is called in the log of connections.
@@ -330,13 +480,25 @@ pub fn allow_site(app: &mut App, ctx: &egui::Context, id: &str, site: String) {
 /// Tells the code that runs which sites it may connect to now.
 fn publish(choices: &Choices) {
     for id in nex_fence::code_projects() {
-        nex_fence::set_code_sites(&id, choices.sites(Path::new(&id)));
+        let sites = choices.sites(Path::new(&id));
+        #[cfg(not(target_arch = "wasm32"))]
+        there::changed(&id, &sites);
+        // (a kept terminal has its fence in a process of its own)
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::terminal::sites_changed(&id, &sites);
+        nex_fence::set_code_sites(&id, sites);
     }
+}
+
+/// The sites that the code of project `id` ([`nex_fence::Sites::id`]) may
+/// connect to, `None` for any; nothing when that cannot be told now.
+pub fn sites_now(id: &str) -> Option<Option<Vec<String>>> {
+    Some(load().ok()?.sites(Path::new(id)))
 }
 
 /// Whether the code of the project in `place` runs restricted now.
 pub fn restricts(app: &App, place: &Path) -> bool {
-    if !place.is_absolute() || nex_core::ssh::locate(place).is_some() {
+    if !place.is_absolute() {
         return false;
     }
     let folder = crate::trust::folder_of(app, place);
@@ -344,7 +506,14 @@ pub fn restricts(app: &App, place: &Path) -> bool {
     let about = load().map(|c| c.about(&crate::trust::real(&folder), trusts));
     match about {
         Ok(None) => false,
-        Ok(Some(Why::NotTrusted)) => nex_fence::support().is_ok(),
+        Ok(Some(Why::NotTrusted)) => match nex_core::ssh::locate(place) {
+            #[cfg(not(target_arch = "wasm32"))]
+            Some((server, _)) => {
+                there::built()
+                    && !matches!(there::support(&server), Some(Ok(s)) if s.files.is_err())
+            }
+            _ => nex_fence::support().is_ok(),
+        },
         _ => true,
     }
 }
@@ -360,6 +529,8 @@ pub struct Window {
     read: Option<(Instant, Choices)>,
     /// The sites as they are being typed.
     typed: String,
+    /// A folder of the server, as it is being typed.
+    path: String,
     /// When the file was looked at for what other windows changed, and its
     /// time then.
     checked: Option<Instant>,
@@ -377,9 +548,59 @@ pub fn run(app: &mut App, ctx: &egui::Context) {
     let folder = crate::trust::active_folder(app);
     app.restricted = Window {
         open: true,
-        folder: folder.filter(|f| nex_core::ssh::locate(f).is_none()),
+        folder,
         ..Default::default()
     };
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(server) = app.restricted.folder.as_deref().and_then(server_of) {
+        let ctx = ctx.clone();
+        there::prepare(&server, move || ctx.request_repaint());
+    }
+}
+
+/// The server the code of `folder` runs on, when that is not this computer.
+fn server_of(folder: &Path) -> Option<Server> {
+    nex_core::there::locate(folder).map(|(server, _)| server)
+}
+
+/// The system the code of the project runs on.
+struct System {
+    /// As the window calls it.
+    name: String,
+    server: Option<Server>,
+    /// `None` until it is known.
+    can: Option<Support>,
+}
+
+fn system_of(folder: Option<&Path>) -> System {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(server) = folder.and_then(server_of) {
+        let can = if there::built() {
+            there::support(&server).map(|s| s.unwrap_or_else(|e| Support::none(&e)))
+        } else {
+            Some(Support::none(
+                "This build of NotepadEX does not have the program for servers.",
+            ))
+        };
+        return System {
+            name: nex_core::there::label(&server),
+            server: Some(server),
+            can,
+        };
+    }
+    #[cfg(target_arch = "wasm32")]
+    let _ = folder;
+    System {
+        name: "this computer".into(),
+        server: None,
+        can: Some(Support {
+            files: nex_fence::support(),
+            sites: nex_fence::code_sites_support(),
+            sites_hold: nex_fence::code_sites_hold(),
+            services_closed: nex_fence::services_closed(),
+            home: String::new(),
+        }),
+    }
 }
 
 /// Changes the choices in the file, with what other windows wrote.
@@ -454,14 +675,15 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let choices = app.restricted.read.clone().map(|r| r.1).unwrap_or_default();
     let folder = app.restricted.folder.clone();
     let mut open = true;
-    let typed = &mut app.restricted.typed;
+    let system = system_of(folder.as_deref());
+    let Window { typed, path, .. } = &mut app.restricted;
     let act = crate::os_window::simple(
         ctx,
         "restricted-mode",
         "Restricted Mode",
         560.0,
         &mut open,
-        |ui| contents(ui, &choices, folder.as_deref(), typed),
+        |ui| contents(ui, &choices, folder.as_deref(), &system, typed, path),
     );
     app.restricted.open = open;
     match act.flatten() {
@@ -499,46 +721,71 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+/// What `system` can do of it. True when the user wants to set it up.
+fn abilities(ui: &mut egui::Ui, system: &System) -> bool {
+    let System { name, server, can } = system;
+    let Some(can) = can else {
+        ui.horizontal(|ui| {
+            ui.spinner();
+            ui.label(format!("Finding out what {name} can do..."));
+        });
+        return false;
+    };
+    // (only Windows itself needs the account)
+    let account = cfg!(windows) && server.is_none();
+    let set_up = "Set Up in Program Access...";
+    match &can.files {
+        Err(_) if account => {
+            ui.label("Windows needs a user account for this first. Until it is set up, code of folders you do not trust runs without limits.");
+            return ui.button(set_up).clicked();
+        }
+        Err(why) => {
+            ui.label(format!(
+                "It does not work on {name}. Code of folders you do not trust runs without limits."
+            ));
+            ui.label(why);
+            return false;
+        }
+        Ok(()) if !can.services_closed => {
+            ui.label(format!("On {name}, code that means harm can still ask the system's services to start a program without limits: the system does not let NotepadEX close them."));
+        }
+        Ok(()) => {}
+    }
+    match &can.sites {
+        Err(why) => {
+            ui.label(format!("Sites cannot be limited on {name}. Code of folders you do not trust connects to any."));
+            ui.label(why);
+            return account && ui.button(set_up).clicked();
+        }
+        Ok(()) if !can.sites_hold => {
+            let container = server.as_ref().is_some_and(|s| s.is_container());
+            ui.label(format!(
+                "On {name}, code that is made to get around the limit on sites can do so. {}",
+                if container {
+                    "The rules that Docker and Podman give a container do not let NotepadEX prevent it."
+                } else {
+                    "That takes Linux 6.7 or later to prevent."
+                }
+            ));
+        }
+        Ok(()) => {}
+    }
+    false
+}
+
 fn contents(
     ui: &mut egui::Ui,
     choices: &Choices,
     folder: Option<&Path>,
+    system: &System,
     typed: &mut String,
+    path: &mut String,
 ) -> Option<Act> {
     let mut act = None;
-    ui.label("In Restricted Mode, a project's tasks, tests and formatters, and the programs you debug, open the project and the tools installed on this computer. The rest of your files stays closed to them, and so does every site you did not allow.");
+    ui.label("In Restricted Mode, a project's tasks, tests and formatters, and the programs you debug, open the project and the tools installed on the computer they run on. The rest of your files stays closed to them, and so does every site you did not allow.");
     ui.add_space(6.0);
-    match nex_fence::support() {
-        Err(_) if cfg!(windows) => {
-            ui.label("Windows needs a user account for this first. Until it is set up, code of folders you do not trust runs without limits.");
-            if ui.button("Set Up in Program Access...").clicked() {
-                act = Some(Act::Access);
-            }
-        }
-        Err(why) => {
-            ui.label("It does not work on this computer. Code of folders you do not trust runs without limits.");
-            ui.label(why);
-        }
-        Ok(()) if !nex_fence::services_closed() => {
-            ui.label("On this computer, code that means harm can still ask the desktop's services to start a program without limits: the system does not let NotepadEX close them.");
-        }
-        Ok(()) => {}
-    }
-    let can_limit = nex_fence::code_sites_support();
-    if nex_fence::support().is_ok() {
-        match &can_limit {
-            Err(why) => {
-                ui.label("Sites cannot be limited on this computer. Code of folders you do not trust connects to any.");
-                ui.label(why);
-                if cfg!(windows) && ui.button("Set Up in Program Access...").clicked() {
-                    act = Some(Act::Access);
-                }
-            }
-            Ok(()) if !nex_fence::code_sites_hold() => {
-                ui.label("On this computer, code that is made to get around the limit on sites can do so. That takes Linux 6.7 or later to prevent.");
-            }
-            Ok(()) => {}
-        }
+    if abilities(ui, system) {
+        act = Some(Act::Access);
     }
     ui.add_space(10.0);
     ui.strong("Use Restricted Mode");
@@ -604,7 +851,33 @@ fn contents(
         if list != own.open {
             act = Some(Act::Open(key.clone(), list));
         }
-        if ui.button("Allow a Folder...").clicked() {
+        // (the folder dialog does not show the folders of a server)
+        let remote = system.server.as_ref().filter(|s| s.distro().is_none());
+        if remote.is_some() {
+            ui.horizontal(|ui| {
+                let edit = egui::TextEdit::singleline(path)
+                    .hint_text("/srv/data")
+                    .desired_width(260.0);
+                let edit = ui.add(edit);
+                crate::a11y::rename(&edit, &format!("Folder on {}", system.name));
+                let typed = path.trim();
+                let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                let ok = typed.starts_with('/') || typed.starts_with("~/");
+                let button = ui.add_enabled(ok, egui::Button::new("Allow Folder"));
+                if button.clicked() || (enter && ok) {
+                    let new = PathBuf::from(typed);
+                    if !own.open.iter().any(|f| f.path == new) {
+                        let mut list = own.open.clone();
+                        list.push(Folder {
+                            path: new,
+                            write: false,
+                        });
+                        act = Some(Act::Open(key.clone(), list));
+                    }
+                    path.clear();
+                }
+            });
+        } else if ui.button("Allow a Folder...").clicked() {
             act = Some(Act::AddFolder(key.clone()));
         }
         ui.add_space(6.0);

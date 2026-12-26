@@ -129,7 +129,10 @@ fn push_recent(list: &mut Vec<PathBuf>, dir: &Path) {
 /// Opens a recent folder as the workspace, in place of the folders there
 /// (as VS Code and Zed switch projects). One that is gone leaves the list.
 pub fn open_recent(app: &mut App, ctx: &egui::Context, dir: &Path) {
-    if !nex_core::fs::is_dir(dir) {
+    if crate::drives::refuses(app, dir) {
+        return;
+    }
+    if crate::drives::is_dir(dir) != Some(true) {
         app.file_prefs.folders.retain(|d| d != dir);
         crate::file_prefs::store(app);
         app.notify(

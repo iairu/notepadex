@@ -142,7 +142,7 @@ impl App {
         // Command palette box in the middle; it shows the window title.
         // With the palette disabled, the title alone.
         let field = palette_box(bar);
-        if self.palette_disabled() {
+        if self.palette_disabled() || self.is_locked() {
             let colour = if focused { t.text } else { t.dim_text };
             let font = FontId::proportional(12.5);
             let mut title = self.window_title();
@@ -245,6 +245,25 @@ impl App {
         }
     }
 
+    /// What frames the window while it is locked.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn lock_bar(&mut self, ui: &mut Ui) {
+        let ctx = ui.ctx().clone();
+        // Zen Mode and the like have none
+        if self.sync_decorations(&ctx) {
+            return;
+        }
+        egui::Panel::top("titlebar")
+            .exact_size(TITLEBAR_H)
+            .frame(egui::Frame::new())
+            .show_separator_line(false)
+            .show(ui, |ui| {
+                let bar = ui.max_rect();
+                self.titlebar(ui, bar);
+            });
+        self.window_edges(&ctx);
+    }
+
     /// The open palette: an input over the title bar's box with the
     /// result list below it.
     pub fn palette_ui(&mut self, ctx: &egui::Context, bar: Rect) {
@@ -328,6 +347,12 @@ impl App {
             }
         }
 
+        // Post-It and Distraction Free Mode have no title bar: at the top
+        let window = ctx.content_rect();
+        let bar = match bar.is_positive() {
+            true => bar,
+            false => window.with_max_y(window.top()),
+        };
         let field = palette_box(bar);
         let width = field
             .width()
@@ -603,8 +628,9 @@ impl App {
             }
             None => {}
         }
-        if tasks_mode {
-            let query = self.palette.query[1..].trim().to_string();
+        // (the `!` may just have been deleted)
+        let task_query = self.palette.query.strip_prefix('!');
+        if let Some(query) = task_query.map(|q| q.trim().to_string()) {
             if one_off && !query.is_empty() {
                 self.palette.close();
                 self.tab().view.focus = true;
@@ -651,7 +677,7 @@ impl App {
             .and_then(|r| Some((r.label.clone(), r.action.clone()?)))
         {
             if matches!(action, Action::Command(_)) {
-                self.palette.used(&label);
+                crate::palette_live::used(self, &label);
             }
             match action {
                 Action::SetQuery(prefix) => {
@@ -665,6 +691,9 @@ impl App {
                     return;
                 }
                 Action::Slash { command, args } => {
+                    if let Some(name) = self.palette.slash.get(command).map(|c| c.name.clone()) {
+                        crate::palette_live::used(self, &format!("/{name}"));
+                    }
                     self.palette.close();
                     crate::ext_tools::run_slash(self, ctx, command, args);
                     self.tab().view.focus = true;
@@ -676,7 +705,7 @@ impl App {
                 Action::Setting { page, control } => {
                     let now = ctx.input(|i| i.time);
                     self.dialogs.open_preference(page, control, now);
-                    self.palette.used(&label);
+                    crate::palette_live::used(self, &label);
                     self.palette.close();
                     return;
                 }
@@ -692,6 +721,7 @@ impl App {
                     return;
                 }
                 Action::Symbol(i) => {
+                    self.palette.symbol_history.add(label.trim_start());
                     self.palette.close();
                     if !crate::breadcrumbs::go_to_palette_symbol(self, i) {
                         crate::lsp::go_to_palette_symbol(self, ctx, i);
@@ -877,6 +907,9 @@ impl App {
 
     /// Title shown in the title bar and given to the system (taskbar).
     pub fn window_title(&self) -> String {
+        if self.is_locked() {
+            return format!("Locked - {APP_NAME}");
+        }
         let tab = &self.tabs[self.active.min(self.tabs.len() - 1)];
         // Preferences > MISC. > "Show only filename in title bar"
         let short = self

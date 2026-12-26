@@ -483,7 +483,7 @@ pub fn launch(app: &mut App, ctx: &egui::Context, command: &str) {
         }
         let mut c = std::process::Command::new(program);
         c.args(&parts[1..]);
-        if let Some(dir) = dir.filter(|d| d.is_dir()) {
+        if let Some(dir) = dir.filter(|d| crate::drives::is_dir(d) == Some(true)) {
             c.current_dir(dir);
         }
         match c.spawn() {

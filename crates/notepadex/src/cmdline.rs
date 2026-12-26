@@ -530,7 +530,7 @@ fn apply_to_tab(app: &mut App, o: &Options, i: usize) {
         if let Some(path) = tab.doc.path.clone() {
             tab.view.monitoring = true;
             tab.view.read_only = true;
-            tab.view.monitor_stamp = crate::app::file_stamp(&path);
+            tab.view.monitor_stamp = crate::drives::stamp(&path);
         }
     }
     if tab.doc.is_outside() {

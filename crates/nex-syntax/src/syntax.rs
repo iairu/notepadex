@@ -33,13 +33,13 @@ pub const SHORT: usize = 32 << 10;
 /// A text from this length (bytes) on can be parsed for the first time in
 /// the background: see [`DocSyntax::begin`]. A shorter one takes no longer
 /// than a part of a long one.
-pub const LONG: usize = 256 << 10;
+pub const LONG: usize = 32 << 10;
 
 /// An edit that reaches over this many bytes of a long text (Replace All,
 /// or its undo) leaves nothing of the tree to go on from, and moving the
 /// tree along takes as long as a parse. The text is parsed anew then.
 #[cfg(not(target_arch = "wasm32"))]
-const WIDE: usize = 128 << 10;
+pub(crate) const WIDE: usize = 128 << 10;
 
 /// Drops `what` on another thread: the tree or the outline of a long text
 /// is so many pieces that this takes longer than a frame.
@@ -61,6 +61,18 @@ pub fn drop_behind<T: Send + 'static>(what: T) {
         });
         let _ = waste.send(Box::new(what));
     }
+}
+
+/// About how many bytes a tree takes. Measured: 60 to 145 for each node, the
+/// parts of it without a name included. What the text has to do with it
+/// differs far more, from 15 to 85 bytes for each of its bytes.
+fn tree_weight(config: &HighlightConfig, tree: &Tree) -> usize {
+    let node = match &*config.name {
+        // it keeps the state of its scanner with every token
+        "markdown" => 275,
+        _ => 100,
+    };
+    node * tree.root_node().descendant_count()
 }
 
 /// An injected language and its tree.
@@ -85,6 +97,9 @@ pub struct DocSyntax {
     languages: HashMap<String, Option<Arc<HighlightConfig>>>,
     /// How many trees there were: another number means other highlights.
     trees: u64,
+    /// See [`edits_behind`](Self::edits_behind).
+    #[cfg(not(target_arch = "wasm32"))]
+    edits_behind: bool,
     #[cfg(not(target_arch = "wasm32"))]
     job: Option<Job>,
     /// The long injections that are parsed in the background.
@@ -143,11 +158,23 @@ impl DocSyntax {
             languages: HashMap::new(),
             trees: 0,
             #[cfg(not(target_arch = "wasm32"))]
+            edits_behind: false,
+            #[cfg(not(target_arch = "wasm32"))]
             job: None,
             #[cfg(not(target_arch = "wasm32"))]
             injecting: Vec::new(),
             #[cfg(not(target_arch = "wasm32"))]
             wake: registry.wake.clone(),
+        }
+    }
+
+    /// From now on edits are parsed in the background, however short the
+    /// text is. For a part of a long one: where it is cut the grammar may not
+    /// make sense of it, and then a parse takes several times as long.
+    pub fn edits_behind(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.edits_behind = true;
         }
     }
 
@@ -161,6 +188,14 @@ impl DocSyntax {
 
     pub fn text(&self) -> &str {
         &self.text
+    }
+
+    /// About how many bytes the trees and the text take.
+    pub fn weight(&self) -> usize {
+        let injected = self.injected.values().flatten();
+        let trees = self.tree.iter().map(|t| (&self.config, t));
+        let trees = trees.chain(injected.map(|(c, t)| (c, t)));
+        trees.map(|(c, t)| tree_weight(c, t)).sum::<usize>() + self.text.capacity()
     }
 
     /// Whether the tree is not that of the text yet: a long parse goes on
@@ -454,7 +489,9 @@ impl DocSyntax {
             return;
         }
         #[cfg(not(target_arch = "wasm32"))]
-        if self.text.len() >= LONG || (self.text.len() >= SHORT && self.tree.is_some()) {
+        if self.text.len() >= LONG
+            || ((self.text.len() >= SHORT || self.edits_behind) && self.tree.is_some())
+        {
             let _ = self.parser.set_language(&self.config.language);
             self.parse_behind();
             return;

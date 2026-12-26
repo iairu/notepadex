@@ -12,8 +12,8 @@
 //! about one counts from the next start of NotepadEX on.
 //!
 //! A project's own code, terminals and notebooks have a fence of their own
-//! (crate::restricted). Not fenced in: programs on servers, in WSL and in
-//! dev containers.
+//! (crate::restricted), also on servers, in WSL and in dev containers. Not
+//! fenced in there: agents and language servers.
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
 use crate::app::App;

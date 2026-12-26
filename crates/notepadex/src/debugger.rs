@@ -54,7 +54,7 @@ impl Breakpoint {
 
 /// The breakpoint marks of a document: its revision, its path and the
 /// mark of each breakpoint line.
-type Marks = (u64, PathBuf, Vec<(usize, nex_core::LineMark)>);
+type Marks = ((u64, u64), PathBuf, Vec<(usize, nex_core::LineMark)>);
 
 /// Breakpoints, watches and the sessions (desktop).
 #[derive(Default)]
@@ -71,7 +71,7 @@ pub struct Debugger {
     /// The breakpoints and watches were read from the settings folder.
     loaded: bool,
     /// Marks on the breakpoint lines of the open documents, by tab id
-    /// (with the document's revision and path), so that breakpoints move
+    /// (with the document's lineage, revision and path), so that breakpoints move
     /// with the lines as text is added or removed above them.
     marks: HashMap<u64, Marks>,
     #[cfg(not(target_arch = "wasm32"))]
@@ -273,13 +273,14 @@ fn follow_edits(app: &mut App) {
             continue;
         };
         ids.insert(tab.id);
-        let rev = tab.doc.revision();
+        let rev = (tab.doc.lineage(), tab.doc.revision());
         let fresh = || {
             let marks = lines.keys().map(|&l| (l, tab.doc.line_mark(l))).collect();
             (rev, path.clone(), marks)
         };
         match dbg.marks.get_mut(&tab.id) {
-            Some((r, p, marks)) if p == path => {
+            // (a file read again is another document: the lines stay)
+            Some((r, p, marks)) if p == path && r.0 == rev.0 => {
                 if *r == rev {
                     continue;
                 }
@@ -409,6 +410,12 @@ fn save(app: &App) {
     if let Ok(text) = serde_json::to_string_pretty(&to_json(&app.debugger)) {
         let _ = nex_core::safe_write::write(file, text);
     }
+}
+
+/// Whether a program is being debugged.
+#[cfg(test)]
+pub fn is_live(app: &App) -> bool {
+    desktop::status(app).2 > 0
 }
 
 pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {

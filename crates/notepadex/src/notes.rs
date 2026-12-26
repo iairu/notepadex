@@ -332,7 +332,7 @@ mod store {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        std::fs::write(path, text)
+        nex_core::safe_write::write(path, text)
     }
 
     /// The files of `dir`, by name.
@@ -612,10 +612,15 @@ pub(crate) fn open_note(app: &mut App, path: &Path, then: impl FnOnce(&mut App) 
     true
 }
 
+fn real_name(path: &Path) -> Option<PathBuf> {
+    let p = path.to_path_buf();
+    crate::drives::ask(path, move || std::fs::canonicalize(&p).ok())?
+}
+
 pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
     a == b
-        || match (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
-            (Ok(a), Ok(b)) => a == b,
+        || match (real_name(a), real_name(b)) {
+            (Some(a), Some(b)) => a == b,
             _ => false,
         }
 }
@@ -859,6 +864,12 @@ fn autosave_scratchpad(app: &mut App, ctx: &egui::Context) {
     let Some(path) = tab.doc.path.clone() else {
         return;
     };
+    // (on another thread, as every save)
+    #[cfg(not(target_arch = "wasm32"))]
+    if crate::drives::is_elsewhere(&path) {
+        crate::saving::start_by_itself(app, index, true, false);
+        return;
+    }
     // changed by another program: Save asks what to do
     if let Some(held) = app.watch.held(tab.id, &path) {
         let now = crate::app::file_stamp(&path);

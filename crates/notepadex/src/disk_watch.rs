@@ -275,7 +275,7 @@ fn is_remote(real: &Path) -> bool {
     }
     #[cfg(target_os = "linux")]
     {
-        std::fs::read_to_string("/proc/self/mounts").is_ok_and(|m| remote_mount(&m, real))
+        std::fs::read_to_string("/proc/self/mounts").is_ok_and(|m| remote_mount(&m, real).is_some())
     }
     #[cfg(not(any(windows, target_os = "linux")))]
     {
@@ -284,11 +284,11 @@ fn is_remote(real: &Path) -> bool {
     }
 }
 
-/// Whether the file system that holds `path` is a remote one, by the list
-/// of those mounted.
+/// Where the file system that holds `path` is mounted, if it is a remote one,
+/// by the list of those mounted.
 #[cfg(target_os = "linux")]
-fn remote_mount(mounts: &str, path: &Path) -> bool {
-    let mut best: Option<(usize, &str)> = None;
+pub fn remote_mount(mounts: &str, path: &Path) -> Option<String> {
+    let mut best: Option<(String, &str)> = None;
     for line in mounts.lines() {
         let mut cols = line.split(' ').skip(1);
         let (Some(at), Some(kind)) = (cols.next(), cols.next()) else {
@@ -296,16 +296,19 @@ fn remote_mount(mounts: &str, path: &Path) -> bool {
         };
         let at = at.replace("\\040", " ");
         // the last one mounted at a place hides the others
-        if path.starts_with(&at) && best.is_none_or(|(len, _)| at.len() >= len) {
-            best = Some((at.len(), kind));
+        if path.starts_with(&at) && best.as_ref().is_none_or(|(b, _)| at.len() >= b.len()) {
+            best = Some((at, kind));
         }
     }
-    best.is_some_and(|(_, kind)| {
-        kind.starts_with("nfs")
-            || kind.starts_with("smb")
-            || kind.starts_with("fuse.")
-            || matches!(kind, "cifs" | "9p" | "afs" | "ceph" | "virtiofs" | "vboxsf")
-    })
+    let (at, kind) = best?;
+    let remote = kind.starts_with("nfs")
+        || kind.starts_with("smb")
+        || kind.starts_with("fuse.")
+        || matches!(
+            kind,
+            "autofs" | "cifs" | "9p" | "afs" | "ceph" | "virtiofs" | "vboxsf"
+        );
+    remote.then_some(at)
 }
 
 #[cfg(test)]
@@ -416,7 +419,7 @@ mod tests {
     fn remote_file_systems() {
         let mounts = "/dev/sda1 / ext4 rw 0 0\nnas:/v /mnt/nas nfs4 rw 0 0\n\
                       me@h:/ /home/me/my\\040server fuse.sshfs rw 0 0\n/dev/sdb1 /mnt/nas/disk ext4 rw 0 0\n";
-        let remote = |p: &str| remote_mount(mounts, Path::new(p));
+        let remote = |p: &str| remote_mount(mounts, Path::new(p)).is_some();
         assert!(remote("/mnt/nas/project"));
         assert!(remote("/home/me/my server/x"));
         assert!(!remote("/mnt/nas/disk/x"));

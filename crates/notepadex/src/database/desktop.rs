@@ -610,7 +610,7 @@ impl Database {
                             let set = sets.into_iter().next().unwrap_or_default();
                             let all: Vec<usize> = (0..set.rows.len()).collect();
                             let text = nex_db::export(&set, &all, *format, o.kind, Some(table));
-                            std::fs::write(path, text).map_err(|e| e.to_string())?;
+                            nex_core::safe_write::write(path, text).map_err(|e| e.to_string())?;
                             Ok((all.len(), set.truncated))
                         });
                         let name = path.display().to_string();
@@ -1649,7 +1649,7 @@ fn export(app: &mut App, ctx: &Context, tab: u64, format: Format, to: Target) {
     let order = t.order().to_vec();
     let text = nex_db::export(&t.set, &order, format, t.kind, table.as_deref());
     match (to, path) {
-        (_, Some(path)) => match std::fs::write(&path, text) {
+        (_, Some(path)) => match nex_core::safe_write::write(&path, text) {
             Ok(()) => app.notify(
                 ctx,
                 format!("{} rows written to {}", order.len(), path.display()),
@@ -1746,7 +1746,7 @@ fn design_windows(app: &mut App, ctx: &Context) {
                         .add_filter("SVG", &["svg"])
                         .save_file();
                     if let Some(path) = path {
-                        match std::fs::write(&path, svg) {
+                        match nex_core::safe_write::write(&path, svg) {
                             Ok(()) => app.notify(ctx, format!("Written to {}", path.display())),
                             Err(e) => app.dialogs.message(
                                 "Export",

@@ -96,6 +96,8 @@ pub struct State {
     /// Recent Folder as Workspace folders, the most recent first
     /// (crate::file_finder).
     pub folders: Vec<PathBuf>,
+    /// What was picked in the command palette.
+    pub palette: crate::palette_rank::History,
     /// The folder the last Open or Save As dialog ended in.
     last_dir: Option<PathBuf>,
     /// Extensions registered with File Association.
@@ -434,7 +436,7 @@ pub fn dialog_dir(app: &mut App) -> Option<PathBuf> {
 /// The Open or Save As dialog ended on `path`: its folder is the last used.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn used_path(app: &mut App, path: &Path) {
-    let dir = if path.is_dir() {
+    let dir = if crate::drives::is_dir(path) == Some(true) {
         Some(path.to_path_buf())
     } else {
         path.parent().map(Path::to_path_buf)
@@ -487,7 +489,8 @@ pub fn expand_vars(text: &str) -> String {
 
 /// Files and folders dropped onto the window, as Notepad++ takes them:
 /// files are opened; folders open as workspaces, or all their files are
-/// opened with "Open all files of folder" on. Folders and files together
+/// opened with "Open all files of folder" on, after a question when they
+/// are many. Folders and files together
 /// are refused in the workspace mode.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn open_dropped(app: &mut App, paths: Vec<PathBuf>) {
@@ -496,18 +499,20 @@ pub fn open_dropped(app: &mut App, paths: Vec<PathBuf>) {
     let look = move || {
         let (folders, files): (Vec<PathBuf>, Vec<PathBuf>) =
             paths.into_iter().partition(|p| p.is_dir());
+        let which = crate::drag_open::Which {
+            hidden: true,
+            links: true,
+        };
         let mut all = Vec::new();
         for f in folders.iter().filter(|_| open_all) {
-            let start = all.len();
-            files_in(f, &mut all);
-            all[start..].sort();
+            all.extend(crate::drag_open::files_in(f, which));
         }
         (folders, files, all)
     };
     crate::opening::aside(app, look, move |app, (folders, files, mut all)| {
         if open_all || folders.is_empty() {
             all.extend(files);
-            crate::opening::open_all(app, all);
+            crate::drag_open::open_or_ask(app, all);
         } else if !files.is_empty() {
             app.dialogs.message(
                 "Invalid action",
@@ -521,22 +526,6 @@ pub fn open_dropped(app: &mut App, paths: Vec<PathBuf>) {
             }
         }
     });
-}
-
-/// Every file under `dir`, subfolders included.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-fn files_in(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
-        return;
-    };
-    for e in entries.flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            files_in(&p, out);
-        } else {
-            out.push(p);
-        }
-    }
 }
 
 // ----- Recent Files History -------------------------------------------------
@@ -764,6 +753,9 @@ pub fn history_text(s: &State) -> String {
     for e in &s.registered {
         out += &format!("assoc={e}\n");
     }
+    for line in s.palette.lines() {
+        out += &format!("palette={line}\n");
+    }
     out
 }
 
@@ -782,6 +774,7 @@ pub fn parse_history(text: &str, s: &mut State) {
                 }
             }
             Some(("folder", v)) if !v.is_empty() => s.folders.push(plain(v)),
+            Some(("palette", v)) => s.palette.read(v),
             Some(("assoc", v)) if !v.is_empty() => s.registered.push(v.to_string()),
             _ => {}
         }
@@ -812,7 +805,7 @@ pub fn store(app: &App) {
         if let Some(dir) = file.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        let _ = std::fs::write(file, history_text(&app.file_prefs));
+        let _ = nex_core::safe_write::write_quick(file, history_text(&app.file_prefs));
     }
 }
 
@@ -1307,7 +1300,11 @@ mod tests {
 
     #[test]
     fn history_round_trips() {
+        let mut palette = crate::palette_rank::History::default();
+        palette.add("Help: About Zed");
+        palette.add("File: Save As...");
         let s = State {
+            palette,
             last_dir: Some(PathBuf::from("/tmp")),
             recent: vec![PathBuf::from("/a.txt"), PathBuf::from("/b c.txt")],
             registered: vec![".txt".into()],
@@ -1320,6 +1317,7 @@ mod tests {
         assert_eq!(back.recent, s.recent);
         assert_eq!(back.folders, s.folders);
         assert_eq!(back.registered, s.registered);
+        assert_eq!(back.palette, s.palette);
     }
 
     #[test]

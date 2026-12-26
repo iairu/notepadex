@@ -360,6 +360,8 @@ pub struct App {
     pub lossy: crate::lossy_save::Questions,
     /// Files another program changed before they were saved.
     pub overwrites: crate::overwrite::Questions,
+    /// Many files dropped at once: asked about first.
+    pub open_many: crate::drag_open::Question,
     /// View > Log Viewer (crate::log_viewer).
     pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
@@ -386,6 +388,9 @@ pub struct App {
     /// File > Password Protection and the password of encrypted files
     /// being opened (crate::encryption).
     pub encryption: crate::encryption::State,
+    /// File > Lock NotepadEX.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub away: crate::away::State,
     /// Preferences > Backup > Master Password... (crate::master_password).
     #[cfg(not(target_arch = "wasm32"))]
     pub master_password: crate::master_password::State,
@@ -518,6 +523,9 @@ pub struct App {
     /// This window among the other NotepadEX windows.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub windows: crate::multiwindow::Windows,
+    /// The window is gone, or about to go.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub leaving: crate::leaving::State,
     /// Language menu choices and the language servers.
     pub lsp: crate::lsp::Lsp,
     /// The Python environment of each Python project.
@@ -993,6 +1001,11 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         label: crate::master_password::PALETTE_ENTRY.into(),
         action: Action::Command(crate::master_password::CMD_MASTER_PASSWORD),
     });
+    #[cfg(not(target_arch = "wasm32"))]
+    out.push(Entry {
+        label: crate::away::PALETTE_ENTRY.into(),
+        action: Action::Command(crate::away::CMD_LOCK),
+    });
     for (label, id) in crate::formatters::palette_entries() {
         out.push(Entry {
             label,
@@ -1285,6 +1298,8 @@ fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
 
 impl App {
     pub fn new(ctx: &egui::Context, launch: crate::platform::Launch) -> Self {
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::drives::start(ctx);
         ctx.add_plugin(crate::a11y::Outputs::default());
         #[cfg(target_arch = "wasm32")]
         crate::a11y_web::start(ctx);
@@ -1512,6 +1527,7 @@ impl App {
             saves: Default::default(),
             lossy: Default::default(),
             overwrites: Default::default(),
+            open_many: Default::default(),
             logs: Default::default(),
             canvas: Default::default(),
             umlet: Default::default(),
@@ -1557,6 +1573,8 @@ impl App {
             encryption: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             master_password: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            away: Default::default(),
             macros: Default::default(),
             panels: Default::default(),
             sync_scroll: (false, false),
@@ -1616,6 +1634,8 @@ impl App {
             touch: false,
             session: crate::session::Local::new(crate::session::new_id()),
             windows,
+            #[cfg(not(target_arch = "wasm32"))]
+            leaving: Default::default(),
             lsp: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             python_env: Default::default(),
@@ -2038,6 +2058,15 @@ impl App {
             ));
         }
         crate::views::drop_target(self, None, p).map(|(d, r)| (Arrival::View(d), r))
+    }
+
+    /// The tab bar of a window that is not split: its views have none.
+    pub fn single_tab_bar(&self) -> Rect {
+        if crate::views::is_split(self) {
+            Rect::NOTHING
+        } else {
+            self.tab_bar_rect
+        }
     }
 
     /// Shows where a dragged tab goes if it is dropped now.
@@ -2574,6 +2603,17 @@ impl App {
                     if *id == cmd::IDM_FILE_EXIT {
                         // the recent files come before Exit
                         crate::file_prefs::recent_menu(self, ui, clicked);
+                        #[cfg(not(target_arch = "wasm32"))]
+                        {
+                            use crate::away as a;
+                            let mut button = egui::Button::new(a::TITLE);
+                            if let Some(s) = self.shortcut_text(a::CMD_LOCK) {
+                                button = button.shortcut_text(s);
+                            }
+                            if ui.add(button).clicked() {
+                                *clicked = Some(a::CMD_LOCK);
+                            }
+                        }
                     }
                     let grayed = flags.iter().any(|f| f == "GRAYED");
                     let text = crate::native_lang::command(*id, text);
@@ -4178,11 +4218,8 @@ impl App {
         let column = self.tab().view.rect.is_some();
         let doc = &self.tab().doc;
         let line = doc.line_of(doc.sel.caret);
-        let col = editor::char_col_of(
-            &doc.line_text(line),
-            doc.sel.caret - doc.line_start(line),
-            tab_width,
-        );
+        let col =
+            crate::long_line::char_col(doc, line, doc.sel.caret - doc.line_start(line), tab_width);
         let mut position = format!(
             "Ln : {}    Col : {}    Pos : {}",
             line + 1,
@@ -4481,7 +4518,7 @@ impl App {
         });
     }
 
-    fn update_title(&mut self, ctx: &egui::Context) {
+    pub(crate) fn update_title(&mut self, ctx: &egui::Context) {
         let title = self.window_title();
         if title != self.title {
             ctx.send_viewport_cmd(ViewportCommand::Title(title.clone()));
@@ -4525,6 +4562,8 @@ impl eframe::App for App {
         #[cfg(not(target_arch = "wasm32"))]
         crate::safe_start::frame(ctx);
         crate::npp::ui_begin();
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::crash::part("lock", || crate::away::poll(self, ctx));
         crate::crash::part("tray", || crate::tray::poll(self, ctx));
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::part("quick_note", || crate::quick_note::poll(self, ctx));
@@ -4548,9 +4587,14 @@ impl eframe::App for App {
 
     #[cfg(not(target_arch = "wasm32"))]
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
-        // closing that takes long leaves a report, too
-        crate::freeze::closing();
-        crate::note_audio::on_exit(self);
+        // the window goes first, if it is not gone yet
+        crate::leaving::on_exit(self);
+        // First all that the next start reads. One that has begun waits for
+        // it, so nothing here may wait for other programs.
+        // (development hook, and the tests)
+        crate::freeze::on_request("storing");
+        self.mcp.stop();
+        self.clipper.stop();
         crate::quick_note::on_exit(self);
         crate::saving::wait_all(self);
         crate::closed_unsaved::on_exit(self);
@@ -4562,29 +4606,42 @@ impl eframe::App for App {
         crate::terminal::on_exit(self);
         // Agent Panel: the threads are there again at the next launch
         crate::agent::on_exit(self);
+        let last_sync = crate::cloud::send_last(self);
+        crate::leaving::stored(self);
+
+        // From here on another NotepadEX may have the session and the
+        // settings. It loads its plugins and syncs once these are done.
+        crate::freeze::on_request("working");
         // Notepad++ plugins save their settings
         crate::npp::shutdown(self);
-        // Everything of the user's is stored. What follows only waits for
-        // other programs to end (the language servers too, when the App is
-        // dropped): nobody has to watch that. (Plugins may look at their
-        // windows until here.)
-        crate::os_window::out_of_sight();
-        crate::freeze::out_of_sight();
+        crate::cloud::wait_for(self, last_sync);
+        crate::leaving::worked(self);
+
+        // what was saved last may be on its way to a server still
+        crate::sftp::on_exit(self);
+        // a recording that is still made is finished
+        crate::note_audio::on_exit(self);
         // the dev containers this window started (`shutdownAction`)
         nex_core::container::stop_started();
         // Preferences > MISC. > Auto-updater: installs the update that is
         // ready once this process is gone
         crate::update::on_exit(self);
         crate::safe_start::on_exit(self);
-        // NotepadEX may be started again meanwhile: it gets the session, and
-        // does not hand its files to this process
-        self.session.desktop.release();
-        // the notebooks' kernels end with us
+        // the notebooks' kernels end with us, and the language servers when
+        // the App is dropped
         crate::repl::on_exit(self);
     }
 }
 
 impl App {
+    /// File > Lock NotepadEX: nothing of the documents may be shown.
+    pub fn is_locked(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        return self.away.locked();
+        #[cfg(target_arch = "wasm32")]
+        false
+    }
+
     fn ui_frame(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
@@ -4600,20 +4657,26 @@ impl App {
         crate::os_window::begin_frame(&ctx, frame);
         // Notepad++ plugins: loaded on the first frame, told what changed
         crate::npp::frame(self, &ctx, frame);
+        // one of them may lock this window: before anything is drawn
+        crate::crash::part("other windows", || crate::multiwindow::poll(self, &ctx));
 
-        // files that were saved in the background
-        crate::crash::part("saving", || crate::saving::frame(self, &ctx));
-        #[cfg(not(target_arch = "wasm32"))]
-        crate::crash::part("cloud", || crate::cloud::leaving_frame(self, &ctx));
-        crate::crash::part("lossy_save", || crate::lossy_save::frame(self, &ctx));
-        crate::crash::part("overwrite", || crate::overwrite::frame(self, &ctx));
+        if !self.is_locked() {
+            // files that were saved in the background
+            crate::crash::part("saving", || crate::saving::frame(self, &ctx));
+            crate::crash::part("lossy_save", || crate::lossy_save::frame(self, &ctx));
+            crate::crash::part("overwrite", || crate::overwrite::frame(self, &ctx));
+            crate::crash::part("drag_open", || crate::drag_open::frame(self, &ctx));
+        }
 
         // Preferences > MISC.: "Close to system tray" hides the window.
         let close_requested = ctx.input(|i| i.viewport().close_requested())
             && !crate::tray::intercept_close(self, &ctx)
             && {
                 #[cfg(not(target_arch = "wasm32"))]
-                crate::autosave::before_exit(self);
+                {
+                    crate::leaving::begin(self);
+                    crate::autosave::before_exit(self);
+                }
                 !crate::saving::hold_exit(self, &ctx)
             };
         // Window close button. Unsaved documents stay in the session of the
@@ -4625,28 +4688,35 @@ impl App {
         }
         if close_requested && !self.allow_exit && self.tabs.iter().any(|t| t.doc.is_dirty()) {
             ctx.send_viewport_cmd(ViewportCommand::CancelClose);
-            self.exit_after_close = true;
-            let ids: Vec<u64> = self
-                .tabs
-                .iter()
-                .filter(|t| t.doc.is_dirty())
-                .map(|t| t.id)
-                .collect();
-            self.request_close(ids);
+            if self.is_locked() {
+                // the questions would name the files
+                #[cfg(not(target_arch = "wasm32"))]
+                self.away.stay();
+            } else {
+                self.exit_after_close = true;
+                let ids: Vec<u64> = self
+                    .tabs
+                    .iter()
+                    .filter(|t| t.doc.is_dirty())
+                    .map(|t| t.id)
+                    .collect();
+                self.request_close(ids);
+            }
         }
         #[cfg(not(target_arch = "wasm32"))]
-        if close_requested && !self.exit_after_close {
-            crate::cloud::leave(self, &ctx);
-        }
+        crate::leaving::frame(self, &ctx, close_requested && !self.exit_after_close);
 
         // Files dropped onto the window are opened.
         let dropped = ctx.input(|i| i.raw.dropped_files.clone());
-        if !dropped.is_empty() {
+        if !dropped.is_empty() && !self.is_locked() {
             crate::platform::open_dropped(self, &ctx, dropped);
         }
         crate::crash::part("session", || crate::platform::poll(self, &ctx));
         self.cancel_tab_drag(&ctx);
-        crate::crash::part("other windows", || crate::multiwindow::poll(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::away::frame(self, ui, close_requested) {
+            return;
+        }
         crate::file_prefs::poll(self);
         #[cfg(windows)]
         crate::terminal::distros::frame(self);
@@ -4789,6 +4859,9 @@ impl App {
         };
         self.panels_ui(ui);
         use crate::crash::part;
+        // also while no terminal is shown: a crash must not lose its shell
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::terminal::keep_noted(self, &ctx);
         if !bare {
             part("terminal", || crate::terminal::ui(self, ui));
             part("shared terminal", || crate::collab::terminal_ui(self, ui));
@@ -4980,7 +5053,7 @@ impl App {
     /// egui's fonts, those of the app's symbols and the localization's
     /// script font after them, and the
     /// dialog font's family (the dialog font first).
-    fn font_definitions(&self) -> egui::FontDefinitions {
+    pub(crate) fn font_definitions(&self) -> egui::FontDefinitions {
         let mut defs = egui::FontDefinitions::default();
         crate::symbol_fonts::add_to(&mut defs);
         if let Some(face) = &self.script_face {
@@ -5221,6 +5294,8 @@ impl App {
                 }
                 self.views.last_top = Some((self.tabs[focused].id, top));
             });
+        // a file or folder of the Explorer dropped on the editor
+        crate::drag_open::over_editor(self, ctx);
     }
 
     /// [`App::editor_pane`]: when it fails, the other tabs still work.

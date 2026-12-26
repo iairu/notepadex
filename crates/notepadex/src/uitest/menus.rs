@@ -103,7 +103,7 @@ pub fn new_buttons(ui: &Ui, before: &[Seen]) -> Vec<Seen> {
 }
 
 /// The titles of the menu bar.
-fn bar(ui: &Ui) -> Vec<Seen> {
+pub fn bar(ui: &Ui) -> Vec<Seen> {
     let all = buttons(ui);
     let first = all.iter().position(|b| b.label == "File").unwrap();
     let last = all.iter().position(|b| b.label == "?").unwrap();
@@ -111,13 +111,13 @@ fn bar(ui: &Ui) -> Vec<Seen> {
 }
 
 #[derive(Clone, Debug)]
-struct Entry {
-    path: Vec<String>,
-    enabled: bool,
+pub struct Entry {
+    pub path: Vec<String>,
+    pub enabled: bool,
 }
 
 /// Opens the menu at `path` and returns its entries.
-fn open(ui: &mut Ui, path: &[String]) -> Vec<Seen> {
+pub fn open(ui: &mut Ui, path: &[String]) -> Vec<Seen> {
     let title = bar(ui)
         .into_iter()
         .find(|b| b.label == path[0])
@@ -142,7 +142,7 @@ fn open(ui: &mut Ui, path: &[String]) -> Vec<Seen> {
 }
 
 /// Every entry of the menu `title` and of its sub-menus.
-fn entries(ui: &mut Ui, title: &str) -> Vec<Entry> {
+pub fn entries(ui: &mut Ui, title: &str) -> Vec<Entry> {
     /// `list` are the entries of the menu `path`, which is open.
     fn walk(ui: &mut Ui, path: &[String], list: Vec<Seen>, out: &mut Vec<Entry>) {
         let mut before = buttons(ui);
@@ -601,11 +601,7 @@ const NOT_IN_PALETTE: &[(&str, &str)] = &[
         "NPP Plug-Ins > DSpellCheck > Change Current Language > More Languages...",
         "Manage Dictionaries...",
     ),
-    (
-        "Zed Extensions > Icon Theme > No extension icon themes installed",
-        "says so",
-    ),
-    ("Zed Extensions > 1 extension(s) installed", "says so"),
+    ("Zed Extensions > 2 extension(s) installed", "says so"),
 ];
 
 /// Every command of the menus is in the command palette under the name it
@@ -667,6 +663,19 @@ fn palette_finds_the_spell_checker() {
         let before = ui.app().spell.auto;
         ui.key(Modifiers::NONE, Key::Enter);
         assert_ne!(ui.app().spell.auto, before);
+        // it is remembered: first when nothing is typed, and in the history
+        ui.app().palette.show(">");
+        ui.settle();
+        let rows = ui.app().palette.rows(&[], 1, &|_| None);
+        assert!(rows[0]
+            .label
+            .ends_with("Spell Check Document Automatically"));
+        assert_eq!(rows[0].detail, "recently used");
+        let kept = crate::file_prefs::history_text(&ui.app().file_prefs);
+        assert!(
+            kept.contains(&format!("palette=1 {}\n", rows[0].label)),
+            "{kept}"
+        );
     });
 }
 

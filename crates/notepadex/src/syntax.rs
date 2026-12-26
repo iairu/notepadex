@@ -324,6 +324,15 @@ impl Parser {
         }
     }
 
+    /// About how many bytes it takes for a text of `len`.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn weight(&self, len: usize) -> usize {
+        match self {
+            Parser::Tree { doc, .. } => doc.weight(),
+            Parser::Lexer(_) => len,
+        }
+    }
+
     fn set_text(&mut self, text: String) {
         match self {
             Parser::Tree { doc, .. } => doc.set_text(text),
@@ -746,21 +755,39 @@ impl Syntax {
         self.tabs.remove(&tab_id).map(|t| Box::new(t) as _)
     }
 
+    /// Takes the trees made in the background since, also of tabs that are
+    /// out of sight by now: nobody else asks for those. Whether some are
+    /// still being made.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn poll(&mut self) -> bool {
+        let mut pending = false;
+        for tab in self.tabs.values_mut() {
+            let parts = tab.parts.iter_mut().map(|p| &mut p.parser);
+            for parser in std::iter::once(&mut tab.parser).chain(parts) {
+                if let Parser::Tree { doc, .. } = parser {
+                    doc.poll();
+                    pending |= doc.pending();
+                }
+            }
+        }
+        pending
+    }
+
     /// About how many bytes the tree of a tab takes, whose text has `len`.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn weight(&self, tab_id: u64, len: usize) -> usize {
-        /// Bytes of a tree for each byte of code.
-        const TREE: usize = 10;
-        self.tabs.get(&tab_id).map_or(0, |t| match &t.parser {
-            _ if !t.parts.is_empty() => {
-                TREE * t
-                    .parts
-                    .iter()
-                    .map(|p| p.window.end - p.window.start)
+        self.tabs.get(&tab_id).map_or(0, |t| {
+            // (parts also stand in for a tree that is being made: it may be
+            // there by now)
+            let whole = match t.parser {
+                Parser::Lexer(_) if !t.parts.is_empty() => 0,
+                _ => t.parser.weight(len),
+            };
+            let parts = t.parts.iter();
+            whole
+                + parts
+                    .map(|p| p.parser.weight(p.window.end - p.window.start))
                     .sum::<usize>()
-            }
-            Parser::Tree { .. } => TREE * len,
-            Parser::Lexer(_) => len,
         })
     }
 
@@ -1044,14 +1071,17 @@ impl Syntax {
             if self.enabled && first < last && long && self.prepare_tab(tab_id, lang, doc) {
                 let start = doc.char_to_offset(doc.line_start(first));
                 let end = doc.char_to_offset(doc.line_full_end(last - 1));
-                // no line is so long that only a part of it is wanted
-                let one = stretches(doc, first, last, &|_| 0..0);
-                let whole = one.len() == 1 && one[0] == (start..end);
+                // all of the lines, or the part on screen of a very long one
+                let wanted = stretches(doc, first, last, shown);
+                let whole = wanted.len() == 1 && wanted[0] == (start..end);
                 let tab = self.tabs.get(&tab_id).expect("just made");
-                if whole && matches!(tab.parser, Parser::Tree { .. }) {
+                let tree = matches!(tab.parser, Parser::Tree { .. });
+                if tree && wanted.len() == 1 {
                     self.resolve(extension_theme);
                     self.bring_up_to_date(tab_id, lang, doc);
-                    let tab = self.tabs.get_mut(&tab_id).expect("just made");
+                }
+                let tab = self.tabs.get_mut(&tab_id).expect("just made");
+                if tree && wanted.len() == 1 && (whole || !tab.parser.beginning()) {
                     if tab.parser.beginning() {
                         return self.first_look(tab_id, lang, doc, extension_theme, first, last);
                     }
@@ -1063,9 +1093,8 @@ impl Syntax {
                     let tab = self.tabs.get_mut(&tab_id).expect("just made");
                     if let Parser::Tree { doc: syntax, .. } = &mut tab.parser {
                         let registry = &mut self.registry;
-                        let spans =
-                            tab.painted
-                                .spans(syntax, registry, doc, start..end, look, &keep);
+                        let range = wanted[0].clone();
+                        let spans = tab.painted.spans(syntax, registry, doc, range, look, &keep);
                         self.resolve(extension_theme);
                         return self.runs(doc, &spans, first, last);
                     }
@@ -1121,12 +1150,27 @@ impl Syntax {
         for line in first..last {
             let line_start = doc.char_to_offset(doc.line_start(line));
             let line_end = doc.char_to_offset(doc.line_end(line));
-            let text = doc.line_text(line);
-            let mut index = CharIndex::new(&text);
             let mut runs = Vec::new();
             while si < spans.len() && spans[si].end <= line_start {
                 si += 1;
             }
+            // of a very long line only the part with spans is read
+            let (text, from, chars) = if line_end - line_start > LONG_LINE {
+                let here = &spans[si..];
+                let here = &here[..here.partition_point(|s| s.start < line_end)];
+                let from = here.first().map_or(line_start, |s| s.start.max(line_start));
+                let to = here.last().map_or(from, |s| s.end.min(line_end));
+                let rope = doc.rope();
+                let from = rope.floor_char_boundary(from);
+                let to = rope.ceil_char_boundary(to).max(from);
+                let text: String = rope.chunks_in_range(from..to).collect();
+                let chars = doc.offset_to_char(from) - doc.line_start(line);
+                (text, from - line_start, chars)
+            } else {
+                (doc.line_text(line), 0, 0)
+            };
+            let mut index = CharIndex::new(&text);
+            let mut char_at = |byte: usize| chars + index.at(byte - from);
             let mut j = si;
             while j < spans.len() && spans[j].start < line_end {
                 let s = spans[j];
@@ -1140,8 +1184,8 @@ impl Syntax {
                     continue;
                 }
                 runs.push(Run {
-                    start: index.at(a),
-                    end: index.at(b),
+                    start: char_at(a),
+                    end: char_at(b),
                     paint: *paint,
                 });
             }
@@ -1335,12 +1379,16 @@ impl Syntax {
         }
 
         // another part, around the range
+        let (behind, ahead) = match doc.len_bytes() > self.limit {
+            true => (window::BEHIND, window::AHEAD),
+            false => (window::NEAR, window::NEAR),
+        };
         let line_at = |at: usize| {
             let row = rope.offset_to_point(at).row;
             rope.point_to_offset(nex_core::text::Point::new(row, 0))
         };
         let clip = |at: usize| rope.clip_offset(at.min(rope.len()), nex_core::text::Bias::Left);
-        let mut from = line_at(clip(range.start.saturating_sub(window::BEHIND)));
+        let mut from = line_at(clip(range.start.saturating_sub(behind)));
         if range.start - from > window::LONGEST {
             // a very long line before the screen
             from = range.start;
@@ -1348,7 +1396,7 @@ impl Syntax {
         let before = slice(from..range.start);
         let start = from + window::start_in(&before, lang.lang_type);
         // whole lines, unless they are very long
-        let end = clip(range.end + window::AHEAD);
+        let end = clip(range.end + ahead);
         let end = line_at(end).max(range.end);
         let head = slice(0..clip(256));
         let make = |start: usize, parser: &Parser, registry: &mut Registry| {
@@ -1359,6 +1407,9 @@ impl Syntax {
             };
             let mut parser = parser.again(registry);
             parser.set_text(whole(&window));
+            if let Parser::Tree { doc, .. } = &mut parser {
+                doc.edits_behind();
+            }
             Part {
                 window,
                 parser,

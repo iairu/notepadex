@@ -458,6 +458,11 @@ fn viewport_id() -> ViewportId {
 
 /// Opens the window, or brings it to the front.
 pub fn open(app: &mut App, ctx: &egui::Context) {
+    if app.is_locked() {
+        // what was typed before may be in it: the password first
+        crate::tray::restore(app, ctx);
+        return;
+    }
     let target = app.quick_note.settings().target;
     let theme = app.theme;
     let state = app.quick_note.state.get_or_insert_with(|| {
@@ -498,6 +503,14 @@ pub fn open(app: &mut App, ctx: &egui::Context) {
         crate::tray::restore(app, ctx);
     }
     ctx.request_repaint_of(ViewportId::ROOT);
+}
+
+/// NotepadEX locks: the window goes, and what was typed is there when it
+/// opens again. (A note that was just added still goes to its file.)
+pub fn put_away(app: &mut App) {
+    if let Some(s) = &app.quick_note.state {
+        lock(s).open = false;
+    }
 }
 
 /// Called every pass, also while the main window is hidden (`App::logic`).
@@ -550,11 +563,17 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
     }
 }
 
-/// NotepadEX closes: a note that was not added is there the next time.
-pub fn on_exit(app: &mut App) {
-    if let Some(h) = &mut app.quick_note.hotkey {
+/// The window closes: another one may have the shortcut. (It is asked for
+/// again if this one stays.)
+pub fn let_go(app: &mut App) {
+    if let Some(mut h) = app.quick_note.hotkey.take() {
         h.release();
     }
+}
+
+/// NotepadEX closes: a note that was not added is there the next time.
+pub fn on_exit(app: &mut App) {
+    let_go(app);
     if let Some(state) = &app.quick_note.state {
         let s = lock(state);
         if !s.text.trim().is_empty() {
@@ -768,6 +787,7 @@ fn place(screen: egui::Vec2, size: egui::Vec2) -> egui::Vec2 {
 /// The native window.
 fn window(ui: &mut Ui, s: &mut State) {
     let ctx = ui.ctx().clone();
+    crate::away::note_use(&ctx);
     let (close, focused) = ctx.input(|i| {
         let v = i.viewport();
         (v.close_requested(), v.focused == Some(true))

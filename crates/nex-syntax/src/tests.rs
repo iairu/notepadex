@@ -302,6 +302,27 @@ fn a_long_document_begins_in_the_background() {
     assert_eq!(all(&mut doc, &mut reg), all(&mut fresh, &mut reg));
 }
 
+/// A part of a long text is short, and typing in it waits for no parse.
+#[test]
+fn edits_of_a_part_are_parsed_in_the_background() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("rust").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config.clone());
+    doc.edits_behind();
+    let text = "fn item(a: &str) -> u32 { g(a) }\n";
+    doc.set_text(text.to_string());
+    assert!(!doc.pending());
+    let new = text.replace("item", "entry");
+    let edit = crate::syntax::diff(text, &new);
+    assert!(doc.edit(&edit, &new[edit.start_byte..edit.new_end_byte]));
+    assert!(doc.pending());
+    doc.finish();
+    let mut fresh = DocSyntax::new(&mut reg, config);
+    fresh.set_text(new.clone());
+    let all = |d: &mut DocSyntax, reg: &mut Registry| d.highlights(reg, 0..new.len(), &|_| true);
+    assert_eq!(all(&mut doc, &mut reg), all(&mut fresh, &mut reg));
+}
+
 /// After Replace All, and its undo, a long text is parsed anew in the
 /// background, also when that comes while it is parsed already.
 #[test]
@@ -310,7 +331,7 @@ fn an_edit_all_over_a_long_document_is_parsed_in_the_background() {
     let config = reg.builtin("rust").unwrap();
     let mut doc = DocSyntax::new(&mut reg, config.clone());
     let item = "fn item(a: &str) -> u32 { let s = \"é\"; g(a, s) }\n";
-    let text = item.repeat(crate::LONG / item.len() + 1);
+    let text = item.repeat(2 * crate::syntax::WIDE / item.len() + 1);
     let replaced = text.replace("item", "entry");
     let edit = |doc: &mut DocSyntax, new: &str| {
         let edit = crate::syntax::diff(doc.text(), new);
@@ -835,4 +856,22 @@ fn a_part_in_another_language_is_coloured_when_its_grammar_has_loaded() {
     assert!(inside(&mut registry) > 0);
     let js = registry.builtin("javascript").unwrap();
     assert!(js.outline.get().is_some() && js.runnables.get().is_some());
+}
+
+#[test]
+fn a_tree_weighs_many_times_its_text() {
+    let mut reg = Registry::new();
+    let mut weight = |name: &str, text: String| {
+        let config = reg.builtin(name).unwrap();
+        let mut doc = DocSyntax::new(&mut reg, config);
+        let len = text.len();
+        doc.set_text(text);
+        doc.weight() / len
+    };
+    // (what was measured, and the text)
+    let rust = weight("rust", "fn a(b: u32) -> u32 { b + 1 }\n".repeat(500));
+    assert!((30..90).contains(&rust), "{rust}");
+    let markdown = weight("markdown", "# A\n\nSome text of it\n\n".repeat(500));
+    assert!((40..160).contains(&markdown), "{markdown}");
+    assert!(weight("json", format!("\"{}\"", "a".repeat(10_000))) < 5);
 }

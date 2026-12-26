@@ -6,13 +6,17 @@ use super::screen::Screen;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::shells::{Kind, Shell};
 #[cfg(not(target_arch = "wasm32"))]
-use portable_pty::{CommandBuilder, MasterPty, PtySize};
+use nex_core::ssh::Server;
+#[cfg(not(target_arch = "wasm32"))]
+use nex_terminal::{client, pty, Spec};
+#[cfg(not(target_arch = "wasm32"))]
+use portable_pty::MasterPty;
 #[cfg(not(target_arch = "wasm32"))]
 use std::io::{Read, Write};
 use std::path::PathBuf;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::{
-    atomic::{AtomicBool, AtomicUsize, Ordering},
+    atomic::{AtomicBool, AtomicI64, AtomicUsize, Ordering},
     mpsc,
 };
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -37,12 +41,12 @@ impl Default for Size {
 
 #[cfg(not(target_arch = "wasm32"))]
 impl Size {
-    fn pty(self) -> PtySize {
-        PtySize {
+    fn pty(self) -> nex_terminal::Size {
+        nex_terminal::Size {
             rows: self.rows,
             cols: self.cols,
-            pixel_width: (self.cell.0 * self.cols as f32) as u16,
-            pixel_height: (self.cell.1 * self.rows as f32) as u16,
+            width: (self.cell.0 * self.cols as f32) as u16,
+            height: (self.cell.1 * self.rows as f32) as u16,
         }
     }
 }
@@ -53,13 +57,13 @@ pub struct Session {
     name: String,
     run: Run,
     /// It cannot open the user's other files (crate::restricted).
-    pub restricted: bool,
+    restricted: bool,
 }
 
 /// Where the program runs.
 enum Run {
     #[cfg(not(target_arch = "wasm32"))]
-    Here(Program),
+    Here(Box<Program>),
     /// On another computer: what is typed is collected for it.
     Elsewhere(Vec<u8>),
 }
@@ -73,8 +77,9 @@ struct Program {
     /// To the thread that writes to it: a program that does not read must
     /// not hold up the window.
     input: Input,
-    master: Box<dyn MasterPty + Send>,
-    child: Box<dyn portable_pty::Child + Send + Sync>,
+    held: Held,
+    /// Its process.
+    pid: Option<u32>,
     exited: Arc<AtomicBool>,
     exit: Option<i32>,
     /// The folder it started in.
@@ -83,15 +88,43 @@ struct Program {
     distro: Option<String>,
     /// The command that ends what runs in a dev container's terminal.
     hang_up: Option<Vec<String>>,
+    /// The folder on a server that its shell was opened for.
+    folder: Option<PathBuf>,
+    /// What a program on a server may open there.
+    there: Option<(Server, nex_fence::Limits)>,
     tap: Arc<Mutex<Option<Tap>>>,
 }
 
+/// Who holds the terminal of a program.
+#[cfg(not(target_arch = "wasm32"))]
+enum Held {
+    /// This process: it ends with NotepadEX.
+    Here {
+        master: Box<dyn MasterPty + Send>,
+        child: Box<dyn portable_pty::Child + Send + Sync>,
+    },
+    /// A process of its own (crate nex-terminal): it goes on without
+    /// NotepadEX.
+    Kept {
+        host: client::Kept,
+        /// The exit code, once it is known.
+        code: Arc<AtomicI64>,
+    },
+}
+
+/// No exit code yet.
+#[cfg(not(target_arch = "wasm32"))]
+const RUNS: i64 = i64::MIN;
+
 #[cfg(not(target_arch = "wasm32"))]
 #[derive(Clone)]
-struct Input {
-    to: mpsc::Sender<Vec<u8>>,
-    /// The bytes the program has not taken yet.
-    waiting: Arc<AtomicUsize>,
+enum Input {
+    Here {
+        to: mpsc::Sender<Vec<u8>>,
+        /// The bytes the program has not taken yet.
+        waiting: Arc<AtomicUsize>,
+    },
+    Kept(client::Keys),
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -107,73 +140,53 @@ impl Input {
                 left.fetch_sub(bytes.len(), Ordering::Relaxed);
             }
         });
-        Input { to, waiting }
+        Input::Here { to, waiting }
     }
 
     fn send(&self, bytes: &[u8]) {
-        self.waiting.fetch_add(bytes.len(), Ordering::Relaxed);
-        let _ = self.to.send(bytes.to_vec());
+        match self {
+            Input::Here { to, waiting } => {
+                waiting.fetch_add(bytes.len(), Ordering::Relaxed);
+                let _ = to.send(bytes.to_vec());
+            }
+            Input::Kept(keys) => keys.typed(bytes),
+        }
+    }
+
+    fn waiting(&self) -> usize {
+        match self {
+            Input::Here { waiting, .. } => waiting.load(Ordering::Relaxed),
+            Input::Kept(keys) => keys.waiting(),
+        }
     }
 }
 
-/// What to start in a terminal.
+/// The script of a shell on a server that cannot open the user's files, in
+/// folder `dir` unless that is empty: the user's shell, without the startup
+/// files that are closed to it, which keeps nothing of what is typed.
 #[cfg(not(target_arch = "wasm32"))]
-enum Start {
-    Free(CommandBuilder),
-    /// Inside the fence (nex-fence).
-    Limited(std::process::Command),
+pub(super) fn limited_shell(dir: &str) -> String {
+    let cd = match dir {
+        "" => String::new(),
+        d => format!("cd {} 2>/dev/null; ", nex_core::ssh::quote(d)),
+    };
+    format!(
+        r#"{cd}export {}=1 HISTFILE= fish_history=; s=${{SHELL:-/bin/sh}}
+case ${{s##*/}} in
+bash) export PS1='\u@\h:\w\$ '; exec "$s" --noprofile --norc;;
+zsh) export PS1='%n@%m:%~%# '; exec "$s" -f;;
+fish) exec "$s" --no-config;;
+*) unset ENV; exec "$s";;
+esac"#,
+        crate::tasks::RESTRICTED
+    )
 }
 
+/// How a shell is to outlive NotepadEX.
 #[cfg(not(target_arch = "wasm32"))]
-impl Start {
-    fn run(
-        self,
-        pair: &portable_pty::PtyPair,
-        dir: Option<&std::path::Path>,
-    ) -> Result<Box<dyn portable_pty::Child + Send + Sync>, String> {
-        let vars = [
-            ("TERM", "xterm-256color"),
-            ("COLORTERM", "truecolor"),
-            ("TERM_PROGRAM", "NotepadEX"),
-        ];
-        let mut cmd = match self {
-            Start::Free(cmd) => cmd,
-            #[cfg(unix)]
-            Start::Limited(mut cmd) => {
-                cmd.envs(vars);
-                if let Some(d) = dir {
-                    cmd.current_dir(d);
-                }
-                let tty = pair.master.tty_name().ok_or("the terminal has no name")?;
-                nex_fence::in_terminal(&mut cmd, &tty).map_err(|e| e.to_string())?;
-                return Ok(Box::new(cmd.spawn().map_err(|e| e.to_string())?));
-            }
-            #[cfg(windows)]
-            Start::Limited(cmd) => {
-                let mut c = CommandBuilder::new(cmd.get_program());
-                c.args(cmd.get_args());
-                // only the variables the fence leaves
-                c.env_clear();
-                for (k, v) in std::env::vars_os() {
-                    c.env(k, v);
-                }
-                for (k, v) in cmd.get_envs() {
-                    match v {
-                        Some(v) => c.env(k, v),
-                        None => c.env_remove(k),
-                    }
-                }
-                c
-            }
-        };
-        for (k, v) in vars {
-            cmd.env(k, v);
-        }
-        if let Some(d) = dir {
-            cmd.cwd(d);
-        }
-        pair.slave.spawn_command(cmd).map_err(|e| e.to_string())
-    }
+pub struct Keep {
+    pub starter: client::Starter,
+    pub place: client::Place,
 }
 
 /// The most that others type ahead of a program that does not read.
@@ -193,28 +206,25 @@ impl Session {
         limits: Option<&nex_fence::Limits>,
     ) -> Result<Session, String> {
         let mut argv = argv.to_vec();
-        let hang_up = nex_core::container::hang_up(&mut argv);
-        let (program, args) = argv.split_first().ok_or("no command")?;
-        if let Some(limits) = limits {
-            let mut c = limits.command(std::path::Path::new(program))?;
-            c.args(args).envs(env.iter().map(|(k, v)| (k, v)));
-            let mut s = Session::spawn(ctx, dir, size, Start::Limited(c), program.clone(), None)?;
-            s.restricted = true;
-            return Ok(s);
-        }
-        let mut c = CommandBuilder::new(program);
-        c.args(args);
-        for (k, v) in env {
-            c.env(k, v);
-        }
-        let mut s = Session::spawn(ctx, dir, size, Start::Free(c), program.clone(), None)?;
+        let hang_up = nex_core::container::hang_up(&mut argv).filter(|_| limits.is_none());
+        let name = argv.first().ok_or("no command")?.clone();
+        let spec = Spec {
+            argv,
+            env: env.to_vec(),
+            dir,
+            size: size.pty(),
+            limits: limits.cloned(),
+        };
+        let mut s = Session::spawn(ctx, spec, size, name, None, None)?;
         s.program_mut().hang_up = hang_up;
         Ok(s)
     }
 
     /// A shell, marked by its script (crate::terminal::integration) when
     /// `marked`, with the variables `env`, restricted to `limits` when there
-    /// are some. `before` is what an earlier shell left on the screen.
+    /// are some (those of the distro, for a shell of WSL). `before` is what
+    /// an earlier shell left on the screen. With `keep` it goes on when
+    /// NotepadEX is gone.
     #[allow(clippy::too_many_arguments)]
     pub fn shell(
         ctx: &egui::Context,
@@ -225,6 +235,7 @@ impl Session {
         marked: bool,
         limits: Option<&nex_fence::Limits>,
         before: Option<&str>,
+        keep: Option<&Keep>,
     ) -> Result<Session, String> {
         let distro = match &shell.kind {
             Kind::External(_) => return Err("it runs in Windows Terminal".into()),
@@ -241,42 +252,40 @@ impl Session {
                         env: Vec::new(),
                     });
                 let hang_up = nex_core::container::hang_up(&mut start.argv);
-                let (program, args) = start.argv.split_first().ok_or("no command")?;
-                if let Some(limits) = limits {
-                    let mut c = limits.command(std::path::Path::new(program))?;
+                let program = start.argv.first().ok_or("no command")?;
+                let mut env: Vec<_> = env.iter().cloned().chain(start.env).collect();
+                if limits.is_some() {
                     // (it complains when it cannot write its settings)
                     if crate::shells::program_key(program) == "fish" {
-                        c.arg("--no-config");
+                        start.argv.insert(1, "--no-config".into());
                     }
-                    c.args(args)
-                        .envs(env.iter().cloned().chain(start.env))
+                    let own = [
                         // the scripts leave the user's own startup files out
-                        .env(crate::tasks::RESTRICTED, "1")
+                        (crate::tasks::RESTRICTED, "1"),
                         // and what was typed is kept nowhere
-                        .env("HISTFILE", "")
-                        .env("fish_history", "");
-                    let start = Start::Limited(c);
-                    let mut s = Session::spawn(ctx, dir, size, start, shell.name.clone(), before)?;
-                    s.restricted = true;
-                    return Ok(s);
+                        ("HISTFILE", ""),
+                        ("fish_history", ""),
+                    ];
+                    env.extend(own.map(|(k, v)| (k.to_string(), v.to_string())));
                 }
-                let mut c = CommandBuilder::new(program);
-                c.args(args);
-                for (k, v) in env.iter().cloned().chain(start.env) {
-                    c.env(k, v);
-                }
-                let mut s =
-                    Session::spawn(ctx, dir, size, Start::Free(c), shell.name.clone(), before)?;
-                s.program_mut().hang_up = hang_up;
+                let spec = Spec {
+                    argv: start.argv,
+                    env,
+                    dir,
+                    size: size.pty(),
+                    limits: limits.cloned(),
+                };
+                let mut s = Session::spawn(ctx, spec, size, shell.name.clone(), before, keep)?;
+                s.program_mut().hang_up = hang_up.filter(|_| limits.is_none());
                 return Ok(s);
             }
             Kind::Wsl(distro) => distro,
         };
         // wsl.exe [-d <distro>] --cd <folder>: the user's login shell
         // there; --cd takes Windows and Linux paths
-        let mut c = CommandBuilder::new("wsl.exe");
+        let mut argv = vec!["wsl.exe".to_string()];
         if let Some(d) = distro {
-            c.args(["-d", d]);
+            argv.extend(["-d".into(), d.clone()]);
         }
         let cd = dir
             .as_deref()
@@ -286,7 +295,16 @@ impl Session {
             })
             .filter(|d| !d.is_empty())
             .unwrap_or_else(|| "~".into());
-        c.args(["--cd", &cd]);
+        argv.extend(["--cd".into(), cd]);
+        if let Some(limits) = limits {
+            // (the login shell sets the PATH that the limits go by)
+            let script = nex_core::there::sh(&limits.there(&limited_shell("")));
+            let script = format!(
+                "exec \"${{SHELL:-/bin/sh}}\" -lc {}",
+                nex_core::ssh::quote(&script)
+            );
+            argv.extend(["-e", "/bin/sh", "-c", &script].map(String::from));
+        }
         // hand these on into the distro
         let mut list = std::env::var("WSLENV").unwrap_or_default();
         for v in ["TERM", "COLORTERM", "TERM_PROGRAM"] {
@@ -297,9 +315,15 @@ impl Session {
                 list.push_str(v);
             }
         }
-        c.env("WSLENV", list);
-        // wsl.exe is told the folder with --cd
-        let mut s = Session::spawn(ctx, None, size, Start::Free(c), shell.name.clone(), before)?;
+        let spec = Spec {
+            argv,
+            env: vec![("WSLENV".into(), list)],
+            // wsl.exe is told the folder with --cd
+            dir: None,
+            size: size.pty(),
+            limits: None,
+        };
+        let mut s = Session::spawn(ctx, spec, size, shell.name.clone(), before, keep)?;
         let p = s.program_mut();
         p.dir = dir;
         p.distro = distro.clone();
@@ -308,92 +332,213 @@ impl Session {
 
     fn spawn(
         ctx: &egui::Context,
-        dir: Option<PathBuf>,
+        mut spec: Spec,
         size: Size,
-        start: Start,
         name: String,
         before: Option<&str>,
+        keep: Option<&Keep>,
     ) -> Result<Session, String> {
-        let pair = portable_pty::native_pty_system()
-            .openpty(size.pty())
-            .map_err(|e| e.to_string())?;
-        let dir = dir.filter(|d| d.is_dir()).or_else(|| {
-            std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from)
-        });
-        // A program started where Ctrl+C is ignored hands that on to all it
-        // starts: nothing in the terminal could be stopped with it.
-        #[cfg(windows)]
-        // SAFETY: no handler is given, this only sets how Ctrl+C is taken.
-        unsafe {
-            windows_sys::Win32::System::Console::SetConsoleCtrlHandler(None, 0);
-        }
-        let child = start.run(&pair, dir.as_deref())?;
-        drop(pair.slave);
-        let mut reader = pair.master.try_clone_reader().map_err(|e| e.to_string())?;
-        let input = Input::start(pair.master.take_writer().map_err(|e| e.to_string())?);
-        let mut screen = Screen::new(size.rows, size.cols);
-        screen.set_cell(size.cell.0, size.cell.1);
+        // (one whose drive does not answer is passed over)
+        spec.dir = spec.dir.filter(|d| crate::drives::is_dir(d) == Some(true));
+        let mut first = Vec::new();
         if let Some(text) = before {
-            let text = text.replace('\n', "\r\n");
-            screen.feed(format!("{text}\x1b[m\r\n").as_bytes());
+            first.extend(format!("{}\x1b[m\r\n", text.replace('\n', "\r\n")).into_bytes());
             if cfg!(windows) {
                 // ConPTY starts with an empty screen: what was there goes
                 // into the history
-                screen.feed("\r\n".repeat(size.rows as usize).as_bytes());
-                screen.feed(b"\x1b[H");
+                first.extend("\r\n".repeat(size.rows as usize).into_bytes());
+                first.extend(b"\x1b[H");
             }
         }
-        let screen = Arc::new(Mutex::new(screen));
-        let exited = Arc::new(AtomicBool::new(false));
-        let tap: Arc<Mutex<Option<Tap>>> = Arc::default();
-        {
-            let screen = screen.clone();
-            let input = input.clone();
-            let tap = tap.clone();
-            let exited = exited.clone();
-            let ctx = ctx.clone();
-            std::thread::spawn(move || {
-                let mut buf = [0u8; 16 * 1024];
-                loop {
-                    match reader.read(&mut buf) {
-                        Ok(0) | Err(_) => break,
-                        Ok(n) => {
-                            let mut screen = screen.lock().expect("terminal");
-                            let replies = screen.feed(&buf[..n]);
-                            // (while the screen is held: who takes a
-                            // picture of it misses nothing)
-                            if let Some(tap) = tap.lock().expect("terminal").as_mut() {
-                                tap(&buf[..n]);
-                            }
-                            drop(screen);
-                            if !replies.is_empty() {
-                                input.send(&replies);
-                            }
-                            ctx.request_repaint();
-                        }
+        let dir = pty::folder(spec.dir.as_deref());
+        if let Some(k) = keep {
+            match client::start(&k.starter, &k.place, &spec, &first) {
+                Ok((host, events)) => {
+                    // (so that this process follows what is chosen)
+                    if let Some(s) = spec.limits.as_ref().and_then(|l| l.sites.as_ref()) {
+                        nex_fence::set_code_sites(&s.id, Some(s.list.clone()));
                     }
+                    let mut s = Session::connected(ctx, host, events, size, name);
+                    s.program_mut().dir = dir;
+                    return Ok(s);
                 }
-                exited.store(true, Ordering::Relaxed);
-                ctx.request_repaint();
-            });
+                Err(client::Error::Program(e)) => return Err(e),
+                // then it ends with NotepadEX, as any other program
+                Err(client::Error::Host(e)) => eprintln!("A terminal is not kept: {e}"),
+            }
         }
+        let pty::Pty {
+            master,
+            child,
+            mut reader,
+            writer,
+        } = pty::start(&spec)?;
+        let input = Input::start(writer);
+        let mut screen = Screen::new(size.rows, size.cols);
+        screen.set_cell(size.cell.0, size.cell.1);
+        screen.feed(&first);
+        let show = Show::new(ctx, screen, input.clone());
+        let (screen, exited, tap) = (show.screen.clone(), show.exited.clone(), show.tap.clone());
+        std::thread::spawn(move || {
+            let mut buf = [0u8; 16 * 1024];
+            while let Ok(n @ 1..) = reader.read(&mut buf) {
+                show.output(&buf[..n]);
+            }
+            show.over();
+        });
         Ok(Session {
             screen,
             size,
             name,
-            run: Run::Here(Program {
+            run: Run::Here(Box::new(Program {
                 input,
-                master: pair.master,
-                child,
+                pid: child.process_id(),
+                held: Held::Here { master, child },
                 exited,
                 exit: None,
                 dir,
                 distro: None,
                 hang_up: None,
+                folder: None,
+                there: None,
                 tap,
-            }),
-            restricted: false,
+            })),
+            restricted: spec.limits.is_some(),
         })
+    }
+
+    /// The shell that an earlier NotepadEX started and that still runs.
+    /// `dir` is the folder it was in.
+    pub fn attach(
+        ctx: &egui::Context,
+        hosts: &std::path::Path,
+        id: &str,
+        shell: &Shell,
+        dir: Option<PathBuf>,
+    ) -> Option<Session> {
+        let (host, events) = client::attach(hosts, id)?;
+        if let Some(id) = &host.info.sites {
+            // what was chosen in the meantime
+            if let Some(sites) = crate::restricted::sites_now(id) {
+                nex_fence::set_code_sites(id, sites.clone());
+                host.keys().sites(&sites);
+            }
+        }
+        // (its size comes with the past: see `Show::begin`)
+        let size = Size {
+            rows: 1,
+            cols: 1,
+            ..Default::default()
+        };
+        let mut s = Session::connected(ctx, host, events, size, shell.name.clone());
+        let p = s.program_mut();
+        p.dir = dir;
+        if let Kind::Wsl(distro) = &shell.kind {
+            p.distro = distro.clone();
+        }
+        Some(s)
+    }
+
+    fn connected(
+        ctx: &egui::Context,
+        host: client::Kept,
+        events: client::Events,
+        size: Size,
+        name: String,
+    ) -> Session {
+        let input = Input::Kept(host.keys().clone());
+        if let Some(id) = &host.info.sites {
+            sites::add(id, host.keys().clone());
+        }
+        let mut screen = Screen::new(size.rows, size.cols);
+        screen.set_cell(size.cell.0, size.cell.1);
+        let show = Show::new(ctx, screen, input.clone());
+        let (screen, exited, tap) = (show.screen.clone(), show.exited.clone(), show.tap.clone());
+        let code = Arc::new(AtomicI64::new(RUNS));
+        let told = code.clone();
+        std::thread::spawn(move || {
+            // The past is drawn aside. What it asked the terminal was
+            // answered then, or is asked no more.
+            let mut past = Screen::new(size.rows, size.cols);
+            for e in events {
+                match e {
+                    client::Event::Past(b) => drop(past.feed(&b)),
+                    client::Event::PastSize(s) => {
+                        past.set_cell(
+                            s.width as f32 / s.cols.max(1) as f32,
+                            s.height as f32 / s.rows.max(1) as f32,
+                        );
+                        past.resize(s.rows, s.cols);
+                    }
+                    client::Event::Now => {
+                        let done = std::mem::replace(&mut past, Screen::new(1, 1));
+                        show.begin(done);
+                    }
+                    client::Event::Output(b) => show.output(&b),
+                    client::Event::Exit(c) => {
+                        told.store(c.into(), Ordering::Relaxed);
+                        show.ctx.request_repaint();
+                    }
+                    client::Event::Refused(c) => nex_fence::refused(c),
+                }
+            }
+            show.over();
+        });
+        let restricted = host.info.restricted;
+        Session {
+            screen,
+            size,
+            name,
+            run: Run::Here(Box::new(Program {
+                input,
+                pid: host.info.pid,
+                held: Held::Kept { host, code },
+                exited,
+                exit: None,
+                dir: None,
+                distro: None,
+                hang_up: None,
+                folder: None,
+                there: None,
+                tap,
+            })),
+            restricted,
+        }
+    }
+
+    /// The host of a program that goes on without NotepadEX.
+    fn host(&self) -> Option<&client::Kept> {
+        match &self.run {
+            Run::Here(p) => match &p.held {
+                Held::Kept { host, .. } => Some(host),
+                Held::Here { .. } => None,
+            },
+            Run::Elsewhere(_) => None,
+        }
+    }
+
+    /// Its name.
+    pub fn kept(&self) -> Option<&str> {
+        self.host().map(|h| h.id.as_str())
+    }
+
+    /// NotepadEX ends: the program goes on for `time`, for the next one to
+    /// find. One that has ended is not kept.
+    pub fn leave(&mut self, time: std::time::Duration) {
+        if self.exit_code().is_some() {
+            return;
+        }
+        if let Some(host) = self.host() {
+            host.alone(time);
+            host.hang_up();
+        }
+    }
+
+    /// Waits until its host has heard what was said last.
+    pub fn wait(&self, time: std::time::Duration) {
+        if let Some(host) = self.host() {
+            host.wait(time);
+        }
     }
 
     fn program_mut(&mut self) -> &mut Program {
@@ -401,6 +546,24 @@ impl Session {
             Run::Here(p) => p,
             Run::Elsewhere(_) => unreachable!("it was just started here"),
         }
+    }
+
+    /// The program runs on `server`, within `limits`.
+    pub fn restricted_on(&mut self, server: Server, limits: nex_fence::Limits) {
+        self.program_mut().there = Some((server, limits));
+    }
+
+    /// The server it was restricted on, and how.
+    pub fn there(&self) -> Option<&(Server, nex_fence::Limits)> {
+        match &self.run {
+            Run::Here(p) => p.there.as_ref(),
+            Run::Elsewhere(_) => None,
+        }
+    }
+
+    /// Its shell was opened for `folder`, which is on a server.
+    pub fn opened_for(&mut self, folder: PathBuf) {
+        self.program_mut().folder = Some(folder);
     }
 
     /// Has `tap` hear what the program writes, or nobody.
@@ -414,7 +577,7 @@ impl Session {
     /// read a lot already.
     pub fn write_for_others(&mut self, bytes: &[u8]) {
         if let Run::Here(p) = &self.run {
-            if p.input.waiting.load(Ordering::Relaxed) < TYPED_AHEAD {
+            if p.input.waiting() < TYPED_AHEAD {
                 p.input.send(bytes);
             }
         }
@@ -435,6 +598,15 @@ impl Session {
             run: Run::Elsewhere(Vec::new()),
             restricted: false,
         }
+    }
+
+    /// Whether it cannot open the user's other files, as far as is known.
+    pub fn is_restricted(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some((server, limits)) = self.there() {
+            return !crate::restricted::ran_free(server, limits);
+        }
+        self.restricted
     }
 
     pub fn is_elsewhere(&self) -> bool {
@@ -484,7 +656,10 @@ impl Session {
         drop(screen);
         #[cfg(not(target_arch = "wasm32"))]
         if let Run::Here(p) = &self.run {
-            let _ = p.master.resize(size.pty());
+            match &p.held {
+                Held::Here { master, .. } => drop(master.resize(size.pty().into())),
+                Held::Kept { host, .. } => host.resize(size.pty()),
+            }
         }
         wrapped
     }
@@ -538,7 +713,7 @@ impl Session {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn process_id(&self) -> Option<u32> {
         match &self.run {
-            Run::Here(p) => p.child.process_id(),
+            Run::Here(p) => p.pid,
             #[allow(unreachable_patterns)]
             _ => None,
         }
@@ -552,7 +727,10 @@ impl Session {
                     nex_core::container::launch(&argv);
                 }
             }
-            let _ = p.child.kill();
+            match &mut p.held {
+                Held::Here { child, .. } => drop(child.kill()),
+                Held::Kept { host, .. } => host.end(),
+            }
         }
     }
 }
@@ -560,6 +738,10 @@ impl Session {
 #[cfg(not(target_arch = "wasm32"))]
 impl Program {
     fn cwd(&self, told: Option<String>) -> Option<PathBuf> {
+        // (what a server's shell tells is no folder here)
+        if self.folder.is_some() {
+            return self.folder.clone();
+        }
         if let Some(d) = told {
             return Some(match &self.distro {
                 Some(n) if d.starts_with('/') => nex_core::wsl::Distro::new(n).windows_path(&d),
@@ -568,8 +750,7 @@ impl Program {
         }
         #[cfg(target_os = "linux")]
         if let Some(d) = self
-            .child
-            .process_id()
+            .pid
             .and_then(|p| std::fs::read_link(format!("/proc/{p}/cwd")).ok())
         {
             return Some(d);
@@ -579,16 +760,108 @@ impl Program {
 
     fn exit_code(&mut self) -> Option<i32> {
         if self.exit.is_none() {
-            if let Ok(Some(status)) = self.child.try_wait() {
-                self.exit = Some(status.exit_code() as i32);
-            }
+            self.exit = match &mut self.held {
+                Held::Here { child, .. } => match child.try_wait() {
+                    Ok(Some(status)) => Some(status.exit_code() as i32),
+                    _ => None,
+                },
+                Held::Kept { code, .. } => i32::try_from(code.load(Ordering::Relaxed)).ok(),
+            };
         }
         self.exit
     }
 }
 
+/// Shows what a program writes, from the thread that reads it.
+#[cfg(not(target_arch = "wasm32"))]
+struct Show {
+    ctx: egui::Context,
+    screen: Arc<Mutex<Screen>>,
+    input: Input,
+    tap: Arc<Mutex<Option<Tap>>>,
+    exited: Arc<AtomicBool>,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Show {
+    fn new(ctx: &egui::Context, screen: Screen, input: Input) -> Show {
+        Show {
+            ctx: ctx.clone(),
+            screen: Arc::new(Mutex::new(screen)),
+            input,
+            tap: Arc::default(),
+            exited: Arc::default(),
+        }
+    }
+
+    fn output(&self, bytes: &[u8]) {
+        let mut screen = self.screen.lock().expect("terminal");
+        let replies = screen.feed(bytes);
+        // (while the screen is held: who takes a picture of it misses
+        // nothing)
+        if let Some(tap) = self.tap.lock().expect("terminal").as_mut() {
+            tap(bytes);
+        }
+        drop(screen);
+        if !replies.is_empty() {
+            self.input.send(&replies);
+        }
+        self.ctx.request_repaint();
+    }
+
+    /// Shows `past`, in the size the terminal was given meanwhile. One of a
+    /// single character was given none yet.
+    fn begin(&self, mut past: Screen) {
+        let mut screen = self.screen.lock().expect("terminal");
+        let (rows, cols) = screen.vt().size();
+        let cell = screen.cell();
+        past.set_cell(cell.0, cell.1);
+        if (rows.get(), cols.get()) != (1, 1) && past.vt().size() != (rows, cols) {
+            past.resize(rows.get(), cols.get());
+        }
+        past.revision += screen.revision + 1;
+        *screen = past;
+        drop(screen);
+        self.ctx.request_repaint();
+    }
+
+    fn over(&self) {
+        self.exited.store(true, Ordering::Relaxed);
+        self.ctx.request_repaint();
+    }
+}
+
+/// The kept programs that are limited to some sites: their hosts are told
+/// when the choice changes.
+#[cfg(not(target_arch = "wasm32"))]
+pub mod sites {
+    use nex_terminal::client::Keys;
+    use std::sync::Mutex;
+
+    static HOSTS: Mutex<Vec<(String, Keys)>> = Mutex::new(Vec::new());
+
+    pub(super) fn add(id: &str, keys: Keys) {
+        let mut hosts = HOSTS.lock().unwrap_or_else(|e| e.into_inner());
+        hosts.retain(|h| h.1.is_open());
+        hosts.push((id.to_string(), keys));
+    }
+
+    /// The code of project `id` may connect to these now.
+    pub fn changed(id: &str, sites: &Option<Vec<String>>) {
+        let hosts = HOSTS.lock().unwrap_or_else(|e| e.into_inner());
+        for (_, keys) in hosts.iter().filter(|h| h.0 == id) {
+            keys.sites(sites);
+        }
+    }
+}
+
 impl Drop for Session {
     fn drop(&mut self) {
+        // (a crash is no wish to end what runs)
+        #[cfg(not(target_arch = "wasm32"))]
+        if std::thread::panicking() && self.kept().is_some() {
+            return;
+        }
         self.kill();
     }
 }
@@ -627,6 +900,7 @@ mod tests {
             &shell,
             &[],
             true,
+            None,
             None,
             None,
         )
@@ -688,7 +962,7 @@ mod windows_tests {
             default: false,
         };
         let size = Size::default();
-        let mut s = Session::shell(&ctx, None, size, &shell, &[], true, None, None).unwrap();
+        let mut s = Session::shell(&ctx, None, size, &shell, &[], true, None, None, None).unwrap();
         for (n, line) in ["echo nex42", fails, ""].iter().enumerate() {
             let mut there = false;
             for _ in 0..600 {

@@ -780,7 +780,7 @@ pub fn extra_commands() -> Vec<(i32, Option<KeyboardShortcut>, String, String)> 
         }
         let (category, name) = e.label.split_once(": ").unwrap_or(("", e.label.as_str()));
         #[cfg(not(target_arch = "wasm32"))]
-        let dictation = crate::dictation::default_key(id);
+        let dictation = crate::dictation::default_key(id).or_else(|| crate::away::default_key(id));
         #[cfg(target_arch = "wasm32")]
         let dictation = None;
         out.push((

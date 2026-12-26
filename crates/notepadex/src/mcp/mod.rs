@@ -112,6 +112,9 @@ fn set_state(text: String) {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+const LOCKED: &str = "NotepadEX is locked. The user has to unlock it with the master password.";
+
 /// A program without the key was refused.
 #[cfg(not(target_arch = "wasm32"))]
 static REFUSED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -148,6 +151,23 @@ pub fn sync_page(d: &mut DialogState) {
     d.set_text(STATUS, status);
     // the copied command has the key; it is not for everybody who sees the page
     d.set_text(CLAUDE_CODE, claude_code_command(s.port, "<key>"));
+}
+
+/// What a client gets that calls the tool `name`.
+#[cfg(test)]
+pub fn ask(app: &mut crate::app::App, ctx: &egui::Context, name: &str) -> Result<String, String> {
+    let (send, calls) = std::sync::mpsc::channel();
+    let (reply, answer) = std::sync::mpsc::channel();
+    let call = protocol::Call {
+        name: name.into(),
+        args: serde_json::json!({}),
+        reply,
+    };
+    send.send(call).unwrap();
+    app.mcp.calls = Some(calls);
+    frame(app, ctx);
+    app.mcp.calls = None;
+    answer.try_recv().unwrap()
 }
 
 /// The page's buttons.
@@ -245,6 +265,10 @@ pub fn frame(app: &mut crate::app::App, ctx: &egui::Context) {
         None => return,
     };
     for call in calls {
+        if app.is_locked() {
+            let _ = call.reply.send(Err(LOCKED.into()));
+            continue;
+        }
         let result = crate::agent::hide::revealed(app, &call.name, &call.args).and_then(|args| {
             let by = crate::agent::hide::Caller::Mcp {
                 allow_edit: s.allow_edit,
@@ -257,6 +281,15 @@ pub fn frame(app: &mut crate::app::App, ctx: &egui::Context) {
 
 #[cfg(target_arch = "wasm32")]
 pub fn frame(_app: &mut crate::app::App, _ctx: &egui::Context) {}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Mcp {
+    /// The program ends: another window may have the port.
+    pub fn stop(&mut self) {
+        self.server = None;
+        self.calls = None;
+    }
+}
 
 #[cfg(not(target_arch = "wasm32"))]
 fn start(app: &mut crate::app::App, ctx: &egui::Context, port: u16) {

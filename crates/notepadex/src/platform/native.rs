@@ -230,7 +230,7 @@ impl Launch {
                     }
                 }
                 // a file on a server (crate::sftp), as it is
-                Some(a) if a.len() > 7 && a[..7].eq_ignore_ascii_case("sftp://") => {
+                Some(a) if nex_core::ssh::strip_prefix_ci(a, "sftp://").is_some() => {
                     launch.files.push(std::path::PathBuf::from(a))
                 }
                 // (its real name is looked up once there is a window)
@@ -363,6 +363,12 @@ impl SessionHost {
         self.finish_writing();
         self.claim = None;
         self.listener = None;
+    }
+
+    /// Launches no longer hand their files to this window: those that did
+    /// and were not opened yet.
+    pub fn stop_listening(&mut self) -> Vec<nex_session::instance::Request> {
+        self.listener.take().map(|l| l.take()).unwrap_or_default()
     }
 
     /// Where the session `id` is stored, if it is this window's to write.
@@ -551,6 +557,22 @@ pub fn let_go(child: std::process::Child) {
     drop(child);
 }
 
+/// Starts NotepadEX again with what a launch handed over.
+pub fn launch_for(request: &nex_session::instance::Request) {
+    if crate::outside::kept_in("new window", &request.files.join("|")) {
+        return;
+    }
+    if let Ok(exe) = crate::appimage::program() {
+        let mut command = std::process::Command::new(exe);
+        command.args(&request.switches);
+        if request.add_folders {
+            command.arg("-openFoldersAsWorkspace");
+        }
+        command.args(&request.files);
+        let _ = crate::vault::start_window(&mut command).map(let_go);
+    }
+}
+
 /// Opens a stored session in a window of its own.
 pub fn reopen(id: &str) {
     if crate::outside::kept_in("new window", id) {
@@ -579,9 +601,10 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
         ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
     }
-    // The window that listened quit: this one takes over.
+    // The window that listened quit: this one takes over, unless it closes.
+    let gone = crate::leaving::gone(app);
     let host = &mut app.session.desktop;
-    if host.listen && host.listener.is_none() {
+    if host.listen && !gone && host.listener.is_none() {
         let now = ctx.input(|i| i.time);
         if now >= host.next_listen_try {
             host.next_listen_try = now + 2.0;
@@ -745,7 +768,7 @@ pub fn reveal_in_file_manager(path: &std::path::Path) -> std::io::Result<()> {
             .spawn()
             .map(let_go)
     } else {
-        let dir = if path.is_dir() {
+        let dir = if crate::drives::is_dir(path) == Some(true) {
             path
         } else {
             path.parent().unwrap_or(path)
@@ -761,6 +784,7 @@ pub fn open_terminal(dir: &std::path::Path, powershell: bool) -> std::io::Result
     if crate::outside::kept_in("terminal", &dir.display().to_string()) {
         return Ok(());
     }
+    crate::drives::check(dir).map_err(std::io::Error::other)?;
     if cfg!(target_os = "windows") {
         let program = if powershell { "powershell" } else { "cmd" };
         let mut c = Command::new("cmd");
@@ -1320,7 +1344,7 @@ fn linux_associate(ext: &str, register: bool) -> Result<(), String> {
     let text = std::fs::read_to_string(&file).unwrap_or_default();
     let updated = crate::file_prefs::set_mime_default(&text, &mime, "notepadex.desktop", register);
     std::fs::create_dir_all(&config).map_err(|e| e.to_string())?;
-    std::fs::write(&file, updated).map_err(|e| e.to_string())
+    nex_core::safe_write::write(&file, updated).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

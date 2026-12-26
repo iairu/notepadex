@@ -256,7 +256,14 @@ impl std::fmt::Debug for Encryption {
 
 /// A line that follows edits: see [`Document::line_mark`].
 #[derive(Clone, Debug)]
-pub struct LineMark(Arc<Mutex<Anchor>>);
+pub struct LineMark {
+    at: Arc<Mutex<Anchor>>,
+    /// The document it was made in, and where. In the document that took
+    /// its place (a file read again) nothing else is known of it.
+    lineage: u64,
+    pos: usize,
+    line: usize,
+}
 
 /// See [`Document::places`].
 #[derive(Clone)]
@@ -294,6 +301,11 @@ impl TextState {
     /// The [`Document::revision`] it is of.
     pub fn revision(&self) -> u64 {
         self.revision
+    }
+
+    /// The [`Document::lineage`] it is of.
+    pub fn lineage(&self) -> u64 {
+        self.lineage
     }
 }
 
@@ -1031,6 +1043,15 @@ impl Document {
         self.revision
     }
 
+    /// This document takes the place of `old`, read again from its file for
+    /// one. Its revisions go on from there: whoever compares them sees that
+    /// the text is another one.
+    pub fn goes_on_from(&mut self, old: &Document) {
+        self.revision = self.revision.max(old.revision) + 1;
+        self.marks_revision = self.marks_revision.max(old.marks_revision) + 1;
+        self.fold_revision = self.fold_revision.max(old.fold_revision) + 1;
+    }
+
     /// Whether the last change of the text was made by undoing or redoing.
     pub fn last_step(&self) -> StepKind {
         match self.last_step {
@@ -1752,6 +1773,108 @@ impl Document {
         self.end_undo_group();
     }
 
+    /// Makes one edit at every selection, all at once and as one undo step:
+    /// `edit` tells for each what is replaced (chars of the text as it is
+    /// now) and with what. Each caret goes after its new text. With many
+    /// carets this is far quicker than [`Document::for_each_selection`],
+    /// which makes one edit after the other; edits that touch are left to it.
+    pub fn edit_selections(
+        &mut self,
+        edit: impl Fn(&Document, Selection) -> (std::ops::Range<usize>, String),
+    ) {
+        if self.is_outside() {
+            return;
+        }
+        let one = |d: &mut Document| {
+            let (range, text) = edit(d, d.sel);
+            d.replace_range(range.start, range.end, &text);
+        };
+        if self.extra.is_empty() {
+            return one(self);
+        }
+        let main = self.extra.len();
+        let mut all: Vec<(usize, Selection)> = self.selections().into_iter().enumerate().collect();
+        all.sort_by_key(|(_, s)| (s.start(), s.end()));
+        let len = self.len_chars();
+        let mut edits = Vec::with_capacity(all.len());
+        let mut placed = Vec::with_capacity(all.len());
+        let mut last_end = None;
+        let (mut grown, mut shrunk) = (0, 0);
+        for (rank, s) in all {
+            let (range, text) = edit(self, s);
+            let (start, end) = (range.start.min(len), range.end.min(len));
+            if start > end || last_end.is_some_and(|e| start <= e) {
+                return self.for_each_selection(one);
+            }
+            last_end = Some(end);
+            let text = match self.to_internal(&text) {
+                std::borrow::Cow::Borrowed(_) => text,
+                std::borrow::Cow::Owned(text) => text,
+            };
+            let count = text.chars().count();
+            let caret = start + grown - shrunk + count;
+            placed.push((
+                rank,
+                Selection {
+                    anchor: caret,
+                    caret,
+                },
+            ));
+            grown += count;
+            shrunk += end - start;
+            if start < end || !text.is_empty() {
+                let bytes = self.char_to_offset(start)..self.char_to_offset(end);
+                edits.push((bytes, std::borrow::Cow::Owned(text)));
+            }
+        }
+
+        self.settle_before_edit(false);
+        self.begin_undo_group();
+        self.edit_at_once(&edits);
+        placed.sort_unstable_by_key(|(rank, _)| *rank);
+        self.sel = placed[main].1;
+        self.extra = placed[..main].iter().map(|(_, s)| *s).collect();
+        self.merge_selections();
+        self.end_undo_group();
+    }
+
+    /// The edits of [`Document::replace_many`], in an open undo group.
+    fn edit_at_once(&mut self, edits: &[(std::ops::Range<usize>, std::borrow::Cow<'_, str>)]) {
+        let (Some((first, _)), Some((last, _))) = (edits.first(), edits.last()) else {
+            return;
+        };
+        let point = |rope: &Rope, at: usize| {
+            let p = rope.offset_to_point(at);
+            (p.row as usize, p.column as usize)
+        };
+        let (start, old_end) = (first.start, last.end);
+        let start_point = point(self.rope(), start);
+        let old_end_point = point(self.rope(), old_end);
+        let old_len = self.len_bytes();
+
+        self.settled.forget_redo();
+        for (r, text) in edits {
+            self.settled.weigh(r.len(), text.len());
+        }
+        self.buffer
+            .edit(edits.iter().map(|(r, text)| (r.clone(), &**text)));
+        self.revision += 1;
+        // who follows the text asks for this next, and to find it out goes
+        // through all the edits again
+        let new_end = self.len_bytes() - (old_len - old_end);
+        let change = Change {
+            start,
+            old_end,
+            new_end,
+            start_point,
+            old_end_point,
+            new_end_point: point(self.rope(), new_end),
+        };
+        let known = self.since.get_mut().unwrap_or_else(|e| e.into_inner());
+        *known = vec![(self.revision - 1, self.revision, Some(change))];
+        self.note_changes(edits);
+    }
+
     /// The text of every selection in document order, each followed by a
     /// line break when there are several (Scintilla copies a column or a
     /// multiple selection that way).
@@ -2426,23 +2549,39 @@ impl Document {
     /// as bookmarks do (the debugger's breakpoints use them).
     pub fn line_mark(&self, line: usize) -> LineMark {
         let line = line.min(self.len_lines().saturating_sub(1));
-        self.settled.add_mark(self.line_anchor(line))
+        self.mark_at(self.line_anchor(line), self.line_start(line), line)
     }
 
     /// A mark at char `pos` that moves with the text before it.
     pub fn text_mark(&self, pos: usize) -> LineMark {
-        let at = self.char_to_offset(pos.min(self.len_chars()));
-        self.settled.add_mark(self.buffer.anchor_before(at))
+        let pos = pos.min(self.len_chars());
+        let anchor = self.buffer.anchor_before(self.char_to_offset(pos));
+        self.mark_at(anchor, pos, self.line_of(pos))
+    }
+
+    fn mark_at(&self, anchor: Anchor, pos: usize, line: usize) -> LineMark {
+        LineMark {
+            at: self.settled.add_mark(anchor),
+            lineage: self.lineage,
+            pos,
+            line,
+        }
     }
 
     /// The char a [`text_mark`](Self::text_mark) is at now.
     pub fn pos_of_mark(&self, mark: &LineMark) -> usize {
-        self.anchor_pos(&history::lock(&mark.0))
+        if mark.lineage != self.lineage {
+            return mark.pos.min(self.len_chars());
+        }
+        self.anchor_pos(&history::lock(&mark.at))
     }
 
     /// The line a [`line_mark`](Self::line_mark) is on now.
     pub fn line_of_mark(&self, mark: &LineMark) -> usize {
-        self.anchor_line(&history::lock(&mark.0))
+        if mark.lineage != self.lineage {
+            return mark.line.min(self.len_lines().saturating_sub(1));
+        }
+        self.anchor_line(&history::lock(&mark.at))
     }
 
     /// Bookmarked lines in ascending order.
@@ -2609,28 +2748,49 @@ impl Document {
             '}' => ('{', false),
             _ => return None,
         };
+        // Braces are ASCII: bytes will do. A piece of the text with fewer
+        // closing ones than are open is only counted, which makes a text of
+        // megabytes cheap (this is asked for in every frame).
+        let (open, close) = (open as u8, close as u8);
+        let count = |bytes: &[u8], b: u8| bytes.iter().filter(|c| **c == b).count();
+        let rope = self.rope();
         let mut depth = 0usize;
-        let mut step = |c: char| {
-            if c == open {
-                depth += 1;
-            } else if c == close {
-                depth -= 1;
-                return depth == 0;
+        // the byte of `chunk` that closes the first brace
+        let mut find = |chunk: &[u8]| {
+            let closes = count(chunk, close);
+            if closes < depth {
+                depth = depth + count(chunk, open) - closes;
+                return None;
             }
-            false
+            let mut step = |c: u8| {
+                if c == open {
+                    depth += 1;
+                } else if c == close {
+                    depth -= 1;
+                    return depth == 0;
+                }
+                false
+            };
+            if forward {
+                chunk.iter().position(|&c| step(c))
+            } else {
+                chunk.iter().rposition(|&c| step(c))
+            }
         };
         if forward {
-            let at = self.char_to_offset(pos);
-            for (i, c) in self.rope().chars_at(at).enumerate() {
-                if step(c) {
-                    return Some(pos + i);
+            let mut at = self.char_to_offset(pos);
+            for chunk in rope.chunks_in_range(at..rope.len()) {
+                if let Some(i) = find(chunk.as_bytes()) {
+                    return Some(self.offset_to_char(at + i));
                 }
+                at += chunk.len();
             }
         } else {
-            let at = self.char_to_offset(pos + 1);
-            for (i, c) in self.rope().reversed_chars_at(at).enumerate() {
-                if step(c) {
-                    return Some(pos - i);
+            let mut at = self.char_to_offset(pos + 1);
+            for chunk in rope.reversed_chunks_in_range(0..at) {
+                at -= chunk.len();
+                if let Some(i) = find(chunk.as_bytes()) {
+                    return Some(self.offset_to_char(at + i));
                 }
             }
         }
@@ -2791,14 +2951,7 @@ impl Document {
 
         self.settle_before_edit(false);
         self.begin_undo_group();
-        self.settled.forget_redo();
-        for (r, text) in &edits {
-            self.settled.weigh(r.len(), text.len());
-        }
-        self.buffer
-            .edit(edits.iter().map(|(r, text)| (r.clone(), &**text)));
-        self.revision += 1;
-        self.note_changes(&edits);
+        self.edit_at_once(&edits);
         self.set_caret(caret, false);
         self.end_undo_group();
     }
@@ -2841,6 +2994,22 @@ impl Document {
             self.replace_range(self.prev_pos(p), p, "");
         } else {
             self.insert("");
+        }
+    }
+
+    /// What the Backspace key takes away at `sel`, in chars.
+    pub fn back_range(&self, sel: Selection) -> std::ops::Range<usize> {
+        match sel.is_empty() {
+            true => self.prev_pos(sel.caret)..sel.caret,
+            false => sel.start()..sel.end(),
+        }
+    }
+
+    /// What the Delete key takes away at `sel`, in chars.
+    pub fn forward_range(&self, sel: Selection) -> std::ops::Range<usize> {
+        match sel.is_empty() {
+            true => sel.caret..self.next_pos(sel.caret),
+            false => sel.start()..sel.end(),
         }
     }
 
@@ -3601,7 +3770,10 @@ mod tests {
                     .iter()
                     .map(|(a, b, t)| (many.char_to_offset(*a)..many.char_to_offset(*b), t.clone()))
                     .collect();
+                let then = many.text_state();
                 many.replace_many(&bytes);
+                // what it notes about the change is what there is to find
+                assert_eq!(many.change_since(&then), many.find_change_since(&then));
                 each.begin_undo_group();
                 for (a, b, t) in edits.iter().rev() {
                     each.replace_range(*a, *b, t);
@@ -3697,6 +3869,97 @@ mod tests {
         d.for_each_selection(|d| d.delete_back());
         assert_eq!(d.text(), "\ncd\nef");
         assert!(!d.has_multiple());
+    }
+
+    #[test]
+    fn braces_find_their_partner() {
+        let text = "é(a[b]{é(c)})é)[(".repeat(40);
+        let doc = Document::from_bytes(text.as_bytes());
+        let chars: Vec<char> = text.chars().collect();
+        for pos in 0..=chars.len() {
+            let pair = chars.get(pos).and_then(|c| {
+                let at = "()[]{}".find(*c)?;
+                Some((*c, "()[]{}".as_bytes()[at ^ 1] as char, at % 2 == 0))
+            });
+            let expected = pair.and_then(|(open, close, forward)| {
+                let mut depth = 0;
+                let mut at = pos;
+                loop {
+                    match *chars.get(at)? {
+                        c if c == open => depth += 1,
+                        c if c == close => depth -= 1,
+                        _ => {}
+                    }
+                    if depth == 0 {
+                        return Some(at);
+                    }
+                    at = if forward { at + 1 } else { at.checked_sub(1)? };
+                }
+            });
+            assert_eq!(doc.matching_brace(pos), expected, "at {pos}");
+        }
+    }
+
+    /// Edits made at all carets at once are the ones made one by one.
+    #[test]
+    fn editing_selections_is_editing_each() {
+        let mut seed = 7usize;
+        let mut random = |n: usize| {
+            seed = seed.wrapping_mul(1103515245).wrapping_add(12345) & 0x7fff_ffff;
+            (seed >> 8) % n
+        };
+        let breaks: [&[u8]; 3] = [b"a\xc3\xa9 b\r\n", b"a\xc3\xa9 b\n", b"a\xc3\xa9 b\r"];
+        for round in 0..300 {
+            let file = breaks[round % 3].repeat(12);
+            let mut once = Document::from_bytes(&file);
+            let mut each = Document::from_bytes(&file);
+            let mut undone = false;
+            for _ in 0..6 {
+                let len = once.len_chars();
+                let mut sels: Vec<Selection> = (0..1 + random(8))
+                    .map(|_| {
+                        let anchor = random(len + 1);
+                        let caret = match random(2) {
+                            0 => anchor,
+                            _ => random(len + 1).clamp(anchor.saturating_sub(4), anchor + 4),
+                        };
+                        Selection { anchor, caret }
+                    })
+                    .collect();
+                let main = sels.remove(0);
+                let before = once.text();
+                once.set_selections(main, sels.clone());
+                each.set_selections(main, sels);
+                let text = ["x", "\u{e9}\u{e9}", "\r\n", "z\nz"][random(4)];
+                match random(3) {
+                    0 => {
+                        once.edit_selections(|_, s| (s.start()..s.end(), text.into()));
+                        each.for_each_selection(|d| d.insert(text));
+                    }
+                    1 => {
+                        once.edit_selections(|d, s| (d.back_range(s), String::new()));
+                        each.for_each_selection(|d| d.delete_back());
+                    }
+                    _ => {
+                        once.edit_selections(|d, s| (d.forward_range(s), String::new()));
+                        each.for_each_selection(|d| d.delete_forward());
+                    }
+                }
+                assert_eq!(once.text(), each.text());
+                assert_eq!((once.sel, &once.extra), (each.sel, &each.extra));
+                // once undone, a change ends where its edits happened to
+                if !undone {
+                    assert_eq!(once.changed_lines(), each.changed_lines());
+                }
+                assert_eq!(once.can_undo(), each.can_undo());
+                if once.text() != before && random(3) == 0 {
+                    assert!(once.undo() && each.undo());
+                    undone = true;
+                    assert_eq!(once.text(), before);
+                    assert_eq!((once.sel, &once.extra), (each.sel, &each.extra));
+                }
+            }
+        }
     }
 
     #[test]
@@ -3879,6 +4142,13 @@ mod tests {
         d.replace_range(start, start, "\n");
         assert_eq!(d.line_of_mark(&m), 3);
         assert_eq!(d.line_of_mark(&d.line_mark(99)), 4);
+        // the file was read again: another text, which may be shorter
+        let (last, end) = (d.line_mark(99), d.text_mark(99));
+        let mut again = Document::from_bytes(b"a\nb");
+        again.goes_on_from(&d);
+        assert!(again.revision() > d.revision());
+        assert_eq!(again.line_of_mark(&last), 1);
+        assert_eq!(again.pos_of_mark(&end), 3);
     }
 
     #[test]
@@ -4091,5 +4361,34 @@ mod tests {
         assert_eq!(d.lost_characters().unwrap().count, 3);
         d.encoding = Encoding::Utf8;
         assert_eq!(d.lost_characters(), None);
+    }
+
+    #[test]
+    fn braces_match_across_the_pieces_of_a_long_text() {
+        let text = format!(
+            "é{{{}[{}]{}}}é}}",
+            "[1, {\"ü\": (2)}], ".repeat(900),
+            "x ".repeat(5_000),
+            "{}()".repeat(700)
+        );
+        let doc = Document::from_bytes(text.as_bytes());
+        let chars: Vec<char> = text.chars().collect();
+        // read one after the other, with a stack for each kind
+        let mut open: [Vec<usize>; 3] = Default::default();
+        let mut found = 0;
+        for (i, c) in chars.iter().enumerate() {
+            if let Some(k) = "([{".find(*c) {
+                open[k].push(i);
+            } else if let Some(k) = ")]}".find(*c) {
+                let from = open[k].pop();
+                assert_eq!(doc.matching_brace(i), from, "back from {i}");
+                if let Some(from) = from {
+                    assert_eq!(doc.matching_brace(from), Some(i), "from {from}");
+                    found += 1;
+                }
+            }
+        }
+        assert_eq!(found, 900 * 3 + 2 + 700 * 2);
+        assert_eq!(doc.matching_brace(0), None);
     }
 }

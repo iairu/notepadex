@@ -47,9 +47,14 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         }
         IDM_FILE_RENAME => rename(app, ctx),
         IDM_FILE_DELETE => {
-            let tab = app.tab();
-            if tab.doc.path.as_ref().is_some_and(|p| p.exists()) {
-                let id = tab.id;
+            let (id, path) = (app.tab().id, app.tab().doc.path.clone());
+            if path
+                .as_ref()
+                .is_some_and(|p| crate::drives::refuses(app, p))
+            {
+                return true;
+            }
+            if path.is_some_and(|p| crate::drives::exists(&p) == Some(true)) {
                 app.ask = Some(Ask::Delete { tab: id });
             }
         }
@@ -105,10 +110,14 @@ pub fn toggle_pin(app: &mut App, index: usize) {
 }
 
 fn rename(app: &mut App, ctx: &egui::Context) {
+    let path = app.tab().doc.path.clone();
+    if path.is_some_and(|p| crate::drives::refuses(app, &p)) {
+        return;
+    }
     let tab = app.tab();
     let id = tab.id;
     match tab.doc.path.clone() {
-        Some(old) if old.exists() => {
+        Some(old) if crate::drives::exists(&old) == Some(true) => {
             #[cfg(not(target_arch = "wasm32"))]
             {
                 let mut dlg = rfd::FileDialog::new().set_title("Rename");

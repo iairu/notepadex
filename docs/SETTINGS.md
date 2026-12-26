@@ -47,6 +47,7 @@ file shared with Zed works as is.
 | `tabs_memory_limit` | Megabytes all open tabs may take together, about (default 256, `0` for no limit; global file only). Past it, the tabs seen longest ago free their memory first, without waiting for `sleep_tabs_after` |
 | `terminal.shell_integration` | `false` starts shells without the script that marks each command and its result (global file only) |
 | `terminal.restore` | `false` leaves the terminals of the last session closed (global file only) |
+| `terminal.keep_running` | `false` ends the shells with NotepadEX. Otherwise they go on while it is updated, started again or has crashed (global file only) |
 | `terminal.warn_before_paste` | `false` pastes into the terminal without asking, even text that runs at once or has hidden characters (global file only) |
 
 A [profile](PROFILES.md) with its own Preferences has a global `settings.json` of its own.
@@ -74,7 +75,7 @@ The list is a valid `settings.json`, so parts of it can be copied over.
 | --- | --- |
 | `general`, `toolbar`, `tab_bar`, `title_bar`, `editing`, `dark_mode`, `margins`, `new_document`, `default_directory`, `recent_files`, `language_menu`, `indentation`, `highlighting`, `print`, `searching`, `backup`, `auto_completion`, `instances`, `date_time`, `delimiter`, `performance`, `links`, `search_engine`, `mcp_server`, `integrations`, `keymap`, `fonts`, `misc` | The pages of Preferences |
 | `view`, `search_results` | The View menu and the Search results window's menu |
-| `spell_check`, `grammar_check`, `agent`, `ai_completion`, `dictation`, `daily_notes`, `to_do`, `quick_note`, `web_clipper`, `collaboration`, `hex_editor`, `log_viewer`, `automatic_saving` | Their windows |
+| `spell_check`, `grammar_check`, `agent`, `ai_completion`, `dictation`, `daily_notes`, `to_do`, `quick_note`, `web_clipper`, `collaboration`, `hex_editor`, `log_viewer`, `automatic_saving`, `lock` | Their windows |
 
 - What is in `settings.json` wins. When you change such a setting in Preferences, in a menu
   or in its window, the new value is written into `settings.json`, and comments and layout

@@ -210,6 +210,15 @@ def mixed(folder: Path) -> list[str]:
     return [str(folder / "*.*")]
 
 
+def long_files(folder: Path, files: list[Path]) -> list[str]:
+    """Three copies of each of `files`, to switch among."""
+    folder.mkdir()
+    for n in range(3):
+        for file in files:
+            shutil.copyfile(file, folder / f"{n}-{file.name}")
+    return [str(folder / "*.*")]
+
+
 class Writer:
     """Goes on writing the logs in the folder of `files`, as programs that
     run do: 20 lines in each, 5 times a second."""
@@ -310,6 +319,9 @@ def documents(folder: Path) -> dict[str, list[str]]:
         "prose.txt": [str(prose)],
         **many,
         "mixed": mixed(folder / "mixed"),
+        "long files": long_files(
+            folder / "long", [big, page, script, notes, live, data, text]
+        ),
     }
 
 

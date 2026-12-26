@@ -729,8 +729,15 @@ struct Tag {
 }
 
 /// The tags of `t[from..to]`, and the zones (comments, `<?...?>`,
-/// `<%...%>`, CDATA) skipped over: start and end.
-fn scan_tags(t: &[char], from: usize, to: usize, html: bool) -> (Vec<Tag>, Vec<(usize, usize)>) {
+/// `<%...%>`, CDATA) skipped over: start and end. Only those that start
+/// before `until`.
+fn scan_tags(
+    t: &[char],
+    from: usize,
+    to: usize,
+    html: bool,
+    until: usize,
+) -> (Vec<Tag>, Vec<(usize, usize)>) {
     let mut tags = Vec::new();
     let mut zones = Vec::new();
     let starts = |i: usize, s: &str| {
@@ -742,7 +749,7 @@ fn scan_tags(t: &[char], from: usize, to: usize, html: bool) -> (Vec<Tag>, Vec<(
         (from_i..to.saturating_sub(s.len() - 1)).find(|&j| t[j..j + s.len()] == s[..])
     };
     let mut i = from;
-    while i < to {
+    while i < to.min(until) {
         if t[i] != '<' {
             i += 1;
             continue;
@@ -847,8 +854,13 @@ fn tag_marks_in(
     html: bool,
     attrs: bool,
 ) -> Option<Vec<(u8, usize, usize)>> {
-    let (tags, _) = scan_tags(t, from, to, html);
+    // mostly the caret is in none: that shows without what comes after it
+    let (tags, _) = scan_tags(t, from, to, html, caret);
     let k = tags.iter().position(|g| g.start < caret && caret < g.end)?;
+    let tags = match tags[k].closing || tags[k].self_closing {
+        true => tags,
+        false => scan_tags(t, from, to, html, to).0,
+    };
     let tag = &tags[k];
     let same = |g: &Tag| {
         if html {
@@ -950,15 +962,14 @@ pub fn tag_marks(
     }
     let caret = doc.sel.caret;
     let base = caret.saturating_sub(reach);
-    let text: Vec<char> = doc
-        .slice(base, (caret + reach).min(doc.len_chars()))
-        .chars()
-        .collect();
+    let slice = doc.slice(base, (caret + reach).min(doc.len_chars()));
+    let mut text: Vec<char> = Vec::with_capacity(slice.len());
+    text.extend(slice.chars());
     let c = caret - base;
     let mut marks = tag_marks_in(&text, 0, text.len(), c, html, attrs);
     if marks.is_none() && zones {
         // tags inside a comment or a code zone
-        let (_, zones) = scan_tags(&text, 0, text.len(), html);
+        let (_, zones) = scan_tags(&text, 0, text.len(), html, c);
         if let Some((a, b)) = zones.into_iter().find(|(a, b)| *a < c && c < *b) {
             let inner = (a + 1).min(b);
             marks = tag_marks_in(&text, inner, b.saturating_sub(1).max(inner), c, html, attrs);

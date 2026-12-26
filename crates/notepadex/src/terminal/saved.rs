@@ -1,12 +1,14 @@
 //! Terminals come back with the session: the tabs and split panes, each
-//! with its shell, its folder and the last of its text. The programs that
-//! ran in them do not. Kept on this computer only (never in the synced
-//! session), in `terminal/sessions/<session>.json` of the settings folder.
+//! with its shell, its folder and the last of its text. A shell that still
+//! runs ([`super::keep`]) is connected to again, any other one is started
+//! anew. Kept on this computer only (never in the synced session), in
+//! `terminal/sessions/<session>.json` of the settings folder.
 
-use super::desktop::{new_pane, Tab};
+use super::desktop::{found_again, new_pane, Tab};
 use super::layout::Node;
 use super::screen::Screen;
-use super::session::Size;
+use super::session::{Session, Size};
+use super::view::Pane;
 use crate::app::App;
 use crate::shells::{Kind, Shell};
 use serde_json::{json, Value};
@@ -48,7 +50,8 @@ fn file(app: &App) -> PathBuf {
     dir().join(format!("{}.json", app.session.id))
 }
 
-fn wanted(app: &App) -> bool {
+/// Whether the terminals of this window come back.
+pub(super) fn wanted(app: &App) -> bool {
     app.session.persist
         && crate::file_prefs::remember_session(app)
         && crate::settings_json::terminal().restore
@@ -83,8 +86,28 @@ fn shell_from(v: &Value) -> Option<Shell> {
     })
 }
 
-/// A terminal to be written: its id, shell, folder and screen.
-type Kept = (u64, Shell, Option<PathBuf>, Arc<Mutex<Screen>>);
+/// A terminal to be written.
+struct Kept {
+    id: u64,
+    shell: Shell,
+    cwd: Option<PathBuf>,
+    screen: Arc<Mutex<Screen>>,
+    /// Its shell's host ([`Session::kept`]).
+    host: Option<String>,
+    /// The limits it has on a server.
+    there: Option<nex_fence::Limits>,
+}
+
+/// A terminal that was read.
+#[derive(Debug, PartialEq)]
+struct Read {
+    id: u64,
+    shell: Shell,
+    cwd: Option<PathBuf>,
+    text: Option<String>,
+    host: Option<String>,
+    there: Option<nex_fence::Limits>,
+}
 
 fn keep(app: &App) -> (Print, Vec<Kept>) {
     let t = &app.terminal;
@@ -99,7 +122,14 @@ fn keep(app: &App) -> (Print, Vec<Kept>) {
             .as_ref()
             .filter(|s| !super::desktop::in_container(s));
         if let Some(shell) = shell {
-            kept.push((*id, shell.clone(), p.session.cwd(), p.session.shared()));
+            kept.push(Kept {
+                id: *id,
+                shell: shell.clone(),
+                cwd: p.session.cwd(),
+                screen: p.session.shared(),
+                host: p.session.kept().map(str::to_owned),
+                there: p.session.there().map(|(_, limits)| limits.clone()),
+            });
         }
     }
     ((t.open, t.tab, t.tabs.clone(), seen), kept)
@@ -113,14 +143,16 @@ fn write(path: &Path, print: &Print, kept: Vec<Kept>) {
     }
     let panes: serde_json::Map<String, Value> = kept
         .into_iter()
-        .map(|(id, shell, cwd, screen)| {
-            let text = screen.lock().ok().and_then(|mut s| s.saved(ROWS));
+        .map(|k| {
+            let text = k.screen.lock().ok().and_then(|mut s| s.saved(ROWS));
             let v = json!({
-                "shell": shell_value(&shell),
-                "cwd": cwd.map(|d| d.to_string_lossy().into_owned()),
+                "shell": shell_value(&k.shell),
+                "cwd": k.cwd.map(|d| d.to_string_lossy().into_owned()),
                 "text": text,
+                "host": k.host,
+                "there": k.there,
             });
-            (id.to_string(), v)
+            (k.id.to_string(), v)
         })
         .collect();
     let tabs: Vec<Value> = tabs
@@ -146,15 +178,16 @@ fn put(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     std::os::unix::fs::OpenOptionsExt::mode(&mut o, 0o600);
     let mut f = o.open(&part)?;
     f.write_all(bytes)?;
+    // else a power cut may leave it empty under its new name
+    f.sync_all()?;
     drop(f);
     std::fs::rename(&part, path)
 }
 
 /// The panes and tabs of a file, for what of it can still be read.
-#[allow(clippy::type_complexity)]
-fn read(v: &Value) -> Option<(Vec<(u64, Shell, Option<PathBuf>, Option<String>)>, Vec<Tab>)> {
+fn read(v: &Value) -> Option<(Vec<Read>, Vec<Tab>)> {
     let mut tabs = Vec::new();
-    let mut panes = Vec::new();
+    let mut panes: Vec<Read> = Vec::new();
     for t in v["tabs"].as_array()? {
         let Some(mut tree) = Node::from_value(&t["tree"]) else {
             continue;
@@ -162,14 +195,16 @@ fn read(v: &Value) -> Option<(Vec<(u64, Shell, Option<PathBuf>, Option<String>)>
         let mut gone = false;
         for id in tree.panes() {
             let p = &v["panes"][id.to_string()];
-            let new = panes.iter().all(|x: &(u64, _, _, _)| x.0 != id);
+            let new = panes.iter().all(|x| x.id != id);
             match shell_from(&p["shell"]).filter(|_| new) {
-                Some(shell) => panes.push((
+                Some(shell) => panes.push(Read {
                     id,
                     shell,
-                    p["cwd"].as_str().map(PathBuf::from),
-                    p["text"].as_str().map(str::to_owned),
-                )),
+                    cwd: p["cwd"].as_str().map(PathBuf::from),
+                    text: p["text"].as_str().map(str::to_owned),
+                    host: p["host"].as_str().map(str::to_owned),
+                    there: serde_json::from_value(p["there"].clone()).ok().flatten(),
+                }),
                 None => match tree.clone().without(id) {
                     Some(rest) => tree = rest,
                     None => gone = true,
@@ -199,16 +234,29 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             let v = std::fs::read_to_string(file(app))
                 .ok()
                 .and_then(|t| serde_json::from_str::<Value>(&t).ok());
+            let hosts = v.as_ref().map(hosts).unwrap_or_default();
+            super::keep::tidy(app, &hosts);
             if let Some(v) = v {
                 app.terminal.open |= v["open"].as_bool().unwrap_or(false);
                 app.terminal.store.waiting = Some(v);
             }
+            // those that still run do not wait until the panel is shown:
+            // they end when nobody comes for them
+            if hosts.iter().any(|h| super::keep::is_running(h)) {
+                bring_back(app, ctx);
+            }
         }
         return;
     }
+    // a new shell is noted at once: after a crash only this file leads to it
+    let panes = &app.terminal.panes;
+    let new = panes.iter().any(|(id, p)| {
+        let known = app.terminal.store.written.as_ref();
+        p.session.kept().is_some() && !known.is_some_and(|w| w.3.iter().any(|s| s.0 == *id))
+    });
     let store = &app.terminal.store;
     let now = ctx.input(|i| i.time);
-    if store.waiting.is_some() || now < store.next {
+    if store.waiting.is_some() || (now < store.next && !new) {
         return;
     }
     if app.terminal.panes.is_empty() && store.written.is_none() || !wanted(app) {
@@ -228,6 +276,14 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     store.writer = Some(std::thread::spawn(move || write(&path, &print, kept)));
 }
 
+/// The hosts of the terminals in a file.
+fn hosts(v: &Value) -> Vec<String> {
+    let panes = v["panes"].as_object().into_iter().flatten();
+    panes
+        .filter_map(|(_, p)| Some(p["host"].as_str()?.to_owned()))
+        .collect()
+}
+
 /// Files of sessions that are long gone.
 fn clean_up() {
     let Ok(list) = std::fs::read_dir(dir()) else {
@@ -244,7 +300,8 @@ fn clean_up() {
     }
 }
 
-/// Starts the shells of the last session, when they are first needed.
+/// Connects to the shells of the last session that still run, and starts the
+/// others, when they are first needed.
 pub fn bring_back(app: &mut App, ctx: &egui::Context) {
     let Some(v) = app.terminal.store.waiting.take() else {
         return;
@@ -253,7 +310,22 @@ pub fn bring_back(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let mut started = Vec::new();
-    for (id, shell, cwd, text) in panes {
+    for pane in panes {
+        let Read {
+            id,
+            shell,
+            cwd,
+            text,
+            host,
+            there,
+        } = pane;
+        let runs =
+            host.and_then(|h| Session::attach(ctx, &super::keep::dir(), &h, &shell, cwd.clone()));
+        if let Some(mut s) = runs {
+            found_again(&mut s, &shell, cwd, there);
+            started.push((id, Pane::new(s, Some(shell))));
+            continue;
+        }
         let text = text.filter(|t| !t.is_empty()).map(|t| {
             // where the new shell begins, once however often it comes back
             if t.trim_end_matches("\x1b[m").ends_with(RESTORED) {
@@ -334,9 +406,28 @@ mod tests {
             kind: Kind::Wsl(Some("U".into())),
             default: false,
         };
+        let limits = nex_fence::Limits {
+            projects: vec!["/srv/app".into()],
+            server: Some(Default::default()),
+            ..Default::default()
+        };
         let kept = vec![
-            (1, shell("bash"), Some("/tmp".into()), screen("hello")),
-            (2, wsl.clone(), None, screen("")),
+            Kept {
+                id: 1,
+                shell: shell("bash"),
+                cwd: Some("/tmp".into()),
+                screen: screen("hello"),
+                host: Some("ab".into()),
+                there: Some(limits.clone()),
+            },
+            Kept {
+                id: 2,
+                shell: wsl.clone(),
+                cwd: None,
+                screen: screen(""),
+                host: None,
+                there: None,
+            },
         ];
         write(&path, &print, kept);
         let v: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
@@ -344,14 +435,17 @@ mod tests {
         assert_eq!(back, tabs);
         assert_eq!(
             panes[0],
-            (
-                1,
-                shell("bash"),
-                Some("/tmp".into()),
-                Some("hello".to_string())
-            )
+            Read {
+                id: 1,
+                shell: shell("bash"),
+                cwd: Some("/tmp".into()),
+                text: Some("hello".into()),
+                host: Some("ab".into()),
+                there: Some(limits),
+            }
         );
-        assert_eq!(panes[1].1, wsl);
+        assert_eq!(panes[1].shell, wsl);
+        assert_eq!(hosts(&v), ["ab"]);
         // a terminal that cannot be read is left out
         let mut v = v;
         v["panes"]["2"]["shell"] = Value::Null;

@@ -217,15 +217,19 @@ impl SearchIndex {
         for root in roots {
             // (a folder of a server is searched there)
             if nex_core::ssh::locate(root).is_none() {
-                self.add(root, false);
+                let asked = root.clone();
+                let real = move || std::fs::canonicalize(&asked).ok();
+                match crate::drives::ask(root, real) {
+                    Some(Some(real)) => self.add(root, real, false),
+                    Some(None) => {}
+                    // the next frame asks again
+                    None => lock(&self.0.roots).clear(),
+                }
             }
         }
     }
 
-    fn add(&self, root: &Path, searched: bool) {
-        let Ok(real) = std::fs::canonicalize(root) else {
-            return;
-        };
+    fn add(&self, root: &Path, real: PathBuf, searched: bool) {
         let mut folders = self
             .0
             .shared
@@ -403,7 +407,9 @@ impl Drop for Lookup {
             if *n >= 2 {
                 *n = 0;
                 drop(times);
-                self.index.add(&dir, true);
+                if let Ok(real) = std::fs::canonicalize(&dir) {
+                    self.index.add(&dir, real, true);
+                }
             }
         }
     }
@@ -1044,8 +1050,9 @@ mod tests {
         p.write("a.txt", "a needle");
         let first = SearchIndex::new(p.store());
         first.set_roots(&[p.root()]);
-        let saved = || std::fs::read_dir(p.store()).is_ok_and(|d| d.count() == 1);
-        wait("saved", saved);
+        // (by its name: a file next to it is written first)
+        let file = stored(&p.store(), &first.0.shared.folders()[0]);
+        wait("saved", || file.exists());
         drop(first);
         let shared = Shared::default();
         let index = SearchIndex(Arc::new(Inner {

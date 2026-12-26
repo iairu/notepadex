@@ -211,11 +211,9 @@ pub fn is_word_char(c: char) -> bool {
 
 /// Start of the word that ends at `pos`.
 pub fn word_start(doc: &Document, pos: usize) -> usize {
-    let line_start = doc.line_start(doc.line_of(pos));
-    let before = doc.slice(line_start, pos);
-    let word = before
-        .chars()
-        .rev()
+    let word = doc
+        .rope()
+        .reversed_chars_at(doc.char_to_offset(pos))
         .take_while(|c| is_word_char(*c))
         .count();
     pos - word
@@ -370,6 +368,9 @@ struct Synced {
     revision: u64,
     len: usize,
     dirty: bool,
+    /// Its text there is packed ([`rest`]).
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    resting: bool,
 }
 
 struct Completion {
@@ -818,6 +819,26 @@ fn native_frame(app: &mut App, ctx: &egui::Context) {
     crate::lsp_features::frame(app, ctx);
 }
 
+/// About how many bytes the text of tab `id` takes that the servers are
+/// spoken to with, unless it is packed.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn weight(app: &App, id: u64) -> usize {
+    let synced = app.lsp.native.as_ref().and_then(|n| n.synced.get(&id));
+    synced.filter(|s| !s.resting).map_or(0, |s| s.len)
+}
+
+/// Has that text packed: nobody looks at the tab (crate::sleep).
+#[cfg(not(target_arch = "wasm32"))]
+pub fn rest(app: &mut App, id: u64) {
+    let Some(n) = app.lsp.native.as_mut() else {
+        return;
+    };
+    if let Some(s) = n.synced.get_mut(&id).filter(|s| !s.resting) {
+        s.resting = true;
+        n.manager.send(Command::Rest { doc: id });
+    }
+}
+
 type TabInfo = (u64, Option<PathBuf>, &'static Language, u64, usize, bool);
 
 fn sync_documents(app: &mut App, ctx: &egui::Context) {
@@ -884,6 +905,7 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
                 if s.revision != revision || s.len != len {
                     s.revision = revision;
                     s.len = len;
+                    s.resting = false;
                     n.manager.send(Command::Change {
                         doc: id,
                         text: later(doc),
@@ -906,6 +928,7 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
                         revision,
                         len,
                         dirty,
+                        resting: false,
                     },
                 );
                 n.manager.send(Command::Open {

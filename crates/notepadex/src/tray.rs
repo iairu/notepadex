@@ -152,6 +152,11 @@ pub fn close_icon(app: &mut App, ctx: &Context) {
     if app.tray.hidden {
         restore(app, ctx);
         app.tray.quitting = true;
+        if app.is_locked() {
+            // (it runs no commands)
+            ctx.send_viewport_cmd(ViewportCommand::Close);
+            return;
+        }
         app.pending_commands.push(IDM_FILE_EXIT);
     }
 }
@@ -179,6 +184,16 @@ pub fn poll(app: &mut App, ctx: &Context) {
         match id {
             IDM_SYSTRAYPOPUP_CLOSE => close_icon(app, ctx),
             IDM_SYSTRAYPOPUP_ACTIVATE => restore(app, ctx),
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::away::CMD_LOCK if !app.is_locked() => {
+                if !crate::vault::entered() {
+                    // it asks for a password first
+                    restore(app, ctx);
+                }
+                crate::away::run(app, ctx);
+            }
+            // the window that asks for the password; nothing is done behind it
+            _ if app.is_locked() => restore(app, ctx),
             // a window of its own: this one stays where it is
             #[cfg(not(target_arch = "wasm32"))]
             crate::quick_note::CMD_QUICK_NOTE => crate::quick_note::open(app, ctx),
@@ -203,6 +218,12 @@ fn show_icon(app: &mut App, ctx: &Context) -> bool {
 #[cfg(target_arch = "wasm32")]
 fn show_icon(_app: &mut App, _ctx: &Context) -> bool {
     false
+}
+
+/// The window closes: its icon goes too.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn leave(app: &mut App) {
+    remove_icon(app);
 }
 
 fn remove_icon(app: &mut App) {
@@ -249,8 +270,12 @@ pub fn menu_items() -> Vec<Option<(String, i32)>> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let end = out.iter().rposition(Option::is_none).unwrap_or(out.len());
-        let item = ("Quick Note".to_string(), crate::quick_note::CMD_QUICK_NOTE);
-        out.insert(end, Some(item));
+        for (title, id) in [
+            (crate::away::TITLE, crate::away::CMD_LOCK),
+            ("Quick Note", crate::quick_note::CMD_QUICK_NOTE),
+        ] {
+            out.insert(end, Some((title.to_string(), id)));
+        }
     }
     out
 }
@@ -365,6 +390,7 @@ mod tests {
                 "Open...",
                 "Find in Files...",
                 "Quick Note",
+                "Lock NotepadEX",
                 "-",
                 "Close Tray Icon"
             ]

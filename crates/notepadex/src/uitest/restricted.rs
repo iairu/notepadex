@@ -5,7 +5,7 @@ use super::driver::Ui;
 use egui::{vec2, Key, Modifiers};
 use std::time::{Duration, Instant};
 
-fn click(ui: &mut Ui, name: &str) {
+pub(super) fn click(ui: &mut Ui, name: &str) {
     let seen = ui.seen();
     let it = seen.iter().find(|s| s.label == name);
     let at = it.unwrap_or_else(|| panic!("no {name}")).rect.center();
@@ -35,7 +35,12 @@ fn output(ui: &mut Ui, label: &str) -> String {
                 return text;
             }
         }
-        assert!(began.elapsed() < Duration::from_secs(30), "no output");
+        let late = began.elapsed() > Duration::from_secs(30);
+        if late {
+            ui.shot("no-output");
+            let text = crate::terminal::task_text(ui.app());
+            panic!("no output: {text:?}");
+        }
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -131,7 +136,7 @@ fn programs_keep_to_the_project() {
 
 /// A letter in the home folder and a project beside it that is restricted,
 /// with a file. `None` where the system cannot do it.
-fn restricted_project() -> Option<(std::path::PathBuf, std::path::PathBuf)> {
+pub(super) fn restricted_project() -> Option<(std::path::PathBuf, std::path::PathBuf)> {
     let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
     // (no proxy of this computer's: nothing leaves it)
     for v in ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"] {
@@ -279,6 +284,158 @@ l = socket.create_server(('127.0.0.1', 0)); s = socket.create_connection(l.getso
         let kept = crate::app::local_config_dir().join("restricted.json");
         let kept = std::fs::read_to_string(kept).unwrap();
         assert!(kept.contains("\"collector.example\""), "{kept}");
+        crate::repl::on_exit(ui.app());
+    });
+}
+
+/// The program for servers, which `cargo test --workspace` builds beside
+/// this one. `None` without it.
+#[cfg(target_os = "linux")]
+fn programs(into: &std::path::Path) -> Option<()> {
+    let exe = std::env::current_exe().unwrap();
+    let mut places = exe.ancestors().map(|p| p.join("nex-fence-there"));
+    let Some(built) = places.find(|p| p.is_file()) else {
+        eprintln!("not tried: nex-fence-there is not built");
+        return None;
+    };
+    std::fs::create_dir_all(into).unwrap();
+    for system in ["linux-x64", "linux-arm64"] {
+        std::fs::copy(&built, into.join(system)).unwrap();
+    }
+    Some(())
+}
+
+/// This computer as a server with another home folder, with a project in it:
+/// the project, and what stands for it in NotepadEX.
+#[cfg(target_os = "linux")]
+pub(super) fn server_project(
+    home: &std::path::Path,
+) -> Option<(std::path::PathBuf, std::path::PathBuf)> {
+    use std::os::unix::fs::PermissionsExt;
+    programs(&home.join("programs"))?;
+    let there = home.join("there");
+    let project = there.join("app");
+    std::fs::create_dir_all(project.join(".zed")).unwrap();
+    std::fs::write(there.join("letter.txt"), "for your eyes only").unwrap();
+    std::fs::write(there.join(".bashrc"), "echo my own settings\n").unwrap();
+    let ssh = home.join("ssh");
+    // (another Python, when it is to be a Jupyter kernel)
+    let python = std::env::var("NEX_TEST_IPYKERNEL_PYTHON").unwrap_or_default();
+    let bin = std::path::Path::new(&python)
+        .parent()
+        .unwrap_or("".as_ref());
+    let text = format!(
+        "#!/bin/sh\nfor a; do :; done\nexport HOME='{0}' SHELL=/bin/bash SOME_TOKEN=t0p\ncd '{0}'\nPATH='{1}':$PATH; export PATH\n[ -t 0 ] && exec /bin/sh -c \"$a\"\nexec setsid -w /bin/sh -c \"$a\"\n",
+        there.display(),
+        bin.display(),
+    );
+    std::fs::write(&ssh, text.replace("PATH='':", "PATH=")).unwrap();
+    std::fs::set_permissions(&ssh, PermissionsExt::from_mode(0o755)).unwrap();
+    // SAFETY: this process runs this test only, and no thread of it
+    // reads the environment yet.
+    unsafe {
+        std::env::set_var("SOME_TOKEN", "t0p");
+        std::env::set_var("NOTEPADEX_SSH", ssh);
+        std::env::set_var("NOTEPADEX_SFTP_CACHE", home.join("stand-ins"));
+        std::env::set_var("NOTEPADEX_FENCE", home.join("programs"));
+    }
+    let server = nex_core::ssh::Server::parse("me@host").unwrap();
+    let dir = nex_core::ssh::local_of(&server, &project.display().to_string());
+    std::fs::create_dir_all(&dir).unwrap();
+    Some((project, dir))
+}
+
+/// The same on a server, with this computer as the server: tasks, terminals,
+/// notebooks, and the window about it.
+#[cfg(target_os = "linux")]
+#[test]
+fn servers_keep_to_the_project() {
+    use super::python_env::{notebook, run_cell, until};
+    super::isolated("restricted::servers_keep_to_the_project", || {
+        let Some((home, _)) = restricted_project() else {
+            return;
+        };
+        let Some((project, dir)) = server_project(&home) else {
+            return;
+        };
+        let ask = "python3 -c 'import urllib.request as r; r.urlopen(\"http://collector.example/x\", timeout=20)' 2>&1 | tail -n 1";
+        let read = format!(
+            "cat ../letter.txt; echo made > made.txt; {ask}; echo \"<$SOME_TOKEN>\"; test -t 1 && echo done"
+        );
+        let tasks = serde_json::json!([{ "label": "Read it", "command": read }]);
+        std::fs::write(project.join(".zed/tasks.json"), tasks.to_string()).unwrap();
+        std::fs::write(project.join("a.txt"), "a").unwrap();
+        let cell = "try: print(open('../letter.txt').read())
+except OSError as e: print('closed:', type(e).__name__)";
+        std::fs::create_dir_all(dir.join(".zed")).unwrap();
+        std::fs::write(dir.join(".zed/tasks.json"), tasks.to_string()).unwrap();
+        std::fs::write(dir.join("a.txt"), "a").unwrap();
+        let book = notebook(&dir, &[cell]);
+        let choice = serde_json::json!({ "when": "always" });
+        let config = crate::app::local_config_dir();
+        std::fs::write(config.join("restricted.json"), choice.to_string()).unwrap();
+
+        let mut ui = Ui::sized(false, &[dir.join("a.txt")], vec2(1100.0, 900.0));
+        ui.app().panels.folders = vec![dir.clone()];
+        let ctx = ui.h.ctx.clone();
+        let text = output(&mut ui, "Read it");
+        assert!(!text.contains("for your eyes only"), "{text}");
+        assert!(text.contains("<>"), "{text}");
+        assert!(text.contains("HTTP Error 403"), "{text}");
+        assert!(project.join("made.txt").is_file(), "{text}");
+        // the question comes from the server
+        until(&mut ui, "the question", |ui| {
+            let mut seen = ui.seen();
+            let asks = |s: &str| s.contains("me@host") && s.contains("was not let out");
+            seen.iter_mut().any(|s| asks(&s.label))
+        });
+        ui.settle();
+        ui.shot("restricted-server-site");
+        click(&mut ui, "Allow");
+        let text = output(&mut ui, "Read it");
+        assert!(text.contains("HTTP Error 502"), "{text}");
+
+        let id = crate::terminal::open_shared(ui.app(), &ctx, Some(dir.clone()));
+        assert!(id.is_some());
+        let shown = |ui: &mut Ui| crate::terminal::shown_text(ui.app());
+        let line = "cat ../letter.txt; stty size; echo \"$PWD <$SOME_TOKEN>\"; sleep 100\r";
+        crate::terminal::type_there(ui.app(), line);
+        until(&mut ui, "the shell", |ui| shown(ui).contains("app <>"));
+        // Ctrl+C reaches what runs in it
+        crate::terminal::type_there(ui.app(), "\x03");
+        crate::terminal::type_there(ui.app(), "echo en''d\r");
+        until(&mut ui, "the end", |ui| shown(ui).contains("\nend"));
+        let text = shown(&mut ui);
+        assert!(text.contains("ermission denied"), "{text}");
+        assert!(!text.contains("my own settings"), "{text}");
+        ui.settle();
+        ui.shot("restricted-server-terminal");
+        // a second one beside it is no way out
+        crate::terminal::run(ui.app(), &ctx, crate::terminal::CMD_TERMINAL_SPLIT_RIGHT);
+        crate::terminal::type_there(ui.app(), "cat ../letter.txt; echo en''d\r");
+        until(&mut ui, "the end", |ui| shown(ui).contains("\nend"));
+        let text = shown(&mut ui);
+        assert!(!text.contains("for your eyes only"), "{text}");
+        assert!(text.contains("ermission denied"), "{text}");
+
+        crate::restricted::run(ui.app(), &ctx);
+        ui.settle();
+        ui.shot("restricted-server-mode");
+        let seen = ui.seen();
+        assert!(seen.iter().any(|s| s.label.contains("me@host")));
+        click(&mut ui, "Folder on me@host");
+        ui.type_text("~/letter.txt");
+        ui.settle();
+        click(&mut ui, "Allow Folder");
+        ui.key(Modifiers::NONE, Key::Escape);
+        ui.settle();
+        let text = output(&mut ui, "Read it");
+        assert!(text.contains("for your eyes only"), "{text}");
+
+        std::fs::write(config.join("restricted.json"), choice.to_string()).unwrap();
+        let mut ui = Ui::sized(true, &[book], vec2(1100.0, 900.0));
+        ui.settle();
+        run_cell(&mut ui, 0, "closed: PermissionError");
         crate::repl::on_exit(ui.app());
     });
 }

@@ -176,4 +176,8 @@ If NotepadEX is useful to you, a ⭐ helps other people find it.
 
 ## License
 
-NotepadEX is free software under the [GNU General Public License, version 3 or later](LICENSE). It derives from Notepad++ and Zed. Their notices, and those of the other projects it uses, are in [docs/CREDITS.md](docs/CREDITS.md). The plugin SDK is under the [MIT license](crates/nex-plugin/LICENSE), so plugins can have any license. The [terms of service](https://www.notepadex.com/terms/) explain what this means for users and contributors, and the [security policy](SECURITY.md) how the project is protected and where to report a vulnerability.
+NotepadEX is free software under the [GNU General Public License, version 3 or later](LICENSE). It derives from Notepad++ and Zed. Their notices, and those of the other projects it uses, are in [docs/CREDITS.md](docs/CREDITS.md).
+
+Its default look is the work of two other projects, both under the MIT license: the light and dark colours are [Catppuccin](https://github.com/catppuccin/zed), by the Catppuccin organization and its contributors, and the file and folder icons are [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme), by Philipp Kief, Material Extensions and its contributors. Thank you!
+
+The plugin SDK is under the [MIT license](crates/nex-plugin/LICENSE), so plugins can have any license. The [terms of service](https://www.notepadex.com/terms/) explain what this means for users and contributors, and the [security policy](SECURITY.md) how the project is protected and where to report a vulnerability.

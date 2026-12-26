@@ -17,6 +17,8 @@ regex = "1"
 globset = "0.4"
 # Which Cargo workspace a Rust file belongs to.
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+# The texts of documents nobody looks at (Command::Rest), as in nex-core.
+lz4_flex = { version = "0.14", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # Stopping servers that use too much memory.

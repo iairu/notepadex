@@ -738,6 +738,16 @@ pub fn weight(app: &App, id: u64) -> usize {
     app.diagram.views.get(&id).map_or(0, |v| v.cache.size())
 }
 
+/// About how many bytes the shapes of tab `id` take, which [`free`] keeps:
+/// reading a large diagram again would hold up the window. `len` is the
+/// length of its text.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn model_weight(app: &App, id: u64, len: usize) -> usize {
+    let view = app.diagram.views.get(&id).filter(|v| v.doc.is_ok());
+    // (measured with 1,000 shapes)
+    view.map_or(0, |v| len * if v.drawio { 32 } else { 14 })
+}
+
 /// Lets go of what the diagram of tab `id`, which is not on screen, is drawn
 /// with (crate::sleep): it is made again from the diagram.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -1219,8 +1229,12 @@ fn insert_picture(app: &mut App, ctx: &egui::Context, view: &mut View) {
     let Some(path) = dlg.pick_file() else {
         return;
     };
-    let done = std::fs::read(&path)
-        .map_err(|e| e.to_string())
+    let asked = path.clone();
+    let done = crate::drives::ask(&path, move || {
+        std::fs::read(&asked).map_err(|e| e.to_string())
+    });
+    let done = done
+        .unwrap_or_else(|| Err("its drive does not answer".into()))
         .and_then(|data| add_picture(view, data, None));
     if let Err(e) = done {
         app.notify(ctx, format!("{}: {e}", path.display()));

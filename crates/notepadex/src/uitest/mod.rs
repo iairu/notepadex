@@ -13,15 +13,17 @@
 //! - `build_errors` runs tasks, whose errors are underlined.
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
-//! - `closing` closes the window while the cloud has not got everything.
+//! - `closing` closes the window with something to store, to save or to ask.
 //! - `csv_table` edits a CSV file as a spreadsheet.
 //! - `database` changes the rows of a table in the Database panel.
+//! - `dead_drive` uses the menus while the drive of the files does not answer.
 //! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
 //! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
+//! - `drag_open` drags files and folders of the Explorer onto the editor.
 //! - `extensions` updates a Zed extension from a stand-in for the registry,
 //!   and goes back.
 //! - `fields` edits input fields with the keyboard, the document behind them
@@ -33,9 +35,11 @@
 //! - `install_offer` answers whether to install a language server.
 //! - `leaks` does things again and again, and looks at what is left behind.
 //! - `live_markdown` types, formats and clicks in a note shown rendered.
+//! - `long_lines` compares a very long line with a shorter one.
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
+//! - `away` locks NotepadEX, and looks for what still shows of the files.
 //! - `master_password` sets, enters, changes, removes and forgets the master
 //!   password.
 //! - `motion` turns the animations off, and looks for any left.
@@ -66,6 +70,7 @@
 //! - `syntax_errors` types mistakes and puts them right, and turns the
 //!   underlines off.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
+//! - `terminals` ends NotepadEX and starts it again while a shell runs.
 //! - `toolbar` puts commands on the toolbar and takes them off.
 //! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
 //! - `umlet` makes a UMLet diagram: adds, moves, joins, types, exports.
@@ -83,6 +88,7 @@
 mod agent;
 mod autosave;
 mod autoscroll;
+mod away;
 mod backup;
 mod build_errors;
 mod cases;
@@ -97,10 +103,13 @@ mod connections;
 mod copilot;
 mod csv_table;
 mod database;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod dead_drive;
 mod debugger;
 mod diagram;
 mod dialogs;
 mod docs;
+mod drag_open;
 mod driver;
 mod extensions;
 mod fields;
@@ -119,6 +128,7 @@ mod large;
 mod leaks;
 mod live_markdown;
 mod live_page;
+mod long_lines;
 mod macros;
 mod many;
 mod master_password;
@@ -156,6 +166,8 @@ mod styles;
 mod submenus;
 mod syntax_errors;
 mod tabs;
+#[cfg(unix)]
+mod terminals;
 mod toolbar;
 mod toolchains;
 mod umlet;

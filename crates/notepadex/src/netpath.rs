@@ -35,6 +35,12 @@ const MESSAGE: &str = "Network Path Warning:\n\n$STR_REPLACE$\n\nLoading this fi
 
 // ----- paths -------------------------------------------------------------------
 
+/// In any case, and whatever characters are there.
+fn starts(s: &str, prefix: &str) -> bool {
+    let start = s.get(..prefix.len());
+    start.is_some_and(|s| s.eq_ignore_ascii_case(prefix))
+}
+
 /// A UNC path: `\\server\share\...`, `\\?\UNC\server\...`, or any two
 /// leading separators (`//`, `\/`, `/\`), as Windows reads them.
 pub fn is_unc_path(path: &str) -> bool {
@@ -43,7 +49,7 @@ pub fn is_unc_path(path: &str) -> bool {
     // \\?\ and //?/: only \\?\UNC\ is a network path
     if b.len() >= 4 && sep(b[0]) && sep(b[1]) && b[2] == b'?' && sep(b[3]) {
         let rest = &path[4..];
-        return rest.len() >= 4 && rest[..3].eq_ignore_ascii_case("UNC") && sep(rest.as_bytes()[3]);
+        return starts(rest, "UNC") && rest.as_bytes().get(3).is_some_and(|c| sep(*c));
     }
     b.len() >= 2 && sep(b[0]) && sep(b[1])
 }
@@ -51,7 +57,7 @@ pub fn is_unc_path(path: &str) -> bool {
 /// A `file://` link to a file on another computer. `file:///C:/x`,
 /// `file://localhost/x` and the like stay on this one.
 pub fn is_unc_file_url(url: &str) -> bool {
-    if url.len() < 7 || !url[..7].eq_ignore_ascii_case("file://") {
+    if !starts(url, "file://") {
         return false;
     }
     let rest = &url[7..];
@@ -82,7 +88,7 @@ pub fn is_unc_file_url(url: &str) -> bool {
 /// A `file://` link to a file of a WSL distro: `file://wsl.localhost/...`,
 /// `file://wsl$/...` or `file:////wsl.localhost/...`.
 pub fn wsl_file_url(url: &str) -> bool {
-    if url.len() < 7 || !url[..7].eq_ignore_ascii_case("file://") {
+    if !starts(url, "file://") {
         return false;
     }
     let rest = url[7..].trim_start_matches(['/', '\\']);
@@ -97,9 +103,6 @@ pub fn server_name(path: &str) -> Option<String> {
         return None;
     }
     let mut p = path.replace('/', "\\");
-    let starts = |s: &str, prefix: &str| {
-        s.len() >= prefix.len() && s[..prefix.len()].eq_ignore_ascii_case(prefix)
-    };
     if starts(&p, "\\\\?\\") {
         p = if starts(&p, "\\\\?\\UNC\\") {
             format!("\\\\{}", &p[8..])
@@ -510,6 +513,9 @@ mod tests {
         assert!(!is_unc_file_url("file://C:/a.txt"));
         assert!(!is_unc_file_url("file://./a.txt"));
         assert!(!is_unc_file_url("https://server/a"));
+        // (the seventh byte is inside a character)
+        assert!(!is_unc_file_url("abc日本語") && !wsl_file_url("abc日本語"));
+        assert!(!is_unc_path("//?/ab語"));
     }
 
     #[test]

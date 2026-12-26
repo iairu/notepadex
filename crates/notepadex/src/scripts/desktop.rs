@@ -253,7 +253,7 @@ fn open_script(app: &mut App, path: &Path, text: &str) {
         let made = path
             .parent()
             .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|_| std::fs::write(path, text));
+            .and_then(|_| nex_core::safe_write::write(path, text));
         if let Err(e) = made {
             app.dialogs.message(
                 "Lua Scripts",
@@ -337,7 +337,7 @@ fn add_examples(app: &mut App, ctx: &egui::Context) {
             let path = dir.join(name);
             // one that was changed stays as it is
             if !path.exists() {
-                std::fs::write(path, text)?;
+                nex_core::safe_write::write_quick(path, text)?;
                 added += 1;
             }
         }

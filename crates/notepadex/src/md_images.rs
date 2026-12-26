@@ -357,6 +357,28 @@ impl Loader {
         }
     }
 
+    /// The bytes of a file; None while its drive takes long.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn read_aside(&self, ctx: &Context, uri: &str) -> Option<Result<Vec<u8>, String>> {
+        let Some(path) = local_path(uri) else {
+            return Some(read_local(uri));
+        };
+        let mut bytes = self.bytes.lock().unwrap();
+        bytes.insert(uri.to_string(), Bytes::Pending);
+        drop(bytes);
+        let (into, ctx) = (self.bytes.clone(), ctx.clone());
+        let (asked, name) = (uri.to_string(), uri.to_string());
+        let late = move |read: Result<Vec<u8>, String>| {
+            let read = match read {
+                Ok(v) => Bytes::Ready(v.into()),
+                Err(e) => Bytes::Failed(e),
+            };
+            into.lock().unwrap().insert(name, read);
+            ctx.request_repaint();
+        };
+        crate::drives::ask_or_later(&path, move || read_local(&asked), late)
+    }
+
     /// The bytes behind `uri`: read now, or downloading.
     fn fetch(&self, ctx: &Context, uri: &str) -> Bytes {
         if let Some(b) = self.bytes.lock().unwrap().get(uri) {
@@ -394,6 +416,11 @@ impl Loader {
             if let Some(Err(e)) = named_path(uri).map(|p| crate::doc_sources::file(&p)) {
                 return Bytes::Failed(e);
             }
+            #[cfg(not(target_arch = "wasm32"))]
+            {
+                self.read_aside(ctx, uri)
+            }
+            #[cfg(target_arch = "wasm32")]
             Some(read_local(uri))
         };
         match now {

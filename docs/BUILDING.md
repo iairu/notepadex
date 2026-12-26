@@ -12,6 +12,21 @@ cargo build --release
 
 The program is written to `target/release/`. On Windows the NotepadEX icon is built into `notepadex.exe`. On Linux, `packaging/linux/install.sh` adds the launcher entry and icon; on macOS, `packaging/macos/make-app.sh` makes `NotepadEX.app` (see [packaging/README.md](../packaging/README.md)).
 
+[Restricted Mode](TESTS.md#restricted-mode) needs a small Linux program on SSH servers, in WSL and in dev containers, which the releases carry in them. To build it into your own NotepadEX, run `.github/scripts/build-fence.sh` first (in Git Bash on Windows), and give its folder to the build. Without it, everything else works, and code on servers runs without limits.
+
+```sh
+.github/scripts/build-fence.sh
+NOTEPADEX_FENCE="$PWD/target/fence" cargo build --release
+```
+
+## The tables of the languages
+
+Each tree-sitter grammar has tables of up to 13 MB, 96 MB for all of them. They are not in the program as they are: the build script of `crates/nex-syntax` takes them out of the C code of the grammars' crates and packs them to 7 MB, and the program unpacks those of a language when it first needs it. To add a grammar, name it in [`grammars.rs`](../crates/nex-syntax/src/grammars.rs) and in [`tests/packed.rs`](../crates/nex-syntax/tests/packed.rs), which compares the packed tables with the crate's own. If the grammar is not in the `src` folder of its crate, name its folder in [`build.rs`](../crates/nex-syntax/build.rs).
+
+The web app has the grammars unpacked, because it is compressed as a whole when it is downloaded.
+
+## Checks
+
 To run the same checks as the build server before sending a change:
 
 ```sh

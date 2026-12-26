@@ -14,7 +14,7 @@ new: 0.6.7
 <ol class="steps" data-howto="Open a folder as a workspace in NotepadEX">
 <li>Choose <b>File &gt; Open Folder as Workspace...</b>, or drop a folder onto the window.</li>
 <li>Pick the folder. The <b>Folder as Workspace</b> panel opens with its tree.</li>
-<li>Double-click a file to open it. Open more folders the same way: each becomes another root of the tree.</li>
+<li>Double-click a file to open it, or drag it onto the editor. A folder dragged there opens every file in it and its subfolders; if there are more than 200, NotepadEX tells you how many and asks first. Open more folders the same way: each becomes another root of the tree.</li>
 </ol>
 <p>From a terminal, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> does the same. Right-click a tab and choose <b>Open into &gt; Open Containing Folder as Workspace</b> to add the folder of that file.</p>
 </div><!-- /panel -->
@@ -22,7 +22,7 @@ new: 0.6.7
 <p>In Chrome, Edge and other Chromium browsers on a computer, <b>File &gt; Open Folder as Workspace...</b> opens a folder, and <b>File &gt; Save</b> writes to the files themselves. On your next visit, click <b>Allow Access</b> in the Explorer to go on. Other browsers open a copy of the folder that can only be read, and saving downloads the file.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Whether a folder dropped onto the window opens as a workspace or opens all its files is set in <b>Settings &gt; Preferences &gt; Default Directory</b>.</p>
+<p>Whether a folder dropped onto the window opens as a workspace or opens all its files is set in <b>Settings &gt; Preferences &gt; Default Directory</b>. More than 200 files are asked about there too.</p>
 
 <h2>Make, rename and delete files</h2>
 <p>Notepad++'s panel only browses. In NotepadEX, right-click a folder or file in the tree for:</p>
@@ -80,7 +80,7 @@ new: 0.6.7
 <p>What it does not do:</p>
 <ul>
 <li>The code can change the project itself and the download caches of tools such as cargo and npm. What it leaves there can run later without limits.</li>
-<li>Everything on servers, in WSL and in dev containers runs without these limits.</li>
+<li>On SSH servers, in WSL and in dev containers it holds too, if they run Linux 5.13 or later on an x64 or ARM64 processor. On another server, such as a Mac, code of folders you do not trust runs without limits. In a dev container, code that means harm can get around the limit on sites. Language servers and agents that run there have no limits.</li>
 <li>A restricted terminal does not use your own startup files and history, and <code>sudo</code> and SSH keys do not work in it. A terminal that is already open keeps its limits: open a new one after you trust the folder.</li>
 <li>A program that cannot use a proxy, such as one written in Java, reaches no site, not even an allowed one.</li>
 <li>On Windows, a restricted notebook can be restarted but not interrupted.</li>
