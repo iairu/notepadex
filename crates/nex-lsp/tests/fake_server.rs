@@ -1013,3 +1013,185 @@ fn nothing_is_installed_when_servers_are_off() {
     );
     assert_eq!(m.wait(Duration::from_millis(200)), None);
 }
+
+/// The fake server, resting after `secs` seconds without use.
+fn resting_after(secs: f64) -> LspManager {
+    let exe = env!("CARGO_BIN_EXE_nex-fake-lsp").replace('\\', "\\\\");
+    let mut config = Config::parse(&format!(
+        r#"{{"servers": {{"fake": {{"command": "{exe}", "languages": ["tcl"]}}}}}}"#
+    ))
+    .unwrap();
+    config.rest_minutes = Some(secs / 60.0);
+    LspManager::new(config, || {})
+}
+
+fn status(m: &LspManager, doc: u64, want: impl Fn(&ServerState) -> bool) {
+    next(
+        m,
+        |e| matches!(e, Event::Status { doc: d, state } if *d == doc && want(state)),
+    );
+}
+
+fn rests(s: &ServerState) -> bool {
+    matches!(s, ServerState::Resting { server } if server == "fake")
+}
+
+fn runs(s: &ServerState) -> bool {
+    matches!(s, ServerState::Running { .. })
+}
+
+/// The number of errors in `doc` that are reported next.
+fn errors(m: &LspManager, doc: u64) -> usize {
+    let e = next(
+        m,
+        |e| matches!(e, Event::Diagnostics { doc: d, .. } if *d == doc),
+    );
+    let Event::Diagnostics { items, .. } = e else {
+        unreachable!()
+    };
+    items.len()
+}
+
+#[test]
+fn an_unused_server_rests_until_somebody_returns() {
+    let m = resting_after(1.5);
+    let dir = std::env::temp_dir();
+    let (a, b) = (dir.join("rest-a.tcl"), dir.join("rest-b.tcl"));
+    open(&m, 1, &a);
+    status(&m, 1, runs);
+    open(&m, 2, &b);
+    status(&m, 2, runs);
+    m.send(Command::Change {
+        doc: 1,
+        text: "ERR".into(),
+    });
+    assert_eq!(errors(&m, 1), 1);
+
+    // one of its files is in use: it runs on for both
+    let until = std::time::Instant::now() + Duration::from_secs(4);
+    while std::time::Instant::now() < until {
+        m.send(Command::InUse(vec![2]));
+        if let Some(e) = m.wait(Duration::from_millis(200)) {
+            assert!(!matches!(e, Event::Stopped { .. }), "{e:?}");
+        }
+    }
+
+    // nobody is there: it ends as it should, and what it found stays
+    let mut seen = Vec::new();
+    while !seen.iter().any(|e| matches!(e, Event::Stopped { .. })) {
+        seen.push(m.wait(Duration::from_secs(10)).expect("it stops"));
+    }
+    let resting = |doc| {
+        seen.iter()
+            .any(|e| matches!(e, Event::Status { doc: d, state } if *d == doc && rests(state)))
+    };
+    assert!(resting(1) && resting(2), "{seen:?}");
+    let clean = |e: &Event| {
+        matches!(
+            e,
+            Event::Stopped {
+                exit: Exit::Clean(Some(0)),
+                ..
+            }
+        )
+    };
+    assert!(seen.iter().any(clean), "{seen:?}");
+    let cleared =
+        |e: &Event| matches!(e, Event::Diagnostics { .. } | Event::FileDiagnostics { .. });
+    assert!(!seen.iter().any(cleared), "{seen:?}");
+
+    // a change nobody looks at does not start it
+    m.send(Command::Change {
+        doc: 1,
+        text: "ERR ERR".into(),
+    });
+    assert_eq!(m.wait(Duration::from_millis(700)), None);
+
+    // somebody looks at the other file: the server gets both, with the
+    // text of now
+    m.send(Command::InUse(vec![2]));
+    status(&m, 2, |s| matches!(s, ServerState::Starting { .. }));
+    let mut left = std::collections::HashMap::from([(1, 2), (2, 1)]);
+    while !left.is_empty() {
+        let e = next(&m, |e| matches!(e, Event::Diagnostics { .. }));
+        let Event::Diagnostics { doc, items } = e else {
+            unreachable!()
+        };
+        if left.get(&doc) == Some(&items.len()) {
+            left.remove(&doc);
+        }
+    }
+}
+
+#[test]
+fn a_resting_server_starts_for_what_it_has_to_do() {
+    let mut m = resting_after(1.0);
+    let path = std::env::temp_dir().join("rest-c.tcl");
+    open(&m, 1, &path);
+    status(&m, 1, rests);
+    // formatted on save, out of sight
+    let answer = ask(
+        &mut m,
+        1,
+        Query::Format(FormatOptions {
+            tab_size: 3,
+            insert_spaces: true,
+        }),
+    );
+    let Answer::TextEdits(edits) = answer else {
+        panic!("{answer:?}")
+    };
+    assert_eq!(edits[0].new_text, "// tab 3\n");
+
+    // a renamed file changes the imports of it
+    status(&m, 1, rests);
+    let request = m.request_id();
+    m.send(Command::WillRename {
+        request,
+        from: path.clone(),
+        to: path.with_file_name("rest-d.tcl"),
+        folder: false,
+    });
+    let e = next(
+        &m,
+        |e| matches!(e, Event::Answer { request: r, .. } if *r == request),
+    );
+    let Event::Answer {
+        answer: Answer::Edit(edit),
+        ..
+    } = e
+    else {
+        panic!("{e:?}")
+    };
+    assert!(!edit.is_empty());
+
+    // closed while it rests: what it reported goes, and nothing starts
+    m.send(Command::Change {
+        doc: 1,
+        text: "ERR".into(),
+    });
+    assert_eq!(errors(&m, 1), 1);
+    status(&m, 1, rests);
+    m.send(Command::Close { doc: 1 });
+    let e = next(&m, |e| matches!(e, Event::FileDiagnostics { .. }));
+    assert!(matches!(e, Event::FileDiagnostics { items, .. } if items.is_empty()));
+    m.send(Command::InUse(vec![1]));
+    let started = |e: &Event| matches!(e, Event::Status { .. });
+    let until = std::time::Instant::now() + Duration::from_millis(500);
+    while std::time::Instant::now() < until {
+        let e = m.wait(Duration::from_millis(100));
+        assert!(!e.as_ref().is_some_and(started), "{e:?}");
+    }
+}
+
+#[test]
+fn how_long_until_servers_rest() {
+    let after = |json: &str| Config::parse(json).unwrap().rest_after();
+    let minutes = |m: u64| Some(Duration::from_secs(60 * m));
+    assert_eq!(after("{}"), minutes(30));
+    assert_eq!(after(r#"{"rest_after": 5}"#), minutes(5));
+    assert_eq!(after(r#"{"rest_after": 1e300}"#), minutes(525_600));
+    for never in ["0", "-1", "false"] {
+        assert_eq!(after(&format!(r#"{{"rest_after": {never}}}"#)), None);
+    }
+}
