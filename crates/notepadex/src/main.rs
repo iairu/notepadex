@@ -88,6 +88,8 @@ mod file_icons;
 mod file_ops;
 mod file_prefs;
 mod file_search;
+#[cfg(any(windows, test))]
+mod file_type_icons;
 mod file_watch;
 mod find;
 mod icon_palette;

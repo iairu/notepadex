@@ -21,6 +21,7 @@ backup.snapshot|General/Workspace Restoration|Restore Unsaved Buffers|Text Edito
 backup.snapshot_seconds|General/Workspace Restoration|Snapshot Interval (seconds)|Text Editor/Files|files.hotExitInterval|How many seconds pass between two snapshots of what is not saved.
 backup.keep_missing_files|General/Workspace Restoration|Keep Missing Files|Window/New Window|window.restoreMissingFiles|Whether files that can't be found keep their tabs when the session is restored.
 backup.keep_closed_unsaved|General/Workspace Restoration|Keep Closed Unsaved Files|Text Editor/Files|files.keepClosedUnsaved|Whether the text of an unsaved file is kept for 7 days, encrypted, when its tab is closed without saving.
+backup.keep_undo_history|General/Workspace Restoration|Restore Undo History|Text Editor/Files|files.restoreUndoStack|Whether undo goes on after a restart in the documents that were open. What it needs is kept encrypted.
 new_document.open_at_startup|General/Workspace Restoration|New Document On Startup|Workbench/Editor Management|workbench.startupEditor|Whether to open a new document beside the restored ones on startup.
 instances.restore_clipboard_history|General/Workspace Restoration|Restore Clipboard History|Workbench/Appearance|workbench.panels.restoreClipboardHistory|Whether the Clipboard History panel opens again on startup.
 instances.restore_document_list|General/Workspace Restoration|Restore Document List|Workbench/Appearance|workbench.panels.restoreDocumentList|Whether the Document List opens again on startup.
