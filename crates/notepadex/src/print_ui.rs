@@ -35,9 +35,12 @@ pub fn handles(id: i32) -> bool {
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
-    [("File: Print to File (Export to PDF)", CMD_EXPORT_PDF)]
-        .into_iter()
-        .map(|(l, id)| (l.to_string(), id))
+    [
+        ("File: Print to File (PDF)", CMD_EXPORT_PDF),
+        ("File: Export to PDF", CMD_EXPORT_PDF),
+    ]
+    .into_iter()
+    .map(|(l, id)| (l.to_string(), id))
 }
 
 /// The file name of the PDF of a document named `name`.
