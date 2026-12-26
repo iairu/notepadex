@@ -238,7 +238,8 @@ search, Find Characters in Range, Smart Highlighting, search history.
 page wired, the Shortcut Mapper, recent files, the Backup page and File > Load Session /
 Save Session, which read and write all of Notepad++'s `session.xml` (bookmarks, folds,
 language, selection, scroll position, views and clones, read-only, tab colours, unsaved
-backups). The save prompt has Yes to all and No to all when several documents are unsaved.
+backups). The save prompt has Yes to all and No to all when several documents are unsaved;
+on Windows it is a dialog of the system.
 
 Sessions (`nex-session`): every window has a session that comes back at the next launch,
 unsaved text included, so quitting the last window does not ask about unsaved documents. A
