@@ -2,7 +2,8 @@
 //! MIME Tools (Base64, Quoted-printable, URL encoding, SAML), Converter
 //! (ASCII ⇄ HEX and the Conversion Panel), NppExport (RTF and HTML),
 //! HEX-Editor (crate::hex_view) and DSpellCheck (crate::spell, and
-//! crate::grammar beside it).
+//! crate::grammar beside it). Pixel Cats (crate::pixel_cats) is
+//! NotepadEX's own.
 
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
@@ -85,6 +86,7 @@ pub const MENUS: &[(&str, &[(i32, &str)])] = &[
             (22035, "About"),
         ],
     ),
+    (crate::pixel_cats::TITLE, crate::pixel_cats::MENU),
 ];
 
 pub fn title(id: i32) -> Option<&'static str> {
@@ -619,6 +621,9 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         return false;
     }
     if crate::spell::run(app, ctx, id) || crate::grammar::run(app, ctx, id) {
+        return true;
+    }
+    if crate::pixel_cats::run(app, id) {
         return true;
     }
     let lossy = |v: Vec<u8>| String::from_utf8_lossy(&v).to_string();

@@ -45,6 +45,7 @@ mod collab;
 mod command_line_tools;
 mod commands;
 mod compare;
+mod conceal;
 mod config;
 mod context_menu;
 mod convert_ui;
@@ -225,6 +226,7 @@ mod palette_rank;
 mod panels;
 mod passwords;
 mod pdf_view;
+mod pixel_cats;
 mod platform;
 mod plugins_admin;
 mod prefs;
@@ -243,6 +245,8 @@ mod profiles;
 mod publish;
 #[cfg(not(target_arch = "wasm32"))]
 mod python_env;
+#[cfg(not(target_arch = "wasm32"))]
+mod python_packages;
 mod redraw;
 #[cfg(not(target_arch = "wasm32"))]
 mod relaunch;

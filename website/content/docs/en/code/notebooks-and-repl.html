@@ -29,12 +29,26 @@ max(values)</code></pre>
 <p>In a folder you have not trusted, the kernel runs in <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>: without your other files, and without the internet until you allow a site.</p>
 
 <h2 id="python-environment" data-en>The project's Python environment</h2>
-<p>Notebooks and Python cells run in the environment that the status bar shows: the project's <code>.venv</code> or <code>venv</code> folder when there is one, or <a href="/docs/code/language-servers/#python">another one you pick or link</a>. With ipykernel installed in it, that is a Jupyter kernel. Without, it is the built-in REPL with the environment's packages; run <code>pip install ipykernel</code> in the environment and restart the kernel for plots, tables and widgets.</p>
+<p>Notebooks and Python cells run in the environment that the status bar shows: the project's <code>.venv</code> or <code>venv</code> folder when there is one, or <a href="/docs/code/language-servers/#python">another one you pick or link</a>. With ipykernel installed in it, that is a Jupyter kernel. Without, it is the built-in REPL with the environment's packages, which shows graphs and tables too. For widgets, and for magics such as <code>%timeit</code>, install ipykernel with <a href="#packages">Run &gt; Python Packages…</a> and restart the kernel.</p>
 <p>Picking another environment stops the kernel, and the next cell you run starts one in the new environment. A notebook that names a kernel of its own, other than <code>python3</code>, gets that one when it is installed. <b>Run &gt; Select Kernel…</b> lists them all.</p>
+
+<h2 id="packages" data-en>Install the packages a notebook needs</h2>
+<p>An import whose package is not installed is underlined in notebooks and Python files, also without a language server. Click it to install the package:</p>
+<ul>
+<li><b>Install to .venv</b> installs it to the project's environment, with pip, <code>uv add</code>, <code>uv pip</code> or <code>poetry add</code>, as the environment was made. The box shows the command first, and the command runs in the terminal.</li>
+<li><b>Install All</b> also installs the other missing packages of the file that NotepadEX knows.</li>
+<li>Without an environment, <b>Install to a New Environment</b> makes a <code>.venv</code> folder in the project first, with uv when you have it, else with Python's own venv.</li>
+<li>You can also install to another environment, which the project then uses.</li>
+<li><b>Never Underline This</b> is for modules that come from somewhere NotepadEX does not look.</li>
+</ul>
+<p>A package can have another name than its module: <code>cv2</code> comes from <code>opencv-python</code>. NotepadEX knows the names of several hundred popular ones. For any other it says that the name is a guess; open its page on PyPI to check, because anybody can publish a package under a free name.</p>
+<h3>Start from a template</h3>
+<p><b>Run &gt; Python Packages…</b> makes an environment with the packages for a kind of work: notebooks, data analysis, charts, statistics and science, machine learning, deep learning, or data from the web. It can also take what the open file imports, or the project's <code>requirements.txt</code>. Change the list of packages as you like, and press <b>Create</b>. To add packages to an environment you have, pick it under <b>Install to</b>.</p>
+<p>Nothing is installed in a folder you have not <a href="/docs/files/workspace-and-projects/#trust">trusted</a>, or to the system's own Python. This works for files on this computer, not on servers, in containers or in WSL.</p>
 
 <h2>Output</h2>
 <ul>
-<li>Plots and other pictures show under the cell. <b>Run &gt; Open Pictures of Cell</b> opens them in the image viewer.</li>
+<li>Graphs of <a href="https://matplotlib.org/">Matplotlib</a>, seaborn and pandas, and other pictures, show under the cell, with or without <code>plt.show()</code>. Only the library has to be <a href="#packages">installed</a>. <b>Run &gt; Open Pictures of Cell</b> opens them in the image viewer.</li>
 <li>Tables, such as a pandas DataFrame, show as tables. Click a column's name to sort by it, and <b>Open as CSV</b> to work on the table in a tab of its own.</li>
 <li>Markdown, HTML text and LaTeX formulas show formatted.</li>
 <li>Interactive web pages, such as Plotly and Bokeh charts, have a button that opens them in your browser. That runs the scripts in them, so use it only for notebooks you trust.</li>

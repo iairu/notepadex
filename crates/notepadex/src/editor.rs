@@ -239,6 +239,8 @@ pub struct ViewState {
     pub compare: Option<crate::compare::SideView>,
     /// The minimap and the marks along the scroll bar (crate::minimap).
     pub map: crate::minimap::MapState,
+    /// The Pixel Cats, while they are shown here.
+    pub cats: Option<Box<crate::pixel_cats::State>>,
 }
 
 /// Where the text is in the editor, in points from the top left corner of
@@ -1081,6 +1083,8 @@ pub struct EditorSettings {
     pub sticky_scroll: bool,
     /// Preferences > Background Image: the picture behind the text.
     pub backdrop: Option<crate::backdrop::Shown>,
+    /// NPP Plug-Ins > Pixel Cats.
+    pub cats: crate::pixel_cats::Options,
     /// View > Minimap and Scroll Bar Marks (crate::minimap).
     pub minimap: bool,
     pub scroll_marks: bool,
@@ -2459,15 +2463,19 @@ fn show_editor(
     let side_w = map_w + strip_w;
     // Background Image: beside the margins and the scroll bars
     let bars = ui.spacing().scroll.allocated_width();
-    let backdrop = s.backdrop.and_then(|b| {
-        let area = Rect::from_min_max(
-            outer.min + vec2(gutter_w, 0.0),
-            outer.max - vec2(side_w + bars, bars),
-        );
-        b.within(area, ui.pixels_per_point())
-    });
+    let behind = Rect::from_min_max(
+        outer.min + vec2(gutter_w, 0.0),
+        outer.max - vec2(side_w + bars, bars),
+    );
+    let backdrop = s
+        .backdrop
+        .and_then(|b| b.within(behind, ui.pixels_per_point()));
     if let Some(b) = &backdrop {
         b.paint(ui.painter(), outer);
+    }
+    let cats = crate::pixel_cats::stage(&mut view.cats, ui.ctx(), s.cats.look, behind);
+    if let Some(c) = &cats {
+        c.paint(ui.painter(), outer);
     }
     // Word wrap: as many columns as fit beside the margins and the
     // vertical scroll bar.
@@ -3481,6 +3489,15 @@ fn show_editor(
             if clicks == 1 && ctrl && !m.alt && !s.multi_editing {
                 view.lsp.definition_at = Some(doc.sel.caret);
             }
+            // a click on an import that is not installed offers to install it
+            if clicks == 1 && m.is_none() && doc.sel.is_empty() {
+                let pos = doc.sel.caret;
+                let mut missing = view.lsp.packages.shown();
+                if missing.any(|s| s.start <= pos && pos < s.end) {
+                    let at = resp.interact_pointer_pos();
+                    view.lsp.package_clicked = at.map(|p| (pos, p));
+                }
+            }
             // a button held down without moving selects nothing
             if resp.dragged() && view.press.is_none_or(|h| !h.down || h.at != p) {
                 let pos = hit(p, doc);
@@ -4000,6 +4017,9 @@ fn show_editor(
                             if let Some(b) = backdrop.as_ref().filter(|_| bg.is_opaque()) {
                                 b.paint(&painter, band);
                             }
+                            if let Some(c) = cats.as_ref().filter(|_| bg.is_opaque()) {
+                                c.paint(&painter, band);
+                            }
                         }
                         LineIndicator::Frame(_) => {
                             caret_rows = Some(caret_rows.map_or(band, |r| r.union(band)));
@@ -4202,6 +4222,8 @@ fn show_editor(
                         col += tab;
                     }
                 }
+                let secrets =
+                    crate::conceal::in_doc(doc, start + w_chars.start..start + w_chars.end);
                 let runs = line
                     .checked_sub(first_line)
                     .and_then(|i| colored.get(i))
@@ -4231,6 +4253,21 @@ fn show_editor(
                                 c.paint.color = k.fg.gamma_multiply(0.45);
                                 c.paint.bold &= s.font_style.force_bold == Some(true);
                             }
+                        }
+                    }
+                    // View > Hide Passwords and Keys: dots in their place
+                    // (a mark on a letter goes with it)
+                    for r in &secrets {
+                        let within = |c: &Cell| r.contains(&(start + c.at));
+                        cells.retain(|c| c.cols > 0 || !within(c));
+                        for c in cells.iter_mut().filter(|c| within(c)) {
+                            c.c = crate::conceal::DOT;
+                            c.paint = crate::syntax::Paint {
+                                color: k.fg,
+                                bold: false,
+                                italic: false,
+                                underline: false,
+                            };
                         }
                     }
                     if s.font_style.split_at_caret && focused {
@@ -4458,6 +4495,10 @@ fn show_editor(
                         // Preferences > Editing 2 > Non-Printing Characters:
                         // abbreviation or code point, and the colour; the
                         // control characters follow them only when asked
+                        let at = start + w_chars.start + i;
+                        if secrets.iter().any(|r| r.contains(&at)) {
+                            continue;
+                        }
                         if let Some((name, styled)) = repr.label(c) {
                             let colour = if styled && pf.npc_custom_color {
                                 k.npc_custom
@@ -5958,6 +5999,13 @@ fn show_editor(
             });
         }
 
+        // ---- Pixel Cats, where all of the above left room ----------------
+        if let (Some(stage), Some(state)) = (cats, view.cats.as_deref_mut()) {
+            let may_run = s.cats.run && !crate::motion::system_off(ui.ctx());
+            let picture = backdrop.as_ref().map(|b| b.texture());
+            crate::pixel_cats::show(state, stage, &painter, may_run, first_shape, picture);
+        }
+
         // ---- the minimap and the marks along the scroll bar --------------
         if side_w > 0.0 {
             let marks = crate::minimap::marks(doc, view);
@@ -6821,6 +6869,7 @@ mod tests {
             markdown_tables: false,
             sticky_scroll: false,
             backdrop: None,
+            cats: Default::default(),
             minimap: false,
             scroll_marks: false,
             typewriter: false,

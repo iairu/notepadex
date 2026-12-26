@@ -457,12 +457,32 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.settings.scroll_marks).into(),
         set: |a, v| a.settings.scroll_marks = is_true(v),
     },
+    // View > Hide Passwords and Keys (crate::conceal)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "hideSecrets",
+        get: |a| yes_no(a.hide_secrets).into(),
+        set: |a, v| a.hide_secrets = is_true(v),
+    },
     // View > Typewriter Mode (crate::zen)
     Setting {
         gui_config: "NotepadEXView",
         attribute: "typewriter",
         get: |a| yes_no(a.settings.typewriter).into(),
         set: |a, v| a.settings.typewriter = is_true(v),
+    },
+    // NPP Plug-Ins > Pixel Cats (crate::pixel_cats)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pixelCats",
+        get: |a| a.settings.cats.look.number().to_string(),
+        set: |a, v| a.settings.cats.look = crate::pixel_cats::Look::read(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pixelCatsRun",
+        get: |a| yes_no(a.settings.cats.run).into(),
+        set: |a, v| a.settings.cats.run = is_true(v),
     },
     // View > Graph View (crate::notes_graph)
     Setting {

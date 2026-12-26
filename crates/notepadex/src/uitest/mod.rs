@@ -14,6 +14,7 @@
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
 //! - `closing` closes the window with something to store, to save or to ask.
+//! - `conceal` compares windows that differ only in a hidden password.
 //! - `csv_table` edits a CSV file as a spreadsheet.
 //! - `database` changes the rows of a table in the Database panel.
 //! - `dead_drive` uses the menus while the drive of the files does not answer.
@@ -53,10 +54,13 @@
 //!   completes and searches with the real ones.
 //! - `panes` scrolls two views together, and to a line and the caret at once.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
+//! - `pixel_cats` lets the cats run after the pointer, beside the text only.
 //! - `prefs_styles` sets things up on the first start, and changes settings in
 //!   Preferences as Zed and VS Code show them.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
+//! - `python_packages` installs what a notebook imports, and makes an
+//!   environment from a template.
 //! - `quick_note` adds notes to the daily note, the Scratchpad and the tasks.
 //! - `reminders` waits until tasks are due, and answers the notifications.
 //! - `replace_files` replaces in files, and undoes it.
@@ -111,6 +115,7 @@ mod closing;
 mod collab;
 mod compare;
 mod completion;
+mod conceal;
 #[cfg(target_os = "linux")]
 mod connections;
 mod copilot;
@@ -158,6 +163,7 @@ mod offline;
 mod panes;
 mod pdf;
 mod phone;
+mod pixel_cats;
 mod plugin_access;
 mod plugin_ink;
 mod plugin_popups;
@@ -168,6 +174,7 @@ mod printing;
 mod profiler;
 mod project;
 mod python_env;
+mod python_packages;
 mod quick_note;
 mod reminders;
 mod replace_files;
@@ -345,7 +352,13 @@ fn child(name: &str, home: &std::path::Path) -> std::process::Command {
 
 /// A folder for the files of a test, in its own home.
 pub fn work_dir() -> PathBuf {
-    let dir = std::env::current_dir().unwrap().join("work");
+    let home = std::env::current_dir().unwrap();
+    // (run by hand, in a debugger, a test starts where the shell is)
+    assert!(
+        !home.starts_with(env!("CARGO_MANIFEST_DIR")),
+        "start it in an empty folder: its files do not belong in the source"
+    );
+    let dir = home.join("work");
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }

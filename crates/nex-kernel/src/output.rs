@@ -308,6 +308,14 @@ impl Output {
         data.get(mime)?.as_str()
     }
 
+    /// What it shows as `mime`, when that is JSON.
+    pub fn json_of(&self, mime: &str) -> Option<&Value> {
+        let Output::Data { data, .. } = self else {
+            return None;
+        };
+        data.get(mime)
+    }
+
     /// The bytes of a picture of type `mime` (base64 decoded; SVG as is).
     pub fn image_bytes(&self, mime: &str) -> Option<Vec<u8>> {
         let Output::Data { data, .. } = self else {

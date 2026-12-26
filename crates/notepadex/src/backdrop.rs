@@ -162,6 +162,10 @@ impl Shown {
 }
 
 impl Placed {
+    pub fn texture(&self) -> TextureId {
+        self.texture
+    }
+
     /// Draws what of the picture is within `clip`: after a background, and
     /// before its text.
     pub fn paint(&self, painter: &egui::Painter, clip: Rect) {
