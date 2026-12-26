@@ -261,6 +261,8 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_CHECK_BLOCKFOREIGN 27319\n",
     // Backup > Keep documents closed without saving (see closed_unsaved.rs)
     "#define IDC_CHECK_KEEPCLOSED 27315\n",
+    // Backup > Keep the undo history (see undo_history.rs)
+    "#define IDC_CHECK_KEEPUNDO 27916\n",
     // Backup > Master Password... (see master_password.rs)
     "#define IDC_MASTERPASSWORD_BUTTON 27316\n",
     "#define IDC_MASTERPASSWORD_STATIC 27317\n",
@@ -530,6 +532,7 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     CONTROL         "Keep documents closed without saving for 7 days, encrypted",IDC_CHECK_KEEPCLOSED,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,85,92,270,10
+    CONTROL         "Keep the undo history of open documents after a restart, encrypted",IDC_CHECK_KEEPUNDO,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,85,101,270,10
     PUSHBUTTON      "Master Password...",IDC_MASTERPASSWORD_BUTTON,85,186,90,14
     LTEXT           "Encrypts unsaved text and saved passwords, also without a system keyring.",IDC_MASTERPASSWORD_STATIC,181,189,200,8
 END

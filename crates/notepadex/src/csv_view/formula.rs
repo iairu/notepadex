@@ -5,9 +5,11 @@
 //! `A1` is the first field of the first record. Arguments are separated by
 //! commas or semicolons, `$` keeps a reference in place when it is copied.
 
-use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap};
-use std::ops::RangeInclusive;
+use super::edits::At;
+use super::records::Parsed;
+use std::cell::{Cell, RefCell};
+use std::collections::{HashMap, HashSet};
+use std::ops::{Range, RangeInclusive};
 use std::rc::Rc;
 
 /// Longer formulas are not worked out: evaluating goes as deep as they are
@@ -83,11 +85,15 @@ pub fn number(text: &str, comma: bool) -> Option<f64> {
     Some(if percent { v / 100.0 } else { v })
 }
 
+/// [`decimal_comma`] looks at so many records.
+pub const COMMA_ROWS: usize = 2000;
+
 /// Whether the numbers of a table are written with a decimal comma: told by
 /// those that can only be read one way, else by the delimiter.
-pub fn decimal_comma(values: &[Vec<String>], delim: char) -> bool {
+pub fn decimal_comma(values: &Parsed, delim: char) -> bool {
     let (mut comma, mut point) = (0usize, 0usize);
-    for v in values.iter().take(2000).flatten() {
+    let first = values.records().take(COMMA_ROWS);
+    for v in first.flat_map(|r| (0..r.len()).map(move |c| r.text(c))) {
         let t = v.trim().trim_matches(['$', '€', '£', '%', '-', '+', ' ']);
         if !t.starts_with(|c: char| c.is_ascii_digit())
             || !t.chars().all(|c| c.is_ascii_digit() || ".,".contains(c))
@@ -593,7 +599,7 @@ fn parse(formula: &str, comma: bool) -> Option<(Node, Vec<Area>)> {
         .into_iter()
         .map(|t| t.0)
         .collect();
-    let areas = toks
+    let mut areas: Vec<Area> = toks
         .iter()
         .filter_map(|t| match t {
             Tok::Area(a) => Some(*a),
@@ -605,7 +611,45 @@ fn parse(formula: &str, comma: bool) -> Option<(Node, Vec<Area>)> {
         depth: 0,
     };
     let node = p.expr(0)?;
-    p.toks.next().is_none().then_some((node, areas))
+    if p.toks.next().is_some() {
+        return None;
+    }
+    summed(&node, &mut areas);
+    Some((node, areas))
+}
+
+/// Adds the cells that SUMIF and AVERAGEIF add up: as many as they compare,
+/// however few are written.
+fn summed(node: &Node, areas: &mut Vec<Area>) {
+    match node {
+        Node::Neg(a) | Node::Percent(a) => summed(a, areas),
+        Node::Bin(_, a, b) => {
+            summed(a, areas);
+            summed(b, areas);
+        }
+        Node::Call(name, args) => {
+            args.iter().for_each(|a| summed(a, areas));
+            let ("SUMIF" | "AVERAGEIF", [Node::Area(a), _, Node::Area(of)]) =
+                (name.as_str(), args.as_slice())
+            else {
+                return;
+            };
+            let (rows, cols) = (of.rows(), of.cols());
+            let height = a.rows().end() - a.rows().start();
+            let width = a.cols().end() - a.cols().start();
+            let corner = |row, col| Ref {
+                row,
+                col,
+                fixed_row: false,
+                fixed_col: false,
+            };
+            areas.push(Area::Range(
+                corner(*rows.start(), *cols.start()),
+                corner(rows.start().saturating_add(height), cols.start() + width),
+            ));
+        }
+        _ => {}
+    }
 }
 
 // ----- working it out ---------------------------------------------------
@@ -626,6 +670,40 @@ pub struct Shown {
     pub number: Option<f64>,
     /// Why there is no result.
     pub error: Option<&'static str>,
+    kind: Kind,
+}
+
+/// What a result is, besides its text.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Kind {
+    Empty,
+    Num,
+    Text,
+    Bool,
+    Error(&'static str),
+}
+
+impl Shown {
+    /// The result somebody else worked out.
+    pub fn given(text: String, number: Option<f64>) -> Shown {
+        let kind = number.map_or(Kind::Text, |_| Kind::Num);
+        Shown {
+            text,
+            number,
+            error: None,
+            kind,
+        }
+    }
+
+    fn value(&self) -> Value {
+        match self.kind {
+            Kind::Empty => Value::Empty,
+            Kind::Num => Value::Num(self.number.unwrap_or(0.0)),
+            Kind::Text => Value::Text(self.text.clone()),
+            Kind::Bool => Value::Bool(self.text == "TRUE"),
+            Kind::Error(e) => Value::Error(e),
+        }
+    }
 }
 
 fn explain(error: &str) -> &'static str {
@@ -641,60 +719,139 @@ fn explain(error: &str) -> &'static str {
     }
 }
 
-/// A cell that isn't a formula, read once.
-#[derive(Clone, Copy)]
-enum Plain {
+/// What a cell of the file is.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Plain {
     Empty,
     Num(f64),
     Text,
+    Formula,
+}
+
+pub fn plain(text: &str, comma: bool) -> Plain {
+    if is_formula(text) {
+        return Plain::Formula;
+    }
+    match text.trim() {
+        "" => Plain::Empty,
+        t => number(t, comma).map_or(Plain::Text, Plain::Num),
+    }
+}
+
+/// The cells formulas are worked out from.
+pub trait Cells {
+    fn rows(&self) -> usize;
+    fn cols(&self) -> usize;
+    fn text(&self, r: usize, c: usize) -> &str;
+    /// Cells that are not there are empty.
+    fn plain(&self, r: usize, c: usize) -> Plain;
+    /// Gives `f` the cells `rows` of a column.
+    fn column(
+        &self,
+        c: usize,
+        rows: Range<usize>,
+        f: &mut dyn FnMut(usize, Plain) -> Res<()>,
+    ) -> Res<()>;
+    /// Where the formulas are, in order.
+    fn formulas(&self) -> Vec<At>;
+}
+
+/// Cells that are lists of texts.
+struct Lists<'a> {
+    values: &'a [Vec<String>],
+    comma: bool,
+    cols: usize,
+    /// The columns that were asked for, read once.
+    columns: RefCell<HashMap<usize, Rc<Vec<Plain>>>>,
+}
+
+impl Lists<'_> {
+    fn read(&self, c: usize) -> Rc<Vec<Plain>> {
+        let read = |r: usize| plain(self.text(r, c), self.comma);
+        let mut columns = self.columns.borrow_mut();
+        let new = || Rc::new((0..self.values.len()).map(read).collect());
+        columns.entry(c).or_insert_with(new).clone()
+    }
+}
+
+impl Cells for Lists<'_> {
+    fn rows(&self) -> usize {
+        self.values.len()
+    }
+
+    fn cols(&self) -> usize {
+        self.cols
+    }
+
+    fn text(&self, r: usize, c: usize) -> &str {
+        let row = self.values.get(r);
+        row.and_then(|v| v.get(c)).map_or("", String::as_str)
+    }
+
+    fn plain(&self, r: usize, c: usize) -> Plain {
+        self.read(c).get(r).copied().unwrap_or(Plain::Empty)
+    }
+
+    fn column(
+        &self,
+        c: usize,
+        rows: Range<usize>,
+        f: &mut dyn FnMut(usize, Plain) -> Res<()>,
+    ) -> Res<()> {
+        let column = self.read(c);
+        rows.into_iter().try_for_each(|r| f(r, column[r]))
+    }
+
+    fn formulas(&self) -> Vec<At> {
+        let mut all = Vec::new();
+        for (r, row) in self.values.iter().enumerate() {
+            let found = row.iter().enumerate().filter(|(_, v)| is_formula(v));
+            all.extend(found.map(|(c, _)| (r, c)));
+        }
+        all
+    }
 }
 
 struct Sheet<'a> {
-    values: &'a [Vec<String>],
+    cells: &'a dyn Cells,
     comma: bool,
-    /// The formulas of each column, by row.
-    formulas: HashMap<usize, BTreeMap<usize, usize>>,
+    /// The formulas that are worked out, by column and in order of the rows:
+    /// their row, and their number.
+    formulas: HashMap<usize, Vec<(usize, usize)>>,
     results: Vec<Option<Value>>,
-    columns: RefCell<HashMap<usize, Rc<Vec<Plain>>>>,
-    reads: RefCell<usize>,
-    cols: usize,
+    /// The results of the other formulas.
+    known: &'a HashMap<At, Shown>,
+    reads: Cell<usize>,
 }
 
-type Res<T> = Result<T, &'static str>;
+pub type Res<T> = Result<T, &'static str>;
 
 impl Sheet<'_> {
-    fn column(&self, c: usize) -> Rc<Vec<Plain>> {
-        self.columns
-            .borrow_mut()
-            .entry(c)
-            .or_insert_with(|| {
-                let read = |r: &Vec<String>| match r.get(c).map_or("", |v| v.trim()) {
-                    "" => Plain::Empty,
-                    v => number(v, self.comma).map_or(Plain::Text, Plain::Num),
-                };
-                Rc::new(self.values.iter().map(read).collect())
-            })
-            .clone()
-    }
-
     fn read(&self, cells: usize) -> Res<()> {
-        let mut n = self.reads.borrow_mut();
-        *n = n.saturating_add(cells);
-        if *n > MAX_READS {
+        self.reads.set(self.reads.get().saturating_add(cells));
+        if self.reads.get() > MAX_READS {
             Err("#LIMIT!")
         } else {
             Ok(())
         }
     }
 
-    fn cell(&self, r: usize, c: usize, column: &[Plain]) -> Value {
-        if let Some(i) = self.formulas.get(&c).and_then(|f| f.get(&r)) {
-            return self.results[*i].clone().unwrap_or(Value::Error("#CYCLE!"));
-        }
-        match column.get(r) {
-            None | Some(Plain::Empty) => Value::Empty,
-            Some(Plain::Num(v)) => Value::Num(*v),
-            Some(Plain::Text) => Value::Text(self.values[r][c].clone()),
+    fn cell(&self, r: usize, c: usize, plain: Plain) -> Value {
+        match plain {
+            Plain::Empty => Value::Empty,
+            Plain::Num(v) => Value::Num(v),
+            Plain::Text => Value::Text(self.cells.text(r, c).to_string()),
+            Plain::Formula => {
+                let found = self.formulas.get(&c).and_then(|f| {
+                    let i = f.binary_search_by_key(&r, |f| f.0).ok()?;
+                    Some(f[i].1)
+                });
+                match found {
+                    Some(i) => self.results[i].clone(),
+                    None => self.known.get(&(r, c)).map(Shown::value),
+                }
+                .unwrap_or(Value::Error("#CYCLE!"))
+            }
         }
     }
 
@@ -704,7 +861,10 @@ impl Sheet<'_> {
             let start = (*r.start()).min(n);
             start..r.end().saturating_add(1).min(n).max(start)
         };
-        (clip(a.rows(), self.values.len()), clip(a.cols(), self.cols))
+        (
+            clip(a.rows(), self.cells.rows()),
+            clip(a.cols(), self.cells.cols()),
+        )
     }
 
     /// Every cell of an argument, as `f` sees it: whether it comes from the
@@ -716,10 +876,9 @@ impl Sheet<'_> {
         let (rows, cols) = self.clip(a);
         self.read(rows.len() * cols.len())?;
         for c in cols {
-            let column = self.column(c);
-            for r in rows.clone() {
-                f(self.cell(r, c, &column), true)?;
-            }
+            self.cells.column(c, rows.clone(), &mut |r, plain| {
+                f(self.cell(r, c, plain), true)
+            })?;
         }
         Ok(())
     }
@@ -817,7 +976,7 @@ impl Sheet<'_> {
             Node::Error(e) => Err(e),
             Node::Area(Area::Cell(a)) => {
                 self.read(1)?;
-                match self.cell(a.row, a.col, &self.column(a.col)) {
+                match self.cell(a.row, a.col, self.cells.plain(a.row, a.col)) {
                     Value::Error(e) => Err(e),
                     v => Ok(v),
                 }
@@ -874,11 +1033,9 @@ impl Sheet<'_> {
         let mut out = Vec::new();
         let mut count = 0;
         for c in cols {
-            let column = self.column(c);
             let c2 = of.cols().start() + c - a.cols().start();
-            let other = self.column(c2);
-            for r in rows.clone() {
-                let v = self.cell(r, c, &column);
+            self.cells.column(c, rows.clone(), &mut |r, plain| {
+                let v = self.cell(r, c, plain);
                 let same_kind = std::mem::discriminant(&v) == std::mem::discriminant(&wanted);
                 let empty = v == Value::Empty && wanted == Value::Text(String::new());
                 let ok = match op {
@@ -888,13 +1045,15 @@ impl Sheet<'_> {
                 };
                 if ok {
                     count += 1;
-                    match self.cell(of.rows().start() + r - a.rows().start(), c2, &other) {
+                    let r = of.rows().start() + r - a.rows().start();
+                    match self.cell(r, c2, self.cells.plain(r, c2)) {
                         Value::Num(v) => out.push(v),
                         Value::Error(e) => return Err(e),
                         _ => {}
                     }
                 }
-            }
+                Ok(())
+            })?;
         }
         Ok((out, count))
     }
@@ -1101,31 +1260,45 @@ impl Sheet<'_> {
 }
 
 /// The results of every formula in `values`, by row and column.
-pub fn evaluate(values: &[Vec<String>], comma: bool) -> HashMap<(usize, usize), Shown> {
-    let mut cells: Vec<(usize, usize)> = Vec::new();
-    let mut parsed: Vec<Option<(Node, Vec<Area>)>> = Vec::new();
-    let mut formulas: HashMap<usize, BTreeMap<usize, usize>> = HashMap::new();
-    for (r, row) in values.iter().enumerate() {
-        for (c, v) in row.iter().enumerate() {
-            if is_formula(v) {
-                formulas.entry(c).or_default().insert(r, cells.len());
-                cells.push((r, c));
-                parsed.push(parse(v, comma));
-            }
-        }
-    }
-    if cells.is_empty() {
-        return HashMap::new();
-    }
-    let mut sheet = Sheet {
+pub fn evaluate(values: &[Vec<String>], comma: bool) -> HashMap<At, Shown> {
+    let lists = Lists {
         values,
         comma,
-        formulas,
-        results: vec![None; cells.len()],
-        columns: RefCell::default(),
-        reads: RefCell::new(0),
         cols: values.iter().map(Vec::len).max().unwrap_or(0),
+        columns: RefCell::default(),
     };
+    Formulas::new(&lists, comma).results
+}
+
+/// The formulas `todo` (in order) worked out; the results of the others are
+/// `known`. With how many cells were read, and whether one of them refers to
+/// itself or read too many.
+fn work_out(
+    cells: &dyn Cells,
+    comma: bool,
+    todo: &[At],
+    known: &HashMap<At, Shown>,
+    mut uses: impl FnMut(At, &[Area]),
+) -> (Vec<Shown>, usize, bool) {
+    let mut parsed: Vec<Option<(Node, Vec<Area>)>> = Vec::with_capacity(todo.len());
+    let mut formulas: HashMap<usize, Vec<(usize, usize)>> = HashMap::new();
+    for (i, &(r, c)) in todo.iter().enumerate() {
+        formulas.entry(c).or_default().push((r, i));
+        let formula = parse(cells.text(r, c), comma);
+        if let Some((_, areas)) = &formula {
+            uses((r, c), areas);
+        }
+        parsed.push(formula);
+    }
+    let mut sheet = Sheet {
+        cells,
+        comma,
+        formulas,
+        results: vec![None; todo.len()],
+        known,
+        reads: Cell::new(0),
+    };
+    let mut faults = false;
     // each after those it needs, without recursion: a chain may be as long
     // as the file
     #[derive(Clone, Copy, PartialEq)]
@@ -1134,8 +1307,8 @@ pub fn evaluate(values: &[Vec<String>], comma: bool) -> HashMap<(usize, usize), 
         Open,
         Done,
     }
-    let mut marks = vec![Mark::New; cells.len()];
-    for first in 0..cells.len() {
+    let mut marks = vec![Mark::New; todo.len()];
+    for first in 0..todo.len() {
         let mut stack = vec![first];
         while let Some(&i) = stack.last() {
             if marks[i] == Mark::Done {
@@ -1144,7 +1317,8 @@ pub fn evaluate(values: &[Vec<String>], comma: bool) -> HashMap<(usize, usize), 
             }
             let Some((node, areas)) = &parsed[i] else {
                 // no formula after all: a text
-                sheet.results[i] = Some(Value::Text(values[cells[i].0][cells[i].1].clone()));
+                let (r, c) = todo[i];
+                sheet.results[i] = Some(Value::Text(cells.text(r, c).to_string()));
                 marks[i] = Mark::Done;
                 continue;
             };
@@ -1158,7 +1332,8 @@ pub fn evaluate(values: &[Vec<String>], comma: bool) -> HashMap<(usize, usize), 
                         let Some(column) = sheet.formulas.get(&c) else {
                             continue;
                         };
-                        for &j in column.range(rows.clone()).map(|(_, j)| j) {
+                        let from = column.partition_point(|f| f.0 < rows.start);
+                        for &(_, j) in column[from..].iter().take_while(|f| f.0 < rows.end) {
                             if let Err(e) = sheet.read(1) {
                                 fault = Some(e);
                                 break 'areas;
@@ -1175,6 +1350,7 @@ pub fn evaluate(values: &[Vec<String>], comma: bool) -> HashMap<(usize, usize), 
                     }
                 }
                 if fault.is_some() {
+                    faults = true;
                     stack.truncate(before);
                 } else if stack.len() > before {
                     continue;
@@ -1189,33 +1365,180 @@ pub fn evaluate(values: &[Vec<String>], comma: bool) -> HashMap<(usize, usize), 
         }
     }
     let results = std::mem::take(&mut sheet.results);
-    let known: Vec<bool> = parsed.iter().map(Option::is_some).collect();
-    cells
-        .into_iter()
-        .zip(results)
-        .zip(known)
-        .map(|((at, v), known)| {
-            let v = v.unwrap_or(Value::Empty);
-            let shown = Shown {
-                number: match v {
-                    Value::Num(v) => Some(v),
-                    _ => None,
-                },
-                error: match v {
-                    _ if !known => Some("This formula can't be read"),
-                    Value::Error(e) => Some(explain(e)),
-                    _ => None,
-                },
-                text: match v {
-                    Value::Error(e) => e.to_string(),
-                    // an empty cell referred to is a zero
-                    Value::Empty => "0".to_string(),
-                    v => sheet.text(v).unwrap_or_default(),
-                },
-            };
-            (at, shown)
-        })
-        .collect()
+    let show = |(v, parsed): (Option<Value>, &Option<_>)| {
+        let v = v.unwrap_or(Value::Empty);
+        Shown {
+            number: match v {
+                Value::Num(v) => Some(v),
+                _ => None,
+            },
+            error: match v {
+                _ if parsed.is_none() => Some("This formula can't be read"),
+                Value::Error(e) => Some(explain(e)),
+                _ => None,
+            },
+            kind: match v {
+                Value::Empty => Kind::Empty,
+                Value::Num(_) => Kind::Num,
+                Value::Text(_) => Kind::Text,
+                Value::Bool(_) => Kind::Bool,
+                Value::Error(e) => Kind::Error(e),
+            },
+            text: match v {
+                Value::Error(e) => e.to_string(),
+                // an empty cell referred to is a zero
+                Value::Empty => "0".to_string(),
+                v => sheet.text(v).unwrap_or_default(),
+            },
+        }
+    };
+    let shown = results.into_iter().zip(&parsed).map(show).collect();
+    let reads = sheet.reads.get();
+    (shown, reads, faults || reads > MAX_READS)
+}
+
+/// An area of so few cells is noted cell by cell in [`Uses`].
+const FEW: usize = 16;
+/// Looking for the formulas that a change reaches takes no more steps than
+/// this: else all are worked out.
+const MAX_STEPS: usize = 20_000_000;
+
+/// Which formulas refer to a cell.
+#[derive(Default)]
+struct Uses {
+    /// A cell, and a formula that refers to it; in order.
+    cells: Vec<([u32; 2], [u32; 2])>,
+    /// The larger areas.
+    areas: Vec<(RangeInclusive<usize>, RangeInclusive<usize>, At)>,
+}
+
+impl Uses {
+    fn add(&mut self, formula: At, areas: &[Area]) {
+        let small = |(r, c): At| [r.min(u32::MAX as usize) as u32, c as u32];
+        for a in areas {
+            let (rows, cols) = (a.rows(), a.cols());
+            let count = |r: &RangeInclusive<usize>| (r.end() - r.start()).saturating_add(1);
+            if count(&rows).saturating_mul(count(&cols)) > FEW {
+                self.areas.push((rows, cols, formula));
+                continue;
+            }
+            for r in rows {
+                let each = cols.clone().map(|c| (small((r, c)), small(formula)));
+                self.cells.extend(each);
+            }
+        }
+    }
+
+    fn of(&self, cell: At) -> impl Iterator<Item = At> + '_ {
+        let key = [cell.0 as u32, cell.1 as u32];
+        let from = self.cells.partition_point(|u| u.0 < key);
+        let single = self.cells[from..].iter().take_while(move |u| u.0 == key);
+        let areas = self.areas.iter();
+        let areas = areas.filter(move |(r, c, _)| r.contains(&cell.0) && c.contains(&cell.1));
+        single
+            .map(|(_, [r, c])| (*r as usize, *c as usize))
+            .chain(areas.map(|a| a.2))
+    }
+}
+
+/// The formulas of a table and what they show.
+#[derive(Default)]
+pub struct Formulas {
+    pub results: HashMap<At, Shown>,
+    uses: Uses,
+    /// The cells that were read, and perhaps some more.
+    reads: usize,
+    /// A formula refers to itself, or they read too many cells: what they
+    /// show depends on all of them.
+    faults: bool,
+}
+
+impl Formulas {
+    pub fn new(cells: &dyn Cells, comma: bool) -> Formulas {
+        let todo = cells.formulas();
+        if todo.is_empty() {
+            return Formulas::default();
+        }
+        let mut uses = Uses::default();
+        let add = |at, areas: &[Area]| uses.add(at, areas);
+        let (shown, reads, faults) = work_out(cells, comma, &todo, &HashMap::new(), add);
+        uses.cells.sort_unstable();
+        Formulas {
+            results: todo.into_iter().zip(shown).collect(),
+            uses,
+            reads,
+            faults,
+        }
+    }
+
+    /// Works out again what depends on the cells `changed`, the only ones
+    /// that did.
+    pub fn update(&mut self, cells: &dyn Cells, comma: bool, changed: &[At]) {
+        if !self.try_update(cells, comma, changed) {
+            *self = Formulas::new(cells, comma);
+        }
+    }
+
+    fn try_update(&mut self, cells: &dyn Cells, comma: bool, changed: &[At]) -> bool {
+        if self.faults || changed.len() > MAX_STEPS / 100 {
+            return false;
+        }
+        let gone: HashSet<At> = changed
+            .iter()
+            .filter(|at| self.results.remove(at).is_some())
+            .copied()
+            .collect();
+        if !gone.is_empty() {
+            let stays = |[r, c]: [u32; 2]| !gone.contains(&(r as usize, c as usize));
+            self.uses.cells.retain(|u| stays(u.1));
+            self.uses.areas.retain(|a| !gone.contains(&a.2));
+        }
+        // the formulas among them, and those that refer to them
+        let is_new = |at: &&At| cells.plain(at.0, at.1) == Plain::Formula;
+        let new: HashSet<At> = changed.iter().filter(is_new).copied().collect();
+        let mut todo = new.clone();
+        let mut next: Vec<At> = changed.to_vec();
+        let mut steps = 0;
+        while let Some(at) = next.pop() {
+            steps += 20 + self.uses.areas.len();
+            if steps > MAX_STEPS {
+                return false;
+            }
+            next.extend(self.uses.of(at).filter(|f| todo.insert(*f)));
+        }
+        if todo.is_empty() {
+            return true;
+        }
+        let mut todo: Vec<At> = todo.into_iter().collect();
+        todo.sort_unstable();
+        for at in &todo {
+            self.results.remove(at);
+        }
+        let (uses, mut more) = (&mut self.uses, 0usize);
+        let (shown, reads, faults) = work_out(cells, comma, &todo, &self.results, |at, areas| {
+            for a in areas {
+                let count = |r: RangeInclusive<usize>, n: usize| {
+                    (*r.end()).min(n).saturating_sub(*r.start()) + 1
+                };
+                let all = count(a.rows(), cells.rows()) * count(a.cols(), cells.cols());
+                more = more.saturating_add(all);
+            }
+            if new.contains(&at) {
+                uses.add(at, areas);
+            }
+        });
+        // as many as if all had been worked out, or more
+        self.reads = self.reads.saturating_add(reads).saturating_add(more);
+        if faults || self.reads > MAX_READS {
+            return false;
+        }
+        if !new.is_empty() {
+            // (most are in order already)
+            self.uses.cells.sort();
+        }
+        self.results.extend(todo.into_iter().zip(shown));
+        true
+    }
 }
 
 #[cfg(test)]
@@ -1338,12 +1661,14 @@ mod tests {
 
     #[test]
     fn decimal_commas() {
+        let decimal_comma =
+            |text: &str, delim| decimal_comma(&Parsed::new(text, delim, false), delim);
         let t = table(&[&["a", "2,5"], &["b", "1.200,75"], &["c", "=SUM(B1:B2)*1,5"]]);
-        assert!(decimal_comma(&t, ';'));
+        assert!(decimal_comma("a;2,5\nb;1.200,75\nc;=SUM(B1:B2)*1,5", ';'));
         assert_eq!(evaluate(&t, true)[&(2, 1)].text, "1804,875");
-        assert!(!decimal_comma(&table(&[&["1,200", "2.5"]]), ';'));
-        assert!(decimal_comma(&table(&[&["1", "2"]]), ';'));
-        assert!(!decimal_comma(&table(&[&["1", "2"]]), ','));
+        assert!(!decimal_comma("1,200;2.5", ';'));
+        assert!(decimal_comma("1;2", ';'));
+        assert!(!decimal_comma("1,2", ','));
         assert_eq!(number("1 234,50 €", true), Some(1234.5));
         assert_eq!(number("$1,234.5", false), Some(1234.5));
         assert_eq!(number("-12%", false), Some(-0.12));
@@ -1365,6 +1690,85 @@ mod tests {
         assert_eq!(show_number(1e20, false), "1E20");
         assert_eq!(show_number(-0.0, false), "0");
         assert_eq!(show_number(1234567.25, true), "1234567,25");
+    }
+
+    /// What a change leaves is what working out everything again gives.
+    #[test]
+    fn only_what_depends_on_a_change() {
+        let mut rows: Vec<Vec<String>> = (0..40)
+            .map(|r| {
+                (0..6)
+                    .map(|c| format!("{}", (r * 7 + c * 3) % 11))
+                    .collect()
+            })
+            .collect();
+        let read = |rows: &[Vec<String>]| {
+            let lines: Vec<String> = rows
+                .iter()
+                .map(|r| r.iter().map(|v| crate::csv_view::escape(v, ',')).collect())
+                .map(|r: Vec<String>| r.join(","))
+                .collect();
+            Parsed::new(lines.join("\n").as_str(), ',', false)
+        };
+        let mut seed = 7usize;
+        let mut random = |n: usize| {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (seed >> 33) % n
+        };
+        let mut all = Formulas::new(&read(&rows), false);
+        let mut kept = 0;
+        for _ in 0..3000 {
+            let changed: Vec<At> = (0..random(3) + 1)
+                .map(|_| (random(40), random(6)))
+                .collect();
+            for &(r, c) in &changed {
+                let (up, left) = (random(r + 1), random(6));
+                let (a, b) = (cell_name(up, left), cell_name(r, c));
+                // most look up or to the left, some go in circles
+                rows[r][c] = match random(12) {
+                    0 | 1 if up < r => format!("={a}*2"),
+                    2 if up < r => format!("={a}&\"x\""),
+                    3 if up < r => format!("=SUM({}:{a})", cell_name(0, left)),
+                    4 if left < c && up < r => format!("=SUMIF(A1:{a},\">3\",B1)"),
+                    5 if up < r => format!("=IF({a}>4,TRUE,)"),
+                    6 if random(40) == 0 => format!("={b}+{}", cell_name(random(40), random(6))),
+                    7 => "=1+".into(),
+                    8 => "text".into(),
+                    9 => String::new(),
+                    _ => random(100).to_string(),
+                };
+            }
+            let cells = read(&rows);
+            match all.try_update(&cells, false, &changed) {
+                true => kept += 1,
+                false => all = Formulas::new(&cells, false),
+            }
+            assert_eq!(all.results, evaluate(&rows, false), "{changed:?}\n{rows:?}");
+        }
+        assert!(kept > 500, "{kept}");
+    }
+
+    #[test]
+    fn a_change_that_reaches_nothing_reads_nothing() {
+        let rows: String = (1..5000).map(|r| format!("{r},{r},=A{r}*2\n")).collect();
+        let mut text = format!("{rows}all,=SUM(B1:B4999),\n");
+        let mut cells = Parsed::new(text.as_str(), ',', false);
+        let mut all = Formulas::new(&cells, false);
+        let mut change = |old: &str, new: &str, at: At| {
+            let from = text.find(old).unwrap();
+            let after = text.replacen(old, new, 1);
+            let edit = (from..from + old.len(), from..from + new.len());
+            let touched = cells.update(after.as_str(), &[edit]);
+            assert_eq!(touched.cells, Some(vec![at]));
+            text = after;
+            let before = all.reads;
+            assert!(all.try_update(&cells, false, &[at]));
+            all.reads - before
+        };
+        assert!(change("\n70,70,", "\n71,70,", (69, 0)) < 10);
+        assert!(change("\n71,70,", "\n71,71,", (69, 1)) >= 4999);
     }
 
     #[test]
