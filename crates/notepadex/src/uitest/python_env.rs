@@ -72,6 +72,49 @@ pub(super) fn run_cell(ui: &mut Ui, line: usize, expect: &str) -> serde_json::Va
     json
 }
 
+/// An environment is found whenever its files come: before the folders are
+/// looked at for the first time, and with its interpreter last, as `venv`
+/// makes one.
+#[test]
+fn an_environment_is_found_whenever_it_is_made() {
+    isolated(
+        "python_env::an_environment_is_found_whenever_it_is_made",
+        || {
+            for v in ["VIRTUAL_ENV", "CONDA_PREFIX", "CONDA_EXE"] {
+                std::env::remove_var(v);
+            }
+            let work = work_dir();
+            std::fs::create_dir_all(work.join(".git")).unwrap();
+            let file = work.join("a.py");
+            std::fs::write(&file, "print(1)\n").unwrap();
+            let config = |env: &str| {
+                std::fs::create_dir_all(work.join(env).join("Scripts")).unwrap();
+                std::fs::write(work.join(env).join("pyvenv.cfg"), "version = 3.12.1\n").unwrap();
+            };
+            let interpreter =
+                |env: &str| std::fs::write(work.join(env).join("Scripts/python.exe"), "").unwrap();
+
+            // (frames so close that the first look is still to come)
+            let mut ui = Ui::paced(true, &[file], egui::vec2(900.0, 600.0), 0.01);
+            assert!(status(&mut ui).contains("system"));
+            assert!(!crate::python_env::has_looked(ui.app()));
+            config("first");
+            interpreter("first");
+            until(&mut ui, "the first", |ui| status(ui).contains("(first)"));
+
+            // a look at one that is not whole yet
+            config(".venv");
+            for _ in 0..500 {
+                ui.frame();
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            assert!(status(&mut ui).contains("(first)"));
+            interpreter(".venv");
+            until(&mut ui, ".venv", |ui| status(ui).contains("(.venv)"));
+        },
+    );
+}
+
 #[test]
 fn a_projects_environment_is_used() {
     isolated("python_env::a_projects_environment_is_used", || {
