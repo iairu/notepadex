@@ -63,8 +63,9 @@ const LEFT: f32 = 5.0;
 const MAX_COLS: usize = 4000;
 /// Lines whose colours are kept at most.
 const MAX_CACHED: usize = 20_000;
-/// Missing lines this near are highlighted together, with those between
-/// them.
+/// When more stretches of lines than this are missing, those this near are
+/// highlighted together, with the lines between them.
+const STRETCHES: usize = 4;
 const NEAR: usize = 100;
 /// Larger documents are not searched for marks as they change.
 const MAX_SEARCH: usize = 4 << 20;
@@ -313,9 +314,12 @@ impl Cache {
             .filter(|l| !self.lines.contains_key(l))
             .collect();
         missing.dedup();
-        // those near each other are highlighted together: each call goes
-        // through the levels of the syntax tree above them
-        for run in missing.chunk_by(|a, b| b - a <= NEAR) {
+        // neighbours are highlighted together, and when there are many
+        // stretches also those near each other: each call goes through the
+        // levels of the syntax tree above it
+        let stretches = missing.chunk_by(|a, b| a + 1 == *b).count();
+        let near = if stretches > STRETCHES { NEAR } else { 1 };
+        for run in missing.chunk_by(|a, b| b - a <= near) {
             let (first, last) = (run[0], run[run.len() - 1] + 1);
             let colored = highlight(doc, first, last, &|_| 0..MAX_COLS);
             for &line in run {
@@ -901,8 +905,8 @@ mod tests {
         };
         cache.refresh(&d, 4, (1, 2), &[vec![run(0, 1, Color32::RED)]]);
         cache.fill(&d, 4, &lay, 0..4, &mut highlight);
-        // the lines not on screen, those near each other together
-        assert_eq!(asked, [(0, 4)]);
+        // only the lines not on screen, neighbours together
+        assert_eq!(asked, [(0, 1), (2, 4)]);
         assert_eq!(cache.lines.len(), 4);
         cache.refresh(&d, 4, (1, 2), &[vec![run(0, 1, Color32::RED)]]);
         assert_eq!(cache.lines.len(), 4);
