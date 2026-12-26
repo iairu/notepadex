@@ -1,0 +1,202 @@
+//! NPP Plug-Ins > Pixel Cats: they run after the pointer at the bottom of the
+//! editor, never over the text, and are at rest when it is.
+
+use super::driver::Ui;
+use crate::pixel_cats::{Look, ID_BLOSSOM, ID_CHASERS, ID_OFF, ID_RUN};
+use egui::{pos2, vec2, Rect};
+
+const STEP: f32 = 0.05;
+
+fn open(dark: bool) -> Ui {
+    let file = super::work_dir().join("steps.rs");
+    let body: String = (0..200)
+        .map(|i| {
+            format!(
+                "    let step_{i} = {};\n",
+                "next(".repeat(i % 7) + "0" + &")".repeat(i % 7)
+            )
+        })
+        .collect();
+    std::fs::write(&file, format!("fn steps() {{\n{body}}}\n")).unwrap();
+    let mut ui = Ui::paced(dark, &[file], vec2(1100.0, 700.0), STEP);
+    // still, so that two pictures differ by the cats alone
+    ui.app().settings.minimap = false;
+    frames(&mut ui, 40);
+    ui
+}
+
+fn frames(ui: &mut Ui, n: usize) {
+    for _ in 0..n {
+        ui.frame();
+    }
+}
+
+fn command(ui: &mut Ui, id: i32) {
+    ui.app().pending_commands.push(id);
+    ui.settle();
+}
+
+/// The editor on the screen.
+fn editor(ui: &mut Ui) -> Rect {
+    let active = ui.app().active;
+    ui.app().tabs[active].view.screen_rect.unwrap()
+}
+
+/// What is not as in `before`: the rectangle around it, how many points,
+/// and how many of them had been something else than background.
+fn changed(ui: &Ui, before: &[[u8; 4]], within: Rect) -> (Rect, usize, usize) {
+    let p = ui.picture();
+    let ground = before[(within.bottom() as usize - 30) * p.size[0] + within.right() as usize - 60];
+    let (mut around, mut n, mut over) = (Rect::NOTHING, 0, 0);
+    for y in within.top() as usize..within.bottom() as usize {
+        for x in within.left() as usize..within.right() as usize {
+            let i = y * p.size[0] + x;
+            if p.px[i] != before[i] {
+                around.extend_with(pos2(x as f32, y as f32));
+                n += 1;
+                over += usize::from(before[i] != ground);
+            }
+        }
+    }
+    (around, n, over)
+}
+
+fn cats(ui: &mut Ui) -> &crate::pixel_cats::State {
+    let active = ui.app().active;
+    ui.app().tabs[active].view.cats.as_deref().unwrap()
+}
+
+#[test]
+fn chasers_keep_off_the_text() {
+    super::isolated("pixel_cats::chasers_keep_off_the_text", || chase(false));
+}
+
+#[test]
+fn chasers_keep_off_the_text_in_dark_mode() {
+    super::isolated("pixel_cats::chasers_keep_off_the_text_in_dark_mode", || {
+        chase(true)
+    });
+}
+
+fn chase(dark: bool) {
+    let mut ui = open(dark);
+    let all = editor(&mut ui);
+    let to = pos2(all.right() - 150.0, all.center().y);
+    ui.hover(to);
+    frames(&mut ui, 5);
+    let before = ui.picture().px.clone();
+    command(&mut ui, ID_CHASERS);
+    // from one side to the other, also over the text
+    for x in [0.5, 0.95, 0.1, 0.7] {
+        ui.hover(pos2(all.left() + all.width() * x, to.y));
+        for _ in 0..5 {
+            frames(&mut ui, 7);
+            let (around, n, over) = changed(&ui, &before, all);
+            assert!((300..3000).contains(&n), "{n} in {around:?}, {x} {dark}");
+            assert_eq!(over, 0, "over the text, at {x}");
+            // the lowest fifth, above the horizontal scroll bar
+            let top = all.bottom() - all.height() * 0.2 - 16.0;
+            assert!(around.top() >= top, "{around:?} in {all:?}");
+        }
+    }
+    ui.hover(pos2(all.left() + all.width() * 0.93, to.y));
+    frames(&mut ui, 14);
+    ui.shot(if dark {
+        "cats-chasers-dark"
+    } else {
+        "cats-chasers"
+    });
+
+    // off: nothing is left of them
+    command(&mut ui, ID_OFF);
+    let active = ui.app().active;
+    assert!(ui.app().tabs[active].view.cats.is_none());
+    ui.hover(to);
+    frames(&mut ui, 5);
+    assert_eq!(changed(&ui, &before, all).1, 0);
+}
+
+#[test]
+fn the_scene_is_behind_the_text() {
+    super::isolated("pixel_cats::the_scene_is_behind_the_text", || {
+        for dark in [false, true] {
+            let mut ui = open(dark);
+            let all = editor(&mut ui);
+            ui.hover(pos2(all.right() - 350.0, all.center().y));
+            command(&mut ui, ID_BLOSSOM);
+            frames(&mut ui, 25);
+            ui.hover(pos2(all.right() - 230.0, all.center().y));
+            frames(&mut ui, 9);
+            ui.shot(if dark {
+                "cats-blossom-dark"
+            } else {
+                "cats-blossom"
+            });
+        }
+    });
+}
+
+#[test]
+fn they_rest_with_the_pointer() {
+    super::isolated("pixel_cats::they_rest_with_the_pointer", || {
+        let mut ui = open(false);
+        let all = editor(&mut ui);
+        let at = |x: f32| pos2(all.left() + all.width() * x, all.center().y);
+        ui.hover(at(0.6));
+        for look in [ID_CHASERS, ID_BLOSSOM] {
+            command(&mut ui, look);
+            ui.hover(at(0.95));
+            frames(&mut ui, 2);
+            assert_eq!(cats(&mut ui).wants(), Some(0.1));
+            // there, and asleep
+            frames(&mut ui, 400);
+            assert_eq!(cats(&mut ui).wants(), None);
+            let still = ui.picture().px.clone();
+            frames(&mut ui, 40);
+            assert!(ui.picture().px == still);
+
+            // not let run: they sit, whatever the pointer does
+            command(&mut ui, ID_RUN);
+            let before = cats(&mut ui).places();
+            ui.hover(at(0.6));
+            frames(&mut ui, 60);
+            assert_eq!(cats(&mut ui).places(), before);
+            assert_eq!(cats(&mut ui).wants(), None);
+            command(&mut ui, ID_RUN);
+
+            // none runs while someone types
+            ui.type_text("x");
+            ui.hover(at(0.65));
+            frames(&mut ui, 1);
+            let before = cats(&mut ui).places();
+            frames(&mut ui, 10);
+            assert_eq!(cats(&mut ui).places(), before);
+            frames(&mut ui, 30);
+            assert_ne!(cats(&mut ui).places(), before);
+        }
+    });
+}
+
+#[test]
+fn settings_json_has_them() {
+    super::isolated("pixel_cats::settings_json_has_them", || {
+        let file = crate::settings_json::global_file();
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        let text = |look: &str, run: bool| {
+            format!(
+                "{{\n  \"view\": {{ \"pixel_cats\": \"{look}\", \"pixel_cats_run\": {run} }}\n}}\n"
+            )
+        };
+        std::fs::write(&file, text("blossom", false)).unwrap();
+        let mut ui = Ui::sized(false, &[], vec2(1000.0, 700.0));
+        let set = ui.app().settings.cats;
+        assert_eq!((set.look, set.run), (Look::Blossom, false));
+        // and the menu changes the file
+        command(&mut ui, ID_CHASERS);
+        command(&mut ui, ID_RUN);
+        let ctx = ui.h.ctx.clone();
+        crate::config::Config::autosave(ui.app(), &ctx, true);
+        let stored = std::fs::read_to_string(&file).unwrap();
+        assert_eq!(stored, text("chasers", true));
+    });
+}

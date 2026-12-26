@@ -224,6 +224,7 @@ mod palette_rank;
 mod panels;
 mod passwords;
 mod pdf_view;
+mod pixel_cats;
 mod platform;
 mod plugins_admin;
 mod prefs;
