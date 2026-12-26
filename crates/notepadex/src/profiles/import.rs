@@ -326,17 +326,20 @@ fn source(ui: &mut Ui, s: &mut State, ask: &mut Option<Ask>) {
         if s.found.len() > 1 {
             let label = ui.label("From:").id;
             let before = s.picked;
-            egui::ComboBox::from_id_salt("profile-import-from")
-                .width(crate::narrow::field(ui.ctx(), 260.0))
-                .selected_text(&s.found[s.picked].name)
-                .show_ui(ui, |ui| {
-                    for (i, f) in s.found.iter().enumerate() {
-                        ui.selectable_value(&mut s.picked, i, &f.name)
-                            .on_hover_text(&f.place);
-                    }
-                })
-                .response
-                .labelled_by(label);
+            crate::narrow::combo(
+                ui.ctx(),
+                egui::ComboBox::from_id_salt("profile-import-from"),
+            )
+            .width(crate::narrow::field(ui.ctx(), 260.0))
+            .selected_text(&s.found[s.picked].name)
+            .show_ui(ui, |ui| {
+                for (i, f) in s.found.iter().enumerate() {
+                    ui.selectable_value(&mut s.picked, i, &f.name)
+                        .on_hover_text(&f.place);
+                }
+            })
+            .response
+            .labelled_by(label);
             if s.picked != before {
                 *ask = Some(Ask::Read);
             }

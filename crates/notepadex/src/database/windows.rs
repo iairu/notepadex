@@ -115,10 +115,13 @@ pub fn edit(ctx: &Context, e: &mut Edit, store: bool) -> Option<EditAct> {
                 .spacing([10.0, 8.0])
                 .show(ui, |ui| {
                     ui.label("Database:");
-                    crate::narrow::row(ui, |ui| {
-                        for k in Kind::ALL {
-                            ui.radio_value(&mut c.kind, k, k.label());
-                        }
+                    // (a grid does not count the lines after the first)
+                    ui.vertical(|ui| {
+                        crate::narrow::row(ui, |ui| {
+                            for k in Kind::ALL {
+                                ui.radio_value(&mut c.kind, k, k.label());
+                            }
+                        });
                     });
                     ui.end_row();
                     let hint = c.title();

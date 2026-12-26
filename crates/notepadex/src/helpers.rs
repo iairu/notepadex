@@ -271,7 +271,7 @@ fn choose_limit(ui: &mut egui::Ui, limit: &mut Limit) -> egui::Response {
         Limit::Bytes(b) => nex_helpers::size(b),
         Limit::Off => "No limit".into(),
     };
-    egui::ComboBox::from_id_salt("helper-limit")
+    crate::narrow::combo(ui.ctx(), egui::ComboBox::from_id_salt("helper-limit"))
         .width(crate::narrow::field(ui.ctx(), 220.0))
         .selected_text(name(*limit))
         .show_ui(ui, |ui| {

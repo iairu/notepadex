@@ -591,7 +591,7 @@ fn dialog(app: &mut App, ctx: &egui::Context) {
                 ui.label("Printer:");
                 ui.vertical(|ui| {
                     let label = s.printer.clone().unwrap_or_else(|| "Save as PDF".into());
-                    egui::ComboBox::from_id_salt("print-printer")
+                    crate::narrow::combo(ui.ctx(), egui::ComboBox::from_id_salt("print-printer"))
                         .width(crate::narrow::field(ui.ctx(), 300.0))
                         .selected_text(label)
                         .show_ui(ui, |ui| {

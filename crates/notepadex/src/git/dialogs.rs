@@ -840,7 +840,7 @@ fn worktree_ui(
     });
     if w.checkout == Checkout::Branch {
         ui.indent("old_branch", |ui| {
-            egui::ComboBox::from_id_salt("worktree_branch")
+            crate::narrow::combo(ui.ctx(), egui::ComboBox::from_id_salt("worktree_branch"))
                 .selected_text(&w.branch)
                 .width(crate::narrow::field(ui.ctx(), 260.0))
                 .show_ui(ui, |ui| {

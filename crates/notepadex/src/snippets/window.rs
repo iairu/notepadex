@@ -470,7 +470,7 @@ fn fields(state: &mut Snippets, i: usize, ui: &mut Ui) {
                     .collect::<Vec<_>>()
                     .join(", "),
             };
-            egui::ComboBox::from_id_salt("snippet_language")
+            crate::narrow::combo(ui.ctx(), egui::ComboBox::from_id_salt("snippet_language"))
                 .width(crate::narrow::field(ui.ctx(), 220.0))
                 .height(320.0)
                 .selected_text(shown)

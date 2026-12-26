@@ -1960,7 +1960,7 @@ fn model_box(
             None => model.clone(),
         }
     };
-    egui::ComboBox::from_id_salt(id)
+    crate::narrow::combo(ui.ctx(), egui::ComboBox::from_id_salt(id))
         .selected_text(shown)
         .width(crate::narrow::field(ui.ctx(), 220.0))
         .height(320.0)

@@ -43,7 +43,13 @@ fn check(ui: &Ui, what: &str, problems: &mut Problems) {
     for t in &small {
         let k = t.scaling;
         println!("{what}: drawn at {:.0}%", k * 100.0);
-        problems.check(k > 0.7, || format!("{what}: drawn at {:.0}%", k * 100.0));
+        // (the debugger is not in the web app)
+        let least = if what.starts_with("Debugger") {
+            0.7
+        } else {
+            0.85
+        };
+        problems.check(k > least, || format!("{what}: drawn at {:.0}%", k * 100.0));
     }
     let own: Vec<Seen> = ui
         .seen()

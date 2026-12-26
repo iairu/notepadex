@@ -1230,7 +1230,7 @@ fn manager(app: &mut App, ctx: &egui::Context) {
         &mut open,
         |ui| {
             ui.set_width(crate::narrow::width(ui.ctx(), 560.0));
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 let ext = &mut app.extensions;
                 let before = ext.page;
                 ui.selectable_value(&mut ext.page, Page::Installed, "Installed");
