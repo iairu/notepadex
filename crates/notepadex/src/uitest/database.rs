@@ -32,11 +32,16 @@ fn find(ui: &Ui, text: &str) -> Option<Seen> {
     all.find(|s| s.label.trim() == text || s.value.trim() == text)
 }
 
+/// Waits for the text, and until it stays in its place: a grid that just got
+/// its rows moves them once more when it knows how wide its columns are.
 fn wait(ui: &mut Ui, text: &str) -> Seen {
     let started = Instant::now();
     loop {
         if let Some(s) = find(ui, text) {
-            return s;
+            ui.frame();
+            if find(ui, text).is_some_and(|again| again.rect == s.rect) {
+                return s;
+            }
         }
         if started.elapsed() > Duration::from_secs(20) {
             ui.shot("missing");
