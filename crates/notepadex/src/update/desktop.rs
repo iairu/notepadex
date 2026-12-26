@@ -6,6 +6,8 @@
 //!   that takes, and only when no other NotepadEX runs. NotepadEX starts
 //!   itself as a helper for that ([`helper`]), which waits for it to end.
 //!
+//! - It downloads only what changed when it can ([`small`]), else the whole
+//!   package.
 //! - Once NotepadEX has a key ([`signature`]), a release is only offered
 //!   when it is signed with it.
 //!
@@ -14,6 +16,7 @@
 //! looks and downloads too, so nothing happens before NotepadEX is quit.
 use super::install::{self, Kind};
 use super::signature;
+use super::small::{self, Small};
 use crate::app::App;
 use crate::status_popup;
 use egui::RichText;
@@ -65,6 +68,16 @@ pub struct Package {
     /// in what a version without signatures stored: that is not trusted.
     #[serde(default)]
     pub signed: bool,
+    /// What to download instead, to make it from the installed version.
+    #[serde(default)]
+    pub small: Option<Small>,
+}
+
+impl Package {
+    /// How much is downloaded.
+    pub fn download(&self) -> u64 {
+        self.small.as_ref().map_or(self.size, |s| s.size)
+    }
 }
 
 /// A release on GitHub.
@@ -105,6 +118,7 @@ impl Release {
                         size: a["size"].as_u64().unwrap_or(0),
                         sha256: sha256.to_ascii_lowercase(),
                         signed: false,
+                        small: None,
                     })
                 })
                 .collect(),
@@ -278,8 +292,39 @@ fn take_lock() -> Option<std::fs::File> {
 #[derive(Default)]
 pub struct Download {
     pub have: AtomicU64,
+    /// Of all that is downloaded.
+    pub size: AtomicU64,
+    /// It is there, and the package is being made from it.
+    pub making: AtomicBool,
     pub cancel: AtomicBool,
-    pub done: Mutex<Option<Result<PathBuf, String>>>,
+    pub done: Mutex<Option<Result<Got, String>>>,
+}
+
+impl Download {
+    fn start(&self, size: u64) {
+        self.have.store(0, Relaxed);
+        self.size.store(size, Relaxed);
+        self.making.store(false, Relaxed);
+    }
+
+    fn cancelled(&self) -> bool {
+        self.cancel.load(Relaxed)
+    }
+
+    /// How much is there, of how much, and that as a part of one.
+    fn progress(&self) -> (u64, u64, f32) {
+        let size = self.size.load(Relaxed).max(1);
+        let have = self.have.load(Relaxed).min(size);
+        (have, size, have as f32 / size as f32)
+    }
+}
+
+/// A package that was downloaded or made, and its SHA-256: the one of the
+/// release or of its small update.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Got {
+    pub file: PathBuf,
+    pub sha256: String,
 }
 
 pub enum Stage {
@@ -365,7 +410,8 @@ fn fetch_latest(proxy: &str, exe: &Path) -> Result<Release, String> {
 /// is not to be trusted. As it is while updates need no signature.
 fn trusted(mut release: Release, proxy: &str, exe: &Path) -> Result<Release, String> {
     if signature::required() {
-        let get = |url: &str| small_text(proxy, url);
+        let get = |url: &str| text_of(proxy, url, 4096);
+        let all = release.clone();
         release
             .check_signature(Kind::of(exe).ok(), get, signature::checked)
             .map_err(|e| {
@@ -374,6 +420,13 @@ fn trusted(mut release: Release, proxy: &str, exe: &Path) -> Result<Release, Str
                     release.version
                 )
             })?;
+        if let Ok(kind) = Kind::of(exe) {
+            let name = kind.file_name(&release.version);
+            if let Some(p) = release.packages.iter_mut().find(|p| p.name == name) {
+                let get = |url: &str| text_of(proxy, url, small::LONGEST_LIST);
+                p.small = small::find(&all, kind, exe, get, signature::checked);
+            }
+        }
     }
     Ok(release)
 }
@@ -396,8 +449,8 @@ fn fetch_release(proxy: &str, url: &str) -> Result<Release, String> {
     Release::parse(&body)
 }
 
-/// Downloads a checksum or a signature.
-fn small_text(proxy: &str, url: &str) -> Result<String, String> {
+/// Downloads a checksum, a signature or a list, up to `most` bytes of it.
+pub fn text_of(proxy: &str, url: &str, most: u64) -> Result<String, String> {
     let mut text = String::new();
     agent(proxy)?
         .get(url)
@@ -405,7 +458,7 @@ fn small_text(proxy: &str, url: &str) -> Result<String, String> {
         .call()
         .map_err(|e| e.to_string())?
         .into_reader()
-        .take(4096)
+        .take(most)
         .read_to_string(&mut text)
         .map_err(|e| e.to_string())?;
     Ok(text)
@@ -423,62 +476,102 @@ fn sha256_of(file: &Path) -> std::io::Result<String> {
     }
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// Downloads `package` into `dir` and checks it. One that is there already
-/// is not downloaded again.
+/// Downloads `package` into `dir` and checks it, or makes it there from the
+/// program at `exe` and what changed. One that is there already is not
+/// downloaded again.
 pub fn download(
     package: &Package,
     dir: &Path,
+    exe: &Path,
     proxy: &str,
     d: &Download,
     progress: impl Fn(),
-) -> Result<PathBuf, String> {
+) -> Result<Got, String> {
     let to = dir.join(&package.name);
-    if sha256_of(&to).is_ok_and(|h| h == package.sha256) {
-        return Ok(to);
+    let got = |sha256: &String| Got {
+        file: to.clone(),
+        sha256: sha256.clone(),
+    };
+    let makes = package.small.as_ref().map(|s| &s.makes);
+    if let Ok(h) = sha256_of(&to) {
+        if h == package.sha256 || Some(&h) == makes {
+            return Ok(got(&h));
+        }
     }
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     // another window may download it too
-    let part = dir.join(format!("{}.{}.part", package.name, std::process::id()));
-    let get = || -> Result<(), String> {
-        let answer = agent(proxy)?
-            .get(&package.url)
-            .call()
-            .map_err(|e| e.to_string())?;
-        let mut from = answer.into_reader();
-        let mut file = std::fs::File::create(&part).map_err(|e| e.to_string())?;
-        let mut hash = sha2::Sha256::new();
-        let mut buf = vec![0; 1 << 16];
-        loop {
-            if d.cancel.load(Relaxed) {
-                return Err("cancelled".into());
-            }
-            let n = from.read(&mut buf).map_err(|e| e.to_string())?;
-            if n == 0 {
-                break;
-            }
-            hash.update(&buf[..n]);
-            file.write_all(&buf[..n]).map_err(|e| e.to_string())?;
-            if d.have.fetch_add(n as u64, Relaxed) + n as u64 > package.size {
-                return Err("the file is not the one of the release".into());
-            }
-            progress();
-        }
-        file.sync_all().map_err(|e| e.to_string())?;
-        drop(file);
-        if hex(&hash.finalize()) != package.sha256 {
-            return Err("the file is damaged (its SHA-256 is not the release's)".into());
-        }
-        std::fs::rename(&part, &to).map_err(|e| e.to_string())
+    let part = |ending: &str| {
+        let id = std::process::id();
+        dir.join(format!("{}.{id}.{ending}", package.name))
     };
-    let r = get();
+    if let Some(small) = &package.small {
+        let (patch, made) = (part("patch"), part("made"));
+        d.start(small.size);
+        let r = fetch(&small.url, &small.sha256, &patch, proxy, d, &progress)
+            .and_then(|()| {
+                d.making.store(true, Relaxed);
+                progress();
+                small::make(package, small, &patch, exe, &made, || !d.cancelled())
+            })
+            .and_then(|()| std::fs::rename(&made, &to).map_err(|e| e.to_string()));
+        let _ = std::fs::remove_file(&patch);
+        let _ = std::fs::remove_file(&made);
+        match r {
+            Ok(()) => return Ok(got(&small.makes)),
+            Err(e) if d.cancelled() => return Err(e),
+            // the whole package then
+            Err(_) => {}
+        }
+    }
+    let part = part("part");
+    d.start(package.size);
+    let r = fetch(&package.url, &package.sha256, &part, proxy, d, &progress)
+        .and_then(|()| std::fs::rename(&part, &to).map_err(|e| e.to_string()));
     if r.is_err() {
         let _ = std::fs::remove_file(&part);
     }
-    r.map(|()| to)
+    r.map(|()| got(&package.sha256))
+}
+
+/// Downloads the file with that SHA-256 to `to`. No more than the size of
+/// `d` is read.
+fn fetch(
+    url: &str,
+    sha256: &str,
+    to: &Path,
+    proxy: &str,
+    d: &Download,
+    progress: &impl Fn(),
+) -> Result<(), String> {
+    let answer = agent(proxy)?.get(url).call().map_err(|e| e.to_string())?;
+    let mut from = answer.into_reader();
+    let mut file = std::fs::File::create(to).map_err(|e| e.to_string())?;
+    let mut hash = sha2::Sha256::new();
+    let mut buf = vec![0; 1 << 16];
+    loop {
+        if d.cancelled() {
+            return Err("cancelled".into());
+        }
+        let n = from.read(&mut buf).map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        hash.update(&buf[..n]);
+        file.write_all(&buf[..n]).map_err(|e| e.to_string())?;
+        if d.have.fetch_add(n as u64, Relaxed) + n as u64 > d.size.load(Relaxed) {
+            return Err("the file is not the one of the release".into());
+        }
+        progress();
+    }
+    file.sync_all().map_err(|e| e.to_string())?;
+    if hex(&hash.finalize()) != sha256 {
+        return Err("the file is damaged (its SHA-256 is not the release's)".into());
+    }
+    Ok(())
 }
 
 /// The program, as it is called on the disk.
@@ -725,8 +818,8 @@ fn downloaded(app: &mut App) {
     let kind = *kind;
     let done = d.done.lock().unwrap().take();
     match done {
-        Some(Ok(file)) => {
-            if let Some(ready) = ready(&u.release, kind, file, exe(), u.automatic) {
+        Some(Ok(got)) => {
+            if let Some(ready) = ready(&u.release, kind, got, exe(), u.automatic) {
                 Stored::edit(|s| {
                     s.ready = Some(ready);
                     s.failed = None;
@@ -739,19 +832,13 @@ fn downloaded(app: &mut App) {
     }
 }
 
-fn ready(
-    release: &Release,
-    kind: Kind,
-    file: PathBuf,
-    exe: PathBuf,
-    automatic: bool,
-) -> Option<Ready> {
+fn ready(release: &Release, kind: Kind, got: Got, exe: PathBuf, automatic: bool) -> Option<Ready> {
     let package = release.package(kind)?;
     Some(Ready {
         version: release.version.clone(),
         kind,
-        file,
-        sha256: package.sha256.clone(),
+        file: got.file,
+        sha256: got.sha256,
         signed: package.signed,
         exe,
         automatic,
@@ -812,8 +899,8 @@ pub fn status(app: &mut App, ui: &mut egui::Ui) {
     };
     let (text, part) = match &u.stage {
         Stage::Offer(_) => return,
-        Stage::Downloading(kind, d) => {
-            let (_, part) = progress(u, *kind, d);
+        Stage::Downloading(_, d) => {
+            let (.., part) = d.progress();
             (format!("Update {:.0}%", part * 100.0), Some(part))
         }
         Stage::Ready(_) => ("Update ready".to_string(), None),
@@ -852,13 +939,6 @@ pub fn status(app: &mut App, ui: &mut egui::Ui) {
     }
 }
 
-/// The bytes that are there and their part of all.
-fn progress(u: &Update, kind: Kind, d: &Download) -> (u64, f32) {
-    let size = u.release.package(kind).map_or(0, |p| p.size).max(1);
-    let have = d.have.load(Relaxed).min(size);
-    (have, have as f32 / size as f32)
-}
-
 fn contents(
     ui: &mut egui::Ui,
     t: &crate::theme::Theme,
@@ -875,7 +955,7 @@ fn contents(
             status_popup::heading(ui, format!("NotepadEX v{version} is available"));
             match kind {
                 Ok(kind) => {
-                    let size = u.release.package(*kind).map_or(0, |p| p.size);
+                    let size = u.release.package(*kind).map_or(0, Package::download);
                     ui.label(format!(
                         "This is v{CURRENT}. The update has {} MB. It is downloaded in the background and installed after you quit NotepadEX.",
                         megabytes(size)
@@ -891,9 +971,8 @@ fn contents(
             }
             buttons.push(("Not Now", Do::Cancel, true));
         }
-        Stage::Downloading(kind, d) => {
-            let size = u.release.package(*kind).map_or(0, |p| p.size);
-            let (have, part) = progress(u, *kind, d);
+        Stage::Downloading(_, d) => {
+            let (have, size, part) = d.progress();
             status_popup::heading(ui, format!("Downloading NotepadEX v{version}"));
             ui.add(
                 egui::ProgressBar::new(part)
@@ -902,12 +981,16 @@ fn contents(
                     .corner_radius(2)
                     .fill(t.accent),
             );
-            ui.label(format!(
-                "{} of {} MB ({:.0}%)",
-                megabytes(have),
-                megabytes(size),
-                part * 100.0
-            ));
+            ui.label(if d.making.load(Relaxed) {
+                format!("{} MB downloaded. Preparing the update...", megabytes(size))
+            } else {
+                format!(
+                    "{} of {} MB ({:.0}%)",
+                    megabytes(have),
+                    megabytes(size),
+                    part * 100.0
+                )
+            });
             ui.label(dim(
                 "You can go on working. It is installed after you quit NotepadEX.",
             ));
@@ -1004,16 +1087,21 @@ fn act(app: &mut App, ctx: &egui::Context, action: Do) {
 
 /// Starts the download of the package for `kind`.
 fn begin(u: &mut Update, kind: Kind, ctx: &egui::Context) {
-    let Some(package) = u.release.package(kind).cloned() else {
+    let Some(mut package) = u.release.package(kind).cloned() else {
         return;
     };
+    // it could not be installed: the package of the release may do
+    if Stored::read().failed.as_ref() == Some(&u.release.version) {
+        package.small = None;
+    }
     let d = Arc::new(Download::default());
+    d.start(package.download());
     u.stage = Stage::Downloading(kind, d.clone());
     let (ctx, proxy) = (ctx.clone(), super::proxy());
     std::thread::spawn(move || {
         // the bar moves four times a second: typing goes first
         let progress = || ctx.request_repaint_after(Duration::from_millis(250));
-        let r = download(&package, &dir(), &proxy, &d, progress);
+        let r = download(&package, &dir(), &exe(), &proxy, &d, progress);
         *d.done.lock().unwrap() = Some(r);
         ctx.request_repaint();
     });
@@ -1168,8 +1256,8 @@ fn look_now(exe: &Path) -> Result<(), String> {
     }
     let kind = kind_of(&release, exe)?;
     let package = release.package(kind).ok_or("no package")?;
-    let file = download(package, &dir(), &proxy, &Download::default(), || {})?;
-    let ready = ready(&release, kind, file, exe.to_path_buf(), true);
+    let got = download(package, &dir(), exe, &proxy, &Download::default(), || {})?;
+    let ready = ready(&release, kind, got, exe.to_path_buf(), true);
     Stored::edit(|s| {
         s.latest = Some(release.clone());
         s.ready = ready;
