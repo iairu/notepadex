@@ -510,6 +510,9 @@ pub struct App {
     /// Tabs out of sight for long, whose text is packed away.
     #[cfg(not(target_arch = "wasm32"))]
     pub sleep: crate::sleep::Sleep,
+    /// What is freed when the computer runs short of memory.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub low_memory: crate::low_memory::State,
     /// The benchmark of this run (`NOTEPADEX_BENCH`).
     #[cfg(not(target_arch = "wasm32"))]
     pub bench: Option<Box<crate::bench::Bench>>,
@@ -1643,6 +1646,8 @@ impl App {
             pace: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             sleep: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            low_memory: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             bench: crate::bench::start(),
             cloud,
@@ -5812,6 +5817,8 @@ impl App {
         part("connections", || crate::connections::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("helpers", || crate::helpers::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("low_memory", || crate::low_memory::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("ext_permissions", || {
             crate::ext_permissions::frame(self, &ctx)

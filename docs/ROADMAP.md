@@ -84,6 +84,10 @@ Principles:
   wanted (`sleep_tabs_after` in `settings.json`). They sleep earlier when all tabs together
   take more than 256 MB (`tabs_memory_limit`), the one seen longest ago first. Pictures,
   PDFs, drawings and logs are freed too, and are back when their tab is shown.
+- When the computer runs short of memory, tabs sleep sooner and the models of the built-in
+  AI, dictation and text recognition are let go of. When it is almost out of it, all tabs
+  out of sight sleep at once, also those with long unsaved texts
+  (`crates/notepadex/src/low_memory.rs`). Only then is a helper program stopped.
 - Language servers unused for 30 minutes stop, and start again when one of their files is
   looked at (`rest_after` in `lsp.json`). The errors they found stay on screen meanwhile.
 - Preferences > Performance > Undo memory per document: older undo steps are kept

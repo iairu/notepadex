@@ -344,6 +344,27 @@ so a report has no text of your documents. The last 20 are kept, and the last 10
 the version and system filled in, and the folder with the report, which you can attach.
 NotepadEX never sends a report itself.
 
+## When memory runs out
+
+The system stops a program, or refuses it memory, when the computer has none left. NotepadEX looks at
+the free memory every few seconds and frees its own before that, in two steps:
+
+- **Getting short** (less than an eighth of the memory is free, 2 GB at the most): a tab sleeps after a
+  minute out of sight, not after ten. The models of the built-in AI, dictation and text recognition
+  are let go of unless they are in use, and so are pictures and diagrams of previews that are not on
+  screen.
+- **Almost out** (less than a sixteenth, 1 GB at the most): all tabs out of sight sleep at once, also
+  with `"sleep_tabs_after": 0`, and the rules of the grammar checker are let go of. If memory is still
+  short two seconds later, the largest [helper program](LANGUAGE_SERVERS.md) is stopped, if it is
+  large enough to matter.
+
+On computers with little memory the limits are 512 MB and 256 MB, or a quarter of the memory if that is less.
+
+Nothing is lost by it. The text of a sleeping tab is packed in memory, with its undo steps, and is back
+when the tab is shown. A tab with unsaved changes keeps its text as it is, unless the computer is almost
+out of memory and the text is 1 MB or more: then it is packed as well. It still counts as unsaved, and
+the session on the disk has it as before.
+
 ## When the window hangs
 
 If NotepadEX is busy for more than a second and doesn't answer, it writes a freeze report into
