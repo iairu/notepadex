@@ -139,7 +139,7 @@ The voices go the same way as the edits: through the computer of the person who 
 
 Everybody in a session or a [channel](#channels) can show the others a screen, those who may only watch included. Press **Share Screen…** in the Collaborate or the Channels window, or choose it under **File > Collaborate**, pick the screen and press **Share Screen**. The others see "shows a screen" below the name and press **Watch**; nobody has to look. The screen opens in a window, as **Fit to Window** or in **Actual Size**.
 
-- Whoever watches sees everything on that screen: messages that pop up, other windows, passwords you show. The status bar says that your screen is shown, and the window whether somebody looks at it.
+- Whoever watches sees everything on that screen: messages that pop up, and other windows. NotepadEX hides the passwords and keys it finds in its own windows meanwhile, as **View > Hide Passwords and Keys** does, but it can miss one. The status bar says that your screen is shown, and the window whether somebody looks at it.
 - **Stop Sharing Screen** ends it, and so does leaving the session or the channel.
 - Up to four screens can be shown at once. Each person watches one at a time.
 - In the web app the browser asks what to show, and also offers a single window or tab. The desktop app shows whole screens.

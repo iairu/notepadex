@@ -45,6 +45,7 @@ mod collab;
 mod command_line_tools;
 mod commands;
 mod compare;
+mod conceal;
 mod config;
 mod context_menu;
 mod convert_ui;

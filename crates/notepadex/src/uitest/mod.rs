@@ -14,6 +14,7 @@
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
 //! - `closing` closes the window with something to store, to save or to ask.
+//! - `conceal` compares windows that differ only in a hidden password.
 //! - `csv_table` edits a CSV file as a spreadsheet.
 //! - `database` changes the rows of a table in the Database panel.
 //! - `dead_drive` uses the menus while the drive of the files does not answer.
@@ -113,6 +114,7 @@ mod closing;
 mod collab;
 mod compare;
 mod completion;
+mod conceal;
 #[cfg(target_os = "linux")]
 mod connections;
 mod copilot;
