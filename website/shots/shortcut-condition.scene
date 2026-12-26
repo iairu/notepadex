@@ -17,7 +17,11 @@ click "language == Python"
 sleep 0.3
 click "CTRL"
 click "ALT"
-click "ComboBox:" 1
+click "ComboBox:SHIFT"
 sleep 0.2
-dump
+hover 494,330
+wheel -900
+sleep 0.4
+click "U"
+sleep 0.3
 shot shortcut-condition
