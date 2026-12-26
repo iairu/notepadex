@@ -104,6 +104,12 @@ pub fn choose(ui: &mut Ui, rng: &mut Rng) -> Vec<Message> {
             ..message(MESSAGES[rng.below(MESSAGES.len())].0)
         })
         .collect();
+    for m in &mut all {
+        // (the line would get that many spaces: gigabytes)
+        if m.name == "SCI_SETLINEINDENTATION" {
+            m.l = m.l.min(1000);
+        }
+    }
     if rng.below(2) == 0 {
         all.insert(0, message("SCI_BEGINUNDOACTION"));
         all.push(message("SCI_ENDUNDOACTION"));

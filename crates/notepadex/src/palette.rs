@@ -1470,7 +1470,7 @@ mod tests {
         p.files = Some(
             ["domain.rs", "main.rs", "src/main.rs", "z/main.rs"]
                 .iter()
-                .map(|r| FileEntry::new(PathBuf::from("/p").join(r), r.to_string()))
+                .map(|r| FileEntry::new(PathBuf::from(format!("/p/{r}")), r.to_string()))
                 .collect(),
         );
         p.recent_files = vec![PathBuf::from("/p/z/main.rs")];

@@ -58,6 +58,13 @@ fn on_server(dir: &Path) -> Vec<u64> {
     text.lines().filter_map(|l| l.parse().ok()).collect()
 }
 
+/// The path that a document opened from `path` has. The folder for temporary
+/// files may have a short name on Windows (`RUNNER~1`), a document never.
+fn as_opened(path: &Path) -> PathBuf {
+    let real = nex_core::fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
+    nex_core::wsl::normalize(&real)
+}
+
 /// The seconds between two frames, as the program sees them.
 const STEP: f32 = 0.1;
 
@@ -175,7 +182,7 @@ impl Robot {
             Step::Rest => self.rest(),
             Step::Close => self.close(),
             Step::Outside(name, text) | Step::TaskWrites(name, text) => {
-                let path = work_dir().join(name).display().to_string();
+                let path = as_opened(&work_dir()).join(name).display().to_string();
                 journal(|j| j.outside(path, text.as_bytes()));
                 perform(&mut self.ui, step);
             }
