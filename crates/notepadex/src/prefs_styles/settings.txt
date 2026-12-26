@@ -21,6 +21,7 @@ backup.snapshot|General/Workspace Restoration|Restore Unsaved Buffers|Text Edito
 backup.snapshot_seconds|General/Workspace Restoration|Snapshot Interval (seconds)|Text Editor/Files|files.hotExitInterval|How many seconds pass between two snapshots of what is not saved.
 backup.keep_missing_files|General/Workspace Restoration|Keep Missing Files|Window/New Window|window.restoreMissingFiles|Whether files that can't be found keep their tabs when the session is restored.
 backup.keep_closed_unsaved|General/Workspace Restoration|Keep Closed Unsaved Files|Text Editor/Files|files.keepClosedUnsaved|Whether the text of an unsaved file is kept for 7 days, encrypted, when its tab is closed without saving.
+backup.keep_undo_history|General/Workspace Restoration|Restore Undo History|Text Editor/Files|files.restoreUndoStack|Whether undo goes on after a restart in the documents that were open. What it needs is kept encrypted.
 new_document.open_at_startup|General/Workspace Restoration|New Document On Startup|Workbench/Editor Management|workbench.startupEditor|Whether to open a new document beside the restored ones on startup.
 instances.restore_clipboard_history|General/Workspace Restoration|Restore Clipboard History|Workbench/Appearance|workbench.panels.restoreClipboardHistory|Whether the Clipboard History panel opens again on startup.
 instances.restore_document_list|General/Workspace Restoration|Restore Document List|Workbench/Appearance|workbench.panels.restoreDocumentList|Whether the Document List opens again on startup.
@@ -73,6 +74,11 @@ fonts.split_ligature_at_caret|Appearance/Buffer Font|Split Ligature At Cursor|Te
 >Fonts|Appearance/Buffer Font|Font Preview|Text Editor/Font|editor.fontPreview|The page with a preview of the editor's font and all that belongs to it.
 general.dialog_font|Appearance/UI Font|Font Family|Workbench/Appearance|workbench.fontFamily|The font of the menus and dialogs. Empty for the built-in one.
 general.dialog_font_size|Appearance/UI Font|Font Size|Workbench/Appearance|workbench.fontSize|The size of the text in the menus and dialogs, in points.
+background_image.path|Appearance/Background Image|Image|Text Editor/Background Image|editor.backgroundImage.path|The picture behind the text of the editor, such as a PNG with a transparent background. Empty for none.
+background_image.opacity|Appearance/Background Image|Opacity|Text Editor/Background Image|editor.backgroundImage.opacity|How much of the picture shows, in percent.
+background_image.position|Appearance/Background Image|Position|Text Editor/Background Image|editor.backgroundImage.position|The corner of the text area the picture is in.
+background_image.size|Appearance/Background Image|Size|Text Editor/Background Image|editor.backgroundImage.size|The size of the picture, in percent of its own. It is never larger than the text area.
+>Background Image|Appearance/Background Image|Choose A Picture|Text Editor/Background Image|editor.backgroundImage.choose|The page with a button that looks for the picture's file.
 editing.smooth_font|Appearance/Text Rendering|Smooth Font|Workbench/Appearance|workbench.fontAliasing|Whether the edges of letters are smoothed.
 fonts.sharp_text|Appearance/Text Rendering|Sharp Text|Text Editor/Font|editor.fontHinting|Whether letters are fitted to the pixels of the screen, which is sharper at small sizes.
 fonts.color_emoji|Appearance/Text Rendering|Color Emoji|Text Editor/Font|editor.colorEmoji|Whether emoji are drawn in color.

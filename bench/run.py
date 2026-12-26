@@ -416,9 +416,15 @@ def too_slow(case: str, values: dict[str, float]) -> list[str]:
 
 
 def run_once(
-    exe: Path, case: str, files: list[str] | tuple[Path, Path | None], folder: Path
+    exe: Path,
+    case: str,
+    files: list[str] | tuple[Path, Path | None],
+    folder: Path,
+    json_settings: Path | None = None,
 ) -> dict[str, float]:
     settings = Path(tempfile.mkdtemp(dir=folder))
+    if json_settings:
+        shutil.copyfile(json_settings, settings / "settings.json")
     if case in CONFIG:
         (settings / "config.xml").write_text(CONFIG[case])
     out = settings / "result.json"
@@ -472,6 +478,7 @@ def main() -> None:
     parser.add_argument("--case", action="append", help="only this case (may be repeated)")
     parser.add_argument("--save", type=Path, help="write the numbers to this file")
     parser.add_argument("--compare", type=Path, help="show the numbers of this file beside them")
+    parser.add_argument("--settings", type=Path, help="a settings.json to run every case with")
     parser.add_argument(
         "--check", action="store_true", help="one run of each case; fail if one is too slow"
     )
@@ -493,14 +500,14 @@ def main() -> None:
             print(f"{case}...", file=sys.stderr)
             if args.check:
                 for _ in range(1 + RETRIES):
-                    result[case] = run_once(exe, case, files, folder)
+                    result[case] = run_once(exe, case, files, folder, args.settings)
                     found = too_slow(case, result[case])
                     if not found:
                         break
                     print(*(f"  {line}" for line in found), sep="\n", file=sys.stderr)
                 slow += [f"{case}: {line}" for line in found]
                 continue
-            runs = [run_once(exe, case, files, folder) for _ in range(args.runs)]
+            runs = [run_once(exe, case, files, folder, args.settings) for _ in range(args.runs)]
             result[case] = {
                 name: statistics.median(r[name] for r in runs if name in r) for name in runs[0]
             }

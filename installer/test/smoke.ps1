@@ -241,6 +241,17 @@ $open = (Get-ItemProperty 'HKLM:\Software\Classes\NotepadEX.md\shell\open\comman
 Assert ($open -eq "`"$dir\notepadex.exe`" `"%1`"") "the .md file type opens NotepadEX ($open)"
 $open = (Get-ItemProperty 'HKLM:\Software\Classes\NotepadEX.txt\shell\open\command').'(default)'
 Assert ($open -eq "`"$dir\notepadex.exe`" `"%1`"") "the .txt file type opens NotepadEX ($open)"
+foreach ($type in @(@('md', 104), @('rust', 106), @('pdf', 105))) {
+  $icon = (Get-ItemProperty "HKLM:\Software\Classes\NotepadEX.$($type[0])\DefaultIcon").'(default)'
+  Assert ($icon -eq "$dir\notepadex.exe,-$($type[1])") "the $($type[0]) file type has its icon ($icon)"
+}
+Add-Type -Namespace Nex -Name Icons -MemberDefinition '[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern uint ExtractIconExW(string file, int index, System.IntPtr[] large, System.IntPtr[] small, uint count);'
+foreach ($id in 1, 100, 101, 106, 179) {
+  $large = New-Object System.IntPtr[] 1
+  $null = [Nex.Icons]::ExtractIconExW("$dir\notepadex.exe", -$id, $large, $null, 1)
+  Assert ($large[0] -ne [System.IntPtr]::Zero) "notepadex.exe has icon $id"
+}
+Assert ((Get-ItemProperty 'HKLM:\Software\NotepadEX\Capabilities\FileAssociations').'.rs' -eq 'NotepadEX.rust') 'Default apps offers NotepadEX for .rs'
 Assert ($null -ne (Get-ItemProperty 'HKLM:\Software\RegisteredApplications').NotepadEX) 'NotepadEX is listed for Default apps'
 
 Write-Host '== the context menu =='
@@ -338,6 +349,7 @@ Assert (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\
 Test-Commands $false 'removed'
 Assert ((Get-RawUserPath) -eq $userPath) "the user's PATH is as it was before"
 Assert (-not (Test-Path 'HKLM:\Software\Classes\NotepadEX.md')) 'the .md file type is gone'
+Assert (-not (Test-Path 'HKLM:\Software\Classes\NotepadEX.rust')) 'the .rs file type is gone'
 Assert (-not (Test-Path 'HKLM:\Software\NotepadEX')) 'the Default apps registration is gone'
 Assert ((Get-Installed).Count -eq 0) 'no entry in Installed apps'
 Assert (-not (Test-Path -LiteralPath $classicMenu)) 'the classic context menu entry is gone'

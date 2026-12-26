@@ -349,7 +349,7 @@ fn saved_while_the_buffer_is_replaced() {
 
 /// What a new run makes of the document: opened from its text again, with
 /// its undo steps. `files`: what is stored already.
-fn restarted(d: &Document, files: &mut HashMap<PartKey, Vec<u8>>) -> Document {
+fn restarted(d: &mut Document, files: &mut HashMap<PartKey, Vec<u8>>) -> Document {
     let mut new = Document::from_text(&d.text());
     new.settled.test_limits = d.settled.test_limits;
     if d.is_dirty() {
@@ -418,7 +418,7 @@ fn the_steps_are_there_after_a_restart() {
                 }
             }
             let state = (d.text(), d.revision(), d.is_dirty());
-            let mut new = restarted(&d, &mut files);
+            let mut new = restarted(&mut d, &mut files);
             // storing changes nothing
             assert_eq!(state, (d.text(), d.revision(), d.is_dirty()));
             // (there is nothing to put a caret of a document back to that
@@ -429,11 +429,11 @@ fn the_steps_are_there_after_a_restart() {
                 d = new;
                 files.clear();
             } else {
-                let mut twice = restarted(&new, &mut HashMap::new());
+                let mut twice = restarted(&mut new, &mut HashMap::new());
                 same_history(&mut new, &mut twice);
             }
         }
-        let mut new = restarted(&d, &mut files);
+        let mut new = restarted(&mut d, &mut files);
         (new.sel, new.extra) = (d.sel, d.extra.clone());
         same_history(&mut d, &mut new);
     }
@@ -493,21 +493,21 @@ fn only_what_is_new_is_stored_again() {
     for i in 0..4000 {
         d.insert(&format!("line {i} {}\n", "x".repeat(200)));
     }
-    let keys = |d: &Document| -> Vec<PartKey> {
+    let keys = |d: &mut Document| -> Vec<PartKey> {
         let parts = d.history_parts(&|_| true).unwrap();
         parts.into_iter().map(|p| p.key).collect()
     };
-    let before = keys(&d);
+    let before = keys(&mut d);
     assert!(before.len() > 3);
     d.insert("one more");
-    let after = keys(&d);
+    let after = keys(&mut d);
     // the head, and the batch that was not full
     let new = after.iter().filter(|k| !before.contains(k)).count();
     assert!((1..=2).contains(&new), "{new}");
     // the same without a change
-    assert_eq!(after, keys(&d));
+    assert_eq!(after, keys(&mut d));
     d.mark_clean();
-    assert_ne!(after, keys(&d));
+    assert_ne!(after, keys(&mut d));
 }
 
 #[test]
@@ -520,7 +520,7 @@ fn no_more_than_the_newest_steps_are_stored() {
         d.select_all();
         d.insert("b");
     }
-    let mut new = restarted(&d, &mut HashMap::new());
+    let mut new = restarted(&mut d, &mut HashMap::new());
     let mut undone = 0;
     while new.undo() {
         assert!(d.undo());
@@ -537,12 +537,12 @@ fn a_sleeping_document_is_not_woken_to_store_its_steps() {
     d.mark_clean();
     let bed = d.packer().unwrap().pack();
     assert!(d.sleep(bed).is_some());
-    let mut new = restarted_asleep(&d);
+    let mut new = restarted_asleep(&mut d);
     assert!(d.is_asleep());
     assert!(new.undo() && new.text() == "one" && new.is_dirty());
 }
 
-fn restarted_asleep(d: &Document) -> Document {
+fn restarted_asleep(d: &mut Document) -> Document {
     let parts = d.history_parts(&|_| false).unwrap();
     let parts: Vec<_> = parts.into_iter().filter_map(|p| p.into_bytes()).collect();
     assert!(d.is_asleep());

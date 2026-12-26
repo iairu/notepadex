@@ -1,0 +1,809 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Made by docs/brand/tools/file_type_icons.js from docs/brand/file-icons/types.tsv. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Fragment>
+    <ComponentGroup Id="MoreFileTypes" Directory="INSTALLFOLDER">
+      <Component Id="MoreFileTypes">
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX" Name="FileTypes" Value="1" Type="string" KeyPath="yes" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.excalidraw">
+          <RegistryValue Value="Excalidraw Drawing" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Excalidraw Drawing" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-101" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.excalidraw\OpenWithProgids" Name="NotepadEX.excalidraw" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".excalidraw" Value="NotepadEX.excalidraw" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.drawio">
+          <RegistryValue Value="draw.io Diagram" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="draw.io Diagram" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-102" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.drawio\OpenWithProgids" Name="NotepadEX.drawio" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".drawio" Value="NotepadEX.drawio" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.dio\OpenWithProgids" Name="NotepadEX.drawio" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".dio" Value="NotepadEX.drawio" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.umlet">
+          <RegistryValue Value="UMLet Diagram" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="UMLet Diagram" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-103" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.uxf\OpenWithProgids" Name="NotepadEX.umlet" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".uxf" Value="NotepadEX.umlet" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.markdown">
+          <RegistryValue Value="Markdown Document" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Markdown Document" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-104" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.markdown\OpenWithProgids" Name="NotepadEX.markdown" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".markdown" Value="NotepadEX.markdown" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.mdown\OpenWithProgids" Name="NotepadEX.markdown" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".mdown" Value="NotepadEX.markdown" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.mkd\OpenWithProgids" Name="NotepadEX.markdown" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".mkd" Value="NotepadEX.markdown" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.pdf">
+          <RegistryValue Value="PDF Document" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="PDF Document" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-105" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.pdf\OpenWithProgids" Name="NotepadEX.pdf" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".pdf" Value="NotepadEX.pdf" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.rust">
+          <RegistryValue Value="Rust Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Rust Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-106" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.rs\OpenWithProgids" Name="NotepadEX.rust" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".rs" Value="NotepadEX.rust" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.mermaid">
+          <RegistryValue Value="Mermaid Diagram" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Mermaid Diagram" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-107" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.mmd\OpenWithProgids" Name="NotepadEX.mermaid" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".mmd" Value="NotepadEX.mermaid" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.mermaid\OpenWithProgids" Name="NotepadEX.mermaid" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".mermaid" Value="NotepadEX.mermaid" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.csv">
+          <RegistryValue Value="Table" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Table" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-108" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.csv\OpenWithProgids" Name="NotepadEX.csv" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".csv" Value="NotepadEX.csv" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.tsv\OpenWithProgids" Name="NotepadEX.csv" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".tsv" Value="NotepadEX.csv" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.excel">
+          <RegistryValue Value="Excel Workbook" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Excel Workbook" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-109" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.xlsx\OpenWithProgids" Name="NotepadEX.excel" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".xlsx" Value="NotepadEX.excel" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.xlsm\OpenWithProgids" Name="NotepadEX.excel" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".xlsm" Value="NotepadEX.excel" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.jupyter">
+          <RegistryValue Value="Jupyter Notebook" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Jupyter Notebook" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-110" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.ipynb\OpenWithProgids" Name="NotepadEX.jupyter" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".ipynb" Value="NotepadEX.jupyter" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.tex">
+          <RegistryValue Value="TeX Document" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="TeX Document" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-111" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.tex\OpenWithProgids" Name="NotepadEX.tex" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".tex" Value="NotepadEX.tex" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.sty\OpenWithProgids" Name="NotepadEX.tex" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".sty" Value="NotepadEX.tex" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.cls\OpenWithProgids" Name="NotepadEX.tex" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".cls" Value="NotepadEX.tex" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.bib\OpenWithProgids" Name="NotepadEX.tex" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".bib" Value="NotepadEX.tex" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.log">
+          <RegistryValue Value="Log File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Log File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-112" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.log\OpenWithProgids" Name="NotepadEX.log" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".log" Value="NotepadEX.log" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.html">
+          <RegistryValue Value="HTML Document" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="HTML Document" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-113" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.html\OpenWithProgids" Name="NotepadEX.html" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".html" Value="NotepadEX.html" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.htm\OpenWithProgids" Name="NotepadEX.html" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".htm" Value="NotepadEX.html" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.xhtml\OpenWithProgids" Name="NotepadEX.html" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".xhtml" Value="NotepadEX.html" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.shtml\OpenWithProgids" Name="NotepadEX.html" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".shtml" Value="NotepadEX.html" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.css">
+          <RegistryValue Value="Style Sheet" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Style Sheet" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-114" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.css\OpenWithProgids" Name="NotepadEX.css" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".css" Value="NotepadEX.css" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.sass">
+          <RegistryValue Value="Sass Style Sheet" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Sass Style Sheet" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-115" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.scss\OpenWithProgids" Name="NotepadEX.sass" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".scss" Value="NotepadEX.sass" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.sass\OpenWithProgids" Name="NotepadEX.sass" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".sass" Value="NotepadEX.sass" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.less">
+          <RegistryValue Value="Less Style Sheet" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Less Style Sheet" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-116" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.less\OpenWithProgids" Name="NotepadEX.less" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".less" Value="NotepadEX.less" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.javascript">
+          <RegistryValue Value="JavaScript File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="JavaScript File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-117" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.js\OpenWithProgids" Name="NotepadEX.javascript" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".js" Value="NotepadEX.javascript" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.mjs\OpenWithProgids" Name="NotepadEX.javascript" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".mjs" Value="NotepadEX.javascript" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.cjs\OpenWithProgids" Name="NotepadEX.javascript" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".cjs" Value="NotepadEX.javascript" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.typescript">
+          <RegistryValue Value="TypeScript File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="TypeScript File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-118" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.ts\OpenWithProgids" Name="NotepadEX.typescript" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".ts" Value="NotepadEX.typescript" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.mts\OpenWithProgids" Name="NotepadEX.typescript" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".mts" Value="NotepadEX.typescript" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.cts\OpenWithProgids" Name="NotepadEX.typescript" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".cts" Value="NotepadEX.typescript" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.react">
+          <RegistryValue Value="React Component" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="React Component" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-119" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.jsx\OpenWithProgids" Name="NotepadEX.react" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".jsx" Value="NotepadEX.react" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.tsx\OpenWithProgids" Name="NotepadEX.react" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".tsx" Value="NotepadEX.react" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.vue">
+          <RegistryValue Value="Vue Component" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Vue Component" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-120" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.vue\OpenWithProgids" Name="NotepadEX.vue" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".vue" Value="NotepadEX.vue" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.svelte">
+          <RegistryValue Value="Svelte Component" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Svelte Component" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-121" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.svelte\OpenWithProgids" Name="NotepadEX.svelte" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".svelte" Value="NotepadEX.svelte" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.json">
+          <RegistryValue Value="JSON File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="JSON File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-122" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.json\OpenWithProgids" Name="NotepadEX.json" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".json" Value="NotepadEX.json" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.jsonc\OpenWithProgids" Name="NotepadEX.json" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".jsonc" Value="NotepadEX.json" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.json5\OpenWithProgids" Name="NotepadEX.json" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".json5" Value="NotepadEX.json" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.jsonl\OpenWithProgids" Name="NotepadEX.json" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".jsonl" Value="NotepadEX.json" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.xml">
+          <RegistryValue Value="XML Document" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="XML Document" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-123" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.xml\OpenWithProgids" Name="NotepadEX.xml" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".xml" Value="NotepadEX.xml" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.xsd\OpenWithProgids" Name="NotepadEX.xml" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".xsd" Value="NotepadEX.xml" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.xsl\OpenWithProgids" Name="NotepadEX.xml" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".xsl" Value="NotepadEX.xml" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.xslt\OpenWithProgids" Name="NotepadEX.xml" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".xslt" Value="NotepadEX.xml" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.xaml\OpenWithProgids" Name="NotepadEX.xml" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".xaml" Value="NotepadEX.xml" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.yaml">
+          <RegistryValue Value="YAML File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="YAML File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-124" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.yaml\OpenWithProgids" Name="NotepadEX.yaml" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".yaml" Value="NotepadEX.yaml" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.yml\OpenWithProgids" Name="NotepadEX.yaml" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".yml" Value="NotepadEX.yaml" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.toml">
+          <RegistryValue Value="TOML File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="TOML File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-125" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.toml\OpenWithProgids" Name="NotepadEX.toml" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".toml" Value="NotepadEX.toml" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.c">
+          <RegistryValue Value="C Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="C Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-126" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.c\OpenWithProgids" Name="NotepadEX.c" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".c" Value="NotepadEX.c" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.cpp">
+          <RegistryValue Value="C++ Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="C++ Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-127" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.cpp\OpenWithProgids" Name="NotepadEX.cpp" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".cpp" Value="NotepadEX.cpp" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.cc\OpenWithProgids" Name="NotepadEX.cpp" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".cc" Value="NotepadEX.cpp" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.cxx\OpenWithProgids" Name="NotepadEX.cpp" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".cxx" Value="NotepadEX.cpp" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.header">
+          <RegistryValue Value="C/C++ Header File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="C/C++ Header File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-128" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.h\OpenWithProgids" Name="NotepadEX.header" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".h" Value="NotepadEX.header" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.hpp\OpenWithProgids" Name="NotepadEX.header" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".hpp" Value="NotepadEX.header" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.hh\OpenWithProgids" Name="NotepadEX.header" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".hh" Value="NotepadEX.header" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.hxx\OpenWithProgids" Name="NotepadEX.header" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".hxx" Value="NotepadEX.header" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.csharp">
+          <RegistryValue Value="C# Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="C# Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-129" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.cs\OpenWithProgids" Name="NotepadEX.csharp" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".cs" Value="NotepadEX.csharp" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.java">
+          <RegistryValue Value="Java Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Java Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-130" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.java\OpenWithProgids" Name="NotepadEX.java" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".java" Value="NotepadEX.java" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.kotlin">
+          <RegistryValue Value="Kotlin Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Kotlin Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-131" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.kt\OpenWithProgids" Name="NotepadEX.kotlin" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".kt" Value="NotepadEX.kotlin" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.kts\OpenWithProgids" Name="NotepadEX.kotlin" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".kts" Value="NotepadEX.kotlin" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.scala">
+          <RegistryValue Value="Scala Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Scala Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-132" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.scala\OpenWithProgids" Name="NotepadEX.scala" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".scala" Value="NotepadEX.scala" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.sc\OpenWithProgids" Name="NotepadEX.scala" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".sc" Value="NotepadEX.scala" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.go">
+          <RegistryValue Value="Go Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Go Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-133" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.go\OpenWithProgids" Name="NotepadEX.go" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".go" Value="NotepadEX.go" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.python">
+          <RegistryValue Value="Python File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Python File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-134" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.py\OpenWithProgids" Name="NotepadEX.python" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".py" Value="NotepadEX.python" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.pyw\OpenWithProgids" Name="NotepadEX.python" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".pyw" Value="NotepadEX.python" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.pyi\OpenWithProgids" Name="NotepadEX.python" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".pyi" Value="NotepadEX.python" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.ruby">
+          <RegistryValue Value="Ruby File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Ruby File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-135" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.rb\OpenWithProgids" Name="NotepadEX.ruby" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".rb" Value="NotepadEX.ruby" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.php">
+          <RegistryValue Value="PHP File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="PHP File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-136" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.php\OpenWithProgids" Name="NotepadEX.php" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".php" Value="NotepadEX.php" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.phtml\OpenWithProgids" Name="NotepadEX.php" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".phtml" Value="NotepadEX.php" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.perl">
+          <RegistryValue Value="Perl File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Perl File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-137" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.pl\OpenWithProgids" Name="NotepadEX.perl" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".pl" Value="NotepadEX.perl" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.pm\OpenWithProgids" Name="NotepadEX.perl" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".pm" Value="NotepadEX.perl" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.lua">
+          <RegistryValue Value="Lua File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Lua File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-138" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.lua\OpenWithProgids" Name="NotepadEX.lua" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".lua" Value="NotepadEX.lua" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.r">
+          <RegistryValue Value="R File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="R File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-139" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.r\OpenWithProgids" Name="NotepadEX.r" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".r" Value="NotepadEX.r" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.rmd\OpenWithProgids" Name="NotepadEX.r" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".rmd" Value="NotepadEX.r" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.julia">
+          <RegistryValue Value="Julia File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Julia File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-140" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.jl\OpenWithProgids" Name="NotepadEX.julia" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".jl" Value="NotepadEX.julia" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.swift">
+          <RegistryValue Value="Swift Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Swift Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-141" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.swift\OpenWithProgids" Name="NotepadEX.swift" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".swift" Value="NotepadEX.swift" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.dart">
+          <RegistryValue Value="Dart Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Dart Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-142" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.dart\OpenWithProgids" Name="NotepadEX.dart" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".dart" Value="NotepadEX.dart" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.haskell">
+          <RegistryValue Value="Haskell Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Haskell Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-143" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.hs\OpenWithProgids" Name="NotepadEX.haskell" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".hs" Value="NotepadEX.haskell" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.lhs\OpenWithProgids" Name="NotepadEX.haskell" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".lhs" Value="NotepadEX.haskell" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.elixir">
+          <RegistryValue Value="Elixir File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Elixir File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-144" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.ex\OpenWithProgids" Name="NotepadEX.elixir" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".ex" Value="NotepadEX.elixir" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.exs\OpenWithProgids" Name="NotepadEX.elixir" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".exs" Value="NotepadEX.elixir" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.erlang">
+          <RegistryValue Value="Erlang File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Erlang File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-145" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.erl\OpenWithProgids" Name="NotepadEX.erlang" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".erl" Value="NotepadEX.erlang" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.hrl\OpenWithProgids" Name="NotepadEX.erlang" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".hrl" Value="NotepadEX.erlang" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.clojure">
+          <RegistryValue Value="Clojure File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Clojure File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-146" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.clj\OpenWithProgids" Name="NotepadEX.clojure" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".clj" Value="NotepadEX.clojure" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.cljs\OpenWithProgids" Name="NotepadEX.clojure" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".cljs" Value="NotepadEX.clojure" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.cljc\OpenWithProgids" Name="NotepadEX.clojure" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".cljc" Value="NotepadEX.clojure" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.edn\OpenWithProgids" Name="NotepadEX.clojure" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".edn" Value="NotepadEX.clojure" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.fsharp">
+          <RegistryValue Value="F# Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="F# Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-147" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.fs\OpenWithProgids" Name="NotepadEX.fsharp" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".fs" Value="NotepadEX.fsharp" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.fsx\OpenWithProgids" Name="NotepadEX.fsharp" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".fsx" Value="NotepadEX.fsharp" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.fsi\OpenWithProgids" Name="NotepadEX.fsharp" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".fsi" Value="NotepadEX.fsharp" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.vb">
+          <RegistryValue Value="Visual Basic File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Visual Basic File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-148" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.vb\OpenWithProgids" Name="NotepadEX.vb" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".vb" Value="NotepadEX.vb" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.vbs\OpenWithProgids" Name="NotepadEX.vb" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".vbs" Value="NotepadEX.vb" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.pascal">
+          <RegistryValue Value="Pascal Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Pascal Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-149" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.pas\OpenWithProgids" Name="NotepadEX.pascal" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".pas" Value="NotepadEX.pascal" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.pp\OpenWithProgids" Name="NotepadEX.pascal" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".pp" Value="NotepadEX.pascal" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.dpr\OpenWithProgids" Name="NotepadEX.pascal" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".dpr" Value="NotepadEX.pascal" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.assembly">
+          <RegistryValue Value="Assembly Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Assembly Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-150" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.asm\OpenWithProgids" Name="NotepadEX.assembly" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".asm" Value="NotepadEX.assembly" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.s\OpenWithProgids" Name="NotepadEX.assembly" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".s" Value="NotepadEX.assembly" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.fortran">
+          <RegistryValue Value="Fortran Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Fortran Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-151" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.f\OpenWithProgids" Name="NotepadEX.fortran" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".f" Value="NotepadEX.fortran" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.for\OpenWithProgids" Name="NotepadEX.fortran" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".for" Value="NotepadEX.fortran" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.f90\OpenWithProgids" Name="NotepadEX.fortran" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".f90" Value="NotepadEX.fortran" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.f95\OpenWithProgids" Name="NotepadEX.fortran" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".f95" Value="NotepadEX.fortran" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.zig">
+          <RegistryValue Value="Zig Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Zig Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-152" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.zig\OpenWithProgids" Name="NotepadEX.zig" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".zig" Value="NotepadEX.zig" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.nim">
+          <RegistryValue Value="Nim Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Nim Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-153" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.nim\OpenWithProgids" Name="NotepadEX.nim" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".nim" Value="NotepadEX.nim" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.objective-c">
+          <RegistryValue Value="Objective-C Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Objective-C Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-154" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.mm\OpenWithProgids" Name="NotepadEX.objective-c" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".mm" Value="NotepadEX.objective-c" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.shell">
+          <RegistryValue Value="Shell Script" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Shell Script" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-155" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.sh\OpenWithProgids" Name="NotepadEX.shell" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".sh" Value="NotepadEX.shell" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.bash\OpenWithProgids" Name="NotepadEX.shell" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".bash" Value="NotepadEX.shell" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.zsh\OpenWithProgids" Name="NotepadEX.shell" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".zsh" Value="NotepadEX.shell" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.fish\OpenWithProgids" Name="NotepadEX.shell" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".fish" Value="NotepadEX.shell" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.powershell">
+          <RegistryValue Value="PowerShell Script" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="PowerShell Script" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-156" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.ps1\OpenWithProgids" Name="NotepadEX.powershell" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".ps1" Value="NotepadEX.powershell" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.psm1\OpenWithProgids" Name="NotepadEX.powershell" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".psm1" Value="NotepadEX.powershell" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.psd1\OpenWithProgids" Name="NotepadEX.powershell" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".psd1" Value="NotepadEX.powershell" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.batch">
+          <RegistryValue Value="Windows Batch File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Windows Batch File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-157" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.bat\OpenWithProgids" Name="NotepadEX.batch" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".bat" Value="NotepadEX.batch" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.cmd\OpenWithProgids" Name="NotepadEX.batch" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".cmd" Value="NotepadEX.batch" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.sql">
+          <RegistryValue Value="SQL File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="SQL File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-158" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.sql\OpenWithProgids" Name="NotepadEX.sql" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".sql" Value="NotepadEX.sql" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.database">
+          <RegistryValue Value="Database" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Database" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-159" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.db\OpenWithProgids" Name="NotepadEX.database" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".db" Value="NotepadEX.database" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.sqlite\OpenWithProgids" Name="NotepadEX.database" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".sqlite" Value="NotepadEX.database" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.sqlite3\OpenWithProgids" Name="NotepadEX.database" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".sqlite3" Value="NotepadEX.database" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.graphql">
+          <RegistryValue Value="GraphQL File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="GraphQL File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-160" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.graphql\OpenWithProgids" Name="NotepadEX.graphql" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".graphql" Value="NotepadEX.graphql" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.gql\OpenWithProgids" Name="NotepadEX.graphql" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".gql" Value="NotepadEX.graphql" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.proto">
+          <RegistryValue Value="Protocol Buffers File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Protocol Buffers File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-161" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.proto\OpenWithProgids" Name="NotepadEX.proto" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".proto" Value="NotepadEX.proto" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.http">
+          <RegistryValue Value="HTTP Requests" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="HTTP Requests" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-162" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.http\OpenWithProgids" Name="NotepadEX.http" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".http" Value="NotepadEX.http" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.rest\OpenWithProgids" Name="NotepadEX.http" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".rest" Value="NotepadEX.http" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.diff">
+          <RegistryValue Value="Patch File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Patch File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-163" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.diff\OpenWithProgids" Name="NotepadEX.diff" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".diff" Value="NotepadEX.diff" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.patch\OpenWithProgids" Name="NotepadEX.diff" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".patch" Value="NotepadEX.diff" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.settings">
+          <RegistryValue Value="Settings File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Settings File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-164" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.ini\OpenWithProgids" Name="NotepadEX.settings" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".ini" Value="NotepadEX.settings" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.cfg\OpenWithProgids" Name="NotepadEX.settings" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".cfg" Value="NotepadEX.settings" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.conf\OpenWithProgids" Name="NotepadEX.settings" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".conf" Value="NotepadEX.settings" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.config\OpenWithProgids" Name="NotepadEX.settings" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".config" Value="NotepadEX.settings" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.properties\OpenWithProgids" Name="NotepadEX.settings" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".properties" Value="NotepadEX.settings" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.inf\OpenWithProgids" Name="NotepadEX.settings" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".inf" Value="NotepadEX.settings" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.reg\OpenWithProgids" Name="NotepadEX.settings" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".reg" Value="NotepadEX.settings" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.env\OpenWithProgids" Name="NotepadEX.settings" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".env" Value="NotepadEX.settings" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.docker">
+          <RegistryValue Value="Dockerfile" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Dockerfile" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-165" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.dockerfile\OpenWithProgids" Name="NotepadEX.docker" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".dockerfile" Value="NotepadEX.docker" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.makefile">
+          <RegistryValue Value="Makefile" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Makefile" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-166" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.mk\OpenWithProgids" Name="NotepadEX.makefile" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".mk" Value="NotepadEX.makefile" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.mak\OpenWithProgids" Name="NotepadEX.makefile" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".mak" Value="NotepadEX.makefile" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.cmake">
+          <RegistryValue Value="CMake File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="CMake File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-167" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.cmake\OpenWithProgids" Name="NotepadEX.cmake" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".cmake" Value="NotepadEX.cmake" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.gradle">
+          <RegistryValue Value="Gradle File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Gradle File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-168" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.gradle\OpenWithProgids" Name="NotepadEX.gradle" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".gradle" Value="NotepadEX.gradle" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.terraform">
+          <RegistryValue Value="Terraform File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Terraform File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-169" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.tf\OpenWithProgids" Name="NotepadEX.terraform" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".tf" Value="NotepadEX.terraform" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.tfvars\OpenWithProgids" Name="NotepadEX.terraform" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".tfvars" Value="NotepadEX.terraform" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.nix">
+          <RegistryValue Value="Nix File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Nix File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-170" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.nix\OpenWithProgids" Name="NotepadEX.nix" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".nix" Value="NotepadEX.nix" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.svg">
+          <RegistryValue Value="SVG Picture" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="SVG Picture" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-171" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.svg\OpenWithProgids" Name="NotepadEX.svg" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".svg" Value="NotepadEX.svg" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.image">
+          <RegistryValue Value="Picture" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Picture" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-172" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.png\OpenWithProgids" Name="NotepadEX.image" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".png" Value="NotepadEX.image" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.jpg\OpenWithProgids" Name="NotepadEX.image" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".jpg" Value="NotepadEX.image" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.jpeg\OpenWithProgids" Name="NotepadEX.image" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".jpeg" Value="NotepadEX.image" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.gif\OpenWithProgids" Name="NotepadEX.image" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".gif" Value="NotepadEX.image" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.webp\OpenWithProgids" Name="NotepadEX.image" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".webp" Value="NotepadEX.image" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.bmp\OpenWithProgids" Name="NotepadEX.image" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".bmp" Value="NotepadEX.image" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.ico\OpenWithProgids" Name="NotepadEX.image" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".ico" Value="NotepadEX.image" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.tif\OpenWithProgids" Name="NotepadEX.image" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".tif" Value="NotepadEX.image" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.tiff\OpenWithProgids" Name="NotepadEX.image" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".tiff" Value="NotepadEX.image" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.tga\OpenWithProgids" Name="NotepadEX.image" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".tga" Value="NotepadEX.image" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.hex">
+          <RegistryValue Value="Hex File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Hex File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-173" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.hex\OpenWithProgids" Name="NotepadEX.hex" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".hex" Value="NotepadEX.hex" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.autohotkey">
+          <RegistryValue Value="AutoHotkey Script" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="AutoHotkey Script" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-174" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.ahk\OpenWithProgids" Name="NotepadEX.autohotkey" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".ahk" Value="NotepadEX.autohotkey" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.autoit">
+          <RegistryValue Value="AutoIt Script" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="AutoIt Script" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-175" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.au3\OpenWithProgids" Name="NotepadEX.autoit" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".au3" Value="NotepadEX.autoit" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.solidity">
+          <RegistryValue Value="Solidity File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Solidity File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-176" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.sol\OpenWithProgids" Name="NotepadEX.solidity" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".sol" Value="NotepadEX.solidity" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.ocaml">
+          <RegistryValue Value="OCaml Source File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="OCaml Source File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-177" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.ml\OpenWithProgids" Name="NotepadEX.ocaml" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".ml" Value="NotepadEX.ocaml" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\Classes\.mli\OpenWithProgids" Name="NotepadEX.ocaml" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".mli" Value="NotepadEX.ocaml" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.groovy">
+          <RegistryValue Value="Groovy File" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Groovy File" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-178" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.groovy\OpenWithProgids" Name="NotepadEX.groovy" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".groovy" Value="NotepadEX.groovy" Type="string" />
+        <RegistryKey Root="HKLM" Key="Software\Classes\NotepadEX.canvas">
+          <RegistryValue Value="Canvas Board" Type="string" />
+          <RegistryValue Name="FriendlyTypeName" Value="Canvas Board" Type="string" />
+          <RegistryValue Key="DefaultIcon" Value="[#NotepadExExe],-179" Type="string" />
+          <RegistryValue Key="shell\open\command" Value="&quot;[#NotepadExExe]&quot; &quot;%1&quot;" Type="string" />
+        </RegistryKey>
+        <RegistryValue Root="HKLM" Key="Software\Classes\.canvas\OpenWithProgids" Name="NotepadEX.canvas" Value="" Type="string" />
+        <RegistryValue Root="HKLM" Key="Software\NotepadEX\Capabilities\FileAssociations" Name=".canvas" Value="NotepadEX.canvas" Type="string" />
+      </Component>
+    </ComponentGroup>
+  </Fragment>
+</Wix>

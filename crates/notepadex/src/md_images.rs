@@ -110,7 +110,7 @@ fn named_path(uri: &str) -> Option<PathBuf> {
 }
 
 /// Whether `bytes` (or the name `uri`) is an SVG picture.
-fn is_svg(uri: &str, bytes: &[u8]) -> bool {
+pub(crate) fn is_svg(uri: &str, bytes: &[u8]) -> bool {
     let name = uri
         .split(['?', '#'])
         .next()

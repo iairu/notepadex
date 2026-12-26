@@ -40,6 +40,9 @@ struct Making {
     at: TextState,
     of: Of,
     done: Receiver<Highlights>,
+    /// What came, when [`Painted::arrived`] looked before the next
+    /// [`Painted::spans`].
+    came: Option<Highlights>,
 }
 
 /// The highlights of one document.
@@ -48,9 +51,28 @@ pub struct Painted {
     /// The one made last first.
     parts: Vec<Part>,
     making: Option<Making>,
+    /// How often some came from the background.
+    arrived: u64,
 }
 
 impl Painted {
+    /// A number that changes when better highlights than those
+    /// [`spans`](Self::spans) gave last have come.
+    pub fn arrived(&mut self) -> u64 {
+        if let Some(m) = self.making.as_mut().filter(|m| m.came.is_none()) {
+            match m.done.try_recv() {
+                Ok(came) => {
+                    m.came = Some(came);
+                    self.arrived += 1;
+                }
+                Err(TryRecvError::Empty) => {}
+                // it panicked
+                Err(TryRecvError::Disconnected) => self.making = None,
+            }
+        }
+        self.arrived
+    }
+
     /// The highlights to draw in `range` (bytes) of `doc`, whose text
     /// `syntax` has. `keep` tells which style keys are drawn in this `look`.
     pub fn spans(
@@ -92,6 +114,7 @@ impl Painted {
                 at: doc.text_state(),
                 of,
                 done: syntax.highlights_behind(range, keep()),
+                came: None,
             });
         }
         let part = &self.parts[index];
@@ -119,20 +142,13 @@ impl Painted {
         doc: &Document,
         keep: &dyn Fn() -> Vec<bool>,
     ) {
-        let Some(m) = &self.making else { return };
-        let mut made = match m.done.try_recv() {
-            Ok(made) => made,
-            Err(TryRecvError::Empty) => return,
-            Err(TryRecvError::Disconnected) => {
-                self.making = None;
-                return;
-            }
+        self.arrived();
+        let Some(mut m) = self.making.take_if(|m| m.came.is_some()) else {
+            return;
         };
-        let m = self.making.take().expect("just seen");
+        let mut made = m.came.take().expect("just seen");
         let current = doc.is_state(&m.at);
-        if current {
-            syntax.took(&mut made);
-        }
+        syntax.took(&mut made, current);
         let spans = match (made.partial, current) {
             // a language injected for the first time is loaded here
             (true, true) => now(syntax, registry, m.range.clone(), keep),

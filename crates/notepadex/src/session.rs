@@ -1416,7 +1416,7 @@ fn store_open(app: &mut App) -> Option<bool> {
 
 /// The session as it is now, with the documents that wait for an answer.
 #[cfg(not(target_arch = "wasm32"))]
-fn unwritten(app: &App) -> crate::platform::Unwritten {
+fn unwritten(app: &mut App) -> crate::platform::Unwritten {
     #[cfg(test)]
     crate::uitest::stores(app);
     let mut frozen = Vec::new();
@@ -1452,7 +1452,9 @@ fn unwritten(app: &App) -> crate::platform::Unwritten {
         let host = &app.session.desktop;
         let encryption = tab.doc.encryption().cloned();
         let password = encryption.as_ref().map_or(0, |e| e.id());
-        if let Some(parts) = (tab.doc).history_parts(&|part| host.holds_history(part, password)) {
+        if let Some(parts) =
+            (app.tabs[i].doc).history_parts(&|part| host.holds_history(part, password))
+        {
             histories.push(crate::platform::UnwrittenHistory {
                 tab: t,
                 parts,

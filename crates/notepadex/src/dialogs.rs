@@ -58,6 +58,8 @@ pub const PREFERENCE_PAGES: &[(&str, &str)] = &[
     (crate::keymap::PAGE, "IDD_PREFERENCE_SUB_KEYMAP"),
     // NotepadEX's own page (not in Notepad++): see font_prefs.rs
     (crate::font_prefs::PAGE, "IDD_PREFERENCE_SUB_FONTS"),
+    // NotepadEX's own page (not in Notepad++): see backdrop.rs
+    (crate::backdrop::PAGE, "IDD_PREFERENCE_SUB_BACKDROP"),
     ("MISC.", "IDD_PREFERENCE_SUB_MISC"),
 ];
 

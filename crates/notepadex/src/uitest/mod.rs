@@ -91,6 +91,7 @@ mod agent;
 mod autosave;
 mod autoscroll;
 mod away;
+mod backdrop;
 mod backup;
 mod build_errors;
 mod cases;
