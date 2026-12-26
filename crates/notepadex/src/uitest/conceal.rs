@@ -29,11 +29,11 @@ fn run(ui: &mut Ui, id: i32) {
 }
 
 fn select(ui: &mut Ui, from: usize, to: usize) {
-    let sel = nex_core::document::Selection {
+    let sel = nex_core::Selection {
         anchor: from,
         caret: to,
     };
-    ui.app().doc_mut().sel = sel;
+    ui.app().doc().sel = sel;
     ui.settle();
 }
 
@@ -41,21 +41,37 @@ fn select(ui: &mut Ui, from: usize, to: usize) {
 fn nothing_of_a_password_is_on_the_screen() {
     super::isolated("conceal::nothing_of_a_password_is_on_the_screen", || {
         // (as wide, so that only the letters could tell them apart)
-        let secrets = [("hunter2x", "MIIEvQIBADANBgkq"), ("zebras9q", "Tq9Xb2LmW7RsKdPf")];
+        let secrets = [
+            ("hunter2x", "MIIEvQIBADANBgkq"),
+            ("zebras9q", "Tq9Xb2LmW7RsKdPf"),
+        ];
+        let problems = std::cell::RefCell::new(super::Problems::default());
         let step_in = |file: &str, what: &str, hidden: bool, act: &dyn Fn(&mut Ui)| {
             let [a, b] = secrets.map(|(password, key)| {
                 // the same path for both: it is in the title
                 let mut ui = open(file, password, key);
-                if hidden {
+                // (it is stored: the window before had it too)
+                if ui.app().hide_secrets != hidden {
                     run(&mut ui, CMD_HIDE);
                 }
+                ui.app().spell.auto = false;
                 act(&mut ui);
+                // what is worked out behind the window arrives
+                for _ in 0..20 {
+                    ui.frame();
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                }
                 ui.shot(&format!("conceal-{what}-{password}"));
                 (ui.picture(), ui.text())
             });
             assert_ne!(a.1, b.1);
-            let n = a.0.px.iter().zip(&b.0.px).filter(|(a, b)| a != b).count();
-            assert_eq!(n == 0, hidden, "{what}: {n} pixels differ");
+            // (a letter's edge is a shade off when it is elsewhere in the
+            // texture of the letters)
+            let off = |(a, b): &(&[u8; 4], &[u8; 4])| (0..4).any(|i| a[i].abs_diff(b[i]) > 3);
+            let n = a.0.px.iter().zip(&b.0.px).filter(off).count();
+            problems
+                .borrow_mut()
+                .check((n == 0) == hidden, || format!("{what}: {n} pixels differ"));
         };
         let step = |what: &str, hidden: bool, act: &dyn Fn(&mut Ui)| {
             step_in("settings.env", what, hidden, act)
@@ -88,6 +104,7 @@ fn nothing_of_a_password_is_on_the_screen() {
         step_in("notes.md", "markdown", true, &|ui| {
             run(ui, crate::live_markdown::CMD_LIVE_MARKDOWN)
         });
+        problems.into_inner().finish();
     });
 }
 

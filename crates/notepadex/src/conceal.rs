@@ -71,7 +71,7 @@ struct State {
     /// Secrets of the documents, the ones seen last at the end.
     known: Vec<String>,
     /// [`State::known`] as one expression, made when it is needed.
-    finder: Option<Option<regex::Regex>>,
+    finder: Option<Option<fancy_regex::Regex>>,
     /// The line whose secrets are shown: its document and number.
     shown: Option<(u64, usize)>,
     /// And the secrets on it.
@@ -115,7 +115,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     }
     let shared = shares_screen(app);
     let doc = app.doc();
-    let here = (doc.id(), doc.line_of(doc.sel.caret));
+    let here = (doc.lineage(), doc.line_of(doc.sel.caret));
     let before = STATE.with_borrow_mut(|s| s.shown.take());
     if shared {
         crate::a11y::announce(ctx, "Passwords stay hidden while your screen is shared");
@@ -140,7 +140,7 @@ pub fn frame(app: &mut App) {
     MARK_COPIES.store(mark, Ordering::Relaxed);
 
     let doc = app.doc();
-    let here = (doc.id(), doc.line_of(doc.sel.caret));
+    let here = (doc.lineage(), doc.line_of(doc.sel.caret));
     let selected = if mark { selected(doc) } else { Vec::new() };
     let shown = STATE.with_borrow_mut(|s| {
         s.selected = selected;
@@ -181,7 +181,7 @@ pub fn in_doc(doc: &Document, part: Range<usize>) -> Vec<Range<usize>> {
     }
     let shown = STATE.with_borrow(|s| s.shown);
     if let Some((id, line)) = shown {
-        if id == doc.id() {
+        if id == doc.lineage() {
             found.retain(|r| doc.line_of(r.start) != line);
         }
     }
@@ -204,7 +204,7 @@ fn found_in(doc: &Document, part: Range<usize>) -> Vec<Range<usize>> {
 }
 
 fn piece(doc: &Document, nth: usize) -> Rc<[Range<usize>]> {
-    let (id, revision) = (doc.id(), doc.revision());
+    let (id, revision) = (doc.lineage(), doc.revision());
     let kept = STATE.with_borrow_mut(|s| {
         s.pieces.retain(|p| p.doc != id || p.revision == revision);
         let same = |p: &Piece| p.doc == id && p.nth == nth;
@@ -314,13 +314,13 @@ impl State {
         let finder = self.finder.get_or_insert_with(|| {
             let starts: Vec<String> = known
                 .iter()
-                .map(|v| regex::escape(&v.chars().take(8).collect::<String>()))
+                .map(|v| fancy_regex::escape(&v.chars().take(8).collect::<String>()).into_owned())
                 .collect();
-            let any = || regex::Regex::new(&starts.join("|")).ok();
+            let any = || fancy_regex::Regex::new(&starts.join("|")).ok();
             (!starts.is_empty()).then(any).flatten()
         });
         if let Some(finder) = finder {
-            for m in finder.find_iter(text) {
+            for m in finder.find_iter(text).flatten() {
                 let rest = &text[m.start()..];
                 let same = |v: &String| {
                     let pairs = v.chars().zip(rest.chars());
@@ -333,9 +333,7 @@ impl State {
                 let best = known
                     .iter()
                     .map(|v| (same(v), v))
-                    .filter(|(n, v)| {
-                        whole(v, *n) || *n >= 12 || (*n >= 8 && ends(m.start() + n))
-                    })
+                    .filter(|(n, v)| whole(v, *n) || *n >= 12 || (*n >= 8 && ends(m.start() + n)))
                     .map(|(n, _)| n)
                     .max();
                 if let Some(n) = best {
@@ -343,6 +341,8 @@ impl State {
                 }
             }
         }
+        // (the editor's own dots are none)
+        out.retain(|r| text[r.clone()].chars().any(|c| c != DOT));
         out.into()
     }
 }
@@ -365,9 +365,7 @@ impl egui::Plugin for Conceal {
         }
         if MARK_COPIES.load(Ordering::Relaxed) {
             output.platform_output.commands.retain(|c| match c {
-                OutputCommand::CopyText(t) => {
-                    !(is_secret(t) && crate::platform::copy_secret(t))
-                }
+                OutputCommand::CopyText(t) => !(is_secret(t) && crate::platform::copy_secret(t)),
                 _ => true,
             });
         }
@@ -445,7 +443,8 @@ fn cover_all(shapes: &mut [ClippedShape]) {
         if s.texts.len() >= 4 {
             s.texts.pop_front();
         }
-        s.texts.push_back((std::mem::take(&mut joined), found.clone()));
+        s.texts
+            .push_back((std::mem::take(&mut joined), found.clone()));
         found
     });
     let shown = STATE.with_borrow(|s| s.shown_values.clone());
@@ -581,12 +580,14 @@ mod tests {
         });
         let ctx = egui::Context::default();
         let mut out = Vec::new();
-        let _ = ctx.run_ui(Default::default(), |ui| {
+        let mut output = ctx.run_ui(Default::default(), |ui| {
             let mut shapes: Vec<ClippedShape> = Vec::new();
             let mut right = 0.0;
             for (x, y, text) in pieces {
                 let font = FontId::monospace(12.0);
-                let galley = ui.painter().layout_no_wrap(text.to_string(), font, Color32::RED);
+                let galley = ui
+                    .painter()
+                    .layout_no_wrap(text.to_string(), font, Color32::RED);
                 // (below 0: right after the one before)
                 let x = if *x < 0.0 { right } else { *x };
                 right = x + galley.rect.right();
@@ -605,13 +606,18 @@ mod tests {
                 })
                 .collect();
         });
+        output.textures_delta.clear();
         out
     }
 
     #[test]
     fn secrets_drawn_in_pieces_are_covered() {
         // a terminal: a colour for each part of the line
-        let line = [(0.0, 0.0, "DB_PASSWORD="), (-1.0, 0.0, "hunt"), (-1.0, 0.0, "er2x")];
+        let line = [
+            (0.0, 0.0, "DB_PASSWORD="),
+            (-1.0, 0.0, "hunt"),
+            (-1.0, 0.0, "er2x"),
+        ];
         assert_eq!(covered(&[], &line), [0, 1, 1]);
         // the same words on rows of their own are none
         let rows = [(0.0, 0.0, "DB_PASSWORD="), (0.0, 20.0, "hunter2x")];
@@ -654,7 +660,7 @@ mod tests {
         for n in [0, 20, 39] {
             assert_eq!(in_doc(&doc, line(n)), [line(n)], "{n}");
         }
-        assert_eq!(in_doc(&doc, 0..filler.len()), []);
+        assert_eq!(in_doc(&doc, 0..filler.len()), Vec::<Range<usize>>::new());
         // it moves with the text
         doc.sel = Default::default();
         doc.insert("ab");

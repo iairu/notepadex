@@ -1306,12 +1306,7 @@ mod win_clipboard {
         ok
     }
 
-    pub unsafe fn set(
-        text: &str,
-        rtf: Option<&str>,
-        html: Option<&str>,
-        private: bool,
-    ) -> bool {
+    pub unsafe fn set(text: &str, rtf: Option<&str>, html: Option<&str>, private: bool) -> bool {
         // another program may hold it for a moment
         let mut open = false;
         for _ in 0..10 {
@@ -1343,6 +1338,32 @@ mod win_clipboard {
         }
         CloseClipboard();
         ok && marked
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use windows_sys::Win32::System::DataExchange::IsClipboardFormatAvailable;
+
+        #[test]
+        fn secrets_are_marked_for_the_history() {
+            for (private, text) in [(true, "hunter2x"), (false, "words")] {
+                // SAFETY: strings with their ends, as in `set`.
+                unsafe {
+                    assert!(set(text, None, None, private));
+                    for name in [
+                        "ExcludeClipboardContentFromMonitorProcessing",
+                        "CanIncludeInClipboardHistory",
+                        "CanUploadToCloudClipboard",
+                    ] {
+                        let format = RegisterClipboardFormatW(wide(name).as_ptr());
+                        let there = IsClipboardFormatAvailable(format) != 0;
+                        assert_eq!(there, private, "{name}");
+                    }
+                    assert!(IsClipboardFormatAvailable(CF_UNICODETEXT) != 0);
+                }
+            }
+        }
     }
 }
 

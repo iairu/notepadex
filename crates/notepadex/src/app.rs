@@ -1209,7 +1209,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
         .into_iter()
         .chain(crate::minimap::MENU)
         .chain(crate::conceal::MENU)
-     {
+    {
         out.push(Entry {
             label: format!("View: {title}"),
             action: Action::Command(id),
