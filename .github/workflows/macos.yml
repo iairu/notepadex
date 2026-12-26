@@ -142,9 +142,24 @@ jobs:
             dist/*.zip
             dist/*.sha256
 
+  # The patches that let installed versions download only what changed.
+  # Without them the packages are added all the same.
+  small:
+    name: Small updates
+    needs: macos
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/small-updates.yml
+    with:
+      version: ${{ inputs.tag }}
+      # of main: the release can be older than the scripts
+      ref: ${{ github.sha }}
+
   add:
     name: Add them to the release
-    needs: macos
+    needs: [macos, small]
+    if: always() && needs.macos.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -153,6 +168,12 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: notepadex-macos-universal
+          path: packages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.small.result == 'success'
+        with:
+          pattern: small-updates
+          merge-multiple: true
           path: packages
       - name: Upload what is missing
         env:
@@ -174,7 +195,7 @@ jobs:
   website:
     name: Publish notepadex.com
     needs: add
-    if: success()
+    if: always() && needs.add.result == 'success'
     permissions:
       contents: write
     uses: ./.github/workflows/website.yml

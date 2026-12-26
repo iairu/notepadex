@@ -77,6 +77,12 @@ fn spawn(spec: &Spec, pair: &PtyPair) -> Result<Box<dyn Child + Send + Sync>, St
         }
         return pair.slave.spawn_command(c).map_err(|e| e.to_string());
     };
+    #[allow(unused_mut)]
+    let mut limits = limits.clone();
+    #[cfg(unix)]
+    if let Some(g) = &mut limits.guest {
+        g.tty = pair.master.tty_name();
+    }
     let mut c = limits.command(Path::new(program))?;
     c.args(args).envs(env);
     if let Some(d) = &dir {

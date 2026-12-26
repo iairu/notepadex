@@ -211,6 +211,11 @@ pub fn note_use(ctx: &Context) {
     }
 }
 
+/// When a window of this process was used last, in milliseconds since 1970.
+pub fn used_ms() -> u64 {
+    USED.load(Relaxed)
+}
+
 /// Tests: as if nobody had used NotepadEX for `minutes`.
 #[cfg(test)]
 pub fn leave_alone(minutes: u64) {

@@ -111,6 +111,7 @@ mod dialogs;
 mod docs;
 mod drag_open;
 mod driver;
+mod encryption;
 mod extensions;
 mod fields;
 mod find_files;
@@ -150,6 +151,7 @@ mod quick_note;
 mod raster;
 mod reminders;
 mod replace_files;
+mod resting;
 #[cfg(unix)]
 mod restricted;
 mod robot;

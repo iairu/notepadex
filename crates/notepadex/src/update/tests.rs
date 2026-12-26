@@ -1,6 +1,8 @@
 use super::desktop::*;
 use super::install::{self, Kind};
 use super::signature;
+use super::small::{self, Small};
+use nex_patch::{make, Entry, List, Named};
 use sha2::Digest as _;
 use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
@@ -47,6 +49,7 @@ fn package(name: &str, body: &[u8]) -> Package {
         size: body.len() as u64,
         sha256,
         signed: false,
+        small: None,
     }
 }
 
@@ -130,6 +133,7 @@ fn offers_only_what_is_signed() {
                 size: 3,
                 sha256: "github's".into(),
                 signed: false,
+                small: None,
             })
             .collect(),
     };
@@ -178,31 +182,221 @@ fn downloads_and_checks() {
     let body = vec![7u8; 300_000];
     let good = package("p.zip", &body);
     let d = Download::default();
-    let file = download(&good, &dir, "", &d, || {}).unwrap();
-    assert_eq!(std::fs::read(&file).unwrap(), body);
+    let got = download(&good, &dir, Path::new(""), "", &d, || {}).unwrap();
+    assert_eq!(std::fs::read(&got.file).unwrap(), body);
+    assert_eq!(got.sha256, good.sha256);
     assert_eq!(d.have.load(Relaxed), 300_000);
     // it is there: nothing is downloaded
     let d = Download::default();
-    assert_eq!(download(&good, &dir, "", &d, || {}).unwrap(), file);
+    assert_eq!(
+        download(&good, &dir, Path::new(""), "", &d, || {}).unwrap(),
+        got
+    );
     assert_eq!(d.have.load(Relaxed), 0);
 
     let left = || std::fs::read_dir(&dir).unwrap().count();
     let mut damaged = good.clone();
     damaged.name = "other.zip".into();
     damaged.sha256 = "00".into();
-    let e = download(&damaged, &dir, "", &Download::default(), || {}).unwrap_err();
+    let e = download(
+        &damaged,
+        &dir,
+        Path::new(""),
+        "",
+        &Download::default(),
+        || {},
+    )
+    .unwrap_err();
     assert!(e.contains("damaged"), "{e}");
     let mut longer = damaged.clone();
     longer.size = 10;
-    assert!(download(&longer, &dir, "", &Download::default(), || {}).is_err());
+    assert!(download(
+        &longer,
+        &dir,
+        Path::new(""),
+        "",
+        &Download::default(),
+        || {}
+    )
+    .is_err());
     let d = Download::default();
     d.cancel.store(true, Relaxed);
     assert_eq!(
-        download(&damaged, &dir, "", &d, || {}).unwrap_err(),
+        download(&damaged, &dir, Path::new(""), "", &d, || {}).unwrap_err(),
         "cancelled"
     );
     assert_eq!(left(), 1, "nothing is left of what failed");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A program of the old version and of the new one, and the release with the
+/// patch between them.
+struct SmallRelease {
+    dir: PathBuf,
+    exe: PathBuf,
+    release: Release,
+    /// The package as it is made from the patch.
+    made: Vec<u8>,
+}
+
+const ZIP: &str = "NotepadEX-9.1.0-windows-x64.zip";
+
+fn small_release(name: &str) -> SmallRelease {
+    let dir = folder(name);
+    let exe = dir.join("my notepad.exe");
+    let old: Vec<u8> = (0..90_000u32)
+        .flat_map(|n| n.wrapping_mul(0x9e37_79b9).to_le_bytes())
+        .collect();
+    let mut new = old.clone();
+    new.splice(7_000..7_100, *b"something new");
+    std::fs::write(&exe, &old).unwrap();
+    let made = [b"before", &new[..], b"after"].concat();
+    let file = make::File {
+        name: "notepadex.exe".into(),
+        old: old.clone(),
+        new,
+    };
+    let pack = |b: &[u8]| {
+        let mut out = Vec::new();
+        lzma_rs::xz_compress(&mut &b[..], &mut out).map_err(|e| e.to_string())?;
+        Ok(out)
+    };
+    let patch = make::patch(&[file], &[(ZIP.into(), made.clone())], pack).unwrap();
+    let named = |name: &str, bytes: &[u8]| Named {
+        name: name.into(),
+        sum: make::sum(bytes),
+    };
+    let list = List {
+        patches: vec![Entry {
+            file: "p.patch".into(),
+            sum: make::sum(&patch),
+            installed: vec![named("notepadex.exe", &old)],
+            packages: vec![named(ZIP, &made)],
+        }],
+    };
+    let list = serde_json::to_vec(&list).unwrap();
+    let name = small::list_name(Kind::WindowsZip, "9.1.0").unwrap();
+    let sums = format!("{} *{name}\n", make::sum(&list).sha256);
+    let release = Release {
+        version: "9.1.0".into(),
+        page: String::new(),
+        packages: vec![
+            package(ZIP, b"the whole package"),
+            package("p.patch", &patch),
+            package(&name, &list),
+            package(&format!("{name}.sha256"), sums.as_bytes()),
+            package(&format!("{name}.sha256.minisig"), b"good"),
+        ],
+    };
+    SmallRelease {
+        dir,
+        exe,
+        release,
+        made,
+    }
+}
+
+impl SmallRelease {
+    fn find(&self, kind: Kind) -> Option<Small> {
+        let get = |url: &str| text_of("", url, small::LONGEST_LIST);
+        let checked = |name: &str, sums: &str, signature: &str| {
+            let good = signature == "good" && sums.ends_with(&format!("*{name}\n"));
+            good.then(|| sums[..64].to_string()).ok_or("bad".into())
+        };
+        small::find(&self.release, kind, &self.exe, get, checked)
+    }
+
+    /// Puts something else in the place of a file of the release.
+    fn replace(&mut self, ending: &str, body: &[u8]) {
+        let p = &mut self.release.packages;
+        let p = p.iter_mut().find(|p| p.name.ends_with(ending)).unwrap();
+        *p = package(&p.name, body);
+    }
+
+    fn download(&self, small: Small, d: &Download) -> Result<Got, String> {
+        let package = Package {
+            small: Some(small),
+            ..self.release.packages[0].clone()
+        };
+        download(&package, &self.dir, &self.exe, "", d, || {})
+    }
+
+    /// Only the program and the package are left.
+    fn done(self, files: usize) {
+        assert_eq!(std::fs::read_dir(&self.dir).unwrap().count(), files);
+        let _ = std::fs::remove_dir_all(&self.dir);
+    }
+}
+
+#[test]
+fn downloads_only_what_changed() {
+    let r = small_release("small");
+    let small = r.find(Kind::WindowsZip).unwrap();
+    let d = Download::default();
+    let got = r.download(small.clone(), &d).unwrap();
+    assert_eq!(std::fs::read(&got.file).unwrap(), r.made);
+    assert_eq!(got.sha256, make::sum(&r.made).sha256);
+    assert_eq!(d.have.load(Relaxed), small.size);
+    // it is there
+    let d = Download::default();
+    assert_eq!(r.download(small.clone(), &d).unwrap(), got);
+    assert_eq!(d.have.load(Relaxed), 0);
+    // the list says nothing about the installer
+    assert_eq!(r.find(Kind::Msi), None);
+    assert_eq!(r.find(Kind::AppImage), None);
+    r.done(2);
+}
+
+#[test]
+fn trusts_only_a_signed_list_of_small_updates() {
+    let mut r = small_release("small-signed");
+    r.replace(".minisig", b"bad");
+    assert_eq!(r.find(Kind::WindowsZip), None);
+    r.replace(".minisig", b"good");
+    assert!(r.find(Kind::WindowsZip).is_some());
+    // another list than the signed one
+    r.replace(".patches.json", br#"{"patches": []}"#);
+    assert_eq!(r.find(Kind::WindowsZip), None);
+    r.done(1);
+}
+
+#[test]
+fn downloads_the_whole_package_when_the_small_one_fails() {
+    let whole = |r: &SmallRelease, small: Small| {
+        let d = Download::default();
+        let got = r.download(small, &d).unwrap();
+        assert_eq!(std::fs::read(&got.file).unwrap(), b"the whole package");
+        assert_eq!(got.sha256, r.release.packages[0].sha256);
+        assert_eq!(d.have.load(Relaxed), 17);
+        std::fs::remove_file(got.file).unwrap();
+    };
+    let r = small_release("small-fails");
+    let small = r.find(Kind::WindowsZip).unwrap();
+    // not the patch of the list
+    let other = package("p.patch", b"another patch").url;
+    whole(
+        &r,
+        Small {
+            url: other,
+            ..small.clone()
+        },
+    );
+    // it makes something else than the list says
+    whole(
+        &r,
+        Small {
+            makes: "00".into(),
+            ..small.clone()
+        },
+    );
+    // the program was changed since
+    std::fs::write(&r.exe, "changed").unwrap();
+    whole(&r, small.clone());
+    assert_eq!(r.find(Kind::WindowsZip), None);
+    let d = Download::default();
+    d.cancel.store(true, Relaxed);
+    assert_eq!(r.download(small, &d).unwrap_err(), "cancelled");
+    r.done(1);
 }
 
 #[test]

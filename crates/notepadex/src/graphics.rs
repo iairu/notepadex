@@ -120,6 +120,7 @@ pub fn run(options: NativeOptions, wanted: Option<&str>, create: AppCreator<'_>)
     for &way in ways(wanted) {
         let mut options = options.clone();
         way.set(&mut options);
+        crate::relaunch::graphics(way.name());
         let creator = create.clone();
         let result = nex_core::panics::handled(|| {
             catch_unwind(AssertUnwindSafe(|| {
@@ -148,7 +149,10 @@ pub fn run(options: NativeOptions, wanted: Option<&str>, create: AppCreator<'_>)
                 text
             }
             // a failure of the program itself, which crate::crash wrote down
-            Err(panic) if started => resume_unwind(panic),
+            Err(panic) if started => {
+                crate::relaunch::failed();
+                resume_unwind(panic)
+            }
             // glutin and drivers' missing functions
             Err(panic) => {
                 let text = nex_core::panics::message(&*panic);

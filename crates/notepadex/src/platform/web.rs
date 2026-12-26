@@ -210,11 +210,7 @@ fn leaving() -> bool {
 /// Keeps for [`leaving`] whether unsaved work would be lost; `stored` tells
 /// that the session is in the browser's storage as it is.
 fn note_risk(app: &App, stored: bool) {
-    // the session never keeps the text of a password-protected document
-    let at_risk = app
-        .tabs
-        .iter()
-        .any(|t| t.doc.is_dirty() && (!stored || t.doc.is_encrypted()));
+    let at_risk = !stored && app.tabs.iter().any(|t| t.doc.is_dirty());
     AT_RISK.with(|r| r.set(at_risk || web_fs::writing()));
 }
 
