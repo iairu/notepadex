@@ -773,8 +773,13 @@ impl Live {
             return false;
         }
         news.push(News::Keep);
+        if g.is_expelled() {
+            // (the hub says goodbye next, which may come too late to be read:
+            // this one cannot go in any more)
+            self.sent_away(news);
+            return true;
+        }
         if !g.is_member() {
-            // the hub says goodbye next
             return false;
         }
         g.asked = None;
@@ -1091,16 +1096,7 @@ impl Live {
         news: &mut Vec<News>,
     ) {
         if why == REMOVED {
-            self.keep_text();
-            self.session = None;
-            // a new invitation starts from the beginning
-            if self.channel.guard.as_mut().is_some_and(Guard::expelled) {
-                news.push(News::Keep);
-            }
-            return news.push(News::Out(format!(
-                "You were removed from the channel \"{}\".",
-                self.channel.name
-            )));
+            return self.sent_away(news);
         }
         if self.channel.is_asking() {
             let reached = self.session.as_ref().is_some_and(|s| s.reached());
@@ -1136,6 +1132,20 @@ impl Live {
             // it may be the connection of this computer that is gone
             self.later(Duration::from_millis(300), 2 * LOOK + before * LOOK);
         }
+    }
+
+    /// This one was removed from the channel.
+    fn sent_away(&mut self, news: &mut Vec<News>) {
+        self.keep_text();
+        self.session = None;
+        // a new invitation starts from the beginning
+        if self.channel.guard.as_mut().is_some_and(Guard::expelled) {
+            news.push(News::Keep);
+        }
+        news.push(News::Out(format!(
+            "You were removed from the channel \"{}\".",
+            self.channel.name
+        )));
     }
 
     /// Tells everybody to remember the notes as they are.
@@ -1294,6 +1304,31 @@ mod tests {
         assert_eq!(Channel::read("2"), None);
         assert_eq!(Channel::parse(&line[..line.len() - 5]), None);
         assert_eq!(Channel::parse("notepadex-share:AAAA"), None);
+    }
+
+    #[test]
+    fn who_is_removed_hears_why_without_a_goodbye() {
+        let mut ann = Channel::new("Team", None, "Ann");
+        let line = ann.invite(Duration::from_secs(60));
+        let mut bob = Channel::parse(&line).unwrap();
+        let (a, b) = (ann.guard.as_mut().unwrap(), bob.guard.as_mut().unwrap());
+        a.merge(a.certify(b.key(), "Bob").into());
+        b.merge(a.state().clone());
+        b.asked = None;
+        a.remove(b.key());
+        let proof = a.removal(&b.key()).unwrap();
+
+        // the proof is there, and what the hub says next is not yet
+        let mut live = Live::enter(bob, "Bob", Arc::new(|| {}));
+        let mut news = Vec::new();
+        live.know(proof, &mut news);
+        news.extend(live.poll());
+        let why = news.iter().find_map(|n| match n {
+            News::Out(why) => Some(why.as_str()),
+            _ => None,
+        });
+        assert_eq!(why, Some("You were removed from the channel \"Team\"."));
+        assert!(live.session.is_none() && !live.channel.can_enter());
     }
 
     #[test]
