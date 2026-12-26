@@ -228,7 +228,7 @@ pub fn prepare(
         .unwrap_or_else(|| page.checked(SETTING));
     let (all, again) = if on {
         let tab = &app.tabs[doc_index];
-        let served = crate::lsp::server_running(app, tab.id);
+        let served = crate::lsp::server_running(app, tab.id) || crate::lsp::resting(app, tab.id);
         let now = ctx.input(|i| i.time);
         app.syntax.errors(tab.id, language, &tab.doc, served, now)
     } else {
