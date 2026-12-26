@@ -48,13 +48,15 @@ pub use desktop::{
 };
 #[cfg(test)]
 pub use desktop::{
-    shells, shown_restricted, shown_shell, shown_size, shown_text, start_shell, task_text,
-    type_into, type_there,
+    has_shell, shells, shown_restricted, shown_shell, shown_size, shown_text, start_shell,
+    task_text, try_shell, type_into, type_there,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use integration::dir as scripts;
 #[cfg(not(target_arch = "wasm32"))]
 pub use links::resolve as resolve_path;
+#[cfg(not(target_arch = "wasm32"))]
+pub use saved::frame as keep_noted;
 #[cfg(not(target_arch = "wasm32"))]
 pub use screen::{snapshot, Screen};
 #[cfg(not(target_arch = "wasm32"))]

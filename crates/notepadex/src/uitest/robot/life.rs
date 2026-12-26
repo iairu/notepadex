@@ -46,11 +46,11 @@ fn fail(what: &str) -> ! {
 /// What other users wrote into files of the server, in all starts.
 const BY_OTHERS: &str = "server-others.txt";
 
-fn note_on_server(dir: &Path, text: &str) {
+fn note_on_server(dir: &Path, text: &[u8]) {
     use std::io::Write;
     let mut options = std::fs::OpenOptions::new();
     let file = options.create(true).append(true).open(dir.join(BY_OTHERS));
-    let _ = file.and_then(|mut f| writeln!(f, "{}", journal::hash(text.as_bytes())));
+    let _ = file.and_then(|mut f| writeln!(f, "{}", journal::hash(text)));
 }
 
 fn on_server(dir: &Path) -> Vec<u64> {
@@ -180,10 +180,23 @@ impl Robot {
                 perform(&mut self.ui, step);
             }
             Step::OutsideRemote(_, text) => {
-                note_on_server(&self.dir, text);
+                note_on_server(&self.dir, text.as_bytes());
                 perform(&mut self.ui, step);
             }
             _ => perform(&mut self.ui, step),
+        }
+        // saved over a file that another tab has: for that tab somebody else
+        // changed it
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        if let Step::SaveRemote(name) = step {
+            let file = super::server::home(&self.dir).join(name);
+            let of_it = |d: &&Doc| {
+                crate::sftp::parse_url(&d.name).is_some_and(|(_, p)| Path::new(&p) == file)
+            };
+            let tabs = journal(|j| j.last().iter().filter(of_it).count());
+            if let (2.., Ok(bytes)) = (tabs, std::fs::read(&file)) {
+                note_on_server(&self.dir, &bytes);
+            }
         }
         // File > Exit, or the last document was asked about
         while self.ui.window.iter().any(|w| w == "Close") {
@@ -370,6 +383,11 @@ impl Before {
         };
         let before = self.docs.iter().find(|d| d.id == self.front)?;
         self.typing.as_ref()?;
+        // (what a server answers meanwhile may ask something: the message
+        // took the keys that were left)
+        if asks(ui) {
+            return None;
+        }
         let now = ui.app().doc().text();
         let text = journal(|j| j.text(before).to_owned());
         (ui.app().doc().lineage() == self.front && now != text).then(|| {

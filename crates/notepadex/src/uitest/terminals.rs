@@ -136,6 +136,27 @@ fn shells_go_on() {
     });
 }
 
+/// A window that shows the text alone notes its shells too.
+#[test]
+fn shells_go_on_without_the_panel() {
+    super::isolated("terminals::shells_go_on_without_the_panel", || {
+        std::env::set_var(HOST, ARGS);
+        let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
+        let mut ui = start();
+        ui.app().modes.distraction_free = true;
+        ui.settle();
+        shell(&mut ui, &home);
+        types(&mut ui, "me=still-the-same\r");
+        ui.settle();
+        crash(ui);
+
+        let mut ui = start();
+        types(&mut ui, "echo after $me\r");
+        shows(&mut ui, "after still-the-same");
+        quit(ui);
+    });
+}
+
 /// A shell in Restricted Mode is as restricted after the restart.
 #[cfg(target_os = "linux")]
 #[test]

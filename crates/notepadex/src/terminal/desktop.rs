@@ -348,6 +348,13 @@ pub fn start_shell(
     dir: PathBuf,
     argv: &[&str],
 ) -> Arc<Mutex<Screen>> {
+    try_shell(app, ctx, dir, argv);
+    app.terminal.active().unwrap().session.shared()
+}
+
+/// Starts it unless it can't: the message says why.
+#[cfg(test)]
+pub fn try_shell(app: &mut App, ctx: &egui::Context, dir: PathBuf, argv: &[&str]) {
     let shell = Shell {
         name: argv[0].into(),
         kind: Kind::Program(argv.iter().map(|a| a.to_string()).collect()),
@@ -355,7 +362,6 @@ pub fn start_shell(
     };
     launch(app, ctx, Some(dir), &shell, Place::Tab, None);
     app.terminal.open = true;
-    app.terminal.active().unwrap().session.shared()
 }
 
 /// Types `text` in the terminal shown.
@@ -374,6 +380,13 @@ pub fn shells(app: &mut App) -> Vec<String> {
         false => Some(p.session.kept()?.to_owned()),
     });
     running.collect()
+}
+
+/// Whether a terminal has the shell of `host`, also one that has ended.
+#[cfg(test)]
+pub fn has_shell(app: &App, host: &str) -> bool {
+    let mut panes = app.terminal.panes.values();
+    panes.any(|p| p.session.kept() == Some(host))
 }
 
 /// The one of them that is typed in.
@@ -1133,7 +1146,6 @@ fn picker_ui(app: &mut App, ui: &mut Ui, body: Rect) {
 /// The terminal under the editor, while it is open.
 pub fn ui(app: &mut App, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    super::saved::frame(app, &ctx);
     if !app.terminal.open {
         return;
     }

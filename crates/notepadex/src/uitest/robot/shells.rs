@@ -110,7 +110,8 @@ pub fn choose(ui: &mut Ui, rng: &mut Rng) -> super::steps::Step {
 
 pub fn start(ui: &mut Ui) {
     let ctx = ui.h.ctx.clone();
-    term::start_shell(ui.app(), &ctx, work_dir(), &["/bin/sh"]);
+    // (in Restricted Mode it needs what not every computer has)
+    term::try_shell(ui.app(), &ctx, work_dir(), &["/bin/sh"]);
     ui.settle();
 }
 
@@ -199,9 +200,8 @@ pub fn back(ui: &mut Ui, left: &[String]) -> Result<(), String> {
         return Ok(());
     }
     ui.settle();
-    let there = term::shells(ui.app());
     for host in left {
-        if !there.contains(host) {
+        if !term::has_shell(ui.app(), host) {
             std::thread::sleep(Duration::from_millis(500));
             if runs(host) {
                 return Err(format!("shell lost: {host} runs, and no terminal has it"));
@@ -212,7 +212,7 @@ pub fn back(ui: &mut Ui, left: &[String]) -> Result<(), String> {
         let quoted = crate::tasks::quote_posix(&heard.display().to_string());
         let end = Instant::now() + Duration::from_secs(20);
         // whatever it does, or was in the middle of being told, is over
-        while !heard.exists() && runs(host) {
+        while !heard.exists() && term::shells(ui.app()).contains(host) {
             if Instant::now() > end {
                 return Err(format!("shell deaf: {host} does not do what is typed"));
             }
