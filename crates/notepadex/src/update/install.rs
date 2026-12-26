@@ -421,8 +421,12 @@ fn msi(package: &Path, exe: &Path, log: &Path, back: bool) -> Result<(), String>
     let folder = exe.parent().unwrap_or(exe).display().to_string();
     // msiexec reads its command line itself: a value is quoted, not the
     // whole argument. A folder's closing backslash would escape the quote.
-    // Without the Restart Manager it never closes a NotepadEX that was
-    // started in the meantime.
+    // MSIRMSHUTDOWN=2: it closes only programs that asked Windows to start
+    // them again, so never a NotepadEX that was started in the meantime. Not
+    // MSIRESTARTMANAGERCONTROL=Disable: without the Restart Manager, Windows
+    // Installer looks through every program that runs as soon as something
+    // has one of the files open, which can take minutes. The removal of
+    // the old version, an installation of its own, gets MSIRMSHUTDOWN too.
     // The package refuses to replace a newer version unless it is told to.
     // amus: older files replace newer ones.
     let older = if back {
@@ -432,7 +436,7 @@ fn msi(package: &Path, exe: &Path, log: &Path, back: bool) -> Result<(), String>
     };
     let status = std::process::Command::new(PathBuf::from(root).join(r"System32\msiexec.exe"))
         .raw_arg(format!(
-            "/i \"{}\" /passive /norestart /l*v \"{}\" INSTALLFOLDER=\"{}\" MSIRESTARTMANAGERCONTROL=Disable{older}",
+            "/i \"{}\" /passive /norestart /l*v \"{}\" INSTALLFOLDER=\"{}\" MSIRMSHUTDOWN=2{older}",
             package.display(),
             log.display(),
             folder.trim_end_matches('\\'),

@@ -200,6 +200,11 @@ jobs:
       - name: Try the locked-down process
         if: ${{ !cancelled() }}
         run: cargo test ${{ needs.detect.outputs.lockfile }} -p nex-cell
+      # Libraries of other programs stay out of NotepadEX
+      # (crates/nex-foreign/tests/foreign.rs): planted ones and hooks.
+      - name: Try to get foreign code in
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: cargo test ${{ needs.detect.outputs.lockfile }} -p nex-foreign
 
   # The web app is the same program compiled to WebAssembly and built by
   # Vercel with website/build-app.sh. This job runs that script, so a change
@@ -337,7 +342,7 @@ jobs:
       # which is then used, killed and started again. macos.yml does the same
       # with the macOS packages.
       - name: Test the real app (open, use, update, kill)
-        # (it ends by itself after 8 minutes, with what it was doing)
+        # (it ends by itself after 11 minutes, with what it was doing)
         timeout-minutes: 12
         run: python installer/test/real_app.py --old target/released/*.msi --new dist/*.msi
       - name: Test the installer wizard

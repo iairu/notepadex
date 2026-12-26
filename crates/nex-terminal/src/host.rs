@@ -376,6 +376,7 @@ impl Host {
             info: Info {
                 pid: child.process_id(),
                 restricted: limits.is_some(),
+                guest: limits.is_some_and(|l| l.guest.is_some()),
                 sites: limits.and_then(|l| l.sites.as_ref()).map(|s| s.id.clone()),
             },
             master,

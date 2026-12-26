@@ -49,6 +49,18 @@ Until a release is signed, copies that check signatures do not install or announ
 
 What is signed is each package's `.sha256` file, which names the package and its version, so an old package cannot be passed off as a new one. The signature is `<package>.sha256.minisig`. Anybody can check it: `minisign -Vm <package>.sha256 -P <public key>`.
 
+### Small updates
+
+NotepadEX downloads only what changed when it can. [`small-updates.sh`](../.github/scripts/small-updates.sh) makes a patch from each of the five releases before to the new one, for Windows, Linux (.tar.gz and .deb) and macOS, and [small-updates.yml](../.github/workflows/small-updates.yml) installs one on Windows before the release is published. From the patch and the installed program, NotepadEX makes the new package on the user's computer and installs it as usual ([`crates/nex-patch`](../crates/nex-patch/src/lib.rs)).
+
+The release gets one list of patches for each system, such as `NotepadEX-0.7.0-windows-x64.patches.json`, with the SHA-256 of every patch and of the packages they make. `sign-release.ps1` signs its `.sha256` like the others, so there is nothing more to do. NotepadEX uses a patch only when that signature is good, and checks the package it made against the signed SHA-256 too.
+
+The whole package is downloaded instead when the installed version is older than those five, when its program was changed, when the list is not signed, or when anything goes wrong. The .AppImage always is, and so is the version to return to when an update does not start. A release whose patches could not be made or did not work goes out without them.
+
+The package made on the computer is not compressed, because the program changes all of a compressed one. For the Windows installer that means that Windows keeps about 250 MB instead of 80 MB of it in `C:\Windows\Installer`, until the next update.
+
+To try a change to this with a release that is out, start small-updates.yml by hand. It publishes nothing.
+
 ### Replace the key
 
 Add the new public key to `keys.txt` and leave the old one there. Sign that release with the old key, and the ones after it with the new one. Somebody who skipped that release does not know the new key and has to update by hand, so keep signing with the old key for as long as you can. If the old key was stolen, remove it in the same release.
@@ -64,5 +76,7 @@ The release workflow is ready for [SignPath Foundation](https://signpath.org/), 
 3. In this repository's Settings > Secrets and variables > Actions, add the secret `SIGNPATH_API_TOKEN` (the token of a SignPath user who may submit requests) and the variable `SIGNPATH_ORGANIZATION_ID`.
 
 From then on, each release waits up to five hours for you to approve the signing request on SignPath's website. If you miss it, the release is not published; start the failed jobs of the run again. To release unsigned packages again, delete the variable.
+
+The installer has no small updates then: its signature covers the compressed files, which a patch cannot make. The portable .zip still has them.
 
 A signed installer can still show a SmartScreen warning at first: Microsoft also goes by how often a file was downloaded.

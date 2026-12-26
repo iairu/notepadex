@@ -112,9 +112,57 @@ pub fn encrypt_with(
     armor: bool,
     log_n: u8,
 ) -> Result<Vec<u8>, Error> {
-    let (header, cipher) = new_header(password, log_n)?;
+    Sealer::with(password, log_n)?.seal(plain, armor)
+}
+
+/// Encrypts many contents with one password, which is worked on only once.
+/// Each result is an age file of its own.
+///
+/// The files share their file key, which is random. Every payload still has a
+/// key of its own, as that comes from the file key and a new random nonce.
+pub struct Sealer {
+    /// Up to the nonce of the payload.
+    header: Vec<u8>,
+    file_key: [u8; 16],
+}
+
+impl Sealer {
+    /// Takes about a second: see [`WORK_FACTOR`].
+    pub fn new(password: &str) -> Result<Sealer, Error> {
+        Sealer::with(password, WORK_FACTOR)
+    }
+
+    fn with(password: &str, log_n: u8) -> Result<Sealer, Error> {
+        let (header, file_key) = new_header(password, log_n)?;
+        Ok(Sealer { header, file_key })
+    }
+
+    pub fn seal(&self, plain: &[u8], armor: bool) -> Result<Vec<u8>, Error> {
+        let (nonce, cipher) = new_payload(&self.file_key)?;
+        seal_payload(&self.header, &nonce, &cipher, plain, armor)
+    }
+}
+
+impl Drop for Sealer {
+    /// Overwrites the key, so it does not linger in freed memory.
+    fn drop(&mut self) {
+        for b in &mut self.file_key {
+            // SAFETY: a valid reference to a byte
+            unsafe { std::ptr::write_volatile(b, 0) };
+        }
+    }
+}
+
+fn seal_payload(
+    header: &[u8],
+    nonce: &[u8],
+    cipher: &ChaCha20Poly1305,
+    plain: &[u8],
+    armor: bool,
+) -> Result<Vec<u8>, Error> {
     let mut out = Vec::with_capacity(plain.len() + plain.len() / CHUNK * TAG + 256);
-    out.extend_from_slice(&header);
+    out.extend_from_slice(header);
+    out.extend_from_slice(nonce);
     let count = plain.len().div_ceil(CHUNK).max(1);
     for i in 0..count {
         let chunk = &plain[(i * CHUNK).min(plain.len())..((i + 1) * CHUNK).min(plain.len())];
@@ -140,15 +188,20 @@ pub fn encrypt_with(
     Ok(out)
 }
 
-/// The beginning of a new file, up to the first chunk, and what encrypts
-/// the chunks.
-fn new_header(password: &str, log_n: u8) -> Result<(Vec<u8>, ChaCha20Poly1305), Error> {
+/// The nonce of a new payload, which comes before its first chunk, and what
+/// encrypts the chunks.
+fn new_payload(file_key: &[u8]) -> Result<([u8; 16], ChaCha20Poly1305), Error> {
+    let mut nonce = [0u8; 16];
+    getrandom::fill(&mut nonce).map_err(|_| Error::Random)?;
+    Ok((nonce, payload_cipher(file_key, &nonce)?))
+}
+
+/// The header of a new file, and its file key.
+fn new_header(password: &str, log_n: u8) -> Result<(Vec<u8>, [u8; 16]), Error> {
     let mut file_key = [0u8; 16];
     let mut salt = [0u8; 16];
-    let mut nonce = [0u8; 16];
     getrandom::fill(&mut file_key).map_err(|_| Error::Random)?;
     getrandom::fill(&mut salt).map_err(|_| Error::Random)?;
-    getrandom::fill(&mut nonce).map_err(|_| Error::Random)?;
 
     let wrap_key = scrypt_key(password, &salt, log_n)?;
     let wrapped = ChaCha20Poly1305::new_from_slice(&wrap_key)
@@ -168,10 +221,7 @@ fn new_header(password: &str, log_n: u8) -> Result<(Vec<u8>, ChaCha20Poly1305), 
     out.push(b' ');
     out.extend_from_slice(STANDARD_NO_PAD.encode(mac).as_bytes());
     out.push(b'\n');
-
-    out.extend_from_slice(&nonce);
-    let cipher = payload_cipher(&file_key, &nonce)?;
-    Ok((out, cipher))
+    Ok((out, file_key))
 }
 
 /// Decrypts an age file encrypted with a password.
@@ -318,8 +368,10 @@ pub struct Writer<W: Write> {
 
 impl<W: Write> Writer<W> {
     pub fn new(mut out: W, password: &str) -> io::Result<Writer<W>> {
-        let (header, cipher) = new_header(password, WORK_FACTOR)?;
+        let (header, file_key) = new_header(password, WORK_FACTOR)?;
+        let (nonce, cipher) = new_payload(&file_key)?;
         out.write_all(&header)?;
+        out.write_all(&nonce)?;
         Ok(Writer {
             out,
             cipher,
@@ -542,6 +594,27 @@ mod tests {
                 assert_eq!(decrypt(&file, "pässwörd").unwrap(), plain, "len {len}");
             }
         }
+    }
+
+    #[test]
+    fn a_sealer_makes_many_files() {
+        let sealer = Sealer::with("p", N).unwrap();
+        let files: Vec<Vec<u8>> = (["one", "one", "two"].iter())
+            .map(|t| sealer.seal(t.as_bytes(), true).unwrap())
+            .collect();
+        assert_ne!(files[0], files[1]);
+        for (file, text) in files.iter().zip(["one", "one", "two"]) {
+            assert!(is_armored(file));
+            assert_eq!(decrypt(file, "p").unwrap(), text.as_bytes());
+            assert_eq!(decrypt(file, "q"), Err(Error::WrongPassword));
+        }
+        // the payloads have different keys
+        let raw = |f: &[u8]| STANDARD.decode(armored_body(f).unwrap()).unwrap();
+        let (a, b) = (raw(&files[0]), raw(&files[1]));
+        let at = sealer.header.len();
+        assert_eq!(a[..at], b[..at]);
+        assert_ne!(a[at..at + 16], b[at..at + 16]);
+        assert_ne!(a[at + 16..], b[at + 16..]);
     }
 
     #[test]

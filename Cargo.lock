@@ -6960,6 +6960,7 @@ name = "nex-cell"
 version = "0.6.0"
 dependencies = [
  "libc",
+ "nex-foreign",
  "windows-sys 0.101.0",
 ]
 
@@ -7110,6 +7111,7 @@ name = "nex-dialogs"
 version = "0.6.0"
 dependencies = [
  "rfd",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -7161,6 +7163,13 @@ dependencies = [
  "serde_json",
  "sha2 0.11.3",
  "web-time",
+ "windows-sys 0.101.0",
+]
+
+[[package]]
+name = "nex-foreign"
+version = "0.6.0"
+dependencies = [
  "windows-sys 0.101.0",
 ]
 
@@ -7284,6 +7293,18 @@ dependencies = [
  "rten",
  "rten-tensor",
  "tokenizers",
+]
+
+[[package]]
+name = "nex-patch"
+version = "0.6.0"
+dependencies = [
+ "lzma-rs",
+ "nex-patch",
+ "object 0.40.0",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
 ]
 
 [[package]]
@@ -7531,6 +7552,7 @@ dependencies = [
  "getrandom 0.4.4",
  "libc",
  "nex-fence",
+ "nex-foreign",
  "portable-pty",
  "serde",
  "serde_json",
@@ -7650,6 +7672,7 @@ dependencies = [
  "krilla",
  "libc",
  "lyon_tessellation",
+ "lzma-rs",
  "md-5",
  "memchr",
  "mermaid-rs-renderer",
@@ -7668,6 +7691,7 @@ dependencies = [
  "nex-ext",
  "nex-ext-host",
  "nex-fence",
+ "nex-foreign",
  "nex-grammar",
  "nex-helpers",
  "nex-http",
@@ -7677,6 +7701,7 @@ dependencies = [
  "nex-log",
  "nex-lsp",
  "nex-offline",
+ "nex-patch",
  "nex-plugin-api",
  "nex-profile",
  "nex-rc",

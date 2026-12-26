@@ -218,6 +218,13 @@ pub fn seem_visible() -> impl Drop {
     win::Seeming::new(with(|r| r.win.hidden().to_vec()))
 }
 
+/// The main window, and the other windows of the program that can be seen,
+/// for a box of the system. None while the main window is not known.
+#[cfg(windows)]
+pub fn owner_of_a_box() -> Option<(isize, Vec<isize>)> {
+    with(|r| r.win.owner_of_a_box())
+}
+
 /// NotepadEX was locked or unlocked. The windows of the dialogs that are
 /// open go with the lock, and are made anew after it, where they were.
 #[cfg(not(target_arch = "wasm32"))]
@@ -791,6 +798,12 @@ mod win {
                 // SAFETY: a window of this thread.
                 unsafe { ShowWindow(*h as HWND, SW_HIDE) };
             }
+        }
+
+        pub fn owner_of_a_box(&self) -> Option<(isize, Vec<isize>)> {
+            let main = self.main?;
+            let others = visible().into_iter().filter(|h| *h != main);
+            Some((main, others.collect()))
         }
 
         pub fn show_hidden(&mut self) {

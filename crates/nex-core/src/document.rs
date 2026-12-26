@@ -18,6 +18,7 @@ use crate::encoding::{decode, encode, Encoding, Eol};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use text::{
@@ -225,19 +226,52 @@ pub trait FileFormat: Send + Sync {
 /// The password of a password-protected document (an age file), see
 /// [`Document::set_password`]. The text is encrypted with it whenever the
 /// document is written, so its plain text never reaches the disk.
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone)]
 pub struct Encryption {
     password: String,
     /// Written ASCII-armored (`age -a`), as the file was when opened.
     pub armor: bool,
+    id: u64,
+    /// For [`Encryption::seal`], made at the first use.
+    sealer: Arc<Mutex<Option<crate::age::Sealer>>>,
 }
+
+impl PartialEq for Encryption {
+    fn eq(&self, other: &Self) -> bool {
+        self.password == other.password && self.armor == other.armor
+    }
+}
+
+impl Eq for Encryption {}
 
 impl Encryption {
     pub fn new(password: impl Into<String>, armor: bool) -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(1);
         Encryption {
             password: password.into(),
             armor,
+            id: NEXT.fetch_add(1, Ordering::Relaxed),
+            sealer: Arc::default(),
         }
+    }
+
+    /// Tells this password from the ones the document had before; clones have
+    /// the same. Never 0.
+    pub fn id(&self) -> u64 {
+        self.id
+    }
+
+    /// `plain` as an ASCII-armored age file, for what NotepadEX keeps of the
+    /// document outside of its file. The first call takes about a second, for
+    /// this and all its clones.
+    pub fn seal(&self, plain: &[u8]) -> Result<String, crate::age::Error> {
+        let mut sealer = self.sealer.lock().unwrap_or_else(|e| e.into_inner());
+        if sealer.is_none() {
+            *sealer = Some(crate::age::Sealer::new(&self.password)?);
+        }
+        let sealed = sealer.as_ref().map(|s| s.seal(plain, true));
+        let sealed = sealed.unwrap_or(Err(crate::age::Error::Damaged("key")))?;
+        String::from_utf8(sealed).map_err(|_| crate::age::Error::Damaged("armor"))
     }
 
     pub fn password(&self) -> &str {
@@ -951,6 +985,12 @@ impl Document {
             self.encryption = encryption;
             self.mark_dirty();
         }
+    }
+
+    /// The protection of a document that comes back from where it was kept:
+    /// it is no change.
+    pub fn restore_encryption(&mut self, encryption: Encryption) {
+        self.encryption = Some(encryption);
     }
 
     /// Records that the content was stored as `path` by the caller. For

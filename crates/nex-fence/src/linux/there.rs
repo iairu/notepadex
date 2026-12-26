@@ -126,6 +126,11 @@ fn run(r: &Request) -> i32 {
         log: Some(log_of(&dir, &r.own)),
     });
     if let Err(e) = crate::support() {
+        if limits.guest.is_some() {
+            return fail(&format!(
+                "the terminal cannot be limited for the others: {e}"
+            ));
+        }
         if on.must {
             return fail(&format!(
                 "this runs in Restricted Mode only, which does not work here: {e} See Run > Restricted Mode."
@@ -134,13 +139,28 @@ fn run(r: &Request) -> i32 {
         return free(&r.script, &e);
     }
     if limits.sites.is_some() {
-        if let Err(e) = crate::code_sites_support() {
+        let can = match limits.guest {
+            Some(_) => crate::guest_sites_support(),
+            None => crate::code_sites_support(),
+        };
+        if let Err(e) = can {
+            if limits.guest.is_some() {
+                return fail(&format!(
+                    "the terminal cannot be limited to the sites you allow the others: {e}"
+                ));
+            }
             if on.must {
                 return fail(&format!(
                     "this may only connect to the sites you allow, which cannot be kept up here: {e} To run it all the same, choose Any site in Run > Restricted Mode."
                 ));
             }
             limits.sites = None;
+        }
+    }
+    if let Some(g) = &mut limits.guest {
+        // SAFETY: a plain system call.
+        if unsafe { libc::isatty(0) } == 1 {
+            g.tty = std::fs::read_link("/proc/self/fd/0").ok();
         }
     }
     let mut cmd = match limits.command(Path::new("/bin/sh")) {

@@ -19,6 +19,7 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-voice` | Voice calls: Opus, echo cancelling, microphone and loudspeakers | none: beyond Notepad++ |
 | `nex-relay` | The relay for people who cannot connect directly: a small server of its own, not part of the app | none: beyond Notepad++ |
 | `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, JSON, CSS, HTML, TypeScript, TOML and YAML servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
+| `nex-foreign` | Keeps code of other programs out of NotepadEX on Windows: where libraries are loaded from, and the hooks of other programs | none: beyond Notepad++ |
 | `nex-profile` | The profiler: records Python, Node.js, Ruby and Java from the inside and compiled programs from the outside, reads the profiles of other tools, and works out the time of functions and lines | none: beyond Notepad++ |
 | `nex-db` | Databases: SQLite, PostgreSQL, MySQL and SQL Server connections on a worker thread, a splitter of SQL scripts, designs of tables, export of results | none: beyond Notepad++ |
 | `nex-cell` | A process that shuts itself in, without files, network or other programs. The desktop app reads pictures, PDFs, and Word, EPUB, HTML and Excel files in it (`notepadex/src/apart`) | none: beyond Notepad++ |
@@ -83,6 +84,8 @@ Principles:
   wanted (`sleep_tabs_after` in `settings.json`). They sleep earlier when all tabs together
   take more than 256 MB (`tabs_memory_limit`), the one seen longest ago first. Pictures,
   PDFs, drawings and logs are freed too, and are back when their tab is shown.
+- Language servers unused for 30 minutes stop, and start again when one of their files is
+  looked at (`rest_after` in `lsp.json`). The errors they found stay on screen meanwhile.
 - Preferences > Performance > Undo memory per document: older undo steps are kept
   compactly, and the oldest are forgotten past the limit (64 MB; 0 for no limit).
 - Preferences > MISC. > Disable all animations: scrolling, menus, dialogs, the caret, the
@@ -238,7 +241,8 @@ search, Find Characters in Range, Smart Highlighting, search history.
 page wired, the Shortcut Mapper, recent files, the Backup page and File > Load Session /
 Save Session, which read and write all of Notepad++'s `session.xml` (bookmarks, folds,
 language, selection, scroll position, views and clones, read-only, tab colours, unsaved
-backups). The save prompt has Yes to all and No to all when several documents are unsaved.
+backups). The save prompt has Yes to all and No to all when several documents are unsaved;
+on Windows it is a dialog of the system.
 
 Sessions (`nex-session`): every window has a session that comes back at the next launch,
 unsaved text included, so quitting the last window does not ask about unsaved documents. A

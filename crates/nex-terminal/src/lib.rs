@@ -55,6 +55,9 @@ pub struct Info {
     /// The program's process.
     pub pid: Option<u32>,
     pub restricted: bool,
+    /// Others may type in it ([`nex_fence::Guest`]).
+    #[serde(default)]
+    pub guest: bool,
     /// The project whose sites it is limited to ([`nex_fence::Sites::id`]).
     pub sites: Option<String>,
 }

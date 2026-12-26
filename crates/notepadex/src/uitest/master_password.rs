@@ -14,7 +14,7 @@ const SECRET: &str = "the unsaved text of a letter";
 const TOKEN: &str = "a-token-of-a-server";
 
 /// The files of the settings folder that `what` can be read in.
-fn readable(what: &str) -> Vec<String> {
+pub(super) fn readable(what: &str) -> Vec<String> {
     fn look(dir: &Path, what: &str, found: &mut Vec<String>) {
         for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
             let path = e.path();
@@ -32,7 +32,7 @@ fn readable(what: &str) -> Vec<String> {
     found
 }
 
-fn until(ui: &mut Ui, what: &str, mut is: impl FnMut(&mut Ui) -> bool) {
+pub(super) fn until(ui: &mut Ui, what: &str, mut is: impl FnMut(&mut Ui) -> bool) {
     let began = Instant::now();
     while !is(ui) {
         assert!(began.elapsed() < Duration::from_secs(120), "{what}");
@@ -41,14 +41,14 @@ fn until(ui: &mut Ui, what: &str, mut is: impl FnMut(&mut Ui) -> bool) {
     }
 }
 
-fn click(ui: &mut Ui, label: &str) {
+pub(super) fn click(ui: &mut Ui, label: &str) {
     let at = ui.seen().into_iter().rfind(|s| s.label == label);
     let at = at.unwrap_or_else(|| panic!("no {label}"));
     ui.click_at(at.rect.center());
     ui.settle();
 }
 
-fn shows(ui: &Ui, text: &str) -> bool {
+pub(super) fn shows(ui: &Ui, text: &str) -> bool {
     let is = |s: &super::driver::Seen| s.label.contains(text) || s.value.contains(text);
     ui.seen().iter().any(is)
 }
