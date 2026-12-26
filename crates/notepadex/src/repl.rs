@@ -557,6 +557,24 @@ fn store_for(app: &mut App, di: usize) -> Shared {
     app.repl.stores.entry(id).or_default().clone()
 }
 
+/// The cells of the notebook in tab `di` with their results, and their
+/// language, for printing.
+pub fn printed(app: &App, di: usize) -> Option<(Vec<notebook::NbCell>, String)> {
+    let doc = &app.tabs[di].doc;
+    let nb = notebook_of(doc)?;
+    let store = lock(&nb.store);
+    let cells = notebook::cells_of(&doc.text(), nb.notebook.comment());
+    let cells = cells.into_iter().map(|(c, mut cell)| {
+        if cell.kind == CellKind::Code {
+            if let Some(r) = store.run_in(doc, c.start, c.end) {
+                cell.outputs = r.outputs.clone();
+            }
+        }
+        cell
+    });
+    Some((cells.collect(), nb.notebook.language()))
+}
+
 // ---- drawing ------------------------------------------------------------------
 
 /// Most rows of output shown under a line until it is expanded.
