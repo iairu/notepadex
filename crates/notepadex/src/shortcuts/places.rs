@@ -1,7 +1,8 @@
 //! Shortcuts that apply in one place only: a key a command has while the
-//! terminal, the editor, the Explorer... has the keyboard. There it goes
-//! before every other use of the key, such as the shell's, and elsewhere
-//! the key does what it always did.
+//! terminal, the editor, the Explorer... has the keyboard, or while a finer
+//! condition holds, such as one language (when.rs). There it goes before
+//! every other use of the key, such as the shell's, and elsewhere the key
+//! does what it always did.
 //!
 //! `shortcuts.xml` keeps them in a section of its own, which Notepad++
 //! passes over:
@@ -10,11 +11,13 @@
 //! <PlaceShortcuts>
 //!     <PlaceShortcut place="terminal" id="41001" Ctrl="yes" Alt="no" Shift="no" Key="78" />
 //!     <PlaceShortcut place="editor" macro="Trim Trailing Space and Save" ... />
+//!     <PlaceShortcut when="Editor &amp;&amp; language == Python" id="41001" ... />
 //! </PlaceShortcuts>
 //! ```
 
 use egui::{Event, Key, KeyboardShortcut};
 
+use super::when::{Facts, Scope};
 use crate::app::App;
 use crate::dialog_ops::{ID_USER_CMD, ID_USER_CMD_LIMIT};
 use crate::macros::{ID_MACRO, ID_MACRO_LIMIT};
@@ -78,10 +81,10 @@ impl Place {
     }
 }
 
-/// A key of command `id` in one place.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// A key of command `id` in one place, or under one condition.
+#[derive(Debug, Clone, PartialEq)]
 pub struct Binding {
-    pub place: Place,
+    pub place: Scope,
     pub key: KeyboardShortcut,
     pub id: i32,
 }
@@ -99,7 +102,7 @@ pub enum Command {
 /// A `<PlaceShortcut>`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stored {
-    pub place: Place,
+    pub place: Scope,
     pub key: KeyboardShortcut,
     pub command: Command,
 }
@@ -120,7 +123,10 @@ impl Stored {
             Command::Script(text("script")?)
         };
         Some(Stored {
-            place: Place::from_id(node.attribute("place")?)?,
+            place: match node.attribute("when") {
+                Some(w) => Scope::parse(w).ok()?,
+                None => Place::from_id(node.attribute("place")?)?.into(),
+            },
             key: super::key_attrs(node)?,
             command,
         })
@@ -134,9 +140,12 @@ impl Stored {
             Command::Run(n) => name("run", n),
             Command::Script(n) => name("script", n),
         };
+        let place = match &self.place {
+            Scope::Place(p) => format!("place=\"{}\"", p.id()),
+            Scope::When(w) => name("when", &w.to_string()),
+        };
         format!(
-            "        <{ELEMENT} place=\"{}\" {command} {} />\n",
-            self.place.id(),
+            "        <{ELEMENT} {place} {command} {} />\n",
             super::attrs_of(Some(&self.key))
         )
     }
@@ -163,7 +172,7 @@ pub fn stored(app: &App) -> Vec<Stored> {
         .iter()
         .filter_map(|b| {
             Some(Stored {
-                place: b.place,
+                place: b.place.clone(),
                 key: b.key,
                 command: name(b.id)?,
             })
@@ -194,17 +203,24 @@ pub fn take(app: &mut App, all: Vec<Stored>) {
 
 /// Gives command `id` a key in `place`, or takes it away. A key is one
 /// command's in a place.
-pub fn set(app: &mut App, id: i32, place: Place, key: Option<KeyboardShortcut>) {
+pub fn set(app: &mut App, id: i32, place: impl Into<Scope>, key: Option<KeyboardShortcut>) {
+    let place = place.into();
     app.place_keys
         .retain(|b| b.place != place || (b.id != id && Some(b.key) != key));
     if let Some(key) = key {
         app.place_keys.push(Binding { place, key, id });
     }
-    // Ctrl+Shift+S before Ctrl+S, and one order in the file
-    app.place_keys.sort_by_key(|b| {
+    // the first that holds has the key: the conditions that ask most, then
+    // the places; and one order in the file
+    app.place_keys.sort_by_cached_key(|b| {
         let m = b.key.modifiers;
         let held = m.alt as u8 + (m.ctrl || m.command) as u8 + m.shift as u8;
-        (b.place, std::cmp::Reverse(held), b.id)
+        let (place, when) = match &b.place {
+            Scope::Place(p) => (Some(*p), String::new()),
+            Scope::When(w) => (None, w.to_string()),
+        };
+        let weight = std::cmp::Reverse(b.place.weight());
+        (weight, place, when, std::cmp::Reverse(held), b.id)
     });
 }
 
@@ -259,11 +275,28 @@ pub fn frame(app: &App, ctx: &egui::Context) -> Vec<i32> {
     if app.place_keys.is_empty() {
         return Vec::new();
     }
-    let Some(place) = focused(app, ctx) else {
+    let any = ctx.input(|i| {
+        i.events.iter().any(|e| {
+            matches!(
+                e,
+                Event::Key { pressed: true, .. } | Event::Copy | Event::Cut | Event::Paste(_)
+            )
+        })
+    });
+    if !any {
         return Vec::new();
-    };
-    let bound = app.place_keys.iter().filter(|b| b.place == place);
-    ctx.input_mut(|i| bound.filter(|b| pressed(i, &b.key)).map(|b| b.id).collect())
+    }
+    let place = focused(app, ctx);
+    let mut facts = None;
+    let mut bound: Vec<&Binding> = app.place_keys.iter().collect();
+    bound.retain(|b| match &b.place {
+        Scope::Place(p) => Some(*p) == place,
+        Scope::When(w) => w.holds(facts.get_or_insert_with(|| Facts::now(app, place))),
+    });
+    ctx.input_mut(|i| {
+        bound.retain(|b| pressed(i, &b.key));
+    });
+    bound.iter().map(|b| b.id).collect()
 }
 
 /// Takes the press of `key`. The window gives Ctrl+C, Ctrl+X and Ctrl+V as

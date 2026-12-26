@@ -454,7 +454,7 @@ fn import(app: &mut App, ctx: &egui::Context, s: &State) -> std::io::Result<()> 
     if let Some(keys) = i.bundle.keys.as_ref().filter(|_| p.owns(Part::Shortcuts)) {
         crate::keymap::apply(app, crate::keymap::Preset::VsCode);
         for k in keys {
-            if let Some(place) = k.place {
+            if let Some(place) = k.place.clone() {
                 crate::shortcuts::places::set(app, k.id, place, k.key);
                 continue;
             }
