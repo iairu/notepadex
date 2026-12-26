@@ -543,7 +543,7 @@ menus! {
     tools "Tools",
     macros "Macro",
     run "Run",
-    plugins "NPP Plug-Ins",
+    plugins "Plugins",
     extensions "Zed Extensions",
     agents "Agents",
     window "Window",
@@ -575,7 +575,7 @@ fn opens_menus() {
 fn plugins_and_extensions_are_named_apart() {
     isolated("menus::plugins_and_extensions_are_named_apart", || {
         for (menu, entry) in [
-            ("NPP Plug-Ins", "Plugins Admin..."),
+            ("Plugins", "Plugins Admin..."),
             ("Zed Extensions", "Zed Extensions Manager..."),
         ] {
             let mut ui = sample();
@@ -594,11 +594,11 @@ const NOT_IN_PALETTE: &[(&str, &str)] = &[
     ("File > Recent Folders", "a menu, greyed out here"),
     ("View > Hex Editor", "HEX-Editor: View in HEX"),
     (
-        "NPP Plug-Ins > DSpellCheck > Change Current Language > Spell Check Enabled",
+        "Plugins > DSpellCheck > Change Current Language > Spell Check Enabled",
         "Spell Check Document Automatically",
     ),
     (
-        "NPP Plug-Ins > DSpellCheck > Change Current Language > More Languages...",
+        "Plugins > DSpellCheck > Change Current Language > More Languages...",
         "Manage Dictionaries...",
     ),
     ("Zed Extensions > 2 extension(s) installed", "says so"),

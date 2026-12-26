@@ -238,5 +238,5 @@ macro_rules! menu {
 menu! {
     file "File", edit "Edit", search "Search", view "View", encoding "Encoding",
     settings "Settings", tools "Tools", macros "Macro", run "Run",
-    plugins "NPP Plug-Ins", extensions "Zed Extensions", agents "Agents", window "Window", help "?",
+    plugins "Plugins", extensions "Zed Extensions", agents "Agents", window "Window", help "?",
 }

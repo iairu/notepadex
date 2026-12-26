@@ -47,7 +47,7 @@ pub enum Panel {
     Tests,
     /// Beyond Notepad++: Run > Profiler (crate::profiler).
     Profiler,
-    /// Beyond Notepad++: NPP Plug-Ins > Lua Scripts > Show Script Console.
+    /// Beyond Notepad++: Plugins > Lua Scripts > Show Script Console.
     ScriptConsole,
     /// Beyond Notepad++: the calls or types around a symbol
     /// (crate::hierarchy).

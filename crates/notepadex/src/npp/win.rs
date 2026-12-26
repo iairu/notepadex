@@ -1918,6 +1918,11 @@ pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
     if h.plugins.is_empty() {
         return;
     }
+    ui.separator();
+    ui.add_enabled(
+        false,
+        egui::Button::new(crate::native_lang::npp_plugins_heading()),
+    );
     menu_items(app, h.plugins_menu, ui, clicked);
 }
 
@@ -1982,7 +1987,7 @@ pub fn palette_entries(app: &App) -> Vec<(String, i32)> {
     }
     let mut out = Vec::new();
     if let Some(h) = app.npp.host.as_ref().filter(|h| !h.plugins.is_empty()) {
-        walk(h.plugins_menu, "NPP Plug-Ins", &mut out);
+        walk(h.plugins_menu, "Plugins", &mut out);
     }
     out
 }
@@ -1993,7 +1998,7 @@ pub fn command_name(app: &App, id: i32) -> Option<String> {
     let (_, pi, fi) = h.commands.iter().find(|(c, ..)| *c == id)?;
     let p = &h.plugins[*pi];
     let name = nex_rc::strip_mnemonic(&p.items[*fi].name);
-    Some(format!("NPP Plug-Ins: {}: {name}", p.name))
+    Some(format!("Plugins: {}: {name}", p.name))
 }
 
 fn menu_items(app: &App, menu: HMENU, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
