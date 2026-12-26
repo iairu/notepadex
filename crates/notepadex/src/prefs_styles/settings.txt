@@ -324,6 +324,7 @@ margins.border_width|Window & Layout/Pane Modifiers|Border Size|Workbench/Appear
 view.sort_function_list|Panels/Outline Panel|Sort By Name|Features/Outline|outline.sortByName|Whether the Function List is sorted by name, not by place.
 view.graph|Panels/Graph View|Graph View|Extensions/Daily Notes|notes.graph|What the graph of your notes shows, and how.
 
+json:terminal.shell|Terminal/Environment|Default Shell|Features/Terminal|terminal.integrated.defaultProfile|The shell that new terminals start, or whether to ask every time.|=""
 json:terminal.restore|Terminal/Environment|Restore Terminals|Features/Terminal|terminal.integrated.enablePersistentSessions|Whether terminals come back with the session.|=true
 json:terminal.keep_running|Terminal/Environment|Keep Shells Running|Features/Terminal|terminal.integrated.keepRunning|Whether shells go on while NotepadEX is updated, started again or crashed.|=true
 json:terminal.shell_integration|Terminal/Behavior Settings|Shell Integration|Features/Terminal|terminal.integrated.shellIntegration.enabled|Whether each command and its result are marked in the terminal.|=true

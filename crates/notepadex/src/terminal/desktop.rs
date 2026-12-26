@@ -654,8 +654,9 @@ fn default_shell() -> Option<Shell> {
 /// The list of Preferences > MISC. > Default shell.
 pub const SHELL_COMBO: &str = "IDC_COMBO_TERMINALSHELL";
 
-/// Fills the list of the default shell, and shows the one chosen.
-pub fn sync_prefs(page: &mut crate::dialog::DialogState) {
+/// The shells of this computer, by name, and the one that is set although it
+/// is not there.
+fn shell_names() -> Vec<String> {
     // looked for once in a while: it reads files, and the registry
     const EVERY: Duration = Duration::from_secs(5);
     thread_local! {
@@ -669,16 +670,32 @@ pub fn sync_prefs(page: &mut crate::dialog::DialogState) {
         }
         n.as_ref().map(|n| n.1.clone()).unwrap_or_default()
     });
+    if let DefaultShell::Named(n) = crate::settings_json::terminal().shell {
+        if !names.iter().any(|s| s.eq_ignore_ascii_case(&n)) {
+            names.push(n);
+        }
+    }
+    names
+}
+
+/// What `terminal.shell` can be, and how Preferences calls it.
+pub fn shell_choices() -> Vec<(String, String)> {
+    let first = [("", ASK_ONCE), ("ask", ALWAYS_ASK)].map(|(v, n)| (v.into(), n.into()));
+    let named = shell_names().into_iter().map(|n| (n.clone(), n));
+    first.into_iter().chain(named).collect()
+}
+
+/// Fills the list of the default shell, and shows the one chosen.
+pub fn sync_prefs(page: &mut crate::dialog::DialogState) {
+    let names = shell_names();
     let selected = match crate::settings_json::terminal().shell {
         DefaultShell::Unset => 0,
         DefaultShell::Ask => 1,
         DefaultShell::Named(n) => {
-            let at = names.iter().position(|s| s.eq_ignore_ascii_case(&n));
-            2 + at.unwrap_or_else(|| {
-                // not on this computer: shown as it is set
-                names.push(n);
-                names.len() - 1
-            })
+            2 + names
+                .iter()
+                .position(|s| s.eq_ignore_ascii_case(&n))
+                .unwrap_or(0)
         }
     };
     let first = [ASK_ONCE, ALWAYS_ASK].map(String::from);
