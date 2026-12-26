@@ -27,4 +27,5 @@ The functions an extension calls, such as "download this file", return their res
 
 - Programs for one system. GitHub does not let web pages read its release files, and a browser could not run them. The error says that it "needs the desktop program".
 - Debug adapters.
+- Grammars. The web app loads its own into its own memory (`crates/nex-syntax/wasm`), which would give the code of an extension all of it.
 - In the stand-in for Node.js: other programs (`child_process`), worker threads, sockets and native modules. An HTTP request works where the site lets web pages read its answers.
