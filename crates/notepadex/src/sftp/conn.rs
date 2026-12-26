@@ -246,12 +246,13 @@ pub fn download(app: &mut App, server: Server, remote: String, open: bool) {
 /// Sends the local copy `local` to `remote` on `server`.
 pub fn upload(app: &mut App, server: Server, remote: String, local: PathBuf, force: bool) {
     let sftp = &mut app.sftp;
-    if !sftp.left_sent && sftp.kept.is_unsent(&local) && sftp.kept.others_send() {
+    let (unsent, again) = (sftp.kept.is_unsent(&local), sftp.kept.may_be_cut(&local));
+    sftp.kept.was_written(&local);
+    if !sftp.left_sent && unsent && sftp.kept.others_send() {
         *sftp.held.entry(local).or_default() |= force;
         return;
     }
     let expect = app.sftp.kept.stamp(&local);
-    let again = app.sftp.kept.may_be_cut(&local);
     app.sftp.kept.begin(&local);
     if let Some(ctx) = app.sftp.conns.ctx.clone() {
         app.notify(&ctx, format!("Saving to {}...", server.url(&remote)));

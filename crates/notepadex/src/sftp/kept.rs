@@ -37,6 +37,10 @@ pub struct Kept {
     cut: BTreeSet<PathBuf>,
     /// Copies on their way that an earlier start did not get there.
     again: BTreeSet<PathBuf>,
+    /// Copies that are being written, and whether they were unsent before.
+    /// The file says that they are, before they change: NotepadEX can end
+    /// between the write and the first word to the server.
+    written: BTreeMap<PathBuf, bool>,
 }
 
 impl Default for Kept {
@@ -75,6 +79,7 @@ impl Kept {
             mark: None,
             cut: BTreeSet::new(),
             again: BTreeSet::new(),
+            written: BTreeMap::new(),
         }
     }
 
@@ -84,7 +89,27 @@ impl Kept {
 
     /// Whether `local` was saved and is not on the server.
     pub fn is_unsent(&self, local: &Path) -> bool {
-        self.copies.get(local).is_some_and(|c| c.unsent)
+        let written = self.written.get(local).copied();
+        written.unwrap_or_else(|| self.copies.get(local).is_some_and(|c| c.unsent))
+    }
+
+    /// `local` is about to be written, to be sent then.
+    pub fn is_written(&mut self, local: &Path) {
+        let before = self.is_unsent(local);
+        self.written.insert(local.to_path_buf(), before);
+        self.change(local, |c| c.unsent = true);
+    }
+
+    /// After [`is_written`](Self::is_written): it was.
+    pub fn was_written(&mut self, local: &Path) {
+        self.written.remove(local);
+    }
+
+    /// After [`is_written`](Self::is_written): it was not, and is what it was.
+    pub fn not_written(&mut self, local: &Path) {
+        if let Some(before) = self.written.remove(local) {
+            self.change(local, |c| c.unsent = before);
+        }
     }
 
     /// Whether the server may have only a part of `local`.
@@ -125,7 +150,8 @@ impl Kept {
     /// The copies that an earlier start did not get to the server.
     pub fn left(&self) -> Vec<PathBuf> {
         let left = |(p, c): (&PathBuf, &Copy)| {
-            (c.unsent && !self.sending.contains_key(p)).then(|| p.clone())
+            let waits = !self.sending.contains_key(p) && !self.written.contains_key(p);
+            (c.unsent && waits).then(|| p.clone())
         };
         self.copies.iter().filter_map(left).collect()
     }
@@ -199,14 +225,24 @@ impl Kept {
         }
     }
 
+    /// Nothing is left to send of `local`, but for what is being written.
+    fn settle(&mut self, local: &Path, settled: bool, f: impl FnOnce(&mut Copy)) {
+        let written = self.written.get_mut(local);
+        let goes_on = written.is_some();
+        if let Some(before) = written {
+            *before &= !settled;
+        }
+        self.change(local, |c| {
+            f(c);
+            c.unsent &= !settled || goes_on;
+        });
+    }
+
     /// It has arrived.
     pub fn arrived(&mut self, local: &Path, stamp: Option<Stamp>) {
         let last = self.one_less(local);
         self.cut.remove(local);
-        self.change(local, |c| {
-            c.stamp = stamp;
-            c.unsent &= !last;
-        });
+        self.settle(local, last, |c| c.stamp = stamp);
         self.let_go();
     }
 
@@ -215,7 +251,7 @@ impl Kept {
     pub fn failed(&mut self, local: &Path, told: bool) {
         let last = self.one_less(local);
         self.cut.insert(local.to_path_buf());
-        self.change(local, |c| c.unsent &= !(told && last));
+        self.settle(local, told && last, |_| {});
         self.let_go();
     }
 }
@@ -257,6 +293,41 @@ mod tests {
         assert_eq!(kept.stamp(&b), stamp(5));
         assert_eq!(kept.stamp(&c), stamp(1));
         assert_eq!(kept.stamp(&dir.join("me@host/d")), stamp(4));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_copy_is_unsent_before_it_is_written() {
+        let dir = std::env::temp_dir().join(format!("nex-kept-w-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("me@host")).unwrap();
+        let a = dir.join("me@host/a");
+        std::fs::write(&a, "x").unwrap();
+        let next_start = || Kept::of(&dir).left() == std::slice::from_ref(&a);
+        let mut kept = Kept::of(&dir);
+
+        // it ends in the middle: the next start sends it, this one does not
+        kept.is_written(&a);
+        assert!(next_start() && !kept.is_unsent(&a) && kept.left().is_empty());
+        // the disk was full
+        kept.not_written(&a);
+        assert!(!next_start() && !kept.is_unsent(&a));
+
+        kept.is_written(&a);
+        kept.was_written(&a);
+        kept.begin(&a);
+        // written again while the one before arrives
+        kept.is_written(&a);
+        kept.arrived(&a, None);
+        assert!(next_start());
+        kept.not_written(&a);
+        assert!(!next_start());
+
+        // one that was unsent before stays so
+        kept.begin(&a);
+        kept.failed(&a, false);
+        kept.is_written(&a);
+        kept.not_written(&a);
+        assert!(next_start() && kept.is_unsent(&a));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -219,6 +219,7 @@ mod desktop {
     /// Starts the saves that wait for no earlier one.
     fn begin_waiting(app: &mut App) {
         let (saves, tabs, watch) = (&mut app.saves, &app.tabs, &app.watch);
+        let sftp = &mut app.sftp;
         for k in 0..saves.jobs.len() {
             let (before, rest) = saves.jobs.split_at_mut(k);
             let job = &mut rest[0];
@@ -227,6 +228,7 @@ mod desktop {
             }
             let (tx, rx) = channel();
             job.done = Some(rx);
+            crate::sftp::is_written(sftp, &job.path);
             let content = job.content.clone();
             let (path, backup) = (job.path.clone(), job.backup.clone());
             let by_itself = job.by_itself;
@@ -427,6 +429,9 @@ mod desktop {
     /// None: it goes on, without a backup or over a file whose text did not
     /// change.
     fn finish(app: &mut App, k: usize, mut job: Job, outcome: Outcome) -> Option<bool> {
+        if !matches!(outcome, Outcome::Saved(_)) {
+            crate::sftp::not_written(&mut app.sftp, &job.path);
+        }
         let lineage = job.mark.lineage();
         // (a document can move between the two tabs that show it)
         let index = app.tabs.iter().position(|t| t.doc.lineage() == lineage);

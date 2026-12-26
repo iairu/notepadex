@@ -173,6 +173,34 @@ fn uploads_of_another_process() {
         drop(other);
         frames(&mut ui);
         assert!(sends(&mut ui) && ui.app().sftp.kept.is_unsent(&copy));
+        drop(ui);
+
+        // killed as soon as a save has written the copy: the next start
+        // knows that it is not on the server
+        note(false);
+        let mut ui = window(&[]);
+        ui.slow_disk = true;
+        ui.app().open_path(&copy);
+        ui.app().doc().insert("two ");
+        let slow = SLOW_DISK.lock().unwrap();
+        let ctx = ui.h.ctx.clone();
+        ui.app()
+            .run_command(&ctx, crate::resources::cmd::IDM_FILE_SAVE);
+        frames(&mut ui);
+        assert_eq!(std::fs::read_to_string(&copy).unwrap(), "one\n");
+        let kept = std::fs::read_to_string(root.join("copies.json")).unwrap();
+        assert!(kept.contains("\"unsent\":true"), "{kept}");
+        assert!(!sends(&mut ui));
+        drop(slow);
+        for _ in 0..400 {
+            ui.frame();
+            if sends(&mut ui) {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(sends(&mut ui));
+        assert_eq!(std::fs::read_to_string(&copy).unwrap(), "two one\n");
         let _ = std::fs::remove_file(&ssh);
     });
 }
