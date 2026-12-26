@@ -7301,7 +7301,7 @@ version = "0.6.0"
 dependencies = [
  "lzma-rs",
  "nex-patch",
- "object 0.40.0",
+ "object 0.41.1",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -7334,7 +7334,7 @@ dependencies = [
  "flate2",
  "framehop",
  "libc",
- "object 0.40.0",
+ "object 0.41.1",
  "pdb-addr2line",
  "serde",
  "serde_json",
@@ -8325,6 +8325,15 @@ dependencies = [
  "flate2",
  "memchr",
  "ruzstd",
+]
+
+[[package]]
+name = "object"
+version = "0.41.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "61d294bc254b94d6535104c15fed6c315463ff2fd097f2c8ee4786c70431001b"
+dependencies = [
+ "memchr",
 ]
 
 [[package]]
