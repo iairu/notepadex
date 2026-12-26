@@ -1,7 +1,8 @@
 //! Beyond Notepad++: View > CSV Table View. A CSV or TSV file as a
 //! spreadsheet, in its tab in place of the text.
 //!
-//! - this file reads tables, sorts and filters them;
+//! - this file sorts and filters tables;
+//! - [`records`] reads them from the text, after a change only that part;
 //! - [`formula`] works out the cells that start with `=`;
 //! - [`edits`] is what a change of cells, rows or columns changes in the
 //!   text;
@@ -19,12 +20,15 @@ mod formula;
 mod grid;
 mod pages;
 mod pivot;
+mod records;
 mod scene;
 
 use crate::app::App;
-use std::ops::Range;
+use std::borrow::Cow;
+use std::cmp::Ordering;
 
 pub use grid::{command, frame, free, show, take_keys, weight, TableView, Tables};
+pub use records::Parsed;
 
 pub const CMD_TABLE_VIEW: i32 = 905_300;
 pub const TITLE: &str = "CSV Table View";
@@ -89,23 +93,6 @@ pub fn toggle(app: &mut App, ctx: &egui::Context) {
     app.tabs[index].view.focus = true;
 }
 
-/// The fields of a CSV text: each record's char range (without its line
-/// ending), each field's char range and its value, quotes removed.
-#[derive(Debug, Default, Clone)]
-pub struct Parsed {
-    pub records: Vec<Range<usize>>,
-    pub fields: Vec<Vec<Range<usize>>>,
-    pub values: Vec<Vec<String>>,
-    /// Whether each field is written in quotes.
-    pub quoted: Vec<Vec<bool>>,
-    /// Where each record ends with its line ending.
-    pub next: Vec<usize>,
-    /// The length of the text, in chars.
-    pub len: usize,
-    /// The most fields of a record.
-    pub cols: usize,
-}
-
 /// Parses `text` as RFC 4180 CSV with `delim` between fields: quoted
 /// fields may hold the delimiter, line breaks and doubled quotes. Blank
 /// lines are not records.
@@ -115,69 +102,7 @@ pub fn parse(text: &str, delim: char) -> Parsed {
 
 /// [`parse`], where `blanks` makes blank lines records of one empty field.
 pub fn parse_with(text: &str, delim: char, blanks: bool) -> Parsed {
-    let chars: Vec<char> = text.chars().collect();
-    let n = chars.len();
-    let mut out = Parsed {
-        len: n,
-        ..Default::default()
-    };
-    let mut i = 0;
-    let end_of_field = |c: char| c == delim || c == '\n' || c == '\r';
-    while i < n {
-        let start = i;
-        let mut fields = Vec::new();
-        let mut values = Vec::new();
-        let mut quoted = Vec::new();
-        loop {
-            let f = i;
-            quoted.push(i < n && chars[i] == '"');
-            let mut v = String::new();
-            if i < n && chars[i] == '"' {
-                i += 1;
-                while i < n {
-                    if chars[i] == '"' {
-                        if i + 1 < n && chars[i + 1] == '"' {
-                            v.push('"');
-                            i += 2;
-                            continue;
-                        }
-                        i += 1;
-                        break;
-                    }
-                    v.push(chars[i]);
-                    i += 1;
-                }
-            }
-            // unquoted text, or what follows a closing quote
-            while i < n && !end_of_field(chars[i]) {
-                v.push(chars[i]);
-                i += 1;
-            }
-            fields.push(f..i);
-            values.push(v);
-            if i < n && chars[i] == delim {
-                i += 1;
-                continue;
-            }
-            break;
-        }
-        let end = i;
-        if i < n && chars[i] == '\r' {
-            i += 1;
-        }
-        if i < n && chars[i] == '\n' {
-            i += 1;
-        }
-        if end > start || blanks {
-            out.cols = out.cols.max(fields.len());
-            out.records.push(start..end);
-            out.fields.push(fields);
-            out.values.push(values);
-            out.quoted.push(quoted);
-            out.next.push(i);
-        }
-    }
-    out
+    Parsed::new(text, delim, blanks)
 }
 
 /// The delimiter of a table file: by its extension, else the character
@@ -205,6 +130,19 @@ pub fn sniff(text: &str, ext: Option<&str>) -> char {
         }
     }
     best.0
+}
+
+/// [`sniff`] of a document, and how much of its text that looked at.
+fn sniff_document(doc: &nex_core::Document, ext: Option<&str>) -> (char, usize) {
+    let len = doc.len_bytes();
+    let mut head = String::new();
+    let mut more = 16 * 1024;
+    // one line more: the last may go on
+    while head.len() < len && head.lines().filter(|l| !l.trim().is_empty()).count() <= 20 {
+        doc.read_bytes(head.len(), more, &mut head);
+        more *= 2;
+    }
+    (sniff(&head, ext), head.len())
 }
 
 fn count_outside_quotes(line: &str, d: char) -> usize {
@@ -312,58 +250,84 @@ fn number_columns(data: &dyn Rows) -> Vec<usize> {
         .collect()
 }
 
+/// Whether `text` has `needle`, which is in small letters, in small or
+/// capital ones.
+fn has(text: &str, needle: &str) -> bool {
+    if !text.is_ascii() || !needle.is_ascii() {
+        return text.to_lowercase().contains(needle);
+    }
+    let (text, needle) = (text.as_bytes(), needle.as_bytes());
+    let Some(first) = needle.first() else {
+        return true;
+    };
+    text.len() >= needle.len()
+        && (0..=text.len() - needle.len()).any(|i| {
+            text[i].to_ascii_lowercase() == *first
+                && text[i..i + needle.len()].eq_ignore_ascii_case(needle)
+        })
+}
+
+fn lower(text: &str) -> Cow<'_, str> {
+    match text
+        .bytes()
+        .all(|b| b.is_ascii() && !b.is_ascii_uppercase())
+    {
+        true => text.into(),
+        false => text.to_lowercase().into(),
+    }
+}
+
 /// The records shown in order: the header (if any) left out, those
 /// without `filter` or that do not pass left out, sorted by `sort`.
-/// `cell`: what a cell shows.
+/// `cell`: what a cell shows, `number`: that as a number.
 #[allow(clippy::too_many_arguments)]
 pub fn row_order<'a>(
     records: usize,
     cols: usize,
     cell: impl Fn(usize, usize) -> &'a str,
+    number: impl Fn(usize, usize) -> Option<f64>,
     header: bool,
     sort: Option<(usize, bool)>,
     filter: &str,
-    comma: bool,
     passes: impl Fn(usize) -> bool,
 ) -> Vec<usize> {
     let skip = usize::from(header && records > 0);
     let needle = filter.to_lowercase();
     let mut order: Vec<usize> = (skip..records)
         .filter(|&r| passes(r))
-        .filter(|&r| {
-            needle.is_empty() || (0..cols).any(|c| cell(r, c).to_lowercase().contains(&needle))
-        })
+        .filter(|&r| needle.is_empty() || (0..cols).any(|c| has(cell(r, c), &needle)))
         .collect();
-    if let Some((col, asc)) = sort {
-        // numbers, then texts, then what is empty
-        let key = |r: usize| {
-            let v = cell(r, col).trim();
-            let number = formula::number(v, comma);
-            let kind = match number {
-                _ if v.is_empty() => 2,
-                Some(_) => 0,
-                None => 1,
-            };
-            (kind, number.unwrap_or(0.0), v.to_lowercase(), v)
-        };
-        let mut keyed: Vec<_> = order.into_iter().map(|r| (key(r), r)).collect();
-        keyed.sort_by(|(a, _), (b, _)| {
-            let o =
-                a.0.cmp(&b.0)
-                    .then(a.1.total_cmp(&b.1))
-                    .then_with(|| a.2.cmp(&b.2));
-            let o = if a.0 == 1 {
-                o.then_with(|| a.3.cmp(b.3))
-            } else {
-                o
-            };
-            if asc {
-                o
-            } else {
-                o.reverse()
-            }
-        });
-        order = keyed.into_iter().map(|(_, r)| r).collect();
+    let Some((col, asc)) = sort else {
+        return order;
+    };
+    let turned = |o: Ordering| if asc { o } else { o.reverse() };
+    let text = |r: usize| cell(r, col).trim();
+    // numbers, then texts, then what is empty; what is equal stays in order
+    let mut numbers: Vec<(f64, &str, usize)> = Vec::new();
+    let mut texts: Vec<(Cow<str>, &str, usize)> = Vec::new();
+    let mut empty: Vec<usize> = Vec::new();
+    for r in order.drain(..) {
+        match (text(r), number(r, col)) {
+            ("", _) => empty.push(r),
+            (v, Some(n)) => numbers.push((n, v, r)),
+            (v, None) => texts.push((lower(v), v, r)),
+        }
+    }
+    numbers.sort_by(|a, b| turned(a.0.total_cmp(&b.0)));
+    // the same number may be written in several ways
+    for same in numbers.chunk_by_mut(|a, b| a.0.total_cmp(&b.0).is_eq()) {
+        let first = same[0].1;
+        if same.iter().any(|(_, v, _)| *v != first) {
+            same.sort_by(|a, b| turned(lower(a.1).cmp(&lower(b.1))));
+        }
+    }
+    texts.sort_by(|a, b| turned(a.0.cmp(&b.0).then_with(|| a.1.cmp(b.1))));
+    let numbers = numbers.into_iter().map(|n| n.2);
+    let texts = texts.into_iter().map(|t| t.2);
+    if asc {
+        order.extend(numbers.chain(texts).chain(empty));
+    } else {
+        order.extend(empty.into_iter().chain(texts).chain(numbers));
     }
     order
 }
@@ -372,45 +336,46 @@ pub fn row_order<'a>(
 /// record's own text kept, the line ending of the document between them.
 /// The formulas follow the rows they refer to.
 pub fn reorder(
-    text: &str,
     parsed: &Parsed,
     header: bool,
-    order: &[usize],
+    order: impl Iterator<Item = usize>,
     eol: &str,
     delim: char,
-    comma: bool,
 ) -> String {
-    let chars: Vec<char> = text.chars().collect();
-    let mut all: Vec<usize> = Vec::with_capacity(parsed.records.len());
-    if header && !parsed.records.is_empty() {
+    let count = parsed.len();
+    let mut all: Vec<usize> = Vec::with_capacity(count);
+    if header && count > 0 {
         all.push(0);
     }
     all.extend(order);
     // rows the filter hides keep their place after the others
-    let mut shown = vec![false; parsed.records.len()];
+    let mut shown = vec![false; count];
     all.iter().for_each(|r| shown[*r] = true);
-    all.extend((0..parsed.records.len()).filter(|r| !shown[*r]));
+    all.extend((0..count).filter(|r| !shown[*r]));
     let mut new_row = vec![0; all.len()];
     for (new, old) in all.iter().enumerate() {
         new_row[*old] = new;
     }
-    let record = |r: usize| {
-        let mut out = String::new();
-        let mut at = parsed.records[r].start;
-        for (field, v) in parsed.fields[r].iter().zip(&parsed.values[r]) {
+    let mut out = String::with_capacity(parsed.size() + eol.len());
+    for (i, record) in all.iter().filter_map(|r| parsed.record(*r)).enumerate() {
+        if i > 0 {
+            out.push_str(eol);
+        }
+        let source = record.source();
+        let start = record.range().start;
+        let mut at = 0;
+        for c in 0..record.len() {
             let to = |old: usize| new_row.get(old).copied().unwrap_or(old);
-            if let Some(new) = formula::reordered(v, comma, to) {
-                out.extend(&chars[at..field.start]);
+            let new = formula::reordered(record.text(c), parsed.comma(), to);
+            if let (Some(new), Some(field)) = (new, record.field(c)) {
+                out.push_str(&source[at..field.start - start]);
                 out.push_str(&escape(&new, delim));
-                at = field.end;
+                at = field.end - start;
             }
         }
-        out.extend(&chars[at..parsed.records[r].end]);
-        out
-    };
-    let lines: Vec<String> = all.iter().map(|r| record(*r)).collect();
-    let mut out = lines.join(eol);
-    if text.ends_with('\n') || text.ends_with('\r') {
+        out.push_str(&source[at..]);
+    }
+    if parsed.closed() {
         out.push_str(eol);
     }
     out
@@ -434,15 +399,15 @@ mod tests {
     use super::*;
 
     fn order(p: &Parsed, header: bool, sort: Option<(usize, bool)>, filter: &str) -> Vec<usize> {
-        let cell = |r: usize, c: usize| p.values[r].get(c).map_or("", String::as_str);
+        let number = |r: usize, c: usize| p.number(r, c);
         row_order(
-            p.values.len(),
+            p.len(),
             p.cols,
-            cell,
+            |r, c| p.text(r, c),
+            number,
             header,
             sort,
             filter,
-            false,
             |_| true,
         )
     }
@@ -451,16 +416,16 @@ mod tests {
     fn parses_quotes_and_line_breaks() {
         let t = "a,b,c\n\"x, y\",\"he said \"\"hi\"\"\",\"two\nlines\"\r\n\n1,,3";
         let p = parse(t, ',');
-        assert_eq!(p.values.len(), 3);
-        assert_eq!(p.values[1], vec!["x, y", "he said \"hi\"", "two\nlines"]);
-        assert_eq!(p.values[2], vec!["1", "", "3"]);
+        let values = p.values();
+        assert_eq!(values.len(), 3);
+        assert_eq!(values[1], vec!["x, y", "he said \"hi\"", "two\nlines"]);
+        assert_eq!(values[2], vec!["1", "", "3"]);
         assert_eq!(p.cols, 3);
-        let chars: Vec<char> = t.chars().collect();
-        let f = p.fields[1][0].clone();
-        assert_eq!(chars[f].iter().collect::<String>(), "\"x, y\"");
+        let field = p.record(1).unwrap().field(0).unwrap();
+        assert_eq!(&t[field], "\"x, y\"");
         let p = parse("a\tb\n", '\t');
-        assert_eq!(p.values, vec![vec!["a", "b"]]);
-        assert_eq!(parse("a,\n", ',').values[0], vec!["a", ""]);
+        assert_eq!(p.values(), vec![vec!["a", "b"]]);
+        assert_eq!(parse("a,\n", ',').values()[0], vec!["a", ""]);
     }
 
     #[test]
@@ -484,13 +449,13 @@ mod tests {
         assert_eq!(order(&p, false, None, ""), vec![0, 1, 2, 3]);
         let o = order(&p, true, Some((1, true)), "");
         assert_eq!(
-            reorder(text, &p, true, &o, "\n", ',', false),
+            reorder(&p, true, o.iter().copied(), "\n", ','),
             "name,n\na,9\nb,10\nc,100\n"
         );
         // hidden rows follow the shown ones
         let o = order(&p, true, Some((1, false)), "c");
         assert_eq!(
-            reorder(text, &p, true, &o, "\n", ',', false),
+            reorder(&p, true, o.iter().copied(), "\n", ','),
             "name,n\nc,100\nb,10\na,9\n"
         );
     }
@@ -512,7 +477,7 @@ mod tests {
         let text = "n,a,b\nx,3,=B2*2\ny,1,=B3*2\nall,=SUM(B2:B3),\n";
         let p = parse(text, ',');
         assert_eq!(
-            reorder(text, &p, true, &[2, 1, 3], "\n", ',', false),
+            reorder(&p, true, [2, 1, 3].into_iter(), "\n", ','),
             "n,a,b\ny,1,=B2*2\nx,3,=B3*2\nall,=SUM(B2:B3),\n"
         );
     }
@@ -521,5 +486,15 @@ mod tests {
     fn sorts_numbers_texts_and_blanks() {
         let p = parse("10\nb\n\"\"\n9\nA\n$1.5\n", ',');
         assert_eq!(order(&p, false, Some((0, true)), ""), [5, 3, 0, 4, 1, 2]);
+        assert_eq!(order(&p, false, Some((0, false)), ""), [2, 1, 4, 0, 3, 5]);
+        // the same number, and the same text, stay in order or go by letter
+        let p = parse("1.0,a\n1,B\n1.0,b\n1,b\n", ',');
+        assert_eq!(order(&p, false, Some((0, true)), ""), [1, 3, 0, 2]);
+        assert_eq!(order(&p, false, Some((0, false)), ""), [0, 2, 1, 3]);
+        assert_eq!(order(&p, false, Some((1, true)), ""), [0, 1, 2, 3]);
+        assert_eq!(order(&p, false, Some((1, false)), ""), [2, 3, 1, 0]);
+        let p = parse("Straße,x\nÄrger,y\n", ',');
+        assert_eq!(order(&p, false, None, "ÄR"), [1]);
+        assert_eq!(order(&p, false, None, "X"), [0]);
     }
 }
