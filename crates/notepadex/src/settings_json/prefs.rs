@@ -936,12 +936,30 @@ const PREFS: &[(&str, &str, &[Row])] = &[
         "background_image",
         crate::backdrop::PAGE,
         &[
-            ("path", crate::backdrop::PATH, Text),
-            ("opacity", crate::backdrop::OPACITY, Slider(0, 100)),
-            ("position", crate::backdrop::CORNER, Choice(CORNERS)),
+            ("path", crate::backdrop::EDITOR.path, Text),
+            ("opacity", crate::backdrop::EDITOR.opacity, Slider(0, 100)),
+            ("position", crate::backdrop::EDITOR.corner, Choice(CORNERS)),
             (
                 "size",
-                crate::backdrop::SIZE,
+                crate::backdrop::EDITOR.size,
+                Choice(crate::backdrop::SIZES),
+            ),
+        ],
+    ),
+    (
+        "terminal_background_image",
+        crate::backdrop::PAGE,
+        &[
+            ("path", crate::backdrop::TERMINAL.path, Text),
+            ("opacity", crate::backdrop::TERMINAL.opacity, Slider(0, 100)),
+            (
+                "position",
+                crate::backdrop::TERMINAL.corner,
+                Choice(CORNERS),
+            ),
+            (
+                "size",
+                crate::backdrop::TERMINAL.size,
                 Choice(crate::backdrop::SIZES),
             ),
         ],
@@ -1347,6 +1365,18 @@ const WHAT: &[(&str, &str)] = &[
     (
         "background_image.size",
         "The size of the picture, in percent of its own; it is never larger than the text area",
+    ),
+    (
+        "terminal_background_image.path",
+        "The picture behind the text of the terminal panel, such as a PNG with a transparent background; empty: none",
+    ),
+    (
+        "terminal_background_image.opacity",
+        "How much of the picture shows, in percent",
+    ),
+    (
+        "terminal_background_image.size",
+        "The size of the picture, in percent of its own; it is never larger than the terminal",
     ),
     (
         "toolbar.custom_color",

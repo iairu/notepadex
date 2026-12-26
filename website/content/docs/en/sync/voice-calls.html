@@ -4,7 +4,7 @@ seo: Voice calls while you edit together
 description: Talk to the people you edit with in NotepadEX. How to start, join and leave a voice call, mute it, and choose the microphone and loudspeakers.
 new: 0.6.8
 -->
-<p>You can talk to the people you <a href="/docs/sync/collaboration/">edit together</a> with, without another program or an account. A call belongs to a session or to a <a href="/docs/sync/collaboration/#channels">channel</a>, and everybody in it can join. Calls have sound only, no video, and are in the desktop program only: the web app can join a session, but not its call.</p>
+<p>You can talk to the people you <a href="/docs/sync/collaboration/">edit together</a> with, without another program or an account. A call belongs to a session or to a <a href="/docs/sync/collaboration/#channels">channel</a>, and everybody in it can join. Calls have sound only, no video. You can <a href="/docs/sync/collaboration/#screen">show your screen</a> beside a call. The web app has calls too: your browser asks whether it may use the microphone.</p>
 <figure><img src="/docs-img/voice-call.webp" alt="The Channels window with Bob in the call, and the buttons Mute, Sound Off and Leave Call beside Voice call"><figcaption>A call in a channel. The green dot is filled while somebody speaks.</figcaption></figure>
 
 <h2 id="start">Start a call</h2>
@@ -43,8 +43,8 @@ new: 0.6.8
 
 <h2 id="problems">When something does not work</h2>
 <ul>
-<li><b>Somebody cannot join:</b> they need the desktop program in version 0.6.8 or later.</li>
-<li><b>A red line about the microphone or the loudspeakers:</b> the device was unplugged or cannot be used. NotepadEX tries it again every few seconds. Choose another under <b>Microphone and loudspeakers</b>, and check that your system lets NotepadEX use the microphone.</li>
+<li><b>Somebody cannot join:</b> they need version 0.6.8 or later of the desktop program, or the newest web app.</li>
+<li><b>A red line about the microphone or the loudspeakers:</b> the device was unplugged or cannot be used. NotepadEX tries it again every few seconds. In the web app, press <b>Mute</b> twice to try again. Choose another under <b>Microphone and loudspeakers</b>, and check that your system lets NotepadEX use the microphone.</li>
 <li><b>No sound on Linux:</b> calls need the tools of your sound system. Install the package <code>pulseaudio-utils</code>, <code>pipewire-bin</code> or <code>alsa-utils</code>.</li>
 <li><b>A slow connection:</b> each person who speaks takes about 5 KB a second, and silence takes next to nothing.</li>
 </ul>

@@ -187,8 +187,10 @@ pub const COMPUTED: &[&str] = &[
     crate::font_prefs::STATUS,
     crate::font_prefs::EDITOR,
     crate::font_prefs::INSTALLED,
-    crate::backdrop::PERCENT,
-    crate::backdrop::STATUS,
+    crate::backdrop::EDITOR.percent,
+    crate::backdrop::EDITOR.status,
+    crate::backdrop::TERMINAL.percent,
+    crate::backdrop::TERMINAL.status,
     // kept in agent.json
     crate::agent::CONTROLS[0],
     crate::agent::CONTROLS[1],

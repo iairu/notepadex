@@ -966,6 +966,10 @@ impl Pane {
 
         let painter = ui.painter_at(body);
         painter.rect_filled(body, 0.0, bg);
+        // Preferences > Background Image: behind the text and its colours
+        if let Some(b) = crate::backdrop::terminal(&ctx).and_then(|b| b.within(body, ppp)) {
+            b.paint(&painter, body);
+        }
         let selection = self.selection();
         let hits = &self.find.hits;
         let (current, open) = (self.find.at, self.find.open);
