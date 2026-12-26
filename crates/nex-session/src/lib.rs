@@ -56,6 +56,10 @@
 //! although it could be shown otherwise: `["log"]`, `["text:canvas"]` (the
 //! names are the application's). Sessions of earlier versions have none.
 //!
+//! `protected` is there for a document with a password: its text is then an
+//! ASCII-armored age file that this password opens, true when the document's
+//! own file is written that way too.
+//!
 //! [`npp`] reads and writes the same session as Notepad++'s `session.xml`
 //! (File > Load Session / Save Session).
 
@@ -126,6 +130,10 @@ pub struct TabState {
     /// What it is shown as: a log, bytes in hex, a drawing as its text...
     /// None in a session that does not tell.
     pub shown_as: Option<Vec<String>>,
+    /// The document has a password: `text` is no plain text but an
+    /// ASCII-armored age file, which that password opens. True when its own
+    /// file is written ASCII-armored too.
+    pub protected: Option<bool>,
 }
 
 /// How the views share the editor area.
@@ -262,6 +270,9 @@ impl TabState {
         if let Some(shown_as) = &self.shown_as {
             v["shown_as"] = json!(shown_as);
         }
+        if let Some(armor) = self.protected {
+            v["protected"] = json!(armor);
+        }
         v
     }
 
@@ -297,6 +308,7 @@ impl TabState {
                     .filter_map(|x| x.as_str().map(str::to_owned))
                     .collect()
             }),
+            protected: v["protected"].as_bool(),
         }
     }
 

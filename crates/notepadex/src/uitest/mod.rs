@@ -111,6 +111,7 @@ mod dialogs;
 mod docs;
 mod drag_open;
 mod driver;
+mod encryption;
 mod extensions;
 mod fields;
 mod find_files;
