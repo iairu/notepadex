@@ -5,6 +5,7 @@
 //! | Windows installer | `.msi` | Windows Installer, which asks for permission |
 //! | Windows, portable | `.zip` | its files replace the ones in the folder |
 //! | macOS | `.zip` | the application is replaced |
+//! | Windows, by winget | none | `winget upgrade` ([`WINGET`]) |
 //! | Linux, `.deb` | `.deb` | `dpkg`, which asks for the password |
 //! | Linux, `.tar.gz` | `.tar.gz` | the program is replaced |
 //! | Linux, AppImage | `.AppImage` | the file is replaced and keeps its name |
@@ -15,6 +16,12 @@
 //! has started well. Until then [`put_back`] returns to them.
 
 use std::path::{Path, PathBuf};
+
+/// Why a copy that winget installed is not updated from here: winget knows
+/// which version it installed, and updates it.
+pub const WINGET: &str = "it was installed with winget";
+/// What updates it.
+pub const WINGET_COMMAND: &str = "winget upgrade iairu.notepadex";
 
 const OLD: &str = "nex-old";
 const NEW: &str = "nex-new";
@@ -72,6 +79,10 @@ impl Kind {
         }
         if cfg!(windows) {
             if dir.join("NotepadEX-ContextMenu.msix").is_file() {
+                #[cfg(windows)]
+                if super::installer::by_winget() {
+                    return Err(WINGET);
+                }
                 return Ok(Kind::Msi);
             }
             return writable(dir).then_some(Kind::WindowsZip).ok_or(FOLDER);
