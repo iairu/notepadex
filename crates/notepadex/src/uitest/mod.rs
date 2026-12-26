@@ -20,6 +20,7 @@
 //! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
 //! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
+//! - `deceptive` opens files with hidden and look-alike characters.
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
@@ -116,6 +117,7 @@ mod database;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod dead_drive;
 mod debugger;
+mod deceptive;
 mod diagram;
 mod dialogs;
 mod docs;
@@ -176,6 +178,7 @@ mod screen_reader;
 mod search;
 mod session;
 mod settings_json;
+mod shortcut_keys;
 mod sleep;
 mod slow_files;
 mod snippets;

@@ -15,7 +15,6 @@ general.preferences_style|General/General Settings|Preferences Style|Workbench/S
 instances.mode|General/General Settings|On New Window|Window/New Window|window.openFilesInNewWindow|Whether files opened from outside go to the running window, or each to a window of its own.
 misc.system_tray|General/General Settings|System Tray|Window|window.minimizeToTray|When the window hides in the system tray.
 misc.mute_sounds|General/General Settings|Mute Sounds|Features/Accessibility Signals|accessibility.signals.mute|Whether to turn all sounds off.
-misc.rendering_mode|General/General Settings|Rendering Mode|Text Editor/Font|editor.renderingMode|What draws the letters on Windows. DirectX also draws the window, after a restart.
 *command_line_tools|General/General Settings|Install Command Line Tools|Application/Other|application.commandLineTools|Whether the notepadex and nex commands are installed for the terminal.
 backup.remember_session|General/Workspace Restoration|Restore On Startup|Window/New Window|window.restoreWindows|Whether to open the files of the last session again on startup.
 backup.snapshot|General/Workspace Restoration|Restore Unsaved Buffers|Text Editor/Files|files.hotExit|Whether unsaved text is kept in snapshots and comes back after a restart, without being asked to save.
@@ -63,6 +62,7 @@ fonts.editor_font|Appearance/Buffer Font|Font Family|Text Editor/Font|editor.fon
 fonts.editor_font_size|Appearance/Buffer Font|Font Size|Text Editor/Font|editor.fontSize|The size of the text in the editor, in points.
 view.zoom|Appearance/Buffer Font|Zoom|Text Editor/Font|editor.fontZoomLevel|How many points are added to the size of the text, as zooming with the mouse wheel does.
 fonts.editor_font_weight|Appearance/Buffer Font|Font Weight|Text Editor/Font|editor.fontWeight|How heavy the letters in the editor are.
+misc.rendering_mode|Appearance/Buffer Font|Rendering Mode|Text Editor/Font|editor.fontRendering|What draws the letters on Windows. DirectX also draws the window, after a restart.
 fonts.editor_font_bold|Appearance/Buffer Font|Bold|Text Editor/Font|editor.fontBold|Whether all text in the editor is bold.
 fonts.editor_font_italic|Appearance/Buffer Font|Italic|Text Editor/Font|editor.fontItalic|Whether all text in the editor is italic.
 fonts.editor_font_underline|Appearance/Buffer Font|Underline|Text Editor/Font|editor.fontUnderline|Whether all text in the editor is underlined.
@@ -202,6 +202,7 @@ auto_completion.insert_with_enter|Languages & Tools/Completions|Accept With Ente
 auto_completion.ignore_numbers|Languages & Tools/Completions|Ignore Numbers|Text Editor/Suggestions|editor.suggest.ignoreNumbers|Whether nothing is suggested while a number is typed.
 auto_completion.parameter_hints|Languages & Tools/Completions|Auto Signature Help|Text Editor/Suggestions|editor.parameterHints.enabled|Whether to show the parameters of a function while its call is typed.
 highlighting.syntax_errors|Languages & Tools/Diagnostics|Syntax Errors|Text Editor|editor.syntaxErrors|Whether to underline incorrect syntax while typing.
+highlighting.deceptive_characters|Languages & Tools/Diagnostics|Deceptive Characters|Text Editor|editor.unicodeHighlight.enabled|Whether to mark invisible characters, characters that reverse the text, and letters that only look like Latin ones.
 highlighting.rainbow_brackets|Languages & Tools/Miscellaneous|Colorize Brackets|Text Editor|editor.bracketPairColorization.enabled|Whether brackets that belong together have their own color.
 links.clickable|Languages & Tools/Miscellaneous|Clickable Links|Text Editor|editor.links|Whether links in the text open with a double click.
 !links.no_underline|Languages & Tools/Miscellaneous|Underline Links|Text Editor|editor.linksUnderline|Whether links are underlined.
@@ -325,6 +326,7 @@ margins.border_width|Window & Layout/Pane Modifiers|Border Size|Workbench/Appear
 view.sort_function_list|Panels/Outline Panel|Sort By Name|Features/Outline|outline.sortByName|Whether the Function List is sorted by name, not by place.
 view.graph|Panels/Graph View|Graph View|Extensions/Daily Notes|notes.graph|What the graph of your notes shows, and how.
 
+json:terminal.shell|Terminal/Environment|Default Shell|Features/Terminal|terminal.integrated.defaultProfile|The shell that new terminals start, or whether to ask every time.|=""
 json:terminal.restore|Terminal/Environment|Restore Terminals|Features/Terminal|terminal.integrated.enablePersistentSessions|Whether terminals come back with the session.|=true
 json:terminal.keep_running|Terminal/Environment|Keep Shells Running|Features/Terminal|terminal.integrated.keepRunning|Whether shells go on while NotepadEX is updated, started again or crashed.|=true
 terminal_background_image.path|Terminal/Background Image|Image|Features/Terminal|terminal.integrated.backgroundImage.path|The picture behind the text of the terminal panel, such as a PNG with a transparent background. Empty for none.

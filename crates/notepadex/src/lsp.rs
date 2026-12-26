@@ -278,7 +278,6 @@ pub fn extension_language(name: &str) -> &'static Language {
 
 /// The `nex_core::lang` name for a language named by an extension: a
 /// Notepad++ language when one has that name, else `ext:<name>`.
-#[cfg(not(target_arch = "wasm32"))]
 pub fn language_name_for_extension(name: &str) -> String {
     extension_language(name).name.to_string()
 }
@@ -482,14 +481,12 @@ pub fn config_dir() -> Option<PathBuf> {
 /// Server name, the languages (`nex_core::lang` names) it serves, and
 /// for an extension with Wasm code, the extension and its name of the
 /// first language.
-#[cfg(not(target_arch = "wasm32"))]
 type ExtensionServers = Vec<(
     String,
     Vec<String>,
-    Option<(nex_ext_host::ExtensionInfo, String)>,
+    Option<(crate::ext_host::ExtensionInfo, String)>,
 )>;
 
-#[cfg(not(target_arch = "wasm32"))]
 fn extension_servers(app: &App) -> ExtensionServers {
     app.extensions
         .store
@@ -517,7 +514,6 @@ fn extension_servers(app: &App) -> ExtensionServers {
 /// Wasm code gives the command line (it may download the server first);
 /// an extension without code runs a program of the server's name. A
 /// `command` in `lsp.json` wins over both.
-#[cfg(not(target_arch = "wasm32"))]
 fn merge_extension_servers(config: &mut Config, servers: &ExtensionServers) {
     let mut launcher = HashMap::new();
     for (server, languages, wasm) in servers {
@@ -540,18 +536,6 @@ fn merge_extension_servers(config: &mut Config, servers: &ExtensionServers) {
         )));
     }
 }
-
-/// The web app has neither extensions with servers nor toolchains.
-#[cfg(target_arch = "wasm32")]
-type ExtensionServers = Vec<String>;
-
-#[cfg(target_arch = "wasm32")]
-fn extension_servers(_app: &App) -> ExtensionServers {
-    Vec::new()
-}
-
-#[cfg(target_arch = "wasm32")]
-fn merge_extension_servers(_config: &mut Config, _servers: &ExtensionServers) {}
 
 /// The Python environments and the toolchains the projects use.
 #[derive(Clone, Default)]
@@ -1009,8 +993,8 @@ fn sync_documents(app: &mut App, ctx: &egui::Context) {
 }
 
 /// Starts the servers again with the Python environments and toolchains
-/// now chosen (`crate::python_env`, `crate::toolchains`); nothing when none runs yet.
-#[cfg(not(target_arch = "wasm32"))]
+/// now chosen (`crate::python_env`, `crate::toolchains`), and by the new
+/// permissions of extensions; nothing when none runs yet.
 pub(crate) fn reload_config(app: &mut App, ctx: &egui::Context) {
     let chosen = Chosen::of(app);
     let Some(n) = app.lsp.native.as_mut() else {

@@ -240,6 +240,9 @@ jobs:
       - name: Test the web app's language servers
         working-directory: crates/nex-lsp/web
         run: npm ci --ignore-scripts --no-audit --no-fund && npm test
+      - name: Test what runs extensions in the web app
+        working-directory: crates/nex-ext-host/web
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm test
       # As for the Windows build below.
       - name: Give the build the version of the next release
         run: |

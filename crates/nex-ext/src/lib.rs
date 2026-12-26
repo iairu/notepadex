@@ -15,7 +15,8 @@
 //!   and Folder as Workspace;
 //! * **languages**: file name suffixes, comment tokens and tab settings, so a
 //!   file is recognised as the extension's language;
-//! * **snippets**: read and listed per language;
+//! * **snippets**: a short word and Tab, the completion list and the command
+//!   palette insert them, in documents of their language;
 //! * **grammars**: the compiled tree-sitter grammars (`grammars/*.wasm`)
 //!   highlight the extension's languages (nex-syntax);
 //! * **language servers**: started through the extension's Wasm code
@@ -47,6 +48,8 @@ mod icon_types;
 pub mod language;
 pub mod manifest;
 pub mod material;
+pub mod mcp;
+pub mod permissions;
 pub mod receipts;
 #[cfg(any(feature = "net", target_arch = "wasm32"))]
 pub mod registry;

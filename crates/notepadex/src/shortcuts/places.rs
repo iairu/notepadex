@@ -326,10 +326,11 @@ fn pressed(i: &mut egui::InputState, key: &KeyboardShortcut) -> bool {
         else {
             return true;
         };
-        let hit = *k == key.logical_key
-            && modifiers.alt == m.alt
-            && modifiers.shift == m.shift
-            && (modifiers.ctrl || modifiers.command) == ctrl;
+        let hit = super::press::is_shifted(e, key)
+            || *k == key.logical_key
+                && modifiers.alt == m.alt
+                && modifiers.shift == m.shift
+                && (modifiers.ctrl || modifiers.command) == ctrl;
         taken |= hit;
         !hit
     });
