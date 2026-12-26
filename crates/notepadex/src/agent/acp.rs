@@ -381,6 +381,7 @@ pub fn send(app: &mut App, ctx: &egui::Context, text: String) {
         return;
     }
     a.thread.acp_busy = true;
+    a.thread.sent = Some(text.clone());
     a.thread.queued = Some(text);
     let serial = a.thread.serial;
     let conn = a.connections.ensure(&spec, ctx, &dir, needs);
@@ -433,6 +434,11 @@ fn advance(a: &mut Agent, serial: u64, dir: &Path) {
     let Some(conn) = a.connections.get_mut(&id) else {
         return;
     };
+    let named = |dir: &Path| super::wsl::for_agent(Some(&conn.spec), dir);
+    let (cwd, before) = (
+        named(dir),
+        earlier.1.map(|folder| named(Path::new(&folder))),
+    );
     match session {
         // it says the whole conversation again while it loads; the thread
         // has that, and has no session yet to show it for
@@ -440,14 +446,14 @@ fn advance(a: &mut Agent, serial: u64, dir: &Path) {
             "session/load",
             json!({
                 "sessionId": earlier.0,
-                "cwd": earlier.1.unwrap_or_else(|| dir.to_string_lossy().into_owned()),
+                "cwd": before.unwrap_or(cwd),
                 "mcpServers": servers,
             }),
             Pending::LoadSession(serial),
         ),
         None => conn.request(
             "session/new",
-            json!({ "cwd": dir.to_string_lossy(), "mcpServers": servers }),
+            json!({ "cwd": cwd, "mcpServers": servers }),
             Pending::NewSession(serial),
         ),
         Some(sid) => conn.request(
@@ -723,6 +729,10 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                         return;
                     };
                     t.acp_busy = false;
+                    if !r.as_ref().is_ok_and(|v| v["stopReason"] != "cancelled") {
+                        // (it may not have taken the message in)
+                        t.document_given = None;
+                    }
                     for c in &mut t.calls {
                         if c.state == CallState::Running {
                             c.state = CallState::Done(std::mem::take(&mut c.output));
@@ -757,7 +767,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                                 Entry::User(x) => Some(x.clone()),
                                 _ => None,
                             });
-                            if let Some(text) = last {
+                            if let Some(text) = t.sent.clone().or(last) {
                                 t.acp_busy = true;
                                 t.queued = Some(text);
                                 advance(&mut app.agent, serial, dir);
@@ -786,7 +796,9 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
             if method == "session/request_permission" {
                 // asked: the call waits for the user's choice
                 let sid = params["sessionId"].as_str().unwrap_or_default().to_string();
-                let tc = &params["toolCall"];
+                let mut tc = params["toolCall"].clone();
+                let spec = app.agent.connections.get(id).map(|c| &c.spec);
+                super::wsl::tool_call(spec, &mut tc);
                 let options: Vec<(String, String, String)> = params["options"]
                     .as_array()
                     .into_iter()
@@ -804,7 +816,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                 let any = unsafe_options::allowed(Risk::AllowRequests);
                 match app.agent.thread_by_session(&sid) {
                     Some(t) => {
-                        let i = tool_call(t, tc, app_roots_none());
+                        let i = tool_call(t, &tc, app_roots_none());
                         // a change in the thread's own copy is reviewed at
                         // the end
                         let once = options.iter().find(|o| o.2 == "allow_once");
@@ -837,8 +849,12 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                 }
             }
         }
-        Incoming::Notification { method, params } => {
+        Incoming::Notification { method, mut params } => {
             if method == "session/update" {
+                let spec = app.agent.connections.get(id).map(|c| &c.spec);
+                if let Some(u) = params.get_mut("update") {
+                    super::wsl::tool_call(spec, u);
+                }
                 let sid = params["sessionId"].as_str().unwrap_or_default().to_string();
                 if let Some(t) = app.agent.thread_by_session(&sid) {
                     update(t, &params["update"]);
@@ -922,10 +938,11 @@ enum Answer {
 }
 
 /// The agent asks the editor something.
-fn request(app: &mut App, _id: &str, method: &str, params: &Value) -> Answer {
+fn request(app: &mut App, id: &str, method: &str, params: &Value) -> Answer {
+    let spec = app.agent.connections.get(id).map(|c| c.spec.clone());
     let path = || -> Result<PathBuf, (i64, String)> {
         let p = params["path"].as_str().unwrap_or_default();
-        let p = PathBuf::from(p);
+        let p = super::wsl::from_agent(spec.as_ref(), p);
         if p.is_absolute() {
             Ok(p)
         } else {

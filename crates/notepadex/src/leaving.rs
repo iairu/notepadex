@@ -210,6 +210,7 @@ pub fn on_exit(app: &mut App) {
 pub fn stored(app: &mut App) {
     // (the end of this process is no failed start, however it comes)
     crate::safe_start::over();
+    crate::gpu::choice::over();
     app.session.desktop.release();
     app.leaving.session = None;
 }

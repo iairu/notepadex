@@ -230,6 +230,11 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_TERMBACKDROP_SIZE_COMBO 28632\n",
     "#define IDC_TERMBACKDROP_SIZE_NOTE 28633\n",
     "#define IDC_TERMBACKDROP_STATUS_STATIC 28634\n",
+    "#define IDD_PREFERENCE_SUB_GRAPHICS 28700\n",
+    "#define IDC_GRAPHICS_GB_STATIC 28701\n",
+    "#define IDC_GRAPHICS_AREA_STATIC 28702\n",
+    "#define IDC_GRAPHICS_TRY_BUTTON 28703\n",
+    "#define IDC_GRAPHICS_TEST_BUTTON 28704\n",
     // Preferences > MCP Server (see mcp/mod.rs)
     "#define IDD_PREFERENCE_SUB_MCP 27000\n",
     "#define IDC_MCP_GB_STATIC 27001\n",
@@ -507,6 +512,16 @@ BEGIN
     LTEXT           "Never larger than the terminal.",IDC_TERMBACKDROP_SIZE_NOTE,160,212,232,8
 
     LTEXT           "",IDC_TERMBACKDROP_STATUS_STATIC,8,236,384,8
+END
+
+IDD_PREFERENCE_SUB_GRAPHICS DIALOGEX 115, 10, 400, 200
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "Draw the Window With",IDC_GRAPHICS_GB_STATIC,0,0,400,200,BS_CENTER
+    LTEXT           "",IDC_GRAPHICS_AREA_STATIC,8,14,384,158
+    PUSHBUTTON      "&Restart and Try It",IDC_GRAPHICS_TRY_BUTTON,8,178,90,14
+    PUSHBUTTON      "&Test Again",IDC_GRAPHICS_TEST_BUTTON,104,178,70,14
 END
 
 IDD_PREFERENCE_SUB_TITLEBAR DIALOGEX 115, 10, 460, 205
@@ -1239,9 +1254,9 @@ mod tests {
     fn resources_load() {
         let n = npp();
         // Notepad++'s 70, NotepadEX's own Preferences > MCP Server,
-        // AI Agent, Integrations, Title Bar, Keymap, Fonts and Background
-        // Image, and the layouts of the Find dialog's 5 tabs
-        assert_eq!(n.resources.dialogs.len(), 82);
+        // AI Agent, Integrations, Title Bar, Keymap, Fonts, Background
+        // Image and Graphics, and the layouts of the Find dialog's 5 tabs
+        assert_eq!(n.resources.dialogs.len(), 83);
         assert_eq!(cmd::IDM_FILE_NEW, 41001);
         assert_eq!(n.command_names[&41001], "IDM_FILE_NEW");
         assert!(dialog("IDD_PREFERENCE_BOX").w == 580);

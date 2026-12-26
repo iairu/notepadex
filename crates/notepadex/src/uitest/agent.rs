@@ -265,6 +265,7 @@ fn many_at_once() -> (String, Arc<std::sync::atomic::AtomicBool>, Asked) {
                     let user = messages.iter().find(|m| m["role"] == "user").unwrap();
                     // (without what it mentions)
                     let user = user["content"].as_str().unwrap();
+                    let user = user.split("\n\n<").next().unwrap();
                     let user = user.split(" @").next().unwrap();
                     let message = loop {
                         match reply(user, of("tool"), go.load(Ordering::Relaxed)) {
@@ -494,6 +495,151 @@ fn mentions_and_changes() {
         press(&mut ui, "✚ New Thread");
         say(&mut ui, "/skills");
         assert!(shows(&ui, "There are no skills."));
+    });
+}
+
+/// The active document goes with every message: a model with tools is told
+/// how to read it, one without them gets its text, saved or not, but none
+/// that may hold secrets.
+#[test]
+fn the_document_in_front() {
+    super::isolated("agent::the_document_in_front", || {
+        let app = super::work_dir().join("app");
+        std::fs::create_dir_all(&app).unwrap();
+        let app = nex_core::fs::canonicalize(&app).unwrap();
+        let (readme, notes, env) = (
+            app.join("README.md"),
+            app.join("notes.md"),
+            app.join(".env"),
+        );
+        std::fs::write(&readme, "about the project\n").unwrap();
+        std::fs::write(&notes, "as saved\n").unwrap();
+        std::fs::write(&env, "TOKEN=hush\n").unwrap();
+        let (url, _, asked) = many_at_once();
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        std::fs::write(
+            crate::app::config_dir().join("agent.json"),
+            json!({ "ollamaUrl": url }).to_string(),
+        )
+        .unwrap();
+        let size = egui::vec2(1200.0, 1000.0);
+        let mut ui = Ui::sized(false, &[readme, notes, env], size);
+        ui.app().panels.folders = vec![app.clone()];
+        open_panel(&mut ui);
+        wait(&mut ui, "stand-in");
+        let ask = |ui: &mut Ui, tab: &str| -> String {
+            let i = ui.app().tabs.iter().position(|t| t.name() == tab);
+            ui.app().activate(i.unwrap());
+            ui.settle();
+            let before = asked.lock().unwrap().len();
+            say_to(ui, "Summarize the document");
+            let started = Instant::now();
+            while asked.lock().unwrap().len() == before || ui.app().agent.at_work() {
+                assert!(started.elapsed() < Duration::from_secs(60), "no answer");
+                std::thread::sleep(Duration::from_millis(5));
+                ui.settle();
+            }
+            let all = asked.lock().unwrap();
+            let last = all.last().unwrap().last().unwrap();
+            last["content"].as_str().unwrap().to_string()
+        };
+
+        let got = ask(&mut ui, "notes.md");
+        let id = ui.app().tab().id;
+        assert!(got.contains("notes.md (path: app/notes.md)"), "{got}");
+        assert!(got.contains(&format!("read_document (document: {id})")));
+        assert!(!got.contains("as saved") && !got.contains("README.md ("));
+
+        ui.app().agent.settings.profile = agent::tools::Profile::Minimal;
+        ui.app().tab().doc.insert("typed since ");
+        let got = ask(&mut ui, "notes.md");
+        assert!(got.contains("with unsaved changes"), "{got}");
+        assert!(got.contains("typed since as saved"), "{got}");
+        let got = ask(&mut ui, "notes.md");
+        assert!(got.contains("has not changed") && !got.contains("as saved"));
+        let got = ask(&mut ui, ".env");
+        assert!(got.contains("Its text is not attached") && !got.contains("hush"));
+        ui.app().new_document();
+        ui.app().tab().doc.insert("never saved");
+        let name = ui.app().tab().name();
+        let got = ask(&mut ui, &name);
+        assert!(got.contains("untitled") && got.contains("never saved"));
+    });
+}
+
+/// An external agent is told the active document by its path, and gets the
+/// text that is not in the file.
+#[cfg(unix)]
+#[test]
+fn external_agents_know_the_document() {
+    const AGENT: &str = r#"
+say() { printf '{"jsonrpc":"2.0",%s}\n' "$1"; }
+while read -r line; do
+  id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+  case "$line" in
+    *'"initialize"'*) say "\"id\":$id,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{}}" ;;
+    *'"session/new"'*) say "\"id\":$id,\"result\":{\"sessionId\":\"s1\"}" ;;
+    *'"session/prompt"'*)
+      printf '%s\n' "$line" >> "$1"
+      say "\"id\":$id,\"result\":{\"stopReason\":\"end_turn\"}" ;;
+  esac
+done
+"#;
+    super::isolated("agent::external_agents_know_the_document", || {
+        let app = super::work_dir().join("app");
+        std::fs::create_dir_all(app.join("docs")).unwrap();
+        let app = nex_core::fs::canonicalize(&app).unwrap();
+        let (file, script) = (app.join("docs/a.md"), super::work_dir().join("agent.sh"));
+        // (the agent may write in the project)
+        let log = app.join("asked.log");
+        std::fs::write(&file, "as saved\n").unwrap();
+        std::fs::write(&script, AGENT).unwrap();
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        std::fs::write(
+            crate::app::config_dir().join("agent.json"),
+            json!({
+                "externalAgent": "custom:Script",
+                "externalAgents": [{
+                    "id": "custom:Script", "name": "Script", "command": "sh",
+                    "args": [script, log],
+                }],
+                "ollamaUrl": "http://127.0.0.1:9",
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let size = egui::vec2(1200.0, 1000.0);
+        let mut ui = Ui::sized(false, std::slice::from_ref(&file), size);
+        ui.app().panels.folders = vec![app.clone()];
+        open_panel(&mut ui);
+        let ask = |ui: &mut Ui, n: usize| -> String {
+            say_to(ui, "Summarize the document");
+            let started = Instant::now();
+            loop {
+                let asked = std::fs::read_to_string(&log).unwrap_or_default();
+                if asked.lines().count() == n && !ui.app().agent.at_work() {
+                    let v: Value = serde_json::from_str(asked.lines().last().unwrap()).unwrap();
+                    let text = &v["params"]["prompt"][0]["text"];
+                    return text.as_str().unwrap().to_string();
+                }
+                assert!(started.elapsed() < Duration::from_secs(60), "no prompt");
+                std::thread::sleep(Duration::from_millis(5));
+                ui.settle();
+            }
+        };
+        let got = ask(&mut ui, 1);
+        assert!(
+            got.contains("a.md (path in your working folder: docs/a.md)"),
+            "{got}"
+        );
+        assert!(!got.contains("as saved"), "it opens the file itself");
+        let secret = "ghp_k7Qz2LmX9vRt4WbN8cYp3HsJ6dFgA1eU5oTi";
+        ui.app().tab().doc.insert(&format!("typed {secret} "));
+        let got = ask(&mut ui, 2);
+        assert!(got.contains("typed ") && got.contains("as saved"), "{got}");
+        assert!(!got.contains(secret), "{got}");
+        let got = ask(&mut ui, 3);
+        assert!(got.contains("has not changed") && !got.contains("as saved"));
     });
 }
 
