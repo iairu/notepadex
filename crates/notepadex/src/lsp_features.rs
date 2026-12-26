@@ -189,6 +189,13 @@ pub(crate) enum Pending {
     },
 }
 
+impl State {
+    /// The document `tab` gets another server, which was asked nothing yet.
+    pub fn server_changed(&mut self, tab: u64) {
+        self.auto.remove(&tab);
+    }
+}
+
 impl Pending {
     /// Asked by a command (not automatically while typing or resting).
     fn asked(&self) -> bool {
@@ -772,7 +779,8 @@ pub fn stop_format_on_save(app: &mut App, ctx: &egui::Context) {
 /// The language server of tab `index` formats documents.
 pub fn can_format(app: &mut App, ctx: &egui::Context, index: usize) -> bool {
     let tab = app.tabs[index].id;
-    server_running(app, tab) && offers(app, ctx, tab, "documentFormattingProvider")
+    (server_running(app, tab) || crate::lsp::resting(app, tab))
+        && offers(app, ctx, tab, "documentFormattingProvider")
 }
 
 /// The language server of tab `index` formats it (and the tab is saved
