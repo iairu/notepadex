@@ -241,6 +241,8 @@ mod profiles;
 mod publish;
 #[cfg(not(target_arch = "wasm32"))]
 mod python_env;
+#[cfg(not(target_arch = "wasm32"))]
+mod python_packages;
 mod redraw;
 #[cfg(not(target_arch = "wasm32"))]
 mod relaunch;

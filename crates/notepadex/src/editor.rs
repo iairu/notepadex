@@ -3481,6 +3481,15 @@ fn show_editor(
             if clicks == 1 && ctrl && !m.alt && !s.multi_editing {
                 view.lsp.definition_at = Some(doc.sel.caret);
             }
+            // a click on an import that is not installed offers to install it
+            if clicks == 1 && m.is_none() && doc.sel.is_empty() {
+                let pos = doc.sel.caret;
+                let mut missing = view.lsp.packages.shown();
+                if missing.any(|s| s.start <= pos && pos < s.end) {
+                    let at = resp.interact_pointer_pos();
+                    view.lsp.package_clicked = at.map(|p| (pos, p));
+                }
+            }
             // a button held down without moving selects nothing
             if resp.dragged() && view.press.is_none_or(|h| !h.down || h.at != p) {
                 let pos = hit(p, doc);
