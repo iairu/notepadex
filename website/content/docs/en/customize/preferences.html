@@ -18,6 +18,15 @@ new: 0.6.8
 <p>Pick a setting there and Preferences opens on its page, with the control marked:</p>
 <figure><img src="/docs-img/palette-setting-jump.webp" alt="The Editing 1 page of Preferences with the Blink rate slider outlined in red"><figcaption>The setting you picked, outlined.</figcaption></figure>
 
+<h2 id="styles" data-en>Hotkeys and Preferences as in another editor</h2>
+<p>The first time NotepadEX starts, it asks which editor's hotkeys you want and which editor's settings Preferences should look like. Notepad++ is chosen until you pick another. Open the same window later with <b>Settings &gt; Setup...</b>.</p>
+<ul>
+<li><b>Hotkeys</b>: Notepad++, Zed, VS Code, Sublime Text, JetBrains or Emacs. A new choice replaces the keys you gave to commands yourself.</li>
+<li><b>Preferences as in Zed</b>: pages and sections on the left, each setting with a description and its control on the right. An arrow beside a changed setting puts its default back.</li>
+<li><b>Preferences as in VS Code</b>: one list of all settings, sorted by ID. Changed settings have a blue bar, <code>@modified</code> in the search lists them, and the gear beside a setting resets it or copies it as JSON.</li>
+</ul>
+<p>The settings themselves are the same in all three, with the names, order and descriptions you know from that editor.</p>
+
 <h2 id="pages">The pages</h2>
 <table>
 <thead><tr><th>Page</th><th>What it sets</th></tr></thead>
@@ -54,6 +63,15 @@ new: 0.6.8
 </table>
 <p>Most settings take effect as soon as you change them. The <a href="/docs/reference/settings/">reference</a> lists every setting of every page.</p>
 <figure><img src="/docs-img/prefs-editing-1.webp" alt="The Editing 1 page of Preferences with Current Line Indicator, Caret Settings, Line Wrap and the Editor options"><figcaption>Preferences &gt; Editing 1.</figcaption></figure>
+
+<h2 id="background-image" data-en>A picture behind the text</h2>
+<p><b>Preferences &gt; Background Image</b> shows a picture behind the text of the editor, such as a PNG with a transparent background in the bottom right corner. <b>Browse...</b> chooses it, and <b>Clear</b> takes it away.</p>
+<ul>
+<li><b>Opacity</b> is how much of the picture shows: 15% at first.</li>
+<li><b>Position</b> is one of the four corners or the center of the text area. The picture stays there while you scroll.</li>
+<li><b>Size</b> is a percentage of the picture's own size. It is never drawn larger than the text area.</li>
+</ul>
+<p>PNG, SVG, WebP, JPEG, GIF (its first frame), BMP and ICO files work. The choice of the picture stays on this computer: Settings Sync does not send it.</p>
 
 <h2 id="animations">Turn animations off</h2>
 <p>Check <b>Disable all animations</b> on the <b>MISC.</b> page and nothing in NotepadEX moves on its own any more: the wheel scrolls at once, menus and dialogs show and hide without fading, the caret does not blink (whatever its <b>Blink rate</b>), and waiting shows three still dots instead of a turning ring.</p>

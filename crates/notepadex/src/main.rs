@@ -21,6 +21,7 @@ mod autosave;
 mod autoscroll;
 #[cfg(not(target_arch = "wasm32"))]
 mod away;
+mod backdrop;
 #[cfg(not(target_arch = "wasm32"))]
 mod backup;
 // Measures the program (bench/run.py): the desktop app.
@@ -87,6 +88,8 @@ mod file_icons;
 mod file_ops;
 mod file_prefs;
 mod file_search;
+#[cfg(any(windows, test))]
+mod file_type_icons;
 mod file_watch;
 mod find;
 mod icon_palette;
@@ -217,6 +220,7 @@ mod pdf_view;
 mod platform;
 mod plugins_admin;
 mod prefs;
+mod prefs_styles;
 mod prefs_window;
 mod print;
 mod print_pdf;
@@ -252,6 +256,7 @@ mod search_ops;
 mod semantic;
 mod session;
 mod settings_json;
+mod setup;
 mod sftp;
 #[cfg(windows)]
 mod shell_menu;

@@ -1009,6 +1009,8 @@ pub struct EditorSettings {
     pub markdown_tables: bool,
     /// View > Sticky Scroll (crate::sticky).
     pub sticky_scroll: bool,
+    /// Preferences > Background Image: the picture behind the text.
+    pub backdrop: Option<crate::backdrop::Shown>,
     /// View > Minimap and Scroll Bar Marks (crate::minimap).
     pub minimap: bool,
     pub scroll_marks: bool,
@@ -2385,6 +2387,18 @@ fn show_editor(
         0.0
     };
     let side_w = map_w + strip_w;
+    // Background Image: beside the margins and the scroll bars
+    let bars = ui.spacing().scroll.allocated_width();
+    let backdrop = s.backdrop.and_then(|b| {
+        let area = Rect::from_min_max(
+            outer.min + vec2(gutter_w, 0.0),
+            outer.max - vec2(side_w + bars, bars),
+        );
+        b.within(area, ui.pixels_per_point())
+    });
+    if let Some(b) = &backdrop {
+        b.paint(ui.painter(), outer);
+    }
     // Word wrap: as many columns as fit beside the margins and the
     // vertical scroll bar.
     let room = outer.width()
@@ -3876,6 +3890,10 @@ fn show_editor(
                                 k.current_line
                             };
                             painter.rect_filled(band, 0.0, bg);
+                            // the picture goes on over it
+                            if let Some(b) = backdrop.as_ref().filter(|_| bg.is_opaque()) {
+                                b.paint(&painter, band);
+                            }
                         }
                         LineIndicator::Frame(_) => {
                             caret_rows = Some(caret_rows.map_or(band, |r| r.union(band)));
@@ -6682,6 +6700,7 @@ mod tests {
             font_style: Default::default(),
             markdown_tables: false,
             sticky_scroll: false,
+            backdrop: None,
             minimap: false,
             scroll_marks: false,
             typewriter: false,

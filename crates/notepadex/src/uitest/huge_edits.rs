@@ -49,7 +49,8 @@ fn until(ui: &mut Ui, what: &str, done: impl Fn(&mut Ui) -> bool) {
     }
 }
 
-/// The files with changes in the settings folder.
+/// The files with changes in the settings folder, without one that is still
+/// being written: while that gets its name, Windows may list neither.
 fn files() -> Vec<PathBuf> {
     let store = Store::open_default().unwrap();
     let sessions = std::fs::read_dir(store.dir()).into_iter().flatten();
@@ -58,6 +59,7 @@ fn files() -> Vec<PathBuf> {
         .filter_map(|e| std::fs::read_dir(e.path()).ok())
         .flat_map(|dir| dir.flatten().map(|e| e.path()))
         .filter(|p| p.to_string_lossy().contains(&format!(".{EDITS}")))
+        .filter(|p| p.extension().is_none_or(|e| e != "tmp"))
         .collect()
 }
 

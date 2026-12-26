@@ -14,7 +14,7 @@ Grammar and style are checked with the rules of [Harper](https://github.com/Auto
 
 The default themes, Catppuccin Latte (light) and Catppuccin Frappé (dark), and their Macchiato and Mocha flavours come built in from [Catppuccin for Zed](https://github.com/catppuccin/zed) (MIT).
 
-The default icons of files and folders are those of [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme), Copyright (c) 2025 Material Extensions (MIT), as in the [Zed extension](https://github.com/zed-extensions/material-icon-theme) of that name. Some of them build on [Material Design Icons](https://pictogrammers.com/library/mdi/) and [Material Symbols](https://fonts.google.com/icons) (Apache-2.0). The notice is in [crates/nex-ext/assets/material-icon-theme](../crates/nex-ext/assets/material-icon-theme/LICENSE).
+The default icons of files and folders, and the signs on the icons NotepadEX gives to files in Explorer and Finder ([docs/brand/file-icons](brand/file-icons)), are those of [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme), Copyright (c) 2025 Material Extensions (MIT), as in the [Zed extension](https://github.com/zed-extensions/material-icon-theme) of that name. Some of them build on [Material Design Icons](https://pictogrammers.com/library/mdi/) and [Material Symbols](https://fonts.google.com/icons) (Apache-2.0). The notice is in [crates/nex-ext/assets/material-icon-theme](../crates/nex-ext/assets/material-icon-theme/LICENSE).
 
 ## Licenses
 

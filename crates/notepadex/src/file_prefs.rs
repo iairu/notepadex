@@ -799,6 +799,8 @@ pub fn load(app: &mut App) {
         s.recent.retain(|p| p.exists());
     }
     s.recent.truncate(max);
+    #[cfg(windows)]
+    crate::platform::update_association_icons(s.registered.clone());
 }
 
 pub fn store(app: &App) {

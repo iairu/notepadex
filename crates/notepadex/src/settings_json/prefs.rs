@@ -62,6 +62,15 @@ use As::{Bool, Choice, Colour, List, Name, Number, Percent, Radio, Slider, Text}
 
 const SYSTEM_TRAY: &[&str] = &["none", "minimize", "close", "minimize_and_close"];
 
+/// As [`crate::backdrop::CORNERS`].
+const CORNERS: &[&str] = &[
+    "bottom_right",
+    "bottom_left",
+    "top_right",
+    "top_left",
+    "center",
+];
+
 /// The controls of the Preferences pages.
 const PREFS: &[(&str, &str, &[Row])] = &[
     (
@@ -924,6 +933,20 @@ const PREFS: &[(&str, &str, &[Row])] = &[
         ],
     ),
     (
+        "background_image",
+        crate::backdrop::PAGE,
+        &[
+            ("path", crate::backdrop::PATH, Text),
+            ("opacity", crate::backdrop::OPACITY, Slider(0, 100)),
+            ("position", crate::backdrop::CORNER, Choice(CORNERS)),
+            (
+                "size",
+                crate::backdrop::SIZE,
+                Choice(crate::backdrop::SIZES),
+            ),
+        ],
+    ),
+    (
         "misc",
         "MISC.",
         &[
@@ -978,6 +1001,13 @@ const SCI: &str = "ScintillaPrimaryView";
 
 /// The settings of [`config::VIEW`].
 const VIEW: &[ViewRow] = &[
+    (
+        "general",
+        "preferences_style",
+        "NotepadEXView/preferencesStyle",
+        Choice(crate::prefs_styles::STYLES),
+        "The editor whose settings window Preferences looks and is sorted like",
+    ),
     (
         "general",
         "localization",
@@ -1229,6 +1259,8 @@ const VIEW: &[ViewRow] = &[
 /// What the tables above leave out on purpose. A control id, or a
 /// `GUIConfig` row.
 const NOT_HERE: &[&str] = &[
+    // whether the setup was there (crate::setup)
+    "NotepadEXView/setupDone",
     // where the window was, not a setting
     "NotepadEXView/panels",
     "NotepadEXView/explorer",
@@ -1296,6 +1328,18 @@ const WHAT: &[(&str, &str)] = &[
     (
         "fonts.letter_spacing",
         "Pixels added between the characters of the editor",
+    ),
+    (
+        "background_image.path",
+        "The picture behind the text of the editor, such as a PNG with a transparent background; empty: none",
+    ),
+    (
+        "background_image.opacity",
+        "How much of the picture shows, in percent",
+    ),
+    (
+        "background_image.size",
+        "The size of the picture, in percent of its own; it is never larger than the text area",
     ),
     (
         "toolbar.custom_color",
@@ -1709,7 +1753,7 @@ fn find<'a>(root: &'a Value, p: &Pref) -> Option<&'a Value> {
 
 /// How a value of `settings.json` goes into a setting. A View setting that
 /// is not in the table has no kind of its own.
-fn stored(p: &Pref, v: &Value) -> Result<Option<String>, String> {
+pub fn stored(p: &Pref, v: &Value) -> Result<Option<String>, String> {
     let bare = p.page.is_none() && matches!(p.held, Text) && p.name != "localization";
     match v {
         Value::Bool(_) if bare => Bool.stored(v),
