@@ -1063,6 +1063,10 @@ fn replace_in_opened(app: &mut App, ctx: &egui::Context) {
     if q.text.is_empty() {
         return;
     }
+    if q.regex().is_err() {
+        app.notify(ctx, "Replace in Opened Files: Invalid Regular Expression");
+        return;
+    }
     let with = app.dialogs.find.text("IDREPLACEWITH").to_string();
     let mut total = 0;
     for i in 0..app.tabs.len() {
