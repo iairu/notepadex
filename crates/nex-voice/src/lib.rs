@@ -8,24 +8,73 @@
 //!   out the silence and encodes the rest with Opus.
 //! - [`voice`] is one of the others: a short buffer that evens out how
 //!   irregularly packets arrive, and the decoder.
+//! - [`mixer`] puts the others together.
 //! - [`speaker`] plays, and [`chime`] makes the sounds for joining and
 //!   leaving.
 //!
+//! In the web app there are no threads: the browser plays and listens, and
+//! `web` does a step whenever it asks for one.
+//!
 //! All sound here has one channel at 16 kHz, which holds all of a voice.
 
+#[cfg(not(target_arch = "wasm32"))]
 pub mod call;
 pub mod capture;
 pub mod chime;
+pub mod mixer;
+/// (The crate has much that a page does not need.)
+#[cfg(target_arch = "wasm32")]
+#[allow(dead_code)]
+#[path = "../../nex-speech/src/resample.rs"]
+mod resample;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod speaker;
 pub mod voice;
+#[cfg(target_arch = "wasm32")]
+mod web;
+#[cfg(target_arch = "wasm32")]
+use RATE as SAMPLE_RATE;
 
-pub use call::{Call, Incoming, Options, Status};
+#[cfg(not(target_arch = "wasm32"))]
+pub use call::{Call, Incoming};
 pub use chime::Chime;
+#[cfg(not(target_arch = "wasm32"))]
 pub use nex_speech::microphone::{devices as microphones, Device};
+#[cfg(not(target_arch = "wasm32"))]
 pub use speaker::devices as speakers;
+#[cfg(target_arch = "wasm32")]
+pub use web::{look, Call, Device, Incoming};
+
+use std::collections::BTreeSet;
+
+/// One of the others.
+pub type Who = u16;
+
+#[derive(Debug, Clone, Default)]
+pub struct Options {
+    /// The devices' ids; None is the system's choice.
+    pub microphone: Option<String>,
+    pub speaker: Option<String>,
+    pub muted: bool,
+    pub deafened: bool,
+}
+
+/// What a call shows.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Status {
+    /// Who is heard at the moment.
+    pub speaking: BTreeSet<Who>,
+    /// One is heard oneself.
+    pub me: bool,
+    /// Why the microphone or the loudspeakers do not work.
+    pub microphone: Option<String>,
+    pub speaker: Option<String>,
+}
 
 /// Samples a second.
-pub const RATE: u32 = nex_speech::SAMPLE_RATE;
+pub const RATE: u32 = 16_000;
+#[cfg(not(target_arch = "wasm32"))]
+const _: () = assert!(RATE == nex_speech::SAMPLE_RATE);
 /// The samples of a step: a hundredth of a second.
 pub const STEP: usize = RATE as usize / 100;
 /// The samples of a packet.
@@ -105,6 +154,8 @@ mod tests {
         assert!(sent < 25, "{sent}");
     }
 
+    /// (The browser does that in the web app.)
+    ///
     /// The others do not hear themselves when their voice comes out of the
     /// loudspeakers and into the microphone.
     #[test]

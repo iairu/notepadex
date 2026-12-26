@@ -6,10 +6,12 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-# The microphone, and sound at another rate.
-nex-speech = { path = "../nex-speech" }
 # Opus, the codec of voice calls, in pure Rust.
 ropus = "0.14"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# The microphone, and sound at another rate.
+nex-speech = { path = "../nex-speech" }
 # WebRTC's echo canceller, noise suppression and volume control, in pure
 # Rust: without the first, everybody who uses loudspeakers sends the others
 # their own voices back.
@@ -21,5 +23,11 @@ sonora = "0.3"
 [target.'cfg(any(windows, target_os = "macos"))'.dependencies]
 cpal = "0.16"
 
-[target.'cfg(not(any(windows, target_os = "macos")))'.dependencies]
+[target.'cfg(not(any(windows, target_os = "macos", target_arch = "wasm32")))'.dependencies]
 libc = "0.2"
+
+# In the web app the browser has the microphone and the loudspeakers, and
+# takes out echo and noise itself.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = "0.3"
+wasm-bindgen = "0.2"
