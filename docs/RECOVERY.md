@@ -262,6 +262,31 @@ A plugin in a process of its own can also be [limited](AGENT.md#notepad-plugins)
 plugins' folders. NotepadEX does not move a limited plugin inside by itself, because nothing limits it there.
 It says so, and **Run Inside** is up to you. A plugin inside is never limited.
 
+## When NotepadEX crashes
+
+A fault in a graphics driver, in a plugin that runs inside NotepadEX or in NotepadEX itself ends the program at
+once. NotepadEX then starts again by itself, with the same session, and the Crash Reports window names the likely
+cause: the graphics driver and its maker, the plugin, NotepadEX, memory that ran out, a drive that is gone, or
+another file.
+
+- **It restarts once.** If the restarted NotepadEX crashes too within 30 minutes, it stays closed. A message
+  names the likely cause and asks whether to open it again. After an OpenGL driver crashed twice on Windows, it
+  opens with DirectX when you answer **Yes**. The same limit counts for a window that keeps failing.
+- **A crash in the first 20 seconds** leads to the question [below](#when-notepadex-doesnt-start), which also
+  offers a safe start.
+- **Quitting, the Task Manager, `kill`, signing out and shutting down** are no crashes. Neither is a fault after
+  you closed the window: that leaves a report and nothing else.
+- Each window is watched and restarted for itself.
+- Windows without a session (`-nosession`, `--wait`, `-safeStart`) are not restarted.
+- With a master password, the restarted NotepadEX asks for it.
+- Some drivers end the program without a fault, with an exit code like that of the Task Manager. That can't be
+  told apart, so NotepadEX doesn't restart then.
+- On macOS the cause is often "not known".
+- On Linux the message needs `zenity` or a desktop portal. Without them NotepadEX just stays closed.
+
+For this, a second `notepadex` process waits for each window's process to end, and ends with it. It has no window
+and does nothing else. `crates/notepadex/src/relaunch/mod.rs` has the details.
+
 ## When NotepadEX doesn't start
 
 A start counts as failed when NotepadEX crashes, or hangs until you end it, within the first 20 seconds.
@@ -324,6 +349,10 @@ computer sleeps. At most three such reports are written in a run, one for each t
 The web app has none.
 
 ## For developers
+
+`NOTEPADEX_FAULT=access@25` crashes NotepadEX 25 seconds after the launch by reading a bad address, `abort@25` by
+giving up as the C library does. `access*@25` crashes the restarted NotepadEX too. `installer/test/real_app.py`
+uses these.
 
 `NOTEPADEX_PANIC=terminal,command` makes those parts fail each time they run. `editor*` matches
 every part whose name begins with `editor`, and `window@30` fails 30 seconds after the launch.
