@@ -5,7 +5,7 @@ use super::driver::Ui;
 use super::replace_files::{press, wait};
 use super::{isolated, work_dir};
 use crate::hits::{FileHits, Hit};
-use crate::resources::cmd::IDM_SEARCH_FINDINFILES;
+use crate::resources::cmd::{IDM_SEARCH_FINDINFILES, IDM_SEARCH_REPLACE};
 use egui::{Key, Modifiers};
 use nex_core::Encoding;
 
@@ -111,5 +111,38 @@ fn broken_utf16_in_editable_results() {
             assert!(done.contains("Saved 0 files; not saved"), "{done}");
             assert_eq!(std::fs::read(&path).unwrap(), broken);
         }
+    });
+}
+
+/// Replace All in All Opened Documents with nothing to find: nothing goes
+/// between all the characters, asked first or not.
+#[test]
+fn replace_nothing_in_opened_documents() {
+    isolated("search::replace_nothing_in_opened_documents", || {
+        let path = work_dir().join("text.txt");
+        std::fs::write(&path, "apple apple").unwrap();
+        let mut ui = Ui::sized(false, &[path], egui::vec2(1400.0, 900.0));
+        let ctx = ui.h.ctx.clone();
+        ui.app().run_command(&ctx, IDM_SEARCH_REPLACE);
+        ui.settle();
+        let replace = |ui: &mut Ui, what: &str, asks: bool| {
+            let find = &mut ui.app().dialogs.find;
+            find.set_checked("IDC_CONFIRMREPLACEOPENDOCS", asks);
+            find.set_text("IDFINDWHAT", what);
+            find.set_text("IDREPLACEWITH", "pear");
+            assert!(crate::find_ops::dialog_button(
+                ui.app(),
+                &ctx,
+                "IDC_REPLACE_OPENEDFILES"
+            ));
+            ui.settle();
+        };
+        for asks in [true, false] {
+            replace(&mut ui, "", asks);
+            assert!(ui.seen().iter().all(|s| s.label != "Yes"), "it asked");
+            assert_eq!(ui.text(), "apple apple");
+        }
+        replace(&mut ui, "apple", false);
+        assert_eq!(ui.text(), "pear pear");
     });
 }

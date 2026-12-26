@@ -1059,6 +1059,10 @@ fn put_replacements(
 
 fn replace_in_opened(app: &mut App, ctx: &egui::Context) {
     let q = query(app);
+    // (it would be found between all the characters)
+    if q.text.is_empty() {
+        return;
+    }
     let with = app.dialogs.find.text("IDREPLACEWITH").to_string();
     let mut total = 0;
     for i in 0..app.tabs.len() {
@@ -1922,6 +1926,8 @@ fn press(app: &mut App, ctx: &egui::Context, id: &str) -> bool {
         "IDREPLACEALL" => replace_all(app, ctx),
         "IDC_FINDALL_CURRENTFILE" => find_all(app, ctx, false),
         "IDC_FINDALL_OPENEDFILES" => find_all(app, ctx, true),
+        // nothing to find: nothing to ask either
+        "IDC_REPLACE_OPENEDFILES" if query(app).text.is_empty() => {}
         "IDC_REPLACE_OPENEDFILES" => {
             let step = FindStep::from_dialog(&app.dialogs.find, Button::ReplaceAllOpened);
             if asks_for_open_documents(app) {
