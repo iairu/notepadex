@@ -13,6 +13,9 @@
 //! back, and when the driver does not come back to this process, NotepadEX
 //! starts again with its session ([`crate::crash::graphics_lost`]).
 //!
+//! Preferences > MISC. > rendering mode can put DirectX first
+//! ([`crate::rendering`]).
+//!
 //! `-graphics=opengl|directx|software` begins with another one of these, for
 //! a driver that starts and then draws badly. A safe start
 //! ([`crate::safe_start`]) begins with DirectX, as a driver's OpenGL can also
@@ -105,15 +108,20 @@ pub fn used() -> &'static str {
     USED.get().map_or("not known", |w| w.name())
 }
 
-/// The ways to try, from the one `-graphics=` names on.
-fn ways(wanted: Option<&str>) -> &'static [Way] {
+/// The ways to try, from the one `-graphics=` names on. The rendering mode in
+/// Preferences can put DirectX first; OpenGL is then still there if it fails.
+fn ways(wanted: Option<&str>, directx: bool) -> Vec<Way> {
     let first = wanted
         .and_then(|name| {
             WAYS.iter()
                 .position(|w| w.switch().eq_ignore_ascii_case(name))
         })
         .unwrap_or(0);
-    &WAYS[first..]
+    let mut ways = WAYS[first..].to_vec();
+    if directx && first == 0 && wanted.is_none() {
+        ways.rotate_left(1);
+    }
+    ways
 }
 
 /// Opens the window and runs the program in it, with the first way of
@@ -123,7 +131,7 @@ pub fn run(options: NativeOptions, wanted: Option<&str>, create: AppCreator<'_>)
     let create = Rc::new(RefCell::new(Some(create)));
     let mut failed = Vec::new();
     let mut last = Ok(());
-    for &way in ways(wanted) {
+    for way in ways(wanted, crate::rendering::wants_directx()) {
         let mut options = options.clone();
         way.set(&mut options);
         crate::relaunch::graphics(way.name());
@@ -288,11 +296,21 @@ mod tests {
 
     #[test]
     fn begins_with_the_one_that_was_asked_for() {
-        assert_eq!(ways(None), WAYS);
-        assert_eq!(ways(Some("no such")), WAYS);
+        assert_eq!(ways(None, false), WAYS);
+        assert_eq!(ways(Some("no such"), false), WAYS);
         for (n, way) in WAYS.iter().enumerate() {
-            assert_eq!(ways(Some(way.switch())), &WAYS[n..]);
+            assert_eq!(ways(Some(way.switch()), false), &WAYS[n..]);
+            assert_eq!(ways(Some(way.switch()), true), &WAYS[n..]);
         }
-        assert_eq!(ways(Some("OpenGL")), WAYS);
+        assert_eq!(ways(Some("OpenGL"), false), WAYS);
+    }
+
+    #[test]
+    fn the_rendering_mode_puts_directx_first() {
+        let ways = ways(None, true);
+        assert_eq!(ways.len(), WAYS.len());
+        assert_eq!(ways.last(), Some(&Way::OpenGl));
+        #[cfg(windows)]
+        assert_eq!(ways[0], Way::DirectX);
     }
 }

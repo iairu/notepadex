@@ -13,18 +13,26 @@
 //! * One that keeps a processor core busy for ten minutes is only
 //!   mentioned.
 //!
-//! The owner sees its program end, and [`Helper::ending`] says why. The
-//! thread sleeps while there is no helper.
+//! The owner sees its program end, and [`Helper::ending`] says why.
+//!
+//! The same thread says when the computer runs [`short`] of memory, for
+//! NotepadEX to free its own: some time before a helper is stopped for it.
+//! Until somebody [asks for that](watch_memory) the thread sleeps while
+//! there is no helper.
 
 mod system;
 
 use std::collections::HashMap;
 use std::fmt;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Condvar, LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 use system::Process;
 
+/// How often the computer's memory is looked at while there is no helper and
+/// much more of it than [`low`]: that is all this costs then.
+const ROOMY: Duration = Duration::from_secs(10);
 /// How often helpers are measured...
 const CALM: Duration = Duration::from_secs(5);
 /// ... when one is large or memory is short...
@@ -89,6 +97,63 @@ fn automatic(total: u64) -> u64 {
 /// Below this much free memory the computer is almost out of it.
 fn scarce(total: u64) -> u64 {
     (total / 16).clamp(256 * MIB, GIB)
+}
+
+/// Below this much free memory it is time to free what is not needed. Far
+/// enough above [`scarce`] that this may be all it takes, but no more than a
+/// quarter of a small computer's memory.
+fn low(total: u64) -> u64 {
+    (2 * scarce(total)).min(total / 4).max(scarce(total))
+}
+
+/// How short of memory the computer is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub enum Shortage {
+    #[default]
+    None,
+    /// It is getting less: what is not needed should go.
+    Low,
+    /// It is almost out of it: programs begin to fail, or the system stops
+    /// them.
+    Scarce,
+}
+
+impl Shortage {
+    /// What it is with `memory` when it `was` that. It ends a quarter above
+    /// where it began, not to come and go.
+    fn now(memory: system::Memory, was: Shortage) -> Shortage {
+        let below = |limit: u64, there: bool| {
+            memory.free < limit.saturating_add(if there { limit / 4 } else { 0 })
+        };
+        if below(scarce(memory.total), was == Shortage::Scarce) {
+            Shortage::Scarce
+        } else if below(low(memory.total), was != Shortage::None) {
+            Shortage::Low
+        } else {
+            Shortage::None
+        }
+    }
+}
+
+/// How short of memory the computer was when last looked at; none until
+/// [`watch_memory`] was called.
+pub fn short() -> Shortage {
+    match SHORT.load(Ordering::Relaxed) {
+        0 => Shortage::None,
+        1 => Shortage::Low,
+        _ => Shortage::Scarce,
+    }
+}
+
+static SHORT: AtomicU8 = AtomicU8::new(0);
+
+/// From now on [`short`] tells how it is, and the function given to
+/// [`on_notice`] is called when that changes.
+pub fn watch_memory() {
+    let mut s = state();
+    s.watches_memory = true;
+    s.start();
+    CHANGED.notify_all();
 }
 
 /// A helper smaller than this is not worth stopping when memory runs out.
@@ -200,6 +265,10 @@ struct State {
     looked: Option<Instant>,
     /// Memory was scarce when last measured.
     scarce: bool,
+    /// See [`watch_memory`].
+    watches_memory: bool,
+    /// There is much more memory than [`low`].
+    roomy: bool,
     running: bool,
 }
 
@@ -255,12 +324,7 @@ impl Helper {
             busy: None,
             busy_said: false,
         });
-        if !s.running {
-            s.running = std::thread::Builder::new()
-                .name("helpers".into())
-                .spawn(run)
-                .is_ok();
-        }
+        s.start();
         CHANGED.notify_all();
         Helper { id, ending }
     }
@@ -433,7 +497,7 @@ fn members(
 fn run() {
     let mut s = state();
     loop {
-        if s.helpers.is_empty() {
+        if s.helpers.is_empty() && !s.watches_memory {
             s = CHANGED.wait(s).unwrap_or_else(|e| e.into_inner());
             continue;
         }
@@ -444,7 +508,11 @@ fn run() {
             .map(|h| (h.usage.id, h.pid, h.processes.clone()))
             .collect();
         drop(s);
-        let all = system::list();
+        // (reading the list of processes is most of the work)
+        let all = match who.is_empty() {
+            true => Vec::new(),
+            false => system::list(),
+        };
         let measured: Vec<_> = who
             .into_iter()
             .map(|(id, pid, known)| (id, members(pid, &known, &all)))
@@ -458,7 +526,8 @@ fn run() {
             }
         }
         let notices = s.judge(memory, at);
-        if !notices.is_empty() {
+        let turned = s.note_shortage(memory);
+        if turned || !notices.is_empty() {
             s.notices.extend(notices);
             if let Some(wake) = s.wake.clone() {
                 drop(s);
@@ -475,6 +544,27 @@ fn run() {
 }
 
 impl State {
+    fn start(&mut self) {
+        if !self.running {
+            self.running = std::thread::Builder::new()
+                .name("helpers".into())
+                .spawn(run)
+                .is_ok();
+        }
+    }
+
+    /// Takes in how short of memory the computer is. True when that changed.
+    fn note_shortage(&mut self, memory: Option<system::Memory>) -> bool {
+        self.roomy = memory.is_none_or(|m| m.free / 2 > low(m.total));
+        if !self.watches_memory {
+            return false;
+        }
+        let was = short();
+        let now = memory.map_or(Shortage::None, |m| Shortage::now(m, was));
+        SHORT.store(now as u8, Ordering::Relaxed);
+        now != was
+    }
+
     /// Ends the helpers that went too far.
     fn judge(&mut self, memory: Option<system::Memory>, at: Instant) -> Vec<Notice> {
         let mut out = Vec::new();
@@ -529,8 +619,10 @@ impl State {
         });
         if self.looked.is_some_and(|t| t.elapsed() < LOOKED_AT) {
             WATCHED
-        } else if large || self.scarce {
+        } else if large || self.scarce || self.watches_memory && short() != Shortage::None {
             ALERT
+        } else if self.helpers.is_empty() && self.roomy {
+            ROOMY
         } else {
             CALM
         }
@@ -630,6 +722,44 @@ mod tests {
         let mut s = with(vec![helper(Kind::Agent, 9 * GIB)], Limit::Off);
         assert!(s.judge(low, at).is_empty());
         assert!(s.judge(low, at).is_empty());
+    }
+
+    #[test]
+    fn memory_runs_short_in_two_steps() {
+        use Shortage::{Low, None, Scarce};
+        for total in [GIB / 2, GIB, 2 * GIB, 4 * GIB, 16 * GIB, 128 * GIB] {
+            assert!(scarce(total) <= low(total) && low(total) <= total / 2);
+        }
+        let now = |free: u64, was| {
+            Shortage::now(
+                system::Memory {
+                    total: 16 * GIB,
+                    free,
+                },
+                was,
+            )
+        };
+        // 2 GB and 1 GB
+        assert_eq!(now(3 * GIB, None), None);
+        assert_eq!(now(2 * GIB, None), None);
+        assert_eq!(now(2 * GIB - 1, None), Low);
+        assert_eq!(now(GIB - 1, None), Scarce);
+        // it takes some more to be over
+        assert_eq!(now(GIB + GIB / 8, Scarce), Scarce);
+        assert_eq!(now(GIB + GIB / 4, Scarce), Low);
+        assert_eq!(now(GIB + GIB / 4, Low), Low);
+        assert_eq!(now(2 * GIB + GIB / 4, Low), Low);
+        assert_eq!(now(2 * GIB + GIB / 2, Scarce), None);
+
+        // who did not ask is not told
+        let mut s = State::default();
+        let least = Some(system::Memory {
+            total: 16 * GIB,
+            free: 0,
+        });
+        assert!(!s.note_shortage(least));
+        assert_eq!(short(), None);
+        assert!(!s.roomy);
     }
 
     #[test]

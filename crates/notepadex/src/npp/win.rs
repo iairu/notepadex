@@ -13,8 +13,8 @@
 use super::msgs::*;
 use super::wire::{Reader, Writer};
 use super::{
-    guard, limit, link, menubar, own, own_window, place, wire, NppPlugins, ID_DYNAMIC,
-    ID_DYNAMIC_LAST, ID_FIRST, ID_LAST,
+    guard, ink, ink_window, limit, link, menubar, own, own_window, place, wire, NppPlugins,
+    ID_DYNAMIC, ID_DYNAMIC_LAST, ID_FIRST, ID_LAST,
 };
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
@@ -171,9 +171,14 @@ pub struct Item {
 impl Loaded {
     /// Loads one plugin DLL, as `PluginsManager::loadPluginFromPath` does.
     pub fn new(data: NppData, path: &Path) -> Result<Loaded, String> {
-        if !is_x64(path) {
+        let bytes = std::fs::read(path).unwrap_or_default();
+        if !is_x64(&bytes) {
             return Err("Cannot load 32-bit plugin.".into());
         }
+        if ink::may_paint(&bytes) {
+            ink_window::expect();
+        }
+        drop(bytes);
         // it may load others from there by their names
         if let Some(folder) = path.parent() {
             nex_foreign::also_from(folder);
@@ -597,6 +602,12 @@ unsafe extern "system" fn sci_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
             own_window::window(hwnd, msg, w, l, view_of, ask)
                 .unwrap_or_else(|| DefWindowProcW(hwnd, msg, w, l))
         }
+        // only while plugins paint on it
+        WM_PAINT => {
+            ink_window::paint(hwnd);
+            0
+        }
+        WM_ERASEBKGND => 1,
         // a plugin that shows something in place of the editor gave that the
         // keyboard when the key went down: the character is for it
         WM_CHAR | WM_SYSCHAR => {
@@ -1060,10 +1071,7 @@ pub fn checked(app: &App, id: i32) -> bool {
 }
 
 /// Whether a DLL is for x64, as this program is.
-fn is_x64(path: &Path) -> bool {
-    let Ok(bytes) = std::fs::read(path) else {
-        return false;
-    };
+fn is_x64(bytes: &[u8]) -> bool {
     let pe = bytes
         .get(0x3C..0x40)
         .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize);
@@ -1299,6 +1307,7 @@ fn bury(app: &mut App, ctx: &egui::Context) {
             windows_sys::Win32::UI::Input::KeyboardAndMouse::EnableWindow(h.npp, 1);
         }
         place::remove(app, &module);
+        app.npp.ink.forget(pid);
         app.notify(
             ctx,
             format!("The plugin {name} stopped. NotepadEX loads it again at the next start"),
@@ -1496,6 +1505,8 @@ pub fn run(app: &mut App, _ctx: &egui::Context, id: i32) {
         // SAFETY: the plugin's command.
         Some((Target::Inside(index, ..), _, Some(f))) => {
             call(app, Some(index), || unsafe { f() });
+            ink_window::try_again();
+            app.npp.ink.again(ink::INSIDE);
         }
         Some((Target::Apart(pid), entry, _)) => {
             let q = wire::Writer::default().number(entry as isize);
@@ -1558,6 +1569,80 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
     });
     app.npp.seen.frames += 1;
     script(app, ctx);
+}
+
+/// How long a frame waits for the plugins that paint, all of them together:
+/// what they paint is seen with the text it belongs to then.
+const PATIENCE: std::time::Duration = std::time::Duration::from_millis(6);
+
+/// Has the plugins paint on the views that changed ([`ink`]), at the end of
+/// a frame.
+pub fn paint_views(app: &mut App, ctx: &egui::Context) {
+    let Some(h) = app.npp.host.as_ref() else {
+        return;
+    };
+    let sci = h.sci;
+    let places = [0, 1].map(|view| {
+        h.cover
+            .place(view)
+            .filter(|_| !place::is_replaced(app, view))
+    });
+    ink::look(app, places);
+    let all = targets(app);
+    let mut inside = Vec::new();
+    let mut apart = Vec::new();
+    for t in &all {
+        match t {
+            Target::Inside(index, f, _) => inside.push((*index, *f)),
+            Target::Apart(pid) => apart.push(*pid),
+        }
+    }
+    let ink = &mut app.npp.ink;
+    let mut soon = None;
+    for pid in apart {
+        match ink.due(pid) {
+            Some(d) if d.is_zero() => link::paint(pid),
+            d => soon = d.into_iter().chain(soon).min(),
+        }
+    }
+    let waited = ink.awaited();
+    if !waited.is_empty() {
+        call(app, None, || link::serve(&waited, PATIENCE));
+    }
+    if !inside.is_empty() {
+        let ink = &mut app.npp.ink;
+        let due = ink.due(ink::INSIDE);
+        if due.is_some_and(|d| d.is_zero()) {
+            let views = ink.views(ink::INSIDE);
+            let to = ink_window::Windows { sci, apart: None };
+            let mut painted = |view: usize| {
+                for (index, f) in &inside {
+                    let _calling = guard::Calling::new(Some(*index));
+                    let mut n = ScNotification::new(sci[view], 0, SCN_PAINTED);
+                    // SAFETY: as in `notify`.
+                    unsafe { f(&raw mut n) };
+                }
+            };
+            // SAFETY: the host's windows; plugins find the App by `call`.
+            let done = call(app, None, || unsafe {
+                ink_window::cycle(&to, views, &mut painted)
+            });
+            let r = &mut Reader(&done.message.0);
+            if app.npp.ink.take(ctx, ink::INSIDE, r).is_none() {
+                ink_window::send_anew();
+            }
+            if let Some(d) = done.again {
+                // the view stays as it is, but it was not tried
+                app.npp.ink.again_after(ink::INSIDE, d);
+                soon = soon.into_iter().chain([d]).min();
+            }
+        } else {
+            soon = soon.into_iter().chain(due).min();
+        }
+    }
+    if let Some(d) = soon {
+        ctx.request_repaint_after(d);
+    }
 }
 
 /// Development hook: NOTEPADEX_PLUGIN_RUN="Plugin>Entry|Plugin>Entry" runs

@@ -3724,8 +3724,6 @@ dependencies = [
 [[package]]
 name = "epaint"
 version = "0.38.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7e3c896059bf64a121101c8f6c2f45d067f95a8856e197f31a1b362c3e7380ba"
 dependencies = [
  "ahash",
  "bytemuck",
@@ -7246,6 +7244,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-letters"
+version = "0.6.0"
+dependencies = [
+ "epaint_default_fonts",
+ "windows 0.101.0",
+ "windows-core 0.101.0",
+]
+
+[[package]]
 name = "nex-live-page"
 version = "0.6.0"
 dependencies = [
@@ -7708,6 +7715,7 @@ dependencies = [
  "nex-http",
  "nex-index",
  "nex-kernel",
+ "nex-letters",
  "nex-live-page",
  "nex-log",
  "nex-lsp",

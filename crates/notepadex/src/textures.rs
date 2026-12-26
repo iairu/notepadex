@@ -128,7 +128,11 @@ mod tests {
         let mut out = ctx.run_ui(Default::default(), ui);
         let mut sent = Vec::new();
         for (id, deltas) in out.textures_delta.set.drain() {
-            sent.extend(deltas.iter().map(|d| (id, d.pos.is_none(), d.image.resolution())));
+            sent.extend(
+                deltas
+                    .iter()
+                    .map(|d| (id, d.pos.is_none(), d.image.resolution())),
+            );
         }
         out.textures_delta.clear();
         sent

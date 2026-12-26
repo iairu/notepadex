@@ -302,7 +302,9 @@ mod desktop {
         }
         if cache.seen.lost() {
             // (those on their way are still to come)
-            cache.all.retain(|_, (p, _)| !matches!(p, Picture::Ready(_)));
+            cache
+                .all
+                .retain(|_, (p, _)| !matches!(p, Picture::Ready(_)));
         }
         let now = ctx.cumulative_pass_nr();
         for (w, image) in painter().done.lock().unwrap().try_iter() {

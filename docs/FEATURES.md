@@ -12,7 +12,8 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Limited programs:** on Linux and macOS, and on Windows once you set it up, external agents, MCP servers and language servers open the project and their own files, not the rest of your home folder. See [What programs may open](AGENT.md#what-programs-may-open).
 - **Limited Notepad++ plugins:** on Windows, once you set it up, a plugin opens the workspace and the plugins' folders only, and connects only to the sites you list.
 - **Foreign code stays out:** on Windows, NotepadEX loads no libraries planted beside it or beside a document, and refuses those that other programs hook into every window. Notepad++ plugins are the exception. **Preferences > MISC.** has a switch for the hooks.
-- **Works without good graphics:** on Windows without a working OpenGL driver (remote desktops, virtual machines, old drivers) the window is drawn with DirectX 12, if need be without a graphics card.
+- **Works without good graphics:** on Windows without a working OpenGL driver (remote desktops, virtual machines, old drivers) the window is drawn with DirectX 12, if need be without a graphics card. **Preferences > MISC. > rendering mode** picks what draws the letters on Windows, GDI or DirectWrite, as in Notepad++, or draws the window with DirectX.
+- **Survives a graphics driver reset:** when the driver is updated or crashes while NotepadEX runs, it draws the window anew and you go on typing. If the driver does not come back, NotepadEX restarts with the same documents. See [docs/RECOVERY.md](RECOVERY.md#when-the-graphics-driver-is-reset).
 - **Helper programs:** what each language server, agent and MCP server uses, and a limit that stops one before it slows down the computer.
 - **Restarts after a crash:** once, with the same documents, and names the likely cause, such as a graphics driver. See [docs/RECOVERY.md](RECOVERY.md#when-notepadex-crashes).
 - **Freeze and crash reports:** they say where NotepadEX hung or failed, and stay on your computer until you attach one to an issue. See [docs/RECOVERY.md](RECOVERY.md#when-the-window-hangs).
@@ -27,7 +28,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Encrypted unsaved text:** with a key in the system's credential store, or with a [master password](RECOVERY.md#master-password) where there is none.
 - **Undo after a restart:** in unsaved documents and saved files, [stored encrypted](RECOVERY.md#undo-after-a-restart).
 - **Lock when away:** with a master password, the files are hidden after some minutes without use or with Ctrl+Shift+F12. [Details](RECOVERY.md#lock).
-- **Backup and moving:** settings, sessions, unsaved text, plugins and passwords in one password-protected file, for a new computer. See [docs/BACKUP.md](BACKUP.md).
+- **Backup and moving:** settings, sessions, unsaved text, plugins and passwords in one password-protected file, for a new computer, or made every day or week in a folder of your choice. See [docs/BACKUP.md](BACKUP.md).
 - **HTTP client:** requests in `.http` files sent from the editor, the response beside them, with variables, environments, history and cURL in and out; HTTP/2, WebSocket connections, gRPC calls, and scripts that check the answers. See [docs/HTTP_CLIENT.md](HTTP_CLIENT.md).
 - **Web pages:** an HTML page in your browser updates as you type, with its CSS and JavaScript, and opens on your phone when you allow it.
 - **Data files:** JSON, YAML, TOML and XML as an editable tree beside the text, with JSONPath and XPath queries, formatting that keeps comments, sorting, conversion between the four, and JSON Schema checks.
