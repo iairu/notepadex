@@ -151,6 +151,7 @@ mod plugin_popups;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod power_cuts;
 mod prefs_styles;
+mod printing;
 mod profiler;
 mod project;
 mod python_env;

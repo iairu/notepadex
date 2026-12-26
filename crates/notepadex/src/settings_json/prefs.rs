@@ -1261,6 +1261,8 @@ const VIEW: &[ViewRow] = &[
 const NOT_HERE: &[&str] = &[
     // whether the setup was there (crate::setup)
     "NotepadEXView/setupDone",
+    // what the Print window was set to the last time (crate::print_setup)
+    "NotepadEXView/printing",
     // where the window was, not a setting
     "NotepadEXView/panels",
     "NotepadEXView/explorer",

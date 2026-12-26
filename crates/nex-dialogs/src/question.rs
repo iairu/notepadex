@@ -132,7 +132,7 @@ impl Drop for Disabled {
     }
 }
 
-fn wide(text: &str) -> Vec<u16> {
+pub(crate) fn wide(text: &str) -> Vec<u16> {
     text.encode_utf16().chain([0]).collect()
 }
 
@@ -161,7 +161,7 @@ fn show(ask: &Ask, shared: &Shared) -> i32 {
     }
 }
 
-type TaskDialogIndirect = unsafe extern "system" fn(
+pub(crate) type TaskDialogIndirect = unsafe extern "system" fn(
     *const TASKDIALOGCONFIG,
     *mut i32,
     *mut i32,
@@ -171,7 +171,7 @@ type TaskDialogIndirect = unsafe extern "system" fn(
 /// Only version 6 of comctl32.dll has it. A program gets that one when its
 /// manifest asks for it, and does not start if it is linked to the function
 /// without such a manifest (the programs of the tests).
-fn task_dialog_indirect() -> Option<TaskDialogIndirect> {
+pub(crate) fn task_dialog_indirect() -> Option<TaskDialogIndirect> {
     let name = wide("comctl32.dll");
     // SAFETY: the function has this type since Windows Vista; the library
     // is never let go.

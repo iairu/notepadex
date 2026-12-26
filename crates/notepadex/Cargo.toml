@@ -97,6 +97,9 @@ hayro = "0.10"
 # File > Print and Export to PDF: the PDF that is printed or saved, with
 # the fonts it uses embedded (subset) and text shaped (desktop and web).
 krilla = { version = "0.8", default-features = false, features = ["simple-text", "raster-images"] }
+# Printing a PDF: its pages, several on a sheet or in grey, put into a new
+# one as they are (the version that hayro's reader of PDF files goes with).
+hayro-write = "0.10"
 # The script of a character (the system font that prints it) and font
 # metrics; the same version krilla shapes text with.
 rustybuzz = "0.20"
