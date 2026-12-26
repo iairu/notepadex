@@ -665,7 +665,8 @@ fn twin(c: char) -> Option<char> {
     // straight from a table; the rest, in order
     const FIRST: usize = 0x250;
     const COUNT: usize = 0x590 - FIRST;
-    static TWINS: std::sync::OnceLock<([u8; COUNT], Vec<(char, u8)>)> = std::sync::OnceLock::new();
+    type Twins = ([u8; COUNT], Vec<(char, u8)>);
+    static TWINS: std::sync::OnceLock<Twins> = std::sync::OnceLock::new();
     let (table, others) = TWINS.get_or_init(|| {
         let mut table = [0; COUNT];
         let mut others = Vec::new();
