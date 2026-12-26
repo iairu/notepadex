@@ -492,6 +492,7 @@ fn work(app: &mut App, ctx: &Context) {
     part("lsp", || crate::lsp::frame(app, ctx));
     part("update", || crate::update::frame(app, ctx));
     part("cloud", || crate::cloud::poll(app, ctx));
+    part("backup", || crate::backup::auto::work(app, ctx));
     part("debugger", || crate::debugger::frame(app, ctx));
 }
 

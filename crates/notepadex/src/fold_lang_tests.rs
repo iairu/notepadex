@@ -375,3 +375,39 @@ function f() {
         [(0, 13), (1, 9), (2, 8), (3, 7), (4, 6), (10, 12)]
     );
 }
+
+#[test]
+fn markdown_tasks_do_not_fold() {
+    let md = |text: &str| {
+        let doc = nex_core::Document::from_bytes(text.as_bytes());
+        let lang = nex_core::lang::LANGUAGES
+            .iter()
+            .find(|l| l.name == "markdown")
+            .unwrap();
+        let lv = crate::fold::levels(&doc, lang, None);
+        // a text in one piece folds the same
+        assert_eq!(lv, crate::fold::levels_in(lang, None, text));
+        (0..lv.level.len())
+            .filter(|&l| lv.is_header(l))
+            .map(|l| (l, lv.last_child(l)))
+            .collect::<Vec<_>>()
+    };
+    let none: [(usize, usize); 0] = [];
+    for text in [
+        "- [ ] a\n  - [x] b\n    - [ ] c\n- [ ] d",
+        "[ ] a\n    [x] b\n\n\t\t[ ] c\n",
+        // what is written under a task, code as well
+        "# Tasks\n1. [ ] a\n   more\n     - b\n   ```\n   x\n     y\n   ```\nend",
+        // they make no fold of the line above them
+        "- a\n  - [ ] b\n  - [ ] c\n- d",
+    ] {
+        assert_eq!(md(text), none, "{text}");
+    }
+    // other items fold as before, with the tasks in them
+    assert_eq!(md("- a\n  - b\n- [x](c)\n  d"), [(0, 1), (2, 3)]);
+    assert_eq!(md("- a\n  - [ ] b\n  - c\n\n  - [ ] d\n- e"), [(0, 4)]);
+    assert_eq!(md("- a\n  - b\n    - c\n  - [ ] d\n- e"), [(0, 3), (1, 2)]);
+    assert_eq!(md("- a\n  - b\n- [ ] c\n  - [ ] d\n- e"), [(0, 1)]);
+    // in a code block they are text
+    assert_eq!(md("```\n[ ] a\n  b\n```"), [(1, 2)]);
+}
