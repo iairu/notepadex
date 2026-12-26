@@ -26,7 +26,7 @@ on:
           - macos-latest
 
 concurrency:
-  group: macos-${{ inputs.tag }}
+  group: try-macos-${{ inputs.tag }}
   cancel-in-progress: false
 
 permissions:
@@ -50,30 +50,8 @@ env:
   NOTEPADEX_RELAY: ${{ vars.NOTEPADEX_RELAY }}
 
 jobs:
-  # Before a Mac is taken. (The form to start it by hand offers develop first.)
-  check:
-    name: Check that this is main
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
-        run: |
-          if [ "$GITHUB_REF" != refs/heads/main ]; then
-            echo "::error::Start this on main, not on $GITHUB_REF_NAME."
-            exit 1
-          fi
-          # main compared with the release: nothing in it that main lacks
-          ahead=$(gh api "repos/$GITHUB_REPOSITORY/compare/main...$TAG" --jq .ahead_by)
-          if [ "$ahead" != 0 ]; then
-            echo "::error::$TAG has $ahead commit(s) that are not on main."
-            exit 1
-          fi
-
   macos:
     name: Package (macOS universal)
-    needs: check
     runs-on: ${{ inputs.runner }}
     # an Intel Mac takes about two hours
     timeout-minutes: 180
@@ -116,6 +94,14 @@ jobs:
         run: cargo build --release --locked -p notepadex -p nex-profile --target x86_64-apple-darwin
       - name: Package
         run: .github/scripts/package-macos.sh "${TAG#v}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notepadex-macos-universal
+          if-no-files-found: error
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/*.sha256
       # As ci.yml does it with the Windows installer: the release before
       # updates itself to this one, which is then used, killed and started
       # again. A failure keeps back only the macOS packages.
@@ -126,6 +112,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           old=$(.github/scripts/release-before.sh "${TAG#v}" -macos-universal.zip target/before)
+          git fetch --depth 1 origin "$GITHUB_SHA"
+          git show "$GITHUB_SHA:installer/test/real_app.py" > installer/test/real_app.py
           python3 installer/test/real_app.py --old "$old" --new dist/*.zip --dmg dist/*.dmg --version "${TAG#v}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -133,14 +121,6 @@ jobs:
           name: real-app-macos
           if-no-files-found: ignore
           path: dist/real-app
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: notepadex-macos-universal
-          if-no-files-found: error
-          path: |
-            dist/*.dmg
-            dist/*.zip
-            dist/*.sha256
 
   # The patches that let installed versions download only what changed.
   # Without them the packages are added all the same.
@@ -156,86 +136,3 @@ jobs:
       # of main: the release can be older than the scripts
       ref: ${{ github.sha }}
 
-  add:
-    name: Add them to the release
-    needs: [macos, small]
-    if: always() && needs.macos.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: notepadex-macos-universal
-          path: packages
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: needs.small.result == 'success'
-        with:
-          pattern: small-updates
-          merge-multiple: true
-          path: packages
-      - name: Upload what is missing
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
-        run: |
-          have=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
-          for f in packages/*; do
-            if grep -qxF "$(basename "$f")" <<<"$have"; then
-              echo "$(basename "$f") is there already."
-            else
-              gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY"
-            fi
-          done
-
-  # notepadex.com reads the releases from GitHub when it is built, and offers
-  # one only once these packages are there (website/releases.mjs): this is what
-  # puts a new release on it.
-  website:
-    name: Publish notepadex.com
-    needs: add
-    if: always() && needs.add.result == 'success'
-    permissions:
-      contents: write
-    uses: ./.github/workflows/website.yml
-
-  # Until the packages are there, notepadex.com offers the release before. Nobody
-  # gets a mail about a failed run that a workflow started, so an issue says it.
-  # The run that adds them closes it.
-  report:
-    name: Say when they are missing
-    needs: [check, macos, add]
-    if: always() && needs.check.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag }}
-          ADDED: ${{ needs.add.result == 'success' }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          title="The macOS packages of $TAG are missing"
-          api="repos/$GITHUB_REPOSITORY/issues"
-          number=$(gh api "$api?state=open&creator=github-actions%5Bbot%5D&per_page=100" --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
-          if [ "$ADDED" = true ]; then
-            if [ -n "$number" ]; then
-              gh api "$api/$number/comments" -f body="They are there now: $RUN" --silent
-              gh api -X PATCH "$api/$number" -f state=closed --silent
-            fi
-            exit 0
-          fi
-          body="The macOS packages of $TAG were not built or not added: $RUN
-
-          Windows and Linux have the release. notepadex.com goes on offering the release before, until the packages are there or a newer release has them.
-
-          To try again: Actions > macOS packages of a release > Run workflow, with the branch main and the release $TAG. When no Mac was free, choose an Intel one."
-          if [ -n "$number" ]; then
-            gh api "$api/$number/comments" -f body="$body" --silent
-          else
-            gh api "$api" -f title="$title" -f body="$body" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --silent
-          fi
