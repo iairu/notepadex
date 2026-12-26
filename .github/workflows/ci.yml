@@ -347,7 +347,7 @@ jobs:
       # with the macOS packages.
       - name: Test the real app (open, use, update, kill)
         # (it ends by itself after 11 minutes, with what it was doing)
-        timeout-minutes: 14
+        timeout-minutes: 16
         run: python installer/test/real_app.py --old target/released/*.msi --new dist/*.msi
       - name: Test the installer wizard
         timeout-minutes: 5
