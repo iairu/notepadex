@@ -1182,6 +1182,9 @@ fn start_save(
     let Ok(d) = &mut v.doc else { return false };
     d.save_begins();
     let (snap, state) = (d.snapshot().clone(), d.state());
+    if let Some(p) = &becomes {
+        crate::sftp::is_written(&mut app.sftp, p);
+    }
     v.job = Some(Job::start(&app.huge.ctx, "Saving", move |p| {
         let now = held.and_then(|_| crate::app::file_stamp(&path));
         if now.is_some() && held != Some(now) {
@@ -1245,6 +1248,10 @@ fn finish_jobs(app: &mut App, ctx: &egui::Context) {
         };
         let cancelled = job.progress.cancelled();
         v.job = None;
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Done::Saved(Err(_), _, Some(path), _) = &done {
+            crate::sftp::not_written(&mut app.sftp, path);
+        }
         let Ok(d) = &mut v.doc else { continue };
         let mut note = None;
         match done {

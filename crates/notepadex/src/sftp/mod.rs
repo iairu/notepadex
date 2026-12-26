@@ -219,6 +219,21 @@ pub fn saved(app: &mut App, index: usize) {
     let _ = (app, index);
 }
 
+/// `path` is about to be written. When it is the copy of a remote file, the
+/// next start sends it, should this one end before [`saved_file`].
+#[cfg(not(target_arch = "wasm32"))]
+pub fn is_written(sftp: &mut Sftp, path: &Path) {
+    if remote_file(path).is_some() {
+        sftp.kept.is_written(path);
+    }
+}
+
+/// After [`is_written`]: it was not.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn not_written(sftp: &mut Sftp, path: &Path) {
+    sftp.kept.not_written(path);
+}
+
 /// The local copy `path` of a remote file was written.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn saved_file(app: &mut App, path: &Path) {
