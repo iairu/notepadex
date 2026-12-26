@@ -26,6 +26,10 @@ use windows_sys::Win32::System::LibraryLoader::{
     GetModuleHandleW, GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS,
     LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR,
 };
+use windows_sys::Win32::UI::Controls::{
+    InitCommonControlsEx, ICC_BAR_CLASSES, ICC_COOL_CLASSES, ICC_USEREX_CLASSES, ICC_WIN95_CLASSES,
+    INITCOMMONCONTROLSEX,
+};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetFocus, SetFocus};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
@@ -650,6 +654,17 @@ pub fn window(class: &str, style: WINDOW_STYLE, parent: HWND, data: usize) -> HW
     }
 }
 
+/// Plugins use the controls that Notepad++'s own toolbar and dialogs set up:
+/// NppFTP makes a rebar without asking for it.
+pub fn init_controls() {
+    let controls = INITCOMMONCONTROLSEX {
+        dwSize: std::mem::size_of::<INITCOMMONCONTROLSEX>() as u32,
+        dwICC: ICC_WIN95_CLASSES | ICC_COOL_CLASSES | ICC_BAR_CLASSES | ICC_USEREX_CLASSES,
+    };
+    // SAFETY: a structure that lives for the call.
+    unsafe { InitCommonControlsEx(&raw const controls) };
+}
+
 /// Registers a window class; doing so twice fails harmlessly.
 pub fn register_class(
     name: &str,
@@ -716,6 +731,7 @@ pub const SCI_CLASS: &str = "Scintilla";
 impl Host {
     /// Makes the windows plugins talk to, on the main window `npp`.
     fn new(npp: HWND) -> Host {
+        init_controls();
         register_class(SCI_CLASS, sci_proc);
         place::register_classes();
         let sci = [0usize, 1].map(|view| window(SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, npp, view));
