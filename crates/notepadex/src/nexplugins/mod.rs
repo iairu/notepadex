@@ -91,6 +91,18 @@ pub fn panel_of_command(id: i32) -> Option<Panel> {
     panel_def(n).map(|_| Panel::Plugin(n))
 }
 
+/// The panel with a [`PanelDef::key`].
+pub fn panel_of_key(key: &str) -> Option<Panel> {
+    let all = PANELS.lock().unwrap_or_else(|e| e.into_inner());
+    let n = all.iter().rposition(|d| d.key == key)?;
+    Some(Panel::Plugin(n as u16))
+}
+
+/// Whether the panel's plugin is on.
+pub fn has_panel(app: &App, panel: Panel) -> bool {
+    plugin_panel(app, panel).is_some()
+}
+
 /// The number of a plugin's panel: the same again when it is loaded again.
 fn intern_panel(plugin: &str, p: &manifest::PanelDef) -> Option<Panel> {
     let mut all = PANELS.lock().unwrap_or_else(|e| e.into_inner());
@@ -413,7 +425,10 @@ fn turn_on(app: &mut App, ctx: &egui::Context, i: usize) {
         })
         .collect();
     for (def, p) in manifest.panels.iter().zip(&panels) {
-        if app.nexplugins.list[i].entry.open.contains(&def.id) && !app.panels.is_open(p.panel) {
+        // as the workspace had it, else as it was last
+        let open = crate::workspace_panels::plugin_panel(app, &p.panel.key())
+            .unwrap_or_else(|| app.nexplugins.list[i].entry.open.contains(&def.id));
+        if open && !app.panels.is_open(p.panel) {
             app.panels.toggle(p.panel);
         }
     }

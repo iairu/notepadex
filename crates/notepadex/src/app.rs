@@ -560,6 +560,8 @@ pub struct App {
     pub modes: crate::view_ops::WindowModes,
     /// View > Zen Mode (crate::zen).
     pub zen: crate::zen::Zen,
+    /// Which panels each workspace has open.
+    pub workspace_panels: crate::workspace_panels::State,
     pub updater: crate::update::Updater,
     /// Run dialog: the commands run before, newest first.
     pub run_history: Vec<String>,
@@ -1673,6 +1675,7 @@ impl App {
             ask: None,
             modes: Default::default(),
             zen: Default::default(),
+            workspace_panels: Default::default(),
             updater: Default::default(),
             run_history: Vec::new(),
             plugins_admin: Default::default(),
@@ -4640,6 +4643,7 @@ impl eframe::App for App {
         crate::huge_view::kept::on_exit(self);
         crate::scripts::shutdown(self);
         crate::collab::exit(self);
+        crate::workspace_panels::on_exit(self);
         // View > Terminal: the shells come back at the next launch
         crate::terminal::on_exit(self);
         // Agent Panel: the threads are there again at the next launch
@@ -4898,8 +4902,11 @@ impl App {
         } else {
             self.window_bars(ui, &mut commands, panel)
         };
-        self.panels_ui(ui);
         use crate::crash::part;
+        part("workspace panels", || {
+            crate::workspace_panels::frame(self, &ctx);
+        });
+        self.panels_ui(ui);
         // also while no terminal is shown: a crash must not lose its shell
         #[cfg(not(target_arch = "wasm32"))]
         crate::terminal::keep_noted(self, &ctx);

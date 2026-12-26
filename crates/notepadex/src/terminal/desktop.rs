@@ -31,6 +31,9 @@ pub struct Terminal {
     pub open: bool,
     /// Give it the keyboard on the next frame.
     focus: bool,
+    /// It came back with the workspace: the list of shells is shown without
+    /// taking the keyboard.
+    came_back: bool,
     /// The shells, by their ids.
     pub(super) panes: BTreeMap<u64, Pane>,
     pub(super) tabs: Vec<Tab>,
@@ -1234,6 +1237,17 @@ fn picker_ui(app: &mut App, ui: &mut Ui, body: Rect) {
 
 // ----- the panel ---------------------------------------------------------------
 
+/// Shows the panel, or hides it, as the workspace had it
+/// (crate::workspace_panels); its shells go on. `start`: NotepadEX has just
+/// started, and `terminal.restore` says whether the panel comes back.
+pub fn show(app: &mut App, open: bool, start: bool) {
+    if start && !crate::settings_json::terminal().restore {
+        return;
+    }
+    app.terminal.came_back = open && !app.terminal.open;
+    app.terminal.open = open;
+}
+
 /// The terminal under the editor, while it is open.
 pub fn ui(app: &mut App, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
@@ -1266,7 +1280,11 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         && app.terminal.picker.is_none()
     {
         open_picker(app, None);
+        if app.terminal.came_back {
+            app.terminal.focus = false;
+        }
     }
+    app.terminal.came_back = false;
     if let Some(p) = &app.terminal.picker {
         // the dev container came up: its shell
         if p.waits() && !container_starting(p.dir.as_deref()) {

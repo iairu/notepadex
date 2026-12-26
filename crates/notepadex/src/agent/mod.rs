@@ -164,6 +164,13 @@ pub fn is_open(app: &App) -> bool {
     app.agent.open || app.panels.is_open(Panel::Agent)
 }
 
+impl Agent {
+    /// The settings and threads were read, which showing the panel does.
+    pub fn loaded(&self) -> bool {
+        self.loaded
+    }
+}
+
 /// Opens the panel, or brings it to the front.
 fn open(app: &mut App, ctx: &egui::Context) {
     app.agent.load(ctx);
