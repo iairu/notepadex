@@ -218,6 +218,7 @@ fn check_plots(spec: &KernelSpec, limits: Option<nex_fence::Limits>) {
     );
     assert_eq!(text(&wait_done(&k, exec).0), "0");
     // so does code that picks one
+    drop(k);
     let mut k = Kernel::start(spec, None, Arc::new(|| {}));
     let exec = k.execute(
         "import matplotlib\nmatplotlib.use('svg')\nimport matplotlib.pyplot as plt\n\
@@ -225,7 +226,8 @@ fn check_plots(spec: &KernelSpec, limits: Option<nex_fence::Limits>) {
     );
     assert_eq!(text(&wait_done(&k, exec).0), "'svg'");
     drop(k);
-    nex_kernel::kernel::wait_all(Duration::from_secs(5));
+    // the kernels end at once and take what they put on the disk with them
+    assert!(nex_kernel::kernel::wait_all(Duration::from_secs(20)));
 }
 
 #[test]
