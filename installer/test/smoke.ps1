@@ -246,7 +246,8 @@ foreach ($type in @(@('md', 104), @('rust', 106), @('pdf', 105))) {
   Assert ($icon -eq "$dir\notepadex.exe,-$($type[1])") "the $($type[0]) file type has its icon ($icon)"
 }
 Add-Type -Namespace Nex -Name Icons -MemberDefinition '[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern uint ExtractIconExW(string file, int index, System.IntPtr[] large, System.IntPtr[] small, uint count);'
-foreach ($id in 1, 100, 101, 106, 179) {
+# (not icon 1: -1 is no icon to ExtractIconEx; Test-StartMenuIcon looks at that one)
+foreach ($id in 100, 101, 106, 179) {
   $large = New-Object System.IntPtr[] 1
   $null = [Nex.Icons]::ExtractIconExW("$dir\notepadex.exe", -$id, $large, $null, 1)
   Assert ($large[0] -ne [System.IntPtr]::Zero) "notepadex.exe has icon $id"
