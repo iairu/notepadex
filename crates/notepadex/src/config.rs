@@ -122,6 +122,20 @@ pub struct Setting {
 /// The View menu's toggles, as Notepad++ keeps them in
 /// `<GUIConfig name="ScintillaPrimaryView">`.
 pub const VIEW: &[Setting] = &[
+    // the look of Preferences (crate::prefs_styles)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "preferencesStyle",
+        get: |a| (a.prefs_style.style as usize).to_string(),
+        set: |a, v| a.prefs_style.style = crate::prefs_styles::Style::read(v),
+    },
+    // the setup of the first start was there (crate::setup)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "setupDone",
+        get: |a| yes_no(a.setup.done).into(),
+        set: |a, v| a.setup.done = is_true(v),
+    },
     // the Search results window's context menu (Notepad++'s FinderConfig)
     Setting {
         gui_config: "FinderConfig",
@@ -652,7 +666,7 @@ pub fn apply_dialogs(dialogs: &mut crate::dialogs::Dialogs, stored: &Values) {
 }
 
 /// Sets the window's own settings (View toggles) from stored values.
-fn apply_view(app: &mut App, stored: &Values) {
+pub fn apply_view(app: &mut App, stored: &Values) {
     for (key, value) in stored {
         let mut parts = key.splitn(3, '/');
         if let (Some("GUIConfig"), Some(name), Some(attr)) =

@@ -17,6 +17,9 @@ const FILTER: &str = "#filter";
 const REVEAL: &str = "#reveal";
 /// The window's key, its Notepad++ template.
 const WINDOW: &str = "IDD_PREFERENCE_BOX";
+/// The key of the window in the look of another editor, which has a size of
+/// its own ([`crate::prefs_styles`]).
+pub const STYLED: &str = "IDD_PREFERENCE_BOX styled";
 /// Set when [`take_keys`] took Ctrl+F in this frame.
 const FIND_KEY: &str = "preferences-find-key";
 /// How long a revealed setting flashes, in seconds.
@@ -37,6 +40,8 @@ pub struct Outcome {
     pub open_settings_json: bool,
     /// "All settings".
     pub list_settings: bool,
+    /// "Setup...": this window in the look of another editor.
+    pub setup: bool,
 }
 
 /// A setting that matches the search: its page, its control's key and
@@ -77,11 +82,19 @@ pub fn take_find_key(ctx: &egui::Context) -> bool {
 pub fn take_keys(app: &crate::app::App, ctx: &egui::Context) {
     if app.dialogs.preferences_open
         && !crate::os_window::native(ctx)
-        && crate::os_window::in_front(ctx, crate::os_window::embedded_id(WINDOW))
+        && [WINDOW, STYLED]
+            .iter()
+            .any(|w| crate::os_window::in_front(ctx, crate::os_window::embedded_id(w)))
         && take_find_key(ctx)
     {
         ctx.data_mut(|d| d.insert_temp(egui::Id::unique(FIND_KEY), true));
     }
+}
+
+/// Whether [`take_keys`] took Ctrl+F for this window in this frame.
+pub fn took_find_key(ctx: &egui::Context) -> bool {
+    ctx.data_mut(|d| d.remove_temp::<bool>(egui::Id::unique(FIND_KEY)))
+        .is_some()
 }
 
 /// Draws the window. `titles` are the pages' names as shown; `hits` the
@@ -103,6 +116,7 @@ pub fn show(
         close: false,
         open_settings_json: false,
         list_settings: false,
+        setup: false,
     };
     let page = state.selected.get(LIST).copied().unwrap_or(0);
     let now = ctx.input(|i| i.time);
@@ -374,6 +388,19 @@ pub fn show(
             if resp.clicked() {
                 out.list_settings = true;
             }
+        }
+        let setup = Rect::from_min_size(
+            pos2(close.left() - 104.0, close.top()),
+            vec2(96.0, close.height()),
+        );
+        let resp = ui
+            .put(
+                setup,
+                egui::Button::new(crate::native_lang::title(crate::setup::TITLE)),
+            )
+            .on_hover_text("Preferences in the style of VS Code or Zed, and their hotkeys");
+        if resp.clicked() {
+            out.setup = true;
         }
     });
     // Escape closes it, as Cancel does in Notepad++
