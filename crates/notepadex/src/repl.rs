@@ -365,6 +365,7 @@ pub struct Store {
     widgets: Widgets,
     /// What the widgets with pictures and text in them show.
     drawn: HashMap<String, widgets::Drawn>,
+    seen: crate::textures::Seen,
 }
 
 impl Store {
@@ -999,7 +1000,12 @@ fn load_pictures(app: &App, ctx: &egui::Context) {
         let on_screen = shown.iter().filter(|(_, s, _)| Arc::ptr_eq(s, &store));
         let lines: Vec<(usize, usize)> = on_screen.clone().map(|(_, _, l)| *l).collect();
         let doc = &app.tabs[on_screen.map(|(di, ..)| *di).next().unwrap_or(i)].doc;
-        for run in &mut lock(&store).runs {
+        let mut store = lock(&store);
+        if store.seen.lost() {
+            store.drawn.clear();
+            store.runs.iter_mut().for_each(Run::unload);
+        }
+        for run in &mut store.runs {
             let near = !lines.is_empty() && {
                 let line = doc.line_of_mark(&run.mark);
                 lines

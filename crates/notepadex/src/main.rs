@@ -298,6 +298,7 @@ mod tasks;
 mod terminal;
 mod test_explorer;
 mod textops;
+mod textures;
 mod theme;
 mod tint;
 mod todo;

@@ -167,7 +167,41 @@ pub fn status_error(code: u16, body: &str) -> String {
         .ok()
         .and_then(|v| v["error"].as_str().map(str::to_string))
         .unwrap_or_else(|| body.trim().to_string());
+    if let Some(model) = missing_model(code, &msg) {
+        return not_installed(model);
+    }
     format!("Ollama answered {code}: {msg}")
+}
+
+/// The model a 404 says is not there: `model "qwen3" not found, try
+/// pulling it first`, in either kind of quotes.
+fn missing_model(code: u16, msg: &str) -> Option<&str> {
+    let rest = msg.strip_prefix("model ").filter(|_| code == 404)?;
+    let quote = rest.chars().next().filter(|c| matches!(c, '"' | '\''))?;
+    let (model, after) = rest[1..].split_once(quote)?;
+    (after.starts_with(" not found") && !model.is_empty()).then_some(model)
+}
+
+pub fn not_installed(model: &str) -> String {
+    crate::native_lang::ui(
+        "The model {} is not installed in Ollama. Install it in a terminal with \"ollama pull {}\", or choose another model.",
+    )
+    .replace("{}", model)
+}
+
+/// Whether what `/api/show` says of a model is one that chats: old servers
+/// say nothing of it.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+fn chats(name: &str, show: &Value) -> Result<(), String> {
+    let mut m = Model::default();
+    m.add_show(show);
+    if m.capabilities.is_empty() || m.has("completion") {
+        return Ok(());
+    }
+    Err(
+        crate::native_lang::ui("The model {} cannot chat. Choose another model.")
+            .replacen("{}", name, 1),
+    )
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -237,6 +271,16 @@ mod native {
         Ok(models)
     }
 
+    /// Whether the server can be reached, and has a model that chats.
+    pub fn check(url: &str, name: &str) -> Result<(), String> {
+        let show = agent(Duration::from_secs(15))
+            .post(&format!("{url}/api/show"))
+            .set("Content-Type", "application/json")
+            .send_string(&serde_json::json!({ "model": name }).to_string())
+            .map_err(|e| error(url, e))?;
+        chats(name, &json(show)?)
+    }
+
     /// Streams one answer to `tx` until it is done or `cancel` is set.
     pub fn stream_chat(
         url: &str,
@@ -285,7 +329,7 @@ mod native {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use native::{models, stream_chat};
+pub use native::{check, models, stream_chat};
 
 #[cfg(test)]
 mod tests {
@@ -311,6 +355,25 @@ mod tests {
         // num_ctx of the Modelfile wins
         m.add_show(&json!({ "parameters": "num_ctx                        8192\nstop x" }));
         assert_eq!(m.context, Some(8192));
+    }
+
+    #[test]
+    fn missing_models_are_told() {
+        for body in [
+            r#"{"error":"model \"qwen3:8b\" not found, try pulling it first"}"#,
+            r#"{"error":"model 'qwen3:8b' not found"}"#,
+        ] {
+            let said = status_error(404, body);
+            assert!(said.contains("ollama pull qwen3:8b"), "{said}");
+        }
+        assert_eq!(
+            status_error(404, "404 page"),
+            "Ollama answered 404: 404 page"
+        );
+        assert_eq!(status_error(500, "oh"), "Ollama answered 500: oh");
+        let show = |c: Value| chats("m", &json!({ "capabilities": c }));
+        assert!(show(json!(["completion"])).is_ok() && show(Value::Null).is_ok());
+        assert!(show(json!(["embedding"])).is_err());
     }
 
     #[test]

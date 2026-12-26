@@ -44,6 +44,7 @@ pub(super) fn stamp(t: &Thread) -> u64 {
         &t.title,
         t.acp_busy,
         &t.session,
+        &t.agent_model,
         t.trees.iter().map(|t| &t.base).collect::<Vec<_>>(),
     )
         .hash(&mut h);
@@ -94,6 +95,7 @@ pub(super) fn to_json(t: &Thread) -> Value {
         "external": t.external,
         "session": t.session.as_ref().or(t.resume.as_ref()),
         "folder": t.folder,
+        "agentModel": t.agent_model,
         "contextSize": t.context_size,
         "ownCopy": t.place == Some(Place::Copy),
         "copy": t.copy_id,
@@ -201,6 +203,7 @@ pub(super) fn from_json(v: &Value) -> Option<Thread> {
         external: v["external"].as_str().map(str::to_string),
         resume: v["session"].as_str().map(str::to_string),
         folder: v["folder"].as_str().map(str::to_string),
+        agent_model: v["agentModel"].as_str().map(str::to_string),
         context_size: v["contextSize"].as_u64().unwrap_or(0),
         updated: v["updated"].as_u64().unwrap_or(0),
         ..Thread::default()
