@@ -5,7 +5,9 @@
 use super::content::numbers;
 use super::write::{name_of, nums, reference, Update, Val};
 use crate::print_setup::Laid;
-use hayro::hayro_syntax::object::{Array, Dict, MaybeRef, ObjRef, Object, ObjectIdentifier, Stream};
+use hayro::hayro_syntax::object::{
+    Array, Dict, MaybeRef, ObjRef, Object, ObjectIdentifier, Stream,
+};
 use hayro::hayro_syntax::Pdf;
 use hayro_write::pdf_writer::types::BlendMode;
 use hayro_write::pdf_writer::{self, Content, Finish, Name, Rect, Ref, TextStr};
@@ -192,7 +194,11 @@ pub fn arrange(pdf: &Pdf, plan: &Plan, over: Vec<u8>) -> Result<Vec<u8>, String>
         let refs = made.root_refs.into_iter();
         refs.map(|r| r.map_err(|e| format!("{e:?}"))).collect()
     };
-    let pages: Vec<usize> = wanted.iter().copied().chain(notes.values().copied()).collect();
+    let pages: Vec<usize> = wanted
+        .iter()
+        .copied()
+        .chain(notes.values().copied())
+        .collect();
     for (page, at) in pages.iter().zip(take(pdf, &pages, &mut next)?) {
         names.insert(*page, at);
     }

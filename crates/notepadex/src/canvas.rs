@@ -760,8 +760,12 @@ pub fn svg(board: &Board) -> Option<String> {
         }
         if let Some(l) = e.label.as_deref().filter(|l| !l.trim().is_empty()) {
             let m = bezier_at(&c, 0.5);
-            let style = "text-anchor=\"middle\" stroke=\"#ffffff\" stroke-width=\"4\"";
-            out.push_str(&text(m.x, m.y + 5.0, style, l));
+            let wide = l.chars().count() as f32 * 7.6 + 8.0;
+            out.push_str(&format!(
+                "<rect x=\"{}\" y=\"{}\" width=\"{wide}\" height=\"20\" fill=\"#ffffff\"/>",
+                m.x - wide / 2.0,
+                m.y - 10.0,
+            ));
             out.push_str(&text(m.x, m.y + 5.0, "text-anchor=\"middle\"", l));
         }
     }

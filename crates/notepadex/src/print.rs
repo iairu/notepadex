@@ -244,6 +244,7 @@ impl Paper {
 
     /// The paper of the user's region: Letter in the United States,
     /// Canada and the countries that follow them, A4 elsewhere.
+    #[cfg_attr(windows, allow(dead_code))]
     pub fn of_locale(locale: &str) -> Paper {
         let region = locale
             .split(['.', '@'])
@@ -326,9 +327,15 @@ pub fn readable(c: Color32) -> Color32 {
 /// Which of the backend's fonts draws a piece of text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Face {
-    Body { bold: bool, italic: bool },
+    Body {
+        bold: bool,
+        italic: bool,
+    },
     /// The text of a formatted document (print_flow).
-    Prose { bold: bool, italic: bool },
+    Prose {
+        bold: bool,
+        italic: bool,
+    },
     Header,
     Footer,
 }

@@ -388,7 +388,12 @@ pub fn arrange(
                     let (pw, ph) = sizes(page);
                     let (pw, ph) = (pw.max(1.0), ph.max(1.0));
                     let fits = |w: f32, h: f32| (box_w / w).min(box_h / h);
-                    let turned = !whole && setup.turn && fits(ph, pw) > fits(pw, ph) * 1.01;
+                    // (what is small enough stays upright)
+                    let gain = |w, h| match setup.fit {
+                        Fit::Shrink | Fit::Actual if single => fits(w, h).min(1.0),
+                        _ => fits(w, h),
+                    };
+                    let turned = !whole && setup.turn && gain(ph, pw) > gain(pw, ph) * 1.01;
                     let (pw, ph) = if turned { (ph, pw) } else { (pw, ph) };
                     let fit = fits(pw, ph).max(0.001);
                     let asked = setup.scale as f32 / 100.0;
@@ -501,10 +506,7 @@ mod tests {
         let small: fn(usize) -> (f32, f32) = |_| (100.0, 150.0);
         let at = |s: &Setup| arrange(&[0], &small, Some(&sheet), s, false)[0].cells[0].scale;
         assert_eq!(at(&s), 1.0);
-        let fit = Setup {
-            fit: Fit::Fit,
-            ..s
-        };
+        let fit = Setup { fit: Fit::Fit, ..s };
         assert!(at(&fit) > 5.0);
     }
 }

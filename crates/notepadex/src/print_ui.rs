@@ -19,9 +19,9 @@
 use crate::app::App;
 use crate::pdf_view::reader::Doc;
 use crate::print::{ColourMode, PageRanges, Paper};
-use crate::print_setup::{
-    custom, Duplex, Fit, PaperChoice, Parity, Setup, Standard, TextFont, PER_SHEET,
-};
+#[cfg(all(unix, not(target_arch = "wasm32")))]
+use crate::print_setup::Duplex;
+use crate::print_setup::{custom, Fit, PaperChoice, Parity, Setup, Standard, TextFont, PER_SHEET};
 use crate::print_source::{Form, Job, Kept, Made, Making, Order};
 use std::sync::mpsc::{channel, Receiver};
 use std::sync::Arc;
@@ -82,6 +82,7 @@ pub fn default_paper() -> Paper {
 }
 
 /// The printers of the system and the default one.
+#[cfg(all(unix, not(target_arch = "wasm32")))]
 #[derive(Clone, Default, Debug, PartialEq)]
 pub struct Printers {
     /// Name and state ("idle", "printing", "disabled").
@@ -265,7 +266,7 @@ pub fn export_pdf(app: &mut App, ctx: &egui::Context) {
 fn open(app: &mut App, ctx: &egui::Context, file: bool) {
     let job = Arc::new(crate::print_source::job(app));
     #[cfg(all(unix, not(target_arch = "wasm32")))]
-    if !file {
+    {
         let (tx, rx) = channel();
         let c = ctx.clone();
         std::thread::spawn(move || {
@@ -367,7 +368,13 @@ fn send_to_printer(
 }
 
 /// Asks for a file name and saves the PDF there.
-fn save(app: &mut App, ctx: &egui::Context, job: Arc<Job>, order: Order, kept: Option<&Kept>) -> bool {
+fn save(
+    app: &mut App,
+    ctx: &egui::Context,
+    job: Arc<Job>,
+    order: Order,
+    kept: Option<&Kept>,
+) -> bool {
     #[cfg(not(target_arch = "wasm32"))]
     let then = {
         let mut dlg = rfd::FileDialog::new()
@@ -536,7 +543,11 @@ fn window(app: &mut App, ctx: &egui::Context) {
         false => (screen - egui::vec2(28.0, 64.0)).max(egui::vec2(200.0, 160.0)),
     };
     let size = egui::vec2(880.0, 640.0).min(most);
-    let title = if w.file { "Print to File (PDF)" } else { "Print" };
+    let title = if w.file {
+        "Print to File (PDF)"
+    } else {
+        "Print"
+    };
     let mut spec = crate::os_window::Spec::new("print-dialog", title, size);
     spec.modal = true;
     spec.resizable = native;
@@ -720,12 +731,17 @@ fn preview(w: &mut Window, ui: &mut egui::Ui, size: egui::Vec2) {
     let bar = 28.0;
     let room = egui::vec2(size.x, (size.y - bar).max(40.0));
     let (rect, _) = ui.allocate_exact_size(room, egui::Sense::hover());
-    let ground = ui.visuals().extreme_bg_color.lerp_to_gamma(egui::Color32::GRAY, 0.35);
+    let ground = ui
+        .visuals()
+        .extreme_bg_color
+        .lerp_to_gamma(egui::Color32::GRAY, 0.35);
     ui.painter().rect_filled(rect, 4.0, ground);
     let texture = w.preview.as_ref().and_then(|p| p.texture.as_ref());
     if let Some(t) = texture {
         let own = t.resolution_vec2();
-        let scale = ((room - egui::Vec2::splat(20.0)) / own).min_elem().max(0.01);
+        let scale = ((room - egui::Vec2::splat(20.0)) / own)
+            .min_elem()
+            .max(0.01);
         let sheet = egui::Rect::from_center_size(rect.center(), own * scale);
         let shade = egui::Shadow {
             offset: [0, 2],
@@ -765,7 +781,8 @@ fn preview(w: &mut Window, ui: &mut egui::Ui, size: egui::Vec2) {
                     w.page += 1;
                 }
             });
-            let many = |n: usize, what: &str| format!("{n} {what}{}", if n == 1 { "" } else { "s" });
+            let many =
+                |n: usize, what: &str| format!("{n} {what}{}", if n == 1 { "" } else { "s" });
             let said = match (p.cut, p.pages == p.sheets) {
                 (true, _) => format!("The first {}", many(p.pages, "page")),
                 (false, true) => format!("of {}", many(p.pages, "page")),
@@ -891,7 +908,10 @@ fn choices(app: &mut App, w: &mut Window, s: &mut Setup, ui: &mut egui::Ui) -> b
         choice(ui, "Font:", &mut s.text_font, &fonts);
         if !matches!(form, Some(Form::Table(..))) {
             ui.checkbox(&mut s.contents, "Table of contents first");
-            ui.checkbox(&mut s.break_at_headings, "Start a page at each main heading");
+            ui.checkbox(
+                &mut s.break_at_headings,
+                "Start a page at each main heading",
+            );
             ui.checkbox(&mut s.addresses, "Show the addresses of links");
             ui.checkbox(&mut s.pictures, "Print pictures");
         }
@@ -921,7 +941,10 @@ fn choices(app: &mut App, w: &mut Window, s: &mut Setup, ui: &mut egui::Ui) -> b
         (Parity::Even, "Even pages only"),
     ];
     choice(ui, "Print:", &mut s.parity, &parities);
-    ui.add_enabled(!s.booklet, egui::Checkbox::new(&mut s.reverse, "Last page first"));
+    ui.add_enabled(
+        !s.booklet,
+        egui::Checkbox::new(&mut s.reverse, "Last page first"),
+    );
 
     // ----- the paper -----
     heading(ui, "Paper");
@@ -993,7 +1016,9 @@ fn choices(app: &mut App, w: &mut Window, s: &mut Setup, ui: &mut egui::Ui) -> b
     ui.checkbox(&mut s.page_numbers, "Page numbers");
     ui.horizontal_wrapped(|ui| {
         ui.label("Scale:");
-        let scale = egui::DragValue::new(&mut s.scale).range(25..=400).suffix(" %");
+        let scale = egui::DragValue::new(&mut s.scale)
+            .range(25..=400)
+            .suffix(" %");
         ui.add(scale);
         if s.scale != 100 && ui.small_button("100 %").clicked() {
             s.scale = 100;
@@ -1263,11 +1288,11 @@ pub mod cups {
         bytes: &[u8],
         ticket: &Ticket,
     ) -> Result<String, String> {
-        let path = std::env::temp_dir().join(format!(
-            "notepadex-print-{}-{}.pdf",
-            std::process::id(),
-            crate::platform::clock_secs()
-        ));
+        // (two documents can be on their way at once)
+        static SENT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+        let n = SENT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let name = format!("notepadex-print-{}-{n}.pdf", std::process::id());
+        let path = std::env::temp_dir().join(name);
         nex_core::safe_write::write(&path, bytes)
             .map_err(|e| format!("{}: {e}", path.display()))?;
         let mut cmd = Command::new("lp");

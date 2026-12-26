@@ -610,7 +610,10 @@ pub fn write_sized(
                     let (left, right) = (a.0.min(b.0), a.0.max(b.0));
                     let (top, bottom) = (a.1.min(b.1), a.1.max(b.1));
                     if let Some(r) = Rect::from_ltrb(left, top, right, bottom) {
-                        p.add_annotation(Annotation::new_link(LinkAnnotation::new(r, target), None));
+                        p.add_annotation(Annotation::new_link(
+                            LinkAnnotation::new(r, target),
+                            None,
+                        ));
                     }
                 }
             }
@@ -722,7 +725,12 @@ fn stamp(
             let (mx, my) = (cell.x + w / 2.0, cell.y + h / 2.0);
             s.push_transform(&Transform::from_row(cos, sin, -sin, cos, mx, my));
             s.push_opacity(NormalizedF32::new(0.16).unwrap_or(NormalizedF32::ONE));
-            let mut t = text(words.to_string(), bold, size, egui::Color32::from_gray(0x50));
+            let mut t = text(
+                words.to_string(),
+                bold,
+                size,
+                egui::Color32::from_gray(0x50),
+            );
             (t.x, t.y) = (-one * size / 2.0, size * 0.35);
             write_text(s, &t, fonts);
             s.pop();
@@ -731,7 +739,12 @@ fn stamp(
     }
     if let Some(all) = numbered.filter(|_| setup.page_numbers) {
         let size = 9.0;
-        let mut t = text(format!("{number} / {all}"), plain, size, egui::Color32::BLACK);
+        let mut t = text(
+            format!("{number} / {all}"),
+            plain,
+            size,
+            egui::Color32::BLACK,
+        );
         let wide = fonts.width_at(plain, &t.text, size);
         (t.x, t.y) = ((sheet.size.0 - wide) / 2.0, sheet.size.1 - 18.0);
         write_text(s, &t, fonts);
@@ -757,7 +770,15 @@ pub fn stamps(
         let size = size.ok_or("The paper has no size")?;
         let mut p = doc.start_page_with(PageSettings::new(size));
         let mut s = p.surface();
-        stamp(&mut s, sheet, sizes, setup, Some(sheets.len()), i + 1, fonts);
+        stamp(
+            &mut s,
+            sheet,
+            sizes,
+            setup,
+            Some(sheets.len()),
+            i + 1,
+            fonts,
+        );
         s.finish();
         p.finish();
     }

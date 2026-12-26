@@ -3,9 +3,7 @@
 //! (`nex_convert::Document`) is laid out on the pages that `print_pdf`
 //! draws. The colours are those of paper, whatever theme the editor has.
 
-use crate::print::{
-    area, margins, Area, Goal, Line, Mark, Options, Page, Picture, Sheet, Text,
-};
+use crate::print::{area, margins, Area, Goal, Line, Mark, Options, Page, Picture, Sheet, Text};
 use crate::print::{ColourMode, Face};
 use crate::print_pdf::Fonts;
 use crate::print_setup::{Setup, TextFont};
@@ -75,7 +73,11 @@ enum Atom {
     Word(Vec<Piece>),
     Space(Piece),
     Break,
-    Shown { shown: Shown, up: f32, link: Option<usize> },
+    Shown {
+        shown: Shown,
+        up: f32,
+        link: Option<usize>,
+    },
     /// The place a link leads to.
     Place(String),
 }
@@ -542,7 +544,12 @@ impl Flow<'_, '_> {
 
     fn line(&mut self, atoms: &[Atom], x: f32, width: f32, align: Align, size: f32) {
         let trailing = |a: &&Atom| matches!(a, Atom::Space(_));
-        let used: f32 = atoms.iter().rev().skip_while(trailing).map(Atom::width).sum();
+        let used: f32 = atoms
+            .iter()
+            .rev()
+            .skip_while(trailing)
+            .map(Atom::width)
+            .sum();
         let (mut up, mut down) = (size * 1.08, size * 0.42);
         for a in atoms {
             if let Atom::Shown { shown, up: u, .. } = a {
@@ -947,8 +954,11 @@ impl Flow<'_, '_> {
     /// Puts what [`Flow::aside`] made on the page.
     fn place_at(&mut self, part: Page, dx: f32, dy: f32) {
         let page = self.page();
-        page.fills
-            .extend(part.fills.into_iter().map(|(x, y, w, h, c)| (x + dx, y + dy, w, h, c)));
+        page.fills.extend(
+            part.fills
+                .into_iter()
+                .map(|(x, y, w, h, c)| (x + dx, y + dy, w, h, c)),
+        );
         page.texts.extend(part.texts.into_iter().map(|mut t| {
             t.x += dx;
             t.y += dy;
@@ -983,7 +993,11 @@ impl Flow<'_, '_> {
                     let mut line = 0.0;
                     for a in &atoms {
                         let w = a.width();
-                        line = if matches!(a, Atom::Break) { 0.0 } else { line + w };
+                        line = if matches!(a, Atom::Break) {
+                            0.0
+                        } else {
+                            line + w
+                        };
                         most = most.max(line);
                         least = least.max(match a {
                             Atom::Shown { .. } => w.min(em * 4.0),
@@ -1217,7 +1231,9 @@ impl Flow<'_, '_> {
             }
             let goal = Goal::Place(format!("mark:{n}"));
             let top = self.y;
-            self.page().links.push((left, top, right - left, step, goal));
+            self.page()
+                .links
+                .push((left, top, right - left, step, goal));
             self.y += step;
         }
         std::mem::replace(&mut self.pages, vec![Page::default()])

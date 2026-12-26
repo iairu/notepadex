@@ -12,7 +12,9 @@ use crate::md_images::Loader;
 use crate::print::{ColourMode, Font, Line, Options, PageRanges, Paper, Run, Sheet, MM};
 use crate::print_flow::{Shown, PX};
 use crate::print_pdf::{FontChoice, FontFile, Info};
-use crate::print_setup::{arrange, chosen, Setup, TextFont};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::print_setup::TextFont;
+use crate::print_setup::{arrange, chosen, Setup};
 use egui::Color32;
 use nex_convert::{Block, Document, Format, Image, Inline};
 use std::collections::HashMap;
@@ -97,6 +99,7 @@ pub struct Job {
     pub options: Options,
     /// The editor's font as it is loaded (regular, bold), and its name.
     pub editor_faces: Option<(FontFile, FontFile)>,
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub editor_font: String,
     /// Where the pictures of the document are ([`crate::md_images::base_uri`]).
     base: String,
@@ -278,7 +281,10 @@ fn dump(bytes: &[u8]) -> Vec<Line> {
                 runs: vec![
                     run(format!("{:08X}  ", i * 16), faint),
                     run(numbers, Color32::BLACK),
-                    run(format!(" {}", row.iter().map(seen).collect::<String>()), faint),
+                    run(
+                        format!(" {}", row.iter().map(seen).collect::<String>()),
+                        faint,
+                    ),
                 ],
             }
         })
@@ -378,9 +384,7 @@ pub fn job(app: &mut App) -> Job {
     // the settings may still turn these into their text
     let textual = matches!(
         form,
-        None | Some(
-            Form::Markdown { .. } | Form::Web(_) | Form::Table(..) | Form::Notebook(..)
-        )
+        None | Some(Form::Markdown { .. } | Form::Web(_) | Form::Table(..) | Form::Notebook(..))
     );
     let doc = &app.tabs[index].doc;
     let hex = form.is_none() && (crate::hex_view::shows(app, index) || no_text(doc));
@@ -643,7 +647,11 @@ fn read(job: &Job, order: &Order) -> Result<Step, String> {
         }
         Form::Table(text, delim) => {
             let table = crate::csv_view::parse(text, *delim);
-            let most = if order.preview { PREVIEW_ROWS } else { usize::MAX };
+            let most = if order.preview {
+                PREVIEW_ROWS
+            } else {
+                usize::MAX
+            };
             let cut = table.len() > most;
             let rows = table.records().take(most);
             let rows = rows.map(|r| (0..r.len()).map(|c| r.text(c).to_string()).collect());
@@ -773,9 +781,8 @@ fn notebook(
             }
             // the tables of data frames
             let html = output.text_of("text/html").filter(|h| h.contains("<table"));
-            let import = html.map(|h| {
-                crate::apart::office::import(h.as_bytes().to_vec(), Format::Html)
-            });
+            let import =
+                html.map(|h| crate::apart::office::import(h.as_bytes().to_vec(), Format::Html));
             if let Some(Ok(import)) = import {
                 doc.blocks.extend(import.document.blocks);
                 continue;
@@ -1037,7 +1044,9 @@ fn font_choice(
     let fallback = {
         let mut sys = crate::print_pdf::system::System::new();
         if job.editor_faces.is_none() && !job.editor_font.is_empty() {
-            choice.body.extend(sys.family(&job.editor_font, false, false));
+            choice
+                .body
+                .extend(sys.family(&job.editor_font, false, false));
             choice.body_bold = sys.family(&job.editor_font, true, false);
         }
         const SANS: [&str; 7] = [
@@ -1100,7 +1109,10 @@ fn font_choice(
     choice.body.push(builtin[0].clone());
     choice.header.push(builtin[1].clone());
     choice.footer.push(builtin[1].clone());
-    choice.prose.iter_mut().for_each(|l| l.push(builtin[1].clone()));
+    choice
+        .prose
+        .iter_mut()
+        .for_each(|l| l.push(builtin[1].clone()));
     (choice, fallback)
 }
 
