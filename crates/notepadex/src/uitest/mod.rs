@@ -60,6 +60,7 @@
 //! - `restricted` runs a task that reads other files, in Restricted Mode.
 //! - `saving` types, closes and fails while a file is being written.
 //! - `screen_reader` reads a long note as a screen reader does.
+//! - `search` finds and replaces in files of other encodings.
 //! - `session` types in a large document while the session is stored.
 //! - `settings_json` changes settings in `settings.json` and in the program,
 //!   and gives a command a key in one place.
@@ -161,6 +162,7 @@ mod restricted;
 mod robot;
 mod saving;
 mod screen_reader;
+mod search;
 mod session;
 mod settings_json;
 mod sleep;
