@@ -160,7 +160,7 @@ const TOOLS: &[(&str, Access)] = &[
 /// Passwords and keys, and the data of browsers, in the home folder. They
 /// stay closed when a folder around them is opened, the whole home folder
 /// included.
-const SECRETS: &[&str] = &[
+pub(crate) const SECRETS: &[&str] = &[
     ".ssh",
     ".gnupg",
     ".aws",
@@ -276,7 +276,7 @@ const MADE_ON_WINDOWS: &[&str] = &[
 ];
 
 /// Variables that name a tool's folder, when it is not the usual one.
-const TOOL_VARIABLES: &[(&str, Access)] = &[
+pub(crate) const TOOL_VARIABLES: &[(&str, Access)] = &[
     ("RUSTUP_HOME", Read),
     ("CARGO_TARGET_DIR", Write),
     ("GOROOT", Read),
@@ -357,7 +357,7 @@ pub(crate) fn home() -> Option<PathBuf> {
 
 /// Whether `path` is on a drive of Windows, as WSL shows it. Its folders are
 /// on the `PATH` there, but a program of Windows would run outside the fence.
-fn of_windows(path: &Path) -> bool {
+pub(crate) fn of_windows(path: &Path) -> bool {
     if !cfg!(target_os = "linux") || std::env::var_os("WSL_DISTRO_NAME").is_none() {
         return false;
     }
@@ -405,7 +405,7 @@ fn own_files(kind: Kind, id: &str, program: &Path) -> Vec<String> {
 
 /// The folder a program is installed in: that of `bin/program` holds its
 /// libraries too. Nothing as wide as the home folder or `~/.local`.
-fn installed_in(bin: &Path, home: Option<&Path>) -> PathBuf {
+pub(crate) fn installed_in(bin: &Path, home: Option<&Path>) -> PathBuf {
     let name = bin.file_name().unwrap_or_default().to_string_lossy();
     let up = bin.parent().filter(|up| {
         ["bin", "scripts", "shims", "cmd"].contains(&name.to_lowercase().as_str())
