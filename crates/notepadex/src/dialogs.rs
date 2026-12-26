@@ -60,6 +60,8 @@ pub const PREFERENCE_PAGES: &[(&str, &str)] = &[
     (crate::font_prefs::PAGE, "IDD_PREFERENCE_SUB_FONTS"),
     // NotepadEX's own page (not in Notepad++): see backdrop.rs
     (crate::backdrop::PAGE, "IDD_PREFERENCE_SUB_BACKDROP"),
+    // NotepadEX's own page (not in Notepad++): see gpu/mod.rs
+    (crate::gpu::PAGE, "IDD_PREFERENCE_SUB_GRAPHICS"),
     ("MISC.", "IDD_PREFERENCE_SUB_MISC"),
 ];
 
@@ -977,7 +979,7 @@ fn show_goto(app: &mut App, ctx: &egui::Context) {
 
 /// A Preferences page's template, with the colour pickers Notepad++ adds
 /// to it at run time (`move2CtrlLeft`: 25 px, 5 px left of a text).
-fn preference_template(name: &str) -> &'static Dialog {
+pub fn preference_template(name: &str) -> &'static Dialog {
     use std::collections::HashMap;
     use std::sync::{Mutex, OnceLock};
     static CACHE: OnceLock<Mutex<HashMap<String, &'static Dialog>>> = OnceLock::new();
@@ -1043,7 +1045,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         .unwrap_or(0);
     sync_preference_page(app, ctx, page);
     let previews = font_preview(app, ctx, page);
-    let d = &mut app.dialogs;
+    let (d, gpu) = (&mut app.dialogs, &mut app.gpu);
     // the pages' names in the language of the localization
     let titles: Vec<String> = PREFERENCE_PAGES
         .iter()
@@ -1087,6 +1089,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
                 &marked,
                 reveal,
             );
+            crate::gpu::page(gpu, ui, origin, page);
         },
     );
     app.dialogs.preferences_open = open && !outcome.close;

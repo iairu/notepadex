@@ -31,6 +31,8 @@
 //! - `folders` syncs a folder with another device, through a Dropbox in memory.
 //! - `fonts` picks the font of the editor from the list, and types to find it.
 //! - `graph` looks at linked notes in the Graph View.
+//! - `graphics` chooses what the window is drawn with, and cannot choose what
+//!   failed.
 //! - `help` reads the Help Book in its window, its panel and its tab.
 //! - `install_offer` answers whether to install a language server.
 //! - `leaks` does things again and again, and looks at what is left behind.
@@ -123,6 +125,7 @@ mod find_files;
 mod folders;
 mod fonts;
 mod graph;
+mod graphics;
 mod help;
 #[cfg(unix)]
 mod helpers;
@@ -156,7 +159,6 @@ mod profiler;
 mod project;
 mod python_env;
 mod quick_note;
-mod raster;
 mod reminders;
 mod replace_files;
 mod resting;

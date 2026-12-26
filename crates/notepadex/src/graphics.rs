@@ -7,8 +7,9 @@
 //! Windows itself calculates on the processor (WARP), which needs no
 //! graphics card. When nothing works, a message says so.
 //!
-//! Preferences > MISC. > rendering mode can put DirectX first
-//! ([`crate::rendering`]).
+//! Preferences > Graphics chooses one of them, and the graphics card
+//! ([`crate::gpu`]). When there is no window with that, NotepadEX starts
+//! again as if nothing had been chosen.
 //!
 //! `-graphics=opengl|directx|software` begins with another one of these, for
 //! a driver that starts and then draws badly. A safe start
@@ -41,6 +42,8 @@ const WAYS: &[Way] = &[
 ];
 
 static USED: OnceLock<Way> = OnceLock::new();
+/// The graphics card, as the driver calls it.
+static RENDERER: OnceLock<String> = OnceLock::new();
 
 impl Way {
     fn name(self) -> &'static str {
@@ -64,19 +67,44 @@ impl Way {
         }
     }
 
-    fn set(self, options: &mut NativeOptions) {
+    /// That of a choice in Preferences. (Linux draws without a graphics card
+    /// with OpenGL too.)
+    fn of(id: &str) -> Way {
+        let way = crate::gpu::cards::parts(id).0;
+        WAYS.iter()
+            .copied()
+            .find(|w| w.switch() == way)
+            .unwrap_or(Way::OpenGl)
+    }
+
+    /// `card`: the maker and the model of the one to draw with.
+    #[cfg_attr(not(windows), allow(unused_variables))]
+    fn set(self, options: &mut NativeOptions, card: Option<(u32, u32)>) {
         match self {
             Way::OpenGl => options.renderer = eframe::Renderer::Glow,
             #[cfg(windows)]
-            Way::DirectX => directx(options, false),
+            Way::DirectX => directx(options, false, card),
             #[cfg(windows)]
-            Way::Software => directx(options, true),
+            Way::Software => directx(options, true, None),
         }
     }
 }
 
+/// Makes the window draw as the choice `id` says. What the driver reads from
+/// the environment is not part of it ([`crate::gpu::choice::enter`]).
+pub fn prepare(id: &str, options: &mut NativeOptions) -> Way {
+    let card = crate::gpu::cards::parts(id).1.and_then(|c| {
+        let (maker, model) = c.split_once(':')?;
+        let number = |s| u32::from_str_radix(s, 16).ok();
+        Some((number(maker)?, number(model)?))
+    });
+    let way = Way::of(id);
+    way.set(options, card);
+    way
+}
+
 #[cfg(windows)]
-fn directx(options: &mut NativeOptions, software: bool) {
+fn directx(options: &mut NativeOptions, software: bool, card: Option<(u32, u32)>) {
     use eframe::{egui_wgpu, wgpu};
 
     options.renderer = eframe::Renderer::Wgpu;
@@ -84,13 +112,16 @@ fn directx(options: &mut NativeOptions, software: bool) {
     setup.instance_descriptor.backends = wgpu::Backends::DX12;
     // an editor does not need the graphics card that uses the most power
     setup.power_preference = wgpu::PowerPreference::LowPower;
-    if software {
-        setup.native_adapter_selector = Some(std::sync::Arc::new(|adapters, _| {
-            adapters
-                .iter()
-                .find(|a| a.get_info().device_type == wgpu::DeviceType::Cpu)
-                .cloned()
-                .ok_or_else(|| "Windows has no software graphics".to_owned())
+    if software || card.is_some() {
+        setup.native_adapter_selector = Some(std::sync::Arc::new(move |adapters, _| {
+            let fits = |i: wgpu::AdapterInfo| match card {
+                Some(card) => (i.vendor, i.device) == card,
+                None => i.device_type == wgpu::DeviceType::Cpu,
+            };
+            (adapters.iter().find(|a| fits(a.get_info())).cloned()).ok_or_else(|| match software {
+                true => "Windows has no software graphics".to_owned(),
+                false => "the graphics card is not there".to_owned(),
+            })
         }));
     }
     options.wgpu_options.wgpu_setup = setup.into();
@@ -98,24 +129,35 @@ fn directx(options: &mut NativeOptions, software: bool) {
 }
 
 /// What the window is drawn with (Debug Info).
-pub fn used() -> &'static str {
-    USED.get().map_or("not known", |w| w.name())
+pub fn used() -> String {
+    let way = USED.get().map_or("not known", |w| w.name());
+    match RENDERER.get().map(String::as_str) {
+        None | Some("") => way.to_owned(),
+        Some(card) => format!("{way}, {card}"),
+    }
 }
 
-/// The ways to try, from the one `-graphics=` names on. The rendering mode in
-/// Preferences can put DirectX first; OpenGL is then still there if it fails.
-fn ways(wanted: Option<&str>, directx: bool) -> Vec<Way> {
+fn renderer(cc: &eframe::CreationContext<'_>) -> String {
+    #[cfg(windows)]
+    if let Some(state) = &cc.wgpu_render_state {
+        return state.adapter.get_info().name;
+    }
+    use eframe::glow::HasContext as _;
+    // SAFETY: asks the context that is current while the window is made
+    cc.gl.as_ref().map_or_else(String::new, |gl| unsafe {
+        gl.get_parameter_string(eframe::glow::RENDERER)
+    })
+}
+
+/// The ways to try, from the one `-graphics=` names on.
+fn ways(wanted: Option<&str>) -> &'static [Way] {
     let first = wanted
         .and_then(|name| {
             WAYS.iter()
                 .position(|w| w.switch().eq_ignore_ascii_case(name))
         })
         .unwrap_or(0);
-    let mut ways = WAYS[first..].to_vec();
-    if directx && first == 0 && wanted.is_none() {
-        ways.rotate_left(1);
-    }
-    ways
+    &WAYS[first..]
 }
 
 /// Opens the window and runs the program in it, with the first way of
@@ -125,9 +167,19 @@ pub fn run(options: NativeOptions, wanted: Option<&str>, create: AppCreator<'_>)
     let create = Rc::new(RefCell::new(Some(create)));
     let mut failed = Vec::new();
     let mut last = Ok(());
-    for way in ways(wanted, crate::rendering::wants_directx()) {
+    let chosen = crate::gpu::choice::id().filter(|_| wanted.is_none());
+    let one = chosen.as_deref().map(|id| [Way::of(id)]);
+    let ways = one.as_ref().map_or_else(|| ways(wanted), |w| w.as_slice());
+    for way in ways.iter().copied() {
         let mut options = options.clone();
-        way.set(&mut options);
+        match &chosen {
+            Some(id) => {
+                prepare(id, &mut options);
+                crate::gpu::choice::enter();
+                crate::gpu::choice::watch();
+            }
+            None => way.set(&mut options, None),
+        }
         crate::relaunch::graphics(way.name());
         let creator = create.clone();
         let result = nex_core::panics::handled(|| {
@@ -137,7 +189,9 @@ pub fn run(options: NativeOptions, wanted: Option<&str>, create: AppCreator<'_>)
                     options,
                     Box::new(move |cc| {
                         nex_core::panics::handled_no_more();
+                        crate::gpu::choice::leave();
                         let _ = USED.set(way);
+                        let _ = RENDERER.set(renderer(cc));
                         let create = creator.take().ok_or("the window was made twice")?;
                         create(cc)
                     }),
@@ -172,6 +226,13 @@ pub fn run(options: NativeOptions, wanted: Option<&str>, create: AppCreator<'_>)
         failed.push(format!("{}: {}", way.name(), error.trim()));
         if started {
             break;
+        }
+        if chosen.is_some() {
+            crate::gpu::choice::leave();
+            crate::gpu::choice::no_window(error.trim());
+            // in another process: this driver may not let go of everything
+            crate::safe_start::again();
+            return Ok(());
         }
     }
     // the message says what is wrong: the next start need not ask
@@ -213,21 +274,23 @@ mod tests {
 
     #[test]
     fn begins_with_the_one_that_was_asked_for() {
-        assert_eq!(ways(None, false), WAYS);
-        assert_eq!(ways(Some("no such"), false), WAYS);
+        assert_eq!(ways(None), WAYS);
+        assert_eq!(ways(Some("no such")), WAYS);
         for (n, way) in WAYS.iter().enumerate() {
-            assert_eq!(ways(Some(way.switch()), false), &WAYS[n..]);
-            assert_eq!(ways(Some(way.switch()), true), &WAYS[n..]);
+            assert_eq!(ways(Some(way.switch())), &WAYS[n..]);
+            assert_eq!(Way::of(way.switch()), *way);
         }
-        assert_eq!(ways(Some("OpenGL"), false), WAYS);
+        assert_eq!(ways(Some("OpenGL")), WAYS);
     }
 
     #[test]
-    fn the_rendering_mode_puts_directx_first() {
-        let ways = ways(None, true);
-        assert_eq!(ways.len(), WAYS.len());
-        assert_eq!(ways.last(), Some(&Way::OpenGl));
+    fn every_choice_is_a_way_to_draw() {
+        assert_eq!(Way::of("opengl:0000:01:00.0"), Way::OpenGl);
         #[cfg(windows)]
-        assert_eq!(ways[0], Way::DirectX);
+        assert_eq!(Way::of("directx:10de:1fb9"), Way::DirectX);
+        for id in ["opengl", "directx:10de:1fb9", "software", "nonsense"] {
+            let way = prepare(id, &mut NativeOptions::default());
+            assert!(WAYS.contains(&way));
+        }
     }
 }

@@ -448,7 +448,7 @@ fn sub_page(
         .auto_shrink(false)
         .show(&mut ui, |ui| {
             let (r, _) = ui.allocate_exact_size(size, Sense::hover());
-            dialogs::draw_preference_page(
+            let drawn = dialogs::draw_preference_page(
                 ui,
                 r.min,
                 page,
@@ -456,7 +456,9 @@ fn sub_page(
                 preview.as_ref(),
                 &[],
                 st.reveal.as_ref(),
-            )
+            );
+            crate::gpu::page(&mut app.gpu, ui, r.min, page);
+            drawn
         })
         .inner;
     if let Some(r) = &mut st.reveal {

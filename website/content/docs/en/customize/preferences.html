@@ -19,7 +19,7 @@ new: 0.6.8
 <figure><img src="/docs-img/palette-setting-jump.webp" alt="The Editing 1 page of Preferences with the Blink rate slider outlined in red"><figcaption>The setting you picked, outlined.</figcaption></figure>
 
 <h2 id="styles" data-en>Hotkeys and Preferences as in another editor</h2>
-<p>The first time NotepadEX starts, it asks which editor's hotkeys you want and which editor's settings Preferences should look like. Notepad++ is chosen until you pick another. Open the same window later with <b>Settings &gt; Setup...</b>.</p>
+<p>The first time NotepadEX starts, it asks which editor's hotkeys you want which editor's settings Preferences should look like, and <a href="#graphics">what NotepadEX should draw with</a>. Notepad++ is chosen until you pick another. Open the same window later with <b>Settings &gt; Setup...</b>.</p>
 <ul>
 <li><b>Hotkeys</b>: Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs or Vim. A new choice replaces the keys you gave to commands yourself.</li>
 <li><b>Vim</b> turns on <a href="/docs/editing/vim-and-helix/">Vim mode</a> in the editor, and the menus have Notepad++'s keys. Another choice turns it off again.</li>
@@ -73,6 +73,23 @@ new: 0.6.8
 <li><b>Size</b> is a percentage of the picture's own size. It is never drawn larger than the text area.</li>
 </ul>
 <p>PNG, SVG, WebP, JPEG, GIF (its first frame), BMP and ICO files work. The choice of the picture stays on this computer: Settings Sync does not send it.</p>
+
+<h2 id="graphics">Choose the graphics card and the rendering</h2>
+<p><b>Preferences &gt; Graphics</b> lists the ways NotepadEX can draw its window on your computer. The setup of the first start has the same list. <b>Automatic</b> is right for most computers.</p>
+<ul>
+<li><b>Windows:</b> OpenGL, DirectX 12 with each of your graphics cards, and DirectX 12 without a graphics card. With OpenGL, Windows chooses the card. What draws the letters, GDI or DirectWrite, is chosen below the list.</li>
+<li><b>Linux:</b> OpenGL with each of your graphics cards, or without one.</li>
+<li><b>macOS:</b> OpenGL, on the graphics card that macOS chooses. There is nothing else to pick.</li>
+</ul>
+<p>Beside the one in use you see how long a frame takes, without the time it waits for the screen, and how many frames there are in a second. The others show what a window full of text took when they were tested.</p>
+<p>You cannot pick one that does not work:</p>
+<ul>
+<li>Each one is tested in the background first: NotepadEX draws a picture with it that nobody sees, and compares it with the right one. One that crashes, hangs, draws wrongly or takes another card is greyed out. Point at it to read why.</li>
+<li><b>Restart and Try It</b> starts NotepadEX again and asks whether to keep it. If nobody answers within 15 seconds, NotepadEX goes back to Automatic.</li>
+<li>If NotepadEX crashes or hangs with it, the next start is Automatic again, and that one stays greyed out until the driver or NotepadEX is updated.</li>
+<li>After an update of the graphics driver, your choice is tested again before the window opens.</li>
+</ul>
+<p>The choice stays on this computer. It is not in <code>settings.json</code>, and Settings Sync does not send it.</p>
 
 <h2 id="animations">Turn animations off</h2>
 <p><b>Disable all animations</b> on the <b>MISC.</b> page is checked by default. While it is, nothing in NotepadEX moves on its own: the wheel scrolls at once, menus and dialogs show and hide without fading, the caret does not blink (whatever its <b>Blink rate</b>), and waiting shows three still dots instead of a turning ring.</p>
