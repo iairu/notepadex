@@ -454,6 +454,7 @@ mod web {
             Err(e) => Backdrop {
                 path: path_name(&name),
                 state: State::Failed(e),
+                ..Backdrop::default()
             },
         };
         let page = app.dialogs.preference_page_mut(PAGE);

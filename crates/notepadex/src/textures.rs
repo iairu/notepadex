@@ -17,12 +17,20 @@ use egui::{ColorImage, Context, ImageData, TextureHandle, TextureId};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+#[cfg(not(test))]
 static RESETS: AtomicU64 = AtomicU64::new(0);
+
+// (a test's reset is none of the tests beside it)
+#[cfg(test)]
+thread_local!(static RESETS: AtomicU64 = const { AtomicU64::new(0) });
 
 /// How often the graphics device was lost. Textures made before the last
 /// time are empty.
 pub fn resets() -> u64 {
-    RESETS.load(Ordering::Relaxed)
+    #[cfg(not(test))]
+    return RESETS.load(Ordering::Relaxed);
+    #[cfg(test)]
+    RESETS.with(|r| r.load(Ordering::Relaxed))
 }
 
 /// Beside a cache of textures: whether they are still there.
@@ -92,7 +100,10 @@ pub fn kept(
 /// The window can be drawn again, and every texture is empty.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn again(ctx: &Context) {
+    #[cfg(not(test))]
     RESETS.fetch_add(1, Ordering::Relaxed);
+    #[cfg(test)]
+    RESETS.with(|r| r.fetch_add(1, Ordering::Relaxed));
     #[cfg(not(target_arch = "wasm32"))]
     crate::repaint::forget();
     // those of egui's own pictures (help, notes, Markdown)
