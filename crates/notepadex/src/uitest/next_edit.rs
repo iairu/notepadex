@@ -329,8 +329,18 @@ fn zeds_model_completes_and_gets_no_secrets() {
             retype(&mut ui, "x = s", "x = su");
             ui.key(Modifiers::NONE, Key::Escape);
             let end = Instant::now() + Duration::from_secs(20);
-            while ui.app().tab().view.ghost.is_none() {
-                assert!(Instant::now() < end, "nothing offered");
+            let shown = |ui: &mut Ui| {
+                let t = ui.app().tab();
+                (t.view.ghost.as_ref()).is_some_and(|g| g.live(&t.doc, &t.view))
+            };
+            while !shown(&mut ui) {
+                let v = &ui.app().tab().view;
+                let list = v.lsp.completion.is_some() || v.popups.list.is_some();
+                assert!(Instant::now() < end, "nothing offered; a list: {list}");
+                if list {
+                    // it may open after the Esc above, and goes first
+                    ui.key(Modifiers::NONE, Key::Escape);
+                }
                 ui.frame();
                 std::thread::sleep(Duration::from_millis(10));
             }

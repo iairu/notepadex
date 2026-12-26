@@ -875,7 +875,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let mut typed_over = false;
     if let Some(g) = app.tabs[i].view.ghost.clone() {
         let doc = &app.tabs[di].doc;
-        if !g.live(doc, &app.tabs[i].view) {
+        let view = &app.tabs[i].view;
+        // a list of words that opened meanwhile only hides it
+        let list = view.lsp.completion.is_some() || view.popups.list.is_some();
+        let waits = list && g.revision == revision && g.at == caret && doc.sel.is_empty();
+        if !waits && !g.live(doc, view) {
             let n = caret.saturating_sub(g.at);
             let typed = (g.revision != revision
                 && doc.sel.is_empty()
