@@ -59,13 +59,17 @@ pub fn open(app: &mut App) {
 
 /// NotepadEX starts for the first time. Not in the web app, where it is
 /// often a visit to one shared document, and not while it is being tested
-/// or takes pictures of itself.
+/// or measured, or takes pictures of itself.
 pub fn first_start(app: &mut App) {
     #[cfg(test)]
     if crate::uitest::running() && std::env::var_os("NOTEPADEX_SETUP").is_none() {
         return;
     }
-    let hooks = ["NOTEPADEX_COMMANDS", "NOTEPADEX_SCREENSHOT"];
+    let hooks = [
+        "NOTEPADEX_COMMANDS",
+        "NOTEPADEX_SCREENSHOT",
+        "NOTEPADEX_BENCH",
+    ];
     let hooked = hooks.iter().any(|h| std::env::var_os(h).is_some());
     if crate::platform::IS_WEB || app.setup.done || hooked {
         return;
