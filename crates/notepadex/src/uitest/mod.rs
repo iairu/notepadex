@@ -178,6 +178,7 @@ mod screen_reader;
 mod search;
 mod session;
 mod settings_json;
+mod shortcut_keys;
 mod sleep;
 mod slow_files;
 mod snippets;
