@@ -18,7 +18,7 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-xlsx` | Excel workbooks: reads the sheets, and writes changed cells while the rest of the file stays | none: beyond Notepad++ |
 | `nex-voice` | Voice calls: Opus, echo cancelling, microphone and loudspeakers | none: beyond Notepad++ |
 | `nex-relay` | The relay for people who cannot connect directly: a small server of its own, not part of the app | none: beyond Notepad++ |
-| `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, JSON, CSS, HTML, TypeScript, TOML and YAML servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
+| `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
 | `nex-foreign` | Keeps code of other programs out of NotepadEX on Windows: where libraries are loaded from, and the hooks of other programs | none: beyond Notepad++ |
 | `nex-letters` | The letters as Windows draws them, with GDI or DirectWrite (Preferences > MISC. > rendering mode) | the rendering modes of Scintilla |
 | `nex-profile` | The profiler: records Python, Node.js, Ruby and Java from the inside and compiled programs from the outside, reads the profiles of other tools, and works out the time of functions and lines | none: beyond Notepad++ |

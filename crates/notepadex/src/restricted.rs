@@ -1004,7 +1004,7 @@ fn contents(
             ui.horizontal(|ui| {
                 let edit = egui::TextEdit::singleline(path)
                     .hint_text("/srv/data")
-                    .desired_width(260.0);
+                    .desired_width(crate::narrow::field(ui.ctx(), 260.0));
                 let edit = ui.add(edit);
                 crate::a11y::rename(&edit, &format!("Folder on {}", system.name));
                 let typed = path.trim();

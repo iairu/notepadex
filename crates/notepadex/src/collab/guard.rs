@@ -144,7 +144,7 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
             // where it takes no click or key meant for the text
             .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -40.0))
             .show(ctx, |ui| {
-                ui.set_max_width(400.0);
+                ui.set_max_width(crate::narrow::width(ui.ctx(), 400.0));
                 let text = format!(
                     "What you just wrote in \"{}\" seems to hold a password or key. Your changes go to the others once you take it out again, or send it anyway.",
                     name.unwrap_or_default()

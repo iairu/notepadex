@@ -223,7 +223,7 @@ pub fn picker(app: &mut App, ctx: &egui::Context) {
         .resizable(false)
         .open(&mut open)
         .show(ctx, |ui| {
-            ui.set_max_width(460.0);
+            ui.set_max_width(crate::narrow::width(ui.ctx(), 460.0));
             ui.label(format!("Kernel for {name}:"));
             ui.add_space(4.0);
             egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
@@ -283,7 +283,7 @@ pub fn picker(app: &mut App, ctx: &egui::Context) {
                 ui.add(
                     egui::TextEdit::singleline(&mut servers.address)
                         .hint_text("http://localhost:8888/?token=...")
-                        .desired_width(320.0),
+                        .desired_width(crate::narrow::field(ui.ctx(), 320.0)),
                 )
                 .labelled_by(l.id);
                 ui.end_row();
@@ -292,7 +292,7 @@ pub fn picker(app: &mut App, ctx: &egui::Context) {
                     egui::TextEdit::singleline(&mut servers.token)
                         .password(true)
                         .hint_text("if it is not in the address")
-                        .desired_width(320.0),
+                        .desired_width(crate::narrow::field(ui.ctx(), 320.0)),
                 )
                 .labelled_by(l.id);
                 ui.end_row();

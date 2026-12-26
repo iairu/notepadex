@@ -1212,8 +1212,8 @@ fn manager(app: &mut App, ctx: &egui::Context) {
         560.0,
         &mut open,
         |ui| {
-            ui.set_width(560.0);
-            ui.horizontal(|ui| {
+            ui.set_width(crate::narrow::width(ui.ctx(), 560.0));
+            crate::narrow::row(ui, |ui| {
                 let ext = &mut app.extensions;
                 let before = ext.page;
                 ui.selectable_value(&mut ext.page, Page::Installed, "Installed");
@@ -1222,7 +1222,7 @@ fn manager(app: &mut App, ctx: &egui::Context) {
                 let field = ui.add(
                     egui::TextEdit::singleline(&mut ext.search)
                         .hint_text("Search Zed extensions")
-                        .desired_width(200.0),
+                        .desired_width(crate::narrow::field(ui.ctx(), 200.0)),
                 );
                 let old_filter = ext.filter;
                 egui::ComboBox::from_id_salt("ext_filter")

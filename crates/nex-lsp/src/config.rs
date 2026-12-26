@@ -299,7 +299,18 @@ impl Config {
         {
             let worker = |id: &String| servers::web_worker(id).is_some();
             ids.retain(|id| id == crate::builtin::ID || worker(id) || self.runs_here(id));
-            ids.sort_by_key(|id| !worker(id));
+            // one that was made for the language goes before `nex-code`, which
+            // knows names only, and shows the mistakes in the syntax itself
+            let extension = |id: &String| self.runs_here(id);
+            if ids.iter().any(|id| extension(id) && !self.is_addon(id)) {
+                ids.retain(|id| id != "nex-syntax");
+            }
+            ids.sort_by_key(|id| match id.as_str() {
+                crate::builtin::ID => 3,
+                "nex-code" => 2,
+                _ if extension(id) => 1,
+                _ => 0,
+            });
         }
         ids
     }
@@ -536,7 +547,7 @@ impl Config {
                 .or_else(|| spec.and_then(|s| parse_static(s.initialization_options))),
             settings: user
                 .and_then(|u| u.settings.clone())
-                .or_else(|| spec.and_then(|s| parse_static(s.settings))),
+                .or_else(|| spec.and_then(|s| parse_static(servers::settings(s)))),
             addon: self.is_addon(id),
             requires_marker: spec.is_some_and(|s| s.requires_marker)
                 && user.and_then(|u| u.root_markers.as_ref()).is_none(),

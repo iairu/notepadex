@@ -170,7 +170,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let first = q.lost.chars.first().copied();
     let mut answer = None;
     let modal = egui::Modal::new(egui::Id::unique("lossy_save")).show(ctx, |ui| {
-        ui.set_width(440.0);
+        ui.set_width(crate::narrow::width(ui.ctx(), 440.0));
         ui.heading("Some characters would be lost");
         ui.add_space(8.0);
         ui.label(format!(
