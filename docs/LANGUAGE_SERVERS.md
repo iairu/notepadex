@@ -268,7 +268,7 @@ The servers see the folder opened as workspace, not only the open files. A worke
 
 Folders that searches leave out (`node_modules`, `dist`, `target`...) are not looked through, and files over 2 MB are skipped.
 
-Zed extensions bring servers for more languages, such as Svelte, Vue, PHP and Dockerfile, when the server is a package of npm that needs only Node.js. The extension's own code installs it, and it runs in the browser on a stand-in for Node.js ([crates/nex-ext-host/web](../crates/nex-ext-host/web/README.md)). For a language that the web app has a server of its own for, that one stays in use. Servers that are programs for one system, such as those written in Rust or Go, need the desktop program: the web app says so in the Zed Extensions Manager, and the built-in engine serves the file.
+Zed extensions bring servers for more languages, such as Svelte, Vue, PHP and Dockerfile, when the server is a package of npm that needs only Node.js. The extension's own code installs it, and it runs in the browser on a stand-in for Node.js ([crates/nex-ext-host/web](../crates/nex-ext-host/web/README.md)). For a language that the web app has a server of its own for, that one stays in use. Servers that are programs for one system, such as those written in Rust or Go, need the desktop program: the web app says so in the Zed Extensions Manager, and the built-in engine serves the file. Vue's server works for the parts of a component and its markup; what it leaves to a plugin of the TypeScript server, such as the types in a template, is not there.
 
 ## Checking the servers
 
