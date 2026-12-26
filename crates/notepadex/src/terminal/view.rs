@@ -96,6 +96,8 @@ pub struct Pane {
     regain: u8,
     /// Other terminals are beside it.
     pub beside: bool,
+    /// Something was typed in it, or pasted.
+    pub used: bool,
 }
 
 /// The 16 ANSI colours, as VS Code's terminal has them.
@@ -284,6 +286,7 @@ impl Pane {
             asking: None,
             regain: 0,
             beside: false,
+            used: false,
         }
     }
 
@@ -603,6 +606,7 @@ impl Pane {
     fn send_paste(&mut self, text: &str) {
         let bracketed = self.session.screen().vt().bracketed_paste();
         self.session.write(&super::paste::bytes(text, bracketed));
+        self.used = true;
         self.sel = None;
         self.session.screen().vt_mut().set_scrollback(0);
     }
@@ -739,6 +743,7 @@ impl Pane {
             }
         }
         if typed {
+            self.used = true;
             self.sel = None;
             self.session.screen().vt_mut().set_scrollback(0);
         }
@@ -961,6 +966,10 @@ impl Pane {
 
         let painter = ui.painter_at(body);
         painter.rect_filled(body, 0.0, bg);
+        // Preferences > Background Image: behind the text and its colours
+        if let Some(b) = crate::backdrop::terminal(&ctx).and_then(|b| b.within(body, ppp)) {
+            b.paint(&painter, body);
+        }
         let selection = self.selection();
         let hits = &self.find.hits;
         let (current, open) = (self.find.at, self.find.open);

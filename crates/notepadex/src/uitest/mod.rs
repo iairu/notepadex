@@ -20,6 +20,7 @@
 //! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
 //! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
+//! - `deceptive` opens files with hidden and look-alike characters.
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
@@ -57,6 +58,7 @@
 //! - `quick_note` adds notes to the daily note, the Scratchpad and the tasks.
 //! - `reminders` waits until tasks are due, and answers the notifications.
 //! - `replace_files` replaces in files, and undoes it.
+//! - `kanban` makes a Kanban board, and shows it as text and back.
 //! - `robot` uses the program at random, kills it, and looks for lost text.
 //! - `restricted` runs a task that reads other files, in Restricted Mode.
 //! - `saving` types, closes and fails while a file is being written.
@@ -115,6 +117,7 @@ mod database;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod dead_drive;
 mod debugger;
+mod deceptive;
 mod diagram;
 mod dialogs;
 mod docs;
@@ -133,6 +136,7 @@ mod helpers;
 mod huge_edits;
 mod icon_themes;
 mod install_offer;
+mod kanban;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
@@ -174,6 +178,7 @@ mod screen_reader;
 mod search;
 mod session;
 mod settings_json;
+mod shortcut_keys;
 mod sleep;
 mod slow_files;
 mod snippets;

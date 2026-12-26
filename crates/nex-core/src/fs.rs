@@ -212,6 +212,18 @@ mod host {
             .collect())
     }
 
+    /// The same as far as it is known, without looking again: the web app
+    /// learns the names in a folder a moment after it asked.
+    pub fn known(dir: &Path) -> Vec<Item> {
+        list(dir).unwrap_or_default()
+    }
+
+    /// A number that changes when something in the folders does; None where
+    /// nobody tells.
+    pub fn changes() -> Option<u64> {
+        None
+    }
+
     /// Whether [`list`] of `dir` has everything already.
     pub fn is_listed(_dir: &Path) -> bool {
         true
@@ -340,6 +352,14 @@ mod host {
             return Ok(kept(|k| k.list(dir)));
         }
         with(|fs| fs.list(dir))
+    }
+
+    pub fn known(dir: &Path) -> Vec<Item> {
+        with(|fs| fs.known(dir))
+    }
+
+    pub fn changes() -> Option<u64> {
+        Some(with(|fs| fs.changes()))
     }
 
     pub fn is_listed(dir: &Path) -> bool {

@@ -1,5 +1,6 @@
 //! Preferences > Background Image, NotepadEX's own page: a picture behind
-//! the text of the editor, such as a logo in a corner of it.
+//! the text of the editor, such as a logo in a corner of it, and another
+//! behind that of the terminal panel, which is read once the panel opens.
 //!
 //! It costs what drawing one rectangle costs. The file is read and its
 //! picture decoded once, on another thread and in the locked-down process
@@ -17,20 +18,59 @@ use crate::dialog::{DialogEvents, DialogState};
 use crate::prefs::{choice, grey};
 use egui::emath::GuiRounding;
 use egui::{pos2, vec2, Color32, ColorImage, Rect, TextureHandle, TextureId, Vec2};
+use std::cell::Cell;
 use std::sync::mpsc::{channel, Receiver};
 
 pub const PAGE: &str = "Background Image";
-pub const PATH: &str = "IDC_BACKDROP_PATH_EDIT";
-const BROWSE: &str = "IDC_BACKDROP_BROWSE_BUTTON";
-const CLEAR: &str = "IDC_BACKDROP_CLEAR_BUTTON";
-/// Percent.
-pub const OPACITY: &str = "IDC_BACKDROP_OPACITY_SLIDER";
-/// The percentage beside it (not a setting).
-pub const PERCENT: &str = "IDC_BACKDROP_PERCENT_STATIC";
-pub const CORNER: &str = "IDC_BACKDROP_CORNER_COMBO";
-pub const SIZE: &str = "IDC_BACKDROP_SIZE_COMBO";
-/// What is wrong with the picture (not a setting).
-pub const STATUS: &str = "IDC_BACKDROP_STATUS_STATIC";
+
+/// The settings of one picture, all on the page.
+pub struct Picture {
+    pub path: &'static str,
+    browse: &'static str,
+    clear: &'static str,
+    /// Percent.
+    pub opacity: &'static str,
+    /// The percentage beside it (not a setting).
+    pub percent: &'static str,
+    pub corner: &'static str,
+    pub size: &'static str,
+    /// What is wrong with the picture (not a setting).
+    pub status: &'static str,
+    /// Where the web app keeps it.
+    #[cfg(target_arch = "wasm32")]
+    kept: &'static str,
+}
+
+/// Behind the text of the editor.
+pub const EDITOR: Picture = Picture {
+    path: "IDC_BACKDROP_PATH_EDIT",
+    browse: "IDC_BACKDROP_BROWSE_BUTTON",
+    clear: "IDC_BACKDROP_CLEAR_BUTTON",
+    opacity: "IDC_BACKDROP_OPACITY_SLIDER",
+    percent: "IDC_BACKDROP_PERCENT_STATIC",
+    corner: "IDC_BACKDROP_CORNER_COMBO",
+    size: "IDC_BACKDROP_SIZE_COMBO",
+    status: "IDC_BACKDROP_STATUS_STATIC",
+    #[cfg(target_arch = "wasm32")]
+    kept: "notepadex:background-image",
+};
+
+/// Behind that of the terminal panel.
+pub const TERMINAL: Picture = Picture {
+    path: "IDC_TERMBACKDROP_PATH_EDIT",
+    browse: "IDC_TERMBACKDROP_BROWSE_BUTTON",
+    clear: "IDC_TERMBACKDROP_CLEAR_BUTTON",
+    opacity: "IDC_TERMBACKDROP_OPACITY_SLIDER",
+    percent: "IDC_TERMBACKDROP_PERCENT_STATIC",
+    corner: "IDC_TERMBACKDROP_CORNER_COMBO",
+    size: "IDC_TERMBACKDROP_SIZE_COMBO",
+    status: "IDC_TERMBACKDROP_STATUS_STATIC",
+    #[cfg(target_arch = "wasm32")]
+    kept: "notepadex:terminal-background-image",
+};
+
+/// In the order of [`Backdrops`].
+static ALL: [Picture; 2] = [EDITOR, TERMINAL];
 
 pub const CORNERS: &[&str] = &[
     "Bottom right",
@@ -61,15 +101,15 @@ struct Place {
 }
 
 impl Place {
-    fn read(page: &DialogState) -> Place {
-        let align = match choice(page, CORNER) {
+    fn read(page: &DialogState, of: &Picture) -> Place {
+        let align = match choice(page, of.corner) {
             1 => vec2(0.0, 1.0),
             2 => vec2(1.0, 0.0),
             3 => vec2(0.0, 0.0),
             4 => vec2(0.5, 0.5),
             _ => vec2(1.0, 1.0),
         };
-        let size = SIZES.get(choice(page, SIZE)).unwrap_or(&"100%");
+        let size = SIZES.get(choice(page, of.size)).unwrap_or(&"100%");
         let percent: f32 = size.trim_end_matches('%').parse().unwrap_or(100.0);
         Place {
             align,
@@ -159,7 +199,9 @@ enum State {
     Failed(String),
 }
 
-/// The picture of the settings.
+/// The pictures of the settings, in the order of [`ALL`].
+pub type Backdrops = [Backdrop; 2];
+
 #[derive(Default)]
 pub struct Backdrop {
     path: String,
@@ -167,25 +209,67 @@ pub struct Backdrop {
     seen: crate::textures::Seen,
 }
 
-/// The path typed; Windows puts quotes around one that it copies.
-fn path_of(page: &DialogState) -> &str {
-    page.text(PATH).trim().trim_matches('"').trim()
+#[cfg(test)]
+impl Backdrop {
+    pub fn is_ready(&self) -> bool {
+        matches!(self.state, State::Ready(_))
+    }
 }
 
-/// Before the editors are drawn: reads the picture when it is another one,
-/// and tells them of it.
+/// The path typed; Windows puts quotes around one that it copies.
+fn path_of<'a>(page: &'a DialogState, of: &Picture) -> &'a str {
+    page.text(of.path).trim().trim_matches('"').trim()
+}
+
+thread_local! {
+    /// The terminal's, for every terminal drawn in this frame.
+    static BEHIND_TERMINALS: Cell<Option<Shown>> = const { Cell::new(None) };
+    /// A terminal was drawn since the last frame began.
+    static DRAWN: Cell<bool> = const { Cell::new(false) };
+    /// None was drawn in the frame before.
+    static FIRST: Cell<bool> = const { Cell::new(true) };
+}
+
+/// The picture behind a terminal that is being drawn, if there is one. It
+/// is read once the first terminal asks for it.
+pub fn terminal(ctx: &egui::Context) -> Option<Shown> {
+    DRAWN.set(true);
+    if FIRST.replace(false) {
+        ctx.request_repaint();
+    }
+    BEHIND_TERMINALS.get()
+}
+
+/// Before the editors and terminals are drawn: reads a picture when it is
+/// another one, and tells them of it.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     #[cfg(target_arch = "wasm32")]
     web::take_picked(app);
     let page = app.dialogs.preference_page(PAGE);
-    let path = path_of(page);
-    let b = &mut app.backdrop;
+    let typing = app.dialogs.preferences_open;
+    let [editor, terminal] = &mut app.backdrops;
+    app.settings.backdrop = step(editor, &EDITOR, page, typing, ctx);
+    let open = DRAWN.replace(false);
+    FIRST.set(!open);
+    // (on the page, it also says what is wrong with the picture)
+    let shown = (open || typing).then(|| step(terminal, &TERMINAL, page, typing, ctx));
+    BEHIND_TERMINALS.set(shown.flatten());
+}
+
+fn step(
+    b: &mut Backdrop,
+    of: &'static Picture,
+    page: &DialogState,
+    typing: bool,
+    ctx: &egui::Context,
+) -> Option<Shown> {
+    let path = path_of(page, of);
     if path != b.path {
         b.path = path.to_string();
         b.state = match path {
             "" => State::None,
-            _ if app.dialogs.preferences_open => State::Typed(ctx.input(|i| i.time)),
-            _ => read_later(path, ctx),
+            _ if typing => State::Typed(ctx.input(|i| i.time)),
+            _ => read_later(path, ctx, of),
         };
     }
     if b.seen.lost() && matches!(b.state, State::Ready(_)) {
@@ -197,7 +281,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             if left > 0.0 {
                 ctx.request_repaint_after_secs(left as f32);
             } else {
-                b.state = read_later(path, ctx);
+                b.state = read_later(path, ctx, of);
             }
         }
         State::Reading(answer) => match answer.try_recv() {
@@ -218,34 +302,34 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         },
         _ => {}
     }
-    app.settings.backdrop = match &b.state {
+    match &b.state {
         State::Ready(r) => {
-            let opacity = page.sliders.get(OPACITY).copied().unwrap_or(FAINT);
+            let opacity = page.sliders.get(of.opacity).copied().unwrap_or(FAINT);
             let alpha = (opacity.clamp(0.0, 100.0) / 100.0 * 255.0).round() as u8;
             (alpha > 0).then(|| Shown {
                 texture: r.texture.id(),
                 size: r.size,
                 part: r.part,
-                place: Place::read(page),
+                place: Place::read(page, of),
                 tint: Color32::from_white_alpha(alpha),
             })
         }
         _ => None,
-    };
+    }
 }
 
-fn read_later(path: &str, ctx: &egui::Context) -> State {
+fn read_later(path: &str, ctx: &egui::Context, of: &'static Picture) -> State {
     let (say, answer) = channel();
     let (path, ctx) = (path.to_string(), ctx.clone());
     crate::platform::on_thread(move || {
-        let _ = say.send(bytes_of(&path).and_then(|b| decode(&path, &b)));
+        let _ = say.send(bytes_of(&path, of).and_then(|b| decode(&path, &b)));
         ctx.request_repaint();
     });
     State::Reading(answer)
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn bytes_of(path: &str) -> Result<Vec<u8>, String> {
+fn bytes_of(path: &str, _of: &Picture) -> Result<Vec<u8>, String> {
     let path = std::path::Path::new(path);
     let about = std::fs::metadata(path).map_err(|e| e.to_string())?;
     if !about.is_file() {
@@ -258,8 +342,8 @@ fn bytes_of(path: &str) -> Result<Vec<u8>, String> {
 }
 
 #[cfg(target_arch = "wasm32")]
-fn bytes_of(_path: &str) -> Result<Vec<u8>, String> {
-    web::kept()
+fn bytes_of(_path: &str, of: &Picture) -> Result<Vec<u8>, String> {
+    web::kept(of)
 }
 
 fn decode(name: &str, bytes: &[u8]) -> Result<Read, String> {
@@ -313,55 +397,61 @@ pub fn defaults(title: &str, d: &mut DialogState) {
     if title != PAGE {
         return;
     }
-    d.set_text(PATH, "");
-    d.sliders.insert(OPACITY.to_string(), FAINT);
-    for (id, items, sel) in [(CORNER, CORNERS, 0), (SIZE, SIZES, OWN_SIZE)] {
-        d.set_items(id, items);
-        d.selected.insert(id.to_string(), sel);
+    for p in &ALL {
+        d.set_text(p.path, "");
+        d.sliders.insert(p.opacity.to_string(), FAINT);
+        for (id, items, sel) in [(p.corner, CORNERS, 0), (p.size, SIZES, OWN_SIZE)] {
+            d.set_items(id, items);
+            d.selected.insert(id.to_string(), sel);
+        }
     }
 }
 
 /// Before each frame of the page.
 pub fn sync_page(d: &mut DialogState) {
-    let opacity = d.sliders.get(OPACITY).copied().unwrap_or(FAINT);
-    d.set_text(PERCENT, format!("{opacity:.0}%"));
-    let none = path_of(d).is_empty();
-    for id in [CLEAR, OPACITY, CORNER, SIZE] {
-        grey(d, id, none);
+    for p in &ALL {
+        let opacity = d.sliders.get(p.opacity).copied().unwrap_or(FAINT);
+        d.set_text(p.percent, format!("{opacity:.0}%"));
+        let none = path_of(d, p).is_empty();
+        for id in [p.clear, p.opacity, p.corner, p.size] {
+            grey(d, id, none);
+        }
+        // a browser has files, not paths
+        grey(d, p.path, crate::platform::IS_WEB);
     }
-    // a browser has files, not paths
-    grey(d, PATH, crate::platform::IS_WEB);
 }
 
 pub fn page_events(app: &mut App, ctx: &egui::Context, events: &DialogEvents) {
-    match events.clicked.as_deref() {
-        Some(BROWSE) => browse(app, ctx),
-        Some(CLEAR) => {
+    for (i, p) in ALL.iter().enumerate() {
+        let clicked = events.clicked.as_deref();
+        if clicked == Some(p.browse) {
+            browse(app, ctx, i);
+        } else if clicked == Some(p.clear) {
             #[cfg(target_arch = "wasm32")]
-            web::forget();
-            app.dialogs.preference_page_mut(PAGE).set_text(PATH, "");
+            web::forget(p);
+            app.dialogs.preference_page_mut(PAGE).set_text(p.path, "");
         }
-        _ => {}
-    }
-    let status = match &app.backdrop.state {
-        State::Failed(e) => format!("The picture is not shown: {e}"),
-        State::Reading(_) => "Reading the picture...".to_string(),
-        _ => String::new(),
-    };
-    let page = app.dialogs.preference_page_mut(PAGE);
-    if page.text(STATUS) != status {
-        page.set_text(STATUS, status);
-        ctx.request_repaint();
+        let status = match &app.backdrops[i].state {
+            State::Failed(e) => format!("The picture is not shown: {e}"),
+            State::Reading(_) => "Reading the picture...".to_string(),
+            _ => String::new(),
+        };
+        let page = app.dialogs.preference_page_mut(PAGE);
+        if page.text(p.status) != status {
+            page.set_text(p.status, status);
+            ctx.request_repaint();
+        }
     }
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn browse(app: &mut App, ctx: &egui::Context) {
+fn browse(app: &mut App, ctx: &egui::Context, i: usize) {
+    let of = &ALL[i];
     let kinds = ["png", "svg", "webp", "jpg", "jpeg", "gif", "bmp", "ico"];
     let mut dialog = rfd::FileDialog::new()
         .set_title("Background Image")
         .add_filter("Pictures", &kinds);
-    let old = path_of(app.dialogs.preference_page(PAGE)).to_string();
+    let old = path_of(app.dialogs.preference_page(PAGE), of).to_string();
     if let Some(dir) = std::path::Path::new(&old)
         .parent()
         .filter(|_| !old.is_empty())
@@ -373,17 +463,19 @@ fn browse(app: &mut App, ctx: &egui::Context) {
     };
     let path = file.display().to_string();
     // at once, and again when the same file was chosen
-    app.backdrop.path.clone_from(&path);
-    app.backdrop.state = read_later(&path, ctx);
-    app.dialogs.preference_page_mut(PAGE).set_text(PATH, path);
+    app.backdrops[i].path.clone_from(&path);
+    app.backdrops[i].state = read_later(&path, ctx, of);
+    app.dialogs
+        .preference_page_mut(PAGE)
+        .set_text(of.path, path);
 }
 
 #[cfg(target_arch = "wasm32")]
-fn browse(_app: &mut App, ctx: &egui::Context) {
-    web::pick(ctx);
+fn browse(_app: &mut App, ctx: &egui::Context, i: usize) {
+    web::pick(ctx, i);
 }
 
-/// The picture in the browser's storage.
+/// The pictures in the browser's storage.
 #[cfg(target_arch = "wasm32")]
 mod web {
     use super::*;
@@ -391,26 +483,25 @@ mod web {
     use base64::Engine;
     use std::cell::RefCell;
 
-    const KEY: &str = "notepadex:background-image";
     /// Its longest side there, and a smaller one when that is too much.
     const SIDES: [u32; 3] = [1024, 512, 256];
     /// Browsers give a site about five million characters for everything.
     const MOST_TEXT: usize = 1_000_000;
 
     thread_local! {
-        static PICKED: RefCell<Option<(String, Result<(), String>)>> = const { RefCell::new(None) };
+        static PICKED: RefCell<Option<(usize, String, Result<(), String>)>> = const { RefCell::new(None) };
     }
 
-    pub fn pick(ctx: &egui::Context) {
+    pub fn pick(ctx: &egui::Context, i: usize) {
         let ctx = ctx.clone();
         crate::platform::pick_files_for(move |name, bytes| {
-            let done = keep(&name, &bytes);
-            PICKED.with(|p| *p.borrow_mut() = Some((name, done)));
+            let done = keep(&ALL[i], &name, &bytes);
+            PICKED.with(|p| *p.borrow_mut() = Some((i, name, done)));
             ctx.request_repaint();
         });
     }
 
-    fn keep(name: &str, bytes: &[u8]) -> Result<(), String> {
+    fn keep(of: &Picture, name: &str, bytes: &[u8]) -> Result<(), String> {
         for side in SIDES {
             let how = match crate::md_images::is_svg(name, bytes) {
                 true => How::svg(Scale::Within(side as f32, side as f32)),
@@ -427,28 +518,28 @@ mod web {
             rgba.write_to(&mut png, image::ImageFormat::Png)
                 .map_err(|e| e.to_string())?;
             let text = STANDARD.encode(png.into_inner());
-            if text.len() <= MOST_TEXT && crate::platform::storage_set(KEY, &text) {
+            if text.len() <= MOST_TEXT && crate::platform::storage_set(of.kept, &text) {
                 return Ok(());
             }
         }
         Err("the browser has no room for it".into())
     }
 
-    pub fn kept() -> Result<Vec<u8>, String> {
-        let text = crate::platform::storage_get(KEY).ok_or("choose it again")?;
+    pub fn kept(of: &Picture) -> Result<Vec<u8>, String> {
+        let text = crate::platform::storage_get(of.kept).ok_or("choose it again")?;
         STANDARD.decode(text).map_err(|e| e.to_string())
     }
 
-    pub fn forget() {
-        crate::platform::storage_remove(KEY);
+    pub fn forget(of: &Picture) {
+        crate::platform::storage_remove(of.kept);
     }
 
     /// Shows the picture that was chosen since the last frame.
     pub fn take_picked(app: &mut App) {
-        let Some((name, done)) = PICKED.with(|p| p.borrow_mut().take()) else {
+        let Some((i, name, done)) = PICKED.with(|p| p.borrow_mut().take()) else {
             return;
         };
-        app.backdrop = match done {
+        app.backdrops[i] = match done {
             // read anew, also when its name is the same
             Ok(()) => Backdrop::default(),
             Err(e) => Backdrop {
@@ -458,7 +549,7 @@ mod web {
             },
         };
         let page = app.dialogs.preference_page_mut(PAGE);
-        page.set_text(PATH, path_name(&name));
+        page.set_text(ALL[i].path, path_name(&name));
     }
 
     /// As [`path_of`] reads it back. What is kept is a PNG, whatever the
@@ -486,7 +577,7 @@ mod tests {
     fn it_stands_in_its_corner_and_fits() {
         let area = Rect::from_min_max(pos2(100.0, 50.0), pos2(500.0, 350.0));
         let mut d = page();
-        let at = |d: &DialogState, size| Place::read(d).rect(area, size);
+        let at = |d: &DialogState, size| Place::read(d, &EDITOR).rect(area, size);
         let small = vec2(80.0, 40.0);
         let corners = [
             pos2(420.0, 310.0),
@@ -497,14 +588,14 @@ mod tests {
         ];
         assert_eq!(corners.len(), CORNERS.len());
         for (i, min) in corners.into_iter().enumerate() {
-            d.selected.insert(CORNER.into(), i);
+            d.selected.insert(EDITOR.corner.into(), i);
             assert_eq!(at(&d, small), Rect::from_min_size(min, small));
         }
         // larger than the text area: as large as fits, in its shape
-        d.selected.insert(CORNER.into(), 0);
+        d.selected.insert(EDITOR.corner.into(), 0);
         let r = at(&d, vec2(4000.0, 1000.0));
         assert_eq!((r.size(), r.max), (vec2(400.0, 100.0), area.max));
-        d.selected.insert(SIZE.into(), 1);
+        d.selected.insert(EDITOR.size.into(), 1);
         assert_eq!(at(&d, small).size(), small * 0.5);
     }
 
@@ -533,15 +624,18 @@ mod tests {
     #[test]
     fn quotes_around_a_path_are_left_out() {
         let mut d = page();
-        d.set_text(PATH, " \"C:\\my pictures\\logo.png\" ");
-        assert_eq!(path_of(&d), "C:\\my pictures\\logo.png");
+        d.set_text(TERMINAL.path, " \"C:\\my pictures\\logo.png\" ");
+        assert_eq!(path_of(&d, &TERMINAL), "C:\\my pictures\\logo.png");
     }
 
     #[test]
     fn the_template_has_every_control() {
         let dlg = crate::resources::dialog("IDD_PREFERENCE_SUB_BACKDROP");
-        for id in [PATH, BROWSE, CLEAR, OPACITY, PERCENT, CORNER, SIZE, STATUS] {
-            assert!(dlg.control(id).is_some(), "{id}");
+        for p in &ALL {
+            let ids = [p.path, p.browse, p.clear, p.opacity, p.percent];
+            for id in ids.into_iter().chain([p.corner, p.size, p.status]) {
+                assert!(dlg.control(id).is_some(), "{id}");
+            }
         }
     }
 }

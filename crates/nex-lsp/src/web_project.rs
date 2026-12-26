@@ -16,7 +16,7 @@ use nex_core::fs;
 use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::collections::VecDeque;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::time::Duration;
 use web_time::Instant;
 
@@ -27,6 +27,8 @@ const MAX_ENTRIES: usize = 60_000;
 const MAX_FILE: usize = 2 << 20;
 /// How long to wait for folders to be listed.
 const PATIENCE: Duration = Duration::from_secs(20);
+/// In the place of what a connection may not read: nothing has this name.
+const NOWHERE: &str = "\0";
 
 enum Question {
     Files {
@@ -57,16 +59,39 @@ struct State {
     /// The mirror's count of changes the servers know of.
     told: u64,
     focused: bool,
+    /// The connections of extensions, and the folder each may read.
+    fenced: Vec<(u64, Option<PathBuf>)>,
 }
 
 thread_local! {
     static STATE: RefCell<State> = RefCell::new(State::default());
 }
 
+/// Connection `conn` is of an extension: it gets only what is in `root`.
+pub fn fence(conn: u64, root: Option<&Path>) {
+    let root = root.map(Path::to_path_buf);
+    STATE.with(|s| s.borrow_mut().fenced.push((conn, root)));
+}
+
 /// Takes `message` of connection `conn` if it asks for files.
 pub fn take(conn: u64, message: &Value) -> bool {
     let params = &message["params"];
-    let path = |v: &Value| v.as_str().and_then(path_in_uri).unwrap_or_default();
+    let fence = STATE.with(|s| {
+        let s = s.borrow();
+        let found = s.fenced.iter().find(|(c, _)| *c == conn);
+        found.map(|(_, root)| root.clone())
+    });
+    let inside = |p: &PathBuf| match &fence {
+        None => true,
+        Some(None) => false,
+        Some(Some(root)) => {
+            p.starts_with(root) && !p.components().any(|c| c == Component::ParentDir)
+        }
+    };
+    let path = |v: &Value| {
+        let p = v.as_str().and_then(path_in_uri).unwrap_or_default();
+        Some(p).filter(&inside).unwrap_or_else(|| NOWHERE.into())
+    };
     let paths = || -> Vec<PathBuf> {
         let list = params["uris"].as_array().into_iter().flatten();
         list.map(path).collect()
@@ -86,7 +111,8 @@ pub fn take(conn: u64, message: &Value) -> bool {
         // (a list of one in some versions of the protocol's library)
         Some("fs/readFile") => {
             let name = params.as_str().or_else(|| params[0].as_str());
-            Question::Text(name.unwrap_or_default().into())
+            let path = PathBuf::from(name.unwrap_or_default());
+            Question::Text(Some(path).filter(&inside).unwrap_or_else(|| NOWHERE.into()))
         }
         _ => return false,
     };
@@ -110,6 +136,7 @@ pub fn forget(conn: u64) {
         let mut s = s.borrow_mut();
         s.asked.retain(|a| a.conn != conn);
         s.listening.retain(|c| *c != conn);
+        s.fenced.retain(|(c, _)| *c != conn);
     });
 }
 

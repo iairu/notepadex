@@ -7132,6 +7132,7 @@ dependencies = [
  "tar",
  "toml 1.2.3+spec-1.1.0",
  "ureq",
+ "url",
 ]
 
 [[package]]
@@ -7142,6 +7143,7 @@ dependencies = [
  "base64 0.23.1",
  "flate2",
  "nex-core",
+ "nex-ext",
  "nex-fence",
  "nex-helpers",
  "nex-lsp",
@@ -7287,6 +7289,7 @@ dependencies = [
  "toml 1.2.3+spec-1.1.0",
  "ureq",
  "wasm-bindgen",
+ "wasm-bindgen-futures",
  "web-time",
  "windows-sys 0.101.0",
  "zip",
@@ -7381,6 +7384,25 @@ dependencies = [
  "sha2 0.11.3",
  "tokio",
  "tokio-tungstenite 0.30.0",
+]
+
+[[package]]
+name = "nex-screen"
+version = "0.6.0"
+dependencies = [
+ "block2 0.6.2",
+ "image",
+ "libc",
+ "miniz_oxide 0.9.1",
+ "objc2 0.6.5",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "objc2-foundation 0.3.2",
+ "serde",
+ "web-time",
+ "windows-sys 0.101.0",
+ "x11rb",
+ "zbus",
 ]
 
 [[package]]
@@ -7589,10 +7611,12 @@ name = "nex-voice"
 version = "0.6.0"
 dependencies = [
  "cpal",
+ "js-sys",
  "libc",
  "nex-speech",
  "ropus",
  "sonora",
+ "wasm-bindgen",
 ]
 
 [[package]]
@@ -7723,6 +7747,7 @@ dependencies = [
  "nex-profile",
  "nex-rc",
  "nex-redraw",
+ "nex-screen",
  "nex-session",
  "nex-speech",
  "nex-spell",

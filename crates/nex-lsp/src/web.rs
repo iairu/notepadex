@@ -8,7 +8,7 @@
 
 use crate::builtin::{Engine, Keywords};
 use crate::rpc::{classify, Inbound};
-use serde_json::Value;
+use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::io;
@@ -30,10 +30,22 @@ extern "C" {
     fn stop_worker(worker: &JsValue);
     #[wasm_bindgen(js_name = hasFocus)]
     fn has_focus() -> bool;
+    /// What runs the code of extensions (crates/nex-ext-host/web), loaded
+    /// when it is first needed.
+    #[wasm_bindgen(js_name = extensionsPage, catch)]
+    pub async fn extensions_page() -> Result<JsValue, JsValue>;
+    #[wasm_bindgen(js_name = startProgram)]
+    fn run_program(spec: &str, received: &JsValue, printed: &JsValue, failed: &JsValue) -> JsValue;
+    #[wasm_bindgen(js_name = postToProgram)]
+    fn post_to_program(program: &JsValue, text: &str);
+    #[wasm_bindgen(js_name = stopProgram)]
+    fn stop_program(program: &JsValue);
 }
 
 enum Running {
     Worker(Worker),
+    /// A server that an extension installed.
+    Program(Program),
     /// The built-in engine runs in the app itself, and answers at once.
     BuiltIn(Box<Engine>),
 }
@@ -43,6 +55,73 @@ struct Worker {
     /// The callbacks, alive as long as the worker is.
     _received: Closure<dyn FnMut(String)>,
     _failed: Closure<dyn FnMut(String)>,
+}
+
+/// A program of npm that an extension installed, running in the sandbox of
+/// extensions (crates/nex-ext-host/web) until this is dropped.
+pub struct Program {
+    program: JsValue,
+    _received: Closure<dyn FnMut(String)>,
+    _printed: Closure<dyn FnMut(String)>,
+    _failed: Closure<dyn FnMut(String)>,
+}
+
+/// How a [`Program`] starts.
+pub struct ProgramSpec<'a> {
+    pub extension: &'a str,
+    /// The file that Node.js would run, and its arguments.
+    pub args: &'a [String],
+    pub env: &'a [(String, String)],
+    /// The folder whose files it sees.
+    pub root: Option<&'a Path>,
+    /// Its messages are lines (MCP), without the header of LSP.
+    pub lines: bool,
+}
+
+impl Program {
+    /// `received` gets its messages (JSON), `printed` what else it writes,
+    /// and `failed` is called when it ends.
+    pub fn start(
+        spec: &ProgramSpec,
+        received: impl FnMut(String) + 'static,
+        printed: impl FnMut(String) + 'static,
+        failed: impl FnMut(String) + 'static,
+    ) -> Program {
+        let env: serde_json::Map<String, Value> =
+            (spec.env.iter().map(|(k, v)| (k.clone(), json!(v)))).collect();
+        let json = json!({
+            "extension": spec.extension,
+            "args": spec.args,
+            "env": env,
+            "root": spec.root.map(crate::uri::path_to_uri),
+            "cwd": spec.root,
+            "lines": spec.lines,
+        });
+        let received = Closure::<dyn FnMut(String)>::new(received);
+        let printed = Closure::<dyn FnMut(String)>::new(printed);
+        let failed = Closure::<dyn FnMut(String)>::new(failed);
+        Program {
+            program: run_program(
+                &json.to_string(),
+                received.as_ref(),
+                printed.as_ref(),
+                failed.as_ref(),
+            ),
+            _received: received,
+            _printed: printed,
+            _failed: failed,
+        }
+    }
+
+    pub fn post(&self, message: &Value) {
+        post_to_program(&self.program, &message.to_string());
+    }
+}
+
+impl Drop for Program {
+    fn drop(&mut self) {
+        stop_program(&self.program);
+    }
 }
 
 thread_local! {
@@ -78,6 +157,45 @@ pub fn start(script: &str, conn: u64, inbound: impl Fn(Inbound) + 'static) -> Re
     Ok(())
 }
 
+/// Starts the server that `extension` installed as connection `conn`. It
+/// sees the files of `root`, and no others.
+pub fn start_program(
+    extension: &str,
+    args: &[String],
+    env: &[(String, String)],
+    root: Option<&Path>,
+    conn: u64,
+    inbound: impl Fn(Inbound) + 'static,
+) {
+    project::fence(conn, root);
+    let inbound = Rc::new(inbound);
+    let (out, line, end) = (inbound.clone(), inbound.clone(), inbound);
+    let spec = ProgramSpec {
+        extension,
+        args,
+        env,
+        root,
+        lines: false,
+    };
+    let program = Program::start(
+        &spec,
+        move |text| {
+            let message = serde_json::from_str::<Value>(&text)
+                .ok()
+                .filter(|m| !project::take(conn, m));
+            if let Some(m) = message.and_then(|v| classify(conn, v)) {
+                out(m);
+            }
+        },
+        move |text| line(Inbound::Stderr { conn, line: text }),
+        move |why| {
+            end(Inbound::Stderr { conn, line: why });
+            end(Inbound::Closed { conn });
+        },
+    );
+    WORKERS.with(|w| w.borrow_mut().insert(conn, Running::Program(program)));
+}
+
 /// Starts the built-in engine as connection `conn`.
 pub fn start_built_in(conn: u64, keywords: Option<Keywords>, inbound: impl Fn(Inbound) + 'static) {
     let engine = Engine::new(
@@ -103,6 +221,10 @@ pub fn post(conn: u64, message: &Value) -> io::Result<()> {
         }
         Some(Running::Worker(r)) => post_to_worker(&r.worker, &message.to_string())
             .map_err(|_| io::ErrorKind::InvalidData.into()),
+        Some(Running::Program(p)) => {
+            p.post(message);
+            Ok(())
+        }
         None => Err(io::ErrorKind::BrokenPipe.into()),
     })
 }

@@ -293,6 +293,8 @@ Why these servers do not run in a browser:
 
 Folders that searches leave out (`node_modules`, `dist`, `target`...) are not looked through, and files over 2 MB are skipped.
 
+Zed extensions bring servers for more languages, such as Intelephense for PHP, when the server is a package of npm that needs only Node.js. The extension's own code installs it, and it runs in the browser on a stand-in for Node.js ([crates/nex-ext-host/web](../crates/nex-ext-host/web/README.md)). Such a server takes the place of `nex-code`; where the web app has a server made for the language, that one stays in use. Servers that are programs for one system, such as those written in Rust or Go, need the desktop program: the web app says so in the Zed Extensions Manager, and its own servers serve the file.
+
 ## Checking the servers
 
 `cargo run -p nex-lsp --example check` installs every server NotepadEX can install on the machine, starts each in a small project, asks for the outline, hover text, definitions, completions, problems and formatting it offers, edits the file, and shuts it down. Name servers to check only those; the options are described at the top of `crates/nex-lsp/examples/check/main.rs`. The **Language servers** workflow (Actions, started by hand) does the same on Windows, Linux and macOS, and also for most of the servers that are installed by hand.

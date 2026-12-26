@@ -711,7 +711,8 @@ page("IDD_PREFERENCE_SUB_HIGHLIGHTING",
                    chk("IDC_CHECK_SMARTHILITEUSEFINDSETTINGS")),
               gap=8, align="top")),
      Card("IDC_RAINBOW_GB_STATIC", chk("IDC_CHECK_RAINBOWBRACKETS")),
-     Card("IDC_SYNTAXERRORS_GB_STATIC", chk("IDC_CHECK_SYNTAXERRORS")))
+     Cols(Card("IDC_SYNTAXERRORS_GB_STATIC", chk("IDC_CHECK_SYNTAXERRORS")),
+          Card("IDC_DECEPTIVECHARS_GB_STATIC", chk("IDC_CHECK_DECEPTIVECHARS"))))
 
 
 def part(label, edit):
@@ -914,6 +915,9 @@ page("IDD_PREFERENCE_SUB_MISC",
      Card(None,
           chk("IDC_CHECK_COMMANDLINETOOLS"), txt("IDC_COMMANDLINETOOLS_STATIC", indent=INDENT),
           new="Command Line"),
+     Card(None,
+          Row(lbl("IDC_TERMINALSHELL_STATIC", 56), cmb("IDC_COMBO_TERMINALSHELL", 160), Gap()),
+          new="Terminal"),
      Card(None,
           Row(lbl("IDC_SESSIONFILEEXT_STATIC", 80), fld("IDC_EDIT_SESSIONFILEEXT", 50), Gap()),
           Row(lbl("IDC_WORKSPACEFILEEXT_STATIC", 80), fld("IDC_EDIT_WORKSPACEFILEEXT", 50), Gap()),

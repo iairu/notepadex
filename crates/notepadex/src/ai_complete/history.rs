@@ -40,6 +40,8 @@ pub struct Event {
     pub file: String,
     /// A unified diff, without the file's name.
     pub diff: String,
+    /// The same with the @@ lines, which count from the file's start.
+    pub unified: String,
     pub removed: Vec<String>,
     pub added: Vec<String>,
 }
@@ -126,6 +128,15 @@ fn lines(rope: &Rope, from: usize, to: usize) -> String {
     super::lf(&rope.slice(row(from)..row(to + 1)).to_string())
 }
 
+/// Cuts `text` after its last whole line within `max` bytes.
+fn cut_lines(text: &mut String, max: usize) {
+    if text.len() > max {
+        let cut = text.floor_char_boundary(max);
+        let cut = text[..cut].rfind('\n').map_or(cut, |n| n + 1);
+        text.truncate(cut);
+    }
+}
+
 fn event(b: &Burst) -> Option<Event> {
     let c = &b.change;
     let (start, old_end, new_end) = (c.start_point.0, c.old_end_point.0, c.new_end_point.0);
@@ -160,27 +171,32 @@ fn event(b: &Burst) -> Option<Event> {
     if removed.iter().chain(&added).all(|l| l.trim().is_empty()) {
         return None;
     }
-    // the @@ lines give places in these few lines, not in the file
-    let mut text: String = diff
-        .unified_diff()
-        .context_radius(2)
-        .to_string()
-        .lines()
-        .filter(|l| !l.starts_with("@@"))
-        .flat_map(|l| [l, "\n"])
-        .collect();
-    if text.len() > DIFF_CHARS {
-        let mut cut = DIFF_CHARS;
-        while !text.is_char_boundary(cut) {
-            cut -= 1;
+    let mut unified = String::new();
+    for ops in diff.grouped_ops(2) {
+        let (Some(first), Some(last)) = (ops.first(), ops.last()) else {
+            continue;
+        };
+        let place = |a: usize, z: usize| format!("{},{}", from + a + 1, z - a);
+        unified += &format!(
+            "@@ -{} +{} @@\n",
+            place(first.old_range().start, last.old_range().end),
+            place(first.new_range().start, last.new_range().end)
+        );
+        for ch in ops.iter().flat_map(|op| diff.iter_changes(op)) {
+            unified += &format!("{}{}", ch.tag(), ch.value());
         }
-        let cut = text[..cut].rfind('\n').map_or(cut, |n| n + 1);
-        text.truncate(cut);
     }
+    cut_lines(&mut unified, DIFF_CHARS);
+    let mut text: String = unified
+        .split_inclusive('\n')
+        .filter(|l| !l.starts_with("@@"))
+        .collect();
+    cut_lines(&mut text, DIFF_CHARS);
     Some(Event {
         tab: b.tab,
         file: b.file.clone(),
         diff: text,
+        unified,
         removed,
         added,
     })
@@ -225,6 +241,10 @@ mod tests {
         let events = h.events();
         assert_eq!(events.len(), 2);
         assert_eq!(events[1].added, ["row 30"]);
+        assert_eq!(
+            events[1].unified,
+            "@@ -29,5 +29,5 @@\n line 28\n line 29\n-line 30\n+row 30\n line 31\n line 32\n"
+        );
     }
 
     #[test]
