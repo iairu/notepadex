@@ -21,8 +21,11 @@
 //! the settings folder, and puts it in place at the next start, before
 //! anything is read. What it replaces goes to `before-restore`, and sessions
 //! are added to those there are.
+//!
+//! [`auto`] writes one every day or week, without anybody asking for it.
 
 pub mod archive;
+pub mod auto;
 pub mod restore;
 mod window;
 
@@ -161,8 +164,9 @@ impl Roots {
 /// What the settings folder has that is of the computer, not of the user:
 /// downloads, caches, locks, the link to the cloud (each device has its own),
 /// what was trusted here, and tools found here.
-const NOT_CARRIED: [&str; 33] = [
+const NOT_CARRIED: [&str; 34] = [
     "ai-models",
+    auto::FILE,
     "before-restore",
     "cloud",
     "connections.jsonl",
@@ -297,7 +301,11 @@ fn part_of(root: Root, rel: &str) -> Option<Part> {
     let top = names.next()?;
     let second = names.next();
     let file = rel.rsplit('/').next()?;
-    if [".tmp", ".lock", ".part"].iter().any(|e| file.ends_with(e)) {
+    // (a backup in a backup would double it each time)
+    if [".tmp", ".lock", ".part", ".nexbackup"]
+        .iter()
+        .any(|e| file.ends_with(e))
+    {
         return None;
     }
     let config_of_plugins = top == "plugins" && second == Some("Config");
@@ -308,6 +316,8 @@ fn part_of(root: Root, rel: &str) -> Option<Part> {
         },
         Root::Local => match (top, second) {
             ("terminal", Some("sessions")) => Some(Part::Documents),
+            // (what opens the backups on this computer is of no use in one)
+            ("keys", Some(auto::KEY_FILE)) => None,
             ("keys", Some(name)) if name.starts_with("password-") => Some(Part::Passwords),
             // (they have a root of their own)
             ("extensions", _) => None,
@@ -461,6 +471,7 @@ mod tests {
         assert_eq!(local("terminal/sessions/a.json"), Some(Documents));
         assert_eq!(local("terminal/shell/a.sh"), None);
         assert_eq!(local("keys/password-gist"), Some(Passwords));
+        assert_eq!(local("keys/password-automatic-backup"), None);
         assert_eq!(local("keys/text-key"), None);
         assert_eq!(local("keys/text-key-0011223344556677"), None);
         assert_eq!(local("keys/master-password"), None);
@@ -474,6 +485,8 @@ mod tests {
         assert_eq!(settings("a-new-one.json"), Some(Settings));
         assert_eq!(settings("apiKeys.json"), Some(Passwords));
         assert_eq!(settings("notes/a.md"), Some(Documents));
+        assert_eq!(settings("notes/a.nexbackup"), None);
+        assert_eq!(settings("automatic-backup.json"), None);
         for not in ["sync.json", "sync-key.json", "trust.json", "keys/text-key"] {
             assert_eq!(settings(not), None, "{not}");
         }
