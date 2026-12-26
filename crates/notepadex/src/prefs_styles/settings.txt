@@ -15,6 +15,7 @@ general.preferences_style|General/General Settings|Preferences Style|Workbench/S
 instances.mode|General/General Settings|On New Window|Window/New Window|window.openFilesInNewWindow|Whether files opened from outside go to the running window, or each to a window of its own.
 misc.system_tray|General/General Settings|System Tray|Window|window.minimizeToTray|When the window hides in the system tray.
 misc.mute_sounds|General/General Settings|Mute Sounds|Features/Accessibility Signals|accessibility.signals.mute|Whether to turn all sounds off.
+misc.rendering_mode|General/General Settings|Rendering Mode|Text Editor/Font|editor.renderingMode|What draws the letters on Windows. DirectX also draws the window, after a restart.
 *command_line_tools|General/General Settings|Install Command Line Tools|Application/Other|application.commandLineTools|Whether the notepadex and nex commands are installed for the terminal.
 backup.remember_session|General/Workspace Restoration|Restore On Startup|Window/New Window|window.restoreWindows|Whether to open the files of the last session again on startup.
 backup.snapshot|General/Workspace Restoration|Restore Unsaved Buffers|Text Editor/Files|files.hotExit|Whether unsaved text is kept in snapshots and comes back after a restart, without being asked to save.
@@ -328,6 +329,10 @@ view.graph|Panels/Graph View|Graph View|Extensions/Daily Notes|notes.graph|What 
 
 json:terminal.restore|Terminal/Environment|Restore Terminals|Features/Terminal|terminal.integrated.enablePersistentSessions|Whether terminals come back with the session.|=true
 json:terminal.keep_running|Terminal/Environment|Keep Shells Running|Features/Terminal|terminal.integrated.keepRunning|Whether shells go on while NotepadEX is updated, started again or crashed.|=true
+terminal_background_image.path|Terminal/Background Image|Image|Features/Terminal|terminal.integrated.backgroundImage.path|The picture behind the text of the terminal panel, such as a PNG with a transparent background. Empty for none.
+terminal_background_image.opacity|Terminal/Background Image|Opacity|Features/Terminal|terminal.integrated.backgroundImage.opacity|How much of the picture shows, in percent.
+terminal_background_image.position|Terminal/Background Image|Position|Features/Terminal|terminal.integrated.backgroundImage.position|The corner of the terminal the picture is in.
+terminal_background_image.size|Terminal/Background Image|Size|Features/Terminal|terminal.integrated.backgroundImage.size|The size of the picture, in percent of its own. It is never larger than the terminal.
 json:terminal.shell_integration|Terminal/Behavior Settings|Shell Integration|Features/Terminal|terminal.integrated.shellIntegration.enabled|Whether each command and its result are marked in the terminal.|=true
 json:terminal.warn_before_paste|Terminal/Behavior Settings|Warn Before Paste|Features/Terminal|terminal.integrated.enableMultiLinePasteWarning|Whether to ask before pasted text runs at once or has hidden characters in it.|=true
 

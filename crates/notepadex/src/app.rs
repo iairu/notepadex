@@ -256,8 +256,8 @@ pub struct App {
     pub editor_font: crate::editor_font::EditorFont,
     /// The theme's font size in pixels, if it gives one.
     pub editor_font_base: Option<f32>,
-    /// The picture behind the text (Preferences > Background Image).
-    pub backdrop: crate::backdrop::Backdrop,
+    /// The pictures behind the text (Preferences > Background Image).
+    pub backdrops: crate::backdrop::Backdrops,
     pub gpu: crate::gpu::State,
     pub active: usize,
     /// The MCP server (Preferences > MCP Server); the web app has none.
@@ -1696,7 +1696,7 @@ impl App {
             zoom: 0.0,
             editor_font: Default::default(),
             editor_font_base: None,
-            backdrop: Default::default(),
+            backdrops: Default::default(),
             convert: Default::default(),
             publish: Default::default(),
             print_ui: Default::default(),

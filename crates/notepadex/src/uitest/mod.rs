@@ -59,6 +59,7 @@
 //! - `quick_note` adds notes to the daily note, the Scratchpad and the tasks.
 //! - `reminders` waits until tasks are due, and answers the notifications.
 //! - `replace_files` replaces in files, and undoes it.
+//! - `kanban` makes a Kanban board, and shows it as text and back.
 //! - `robot` uses the program at random, kills it, and looks for lost text.
 //! - `restricted` runs a task that reads other files, in Restricted Mode.
 //! - `saving` types, closes and fails while a file is being written.
@@ -136,6 +137,7 @@ mod helpers;
 mod huge_edits;
 mod icon_themes;
 mod install_offer;
+mod kanban;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
