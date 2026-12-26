@@ -350,7 +350,6 @@ pub unsafe fn add(app: &mut App, data: &DockData) {
         PANE_CLASS,
         WS_CHILD | WS_CLIPSIBLINGS | WS_CLIPCHILDREN,
         h.npp,
-        0,
     );
     ShowWindow(data.client, SW_HIDE);
     let style = GetWindowLongPtrW(data.client, GWL_STYLE);
