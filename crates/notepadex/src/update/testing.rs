@@ -82,6 +82,16 @@ pub fn offer(app: &mut App) -> Server {
     Server(current)
 }
 
+/// Shows the updater's window as in a copy that winget installed.
+pub fn offer_to_winget(app: &mut App) {
+    let release = Release {
+        version: VERSION.into(),
+        page: crate::view_ops::RELEASES.into(),
+        packages: Vec::new(),
+    };
+    desktop::offer_for(app, release, Err(super::install::WINGET.into()));
+}
+
 pub fn is_ready() -> bool {
     Stored::read().ready.is_some_and(|r| r.version == VERSION)
 }

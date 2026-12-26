@@ -355,10 +355,29 @@ struct Before {
     form: Form,
     done: Arc<Mutex<Option<Done>>>,
     shown: bool,
+    /// The settings, until the first frame makes the look of them.
+    stored: Option<crate::config::Values>,
+    /// What Windows shows where nothing was drawn yet.
+    #[cfg(windows)]
+    ground: Option<crate::os_window::Ground>,
 }
 
 impl eframe::App for Before {
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        if let Some(stored) = self.stored.take() {
+            let (theme, _) = crate::boot::look(raw_input.system_theme, &stored);
+            theme.apply(ctx);
+        }
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        #[cfg(windows)]
+        if !self.shown {
+            self.ground = crate::os_window::Ground::new(_frame, ui.visuals().panel_fill);
+        } else {
+            // (the first picture is there)
+            self.ground = None;
+        }
         // the window works: someone who waits here is not a failed start
         if !std::mem::replace(&mut self.shown, true) {
             crate::safe_start::over();
@@ -430,16 +449,19 @@ fn ask(stored: &crate::config::Values, graphics: Option<&str>) -> Option<Done> {
         system_font_fallback: false,
         ..Default::default()
     };
+    let stored = stored.clone();
     let result = crate::graphics::run(
         options,
         graphics,
         Box::new(move |cc| {
             crate::found_fonts::install(&cc.egui_ctx);
-            crate::boot::theme(&cc.egui_ctx, stored).apply(&cc.egui_ctx);
             Ok(Box::new(Before {
                 form: Form::now(true),
                 done,
                 shown: false,
+                stored: Some(stored),
+                #[cfg(windows)]
+                ground: None,
             }))
         }),
     );

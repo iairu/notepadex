@@ -126,6 +126,9 @@ pub fn defaults(title: &str, d: &mut DialogState) {
             d.set_checked("IDC_CHECK_STYLEMRU", true);
             d.set_checked("IDC_CHECK_DETECTENCODING", true);
             d.set_checked(crate::autoscroll::SETTING, true);
+            // nothing moves by itself until the user wants it to
+            d.set_checked(crate::motion::SETTING, true);
+            d.set_checked(crate::motion::NO_SMOOTH, true);
             d.set_checked("IDC_CHECK_SAVEALLCONFIRM", true);
         }
         _ => {}

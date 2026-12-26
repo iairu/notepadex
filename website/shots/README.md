@@ -23,8 +23,9 @@ packages `debugpy`, `reportlab` and `matplotlib`, the language servers `gopls` a
 GitHub and the AI models are played by the small servers in `files/`; no scene
 signs in anywhere. `web.cjs` and the scene `publish` need Playwright.
 
-Three pictures are not made here: `installer-wizard.webp` needs Windows,
-`dictation.webp` needs a microphone, and `dev-container.webp` needs Docker.
+Four pictures are not made here: `installer-wizard.webp` needs Windows,
+`dictation.webp` and `voice-call.webp` need a microphone, and
+`dev-container.webp` needs Docker.
 Do not add pictures of your own desktop: they show folders, programs and
 documents that are nobody else's business.
 

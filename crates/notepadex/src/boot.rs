@@ -9,9 +9,13 @@
 //! what it will be. A document that is still being read has the same outline
 //! in its place ([`document`]), just as late: an outline that is there for
 //! a moment only flickers.
+//!
+//! The colours are the ones that the program will have, from the first
+//! picture on: nobody who has a dark theme sees a bright window first
+//! ([`look`], and on Windows `os_window::Ground`).
 
 use crate::app::App;
-use crate::theme::Theme;
+use crate::theme::{EditorColors, Theme};
 use egui::{pos2, vec2, Color32, Context, CornerRadius, Painter, Rect, Ui};
 
 /// How often the outline of a document is drawn, in seconds.
@@ -20,18 +24,27 @@ const STEP: f64 = 1.0 / 30.0;
 /// What is there sooner has no outline before it, in seconds.
 const SLOW: f64 = 0.3;
 
-/// The look the stored settings give, before the program is there.
+/// The look the stored settings give, before the program is there: the
+/// window's, and that of a document in it.
+///
+/// `system` is that of the first `RawInput`. The context does not know the
+/// system's theme before its first pass.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn theme(ctx: &Context, stored: &crate::config::Values) -> Theme {
+pub fn look(system: Option<egui::Theme>, stored: &crate::config::Values) -> (Theme, EditorColors) {
     let mut dialogs = crate::dialogs::Dialogs::new();
     crate::config::apply_dialogs(&mut dialogs, stored);
-    let dark = ctx.system_theme() != Some(egui::Theme::Light);
     // as the main window will look (extensions::sync_theme)
-    let mode = dialogs.theme_mode(dark);
+    let mode = dialogs.theme_mode(system != Some(egui::Theme::Light));
     let mut store = crate::extensions::Extensions::new().store;
     store.dark = mode != crate::theme::Mode::Light;
-    let theme = store.theme().map(Theme::from_extension);
-    theme.unwrap_or_else(|| Theme::new(mode))
+    let npp_theme = crate::syntax::load_choice();
+    if npp_theme.is_some() && store.is_default_theme() {
+        store.state.built_in = true;
+    }
+    let def = store.theme();
+    let theme = def.map_or_else(|| Theme::new(mode), Theme::from_extension);
+    let page = crate::syntax::stored_colors(npp_theme.as_deref(), def, &theme);
+    (theme, page)
 }
 
 /// Makes the program, once the window is there.
@@ -43,7 +56,15 @@ type Make = Box<dyn FnOnce(&Context) -> Box<App>>;
 pub struct Boot {
     make: Option<Make>,
     app: Option<Box<App>>,
+    /// The settings, until the first frame makes the look of them.
+    stored: Option<crate::config::Values>,
     theme: Theme,
+    page: EditorColors,
+    /// What Windows shows where nothing was drawn yet.
+    #[cfg(windows)]
+    ground: Option<crate::os_window::Ground>,
+    /// The frame in which the program was made.
+    made: u64,
     title_bar: bool,
     /// Frames that are still to be drawn first. The window appears after
     /// the first one, and what was drawn before that may be lost.
@@ -105,15 +126,21 @@ impl Boot {
     /// `at_once`: without the outline, for a window that nobody waits for.
     pub fn new(
         ctx: &Context,
-        stored: &crate::config::Values,
+        stored: crate::config::Values,
         at_once: bool,
         make: impl FnOnce(&Context) -> Box<App> + 'static,
     ) -> Boot {
+        let theme = Theme::new(crate::theme::Mode::Light);
         let mut boot = Boot {
             make: Some(Box::new(make)),
             app: None,
-            theme: Theme::new(crate::theme::Mode::Light),
-            title_bar: !crate::window_prefs::stored_native_titlebar(stored),
+            stored: None,
+            theme,
+            page: theme.editor,
+            #[cfg(windows)]
+            ground: None,
+            made: 0,
+            title_bar: !crate::window_prefs::stored_native_titlebar(&stored),
             frames: 2,
             began: std::time::Instant::now(),
             reading: std::sync::mpsc::channel().1,
@@ -121,8 +148,7 @@ impl Boot {
         if at_once {
             boot.make(ctx);
         } else {
-            boot.theme = theme(ctx, stored);
-            boot.theme.apply(ctx);
+            boot.stored = Some(stored);
             boot.reading = read_ahead();
         }
         boot
@@ -130,6 +156,7 @@ impl Boot {
 
     fn make(&mut self, ctx: &Context) {
         if let Some(make) = self.make.take() {
+            self.made = ctx.cumulative_frame_nr();
             self.app = Some(make(ctx));
         }
     }
@@ -140,6 +167,9 @@ impl eframe::App for Boot {
     fn raw_input_hook(&mut self, ctx: &Context, raw_input: &mut egui::RawInput) {
         if let Some(app) = &mut self.app {
             app.raw_input_hook(ctx, raw_input);
+        } else if let Some(stored) = self.stored.take() {
+            (self.theme, self.page) = look(raw_input.system_theme, &stored);
+            self.theme.apply(ctx);
         }
     }
 
@@ -151,12 +181,22 @@ impl eframe::App for Boot {
 
     fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         if let Some(app) = &mut self.app {
+            // it was drawn: from now on nothing else fills the window
+            #[cfg(windows)]
+            if self.ground.is_some() && ui.ctx().cumulative_frame_nr() > self.made {
+                self.ground = None;
+            }
             return app.ui(ui, frame);
+        }
+        #[cfg(windows)]
+        if self.ground.is_none() {
+            self.ground = crate::os_window::Ground::new(frame, self.page.bg);
         }
         let ctx = ui.ctx().clone();
         let waited = self.began.elapsed().as_secs_f64();
         let outline = waited >= SLOW;
-        window(ui, &self.theme, self.title_bar, outline.then(|| light(ui)));
+        let light = outline.then(|| light(ui));
+        window(ui, &self.theme, &self.page, self.title_bar, light);
         // closed before it was there: nothing was opened, nothing is stored
         if ctx.input(|i| i.viewport().close_requested()) {
             return;
@@ -195,7 +235,7 @@ impl eframe::App for Boot {
 /// The whole window in its colours, and its outline when there is a `light`
 /// for it.
 #[cfg(not(target_arch = "wasm32"))]
-fn window(ui: &mut Ui, t: &Theme, title_bar: bool, light: Option<Light>) {
+fn window(ui: &mut Ui, t: &Theme, colours: &EditorColors, title_bar: bool, light: Option<Light>) {
     let full = ui.max_rect();
     let p = ui.painter().clone();
     p.rect_filled(full, 0.0, t.bg);
@@ -230,7 +270,7 @@ fn window(ui: &mut Ui, t: &Theme, title_bar: bool, light: Option<Light>) {
     let status = Rect::from_min_max(pos2(full.left(), full.bottom() - 24.0), full.max);
     bars(status, 10.0, &[150.0, 90.0], 9.0, 40.0);
     let page = Rect::from_min_max(pos2(full.left(), top), pos2(full.right(), status.top()));
-    page_ui(&p, page, t, light);
+    page_ui(&p, page, colours, light);
 }
 
 /// Since when there is no document to show.
@@ -265,7 +305,7 @@ impl Waiting {
 
 /// In place of a document that is being read: an empty page, and its
 /// outline once that takes long.
-pub fn document(ui: &Ui, rect: Rect, t: &Theme) {
+pub fn document(ui: &Ui, rect: Rect, t: &EditorColors) {
     let left = SLOW - Waiting::how_long(ui.ctx());
     if left > 0.0 {
         page_ui(ui.painter(), rect, t, None);
@@ -290,11 +330,11 @@ fn light(ui: &Ui) -> Light {
     Some(ui.input(|i| i.time))
 }
 
-fn page_ui(p: &Painter, rect: Rect, t: &Theme, light: Option<Light>) {
+fn page_ui(p: &Painter, rect: Rect, t: &EditorColors, light: Option<Light>) {
     let p = p.with_clip_rect(rect.intersect(p.clip_rect()));
-    p.rect_filled(rect, 0.0, t.editor.bg);
+    p.rect_filled(rect, 0.0, t.bg);
     if let Some(light) = light {
-        lines(&p, rect, t.editor.bg, t.editor.fg, light);
+        lines(&p, rect, t.bg, t.fg, light);
     }
 }
 
@@ -343,11 +383,47 @@ mod tests {
         let theme = Theme::new(crate::theme::Mode::Light);
         let mut out = ctx.run_ui(input, |ui| {
             if waits {
-                document(ui, ui.max_rect(), &theme);
+                document(ui, ui.max_rect(), &theme.editor);
             }
         });
         out.textures_delta.clear();
         out.shapes.len()
+    }
+
+    fn stored(mode: &str) -> crate::config::Values {
+        let mut dialogs = crate::dialogs::Dialogs::new();
+        dialogs.set_theme_radios(Some(mode), None);
+        crate::config::dialog_values(&dialogs)
+    }
+
+    /// The first picture is as dark or bright as the program will be.
+    #[test]
+    fn the_first_look_is_the_stored_one() {
+        use egui::Theme::{Dark, Light};
+        let dark = |system, mode| look(system, &stored(mode)).0.is_dark();
+        for system in [None, Some(Dark), Some(Light)] {
+            assert!(dark(system, "IDC_RADIO_DARKMODE_DARKMODE"));
+            assert!(!dark(system, "IDC_RADIO_DARKMODE_LIGHTMODE"));
+        }
+        assert!(dark(Some(Dark), "IDC_RADIO_DARKMODE_FOLLOWWINDOWS"));
+        assert!(!dark(Some(Light), "IDC_RADIO_DARKMODE_FOLLOWWINDOWS"));
+    }
+
+    /// A dark Notepad++ theme in a light window: so is its first page.
+    #[test]
+    fn the_first_page_has_the_picked_theme() {
+        let light = Theme::new(crate::theme::Mode::Light);
+        let page = |name: Option<&str>| crate::syntax::stored_colors(name, None, &light);
+        assert_eq!(page(None), light.editor);
+        assert_eq!(page(Some("no such theme")), light.editor);
+        // each as the program shows it, once it has read the whole theme
+        for theme in crate::syntax::themes() {
+            let mut syntax = crate::syntax::Syntax::new();
+            syntax.npp_theme = Some(theme.name.clone());
+            syntax.sync_theme(None, &light);
+            let (first, then) = (page(Some(&theme.name)), syntax.editor_colors(light.editor));
+            assert_eq!((first.bg, first.fg), (then.bg, then.fg), "{}", theme.name);
+        }
     }
 
     /// A document that is there soon has no outline before it, and each one

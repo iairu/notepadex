@@ -394,6 +394,35 @@ Invoke-Install @('/i', "`"$Msi`"") 'upgrade-turned-off.log'
 Test-Commands $false 'an update of who turned the commands off'
 Invoke-Msi @('/x', "`"$Msi`"") 'remove-cli.log'
 
+Write-Host '== installed by winget =='
+function Get-InstalledBy { [Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\Software\NotepadEX', 'InstalledBy', $null) }
+# The switch that winget adds comes from the manifest.
+$manifest = Get-Content -Raw (Join-Path $PSScriptRoot '../../packaging/winget/New-WingetManifests.ps1')
+$switch = [regex]::Match($manifest, '(?m)^  Custom: (\S+)').Groups[1].Value
+Assert ($switch -eq 'NEX_INSTALLED_BY=winget') "the winget manifest says who installs ($switch)"
+Invoke-Install @('/i', "`"$Msi`"", $switch) 'install-winget.log'
+Assert ((Get-InstalledBy) -eq 'winget') 'the installation remembers winget'
+Invoke-Msi @('/fav', "`"$Msi`"") 'repair-winget.log'
+Assert ((Get-InstalledBy) -eq 'winget') 'a repair keeps that'
+# An update that is ready, as one from before: winget's copy leaves it alone.
+$env:NOTEPADEX_CONFIG_DIR = Join-Path $logs 'config'
+$updates = Join-Path $env:NOTEPADEX_CONFIG_DIR 'updates'
+New-Item -ItemType Directory -Force $updates | Out-Null
+$ready.ready.file = $Msi
+[IO.File]::WriteAllText("$updates\state.json", ($ready | ConvertTo-Json))
+New-Item -ItemType File "$updates\nothing" | Out-Null
+Copy-Item "$dir\notepadex.exe" "$updates\notepadex-helper.exe"
+$p = Start-Process "$updates\notepadex-helper.exe" -Wait -PassThru -RedirectStandardInput "$updates\nothing" -ArgumentList '--finish-update', "`"$dir\notepadex.exe`""
+$state = Get-Content -Raw "$updates\state.json" | ConvertFrom-Json
+Assert ($p.ExitCode -eq 1 -and $null -eq $state.ready -and -not (Test-Path "$updates\install.log")) "the updater does not touch winget's copy"
+Remove-Item Env:NOTEPADEX_CONFIG_DIR
+Remove-Item -Recurse (Join-Path $logs 'config') -ErrorAction SilentlyContinue
+Invoke-Msi @('/x', "`"$Msi`"") 'remove-winget.log'
+Invoke-Install @('/i', "`"$Older`"", $switch) 'install-older-winget.log'
+Invoke-Install @('/i', "`"$Msi`"") 'by-hand-over-winget.log'
+Assert (-not (Get-InstalledBy)) "a package that is run by hand over winget's copy updates itself again"
+Invoke-Msi @('/x', "`"$Msi`"") 'remove-by-hand.log'
+
 if ($Released) {
     Write-Host '== upgrade the newest release =='
     Clear-MenuStatus

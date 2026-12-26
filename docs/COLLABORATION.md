@@ -119,7 +119,7 @@ Choose **File > Collaborate > Join Session…**, paste the invitation and press 
 
 Everybody in a session or a [channel](#channels) can talk. Press **Start Call** in the Collaborate or the Channels window, or choose **File > Collaborate > Join or Leave Voice Call**. The others see that a call is on and press **Join Call** when they want to; nobody is put into a call.
 
-- **Mute** closes your microphone; the system no longer shows it as in use. **Sound Off** silences everybody for you, and **Silence** one person.
+- **Mute** closes your microphone; the system no longer shows it as in use. **Sound Off** silences everybody for you and closes your microphone too. **Silence**, in the Channels window, silences one person.
 - A green dot fills while somebody speaks. The status bar shows a telephone while you are in a call.
 - **Microphone and loudspeakers** chooses the devices. A device that is unplugged is tried again every few seconds.
 - The echo of your loudspeakers and steady noise around you are taken out before anything is sent, and quiet voices are raised.

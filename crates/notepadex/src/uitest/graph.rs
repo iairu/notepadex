@@ -169,6 +169,10 @@ fn shows_linked_notes() {
 fn plays_and_saves() {
     super::isolated("graph::plays_and_saves", || {
         let mut ui = open(true);
+        // the timelapse is an animation
+        let page = ui.app().dialogs.preference_page_mut("MISC.");
+        page.set_checked(crate::motion::SETTING, false);
+        ui.settle();
         let ctx = ui.h.ctx.clone();
         ui.app().run_command(&ctx, CMD_GRAPH);
         laid_out(&mut ui, 17);
