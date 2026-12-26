@@ -6,6 +6,7 @@
 //! or jumped to) is highlighted at once, or it would flash up without
 //! colours.
 
+use crate::syntax_window::Window;
 use nex_core::{Document, TextState};
 use nex_syntax::{DocSyntax, Highlights, Registry, Span};
 use std::ops::Range;
@@ -39,6 +40,8 @@ struct Making {
     range: Range<usize>,
     at: TextState,
     of: Of,
+    /// The part of the document that was parsed, as it was then.
+    window: Option<Window>,
     done: Receiver<Highlights>,
     /// What came, when [`Painted::arrived`] looked before the next
     /// [`Painted::spans`].
@@ -82,18 +85,21 @@ impl Painted {
     }
 
     /// The highlights to draw in `range` (bytes) of `doc`, whose text
-    /// `syntax` has. `keep` tells which style keys are drawn in this `look`.
+    /// `syntax` has: all of it, or the part in `window`, which `range` is
+    /// in. `keep` tells which style keys are drawn in this `look`.
+    #[allow(clippy::too_many_arguments)]
     pub fn spans(
         &mut self,
         syntax: &mut DocSyntax,
         registry: &mut Registry,
         doc: &Document,
+        window: Option<&Window>,
         range: Range<usize>,
         look: (u64, usize),
         keep: &dyn Fn() -> Vec<bool>,
     ) -> Vec<Span> {
         syntax.poll();
-        self.receive(syntax, registry, doc, keep);
+        self.receive(syntax, registry, doc, window, keep);
         self.follow(doc);
         let of = (syntax.trees(), look);
         let covers = |p: &Part| p.range.start <= range.start && range.end <= p.range.end;
@@ -104,7 +110,7 @@ impl Painted {
             .position(|p| covers(p) && ready(p))
             .or_else(|| self.parts.iter().position(covers));
         let index = found.unwrap_or_else(|| {
-            let spans = now(syntax, registry, range.clone(), keep);
+            let spans = now(syntax, registry, window, range.clone(), keep);
             self.add(Part {
                 range: range.clone(),
                 spans,
@@ -118,12 +124,15 @@ impl Painted {
         let can = self.making.is_none() && syntax.tree().is_some();
         if !ready(&self.parts[index]) && can {
             let around = range.len().max(AROUND);
-            let range = range.start.saturating_sub(around)..range.end.saturating_add(around);
+            let (first, end) = window.map_or((0, doc.len_bytes()), |w| (w.start, w.end));
+            let from = range.start.saturating_sub(around).max(first);
+            let range = from..range.end.saturating_add(around).min(end);
             self.making = Some(Making {
-                range: range.start..range.end.min(doc.len_bytes()),
+                range: range.clone(),
                 at: doc.text_state(),
                 of,
-                done: syntax.highlights_behind(range, keep()),
+                window: window.cloned(),
+                done: syntax.highlights_behind(inside(window, &range), keep()),
                 came: None,
             });
         }
@@ -150,6 +159,7 @@ impl Painted {
         syntax: &mut DocSyntax,
         registry: &mut Registry,
         doc: &Document,
+        window: Option<&Window>,
         keep: &dyn Fn() -> Vec<bool>,
     ) {
         self.arrived();
@@ -161,10 +171,11 @@ impl Painted {
         syntax.took(&mut made, current);
         let spans = match (made.partial, current) {
             // a language injected for the first time is loaded here
-            (true, true) => now(syntax, registry, m.range.clone(), keep),
+            (true, true) => now(syntax, registry, window, m.range.clone(), keep),
             // the colours before are nearer to it
             (true, false) => return,
-            _ => made.spans,
+            // (the window may have moved along with the text since)
+            _ => outside(m.window.as_ref(), made.spans),
         };
         self.add(Part {
             range: m.range,
@@ -195,15 +206,34 @@ impl Painted {
     }
 }
 
+/// Bytes `range` of the document as bytes of the text that is parsed.
+fn inside(window: Option<&Window>, range: &Range<usize>) -> Range<usize> {
+    window.map_or(range.clone(), |w| {
+        w.inside(range.start)..w.inside(range.end)
+    })
+}
+
+/// Spans of the text that is parsed as those of the document.
+fn outside(window: Option<&Window>, mut spans: Vec<Span>) -> Vec<Span> {
+    if let Some(w) = window {
+        for s in &mut spans {
+            (s.start, s.end) = (w.outside(s.start), w.outside(s.end));
+        }
+    }
+    spans
+}
+
 fn now(
     syntax: &mut DocSyntax,
     registry: &mut Registry,
+    window: Option<&Window>,
     range: Range<usize>,
     keep: &dyn Fn() -> Vec<bool>,
 ) -> Vec<Span> {
     let keep = keep();
     let keep = |k: u32| keep.get(k as usize).copied().unwrap_or(true);
-    syntax.highlights_soon(registry, range, &keep).0
+    let range = inside(window, &range);
+    outside(window, syntax.highlights_soon(registry, range, &keep).0)
 }
 
 /// Whether what `edit` put in goes on with the word before it.
