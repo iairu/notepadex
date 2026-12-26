@@ -444,6 +444,20 @@ fn width(ui: &Ui, face: &Face, icon: f32) -> f32 {
     (content + 2.0 * PAD).ceil()
 }
 
+/// Quiet colours behind the buttons, for the light icons of dark themes.
+fn dark_buttons(v: &mut egui::Visuals, theme: &crate::theme::Theme) {
+    let hot = theme.tool_fill(true);
+    let w = &mut v.widgets;
+    // a button that is switched on: its outline tells it from the others,
+    // which have none
+    v.selection.bg_fill = theme.tool_fill(false);
+    w.inactive.bg_stroke.color = theme.bg.lerp_to_gamma(theme.text, 0.4);
+    for state in [&mut w.hovered, &mut w.active, &mut w.open] {
+        state.weak_bg_fill = hot;
+        state.bg_fill = hot;
+    }
+}
+
 /// One button, `icon` points high and `w` wide.
 fn button(
     ui: &mut Ui,
@@ -585,6 +599,9 @@ fn draw(app: &App, bar: &mut Bar, ui: &mut Ui, icon: f32, acts: &mut Vec<Act>) -
     let mut row = |ui: &mut Ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
         ui.set_min_width(room);
+        if app.theme.is_dark() {
+            dark_buttons(ui.visuals_mut(), &app.theme);
+        }
         ui.add_space(2.0);
         for (i, f, w) in &shown[..fits] {
             let (Some(i), Some(f)) = (*i, f) else {
