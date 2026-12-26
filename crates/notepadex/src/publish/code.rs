@@ -2,6 +2,7 @@
 
 use nex_convert::esc;
 use nex_syntax::{DocSyntax, Registry};
+use std::ops::Range;
 
 /// Code longer than this stays plain.
 const MAX: usize = 200_000;
@@ -38,6 +39,24 @@ pub struct Highlighter {
 impl Highlighter {
     /// `text` as HTML in colours; None when its language is not known.
     pub fn html(&mut self, lang: &str, text: &str) -> Option<String> {
+        let mut out = String::with_capacity(text.len() * 2);
+        let mut at = 0;
+        for (span, c) in self.spans(lang, text)? {
+            let (Some(before), Some(inside)) = (text.get(at..span.start), text.get(span.clone()))
+            else {
+                continue;
+            };
+            out.push_str(&esc(before));
+            out.push_str(&format!("<span class=\"hl-{c}\">{}</span>", esc(inside)));
+            at = span.end;
+        }
+        out.push_str(&esc(&text[at..]));
+        Some(out)
+    }
+
+    /// The parts of `text` that get a colour, and the class of each; None
+    /// when its language is not known.
+    pub fn spans(&mut self, lang: &str, text: &str) -> Option<Vec<(Range<usize>, &'static str)>> {
         // ```rust,ignore and ```{python}
         let lang = lang.trim_start_matches(['{', '.']);
         let lang = lang
@@ -53,21 +72,10 @@ impl Highlighter {
         syntax.set_text(text.to_string());
         syntax.finish();
         let spans = syntax.highlights(registry, 0..text.len(), &|_| true);
-        let mut out = String::with_capacity(text.len() * 2);
-        let mut at = 0;
-        for s in spans {
-            let Some(c) = registry.key(s.key).and_then(|(_, c)| class(c)) else {
-                continue;
-            };
-            let (Some(before), Some(inside)) = (text.get(at..s.start), text.get(s.start..s.end))
-            else {
-                continue;
-            };
-            out.push_str(&esc(before));
-            out.push_str(&format!("<span class=\"hl-{c}\">{}</span>", esc(inside)));
-            at = s.end;
-        }
-        out.push_str(&esc(&text[at..]));
-        Some(out)
+        let known = spans.into_iter().filter_map(|s| {
+            let (_, capture) = registry.key(s.key)?;
+            Some((s.start..s.end, class(capture)?))
+        });
+        Some(known.collect())
     }
 }

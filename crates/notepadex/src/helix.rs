@@ -52,6 +52,21 @@ impl Helix {
         Helix::default()
     }
 
+    /// The mode for the conditions of shortcuts (shortcuts/when.rs).
+    pub fn context(&self) -> &'static str {
+        if self.prompt.is_some() {
+            return "command";
+        }
+        if !self.pending.is_empty() {
+            return "waiting";
+        }
+        match self.mode {
+            Mode::Normal => "helix_normal",
+            Mode::Insert => "insert",
+            Mode::Select => "helix_select",
+        }
+    }
+
     /// The mode for the status bar ("NOR", "INS", "SEL"), the prompt and
     /// the keys being typed.
     pub fn status(&self) -> String {
