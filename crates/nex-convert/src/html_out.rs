@@ -363,7 +363,7 @@ impl<'a> Writer<'a> {
     }
 
     fn list(&mut self, start: Option<u64>, tight: bool, items: &[Item]) -> String {
-        let tasks = items.iter().any(|i| i.task.is_some());
+        let tasks = !items.is_empty() && items.iter().all(|i| i.task.is_some());
         let class = if tasks { " class=\"tasks\"" } else { "" };
         let (open, close) = match start {
             None => (format!("<ul{class}>\n"), "</ul>\n"),
@@ -396,7 +396,12 @@ impl<'a> Writer<'a> {
                     None => format!("{task}{b}"),
                 }
             };
-            s.push_str(&format!("<li>{body}</li>\n"));
+            // (a task has its box in place of a bullet)
+            let class = match i.task {
+                Some(_) if start.is_none() => " class=\"task\"",
+                _ => "",
+            };
+            s.push_str(&format!("<li{class}>{body}</li>\n"));
         }
         s.push_str(close);
         s

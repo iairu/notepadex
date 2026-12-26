@@ -303,6 +303,13 @@ fn tasks_are_ticked_and_do_not_fold() {
                 .filter(|s| s.role == egui::accesskit::Role::CheckBox)
                 .collect();
             assert_eq!(boxes.len(), 8);
+            // and the dots before them: only the items that are no tasks
+            let left = boxes[0].rect.left() - 40.0;
+            let shapes = &ui.h.output().shapes;
+            let dots = shapes.iter().filter(|s| {
+                matches!(&s.shape, egui::Shape::Circle(c) if c.center.x > left && c.radius < 5.0)
+            });
+            assert_eq!(dots.count(), 2);
             // "Water the plants", which has no list marker
             ui.click_at(boxes[4].rect.center());
             ui.settle();
