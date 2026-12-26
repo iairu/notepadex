@@ -103,6 +103,34 @@ fn a_second_launch_keeps_its_switches() {
         // a file that is not there: the one in front is left alone
         hand(&mut ui, &["-n9", &format!("{a}.gone")]);
         assert_eq!(place(&mut ui), ("a.txt".into(), 2, 1));
+        // changes that monitoring would lose, from the command line and the
+        // menu: it says so
+        ui.app().doc().replace_range(0, 0, "my ");
+        let ctx = ui.h.ctx.clone();
+        let monitored = |ui: &mut Ui| {
+            let view = &ui.app().tab().view;
+            (view.monitoring, view.read_only)
+        };
+        for menu in [false, true] {
+            match menu {
+                false => hand(&mut ui, &["-monitor", a]),
+                true => ui
+                    .app()
+                    .run_command(&ctx, crate::resources::cmd::IDM_VIEW_MONITORING),
+            }
+            ui.settle();
+            assert_eq!(monitored(&mut ui), (false, false), "{menu}");
+            assert_eq!(ui.dialogs(), ["Monitoring problem"], "{menu}");
+            let ok = ui.seen().into_iter().find(|s| s.label == "OK").unwrap();
+            ui.click_at(ok.rect.center());
+        }
+        ui.app().doc().undo();
+        ui.app().doc().mark_clean();
+        hand(&mut ui, &["-monitor", a]);
+        assert_eq!(monitored(&mut ui), (true, true));
+        ui.app()
+            .run_command(&ctx, crate::resources::cmd::IDM_VIEW_MONITORING);
+        assert_eq!(monitored(&mut ui), (false, false));
         // the window's own switches stay behind
         hand(&mut ui, &["-notabbar", "-titleAdd=x", "-fullReadOnly", a]);
         assert!(!ui.app().cmdline.no_tabbar && ui.app().cmdline.title_add.is_none());
