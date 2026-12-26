@@ -14,11 +14,11 @@ new: 0.6.8
 <p><b>Remember inaccessible files from past session</b> keeps a tab for a file that is missing at startup, for example on a drive that is not plugged in, instead of dropping it.</p>
 <p>To start once without the last session, run <code>notepadex -nosession</code>.</p>
 
-<h2 id="layout-and-views" data-en>Split layout and document views</h2>
+<h2 id="layout-and-views">Split layout and document views</h2>
 <p>Split views come back where they were, side by side or one above the other and as large as you left them, each with its own tabs. If all the files of a view are gone, its neighbour takes the space.</p>
 <p>Each document also comes back the way you saw it last: a log in the <a href="/docs/files/log-viewer/">log viewer</a> or as text, a note with <a href="/docs/notes/live-markdown/">Live Markdown Editing</a> on or off, a file in hex, and a drawing, board, picture or PDF as itself or as its text.</p>
 
-<h2 id="panels" data-en>Panels of each workspace</h2>
+<h2 id="panels">Panels of each workspace</h2>
 <p>NotepadEX remembers which panels are open for each <a href="/docs/files/workspace-and-projects/">workspace</a>, including the terminal, the Agent Panel, the script console, the Debugger and the Search results, with their place and size. They come back when you start NotepadEX and when you open that folder again. Working without a folder counts as a workspace of its own. A folder you open for the first time keeps the panels you have open at that moment.</p>
 <p>This is kept on your computer only and is not synced. In multi-instance mode and with <code>-nosession</code>, only the panels ticked under <b>Preferences &gt; Multi-Instance &amp; Date &gt; Panel State</b> come back at the start. Panels of Notepad++ plugins are the same in every workspace.</p>
 
@@ -32,7 +32,7 @@ new: 0.6.8
 </div><!-- /os -->
 <p>Turn the snapshot off and NotepadEX behaves like a classic editor again: it asks about each unsaved document when you close it.</p>
 
-<h2 id="automatic-saving" data-en>Automatic saving</h2>
+<h2 id="automatic-saving">Automatic saving</h2>
 <p>The snapshot keeps your changes, but your files stay as they were until you save them. If you want NotepadEX to save the files too, open <b>File &gt; Automatic Saving...</b> on the desktop. It is off until you turn it on there.</p>
 <ul>
 <li><b>Save files automatically in all folders</b> turns it on for every file, except in folders that have a choice of their own.</li>
@@ -50,7 +50,7 @@ new: 0.6.8
 <li>Documents without a file, workbooks, PDF files and files too large to load are saved by hand.</li>
 </ul>
 
-<h2 id="undo-after-restart" data-en>Undo after a restart</h2>
+<h2 id="undo-after-restart">Undo after a restart</h2>
 <p>On the desktop, <kbd>Ctrl+Z</kbd> also takes back what you did before you closed NotepadEX, or before it crashed. This works in documents you have not saved and in saved files that were open.</p>
 <ul>
 <li>Undo steps contain text you deleted, so they are only kept encrypted. Without a keyring, or in a settings folder chosen with <code>-settingsDir</code>, set a <a href="#master-password">master password</a> to have them after a restart.</li>
@@ -61,7 +61,7 @@ new: 0.6.8
 </ul>
 <p>To turn this off, clear <b>Preferences &gt; Backup &gt; Keep the undo history of open documents after a restart, encrypted</b>. What was kept is deleted.</p>
 
-<h2 id="closed-without-saving" data-en>Documents closed without saving</h2>
+<h2 id="closed-without-saving">Documents closed without saving</h2>
 <p>If you close a document and answer <b>No</b> when NotepadEX asks whether to save it, you can still get the text back for 7 days:</p>
 <ul>
 <li><b>File &gt; Restore Recent Closed File</b> (<kbd>Ctrl+Shift+T</kbd>) brings back what you closed last, with the changes you did not save.</li>
@@ -70,7 +70,7 @@ new: 0.6.8
 <p>The text and the names are kept encrypted on this computer. Where NotepadEX cannot encrypt them, for example without a keyring on Linux and without a <a href="#master-password">master password</a>, nothing is written to the disk and the documents can come back only until you close the window. In the web app, they can come back until you leave the page. <a href="/docs/files/password-protected-files/">Password-protected documents</a> and files too large to load are not kept.</p>
 <p>To turn this off, clear <b>Preferences &gt; Backup &gt; Keep documents closed without saving for 7 days, encrypted</b>. Documents that were kept before stay until their time is over or you delete them.</p>
 
-<h2 id="encryption" data-en>Unsaved text is encrypted</h2>
+<h2 id="encryption">Unsaved text is encrypted</h2>
 <p>On the desktop, the text in the snapshot is encrypted. The key is in the Windows Credential Manager, the macOS Keychain or the Linux keyring. Other users of the computer, backups, and programs that look through your files see nothing readable. A program that runs under your own account can still ask for the key, as NotepadEX does.</p>
 <ul>
 <li>What NotepadEX keeps to <a href="/docs/search/find-in-files/#undo">undo Replace in Files after a restart</a> is encrypted the same way.</li>
@@ -81,7 +81,7 @@ new: 0.6.8
 </ul>
 <p>The encrypted text opens only on the computer that stored it. To take it to a new computer, or to keep it when you reinstall the system, <a href="#move">make a backup</a>.</p>
 
-<h2 id="move" data-en>Move to a new computer</h2>
+<h2 id="move">Move to a new computer</h2>
 <p><b>Settings &gt; Back Up NotepadEX...</b> writes everything NotepadEX keeps for you to one file, encrypted with a password you choose. You pick what goes in:</p>
 <ul>
 <li><b>Settings:</b> preferences, shortcuts, macros, themes, languages, profiles, scripts, agent chats and channels.</li>
@@ -98,7 +98,7 @@ new: 0.6.8
 </ul>
 <p>The web app has no backup.</p>
 
-<h2 id="automatic-backups" data-en>Make backups automatically</h2>
+<h2 id="automatic-backups">Make backups automatically</h2>
 <p><b>Settings &gt; Automatic Backups...</b> makes such a backup every day or every week, in the background:</p>
 <ol>
 <li>Choose <b>Every day</b> or <b>Every week</b>, and a folder. Best is one on another drive, or one that is synced to the cloud.</li>
@@ -107,7 +107,7 @@ new: 0.6.8
 </ol>
 <p>If NotepadEX is not running when a backup is due, it makes it after the next start. If the drive is not connected, it tries again every hour and tells you. You need the password to restore a backup: NotepadEX does not store it, and nobody can recover it.</p>
 
-<h2 id="master-password" data-en>Master password</h2>
+<h2 id="master-password">Master password</h2>
 <p>With a master password, NotepadEX encrypts what it keeps for you on any computer, also on Linux without a keyring and in a portable settings folder (<code>-settingsDir</code>) that you carry on a USB stick. It covers unsaved text, documents closed without saving, API keys and the other passwords saved in the settings.</p>
 <ol>
 <li>Open <b>Preferences &gt; Backup</b> and press <b>Master Password...</b></li>
@@ -117,7 +117,7 @@ new: 0.6.8
 <p><b>Nobody can recover a forgotten password.</b> <b>Forgot the password?</b> lets you start over: your files are not affected, but unsaved text and passwords that were encrypted with it cannot be opened any more.</p>
 <p>The web app has no master password.</p>
 
-<h2 id="lock" data-en>Lock NotepadEX when you are away</h2>
+<h2 id="lock">Lock NotepadEX when you are away</h2>
 <p>With a master password, NotepadEX locks after 10 minutes without a key or the mouse, or at once with <b>File &gt; Lock NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). It hides your files, their names and all its windows until you enter the password. All NotepadEX windows lock and unlock together.</p>
 <p>To change the time or turn it off, open <b>Preferences &gt; Backup &gt; Master Password...</b>. If you have no master password yet, <b>Lock NotepadEX</b> asks you to set one.</p>
 <p>Nothing you typed is lost, and work goes on behind the lock: AI agents, tasks, sync and shared documents. While it is locked:</p>
@@ -131,7 +131,7 @@ new: 0.6.8
 </ul>
 <p>The lock is for people who pass by your computer. It does not protect your files from other programs, so lock Windows, macOS or Linux as well when you leave.</p>
 
-<h2 id="background-save" data-en>Saving in the background</h2>
+<h2 id="background-save">Saving in the background</h2>
 <p>When you save, NotepadEX takes the text as it is at that moment and writes it while you keep typing, so a large file or a slow network drive does not hold you up. The tab stays marked as modified until the file is written. If you close the tab or the window meanwhile, it closes once the file is saved; if the save fails, it stays open and tells you why.</p>
 
 <h2 id="session-files">Save and load session files</h2>
