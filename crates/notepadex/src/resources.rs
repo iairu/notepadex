@@ -198,6 +198,23 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_CHECK_FONTS_UNDERLINE 28532\n",
     "#define IDC_FONTS_PREVIEW_LIGHT 28533\n",
     "#define IDC_FONTS_PREVIEW_DARK 28534\n",
+    // Preferences > Background Image (see backdrop.rs)
+    "#define IDD_PREFERENCE_SUB_BACKDROP 28600\n",
+    "#define IDC_BACKDROP_GB_STATIC 28601\n",
+    "#define IDC_BACKDROP_PATH_STATIC 28602\n",
+    "#define IDC_BACKDROP_PATH_EDIT 28603\n",
+    "#define IDC_BACKDROP_BROWSE_BUTTON 28604\n",
+    "#define IDC_BACKDROP_CLEAR_BUTTON 28605\n",
+    "#define IDC_BACKDROP_NOTE 28606\n",
+    "#define IDC_BACKDROP_OPACITY_STATIC 28607\n",
+    "#define IDC_BACKDROP_OPACITY_SLIDER 28608\n",
+    "#define IDC_BACKDROP_PERCENT_STATIC 28609\n",
+    "#define IDC_BACKDROP_CORNER_STATIC 28610\n",
+    "#define IDC_BACKDROP_CORNER_COMBO 28611\n",
+    "#define IDC_BACKDROP_SIZE_STATIC 28612\n",
+    "#define IDC_BACKDROP_SIZE_COMBO 28613\n",
+    "#define IDC_BACKDROP_SIZE_NOTE 28614\n",
+    "#define IDC_BACKDROP_STATUS_STATIC 28615\n",
     // Preferences > MCP Server (see mcp/mod.rs)
     "#define IDD_PREFERENCE_SUB_MCP 27000\n",
     "#define IDC_MCP_GB_STATIC 27001\n",
@@ -240,8 +257,12 @@ const NOTEPADEX_IDS: &str = concat!(
     // Cloud & Link > Pictures in Documents (see doc_sources.rs)
     "#define IDC_WEBPICTURES_GB_STATIC 27313\n",
     "#define IDC_CHECK_WEBPICTURES 27314\n",
+    // MISC. > Block code of other programs (see foreign.rs)
+    "#define IDC_CHECK_BLOCKFOREIGN 27319\n",
     // Backup > Keep documents closed without saving (see closed_unsaved.rs)
     "#define IDC_CHECK_KEEPCLOSED 27315\n",
+    // Backup > Keep the undo history (see undo_history.rs)
+    "#define IDC_CHECK_KEEPUNDO 27916\n",
     // Backup > Master Password... (see master_password.rs)
     "#define IDC_MASTERPASSWORD_BUTTON 27316\n",
     "#define IDC_MASTERPASSWORD_STATIC 27317\n",
@@ -426,6 +447,28 @@ BEGIN
     LTEXT           "",IDC_FONTS_STATUS_STATIC,0,336,400,8
 END
 
+IDD_PREFERENCE_SUB_BACKDROP DIALOGEX 115, 10, 400, 126
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "Picture Behind the Text",IDC_BACKDROP_GB_STATIC,0,0,400,108,BS_CENTER
+    LTEXT           "Picture:",IDC_BACKDROP_PATH_STATIC,8,17,40,8
+    EDITTEXT        IDC_BACKDROP_PATH_EDIT,52,15,234,12,ES_AUTOHSCROLL
+    PUSHBUTTON      "&Browse...",IDC_BACKDROP_BROWSE_BUTTON,290,14,54,14
+    PUSHBUTTON      "&Clear",IDC_BACKDROP_CLEAR_BUTTON,348,14,44,14
+    LTEXT           "Such as a PNG with a transparent background. SVG, WebP, JPEG, GIF, BMP and ICO work too.",IDC_BACKDROP_NOTE,52,32,340,8
+    LTEXT           "Opacity:",IDC_BACKDROP_OPACITY_STATIC,8,50,40,8
+    CONTROL         "",IDC_BACKDROP_OPACITY_SLIDER,"msctls_trackbar32",TBS_BOTH | TBS_NOTICKS | WS_TABSTOP,52,48,140,12
+    LTEXT           "",IDC_BACKDROP_PERCENT_STATIC,198,50,40,8
+    LTEXT           "Position:",IDC_BACKDROP_CORNER_STATIC,8,68,40,8
+    COMBOBOX        IDC_BACKDROP_CORNER_COMBO,52,66,100,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Size:",IDC_BACKDROP_SIZE_STATIC,8,86,40,8
+    COMBOBOX        IDC_BACKDROP_SIZE_COMBO,52,84,100,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Never larger than the text area.",IDC_BACKDROP_SIZE_NOTE,160,86,232,8
+
+    LTEXT           "",IDC_BACKDROP_STATUS_STATIC,0,114,400,8
+END
+
 IDD_PREFERENCE_SUB_TITLEBAR DIALOGEX 115, 10, 460, 205
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
@@ -489,6 +532,7 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     CONTROL         "Keep documents closed without saving for 7 days, encrypted",IDC_CHECK_KEEPCLOSED,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,85,92,270,10
+    CONTROL         "Keep the undo history of open documents after a restart, encrypted",IDC_CHECK_KEEPUNDO,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,85,101,270,10
     PUSHBUTTON      "Master Password...",IDC_MASTERPASSWORD_BUTTON,85,186,90,14
     LTEXT           "Encrypts unsaved text and saved passwords, also without a system keyring.",IDC_MASTERPASSWORD_STATIC,181,189,200,8
 END
@@ -508,6 +552,7 @@ BEGIN
     CONTROL         "Disable all animations",IDC_CHECK_NOANIMATIONS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,160,144,10
     CONTROL         "Disable smooth-scrolling",IDC_CHECK_NOSMOOTHSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,173,144,10
     CONTROL         "Middle-click scrolling",IDC_CHECK_MIDDLECLICKSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,186,144,10
+    CONTROL         "Block code of other programs",IDC_CHECK_BLOCKFOREIGN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,100,144,10
     CONTROL         "Install the notepadex and nex commands",IDC_CHECK_COMMANDLINETOOLS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,186,200,10
     LTEXT           "",IDC_COMMANDLINETOOLS_STATIC,49,197,200,8
 END
@@ -1149,9 +1194,9 @@ mod tests {
     fn resources_load() {
         let n = npp();
         // Notepad++'s 70, NotepadEX's own Preferences > MCP Server,
-        // AI Agent, Integrations, Title Bar, Keymap and Fonts, and the layouts of the Find
-        // dialog's 5 tabs
-        assert_eq!(n.resources.dialogs.len(), 81);
+        // AI Agent, Integrations, Title Bar, Keymap, Fonts and Background
+        // Image, and the layouts of the Find dialog's 5 tabs
+        assert_eq!(n.resources.dialogs.len(), 82);
         assert_eq!(cmd::IDM_FILE_NEW, 41001);
         assert_eq!(n.command_names[&41001], "IDM_FILE_NEW");
         assert!(dialog("IDD_PREFERENCE_BOX").w == 580);

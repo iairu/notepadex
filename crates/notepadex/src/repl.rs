@@ -448,7 +448,7 @@ fn is_notebook(path: &Path) -> bool {
 pub fn notebook_document(bytes: &[u8], path: &Path) -> Result<Document, String> {
     let nb = Notebook::parse(bytes)?;
     let text = nb.to_percent();
-    let mut doc = Document::from_bytes(text.as_bytes());
+    let mut doc = Document::from_text(&text);
     doc.path = Some(path.to_path_buf());
     let mut store = Store {
         widgets: Widgets::from_notebook(&nb.json),

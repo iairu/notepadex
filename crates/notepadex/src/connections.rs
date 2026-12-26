@@ -163,6 +163,13 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     window(app, ctx);
 }
 
+/// The refusals are those of the process. A test with two apps in one says
+/// whose they are.
+#[cfg(all(test, unix))]
+pub fn test_hand_over(from: &mut App, to: &mut App) {
+    to.connections.notices.append(&mut from.connections.notices);
+}
+
 fn notice(app: &mut App, ctx: &egui::Context) {
     // (it may have been allowed meanwhile)
     app.connections.notices.retain(is_closed);

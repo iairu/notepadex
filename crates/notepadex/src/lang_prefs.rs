@@ -132,7 +132,7 @@ fn format_indent(i: Indent) -> String {
     )
 }
 
-fn default_indent(d: &DialogState) -> Indent {
+pub fn default_indent(d: &DialogState) -> Indent {
     parse_indent(d.text("#tab:default")).unwrap_or_default()
 }
 
@@ -195,6 +195,12 @@ pub fn menu_languages() -> &'static [(String, i32)] {
         out.sort_by(|a, b| a.0.cmp(&b.0));
         out
     })
+}
+
+/// Sets "[Default]" of the Indentation page, which shows it if it is open.
+pub fn set_default_indent(d: &mut DialogState, i: Indent) {
+    d.set_text("#tab:default", format_indent(i));
+    d.set_text("#tab_shown", "");
 }
 
 /// The languages taken out of the Language menu.

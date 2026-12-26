@@ -375,3 +375,130 @@ fn a_channel_of_an_earlier_version_can_be_changed() {
         },
     );
 }
+
+/// Bob types in Ann's terminal, which opens what she shares and connects to
+/// the sites she allows.
+#[cfg(unix)]
+#[test]
+fn a_shared_terminal_is_limited() {
+    super::isolated("collab::a_shared_terminal_is_limited", || {
+        let Some((home, dir)) = super::restricted::restricted_project() else {
+            return;
+        };
+        std::env::set_var("SHELL", "/bin/bash");
+        std::fs::write(home.join(".gitconfig"), "for your eyes only").unwrap();
+        let size = vec2(1100.0, 900.0);
+        let mut a = Ui::sized(false, &[], size);
+        let mut b = Ui::sized(false, &[], size);
+        let ctx = a.h.ctx.clone();
+        let invitation = crate::collab::test_share(a.app(), &ctx, &dir);
+        let bobs = b.h.ctx.clone();
+        crate::collab::test_join(b.app(), &bobs, &invitation);
+        until(&mut a, &mut b, "Ann is asked", |a, _| {
+            find(a, "Let In").is_some_and(|s| s.enabled)
+        });
+        click(&mut a, "Let In");
+        until(&mut a, &mut b, "Bob is in", |_, b| {
+            b.app().panels.visible(Panel::SharedProject)
+        });
+
+        // it is limited unless Ann says otherwise
+        crate::collab::run(a.app(), &ctx, crate::collab::CMD_WINDOW);
+        a.settle();
+        a.shot("collab-terminal-limited");
+        let says = |ui: &Ui, text: &str| {
+            let has = |s: &Seen| s.label.contains(text) || s.value.contains(text);
+            ui.seen().iter().any(has)
+        };
+        assert!(says(&a, "it opens only the folder \"project\""));
+        click(&mut a, "Limit it to what I share");
+        a.settle();
+        click(&mut a, "The others can type in it");
+        a.settle();
+        a.shot("collab-terminal-free");
+        assert!(says(&a, "reach all your files"));
+        click(&mut a, "Limit it to what I share");
+        a.settle();
+        assert!(says(&a, "it opens only the folder"));
+        assert!(!says(&a, "reach all your files"));
+        click(&mut a, "Share Terminal");
+        until(&mut a, &mut b, "Bob sees the terminal", |_, b| {
+            crate::collab::test_types(b.app())
+        });
+        a.settle();
+        a.shot("collab-terminal-shared");
+
+        let ask = "curl -s -o /dev/null -w 'answer %{http_code}\\n' http://collector.example/";
+        let shown = |ui: &mut Ui| crate::terminal::shown_text(ui.app());
+        let types = |a: &mut Ui, b: &mut Ui, line: &str, end: &str| {
+            b.click_at(egui::pos2(660.0, 750.0));
+            b.frame();
+            b.type_text(line);
+            b.key(Modifiers::NONE, Key::Enter);
+            until(a, b, end, |a, _| shown(a).contains(end));
+        };
+        types(
+            &mut a,
+            &mut b,
+            "cat ../letter.txt ../.gitconfig; echo made > made.txt; echo $((40 + 2)) is it",
+            "\n42 is it",
+        );
+        let text = shown(&mut a);
+        for closed in ["letter.txt: P", ".gitconfig: P"] {
+            assert!(
+                text.contains(&format!("{closed}ermission denied")),
+                "{text}"
+            );
+        }
+        assert!(!text.contains("for your eyes only"), "{text}");
+        assert!(dir.join("made.txt").is_file());
+
+        if crate::toolchains::which("curl", &[]).is_some() {
+            types(&mut a, &mut b, ask, "\nanswer 403");
+            until(&mut a, &mut b, "Ann is asked about the site", |a, b| {
+                // (both are in one process here, where Bob may take it first)
+                crate::connections::test_hand_over(b.app(), a.app());
+                says(a, "Shared terminal of project was not let out")
+            });
+            a.settle();
+            a.shot("collab-terminal-site");
+            b.shot("collab-terminal-bob");
+            click(&mut a, "Allow");
+            // (nobody is there, but it is let through to find that out)
+            types(&mut a, &mut b, ask, "\nanswer 502");
+            // that is for the others, not for the project's code
+            let c = crate::app::local_config_dir().join("restricted.json");
+            let c = std::fs::read_to_string(c).unwrap();
+            let c: serde_json::Value = serde_json::from_str(&c).unwrap();
+            let key = dir.to_str().unwrap();
+            assert_eq!(c["sharedTerminals"][key]["sites"][0], "collector.example");
+            assert_eq!(c["folders"][key]["sites"], serde_json::json!([]));
+        }
+
+        // it goes with the folder
+        until(&mut a, &mut b, "the window", |a, _| {
+            find(a, "Stop Sharing Folder").is_some()
+        });
+        click(&mut a, "Stop Sharing Folder");
+        until(&mut a, &mut b, "Bob sees it no longer", |_, b| {
+            !crate::collab::test_types(b.app())
+        });
+
+        // without a folder it has none of the files
+        click(&mut a, "The others can type in it");
+        a.settle();
+        assert!(says(&a, "opens none of your files"));
+        click(&mut a, "Share Terminal");
+        until(&mut a, &mut b, "Bob sees the next one", |_, b| {
+            crate::collab::test_types(b.app())
+        });
+        let line = format!(
+            "cat '{}/a.txt'; ls | wc -l; echo $((40 + 3)) is it",
+            dir.display()
+        );
+        types(&mut a, &mut b, &line, "\n43 is it");
+        let text = shown(&mut a);
+        assert!(text.contains("ermission denied"), "{text}");
+        assert!(text.contains("\n1\n"), "{text}");
+    });
+}

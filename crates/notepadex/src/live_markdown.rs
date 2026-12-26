@@ -244,7 +244,8 @@ impl LiveView {
     }
 
     /// The lines that show their source: those of the carets and the
-    /// selections, and all of a formula or diagram one is in.
+    /// selections, and all of a formula or diagram one is in. In order and
+    /// apart, as [`is_raw`] needs them.
     pub fn raw(&self, doc: &Document, rect: Option<(usize, usize)>) -> Vec<(usize, usize)> {
         let mut v: Vec<(usize, usize)> = doc
             .selections()
@@ -260,7 +261,7 @@ impl LiveView {
                 r.1 = r.1.max(f.last);
             }
         }
-        v
+        joined_lines(v)
     }
 
     /// Before the rows are laid out: the size of every formula, diagram and
@@ -336,8 +337,23 @@ impl LiveView {
     }
 }
 
+/// Stretches of lines (first and last) in order, those that touch as one.
+fn joined_lines(mut v: Vec<(usize, usize)>) -> Vec<(usize, usize)> {
+    v.sort_unstable();
+    v.dedup_by(|next, r| {
+        let touch = next.0 <= r.1 + 1;
+        if touch {
+            r.1 = r.1.max(next.1);
+        }
+        touch
+    });
+    v
+}
+
+/// Whether `line` is one of the lines [`LiveView::raw`] told.
 pub fn is_raw(raw: &[(usize, usize)], line: usize) -> bool {
-    raw.iter().any(|&(a, b)| a <= line && line <= b)
+    let n = raw.partition_point(|r| r.0 <= line);
+    n > 0 && line <= raw[n - 1].1
 }
 
 /// The room above and below a formula or diagram.
@@ -2425,6 +2441,15 @@ mod tests {
         assert!(raw_scale(Kind::Text, "# T", Some(80), 4) > 1.5);
         assert_eq!(raw_scale(Kind::Text, "# A long title", Some(10), 4), 1.0);
         assert_eq!(raw_scale(Kind::Text, "text", None, 4), 1.0);
+    }
+
+    #[test]
+    fn lines_that_show_their_source() {
+        let raw = joined_lines(vec![(9, 9), (2, 3), (4, 4), (12, 20), (15, 16)]);
+        assert_eq!(raw, [(2, 4), (9, 9), (12, 20)]);
+        let shown: Vec<usize> = (0..25).filter(|l| is_raw(&raw, *l)).collect();
+        assert_eq!(shown, [2, 3, 4, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+        assert!(!is_raw(&[], 0));
     }
 
     #[test]

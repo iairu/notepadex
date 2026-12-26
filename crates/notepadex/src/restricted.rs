@@ -18,6 +18,10 @@
 //! * The choices are in `restricted.json` in this computer's settings
 //!   folder, never in a synced one.
 //!
+//! A terminal that is shared with others (crate::collab) has limits of its
+//! own ([`limits_shared`]), whatever was chosen here: the shared folder, and
+//! sites that are kept apart from those of the project's code.
+//!
 //! What runs on servers, in WSL and in dev containers is kept to the same, by
 //! a program that NotepadEX brings there ([`there`], [`limits_there`]).
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -96,7 +100,21 @@ struct Choices {
     /// Whether it is also about terminals and notebooks.
     typed: bool,
     folders: BTreeMap<PathBuf, Choice>,
+    /// The sites of terminals shared with others, by the shared folder.
+    shared: BTreeMap<String, SharedSites>,
 }
+
+/// The sites that others reach from a shared terminal.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct SharedSites {
+    pub any: bool,
+    /// Each as [`nex_fence::site`] gives it.
+    pub list: Vec<String>,
+}
+
+/// What the ids ([`nex_fence::Sites::id`]) of shared terminals start with;
+/// the shared folder follows, if there is one.
+const SHARED: &str = "shared-terminal:";
 
 impl Default for Choices {
     fn default() -> Choices {
@@ -104,6 +122,7 @@ impl Default for Choices {
             when: When::default(),
             typed: true,
             folders: BTreeMap::new(),
+            shared: BTreeMap::new(),
         }
     }
 }
@@ -136,6 +155,17 @@ impl Choices {
         choices.flat_map(|c| c.open.iter().cloned()).collect()
     }
 
+    /// The sites of [`nex_fence::Sites::id`], `None` for any.
+    fn sites_of(&self, id: &str) -> Option<Vec<String>> {
+        match id.strip_prefix(SHARED) {
+            Some(folder) => {
+                let s = self.shared.get(folder).cloned().unwrap_or_default();
+                (!s.any).then_some(s.list)
+            }
+            None => self.sites(Path::new(id)),
+        }
+    }
+
     /// The sites the code of `folder` may connect to, `None` for any.
     fn sites(&self, folder: &Path) -> Option<Vec<String>> {
         let choices = || folder.ancestors().filter_map(|a| self.folders.get(a));
@@ -166,6 +196,11 @@ fn parse(text: &str) -> Choices {
         })
         .collect()
     };
+    let sites = |v: &Value| -> Vec<String> {
+        let list = v["sites"].as_array().into_iter().flatten();
+        list.filter_map(|s| nex_fence::site(s.as_str()?)).collect()
+    };
+    let shared = v["sharedTerminals"].as_object().into_iter().flatten();
     Choices {
         when: when.map(|w| w.0).unwrap_or_default(),
         typed: v["terminalsAndNotebooks"].as_bool().unwrap_or(true),
@@ -175,11 +210,16 @@ fn parse(text: &str) -> Choices {
                     restricted: v["restricted"].as_bool(),
                     open: open(v),
                     any_site: v["anySite"].as_bool(),
-                    sites: (v["sites"].as_array().into_iter().flatten())
-                        .filter_map(|s| nex_fence::site(s.as_str()?))
-                        .collect(),
+                    sites: sites(v),
                 };
                 (PathBuf::from(k), choice)
+            })
+            .collect(),
+        shared: shared
+            .map(|(k, v)| {
+                let any = v["anySite"] == true;
+                let list = sites(v);
+                (k.clone(), SharedSites { any, list })
             })
             .collect(),
     }
@@ -198,7 +238,13 @@ fn to_text(c: &Choices) -> String {
             (k.to_string_lossy().into_owned(), v)
         })
         .collect();
-    let all = json!({ "when": when, "terminalsAndNotebooks": c.typed, "folders": folders });
+    let shared: serde_json::Map<String, Value> = (c.shared.iter())
+        .map(|(k, s)| (k.clone(), json!({ "anySite": s.any, "sites": s.list })))
+        .collect();
+    let all = json!({
+        "when": when, "terminalsAndNotebooks": c.typed, "folders": folders,
+        "sharedTerminals": shared,
+    });
     serde_json::to_string_pretty(&all).unwrap_or_default()
 }
 
@@ -470,7 +516,10 @@ fn name_of(folder: &Path) -> String {
 /// `site` from now on.
 pub fn allow_site(app: &mut App, ctx: &egui::Context, id: &str, site: String) {
     change(app, ctx, |c| {
-        let sites = &mut c.folders.entry(id.into()).or_default().sites;
+        let sites = match id.strip_prefix(SHARED) {
+            Some(folder) => &mut c.shared.entry(folder.into()).or_default().list,
+            None => &mut c.folders.entry(id.into()).or_default().sites,
+        };
         if !sites.contains(&site) {
             sites.push(site);
         }
@@ -480,7 +529,7 @@ pub fn allow_site(app: &mut App, ctx: &egui::Context, id: &str, site: String) {
 /// Tells the code that runs which sites it may connect to now.
 fn publish(choices: &Choices) {
     for id in nex_fence::code_projects() {
-        let sites = choices.sites(Path::new(&id));
+        let sites = choices.sites_of(&id);
         #[cfg(not(target_arch = "wasm32"))]
         there::changed(&id, &sites);
         // (a kept terminal has its fence in a process of its own)
@@ -493,7 +542,105 @@ fn publish(choices: &Choices) {
 /// The sites that the code of project `id` ([`nex_fence::Sites::id`]) may
 /// connect to, `None` for any; nothing when that cannot be told now.
 pub fn sites_now(id: &str) -> Option<Option<Vec<String>>> {
-    Some(load().ok()?.sites(Path::new(id)))
+    Some(load().ok()?.sites_of(id))
+}
+
+// ----- shared terminals ----------------------------------------------------------
+
+/// How a shared folder is named in the choices.
+fn shared_key(folder: Option<&Path>) -> String {
+    let real = |f| crate::trust::real(f).to_string_lossy().into_owned();
+    folder.map(real).unwrap_or_default()
+}
+
+/// The sites that others reach from a terminal that is limited to `folder`.
+pub fn shared_sites(folder: Option<&Path>) -> Result<SharedSites, String> {
+    let c = load()?;
+    Ok(c.shared
+        .get(&shared_key(folder))
+        .cloned()
+        .unwrap_or_default())
+}
+
+/// Changes them, for the terminal that is shared already too.
+pub fn set_shared_sites(
+    app: &mut App,
+    ctx: &egui::Context,
+    folder: Option<&Path>,
+    sites: SharedSites,
+) {
+    change(app, ctx, |c| {
+        let key = shared_key(folder);
+        if sites == SharedSites::default() {
+            c.shared.remove(&key);
+        } else {
+            c.shared.insert(key, sites);
+        }
+    });
+}
+
+/// The limits of a terminal that is shared with others: it opens `folder`,
+/// which may be on `server`, or only a home folder of its own without one.
+/// `tools` are the variables of the folder's toolchains.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn limits_shared(
+    folder: Option<&Path>,
+    server: Option<&Server>,
+    tools: &[(String, String)],
+) -> Result<Limits, String> {
+    let sites = shared_sites(folder)?;
+    let key = shared_key(folder);
+    let id = format!("{SHARED}{key}");
+    let guest = nex_fence::Guest {
+        // (without a folder, nothing of an earlier one is to be there)
+        id: if folder.is_some() {
+            id.clone()
+        } else {
+            let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH);
+            let now = now.map_or(0, |t| t.as_nanos());
+            format!("{id}{}-{now}", std::process::id())
+        },
+        tty: None,
+    };
+    let name = match folder.and_then(Path::file_name) {
+        Some(n) => format!("Shared terminal of {}", n.to_string_lossy()),
+        None => "Shared terminal".into(),
+    };
+    let mut limits = Limits {
+        projects: folder.map(Path::to_path_buf).into_iter().collect(),
+        guest: Some(guest),
+        ..Default::default()
+    };
+    let list = (!sites.any).then_some(sites.list);
+    if let Some(server) = server {
+        if !there::built() {
+            return Err("This build of NotepadEX does not have the program for servers.".into());
+        }
+        let on = |p: &PathBuf| nex_core::there::path_on(server, p).map(PathBuf::from);
+        let there: Option<Vec<PathBuf>> = limits.projects.iter().map(on).collect();
+        limits.projects = there.ok_or("The shared folder is not there.")?;
+        limits.server = Some(OnServer {
+            must: true,
+            not_at_home: false,
+        });
+        there::prepare(server, || {});
+        if let Some(list) = &list {
+            nex_fence::set_code_sites(&id, Some(list.clone()));
+            there::follow(server, &id, Some(list.clone()));
+        }
+    } else {
+        nex_fence::guest_support()?;
+        if list.is_some() {
+            nex_fence::guest_sites_support()?;
+        }
+        // (a project can name any folder as its tools')
+        if folder.is_some_and(crate::trust::is_trusted) {
+            let named = |k: &String| k == "PATH" || nex_fence::is_tool(k);
+            limits.tools = tools.iter().filter(|t| named(&t.0)).cloned().collect();
+        }
+    }
+    limits.sites = list.map(|list| nex_fence::Sites { id, name, list });
+    Ok(limits)
 }
 
 /// Whether the code of the project in `place` runs restricted now.
@@ -969,6 +1116,11 @@ mod tests {
         };
         c.folders.insert("/p".into(), choice);
         c.folders.insert("/q".into(), Choice::default());
+        let sites = SharedSites {
+            any: false,
+            list: vec!["example.org".into()],
+        };
+        c.shared.insert("/p".into(), sites);
         assert_eq!(parse(&to_text(&c)), c);
     }
 
@@ -989,6 +1141,28 @@ mod tests {
         assert_eq!(c.sites(p), None);
         c.folders.insert("/a/b".into(), of(Some(false), &[]));
         assert_eq!(c.sites(p), Some(vec![]));
+    }
+
+    /// What others may reach is not what the project's code may, and the
+    /// other way round.
+    #[test]
+    fn shared_terminals_have_their_own_sites() {
+        let mut c = Choices::default();
+        let choice = Choice {
+            any_site: Some(true),
+            ..Default::default()
+        };
+        c.folders.insert("/a".into(), choice);
+        let id = format!("{SHARED}/a");
+        assert_eq!(c.sites_of("/a"), None);
+        assert_eq!(c.sites_of(&id), Some(vec![]));
+        let any = SharedSites {
+            any: true,
+            list: Vec::new(),
+        };
+        c.shared.insert("/a".into(), any);
+        assert_eq!(c.sites_of(&id), None);
+        assert_eq!(c.sites_of(&format!("{SHARED}/a/b")), Some(vec![]));
     }
 
     #[test]

@@ -375,6 +375,17 @@ impl Explorer {
             self.selected = None;
         }
     }
+
+    /// Every root folder left the workspace: the next one starts without
+    /// the filter and the name being typed of this one.
+    fn forget_all(&mut self, roots: &[PathBuf]) {
+        for root in roots {
+            self.forget_root(root);
+        }
+        self.inline = None;
+        self.filter.clear();
+        self.filter_open = false;
+    }
 }
 
 // ---- the rows of the tree ---------------------------------------------------
@@ -826,6 +837,8 @@ enum Act {
     Paste(PathBuf),
     CopyRelative(PathBuf),
     RemoveRoot(PathBuf),
+    /// Close This Workspace: every folder leaves it, open files stay.
+    CloseWorkspace,
     /// Open in New Window.
     NewWindow(PathBuf),
     /// Expand Workspace to Parent Folder: this root gives way to a folder
@@ -986,6 +999,10 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
             app.panels.folders.retain(|r| *r != root);
             app.panels.explorer.forget_root(&root);
         }
+        Act::CloseWorkspace => {
+            app.panels.folders.clear();
+            app.panels.explorer.forget_all(&roots);
+        }
         Act::NewWindow(dir) => crate::multiwindow::open_folder(app, ctx, &dir),
         Act::Widen(root, to) => {
             app.panels.folders = app.panels.explorer.widen(&roots, &root, &to);
@@ -1137,13 +1154,25 @@ fn parents(root: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Expand Workspace to Parent Folder, for the only root of `roots`, and
-/// its undo.
+/// Expand Workspace to Parent Folder, for the only root of `roots`, Close
+/// This Workspace, and the undo of the first.
 fn widen_menu(ui: &mut Ui, ex: &Explorer, roots: &[PathBuf], acts: &mut Vec<Act>) {
     if let [root] = roots {
         widen_submenu(ui, root, acts);
     }
+    if !roots.is_empty() {
+        close_entry(ui, acts);
+    }
     undo_entry(ui, ex, roots, acts);
+}
+
+/// Close This Workspace: its folders leave the Explorer, the open files
+/// stay open.
+fn close_entry(ui: &mut Ui, acts: &mut Vec<Act>) {
+    if ui.button("Close This Workspace").clicked() {
+        acts.push(Act::CloseWorkspace);
+        ui.close();
+    }
 }
 
 /// Undo Expand Workspace, or Undo Narrow Workspace.
@@ -2137,6 +2166,7 @@ fn row_ui(ui: &mut Ui, row: &Row, ex: &mut Explorer, tree: &TreeCtx, acts: &mut 
         }
         if row.root && !single_root {
             widen_submenu(ui, &row.path, acts);
+            close_entry(ui, acts);
             undo_entry(ui, ex, tree.roots, acts);
             if ui.button("Remove Folder from Workspace").clicked() {
                 acts.push(Act::RemoveRoot(row.path.clone()));

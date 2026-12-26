@@ -11,6 +11,8 @@ license.workspace = true
 vt100 = "0.18"
 nex-core = { path = "../nex-core" }
 nex-fence = { path = "../nex-fence" }
+# Keeps code of other programs out of it on Windows.
+nex-foreign = { path = "../nex-foreign" }
 # What the process that reads pictures and PDFs is asked and answers.
 postcard = { version = "1", default-features = false, features = ["use-std"] }
 # View > Data Tree: JSON, YAML, TOML and XML as an editable tree.
@@ -150,6 +152,8 @@ getrandom = "0.4"
 ureq = { version = "2.12", features = ["native-certs"] }
 # ? > Update NotepadEX: the signature of a release.
 minisign-verify = "0.3.2"
+# And its small downloads: only what changed.
+nex-patch = { path = "../nex-patch" }
 # The HTTP client: HTTP/1.1 and HTTP/2, the cookies servers set, and the
 # connections of WebSockets and gRPC.
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2", "cookies", "gzip", "brotli", "deflate"] }
@@ -211,6 +215,10 @@ image = { version = "0.25", default-features = false, features = ["bmp", "ico", 
 [target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
 libc = "0.2"
 
+# The signals of a crash (src/relaunch/signals.rs).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 # What kind of display the window is on (src/repaint.rs).
 [target.'cfg(target_os = "linux")'.dependencies]
 raw-window-handle = "0.6"
@@ -244,6 +252,8 @@ windows-sys = { version = "0.101", features = [
     "Win32_System_Console",
     "Win32_System_DataExchange",
     "Win32_System_Diagnostics_Debug",
+    "Win32_System_ErrorReporting",
+    "Win32_System_EventLog",
     "Win32_System_Kernel",
     "Win32_System_Memory",
     "Win32_System_LibraryLoader",
@@ -278,6 +288,9 @@ registry = ["nex-ext/net"]
 [dev-dependencies]
 # Files damaged on purpose (src/damaged.rs).
 nex-damaged = { path = "../nex-damaged" }
+# The small updates of a release (src/update/tests.rs).
+nex-patch = { path = "../nex-patch", features = ["make"] }
+lzma-rs = "0.3"
 # What a screen reader makes of the tree (src/a11y_text_tests.rs), in the
 # version egui_kittest has.
 accesskit_consumer = "0.39"

@@ -256,6 +256,8 @@ pub struct App {
     pub editor_font: crate::editor_font::EditorFont,
     /// The theme's font size in pixels, if it gives one.
     pub editor_font_base: Option<f32>,
+    /// The picture behind the text (Preferences > Background Image).
+    pub backdrop: crate::backdrop::Backdrop,
     pub active: usize,
     /// The MCP server (Preferences > MCP Server); the web app has none.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -466,7 +468,11 @@ pub struct App {
     /// Helix mode (Preferences > Keymap): the engine and the tab it is on.
     pub helix: crate::helix::Helix,
     pub helix_tab: Option<u64>,
-    /// The Emacs keymap's Ctrl+X chords and the which-key popup.
+    /// The look of Preferences, and its window in that look.
+    pub prefs_style: crate::prefs_styles::State,
+    /// The setup window.
+    pub setup: crate::setup::State,
+    /// The keymap's two-key commands and the which-key popup.
     pub chords: crate::keymap::Chords,
     pub macros: crate::macros::Macros,
     pub panels: crate::panels::Panels,
@@ -486,6 +492,8 @@ pub struct App {
     /// The button picked in the Save box of several files (Yes, No,
     /// Cancel, Yes to all, No to all), for [`App::pump_close_queue`].
     pub save_or_not_answer: Option<SaveOrNot>,
+    /// The same question in a box of the system (Windows).
+    pub save_box: Option<crate::save_box::SaveBox>,
     /// "Yes to all" / "No to all" was picked for the documents still queued.
     close_all_answer: Option<SaveOrNot>,
     pub exit_after_close: bool,
@@ -587,6 +595,7 @@ pub struct App {
     pub file_prefs: crate::file_prefs::State,
     /// Documents closed without saving that can come back.
     pub closed_unsaved: crate::closed_unsaved::State,
+    pub undo_history: crate::undo_history::State,
     /// File > Automatic Saving.
     #[cfg(not(target_arch = "wasm32"))]
     pub autosave: crate::autosave::State,
@@ -1172,6 +1181,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::setup::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::keymap::palette_entries() {
         out.push(Entry {
             label,
@@ -1486,6 +1501,7 @@ impl App {
                 font_style: Default::default(),
                 markdown_tables: false,
                 sticky_scroll: false,
+                backdrop: None,
                 minimap: true,
                 scroll_marks: true,
                 typewriter: false,
@@ -1516,6 +1532,8 @@ impl App {
             helix: crate::helix::Helix::new(),
             helix_tab: None,
             chords: Default::default(),
+            prefs_style: Default::default(),
+            setup: Default::default(),
             compares: Default::default(),
             folder_compare: Default::default(),
             merge: Default::default(),
@@ -1585,6 +1603,7 @@ impl App {
             status_message: None,
             close_queue: VecDeque::new(),
             save_or_not_answer: None,
+            save_box: None,
             close_all_answer: None,
             exit_after_close: false,
             allow_exit: false,
@@ -1670,11 +1689,13 @@ impl App {
             zoom: 0.0,
             editor_font: Default::default(),
             editor_font_base: None,
+            backdrop: Default::default(),
             convert: Default::default(),
             publish: Default::default(),
             print_ui: Default::default(),
             file_prefs: Default::default(),
             closed_unsaved: Default::default(),
+            undo_history: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             autosave: Default::default(),
             snippets: Default::default(),
@@ -1812,6 +1833,9 @@ impl App {
         // (as in the web app), so that a screenshot shows them
         if std::env::var_os("NOTEPADEX_EMBED_DIALOGS").is_some() {
             ctx.set_embed_viewports(true);
+        }
+        if stored.is_empty() {
+            crate::setup::first_start(&mut app);
         }
         app
     }
@@ -2316,8 +2340,11 @@ impl App {
 
     /// Closes queued documents, asking about unsaved changes one by one.
     /// With several unsaved documents queued, the question is Notepad++'s
-    /// `IDD_DOSAVEORNOTBOX`, which adds "Yes to all" and "No to all".
+    /// `IDD_DOSAVEORNOTBOX`, which adds "Yes to all" and "No to all". On
+    /// Windows both are a box of the system ([`crate::save_box`]).
     fn pump_close_queue(&mut self, ctx: &egui::Context) {
+        // (it goes away unless its question is still the one to ask)
+        let mut save_box = self.save_box.take();
         while let Some(&id) = self.close_queue.front() {
             let Some(i) = self.tabs.iter().position(|t| t.id == id) else {
                 self.close_queue.pop_front();
@@ -2359,6 +2386,9 @@ impl App {
             }
             let answer = match self.close_all_answer {
                 Some(all) => Some(all),
+                None if crate::save_box::OF_SYSTEM => {
+                    crate::save_box::answer(self, ctx, i, save_box.take())
+                }
                 None if self.unsaved_in_close_queue() > 1 => match self.save_or_not_answer.take() {
                     Some(a) => Some(a),
                     None => {
@@ -2473,7 +2503,7 @@ impl App {
     }
 
     /// How many queued documents would ask to be saved.
-    fn unsaved_in_close_queue(&self) -> usize {
+    pub(crate) fn unsaved_in_close_queue(&self) -> usize {
         self.close_queue
             .iter()
             .filter_map(|id| self.tabs.iter().position(|t| t.id == *id))
@@ -2860,6 +2890,7 @@ impl App {
                             ui.separator();
                             crate::profiles::menu(self, ui, clicked);
                             for (id, title) in [
+                                (crate::setup::CMD_SETUP, crate::setup::TITLE),
                                 (crate::toolbar::CMD_CUSTOMIZE, crate::toolbar::TITLE),
                                 (crate::snippets::CMD_WINDOW, crate::snippets::TITLE),
                             ] {
@@ -4561,6 +4592,8 @@ impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         #[cfg(not(target_arch = "wasm32"))]
         crate::safe_start::frame(ctx);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::relaunch::frame(self);
         crate::npp::ui_begin();
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::part("lock", || crate::away::poll(self, ctx));
@@ -4775,7 +4808,7 @@ impl App {
             crate::ink::take_keys(self, &ctx);
             crate::compare::take_keys(self, &ctx, &mut commands);
             // Vim or Helix mode takes the keys it uses before the
-            // shortcuts do, then the Emacs keymap's Ctrl+X chords
+            // shortcuts do, then the keymap's Ctrl+K or Ctrl+X chords
             crate::vim::frame(self, &ctx, &mut commands);
             crate::helix::frame(self, &ctx, &mut commands);
             crate::keymap::chord_frame(self, &ctx, &mut commands);
@@ -4847,6 +4880,8 @@ impl App {
             line_height: fonts.line_height,
             ..font.style
         };
+
+        crate::backdrop::frame(self, &ctx);
 
         self.sync_dialog_font(&ctx, rebuild);
         let panel = egui::Frame::new().fill(self.theme.bg);
@@ -5791,6 +5826,7 @@ impl App {
         part("safe start", || crate::safe_start::show(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("backup", || crate::backup::show(self, &ctx));
+        part("setup", || crate::setup::show(self, &ctx));
         crate::which_key::show(self, &ctx);
         self.palette_ui(&ctx, bar);
         if !self.sync_decorations(&ctx) {

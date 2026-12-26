@@ -28,6 +28,7 @@ pub fn defaults(title: &str, d: &mut DialogState) {
     crate::integrations::defaults(title, d);
     crate::keymap::defaults(title, d);
     crate::font_prefs::defaults(title, d);
+    crate::backdrop::defaults(title, d);
     match title {
         "Searching" => {
             d.set_text("IDC_INSELECTION_THRESHOLD_EDIT", "1024");
@@ -82,6 +83,7 @@ pub fn defaults(title: &str, d: &mut DialogState) {
             );
         }
         "MISC." => {
+            d.set_checked(crate::foreign::SETTING, true);
             d.set_items(
                 "IDC_COMBO_FILEUPDATECHOICE",
                 &[
@@ -190,6 +192,8 @@ pub const COMPUTED: &[&str] = &[
     crate::font_prefs::STATUS,
     crate::font_prefs::EDITOR,
     crate::font_prefs::INSTALLED,
+    crate::backdrop::PERCENT,
+    crate::backdrop::STATUS,
     // kept in agent.json
     crate::agent::CONTROLS[0],
     crate::agent::CONTROLS[1],
@@ -297,6 +301,7 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
         crate::integrations::PAGE => crate::integrations::sync_page(d),
         crate::keymap::PAGE => crate::keymap::sync_page(d),
         crate::font_prefs::PAGE => crate::font_prefs::sync_page(d),
+        crate::backdrop::PAGE => crate::backdrop::sync_page(d),
         "Search Engine" => {
             let custom =
                 d.radio("IDC_SEARCHENGINE_DUCKDUCKGO_RADIO") == "IDC_SEARCHENGINE_CUSTOM_RADIO";
@@ -327,6 +332,8 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             );
             grey(d, "IDC_COMBO_AUTOUPDATE", crate::platform::IS_WEB);
             crate::command_line_tools::sync_page(d);
+            d.visibility
+                .insert(crate::foreign::SETTING.into(), cfg!(windows));
         }
         _ => {}
     }
@@ -383,12 +390,14 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &Dia
         "MISC." => {
             symlink_warning(app, events);
             crate::command_line_tools::page_events(app, events);
+            crate::foreign::page_events(app, events);
         }
         crate::mcp::PAGE => crate::mcp::page_events(app, ctx, events),
         crate::agent::PAGE => crate::agent::page_events(app, ctx, events),
         crate::integrations::PAGE => crate::integrations::page_events(app, ctx, events),
         crate::keymap::PAGE => crate::keymap::page_events(app, ctx, events),
         crate::font_prefs::PAGE => crate::font_prefs::page_events(app, events),
+        crate::backdrop::PAGE => crate::backdrop::page_events(app, ctx, events),
         _ => {}
     }
 }

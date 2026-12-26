@@ -305,11 +305,17 @@ impl Guard {
         self.next_secret();
     }
 
+    /// The root removed this one.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn is_expelled(&self) -> bool {
+        self.is_removed(&self.key())
+    }
+
     /// One was removed: what one had is worth nothing, and an invitation
     /// starts from the beginning. False when nobody proved it.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn expelled(&mut self) -> bool {
-        let out = self.is_removed(&self.key());
+        let out = self.is_expelled();
         if out {
             self.seed = random();
             self.state = State::default();

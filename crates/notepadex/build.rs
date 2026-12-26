@@ -3,7 +3,7 @@
 //!
 //! For Windows it also compiles a resource script into the program: the
 //! NotepadEX icon (what Explorer, the taskbar, Alt+Tab and shortcuts show
-//! for `notepadex.exe`) and the version information of its Properties.
+//! for `notepadex.exe`), its manifest and the version information of its Properties.
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -237,21 +237,43 @@ fn webp_size(b: &[u8]) -> Option<(u32, u32)> {
     }
 }
 
-/// The icon and version information of `notepadex.exe`. Icon 1 is the
-/// first icon of the program, the one Windows shows for it.
+/// The icon, manifest and version information of `notepadex.exe`. Icon 1 is
+/// the first icon of the program, the one Windows shows for it. The manifest
+/// asks for version 6 of the common controls, as Notepad++'s does: boxes of
+/// the system look as in other programs, and there are task dialogs.
 fn windows_resources(manifest: &Path) {
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;
     }
-    let icon = manifest.join("../../docs/brand/logo/notepadex.ico");
-    println!("cargo:rerun-if-changed={}", icon.display());
-    let icon = icon.canonicalize().unwrap_or(icon);
-    // A string of the resource script: backslashes are escapes there.
-    let icon = icon
-        .display()
-        .to_string()
-        .trim_start_matches(r"\\?\")
-        .replace('\\', "\\\\");
+    let brand = manifest.join("../../docs/brand");
+    let icon = |id: &str, file: &str| {
+        let icon = brand.join(file);
+        println!("cargo:rerun-if-changed={}", icon.display());
+        let icon = icon
+            .canonicalize()
+            .unwrap_or_else(|e| panic!("{}: {e}", icon.display()));
+        // A string of the resource script: backslashes are escapes there.
+        let icon = icon
+            .display()
+            .to_string()
+            .trim_start_matches(r"\\?\")
+            .replace('\\', "\\\\");
+        format!("{id} ICON \"{icon}\"\n")
+    };
+    let mut icons = icon("1", "logo/notepadex.ico");
+    // The icons of files (src/file_type_icons.rs): the general one, and those
+    // of the types that have their own.
+    icons += &icon("100", "logo/notepadex-file.ico");
+    let types = brand.join("file-icons/types.tsv");
+    println!("cargo:rerun-if-changed={}", types.display());
+    for line in std::fs::read_to_string(&types).unwrap().lines() {
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let mut fields = line.split('\t');
+        let (id, key) = (fields.next().unwrap(), fields.next().unwrap());
+        icons += &icon(id, &format!("file-icons/{key}.ico"));
+    }
     let version = std::env::var("CARGO_PKG_VERSION").unwrap();
     let part = |name: &str| {
         std::env::var(name)
@@ -267,7 +289,16 @@ fn windows_resources(manifest: &Path) {
     );
     let script = format!(
         r#"#pragma code_page(65001)
-1 ICON "{icon}"
+{icons}
+1 24
+BEGIN
+  "<?xml version=""1.0"" encoding=""UTF-8"" standalone=""yes""?>"
+  "<assembly xmlns=""urn:schemas-microsoft-com:asm.v1"" manifestVersion=""1.0"">"
+  "<dependency><dependentAssembly><assemblyIdentity type=""win32"" "
+  "name=""Microsoft.Windows.Common-Controls"" version=""6.0.0.0"" "
+  "processorArchitecture=""*"" publicKeyToken=""6595b64144ccf1df"" language=""*""/>"
+  "</dependentAssembly></dependency></assembly>"
+END
 
 1 VERSIONINFO
 FILEVERSION {numeric}

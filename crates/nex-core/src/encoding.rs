@@ -442,6 +442,14 @@ fn utf16_without_bom(bytes: &[u8]) -> Option<bool> {
     }
 }
 
+/// Whether a file that begins with `head` is taken for UTF-16.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) fn is_utf16(head: &[u8]) -> bool {
+    head.starts_with(&[0xFF, 0xFE])
+        || head.starts_with(&[0xFE, 0xFF])
+        || (detects_encoding() && utf16_without_bom(head).is_some())
+}
+
 /// Detects the encoding of raw file content and decodes it.
 pub fn decode(bytes: &[u8]) -> (String, Encoding) {
     decode_detecting(
@@ -742,6 +750,16 @@ mod tests {
         assert_eq!(decode_code_page(&[0xA1, 0xBD, 0xBF, 0xF0], 28600), "Ą―ŋð");
         assert_eq!(encode_code_page("Ą―ŋð", 28600), [0xA1, 0xBD, 0xBF, 0xF0]);
         assert_eq!(Encoding::CodePage(28600).display_name(), "ISO 8859-10");
+    }
+
+    #[test]
+    fn every_byte_survives_in_oem() {
+        let bytes: Vec<u8> = (0..=255).collect();
+        for (cp, _) in crate::oem::OEM {
+            let text = decode_code_page(&bytes, *cp);
+            assert_eq!(encode_code_page(&text, *cp), bytes, "{cp}");
+            assert!(!text.contains('\u{fffd}'), "{cp}");
+        }
     }
 
     #[test]

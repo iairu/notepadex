@@ -37,10 +37,31 @@ not affected, and NotepadEX says which text it couldn't read. If the session's o
   looks at the file right before it writes it, and offers to compare or merge the two texts.
   The web app does this for files it writes in place (Chrome, Edge and other Chromium browsers) and
   for notes in the browser's storage. Other browsers download a new file instead.
-- Unsaved changes to password-protected documents are never put in the session. Save those yourself.
+- Unsaved changes to password-protected documents are [encrypted with their own password](#password-protected-documents).
 - Files too large to load have [their own way](#huge-files).
+- The undo steps come back too, see [Undo after a restart](#undo-after-a-restart).
 - With the session snapshot turned off in Preferences > Backup, unsaved text isn't kept between
   runs, except in documents [closed without saving](#documents-closed-without-saving).
+
+### Undo after a restart
+
+Undo and Redo go on where they were, in unsaved documents and in saved files. The undo steps are stored with
+the session, in `sessions/<session id>/<id>.undo` of the settings folder.
+
+- They hold text you deleted, so they are only stored encrypted, with the key [described below](#encryption).
+  Without a credential store, or in a settings folder chosen with `-settingsDir`, they are stored only if you
+  set a [master password](#master-password).
+- If another program changed a file while NotepadEX was closed, the file opens without them.
+- The newest 32 MB of steps of each document are stored. **Preferences > Performance** sets how much is kept
+  while NotepadEX runs.
+- They are deleted with the document's tab: closing a file forgets its undo steps, as before.
+- For a password-protected document they are encrypted with its password, and come back together with its
+  unsaved changes. Once it is saved, it has none after a restart.
+- Documents that others edited with you and the web app have none after a restart.
+- **Preferences > Backup > Keep the undo history of open documents after a restart** turns this off and
+  deletes what was stored. So does turning the session snapshot off.
+
+`crates/notepadex/src/undo_history.rs` and `crates/nex-core/src/document/history/stored.rs` have the details.
 
 ### Huge files
 
@@ -60,6 +81,23 @@ only the changes, so it stays small however large the file is. It is deleted whe
 - Nothing is recorded with the session snapshot turned off, or with `-nosession`.
 
 `crates/notepadex/src/huge_view/kept.rs` and `crates/nex-core/src/huge/edits.rs` have the details.
+
+### Password-protected documents
+
+The session keeps their unsaved text as an age file made with the password of the document, so its plain text
+never reaches the disk. That is also so without a credential store and with `-settingsDir`. Where NotepadEX
+[encrypts the session](#encryption), it is encrypted a second time.
+
+- The next start asks for the password. **Later** leaves the changes stored: the next start asks again, and so does
+  **File > Password Protection > Unlock Unsaved Changes**, or opening the file. **Delete Changes** gives them up.
+- If you changed the password and did not save yet, the changes open with the new one. The file still has the old one.
+- Without the password, the changes can't be read by anyone. Delete them and the file as it was saved last opens.
+- Closing NotepadEX doesn't ask about them, as with other documents.
+- The first time a document's changes are stored takes about a second, in the background.
+- If the session itself is damaged, they come back as "recovered 1" and so on, and also ask for their password.
+- The web app keeps them the same way, and asks for the password when the page is loaded again.
+
+`crates/notepadex/src/encryption.rs` has the details.
 
 ### Tabs of the web app
 
@@ -245,6 +283,31 @@ A plugin in a process of its own can also be [limited](AGENT.md#notepad-plugins)
 plugins' folders. NotepadEX does not move a limited plugin inside by itself, because nothing limits it there.
 It says so, and **Run Inside** is up to you. A plugin inside is never limited.
 
+## When NotepadEX crashes
+
+A fault in a graphics driver, in a plugin that runs inside NotepadEX or in NotepadEX itself ends the program at
+once. NotepadEX then starts again by itself, with the same session, and the Crash Reports window names the likely
+cause: the graphics driver and its maker, the plugin, NotepadEX, memory that ran out, a drive that is gone, or
+another file.
+
+- **It restarts once.** If the restarted NotepadEX crashes too within 30 minutes, it stays closed. A message
+  names the likely cause and asks whether to open it again. After an OpenGL driver crashed twice on Windows, it
+  opens with DirectX when you answer **Yes**. The same limit counts for a window that keeps failing.
+- **A crash in the first 20 seconds** leads to the question [below](#when-notepadex-doesnt-start), which also
+  offers a safe start.
+- **Quitting, the Task Manager, `kill`, signing out and shutting down** are no crashes. Neither is a fault after
+  you closed the window: that leaves a report and nothing else.
+- Each window is watched and restarted for itself.
+- Windows without a session (`-nosession`, `--wait`, `-safeStart`) are not restarted.
+- With a master password, the restarted NotepadEX asks for it.
+- Some drivers end the program without a fault, with an exit code like that of the Task Manager. That can't be
+  told apart, so NotepadEX doesn't restart then.
+- On macOS the cause is often "not known".
+- On Linux the message needs `zenity` or a desktop portal. Without them NotepadEX just stays closed.
+
+For this, a second `notepadex` process waits for each window's process to end, and ends with it. It has no window
+and does nothing else. `crates/notepadex/src/relaunch/mod.rs` has the details.
+
 ## When NotepadEX doesn't start
 
 A start counts as failed when NotepadEX crashes, or hangs until you end it, within the first 20 seconds.
@@ -307,6 +370,10 @@ computer sleeps. At most three such reports are written in a run, one for each t
 The web app has none.
 
 ## For developers
+
+`NOTEPADEX_FAULT=access@25` crashes NotepadEX 25 seconds after the launch by reading a bad address, `abort@25` by
+giving up as the C library does. `access*@25` crashes the restarted NotepadEX too. `installer/test/real_app.py`
+uses these.
 
 `NOTEPADEX_PANIC=terminal,command` makes those parts fail each time they run. `editor*` matches
 every part whose name begins with `editor`, and `window@30` fails 30 seconds after the launch.

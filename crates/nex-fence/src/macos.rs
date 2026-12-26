@@ -1,7 +1,7 @@
 //! macOS' own sandbox: a profile given to `sandbox-exec`, of which the last
 //! line that fits counts.
 
-use crate::{Access, Rules};
+use crate::{Access, Held, Rules};
 use std::fmt::Write;
 use std::path::Path;
 use std::process::Command;
@@ -15,9 +15,19 @@ pub fn support() -> Result<(), String> {
     Ok(())
 }
 
-pub fn command(program: &Path, rules: &Rules, only: Option<u16>, hostile: bool) -> Command {
+pub fn command(program: &Path, rules: &Rules, only: Option<u16>, held: Held) -> Command {
     let mut profile = profile(rules, only);
-    if hostile {
+    if held == Held::Guest {
+        profile.push_str(SERVICES);
+        profile.push_str(FOR_GUESTS);
+        if only.is_none() {
+            // (the names of sites are looked up there)
+            profile.push_str(
+                "(allow network-outbound (literal \"/private/var/run/mDNSResponder\"))\n",
+            );
+        }
+    }
+    if held == Held::Code {
         if only.is_some() {
             // its programs, its debugger and its tests talk to each other
             profile.push_str("(allow network-outbound (remote ip \"localhost:*\"))\n");
@@ -40,6 +50,14 @@ const SERVICES: &str = r##"(deny job-creation)
     (regex #"/\.orbstack/")
     (regex #"^/private/tmp/com\.apple\.launchd\.")
     (regex #"^/private/tmp/tmux-"))
+"##;
+
+/// Sockets that are files, the clipboard and the keychain.
+const FOR_GUESTS: &str = r##"(deny network-outbound (remote unix-socket (subpath "/")))
+(deny mach-lookup
+    (global-name-regex #"^com\.apple\.pasteboard\.")
+    (global-name "com.apple.SecurityServer")
+    (global-name "com.apple.securityd.xpc"))
 "##;
 
 /// `only`: the port on this computer that is all it may connect to.

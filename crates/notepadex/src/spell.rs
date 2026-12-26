@@ -784,8 +784,15 @@ fn mode(
     if language.name.starts_with("udl:") {
         return Mode::All;
     }
+    let ranges = |syntax: &mut crate::syntax::Syntax, wanted: fn(&str) -> bool| {
+        if syntax.patient {
+            syntax.capture_ranges(tab_id, language, doc, first, last, wanted)
+        } else {
+            syntax.capture_ranges_soon(tab_id, language, doc, first..last, wanted)
+        }
+    };
     if is_prose(language) {
-        return match syntax.capture_ranges(tab_id, language, doc, first, last, not_prose) {
+        return match ranges(syntax, not_prose) {
             Some(r) => Mode::Except(r),
             // it may be code
             None if syntax.loading() => Mode::Nothing,
@@ -795,7 +802,7 @@ fn mode(
     if !code_comments_only {
         return Mode::All;
     }
-    match syntax.capture_ranges(tab_id, language, doc, first, last, comment_or_string) {
+    match ranges(syntax, comment_or_string) {
         Some(r) => Mode::Only(r),
         None => Mode::Nothing,
     }
@@ -1444,6 +1451,54 @@ mod tests {
         assert!(not_prose("text.literal"));
         assert!(not_prose("tag|#1"));
         assert!(!not_prose("text.emphasis"));
+    }
+
+    /// In a long note the code is found in the background: typing does not
+    /// wait, and what is found in the end is the same.
+    #[test]
+    fn a_long_note_is_not_waited_for() {
+        let mut syntax = crate::syntax::Syntax::new();
+        let lang = nex_core::lang::by_name("markdown").unwrap();
+        let part = "Some *text* with `code`, a [link](https://example.com) and more.\n\n";
+        let mut doc = Document::from_bytes(part.repeat(1_000).as_bytes());
+        syntax.wait(lang, &doc);
+        let lines = 980..1_060;
+        let soon = |s: &mut crate::syntax::Syntax, doc: &Document| {
+            s.capture_ranges_soon(1, lang, doc, lines.clone(), not_prose)
+        };
+        soon(&mut syntax, &doc);
+        for typed in ["x", "`", "y", "`", "\n", "**b**"] {
+            let at = doc.line_start(1_000) + 4;
+            doc.set_caret(at, false);
+            doc.insert(typed);
+            assert!(soon(&mut syntax, &doc).is_some());
+        }
+        let mut fresh = crate::syntax::Syntax::new();
+        fresh.wait(lang, &doc);
+        fresh.patient = true;
+        let expected = {
+            // (the first look is at a part of the note)
+            fresh.capture_ranges(2, lang, &doc, lines.start, lines.end, not_prose);
+            while fresh.poll() {
+                std::thread::yield_now();
+            }
+            fresh.capture_ranges(2, lang, &doc, lines.start, lines.end, not_prose)
+        };
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        // asked again only when there is more to tell, as `prepare` does
+        let mut seen = None;
+        loop {
+            let trees = Some(syntax.trees(1));
+            if trees != seen {
+                seen = trees;
+                if soon(&mut syntax, &doc) == expected {
+                    break;
+                }
+            }
+            assert!(std::time::Instant::now() < until, "other ranges");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(expected.unwrap().iter().any(|l| !l.is_empty()));
     }
 
     #[test]

@@ -9,6 +9,7 @@ license.workspace = true
 libc = "0.2"
 
 [target.'cfg(windows)'.dependencies]
+nex-foreign = { path = "../nex-foreign" }
 windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Security",

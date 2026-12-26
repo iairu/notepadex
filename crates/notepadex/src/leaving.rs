@@ -137,7 +137,7 @@ fn asks(app: &App) -> bool {
     !app.session.persist
         || !crate::file_prefs::snapshot_mode(app)
         || crate::platform::other_windows_running(app)
-        || dirty.any(|t| t.doc.is_encrypted() || t.doc.is_outside())
+        || dirty.any(|t| t.doc.is_outside())
 }
 
 /// The window was asked to close: takes it off the screen, unless there is
@@ -150,6 +150,7 @@ pub fn begin(app: &mut App) {
 
 fn leave(app: &mut App) {
     crate::freeze::closing();
+    crate::relaunch::closing(true);
     let dir = dir();
     app.leaving = State {
         since: Some(Instant::now()),
@@ -185,6 +186,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, closes: bool) {
     let asks = app.exit_after_close || !app.close_queue.is_empty();
     if asks || app.leaving.idle >= IDLE {
         app.leaving = State::default();
+        crate::relaunch::closing(false);
         crate::os_window::into_sight();
         crate::freeze::in_sight();
         app.windows = crate::multiwindow::Windows::start(ctx);

@@ -10,8 +10,10 @@ Without --old it installs the new version itself, and tries the rest.
 The packages are .msi on Windows, .zip on macOS and .tar.gz on Linux (which
 needs a display: xvfb-run). It drives the released program as it is, through
 its own MCP server (docs/MCP.md). It does not press keys or the mouse; the
-interface tests do that. What it leaves in --out: a picture of the program,
-and after a failure one of the screen, the settings folder and the logs.
+interface tests do that. Only the boxes of Windows get keys here: those tests
+do not see them. What it leaves in --out: pictures of the program and of
+those boxes, and after a failure one of the screen, the settings folder and
+the logs.
 
 It installs and removes NotepadEX, so it does not start on a computer that has
 it. On Windows it needs an elevated shell.
@@ -20,6 +22,7 @@ it. On Windows it needs an elevated shell.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import faulthandler
 import hashlib
 import http.client
@@ -28,6 +31,7 @@ import os
 import re
 import secrets
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -48,6 +52,9 @@ SAVED = "The first line\nžluťoučký kůň, 日本語, 🦀\n"
 UNSAVED = "Not saved in the old version: ěščřž\n"
 SECOND = "opened by a second start\n"
 KILLED = "Not saved when it was killed: Ω\n"
+CRASHED = "Not saved when it crashed: ž\n"
+# A crash later than this after a start is not one of the start.
+CRASH_AFTER = 24
 
 
 class Failed(Exception):
@@ -148,6 +155,17 @@ class Windows:
         end = time.monotonic() + 90
         while not self.menu() and time.monotonic() < end:
             time.sleep(0.5)
+
+    def plant(self) -> None:
+        """Files with the names of libraries that NotepadEX needs from its
+        start. It would not start if Windows took them from its folder."""
+        self.planted = [self.folder / n for n in ("VCRUNTIME140.dll", "dwmapi.dll", "dxgi.dll")]
+        for file in self.planted:
+            file.write_bytes(b"not a library")
+
+    def unplant(self) -> None:
+        for file in self.planted:
+            file.unlink()
 
     def remove(self, package: Path) -> None:
         self.msiexec("/x", package, "real-app-remove.log")
@@ -258,25 +276,26 @@ class App:
 """
         )
 
-    def launch(self, *files: Path) -> subprocess.Popen:
-        """Starts the program, on macOS as Finder does."""
+    def launch(self, *files: Path, **more: str) -> subprocess.Popen:
+        """Starts the program, on macOS as Finder does. `more`: variables."""
         args = [str(f) for f in files]
+        variables = self.system.env | more
         with (self.out / "output.txt").open("ab") as output:
             if MAC:
                 command = ["open", "-n", "-a", str(self.system.folder)]
                 command += ["--stderr", str(self.out / "output.txt")]
-                for name, value in self.system.env.items():
+                for name, value in variables.items():
                     command += ["--env", f"{name}={value}"]
                 command += ["--args", *args]
             else:
                 command = [str(self.system.exe), *args]
-            env = os.environ | self.system.env
+            env = os.environ | variables
             return subprocess.Popen(command, env=env, stdout=output, stderr=output)
 
-    def start(self, *files: Path) -> str:
+    def start(self, *files: Path, **more: str) -> str:
         """Its version, once its window answers."""
         began = time.monotonic()
-        self.process = self.launch(*files)
+        self.process = self.launch(*files, **more)
 
         def answers():
             try:
@@ -336,8 +355,14 @@ class App:
         """The text of each document by its name, and whether it is unsaved."""
         found = {}
         for d in self.documents():
-            text = self.tool("read_document", document=d["id"]).replace("\r\n", "\n")
-            found[d["name"]] = (text, d["modified"])
+            try:
+                text = self.tool("read_document", document=d["id"])
+            except Failed:
+                # it can close after the list was made
+                if any(now["id"] == d["id"] for now in self.documents()):
+                    raise
+                continue
+            found[d["name"]] = (text.replace("\r\n", "\n"), d["modified"])
         return found
 
     def running(self) -> bool:
@@ -347,6 +372,13 @@ class App:
             os.kill(self.pid, 0)
             return True
         except ProcessLookupError:
+            return False
+
+    def answers(self) -> bool:
+        try:
+            self.documents()
+            return True
+        except (*NO_ANSWER, Failed):
             return False
 
     def quit(self) -> None:
@@ -463,6 +495,10 @@ def try_it(app: App, args: argparse.Namespace, tmp: Path) -> None:
     check(letter.read_bytes().decode() == changed, "Save writes the file")
     check(not app.texts()["letter.txt"][1], "it counts as saved")
 
+    if WINDOWS:
+        print("== closing without saving ==")
+        ask_to_save(app, second)
+
     print("== killing it ==")
     started_well(app)
     wait_for("the files of the old version are gone", 90, lambda: not system.leftovers())
@@ -472,12 +508,216 @@ def try_it(app: App, args: argparse.Namespace, tmp: Path) -> None:
     time.sleep(3)  # unsaved text is stored a second after the last change
     app.kill()
     check(letter.read_bytes().decode() == changed, "the saved file is whole")
+    if WINDOWS:
+        system.plant()
     app.start()
     now = app.texts()
     check(now == before, f"every document is back ({', '.join(before)})")
     app.quit()
+    if WINDOWS:
+        system.unplant()
+        print("ok: libraries planted beside it were not loaded")
     reports = [p.name for p in (system.settings / "crashes").glob("*")]
     check(not reports, f"there are no crash reports {reports}")
+    crash(app, before)
+
+
+def processes(app: App) -> set[int]:
+    """The processes of the installed program."""
+    if WINDOWS:
+        script = f"(Get-Process notepadex -ErrorAction SilentlyContinue | ? Path -eq '{app.system.exe}').Id"
+        command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script]
+    else:
+        command = ["pgrep", "-f", f"^{re.escape(str(app.system.exe))}"]
+    done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    return {int(n) for n in done.stdout.split()}
+
+
+def crash(app: App, before: dict) -> None:
+    """A fault that ends the process: it is started again, once."""
+    print("== crashing it ==")
+    folder = app.system.settings / "crashes"
+    wait_for("no NotepadEX is left", 30, lambda: not processes(app))
+    app.start(NOTEPADEX_FAULT=f"access*@{CRASH_AFTER}")
+    app.tool("new_document", text=CRASHED)
+    before = app.texts()
+    first = processes(app)
+    check(len(first) >= 2, "another process waits for a crash")
+    wait_for("it crashes", 60, lambda: not app.running())
+    wait_for("it is started again by itself", 60, app.answers)
+    now = app.texts()
+    check(now == before, "with every document")
+    reports = lambda: sorted(folder.glob("*.txt"))
+    check(len(reports()) == 1, "there is a report")
+    text = reports()[0].read_text(encoding="utf-8")
+    print(text)
+    check("Likely cause: an error in NotepadEX itself." in text, "it names the cause")
+    wait_for("it crashes again", 60, lambda: len(reports()) == 2)
+    time.sleep(10)
+    check(not app.answers(), "it is not started a second time")
+    left = processes(app)
+    check(not left & first, "the processes of the first one are gone")
+    # the message that asks
+    for pid in left:
+        with contextlib.suppress(OSError):
+            os.kill(pid, 9 if not WINDOWS else signal.SIGTERM)
+    wait_for("the message is gone", 30, lambda: not processes(app))
+
+    print("== giving up as the C library does ==")
+    app.start(NOTEPADEX_FAULT=f"abort@{CRASH_AFTER}")
+    wait_for("it ends", 60, lambda: not app.running())
+    wait_for("it is started again by itself", 60, app.answers)
+    check(app.texts() == before, "with every document")
+    newest = reports()[-1].read_text(encoding="utf-8")
+    print(newest)
+    check(len(reports()) == 3 and "Likely cause: " in newest, "there is a report")
+    try:
+        app.tool("run_command", command="IDM_FILE_EXIT")
+    except NO_ANSWER:
+        pass
+    wait_for("it quits, and nothing starts it again", 60, lambda: not processes(app))
+    check(len(reports()) == 3, "quitting is no crash")
+
+
+class Box:
+    """A box of Windows that the program shows. Keys are sent to the control
+    with the focus: the box may not be in front of the other programs."""
+
+    ENTER, ESCAPE, TAB, RIGHT = 0x0D, 0x1B, 0x09, 0x27
+
+    def __init__(self, app: App, title: str):
+        import ctypes
+        from ctypes import wintypes
+
+        self.user32 = ctypes.WinDLL("user32")
+        self.wintypes = wintypes
+        self.each = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        self.user32.GetWindow.restype = wintypes.HWND
+        self.user32.GetWindow.argtypes = [wintypes.HWND, wintypes.UINT]
+        self.pid = app.process.pid
+        self.window = wait_for(f'the box "{title}"', 30, lambda: self.find(title))
+        self.owner = self.user32.GetWindow(self.window, 4)  # GW_OWNER
+        # the buttons come a moment after the window
+        wait_for("a button has the focus", 10, self.focus)
+
+    def text(self, window) -> str:
+        import ctypes
+
+        text = ctypes.create_unicode_buffer(500)
+        self.user32.GetWindowTextW(self.wintypes.HWND(window), text, 500)
+        return text.value
+
+    def kind(self, window) -> str:
+        import ctypes
+
+        name = ctypes.create_unicode_buffer(100)
+        self.user32.GetClassNameW(self.wintypes.HWND(window), name, 100)
+        return name.value
+
+    def find(self, title: str):
+        import ctypes
+
+        found = []
+
+        def look(window, _):
+            pid = self.wintypes.DWORD()
+            self.user32.GetWindowThreadProcessId(self.wintypes.HWND(window), ctypes.byref(pid))
+            visible = self.user32.IsWindowVisible(self.wintypes.HWND(window))
+            if pid.value == self.pid and visible and self.kind(window) == "#32770":
+                if self.text(window) == title:
+                    found.append(window)
+            return True
+
+        self.user32.EnumWindows(self.each(look), 0)
+        return found[0] if found else None
+
+    def buttons(self) -> list[str]:
+        found = []
+
+        def look(window, _):
+            if self.kind(window) == "Button" and self.text(window):
+                if self.user32.IsWindowVisible(self.wintypes.HWND(window)):
+                    found.append(self.text(window))
+            return True
+
+        self.user32.EnumChildWindows(self.wintypes.HWND(self.window), self.each(look), 0)
+        return found
+
+    def focused(self):
+        import ctypes
+
+        w = self.wintypes
+
+        class Info(ctypes.Structure):
+            _fields_ = [("size", w.DWORD), ("flags", w.DWORD)]
+            _fields_ += [(n, w.HWND) for n in ("active", "focus", "capture", "menu", "move", "caret")]
+            _fields_ += [("rect", w.RECT)]
+
+        info = Info(size=ctypes.sizeof(Info))
+        thread = self.user32.GetWindowThreadProcessId(w.HWND(self.window), None)
+        self.user32.GetGUIThreadInfo(thread, ctypes.byref(info))
+        return info.focus
+
+    def focus(self) -> str:
+        """The text of the button with the focus."""
+        window = self.focused()
+        return self.text(window) if window and self.kind(window) == "Button" else ""
+
+    def key(self, key: int) -> None:
+        window = self.wintypes.HWND(self.focused() or self.window)
+        self.user32.PostMessageW(window, 0x0100, key, 1)  # WM_KEYDOWN
+        self.user32.PostMessageW(window, 0x0101, key, 0xC0000001 - (1 << 32))  # WM_KEYUP
+
+    def moves_to(self, key: int, button: str) -> None:
+        self.key(key)
+        wait_for(f"the focus is on {button} (it is on {self.focus()})", 10, lambda: self.focus() == button)
+
+    def gone(self) -> bool:
+        return not self.user32.IsWindow(self.wintypes.HWND(self.window))
+
+    def owner_takes_input(self) -> bool:
+        return bool(self.user32.IsWindowEnabled(self.wintypes.HWND(self.owner)))
+
+
+def ask_to_save(app: App, last: Path) -> None:
+    """The question whether to save is a box of Windows. `last` is the last tab."""
+    app.tool("new_document", text="one\n")
+    first = next(d for d in app.documents() if d["active"])
+
+    app.tool("close_document", document=first["id"])
+    box = Box(app, "Save")
+    check(box.buttons() == ["&Yes", "&No", "&Cancel"], f"a box asks whether to save: {box.buttons()}")
+    check(box.focus() == "&Yes", f"Yes has the focus ({box.focus()})")
+    check(box.owner and not box.owner_takes_input(), "the window waits for the box")
+    photo(app.out / "save-box.png")
+    box.moves_to(Box.TAB, "&No")
+    box.moves_to(Box.RIGHT, "&Cancel")
+    box.key(Box.ESCAPE)
+    wait_for("Escape closes the box", 10, box.gone)
+    wait_for("the window takes input again", 10, box.owner_takes_input)
+    time.sleep(1)
+    check(first["name"] in app.texts(), "and the document stays open")
+
+    app.tool("close_document", document=first["id"])
+    box = Box(app, "Save")
+    box.moves_to(Box.TAB, "&No")
+    box.key(Box.ENTER)
+    wait_for("Tab and Enter close it without saving", 10, lambda: first["name"] not in app.texts())
+
+    before = app.texts()
+    app.tool("new_document", text="one\n")
+    app.tool("new_document", text="two\n")
+    app.tool("activate_document", document=str(last))
+    app.tool("run_command", command="IDM_FILE_CLOSEALL_TORIGHT")
+    box = Box(app, "Save")
+    all_five = ["&Yes", "&No", "&Cancel", "Yes to &all", "N&o to all"]
+    check(box.buttons() == all_five, f"several documents: {box.buttons()}")
+    photo(app.out / "save-box-several.png")
+    for button in all_five[1:]:
+        box.moves_to(Box.TAB, button)
+    box.key(Box.ENTER)
+    wait_for("No to all closes them all", 10, lambda: app.texts() == before)
+    check(box.gone(), "it asks once")
 
 
 def picture(app: App, tmp: Path) -> None:
@@ -493,9 +733,8 @@ def picture(app: App, tmp: Path) -> None:
     check(size > 20_000, f"it draws its window ({size // 1000} KB)")
 
 
-def keep_traces(app: App) -> None:
-    """What helps to find out why it failed."""
-    screen = app.out / "screen.png"
+def photo(screen: Path) -> None:
+    """A picture of the screen."""
     if WINDOWS:
         script = (
             "Add-Type -AssemblyName System.Drawing, System.Windows.Forms;"
@@ -509,8 +748,13 @@ def keep_traces(app: App) -> None:
         command = ["screencapture", "-x", str(screen)]
     else:
         command = ["true"]
+    subprocess.run(command, timeout=60, **APART)
+
+
+def keep_traces(app: App) -> None:
+    """What helps to find out why it failed."""
     try:
-        subprocess.run(command, timeout=60, **APART)
+        photo(app.out / "screen.png")
         if app.process and (MAC or app.running()):
             print("processes were left running; ending them")
             app.kill()
@@ -551,7 +795,7 @@ def main() -> None:
     parser.add_argument("--new", type=Path, required=True, help="the package to try")
     parser.add_argument("--dmg", type=Path, help="macOS: the .dmg to try")
     parser.add_argument("--version", help="of the new package (otherwise Cargo.toml's)")
-    parser.add_argument("--limit", type=float, default=480, help="seconds it may take")
+    parser.add_argument("--limit", type=float, default=660, help="seconds it may take")
     parser.add_argument("--out", type=Path, default=ROOT / "dist" / "real-app")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)

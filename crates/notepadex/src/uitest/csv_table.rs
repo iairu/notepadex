@@ -643,3 +643,111 @@ fn workbooks_without_protection_are_asked_about() {
         },
     );
 }
+
+/// How long the window waits in a table of 50 MB. Told, not checked:
+/// `cargo test --release -- --ignored --nocapture a_table_of_50_mb`.
+#[test]
+#[ignore]
+fn a_table_of_50_mb() {
+    super::isolated("csv_table::a_table_of_50_mb", || {
+        let mut text = String::from("id,name,city,price,n,total,date,note\n");
+        let mut n = 0u64;
+        while text.len() < 50_000_000 {
+            n += 1;
+            let price = n * 7919 % 100_000;
+            let (whole, cents) = (price / 100, price % 100);
+            text.push_str(&format!(
+                "{n},Name {},City {},{whole}.{cents:02},{},{price},2026-12-{:02},\"note, {n}\"\n",
+                n * 31 % 9973,
+                n % 503,
+                n % 17,
+                n % 28 + 1
+            ));
+        }
+        let kb = |what: &str| {
+            let all = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+            let line = all.lines().find(|l| l.starts_with(what)).unwrap_or("");
+            let kb = line.split_whitespace().nth(1).and_then(|n| n.parse().ok());
+            kb.unwrap_or(0u64) / 1024
+        };
+        let file = super::work_dir().join("big.csv");
+        std::fs::write(&file, &text).unwrap();
+        drop(text);
+        let mut ui = Ui::sized(false, &[file], egui::vec2(1500.0, 800.0));
+        println!("{n} rows, {} MB before the table", kb("VmRSS"));
+        let time = |ui: &mut Ui, what: &str, f: &mut dyn FnMut(&mut Ui)| {
+            let start = std::time::Instant::now();
+            f(ui);
+            let ms = start.elapsed().as_secs_f64() * 1e3;
+            let (now, most) = (kb("VmRSS"), kb("VmHWM"));
+            println!("{what:<28}{ms:>9.1} ms {now:>6} MB, {most} MB at most");
+        };
+        let frames = |ui: &mut Ui| ui.settle();
+        time(&mut ui, "open", &mut |ui| {
+            let ctx = ui.h.ctx.clone();
+            ui.app().run_command(&ctx, CMD_TABLE_VIEW);
+            ui.settle();
+        });
+        click(&mut ui, "D3");
+        time(&mut ui, "nothing", &mut |ui| frames(ui));
+        for typed in ["12", "15", "18"] {
+            ui.type_text(typed);
+            time(&mut ui, "change a cell", &mut |ui| ui.key(NONE, Key::Enter));
+        }
+        time(&mut ui, "undo", &mut |ui| ui.key(CTRL, Key::Z));
+        time(&mut ui, "redo", &mut |ui| ui.key(CTRL, Key::Y));
+        time(&mut ui, "insert a row", &mut |ui| {
+            choose(ui, "Insert", "Insert Row Above")
+        });
+        time(&mut ui, "sum of the column", &mut |ui| {
+            choose(ui, "Σ Sum", "Sum")
+        });
+        ui.key(CTRL, Key::Home);
+        click(&mut ui, "D3");
+        ui.type_text("13");
+        time(&mut ui, "change a cell with a sum", &mut |ui| {
+            ui.key(NONE, Key::Enter)
+        });
+        time(&mut ui, "select the column", &mut |ui| {
+            let s = seen(ui, "Column D").rect.center() - egui::vec2(12.0, 0.0);
+            ui.click_at(s);
+        });
+        click(&mut ui, "D3");
+        time(&mut ui, "sort by the column", &mut |ui| {
+            let s = seen(ui, "Sort by column D").rect.center();
+            ui.click_at(s);
+        });
+        ui.key(CTRL, Key::Home);
+        ui.key(NONE, Key::ArrowDown);
+        ui.type_text("14");
+        time(&mut ui, "change a cell, sorted", &mut |ui| {
+            ui.key(NONE, Key::Enter)
+        });
+        drop(ui);
+        let rows = (2..200_000).map(|r| format!("{r},{},=A{r}*B{r},=D{}+C{r}\n", r % 7, r - 1));
+        let file = super::work_dir().join("formulas.csv");
+        std::fs::write(
+            &file,
+            format!("n,price,total,0\n{}", rows.collect::<String>()),
+        )
+        .unwrap();
+        let mut ui = Ui::sized(false, &[file], egui::vec2(1500.0, 800.0));
+        time(&mut ui, "open 400,000 formulas", &mut |ui| {
+            let ctx = ui.h.ctx.clone();
+            ui.app().run_command(&ctx, CMD_TABLE_VIEW);
+            ui.settle();
+        });
+        ui.key(CTRL, Key::Home);
+        ui.key(CTRL, Key::ArrowDown);
+        ui.type_text("5");
+        time(&mut ui, "change one they refer to", &mut |ui| {
+            ui.key(NONE, Key::Enter)
+        });
+        ui.key(CTRL, Key::Home);
+        ui.key(NONE, Key::ArrowDown);
+        ui.type_text("5");
+        time(&mut ui, "change one 200,000 need", &mut |ui| {
+            ui.key(NONE, Key::Enter)
+        });
+    });
+}

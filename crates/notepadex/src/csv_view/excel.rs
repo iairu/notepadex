@@ -4,7 +4,7 @@
 //! in the locked-down process (`crate::apart::office`).
 
 use super::edits::At;
-use super::formula::{self, Shown};
+use super::formula::{self, Formulas, Shown};
 use super::{escape, parse, Parsed};
 use crate::apart::office::{Sheet, Workbook};
 use crate::app::App;
@@ -121,24 +121,20 @@ impl ExcelFile {
 
     /// What the formulas of the table show: results worked out here, and
     /// Excel's for those that can't be. With the cells that have Excel's.
-    pub fn results(&self, values: &[Vec<String>]) -> (HashMap<At, Shown>, HashSet<At>) {
+    pub fn results(&self, parsed: &Parsed) -> (HashMap<At, Shown>, HashSet<At>) {
         let mut theirs = HashSet::new();
         let date1904 = self.book.as_ref().is_some_and(|b| b.about().date1904);
-        let mut results = formula::evaluate(values, false);
+        let mut results = Formulas::new(parsed, false).results;
         for (at, shown) in &mut results {
             let Some(f) = self.base.formulas.get(at) else {
                 continue;
             };
-            if values[at.0][at.1] != self.was(*at) {
+            if parsed.text(at.0, at.1) != self.was(*at) {
                 continue;
             }
             if let Some(r) = &f.result {
                 if shown.error.is_some() || !self.sure.contains(at) {
-                    *shown = Shown {
-                        text: r.text.clone(),
-                        number: r.number,
-                        error: None,
-                    };
+                    *shown = Shown::given(r.text.clone(), r.number);
                     theirs.insert(*at);
                     continue;
                 }
@@ -162,7 +158,7 @@ impl ExcelFile {
     }
 
     fn changes(&self, text: &str) -> Changes {
-        let mut values = parse(text, DELIM).values;
+        let mut values = parse(text, DELIM).values();
         for v in values.iter_mut().flatten() {
             if v.contains('\r') {
                 *v = v.replace("\r\n", "\n");
@@ -246,7 +242,7 @@ pub fn of(doc: &Document) -> Option<&ExcelFile> {
 // ----- opening ----------------------------------------------------------
 
 fn document_of(file: ExcelFile, path: &Path) -> Document {
-    let mut doc = Document::from_bytes(file.text().as_bytes());
+    let mut doc = Document::from_text(&file.text());
     doc.encoding = nex_core::Encoding::Utf8;
     doc.eol = nex_core::Eol::Unix;
     doc.path = Some(path.to_path_buf());
@@ -450,16 +446,16 @@ pub fn show_sheet(app: &mut App, index: usize, sheet: usize) {
 pub fn workbook(
     parsed: &Parsed,
     results: &HashMap<At, Shown>,
-    comma: bool,
     header: bool,
     name: &str,
 ) -> Result<Vec<u8>, String> {
     let mut changes = Changes {
-        comma,
+        comma: parsed.comma(),
         ..Default::default()
     };
-    for (r, row) in parsed.values.iter().enumerate() {
-        for (c, v) in row.iter().enumerate().filter(|(_, v)| !v.is_empty()) {
+    for (r, row) in parsed.records().enumerate() {
+        let cells = (0..row.len()).map(|c| (c, row.text(c)));
+        for (c, v) in cells.filter(|(_, v)| !v.is_empty()) {
             changes.cells.insert((r, c), v.replace("\r\n", "\n"));
         }
     }
@@ -476,21 +472,22 @@ fn new_workbook(app: &App, index: usize, path: &Path) -> Result<Vec<u8>, String>
     let tab = &app.tabs[index];
     let text = tab.doc.text();
     let tv = super::grid::of_document(app, index);
-    let (delim, comma) = match of(&tab.doc) {
-        Some(_) => (DELIM, false),
+    let delim = match of(&tab.doc) {
+        Some(_) => DELIM,
         None => {
             let ext = super::extension(app, index);
             let delim = tv.and_then(|tv| tv.delim());
-            let delim = delim.unwrap_or_else(|| super::sniff(&text, ext.as_deref()));
-            let comma = formula::decimal_comma(&parse(&text, delim).values, delim);
-            (delim, comma)
+            delim.unwrap_or_else(|| super::sniff(&text, ext.as_deref()))
         }
     };
-    let parsed = parse(&text, delim);
-    let results = formula::evaluate(&parsed.values, comma);
+    let mut parsed = parse(&text, delim);
+    if of(&tab.doc).is_none() {
+        parsed.set_comma(formula::decimal_comma(&parsed, delim));
+    }
+    let results = Formulas::new(&parsed, parsed.comma()).results;
     let header = tv.is_none_or(|tv| tv.has_header());
     let name = path.file_stem().unwrap_or_default().to_string_lossy();
-    workbook(&parsed, &results, comma, header, &name)
+    workbook(&parsed, &results, header, &name)
 }
 
 /// Does `write` with the document of tab `index` as a file at `path` has
@@ -625,18 +622,18 @@ pub fn export(
 pub fn export_table(app: &mut App, ctx: &egui::Context, index: usize) {
     let doc = &app.tabs[index].doc;
     if let Some(file) = of(doc) {
-        let values = parse(&doc.text(), DELIM).values;
-        let (results, _) = file.results(&values);
+        let parsed = parse(&doc.text(), DELIM);
+        let (results, _) = file.results(&parsed);
         let mut out = String::new();
-        for (r, row) in values.iter().enumerate() {
-            for (c, v) in row.iter().enumerate() {
+        for (r, row) in parsed.records().enumerate() {
+            for c in 0..row.len() {
                 if c > 0 {
                     out.push(DELIM);
                 }
-                let v = results.get(&(r, c)).map_or(v, |s| &s.text);
+                let v = results.get(&(r, c)).map_or(row.text(c), |s| &s.text);
                 out.push_str(&escape(v, DELIM));
             }
-            if row.len() == 1 && row[0].is_empty() {
+            if row.len() == 1 && row.text(0).is_empty() {
                 out.push_str("\"\"");
             }
             out.push('\n');

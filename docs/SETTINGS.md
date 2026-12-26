@@ -21,6 +21,11 @@ time, it is made from a commented template. A project can have its own
 }
 ```
 
+Preferences can also look and be sorted like the settings of Zed or VS Code, setting by
+setting: choose it in **Settings > Setup...**, which NotepadEX shows on its first start, or
+with `"general": { "preferences_style": "zed" }` (`"vscode"`, `"notepad++"`). The settings
+and where they are kept stay the same.
+
 Comments and trailing commas are allowed. Keys NotepadEX doesn't know are ignored, so a
 file shared with Zed works as is.
 
@@ -73,7 +78,7 @@ The list is a valid `settings.json`, so parts of it can be copied over.
 
 | Section | Where else it is set |
 | --- | --- |
-| `general`, `toolbar`, `tab_bar`, `title_bar`, `editing`, `dark_mode`, `margins`, `new_document`, `default_directory`, `recent_files`, `language_menu`, `indentation`, `highlighting`, `print`, `searching`, `backup`, `auto_completion`, `instances`, `date_time`, `delimiter`, `performance`, `links`, `search_engine`, `mcp_server`, `integrations`, `keymap`, `fonts`, `misc` | The pages of Preferences |
+| `general`, `toolbar`, `tab_bar`, `title_bar`, `editing`, `dark_mode`, `margins`, `new_document`, `default_directory`, `recent_files`, `language_menu`, `indentation`, `highlighting`, `print`, `searching`, `backup`, `auto_completion`, `instances`, `date_time`, `delimiter`, `performance`, `links`, `search_engine`, `mcp_server`, `integrations`, `keymap`, `fonts`, `background_image`, `misc` | The pages of Preferences |
 | `view`, `search_results` | The View menu and the Search results window's menu |
 | `spell_check`, `grammar_check`, `agent`, `ai_completion`, `dictation`, `daily_notes`, `to_do`, `quick_note`, `web_clipper`, `collaboration`, `hex_editor`, `log_viewer`, `automatic_saving`, `lock` | Their windows |
 

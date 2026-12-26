@@ -413,9 +413,14 @@ fn save(app: &App) {
 }
 
 /// Whether a program is being debugged.
-#[cfg(test)]
+#[cfg(not(target_arch = "wasm32"))]
 pub fn is_live(app: &App) -> bool {
     desktop::status(app).2 > 0
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn is_live(_app: &App) -> bool {
+    false
 }
 
 pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {

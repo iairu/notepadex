@@ -749,9 +749,9 @@ fn open_doc(app: &mut App, id: DocId) {
     let text = shared.text();
     let mut doc = if shared.info.eol == "cr" {
         // held with LFs, as in the document it comes from
-        Document::from_bytes(text.replace('\n', "\r").as_bytes())
+        Document::from_text(&text.replace('\n', "\r"))
     } else {
-        Document::from_bytes(text.as_bytes())
+        Document::from_text(&text)
     };
     doc.encoding = nex_core::Encoding::Utf8;
     doc.eol = match shared.info.eol.as_str() {
@@ -1350,6 +1350,15 @@ enum Action {
     /// Whether the others may type in the terminal.
     #[cfg(not(target_arch = "wasm32"))]
     LetType(bool),
+    /// Whether the next terminal is limited to what is shared.
+    #[cfg(not(target_arch = "wasm32"))]
+    Limit(bool),
+    /// The sites the others reach from it, and the text they were typed as.
+    #[cfg(not(target_arch = "wasm32"))]
+    Sites(crate::restricted::SharedSites, String),
+    /// Shows Program Access, where Windows is set up for limits.
+    #[cfg(windows)]
+    Access,
     /// Shows the Shared Terminal panel.
     Terminal,
     Stop(DocId),
@@ -1371,6 +1380,10 @@ fn show(app: &mut App, ctx: &egui::Context) {
     let mut open = true;
     let mut action = None;
     let waits = app.collab.session.as_ref().is_some_and(|s| s.is_waiting());
+    #[cfg(not(target_arch = "wasm32"))]
+    if app.collab.session.as_ref().is_some_and(|s| s.is_host()) {
+        terminal::read_sites(app);
+    }
     if crate::os_window::escaped(ctx, egui::Id::unique("nex_collaborate")) {
         open = false;
     }
@@ -1443,13 +1456,26 @@ fn show(app: &mut App, ctx: &egui::Context) {
             }
         }
         #[cfg(not(target_arch = "wasm32"))]
-        Some(Action::StopFolder) => folder::unshare(app),
+        Some(Action::StopFolder) => {
+            folder::unshare(app);
+            // (it would still show the folder)
+            if terminal::is_limited(app) {
+                terminal::unshare(app);
+                app.notify(ctx, "The folder and the terminal are no longer shared");
+            }
+        }
         #[cfg(not(target_arch = "wasm32"))]
         Some(Action::ShareTerminal) => terminal::share(app, ctx),
         #[cfg(not(target_arch = "wasm32"))]
         Some(Action::StopTerminal) => terminal::unshare(app),
         #[cfg(not(target_arch = "wasm32"))]
         Some(Action::LetType(yes)) => app.collab.mine.typing = yes,
+        #[cfg(not(target_arch = "wasm32"))]
+        Some(Action::Limit(yes)) => app.collab.mine.free = !yes,
+        #[cfg(not(target_arch = "wasm32"))]
+        Some(Action::Sites(sites, text)) => terminal::set_sites(app, ctx, sites, text),
+        #[cfg(windows)]
+        Some(Action::Access) => crate::fence::run(app, ctx),
         Some(Action::Terminal) => {
             app.collab.theirs.open = false;
             terminal::toggle(app);
@@ -1706,7 +1732,15 @@ fn knocks(app: &mut App, ctx: &egui::Context) {
     let types = app.collab.mine.is_shared() && app.collab.mine.typing && others_edit;
     #[cfg(target_arch = "wasm32")]
     let types = false;
+    #[cfg(not(target_arch = "wasm32"))]
+    let limited = terminal::is_limited(app);
+    #[cfg(target_arch = "wasm32")]
+    let limited = false;
     let gets = match (others_edit, types) {
+        (_, true) if limited => {
+            "They will see and edit what you share, and can run commands in the terminal you \
+             share, which is limited."
+        }
         (_, true) => {
             "They will see and edit what you share, and can run any command on this computer in \
              the terminal you share."
@@ -1968,34 +2002,7 @@ fn inside(app: &App, ui: &mut egui::Ui, action: &mut Option<Action>) {
     }
     #[cfg(not(target_arch = "wasm32"))]
     if s.is_host() {
-        ui.separator();
-        ui.label(RichText::new("Terminal").strong());
-        let shared = c.mine.is_shared();
-        ui.horizontal(|ui| {
-            ui.weak(if shared {
-                "The others see the shared terminal."
-            } else {
-                "Starts a new shell that the others see."
-            });
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if shared && ui.button("Stop Sharing Terminal").clicked() {
-                    *action = Some(Action::StopTerminal);
-                }
-                if !shared && ui.button("Share Terminal").clicked() {
-                    *action = Some(Action::ShareTerminal);
-                }
-            });
-        });
-        let mut typing = c.mine.typing && s.others_can_edit();
-        let allow = egui::Checkbox::new(&mut typing, "The others can type in it");
-        if ui.add_enabled(s.others_can_edit(), allow).changed() {
-            *action = Some(Action::LetType(typing));
-        }
-        if typing {
-            let risk = "They run commands on this computer as you, and reach all your files, \
-                        not only the shared ones.";
-            ui.add(egui::Label::new(RichText::new(risk).color(ui.visuals().warn_fg_color)).wrap());
-        }
+        terminal::section(app, s, ui, action);
     }
     if let Some(t) = s.terminal().filter(|_| !s.is_host()) {
         ui.separator();
@@ -2127,6 +2134,13 @@ pub fn test_channels(app: &mut App) {
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub fn test_live(app: &mut App) -> Option<&mut nex_collab::channel::Live> {
     app.collab.channels.live_mut()
+}
+
+/// For the interface tests: whether one can type in the other's terminal.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub fn test_types(app: &mut App) -> bool {
+    let types = app.collab.session.as_ref().is_some_and(|s| s.can_type());
+    types && app.collab.theirs.open
 }
 
 /// For the interface tests: joins with an invitation.

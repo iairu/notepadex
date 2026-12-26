@@ -21,6 +21,7 @@ mod autosave;
 mod autoscroll;
 #[cfg(not(target_arch = "wasm32"))]
 mod away;
+mod backdrop;
 #[cfg(not(target_arch = "wasm32"))]
 mod backup;
 // Measures the program (bench/run.py): the desktop app.
@@ -87,9 +88,12 @@ mod file_icons;
 mod file_ops;
 mod file_prefs;
 mod file_search;
+#[cfg(any(windows, test))]
+mod file_type_icons;
 mod file_watch;
 mod find;
 mod icon_palette;
+mod undo_history;
 // its options by name are for scripts, which the web app has not
 #[cfg(not(target_arch = "wasm32"))]
 mod connections;
@@ -115,6 +119,7 @@ mod font_features;
 mod font_picker;
 mod font_prefs;
 mod font_preview;
+mod foreign;
 mod formatters;
 #[cfg(not(target_arch = "wasm32"))]
 mod found_fonts;
@@ -215,6 +220,7 @@ mod pdf_view;
 mod platform;
 mod plugins_admin;
 mod prefs;
+mod prefs_styles;
 mod prefs_window;
 mod print;
 mod print_pdf;
@@ -227,6 +233,8 @@ mod publish;
 #[cfg(not(target_arch = "wasm32"))]
 mod python_env;
 mod redraw;
+#[cfg(not(target_arch = "wasm32"))]
+mod relaunch;
 mod remote;
 #[cfg(not(target_arch = "wasm32"))]
 mod repaint;
@@ -236,6 +244,7 @@ mod resources;
 mod restricted;
 #[cfg(not(target_arch = "wasm32"))]
 mod safe_start;
+mod save_box;
 mod saving;
 mod script_fonts;
 mod scripts;
@@ -247,6 +256,7 @@ mod search_ops;
 mod semantic;
 mod session;
 mod settings_json;
+mod setup;
 mod sftp;
 #[cfg(windows)]
 mod shell_menu;
@@ -320,6 +330,7 @@ fn small_pieces_are_freed_at_once() {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
+    foreign::begin();
     // the process that reads pictures, PDFs and Office files: shut in before anything else
     if let Some(code) = apart::run_if_asked() {
         std::process::exit(code);
@@ -362,16 +373,21 @@ fn main() -> eframe::Result {
     if let Some(code) = update::helper() {
         std::process::exit(code);
     }
+    // the process that waits for a crash of another NotepadEX
+    if let Some(code) = relaunch::run_if_asked() {
+        std::process::exit(code);
+    }
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     small_pieces_are_freed_at_once();
     startup::begin();
+    relaunch::begin();
     // on Windows this program also starts the limited ones (File > Program
     // Access)
     nex_fence::run_if_asked();
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     // a window opened for a tab dragged out of another one
     let window = multiwindow::Launch::take_from(&mut args.clone());
-    let mut launch = platform::Launch::parse(args);
+    let mut launch = platform::Launch::parse(args.clone());
     // -settingsDir="dir": every settings file of this run lives there
     if let Some(dir) = &launch.cmdline.settings_dir {
         let dir = nex_session::instance::absolute(dir);
@@ -397,6 +413,8 @@ fn main() -> eframe::Result {
     if safe_start::begin(&mut launch) {
         return Ok(());
     }
+    // from here on a crash starts NotepadEX again
+    relaunch::start(&launch, &args);
     // which settings profile: before anything reads a settings file
     profiles::startup(launch.cmdline.profile.as_deref());
     fence::start();
@@ -409,6 +427,7 @@ fn main() -> eframe::Result {
     });
 
     let stored = config::read();
+    foreign::hooks(&stored);
     // a driver's OpenGL may be what ended the last start
     let wanted_graphics = (launch.cmdline.graphics.clone())
         .or_else(|| safe_start::on().then(|| "directx".to_owned()));

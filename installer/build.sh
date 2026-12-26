@@ -145,7 +145,7 @@ unset password
 
 name="NotepadEX-$version-windows-$arch"
 rm -f "dist/$name.msi" "dist/$name.msi.sha256"
-wix build installer/NotepadEX.wxs \
+wix build installer/NotepadEX.wxs installer/FileTypes.wxs \
   -arch "$arch" \
   -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext \
   -culture en-US -loc installer/NotepadEX.en-us.wxl \

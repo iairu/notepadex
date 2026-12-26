@@ -252,6 +252,7 @@ pub fn defaults(page: &str, d: &mut DialogState) {
             d.set_checked("IDC_CHECK_REMEMBERSESSION", true);
             d.set_checked("IDC_BACKUPDIR_RESTORESESSION_CHECK", true);
             d.set_checked("IDC_CHECK_KEEPCLOSED", true);
+            d.set_checked("IDC_CHECK_KEEPUNDO", true);
             // the web app keeps its text in the browser
             for id in ["IDC_MASTERPASSWORD_BUTTON", "IDC_MASTERPASSWORD_STATIC"] {
                 d.visibility.insert(id.into(), !crate::platform::IS_WEB);
@@ -798,6 +799,8 @@ pub fn load(app: &mut App) {
         s.recent.retain(|p| p.exists());
     }
     s.recent.truncate(max);
+    #[cfg(windows)]
+    crate::platform::update_association_icons(s.registered.clone());
 }
 
 pub fn store(app: &App) {
@@ -1088,6 +1091,7 @@ pub fn update_enabled(p: &mut DialogState, title: &str) {
             let snapshot = p.checked("IDC_BACKUPDIR_RESTORESESSION_CHECK");
             p.set_enabled("IDC_BACKUPDIR_RESTORESESSION_CHECK", remember);
             p.set_enabled("IDC_BACKUPDIR_RESTORESESSION_EDIT", snapshot);
+            p.set_enabled("IDC_CHECK_KEEPUNDO", snapshot && !crate::platform::IS_WEB);
             p.set_enabled("IDD_BACKUPDIR_RESTORESESSION_PATH_EDIT", snapshot);
             let backup = p.radio("IDC_RADIO_BKNONE") != "IDC_RADIO_BKNONE";
             let custom = backup && p.checked("IDC_BACKUPDIR_CHECK");

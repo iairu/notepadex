@@ -30,6 +30,9 @@ python3 bench/run.py --exe target/release/notepadex --runs 3 --save before.json
 python3 bench/run.py --exe target/release/notepadex --runs 3 --compare before.json
 ```
 
+To see what a setting costs, run it once without and once with
+`--settings FILE`, a `settings.json` that every case is started with.
+
 To see what a long frame did, set `NOTEPADEX_BENCH_FRAMES=file`: each frame
 of 15 ms or more is written there with its step, its number, when it ended
 (on Linux on the clock of `perf record -k CLOCK_MONOTONIC`, in seconds) and

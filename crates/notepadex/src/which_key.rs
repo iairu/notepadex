@@ -35,9 +35,12 @@ fn current(app: &App) -> Option<(String, Lines)> {
     if crate::helix::enabled(app) {
         return app.helix.hints().map(|(t, l)| (t.to_string(), lines(l)));
     }
-    app.chords
-        .pending
-        .map(|p| (p.to_string(), crate::keymap::chord_hints(p)))
+    app.chords.pending.map(|p| {
+        (
+            p.to_string(),
+            crate::keymap::chord_hints(crate::keymap::chosen(app), p),
+        )
+    })
 }
 
 /// Vim's table for the keys of a command being typed.

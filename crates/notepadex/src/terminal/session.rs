@@ -58,6 +58,8 @@ pub struct Session {
     run: Run,
     /// It cannot open the user's other files (crate::restricted).
     restricted: bool,
+    /// It was made for others to type in, and is limited to what is shared.
+    guest: bool,
 }
 
 /// Where the program runs.
@@ -404,6 +406,7 @@ impl Session {
                 tap,
             })),
             restricted: spec.limits.is_some(),
+            guest: (spec.limits.as_ref()).is_some_and(|l| l.guest.is_some()),
         })
     }
 
@@ -484,7 +487,7 @@ impl Session {
             }
             show.over();
         });
-        let restricted = host.info.restricted;
+        let (restricted, guest) = (host.info.restricted, host.info.guest);
         Session {
             screen,
             size,
@@ -503,6 +506,7 @@ impl Session {
                 tap,
             })),
             restricted,
+            guest,
         }
     }
 
@@ -597,6 +601,7 @@ impl Session {
             name,
             run: Run::Elsewhere(Vec::new()),
             restricted: false,
+            guest: false,
         }
     }
 
@@ -607,6 +612,15 @@ impl Session {
             return !crate::restricted::ran_free(server, limits);
         }
         self.restricted
+    }
+
+    /// Whether it was made for others to type in, with limits.
+    pub fn is_for_others(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some((_, limits)) = self.there() {
+            return limits.guest.is_some();
+        }
+        self.guest
     }
 
     pub fn is_elsewhere(&self) -> bool {
