@@ -43,6 +43,35 @@ fn until_writing(ui: &mut Ui, writing: bool) {
     }
 }
 
+/// Text that looks like the bytes of another encoding, as after Encoding >
+/// Character sets for a document that was UTF-16.
+#[test]
+fn text_with_nuls_comes_back() {
+    super::isolated("session::text_with_nuls_comes_back", || {
+        use crate::resources::cmd::*;
+        let start = || {
+            let args = vec!["-multiInst".into()];
+            Ui::launched(false, args, vec2(1000.0, 700.0), 0.25)
+        };
+        let mut ui = start();
+        ui.type_text("w1053 ");
+        for id in [IDM_FORMAT_CONV2_UTF_16BE, IDM_FORMAT_ISO_8859_14] {
+            let ctx = ui.h.ctx.clone();
+            ui.app().run_command(&ctx, id);
+            ui.settle();
+        }
+        let before = ui.text();
+        assert_eq!(before, "\u{177}\u{ff}\x00w\x001\x000\x005\x003\x00 ");
+        eframe::App::on_exit(ui.app(), None);
+        drop(ui);
+        let mut ui = start();
+        assert_eq!(ui.text(), before);
+        let encoding = nex_core::Encoding::CodePage(28604);
+        assert_eq!(ui.app().doc().encoding, encoding);
+        assert!(ui.app().doc().is_dirty());
+    });
+}
+
 #[test]
 fn written_aside() {
     super::isolated("session::written_aside", || {

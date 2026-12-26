@@ -106,7 +106,7 @@ impl TabPayload {
     /// The document, with its unsaved state and caret. The undo history
     /// stays behind in the window the tab came from.
     pub fn into_document(self) -> (Document, String) {
-        let mut doc = Document::from_bytes(self.text.as_bytes());
+        let mut doc = Document::from_text(&self.text);
         doc.encoding = self.encoding;
         doc.eol = self.eol;
         doc.path = self.path;

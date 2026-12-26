@@ -758,7 +758,7 @@ impl Session {
     /// Shares a text that is in no document here.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn share_text(&mut self, info: DocInfo, text: &str) -> Option<DocId> {
-        let id = self.share(info, &Document::from_bytes(text.as_bytes()))?;
+        let id = self.share(info, &Document::from_text(text))?;
         if let Some(d) = self.docs.get_mut(&id) {
             let _ = d.sync_closed();
         }
