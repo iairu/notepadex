@@ -4,10 +4,12 @@
 use crate::errors::SyntaxError;
 use crate::registry::{HighlightConfig, Registry};
 use std::collections::HashMap;
-use std::ops::Range;
+use std::ops::{ControlFlow, Range};
 use std::sync::Arc;
 use streaming_iterator::StreamingIterator;
-use tree_sitter::{InputEdit, Node, Parser, Point, QueryCursor, Tree};
+use tree_sitter::{
+    InputEdit, Node, Parser, Point, QueryCursor, QueryCursorOptions, QueryCursorState, Tree,
+};
 
 /// Injections nest this deep at most (Markdown > HTML > JavaScript >
 /// regex).
@@ -35,6 +37,20 @@ pub const SHORT: usize = 32 << 10;
 /// background. A paragraph of 20 KB can take 25 ms.
 #[cfg(not(target_arch = "wasm32"))]
 const AT_ONCE: usize = 4 << 10;
+
+/// The window waits this long for highlights at most, when they can be made
+/// in the background instead.
+#[cfg(not(target_arch = "wasm32"))]
+const PATIENCE: std::time::Duration = std::time::Duration::from_millis(40);
+
+/// An error with this many children is not gone through as a whole when a
+/// part of it is highlighted, and neither is what is nested this deep: see
+/// [`pieces`].
+const CROWD: u32 = 2000;
+const DEEP: usize = 500;
+
+/// Levels around a part of something deep that are looked at.
+const AROUND: usize = 100;
 
 /// A text from this length (bytes) on can be parsed for the first time in
 /// the background: see [`DocSyntax::begin`]. A shorter one takes no longer
@@ -139,9 +155,23 @@ pub struct Highlights {
     pub spans: Vec<Span>,
     /// Trees of injections that were made for it.
     injected: Vec<(Place, Option<Injected>)>,
-    /// A language is injected that only [`DocSyntax::highlights`] can load
-    /// or parse: the spans lack it.
-    pub partial: bool,
+    /// The languages injected that were not loaded, or that only
+    /// [`DocSyntax::highlights`] can parse: the spans lack them.
+    missing: std::collections::HashSet<String>,
+}
+
+/// What is to be done about what [`Highlights`] lack: see
+/// [`DocSyntax::load_missing`].
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Missing {
+    /// Nothing, or nothing until a grammar has loaded
+    /// ([`Registry::loaded`]).
+    Nothing,
+    /// They can be made in the background again, with all there is now.
+    Again,
+    /// Only [`DocSyntax::highlights`] makes them.
+    Here,
 }
 
 /// A parse in the background.
@@ -564,7 +594,8 @@ impl DocSyntax {
         range: Range<usize>,
         keep: &dyn Fn(u32) -> bool,
     ) -> Vec<Span> {
-        self.highlights_or_wait(registry, range, keep, true).0
+        self.highlights_or_wait(registry, range, keep, true, &Time::unlimited())
+            .0
     }
 
     /// The [`highlights`](Self::highlights) there are without waiting for
@@ -578,7 +609,22 @@ impl DocSyntax {
         range: Range<usize>,
         keep: &dyn Fn(u32) -> bool,
     ) -> (Vec<Span>, bool) {
-        self.highlights_or_wait(registry, range, keep, false)
+        self.highlights_or_wait(registry, range, keep, false, &Time::unlimited())
+    }
+
+    /// [`highlights_soon`](Self::highlights_soon), for a caller that can
+    /// have them made in the background: `None` when that is needed, as
+    /// they take longer than [`PATIENCE`].
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn highlights_in_time(
+        &mut self,
+        registry: &mut Registry,
+        range: Range<usize>,
+        keep: &dyn Fn(u32) -> bool,
+    ) -> Option<Vec<Span>> {
+        let time = Time::short();
+        let (spans, _) = self.highlights_or_wait(registry, range, keep, false, &time);
+        (!time.is_up()).then_some(spans)
     }
 
     fn highlights_or_wait(
@@ -587,6 +633,7 @@ impl DocSyntax {
         range: Range<usize>,
         keep: &dyn Fn(u32) -> bool,
         wait: bool,
+        time: &Time,
     ) -> (Vec<Span>, bool) {
         self.poll();
         let range = range.start.min(self.text.len())..range.end.min(self.text.len());
@@ -601,7 +648,7 @@ impl DocSyntax {
         // bytes of injections, and those that are left for the background
         let mut parsed_now = 0;
         let mut later: Vec<Later> = Vec::new();
-        let spans = spans_of(&config, &tree, &text, range, keep, &mut |place, text| {
+        let mut inject = |place: &Place, text: &str| {
             if !self.injected.contains_key(place) {
                 // asked for again when its grammar has loaded
                 let Ok(config) = registry.injected(&place.0, wait) else {
@@ -618,7 +665,8 @@ impl DocSyntax {
                 self.injected.insert(place.clone(), parsed);
             }
             self.injected.get(place).cloned().flatten()
-        });
+        };
+        let spans = spans_of(&config, &tree, &text, range, keep, &mut inject, time);
         #[cfg(not(target_arch = "wasm32"))]
         if !later.is_empty() {
             let wake = self.wake.clone();
@@ -704,7 +752,7 @@ impl DocSyntax {
         let wake = self.wake.clone();
         std::thread::spawn(move || {
             let mut made: HashMap<Place, Option<Injected>> = HashMap::new();
-            let mut partial = false;
+            let mut missing = std::collections::HashSet::new();
             let keep = |k: u32| keep.get(k as usize).copied().unwrap_or(true);
             let mut inject = |place: &Place, text: &str| {
                 if let Some(i) = near.get(place).or_else(|| made.get(place)) {
@@ -717,7 +765,7 @@ impl DocSyntax {
                     Some(Some(c)) if !c.wasm => c.clone(),
                     Some(None) => return None,
                     _ => {
-                        partial = true;
+                        missing.insert(place.0.clone());
                         return None;
                     }
                 };
@@ -731,9 +779,15 @@ impl DocSyntax {
                 found
             };
             let spans = match &tree {
-                Some(tree) if !range.is_empty() => {
-                    spans_of(&config, tree, &text, range, &keep, &mut inject)
-                }
+                Some(tree) if !range.is_empty() => spans_of(
+                    &config,
+                    tree,
+                    &text,
+                    range,
+                    &keep,
+                    &mut inject,
+                    &Time::unlimited(),
+                ),
                 _ => Vec::new(),
             };
             // before the text is handed back: an edit then need not copy it
@@ -741,13 +795,32 @@ impl DocSyntax {
             let _ = send.send(Highlights {
                 spans,
                 injected: made.into_iter().collect(),
-                partial,
+                missing,
             });
             if let Some(wake) = wake {
                 wake();
             }
         });
         done
+    }
+
+    /// Loads the languages that `h` lacks.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn load_missing(&mut self, registry: &mut Registry, h: &Highlights) -> Missing {
+        let mut out = Missing::Nothing;
+        for name in &h.missing {
+            // `Err` while its grammar is being loaded
+            let Ok(config) = registry.injected(name, false) else {
+                continue;
+            };
+            if config.as_ref().is_some_and(|c| c.wasm) {
+                out = Missing::Here;
+            } else if out == Missing::Nothing {
+                out = Missing::Again;
+            }
+            self.languages.insert(name.clone(), config);
+        }
+        out
     }
 
     /// Keeps the trees made along with `h`, when the text is `current`: still
@@ -790,6 +863,150 @@ impl DocSyntax {
     }
 }
 
+/// How long highlights may take, and whether that was too short.
+#[derive(Default)]
+struct Time {
+    #[cfg(not(target_arch = "wasm32"))]
+    end: Option<std::time::Instant>,
+    up: std::cell::Cell<bool>,
+}
+
+impl Time {
+    fn unlimited() -> Time {
+        Time::default()
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    fn short() -> Time {
+        Time {
+            end: Some(std::time::Instant::now() + PATIENCE),
+            ..Time::default()
+        }
+    }
+
+    /// Asked by a query as it goes on: it stops when the time is up.
+    fn check(&self) -> ControlFlow<()> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.end.is_some_and(|end| std::time::Instant::now() >= end) {
+            self.up.set(true);
+        }
+        match self.up.get() {
+            true => ControlFlow::Break(()),
+            false => ControlFlow::Continue(()),
+        }
+    }
+
+    /// Whether something was left out.
+    fn is_up(&self) -> bool {
+        self.up.get()
+    }
+}
+
+/// The nodes a query has to be run on for `range` of the text below `root`,
+/// each with its part of the range. That is `root` alone, unless a query
+/// would take seconds for it. One goes through every child of the nodes that
+/// reach into the range, and through every level above it, and for each it
+/// goes through all it has begun to match so far. A bracket that is not
+/// closed yet can make a long text one error with all the rest as its
+/// children, or one expression, nested a level deeper with each operator.
+/// - Of an error with a [`CROWD`] of children it is those in the range.
+/// - Of something [`DEEP`] it is the levels next to the range.
+///
+/// Some are missing when the time is up.
+fn pieces<'t>(root: Node<'t>, range: Range<usize>, time: &Time) -> Vec<(Node<'t>, Range<usize>)> {
+    let part_of = |n: &Node, range: &Range<usize>| {
+        n.start_byte().max(range.start)..n.end_byte().min(range.end)
+    };
+    let mut out = Vec::new();
+    let mut todo = vec![(root, range)];
+    while let Some((node, range)) = todo.pop() {
+        let mut cursor = node.walk();
+        // the range up to here is done
+        let mut from = range.start;
+        // the part of the parent of a first child, and how many levels
+        // above it had the same
+        let mut parent: Option<(Range<usize>, usize)> = None;
+        let mut looked = 0usize;
+        'walk: loop {
+            looked += 1;
+            if looked.is_multiple_of(1024) && time.check().is_break() {
+                return out;
+            }
+            let at = cursor.node();
+            let mut part = part_of(&at, &range);
+            let mut levels = 0;
+            let mut deep = false;
+            if let Some((above, count)) = parent.take() {
+                if part == above {
+                    levels = count + 1;
+                } else if count >= DEEP {
+                    // the parent is the last one of them
+                    cursor.goto_parent();
+                    (part, deep) = (above, true);
+                }
+            }
+            if !deep {
+                // (smaller ones are neither)
+                let large = !part.is_empty() && at.descendant_count() >= DEEP;
+                let crowded = large && at.is_error() && at.child_count() >= CROWD;
+                if large && !crowded && cursor.goto_first_child_for_byte(part.start).is_some() {
+                    parent = Some((part, levels));
+                    continue;
+                }
+                deep = levels >= DEEP;
+                // (one that is far down is looked at from there again)
+                if crowded && !deep {
+                    if from < part.start {
+                        out.push((node, from..part.start));
+                    }
+                    from = part.end;
+                    let mut child = at.walk();
+                    let mut more = child.goto_first_child_for_byte(part.start).is_some();
+                    while more && child.node().start_byte() < part.end {
+                        let part = part_of(&child.node(), &part);
+                        if !part.is_empty() {
+                            todo.push((child.node(), part));
+                        }
+                        more = child.goto_next_sibling();
+                    }
+                }
+            }
+            if deep {
+                if from < part.start {
+                    out.push((node, from..part.start));
+                }
+                from = part.end;
+                for _ in 0..AROUND {
+                    cursor.goto_parent();
+                }
+                todo.push((cursor.node(), part));
+            }
+            // on to what is next in the range
+            loop {
+                if cursor.node().end_byte() >= range.end {
+                    break 'walk;
+                }
+                if cursor.goto_next_sibling() {
+                    break;
+                }
+                if !cursor.goto_parent() {
+                    break 'walk;
+                }
+            }
+        }
+        if from < range.end {
+            out.push((node, from..range.end));
+        }
+    }
+    out
+}
+
+/// All the [`pieces`].
+#[cfg(test)]
+pub(crate) fn pieces_of(root: Node, range: Range<usize>) -> Vec<(Node, Range<usize>)> {
+    pieces(root, range, &Time::unlimited())
+}
+
 /// The highlights of `range` of `text`, whose tree is `tree`: without
 /// overlaps and in order.
 fn spans_of(
@@ -799,6 +1016,7 @@ fn spans_of(
     range: Range<usize>,
     keep: &dyn Fn(u32) -> bool,
     inject: &mut Inject,
+    time: &Time,
 ) -> Vec<Span> {
     let mut paint = vec![u32::MAX; range.len()];
     paint_node(
@@ -811,6 +1029,7 @@ fn spans_of(
         keep,
         0,
         inject,
+        time,
     );
     let mut out: Vec<Span> = Vec::new();
     for (i, &key) in paint.iter().enumerate() {
@@ -844,6 +1063,7 @@ fn paint_node(
     keep: &dyn Fn(u32) -> bool,
     depth: usize,
     inject: &mut Inject,
+    time: &Time,
 ) {
     // the part of `text` that is shown
     let local = range.start.saturating_sub(offset)..range.end.saturating_sub(offset);
@@ -852,21 +1072,27 @@ fn paint_node(
         return;
     }
     let bytes = text.as_bytes();
+    let pieces = pieces(root, local.clone(), time);
     let mut found: Vec<(usize, usize, usize, u32)> = Vec::new();
     {
         let mut cursor = QueryCursor::new();
-        cursor.set_byte_range(local.clone());
-        let mut captures = cursor.captures(&config.highlights, root, bytes);
-        while let Some((m, index)) = captures.next() {
-            let c = m.captures()[*index];
-            let Some(Some(key)) = config.capture_keys.get(c.index as usize) else {
-                continue;
-            };
-            if !keep(*key) {
-                continue;
+        for (node, part) in &pieces {
+            let mut stop = |_: &QueryCursorState| time.check();
+            let options = QueryCursorOptions::new().progress_callback(&mut stop);
+            cursor.set_byte_range(part.clone());
+            let mut captures =
+                cursor.captures_with_options(&config.highlights, *node, bytes, options);
+            while let Some((m, index)) = captures.next() {
+                let c = m.captures()[*index];
+                let Some(Some(key)) = config.capture_keys.get(c.index as usize) else {
+                    continue;
+                };
+                if !keep(*key) {
+                    continue;
+                }
+                let r = c.node.byte_range();
+                found.push((r.start, r.end, m.pattern_index, *key));
             }
-            let r = c.node.byte_range();
-            found.push((r.start, r.end, m.pattern_index, *key));
         }
     }
     // outer nodes first, so that what is inside them paints over
@@ -888,27 +1114,31 @@ fn paint_node(
     let mut wanted: Vec<(String, usize, usize)> = Vec::new();
     {
         let mut cursor = QueryCursor::new();
-        cursor.set_byte_range(local.clone());
-        let mut matches = cursor.matches(injections, root, bytes);
-        while let Some(m) = matches.next() {
-            let mut lang = injections
-                .property_settings(m.pattern_index)
-                .iter()
-                .find(|p| &*p.key == "injection.language" || &*p.key == "language")
-                .and_then(|p| p.value.as_deref().map(str::to_string));
-            let mut content = None;
-            for c in m.captures() {
-                if c.index == content_index {
-                    content = Some(c.node.byte_range());
-                } else if Some(c.index) == config.injection_language {
-                    if let Ok(t) = c.node.utf8_text(bytes) {
-                        lang = Some(t.trim().to_string());
+        for (node, part) in &pieces {
+            let mut stop = |_: &QueryCursorState| time.check();
+            let options = QueryCursorOptions::new().progress_callback(&mut stop);
+            cursor.set_byte_range(part.clone());
+            let mut matches = cursor.matches_with_options(injections, *node, bytes, options);
+            while let Some(m) = matches.next() {
+                let mut lang = injections
+                    .property_settings(m.pattern_index)
+                    .iter()
+                    .find(|p| &*p.key == "injection.language" || &*p.key == "language")
+                    .and_then(|p| p.value.as_deref().map(str::to_string));
+                let mut content = None;
+                for c in m.captures() {
+                    if c.index == content_index {
+                        content = Some(c.node.byte_range());
+                    } else if Some(c.index) == config.injection_language {
+                        if let Ok(t) = c.node.utf8_text(bytes) {
+                            lang = Some(t.trim().to_string());
+                        }
                     }
                 }
-            }
-            if let (Some(lang), Some(r)) = (lang, content) {
-                if !r.is_empty() && r.start < local.end && r.end > local.start {
-                    wanted.push((lang.to_lowercase(), r.start, r.end));
+                if let (Some(lang), Some(r)) = (lang, content) {
+                    if !r.is_empty() && r.start < local.end && r.end > local.start {
+                        wanted.push((lang.to_lowercase(), r.start, r.end));
+                    }
                 }
             }
         }
@@ -931,6 +1161,7 @@ fn paint_node(
             keep,
             depth + 1,
             inject,
+            time,
         );
     }
 }

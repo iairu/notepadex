@@ -5637,6 +5637,7 @@ impl App {
         }
         view.busy = pace.busy(doc_tab_id, doc);
         view.map.cache.loaded(syntax.loaded());
+        view.map.cache.late(syntax.late(tab_id));
         view.fold_wake.get_or_insert_with(|| ui.ctx().clone());
         view.fold_levels(doc, language, udl_lang.as_ref());
         view.touch = touch;

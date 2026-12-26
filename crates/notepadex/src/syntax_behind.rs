@@ -4,10 +4,11 @@
 //!
 //! Only a part of the document that was not shown lately (it was scrolled
 //! or jumped to) is highlighted at once, or it would flash up without
-//! colours.
+//! colours. Where that takes too long (the grammar can make nothing of a
+//! long text) it does, and gets them when they are done.
 
 use nex_core::{Document, TextState};
-use nex_syntax::{DocSyntax, Highlights, Registry, Span};
+use nex_syntax::{DocSyntax, Highlights, Missing, Registry, Span};
 use std::ops::Range;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
@@ -53,9 +54,19 @@ pub struct Painted {
     making: Option<Making>,
     /// How often some came from the background.
     arrived: u64,
+    /// The highlights of this take too long to wait for.
+    slow: Option<Of>,
+    /// How often some came that were missing until then.
+    late: u64,
 }
 
 impl Painted {
+    /// A number that changes when highlights have come for a part that
+    /// [`spans`](Self::spans) gave none for, as they took too long.
+    pub fn late(&self) -> u64 {
+        self.late
+    }
+
     /// A number that changes when better highlights than those
     /// [`spans`](Self::spans) gave last have come.
     pub fn arrived(&mut self) -> u64 {
@@ -88,6 +99,7 @@ impl Painted {
         self.receive(syntax, registry, doc, keep);
         self.follow(doc);
         let of = (syntax.trees(), look);
+        self.slow.take_if(|slow| *slow != of);
         let covers = |p: &Part| p.range.start <= range.start && range.end <= p.range.end;
         let ready = |p: &Part| p.of == of && p.around;
         let found = self
@@ -96,7 +108,14 @@ impl Painted {
             .position(|p| covers(p) && ready(p))
             .or_else(|| self.parts.iter().position(covers));
         let index = found.unwrap_or_else(|| {
-            let spans = now(syntax, registry, range.clone(), keep);
+            let spans = match self.slow == Some(of) {
+                true => None,
+                false => now(syntax, registry, range.clone(), keep),
+            };
+            if spans.is_none() {
+                self.slow = Some(of);
+            }
+            let spans = spans.unwrap_or_default();
             self.add(Part {
                 range: range.clone(),
                 spans,
@@ -149,19 +168,31 @@ impl Painted {
         let mut made = m.came.take().expect("just seen");
         let current = doc.is_state(&m.at);
         syntax.took(&mut made, current);
-        let spans = match (made.partial, current) {
-            // a language injected for the first time is loaded here
-            (true, true) => now(syntax, registry, m.range.clone(), keep),
+        // a language injected for the first time is loaded here
+        let missing = syntax.load_missing(registry, &made);
+        if missing != Missing::Nothing && !current {
             // the colours before are nearer to it
-            (true, false) => return,
+            return;
+        }
+        let spans = match missing {
+            Missing::Here if self.slow.is_none() => {
+                let spans = now(syntax, registry, m.range.clone(), keep);
+                if spans.is_none() {
+                    self.slow = Some(m.of);
+                }
+                spans.unwrap_or(made.spans)
+            }
             _ => made.spans,
         };
+        if self.slow.is_some() {
+            self.late += 1;
+        }
         self.add(Part {
             range: m.range,
             spans,
             at: m.at,
             of: m.of,
-            around: true,
+            around: missing != Missing::Again,
         });
     }
 
@@ -184,15 +215,16 @@ impl Painted {
     }
 }
 
+/// The highlights of `range`; `None` when they take too long.
 fn now(
     syntax: &mut DocSyntax,
     registry: &mut Registry,
     range: Range<usize>,
     keep: &dyn Fn() -> Vec<bool>,
-) -> Vec<Span> {
+) -> Option<Vec<Span>> {
     let keep = keep();
     let keep = |k: u32| keep.get(k as usize).copied().unwrap_or(true);
-    syntax.highlights_soon(registry, range, &keep).0
+    syntax.highlights_in_time(registry, range, &keep)
 }
 
 /// Whether what `edit` put in goes on with the word before it.
