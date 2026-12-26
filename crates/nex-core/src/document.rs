@@ -1400,10 +1400,14 @@ impl Document {
         match self.settled.epoch - then.epoch {
             0 => Some((None, then.version.clone())),
             1 => {
-                let before = self.settled.before.as_ref()?;
                 // what the buffer began with
                 let mut version = clock::Global::new();
                 version.observe(clock::Lamport::new(ReplicaId::LOCAL));
+                // nothing happened to `then` in the one before
+                if self.settled.began == Some(then.revision) {
+                    return Some((None, version));
+                }
+                let before = self.settled.before.as_ref()?;
                 Some((Some((before, &then.version)), version))
             }
             _ => None,
