@@ -1,4 +1,4 @@
-//! NPP Plug-Ins > Plugins Admin and Settings > Import > Import Zed Extension(s).
+//! Plugins > Plugins Admin and Settings > Import > Import Zed Extension(s).
 //!
 //! Plugins Admin manages two kinds of plugins in Notepad++'s dialog:
 //!
@@ -317,7 +317,7 @@ pub fn open(app: &mut App, ctx: &egui::Context) {
     *s = DialogState::default();
     s.set_items(TABS, &TAB_NAMES);
     s.set_items(&format!("{LIST}#cols"), &["Plugin", "Type", "Version"]);
-    s.set_items(&format!("{LIST}#widths"), &["4", "1", "1"]);
+    s.set_items(&format!("{LIST}#widths"), &["3", "1", "1"]);
     fetch(app, ctx);
     fill(app);
 }
@@ -337,7 +337,7 @@ impl Row {
         if native_of(tab, &self.id).is_some() {
             "Built In"
         } else if self.id.starts_with(NPP_PREFIX) {
-            "NPP Plug-In"
+            "Notepad++ Plugin"
         } else {
             "Zed Extension"
         }

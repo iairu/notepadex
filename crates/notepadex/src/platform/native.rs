@@ -1466,6 +1466,48 @@ pub fn update_association_icons(registered: Vec<String>) {
     });
 }
 
+/// Takes NotepadEX out of what Explorer remembers for this user about the
+/// files that run when they are opened. The installer offered it for them in
+/// earlier versions; an update removes that for the computer, but not
+/// Explorer's own copy. Who chose NotepadEX for such files keeps it.
+#[cfg(windows)]
+pub fn leave_scripts_to_windows() {
+    use windows_sys::Win32::System::Registry::{
+        RegDeleteKeyValueW, RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ,
+    };
+    if crate::outside::kept_in("associate", "scripts") {
+        return;
+    }
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    for (ext, prog_id) in crate::file_type_icons::no_longer_offered() {
+        let key = format!(r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\{ext}");
+        let (choice, name) = (wide(&format!(r"{key}\UserChoice")), wide("ProgId"));
+        let mut chosen = [0u16; 128];
+        let mut size = std::mem::size_of_val(&chosen) as u32;
+        // SAFETY: the names end in a zero, and `size` is that of `chosen` in
+        // bytes.
+        let read = unsafe {
+            RegGetValueW(
+                HKEY_CURRENT_USER,
+                choice.as_ptr(),
+                name.as_ptr(),
+                RRF_RT_REG_SZ,
+                std::ptr::null_mut(),
+                chosen.as_mut_ptr().cast(),
+                &mut size,
+            )
+        };
+        let end = chosen.iter().position(|c| *c == 0).unwrap_or(0);
+        if read == 0 && String::from_utf16_lossy(&chosen[..end]) == prog_id {
+            continue;
+        }
+        let (offers, value) = (wide(&format!(r"{key}\OpenWithProgids")), wide(&prog_id));
+        // SAFETY: both names end in a zero. Mostly there is no such value,
+        // which is fine.
+        unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, offers.as_ptr(), value.as_ptr()) };
+    }
+}
+
 /// As Notepad++ does under HKEY_CLASSES_ROOT, for this user
 /// (HKCU\Software\Classes, no administrator needed): the extension's file
 /// type becomes NotepadEX's ([`crate::file_type_icons`]), the one before is

@@ -39,6 +39,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import traceback
 import urllib.request
 from pathlib import Path
 
@@ -70,10 +71,23 @@ APART = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": su
 NO_ANSWER = (OSError, http.client.HTTPException)
 
 
+# What failed so far.
+FAILURES: list[str] = []
+
+
+def failed(what: str) -> None:
+    FAILURES.append(what)
+    # at once: this script can still run into its time limit
+    print(f"::error::The real app: {what}" if ON_GITHUB else f"FAILED: {what}")
+
+
 def check(good: bool, what: str) -> None:
-    if not good:
-        raise Failed(what)
-    print(f"ok: {what}")
+    """Notes what is wrong and goes on, so that one run shows all of it. What
+    the next steps cannot do without raises Failed, which ends the part."""
+    if good:
+        print(f"ok: {what}")
+    else:
+        failed(what)
 
 
 def wait_for(what: str, seconds: float, look):
@@ -736,12 +750,16 @@ def graphics(app: App, tmp: Path) -> None:
         )
         found = re.search(r"^notepadex-graphics (.*)$", done.stdout, re.MULTILINE)
         print(f"{way}: {found[1] if found else done}")
-        works[way] = found and not json.loads(found[1])["why"]
+        answer = json.loads(found[1]) if found else {"why": "no answer", "renderer": ""}
+        # without a card Windows calculates DirectX too: that is "software",
+        # and NotepadEX takes it for nothing else
+        calculated = "basic render" in answer["renderer"].lower()
+        works[way] = not answer["why"] and calculated == (way == "software" and WINDOWS)
     # Windows and Mesa calculate it on the processor: that works everywhere
     check(works["software"], "it draws correctly without a graphics card")
     if WINDOWS:
         for way in [None, *(way for way in ways if works[way])]:
-            no_flash(app, tmp, way)
+            part(app, f"no flash, {way or 'automatic'}", no_flash, app, tmp, way)
 
     stored = app.system.settings / "graphics.json"
     stored.write_text('{"choice": "software"}')
@@ -874,10 +892,10 @@ def photo(screen: Path) -> None:
     subprocess.run(command, timeout=60, **APART)
 
 
-def keep_traces(app: App) -> None:
+def keep_traces(app: App, part: str = "end") -> None:
     """What helps to find out why it failed."""
     try:
-        photo(app.out / "screen.png")
+        photo(app.out / f"screen, {part}.png")
         if app.process and (MAC or app.running()):
             print("processes were left running; ending them")
             app.kill()
@@ -889,6 +907,24 @@ def keep_traces(app: App) -> None:
         shutil.copytree(app.system.settings, app.out / "settings", ignore=skip, dirs_exist_ok=True)
     except (OSError, shutil.Error) as e:
         print(f"not all settings could be kept: {e}")
+
+
+def part(app: App, name: str, does, *args) -> bool:
+    """One part of the test. When it cannot go on, that is noted, and nothing
+    it started stays for the next part."""
+    try:
+        does(*args)
+        return True
+    except Exception as e:
+        if not isinstance(e, Failed):
+            traceback.print_exc(file=sys.stdout)
+        failed(f"{name}: {e or type(e).__name__}")
+        keep_traces(app, name)
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            for pid in processes(app):
+                with contextlib.suppress(OSError):
+                    os.kill(pid, 9 if not WINDOWS else signal.SIGTERM)
+        return False
 
 
 def give_up_after(seconds: float, app: App) -> None:
@@ -943,24 +979,40 @@ def main() -> None:
                     sys.exit(f"{path} is there already: this would replace your NotepadEX")
         app = App(system, args.out)
         give_up_after(args.limit, app)
-        try:
-            try_it(app, args, tmp)
-            if args.dmg:
-                system.remove(args.new)
-                system.install(args.dmg)
-            if MAC:
-                verify = ["codesign", "--verify", "--deep", "--strict", str(system.folder)]
-                check(subprocess.run(verify).returncode == 0, "its signature is whole")
-            picture(app, tmp)
-            if not MAC:
-                graphics(app, tmp)
+
+        def fresh_settings() -> None:
+            shutil.rmtree(system.settings, ignore_errors=True)
+            app.write_settings()
+
+        def dmg() -> None:
             system.remove(args.new)
-        except (Failed, OSError, subprocess.SubprocessError) as e:
-            print(f"::error::The real app: {e}" if ON_GITHUB else f"FAILED: {e}")
-            keep_traces(app)
-            sys.exit(1)
+            system.install(args.dmg)
+
+        def signature() -> None:
+            verify = ["codesign", "--verify", "--deep", "--strict", str(system.folder)]
+            check(subprocess.run(verify).returncode == 0, "its signature is whole")
+
+        parts = [("install, update, use, kill", try_it, app, args, tmp)]
+        if args.dmg:
+            parts.append(("the .dmg", dmg))
+        if MAC:
+            parts.append(("signature", signature))
+        parts.append(("picture", picture, app, tmp))
+        if not MAC:
+            parts.append(("graphics", graphics, app, tmp))
+        parts.append(("remove", system.remove, args.new))
+        for name, *does in parts:
+            if not system.exe.exists() and does[0] is not try_it:
+                failed(f"{name}: not tried, NotepadEX is not installed")
+            elif not part(app, name, *does) and system.exe.exists():
+                part(app, "new settings", fresh_settings)
         if WINDOWS:
             shutil.rmtree(system.settings, ignore_errors=True)
+    if FAILURES:
+        print(f"\nThe real app: {len(FAILURES)} failed")
+        for what in FAILURES:
+            print(f"  {what}")
+        sys.exit(1)
     print(f"The real app passed in {time.monotonic() - began:.0f} s.")
 
 

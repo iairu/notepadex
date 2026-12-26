@@ -220,7 +220,7 @@ export function fetchFont(url, deliver) {
 }
 
 // Downloads two files; `deliver(first, second)` gets their bytes, or two
-// nulls when either failed (NPP Plug-Ins > DSpellCheck: a dictionary).
+// nulls when either failed (Plugins > DSpellCheck: a dictionary).
 export function fetchPair(first, second, deliver) {
   const get = (url) =>
     fetch(url).then((r) => {

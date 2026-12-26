@@ -24,7 +24,7 @@ description: Fixes for common NotepadEX problems: the first start, a window that
 <li>If the title bar does not suit your desktop, tick <b>Use the system's title bar</b> in <a href="/docs/customize/title-bar-and-palette/">Preferences &gt; Title Bar</a>.</li>
 </ul>
 
-<h2 id="safe-start" data-en>NotepadEX closes or hangs right after it starts</h2>
+<h2 id="safe-start">NotepadEX closes or hangs right after it starts</h2>
 <p>Open it again. If NotepadEX crashed, or hung until you ended it, within its first 20 seconds, it asks how to start this time:</p>
 <ul>
 <li><b>Start Safely</b> leaves out plugins, startup scripts, Zed extensions and the last session. Nothing is deleted: the session and its unsaved text open at the next normal start. A safe start has no session of its own, so save what you write there. <b>Restart Normally</b> in its <b>Safe Start</b> window ends it.</li>
@@ -33,11 +33,11 @@ description: Fixes for common NotepadEX problems: the first start, a window that
 </ul>
 <p>On Windows the buttons are called <b>Yes</b>, <b>No</b>, <b>OK</b> and <b>Cancel</b>, and the text says what each one does. To start safely at any time, run <code>notepadex -safeStart</code>.</p>
 
-<h2 id="slow-start" data-en>NotepadEX starts slowly</h2>
+<h2 id="slow-start">NotepadEX starts slowly</h2>
 <p><b>? &gt; Debug Info</b> shows how long this start took and its three longest steps, after <b>Start</b>. The last 20 starts are in <code>starts.log</code> in the settings folder of this computer, so you can look up a slow one later. The file holds steps and times, no names of your files. On Windows its first line is the time before NotepadEX's own code began, which goes to Windows and to antivirus programs.</p>
 <p>If you <a href="{{newissue}}">report a slow start</a>, attach that file.</p>
 
-<h2 id="freeze" data-en>NotepadEX hangs or a part of it fails</h2>
+<h2 id="freeze">NotepadEX hangs or a part of it fails</h2>
 <p>When a part of NotepadEX fails, or the window does not answer for more than a second, NotepadEX writes a report on your computer. <b>? &gt; Crash Reports...</b> lists them:</p>
 <ul>
 <li><b>Show Report</b> opens one. A freeze report says where in the program NotepadEX hung, what was running and for how long. It has no names or text of your documents.</li>
@@ -58,7 +58,7 @@ description: Fixes for common NotepadEX problems: the first start, a window that
 </ul>
 
 <h2 id="lsp">Completion or errors do not show</h2>
-<p>A <a href="/docs/code/language-servers/">language server</a> must be installed for the language. The status bar says when one is missing: choose <b>NPP Plug-Ins &gt; Language Server &gt; Install for This Language</b> (also in the command palette), or install it yourself and give its path in <code>lsp.json</code> (<b>NPP Plug-Ins &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
+<p>A <a href="/docs/code/language-servers/">language server</a> must be installed for the language. The status bar says when one is missing: choose <b>Plugins &gt; Language Server &gt; Install for This Language</b> (also in the command palette), or install it yourself and give its path in <code>lsp.json</code> (<b>Plugins &gt; Language Server &gt; Settings (lsp.json)</b>).</p>
 
 <h2 id="unsaved">I closed NotepadEX and my text is gone</h2>
 <ul>

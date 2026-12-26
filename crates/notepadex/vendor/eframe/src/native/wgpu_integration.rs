@@ -318,6 +318,7 @@ impl<'app> WgpuWinitApp<'app> {
         storage: Option<Box<dyn Storage>>,
         window: Window,
         builder: ViewportBuilder,
+        input: Option<egui_winit::State>,
     ) -> crate::Result<&mut WgpuWinitRunning<'app>> {
         profiling::function_scope!();
         // Inject the display handle into the wgpu setup so that wgpu can create
@@ -402,21 +403,30 @@ impl<'app> WgpuWinitApp<'app> {
             });
         }
 
-        let mut egui_winit = egui_winit::State::new(
-            egui_ctx.clone(),
-            ViewportId::ROOT,
-            event_loop,
-            Some(window.scale_factor() as f32),
-            event_loop.system_theme(),
-            painter.max_texture_side(),
-        );
-        egui_winit.set_clipboard_shortcuts(self.native_options.clipboard_shortcuts);
+        // NotepadEX: a window that is there already has it (`early_window`)
+        let egui_winit = if let Some(mut input) = input {
+            if let Some(side) = painter.max_texture_side() {
+                input.set_max_texture_side(side);
+            }
+            input
+        } else {
+            let mut egui_winit = egui_winit::State::new(
+                egui_ctx.clone(),
+                ViewportId::ROOT,
+                event_loop,
+                Some(window.scale_factor() as f32),
+                event_loop.system_theme(),
+                painter.max_texture_side(),
+            );
+            egui_winit.set_clipboard_shortcuts(self.native_options.clipboard_shortcuts);
 
-        #[cfg(feature = "accesskit")]
-        {
-            let event_loop_proxy = self.repaint_proxy.lock().clone();
-            egui_winit.init_accesskit(event_loop, &window, event_loop_proxy);
-        }
+            #[cfg(feature = "accesskit")]
+            {
+                let event_loop_proxy = self.repaint_proxy.lock().clone();
+                egui_winit.init_accesskit(event_loop, &window, event_loop_proxy);
+            }
+            egui_winit
+        };
 
         let app_creator = core::mem::take(&mut self.app_creator)
             .expect("Single-use AppCreator has unexpectedly already been taken");
@@ -586,7 +596,18 @@ impl WinitApp for WgpuWinitApp<'_> {
                 storage.as_deref(),
                 &mut self.native_options,
             )?;
-            self.init_run_state(egui_ctx, event_loop, storage, window, builder)?
+            // NotepadEX: before the graphics driver is loaded
+            #[cfg(target_os = "windows")]
+            let input = epi_integration::early_window(
+                &egui_ctx,
+                &window,
+                &self.native_options,
+                event_loop,
+                self.repaint_proxy.lock().clone(),
+            );
+            #[cfg(not(target_os = "windows"))]
+            let input = None;
+            self.init_run_state(egui_ctx, event_loop, storage, window, builder, input)?
         };
 
         let viewport = &running.shared.borrow().viewports[&ViewportId::ROOT];

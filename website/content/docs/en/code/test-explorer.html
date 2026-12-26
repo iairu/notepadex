@@ -33,7 +33,7 @@ description: List, run and debug the tests of a project in NotepadEX in Rust, Py
 </ul>
 <p>In a folder you have not trusted, tests run in <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>. A test that needs a file elsewhere or a website fails there until you allow it.</p>
 
-<h2 id="on-save" data-en>Tests on every save</h2>
+<h2 id="on-save">Tests on every save</h2>
 <p>Turn on <b>Run &gt; Tests &gt; Run Affected Tests on Save</b>, or the <b>On Save</b> button of the Test Explorer. Each time you save a file, the tests in it run, and so do the tests in files that use it, directly or by way of other files. The results appear in the margin and in the panel. A message appears only when tests begin to fail or pass again.</p>
 <p>What uses a file is read from the code: imports in Rust, Python, Go, JavaScript and TypeScript, <code>#include</code> in C++, and the names of classes in Java, C#, PHP and Ruby. A test that reaches a file in another way, such as by reading it or by its name in a string, is not found: use <b>Run All</b> for those. Saving again while the tests run starts them again with the new code. Tests you started yourself are finished first.</p>
 
@@ -43,7 +43,7 @@ description: List, run and debug the tests of a project in NotepadEX in Rust, Py
 <h2>Coverage</h2>
 <p>The <b>Coverage</b> button runs the tests and draws a strip in the editor margin: green lines ran, red ones did not, and yellow ones left a branch out. The <b>Coverage</b> tab lists the files. <b>Run &gt; Tests &gt; Show Coverage in Margin</b> hides the strip.</p>
 
-<h2 id="profile" data-en>Find out why a test is slow</h2>
+<h2 id="profile">Find out why a test is slow</h2>
 <p><b>Profile Test</b> in the context menu, or <b>Run &gt; Tests &gt; Profile Test at Caret</b>, records where the test spends its time, and shows the slow lines in the editor. See <a href="/docs/code/profiler/">Profiler</a>.</p>
 
 <h2>Remote folders, containers and WSL</h2>

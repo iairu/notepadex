@@ -60,7 +60,11 @@ const typescript = {
   },
 };
 
-/** The build of basedpyright for browsers. It takes files, but not what is in them: it does so here. */
+/**
+ * The build of basedpyright for browsers. It takes files, but not what is in them: it does so here.
+ * It is one finished file without crypto-browserify, which the package asks for nevertheless:
+ * package.json puts another package in its place, because elliptic in it has a flaw without a fix.
+ */
 const pyright = {
   name: "pyright",
   setup({ onLoad, onResolve }) {
@@ -133,6 +137,8 @@ const played = {
       path: node(parts[path.replace(/^node:/, "")]),
     }));
     onResolve({ filter: /^(vscode-languageserver\/node|@prisma\/config|editorconfig|execa|fs-extra)$/ }, ({ path }) => ({ path: node(parts[path]) }));
+    // bash-language-server is written for zod 3, which zod 4 has inside: its own defaults work differently
+    onResolve({ filter: /^zod$/ }, () => ({ path: fileURLToPath(import.meta.resolve("zod/v3")) }));
     onResolve({ filter: /^node:path$/ }, () => ({ path: fileURLToPath(import.meta.resolve("path-browserify")) }));
     onResolve({ filter: /^\.\/(util\/)?fs$/ }, ({ importer }) =>
       /bash-language-server/.test(importer) ? { path: node("bash-files") } : undefined,

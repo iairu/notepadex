@@ -21,7 +21,7 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 <p>38 languages have no server that could be installed, among them Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI and registry files. For these NotepadEX has an engine of its own, shown as <b>built-in</b> on the status bar. It completes and explains the language's names, finds definitions and uses, renames, and marks blocks without an end, open strings and jumps to labels that do not exist. It also checks the checksums of HEX files, the line counts of patches and the times of cron tables. It does not know types. To turn it off, set <code>"built-in": { "enabled": false }</code> under <code>servers</code> in <code>lsp.json</code>.</p>
 
 <h2>Commands</h2>
-<p>The rest is in <b>NPP Plug-Ins &gt; Language Server</b>, where Notepad++ keeps what plugins add, and in the command palette as <b>Language Server: …</b>.</p>
+<p>The rest is in <b>Plugins &gt; Language Server</b>, where Notepad++ keeps what plugins add, and in the command palette as <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Command</th><th>What it does</th></tr></thead>
 <tbody>
@@ -65,7 +65,7 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 <p>Some servers run beside the main one: ESLint, Tailwind CSS and Biome beside the TypeScript server, Ruff beside Pyright. ESLint, Tailwind CSS and Biome only start in projects that have their configuration file.</p>
 
 <h2>Settings: lsp.json</h2>
-<p><b>NPP Plug-Ins &gt; Language Server &gt; Settings (lsp.json)</b>, or <b>Language Server: Settings</b> in the palette, opens <code>lsp.json</code> in the settings folder. It turns servers off, changes their command line, passes settings and adds servers for other languages:</p>
+<p><b>Plugins &gt; Language Server &gt; Settings (lsp.json)</b>, or <b>Language Server: Settings</b> in the palette, opens <code>lsp.json</code> in the settings folder. It turns servers off, changes their command line, passes settings and adds servers for other languages:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -90,14 +90,14 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 </ul>
 <p>Zed extensions can bring language servers too; see <a href="/docs/extensions/zed-extensions/">Zed extensions</a>.</p>
 
-<h2 id="python" data-en>Choose the Python environment</h2>
+<h2 id="python">Choose the Python environment</h2>
 <p>For a Python file, the status bar shows the environment its project uses, for example <b>Python 3.12 (.venv)</b>. Click it to pick another. The list has the virtual environments of venv, uv and Poetry and the conda environments found for the project, and <b>System Python (PATH)</b>. The choice is kept for each project.</p>
 <p>Until you pick one, it is <b>Automatic</b>: a virtual environment in the project comes first, <code>.venv</code> and <code>venv</code> before others. It is found in the file's folder or a folder above it, up to the opened folder or the repository (or up to three folders above a file that is in neither), also when you create it while the project is open.</p>
 <p>For an environment somewhere else, choose <b>Link Environment Folder...</b>, or <b>Link Interpreter...</b> for a Python program. It is then in the list of every project, until you press <b>Unlink</b>. <b>New Environment or Packages...</b> makes one <a href="/docs/code/notebooks-and-repl/#packages">from a template</a>.</p>
 <p>Language servers, tasks, tests, the debugger, new terminals and <a href="/docs/code/notebooks-and-repl/#python-environment">notebooks</a> use the environment.</p>
 <p>Pyright, basedpyright, pylsp and Ruff start with that environment, and <a href="/docs/code/tasks/">tasks</a> and new <a href="/docs/code/terminal/">terminals</a> run with it activated. This is in the desktop app only.</p>
 
-<h2 id="toolchains" data-en>Choose the version of Node.js, Rust, Go or Java</h2>
+<h2 id="toolchains">Choose the version of Node.js, Rust, Go or Java</h2>
 <p>For a JavaScript, TypeScript, Rust, Go, Java, Kotlin, Groovy or Scala file, the status bar shows the version its project uses, for example <b>Node.js 22.13</b>. Click it to pick another of the versions installed on your computer. The choice is kept for each project; the packages of one workspace share it.</p>
 <table>
 <thead><tr><th>Language</th><th>Versions it finds</th><th>Files that ask for a version</th></tr></thead>
@@ -112,11 +112,11 @@ description: NotepadEX runs language servers for completion, hover, definitions,
 <p><a href="/docs/code/tasks/">Tasks</a>, <a href="/docs/code/test-explorer/">tests</a>, the <a href="/docs/code/debugger/">debugger</a>, formatters and new <a href="/docs/code/terminal/">terminals</a> of the project use the version. So do rust-analyzer and gopls, and Eclipse JDT LS checks your code against that JDK. The JavaScript and TypeScript servers go on running on a Node.js of their own. A terminal that is open already keeps its version, and your shell's startup files can still change it.</p>
 <p>This is for files on this computer, in the desktop app. In WSL, over SSH and in dev containers, the version installed there is used.</p>
 
-<h2 id="resting" data-en>Servers you don't use rest</h2>
+<h2 id="resting">Servers you don't use rest</h2>
 <p>A language server that you haven't used for 30 minutes stops, so that it takes no memory. That is the case when none of its files was on screen, or when you did nothing in NotepadEX. The status bar then shows it as <b>resting</b>, and the errors it found stay where they are.</p>
 <p>It starts again by itself when you return to one of its files, and reads your project again, as when you first opened the file. To change the time, set <code>"rest_after"</code> in <code>lsp.json</code> to another number of minutes, or to <code>0</code> to keep servers running.</p>
 
-<h2 id="memory" data-en>When a server uses too much memory</h2>
+<h2 id="memory">When a server uses too much memory</h2>
 <p>NotepadEX stops a server that uses more than half of your computer's memory, before it slows down everything else, and tells you. The server starts again by itself once. If the same happens within an hour, it stays stopped until you choose <b>Language Server: Restart</b>.</p>
 <p><b>File &gt; Helper Programs</b> shows how much memory and processor time each language server, agent and MCP server uses. You can stop or restart them there, and choose another limit or none. Agents may use more than the limit, because of the builds they run, but when the computer is almost out of memory and <a href="/docs/files/windows-and-tabs/#sleeping-tabs">what NotepadEX frees itself</a> is not enough, the largest program is stopped, agents too. Servers on another computer, in a container or in WSL are not measured.</p>
 

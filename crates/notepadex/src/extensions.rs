@@ -3,7 +3,7 @@
 //!
 //! Extensions have their own menu, window and folder (see the `nex-ext`
 //! crate). Plugins Admin manages the same extensions in Notepad++'s dialog
-//! (crate::plugins_admin); the NPP Plug-Ins menu also holds the plugins
+//! (crate::plugins_admin); the Plugins menu also holds the plugins
 //! Notepad++ ships with (crate::bundled_plugins).
 
 use crate::app::App;
@@ -1296,7 +1296,7 @@ fn manager(app: &mut App, ctx: &egui::Context) {
             ui.label(
                 RichText::new(
                     "Zed extensions have an extension.toml and come from Zed's registry. \
-                     Notepad++ plugins are separate: NPP Plug-Ins > Plugins Admin.",
+                     Notepad++ plugins are separate: Plugins > Plugins Admin.",
                 )
                 .small()
                 .weak(),

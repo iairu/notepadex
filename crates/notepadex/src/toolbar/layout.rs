@@ -120,12 +120,20 @@ impl Layout {
                 }
                 let (key, text) = i.split_once(';').unwrap_or((i, ""));
                 Item::Button {
-                    key: unescape(key),
+                    key: current_key(unescape(key)),
                     text: unescape(text),
                 }
             })
             .collect();
         self.set_items(items);
+    }
+}
+
+/// The key of a button, which may have been kept under a menu's old name.
+fn current_key(key: String) -> String {
+    match key.strip_prefix('@') {
+        Some(label) => format!("@{}", crate::native_lang::current_label(label)),
+        None => key,
     }
 }
 
@@ -137,7 +145,7 @@ pub fn set_value(set: &BTreeSet<String>) -> String {
 pub fn read_set(v: &str) -> BTreeSet<String> {
     v.split('|')
         .filter(|n| !n.is_empty())
-        .map(unescape)
+        .map(|n| current_key(unescape(n)))
         .collect()
 }
 
@@ -160,6 +168,15 @@ mod tests {
         items.insert(0, first);
         l.set_items(items);
         assert_eq!(l, Layout::default());
+    }
+
+    #[test]
+    fn buttons_kept_under_the_old_name_of_the_plugins_menu() {
+        let mut l = Layout::default();
+        l.read_items("41001|@NPP Plug-Ins: Compare: Clear;Clr");
+        assert_eq!(l.items_value(), "41001|@Plugins: Compare: Clear;Clr");
+        let removed = read_set("@NPP Plug-Ins: JSTool: Format|Compare");
+        assert!(removed.contains("@Plugins: JSTool: Format") && removed.contains("Compare"));
     }
 
     #[test]

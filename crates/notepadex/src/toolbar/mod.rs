@@ -115,7 +115,7 @@ fn plugin_of(id: i32, label: &str) -> Option<String> {
         return Some(name.to_string());
     }
     let (first, rest) = label.split_once(": ")?;
-    if first == "NPP Plug-Ins" {
+    if first == "Plugins" {
         return rest.split_once(": ").map(|(plugin, _)| plugin.to_string());
     }
     let named = ["Lua Scripts", "Language Server"];
@@ -298,7 +298,7 @@ impl Bar {
         let key = p.item.key().map(str::to_string);
         self.layout
             .removed
-            .extend(key.filter(|k| k.starts_with("@NPP Plug-Ins: ")));
+            .extend(key.filter(|k| k.starts_with("@Plugins: ")));
         let mut items = self.layout.items();
         items.remove(i);
         self.layout.set_items(items);
@@ -733,9 +733,9 @@ mod tests {
     fn plugins_of_commands() {
         let of = |id, label| plugin_of(id, label);
         assert_eq!(of(22000, "x").as_deref(), Some("Converter"));
-        let compare = "NPP Plug-Ins: Compare: Set as First";
+        let compare = "Plugins: Compare: Set as First";
         assert_eq!(of(22100, compare).as_deref(), Some("Compare"));
-        assert_eq!(of(1, "NPP Plug-Ins: Plugins Admin"), None);
+        assert_eq!(of(1, "Plugins: Plugins Admin"), None);
         assert_eq!(of(1, "Lua Scripts: Run").as_deref(), Some("Lua Scripts"));
         assert_eq!(of(1, "File: New"), None);
     }

@@ -800,7 +800,10 @@ pub fn load(app: &mut App) {
     }
     s.recent.truncate(max);
     #[cfg(windows)]
-    crate::platform::update_association_icons(s.registered.clone());
+    {
+        crate::platform::update_association_icons(s.registered.clone());
+        crate::platform::leave_scripts_to_windows();
+    }
 }
 
 pub fn store(app: &App) {
@@ -1300,6 +1303,16 @@ mod tests {
         assert_eq!(s.recent, [Path::new(r"C:\notes\a.drawio")]);
         assert_eq!(s.closed_at.get(&s.recent[0]), Some(&5));
         assert_eq!(s.folders, [Path::new(r"\\srv\share")]);
+    }
+
+    #[test]
+    fn history_with_the_old_name_of_the_plugins_menu() {
+        let mut old = crate::palette_rank::History::default();
+        old.add("NPP Plug-Ins: Converter: ASCII -> HEX");
+        let mut back = crate::palette_rank::History::default();
+        old.lines().for_each(|l| back.read(&l));
+        let places = back.places();
+        assert!(places.contains_key("Plugins: Converter: ASCII -> HEX"));
     }
 
     #[test]

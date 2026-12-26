@@ -1,10 +1,10 @@
-//! NPP Plug-Ins > DSpellCheck: the spell checker Notepad++ ships with, built
+//! Plugins > DSpellCheck: the spell checker Notepad++ ships with, built
 //! in. Misspelt words get a red wavy underline, a right click on one
 //! offers its corrections, and the dictionaries are Hunspell's, one or
 //! several languages at once (crate `nex-spell`).
 //!
 //! English (United States) comes with the program. Other languages are
-//! downloaded from NPP Plug-Ins > DSpellCheck > Manage Dictionaries; the desktop
+//! downloaded from Plugins > DSpellCheck > Manage Dictionaries; the desktop
 //! program keeps them in the settings folder (`dictionaries/`) and also
 //! finds the Hunspell dictionaries already on the computer (Notepad++'s,
 //! LibreOffice's or the system's). The web app downloads them again on
@@ -968,7 +968,7 @@ fn ensure_ready(app: &mut App) -> bool {
     app.dialogs.message(
         "DSpellCheck",
         if app.spell.languages.is_empty() {
-            "No language is chosen. Choose one in NPP Plug-Ins > DSpellCheck > Change Current Language."
+            "No language is chosen. Choose one in Plugins > DSpellCheck > Change Current Language."
         } else {
             "The dictionaries are still loading. Try again in a moment."
         },
@@ -976,7 +976,7 @@ fn ensure_ready(app: &mut App) -> bool {
     false
 }
 
-/// The commands of NPP Plug-Ins > DSpellCheck. False for any other command.
+/// The commands of Plugins > DSpellCheck. False for any other command.
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
     match id {
         ID_AUTO => {
@@ -1096,7 +1096,7 @@ const MENU_LANGUAGES: usize = (ID_LANG_LAST - ID_LANG_FIRST + 1) as usize;
 
 /// Change Current Language, for the command palette.
 pub fn palette_languages(state: &State) -> impl Iterator<Item = (String, i32)> + '_ {
-    let path = "NPP Plug-Ins: DSpellCheck: Change Current Language";
+    let path = "Plugins: DSpellCheck: Change Current Language";
     (ID_LANG_FIRST..=ID_LANG_LAST)
         .zip(&state.installed)
         .map(move |(id, inst)| {
@@ -1105,7 +1105,7 @@ pub fn palette_languages(state: &State) -> impl Iterator<Item = (String, i32)> +
         })
 }
 
-/// NPP Plug-Ins > DSpellCheck.
+/// Plugins > DSpellCheck.
 pub fn menu(
     state: &State,
     ui: &mut egui::Ui,

@@ -1,4 +1,4 @@
-//! NPP Plug-Ins > Pixel Cats, NotepadEX's own: three small cats at the bottom
+//! Plugins > Pixel Cats, NotepadEX's own: three small cats at the bottom
 //! of the editor that run to where the mouse pointer is.
 //!
 //! - *Tiny Chasers*: black and white cats in the lowest fifth of the editor.
@@ -31,7 +31,7 @@ pub const ID_BLOSSOM: i32 = 22057;
 pub const ID_RUN: i32 = 22058;
 pub const ID_ABOUT: i32 = 22059;
 
-/// The NPP Plug-Ins > Pixel Cats submenu: (id, title); "-" is a separator.
+/// The Plugins > Pixel Cats submenu: (id, title); "-" is a separator.
 pub const MENU: &[(i32, &str)] = &[
     (ID_OFF, "Off"),
     (ID_CHASERS, "Tiny Chasers"),
@@ -488,7 +488,7 @@ impl Sheet {
         let (canvas, cats, scene) = draw(look);
         let image = ColorImage::new(canvas.size, canvas.px);
         Sheet {
-            texture: ctx.load_texture("pixel cats", image, egui::TextureOptions::NEAREST),
+            texture: crate::textures::kept(ctx, "pixel cats", image, egui::TextureOptions::NEAREST),
             size: canvas.size,
             cats,
             scene,

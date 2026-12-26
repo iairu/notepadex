@@ -417,7 +417,7 @@ pub fn palette_entries(app: &App) -> Vec<(String, i32)> {
 }
 
 /// The name a plugin gave command `id` when it was loaded, after the
-/// plugin's own ("NPP Plug-Ins: Compare: Set as First"): its menu entry can
+/// plugin's own ("Plugins: Compare: Set as First"): its menu entry can
 /// say something else later.
 pub fn command_name(app: &App, id: i32) -> Option<String> {
     #[cfg(windows)]
