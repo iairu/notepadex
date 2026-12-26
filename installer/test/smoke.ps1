@@ -223,6 +223,7 @@ Write-Host "the updater: exit code $($p.ExitCode), $state"
 Copy-Item "$updates\install.log" "$logs\install.log"
 Assert ($p.ExitCode -eq 0) 'the updater installed the new version'
 Assert ($null -eq ($state | ConvertFrom-Json).ready) 'the updater is done with the package'
+Assert (Select-String -Path "$logs\install.log" -Pattern 'MSICLIENTUSESEXTERNALUI=1' -Quiet) 'the updater showed its own window (update/windows_installer.rs)'
 Remove-Item Env:NOTEPADEX_CONFIG_DIR
 Remove-Item -Recurse (Join-Path $logs 'config') -ErrorAction SilentlyContinue
 Assert (Select-String -Path "$logs\install.log" -Pattern 'Doing action: RemoveExistingProducts' -Quiet) 'the upgrade removed the older version'
