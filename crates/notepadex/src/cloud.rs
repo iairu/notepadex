@@ -1413,7 +1413,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     let cloud = &mut app.cloud;
     let mut open = true;
     crate::os_window::simple(ctx, "dropbox-sync", "Cloud Sync", 460.0, &mut open, |ui| {
-        ui.set_width(460.0);
+        ui.set_width(crate::narrow::width(ui.ctx(), 460.0));
         let ready = cloud.ready_for_provider();
         #[cfg_attr(target_arch = "wasm32", allow(unused_assignments, unused_variables))]
         let unlink = icons::card(ui, |ui| account_ui(ui, ctx, cloud, ready));
@@ -1446,7 +1446,7 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
     let linked = cloud.status.linked;
     let busy = linked || cloud.auth_url.is_some();
     let mut unlink = false;
-    ui.horizontal(|ui| {
+    crate::narrow::row(ui, |ui| {
         let colour = match linked {
             true => ui.visuals().hyperlink_color,
             false => ui.visuals().weak_text_color(),
@@ -1556,7 +1556,7 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
                 .desired_width(f32::INFINITY)
                 .font(egui::TextStyle::Monospace),
         );
-        ui.horizontal(|ui| {
+        crate::narrow::row(ui, |ui| {
             if ui.add(icons::button(Icon::Copy, "Copy address")).clicked() {
                 ctx.copy_text(url.clone());
                 cloud.copied = true;
@@ -1578,8 +1578,11 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
         if cloud.paste_code {
             ui.add_space(6.0);
             ui.label("Dropbox shows a code at the end: paste it here.");
-            ui.horizontal(|ui| {
-                ui.add(egui::TextEdit::singleline(&mut cloud.code).desired_width(240.0));
+            crate::narrow::row(ui, |ui| {
+                ui.add(
+                    egui::TextEdit::singleline(&mut cloud.code)
+                        .desired_width(crate::narrow::field(ui.ctx(), 240.0)),
+                );
                 let ready = !cloud.code.trim().is_empty();
                 if ui.add_enabled(ready, egui::Button::new("Finish")).clicked() {
                     host.send(Command::FinishLink {
@@ -1629,7 +1632,7 @@ fn documents_ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
             folder_text(provider)
         ));
     }
-    ui.horizontal(|ui| {
+    crate::narrow::row(ui, |ui| {
         ui.label("Largest file to sync:");
         let changed = ui
             .add(
@@ -1663,7 +1666,7 @@ fn own_app(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud) {
 
 /// A link to a page, which opens in the browser.
 fn page_link(ui: &mut egui::Ui, ctx: &egui::Context, url: &str) {
-    ui.horizontal(|ui| {
+    crate::narrow::row(ui, |ui| {
         ui.add_space(14.0);
         if ui.link(url).clicked() {
             let _ = crate::platform::open_url(ctx, url);
@@ -1673,12 +1676,12 @@ fn page_link(ui: &mut egui::Ui, ctx: &egui::Context, url: &str) {
 
 /// A value to copy into a form of the service.
 fn copy_field(ui: &mut egui::Ui, ctx: &egui::Context, value: &str) {
-    ui.horizontal(|ui| {
+    crate::narrow::row(ui, |ui| {
         ui.add_space(14.0);
         let mut shown = value;
         ui.add(
             egui::TextEdit::singleline(&mut shown)
-                .desired_width(250.0)
+                .desired_width(crate::narrow::field(ui.ctx(), 250.0))
                 .font(egui::TextStyle::Monospace),
         );
         if ui.small_button("Copy").clicked() {
@@ -1740,7 +1743,7 @@ fn own_client_form(
                     .font(egui::TextStyle::Monospace),
             );
         }
-        ui.horizontal(|ui| {
+        crate::narrow::row(ui, |ui| {
             if ui.button("Use this app").clicked() {
                 let id = cloud.own_key_input.trim().to_owned();
                 let secret_text = cloud.own_secret_input.trim().to_owned();
@@ -1930,7 +1933,7 @@ fn own_dropbox_app(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud) {
             );
             ui.add_space(4.0);
             ui.label("1. Open the Dropbox App Console and create an app:");
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 ui.add_space(14.0);
                 if ui.link(APP_CONSOLE).clicked() {
                     let _ = crate::platform::open_url(ctx, APP_CONSOLE);
@@ -1949,12 +1952,12 @@ fn own_dropbox_app(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud) {
                 nex_sync::host::DESKTOP_REDIRECT_URI,
                 nex_sync::host::WEB_REDIRECT_URI,
             ] {
-                ui.horizontal(|ui| {
+                crate::narrow::row(ui, |ui| {
                     ui.add_space(14.0);
                     let mut shown = uri;
                     ui.add(
                         egui::TextEdit::singleline(&mut shown)
-                            .desired_width(250.0)
+                            .desired_width(crate::narrow::field(ui.ctx(), 250.0))
                             .font(egui::TextStyle::Monospace),
                     );
                     if ui.small_button("Copy").clicked() {
@@ -1969,7 +1972,7 @@ fn own_dropbox_app(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud) {
             ui.label("4. Copy the \"App key\" from the Settings tab and paste it here:");
             let busy = cloud.status.linked || cloud.auth_url.is_some();
             ui.add_enabled_ui(!busy, |ui| {
-                ui.horizontal(|ui| {
+                crate::narrow::row(ui, |ui| {
                     ui.add(
                         egui::TextEdit::singleline(&mut cloud.own_key_input)
                             .hint_text("App key")

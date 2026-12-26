@@ -232,7 +232,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         .open(&mut open)
         .anchor(egui::Align2::CENTER_CENTER, egui::Vec2::ZERO)
         .show(ctx, |ui| {
-            ui.set_max_width(440.0);
+            ui.set_max_width(crate::narrow::width(ui.ctx(), 440.0));
             let text = format!("\"{}\" seems to hold a password or key. {where_to}", q.name);
             ui.add(egui::Label::new(text).wrap());
             ui.add_space(6.0);

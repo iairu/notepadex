@@ -865,7 +865,7 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
         &mut open,
         &mut app.dialogs.find,
         &visible,
-        |ui, origin| {
+        |ui, origin, dlg| {
             // tab strip across the top of the dialog
             let strip = Rect::from_min_max(
                 pos2(origin.x + 8.0, origin.y + 2.0),
@@ -942,7 +942,7 @@ fn show_goto(app: &mut App, ctx: &egui::Context) {
         &mut open,
         &mut app.dialogs.goto,
         &all,
-        |_, _| {},
+        |_, _, _| {},
     );
     if events.clicked.as_deref() == Some("IDOK") || events.submitted.is_some() {
         let digits: String = app
@@ -1033,7 +1033,9 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
     if crate::prefs_styles::show(app, ctx) {
         return;
     }
-    app.dialogs.preference_asked = None;
+    if app.dialogs.preference_asked.take().is_some() {
+        crate::prefs_window::show_page(ctx);
+    }
     let page = app
         .dialogs
         .preferences
@@ -1055,7 +1057,8 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
     let page_state = &mut d.preference_pages[page];
     let mut open = true;
     let mut drawn = PageDrawn::default();
-    let page_height = preference_page_height(page, page_state);
+    let width = crate::prefs_window::narrow_page(ctx);
+    let page_height = preference_page_height(ctx, page, page_state, width);
     let query = crate::prefs_window::query(&d.preferences);
     let hits = preference_hits(&query);
     let json_hits = if crate::platform::IS_WEB {
@@ -1086,6 +1089,7 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
                 previews.as_ref(),
                 &marked,
                 reveal,
+                width,
             );
         },
     );
@@ -1140,10 +1144,33 @@ pub fn font_preview(
     })
 }
 
-pub fn preference_page_height(page: usize, state: &DialogState) -> f32 {
+/// The template of a page of Preferences; on a phone, arranged in `width`
+/// dialog units.
+fn page_template(
+    ctx: &egui::Context,
+    page: usize,
+    state: &DialogState,
+    width: Option<i32>,
+) -> std::borrow::Cow<'static, Dialog> {
+    use std::borrow::Cow;
     let (title, name) = PREFERENCE_PAGES[page];
-    let moved = crate::lang_prefs::template(title, state);
-    dialog::size_px(moved.as_ref().unwrap_or(preference_template(name))).y
+    let whole = match crate::lang_prefs::template(title, state) {
+        Some(moved) => Cow::Owned(moved),
+        None => Cow::Borrowed(preference_template(name)),
+    };
+    let Some(width) = width else { return whole };
+    let hidden = crate::lang_prefs::hidden(state);
+    let visible = |c: &Control| !hidden.contains(&c.id_name);
+    Cow::Owned(crate::narrow::arrange(ctx, &whole, state, &visible, width))
+}
+
+pub fn preference_page_height(
+    ctx: &egui::Context,
+    page: usize,
+    state: &DialogState,
+    width: Option<i32>,
+) -> f32 {
+    dialog::size_px(&page_template(ctx, page, state, width)).y
 }
 
 /// What was done on a page of Preferences in a frame.
@@ -1177,12 +1204,13 @@ pub fn draw_preference_page(
     preview: Option<&crate::font_preview::Preview>,
     marked: &[&str],
     reveal: Option<&crate::prefs_window::Reveal>,
+    width: Option<i32>,
 ) -> PageDrawn {
-    let (title, name) = PREFERENCE_PAGES[page];
-    let moved = crate::lang_prefs::template(title, state);
-    let sub = moved.as_ref().unwrap_or(preference_template(name));
+    let title = PREFERENCE_PAGES[page].0;
+    let sub = &*page_template(ui.ctx(), page, state, width);
     let hidden = crate::lang_prefs::hidden(state);
-    let visible = |c: &Control| !hidden.contains(&c.id_name);
+    let visible =
+        |c: &Control| !hidden.contains(&c.id_name) && (width.is_none() || crate::narrow::placed(c));
     let events = dialog::show_controls(ui, sub, origin, state, &visible);
     if let Some(p) = preview {
         p.show(ui, sub, origin);
@@ -1363,8 +1391,15 @@ fn show_generic(app: &mut App, ctx: &egui::Context) {
                 dlg.caption.clone()
             }
         });
-        let mut events =
-            dialog::show_window(ctx, dlg, &title, &mut open, &mut state, &visible, |_, _| {});
+        let mut events = dialog::show_window(
+            ctx,
+            dlg,
+            &title,
+            &mut open,
+            &mut state,
+            &visible,
+            |_, _, _| {},
+        );
         // Escape in the dialog's own window is Cancel, as in Notepad++
         if events.escape && events.clicked.is_none() {
             events.clicked = Some("IDCANCEL".to_string());
@@ -1613,7 +1648,7 @@ fn show_about(app: &mut App, ctx: &egui::Context) {
             &mut open,
             &mut state,
             &all,
-            |_, _| {},
+            |_, _, _| {},
         );
         match events.clicked.as_deref() {
             Some("IDC_HOME_ADDR") => {
@@ -1635,7 +1670,7 @@ fn show_message(app: &mut App, ctx: &egui::Context) {
     let mut close = false;
     let native = crate::os_window::native(ctx);
     let body = |ui: &mut egui::Ui, close: &mut bool| {
-        ui.set_min_width(300.0);
+        ui.set_min_width(crate::narrow::width(ui.ctx(), 300.0));
         if !native {
             ui.heading(&title);
             ui.add_space(8.0);
@@ -1668,7 +1703,7 @@ fn show_message(app: &mut App, ctx: &egui::Context) {
         spec.auto_height = true;
         let mut open = true;
         let (_, shown) = crate::os_window::show(ctx, spec, &mut open, frame, |ui| {
-            ui.set_width(340.0);
+            ui.set_width(crate::narrow::width(ui.ctx(), 340.0));
             body(ui, &mut close);
             // Enter is OK, as in a Windows message box
             if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
@@ -1698,7 +1733,7 @@ fn show_run_macro(app: &mut App, ctx: &egui::Context) {
         &mut open,
         &mut app.dialogs.run_macro,
         &all,
-        |_, _| {},
+        |_, _, _| {},
     );
     let state = &app.dialogs.run_macro;
     if events.clicked.as_deref() == Some("IDOK") || events.submitted.is_some() {
@@ -1741,7 +1776,7 @@ fn show_save_macro(app: &mut App, ctx: &egui::Context) {
         &mut open,
         &mut app.dialogs.save_macro,
         &visible,
-        |_, _| {},
+        |_, _, _| {},
     );
     if events.clicked.as_deref() == Some("IDOK") || events.submitted.is_some() {
         let s = &app.dialogs.save_macro;
@@ -1825,7 +1860,7 @@ fn show_column_editor(app: &mut App, ctx: &egui::Context) {
         &mut open,
         &mut app.dialogs.column_editor,
         &all,
-        |_, _| {},
+        |_, _, _| {},
     );
     if events.clicked.as_deref() == Some("IDOK") || events.submitted.is_some() {
         match column_insert(&app.dialogs.column_editor) {
