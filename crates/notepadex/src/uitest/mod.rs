@@ -151,6 +151,7 @@ mod quick_note;
 mod raster;
 mod reminders;
 mod replace_files;
+mod resting;
 #[cfg(unix)]
 mod restricted;
 mod robot;

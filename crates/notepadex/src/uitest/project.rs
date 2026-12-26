@@ -199,6 +199,49 @@ fn the_workspace_narrows_to_a_folder_and_back() {
 }
 
 #[test]
+fn the_workspace_closes_and_its_files_stay_open() {
+    super::isolated(
+        "project::the_workspace_closes_and_its_files_stay_open",
+        || {
+            let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
+            let (one, two) = (dir.join("one"), dir.join("two"));
+            for d in [&one, &two] {
+                std::fs::create_dir_all(d).unwrap();
+            }
+            let file = one.join("main.txt");
+            std::fs::write(&file, "text").unwrap();
+            let mut ui = Ui::sized(false, &[one.clone(), file], vec2(1000.0, 700.0));
+            ui.app().tab().doc.insert("unsaved ");
+            let open = |ui: &mut Ui| {
+                let tabs = ui.app().tabs.iter();
+                tabs.map(|t| (t.doc.path.clone(), t.doc.is_dirty()))
+                    .collect::<Vec<_>>()
+            };
+            let before = open(&mut ui);
+            assert!(before.iter().any(|(p, dirty)| p.is_some() && *dirty));
+            let close = "Close This Workspace";
+            pick(&mut ui, "Folders", None, close);
+            assert!(ui.app().panels.folders.is_empty());
+            assert_eq!(open(&mut ui), before);
+            assert!(find(&ui, "Open Folder").is_some());
+            ui.shot("explorer-closed");
+            // nothing left to close
+            let at = find(&ui, "Folders").unwrap().rect;
+            ui.press_at(at.center(), egui::PointerButton::Secondary);
+            assert!(find(&ui, close).is_none());
+            ui.click_at(egui::pos2(700.0, 400.0));
+            // several folders close together, from the menu of any of them
+            crate::cmdline::open_folders(ui.app(), vec![one, two], false);
+            ui.settle();
+            assert_eq!(ui.app().panels.folders.len(), 2);
+            pick(&mut ui, "two", None, close);
+            assert!(ui.app().panels.folders.is_empty());
+            assert_eq!(open(&mut ui), before);
+        },
+    );
+}
+
+#[test]
 fn a_new_window_keeps_its_own_folders() {
     super::isolated("project::a_new_window_keeps_its_own_folders", || {
         let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
