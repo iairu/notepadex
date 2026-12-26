@@ -1961,7 +1961,7 @@ impl Sci<'_> {
                 0
             }
             SCI_GETDOCUMENTOPTIONS => 0,
-            SCI_GETTECHNOLOGY => SC_TECHNOLOGY_DIRECTWRITE as isize,
+            SCI_GETTECHNOLOGY => crate::rendering::technology(),
             SCI_GETBUFFEREDDRAW => 0,
             SCI_GETMOUSEDWELLTIME => self.extra.mouse_dwell as isize,
             SCI_SETMOUSEDWELLTIME => {
