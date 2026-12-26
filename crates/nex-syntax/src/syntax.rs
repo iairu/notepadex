@@ -503,6 +503,7 @@ impl DocSyntax {
                 None => gone.push(tree),
             }
         }
+        #[cfg(not(target_arch = "wasm32"))]
         if !gone.is_empty() {
             drop_behind(gone);
         }
@@ -647,7 +648,7 @@ impl DocSyntax {
     /// unless it is already. False when it is to be parsed at once: it is
     /// short, or its language is none or one of an extension. `parsed_now`
     /// are the bytes of the injections asked for so far, with this one.
-    #[allow(unused_variables)]
+    #[allow(unused_variables, clippy::ptr_arg)]
     fn inject_behind(
         &mut self,
         config: &Option<Arc<HighlightConfig>>,

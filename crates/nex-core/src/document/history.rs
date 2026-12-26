@@ -382,6 +382,7 @@ impl Document {
         let now = self.buffer.snapshot().clone();
         let clock = self.buffer.lamport_clock;
         let mut sels = std::mem::take(&mut self.steps);
+        #[cfg(not(target_arch = "wasm32"))]
         let top = self.buffer.peek_undo_stack().map(|e| e.transaction_id());
         let waiting = self.buffer.peek_redo_stack().map(|e| e.transaction_id());
         let mut undone = Vec::new();

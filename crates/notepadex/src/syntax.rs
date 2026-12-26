@@ -1312,6 +1312,7 @@ impl Syntax {
         }
         let tab = self.tabs.get_mut(&tab_id)?;
         let mut spans = Vec::new();
+        #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
         let mut rest = stretches(doc, first, last, &|_| 0..0);
         #[cfg(not(target_arch = "wasm32"))]
         if soon && !large && doc.len_bytes() >= nex_syntax::SHORT && rest.len() == 1 {
