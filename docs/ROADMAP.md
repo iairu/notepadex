@@ -84,6 +84,8 @@ Principles:
   wanted (`sleep_tabs_after` in `settings.json`). They sleep earlier when all tabs together
   take more than 256 MB (`tabs_memory_limit`), the one seen longest ago first. Pictures,
   PDFs, drawings and logs are freed too, and are back when their tab is shown.
+- Language servers unused for 30 minutes stop, and start again when one of their files is
+  looked at (`rest_after` in `lsp.json`). The errors they found stay on screen meanwhile.
 - Preferences > Performance > Undo memory per document: older undo steps are kept
   compactly, and the oldest are forgotten past the limit (64 MB; 0 for no limit).
 - Preferences > MISC. > Disable all animations: scrolling, menus, dialogs, the caret, the
