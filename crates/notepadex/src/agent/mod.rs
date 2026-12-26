@@ -33,6 +33,7 @@
 
 pub mod acp;
 mod changes;
+mod check;
 pub mod checkpoints;
 pub(crate) mod condense;
 pub mod context_servers;
@@ -42,6 +43,7 @@ pub mod inline;
 mod jobs;
 mod keep;
 mod mentions;
+mod models;
 pub mod ollama;
 mod prefs_page;
 pub mod providers;
@@ -165,6 +167,13 @@ pub fn is_open(app: &App) -> bool {
     app.agent.open || app.panels.is_open(Panel::Agent)
 }
 
+impl Agent {
+    /// The settings and threads were read, which showing the panel does.
+    pub fn loaded(&self) -> bool {
+        self.loaded
+    }
+}
+
 /// Opens the panel, or brings it to the front.
 fn open(app: &mut App, ctx: &egui::Context) {
     app.agent.load(ctx);
@@ -253,6 +262,8 @@ pub struct Settings {
     pub external: String,
     /// The user's own external agents.
     pub agents: Vec<acp::AgentSpec>,
+    /// The model picked for each external agent, by the agent's id.
+    pub agent_models: std::collections::BTreeMap<String, String>,
     /// The MCP servers whose tools the agent has.
     pub servers: Vec<context_servers::ServerConfig>,
     /// Give the built-in agent the rules files.
@@ -301,6 +312,7 @@ impl Default for Settings {
             thinking: true,
             external: String::new(),
             agents: Vec::new(),
+            agent_models: Default::default(),
             servers: Vec::new(),
             rules: true,
             max_rounds: DEFAULT_ROUNDS,
@@ -352,6 +364,12 @@ impl Settings {
                 .as_array()
                 .map(|a| a.iter().filter_map(acp::AgentSpec::from_json).collect())
                 .unwrap_or_default(),
+            agent_models: v["externalAgentModels"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .filter_map(|(id, m)| Some((id.clone(), m.as_str()?.to_string())))
+                .collect(),
             servers: v["contextServers"]
                 .as_array()
                 .map(|a| {
@@ -403,6 +421,7 @@ impl Settings {
             "thinking": self.thinking,
             "externalAgent": self.external,
             "externalAgents": self.agents.iter().map(acp::AgentSpec::to_json).collect::<Vec<_>>(),
+            "externalAgentModels": self.agent_models,
             "contextServers": self.servers.iter().map(context_servers::ServerConfig::to_json).collect::<Vec<_>>(),
             "useRules": self.rules,
             "maxToolRounds": self.max_rounds,
@@ -703,6 +722,16 @@ struct Thread {
     /// again, and the folder that was opened in.
     resume: Option<String>,
     folder: Option<String>,
+    /// The models of its session, and the one the thread uses, once it
+    /// was picked.
+    models: Option<models::Models>,
+    agent_model: Option<String>,
+    /// Its session was asked to use another one, or `ask_first`, and has
+    /// not answered yet.
+    setting_model: bool,
+    /// What has the session ask before it changes something, while it
+    /// would not.
+    ask_first: Option<Value>,
     /// The session is being opened.
     creating: bool,
     /// The message waiting for the session to open.
@@ -907,6 +936,8 @@ pub struct Agent {
     markdown: egui_commonmark::CommonMarkCache,
     /// The inline assistant's prompt, when one is open.
     pub inline: Option<inline::Inline>,
+    /// Whether what was picked last can be used.
+    check: Option<check::Check>,
     /// The external agents running.
     connections: acp::Connections,
     /// The MCP servers running.
@@ -1517,6 +1548,9 @@ fn send(app: &mut App, ctx: &egui::Context) {
     if let Some(command) = mentions::command(&text).filter(|_| chosen.is_none()) {
         return run_command(app, ctx, command);
     }
+    // what is wrong with the model is found anew, and said in the thread
+    app.agent.check = None;
+    let a = &mut app.agent;
     if !a.thread.entries.is_empty() && a.thread.external != chosen {
         new_thread(a);
     }
@@ -1536,6 +1570,12 @@ fn send(app: &mut App, ctx: &egui::Context) {
         return;
     }
     if a.settings.model.is_empty() {
+        // (none to choose from: why)
+        let why = a.models_error.clone().filter(|_| a.models.is_empty());
+        if let Some(why) = why.filter(|_| a.settings.provider == Provider::Ollama) {
+            a.thread.entries.push(Entry::Error(why));
+            return;
+        }
         a.thread.entries.push(Entry::Error(
             "Choose a model first. If the list is empty, pull one in a terminal (for example: ollama pull qwen3), or add an API key in Settings.".into(),
         ));
@@ -2005,12 +2045,13 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         let got: Vec<_> = rx.try_iter().collect();
         for (p, r) in got {
             a.models_pending = a.models_pending.saturating_sub(1);
-            match r {
+            // (a model that is gone stays picked: the thread says so)
+            let found = (p, r);
+            a.listed(&found);
+            match found.1 {
                 Ok(models) => {
-                    let chosen_gone = a.settings.provider == p
-                        && !models.iter().any(|m| m.name == a.settings.model);
                     let any = !a.provider_picked || a.settings.provider == p;
-                    if a.settings.model.is_empty() && any || chosen_gone {
+                    if a.settings.model.is_empty() && any {
                         // Claude Opus 5.5, else the first model that can use tools
                         if let Some(m) = models
                             .iter()
@@ -2045,6 +2086,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             a.models_rx = None;
         }
     }
+    check::frame(a);
     dock(app);
     prefs_page::frame(app, ctx);
     inline::frame(app, ctx);
@@ -2468,6 +2510,10 @@ enum Action {
     /// Condenses the conversation now.
     Condense,
     Refresh,
+    /// Looks whether what was picked can be used.
+    Check,
+    /// Has the external agent use one of its models.
+    AgentModel(String),
     Allow(usize),
     AlwaysAllow(usize),
     /// Allows a call, and what it reads for the rest of the thread.
@@ -2756,18 +2802,82 @@ fn entries_ui(
                     .as_ref(),
                 );
             }
-            Entry::Error(text) => {
-                egui::Frame::new()
-                    .stroke(egui::Stroke::new(1.0, t.error))
-                    .corner_radius(4.0)
-                    .inner_margin(6.0)
-                    .show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        ui.add(egui::Label::new(RichText::new(text).color(t.error)).wrap());
-                    });
-            }
+            Entry::Error(text) => error_box(ui, t, |ui| {
+                ui.add(egui::Label::new(RichText::new(text).color(t.error)).wrap());
+            }),
         }
         ui.add_space(6.0);
+    }
+}
+
+fn error_box(ui: &mut Ui, t: &crate::theme::Theme, add: impl FnOnce(&mut Ui)) {
+    egui::Frame::new()
+        .stroke(egui::Stroke::new(1.0, t.error))
+        .corner_radius(4.0)
+        .inner_margin(6.0)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui);
+        });
+}
+
+/// The models of the external agent picked, beside the agent.
+fn agent_models(ui: &mut Ui, a: &Agent, width: f32, actions: &mut Vec<Action>) {
+    let id = &a.settings.external;
+    let known = a.agent_models(id);
+    let picked = a.agent_model(id);
+    let label = match (&known, &picked) {
+        (Some(m), Some(p)) => m.name(p),
+        (Some(m), None) => m.name(&m.current),
+        (None, Some(p)) => p.clone(),
+        (None, None) => crate::native_lang::ui("Default model").into_owned(),
+    };
+    let r = egui::ComboBox::from_id_salt("agent_own_model")
+        .selected_text(label)
+        .width(width)
+        .height(400.0)
+        .truncate()
+        .show_ui(ui, |ui| {
+            let Some(models) = known else {
+                let text = if a.checking(id) {
+                    "Looking for models…"
+                } else if a.trouble().is_some() {
+                    "The agent cannot be used now."
+                } else {
+                    "This agent does not say which models it has. Choose one in its own settings."
+                };
+                let text = RichText::new(crate::native_lang::ui(text).as_ref());
+                ui.add(egui::Label::new(text.weak().small()).wrap());
+                return;
+            };
+            let mut group = "";
+            for m in &models.list {
+                if m.group != group {
+                    group = &m.group;
+                    ui.label(RichText::new(group).small().strong());
+                }
+                let mut job = egui::text::LayoutJob::default();
+                let style = ui.style().clone();
+                let (font, align) = (egui::FontSelection::Default, egui::Align::LEFT);
+                RichText::new(&m.name).append_to(&mut job, &style, font.clone(), align);
+                if !m.detail.is_empty() {
+                    RichText::new(format!("\n{}", m.detail))
+                        .small()
+                        .weak()
+                        .append_to(&mut job, &style, font, align);
+                }
+                let selected = m.id == *picked.as_ref().unwrap_or(&models.current);
+                if ui.selectable_label(selected, job).clicked() {
+                    actions.push(Action::AgentModel(m.id.clone()));
+                }
+            }
+        });
+    let r = r
+        .response
+        .on_hover_text(crate::native_lang::ui("The model that the external agent uses").as_ref());
+    // not known yet: the agent starts, and says them
+    if r.clicked() && known.is_none() && !a.checking(id) && !a.busy() {
+        actions.push(Action::Check);
     }
 }
 
@@ -2784,6 +2894,7 @@ pub fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32, agents: bo
         .selected_text(label)
         .width(width)
         .height(400.0)
+        .truncate()
         .show_ui(ui, |ui| {
             if agents && !crate::platform::IS_WEB {
                 ui.label(
@@ -3779,6 +3890,8 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
                             .replacen("{}", &a.settings.base_url(), 1),
                     );
                 });
+            } else if a.trouble().is_some() {
+                // (the thread says it)
             } else if let Some(e) = hosted_error.filter(|_| a.settings.provider.hosted() && a.settings.external.is_empty()) {
                 ui.add(egui::Label::new(RichText::new(e).color(t.error)).wrap());
                 if ui
@@ -3852,6 +3965,7 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
                         auth_ui(ui, &a, &t, &mut actions);
                         ui.add_space(6.0);
                     }
+                    check::ui(ui, &a, &t, &mut actions);
                     let condensing = a.thread.stream.as_ref().is_some_and(|s| s.condensing.is_some());
                     if condensing
                         || a.busy() && !matches!(a.thread.entries.last(), Some(Entry::Assistant { .. }))
@@ -3947,7 +4061,19 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
                     });
                 }
                 let w = (ui.available_width() - 70.0).max(90.0);
-                model_picker(ui, &mut a, "agent_model", w, true);
+                let picked = if a.settings.external.is_empty() {
+                    model_picker(ui, &mut a, "agent_model", w, true)
+                } else {
+                    let half = (w - ui.spacing().item_spacing.x) / 2.0;
+                    let picked = model_picker(ui, &mut a, "agent_model", half, true);
+                    if !picked {
+                        agent_models(ui, &a, half, &mut actions);
+                    }
+                    picked
+                };
+                if picked {
+                    actions.push(Action::Check);
+                }
                 if a.busy() {
                     if ui
                         .button(format!("■ {}", crate::native_lang::ui("Stop")))
@@ -4082,6 +4208,8 @@ fn act(app: &mut App, ctx: &egui::Context, actions: Vec<Action>) {
             Action::LookAgain => jobs::look_again(app),
             Action::CompareChange(n) => jobs::compare(app, n),
             Action::Refresh => app.agent.refresh(ctx),
+            Action::Check => check::start(app, ctx),
+            Action::AgentModel(model) => acp::pick_model(app, ctx, model),
             Action::SaveSettings => app.agent.save_settings(),
             Action::SyncServers => {
                 app.agent.sync_servers(ctx);
@@ -4274,6 +4402,7 @@ mod tests {
                 env: vec![],
                 saved: vec![],
             }],
+            agent_models: [("claude-code".to_string(), "opus".to_string())].into(),
             servers: vec![context_servers::ServerConfig {
                 name: "github".into(),
                 command: "npx".into(),

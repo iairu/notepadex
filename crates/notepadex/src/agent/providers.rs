@@ -245,6 +245,41 @@ pub fn find_models(
     });
 }
 
+/// Whether a provider can be reached and has a model; `done` gets why not.
+pub fn check_model(
+    provider: Provider,
+    ollama_url: String,
+    model: String,
+    done: impl FnOnce(Result<(), String>) + Send + 'static,
+) {
+    #[cfg(not(target_arch = "wasm32"))]
+    if provider == Provider::Ollama {
+        std::thread::spawn(move || done(ollama::check(&ollama_url, &model)));
+        return;
+    }
+    find_models(provider, ollama_url, move |found| {
+        done(found.and_then(|models| among(provider, &models, &model)));
+    });
+}
+
+/// Whether a model is among those a provider listed.
+pub fn among(provider: Provider, models: &[Model], model: &str) -> Result<(), String> {
+    let latest = format!("{model}:latest");
+    let found = models
+        .iter()
+        .any(|m| m.name == model || provider == Provider::Ollama && m.name == latest);
+    if found {
+        return Ok(());
+    }
+    Err(if provider == Provider::Ollama {
+        super::ollama::not_installed(model)
+    } else {
+        crate::native_lang::ui("{provider} does not list the model {model}. Choose another model.")
+            .replace("{provider}", provider.title())
+            .replace("{model}", model)
+    })
+}
+
 /// Streams one answer to `tx` until it is done or `cancel` is set.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn stream_chat(

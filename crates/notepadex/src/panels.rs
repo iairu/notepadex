@@ -141,40 +141,51 @@ impl Panel {
         }
     }
 
+    /// Those of NotepadEX itself.
+    const OWN: [Panel; 28] = [
+        Panel::FolderAsWorkspace,
+        Panel::DocumentList,
+        Panel::DocumentMap,
+        Panel::FunctionList,
+        Panel::Project(0),
+        Panel::Project(1),
+        Panel::Project(2),
+        Panel::Characters,
+        Panel::ClipboardHistory,
+        Panel::Git,
+        Panel::GitHub,
+        Panel::MarkdownPreview,
+        Panel::Backlinks,
+        Panel::Graph,
+        Panel::Tags,
+        Panel::Properties,
+        Panel::Todo,
+        Panel::DataTree,
+        Panel::Database,
+        Panel::Semantic,
+        Panel::Tests,
+        Panel::Profiler,
+        Panel::ScriptConsole,
+        Panel::Hierarchy,
+        Panel::Http,
+        Panel::Help,
+        Panel::SharedProject,
+        Panel::Agent,
+    ];
+
     pub fn from_command(id: i32) -> Option<Panel> {
-        [
-            Panel::FolderAsWorkspace,
-            Panel::DocumentList,
-            Panel::DocumentMap,
-            Panel::FunctionList,
-            Panel::Project(0),
-            Panel::Project(1),
-            Panel::Project(2),
-            Panel::Characters,
-            Panel::ClipboardHistory,
-            Panel::Git,
-            Panel::GitHub,
-            Panel::MarkdownPreview,
-            Panel::Backlinks,
-            Panel::Graph,
-            Panel::Tags,
-            Panel::Properties,
-            Panel::Todo,
-            Panel::DataTree,
-            Panel::Database,
-            Panel::Semantic,
-            Panel::Tests,
-            Panel::Profiler,
-            Panel::ScriptConsole,
-            Panel::Hierarchy,
-            Panel::Http,
-            Panel::Help,
-            Panel::SharedProject,
-            Panel::Agent,
-        ]
-        .into_iter()
-        .find(|p| p.command() == id)
-        .or_else(|| crate::nexplugins::panel_of_command(id))
+        Panel::OWN
+            .into_iter()
+            .find(|p| p.command() == id)
+            .or_else(|| crate::nexplugins::panel_of_command(id))
+    }
+
+    /// The panel [`Panel::key`] names, but for those of Notepad++ plugins.
+    pub fn from_key(key: &str) -> Option<Panel> {
+        match key.strip_prefix("plugin.") {
+            Some(_) => crate::nexplugins::panel_of_key(key),
+            None => Panel::OWN.into_iter().find(|p| p.key() == key),
+        }
     }
 
     /// Where the panel docks until it is moved: Notepad++'s left and
@@ -225,13 +236,15 @@ impl Panel {
     }
 }
 
+/// The panel shown in each dock (left, right, top, bottom), in its first
+/// and second half.
+pub type Shown = [[Option<Panel>; 2]; 4];
+
 #[derive(Debug, Default)]
 pub struct Panels {
     /// Open panels in the order they were opened.
     pub open: Vec<Panel>,
-    /// The panel shown in each dock (left, right, top, bottom), in its
-    /// first and second half.
-    shown: [[Option<Panel>; 2]; 4],
+    shown: Shown,
     /// Where every pane is docked, or floats.
     pub dock: crate::dock::Docking,
     /// Root folders of Folder as Workspace.
@@ -255,7 +268,7 @@ pub struct Panels {
 #[derive(Default)]
 pub struct PutAway {
     pub open: Vec<Panel>,
-    shown: [[Option<Panel>; 2]; 4],
+    shown: Shown,
 }
 
 impl Panels {
@@ -309,6 +322,17 @@ impl Panels {
                 *shown = None;
             }
         }
+    }
+
+    /// The panels in front, as they were picked.
+    pub fn shown(&self) -> &Shown {
+        &self.shown
+    }
+
+    /// Other panels take the place of the open ones.
+    pub fn set_open(&mut self, open: Vec<Panel>, shown: Shown) {
+        self.open = open;
+        self.shown = shown;
     }
 
     /// Closes every panel for a while (crate::zen).

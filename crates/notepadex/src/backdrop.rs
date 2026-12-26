@@ -206,6 +206,7 @@ pub type Backdrops = [Backdrop; 2];
 pub struct Backdrop {
     path: String,
     state: State,
+    seen: crate::textures::Seen,
 }
 
 #[cfg(test)]
@@ -270,6 +271,9 @@ fn step(
             _ if typing => State::Typed(ctx.input(|i| i.time)),
             _ => read_later(path, ctx, of),
         };
+    }
+    if b.seen.lost() && matches!(b.state, State::Ready(_)) {
+        b.state = read_later(path, ctx, of);
     }
     match &b.state {
         State::Typed(at) => {
@@ -541,6 +545,7 @@ mod web {
             Err(e) => Backdrop {
                 path: path_name(&name),
                 state: State::Failed(e),
+                ..Backdrop::default()
             },
         };
         let page = app.dialogs.preference_page_mut(PAGE);

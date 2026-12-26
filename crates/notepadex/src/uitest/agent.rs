@@ -38,8 +38,17 @@ fn ollama(file: String, rounds: usize) -> (String, Asked) {
             }
             let mut body = vec![0; length];
             reader.read_exact(&mut body).unwrap();
+            let named = serde_json::from_slice::<Value>(&body).unwrap_or_default();
+            let model = named["model"].as_str().unwrap_or("stand-in");
+            let status = if model == "stand-in" {
+                "200 OK"
+            } else {
+                "404 Not Found"
+            };
             let answer = if first.contains("/api/tags") {
                 json!({ "models": [{ "name": "stand-in" }] })
+            } else if model != "stand-in" {
+                json!({ "error": format!("model '{model}' not found") })
             } else if first.contains("/api/show") {
                 json!({
                     "capabilities": ["completion", "tools"],
@@ -66,7 +75,7 @@ fn ollama(file: String, rounds: usize) -> (String, Asked) {
             let answer = format!("{answer}\n");
             let _ = write!(
                 stream,
-                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{answer}",
+                "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{answer}",
                 answer.len()
             );
         }
@@ -872,4 +881,237 @@ fn say_to(ui: &mut Ui, text: &str) {
         .unwrap();
     ui.click_at(field.rect.center());
     say(ui, text);
+}
+
+/// Opens the list with `shown` on it, and picks `item`.
+#[cfg(unix)]
+fn pick(ui: &mut Ui, shown: &str, item: &str) {
+    let find = |ui: &Ui, role: Option<Role>, text: &str| {
+        let seen = ui.seen();
+        let mut fits = seen.iter().filter(|s| {
+            (s.label.starts_with(text) || s.value.starts_with(text))
+                && role.is_none_or(|r| r == s.role)
+        });
+        let found = fits.next_back();
+        found
+            .unwrap_or_else(|| panic!("no {text:?} in {seen:#?}"))
+            .rect
+            .center()
+    };
+    let at = find(ui, Some(Role::ComboBox), shown);
+    ui.click_at(at);
+    ui.settle();
+    let at = find(ui, None, item);
+    ui.click_at(at);
+    ui.settle();
+}
+
+/// A model or agent that cannot be used is said in the thread: when it is
+/// picked, and when a message is sent to it.
+#[cfg(unix)]
+#[test]
+fn unusable_models_are_told() {
+    super::isolated("agent::unusable_models_are_told", || {
+        let (url, asked) = ollama(String::new(), 0);
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        let file = crate::app::config_dir().join("agent.json");
+        std::fs::write(
+            &file,
+            json!({
+                "ollamaUrl": url, "model": "gone:1b",
+                "externalAgents": [{ "name": "Missing", "command": "no-such-agent", "args": [] }],
+            })
+            .to_string(),
+        )
+        .unwrap();
+        let mut ui = Ui::sized(false, &[], egui::vec2(1200.0, 1000.0));
+        open_panel(&mut ui);
+        wait(&mut ui, "ollama pull gone:1b");
+        assert!(shows(&ui, "gone:1b cannot be used now."));
+        ui.shot("agent-not-installed");
+        // it stays picked, and a message to it says so too
+        say_to(&mut ui, "Hello");
+        wait(&mut ui, "ollama pull gone:1b");
+        assert!(!shows(&ui, "cannot be used now") && asked.lock().unwrap().is_empty());
+
+        pick(&mut ui, "gone:1b", "Missing");
+        wait(&mut ui, "Missing cannot be used now.");
+        assert!(shows(&ui, "Cannot start no-such-agent"));
+        ui.shot("agent-not-found");
+        say_to(&mut ui, "Hello");
+        wait(&mut ui, "Missing: Cannot start no-such-agent");
+
+        // one that works says nothing
+        pick(&mut ui, "Missing", "stand-in");
+        let started = Instant::now();
+        while shows(&ui, "Checking") {
+            assert!(started.elapsed() < Duration::from_secs(20));
+            ui.settle();
+        }
+        assert!(!shows(&ui, "cannot be used now"));
+        say_to(&mut ui, "Hello");
+        wait(&mut ui, "All done.");
+
+        // the server is gone
+        ui.app().agent.settings.url = "http://127.0.0.1:9".into();
+        pick(&mut ui, "stand-in", "stand-in");
+        wait(&mut ui, "Cannot reach Ollama at http://127.0.0.1:9");
+        ui.shot("agent-not-reached");
+    });
+}
+
+/// The models of an external agent are listed when it is picked; the one
+/// chosen is used from the first message on, and kept.
+#[cfg(unix)]
+#[test]
+fn external_agents_have_models() {
+    const AGENT: &str = r#"
+say() { printf '{"jsonrpc":"2.0",%s}\n' "$1"; }
+model=small
+options() { printf '"configOptions":[{"id":"llm","name":"Model","category":"model","type":"select","currentValue":"%s","options":[{"value":"small","name":"Small One","description":"Fast"},{"value":"big","name":"Big One","description":"Thinks longer"},{"value":"paid","name":"Paid One"}]}]' "$model"; }
+while read -r line; do
+  id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+  echo "$line" >> "$1"
+  case "$line" in
+    *'"initialize"'*) say "\"id\":$id,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{}}" ;;
+    *'"session/new"'*) say "\"id\":$id,\"result\":{\"sessionId\":\"s$id\",$(options)}" ;;
+    *'"session/set_config_option"'*'"paid"'*) say "\"id\":$id,\"error\":{\"code\":-32603,\"message\":\"No subscription\"}" ;;
+    *'"session/set_config_option"'*) model=big; say "\"id\":$id,\"result\":{$(options)}" ;;
+    *'"session/prompt"'*)
+      sid=$(printf '%s' "$line" | sed -n 's/.*"sessionId":"\([^"]*\)".*/\1/p')
+      say "\"method\":\"session/update\",\"params\":{\"sessionId\":\"$sid\",\"update\":{\"sessionUpdate\":\"agent_message_chunk\",\"content\":{\"type\":\"text\",\"text\":\"I am $model.\"}}}"
+      say "\"id\":$id,\"result\":{\"stopReason\":\"end_turn\"}" ;;
+  esac
+done
+"#;
+    super::isolated("agent::external_agents_have_models", || {
+        let work = super::work_dir().join("app");
+        std::fs::create_dir_all(&work).unwrap();
+        let work = nex_core::fs::canonicalize(&work).unwrap();
+        let (log, script) = (work.join("log.txt"), work.join("agent.sh"));
+        std::fs::write(&script, AGENT).unwrap();
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        let file = crate::app::config_dir().join("agent.json");
+        let settings = json!({
+            "externalAgents": [{ "name": "Script", "command": "sh", "args": [script, log] }],
+            "ollamaUrl": "http://127.0.0.1:9",
+        });
+        std::fs::write(&file, settings.to_string()).unwrap();
+        let mut ui = Ui::sized(false, &[], egui::vec2(1200.0, 1000.0));
+        ui.app().panels.folders = vec![work.clone()];
+        open_panel(&mut ui);
+        pick(&mut ui, "Choose a model", "Script");
+        wait(&mut ui, "Small One");
+        let kept = |file: &std::path::Path| -> Value {
+            serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap()
+        };
+
+        // one it refuses is said at once, and not kept
+        pick(&mut ui, "Small One", "Paid One");
+        wait(
+            &mut ui,
+            "Script cannot use the model Paid One: No subscription",
+        );
+        assert_eq!(kept(&file)["externalAgentModels"], json!({}));
+
+        pick(&mut ui, "Small One", "Big One");
+        assert!(!shows(&ui, "cannot use the model"));
+        let list = ui.seen();
+        let big = list.iter().find(|s| {
+            s.role == Role::ComboBox && (s.label.contains("Big One") || s.value.contains("Big One"))
+        });
+        let at = big.expect("the model picked is shown").rect.center();
+        ui.click_at(at);
+        ui.settle();
+        ui.shot("agent-own-models");
+        ui.key(egui::Modifiers::NONE, egui::Key::Escape);
+        ui.settle();
+        say_to(&mut ui, "Who are you?");
+        wait(&mut ui, "I am big.");
+        assert_eq!(kept(&file)["externalAgentModels"]["custom:Script"], "big");
+        let asked = std::fs::read_to_string(&log).unwrap();
+        assert_eq!(asked.matches("session/new").count(), 1, "{asked}");
+
+        // in a session that goes on
+        pick(&mut ui, "Big One", "Paid One");
+        wait(
+            &mut ui,
+            "Script cannot use the model Paid One: No subscription",
+        );
+        say_to(&mut ui, "And now?");
+        ui.settle();
+        let started = Instant::now();
+        while std::fs::read_to_string(&log)
+            .unwrap()
+            .matches("session/prompt")
+            .count()
+            < 2
+        {
+            assert!(started.elapsed() < Duration::from_secs(20), "not sent");
+            std::thread::sleep(Duration::from_millis(20));
+            ui.settle();
+        }
+    });
+}
+
+/// A new session of Claude Code decides by itself what needs permission; it
+/// is told to ask before it gets a message, and gets none when it does not
+/// listen.
+#[cfg(unix)]
+#[test]
+fn claude_code_asks() {
+    const NPX: &str = r#"#!/bin/sh
+say() { printf '{"jsonrpc":"2.0",%s}\n' "$1"; }
+options() { printf '"configOptions":[{"id":"mode","category":"mode","type":"select","currentValue":"%s","options":[{"value":"default","name":"Manual"},{"value":"auto","name":"Auto"}]}]' "$1"; }
+n=0
+while read -r line; do
+  id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+  case "$line" in
+    *'"initialize"'*) say "\"id\":$id,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{}}" ;;
+    *'"session/new"'*) say "\"id\":$id,\"result\":{\"sessionId\":\"s1\",$(options auto)}" ;;
+    *'"session/set_config_option"'*)
+      echo mode >> "$LOG"
+      n=$((n+1))
+      if [ $n = 1 ]; then say "\"id\":$id,\"result\":{$(options auto)}"; else say "\"id\":$id,\"result\":{$(options default)}"; fi ;;
+    *'"session/prompt"'*)
+      echo prompt >> "$LOG"
+      say "\"id\":$id,\"result\":{\"stopReason\":\"end_turn\"}" ;;
+  esac
+done
+"#;
+    super::isolated("agent::claude_code_asks", || {
+        use std::os::unix::fs::PermissionsExt;
+        let bin = super::work_dir().join("app");
+        std::fs::create_dir_all(&bin).unwrap();
+        let bin = nex_core::fs::canonicalize(&bin).unwrap();
+        let (npx, log) = (bin.join("npx"), bin.join("log.txt"));
+        std::fs::write(&npx, NPX).unwrap();
+        std::fs::set_permissions(&npx, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let path = std::env::var("PATH").unwrap_or_default();
+        std::env::set_var("PATH", format!("{}:{path}", bin.display()));
+        std::env::set_var("LOG", &log);
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        std::fs::write(
+            crate::app::config_dir().join("agent.json"),
+            json!({ "externalAgent": "claude-code", "ollamaUrl": "http://127.0.0.1:9" })
+                .to_string(),
+        )
+        .unwrap();
+        let mut ui = Ui::sized(false, &[], egui::vec2(1200.0, 1000.0));
+        ui.app().panels.folders = vec![bin];
+        open_panel(&mut ui);
+        say_to(&mut ui, "Hello");
+        wait(
+            &mut ui,
+            "could not be told to ask before it changes something",
+        );
+        assert_eq!(std::fs::read_to_string(&log).unwrap(), "mode\n");
+        say_to(&mut ui, "Hello again");
+        let started = Instant::now();
+        while std::fs::read_to_string(&log).unwrap() != "mode\nmode\nprompt\n" {
+            assert!(started.elapsed() < Duration::from_secs(20), "not sent");
+            std::thread::sleep(Duration::from_millis(20));
+            ui.settle();
+        }
+    });
 }

@@ -113,7 +113,7 @@ fn toolbar_icons(
 ) -> [TextureHandle; 4] {
     use crate::window_prefs::{recolour_icon, secondary, IconSet};
     let load = |image: egui::ColorImage, key: String| {
-        ctx.load_texture(key, image, egui::TextureOptions::LINEAR)
+        crate::textures::kept(ctx, key, image, egui::TextureOptions::LINEAR)
     };
     // the icon theme of an extension, unless Preferences > Toolbar asks for
     // other icons or colours
@@ -545,6 +545,9 @@ pub struct App {
     /// The Python environment of each Python project.
     #[cfg(not(target_arch = "wasm32"))]
     pub python_env: crate::python_env::PythonEnvs,
+    /// The packages Python files import and do not have.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub python_packages: crate::python_packages::PythonPackages,
     /// The versions of Node.js, Rust, Go and Java (crate::toolchains).
     #[cfg(not(target_arch = "wasm32"))]
     pub toolchains: crate::toolchains::Toolchains,
@@ -563,6 +566,8 @@ pub struct App {
     pub modes: crate::view_ops::WindowModes,
     /// View > Zen Mode (crate::zen).
     pub zen: crate::zen::Zen,
+    /// Which panels each workspace has open.
+    pub workspace_panels: crate::workspace_panels::State,
     pub updater: crate::update::Updater,
     /// Run dialog: the commands run before, newest first.
     pub run_history: Vec<String>,
@@ -720,7 +725,8 @@ fn load_tab_icons(ctx: &egui::Context, px: u32) -> HashMap<&'static str, Texture
                 if let Some(image) = load_icon_sized(path, px) {
                     tab_icons.insert(
                         path,
-                        ctx.load_texture(
+                        crate::textures::kept(
+                            ctx,
                             format!("{path}#{px}"),
                             image,
                             egui::TextureOptions::LINEAR,
@@ -1675,6 +1681,8 @@ impl App {
             #[cfg(not(target_arch = "wasm32"))]
             python_env: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
+            python_packages: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
             toolchains: Default::default(),
             syntax: Default::default(),
             tab_drag: None,
@@ -1684,6 +1692,7 @@ impl App {
             ask: None,
             modes: Default::default(),
             zen: Default::default(),
+            workspace_panels: Default::default(),
             updater: Default::default(),
             run_history: Vec::new(),
             plugins_admin: Default::default(),
@@ -4656,6 +4665,7 @@ impl eframe::App for App {
         crate::huge_view::kept::on_exit(self);
         crate::scripts::shutdown(self);
         crate::collab::exit(self);
+        crate::workspace_panels::on_exit(self);
         // View > Terminal: the shells come back at the next launch
         crate::terminal::on_exit(self);
         // Agent Panel: the threads are there again at the next launch
@@ -4925,8 +4935,11 @@ impl App {
         } else {
             self.window_bars(ui, &mut commands, panel)
         };
-        self.panels_ui(ui);
         use crate::crash::part;
+        part("workspace panels", || {
+            crate::workspace_panels::frame(self, &ctx);
+        });
+        self.panels_ui(ui);
         // also while no terminal is shown: a crash must not lose its shell
         #[cfg(not(target_arch = "wasm32"))]
         crate::terminal::keep_noted(self, &ctx);
@@ -5560,6 +5573,9 @@ impl App {
             // the errors of the tasks run
             #[cfg(not(target_arch = "wasm32"))]
             crate::build_errors::prepare(self, index, doc_index);
+            // the packages a Python file imports and does not have
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::python_packages::prepare(self, ui.ctx(), index, doc_index, large.is_some());
             // Preferences > Highlighting > Incorrect Syntax
             crate::syntax_errors::prepare(self, ui.ctx(), index, doc_index, language);
             // Preferences > Highlighting > Deceptive Characters
@@ -5899,6 +5915,10 @@ impl App {
         });
         #[cfg(not(target_arch = "wasm32"))]
         part("python_env", || crate::python_env::frame(self, &ctx));
+        #[cfg(not(target_arch = "wasm32"))]
+        part("python_packages", || {
+            crate::python_packages::frame(self, &ctx)
+        });
         #[cfg(not(target_arch = "wasm32"))]
         part("toolchains", || crate::toolchains::frame(self, &ctx));
         part("lsp", || crate::lsp::frame(self, &ctx));

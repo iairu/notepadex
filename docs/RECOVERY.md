@@ -310,6 +310,23 @@ another file.
 For this, a second `notepadex` process waits for each window's process to end, and ends with it. It has no window
 and does nothing else. `crates/notepadex/src/relaunch/mod.rs` has the details.
 
+## When the graphics driver is reset
+
+A driver update, a driver that stops answering or a graphics card that is taken away ends everything drawn with
+it. NotepadEX notices it, draws its windows anew and goes on: documents, undo, terminals and running programs are
+not touched. The window may stand still for a moment, for as long as the driver takes to come back.
+
+- **If the driver is not back after 20 seconds**, or is reset five times within a minute, NotepadEX saves the
+  session and starts again with it. Terminals and programs running in them end then. What you
+  typed while the window stood still may be missing.
+- **OpenGL drivers** must say when they were reset. With one that does not, NotepadEX
+  notices it only once drawing fails.
+- **A graphics card or driver chosen** in Preferences > Graphics that is reset over and over goes back to
+  Automatic with that start.
+- Crashes inside the driver end the program: see [above](#when-notepadex-crashes).
+
+`crates/notepadex/vendor/eframe/NOTEPADEX.md` and `crates/notepadex/src/textures.rs` have the details.
+
 ## When NotepadEX doesn't start
 
 A start counts as failed when NotepadEX crashes, or hangs until you end it, within the first 20 seconds.

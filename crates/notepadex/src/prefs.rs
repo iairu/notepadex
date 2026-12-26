@@ -883,6 +883,25 @@ pub fn plugin_panels_kept(app: &App) -> bool {
     !panels_restricted(app) || page.checked("IDC_CHECK_PLUGINPANEL")
 }
 
+/// Whether a panel open at the last exit comes back at the start.
+pub fn panel_kept(app: &App, p: crate::panels::Panel) -> bool {
+    let page = app.dialogs.preference_page("Multi-Instance & Date");
+    !panels_restricted(app) || page.checked(panel_checkbox(p))
+}
+
+/// The same for NotepadEX's own panels: they go with the plugins' panels.
+pub fn own_panels_kept(app: &App) -> bool {
+    panel_kept(app, crate::panels::Panel::Agent)
+}
+
+impl State {
+    /// The panels of config.xml do not come back: the workspace has its own
+    /// (crate::workspace_panels).
+    pub fn no_panels(&mut self) {
+        self.panels = None;
+    }
+}
+
 /// The first frame: the panels open at the last exit come back. Without a
 /// session (-nosession) or in multi-instance mode, only those checked under
 /// "Panel State and [-nosession]" do, as in Notepad++.

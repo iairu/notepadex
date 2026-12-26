@@ -354,6 +354,7 @@ agent.ollama_url|AI/General|Ollama Address|Chat/Models|chat.ollamaUrl|The addres
 agent.custom_url|AI/General|Custom Provider Address|Chat/Models|chat.customUrl|The address of your own server with OpenAI's API.|=""
 agent.external_agent|AI/General|External Agent|Chat/Models|chat.externalAgent|The external agent used in place of a model. Empty for none.|=""
 agent.external_agents|AI/General|External Agents|Chat/Models|chat.externalAgents|Your own external agents.|=[]
+agent.external_agent_models|AI/General|External Agent Models|Chat/Models|chat.externalAgentModels|The model picked for each external agent.|={}
 agent.context_servers|AI/General|MCP Servers|Chat/Tools|chat.mcp.servers|The MCP servers whose tools the agent has.|=[]
 >AI Agent|AI/General|API Keys|Chat/Models|chat.apiKeys|The page with the keys of the providers and the state of the connection.
 agent.profile|AI/Agent Configuration|Default Profile|Chat/Tools|chat.profile|The set of tools the agent has.|="Write"
