@@ -1551,6 +1551,19 @@ impl Document {
         self.to_external(self.buffer.text())
     }
 
+    /// Adds about `count` bytes of [`Document::text`] from byte `from` on to
+    /// `out`: whole chars, and at least one unless the text ends there.
+    pub fn read_bytes(&self, from: usize, count: usize, out: &mut String) {
+        let rope = self.rope();
+        let to = rope.clip_offset((from + count).min(rope.len()), text::Bias::Right);
+        for part in rope.chunks_in_range(from..to) {
+            match self.cr_breaks {
+                true => out.push_str(&part.replace('\n', "\r")),
+                false => out.push_str(part),
+            }
+        }
+    }
+
     /// The character at char index `pos` ('\0' past the end).
     pub fn char_at(&self, pos: usize) -> char {
         let c = self
