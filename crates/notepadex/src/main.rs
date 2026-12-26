@@ -90,6 +90,7 @@ mod file_search;
 mod file_watch;
 mod find;
 mod icon_palette;
+mod undo_history;
 // its options by name are for scripts, which the web app has not
 #[cfg(not(target_arch = "wasm32"))]
 mod connections;

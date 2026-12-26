@@ -47,6 +47,8 @@ struct Print {
     /// Caret, anchor and first line shown: they change often, and wait
     /// like the text.
     place: (usize, usize, usize),
+    /// Whether there are steps to undo and to redo, when they are stored.
+    history: (bool, bool),
     /// The rest.
     meta: Meta,
 }
@@ -281,6 +283,8 @@ fn tab_state(
         backup: None,
         part: crate::csv_view::excel::part(doc).filter(|_| keep_text),
         text_file: None,
+        // (see `unwritten`)
+        history: Vec::new(),
         shown_as: Some(
             (crate::shown_as::of(app, i).into_iter())
                 .map(str::to_owned)
@@ -382,17 +386,20 @@ fn snapshot_tabs(
 
 /// The open documents as a session.
 pub fn snapshot(app: &App) -> Session {
-    snapshot_with(app, Document::text)
+    snapshot_with(app, Document::text).0
 }
 
-fn snapshot_with(app: &App, text_of: impl FnMut(&Document) -> String) -> Session {
+/// The same with another text for each document, and the index in `app.tabs`
+/// of each tab.
+fn snapshot_with(app: &App, text_of: impl FnMut(&Document) -> String) -> (Session, Vec<usize>) {
     let (mut tabs, active) = snapshot_tabs(app, text_of);
     let (numbers, layout) = layout(app);
     for (i, t) in &mut tabs {
         let view = app.tabs[*i].split.view;
         t.view = numbers.iter().find(|x| x.0 == view).map_or(0, |x| x.1);
     }
-    Session {
+    let places = tabs.iter().map(|(i, _)| *i).collect();
+    let session = Session {
         id: app.session.id.clone(),
         updated_ms: now_ms(),
         open: true,
@@ -401,7 +408,8 @@ fn snapshot_with(app: &App, text_of: impl FnMut(&Document) -> String) -> Session
         byte_offsets: false,
         folders: own_folders(app),
         layout,
-    }
+    };
+    (session, places)
 }
 
 /// How the views share the editor area, with the places of the documents
@@ -642,6 +650,9 @@ fn apply_state(app: &mut App, i: usize, t: &TabState, bytes: bool) {
     }
     if let Some(names) = &t.shown_as {
         crate::shown_as::restore(app, i, names);
+    }
+    if !shadow {
+        crate::undo_history::opened(app, i, &t.history);
     }
 }
 
@@ -1043,6 +1054,10 @@ fn print(app: &App) -> Vec<Print> {
                 id: t.id,
                 revision: d.revision(),
                 place: (d.sel.caret, d.sel.anchor, t.view.visible_lines.0),
+                history: match crate::undo_history::is_kept(app, i) {
+                    true => (d.can_undo(), d.can_redo()),
+                    false => (false, false),
+                },
                 meta: Meta {
                     dirty: d.is_dirty(),
                     path: d.path.clone(),
@@ -1288,7 +1303,7 @@ fn unwritten(app: &App) -> crate::platform::Unwritten {
     #[cfg(test)]
     crate::uitest::stores(app);
     let mut frozen = Vec::new();
-    let mut session = snapshot_with(app, |doc| {
+    let (mut session, places) = snapshot_with(app, |doc| {
         frozen.push(((doc.lineage(), doc.revision()), doc.frozen_text()));
         String::new()
     });
@@ -1297,8 +1312,27 @@ fn unwritten(app: &App) -> crate::platform::Unwritten {
         .zip(frozen)
         .map(|((i, _), (key, text))| (i, key, text))
         .collect();
+    let mut histories = Vec::new();
+    for (t, i) in places.into_iter().enumerate() {
+        if session.tabs[t].clone_of.is_some() || !crate::undo_history::is_kept(app, i) {
+            continue;
+        }
+        let tab = &app.tabs[i];
+        if let Some(files) = crate::undo_history::waiting(app, tab.id) {
+            session.tabs[t].history = files.to_vec();
+            continue;
+        }
+        let host = &app.session.desktop;
+        if let Some(parts) = tab.doc.history_parts(&|part| host.holds_history(part)) {
+            histories.push((t, parts));
+        }
+    }
     session.tabs.extend(app.session.waiting.iter().cloned());
-    crate::platform::Unwritten { session, texts }
+    crate::platform::Unwritten {
+        session,
+        texts,
+        histories,
+    }
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -1312,7 +1346,7 @@ fn store_open(app: &mut App) -> Option<bool> {
     // each text is stored on its own, and only when it changed: the session
     // has its key
     let mut fresh: Vec<(String, String)> = Vec::new();
-    let mut session = snapshot_with(app, |doc| {
+    let (mut session, _) = snapshot_with(app, |doc| {
         let key = web_store::key(&format!("{}.{}", doc.lineage(), doc.revision()));
         if !web_store::holds(&key) {
             fresh.push((key.clone(), doc.text()));

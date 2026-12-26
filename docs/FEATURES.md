@@ -22,6 +22,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Automatic saving:** files save themselves after a pause in the typing and when you switch to another tab or program. Off by default, for all files or folder by folder (**File > Automatic Saving**). If another program changed the file, you are asked before it is overwritten.
 - **Fonts:** a list with every font in its own letters, search, filters and a preview, ligatures, OpenType features and fallback fonts.
 - **Encrypted unsaved text:** with a key in the system's credential store, or with a [master password](RECOVERY.md#master-password) where there is none.
+- **Undo after a restart:** in unsaved documents and saved files, [stored encrypted](RECOVERY.md#undo-after-a-restart).
 - **Lock when away:** with a master password, the files are hidden after some minutes without use or with Ctrl+Shift+F12. [Details](RECOVERY.md#lock).
 - **Backup and moving:** settings, sessions, unsaved text, plugins and passwords in one password-protected file, for a new computer. See [docs/BACKUP.md](BACKUP.md).
 - **HTTP client:** requests in `.http` files sent from the editor, the response beside them, with variables, environments, history and cURL in and out; HTTP/2, WebSocket connections, gRPC calls, and scripts that check the answers. See [docs/HTTP_CLIENT.md](HTTP_CLIENT.md).

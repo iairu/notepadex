@@ -346,3 +346,257 @@ fn saved_while_the_buffer_is_replaced() {
     assert_eq!((d.text().as_str(), d.is_dirty()), ("saved text\n", false));
     assert!(d.undo() && d.is_dirty());
 }
+
+/// What a new run makes of the document: opened from its text again, with
+/// its undo steps. `files`: what is stored already.
+fn restarted(d: &Document, files: &mut HashMap<PartKey, Vec<u8>>) -> Document {
+    let mut new = Document::from_text(&d.text());
+    new.settled.test_limits = d.settled.test_limits;
+    if d.is_dirty() {
+        new.mark_dirty();
+    }
+    let Some(parts) = d.history_parts(&|key| files.contains_key(key)) else {
+        return new;
+    };
+    let mut stored = HashMap::new();
+    let mut list = Vec::new();
+    for part in parts {
+        let key = part.key.clone();
+        let old = files.get(&key).cloned();
+        let bytes = part.into_bytes().or(old).unwrap();
+        list.push(bytes.clone());
+        stored.insert(key, bytes);
+    }
+    *files = stored;
+    let history = StoredHistory::read(&list).unwrap();
+    let place = new.history_place().unwrap();
+    assert!(history.fits(&place));
+    assert!(new.bring_back_history(history, &place));
+    new
+}
+
+/// Both go through the same states, there and back.
+fn same_history(a: &mut Document, b: &mut Document) {
+    let same = |a: &Document, b: &Document| {
+        assert_eq!(a.text(), b.text());
+        assert_eq!((a.sel, &a.extra), (b.sel, &b.extra));
+        assert_eq!(a.is_dirty(), b.is_dirty());
+        assert_eq!((a.can_undo(), a.can_redo()), (b.can_undo(), b.can_redo()));
+    };
+    let mut undone = 0;
+    while a.undo() {
+        assert!(b.undo());
+        same(a, b);
+        undone += 1;
+    }
+    assert!(!b.undo());
+    for _ in 0..undone {
+        assert!(a.redo() && b.redo());
+        same(a, b);
+    }
+    while a.redo() {
+        assert!(b.redo());
+        same(a, b);
+    }
+    assert!(!b.redo());
+}
+
+#[test]
+fn the_steps_are_there_after_a_restart() {
+    for seed in 1..30 {
+        let mut dice = Dice(seed * 6151);
+        let at = [NO_LIMIT, 1 + dice.roll(9000)][dice.roll(2)];
+        let mut d = doc("first line\nsecond é line\n", NO_LIMIT, at);
+        let mut files = HashMap::new();
+        for _ in 0..12 {
+            for _ in 0..dice.roll(30) {
+                match dice.roll(9) {
+                    0 | 1 => drop(d.undo()),
+                    2 => drop(d.redo()),
+                    3 => d.mark_clean(),
+                    _ => edit(&mut d, &mut dice),
+                }
+            }
+            let state = (d.text(), d.revision(), d.is_dirty());
+            let mut new = restarted(&d, &mut files);
+            // storing changes nothing
+            assert_eq!(state, (d.text(), d.revision(), d.is_dirty()));
+            // (there is nothing to put a caret of a document back to that
+            // was only clicked in)
+            (new.sel, new.extra) = (d.sel, d.extra.clone());
+            if dice.roll(3) == 0 {
+                // the run after that has them from this one
+                d = new;
+                files.clear();
+            } else {
+                let mut twice = restarted(&new, &mut HashMap::new());
+                same_history(&mut new, &mut twice);
+            }
+        }
+        let mut new = restarted(&d, &mut files);
+        (new.sel, new.extra) = (d.sel, d.extra.clone());
+        same_history(&mut d, &mut new);
+    }
+}
+
+#[test]
+fn typing_goes_on_before_the_steps_are_back() {
+    let mut d = Document::from_text("one");
+    d.set_caret(3, false);
+    d.insert(" two");
+    d.insert(" three");
+    d.undo();
+    let parts = d.history_parts(&|_| false).unwrap();
+    let parts: Vec<_> = parts.into_iter().filter_map(|p| p.into_bytes()).collect();
+    let read = || StoredHistory::read(&parts).unwrap();
+
+    let mut new = Document::from_text("one two");
+    new.mark_dirty();
+    let place = new.history_place().unwrap();
+    new.set_caret(0, false);
+    new.type_text("zero ");
+    assert!(new.bring_back_history(read(), &place));
+    assert!(!new.can_redo());
+    assert!(new.undo() && new.text() == "one two" && new.is_dirty());
+    assert!(new.undo() && new.text() == "one" && !new.is_dirty());
+    assert!(!new.can_undo());
+    assert!(new.redo() && new.redo() && !new.can_redo());
+    assert_eq!(new.text(), "zero one two");
+
+    // an unmodified document stays one, and saving counts
+    let mut new = Document::from_text("one two");
+    let place = new.history_place().unwrap();
+    assert!(new.bring_back_history(read(), &place));
+    assert!(!new.is_dirty() && new.can_redo());
+    assert!(new.undo() && new.is_dirty());
+    assert!(new.redo() && !new.is_dirty());
+    // it has its steps
+    assert!(!new.bring_back_history(read(), &place));
+
+    // another text
+    let mut other = Document::from_text("one 2");
+    let place = other.history_place().unwrap();
+    assert!(!read().fits(&place));
+    // another document
+    assert!(!other.bring_back_history(read(), &new_place("one two")));
+    other.insert("x");
+    assert!(other.history_place().is_none());
+}
+
+fn new_place(text: &str) -> HistoryPlace {
+    Document::from_text(text).history_place().unwrap()
+}
+
+#[test]
+fn only_what_is_new_is_stored_again() {
+    let mut d = doc("", NO_LIMIT, 40_000);
+    for i in 0..4000 {
+        d.insert(&format!("line {i} {}\n", "x".repeat(200)));
+    }
+    let keys = |d: &Document| -> Vec<PartKey> {
+        let parts = d.history_parts(&|_| true).unwrap();
+        parts.into_iter().map(|p| p.key).collect()
+    };
+    let before = keys(&d);
+    assert!(before.len() > 3);
+    d.insert("one more");
+    let after = keys(&d);
+    // the head, and the batch that was not full
+    let new = after.iter().filter(|k| !before.contains(k)).count();
+    assert!((1..=2).contains(&new), "{new}");
+    // the same without a change
+    assert_eq!(after, keys(&d));
+    d.mark_clean();
+    assert_ne!(after, keys(&d));
+}
+
+#[test]
+fn no_more_than_the_newest_steps_are_stored() {
+    let mut d = doc("", NO_LIMIT, 1);
+    let large = "x".repeat(9 << 20);
+    for _ in 0..5 {
+        d.insert("a");
+        d.insert(&large);
+        d.select_all();
+        d.insert("b");
+    }
+    let mut new = restarted(&d, &mut HashMap::new());
+    let mut undone = 0;
+    while new.undo() {
+        assert!(d.undo());
+        assert!(new.text() == d.text());
+        undone += 1;
+    }
+    assert!((3..15).contains(&undone) && d.can_undo(), "{undone}");
+}
+
+#[test]
+fn a_sleeping_document_is_not_woken_to_store_its_steps() {
+    let mut d = Document::from_text("one");
+    d.insert("two ");
+    d.mark_clean();
+    let bed = d.packer().unwrap().pack();
+    assert!(d.sleep(bed).is_some());
+    let mut new = restarted_asleep(&d);
+    assert!(d.is_asleep());
+    assert!(new.undo() && new.text() == "one" && new.is_dirty());
+}
+
+fn restarted_asleep(d: &Document) -> Document {
+    let parts = d.history_parts(&|_| false).unwrap();
+    let parts: Vec<_> = parts.into_iter().filter_map(|p| p.into_bytes()).collect();
+    assert!(d.is_asleep());
+    let mut new = Document::from_text("two one");
+    let place = new.history_place().unwrap();
+    let history = StoredHistory::read(&parts).unwrap();
+    assert!(history.fits(&place) && new.bring_back_history(history, &place));
+    new
+}
+
+#[test]
+fn edits_of_others_are_not_stored() {
+    let mut d = Document::from_text("one");
+    d.insert("two ");
+    d.apply_remote_edits(&[(0..0, "x".into())]);
+    assert!(d.can_undo() && d.history_parts(&|_| false).is_none());
+    assert!(Document::new().history_parts(&|_| false).is_none());
+}
+
+#[test]
+fn a_damaged_history_is_none() {
+    let mut d = Document::from_text("first é line");
+    for i in 0..20 {
+        d.set_caret(i % 7, false);
+        d.insert("é漢");
+    }
+    let parts = d.history_parts(&|_| false).unwrap();
+    let parts: Vec<_> = parts.into_iter().filter_map(|p| p.into_bytes()).collect();
+    assert!(StoredHistory::read(&[]).is_none());
+    let mut dice = Dice(77);
+    let plain = lz4_flex::decompress_size_prepended(&parts[0]).unwrap();
+    for _ in 0..3000 {
+        let mut bytes = plain.clone();
+        for _ in 0..1 + dice.roll(3) {
+            let at = dice.roll(bytes.len());
+            bytes[at] = dice.roll(256) as u8;
+        }
+        bytes.truncate(plain.len() - dice.roll(2) * dice.roll(plain.len()));
+        let mut packed = lz4_flex::compress_prepend_size(&bytes);
+        if dice.roll(4) == 0 {
+            let at = dice.roll(packed.len());
+            packed[at] = dice.roll(256) as u8;
+        }
+        // whatever it says, nothing panics
+        if let Some(history) = StoredHistory::read(&[packed]) {
+            let mut new = Document::from_text(&d.text());
+            let place = new.history_place().unwrap();
+            new.bring_back_history(history, &place);
+            for _ in 0..30 {
+                new.undo();
+            }
+            for _ in 0..30 {
+                new.redo();
+            }
+        }
+    }
+}
