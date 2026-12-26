@@ -292,7 +292,7 @@ another file.
 
 - **It restarts once.** If the restarted NotepadEX crashes too within 30 minutes, it stays closed. A message
   names the likely cause and asks whether to open it again. After an OpenGL driver crashed twice on Windows, it
-  opens with DirectX when you answer **Yes**. The same limit counts for a window that keeps failing.
+  opens with DirectX when you answer **Yes**, and after a DirectX driver did, without the graphics card. The same limit counts for a window that keeps failing.
 - **A crash in the first 20 seconds** leads to the question [below](#when-notepadex-doesnt-start), which also
   offers a safe start.
 - **Quitting, the Task Manager, `kill`, signing out and shutting down** are no crashes. Neither is a fault after
