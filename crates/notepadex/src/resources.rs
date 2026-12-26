@@ -274,6 +274,9 @@ const NOTEPADEX_IDS: &str = concat!(
     // MISC. > Command Line (see command_line_tools.rs)
     "#define IDC_CHECK_COMMANDLINETOOLS 27311\n",
     "#define IDC_COMMANDLINETOOLS_STATIC 27312\n",
+    // MISC. > Terminal (see terminal/desktop.rs)
+    "#define IDC_COMBO_TERMINALSHELL 27320\n",
+    "#define IDC_TERMINALSHELL_STATIC 27321\n",
     // Cloud & Link > Pictures in Documents (see doc_sources.rs)
     "#define IDC_WEBPICTURES_GB_STATIC 27313\n",
     "#define IDC_CHECK_WEBPICTURES 27314\n",
@@ -607,6 +610,8 @@ BEGIN
     CONTROL         "Block code of other programs",IDC_CHECK_BLOCKFOREIGN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,100,144,10
     CONTROL         "Install the notepadex and nex commands",IDC_CHECK_COMMANDLINETOOLS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,186,200,10
     LTEXT           "",IDC_COMMANDLINETOOLS_STATIC,49,197,200,8
+    LTEXT           "Default shell:",IDC_TERMINALSHELL_STATIC,270,115,50,8
+    COMBOBOX        IDC_COMBO_TERMINALSHELL,322,113,110,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 END
 "#;
 

@@ -174,6 +174,8 @@ pub const COMPUTED: &[&str] = &[
     "IDC_SETTINGSONCLOUD_WARNING_STATIC",
     "IDC_WHICHPART_STATIC",
     "IDC_EDIT_VIEWPANEL",
+    // kept as "terminal.shell" in settings.json
+    "IDC_COMBO_TERMINALSHELL",
     // kept as the file of the language (config.rs)
     "IDC_COMBO_LOCALIZATION",
     crate::mcp::COMPUTED[0],
@@ -303,6 +305,8 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             grey(d, "IDC_SEARCHENGINE_EDIT", !custom);
         }
         "MISC." => {
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::terminal::sync_prefs(d);
             let detect_off = choice(d, "IDC_COMBO_FILEUPDATECHOICE") == 2;
             grey(d, "IDC_CHECK_UPDATESILENTLY", detect_off);
             grey(d, "IDC_CHECK_UPDATEGOTOEOF", detect_off);
@@ -382,6 +386,8 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &Dia
             symlink_warning(app, events);
             crate::command_line_tools::page_events(app, events);
             crate::foreign::page_events(app, events);
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::terminal::prefs_events(app, ctx, events);
         }
         crate::mcp::PAGE => crate::mcp::page_events(app, ctx, events),
         crate::agent::PAGE => crate::agent::page_events(app, ctx, events),

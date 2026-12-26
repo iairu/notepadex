@@ -1772,7 +1772,7 @@ fn show_save_macro(app: &mut App, ctx: &egui::Context) {
     if !app.dialogs.save_macro_open {
         return;
     }
-    let dlg = resources::dialog("IDD_SHORTCUT_DLG");
+    let dlg = crate::shortcuts::press::save_template();
     let mut open = true;
     // the two warnings share a place and show only when they apply
     let visible = |c: &Control| {

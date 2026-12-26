@@ -4815,7 +4815,17 @@ impl App {
         // the CSV table's own keys, while it has the keyboard
         crate::csv_view::take_keys(self, &ctx);
         crate::structural::keys(self, &ctx);
-        // the terminal keeps the keys for its shell
+        // the terminal keeps the keys for its shell, but for the one that
+        // hides it again
+        if !modal_open && !self.palette.open && crate::terminal::has_focus(&ctx) {
+            let id = crate::terminal::CMD_TERMINAL;
+            if let Some(s) = crate::shortcuts::key_of(self, id) {
+                if ctx.input_mut(|i| consume_exactly(i, &s)) {
+                    commands.push(id);
+                }
+            }
+        }
+        // (else they are the menus')
         if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
             crate::ink::take_keys(self, &ctx);
             crate::compare::take_keys(self, &ctx, &mut commands);
@@ -5956,10 +5966,21 @@ pub fn consume_shortcut(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool 
             | Key::Home
             | Key::End
     );
-    if !moves {
-        return i.consume_shortcut(s);
-    }
     let mut taken = false;
+    if !moves {
+        if i.consume_shortcut(s) {
+            return true;
+        }
+        // Ctrl+Shift+1 comes as Ctrl+Shift+!
+        if s.modifiers.shift {
+            i.events.retain(|e| {
+                let hit = crate::shortcuts::press::is_shifted(e, s);
+                taken |= hit;
+                !hit
+            });
+        }
+        return taken;
+    }
     i.events.retain(|e| {
         let egui::Event::Key {
             key,
@@ -5978,6 +5999,19 @@ pub fn consume_shortcut(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool 
         !hit
     });
     taken
+}
+
+/// The same, only with just the shortcut's modifiers: Ctrl+Shift+T is the
+/// shell's when Ctrl+T is the shortcut. What it would type goes too.
+fn consume_exactly(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool {
+    let (m, want) = (i.modifiers, s.modifiers);
+    let ctrl = want.ctrl || want.command;
+    let same = m.alt == want.alt && m.shift == want.shift && (m.ctrl || m.command) == ctrl;
+    if !same || !consume_shortcut(i, s) {
+        return false;
+    }
+    i.events.retain(|e| !matches!(e, egui::Event::Text(_)));
+    true
 }
 
 /// The editor's zoom keys pressed this frame, as View > Zoom commands.
