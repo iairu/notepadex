@@ -82,6 +82,7 @@ background_image.position|Appearance/Background Image|Position|Text Editor/Backg
 background_image.size|Appearance/Background Image|Size|Text Editor/Background Image|editor.backgroundImage.size|The size of the picture, in percent of its own. It is never larger than the text area.
 >Background Image|Appearance/Background Image|Choose A Picture|Text Editor/Background Image|editor.backgroundImage.choose|The page with a button that looks for the picture's file.
 editing.smooth_font|Appearance/Text Rendering|Smooth Font|Workbench/Appearance|workbench.fontAliasing|Whether the edges of letters are smoothed.
+misc.rendering_mode|Appearance/Text Rendering|Rendering Mode|Text Editor/Font|editor.renderingMode|Whether GDI or DirectWrite draws the letters. Windows only.
 fonts.sharp_text|Appearance/Text Rendering|Sharp Text|Text Editor/Font|editor.fontHinting|Whether letters are fitted to the pixels of the screen, which is sharper at small sizes.
 fonts.color_emoji|Appearance/Text Rendering|Color Emoji|Text Editor/Font|editor.colorEmoji|Whether emoji are drawn in color.
 editing.caret_blink_rate|Appearance/Cursor|Cursor Blink Rate (milliseconds)|Text Editor/Cursor|editor.cursorBlinking|How long half a blink of the cursor takes. 2500 stops the blinking.
