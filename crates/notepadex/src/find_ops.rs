@@ -12,7 +12,7 @@ use crate::hits::{hits_at, FileHits, Hit};
 use crate::macros::{Step, Times};
 use crate::motion::UiExt as _;
 use crate::multibuffer::Multibuffer;
-use crate::quick_find::{self, Finder as TextFinder, Found, Job, Outcome, Stop};
+use crate::quick_find::{self, Finder as TextFinder, Found, Job, Outcome, Replacements, Stop};
 use crate::resources::cmd::*;
 use crate::scroll_menu::ResponseExt as _;
 use crate::search_ops::FIND_MARK_STYLE;
@@ -542,7 +542,7 @@ struct Marking {
 /// Replace All.
 #[derive(Debug)]
 struct Replacing {
-    job: Job<Result<Vec<(Range<usize>, String)>, String>>,
+    job: Job<Result<Replacements, String>>,
     how: Replace,
 }
 
@@ -1013,7 +1013,7 @@ fn start_replacing(app: &mut App, ctx: &egui::Context, text: SearchText, how: Re
 fn put_replacements(
     app: &mut App,
     ctx: &egui::Context,
-    edits: Result<Vec<(Range<usize>, String)>, String>,
+    edits: Result<Replacements, String>,
     mut how: Replace,
 ) {
     let mut tabs = app.tabs.iter_mut();

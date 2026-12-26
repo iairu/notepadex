@@ -17,6 +17,10 @@ const PIECE: usize = 1 << 20;
 /// A match: byte range of the text.
 pub type Found = (usize, usize);
 
+/// What Replace All replaces: byte ranges of the text, in order, and what
+/// comes there.
+pub type Replacements = Vec<(std::ops::Range<usize>, String)>;
+
 /// Tells a search that nobody waits for it any more.
 pub type Stop = AtomicBool;
 
@@ -218,7 +222,7 @@ impl Finder {
         lo: usize,
         hi: usize,
         stop: &Stop,
-    ) -> Result<Vec<(std::ops::Range<usize>, String)>, String> {
+    ) -> Result<Replacements, String> {
         if !self.is_plain() {
             return crate::find::replacements(q, with, &text.slice(0..text.len()), lo, hi);
         }
