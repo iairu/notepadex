@@ -193,6 +193,9 @@ pub fn out_of_sight() {
     show_main(false);
 }
 
+#[cfg(windows)]
+pub use win::Ground;
+
 /// Back again: the window does not close after all.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn into_sight() {
@@ -626,19 +629,23 @@ mod win {
     use std::collections::HashMap;
     use windows_sys::Win32::Foundation::{HWND, LPARAM};
     use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};
+    use windows_sys::Win32::Graphics::Gdi::{CreateSolidBrush, DeleteObject, HBRUSH};
     use windows_sys::Win32::System::Threading::GetCurrentThreadId;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         EnumChildWindows, EnumThreadWindows, EnumWindows, GetAncestor, GetParent, GetWindow,
         GetWindowTextW, IsWindow, IsWindowVisible, SetLayeredWindowAttributes, ShowWindow,
-        ShowWindowAsync, GA_ROOTOWNER, GWLP_HWNDPARENT, GWL_EXSTYLE, GWL_STYLE, GW_OWNER,
-        LWA_ALPHA, SW_HIDE, SW_SHOW, SW_SHOWNA, WS_EX_LAYERED, WS_VISIBLE,
+        ShowWindowAsync, GA_ROOTOWNER, GCLP_HBRBACKGROUND, GWLP_HWNDPARENT, GWL_EXSTYLE, GWL_STYLE,
+        GW_OWNER, LWA_ALPHA, SW_HIDE, SW_SHOW, SW_SHOWNA, WS_EX_LAYERED, WS_VISIBLE,
     };
 
     #[cfg(target_pointer_width = "64")]
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, SetWindowLongPtrW};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongPtrW, SetClassLongPtrW, SetWindowLongPtrW,
+    };
     #[cfg(target_pointer_width = "32")]
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetWindowLongW as GetWindowLongPtrW, SetWindowLongW as SetWindowLongPtrW,
+        GetWindowLongW as GetWindowLongPtrW, SetClassLongW as SetClassLongPtrW,
+        SetWindowLongW as SetWindowLongPtrW,
     };
 
     #[derive(Default)]
@@ -815,6 +822,55 @@ mod win {
 
         pub fn hidden(&self) -> &[isize] {
             &self.hidden
+        }
+    }
+
+    /// What Windows fills the main window with where nothing was drawn yet.
+    ///
+    /// eframe shows the window just before its first picture gets there, and
+    /// winit's windows have no colour of their own: for a moment there was a
+    /// white one, however dark the theme. Windows paints this colour as it
+    /// shows the window, so nothing has to wait for it.
+    ///
+    /// Only for the start: later it would flicker as the window is resized.
+    pub struct Ground {
+        hwnd: HWND,
+        brush: HBRUSH,
+    }
+
+    impl Ground {
+        /// Before the window is shown.
+        pub fn new(frame: &eframe::Frame, colour: egui::Color32) -> Option<Ground> {
+            use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+            let RawWindowHandle::Win32(h) = frame.window_handle().ok()?.as_raw() else {
+                return None;
+            };
+            let hwnd = h.hwnd.get() as HWND;
+            let [r, g, b, _] = colour.to_array();
+            // SAFETY: a window of this thread. The brush is there for as
+            // long as the class of the window has it (see `drop`).
+            unsafe {
+                let brush = CreateSolidBrush(u32::from_le_bytes([r, g, b, 0]));
+                if brush.is_null() {
+                    return None;
+                }
+                SetClassLongPtrW(hwnd, GCLP_HBRBACKGROUND, brush as _);
+                Some(Ground { hwnd, brush })
+            }
+        }
+    }
+
+    impl Drop for Ground {
+        fn drop(&mut self) {
+            // SAFETY: the window may be gone, and then its class keeps the
+            // brush: it is only deleted when it was given back.
+            unsafe {
+                if SetClassLongPtrW(self.hwnd, GCLP_HBRBACKGROUND, 0) as usize
+                    == self.brush as usize
+                {
+                    DeleteObject(self.brush as _);
+                }
+            }
         }
     }
 
