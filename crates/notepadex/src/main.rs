@@ -390,7 +390,8 @@ fn main() -> eframe::Result {
     let mut launch = platform::Launch::parse(args.clone());
     // -settingsDir="dir": every settings file of this run lives there
     if let Some(dir) = &launch.cmdline.settings_dir {
-        let dir = nex_session::instance::absolute(dir);
+        // (.NET plugins cannot read a \\?\C:\x)
+        let dir = nex_core::fs::plain(nex_session::instance::absolute(dir));
         let _ = std::fs::create_dir_all(&dir);
         std::env::set_var("NOTEPADEX_CONFIG_DIR", dir);
     }
@@ -510,7 +511,7 @@ fn main() -> eframe::Result {
             };
             Ok(Box::new(boot::Boot::new(
                 &cc.egui_ctx,
-                &stored,
+                stored,
                 at_once,
                 make,
             )))

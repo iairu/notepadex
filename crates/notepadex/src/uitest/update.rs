@@ -78,3 +78,21 @@ fn stays_out_of_the_way() {
         assert!(!shows(&ui, "Update ready"));
     });
 }
+
+/// A copy from winget says how to update it, and downloads nothing.
+#[test]
+fn winget_updates_its_own_copy() {
+    super::isolated("update::winget_updates_its_own_copy", || {
+        let mut ui = Ui::sized(true, &[], egui::vec2(1200.0, 700.0));
+        testing::offer_to_winget(ui.app());
+        ui.settle();
+        assert!(shows(&ui, "NotepadEX v99.0.0 is available"));
+        assert!(shows(&ui, "winget upgrade iairu.notepadex"));
+        assert!(!ui.seen().iter().any(|s| s.label == "Update"));
+        press(&mut ui, "Copy Command");
+        assert!(shows(&ui, "Copied: winget upgrade iairu.notepadex"));
+        assert!(!testing::is_ready());
+        press(&mut ui, "Not Now");
+        assert!(!shows(&ui, "NotepadEX v99.0.0 is available"));
+    });
+}

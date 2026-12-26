@@ -326,16 +326,114 @@ pub fn character_set(id: i32) -> Option<u16> {
         .map(|c| c.1)
 }
 
+/// The bytes of a document's text: of its file when it is unchanged, unless
+/// the file holds something else (a password-protected file, a notebook).
+fn raw_bytes(doc: &nex_core::Document) -> Vec<u8> {
+    match &doc.path {
+        Some(p) if !doc.is_dirty() && !doc.is_encrypted() && doc.format.is_none() => {
+            crate::drives::read(p)
+        }
+        _ => None,
+    }
+    .unwrap_or_else(|| doc.to_bytes())
+}
+
+/// Encoding > ANSI, UTF-8, UTF-16: from or to ANSI or a character set the
+/// bytes are read again, as Notepad++ does; between the Unicode encodings
+/// only the file changes. Notepad++ keeps bytes that are no text in the new
+/// encoding. A document here cannot, so it stays as it is then.
+pub fn read_as(app: &mut App, ctx: &egui::Context, to: Encoding) {
+    const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
+    let page = |e| match e {
+        Encoding::Ansi => Some(nex_core::ansi_code_page()),
+        Encoding::CodePage(cp) => Some(cp),
+        _ => None,
+    };
+    if app.doc().encoding == to {
+        return;
+    }
+    if app.tab().view.read_only {
+        app.notify(ctx, "The document is read-only");
+        return;
+    }
+    // the web app: once the browser has read the file
+    #[cfg(target_arch = "wasm32")]
+    if let Some(path) = app.doc().path.clone().filter(|_| !app.doc().is_dirty()) {
+        let (tab, ctx) = (app.tab().id, ctx.clone());
+        if crate::platform::web_fs::wait_for(&path, move |app| {
+            if app.tab().id == tab {
+                read_as(app, &ctx, to);
+            }
+        }) {
+            return;
+        }
+    }
+    let doc = app.doc();
+    let from = doc.encoding;
+    let clean = !doc.is_dirty();
+    let old = raw_bytes(doc);
+    let read_again = match (page(from), page(to)) {
+        (None, None) => false,
+        // not when characters were typed that the code page does not have
+        (Some(cp), _) => {
+            old != doc.to_bytes() || nex_core::decode_code_page(&old, cp) == doc.text()
+        }
+        (None, Some(_)) => true,
+    };
+    if read_again {
+        let bytes = match from {
+            // Unicode text is UTF-8 in Notepad++'s memory, without a mark
+            Encoding::Utf16LeBom | Encoding::Utf16BeBom => doc.text().into_bytes(),
+            // but U+FEFF may be part of the text
+            Encoding::Utf8 | Encoding::Utf8Bom => old
+                .strip_prefix(UTF8_BOM)
+                .filter(|rest| *rest == doc.text().as_bytes())
+                .unwrap_or(&old)
+                .to_vec(),
+            _ => old.clone(),
+        };
+        // a Unicode file that was read in a character set
+        let marked = matches!(from, Encoding::CodePage(_))
+            && clean
+            && doc.path.is_some()
+            && [UTF8_BOM, &[0xFF, 0xFE], &[0xFE, 0xFF]]
+                .iter()
+                .any(|mark| bytes.starts_with(mark));
+        let text = if let Some(cp) = page(to) {
+            let text = nex_core::decode_code_page(&bytes, cp);
+            (nex_core::encode_code_page(&text, cp) == bytes).then_some(text)
+        } else if marked {
+            let (text, encoding) = nex_core::decode(&bytes);
+            (nex_core::encode(&text, encoding) == bytes).then_some(text)
+        } else {
+            String::from_utf8(bytes).ok()
+        };
+        let Some(text) = text else {
+            let name = to.display_name();
+            app.dialogs.message(
+                "Encoding",
+                format!(
+                    "Reading this text as {name} would lose characters, so nothing was changed.\n\n\
+                     To save it as {name}, use Encoding > Convert to {name}."
+                ),
+            );
+            return;
+        };
+        doc.set_text(&text);
+    }
+    doc.encoding = to;
+    if clean && doc.to_bytes() == old {
+        doc.mark_clean();
+    } else {
+        doc.mark_dirty();
+    }
+}
+
 /// Encoding > Character sets: reads the document again in that character
 /// set (from the file when it is unchanged, otherwise from its bytes).
 fn reinterpret(app: &mut App, cp: u16) {
     let doc = app.doc();
-    let bytes = match &doc.path {
-        Some(p) if !doc.is_dirty() => crate::drives::read(p),
-        _ => None,
-    }
-    .unwrap_or_else(|| doc.to_bytes());
-    let text = nex_core::decode_code_page(&bytes, cp);
+    let text = nex_core::decode_code_page(&raw_bytes(doc), cp);
     let clean = !doc.is_dirty();
     doc.set_text(&text);
     doc.encoding = Encoding::CodePage(cp);

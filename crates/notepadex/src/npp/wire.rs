@@ -28,6 +28,8 @@ pub mod ask {
     /// The plugin does something that only works inside NotepadEX. With the
     /// name of the plugin it has a message for (`NPPM_MSGTOPLUGIN`), or none.
     pub const NEEDS_INSIDE: isize = 9;
+    /// What a Scintilla window the plugin made shows ([`super::super::own`]).
+    pub const OWN: isize = 10;
 }
 
 // ----- bytes ------------------------------------------------------------------

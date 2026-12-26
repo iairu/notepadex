@@ -4,6 +4,7 @@
 
 use super::driver::Ui;
 use super::{isolated, work_dir};
+use crate::multiwindow::{receive_tab, TabPayload};
 use crate::resources::cmd::*;
 use egui::{Key, Modifiers};
 
@@ -191,5 +192,115 @@ fn a_clone_of_a_log() {
             .run_command(&ctx, crate::log_viewer::CMD_LOG_VIEWER);
         ui.settle();
         assert_eq!(state(&mut ui, log), (false, false), "no log any more");
+    });
+}
+
+/// What goes to another window is the document, whichever tab is dragged.
+#[test]
+fn a_clone_to_another_window() {
+    isolated("clones::a_clone_to_another_window", || {
+        let path = work_dir().join("text.txt");
+        std::fs::write(&path, "apple").unwrap();
+        let mut ui = Ui::sized(false, &[path], egui::vec2(1400.0, 900.0));
+        let ctx = ui.h.ctx.clone();
+        ui.app().run_command(&ctx, IDM_VIEW_CLONE_TO_ANOTHER_VIEW);
+        for i in 0..2 {
+            assert_eq!(TabPayload::of(ui.app(), i).text, "apple", "tab {i}");
+        }
+    });
+}
+
+/// A tab with changes comes from another window, and its file is open here
+/// in two views: unchanged, it gives way; with other changes, both stay.
+#[test]
+fn a_tab_from_another_window_onto_a_clone() {
+    isolated("clones::a_tab_from_another_window_onto_a_clone", || {
+        let path = work_dir().join("text.txt");
+        std::fs::write(&path, "apple").unwrap();
+        let mut ui = Ui::sized(
+            false,
+            std::slice::from_ref(&path),
+            egui::vec2(1400.0, 900.0),
+        );
+        let ctx = ui.h.ctx.clone();
+        let all = |ui: &mut Ui| -> Vec<_> {
+            (ui.app().tabs.iter())
+                .map(|t| (t.name(), t.doc.text(), t.doc.is_dirty(), t.split.shadow))
+                .collect()
+        };
+        let tab = |name: &str, text: &str| (name.to_string(), text.to_string(), true, false);
+        let mut came = TabPayload::from_tab(ui.app().tab());
+        came.dirty = true;
+        // U+FEFF is text here, not a mark
+        came.text = "\u{feff}pear".into();
+        for used in 0..2 {
+            // with the document in the second tab, and in the first
+            ui.app().run_command(&ctx, IDM_VIEW_CLONE_TO_ANOTHER_VIEW);
+            ui.app().run_command(&ctx, IDM_VIEW_MONITORING);
+            ui.app().activate(1 - used);
+            receive_tab(ui.app(), came.clone(), None);
+            ui.settle();
+            assert_eq!(all(&mut ui), [tab("text.txt", "\u{feff}pear")]);
+            assert!(!ui.app().tab().view.monitoring);
+            ui.app().doc().mark_clean();
+        }
+        ui.app().doc().replace_range(0, 1, "our ");
+        came.text = "our pear".into();
+        receive_tab(ui.app(), came.clone(), None);
+        assert_eq!(all(&mut ui).len(), 1, "the same changes");
+        came.text = "their pear".into();
+        receive_tab(ui.app(), came, None);
+        let both = [
+            tab("text.txt", "our pear"),
+            tab("text (2).txt", "their pear"),
+        ];
+        assert_eq!(all(&mut ui), both);
+    });
+}
+
+/// Tabs that come from another window where "unchanged" and "the same" are
+/// not what they seem.
+#[test]
+fn a_tab_from_another_window_onto_odd_ones() {
+    isolated("clones::a_tab_from_another_window_onto_odd_ones", || {
+        let dir = work_dir();
+        let files = [dir.join("text.txt"), dir.join("other.txt")];
+        for file in &files {
+            std::fs::write(file, "apple").unwrap();
+        }
+        let mut ui = Ui::sized(false, &files, egui::vec2(1400.0, 900.0));
+        let ctx = ui.h.ctx.clone();
+        // the same file in two tabs, the second one changed and cloned
+        ui.app().activate(1);
+        ui.app().doc().path = Some(files[0].clone());
+        ui.app().doc().replace_range(0, 0, "our ");
+        ui.app().run_command(&ctx, IDM_VIEW_CLONE_TO_ANOTHER_VIEW);
+        let mut came = TabPayload::from_tab(&ui.app().tabs[0]);
+        came.dirty = true;
+        came.text = "pear".into();
+        receive_tab(ui.app(), came.clone(), None);
+        // the same as the changed one: nothing more
+        let ours = came.text.replace("pear", "our apple");
+        receive_tab(
+            ui.app(),
+            TabPayload {
+                text: ours,
+                ..came.clone()
+            },
+            None,
+        );
+        let names: Vec<_> = ui.app().tabs.iter().map(|t| t.name()).collect();
+        assert_eq!(names, ["text.txt", "text.txt", "text.txt", "text (2).txt"]);
+        let clones = ui.app().tabs.iter().filter(|t| t.split.twin.is_some());
+        assert_eq!(clones.count(), 2);
+
+        // held on demand and changed: its text only seems to be empty
+        let mut ui = Ui::sized(false, &files[..1], egui::vec2(1400.0, 900.0));
+        ui.app().tab().doc = nex_core::Document::outside(&files[0]);
+        ui.app().doc().mark_dirty();
+        let doc = ui.app().doc();
+        (came.encoding, came.eol, came.text) = (doc.encoding, doc.eol, String::new());
+        receive_tab(ui.app(), came, None);
+        assert_eq!(ui.app().tabs.len(), 2);
     });
 }

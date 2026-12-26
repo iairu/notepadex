@@ -11,9 +11,10 @@
 //! frame runs a native file dialog, say) gets no answer.
 
 use super::msgs::*;
+use super::wire::{Reader, Writer};
 use super::{
-    guard, limit, link, menubar, place, wire, NppPlugins, ID_DYNAMIC, ID_DYNAMIC_LAST, ID_FIRST,
-    ID_LAST,
+    guard, limit, link, menubar, own, own_window, place, wire, NppPlugins, ID_DYNAMIC,
+    ID_DYNAMIC_LAST, ID_FIRST, ID_LAST,
 };
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
@@ -21,10 +22,14 @@ use std::cell::Cell;
 use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use windows_sys::Win32::Foundation::{HMODULE, HWND, LPARAM, LRESULT, RECT, WPARAM};
-use windows_sys::Win32::Graphics::Gdi::{CreateRectRgn, SetWindowRgn};
+use windows_sys::Win32::Graphics::Gdi::{CreateRectRgn, InvalidateRect, SetWindowRgn};
 use windows_sys::Win32::System::LibraryLoader::{
     GetModuleHandleW, GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS,
     LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR,
+};
+use windows_sys::Win32::UI::Controls::{
+    InitCommonControlsEx, ICC_BAR_CLASSES, ICC_COOL_CLASSES, ICC_USEREX_CLASSES, ICC_WIN95_CLASSES,
+    INITCOMMONCONTROLSEX,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetFocus, SetFocus};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -540,28 +545,57 @@ pub fn dialog_keys_for(hwnd: HWND, add: bool) {
     });
 }
 
-/// The window procedure of the two Scintilla windows.
+/// The view of a Scintilla window. One that a plugin made itself, with
+/// `CreateWindowEx` (AnalysePlugin's results), gets a view with a document
+/// of its own, never one of the user's.
+fn view_of(hwnd: HWND) -> Option<usize> {
+    own_window::view_of(hwnd).or_else(|| {
+        let view = with_app(|app| new_view(app, hwnd))?;
+        own_window::set_view(hwnd, view);
+        Some(view)
+    })
+}
+
+/// Answers a Scintilla message; the window of a plugin's own view is painted
+/// again if that changed what it shows.
+///
+/// # Safety
+/// The pointers in `w` and `l` are what the message expects.
+unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isize) -> isize {
+    watch(app, view, |app| super::sci_message(app, view, msg, w, l))
+}
+
+/// Runs a message for view `view`.
+pub fn watch<R>(app: &mut App, view: usize, f: impl FnOnce(&mut App) -> R) -> R {
+    let before = own::look(&app.npp, view);
+    let r = f(app);
+    let changed = before != own::look(&app.npp, view);
+    if let Some(hwnd) = app.npp.own_windows.get(&view).filter(|_| changed) {
+        // SAFETY: a window that is gone by now is an error.
+        unsafe { InvalidateRect(*hwnd, std::ptr::null(), 0) };
+    }
+    r
+}
+
+/// The window procedure of the Scintilla windows.
 unsafe extern "system" fn sci_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-    let view = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as usize;
+    let editor = own_window::is_editor(hwnd);
     match msg {
         SCI_GETDIRECTFUNCTION => direct as *const () as isize,
         SCI_GETDIRECTSTATUSFUNCTION => direct_status as *const () as isize,
-        SCI_GETDIRECTPOINTER => view as isize + 1,
-        2000..=4999 => with_app(|app| super::sci_message(app, view, msg, w, l)).unwrap_or(0),
-        // never shown: a shown child would cover what the plugin's dialog
-        // has there with pixels it never paints. (Nothing of the windows of
-        // the two views is seen either: see `place_views`.)
-        WM_WINDOWPOSCHANGING if view >= 2 => {
-            if let Some(pos) = (l as *mut WINDOWPOS).as_mut() {
-                pos.flags &= !SWP_SHOWWINDOW;
-            }
-            0
+        SCI_GETDIRECTPOINTER => view_of(hwnd).map_or(0, |view| view as isize + 1),
+        2000..=4999 => view_of(hwnd).map_or(0, |view| direct(view as isize + 1, msg, w, l)),
+        WM_NCDESTROY => {
+            own_window::forget(hwnd);
+            DefWindowProcW(hwnd, msg, w, l)
         }
-        WM_STYLECHANGING if view >= 2 && w as i32 == GWL_STYLE => {
-            if let Some(st) = (l as *mut STYLESTRUCT).as_mut() {
-                st.styleNew &= !WS_VISIBLE;
-            }
-            0
+        // a plugin's own window draws itself. (Nothing of the windows of the
+        // two editors is seen: see `place_views`.)
+        _ if !editor => {
+            let ask =
+                |q: Writer| with_app(|app| own::answer(&mut app.npp, &mut Reader(&q.0))).flatten();
+            own_window::window(hwnd, msg, w, l, view_of, ask)
+                .unwrap_or_else(|| DefWindowProcW(hwnd, msg, w, l))
         }
         // a plugin that shows something in place of the editor gave that the
         // keyboard when the key went down: the character is for it
@@ -576,7 +610,8 @@ unsafe extern "system" fn sci_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
         WM_SETFOCUS => {
             let parent = GetParent(hwnd);
             let there = with_app(|app| {
-                let shown = crate::views::shown(app, view == 1);
+                let second = own_window::view_of(hwnd) == Some(1);
+                let shown = crate::views::shown(app, second);
                 if let Some(i) = shown {
                     app.activate(i);
                 }
@@ -607,8 +642,11 @@ pub unsafe fn sci_subclassed(hwnd: HWND) -> bool {
 /// `SCI_GETDIRECTFUNCTION`: the function plugins call instead of sending
 /// messages; `ptr` is what `SCI_GETDIRECTPOINTER` gave (the view + 1).
 pub unsafe extern "C" fn direct(ptr: isize, msg: u32, w: usize, l: isize) -> isize {
-    let view = (ptr - 1).max(0) as usize;
-    with_app(|app| super::sci_message(app, view, msg, w, l)).unwrap_or(0)
+    // 0: a window that had no view yet when its pointer was asked for
+    if ptr < 1 {
+        return 0;
+    }
+    with_app(|app| sci_message(app, ptr as usize - 1, msg, w, l)).unwrap_or(0)
 }
 
 /// `SCI_GETDIRECTSTATUSFUNCTION`: the same, with the status.
@@ -626,12 +664,19 @@ pub unsafe extern "C" fn direct_status(
     r
 }
 
-/// A window of class `class`, hidden, with `data` for its procedure.
-pub fn window(class: &str, style: WINDOW_STYLE, parent: HWND, data: usize) -> HWND {
+/// A Scintilla window for view `view`, hidden.
+pub fn sci_window(parent: HWND, view: usize) -> HWND {
+    let h = window(SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, parent);
+    own_window::set_view(h, view);
+    h
+}
+
+/// A window of class `class`, hidden.
+pub fn window(class: &str, style: WINDOW_STYLE, parent: HWND) -> HWND {
     let class = wide(class);
     // SAFETY: a window of a class this program registered.
     unsafe {
-        let h = CreateWindowExW(
+        CreateWindowExW(
             0,
             class.as_ptr(),
             std::ptr::null(),
@@ -644,21 +689,34 @@ pub fn window(class: &str, style: WINDOW_STYLE, parent: HWND, data: usize) -> HW
             std::ptr::null_mut(),
             hinstance(),
             std::ptr::null(),
-        );
-        SetWindowLongPtrW(h, GWLP_USERDATA, data as isize);
-        h
+        )
     }
+}
+
+/// Plugins use the controls that Notepad++'s own toolbar and dialogs set up:
+/// NppFTP makes a rebar without asking for it.
+pub fn init_controls() {
+    let controls = INITCOMMONCONTROLSEX {
+        dwSize: std::mem::size_of::<INITCOMMONCONTROLSEX>() as u32,
+        dwICC: ICC_WIN95_CLASSES | ICC_COOL_CLASSES | ICC_BAR_CLASSES | ICC_USEREX_CLASSES,
+    };
+    // SAFETY: a structure that lives for the call.
+    unsafe { InitCommonControlsEx(&raw const controls) };
 }
 
 /// Registers a window class; doing so twice fails harmlessly.
 pub fn register_class(
-    name: &str,
+    class: &str,
     proc: unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM) -> LRESULT,
 ) {
-    let name = wide(name);
+    let name = wide(class);
     // SAFETY: a plain window class registration.
     unsafe {
         let mut wc: WNDCLASSW = std::mem::zeroed();
+        // plugins make windows of it too
+        if class == SCI_CLASS {
+            wc.style = CS_GLOBALCLASS | CS_DBLCLKS;
+        }
         wc.lpfnWndProc = Some(proc);
         wc.hInstance = hinstance();
         wc.lpszClassName = name.as_ptr();
@@ -683,25 +741,40 @@ pub fn hook_dialog_keys() {
     }
 }
 
-/// `NPPM_CREATESCINTILLAHANDLE`: a view for a plugin with a document of its
-/// own (it is not drawn).
-pub fn new_view(app: &mut App) -> usize {
-    let view = 2 + app.npp.extra.len();
-    let id = u64::MAX - 1 - app.npp.extra.len() as u64;
-    app.npp
-        .extra
-        .push((super::blank_tab(id), Default::default()));
+/// A view for `hwnd`, a Scintilla window of a plugin, with a document of its
+/// own.
+pub fn new_view(app: &mut App, hwnd: HWND) -> usize {
+    let npp = &mut app.npp;
+    // that of a window that is gone, or one more: a plugin may make a window
+    // each time it shows its panel
+    // SAFETY: any handle can be asked about.
+    let gone = |h: &HWND| unsafe { IsWindow(*h) == 0 };
+    let free = npp.own_windows.iter().find(|(_, h)| gone(h));
+    let view = free.map_or(own::FIRST + npp.extra.len(), |(view, _)| *view);
+    let index = view - own::FIRST;
+    let new = (
+        super::blank_tab(u64::MAX - 1 - index as u64),
+        Default::default(),
+    );
+    match npp.extra.get_mut(index) {
+        Some(old) => *old = new,
+        None => npp.extra.push(new),
+    }
+    npp.own_windows.insert(view, hwnd);
     view
 }
 
-/// The window for it.
+/// `NPPM_CREATESCINTILLAHANDLE`.
 pub fn create_sci(app: &mut App, parent: HWND) -> HWND {
     let Some(npp) = app.npp.host.as_ref().map(|h| h.npp) else {
         return std::ptr::null_mut();
     };
     let parent = if parent.is_null() { npp } else { parent };
-    let view = new_view(app);
-    window(SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, parent, view)
+    let h = window(SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, parent);
+    if !h.is_null() {
+        own_window::set_view(h, new_view(app, h));
+    }
+    h
 }
 
 /// A menu entry's name: up to its NUL (plugins leave whatever was in the
@@ -716,9 +789,10 @@ pub const SCI_CLASS: &str = "Scintilla";
 impl Host {
     /// Makes the windows plugins talk to, on the main window `npp`.
     fn new(npp: HWND) -> Host {
+        init_controls();
         register_class(SCI_CLASS, sci_proc);
         place::register_classes();
-        let sci = [0usize, 1].map(|view| window(SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, npp, view));
+        let sci = [0, 1].map(|view| sci_window(npp, view));
         // SAFETY: windows of the host; the empty region is theirs.
         for w in sci {
             unsafe {

@@ -546,7 +546,9 @@ pub fn options(server: &Server, password: bool, tty: bool) -> Vec<String> {
 
 /// `s` as one word of a POSIX shell: `'it'\''s'`.
 pub fn quote(s: &str) -> String {
+    // (zsh takes `=ls` for the path of `ls`)
     if !s.is_empty()
+        && !s.starts_with('=')
         && s.bytes()
             .all(|b| b.is_ascii_alphanumeric() || b"-_./=:@%+,".contains(&b))
     {
@@ -1011,6 +1013,7 @@ mod tests {
         assert_eq!(quote("it's"), r"'it'\''s'");
         assert_eq!(quote(""), "''");
         assert_eq!(quote("$HOME;rm"), "'$HOME;rm'");
+        assert_eq!(quote("=ls"), "'=ls'");
         assert_eq!(
             in_dir("/srv/my app", "git status"),
             "cd '/srv/my app' && git status"
