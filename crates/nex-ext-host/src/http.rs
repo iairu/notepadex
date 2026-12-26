@@ -21,6 +21,8 @@ pub fn send(
     let agent = ureq::AgentBuilder::new()
         .redirects(redirects)
         .timeout_connect(Duration::from_secs(30))
+        // a server that says nothing more
+        .timeout_read(Duration::from_secs(60))
         .user_agent(concat!("NotepadEX/", env!("CARGO_PKG_VERSION")))
         .build();
     let mut request = agent.request(method, url);

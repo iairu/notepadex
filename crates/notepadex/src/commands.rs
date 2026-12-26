@@ -192,6 +192,8 @@ impl App {
         if crate::npp::intercept(self, id) {
             return;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        let _patiently = crate::drives::patiently();
         crate::crash::part("command", || self.run_command_unguarded(ctx, id));
     }
 
@@ -205,9 +207,15 @@ impl App {
             return;
         }
         crate::ink::before_command(self, ctx, id);
-        crate::saving::before_command(self, id);
+        if !crate::saving::before_command(self, id) {
+            return;
+        }
         if id == crate::toolbar::CMD_CUSTOMIZE {
             self.bar.window.open = true;
+            return;
+        }
+        if crate::snippets::handles(id) {
+            crate::snippets::run(self, id);
             return;
         }
         // Undo, Copy, Save... on the other side of a comparison
@@ -228,6 +236,11 @@ impl App {
         }
         if crate::profiles::handles(id) {
             crate::profiles::run(self, ctx, id);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::backup::handles(id) {
+            crate::backup::run(self, ctx, id);
             return;
         }
         if crate::nexplugins::handles(id) {
@@ -263,6 +276,16 @@ impl App {
             crate::encryption::run(self, ctx, id);
             return;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::master_password::CMD_MASTER_PASSWORD {
+            self.master_password.open();
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::away::CMD_LOCK {
+            crate::away::run(self, ctx);
+            return;
+        }
         if crate::replace_files::handles(id) {
             crate::replace_files::run(self, ctx, id);
             return;
@@ -296,6 +319,10 @@ impl App {
             crate::test_explorer::run(self, ctx, id);
             return;
         }
+        if crate::profiler::handles(id) {
+            crate::profiler::run(self, ctx, id);
+            return;
+        }
         if crate::repl::handles(id) {
             crate::repl::run(self, ctx, id);
             return;
@@ -306,6 +333,16 @@ impl App {
         }
         if crate::http_client::handles(id) {
             crate::http_client::run(self, ctx, id);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::quick_note::handles(id) {
+            crate::quick_note::run(self, ctx, id);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::autosave::CMD_SETTINGS {
+            crate::autosave::run(self);
             return;
         }
         if crate::notes::handles(id) {
@@ -322,6 +359,37 @@ impl App {
         }
         if crate::convert_ui::handles(id) {
             crate::convert_ui::run(self, ctx, id);
+            return;
+        }
+        if id == crate::restricted::CMD_RESTRICTED {
+            crate::restricted::run(self, ctx);
+            return;
+        }
+        if crate::publish::handles(id) {
+            crate::publish::run(self, ctx);
+            return;
+        }
+        if id == crate::fence::CMD_ACCESS {
+            crate::fence::run(self, ctx);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::connections::CMD_SHOW {
+            crate::connections::run(self, ctx);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::helpers::CMD_SHOW {
+            crate::helpers::run(self);
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if id == crate::live_page::CMD_LIVE_PAGE {
+            crate::live_page::run(self, ctx);
+            return;
+        }
+        if crate::trust::handles(id) {
+            crate::trust::run(self, ctx, id);
             return;
         }
         if crate::devcontainer::handles(id) {
@@ -454,12 +522,20 @@ impl App {
             crate::navigation::run(self, ctx, id);
             return;
         }
+        if crate::setup::handles(id) {
+            crate::setup::run(self, ctx, id);
+            return;
+        }
         if crate::keymap::handles(id) {
             crate::keymap::run(self, ctx, id);
             return;
         }
         if crate::breadcrumbs::handles(id) {
             self.breadcrumbs.show = !self.breadcrumbs.show;
+            return;
+        }
+        if crate::zen::handles(id) {
+            crate::zen::run(self, ctx, id);
             return;
         }
         if crate::minimap::handles(id) {
@@ -483,7 +559,7 @@ impl App {
             return;
         }
         if crate::csv_view::handles(id) {
-            self.panels.toggle(crate::panels::Panel::TableView);
+            crate::csv_view::toggle(self, ctx);
             return;
         }
         if crate::data_view::handles(id) {
@@ -520,14 +596,35 @@ impl App {
         if let Some(before) = pdf {
             crate::pdf_view::keep(self, ctx, before);
         }
-        if let Some((tab_id, revision, doc)) = guard {
+        if let Some((tab_id, revision, mut doc)) = guard {
             if let Some(tab) = self.tabs.iter_mut().find(|t| t.id == tab_id) {
                 if tab.doc.revision() != revision {
+                    doc.goes_on_from(&tab.doc);
                     tab.doc = doc;
                     self.notify(ctx, "The document is read-only");
                 }
             }
         }
+    }
+
+    /// View > Monitoring: the document of a tab follows its file, and is
+    /// read-only. Not with changes in it, which the file would replace.
+    pub fn start_monitoring(&mut self, index: usize) -> bool {
+        let tab = &mut self.tabs[index];
+        let Some(path) = tab.doc.path.clone() else {
+            return false;
+        };
+        if tab.doc.is_dirty() {
+            self.dialogs.message(
+                "Monitoring problem",
+                "The document is dirty. Please save the modification before monitoring it.",
+            );
+            return false;
+        }
+        tab.view.monitoring = true;
+        tab.view.read_only = true;
+        tab.view.monitor_stamp = crate::drives::stamp(&path);
+        true
     }
 
     fn run_command_inner(&mut self, ctx: &egui::Context, id: i32) {
@@ -552,13 +649,7 @@ impl App {
             // ----- File ----------------------------------------------------
             IDM_FILE_NEW => self.new_document(),
             IDM_FILE_OPEN => crate::platform::open_dialog(self),
-            IDM_FILE_RELOAD => {
-                if self.tab().doc.path.is_some() && !crate::file_watch::reload(self, active, false)
-                {
-                    self.dialogs
-                        .message("Reload failed", "The file could not be read.");
-                }
-            }
+            IDM_FILE_RELOAD => crate::file_watch::reload_asked(self, active),
             IDM_FILE_SAVE => {
                 // format on save: the save follows the formatting
                 let formatting = crate::formatters::format_before_save(self, ctx, active);
@@ -932,11 +1023,11 @@ impl App {
             }
 
             // ----- Encoding ------------------------------------------------
-            IDM_FORMAT_ANSI => self.doc().encoding = Encoding::Ansi,
-            IDM_FORMAT_AS_UTF_8 => self.doc().encoding = Encoding::Utf8,
-            IDM_FORMAT_UTF_8 => self.doc().encoding = Encoding::Utf8Bom,
-            IDM_FORMAT_UTF_16BE => self.doc().encoding = Encoding::Utf16BeBom,
-            IDM_FORMAT_UTF_16LE => self.doc().encoding = Encoding::Utf16LeBom,
+            IDM_FORMAT_ANSI => crate::view_ops::read_as(self, ctx, Encoding::Ansi),
+            IDM_FORMAT_AS_UTF_8 => crate::view_ops::read_as(self, ctx, Encoding::Utf8),
+            IDM_FORMAT_UTF_8 => crate::view_ops::read_as(self, ctx, Encoding::Utf8Bom),
+            IDM_FORMAT_UTF_16BE => crate::view_ops::read_as(self, ctx, Encoding::Utf16BeBom),
+            IDM_FORMAT_UTF_16LE => crate::view_ops::read_as(self, ctx, Encoding::Utf16LeBom),
 
             // ----- dialogs whose behaviour comes in later milestones --------
             IDM_SETTING_PREFERENCE => self.dialogs.preferences_open = true,
@@ -974,14 +1065,14 @@ impl App {
                 if tab.view.monitoring {
                     tab.view.monitoring = false;
                     tab.view.read_only = false;
-                } else if let Some(path) = tab.doc.path.clone() {
-                    // Notepad++ makes a monitored document read-only and
-                    // follows its end, like tail -f.
-                    tab.view.monitoring = true;
-                    tab.view.read_only = true;
-                    tab.view.monitor_stamp = crate::app::file_stamp(&path);
-                    let end = tab.doc.len_chars();
-                    tab.doc.set_caret(end, false);
+                } else if tab.doc.path.is_some() {
+                    // Notepad++ follows the end, like tail -f.
+                    let index = self.active.min(self.tabs.len() - 1);
+                    if self.start_monitoring(index) {
+                        let doc = self.doc();
+                        let end = doc.len_chars();
+                        doc.set_caret(end, false);
+                    }
                 } else {
                     self.notify(ctx, "Monitoring needs a document saved in a file");
                     edited = false;
@@ -1003,6 +1094,9 @@ impl App {
             }
             IDM_VIEW_SYNSCROLLH => {
                 self.sync_scroll.1 = !self.sync_scroll.1;
+                for tab in &mut self.tabs {
+                    tab.view.sync_left = tab.view.scroll_left;
+                }
                 edited = false;
             }
 
@@ -1127,6 +1221,7 @@ impl App {
             _ if crate::search_ops::run(self, ctx, id) => {}
             _ if crate::file_ops::run(self, ctx, id) => edited = false,
             _ if crate::file_prefs::run(self, id) => edited = false,
+            _ if crate::closed_unsaved::run(self, id) => edited = false,
             _ if crate::view_ops::run(self, ctx, id) => edited = false,
             _ if crate::syntax::run_command(self, ctx, id) => edited = false,
             _ if crate::lsp::run_command(self, ctx, id) => {}

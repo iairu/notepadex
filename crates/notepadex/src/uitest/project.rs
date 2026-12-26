@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 #[test]
 fn a_folder_opens_as_the_project() {
     super::isolated("project::a_folder_opens_as_the_project", || {
-        let dir = super::work_dir().canonicalize().unwrap();
+        let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
         let (one, two, three) = (dir.join("one"), dir.join("two"), dir.join("three"));
         for d in [&one, &two, &three] {
             std::fs::create_dir_all(d).unwrap();
@@ -53,7 +53,7 @@ fn a_folder_opens_as_the_project() {
 #[test]
 fn a_second_launch_keeps_its_switches() {
     super::isolated("project::a_second_launch_keeps_its_switches", || {
-        let dir = super::work_dir().canonicalize().unwrap();
+        let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
         let (a, b) = (dir.join("a.txt"), dir.join("b.txt"));
         let text: String = (1..=200).map(|n| format!("line {n}\n")).collect();
         std::fs::write(&a, &text).unwrap();
@@ -103,6 +103,34 @@ fn a_second_launch_keeps_its_switches() {
         // a file that is not there: the one in front is left alone
         hand(&mut ui, &["-n9", &format!("{a}.gone")]);
         assert_eq!(place(&mut ui), ("a.txt".into(), 2, 1));
+        // changes that monitoring would lose, from the command line and the
+        // menu: it says so
+        ui.app().doc().replace_range(0, 0, "my ");
+        let ctx = ui.h.ctx.clone();
+        let monitored = |ui: &mut Ui| {
+            let view = &ui.app().tab().view;
+            (view.monitoring, view.read_only)
+        };
+        for menu in [false, true] {
+            match menu {
+                false => hand(&mut ui, &["-monitor", a]),
+                true => ui
+                    .app()
+                    .run_command(&ctx, crate::resources::cmd::IDM_VIEW_MONITORING),
+            }
+            ui.settle();
+            assert_eq!(monitored(&mut ui), (false, false), "{menu}");
+            assert_eq!(ui.dialogs(), ["Monitoring problem"], "{menu}");
+            let ok = ui.seen().into_iter().find(|s| s.label == "OK").unwrap();
+            ui.click_at(ok.rect.center());
+        }
+        ui.app().doc().undo();
+        ui.app().doc().mark_clean();
+        hand(&mut ui, &["-monitor", a]);
+        assert_eq!(monitored(&mut ui), (true, true));
+        ui.app()
+            .run_command(&ctx, crate::resources::cmd::IDM_VIEW_MONITORING);
+        assert_eq!(monitored(&mut ui), (false, false));
         // the window's own switches stay behind
         hand(&mut ui, &["-notabbar", "-titleAdd=x", "-fullReadOnly", a]);
         assert!(!ui.app().cmdline.no_tabbar && ui.app().cmdline.title_add.is_none());
@@ -133,7 +161,7 @@ fn pick(ui: &mut Ui, label: &str, sub: Option<&str>, entry: &str) {
 #[test]
 fn a_subfolder_opens_in_a_new_window() {
     super::isolated("project::a_subfolder_opens_in_a_new_window", || {
-        let dir = super::work_dir().canonicalize().unwrap();
+        let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
         let project = dir.join("project");
         std::fs::create_dir_all(project.join("sub")).unwrap();
         let mut ui = Ui::sized(false, std::slice::from_ref(&project), vec2(1000.0, 700.0));
@@ -152,7 +180,7 @@ fn a_subfolder_opens_in_a_new_window() {
 #[test]
 fn the_workspace_widens_to_a_parent_and_back() {
     super::isolated("project::the_workspace_widens_to_a_parent_and_back", || {
-        let dir = super::work_dir().canonicalize().unwrap();
+        let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
         let src = dir.join("outer").join("app").join("src");
         std::fs::create_dir_all(&src).unwrap();
         std::fs::write(src.join("main.txt"), "text").unwrap();
@@ -181,7 +209,7 @@ fn the_workspace_narrows_to_a_folder_and_back() {
     super::isolated(
         "project::the_workspace_narrows_to_a_folder_and_back",
         || {
-            let dir = super::work_dir().canonicalize().unwrap();
+            let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
             let project = dir.join("project");
             std::fs::create_dir_all(project.join("sub")).unwrap();
             std::fs::write(project.join("sub").join("main.txt"), "text").unwrap();
@@ -199,9 +227,52 @@ fn the_workspace_narrows_to_a_folder_and_back() {
 }
 
 #[test]
+fn the_workspace_closes_and_its_files_stay_open() {
+    super::isolated(
+        "project::the_workspace_closes_and_its_files_stay_open",
+        || {
+            let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
+            let (one, two) = (dir.join("one"), dir.join("two"));
+            for d in [&one, &two] {
+                std::fs::create_dir_all(d).unwrap();
+            }
+            let file = one.join("main.txt");
+            std::fs::write(&file, "text").unwrap();
+            let mut ui = Ui::sized(false, &[one.clone(), file], vec2(1000.0, 700.0));
+            ui.app().tab().doc.insert("unsaved ");
+            let open = |ui: &mut Ui| {
+                let tabs = ui.app().tabs.iter();
+                tabs.map(|t| (t.doc.path.clone(), t.doc.is_dirty()))
+                    .collect::<Vec<_>>()
+            };
+            let before = open(&mut ui);
+            assert!(before.iter().any(|(p, dirty)| p.is_some() && *dirty));
+            let close = "Close This Workspace";
+            pick(&mut ui, "Folders", None, close);
+            assert!(ui.app().panels.folders.is_empty());
+            assert_eq!(open(&mut ui), before);
+            assert!(find(&ui, "Open Folder").is_some());
+            ui.shot("explorer-closed");
+            // nothing left to close
+            let at = find(&ui, "Folders").unwrap().rect;
+            ui.press_at(at.center(), egui::PointerButton::Secondary);
+            assert!(find(&ui, close).is_none());
+            ui.click_at(egui::pos2(700.0, 400.0));
+            // several folders close together, from the menu of any of them
+            crate::cmdline::open_folders(ui.app(), vec![one, two], false);
+            ui.settle();
+            assert_eq!(ui.app().panels.folders.len(), 2);
+            pick(&mut ui, "two", None, close);
+            assert!(ui.app().panels.folders.is_empty());
+            assert_eq!(open(&mut ui), before);
+        },
+    );
+}
+
+#[test]
 fn a_new_window_keeps_its_own_folders() {
     super::isolated("project::a_new_window_keeps_its_own_folders", || {
-        let dir = super::work_dir().canonicalize().unwrap();
+        let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
         let (one, two) = (dir.join("one"), dir.join("two"));
         for d in [&one, &two] {
             std::fs::create_dir_all(d).unwrap();

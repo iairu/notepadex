@@ -9,8 +9,10 @@ use hayro::hayro_syntax::object::{Array, Dict, MaybeRef, ObjectIdentifier};
 use hayro::hayro_syntax::page::Page;
 use hayro::hayro_syntax::Pdf;
 use hayro::kurbo::{Affine, Point};
+use serde::{Deserialize, Serialize};
 
 /// Who writes, and when ("D:20261224100000Z").
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct By {
     pub author: String,
     pub date: String,

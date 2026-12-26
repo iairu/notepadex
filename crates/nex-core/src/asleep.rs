@@ -13,18 +13,25 @@
 //! (`document::history`), which then holds nothing but the text it began
 //! with: the one made again is the same, down to the anchors of bookmarks and
 //! folds.
+//!
+//! A file that is followed goes on growing while its document sleeps:
+//! [`Document::append_asleep`](crate::Document::append_asleep) puts the new
+//! text after the packed one.
 
 use std::sync::{Arc, OnceLock};
 use text::{Buffer, BufferSnapshot, Rope};
 
-use crate::document::new_buffer;
+use crate::document::{large::rope_of, new_buffer};
 
 /// The text is packed in blocks of about this many bytes.
 const BLOCK: usize = 1 << 20;
 
 /// The text of a sleeping document.
+#[derive(Clone)]
 pub(crate) struct Packed {
-    blocks: Vec<Vec<u8>>,
+    blocks: Vec<Arc<[u8]>>,
+    /// Text added since, too short for a block of its own.
+    tail: String,
     cr_breaks: bool,
     pub bytes: usize,
     pub chars: usize,
@@ -37,9 +44,7 @@ impl Packed {
         let mut block = Vec::with_capacity(BLOCK.min(rope.len()) + 1024);
         let mut pack = |block: &mut Vec<u8>| {
             if !block.is_empty() {
-                let mut packed = lz4_flex::compress_prepend_size(block);
-                packed.shrink_to_fit();
-                blocks.push(packed);
+                blocks.push(lz4_flex::compress_prepend_size(block).into());
                 block.clear();
             }
         };
@@ -52,6 +57,7 @@ impl Packed {
         pack(&mut block);
         Packed {
             blocks,
+            tail: String::new(),
             cr_breaks,
             bytes: rope.len(),
             chars: rope.offset_to_char(rope.len()),
@@ -59,18 +65,42 @@ impl Packed {
         }
     }
 
-    fn text(&self) -> String {
-        let mut text = Vec::with_capacity(self.bytes);
+    /// The text, unpacked a block at a time.
+    pub fn rope(&self) -> Rope {
+        let blocks = self.blocks.iter().map(|block| {
+            let block = lz4_flex::decompress_size_prepended(block);
+            let block = block.expect("packed by Packed::new");
+            String::from_utf8(block).expect("packed from a str")
+        });
+        let tail = std::iter::once(self.tail.clone());
+        rope_of(self.bytes, blocks.chain(tail))
+    }
+
+    /// Hands out the text piece by piece.
+    pub fn read(&self, mut piece: impl FnMut(&[u8])) {
         for block in &self.blocks {
             let block = lz4_flex::decompress_size_prepended(block);
-            text.extend_from_slice(&block.expect("packed by Packed::new"));
+            piece(&block.expect("packed by Packed::new"));
         }
-        String::from_utf8(text).expect("packed from a str")
+        piece(self.tail.as_bytes());
+    }
+
+    /// Puts `text` after what there is.
+    fn append(&mut self, text: &str) {
+        self.bytes += text.len();
+        self.chars += text.chars().count();
+        self.lines += text.bytes().filter(|b| *b == b'\n').count();
+        self.tail.push_str(text);
+        if self.tail.len() >= BLOCK {
+            let packed = lz4_flex::compress_prepend_size(self.tail.as_bytes());
+            self.blocks.push(packed.into());
+            self.tail = String::new();
+        }
     }
 
     /// How much memory it takes.
     pub fn size(&self) -> usize {
-        self.blocks.iter().map(Vec::len).sum()
+        self.blocks.iter().map(|b| b.len()).sum::<usize>() + self.tail.capacity()
     }
 }
 
@@ -101,9 +131,26 @@ impl Cell {
         }
     }
 
+    /// The same, to be kept.
+    pub fn asleep_text(&self) -> Option<Arc<Packed>> {
+        self.asleep().and(self.packed.clone())
+    }
+
     /// The packed text, awake or not.
     pub fn packed(&self) -> Option<&Arc<Packed>> {
         self.packed.as_ref()
+    }
+
+    /// Puts `text` after the packed one. False while the document is awake.
+    pub fn append(&mut self, text: &str) -> bool {
+        if self.asleep().is_none() {
+            return false;
+        }
+        match self.packed.as_mut().map(Arc::make_mut) {
+            Some(packed) => packed.append(text),
+            None => return false,
+        }
+        true
     }
 
     /// Puts the packed text in place of the buffer, which is returned:
@@ -122,7 +169,7 @@ impl std::ops::Deref for Cell {
     fn deref(&self) -> &Buffer {
         self.buffer.get_or_init(|| {
             let packed = self.packed.as_ref().expect("asleep or awake");
-            let mut buffer = new_buffer(Rope::from(packed.text().as_str()), packed.cr_breaks);
+            let mut buffer = new_buffer(packed.rope(), packed.cr_breaks);
             if let Some(clock) = self.clock {
                 buffer.lamport_clock = clock;
             }

@@ -62,6 +62,15 @@ use As::{Bool, Choice, Colour, List, Name, Number, Percent, Radio, Slider, Text}
 
 const SYSTEM_TRAY: &[&str] = &["none", "minimize", "close", "minimize_and_close"];
 
+/// As [`crate::backdrop::CORNERS`].
+const CORNERS: &[&str] = &[
+    "bottom_right",
+    "bottom_left",
+    "top_right",
+    "top_left",
+    "center",
+];
+
 /// The controls of the Preferences pages.
 const PREFS: &[(&str, &str, &[Row])] = &[
     (
@@ -238,6 +247,11 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 Bool,
             ),
             ("word_wrap_by_default", "IDC_CHECK_WORDWRAPBYDEFAULT", Bool),
+            (
+                "sticky_scroll_by_default",
+                "IDC_CHECK_STICKYSCROLLBYDEFAULT",
+                Bool,
+            ),
         ],
     ),
     (
@@ -671,6 +685,8 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 "IDC_CHECK_KEEPABSENTFILESINSESSION",
                 Bool,
             ),
+            ("keep_closed_unsaved", "IDC_CHECK_KEEPCLOSED", Bool),
+            ("keep_undo_history", "IDC_CHECK_KEEPUNDO", Bool),
             (
                 "on_save",
                 "IDC_RADIO_BKNONE",
@@ -831,6 +847,7 @@ const PREFS: &[(&str, &str, &[Row])] = &[
             ("no_underline", "IDC_CHECK_CLICKABLELINK_NOUNDERLINE", Bool),
             ("full_box", "IDC_CHECK_CLICKABLELINK_FULLBOXMODE", Bool),
             ("schemes", "IDC_URISCHEMES_EDIT", List(' ')),
+            ("show_web_pictures", "IDC_CHECK_WEBPICTURES", Bool),
         ],
     ),
     (
@@ -888,10 +905,45 @@ const PREFS: &[(&str, &str, &[Row])] = &[
         "fonts",
         crate::font_prefs::PAGE,
         &[
+            ("custom_editor_font", crate::font_prefs::OWN, Bool),
+            ("editor_font", crate::font_prefs::CHOSEN, Text),
+            ("editor_font_size", crate::font_prefs::SIZE, Number(4, 72)),
+            ("editor_font_bold", crate::font_prefs::BOLD, Bool),
+            ("editor_font_italic", crate::font_prefs::ITALIC, Bool),
+            ("editor_font_underline", crate::font_prefs::UNDERLINE, Bool),
+            (
+                "editor_font_weight",
+                crate::font_prefs::WEIGHT,
+                Choice(crate::font_prefs::WEIGHTS),
+            ),
+            (
+                "line_height",
+                crate::font_prefs::LINE,
+                Choice(crate::font_prefs::LINES),
+            ),
+            (
+                "letter_spacing",
+                crate::font_prefs::SPACING,
+                Choice(crate::font_prefs::SPACINGS),
+            ),
             ("ligatures", "IDC_CHECK_FONTS_LIGATURES", Bool),
             ("split_ligature_at_caret", "IDC_CHECK_FONTS_SPLIT", Bool),
             ("color_emoji", "IDC_CHECK_FONTS_EMOJI", Bool),
             ("sharp_text", "IDC_CHECK_FONTS_SHARP", Bool),
+        ],
+    ),
+    (
+        "background_image",
+        crate::backdrop::PAGE,
+        &[
+            ("path", crate::backdrop::PATH, Text),
+            ("opacity", crate::backdrop::OPACITY, Slider(0, 100)),
+            ("position", crate::backdrop::CORNER, Choice(CORNERS)),
+            (
+                "size",
+                crate::backdrop::SIZE,
+                Choice(crate::backdrop::SIZES),
+            ),
         ],
     ),
     (
@@ -919,6 +971,11 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 Choice(SYSTEM_TRAY),
             ),
             (
+                "rendering_mode",
+                crate::rendering::SETTING,
+                Choice(crate::rendering::NAMES),
+            ),
+            (
                 "auto_update",
                 "IDC_COMBO_AUTOUPDATE",
                 Choice(&["off", "on_startup", "on_exit"]),
@@ -937,6 +994,7 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 "IDC_CHECK_MIDDLECLICKSCROLL",
                 Bool,
             ),
+            ("block_foreign_code", "IDC_CHECK_BLOCKFOREIGN", Bool),
         ],
     ),
 ];
@@ -948,6 +1006,13 @@ const SCI: &str = "ScintillaPrimaryView";
 
 /// The settings of [`config::VIEW`].
 const VIEW: &[ViewRow] = &[
+    (
+        "general",
+        "preferences_style",
+        "NotepadEXView/preferencesStyle",
+        Choice(crate::prefs_styles::STYLES),
+        "The editor whose settings window Preferences looks and is sorted like",
+    ),
     (
         "general",
         "localization",
@@ -1108,7 +1173,14 @@ const VIEW: &[ViewRow] = &[
         "pdf_panel",
         "NotepadEXView/pdfPanel",
         Text,
-        "The panel with the contents and comments of a PDF: \"yes\", \"no\" or \"auto\"",
+        "The panel with the contents, comments and thumbnails of a PDF: \"yes\", \"no\" or \"auto\"",
+    ),
+    (
+        "view",
+        "pdf_panel_shows",
+        "NotepadEXView/pdfPanelShows",
+        Choice(&["contents", "comments", "thumbnails"]),
+        "What that panel shows",
     ),
     (
         "view",
@@ -1168,6 +1240,13 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "typewriter",
+        "NotepadEXView/typewriter",
+        Bool,
+        "View > Typewriter Mode",
+    ),
+    (
+        "view",
         "inline_blame",
         "NotepadEXView/gitInlineBlame",
         Bool,
@@ -1185,6 +1264,10 @@ const VIEW: &[ViewRow] = &[
 /// What the tables above leave out on purpose. A control id, or a
 /// `GUIConfig` row.
 const NOT_HERE: &[&str] = &[
+    // whether the setup was there (crate::setup)
+    "NotepadEXView/setupDone",
+    // what the Print window was set to the last time (crate::print_setup)
+    "NotepadEXView/printing",
     // where the window was, not a setting
     "NotepadEXView/panels",
     "NotepadEXView/explorer",
@@ -1217,8 +1300,6 @@ const NOT_HERE: &[&str] = &[
     "IDC_REGEXT_LANG_LIST",
     "IDC_REGEXT_LANGEXT_LIST",
     "IDC_REGEXT_REGISTEREDEXTS_LIST",
-    // no choice: greyed out, with its reason beside it
-    "IDC_COMBO_SC_TECHNOLOGY_CHOICE",
     // shown, not set
     "IDD_BACKUPDIR_RESTORESESSION_PATH_EDIT",
     "IDC_MCP_CLAUDECODE_EDIT",
@@ -1231,6 +1312,8 @@ const NOT_HERE: &[&str] = &[
     // other forms of rows above
     "IDC_COMBO_LOCALIZATION",
     "IDC_COMBO_DIALOG_FONT_NAME",
+    crate::font_prefs::EDITOR,
+    crate::font_prefs::SIZE,
 ];
 
 /// Descriptions for the settings whose label does not say enough.
@@ -1238,6 +1321,30 @@ const WHAT: &[(&str, &str)] = &[
     (
         "general.dialog_font",
         "The font of the menus and dialogs; empty: the built-in one",
+    ),
+    (
+        "fonts.custom_editor_font",
+        "The editor's font, size and style are those below, whatever the theme says",
+    ),
+    (
+        "fonts.editor_font",
+        "The editor's font with \"custom_editor_font\"; empty: the built-in one",
+    ),
+    (
+        "fonts.letter_spacing",
+        "Pixels added between the characters of the editor",
+    ),
+    (
+        "background_image.path",
+        "The picture behind the text of the editor, such as a PNG with a transparent background; empty: none",
+    ),
+    (
+        "background_image.opacity",
+        "How much of the picture shows, in percent",
+    ),
+    (
+        "background_image.size",
+        "The size of the picture, in percent of its own; it is never larger than the text area",
     ),
     (
         "toolbar.custom_color",
@@ -1282,6 +1389,10 @@ const WHAT: &[(&str, &str)] = &[
     (
         "language_menu.disabled_languages",
         "Languages taken out of the Language menu, by their langs.xml names",
+    ),
+    (
+        "misc.rendering_mode",
+        "What draws the letters on Windows; \"directwrite_directx\" also draws the window with DirectX, after a restart",
     ),
     ("auto_completion.source", "What auto-completion suggests"),
     (
@@ -1651,7 +1762,7 @@ fn find<'a>(root: &'a Value, p: &Pref) -> Option<&'a Value> {
 
 /// How a value of `settings.json` goes into a setting. A View setting that
 /// is not in the table has no kind of its own.
-fn stored(p: &Pref, v: &Value) -> Result<Option<String>, String> {
+pub fn stored(p: &Pref, v: &Value) -> Result<Option<String>, String> {
     let bare = p.page.is_none() && matches!(p.held, Text) && p.name != "localization";
     match v {
         Value::Bool(_) if bare => Bool.stored(v),

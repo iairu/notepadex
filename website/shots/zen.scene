@@ -1,0 +1,14 @@
+sh cp $SHOTS_DIR/files/letter.md .
+open light 1200x750 letter.md
+run IDM_VIEW_WRAP
+key Ctrl+Plus
+key Ctrl+Plus
+key Ctrl+Plus
+caret "each of the three had a sound of its own."
+key Ctrl+Shift+F11
+key Down
+key Up
+sleep 0.5
+key Shift+F11
+sleep 5
+shot zen-mode

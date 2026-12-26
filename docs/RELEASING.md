@@ -2,12 +2,81 @@
 
 [README](../README.md) · [Contributing](../CONTRIBUTING.md) · [Build from source](BUILDING.md)
 
-Every push to `main` is released automatically by the [release workflow](../.github/workflows/release.yml), once CI has passed on that commit. It builds the Windows .zip and .msi, the macOS .dmg and .zip, the Linux .tar.gz, .AppImage and .deb and the web app, tags the commit and publishes a GitHub release with notes generated from the merged pull requests. Nothing is released when CI fails.
+Every push to `main` is released automatically by the [release workflow](../.github/workflows/release.yml), once CI has passed on that commit. It builds the Windows .zip and .msi, the Linux .tar.gz, .AppImage and .deb and the web app, tags the commit and publishes a GitHub release with notes generated from the merged pull requests. Nothing is released when CI fails. The Windows packages and the web app are not built a second time: they are the ones that CI built and tested in the pull request, from exactly the same files and with the same version. Only when there are none, or when SignPath signs the packages, the release builds them itself. The macOS .dmg and .zip come later, because GitHub has few Macs: once the release is out, it starts [macos.yml](../.github/workflows/macos.yml), which checks the fence around programs on macOS, builds the packages, [tries them](BUILDING.md#the-real-app) and adds them to the release. It runs only on `main` and builds the files of the release's tag. When it fails or gets no Mac, it opens an issue assigned to the owner of the repository: start it again by hand then, with `main` as the branch. The issue closes itself once the packages are there.
 
 The version is the newest release's with the patch number raised by one (0.2.6, then 0.2.7, and so on). For a new minor or major version, set it in `Cargo.toml` (for example `0.3.0`) and merge that through `develop` to `main`; the next release uses it.
 
-The website follows on its own: [`website/build.mjs`](../website/build.mjs) reads the published releases from GitHub, makes a download page for any release that has no hand-written one in `website/content/downloads/`, and points every download button and the `notepadex.com/downloads/latest/...` links at the newest release. After publishing, the release workflow runs the [website workflow](../.github/workflows/website.yml), which moves the `production` branch to the newest `main`; Vercel deploys that branch to notepadex.com. A push to `main` alone only makes a Preview. To publish a change to the website without a release, start the website workflow by hand.
+Each release also scans the packages NotepadEX uses for known vulnerabilities, with the [package scan workflow](../.github/workflows/package-scan.yml). It takes about a minute. When it finds one, the run is marked as failed and nothing is signed or published. Update the package, or if NotepadEX does not use the part concerned (or has to go out before there is a fix), add the advisory with the reason to [`.cargo/audit.toml`](../.cargo/audit.toml). Then merge that through `develop` to `main`, which starts the release again. The npm packages have no such list: update them, or set a fixed version under `overrides` in `crates/nex-lsp/web/package.json`. When only the scan itself did not work, for example because a download failed, start the failed jobs of the run again. To scan at any other time, start the workflow by hand or run `.github/scripts/scan-packages.sh rust`.
+
+The workflows name every action of others by its commit and not by a tag such as `v7`, because whoever takes over an action can move its tags. Do the same for a new action, with the version in a comment behind it (`uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1`). Dependabot proposes newer versions every week, once they are a week old.
+
+The website follows on its own: [`website/build.mjs`](../website/build.mjs) reads the published releases from GitHub, makes a download page for any release that has no hand-written one in `website/content/downloads/`, and points every download button and the `notepadex.com/downloads/latest/...` links at the newest release that has its macOS packages. A newer one without them is not on the website yet: it keeps offering the release before. After it added the packages, the macOS workflow runs the [website workflow](../.github/workflows/website.yml), which moves the `production` branch to the newest `main`; Vercel deploys that branch to notepadex.com. A push to `main` alone only makes a Preview. To publish a change to the website without a release, start the website workflow by hand.
 
 When started by hand (it does not run on releases), the [winget workflow](../.github/workflows/winget.yml) submits a release's .msi to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs) as `iairu.notepadex` (it needs the `WINGET_TOKEN` secret); see [packaging/winget/README.md](../packaging/winget/README.md).
 
 A release can also be made by hand by pushing a tag that matches `Cargo.toml`: `git tag v0.3.0 && git push origin v0.3.0`. A tag with a hyphen, such as `v0.3.0-beta.1`, is published as a pre-release.
+
+## Signing updates
+
+NotepadEX updates itself from GitHub releases. The packages and their checksums both come from there, so somebody who took over the GitHub account could publish a fake update with a matching checksum. A signature prevents that: installed copies only accept packages that are signed with a key that GitHub never sees.
+
+The public key is in `crates/notepadex/src/update/keys.txt`. In a build where that file has no key, updates are not checked for a signature.
+
+**Do not put the secret key or its password on GitHub**, not as an Actions secret either. Whoever controls the account can start a workflow that uses or copies every secret, and the signature would protect nothing. That is why a release is signed by hand.
+
+### Make the key, once
+
+This is done. The steps are here for a new key.
+
+1. Install [minisign](https://jedisct1.github.io/minisign/), for example with `scoop install minisign`.
+2. In PowerShell, in a clone of this repository, run `powershell -ExecutionPolicy Bypass -File tools\sign-release.ps1 -NewKey` and choose a password. It writes `notepadex-update.key` (secret) and `notepadex-update.pub` to your user folder.
+3. Keep a copy of `notepadex-update.key` and the password somewhere else, such as a password manager. If both are lost, installed copies refuse every later update, and everybody has to install a new version by hand.
+4. Add the public key that the script shows, a line that starts with `RW`, to `crates/notepadex/src/update/keys.txt`, and release that.
+
+The first version with the key is still installed the old way, because the older versions (0.6.8 and before) do not know about signatures. They keep updating as they always did. From that version on, every release has to be signed.
+
+Sign the release before it too, with `-Tag` (for example `-Tag v0.6.8`). When an update does not start, NotepadEX offers to return to the previous version. With the Windows installer and the .deb it downloads that version again, and that also needs a signature.
+
+### Sign each release
+
+1. Wait until the release is on the [releases page](https://github.com/iairu/notepadex/releases).
+2. Run `powershell -ExecutionPolicy Bypass -File tools\sign-release.ps1`. It takes the newest release, checks that the release workflow uploaded the files and that the checksums belong to them, shows what it is about to sign and asks for the password.
+3. It uploads the signatures with `gh`. Without `gh`, it opens their folder and the release's page, where you drop them.
+
+Sign only a release you expected. The script cannot know whether somebody else changed the code or the workflow that built it.
+
+Until a release is signed, copies that check signatures do not install or announce it, and **? > Update NotepadEX** says that it is not signed yet. The macOS packages are added to a release later (`macos.yml`): run the script once they are there, or again if you ran it before. It signs only what is missing.
+
+What is signed is each package's `.sha256` file, which names the package and its version, so an old package cannot be passed off as a new one. The signature is `<package>.sha256.minisig`. Anybody can check it: `minisign -Vm <package>.sha256 -P <public key>`.
+
+### Small updates
+
+NotepadEX downloads only what changed when it can. [`small-updates.sh`](../.github/scripts/small-updates.sh) makes a patch from each of the five releases before to the new one, for Windows, Linux (.tar.gz and .deb) and macOS, and [small-updates.yml](../.github/workflows/small-updates.yml) installs one on Windows before the release is published. From the patch and the installed program, NotepadEX makes the new package on the user's computer and installs it as usual ([`crates/nex-patch`](../crates/nex-patch/src/lib.rs)).
+
+The release gets one list of patches for each system, such as `NotepadEX-0.7.0-windows-x64.patches.json`, with the SHA-256 of every patch and of the packages they make. `sign-release.ps1` signs its `.sha256` like the others, so there is nothing more to do. NotepadEX uses a patch only when that signature is good, and checks the package it made against the signed SHA-256 too.
+
+The whole package is downloaded instead when the installed version is older than those five, when its program was changed, when the list is not signed, or when anything goes wrong. The .AppImage always is, and so is the version to return to when an update does not start. A release whose patches could not be made or did not work goes out without them.
+
+The package made on the computer is not compressed, because the program changes all of a compressed one. For the Windows installer that means that Windows keeps about 250 MB instead of 80 MB of it in `C:\Windows\Installer`, until the next update.
+
+To try a change to this with a release that is out, start small-updates.yml by hand. It publishes nothing.
+
+### Replace the key
+
+Add the new public key to `keys.txt` and leave the old one there. Sign that release with the old key, and the ones after it with the new one. Somebody who skipped that release does not know the new key and has to update by hand, so keep signing with the old key for as long as you can. If the old key was stolen, remove it in the same release.
+
+## Signing the Windows packages
+
+Windows shows an "unknown publisher" warning for the installer until it is signed with a certificate that Windows knows. This is separate from the signature above: the updater does not look at it, and one works without the other.
+
+The release workflow is ready for [SignPath Foundation](https://signpath.org/), which signs open source projects for free. Windows then shows "SignPath Foundation" as the publisher. The part is skipped until the variable below exists.
+
+1. Read the [conditions](https://signpath.org/terms) and [apply](https://signpath.org/apply). Among them are two-factor sign-in on GitHub and SignPath, a "Code signing policy" on the project's home page with a privacy statement, and a certain reputation of the project, which they judge.
+2. When they accept, create in SignPath a project with the slug `notepadex`, with [`packaging/windows/signpath.xml`](../packaging/windows/signpath.xml) as its artifact configuration and the signing policy `release-signing`. Link the trusted build system "GitHub.com" to it and install SignPath's GitHub App on this repository.
+3. In this repository's Settings > Secrets and variables > Actions, add the secret `SIGNPATH_API_TOKEN` (the token of a SignPath user who may submit requests) and the variable `SIGNPATH_ORGANIZATION_ID`.
+
+From then on, each release waits up to five hours for you to approve the signing request on SignPath's website. If you miss it, the release is not published; start the failed jobs of the run again. To release unsigned packages again, delete the variable.
+
+The installer has no small updates then: its signature covers the compressed files, which a patch cannot make. The portable .zip still has them.
+
+A signed installer can still show a SmartScreen warning at first: Microsoft also goes by how often a file was downloaded.

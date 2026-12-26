@@ -315,6 +315,10 @@ unsafe fn nppm_inner(app: &mut App, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
                 return app.tabs[i].doc.write_to(Path::new(&path)).is_ok() as isize;
             }
             let ok = app.tabs[i].doc.save_as(Path::new(&path)).is_ok();
+            if ok {
+                let id = app.tabs[i].id;
+                app.watch.synced(id, path.into());
+            }
             ok as isize
         }
         NPPM_SAVEFILE => {
@@ -884,16 +888,22 @@ fn save_session(app: &App, path: &str, files: Vec<String>) -> bool {
     !path.is_empty() && nex_core::safe_write::write(path, xml).is_ok()
 }
 
-/// A question of a plugin in the process `pid` ([`super::apart::ask`]): the
+/// A question of a plugin in the process `pid` ([`wire::ask`]): the
 /// result, and the bytes that go with it.
 pub fn asked(app: &mut App, pid: u32, question: &[u8]) -> (isize, Vec<u8>) {
+    let done = Reader(question).number() == Some(wire::ask::INK);
+    let quiet = !done && app.npp.ink.is_painting(pid);
+    app.npp.quiet = quiet;
     let r = answer(app, pid, &mut Reader(question)).unwrap_or_default();
-    repaint(app);
+    app.npp.quiet = false;
+    if !quiet {
+        repaint(app);
+    }
     r
 }
 
 fn answer(app: &mut App, pid: u32, r: &mut Reader) -> Option<(isize, Vec<u8>)> {
-    use super::apart::ask;
+    use wire::ask;
     let done = |r: isize| Some((r, Vec::new()));
     match r.number()? {
         ask::NPP => {
@@ -905,9 +915,12 @@ fn answer(app: &mut App, pid: u32, r: &mut Reader) -> Option<(isize, Vec<u8>)> {
         }
         ask::SCI => {
             let (view, msg) = (r.number()? as usize, r.number()? as u32);
-            // SAFETY: as above.
-            wire::answer(true, msg, r.bytes()?, &mut |m, w, l| unsafe {
-                super::sci_message(app, view, m, w, l)
+            let packed = r.bytes()?;
+            win::watch(app, view, |app| {
+                // SAFETY: as above.
+                wire::answer(true, msg, packed, &mut |m, w, l| unsafe {
+                    super::sci_message(app, view, m, w, l)
+                })
             })
         }
         ask::TEXT => {
@@ -977,7 +990,21 @@ fn answer(app: &mut App, pid: u32, r: &mut Reader) -> Option<(isize, Vec<u8>)> {
             });
             done(TRUE)
         }
-        ask::NEW_VIEW => done(win::new_view(app) as isize),
+        ask::NEW_VIEW => {
+            let hwnd = r.number()? as HWND;
+            // only its own windows
+            if super::link::owner(hwnd) != Some(pid) {
+                return done(0);
+            }
+            done(win::new_view(app, hwnd) as isize)
+        }
+        ask::OWN => super::own::answer(&mut app.npp, r).map(|out| (TRUE, out)),
+        ask::VIEWS => Some((TRUE, super::ink::write_views(&app.npp.ink.views(pid)).0)),
+        ask::INK => {
+            let ctx = app.npp.ctx.clone()?;
+            app.npp.ink.take(&ctx, pid, r)?;
+            done(TRUE)
+        }
         ask::SESSION_FILES => {
             let Some(files) = session_files(&r.text()?) else {
                 return done(FALSE);
@@ -994,16 +1021,20 @@ fn answer(app: &mut App, pid: u32, r: &mut Reader) -> Option<(isize, Vec<u8>)> {
             command(app, r.number()? as i32);
             done(0)
         }
+        ask::NEEDS_INSIDE => {
+            win::needs_inside(app, pid, &r.text()?);
+            done(FALSE)
+        }
         _ => None,
     }
 }
 
-fn same_path(a: &Path, b: &str) -> bool {
+pub(super) fn same_path(a: &Path, b: &str) -> bool {
     let b = Path::new(b);
     a == b
         || a.to_string_lossy()
             .eq_ignore_ascii_case(&b.to_string_lossy())
-        || std::fs::canonicalize(b).is_ok_and(|c| c == a)
+        || nex_core::fs::canonicalize(b).is_ok_and(|c| c == a)
 }
 
 fn reload(app: &mut App, i: usize) -> bool {
@@ -1011,8 +1042,9 @@ fn reload(app: &mut App, i: usize) -> bool {
         return false;
     };
     match nex_core::Document::load(&path) {
-        Ok(doc) => {
+        Ok(mut doc) => {
             let caret = app.tabs[i].doc.sel.caret;
+            doc.goes_on_from(&app.tabs[i].doc);
             app.tabs[i].doc = doc;
             app.tabs[i].doc.set_caret(caret, false);
             let id = app.tabs[i].id;
@@ -1024,7 +1056,7 @@ fn reload(app: &mut App, i: usize) -> bool {
 }
 
 /// The files of a session file, or None if it is not one.
-fn session_files(path: &str) -> Option<Vec<String>> {
+pub(super) fn session_files(path: &str) -> Option<Vec<String>> {
     let xml = std::fs::read_to_string(path).ok()?;
     let doc = roxmltree::Document::parse(&xml).ok()?;
     Some(

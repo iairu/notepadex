@@ -4,6 +4,8 @@
 //! * **Catppuccin** (<https://github.com/catppuccin/zed>, MIT): its Latte
 //!   and Frappé flavours are the default light and dark themes
 //!   ([`DEFAULT_LIGHT_THEME`], [`DEFAULT_DARK_THEME`]).
+//! * **Material Icon Theme** ([`crate::material`], MIT): the default icons
+//!   of files and folders.
 //!
 //! An extension of the same id installed into the store takes the place of
 //! the built-in copy, so that a newer release can be installed over it.
@@ -27,19 +29,30 @@ type Builtin = (
 );
 
 /// The built-in extensions.
-const BUILTIN: &[Builtin] = &[(
-    "catppuccin",
-    include_str!("../assets/catppuccin/extension.toml"),
-    &[(
-        "themes/catppuccin-mauve.json",
-        include_str!("../assets/catppuccin/themes/catppuccin-mauve.json"),
-    )],
-)];
+const BUILTIN: &[Builtin] = &[
+    (
+        "catppuccin",
+        include_str!("../assets/catppuccin/extension.toml"),
+        &[(
+            "themes/catppuccin-mauve.json",
+            include_str!("../assets/catppuccin/themes/catppuccin-mauve.json"),
+        )],
+    ),
+    (
+        ICONS_ID,
+        include_str!("../assets/material-icon-theme/extension.toml"),
+        &[],
+    ),
+];
+
+/// The extension of the default icon theme.
+const ICONS_ID: &str = "material-icon-theme";
 
 /// The license of each built-in extension, by id.
 pub fn license(id: &str) -> Option<&'static str> {
     match id {
         "catppuccin" => Some(include_str!("../assets/catppuccin/LICENSE")),
+        ICONS_ID => Some(include_str!("../assets/material-icon-theme/LICENSE")),
         _ => None,
     }
 }
@@ -60,6 +73,11 @@ pub fn extensions() -> Vec<Extension> {
                     Err(e) => problems.push(format!("{path}: {e}")),
                 }
             }
+            let mut icon_themes = Vec::new();
+            if *id == ICONS_ID {
+                manifest.icon_themes.push(PathBuf::from("icon_themes"));
+                icon_themes.push(crate::material::family());
+            }
             Some(Extension {
                 manifest,
                 dir: PathBuf::new(),
@@ -67,7 +85,7 @@ pub fn extensions() -> Vec<Extension> {
                 dev: false,
                 builtin: true,
                 themes: families,
-                icon_themes: Vec::new(),
+                icon_themes,
                 languages: Vec::new(),
                 snippets: Vec::new(),
                 problems,
@@ -84,7 +102,10 @@ mod tests {
     #[test]
     fn catppuccin_has_its_four_flavours() {
         let exts = extensions();
-        assert_eq!(exts.len(), 1);
+        assert_eq!(exts.len(), 2);
+        assert!(license(exts[1].id())
+            .unwrap()
+            .contains("Material Extensions"));
         let ext = &exts[0];
         assert_eq!(ext.id(), "catppuccin");
         assert!(ext.problems.is_empty(), "{:?}", ext.problems);

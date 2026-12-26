@@ -1,0 +1,16 @@
+[package]
+name = "burn-candle"
+version = "0.19.1"
+edition = "2021"
+description = "Empty stand-in for burn-candle, which NotepadEX never builds (NOTEPADEX.md)"
+license = "MIT OR Apache-2.0"
+publish = false
+
+# The features burn 0.19.1 names, all empty.
+[features]
+default = ["std"]
+std = []
+doc = ["default"]
+accelerate = []
+cuda = []
+metal = []

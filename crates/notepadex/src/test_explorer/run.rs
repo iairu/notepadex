@@ -10,7 +10,8 @@ use super::report::{self, Report};
 use super::xml;
 use crate::remote::sh;
 use nex_ext_host::dap::AdapterStart;
-use std::collections::{BTreeMap, HashMap, VecDeque};
+use nex_profile::Recording;
+use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
@@ -26,8 +27,16 @@ const JS_COVERAGE: &[&str] = &["@vitest/coverage-v8", "@vitest/coverage-istanbul
 #[derive(Debug, Clone, PartialEq)]
 pub struct Problem {
     pub text: String,
-    /// The button's text and the command it runs in a terminal.
-    pub fix: Option<(String, String)>,
+    pub fix: Option<Fix>,
+}
+
+/// The button beside a problem.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Fix {
+    /// Its text and the command it runs in a terminal.
+    Command(String, String),
+    /// Downloads this debug adapter and debugs again.
+    Download(&'static str),
 }
 
 impl From<String> for Problem {
@@ -44,6 +53,8 @@ pub enum Event {
     Coverage(HashMap<PathBuf, FileCoverage>),
     /// The debugger is to start this.
     Debug(Box<nex_ext_host::dap::SessionStart>),
+    /// Where the tests spent their time.
+    Profile(Result<crate::profiler::Found, String>),
     /// The run ended, with why it did not work.
     Done(Option<Problem>),
 }
@@ -201,8 +212,12 @@ pub struct Tools {
     pub scratch: PathBuf,
     /// Where NotepadEX keeps the debug adapters it downloads.
     pub install: Option<PathBuf>,
+    /// The debug adapters the user let be downloaded.
+    pub allowed: Vec<&'static str>,
     /// The variables of the project's toolchains (crate::toolchains).
     pub env: Vec<(String, String)>,
+    /// What the tests may open on this computer (crate::restricted).
+    pub limits: Option<nex_fence::Limits>,
     /// What was found on the server of a remote project.
     there: Option<There>,
 }
@@ -213,9 +228,22 @@ impl Tools {
             python,
             scratch: scratch_dir(),
             install,
+            allowed: Vec::new(),
             env: Vec::new(),
+            limits: None,
             there: None,
         }
+    }
+
+    /// Has the tests run restricted to `limits`, when there are some.
+    pub fn restrict(&mut self, limits: Option<nex_fence::Limits>) {
+        // (on a server the script makes one)
+        if limits.as_ref().is_some_and(|l| l.server.is_none()) {
+            // where both sides can write
+            let name = self.scratch.file_name().unwrap_or_default();
+            self.scratch = nex_fence::temp().join(name);
+        }
+        self.limits = limits;
     }
 
     pub fn scratch(&self, name: &str) -> String {
@@ -264,6 +292,8 @@ struct There {
     js_coverage: bool,
     /// The folder of a C++ project's last build.
     build: Option<String>,
+    /// What the project's code may open there.
+    limits: Option<nex_fence::Limits>,
 }
 
 /// Longer command lines than this are split (Windows allows 32,767
@@ -435,7 +465,10 @@ fn js_tool(project: &Project, tools: &Tools) -> Result<String, Problem> {
             "{module} is not installed in {}.",
             crate::remote::shown(&project.dir)
         ),
-        fix: Some(("Install Packages".into(), "npm install".into())),
+        fix: Some(Fix::Command(
+            "Install Packages".into(),
+            "npm install".into(),
+        )),
     })
 }
 
@@ -632,7 +665,7 @@ pub fn plan(
                         return Err(Problem {
                             text: "Vitest needs the package @vitest/coverage-v8 for coverage."
                                 .into(),
-                            fix: Some((
+                            fix: Some(Fix::Command(
                                 "Install It".into(),
                                 "npm install --save-dev @vitest/coverage-v8".into(),
                             )),
@@ -727,7 +760,7 @@ fn missing(line: &str, python: &str, there: bool) -> Option<Problem> {
     let fix = |text: &str, label: &str, command: String| {
         Some(Problem {
             text: text.into(),
-            fix: Some((label.into(), command)),
+            fix: Some(Fix::Command(label.into(), command)),
         })
     };
     if line.contains("no such command: `llvm-cov`") {
@@ -803,18 +836,28 @@ fn missing(line: &str, python: &str, there: bool) -> Option<Problem> {
     None
 }
 
+/// `program`, restricted to `limits` when there are some.
+fn command(program: &str, limits: Option<&nex_fence::Limits>) -> Result<Command, String> {
+    match limits {
+        Some(l) => l.command(Path::new(program)),
+        None => Ok(Command::new(program)),
+    }
+}
+
 /// Runs a command, its output and errors together, line by line, until
-/// it ends or `stop` is set. `tick` is called ten times a second and once
-/// at the end.
+/// it ends or `stop` is set. `started` is told its process, and `tick` is
+/// called ten times a second and once at the end.
 fn run_step(
     step: &Step,
     dir: &Path,
+    limits: Option<&nex_fence::Limits>,
     stop: &AtomicBool,
+    started: impl FnOnce(u32),
     mut line: impl FnMut(String),
     mut tick: impl FnMut(),
 ) -> Result<bool, String> {
     let (reader, writer) = std::io::pipe().map_err(|e| e.to_string())?;
-    let mut cmd = Command::new(&step.program);
+    let mut cmd = command(&step.program, limits)?;
     cmd.args(&step.args)
         .envs(step.env.iter().map(|(k, v)| (k, v)))
         .current_dir(step.cwd.as_deref().map_or(dir, Path::new))
@@ -824,6 +867,7 @@ fn run_step(
     nex_lsp::install::hide_console(&mut cmd);
     let mut tree = nex_lsp::process::Tree::spawn(&mut cmd)
         .map_err(|e| format!("{} did not start: {e}", step.program))?;
+    started(tree.child().id());
     // this process's ends of the pipe, or it never closes
     drop(cmd);
     let (tx, rx) = channel();
@@ -881,7 +925,12 @@ const FILE_MARK: &str = "=== NotepadEX: file ";
 
 /// Makes the run's folder on the server, with our pytest plugin in it, and
 /// looks for what the project needs there, in one connection.
-fn prepare_there(project: &Project, remote: &Remote) -> Result<There, Problem> {
+/// What runs there keeps to `limits`.
+fn prepare_there(
+    project: &Project,
+    remote: &Remote,
+    limits: Option<&nex_fence::Limits>,
+) -> Result<There, Problem> {
     let find_up = |tests: &str| {
         format!("e=$PWD; while :; do {tests}; [ \"$e\" = / ] && break; e=$(dirname \"$e\"); done")
     };
@@ -941,7 +990,16 @@ fn prepare_there(project: &Project, remote: &Remote) -> Result<There, Problem> {
         js_tool: value("js"),
         js_coverage: value("cover").is_some(),
         build: value("build"),
+        limits: limits.cloned(),
     })
+}
+
+/// `script` for a server, within `limits` when there are some.
+fn within(script: String, limits: Option<&nex_fence::Limits>) -> String {
+    match limits {
+        Some(l) => l.there(&script),
+        None => script,
+    }
 }
 
 /// What runs on the server for a step. Its output and errors come on the
@@ -1023,6 +1081,7 @@ fn run_step_there(
     mut report: impl FnMut(&str),
 ) -> Result<(bool, String), String> {
     let script = step_script(step, &remote.dir, &there.scratch);
+    let script = within(script, there.limits.as_ref());
     let script = nex_core::ssh::login_shell(&remote.server, &sh(&script));
     let mut cmd = nex_core::ssh::command(&remote.server, &script);
     cmd.stdin(Stdio::piped())
@@ -1133,11 +1192,12 @@ pub fn run(
     project: &Project,
     selection: &[CaseId],
     covered: bool,
+    recording: Option<Recording>,
     tools: &Tools,
     stop: &AtomicBool,
     tell: &dyn Fn(Event),
 ) {
-    let result = run_all(project, selection, covered, tools, stop, tell);
+    let result = run_all(project, selection, covered, recording, tools, stop, tell);
     tell(Event::Done(result.err()));
 }
 
@@ -1167,10 +1227,60 @@ fn shown_command(step: &Step) -> String {
     line
 }
 
+/// `step` with the profiler in it or before it.
+fn record_step(step: &Step, recording: &Recording) -> Step {
+    let mut step = step.clone();
+    recording.env(&mut step.env);
+    let mut argv = vec![step.program];
+    argv.append(&mut step.args);
+    let words = argv.clone();
+    recording.wrap(&mut argv, &words);
+    step.program = argv.remove(0);
+    step.args = argv;
+    step
+}
+
+/// Go measures the tests of one package at a time.
+fn profile_go(plan: &mut Plan, project: &Project, recording: &Recording) {
+    let mut steps = Vec::new();
+    for step in std::mem::take(&mut plan.steps) {
+        let is_package = |a: &&String| *a == "." || a.starts_with("./");
+        let mut packages: Vec<String> = step.args.iter().filter(is_package).cloned().collect();
+        if packages.iter().any(|p| p == "./...") {
+            let all: BTreeSet<&str> = project
+                .cases
+                .iter()
+                .map(|c| c.id.container.as_str())
+                .collect();
+            packages = all
+                .into_iter()
+                .map(|c| match c {
+                    "." => ".".to_string(),
+                    c => format!("./{c}"),
+                })
+                .collect();
+        }
+        for package in packages {
+            let mut step = step.clone();
+            step.args.retain(|a| !is_package(&a));
+            let n = steps.len();
+            let path = |p: PathBuf| p.display().to_string();
+            step.args
+                .push(format!("-cpuprofile={}", path(recording.go_profile(n))));
+            // the program is left where the profile is wanted
+            let program = recording.scratch(&format!("go-{n}.test"));
+            step.args.extend(["-o".into(), path(program), package]);
+            steps.push(step);
+        }
+    }
+    plan.steps = steps;
+}
+
 fn run_all(
     project: &Project,
     selection: &[CaseId],
     covered: bool,
+    mut recording: Option<Recording>,
     tools: &Tools,
     stop: &AtomicBool,
     tell: &dyn Fn(Event),
@@ -1179,7 +1289,7 @@ fn run_all(
     let mut _scratch = (None, None);
     let place = match &project.remote {
         Some(r) => {
-            let there = prepare_there(project, r)?;
+            let there = prepare_there(project, r, tools.limits.as_ref())?;
             _scratch.0 = Some(ScratchThere(r.server.clone(), there.scratch.clone()));
             let place = Place::remote(&project.dir, r, &there.real);
             tools.python = there.python.clone();
@@ -1200,6 +1310,12 @@ fn run_all(
             nex_lsp::toolchain::set_vars(&mut step.env, own);
         }
     };
+    if let Some(r) = recording
+        .as_ref()
+        .filter(|_| project.framework == Framework::Go)
+    {
+        profile_go(&mut plan, project, r);
+    }
     plan.steps.iter_mut().for_each(with_env);
     let names = xml::Names::new(project, &place);
     let began = file_time_now();
@@ -1284,7 +1400,28 @@ fn run_all(
                     read += new.len();
                     String::from_utf8_lossy(new).lines().for_each(on_report);
                 };
-                run_step(step, &project.dir, stop, &mut line, tick).map(|ok| {
+                // what only prepares is not looked at
+                let mut own = None;
+                let recorded = recording.as_mut().filter(|_| !step.quiet && !step.must);
+                if let Some(r) = &recorded {
+                    own = Some(record_step(step, r));
+                }
+                let started = |pid| {
+                    if let Some(r) = recorded {
+                        r.attach(pid);
+                    }
+                };
+                let run = own.as_ref().unwrap_or(step);
+                run_step(
+                    run,
+                    &project.dir,
+                    tools.limits.as_ref(),
+                    stop,
+                    started,
+                    &mut line,
+                    tick,
+                )
+                .map(|ok| {
                     let files = step.report.as_ref();
                     let files = files.map(|f| f.read(&project.dir, step_began));
                     (ok, files.unwrap_or_default())
@@ -1350,7 +1487,7 @@ fn run_all(
             if found.is_empty() && project.framework == Framework::Dotnet && texts.is_empty() {
                 return Err(Problem {
                     text: "Coverage of .NET tests needs the package coverlet.collector.".into(),
-                    fix: Some((
+                    fix: Some(Fix::Command(
                         "Install It".into(),
                         "dotnet add package coverlet.collector".into(),
                     )),
@@ -1361,6 +1498,10 @@ fn run_all(
             }
             tell(Event::Coverage(found));
         }
+    }
+    if let Some(r) = recording.filter(|_| any) {
+        tell(Event::Line("Reading the recording...".into()));
+        tell(Event::Profile(crate::profiler::read(r, &project.dir)));
     }
     if failed && !any {
         return Err(Problem::from(
@@ -1395,7 +1536,15 @@ fn capture(
         _ => {
             let own = std::mem::replace(&mut step.env, tools.env.clone());
             nex_lsp::toolchain::set_vars(&mut step.env, own);
-            run_step(&step, &project.dir, stop, line, || {})?
+            run_step(
+                &step,
+                &project.dir,
+                tools.limits.as_ref(),
+                stop,
+                |_| {},
+                line,
+                || {},
+            )?
         }
     };
     Ok((ok, said))
@@ -1433,45 +1582,6 @@ fn cpp_programs(
 
 // ---- debugging -------------------------------------------------------------------
 
-const JS_DEBUG: nex_lsp::servers::Download = nex_lsp::servers::Download {
-    repo: "microsoft/vscode-js-debug",
-    assets: &[("any", "js-debug-dap-v*.tar.gz")],
-    bin: "dapDebugServer.js",
-    java: None,
-};
-
-const CODELLDB: nex_lsp::servers::Download = nex_lsp::servers::Download {
-    repo: "vadimcn/codelldb",
-    assets: &[
-        ("linux-x64", "codelldb-linux-x64.vsix"),
-        ("linux-arm64", "codelldb-linux-arm64.vsix"),
-        ("macos-x64", "codelldb-darwin-x64.vsix"),
-        ("macos-arm64", "codelldb-darwin-arm64.vsix"),
-        ("windows-x64", "codelldb-win32-x64.vsix"),
-    ],
-    bin: "codelldb",
-    java: None,
-};
-
-/// The .NET debugger; its releases have no build for macOS.
-const NETCOREDBG: nex_lsp::servers::Download = nex_lsp::servers::Download {
-    repo: "Samsung/netcoredbg",
-    assets: &[
-        ("linux-x64", "netcoredbg-linux-amd64.tar.gz"),
-        ("linux-arm64", "netcoredbg-linux-arm64.tar.gz"),
-        ("windows-x64", "netcoredbg-win64.zip"),
-    ],
-    bin: "netcoredbg",
-    java: None,
-};
-
-const PHP_DEBUG: nex_lsp::servers::Download = nex_lsp::servers::Download {
-    repo: "xdebug/vscode-php-debug",
-    assets: &[("any", "php-debug-*.vsix")],
-    bin: "phpDebug.js",
-    java: None,
-};
-
 /// The debugger of Rust and C++: its name and how it starts.
 fn native(side: &Side, tell: &dyn Fn(Event)) -> Result<(&'static str, AdapterStart), Problem> {
     if let Some(lldb) = side.which("lldb-dap") {
@@ -1479,7 +1589,7 @@ fn native(side: &Side, tell: &dyn Fn(Event)) -> Result<(&'static str, AdapterSta
     }
     // not an installed GDB or lldb-dap: the one of Ubuntu 24.04 runs
     // the program before the breakpoints are in, the other crashes
-    let codelldb = side.adapter("codelldb", "CodeLLDB", &CODELLDB, tell)?;
+    let codelldb = side.adapter("codelldb", "CodeLLDB", tell)?;
     let port = side.free_port()?;
     let args = vec!["--port".into(), port.to_string()];
     Ok(("codelldb", side.start(&codelldb, args, Some(port))))
@@ -1501,6 +1611,7 @@ fn dotnet_host(
     let (tx, rx) = channel::<String>();
     let (dir, remote) = (project.dir.clone(), project.remote.clone());
     let (there, halt) = (tools.there.clone(), ended.clone());
+    let limits = tools.limits.clone();
     std::thread::spawn(move || {
         let line = |l: String| {
             // nobody listens any more once it is debugged
@@ -1508,7 +1619,7 @@ fn dotnet_host(
         };
         let _ = match (&remote, &there) {
             (Some(r), Some(t)) => run_step_there(&step, r, t, &halt, line, |_| {}).map(|r| r.0),
-            _ => run_step(&step, &dir, &halt, line, || {}),
+            _ => run_step(&step, &dir, limits.as_ref(), &halt, |_| {}, line, || {}),
         };
     });
     loop {
@@ -1577,7 +1688,7 @@ impl Side<'_> {
     /// What a program says, on both its outputs.
     fn output_of(&self, program: &str, args: &[&str]) -> Option<String> {
         let Some(r) = self.remote else {
-            return output_of(program, args, &self.tools.env);
+            return output_of(program, args, self.tools);
         };
         let words: Vec<String> = std::iter::once(&program)
             .chain(args)
@@ -1588,6 +1699,7 @@ impl Side<'_> {
             nex_core::ssh::quote(&r.dir),
             words.join(" ")
         );
+        let script = within(script, self.tools.limits.as_ref());
         nex_core::there::run(&r.server, &script).ok()
     }
 
@@ -1600,6 +1712,7 @@ impl Side<'_> {
             tcp: port.map(|p| ("127.0.0.1".to_string(), p, Some(Duration::from_secs(20)))),
             server: self.remote.map(|r| r.server.clone()),
             env: self.tools.env.clone(),
+            limits: self.tools.limits.clone(),
         }
     }
 
@@ -1611,13 +1724,12 @@ impl Side<'_> {
         }
     }
 
-    /// A debug adapter NotepadEX downloads the first time it is needed;
+    /// A debug adapter NotepadEX downloads, once the user agreed;
     /// that of a server is copied there.
     fn adapter(
         &self,
-        id: &str,
+        id: &'static str,
         name: &str,
-        d: &nex_lsp::servers::Download,
         tell: &dyn Fn(Event),
     ) -> Result<String, Problem> {
         let dir = self
@@ -1634,8 +1746,21 @@ impl Side<'_> {
         let program = match have() {
             Some(p) => p,
             None => {
+                let d = nex_lsp::servers::debugger(id)
+                    .ok_or_else(|| format!("{name} is not known."))?;
+                if !self.tools.allowed.contains(&id) {
+                    return Err(Problem {
+                        text: format!(
+                            "Debugging needs {name}, which is not installed. NotepadEX would \
+                             download version {} from github.com/{} and run it.",
+                            nex_lsp::pins::version(id).unwrap_or_default(),
+                            d.repo
+                        ),
+                        fix: Some(Fix::Download(id)),
+                    });
+                }
                 tell(Event::Line(format!("Downloading {name}...")));
-                nex_lsp::install::download_for(platform, id, d, &dir, true)
+                nex_lsp::install::download_for(platform, id, d, &dir)
                     .map_err(|e| format!("{name} could not be downloaded: {e}"))?;
                 have().ok_or_else(|| format!("{name} was downloaded but not found."))?
             }
@@ -1660,10 +1785,10 @@ fn free_port() -> Result<u16, String> {
         .map_err(|e| e.to_string())
 }
 
-fn output_of(program: &str, args: &[&str], env: &[(String, String)]) -> Option<String> {
-    let mut cmd = Command::new(program);
+fn output_of(program: &str, args: &[&str], tools: &Tools) -> Option<String> {
+    let mut cmd = command(program, tools.limits.as_ref()).ok()?;
     cmd.args(args)
-        .envs(env.iter().map(|(k, v)| (k, v)))
+        .envs(tools.env.iter().map(|(k, v)| (k, v)))
         .stdin(Stdio::null());
     nex_lsp::install::hide_console(&mut cmd);
     let out = cmd.output().ok()?;
@@ -1708,7 +1833,10 @@ fn cargo_program(
     };
     let ok = match (side.remote, &side.tools.there) {
         (Some(remote), Some(there)) => run_step_there(&step, remote, there, stop, line, |_| {})?.0,
-        _ => run_step(&step, &project.dir, stop, line, || {})?,
+        _ => {
+            let limits = side.tools.limits.as_ref();
+            run_step(&step, &project.dir, limits, stop, |_| {}, line, || {})?
+        }
     };
     if !ok {
         return Err("The tests did not compile: see the log.".to_string().into());
@@ -1740,7 +1868,7 @@ pub fn debug(
     let mut tools = tools.clone();
     let mut _scratch = None;
     if let Some(r) = &project.remote {
-        let there = prepare_there(project, r)?;
+        let there = prepare_there(project, r, tools.limits.as_ref())?;
         _scratch = Some(ScratchThere(r.server.clone(), there.scratch.clone()));
         tools.python = there.python.clone();
         tools.there = Some(there);
@@ -1795,7 +1923,7 @@ pub fn debug(
             });
             let dlv = dlv.ok_or_else(|| Problem {
                 text: "Debugging Go tests needs Delve.".into(),
-                fix: Some((
+                fix: Some(Fix::Command(
                     "Install Delve".into(),
                     "go install github.com/go-delve/delve/cmd/dlv@latest".into(),
                 )),
@@ -1890,7 +2018,7 @@ pub fn debug(
                             .to_string()
                             .into(),
                     ),
-                    None => side.adapter("netcoredbg", "netcoredbg", &NETCOREDBG, tell)?,
+                    None => side.adapter("netcoredbg", "netcoredbg", tell)?,
                 };
             let step = languages::dotnet_debug(project, id, tools);
             tell(Event::Line(shown_command(&step)));
@@ -1913,7 +2041,10 @@ pub fn debug(
             if !has.lines().any(|l| l.trim().eq_ignore_ascii_case("xdebug")) {
                 return Err(Problem {
                     text: "Debugging PHP tests needs Xdebug.".into(),
-                    fix: Some(("Install Xdebug".into(), "pecl install xdebug".into())),
+                    fix: Some(Fix::Command(
+                        "Install Xdebug".into(),
+                        "pecl install xdebug".into(),
+                    )),
                 });
             }
             let (script, args) = languages::php_debug(project, id)?;
@@ -1924,7 +2055,7 @@ pub fn debug(
             let node = node.ok_or_else(|| {
                 "The PHP debugger needs Node.js, which was not found.".to_string()
             })?;
-            let server = side.adapter("php-debug", "the PHP debugger", &PHP_DEBUG, tell)?;
+            let server = side.adapter("php-debug", "the PHP debugger", tell)?;
             Ok(start(
                 "php",
                 side.start(&node, vec![server], None),
@@ -1956,7 +2087,7 @@ pub fn debug(
                 };
                 return Err(Problem {
                     text: "Debugging Ruby tests needs the gem debug.".into(),
-                    fix: Some(("Install debug".into(), command.into())),
+                    fix: Some(Fix::Command("Install debug".into(), command.into())),
                 });
             }
             let adapter = side.start(&ruby, args, Some(port));
@@ -1980,7 +2111,7 @@ pub fn debug(
                 })?,
                 None => tools.program("node"),
             };
-            let server = side.adapter("js-debug", "the JavaScript debugger", &JS_DEBUG, tell)?;
+            let server = side.adapter("js-debug", "the JavaScript debugger", tell)?;
             let port = side.free_port()?;
             let mut args = js_args(project, std::slice::from_ref(id));
             if project.framework == Framework::Vitest {
@@ -2031,7 +2162,9 @@ mod tests {
             python: "python3".into(),
             scratch: PathBuf::from("/s"),
             install: None,
+            allowed: Vec::new(),
             env: Vec::new(),
+            limits: None,
             there: None,
         };
         plan(p, selection, covered, &tools)
@@ -2148,7 +2281,10 @@ mod tests {
             false,
         )
         .unwrap();
-        assert_eq!(p.fix.unwrap().1, "python3 -m pip install coverage");
+        let Some(Fix::Command(_, command)) = p.fix else {
+            panic!("no command");
+        };
+        assert_eq!(command, "python3 -m pip install coverage");
         assert!(missing("error: no such command: `llvm-cov`", "", false).is_some());
         assert!(missing("No module named pytester", "", false).is_none());
     }
@@ -2177,14 +2313,29 @@ mod tests {
         };
         let tools = |p: &Project| {
             let own = p.dir.join(".venv/bin/python");
+            // as in Restricted Mode, with NEX_TEST_RESTRICTED set
+            let restricted = std::env::var_os("NEX_TEST_RESTRICTED").is_some();
+            let adapters = std::env::temp_dir().join("notepadex-adapters");
+            if restricted {
+                nex_fence::configure(nex_fence::Setup {
+                    data: std::env::temp_dir().join("notepadex-fence"),
+                    read: vec![adapters.clone()],
+                    log: None,
+                });
+            }
             Tools {
+                limits: restricted.then(|| nex_fence::Limits {
+                    projects: vec![p.dir.clone()],
+                    ..Default::default()
+                }),
                 python: if own.exists() {
                     own.display().to_string()
                 } else {
                     "python3".into()
                 },
                 scratch: scratch_dir(),
-                install: Some(std::env::temp_dir().join("notepadex-adapters")),
+                install: Some(adapters),
+                allowed: nex_lsp::servers::DEBUGGERS.iter().map(|d| d.0).collect(),
                 env: Vec::new(),
                 there: None,
             }
@@ -2199,7 +2350,7 @@ mod tests {
             let go = |p: &mut Project, ids: &[CaseId], covered: bool| {
                 let events = std::cell::RefCell::new(Vec::new());
                 p.start(ids);
-                run(p, ids, covered, &tools(p), &stop, &|e| {
+                run(p, ids, covered, None, &tools(p), &stop, &|e| {
                     events.borrow_mut().push(e)
                 });
                 let mut log = String::new();
@@ -2213,6 +2364,7 @@ mod tests {
                             }
                         }
                         Event::Done(problem) => assert_eq!(problem, None, "{log}"),
+                        Event::Profile(_) => {}
                         Event::Debug(_) => unreachable!(),
                     }
                 }
@@ -2259,7 +2411,8 @@ mod tests {
     }
 
     /// Stop ends the tests on the server too
-    /// (`NOTEPADEX_SFTP_TEST=user@host:port`, with pytest there).
+    /// (`NOTEPADEX_SFTP_TEST=user@host:port`, with pytest there), also in
+    /// Restricted Mode when this build has the program for it.
     #[test]
     fn stops_on_a_server() {
         use nex_core::ssh::{local_of, run as there, Server};
@@ -2286,23 +2439,44 @@ mod tests {
                 .filter(|l| *l == format!("sleep {long}"))
                 .count()
         };
-        let stop = AtomicBool::new(false);
-        let stopped = std::cell::Cell::new(false);
-        run(&p, &[], false, &Tools::default(), &stop, &|e| match e {
-            // the first test is told of while the second one runs
-            Event::Report((id, o)) if id.path == ["test_a"] => {
-                if o.status == super::super::Status::Passed {
-                    std::thread::sleep(Duration::from_millis(700));
-                    assert_eq!(sleeps(), 1);
-                    stop.store(true, Ordering::Relaxed);
+        let mut all = vec![None];
+        if crate::restricted::there::built() {
+            crate::restricted::there::prepare(&server, || {});
+            all.push(Some(nex_fence::Limits {
+                projects: vec![PathBuf::from(&dir)],
+                sites: Some(nex_fence::Sites {
+                    id: dir.clone(),
+                    name: "tests".into(),
+                    list: Vec::new(),
+                }),
+                server: Some(nex_fence::there::OnServer {
+                    must: true,
+                    not_at_home: false,
+                }),
+                ..Default::default()
+            }));
+        }
+        for limits in all {
+            let mut tools = Tools::default();
+            tools.restrict(limits);
+            let stop = AtomicBool::new(false);
+            let stopped = std::cell::Cell::new(false);
+            run(&p, &[], false, None, &tools, &stop, &|e| match e {
+                // the first test is told of while the second one runs
+                Event::Report((id, o)) if id.path == ["test_a"] => {
+                    if o.status == super::super::Status::Passed {
+                        std::thread::sleep(Duration::from_millis(700));
+                        assert_eq!(sleeps(), 1);
+                        stop.store(true, Ordering::Relaxed);
+                    }
                 }
-            }
-            Event::Done(problem) => stopped.set(problem.is_some_and(|p| p.text == "Stopped")),
-            _ => {}
-        });
-        assert!(stopped.get());
-        std::thread::sleep(Duration::from_secs(1));
-        assert_eq!(sleeps(), 0);
+                Event::Done(problem) => stopped.set(problem.is_some_and(|p| p.text == "Stopped")),
+                _ => {}
+            });
+            assert!(stopped.get());
+            std::thread::sleep(Duration::from_secs(1));
+            assert_eq!(sleeps(), 0);
+        }
         there(&server, &format!("rm -rf {dir}")).unwrap();
     }
 
@@ -2348,5 +2522,135 @@ mod tests {
             }
         }
         panic!("{} did not stop: {said}", p.framework.name());
+    }
+}
+
+#[cfg(test)]
+mod profile_tests {
+    use super::super::model;
+    use super::*;
+    use crate::profiler::Found;
+
+    /// Profiles all tests of a project with these files.
+    fn profile(name: &str, files: &[(&str, &str)], framework: Framework) -> Found {
+        let dir =
+            std::env::temp_dir().join(format!("nex-profile-tests-{}-{name}", std::process::id()));
+        for (path, text) in files {
+            let path = dir.join(path);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path, text).unwrap();
+        }
+        let projects = model::scan(std::slice::from_ref(&dir));
+        let mut all = projects.into_iter();
+        let project = all.find(|p| p.framework == framework).unwrap();
+        let recording = crate::profiler::record_tests(&project, false).unwrap();
+        let events = std::cell::RefCell::new(Vec::new());
+        let (tools, stop) = (Tools::new("python3".into(), None), AtomicBool::new(false));
+        run(&project, &[], false, Some(recording), &tools, &stop, &|e| {
+            events.borrow_mut().push(e)
+        });
+        std::fs::remove_dir_all(&dir).unwrap();
+        let mut log = String::new();
+        let mut found = None;
+        for e in events.into_inner() {
+            match e {
+                Event::Line(l) => log.push_str(&format!("{l}\n")),
+                Event::Profile(f) => found = Some(f),
+                _ => {}
+            }
+        }
+        match found {
+            Some(Ok(f)) => f,
+            other => panic!("{:?}\n{log}", other.map(|f| f.err())),
+        }
+    }
+
+    fn there(tool: &str, args: &[&str]) -> bool {
+        let run = Command::new(tool).args(args).output();
+        run.is_ok_and(|o| o.status.success())
+    }
+
+    fn slowest(f: &Found) -> (String, usize) {
+        let l = &f.lines[0];
+        let name = l.path.file_name().unwrap().to_string_lossy();
+        (name.to_string(), l.line + 1)
+    }
+
+    #[test]
+    fn pytest_is_profiled() {
+        if !there("python3", &["-m", "pytest", "--version"]) {
+            return;
+        }
+        let test = "\
+def slow():
+    return sum(i * i for i in range(9_000_000))
+
+
+def test_it():
+    assert slow() > 0
+";
+        let found = profile("py", &[("test_it.py", test)], Framework::Pytest);
+        assert_eq!(slowest(&found), ("test_it.py".into(), 2));
+    }
+
+    #[test]
+    fn go_is_profiled_by_package() {
+        if !there("go", &["version"]) {
+            return;
+        }
+        let package = |name: &str| {
+            format!(
+                "package {name}\n\nimport \"testing\"\n\nfunc slow() (x int) {{\n\tfor i := 0; i \
+                 < 900000000; i++ {{\n\t\tx += i % 7\n\t}}\n\treturn\n}}\n\nfunc TestIt(t \
+                 *testing.T) {{\n\tif slow() == 0 {{\n\t\tt.Fail()\n\t}}\n}}\n"
+            )
+        };
+        let files = [
+            ("go.mod", "module example.com/x\n\ngo 1.21\n".to_string()),
+            ("a/a_test.go", package("a")),
+            ("b/b_test.go", package("b")),
+        ];
+        let files: Vec<(&str, &str)> = files.iter().map(|(p, t)| (*p, t.as_str())).collect();
+        let found = profile("go", &files, Framework::Go);
+        let names: BTreeSet<_> = found.lines.iter().map(|l| l.path.file_name()).collect();
+        assert_eq!(names.len(), 2);
+        assert!([6, 7].contains(&slowest(&found).1), "{:?}", slowest(&found));
+    }
+
+    #[test]
+    #[cfg(target_os = "linux")]
+    fn cargo_test_is_profiled() {
+        if !there("perf", &["--version"]) {
+            return;
+        }
+        let lib = "\
+pub fn slow(n: u64) -> u64 {
+    let mut x = 1;
+    for i in 1..n {
+        x = (x ^ i).rotate_left(3) % 1_000_003;
+    }
+    x
+}
+
+#[test]
+fn it() {
+    assert!(slow(60_000_000) > 0);
+}
+";
+        let files = [
+            (
+                "Cargo.toml",
+                "[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2021\"\n[workspace]\n",
+            ),
+            ("src/lib.rs", lib),
+        ];
+        let found = profile("rs", &files, Framework::Cargo);
+        assert_eq!(slowest(&found).0, "lib.rs");
+        let funcs = found.profile.funcs.iter();
+        let names: Vec<&str> = funcs.map(|f| f.name.as_str()).collect();
+        // what builds it is not in there
+        assert!(!names.iter().any(|n| n.contains("rustc")), "{names:?}");
+        let slow = found.profile.funcs.iter().find(|f| f.name.contains("slow"));
+        assert!(slow.unwrap().time.total > found.profile.seconds * 0.8);
     }
 }

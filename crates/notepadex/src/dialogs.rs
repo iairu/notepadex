@@ -8,6 +8,9 @@ use crate::theme::{Mode, Tone};
 use egui::{pos2, vec2, Align, Layout, Rect};
 use nex_rc::{Control, ControlKind, Dialog};
 
+/// The list of the pages of Preferences.
+const PAGE_LIST: &str = "IDC_LIST_DLGTITLE";
+
 /// Preferences categories in Notepad++ order, with their sub-dialogs.
 pub const PREFERENCE_PAGES: &[(&str, &str)] = &[
     ("General", "IDD_PREFERENCE_SUB_GENERAL"),
@@ -46,12 +49,17 @@ pub const PREFERENCE_PAGES: &[(&str, &str)] = &[
     ("Search Engine", "IDD_PREFERENCE_SUB_SEARCHENGINE"),
     // NotepadEX's own page (not in Notepad++): see mcp/mod.rs
     (crate::mcp::PAGE, "IDD_PREFERENCE_SUB_MCP"),
+    // NotepadEX's own page (not in Notepad++): see
+    // agent/prefs_page.rs
+    (crate::agent::PAGE, "IDD_PREFERENCE_SUB_AGENT"),
     // NotepadEX's own page (not in Notepad++): see integrations.rs
     (crate::integrations::PAGE, "IDD_PREFERENCE_SUB_INTEGRATIONS"),
     // NotepadEX's own page (not in Notepad++): see keymap.rs
     (crate::keymap::PAGE, "IDD_PREFERENCE_SUB_KEYMAP"),
     // NotepadEX's own page (not in Notepad++): see font_prefs.rs
     (crate::font_prefs::PAGE, "IDD_PREFERENCE_SUB_FONTS"),
+    // NotepadEX's own page (not in Notepad++): see backdrop.rs
+    (crate::backdrop::PAGE, "IDD_PREFERENCE_SUB_BACKDROP"),
     ("MISC.", "IDD_PREFERENCE_SUB_MISC"),
 ];
 
@@ -431,6 +439,9 @@ pub struct Dialogs {
     pub preferences_open: bool,
     preferences: DialogState,
     preference_pages: Vec<DialogState>,
+    /// The page, and the control on it, something asked to show; for the
+    /// looks of Preferences that are sorted otherwise (crate::prefs_styles).
+    pub preference_asked: Option<(usize, Option<String>)>,
     pub find_open: bool,
     pub find_tab: usize,
     pub find: DialogState,
@@ -471,6 +482,7 @@ impl Dialogs {
         let about = About::ALL.map(about_dialog);
 
         Dialogs {
+            preference_asked: None,
             preferences_open: false,
             preferences,
             preference_pages: (0..PREFERENCE_PAGES.len())
@@ -518,6 +530,12 @@ impl Dialogs {
 
     pub fn message(&mut self, title: impl Into<String>, text: impl Into<String>) {
         self.message = Some((title.into(), text.into()));
+    }
+
+    /// A message is shown, or waits to be.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub fn has_message(&self) -> bool {
+        self.message.is_some()
     }
 
     /// The same, below what a message of this title says already.
@@ -650,12 +668,21 @@ impl Dialogs {
         &mut self.preference_pages[page]
     }
 
+    /// The title of the Preferences page shown, while they are open.
+    pub fn preference_shown(&self) -> Option<&'static str> {
+        let page = self.preferences.selected.get("IDC_LIST_DLGTITLE");
+        let page = page.copied().unwrap_or(0);
+        let shown = self.preferences_open.then(|| PREFERENCE_PAGES.get(page));
+        shown.flatten().map(|(title, _)| *title)
+    }
+
     /// Opens Preferences on `page` and points at one of its controls.
     pub fn open_preference(&mut self, page: usize, control: Option<String>, now: f64) {
         self.preferences_open = true;
+        self.preference_asked = Some((page, control.clone()));
         self.preferences
             .selected
-            .insert("IDC_LIST_DLGTITLE".to_string(), page);
+            .insert(PAGE_LIST.to_string(), page);
         self.preference_pages[page].highlight = control.map(|c| (c, now + 3.0));
     }
 
@@ -838,7 +865,7 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
         &mut open,
         &mut app.dialogs.find,
         &visible,
-        |ui, origin| {
+        |ui, origin, dlg| {
             // tab strip across the top of the dialog
             let strip = Rect::from_min_max(
                 pos2(origin.x + 8.0, origin.y + 2.0),
@@ -915,7 +942,7 @@ fn show_goto(app: &mut App, ctx: &egui::Context) {
         &mut open,
         &mut app.dialogs.goto,
         &all,
-        |_, _| {},
+        |_, _, _| {},
     );
     if events.clicked.as_deref() == Some("IDOK") || events.submitted.is_some() {
         let digits: String = app
@@ -998,46 +1025,40 @@ fn preference_template(name: &str) -> &'static Dialog {
     d
 }
 
+/// Preferences in the look that was chosen.
 fn show_preferences(app: &mut App, ctx: &egui::Context) {
     if !app.dialogs.preferences_open {
         return;
     }
-    let system_dark = ctx.system_theme() != Some(egui::Theme::Light);
-    let dark = app.dialogs.theme_mode(system_dark) != Mode::Light;
-    let d = &mut app.dialogs;
-    let page = d
+    if crate::prefs_styles::show(app, ctx) {
+        return;
+    }
+    if app.dialogs.preference_asked.take().is_some() {
+        crate::prefs_window::show_page(ctx);
+    }
+    let page = app
+        .dialogs
         .preferences
         .selected
-        .get("IDC_LIST_DLGTITLE")
+        .get(PAGE_LIST)
         .copied()
         .unwrap_or(0);
-    let title = PREFERENCE_PAGES[page].0;
-    let sub = preference_template(PREFERENCE_PAGES[page].1);
+    sync_preference_page(app, ctx, page);
+    let previews = font_preview(app, ctx, page);
+    let d = &mut app.dialogs;
     // the pages' names in the language of the localization
-    let titles = PREFERENCE_PAGES
+    let titles: Vec<String> = PREFERENCE_PAGES
         .iter()
         .map(|(t, _)| crate::native_lang::title(t).into_owned())
         .collect();
     d.preferences
         .items
-        .insert("IDC_LIST_DLGTITLE".to_string(), titles);
+        .insert(PAGE_LIST.to_string(), titles.clone());
     let page_state = &mut d.preference_pages[page];
-    if title == crate::window_prefs::GENERAL {
-        fill_font_names(page_state);
-        crate::native_lang::fill_combo(page_state);
-    }
-    crate::prefs::sync_page(title, page_state);
-    crate::file_prefs::update_enabled(page_state, title);
-    crate::window_prefs::sync_enabled(title, page_state, dark);
-    crate::lang_prefs::sync_page(title, page_state);
-    let moved = crate::lang_prefs::template(title, page_state);
-    let sub = moved.as_ref().unwrap_or(sub);
-    let hidden = crate::lang_prefs::hidden(page_state);
-    let visible = |c: &Control| !hidden.contains(&c.id_name);
     let mut open = true;
-    let mut page_events = dialog::DialogEvents::default();
-    let mut reset_to = None;
-    let page_height = dialog::size_px(sub).y;
+    let mut drawn = PageDrawn::default();
+    let width = crate::prefs_window::narrow_page(ctx);
+    let page_height = preference_page_height(ctx, page, page_state, width);
     let query = crate::prefs_window::query(&d.preferences);
     let hits = preference_hits(&query);
     let json_hits = if crate::platform::IS_WEB {
@@ -1051,12 +1072,6 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         .filter(|h| h.page == page)
         .map(|h| h.key.as_str())
         .collect();
-    let titles = d
-        .preferences
-        .items
-        .get("IDC_LIST_DLGTITLE")
-        .cloned()
-        .unwrap_or_default();
     let outcome = crate::prefs_window::show(
         ctx,
         &mut open,
@@ -1066,19 +1081,155 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         &hits,
         &json_hits,
         |ui, origin, reveal| {
-            page_events = dialog::show_controls(ui, sub, origin, page_state, &visible);
-            mark_settings(ui, sub, origin, &marked, reveal, &visible);
-            if title == crate::window_prefs::DARK_MODE {
-                reset_to = reset_menu(ui, sub, origin, page_state);
-            }
+            drawn = draw_preference_page(
+                ui,
+                origin,
+                page,
+                page_state,
+                previews.as_ref(),
+                &marked,
+                reveal,
+                width,
+            );
         },
     );
-    if outcome.close {
-        open = false;
+    app.dialogs.preferences_open = open && !outcome.close;
+    after_preference_page(app, ctx, page, drawn);
+    if outcome.setup {
+        crate::setup::open(app);
     }
-    let open_settings_json = outcome.open_settings_json;
-    let list_settings = outcome.list_settings;
-    let page_state = &mut d.preference_pages[page];
+    if outcome.list_settings {
+        crate::settings_json::list::open(app, ctx);
+    }
+    if outcome.open_settings_json {
+        crate::settings_json::edit_global(app, ctx);
+    }
+}
+
+/// Before a page of Preferences is drawn: fills its lists, shows what
+/// applies and greys out what does not.
+pub fn sync_preference_page(app: &mut App, ctx: &egui::Context, page: usize) {
+    let system_dark = ctx.system_theme() != Some(egui::Theme::Light);
+    let dark = app.dialogs.theme_mode(system_dark) != Mode::Light;
+    let title = PREFERENCE_PAGES[page].0;
+    let page_state = &mut app.dialogs.preference_pages[page];
+    if title == crate::window_prefs::GENERAL {
+        fill_font_names(page_state, ctx);
+        crate::native_lang::fill_combo(page_state);
+    }
+    if title == crate::font_prefs::PAGE {
+        crate::font_prefs::sync_fonts(page_state, &app.syntax.editor_font(), ctx);
+    }
+    crate::prefs::sync_page(title, page_state);
+    crate::file_prefs::update_enabled(page_state, title);
+    crate::window_prefs::sync_enabled(title, page_state, dark);
+    crate::lang_prefs::sync_page(title, page_state);
+}
+
+/// The Fonts page's preview of the editor's font.
+pub fn font_preview(
+    app: &App,
+    ctx: &egui::Context,
+    page: usize,
+) -> Option<crate::font_preview::Preview> {
+    (PREFERENCE_PAGES[page].0 == crate::font_prefs::PAGE).then(|| {
+        crate::font_preview::Preview::new(
+            ctx,
+            &app.syntax,
+            &app.theme,
+            &app.extensions.store,
+            app.settings.font_style,
+            app.editor_font_base,
+        )
+    })
+}
+
+/// The template of a page of Preferences; on a phone, arranged in `width`
+/// dialog units.
+fn page_template(
+    ctx: &egui::Context,
+    page: usize,
+    state: &DialogState,
+    width: Option<i32>,
+) -> std::borrow::Cow<'static, Dialog> {
+    use std::borrow::Cow;
+    let (title, name) = PREFERENCE_PAGES[page];
+    let whole = match crate::lang_prefs::template(title, state) {
+        Some(moved) => Cow::Owned(moved),
+        None => Cow::Borrowed(preference_template(name)),
+    };
+    let Some(width) = width else { return whole };
+    let hidden = crate::lang_prefs::hidden(state);
+    let visible = |c: &Control| !hidden.contains(&c.id_name);
+    Cow::Owned(crate::narrow::arrange(ctx, &whole, state, &visible, width))
+}
+
+pub fn preference_page_height(
+    ctx: &egui::Context,
+    page: usize,
+    state: &DialogState,
+    width: Option<i32>,
+) -> f32 {
+    dialog::size_px(&page_template(ctx, page, state, width)).y
+}
+
+/// What was done on a page of Preferences in a frame.
+#[derive(Default)]
+pub struct PageDrawn {
+    events: dialog::DialogEvents,
+    /// Dark Mode > Reset's menu: the tone whose colours to take.
+    reset_to: Option<Tone>,
+}
+
+impl PageDrawn {
+    /// As if the control `id` had been changed on its page.
+    pub fn changed(id: &str) -> PageDrawn {
+        PageDrawn {
+            events: dialog::DialogEvents {
+                changed: Some(id.to_string()),
+                ..Default::default()
+            },
+            reset_to: None,
+        }
+    }
+}
+
+/// Draws the controls of a page of Preferences, after
+/// [`sync_preference_page`]. [`after_preference_page`] does what they ask.
+pub fn draw_preference_page(
+    ui: &mut egui::Ui,
+    origin: egui::Pos2,
+    page: usize,
+    state: &mut DialogState,
+    preview: Option<&crate::font_preview::Preview>,
+    marked: &[&str],
+    reveal: Option<&crate::prefs_window::Reveal>,
+    width: Option<i32>,
+) -> PageDrawn {
+    let title = PREFERENCE_PAGES[page].0;
+    let sub = &*page_template(ui.ctx(), page, state, width);
+    let hidden = crate::lang_prefs::hidden(state);
+    let visible =
+        |c: &Control| !hidden.contains(&c.id_name) && (width.is_none() || crate::narrow::placed(c));
+    let events = dialog::show_controls(ui, sub, origin, state, &visible);
+    if let Some(p) = preview {
+        p.show(ui, sub, origin);
+    }
+    mark_settings(ui, sub, origin, marked, reveal, &visible);
+    let reset_to = (title == crate::window_prefs::DARK_MODE)
+        .then(|| reset_menu(ui, sub, origin, state))
+        .flatten();
+    PageDrawn { events, reset_to }
+}
+
+/// Does what the buttons and changed controls of a page ask for.
+pub fn after_preference_page(app: &mut App, ctx: &egui::Context, page: usize, drawn: PageDrawn) {
+    let title = PREFERENCE_PAGES[page].0;
+    let PageDrawn {
+        events: page_events,
+        mut reset_to,
+    } = drawn;
+    let page_state = &mut app.dialogs.preference_pages[page];
     match title {
         crate::window_prefs::DARK_MODE => {
             // Reset: the black tone's colours; its menu: another tone's
@@ -1094,30 +1245,20 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         {
             app.bar.window.open = true;
         }
+        #[cfg(not(target_arch = "wasm32"))]
+        "Backup" if page_events.clicked.as_deref() == Some(crate::master_password::BUTTON) => {
+            // its window is in the main one, which this one may cover
+            app.master_password.open();
+            app.dialogs.preferences_open = false;
+        }
         crate::window_prefs::GENERAL
             if page_events.changed.as_deref() == Some("IDC_COMBO_DIALOG_FONT_NAME") =>
         {
-            let i = page_state
-                .selected
-                .get("IDC_COMBO_DIALOG_FONT_NAME")
-                .copied()
-                .unwrap_or(0);
-            let name = page_state
-                .items
-                .get("IDC_COMBO_DIALOG_FONT_NAME")
-                .and_then(|items| items.get(i))
-                .cloned()
-                .unwrap_or_default();
-            let name = if name == crate::window_prefs::BUILT_IN_FONT {
-                String::new()
-            } else {
-                name
-            };
+            let name = crate::font_prefs::picked(page_state, crate::window_prefs::FONT_LIST);
             page_state.set_text(crate::window_prefs::FONT_CHOSEN, name);
         }
         _ => {}
     }
-    d.preferences_open = open;
     if title == crate::window_prefs::GENERAL
         && page_events.changed.as_deref() == Some(crate::native_lang::COMBO)
     {
@@ -1131,12 +1272,6 @@ fn show_preferences(app: &mut App, ctx: &egui::Context) {
         crate::prefs::page_events(app, ctx, title, &page_events);
     }
     crate::file_prefs::page_event(app, title, &page_events);
-    if list_settings {
-        crate::settings_json::list::open(app, ctx);
-    }
-    if open_settings_json {
-        crate::settings_json::edit_global(app, ctx);
-    }
 }
 
 /// Marks the controls of the page that match the search (`marked`), and
@@ -1232,24 +1367,11 @@ fn reset_menu(
     picked
 }
 
-/// General > Dialog Font > Name: the fonts of the system, sorted, once
-/// they are known, after the built-in font; the chosen one selected.
-fn fill_font_names(page: &mut DialogState) {
-    const LIST: &str = "IDC_COMBO_DIALOG_FONT_NAME";
-    if page.items.get(LIST).is_some_and(|i| !i.is_empty()) {
-        return;
-    }
-    let Some(names) = crate::window_prefs::system_fonts::names() else {
-        return;
-    };
+/// General > Dialog Font > Name: the built-in font, then those installed,
+/// once they are known; the chosen one selected.
+fn fill_font_names(page: &mut DialogState, ctx: &egui::Context) {
     let chosen = page.text(crate::window_prefs::FONT_CHOSEN).to_string();
-    // first, the font NotepadEX draws with when none is chosen
-    let mut list: Vec<&str> = vec![crate::window_prefs::BUILT_IN_FONT];
-    list.extend(names.iter().map(|s| s.as_str()));
-    let names = list;
-    let sel = names.iter().position(|n| *n == chosen).unwrap_or(0);
-    page.set_items(LIST, &names);
-    page.selected.insert(LIST.to_string(), sel);
+    crate::font_prefs::fill(page, crate::window_prefs::FONT_LIST, &chosen, ctx);
 }
 
 fn show_generic(app: &mut App, ctx: &egui::Context) {
@@ -1269,8 +1391,15 @@ fn show_generic(app: &mut App, ctx: &egui::Context) {
                 dlg.caption.clone()
             }
         });
-        let mut events =
-            dialog::show_window(ctx, dlg, &title, &mut open, &mut state, &visible, |_, _| {});
+        let mut events = dialog::show_window(
+            ctx,
+            dlg,
+            &title,
+            &mut open,
+            &mut state,
+            &visible,
+            |_, _, _| {},
+        );
         // Escape in the dialog's own window is Cancel, as in Notepad++
         if events.escape && events.clicked.is_none() {
             events.clicked = Some("IDCANCEL".to_string());
@@ -1519,7 +1648,7 @@ fn show_about(app: &mut App, ctx: &egui::Context) {
             &mut open,
             &mut state,
             &all,
-            |_, _| {},
+            |_, _, _| {},
         );
         match events.clicked.as_deref() {
             Some("IDC_HOME_ADDR") => {
@@ -1541,7 +1670,7 @@ fn show_message(app: &mut App, ctx: &egui::Context) {
     let mut close = false;
     let native = crate::os_window::native(ctx);
     let body = |ui: &mut egui::Ui, close: &mut bool| {
-        ui.set_min_width(300.0);
+        ui.set_min_width(crate::narrow::width(ui.ctx(), 300.0));
         if !native {
             ui.heading(&title);
             ui.add_space(8.0);
@@ -1574,7 +1703,7 @@ fn show_message(app: &mut App, ctx: &egui::Context) {
         spec.auto_height = true;
         let mut open = true;
         let (_, shown) = crate::os_window::show(ctx, spec, &mut open, frame, |ui| {
-            ui.set_width(340.0);
+            ui.set_width(crate::narrow::width(ui.ctx(), 340.0));
             body(ui, &mut close);
             // Enter is OK, as in a Windows message box
             if ui.input(|i| i.key_pressed(egui::Key::Enter)) {
@@ -1604,7 +1733,7 @@ fn show_run_macro(app: &mut App, ctx: &egui::Context) {
         &mut open,
         &mut app.dialogs.run_macro,
         &all,
-        |_, _| {},
+        |_, _, _| {},
     );
     let state = &app.dialogs.run_macro;
     if events.clicked.as_deref() == Some("IDOK") || events.submitted.is_some() {
@@ -1647,7 +1776,7 @@ fn show_save_macro(app: &mut App, ctx: &egui::Context) {
         &mut open,
         &mut app.dialogs.save_macro,
         &visible,
-        |_, _| {},
+        |_, _, _| {},
     );
     if events.clicked.as_deref() == Some("IDOK") || events.submitted.is_some() {
         let s = &app.dialogs.save_macro;
@@ -1731,7 +1860,7 @@ fn show_column_editor(app: &mut App, ctx: &egui::Context) {
         &mut open,
         &mut app.dialogs.column_editor,
         &all,
-        |_, _| {},
+        |_, _, _| {},
     );
     if events.clicked.as_deref() == Some("IDOK") || events.submitted.is_some() {
         match column_insert(&app.dialogs.column_editor) {

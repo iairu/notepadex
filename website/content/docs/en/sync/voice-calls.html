@@ -1,0 +1,50 @@
+<!--
+title: Voice calls
+seo: Voice calls while you edit together
+description: Talk to the people you edit with in NotepadEX. How to start, join and leave a voice call, mute it, and choose the microphone and loudspeakers.
+new: 0.6.8
+-->
+<p>You can talk to the people you <a href="/docs/sync/collaboration/">edit together</a> with, without another program or an account. A call belongs to a session or to a <a href="/docs/sync/collaboration/#channels">channel</a>, and everybody in it can join. Calls have sound only, no video, and are in the desktop program only: the web app can join a session, but not its call.</p>
+<figure><img src="/docs-img/voice-call.webp" alt="The Channels window with Bob in the call, and the buttons Mute, Sound Off and Leave Call beside Voice call"><figcaption>A call in a channel. The green dot is filled while somebody speaks.</figcaption></figure>
+
+<h2 id="start">Start a call</h2>
+<ol class="steps" data-howto="Start a voice call in NotepadEX">
+<li><a href="/docs/sync/collaboration/">Share a document or join a session</a> under <b>File &gt; Collaborate</b>, or enter a <a href="/docs/sync/collaboration/#channels">channel</a>.</li>
+<li>Press <b>Start Call</b> in the Collaborate window or the Channels window, or choose <b>File &gt; Collaborate &gt; Join or Leave Voice Call</b>.</li>
+</ol>
+<p>The others get a notice that you started a call. Nobody is put into it: they join when they want to.</p>
+<p>If the menu item is grey, you are in no session and no channel yet.</p>
+
+<h2 id="join">Join and leave</h2>
+<p>When a call is on, the button is called <b>Join Call</b>, and beside it stands how many people are in it. <b>Leave Call</b> takes you out, and you stay in the session or channel. Leaving that ends the call for you too.</p>
+<p>A sound tells you when somebody comes or goes. While you are in a call, the status bar shows <b>☎</b>; click there to open the window with the buttons. You can be in one call at a time.</p>
+
+<h2 id="mute">Mute yourself or others</h2>
+<table>
+<thead><tr><th>Button</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><b>Mute</b></td><td>Switches your microphone off. You still hear the others. <b>File &gt; Collaborate &gt; Mute or Unmute Microphone</b> does the same.</td></tr>
+<tr><td><b>Sound Off</b></td><td>You hear nobody, and your microphone is off too.</td></tr>
+<tr><td><b>Silence</b></td><td>You do not hear this one person, but the others still do. It is beside each person in the call, in the Channels window only.</td></tr>
+</tbody>
+</table>
+<p>The others see beside your name when you are muted or your sound is off.</p>
+
+<h2 id="devices">Choose the microphone and loudspeakers</h2>
+<p>While you are in a call, open <b>Microphone and loudspeakers</b> below the buttons. NotepadEX uses the devices your system has chosen until you pick others, and remembers your choice.</p>
+<p>Your echo and steady noise around you are taken out before anything is sent, and quiet voices are made louder.</p>
+
+<h2 id="privacy">Who can hear a call</h2>
+<ul>
+<li>Voices are encrypted and take the same way as the edits. A <a href="/docs/sync/collaboration/#who-can-connect">relay</a> passes them on, but cannot listen.</li>
+<li>The computer of the person who shares, or who has the channel open, passes the voices on to the others.</li>
+<li>NotepadEX does not record calls.</li>
+</ul>
+
+<h2 id="problems">When something does not work</h2>
+<ul>
+<li><b>Somebody cannot join:</b> they need the desktop program in version 0.6.8 or later.</li>
+<li><b>A red line about the microphone or the loudspeakers:</b> the device was unplugged or cannot be used. NotepadEX tries it again every few seconds. Choose another under <b>Microphone and loudspeakers</b>, and check that your system lets NotepadEX use the microphone.</li>
+<li><b>No sound on Linux:</b> calls need the tools of your sound system. Install the package <code>pulseaudio-utils</code>, <code>pipewire-bin</code> or <code>alsa-utils</code>.</li>
+<li><b>A slow connection:</b> each person who speaks takes about 5 KB a second, and silence takes next to nothing.</li>
+</ul>

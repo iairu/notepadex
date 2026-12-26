@@ -1,0 +1,9 @@
+[package]
+name = "nex-live-page"
+description = "The web server of NotepadEX's live preview: a folder of web pages for the browsers of this computer, which update as the pages are edited"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+getrandom = "0.4"

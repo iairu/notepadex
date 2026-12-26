@@ -18,7 +18,7 @@ pub struct Snippet {
     pub name: String,
     /// What is typed to insert it.
     pub prefixes: Vec<String>,
-    /// The text, with `$1`, `${1:default}` and `$0` tab stops.
+    /// The text, with tab stops ([`nex_core::snippet`]).
     pub body: String,
     pub description: Option<String>,
     /// Lower case language name, or None for every language.
@@ -66,107 +66,9 @@ pub fn parse(text: &str, file: &Path) -> Result<Vec<Snippet>, String> {
         .collect())
 }
 
-impl Snippet {
-    /// The text to insert, with the tab stops taken out, and the byte
-    /// offset where the caret goes: at `$0`, or else at the first tab stop,
-    /// or else at the end.
-    pub fn expand(&self) -> (String, usize) {
-        let mut out = String::new();
-        let mut stops: BTreeMap<u32, usize> = BTreeMap::new();
-        let chars: Vec<char> = self.body.chars().collect();
-        let mut i = 0;
-        expand_into(&chars, &mut i, false, &mut out, &mut stops);
-        let caret = stops
-            .get(&0)
-            .or_else(|| stops.range(1..).next().map(|(_, v)| v))
-            .copied()
-            .unwrap_or(out.len());
-        (out, caret)
-    }
-}
-
-/// Copies `chars` from `*i` to `out`, taking tab stops out, up to the end or,
-/// inside a placeholder (`nested`), up to its closing brace.
-fn expand_into(
-    chars: &[char],
-    i: &mut usize,
-    nested: bool,
-    out: &mut String,
-    stops: &mut BTreeMap<u32, usize>,
-) {
-    let number = |i: &mut usize| {
-        let mut n = 0u32;
-        while let Some(d) = chars.get(*i).and_then(|c| c.to_digit(10)) {
-            n = n.saturating_mul(10).saturating_add(d);
-            *i += 1;
-        }
-        n
-    };
-    while let Some(&c) = chars.get(*i) {
-        *i += 1;
-        match c {
-            '\\' if matches!(chars.get(*i), Some('$' | '}' | '\\')) => {
-                out.push(chars[*i]);
-                *i += 1;
-            }
-            '}' if nested => return,
-            '$' if chars.get(*i).is_some_and(char::is_ascii_digit) => {
-                let n = number(i);
-                stops.entry(n).or_insert(out.len());
-            }
-            '$' if chars.get(*i) == Some(&'{')
-                && chars.get(*i + 1).is_some_and(char::is_ascii_digit) =>
-            {
-                *i += 1;
-                let n = number(i);
-                stops.entry(n).or_insert(out.len());
-                match chars.get(*i) {
-                    Some(':') => {
-                        *i += 1;
-                        expand_into(chars, i, true, out, stops);
-                    }
-                    // ${1|one,two|}: the first choice
-                    Some('|') => {
-                        *i += 1;
-                        while let Some(&c) = chars.get(*i) {
-                            *i += 1;
-                            if c == ',' || c == '|' {
-                                break;
-                            }
-                            out.push(c);
-                        }
-                        while let Some(&c) = chars.get(*i) {
-                            *i += 1;
-                            if c == '}' {
-                                break;
-                            }
-                        }
-                    }
-                    _ => {
-                        if chars.get(*i) == Some(&'}') {
-                            *i += 1;
-                        }
-                    }
-                }
-            }
-            other => out.push(other),
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn snippet(body: &str) -> Snippet {
-        Snippet {
-            name: "s".into(),
-            prefixes: vec![],
-            body: body.into(),
-            description: None,
-            language: None,
-        }
-    }
 
     #[test]
     fn reads_a_file() {
@@ -184,17 +86,5 @@ mod tests {
         )
         .unwrap();
         assert_eq!(all[0].language, None);
-    }
-
-    #[test]
-    fn expands_tab_stops() {
-        assert_eq!(
-            snippet("fn ${1:name}() {\n\t$0\n}").expand(),
-            ("fn name() {\n\t\n}".into(), 13)
-        );
-        assert_eq!(snippet("a $2 b $1").expand(), ("a  b ".into(), 5));
-        assert_eq!(snippet("plain").expand(), ("plain".into(), 5));
-        assert_eq!(snippet("cost \\$5").expand(), ("cost $5".into(), 7));
-        assert_eq!(snippet("${1|one,two|}!").expand(), ("one!".into(), 0));
     }
 }

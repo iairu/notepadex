@@ -26,6 +26,7 @@ max(values)</code></pre>
 <p>NotepadEX uses a Jupyter kernel of the document's language when one is installed: ipykernel, IJulia, IRkernel, evcxr and others. Without Jupyter, Python and Node.js still work with a built-in REPL. <b>Run &gt; Select Kernel…</b> picks another one, and each document has a kernel of its own.</p>
 <p>The kernel of a file on an SSH server, in a dev container or in WSL runs there; see <a href="#servers">Servers and containers</a>.</p>
 <p><b>Interrupt Kernel</b> stops code that takes too long, <b>Restart Kernel</b> starts with empty variables, and <b>Shut Down Kernel</b> ends it.</p>
+<p>In a folder you have not trusted, the kernel runs in <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>: without your other files, and without the internet until you allow a site.</p>
 
 <h2 id="python-environment" data-en>The project's Python environment</h2>
 <p>Notebooks and Python cells run in the environment that the status bar shows: the project's <code>.venv</code> or <code>venv</code> folder when there is one, or <a href="/docs/code/language-servers/#python">another one you pick or link</a>. With ipykernel installed in it, that is a Jupyter kernel. Without, it is the built-in REPL with the environment's packages; run <code>pip install ipykernel</code> in the environment and restart the kernel for plots, tables and widgets.</p>

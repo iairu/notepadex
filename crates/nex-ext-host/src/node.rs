@@ -11,6 +11,12 @@ pub fn node_binary(install_dir: &Path) -> Result<PathBuf, String> {
     nex_lsp::install::ensure_node(install_dir)
 }
 
+/// Nothing has to be downloaded for [`node_binary`] and [`npm_install`].
+pub fn is_there(install_dir: &Path) -> bool {
+    let which = |name| nex_lsp::install::which(name, None, "").is_some();
+    (which("node") && which("npm")) || nex_lsp::install::npm_cli(install_dir).is_some()
+}
+
 /// `npm` and its arguments: the system npm, or `node npm-cli.js`.
 fn npm(install_dir: &Path) -> Result<Command, String> {
     if nex_lsp::install::which("node", None, "").is_some() {

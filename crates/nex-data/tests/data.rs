@@ -550,3 +550,14 @@ fn json_lines_are_one_list() {
     assert_eq!(found(text, Format::Json, "$[1].a"), ["$[1].a"]);
     assert!(parse("{} {}", Format::Json).is_err());
 }
+
+/// Found by the damaged files (crates/nex-damaged).
+#[test]
+fn damaged_text_does_not_panic() {
+    let _ = nex_data::parse(
+        "a:\n  - ? key\n    :- x: |\n      lin\n---\nb: 1\n",
+        Format::Yaml,
+    );
+    let t = tree("<a/>", Format::Xml);
+    assert!(nex_data::xpath::run(&t, "//a \u{1F468}").is_err());
+}

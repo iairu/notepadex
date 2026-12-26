@@ -9,6 +9,7 @@ use super::*;
 use crate::app::App;
 use crate::shells::{Kind, Shell};
 use egui::{pos2, Align2, FontId, Rect, Sense, Stroke, Ui};
+use nex_core::ssh::Server;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -185,7 +186,9 @@ impl Terminal {
 
 // ----- tasks -----------------------------------------------------------------
 
-/// Starts a task in a terminal of its own: `argv` in `cwd` with `env`.
+/// Starts a task in a terminal of its own: `argv` in `cwd` with `env`,
+/// restricted to `limits` when there are some (crate::restricted), which
+/// `argv` sees to itself when it runs on `server`.
 /// A finished terminal of the same label is reused unless `new_terminal`;
 /// one still running is shown again unless `concurrent`. Returns its id,
 /// and whether it was started now.
@@ -198,6 +201,8 @@ pub fn spawn_task(
     argv: Vec<String>,
     cwd: Option<PathBuf>,
     env: Vec<(String, String)>,
+    limits: Option<nex_fence::Limits>,
+    server: Option<Server>,
     reveal: crate::tasks::Reveal,
     hide: crate::tasks::Hide,
     new_terminal: bool,
@@ -219,7 +224,11 @@ pub fn spawn_task(
             return Ok((t.tasks[i].id, false));
         }
     }
-    let session = Session::program(ctx, cwd, t.size, &argv, &env)?;
+    let here = limits.as_ref().filter(|_| server.is_none());
+    let mut session = Session::program(ctx, cwd, t.size, &argv, &env, here)?;
+    if let (Some(server), Some(limits)) = (server, limits) {
+        session.restricted_on(server, limits);
+    }
     t.next_task += 1;
     let id = t.next_task;
     let task = TaskTerminal {
@@ -270,6 +279,23 @@ pub fn task_screen(app: &App, id: u64) -> Option<Arc<Mutex<Screen>>> {
     Some(k.pane.session.shared())
 }
 
+/// The process of task terminal `id`, while it runs.
+pub fn task_process(app: &App, id: u64) -> Option<u32> {
+    let k = app.terminal.tasks.iter().find(|k| k.id == id)?;
+    k.exit.is_none().then(|| k.pane.session.process_id())?
+}
+
+/// Stops task terminal `id`: with Ctrl+C, so that it can still write what
+/// it has, or at once when `now`.
+pub fn stop_task_of(app: &mut App, id: u64, now: bool) {
+    if let Some(k) = app.terminal.tasks.iter_mut().find(|k| k.id == id) {
+        match now {
+            true => k.pane.session.kill(),
+            false => k.pane.session.write(b"\x03"),
+        }
+    }
+}
+
 /// Notes the tasks that ended, and closes those that hide when they do.
 /// Returns the ids, labels and exit codes of those that ended this frame.
 pub fn poll_tasks(app: &mut App) -> Vec<(u64, String, i32)> {
@@ -303,6 +329,101 @@ pub fn running_tasks(app: &App) -> Vec<String> {
         .filter(|k| k.exit.is_none())
         .map(|k| k.label.clone())
         .collect()
+}
+
+/// What the task terminals show.
+#[cfg(test)]
+pub fn task_text(app: &App) -> String {
+    let tasks = app.terminal.tasks.iter();
+    tasks
+        .map(|k| k.pane.session.screen().vt().contents())
+        .collect()
+}
+
+/// Starts the shell `argv` in `dir`, shown, and gives its screen.
+#[cfg(test)]
+pub fn start_shell(
+    app: &mut App,
+    ctx: &egui::Context,
+    dir: PathBuf,
+    argv: &[&str],
+) -> Arc<Mutex<Screen>> {
+    try_shell(app, ctx, dir, argv);
+    app.terminal.active().unwrap().session.shared()
+}
+
+/// Starts it unless it can't: the message says why.
+#[cfg(test)]
+pub fn try_shell(app: &mut App, ctx: &egui::Context, dir: PathBuf, argv: &[&str]) {
+    let shell = Shell {
+        name: argv[0].into(),
+        kind: Kind::Program(argv.iter().map(|a| a.to_string()).collect()),
+        default: false,
+    };
+    launch(app, ctx, Some(dir), &shell, Place::Tab, None);
+    app.terminal.open = true;
+}
+
+/// Types `text` in the terminal shown.
+#[cfg(test)]
+pub fn type_there(app: &mut App, text: &str) {
+    let pane = app.terminal.active().unwrap();
+    pane.session.write(text.as_bytes());
+}
+
+/// The shells that run and go on without NotepadEX, by their hosts.
+#[cfg(test)]
+pub fn shells(app: &mut App) -> Vec<String> {
+    let panes = app.terminal.panes.values_mut();
+    let running = panes.filter_map(|p| match p.session.exited() {
+        true => None,
+        false => Some(p.session.kept()?.to_owned()),
+    });
+    running.collect()
+}
+
+/// Whether a terminal has the shell of `host`, also one that has ended.
+#[cfg(test)]
+pub fn has_shell(app: &App, host: &str) -> bool {
+    let mut panes = app.terminal.panes.values();
+    panes.any(|p| p.session.kept() == Some(host))
+}
+
+/// The one of them that is typed in.
+#[cfg(test)]
+pub fn shown_shell(app: &mut App) -> Option<String> {
+    let (_, pane) = app.terminal.active_shell()?;
+    (!pane.session.exited()).then(|| pane.session.kept().map(str::to_owned))?
+}
+
+/// Types `text` into the shell of `host`.
+#[cfg(test)]
+pub fn type_into(app: &mut App, host: &str, text: &str) {
+    let mut panes = app.terminal.panes.values_mut();
+    if let Some(p) = panes.find(|p| p.session.kept() == Some(host)) {
+        p.session.write(text.as_bytes());
+    }
+}
+
+/// The terminal shown: its text, the rows above the screen too.
+#[cfg(test)]
+pub fn shown_text(app: &mut App) -> String {
+    let pane = app.terminal.active();
+    pane.map_or(String::new(), |p| {
+        let mut s = p.session.screen();
+        let above = s.saved(1000).unwrap_or_default();
+        format!("{above}\n{}", s.vt().contents())
+    })
+}
+
+#[cfg(test)]
+pub fn shown_size(app: &mut App) -> Size {
+    app.terminal.active().unwrap().session.size()
+}
+
+#[cfg(test)]
+pub fn shown_restricted(app: &mut App) -> bool {
+    app.terminal.active().unwrap().session.is_restricted()
 }
 
 /// Stops the running task terminal shown (or the last one running).
@@ -453,17 +574,84 @@ pub fn open_in(app: &mut App, ctx: &egui::Context, dir: PathBuf) {
 }
 
 /// Starts a shell to share with others (crate::collab), in `dir` or where
-/// new ones start, and shows it. Returns its id.
-pub fn open_shared(app: &mut App, ctx: &egui::Context, dir: Option<PathBuf>) -> Option<u64> {
+/// new ones start, and shows it. When it is `limited`, that folder is all of
+/// the user's files that it opens. Returns its id; `None` when the user was
+/// told already why it did not start.
+pub fn open_shared(
+    app: &mut App,
+    ctx: &egui::Context,
+    dir: Option<PathBuf>,
+    limited: bool,
+) -> Result<Option<u64>, String> {
     super::saved::bring_back(app, ctx);
     let before = app.terminal.next_id;
-    start(app, ctx, dir, Place::Tab);
+    if limited {
+        let pane = limited_shared(app, ctx, dir)?;
+        app.terminal.add(pane, Place::Tab);
+    } else {
+        start(app, ctx, dir, Place::Tab);
+    }
     if app.terminal.next_id == before {
-        return None;
+        return Ok(None);
     }
     app.terminal.open = true;
     app.terminal.focus = true;
-    Some(app.terminal.next_id)
+    Ok(Some(app.terminal.next_id))
+}
+
+/// A shell for others, limited to `folder`. It never starts without the
+/// limits.
+fn limited_shared(
+    app: &mut App,
+    ctx: &egui::Context,
+    folder: Option<PathBuf>,
+) -> Result<Pane, String> {
+    if container_starting(folder.as_deref()) {
+        return Err(CONTAINER_STARTING.into());
+    }
+    // (without a folder it has a home folder on this computer)
+    let here = |s: &Shell| matches!(s.kind, Kind::Program(_));
+    let shell = shell_for(app, folder.as_deref());
+    let shell = if folder.is_some() || here(&shell) {
+        shell
+    } else {
+        let list = crate::shells::detect();
+        let found = list.iter().find(|s| s.default && here(s));
+        let found = found.or_else(|| list.iter().find(|s| here(s)));
+        found.cloned().ok_or("There is no shell for it.")?
+    };
+    let size = app.terminal.size;
+    let server = folder.as_deref().and_then(|d| server_of(&shell, d));
+    let session = if let (Some(server), Some(d)) = (server, &folder) {
+        let limits = crate::restricted::limits_shared(Some(d), Some(&server), &[])?;
+        let mut s = session_there(app, ctx, d, &shell, server, limits, size, None)?;
+        if is_remote(&shell) {
+            s.opened_for(d.clone());
+        }
+        s
+    } else {
+        let env = folder.as_deref().map(|d| toolchain(app, d));
+        let env = env.unwrap_or_default();
+        let limits = crate::restricted::limits_shared(folder.as_deref(), None, &env)?;
+        let dir = match (folder, &limits.guest) {
+            (None, Some(g)) => Some(g.make_home()?),
+            (d, _) => d,
+        };
+        let keep = super::keep::of(app, &shell);
+        let keep = keep.as_ref();
+        Session::shell(
+            ctx,
+            dir,
+            size,
+            &shell,
+            &env,
+            true,
+            Some(&limits),
+            None,
+            keep,
+        )?
+    };
+    Ok(Pane::new(session, Some(shell)))
 }
 
 /// The folder a new shell starts in: the active document's, else the first
@@ -591,11 +779,16 @@ fn start(app: &mut App, ctx: &egui::Context, dir: Option<PathBuf>, place: Place)
         app.notify(ctx, CONTAINER_STARTING);
         return;
     }
-    if let Some(remote) = dir.as_deref().and_then(remote_shell) {
-        launch(app, ctx, None, &remote, place, None);
-        return;
+    let shell = shell_for(app, dir.as_deref());
+    launch(app, ctx, dir, &shell, place, None);
+}
+
+/// The shell that is started in `dir` without asking.
+fn shell_for(app: &App, dir: Option<&std::path::Path>) -> Shell {
+    if let Some(remote) = dir.and_then(remote_shell) {
+        return remote;
     }
-    let shell = match dir.as_deref().and_then(nex_core::wsl::locate) {
+    match dir.and_then(nex_core::wsl::locate) {
         Some((d, _)) => Shell {
             name: format!("WSL: {}", d.name),
             kind: Kind::Wsl(Some(d.name)),
@@ -609,8 +802,7 @@ fn start(app: &mut App, ctx: &egui::Context, dir: Option<PathBuf>, place: Place)
                 .cloned()
                 .unwrap_or_else(|| list[0].clone())
         }),
-    };
-    launch(app, ctx, dir, &shell, place, None);
+    }
 }
 
 /// Starts `shell` in `dir`; one that runs in Windows Terminal opens there.
@@ -654,6 +846,111 @@ fn launch(
     }
 }
 
+/// The server that `shell` runs on when it is started in `dir`: a distro of
+/// WSL too, also for a folder of Windows.
+fn server_of(shell: &Shell, dir: &std::path::Path) -> Option<Server> {
+    match &shell.kind {
+        Kind::Wsl(distro) => {
+            let name = distro
+                .clone()
+                .or_else(|| nex_core::wsl::distros().into_iter().next())?;
+            Some(Server::wsl(&nex_core::wsl::Distro::new(&name)))
+        }
+        _ if is_remote(shell) => nex_core::ssh::locate(dir).map(|(server, _)| server),
+        _ => None,
+    }
+}
+
+/// What a shell that still runs was opened with: its folder on a server, and
+/// the limits it has there.
+pub(super) fn found_again(
+    session: &mut Session,
+    shell: &Shell,
+    dir: Option<PathBuf>,
+    limits: Option<nex_fence::Limits>,
+) {
+    let Some(dir) = dir else { return };
+    if let (Some(limits), Some(server)) = (limits, server_of(shell, &dir)) {
+        crate::restricted::still_there(&server, &limits);
+        session.restricted_on(server, limits);
+    }
+    if is_remote(shell) {
+        session.opened_for(dir);
+    }
+}
+
+/// A shell on a server for `folder` there, within what its code may open.
+/// `None` when that is everything.
+fn limited_there(
+    app: &App,
+    ctx: &egui::Context,
+    folder: &std::path::Path,
+    shell: &Shell,
+    size: Size,
+    before: Option<&str>,
+) -> Result<Option<Session>, String> {
+    let Some(server) = server_of(shell, folder) else {
+        return Ok(None);
+    };
+    let Some(limits) = crate::restricted::limits_typed_there(app, &server, folder)? else {
+        return Ok(None);
+    };
+    session_there(app, ctx, folder, shell, server, limits, size, before).map(Some)
+}
+
+/// A shell in `folder`, which is on `server`, within `limits` there.
+#[allow(clippy::too_many_arguments)]
+fn session_there(
+    app: &App,
+    ctx: &egui::Context,
+    folder: &std::path::Path,
+    shell: &Shell,
+    server: Server,
+    limits: nex_fence::Limits,
+    size: Size,
+    before: Option<&str>,
+) -> Result<Session, String> {
+    let keep = super::keep::of(app, shell);
+    let keep = keep.as_ref();
+    let mut session = if server.distro().is_some() {
+        let dir = Some(folder.to_path_buf());
+        Session::shell(
+            ctx,
+            dir,
+            size,
+            shell,
+            &[],
+            false,
+            Some(&limits),
+            before,
+            keep,
+        )?
+    } else {
+        let dir = nex_core::there::path_on(&server, folder).unwrap_or_default();
+        let script = limits.there(&super::session::limited_shell(&dir));
+        let script = nex_core::ssh::login_shell(&server, &nex_core::there::sh(&script));
+        let limited = Shell {
+            kind: Kind::Program(remote_argv(&server, &script)),
+            ..shell.clone()
+        };
+        Session::shell(ctx, None, size, &limited, &[], false, None, before, keep)?
+    };
+    session.restricted_on(server, limits);
+    Ok(session)
+}
+
+/// The variables of the toolchains of the projects `dir` is in.
+fn toolchain(app: &mut App, dir: &std::path::Path) -> Vec<(String, String)> {
+    // (an environment that came with the project has its own `ls`)
+    match crate::toolchains::python_of(app, dir) {
+        Some(py) if crate::trust::held_with(app, dir, &py.prefix) => {
+            crate::trust::held(dir, "its Python environment in the terminal");
+            Vec::new()
+        }
+        _ => crate::toolchains::activated(app, dir),
+    }
+}
+
 /// A shell in a terminal of its own, with the toolchains of the projects
 /// `dir` is in.
 pub(super) fn new_pane(
@@ -664,14 +961,47 @@ pub(super) fn new_pane(
     size: Size,
     before: Option<&str>,
 ) -> Result<Pane, String> {
+    let remote = dir.clone().filter(|_| is_remote(shell));
+    let limited = match &dir {
+        Some(d) => limited_there(app, ctx, d, shell, size, before)?,
+        None => None,
+    };
+    if let Some(mut session) = limited {
+        if let Some(d) = remote {
+            session.opened_for(d);
+        }
+        return Ok(Pane::new(session, Some(shell.clone())));
+    }
     // a remote folder's stand-in is no place to work in
     let dir = dir.filter(|d| nex_core::ssh::locate(d).is_none());
     let env = match &dir {
-        Some(d) if !is_remote(shell) => crate::toolchains::activated(app, d),
+        Some(d) if !is_remote(shell) => toolchain(app, d),
         _ => Vec::new(),
     };
-    let marked = crate::settings_json::terminal().shell_integration;
-    let session = Session::shell(ctx, dir, size, shell, &env, marked, before)?;
+    let limits = match (&dir, &shell.kind) {
+        (Some(d), Kind::Program(_)) if !is_remote(shell) => {
+            crate::restricted::limits_typed(app, d, &env)?
+        }
+        _ => None,
+    };
+    // (without the scripts, bash asks for files that are closed to it)
+    let marked = crate::settings_json::terminal().shell_integration || limits.is_some();
+    let limits = limits.as_ref();
+    let keep = super::keep::of(app, shell);
+    let mut session = Session::shell(
+        ctx,
+        dir,
+        size,
+        shell,
+        &env,
+        marked,
+        limits,
+        before,
+        keep.as_ref(),
+    )?;
+    if let Some(d) = remote {
+        session.opened_for(d);
+    }
     Ok(Pane::new(session, Some(shell.clone())))
 }
 
@@ -705,9 +1035,11 @@ fn close(app: &mut App, id: u64) {
     }
 }
 
-/// The window closes: what the terminals show is kept for the next launch.
+/// The window closes: what the terminals show is kept for the next launch,
+/// and so are their programs, for a while.
 pub fn on_exit(app: &mut App) {
     super::saved::save_now(app);
+    super::keep::on_exit(app);
 }
 
 /// The list of shells in the terminal's place: the arrow keys move,
@@ -905,7 +1237,6 @@ fn picker_ui(app: &mut App, ui: &mut Ui, body: Rect) {
 /// The terminal under the editor, while it is open.
 pub fn ui(app: &mut App, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
-    super::saved::frame(app, &ctx);
     if !app.terminal.open {
         return;
     }
@@ -945,7 +1276,13 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     }
     let mut hide = false;
     let mut command = None;
+    let shell_shown = app.terminal.showing.is_none() && app.terminal.picker.is_none();
+    let restricted =
+        shell_shown && (app.terminal.active()).is_some_and(|p| p.session.is_restricted());
+    let for_others =
+        shell_shown && (app.terminal.active()).is_some_and(|p| p.session.is_for_others());
     let title = match app.terminal.showing.and_then(|i| app.terminal.tasks.get(i)) {
+        Some(k) if k.pane.session.is_restricted() => format!("Task: {} (restricted)", k.label),
         Some(k) => format!("Task: {}", k.label),
         None if app.terminal.picker.is_some() => "Choose a shell".to_string(),
         None => app
@@ -993,6 +1330,20 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                 "The others in the session see a terminal of yours. Click to stop sharing it",
             ) {
                 command = Some(crate::collab::CMD_STOP_TERMINAL);
+            }
+        }
+        if for_others {
+            let tip = "Made for the others: of your files it opens the folder that was shared, and it connects to the sites you allowed. A new terminal is as you know it. Click for the choices";
+            if button(ui, "Restricted", "Limited", tip) {
+                command = Some(crate::collab::CMD_WINDOW);
+            }
+        } else if restricted {
+            let tip = format!(
+                "{} Once you trust the folder, a new terminal runs without limits. Click for Restricted Mode",
+                crate::restricted::ABOUT
+            );
+            if button(ui, "Restricted", "Restricted", &tip) {
+                command = Some(crate::restricted::CMD_RESTRICTED);
             }
         }
         if button(
@@ -1050,6 +1401,11 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
                     "{}\nExited with code {c}. Click to show, again to close",
                     k.command
                 ),
+            };
+            let tip = match (k.pane.session.is_restricted(), k.exit) {
+                (false, _) => tip,
+                (true, None | Some(0)) => format!("{tip}\n{}", crate::restricted::ABOUT),
+                (true, Some(_)) => format!("{tip}\n{}", crate::restricted::HINT),
             };
             if button(ui, &format!("task {i}"), &label, &tip) {
                 if shown && k.exit.is_some() {
@@ -1117,6 +1473,8 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     if let Some(id) = command {
         if crate::collab::handles(id) {
             crate::collab::run(app, &ctx, id);
+        } else if id == crate::restricted::CMD_RESTRICTED {
+            crate::restricted::run(app, &ctx);
         } else {
             run(app, &ctx, id);
         }
@@ -1235,7 +1593,7 @@ fn open_path(
     line: Option<usize>,
     column: Option<usize>,
 ) {
-    if path.is_dir() {
+    if crate::drives::is_dir(path) == Some(true) {
         if let Err(e) = crate::platform::reveal_in_file_manager(path) {
             app.notify(ctx, format!("{}: {e}", path.display()));
         }
@@ -1268,7 +1626,7 @@ mod tests {
         let ctx = egui::Context::default();
         let argv = ["/bin/cat".to_string()];
         Pane::new(
-            Session::program(&ctx, None, Size::default(), &argv, &[]).unwrap(),
+            Session::program(&ctx, None, Size::default(), &argv, &[], None).unwrap(),
             None,
         )
     }

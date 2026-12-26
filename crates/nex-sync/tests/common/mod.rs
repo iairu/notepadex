@@ -97,6 +97,28 @@ impl Cloud {
     }
 }
 
+/// What a service can do that its users do not want.
+impl Cloud {
+    /// The encrypted files of a document, session, folder...
+    pub fn inside(&self, folder: &str) -> Vec<String> {
+        let inside = format!("{folder}/");
+        let paths = self.files.keys().filter(|k| k.starts_with(&inside));
+        paths.cloned().collect()
+    }
+
+    /// Goes back to an earlier state, or takes files away.
+    pub fn roll_back(&mut self, path: &str, to: Option<&File>) {
+        match to {
+            Some(file) => {
+                self.put(&file.display, file.bytes.clone(), None);
+            }
+            None => {
+                self.remove(path);
+            }
+        }
+    }
+}
+
 fn respond(status: u16, body: Value) -> HttpResponse {
     HttpResponse {
         status,
@@ -135,6 +157,8 @@ pub struct Device {
     seed: Cell<u64>,
     /// What [`Platform::store_base`] kept.
     pub bases: RefCell<BTreeMap<String, Vec<u8>>>,
+    /// What [`Platform::store_newest`] kept.
+    pub newest: RefCell<Option<String>>,
     /// Its synced folders.
     pub folders: Option<Box<dyn FolderHost>>,
 }
@@ -145,6 +169,7 @@ impl Device {
             cloud: cloud.clone(),
             seed: Cell::new(seed),
             bases: RefCell::default(),
+            newest: RefCell::default(),
             folders: None,
         }
     }
@@ -320,6 +345,18 @@ impl Platform for Device {
             }
             None => self.bases.borrow_mut().clear(),
         }
+    }
+
+    fn store_newest(&self, text: &str) {
+        *self.newest.borrow_mut() = Some(text.to_owned());
+    }
+
+    fn load_newest(&self) -> Option<String> {
+        self.newest.borrow().clone()
+    }
+
+    fn drop_newest(&self) {
+        *self.newest.borrow_mut() = None;
     }
 
     fn random_bytes(&self, buf: &mut [u8]) {

@@ -3,7 +3,7 @@
 #
 #   .github/scripts/package.sh <target triple> <version>
 #
-# Takes notepadex.exe (cargo also builds the fake servers of the tests, which
+# Takes notepadex.exe and notepadex-terminal.exe (cargo also builds the fake servers of the tests, which
 # do not belong in the package), adds LICENSE and README.md,
 # and writes dist/NotepadEX-<version>-windows-<arch>.zip with a .sha256 beside it.
 set -euo pipefail
@@ -29,7 +29,13 @@ if [ ! -f "$release/notepadex.exe" ]; then
   echo "error: no notepadex.exe in $release" >&2
   exit 1
 fi
+# The names of its functions, for the reports of freezes. The installer takes
+# the same file afterwards. Without them a report has only addresses.
+"$release/nex-names.exe" "$release/notepadex.exe" ||
+  echo "::warning::The reports of freezes will not say where the program hung."
 cp "$release/notepadex.exe" "$stage/"
+# Holds the terminals, so that they go on while notepadex.exe is replaced
+cp "$release/notepadex-terminal.exe" "$stage/"
 # `notepadex`, and `nex` for short, for cmd, PowerShell and WSL shells (bin/ on PATH)
 mkdir -p "$stage/bin"
 cp installer/bin/notepadex installer/bin/notepadex.cmd "$stage/bin/"

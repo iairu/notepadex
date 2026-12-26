@@ -20,6 +20,8 @@ type Pending = Arc<Mutex<HashMap<u64, Sender<Result<Value, String>>>>>;
 /// A running context server.
 pub struct McpClient {
     child: Mutex<Child>,
+    /// While it is watched for what it uses.
+    helper: Option<nex_helpers::Helper>,
     stdin: Arc<Mutex<ChildStdin>>,
     pending: Pending,
     next_id: AtomicU64,
@@ -65,7 +67,17 @@ impl McpClient {
         env: &[(String, String)],
         cwd: Option<&Path>,
     ) -> Result<McpClient, String> {
-        let mut cmd = std::process::Command::new(program);
+        Self::start_with(std::process::Command::new(program), program, args, env, cwd)
+    }
+
+    /// The same with a command that runs `program` in a way of its own.
+    pub fn start_with(
+        mut cmd: std::process::Command,
+        program: &Path,
+        args: &[String],
+        env: &[(String, String)],
+        cwd: Option<&Path>,
+    ) -> Result<McpClient, String> {
         cmd.args(args)
             .envs(env.iter().map(|(k, v)| (k, v)))
             .stdin(Stdio::piped())
@@ -149,6 +161,7 @@ impl McpClient {
         }
         let mut client = McpClient {
             child: Mutex::new(child),
+            helper: None,
             stdin,
             pending,
             next_id: AtomicU64::new(1),
@@ -171,6 +184,24 @@ impl McpClient {
         Ok(client)
     }
 
+    /// Has it stopped when it uses too much memory, and listed as `name`
+    /// in Helper Programs.
+    pub fn watch(&mut self, name: &str, folder: Option<&Path>) {
+        let child = self.child.get_mut().unwrap_or_else(|e| e.into_inner());
+        self.helper = Some(nex_helpers::Helper::watch(
+            nex_helpers::Kind::McpServer,
+            name,
+            folder.map(Path::to_path_buf),
+            child.id(),
+        ));
+    }
+
+    /// `error`, or why the server was ended.
+    fn or_ending(&self, error: String) -> String {
+        let ending = self.helper.as_ref().and_then(|h| h.ending().get());
+        ending.map_or(error, |e| format!("the context server was {e}"))
+    }
+
     fn with_stderr(&self, error: String) -> String {
         let tail = self.stderr_tail();
         if tail.is_empty() {
@@ -190,7 +221,7 @@ impl McpClient {
         let mut w = self.stdin.lock().unwrap_or_else(|e| e.into_inner());
         writeln!(w, "{msg}")
             .and_then(|_| w.flush())
-            .map_err(|e| format!("the context server stopped: {e}"))
+            .map_err(|e| self.or_ending(format!("the context server stopped: {e}")))
     }
 
     pub fn notify(&self, method: &str, params: Value) -> Result<(), String> {
@@ -206,7 +237,7 @@ impl McpClient {
             .insert(id, tx);
         self.send(json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}))?;
         match rx.recv_timeout(timeout) {
-            Ok(r) => r,
+            Ok(r) => r.map_err(|e| self.or_ending(e)),
             Err(_) => {
                 self.pending
                     .lock()
@@ -362,6 +393,7 @@ pub fn content_text(content: &Value) -> String {
 
 impl Drop for McpClient {
     fn drop(&mut self) {
+        self.helper = None;
         let mut child = self.child.lock().unwrap_or_else(|e| e.into_inner());
         let _ = child.kill();
         let _ = child.wait();

@@ -114,6 +114,9 @@ struct Registry {
     hidden: HashMap<ViewportId, u32>,
     #[cfg(windows)]
     win: win::State,
+    /// Shows or hides the main window.
+    #[cfg(not(any(windows, target_arch = "wasm32")))]
+    show_main: Option<Box<dyn Fn(bool)>>,
 }
 
 thread_local! {
@@ -154,7 +157,21 @@ pub fn native(ctx: &egui::Context) -> bool {
 pub fn begin_frame(ctx: &egui::Context, frame: &eframe::Frame) {
     #[cfg(windows)]
     with(|r| r.win.set_main(frame));
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_arch = "wasm32")))]
+    with(|r| {
+        if r.show_main.is_none() {
+            // (not kept alive by it)
+            let window = frame.winit_window().map(std::sync::Arc::downgrade);
+            r.show_main = window.map(|w| -> Box<dyn Fn(bool)> {
+                Box::new(move |on| {
+                    if let Some(w) = w.upgrade() {
+                        w.set_visible(on);
+                    }
+                })
+            });
+        }
+    });
+    #[cfg(target_arch = "wasm32")]
     let _ = frame;
     let modal = with(|r| {
         r.modal = r.modal_now.take();
@@ -164,6 +181,78 @@ pub fn begin_frame(ctx: &egui::Context, frame: &eframe::Frame) {
     if modal.is_some() && native(ctx) {
         ctx.input_mut(swallow_keys);
     }
+}
+
+/// The window closes: takes the program's windows off the screen at once.
+/// What is left to do is done after that, by nobody watching.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn out_of_sight() {
+    #[cfg(windows)]
+    with(|r| r.win.hide_all());
+    #[cfg(not(windows))]
+    show_main(false);
+}
+
+#[cfg(windows)]
+pub use win::Ground;
+
+/// Back again: the window does not close after all.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn into_sight() {
+    #[cfg(windows)]
+    with(|r| r.win.show_hidden());
+    #[cfg(not(windows))]
+    show_main(true);
+}
+
+#[cfg(not(any(windows, target_arch = "wasm32")))]
+fn show_main(on: bool) {
+    with(|r| {
+        if let Some(show) = &r.show_main {
+            show(on);
+        }
+    });
+}
+
+/// While it lives, Windows calls the windows visible that
+/// [`out_of_sight`] hid, and still shows none of them.
+#[cfg(windows)]
+pub fn seem_visible() -> impl Drop {
+    win::Seeming::new(with(|r| r.win.hidden().to_vec()))
+}
+
+/// The main window, and the other windows of the program that can be seen,
+/// for a box of the system. None while the main window is not known.
+#[cfg(windows)]
+pub fn owner_of_a_box() -> Option<(isize, Vec<isize>)> {
+    with(|r| r.win.owner_of_a_box())
+}
+
+/// NotepadEX was locked or unlocked. The windows of the dialogs that are
+/// open go with the lock, and are made anew after it, where they were.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn forget_open() {
+    with(|r| {
+        (r.modal, r.modal_now) = (None, None);
+        r.shown.clear();
+        r.shown_now.clear();
+        r.hidden.clear();
+    });
+}
+
+/// Every frame while NotepadEX is locked: hides the windows that it does not
+/// draw itself, those of Notepad++ plugins, in the main window or not.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn cover_others() {
+    #[cfg(windows)]
+    with(|r| r.win.cover_others());
+}
+
+/// Those that [`cover_others`] hid are shown again.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn show_covered() {
+    #[cfg(windows)]
+    with(|r| r.win.show_covered());
 }
 
 /// Call at the end of the main window's frame: covers it while a modal
@@ -247,10 +336,28 @@ pub fn simple<R>(
     } else {
         egui::Frame::window(&style)
     };
+    // on a phone: as wide as there is room for, and it scrolls
+    let phone = crate::narrow::phone(ctx);
+    let width = if phone {
+        crate::narrow::width(ctx, width)
+    } else {
+        width
+    };
     let mut spec = Spec::new(key, title, egui::vec2(width, 200.0));
     spec.auto_height = true;
     let (inner, shown) = show(ctx, spec, open, frame, |ui| {
         ui.set_width(width);
+        if phone {
+            let room = (ctx.content_rect().height() - 72.0).max(120.0);
+            return egui::ScrollArea::vertical()
+                .id_salt("phone")
+                .max_height(room)
+                .show(ui, |ui| {
+                    ui.set_max_width(width);
+                    body(ui)
+                })
+                .inner;
+        }
         body(ui)
     });
     if shown.escape {
@@ -354,10 +461,14 @@ pub fn show<R>(
             return (crate::crash::area(ui, spec.key, body), shown, false);
         }
         let ctx = ui.ctx().clone();
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::away::note_use(&ctx);
+        // Escape closes a list that hangs open before its dialog
+        let listing = egui::Popup::is_any_open(&ctx);
         let (close, escape, focused, outer) = ctx.input(|i| {
             (
                 i.viewport().close_requested(),
-                i.key_pressed(egui::Key::Escape),
+                !listing && i.key_pressed(egui::Key::Escape),
                 i.viewport().focused.unwrap_or(true),
                 i.viewport().outer_rect,
             )
@@ -465,7 +576,7 @@ fn embedded<R>(
         .resizable(spec.resizable)
         .frame(frame);
     if spec.resizable {
-        window = window.default_size(spec.size);
+        window = window.default_size(crate::narrow::size(ctx, spec.size));
     }
     window = if spec.embedded {
         // docked: kept at the right edge, as Notepad++ docks the UDL panel
@@ -475,6 +586,9 @@ fn embedded<R>(
             .pivot(egui::Align2::CENTER_CENTER)
             .default_pos(screen.center())
     };
+    if let Some(room) = crate::narrow::room(ctx, id) {
+        window = window.constrain_to(room);
+    }
     let mut hovered = false;
     // frames shown since it opened: the first ones only measure it
     let frames_id = Id::unique(("dialog-frames", spec.key));
@@ -535,17 +649,24 @@ mod win {
     use egui::ViewportId;
     use std::collections::HashMap;
     use windows_sys::Win32::Foundation::{HWND, LPARAM};
+    use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};
+    use windows_sys::Win32::Graphics::Gdi::{CreateSolidBrush, DeleteObject, HBRUSH};
     use windows_sys::Win32::System::Threading::GetCurrentThreadId;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        EnumThreadWindows, GetWindow, GetWindowTextW, IsWindow, SetLayeredWindowAttributes,
-        GWLP_HWNDPARENT, GWL_EXSTYLE, GW_OWNER, LWA_ALPHA, WS_EX_LAYERED,
+        EnumChildWindows, EnumThreadWindows, EnumWindows, GetAncestor, GetParent, GetWindow,
+        GetWindowTextW, IsWindow, IsWindowVisible, SetLayeredWindowAttributes, ShowWindow,
+        ShowWindowAsync, GA_ROOTOWNER, GCLP_HBRBACKGROUND, GWLP_HWNDPARENT, GWL_EXSTYLE, GWL_STYLE,
+        GW_OWNER, LWA_ALPHA, SW_HIDE, SW_SHOW, SW_SHOWNA, WS_EX_LAYERED, WS_VISIBLE,
     };
 
     #[cfg(target_pointer_width = "64")]
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, SetWindowLongPtrW};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongPtrW, SetClassLongPtrW, SetWindowLongPtrW,
+    };
     #[cfg(target_pointer_width = "32")]
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetWindowLongW as GetWindowLongPtrW, SetWindowLongW as SetWindowLongPtrW,
+        GetWindowLongW as GetWindowLongPtrW, SetClassLongW as SetClassLongPtrW,
+        SetWindowLongW as SetWindowLongPtrW,
     };
 
     #[derive(Default)]
@@ -553,6 +674,10 @@ mod win {
         main: Option<isize>,
         /// Each dialog's window, and the alpha last given to it.
         dialogs: HashMap<ViewportId, (isize, u8)>,
+        /// What `hide_all` hid.
+        hidden: Vec<isize>,
+        /// What was hidden when NotepadEX was locked.
+        covered: Vec<isize>,
     }
 
     impl State {
@@ -564,6 +689,67 @@ mod win {
             if let Ok(h) = frame.window_handle() {
                 if let RawWindowHandle::Win32(h) = h.as_raw() {
                     self.main = Some(h.hwnd.get());
+                }
+            }
+        }
+
+        pub fn cover_others(&mut self) {
+            struct Found {
+                main: HWND,
+                windows: Vec<isize>,
+            }
+            unsafe extern "system" fn child(hwnd: HWND, found: LPARAM) -> i32 {
+                // SAFETY: `found` is the Found below.
+                unsafe {
+                    let found = &mut *(found as *mut Found);
+                    // (what is in it goes with it)
+                    if GetParent(hwnd) == found.main && IsWindowVisible(hwnd) != 0 {
+                        found.windows.push(hwnd as isize);
+                    }
+                }
+                1
+            }
+            // (a plugin in a process of its own has windows there)
+            unsafe extern "system" fn top(hwnd: HWND, found: LPARAM) -> i32 {
+                // SAFETY: `found` is the Found below.
+                unsafe {
+                    let found = &mut *(found as *mut Found);
+                    if hwnd != found.main
+                        && IsWindowVisible(hwnd) != 0
+                        && GetAncestor(hwnd, GA_ROOTOWNER) == found.main
+                    {
+                        found.windows.push(hwnd as isize);
+                    }
+                }
+                1
+            }
+            let Some(main) = self.main else { return };
+            let mut found = Found {
+                main: main as HWND,
+                windows: Vec::new(),
+            };
+            let to = &mut found as *mut Found as LPARAM;
+            // SAFETY: the callbacks run within these calls, with `found`.
+            unsafe {
+                EnumChildWindows(found.main, Some(child), to);
+                EnumWindows(Some(top), to);
+            }
+            for hwnd in found.windows {
+                // SAFETY: a window that is gone by now is an error.
+                unsafe { ShowWindowAsync(hwnd as HWND, SW_HIDE) };
+                if !self.covered.contains(&hwnd) {
+                    self.covered.push(hwnd);
+                }
+            }
+        }
+
+        pub fn show_covered(&mut self) {
+            for hwnd in std::mem::take(&mut self.covered) {
+                // SAFETY: as above.
+                unsafe {
+                    if IsWindow(hwnd as HWND) != 0 {
+                        ShowWindowAsync(hwnd as HWND, SW_SHOWNA);
+                    }
                 }
             }
         }
@@ -608,6 +794,139 @@ mod win {
                 }
             }
             self.dialogs.insert(id, (hwnd, want));
+        }
+    }
+
+    /// Every window of this thread that can be seen: the main window, the
+    /// dialogs, and what plugins opened.
+    fn visible() -> Vec<isize> {
+        unsafe extern "system" fn each(hwnd: HWND, found: LPARAM) -> i32 {
+            // SAFETY: the list below, which outlives the call.
+            unsafe {
+                if IsWindowVisible(hwnd) != 0 {
+                    (*(found as *mut Vec<isize>)).push(hwnd as isize);
+                }
+            }
+            1
+        }
+        let mut found: Vec<isize> = Vec::new();
+        // SAFETY: the callback gets the list, and only during this call.
+        unsafe { EnumThreadWindows(GetCurrentThreadId(), Some(each), &raw mut found as LPARAM) };
+        found
+    }
+
+    impl State {
+        pub fn hide_all(&mut self) {
+            self.hidden = visible();
+            // the dialogs before the window that owns them, which would
+            // come to the front otherwise
+            let main = self.main;
+            self.hidden.sort_by_key(|h| Some(*h) == main);
+            for h in &self.hidden {
+                // SAFETY: a window of this thread.
+                unsafe { ShowWindow(*h as HWND, SW_HIDE) };
+            }
+        }
+
+        pub fn owner_of_a_box(&self) -> Option<(isize, Vec<isize>)> {
+            let main = self.main?;
+            let others = visible().into_iter().filter(|h| *h != main);
+            Some((main, others.collect()))
+        }
+
+        pub fn show_hidden(&mut self) {
+            for h in std::mem::take(&mut self.hidden).into_iter().rev() {
+                // SAFETY: one that is gone meanwhile is refused.
+                unsafe { ShowWindow(h as HWND, SW_SHOW) };
+            }
+        }
+
+        pub fn hidden(&self) -> &[isize] {
+            &self.hidden
+        }
+    }
+
+    /// What Windows fills the main window with where nothing was drawn yet.
+    ///
+    /// eframe shows the window just before its first picture gets there, and
+    /// winit's windows have no colour of their own: for a moment there was a
+    /// white one, however dark the theme. Windows paints this colour as it
+    /// shows the window, so nothing has to wait for it.
+    ///
+    /// Only for the start: later it would flicker as the window is resized.
+    pub struct Ground {
+        hwnd: HWND,
+        brush: HBRUSH,
+    }
+
+    impl Ground {
+        /// Before the window is shown.
+        pub fn new(frame: &eframe::Frame, colour: egui::Color32) -> Option<Ground> {
+            use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+            let RawWindowHandle::Win32(h) = frame.window_handle().ok()?.as_raw() else {
+                return None;
+            };
+            let hwnd = h.hwnd.get() as HWND;
+            let [r, g, b, _] = colour.to_array();
+            // SAFETY: a window of this thread. The brush is there for as
+            // long as the class of the window has it (see `drop`).
+            unsafe {
+                let brush = CreateSolidBrush(u32::from_le_bytes([r, g, b, 0]));
+                if brush.is_null() {
+                    return None;
+                }
+                SetClassLongPtrW(hwnd, GCLP_HBRBACKGROUND, brush as _);
+                Some(Ground { hwnd, brush })
+            }
+        }
+    }
+
+    impl Drop for Ground {
+        fn drop(&mut self) {
+            // SAFETY: the window may be gone, and then its class keeps the
+            // brush: it is only deleted when it was given back.
+            unsafe {
+                if SetClassLongPtrW(self.hwnd, GCLP_HBRBACKGROUND, 0) as usize
+                    == self.brush as usize
+                {
+                    DeleteObject(self.brush as _);
+                }
+            }
+        }
+    }
+
+    /// See [`super::seem_visible`]. They get the style of visible windows
+    /// while the compositor is told to leave them out.
+    pub struct Seeming(Vec<isize>);
+
+    impl Seeming {
+        pub fn new(windows: Vec<isize>) -> Seeming {
+            let cloak = |h: &isize| {
+                let on: i32 = 1;
+                // SAFETY: a window of this thread, or none any more: then
+                // the calls fail. `on` is a BOOL, as DWMWA_CLOAK wants.
+                unsafe {
+                    let hwnd = *h as HWND;
+                    let size = std::mem::size_of_val(&on) as u32;
+                    let on = (&raw const on).cast();
+                    if DwmSetWindowAttribute(hwnd, DWMWA_CLOAK as _, on, size) < 0 {
+                        return false;
+                    }
+                    let style = GetWindowLongPtrW(hwnd, GWL_STYLE);
+                    SetWindowLongPtrW(hwnd, GWL_STYLE, style | WS_VISIBLE as isize);
+                }
+                true
+            };
+            Seeming(windows.into_iter().filter(cloak).collect())
+        }
+    }
+
+    impl Drop for Seeming {
+        fn drop(&mut self) {
+            for h in &self.0 {
+                // SAFETY: as above. It stays cloaked: it is not shown again.
+                unsafe { ShowWindow(*h as HWND, SW_HIDE) };
+            }
         }
     }
 

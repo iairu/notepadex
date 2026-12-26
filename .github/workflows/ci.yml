@@ -9,19 +9,26 @@ name: NotepadEX
 # CI runs only where it matters, not on every commit or feature PR:
 #
 # - Pull requests from `develop` into `main` run the full suite: formatting,
-#   the tests and Clippy on Windows, the web app (WebAssembly) build and the
-#   Windows release build with its installer tests and app artifacts.
+#   the tests and Clippy on Windows, the web app (WebAssembly) build, the
+#   fence around programs on Windows and Linux, and the Windows release build
+#   with its installer tests and app artifacts.
 #   New commits do not start it. The pull request stays a draft, which
 #   GitHub does not merge, until its last commit is there; "Ready for review"
 #   confirms that commit and starts the checks on it, once. If another commit
 #   follows, convert it back to a draft and mark it ready again.
-# - Pushes to `main` (the merge of such a pull request) run the same suite,
-#   because release.yml publishes a release only after CI passes on main.
+# - Pushes to `main` (the merge of such a pull request) look up whether the
+#   pull request passed with exactly the same files. Then nothing is built
+#   again, and release.yml publishes the packages that the pull request built.
+#   Otherwise (that run failed, was cancelled, never ran or is not done yet)
+#   they run the same suite, because release.yml publishes a release only
+#   after CI passes on main.
 # - Feature pull requests, other pull requests and pushes to `develop` or any
 #   other branch run nothing.
 # - It can be started by hand (Actions > NotepadEX > Run workflow) on
 #   `develop` or `main`, for example to get an app build of a new feature.
 #   Only those two branches build app artifacts.
+# - The jobs only read build caches (.github/actions/cargo-cache). After a run
+#   that passed, build-cache.yml renews those that are out of date.
 # - The editing speed is measured by speed.yml, only when started by hand.
 
 on:
@@ -47,6 +54,8 @@ concurrency:
 
 permissions:
   contents: read
+  # for tested-run.sh
+  actions: read
 
 env:
   CARGO_TERM_COLOR: always
@@ -79,8 +88,10 @@ jobs:
     outputs:
       rust: ${{ steps.find.outputs.rust }}
       lockfile: ${{ steps.find.outputs.lockfile }}
+      # whether these files still have to be checked: "true" or "false"
+      check: ${{ steps.tested.outputs.run == '' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - id: find
         run: |
           if [ -f Cargo.toml ]; then echo "rust=true" >> "$GITHUB_OUTPUT"; else
@@ -91,17 +102,29 @@ jobs:
           if [ -f Cargo.lock ]; then echo "lockfile=--locked" >> "$GITHUB_OUTPUT"; else
             echo "lockfile=" >> "$GITHUB_OUTPUT"
           fi
+      - name: Look for a run that checked the same files
+        id: tested
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          read -r run _ <<<"$(.github/scripts/tested-run.sh "$(git rev-parse 'HEAD^{tree}')")" || true
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          if [ -n "$run" ]; then
+            echo "::notice::Run $run already checked exactly these files: https://github.com/$GITHUB_REPOSITORY/actions/runs/$run"
+          fi
 
   fmt:
     name: Formatting
     needs: detect
-    if: needs.detect.outputs.rust == 'true'
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.check == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
+          toolchain: stable
           components: rustfmt
       - name: cargo fmt
         run: cargo fmt --all -- --check
@@ -109,26 +132,83 @@ jobs:
   test:
     name: Tests and Clippy (Windows)
     needs: detect
-    if: needs.detect.outputs.rust == 'true'
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.check == 'true'
     runs-on: windows-latest
-    timeout-minutes: 45
+    # with a cold cache (after a new Rust version) the tests alone take 37
+    # minutes; a job over its limit is cancelled and loses its log
+    timeout-minutes: 90
+    env:
+      # Without debug information the tests compile and link faster and their
+      # cache is smaller. A failed test still says its file and line.
+      CARGO_PROFILE_DEV_DEBUG: 0
     defaults:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
+          toolchain: stable
           components: clippy
-      - uses: Swatinem/rust-cache@v2
+      - uses: ./.github/actions/cargo-cache
         with:
-          cache-on-failure: true
+          name: windows-test
       # Everything that fails, in one run.
       - name: Unit and UI tests
         run: cargo test --workspace --all-targets --no-fail-fast ${{ needs.detect.outputs.lockfile }}
       - name: Clippy
         if: ${{ !cancelled() }}
-        run: cargo clippy --workspace --all-targets ${{ needs.detect.outputs.lockfile }} -- -D warnings
+        # Unused code, style and the like are shown as warnings. What points to
+        # a real bug fails: these, and what is an error by default.
+        run: cargo clippy --workspace --all-targets ${{ needs.detect.outputs.lockfile }} -- -D clippy::suspicious -D unused_must_use -D unconditional_recursion
+
+  # File > Program Access: agents, MCP servers, language servers and tools run
+  # inside the fence, and it holds (crates/nex-fence/examples/check.rs). Each
+  # system keeps it in its own way, so no other can stand in for macOS: there
+  # it is tried before the macOS packages of a release are built (macos.yml),
+  # because GitHub has too few Macs for every pull request.
+  fence:
+    name: Fence (${{ matrix.name }})
+    needs: detect
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.check == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+          - name: Linux
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      # as in build-caches.json, to use what is cached
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        with:
+          toolchain: stable
+          components: rust-analyzer
+      - uses: ./.github/actions/cargo-cache
+        with:
+          name: ${{ runner.os == 'Windows' && 'windows-small' || 'linux-test' }}
+      - name: Try the fence with real programs
+        run: cargo run ${{ needs.detect.outputs.lockfile }} -p nex-fence --example check
+      # The process that reads pictures, PDFs and Office files (crates/nex-cell/tests/cell.rs):
+      # it tries everything it must not be able to do.
+      - name: Try the locked-down process
+        if: ${{ !cancelled() }}
+        run: cargo test ${{ needs.detect.outputs.lockfile }} -p nex-cell
+      # Libraries of other programs stay out of NotepadEX
+      # (crates/nex-foreign/tests/foreign.rs): planted ones and hooks.
+      - name: Try to get foreign code in
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: cargo test ${{ needs.detect.outputs.lockfile }} -p nex-foreign
+      # Preferences > MISC. > rendering mode (crates/nex-letters)
+      - name: Draw letters with GDI and DirectWrite
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: cargo test ${{ needs.detect.outputs.lockfile }} -p nex-letters
 
   # The web app is the same program compiled to WebAssembly and built by
   # Vercel with website/build-app.sh. This job runs that script, so a change
@@ -137,44 +217,57 @@ jobs:
   web:
     name: Web app (WebAssembly)
     needs: detect
-    if: needs.detect.outputs.rust == 'true'
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.check == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
+          toolchain: stable
           targets: wasm32-unknown-unknown
           components: clippy
-      - uses: Swatinem/rust-cache@v2
+      - uses: ./.github/actions/cargo-cache
         with:
-          cache-on-failure: true
-          key: web
+          name: web
       - name: Clippy
         # the C headers of the tree-sitter grammars (crates/nex-syntax/wasm)
         env:
           CFLAGS_wasm32_unknown_unknown: -I${{ github.workspace }}/crates/nex-syntax/wasm/include
-        run: cargo clippy -p notepadex --target wasm32-unknown-unknown ${{ needs.detect.outputs.lockfile }} -- -D warnings
+          # what would stop the app in a browser
+          CLIPPY_CONF_DIR: ${{ github.workspace }}/.github/clippy-web
+        run: cargo clippy -p notepadex --target wasm32-unknown-unknown ${{ needs.detect.outputs.lockfile }} -- -D clippy::disallowed_methods -D clippy::suspicious -D unused_must_use -D unconditional_recursion
       - name: Test the web app's language servers
         working-directory: crates/nex-lsp/web
         run: npm ci --ignore-scripts --no-audit --no-fund && npm test
+      # As for the Windows build below.
+      - name: Give the build the version of the next release
+        run: |
+          version=$(.github/scripts/next-version.sh)
+          .github/scripts/stamp-version.sh "$version"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then name=dev; else name=$version; fi
+          echo "version=$name" >> "$GITHUB_ENV"
       - name: Build the website and the web app
         working-directory: website
         run: node build.mjs && bash build-app.sh
-      - uses: actions/upload-artifact@v7
+      - name: Zip the web app
+        run: .github/scripts/package-web.sh "$version"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: notepadex-web-app
+          name: notepadex-web
           if-no-files-found: error
-          path: website/dist/app
+          path: |
+            dist/*.zip
+            dist/*.sha256
 
   build:
     name: Release build (${{ matrix.name }})
     needs: detect
-    if: needs.detect.outputs.rust == 'true'
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.check == 'true'
     runs-on: windows-latest
-    # a build with a cold cache (after a Cargo.lock change) takes about 17
+    # a build with a cold cache (after a new Rust version) takes about 43
     # minutes before the installer is built and tested
-    timeout-minutes: 50
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -191,30 +284,51 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v7
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
         with:
+          toolchain: stable
           targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2
+      - uses: ./.github/actions/cargo-cache
         with:
-          cache-on-failure: true
-          key: ${{ matrix.target }}
+          name: windows-release
       # With the version in Cargo.toml the auto-updater would replace this
-      # build by the newest release, which is older.
+      # build by the newest release, which is older. The packages are named
+      # after it too, because release.yml publishes them as they are. Those of
+      # a run started by hand are never published: they are named "dev".
       - name: Give the build the version of the next release
-        run: .github/scripts/stamp-version.sh "$(.github/scripts/next-version.sh)"
+        run: |
+          version=$(.github/scripts/next-version.sh)
+          .github/scripts/stamp-version.sh "$version"
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then name=dev; else name=$version; fi
+          echo "version=$name" >> "$GITHUB_ENV"
+      # What keeps up Restricted Mode on servers, which each build carries.
+      - name: Build the fence for servers
+        run: .github/scripts/build-fence.sh
       - name: Build
         run: cargo build --workspace --release ${{ needs.detect.outputs.lockfile }} --target ${{ matrix.target }}
       - name: Collect the program files
-        run: .github/scripts/package.sh "${{ matrix.target }}" dev
+        run: .github/scripts/package.sh "${{ matrix.target }}" "$version"
       - name: Build the installer
         timeout-minutes: 5
         run: |
-          installer/build.sh "${{ matrix.target }}" dev
-          # An older package, for the upgrade tests.
-          mkdir -p target/installer
-          NEX_MSI_VERSION=0.0.1 installer/build.sh "${{ matrix.target }}" old
+          installer/build.sh --tools
+          # and an older package, for the upgrade tests, at the same time
+          NEX_MSI_VERSION=0.0.1 NEX_INSTALLER_WORK=target/installer/old-work \
+            installer/build.sh "${{ matrix.target }}" old > old.log 2>&1 &
+          old=$!
+          NEX_INSTALLER_WORK=target/installer/work installer/build.sh "${{ matrix.target }}" "$version"
+          wait "$old" || { cat old.log; exit 1; }
           mv dist/NotepadEX-old-* target/installer/
+      # Before the tests: when one fails, real-app.yml can try this installer again
+      # without a new build. Nothing is published unless all of them pass.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: notepadex-installer-${{ matrix.target }}
+          if-no-files-found: error
+          path: |
+            dist/*.msi
+            dist/*.msi.sha256
       - name: Download the newest release, to test upgrading it
         env:
           GH_TOKEN: ${{ github.token }}
@@ -228,23 +342,25 @@ jobs:
         timeout-minutes: 12
         shell: pwsh
         run: installer/test/smoke.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName (Get-Item target/released/*.msi).FullName
+      # As a user has it: the newest release updates itself to this build,
+      # which is then used, killed and started again. macos.yml does the same
+      # with the macOS packages.
+      - name: Test the real app (open, use, update, kill)
+        # (it ends by itself after 11 minutes, with what it was doing)
+        timeout-minutes: 12
+        run: python installer/test/real_app.py --old target/released/*.msi --new dist/*.msi
       - name: Test the installer wizard
         timeout-minutes: 5
         shell: pwsh
         run: installer/test/wizard.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName dist/wizard
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notepadex-${{ matrix.target }}
           if-no-files-found: error
-          path: dist/*.zip
-      - uses: actions/upload-artifact@v7
-        with:
-          name: notepadex-installer-${{ matrix.target }}
-          if-no-files-found: error
           path: |
-            dist/*.msi
-            dist/*.msi.sha256
-      - uses: actions/upload-artifact@v7
+            dist/*.zip
+            dist/*.zip.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: installer-test-${{ matrix.target }}
@@ -252,3 +368,30 @@ jobs:
           path: |
             dist/wizard
             dist/installer-logs
+            dist/real-app
+
+  # Notes that every job above passed on these files, and the version of the
+  # packages. .github/scripts/tested-run.sh looks for it.
+  tested:
+    name: Remember what was checked
+    needs: [detect, fmt, test, fence, web, build]
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: notepadex-web
+          path: web
+      - id: note
+        run: |
+          echo "tree=$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"
+          zip=$(basename web/NotepadEX-*-web.zip -web.zip)
+          echo "${zip#NotepadEX-}" > version
+          cat version
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tested-${{ steps.note.outputs.tree }}
+          if-no-files-found: error
+          path: version

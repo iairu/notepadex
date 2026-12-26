@@ -104,6 +104,32 @@ fn reads(dark: bool) {
     assert!(!ui.app().panels.is_open(Panel::Help));
 }
 
+/// The frame in which Back is clicked still draws the page that is left: its
+/// tables must not be measured as those of the other one.
+#[test]
+fn back_between_pages_with_tables() {
+    isolated("help::back_between_pages_with_tables", || {
+        use crate::help::book::{guides, Block};
+        let mut ui = Ui::sized(false, &[], egui::vec2(1360.0, 860.0));
+        ui.key(Modifiers::SHIFT, Key::F1);
+        let has_table = |b: &Block| matches!(b, Block::Table { .. });
+        let pages = guides().pages.iter();
+        let pages: Vec<&str> = pages
+            .filter(|p| p.blocks.iter().any(has_table))
+            .map(|p| p.key.as_str())
+            .take(20)
+            .collect();
+        assert!(pages.len() > 5);
+        for page in &pages {
+            ui.app().help.window.open(guides(), page, None);
+        }
+        for page in pages.iter().rev().skip(1) {
+            press(&mut ui, Role::Button, "Back");
+            assert_eq!(ui.app().help.window.page, *page);
+        }
+    });
+}
+
 #[test]
 fn reads_in_light() {
     isolated("help::reads_in_light", || reads(false));

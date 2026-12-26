@@ -131,7 +131,7 @@ fn injects_languages() {
 
     let config = reg.builtin("markdown").unwrap();
     let mut doc = DocSyntax::new(&mut reg, config);
-    let text = "# Title\n\nSome *em* text\n\n```rust\nfn x() {}\n```\n";
+    let text = "# Title\n\nSome *em* text\n\n- [ ] a\n- [x] b\n\n```rust\nfn x() {}\n```\n";
     doc.set_text(text.into());
     let spans = doc.highlights(&mut reg, 0..text.len(), &|_| true);
     let got = spans_text(&reg, text, &spans);
@@ -141,6 +141,12 @@ fn injects_languages() {
         "{got:?}"
     );
     assert!(got.iter().any(|(_, c)| c.starts_with("title")), "{got:?}");
+    for want in [
+        ("[ ]", "constant.task.markup"),
+        ("[x]", "string.task.markup"),
+    ] {
+        assert!(got.iter().any(|(t, c)| (*t, &**c) == want), "{got:?}");
+    }
 }
 
 #[test]
@@ -300,6 +306,132 @@ fn a_long_document_begins_in_the_background() {
     fresh.set_text(new.clone());
     let all = |d: &mut DocSyntax, reg: &mut Registry| d.highlights(reg, 0..new.len(), &|_| true);
     assert_eq!(all(&mut doc, &mut reg), all(&mut fresh, &mut reg));
+}
+
+/// A part of a long text is short, and typing in it waits for no parse.
+#[test]
+fn edits_of_a_part_are_parsed_in_the_background() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("rust").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config.clone());
+    doc.edits_behind();
+    let text = "fn item(a: &str) -> u32 { g(a) }\n";
+    doc.set_text(text.to_string());
+    assert!(!doc.pending());
+    let new = text.replace("item", "entry");
+    let edit = crate::syntax::diff(text, &new);
+    assert!(doc.edit(&edit, &new[edit.start_byte..edit.new_end_byte]));
+    assert!(doc.pending());
+    doc.finish();
+    let mut fresh = DocSyntax::new(&mut reg, config);
+    fresh.set_text(new.clone());
+    let all = |d: &mut DocSyntax, reg: &mut Registry| d.highlights(reg, 0..new.len(), &|_| true);
+    assert_eq!(all(&mut doc, &mut reg), all(&mut fresh, &mut reg));
+}
+
+/// After Replace All, and its undo, a long text is parsed anew in the
+/// background, also when that comes while it is parsed already.
+#[test]
+fn an_edit_all_over_a_long_document_is_parsed_in_the_background() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("rust").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config.clone());
+    let item = "fn item(a: &str) -> u32 { let s = \"é\"; g(a, s) }\n";
+    let text = item.repeat(2 * crate::syntax::WIDE / item.len() + 1);
+    let replaced = text.replace("item", "entry");
+    let edit = |doc: &mut DocSyntax, new: &str| {
+        let edit = crate::syntax::diff(doc.text(), new);
+        assert!(doc.edit(&edit, &new[edit.start_byte..edit.new_end_byte]));
+        assert!(doc.beginning());
+        assert_eq!(doc.text(), new);
+    };
+    let is_right = |doc: &mut DocSyntax, reg: &mut Registry| {
+        doc.finish();
+        let mut fresh = DocSyntax::new(reg, config.clone());
+        fresh.set_text(doc.text().to_string());
+        let all = 0..doc.text().len();
+        let spans = doc.highlights(reg, all.clone(), &|_| true);
+        assert!(spans == fresh.highlights(reg, all, &|_| true));
+    };
+    doc.set_text(text.clone());
+    edit(&mut doc, &replaced);
+    is_right(&mut doc, &mut reg);
+    edit(&mut doc, &text);
+    edit(&mut doc, &replaced);
+    let typed = format!("struct A;\n{replaced}");
+    let one = crate::syntax::diff(&replaced, &typed);
+    assert!(doc.edit(&one, &typed[one.start_byte..one.new_end_byte]));
+    is_right(&mut doc, &mut reg);
+    // a text whose changes are not known
+    doc.begin(typed.replace("struct A", "struct B"));
+    assert!(doc.pending() && !doc.beginning());
+    is_right(&mut doc, &mut reg);
+    doc.begin(text);
+    assert!(doc.beginning());
+    is_right(&mut doc, &mut reg);
+}
+
+/// A code block that is not closed has all that is after it: drawing does
+/// not wait until that is parsed.
+#[test]
+fn a_long_injection_is_not_waited_for() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("markdown").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config);
+    let item = "fn item(a: &str) -> u32 { g(a, 1) }\n";
+    let code = item.repeat(crate::syntax::SHORT / item.len() + 1);
+    doc.set_text(format!("# Title\n\n```rust\n{code}"));
+    let shown = 0..200;
+    let trees = doc.trees();
+    let (_, whole) = doc.highlights_soon(&mut reg, shown.clone(), &|_| true);
+    assert!(!whole);
+    // it is still the one that is being parsed after an edit before it
+    let new = doc.text().replacen("Title", "Long title", 1);
+    let edit = crate::syntax::diff(doc.text(), &new);
+    assert!(doc.edit(&edit, &new[edit.start_byte..edit.new_end_byte]));
+    doc.finish();
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let spans = loop {
+        let (spans, whole) = doc.highlights_soon(&mut reg, shown.clone(), &|_| true);
+        if whole {
+            break spans;
+        }
+        assert!(std::time::Instant::now() < until, "it never came");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    };
+    assert!(doc.trees() > trees);
+    let config = reg.builtin("markdown").unwrap();
+    let mut fresh = DocSyntax::new(&mut reg, config);
+    fresh.set_text(new);
+    assert_eq!(spans, fresh.highlights(&mut reg, shown, &|_| true));
+}
+
+/// The paragraphs of a long note are injections: more than a few are not
+/// waited for either, and all of them get their colours.
+#[test]
+fn many_injections_are_not_waited_for() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("markdown").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config.clone());
+    let part = "Some *text* with `code`, and **more** of it.\n\n";
+    let text = part.repeat(crate::syntax::SHORT / part.len() + 1);
+    doc.set_text(text.clone());
+    let shown = 0..20_000;
+    let (first, whole) = doc.highlights_soon(&mut reg, shown.clone(), &|_| true);
+    // those at the start are there at once
+    assert!(!whole && !first.is_empty());
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+    let spans = loop {
+        let (spans, whole) = doc.highlights_soon(&mut reg, shown.clone(), &|_| true);
+        if whole {
+            break spans;
+        }
+        assert!(std::time::Instant::now() < until, "they never came");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    };
+    let mut fresh = DocSyntax::new(&mut reg, config);
+    fresh.set_text(text);
+    assert_eq!(spans, fresh.highlights(&mut reg, shown, &|_| true));
 }
 
 /// What is injected keeps its colours when the text before it is edited.
@@ -721,4 +853,59 @@ fn modern_languages_are_highlighted() {
         }
     }
     assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// Drawing a document does not wait for the grammars of the parts in other
+/// languages, nor does the first outline for its query.
+#[test]
+fn a_part_in_another_language_is_coloured_when_its_grammar_has_loaded() {
+    let mut registry = Registry::new();
+    let (send, woken) = std::sync::mpsc::channel();
+    let send = std::sync::Mutex::new(send);
+    registry.set_wake(move || {
+        let _ = send.lock().unwrap().send(());
+    });
+    let config = registry.builtin("html").unwrap();
+    let mut doc = DocSyntax::new(&mut registry, config);
+    let text = "<p>a</p><script>let x = 1;</script>";
+    doc.set_text(text.to_string());
+    let script = text.find("let").unwrap()..text.find("</script").unwrap();
+    let mut inside = |registry: &mut Registry| {
+        let spans = doc.highlights_soon(registry, 0..text.len(), &|_| true).0;
+        let of = |s: &&Span| {
+            script.contains(&s.start)
+                && registry
+                    .key(s.key)
+                    .is_some_and(|k| k.1.starts_with("keyword"))
+        };
+        spans.iter().filter(of).count()
+    };
+    let before = registry.loaded();
+    assert_eq!(inside(&mut registry), 0);
+    woken
+        .recv_timeout(std::time::Duration::from_secs(30))
+        .expect("woken when ready");
+    registry.receive();
+    assert!(registry.loaded() > before);
+    assert!(inside(&mut registry) > 0);
+    let js = registry.builtin("javascript").unwrap();
+    assert!(js.outline.get().is_some() && js.runnables.get().is_some());
+}
+
+#[test]
+fn a_tree_weighs_many_times_its_text() {
+    let mut reg = Registry::new();
+    let mut weight = |name: &str, text: String| {
+        let config = reg.builtin(name).unwrap();
+        let mut doc = DocSyntax::new(&mut reg, config);
+        let len = text.len();
+        doc.set_text(text);
+        doc.weight() / len
+    };
+    // (what was measured, and the text)
+    let rust = weight("rust", "fn a(b: u32) -> u32 { b + 1 }\n".repeat(500));
+    assert!((30..90).contains(&rust), "{rust}");
+    let markdown = weight("markdown", "# A\n\nSome text of it\n\n".repeat(500));
+    assert!((40..160).contains(&markdown), "{markdown}");
+    assert!(weight("json", format!("\"{}\"", "a".repeat(10_000))) < 5);
 }

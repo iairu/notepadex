@@ -13,11 +13,12 @@
 //!   break at `\n`, so a file whose breaks are all lone `\r` (classic Mac)
 //!   is held with `\n` inside and written back with `\r`.
 
-use crate::asleep::{Bed, Bedding, Cell, Packer};
+use crate::asleep::{Bed, Bedding, Cell, Packed, Packer};
 use crate::encoding::{decode, encode, Encoding, Eol};
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use text::{
@@ -25,18 +26,47 @@ use text::{
 };
 
 mod history;
-pub use history::{set_undo_limit, undo_limit, DEFAULT_UNDO_LIMIT};
+pub(crate) mod large;
+pub use history::{
+    set_undo_limit, undo_limit, HistoryPart, HistoryPlace, PartKey, StoredHistory,
+    DEFAULT_UNDO_LIMIT,
+};
 
-/// The text of a document at one moment ([`Document::frozen_text`]).
+/// The text of a document at one moment ([`Document::frozen_text`]). A clone
+/// shares the text.
+#[derive(Clone)]
 pub struct FrozenText {
-    rope: Rope,
+    text: Frozen,
     cr_breaks: bool,
 }
 
+#[derive(Clone)]
+enum Frozen {
+    Rope(Rope),
+    /// Of a document that sleeps, and sleeps on: the session is stored often,
+    /// and mostly has its text already.
+    Packed(Arc<Packed>),
+}
+
 impl FrozenText {
+    /// The text as it is in the buffer. This takes a moment for a long one
+    /// that is packed.
+    fn rope(&self) -> Rope {
+        match &self.text {
+            Frozen::Rope(rope) => rope.clone(),
+            Frozen::Packed(packed) => packed.rope(),
+        }
+    }
+
     /// The same as [`Document::text`] gave at that moment.
     pub fn into_text(self) -> String {
-        external(self.rope.to_string(), self.cr_breaks)
+        external(whole(&self.rope()), self.cr_breaks)
+    }
+
+    /// The line of char `pos`, as [`Document::line_of`] gave at that moment.
+    pub fn line_of(&self, pos: usize) -> usize {
+        let rope = self.rope();
+        rope.offset_to_point(rope.char_to_offset(pos)).row as usize
     }
 }
 
@@ -70,7 +100,7 @@ impl FileContent {
 
     fn plain(&self) -> Vec<u8> {
         match &self.text {
-            Content::Text(t) => encode(&external(t.rope.to_string(), t.cr_breaks), self.encoding),
+            Content::Text(t) => encode(&external(whole(&t.rope()), t.cr_breaks), self.encoding),
             Content::Bytes(b) => b.clone(),
         }
     }
@@ -84,7 +114,7 @@ impl FileContent {
     pub fn to_document(&self, path: &Path) -> Document {
         let mut doc = match &self.text {
             Content::Text(t) => {
-                let mut doc = Document::with_text(&t.rope.to_string(), t.cr_breaks);
+                let mut doc = Document::with_rope(t.rope(), t.cr_breaks);
                 doc.encoding = self.encoding;
                 doc.eol = self.eol;
                 doc
@@ -97,6 +127,43 @@ impl FileContent {
         doc
     }
 }
+
+/// Characters of a document that its encoding cannot hold: in the file
+/// each becomes a `?`. See [`Document::lost_characters`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Lost {
+    /// Each once, in the order of the text.
+    pub chars: Vec<char>,
+    /// How often they are in the text, all together.
+    pub count: usize,
+    pub encoding: Encoding,
+}
+
+impl Lost {
+    /// Whether a save failed only because characters would be lost.
+    pub fn is_reason(e: &io::Error) -> bool {
+        e.get_ref().is_some_and(|e| e.is::<Lost>())
+    }
+}
+
+impl std::fmt::Display for Lost {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        let some: Vec<String> = self.chars.iter().take(10).map(|c| c.to_string()).collect();
+        let more = if self.chars.len() > some.len() {
+            "..."
+        } else {
+            ""
+        };
+        write!(
+            f,
+            "The encoding {} cannot hold these characters of the text, which would be saved as \"?\": {}{more}. Convert the document to UTF-8 to keep them.",
+            self.encoding.display_name(),
+            some.join(" ")
+        )
+    }
+}
+
+impl std::error::Error for Lost {}
 
 /// The state of a document when a save began, for
 /// [`Document::finish_save`].
@@ -112,6 +179,14 @@ impl SaveMark {
     pub fn lineage(&self) -> u64 {
         self.text.lineage
     }
+}
+
+/// The text of `rope`, in a string that is as long as it has to be: one that
+/// grows as it goes takes up to twice that.
+fn whole(rope: &Rope) -> String {
+    let mut text = String::with_capacity(rope.len());
+    text.extend(rope.chunks());
+    text
 }
 
 /// `text` with the CRs of a [classic Mac](Eol::Mac) file back in place.
@@ -171,19 +246,52 @@ pub trait FileFormat: Send + Sync {
 /// The password of a password-protected document (an age file), see
 /// [`Document::set_password`]. The text is encrypted with it whenever the
 /// document is written, so its plain text never reaches the disk.
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone)]
 pub struct Encryption {
     password: String,
     /// Written ASCII-armored (`age -a`), as the file was when opened.
     pub armor: bool,
+    id: u64,
+    /// For [`Encryption::seal`], made at the first use.
+    sealer: Arc<Mutex<Option<crate::age::Sealer>>>,
 }
+
+impl PartialEq for Encryption {
+    fn eq(&self, other: &Self) -> bool {
+        self.password == other.password && self.armor == other.armor
+    }
+}
+
+impl Eq for Encryption {}
 
 impl Encryption {
     pub fn new(password: impl Into<String>, armor: bool) -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(1);
         Encryption {
             password: password.into(),
             armor,
+            id: NEXT.fetch_add(1, Ordering::Relaxed),
+            sealer: Arc::default(),
         }
+    }
+
+    /// Tells this password from the ones the document had before; clones have
+    /// the same. Never 0.
+    pub fn id(&self) -> u64 {
+        self.id
+    }
+
+    /// `plain` as an ASCII-armored age file, for what NotepadEX keeps of the
+    /// document outside of its file. The first call takes about a second, for
+    /// this and all its clones.
+    pub fn seal(&self, plain: &[u8]) -> Result<String, crate::age::Error> {
+        let mut sealer = self.sealer.lock().unwrap_or_else(|e| e.into_inner());
+        if sealer.is_none() {
+            *sealer = Some(crate::age::Sealer::new(&self.password)?);
+        }
+        let sealed = sealer.as_ref().map(|s| s.seal(plain, true));
+        let sealed = sealed.unwrap_or(Err(crate::age::Error::Damaged("key")))?;
+        String::from_utf8(sealed).map_err(|_| crate::age::Error::Damaged("armor"))
     }
 
     pub fn password(&self) -> &str {
@@ -211,7 +319,14 @@ impl std::fmt::Debug for Encryption {
 
 /// A line that follows edits: see [`Document::line_mark`].
 #[derive(Clone, Debug)]
-pub struct LineMark(Arc<Mutex<Anchor>>);
+pub struct LineMark {
+    at: Arc<Mutex<Anchor>>,
+    /// The document it was made in, and where. In the document that took
+    /// its place (a file read again) nothing else is known of it.
+    lineage: u64,
+    pos: usize,
+    line: usize,
+}
 
 /// See [`Document::places`].
 #[derive(Clone)]
@@ -249,6 +364,11 @@ impl TextState {
     /// The [`Document::revision`] it is of.
     pub fn revision(&self) -> u64 {
         self.revision
+    }
+
+    /// The [`Document::lineage`] it is of.
+    pub fn lineage(&self) -> u64 {
+        self.lineage
     }
 }
 
@@ -339,6 +459,8 @@ pub struct Document {
     /// How the text is written to the file, when not as plain text.
     pub format: Option<std::sync::Arc<dyn FileFormat>>,
     pub encoding: Encoding,
+    /// See [`Document::accept_loss`].
+    loss_accepted: Option<(Encoding, HashSet<char>)>,
     pub eol: Eol,
     pub sel: Selection,
     /// The other selections of a multiple selection (Ctrl+click, column
@@ -361,6 +483,9 @@ pub struct Document {
     /// Counts how often the document was marked as unsaved whatever its
     /// undo history says: a save that began before does not undo that.
     unsaved_marks: u64,
+    /// The text the file was last read or written with, see
+    /// [`Document::saved_text`].
+    saved_state: Option<TextState>,
     /// Open [`Document::begin_undo_group`] calls and the selection when
     /// the outermost one began.
     open_groups: u32,
@@ -369,6 +494,9 @@ pub struct Document {
     revision: u64,
     /// See [`Document::last_step`].
     last_step: (u64, StepKind),
+    /// What [`Document::change_since`] found lately: the revisions of the
+    /// text then and now, and the change.
+    since: std::sync::Mutex<Vec<(u64, u64, Option<Change>)>>,
     /// Bookmarked lines, as anchors on their line starts, so that they
     /// follow their lines through edits, undo and redo.
     bookmarks: Vec<Anchor>,
@@ -422,7 +550,11 @@ impl Clone for Document {
     /// A copy with the same text, file state, selection and bookmarks. The
     /// undo history is not copied: the copy starts a history of its own.
     fn clone(&self) -> Self {
-        let mut doc = Document::with_text(&self.buffer.text(), self.cr_breaks);
+        let rope = match self.buffer.asleep() {
+            Some(packed) => packed.rope(),
+            None => self.rope().clone(),
+        };
+        let mut doc = Document::with_rope(rope, self.cr_breaks);
         doc.path = self.path.clone();
         doc.encoding = self.encoding;
         doc.eol = self.eol;
@@ -432,6 +564,7 @@ impl Clone for Document {
         doc.outside = self.outside;
         if self.is_dirty() {
             doc.saved_top = None;
+            doc.saved_state = None;
         }
         for line in self.bookmarks() {
             doc.toggle_bookmark(line);
@@ -501,14 +634,19 @@ impl Document {
 
     /// A document over `text` (with LFs for CRs when `cr_breaks`).
     fn with_text(text: &str, cr_breaks: bool) -> Self {
-        let buffer = new_buffer(Rope::from(text), cr_breaks);
-        Document {
+        Document::with_rope(Rope::from(text), cr_breaks)
+    }
+
+    fn with_rope(rope: Rope, cr_breaks: bool) -> Self {
+        let buffer = new_buffer(rope, cr_breaks);
+        let mut doc = Document {
             born: buffer.version(),
             buffer: Cell::new(buffer),
             settled: Default::default(),
             cr_breaks,
             path: None,
             encoding: Encoding::Utf8,
+            loss_accepted: None,
             eol: Eol::platform_default(),
             sel: Selection::default(),
             extra: Vec::new(),
@@ -516,10 +654,12 @@ impl Document {
             mergeable: None,
             saved_top: Some(None),
             unsaved_marks: 0,
+            saved_state: None,
             open_groups: 0,
             group: None,
             revision: 0,
             last_step: Default::default(),
+            since: Default::default(),
             encryption: None,
             format: None,
             bookmarks: Vec::new(),
@@ -534,7 +674,9 @@ impl Document {
             asleep_marks: Default::default(),
             outside: None,
             lineage: next_lineage(),
-        }
+        };
+        doc.saved_state = Some(doc.text_state());
+        doc
     }
 
     /// The stand-in of a file that is too large to load and stays on the
@@ -562,6 +704,12 @@ impl Document {
 
     pub fn from_bytes(bytes: &[u8]) -> Self {
         Document::from_decoded(decode(bytes))
+    }
+
+    /// A document over text whose encoding is known, not detected: text can
+    /// look like the bytes of another one (with NULs, like UTF-16).
+    pub fn from_text(text: &str) -> Self {
+        Document::from_decoded((text.to_owned(), Encoding::Utf8))
     }
 
     /// A document over file content in `charset` (EditorConfig's
@@ -668,6 +816,7 @@ impl Document {
         doc.unsaved_marks = self.unsaved_marks;
         if self.is_dirty() {
             doc.saved_top = None;
+            doc.saved_state = None;
         }
         for line in self.bookmarks() {
             if line < doc.len_lines() {
@@ -692,6 +841,10 @@ impl Document {
     /// password: this fails with [`io::ErrorKind::PermissionDenied`], and
     /// [`Document::from_encrypted`] opens it.
     pub fn load(path: &Path) -> io::Result<Self> {
+        if let Some(mut doc) = large::load(path)? {
+            doc.path = Some(path.to_path_buf());
+            return Ok(doc);
+        }
         let bytes = crate::fs::read(path)?;
         if crate::age::is_encrypted(&bytes) {
             return Err(io::Error::new(
@@ -699,7 +852,7 @@ impl Document {
                 "the file is protected with a password",
             ));
         }
-        let mut doc = Document::from_bytes(&bytes);
+        let mut doc = Document::from_decoded(crate::encoding::decode_vec(bytes));
         doc.path = Some(path.to_path_buf());
         Ok(doc)
     }
@@ -735,8 +888,80 @@ impl Document {
         encode(&self.text(), self.encoding)
     }
 
+    /// The characters a save would lose, as the encoding cannot hold them,
+    /// but for those of [`Document::accept_loss`]. Nothing is written to a
+    /// file while there are any: saving fails with this as the error
+    /// ([`Lost::is_reason`]).
+    pub fn lost_characters(&self) -> Option<Lost> {
+        if self.format.is_some() || self.is_outside() {
+            return None;
+        }
+        if !matches!(self.encoding, Encoding::Ansi | Encoding::CodePage(_)) {
+            return None;
+        }
+        let accepted = self
+            .loss_accepted
+            .as_ref()
+            .filter(|(e, _)| *e == self.encoding)
+            .map(|(_, chars)| chars);
+        let mut seen = HashSet::new();
+        let mut lost = Lost {
+            chars: Vec::new(),
+            count: 0,
+            encoding: self.encoding,
+        };
+        for chunk in self.rope().chunks() {
+            crate::encoding::lost_characters(chunk, self.encoding, |c| {
+                if !accepted.is_some_and(|a| a.contains(&c)) {
+                    lost.count += 1;
+                    if seen.insert(c) {
+                        lost.chars.push(c);
+                    }
+                }
+            });
+        }
+        (lost.count > 0).then_some(lost)
+    }
+
+    /// From now on `chars` are saved as `?` in the encoding the document
+    /// has: the user said so.
+    pub fn accept_loss(&mut self, chars: &[char]) {
+        let encoding = self.encoding;
+        match &mut self.loss_accepted {
+            Some((e, accepted)) if *e == encoding => accepted.extend(chars),
+            other => *other = Some((encoding, chars.iter().copied().collect())),
+        }
+    }
+
+    /// What [`Document::file_bytes`] would give in `encoding`, whatever
+    /// that cannot hold: for a copy of the file.
+    pub fn file_bytes_in(&self, encoding: Encoding) -> io::Result<Vec<u8>> {
+        if self.format.is_some() || self.is_outside() {
+            return self.file_bytes();
+        }
+        self.sealed(encode(&self.text(), encoding))
+    }
+
+    /// The document as a file that loses nothing, for a copy the user does
+    /// not see being made: in UTF-8 when its encoding cannot hold the text.
+    pub fn whole_bytes(&self) -> io::Result<Vec<u8>> {
+        match self.file_bytes() {
+            Err(e) if Lost::is_reason(&e) => self.file_bytes_in(Encoding::Utf8),
+            bytes => bytes,
+        }
+    }
+
+    /// `plain`, encrypted if the document is.
+    fn sealed(&self, plain: Vec<u8>) -> io::Result<Vec<u8>> {
+        match &self.encryption {
+            Some(e) => Ok(crate::age::encrypt(&plain, &e.password, e.armor)?),
+            None => Ok(plain),
+        }
+    }
+
     /// What goes into the document's file: [`Document::to_bytes`], or for a
     /// password-protected document those bytes encrypted as an age file.
+    /// Fails when characters would be lost ([`Document::lost_characters`]).
     pub fn file_bytes(&self) -> io::Result<Vec<u8>> {
         if self.is_outside() {
             return Err(io::Error::new(
@@ -744,14 +969,14 @@ impl Document {
                 "the text of this huge file is not in memory",
             ));
         }
+        if let Some(lost) = self.lost_characters() {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, lost));
+        }
         let plain = match &self.format {
             Some(f) => f.to_file(self)?,
             None => self.to_bytes(),
         };
-        match &self.encryption {
-            Some(e) => Ok(crate::age::encrypt(&plain, &e.password, e.armor)?),
-            None => Ok(plain),
-        }
+        self.sealed(plain)
     }
 
     /// A document from the decrypted content of an age file, protected with
@@ -780,6 +1005,12 @@ impl Document {
             self.encryption = encryption;
             self.mark_dirty();
         }
+    }
+
+    /// The protection of a document that comes back from where it was kept:
+    /// it is no change.
+    pub fn restore_encryption(&mut self, encryption: Encryption) {
+        self.encryption = Some(encryption);
     }
 
     /// Records that the content was stored as `path` by the caller. For
@@ -811,13 +1042,35 @@ impl Document {
             c.2 = true;
         }
         self.saved_top = Some(self.undo_top());
+        self.saved_state = Some(self.text_state());
         self.mergeable = None;
+    }
+
+    /// The text as it was when the document was last read, saved or
+    /// declared saved: what a change made since, here or in the file, began
+    /// from. `None` when that is not known (any more). A document made from
+    /// unsaved text and [marked as modified](Document::mark_dirty) gives
+    /// that text: only its host knows that no file had it.
+    pub fn saved_text(&self) -> Option<String> {
+        if self.is_outside() {
+            return None;
+        }
+        let then = self.saved_state.as_ref()?;
+        let (first, _) = self.since(then)?;
+        let rope = match first {
+            Some((before, version)) => before.rope_for_version(version),
+            None => self.buffer.rope_for_version(&then.version),
+        };
+        Some(self.to_external(whole(&rope)))
     }
 
     /// Takes what a save has to write, for another thread: the document
     /// can be edited on meanwhile. It stays modified until
     /// [`Document::finish_save`].
     pub fn begin_save(&mut self) -> io::Result<(FileContent, SaveMark)> {
+        if let Some(lost) = self.lost_characters() {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, lost));
+        }
         let text = match &self.format {
             _ if self.is_outside() => {
                 return Err(io::Error::new(
@@ -856,6 +1109,7 @@ impl Document {
             return true;
         }
         self.saved_top = (mark.unsaved_marks == self.unsaved_marks).then_some(mark.top);
+        self.saved_state = Some(mark.text.clone());
         // Change History: all is saved but what changed since (thousands of
         // edits later that is not known, and all stays unsaved)
         if let Some(since) = self.edits_since(&mark.text) {
@@ -874,6 +1128,15 @@ impl Document {
     /// they last stored or sent it.
     pub fn revision(&self) -> u64 {
         self.revision
+    }
+
+    /// This document takes the place of `old`, read again from its file for
+    /// one. Its revisions go on from there: whoever compares them sees that
+    /// the text is another one.
+    pub fn goes_on_from(&mut self, old: &Document) {
+        self.revision = self.revision.max(old.revision) + 1;
+        self.marks_revision = self.marks_revision.max(old.marks_revision) + 1;
+        self.fold_revision = self.fold_revision.max(old.fold_revision) + 1;
     }
 
     /// Whether the last change of the text was made by undoing or redoing.
@@ -948,9 +1211,15 @@ impl Document {
     /// Whether the document may sleep: it has no unsaved changes, and
     /// nobody else edits it.
     pub fn can_sleep(&self) -> bool {
+        !self.is_dirty() && self.can_sleep_unsaved()
+    }
+
+    /// The same, but it may have unsaved changes. They stay, packed like the
+    /// rest, and so do the undo steps. Only [`Document::saved_text`] is not
+    /// known any more afterwards: that is worth it when memory runs out.
+    pub fn can_sleep_unsaved(&self) -> bool {
         !self.is_asleep()
             && !self.is_outside()
-            && !self.is_dirty()
             && self.open_groups == 0
             && self.group.is_none()
             && !self.settled.is_remote()
@@ -968,7 +1237,16 @@ impl Document {
     /// [may sleep](Self::can_sleep). The undo steps move out of the buffer,
     /// and stay.
     pub fn packer(&mut self) -> Option<Packer> {
-        if !self.can_sleep() {
+        match self.can_sleep() {
+            true => self.packer_unsaved(),
+            false => None,
+        }
+    }
+
+    /// The same for one that [may have unsaved
+    /// changes](Self::can_sleep_unsaved).
+    pub fn packer_unsaved(&mut self) -> Option<Packer> {
+        if !self.can_sleep_unsaved() {
             return None;
         }
         if !self.is_fresh() {
@@ -986,12 +1264,39 @@ impl Document {
     /// the document was changed since the text was taken. Subscriptions of
     /// the buffer end.
     pub fn sleep(&mut self, bed: Bed) -> Option<Bedding> {
-        if !self.can_sleep() || !self.is_fresh() || !self.is_state(&bed.state) {
+        if !self.can_sleep_unsaved() || !self.is_fresh() || !self.is_state(&bed.state) {
             return None;
         }
         self.asleep_marks = (self.bookmark_lines(), self.folded_lines());
         let before = self.settled.before.take();
         Some(Bedding(self.buffer.sleep(bed.packed), before))
+    }
+
+    /// Puts `text` after that of a sleeping document, which sleeps on, and
+    /// counts as saved: its file has the text already (View > Monitoring).
+    /// It is no undo step. False when the document is awake.
+    pub fn append_asleep(&mut self, text: &str) -> bool {
+        if !self.is_asleep() || self.is_dirty() {
+            return false;
+        }
+        if text.is_empty() {
+            return true;
+        }
+        let text = self.to_internal(text);
+        let end = self.len_bytes();
+        if !self.buffer.append(&text) {
+            return false;
+        }
+        self.settled.note_append();
+        self.revision += 1;
+        // Change History: a change that reached the end goes on
+        let to = Anchor::max_for_buffer(BufferId::new(1).expect("1 is a valid buffer id"));
+        if self.changes.last().is_none_or(|c| c.1 != to) {
+            let from = history::anchor_of_beginning(end);
+            self.changes.push((from, to, true));
+        }
+        self.mark_saved();
+        true
     }
 
     // ----- the zedex core -----------------------------------------------
@@ -1034,9 +1339,22 @@ impl Document {
     /// document (this one was loaded again), or from thousands of edits
     /// ago. See [`Document::is_state`] to tell the two apart.
     pub fn change_since(&self, then: &TextState) -> Option<Change> {
-        if self.is_state(then) {
+        if self.is_state(then) || then.lineage != self.lineage {
             return None;
         }
+        // All that follows the text asks for the same in a frame, and after
+        // Replace All it takes milliseconds to put together.
+        let mut known = history::lock(&self.since);
+        known.retain(|(_, now, _)| *now == self.revision);
+        if let Some((.., change)) = known.iter().find(|(old, ..)| *old == then.revision) {
+            return *change;
+        }
+        let change = self.find_change_since(then);
+        known.push((then.revision, self.revision, change));
+        change
+    }
+
+    fn find_change_since(&self, then: &TextState) -> Option<Change> {
         let (first, second) = self.since(then)?;
         match (
             first.and_then(|(b, v)| stretch(b, v)),
@@ -1266,16 +1584,32 @@ impl Document {
     }
 
     /// The text as it is now, for another thread to put together: this
-    /// costs nothing, however long the document is.
+    /// costs nothing, however long the document is, and wakes none.
     pub fn frozen_text(&self) -> FrozenText {
         FrozenText {
-            rope: self.rope().clone(),
+            text: match self.buffer.asleep_text() {
+                Some(packed) => Frozen::Packed(packed),
+                None => Frozen::Rope(self.rope().clone()),
+            },
             cr_breaks: self.cr_breaks,
         }
     }
 
     pub fn text(&self) -> String {
-        self.to_external(self.buffer.text())
+        self.to_external(whole(self.rope()))
+    }
+
+    /// Adds about `count` bytes of [`Document::text`] from byte `from` on to
+    /// `out`: whole chars, and at least one unless the text ends there.
+    pub fn read_bytes(&self, from: usize, count: usize, out: &mut String) {
+        let rope = self.rope();
+        let to = rope.clip_offset((from + count).min(rope.len()), text::Bias::Right);
+        for part in rope.chunks_in_range(from..to) {
+            match self.cr_breaks {
+                true => out.push_str(&part.replace('\n', "\r")),
+                false => out.push_str(part),
+            }
+        }
     }
 
     /// The character at char index `pos` ('\0' past the end).
@@ -1544,6 +1878,108 @@ impl Document {
         self.clamp_sel();
         self.merge_selections();
         self.end_undo_group();
+    }
+
+    /// Makes one edit at every selection, all at once and as one undo step:
+    /// `edit` tells for each what is replaced (chars of the text as it is
+    /// now) and with what. Each caret goes after its new text. With many
+    /// carets this is far quicker than [`Document::for_each_selection`],
+    /// which makes one edit after the other; edits that touch are left to it.
+    pub fn edit_selections(
+        &mut self,
+        edit: impl Fn(&Document, Selection) -> (std::ops::Range<usize>, String),
+    ) {
+        if self.is_outside() {
+            return;
+        }
+        let one = |d: &mut Document| {
+            let (range, text) = edit(d, d.sel);
+            d.replace_range(range.start, range.end, &text);
+        };
+        if self.extra.is_empty() {
+            return one(self);
+        }
+        let main = self.extra.len();
+        let mut all: Vec<(usize, Selection)> = self.selections().into_iter().enumerate().collect();
+        all.sort_by_key(|(_, s)| (s.start(), s.end()));
+        let len = self.len_chars();
+        let mut edits = Vec::with_capacity(all.len());
+        let mut placed = Vec::with_capacity(all.len());
+        let mut last_end = None;
+        let (mut grown, mut shrunk) = (0, 0);
+        for (rank, s) in all {
+            let (range, text) = edit(self, s);
+            let (start, end) = (range.start.min(len), range.end.min(len));
+            if start > end || last_end.is_some_and(|e| start <= e) {
+                return self.for_each_selection(one);
+            }
+            last_end = Some(end);
+            let text = match self.to_internal(&text) {
+                std::borrow::Cow::Borrowed(_) => text,
+                std::borrow::Cow::Owned(text) => text,
+            };
+            let count = text.chars().count();
+            let caret = start + grown - shrunk + count;
+            placed.push((
+                rank,
+                Selection {
+                    anchor: caret,
+                    caret,
+                },
+            ));
+            grown += count;
+            shrunk += end - start;
+            if start < end || !text.is_empty() {
+                let bytes = self.char_to_offset(start)..self.char_to_offset(end);
+                edits.push((bytes, std::borrow::Cow::Owned(text)));
+            }
+        }
+
+        self.settle_before_edit(false);
+        self.begin_undo_group();
+        self.edit_at_once(&edits);
+        placed.sort_unstable_by_key(|(rank, _)| *rank);
+        self.sel = placed[main].1;
+        self.extra = placed[..main].iter().map(|(_, s)| *s).collect();
+        self.merge_selections();
+        self.end_undo_group();
+    }
+
+    /// The edits of [`Document::replace_many`], in an open undo group.
+    fn edit_at_once(&mut self, edits: &[(std::ops::Range<usize>, std::borrow::Cow<'_, str>)]) {
+        let (Some((first, _)), Some((last, _))) = (edits.first(), edits.last()) else {
+            return;
+        };
+        let point = |rope: &Rope, at: usize| {
+            let p = rope.offset_to_point(at);
+            (p.row as usize, p.column as usize)
+        };
+        let (start, old_end) = (first.start, last.end);
+        let start_point = point(self.rope(), start);
+        let old_end_point = point(self.rope(), old_end);
+        let old_len = self.len_bytes();
+
+        self.settled.forget_redo();
+        for (r, text) in edits {
+            self.settled.weigh(r.len(), text.len());
+        }
+        self.buffer
+            .edit(edits.iter().map(|(r, text)| (r.clone(), &**text)));
+        self.revision += 1;
+        // who follows the text asks for this next, and to find it out goes
+        // through all the edits again
+        let new_end = self.len_bytes() - (old_len - old_end);
+        let change = Change {
+            start,
+            old_end,
+            new_end,
+            start_point,
+            old_end_point,
+            new_end_point: point(self.rope(), new_end),
+        };
+        let known = self.since.get_mut().unwrap_or_else(|e| e.into_inner());
+        *known = vec![(self.revision - 1, self.revision, Some(change))];
+        self.note_changes(edits);
     }
 
     /// The text of every selection in document order, each followed by a
@@ -1843,18 +2279,14 @@ impl Document {
     /// Notes that the text of bytes `start..end` was just put in (nothing,
     /// when text was only taken out). The unsaved changes it touches become
     /// one with it, so typing on adds nothing to the list; of the saved
-    /// ones the part it covers goes.
-    fn note_change(&mut self, start: usize, end: usize) {
+    /// ones the part it covers goes. True when it comes after all others.
+    fn note_change(&mut self, start: usize, end: usize) -> bool {
         let snapshot = self.buffer.snapshot();
         let at = |a: &Anchor| a.summary::<usize>(snapshot);
         // after all others, as each of many changes noted in order is
         if self.changes.last().is_none_or(|c| at(&c.1) < start) {
-            let (a, b) = (
-                self.buffer.anchor_before(start),
-                self.buffer.anchor_after(end),
-            );
-            self.changes.push((a, b, false));
-            return;
+            self.push_change(start, end);
+            return true;
         }
         let from = self.changes.partition_point(|c| at(&c.1) < start);
         let touched = self.changes[from..].partition_point(|c| at(&c.0) <= end);
@@ -1866,7 +2298,7 @@ impl Document {
             let (x0, y0) = (at(x), at(y));
             if !saved {
                 if touched == 1 && x0 <= start && end <= y0 {
-                    return;
+                    return false;
                 }
                 (a, b) = (a.min(x0), b.max(y0));
             } else {
@@ -1888,6 +2320,16 @@ impl Document {
         );
         let new = before.into_iter().chain([new]).chain(after);
         self.changes.splice(from..to, new);
+        false
+    }
+
+    /// Notes the change `start..end`, which comes after all others.
+    fn push_change(&mut self, start: usize, end: usize) {
+        let (a, b) = (
+            self.buffer.anchor_before(start),
+            self.buffer.anchor_after(end),
+        );
+        self.changes.push((a, b, false));
     }
 
     /// Notes `edits` that were just made together, given as the ranges they
@@ -1898,6 +2340,9 @@ impl Document {
         let mut later = std::mem::take(&mut self.changes).into_iter().peekable();
         let mut grown = 0;
         let mut shrunk = 0;
+        // where the last one in the list ends, when that is known: looking
+        // it up for each of thousands takes longer than all the rest
+        let mut last_end: Option<usize> = None;
         for (range, text) in edits {
             let start = range.start + grown - shrunk;
             let end = start + text.len();
@@ -1906,8 +2351,15 @@ impl Document {
             let snapshot = self.buffer.snapshot();
             while let Some(c) = later.next_if(|c| c.0.summary::<usize>(snapshot) <= end) {
                 self.changes.push(c);
+                last_end = None;
             }
-            self.note_change(start, end);
+            if last_end.is_some_and(|e| e < start) {
+                self.push_change(start, end);
+            } else if !self.note_change(start, end) {
+                last_end = None;
+                continue;
+            }
+            last_end = Some(end);
         }
         self.changes.extend(later);
     }
@@ -2204,23 +2656,39 @@ impl Document {
     /// as bookmarks do (the debugger's breakpoints use them).
     pub fn line_mark(&self, line: usize) -> LineMark {
         let line = line.min(self.len_lines().saturating_sub(1));
-        self.settled.add_mark(self.line_anchor(line))
+        self.mark_at(self.line_anchor(line), self.line_start(line), line)
     }
 
     /// A mark at char `pos` that moves with the text before it.
     pub fn text_mark(&self, pos: usize) -> LineMark {
-        let at = self.char_to_offset(pos.min(self.len_chars()));
-        self.settled.add_mark(self.buffer.anchor_before(at))
+        let pos = pos.min(self.len_chars());
+        let anchor = self.buffer.anchor_before(self.char_to_offset(pos));
+        self.mark_at(anchor, pos, self.line_of(pos))
+    }
+
+    fn mark_at(&self, anchor: Anchor, pos: usize, line: usize) -> LineMark {
+        LineMark {
+            at: self.settled.add_mark(anchor),
+            lineage: self.lineage,
+            pos,
+            line,
+        }
     }
 
     /// The char a [`text_mark`](Self::text_mark) is at now.
     pub fn pos_of_mark(&self, mark: &LineMark) -> usize {
-        self.anchor_pos(&history::lock(&mark.0))
+        if mark.lineage != self.lineage {
+            return mark.pos.min(self.len_chars());
+        }
+        self.anchor_pos(&history::lock(&mark.at))
     }
 
     /// The line a [`line_mark`](Self::line_mark) is on now.
     pub fn line_of_mark(&self, mark: &LineMark) -> usize {
-        self.anchor_line(&history::lock(&mark.0))
+        if mark.lineage != self.lineage {
+            return mark.line.min(self.len_lines().saturating_sub(1));
+        }
+        self.anchor_line(&history::lock(&mark.at))
     }
 
     /// Bookmarked lines in ascending order.
@@ -2387,28 +2855,49 @@ impl Document {
             '}' => ('{', false),
             _ => return None,
         };
+        // Braces are ASCII: bytes will do. A piece of the text with fewer
+        // closing ones than are open is only counted, which makes a text of
+        // megabytes cheap (this is asked for in every frame).
+        let (open, close) = (open as u8, close as u8);
+        let count = |bytes: &[u8], b: u8| bytes.iter().filter(|c| **c == b).count();
+        let rope = self.rope();
         let mut depth = 0usize;
-        let mut step = |c: char| {
-            if c == open {
-                depth += 1;
-            } else if c == close {
-                depth -= 1;
-                return depth == 0;
+        // the byte of `chunk` that closes the first brace
+        let mut find = |chunk: &[u8]| {
+            let closes = count(chunk, close);
+            if closes < depth {
+                depth = depth + count(chunk, open) - closes;
+                return None;
             }
-            false
+            let mut step = |c: u8| {
+                if c == open {
+                    depth += 1;
+                } else if c == close {
+                    depth -= 1;
+                    return depth == 0;
+                }
+                false
+            };
+            if forward {
+                chunk.iter().position(|&c| step(c))
+            } else {
+                chunk.iter().rposition(|&c| step(c))
+            }
         };
         if forward {
-            let at = self.char_to_offset(pos);
-            for (i, c) in self.rope().chars_at(at).enumerate() {
-                if step(c) {
-                    return Some(pos + i);
+            let mut at = self.char_to_offset(pos);
+            for chunk in rope.chunks_in_range(at..rope.len()) {
+                if let Some(i) = find(chunk.as_bytes()) {
+                    return Some(self.offset_to_char(at + i));
                 }
+                at += chunk.len();
             }
         } else {
-            let at = self.char_to_offset(pos + 1);
-            for (i, c) in self.rope().reversed_chars_at(at).enumerate() {
-                if step(c) {
-                    return Some(pos - i);
+            let mut at = self.char_to_offset(pos + 1);
+            for chunk in rope.reversed_chunks_in_range(0..at) {
+                at -= chunk.len();
+                if let Some(i) = find(chunk.as_bytes()) {
+                    return Some(self.offset_to_char(at + i));
                 }
             }
         }
@@ -2492,9 +2981,9 @@ impl Document {
         let text = self.to_internal(text);
         let before = self.sel;
         let goes_on = typing && start == end && self.mergeable.is_some_and(|m| m.1 == start);
-        self.settle_if_heavy(goes_on);
-        let clean_before = !self.is_dirty();
         let redo_empty = !self.can_redo();
+        self.settle_before_edit(goes_on);
+        let clean_before = !self.is_dirty();
         self.settled.forget_redo();
         let previous = self.undo_top();
         let range = self.char_to_offset(start)..self.char_to_offset(end);
@@ -2567,15 +3056,9 @@ impl Document {
         };
         let caret = self.offset_to_char(first.start) + text.chars().count();
 
+        self.settle_before_edit(false);
         self.begin_undo_group();
-        self.settled.forget_redo();
-        for (r, text) in &edits {
-            self.settled.weigh(r.len(), text.len());
-        }
-        self.buffer
-            .edit(edits.iter().map(|(r, text)| (r.clone(), &**text)));
-        self.revision += 1;
-        self.note_changes(&edits);
+        self.edit_at_once(&edits);
         self.set_caret(caret, false);
         self.end_undo_group();
     }
@@ -2618,6 +3101,22 @@ impl Document {
             self.replace_range(self.prev_pos(p), p, "");
         } else {
             self.insert("");
+        }
+    }
+
+    /// What the Backspace key takes away at `sel`, in chars.
+    pub fn back_range(&self, sel: Selection) -> std::ops::Range<usize> {
+        match sel.is_empty() {
+            true => self.prev_pos(sel.caret)..sel.caret,
+            false => sel.start()..sel.end(),
+        }
+    }
+
+    /// What the Delete key takes away at `sel`, in chars.
+    pub fn forward_range(&self, sel: Selection) -> std::ops::Range<usize> {
+        match sel.is_empty() {
+            true => sel.caret..self.next_pos(sel.caret),
+            false => sel.start()..sel.end(),
         }
     }
 
@@ -2734,11 +3233,18 @@ impl Document {
     /// EditorConfig's `trim_trailing_whitespace` (spaces and tabs at the
     /// ends of lines) and `insert_final_newline = true` (a line break after
     /// the last line), applied before saving as one undo step that keeps
-    /// the selections where they were. Returns whether the text changed.
-    pub fn tidy_for_save(&mut self, trim: bool, final_newline: bool) -> bool {
+    /// the selections where they were. `typing`: lines that have a caret
+    /// stay as they are. Returns whether the text changed.
+    pub fn tidy_for_save(&mut self, trim: bool, final_newline: bool, typing: bool) -> bool {
+        let busy: HashSet<usize> = match typing {
+            true => (self.selections().iter())
+                .map(|s| self.line_of(s.caret))
+                .collect(),
+            false => HashSet::new(),
+        };
         let mut cuts: Vec<(usize, usize)> = Vec::new();
         if trim {
-            for line in 0..self.len_lines() {
+            for line in (0..self.len_lines()).filter(|l| !busy.contains(l)) {
                 let text = self.line_text(line);
                 let kept = text.trim_end_matches([' ', '\t']).chars().count();
                 let total = text.chars().count();
@@ -2748,7 +3254,8 @@ impl Document {
                 }
             }
         }
-        let add_break = final_newline && {
+        let last = self.len_lines().saturating_sub(1);
+        let add_break = final_newline && !busy.contains(&last) && {
             let len = self.len_chars();
             len > 0 && !matches!(self.slice(len - 1, len).as_str(), "\n" | "\r")
         };
@@ -2945,6 +3452,60 @@ mod tests {
     }
 
     #[test]
+    fn a_sleeping_document_grows_with_its_file() {
+        for (text, more) in [
+            ("one\ntwo\n", "three\nčtyři"),
+            ("one\rtwo\r", "three\r"),
+            ("", "a\r\n"),
+            ("no break", " here"),
+        ] {
+            let mut doc = Document::from_bytes(text.as_bytes());
+            assert!(!doc.append_asleep(more), "it is awake");
+            doc.insert("x");
+            doc.mark_clean();
+            let state = doc.text_state();
+            doc.toggle_bookmark(0);
+            doc.set_caret(1, false);
+            sleep(&mut doc);
+            let asleep = doc.text_state();
+            // more than a block of it
+            let more = more.repeat(200_000);
+            for part in [&more, "", "end of it", &more] {
+                assert!(doc.append_asleep(part));
+            }
+            let want = format!("x{text}{more}end of it{more}");
+            assert!(doc.is_asleep() && !doc.is_dirty());
+            assert!(!doc.is_state(&state) && !doc.is_state(&asleep));
+            let sizes = (doc.len_chars(), doc.len_bytes(), doc.len_lines());
+            assert!(doc.asleep_size().unwrap() * 2 < want.len());
+
+            // what is in the buffer: LFs for lone CRs
+            let inside = Document::from_bytes(want.as_bytes());
+            assert_eq!(sizes.0, inside.len_chars());
+            let lines = doc.len_lines();
+            assert!(doc.change_since(&state).is_none(), "nobody can tell");
+            assert!(doc.text() == want);
+            assert!(!doc.is_asleep());
+            assert_eq!(sizes, (doc.len_chars(), doc.len_bytes(), doc.len_lines()));
+            assert_eq!((doc.sel.caret, doc.has_bookmark(0)), (1, true));
+            // Change History has it as saved, to the end
+            let changed = doc.changed_lines();
+            assert_eq!(changed.keys().next_back(), Some(&(lines - 1)));
+            assert!(changed.values().all(|saved| *saved));
+
+            // the step before is still there, and it sleeps again
+            sleep(&mut doc);
+            assert!(doc.undo() && doc.is_dirty());
+            assert!(doc.text() == want[1..]);
+            assert!(doc.redo() && !doc.is_dirty());
+            assert!(doc.text() == want);
+            sleep(&mut doc);
+            doc.mark_dirty();
+            assert!(!doc.append_asleep("no"), "it has unsaved changes");
+        }
+    }
+
+    #[test]
     fn documents_with_unsaved_changes_stay_awake() {
         let mut doc = Document::from_bytes(b"text");
         let bed = doc.packer().unwrap().pack();
@@ -2962,6 +3523,47 @@ mod tests {
         let mut doc = Document::from_bytes(b"text");
         assert!(doc.sleep(bed).is_none());
         assert!(Document::outside(Path::new("huge")).packer().is_none());
+    }
+
+    /// With unsaved changes only when that is asked for, and then nothing of
+    /// them is lost.
+    #[test]
+    fn unsaved_changes_sleep_too_when_memory_runs_out() {
+        let text = "one line of many\r\n".repeat(100_000);
+        let mut doc = Document::from_bytes(text.as_bytes());
+        doc.type_text("new ");
+        doc.type_text("text ");
+        doc.toggle_bookmark(5);
+        let want = doc.text();
+        for _ in 0..3 {
+            assert!(doc.packer().is_none());
+            let bed = doc.packer_unsaved().unwrap().pack();
+            assert!(doc.sleep(bed).is_some());
+            assert!(doc.is_asleep() && doc.is_dirty() && doc.has_bookmark(5));
+            // what the session writes does not wake it
+            let frozen = doc.frozen_text();
+            assert!(doc.is_asleep());
+            assert!(frozen.into_text() == want);
+            assert!(!doc.append_asleep("more"));
+            assert!(doc.text() == want);
+            assert!(!doc.is_asleep() && doc.is_dirty());
+        }
+        while doc.undo() {}
+        assert!(doc.text() == text && !doc.is_dirty());
+        while doc.redo() {}
+        assert!(doc.text() == want && doc.is_dirty());
+
+        // edited while it was packed: the newer text stays
+        let bed = doc.packer_unsaved().unwrap().pack();
+        doc.type_text("x");
+        assert!(doc.sleep(bed).is_none());
+        assert!(!doc.is_asleep());
+        // restored with unsaved changes
+        let mut doc = Document::from_bytes(text.as_bytes());
+        doc.mark_dirty();
+        let bed = doc.packer_unsaved().unwrap().pack();
+        assert!(doc.sleep(bed).is_some());
+        assert!(doc.is_dirty() && doc.text() == text);
     }
 
     #[test]
@@ -3033,6 +3635,23 @@ mod tests {
         // another document took its place
         let mut other = d.clone();
         assert!(!other.finish_save(&mark) && other.is_dirty());
+    }
+
+    #[test]
+    fn the_text_of_the_file_is_known() {
+        let mut doc = Document::from_bytes(b"one\r\ntwo\r\n");
+        assert_eq!(doc.saved_text().as_deref(), Some("one\r\ntwo\r\n"));
+        doc.replace_range(0, 3, "1");
+        doc.mark_dirty();
+        assert_eq!(doc.saved_text().as_deref(), Some("one\r\ntwo\r\n"));
+        let (_, mark) = doc.begin_save().unwrap();
+        doc.replace_range(0, 1, "uno");
+        doc.finish_save(&mark);
+        assert_eq!(doc.saved_text().as_deref(), Some("1\r\ntwo\r\n"));
+        doc.mark_clean();
+        assert_eq!(doc.saved_text(), Some(doc.text()));
+        doc.replace_range(0, 3, "");
+        assert_eq!(doc.clone().saved_text(), None);
     }
 
     #[test]
@@ -3299,7 +3918,10 @@ mod tests {
                     .iter()
                     .map(|(a, b, t)| (many.char_to_offset(*a)..many.char_to_offset(*b), t.clone()))
                     .collect();
+                let then = many.text_state();
                 many.replace_many(&bytes);
+                // what it notes about the change is what there is to find
+                assert_eq!(many.change_since(&then), many.find_change_since(&then));
                 each.begin_undo_group();
                 for (a, b, t) in edits.iter().rev() {
                     each.replace_range(*a, *b, t);
@@ -3395,6 +4017,115 @@ mod tests {
         d.for_each_selection(|d| d.delete_back());
         assert_eq!(d.text(), "\ncd\nef");
         assert!(!d.has_multiple());
+    }
+
+    #[test]
+    fn braces_find_their_partner() {
+        let text = "é(a[b]{é(c)})é)[(".repeat(40);
+        let doc = Document::from_bytes(text.as_bytes());
+        let chars: Vec<char> = text.chars().collect();
+        for pos in 0..=chars.len() {
+            let pair = chars.get(pos).and_then(|c| {
+                let at = "()[]{}".find(*c)?;
+                Some((*c, "()[]{}".as_bytes()[at ^ 1] as char, at % 2 == 0))
+            });
+            let expected = pair.and_then(|(open, close, forward)| {
+                let mut depth = 0;
+                let mut at = pos;
+                loop {
+                    match *chars.get(at)? {
+                        c if c == open => depth += 1,
+                        c if c == close => depth -= 1,
+                        _ => {}
+                    }
+                    if depth == 0 {
+                        return Some(at);
+                    }
+                    at = if forward { at + 1 } else { at.checked_sub(1)? };
+                }
+            });
+            assert_eq!(doc.matching_brace(pos), expected, "at {pos}");
+        }
+    }
+
+    /// Edits made at all carets at once are the ones made one by one.
+    #[test]
+    fn editing_selections_is_editing_each() {
+        let mut seed = 7usize;
+        let mut random = |n: usize| {
+            seed = seed.wrapping_mul(1103515245).wrapping_add(12345) & 0x7fff_ffff;
+            (seed >> 8) % n
+        };
+        let breaks: [&[u8]; 3] = [b"a\xc3\xa9 b\r\n", b"a\xc3\xa9 b\n", b"a\xc3\xa9 b\r"];
+        for round in 0..300 {
+            let file = breaks[round % 3].repeat(12);
+            let mut once = Document::from_bytes(&file);
+            let mut each = Document::from_bytes(&file);
+            let mut undone = false;
+            for _ in 0..6 {
+                let len = once.len_chars();
+                let mut sels: Vec<Selection> = (0..1 + random(8))
+                    .map(|_| {
+                        let anchor = random(len + 1);
+                        let caret = match random(2) {
+                            0 => anchor,
+                            _ => random(len + 1).clamp(anchor.saturating_sub(4), anchor + 4),
+                        };
+                        Selection { anchor, caret }
+                    })
+                    .collect();
+                let main = sels.remove(0);
+                let before = once.text();
+                once.set_selections(main, sels.clone());
+                each.set_selections(main, sels);
+                let text = ["x", "\u{e9}\u{e9}", "\r\n", "z\nz"][random(4)];
+                match random(3) {
+                    0 => {
+                        once.edit_selections(|_, s| (s.start()..s.end(), text.into()));
+                        each.for_each_selection(|d| d.insert(text));
+                    }
+                    1 => {
+                        once.edit_selections(|d, s| (d.back_range(s), String::new()));
+                        each.for_each_selection(|d| d.delete_back());
+                    }
+                    _ => {
+                        once.edit_selections(|d, s| (d.forward_range(s), String::new()));
+                        each.for_each_selection(|d| d.delete_forward());
+                    }
+                }
+                assert_eq!(once.text(), each.text());
+                assert_eq!((once.sel, &once.extra), (each.sel, &each.extra));
+                // once undone, a change ends where its edits happened to
+                if !undone {
+                    assert_eq!(once.changed_lines(), each.changed_lines());
+                }
+                assert_eq!(once.can_undo(), each.can_undo());
+                if once.text() != before && random(3) == 0 {
+                    assert!(once.undo() && each.undo());
+                    undone = true;
+                    assert_eq!(once.text(), before);
+                    assert_eq!((once.sel, &once.extra), (each.sel, &each.extra));
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn known_text_is_not_taken_for_bytes() {
+        for text in [
+            "\u{177}\u{ff}\x00w\x001\x000\x005\x003\x00 ",
+            "\u{feff}a\r\nb",
+            "a\rb",
+        ] {
+            let doc = Document::from_text(text);
+            assert_eq!((doc.text().as_str(), doc.encoding), (text, Encoding::Utf8));
+        }
+        assert_ne!(
+            Document::from_bytes(b"\x00w\x001\x000\x005\x003")
+                .text()
+                .len(),
+            10
+        );
     }
 
     #[test]
@@ -3577,6 +4308,13 @@ mod tests {
         d.replace_range(start, start, "\n");
         assert_eq!(d.line_of_mark(&m), 3);
         assert_eq!(d.line_of_mark(&d.line_mark(99)), 4);
+        // the file was read again: another text, which may be shorter
+        let (last, end) = (d.line_mark(99), d.text_mark(99));
+        let mut again = Document::from_bytes(b"a\nb");
+        again.goes_on_from(&d);
+        assert!(again.revision() > d.revision());
+        assert_eq!(again.line_of_mark(&last), 1);
+        assert_eq!(again.pos_of_mark(&end), 3);
     }
 
     #[test]
@@ -3717,18 +4455,28 @@ mod tests {
     fn tidy_for_save_trims_and_ends_with_a_break() {
         let mut d = Document::from_bytes(b"a  \r\nbc\t \r\nd ");
         d.select(7, 7); // after "bc\t", inside the trailing whitespace
-        assert!(d.tidy_for_save(true, true));
+        assert!(d.tidy_for_save(true, true, false));
         assert_eq!(d.text(), "a\r\nbc\r\nd\r\n");
         assert_eq!(d.sel.caret, 5);
         assert!(d.undo());
         assert_eq!(d.text(), "a  \r\nbc\t \r\nd ");
         let mut d = Document::from_bytes(b"ok\n");
-        assert!(!d.tidy_for_save(true, true));
+        assert!(!d.tidy_for_save(true, true, false));
         let mut d = Document::new();
-        assert!(!d.tidy_for_save(true, true));
+        assert!(!d.tidy_for_save(true, true, false));
         let mut d = Document::from_bytes(b"x\ry ");
-        assert!(d.tidy_for_save(false, true));
+        assert!(d.tidy_for_save(false, true, false));
         assert_eq!(d.text(), "x\ry \r");
+        // while typing, the lines with a caret stay
+        let mut d = Document::from_bytes(b"a \nb \nc ");
+        d.select(3, 5);
+        assert!(d.tidy_for_save(true, true, true));
+        assert_eq!(d.text(), "a\nb \nc\n");
+        let mut d = Document::from_bytes(b"a \nb ");
+        d.select(5, 5);
+        assert!(d.tidy_for_save(true, true, true));
+        assert_eq!((d.text().as_str(), d.sel.caret), ("a\nb ", 4));
+        assert!(!d.tidy_for_save(true, true, true));
     }
 
     #[test]
@@ -3759,5 +4507,54 @@ mod tests {
         d.undo();
         assert!(d.change_since(&now).is_some());
         assert_eq!(d.clone().change_since(&now), None);
+    }
+
+    #[test]
+    fn saving_loses_no_characters_unasked() {
+        let mut d = Document::with_text("a → b → 日\n", false);
+        d.encoding = Encoding::CodePage(1252);
+        let lost = d.lost_characters().unwrap();
+        assert_eq!((lost.count, &lost.chars[..]), (3, &['→', '日'][..]));
+        assert!(Lost::is_reason(&d.file_bytes().unwrap_err()));
+        assert!(d.begin_save().is_err_and(|e| Lost::is_reason(&e)));
+        assert_eq!(d.whole_bytes().unwrap(), "a → b → 日\n".as_bytes());
+        // only what was accepted, and only in that encoding
+        d.accept_loss(&['→']);
+        assert_eq!(d.lost_characters().unwrap().chars, ['日']);
+        d.accept_loss(&['日']);
+        assert_eq!(d.file_bytes().unwrap(), b"a ? b ? ?\n");
+        d.encoding = Encoding::CodePage(1251);
+        assert_eq!(d.lost_characters().unwrap().count, 3);
+        d.encoding = Encoding::Utf8;
+        assert_eq!(d.lost_characters(), None);
+    }
+
+    #[test]
+    fn braces_match_across_the_pieces_of_a_long_text() {
+        let text = format!(
+            "é{{{}[{}]{}}}é}}",
+            "[1, {\"ü\": (2)}], ".repeat(900),
+            "x ".repeat(5_000),
+            "{}()".repeat(700)
+        );
+        let doc = Document::from_bytes(text.as_bytes());
+        let chars: Vec<char> = text.chars().collect();
+        // read one after the other, with a stack for each kind
+        let mut open: [Vec<usize>; 3] = Default::default();
+        let mut found = 0;
+        for (i, c) in chars.iter().enumerate() {
+            if let Some(k) = "([{".find(*c) {
+                open[k].push(i);
+            } else if let Some(k) = ")]}".find(*c) {
+                let from = open[k].pop();
+                assert_eq!(doc.matching_brace(i), from, "back from {i}");
+                if let Some(from) = from {
+                    assert_eq!(doc.matching_brace(from), Some(i), "from {from}");
+                    found += 1;
+                }
+            }
+        }
+        assert_eq!(found, 900 * 3 + 2 + 700 * 2);
+        assert_eq!(doc.matching_brace(0), None);
     }
 }

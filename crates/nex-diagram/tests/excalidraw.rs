@@ -410,3 +410,15 @@ fn parts_of_elbow_arrows_move() {
     assert_eq!((v[0], v[1]), (p(-50.0, 550.0), p(-50.0, 470.0)), "{v:?}");
     assert_eq!(right_angles(&mut s, &l), 1);
 }
+
+/// Found by the damaged files (crates/nex-damaged): it took all the memory.
+#[test]
+fn a_gigantic_ellipse_is_drawn() {
+    let o = nex_diagram::rough::Options {
+        fill: Some(nex_diagram::rough::FillStyle::Zigzag),
+        ..Default::default()
+    };
+    for size in [1e19, 1e300] {
+        nex_diagram::rough::ellipse(Default::default(), 160.0, size, &o);
+    }
+}

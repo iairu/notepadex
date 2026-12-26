@@ -9,46 +9,78 @@
 //! - `menus` clicks every entry of every menu, and compares what the editing
 //!   commands did with `cases`.
 //! - `autoscroll` scrolls with a middle click.
+//! - `backup` backs everything up, and restores it on another computer.
 //! - `build_errors` runs tasks, whose errors are underlined.
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
+//! - `closing` closes the window with something to store, to save or to ask.
 //! - `csv_table` edits a CSV file as a spreadsheet.
 //! - `database` changes the rows of a table in the Database panel.
+//! - `dead_drive` uses the menus while the drive of the files does not answer.
 //! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
 //! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
+//! - `drag_open` drags files and folders of the Explorer onto the editor.
+//! - `extensions` updates a Zed extension from a stand-in for the registry,
+//!   and goes back.
 //! - `fields` edits input fields with the keyboard, the document behind them
 //!   left alone.
 //! - `folders` syncs a folder with another device, through a Dropbox in memory.
+//! - `fonts` picks the font of the editor from the list, and types to find it.
 //! - `graph` looks at linked notes in the Graph View.
 //! - `help` reads the Help Book in its window, its panel and its tab.
+//! - `install_offer` answers whether to install a language server.
+//! - `leaks` does things again and again, and looks at what is left behind.
 //! - `live_markdown` types, formats and clicks in a note shown rendered.
+//! - `long_lines` compares a very long line with a shorter one.
 //! - `macros` records searches in the Find dialog and plays them.
 //! - `many` opens many files: git marks, followed and changed files of tabs
 //!   out of sight.
+//! - `away` locks NotepadEX, and looks for what still shows of the files.
+//! - `master_password` sets, enters, changes, removes and forgets the master
+//!   password.
 //! - `motion` turns the animations off, and looks for any left.
 //! - `notes_media` writes by hand and records audio in a note.
 //! - `next_edit` takes the edits predicted by a stand-in for Ollama.
 //! - `note_links` renames notes, and their links follow.
+//! - `offline` looks that no built-in AI model is downloaded unasked, and
+//!   completes and searches with the real ones.
+//! - `panes` scrolls two views together, and to a line and the caret at once.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
+//! - `prefs_styles` sets things up on the first start, and changes settings in
+//!   Preferences as Zed and VS Code show them.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
+//! - `quick_note` adds notes to the daily note, the Scratchpad and the tasks.
+//! - `reminders` waits until tasks are due, and answers the notifications.
 //! - `replace_files` replaces in files, and undoes it.
+//! - `kanban` makes a Kanban board, and shows it as text and back.
+//! - `robot` uses the program at random, kills it, and looks for lost text.
+//! - `restricted` runs a task that reads other files, in Restricted Mode.
 //! - `saving` types, closes and fails while a file is being written.
 //! - `screen_reader` reads a long note as a screen reader does.
+//! - `search` finds and replaces in files of other encodings.
 //! - `session` types in a large document while the session is stored.
 //! - `settings_json` changes settings in `settings.json` and in the program,
 //!   and gives a command a key in one place.
 //! - `sleep` leaves tabs unused until they sleep, and comes back to them.
 //! - `slow_files` opens files of a drive that does not answer for a while.
 //! - `status_bar` shows a message of several lines in the status bar.
+//! - `sticky` has sticky scroll off, and turns it on for new documents.
+//! - `submenus` opens sub-menus at the right edge of the window.
+//! - `styles` changes a Zed theme in the Style Configurator and saves it.
 //! - `syntax_errors` types mistakes and puts them right, and turns the
 //!   underlines off.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
+//! - `terminals` ends NotepadEX and starts it again while a shell runs.
 //! - `toolbar` puts commands on the toolbar and takes them off.
+//! - `phone` opens every dialog on a screen as narrow as a phone's: all of it
+//!   is on the screen.
+//! - `plugin_ink` draws what Notepad++ plugins paint on the text, and asks
+//!   where the text is, as they do.
 //! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
 //! - `umlet` makes a UMLet diagram: adds, moves, joins, types, exports.
 //! - `update` downloads a new version in the updater's window.
@@ -63,55 +95,104 @@
 //! file boxes are kept in ([`outside`], crate `nex-dialogs`).
 
 mod agent;
+mod autosave;
 mod autoscroll;
+mod away;
+mod backdrop;
+mod backup;
 mod build_errors;
 mod cases;
 mod cells;
 mod clones;
+mod closing;
 mod collab;
 mod compare;
 mod completion;
+#[cfg(target_os = "linux")]
+mod connections;
 mod copilot;
 mod csv_table;
 mod database;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod dead_drive;
 mod debugger;
 mod diagram;
 mod dialogs;
 mod docs;
+mod drag_open;
 mod driver;
+mod encryption;
+mod extensions;
 mod fields;
 mod find_files;
 mod folders;
+mod fonts;
 mod graph;
 mod help;
+#[cfg(unix)]
+mod helpers;
+mod huge_edits;
+mod icon_themes;
+mod install_offer;
+mod kanban;
 mod large;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod leaks;
 mod live_markdown;
+mod live_page;
+mod long_lines;
 mod macros;
 mod many;
+mod master_password;
 mod menus;
 mod motion;
 mod next_edit;
 mod note_links;
 mod notes_media;
+mod offline;
+mod panes;
 mod pdf;
+mod phone;
+mod plugin_access;
+mod plugin_ink;
 mod plugin_popups;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod power_cuts;
+mod prefs_styles;
+mod printing;
+mod profiler;
 mod project;
 mod python_env;
+mod quick_note;
 mod raster;
+mod reminders;
 mod replace_files;
+mod resting;
+#[cfg(unix)]
+mod restricted;
+mod robot;
 mod saving;
 mod screen_reader;
+mod search;
 mod session;
 mod settings_json;
 mod sleep;
 mod slow_files;
+mod snippets;
 mod status_bar;
+mod sticky;
+mod styles;
+mod submenus;
 mod syntax_errors;
 mod tabs;
+#[cfg(unix)]
+mod terminals;
 mod toolbar;
 mod toolchains;
 mod umlet;
+mod undo_history;
 mod update;
+mod zen;
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -127,6 +208,16 @@ static OUTSIDE: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new()
 /// Called by `App::run_command` for every command that runs.
 pub fn ran(id: i32) {
     RAN.with(|r| r.borrow_mut().push(id));
+}
+
+/// Called before `bytes` are written into the file `path`, from any thread.
+pub fn writes(path: &std::path::Path, bytes: &[u8]) {
+    robot::writes(path, bytes);
+}
+
+/// Called before the session is stored as `app` is now.
+pub fn stores(app: &crate::app::App) {
+    robot::stores(app);
 }
 
 /// Whether this process runs an interface test.
@@ -178,37 +269,7 @@ pub fn isolated(name: &str, body: impl FnOnce()) {
     std::fs::create_dir_all(&home).unwrap();
     let log = home.join("output.txt");
     let out = std::fs::File::create(&log).unwrap();
-    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
-        .args([
-            &format!("uitest::{name}"),
-            "--exact",
-            "--nocapture",
-            "--include-ignored",
-        ])
-        .arg("--test-threads=1")
-        .env(CHILD, name)
-        .env("HOME", &home)
-        .env("USERPROFILE", &home)
-        .env("APPDATA", home.join("AppData"))
-        .env("LOCALAPPDATA", home.join("LocalAppData"))
-        .env("XDG_CONFIG_HOME", home.join("config"))
-        .env("XDG_DATA_HOME", home.join("data"))
-        .env("XDG_CACHE_HOME", home.join("cache"))
-        .env("XDG_RUNTIME_DIR", &home)
-        .env("NOTEPADEX_CONFIG_DIR", home.join("notepadex"))
-        .env("NOTEPADEX_NO_PLUGINS", "1")
-        .env("GIT_CONFIG_NOSYSTEM", "1")
-        // the network is away: what comes from it differs from run to run
-        .env("HTTPS_PROXY", "http://127.0.0.1:9")
-        .env("HTTP_PROXY", "http://127.0.0.1:9")
-        .env("ALL_PROXY", "http://127.0.0.1:9")
-        .env("https_proxy", "http://127.0.0.1:9")
-        .env("http_proxy", "http://127.0.0.1:9")
-        .env("all_proxy", "http://127.0.0.1:9")
-        .env_remove("NO_PROXY")
-        .env_remove("no_proxy")
-        .current_dir(&home)
-        .stdin(std::process::Stdio::null())
+    let mut child = child(name, &home)
         .stdout(out.try_clone().unwrap())
         .stderr(out)
         .spawn()
@@ -237,6 +298,44 @@ pub fn isolated(name: &str, body: impl FnOnce()) {
         Some(s) => panic!("{name}: {s}, see its output above"),
         None => panic!("{name} did not end within {} s", limit.as_secs()),
     }
+}
+
+/// The process of a test: this test program again, with only the test
+/// `name`, kept in the folder `home`.
+fn child(name: &str, home: &std::path::Path) -> std::process::Command {
+    let mut child = std::process::Command::new(std::env::current_exe().unwrap());
+    child
+        .args([
+            &format!("uitest::{name}"),
+            "--exact",
+            "--nocapture",
+            "--include-ignored",
+        ])
+        .arg("--test-threads=1")
+        .env(CHILD, name)
+        .env("HOME", home)
+        .env("USERPROFILE", home)
+        .env("APPDATA", home.join("AppData"))
+        .env("LOCALAPPDATA", home.join("LocalAppData"))
+        .env("XDG_CONFIG_HOME", home.join("config"))
+        .env("XDG_DATA_HOME", home.join("data"))
+        .env("XDG_CACHE_HOME", home.join("cache"))
+        .env("XDG_RUNTIME_DIR", home)
+        .env("NOTEPADEX_CONFIG_DIR", home.join("notepadex"))
+        .env("NOTEPADEX_NO_PLUGINS", "1")
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        // the network is away: what comes from it differs from run to run
+        .env("HTTPS_PROXY", "http://127.0.0.1:9")
+        .env("HTTP_PROXY", "http://127.0.0.1:9")
+        .env("ALL_PROXY", "http://127.0.0.1:9")
+        .env("https_proxy", "http://127.0.0.1:9")
+        .env("http_proxy", "http://127.0.0.1:9")
+        .env("all_proxy", "http://127.0.0.1:9")
+        .env_remove("NO_PROXY")
+        .env_remove("no_proxy")
+        .current_dir(home)
+        .stdin(std::process::Stdio::null());
+    child
 }
 
 /// A folder for the files of a test, in its own home.

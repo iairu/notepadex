@@ -4,25 +4,62 @@
 //!
 //! `find_ops` starts it and shows the results.
 
-use crate::find::{find_all, to_chars, Query};
-use crate::find_ops::{hits_of, FileHits, Filters, Hit};
+use crate::find::{after_match, find_all, Found, Query};
+use crate::find_ops::Filters;
+use crate::hits::{hits_at, FileHits, Hits};
 use fancy_regex::Regex;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::LazyLock;
 
 /// A query made ready once for many texts.
 #[derive(Clone)]
 pub struct Matcher {
     re: Regex,
-    /// "Match whole word only": the pattern without its word boundaries.
-    /// It is many times faster, and a text it does not match has no hit.
-    quick: Option<Regex>,
+    /// "Match whole word only": the pattern without its word boundaries,
+    /// which are looked at here. It is many times faster.
+    word: Option<Regex>,
+}
+
+/// Every match of `word` in `text[lo..hi]` that is a whole word: those of
+/// the pattern `(?<![\w])word(?![\w])`, for a `word` that is plain text.
+fn whole_words(word: &Regex, text: &str, lo: usize, hi: usize) -> Vec<Found> {
+    let mut out = Vec::new();
+    let mut at = lo;
+    while let Ok(Some(m)) = word.find_from_pos(text, at) {
+        let found = (m.start(), m.end());
+        if found.1 > hi {
+            break;
+        }
+        let whole = !text[..found.0].chars().next_back().is_some_and(in_word)
+            && !text[found.1..].chars().next().is_some_and(in_word);
+        let next = if whole {
+            out.push(found);
+            after_match(text, found)
+        } else {
+            // the next match may begin inside this one
+            after_match(text, (found.0, found.0))
+        };
+        let Some(next) = next else { break };
+        at = next;
+    }
+    out
+}
+
+/// `\w` of regular expressions.
+fn in_word(c: char) -> bool {
+    static WORD: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\w").expect("a valid pattern"));
+    if c.is_ascii() {
+        c.is_ascii_alphanumeric() || c == '_'
+    } else {
+        WORD.is_match(c.encode_utf8(&mut [0; 4])).unwrap_or(false)
+    }
 }
 
 impl Matcher {
     pub fn new(q: &Query) -> Result<Matcher, String> {
-        let quick = q
+        let word = q
             .whole_word
             .then(|| {
                 Query {
@@ -34,30 +71,21 @@ impl Matcher {
             .transpose()?;
         Ok(Matcher {
             re: q.regex()?,
-            quick,
+            word,
         })
     }
 
-    /// The hits in a text read from a file.
-    pub fn hits(&self, text: &str) -> Vec<Hit> {
-        if let Some(quick) = &self.quick {
-            if matches!(quick.is_match(text), Ok(false)) {
-                return Vec::new();
-            }
+    /// Every match in `text[lo..hi]` (byte offsets).
+    pub fn find(&self, text: &str, lo: usize, hi: usize) -> Vec<Found> {
+        match &self.word {
+            Some(word) => whole_words(word, text, lo, hi),
+            None => find_all(&self.re, text, lo, hi),
         }
-        let found = find_all(&self.re, text, 0, text.len());
-        if found.is_empty() {
-            return Vec::new();
-        }
-        // matches come sorted and do not overlap
-        let offsets: Vec<usize> = found.iter().flat_map(|(a, b)| [*a, *b]).collect();
-        let ranges: Vec<(usize, usize)> = to_chars(text, &offsets)
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|&[a, b]| (a, b))
-            .collect();
-        hits_of(&nex_core::Document::from_bytes(text.as_bytes()), &ranges)
+    }
+
+    /// The hits in a text; with `one_per_line`, see [`hits_at`].
+    pub fn hits(&self, text: &str, one_per_line: bool) -> Hits {
+        hits_at(text, &self.find(text, 0, text.len()), one_per_line)
     }
 }
 
@@ -163,13 +191,14 @@ pub fn walk(
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use threads::{start, Event, Request, Source};
+pub use threads::{read_text, start, Event, Request, Source, LARGE};
 
 #[cfg(not(target_arch = "wasm32"))]
 mod threads {
     use super::*;
+    use crate::search_index::SearchIndex;
     use std::collections::HashMap;
-    use std::io::Read;
+    use std::io::{self, Read};
     use std::sync::mpsc::{channel, Receiver, Sender};
     use std::sync::{Arc, Mutex, PoisonError};
 
@@ -193,6 +222,10 @@ mod threads {
         /// The files open in the editor: their tab, and their text there
         /// when that is what to search.
         pub open: HashMap<PathBuf, (u64, Option<String>)>,
+        /// The matches on one line are one hit.
+        pub one_per_line: bool,
+        /// Tells the files that need not be read.
+        pub index: Option<SearchIndex>,
     }
 
     #[derive(Debug)]
@@ -204,7 +237,7 @@ mod threads {
 
     /// Files from this size on are searched one at a time: with many cores
     /// their texts could fill the memory.
-    const LARGE: u64 = 16 * 1024 * 1024;
+    pub const LARGE: u64 = 16 * 1024 * 1024;
 
     /// Starts a search in the background. The receiver is disconnected
     /// when it is over; `finished` is called then.
@@ -228,7 +261,14 @@ mod threads {
             matcher,
             source,
             open,
+            one_per_line,
+            index,
         } = request;
+        let index = match &source {
+            Source::Folder { dir, .. } => index.map(|i| i.search(Some(dir), matcher.re.as_str())),
+            Source::Files(_) => index.map(|i| i.search(None, matcher.re.as_str())),
+            Source::Remote(_) => None,
+        };
         // of a remote folder, the text of the files that may hold a match
         let mut fetched = None;
         let source = match source {
@@ -259,14 +299,24 @@ mod threads {
                     &read
                 }
                 _ => {
-                    if std::fs::metadata(&path).is_ok_and(|m| m.len() >= LARGE) {
+                    // (asked now, not when the folder was listed: the file
+                    // may have been changed since)
+                    if let Some(index) = &index {
+                        if index.rules_out(&path, &std::fs::metadata(&path).ok()?) {
+                            return None;
+                        }
+                    }
+                    let mut file = std::fs::File::open(&path).ok()?;
+                    let len = file.metadata().ok()?.len();
+                    if len >= LARGE {
                         _alone = Some(lock(&large));
                     }
-                    read = read_searched(&path)?;
+                    // see `find_ops::text_of`
+                    read = read_text(&mut file, len, u64::MAX).ok()??;
                     &read
                 }
             };
-            let hits = matcher.hits(text);
+            let hits = matcher.hits(text, one_per_line);
             (!hits.is_empty()).then(|| FileHits {
                 name: path.display().to_string(),
                 tab: in_editor.map(|(id, _)| *id),
@@ -330,28 +380,63 @@ mod threads {
         m.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// The text searched in a file: see [`crate::find_ops::text_of`]. Of a
-    /// file left out, no more is read than it takes to tell.
-    fn read_searched(path: &Path) -> Option<String> {
-        let mut file = std::fs::File::open(path).ok()?;
-        let size = file.metadata().ok()?.len();
-        if size > crate::find_ops::MAX_SEARCHED {
-            return None;
+    /// What is looked at to tell a binary file.
+    const HEAD: usize = 8000;
+    /// Files up to this size are read without a look at their start first.
+    const SMALL: u64 = 64 * 1024;
+
+    /// Adds the next `most` bytes of `file` to `bytes`, or what there is.
+    fn read_more(file: &mut std::fs::File, bytes: &mut Vec<u8>, most: usize) -> io::Result<()> {
+        let mut at = bytes.len();
+        bytes.resize(at + most, 0);
+        while at < bytes.len() {
+            match file.read(&mut bytes[at..]) {
+                Ok(0) => break,
+                Ok(n) => at += n,
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+                Err(e) => return Err(e),
+            }
         }
-        let mut bytes = Vec::with_capacity(size as usize + 1);
-        file.by_ref().take(8000).read_to_end(&mut bytes).ok()?;
-        if bytes.contains(&0) {
-            return None;
+        bytes.truncate(at);
+        Ok(())
+    }
+
+    /// The text searched in a file of `len` bytes; None when there is
+    /// none. Of a file left out, no more is read than it takes to tell. A
+    /// text of `most` bytes or more is an error.
+    pub fn read_text(file: &mut std::fs::File, len: u64, most: u64) -> io::Result<Option<String>> {
+        if len > crate::find_ops::MAX_SEARCHED {
+            return Ok(None);
         }
-        file.read_to_end(&mut bytes).ok()?;
-        crate::find_ops::text_of(&bytes)
+        // small files are read at once: asking the system often is most of
+        // the time a small file takes
+        let whole = len as usize;
+        let at_once = len <= SMALL && len < most;
+        let mut bytes = Vec::with_capacity(if len < most { whole } else { HEAD });
+        read_more(file, &mut bytes, if at_once { whole } else { HEAD })?;
+        if nex_core::is_binary(&bytes) {
+            return Ok(None);
+        }
+        if len >= most {
+            return Err(io::ErrorKind::FileTooLarge.into());
+        }
+        let rest = whole.saturating_sub(bytes.len());
+        read_more(file, &mut bytes, rest)?;
+        if whole == 0 || bytes.len() < whole {
+            // (files of /proc say they are empty)
+            file.read_to_end(&mut bytes)?;
+        }
+        if most != u64::MAX && bytes.len() as u64 != len {
+            return Err(io::ErrorKind::InvalidData.into());
+        }
+        Ok(crate::find_ops::text_of(bytes))
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::find::{find_chars, Mode};
+    use crate::find::Mode;
     use std::collections::HashMap;
 
     fn folder(name: &str) -> PathBuf {
@@ -374,6 +459,8 @@ mod tests {
                 hidden: false,
             },
             open: HashMap::new(),
+            one_per_line: false,
+            index: None,
         }
     }
 
@@ -416,11 +503,15 @@ mod tests {
             std::fs::write(dir.join(sub).join(name), "needle").unwrap();
         }
         std::fs::write(dir.join("binary.txt"), b"needle\0needle").unwrap();
+        let utf16 = dir.join("utf16.txt");
+        let bytes = nex_core::encode("a Needle", nex_core::Encoding::Utf16LeBom);
+        std::fs::write(&utf16, bytes).unwrap();
+        expected.push(utf16);
         let (progress, rx) = start(request(&dir, "needle"), || {});
         let found: Vec<PathBuf> = all(rx).into_iter().filter_map(|f| f.path).collect();
         assert_eq!(found, expected);
         assert!(progress.is_listed());
-        assert_eq!((progress.searched(), progress.total()), (301, 301));
+        assert_eq!((progress.searched(), progress.total()), (302, 302));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -456,6 +547,35 @@ mod tests {
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
+    /// Files are read whole whatever their size, and a zero byte tells a
+    /// binary file only near its start.
+    #[test]
+    fn reads_files_of_any_size() {
+        let dir = folder("sizes");
+        let path = dir.join("a.txt");
+        for len in [0, 1, 7_999, 8_000, 8_001, 65_535, 65_536, 65_537, 300_000] {
+            let text: String = ('a'..='z').cycle().take(len).collect();
+            std::fs::write(&path, &text).unwrap();
+            let read = |said: u64| {
+                let mut file = std::fs::File::open(&path).unwrap();
+                read_text(&mut file, said, u64::MAX).unwrap()
+            };
+            assert_eq!(read(len as u64).as_ref(), Some(&text), "{len}");
+            // the system may say 0 (/proc) or too much (/sys)
+            assert_eq!(read(0).as_ref(), Some(&text), "{len}");
+            assert_eq!(read(len as u64 + 4096), Some(text.clone()), "{len}");
+            for (at, is_text) in [(100, false), (7_999, false), (8_000, true)] {
+                if at < len {
+                    let mut bytes = text.clone().into_bytes();
+                    bytes[at] = 0;
+                    std::fs::write(&path, bytes).unwrap();
+                    assert_eq!(read(len as u64).is_some(), is_text, "{len} {at}");
+                }
+            }
+        }
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[test]
     fn walks_in_the_order_of_paths() {
         let dir = folder("walk");
@@ -486,7 +606,7 @@ mod tests {
 
     #[test]
     fn hits_are_those_of_the_find_dialog() {
-        let text = "one two\r\nžltý Two.three\ttwos\nTWO\n\nlast two";
+        let text = "one two\r\nžltý Two.three\ttwos\nTWO\n\ntwo two two twotwo two two\nlast two";
         let query = |text: &str, mode, whole_word| Query {
             text: text.into(),
             mode,
@@ -501,12 +621,17 @@ mod tests {
             query("^", Mode::Regex, false),
             query("(?<=t)w.", Mode::Regex, false),
             query("absent", Mode::Normal, true),
+            query("two two", Mode::Normal, true),
+            query(".", Mode::Normal, true),
+            query("\\r\\n", Mode::Extended, true),
+            query("žltý", Mode::Normal, true),
+            query("lt", Mode::Normal, true),
         ] {
-            let doc = nex_core::Document::from_bytes(text.as_bytes());
-            let found = find_chars(&q, text, 0, text.chars().count()).unwrap();
+            // the pattern as it is, without the shortcut for whole words
+            let found = find_all(&q.regex().unwrap(), text, 0, text.len());
             assert_eq!(
-                Matcher::new(&q).unwrap().hits(text),
-                hits_of(&doc, &found),
+                Matcher::new(&q).unwrap().hits(text, false),
+                hits_at(text, &found, false),
                 "{q:?}"
             );
         }

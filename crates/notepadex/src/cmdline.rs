@@ -57,6 +57,9 @@ pub struct Options {
     pub settings_dir: Option<PathBuf>,
     /// `-profile="name"`: the settings profile of the window (NotepadEX).
     pub profile: Option<String>,
+    /// `-graphics=opengl|directx|software`: what to draw with (NotepadEX,
+    /// crate::graphics).
+    pub graphics: Option<String>,
     pub title_add: Option<String>,
     pub plugin_message: Option<String>,
 }
@@ -100,6 +103,8 @@ impl Options {
                     .or_else(|| value(arg, "-profile"))
                 {
                     self.profile = Some(v.to_string());
+                } else if let Some(v) = value(arg, "-graphics") {
+                    self.graphics = Some(v.to_string());
                 } else if let Some(v) = value(arg, "-pluginMessage") {
                     self.plugin_message = Some(v.to_string());
                 } else if let Some(v) = value(arg, "-qn") {
@@ -462,8 +467,8 @@ pub fn startup(
                 }
             },
             Ghost::Name(n) => {
-                let seed = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
+                let seed = web_time::SystemTime::now()
+                    .duration_since(web_time::UNIX_EPOCH)
                     .map(|d| d.as_secs())
                     .unwrap_or(0);
                 let t = easter_egg(n, seed);
@@ -517,16 +522,12 @@ fn apply_to_tab(app: &mut App, o: &Options, i: usize) {
         let id = app.tabs[i].id;
         app.lsp.chosen.insert(id, l);
     }
+    if o.monitor && !app.tabs[i].view.monitoring {
+        app.start_monitoring(i);
+    }
     let tab = &mut app.tabs[i];
     if o.read_only || o.full_read_only.is_some() {
         tab.view.read_only = true;
-    }
-    if o.monitor {
-        if let Some(path) = tab.doc.path.clone() {
-            tab.view.monitoring = true;
-            tab.view.read_only = true;
-            tab.view.monitor_stamp = crate::app::file_stamp(&path);
-        }
     }
     if tab.doc.is_outside() {
         use crate::huge_view::Place;
@@ -592,8 +593,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             );
         }
     }
+    let printing = app.print_ui.busy();
     if let Some(n) = app.cmdline.quit_after_print.as_mut() {
-        if *n == 0 {
+        if printing {
+            // (it repaints when the pages are made)
+        } else if *n == 0 {
             app.cmdline.quit_after_print = None;
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         } else {

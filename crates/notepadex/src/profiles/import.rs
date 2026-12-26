@@ -243,7 +243,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         width,
         &mut open,
         |ui| {
-            ui.set_width(width);
+            ui.set_width(crate::narrow::width(ui.ctx(), width));
             contents(app, ui, &mut s, &mut ask);
         },
     );
@@ -326,17 +326,20 @@ fn source(ui: &mut Ui, s: &mut State, ask: &mut Option<Ask>) {
         if s.found.len() > 1 {
             let label = ui.label("From:").id;
             let before = s.picked;
-            egui::ComboBox::from_id_salt("profile-import-from")
-                .width(260.0)
-                .selected_text(&s.found[s.picked].name)
-                .show_ui(ui, |ui| {
-                    for (i, f) in s.found.iter().enumerate() {
-                        ui.selectable_value(&mut s.picked, i, &f.name)
-                            .on_hover_text(&f.place);
-                    }
-                })
-                .response
-                .labelled_by(label);
+            crate::narrow::combo(
+                ui.ctx(),
+                egui::ComboBox::from_id_salt("profile-import-from"),
+            )
+            .width(crate::narrow::field(ui.ctx(), 260.0))
+            .selected_text(&s.found[s.picked].name)
+            .show_ui(ui, |ui| {
+                for (i, f) in s.found.iter().enumerate() {
+                    ui.selectable_value(&mut s.picked, i, &f.name)
+                        .on_hover_text(&f.place);
+                }
+            })
+            .response
+            .labelled_by(label);
             if s.picked != before {
                 *ask = Some(Ask::Read);
             }
@@ -366,8 +369,10 @@ fn preview(
 ) {
     ui.horizontal(|ui| {
         let label = ui.label("Name of the new profile:").id;
-        ui.add(egui::TextEdit::singleline(name).desired_width(240.0))
-            .labelled_by(label);
+        ui.add(
+            egui::TextEdit::singleline(name).desired_width(crate::narrow::field(ui.ctx(), 240.0)),
+        )
+        .labelled_by(label);
     });
     ui.add_space(6.0);
     ui.strong("Import");
@@ -454,7 +459,7 @@ fn import(app: &mut App, ctx: &egui::Context, s: &State) -> std::io::Result<()> 
     if let Some(keys) = i.bundle.keys.as_ref().filter(|_| p.owns(Part::Shortcuts)) {
         crate::keymap::apply(app, crate::keymap::Preset::VsCode);
         for k in keys {
-            if let Some(place) = k.place {
+            if let Some(place) = k.place.clone() {
                 crate::shortcuts::places::set(app, k.id, place, k.key);
                 continue;
             }
@@ -476,7 +481,9 @@ fn import(app: &mut App, ctx: &egui::Context, s: &State) -> std::io::Result<()> 
     }
     if s.extensions && p.owns(Part::Extensions) {
         let missing = i.bundle.missing_extensions(app);
-        let missing = missing.into_iter().map(|e| (e.id, e.name)).collect();
+        let missing: Vec<_> = missing.into_iter().map(|e| (e.id, e.name)).collect();
+        // where their progress is shown
+        app.extensions.window_open |= !missing.is_empty() && !crate::platform::IS_WEB;
         crate::extensions::install_all(app, ctx, missing);
     }
     Ok(())

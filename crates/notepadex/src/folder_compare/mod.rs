@@ -113,8 +113,7 @@ pub fn is_view(app: &App, tab: u64) -> bool {
 
 /// A folder as the paths of open documents are written.
 fn resolved(path: &Path) -> PathBuf {
-    let path = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    nex_core::wsl::normalize(&path)
+    nex_core::wsl::normalize(&crate::drives::real(path))
 }
 
 fn shown_path(path: &Path) -> String {
@@ -131,7 +130,10 @@ fn last_name(path: &Path) -> String {
 /// Opens two folders in a new tab.
 pub fn open(app: &mut App, ctx: &egui::Context, left: &Path, right: &Path) {
     for p in [left, right] {
-        if !p.is_dir() {
+        if crate::drives::refuses(app, p) {
+            return;
+        }
+        if crate::drives::is_dir(p) != Some(true) {
             let text = format!("{}: the folder does not exist", p.display());
             app.dialogs.message("Compare Folders", text);
             return;
@@ -166,6 +168,9 @@ pub fn open(app: &mut App, ctx: &egui::Context, left: &Path, right: &Path) {
 
 /// Compares two paths: files in the compare view, folders in a tab.
 pub fn open_pair(app: &mut App, ctx: &egui::Context, left: &Path, right: &Path) {
+    if crate::drives::refuses(app, left) || crate::drives::refuses(app, right) {
+        return;
+    }
     match (left.is_dir(), right.is_dir()) {
         (true, true) => open(app, ctx, left, right),
         (false, false) => {
@@ -477,7 +482,8 @@ fn form_ui(app: &mut App, ctx: &egui::Context) {
     if go {
         let [l, r] = [typed_path(&fields[0]), typed_path(&fields[1])];
         open(app, ctx, &l, &r);
-        if l.is_dir() && r.is_dir() {
+        let there = |p: &Path| crate::drives::is_dir(p) == Some(true);
+        if there(&l) && there(&r) {
             return;
         }
     }
@@ -1138,7 +1144,7 @@ fn binary_file(path: &Path) -> bool {
     std::fs::File::open(path)
         .and_then(|f| f.take(8000).read_to_end(&mut head))
         .is_ok()
-        && scan::is_binary(&head)
+        && nex_core::is_binary(&head)
 }
 
 const TRASH: &str = if cfg!(windows) {
@@ -1219,7 +1225,7 @@ fn question_ui(app: &mut App, ctx: &egui::Context, id: u64) {
     };
     let (mut yes, mut no) = (false, false);
     let modal = egui::Modal::new(egui::Id::unique("folder_compare_ask")).show(ctx, |ui| {
-        ui.set_width(420.0);
+        ui.set_width(crate::narrow::width(ui.ctx(), 420.0));
         ui.heading(title);
         ui.add_space(8.0);
         ui.label(text);

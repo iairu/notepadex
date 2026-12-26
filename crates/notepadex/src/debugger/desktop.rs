@@ -180,6 +180,8 @@ struct Run {
     scopes: Vec<(Variable, Vec<Variable>)>,
     children: HashMap<i64, Vec<Variable>>,
     expanded: HashSet<i64>,
+    /// Those asked for again since the variables were read.
+    asked: HashSet<i64>,
     output: String,
     verified: HashMap<PathBuf, Vec<(usize, bool)>>,
     watches: Vec<Watch>,
@@ -238,7 +240,10 @@ impl Run {
     /// Asks again for the children of the variables that are open.
     fn carry(&mut self, old: &[Variable], new: &[Variable]) {
         for r in carry(old, new, &mut self.expanded, &mut self.children) {
-            self.send(Command::Expand(r));
+            // (once: a list can hold itself)
+            if self.asked.insert(r) {
+                self.send(Command::Expand(r));
+            }
         }
     }
 
@@ -280,6 +285,7 @@ impl Run {
             scopes: Vec::new(),
             children: HashMap::new(),
             expanded: HashSet::new(),
+            asked: HashSet::new(),
             output: String::new(),
             verified: HashMap::new(),
             watches: Vec::new(),
@@ -335,6 +341,8 @@ pub struct Scenario {
     /// A task to run first; a debug locator may find what to launch in
     /// what it built.
     pub build: Option<Build>,
+    /// The extension that thought of `build`.
+    pub by: Option<ExtensionInfo>,
 }
 
 /// The Edit Breakpoint dialog.
@@ -687,6 +695,7 @@ pub fn parse_debug_json(text: &str, source: &str) -> Result<Vec<Scenario>, Strin
                 config: Value::Object(config),
                 source: source.to_string(),
                 build,
+                by: None,
             })
         })
         .collect())
@@ -745,6 +754,7 @@ pub fn parse_launch_json(text: &str, source: &str) -> Result<Vec<Scenario>, Stri
                 config,
                 source: source.to_string(),
                 build,
+                by: None,
             })
         })
         .collect())
@@ -846,7 +856,7 @@ fn read_scenarios(app: &mut App) {
                 .get(&root)
                 .and_then(|files| files.iter().find(|(p, _)| *p == path))
                 .map(|(_, text)| text.clone()),
-            None => std::fs::read_to_string(&path).ok(),
+            None => crate::drives::read_to_string(&path),
         };
         let Some(text) = text else {
             continue;
@@ -919,6 +929,7 @@ fn locate_scenarios(app: &mut App, ctx: &egui::Context) {
                     config,
                     source: format!("{} (debug locator {locator})", info.name),
                     build,
+                    by: Some(info.clone()),
                 });
             }
         }
@@ -954,6 +965,9 @@ fn edit_scenarios(app: &mut App, ctx: &egui::Context) {
         None => crate::app::config_dir().join("debug.json"),
     };
     let there = nex_core::ssh::locate(&path);
+    if there.is_none() && crate::drives::refuses(app, &path) {
+        return;
+    }
     if there.is_some() || !path.exists() {
         let adapter = adapters(app)
             .first()
@@ -988,7 +1002,7 @@ fn edit_scenarios(app: &mut App, ctx: &egui::Context) {
         if let Some(d) = path.parent() {
             let _ = std::fs::create_dir_all(d);
         }
-        if let Err(e) = std::fs::write(&path, example) {
+        if let Err(e) = nex_core::safe_write::write(&path, example) {
             app.notify(ctx, format!("{}: {e}", path.display()));
             return;
         }
@@ -1090,7 +1104,27 @@ fn start(app: &mut App, ctx: &egui::Context) {
         app.debugger.state.status = crate::terminal::CONTAINER_STARTING.into();
         return;
     }
-    let vars = crate::tasks::context(app, app.active);
+    // the toolchains of the active file's project
+    let path = app.tab().doc.path.clone();
+    let activated = crate::toolchains::activated_for(app, path.as_deref());
+    let limits = match (root(app), &there) {
+        (Some(root), Some((server, _))) => crate::restricted::limits_there(app, server, &[&root]),
+        (Some(root), None) => crate::restricted::limits(app, &[&root], &activated),
+        (None, _) => Ok(None),
+    };
+    let limits = match limits {
+        Ok(l) => l,
+        Err(e) => {
+            let state = &mut app.debugger.state;
+            state.window_open = true;
+            state.status = e;
+            return;
+        }
+    };
+    let mut vars = crate::tasks::context(app, app.active);
+    if limits.is_some() {
+        vars.insert(crate::tasks::RESTRICTED.into(), "1".into());
+    }
     let mut own = vars.clone();
     if let Some((server, _)) = &there {
         dap_ext::vars_on(server, &mut own);
@@ -1100,17 +1134,14 @@ fn start(app: &mut App, ctx: &egui::Context) {
         paths_on(server, &mut config);
     }
     let config = config.to_string();
-    // the toolchains of the active file's project
-    let path = app.tab().doc.path.clone();
-    let activated = crate::toolchains::activated_for(app, path.as_deref());
     // the scenario's build task, filled in
-    let build = {
+    let (build, by) = {
         let state = &app.debugger.state;
-        state
-            .scenario
-            .and_then(|i| state.scenarios.get(i))
-            .and_then(|s| s.build.clone())
+        let scenario = state.scenario.and_then(|i| state.scenarios.get(i));
+        scenario.map_or((None, None), |s| (s.build.clone(), s.by.clone()))
     };
+    // (one of the project's own tasks is not the extension's)
+    let by = by.filter(|_| matches!(build, Some(Build::Template { .. })));
     let build = match build {
         None => None,
         Some(Build::Task(label)) => {
@@ -1169,10 +1200,13 @@ fn start(app: &mut App, ctx: &egui::Context) {
             }
         }
     };
-    let name = match &there {
+    let mut name = match &there {
         Some((server, _)) => format!("{name} on {}", nex_core::there::label(server)),
         None => name,
     };
+    if limits.is_some() {
+        name.push_str(" (restricted)");
+    }
     // ended sessions make room
     let selected = state.run().map(|r| r as *const Run);
     state.runs.retain(|r| !r.ended);
@@ -1189,9 +1223,22 @@ fn start(app: &mut App, ctx: &egui::Context) {
             let ext = ext_host::load_on(server, &info)?;
             let mut config = config;
             if let Some((task, locator)) = &build {
+                if let Some(by) = &by {
+                    // the shell line it runs as
+                    let argv = match server {
+                        Some(_) => {
+                            let line = crate::tasks::command_line(task, false);
+                            vec!["sh".to_string(), "-c".to_string(), line]
+                        }
+                        None => crate::tasks::argv(task, cfg!(windows)),
+                    };
+                    if let Some((shell, args)) = argv.split_first() {
+                        crate::ext_permissions::ask_run(by, shell, args, &task.env, server)?;
+                    }
+                }
                 let _ = tx.send(Job::Busy(format!("Building: {}...", task.label)));
                 ctx.request_repaint();
-                dap_ext::run_build(task, &activated, there.as_ref())?;
+                dap_ext::run_build(task, &activated, there.as_ref(), limits.as_ref())?;
                 let mut task = task.clone();
                 if let Some(server) = server {
                     dap_ext::task_on(server, &mut task);
@@ -1228,6 +1275,15 @@ fn start(app: &mut App, ctx: &egui::Context) {
             };
             let worktree = ext_host::worktree_on(server, &root);
             let mut bin = ext.get_dap_binary(&adapter, task, None, worktree)?;
+            if let Some(c) = &bin.command {
+                // before it is copied to a server
+                let program = match server {
+                    Some(_) => ext_host::own_program(server, &info, c)?,
+                    None => ext_host::program(&info, c),
+                };
+                let named = program.to_string_lossy();
+                crate::ext_permissions::ask_run(&info, &named, &bin.arguments, &bin.envs, server)?;
+            }
             let request = match bin.request_args.request {
                 StartDebuggingRequestArgumentsRequest::Attach => "attach",
                 StartDebuggingRequestArgumentsRequest::Launch => match kind {
@@ -1251,13 +1307,14 @@ fn start(app: &mut App, ctx: &egui::Context) {
                     c.timeout.map(std::time::Duration::from_millis),
                 )
             });
+            let program = bin.command.as_deref().map(|c| match server {
+                Some(_) => PathBuf::from(c),
+                None => ext_host::program(&info, c),
+            });
             let start = SessionStart {
                 adapter_id: adapter.clone(),
                 adapter: AdapterStart {
-                    program: bin.command.as_deref().map(|c| match server {
-                        Some(_) => PathBuf::from(c),
-                        None => ext_host::program(&info, c),
-                    }),
+                    program,
                     args: bin.arguments,
                     env: {
                         // the adapter's own variables come first
@@ -1268,6 +1325,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
                     cwd: Some(PathBuf::from(bin.cwd.unwrap_or(root))),
                     tcp,
                     server: server.cloned(),
+                    limits,
                 },
                 request: request.into(),
                 configuration,
@@ -1386,7 +1444,7 @@ fn reveal(app: &mut App, path: &Path, line: usize) {
     let known = |t: &crate::app::Tab| t.doc.path.as_deref() == Some(path);
     // a file of a server is fetched
     let there = nex_core::ssh::locate(path).is_some();
-    if !app.tabs.iter().any(known) && !there && !path.is_file() {
+    if !app.tabs.iter().any(known) && !there && crate::drives::is_file(path) != Some(true) {
         return;
     }
     app.open_path_then(path, move |app| {
@@ -1513,6 +1571,7 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                 }
                 Update::Refreshed(id, scopes) => {
                     if run.frame == Some(id) {
+                        run.asked.clear();
                         let old = std::mem::replace(&mut run.scopes, scopes.clone());
                         for (scope, vars) in &old {
                             if let Some((s, new)) =
@@ -1722,7 +1781,7 @@ fn schema_ui(ui: &mut egui::Ui, schema: &Value, config: &str, acts: &mut Vec<Act
 }
 
 /// The variables in `container` (a scope or a variable), and those open
-/// below them.
+/// below them. `above`: the variables these are in, by their references.
 #[allow(clippy::too_many_arguments)]
 fn variable_rows(
     ui: &mut egui::Ui,
@@ -1731,19 +1790,19 @@ fn variable_rows(
     place: &low_level::Place,
     run: &Run,
     edit: &mut Edits,
-    depth: usize,
+    above: &mut Vec<i64>,
     acts: &mut Vec<Act>,
 ) {
     for v in vars {
         ui.horizontal(|ui| {
-            ui.add_space(depth as f32 * 14.0);
-            expander(ui, v, run, acts);
+            ui.add_space(above.len() as f32 * 14.0);
+            expander(ui, v, run, above, acts);
             ui.label(RichText::new(&v.name).strong());
             let more = low_level::More::of(run, Some(container), v, place);
             value_ui(ui, v, run.target_of(container, v), more, true, edit, acts);
         });
         let inside = place.inside(v, place.expression(v, low_level::is_gdb(run)));
-        children(ui, v, &inside, run, edit, depth, acts);
+        children(ui, v, &inside, run, edit, above, acts);
     }
 }
 
@@ -1829,8 +1888,12 @@ fn value_ui(
     }
 }
 
-fn expander(ui: &mut egui::Ui, v: &Variable, run: &Run, acts: &mut Vec<Act>) {
-    if v.reference != 0 {
+fn expander(ui: &mut egui::Ui, v: &Variable, run: &Run, above: &[i64], acts: &mut Vec<Act>) {
+    if above.contains(&v.reference) {
+        // a list that holds itself has no end
+        ui.add_enabled(false, egui::Button::new("▸").small())
+            .on_disabled_hover_text("This is a value it is in: it is open above.");
+    } else if v.reference != 0 {
         let open = run.expanded.contains(&v.reference);
         if ui.small_button(if open { "▾" } else { "▸" }).clicked() {
             acts.push(if open {
@@ -1850,21 +1913,15 @@ fn children(
     inside: &low_level::Place,
     run: &Run,
     edit: &mut Edits,
-    depth: usize,
+    above: &mut Vec<i64>,
     acts: &mut Vec<Act>,
 ) {
-    if v.reference != 0 && run.expanded.contains(&v.reference) {
-        if let Some(children) = run.children.get(&v.reference) {
-            variable_rows(
-                ui,
-                children,
-                v.reference,
-                inside,
-                run,
-                edit,
-                depth + 1,
-                acts,
-            );
+    let r = v.reference;
+    if r != 0 && run.expanded.contains(&r) && !above.contains(&r) {
+        if let Some(children) = run.children.get(&r) {
+            above.push(r);
+            variable_rows(ui, children, r, inside, run, edit, above, acts);
+            above.pop();
         }
     }
 }
@@ -2327,14 +2384,15 @@ fn debugger_ui(
                         if vars.is_empty() && scope.reference != 0 {
                             // read when it is opened, as registers often are
                             ui.horizontal(|ui| {
-                                expander(ui, scope, run, acts);
+                                expander(ui, scope, run, &[], acts);
                                 ui.label(title);
                             });
-                            children(ui, scope, &place, run, edit, 0, acts);
+                            children(ui, scope, &place, run, edit, &mut Vec::new(), acts);
                             continue;
                         }
                         ui.label(title);
-                        variable_rows(ui, vars, scope.reference, &place, run, edit, 0, acts);
+                        let above = &mut Vec::new();
+                        variable_rows(ui, vars, scope.reference, &place, run, edit, above, acts);
                     }
                 }
             });
@@ -2391,7 +2449,7 @@ fn watch_ui(app: &mut App, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
                 ui.horizontal(|ui| {
                     match (value, run) {
                         (Some(Watch { result: Ok(v), .. }), Some(run)) => {
-                            expander(ui, v, run, acts);
+                            expander(ui, v, run, &[], acts);
                             ui.label(RichText::new(w).strong());
                             let target = run.target(w).filter(|_| stopped && !v.read_only);
                             let more =
@@ -2417,7 +2475,7 @@ fn watch_ui(app: &mut App, ui: &mut egui::Ui, acts: &mut Vec<Act>) {
                 });
                 if let (Some(Watch { result: Ok(v), .. }), Some(run)) = (value, run) {
                     let inside = low_level::Place::default().inside(v, Some(w.clone()));
-                    children(ui, v, &inside, run, edit, 0, acts);
+                    children(ui, v, &inside, run, edit, &mut Vec::new(), acts);
                 }
             }
         });
@@ -2478,21 +2536,21 @@ fn breakpoint_dialog(app: &mut App, ctx: &egui::Context, acts: &mut Vec<Act>) {
                     ui.add(
                         egui::TextEdit::singleline(&mut ed.bp.condition)
                             .hint_text("stop when this is true: x > 10")
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     );
                     ui.end_row();
                     ui.label("Hit count:");
                     ui.add(
                         egui::TextEdit::singleline(&mut ed.bp.hit_condition)
                             .hint_text("5 (from the 5th hit on), ==5, >5, %5")
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     );
                     ui.end_row();
                     ui.label("Log message:");
                     let r = ui.add(
                         egui::TextEdit::singleline(&mut ed.bp.log_message)
                             .hint_text("write this instead of stopping: x is {x}")
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     );
                     if std::mem::take(&mut ed.focus_log) {
                         r.request_focus();

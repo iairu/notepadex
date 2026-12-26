@@ -1,0 +1,29 @@
+{
+  "Date and time": {
+    "prefix": "now",
+    "body": "$CURRENT_YEAR-$CURRENT_MONTH-$CURRENT_DATE $CURRENT_HOUR:$CURRENT_MINUTE"
+  },
+  "Email reply": {
+    "prefix": "reply",
+    "body": ["Hello ${1:name},", "", "thank you for your ${2|message,order,question|}. $0", "", "Kind regards"]
+  },
+  "Function with a test": {
+    "prefix": "fnt",
+    "scope": "rust",
+    "body": [
+      "fn ${1:name}(${2}) -> ${3:bool} {",
+      "\t$0",
+      "}",
+      "",
+      "#[test]",
+      "fn ${1:name}_works() {",
+      "\tassert!($1());",
+      "}"
+    ]
+  },
+  "Markdown table": {
+    "prefix": "tbl",
+    "scope": "markdown",
+    "body": ["| ${1:Name} | ${2:Price} |", "| --- | ---: |", "| $3 | $4 |"]
+  }
+}

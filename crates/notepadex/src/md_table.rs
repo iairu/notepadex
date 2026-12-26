@@ -575,12 +575,12 @@ fn from_csv(doc: &mut Document) -> Result<(), &'static str> {
     let text = doc.slice(s, e);
     let delim = crate::csv_view::sniff(&text, None);
     let parsed = crate::csv_view::parse(&text, delim);
-    if parsed.values.is_empty() {
+    if parsed.len() == 0 {
         return Err("The selection holds no rows");
     }
     let cols = parsed.cols.max(1);
     let rows: Vec<Vec<String>> = parsed
-        .values
+        .values()
         .iter()
         .map(|r| {
             let mut r: Vec<String> = r

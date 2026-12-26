@@ -1,0 +1,55 @@
+name: Package scan
+
+# Looks up every package NotepadEX uses in the lists of known
+# vulnerabilities: the Rust ones (Cargo.lock) in the RustSec database and the
+# npm ones of the web app's language servers in npm's.
+#
+# release.yml calls it for every release, and publishes nothing when it
+# fails. It can also be started by hand
+# (Actions > Package scan > Run workflow). It compiles nothing and takes about
+# a minute.
+#
+# It fails when a package has a known vulnerability. Update the package, or
+# when NotepadEX does not use the part concerned, add the advisory with the
+# reason to .cargo/audit.toml. Packages that are only unmaintained are listed
+# without failing.
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        description: 'The commit to scan'
+        type: string
+        required: false
+        default: ''
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Known vulnerabilities
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - name: Get cargo-audit
+        env:
+          VERSION: 0.23.0
+          SHA256: 4f01c74ed84b2dffd0b1d37012a62cdf2a92c96e25bdf8eec7fcc0d4d3eb7811
+        run: |
+          name="cargo-audit-x86_64-unknown-linux-musl-v$VERSION"
+          curl -fsSL --retry 5 -o audit.tgz "https://github.com/rustsec/rustsec/releases/download/cargo-audit%2Fv$VERSION/$name.tgz"
+          echo "$SHA256 *audit.tgz" | sha256sum -c
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf audit.tgz -C "$RUNNER_TEMP/bin" --strip-components=1 "$name/cargo-audit"
+          rm audit.tgz
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Rust packages
+        run: .github/scripts/scan-packages.sh rust
+      - name: npm packages
+        if: ${{ !cancelled() }}
+        run: .github/scripts/scan-packages.sh npm

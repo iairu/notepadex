@@ -46,6 +46,7 @@ const TEMPLATES: &[(&str, &str)] = &[
 ];
 
 /// A configuration of the folder in the window.
+#[derive(Clone)]
 struct Choice {
     path: PathBuf,
     /// As the list shows it.
@@ -157,16 +158,27 @@ impl State {
         self.looking = None;
         self.look_error = None;
         let Some((via, path)) = server_folder(&self.folder) else {
-            self.read = Some(self.folder.clone());
             let folder = PathBuf::from(self.folder.trim());
-            if !self.folder.trim().is_empty() && folder.is_dir() {
-                self.choices = config::find(&folder)
-                    .into_iter()
-                    .map(|path| {
-                        let cfg = config::read(&path);
-                        choice(None, &folder, path, cfg)
-                    })
-                    .collect();
+            if self.folder.trim().is_empty() {
+                self.read = Some(self.folder.clone());
+                return;
+            }
+            let of = folder.clone();
+            let look = move || {
+                let configs = of.is_dir().then(|| config::find(&of))?;
+                let read = |path: PathBuf| {
+                    let cfg = config::read(&path);
+                    choice(None, &of, path, cfg)
+                };
+                Some(configs.into_iter().map(read).collect::<Vec<_>>())
+            };
+            // (one whose drive does not answer is looked at again)
+            let Some(found) = crate::drives::ask(&folder, look) else {
+                return;
+            };
+            self.read = Some(self.folder.clone());
+            if let Some(choices) = found {
+                self.choices = choices;
                 self.place = Some(Place { via: None, folder });
             }
             return;
@@ -339,6 +351,12 @@ fn remember(server: &Server, folder: &Path, config: &Path) {
 
 const NONE_OPEN: &str = "No folder of the workspace is in a dev container";
 
+/// The configurations in `folder`, unless its drive does not answer.
+fn configs(folder: &Path) -> Option<Vec<PathBuf>> {
+    let of = folder.to_path_buf();
+    crate::drives::ask(folder, move || config::find(&of))
+}
+
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     match id {
         CMD_OPEN => {
@@ -355,7 +373,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 .iter()
                 .filter(here)
                 .filter(|_| of_file.is_none())
-                .find(|f| !config::find(f).is_empty())
+                .find(|f| !configs(f).unwrap_or_default().is_empty())
                 .and_then(|f| shown_folder(f))
                 .or_else(|| shown_folder(of_file.as_deref()?))
                 .or_else(|| folders.iter().find_map(|f| shown_folder(f)));
@@ -448,6 +466,13 @@ fn start(
     s.folder = shown(via.as_ref(), &folder);
     s.log.clear();
     s.error = None;
+    // its configuration has commands to run on this computer too
+    let place = in_workspace(via.as_ref(), &folder);
+    if !crate::trust::is_trusted(&place) {
+        s.error = Some("The folder is not trusted. Trust it first, then try again.".into());
+        crate::trust::ask(&place, "its dev container");
+        return;
+    }
     let (tx, rx) = std::sync::mpsc::channel();
     let cancel = Arc::new(AtomicBool::new(false));
     s.running = Some(Running {
@@ -490,7 +515,10 @@ pub fn dev_open(app: &mut App, ctx: &egui::Context, folder: &str, open: bool) {
                     return;
                 }
             },
-            None => (None, PathBuf::from(folder), config::find(Path::new(folder))),
+            None => {
+                let found = configs(Path::new(folder)).unwrap_or_default();
+                (None, PathBuf::from(folder), found)
+            }
         };
         if let Some(config) = found.into_iter().next() {
             start(app, ctx, via, folder, config, false);
@@ -518,9 +546,7 @@ fn same(a: &Path, b: &Path) -> bool {
     a == b
         || (nex_core::ssh::locate(a).is_none()
             && nex_core::ssh::locate(b).is_none()
-            && std::fs::canonicalize(a)
-                .ok()
-                .is_some_and(|a| std::fs::canonicalize(b).ok() == Some(a)))
+            && crate::drives::real(a) == crate::drives::real(b))
 }
 
 /// Opens the saved files that `there` finds a counterpart for in place of
@@ -567,8 +593,8 @@ fn opened(app: &mut App, ctx: &egui::Context, server: &Server, folder: &str) {
         // both are written alike: the server gave them (`host::look`)
         Some(_) => (from, Some(config)),
         None => (
-            std::fs::canonicalize(&local).unwrap_or(local),
-            std::fs::canonicalize(&config).ok(),
+            crate::drives::real(&local),
+            Some(crate::drives::real(&config)),
         ),
     };
     let rel_config = config.and_then(|c| c.strip_prefix(&canonical).map(slashes).ok());
@@ -611,7 +637,7 @@ fn reopen_locally(app: &mut App, ctx: &egui::Context) {
         return app.notify(ctx, NONE_OPEN);
     };
     let via = server.via.as_deref();
-    let gone = |l: &Path| via.is_none() && !l.is_dir();
+    let gone = |l: &Path| via.is_none() && crate::drives::is_dir(l) == Some(false);
     let Some((from, _)) = origin(&server).filter(|(l, _)| !gone(l)) else {
         return app.notify(ctx, "The folder this container was made from is gone");
     };
@@ -634,7 +660,7 @@ fn reopen_locally(app: &mut App, ctx: &egui::Context) {
             return Some(in_workspace(via, &host::join(via, &from, rel)));
         }
         let here = local.join(rel);
-        here.is_file().then_some(here)
+        (crate::drives::is_file(&here) == Some(true)).then_some(here)
     });
     if container::was_started(&server) {
         stop(app, ctx, server);
@@ -739,7 +765,16 @@ fn folders(app: &mut App, ctx: &egui::Context) {
                     }
                 }
                 None => {
-                    if s.offered.insert(f.clone()) && !config::find(&f).is_empty() {
+                    if s.offered.contains(&f) {
+                        continue;
+                    }
+                    let Some(found) = configs(&f) else {
+                        // (its drive is asked again in the next frame)
+                        s.seen.clear();
+                        continue;
+                    };
+                    s.offered.insert(f.clone());
+                    if !found.is_empty() {
                         offer = Some(f);
                     }
                 }
@@ -873,7 +908,7 @@ fn mirror(app: &mut App, ctx: &egui::Context) {
                 .duration_since(SystemTime::UNIX_EPOCH)
                 .map_or(0, |d| d.as_secs() as u32),
         };
-        app.sftp.stamps.insert(path.clone(), stamp);
+        app.sftp.kept.set_stamp(&path, Some(stamp));
         if std::fs::read(&path).is_ok_and(|b| b == bytes) || std::fs::write(&path, bytes).is_err() {
             continue;
         }

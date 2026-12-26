@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="256" height="256" role="img" aria-label="Log File"><title>Log File</title>
+<path fill="#FFFFFF" stroke="#0D0D12" stroke-width="1" stroke-linejoin="miter" d="M4.5 0.5H19.5L26.5 7.5V31.5H4.5Z"/>
+<path fill="#D7D7DC" stroke="#0D0D12" stroke-width="1" stroke-linejoin="miter" d="M19.5 0.5V7.5H26.5Z"/>
+<path fill="#9A9AA6" d="M8 11H22V12.6H8Z M8 14.6H20V16.2H8Z M8 18.2H22V19.8H8Z M8 21.8H22V23.4H8Z M8 25.4H15V27H8Z"/>
+<g transform="translate(15 16)">
+  <rect x="-1" y="-1" width="17" height="17" fill="#0D0D12"/>
+  <g transform="scale(0.46875)"><path fill="#B7C94A" d="M0 0H26L32 6V32H0Z"/><g transform="translate(-0.6667 -0.6667) scale(1.3889)"><path fill="#0D0D12" d="M19 5v9h-5v5H5V5zm0-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h10l6-6V5c0-1.1-.9-2-2-2m-7 11H7v-2h5zm5-4H7V8h10z"/></g></g>
+</g>
+</svg>

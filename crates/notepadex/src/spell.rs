@@ -124,7 +124,7 @@ pub struct State {
     pub downloading: HashSet<String>,
     /// Bumped whenever what counts as misspelt changes.
     generation: u64,
-    suggest_cache: Option<(String, Vec<String>)>,
+    suggesting: Option<Suggesting>,
     started: bool,
     /// The Spell Check window.
     pub window: Option<Page>,
@@ -149,7 +149,7 @@ impl Default for State {
             inbox: Arc::default(),
             downloading: HashSet::new(),
             generation: 1,
-            suggest_cache: None,
+            suggesting: None,
             started: false,
             window: None,
             filter: String::new(),
@@ -240,7 +240,7 @@ impl State {
     /// again.
     fn changed(&mut self) {
         self.generation += 1;
-        self.suggest_cache = None;
+        self.suggesting = None;
     }
 
     /// Whether the views underline misspelt words.
@@ -266,15 +266,19 @@ impl State {
     }
 
     /// The corrections of `word` (worked out once for the context menu).
-    pub fn suggestions_for(&mut self, word: &str) -> Vec<String> {
-        if let Some((w, s)) = &self.suggest_cache {
-            if w == word {
-                return s.clone();
-            }
+    pub fn suggestions_for(&mut self, ctx: &egui::Context, word: &str) -> Suggestions {
+        if self.suggesting.as_ref().is_none_or(|s| s.word != word) {
+            self.suggesting = Some(Suggesting::start(
+                ctx,
+                self.speller.suggester(),
+                word,
+                self.suggestions,
+            ));
         }
-        let s = self.speller.suggest(word, self.suggestions);
-        self.suggest_cache = Some((word.to_string(), s.clone()));
-        s
+        match &mut self.suggesting {
+            Some(s) => s.now(ctx),
+            None => Suggestions::TooLong,
+        }
     }
 
     /// Turns language `code` on or off.
@@ -288,6 +292,106 @@ impl State {
         }
         self.save_settings();
         self.changed();
+    }
+}
+
+// ---- corrections ---------------------------------------------------------
+
+/// What there is of the corrections of a word.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+#[derive(Debug, Clone, PartialEq)]
+pub enum Suggestions {
+    Found(Vec<String>),
+    /// They are still looked for.
+    Soon,
+    /// It took too long.
+    TooLong,
+}
+
+/// The corrections of a word, looked for on a thread: with a damaged
+/// dictionary that can take many seconds.
+struct Suggesting {
+    word: String,
+    #[cfg(not(target_arch = "wasm32"))]
+    from: std::sync::mpsc::Receiver<Vec<String>>,
+    #[cfg(not(target_arch = "wasm32"))]
+    since: std::time::Instant,
+    found: Suggestions,
+}
+
+#[cfg(target_arch = "wasm32")]
+impl Suggesting {
+    /// (the web app has no threads)
+    fn start(_: &egui::Context, by: nex_spell::Suggester, word: &str, max: usize) -> Self {
+        Self {
+            word: word.to_string(),
+            found: Suggestions::Found(by.suggest(word, max)),
+        }
+    }
+
+    fn now(&mut self, _: &egui::Context) -> Suggestions {
+        self.found.clone()
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Suggesting {
+    /// How long the menu looks for corrections.
+    const LIMIT: std::time::Duration = std::time::Duration::from_secs(3);
+    /// Most words have theirs by then: the menu opens with them, and its
+    /// items don't move under the pointer.
+    const AT_ONCE: std::time::Duration = std::time::Duration::from_millis(60);
+    /// A thread can't be stopped: no more than this many look at once.
+    const THREADS: usize = 2;
+
+    fn start(ctx: &egui::Context, by: nex_spell::Suggester, word: &str, max: usize) -> Self {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        static LOOKING: AtomicUsize = AtomicUsize::new(0);
+
+        let (send, from) = std::sync::mpsc::channel();
+        let mut it = Self {
+            word: word.to_string(),
+            from,
+            since: std::time::Instant::now(),
+            found: Suggestions::Soon,
+        };
+        if LOOKING.fetch_add(1, Ordering::AcqRel) >= Self::THREADS {
+            LOOKING.fetch_sub(1, Ordering::AcqRel);
+            it.found = Suggestions::TooLong;
+            return it;
+        }
+        let (word, ctx, viewport) = (word.to_string(), ctx.clone(), ctx.viewport_id());
+        let started = std::thread::Builder::new()
+            .name("spelling suggestions".into())
+            .stack_size(8 << 20)
+            .spawn(move || {
+                let found = nex_core::panics::quietly(|| by.suggest(&word, max));
+                LOOKING.fetch_sub(1, Ordering::AcqRel);
+                let _ = send.send(found.unwrap_or_default());
+                ctx.request_repaint_of(viewport);
+            });
+        if started.is_err() {
+            LOOKING.fetch_sub(1, Ordering::AcqRel);
+            it.found = Suggestions::TooLong;
+            return it;
+        }
+        if let Ok(found) = it.from.recv_timeout(Self::AT_ONCE) {
+            it.found = Suggestions::Found(found);
+        }
+        it
+    }
+
+    fn now(&mut self, ctx: &egui::Context) -> Suggestions {
+        // (also those that come after the limit)
+        if let Ok(found) = self.from.try_recv() {
+            self.found = Suggestions::Found(found);
+        } else if self.found == Suggestions::Soon {
+            match Self::LIMIT.checked_sub(self.since.elapsed()) {
+                Some(left) => ctx.request_repaint_after(left),
+                None => self.found = Suggestions::TooLong,
+            }
+        }
+        self.found.clone()
     }
 }
 
@@ -680,16 +784,25 @@ fn mode(
     if language.name.starts_with("udl:") {
         return Mode::All;
     }
+    let ranges = |syntax: &mut crate::syntax::Syntax, wanted: fn(&str) -> bool| {
+        if syntax.patient {
+            syntax.capture_ranges(tab_id, language, doc, first, last, wanted)
+        } else {
+            syntax.capture_ranges_soon(tab_id, language, doc, first..last, wanted)
+        }
+    };
     if is_prose(language) {
-        return match syntax.capture_ranges(tab_id, language, doc, first, last, not_prose) {
+        return match ranges(syntax, not_prose) {
             Some(r) => Mode::Except(r),
+            // it may be code
+            None if syntax.loading() => Mode::Nothing,
             None => Mode::All,
         };
     }
     if !code_comments_only {
         return Mode::All;
     }
-    match syntax.capture_ranges(tab_id, language, doc, first, last, comment_or_string) {
+    match ranges(syntax, comment_or_string) {
         Some(r) => Mode::Only(r),
         None => Mode::Nothing,
     }
@@ -790,6 +903,8 @@ pub fn prepare(app: &mut App, index: usize, doc_index: usize, language: &Languag
     let caret = doc.sel.caret;
     let key = hash_of((
         doc.revision(),
+        syntax.trees(doc_tab.id),
+        syntax.loaded(),
         first,
         last,
         spell.generation,
@@ -815,7 +930,6 @@ pub fn prepare(app: &mut App, index: usize, doc_index: usize, language: &Languag
     misses.retain(|&(a, b)| !(a < caret && caret == b));
     let v = &mut tabs[index].view.spell;
     v.misses = misses;
-    // while a grammar loads, try again on the next frame
     v.key = key;
 }
 
@@ -835,6 +949,7 @@ fn all_misses(app: &mut App) -> Vec<(usize, usize)> {
     let mut out = Vec::new();
     let lines = tab.doc.len_lines();
     let mut first = 0;
+    syntax.patient = true;
     while first < lines {
         let last = (first + 1000).min(lines);
         misses_in(
@@ -842,6 +957,7 @@ fn all_misses(app: &mut App) -> Vec<(usize, usize)> {
         );
         first = last;
     }
+    syntax.patient = false;
     out
 }
 
@@ -1050,9 +1166,14 @@ pub enum Action {
 pub fn context_items(state: &mut State, ui: &mut egui::Ui, word: &ContextWord) -> Option<Action> {
     let (a, b, text) = word;
     let mut action = None;
-    let suggestions = state.suggestions_for(text);
-    if suggestions.is_empty() {
-        ui.add_enabled(false, egui::Button::new("No suggestions"));
+    let (suggestions, note) = match state.suggestions_for(ui.ctx(), text) {
+        Suggestions::Found(found) if found.is_empty() => (found, "No suggestions"),
+        Suggestions::Found(found) => (found, ""),
+        Suggestions::Soon => (Vec::new(), "Looking for suggestions..."),
+        Suggestions::TooLong => (Vec::new(), "No suggestions: looking took too long"),
+    };
+    if !note.is_empty() {
+        ui.add_enabled(false, egui::Button::new(note));
     }
     for s in suggestions {
         if ui.button(egui::RichText::new(&s).strong()).clicked() {
@@ -1332,6 +1453,54 @@ mod tests {
         assert!(!not_prose("text.emphasis"));
     }
 
+    /// In a long note the code is found in the background: typing does not
+    /// wait, and what is found in the end is the same.
+    #[test]
+    fn a_long_note_is_not_waited_for() {
+        let mut syntax = crate::syntax::Syntax::new();
+        let lang = nex_core::lang::by_name("markdown").unwrap();
+        let part = "Some *text* with `code`, a [link](https://example.com) and more.\n\n";
+        let mut doc = Document::from_bytes(part.repeat(1_000).as_bytes());
+        syntax.wait(lang, &doc);
+        let lines = 980..1_060;
+        let soon = |s: &mut crate::syntax::Syntax, doc: &Document| {
+            s.capture_ranges_soon(1, lang, doc, lines.clone(), not_prose)
+        };
+        soon(&mut syntax, &doc);
+        for typed in ["x", "`", "y", "`", "\n", "**b**"] {
+            let at = doc.line_start(1_000) + 4;
+            doc.set_caret(at, false);
+            doc.insert(typed);
+            assert!(soon(&mut syntax, &doc).is_some());
+        }
+        let mut fresh = crate::syntax::Syntax::new();
+        fresh.wait(lang, &doc);
+        fresh.patient = true;
+        let expected = {
+            // (the first look is at a part of the note)
+            fresh.capture_ranges(2, lang, &doc, lines.start, lines.end, not_prose);
+            while fresh.poll() {
+                std::thread::yield_now();
+            }
+            fresh.capture_ranges(2, lang, &doc, lines.start, lines.end, not_prose)
+        };
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        // asked again only when there is more to tell, as `prepare` does
+        let mut seen = None;
+        loop {
+            let trees = Some(syntax.trees(1));
+            if trees != seen {
+                seen = trees;
+                if soon(&mut syntax, &doc) == expected {
+                    break;
+                }
+            }
+            assert!(std::time::Instant::now() < until, "other ranges");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(expected.unwrap().iter().any(|l| !l.is_empty()));
+    }
+
     #[test]
     fn languages_of_prose() {
         let normal = nex_core::lang::normal_text();
@@ -1381,9 +1550,17 @@ mod tests {
         };
         let word = view.word_at(&doc, 5).unwrap();
         assert_eq!(word.2, "sentense");
-        assert!(state
-            .suggestions_for(&word.2)
-            .contains(&"sentence".to_string()));
+        // (looked for on a thread)
+        let ctx = egui::Context::default();
+        let mut found = state.suggestions_for(&ctx, &word.2);
+        while found == Suggestions::Soon {
+            std::thread::sleep(std::time::Duration::from_millis(10));
+            found = state.suggestions_for(&ctx, &word.2);
+        }
+        assert!(
+            matches!(&found, Suggestions::Found(f) if f.contains(&"sentence".to_string())),
+            "{found:?}"
+        );
         apply(
             &mut state,
             &mut doc,

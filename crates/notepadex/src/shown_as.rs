@@ -12,6 +12,9 @@ use std::path::Path;
 
 const LOG: &str = "log";
 const HEX: &str = "hex";
+const TABLE: &str = "table";
+/// A workbook, which is a table by itself, as the text of its sheet.
+const NO_TABLE: &str = "text:table";
 const LIVE: &str = "live-markdown";
 const SOURCE: &str = "markdown-source";
 const DRAWIO: &str = "drawio";
@@ -42,6 +45,11 @@ fn as_text_mut(app: &mut App) -> [(&'static str, &mut HashSet<u64>); 6] {
     ]
 }
 
+fn is_workbook(app: &App, i: usize) -> bool {
+    let doc = crate::views::document_index(app, i);
+    crate::csv_view::excel::of(&app.tabs[doc].doc).is_some()
+}
+
 /// What tab `i` is shown as. Empty: the way its file is by itself.
 pub fn of(app: &App, i: usize) -> Vec<&'static str> {
     let tab = &app.tabs[i];
@@ -56,6 +64,11 @@ pub fn of(app: &App, i: usize) -> Vec<&'static str> {
     }
     if app.hex.on.contains(&id) {
         names.push(HEX);
+    }
+    if app.tables.on.contains(&id) {
+        names.push(TABLE);
+    } else if is_workbook(app, i) {
+        names.push(NO_TABLE);
     }
     if let Some(live) = app.live_markdown.tabs.get(&id) {
         names.push(if *live { LIVE } else { SOURCE });
@@ -93,6 +106,11 @@ pub fn restore(app: &mut App, i: usize, names: &[String]) {
     }
     app.logs.restore(id, has(LOG));
     app.hex.restore(id, has(HEX));
+    if has(TABLE) || (is_workbook(app, i) && !has(NO_TABLE)) {
+        app.tables.on.insert(id);
+    } else {
+        app.tables.on.remove(&id);
+    }
     if has(LIVE) || has(SOURCE) {
         app.live_markdown.tabs.insert(id, has(LIVE));
     }

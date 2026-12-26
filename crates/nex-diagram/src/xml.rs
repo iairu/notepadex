@@ -1,5 +1,37 @@
 //! A small XML tree that keeps the order of what is in it.
 
+/// Far more than a diagram has. [`Node`] calls itself for each level, and so
+/// does all that reads one.
+const MAX_DEPTH: usize = 200;
+
+/// Parses XML that is going to be made into [`Node`]s.
+pub fn parse(text: &str) -> Result<roxmltree::Document<'_>, String> {
+    let doc = roxmltree::Document::parse(text).map_err(|e| e.to_string())?;
+    let mut node = doc.root();
+    let mut depth = 0;
+    loop {
+        if let Some(kid) = node.first_child() {
+            node = kid;
+            depth += 1;
+            if depth > MAX_DEPTH {
+                return Err("the XML is nested too deeply".into());
+            }
+            continue;
+        }
+        // the next one beside it, or beside what it is in
+        node = loop {
+            if let Some(next) = node.next_sibling() {
+                break next;
+            }
+            match node.parent() {
+                Some(up) => node = up,
+                None => return Ok(doc),
+            }
+            depth -= 1;
+        };
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Node {
     pub name: String,

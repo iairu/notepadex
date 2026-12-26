@@ -1,5 +1,6 @@
-//! The embedding models: the ones of the user's Ollama server, and, when
-//! the user picks one, OpenAI's and OpenRouter's with the Agent Panel's
+//! The embedding models: the one that runs inside NotepadEX once it was
+//! downloaded, the ones of the user's Ollama server, and, when the user
+//! picks one, OpenAI's and OpenRouter's with the Agent Panel's
 //! keys. [`Embedder::leaves`] says whether the text goes to another
 //! computer, which the user is asked about for each folder.
 
@@ -23,12 +24,43 @@ pub const SUGGESTED: &[(&str, &str)] = &[
     ("nomic-embed-text", "274 MB, English, faster"),
 ];
 
+/// The model inside NotepadEX.
+pub use nex_offline::models::SEARCH as BUILT_IN;
+
+/// Where a model runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Host {
+    /// Inside NotepadEX (crate::offline).
+    BuiltIn,
+    /// On the Ollama server or at a hosted provider.
+    At(Provider),
+}
+
+impl Host {
+    pub const OLLAMA: Host = Host::At(Provider::Ollama);
+
+    /// The name in the settings and of the index.
+    pub fn id(self) -> &'static str {
+        match self {
+            Host::BuiltIn => "builtin",
+            Host::At(p) => p.id(),
+        }
+    }
+
+    pub fn from_id(id: &str) -> Host {
+        match id {
+            "builtin" => Host::BuiltIn,
+            _ => Host::At(Provider::from_id(id)),
+        }
+    }
+}
+
 /// The texts of one request.
 pub const BATCH: usize = 32;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Embedder {
-    pub provider: Provider,
+    pub host: Host,
     /// The Ollama server.
     pub url: String,
     pub model: String,
@@ -55,8 +87,11 @@ impl Embedder {
     /// Where the text goes when it leaves this computer; `None` when it
     /// stays.
     pub fn leaves(&self) -> Option<String> {
-        if self.provider.hosted() {
-            return Some(self.provider.title().to_string());
+        let Host::At(provider) = self.host else {
+            return None;
+        };
+        if provider.hosted() {
+            return Some(provider.title().to_string());
         }
         if is_cloud_name(&self.model) {
             return Some("ollama.com".into());
@@ -69,7 +104,7 @@ impl Embedder {
         // "embeddinggemma" and "embeddinggemma:latest" are the same
         format!(
             "{}/{}",
-            self.provider.id(),
+            self.host.id(),
             self.model.trim_end_matches(":latest")
         )
     }
@@ -77,11 +112,18 @@ impl Embedder {
     /// The vectors of `texts`; `question` when they are what is looked for
     /// and not what is found.
     pub fn embed(&self, texts: &[String], question: bool) -> Result<Vec<Vec<f32>>, String> {
+        let Host::At(provider) = self.host else {
+            return crate::offline::embed(texts, question);
+        };
+        let leaves = self.leaves().is_some();
         let input: Vec<String> = texts
             .iter()
-            .map(|t| prompt(&self.model, t, question))
+            .map(|t| match leaves {
+                true => prompt(&self.model, &without_secrets(t), question),
+                false => prompt(&self.model, t, question),
+            })
             .collect();
-        let rows = if self.provider == Provider::Ollama {
+        let rows = if provider == Provider::Ollama {
             let v = ollama(
                 &self.url,
                 "/api/embed",
@@ -97,11 +139,11 @@ impl Embedder {
                 .as_array()
                 .map(|a| a.iter().map(row).collect())
         } else {
-            let key = secrets::key(self.provider)
+            let key = secrets::key(provider)
                 .0
-                .ok_or_else(|| providers::missing_key(self.provider))?;
+                .ok_or_else(|| providers::missing_key(provider))?;
             let v = providers::openai_post(
-                self.provider,
+                provider,
                 &key,
                 "/embeddings",
                 &json!({ "model": self.model, "input": input, "encoding_format": "float" }),
@@ -113,12 +155,18 @@ impl Embedder {
         if rows.len() != texts.len() || dims == 0 || rows.iter().any(|r| r.len() != dims) {
             return Err(format!(
                 "{} did not give a vector for every text. Is {} an embedding model?",
-                self.provider.title(),
+                provider.title(),
                 self.model
             ));
         }
         Ok(rows)
     }
+}
+
+/// The text as it goes to another computer.
+pub fn without_secrets(text: &str) -> String {
+    use nex_core::leaks;
+    leaks::replace(text, &leaks::find(text), |_| "<HIDDEN_SECRET>".into())
 }
 
 fn row(v: &Value) -> Vec<f32> {
@@ -278,7 +326,7 @@ pub mod tests {
 
     fn on(provider: Provider, url: &str, model: &str) -> Embedder {
         Embedder {
-            provider,
+            host: Host::At(provider),
             url: url.into(),
             model: model.into(),
         }
@@ -312,6 +360,16 @@ pub mod tests {
             on(Provider::OpenAi, local, "text-embedding-3-small").leaves(),
             Some("OpenAI".into())
         );
+        let inside = Embedder {
+            host: Host::BuiltIn,
+            url: "https://ollama.example.com".into(),
+            model: BUILT_IN.id.into(),
+        };
+        assert_eq!(inside.leaves(), None);
+        assert_eq!(inside.id(), "builtin/granite-embedding-97m");
+        for host in [Host::BuiltIn, Host::OLLAMA, Host::At(Provider::OpenAi)] {
+            assert_eq!(Host::from_id(host.id()), host);
+        }
     }
 
     #[test]

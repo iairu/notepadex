@@ -76,6 +76,24 @@ fn to_an_edge_opens_a_view() {
 }
 
 #[test]
+fn to_an_edge_of_a_later_view() {
+    super::isolated("tabs::to_an_edge_of_a_later_view", || {
+        let mut ui = open(&["a.txt", "b.txt", "c.txt"]);
+        let area = ui.app().views.area;
+        // c below, then b on the right of c, not of a
+        drag(&mut ui, 2, area.center_bottom() - vec2(0.0, 20.0));
+        drag(&mut ui, 1, pos2(area.right() - 30.0, area.bottom() - 100.0));
+        assert_eq!(views(&mut ui), 3);
+        let v = ui.app().tab().split.view;
+        assert_eq!(ui.text(), "text of b.txt");
+        let pane = ui.app().views.panes.iter().find(|p| p.view == v);
+        let at = pane.map(|p| p.rect).unwrap();
+        assert!(at.left() > area.center().x - 10.0, "{at:?}");
+        assert!(at.top() > area.center().y - 10.0, "{at:?}");
+    });
+}
+
+#[test]
 fn to_the_middle_opens_a_window() {
     super::isolated("tabs::to_the_middle_opens_a_window", || {
         let mut ui = open(&["a.txt", "b.txt"]);

@@ -17,14 +17,14 @@ new: 0.6.7
 </ol>
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Desktop"><p>Dropbox's page opens in your default browser, and NotepadEX continues by itself once you allow it. If no page opens, <b>Copy address</b> and paste it into your browser; if Dropbox then shows a code, paste it into NotepadEX and click <b>Finish</b>. The link is kept in your system's credential store: Windows Credential Manager, the macOS Keychain or the Linux Secret Service. A Linux system without one keeps it in <code>sync.json</code> in the settings folder, readable only by you.</p></div><!-- /panel -->
-<div data-os="web" data-label="Web app"><p>The web app goes to Dropbox's page and comes back to <code>notepadex.com/app/</code> once you allow it. The link is kept in the browser's storage for the site.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web app"><p>The web app goes to Dropbox's page and comes back to <code>notepadex.com/app/</code> once you allow it. The link is kept encrypted in the browser.</p></div><!-- /panel -->
 </div><!-- /os -->
 
 <h2 id="what-syncs">What is synced</h2>
 <ul>
 <li>Opening a document uploads it. Editing it uploads the new text about a second after your last key.</li>
 <li><b>Closing a document deletes it from Dropbox</b> and closes it on the other devices.</li>
-<li>Quitting NotepadEX, closing the browser or reloading the page is not closing: the documents stay in Dropbox and are open again next time, here or elsewhere.</li>
+<li>Quitting NotepadEX, closing the browser or reloading the page is not closing: the documents stay in Dropbox and are open again next time, here or elsewhere. When you quit, the window closes at once and NotepadEX sends the last changes in the background.</li>
 <li>Only the open documents are uploaded. NotepadEX can see only its own folder, <code>Dropbox/Apps/NotepadEX</code>, and nothing else in your account.</li>
 <li>An untouched, empty <b>new 1</b> is not synced. A document larger than <b>Largest file to sync</b> (in the same window, in MB) stays on the device that has it.</li>
 <li>Other devices' changes are fetched every few seconds. <b>Sync now</b> fetches them at once.</li>

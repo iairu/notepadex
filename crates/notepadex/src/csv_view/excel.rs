@@ -1,13 +1,15 @@
 //! Excel workbooks in the CSV table. The document of an `.xlsx` file is one
 //! of its sheets, as CSV; saving it puts the cells that changed into the
-//! workbook, which keeps everything else it has (`nex-xlsx`).
+//! workbook, which keeps everything else it has (`nex-xlsx`). Both are done
+//! in the locked-down process (`crate::apart::office`).
 
 use super::edits::At;
-use super::formula::{self, Shown};
+use super::formula::{self, Formulas, Shown};
 use super::{escape, parse, Parsed};
+use crate::apart::office::{Sheet, Workbook};
 use crate::app::App;
 use nex_core::{Document, FileFormat};
-use nex_xlsx::{Book, Changes, Grid, Kind, Outcome};
+use nex_xlsx::{Changes, Grid, Kind, Outcome};
 use std::collections::{HashMap, HashSet};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -31,7 +33,7 @@ fn extension(path: &Path) -> Option<&'static str> {
 /// The workbook of a document, and the sheet that is its text.
 pub struct ExcelFile {
     /// None when its file could not be read again.
-    book: Option<Arc<Book>>,
+    book: Option<Arc<Workbook>>,
     sheet: usize,
     name: String,
     /// The sheet as it is in `book`.
@@ -51,8 +53,14 @@ fn same(ours: &Shown, theirs: &Outcome) -> bool {
 }
 
 impl ExcelFile {
-    fn new(book: Arc<Book>, sheet: usize) -> Result<ExcelFile, String> {
-        let base = book.read(sheet)?;
+    /// The file `bytes` at a sheet of it.
+    fn open(bytes: Vec<u8>, sheet: Sheet) -> Result<ExcelFile, String> {
+        let (book, sheet, base) = Workbook::open(bytes, sheet)?;
+        Ok(Self::new(Arc::new(book), sheet, base))
+    }
+
+    /// `book` at `sheet`, whose cells are `base`.
+    fn new(book: Arc<Workbook>, sheet: usize, base: Grid) -> ExcelFile {
         let results = formula::evaluate(&base.rows, false);
         let sure = base
             .formulas
@@ -65,14 +73,14 @@ impl ExcelFile {
             })
             .map(|(at, _)| *at)
             .collect();
-        Ok(ExcelFile {
-            name: book.sheets()[sheet].name.clone(),
+        ExcelFile {
+            name: book.about().sheets[sheet].name.clone(),
             book: Some(book),
             sheet,
             base,
             sure,
             kept: None,
-        })
+        }
     }
 
     /// A workbook that cannot be read now.
@@ -113,24 +121,20 @@ impl ExcelFile {
 
     /// What the formulas of the table show: results worked out here, and
     /// Excel's for those that can't be. With the cells that have Excel's.
-    pub fn results(&self, values: &[Vec<String>]) -> (HashMap<At, Shown>, HashSet<At>) {
+    pub fn results(&self, parsed: &Parsed) -> (HashMap<At, Shown>, HashSet<At>) {
         let mut theirs = HashSet::new();
-        let date1904 = self.book.as_ref().is_some_and(|b| b.date1904());
-        let mut results = formula::evaluate(values, false);
+        let date1904 = self.book.as_ref().is_some_and(|b| b.about().date1904);
+        let mut results = Formulas::new(parsed, false).results;
         for (at, shown) in &mut results {
             let Some(f) = self.base.formulas.get(at) else {
                 continue;
             };
-            if values[at.0][at.1] != self.was(*at) {
+            if parsed.text(at.0, at.1) != self.was(*at) {
                 continue;
             }
             if let Some(r) = &f.result {
                 if shown.error.is_some() || !self.sure.contains(at) {
-                    *shown = Shown {
-                        text: r.text.clone(),
-                        number: r.number,
-                        error: None,
-                    };
+                    *shown = Shown::given(r.text.clone(), r.number);
                     theirs.insert(*at);
                     continue;
                 }
@@ -154,7 +158,7 @@ impl ExcelFile {
     }
 
     fn changes(&self, text: &str) -> Changes {
-        let mut values = parse(text, DELIM).values;
+        let mut values = parse(text, DELIM).values();
         for v in values.iter_mut().flatten() {
             if v.contains('\r') {
                 *v = v.replace("\r\n", "\n");
@@ -195,7 +199,7 @@ impl ExcelFile {
 
     /// The sheets to choose from: their numbers and names.
     pub fn sheets(&self) -> Vec<(usize, &str)> {
-        let Some(book) = &self.book else {
+        let Some(book) = self.book.as_ref().map(|b| b.about()) else {
             return Vec::new();
         };
         let mut all = book.visible();
@@ -203,7 +207,7 @@ impl ExcelFile {
             all.push(self.sheet);
         }
         all.into_iter()
-            .map(|i| (i, book.sheets()[i].name.as_str()))
+            .map(|i| (i, book.sheets[i].name.as_str()))
             .collect()
     }
 }
@@ -238,7 +242,7 @@ pub fn of(doc: &Document) -> Option<&ExcelFile> {
 // ----- opening ----------------------------------------------------------
 
 fn document_of(file: ExcelFile, path: &Path) -> Document {
-    let mut doc = Document::from_bytes(file.text().as_bytes());
+    let mut doc = Document::from_text(&file.text());
     doc.encoding = nex_core::Encoding::Utf8;
     doc.eol = nex_core::Eol::Unix;
     doc.path = Some(path.to_path_buf());
@@ -253,9 +257,7 @@ pub fn document(bytes: Vec<u8>, path: &Path) -> Result<Document, String> {
         true => nex_xlsx::create("Sheet1", &Changes::default(), false)?,
         false => bytes,
     };
-    let book = Book::open(bytes)?;
-    let sheet = book.active();
-    Ok(document_of(ExcelFile::new(Arc::new(book), sheet)?, path))
+    Ok(document_of(ExcelFile::open(bytes, Sheet::Active)?, path))
 }
 
 /// Opens a workbook: `None` when `path` is not one.
@@ -270,7 +272,8 @@ pub fn opened(app: &mut App) {
         if let Some(path) = app.tab().doc.path.clone() {
             crate::file_prefs::opened(app, &path);
         }
-        app.panels.show(crate::panels::Panel::TableView);
+        let id = app.tab().id;
+        app.tables.on.insert(id);
     }
 }
 
@@ -299,8 +302,9 @@ pub fn reloaded(old: &Document, new: Document) -> Document {
         return new;
     };
     let found = now.book.as_ref().and_then(|b| {
-        let sheet = b.position(&was.name).filter(|s| *s != now.sheet)?;
-        ExcelFile::new(b.clone(), sheet).ok()
+        let sheet = b.about().position(&was.name);
+        let sheet = sheet.filter(|s| *s != now.sheet)?;
+        Some(ExcelFile::new(b.clone(), sheet, b.read(sheet).ok()?))
     });
     match (found, new.path.clone()) {
         (Some(file), Some(path)) => document_of(file, &path),
@@ -327,15 +331,22 @@ pub fn restored(doc: &mut Document, part: Option<&str>) {
         .unwrap_or_default();
     let name = part["sheet"].as_str().map(str::to_owned);
     let kept = part["book"].as_str().map(PathBuf::from);
-    let from_kept = kept.and_then(|k| Some((std::fs::read(&k).ok()?, Some(k))));
-    let found = from_kept.or_else(|| Some((nex_core::fs::read(&path).ok()?, None)));
+    let mut locked = false;
+    let from_kept = kept.and_then(|k| match unsealed(std::fs::read(&k).ok()?) {
+        Some(bytes) => Some((bytes, Some(k))),
+        // the file itself lacks the changes
+        None => {
+            locked = true;
+            None
+        }
+    });
+    let found = match locked {
+        true => None,
+        false => from_kept.or_else(|| Some((nex_core::fs::read(&path).ok()?, None))),
+    };
     let file = found.and_then(|(bytes, kept)| {
-        let book = Book::open(bytes).ok()?;
-        let sheet = match &name {
-            Some(n) => book.position(n)?,
-            None => book.active(),
-        };
-        let mut file = ExcelFile::new(Arc::new(book), sheet).ok()?;
+        let sheet = name.clone().map_or(Sheet::Active, Sheet::Named);
+        let mut file = ExcelFile::open(bytes, sheet).ok()?;
         file.kept = kept;
         Some(file)
     });
@@ -346,6 +357,21 @@ pub fn restored(doc: &mut Document, part: Option<&str>) {
 }
 
 // ----- the sheets -------------------------------------------------------
+
+/// The content of a kept workbook; none when it is encrypted and cannot be
+/// opened.
+#[cfg(not(target_arch = "wasm32"))]
+fn unsealed(bytes: Vec<u8>) -> Option<Vec<u8>> {
+    match crate::vault::open(bytes) {
+        crate::vault::Opened::Content(bytes) => Some(bytes),
+        _ => None,
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn unsealed(bytes: Vec<u8>) -> Option<Vec<u8>> {
+    Some(bytes)
+}
 
 /// How long a workbook with unsaved sheets is kept for a session that is
 /// not opened again.
@@ -366,7 +392,12 @@ fn keep(bytes: &[u8]) -> Result<PathBuf, String> {
             let _ = std::fs::remove_file(e.path());
         }
     }
-    let path = dir.join(format!("{}.xlsx", crate::session::new_id()));
+    let id = crate::session::new_id();
+    let (path, sealed) = match crate::vault::seal_or_refuse(bytes).map_err(failed)? {
+        Some(sealed) => (dir.join(format!("{id}.sealed")), Some(sealed)),
+        None => (dir.join(format!("{id}.xlsx")), None),
+    };
+    let bytes = sealed.as_deref().unwrap_or(bytes);
     nex_core::safe_write::write(&path, bytes).map_err(failed)?;
     Ok(path)
 }
@@ -389,12 +420,12 @@ pub fn show_sheet(app: &mut App, index: usize, sheet: usize) {
             (true, false) => file.kept.clone(),
             (true, true) => Some(keep(&bytes)?),
         };
-        let book = if changed {
-            Arc::new(Book::open(bytes)?)
+        let mut new = if changed {
+            ExcelFile::open(bytes, Sheet::Number(sheet))?
         } else {
-            old
+            let base = old.read(sheet)?;
+            ExcelFile::new(old, sheet, base)
         };
-        let mut new = ExcelFile::new(book, sheet)?;
         new.kept = kept;
         Ok::<_, String>(new)
     };
@@ -415,16 +446,16 @@ pub fn show_sheet(app: &mut App, index: usize, sheet: usize) {
 pub fn workbook(
     parsed: &Parsed,
     results: &HashMap<At, Shown>,
-    comma: bool,
     header: bool,
     name: &str,
 ) -> Result<Vec<u8>, String> {
     let mut changes = Changes {
-        comma,
+        comma: parsed.comma(),
         ..Default::default()
     };
-    for (r, row) in parsed.values.iter().enumerate() {
-        for (c, v) in row.iter().enumerate().filter(|(_, v)| !v.is_empty()) {
+    for (r, row) in parsed.records().enumerate() {
+        let cells = (0..row.len()).map(|c| (c, row.text(c)));
+        for (c, v) in cells.filter(|(_, v)| !v.is_empty()) {
             changes.cells.insert((r, c), v.replace("\r\n", "\n"));
         }
     }
@@ -440,23 +471,23 @@ pub fn workbook(
 fn new_workbook(app: &App, index: usize, path: &Path) -> Result<Vec<u8>, String> {
     let tab = &app.tabs[index];
     let text = tab.doc.text();
-    let tv = &app.table_view;
-    let shown = tv.is_of(tab.id);
-    let (delim, comma) = match of(&tab.doc) {
-        Some(_) => (DELIM, false),
+    let tv = super::grid::of_document(app, index);
+    let delim = match of(&tab.doc) {
+        Some(_) => DELIM,
         None => {
             let ext = super::extension(app, index);
-            let delim = shown.then(|| tv.delim()).flatten();
-            let delim = delim.unwrap_or_else(|| super::sniff(&text, ext.as_deref()));
-            let comma = formula::decimal_comma(&parse(&text, delim).values, delim);
-            (delim, comma)
+            let delim = tv.and_then(|tv| tv.delim());
+            delim.unwrap_or_else(|| super::sniff(&text, ext.as_deref()))
         }
     };
-    let parsed = parse(&text, delim);
-    let results = formula::evaluate(&parsed.values, comma);
-    let header = !shown || tv.has_header();
+    let mut parsed = parse(&text, delim);
+    if of(&tab.doc).is_none() {
+        parsed.set_comma(formula::decimal_comma(&parsed, delim));
+    }
+    let results = Formulas::new(&parsed, parsed.comma()).results;
+    let header = tv.is_none_or(|tv| tv.has_header());
     let name = path.file_stem().unwrap_or_default().to_string_lossy();
-    workbook(&parsed, &results, comma, header, &name)
+    workbook(&parsed, &results, header, &name)
 }
 
 /// Does `write` with the document of tab `index` as a file at `path` has
@@ -482,7 +513,7 @@ pub fn saved_to<R>(
             }
             return write(&mut app.tabs[index].doc);
         }
-        (Some(_), None) if own == Some(path) && nex_core::fs::metadata(path).is_ok() => {
+        (Some(_), None) if own == Some(path) && crate::drives::exists(path) != Some(false) => {
             return Err(io::Error::other(
                 "The workbook is not read, and its other sheets would be lost. Save under another name.",
             ));
@@ -531,11 +562,7 @@ pub fn became(app: &mut App, index: usize) {
     if !is_excel(&path) {
         return;
     }
-    let open = |bytes: Vec<u8>| {
-        let book = Book::open(bytes)?;
-        let sheet = book.active();
-        ExcelFile::new(Arc::new(book), sheet)
-    };
+    let open = |bytes: Vec<u8>| ExcelFile::open(bytes, Sheet::Active);
     // the text may have been typed in since: it is that of now
     let now = new_workbook(app, index, &path).and_then(open);
     let on_disk = nex_core::fs::read(&path)
@@ -595,18 +622,18 @@ pub fn export(
 pub fn export_table(app: &mut App, ctx: &egui::Context, index: usize) {
     let doc = &app.tabs[index].doc;
     if let Some(file) = of(doc) {
-        let values = parse(&doc.text(), DELIM).values;
-        let (results, _) = file.results(&values);
+        let parsed = parse(&doc.text(), DELIM);
+        let (results, _) = file.results(&parsed);
         let mut out = String::new();
-        for (r, row) in values.iter().enumerate() {
-            for (c, v) in row.iter().enumerate() {
+        for (r, row) in parsed.records().enumerate() {
+            for c in 0..row.len() {
                 if c > 0 {
                     out.push(DELIM);
                 }
-                let v = results.get(&(r, c)).map_or(v, |s| &s.text);
+                let v = results.get(&(r, c)).map_or(row.text(c), |s| &s.text);
                 out.push_str(&escape(v, DELIM));
             }
-            if row.len() == 1 && row[0].is_empty() {
+            if row.len() == 1 && row.text(0).is_empty() {
                 out.push_str("\"\"");
             }
             out.push('\n');

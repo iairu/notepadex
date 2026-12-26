@@ -21,7 +21,7 @@ fn venv(dir: &Path) -> bool {
 }
 
 /// Frames until `ok`.
-fn until(ui: &mut Ui, what: &str, mut ok: impl FnMut(&mut Ui) -> bool) {
+pub(super) fn until(ui: &mut Ui, what: &str, mut ok: impl FnMut(&mut Ui) -> bool) {
     let end = Instant::now() + Duration::from_secs(30);
     while !ok(ui) {
         assert!(Instant::now() < end, "never: {what}");
@@ -34,7 +34,7 @@ fn status(ui: &mut Ui) -> String {
     crate::python_env::status_text(ui.app()).unwrap_or_default()
 }
 
-fn notebook(dir: &Path, cells: &[&str]) -> PathBuf {
+pub(super) fn notebook(dir: &Path, cells: &[&str]) -> PathBuf {
     let cell = |s: &&str| {
         serde_json::json!({
             "cell_type": "code", "execution_count": null, "metadata": {},
@@ -56,7 +56,7 @@ fn notebook(dir: &Path, cells: &[&str]) -> PathBuf {
 
 /// Runs the cell at the start of line `line`, and gives the notebook's
 /// file once `expect` is in it.
-fn run_cell(ui: &mut Ui, line: usize, expect: &str) -> serde_json::Value {
+pub(super) fn run_cell(ui: &mut Ui, line: usize, expect: &str) -> serde_json::Value {
     let doc = &mut ui.app().tabs[0].doc;
     let at = doc.line_start(line);
     doc.set_caret(at, false);
@@ -70,6 +70,49 @@ fn run_cell(ui: &mut Ui, line: usize, expect: &str) -> serde_json::Value {
         json["cells"].to_string().contains(expect)
     });
     json
+}
+
+/// An environment is found whenever its files come: before the folders are
+/// looked at for the first time, and with its interpreter last, as `venv`
+/// makes one.
+#[test]
+fn an_environment_is_found_whenever_it_is_made() {
+    isolated(
+        "python_env::an_environment_is_found_whenever_it_is_made",
+        || {
+            for v in ["VIRTUAL_ENV", "CONDA_PREFIX", "CONDA_EXE"] {
+                std::env::remove_var(v);
+            }
+            let work = work_dir();
+            std::fs::create_dir_all(work.join(".git")).unwrap();
+            let file = work.join("a.py");
+            std::fs::write(&file, "print(1)\n").unwrap();
+            let config = |env: &str| {
+                std::fs::create_dir_all(work.join(env).join("Scripts")).unwrap();
+                std::fs::write(work.join(env).join("pyvenv.cfg"), "version = 3.12.1\n").unwrap();
+            };
+            let interpreter =
+                |env: &str| std::fs::write(work.join(env).join("Scripts/python.exe"), "").unwrap();
+
+            // (frames so close that the first look is still to come)
+            let mut ui = Ui::paced(true, &[file], egui::vec2(900.0, 600.0), 0.01);
+            assert!(status(&mut ui).contains("system"));
+            assert!(!crate::python_env::has_looked(ui.app()));
+            config("first");
+            interpreter("first");
+            until(&mut ui, "the first", |ui| status(ui).contains("(first)"));
+
+            // a look at one that is not whole yet
+            config(".venv");
+            for _ in 0..500 {
+                ui.frame();
+                std::thread::sleep(Duration::from_millis(1));
+            }
+            assert!(status(&mut ui).contains("(first)"));
+            interpreter(".venv");
+            until(&mut ui, ".venv", |ui| status(ui).contains("(.venv)"));
+        },
+    );
 }
 
 #[test]
@@ -117,11 +160,14 @@ fn a_projects_environment_is_used() {
         let far = work.parent().unwrap().join("far-env");
         assert!(venv(&far));
         let python = nex_lsp::python::interpreter_of(&far).unwrap();
-        crate::python_env::link(ui.app(), &work, &python).unwrap();
+        // (projects are named by the paths of tabs, which are real ones: on
+        // Windows the temporary folder may have a short name)
+        let project = nex_core::fs::canonicalize(&work).unwrap();
+        crate::python_env::link(ui.app(), &project, &python).unwrap();
         ui.settle();
         assert!(status(&mut ui).contains("(far-env)"));
         run_cell(&mut ui, 0, "in far-env");
-        assert!(crate::python_env::link(ui.app(), &work, &service).is_err());
+        assert!(crate::python_env::link(ui.app(), &project, &service).is_err());
 
         // programs of the project run with it too
         let vars = crate::toolchains::activated(ui.app(), &service);

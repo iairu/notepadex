@@ -125,6 +125,8 @@ fn build(
         (
             e.item.closed(),
             e.item.meta.day().unwrap_or(Day::MAX),
+            // on a day: those with a time first
+            e.item.meta.time.unwrap_or(u32::MAX),
             e.item.meta.priority,
             !e.item.is_task(),
         )
@@ -251,11 +253,12 @@ fn add_row(app: &mut App, ui: &mut Ui, state: &mut State, today: Day, t: &Theme)
         let r = ui
             .add(
                 egui::TextEdit::singleline(&mut state.add)
-                    .hint_text("Add a task: Call Mia tomorrow !high")
+                    .hint_text("Add a task: Call Mia tomorrow 15:00")
                     .desired_width(ui.available_width()),
             )
             .on_hover_text(
                 "Words it understands: tomorrow, by friday, in 3 days, 24 dec, \
+                 at 15:00, 3pm, in 20 minutes, \
                  every week on Monday, !high, !low, #tag",
             );
         if std::mem::take(&mut state.focus_add) {
@@ -438,6 +441,9 @@ fn task_row(ui: &mut Ui, r: Rect, e: &Entry, today: Day, t: &Theme, action: &mut
     let mut label = draw::plain(&item.meta.text);
     if let Some(d) = item.meta.due {
         label.push_str(&format!(", due {}", date::label(d, today)));
+        if let Some(c) = item.meta.time {
+            label.push_str(&format!(" {}", date::clock_text(c)));
+        }
     }
     crate::a11y::item(&resp, &label, false);
     let p = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));

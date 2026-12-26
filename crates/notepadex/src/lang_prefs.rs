@@ -132,7 +132,7 @@ fn format_indent(i: Indent) -> String {
     )
 }
 
-fn default_indent(d: &DialogState) -> Indent {
+pub fn default_indent(d: &DialogState) -> Indent {
     parse_indent(d.text("#tab:default")).unwrap_or_default()
 }
 
@@ -195,6 +195,12 @@ pub fn menu_languages() -> &'static [(String, i32)] {
         out.sort_by(|a, b| a.0.cmp(&b.0));
         out
     })
+}
+
+/// Sets "[Default]" of the Indentation page, which shows it if it is open.
+pub fn set_default_indent(d: &mut DialogState, i: Indent) {
+    d.set_text("#tab:default", format_indent(i));
+    d.set_text("#tab_shown", "");
 }
 
 /// The languages taken out of the Language menu.
@@ -348,12 +354,11 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
 
 /// The slider of "From Nth character" as its number, 1 to 9.
 pub fn from_nth(d: &DialogState) -> usize {
-    let v = d
-        .sliders
-        .get("IDC_AUTOC_CHAR_SLIDER")
-        .copied()
-        .unwrap_or(1.0);
-    (v.round() as usize).clamp(1, 9)
+    let v = d.sliders.get("IDC_AUTOC_CHAR_SLIDER");
+    // more than 9 was kept by versions whose page set the slider to the
+    // middle of 0 to 100 as soon as it was shown
+    v.filter(|v| (1.0..=9.0).contains(*v))
+        .map_or(1, |v| v.round() as usize)
 }
 
 /// `DelimiterSubDlg::getWarningText`.
@@ -730,8 +735,15 @@ struct Tag {
 }
 
 /// The tags of `t[from..to]`, and the zones (comments, `<?...?>`,
-/// `<%...%>`, CDATA) skipped over: start and end.
-fn scan_tags(t: &[char], from: usize, to: usize, html: bool) -> (Vec<Tag>, Vec<(usize, usize)>) {
+/// `<%...%>`, CDATA) skipped over: start and end. Only those that start
+/// before `until`.
+fn scan_tags(
+    t: &[char],
+    from: usize,
+    to: usize,
+    html: bool,
+    until: usize,
+) -> (Vec<Tag>, Vec<(usize, usize)>) {
     let mut tags = Vec::new();
     let mut zones = Vec::new();
     let starts = |i: usize, s: &str| {
@@ -743,7 +755,7 @@ fn scan_tags(t: &[char], from: usize, to: usize, html: bool) -> (Vec<Tag>, Vec<(
         (from_i..to.saturating_sub(s.len() - 1)).find(|&j| t[j..j + s.len()] == s[..])
     };
     let mut i = from;
-    while i < to {
+    while i < to.min(until) {
         if t[i] != '<' {
             i += 1;
             continue;
@@ -848,8 +860,13 @@ fn tag_marks_in(
     html: bool,
     attrs: bool,
 ) -> Option<Vec<(u8, usize, usize)>> {
-    let (tags, _) = scan_tags(t, from, to, html);
+    // mostly the caret is in none: that shows without what comes after it
+    let (tags, _) = scan_tags(t, from, to, html, caret);
     let k = tags.iter().position(|g| g.start < caret && caret < g.end)?;
+    let tags = match tags[k].closing || tags[k].self_closing {
+        true => tags,
+        false => scan_tags(t, from, to, html, to).0,
+    };
     let tag = &tags[k];
     let same = |g: &Tag| {
         if html {
@@ -951,15 +968,14 @@ pub fn tag_marks(
     }
     let caret = doc.sel.caret;
     let base = caret.saturating_sub(reach);
-    let text: Vec<char> = doc
-        .slice(base, (caret + reach).min(doc.len_chars()))
-        .chars()
-        .collect();
+    let slice = doc.slice(base, (caret + reach).min(doc.len_chars()));
+    let mut text: Vec<char> = Vec::with_capacity(slice.len());
+    text.extend(slice.chars());
     let c = caret - base;
     let mut marks = tag_marks_in(&text, 0, text.len(), c, html, attrs);
     if marks.is_none() && zones {
         // tags inside a comment or a code zone
-        let (_, zones) = scan_tags(&text, 0, text.len(), html);
+        let (_, zones) = scan_tags(&text, 0, text.len(), html, c);
         if let Some((a, b)) = zones.into_iter().find(|(a, b)| *a < c && c < *b) {
             let inner = (a + 1).min(b);
             marks = tag_marks_in(&text, inner, b.saturating_sub(1).max(inner), c, html, attrs);

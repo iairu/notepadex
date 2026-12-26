@@ -3,6 +3,11 @@
 //! the new lines alone where that is possible, and a new filter is applied
 //! in steps ([`Merged::work`]) so that the window stays responsive.
 
+#[path = "pack.rs"]
+mod pack;
+
+pub use pack::Packed;
+
 use crate::parse::Level;
 use crate::rules::{shows, Filter, Pattern};
 

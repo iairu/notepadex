@@ -375,6 +375,17 @@ impl Explorer {
             self.selected = None;
         }
     }
+
+    /// Every root folder left the workspace: the next one starts without
+    /// the filter and the name being typed of this one.
+    fn forget_all(&mut self, roots: &[PathBuf]) {
+        for root in roots {
+            self.forget_root(root);
+        }
+        self.inline = None;
+        self.filter.clear();
+        self.filter_open = false;
+    }
 }
 
 // ---- the rows of the tree ---------------------------------------------------
@@ -721,6 +732,9 @@ fn tool_button(ui: &mut Ui, r: Rect, id: Id, g: Glyph, tip: &str, t: &crate::the
 
 /// The ▸ / ▾ of a folder or section.
 pub fn chevron(p: &Painter, centre: egui::Pos2, open: bool, c: Color32) {
+    if crate::file_icons::chevron(p, centre, open) {
+        return;
+    }
     let s = Stroke::new(1.3, c);
     if open {
         p.add(egui::Shape::line(
@@ -743,11 +757,13 @@ pub fn chevron(p: &Painter, centre: egui::Pos2, open: bool, c: Color32) {
     }
 }
 
-/// The icon of a file or folder without an icon theme.
+/// The icon of a file or folder without an icon theme, or one the icon
+/// theme has no icon for: then in the colours of that theme.
 pub fn plain_icon(p: &Painter, r: Rect, dir: bool, open: bool, t: &crate::theme::Theme) {
     let c = r.center();
+    let palette = crate::file_icons::look(p.ctx()).palette;
     if dir {
-        let colour = Color32::from_rgb(0xDC, 0xB6, 0x7A);
+        let colour = palette.map_or(Color32::from_rgb(0xDC, 0xB6, 0x7A), |p| p.folder);
         let body = Rect::from_min_max(c + vec2(-7.0, -3.5), c + vec2(7.0, 5.5));
         p.rect_filled(
             Rect::from_min_max(c + vec2(-7.0, -5.5), c + vec2(-1.0, -2.0)),
@@ -765,7 +781,7 @@ pub fn plain_icon(p: &Painter, r: Rect, dir: bool, open: bool, t: &crate::theme:
             p.rect_filled(body, 1.0, colour);
         }
     } else {
-        let s = Stroke::new(1.1, t.dim_text);
+        let s = Stroke::new(1.1, palette.map_or(t.dim_text, |p| p.neutral));
         p.add(egui::Shape::line(
             vec![
                 c + vec2(-4.5, -6.5),
@@ -821,6 +837,8 @@ enum Act {
     Paste(PathBuf),
     CopyRelative(PathBuf),
     RemoveRoot(PathBuf),
+    /// Close This Workspace: every folder leaves it, open files stay.
+    CloseWorkspace,
     /// Open in New Window.
     NewWindow(PathBuf),
     /// Expand Workspace to Parent Folder: this root gives way to a folder
@@ -852,7 +870,7 @@ fn can_write(roots: &[PathBuf]) -> bool {
 /// file selected, else the first root.
 fn target_dir(ex: &Explorer, roots: &[PathBuf]) -> Option<PathBuf> {
     match &ex.selected {
-        Some(p) if nex_core::fs::is_dir(p) => Some(p.clone()),
+        Some(p) if crate::drives::is_dir(p) == Some(true) => Some(p.clone()),
         Some(p) => p.parent().map(Path::to_path_buf),
         None => roots.first().cloned(),
     }
@@ -937,6 +955,12 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
             let Some((from, cut)) = app.panels.explorer.clip.clone() else {
                 return;
             };
+            if [&from, &dir]
+                .into_iter()
+                .any(|p| crate::drives::refuses(app, p))
+            {
+                return;
+            }
             let beside = !cut && from.parent() == Some(dir.as_path());
             let result = if let Some(r) = crate::remote::transfer(&from, &dir, !cut, beside) {
                 // a remote folder on either side: done over SSH
@@ -975,6 +999,10 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
             app.panels.folders.retain(|r| *r != root);
             app.panels.explorer.forget_root(&root);
         }
+        Act::CloseWorkspace => {
+            app.panels.folders.clear();
+            app.panels.explorer.forget_all(&roots);
+        }
         Act::NewWindow(dir) => crate::multiwindow::open_folder(app, ctx, &dir),
         Act::Widen(root, to) => {
             app.panels.folders = app.panels.explorer.widen(&roots, &root, &to);
@@ -1012,7 +1040,7 @@ fn apply(app: &mut App, ctx: &egui::Context, act: Act) {
         Act::Command(id) => app.pending_commands.push(id),
         Act::Refresh => {
             app.panels.watch.invalidate();
-            app.git.poll_now(ctx.input(|i| i.time));
+            app.git.refresh();
         }
         Act::CollapseAll => app.panels.explorer.collapse_all(),
         Act::ToggleFilter => {
@@ -1126,13 +1154,25 @@ fn parents(root: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
-/// Expand Workspace to Parent Folder, for the only root of `roots`, and
-/// its undo.
+/// Expand Workspace to Parent Folder, for the only root of `roots`, Close
+/// This Workspace, and the undo of the first.
 fn widen_menu(ui: &mut Ui, ex: &Explorer, roots: &[PathBuf], acts: &mut Vec<Act>) {
     if let [root] = roots {
         widen_submenu(ui, root, acts);
     }
+    if !roots.is_empty() {
+        close_entry(ui, acts);
+    }
     undo_entry(ui, ex, roots, acts);
+}
+
+/// Close This Workspace: its folders leave the Explorer, the open files
+/// stay open.
+fn close_entry(ui: &mut Ui, acts: &mut Vec<Act>) {
+    if ui.button("Close This Workspace").clicked() {
+        acts.push(Act::CloseWorkspace);
+        ui.close();
+    }
 }
 
 /// Undo Expand Workspace, or Undo Narrow Workspace.
@@ -2069,8 +2109,9 @@ fn row_ui(ui: &mut Ui, row: &Row, ex: &mut Explorer, tree: &TreeCtx, acts: &mut 
     if resp.secondary_clicked() {
         acts.push(Act::Select(row.path.clone()));
     }
-    if !row.root && nex_core::fs::writable(&row.path) {
-        drag_source(ui, &resp, &row.path, &row.name);
+    if !row.new_entry {
+        let movable = !row.root && nex_core::fs::writable(&row.path);
+        drag_source(ui, &resp, &row.path, &row.name, movable);
     }
     let into = if row.dir {
         row.path.clone()
@@ -2125,6 +2166,7 @@ fn row_ui(ui: &mut Ui, row: &Row, ex: &mut Explorer, tree: &TreeCtx, acts: &mut 
         }
         if row.root && !single_root {
             widen_submenu(ui, &row.path, acts);
+            close_entry(ui, acts);
             undo_entry(ui, ex, tree.roots, acts);
             if ui.button("Remove Folder from Workspace").clicked() {
                 acts.push(Act::RemoveRoot(row.path.clone()));
@@ -2208,7 +2250,9 @@ fn row_menu(
         let path = path.to_path_buf();
         pick(ui, "Select for Compare", "", Act::ComparePick(path.clone()));
         // two files, or two folders
-        if compare.is_some_and(|c| c != path && c.exists() && c.is_dir() == dir) {
+        if compare.is_some_and(|c| {
+            c != path && crate::drives::facts(c).is_some_and(|f| f.exists && f.dir == dir)
+        }) {
             pick(ui, "Compare with Selected", "", Act::CompareWith(path));
         }
         ui.separator();
@@ -2398,9 +2442,13 @@ fn keys(ex: &mut Explorer, rows: &[Row], acts: &mut Vec<Act>) {
 }
 
 /// Lets a file or folder of the tree be dragged (onto a folder, to move it
-/// there), shown by its name under the pointer.
-fn drag_source(ui: &mut Ui, drag: &egui::Response, path: &Path, name: &str) {
-    drag.dnd_set_drag_payload(crate::folder_ops::Dragged(path.to_path_buf()));
+/// there, or onto the editor, to open it), shown by its name under the
+/// pointer.
+fn drag_source(ui: &mut Ui, drag: &egui::Response, path: &Path, name: &str, movable: bool) {
+    drag.dnd_set_drag_payload(crate::folder_ops::Dragged {
+        path: path.to_path_buf(),
+        movable,
+    });
     if drag.dragged() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
         if let Some(pos) = ui.ctx().pointer_interact_pos() {
@@ -2434,9 +2482,9 @@ fn drop_target(
     let Some(dragged) = row.dnd_hover_payload::<crate::folder_ops::Dragged>() else {
         return;
     };
-    let from = &dragged.0;
+    let from = &dragged.path;
     // nowhere to go: onto itself, into itself, or where it already is
-    if into.starts_with(from) || from.parent() == Some(into) {
+    if !dragged.movable || into.starts_with(from) || from.parent() == Some(into) {
         ui.ctx().set_cursor_icon(egui::CursorIcon::NoDrop);
         return;
     }
@@ -2449,7 +2497,7 @@ fn drop_target(
     );
     if let Some(dragged) = row.dnd_release_payload::<crate::folder_ops::Dragged>() {
         *out = Some(crate::folder_ops::Drop {
-            from: dragged.0.clone(),
+            from: dragged.path.clone(),
             to_dir: into.to_path_buf(),
             copy: ui.input(|i| i.modifiers.ctrl || i.modifiers.alt),
         });

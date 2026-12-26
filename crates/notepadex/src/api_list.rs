@@ -283,7 +283,7 @@ fn embedded(name: &str) -> Option<String> {
     let (_, packed) = crate::resources::API_LISTS
         .iter()
         .find(|(n, _)| n.eq_ignore_ascii_case(name))?;
-    String::from_utf8(miniz_oxide::inflate::decompress_to_vec(packed).ok()?).ok()
+    String::from_utf8(miniz_oxide::inflate::decompress_to_vec(packed()).ok()?).ok()
 }
 
 #[cfg(not(target_arch = "wasm32"))]

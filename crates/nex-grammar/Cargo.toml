@@ -9,3 +9,8 @@ license.workspace = true
 # The rules (Harper, Apache-2.0): English, in pure Rust, on this computer
 # only, and in the web app too. Its thesaurus is left out.
 harper-core = { version = "3.2", default-features = false, features = ["concurrent"] }
+
+# harper's rand 0.9 takes its random numbers from getrandom 0.3, which builds
+# for the browser only with this feature. Nothing here calls it.
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom_03 = { package = "getrandom", version = "0.3", features = ["wasm_js"] }

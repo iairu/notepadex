@@ -8,15 +8,17 @@
 //! * A password (or the passphrase of a key) typed in the window is handed
 //!   to `ssh` through `SSH_ASKPASS`: `ssh` runs NotepadEX itself, which
 //!   prints it (see [`askpass`]). It is kept in memory for this run only.
-//!   Without one, `ssh` runs in batch mode and never waits for a prompt.
-//! * A new host key is trusted on first use (`StrictHostKeyChecking=
-//!   accept-new`); a host key that changed is refused, as `ssh` does.
+//!   `ssh` never waits for a prompt nobody sees.
+//! * The key of a server that is not known yet is shown in a window, and
+//!   `ssh` goes on only with a yes (`nex_core::ssh_key`, crate::ssh_trust);
+//!   a host key that changed is refused, as `ssh` does.
 //! * An opened file is a local copy in the cache folder,
 //!   `<cache>/sftp/<user@host:port>/<path on the server>`, so everything
 //!   that works on files works on it. Saving it writes the copy, then sends
 //!   it to the server; when the file changed on the server since it was
 //!   opened, NotepadEX asks before it overwrites it. When the upload fails
-//!   the document stays modified, so Save tries again.
+//!   the document stays modified, so Save tries again. What did not arrive
+//!   before NotepadEX ended is sent at the next start (see `kept.rs`).
 //! * `sftp://user@host:port/path` opens a file from the command line, and
 //!   a copy whose cache file is gone is fetched again (sessions, recent
 //!   files).
@@ -30,6 +32,8 @@
 mod conn;
 #[cfg(not(target_arch = "wasm32"))]
 mod exec;
+#[cfg(not(target_arch = "wasm32"))]
+mod kept;
 pub mod proto;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub(crate) use conn::Session;
@@ -112,9 +116,14 @@ pub struct Sftp {
     pub ui: ui::Window,
     #[cfg(not(target_arch = "wasm32"))]
     pub conns: conn::Pool,
-    /// The remote files' stamps, by local copy: to see a change on the
-    /// server before a save overwrites it.
-    pub stamps: std::collections::HashMap<PathBuf, Stamp>,
+    /// What the server has of each local copy.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub kept: kept::Kept,
+    /// What the last start left unsent is on its way.
+    left_sent: bool,
+    /// Copies saved before that which another process still sends as they
+    /// were: they go after it. Whether to replace what is there.
+    held: std::collections::BTreeMap<PathBuf, bool>,
     /// Copies just fetched to be opened: not fetched again on the way.
     pub fresh: std::collections::HashSet<PathBuf>,
     /// Files being fetched to be opened, and what to do then.
@@ -140,11 +149,24 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     #[cfg(not(target_arch = "wasm32"))]
     {
         conn::poll(app, ctx);
+        if !app.sftp.left_sent && app.opening.waiting().is_empty() {
+            if app.sftp.kept.others_send() {
+                ctx.request_repaint_after(std::time::Duration::from_millis(200));
+            } else {
+                conn::send_left(app);
+            }
+        }
         ui::show(app, ctx);
         ui::transfers(app, ctx);
     }
     #[cfg(target_arch = "wasm32")]
     let _ = (app, ctx);
+}
+
+/// The program ends, once its window is gone.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn on_exit(app: &mut App) {
+    conn::on_exit(app);
 }
 
 /// `App::open_path` asks first: `sftp://` URLs, and local copies whose
@@ -195,6 +217,21 @@ pub fn saved(app: &mut App, index: usize) {
         }
     }
     let _ = (app, index);
+}
+
+/// `path` is about to be written. When it is the copy of a remote file, the
+/// next start sends it, should this one end before [`saved_file`].
+#[cfg(not(target_arch = "wasm32"))]
+pub fn is_written(sftp: &mut Sftp, path: &Path) {
+    if remote_file(path).is_some() {
+        sftp.kept.is_written(path);
+    }
+}
+
+/// After [`is_written`]: it was not.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn not_written(sftp: &mut Sftp, path: &Path) {
+    sftp.kept.not_written(path);
 }
 
 /// The local copy `path` of a remote file was written.
@@ -255,14 +292,17 @@ pub fn dev_folder_mode(app: &mut App) {
 }
 
 /// `ssh` asking for a password: when NotepadEX runs as the `SSH_ASKPASS` of
-/// a connection, it prints the password and exits.
+/// a connection, it prints the password, or the user's answer about a new
+/// server, and exits.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn askpass() -> Option<i32> {
     std::env::var_os(nex_core::ssh::ASKPASS_ENV)?;
-    let prompt = std::env::args().nth(1).unwrap_or_default().to_lowercase();
-    // a question (`ssh` asks about host keys); NotepadEX never says yes
-    if prompt.contains("yes/no") {
-        println!("no");
+    let prompt = std::env::args_os().nth(1).unwrap_or_default();
+    let prompt = prompt.to_string_lossy();
+    // a question, not a password: only the user says yes to it
+    if prompt.to_lowercase().contains("yes/no") {
+        let yes = nex_core::ssh_key::relay(&prompt);
+        println!("{}", if yes { "yes" } else { "no" });
         return Some(0);
     }
     match std::env::var(nex_core::ssh::SECRET_ENV) {

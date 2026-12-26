@@ -1,6 +1,6 @@
 //! Preferences > MISC. > Disable all animations, and Disable
 //! smooth-scrolling for the part of it that is scrolling (NotepadEX's own
-//! settings).
+//! settings). Both are checked unless the user unchecks them.
 //!
 //! What moves by itself in NotepadEX, and what stands still with it:
 //!
@@ -17,7 +17,12 @@
 //!
 //! Without smooth scrolling the wheel, scrolling to a place and flicks stand
 //! still ([`jumps`]).
+//!
+//! With the animation effects of Windows turned off, scrolling to a place
+//! stands still too, whatever the settings here: Page Up, Page Down and all
+//! else that brings the caret into view ([`system_off`]).
 
+use egui::style::ScrollAnimation;
 use egui::{Context, Event, MouseWheelUnit, RawInput, Style, TouchPhase, Ui};
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -27,6 +32,10 @@ pub const NO_SMOOTH: &str = "IDC_CHECK_NOSMOOTHSCROLL";
 
 static OFF: AtomicBool = AtomicBool::new(false);
 static JUMPS: AtomicBool = AtomicBool::new(false);
+/// What Windows said last ([`system_off`]).
+static SYSTEM_OFF: AtomicBool = AtomicBool::new(false);
+/// Seconds between two looks at the setting of Windows.
+const LOOK_AGAIN: f64 = 1.0;
 
 /// Whether animations are turned off.
 pub fn off() -> bool {
@@ -38,13 +47,59 @@ pub fn jumps() -> bool {
     off() || JUMPS.load(Ordering::Relaxed)
 }
 
+/// Whether Windows' own animations are off: Settings > Accessibility >
+/// Visual effects > Animation effects. Looked up at most once a second, by
+/// the frames there are anyway, so it holds for the first key after a
+/// change.
+fn system_off(ctx: &Context) -> bool {
+    let now = ctx.input(|i| i.time);
+    let id = egui::Id::unique("animation effects of the system");
+    let due = ctx.data_mut(|d| {
+        let seen = d.get_temp::<f64>(id);
+        let due = seen.is_none_or(|at| now - at >= LOOK_AGAIN);
+        if due {
+            d.insert_temp(id, now);
+        }
+        due
+    });
+    if due {
+        SYSTEM_OFF.store(ask_system(), Ordering::Relaxed);
+    }
+    SYSTEM_OFF.load(Ordering::Relaxed)
+}
+
+/// What the tests say in place of Windows.
+#[cfg(test)]
+pub static PRETEND_SYSTEM_OFF: AtomicBool = AtomicBool::new(false);
+
+#[cfg(test)]
+fn ask_system() -> bool {
+    PRETEND_SYSTEM_OFF.load(Ordering::Relaxed)
+}
+
+#[cfg(all(windows, not(test)))]
+fn ask_system() -> bool {
+    windows::animations_off()
+}
+
+#[cfg(all(not(windows), not(test)))]
+fn ask_system() -> bool {
+    false
+}
+
 /// Before there is a window: the setting as it is stored, so that the
 /// first window opens without an effect too.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn startup(stored: &crate::config::Values) {
-    set(stored
+    set(stored_off(stored));
+}
+
+/// Whether the stored settings have animations off: they are unless the
+/// user turned them on, as only what differs from the default is stored.
+fn stored_off(stored: &crate::config::Values) -> bool {
+    stored
         .get(&format!("Preferences/{PAGE}/Check/{SETTING}"))
-        .is_some_and(|v| crate::config::is_true(v)));
+        .is_none_or(|v| crate::config::is_true(v))
 }
 
 fn set(off: bool) {
@@ -62,18 +117,21 @@ pub fn sync(dialogs: &crate::dialogs::Dialogs, ctx: &Context) {
     JUMPS.store(page.checked(NO_SMOOTH), Ordering::Relaxed);
     crate::autoscroll::set(page.checked(crate::autoscroll::SETTING));
     let (off, jumps) = (off(), jumps());
+    let places = jumps || system_off(ctx);
     let done = {
         let s = ctx.global_style();
         (s.animation_time == 0.0) == off
             && (s.spacing.scroll.kinetic.decay_time == 0.0) == jumps
+            && (s.scroll_animation == ScrollAnimation::none()) == places
             && s.visuals.text_cursor.blink != off
     };
     if !done {
-        ctx.all_styles_mut(|s| style(s, off, jumps));
+        ctx.all_styles_mut(|s| style(s, off, jumps, places));
     }
 }
 
-fn style(s: &mut Style, off: bool, jumps: bool) {
+/// `places`: scrolling to a place is at its end at once.
+fn style(s: &mut Style, off: bool, jumps: bool, places: bool) {
     let usual = Style::default();
     s.animation_time = usual.animation_time;
     s.scroll_animation = usual.scroll_animation;
@@ -81,8 +139,10 @@ fn style(s: &mut Style, off: bool, jumps: bool) {
     if off {
         s.animation_time = 0.0;
     }
+    if places {
+        s.scroll_animation = ScrollAnimation::none();
+    }
     if jumps {
-        s.scroll_animation = egui::style::ScrollAnimation::none();
         s.spacing.scroll.kinetic.decay_time = 0.0;
         s.spacing.scroll.kinetic.rubber_band = false;
     }
@@ -205,9 +265,22 @@ mod windows {
     };
     use windows_sys::Win32::System::Threading::GetCurrentThreadId;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        CallNextHookEx, EnumThreadWindows, SetWindowsHookExW, UnhookWindowsHookEx, CBT_CREATEWNDW,
-        HCBT_ACTIVATE, HCBT_CREATEWND, HHOOK, WH_CBT, WS_CHILD,
+        CallNextHookEx, EnumThreadWindows, SetWindowsHookExW, SystemParametersInfoW,
+        UnhookWindowsHookEx, CBT_CREATEWNDW, HCBT_ACTIVATE, HCBT_CREATEWND, HHOOK,
+        SPI_GETCLIENTAREAANIMATION, WH_CBT, WS_CHILD,
     };
+
+    /// Whether the user turned the animation effects of Windows off; false
+    /// when Windows does not say.
+    #[cfg_attr(test, allow(dead_code))]
+    pub fn animations_off() -> bool {
+        let mut on = 1i32;
+        // SAFETY: gets a BOOL
+        let known = unsafe {
+            SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&raw mut on).cast(), 0) != 0
+        };
+        known && on == 0
+    }
 
     thread_local! {
         static HOOK: Cell<HHOOK> = const { Cell::new(std::ptr::null_mut()) };
@@ -341,18 +414,50 @@ mod tests {
         assert_eq!(pieces(Event::Copy, 40.0, 600.0), [Event::Copy]);
     }
 
+    /// Off for whoever never chose, with a settings file from before this
+    /// was the default too; a choice stays. The first window and the
+    /// settings page agree.
+    #[test]
+    fn off_unless_chosen() {
+        let page = |checks: &str| {
+            format!("<NotepadPlus><Preferences><Page name=\"MISC.\">{checks}</Page></Preferences></NotepadPlus>")
+        };
+        let check = |id: &str, v: &str| format!("<Check id=\"{id}\" value=\"{v}\" />");
+        for (file, off, no_smooth) in [
+            (String::new(), true, true),
+            (page(&check("IDC_CHECK_MUTE_SOUNDS", "yes")), true, true),
+            (page(&check(SETTING, "yes")), true, true),
+            (page(&check(NO_SMOOTH, "yes")), true, true),
+            (page(&check(SETTING, "no")), false, true),
+            (page(&check(NO_SMOOTH, "no")), true, false),
+        ] {
+            let stored = crate::config::from_xml(&file);
+            let mut d = crate::dialogs::Dialogs::new();
+            crate::config::apply_dialogs(&mut d, &stored);
+            let p = d.preference_page(PAGE);
+            assert_eq!(p.checked(SETTING), off, "{file}");
+            assert_eq!(p.checked(NO_SMOOTH), no_smooth, "{file}");
+            assert_eq!(stored_off(&stored), off, "{file}");
+        }
+    }
+
     #[test]
     fn the_style_comes_back() {
         let usual = Style::default();
         let mut s = usual.clone();
-        style(&mut s, false, true);
-        assert_eq!(s.scroll_animation, egui::style::ScrollAnimation::none());
+        style(&mut s, false, true, true);
+        assert_eq!(s.scroll_animation, ScrollAnimation::none());
         assert_eq!(s.animation_time, usual.animation_time);
         assert!(s.visuals.text_cursor.blink);
-        style(&mut s, true, true);
+        style(&mut s, true, true, true);
         assert_eq!(s.animation_time, 0.0);
         assert!(!s.visuals.text_cursor.blink);
-        style(&mut s, false, false);
+        // only Windows' animations are off
+        style(&mut s, false, false, true);
+        assert_eq!(s.scroll_animation, ScrollAnimation::none());
+        assert_eq!(s.spacing, usual.spacing);
+        assert_eq!(s.animation_time, usual.animation_time);
+        style(&mut s, false, false, false);
         assert_eq!(s, usual);
     }
 }

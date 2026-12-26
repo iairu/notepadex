@@ -636,7 +636,7 @@ pub struct Lead {
     /// `> > `, as it is written.
     pub quote: String,
     pub indent: String,
-    /// `-`, `*`, `+`, `1.` or `1)`.
+    /// `-`, `*`, `+`, `1.` or `1)`; empty for a task without one.
     pub marker: String,
     pub task: Option<bool>,
     pub heading: usize,
@@ -702,6 +702,12 @@ impl Lead {
             }
         } else {
             l.item = i;
+            let rest: String = c[i..].iter().take(4).collect();
+            if nex_convert::tasks::starts_with_box(&rest) {
+                l.task = Some(c[i + 1] != ' ');
+                i += 3;
+                i += blanks(i).min(1);
+            }
         }
         let hashes = c[i..].iter().take_while(|c| **c == '#').count();
         if (1..=6).contains(&hashes) && matches!(c.get(i + hashes), None | Some(' ')) {
@@ -720,8 +726,13 @@ impl Lead {
             .flatten()
     }
 
+    /// A list item, or a task without a list marker.
+    pub fn is_item(&self) -> bool {
+        !self.marker.is_empty() || self.task.is_some()
+    }
+
     fn kind(&self) -> Option<Item> {
-        if self.marker.is_empty() {
+        if !self.is_item() {
             None
         } else if self.task.is_some() {
             Some(Item::Task)
@@ -754,7 +765,7 @@ impl Lead {
 
     /// The columns what is under the item is indented by.
     fn inner_cols(&self) -> usize {
-        self.indent_cols() + self.marker.chars().count() + 1
+        self.indent_cols() + self.marker.chars().count().max(1) + 1
     }
 }
 
@@ -901,7 +912,7 @@ fn set_list(doc: &mut Document, kind: Option<Item>) {
                 }
             }
         };
-        let end = if l.marker.is_empty() {
+        let end = if !l.is_item() {
             l.before_marker()
         } else if l.heading > 0 {
             heading_start(&doc.line_text(n), &l)
@@ -1027,7 +1038,7 @@ pub fn enter(doc: &mut Document) -> bool {
     let text = doc.line_text(line);
     let l = Lead::of(&text);
     let col = caret - doc.line_start(line);
-    if (l.marker.is_empty() && l.quote.is_empty()) || col < l.item.max(1) || in_code(doc, line) {
+    if (!l.is_item() && l.quote.is_empty()) || col < l.item.max(1) || in_code(doc, line) {
         return false;
     }
     let start = doc.line_start(line);
@@ -1035,11 +1046,11 @@ pub fn enter(doc: &mut Document) -> bool {
     doc.begin_undo_group();
     let nothing = text.chars().skip(l.content).all(char::is_whitespace) && l.heading == 0;
     if nothing {
-        if !l.marker.is_empty() && !l.indent.is_empty() && move_item(doc, true) {
+        if l.is_item() && !l.indent.is_empty() && move_item(doc, true) {
             // out of the inner list first
         } else {
             // the marker goes; of a quote, its last one
-            let keep = if l.marker.is_empty() {
+            let keep = if !l.is_item() {
                 let q: Vec<char> = l.quote.trim_end().chars().collect();
                 q.iter().rposition(|c| *c == '>').unwrap_or(0)
             } else {
@@ -1051,8 +1062,10 @@ pub fn enter(doc: &mut Document) -> bool {
         doc.end_undo_group();
         return true;
     }
-    let marker = if l.marker.is_empty() {
+    let marker = if !l.is_item() {
         String::new()
+    } else if l.marker.is_empty() {
+        "[ ] ".to_string()
     } else {
         let sign = l.marker.chars().last().unwrap_or('.');
         let next = match l.number() {
@@ -1091,11 +1104,11 @@ pub fn soft_enter(doc: &mut Document) -> bool {
     let caret = doc.sel.caret;
     let line = doc.line_of(caret);
     let l = Lead::of(&doc.line_text(line));
-    if l.marker.is_empty() || caret - doc.line_start(line) < l.item || in_code(doc, line) {
+    if !l.is_item() || caret - doc.line_start(line) < l.item || in_code(doc, line) {
         return false;
     }
     let eol = doc.eol.as_str();
-    let pad = " ".repeat(l.marker.chars().count() + 1);
+    let pad = " ".repeat(l.marker.chars().count().max(1) + 1);
     doc.begin_undo_group();
     let text = format!("{eol}{}{}{pad}", l.quote, l.indent);
     doc.insert(&text);
@@ -1110,7 +1123,7 @@ pub fn tab_key(doc: &mut Document, back: bool) -> bool {
         return false;
     }
     let line = doc.line_of(doc.sel.caret);
-    if Lead::of(&doc.line_text(line)).marker.is_empty() || in_code(doc, line) {
+    if !Lead::of(&doc.line_text(line)).is_item() || in_code(doc, line) {
         return false;
     }
     doc.begin_undo_group();
@@ -1134,10 +1147,10 @@ fn move_item(doc: &mut Document, out: bool) -> bool {
             continue;
         }
         let l = Lead::of(&text);
-        if l.quote != own.quote || (l.marker.is_empty() && l.indent_cols() == 0) {
+        if l.quote != own.quote || (!l.is_item() && l.indent_cols() == 0) {
             break;
         }
-        if l.marker.is_empty() {
+        if !l.is_item() {
             continue;
         }
         let c = l.indent_cols();
@@ -1221,7 +1234,7 @@ pub fn backspace(doc: &mut Document) -> bool {
     let line = doc.line_of(caret);
     let l = Lead::of(&doc.line_text(line));
     let start = doc.line_start(line);
-    if l.marker.is_empty() || l.heading > 0 || caret - start != l.content || in_code(doc, line) {
+    if !l.is_item() || l.heading > 0 || caret - start != l.content || in_code(doc, line) {
         return false;
     }
     let from = if l.task.is_some() {
@@ -1607,6 +1620,8 @@ mod tests {
         check(CMD_NUMBERS, "3. x\na|", "3. x\n4. a|");
         check(CMD_TASKS, "- a|", "- [ ] a|");
         check(CMD_TASKS, "- [x] a|", "a|");
+        check(CMD_TASKS, "[x] a|", "a|");
+        check(CMD_BULLETS, "[ ] a|", "- a|");
         check(CMD_BULLETS, "- [ ] a|", "- a|");
         check(CMD_QUOTE, "|a\nb|", "> |a\n> b|");
         check(CMD_QUOTE, "|> a\n> b|", "|a\nb|");
@@ -1680,6 +1695,8 @@ mod tests {
         key(enter, "- a|", Some("- a\n- |"));
         key(enter, "- a| b", Some("- a\n- |b"));
         key(enter, "* [x] a|", Some("* [x] a\n* [ ] |"));
+        key(enter, "[x] a|", Some("[x] a\n[ ] |"));
+        key(enter, "[x] a\n[ ] |", Some("[x] a\n|"));
         key(enter, "1. a|\n2. b", Some("1. a\n2. |\n3. b"));
         key(enter, "  9) a|", Some("  9) a\n  10) |"));
         key(enter, "> a|", Some("> a\n> |"));

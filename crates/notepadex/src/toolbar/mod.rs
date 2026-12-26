@@ -166,7 +166,11 @@ fn offers(app: &App) -> Vec<Offer> {
             _ => None,
         })
         // files, not commands
-        .filter(|(_, id)| !crate::file_prefs::is_recent(*id) && !crate::compare::is_document(*id));
+        .filter(|(_, id)| {
+            !crate::file_prefs::is_recent(*id)
+                && !crate::closed_unsaved::is_entry(*id)
+                && !crate::compare::is_document(*id)
+        });
     for (label, id) in live.chain(crate::profiles::switch_entries(app)) {
         // a plugin can rename its menu entries while it runs
         let fixed = crate::npp::command_name(app, id);

@@ -87,6 +87,11 @@ pub fn apply(action: &Action, text: &str) -> Result<Option<PathBuf>, String> {
         return result;
     }
     let text = text.trim();
+    if let Action::NewFile(p) | Action::NewFolder(p) | Action::Rename(p) | Action::Delete(p) =
+        action
+    {
+        crate::drives::check(p)?;
+    }
     match action {
         Action::NewFile(dir) | Action::NewFolder(dir) => {
             // "a/b/c.txt" makes the folders on the way
@@ -178,7 +183,7 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
             format!(
                 "Move \"{}\"{} to the {}?",
                 file_name(p),
-                if p.is_dir() {
+                if crate::drives::is_dir(p) == Some(true) {
                     " and everything in it"
                 } else {
                     ""
@@ -197,7 +202,7 @@ pub fn dialog_ui(app: &mut App, ctx: &egui::Context) {
     let mut done = false;
     let mut cancel = false;
     egui::Modal::new(egui::Id::unique("folder_op")).show(ctx, |ui| {
-        ui.set_min_width(360.0);
+        ui.set_min_width(crate::narrow::width(ui.ctx(), 360.0));
         ui.heading(title);
         ui.add_space(8.0);
         ui.label(prompt);
@@ -268,6 +273,7 @@ pub fn follow(app: &mut App, from: &Path, to: &Path) {
             let moved = crate::note_links::moved_path(p, &real_from, &real_to)
                 .or_else(|| crate::note_links::moved_path(p, from, to));
             if let Some(moved) = moved {
+                app.watch.renamed(tab.id, &moved);
                 tab.doc.path = Some(moved);
             }
         }
@@ -286,6 +292,8 @@ pub fn moved(app: &mut App, from: &Path, to: &Path) {
 /// drag and drop in the tree does; returns where it went, or `None` when
 /// it is there already.
 pub fn move_into(from: &Path, to_dir: &Path, copy: bool) -> Result<Option<PathBuf>, String> {
+    crate::drives::check(from)?;
+    crate::drives::check(to_dir)?;
     let name = from
         .file_name()
         .ok_or_else(|| format!("\"{}\" cannot be moved.", from.display()))?;
@@ -373,7 +381,12 @@ fn remove_all(p: &Path) -> std::io::Result<()> {
 
 /// What the tree's drag and drop carries: the file or folder dragged.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Dragged(pub PathBuf);
+pub struct Dragged {
+    pub path: PathBuf,
+    /// Whether it can go to another folder: not a root of the tree, nor
+    /// what can only be read. The editor opens it all the same.
+    pub movable: bool,
+}
 
 /// A drop in the tree: what, into which folder, and whether to copy.
 #[derive(Debug, Clone, PartialEq)]

@@ -280,22 +280,32 @@ enum Tok {
     Num(i64, i64),
 }
 
+/// Longer globs match nothing.
+const LONGEST: usize = 4096;
+/// A glob like `*a*a*a*a*` has more ways to match than can be tried. It
+/// comes with a project, so it must not be able to stop NotepadEX.
+const STEPS: usize = 200_000;
+
 /// Whether section glob `glob` matches `relative`, the path of a file
 /// from the folder of the `.editorconfig` file, `/` between its parts.
 pub fn glob_matches(glob: &str, relative: &str) -> bool {
-    let chars: Vec<char> = glob.chars().collect();
+    let chars: Vec<char> = glob.chars().take(LONGEST + 1).collect();
+    if chars.len() > LONGEST {
+        return false;
+    }
     let path: Vec<char> = relative.chars().collect();
     if chars.contains(&'/') {
         let toks = compile(chars.strip_prefix(&['/']).unwrap_or(&chars));
-        return matches(&toks, &path);
+        return matches(&toks, &path, &mut { STEPS });
     }
     // a glob without `/` matches the file name in any folder
     let toks = compile(&chars);
-    matches(&toks, &path)
+    let mut steps = STEPS;
+    matches(&toks, &path, &mut steps)
         || path
             .iter()
             .enumerate()
-            .any(|(i, &c)| c == '/' && matches(&toks, &path[i + 1..]))
+            .any(|(i, &c)| c == '/' && matches(&toks, &path[i + 1..], &mut steps))
 }
 
 fn compile(p: &[char]) -> Vec<Tok> {
@@ -420,16 +430,20 @@ fn braces(p: &[char], start: usize) -> Option<(Tok, usize)> {
     Some((Tok::Alt(alts), end + 1))
 }
 
-fn matches(toks: &[Tok], s: &[char]) -> bool {
+fn matches(toks: &[Tok], s: &[char], steps: &mut usize) -> bool {
+    if *steps == 0 {
+        return false;
+    }
+    *steps -= 1;
     let Some((tok, rest)) = toks.split_first() else {
         return s.is_empty();
     };
     match tok {
-        Tok::Lit(c) => s.first() == Some(c) && matches(rest, &s[1..]),
-        Tok::One => s.first().is_some_and(|&c| c != '/') && matches(rest, &s[1..]),
+        Tok::Lit(c) => s.first() == Some(c) && matches(rest, &s[1..], steps),
+        Tok::One => s.first().is_some_and(|&c| c != '/') && matches(rest, &s[1..], steps),
         Tok::Star => {
             for n in 0..=s.len() {
-                if matches(rest, &s[n..]) {
+                if matches(rest, &s[n..], steps) {
                     return true;
                 }
                 if s.get(n) == Some(&'/') {
@@ -438,18 +452,18 @@ fn matches(toks: &[Tok], s: &[char]) -> bool {
             }
             false
         }
-        Tok::Stars => (0..=s.len()).any(|n| matches(rest, &s[n..])),
+        Tok::Stars => (0..=s.len()).any(|n| matches(rest, &s[n..], steps)),
         Tok::Class { negated, ranges } => match s.first() {
             Some(&c) if c != '/' => {
                 let hit = ranges.iter().any(|&(a, b)| a <= c && c <= b);
-                hit != *negated && matches(rest, &s[1..])
+                hit != *negated && matches(rest, &s[1..], steps)
             }
             _ => false,
         },
         Tok::Alt(alts) => alts.iter().any(|alt| {
             let mut joined = alt.clone();
             joined.extend_from_slice(rest);
-            matches(&joined, s)
+            matches(&joined, s, steps)
         }),
         Tok::Num(lo, hi) => {
             let sign = usize::from(s.first() == Some(&'-'));
@@ -457,7 +471,7 @@ fn matches(toks: &[Tok], s: &[char]) -> bool {
             (1..=digits).rev().any(|n| {
                 let text: String = s[..sign + n].iter().collect();
                 text.parse::<i64>().is_ok_and(|v| *lo <= v && v <= *hi)
-                    && matches(rest, &s[sign + n..])
+                    && matches(rest, &s[sign + n..], steps)
             })
         }
     }
@@ -470,6 +484,18 @@ mod tests {
 
     fn m(glob: &str, path: &str) -> bool {
         glob_matches(glob, path)
+    }
+
+    /// Found by the damaged files (crates/nex-damaged): it took for ever.
+    #[test]
+    fn globs_that_never_end() {
+        let start = std::time::Instant::now();
+        assert!(!m(
+            &"*a".repeat(40),
+            &"a".repeat(80).replace("aaaa", "aaab")
+        ));
+        assert!(!m(&"{".repeat(100_000), "a.txt"));
+        assert!(start.elapsed().as_secs() < 5);
     }
 
     #[test]

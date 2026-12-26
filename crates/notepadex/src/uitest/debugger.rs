@@ -11,7 +11,8 @@ use std::net::{TcpListener, TcpStream};
 use std::time::{Duration, Instant};
 
 /// Stops on an exception at once, in the first of two threads. Every answer
-/// gives the list `items` a new reference, as some adapters do.
+/// gives the list `items` a new reference, as some adapters do. The list
+/// `ring` holds itself.
 fn adapter(stream: TcpStream, file: String) {
     let mut out = stream.try_clone().unwrap();
     let mut input = BufReader::new(stream);
@@ -20,7 +21,7 @@ fn adapter(stream: TcpStream, file: String) {
         let _ = write!(out, "Content-Length: {}\r\n\r\n{body}", body.len());
     };
     let (mut count, mut first) = ("3".to_string(), "1".to_string());
-    let mut items = 100;
+    let (mut items, mut rings) = (100, 0);
     while let Some(msg) = read_message(&mut input) {
         let args = &msg["arguments"];
         let command = msg["command"].as_str().unwrap_or("");
@@ -72,6 +73,14 @@ fn adapter(stream: TcpStream, file: String) {
                 json!({"variables": [
                     {"name": "count", "value": count, "variablesReference": 0},
                     {"name": "items", "value": "[...]", "variablesReference": items},
+                    {"name": "ring", "value": "[...]", "variablesReference": 20},
+                ]})
+            }
+            "variables" if args["variablesReference"] == 20 => {
+                rings += 1;
+                let value = format!("read {rings}");
+                json!({"variables": [
+                    {"name": "itself", "value": value, "variablesReference": 20},
                 ]})
             }
             "variables" => json!({"variables": [
@@ -192,6 +201,17 @@ fn exceptions_threads_and_values() {
         change(&mut ui, "0", "77");
         wait(&mut ui, "77");
         assert!(find(&ui, "▾").is_some(), "the list stays open");
+        let ring = find(&ui, "▸").expect("ring opens");
+        ui.click_at(ring.rect.center());
+        wait(&mut ui, "read 1");
+        change(&mut ui, "count", "42");
+        // read again once, and not without end
+        wait(&mut ui, "read 2");
+        for _ in 0..10 {
+            std::thread::sleep(Duration::from_millis(20));
+            ui.settle();
+        }
+        wait(&mut ui, "read 2");
         change(&mut ui, "count", "oops");
         wait(&mut ui, "name 'oops' is not defined");
         wait(&mut ui, "42");

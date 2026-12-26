@@ -1,10 +1,12 @@
 //! The panels beside a diagram: the palettes of elements, and the text and
 //! properties of what is selected.
 
-use super::{edit, paint, Change, Colors, Drawing, View};
+use super::{edit, paint, Change, Drawing, View};
 use crate::app::{read_config, write_config};
+use crate::scroll_menu::UiExt as _;
 use crate::theme::Theme;
-use egui::{pos2, vec2, Color32, Key, Modifiers, Pos2, Rect, Sense, Stroke, Ui};
+use crate::tint::Tint;
+use egui::{pos2, vec2, Key, Modifiers, Pos2, Rect, Sense, Stroke, Ui};
 use nex_umlet::{pt, Diagram, Element, Pt};
 
 /// The palette of the elements the user put there.
@@ -187,9 +189,8 @@ fn palette_dir() -> std::path::PathBuf {
 
 pub struct Look<'a> {
     pub theme: &'a Theme,
-    /// The diagram's colours.
-    pub colors: Colors,
-    pub back: Color32,
+    /// The colours the diagram is shown in.
+    pub tint: Tint,
     pub can_edit: bool,
     pub tab: u64,
 }
@@ -284,7 +285,7 @@ fn palette(ui: &mut Ui, side: &mut Side, view: &mut View, look: &Look<'_>) -> bo
     let (picked, placing) = (&mut side.picked, &mut side.placing);
     #[cfg(test)]
     let place = &mut side.place;
-    egui::Frame::NONE.fill(look.back).show(ui, |ui| {
+    egui::Frame::NONE.fill(look.tint.paper()).show(ui, |ui| {
         egui::ScrollArea::both()
             .id_salt(&p.name)
             .auto_shrink(false)
@@ -306,7 +307,7 @@ fn palette(ui: &mut Ui, side: &mut Side, view: &mut View, look: &Look<'_>) -> bo
                 {
                     *place = Some(at);
                 }
-                paint::draw(ui.painter(), at, p.drawing.of(&p.diagram, look.colors));
+                paint::draw(ui.painter(), at, p.drawing.of(&p.diagram, look.tint));
                 let under = |q: Pos2| edit::hit(&p.diagram, at.back(q), 8.0);
                 let hovered = resp.hover_pos().and_then(under);
                 for (i, c) in [
@@ -413,7 +414,7 @@ pub fn set(view: &mut View, key: &str, value: Option<&str>) -> bool {
 }
 
 /// Colours to choose from; Some(None) takes the colour away.
-pub fn colors(ui: &mut Ui) -> Option<Option<String>> {
+pub fn colors(ui: &mut Ui, tint: &Tint) -> Option<Option<String>> {
     let mut out = None;
     egui::Grid::new("umlet_colors")
         .spacing(vec2(4.0, 4.0))
@@ -421,7 +422,7 @@ pub fn colors(ui: &mut Ui) -> Option<Option<String>> {
             for (i, name) in nex_umlet::draw::COLORS.iter().enumerate() {
                 let [r, g, b] = nex_umlet::draw::color(name).unwrap_or_default();
                 let swatch = egui::Button::new("")
-                    .fill(Color32::from_rgb(r, g, b))
+                    .fill(tint.color([r, g, b, 255]))
                     .min_size(vec2(22.0, 22.0));
                 let resp = ui.add(swatch).on_hover_text(*name);
                 resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, *name));
@@ -466,7 +467,7 @@ fn properties(ui: &mut Ui, view: &mut View, look: &Look<'_>) -> Change {
                 ui.menu_button("+ Property", |ui| {
                     ui.set_min_width(240.0);
                     for p in edit::properties(first) {
-                        ui.menu_button(format!("{}   {}", p.key, p.what), |ui| {
+                        ui.scroll_menu_button(format!("{}   {}", p.key, p.what), |ui| {
                             egui::ScrollArea::vertical()
                                 .max_height(360.0)
                                 .show(ui, |ui| {
@@ -492,7 +493,7 @@ fn properties(ui: &mut Ui, view: &mut View, look: &Look<'_>) -> Change {
                         ("Fg", "fg", "Colour of lines and text"),
                     ] {
                         ui.menu_button(label, |ui| {
-                            if let Some(c) = colors(ui) {
+                            if let Some(c) = colors(ui, &look.tint) {
                                 chosen = Some((key.into(), c));
                             }
                         })

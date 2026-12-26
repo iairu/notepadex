@@ -1,0 +1,89 @@
+# The files that have an icon of their own in Explorer and Finder.
+#
+# id: the number of the icon in notepadex.exe. Windows keeps it in the registry
+#     (notepadex.exe,-id), so an id never changes and is never used again.
+# key: names the pictures here and the file type (NotepadEX.key).
+# icon: the icon of Material Icon Theme in the corner (grid and cards are drawn
+#     in file_type_icons.js); colour: what it is on.
+#
+# After a change: node docs/brand/tools/file_type_icons.js (it says how).
+# id	key	name	icon	colour	extensions
+101	excalidraw	Excalidraw Drawing	excalidraw	#9A97FF	.excalidraw
+102	drawio	draw.io Diagram	drawio	#FF9A1F	.drawio .dio
+103	umlet	UMLet Diagram	uml	#F77FB0	.uxf
+104	markdown	Markdown Document	markdown	#4FB0FF	.md .markdown .mdown .mkd
+105	pdf	PDF Document	pdf	#FF5A52	.pdf
+106	rust	Rust Source File	rust	#D9764A	.rs
+107	mermaid	Mermaid Diagram	mermaid	#FF6FA0	.mmd .mermaid
+108	csv	Table	grid	#5CCB7A	.csv .tsv
+109	excel	Excel Workbook	table	#3FB56B	.xlsx .xlsm
+110	jupyter	Jupyter Notebook	jupyter	#FF9440	.ipynb
+111	tex	TeX Document	tex	#4DBFB4	.tex .sty .cls .bib
+112	log	Log File	log	#B7C94A	.log
+113	html	HTML Document	html	#FF7043	.html .htm .xhtml .shtml
+114	css	Style Sheet	css	#A78BFA	.css
+115	sass	Sass Style Sheet	sass	#F06EA9	.scss .sass
+116	less	Less Style Sheet	less	#4F9DE8	.less
+117	javascript	JavaScript File	javascript	#FFCA28	.js .mjs .cjs
+118	typescript	TypeScript File	typescript	#3FA0F0	.ts .mts .cts
+119	react	React Component	react	#35CFEA	.jsx .tsx
+120	vue	Vue Component	vue	#4FCB90	.vue
+121	svelte	Svelte Component	svelte	#FF6B45	.svelte
+122	json	JSON File	json	#F5C33B	.json .jsonc .json5 .jsonl
+123	xml	XML Document	xml	#9CCC55	.xml .xsd .xsl .xslt .xaml
+124	yaml	YAML File	yaml	#FF6E67	.yaml .yml
+125	toml	TOML File	toml	#C49A84	.toml
+126	c	C Source File	c	#3FA7F5	.c
+127	cpp	C++ Source File	cpp	#4C9BF0	.cpp .cc .cxx
+128	header	C/C++ Header File	h	#B49CF0	.h .hpp .hh .hxx
+129	csharp	C# Source File	csharp	#5CB85C	.cs
+130	java	Java Source File	java	#F5594E	.java
+131	kotlin	Kotlin Source File	kotlin	#B07CFF	.kt .kts
+132	scala	Scala Source File	scala	#F4574F	.scala .sc
+133	go	Go Source File	go	#2FC4DE	.go
+134	python	Python File	python	#5AA9E6	.py .pyw .pyi
+135	ruby	Ruby File	ruby	#F2574D	.rb
+136	php	PHP File	php	#7FA6FF	.php .phtml
+137	perl	Perl File	perl	#B39DDB	.pl .pm
+138	lua	Lua File	lua	#5AAEF2	.lua
+139	r	R File	r	#4F9FE0	.r .rmd
+140	julia	Julia File	julia	#B98AE8	.jl
+141	swift	Swift Source File	swift	#FF7A3D	.swift
+142	dart	Dart Source File	dart	#4BC0F5	.dart
+143	haskell	Haskell Source File	haskell	#F5A93B	.hs .lhs
+144	elixir	Elixir File	elixir	#AC8FE0	.ex .exs
+145	erlang	Erlang File	erlang	#F4635A	.erl .hrl
+146	clojure	Clojure File	clojure	#6BC76F	.clj .cljs .cljc .edn
+147	fsharp	F# Source File	fsharp	#52A8EE	.fs .fsx .fsi
+148	vb	Visual Basic File	visualstudio	#B58AF0	.vb .vbs
+149	pascal	Pascal Source File	pascal	#FF9A3C	.pas .pp .dpr
+150	assembly	Assembly Source File	assembly	#FF8A5C	.asm .s
+151	fortran	Fortran Source File	fortran	#A98BD8	.f .for .f90 .f95
+152	zig	Zig Source File	zig	#FBB03B	.zig
+153	nim	Nim Source File	nim	#FFD23F	.nim
+154	objective-c	Objective-C Source File	objective-c	#FFB74D	.mm
+155	shell	Shell Script	console	#7FCB6B	.sh .bash .zsh .fish
+156	powershell	PowerShell Script	powershell	#4FA8F0	.ps1 .psm1 .psd1
+157	batch	Windows Batch File	console	#A9B7C0	.bat .cmd
+158	sql	SQL File	database	#F2BF3A	.sql
+159	database	Database	database	#6FB7E8	.db .sqlite .sqlite3
+160	graphql	GraphQL File	graphql	#F065A5	.graphql .gql
+161	proto	Protocol Buffers File	proto	#FF7D5A	.proto
+162	http	HTTP Requests	http	#F4675E	.http .rest
+163	diff	Patch File	diff	#5BA8E8	.diff .patch
+164	settings	Settings File	settings	#5FBBD6	.ini .cfg .conf .config .properties .inf .reg .env
+165	docker	Dockerfile	docker	#3FA9F5	.dockerfile
+166	makefile	Makefile	makefile	#F0625B	.mk .mak
+167	cmake	CMake File	cmake	#6FA3E8	.cmake
+168	gradle	Gradle File	gradle	#35B5C4	.gradle
+169	terraform	Terraform File	terraform	#9C84F0	.tf .tfvars
+170	nix	Nix File	nix	#7C9CF2	.nix
+171	svg	SVG Picture	svg	#FFB22E	.svg
+172	image	Picture	image	#4DB6AC	.png .jpg .jpeg .gif .webp .bmp .ico .tif .tiff .tga
+173	hex	Hex File	hex	#4FC0D9	.hex
+174	autohotkey	AutoHotkey Script	autohotkey	#66BB6A	.ahk
+175	autoit	AutoIt Script	autoit	#58A6E0	.au3
+176	solidity	Solidity File	solidity	#5EA6F0	.sol
+177	ocaml	OCaml Source File	ocaml	#FF9A2E	.ml .mli
+178	groovy	Groovy File	groovy	#3FBFD0	.groovy
+179	canvas	Canvas Board	cards	#B39DFF	.canvas

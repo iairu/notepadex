@@ -236,7 +236,7 @@ impl Dictation {
         self.read = false;
     }
 
-    #[cfg(test)]
+    #[cfg(all(test, target_os = "linux"))]
     pub fn choose(&mut self, model: &str) {
         self.load();
         self.settings.model = model.to_string();
@@ -400,6 +400,7 @@ fn writable(app: &App) -> Option<usize> {
         || crate::umlet::active(app)
         || crate::diagram::active(app)
         || crate::kanban::active(app)
+        || crate::csv_view::active(app)
         || crate::image_view::shows(app, di);
     (!other && !app.tabs[i].view.read_only && !app.tabs[di].view.read_only).then_some(di)
 }
@@ -529,6 +530,15 @@ fn insert(doc: &mut Document, text: &str, follows: bool) {
     }
     let text = with_eol(&text, doc);
     doc.insert(&text);
+}
+
+/// Lets go of the speech model, unless it is in use.
+pub fn free(app: &mut App) {
+    let writing = app.note_audio.transcribing();
+    let d = &mut app.dictation;
+    if d.session.is_none() && d.file.is_none() && !writing {
+        d.loaded.unload();
+    }
 }
 
 /// Every frame: what was heard goes into the documents, downloads and

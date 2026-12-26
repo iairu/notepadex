@@ -53,12 +53,23 @@ fn account(url: &str) -> String {
     format!("jupyter-{url}")
 }
 
+/// The names of all tokens there may be, for a backup.
+pub fn accounts() -> Vec<String> {
+    load().iter().map(|s| account(&s.url)).collect()
+}
+
 impl Servers {
     /// Asks the servers again the next time the window shows them.
     pub fn forget(&mut self) {
         // (what is being asked answers into the old list)
         self.lists = Lists::default();
         self.error = None;
+    }
+
+    /// Whether the server was asked already.
+    fn asked(&self, place: &Place) -> bool {
+        let lists = self.lists.lock().unwrap_or_else(|e| e.into_inner());
+        lists.iter().any(|(p, _)| p == place)
     }
 
     /// The kernels of a server, asked for the first time.
@@ -185,6 +196,16 @@ pub fn picker(app: &mut App, ctx: &egui::Context) {
     let current = desktop::current(app, di);
     let here = List::Found(desktop::here(app, di));
     let there = desktop::there(app, di);
+    // (asking runs the project's own Python)
+    let limits = match (&there, app.tabs[di].doc.path.as_deref()) {
+        (Some((server, _)), Some(path))
+            if !(app.repl.native.servers).asked(&Place::On(server.clone())) =>
+        {
+            let dir = path.parent().unwrap_or(path);
+            crate::restricted::limits_typed_there(app, server, dir)
+        }
+        _ => Ok(None),
+    };
     let name = app.tabs[di].name().to_string();
     let servers = &mut app.repl.native.servers;
     let web = servers.web.get_or_insert_with(load).clone();
@@ -202,7 +223,7 @@ pub fn picker(app: &mut App, ctx: &egui::Context) {
         .resizable(false)
         .open(&mut open)
         .show(ctx, |ui| {
-            ui.set_max_width(460.0);
+            ui.set_max_width(crate::narrow::width(ui.ctx(), 460.0));
             ui.label(format!("Kernel for {name}:"));
             ui.add_space(4.0);
             egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
@@ -211,7 +232,7 @@ pub fn picker(app: &mut App, ctx: &egui::Context) {
                     let place = Place::On(server.clone());
                     let (s, d) = (server.clone(), dir.clone());
                     let list = servers.list(ctx, &place, move || {
-                        nex_kernel::remote::discover(&s, Some(&d))
+                        nex_kernel::remote::discover(&s, Some(&d), limits?.as_ref())
                     });
                     pick = kernels(ui, &list, current.as_ref());
                     ui.add_space(6.0);
@@ -262,7 +283,7 @@ pub fn picker(app: &mut App, ctx: &egui::Context) {
                 ui.add(
                     egui::TextEdit::singleline(&mut servers.address)
                         .hint_text("http://localhost:8888/?token=...")
-                        .desired_width(320.0),
+                        .desired_width(crate::narrow::field(ui.ctx(), 320.0)),
                 )
                 .labelled_by(l.id);
                 ui.end_row();
@@ -271,7 +292,7 @@ pub fn picker(app: &mut App, ctx: &egui::Context) {
                     egui::TextEdit::singleline(&mut servers.token)
                         .password(true)
                         .hint_text("if it is not in the address")
-                        .desired_width(320.0),
+                        .desired_width(crate::narrow::field(ui.ctx(), 320.0)),
                 )
                 .labelled_by(l.id);
                 ui.end_row();

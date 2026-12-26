@@ -100,6 +100,12 @@ pub fn account(id: &str) -> String {
     format!("database-{id}")
 }
 
+/// The names of all saved passwords, for a backup.
+pub fn accounts() -> Vec<String> {
+    let kept = load().connections.into_iter().filter(|c| c.password_saved);
+    kept.map(|c| account(&c.config.id)).collect()
+}
+
 /// The connection of a SQLite file, if there is one already.
 pub fn of_file<'a>(s: &'a Settings, path: &str) -> Option<&'a Saved> {
     s.connections

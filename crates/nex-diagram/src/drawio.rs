@@ -408,7 +408,7 @@ impl Page {
         if self.body.trim().is_empty() {
             self.body = BARE.into();
         }
-        let doc = roxmltree::Document::parse(&self.body).map_err(|e| e.to_string())?;
+        let doc = xml::parse(&self.body)?;
         let top = doc.root_element();
         if top.tag_name().name() != "mxGraphModel" {
             return Err("There is no mxGraphModel in the page.".into());
@@ -615,7 +615,7 @@ impl File {
             return File::parse(EMPTY, fonts);
         }
         {
-            let doc = roxmltree::Document::parse(source).map_err(|e| e.to_string())?;
+            let doc = xml::parse(source)?;
             let top = doc.root_element();
             match top.tag_name().name() {
                 "mxGraphModel" => {

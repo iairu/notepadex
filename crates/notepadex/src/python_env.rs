@@ -84,8 +84,10 @@ impl PythonEnvs {
         };
         if let Some(map) = v.get("projects").and_then(Value::as_object) {
             for (root, prefix) in map {
-                self.chosen
-                    .insert(PathBuf::from(root), prefix.as_str().map(PathBuf::from));
+                self.chosen.insert(
+                    nex_core::fs::plain(PathBuf::from(root)),
+                    prefix.as_str().map(PathBuf::from),
+                );
             }
         }
         // (one that is gone is not shown, and forgotten at the next change)
@@ -123,11 +125,13 @@ impl PythonEnvs {
     /// linked.
     fn envs(&mut self, root: &Path) -> Vec<PythonEnv> {
         self.load();
-        let found = self
-            .detected
-            .entry(root.to_path_buf())
-            .or_insert_with(|| python::detect(root));
-        let mut all = found.clone();
+        if !self.detected.contains_key(root) {
+            let dir = root.to_path_buf();
+            if let Some(found) = crate::drives::ask(root, move || python::detect(&dir)) {
+                self.detected.insert(root.to_path_buf(), found);
+            }
+        }
+        let mut all = self.detected.get(root).cloned().unwrap_or_default();
         for l in &self.linked {
             if !all.iter().any(|e| e.place() == l.place()) {
                 all.push(l.clone());
@@ -156,6 +160,21 @@ impl PythonEnvs {
             }
             None => self.automatic(root),
         }
+    }
+
+    /// Whether what a look saw is not what was found before: the environment
+    /// was made between the two, or an old answer of a slow drive was used.
+    fn missed(&self, (dir, seen): &Around) -> bool {
+        let (Some(root), Some(nearest)) = (self.roots.get(dir), seen.first()) else {
+            return false;
+        };
+        let Some(found) = self.detected.get(root) else {
+            return false;
+        };
+        // (a folder something was picked for stays the project's)
+        let elsewhere = !self.chosen.contains_key(root) && nearest.parent() != Some(root);
+        let mut own = seen.iter().filter(|v| v.parent() == Some(root));
+        elsewhere || own.any(|v| !found.iter().any(|e| e.prefix == *v))
     }
 
     /// Looks for the environments again.
@@ -207,7 +226,7 @@ fn highest(path: &Path) -> Option<PathBuf> {
 /// The virtual environments beside the folders from `dir` up to `top`, the
 /// nearest folder's first.
 fn around(dir: &Path, top: Option<&Path>) -> Vec<PathBuf> {
-    up_to(dir, top).flat_map(python::venvs_in).collect()
+    up_to(dir, top).flat_map(python::whole_venvs_in).collect()
 }
 
 /// `dir` and the folders above it, up to `top`.
@@ -230,7 +249,7 @@ fn project_folder(
     let find =
         |ok: &dyn Fn(&Path) -> bool| up_to(dir, highest).find(|d| ok(d)).map(Path::to_path_buf);
     find(&|d| picked(d))
-        .or_else(|| find(&|d| !python::venvs_in(d).is_empty()))
+        .or_else(|| find(&|d| !python::whole_venvs_in(d).is_empty()))
         .or_else(|| find(&|d| MARKERS.iter().any(|m| d.join(m).exists())))
         .unwrap_or_else(|| top.to_path_buf())
 }
@@ -246,19 +265,22 @@ fn project_of(app: &mut App, path: &Path) -> Option<PathBuf> {
         return Some(r.clone());
     }
     let known = crate::tasks::known_root(app, path);
-    // an opened folder is where it ends, also when the file is right in it
-    let highest = match &known {
-        Some(k) => Some(k.clone()),
-        None => highest(path),
-    };
-    let top = known
-        .or_else(|| crate::tasks::find_root(path))
-        .unwrap_or_else(|| parent.clone());
     app.python_env.load();
-    let chosen = &app.python_env.chosen;
-    let root = project_folder(&parent, &top, highest.as_deref(), |d| {
-        chosen.contains_key(d)
-    });
+    let chosen: Vec<PathBuf> = app.python_env.chosen.keys().cloned().collect();
+    let (file, dir) = (path.to_path_buf(), parent.clone());
+    let root = crate::drives::ask(path, move || {
+        // an opened folder is where it ends, also when the file is right in it
+        let highest = match &known {
+            Some(k) => Some(k.clone()),
+            None => highest(&file),
+        };
+        let top = known
+            .or_else(|| crate::tasks::find_root(&file))
+            .unwrap_or_else(|| dir.clone());
+        project_folder(&dir, &top, highest.as_deref(), |d| {
+            chosen.iter().any(|c| c == d)
+        })
+    })?;
     app.python_env.roots.insert(parent, root.clone());
     Some(root)
 }
@@ -332,7 +354,7 @@ fn look_again(app: &mut App, ctx: &egui::Context) {
             .around
             .as_ref()
             .is_some_and(|a| a.0 == seen.0 && *a != seen);
-        if changed {
+        if changed || p.missed(&seen) {
             p.refresh();
         }
         p.around = Some(seen);
@@ -359,6 +381,12 @@ fn look_again(app: &mut App, ctx: &egui::Context) {
         *to.lock().unwrap_or_else(|e| e.into_inner()) = Some((dir, found));
         ctx.request_repaint();
     });
+}
+
+/// Whether the folders of the active file were looked at.
+#[cfg(test)]
+pub fn has_looked(app: &App) -> bool {
+    app.python_env.around.is_some()
 }
 
 /// Once a frame, before the language servers: finds the environments of
@@ -543,6 +571,9 @@ mod tests {
         // one folder up, by a name of its own
         std::fs::create_dir_all(top.join("my-env")).unwrap();
         std::fs::write(top.join("my-env/pyvenv.cfg"), "version = 3.12.1\n").unwrap();
+        // (still being made)
+        assert_eq!(of(none), top.join("service"));
+        std::fs::write(top.join("my-env/python.exe"), "").unwrap();
         assert_eq!(of(none), top);
         assert_eq!(around(&deep, Some(&top)), [top.join("my-env")]);
         // in no repository, some folders up; in one, up to it

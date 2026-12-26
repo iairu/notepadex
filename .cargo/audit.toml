@@ -1,0 +1,7 @@
+# cargo-audit (.github/workflows/package-scan.yml) reads this file.
+#
+# An advisory that was looked into and does not concern NotepadEX goes here.
+# Say why for each one, and take it out when the package that needs the old
+# version has a newer one.
+[advisories]
+ignore = []

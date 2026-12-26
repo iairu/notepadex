@@ -88,6 +88,11 @@ fn eol_from(name: &str) -> Eol {
 }
 
 impl TabPayload {
+    /// Tab `index`, with its document: its clone may have that.
+    pub fn of(app: &App, index: usize) -> Self {
+        Self::from_tab(&app.tabs[crate::views::document_index(app, index)])
+    }
+
     pub fn from_tab(tab: &Tab) -> Self {
         let doc = &tab.doc;
         TabPayload {
@@ -106,7 +111,7 @@ impl TabPayload {
     /// The document, with its unsaved state and caret. The undo history
     /// stays behind in the window the tab came from.
     pub fn into_document(self) -> (Document, String) {
-        let mut doc = Document::from_bytes(self.text.as_bytes());
+        let mut doc = Document::from_text(&self.text);
         doc.encoding = self.encoding;
         doc.eol = self.eol;
         doc.path = self.path;
@@ -231,21 +236,41 @@ pub struct Dropped {
 /// Adds a tab that came from another window. An untouched "new 1" makes
 /// room for it, as for an opened file. `at` is where it goes; None puts it at
 /// the end of the tab bar.
-pub fn receive_tab(app: &mut App, payload: TabPayload, at: Option<Arrival>) {
+pub fn receive_tab(app: &mut App, mut payload: TabPayload, at: Option<Arrival>) {
     // The same file already open here: show it rather than open it twice.
-    if let Some(path) = &payload.path {
-        if let Some(i) = app
-            .tabs
-            .iter()
-            .position(|t| t.doc.path.as_ref() == Some(path))
-        {
-            if !payload.dirty || app.tabs[i].doc.is_dirty() {
-                app.activate(i);
-                return;
+    if let Some(path) = payload.path.clone() {
+        let has = |t: &Tab| t.doc.path.as_ref() == Some(&path) && !t.split.shadow;
+        let what = |p: &TabPayload| (p.text.clone(), p.encoding, p.eol);
+        // (the text of a file held on demand is not in the document)
+        let same = |t: &Tab| {
+            t.doc.is_dirty()
+                && !t.doc.is_outside()
+                && what(&TabPayload::from_tab(t)) == what(&payload)
+        };
+        let shown = |t: &Tab| has(t) && (!payload.dirty || same(t));
+        if let Some(i) = app.tabs.iter().position(shown) {
+            app.activate(i);
+            return;
+        }
+        if app.tabs.iter().any(|t| has(t) && t.doc.is_dirty()) {
+            // other changes in both, and the window it came from has let it
+            // go: "a (2).txt", not saved yet
+            let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+            let ext = path.extension().unwrap_or_default().to_string_lossy();
+            let dot = if ext.is_empty() { "" } else { "." };
+            payload.untitled = (2..)
+                .map(|n| format!("{stem} ({n}){dot}{ext}"))
+                .find(|name| app.tabs.iter().all(|t| t.name() != *name))
+                .unwrap_or_default();
+            payload.path = None;
+        } else {
+            // ours is unchanged, the arriving one is not: ours gives way (a
+            // clone has the document next, and gives way too)
+            while let Some(id) = app.tabs.iter().find(|t| has(t)).map(|t| t.id) {
+                app.remove_tab(id);
             }
-            // ours is clean, the arriving one has changes: it wins
-            app.tabs.remove(i);
-            app.active = app.active.min(app.tabs.len().saturating_sub(1));
+            // (closing them put the file among the recent ones)
+            crate::file_prefs::opened(app, &path);
         }
     }
     let help = payload.help.clone();
@@ -600,6 +625,10 @@ mod native {
             /// Where on the screen it was dropped.
             screen: Option<Pos2>,
         },
+        /// File > Lock NotepadEX in another window.
+        Lock,
+        /// Another window was unlocked, and proves it with this.
+        Unlock(String),
     }
 
     /// This window in the registry, and its listener.
@@ -674,6 +703,19 @@ mod native {
             });
             w.incoming = Some(rx);
             w
+        }
+
+        /// The window closes: no other one hands it a tab any more.
+        pub fn leave(&mut self) {
+            if self.entry.take().is_some() {
+                let _ = std::fs::remove_file(self.file());
+            }
+            self.incoming = None;
+        }
+
+        /// The folder all windows share.
+        pub fn dir(&self) -> &Path {
+            &self.dir
         }
 
         fn file(&self) -> PathBuf {
@@ -751,6 +793,8 @@ mod native {
                 screen,
             },
             "hover" => Incoming::Hover(screen?),
+            "lock" => Incoming::Lock,
+            "unlock" => Incoming::Unlock(v.get("word")?.as_str()?.to_owned()),
             _ => return None,
         };
         // the sender lets go of the tab only once it is here
@@ -778,6 +822,17 @@ mod native {
         BufReader::new(stream).read_line(&mut answer).is_ok() && answer.trim() == "ok"
     }
 
+    /// Sends all other windows a message, made for each from its token.
+    /// Does not wait for them.
+    pub fn tell_others(app: &App, message: impl Fn(&str) -> Value + Send + 'static) {
+        let dir = app.windows.dir.clone();
+        crate::workers::run(move || {
+            for entry in others(&dir) {
+                send(&entry, message(&entry.token));
+            }
+        });
+    }
+
     /// Called once per frame: takes in tabs sent by other windows and keeps
     /// the registry up to date.
     pub fn poll(app: &mut App, ctx: &egui::Context) {
@@ -792,6 +847,11 @@ mod native {
         let msgs: Vec<Incoming> = rx.try_iter().collect();
         for msg in msgs {
             match msg {
+                Incoming::Lock => crate::away::lock_asked(app, ctx),
+                Incoming::Unlock(word) => {
+                    let token = app.windows.entry.as_ref().map(|e| e.token.clone());
+                    crate::away::unlock_asked(app, ctx, &word, &token.unwrap_or_default());
+                }
                 Incoming::Hover(screen) => app.windows.hover = Some((screen, Instant::now())),
                 Incoming::Tab { payload, screen } => {
                     app.windows.hover = None;
@@ -825,6 +885,9 @@ mod native {
 
     /// Shows where the tab of another window goes if it is dropped now.
     fn show_hover(app: &mut App, ctx: &egui::Context) {
+        if app.is_locked() {
+            app.windows.hover = None;
+        }
         let Some((screen, at)) = app.windows.hover else {
             return;
         };
@@ -871,7 +934,7 @@ mod native {
         }
         // the other window reads and writes the file from now on
         crate::saving::wait_all(app);
-        let mut payload = TabPayload::from_tab(&app.tabs[index]);
+        let mut payload = TabPayload::of(app, index);
         payload.help = crate::help::page_of(app, index);
         // onto another NotepadEX window?
         if let Some(target) = &target {
@@ -926,13 +989,13 @@ mod native {
             return;
         }
         crate::saving::wait_all(app);
-        let tab = &app.tabs[index];
-        let id = tab.id;
-        let mut payload = TabPayload::from_tab(tab);
+        let id = app.tabs[index].id;
+        let mut payload = TabPayload::of(app, index);
         payload.help = crate::help::page_of(app, index);
         if keep {
             // a second copy of a file: from the disk, as Notepad++ does
-            if let Some(path) = payload.path.clone() {
+            let there = |p: &PathBuf| crate::drives::answers(p);
+            if let Some(path) = payload.path.clone().filter(there) {
                 if let Ok(doc) = nex_core::Document::load(&path) {
                     payload.text = doc.text();
                     payload.encoding = doc.encoding;
@@ -958,6 +1021,9 @@ mod native {
     /// Opens `dir` in a new window, as the only folder of its Folder as
     /// Workspace. This window stays as it is.
     pub fn open_folder(app: &mut App, ctx: &egui::Context, dir: &std::path::Path) {
+        if crate::drives::refuses(app, dir) {
+            return;
+        }
         if !nex_core::fs::is_dir(dir) {
             app.notify(ctx, format!("\"{}\" doesn't exist anymore", dir.display()));
             return;
@@ -985,7 +1051,7 @@ mod native {
             cmd.arg("--pos-px")
                 .arg(format!("{},{}", px.x.round(), px.y.round()));
         }
-        cmd.spawn().map(|_| ())
+        crate::vault::start_window(&mut cmd).map(crate::platform::let_go)
     }
 
     fn cannot_open(app: &mut App, e: std::io::Error) {

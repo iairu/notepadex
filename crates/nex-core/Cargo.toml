@@ -6,18 +6,20 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+# Clocks that work in the web app too.
+web-time = "1"
 encoding_rs = "0.8"
 # Guesses the legacy character set of files that are not UTF-8 or UTF-16
 # (Cyrillic, Central European, Shift-JIS, GBK...). Pure Rust, so it works
 # the same on every desktop platform and in the web build.
-chardetng = "0.1"
+chardetng = "1.0"
 
 # The zedex editing core (iairu/zedex, the Zed fork): the SumTree rope and the
 # CRDT text buffer with anchors, transactions and undo history.
-text = { git = "https://github.com/iairu/zedex", rev = "3645a51c55f9d05816bddd4285fdc48415d85659" }
+text = { git = "https://github.com/iairu/zedex", rev = "ee129c0d4e47897460ad08d7c4470a1105e94930" }
 # The version vectors of that buffer (real-time collaboration, nex-collab).
-sum_tree = { git = "https://github.com/iairu/zedex", rev = "3645a51c55f9d05816bddd4285fdc48415d85659" }
-clock = { git = "https://github.com/iairu/zedex", rev = "3645a51c55f9d05816bddd4285fdc48415d85659" }
+sum_tree = { git = "https://github.com/iairu/zedex", rev = "ee129c0d4e47897460ad08d7c4470a1105e94930" }
+clock = { git = "https://github.com/iairu/zedex", rev = "ee129c0d4e47897460ad08d7c4470a1105e94930" }
 
 # Password-protected files: the age format (age-encryption.org/v1) with a
 # passphrase (scrypt), written in nex-core so that the web app gets it too
@@ -27,10 +29,10 @@ scrypt = { version = "0.12", default-features = false }
 hkdf = "0.13"
 hmac = "0.13"
 sha2 = "0.11"
-base64 = "0.22"
+base64 = "0.23"
 # Dev containers (nex_core::container): what `docker inspect` answers.
 serde_json = "1"
-getrandom = "0.3"
+getrandom = "0.4"
 
 # Files too large to load (nex_core::huge): their edits in a tree of
 # pieces, line breaks counted and text found in their bytes.
@@ -42,7 +44,7 @@ regex = "1"
 lz4_flex = { version = "0.14", default-features = false, features = ["std", "safe-encode", "safe-decode"] }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-getrandom = { version = "0.3", features = ["wasm_js"] }
+getrandom = { version = "0.4", features = ["wasm_js"] }
 
 # Saving a file (nex_core::safe_write): the new file keeps the attributes of
 # the one it replaces.
@@ -50,7 +52,7 @@ getrandom = { version = "0.3", features = ["wasm_js"] }
 xattr = "1"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem"] }
 
 [dev-dependencies]
 # Checks that files written here open in age / rage and the other way round.

@@ -11,16 +11,25 @@ mod a11y_web;
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod agent;
 mod ai_complete;
+mod apart;
 mod api_list;
 mod app;
 mod appimage;
 mod autocomplete;
+#[cfg(not(target_arch = "wasm32"))]
+mod autosave;
 mod autoscroll;
+#[cfg(not(target_arch = "wasm32"))]
+mod away;
+mod backdrop;
+#[cfg(not(target_arch = "wasm32"))]
+mod backup;
 // Measures the program (bench/run.py): the desktop app.
 #[cfg(not(target_arch = "wasm32"))]
 mod bench;
 mod bidi;
 mod boost_regex;
+mod boot;
 mod brackets;
 mod breadcrumbs;
 #[cfg(not(target_arch = "wasm32"))]
@@ -29,6 +38,7 @@ mod bundled_plugins;
 mod canvas;
 mod chrome;
 mod clipper;
+mod closed_unsaved;
 mod cloud;
 mod cmdline;
 mod collab;
@@ -40,6 +50,8 @@ mod context_menu;
 mod convert_ui;
 mod crash;
 mod csv_view;
+#[cfg(test)]
+mod damaged;
 mod data_view;
 mod database;
 mod debugger;
@@ -50,7 +62,10 @@ mod dialog_ops;
 mod dialogs;
 #[cfg(not(target_arch = "wasm32"))]
 mod dictation;
+mod doc_sources;
 mod dock;
+mod drag_open;
+mod drives;
 mod edit_ops;
 mod editing_prefs;
 mod editor;
@@ -62,6 +77,9 @@ mod explorer;
 mod ext_host;
 #[cfg_attr(target_arch = "wasm32", path = "ext_labels_web.rs")]
 mod ext_labels;
+#[cfg(not(target_arch = "wasm32"))]
+mod ext_permissions;
+mod ext_review;
 mod ext_tools;
 mod extensions;
 mod field_keys;
@@ -70,9 +88,18 @@ mod file_icons;
 mod file_ops;
 mod file_prefs;
 mod file_search;
+#[cfg(any(windows, test))]
+mod file_type_icons;
 mod file_watch;
 mod find;
+mod icon_palette;
+mod undo_history;
 // its options by name are for scripts, which the web app has not
+#[cfg(not(target_arch = "wasm32"))]
+mod connections;
+#[cfg(not(target_arch = "wasm32"))]
+mod disk_watch;
+mod fence;
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod find_macro;
 mod find_ops;
@@ -84,21 +111,34 @@ mod folder_compare;
 mod folder_ops;
 mod folder_watch;
 mod quick_find;
+#[cfg(not(target_arch = "wasm32"))]
+mod quick_note;
 // The browser has no installed fonts to build features into.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod font_features;
+mod font_picker;
 mod font_prefs;
+mod font_preview;
+mod foreign;
 mod formatters;
+#[cfg(not(target_arch = "wasm32"))]
+mod found_fonts;
 mod freeze;
 mod front_matter;
 mod function_list;
 mod git;
+mod good_copies;
 mod grammar;
+#[cfg(not(target_arch = "wasm32"))]
+mod graphics;
 mod hash;
 mod helix;
 mod help;
+#[cfg(not(target_arch = "wasm32"))]
+mod helpers;
 mod hex_view;
 mod hierarchy;
+mod hits;
 mod http_client;
 mod http_net;
 mod http_panel;
@@ -106,20 +146,33 @@ mod http_script;
 mod huge_view;
 mod image_view;
 mod ink;
+mod installed_fonts;
 mod integrations;
 mod kanban;
 mod keymap;
 mod lang_prefs;
+mod leaks;
+#[cfg(not(target_arch = "wasm32"))]
+mod leaving;
 mod links;
 mod live_blocks;
 mod live_images;
 mod live_markdown;
+// a browser page cannot listen for others
+#[cfg(not(target_arch = "wasm32"))]
+mod live_page;
 mod log_viewer;
+mod long_line;
+mod lossy_save;
+#[cfg(not(target_arch = "wasm32"))]
+mod low_memory;
 mod lsp;
 mod lsp_features;
 mod lsp_ui;
 mod macros;
 mod markdown;
+#[cfg(not(target_arch = "wasm32"))]
+mod master_password;
 mod mcp;
 mod md_bar;
 mod md_format;
@@ -129,11 +182,14 @@ mod md_mermaid;
 mod md_table;
 mod menu_state;
 mod merge;
+#[cfg(not(target_arch = "wasm32"))]
+mod mermaid_apart;
 mod minimap;
 mod monitor;
 mod motion;
 mod multibuffer;
 mod multiwindow;
+mod narrow;
 mod native_for;
 mod native_lang;
 mod navigation;
@@ -147,44 +203,67 @@ mod note_props;
 mod note_query;
 mod notes;
 mod notes_graph;
+mod notices;
 mod npp;
 mod ocr;
+#[cfg(not(target_arch = "wasm32"))]
+mod offline;
 mod opening;
 mod os_window;
 #[cfg(not(target_arch = "wasm32"))]
 mod outside;
+mod overwrite;
 mod pace;
 mod palette;
 mod palette_live;
+mod palette_rank;
 mod panels;
+mod passwords;
 mod pdf_view;
 mod platform;
 mod plugins_admin;
 mod prefs;
+mod prefs_styles;
 mod prefs_window;
 mod print;
+mod print_flow;
 mod print_pdf;
+mod print_setup;
+mod print_source;
 mod print_ui;
 #[cfg(windows)]
 mod print_win;
+mod profiler;
 mod profiles;
+mod publish;
 #[cfg(not(target_arch = "wasm32"))]
 mod python_env;
 mod redraw;
+#[cfg(not(target_arch = "wasm32"))]
+mod relaunch;
 mod remote;
+mod rendering;
 #[cfg(not(target_arch = "wasm32"))]
 mod repaint;
 mod repl;
 mod replace_files;
 mod resources;
+mod restricted;
+#[cfg(not(target_arch = "wasm32"))]
+mod safe_start;
+mod save_box;
 mod saving;
 mod script_fonts;
 mod scripts;
+mod scroll_bar;
 mod scroll_menu;
+#[cfg(not(target_arch = "wasm32"))]
+mod search_index;
 mod search_ops;
 mod semantic;
 mod session;
 mod settings_json;
+mod setup;
 mod sftp;
 #[cfg(windows)]
 mod shell_menu;
@@ -193,8 +272,12 @@ mod shortcuts;
 mod shown_as;
 #[cfg(not(target_arch = "wasm32"))]
 mod sleep;
+mod snippets;
 mod spell;
+#[cfg(not(target_arch = "wasm32"))]
+mod ssh_trust;
 mod startup;
+mod status_popup;
 mod sticky;
 mod structural;
 mod styler;
@@ -211,18 +294,24 @@ mod terminal;
 mod test_explorer;
 mod textops;
 mod theme;
+mod tint;
 mod todo;
 mod tool_panels;
 mod toolbar;
 #[cfg(not(target_arch = "wasm32"))]
 mod toolchains;
 mod tray;
+mod trust;
 mod typing;
 mod udl;
 #[cfg(test)]
 mod uitest;
 mod umlet;
+#[cfg_attr(target_arch = "wasm32", path = "undo_log/web.rs")]
+mod undo_log;
 mod update;
+#[cfg(not(target_arch = "wasm32"))]
+mod vault;
 mod view_ops;
 mod views;
 mod vim;
@@ -234,14 +323,39 @@ mod workers;
 mod wrap;
 mod wrap_column;
 mod zed_theme;
+mod zen;
+
+/// glibc puts the small pieces of memory that are freed aside, and joins all
+/// of them the next time something large is freed. After the syntax trees of
+/// a few long documents that takes 30 to 50 ms, on whatever thread it hits.
+/// Without that they are joined one by one, and less memory is held.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn small_pieces_are_freed_at_once() {
+    // SAFETY: only sets a number of the allocator
+    unsafe { libc::mallopt(libc::M_MXFAST, 0) };
+}
 
 #[cfg(not(target_arch = "wasm32"))]
 fn main() -> eframe::Result {
+    foreign::begin();
+    // the process that reads pictures, PDFs and Office files: shut in before anything else
+    if let Some(code) = apart::run_if_asked() {
+        std::process::exit(code);
+    }
     #[cfg(target_os = "linux")]
     appimage::start();
+    // the process that holds a terminal: it outlives this NotepadEX (on
+    // Windows that is a program of its own)
+    if let Some(code) = nex_terminal::host::run_if_asked() {
+        std::process::exit(code);
+    }
     // a Notepad++ plugin in a process of its own
     #[cfg(windows)]
     npp::apart::run_if_asked();
+    // the process that lays out Mermaid diagrams
+    if let Some(code) = mermaid_apart::run_if_asked() {
+        std::process::exit(code);
+    }
     // `--mcp-stdio`: the MCP server for Claude Desktop and other clients
     // that talk over standard input and output (see mcp/bridge.rs)
     if std::env::args_os()
@@ -266,18 +380,30 @@ fn main() -> eframe::Result {
     if let Some(code) = update::helper() {
         std::process::exit(code);
     }
+    // the process that waits for a crash of another NotepadEX
+    if let Some(code) = relaunch::run_if_asked() {
+        std::process::exit(code);
+    }
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    small_pieces_are_freed_at_once();
     startup::begin();
+    relaunch::begin();
+    // on Windows this program also starts the limited ones (File > Program
+    // Access)
+    nex_fence::run_if_asked();
     let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
     // a window opened for a tab dragged out of another one
     let window = multiwindow::Launch::take_from(&mut args.clone());
-    let launch = platform::Launch::parse(args);
+    let mut launch = platform::Launch::parse(args.clone());
     // -settingsDir="dir": every settings file of this run lives there
     if let Some(dir) = &launch.cmdline.settings_dir {
-        let dir = nex_session::instance::absolute(dir);
+        // (.NET plugins cannot read a \\?\C:\x)
+        let dir = nex_core::fs::plain(nex_session::instance::absolute(dir));
         let _ = std::fs::create_dir_all(&dir);
         std::env::set_var("NOTEPADEX_CONFIG_DIR", dir);
     }
     crash::install();
+    vault::install();
     // NotepadEX runs once: a second launch hands its files to the first,
     // which adds them to its session.
     if launch.hand_over() {
@@ -285,8 +411,21 @@ fn main() -> eframe::Result {
         return Ok(());
     }
     startup::mark("no running NotepadEX to hand over to");
+    // one whose window has just gone stores its session first
+    leaving::wait_until_stored();
+    startup::mark("nobody stores a session");
+    // a backup to restore (Settings > Restore a Backup...): before anything
+    // reads what it replaces
+    backup::restore::at_start();
+    // the last start failed: how to start this time
+    if safe_start::begin(&mut launch) {
+        return Ok(());
+    }
+    // from here on a crash starts NotepadEX again
+    relaunch::start(&launch, &args);
     // which settings profile: before anything reads a settings file
     profiles::startup(launch.cmdline.profile.as_deref());
+    fence::start();
     #[cfg(windows)]
     shell_menu::ensure_registered();
     // The Notepad++ resources (menus, dialogs, strings) are parsed while
@@ -296,6 +435,17 @@ fn main() -> eframe::Result {
     });
 
     let stored = config::read();
+    foreign::hooks(&stored);
+    // Preferences > MISC. > rendering mode
+    rendering::startup(&stored);
+    // the driver may be what ended the last start
+    let wanted_graphics = (launch.cmdline.graphics.clone())
+        .or_else(|| safe_start::on().then(|| safe_graphics().to_owned()));
+    // before anything reads what it protects
+    if !master_password::at_start(&mut launch, &stored, wanted_graphics.as_deref()) {
+        safe_start::over();
+        return Ok(());
+    }
     // Preferences > MISC. > Disable all animations
     motion::startup(&stored);
     let mut viewport = egui::ViewportBuilder::default()
@@ -333,29 +483,53 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport,
         dithering: repaint::DITHERING,
+        // found_fonts does it, without the window waiting for them
+        system_font_fallback: false,
         ..Default::default()
     };
     startup::mark("window icon");
-    let result = eframe::run_native(
-        "NotepadEX",
+    let result = graphics::run(
         options,
+        wanted_graphics.as_deref(),
         Box::new(move |cc| {
-            startup::mark("window and GL context created");
-            let mut app = app::App::new(cc, launch);
-            if let Some(tab) = window
-                .tab_file
-                .as_deref()
-                .and_then(multiwindow::read_tab_file)
-            {
-                multiwindow::receive_tab(&mut app, tab, None);
-            }
-            app.windows.place = window.pos_px;
-            let mut app = Box::new(app);
-            // Notepad++ plugins send messages between frames too
-            npp::register(&mut app);
-            Ok(app)
+            startup::mark("window and graphics created");
+            found_fonts::install(&cc.egui_ctx);
+            let repaint = repaint::prepare(cc);
+            // nobody waits for a window that goes to the tray, and scripts
+            // count its frames
+            let at_once =
+                launch.system_tray || launch.cmdline.quick_print || safe_start::scripted();
+            let make = move |ctx: &egui::Context| {
+                let mut app = app::App::new(ctx, launch);
+                // last: it takes the frame as the other plugins leave it
+                if let Some(repaint) = repaint {
+                    ctx.add_plugin(repaint);
+                }
+                if let Some(tab) = window
+                    .tab_file
+                    .as_deref()
+                    .and_then(multiwindow::read_tab_file)
+                {
+                    multiwindow::receive_tab(&mut app, tab, None);
+                }
+                app.windows.place = window.pos_px;
+                let mut app = Box::new(app);
+                // Notepad++ plugins send messages between frames too
+                npp::register(&mut app);
+                app
+            };
+            Ok(Box::new(boot::Boot::new(
+                &cc.egui_ctx,
+                stored,
+                at_once,
+                make,
+            )))
         }),
     );
+    freeze::over();
+    if result.is_ok() {
+        safe_start::over();
+    }
     // `--wait --merge`: git asks whether the merge was completed
     let code = merge::exit_code();
     if result.is_ok() && code != 0 {
@@ -364,23 +538,35 @@ fn main() -> eframe::Result {
     result
 }
 
+/// What a safe start draws with: not what the last start did.
+#[cfg(not(target_arch = "wasm32"))]
+fn safe_graphics() -> &'static str {
+    if rendering::wants_directx() {
+        "software"
+    } else {
+        "directx"
+    }
+}
+
 /// The web app: runs in the canvas with the id `notepadex` of the page that
 /// loads it (see `website/static/app/index.html`).
 #[cfg(target_arch = "wasm32")]
 fn main() {
     use wasm_bindgen::JsCast as _;
 
+    platform::parts::start();
     // ANSI files are read in the code page of the browser's language
     if let Some(lang) = web_sys::window().and_then(|w| w.navigator().language()) {
         nex_core::set_system_locale(&lang);
     }
-    profiles::startup(None);
     wasm_bindgen_futures::spawn_local(async {
         let canvas = web_sys::window()
             .and_then(|w| w.document())
             .and_then(|d| d.get_element_by_id("notepadex"))
             .and_then(|e| e.dyn_into::<web_sys::HtmlCanvasElement>().ok())
             .expect("the page has no <canvas id=\"notepadex\">");
+        platform::web_settings::load().await;
+        profiles::startup(None);
         // the documents of the last visit
         platform::web_store::load().await;
         platform::web_extensions::load().await;
@@ -389,7 +575,7 @@ fn main() {
             .start(
                 canvas,
                 eframe::WebOptions::default(),
-                Box::new(|cc| Ok(Box::new(app::App::new(cc, Default::default())))),
+                Box::new(|cc| Ok(Box::new(app::App::new(&cc.egui_ctx, Default::default())))),
             )
             .await;
         platform::started(runner);

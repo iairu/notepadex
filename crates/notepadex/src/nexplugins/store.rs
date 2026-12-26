@@ -96,9 +96,7 @@ mod files {
     pub fn write(name: &str, bytes: &[u8]) -> std::io::Result<()> {
         let dir = dir();
         std::fs::create_dir_all(&dir)?;
-        let part = dir.join(format!("{name}.part"));
-        std::fs::write(&part, bytes)?;
-        std::fs::rename(part, dir.join(name))
+        nex_core::safe_write::write(dir.join(name), bytes)
     }
 
     pub fn remove(name: &str) {

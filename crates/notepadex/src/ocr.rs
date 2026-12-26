@@ -23,16 +23,19 @@ pub const COPY_TITLE: &str = "Copy Text from Picture (OCR)";
 pub const NEW_TAB_TITLE: &str = "Open Text from Picture in New Tab (OCR)";
 pub const PASTE_TITLE: &str = "Paste Text from Picture (OCR)";
 
-/// Where the models are downloaded from (the ocrs project's own).
+/// Where the models are downloaded from (the ocrs project's own), and the
+/// SHA-256 each must have.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-const MODELS: [(&str, &str); 2] = [
+const MODELS: [(&str, &str, &str); 2] = [
     (
         "text-detection.onnx",
         "https://ocrs-models.s3-accelerate.amazonaws.com/text-detection.onnx",
+        "a917b23dbd9524b465df7e922641b3ff2981623df4ded5a0234004ef2fee7cfe",
     ),
     (
         "text-recognition.onnx",
         "https://ocrs-models.s3-accelerate.amazonaws.com/text-recognition.onnx",
+        "86c145c2edb96c8caed5b1ebb8f44d706408922211451c309c625157dd6061c5",
     ),
 ];
 
@@ -130,19 +133,22 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 app.notify(ctx, "The document is not a picture the viewer opens");
                 return;
             };
-            let picture = crate::image_view::bytes_of(app, index)
-                .and_then(|bytes| crate::image_view::decode(&bytes, format).map(|(i, _)| i));
-            match picture {
+            let (bytes, ctx) = (crate::image_view::source(app, index), ctx.clone());
+            let read = move || {
+                let decode = |b: Vec<u8>| crate::image_view::decode(&b, format).map(|(i, _)| i);
+                bytes().and_then(decode)
+            };
+            crate::opening::aside(app, read, move |app, picture| match picture {
                 Ok(image) => {
                     let target = if id == CMD_OCR_COPY {
                         Target::Clipboard
                     } else {
                         Target::NewTab
                     };
-                    start(app, ctx, Arc::new(image), target);
+                    start(app, &ctx, Arc::new(image), target);
                 }
-                Err(e) => app.notify(ctx, format!("The picture could not be read: {e}")),
-            }
+                Err(e) => app.notify(&ctx, format!("The picture could not be read: {e}")),
+            });
         }
         CMD_OCR_PASTE => match clipboard_picture() {
             Some(image) => {
@@ -279,7 +285,7 @@ fn models_dir() -> std::path::PathBuf {
 #[cfg(not(target_arch = "wasm32"))]
 fn models_present() -> bool {
     let dir = models_dir();
-    MODELS.iter().all(|(name, _)| dir.join(name).is_file())
+    MODELS.iter().all(|(name, _, _)| dir.join(name).is_file())
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -287,10 +293,21 @@ fn models_present() -> bool {
     false
 }
 
+#[cfg(not(target_arch = "wasm32"))]
+static ENGINE: Mutex<Option<Arc<ocrs::OcrEngine>>> = Mutex::new(None);
+
+/// Lets go of the engine. It is made again for the next picture.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn free() {
+    // (one that is being made is wanted)
+    if let Ok(mut engine) = ENGINE.try_lock() {
+        *engine = None;
+    }
+}
+
 /// The engine, made once (its models read, downloaded first if need be).
 #[cfg(not(target_arch = "wasm32"))]
 fn engine() -> Result<Arc<ocrs::OcrEngine>, String> {
-    static ENGINE: Mutex<Option<Arc<ocrs::OcrEngine>>> = Mutex::new(None);
     // one at a time: a second picture waits for the first download
     let mut slot = ENGINE.lock().map_err(|_| "the OCR engine failed")?;
     if let Some(e) = slot.as_ref() {
@@ -298,10 +315,10 @@ fn engine() -> Result<Arc<ocrs::OcrEngine>, String> {
     }
     let dir = models_dir();
     let mut models = Vec::new();
-    for (name, url) in MODELS {
+    for (name, url, sha256) in MODELS {
         let path = dir.join(name);
         if !path.is_file() {
-            download(url, &path)?;
+            download(url, sha256, &path)?;
         }
         let model = rten::Model::load_file(&path).map_err(|e| {
             // a broken download is fetched again next time
@@ -326,7 +343,7 @@ fn engine() -> Result<Arc<ocrs::OcrEngine>, String> {
 /// Downloads `url` to `path` (through a `.part` file, so a download cut
 /// short is not taken for a model).
 #[cfg(not(target_arch = "wasm32"))]
-fn download(url: &str, path: &std::path::Path) -> Result<(), String> {
+fn download(url: &str, sha256: &str, path: &std::path::Path) -> Result<(), String> {
     use std::io::Read as _;
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
@@ -343,6 +360,7 @@ fn download(url: &str, path: &std::path::Path) -> Result<(), String> {
         .take(64 << 20)
         .read_to_end(&mut bytes)
         .map_err(|e| format!("the OCR models could not be downloaded: {e}"))?;
+    nex_lsp::pins::check("the OCR model", &bytes, sha256)?;
     let part = path.with_extension("part");
     std::fs::write(&part, &bytes).map_err(|e| e.to_string())?;
     std::fs::rename(&part, path).map_err(|e| e.to_string())

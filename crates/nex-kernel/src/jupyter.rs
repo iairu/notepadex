@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 use std::net::{SocketAddr, TcpListener};
 use std::path::PathBuf;
-use std::process::{Child, Command, Stdio};
+use std::process::{Child, Stdio};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
 
@@ -332,12 +332,14 @@ impl Process for Local {
 }
 
 /// Runs a kernel of this computer.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn run(
     name: &str,
     argv: Vec<String>,
     env: BTreeMap<String, String>,
     interrupt_message: bool,
     cwd: Option<PathBuf>,
+    limits: Option<nex_fence::Limits>,
     cmds: Receiver<Cmd>,
     emit: Emit,
 ) {
@@ -359,11 +361,12 @@ pub(crate) fn run(
         "signature_scheme": "hmac-sha256",
         "kernel_name": name,
     });
-    let file = std::env::temp_dir().join(format!(
-        "nex-kernel-{}-{}.json",
-        std::process::id(),
-        random_hex(4)
-    ));
+    let temp = match &limits {
+        Some(_) => nex_fence::temp(),
+        None => std::env::temp_dir(),
+    };
+    let own = format!("nex-kernel-{}-{}", std::process::id(), random_hex(4));
+    let file = temp.join(format!("{own}.json"));
     if let Err(e) = write_private(&file, &conn.to_string()) {
         return died(format!("Cannot write the kernel's connection file: {e}"));
     }
@@ -372,7 +375,29 @@ pub(crate) fn run(
         .iter()
         .map(|a| a.replace("{connection_file}", &file.to_string_lossy()))
         .collect();
-    let mut cmd = Command::new(&args[0]);
+    // What IPython, Jupyter and Matplotlib keep in the home folder is closed
+    // to a limited one: it gets an empty folder instead, made before its
+    // limits are, which only open what is there.
+    let settings = limits.as_ref().map(|_| temp.join(&own));
+    if let Some(e) = settings.as_ref().and_then(|d| private_folder(d).err()) {
+        return died(format!("Cannot make a folder for the kernel: {e}"));
+    }
+    let settings = settings.map(RemoveFolderOnDrop);
+    let mut cmd = match crate::kernel::command(&args[0], limits.as_ref()) {
+        Ok(c) => c,
+        Err(e) => return died(format!("Cannot start the kernel ({}): {e}", args[0])),
+    };
+    if let Some(RemoveFolderOnDrop(dir)) = &settings {
+        for name in [
+            "IPYTHONDIR",
+            "JUPYTER_CONFIG_DIR",
+            "JUPYTER_DATA_DIR",
+            "JUPYTER_RUNTIME_DIR",
+            "MPLCONFIGDIR",
+        ] {
+            cmd.env(name, dir);
+        }
+    }
     cmd.args(&args[1..])
         .envs(&env)
         .stdin(Stdio::null())
@@ -382,7 +407,7 @@ pub(crate) fn run(
         cmd.current_dir(d);
     }
     no_window(&mut cmd);
-    let mut watch = Watch::new(&mut cmd);
+    let mut watch = Watch::new(&mut cmd, limits.is_some());
     let mut child = match cmd.spawn() {
         Ok(c) => c,
         Err(e) => return died(format!("Cannot start the kernel ({}): {e}", args[0])),
@@ -815,6 +840,23 @@ fn write_private(path: &std::path::Path, text: &str) -> std::io::Result<()> {
     #[cfg(unix)]
     std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
     options.open(path)?.write_all(text.as_bytes())
+}
+
+fn private_folder(dir: &std::path::Path) -> std::io::Result<()> {
+    #[allow(unused_mut)]
+    let mut options = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut options, 0o700);
+    options.create(dir)
+}
+
+/// A folder, with what the kernel put in it.
+struct RemoveFolderOnDrop(PathBuf);
+
+impl Drop for RemoveFolderOnDrop {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
 }
 
 struct RemoveOnDrop(PathBuf);

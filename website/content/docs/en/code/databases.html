@@ -78,6 +78,17 @@ new: 0.6.8
 <p>Choose the connection at the top of the panel. In a SQL document, <kbd>Ctrl+Shift+Enter</kbd> runs the selection, or the statement at the caret. <b>Run &gt; SQL &gt; Run All Statements</b> runs the whole document and stops at the first error.</p>
 <p>Each statement that gives rows has a tab of its own. <b>Messages</b> lists every statement with its time and the rows it changed; click an error to go to the place it is about. <b>Stop</b> ends a statement that takes too long. While a transaction is open, the panel shows <b>Commit</b> and <b>Rollback</b>.</p>
 
+<h2 id="dangerous" data-en>NotepadEX asks before SQL that can delete a lot</h2>
+<p>Before it runs the SQL of a document, NotepadEX shows the statements that are easy to regret and waits for your <b>Run</b>:</p>
+<ul>
+<li><code>DROP</code>, and <code>ALTER TABLE</code> that drops a column or a partition.</li>
+<li><code>TRUNCATE</code>.</li>
+<li><code>DELETE</code> and <code>UPDATE</code> without <code>WHERE</code>.</li>
+</ul>
+<p>A script is asked about once, before its first statement runs. If you choose <b>Cancel</b>, none of it runs.</p>
+<p>Tick <b>Production</b> in a connection's window when mistakes there are expensive. NotepadEX then marks the connection in the panel and asks before every statement that changes something, such as an <code>INSERT</code> or a <code>CREATE</code>.</p>
+<p>NotepadEX goes by the words of a statement. It does not see what a stored procedure or a function does when you call it, or SQL that a script puts together while it runs. To rule out changes, tick <b>Read-only</b> instead.</p>
+
 <h2 id="names">Table and column names while you type</h2>
 <p>In a SQL document, the auto-completion list offers the names of the database you are connected to, above the keywords:</p>
 <ul>

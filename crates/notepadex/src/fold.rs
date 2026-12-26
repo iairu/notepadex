@@ -49,6 +49,17 @@ pub fn from_ranges(lines: usize, ranges: &[(usize, usize)]) -> Levels {
     Levels { level, header }
 }
 
+/// Whether a task of a Markdown document starts at `line`: a language
+/// server's fold there is left out.
+pub fn heads_task(doc: &Document, line: usize) -> bool {
+    if line >= doc.len_lines() {
+        return false;
+    }
+    let start = doc.line_start(line);
+    let end = doc.line_end(line).min(start + 200);
+    is_task(doc.slice(start, end).trim_start().as_bytes())
+}
+
 impl Levels {
     pub fn is_header(&self, line: usize) -> bool {
         self.header.get(line).copied().unwrap_or(false)
@@ -126,14 +137,20 @@ impl Levels {
 }
 
 /// Documents from this size on are folded in the background.
-const WAITS: usize = 1 << 20;
+const WAITS: usize = 128 << 10;
+/// So are those from this size on that have folded lines. In a smaller one
+/// the lines that are hidden would show for a moment.
+const FOLDED_WAITS: usize = 1 << 20;
 /// Documents above this size have no folds: making them takes many times
 /// the size of the text.
 const MAX_BYTES: usize = 256 << 20;
 
 /// Whether the fold levels of `doc` are made in the background.
 pub fn waits(doc: &Document) -> bool {
-    cfg!(not(target_arch = "wasm32")) && doc.len_bytes() >= WAITS
+    let len = doc.len_bytes();
+    cfg!(not(target_arch = "wasm32"))
+        && len >= WAITS
+        && (len >= FOLDED_WAITS || doc.folded_lines().is_empty())
 }
 
 /// Fold levels being made on another thread.
@@ -158,14 +175,17 @@ impl Job {
             levels: Default::default(),
         };
         let (levels, rope, udl) = (job.levels.clone(), doc.rope().clone(), udl.cloned());
-        std::thread::spawn(move || {
+        crate::platform::on_thread(move || {
             let made = if rope.len() > MAX_BYTES {
                 Levels::default()
             } else {
                 // a CR that breaks lines is an LF here, which folds the same
-                let text = rope.to_string();
-                drop(rope);
-                levels_in(lang, udl.as_ref(), &text)
+                levels_by_indent(lang, udl.as_ref(), rope.chunks()).unwrap_or_else(|| {
+                    let mut text = String::with_capacity(rope.len());
+                    text.extend(rope.chunks());
+                    drop(rope);
+                    levels_in(lang, udl.as_ref(), &text)
+                })
             };
             *levels.lock().unwrap_or_else(|e| e.into_inner()) = Some(made);
             wake.request_repaint();
@@ -192,14 +212,29 @@ pub fn levels(doc: &Document, lang: &Language, udl: Option<&crate::udl::UserLang
     if doc.len_bytes() > MAX_BYTES {
         return Levels::default();
     }
-    levels_in(lang, udl, &doc.text())
+    levels_by_indent(lang, udl, doc.rope().chunks())
+        .unwrap_or_else(|| levels_in(lang, udl, &doc.text()))
+}
+
+/// The fold levels of a text that comes in parts, in a language where only
+/// the indentation counts (plain text): the text need not be in one piece
+/// for that, nor for Markdown, whose tasks do not fold. None in the others.
+fn levels_by_indent<'a>(
+    lang: &Language,
+    udl: Option<&crate::udl::UserLang>,
+    parts: impl Iterator<Item = &'a str>,
+) -> Option<Levels> {
+    use crate::fold_lang::{method, Method};
+    let by_indent = udl.is_none() && matches!(method(lang.follows()), Method::Indent(None));
+    by_indent.then(|| indent_levels(parts, lang.name == "markdown"))
 }
 
 /// The fold levels of `text` in `lang`, or in a User Defined Language.
 pub fn levels_in(lang: &Language, udl: Option<&crate::udl::UserLang>, text: &str) -> Levels {
     match udl {
         Some(l) => from_depths(&udl_depths(l, text)),
-        None => levels_of(lang.follows(), text),
+        None => levels_by_indent(lang, None, std::iter::once(text))
+            .unwrap_or_else(|| levels_of(lang.follows(), text)),
     }
 }
 
@@ -218,7 +253,7 @@ pub fn levels_of(lang: LangType, text: &str) -> Levels {
         }
         Method::Makefile(syn) => from_delta(&scan(text, &syn, &mut fl::Makefile::default())),
         Method::Indent(syn) => {
-            let mut levels = indent_levels(text);
+            let mut levels = indent_levels(std::iter::once(text), false);
             if let Some(syn) = syn {
                 // comments, regions and docstrings fold over the indentation
                 let delta = scan(text, &syn, &mut NoCode);
@@ -511,57 +546,173 @@ fn tag_delta(text: &str, lang: LangType) -> Vec<i32> {
 /// Levels from indentation: a line is a header when the next line with
 /// text is indented deeper. Blank lines take the level of the next line
 /// with text, so a fold ends at its last line with text.
-fn indent_levels(text: &str) -> Levels {
-    let lines: Vec<&str> = text.split('\n').collect();
-    let indent: Vec<Option<usize>> = lines
-        .iter()
-        .map(|l| {
-            let l = l.trim_end_matches('\r');
-            if l.trim().is_empty() {
-                None
-            } else {
-                Some(
-                    l.chars()
-                        .take_while(|c| c.is_whitespace())
-                        .map(|c| if c == '\t' { 4 } else { 1 })
-                        .sum(),
-                )
-            }
-        })
-        .collect();
+///
+/// With `tasks` the text is Markdown: a task, with what is under it, is no
+/// header and makes none of the line above it.
+fn indent_levels<'a>(parts: impl Iterator<Item = &'a str>, tasks: bool) -> Levels {
+    let mut found = tasks.then(Tasks::default);
+    let mut indents = indents(parts, found.as_mut());
+    // the lines of tasks count as blank, but stay in the folds they are in
+    let of_tasks = found.map(|f| f.lines).unwrap_or_default();
+    for &(line, _) in &of_tasks {
+        indents[line] = BLANK;
+    }
     // depth of each line with text: the number of enclosing indents
-    let mut stack: Vec<usize> = Vec::new();
-    let mut depth = vec![0u32; lines.len()];
-    for (i, ind) in indent.iter().enumerate() {
-        if let Some(ind) = *ind {
-            while stack.last().is_some_and(|&s| s >= ind) {
+    let mut stack: Vec<u32> = Vec::new();
+    let mut depth = vec![0u32; indents.len()];
+    let mut tasks = of_tasks.iter().peekable();
+    for (i, (depth, &indent)) in depth.iter_mut().zip(&indents).enumerate() {
+        if let Some((_, indent)) = tasks.next_if(|t| t.0 == i) {
+            // (the last line with text has nothing under it but this)
+            let headers = &stack[..stack.len().saturating_sub(1)];
+            *depth = headers.iter().filter(|&s| s < indent).count() as u32;
+        } else if indent != BLANK {
+            while stack.last().is_some_and(|&s| s >= indent) {
                 stack.pop();
             }
-            depth[i] = stack.len() as u32;
-            stack.push(ind);
+            *depth = stack.len() as u32;
+            stack.push(indent);
         }
     }
     // blank lines: the depth of the next line with text
     let mut next = 0u32;
-    for i in (0..lines.len()).rev() {
-        if indent[i].is_none() {
-            depth[i] = next;
+    // the same, of the next line that is a task or has text
+    let mut below = 0u32;
+    let mut header = vec![false; indents.len()];
+    let mut tasks = of_tasks.iter().rev().peekable();
+    for i in (0..indents.len()).rev() {
+        if tasks.next_if(|t| t.0 == i).is_some() {
+            below = depth[i].max(next);
+            depth[i] = below;
+        } else if indents[i] == BLANK {
+            depth[i] = below;
         } else {
+            header[i] = next > depth[i];
             next = depth[i];
+            below = next;
         }
     }
-    let header = (0..lines.len())
-        .map(|i| {
-            indent[i].is_some()
-                && (i + 1..lines.len())
-                    .find(|&j| indent[j].is_some())
-                    .is_some_and(|j| depth[j] > depth[i])
-        })
-        .collect();
     Levels {
         level: depth,
         header,
     }
+}
+
+/// In [`indents`]: a line without text.
+const BLANK: u32 = u32::MAX;
+
+/// How far each line is indented; a tab counts for four.
+fn indents<'a>(parts: impl Iterator<Item = &'a str>, mut tasks: Option<&mut Tasks>) -> Vec<u32> {
+    let mut out = Vec::new();
+    // of the line so far
+    let (mut indent, mut blank) = (0, true);
+    for mut part in parts {
+        while !part.is_empty() {
+            if blank {
+                let text = part.find(|c: char| c == '\n' || !c.is_whitespace());
+                let (space, rest) = part.split_at(text.unwrap_or(part.len()));
+                indent += space
+                    .chars()
+                    .map(|c| if c == '\t' { 4 } else { 1 })
+                    .sum::<u32>();
+                part = rest;
+                blank = part.is_empty() || part.starts_with('\n');
+            }
+            let end = part.find('\n');
+            if let Some(t) = &mut tasks {
+                t.read(&part[..end.unwrap_or(part.len())]);
+            }
+            let Some(end) = end else {
+                break;
+            };
+            if let Some(t) = &mut tasks {
+                t.line_ends(out.len(), (!blank).then_some(indent));
+            }
+            out.push(if blank { BLANK } else { indent });
+            (indent, blank) = (0, true);
+            part = &part[end + 1..];
+        }
+    }
+    if let Some(t) = tasks {
+        t.line_ends(out.len(), (!blank).then_some(indent));
+    }
+    out.push(if blank { BLANK } else { indent });
+    out
+}
+
+/// Finds the tasks of a Markdown text (`- [ ] a`, `[x] b`) as its lines are
+/// read.
+#[derive(Default)]
+struct Tasks {
+    /// The lines of tasks and of what is under them, with the task's indent.
+    lines: Vec<(usize, u32)>,
+    /// How the line being read starts, after its indent.
+    head: [u8; 32],
+    len: usize,
+    /// The sign and length of the code fence that is open.
+    fence: Option<(u8, usize)>,
+    /// The indent of the task the lines are under.
+    under: Option<u32>,
+}
+
+impl Tasks {
+    fn read(&mut self, text: &str) {
+        let n = text.len().min(self.head.len() - self.len);
+        self.head[self.len..self.len + n].copy_from_slice(&text.as_bytes()[..n]);
+        self.len += n;
+    }
+
+    /// The line is read; `indent` is None when it is blank.
+    fn line_ends(&mut self, line: usize, indent: Option<u32>) {
+        let head = &self.head[..std::mem::take(&mut self.len)];
+        let Some(indent) = indent else {
+            return;
+        };
+        let mut code = self.fence.is_some();
+        let sign = head[0];
+        if matches!(sign, b'`' | b'~') {
+            let n = head.iter().take_while(|c| **c == sign).count();
+            let rest = &head[n..];
+            match self.fence {
+                Some((c, m)) if c == sign && n >= m && rest.trim_ascii().is_empty() => {
+                    self.fence = None;
+                }
+                None if n >= 3 && !(sign == b'`' && rest.contains(&b'`')) => {
+                    self.fence = Some((sign, n));
+                    // (the line itself may end the task)
+                    code = false;
+                }
+                _ => {}
+            }
+        }
+        if !code {
+            if self.under.is_some_and(|u| indent <= u) {
+                self.under = None;
+            }
+            if self.under.is_none() && is_task(head) {
+                self.under = Some(indent);
+            }
+        }
+        if let Some(task) = self.under {
+            self.lines.push((line, task));
+        }
+    }
+}
+
+/// Whether a line that starts with `head`, after its indent, is a task.
+fn is_task(head: &[u8]) -> bool {
+    let digits = head.iter().take_while(|c| c.is_ascii_digit()).count();
+    let marker = match head {
+        [b'-' | b'*' | b'+', ..] => 1,
+        _ if (1..=9).contains(&digits) && matches!(head.get(digits), Some(b'.' | b')')) => {
+            digits + 1
+        }
+        _ => 0,
+    };
+    let text = head[marker..].trim_ascii_start();
+    (marker == 0 || text.len() < head.len() - marker)
+        && matches!(text, [b'[', b' ' | b'x' | b'X' | b'-' | b'/', b']', rest @ ..]
+            if rest.first().is_none_or(u8::is_ascii_whitespace))
 }
 
 /// Depths from the "Folders in code 1/2" keywords of a UDL.
@@ -686,19 +837,20 @@ pub fn run(app: &mut App, id: i32) -> bool {
                 doc.sel.anchor.min(doc.sel.caret),
                 doc.sel.anchor.max(doc.sel.caret),
             );
-            let (first, mut last) = (doc.line_of(a), doc.line_of(b));
+            let (mut first, mut last) = (doc.line_of(a), doc.line_of(b));
             // a selection that ends at a line start leaves that line out
             if last > first && doc.line_start(last) == b {
                 last -= 1;
             }
-            doc.hide_lines(first, last);
-            // the caret goes to the line after the hidden ones (or before)
-            let to = if last + 1 < doc.len_lines() {
-                doc.line_start(last + 1)
-            } else {
-                doc.line_end(first.saturating_sub(1))
-            };
-            doc.set_caret(to, false);
+            // the first and the last line of a document always stay, as in
+            // Notepad++
+            first = first.max(1);
+            last = last.min(doc.len_lines().saturating_sub(2));
+            if first <= last {
+                doc.hide_lines(first, last);
+                // the caret goes to the line after the hidden ones
+                doc.set_caret(doc.line_start(last + 1), false);
+            }
         }
         _ => return false,
     }
@@ -722,6 +874,39 @@ fn caret_to_visible(doc: &mut Document, levels: &Levels) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn indentation_of_a_text_in_parts() {
+        let text = "a\r\n  b\n\n\t c\r\n   \r\n    d\n\u{3000}é\ne  \n \t\n";
+        let blank = super::BLANK;
+        let all = [0, 2, blank, 5, blank, 4, 1, 0, blank, blank];
+        let starts: Vec<usize> = text.char_indices().map(|(i, _)| i).collect();
+        for &a in &starts {
+            for &b in starts.iter().filter(|b| **b >= a) {
+                let parts = [&text[..a], &text[a..b], &text[b..]];
+                assert_eq!(super::indents(parts.into_iter(), None), all, "{a} {b}");
+            }
+        }
+        let levels = super::indent_levels([text].into_iter(), false);
+        assert_eq!(levels.level, [0, 1, 2, 2, 2, 2, 1, 0, 0, 0]);
+        let headers: Vec<usize> = (0..10).filter(|&i| levels.is_header(i)).collect();
+        assert_eq!(headers, [0, 1]);
+    }
+
+    #[test]
+    fn tasks_of_a_text_in_parts() {
+        let text = "- a\n  - [ ] é\n     b\n  - c\n[x] d";
+        let all = indent_levels([text].into_iter(), true);
+        assert_eq!(all.level, [0, 1, 1, 1, 0]);
+        assert_eq!(all.header, [true, false, false, false, false]);
+        let starts: Vec<usize> = text.char_indices().map(|(i, _)| i).collect();
+        for &a in &starts {
+            for &b in starts.iter().filter(|b| **b >= a) {
+                let parts = [&text[..a], &text[a..b], &text[b..]];
+                assert_eq!(indent_levels(parts.into_iter(), true), all, "{a} {b}");
+            }
+        }
+    }
 
     #[test]
     fn server_ranges() {

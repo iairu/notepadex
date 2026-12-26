@@ -966,9 +966,18 @@ pub fn compare_with_file_titled(app: &mut App, path: PathBuf, title: String) {
     }
 }
 
+/// The same with the text the file has, which the web app has read already.
+#[cfg(target_arch = "wasm32")]
+pub fn compare_with_file_text(app: &mut App, path: PathBuf, text: String) {
+    let index = app.active.min(app.tabs.len() - 1);
+    let title = path.display().to_string();
+    start(app, index, Source::File(path), title, text);
+}
+
 fn read_text(path: &std::path::Path) -> std::io::Result<String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
+        crate::drives::check(path).map_err(std::io::Error::other)?;
         let doc = nex_core::Document::load(path)?;
         Ok(doc.text())
     }
@@ -1449,6 +1458,8 @@ pub fn settings(s: &mut crate::editor::EditorSettings) {
     s.prefs.border = 0;
     s.prefs.edge_line = false;
     s.prefs.distraction_free = false;
+    s.prefs.zen = false;
+    s.typewriter = false;
 }
 
 /// A gap: rows the side has no line for.
@@ -1667,7 +1678,7 @@ fn pane(app: &mut App, ui: &mut Ui, index: usize, side: Side, commands: &mut Vec
                              shown: &crate::syntax::Shown| {
             match language.name.strip_prefix("udl:") {
                 Some(name) => udl.lines(syntax_id, name, doc, first, last),
-                None => syntax.lines(
+                None => syntax.lines_soon(
                     syntax_id,
                     language,
                     doc,

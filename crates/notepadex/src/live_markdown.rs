@@ -244,7 +244,8 @@ impl LiveView {
     }
 
     /// The lines that show their source: those of the carets and the
-    /// selections, and all of a formula or diagram one is in.
+    /// selections, and all of a formula or diagram one is in. In order and
+    /// apart, as [`is_raw`] needs them.
     pub fn raw(&self, doc: &Document, rect: Option<(usize, usize)>) -> Vec<(usize, usize)> {
         let mut v: Vec<(usize, usize)> = doc
             .selections()
@@ -260,7 +261,7 @@ impl LiveView {
                 r.1 = r.1.max(f.last);
             }
         }
-        v
+        joined_lines(v)
     }
 
     /// Before the rows are laid out: the size of every formula, diagram and
@@ -297,17 +298,26 @@ impl LiveView {
                 } else if spent >= BUDGET {
                     ctx.request_repaint();
                 } else {
-                    spent += if f.what == Drawing::Math { 1 } else { 10 };
                     let size = match f.what {
                         Drawing::Math => {
-                            crate::md_math::size_em(&f.source, true).map(|(w, h, d)| vec2(w, h + d))
+                            spent += 1;
+                            Some(
+                                crate::md_math::size_em(&f.source, true)
+                                    .map(|(w, h, d)| vec2(w, h + d)),
+                            )
                         }
+                        // laid out in the background: it repaints when ready
                         Drawing::Mermaid => crate::md_mermaid::natural_size(ctx, &f.source, dark),
                     };
-                    let _ = f.size.set(size);
-                    self.figures_laid += 1;
-                    let (a, b) = self.stale.unwrap_or((f.first, f.last));
-                    self.stale = Some((a.min(f.first), b.max(f.last)));
+                    if let Some(size) = size {
+                        if f.what == Drawing::Mermaid {
+                            spent += 10;
+                        }
+                        let _ = f.size.set(size);
+                        self.figures_laid += 1;
+                        let (a, b) = self.stale.unwrap_or((f.first, f.last));
+                        self.stale = Some((a.min(f.first), b.max(f.last)));
+                    }
                 }
             }
             let rows = match shown_figure(f) {
@@ -327,8 +337,23 @@ impl LiveView {
     }
 }
 
+/// Stretches of lines (first and last) in order, those that touch as one.
+fn joined_lines(mut v: Vec<(usize, usize)>) -> Vec<(usize, usize)> {
+    v.sort_unstable();
+    v.dedup_by(|next, r| {
+        let touch = next.0 <= r.1 + 1;
+        if touch {
+            r.1 = r.1.max(next.1);
+        }
+        touch
+    });
+    v
+}
+
+/// Whether `line` is one of the lines [`LiveView::raw`] told.
 pub fn is_raw(raw: &[(usize, usize)], line: usize) -> bool {
-    raw.iter().any(|&(a, b)| a <= line && line <= b)
+    let n = raw.partition_point(|r| r.0 <= line);
+    n > 0 && line <= raw[n - 1].1
 }
 
 /// The room above and below a formula or diagram.
@@ -395,8 +420,8 @@ pub fn paint_figure(p: &Painter, f: &Figure, at: egui::Pos2, width: f32, look: &
         },
         Drawing::Mermaid => {
             match crate::md_mermaid::texture(p.ctx(), source, dark(look.bg), width) {
-                Ok((t, _)) => (t, size, 0.0),
-                Err(_) => return,
+                Some(Ok((t, _))) => (t, size, 0.0),
+                _ => return,
             }
         }
     };
@@ -478,7 +503,7 @@ impl Rows<'_> {
 /// under its text.
 fn hang_of(text: &str, width: usize) -> usize {
     let l = crate::md_format::Lead::of(text);
-    if l.marker.is_empty() && l.quote.is_empty() {
+    if !l.is_item() && l.quote.is_empty() {
         return 0;
     }
     l.content.min(width / 2)
@@ -718,8 +743,21 @@ fn block_prefix(chars: &[char]) -> (LiveLine, Prefix, usize) {
     let mut p = Prefix::default();
     let mut i = 0;
     // how deep the list is, by its indent
-    let depth = chars.iter().take_while(|&&c| c == ' ').count() / 2;
+    let depth = chars
+        .iter()
+        .take_while(|c| matches!(c, ' ' | '\t'))
+        .map(|&c| if c == '\t' { 2 } else { 1 })
+        .sum::<usize>()
+        / 2;
     let spaces = |from: usize| chars[from..].iter().take_while(|&&c| c == ' ').count();
+    let blanks = |from: usize| {
+        let blank = chars[from..].iter().take_while(|c| matches!(c, ' ' | '\t'));
+        blank.count()
+    };
+    let boxed = |i: usize| {
+        let start: String = chars[i.min(chars.len())..].iter().take(4).collect();
+        nex_convert::tasks::starts_with_box(&start)
+    };
     let push = |out: &mut LiveLine, c: char, src: usize| {
         out.chars.push(Ch {
             c,
@@ -741,12 +779,11 @@ fn block_prefix(chars: &[char]) -> (LiveLine, Prefix, usize) {
         }
     }
     for _ in 0..8 {
-        let n = spaces(i);
-        if n > 3 && p.list.is_none() && p.quote_depth == 0 {
-            break;
-        }
-        let at = i + n;
+        // an item may be deep in a list whose other lines are not seen here
+        let at = i + blanks(i);
+        let deep = at - i > 3 || chars[i..at].contains(&'\t');
         match chars.get(at) {
+            Some('>') if deep && p.list.is_none() && p.quote_depth == 0 => break,
             Some('>') => {
                 for k in i..at {
                     push(&mut out, ' ', k);
@@ -762,8 +799,8 @@ fn block_prefix(chars: &[char]) -> (LiveLine, Prefix, usize) {
                 continue;
             }
             Some('-' | '*' | '+') if matches!(chars.get(at + 1), Some(' ') | None) => {
-                for k in i..at {
-                    push(&mut out, ' ', k);
+                for (k, &c) in chars.iter().enumerate().take(at).skip(i) {
+                    push(&mut out, c, k);
                 }
                 out.bullets.push((out.chars.len(), depth));
                 push(&mut out, ' ', at);
@@ -786,6 +823,13 @@ fn block_prefix(chars: &[char]) -> (LiveLine, Prefix, usize) {
                 }
                 i = after + 1;
             }
+            // a task without a list marker
+            Some('[') if p.list.is_none() && boxed(at) => {
+                for (k, &c) in chars.iter().enumerate().take(at).skip(i) {
+                    push(&mut out, c, k);
+                }
+                i = at;
+            }
             _ => break,
         }
         // the item's space, then a task box
@@ -793,25 +837,21 @@ fn block_prefix(chars: &[char]) -> (LiveLine, Prefix, usize) {
         if chars.get(i) == Some(&' ') {
             push(&mut out, ' ', i);
             i += 1;
-            if chars.get(i) == Some(&'[')
-                && matches!(chars.get(i + 1), Some(' ' | 'x' | 'X'))
-                && chars.get(i + 2) == Some(&']')
-                && matches!(chars.get(i + 3), Some(' ') | None)
-            {
-                let ticked = chars[i + 1] != ' ';
-                item.task = Some(ticked);
-                let first = out.chars.len();
-                for k in i..i + 3 {
-                    push(&mut out, ' ', k);
-                }
-                out.task = Some((first, first + 3, i + 1, ticked));
-                // the box takes the bullet's place
-                if out.bullets.last().is_some_and(|b| b.0 == first - 2) {
-                    out.bullets.pop();
-                }
-                out.done = ticked;
-                i += 3;
+        }
+        if boxed(i) {
+            let ticked = chars[i + 1] != ' ';
+            item.task = Some(ticked);
+            let first = out.chars.len();
+            for k in i..i + 3 {
+                push(&mut out, ' ', k);
             }
+            out.task = Some((first, first + 3, i + 1, ticked));
+            // the box takes the bullet's place
+            if out.bullets.last().is_some_and(|b| b.0 + 2 == first) {
+                out.bullets.pop();
+            }
+            out.done = ticked;
+            i += 3;
         }
         p.list = Some(item);
     }
@@ -1642,6 +1682,9 @@ pub struct Hit {
     pub rect: Rect,
     /// Where the galley is drawn, from the origin.
     pub at: egui::Vec2,
+    /// The room a row has above and below its text.
+    pub above: f32,
+    pub below: f32,
     pub galley: Arc<egui::Galley>,
     pub src: Vec<usize>,
     pub links: Vec<(usize, usize, String)>,
@@ -1662,6 +1705,8 @@ impl Hit {
             line_len: 0,
             rect,
             at: rect.min.to_vec2(),
+            above: 0.0,
+            below: 0.0,
             galley: ctx.fonts_mut(|f| f.layout_job(none)),
             src: Vec::new(),
             links: Vec::new(),
@@ -1695,9 +1740,10 @@ pub fn spans_of(
             .galley
             .pos_from_cursor(CCursor::new(k + 1))
             .translate(h.at);
+        let bottom = a.max.y + h.below;
         match out.last_mut() {
-            Some(o) if k <= last.saturating_add(2) && o.2 == a.max.y => o.1 = b.min.x,
-            _ => out.push((a.min.x, b.min.x, a.max.y)),
+            Some(o) if k <= last.saturating_add(2) && o.2 == bottom => o.1 = b.min.x,
+            _ => out.push((a.min.x, b.min.x, bottom)),
         }
         last = k;
     }
@@ -1758,7 +1804,10 @@ pub fn click_at(hits: &[Hit], doc: &Document, rel: egui::Pos2, ctrl: bool) -> Op
     let under = |k: usize| {
         let a = h.galley.pos_from_cursor(CCursor::new(k));
         let b = h.galley.pos_from_cursor(CCursor::new(k + 1));
-        a.min.y <= local.y && local.y <= a.max.y && a.min.x <= local.x && local.x <= b.min.x
+        a.min.y - h.above <= local.y
+            && local.y <= a.max.y + h.below
+            && a.min.x <= local.x
+            && local.x <= b.min.x
     };
     let k = [i.saturating_sub(1), i].into_iter().find(|&k| under(k))?;
     h.links
@@ -1790,7 +1839,11 @@ pub struct Look<'a> {
     pub y: f32,
     /// The rows the line has, with the room a large heading takes.
     pub rows: usize,
+    /// The line's first row, counted from the origin.
+    pub row: usize,
     pub row_h: f32,
+    /// From the top of a row to its text, as on the lines being edited.
+    pub lead: f32,
     pub char_w: f32,
     pub font: &'a FontId,
     pub fg: Color32,
@@ -1903,6 +1956,19 @@ pub fn paint(
     } else {
         look.row_h
     };
+    let ctx = p.ctx();
+    let (advance, font_h) =
+        ctx.fonts_mut(|f| (f.glyph_width(&base_font, 'm'), f.row_height(&base_font)));
+    // Where the text of row `n` begins. The editor places the line with the
+    // very same sums once the caret is on it: any other way of rounding to
+    // pixels moves the text by one at some sizes.
+    let text_top = |n: usize| {
+        if scale > 1.0 {
+            look.y + n as f32 * line_h + (line_h - font_h) / 2.0
+        } else {
+            look.origin.y + (look.row + n) as f32 * look.row_h + look.lead
+        }
+    };
     let format = |st: St, only_bold: bool, lead_spacing: f32| {
         let bold = st.bold || line.heading > 0;
         let mut colour = if st.link || st.tag {
@@ -1933,18 +1999,12 @@ pub fn paint(
         if st.strike {
             f.strikethrough = Stroke::new(1.0, colour);
         }
-        if !only_bold {
-            if st.mark {
-                f.background = mark_background(look.bg);
-            } else if (st.code || st.tag) && !line.code_block {
-                f.background = code_bg;
-            }
-        }
-        f.line_height = Some(line_h);
+        // (the rows are put in their places below)
+        f.line_height = Some(font_h);
         f.valign = match st.shift {
             1 => egui::Align::Min,
             -1 => egui::Align::Max,
-            _ => egui::Align::Center,
+            _ => f.valign,
         };
         f.extra_letter_spacing = lead_spacing;
         f
@@ -1952,8 +2012,6 @@ pub fn paint(
     // each char in its columns, as the line's source has them
     let column = look.char_w * scale;
     let free = line.chars.iter().any(|c| joined(c.c));
-    let ctx = p.ctx();
-    let advance = ctx.fonts_mut(|f| f.glyph_width(&base_font, 'm'));
     let spacing = if free { 0.0 } else { column - advance };
     let job_of = |only_bold: bool| {
         let mut job = LayoutJob::default();
@@ -2015,50 +2073,74 @@ pub fn paint(
         job.wrap.max_width = f32::INFINITY;
         job
     };
-    let galley = p.layout_job(job_of(false));
-    // a heading taller than a row sits centred on its rows
-    let galley_h = galley.size().y.max(1.0);
-    let lift = if line.heading > 0 {
-        (rows_h - galley_h) / 2.0
-    } else {
-        0.0
+    let at = pos2(look.x, text_top(0));
+    // each row on the pixel where the editor draws it (the layout is kept
+    // from frame to frame, and only copied when a row has to move)
+    let ppp = ctx.pixels_per_point();
+    let px = |y: f32| (y * ppp).round() / ppp;
+    let on_rows = |mut galley: Arc<egui::Galley>| {
+        let top = |n: usize| px(text_top(n)) - px(at.y);
+        let off = |(n, r): (usize, &egui::epaint::text::PlacedRow)| (r.pos.y - top(n)).abs() > 0.01;
+        if galley.rows.iter().enumerate().any(off) {
+            let g = Arc::make_mut(&mut galley);
+            let (mut up, mut down) = (0.0f32, 0.0f32);
+            for (n, r) in g.rows.iter_mut().enumerate() {
+                let dy = top(n) - r.pos.y;
+                r.pos.y += dy;
+                (up, down) = (up.min(dy), down.max(dy));
+                g.rect.max.y = g.rect.max.y.max(r.pos.y + r.size.y);
+            }
+            g.mesh_bounds.min.y += up;
+            g.mesh_bounds.max.y += down;
+        }
+        galley
     };
-    let at = pos2(look.x, look.y + lift);
+    let galley = on_rows(p.layout_job(job_of(false)));
     let clip = p.with_clip_rect(p.clip_rect().intersect(area.expand2(vec2(4.0, 4.0))));
-    // highlights first, under the text
-    for &(a, b, colour) in look.marks {
+    // what is under the text: as high as its row, as on the lines being
+    // edited. `fill(a, b, colour)` takes chars of one row
+    let mut row_of = Vec::with_capacity(line.chars.len());
+    let mut n = 0;
+    for c in &line.chars {
+        row_of.push(n);
+        n += (c.c == '\n') as usize;
+    }
+    let fill = |a: usize, b: usize, colour: Color32| {
+        let x = |k: usize| at.x + galley.pos_from_cursor(CCursor::new(k)).min.x;
+        let top = look.y + row_of[a] as f32 * line_h;
+        let r = Rect::from_min_max(pos2(x(a), top), pos2(x(b), top + line_h));
+        clip.rect_filled(r, 2.0, colour);
+    };
+    let runs = |wanted: &dyn Fn(usize) -> Option<Color32>| {
         let mut k = 0;
         while k < line.chars.len() {
-            if line.chars[k].src >= a && line.chars[k].src < b {
-                let s = k;
-                while k < line.chars.len()
-                    && line.chars[k].src >= a
-                    && line.chars[k].src < b
-                    && line.chars[k].c != '\n'
-                {
-                    k += 1;
-                }
-                let r0 = galley.pos_from_cursor(CCursor::new(s));
-                let r1 = galley.pos_from_cursor(CCursor::new(k));
-                if (r0.min.y - r1.min.y).abs() < 1.0 {
-                    let r = Rect::from_min_max(
-                        at + vec2(r0.min.x, r0.min.y),
-                        at + vec2(r1.min.x, r0.max.y),
-                    );
-                    clip.rect_filled(r, 2.0, colour);
-                }
-                k = k.max(s + 1);
-            } else {
+            let from = k;
+            let colour = wanted(k).filter(|_| line.chars[k].c != '\n');
+            k += 1;
+            let Some(colour) = colour else { continue };
+            while k < line.chars.len() && line.chars[k].c != '\n' && wanted(k) == Some(colour) {
                 k += 1;
             }
+            fill(from, k, colour);
         }
+    };
+    runs(&|k| {
+        let st = line.chars[k].st;
+        if st.mark {
+            Some(mark_background(look.bg))
+        } else {
+            ((st.code || st.tag) && !line.code_block).then_some(code_bg)
+        }
+    });
+    for &(a, b, colour) in look.marks {
+        runs(&|k| (a..b).contains(&line.chars[k].src).then_some(colour));
     }
     let has_bold = fake_bold && line.chars.iter().any(|c| c.st.bold || line.heading > 0);
     clip.galley(at, galley.clone(), fg);
     if has_bold {
         // the built-in font has no bold: the bold text again, a little
         // to the right
-        let over = p.layout_job(job_of(true));
+        let over = on_rows(p.layout_job(job_of(true)));
         clip.galley(at + vec2(0.7 * scale, 0.0), over, fg);
     }
     let char_rect = |k: usize| {
@@ -2177,6 +2259,8 @@ pub fn paint(
         line_len,
         rect: area.translate(-look.origin.to_vec2()),
         at: at - look.origin,
+        above: at.y - look.y,
+        below: (line_h - font_h - (at.y - look.y)).max(0.0),
         galley,
         src: line.chars.iter().map(|c| c.src).collect(),
         links: line.links.clone(),
@@ -2251,6 +2335,28 @@ mod tests {
             l.chars.iter().map(|c| c.c).collect::<String>(),
             "        done"
         );
+        // without a list marker, and deep in a list, by spaces or tabs
+        for (text, box_at) in [
+            ("[ ] a", 0),
+            ("> [x] a", 2),
+            ("      - [ ] a", 8),
+            ("\t\t- [x] a", 4),
+            ("    [ ] a", 4),
+            ("- [ ] [ ] a", 2),
+        ] {
+            let l = line(text);
+            let (a, b, src, ticked) = l.task.unwrap_or_else(|| panic!("{text}"));
+            assert_eq!(
+                (a, b - a, ticked),
+                (box_at, 3, text.contains('x')),
+                "{text}"
+            );
+            assert_eq!(text.chars().nth(src - 1), Some('['));
+            assert!(l.bullets.is_empty(), "{text}");
+        }
+        for text in ["[x](a)", "[ ]a", "a [ ] b", "[1] a"] {
+            assert!(line(text).task.is_none(), "{text}");
+        }
         let q = line("> > quoted *text*");
         assert_eq!(q.bars, vec![0, 2]);
         assert!(q.chars.iter().any(|c| c.c == 't' && c.st.italic));
@@ -2375,6 +2481,15 @@ mod tests {
     }
 
     #[test]
+    fn lines_that_show_their_source() {
+        let raw = joined_lines(vec![(9, 9), (2, 3), (4, 4), (12, 20), (15, 16)]);
+        assert_eq!(raw, [(2, 4), (9, 9), (12, 20)]);
+        let shown: Vec<usize> = (0..25).filter(|l| is_raw(&raw, *l)).collect();
+        assert_eq!(shown, [2, 3, 4, 9, 12, 13, 14, 15, 16, 17, 18, 19, 20]);
+        assert!(!is_raw(&[], 0));
+    }
+
+    #[test]
     fn rows_of_lines() {
         let text = "| a | b |\n|---|---|\n| 1 | 2 |\n\n$$\nx\n$$\n";
         let doc = Document::from_bytes(text.as_bytes());
@@ -2413,9 +2528,11 @@ mod tests {
                 painter: &painter,
                 origin: pos2(0.0, 0.0),
                 x: 40.0,
-                y: 20.0,
+                y: 16.0,
                 rows: 1,
+                row: 1,
                 row_h: 16.0,
+                lead: 0.0,
                 char_w: 8.0,
                 font: &font,
                 fg: Color32::BLACK,
@@ -2442,7 +2559,7 @@ mod tests {
         // a click past the end lands at the end of the line
         let mut fresh = hits[0].clone();
         fresh.revision = doc.revision();
-        let end = pos_at(&[fresh.clone()], &doc, pos2(590.0, 28.0)).unwrap();
+        let end = pos_at(&[fresh.clone()], &doc, pos2(590.0, 24.0)).unwrap();
         assert_eq!(end, doc.line_start(1) + doc.line_text(1).chars().count());
         // Ctrl+click on the link's text opens it
         let k = fresh.src.iter().position(|&s| s == 16).unwrap();

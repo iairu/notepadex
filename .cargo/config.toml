@@ -1,0 +1,13 @@
+# Windows (crates/nex-foreign):
+#
+# - The libraries that a program needs from its start are taken from Windows'
+#   own folder only. Otherwise a file such as dwmapi.dll beside the program,
+#   in Downloads for example, would run in it before its first line does.
+# - The C runtime is part of the program. Not every computer has
+#   VCRUNTIME140.dll in Windows' folder, and one beside the program is no
+#   longer looked at.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = [
+    "-C", "target-feature=+crt-static",
+    "-C", "link-arg=/DEPENDENTLOADFLAG:0x800",
+]

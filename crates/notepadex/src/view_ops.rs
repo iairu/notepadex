@@ -31,6 +31,8 @@ pub struct WindowModes {
     pub post_it: bool,
     /// Distraction Free: full screen, Post-It and the text in a column.
     pub distraction_free: bool,
+    /// Zen Mode: full screen and the text alone (crate::zen).
+    pub zen: bool,
     /// Zoom > Synchronize Across Views.
     pub zoom_sync: bool,
 }
@@ -38,7 +40,12 @@ pub struct WindowModes {
 impl WindowModes {
     /// Whether the window's bars are hidden.
     pub fn bare(&self) -> bool {
-        self.post_it || self.distraction_free
+        self.post_it || self.distraction_free || self.zen
+    }
+
+    /// Whether the window fills the screen.
+    pub fn fills_screen(&self) -> bool {
+        self.full_screen || self.distraction_free || self.zen
     }
 }
 
@@ -61,11 +68,13 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         }
         IDM_VIEW_FULLSCREENTOGGLE => {
             app.modes.full_screen = !app.modes.full_screen;
-            ctx.send_viewport_cmd(ViewportCommand::Fullscreen(
-                app.modes.full_screen || app.modes.distraction_free,
-            ));
+            ctx.send_viewport_cmd(ViewportCommand::Fullscreen(app.modes.fills_screen()));
         }
         IDM_VIEW_POSTIT => {
+            if app.modes.zen {
+                crate::zen::leave(app, ctx);
+                return true;
+            }
             if app.modes.distraction_free {
                 // leaves Distraction Free, as Notepad++ does
                 return run(app, ctx, IDM_VIEW_DISTRACTIONFREE);
@@ -73,10 +82,11 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
             app.modes.post_it = !app.modes.post_it;
         }
         IDM_VIEW_DISTRACTIONFREE => {
+            if app.modes.zen {
+                crate::zen::leave(app, ctx);
+            }
             app.modes.distraction_free = !app.modes.distraction_free;
-            ctx.send_viewport_cmd(ViewportCommand::Fullscreen(
-                app.modes.distraction_free || app.modes.full_screen,
-            ));
+            ctx.send_viewport_cmd(ViewportCommand::Fullscreen(app.modes.fills_screen()));
         }
         IDM_VIEW_ZOOM_SYNC => app.modes.zoom_sync = !app.modes.zoom_sync,
 
@@ -164,15 +174,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
             };
             let doc = app.doc();
             if doc.encoding != enc {
-                if enc == Encoding::Ansi {
-                    // what ANSI cannot hold becomes "?" now, as on saving
-                    let text = doc.text();
-                    let bytes = nex_core::encode(&text, Encoding::Ansi);
-                    let back = nex_core::decode_code_page(&bytes, nex_core::ansi_code_page());
-                    if back != text {
-                        doc.set_text(&back);
-                    }
-                }
+                // Notepad++ makes what ANSI cannot hold "?" now; here it
+                // stays, and saving asks (crate::lossy_save)
                 doc.encoding = enc;
                 doc.mark_dirty();
             }
@@ -243,7 +246,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
                     if let Some(dir) = path.parent() {
                         let _ = std::fs::create_dir_all(dir);
                     }
-                    let _ = std::fs::write(&path, crate::context_menu::default_xml());
+                    let _ = nex_core::safe_write::write(&path, crate::context_menu::default_xml());
                 }
                 app.dialogs.message(
                     "Editing contextMenu",
@@ -323,16 +326,114 @@ pub fn character_set(id: i32) -> Option<u16> {
         .map(|c| c.1)
 }
 
+/// The bytes of a document's text: of its file when it is unchanged, unless
+/// the file holds something else (a password-protected file, a notebook).
+fn raw_bytes(doc: &nex_core::Document) -> Vec<u8> {
+    match &doc.path {
+        Some(p) if !doc.is_dirty() && !doc.is_encrypted() && doc.format.is_none() => {
+            crate::drives::read(p)
+        }
+        _ => None,
+    }
+    .unwrap_or_else(|| doc.to_bytes())
+}
+
+/// Encoding > ANSI, UTF-8, UTF-16: from or to ANSI or a character set the
+/// bytes are read again, as Notepad++ does; between the Unicode encodings
+/// only the file changes. Notepad++ keeps bytes that are no text in the new
+/// encoding. A document here cannot, so it stays as it is then.
+pub fn read_as(app: &mut App, ctx: &egui::Context, to: Encoding) {
+    const UTF8_BOM: &[u8] = &[0xEF, 0xBB, 0xBF];
+    let page = |e| match e {
+        Encoding::Ansi => Some(nex_core::ansi_code_page()),
+        Encoding::CodePage(cp) => Some(cp),
+        _ => None,
+    };
+    if app.doc().encoding == to {
+        return;
+    }
+    if app.tab().view.read_only {
+        app.notify(ctx, "The document is read-only");
+        return;
+    }
+    // the web app: once the browser has read the file
+    #[cfg(target_arch = "wasm32")]
+    if let Some(path) = app.doc().path.clone().filter(|_| !app.doc().is_dirty()) {
+        let (tab, ctx) = (app.tab().id, ctx.clone());
+        if crate::platform::web_fs::wait_for(&path, move |app| {
+            if app.tab().id == tab {
+                read_as(app, &ctx, to);
+            }
+        }) {
+            return;
+        }
+    }
+    let doc = app.doc();
+    let from = doc.encoding;
+    let clean = !doc.is_dirty();
+    let old = raw_bytes(doc);
+    let read_again = match (page(from), page(to)) {
+        (None, None) => false,
+        // not when characters were typed that the code page does not have
+        (Some(cp), _) => {
+            old != doc.to_bytes() || nex_core::decode_code_page(&old, cp) == doc.text()
+        }
+        (None, Some(_)) => true,
+    };
+    if read_again {
+        let bytes = match from {
+            // Unicode text is UTF-8 in Notepad++'s memory, without a mark
+            Encoding::Utf16LeBom | Encoding::Utf16BeBom => doc.text().into_bytes(),
+            // but U+FEFF may be part of the text
+            Encoding::Utf8 | Encoding::Utf8Bom => old
+                .strip_prefix(UTF8_BOM)
+                .filter(|rest| *rest == doc.text().as_bytes())
+                .unwrap_or(&old)
+                .to_vec(),
+            _ => old.clone(),
+        };
+        // a Unicode file that was read in a character set
+        let marked = matches!(from, Encoding::CodePage(_))
+            && clean
+            && doc.path.is_some()
+            && [UTF8_BOM, &[0xFF, 0xFE], &[0xFE, 0xFF]]
+                .iter()
+                .any(|mark| bytes.starts_with(mark));
+        let text = if let Some(cp) = page(to) {
+            let text = nex_core::decode_code_page(&bytes, cp);
+            (nex_core::encode_code_page(&text, cp) == bytes).then_some(text)
+        } else if marked {
+            let (text, encoding) = nex_core::decode(&bytes);
+            (nex_core::encode(&text, encoding) == bytes).then_some(text)
+        } else {
+            String::from_utf8(bytes).ok()
+        };
+        let Some(text) = text else {
+            let name = to.display_name();
+            app.dialogs.message(
+                "Encoding",
+                format!(
+                    "Reading this text as {name} would lose characters, so nothing was changed.\n\n\
+                     To save it as {name}, use Encoding > Convert to {name}."
+                ),
+            );
+            return;
+        };
+        doc.set_text(&text);
+    }
+    doc.encoding = to;
+    if clean && doc.to_bytes() == old {
+        doc.mark_clean();
+    } else {
+        doc.mark_dirty();
+    }
+}
+
 /// Encoding > Character sets: reads the document again in that character
 /// set (from the file when it is unchanged, otherwise from its bytes).
 fn reinterpret(app: &mut App, cp: u16) {
     let doc = app.doc();
-    let bytes = match &doc.path {
-        Some(p) if !doc.is_dirty() && p.exists() => std::fs::read(p).ok(),
-        _ => None,
-    }
-    .unwrap_or_else(|| doc.to_bytes());
-    let text = nex_core::decode_code_page(&bytes, cp);
+    let text = nex_core::decode_code_page(&raw_bytes(doc), cp);
     let clean = !doc.is_dirty();
     doc.set_text(&text);
     doc.encoding = Encoding::CodePage(cp);
@@ -396,7 +497,10 @@ fn view_in_browser(id: i32, path: &std::path::Path) -> std::io::Result<()> {
     let mut last = std::io::Error::other("not found");
     for c in candidates {
         match Command::new(c).arg(path).spawn() {
-            Ok(_) => return Ok(()),
+            Ok(child) => {
+                crate::platform::let_go(child);
+                return Ok(());
+            }
             Err(e) => last = e,
         }
     }
@@ -420,15 +524,21 @@ fn commafy(n: usize) -> String {
 pub fn summary(app: &mut App) -> String {
     let doc = &app.tab().doc;
     let mut out = String::new();
-    if let Some(path) = doc.path.as_ref().filter(|p| p.exists()) {
+    let there = |p: &&std::path::PathBuf| crate::drives::exists(p) == Some(true);
+    if let Some(path) = doc.path.as_ref().filter(there) {
         out.push_str(&format!("Full file path: {}\n", path.display()));
-        let meta = std::fs::metadata(path).ok();
+        let asked = path.clone();
+        let times = move || {
+            let m = std::fs::metadata(&asked).ok()?;
+            Some((m.created().ok(), m.modified().ok()))
+        };
+        let times = crate::drives::ask(path, times).flatten();
         let fmt = |t: Option<std::time::SystemTime>| {
             t.and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
                 .map(|d| {
                     let local = d.as_secs() as i64 + crate::platform::clock_secs()
-                        - std::time::SystemTime::now()
-                            .duration_since(std::time::UNIX_EPOCH)
+                        - web_time::SystemTime::now()
+                            .duration_since(web_time::UNIX_EPOCH)
                             .map(|n| n.as_secs() as i64)
                             .unwrap_or(0);
                     crate::edit_ops::format_date_time("yyyy-MM-dd HH:mm:ss", local)
@@ -437,11 +547,11 @@ pub fn summary(app: &mut App) -> String {
         };
         out.push_str(&format!(
             "Created: {}\n",
-            fmt(meta.as_ref().and_then(|m| m.created().ok()))
+            fmt(times.and_then(|(created, _)| created))
         ));
         out.push_str(&format!(
             "Modified: {}\n",
-            fmt(meta.as_ref().and_then(|m| m.modified().ok()))
+            fmt(times.and_then(|(_, modified)| modified))
         ));
     }
     let text = doc.text();
@@ -506,8 +616,8 @@ fn sort_tabs(app: &mut App, id: i32) {
         t.doc
             .path
             .as_ref()
-            .and_then(|p| std::fs::metadata(p).ok())
-            .and_then(|m| m.modified().ok())
+            .and_then(|p| crate::drives::stamp(p))
+            .map(|(modified, _)| modified)
     };
     match id {
         IDM_WINDOW_SORT_FN_ASC | IDM_WINDOW_SORT_FN_DSC => {

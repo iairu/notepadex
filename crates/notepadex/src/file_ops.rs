@@ -47,9 +47,14 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         }
         IDM_FILE_RENAME => rename(app, ctx),
         IDM_FILE_DELETE => {
-            let tab = app.tab();
-            if tab.doc.path.as_ref().is_some_and(|p| p.exists()) {
-                let id = tab.id;
+            let (id, path) = (app.tab().id, app.tab().doc.path.clone());
+            if path
+                .as_ref()
+                .is_some_and(|p| crate::drives::refuses(app, p))
+            {
+                return true;
+            }
+            if path.is_some_and(|p| crate::drives::exists(&p) == Some(true)) {
                 app.ask = Some(Ask::Delete { tab: id });
             }
         }
@@ -105,10 +110,14 @@ pub fn toggle_pin(app: &mut App, index: usize) {
 }
 
 fn rename(app: &mut App, ctx: &egui::Context) {
+    let path = app.tab().doc.path.clone();
+    if path.is_some_and(|p| crate::drives::refuses(app, &p)) {
+        return;
+    }
     let tab = app.tab();
     let id = tab.id;
     match tab.doc.path.clone() {
-        Some(old) if old.exists() => {
+        Some(old) if crate::drives::exists(&old) == Some(true) => {
             #[cfg(not(target_arch = "wasm32"))]
             {
                 let mut dlg = rfd::FileDialog::new().set_title("Rename");
@@ -221,12 +230,15 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         Ask::RenameTab { tab, mut value } => {
             let mut ok = false;
             egui::Modal::new(egui::Id::unique("rename_tab")).show(ctx, |ui| {
-                ui.set_min_width(320.0);
+                ui.set_min_width(crate::narrow::width(ui.ctx(), 320.0));
                 ui.heading("Rename Current Tab");
                 ui.add_space(8.0);
                 ui.horizontal(|ui| {
                     ui.label("New name");
-                    let r = ui.add(egui::TextEdit::singleline(&mut value).desired_width(220.0));
+                    let r = ui.add(
+                        egui::TextEdit::singleline(&mut value)
+                            .desired_width(crate::narrow::field(ui.ctx(), 220.0)),
+                    );
                     r.request_focus();
                     if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                         ok = true;
@@ -292,7 +304,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             let Some(path) = path else { return };
             let mut answer = None;
             egui::Modal::new(egui::Id::unique("delete_file")).show(ctx, |ui| {
-                ui.set_min_width(320.0);
+                ui.set_min_width(crate::narrow::width(ui.ctx(), 320.0));
                 ui.heading("Delete file");
                 ui.add_space(8.0);
                 ui.label(format!(

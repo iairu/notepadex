@@ -17,6 +17,9 @@ use std::ops::Range;
 pub const BEHIND: usize = 64 << 10;
 /// Bytes parsed after them, so that scrolling does not parse at once again.
 pub const AHEAD: usize = 64 << 10;
+/// The same while all of a smaller document is being parsed in the
+/// background: this part is waited for, and only shows until that is done.
+pub const NEAR: usize = 8 << 10;
 /// Bytes that are coloured at most. More than that on screen is lines so
 /// long that only a small part of them shows.
 pub const LONGEST: usize = 1 << 20;

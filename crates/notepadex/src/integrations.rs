@@ -20,6 +20,7 @@
 
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
+use crate::leaks::Act;
 
 /// The Preferences page.
 pub const PAGE: &str = "Integrations";
@@ -70,41 +71,58 @@ fn pretty(v: serde_json::Value) -> String {
 }
 
 /// What to copy for client `i`, and where it goes. `program` is this
-/// executable (for the clients that start NotepadEX as a stdio bridge).
-pub fn client_setup(i: usize, port: u16, program: &str) -> (String, &'static str) {
+/// executable (for the clients that start NotepadEX as a stdio bridge), `key`
+/// the server's key.
+pub fn client_setup(i: usize, port: u16, program: &str, key: &str) -> (String, &'static str) {
     use crate::mcp::SERVER_NAME as NAME;
     let url = crate::mcp::url(port);
+    let bearer = format!("Bearer {key}");
+    let headers = serde_json::json!({ "Authorization": bearer });
     match i {
         0 => (
-            crate::mcp::claude_code_command(port),
+            crate::mcp::claude_code_command(port, key),
             "Run the copied command in a terminal.",
         ),
         1 => (
-            crate::mcp::claude_desktop_config(program),
+            crate::mcp::claude_desktop_config(program, key),
             "Settings > Developer > Edit Config: add it to claude_desktop_config.json.",
         ),
         2 => (
-            pretty(serde_json::json!({ "mcpServers": { NAME: { "url": url } } })),
-            "Add it to ~/.cursor/mcp.json (or .cursor/mcp.json in a project).",
+            pretty(
+                serde_json::json!({ "mcpServers": { NAME: { "url": url, "headers": headers } } }),
+            ),
+            "Add it to ~/.cursor/mcp.json.",
         ),
+        // not .vscode/mcp.json, which goes into the project's repository
         3 => (
-            pretty(serde_json::json!({ "servers": { NAME: { "type": "http", "url": url } } })),
-            "Add it to .vscode/mcp.json, or to MCP: Open User Configuration.",
+            pretty(serde_json::json!({
+                "servers": { NAME: { "type": "http", "url": url, "headers": headers } }
+            })),
+            "Run MCP: Open User Configuration and add it there.",
         ),
         4 => (
-            pretty(serde_json::json!({ "mcpServers": { NAME: { "serverUrl": url } } })),
+            pretty(serde_json::json!({
+                "mcpServers": { NAME: { "serverUrl": url, "headers": headers } }
+            })),
             "Add it to ~/.codeium/windsurf/mcp_config.json.",
         ),
         5 => (
-            pretty(serde_json::json!({ "context_servers": { NAME: { "url": url } } })),
+            pretty(serde_json::json!({
+                "context_servers": { NAME: { "url": url, "headers": headers } }
+            })),
             "Add it to Zed's settings.json (zed: open settings).",
         ),
+        // `codex mcp add` takes a key only from an environment variable
         6 => (
-            format!("codex mcp add {NAME} --url {url}"),
-            "Run the copied command in a terminal.",
+            format!(
+                "[mcp_servers.{NAME}]\nurl = \"{url}\"\nhttp_headers = {{ \"Authorization\" = \"{bearer}\" }}\n"
+            ),
+            "Add it to ~/.codex/config.toml.",
         ),
         _ => (
-            pretty(serde_json::json!({ "mcpServers": { NAME: { "httpUrl": url } } })),
+            pretty(serde_json::json!({
+                "mcpServers": { NAME: { "httpUrl": url, "headers": headers } }
+            })),
             "Add it to ~/.gemini/settings.json.",
         ),
     }
@@ -219,7 +237,7 @@ pub fn sync_page(d: &mut DialogState) {
     let hint = if web {
         crate::native_lang::ui("Part of the desktop app.")
     } else {
-        crate::native_lang::ui(client_setup(crate::prefs::choice(d, CLIENT), 0, "").1)
+        crate::native_lang::ui(client_setup(crate::prefs::choice(d, CLIENT), 0, "", "").1)
     };
     d.set_text(CLIENT_HINT, hint);
     let status = match last() {
@@ -275,7 +293,10 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, events: &DialogEvents) {
             let program = crate::appimage::program()
                 .map(|p| p.display().to_string())
                 .unwrap_or_else(|_| "notepadex".to_string());
-            let (text, _) = client_setup(i, mcp.port, &program);
+            let Some(key) = crate::mcp::key_for_setup(app, ctx) else {
+                return;
+            };
+            let (text, _) = client_setup(i, mcp.port, &program, &key);
             ctx.copy_text(text);
             let name = CLIENTS.get(i).copied().unwrap_or_default();
             let note = if mcp.enabled {
@@ -324,11 +345,21 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         CMD_SETTINGS => open_page(app, ctx, PAGE),
         CMD_GIST => {
             let (name, text) = shared_text(app);
-            share_gist(app, ctx, name, text);
+            let found = crate::leaks::describe(&text);
+            if found.is_empty() || cfg!(target_arch = "wasm32") {
+                share_gist(app, ctx, name, text);
+            } else {
+                crate::leaks::ask(app, name.clone(), found, Act::Gist { name, text });
+            }
         }
         CMD_WEBHOOK => {
             let (name, text) = shared_text(app);
-            send_webhook(app, ctx, name, text);
+            let found = crate::leaks::describe(&text);
+            if found.is_empty() || cfg!(target_arch = "wasm32") {
+                send_webhook(app, ctx, name, text);
+            } else {
+                crate::leaks::ask(app, name.clone(), found, Act::Webhook { name, text });
+            }
         }
         _ => return false,
     }
@@ -372,9 +403,111 @@ struct Outcome {
 pub struct Integrations {
     #[cfg(not(target_arch = "wasm32"))]
     pending: Vec<std::sync::mpsc::Receiver<Outcome>>,
+    /// The page's passwords as they are stored, in the order of
+    /// [`PASSWORDS`], and since when the page has others.
+    stored: [String; 2],
+    changed_since: Option<f64>,
 }
 
-fn share_gist(app: &mut App, ctx: &egui::Context, name: String, text: String) {
+// ----- the passwords of the page -------------------------------------------
+
+/// The fields whose text is a password, and its name in
+/// [`crate::passwords`]. Who has a webhook's address can post to it.
+const PASSWORDS: [(&str, &str); 2] = [(GIST_TOKEN, "gist-token"), (HOOK_URL, "chat-webhook")];
+
+/// Seconds without another change before a typed password is stored.
+const STORE_DELAY: f64 = 1.0;
+
+/// Whether control `id` holds a password: it is not in `config.xml`.
+pub fn is_password(id: &str) -> bool {
+    PASSWORDS.iter().any(|(field, _)| *field == id)
+}
+
+/// Start of the program, after `config.xml`: puts the stored passwords on the
+/// page. Those that an earlier version left in `config.xml` move out of it.
+pub fn read_passwords(app: &mut App) {
+    use crate::passwords::Kept;
+    if cfg!(target_arch = "wasm32") {
+        return;
+    }
+    let mut moved = Vec::new();
+    for (i, (field, name)) in PASSWORDS.into_iter().enumerate() {
+        let page = app.dialogs.preference_page_mut(PAGE);
+        let old = page.text(field).trim().to_string();
+        let safe = match crate::passwords::read(name) {
+            Kept::Is(p) => {
+                page.set_text(field, p);
+                true
+            }
+            Kept::Nothing => !old.is_empty() && crate::passwords::put(name, &old),
+            Kept::Locked => {
+                if old.is_empty() {
+                    set_last(&format!(
+                        "The saved token or webhook address could not be read from {}. Type it again if it stays so.",
+                        crate::passwords::store_name()
+                    ));
+                }
+                false
+            }
+        };
+        if safe && !old.is_empty() {
+            moved.push((format!("Preferences/{PAGE}/Text/{field}"), None));
+        }
+        app.integrations.stored[i] = page_password(app, field);
+    }
+    if !moved.is_empty() {
+        let shared = crate::profiles::Profile::default_profile();
+        // when it cannot be written now, the next start tries again
+        let _ = crate::config::write_changes(&shared, moved);
+    }
+}
+
+fn page_password(app: &App, field: &str) -> String {
+    let page = app.dialogs.preference_page(PAGE);
+    page.text(field).trim().to_string()
+}
+
+/// Once a frame: stores the passwords that were changed on the page, a moment
+/// after the last change; `closing` stores them at once.
+pub fn store_passwords(app: &mut App, ctx: &egui::Context, closing: bool) {
+    if cfg!(target_arch = "wasm32") {
+        return;
+    }
+    let same = |(i, (field, _)): (usize, (&str, &str))| {
+        let page = app.dialogs.preference_page(PAGE);
+        page.text(field).trim() == app.integrations.stored[i]
+    };
+    if PASSWORDS.into_iter().enumerate().all(same) {
+        app.integrations.changed_since = None;
+        return;
+    }
+    let (now, typing) = ctx.input(|i| (i.time, !i.events.is_empty()));
+    let since = *app.integrations.changed_since.get_or_insert(now);
+    if !closing && (typing || now - since < STORE_DELAY) {
+        if typing {
+            app.integrations.changed_since = Some(now);
+        }
+        ctx.request_repaint_after(std::time::Duration::from_secs_f64(STORE_DELAY));
+        return;
+    }
+    app.integrations.changed_since = None;
+    for (i, (field, name)) in PASSWORDS.into_iter().enumerate() {
+        let text = page_password(app, field);
+        if text == app.integrations.stored[i] {
+            continue;
+        }
+        if !crate::passwords::put(name, &text) {
+            say(
+                app,
+                ctx,
+                "The change could not be stored. It holds until NotepadEX closes.",
+            );
+        }
+        app.integrations.stored[i] = text;
+    }
+}
+
+pub(crate) fn share_gist(app: &mut App, ctx: &egui::Context, name: String, text: String) {
     let page = app.dialogs.preference_page(PAGE);
     let token = page.text(GIST_TOKEN).trim().to_string();
     let public = page.checked(GIST_PUBLIC);
@@ -407,7 +540,7 @@ fn share_gist(app: &mut App, ctx: &egui::Context, name: String, text: String) {
     });
 }
 
-fn send_webhook(app: &mut App, ctx: &egui::Context, name: String, text: String) {
+pub(crate) fn send_webhook(app: &mut App, ctx: &egui::Context, name: String, text: String) {
     let page = app.dialogs.preference_page(PAGE);
     let url = page.text(HOOK_URL).trim().to_string();
     let service = crate::prefs::choice(page, HOOK_SERVICE);
@@ -602,7 +735,8 @@ mod tests {
     #[test]
     fn every_client_has_a_setup_with_the_address() {
         for (i, name) in CLIENTS.iter().enumerate() {
-            let (text, hint) = client_setup(i, 40000, "/opt/notepadex/notepadex");
+            let (text, hint) = client_setup(i, 40000, "/opt/notepadex/notepadex", "k3y");
+            assert!(text.contains("k3y"), "{name}: {text}");
             assert!(!hint.is_empty(), "{name}");
             if i == 1 {
                 // Claude Desktop starts NotepadEX as the stdio bridge
@@ -617,12 +751,12 @@ mod tests {
                 serde_json::from_str::<serde_json::Value>(&text).expect(name);
             }
         }
-        let (vscode, _) = client_setup(3, 40000, "");
+        let (vscode, _) = client_setup(3, 40000, "", "k3y");
         let v: serde_json::Value = serde_json::from_str(&vscode).unwrap();
         assert_eq!(v["servers"]["notepadex"]["type"], "http");
-        let (windsurf, _) = client_setup(4, 40000, "");
+        let (windsurf, _) = client_setup(4, 40000, "", "k3y");
         assert!(windsurf.contains("serverUrl"));
-        let (gemini, _) = client_setup(7, 40000, "");
+        let (gemini, _) = client_setup(7, 40000, "", "k3y");
         assert!(gemini.contains("httpUrl"));
     }
 

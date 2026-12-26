@@ -77,6 +77,9 @@ pub struct EditPrefs {
     pub plain_scrolling: bool,
     pub no_drag_drop: bool,
     pub wrap_by_default: bool,
+    /// View > Sticky Scroll is turned on with each document (NotepadEX's
+    /// own).
+    pub sticky_by_default: bool,
     // ----- Editing 2 -----
     /// EOL (CRLF): plain text instead of a rounded box.
     pub eol_plain: bool,
@@ -110,6 +113,9 @@ pub struct EditPrefs {
     /// View > Distraction Free Mode is on (not a preference: the editor
     /// pads the text by `distraction_free_div` then).
     pub distraction_free: bool,
+    /// View > Zen Mode is on (crate::zen): the same column, and nothing
+    /// beside it.
+    pub zen: bool,
     /// Preferences > Cloud & Link > Clickable Link Settings (off in a
     /// large file unless Performance allows it).
     pub links: crate::links::LinkStyle,
@@ -135,6 +141,7 @@ impl Default for EditPrefs {
             plain_scrolling: false,
             no_drag_drop: false,
             wrap_by_default: false,
+            sticky_by_default: false,
             eol_plain: false,
             eol_custom_color: false,
             npc_codepoint: false,
@@ -156,6 +163,7 @@ impl Default for EditPrefs {
             distraction_free_div: 4,
             bookmark_margin: true,
             distraction_free: false,
+            zen: false,
             links: crate::links::LinkStyle::Off,
             no_brace_match: false,
         }
@@ -354,6 +362,7 @@ pub fn read(d: &Dialogs) -> EditPrefs {
     e.plain_scrolling = p.checked("IDC_CHECK_DISABLEADVANCEDSCROLL");
     e.no_drag_drop = p.checked("IDC_CHECK_DISABLESELECTEDTEXTDRAGDROP");
     e.wrap_by_default = p.checked("IDC_CHECK_WORDWRAPBYDEFAULT");
+    e.sticky_by_default = p.checked("IDC_CHECK_STICKYSCROLLBYDEFAULT");
 
     let p = d.preference_page(EDITING2);
     e.eol_plain = p.radio("IDC_RADIO_ROUNDCORNER_CRLF") == "IDC_RADIO_PLAINTEXT_CRLF";

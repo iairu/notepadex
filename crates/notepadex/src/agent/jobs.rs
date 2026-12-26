@@ -154,7 +154,7 @@ impl Thread {
         self.reviewing = Reviewing::default();
         if !trees.is_empty() {
             let at = self.copy_dir();
-            std::thread::spawn(move || copies::remove(&at, &trees));
+            crate::platform::on_thread(move || copies::remove(&at, &trees));
         }
     }
 
@@ -167,7 +167,7 @@ impl Thread {
     ) {
         let (tx, rx) = std::sync::mpsc::channel();
         let (mut trees, touched, wake) = (self.trees.clone(), self.touched(), ctx.clone());
-        std::thread::spawn(move || {
+        crate::platform::on_thread(move || {
             let done = work(&mut trees);
             let mut review = copies::gather(&trees, &touched);
             if let Err(e) = done {
@@ -197,7 +197,7 @@ impl Agent {
     }
 
     /// Every thread, the one shown first.
-    fn threads(&self) -> impl Iterator<Item = &Thread> {
+    pub(super) fn threads(&self) -> impl Iterator<Item = &Thread> {
         std::iter::once(&self.thread).chain(&self.history)
     }
 
@@ -241,8 +241,15 @@ impl Agent {
     /// Looks whether the project can be copied, when it changed.
     pub(super) fn look_at_project(&mut self, roots: &[PathBuf]) {
         if self.copyable.0 != roots {
-            let can = roots.iter().any(|r| copies::repo_of(r).is_some());
-            self.copyable = (roots.to_vec(), can);
+            let of = |r: &PathBuf| {
+                let folder = r.clone();
+                crate::drives::ask(r, move || copies::repo_of(&folder))
+            };
+            let repos: Vec<Option<Option<PathBuf>>> = roots.iter().map(of).collect();
+            let can = repos.iter().flatten().flatten().next().is_some();
+            // (a drive that does not answer is asked again)
+            let known = repos.iter().all(Option::is_some);
+            self.copyable = (if known { roots.to_vec() } else { Vec::new() }, can);
         }
     }
 }
@@ -311,11 +318,11 @@ pub(super) fn begin(app: &mut App, ctx: &egui::Context, then: Then) {
         .tabs
         .iter()
         .filter(|t| !t.split.shadow && t.doc.is_dirty() && !t.doc.is_encrypted())
-        .filter_map(|t| Some((t.doc.path.clone()?, t.doc.file_bytes().ok()?)))
+        .filter_map(|t| Some((t.doc.path.clone()?, t.doc.whole_bytes().ok()?)))
         .collect();
     let (tx, rx) = std::sync::mpsc::channel();
     let wake = ctx.clone();
-    std::thread::spawn(move || {
+    crate::platform::on_thread(move || {
         let _ = tx.send(copies::prepare(&at, &roots, &unsaved));
         wake.request_repaint();
     });
@@ -415,12 +422,29 @@ pub(super) fn frame(app: &mut App, ctx: &egui::Context) {
     }
     // the threads out of sight say when they need the user
     let mut says = Vec::new();
-    let open = a.open;
+    let open = a.open || app.panels.visible(crate::panels::Panel::Agent);
     let shown = a.thread.serial;
+    let notify = a.settings.notify_done;
     for t in a.threads_mut() {
         let now = t.status();
         let before = std::mem::replace(&mut t.was, now);
-        if before == now || (open && t.serial == shown) {
+        if before == now {
+            continue;
+        }
+        if open && t.serial == shown {
+            // in sight, unless the user is in another window
+            if notify && before == Status::Working {
+                says.push(if now == Status::Asks {
+                    "Agent: waits for your answer".to_string()
+                } else {
+                    "Agent: done".to_string()
+                });
+                if !ctx.input(|i| i.focused) {
+                    ctx.send_viewport_cmd(egui::ViewportCommand::RequestUserAttention(
+                        egui::UserAttentionType::Informational,
+                    ));
+                }
+            }
             continue;
         }
         let title = &t.title;

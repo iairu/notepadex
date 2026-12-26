@@ -210,11 +210,7 @@ fn leaving() -> bool {
 /// Keeps for [`leaving`] whether unsaved work would be lost; `stored` tells
 /// that the session is in the browser's storage as it is.
 fn note_risk(app: &App, stored: bool) {
-    // the session never keeps the text of a password-protected document
-    let at_risk = app
-        .tabs
-        .iter()
-        .any(|t| t.doc.is_dirty() && (!stored || t.doc.is_encrypted()));
+    let at_risk = !stored && app.tabs.iter().any(|t| t.doc.is_dirty());
     AT_RISK.with(|r| r.set(at_risk || web_fs::writing()));
 }
 
@@ -342,7 +338,20 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
         .clone()
         .filter(|p| !ask && crate::notes::stored_in_browser(p))
     {
-        return match crate::notes::store_text(&path, &tab.doc.text()) {
+        let text = tab.doc.text();
+        let now = crate::app::file_stamp(&path);
+        let id = tab.id;
+        // another tab of the browser changed it
+        if let Some(held) = app.watch.held(id, &path) {
+            let there = crate::notes::read_text(&path).filter(|there| *there != text);
+            if let (true, Some(there)) = (now != held, there) {
+                let there = Some(there.into_bytes());
+                crate::overwrite::ask(app, index, path, false, now, there, false);
+                return false;
+            }
+        }
+        let tab = &mut app.tabs[index];
+        return match crate::notes::store_text(&path, &text) {
             Ok(()) => {
                 tab.doc.mark_saved_as(&path);
                 true
@@ -374,8 +383,10 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
     match bytes {
         Ok(bytes) => save_file(&name, &bytes),
         Err(e) => {
-            app.dialogs
-                .message("Save failed", format!("Cannot save file \"{name}\".\n{e}"));
+            if !crate::lossy_save::ask_again(app, index, &e) {
+                app.dialogs
+                    .message("Save failed", format!("Cannot save file \"{name}\".\n{e}"));
+            }
             return false;
         }
     }
@@ -391,6 +402,12 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
 
 /// File > Save a Copy As.
 pub fn save_copy(app: &mut App) {
+    let index = app.active.min(app.tabs.len() - 1);
+    if app.tabs[index].doc.lost_characters().is_some() {
+        let name = PathBuf::from(app.tabs[index].name());
+        crate::lossy_save::ask(app, index, crate::lossy_save::Then::Copy(name));
+        return;
+    }
     let tab = app.tab();
     if web_fs::in_place() {
         if let Ok(bytes) = tab.doc.file_bytes() {
@@ -411,6 +428,20 @@ pub fn save_copy(app: &mut App) {
             }
         }
     }
+}
+
+/// Saves `bytes` as a copy, asking where; `path` is the name to suggest.
+pub fn write_copy(path: &std::path::Path, bytes: Vec<u8>) -> std::io::Result<()> {
+    let name = path.display().to_string();
+    if web_fs::in_place() {
+        web_fs::save_copy(&name, bytes);
+    } else if let Some(name) = ask_name("Save a Copy As\n\nFile name:", &name) {
+        let name = clean_name(&name);
+        if !name.is_empty() {
+            save_file(&name, &bytes);
+        }
+    }
+    Ok(())
 }
 
 /// Seconds since 1970-01-01 in the user's local time.

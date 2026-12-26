@@ -253,7 +253,7 @@ fn open_script(app: &mut App, path: &Path, text: &str) {
         let made = path
             .parent()
             .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|_| std::fs::write(path, text));
+            .and_then(|_| nex_core::safe_write::write(path, text));
         if let Err(e) = made {
             app.dialogs.message(
                 "Lua Scripts",
@@ -337,7 +337,7 @@ fn add_examples(app: &mut App, ctx: &egui::Context) {
             let path = dir.join(name);
             // one that was changed stays as it is
             if !path.exists() {
-                std::fs::write(path, text)?;
+                nex_core::safe_write::write_quick(path, text)?;
                 added += 1;
             }
         }
@@ -731,8 +731,8 @@ fn answer_later(app: &mut App, ctx: &egui::Context) {
     let id = egui::Id::unique("script_question");
     let modal = |title: &str, add: &mut dyn FnMut(&mut Ui)| {
         egui::Modal::new(id).show(ctx, |ui| {
-            ui.set_min_width(320.0);
-            ui.set_max_width(560.0);
+            ui.set_min_width(crate::narrow::width(ui.ctx(), 320.0));
+            ui.set_max_width(crate::narrow::width(ui.ctx(), 560.0));
             ui.heading(title);
             ui.add_space(8.0);
             add(ui);
@@ -853,7 +853,7 @@ fn new_script_ui(app: &mut App, ctx: &egui::Context) {
     let (enter, escape) = ctx.input(|i| (i.key_pressed(Key::Enter), i.key_pressed(Key::Escape)));
     let (mut ok, mut cancel) = (!focus && enter, escape);
     egui::Modal::new(egui::Id::unique("new_script")).show(ctx, |ui| {
-        ui.set_min_width(320.0);
+        ui.set_min_width(crate::narrow::width(ui.ctx(), 320.0));
         ui.heading("New Script");
         ui.add_space(8.0);
         let label = ui.label("Name:");

@@ -8,7 +8,7 @@
 # what to start, then {"op": "interrupt"}, and back {"exit": 1}.
 #
 # No single quotes in here: the script goes through several shells.
-import json, os, queue, signal, socket, struct, subprocess, sys, tempfile, threading, time
+import json, os, queue, shutil, signal, socket, struct, subprocess, sys, tempfile, threading, time
 
 inp = sys.stdin.buffer
 out = os.fdopen(os.dup(1), "wb", 0)
@@ -50,6 +50,9 @@ conn.update(ip="127.0.0.1", key=want["key"], transport="tcp", signature_scheme="
 fd, path = tempfile.mkstemp(prefix="nex-kernel-", suffix=".json")
 with os.fdopen(fd, "w") as f:
     json.dump(conn, f)
+# what IPython, Jupyter and Matplotlib keep in the home folder is closed to a
+# limited kernel: it gets an empty folder instead
+own = tempfile.mkdtemp(prefix="nex-kernel-") if want.get("limited") else None
 
 
 def leave(code, said=""):
@@ -57,6 +60,8 @@ def leave(code, said=""):
         os.unlink(path)
     except OSError:
         pass
+    if own:
+        shutil.rmtree(own, ignore_errors=True)
     try:
         put(9, json.dumps({"exit": code, "said": said}).encode())
     except (OSError, ValueError):
@@ -66,6 +71,9 @@ def leave(code, said=""):
 
 argv = [a.replace("{connection_file}", path) for a in want["argv"]]
 env = dict(os.environ)
+if own:
+    for name in ("IPYTHONDIR", "JUPYTER_CONFIG_DIR", "JUPYTER_DATA_DIR", "JUPYTER_RUNTIME_DIR", "MPLCONFIGDIR"):
+        env[name] = own
 env.update(want["env"])
 try:
     kernel = subprocess.Popen(

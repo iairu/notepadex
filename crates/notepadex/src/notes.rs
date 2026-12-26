@@ -277,6 +277,19 @@ pub fn stored_in_browser(path: &Path) -> bool {
 
 // ----- reading and writing notes -------------------------------------------------
 
+/// What tells whether a note in the browser's storage changed, in the form of
+/// a file's time and size: a hash of its text and its length.
+#[cfg(target_arch = "wasm32")]
+pub fn stamp(path: &Path) -> Option<(std::time::SystemTime, u64)> {
+    let text = store::read(path)?;
+    // (FNV-1a: the session keeps it)
+    let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
+    });
+    let time = std::time::Duration::from_nanos(hash >> 2);
+    Some((std::time::SystemTime::UNIX_EPOCH + time, text.len() as u64))
+}
+
 /// Writes a note (web: to the browser's storage).
 #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
 pub fn store_text(path: &Path, text: &str) -> std::io::Result<()> {
@@ -319,7 +332,7 @@ mod store {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
         }
-        std::fs::write(path, text)
+        nex_core::safe_write::write(path, text)
     }
 
     /// The files of `dir`, by name.
@@ -584,7 +597,13 @@ pub(crate) fn open_note(app: &mut App, path: &Path, then: impl FnOnce(&mut App) 
         let open = |t: &crate::app::Tab| t.doc.path.as_deref() == Some(path);
         match app.tabs.iter().position(open) {
             Some(i) => app.activate(i),
-            None => app.open_bytes(&path.display().to_string(), text.as_bytes()),
+            None => {
+                app.open_bytes(&path.display().to_string(), text.as_bytes());
+                // another tab of the browser may change it
+                if let Some(id) = app.tabs.iter().find(|t| open(t)).map(|t| t.id) {
+                    app.watch.synced(id, path.to_path_buf());
+                }
+            }
         }
         then(app);
     } else {
@@ -593,10 +612,15 @@ pub(crate) fn open_note(app: &mut App, path: &Path, then: impl FnOnce(&mut App) 
     true
 }
 
-fn same_file(a: &Path, b: &Path) -> bool {
+fn real_name(path: &Path) -> Option<PathBuf> {
+    let p = path.to_path_buf();
+    crate::drives::ask(path, move || std::fs::canonicalize(&p).ok())?
+}
+
+pub(crate) fn same_file(a: &Path, b: &Path) -> bool {
     a == b
-        || match (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
-            (Ok(a), Ok(b)) => a == b,
+        || match (real_name(a), real_name(b)) {
+            (Some(a), Some(b)) => a == b,
             _ => false,
         }
 }
@@ -615,12 +639,41 @@ fn place_caret(app: &mut App, pos: Option<usize>) {
     tab.view.focus = true;
 }
 
+/// The daily note of the day of `secs`, made from the template when there is
+/// none, and where the caret goes in a new one. An error names the file.
+pub fn make_daily(
+    settings: &Settings,
+    secs: i64,
+) -> Result<(PathBuf, Option<usize>), (PathBuf, std::io::Error)> {
+    let path = settings.daily_path(secs);
+    if store::exists(&path) {
+        return Ok((path, None));
+    }
+    let template = if settings.template.trim().is_empty() {
+        String::new()
+    } else {
+        let _ = templates(); // the examples, the first time
+        store::read(&templates_dir().join(settings.template.trim())).unwrap_or_default()
+    };
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let rendered = render(&template, &name, secs);
+    match store::write(&path, &rendered.text) {
+        Ok(()) => {
+            let end = rendered.text.chars().count();
+            Ok((path, Some(rendered.cursor.unwrap_or(end))))
+        }
+        Err(e) => Err((path, e)),
+    }
+}
+
 /// Today's (`days` 0), yesterday's (-1) or tomorrow's (1) daily note:
 /// opened, or made from the daily note template first.
 pub fn open_daily(app: &mut App, ctx: &egui::Context, days: i64) {
     let settings = Settings::load();
     let secs = crate::platform::clock_secs() + days * 86_400;
-    let path = settings.daily_path(secs);
     // the web app: the folder may have to be allowed and listed first
     #[cfg(target_arch = "wasm32")]
     {
@@ -633,21 +686,9 @@ pub fn open_daily(app: &mut App, ctx: &egui::Context, days: i64) {
             return;
         }
     }
-    let mut cursor = None;
-    if !store::exists(&path) {
-        let template = if settings.template.trim().is_empty() {
-            String::new()
-        } else {
-            let _ = templates(); // the examples, the first time
-            store::read(&templates_dir().join(settings.template.trim())).unwrap_or_default()
-        };
-        let name = path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let rendered = render(&template, &name, secs);
-        cursor = rendered.cursor;
-        if let Err(e) = store::write(&path, &rendered.text) {
+    let (path, cursor) = match make_daily(&settings, secs) {
+        Ok(made) => made,
+        Err((path, e)) => {
             app.dialogs.message(
                 "Daily note",
                 format!(
@@ -657,10 +698,7 @@ pub fn open_daily(app: &mut App, ctx: &egui::Context, days: i64) {
             );
             return;
         }
-        if cursor.is_none() {
-            cursor = Some(rendered.text.chars().count());
-        }
-    }
+    };
     if !open_note(app, &path, move |app| place_caret(app, cursor)) {
         app.notify(ctx, format!("Can't open \"{}\"", path.display()));
     }
@@ -776,6 +814,19 @@ pub fn file_menu(
         item(ui, "Daily Notes Settings...", CMD_DAILY_SETTINGS, clicked);
     });
     item(ui, "Scratchpad", CMD_SCRATCHPAD, clicked);
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use crate::quick_note::{CMD_QUICK_NOTE, CMD_SETTINGS};
+        // its key is one of the system, not of the Shortcut Mapper
+        let mut button = egui::Button::new("Quick Note");
+        if let Some(s) = shortcut(CMD_QUICK_NOTE).or_else(|| app.quick_note.shortcut()) {
+            button = button.shortcut_text(s);
+        }
+        if ui.add(button).clicked() {
+            *clicked = Some(CMD_QUICK_NOTE);
+        }
+        item(ui, "Quick Note Settings...", CMD_SETTINGS, clicked);
+    }
 }
 
 // ----- once a frame --------------------------------------------------------------
@@ -809,23 +860,44 @@ fn autosave_scratchpad(app: &mut App, ctx: &egui::Context) {
         return;
     }
     app.notes.scratch_dirty_since = None;
-    let tab = &mut app.tabs[index];
+    let tab = &app.tabs[index];
     let Some(path) = tab.doc.path.clone() else {
         return;
     };
-    let result = if crate::platform::IS_WEB {
-        store::write(&path, &tab.doc.text()).map(|_| tab.doc.mark_saved_as(&path))
-    } else {
-        tab.doc.save()
-    };
-    match result {
-        Ok(()) => {
-            // what is on disk now is our own writing
-            let id = tab.id;
-            app.watch.synced(id, path);
-        }
-        Err(e) => app.notify(ctx, format!("Can't save the scratchpad: {e}")),
+    // (on another thread, as every save)
+    #[cfg(not(target_arch = "wasm32"))]
+    if crate::drives::is_elsewhere(&path) {
+        crate::saving::start_by_itself(app, index, true, false);
+        return;
     }
+    // changed by another program: Save asks what to do
+    if let Some(held) = app.watch.held(tab.id, &path) {
+        let now = crate::app::file_stamp(&path);
+        if now.is_some() && now != held {
+            return;
+        }
+    }
+    if let Err(e) = save_quietly(app, index) {
+        app.notify(ctx, format!("Can't save the scratchpad: {e}"));
+    }
+}
+
+/// Saves the note in tab `index` as it is, without questions.
+pub(crate) fn save_quietly(app: &mut App, index: usize) -> std::io::Result<()> {
+    let tab = &mut app.tabs[index];
+    let Some(path) = tab.doc.path.clone() else {
+        return Ok(());
+    };
+    if crate::platform::IS_WEB {
+        store::write(&path, &tab.doc.text())?;
+        tab.doc.mark_saved_as(&path);
+    } else {
+        tab.doc.save()?;
+    }
+    // what is on disk now is our own writing
+    let id = tab.id;
+    app.watch.synced(id, path);
+    Ok(())
 }
 
 /// File > Daily Notes > Daily Notes Settings.
@@ -867,7 +939,7 @@ fn settings_window(app: &mut App, ctx: &egui::Context) {
                             ui.add(
                                 egui::TextEdit::singleline(&mut s.folder)
                                     .hint_text(hint)
-                                    .desired_width(300.0),
+                                    .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                             );
                             if ui.button("...").on_hover_text("Browse").clicked() {
                                 browse = true;
@@ -885,7 +957,10 @@ fn settings_window(app: &mut App, ctx: &egui::Context) {
                     });
                     ui.end_row();
                     ui.label("");
-                    ui.weak("yyyy MM dd: year, month, day; / makes folders (yyyy/MM/yyyy-MM-dd)");
+                    crate::narrow::weak(
+                        ui,
+                        "yyyy MM dd: year, month, day; / makes folders (yyyy/MM/yyyy-MM-dd)",
+                    );
                     ui.end_row();
                     ui.label("Template:");
                     let shown = if s.template.is_empty() {
@@ -907,7 +982,7 @@ fn settings_window(app: &mut App, ctx: &egui::Context) {
                         });
                     ui.end_row();
                     ui.label("Today's note:");
-                    ui.label(s.daily_path(secs).display().to_string());
+                    crate::narrow::path(ui, s.daily_path(secs).display().to_string());
                     ui.end_row();
                 });
             if let Some(e) = &app.notes.error {
@@ -1029,7 +1104,10 @@ fn save_as_window(app: &mut App, ctx: &egui::Context) {
         .resizable(false)
         .show(ctx, |ui| {
             ui.label("Template name:");
-            let r = ui.add(egui::TextEdit::singleline(&mut name).desired_width(280.0));
+            let r = ui.add(
+                egui::TextEdit::singleline(&mut name)
+                    .desired_width(crate::narrow::field(ui.ctx(), 280.0)),
+            );
             if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                 save = true;
             }

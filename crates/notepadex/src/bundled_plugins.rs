@@ -739,7 +739,10 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 .show(ui, |ui| {
                     for (i, (label, text)) in fields.iter_mut().enumerate() {
                         ui.label(*label);
-                        let resp = ui.add(egui::TextEdit::singleline(text).desired_width(260.0));
+                        let resp = ui.add(
+                            egui::TextEdit::singleline(text)
+                                .desired_width(crate::narrow::field(ui.ctx(), 260.0)),
+                        );
                         if resp.changed() {
                             let parsed: Option<Vec<u8>> = match i {
                                 0 => Some(text.as_bytes().to_vec()),

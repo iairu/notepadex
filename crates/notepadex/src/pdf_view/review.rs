@@ -4,6 +4,7 @@
 use super::change::{self, By};
 use super::content::{Field, FieldKind, Goal, Note, NoteKind};
 use super::look::{Markup, Rgb};
+use super::reader::Change;
 use super::side::{note_colour, note_name};
 use super::{View, POINTS};
 use crate::app::App;
@@ -751,32 +752,38 @@ fn try_apply(app: &mut App, index: usize, edit: Edit) -> Result<(), String> {
     };
     let tab_id = app.tabs[index].id;
     let v = app.pdfs.views.get(&tab_id).ok_or("it is not open")?;
-    let pdf = match &v.doc {
-        Ok(d) => d.pdf.clone(),
-        Err(e) => return Err(e.clone()),
-    };
+    let doc = v.doc.as_ref().map_err(|e| e.clone())?;
     let gone = || "the comment is gone".to_string();
-    let added = match &edit {
-        Edit::Mark(kind, places, c, text) => {
-            change::mark(&pdf, *kind, places, COLOURS[*c].1, text, &by)?
-        }
-        Edit::Comment(page, at, c, text) => {
-            change::comment(&pdf, *page, *at, COLOURS[*c].1, text, &by)?
-        }
-        Edit::Change(page, id, text, c) => {
-            let n = v.note(*page, *id).ok_or_else(gone)?;
-            change::change(&pdf, n, text.as_deref(), c.map(|c| COLOURS[c].1), &by)?
-        }
-        Edit::Reply(page, id, text) => {
-            change::reply(&pdf, v.note(*page, *id).ok_or_else(gone)?, text, &by)?
-        }
+    let change = match &edit {
+        Edit::Mark(kind, places, c, words) => Change::Mark {
+            kind: *kind,
+            places: places.clone(),
+            colour: COLOURS[*c].1,
+            words: words.clone(),
+        },
+        Edit::Comment(page, at, c, words) => Change::Comment {
+            page: *page,
+            at: *at,
+            colour: COLOURS[*c].1,
+            words: words.clone(),
+        },
+        Edit::Change(page, id, words, c) => Change::Note {
+            note: v.note(*page, *id).ok_or_else(gone)?.clone(),
+            words: words.clone(),
+            colour: c.map(|c| COLOURS[c].1),
+        },
+        Edit::Reply(page, id, words) => Change::Reply {
+            to: v.note(*page, *id).ok_or_else(gone)?.clone(),
+            words: words.clone(),
+        },
         Edit::Remove(page, id) => {
             let n = v.note(*page, *id).ok_or_else(gone)?;
             // with the answers to it
-            let ids: Vec<ObjectIdentifier> = std::iter::once(*id)
-                .chain(v.replies(n).filter_map(|r| r.id))
-                .collect();
-            change::remove(&pdf, *page, &ids)?
+            let ids = std::iter::once(*id).chain(v.replies(n).filter_map(|r| r.id));
+            Change::Remove {
+                page: *page,
+                ids: ids.map(|id| (id.obj_number, id.gen_number)).collect(),
+            }
         }
         Edit::Fill(page, widget, values) => {
             let f = v
@@ -784,9 +791,13 @@ fn try_apply(app: &mut App, index: usize, edit: Edit) -> Result<(), String> {
                 .get(page)
                 .and_then(|e| e.fields.iter().find(|f| f.widget == *widget))
                 .ok_or("the field is gone")?;
-            change::fill(&pdf, f, values)?
+            Change::Fill {
+                field: Box::new(f.clone()),
+                values: values.clone(),
+            }
         }
     };
+    let added = doc.change(change, &by)?;
     let (page, filled) = match &edit {
         Edit::Mark(_, places, ..) if places.len() == 1 => (places[0].0, false),
         // more than one page

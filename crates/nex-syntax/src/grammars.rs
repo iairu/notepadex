@@ -38,9 +38,21 @@ macro_rules! zed {
     };
 }
 
+/// The language of a grammar's crate. Except in the web app its tables are
+/// packed ([`crate::packed`]); build.rs reads the names out of this file.
+#[cfg(not(target_arch = "wasm32"))]
 macro_rules! lang {
-    ($e:expr) => {
-        || Language::new($e)
+    ($krate:ident :: $language:ident) => {
+        || crate::packed::language(concat!(stringify!($krate), "::", stringify!($language)))
+    };
+}
+#[cfg(target_arch = "wasm32")]
+macro_rules! lang {
+    ($krate:ident :: language) => {
+        $krate::language
+    };
+    ($krate:ident :: $language:ident) => {
+        || Language::new($krate::$language)
     };
 }
 
@@ -136,7 +148,7 @@ full_grammars! {
     "clojure", &["clj", "cljs", "edn"], lang!(tree_sitter_clojure_orchard::LANGUAGE), zed!("clojure", highlights), "", "lisp", &[];
     "dockerfile", &["docker", "containerfile"], lang!(tree_sitter_containerfile::LANGUAGE), tree_sitter_containerfile::HIGHLIGHTS_QUERY, zed!("dockerfile", injections), "bash", &[];
     "elm", &[], lang!(tree_sitter_elm::LANGUAGE), tree_sitter_elm::HIGHLIGHTS_QUERY, "", "haskell", &[];
-    "fish", &[], tree_sitter_fish::language, tree_sitter_fish::HIGHLIGHTS_QUERY, "", "bash", &[];
+    "fish", &[], lang!(tree_sitter_fish::language), tree_sitter_fish::HIGHLIGHTS_QUERY, "", "bash", &[];
     "fsharp", &["f#", "fs"], lang!(tree_sitter_fsharp::LANGUAGE_FSHARP), tree_sitter_fsharp::HIGHLIGHTS_QUERY, "", "caml", &[];
     "gleam", &[], lang!(tree_sitter_gleam::LANGUAGE), tree_sitter_gleam::HIGHLIGHT_QUERY, "", "rust", &[];
     "glsl", &["vert", "frag"], lang!(tree_sitter_glsl::LANGUAGE_GLSL), tree_sitter_glsl::HIGHLIGHTS_QUERY, "", "cpp", &[];
@@ -145,13 +157,13 @@ full_grammars! {
     "hcl", &["terraform", "tf", "tofu", "opentofu"], lang!(tree_sitter_hcl::LANGUAGE), zed!("hcl", highlights), "", "rust", &[];
     "julia", &["jl"], lang!(tree_sitter_julia::LANGUAGE), zed!("julia", highlights), "", "python", &[];
     "kotlin", &["kt", "kts"], lang!(tree_sitter_kotlin_ng::LANGUAGE), zed!("kotlin", highlights), "", "java", &[];
-    "less", &[], tree_sitter_less::language, zed!("less", highlights), "", "css", &[];
+    "less", &[], lang!(tree_sitter_less::language), zed!("less", highlights), "", "css", &[];
     "nix", &[], lang!(tree_sitter_nix::LANGUAGE), tree_sitter_nix::HIGHLIGHTS_QUERY, tree_sitter_nix::INJECTIONS_QUERY, "rust", &[];
     "odin", &[], lang!(tree_sitter_odin::LANGUAGE), tree_sitter_odin::HIGHLIGHTS_QUERY, "", "go", &[];
     "prisma", &[], lang!(tree_sitter_prisma::LANGUAGE), tree_sitter_prisma::HIGHLIGHTS_QUERY, "", "typescript", &[];
     "proto", &["protobuf", "proto3", "protocol buffers"], lang!(tree_sitter_proto::LANGUAGE), tree_sitter_proto::HIGHLIGHTS_QUERY, "", "cpp", &[];
     "rst", &["restructuredtext", "rest"], lang!(tree_sitter_rst::LANGUAGE), zed!("rst", highlights), "", "markdown", &[];
-    "scss", &["sass"], tree_sitter_scss::language, zed!("scss", highlights), "", "css", &[];
+    "scss", &["sass"], lang!(tree_sitter_scss::language), zed!("scss", highlights), "", "css", &[];
     "solidity", &["sol"], lang!(tree_sitter_solidity::LANGUAGE), zed!("solidity", highlights), "", "cpp", &[];
     "starlark", &["bazel", "bzl"], lang!(tree_sitter_starlark::LANGUAGE), tree_sitter_starlark::HIGHLIGHTS_QUERY, "", "python", &[];
     "svelte", &[], lang!(tree_sitter_svelte_ng::LANGUAGE), zed!("svelte", highlights), zed!("svelte", injections), "html", &[];

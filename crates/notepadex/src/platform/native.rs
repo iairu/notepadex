@@ -1,8 +1,9 @@
 //! The desktop side: native dialogs and the file system.
 
 use crate::app::App;
+use nex_core::{HistoryPart, PartKey};
 use nex_session::instance::Listener;
-use nex_session::store::Store;
+use nex_session::store::{Steps, Store};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -79,9 +80,18 @@ pub fn save_copy(app: &mut App) {
         let written =
             crate::csv_view::excel::saved_to(app, index, &path, |doc| doc.write_to(&path));
         if let Err(e) = written {
+            if nex_core::Lost::is_reason(&e) {
+                crate::lossy_save::ask(app, index, crate::lossy_save::Then::Copy(path));
+                return;
+            }
             app.dialogs.message("Save failed", e.to_string());
         }
     }
+}
+
+/// Writes a copy whose place was asked for already.
+pub fn write_copy(path: &std::path::Path, bytes: Vec<u8>) -> std::io::Result<()> {
+    nex_core::safe_write::write(path, bytes)
 }
 
 /// Seconds since 1970-01-01 in local time.
@@ -106,6 +116,9 @@ pub struct Launch {
     pub multi_inst: bool,
     /// `-nosession`: do not read or write the session.
     pub no_session: bool,
+    /// `-safeStart`: without plugins, extensions and the last session
+    /// (crate::safe_start).
+    pub safe_start: bool,
     /// `-L<langCode>`: the localization of this launch.
     pub localization: Option<String>,
     /// `-systemtray`: start in the system tray.
@@ -150,13 +163,18 @@ impl Launch {
             }
         }
         let abs = |a: std::ffi::OsString| {
-            nex_core::wsl::normalize(&nex_session::instance::absolute(std::path::Path::new(&a)))
+            let path = nex_session::instance::absolute(std::path::Path::new(&a));
+            nex_core::wsl::normalize(&nex_core::fs::plain(path))
         };
         let mut args = args.into_iter();
         while let Some(arg) = args.next() {
             match arg.to_str() {
                 Some("-multiInst") => launch.multi_inst = true,
                 Some("-nosession") => launch.no_session = true,
+                Some("-safeStart") => {
+                    launch.safe_start = true;
+                    launch.no_session = true;
+                }
                 Some("-systemtray") => launch.system_tray = true,
                 Some("-openFoldersAsWorkspace") => launch.folders_as_workspace = true,
                 // Notepad++'s plugin DLLs are not loaded
@@ -213,14 +231,16 @@ impl Launch {
                     }
                 }
                 // a file on a server (crate::sftp), as it is
-                Some(a) if a.len() > 7 && a[..7].eq_ignore_ascii_case("sftp://") => {
+                Some(a) if nex_core::ssh::strip_prefix_ci(a, "sftp://").is_some() => {
                     launch.files.push(std::path::PathBuf::from(a))
                 }
                 // (its real name is looked up once there is a window)
                 _ => {
                     let path = PathBuf::from(&arg);
                     let path = std::path::absolute(&path).unwrap_or(path);
-                    launch.files.push(nex_core::wsl::normalize(&path));
+                    launch
+                        .files
+                        .push(nex_core::wsl::normalize(&nex_core::fs::plain(path)));
                 }
             }
         }
@@ -249,6 +269,7 @@ impl Launch {
     pub fn hand_over(&self) -> bool {
         if self.multi_inst
             || self.new_window
+            || self.safe_start
             || self.session.is_some()
             || self.diff.is_some()
             || self.merge.is_some()
@@ -278,8 +299,8 @@ impl Launch {
 pub struct SessionHost {
     store: Option<Store>,
     claim: Option<nex_session::store::Claim>,
-    /// The files of the texts that are stored.
-    texts: Arc<Mutex<TextFiles>>,
+    /// The files of what is stored.
+    files: Arc<Mutex<Files>>,
     listener: Option<Listener>,
     /// The session is being written on a thread of its own.
     writing: Option<std::thread::JoinHandle<Written>>,
@@ -288,41 +309,128 @@ pub struct SessionHost {
     next_listen_try: f64,
 }
 
-/// The text file of each stored text, by its document's lineage and revision.
-type TextFiles = HashMap<(u64, u64), String>;
+/// Tells a text: its document's lineage and revision, and the id of its
+/// password (0 without one).
+pub type TextKey = (u64, u64, u64);
+
+/// The files of a stored session.
+#[derive(Default)]
+struct Files {
+    /// Of each text.
+    texts: HashMap<TextKey, String>,
+    /// Of each part of the undo steps, with the id of its password.
+    history: HashMap<(PartKey, u64), String>,
+}
+
+/// A text to be stored, and what encrypts it when its document has a password.
+pub struct UnwrittenText {
+    /// The index of its tab.
+    pub tab: usize,
+    pub key: TextKey,
+    pub text: nex_core::FrozenText,
+    pub encryption: Option<nex_core::Encryption>,
+}
+
+/// The undo steps of a document that are to be stored, and what encrypts
+/// them when it has a password.
+pub struct UnwrittenHistory {
+    /// The index of its tab.
+    pub tab: usize,
+    pub parts: Vec<HistoryPart>,
+    pub encryption: Option<nex_core::Encryption>,
+}
 
 /// A session to be stored, whose texts are not put together yet.
 pub struct Unwritten {
     pub session: nex_session::Session,
-    /// The texts of the tabs, by index, with their document's lineage and
-    /// revision.
-    pub texts: Vec<(usize, (u64, u64), nex_core::FrozenText)>,
+    pub texts: Vec<UnwrittenText>,
+    pub histories: Vec<UnwrittenHistory>,
 }
 
 impl Unwritten {
-    /// Stores the session: only the texts that `files` does not have are
-    /// put together and written.
-    fn store(self, store: &Store, files: &Mutex<TextFiles>) -> bool {
-        let Unwritten { mut session, texts } = self;
+    /// Stores the session: only the texts and undo steps that `files` does
+    /// not have are put together and written.
+    fn store(self, store: &Store, files: &Mutex<Files>) -> bool {
+        let Unwritten {
+            mut session,
+            texts,
+            histories,
+        } = self;
         // left whole by a write that failed badly
         let mut files = files.lock().unwrap_or_else(|e| e.into_inner());
         let mut keys = Vec::new();
-        for (i, key, text) in texts {
-            let held = files.get(&key).filter(|f| store.holds(&session.id, f));
-            let tab = &mut session.tabs[i];
+        for t in texts {
+            let held = files.texts.get(&t.key);
+            let held = held.filter(|f| store.holds(&session.id, f));
+            let tab = &mut session.tabs[t.tab];
             tab.text_file = held.cloned();
-            tab.text = held.is_none().then(|| text.into_text());
-            keys.push((i, key));
+            tab.text = match (held, &t.encryption) {
+                (Some(_), _) => None,
+                (None, None) => Some(t.text.into_text()),
+                (None, Some(e)) => match e.seal(t.text.into_text().as_bytes()) {
+                    Ok(sealed) => Some(sealed),
+                    // never as it is
+                    Err(_) => return false,
+                },
+            };
+            keys.push((t.tab, t.key));
+        }
+        let mut history = HashMap::new();
+        let mut new = Vec::new();
+        for h in histories {
+            // (without them the session is stored all the same)
+            let tab = h.tab;
+            if let Some(all) = store_history(store, &session.id, h, &files.history, &mut new) {
+                session.tabs[tab].history = all.iter().map(|(_, file)| file.clone()).collect();
+                history.extend(all);
+            }
         }
         let Ok(stored) = store.save(&session) else {
+            // a full disk: they give their room back
+            for file in new {
+                store.remove_history(&session.id, &file);
+            }
             return false;
         };
-        *files = keys
+        files.history = history;
+        files.texts = keys
             .into_iter()
             .filter_map(|(i, key)| Some((key, stored[i].clone()?)))
             .collect();
         true
     }
+}
+
+/// Stores the undo steps of a document, and gives the file of each part.
+/// `held`: the files there are, `new`: those that were written. None when
+/// they cannot be stored, which must not keep the text from being stored.
+fn store_history(
+    store: &Store,
+    id: &str,
+    history: UnwrittenHistory,
+    held: &HashMap<(PartKey, u64), String>,
+    new: &mut Vec<String>,
+) -> Option<Vec<((PartKey, u64), String)>> {
+    let password = history.encryption;
+    let mut all = Vec::with_capacity(history.parts.len());
+    for part in history.parts {
+        let key = (part.key.clone(), password.as_ref().map_or(0, |e| e.id()));
+        let file = match held.get(&key).filter(|f| store.holds_history(id, f)) {
+            Some(file) => file.clone(),
+            None => {
+                let steps = part.into_bytes()?;
+                let steps = match &password {
+                    Some(e) => Steps::Sealed(e.seal(&steps).ok()?.into_bytes()),
+                    None => Steps::Readable(steps),
+                };
+                let file = store.write_history(id, &steps).ok()??;
+                new.push(file.clone());
+                file
+            }
+        };
+        all.push((key, file));
+    }
+    Some(all)
 }
 
 /// How a write of the session went.
@@ -333,6 +441,23 @@ pub struct Written {
 }
 
 impl SessionHost {
+    /// The next write stores every text again, and all undo steps.
+    pub fn forget_texts(&mut self) {
+        *self.files.lock().unwrap_or_else(|e| e.into_inner()) = Files::default();
+    }
+
+    /// Whether a part of the undo steps is stored, encrypted with the
+    /// password of this id. False while the session is being written.
+    pub fn holds_history(&self, part: &PartKey, password: u64) -> bool {
+        let files = self.files.try_lock();
+        files.is_ok_and(|files| files.history.contains_key(&(part.clone(), password)))
+    }
+
+    /// Where the sessions are.
+    pub fn store(&self) -> Option<Store> {
+        self.store.clone()
+    }
+
     /// Lets go of the session, for the window that takes its place.
     pub fn release(&mut self) {
         self.finish_writing();
@@ -340,10 +465,22 @@ impl SessionHost {
         self.listener = None;
     }
 
+    /// Launches no longer hand their files to this window: those that did
+    /// and were not opened yet.
+    pub fn stop_listening(&mut self) -> Vec<nex_session::instance::Request> {
+        self.listener.take().map(|l| l.take()).unwrap_or_default()
+    }
+
+    /// Where the session `id` is stored, if it is this window's to write.
+    pub fn store_of(&self, id: &str) -> Option<&Store> {
+        let claim = self.claim.as_ref()?;
+        self.store.as_ref().filter(|_| claim.id == id)
+    }
+
     pub fn save(&self, unwritten: Unwritten) -> bool {
         match (&self.store, &self.claim) {
             (Some(store), Some(claim)) if claim.id == unwritten.session.id => {
-                unwritten.store(store, &self.texts)
+                unwritten.store(store, &self.files)
             }
             _ => false,
         }
@@ -359,7 +496,7 @@ impl SessionHost {
             (Some(store), Some(claim)) if claim.id == unwritten.session.id => store.clone(),
             _ => return false,
         };
-        let files = self.texts.clone();
+        let files = self.files.clone();
         let thread = std::thread::Builder::new().name("session".into());
         let begun = thread.spawn(move || {
             let begun = std::time::Instant::now();
@@ -408,10 +545,17 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
     if launch.no_session {
         app.session.persist = false;
     } else if let Some(store) = Store::open_default() {
+        let mut locked = launch.is_plain() && !store.locked().is_empty();
         let wanted = match &launch.session {
-            Some(id) => store.load(id).or_else(|| {
-                nex_session::is_valid_id(id).then(|| nex_session::Session::new(id.clone()))
-            }),
+            Some(id) => match store.load(id) {
+                // it keeps its texts: this window goes on as another one
+                Some(s) if store.is_locked(&s) => {
+                    locked = true;
+                    None
+                }
+                Some(s) => Some(s),
+                None => nex_session::is_valid_id(id).then(|| nex_session::Session::new(id.clone())),
+            },
             // Preferences > Backup: "Remember current session for next launch"
             None if launch.new_window || !crate::file_prefs::remember_session(app) => None,
             None => store.previous(),
@@ -419,6 +563,7 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
         match wanted.and_then(|s| store.claim(&s.id).map(|c| (s, c))) {
             Some((session, claim)) => {
                 crate::session::restore_folders(app, &session);
+                let edits = crate::huge_view::kept::find(app, &store, &session);
                 let restored = crate::crash::part("restoring the session", || {
                     crate::session::apply(app, &session);
                 });
@@ -426,6 +571,7 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
                     app.session.id = session.id.clone();
                     app.session.desktop.claim = Some(claim);
                     tell_unreadable(app, &store, &session);
+                    crate::huge_view::kept::opened(app, ctx, edits, &session);
                 } else {
                     // what came back goes on as another session: the stored
                     // one keeps the text of the rest
@@ -452,6 +598,16 @@ pub fn startup(app: &mut App, ctx: &egui::Context, launch: &Launch) {
             for other in store.others_to_reopen(&app.session.id) {
                 reopen(&other.id);
             }
+        }
+        if locked {
+            app.dialogs
+                .message("Session", crate::vault::locked_message(store.dir()));
+        }
+        if launch.is_plain() {
+            let store = store.clone();
+            let _ = std::thread::Builder::new()
+                .name("closed sessions".into())
+                .spawn(move || store.seal_closed());
         }
         app.session.desktop.store = Some(store);
     }
@@ -484,16 +640,60 @@ fn tell_unreadable(app: &mut App, store: &Store, session: &nex_session::Session)
     }
 }
 
+/// Leaves a program that was started to itself. Elsewhere than on Windows
+/// somebody has to take note of its end, or the system keeps an entry of it
+/// for as long as NotepadEX runs.
+pub fn let_go(child: std::process::Child) {
+    #[cfg(unix)]
+    {
+        let mut child = child;
+        // without a thread the entry stays, and nothing else is wrong
+        let _ = std::thread::Builder::new()
+            .name("started program".into())
+            .stack_size(64 * 1024)
+            .spawn(move || child.wait());
+    }
+    #[cfg(not(unix))]
+    drop(child);
+}
+
+/// Starts NotepadEX again with what a launch handed over.
+pub fn launch_for(request: &nex_session::instance::Request) {
+    if crate::outside::kept_in("new window", &request.files.join("|")) {
+        return;
+    }
+    if let Ok(exe) = crate::appimage::program() {
+        let mut command = std::process::Command::new(exe);
+        command.args(&request.switches);
+        if request.add_folders {
+            command.arg("-openFoldersAsWorkspace");
+        }
+        command.args(&request.files);
+        let _ = crate::vault::start_window(&mut command).map(let_go);
+    }
+}
+
 /// Opens a stored session in a window of its own.
 pub fn reopen(id: &str) {
+    open_session(id, false);
+}
+
+/// The same, because this window failed (crate::crash).
+pub fn start_again(id: &str) {
+    open_session(id, true);
+}
+
+fn open_session(id: &str, failed: bool) {
     if crate::outside::kept_in("new window", id) {
         return;
     }
     if let Ok(exe) = crate::appimage::program() {
-        let _ = std::process::Command::new(exe)
-            .arg("--session")
-            .arg(id)
-            .spawn();
+        let mut command = std::process::Command::new(exe);
+        command.arg("--session").arg(id);
+        if failed {
+            crate::relaunch::mark(&mut command);
+        }
+        let _ = crate::vault::start_window(&mut command).map(let_go);
     }
 }
 
@@ -513,9 +713,10 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
         ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
     }
-    // The window that listened quit: this one takes over.
+    // The window that listened quit: this one takes over, unless it closes.
+    let gone = crate::leaving::gone(app);
     let host = &mut app.session.desktop;
-    if host.listen && host.listener.is_none() {
+    if host.listen && !gone && host.listener.is_none() {
         let now = ctx.input(|i| i.time);
         if now >= host.next_listen_try {
             host.next_listen_try = now + 2.0;
@@ -523,6 +724,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         }
         ctx.request_repaint_after(std::time::Duration::from_secs(2));
     }
+    crate::undo_history::frame(app, ctx);
     crate::session::autosave(app, ctx);
 }
 
@@ -554,27 +756,29 @@ pub fn closing(app: &mut App, asked: bool) -> bool {
         // without the snapshot (Preferences > Backup) unsaved documents are
         // asked about
         let stored = crate::session::write(app, true);
-        // the session never keeps the text of a password-protected
-        // document or of a huge file, so their unsaved changes are asked
-        // about
-        let protected = app
+        // the changes of a huge file are kept for a crash, but they are lost
+        // when another program changes the file before the next start: they
+        // are asked about
+        let huge = app
             .tabs
             .iter()
-            .any(|t| (t.doc.is_encrypted() || t.doc.is_outside()) && t.doc.is_dirty());
-        return stored && crate::file_prefs::snapshot_mode(app) && !protected;
+            .any(|t| t.doc.is_outside() && t.doc.is_dirty());
+        return stored && crate::file_prefs::snapshot_mode(app) && !huge;
     }
     if !asked && app.tabs.iter().any(|t| t.doc.is_dirty()) {
         return false;
     }
     // No device opens this session on its own any more.
     crate::cloud::close_session(app);
-    let session = crate::session::snapshot(app);
-    if session.is_empty() {
+    if crate::session::is_empty(app) {
         if let Some(store) = &app.session.desktop.store {
             store.remove(&app.session.id);
         }
     } else {
-        crate::session::write(app, false);
+        // text that still waits for its password is asked for at the next
+        // launch: nobody would find it in a closed session
+        let waits = crate::session::waits_for_password(app);
+        crate::session::write(app, waits);
     }
     true
 }
@@ -610,7 +814,7 @@ pub fn open_with_system(target: &str) -> std::io::Result<()> {
     } else {
         std::process::Command::new("xdg-open")
     };
-    command.arg(target).spawn().map(|_| ())
+    command.arg(target).spawn().map(let_go)
 }
 
 /// The system's alert sound, as Notepad++'s `MessageBeep`: the default
@@ -643,7 +847,7 @@ pub fn beep() {
             .stdout(std::process::Stdio::null())
             .stderr(std::process::Stdio::null())
             .spawn()
-            .map(|mut child| std::thread::spawn(move || child.wait()));
+            .map(let_go);
     }
 }
 
@@ -670,15 +874,15 @@ pub fn reveal_in_file_manager(path: &std::path::Path) -> std::io::Result<()> {
         std::process::Command::new("explorer")
             .arg(format!("/select,{}", path.display()))
             .spawn()
-            .map(|_| ())
+            .map(let_go)
     } else if cfg!(target_os = "macos") {
         std::process::Command::new("open")
             .arg("-R")
             .arg(path)
             .spawn()
-            .map(|_| ())
+            .map(let_go)
     } else {
-        let dir = if path.is_dir() {
+        let dir = if crate::drives::is_dir(path) == Some(true) {
             path
         } else {
             path.parent().unwrap_or(path)
@@ -694,22 +898,23 @@ pub fn open_terminal(dir: &std::path::Path, powershell: bool) -> std::io::Result
     if crate::outside::kept_in("terminal", &dir.display().to_string()) {
         return Ok(());
     }
+    crate::drives::check(dir).map_err(std::io::Error::other)?;
     if cfg!(target_os = "windows") {
         let program = if powershell { "powershell" } else { "cmd" };
         let mut c = Command::new("cmd");
         c.args(["/C", "start", "", program]);
-        return c.current_dir(dir).spawn().map(|_| ());
+        return c.current_dir(dir).spawn().map(let_go);
     }
     if cfg!(target_os = "macos") {
         return Command::new("open")
             .args(["-a", "Terminal"])
             .arg(dir)
             .spawn()
-            .map(|_| ());
+            .map(let_go);
     }
     if powershell {
         if let Ok(child) = Command::new("pwsh").current_dir(dir).spawn() {
-            drop(child);
+            let_go(child);
             return Ok(());
         }
     }
@@ -724,7 +929,10 @@ pub fn open_terminal(dir: &std::path::Path, powershell: bool) -> std::io::Result
         "xterm",
     ] {
         match Command::new(term).current_dir(dir).spawn() {
-            Ok(_) => return Ok(()),
+            Ok(child) => {
+                let_go(child);
+                return Ok(());
+            }
             Err(e) => last = e,
         }
     }
@@ -1110,10 +1318,6 @@ pub fn associate(ext: &str, register: bool) -> Result<(), String> {
     }
 }
 
-/// The file type NotepadEX registers its extensions to.
-#[cfg(windows)]
-const PROG_ID: &str = "NotepadEX_file";
-
 #[cfg(windows)]
 fn reg(args: &[&str]) -> Result<String, String> {
     use std::os::windows::process::CommandExt;
@@ -1130,30 +1334,73 @@ fn reg(args: &[&str]) -> Result<String, String> {
     }
 }
 
+/// The default value of a key of the registry.
+#[cfg(windows)]
+fn reg_default(key: &str) -> Option<String> {
+    let out = reg(&["query", key, "/ve"]).ok()?;
+    let line = out.lines().find(|l| l.contains("REG_SZ"))?;
+    Some(line.split("REG_SZ").nth(1)?.trim().to_string())
+}
+
+/// Gives the extensions registered by a version before the icons of file
+/// types their icons, once: that version had one file type for all of them,
+/// with the icon of the program (",0").
+#[cfg(windows)]
+pub fn update_association_icons(registered: Vec<String>) {
+    if registered.is_empty() || crate::outside::kept_in("associate", "icons") {
+        return;
+    }
+    std::thread::spawn(move || {
+        let old = crate::file_type_icons::PROG_ID;
+        let icon = reg_default(&format!(r"HKCU\Software\Classes\{old}\DefaultIcon"));
+        if !icon.is_some_and(|i| i.ends_with(",0")) {
+            return;
+        }
+        for ext in &registered {
+            let current = reg_default(&format!(r"HKCU\Software\Classes\{ext}"));
+            if current.as_deref() == Some(old) {
+                let _ = windows_associate(ext, true);
+            }
+        }
+        // also when no extension has the general type any more
+        if let Ok(exe) = std::env::current_exe() {
+            let _ = reg(&[
+                "add",
+                &format!(r"HKCU\Software\Classes\{old}\DefaultIcon"),
+                "/ve",
+                "/d",
+                &format!(
+                    "{},-{}",
+                    exe.display(),
+                    crate::file_type_icons::DEFAULT_ICON
+                ),
+                "/f",
+            ]);
+        }
+    });
+}
+
 /// As Notepad++ does under HKEY_CLASSES_ROOT, for this user
 /// (HKCU\Software\Classes, no administrator needed): the extension's file
-/// type becomes NotepadEX's, the one before is kept in "NotepadEX_backup"
-/// and put back when the extension is unregistered.
+/// type becomes NotepadEX's ([`crate::file_type_icons`]), the one before is
+/// kept in "NotepadEX_backup" and put back when the extension is unregistered.
 #[cfg(windows)]
 fn windows_associate(ext: &str, register: bool) -> Result<(), String> {
     let key = format!(r"HKCU\Software\Classes\{ext}");
-    let current = reg(&["query", &key, "/ve"]).ok().and_then(|out| {
-        out.lines()
-            .find(|l| l.contains("REG_SZ"))
-            .and_then(|l| l.split("REG_SZ").nth(1))
-            .map(|v| v.trim().to_string())
-    });
+    let current = reg_default(&key);
     if register {
         let exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let command = format!("\"{}\" \"%1\"", exe.display());
-        let prog = format!(r"HKCU\Software\Classes\{PROG_ID}");
-        reg(&["add", &prog, "/ve", "/d", "NotepadEX file", "/f"])?;
+        let kind = crate::file_type_icons::of(ext);
+        let prog_id = kind.prog_id();
+        let prog = format!(r"HKCU\Software\Classes\{prog_id}");
+        reg(&["add", &prog, "/ve", "/d", kind.name, "/f"])?;
         reg(&[
             "add",
             &format!(r"{prog}\DefaultIcon"),
             "/ve",
             "/d",
-            &format!("{},0", exe.display()),
+            &format!("{},-{}", exe.display(), kind.icon),
             "/f",
         ])?;
         reg(&[
@@ -1164,10 +1411,11 @@ fn windows_associate(ext: &str, register: bool) -> Result<(), String> {
             &command,
             "/f",
         ])?;
-        if let Some(old) = current.filter(|c| !c.is_empty() && c != PROG_ID) {
+        if let Some(old) = current.filter(|c| !c.is_empty() && !crate::file_type_icons::is_ours(c))
+        {
             reg(&["add", &key, "/v", "NotepadEX_backup", "/d", &old, "/f"])?;
         }
-        reg(&["add", &key, "/ve", "/d", PROG_ID, "/f"])?;
+        reg(&["add", &key, "/ve", "/d", &prog_id, "/f"])?;
     } else {
         let backup = reg(&["query", &key, "/v", "NotepadEX_backup"])
             .ok()
@@ -1182,7 +1430,10 @@ fn windows_associate(ext: &str, register: bool) -> Result<(), String> {
                 reg(&["add", &key, "/ve", "/d", &old, "/f"])?;
                 let _ = reg(&["delete", &key, "/v", "NotepadEX_backup", "/f"]);
             }
-            None if current.as_deref() == Some(PROG_ID) => {
+            None if current
+                .as_deref()
+                .is_some_and(crate::file_type_icons::is_ours) =>
+            {
                 let _ = reg(&["delete", &key, "/ve", "/f"]);
             }
             None => {}
@@ -1250,11 +1501,25 @@ fn linux_associate(ext: &str, register: bool) -> Result<(), String> {
     let text = std::fs::read_to_string(&file).unwrap_or_default();
     let updated = crate::file_prefs::set_mime_default(&text, &mime, "notepadex.desktop", register);
     std::fs::create_dir_all(&config).map_err(|e| e.to_string())?;
-    std::fs::write(&file, updated).map_err(|e| e.to_string())
+    nex_core::safe_write::write(&file, updated).map_err(|e| e.to_string())
 }
 
 #[cfg(test)]
 mod tests {
+    /// Programs that ended are not kept as dead entries.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_started_program_is_let_go() {
+        let child = std::process::Command::new("true").spawn().unwrap();
+        let entry = std::path::PathBuf::from(format!("/proc/{}", child.id()));
+        super::let_go(child);
+        let began = std::time::Instant::now();
+        while entry.exists() {
+            assert!(began.elapsed().as_secs() < 20, "{} stays", entry.display());
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    }
+
     use super::*;
 
     #[test]

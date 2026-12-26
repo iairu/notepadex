@@ -167,11 +167,6 @@ pub fn completions(p: &mut Project, path: &Path, a: &Rc<Analysis>, at: usize) ->
             add(name, &mut make, &mut out);
         }
     }
-    let indent = {
-        let l = a.line(a.line_of(at));
-        let line = &a.text[l];
-        line[..line.len() - line.trim_start().len()].to_string()
-    };
     let start_of_line = a.text[a.line(a.line_of(at)).start..word.start]
         .trim()
         .is_empty();
@@ -184,9 +179,8 @@ pub fn completions(p: &mut Project, path: &Path, a: &Rc<Analysis>, at: usize) ->
             continue;
         }
         let insert = if snippet {
-            e.doc
-                .replace("\\n", &format!("\n{indent}"))
-                .replace("\\t", "\t")
+            // (whoever puts it in indents its lines like the first)
+            e.doc.replace("\\n", "\n").replace("\\t", "\t")
         } else {
             e.name.clone()
         };

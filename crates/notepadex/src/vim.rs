@@ -271,6 +271,22 @@ impl Vim {
         }
     }
 
+    /// The mode for the conditions of shortcuts (shortcuts/when.rs).
+    pub fn context(&self) -> &'static str {
+        if self.cmdline.is_some() {
+            return "command";
+        }
+        if !self.pending.is_empty() {
+            return "waiting";
+        }
+        match self.mode {
+            Mode::Normal => "normal",
+            Mode::Insert => "insert",
+            Mode::Replace => "replace",
+            Mode::Visual | Mode::VisualLine | Mode::VisualBlock => "visual",
+        }
+    }
+
     /// The text of the mode for the status bar ("-- INSERT --"), with the
     /// command line and the keys of a command being typed.
     pub fn status(&self) -> String {
@@ -4520,6 +4536,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) {
         || crate::umlet::shows(app, doc_index)
         || crate::diagram::shows(app, doc_index)
         || crate::kanban::shows(app, doc_index)
+        || crate::csv_view::shows(app, index)
     {
         return;
     }
@@ -4570,9 +4587,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) {
                 env.clipboard = crate::platform::clipboard_text();
             }
             let mut kept = Vec::with_capacity(events.len());
+            let caret = doc.sel.caret;
             for ev in events {
                 feed_event(vim, doc, ev, ctrl_keys, &mut env, &mut fx, &mut kept);
             }
+            // (`z.` and Ctrl+D scroll, and move it too)
+            fx.moved |= fx.scroll_top.is_some() && doc.sel.caret != caret;
             ctx.input_mut(|i| {
                 kept.append(&mut i.events);
                 i.events = kept;
@@ -4594,8 +4614,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) {
         view.overtype = o;
     }
     if fx.dismiss {
-        view.lsp.completion = None;
+        view.lsp.close_completion();
         view.lsp.calltip = None;
+        view.snippets.session = None;
         view.popups.cancel();
     }
     if let Some(t) = fx.copy.take() {

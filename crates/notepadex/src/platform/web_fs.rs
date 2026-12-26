@@ -8,6 +8,7 @@
 use crate::app::App;
 use nex_core::fs;
 use nex_core::fs::mem::{Mount, Op};
+use nex_core::{FileContent, SaveMark};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -19,7 +20,7 @@ extern "C" {
     #[wasm_bindgen(js_name = fsSupport)]
     fn fs_support() -> u32;
     #[wasm_bindgen(js_name = fsInit)]
-    fn fs_init(picked: &JsValue, answer: &JsValue);
+    fn fs_init(picked: &JsValue, answer: &JsValue, place: &str, taken: &str, places: &str);
     #[wasm_bindgen(js_name = fsRemember)]
     fn fs_remember(open: &str, keep: &str);
     #[wasm_bindgen(js_name = fsPickFolder)]
@@ -42,7 +43,8 @@ extern "C" {
     fn fs_run(op: u32, kind: &str, path: &str, to: &str, bytes: Option<Vec<u8>>);
 }
 
-/// Where the sizes and times of the open files are kept between visits.
+/// Where earlier versions kept the sizes and times of the open files, which
+/// are in the session now.
 const STAMPS: &str = "notepadex:file-stamps";
 
 /// Something the page tells.
@@ -50,8 +52,9 @@ enum Event {
     /// What the user opened: kind, path (if it has one already), name, id,
     /// access allowed, open last time.
     Picked(String, PathBuf, String, u32, bool, bool),
-    /// The end of an operation: how it went (1 done, 0 not found, -1
-    /// failed, -2 no access any more), text, size, time, bytes.
+    /// The end of an operation: how it went (2 not saved, as another
+    /// program changed the file, 1 done, 0 not found, -1 failed, -2 no
+    /// access any more), text, size, time, bytes.
     Answer(u32, i32, String, f64, f64, Option<Vec<u8>>),
     /// Save a Copy As failed.
     CopyFailed(String),
@@ -75,8 +78,22 @@ const AHEAD: usize = 32;
 /// The bytes a batch works through in a frame: the page stays responsive.
 const PER_FRAME: usize = 4 * 1024 * 1024;
 
+/// A document on its way to its file. It counts as modified until the file
+/// is written.
+struct Save {
+    content: FileContent,
+    mark: SaveMark,
+    path: PathBuf,
+    /// Save As: the document's file from now on.
+    becomes: bool,
+    /// The tab that had this file until now.
+    replaces: Option<u64>,
+}
+
 #[derive(Default)]
 struct State {
+    /// The saves among them.
+    saves: HashMap<u32, Save>,
     /// The operations under way (a write without its bytes).
     running: HashMap<u32, Op>,
     next: u32,
@@ -93,8 +110,7 @@ struct State {
     restored: bool,
     /// What [`fs_remember`] was last told.
     remembered: (String, String),
-    /// The stamps stored, and those of the last visit.
-    stamps: String,
+    /// The stamps of an earlier version.
     old_stamps: HashMap<PathBuf, (u64, u64)>,
 }
 
@@ -160,11 +176,18 @@ pub fn start(ctx: &egui::Context) {
                 Some((PathBuf::from(p.next()?), (time, len)))
             })
             .collect();
-        s.stamps = old;
     });
+    super::storage_remove(STAMPS);
     let repaint = ctx.clone();
     fs::set_waker(move || repaint.request_repaint());
-    fs_init(&picked.into_js_value(), &answer.into_js_value());
+    let (taken, places) = super::web_store::places();
+    fs_init(
+        &picked.into_js_value(),
+        &answer.into_js_value(),
+        &super::web_store::place(),
+        &taken.join("\0"),
+        &places.join("\0"),
+    );
 }
 
 // ----- opening -----------------------------------------------------------------
@@ -424,11 +447,7 @@ fn picked(app: &mut App, ctx: &egui::Context, e: Event) {
                     .iter()
                     .find(|t| Some(t.id) != tab && t.doc.path.as_ref() == Some(&path))
                     .map(|t| t.id);
-                if write_tab(app, i, &path) {
-                    app.saved(i);
-                    if let Some(id) = other {
-                        app.remove_tab(id);
-                    }
+                if write_tab(app, i, &path, true, other) {
                     saved(app, tab);
                 }
             }
@@ -508,29 +527,134 @@ fn compare_with_file(app: &mut App, id: u64) {
         return;
     }
     let old = state(|s| s.old_stamps.get(&path).copied());
-    if let Some((time, len)) = old {
-        let time = SystemTime::UNIX_EPOCH + Duration::from_millis(time);
-        app.watch.known_as(id, path, (time, len));
+    match old.filter(|_| app.watch.held(id, &path).is_none()) {
+        Some((time, len)) => app.watch.known_as(id, path, stamp(len as f64, time as f64)),
+        None => app.watch.recall(id),
     }
 }
 
 // ----- saving ------------------------------------------------------------------
 
-/// Writes tab `index` to `path`, a file of the browser's. The write goes on
-/// after this returns; [`answered`] hears when it fails.
-fn write_tab(app: &mut App, index: usize, path: &Path) -> bool {
+/// The time (ms since 1970) and size of a file, as [`crate::file_watch`] has
+/// them.
+fn stamp(size: f64, modified: f64) -> (SystemTime, u64) {
+    let time = SystemTime::UNIX_EPOCH + Duration::from_millis(modified.max(0.0) as u64);
+    (time, size as u64)
+}
+
+/// Begins to write tab `index` to `path`, a file of the browser's: false when
+/// that cannot be. [`answered`] hears how it went. `becomes`: it is the
+/// document's file from now on, in place of tab `replaces`. Its own file is
+/// not written over when another program changed it: the user is asked first
+/// ([`crate::overwrite`]).
+fn write_tab(
+    app: &mut App,
+    index: usize,
+    path: &Path,
+    becomes: bool,
+    replaces: Option<u64>,
+) -> bool {
     crate::editorconfig::before_save(app, index, path);
-    let result = crate::csv_view::excel::saved_to(app, index, path, |doc| doc.save_as(path));
-    if result.is_ok() {
-        crate::csv_view::excel::became(app, index);
+    let taken = crate::csv_view::excel::saved_to(app, index, path, |doc| doc.begin_save());
+    // the page does what was queued before, and then this one write
+    send_ops();
+    let written = taken.and_then(|(content, mark)| {
+        fs::write(path, &content.to_bytes()?)?;
+        Ok((content, mark))
+    });
+    let (content, mark) = match written {
+        Ok(taken) => taken,
+        Err(e) => {
+            if !crate::lossy_save::ask_again(app, index, &e) {
+                let name = app.tabs[index].full_name();
+                app.dialogs
+                    .message("Save failed", format!("Cannot save file \"{name}\".\n{e}"));
+            }
+            return false;
+        }
+    };
+    let tab = app.tabs[index].id;
+    let mut over = mark.lineage().to_string();
+    if let Some(held) = app.watch.held(tab, path).filter(|_| !becomes) {
+        // (a file that was not there: nothing is like it)
+        let (size, ms) = held.map_or((-1, 0), |(time, size)| {
+            let since = time.duration_since(SystemTime::UNIX_EPOCH);
+            (size as i64, since.map_or(0, |d| d.as_millis()))
+        });
+        over += &format!(" {size} {ms}");
     }
-    if let Err(e) = result {
-        let name = app.tabs[index].full_name();
-        app.dialogs
-            .message("Save failed", format!("Cannot save file \"{name}\".\n{e}"));
-        return false;
-    }
+    send_ops_as(Some((
+        Save {
+            content,
+            mark,
+            path: path.to_path_buf(),
+            becomes,
+            replaces,
+        },
+        over,
+    )));
     true
+}
+
+/// Whether the document of this [`nex_core::Document::lineage`] is being
+/// written.
+pub fn is_saving(lineage: u64) -> bool {
+    state(|s| s.saves.values().any(|j| j.mark.lineage() == lineage))
+}
+
+/// The tab of the document of `save`. One that was closed meanwhile comes
+/// back, as its text is in no file.
+fn tab_again(app: &mut App, save: &Save) -> usize {
+    let is_it = |t: &crate::app::Tab| t.doc.lineage() == save.mark.lineage();
+    app.tabs.iter().position(is_it).unwrap_or_else(|| {
+        app.push_tab(save.content.to_document(&save.path), String::new());
+        app.tabs.len() - 1
+    })
+}
+
+/// `save` is in its file, which has the stamp `now`.
+fn finish(app: &mut App, save: Save, now: (SystemTime, u64)) {
+    let is_it = |t: &crate::app::Tab| t.doc.lineage() == save.mark.lineage();
+    let Some(i) = app.tabs.iter().position(is_it) else {
+        return;
+    };
+    let tab = &mut app.tabs[i];
+    if save.becomes {
+        tab.doc.path = Some(save.path.clone());
+    }
+    tab.doc.finish_save(&save.mark);
+    let id = tab.id;
+    crate::csv_view::excel::became(app, i);
+    app.watch.wrote(id, save.path, Some(now));
+    app.after_save(i);
+    if let Some(other) = save.replaces.filter(|other| *other != id) {
+        app.remove_tab(other);
+    }
+}
+
+/// The file of `save` is not as its document knows it: it has the stamp `now`
+/// and, unless it is large, the content `there`. Nothing was written.
+fn changed(app: &mut App, save: Save, now: (SystemTime, u64), there: Option<Vec<u8>>) {
+    if there.is_some() && save.content.to_bytes().ok() == there {
+        // the same change was made here
+        finish(app, save, now);
+        return;
+    }
+    let i = tab_again(app, &save);
+    let tab = &app.tabs[i];
+    let is_same = app.watch.is_based(tab.id)
+        && there
+            .as_ref()
+            .is_some_and(|b| crate::overwrite::has_saved_text(&tab.doc, b));
+    if is_same {
+        // only touched: nobody's change is lost
+        app.watch.hold(tab.id, save.path.clone(), Some(now), true);
+        if !write_tab(app, i, &save.path, false, None) {
+            app.stop_closing();
+        }
+        return;
+    }
+    crate::overwrite::ask(app, i, save.path, false, Some(now), there, false);
 }
 
 /// Saves tab `index` in place, or asks where. None when that is not for
@@ -552,7 +676,7 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> Option<bool> {
             return Some(false);
         }
         if fs::writable(&path) {
-            return Some(write_tab(app, index, &path));
+            return Some(write_tab(app, index, &path, false, None));
         }
         // read only: a download, and the folder shows what was saved
         crate::editorconfig::before_save(app, index, &path);
@@ -615,6 +739,21 @@ fn answered(app: &mut App, ctx: &egui::Context, e: Event) {
     let Some(op) = state(|s| s.running.remove(&id)) else {
         return;
     };
+    let save = state(|s| s.saves.remove(&id));
+    if let (2, Op::Write(path, _)) = (how, &op) {
+        fs::with(|f| {
+            f.failed(&op, false, "");
+            match &bytes {
+                Some(b) => f.took_body(path, b.clone(), modified),
+                None => f.took_stat(path, size as u64, modified),
+            }
+        });
+        if let Some(save) = save {
+            changed(app, save, stamp(size, modified), bytes);
+        }
+        ctx.request_repaint();
+        return;
+    }
     if how == 1 {
         match &op {
             Op::List(dir, version) => {
@@ -637,6 +776,11 @@ fn answered(app: &mut App, ctx: &egui::Context, e: Event) {
             Op::Stat(path) => fs::with(|f| f.took_stat(path, size as u64, modified)),
             Op::Write(path, _) | Op::Create(path) => {
                 fs::with(|f| f.written(path, size as u64, modified));
+                if let Some(save) = save {
+                    finish(app, save, stamp(size, modified));
+                    ctx.request_repaint();
+                    return;
+                }
                 // what is on disk now is our own writing
                 let ids: Vec<u64> = app
                     .tabs
@@ -665,6 +809,11 @@ fn answered(app: &mut App, ctx: &egui::Context, e: Event) {
     }
     let (what, path) = match &op {
         Op::Write(p, _) => {
+            // nothing closes with text that is in no file
+            if let Some(save) = &save {
+                app.stop_closing();
+                tab_again(app, save);
+            }
             // the document is not saved after all
             for t in &mut app.tabs {
                 if t.doc.path.as_ref() == Some(p) {
@@ -702,6 +851,12 @@ fn answered(app: &mut App, ctx: &egui::Context, e: Event) {
 
 /// Hands the page what was queued.
 fn send_ops() {
+    send_ops_as(None);
+}
+
+/// The same; the write among it is this save, which may write over the file
+/// as the text says (`write` in `web_fs.js`).
+fn send_ops_as(mut save: Option<(Save, String)>) {
     for op in fs::with(|f| f.take_ops()) {
         let id = state(|s| {
             s.next = s.next.wrapping_add(1);
@@ -709,13 +864,14 @@ fn send_ops() {
         });
         let text = |p: &Path| p.display().to_string();
         let (kind, path, to, bytes, op) = match op {
-            Op::Write(p, b) => (
-                "write",
-                text(&p),
-                String::new(),
-                Some(b),
-                Op::Write(p, Vec::new()),
-            ),
+            Op::Write(p, b) => {
+                let (save, over) = save.take().unzip();
+                if let Some(save) = save {
+                    state(|s| s.saves.insert(id, save));
+                }
+                let op = Op::Write(p.clone(), Vec::new());
+                ("write", text(&p), over.unwrap_or_default(), Some(b), op)
+            }
             Op::Rename(a, b) => ("rename", text(&a), text(&b), None, Op::Rename(a, b)),
             Op::Copy(a, b) => ("copy", text(&a), text(&b), None, Op::Copy(a, b)),
             Op::List(p, v) => ("list", text(&p), String::new(), None, Op::List(p, v)),
@@ -762,7 +918,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
 }
 
 /// Keeps the open folders, the recent ones and the open files for the next
-/// visit, with the sizes and times the files had.
+/// visit.
 fn remember(app: &mut App) {
     if !state(|s| s.restored) {
         return;
@@ -787,22 +943,5 @@ fn remember(app: &mut App) {
     if state(|s| s.remembered != new) {
         fs_remember(&new.0, &new.1);
         state(|s| s.remembered = new);
-    }
-    // a file not looked at on this visit keeps its old stamp
-    let mut stamps = String::new();
-    for p in &files {
-        let known = app.watch.stamp_of(p).map(|(t, len)| {
-            let ms = t
-                .duration_since(SystemTime::UNIX_EPOCH)
-                .map_or(0, |d| d.as_millis() as u64);
-            (ms, len)
-        });
-        if let Some((ms, len)) = known.or_else(|| state(|s| s.old_stamps.get(p).copied())) {
-            stamps += &format!("{ms} {len} {}\n", p.display());
-        }
-    }
-    if state(|s| s.stamps != stamps) {
-        super::storage_set(STAMPS, &stamps);
-        state(|s| s.stamps = stamps);
     }
 }

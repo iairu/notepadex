@@ -5,6 +5,7 @@
 
 BIG.png (1024 x 1024 or larger) gives every size; SIZE=FILE gives one size
 its own picture instead (sharper at small sizes), e.g. 16=icon-16.png.
+A BIG.png of 512 leaves the 1024 one out: enough for a file's icon.
 
 Every entry is 8-bit RGBA: Finder draws palette (indexed) or alpha-less PNG
 entries as noise at the small sizes it uses in lists and the copy dialog,
@@ -90,13 +91,15 @@ def main(argv):
         size, file = arg.split('=', 1)
         sources[int(size)] = file
     big = Image.open(big_file).convert('RGBA')
-    if big.size[0] < 1024 or big.size[0] != big.size[1]:
-        sys.exit(f'{big_file}: need a square picture of 1024 pixels or more')
-    if big.size[0] != 1024:
+    if big.size[0] != big.size[1] or (big.size[0] < 1024 and big.size[0] != 512):
+        sys.exit(f'{big_file}: need a square picture of 512 pixels, or 1024 or more')
+    if big.size[0] > 1024:
         big = big.resize((1024, 1024), Image.LANCZOS)
 
     chunks = []
     for kind, size in ENTRIES:
+        if size > big.size[0]:
+            continue
         img = picture(sources, big, size)
         data = argb(img) if kind in (b'ic04', b'ic05') else png(img)
         chunks.append((kind, data))

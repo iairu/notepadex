@@ -64,4 +64,5 @@ installed in the distro.
   (<distro>)** for every installed distro.
 * A terminal opened for a folder inside a distro (the document's folder,
   Folder as Workspace, a repository there) is that distro's shell, in that
-  folder.
+  folder. In a folder you do not trust it runs in
+  [Restricted Mode](TESTS.md#restricted-mode), inside the distro.

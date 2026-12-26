@@ -30,19 +30,49 @@ The Hierarchy panel starts at the function or type at the caret. Each branch ask
 
 The servers are the ones zedex uses (its built-in adapters and its language extensions); languages zedex has no server for use the community's standard one. The first main server in the list that is installed is started, one per server and project (see [Files and folders](#files-and-folders)), and every installed server marked "beside" runs next to it (ESLint, Tailwind CSS and Biome beside the TypeScript server, Ruff beside Pyright); ESLint, Tailwind CSS and Biome only start in projects that have their configuration file. The status bar shows the language and the servers, or how to install one.
 
-When a file needs a server that is not installed, NotepadEX installs it the way zedex does, once per session, and starts it when it is ready:
+In a folder that is not trusted (File > Trusted Folders) no server is started or installed: NotepadEX asks about the folder first, and its own engine serves the file meanwhile. A file that is in no opened folder gets its servers, which run in an empty folder.
 
-- "downloaded": the latest release for this system is fetched from the server's GitHub releases (or, for Eclipse JDT LS and terraform-ls, from their own sites) and unpacked to `lsp-servers/<server>` in the settings folder. No toolchain is needed. Eclipse JDT LS and the Kotlin server run on Java: when the machine has none that is recent enough, NotepadEX downloads one (Eclipse Temurin) to `lsp-servers/java`.
-- "npm": `npm install` into `lsp-servers/<server>`. Without Node.js 22.22 or newer on the machine, NotepadEX first downloads its own copy of the current Node.js LTS from nodejs.org to `lsp-servers/node`, and starts npm servers with it.
+On Linux and macOS, and on Windows after **Set Up** in File > Program Access, a server on this computer opens the project, its own files and installed tools, and not the rest of your home folder; for a file by itself, also the folder the file is in, unless that is the home folder or directly in it, such as Downloads. File > Program Access opens more folders, such as a library beside the project, or lets a server out: see [What programs may open](AGENT.md#what-programs-may-open). It also limits a server to some sites: see [Where programs may connect](AGENT.md#where-programs-may-connect).
+
+When a file needs a server that is not installed, NotepadEX asks before it installs it: the status bar shows, for example, **Install taplo?**, and a click on it opens the question. (When the status bar is hidden or has no room, the question is a window.) It names the server, its version and where it comes from: **Install** installs it and starts it when it is ready, **Not Now** asks again after the next start of NotepadEX, and **Don't Ask Again** leaves that server out until you install it with "Language Server: Install for This Language". How a server is installed:
+
+- "downloaded": the release for this system is fetched from the server's GitHub releases (or, for Eclipse JDT LS and terraform-ls, from their own sites) and unpacked to `lsp-servers/<server>` in the settings folder. No toolchain is needed. Eclipse JDT LS and the Kotlin server run on Java: when the machine has none that is recent enough, NotepadEX downloads one (Eclipse Temurin) to `lsp-servers/java`.
+- "npm": `npm install` into `lsp-servers/<server>`. Without Node.js 22.22 or newer on the machine, NotepadEX first downloads its own copy of a Node.js LTS from nodejs.org to `lsp-servers/node`, and starts npm servers with it.
 - "go", "cargo", "dotnet", "pip", "gem": that toolchain installs the server, when it is on the machine. These go to `lsp-servers/<server>` too (pip into a Python environment of the server's own), so your own packages stay as they are.
+
+Every NotepadEX installs fixed versions, listed in [`crates/nex-lsp/pins.json`](../crates/nex-lsp/pins.json), and not whatever is newest that day. What is downloaded must also be the file that was listed:
+
+| Installed with | What is checked |
+|---|---|
+| Downloads, Node.js, Java, the debug adapters of the Test Explorer | The SHA-256 of the file |
+| npm (Prettier too) | The checksum of every package, also of those a server needs; install scripts do not run. A few packages come from a git repository and are fixed by their commit |
+| pip | The SHA-256 of every package |
+| gem | The version of every gem |
+| go, cargo, dotnet, nix | The version (for nix the commit of nixpkgs); these tools check the packages with checksums of their own |
+
+A file that differs is not unpacked or run, and the message says so. Servers installed by an earlier NotepadEX stay as they are; to get the listed version, delete the server's folder in `lsp-servers`. Two things are not fixed to a version: the language server of GitHub Copilot, because GitHub stops serving old ones (it must match the checksum npm lists), and what Zed extensions download, which the extension chooses (files from GitHub releases must match the checksum GitHub lists).
+
+A Zed extension asks before it downloads, sends data or starts a program, its language server included, whatever `"auto_install"` says. **Zed Extensions > Extension Permissions...** lists the answers.
+
+To move to newer versions, run `cargo run -p nex-lsp --example pins -- <date>`, or the workflow "Language servers" with "pins", which takes releases that are at least a week old where the source says when they were made. Then check the servers with the same workflow and commit `pins.json`.
 
 For a Python file the status bar has a list of the project's environments, and for JavaScript, TypeScript, Rust, Go and Java files one of the versions installed on the machine. rust-analyzer and gopls run with the version picked, and Eclipse JDT LS gets the JDK as the default of `java.configuration.runtimes`. The JavaScript servers run on NotepadEX's own Node.js. The choice is kept per project in `python-envs.json` and `toolchains.json` in the settings folder.
 
-`"auto_install": false` in `lsp.json` turns this off; the command palette's "Language Server: Install for This Language" still installs on request. A program on `PATH` wins over a downloaded one, unless it does not start: then the next one found is used, and a downloaded one if there is none (rustup, for example, puts a `rust-analyzer` on `PATH` that only prints an error until the component is installed). Linters that run beside the main server are fetched as well, ESLint, Tailwind CSS and Biome only in projects that have their configuration file.
+`"auto_install"` in `lsp.json` changes the question: `true` installs missing servers without asking, `false` never offers them; the command palette's "Language Server: Install for This Language" still installs on request. A program on `PATH` wins over a downloaded one, unless it does not start: then the next one found is used, and a downloaded one if there is none (rustup, for example, puts a `rust-analyzer` on `PATH` that only prints an error until the component is installed). Linters that run beside the main server are offered as well, ESLint, Tailwind CSS and Biome only in projects that have their configuration file.
 
-A server that crashes is started again, up to three times in three minutes; "Language Server: Restart" always gives it another chance. When the last file of a server closes, or NotepadEX does, the server is asked to shut down and given time to save its caches. If it does not exit, it is ended together with everything it started.
+A server that crashes is started again, up to three times in three minutes; "Language Server: Restart" always gives it another chance. When the last file of a server closes, or NotepadEX does, the server is asked to shut down and given time to save its caches. The window does not wait for that: it is gone at once. If it does not exit, it is ended together with everything it started.
+
+A server also stops when nobody has used it for 30 minutes: none of its files was on screen, or nobody touched the keyboard or the mouse in NotepadEX. The status bar says "resting" then, and the errors it found stay underlined and listed. It starts again by itself as soon as one of its files is on screen and you do something, and when it has something to do for a file out of sight: formatting it on save, or updating imports after a file was renamed. It then has to read the project again, as after opening the file. `"rest_after"` in `lsp.json` changes the minutes; `0` keeps servers running. NotepadEX's own engine, the servers of the web app and programs NotepadEX only connects to (Godot) do not rest.
 
 Language servers that enabled zedex extensions declare are started too, by running a program of the server's name.
+
+### Memory
+
+A server that uses more than half of the computer's memory, together with everything it started, is stopped, and NotepadEX says so. It starts again by itself once. If the same happens within an hour, it stays stopped until "Language Server: Restart". When the computer is almost out of memory, NotepadEX frees [what it can of its own](RECOVERY.md#when-memory-runs-out), and if that is not enough, the largest helper program is stopped.
+
+File > Helper Programs lists the language servers, agents and MCP servers with the memory and processor time they use, stops and restarts them, and changes the limit. The limit is kept in `helpers.json` in this computer's settings folder: `{ "memory_limit_gb": 4 }`, `"automatic"` or `false` for none. It does not apply to agents, whose builds may need more, except when memory runs out. A server on another computer, in a container or in WSL is not measured.
+
+The code is in `crates/nex-helpers`.
 
 ### Files and folders
 
@@ -68,7 +98,8 @@ Typing never waits for a server. Servers run with a lower priority than the edit
   "linked_edits": true,
   "document_colors": true,
   "update_imports_on_rename": true,
-  "auto_install": true,
+  "auto_install": false,
+  "rest_after": 30,
   "servers": {
     "pyright": { "enabled": false },
     "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
@@ -227,13 +258,38 @@ It does not know types and does not check expressions. A server for one of these
 
 ## The web app
 
-A browser cannot start programs, so the web app brings its servers along: web workers built from `crates/nex-lsp/web`, for JSON, CSS (with SCSS and Less), HTML, JavaScript and TypeScript, TOML and YAML. Each is fetched when a document of its language is first opened. The built-in engine is part of the app.
+A browser cannot start programs, so the web app brings its servers along: web workers built from `crates/nex-lsp/web`, listed in `WEB_WORKERS` (`crates/nex-lsp/src/servers.rs`). Each is fetched when a document of its language is first opened, and so is the WebAssembly of a parser. The built-in engine is part of the app.
 
 The servers see the folder opened as workspace, not only the open files. A worker cannot read files, so it asks the app for them (`crates/nex-lsp/src/web_project.rs` answers, `web/src/project.mjs` asks and keeps them) and hears when files change:
 
 - CSS and HTML share an index of names (`web/src/names.mjs`): custom properties, SCSS and Less variables, mixins, placeholders, animations, classes and ids. Go to Definition, references, hover and completion use it across files, and so does renaming, except for classes and ids. Imports, links and paths lead to the files.
 - JavaScript and TypeScript run on the TypeScript compiler's language service, one for each `tsconfig.json` or `jsconfig.json` in use. Types of packages come from `node_modules`, read as they are needed. Without `node_modules`, problems that only say a package is missing are not shown.
 - JSON, TOML and YAML also take schemas that are files of the folder (`"$schema": "./schema.json"`).
+- Python has basedpyright, in its build for browsers, and Ruff. Packages installed on the computer are not there, so an import that is not found is not reported.
+- Vue, Svelte and Astro turn a component into TypeScript (with `@vue/language-core`, `svelte2tsx` and `@astrojs/compiler`), and the TypeScript server reads that (`web/src/components.mjs`).
+- Shell, Prisma and Elm run the servers of the desktop program, which were written for Node.js: `web/src/node/` stands in for the parts of it that they use. ShellCheck, shfmt, `elm make` and elm-format are programs and not there. Elm's packages come from `raw.githubusercontent.com`.
+- XML is checked against its DTD or XML Schema by libxml2, when that is a file of the folder. Nothing is fetched from the web.
+- Markdown, GraphQL and Dockerfile use the language services of Visual Studio Code, GraphiQL and Docker.
+- PHP, Ruby, Lua and Go show mistakes in the syntax (`web/src/syntax.mjs`), and Go is formatted by gofmt.
+
+### Languages without their own server
+
+`nex-code` (`web/src/code.mjs`) serves the languages whose servers no browser can run. It reads the documents with a Tree-sitter grammar (`code-grammars.mjs`) or, for languages without one, with expressions (`code-words.mjs`), and offers definitions, references, hover, parameter hints, completion, the outline and project symbols. It goes by names and knows no types: two things of one name are both shown, and only names inside one function are renamed. It reports no mistakes, because the grammars lag behind the languages.
+
+Why these servers do not run in a browser:
+
+| Servers | Reason |
+| --- | --- |
+| clangd, rust-analyzer | They need threads with shared memory, a compiler's headers or the standard library's source, and have no published build for browsers. |
+| jdtls, Kotlin, Groovy, Metals | Java programs |
+| csharp-ls, FsAutoComplete, Bicep | .NET programs |
+| gopls, dart, sourcekit-lsp, zls, HLS, ocamllsp, elp, ElixirLS, Julia, R, Godot, PowerShell, MATLAB, Racket | They ask the language's own tools, which are programs. |
+| phpactor, ruby-lsp, solargraph, pylsp, PerlNavigator, Raku Navigator | They run in PHP, Ruby, Python, Perl or Raku. |
+| lua-language-server, nil, texlab, Gleam, terraform-ls, clojure-lsp, protols, vhdl_ls, Verible, asm-lsp, neocmakelsp, serve-d and other native programs | No published build for browsers |
+| tinymist | Its build for browsers is 32 MB and comes only inside an extension. |
+| Intelephense | Its license does not allow it to be passed on. |
+| ESLint, Tailwind CSS | Their settings are JavaScript files, which the page's security policy does not run. |
+| Biome | More than 27 MB, for what the other servers do already |
 
 Folders that searches leave out (`node_modules`, `dist`, `target`...) are not looked through, and files over 2 MB are skipped.
 

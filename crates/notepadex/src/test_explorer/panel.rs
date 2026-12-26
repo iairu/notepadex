@@ -3,6 +3,7 @@
 
 use super::coverage::FileCoverage;
 use super::model::{CaseId, Framework, Node};
+use super::run::Fix;
 use super::state::{start_all, Detail, Mode, Selection};
 use super::*;
 use crate::motion::UiExt as _;
@@ -18,6 +19,8 @@ enum Act {
     Toggle(usize),
     Open(PathBuf, usize),
     Fix(String, PathBuf),
+    /// Lets a debug adapter be downloaded, and debugs again.
+    Download(&'static str),
     Copy(String),
 }
 
@@ -194,6 +197,7 @@ fn summary(app: &App, ui: &mut Ui) {
                 Mode::Run => "Running",
                 Mode::Cover => "Running with coverage:",
                 Mode::Debug => "Starting the debugger for",
+                Mode::Profile => "Profiling",
             };
             ui.label(format!("{what} {}", r.name));
         } else if t.searching.is_some() {
@@ -225,13 +229,22 @@ fn problem(app: &App, ui: &mut Ui, acts: &mut Vec<Act>) {
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.label(&p.text);
-            if let Some((label, command)) = &p.fix {
-                let resp = ui
-                    .button(label)
-                    .on_hover_text(format!("Runs in the terminal:\n{command}"));
-                if resp.clicked() {
-                    acts.push(Act::Fix(command.clone(), dir.clone()));
+            match &p.fix {
+                Some(Fix::Command(label, command)) => {
+                    let resp = ui
+                        .button(label)
+                        .on_hover_text(format!("Runs in the terminal:\n{command}"));
+                    if resp.clicked() {
+                        acts.push(Act::Fix(command.clone(), dir.clone()));
+                    }
                 }
+                Some(Fix::Download(id)) => {
+                    let resp = ui.button("Download and Debug");
+                    if resp.clicked() {
+                        acts.push(Act::Download(id));
+                    }
+                }
+                None => {}
             }
         });
 }
@@ -430,6 +443,7 @@ fn row_menu(app: &App, ui: &mut Ui, n: &Node, acts: &mut Vec<Act>) {
     let doc = n.id.as_ref().is_some_and(|i| i.container == "doc");
     let debugs = app.tests.projects[n.project].framework.debugs()
         && n.id.as_ref().is_some_and(|i| debugged(&i.container));
+    let profiles = app.tests.projects[n.project].framework.profiles();
     let entries = [
         (format!("Run {what}"), Mode::Run, free),
         (
@@ -441,6 +455,11 @@ fn row_menu(app: &App, ui: &mut Ui, n: &Node, acts: &mut Vec<Act>) {
             "Debug Test".to_string(),
             Mode::Debug,
             free && n.test && debugs,
+        ),
+        (
+            format!("Profile {what}"),
+            Mode::Profile,
+            free && !doc && profiles,
         ),
     ];
     for (label, mode, on) in entries {
@@ -701,14 +720,16 @@ fn shown_path(app: &App, path: &Path) -> String {
 }
 
 /// Shows a line of a file in the editor.
-fn open(app: &mut App, path: &Path, line: usize) {
+pub fn open(app: &mut App, path: &Path, line: usize) {
     match app
         .tabs
         .iter()
         .position(|t| t.doc.path.as_deref() == Some(path))
     {
         Some(i) => app.activate(i),
-        None if path.is_file() || nex_core::ssh::locate(path).is_some() => {
+        None if crate::drives::is_file(path) == Some(true)
+            || nex_core::ssh::locate(path).is_some() =>
+        {
             // a file of a server comes a moment later
             let at = path.to_path_buf();
             app.open_path_then(path, move |app| show_line(app, &at, line));
@@ -757,6 +778,13 @@ fn apply(app: &mut App, ctx: &egui::Context, a: Act) {
         }
         Act::Open(path, line) => open(app, &path, line),
         Act::Copy(text) => ctx.copy_text(text),
+        Act::Download(id) => {
+            app.tests.allowed.push(id);
+            let again = app.tests.current.clone();
+            for (s, mode) in again.into_iter().filter(|(_, m)| *m == Mode::Debug) {
+                start_all(app, ctx, vec![s], mode);
+            }
+        }
         Act::Fix(command, dir) => {
             app.tests.problem = None;
             let def = crate::tasks::one_off_def(&command);

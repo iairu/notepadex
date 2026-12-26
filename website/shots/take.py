@@ -17,6 +17,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 REPO = HERE.parent.parent
 PICTURES = HERE.parent / "static" / "docs-img"
+README_PICTURES = REPO / "docs" / "images"
 
 
 def build():
@@ -81,7 +82,11 @@ def play(program, scene, args):
         if png.stem != "missing":
             from PIL import Image
 
-            target = args.out / f"{png.stem}.webp"
+            # readme-main-dark is main-dark.webp of the README of the repository
+            of_readme = png.stem.startswith("readme-") and args.out == PICTURES
+            folder = README_PICTURES if of_readme else args.out
+            name = png.stem.removeprefix("readme-") if of_readme else png.stem
+            target = folder / f"{name}.webp"
             target.write_bytes(webp(Image.open(png).convert("RGB"), args.quality))
     text = log.read_text(errors="replace")
     if args.show:

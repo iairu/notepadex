@@ -42,6 +42,10 @@ description: Every command of the NotepadEX menus and the command palette, by me
 <tr><td>New UMLet Diagram</td><td></td></tr>
 <tr><td>New Excalidraw Drawing</td><td></td></tr>
 <tr><td>New draw.io Diagram</td><td></td></tr>
+<tr><td>Automatic Saving</td><td></td></tr>
+<tr><td>Lock NotepadEX</td><td><kbd>Ctrl+Shift+F12</kbd></td></tr>
+<tr><td>Quick Note</td><td></td></tr>
+<tr><td>Quick Note Settings</td><td></td></tr>
 <tr><td>Today's Daily Note</td><td><kbd>Ctrl+Alt+D</kbd></td></tr>
 <tr><td>Yesterday's Daily Note</td><td></td></tr>
 <tr><td>Tomorrow's Daily Note</td><td></td></tr>
@@ -61,7 +65,8 @@ description: Every command of the NotepadEX menus and the command palette, by me
 <tr><td>Export Markdown as EPUB Book (.epub)</td><td></td></tr>
 <tr><td>Export Markdown as Web Page (.html)</td><td></td></tr>
 <tr><td>Import as Markdown (Word, EPUB or HTML)</td><td></td></tr>
-<tr><td>Export to PDF</td><td></td></tr>
+<tr><td>Publish Notes as Website</td><td></td></tr>
+<tr><td>Print to File (PDF)</td><td></td></tr>
 </tbody>
 </table>
 
@@ -367,7 +372,11 @@ description: Every command of the NotepadEX menus and the command palette, by me
 <tr><td>Word Wrap Column: Column 120</td><td></td></tr>
 <tr><td>Word Wrap Column: Custom Column...</td><td></td></tr>
 <tr><td>Show Ruler at Wrap Column</td><td></td></tr>
+<tr><td>Live Preview in Browser</td><td></td></tr>
+<tr><td>Show All Commands</td><td></td></tr>
 <tr><td>Breadcrumbs</td><td></td></tr>
+<tr><td>Zen Mode</td><td><kbd>Shift+F11</kbd></td></tr>
+<tr><td>Typewriter Mode</td><td><kbd>Ctrl+Shift+F11</kbd></td></tr>
 <tr><td>Sticky Scroll</td><td></td></tr>
 <tr><td>Minimap</td><td></td></tr>
 <tr><td>Scroll Bar Marks</td><td></td></tr>
@@ -450,14 +459,20 @@ description: Every command of the NotepadEX menus and the command palette, by me
 <tr><td>Edit Popup ContextMenu</td><td></td></tr>
 <tr><td>Cloud Sync...</td><td></td></tr>
 <tr><td>Synced Sessions...</td><td></td></tr>
+<tr><td>Back Up NotepadEX...</td><td></td></tr>
+<tr><td>Automatic Backups...</td><td></td></tr>
+<tr><td>Restore a Backup...</td><td></td></tr>
 <tr><td>Customize Toolbar...</td><td></td></tr>
+<tr><td>Snippets...</td><td></td></tr>
 <tr><td>List All Settings (settings.json)</td><td></td></tr>
+<tr><td>Setup</td><td></td></tr>
 <tr><td>Toggle Vim Mode</td><td></td></tr>
 <tr><td>Keymap: Notepad++</td><td></td></tr>
 <tr><td>Keymap: VS Code</td><td></td></tr>
 <tr><td>Keymap: Sublime Text</td><td></td></tr>
 <tr><td>Keymap: JetBrains</td><td></td></tr>
 <tr><td>Keymap: Emacs</td><td></td></tr>
+<tr><td>Keymap: Zed</td><td></td></tr>
 <tr><td>Toggle Helix Mode</td><td></td></tr>
 </tbody>
 </table>
@@ -636,6 +651,7 @@ description: Every command of the NotepadEX menus and the command palette, by me
 <tr><td>Open Extensions Folder</td><td></td></tr>
 <tr><td>Reload Extensions</td><td></td></tr>
 <tr><td>Extension Settings</td><td></td></tr>
+<tr><td>Extension Permissions...</td><td></td></tr>
 <tr><td>Slash Commands...</td><td></td></tr>
 <tr><td>Context Servers...</td><td></td></tr>
 <tr><td>Debugger...</td><td></td></tr>
@@ -781,6 +797,7 @@ description: Every command of the NotepadEX menus and the command palette, by me
 <thead><tr><th>Command</th><th>Keys</th></tr></thead>
 <tbody>
 <tr><td>Calendar</td><td></td></tr>
+<tr><td>Due Today</td><td></td></tr>
 <tr><td>Add a Task</td><td></td></tr>
 <tr><td>Tick Task at Caret</td><td><kbd>Ctrl+Alt+X</kbd></td></tr>
 <tr><td>Edit Task at Caret</td><td></td></tr>
@@ -869,7 +886,7 @@ description: Every command of the NotepadEX menus and the command palette, by me
 <tr><td>Export as PNG</td><td></td></tr>
 <tr><td>Export as PDF</td><td></td></tr>
 <tr><td>Show / Hide Panels</td><td></td></tr>
-<tr><td>Light Canvas On / Off</td><td></td></tr>
+<tr><td>Original Colours On / Off</td><td></td></tr>
 <tr><td>Zoom to Fit</td><td></td></tr>
 <tr><td>Actual Size</td><td></td></tr>
 <tr><td>Align Left</td><td></td></tr>
@@ -978,6 +995,7 @@ description: Every command of the NotepadEX menus and the command palette, by me
 <tr><td>Select All Text</td><td></td></tr>
 <tr><td>Table of Contents</td><td></td></tr>
 <tr><td>List of Comments</td><td></td></tr>
+<tr><td>Page Thumbnails</td><td></td></tr>
 <tr><td>Highlight</td><td></td></tr>
 <tr><td>Underline</td><td></td></tr>
 <tr><td>Strikethrough</td><td></td></tr>
@@ -994,6 +1012,8 @@ description: Every command of the NotepadEX menus and the command palette, by me
 <tbody>
 <tr><td>Set Password</td><td></td></tr>
 <tr><td>Remove Password</td><td></td></tr>
+<tr><td>Unlock Unsaved Changes</td><td></td></tr>
+<tr><td>Master Password</td><td></td></tr>
 </tbody>
 </table>
 
@@ -1082,8 +1102,26 @@ description: Every command of the NotepadEX menus and the command palette, by me
 <tr><td>Run All Tests with Coverage</td><td></td></tr>
 <tr><td>Run Tests in Current File with Coverage</td><td></td></tr>
 <tr><td>Show Coverage in Margin</td><td></td></tr>
+<tr><td>Profile All Tests</td><td></td></tr>
+<tr><td>Profile Tests in Current File</td><td></td></tr>
+<tr><td>Profile Test at Caret</td><td></td></tr>
 <tr><td>Find Tests Again</td><td></td></tr>
 <tr><td>Clear Results and Coverage</td><td></td></tr>
+</tbody>
+</table>
+
+<h2>Profiler</h2>
+<table>
+<thead><tr><th>Command</th><th>Keys</th></tr></thead>
+<tbody>
+<tr><td>Profiler Panel</td><td></td></tr>
+<tr><td>Profile Program at Caret</td><td></td></tr>
+<tr><td>Profile Task…</td><td></td></tr>
+<tr><td>Profile Last Program Again</td><td></td></tr>
+<tr><td>Stop Profiling</td><td></td></tr>
+<tr><td>Show Slow Lines in Editor</td><td></td></tr>
+<tr><td>Open Profile…</td><td></td></tr>
+<tr><td>Clear Profiles</td><td></td></tr>
 </tbody>
 </table>
 
@@ -1148,6 +1186,47 @@ description: Every command of the NotepadEX menus and the command palette, by me
 <tr><td>Edit HTTP Environments</td><td></td></tr>
 <tr><td>Edit Private HTTP Environments</td><td></td></tr>
 <tr><td>Clear HTTP Cookies</td><td></td></tr>
+</tbody>
+</table>
+
+<h2>Program Access</h2>
+<table>
+<thead><tr><th>Command</th><th>Keys</th></tr></thead>
+<tbody>
+<tr><td>What Agents, Servers and Plugins May Open</td><td></td></tr>
+</tbody>
+</table>
+
+<h2>Restricted Mode</h2>
+<table>
+<thead><tr><th>Command</th><th>Keys</th></tr></thead>
+<tbody>
+<tr><td>What This Project's Code May Open</td><td></td></tr>
+</tbody>
+</table>
+
+<h2>Trust</h2>
+<table>
+<thead><tr><th>Command</th><th>Keys</th></tr></thead>
+<tbody>
+<tr><td>Trust the Folder of This File</td><td></td></tr>
+<tr><td>Trusted Folders</td><td></td></tr>
+</tbody>
+</table>
+
+<h2>Program Connections</h2>
+<table>
+<thead><tr><th>Command</th><th>Keys</th></tr></thead>
+<tbody>
+<tr><td>Where Agents and Servers Connect</td><td></td></tr>
+</tbody>
+</table>
+
+<h2>Helper Programs</h2>
+<table>
+<thead><tr><th>Command</th><th>Keys</th></tr></thead>
+<tbody>
+<tr><td>Memory and Processor Use</td><td></td></tr>
 </tbody>
 </table>
 

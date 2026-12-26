@@ -24,6 +24,7 @@ fn host(root: &Path, settings: Option<&str>) -> (ExtensionHost, Arc<WasmExtensio
         settings_file,
         server: None,
         on_status: Arc::new(|_, _| {}),
+        ask: Arc::new(|_, _| Err("no".into())),
     });
     let ext = host
         .load(ExtensionInfo {

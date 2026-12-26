@@ -351,6 +351,7 @@ pub fn stamped(what: &str, secs: i64) -> String {
 #[cfg(not(target_arch = "wasm32"))]
 pub fn save_pasted(note: &Path, image: &ColorImage, secs: i64) -> Result<PathBuf, String> {
     let dir = note.parent().ok_or("The note has no folder")?;
+    crate::drives::check(dir)?;
     let [w, h] = image.resolution();
     let rgba: Vec<u8> = image
         .pixels()
@@ -382,6 +383,8 @@ pub fn take_dropped(note: &Path, file: &Path) -> Result<PathBuf, String> {
         .extension()
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_else(|| "png".into());
+    crate::drives::check(dir)?;
+    crate::drives::check(file)?;
     let to = free_name(dir, &stem, &ext);
     std::fs::copy(file, &to).map_err(|e| format!("{}: {e}", file.display()))?;
     Ok(to.strip_prefix(dir).unwrap_or(&to).to_path_buf())

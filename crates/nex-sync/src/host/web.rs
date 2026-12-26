@@ -1,6 +1,8 @@
 //! Browser host: `fetch`, `crypto.getRandomValues`, `localStorage`.
 
-use super::{handle, parse_redirect, Command, Event, WEB_REDIRECT_URI};
+use super::{
+    handle, parse_redirect, Command, Event, KeyKeeper, KEY_NAME, NEWEST_NAME, WEB_REDIRECT_URI,
+};
 use crate::{Client, HttpRequest, HttpResponse, Platform, SyncEngine};
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -65,6 +67,18 @@ impl Platform for Web {
     fn now_ms(&self) -> u64 {
         js_sys::Date::now() as u64
     }
+
+    fn store_newest(&self, text: &str) {
+        Host::save(NEWEST_NAME, text);
+    }
+
+    fn load_newest(&self) -> Option<String> {
+        Host::load(NEWEST_NAME)
+    }
+
+    fn drop_newest(&self) {
+        Host::remove(NEWEST_NAME);
+    }
 }
 
 fn random_bytes(buf: &mut [u8]) {
@@ -78,8 +92,25 @@ fn storage() -> Option<web_sys::Storage> {
     web_sys::window()?.local_storage().ok()?
 }
 
+/// Where the application keeps the link and the key of the encryption, by
+/// the names of [`Host::load`]. The browser has no place of its own for
+/// secrets, and encrypts only asynchronously.
+#[derive(Clone, Copy)]
+pub struct Vault {
+    pub read: fn(&str) -> Option<String>,
+    pub write: fn(&str, &str),
+    pub delete: fn(&str),
+    /// Resolves once all that was written is stored.
+    pub stored: fn() -> js_sys::Promise,
+}
+
+/// The name of the link to the account.
+const LINK_NAME: &str = "sync";
+
 struct Shared {
+    vault: Vault,
     engine: RefCell<Option<SyncEngine>>,
+    keeper: RefCell<KeyKeeper>,
     inbox: RefCell<Vec<Command>>,
     outbox: RefCell<VecDeque<Event>>,
     running: Cell<bool>,
@@ -151,16 +182,20 @@ impl Host {
     /// `wake` is called when events are waiting. If the page was loaded by
     /// the redirect that ends an authorization, the link is completed and
     /// the code disappears from the address bar.
-    pub fn new(app_key: &str, wake: impl Fn() + 'static) -> Host {
-        Self::with_client(Client::dropbox(app_key), wake)
+    pub fn new(app_key: &str, vault: Vault, wake: impl Fn() + 'static) -> Host {
+        Self::with_client(Client::dropbox(app_key), vault, wake)
     }
 
     /// A host for any service; `wake` as in [`new`](Self::new).
-    pub fn with_client(client: Client, wake: impl Fn() + 'static) -> Host {
-        let engine = SyncEngine::with_client(client, Self::load("sync").as_deref());
+    pub fn with_client(client: Client, vault: Vault, wake: impl Fn() + 'static) -> Host {
+        let mut engine = SyncEngine::with_client(client, (vault.read)(LINK_NAME).as_deref());
+        let mut keeper = KeyKeeper::default();
+        keeper.start(&mut engine, (vault.read)(KEY_NAME));
         let host = Host {
             shared: Rc::new(Shared {
+                vault,
                 engine: RefCell::new(Some(engine)),
+                keeper: RefCell::new(keeper),
                 inbox: RefCell::new(Vec::new()),
                 outbox: RefCell::new(VecDeque::new()),
                 running: Cell::new(false),
@@ -210,10 +245,19 @@ impl Host {
                 let Some(mut engine) = shared.engine.borrow_mut().take() else {
                     break;
                 };
+                let mut keeper = shared.keeper.take();
+                keeper.before(&mut engine, &Web, || (shared.vault.read)(KEY_NAME));
                 let (events, state) = handle(&mut engine, &Web, batch).await;
+                if let Some(key) = keeper.after(&engine) {
+                    match key {
+                        Some(key) => (shared.vault.write)(KEY_NAME, &key),
+                        None => (shared.vault.delete)(KEY_NAME),
+                    }
+                }
+                shared.keeper.replace(keeper);
                 *shared.engine.borrow_mut() = Some(engine);
                 if let Some(state) = state {
-                    Host::save("sync", &state);
+                    (shared.vault.write)(LINK_NAME, &state);
                 }
                 shared.outbox.borrow_mut().extend(events);
                 (shared.wake)();
@@ -236,9 +280,18 @@ impl Host {
     }
 
     /// True: the page itself goes to the service and is loaded again when the
-    /// user comes back.
+    /// user comes back. It leaves once the begun link is stored, which the
+    /// next page needs.
     pub fn open_url(&self, url: &str) -> bool {
-        web_sys::window().is_some_and(|w| w.location().assign(url).is_ok())
+        let Some(window) = web_sys::window() else {
+            return false;
+        };
+        let (stored, url) = (self.shared.vault.stored, url.to_string());
+        spawn_local(async move {
+            let _ = JsFuture::from(stored()).await;
+            let _ = window.location().assign(&url);
+        });
+        true
     }
 
     pub fn new_id() -> String {
@@ -254,6 +307,12 @@ impl Host {
     pub fn save(name: &str, value: &str) {
         if let Some(storage) = storage() {
             let _ = storage.set_item(&format!("notepadex.{name}.v1"), value);
+        }
+    }
+
+    fn remove(name: &str) {
+        if let Some(storage) = storage() {
+            let _ = storage.remove_item(&format!("notepadex.{name}.v1"));
         }
     }
 }

@@ -37,7 +37,7 @@ fn places() -> Vec<(String, Start)> {
         } else if let Some(s) = w.strip_prefix("ssh=") {
             let server = Server::parse(s).unwrap();
             nex_core::container::allow_start(&server);
-            Box::new(move || Kernel::find(&server, "python", Some("python3"), None, wake()))
+            Box::new(move || Kernel::find(&server, "python", Some("python3"), None, None, wake()))
         } else if let Some(u) = w.strip_prefix("web=") {
             let specs = WebServer::parse(u).unwrap().kernels().unwrap();
             let spec = specs.into_iter().find(|k| k.name == "python3").unwrap();
@@ -454,6 +454,27 @@ fn memory_stays() {
     }
 }
 
+/// The limits of project `dir` on `server` in Restricted Mode, once the
+/// program for it is there. `None` when this build has none
+/// (`NOTEPADEX_FENCE`).
+fn limited(server: &Server, dir: &str) -> Option<nex_fence::Limits> {
+    use nex_core::there::{run, sh};
+    use nex_fence::there;
+    let said = run(server, &there::look()).unwrap();
+    let system = said.lines().find_map(|l| l.strip_prefix("NEX:system="))?;
+    let program = there::program(system).filter(|p| !p.is_empty())?;
+    let script = nex_core::ssh::login_shell(server, &sh(&there::install()));
+    nex_core::ssh::run_input(server, &script, Some(program)).unwrap();
+    Some(nex_fence::Limits {
+        projects: vec![dir.into()],
+        server: Some(there::OnServer {
+            must: true,
+            not_at_home: false,
+        }),
+        ..Default::default()
+    })
+}
+
 /// The project's virtual environment is what its files on a server run in,
 /// by any name and also without ipykernel.
 #[test]
@@ -469,17 +490,38 @@ fn a_servers_environment_is_used() {
         let make = format!("mkdir -p {sub} && python3 -m venv --without-pip {dir}/my-env");
         nex_core::ssh::run(&server, &make).unwrap();
         let at = std::path::Path::new(&sub);
-        let wake = Arc::new(|| {});
-        let mut d = Doc::new(Kernel::find(
-            &server,
-            "python",
-            Some("python3"),
-            Some(at),
-            wake,
-        ));
-        let (t, _) = d.run("import sys, os; sys.prefix, os.getcwd()");
-        assert_eq!(t, format!("('{dir}/my-env', '{sub}')"));
-        drop(d);
+        let mut all = vec![None];
+        all.extend(limited(&server, &dir).map(Some));
+        for limits in all {
+            let closed = limits.is_some();
+            let wake = Arc::new(|| {});
+            let mut d = Doc::new(Kernel::find(
+                &server,
+                "python",
+                Some("python3"),
+                Some(at),
+                limits.clone(),
+                wake,
+            ));
+            let (t, _) = d.run("import sys, os; sys.prefix, os.getcwd()");
+            assert_eq!(t, format!("('{dir}/my-env', '{sub}')"));
+            let look = "try: print(len(os.listdir(os.path.expanduser('~'))) > 0)\nexcept OSError as e: print('closed')";
+            let (t, _) = d.run(look);
+            assert_eq!(t.trim() == "closed", closed, "{t}");
+            drop(d);
+            // and so are those installed there
+            let specs = nex_kernel::remote::discover(&server, None, None).unwrap();
+            for spec in specs.iter().filter(|k| k.language == "python") {
+                let mut limits = limits.clone();
+                if let Some(l) = &mut limits {
+                    l.tools.extend(spec.tools());
+                }
+                let k = Kernel::start_within(spec, Some(at), limits, Arc::new(|| {}));
+                let mut d = Doc::new(k);
+                let (t, _) = d.run(&format!("import os\n{look}"));
+                assert_eq!(t.trim() == "closed", closed, "{}: {t}", spec.display_name);
+            }
+        }
         nex_core::ssh::run(&server, &format!("rm -r {dir}")).unwrap();
     }
 }

@@ -9,6 +9,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 struct Side {
+    /// Lets in everybody who wants to join.
+    open: bool,
     session: Session,
     doc: Option<(u32, Document)>,
     events: Vec<Event>,
@@ -24,6 +26,11 @@ impl Side {
                 self.doc = Some((id, doc));
             }
             self.events.push(e);
+        }
+        if self.open {
+            for (id, _) in self.session.knocks().to_vec() {
+                self.session.admit(id, true);
+            }
         }
         if let Some((id, doc)) = &mut self.doc {
             self.session.sync(*id, doc).unwrap();
@@ -52,6 +59,7 @@ fn host_at(relay: Option<Relay>, text: &str, can_edit: bool) -> Side {
         can_edit,
         internet: false,
         relay,
+        lifetime: Duration::from_secs(600),
     };
     let mut session = Session::host(&options, Arc::new(|| {})).unwrap();
     let doc = Document::from_bytes(text.as_bytes());
@@ -62,6 +70,7 @@ fn host_at(relay: Option<Relay>, text: &str, can_edit: bool) -> Side {
     };
     let id = session.share(info, &doc).unwrap();
     Side {
+        open: true,
         session,
         doc: Some((id, doc)),
         events: vec![],
@@ -79,6 +88,7 @@ fn invite(host: &Side) -> Invite {
 
 fn guest(invite: Invite, name: &str) -> Side {
     Side {
+        open: true,
         session: Session::join(invite, name, Arc::new(|| {})),
         doc: None,
         events: vec![],
@@ -453,6 +463,97 @@ fn viewers_save_nothing() {
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// Whether it is over for somebody, for a reason with these words.
+fn sent_away(s: &Side, why: &str) -> bool {
+    matches!(&s.session.state, State::Ended(w) if w.contains(why))
+}
+
+#[test]
+fn nobody_gets_in_unasked() {
+    let mut a = host("secret\n", true);
+    a.open = false;
+    let mut b = guest(invite(&a), "Bob");
+    until(&mut [&mut a, &mut b], "Ann is asked", |s| {
+        s[0].session.knocks().len() == 1 && s[1].session.is_waiting()
+    });
+    assert_eq!(a.session.knocks()[0].1, "Bob");
+    // what is written meanwhile does not reach Bob either
+    a.doc().type_text("more ");
+    for _ in 0..40 {
+        a.turn();
+        b.turn();
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(b.session.state, State::Connecting);
+    assert!(b.session.docs.is_empty() && b.session.people.is_empty());
+    assert!(a.session.people.is_empty());
+
+    a.session.admit(a.session.knocks()[0].0, false);
+    until(&mut [&mut a, &mut b], "Bob is declined", |s| {
+        sent_away(s[1], "did not let you in")
+    });
+    assert!(b.session.docs.is_empty());
+
+    // somebody who gives up is not asked for any more
+    let mut c = guest(invite(&a), "Cleo");
+    until(&mut [&mut a, &mut c], "Cleo waits", |s| {
+        s[0].session.knocks().len() == 1
+    });
+    c.session.leave();
+    until(&mut [&mut a], "Cleo gave up", |s| {
+        s[0].session.knocks().is_empty()
+    });
+
+    let mut d = guest(invite(&a), "Dan");
+    until(&mut [&mut a, &mut d], "Dan waits", |s| {
+        s[0].session.knocks().len() == 1
+    });
+    a.session.admit(a.session.knocks()[0].0, true);
+    until(&mut [&mut a, &mut d], "Dan is let in", |s| {
+        s[1].text() == "more secret\n" && s[0].session.people.len() == 1
+    });
+}
+
+#[test]
+fn invitations_expire() {
+    let options = Options {
+        name: "Ann".into(),
+        can_edit: true,
+        internet: false,
+        relay: None,
+        lifetime: Duration::from_millis(1500),
+    };
+    let mut a = host("one\n", true);
+    a.session = Session::host(&options, Arc::new(|| {})).unwrap();
+    a.doc = None;
+    let old = invite(&a);
+    let mut b = guest(old.clone(), "Bob");
+    until(&mut [&mut a, &mut b], "Bob joins", |s| {
+        s[1].session.state == State::Live
+    });
+    std::thread::sleep(Duration::from_millis(1600));
+    assert!(a.session.invitation_expired());
+    let mut c = guest(old.clone(), "Cleo");
+    until(&mut [&mut a, &mut b, &mut c], "Cleo is too late", |s| {
+        sent_away(s[2], "expired")
+    });
+    assert_eq!(b.session.state, State::Live, "who is here stays");
+
+    // the next one that is copied is a new one, and the old stays closed
+    a.session.extend_invitation();
+    let new = invite(&a);
+    assert!(new != old && !a.session.invitation_expired());
+    let mut d = guest(old, "Dan");
+    until(&mut [&mut a, &mut b, &mut d], "Dan has the old one", |s| {
+        sent_away(s[2], "no longer valid")
+    });
+    a.session.extend_invitation();
+    let mut e = guest(invite(&a), "Eve");
+    until(&mut [&mut a, &mut b, &mut e], "Eve joins", |s| {
+        s[2].session.state == State::Live
+    });
+}
+
 /// A NotepadEX from before folders could be shared gets nothing it does
 /// not know.
 #[test]
@@ -478,6 +579,11 @@ fn an_older_version_still_joins() {
         resume: None,
     }))
     .unwrap();
+    // let in like everybody else
+    until(&mut [&mut a], "the old one is let in", |s| {
+        s[0].session.knocks().is_empty()
+            && s[0].events.iter().any(|e| matches!(e, Event::Joined(_)))
+    });
     let mut next = || decode::<ToPeer>(&from.receive().unwrap()).unwrap();
     assert!(matches!(next(), ToPeer::Welcome { docs, .. } if docs == [1]));
     assert!(matches!(next(), ToPeer::Opened(d) if d.id == 1));
@@ -491,7 +597,11 @@ fn an_older_version_still_joins() {
         .collect();
     assert!(
         rest.iter()
-            .all(|m| matches!(m, ToPeer::Closed(_) | ToPeer::Ping)),
+            // (where the carets are in what it has may still be on the way)
+            .all(|m| matches!(
+                m,
+                ToPeer::Closed(_) | ToPeer::Ping | ToPeer::Cursor(_, Some(1), _)
+            )),
         "{rest:?}"
     );
     std::fs::remove_dir_all(dir).unwrap();

@@ -37,6 +37,12 @@ fn is_part(c: char) -> bool {
     matches!(c, ZWJ | VS16 | KEYCAP) || is_flag_letter(c) || is_tag(c) || is_emoji(c)
 }
 
+/// Does `c` never belong to the characters before it? A text can be read from
+/// it on without knowing them.
+pub fn starts_anew(c: char) -> bool {
+    c.is_ascii() || !is_part(c)
+}
+
 fn is_keycap_base(c: char) -> bool {
     matches!(c, '0'..='9' | '#' | '*')
 }

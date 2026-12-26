@@ -5,15 +5,23 @@
 //! | Windows installer | `.msi` | Windows Installer, which asks for permission |
 //! | Windows, portable | `.zip` | its files replace the ones in the folder |
 //! | macOS | `.zip` | the application is replaced |
+//! | Windows, by winget | none | `winget upgrade` ([`WINGET`]) |
 //! | Linux, `.deb` | `.deb` | `dpkg`, which asks for the password |
 //! | Linux, `.tar.gz` | `.tar.gz` | the program is replaced |
 //! | Linux, AppImage | `.AppImage` | the file is replaced and keeps its name |
 //!
 //! All of it happens after NotepadEX was quit. One that was started again
 //! at that moment is not disturbed: its file is renamed, not overwritten.
-//! The old files get the ending [`OLD`] and are deleted at the next start.
+//! The old files get the ending [`OLD`] and are deleted once the new version
+//! has started well. Until then [`put_back`] returns to them.
 
 use std::path::{Path, PathBuf};
+
+/// Why a copy that winget installed is not updated from here: winget knows
+/// which version it installed, and updates it.
+pub const WINGET: &str = "it was installed with winget";
+/// What updates it.
+pub const WINGET_COMMAND: &str = "winget upgrade iairu.notepadex";
 
 const OLD: &str = "nex-old";
 const NEW: &str = "nex-new";
@@ -44,6 +52,12 @@ impl Kind {
         }
     }
 
+    /// The files an update replaces are renamed. (Windows Installer and
+    /// `dpkg` delete them.)
+    pub fn keeps_old_files(self) -> bool {
+        !matches!(self, Kind::Msi | Kind::Deb)
+    }
+
     /// How the copy of NotepadEX at `exe` was installed, or why it cannot
     /// be updated from here.
     pub fn of(exe: &Path) -> Result<Kind, &'static str> {
@@ -65,6 +79,10 @@ impl Kind {
         }
         if cfg!(windows) {
             if dir.join("NotepadEX-ContextMenu.msix").is_file() {
+                #[cfg(windows)]
+                if super::installer::by_winget() {
+                    return Err(WINGET);
+                }
                 return Ok(Kind::Msi);
             }
             return writable(dir).then_some(Kind::WindowsZip).ok_or(FOLDER);
@@ -156,31 +174,100 @@ fn swap(files: &[PathBuf]) -> Result<(), String> {
     Err(e)
 }
 
-/// Deletes what an update left beside the program at `exe`.
-pub fn clean_up(exe: &Path) {
-    fn walk(dir: &Path, deep: bool) {
+/// The files with one of the `endings` that belong to the copy of NotepadEX at `exe`.
+fn leftovers(exe: &Path, endings: &[&str]) -> Vec<PathBuf> {
+    fn walk(dir: &Path, deep: bool, endings: &[&str], found: &mut Vec<PathBuf>) {
         for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
             let path = e.path();
-            if path.extension().is_some_and(|x| x == OLD || x == NEW) {
-                remove(&path);
+            if path
+                .extension()
+                .is_some_and(|x| endings.iter().any(|e| x == *e))
+            {
+                found.push(path);
             } else if deep && e.file_name() == "bin" && path.is_dir() {
-                walk(&path, false);
+                walk(&path, false, endings, found);
             }
         }
     }
-    let top = match bundle(exe) {
-        Some(app) => app.parent().map(Path::to_path_buf),
-        None => exe.parent().map(Path::to_path_buf),
+    let mut found = Vec::new();
+    if let Some(dir) = target(exe).parent() {
+        walk(dir, cfg!(windows), endings, &mut found);
+    }
+    found
+}
+
+/// What an update replaces: the program, or the application on macOS.
+fn target(exe: &Path) -> PathBuf {
+    bundle(exe).unwrap_or_else(|| exe.to_path_buf())
+}
+
+/// Whether the previous version is still here.
+pub fn has_old_files(exe: &Path) -> bool {
+    with(&target(exe), OLD).exists()
+}
+
+/// Puts the version that an update replaced back. The files of the newer one
+/// get the ending [`NEW`] and are deleted later: it may be running. When one
+/// cannot be put back, all of them are as they were.
+pub fn put_back(exe: &Path) -> Result<(), String> {
+    let target = target(exe);
+    // another program's leftovers in the same folder are not touched
+    let files: Vec<PathBuf> = if cfg!(windows) {
+        let old = leftovers(exe, &[OLD]);
+        old.iter().map(|f| f.with_extension("")).collect()
+    } else {
+        vec![target.clone()]
     };
-    if let Some(dir) = top {
-        walk(&dir, cfg!(windows));
+    if !has_old_files(exe) {
+        return Err("its files are gone".into());
+    }
+    let mut done: Vec<&PathBuf> = Vec::new();
+    for f in &files {
+        let (old, new) = (with(f, OLD), with(f, NEW));
+        remove(&new);
+        let had = f.symlink_metadata().is_ok();
+        let r = if had {
+            std::fs::rename(f, &new)
+        } else {
+            Ok(())
+        };
+        let r = r.and_then(|()| {
+            std::fs::rename(&old, f).inspect_err(|_| {
+                if had {
+                    let _ = std::fs::rename(&new, f);
+                }
+            })
+        });
+        if let Err(e) = r {
+            for d in done {
+                let _ = std::fs::rename(d, with(d, OLD));
+                let _ = std::fs::rename(with(d, NEW), d);
+            }
+            return Err(format!("{}: {e}", f.display()));
+        }
+        done.push(f);
+    }
+    Ok(())
+}
+
+/// Deletes what an update left beside the program at `exe`.
+pub fn clean_up(exe: &Path) {
+    for f in leftovers(exe, &[OLD, NEW]) {
+        remove(&f);
     }
 }
 
-/// Installs `package` over the program at `exe`, which does not run.
-pub fn install(kind: Kind, package: &Path, exe: &Path, log: &Path) -> Result<(), String> {
+/// Installs `package` over the program at `exe`, which does not run. `back`:
+/// it is an older version.
+pub fn install(
+    kind: Kind,
+    package: &Path,
+    exe: &Path,
+    log: &Path,
+    back: bool,
+) -> Result<(), String> {
     match kind {
-        Kind::Msi => msi(package, exe, log),
+        Kind::Msi => msi(package, exe, log, back),
         Kind::WindowsZip => windows_zip(package, exe),
         Kind::MacApp => mac_app(package, exe),
         Kind::LinuxTar => linux_tar(package, exe),
@@ -339,17 +426,28 @@ fn run(command: &mut std::process::Command) -> Result<(), String> {
 }
 
 #[cfg(windows)]
-fn msi(package: &Path, exe: &Path, log: &Path) -> Result<(), String> {
+fn msi(package: &Path, exe: &Path, log: &Path, back: bool) -> Result<(), String> {
     use std::os::windows::process::CommandExt as _;
     let root = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
     let folder = exe.parent().unwrap_or(exe).display().to_string();
     // msiexec reads its command line itself: a value is quoted, not the
     // whole argument. A folder's closing backslash would escape the quote.
-    // Without the Restart Manager it never closes a NotepadEX that was
-    // started in the meantime.
+    // MSIRMSHUTDOWN=2: it closes only programs that asked Windows to start
+    // them again, so never a NotepadEX that was started in the meantime. Not
+    // MSIRESTARTMANAGERCONTROL=Disable: without the Restart Manager, Windows
+    // Installer looks through every program that runs as soon as something
+    // has one of the files open, which can take minutes. The removal of
+    // the old version, an installation of its own, gets MSIRMSHUTDOWN too.
+    // The package refuses to replace a newer version unless it is told to.
+    // amus: older files replace newer ones.
+    let older = if back {
+        " NEX_GO_BACK=1 REINSTALLMODE=amus"
+    } else {
+        ""
+    };
     let status = std::process::Command::new(PathBuf::from(root).join(r"System32\msiexec.exe"))
         .raw_arg(format!(
-            "/i \"{}\" /passive /norestart /l*v \"{}\" INSTALLFOLDER=\"{}\" MSIRESTARTMANAGERCONTROL=Disable",
+            "/i \"{}\" /passive /norestart /l*v \"{}\" INSTALLFOLDER=\"{}\" MSIRMSHUTDOWN=2{older}",
             package.display(),
             log.display(),
             folder.trim_end_matches('\\'),
@@ -370,6 +468,6 @@ fn msi(package: &Path, exe: &Path, log: &Path) -> Result<(), String> {
 }
 
 #[cfg(not(windows))]
-fn msi(_: &Path, _: &Path, _: &Path) -> Result<(), String> {
+fn msi(_: &Path, _: &Path, _: &Path, _: bool) -> Result<(), String> {
     Err("Windows only".into())
 }

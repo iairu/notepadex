@@ -20,7 +20,9 @@ Open the Agent Panel's **⚙ Settings**, and under **Hosted models** paste a key
 | OpenAI | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) | `OPENAI_API_KEY` |
 | OpenRouter | [openrouter.ai/settings/keys](https://openrouter.ai/settings/keys) | `OPENROUTER_API_KEY` |
 
-Keys are kept in the system's credential store, never in the settings files: the Windows Credential Manager (as `NotepadEX/anthropic-api-key` and so on), the macOS Keychain, or the Secret Service on Linux (GNOME Keyring, KWallet, through `secret-tool`). On a Linux system without one they go to `apiKeys.json` in the settings folder, readable only by you. Without a saved key, the provider's environment variable is used. **Remove** deletes a saved key.
+Keys are kept in the system's credential store, never in the settings files: the Windows Credential Manager (as `NotepadEX/anthropic-api-key` and so on), the macOS Keychain, or the Secret Service on Linux (GNOME Keyring, KWallet, through `secret-tool`). On a Linux system without one they go to `apiKeys.json` in the settings folder, readable only by you. Without a saved key, the provider's environment variable is used. **Remove** deletes a saved key. Preferences > AI Agent > Unsafe Options can keep the keys as plain text in `apiKeys.json` instead, once its sentence is typed.
+
+The web app encrypts each key with AES-256-GCM before it goes into the browser's `localStorage`. The browser holds the encryption key in IndexedDB and never shows it, not even to the page. This hides your keys from anyone who copies the page's storage, but not from a script running in the page or from someone using your browser profile. So don't save a key on a shared computer. A browser that can't encrypt, for example on a page without `https`, keeps a key only until you close the page. Keys saved as plain text by an earlier version are encrypted at the next start.
 
 The model picker then lists the provider's models under its name, beside Ollama's. With a Claude key and no model chosen yet, the panel picks Claude Opus 5.5.
 
@@ -39,6 +41,19 @@ It has Zed's file tools: `read_file`, `write_file` (creates or overwrites a file
 When a folder of the project is indexed for **Search > Search by Meaning**, the agent also has `semantic_search`: it finds passages by what they say. The search runs with the embedding model chosen there; the passages found go to the model of the chat, as the files it reads do. The ☰ menu of that panel can take the tool away.
 
 A tool that changes something waits on a card that shows the change: the new file, or a diff. **Allow** runs it once. **Always Allow** runs that tool without asking from then on (Settings lists those tools and can take them back). **Deny** tells the model it was refused. Created and edited files open in tabs.
+
+What a tool reads goes to the model, so these wait for **Allow** too, in every profile and even for tools on the Always Allow list:
+
+- A file or folder outside the project that is not open in a tab. Links and `..` are followed first, and the card shows where the path really leads. A path on another computer (`\\server\share`) is not even looked at before you allow it.
+- A file that may hold passwords or keys, by its name: `.env` (not `.env.example`), `*.pem`, `*.key`, `id_rsa`, `credentials.json`, `secrets.yml`, `.npmrc`, `.git/config`, everything in `.ssh`, `.aws` and the like. The list is in `crates/notepadex/src/agent/reach.rs`. `grep` and `search` leave these files out and tell the model so.
+
+**Allow in This Thread** allows that file for the rest of the thread, until NotepadEX closes. A file the agent was allowed to open from elsewhere does not bring its folder into the project. Without a workspace, a file directly in the home folder or at the top of a drive does not make that whole folder the project. A rules file that is a link out of its project folder is not read.
+
+**Secrets inside ordinary files** are hidden. Passwords, tokens and private keys that NotepadEX finds in the text (by the form of well-known keys, by names such as `password` or `API_KEY`, and in addresses such as `postgres://user:password@host`) go to the model as a placeholder like `<HIDDEN_SECRET_1a2b3c4d>`. That covers what the tools read, your messages, the rules files, Inline Assist and the completions as you type, with local models too. When the agent edits the file, the placeholder becomes the secret again. It works only in the file the secret is in; anywhere else the change fails and nothing is written. A file with secrets in its name that you allowed is shown as it is.
+
+Not every secret can be recognised, and now and then something harmless is hidden. **Hide passwords and keys in the text that models get** in the panel's Settings turns it off (`hideSecrets` in `agent.json`). The rules are in `crates/nex-core/src/leaks.rs`.
+
+External agents and MCP servers are programs of their own and do not ask; [what they may open](#what-programs-may-open) is limited in another way. Nothing is hidden from external agents.
 
 The profile next to the model chooses the tools, as in Zed:
 
@@ -96,9 +111,92 @@ The panel shows the agent's answers, its thought process, its plan (with what is
 
 ## MCP servers
 
-**Settings > MCP servers** adds Model Context Protocol servers (Zed's context servers) by a name, a command line and, if needed, environment variables, for example `github` with `npx -y @modelcontextprotocol/server-github` and `GITHUB_PERSONAL_ACCESS_TOKEN=…`. Each server runs while it is checked; the list shows how many tools it offers (hover for their names), and **Restart** starts a failed one again.
+**Settings > MCP servers** adds Model Context Protocol servers (Zed's context servers) by a name, a command line and, if needed, environment variables, for example `github` with `npx -y @modelcontextprotocol/server-github` and `GITHUB_PERSONAL_ACCESS_TOKEN=…`. The variables, and arguments that look like a key (`--api-key …`, `TOKEN=…`), are [stored encrypted](SETTINGS.md#passwords-and-keys), not in `agent.json`. Each server runs while it is checked; the list shows how many tools it offers (hover for their names), and **Restart** starts a failed one again.
 
 Their tools join the built-in agent's own, named `mcp__server__tool`. A tool the server marks read-only runs at once; any other asks for **Allow** first, and the Ask profile leaves it out. The servers are also handed to external agents when their sessions start.
+
+## What programs may open
+
+External agents, MCP servers and [language servers](LANGUAGE_SERVERS.md) run in a fence that the operating system keeps, for them and for everything they start. On Linux and macOS it is on from the start. On Windows, press **Set Up** in File > Program Access first, which needs an administrator once. They open:
+
+- the project: its folders, the repository around them (read only, except `.git` for agents) and the agent's copies of it
+- their own files, such as `~/.claude` for Claude Code, and for other programs the folders named like them (`~/.goose`, `~/.config/goose`)
+- the system, and the tools and caches in the home folder (`~/.cargo/registry`, `~/.npm`, `~/.nvm` and so on; the list is in `crates/nex-fence/src/places.rs`)
+- files and folders named in the command line or the variables of an agent or MCP server you added, so `npx -y @modelcontextprotocol/server-filesystem ~/notes` still works with the full path
+- temporary files
+
+The rest of the home folder is closed: documents, other projects, `~/.ssh`, passwords of other tools, browsers. Other users' folders and other drives are closed too.
+
+**File > Program Access** changes this. It turns the fence off for a kind of program or for one program, and opens more folders to all of them, for reading or for changing too. A project that uses a library in a folder beside it needs that folder there. Programs start again when something changes. The choices are in `fence.json` in this computer's settings folder and are not synced.
+
+How the system keeps the fence:
+
+- **Linux:** Landlock, from Linux 5.13 on. Without it programs run as before, and the window says so.
+- **macOS:** a sandbox profile for `sandbox-exec`.
+- **Windows:** a Windows user that the programs run as, `NotepadEX-` and eight letters or digits. **Set Up** adds the user (hidden on the sign-in screen, with a random password that is kept encrypted for you) and 41 groups for the folders it may open, of which each program gets only its own (and one more, with a rule of the Windows Firewall, for [sites](#where-programs-may-connect)). **Remove** deletes them. Until then the programs open everything your account can, and the window says so. Each folder that is opened gets entries in its permissions. For a large folder that takes a while the first time, and Remove takes them out again. Differences to the other systems:
+  - Folders outside your user folder that every user of the computer may read, such as most on a second drive, can still be read. They cannot be changed.
+  - Programs from the Microsoft Store (Python, for one) cannot run as another user. Install them from their own website, or let the program that needs them out.
+  - Passwords in the Windows Credential Manager are yours alone, so a sign-in that is kept there does not work.
+  - A repository that an agent creates belongs to the other user, and git asks you to trust it (`safe.directory`).
+  - Files that you move into the project from elsewhere keep their old permissions. Copy them instead if a program cannot open them.
+
+What it does not do:
+
+- It is about files. The programs connect to any site unless you [limit them to some](#where-programs-may-connect).
+- What a program writes into the project can run later, outside the fence: a script, a git hook, a task.
+- An agent cannot use your SSH keys, so `git push` over SSH fails inside it. Push from NotepadEX or a terminal.
+- Codex has a sandbox of its own for the commands it runs, which may not start inside another one. If its commands fail, let Codex out in File > Program Access; its own sandbox then still applies.
+- An agent's sign-in in a terminal runs outside the fence. If another sign-in cannot open the browser, sign in with the agent's own command in a terminal.
+- Terminals, notebooks, tasks, tests, formatters and the debugger have a fence of their own, [Restricted Mode](TESTS.md#restricted-mode). It also holds on servers, in WSL and in dev containers, where language servers and agents are not fenced in.
+
+### Notepad++ plugins
+
+On Windows the fence also holds Notepad++ plugins that run in a process of their own. It is off for the plugins that were there when limits came, and for those first loaded before **Set Up** was pressed. A plugin that is new after that is limited, unless `NEEDS_MORE` in `crates/notepadex/src/npp/limit.rs` names it. The names of the plugins met so far are in `plugins/.notepadex-met` of this computer's settings folder. Tick or clear a plugin's box in File > Program Access and start NotepadEX again.
+
+A limited plugin opens:
+
+- the folders of the workspace, as they were when NotepadEX started (for changing too)
+- the `plugins` folder (read only) and its `Config` folder, which all plugins share
+- NotepadEX's program folder, the system, temporary files and the folders allowed in Program Access
+
+It gets no keys or passwords from the environment. NotepadEX opens and saves files for plugins (`NPPM_DOOPEN`, `NPPM_LOADSESSION`, `NPPM_SAVECURRENTFILEAS` and the session messages), so for a limited one it asks you first when the file is outside of these folders and not open already.
+
+With **Only these sites**, the proxy described below is also given to WinINet, through a small proxy in the plugin's process that adds the password. Plugins with libcurl use the variables. Others, WinHTTP among them, cannot connect.
+
+What it does not do: a plugin runs on your desktop, has the text of every open document, and can send keys and menu commands to NotepadEX. So the fence is no wall for one that is made to do harm. While NotepadEX runs as administrator a limited plugin does not start, because Windows keeps windows of programs with fewer rights apart. Other plugins run as before.
+
+## Where programs may connect
+
+In File > Program Access, each program has a list beside it: **Any site**, or **Only these sites** with one site on each line:
+
+| Written | Allows |
+|---|---|
+| `api.example.com` | this name |
+| `*.example.com` | `example.com` and every name that ends in `.example.com` |
+| `example.com:8080` | this port only |
+| `localhost:3000` | what listens on this port of your computer |
+
+When you choose **Only these sites**, the list starts with the sites the program has connected to so far. An empty list allows none. The program starts again when you turn the limit on or off; a change to the list counts for its next connection, and one that is open already stays open.
+
+When a limited program asks for another site, it is blocked and NotepadEX offers to allow that site.
+
+**File > Program Connections** is the log: which program, or code of a project in Restricted Mode, connected to which site, how often, when, how much it sent and received, and what was blocked. It has the names of sites and their ports, not the addresses of pages and not what was sent. It is `connections.jsonl` in this computer's settings folder (about 2 MB at most, then the oldest go) and is not synced. **Clear Log** deletes it, and "Keep a log of connections" in Program Access turns it off for programs that may connect to any site.
+
+How it works: NotepadEX is a proxy for these programs, on this computer only, with a password for each of them. They learn of it from the usual variables (`HTTPS_PROXY`, `HTTP_PROXY`, `NODE_USE_ENV_PROXY`). Encrypted connections stay encrypted; NotepadEX sees the name of the site. When NotepadEX itself was started with `HTTPS_PROXY` or `HTTP_PROXY`, it connects through that proxy. (A SOCKS proxy is left to the programs. They cannot be limited then.) For a limited program the system closes every other way:
+
+- **Linux:** a network of its own, in which only the proxy is. Where programs may not have one, as on Ubuntu since 23.10, Landlock (from Linux 6.7 on) and a filter for system calls. Landlock knows ports, not addresses: a program made to get around it could still reach a server elsewhere that listens on the port the proxy happens to have.
+- **macOS:** the sandbox profile.
+- **Windows:** a rule of the Windows Firewall, which has to be turned on. If you set up Program Access with an earlier version, press **Set Up Sites** there once. A limited program can still connect to other programs on this computer, and Windows still looks up names for it.
+
+If the system cannot do this, a limited program does not start.
+
+What to know:
+
+- A program that may connect to any site does not have to use the proxy, so the log may miss some of its connections. For a limited one it is complete, apart from the gaps named above.
+- A limited program that does not know proxies cannot connect at all. Java programs are among them.
+- A program that is let out of the fence may connect to any site, whatever its list says.
+- An allowed site can pass on what it gets. Allow a site such as `github.com` only if you would let the program publish there.
+- The limit is for connections a program makes, not for those it accepts, and not for what other programs do for it, such as Docker.
 
 ## Rules
 
@@ -119,7 +217,7 @@ For external agents, the files of edit, delete and move tool calls are kept befo
 
 Select text, or put the caret where new text should go, then press **Ctrl+Shift+I** (or **Edit > Inline Assist...**). Type what you want and press Enter. The model gets the document around the selection with Zed's prompt, and its rewrite shows as a diff. **Accept** (Ctrl+Enter) replaces the selection as one undo step, **Reject** (Esc) leaves it, and **Regenerate** asks again. The Shortcut Mapper can give Inline Assist another key; Zed's Ctrl+Enter is Notepad++'s word completion.
 
-The settings are kept in `agent.json` in the NotepadEX settings folder (`externalAgents`, `contextServers`, `useRules`, `maxToolRounds`, `keepThreads` and `ownCopy` among them).
+The settings are kept in `agent.json` in the NotepadEX settings folder (`externalAgents`, `contextServers`, `useRules`, `maxToolRounds`, `keepThreads`, `ownCopy` and `hideSecrets` among them).
 
 ## Completions as you type
 
@@ -140,7 +238,7 @@ Edit > AI Completion > Predict the Next Edit (on with the completions as you typ
 - **Tab** goes to the edit, and on its line makes it as one undo step and offers the next one. **Esc** drops it.
 - **Alt+F9** (Suggest Next Edit) asks at once. The completions as you type have to be on, since they keep the recent edits.
 - The model gets the recent edits as diffs and writes a short excerpt of the file again with the change finished; what differs is offered. This needs a model that follows instructions: qwen2.5-coder:3b works well, base models that only fill in the middle do not. The settings can name another model for edits than for completions.
-- Completions and edits also get related parts of the other open documents and of files in the same folder that the text names. Files that hold secrets by their name (`.env`, keys) and encrypted documents are left out, and hosted models get none of it unless the settings allow it.
+- Completions and edits also get related parts of the other open documents and of files in the same folder that the text names. Files that hold secrets by their name (`.env`, keys) and encrypted documents are left out, [secrets in other files](#agent-panel) are hidden, and hosted models get none of it unless the settings allow it.
 
 Edit > AI Completion > AI Completion Settings chooses the server, the model
 (empty: the Agent Panel's), the pause before asking and the most lines one
@@ -161,6 +259,24 @@ ollama pull qwen2.5-coder:1.5b
 Other models get the document with the caret marked and are asked for the
 missing text alone; they are slower.
 
+### Built in, without Ollama
+
+On the desktop, AI Completion Settings > **Built in, offline** completes with a model that runs inside NotepadEX. No model comes with the program and none is downloaded by itself: press **Download** beside one. After that it needs no internet, and the text stays on this computer.
+
+| Model | Download | Memory | |
+| --- | --- | --- | --- |
+| Qwen2.5-Coder 0.5B | 874 MB | about 1 GB | quick, good for finishing a line |
+| Qwen2.5-Coder 1.5B | 1.9 GB | about 2.2 GB | better code, two to three times slower |
+
+- The models are Alibaba Cloud's, under the Apache 2.0 license, and come from huggingface.co in fixed versions. Each file is checked against its SHA-256 before it is used. A download that was stopped goes on where it was; **Delete** removes a model.
+- They are in `ai-models` in the settings folder of this computer and are not synced. When the synced settings choose a model that another computer does not have, NotepadEX says so there and downloads nothing.
+- The model runs on the processor alone. It gets the 1,000 to 2,000 characters before the caret and 400 after it, and nothing of other files. In the middle of the text it finishes the line; at the end of a block it writes up to the most lines you set. The first completion takes longer, since the model is loaded. After ten minutes without use its memory is given back.
+- These models are too small to predict the next edit, and the Agent Panel and Inline Assist do not use them.
+
+Search by Meaning has a built-in model too: IBM's Granite Embedding 97M (123 MB, many languages), which its panel offers to download.
+
+The engine is `crates/nex-offline`.
+
 **GitHub Copilot.** On the desktop, AI Completion Settings can take the
 completions from GitHub Copilot instead of a model. **Install and Sign In**
 downloads GitHub's own language server for editors
@@ -171,7 +287,8 @@ a free one. The keys, the pause and the most lines are the same. The
 documents you complete in are sent to GitHub, which also hears which
 completions were shown and taken; the server's telemetry setting is off.
 Files that hold secrets by their name (`.env`, keys, passwords) and encrypted
-documents are never sent. Copilot learns of your other open files and the
+documents are never sent, nor are documents in which NotepadEX finds a password
+or key: Copilot needs the whole text, so nothing can be hidden in it. Copilot learns of your other open files and the
 project's folders only when you tick **Let Copilot use other open files and
 the project's folders**. For
 Copilot on a GitHub Enterprise server, enter its address in the settings

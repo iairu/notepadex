@@ -17,6 +17,10 @@ use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
+
+/// `"rest_after"` when `lsp.json` does not say.
+const REST_MINUTES: f64 = 30.0;
 
 /// How a server provided by a zedex extension's Wasm code starts: the
 /// extension is asked for its command line, initialization options and
@@ -43,6 +47,17 @@ pub struct Launcher(pub Arc<dyn ExtensionLauncher>);
 impl std::fmt::Debug for Launcher {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("Launcher")
+    }
+}
+
+/// Whether what is in a folder may start programs. Asked on the manager's
+/// thread.
+#[derive(Clone)]
+pub struct Trust(pub Arc<dyn Fn(&Path) -> bool + Send + Sync>);
+
+impl std::fmt::Debug for Trust {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Trust")
     }
 }
 
@@ -87,11 +102,18 @@ pub struct Config {
     pub install_dir: Option<PathBuf>,
     /// Off switch for the whole feature.
     pub disabled: bool,
+    /// `"rest_after"`: minutes without use after which a server is stopped
+    /// until one of its files is looked at again; 0: never. See
+    /// [`Config::rest_after`].
+    pub rest_minutes: Option<f64>,
     /// Other top-level switches the editor reads (`format_on_save`,
     /// `inlay_hints`, `semantic_tokens`, `code_lens`...).
     pub options: HashMap<String, bool>,
     /// Starts the servers of zedex extensions.
     pub launcher: Option<Launcher>,
+    /// The folders whose projects get language servers; all without it.
+    /// NotepadEX's own engine starts no program and serves the others too.
+    pub trust: Option<Trust>,
     /// Notepad++'s keywords, for the built-in engine.
     pub keywords: Option<KeywordSource>,
     /// The Python environment chosen for each project folder: Python
@@ -153,6 +175,10 @@ impl Config {
         let v: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
         let mut c = Config {
             disabled: v.get("enabled").and_then(Value::as_bool) == Some(false),
+            rest_minutes: match v.get("rest_after") {
+                Some(Value::Bool(false)) => Some(0.0),
+                m => m.and_then(Value::as_f64),
+            },
             ..Default::default()
         };
         if let Some(map) = v.as_object() {
@@ -206,6 +232,13 @@ impl Config {
         Ok(c)
     }
 
+    /// How long a server runs that nobody uses; `None`: for ever.
+    pub fn rest_after(&self) -> Option<Duration> {
+        let minutes = self.rest_minutes.unwrap_or(REST_MINUTES);
+        // (a year is as good as any longer time)
+        (minutes > 0.0).then(|| Duration::from_secs_f64(minutes.min(525_600.0) * 60.0))
+    }
+
     /// Reads `path`; a missing file is the default configuration.
     pub fn load(path: &Path) -> Result<Config, String> {
         match std::fs::read_to_string(path) {
@@ -253,6 +286,20 @@ impl Config {
             .iter()
             .filter(|id| !self.is_addon(id))
             .find_map(|id| self.resolve_server(id))
+    }
+
+    /// Whether the project in `folder` may have language servers.
+    pub fn trusts(&self, folder: &Path) -> bool {
+        self.trust.as_ref().is_none_or(|t| (t.0)(folder))
+    }
+
+    /// NotepadEX's own engine, when it serves `language`.
+    pub fn resolve_built_in(&self, language: &str) -> Option<Resolved> {
+        self.candidates(language)
+            .iter()
+            .filter(|id| !self.is_addon(id))
+            .filter_map(|id| self.resolve_server_with(id, &|_| None, false))
+            .find(|r| r.launch == Launch::BuiltIn)
     }
 
     /// Whether server `id` runs beside the main one rather than instead.
@@ -451,7 +498,7 @@ impl Config {
                 .or_else(|| spec.and_then(|s| parse_static(s.initialization_options))),
             settings: user
                 .and_then(|u| u.settings.clone())
-                .or_else(|| spec.and_then(|s| parse_static(s.settings))),
+                .or_else(|| spec.and_then(|s| parse_static(servers::settings(s)))),
             addon: self.is_addon(id),
             requires_marker: spec.is_some_and(|s| s.requires_marker)
                 && user.and_then(|u| u.root_markers.as_ref()).is_none(),
@@ -486,11 +533,43 @@ impl Config {
         Some(self.install_dir.as_ref()?.join(id))
     }
 
-    /// Whether missing servers are installed without asking
-    /// (`"auto_install"` in lsp.json).
-    pub fn auto_install(&self) -> bool {
-        self.install_dir.is_some() && self.options.get("auto_install") != Some(&false)
+    /// Whether a missing `tool` may be installed when a file needs it
+    /// (`"auto_install"` in lsp.json, and what the user said before).
+    pub fn may_install(&self, tool: &str) -> MayInstall {
+        let Some(dir) = &self.install_dir else {
+            return MayInstall::No;
+        };
+        match self.options.get("auto_install") {
+            Some(true) => MayInstall::Yes,
+            None if !declined(dir, tool).exists() => MayInstall::Ask,
+            _ => MayInstall::No,
+        }
     }
+
+    /// Remembers whether the user wants to be asked about `tool` again.
+    pub fn set_declined(&self, tool: &str, never: bool) {
+        let Some(file) = self.install_dir.as_ref().map(|d| declined(d, tool)) else {
+            return;
+        };
+        if never {
+            let _ = std::fs::create_dir_all(file.parent().expect("a folder"));
+            let _ = std::fs::write(file, "");
+        } else {
+            let _ = std::fs::remove_file(file);
+        }
+    }
+}
+
+/// The file that is there when the user said Don't Ask Again about `tool`.
+fn declined(install_dir: &Path, tool: &str) -> PathBuf {
+    install_dir.join("declined").join(tool)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MayInstall {
+    Yes,
+    Ask,
+    No,
 }
 
 /// The command line of Eclipse JDT LS as its own `jdtls` script builds it

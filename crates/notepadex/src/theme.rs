@@ -473,7 +473,7 @@ fn contrast(a: Color32, b: Color32) -> f32 {
 
 /// `color`, moved towards `text` as far as it takes to read it on `bg`:
 /// the links of some light themes are sky blue, for their editor only.
-fn legible(color: Color32, bg: Color32, text: Color32) -> Color32 {
+pub fn legible(color: Color32, bg: Color32, text: Color32) -> Color32 {
     (0..=10)
         .map(|step| color.lerp_to_gamma(text, step as f32 / 10.0))
         .find(|c| contrast(*c, bg) >= 3.0)

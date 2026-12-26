@@ -25,8 +25,7 @@ const MAX_READ: u64 = 4 * 1024 * 1024;
 pub struct FolderSync {
     /// The synced folders of this device.
     list: Vec<LocalFolder>,
-    /// Their roots as the paths of tabs are written: without links and, on
-    /// Windows, as `\\?\C:\...`.
+    /// Their roots as the paths of tabs are written: without links.
     roots: Vec<PathBuf>,
     /// The engine was told about `list`.
     sent: bool,
@@ -77,7 +76,7 @@ fn save(list: &[LocalFolder]) {
 
 /// The path with links followed, to compare it with others.
 fn real(path: &Path) -> PathBuf {
-    std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+    nex_core::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
 }
 
 fn overlap(a: &Path, b: &Path) -> bool {
@@ -581,11 +580,15 @@ pub(super) fn show_versions(app: &mut App, ctx: &egui::Context) {
                      was synced, replaced or deleted.";
         icons::line(ui, Icon::History, ui.visuals().weak_text_color(), about);
         ui.add_space(6.0);
-        let height = 320.0;
-        ui.horizontal_top(|ui| {
-            ui.allocate_ui(egui::vec2(230.0, height), |ui| {
+        let (side, height) = if crate::narrow::phone(ui.ctx()) {
+            (ui.available_width(), 200.0)
+        } else {
+            (230.0, 320.0)
+        };
+        crate::narrow::beside(ui, |ui| {
+            ui.allocate_ui(egui::vec2(side, height), |ui| {
                 ui.vertical(|ui| {
-                    ui.set_min_size(egui::vec2(230.0, height));
+                    ui.set_min_size(egui::vec2(side, height));
                     files_ui(ui, &mut window);
                 });
             });

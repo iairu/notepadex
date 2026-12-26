@@ -105,6 +105,46 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_INTEG_DROPBOX_STATUS 27220\n",
     "#define IDC_INTEG_DROPBOX_BUTTON 27221\n",
     "#define IDC_INTEG_STATUS 27222\n",
+    // Preferences > AI Agent (see agent/prefs_page.rs)
+    "#define IDD_PREFERENCE_SUB_AGENT 27400\n",
+    "#define IDC_AGENT_PROVIDER_GB_STATIC 27401\n",
+    "#define IDC_AGENT_PROVIDER_STATIC 27402\n",
+    "#define IDC_AGENT_PROVIDER_COMBO 27403\n",
+    "#define IDC_AGENT_OPEN_BUTTON 27404\n",
+    "#define IDC_AGENT_PROFILE_STATIC 27405\n",
+    "#define IDC_AGENT_PROFILE_COMBO 27406\n",
+    "#define IDC_CHECK_AGENT_THINKING 27407\n",
+    "#define IDC_AGENT_CONN_GB_STATIC 27408\n",
+    "#define IDC_AGENT_URL_STATIC 27409\n",
+    "#define IDC_AGENT_URL_EDIT 27410\n",
+    "#define IDC_AGENT_KEY_STATIC 27411\n",
+    "#define IDC_AGENT_KEY_EDIT 27412\n",
+    "#define IDC_AGENT_KEY_SAVE_BUTTON 27413\n",
+    "#define IDC_AGENT_MODEL_STATIC 27414\n",
+    "#define IDC_AGENT_MODEL_COMBO 27415\n",
+    "#define IDC_AGENT_REFRESH_BUTTON 27416\n",
+    "#define IDC_AGENT_CTX_STATIC 27417\n",
+    "#define IDC_AGENT_CTX_EDIT 27418\n",
+    "#define IDC_AGENT_CTX_UNIT_STATIC 27419\n",
+    "#define IDC_AGENT_STATUS_STATIC 27420\n",
+    "#define IDC_AGENT_CLI_GB_STATIC 27421\n",
+    "#define IDC_AGENT_CLI_CMD_STATIC 27422\n",
+    "#define IDC_AGENT_CLI_CMD_EDIT 27423\n",
+    "#define IDC_AGENT_CLI_BROWSE_BUTTON 27424\n",
+    "#define IDC_AGENT_CLI_NAME_STATIC 27425\n",
+    "#define IDC_AGENT_CLI_NAME_EDIT 27426\n",
+    "#define IDC_AGENT_CLI_ADD_BUTTON 27427\n",
+    "#define IDC_AGENT_BEHAVIOR_GB_STATIC 27428\n",
+    "#define IDC_AGENT_DOCK_GROUPED_CHECK 27429\n",
+    "#define IDC_AGENT_NOTIFY_CHECK 27430\n",
+    "#define IDC_AGENT_FONT_STATIC 27431\n",
+    "#define IDC_AGENT_FONT_EDIT 27432\n",
+    "#define IDC_AGENT_COMPACT_CHECK 27433\n",
+    "#define IDC_AGENT_COMPACT_PCT_EDIT 27434\n",
+    "#define IDC_AGENT_COMPACT_UNIT_STATIC 27435\n",
+    "#define IDC_AGENT_RULES_CHECK 27436\n",
+    "#define IDC_AGENT_EDIT_RULES_BUTTON 27437\n",
+    "#define IDC_AGENT_UNSAFE_BUTTON 27438\n",
     // Preferences > Keymap (see keymap.rs and vim.rs)
     "#define IDD_PREFERENCE_SUB_KEYMAP 27900\n",
     "#define IDC_VIM_GB_STATIC 27901\n",
@@ -141,6 +181,40 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_CHECK_FONTS_SHARP 28515\n",
     "#define IDC_FONTS_SHARP_NOTE 28516\n",
     "#define IDC_FONTS_STATUS_STATIC 28517\n",
+    "#define IDC_FONTS_EDITOR_GB_STATIC 28518\n",
+    "#define IDC_CHECK_FONTS_OWN 28519\n",
+    "#define IDC_FONTS_EDITOR_STATIC 28520\n",
+    "#define IDC_FONTS_EDITOR_COMBO 28521\n",
+    "#define IDC_FONTS_SIZE_STATIC 28522\n",
+    "#define IDC_FONTS_SIZE_COMBO 28523\n",
+    "#define IDC_FONTS_WEIGHT_STATIC 28524\n",
+    "#define IDC_FONTS_WEIGHT_COMBO 28525\n",
+    "#define IDC_FONTS_LINE_STATIC 28526\n",
+    "#define IDC_FONTS_LINE_COMBO 28527\n",
+    "#define IDC_FONTS_SPACING_STATIC 28528\n",
+    "#define IDC_FONTS_SPACING_COMBO 28529\n",
+    "#define IDC_CHECK_FONTS_BOLD 28530\n",
+    "#define IDC_CHECK_FONTS_ITALIC 28531\n",
+    "#define IDC_CHECK_FONTS_UNDERLINE 28532\n",
+    "#define IDC_FONTS_PREVIEW_LIGHT 28533\n",
+    "#define IDC_FONTS_PREVIEW_DARK 28534\n",
+    // Preferences > Background Image (see backdrop.rs)
+    "#define IDD_PREFERENCE_SUB_BACKDROP 28600\n",
+    "#define IDC_BACKDROP_GB_STATIC 28601\n",
+    "#define IDC_BACKDROP_PATH_STATIC 28602\n",
+    "#define IDC_BACKDROP_PATH_EDIT 28603\n",
+    "#define IDC_BACKDROP_BROWSE_BUTTON 28604\n",
+    "#define IDC_BACKDROP_CLEAR_BUTTON 28605\n",
+    "#define IDC_BACKDROP_NOTE 28606\n",
+    "#define IDC_BACKDROP_OPACITY_STATIC 28607\n",
+    "#define IDC_BACKDROP_OPACITY_SLIDER 28608\n",
+    "#define IDC_BACKDROP_PERCENT_STATIC 28609\n",
+    "#define IDC_BACKDROP_CORNER_STATIC 28610\n",
+    "#define IDC_BACKDROP_CORNER_COMBO 28611\n",
+    "#define IDC_BACKDROP_SIZE_STATIC 28612\n",
+    "#define IDC_BACKDROP_SIZE_COMBO 28613\n",
+    "#define IDC_BACKDROP_SIZE_NOTE 28614\n",
+    "#define IDC_BACKDROP_STATUS_STATIC 28615\n",
     // Preferences > MCP Server (see mcp/mod.rs)
     "#define IDD_PREFERENCE_SUB_MCP 27000\n",
     "#define IDC_MCP_GB_STATIC 27001\n",
@@ -155,6 +229,7 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_MCP_CLAUDEDESKTOP_STATIC 27010\n",
     "#define IDC_MCP_COPY_CODE_BUTTON 27011\n",
     "#define IDC_MCP_COPY_DESKTOP_BUTTON 27012\n",
+    "#define IDC_MCP_NEW_KEY_BUTTON 27013\n",
     // Preferences > Title Bar (see window_prefs.rs)
     "#define IDD_PREFERENCE_SUB_TITLEBAR 27100\n",
     "#define IDC_TITLEBAR_GB_STATIC 27101\n",
@@ -179,6 +254,20 @@ const NOTEPADEX_IDS: &str = concat!(
     // MISC. > Command Line (see command_line_tools.rs)
     "#define IDC_CHECK_COMMANDLINETOOLS 27311\n",
     "#define IDC_COMMANDLINETOOLS_STATIC 27312\n",
+    // Cloud & Link > Pictures in Documents (see doc_sources.rs)
+    "#define IDC_WEBPICTURES_GB_STATIC 27313\n",
+    "#define IDC_CHECK_WEBPICTURES 27314\n",
+    // MISC. > Block code of other programs (see foreign.rs)
+    "#define IDC_CHECK_BLOCKFOREIGN 27319\n",
+    // Backup > Keep documents closed without saving (see closed_unsaved.rs)
+    "#define IDC_CHECK_KEEPCLOSED 27315\n",
+    // Backup > Keep the undo history (see undo_history.rs)
+    "#define IDC_CHECK_KEEPUNDO 27916\n",
+    // Backup > Master Password... (see master_password.rs)
+    "#define IDC_MASTERPASSWORD_BUTTON 27316\n",
+    "#define IDC_MASTERPASSWORD_STATIC 27317\n",
+    // Editing 1 > Enable sticky scroll by default (see sticky.rs)
+    "#define IDC_CHECK_STICKYSCROLLBYDEFAULT 27318\n",
     // Highlighting > Incorrect Syntax (see syntax_errors.rs)
     "#define IDC_SYNTAXERRORS_GB_STATIC 27304\n",
     "#define IDC_CHECK_SYNTAXERRORS 27305\n",
@@ -208,8 +297,56 @@ BEGIN
     LTEXT           "Claude Code: run this command in a terminal",IDC_MCP_CLAUDECODE_STATIC,90,112,270,8
     EDITTEXT        IDC_MCP_CLAUDECODE_EDIT,90,123,270,12,ES_AUTOHSCROLL | ES_READONLY
     LTEXT           "Claude Desktop: Settings > Developer > Edit Config, then add the copied server to ""mcpServers"" in claude_desktop_config.json and restart Claude.",IDC_MCP_CLAUDEDESKTOP_STATIC,90,142,270,26
-    PUSHBUTTON      "Copy Claude Code Command",IDC_MCP_COPY_CODE_BUTTON,90,175,130,14
-    PUSHBUTTON      "Copy Claude Desktop Config",IDC_MCP_COPY_DESKTOP_BUTTON,230,175,130,14
+    PUSHBUTTON      "Copy Claude Code Command",IDC_MCP_COPY_CODE_BUTTON,90,175,105,14
+    PUSHBUTTON      "Copy Claude Desktop Config",IDC_MCP_COPY_DESKTOP_BUTTON,200,175,105,14
+    PUSHBUTTON      "New Key",IDC_MCP_NEW_KEY_BUTTON,310,175,50,14
+END
+
+IDD_PREFERENCE_SUB_AGENT DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "Model",IDC_AGENT_PROVIDER_GB_STATIC,74,2,297,94,BS_CENTER
+    LTEXT           "Provider:",IDC_AGENT_PROVIDER_STATIC,90,14,45,8
+    COMBOBOX        IDC_AGENT_PROVIDER_COMBO,140,12,140,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "Open Panel",IDC_AGENT_OPEN_BUTTON,285,11,75,14
+    LTEXT           "Address:",IDC_AGENT_URL_STATIC,90,30,45,8
+    EDITTEXT        IDC_AGENT_URL_EDIT,140,28,220,12,ES_AUTOHSCROLL
+    LTEXT           "API key:",IDC_AGENT_KEY_STATIC,90,46,45,8
+    EDITTEXT        IDC_AGENT_KEY_EDIT,140,44,140,12,ES_AUTOHSCROLL | ES_PASSWORD
+    PUSHBUTTON      "Save Key",IDC_AGENT_KEY_SAVE_BUTTON,285,43,75,14
+    LTEXT           "Model:",IDC_AGENT_MODEL_STATIC,90,62,45,8
+    COMBOBOX        IDC_AGENT_MODEL_COMBO,140,60,140,120,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "Refresh",IDC_AGENT_REFRESH_BUTTON,285,59,75,14
+    LTEXT           "",IDC_AGENT_STATUS_STATIC,90,77,270,17
+
+    GROUPBOX        "Agent",IDC_AGENT_CONN_GB_STATIC,74,100,297,54,BS_CENTER
+    LTEXT           "Profile:",IDC_AGENT_PROFILE_STATIC,90,111,45,8
+    COMBOBOX        IDC_AGENT_PROFILE_COMBO,140,109,60,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Context:",IDC_AGENT_CTX_STATIC,215,111,38,8
+    EDITTEXT        IDC_AGENT_CTX_EDIT,255,109,40,12,ES_NUMBER
+    LTEXT           "tokens",IDC_AGENT_CTX_UNIT_STATIC,300,111,60,8
+    CONTROL         "Let models think",IDC_CHECK_AGENT_THINKING,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,125,120,10
+    CONTROL         "Condense at",IDC_AGENT_COMPACT_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,215,125,70,10
+    EDITTEXT        IDC_AGENT_COMPACT_PCT_EDIT,287,124,22,12,ES_NUMBER
+    LTEXT           "% of the context",IDC_AGENT_COMPACT_UNIT_STATIC,312,126,56,8
+    CONTROL         "Follow the rules files",IDC_AGENT_RULES_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,90,139,120,10
+    PUSHBUTTON      "Edit My Rules",IDC_AGENT_EDIT_RULES_BUTTON,215,137,72,14
+    PUSHBUTTON      "Unsafe Options...",IDC_AGENT_UNSAFE_BUTTON,291,137,76,14
+
+    GROUPBOX        "Panel",IDC_AGENT_BEHAVIOR_GB_STATIC,74,157,145,48,BS_CENTER
+    CONTROL         "Group with panels (tabs)",IDC_AGENT_DOCK_GROUPED_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,82,168,130,9
+    CONTROL         "Say when it is done",IDC_AGENT_NOTIFY_CHECK,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,82,180,130,9
+    LTEXT           "Text size:",IDC_AGENT_FONT_STATIC,82,193,45,8
+    EDITTEXT        IDC_AGENT_FONT_EDIT,130,191,24,11,ES_NUMBER
+
+    GROUPBOX        "Add an External Agent (ACP)",IDC_AGENT_CLI_GB_STATIC,224,157,147,48,BS_CENTER
+    LTEXT           "Command:",IDC_AGENT_CLI_CMD_STATIC,230,171,38,8
+    EDITTEXT        IDC_AGENT_CLI_CMD_EDIT,270,169,54,12,ES_AUTOHSCROLL
+    PUSHBUTTON      "Browse...",IDC_AGENT_CLI_BROWSE_BUTTON,327,168,40,14
+    LTEXT           "Name:",IDC_AGENT_CLI_NAME_STATIC,230,189,38,8
+    EDITTEXT        IDC_AGENT_CLI_NAME_EDIT,270,187,54,12,ES_AUTOHSCROLL
+    PUSHBUTTON      "Add",IDC_AGENT_CLI_ADD_BUTTON,327,186,40,14
 END
 
 IDD_PREFERENCE_SUB_INTEGRATIONS DIALOGEX 115, 10, 460, 205
@@ -266,30 +403,70 @@ BEGIN
     LTEXT           "",IDC_KEYMAP_STATUS_STATIC,185,181,175,18
 END
 
-IDD_PREFERENCE_SUB_FONTS DIALOGEX 115, 10, 400, 214
+IDD_PREFERENCE_SUB_FONTS DIALOGEX 115, 10, 400, 348
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
-    GROUPBOX        "Ligatures and OpenType Features",IDC_FONTS_LIGATURES_GB_STATIC,0,0,400,72,BS_CENTER
-    CONTROL         "Draw &ligatures (=> != >=) when the editor's font has them",IDC_CHECK_FONTS_LIGATURES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,15,384,10
-    CONTROL         "Show the single &characters while the caret is on a ligature",IDC_CHECK_FONTS_SPLIT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,20,28,372,10
-    LTEXT           "Features:",IDC_FONTS_FEATURES_STATIC,8,43,40,8
-    EDITTEXT        IDC_FONTS_FEATURES_EDIT,52,41,340,12,ES_AUTOHSCROLL
-    LTEXT           "Such as ss01, zero, cv05=2 or -calt. The font decides which ones there are.",IDC_FONTS_FEATURES_NOTE,52,57,340,8
+    GROUPBOX        "Editor Font",IDC_FONTS_EDITOR_GB_STATIC,0,0,400,127,BS_CENTER
+    CONTROL         "&Use this font with every theme",IDC_CHECK_FONTS_OWN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,15,146,10
+    LTEXT           "Font:",IDC_FONTS_EDITOR_STATIC,8,32,28,8
+    COMBOBOX        IDC_FONTS_EDITOR_COMBO,38,30,116,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Size:",IDC_FONTS_SIZE_STATIC,8,48,28,8
+    COMBOBOX        IDC_FONTS_SIZE_COMBO,38,46,44,80,CBS_DROPDOWN | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Weight:",IDC_FONTS_WEIGHT_STATIC,8,64,28,8
+    COMBOBOX        IDC_FONTS_WEIGHT_COMBO,38,62,116,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "&Bold",IDC_CHECK_FONTS_BOLD,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,79,38,10
+    CONTROL         "&Italic",IDC_CHECK_FONTS_ITALIC,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,50,79,40,10
+    CONTROL         "U&nderline",IDC_CHECK_FONTS_UNDERLINE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,94,79,60,10
+    LTEXT           "Line height:",IDC_FONTS_LINE_STATIC,8,95,58,8
+    COMBOBOX        IDC_FONTS_LINE_COMBO,70,93,84,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Letter spacing:",IDC_FONTS_SPACING_STATIC,8,111,58,8
+    COMBOBOX        IDC_FONTS_SPACING_COMBO,70,109,84,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    CONTROL         "",IDC_FONTS_PREVIEW_LIGHT,"FontPreview",WS_BORDER,162,15,230,52
+    CONTROL         "",IDC_FONTS_PREVIEW_DARK,"FontPreview",WS_BORDER,162,70,230,52
 
-    GROUPBOX        "Fallback Fonts",IDC_FONTS_FALLBACK_GB_STATIC,0,79,400,60,BS_CENTER
-    LTEXT           "Characters the editor's font lacks come from the first of these that has them, separated by commas:",IDC_FONTS_FALLBACK_NOTE,8,94,384,8
-    EDITTEXT        IDC_FONTS_FALLBACK_EDIT,8,105,384,12,ES_AUTOHSCROLL
-    LTEXT           "Installed:",IDC_FONTS_FALLBACK_STATIC,8,123,40,8
-    COMBOBOX        IDC_FONTS_FALLBACK_COMBO,52,121,220,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    PUSHBUTTON      "&Add",IDC_FONTS_FALLBACK_ADD_BUTTON,278,120,50,14
+    GROUPBOX        "Ligatures and OpenType Features",IDC_FONTS_LIGATURES_GB_STATIC,0,134,400,72,BS_CENTER
+    CONTROL         "Draw &ligatures (=> != >=) when the editor's font has them",IDC_CHECK_FONTS_LIGATURES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,149,384,10
+    CONTROL         "Show the single &characters while the caret is on a ligature",IDC_CHECK_FONTS_SPLIT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,20,162,372,10
+    LTEXT           "Features:",IDC_FONTS_FEATURES_STATIC,8,177,40,8
+    EDITTEXT        IDC_FONTS_FEATURES_EDIT,52,175,340,12,ES_AUTOHSCROLL
+    LTEXT           "Such as ss01, zero, cv05=2 or -calt. The font decides which ones there are.",IDC_FONTS_FEATURES_NOTE,52,191,340,8
 
-    GROUPBOX        "Rendering",IDC_FONTS_RENDERING_GB_STATIC,0,146,400,50,BS_CENTER
-    CONTROL         "&Emoji in colour",IDC_CHECK_FONTS_EMOJI,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,161,384,10
-    CONTROL         "&Sharp text: fit letters and columns to the pixels of the screen",IDC_CHECK_FONTS_SHARP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,174,384,10
-    LTEXT           "Editing 1 > Enable smooth font turns this off.",IDC_FONTS_SHARP_NOTE,20,186,372,8
+    GROUPBOX        "Fallback Fonts",IDC_FONTS_FALLBACK_GB_STATIC,0,213,400,60,BS_CENTER
+    LTEXT           "Characters the editor's font lacks come from the first of these that has them, separated by commas:",IDC_FONTS_FALLBACK_NOTE,8,228,384,8
+    EDITTEXT        IDC_FONTS_FALLBACK_EDIT,8,239,384,12,ES_AUTOHSCROLL
+    LTEXT           "Installed:",IDC_FONTS_FALLBACK_STATIC,8,257,40,8
+    COMBOBOX        IDC_FONTS_FALLBACK_COMBO,52,255,220,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "&Add",IDC_FONTS_FALLBACK_ADD_BUTTON,278,254,50,14
 
-    LTEXT           "",IDC_FONTS_STATUS_STATIC,0,202,400,8
+    GROUPBOX        "Rendering",IDC_FONTS_RENDERING_GB_STATIC,0,280,400,50,BS_CENTER
+    CONTROL         "&Emoji in colour",IDC_CHECK_FONTS_EMOJI,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,295,384,10
+    CONTROL         "&Sharp text: fit letters and columns to the pixels of the screen",IDC_CHECK_FONTS_SHARP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,308,384,10
+    LTEXT           "Editing 1 > Enable smooth font turns this off.",IDC_FONTS_SHARP_NOTE,20,320,372,8
+
+    LTEXT           "",IDC_FONTS_STATUS_STATIC,0,336,400,8
+END
+
+IDD_PREFERENCE_SUB_BACKDROP DIALOGEX 115, 10, 400, 126
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "Picture Behind the Text",IDC_BACKDROP_GB_STATIC,0,0,400,108,BS_CENTER
+    LTEXT           "Picture:",IDC_BACKDROP_PATH_STATIC,8,17,40,8
+    EDITTEXT        IDC_BACKDROP_PATH_EDIT,52,15,234,12,ES_AUTOHSCROLL
+    PUSHBUTTON      "&Browse...",IDC_BACKDROP_BROWSE_BUTTON,290,14,54,14
+    PUSHBUTTON      "&Clear",IDC_BACKDROP_CLEAR_BUTTON,348,14,44,14
+    LTEXT           "Such as a PNG with a transparent background. SVG, WebP, JPEG, GIF, BMP and ICO work too.",IDC_BACKDROP_NOTE,52,32,340,8
+    LTEXT           "Opacity:",IDC_BACKDROP_OPACITY_STATIC,8,50,40,8
+    CONTROL         "",IDC_BACKDROP_OPACITY_SLIDER,"msctls_trackbar32",TBS_BOTH | TBS_NOTICKS | WS_TABSTOP,52,48,140,12
+    LTEXT           "",IDC_BACKDROP_PERCENT_STATIC,198,50,40,8
+    LTEXT           "Position:",IDC_BACKDROP_CORNER_STATIC,8,68,40,8
+    COMBOBOX        IDC_BACKDROP_CORNER_COMBO,52,66,100,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Size:",IDC_BACKDROP_SIZE_STATIC,8,86,40,8
+    COMBOBOX        IDC_BACKDROP_SIZE_COMBO,52,84,100,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Never larger than the text area.",IDC_BACKDROP_SIZE_NOTE,160,86,232,8
+
+    LTEXT           "",IDC_BACKDROP_STATUS_STATIC,0,114,400,8
 END
 
 IDD_PREFERENCE_SUB_TITLEBAR DIALOGEX 115, 10, 460, 205
@@ -315,6 +492,13 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     PUSHBUTTON      "Customize Buttons...",IDC_TOOLBAR_CUSTOMIZE_BUTTON,28,38,100,14
+END
+
+IDD_PREFERENCE_SUB_EDITING DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    CONTROL         "Enable sticky scroll by default for each document",IDC_CHECK_STICKYSCROLLBYDEFAULT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,173,161,270,10
 END
 
 IDD_PREFERENCE_SUB_HIGHLIGHTING DIALOGEX 115, 10, 460, 205
@@ -343,6 +527,24 @@ BEGIN
     LTEXT           "MB   (1 - 4096, 0: no limit)",IDC_STATIC_PERFORMANCE_UNDO_MB,228,162,140,8
 END
 
+IDD_PREFERENCE_SUB_BACKUP DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    CONTROL         "Keep documents closed without saving for 7 days, encrypted",IDC_CHECK_KEEPCLOSED,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,85,92,270,10
+    CONTROL         "Keep the undo history of open documents after a restart, encrypted",IDC_CHECK_KEEPUNDO,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,85,101,270,10
+    PUSHBUTTON      "Master Password...",IDC_MASTERPASSWORD_BUTTON,85,186,90,14
+    LTEXT           "Encrypts unsaved text and saved passwords, also without a system keyring.",IDC_MASTERPASSWORD_STATIC,181,189,200,8
+END
+
+IDD_PREFERENCE_SUB_CLOUD_LINK DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "Pictures in Documents",IDC_WEBPICTURES_GB_STATIC,89,186,268,19,BS_CENTER
+    CONTROL         "Show web pictures without asking",IDC_CHECK_WEBPICTURES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,95,194,256,10
+END
+
 IDD_PREFERENCE_SUB_MISC DIALOGEX 115, 10, 460, 205
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
@@ -350,6 +552,7 @@ BEGIN
     CONTROL         "Disable all animations",IDC_CHECK_NOANIMATIONS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,160,144,10
     CONTROL         "Disable smooth-scrolling",IDC_CHECK_NOSMOOTHSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,173,144,10
     CONTROL         "Middle-click scrolling",IDC_CHECK_MIDDLECLICKSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,186,144,10
+    CONTROL         "Block code of other programs",IDC_CHECK_BLOCKFOREIGN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,100,144,10
     CONTROL         "Install the notepadex and nex commands",IDC_CHECK_COMMANDLINETOOLS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,186,200,10
     LTEXT           "",IDC_COMMANDLINETOOLS_STATIC,49,197,200,8
 END
@@ -991,9 +1194,9 @@ mod tests {
     fn resources_load() {
         let n = npp();
         // Notepad++'s 70, NotepadEX's own Preferences > MCP Server,
-        // Integrations, Title Bar, Keymap and Fonts, and the layouts of the Find
-        // dialog's 5 tabs
-        assert_eq!(n.resources.dialogs.len(), 80);
+        // AI Agent, Integrations, Title Bar, Keymap, Fonts and Background
+        // Image, and the layouts of the Find dialog's 5 tabs
+        assert_eq!(n.resources.dialogs.len(), 82);
         assert_eq!(cmd::IDM_FILE_NEW, 41001);
         assert_eq!(n.command_names[&41001], "IDM_FILE_NEW");
         assert!(dialog("IDD_PREFERENCE_BOX").w == 580);

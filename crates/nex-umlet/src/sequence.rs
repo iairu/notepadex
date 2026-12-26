@@ -469,6 +469,8 @@ impl Model {
 
 /// The distance of the heads, and of the diagram from its border.
 const GAP: f64 = 40.0;
+/// Heads do not get wider than this for their texts.
+const WIDEST: f64 = 400.0;
 /// Half the width of an execution, and how far the next one is moved.
 const RUN: f64 = 10.0;
 const NESTED: f64 = 12.0;
@@ -535,14 +537,19 @@ pub fn draw(text: &str, look: &Look) -> Result<Drawn, String> {
 
     // how wide the heads have to be for the texts
     let mut head_w = 100.0f64;
-    for l in &m.lifelines {
-        while head_w < 400.0 && {
-            let lines = wrapped(&pen, &l.title, head_w - 10.0);
-            let words = l.title.split_whitespace().count();
-            lines.len() > 3.max(l.title.lines().count()) || lines.len() > words
-        } {
+    let mut widen = |crowded: &dyn Fn(f64) -> bool| {
+        // (what is too much for the widest is not measured for each width)
+        if head_w < WIDEST && crowded(WIDEST) {
+            head_w = WIDEST;
+        }
+        while head_w < WIDEST && crowded(head_w) {
             head_w += 4.0;
         }
+    };
+    for l in &m.lifelines {
+        let words = l.title.split_whitespace().count();
+        let most = 3.max(l.title.lines().count()).min(words);
+        widen(&|w| wrapped(&pen, &l.title, w - 10.0).len() > most);
     }
     let room = |a: Place, b: Place, head_w: f64| match (a, b) {
         (Place::Line(a), Place::Line(b)) if a != b => {
@@ -553,9 +560,7 @@ pub fn draw(text: &str, look: &Look) -> Result<Drawn, String> {
     };
     for m in &m.messages {
         let most = 2.max(m.text.lines().count());
-        while head_w < 400.0 && wrapped(&pen, &m.text, room(m.from, m.to, head_w)).len() > most {
-            head_w += 4.0;
-        }
+        widen(&|w| wrapped(&pen, &m.text, room(m.from, m.to, w)).len() > most);
     }
     let all = n as f64 * head_w + n.saturating_sub(1) as f64 * GAP + 2.0 * GAP;
     let title: Vec<String> = m

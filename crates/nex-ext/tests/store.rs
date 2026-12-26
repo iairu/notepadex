@@ -104,8 +104,9 @@ fn install_use_disable_and_uninstall() {
     assert!(store.language_for_path(Path::new("a.txt")).is_none());
 
     // snippets and language servers
-    assert_eq!(store.snippets_for(Some("Toy")).len(), 1);
-    assert_eq!(store.snippets_for(Some("rust")).len(), 0);
+    let snippets: Vec<_> = store.enabled().flat_map(|e| &e.snippets).collect();
+    assert_eq!(snippets.len(), 1);
+    assert_eq!(snippets[0].language.as_deref(), Some("toy"));
     assert_eq!(store.language_servers()[0].1, "toy-ls");
 
     // the state survives a restart
@@ -215,4 +216,51 @@ fn the_web_app_gets_its_choices_back() {
     let mut state = store.state.clone();
     state.disabled.insert(store.extensions[0].id().to_string());
     assert!(Store::in_browser(state).theme().is_none());
+}
+
+#[test]
+fn material_is_the_default_icon_theme() {
+    let root = temp("default-icons");
+    let mut store = Store::open(&root);
+    let name = |s: &Store| s.icon_theme().map(|t| t.name.clone());
+    const MATERIAL: &str = "Material Icon Theme";
+    for dark in [false, true] {
+        store.icons_dark = dark;
+        assert_eq!(name(&store).as_deref(), Some(MATERIAL));
+    }
+
+    // no icons, which survives a restart
+    store.set_icon_theme(None).unwrap();
+    assert_eq!(name(&Store::open(&root)), None);
+
+    // one that was picked before the default came keeps its place
+    let src = temp("src-icons");
+    write(
+        &src.join("extension.toml"),
+        "id = \"mine\"\nname = \"Mine\"\nversion = \"1.0.0\"\nschema_version = 1\n",
+    );
+    let icons = |name: &str| {
+        format!(
+            r#"{{"name":"{name}","author":"x","themes":[{{"name":"{name}","appearance":"dark"}}]}}"#
+        )
+    };
+    write(&src.join("icon_themes/a.json"), &icons("Mine"));
+    store.install_dir(&src, false).unwrap();
+    write(&root.join("state.json"), r#"{"icon_theme":"Mine"}"#);
+    let mut store = Store::open(&root);
+    assert_eq!(name(&store).as_deref(), Some("Mine"));
+    store.uninstall("mine").unwrap();
+    assert_eq!(name(&store).as_deref(), Some(MATERIAL));
+
+    // the user's own copy goes before the built-in one, and that one comes
+    // back after it
+    let toml = "id = \"material-icon-theme\"\nname = \"Material Icon Theme\"\nversion = \"9.0.0\"\nschema_version = 1\n";
+    write(&src.join("extension.toml"), toml);
+    write(&src.join("icon_themes/a.json"), &icons(MATERIAL));
+    store.install_dir(&src, false).unwrap();
+    assert!(!store.get("material-icon-theme").unwrap().builtin);
+    assert!(store.icon_theme().unwrap().file_icons.is_empty());
+    store.uninstall("material-icon-theme").unwrap();
+    assert!(store.get("material-icon-theme").unwrap().builtin);
+    assert!(!store.icon_theme().unwrap().file_icons.is_empty());
 }

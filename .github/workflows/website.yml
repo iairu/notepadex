@@ -37,7 +37,7 @@ jobs:
           tree=$(gh api "$api/commits/$main" --jq .tree.sha)
           release=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
           commit=$(gh api "$api/commits" --jq .sha -f "tree=$tree" -f "parents[]=$main" \
-            -f "message=Website: main at ${main:0:8} with the release $release")
+            -f "message=Website: main at ${main:0:8}, newest release $release")
           if gh api "$api/ref/heads/production" --silent 2>/dev/null; then
             gh api -X PATCH "$api/refs/heads/production" -f "sha=$commit" -F force=true --silent
           else

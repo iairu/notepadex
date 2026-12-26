@@ -30,7 +30,12 @@ impl Cache {
         if let Some(c) = self.files.borrow().get(path) {
             return c.clone();
         }
-        let config = Rc::new(EditorConfig::for_path(path));
+        let file = path.to_path_buf();
+        let Some(config) = crate::drives::ask(path, move || EditorConfig::for_path(&file)) else {
+            // (looked for again once the drive answers)
+            return Rc::default();
+        };
+        let config = Rc::new(config);
         self.files
             .borrow_mut()
             .insert(path.to_path_buf(), config.clone());
@@ -124,12 +129,15 @@ fn apply_indent(config: &EditorConfig, base: Indent) -> (Indent, usize) {
 /// Reads a file in the encoding its EditorConfig `charset` names, with the
 /// line ending its `end_of_line` names for new lines.
 pub fn load(config: &EditorConfig, path: &Path) -> std::io::Result<Document> {
-    if config.is_empty() {
-        return Document::load(path);
-    }
-    let bytes = nex_core::fs::read(path)?;
-    let mut doc = Document::from_bytes_as(&bytes, config.charset);
-    doc.path = Some(path.to_path_buf());
+    let mut doc = match config.charset {
+        None => Document::load(path)?,
+        charset => {
+            let bytes = nex_core::fs::read(path)?;
+            let mut doc = Document::from_bytes_as(&bytes, charset);
+            doc.path = Some(path.to_path_buf());
+            doc
+        }
+    };
     if let Some(eol) = config.end_of_line {
         doc.eol = eol;
     }
@@ -141,6 +149,17 @@ pub fn load(config: &EditorConfig, path: &Path) -> std::io::Result<Document> {
 /// added, as its EditorConfig asks. `path` is where it is going (a Save As
 /// target can be in another folder than the file).
 pub fn before_save(app: &mut App, index: usize, path: &Path) {
+    tidy(app, index, path, false);
+}
+
+/// The same for a save in the middle of the typing: the lines that have a
+/// caret stay as they are.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn before_save_while_typing(app: &mut App, index: usize, path: &Path) {
+    tidy(app, index, path, true);
+}
+
+fn tidy(app: &mut App, index: usize, path: &Path, typing: bool) {
     // the bytes of a PDF are at places written down in it
     // (and spaces in the cells of a workbook are its own)
     if crate::pdf_view::is_pdf(path) || crate::csv_view::excel::is_excel(path) {
@@ -161,7 +180,9 @@ pub fn before_save(app: &mut App, index: usize, path: &Path) {
         == Some(true);
     if config.is_empty() {
         if trim || final_newline {
-            app.tabs[index].doc.tidy_for_save(trim, final_newline);
+            app.tabs[index]
+                .doc
+                .tidy_for_save(trim, final_newline, typing);
         }
         return;
     }
@@ -186,7 +207,7 @@ pub fn before_save(app: &mut App, index: usize, path: &Path) {
             doc.eol = eol;
         }
     }
-    doc.tidy_for_save(trim, final_newline);
+    doc.tidy_for_save(trim, final_newline, typing);
 }
 
 /// After a file was saved: an `.editorconfig` written from the editor

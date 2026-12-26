@@ -411,6 +411,11 @@ pub fn adopt(name: &str, xml: &str) {
 }
 
 impl Udls {
+    /// The tab `id` closed: its colours go too.
+    pub fn forget(&mut self, id: u64) {
+        self.cache.remove(&id);
+    }
+
     /// Reads the languages again, after another device changed them.
     pub fn reload(&mut self) {
         self.loaded = false;
@@ -1477,7 +1482,7 @@ fn open_styler(app: &mut App, lang: usize, style: usize) {
         "Monaco",
         "Menlo",
     ];
-    let mut fonts: Vec<String> = fonts.iter().map(|f| f.to_string()).collect();
+    let mut fonts = crate::font_picker::with_installed(&fonts, None);
     if !fonts.contains(&st.font_name) {
         fonts.push(st.font_name.clone());
     }

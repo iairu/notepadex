@@ -26,12 +26,14 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, SystemTime};
+use web_time::Instant;
 
 /// How long the window waits before it goes on without the file.
 pub const PATIENCE: Duration = Duration::from_millis(100);
-/// The same for the documents of the last session: there is no window yet.
-pub const SESSION_PATIENCE: Duration = Duration::from_millis(1500);
+/// The same for the documents of the last session: the outline of the window
+/// (crate::boot) stands still meanwhile.
+pub const SESSION_PATIENCE: Duration = Duration::from_millis(300);
 /// The time in one frame for files that have arrived.
 const SHARE: Duration = Duration::from_millis(10);
 /// Files being read are listed after this.
@@ -319,7 +321,6 @@ impl Opening {
     }
 
     /// The names of the files on their way.
-    #[cfg(test)]
     pub fn waiting(&self) -> Vec<PathBuf> {
         let files = self.groups.iter().flat_map(|g| &g.files);
         files
@@ -514,6 +515,11 @@ fn open_read(app: &mut App, mut read: Read) -> Option<u64> {
         }
         // a password-protected file asks for its password first
         What::Locked(bytes) => {
+            #[cfg(not(target_arch = "wasm32"))]
+            if crate::backup::is_backup(&path) {
+                crate::backup::open(app, path);
+                return None;
+            }
             crate::encryption::queue(app, path, bytes);
             return None;
         }
@@ -545,6 +551,12 @@ fn open_read(app: &mut App, mut read: Read) -> Option<u64> {
             return None;
         }
         Err(e) => {
+            use crate::apart::office::{ask_without, Again};
+            if crate::csv_view::excel::is_excel(&path)
+                && ask_without(app, &e.to_string(), Again::Open(path.clone()))
+            {
+                return None;
+            }
             app.dialogs.message(
                 "Open file failed",
                 format!("Cannot open file \"{}\".\n{e}", path.display()),
@@ -556,6 +568,8 @@ fn open_read(app: &mut App, mut read: Read) -> Option<u64> {
     if let (Some(stamp), false) = (read.stamp, crate::platform::IS_WEB) {
         // what was changed since then is noticed (crate::file_watch)
         app.watch.known_as(id, path, stamp);
+    } else if crate::platform::IS_WEB && nex_core::fs::covers(&path) {
+        app.watch.synced(id, path);
     }
     Some(id)
 }
@@ -763,6 +777,11 @@ pub fn later(app: &mut App, session: Session, mut take: impl FnMut(&Path) -> Tak
     app.opening.groups.push(group);
 }
 
+/// Files are on their way.
+pub fn any(app: &App) -> bool {
+    app.opening.groups.iter().any(Group::waits)
+}
+
 /// Whether the user waits where they were when a file was last asked for.
 pub fn is_waited_for(app: &App) -> bool {
     app.opening.here == place(app)
@@ -945,7 +964,7 @@ fn show(app: &mut App, ctx: &egui::Context) {
         .collapsible(false)
         .resizable(false)
         .show(ctx, |ui| {
-            ui.set_width(340.0);
+            ui.set_width(crate::narrow::width(ui.ctx(), 340.0));
             for (file, seconds) in files.iter_mut().take(LISTED) {
                 ui.horizontal(|ui| {
                     if ui.button("Cancel").clicked() {
@@ -986,6 +1005,10 @@ pub mod tests {
     pub fn set_slow(dir: Option<PathBuf>) {
         *SLOW.lock().unwrap() = dir;
         FAST.notify_all();
+    }
+
+    pub fn slow_dir() -> Option<PathBuf> {
+        SLOW.lock().unwrap().clone()
     }
 
     /// Whether there is such a folder: the window then waits no longer than

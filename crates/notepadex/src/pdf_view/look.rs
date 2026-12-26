@@ -5,6 +5,8 @@
 use super::write::{num, nums, Val};
 use crate::print_pdf::{face, Fallback, FontFile};
 use hayro::kurbo::{Point, Rect};
+use serde::{Deserialize, Serialize};
+use std::cell::RefCell;
 use std::fmt::Write as _;
 
 /// Colour parts from 0 to 1.
@@ -75,11 +77,61 @@ pub struct Type {
     fallback: Box<dyn Fallback>,
 }
 
-fn fallback() -> Box<dyn Fallback> {
+thread_local! {
+    /// The fonts for what is drawn on this thread, besides the built-in ones.
+    static MORE: RefCell<More> = const { RefCell::new(More { fonts: Vec::new(), missing: Vec::new() }) };
+}
+
+struct More {
+    fonts: Vec<FontFile>,
+    missing: Vec<char>,
+}
+
+/// Runs `f` with `fonts`. Says also which characters neither they nor the
+/// built-in ones have: the fonts of the system are not at hand where PDFs
+/// are read.
+pub fn with_fonts<R>(fonts: Vec<FontFile>, f: impl FnOnce() -> R) -> (R, Vec<char>) {
+    MORE.set(More {
+        fonts,
+        missing: Vec::new(),
+    });
+    let result = f();
+    let more = MORE.replace(More {
+        fonts: Vec::new(),
+        missing: Vec::new(),
+    });
+    (result, more.missing)
+}
+
+struct Given;
+
+impl Fallback for Given {
+    fn font_for(&mut self, c: char) -> Option<FontFile> {
+        MORE.with_borrow_mut(|more| {
+            let has = |f: &&FontFile| face(f).is_some_and(|f| f.glyph_index(c).is_some());
+            let found = more.fonts.iter().find(has).cloned();
+            if found.is_none() && !more.missing.contains(&c) {
+                more.missing.push(c);
+            }
+            found
+        })
+    }
+}
+
+/// The system's fonts that have `chars`.
+pub fn fonts_for(chars: &[char]) -> Vec<FontFile> {
     #[cfg(any(test, target_arch = "wasm32"))]
-    return Box::new(crate::print_pdf::NoFallback);
+    let mut all = crate::print_pdf::NoFallback;
     #[cfg(not(any(test, target_arch = "wasm32")))]
-    return Box::new(crate::print_pdf::system::System::new());
+    let mut all = crate::print_pdf::system::System::new();
+    let mut fonts: Vec<FontFile> = Vec::new();
+    for c in chars {
+        let has = |f: &FontFile| face(f).is_some_and(|f| f.glyph_index(*c).is_some());
+        if !fonts.iter().any(has) {
+            fonts.extend(all.font_for(*c));
+        }
+    }
+    fonts
 }
 
 /// Writes an outline as PDF path operators.
@@ -140,7 +192,7 @@ impl Type {
         Type {
             courier,
             files,
-            fallback: fallback(),
+            fallback: Box::new(Given),
         }
     }
 
@@ -286,7 +338,7 @@ pub fn colour(c: Rgb, op: &str) -> String {
 }
 
 /// A mark over text.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Hash, Serialize, Deserialize)]
 pub enum Markup {
     Highlight,
     Underline,
@@ -368,7 +420,7 @@ pub fn sign(c: Rgb) -> String {
 }
 
 /// What the look of a form field's widget comes from.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Widget {
     pub width: f64,
     pub height: f64,

@@ -28,3 +28,7 @@ pub fn path_with_in(_dir: &Path, path: Option<OsString>) -> OsString {
 pub fn can_install(_spec: &ServerSpec) -> bool {
     false
 }
+
+pub fn offer(spec: &ServerSpec, _install_dir: Option<&Path>) -> String {
+    spec.id.to_string()
+}

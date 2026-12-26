@@ -22,7 +22,8 @@ blockquote { margin: 1em 0; padding-left: 1em; border-left: 0.2em solid #c4ccd4;
 table { border-collapse: collapse; margin: 1em 0; }
 th, td { border: 1px solid #c4ccd4; padding: 0.3em 0.6em; vertical-align: top; }
 dt { font-weight: bold; }
-ul.tasks { list-style: none; padding-left: 0.5em; }
+li.task { list-style: none; }
+ul.tasks { padding-left: 0.5em; }
 .math, .diagram { text-align: center; margin: 1em 0; }
 .footnotes { font-size: 0.9em; }
 .footnotes aside { margin: 0.6em 0; }

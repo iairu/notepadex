@@ -189,6 +189,26 @@ impl KernelSpec {
         self.name.starts_with(ENVIRONMENT)
     }
 
+    /// The folders this kernel is in, as `PATH` entries for the limits of what
+    /// runs in it ([`nex_fence::Limits::tools`]). The user installed it,
+    /// unlike a Python environment, which the project's settings may name:
+    /// that has none.
+    pub fn tools(&self) -> Vec<(String, String)> {
+        let Launch::Jupyter { argv, .. } = &self.launch else {
+            return Vec::new();
+        };
+        if self.is_environment() {
+            return Vec::new();
+        }
+        // (a server's paths are no absolute ones on Windows)
+        let program = argv.first().map(Path::new).filter(|p| p.has_root());
+        let places = [self.dir.as_deref(), program.and_then(Path::parent)];
+        let places = places.into_iter().flatten();
+        places
+            .map(|p| ("PATH".into(), p.to_string_lossy().into()))
+            .collect()
+    }
+
     /// `python` in the command line of a kernel installed in an environment
     /// is that environment's, whatever is on the `PATH`. `data`: the
     /// `share/jupyter` it is in.

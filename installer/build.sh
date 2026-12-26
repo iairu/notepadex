@@ -2,6 +2,7 @@
 # Builds the NotepadEX .msi installer from an already built NotepadEX.
 #
 #   installer/build.sh <target triple> <version>
+#   installer/build.sh --tools     only installs WiX
 #
 # Run it on Windows (Git Bash) from the repository root, after
 # "cargo build --workspace --release --target <target triple>". It needs the
@@ -13,11 +14,32 @@
 # inside the package is <version> without any pre-release suffix, or the
 # version in Cargo.toml when <version> is not a number (for example "dev").
 # NEX_MSI_VERSION overrides it (the tests use it to build an older package).
+#
+# Two can be built at the same time when WiX is there already (--tools) and
+# each has its own NEX_INSTALLER_WORK, the folder for what is in between
+# (target/installer).
 set -euo pipefail
+
+wix_version=5.0.2
+
+# WiX 5 targets .NET 6; let it run on whichever newer runtime is installed.
+export DOTNET_ROLL_FORWARD=Major
+export DOTNET_NOLOGO=1
+export PATH="$PATH:$HOME/.dotnet/tools"
+install_wix() {
+  if ! wix --version 2>/dev/null | grep -q "^$wix_version"; then
+    dotnet tool uninstall --global wix >/dev/null 2>&1 || true
+    dotnet tool install --global wix --version "$wix_version"
+  fi
+  wix extension add --global "WixToolset.UI.wixext/$wix_version" "WixToolset.Util.wixext/$wix_version"
+}
+if [ "${1:-}" = --tools ]; then
+  install_wix
+  exit
+fi
 
 target="${1:?usage: build.sh <target triple> <version>}"
 version="${2:?usage: build.sh <target triple> <version>}"
-wix_version=5.0.2
 
 case "$target" in
   x86_64-*)  arch=x64 ;;
@@ -36,25 +58,18 @@ if [ -z "$msi_version" ]; then
 fi
 
 bin="target/$target/release"
-for file in notepadex.exe notepadex_shell.dll; do
+for file in notepadex.exe notepadex-terminal.exe notepadex_shell.dll; do
   if [ ! -f "$bin/$file" ]; then
     echo "error: $bin/$file is missing; build NotepadEX first (cargo build --workspace)" >&2
     exit 1
   fi
 done
 
-# WiX 5 targets .NET 6; let it run on whichever newer runtime is installed.
-export DOTNET_ROLL_FORWARD=Major
-export DOTNET_NOLOGO=1
-export PATH="$PATH:$HOME/.dotnet/tools"
-if ! wix --version 2>/dev/null | grep -q "^$wix_version"; then
-  dotnet tool uninstall --global wix >/dev/null 2>&1 || true
-  dotnet tool install --global wix --version "$wix_version"
-fi
-wix extension add --global "WixToolset.UI.wixext/$wix_version" "WixToolset.Util.wixext/$wix_version"
+# With a folder of its own another one may be running: --tools came before.
+if [ -z "${NEX_INSTALLER_WORK:-}" ]; then install_wix; fi
 
 mkdir -p dist
-work="target/installer"
+work="${NEX_INSTALLER_WORK:-target/installer}"
 mkdir -p "$work"
 
 # The licence page shows rich text: escape the plain text and end every line
@@ -96,9 +111,20 @@ password="$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
 thumbprint="$(NEX_PFX="$(cygpath -w "$shell/sign.pfx")" NEX_CER="$(cygpath -w "$shell/NotepadEX-ContextMenu.cer")" NEX_PASSWORD="$password" \
   powershell.exe -NoProfile -NonInteractive -Command '
     $ErrorActionPreference = "Stop"
-    $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=NotepadEX" -FriendlyName "NotepadEX context menu" `
-      -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(30) `
-      -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+    # Windows can refuse this with "Access is denied", probably while the
+    # other build makes its own.
+    for ($try = 1; ; $try++) {
+      try {
+        $cert = New-SelfSignedCertificate -Type Custom -Subject "CN=NotepadEX" -FriendlyName "NotepadEX context menu" `
+          -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddYears(30) `
+          -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+        break
+      } catch {
+        if ($try -ge 5) { throw }
+        [Console]::Error.WriteLine("The certificate was not made, trying again: $_")
+        Start-Sleep -Seconds 5
+      }
+    }
     try {
       $secure = ConvertTo-SecureString -String $env:NEX_PASSWORD -Force -AsPlainText
       Export-PfxCertificate -Cert $cert -FilePath $env:NEX_PFX -Password $secure | Out-Null
@@ -119,7 +145,7 @@ unset password
 
 name="NotepadEX-$version-windows-$arch"
 rm -f "dist/$name.msi" "dist/$name.msi.sha256"
-wix build installer/NotepadEX.wxs \
+wix build installer/NotepadEX.wxs installer/FileTypes.wxs \
   -arch "$arch" \
   -ext WixToolset.UI.wixext -ext WixToolset.Util.wixext \
   -culture en-US -loc installer/NotepadEX.en-us.wxl \

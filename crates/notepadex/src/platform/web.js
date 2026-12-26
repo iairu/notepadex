@@ -308,44 +308,9 @@ export function socketClose(socket) {
 // worker's console lines go to `deliver(0, line)`; the end of the code
 // (and of the promise it returns) to `deliver(1, "")`, an error to
 // `deliver(2, message)`. Callbacks the code leaves (timers) still print
-// until the next task or Stop Task.
-const TASK_WORKER = `
-const send = (kind, text) => postMessage([kind, text]);
-const show = (v) => {
-  if (typeof v === "string") return v;
-  if (v instanceof Error) return v.stack || String(v);
-  try {
-    const s = JSON.stringify(v, null, 2);
-    return s === undefined ? String(v) : s;
-  } catch {
-    return String(v);
-  }
-};
-for (const level of ["log", "info", "warn", "error", "debug", "trace"]) {
-  console[level] = (...args) => send(0, args.map(show).join(" "));
-}
-self.onerror = (message, source, line, column, error) => {
-  send(2, error && error.stack ? error.stack : String(message));
-  return true;
-};
-self.onunhandledrejection = (e) => send(2, show(e.reason));
-onmessage = async (e) => {
-  const [code, name, echo] = e.data;
-  try {
-    let value = (0, eval)(code + "\\n//# sourceURL=" + name);
-    if (value instanceof Promise) value = await value;
-    if (echo && value !== undefined) send(0, show(value));
-    send(1, "");
-  } catch (err) {
-    send(2, err && err.stack ? String(err.stack) : show(err));
-  }
-};
-`;
-
+// until the next task or Stop Task. The worker is website/static/app/task-worker.js.
 export function runScript(code, name, echo, deliver) {
-  const url = URL.createObjectURL(new Blob([TASK_WORKER], { type: "text/javascript" }));
-  const worker = new Worker(url);
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  const worker = new Worker(new URL(`task-worker.js?v=${globalThis.NOTEPADEX_BUILD ?? ""}`, document.baseURI));
   worker.onmessage = (e) => deliver(e.data[0], String(e.data[1]));
   worker.onerror = (e) => {
     e.preventDefault();

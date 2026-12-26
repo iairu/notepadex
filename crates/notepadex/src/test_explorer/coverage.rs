@@ -48,30 +48,34 @@ pub fn hash_lines(text: &str) -> Vec<u64> {
         .collect()
 }
 
-/// The coverage of `file` on the lines of the text it has now: the lines
-/// before and after what was edited keep theirs.
-pub fn on_lines(file: &FileCoverage, now: &[u64]) -> Lines {
-    let old = &file.text;
-    if old.is_empty() {
-        return file.lines.clone();
-    }
+/// Where the lines of a text are now that it was edited: those before and
+/// after what was changed are still there.
+pub fn moved(old: &[u64], now: &[u64]) -> impl Fn(usize) -> Option<usize> {
     let short = old.len().min(now.len());
     let before = (0..short).take_while(|&i| old[i] == now[i]).count();
     let after = (0..short - before)
         .take_while(|&i| old[old.len() - 1 - i] == now[now.len() - 1 - i])
         .count();
-    file.lines
-        .iter()
-        .filter_map(|(&l, &c)| {
-            if l < before {
-                Some((l, c))
-            } else if l + after >= old.len() && l < old.len() {
-                Some((l + now.len() - old.len(), c))
-            } else {
-                None
-            }
-        })
-        .collect()
+    let (old, now) = (old.len(), now.len());
+    move |l| {
+        if l < before {
+            Some(l)
+        } else if l + after >= old && l < old {
+            Some(l + now - old)
+        } else {
+            None
+        }
+    }
+}
+
+/// The coverage of `file` on the lines of the text it has now.
+pub fn on_lines(file: &FileCoverage, now: &[u64]) -> Lines {
+    if file.text.is_empty() {
+        return file.lines.clone();
+    }
+    let at = moved(&file.text, now);
+    let lines = file.lines.iter();
+    lines.filter_map(|(&l, &c)| Some((at(l)?, c))).collect()
 }
 
 /// `name`: the report's own path.

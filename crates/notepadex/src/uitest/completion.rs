@@ -125,6 +125,20 @@ fn functions_beside_the_built_in_engine() {
         wait(&mut ui, &|ui| crate::lsp::builtin_running(ui.app(), id));
         run(&mut ui, IDM_EDIT_AUTOCOMPLETE);
         wait(&mut ui, &|ui| listed(ui).contains(&"_ArrayAdd".into()));
+        // Esc closes the engine's list for good, also one still on its way
+        ui.key(Modifiers::NONE, Key::Escape);
+        ui.settle();
+        assert_eq!(listed(&mut ui), Vec::<String>::new());
+        let ctx = ui.h.ctx.clone();
+        ui.app().run_command(&ctx, IDM_EDIT_AUTOCOMPLETE);
+        ui.app().tab().view.lsp.close_completion();
+        for _ in 0..50 {
+            ui.frame();
+            assert_eq!(listed(&mut ui), Vec::<String>::new());
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        run(&mut ui, IDM_EDIT_AUTOCOMPLETE);
+        wait(&mut ui, &|ui| listed(ui).contains(&"_ArrayAdd".into()));
         ui.key(Modifiers::NONE, Key::Enter);
         assert_eq!(ui.text(), "_ArrayAdd");
         ui.app().doc().replace_range(9, 9, "($a, ");

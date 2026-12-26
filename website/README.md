@@ -98,11 +98,19 @@ node build.mjs && bash build-app.sh
 python3 -m http.server -d dist    # then open http://localhost:8000/app/
 ```
 
-You need Rust (`rustup`). The script adds the `wasm32-unknown-unknown` target and downloads the `wasm-bindgen` tool in the version `Cargo.lock` asks for (into `.tools/`). If `wasm-opt` from Binaryen is installed, it is used to make the download smaller.
+You need Rust (`rustup`). The script adds the `wasm32-unknown-unknown` target and downloads the `wasm-bindgen` tool in the version `Cargo.lock` asks for (into `.tools/`) and compares it with the checksum in the script. When the script has no checksum for that version yet, Cargo builds the tool instead. If `wasm-opt` from Binaryen is installed, it is used to make the download smaller.
 
-The language servers of the web app (JSON, CSS, HTML, JavaScript and TypeScript, TOML and YAML) are web workers in `dist/app/lsp/`. Their code is in `crates/nex-lsp/web`; the script installs its npm packages and bundles them. `npm test` in that folder runs their tests.
+When Chrome or Chromium is installed, the script takes the app apart: what it needs to start stays in `notepadex_bg.wasm`, and the rest goes to `parts/`, which loads when the editor is there. [docs/WEB_PARTS.md](../docs/WEB_PARTS.md) explains how. Without Chrome the app stays in one piece.
+
+The language servers of the web app are web workers in `dist/app/lsp/`. Their code is in `crates/nex-lsp/web`; the script installs its npm packages and bundles them. `npm test` in that folder runs their tests.
 
 The script stamps the page and the service worker with a hash of the build. A new build therefore replaces the copy that browsers and home screen apps keep for use without a connection.
+
+### Which scripts may run
+
+Every page has a Content-Security-Policy in a `<meta>` element, which `csp.mjs` writes: only scripts from the site itself and the ones inside the page, listed by their hash. An `onclick="..."` attribute or a script from another site does not run. The policy travels with the page, so the web app of an older release and one you host yourself keep the policy they were built with. `vercel.json` adds `frame-ancestors`, which a `<meta>` element can't set.
+
+The web app may also run WebAssembly, and connect to any address, because AI servers, sync and the HTTP client go where the user says. It can't use `eval`. The JavaScript of tasks and `.http` files runs in `static/app/task-worker.js`, a worker with its own rules. If you set a policy with `script-src` as a header for `/app/`, allow `'unsafe-eval'` for that file.
 
 The home screen icons in `static/app/icons/` are rendered from `docs/brand/logo/app-icon-glass.svg` (`-maskable` for the two `maskable-*.png`).
 
@@ -122,4 +130,4 @@ JetBrains Mono in `static/fonts/` is under the SIL Open Font License; see `stati
 
 ## Deployment
 
-Vercel builds the `website` folder with `node build.mjs && bash build-app.sh` and serves `dist/`. In production, `build-app.sh` takes the web app from the newest release on GitHub (`NotepadEX-<version>-web.zip`, checked against its SHA-256) instead of compiling it: the Release workflow has already built it, and compiling it with full optimization needs more memory than Vercel's build machine has. Previews compile the web app with less optimization. The settings are in `vercel.json`. Only two branches are deployed; `git.deploymentEnabled` in `vercel.json` turns off all others, pull requests included, so that they do not use up Vercel's daily deployments (a build that is skipped with an Ignored Build Step still counts). A push to `main` makes a Preview deployment. The `production` branch, set as the Production Branch in the Vercel project (Settings > Environments > Production), makes the Production deployment. Only the [website workflow](../.github/workflows/website.yml) writes to it: it runs after each release, or by hand, and takes the newest `main`. The site is served at `https://www.notepadex.com`. The address used in links to the site itself comes from `SITE_URL` if it is set. The build reads `docs/brand`, so the Vercel project must include files outside its root directory, which is the default.
+Vercel builds the `website` folder with `node build.mjs && bash build-app.sh` and serves `dist/`. In production, `build-app.sh` takes the web app from the release that the website offers (the newest one with macOS packages) (`NotepadEX-<version>-web.zip`, checked against its SHA-256) instead of compiling it: the Release workflow has already built it, and compiling it with full optimization needs more memory than Vercel's build machine has. Previews compile the web app with less optimization. The settings are in `vercel.json`. Only two branches are deployed; `git.deploymentEnabled` in `vercel.json` turns off all others, pull requests included, so that they do not use up Vercel's daily deployments (a build that is skipped with an Ignored Build Step still counts). A push to `main` makes a Preview deployment. The `production` branch, set as the Production Branch in the Vercel project (Settings > Environments > Production), makes the Production deployment. Only the [website workflow](../.github/workflows/website.yml) writes to it: it runs once a release has its macOS packages, or by hand, and takes the newest `main`. The site is served at `https://www.notepadex.com`. The address used in links to the site itself comes from `SITE_URL` if it is set. The build reads `docs/brand`, so the Vercel project must include files outside its root directory, which is the default.

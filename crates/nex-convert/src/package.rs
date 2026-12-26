@@ -1,4 +1,4 @@
-//! Zip archives: .docx and .epub files.
+//! Zip archives: .docx and .epub files, and websites to download.
 
 use std::io::{Cursor, Read, Write};
 use zip::write::SimpleFileOptions;
@@ -10,6 +10,12 @@ const MAX_FILE: u64 = 128 << 20;
 const MAX_ALL: u64 = 512 << 20;
 
 pub struct Builder(zip::ZipWriter<Cursor<Vec<u8>>>);
+
+impl Default for Builder {
+    fn default() -> Self {
+        Self::new()
+    }
+}
 
 impl Builder {
     pub fn new() -> Self {
@@ -98,6 +104,25 @@ pub fn resolve(from: &str, target: &str) -> String {
     parts.join("/")
 }
 
+/// Whether a picture may be called `name` in a folder with those `used`:
+/// such names as [`media_name`] gives.
+pub fn is_media_name(name: &str, bytes: &[u8], used: &[(String, Vec<u8>)]) -> bool {
+    let Some((stem, ext)) = name.split_once('.') else {
+        return false;
+    };
+    let kind = match crate::picture::Kind::of(bytes) {
+        Some(k) => ext == k.extension(),
+        None => KEPT.contains(&ext),
+    };
+    let fits = |c: char| c.is_alphanumeric() || matches!(c, '-' | '_');
+    kind && (1..=80).contains(&stem.chars().count())
+        && stem.chars().all(fits)
+        && !used.iter().any(|(u, _)| u.eq_ignore_ascii_case(name))
+}
+
+/// Pictures of these kinds are kept as they are.
+const KEPT: [&str; 6] = ["emf", "wmf", "tif", "tiff", "jxl", "avif"];
+
 /// The file name of a picture at `path`, safe to write in a folder and
 /// used once.
 pub fn media_name(path: &str, bytes: &[u8], used: &[(String, Vec<u8>)]) -> Option<String> {
@@ -106,14 +131,7 @@ pub fn media_name(path: &str, bytes: &[u8], used: &[(String, Vec<u8>)]) -> Optio
     let (stem, ext) = file.rsplit_once('.').unwrap_or((file, ""));
     let ext = match kind {
         Some(k) => k.extension().to_string(),
-        // EMF, WMF, TIFF: kept as they are
-        None if matches!(
-            ext.to_ascii_lowercase().as_str(),
-            "emf" | "wmf" | "tif" | "tiff" | "jxl" | "avif"
-        ) =>
-        {
-            ext.to_ascii_lowercase()
-        }
+        None if KEPT.contains(&ext.to_ascii_lowercase().as_str()) => ext.to_ascii_lowercase(),
         None => return None,
     };
     let stem: String = stem

@@ -205,7 +205,7 @@ pub fn transfers(app: &App, ctx: &egui::Context) {
         .collapsible(false)
         .resizable(false)
         .show(ctx, |ui| {
-            ui.set_width(340.0);
+            ui.set_width(crate::narrow::width(ui.ctx(), 340.0));
             for t in list {
                 let (done, size) = t.progress();
                 let what = if t.upload { "Saving" } else { "Opening" };
@@ -259,7 +259,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     let r = ui.add(
                         egui::TextEdit::singleline(&mut w.server_text)
                             .hint_text("user@host:port, or a Host of ~/.ssh/config")
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     );
                     if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                         action = Some(Action::Connect);
@@ -284,7 +284,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                         egui::TextEdit::singleline(&mut w.password)
                             .password(true)
                             .hint_text("only if keys and the SSH agent are not enough")
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     );
                     if w.want_password {
                         r.request_focus();
@@ -394,7 +394,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 }
                 ui.horizontal(|ui| {
                     ui.label("File name:");
-                    let r = ui.add(egui::TextEdit::singleline(&mut w.file_name).desired_width(240.0));
+                    let r = ui.add(egui::TextEdit::singleline(&mut w.file_name).desired_width(crate::narrow::field(ui.ctx(), 240.0)));
                     let name = w.file_name.trim().to_string();
                     let enter = r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
                     let can = !name.is_empty() && !name.contains('/') || name.starts_with('/');
@@ -527,7 +527,7 @@ fn save_here(app: &mut App, ctx: &egui::Context) {
     }
     let id = app.tabs[index].id;
     app.watch.synced(id, local.clone());
-    app.sftp.stamps.remove(&local);
+    app.sftp.kept.set_stamp(&local, None);
     conn::upload(app, server, remote, local, true);
     app.sftp.ui.open = false;
     app.sftp.ui.password.clear();

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="256" height="256" role="img" aria-label="C++ Source File"><title>C++ Source File</title>
+<path fill="#FFFFFF" stroke="#0D0D12" stroke-width="1" stroke-linejoin="miter" d="M4.5 0.5H19.5L26.5 7.5V31.5H4.5Z"/>
+<path fill="#D7D7DC" stroke="#0D0D12" stroke-width="1" stroke-linejoin="miter" d="M19.5 0.5V7.5H26.5Z"/>
+<path fill="#9A9AA6" d="M8 11H22V12.6H8Z M8 14.6H20V16.2H8Z M8 18.2H22V19.8H8Z M8 21.8H22V23.4H8Z M8 25.4H15V27H8Z"/>
+<g transform="translate(15 16)">
+  <rect x="-1" y="-1" width="17" height="17" fill="#0D0D12"/>
+  <g transform="scale(0.46875)"><path fill="#4C9BF0" d="M0 0H26L32 6V32H0Z"/><g transform="translate(1.8333 3.5) scale(0.8333)"><path fill="#0D0D12" d="M28 14v-4h-2v4h-6v-4h-2v4h-4v2h4v4h2v-4h6v4h2v-4h4v-2z"/><path fill="#0D0D12" d="M13.563 22A5.57 5.57 0 0 1 8 16.437v-2.873A5.57 5.57 0 0 1 13.563 8H18V2h-4.437A11.563 11.563 0 0 0 2 13.563v2.873A11.564 11.564 0 0 0 13.563 28H18v-6Z"/></g></g>
+</g>
+</svg>

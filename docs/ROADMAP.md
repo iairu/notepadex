@@ -18,8 +18,12 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-xlsx` | Excel workbooks: reads the sheets, and writes changed cells while the rest of the file stays | none: beyond Notepad++ |
 | `nex-voice` | Voice calls: Opus, echo cancelling, microphone and loudspeakers | none: beyond Notepad++ |
 | `nex-relay` | The relay for people who cannot connect directly: a small server of its own, not part of the app | none: beyond Notepad++ |
-| `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, JSON, CSS, HTML, TypeScript, TOML and YAML servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
+| `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
+| `nex-foreign` | Keeps code of other programs out of NotepadEX on Windows: where libraries are loaded from, and the hooks of other programs | none: beyond Notepad++ |
+| `nex-letters` | The letters as Windows draws them, with GDI or DirectWrite (Preferences > MISC. > rendering mode) | the rendering modes of Scintilla |
+| `nex-profile` | The profiler: records Python, Node.js, Ruby and Java from the inside and compiled programs from the outside, reads the profiles of other tools, and works out the time of functions and lines | none: beyond Notepad++ |
 | `nex-db` | Databases: SQLite, PostgreSQL, MySQL and SQL Server connections on a worker thread, a splitter of SQL scripts, designs of tables, export of results | none: beyond Notepad++ |
+| `nex-cell` | A process that shuts itself in, without files, network or other programs. The desktop app reads pictures, PDFs, and Word, EPUB, HTML and Excel files in it (`notepadex/src/apart`) | none: beyond Notepad++ |
 | `nex-ext`, `nex-ext-host` | Zed (zedex) extensions: installing them, and running their WebAssembly code in wasmtime | none: beyond Notepad++ |
 | `nex-plugin-api`, `nex-plugin` | NotepadEX's own plugins: what they and the application say to each other, and the SDK to write them with ([PLUGIN_SDK.md](PLUGIN_SDK.md)) | none: beyond Notepad++ |
 | `nex-shell` | "Edit with NotepadEX" in the Windows 11 Explorer context menu | `NppShell` |
@@ -66,6 +70,9 @@ Principles:
   click opens it, `>` runs any menu command (fuzzy search, shortcuts shown, recently used
   first), plain text switches between open documents, `:` goes to a line, `?` lists the
   modes. `Ctrl+Shift+P` is therefore no longer "Playback" of the Macro menu.
+- One order for all the palette's results (`crates/notepadex/src/palette_rank.rs`): how well
+  they match, then what was used before (kept in `file_history.txt`), then how important they
+  are; nothing typed: recently used, commonly used, all others.
 - The palette lists everything: every main menu command, the entries of the editor and
   tab context menus ("Editor Context Menu: ...", "Tab Context Menu: ..."), the tray icon
   menu, and every Preferences page and control ("Preferences: Page: Group: Setting").
@@ -75,12 +82,21 @@ Principles:
   `settings.json` keys that match. Clicking a setting opens its page, scrolls to it and
   flashes it; the page shown marks every matching setting.
 - Tabs unused for 10 minutes sleep: their text is packed in memory and unpacked when it is
-  wanted (`sleep_tabs_after` in `settings.json`).
+  wanted (`sleep_tabs_after` in `settings.json`). They sleep earlier when all tabs together
+  take more than 256 MB (`tabs_memory_limit`), the one seen longest ago first. Pictures,
+  PDFs, drawings and logs are freed too, and are back when their tab is shown.
+- When the computer runs short of memory, tabs sleep sooner and the models of the built-in
+  AI, dictation and text recognition are let go of. When it is almost out of it, all tabs
+  out of sight sleep at once, also those with long unsaved texts
+  (`crates/notepadex/src/low_memory.rs`). Only then is a helper program stopped.
+- Language servers unused for 30 minutes stop, and start again when one of their files is
+  looked at (`rest_after` in `lsp.json`). The errors they found stay on screen meanwhile.
 - Preferences > Performance > Undo memory per document: older undo steps are kept
   compactly, and the oldest are forgotten past the limit (64 MB; 0 for no limit).
 - Preferences > MISC. > Disable all animations: scrolling, menus, dialogs, the caret, the
   signs of waiting and, on Windows, the system's window effects. Disable smooth-scrolling
-  next to it does only the scrolling.
+  next to it does only the scrolling. Both are checked by default. Page Up, Page Down and other jumps also follow
+  Windows' Animation effects.
 - Middle-click scrolling, as in web browsers, in the text, lists and panels; Preferences >
   MISC. > Middle-click scrolling turns it off.
 - On Windows the `notepadex` and `nex` commands are optional: a tick on the installer's
@@ -102,8 +118,8 @@ Principles:
 - Shortcuts that work in one place only (editor, terminal, Explorer, Search results, Agent
   Panel): Settings > Shortcut Mapper > Modify > Works in.
 - Search by Meaning (Search > Search by Meaning): questions in plain language over the
-  workspace folders and the notes folder. An embedding model (the user's Ollama; OpenAI or
-  OpenRouter when chosen) makes a vector of each passage, and results are ranked by meaning
+  workspace folders and the notes folder. An embedding model (one inside NotepadEX, downloaded when asked for; the
+  user's Ollama; OpenAI or OpenRouter when chosen) makes a vector of each passage, and results are ranked by meaning
   and by words. The index is in `semantic/` in this computer's settings folder, never in a
   shared one, and holds no text of the files. Each folder is indexed only after the user's click, which names
   the place its text goes to when that is not this computer. The agent has the same search
@@ -114,6 +130,8 @@ Principles:
   Rows are changed, added and deleted in the grid; the SQL is shown before it runs, in one
   transaction in which each statement must be about exactly one row (`nex-db`'s `edit` and
   `Connection::apply`). Changing and deleting need a primary key.
+  Before a document's `DROP`, `TRUNCATE`, or `DELETE` and `UPDATE` without `WHERE` runs, a
+  window asks (`nex-db`'s `dangers`); on a connection marked as production, before every change.
   Auto-completion in a SQL document offers the tables and columns of the connected database
   (`nex-db`'s `complete`: it reads the words of an unfinished statement, not its grammar).
   Tables are made, changed and dropped in a window: the difference between the table and
@@ -136,6 +154,16 @@ Principles:
   (`.git`, `node_modules`, `target` and hidden folders are left out). `Ctrl+P` therefore
   no longer prints while the palette is on; Print keeps it when Title Bar > Command
   Palette > Disable is checked or another command is given the key.
+- Find in Files with an index (`nex-index`, `crates/notepadex/src/search_index.rs`): of each text
+  file of the workspace folders it knows which sequences of three characters are in it, and a
+  search does not open files that lack one its matches need. The index only rules files out: each
+  search asks the disk for the size and times of every file and reads those that changed, so its
+  results never depend on a file watcher. The indexes are in `search-index/` in this computer's
+  settings folder. Desktop only.
+- Millions of results (`crates/notepadex/src/hits.rs`): a word most files have is found by reading
+  them, so a file is read in one go, its lines are worked out from the bytes, and the hits of a
+  file share one copy of their lines. The Search results window works out the lines in view and
+  lists none of the others, wrapped or not. It shows 2,048 characters of a line, as Notepad++.
 - Recent folders: every folder opened as workspace is remembered (15 at most). File >
   Recent Folders and the palette's `~` mode open one again in place of the workspace.
 - Daily notes, as in Obsidian and Logseq: File > Daily Notes > Today's Daily Note
@@ -144,6 +172,8 @@ Principles:
   yesterday's and tomorrow's notes too. Daily Notes Settings chooses the folder, the name
   (a date picture, where `/` makes folders) and the template.
 - File > Scratchpad: one document that saves itself a moment after every change.
+- File > Quick Note: a shortcut that works in every program (Ctrl+Alt+Shift+M, can be changed or turned off) opens a small window; the note goes to the daily note, the Scratchpad or the tasks.
+- File > Lock NotepadEX (Ctrl+Shift+F12) and a lock after some minutes without use: the files are hidden until the master password is entered.
 - File > New from Template: a new document from a file of the templates folder (three
   examples to start with); Save as Template keeps the current document as one. Templates
   fill in `{{date}}`, `{{time}}`, `{{datetime}}`, `{{date:dddd d MMMM yyyy}}`,
@@ -194,8 +224,12 @@ local time for Insert Date Time, zoom with Ctrl+Plus/Minus and Ctrl+mouse wheel,
 Above/Below (Ctrl+Alt+Up/Down), Go Back/Forward (Alt+Left/Right), the editor drawn in the
 Style Configurator's font (name, size, bold, italic), `.editorconfig` settings applied to
 the files they cover, and the large-file limits of Preferences > Performance.
-Preferences > Fonts sets programming ligatures, OpenType features, a list of fallback fonts,
+Preferences > Fonts sets an editor font for every theme (size, weight, line height, letter
+spacing), previewed in light and dark, from a list that shows each font in its own letters
+and is searched by typing and filtered by kind. It also sets programming ligatures, OpenType features, a list of fallback fonts,
 colour emoji and text fitted to the pixels of the screen at any display scale.
+Preferences > Background Image puts a picture behind the text, in a corner or the middle,
+with its opacity and size.
 
 ### M3: syntax highlighting (done)
 
@@ -215,7 +249,8 @@ search, Find Characters in Range, Smart Highlighting, search history.
 page wired, the Shortcut Mapper, recent files, the Backup page and File > Load Session /
 Save Session, which read and write all of Notepad++'s `session.xml` (bookmarks, folds,
 language, selection, scroll position, views and clones, read-only, tab colours, unsaved
-backups). The save prompt has Yes to all and No to all when several documents are unsaved.
+backups). The save prompt has Yes to all and No to all when several documents are unsaved;
+on Windows it is a dialog of the system.
 
 Sessions (`nex-session`): every window has a session that comes back at the next launch,
 unsaved text included, so quitting the last window does not ask about unsaved documents. A

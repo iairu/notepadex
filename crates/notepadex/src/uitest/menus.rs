@@ -25,6 +25,8 @@ fn files() -> Vec<PathBuf> {
     let dir = work_dir();
     let write = |name: &str, text: &str| {
         let path = dir.join(name);
+        // an entry may have made it read-only
+        let _ = std::fs::remove_file(&path);
         std::fs::write(&path, text).unwrap();
         path
     };
@@ -81,7 +83,7 @@ fn sample() -> Ui {
     ui
 }
 
-fn buttons(ui: &Ui) -> Vec<Seen> {
+pub fn buttons(ui: &Ui) -> Vec<Seen> {
     ui.seen()
         .into_iter()
         .filter(|s| s.role == Role::Button)
@@ -89,7 +91,7 @@ fn buttons(ui: &Ui) -> Vec<Seen> {
 }
 
 /// The buttons on the screen that are not in `before`.
-fn new_buttons(ui: &Ui, before: &[Seen]) -> Vec<Seen> {
+pub fn new_buttons(ui: &Ui, before: &[Seen]) -> Vec<Seen> {
     buttons(ui)
         .into_iter()
         .filter(|b| {
@@ -101,7 +103,7 @@ fn new_buttons(ui: &Ui, before: &[Seen]) -> Vec<Seen> {
 }
 
 /// The titles of the menu bar.
-fn bar(ui: &Ui) -> Vec<Seen> {
+pub fn bar(ui: &Ui) -> Vec<Seen> {
     let all = buttons(ui);
     let first = all.iter().position(|b| b.label == "File").unwrap();
     let last = all.iter().position(|b| b.label == "?").unwrap();
@@ -109,13 +111,13 @@ fn bar(ui: &Ui) -> Vec<Seen> {
 }
 
 #[derive(Clone, Debug)]
-struct Entry {
-    path: Vec<String>,
-    enabled: bool,
+pub struct Entry {
+    pub path: Vec<String>,
+    pub enabled: bool,
 }
 
 /// Opens the menu at `path` and returns its entries.
-fn open(ui: &mut Ui, path: &[String]) -> Vec<Seen> {
+pub fn open(ui: &mut Ui, path: &[String]) -> Vec<Seen> {
     let title = bar(ui)
         .into_iter()
         .find(|b| b.label == path[0])
@@ -140,7 +142,7 @@ fn open(ui: &mut Ui, path: &[String]) -> Vec<Seen> {
 }
 
 /// Every entry of the menu `title` and of its sub-menus.
-fn entries(ui: &mut Ui, title: &str) -> Vec<Entry> {
+pub fn entries(ui: &mut Ui, title: &str) -> Vec<Entry> {
     /// `list` are the entries of the menu `path`, which is open.
     fn walk(ui: &mut Ui, path: &[String], list: Vec<Seen>, out: &mut Vec<Entry>) {
         let mut before = buttons(ui);
@@ -306,6 +308,9 @@ fn try_case(case: &Case, entry: &Entry, problems: &mut Problems) {
 struct State {
     texts: Vec<(String, String)>,
     selection: String,
+    /// The styled ranges and the bookmarks of each document. What is
+    /// painted does not show that some are gone.
+    marks: Vec<(Vec<(u8, usize, usize)>, Vec<usize>)>,
     /// The colours of the tabs.
     colours: Vec<Option<u8>>,
     screen: Vec<String>,
@@ -336,8 +341,20 @@ impl State {
                 .iter()
                 .map(|t| (t.name(), t.doc.text().to_string()))
                 .collect(),
+            marks: app
+                .tabs
+                .iter()
+                .map(|t| (t.doc.all_marks(), t.doc.bookmarks().collect()))
+                .collect(),
             colours: app.tabs.iter().map(|t| t.colour).collect(),
-            selection: format!("{:?} {:?}", app.active, app.tabs[app.active].doc.sel),
+            selection: {
+                let tab = &app.tabs[app.active];
+                // (Begin/End Select only ticks its entry the first time)
+                format!(
+                    "{} {:?} {:?}",
+                    app.active, tab.doc.sel, tab.view.begin_select
+                )
+            },
             screen,
             clipboard,
             settings: format!("{:?}", crate::config::snapshot(app)),
@@ -365,6 +382,9 @@ impl State {
         }
         if self.selection != after.selection {
             out.push("selection".to_string());
+        }
+        if self.marks != after.marks {
+            out.push("marks".to_string());
         }
         if self.colours != after.colours {
             out.push("tab colours".to_string());
@@ -581,11 +601,7 @@ const NOT_IN_PALETTE: &[(&str, &str)] = &[
         "NPP Plug-Ins > DSpellCheck > Change Current Language > More Languages...",
         "Manage Dictionaries...",
     ),
-    (
-        "Zed Extensions > Icon Theme > No extension icon themes installed",
-        "says so",
-    ),
-    ("Zed Extensions > 1 extension(s) installed", "says so"),
+    ("Zed Extensions > 2 extension(s) installed", "says so"),
 ];
 
 /// Every command of the menus is in the command palette under the name it
@@ -647,6 +663,19 @@ fn palette_finds_the_spell_checker() {
         let before = ui.app().spell.auto;
         ui.key(Modifiers::NONE, Key::Enter);
         assert_ne!(ui.app().spell.auto, before);
+        // it is remembered: first when nothing is typed, and in the history
+        ui.app().palette.show(">");
+        ui.settle();
+        let rows = ui.app().palette.rows(&[], 1, &|_| None);
+        assert!(rows[0]
+            .label
+            .ends_with("Spell Check Document Automatically"));
+        assert_eq!(rows[0].detail, "recently used");
+        let kept = crate::file_prefs::history_text(&ui.app().file_prefs);
+        assert!(
+            kept.contains(&format!("palette=1 {}\n", rows[0].label)),
+            "{kept}"
+        );
     });
 }
 
@@ -689,4 +718,149 @@ fn markdown_is_a_language_to_pick() {
 /// A command's name for comparing: without its dots, in lower case.
 fn bare(name: &str) -> String {
     name.trim_end_matches(['.', '…']).trim().to_lowercase()
+}
+
+/// Chooses `name` in the Encoding menu.
+fn choose_encoding(ui: &mut Ui, name: &str) {
+    ui.settle();
+    let entries = open(ui, &["Encoding".to_string()]);
+    let entry = entries
+        .iter()
+        .find(|e| plain(std::slice::from_ref(&e.label)) == name)
+        .unwrap_or_else(|| panic!("no {name} in {entries:?}, dialogs {:?}", ui.dialogs()));
+    ui.click_at(entry.rect.center());
+}
+
+/// The text, its encoding, and whether it is to be saved.
+fn encoding_state(ui: &mut Ui) -> (String, nex_core::Encoding, bool) {
+    let doc = ui.app().doc();
+    (doc.text(), doc.encoding, doc.is_dirty())
+}
+
+/// Encoding > ANSI, UTF-8, ...: the same bytes, read another way.
+#[test]
+fn encoding_reads_the_bytes_again() {
+    isolated("menus::encoding_reads_the_bytes_again", || {
+        use nex_core::Encoding::*;
+        let (choose, state) = (choose_encoding, encoding_state);
+        let is = |text: &str, encoding, dirty| (text.to_string(), encoding, dirty);
+        let path = work_dir().join("text.txt");
+        let start = |bytes: &[u8]| {
+            std::fs::write(&path, bytes).unwrap();
+            Ui::sized(false, std::slice::from_ref(&path), TALL)
+        };
+
+        // ANSI and UTF-8 read the bytes anew, and nothing is to be saved
+        let mut ui = start("é".as_bytes());
+        assert_eq!(state(&mut ui), is("é", Utf8, false));
+        choose(&mut ui, "ANSI");
+        assert_eq!(state(&mut ui), is("Ã©", Ansi, false));
+        choose(&mut ui, "UTF-8");
+        assert_eq!(state(&mut ui), is("é", Utf8, false));
+        // the other Unicode encodings keep the text, but the file changes
+        choose(&mut ui, "UTF-16 LE BOM");
+        assert_eq!(state(&mut ui), is("é", Utf16LeBom, true));
+        choose(&mut ui, "UTF-8-BOM");
+        assert_eq!(state(&mut ui), is("é", Utf8Bom, true));
+
+        // edits stay
+        let mut ui = start("é".as_bytes());
+        ui.app().doc().replace_range(1, 1, "ü");
+        choose(&mut ui, "ANSI");
+        assert_eq!(state(&mut ui), is("Ã©Ã¼", Ansi, true));
+
+        // back from a character set, by the bytes of the file
+        let mut ui = start("é".as_bytes());
+        ui.app().doc().encoding = CodePage(1251);
+        ui.app().doc().set_text("Г©");
+        ui.app().doc().mark_clean();
+        choose(&mut ui, "UTF-8");
+        assert_eq!(state(&mut ui), is("é", Utf8, false));
+
+        // not UTF-8: left alone, as saving would lose what cannot be read
+        let mut ui = start(b"caf\xe9 cr\xe8me");
+        let before = state(&mut ui);
+        assert_eq!(before.0, "café crème");
+        choose(&mut ui, "UTF-8");
+        assert_eq!(state(&mut ui), before);
+        assert!(!ui.dialogs().is_empty(), "nothing said why");
+    });
+}
+
+/// Encoding > ANSI, UTF-8, ... where reading the bytes again could lose
+/// characters, or read what is not the text.
+#[test]
+fn encoding_loses_no_characters() {
+    isolated("menus::encoding_loses_no_characters", || {
+        use nex_core::Encoding::{self, *};
+        let mut problems = Problems::default();
+        let dir = work_dir();
+        let mut check = |what: &str, ui: &mut Ui, to: &str, want: (&str, Encoding, bool)| {
+            choose_encoding(ui, to);
+            let got = encoding_state(ui);
+            let want = (want.0.to_string(), want.1, want.2);
+            problems.check(got == want, || format!("{what}: {got:?}, not {want:?}"));
+        };
+        let file = |name: &str, bytes: &[u8]| {
+            let path = dir.join(name);
+            std::fs::write(&path, bytes).unwrap();
+            Ui::sized(false, &[path], TALL)
+        };
+        let typed = |text: &str| {
+            let mut ui = Ui::sized(false, &[], TALL);
+            ui.app().doc().encoding = Ansi;
+            ui.app().doc().replace_range(0, 0, text);
+            ui
+        };
+
+        // typed in an ANSI document that cannot hold it
+        check("typed", &mut typed("猫"), "UTF-8", ("猫", Utf8, true));
+        // ANSI text that begins as the marks of Unicode files do
+        for text in ["ÿþA", "ÿþab", "ï»¿café"] {
+            check(text, &mut typed(text), "UTF-8", (text, Ansi, true));
+        }
+
+        // the mark of UTF-8 as typed text: there, back, and out of a
+        // character set
+        let mut ui = typed("ï»¿A");
+        check("typed mark", &mut ui, "UTF-8", ("\u{feff}A", Utf8, true));
+        check("typed mark", &mut ui, "ANSI", ("ï»¿A", Ansi, true));
+        ui.app().doc().encoding = CodePage(1252);
+        check("typed mark", &mut ui, "UTF-8", ("\u{feff}A", Utf8, true));
+
+        // the text of a password-protected file, not what is on the disk
+        let mut ui = file("secret.txt", "é".as_bytes());
+        let lock = nex_core::Encryption::new("password", true);
+        ui.app().doc().set_encryption(Some(lock));
+        let active = ui.app().active;
+        assert!(ui.app().save_tab(active, false));
+        check("protected", &mut ui, "ANSI", ("Ã©", Ansi, false));
+
+        // the cells of a notebook, not its JSON
+        let json = r##"{"cells": [{"cell_type": "code", "execution_count": null,
+            "metadata": {}, "outputs": [], "source": ["x = 1"]}],
+            "metadata": {}, "nbformat": 4, "nbformat_minor": 5}"##;
+        let mut ui = file("book.ipynb", json.as_bytes());
+        let cells = encoding_state(&mut ui).0;
+        assert!(!cells.contains("nbformat"), "{cells}");
+        choose_encoding(&mut ui, "ANSI");
+        let got = encoding_state(&mut ui).0;
+        let mut ui = file("read-only.txt", "é".as_bytes());
+        ui.app().tab().view.read_only = true;
+        check("read-only", &mut ui, "ANSI", ("é", Utf8, false));
+        check("read-only", &mut ui, "UTF-8-BOM", ("é", Utf8, false));
+
+        // .editorconfig names UTF-8, the file has a mark all the same
+        std::fs::write(dir.join(".editorconfig"), "[marked.txt]\ncharset = utf-8\n").unwrap();
+        let mut ui = file("marked.txt", "\u{feff}é".as_bytes());
+        check("marked", &mut ui, "ANSI", ("Ã©", Ansi, true));
+
+        // the bytes of "あ" are no text in the ANSI code page of Japan
+        nex_core::set_system_locale("ja_JP");
+        assert_eq!(nex_core::ansi_code_page(), 932);
+        let mut ui = file("kana.txt", "あ".as_bytes());
+        check("kana", &mut ui, "ANSI", ("あ", Utf8, false));
+        problems.check(got == cells, || format!("notebook: {got}"));
+        problems.finish();
+    });
 }

@@ -1,13 +1,16 @@
 # NotepadEX's terminal: marks each prompt, command and result (OSC 133) and
 # says which folder the shell is in. zsh reads this as its .zshenv; the
-# user's own files are read as ever.
-if [[ -n "${NEX_ZDOTDIR+x}" ]]; then
+# user's own files are read as ever, but not in Restricted Mode, where they
+# are closed: zsh looks for them beside this one then.
+if [[ -n "${NOTEPADEX_RESTRICTED-}" ]]; then
+	unset NEX_ZDOTDIR
+elif [[ -n "${NEX_ZDOTDIR+x}" ]]; then
 	export ZDOTDIR="$NEX_ZDOTDIR"
 	unset NEX_ZDOTDIR
 else
 	unset ZDOTDIR
 fi
-if [[ -r "${ZDOTDIR-$HOME}/.zshenv" ]]; then
+if [[ -z "${NOTEPADEX_RESTRICTED-}" && -r "${ZDOTDIR-$HOME}/.zshenv" ]]; then
 	source "${ZDOTDIR-$HOME}/.zshenv"
 fi
 
@@ -24,6 +27,8 @@ if [[ -o interactive && -z "${__nex_ran+x}" ]]; then
 
 	__nex_precmd() {
 		local st=$? REPLY
+		# (macOS sets it for every zsh)
+		[[ -n "${NOTEPADEX_RESTRICTED-}" ]] && unset HISTFILE
 		if [[ $__nex_ran == 1 ]]; then
 			printf '\e]133;D;%s\a' $st
 		fi

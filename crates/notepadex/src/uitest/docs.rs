@@ -10,7 +10,8 @@ use egui::{pos2, vec2, Event, Modifiers, PointerButton, Pos2, Rect};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
-/// Pixels of a picture for each point of the window.
+/// Pixels of a picture for each point of the window, unless the scene says
+/// `scale`.
 const SCALE: f32 = 1.5;
 
 /// How long a scene waits for something to show up.
@@ -21,6 +22,7 @@ struct Scene {
     /// A second NotepadEX, for two people who work together.
     other: Option<Ui>,
     out: PathBuf,
+    scale: f32,
 }
 
 /// "a b" 'c' d: the words of a line, quotes around the ones with spaces.
@@ -169,7 +171,8 @@ impl Scene {
         let [w, h] = p.size.map(|n| n as u32);
         let mut picture = image::RgbaImage::from_raw(w, h, p.px.concat()).unwrap();
         if let Some(r) = crop {
-            let px = |v: f32| (v * SCALE).round() as u32;
+            let scale = self.scale;
+            let px = |v: f32| (v * scale).round() as u32;
             picture = image::imageops::crop_imm(
                 &picture,
                 px(r.left()),
@@ -264,13 +267,15 @@ impl Scene {
                 // symbols and other scripts, as eframe finds them
                 let fonts = egui_system_font_provider::SystemFontProvider::new();
                 ui.h.ctx.add_font_provider(std::sync::Arc::new(fonts));
-                ui.h.set_pixels_per_point(SCALE);
+                ui.h.set_pixels_per_point(self.scale);
                 ui.settle();
                 ui.h.set_size(size);
                 ui.settle();
                 ui.settle();
                 self.ui = Some(ui);
             }
+            // scale 2: for the windows opened after it
+            "scale" => self.scale = number(&args[0]),
             "folder" => {
                 let dirs = args
                     .iter()
@@ -464,6 +469,7 @@ fn pictures() {
         ui: None,
         other: None,
         out: PathBuf::from(out),
+        scale: SCALE,
     };
     std::fs::create_dir_all(Path::new(&scene.out)).unwrap();
     for (n, line) in text.lines().enumerate() {

@@ -3,11 +3,12 @@
 //! the browser has read the files it works on.
 //!
 //! The models' servers have to answer a web page: Anthropic, OpenAI and
-//! OpenRouter do, Ollama when the page is in its `OLLAMA_ORIGINS`.
+//! OpenRouter do, Ollama when the page is in its `OLLAMA_ORIGINS`, a server
+//! of the user's when it is set up to.
 
 use super::ollama::{self, Event, Model};
 use super::providers::{self, ChatRequest, ChatStream, ClaudeStream, Provider};
-use super::{rules, secrets, tools, CallState};
+use super::{reach, rules, tools, CallState};
 use crate::app::App;
 use crate::platform::web_fs;
 use js_sys::Array;
@@ -49,6 +50,7 @@ fn headers(p: Provider, key: &str, body: bool) -> Array {
     let mut all: Vec<(&str, String)> = Vec::new();
     match p {
         Provider::Ollama => {}
+        Provider::Custom if key.is_empty() => {}
         Provider::Anthropic => all.extend([
             ("x-api-key", key.to_string()),
             ("anthropic-version", "2023-06-01".into()),
@@ -116,7 +118,7 @@ pub async fn models(p: Provider, ollama_url: String) -> Result<Vec<Model>, Strin
         }
         models
     } else {
-        let key = secrets::key(p).0.ok_or_else(|| providers::missing_key(p))?;
+        let key = p.key()?;
         let url = match p {
             Provider::Anthropic => format!("{}/models?limit=1000", p.base()),
             _ => format!("{}/models", p.base()),
@@ -176,11 +178,13 @@ pub fn stream_chat(
     use std::cell::RefCell;
     use std::rc::Rc;
     let p = req.provider;
-    let key = secrets::key(p).0.unwrap_or_default();
-    if p.hosted() && key.is_empty() {
-        let _ = tx.send(Event::Error(providers::missing_key(p)));
-        return wake();
-    }
+    let key = match p.key() {
+        Err(e) if p.hosted() => {
+            let _ = tx.send(Event::Error(e));
+            return wake();
+        }
+        key => key.unwrap_or_default(),
+    };
     let headers = headers(p, &key, true);
     let (url, body, reader) = match p {
         Provider::Ollama => (
@@ -304,6 +308,25 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             app.agent.queue.calls.pop_front();
             continue;
         };
+        // the calls before it may have brought another document to the front
+        super::jobs::on(app, serial, |app| {
+            if app.agent.thread.calls[i].reach.is_empty() {
+                let reach = reach::check(app, &name, &args);
+                if !reach.is_empty() && !tools::writes(&name) {
+                    let c = &mut app.agent.thread.calls[i];
+                    c.reach = reach;
+                    c.state = CallState::Waiting;
+                }
+            }
+        });
+        let waits = app
+            .agent
+            .thread_by_serial(serial)
+            .is_some_and(|t| t.calls[i].state == CallState::Waiting);
+        if waits {
+            app.agent.queue.calls.pop_front();
+            continue;
+        }
         match tools::look_up(app, &name, &args) {
             // its folders are being listed
             Ok(false) => return,
@@ -336,7 +359,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 fn search(app: &mut App, ctx: &egui::Context, serial: u64, i: usize, args: &Value) {
     use std::cell::RefCell;
     use std::rc::Rc;
-    let grep = match tools::Grep::new(args) {
+    let mut grep = match tools::Grep::new(args) {
         Ok(g) => g,
         Err(e) => {
             app.agent.queue.reading = false;
@@ -351,7 +374,9 @@ fn search(app: &mut App, ctx: &egui::Context, serial: u64, i: usize, args: &Valu
     web_fs::for_each_file(
         files,
         move |app, path, _| {
-            if let Ok(text) = tools::read_text(app, path) {
+            let finds = |t: &String| looking.borrow().finds(t);
+            if let Some(text) = tools::read_text(app, path).ok().filter(finds) {
+                let text = super::hide::file(app, path, text);
                 let shown = tools::display(&roots, path);
                 looking.borrow_mut().look(shown, &text);
             }

@@ -144,6 +144,12 @@ impl StyleSheet {
             .map(|(_, v)| v.as_str())
     }
 
+    /// The text colours of all languages, each as often as it is used.
+    pub fn colors(&self) -> Vec<[u8; 3]> {
+        let all = self.lexers.values().flatten();
+        all.filter_map(|s| s.style.fg).collect()
+    }
+
     pub fn has_lexer(&self, lexer: &str) -> bool {
         self.lexers.contains_key(&lexer.to_ascii_lowercase())
     }

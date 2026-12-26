@@ -2,9 +2,9 @@
 //! arrives. A page cannot listen for people, so all of them come through
 //! the relay.
 
-use super::{Conn, Control, Event, Setup, State};
+use super::{Closed, Conn, Control, Event, Invitations, Setup, State};
 use crate::relay::{self, Out, Registration, Relay};
-use crate::secure::{self, Secret};
+use crate::secure::Secret;
 use crate::session::Ear;
 use crate::wire::{ToHub, ToPeer};
 use crate::{Through, Wake};
@@ -40,8 +40,7 @@ impl Peer {
 pub struct Core {
     /// None once the session is over.
     state: RefCell<Option<State>>,
-    /// The invitations taken, the newest first.
-    secrets: RefCell<Vec<Secret>>,
+    invitations: RefCell<Invitations>,
     ids: Cell<Conn>,
 }
 
@@ -55,15 +54,20 @@ impl Core {
     }
 
     pub fn secrets(&self) -> Vec<Secret> {
-        self.secrets.borrow().clone()
+        self.invitations.borrow().all()
     }
 
-    /// Somebody with the invitation is there; `current` when it is the one
-    /// in force. Returns their number.
-    pub fn connected(&self, out: Out<ToPeer>, current: bool) -> u64 {
+    /// Why this invitation lets nobody new in, if it does not.
+    pub(crate) fn closed(&self, secret: &Secret) -> Closed {
+        self.invitations.borrow().closed(secret)
+    }
+
+    /// Somebody with an invitation is there, and `closed` is why it lets
+    /// nobody new in. Returns their number.
+    pub(crate) fn connected(&self, out: Out<ToPeer>, closed: Closed, hash: [u8; 32]) -> u64 {
         let id = self.ids.get();
         self.ids.set(id + 1);
-        self.event(Event::Connected(id, Peer::There(out), current));
+        self.event(Event::Connected(id, Peer::There(out), closed, hash));
         id
     }
 
@@ -90,7 +94,7 @@ impl Hub {
     ) -> std::io::Result<Hub> {
         let core = Rc::new(Core {
             state: RefCell::new(Some(State::new(&setup, out, ear, wake))),
-            secrets: RefCell::new(vec![setup.secret]),
+            invitations: RefCell::new(Invitations::new(&setup)),
             ids: Cell::new(1),
         });
         let theirs: Weak<Core> = Rc::downgrade(&core);
@@ -124,15 +128,23 @@ impl Hub {
     }
 
     pub fn secret(&self) -> Secret {
-        self.core.secrets.borrow()[0]
+        self.core.invitations.borrow().secrets[0]
+    }
+
+    /// How long the invitation still lets people in; None: for good.
+    pub fn invitation_left(&self) -> Option<Duration> {
+        self.core.invitations.borrow().left()
     }
 
     /// Makes the invitation worthless to anybody new. Those who are here
     /// stay, and can come back.
     pub fn new_secret(&self) {
-        let mut s = self.core.secrets.borrow_mut();
-        s.insert(0, secure::random());
-        s.truncate(8);
+        self.core.invitations.borrow_mut().renew();
+    }
+
+    /// Has the invitation last its whole time from now on.
+    pub fn extend_invitation(&self) {
+        self.core.invitations.borrow_mut().extend();
     }
 
     pub fn control(&self, c: Control) {

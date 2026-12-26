@@ -1,0 +1,27 @@
+# Keyboard shortcuts > A shortcut for one language: the Shortcut window
+sh printf 'def greet(name):\n    print(f"Hello, {name}")\n' > hello.py
+open light 900x640 hello.py
+run IDM_SETTING_SHORTCUT_MAPPER
+sleep 0.4
+click "TextInput:*"
+type UPPERCASE
+sleep 0.3
+double-click "ListItem:UPPERCASE*"
+wait "OK"
+click "ComboBox:Everywhere"
+click "On a condition..."
+sleep 0.3
+type Editor
+click "ComboBox:Choose..."
+click "language == Python"
+sleep 0.3
+click "CTRL"
+click "ALT"
+click "ComboBox:SHIFT"
+sleep 0.2
+hover 494,330
+wheel -1000
+sleep 0.4
+click "U"
+sleep 0.3
+shot shortcut-condition

@@ -3,6 +3,7 @@
 
 use super::draw::{At, Cache, Look};
 use super::{drawio, excalidraw, Doc};
+use crate::tint::Tint;
 use nex_diagram::geom::{r, R};
 use nex_diagram::model::{self, Fonts, New, Shape};
 use serde_json::{json, Value as Json};
@@ -90,7 +91,7 @@ impl Shelf {
         shapes: &[Shape],
         rect: egui::Rect,
         fonts: &Fonts,
-        dark: bool,
+        tint: Tint,
     ) {
         let Some(b) = model::bounds(shapes) else {
             return;
@@ -106,7 +107,7 @@ impl Shelf {
         };
         let look = Look {
             fonts,
-            dark,
+            tint,
             hide: &[],
             faint: &[],
         };

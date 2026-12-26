@@ -1,9 +1,12 @@
 //! Two NotepadEX in one test: Ann shares a folder, Bob browses it, opens a
-//! file, edits it, searches and saves.
+//! file, edits it, searches and saves. And Ann in channels, with others who
+//! have no window here.
 
 use super::driver::{Seen, Ui};
 use crate::panels::Panel;
 use egui::{vec2, Key, Modifiers};
+use nex_collab::channel::{Channel, Live, News};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 const CTRL: Modifiers = Modifiers {
@@ -52,7 +55,9 @@ fn names(ui: &mut Ui) -> Vec<String> {
 #[test]
 fn a_folder_is_shared_with_somebody() {
     super::isolated("collab::a_folder_is_shared_with_somebody", || {
-        let dir = super::work_dir().canonicalize().unwrap().join("engine");
+        let dir = nex_core::fs::canonicalize(&super::work_dir())
+            .unwrap()
+            .join("engine");
         std::fs::create_dir_all(dir.join("src")).unwrap();
         let main = dir.join("src/main.rs");
         std::fs::write(&main, "fn main() {\n    start();\n}\n").unwrap();
@@ -73,6 +78,18 @@ fn a_folder_is_shared_with_somebody() {
         let invitation = crate::collab::test_share(a.app(), &ctx, &dir);
         let ctx = b.h.ctx.clone();
         crate::collab::test_join(b.app(), &ctx, &invitation);
+        // Bob gets nothing before Ann lets him in
+        until(&mut a, &mut b, "Ann is asked", |a, b| {
+            find(a, "\"Bob\" wants to join").is_some() && b.message().is_some()
+        });
+        assert!(!b.app().panels.visible(Panel::SharedProject));
+        a.shot("collab-let-in");
+        b.shot("collab-waiting");
+        // a click at once is no answer: it may be meant for the text there
+        until(&mut a, &mut b, "the question takes an answer", |a, _| {
+            find(a, "Let In").is_some_and(|s| s.enabled)
+        });
+        click(&mut a, "Let In");
         until(&mut a, &mut b, "Bob sees the folder", |_, b| {
             b.app().panels.visible(Panel::SharedProject) && find(b, "src").is_some()
         });
@@ -174,5 +191,314 @@ fn a_folder_is_shared_with_somebody() {
             names(&mut a).contains(&"main.rs".to_string()),
             "not saved yet"
         );
+    });
+}
+
+/// Somebody else in a channel.
+struct Other {
+    live: Live,
+    news: Vec<News>,
+}
+
+impl Other {
+    fn enter(channel: Channel, name: &str) -> Other {
+        Other {
+            live: Live::enter(channel, name, Arc::new(|| {})),
+            news: Vec::new(),
+        }
+    }
+
+    fn is_out(&self) -> bool {
+        self.news.iter().any(|n| matches!(n, News::Out(_)))
+    }
+}
+
+/// Lets Ann and somebody else go on until it is `done`.
+fn meet(a: &mut Ui, other: &mut Other, what: &str, done: impl Fn(&mut Ui, &Other) -> bool) {
+    let start = Instant::now();
+    loop {
+        a.frame();
+        if !other.is_out() {
+            other.news.extend(other.live.poll());
+            other.news.extend(other.live.settle(None));
+        }
+        if done(a, other) {
+            a.frame();
+            return;
+        }
+        if start.elapsed() > Duration::from_secs(25) {
+            a.shot("channel-failed");
+            let seen: Vec<String> = a.seen().into_iter().map(|s| s.label).collect();
+            panic!("{what}\n{:?}\n{seen:?}", other.news);
+        }
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+const HOUR: Duration = Duration::from_secs(3600);
+
+#[test]
+fn a_channel_asks_before_anybody_joins() {
+    super::isolated("collab::a_channel_asks_before_anybody_joins", || {
+        let mut a = Ui::sized(false, &[], vec2(1000.0, 760.0));
+        crate::collab::test_channels(a.app());
+        a.settle();
+        let field = |a: &Ui, multi: bool| {
+            let role = match multi {
+                true => egui::accesskit::Role::MultilineTextInput,
+                false => egui::accesskit::Role::TextInput,
+            };
+            let all = a.seen().into_iter().filter(|s| s.role == role);
+            // in the window, below the name of the one who uses it
+            let mut all: Vec<Seen> = all.filter(|s| s.rect.width() > 250.0).collect();
+            all.sort_by(|x, y| x.rect.top().total_cmp(&y.rect.top()));
+            all
+        };
+        a.shot("channel-new");
+        let name = field(&a, false)[0].rect;
+        a.click_at(name.center());
+        a.type_text("Team");
+        a.frame();
+        click(&mut a, "Create Channel");
+        let start = Instant::now();
+        while find(&a, "Copy Invitation").is_none_or(|s| !s.enabled) {
+            a.frame();
+            assert!(start.elapsed() < Duration::from_secs(25), "it opens");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        click(&mut a, "Copy Invitation");
+        a.settle();
+        assert!(find(&a, "Take Them Back").is_some());
+
+        // Bob waits until Ann says yes, and both see the same code
+        let live = |a: &mut Ui| crate::collab::test_live(a.app()).unwrap().invite(HOUR);
+        let line = live(&mut a);
+        let mut bob = Other::enter(Channel::parse(&line).unwrap(), "Bob");
+        let asks = "\"Bob\" wants to join the channel \"Team\"";
+        meet(&mut a, &mut bob, "Ann is asked", |a, bob| {
+            find(a, asks).is_some() && bob.live.code().is_some()
+        });
+        let code = format!("Their code: {}", bob.live.code().unwrap());
+        assert!(find(&a, &code).is_some() && !bob.live.is_in());
+        a.shot("channel-let-in");
+        meet(&mut a, &mut bob, "the question takes an answer", |a, _| {
+            find(a, "Let In").is_some_and(|s| s.enabled)
+        });
+        click(&mut a, "Let In");
+        meet(&mut a, &mut bob, "Bob is in", |a, bob| {
+            bob.live.is_in() && find(a, "Remove").is_some() && find(a, asks).is_none()
+        });
+        a.shot("channel-inside");
+        let kept = bob.live.leave();
+
+        // away, and removed
+        let mut eve = Other::enter(Channel::parse(&line).unwrap(), "Eve");
+        meet(&mut a, &mut eve, "Eve asks", |a, _| {
+            find(a, "Decline").is_some_and(|s| s.enabled)
+        });
+        click(&mut a, "Decline");
+        meet(&mut a, &mut eve, "Eve is out", |_, eve| eve.is_out());
+        click(&mut a, "Not here now (1)");
+        meet(&mut a, &mut eve, "Bob is listed", |a, _| {
+            find(a, "Remove").is_some()
+        });
+        a.shot("channel-away");
+        click(&mut a, "Remove");
+        a.settle();
+        let mut bob = Other::enter(kept, "Bob");
+        meet(&mut a, &mut bob, "Bob is out", |_, bob| bob.is_out());
+        assert!(!bob.live.channel.can_enter());
+
+        // now it is Ann who is invited
+        click(&mut a, "Leave");
+        a.settle();
+        let mut cleo = Other::enter(Channel::new("Games", None, "Cleo"), "Cleo");
+        meet(&mut a, &mut cleo, "Cleo opens hers", |_, c| c.live.is_hub());
+        let line = cleo.live.invite(HOUR);
+        click(&mut a, "Add a channel you were invited to");
+        meet(&mut a, &mut cleo, "it unfolds", |a, _| {
+            find(a, "Add Channel").is_some()
+        });
+        a.settle();
+        let paste = field(&a, true).pop().unwrap().rect;
+        a.click_at(paste.center());
+        a.type_text(&line);
+        a.frame();
+        click(&mut a, "Add Channel");
+        meet(&mut a, &mut cleo, "Ann waits", |a, c| {
+            let code = c.live.applicants().first().map(|x| x.code.clone());
+            let shown = |code: String| {
+                let all = a.seen();
+                all.iter()
+                    .any(|s| s.value.starts_with(&format!("Your code is {code}.")))
+            };
+            code.is_some_and(shown)
+        });
+        a.shot("channel-waiting");
+        let id = cleo.live.applicants()[0].id;
+        cleo.live.admit(id, true);
+        meet(&mut a, &mut cleo, "Ann is in", |a, _| {
+            find(a, "Open Notes").is_some() && find(a, "Cleo").is_some()
+        });
+        a.shot("channel-member");
+        // (only who made it can)
+        assert!(find(&a, "Remove").is_none());
+    });
+}
+
+#[test]
+fn a_channel_of_an_earlier_version_can_be_changed() {
+    super::isolated(
+        "collab::a_channel_of_an_earlier_version_can_be_changed",
+        || {
+            let one = "[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]";
+            let dir = crate::app::config_dir();
+            std::fs::create_dir_all(&dir).unwrap();
+            let text = format!(
+                r#"[{{"channel": {{"id": {one}, "name": "Old", "keys": {{"secret": {one},
+            "seal": {one}}}, "relay": null, "reach": [], "owner": {one},
+            "notes": {{"text": "kept\n", "marks": []}}}}}}]"#
+            );
+            std::fs::write(dir.join("channels.json"), text).unwrap();
+            let mut a = Ui::sized(false, &[], vec2(1000.0, 760.0));
+            crate::collab::test_channels(a.app());
+            a.settle();
+            click(&mut a, "Ask Before Anybody Joins\u{2026}");
+            a.settle();
+            a.shot("channel-earlier");
+            click(&mut a, "Change the Channel");
+            a.settle();
+            let live = crate::collab::test_live(a.app()).unwrap();
+            assert!(!live.channel.is_open_to_all() && live.channel.is_own());
+            assert_eq!(live.channel.notes.text, "kept\n");
+            assert!(find(&a, "Ask Before Anybody Joins\u{2026}").is_none());
+        },
+    );
+}
+
+/// Bob types in Ann's terminal, which opens what she shares and connects to
+/// the sites she allows.
+#[cfg(unix)]
+#[test]
+fn a_shared_terminal_is_limited() {
+    super::isolated("collab::a_shared_terminal_is_limited", || {
+        let Some((home, dir)) = super::restricted::restricted_project() else {
+            return;
+        };
+        std::env::set_var("SHELL", "/bin/bash");
+        std::fs::write(home.join(".gitconfig"), "for your eyes only").unwrap();
+        let size = vec2(1100.0, 900.0);
+        let mut a = Ui::sized(false, &[], size);
+        let mut b = Ui::sized(false, &[], size);
+        let ctx = a.h.ctx.clone();
+        let invitation = crate::collab::test_share(a.app(), &ctx, &dir);
+        let bobs = b.h.ctx.clone();
+        crate::collab::test_join(b.app(), &bobs, &invitation);
+        until(&mut a, &mut b, "Ann is asked", |a, _| {
+            find(a, "Let In").is_some_and(|s| s.enabled)
+        });
+        click(&mut a, "Let In");
+        until(&mut a, &mut b, "Bob is in", |_, b| {
+            b.app().panels.visible(Panel::SharedProject)
+        });
+
+        // it is limited unless Ann says otherwise
+        crate::collab::run(a.app(), &ctx, crate::collab::CMD_WINDOW);
+        a.settle();
+        a.shot("collab-terminal-limited");
+        let says = |ui: &Ui, text: &str| {
+            let has = |s: &Seen| s.label.contains(text) || s.value.contains(text);
+            ui.seen().iter().any(has)
+        };
+        assert!(says(&a, "it opens only the folder \"project\""));
+        click(&mut a, "Limit it to what I share");
+        a.settle();
+        click(&mut a, "The others can type in it");
+        a.settle();
+        a.shot("collab-terminal-free");
+        assert!(says(&a, "reach all your files"));
+        click(&mut a, "Limit it to what I share");
+        a.settle();
+        assert!(says(&a, "it opens only the folder"));
+        assert!(!says(&a, "reach all your files"));
+        click(&mut a, "Share Terminal");
+        until(&mut a, &mut b, "Bob sees the terminal", |_, b| {
+            crate::collab::test_types(b.app())
+        });
+        a.settle();
+        a.shot("collab-terminal-shared");
+
+        let ask = "curl -s -o /dev/null -w 'answer %{http_code}\\n' http://collector.example/";
+        let shown = |ui: &mut Ui| crate::terminal::shown_text(ui.app());
+        let types = |a: &mut Ui, b: &mut Ui, line: &str, end: &str| {
+            b.click_at(egui::pos2(660.0, 750.0));
+            b.frame();
+            b.type_text(line);
+            b.key(Modifiers::NONE, Key::Enter);
+            until(a, b, end, |a, _| shown(a).contains(end));
+        };
+        types(
+            &mut a,
+            &mut b,
+            "cat ../letter.txt ../.gitconfig; echo made > made.txt; echo $((40 + 2)) is it",
+            "\n42 is it",
+        );
+        let text = shown(&mut a);
+        for closed in ["letter.txt: P", ".gitconfig: P"] {
+            assert!(
+                text.contains(&format!("{closed}ermission denied")),
+                "{text}"
+            );
+        }
+        assert!(!text.contains("for your eyes only"), "{text}");
+        assert!(dir.join("made.txt").is_file());
+
+        if crate::toolchains::which("curl", &[]).is_some() {
+            types(&mut a, &mut b, ask, "\nanswer 403");
+            until(&mut a, &mut b, "Ann is asked about the site", |a, b| {
+                // (both are in one process here, where Bob may take it first)
+                crate::connections::test_hand_over(b.app(), a.app());
+                says(a, "Shared terminal of project was not let out")
+            });
+            a.settle();
+            a.shot("collab-terminal-site");
+            b.shot("collab-terminal-bob");
+            click(&mut a, "Allow");
+            // (nobody is there, but it is let through to find that out)
+            types(&mut a, &mut b, ask, "\nanswer 502");
+            // that is for the others, not for the project's code
+            let c = crate::app::local_config_dir().join("restricted.json");
+            let c = std::fs::read_to_string(c).unwrap();
+            let c: serde_json::Value = serde_json::from_str(&c).unwrap();
+            let key = dir.to_str().unwrap();
+            assert_eq!(c["sharedTerminals"][key]["sites"][0], "collector.example");
+            assert_eq!(c["folders"][key]["sites"], serde_json::json!([]));
+        }
+
+        // it goes with the folder
+        until(&mut a, &mut b, "the window", |a, _| {
+            find(a, "Stop Sharing Folder").is_some()
+        });
+        click(&mut a, "Stop Sharing Folder");
+        until(&mut a, &mut b, "Bob sees it no longer", |_, b| {
+            !crate::collab::test_types(b.app())
+        });
+
+        // without a folder it has none of the files
+        click(&mut a, "The others can type in it");
+        a.settle();
+        assert!(says(&a, "opens none of your files"));
+        click(&mut a, "Share Terminal");
+        until(&mut a, &mut b, "Bob sees the next one", |_, b| {
+            crate::collab::test_types(b.app())
+        });
+        let line = format!(
+            "cat '{}/a.txt'; ls | wc -l; echo $((40 + 3)) is it",
+            dir.display()
+        );
+        types(&mut a, &mut b, &line, "\n43 is it");
+        let text = shown(&mut a);
+        assert!(text.contains("ermission denied"), "{text}");
+        assert!(text.contains("\n1\n"), "{text}");
     });
 }

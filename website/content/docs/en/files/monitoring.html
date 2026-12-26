@@ -24,6 +24,20 @@ description: How NotepadEX notices files changed by other programs, reloads them
 <figure><img src="/docs-img/prefs-misc.webp" alt="The MISC. page of Preferences with File Status Auto-Detection and its options among other settings"><figcaption>Preferences &gt; MISC.</figcaption></figure>
 <p>A document with unsaved changes is never reloaded without asking, because the reload would throw your changes away.</p>
 
+<h2 data-en>When you save over a changed file</h2>
+<p>Right before the desktop app saves, it looks at the file once more, even with File Status Auto-Detection disabled. If another program changed the file since you opened or last saved it, nothing is written until you choose:</p>
+<table>
+<thead><tr><th>Button</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td>Compare</td><td>Doesn't save yet, and shows your text beside the file on disk</td></tr>
+<tr><td>Merge...</td><td>Opens the merge editor with both sets of changes. Only lines that both of you changed are left for you to decide. <b>Complete Merge</b> saves the result</td></tr>
+<tr><td>Overwrite</td><td>Saves your text. The other program's changes are lost</td></tr>
+<tr><td>Save As...</td><td>Saves your text to another file</td></tr>
+<tr><td>Cancel</td><td>Doesn't save</td></tr>
+</tbody>
+</table>
+<p>A file that was only touched, with the same text as before, is saved without a question. Compare and Merge aren't offered for Excel workbooks, password-protected files and files over 16 MB.</p>
+
 <h2>Follow a log file</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="A log file in monitoring mode, its tab showing the monitoring icon and the newest lines at the bottom"><figcaption>A log file followed with View &gt; Monitoring.</figcaption></figure>
 <ol class="steps" data-howto="Follow a log file in NotepadEX">

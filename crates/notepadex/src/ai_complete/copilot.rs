@@ -58,6 +58,9 @@ pub(crate) struct Copilot {
     /// The server's program, once looked for.
     program: Option<Option<PathBuf>>,
     install: Option<Install>,
+    /// The tabs looked through for secrets: at which revision, and whether
+    /// there were any.
+    looked: std::collections::HashMap<u64, (u64, bool)>,
     /// Sign in as soon as the server says that nobody is.
     sign_in: bool,
     /// The code was copied and GitHub opened.
@@ -135,6 +138,15 @@ impl Copilot {
         self.client = Some(Client::start(launch, options, move || {
             wake.request_repaint();
         }));
+    }
+
+    /// Ends the server: what it may open changed. It starts again when it
+    /// is needed.
+    pub fn stop(&mut self) {
+        self.client = None;
+        self.state = None;
+        self.stopped = None;
+        self.questions.clear();
     }
 
     fn send(&self, ask: Ask) {
@@ -453,6 +465,38 @@ fn report(app: &mut App) {
     }
 }
 
+/// The tabs with secrets in their text: `di`, and of the others too when
+/// `all`. (Copilot gets whole documents, and places in them: nothing can be
+/// hidden in those.)
+fn with_secrets(app: &mut App, di: usize, all: bool) -> std::collections::HashSet<u64> {
+    if !app.agent.hides() {
+        return Default::default();
+    }
+    let known = std::mem::take(&mut app.ai_complete.copilot.looked);
+    let mut looked = std::collections::HashMap::new();
+    for (k, t) in app.tabs.iter().enumerate() {
+        if k != di && !all || t.doc.is_encrypted() {
+            continue;
+        }
+        let revision = t.doc.revision();
+        let found = match known.get(&t.id) {
+            Some((r, found)) if *r == revision => *found,
+            // (such documents are not sent)
+            _ if t.doc.is_outside() || t.doc.len_bytes() > MAX_BYTES => false,
+            _ if t.doc.is_asleep() => true,
+            _ => nex_core::leaks::any(&t.doc.text()),
+        };
+        looked.insert(t.id, (revision, found));
+    }
+    let found = looked
+        .iter()
+        .filter(|(_, l)| l.1)
+        .map(|(id, _)| *id)
+        .collect();
+    app.ai_complete.copilot.looked = looked;
+    found
+}
+
 /// Asks for a completion at the caret of tab `i`, or for the next edit.
 pub(super) fn ask(
     app: &mut App,
@@ -496,13 +540,16 @@ pub(super) fn ask(
         return Sent::Nothing;
     }
     let di = crate::views::document_index(app, i);
+    let leaky = with_secrets(app, di, related);
     let indent = crate::lang_prefs::active_indent(app);
     let language = crate::lsp::language_of(app, i);
     let uri = |t: &crate::app::Tab| server::uri_of(t.doc.path.as_deref(), t.id);
     let tab = &app.tabs[di];
     let doc = &tab.doc;
     let private = |t: &crate::app::Tab| {
-        t.doc.is_encrypted() || t.doc.path.as_deref().is_some_and(related::is_secret)
+        t.doc.is_encrypted()
+            || t.doc.path.as_deref().is_some_and(related::is_secret)
+            || leaky.contains(&t.id)
     };
     let kept = if doc.len_bytes() > MAX_BYTES {
         Some("AI completion: the document is too large for Copilot")
@@ -547,6 +594,7 @@ pub(super) fn ask(
         chat: false,
         around: Default::default(),
         edit: None,
+        secrets: Vec::new(),
     });
     // a key pressed in another completion is not about the next one
     app.tabs[i].view.ghost_taken = false;
@@ -619,7 +667,7 @@ pub(super) fn settings(ui: &mut egui::Ui, a: &mut AiComplete) {
                 .add(
                     egui::TextEdit::singleline(text)
                         .hint_text("https://github.com")
-                        .desired_width(260.0),
+                        .desired_width(crate::narrow::field(ui.ctx(), 260.0)),
                 )
                 .labelled_by(label.id)
                 .on_hover_text("Change it if your Copilot is on a GitHub Enterprise server");
@@ -672,7 +720,7 @@ fn account(ui: &mut egui::Ui, a: &mut AiComplete, ctx: &egui::Context) {
         let mb = |n: u64| n / 1_000_000;
         ui.add(
             egui::ProgressBar::new(if all == 0 { 0.0 } else { n as f32 / all as f32 })
-                .desired_width(260.0)
+                .desired_width(crate::narrow::field(ui.ctx(), 260.0))
                 .text(if all == 0 {
                     "Downloading…".to_string()
                 } else {
@@ -711,7 +759,7 @@ fn account(ui: &mut egui::Ui, a: &mut AiComplete, ctx: &egui::Context) {
             }
         }
         Some(State::Code { code, uri }) => {
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 ui.label("Your code:");
                 ui.add(
                     egui::Label::new(RichText::new(&code).monospace().strong()).selectable(true),
@@ -740,7 +788,7 @@ fn account(ui: &mut egui::Ui, a: &mut AiComplete, ctx: &egui::Context) {
             }
         }
         Some(State::SignedIn(user)) => {
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 ui.label(if user.is_empty() {
                     "Signed in".to_string()
                 } else {
@@ -753,7 +801,7 @@ fn account(ui: &mut egui::Ui, a: &mut AiComplete, ctx: &egui::Context) {
         }
         Some(State::NoAccess(why)) => {
             ui.add(egui::Label::new(why).wrap());
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 if ui.button("Copilot Plans on GitHub").clicked() {
                     if let Err(e) = crate::platform::open_url(ctx, PLANS) {
                         a.error = Some(format!("{PLANS}: {e}"));

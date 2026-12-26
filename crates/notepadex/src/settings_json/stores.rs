@@ -84,7 +84,7 @@ pub const STORES: &[Store] = &[
         file: "agent.json",
         format: Format::Json,
         keys: &[
-            ("provider", "provider", Kind::Words(&["ollama", "anthropic", "openai", "openrouter"]), "Where the model is"),
+            ("provider", "provider", Kind::Words(&["ollama", "anthropic", "openai", "openrouter", "gemini", "custom"]), "Where the model is"),
             ("model", "model", Text, "The model"),
             ("ollama_url", "ollamaUrl", Text, "The address of Ollama; empty: this computer"),
             ("profile", "profile", Kind::Words(&["Write", "Ask", "Minimal"]), "The tools the agent has"),
@@ -98,6 +98,16 @@ pub const STORES: &[Store] = &[
             ("max_tool_rounds", "maxToolRounds", Number(1, 10_000), "Tool rounds after which a job pauses"),
             ("keep_threads", "keepThreads", Bool, "Keep the threads when NotepadEX closes"),
             ("own_copy", "ownCopy", Bool, "Work in an own copy of the project"),
+            ("custom_url", "customUrl", Text, "The address of your own server with OpenAI's API: \"http://localhost:1234/v1\""),
+            ("always_deny", "alwaysDeny", Strings, "Tools the agent never has"),
+            ("system_prompt", "systemPrompt", Text, "More instructions for every thread"),
+            ("temperature", "temperature", Kind::Decimal(0.0, 2.0), "How freely models answer; 0: as the provider sets it"),
+            ("dock_grouped", "dockGrouped", Bool, "Show the panel as a tab among the other panels"),
+            ("notify_on_done", "notifyOnDone", Bool, "Say when the agent is done"),
+            ("font_size", "fontSize", Number(0, 28), "The panel's text size; 0: the window's"),
+            ("auto_condense", "autoCondense", Bool, "Condense a conversation before the context window is full"),
+            ("condense_at", "condenseAt", Number(30, 95), "At how much of the window, in percent"),
+            ("hide_secrets", "hideSecrets", Bool, "Hide passwords and keys in the text that AI models get"),
         ],
         reload: |a, ctx| a.agent.reload_settings(ctx),
         private: true,
@@ -109,7 +119,7 @@ pub const STORES: &[Store] = &[
         format: Format::Json,
         keys: &[
             ("enabled", "enabled", Bool, "Suggest text while typing"),
-            ("provider", "provider", Text, "Where the model is: \"ollama\", \"anthropic\", \"openai\" or \"openrouter\"; empty: Ollama"),
+            ("provider", "provider", Text, "Where the model is: \"ollama\", \"anthropic\", \"openai\", \"openrouter\", \"gemini\" or \"custom\" (the Agent Panel's own server); empty: Ollama"),
             ("model", "model", Text, "The model; empty: the Agent Panel's"),
             ("ollama_url", "ollamaUrl", Text, "The address of Ollama; empty: the Agent Panel's"),
             ("delay_ms", "delayMs", Number(100, 3000), "The pause after typing before asking, in milliseconds"),
@@ -117,7 +127,8 @@ pub const STORES: &[Store] = &[
             ("predict_edits", "predictEdits", Bool, "Predict the next edit"),
             ("edit_model", "editModel", Text, "The model that predicts edits; empty: the one above"),
             ("edit_provider", "editProvider", Text, "Where that model is"),
-            ("source", "source", Text, "What completes: \"model\" or \"copilot\" (GitHub Copilot)"),
+            ("source", "source", Text, "What completes: \"model\", \"builtin\" (a model inside NotepadEX) or \"copilot\" (GitHub Copilot)"),
+            ("built_in_model", "builtInModel", Text, "The model inside NotepadEX: \"qwen2.5-coder-0.5b\" or \"qwen2.5-coder-1.5b\"; it is only used once it was downloaded in the settings window"),
             ("related_files", "relatedFiles", Bool, "Give the model parts of related files"),
             ("related_files_hosted", "relatedFilesHosted", Bool, "Related files also for models on the internet"),
         ],
@@ -168,6 +179,9 @@ pub const STORES: &[Store] = &[
             ("file", "file", Text, "The file new tasks go to; empty: Tasks.md in the notes folder"),
             ("marks", "marks", Text, "The words in comments that make a task: \"TODO, FIXME\""),
             ("stamp", "stamp", Bool, "Write the date beside a ticked task"),
+            ("remind", "remind", Bool, "Show a notification when a task with a time is due"),
+            ("today", "today", Bool, "List what is due today when NotepadEX starts"),
+            ("snooze", "snooze", Number(1, 1440), "Minutes that Snooze waits"),
             ("notes", "notes", Bool, "List the tasks of your notes"),
             ("tasks", "tasks", Bool, "List check boxes"),
             ("comments", "comments", Bool, "List TODO comments"),
@@ -178,12 +192,40 @@ pub const STORES: &[Store] = &[
         reload: |a, _| a.todo.reload_settings(),
         private: false,
     },
+    #[cfg(not(target_arch = "wasm32"))]
+    Store {
+        section: "quick_note",
+        window: "Quick Note Settings",
+        file: "quicknote.ini",
+        format: Format::Ini,
+        keys: &[
+            ("enabled", "enabled", Bool, "Open Quick Note with a shortcut that works in every program"),
+            ("shortcut", "shortcut", Text, "That shortcut: \"Ctrl+Alt+Shift+M\""),
+            ("target", "target", Kind::Words(crate::quick_note::Target::WORDS), "Where notes go; the last choice is kept"),
+            ("time", "time", Bool, "Write the time before a note in the daily note"),
+        ],
+        reload: |a, _| a.quick_note.reload_settings(),
+        private: false,
+    },
+    #[cfg(not(target_arch = "wasm32"))]
+    Store {
+        section: "lock",
+        window: "Master Password",
+        file: "lock.ini",
+        format: Format::Ini,
+        keys: &[
+            ("when_away", "when_away", Bool, "With a master password: lock NotepadEX when nobody uses it"),
+            ("minutes", "minutes", Number(1, crate::away::MAX_MINUTES as i64), "After how many minutes without a key or the mouse"),
+        ],
+        reload: |a, _| a.away.reload_settings(),
+        private: false,
+    },
     Store {
         section: "web_clipper",
         window: "Web Clipper",
         file: "clipper.ini",
         format: Format::Ini,
-        // its pairing key is a password and stays in its file
+        // its pairing key is a password: see crate::passwords
         keys: &[
             ("enabled", "enabled", Bool, "Take notes from the browser extension"),
             ("port", "port", Number(1024, 65535), "The port it listens on"),
@@ -203,6 +245,7 @@ pub const STORES: &[Store] = &[
             ("others_can_edit", "others_can_edit", Bool, "The others can edit a document you share"),
             ("internet", "internet", Bool, "Share over the internet, through a relay"),
             ("relay", "relay", Text, "The address of the relay"),
+            ("invitation_minutes", "invitation_minutes", Kind::Numbers(&[15, 60, 480, 1440]), "How long an invitation lets people in, in minutes"),
         ],
         reload: |a, _| a.collab.reload_settings(),
         private: true,
@@ -235,6 +278,23 @@ pub const STORES: &[Store] = &[
         ],
         reload: |a, _| a.logs.reload_settings(),
         private: false,
+    },
+    #[cfg(not(target_arch = "wasm32"))]
+    Store {
+        section: "automatic_saving",
+        window: "Automatic Saving",
+        file: crate::autosave::FILE,
+        format: Format::Json,
+        keys: &[
+            ("enabled", "enabled", Bool, "Files save themselves"),
+            ("after_pause", "afterPause", Bool, "Save after a pause in the typing"),
+            ("pause_seconds", "pauseSeconds", Number(1, crate::autosave::MAX_PAUSE as i64), "How long the pause is"),
+            ("when_switching", "whenSwitching", Bool, "Save when you go to another tab or program"),
+            ("folders", "folders", Any, "Whether the files in a folder save themselves: { \"C:\\\\work\": true }"),
+        ],
+        reload: |a, _| a.autosave.reload_settings(),
+        // the folders are this computer's
+        private: true,
     },
 ];
 
@@ -364,6 +424,32 @@ pub fn write(file: &str, text: &str) -> std::io::Result<()> {
     crate::app::write_config(file, &rest)
 }
 
+/// Sets one setting of a window, as [`write`] does; `None`: as it was before
+/// it was ever set.
+pub fn set(store: &Store, key: &str, value: Option<Value>) -> std::io::Result<()> {
+    let Some((_, name, ..)) = store.keys.iter().find(|k| k.0 == key) else {
+        return Ok(());
+    };
+    let mut values = parse(store, &read(store.file).unwrap_or_default());
+    match value {
+        Some(v) => {
+            values.insert(name.to_string(), v);
+        }
+        None => {
+            values.remove(*name);
+            let section = super::root();
+            if section
+                .get(store.section)
+                .is_some_and(|s| s.get(key).is_some())
+            {
+                super::change(&[(vec![store.section, key], None)])
+                    .map_err(std::io::Error::other)?;
+            }
+        }
+    }
+    write(store.file, &to_text(store, &values))
+}
+
 /// Checks the sections of the windows.
 pub fn check(root: &Value) -> Result<(), String> {
     for store in STORES {
@@ -478,9 +564,12 @@ mod tests {
         has("agent", &agent.to_string());
         let ai = crate::ai_complete::Settings::default().to_json();
         has("ai_completion", &ai.to_string());
+        has("quick_note", &crate::quick_note::default_text());
+        has("lock", &crate::away::default_text());
         has("to_do", &crate::todo::default_text());
         has("log_viewer", &crate::log_viewer::default_text());
         has("dictation", &crate::dictation::default_text());
+        has("automatic_saving", &crate::autosave::default_text());
         // its passwords do not belong in settings.json
         assert!(store("web_clipper").keys.iter().all(|k| k.1 != "key"));
     }

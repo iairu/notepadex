@@ -58,6 +58,7 @@ alias nex=notepadex</code></pre>
 <tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Places the window on the screen</td></tr>
 <tr><td><code>-monitor</code></td><td>Opens the files with monitoring (tail -f) on</td></tr>
 <tr><td><code>-nosession</code></td><td>Neither reads nor writes the session</td></tr>
+<tr><td><code>-safeStart</code></td><td>Starts <a href="/docs/help/troubleshooting/#safe-start">without plugins, extensions and the session</a></td></tr>
 <tr><td><code>-notabbar</code></td><td>Hides the tab bar</td></tr>
 <tr><td><code>-ro</code></td><td>Opens the files read-only</td></tr>
 <tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Opens every file read-only; the second also forbids saving</td></tr>
@@ -79,6 +80,7 @@ alias nex=notepadex</code></pre>
 <tr><td><code>--wait</code></td><td>Runs in a window of its own until it is closed, for programs that wait for it, such as git (NotepadEX)</td></tr>
 <tr><td><code>--session id</code></td><td>Opens the stored session with this id (NotepadEX)</td></tr>
 <tr><td><code>--new-window</code></td><td>Opens an empty window with a session of its own (NotepadEX)</td></tr>
+<tr><td><code>-graphics=opengl|directx|software</code></td><td>Draws the window with OpenGL, with DirectX or without a graphics card, and tries the next one if that fails; <code>directx</code> and <code>software</code> are for Windows (NotepadEX)</td></tr>
 <tr><td><code>-action=convert -format=pdf -filename=file.uxf</code></td><td>Converts a <a href="/docs/files/umlet-diagrams/">UMLet diagram</a> to SVG, PDF, PNG, JPG, GIF, BMP or EPS without opening a window; <code>-output=</code> names the result, <code>-action=convertoverwrite</code> replaces it (NotepadEX)</td></tr>
 <tr><td><code>--mcp-stdio</code></td><td>Runs as the MCP bridge for AI assistants (NotepadEX)</td></tr>
 </tbody>

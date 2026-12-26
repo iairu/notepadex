@@ -126,7 +126,7 @@ impl Place {
                 .to_string();
         }
         let p = Path::new(path);
-        let real = self.dir.canonicalize().ok();
+        let real = nex_core::fs::canonicalize(&self.dir).ok();
         p.strip_prefix(&self.dir)
             .ok()
             .or_else(|| real.as_ref().and_then(|r| p.strip_prefix(r).ok()))
@@ -151,7 +151,7 @@ impl Place {
         if at.starts_with(&self.dir) {
             return at;
         }
-        let real = self.dir.canonicalize().ok();
+        let real = nex_core::fs::canonicalize(&self.dir).ok();
         match real.and_then(|r| at.strip_prefix(r).ok().map(Path::to_path_buf)) {
             Some(rel) => self.dir.join(rel),
             None => at,

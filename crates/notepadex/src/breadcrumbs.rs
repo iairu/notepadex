@@ -405,6 +405,7 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) {
         Some(Click::Hide) => app.breadcrumbs.show = false,
         None => {}
     }
+    crate::agent::change_bar(app, ui, rect, doc_index);
 }
 
 /// Selects the name `a..b` of tab `index` and shows it.

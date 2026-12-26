@@ -9,8 +9,8 @@ description: Ask a question in your own words and find the code or the notes tha
 
 <h2>Set it up</h2>
 <ol>
-<li>Install <a href="https://ollama.com/download">Ollama</a> and start it. It runs the model that reads your files on your own computer.</li>
-<li>Choose <b>Search &gt; Search by Meaning</b>. If Ollama has no embedding model yet, press <b>Download embeddinggemma</b>.</li>
+<li>Choose <b>Search &gt; Search by Meaning</b>.</li>
+<li>Press <b>Download</b> to get the built-in model (123 MB, many languages). It runs inside NotepadEX and needs no internet afterwards. If you have <a href="https://ollama.com/download">Ollama</a>, you can use one of its embedding models instead. Nothing is downloaded until you press a button.</li>
 <li>Press <b>Build Index</b> for each folder you want to search. The first time takes a while, longer without a graphics card. You can search what is ready in the meantime.</li>
 </ol>
 
@@ -20,7 +20,7 @@ description: Ask a question in your own words and find the code or the notes tha
 
 <h2>What is read, and where it goes</h2>
 <ul>
-<li>With a model in Ollama on this computer, nothing leaves it. The index is kept in the settings folder of this computer and does not contain the text of your files.</li>
+<li>With the built-in model, or one in Ollama on this computer, nothing leaves it. The index is kept in the settings folder of this computer and does not contain the text of your files.</li>
 <li>If your Ollama server is another computer, or you choose a hosted model of OpenAI or OpenRouter in the <b>☰</b> menu, the panel says where the text would go, and sends nothing until you press the button for that folder. A hosted model needs its key in the Agent Panel's settings, and its provider bills for it.</li>
 <li>Hidden files, files named in <code>.gitignore</code>, <code>node_modules</code> and similar folders, key and certificate files, pictures, archives and files over 512 KB are left out. So are folders opened from a server.</li>
 <li><b>☰ &gt; Delete the Index</b> removes a folder's index.</li>

@@ -7,7 +7,7 @@ use nex_session::store::Store;
 use std::time::{Duration, Instant};
 
 /// Stores the session of `ui`, whose window started without one.
-fn keep_session(ui: &mut Ui) {
+pub(super) fn keep_session(ui: &mut Ui) {
     let launch = crate::platform::Launch::parse(vec!["-multiInst".into()]);
     ui.app().session.persist = true;
     crate::platform::startup(ui.app(), &egui::Context::default(), &launch);
@@ -41,6 +41,37 @@ fn until_writing(ui: &mut Ui, writing: bool) {
         assert!(began.elapsed() < Duration::from_secs(60), "{writing}");
         ui.frame();
     }
+}
+
+/// Text that looks like the bytes of another encoding, as after Encoding >
+/// Character sets for a document that was UTF-16.
+#[test]
+fn text_with_nuls_comes_back() {
+    super::isolated("session::text_with_nuls_comes_back", || {
+        use crate::resources::cmd::*;
+        let start = || {
+            let args = vec!["-multiInst".into()];
+            Ui::launched(false, args, vec2(1000.0, 700.0), 0.25)
+        };
+        let mut ui = start();
+        ui.type_text("w1053 ");
+        for id in [IDM_FORMAT_CONV2_UTF_16BE, IDM_FORMAT_ISO_8859_14] {
+            let ctx = ui.h.ctx.clone();
+            ui.app().run_command(&ctx, id);
+            ui.settle();
+        }
+        let before = ui.text();
+        assert_eq!(before, "\u{177}\u{ff}\x00w\x001\x000\x005\x003\x00 ");
+        // as the window does when it closes: ending alone stores nothing
+        assert!(crate::platform::closing(ui.app(), false));
+        eframe::App::on_exit(ui.app(), None);
+        drop(ui);
+        let mut ui = start();
+        assert_eq!(ui.text(), before);
+        let encoding = nex_core::Encoding::CodePage(28604);
+        assert_eq!(ui.app().doc().encoding, encoding);
+        assert!(ui.app().doc().is_dirty());
+    });
 }
 
 #[test]
@@ -260,6 +291,8 @@ fn documents_are_shown_as_they_were() {
             ("board.canvas", "{\"nodes\":[],\"edges\":[]}"),
             ("json.canvas", "{\"nodes\":[],\"edges\":[]}"),
             ("bytes.txt", "bytes"),
+            ("table.csv", "a,b\n1,2\n"),
+            ("text.csv", "a,b\n1,2\n"),
         ]
         .map(|(name, text)| {
             let file = super::work_dir().join(name);
@@ -279,6 +312,7 @@ fn documents_are_shown_as_they_were() {
             ("live.md", crate::live_markdown::CMD_LIVE_MARKDOWN),
             ("json.canvas", crate::canvas::CMD_CANVAS_AS_TEXT),
             ("bytes.txt", crate::hex_view::CMD_VIEW_IN_HEX),
+            ("table.csv", crate::csv_view::CMD_TABLE_VIEW),
         ] {
             go(&mut ui, name);
             ui.app().run_command(&ctx, id);
@@ -293,17 +327,20 @@ fn documents_are_shown_as_they_were() {
                 app.tabs[i].view.live_md.is_some(),
                 crate::canvas::shows(app, i),
                 crate::hex_view::shows(app, i),
+                crate::csv_view::shows(app, i),
             )
         };
         let check = |ui: &mut Ui| {
             for (name, want) in [
-                ("server.log", (true, false, false, false)),
-                ("text.log", (false, false, false, false)),
-                ("live.md", (false, true, false, false)),
-                ("source.md", (false, false, false, false)),
-                ("board.canvas", (false, false, true, false)),
-                ("json.canvas", (false, false, false, false)),
-                ("bytes.txt", (false, false, false, true)),
+                ("server.log", (true, false, false, false, false)),
+                ("text.log", (false, false, false, false, false)),
+                ("live.md", (false, true, false, false, false)),
+                ("source.md", (false, false, false, false, false)),
+                ("board.canvas", (false, false, true, false, false)),
+                ("json.canvas", (false, false, false, false, false)),
+                ("bytes.txt", (false, false, false, true, false)),
+                ("table.csv", (false, false, false, false, true)),
+                ("text.csv", (false, false, false, false, false)),
             ] {
                 assert_eq!(shown(ui, name), want, "{name}");
             }

@@ -17,6 +17,10 @@ const PIECE: usize = 1 << 20;
 /// A match: byte range of the text.
 pub type Found = (usize, usize);
 
+/// What Replace All replaces: byte ranges of the text, in order, and what
+/// comes there.
+pub type Replacements = Vec<(std::ops::Range<usize>, String)>;
+
 /// Tells a search that nobody waits for it any more.
 pub type Stop = AtomicBool;
 
@@ -206,6 +210,29 @@ impl Finder {
             }
             at = at.max(to);
         }
+    }
+
+    /// What Replace All makes of `lo..hi`: the ranges replaced, and what
+    /// comes there. Told to stop, those found until then.
+    pub fn replacements(
+        &self,
+        q: &Query,
+        with: &str,
+        text: &SearchText,
+        lo: usize,
+        hi: usize,
+        stop: &Stop,
+    ) -> Result<Replacements, String> {
+        if !self.is_plain() {
+            return crate::find::replacements(q, with, &text.slice(0..text.len()), lo, hi);
+        }
+        let with = match q.mode {
+            Mode::Extended => crate::find::expand_escapes(with),
+            _ => with.to_string(),
+        };
+        let mut out = Vec::new();
+        self.each(text, lo, hi, stop, |(a, b)| out.push((a..b, with.clone())));
+        Ok(out)
     }
 
     /// Whether a match is at most a piece of text: [`Finder::around`] can

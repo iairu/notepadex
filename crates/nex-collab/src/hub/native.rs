@@ -1,8 +1,9 @@
 //! The hub in the desktop app: a thread of its own, others that listen for
 //! people, and one that greets each of them.
 
-use super::{Conn, Control, Event, Setup, State};
+use super::{Conn, Control, Event, Invitations, Setup, State};
 use crate::link;
+use crate::members::Guard;
 use crate::relay::{self, Registration, Relay};
 use crate::secure::{self, Secret, Wire};
 use crate::session::Ear;
@@ -36,9 +37,7 @@ impl Line {
 
 /// What the listening threads share with the hub.
 struct Door {
-    /// The invitations taken, the newest first. The others only let
-    /// people in who were here before.
-    secrets: Mutex<Vec<Secret>>,
+    invitations: Mutex<Invitations>,
     closed: AtomicBool,
     waiting: AtomicUsize,
 }
@@ -54,7 +53,7 @@ impl Hub {
     ) -> std::io::Result<Hub> {
         let (listeners, port) = listen(setup.port, setup.channel.is_some())?;
         let door = Arc::new(Door {
-            secrets: Mutex::new(vec![setup.secret]),
+            invitations: Mutex::new(Invitations::new(&setup)),
             closed: AtomicBool::new(false),
             waiting: AtomicUsize::new(0),
         });
@@ -103,15 +102,29 @@ impl Hub {
     }
 
     pub fn secret(&self) -> Secret {
-        self.door.secrets.lock().unwrap()[0]
+        self.door.invitations.lock().unwrap().secrets[0]
+    }
+
+    /// How long the invitation still lets people in; None: for good.
+    pub fn invitation_left(&self) -> Option<Duration> {
+        self.door.invitations.lock().unwrap().left()
     }
 
     /// Makes the invitation worthless to anybody new. Those who are here
     /// stay, and can come back.
     pub fn new_secret(&self) {
-        let mut s = self.door.secrets.lock().unwrap();
-        s.insert(0, secure::random());
-        s.truncate(8);
+        self.door.invitations.lock().unwrap().renew();
+    }
+
+    /// Has the invitation last its whole time from now on.
+    pub fn extend_invitation(&self) {
+        self.door.invitations.lock().unwrap().extend();
+    }
+
+    /// What people may come with now, after something changed in the
+    /// channel.
+    pub fn admit_with(&self, guard: &Guard) {
+        self.door.invitations.lock().unwrap().passes = guard.passes();
     }
 
     pub fn control(&self, c: Control) {
@@ -209,8 +222,9 @@ fn welcome(wire: Wire, door: &Arc<Door>, events: &mpsc::Sender<Event>, ids: &Ato
 }
 
 fn greet(wire: Wire, id: Conn, door: &Door, events: mpsc::Sender<Event>) -> std::io::Result<()> {
-    let secrets = door.secrets.lock().unwrap().clone();
+    let secrets = door.invitations.lock().unwrap().all();
     let (which, halves) = secure::accept(wire, &secrets)?;
+    let hash = halves.0.hash();
     // the hub hears of the connection before its first message
     let (ready, go) = mpsc::channel::<()>();
     let go = Mutex::new(Some(go));
@@ -228,7 +242,8 @@ fn greet(wire: Wire, id: Conn, door: &Door, events: mpsc::Sender<Event>) -> std:
             });
         },
     )?;
-    let _ = events.send(Event::Connected(id, tx, which == 0));
+    let closed = door.invitations.lock().unwrap().closed(&secrets[which]);
+    let _ = events.send(Event::Connected(id, tx, closed, hash));
     drop(ready);
     Ok(())
 }

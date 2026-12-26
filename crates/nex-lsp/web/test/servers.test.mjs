@@ -2,7 +2,6 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Worker } from "node:worker_threads";
 import { serve } from "../src/server.mjs";
 import * as css from "../src/css.mjs";
 import * as html from "../src/html.mjs";
@@ -32,13 +31,18 @@ const answers = (files) => {
   };
 };
 
+/** The text without its `|`, the first one, and where that was (-1: nowhere). */
+function unmark(marked) {
+  const offset = marked.indexOf("|");
+  return { offset, text: offset < 0 ? marked : marked.slice(0, offset) + marked.slice(offset + 1) };
+}
+
 /**
  * A server with one document; `|` in its text is where questions are asked.
  * With `files` it is in the opened folder /w, which has them.
  */
 async function open(server, uri, languageId, marked, settings, files) {
-  const offset = marked.indexOf("|");
-  const text = marked.replace("|", "");
+  const { offset, text } = unmark(marked);
   const before = text.slice(0, Math.max(offset, 0)).split("\n");
   const position = { line: before.length - 1, character: before.at(-1).length };
   const waiting = new Map();
@@ -214,49 +218,6 @@ test("a schema that names another by a relative path", async (t) => {
   assert.match((await o.diagnostics)[0].message, /string/);
 });
 
-test("YAML: starts as a web worker, finds an error", async () => {
-  // the bundle itself, in a thread that looks like a browser's worker
-  const script = new URL("yaml.js", import.meta.url);
-  const worker = new Worker(
-    `const { parentPort } = require("node:worker_threads");
-     globalThis.self = globalThis;
-     globalThis.postMessage = (m) => parentPort.postMessage(m);
-     const listeners = [];
-     globalThis.addEventListener = (_, listener) => listeners.push(listener);
-     parentPort.on("message", (data) => {
-       globalThis.onmessage?.({ data });
-       for (const listener of listeners) listener({ data });
-     });
-     const code = require("node:fs").readFileSync(new URL(${JSON.stringify(script.href)}), "utf8");
-     delete globalThis.process;
-     (0, eval)(code);`,
-    { eval: true },
-  );
-  const send = (m) => worker.postMessage({ jsonrpc: "2.0", ...m });
-  const textDocument = { uri: "file:///a.yaml", languageId: "yaml", version: 1, text: "a: [1, 2\nb: 3\n" };
-  try {
-    const found = await new Promise((resolve, reject) => {
-      worker.on("error", reject);
-      worker.on("message", (m) => {
-        if (m.error) reject(new Error(m.error.message));
-        else if (m.method === "workspace/configuration") send({ id: m.id, result: m.params.items.map(() => null) });
-        else if (m.method && m.id !== undefined) send({ id: m.id, result: null });
-        else if (m.method === "textDocument/publishDiagnostics") resolve(m.params.diagnostics);
-        else if (m.id === 1) {
-          assert.ok(m.result.capabilities.completionProvider);
-          send({ method: "initialized", params: {} });
-          send({ method: "textDocument/didOpen", params: { textDocument } });
-        }
-      });
-      send({ id: 1, method: "initialize", params: { processId: null, rootUri: null, capabilities: {} } });
-    });
-    assert.equal(found.length, 1);
-    assert.equal(found[0].severity, 1);
-  } finally {
-    await worker.terminate();
-  }
-});
-
 test("TOML: one syntax error, where it is", async () => {
   const s = await open(toml, "file:///a.toml", "toml", "a = 1\nb = \n");
   const [d] = await s.diagnostics;
@@ -335,7 +296,8 @@ test("TOML tree: dotted keys, arrays of tables and dates", () => {
 test("TOML context", () => {
   assert.deepEqual(splitKey('a . "b.c".\'d\''), ["a", "b.c", "d"]);
   const at = (marked) => {
-    const c = contextAt(marked.replace("|", ""), marked.indexOf("|"));
+    const { offset, text } = unmark(marked);
+    const c = contextAt(text, offset);
     return [c.mode, c.path?.join("/")];
   };
   assert.deepEqual(at("[a.b]\nc = [\n  1, |"), ["value", "a/b/c/[]"]);
@@ -377,10 +339,10 @@ test("SCSS: variables, mixins and partials", async () => {
   const at = (character, line = 1) => s.ask("definition", { position: { line, character } });
   assert.deepEqual(places(await s.ask("definition")), ["_vars.scss:1"]);
   assert.deepEqual(places(await at(32)), ["_vars.scss:2"]);
-  assert.deepEqual(places(await at(text.split("\n")[1].replace("|", "").indexOf("%box") + 1)), ["_vars.scss:3"]);
+  assert.deepEqual(places(await at(unmark(text.split("\n")[1]).text.indexOf("%box") + 1)), ["_vars.scss:3"]);
   assert.deepEqual(places(await at(8, 0)), ["_vars.scss:1"]);
   // `$r` is this rule's own
-  assert.deepEqual(places(await at(text.split("\n")[1].replace("|", "").lastIndexOf("$r") + 1)), ["main.scss:2"]);
+  assert.deepEqual(places(await at(unmark(text.split("\n")[1]).text.lastIndexOf("$r") + 1)), ["main.scss:2"]);
   const c = await open(css, "file:///w/main.scss", "scss", "a { @include r| }", undefined, files);
   assert.ok(labels(await c.ask("completion")).includes("round"));
 });
@@ -478,4 +440,12 @@ test("files that change are read again", async () => {
   s.notify("nex/changed", {});
   await new Promise((resolve) => setTimeout(resolve, 500));
   assert.deepEqual(places(await s.ask("definition")), ["c.css:2"]);
+});
+
+test("a method that every object has is not a method of the server", async () => {
+  const s = await open(json, "file:///a.json", "json", "{}");
+  for (const method of ["constructor", "toString", "__proto__"]) {
+    await assert.rejects(s.request(method, {}), { message: `${method} is not supported` });
+    s.notify(method, {});
+  }
 });

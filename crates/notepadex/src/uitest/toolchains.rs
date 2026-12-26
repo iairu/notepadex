@@ -4,6 +4,7 @@
 use super::driver::{Seen, Ui};
 use super::{isolated, work_dir};
 use std::path::{Path, PathBuf};
+#[cfg(unix)]
 use std::time::{Duration, Instant};
 
 /// An installation of Node.js that only says its version: one that the
@@ -77,7 +78,10 @@ fn a_version_is_picked_for_a_project() {
         let kept = std::fs::read_to_string(Path::new(&kept).join("toolchains.json")).unwrap();
         let kept: serde_json::Value = serde_json::from_str(&kept).unwrap();
         // (as tabs write paths)
-        let project = work.canonicalize().unwrap().display().to_string();
+        let project = nex_core::fs::canonicalize(&work)
+            .unwrap()
+            .display()
+            .to_string();
         let kept = kept["projects"]["node"][project].as_str();
         assert_eq!(kept.map(Path::new), Some(old.as_path()));
         // programs of the project find it, in any of its folders

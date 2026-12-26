@@ -45,7 +45,7 @@ use std::sync::{Arc, Mutex};
 
 mod blocks;
 #[cfg(not(target_arch = "wasm32"))]
-mod servers;
+pub mod servers;
 mod widgets;
 
 use blocks::{Act, Block, Kind};
@@ -448,7 +448,7 @@ fn is_notebook(path: &Path) -> bool {
 pub fn notebook_document(bytes: &[u8], path: &Path) -> Result<Document, String> {
     let nb = Notebook::parse(bytes)?;
     let text = nb.to_percent();
-    let mut doc = Document::from_bytes(text.as_bytes());
+    let mut doc = Document::from_text(&text);
     doc.path = Some(path.to_path_buf());
     let mut store = Store {
         widgets: Widgets::from_notebook(&nb.json),
@@ -557,6 +557,24 @@ fn store_for(app: &mut App, di: usize) -> Shared {
     app.repl.stores.entry(id).or_default().clone()
 }
 
+/// The cells of the notebook in tab `di` with their results, and their
+/// language, for printing.
+pub fn printed(app: &App, di: usize) -> Option<(Vec<notebook::NbCell>, String)> {
+    let doc = &app.tabs[di].doc;
+    let nb = notebook_of(doc)?;
+    let store = lock(&nb.store);
+    let cells = notebook::cells_of(&doc.text(), nb.notebook.comment());
+    let cells = cells.into_iter().map(|(c, mut cell)| {
+        if cell.kind == CellKind::Code {
+            if let Some(r) = store.run_in(doc, c.start, c.end) {
+                cell.outputs = r.outputs.clone();
+            }
+        }
+        cell
+    });
+    Some((cells.collect(), nb.notebook.language()))
+}
+
 // ---- drawing ------------------------------------------------------------------
 
 /// Most rows of output shown under a line until it is expanded.
@@ -634,10 +652,7 @@ fn picture_of(o: &Output) -> Option<Picture> {
     let (mime, pixels) = o.image()?;
     let own = match pixels {
         Some((w, h)) => egui::vec2(w as f32, h as f32),
-        None => {
-            let tree = crate::md_images::parse_svg(&o.image_bytes(mime)?).ok()?;
-            egui::vec2(tree.size().width(), tree.size().height())
-        }
+        None => crate::apart::svg_size(&o.image_bytes(mime)?).ok()?,
     };
     if own.x < 1.0 || own.y < 1.0 {
         return None;
@@ -664,24 +679,17 @@ fn picture_of(o: &Output) -> Option<Picture> {
 /// Decodes the picture of output `o`, no larger than it is drawn at
 /// `ppp` pixels per point.
 fn decode(o: &Output, p: &Picture, ppp: f32) -> Result<egui::ColorImage, String> {
+    use crate::apart::{How, Scale};
     let bytes = o.image_bytes(&p.mime).ok_or("not base64")?;
     let tallest = crate::live_images::MAX_HEIGHT * ppp;
-    if p.mime == "image/svg+xml" {
-        let tree = crate::md_images::parse_svg(&bytes)?;
-        let scale = (p.size.y * ppp).min(tallest) / tree.size().height();
-        return crate::md_images::rasterize_svg(&tree, scale);
-    }
-    let mut image = image::load_from_memory(&bytes).map_err(|e| e.to_string())?;
-    let (side, tallest) = (crate::md_images::MAX_SIDE, tallest.ceil() as u32);
-    if image.width() > side || image.height() > tallest {
-        image = image.thumbnail(side, tallest);
-    }
-    let rgba = image.to_rgba8();
-    let size = [rgba.width() as usize, rgba.height() as usize];
-    Ok(egui::ColorImage::from_rgba_unmultiplied(
-        size,
-        rgba.as_raw(),
-    ))
+    let how = match p.mime.as_str() {
+        "image/svg+xml" => How::svg(Scale::Height((p.size.y * ppp).min(tallest))),
+        _ => How {
+            most: [crate::md_images::MAX_SIDE, tallest.ceil() as u32],
+            ..How::whole()
+        },
+    };
+    crate::apart::picture(&bytes, how).map(|i| i.colours())
 }
 
 /// What is under a run's line, made again when the run changes.
@@ -1294,7 +1302,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
         ctx.request_repaint();
     }
-    load_pictures(app, ctx);
+    if !app.is_locked() {
+        load_pictures(app, ctx);
+    }
 }
 
 /// The Notepad++ language of a notebook's cells.
@@ -1343,6 +1353,7 @@ pub fn enabled(app: &App, id: i32) -> bool {
 #[cfg(not(target_arch = "wasm32"))]
 mod desktop {
     use super::*;
+    use nex_core::ssh::Server;
     use nex_kernel::kernel::{Event, Kernel};
     use nex_kernel::kernelspec::{self, KernelSpec, Place};
     use nex_kernel::output;
@@ -1352,6 +1363,22 @@ mod desktop {
     pub struct Session {
         kernel: Kernel,
         ready: bool,
+        /// What it may open when that is not everything (crate::restricted),
+        /// and the server it runs on.
+        limits: Option<(nex_fence::Limits, Option<Server>)>,
+    }
+
+    /// Whether what started with `limits` cannot open the user's other files,
+    /// as far as it is known.
+    fn restricted(limits: &Option<(nex_fence::Limits, Option<Server>)>) -> bool {
+        match limits {
+            None => false,
+            Some((_, None)) => true,
+            Some((l, Some(server))) => {
+                crate::restricted::there::support(server).is_some()
+                    && !crate::restricted::ran_free(server, l)
+            }
+        }
     }
 
     #[derive(Default)]
@@ -1406,7 +1433,15 @@ mod desktop {
         let Some((root, used)) = crate::python_env::for_tab(app, di) else {
             return (None, Vec::new());
         };
-        let envs = crate::python_env::all(app, &root);
+        let mut envs = crate::python_env::all(app, &root);
+        // those that came with a project nobody trusts are not even asked
+        // for their kernel
+        let all = envs.len();
+        envs.retain(|e| !crate::trust::held_with(app, &root, &e.prefix));
+        let used = used.filter(|e| !crate::trust::held_with(app, &root, &e.prefix));
+        if envs.len() < all {
+            crate::trust::held(&root, "its Python environment in notebooks");
+        }
         let known = &mut app.repl.native.environments;
         let mut spec = |e: &PythonEnv| {
             let made = || {
@@ -1455,6 +1490,24 @@ mod desktop {
         }
     }
 
+    /// What a kernel of this computer may open for a document in `dir`
+    /// (crate::restricted).
+    fn limits(
+        app: &App,
+        dir: &Path,
+        spec: &KernelSpec,
+    ) -> Result<Option<nex_fence::Limits>, String> {
+        let kernelspec::Launch::Jupyter { env, .. } = &spec.launch else {
+            return crate::restricted::limits_typed(app, dir, &[]);
+        };
+        let env: Vec<_> = env.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
+        let limits = crate::restricted::limits_typed(app, dir, &env)?;
+        Ok(limits.map(|mut l| {
+            l.tools.extend(spec.tools());
+            l
+        }))
+    }
+
     /// Starts tab `di`'s kernel unless it runs: the one picked for it, else
     /// one where the file is.
     pub fn ensure(app: &mut App, ctx: &egui::Context, di: usize) -> bool {
@@ -1470,32 +1523,86 @@ mod desktop {
         let ctx2 = ctx.clone();
         let wake = Arc::new(move || ctx2.request_repaint());
         let chosen = app.repl.native.chosen.get(&id).cloned();
+        let limits = |app: &App, spec: &KernelSpec| -> Result<_, String> {
+            match (&folder, &spec.place) {
+                (Some(dir), Place::Here) => limits(app, dir, spec),
+                (Some(dir), Place::On(server)) => {
+                    let limits = crate::restricted::limits_typed_there(app, server, dir)?;
+                    Ok(limits.map(|mut l| {
+                        l.tools.extend(spec.tools());
+                        l
+                    }))
+                }
+                _ => Ok(None),
+            }
+        };
+        let within;
         let kernel = match (chosen, there) {
             (Some(spec), there) => {
                 // the file's folder, when the kernel runs where the file is
                 let cwd = match (&spec.place, there) {
                     (Place::On(s), Some((server, dir))) if *s == server => Some(dir.into()),
-                    (Place::Here, None) => folder,
+                    (Place::Here, None) => folder.clone(),
                     _ => None,
                 };
-                Kernel::start(&spec, cwd.as_deref(), wake)
+                match limits(app, &spec) {
+                    Ok(l) => {
+                        let on = match &spec.place {
+                            Place::On(s) => Some(s.clone()),
+                            _ => None,
+                        };
+                        within = l.clone().map(|l| (l, on));
+                        Kernel::start_within(&spec, cwd.as_deref(), l, wake)
+                    }
+                    Err(e) => {
+                        app.dialogs.message("REPL", e);
+                        return false;
+                    }
+                }
             }
             (None, Some((server, dir))) => {
                 let (language, named) = wanted(app, di);
                 let dir = Path::new(&dir);
-                Kernel::find(&server, &language, named.as_deref(), Some(dir), wake)
-            }
-            (None, None) => match spec_for(app, di) {
-                Ok(spec) => Kernel::start(&spec, folder.as_deref(), wake),
-                Err(e) => {
-                    app.dialogs.message("REPL", e);
-                    return false;
+                let limits = match &folder {
+                    Some(f) => crate::restricted::limits_typed_there(app, &server, f),
+                    None => Ok(None),
+                };
+                match limits {
+                    Ok(l) => {
+                        within = l.clone().map(|l| (l, Some(server.clone())));
+                        let named = named.as_deref();
+                        Kernel::find(&server, &language, named, Some(dir), l, wake)
+                    }
+                    Err(e) => {
+                        app.dialogs.message("REPL", e);
+                        return false;
+                    }
                 }
-            },
+            }
+            (None, None) => {
+                match spec_for(app, di).and_then(|spec| Ok((limits(app, &spec)?, spec))) {
+                    Ok((l, spec)) => {
+                        within = l.clone().map(|l| (l, None));
+                        Kernel::start_within(&spec, folder.as_deref(), l, wake)
+                    }
+                    Err(e) => {
+                        app.dialogs.message("REPL", e);
+                        return false;
+                    }
+                }
+            }
         };
         app.notify(
             ctx,
-            format!("Starting kernel: {}", kernel.spec.display_name),
+            format!(
+                "Starting kernel: {}{}",
+                kernel.spec.display_name,
+                if restricted(&within) {
+                    " (restricted)"
+                } else {
+                    ""
+                }
+            ),
         );
         if kernel.spec.is_environment() && kernel.spec.is_builtin() {
             app.notify(
@@ -1511,6 +1618,7 @@ mod desktop {
             Session {
                 kernel,
                 ready: false,
+                limits: within,
             },
         );
         true
@@ -1817,17 +1925,18 @@ mod desktop {
                         }
                     }
                     Event::Died { message } => {
-                        let name = app
-                            .repl
-                            .native
-                            .sessions
-                            .remove(&tab)
-                            .map(|s| s.kernel.spec.display_name.clone());
+                        let session = app.repl.native.sessions.remove(&tab);
+                        let restricted = session.as_ref().is_some_and(|s| restricted(&s.limits));
+                        let hint = match restricted {
+                            true => format!("\n\n{}", crate::restricted::HINT),
+                            false => String::new(),
+                        };
+                        let name = session.map(|s| s.kernel.spec.display_name.clone());
                         stopped(app, di, "Kernel died");
                         app.dialogs.message(
                             "REPL",
                             format!(
-                                "{}\n\n{message}",
+                                "{}\n\n{message}{hint}",
                                 name.unwrap_or_else(|| "The kernel".into())
                             ),
                         );

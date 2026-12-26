@@ -41,7 +41,8 @@ Thank you to @name for what they did (#12). <the thanks to every contributor>
 - Under Thank you, name first the people from outside who wrote a pull request
   in the release or reported an issue it fixed, and for what. Then keep the
   thanks to all contributors that the release came with. It is one line and
-  starts with `Thank you to`.
+  starts with `Thank you to`. Never name @iairu, Claude,
+  dependabot or another bot. Without anyone to name, leave the section out.
 - Leave notes alone that somebody already wrote or edited on GitHub.
 
 The website shows the notes too (`notesToHtml` in `website/releases.mjs`). It

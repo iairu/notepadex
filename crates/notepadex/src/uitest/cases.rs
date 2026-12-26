@@ -627,7 +627,8 @@ pub const CASES: &[Case] = &[
         Seen,
     ),
     then(
-        &["IDM_VIEW_GOTO_ANOTHER_VIEW"],
+        // (moving the only document leaves one view, as in Notepad++)
+        &["IDM_VIEW_CLONE_TO_ANOTHER_VIEW"],
         "View > Focus on Another View",
         "a",
         Seen,
@@ -700,8 +701,20 @@ pub const NOTHING_TO_SEE: &[(&str, &str)] = &[
         "no dictionary here",
     ),
     (
+        "NPP Plug-Ins > DSpellCheck > Check Grammar and Style",
+        "no mistakes in the sample, and kept in a file of its own",
+    ),
+    (
+        "View > Git > Refresh",
+        "nothing changed since the last look",
+    ),
+    (
         "Run > Tests > Show Coverage in Margin",
         "no tests ran with coverage",
+    ),
+    (
+        "Run > Profiler > Show Slow Lines in Editor",
+        "nothing was profiled",
     ),
     ("Encoding > UTF-8", "it is UTF-8 already"),
     ("Encoding > Convert to UTF-8", "it is UTF-8 already"),
@@ -714,7 +727,7 @@ pub const NOTHING_TO_SEE: &[(&str, &str)] = &[
         "chosen already",
     ),
     (
-        "Zed Extensions > Icon Theme > None (document state icons)",
+        "Zed Extensions > Icon Theme > Material Icon Theme",
         "chosen already",
     ),
     ("View > Word Wrap Column > Window Width", "chosen already"),

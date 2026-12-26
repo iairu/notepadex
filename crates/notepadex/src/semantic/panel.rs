@@ -2,11 +2,11 @@
 //! passages found.
 
 use super::desktop::Semantic;
-use super::embed::{Embedder, HOSTED, SUGGESTED};
+use super::embed::{Embedder, Host, BUILT_IN, HOSTED, SUGGESTED};
 use super::folder::Hit;
-use crate::agent::providers::Provider;
 use crate::app::App;
 use crate::motion::UiExt as _;
+use crate::offline::{self, Offline};
 use crate::resources::cmd;
 use crate::theme::Theme;
 use egui::{FontId, RichText, Sense, Ui};
@@ -22,7 +22,9 @@ enum Act {
     Build(PathBuf),
     Delete(PathBuf),
     Rebuild,
-    Choose(Provider, String),
+    Choose(Host, String),
+    /// Of the model inside NotepadEX.
+    BuiltIn(offline::Ask),
     Download(String),
     StopDownload,
     Refresh,
@@ -46,12 +48,13 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
     let mut acts = Vec::new();
     let s = &mut app.semantic;
+    let off = &app.offline;
     let embedder = s.embedder();
     egui::Frame::new()
         .inner_margin(egui::Margin::symmetric(6, 4))
         .show(ui, |ui| {
             question_row(ui, s, embedder.as_ref(), &mut acts);
-            let ready = setup(ui, s, embedder.as_ref(), &t, &mut acts);
+            let ready = setup(ui, s, off, embedder.as_ref(), &t, &mut acts);
             if ready {
                 results(ui, s, &t, &mut acts);
             }
@@ -65,6 +68,7 @@ pub fn panel_ui(app: &mut App, ui: &mut Ui) {
             Act::Delete(dir) => s.delete(&dir),
             Act::Rebuild => s.rebuild(&ctx),
             Act::Choose(p, m) => s.choose(p, &m),
+            Act::BuiltIn(ask) => app.offline.act(&ctx, ask),
             Act::Download(m) => s.download(&ctx, &m),
             Act::StopDownload => {
                 if let Some(p) = &s.pull {
@@ -122,18 +126,36 @@ fn question_row(ui: &mut Ui, s: &mut Semantic, e: Option<&Embedder>, acts: &mut 
 fn menu(ui: &mut Ui, s: &mut Semantic, e: Option<&Embedder>, acts: &mut Vec<Act>) {
     ui.set_min_width(230.0);
     ui.label(RichText::new("Model").strong());
-    let chosen = |p: Provider, m: &str| e.is_some_and(|e| e.provider == p && e.model == m);
+    let chosen = |h: Host, m: &str| e.is_some_and(|e| e.host == h && e.model == m);
+    let ready = offline::is_ready(&BUILT_IN);
+    let title = match ready {
+        true => format!("{} (built in)", BUILT_IN.title),
+        false => format!("{} (built in, not downloaded)", BUILT_IN.title),
+    };
+    let on = chosen(Host::BuiltIn, BUILT_IN.id);
+    // (chosen without being there, the panel offers the download)
+    if ui
+        .radio(on, title)
+        .on_hover_text(format!(
+            "Runs inside NotepadEX, without Ollama: {}, downloaded only if you want it",
+            offline::size(&BUILT_IN)
+        ))
+        .clicked()
+    {
+        acts.push(Act::Choose(Host::BuiltIn, BUILT_IN.id.to_string()));
+        ui.close();
+    }
     match &s.models {
         Some(Ok(models)) => {
             for m in models {
                 let name = m.trim_end_matches(":latest");
-                let on = chosen(Provider::Ollama, m) || chosen(Provider::Ollama, name);
+                let on = chosen(Host::OLLAMA, m) || chosen(Host::OLLAMA, name);
                 if ui
                     .radio(on, name)
                     .on_hover_text(format!("On your Ollama server, {}", s.url))
                     .clicked()
                 {
-                    acts.push(Act::Choose(Provider::Ollama, m.clone()));
+                    acts.push(Act::Choose(Host::OLLAMA, m.clone()));
                     ui.close();
                 }
             }
@@ -144,23 +166,33 @@ fn menu(ui: &mut Ui, s: &mut Semantic, e: Option<&Embedder>, acts: &mut Vec<Act>
         None => {}
     }
     for (p, m) in HOSTED {
-        if !p.ready() && !chosen(*p, m) {
+        let host = Host::At(*p);
+        if !p.ready() && !chosen(host, m) {
             continue;
         }
         if ui
-            .radio(chosen(*p, m), format!("{m} ({})", p.title()))
+            .radio(chosen(host, m), format!("{m} ({})", p.title()))
             .on_hover_text(format!(
                 "Sends the text of the indexed files to {}, who bills for it",
                 p.title()
             ))
             .clicked()
         {
-            acts.push(Act::Choose(*p, m.to_string()));
+            acts.push(Act::Choose(host, m.to_string()));
             ui.close();
         }
     }
     if ui.button("Look for Models Again").clicked() {
         acts.push(Act::Refresh);
+        ui.close();
+    }
+    if ready
+        && ui
+            .button("Delete the Built-in Model")
+            .on_hover_text("From this computer. The indexes stay.")
+            .clicked()
+    {
+        acts.push(Act::BuiltIn(offline::Ask::Delete(&BUILT_IN)));
         ui.close();
     }
     ui.separator();
@@ -205,6 +237,7 @@ fn menu(ui: &mut Ui, s: &mut Semantic, e: Option<&Embedder>, acts: &mut Vec<Act>
 fn setup(
     ui: &mut Ui,
     s: &mut Semantic,
+    off: &Offline,
     e: Option<&Embedder>,
     t: &Theme,
     acts: &mut Vec<Act>,
@@ -221,8 +254,9 @@ fn setup(
     if let Some(e) = &s.pull_error {
         ui.add(egui::Label::new(RichText::new(e).color(t.error)).wrap());
     }
-    let Some(e) = e else {
-        no_model(ui, s, t, acts);
+    let there = |e: &&Embedder| e.host != Host::BuiltIn || offline::is_ready(&BUILT_IN);
+    let Some(e) = e.filter(there) else {
+        no_model(ui, s, off, t, acts);
         return false;
     };
     if s.scope.is_empty() {
@@ -295,7 +329,15 @@ fn ask_consent(ui: &mut Ui, dir: &Path, e: &Embedder, t: &Theme, acts: &mut Vec<
     let model = e.model.trim_end_matches(":latest");
     let (what, button) = match e.leaves() {
         None => (
-            format!("{model} reads its files in your Ollama. Nothing leaves this computer."),
+            match e.host {
+                Host::BuiltIn => format!(
+                    "{} reads its files inside NotepadEX. Nothing leaves this computer.",
+                    BUILT_IN.title
+                ),
+                Host::At(_) => format!(
+                    "{model} reads its files in your Ollama. Nothing leaves this computer."
+                ),
+            },
             "Build Index".to_string(),
         ),
         Some(to) => (
@@ -325,8 +367,25 @@ fn ask_consent(ui: &mut Ui, dir: &Path, e: &Embedder, t: &Theme, acts: &mut Vec<
 }
 
 /// No embedding model: how to get one.
-fn no_model(ui: &mut Ui, s: &Semantic, t: &Theme, acts: &mut Vec<Act>) {
+fn no_model(ui: &mut Ui, s: &Semantic, off: &Offline, t: &Theme, acts: &mut Vec<Act>) {
     ui.add_space(8.0);
+    ui.add(small(
+        format!(
+            "Search by Meaning needs a small AI model on this computer. {} ({}) runs inside NotepadEX. It is downloaded only if you press Download, and works offline from then on.",
+            BUILT_IN.title,
+            offline::size(&BUILT_IN)
+        ),
+        t,
+    ));
+    ui.add_space(4.0);
+    ui.horizontal_wrapped(|ui| {
+        if let Some(ask) = off.buttons(ui, &BUILT_IN) {
+            acts.push(Act::BuiltIn(ask));
+        }
+    });
+    off.error_line(ui, &BUILT_IN, t);
+    ui.add_space(8.0);
+    ui.label(RichText::new("Or use Ollama").strong());
     match &s.models {
         None => {
             ui.horizontal(|ui| {
@@ -336,10 +395,10 @@ fn no_model(ui: &mut Ui, s: &Semantic, t: &Theme, acts: &mut Vec<Act>) {
         }
         Some(Err(e)) => {
             ui.add(small(
-                "Search by Meaning needs Ollama, which runs the model on your computer.",
+                "Ollama is a program that runs models on your computer.",
                 t,
             ));
-            ui.add(egui::Label::new(RichText::new(e).size(11.5).color(t.error)).wrap());
+            ui.add(small(e.as_str(), t));
             ui.horizontal_wrapped(|ui| {
                 ui.hyperlink_to("Download Ollama", "https://ollama.com/download");
                 if ui.button("Try Again").clicked() {
@@ -347,9 +406,12 @@ fn no_model(ui: &mut Ui, s: &Semantic, t: &Theme, acts: &mut Vec<Act>) {
                 }
             });
         }
+        Some(Ok(models)) if !models.is_empty() => {
+            ui.add(small("Choose one of its models in the ☰ menu.", t));
+        }
         Some(Ok(_)) => {
             ui.add(small(
-                "Your Ollama has no embedding model yet. Download one; it then runs on your own computer:",
+                "Your Ollama has no embedding model yet. Download one:",
                 t,
             ));
             ui.add_space(4.0);

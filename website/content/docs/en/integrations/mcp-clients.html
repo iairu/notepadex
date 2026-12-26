@@ -13,7 +13,7 @@ description: Connect Cursor, VS Code with Copilot, Windsurf, Zed, OpenAI Codex C
 <li>On <b>Preferences &gt; Integrations</b>, choose your assistant under <b>Connect</b>.</li>
 <li>Click <b>Copy Setup</b> and put it where the line under it says, as in the table below.</li>
 </ol>
-<p>The address is <code>http://127.0.0.1:39217/mcp</code> unless you changed the port.</p>
+<p>The address is <code>http://127.0.0.1:39217/mcp</code> unless you changed the port. The copied setup also has the server's <a href="/docs/integrations/claude-mcp/#key">key</a> in it, shown as <code>&lt;key&gt;</code> below. A setup copied from version 0.6.7 or earlier has none and is refused: copy it again.</p>
 
 <h2 id="clients">Where each client keeps it</h2>
 <table>
@@ -21,47 +21,50 @@ description: Connect Cursor, VS Code with Copilot, Windsurf, Zed, OpenAI Codex C
 <tbody>
 <tr><td>Claude Code</td><td>Run the copied <code>claude mcp add</code> command in a terminal</td></tr>
 <tr><td>Claude Desktop</td><td><b>Settings &gt; Developer &gt; Edit Config</b>, in <code>claude_desktop_config.json</code></td></tr>
-<tr><td>Cursor</td><td><code>~/.cursor/mcp.json</code>, or <code>.cursor/mcp.json</code> in a project</td></tr>
-<tr><td>VS Code (GitHub Copilot)</td><td><code>.vscode/mcp.json</code>, or the command <b>MCP: Open User Configuration</b></td></tr>
+<tr><td>Cursor</td><td><code>~/.cursor/mcp.json</code></td></tr>
+<tr><td>VS Code (GitHub Copilot)</td><td>The file that the command <b>MCP: Open User Configuration</b> opens</td></tr>
 <tr><td>Windsurf</td><td><code>~/.codeium/windsurf/mcp_config.json</code></td></tr>
 <tr><td>Zed</td><td>Zed's <code>settings.json</code> (<b>zed: open settings</b>)</td></tr>
-<tr><td>OpenAI Codex CLI</td><td>Run the copied <code>codex mcp add</code> command in a terminal</td></tr>
+<tr><td>OpenAI Codex CLI</td><td><code>~/.codex/config.toml</code></td></tr>
 <tr><td>Gemini CLI</td><td><code>~/.gemini/settings.json</code></td></tr>
 </tbody>
 </table>
+<p>Do not put the setup into a file of a project, such as <code>.vscode/mcp.json</code>: the key would get into its repository.</p>
 
 <h3>What is copied</h3>
 <h4>Cursor</h4>
 <pre><code>{
   "mcpServers": {
-    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>VS Code</h4>
 <pre><code>{
   "servers": {
-    "notepadex": { "type": "http", "url": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "type": "http", "url": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>Windsurf</h4>
 <pre><code>{
   "mcpServers": {
-    "notepadex": { "serverUrl": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "serverUrl": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>Zed</h4>
 <pre><code>{
   "context_servers": {
-    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>Codex CLI</h4>
-<pre><code>codex mcp add notepadex --url http://127.0.0.1:39217/mcp</code></pre>
+<pre><code>[mcp_servers.notepadex]
+url = "http://127.0.0.1:39217/mcp"
+http_headers = { "Authorization" = "Bearer &lt;key&gt;" }</code></pre>
 <h4>Gemini CLI</h4>
 <pre><code>{
   "mcpServers": {
-    "notepadex": { "httpUrl": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "httpUrl": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
-<p>A client that can only start servers as programs can run <code>notepadex --mcp-stdio</code> instead, as Claude Desktop does.</p>
+<p>A client that can only start servers as programs can run <code>notepadex --mcp-stdio</code> instead, as Claude Desktop does, with the key in the environment variable <code>NOTEPADEX_MCP_KEY</code>.</p>
 <div class="callout"><p>The assistants get the same tools as Claude, listed on <a href="/docs/integrations/claude-mcp/#tools">Connect Claude</a>. Untick <b>Allow changes to documents</b> on the MCP Server page to let them only read.</p></div>

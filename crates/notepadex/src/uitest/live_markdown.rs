@@ -169,3 +169,152 @@ fn clicks_land_where_the_text_is() {
         assert_eq!(doc.line_of(doc.sel.caret), 10);
     });
 }
+
+/// Where the words of the editor are drawn, in pixels from the top: the
+/// line their letters stand on.
+fn baselines(ui: &Ui) -> std::collections::BTreeMap<String, i32> {
+    let mut out = std::collections::BTreeMap::new();
+    let ppp = ui.h.output().pixels_per_point;
+    let px = |y: f32| (y * ppp).round() as i32;
+    for s in &ui.h.output().shapes {
+        let egui::Shape::Text(t) = &s.shape else {
+            continue;
+        };
+        for row in &t.galley.rows {
+            let mut word: Option<(String, i32)> = None;
+            for g in row.glyphs.iter().map(Some).chain([None]) {
+                match g.filter(|g| g.chr.is_ascii_alphanumeric()) {
+                    Some(g) => {
+                        let y = px(t.pos.y) + px(row.pos.y) + px(g.pos.y);
+                        word.get_or_insert((String::new(), y)).0.push(g.chr);
+                    }
+                    None => {
+                        if let Some((w, y)) = word.take().filter(|w| w.0.starts_with("zz")) {
+                            out.insert(w, y);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    out
+}
+
+/// A line keeps its place, to the pixel, when the caret comes to it.
+#[test]
+fn a_line_stays_in_place_when_the_caret_comes() {
+    super::isolated(
+        "live_markdown::a_line_stays_in_place_when_the_caret_comes",
+        || {
+            let long: String = (0..90).map(|n| format!("zzword{n:02} ")).collect();
+            let lines = [
+                "first".to_string(),
+                long,
+                "# zzbig heading".into(),
+                "## zzmiddle heading".into(),
+                "#### zzsmall heading".into(),
+                "zzm **zzb** _zzi_ `zzc` ==zzk== 🙂 zze".into(),
+                "- zzitem one".into(),
+                "> zzquote".into(),
+                "zzlast".into(),
+            ];
+            let mut ui = open(false, "still.md", &lines.join("\n"));
+            let mut wrong = Vec::new();
+            // (live, wrapped, line height, scale of the screen)
+            let looks = [
+                (true, true, 100, 1.0),
+                (true, true, 100, 1.25),
+                (true, true, 100, 1.5),
+                (true, true, 150, 1.25),
+                (true, false, 100, 1.75),
+                (false, true, 100, 1.25),
+            ];
+            for (live, wrap, height, ppp) in looks {
+                ui.app().live_markdown.set_all(live);
+                ui.app().live_markdown.wrap = wrap;
+                ui.app().settings.word_wrap = wrap;
+                let mut rows = crate::font_prefs::LINES.iter();
+                let row = rows.position(|l| *l == format!("{height}%")).unwrap();
+                let page = ui
+                    .app()
+                    .dialogs
+                    .preference_page_mut(crate::font_prefs::PAGE);
+                page.selected.insert(crate::font_prefs::LINE.into(), row);
+                ui.h.set_pixels_per_point(ppp);
+                for zoom in -4..=9 {
+                    ui.app().zoom = zoom as f32;
+                    ui.app().tab().doc.set_caret(0, false);
+                    ui.settle();
+                    let away = baselines(&ui);
+                    assert!(away.contains_key("zzword00"), "{away:?}");
+                    for line in 1..lines.len() {
+                        let doc = &mut ui.app().tab().doc;
+                        let at = doc.line_start(line);
+                        doc.set_caret(at, false);
+                        ui.settle();
+                        let on = baselines(&ui);
+                        for (w, y) in &away {
+                            if let Some(now) = on.get(w).filter(|n| *n != y) {
+                                wrong.push(format!(
+                                    "live {live} wrap {wrap} height {height} scale {ppp} \
+                                     zoom {zoom} line {line}: {w} {y} -> {now}"
+                                ));
+                            }
+                        }
+                    }
+                }
+            }
+            let some: Vec<_> = wrong.iter().step_by(wrong.len() / 40 + 1).collect();
+            assert!(wrong.is_empty(), "{} moved: {some:#?}", wrong.len());
+        },
+    );
+}
+
+/// Tasks, with a list marker and without: they do not fold, and their boxes
+/// are ticked in the text and in the preview.
+#[test]
+fn tasks_are_ticked_and_do_not_fold() {
+    super::isolated("live_markdown::tasks_are_ticked_and_do_not_fold", || {
+        let text = "# This week\n\n- [ ] Pay the rent\n- [x] Call the bank\n    - [ ] Ask about the card\n        - [x] Find its number\n\n[ ] Water the plants\n[x] Feed the cat\n    [ ] Buy more food\n\n- Garden\n  - Cut the grass\n  - [ ] Plant the bulbs\n\nLast line.\n";
+        for (dark, live) in [(false, true), (true, true), (false, false)] {
+            let mut ui = open(dark, "tasks.md", text);
+            ui.app().live_markdown.set_all(live);
+            let ctx = ui.h.ctx.clone();
+            ui.app()
+                .run_command(&ctx, crate::markdown::CMD_MARKDOWN_PREVIEW);
+            let end = ui.app().doc().len_chars();
+            ui.app().tab().doc.set_caret(end, false);
+            ui.settle();
+            let folds = ui.app().tab().view.folds.clone().unwrap().2;
+            let headers: Vec<usize> = (0..folds.level.len())
+                .filter(|&l| folds.is_header(l))
+                .collect();
+            assert_eq!(headers, [11]);
+            assert_eq!(folds.last_child(11), 13);
+            ui.shot(&format!(
+                "tasks-{}-{}",
+                if live { "live" } else { "source" },
+                if dark { "dark" } else { "light" }
+            ));
+            // the boxes of the preview
+            let boxes: Vec<_> = ui
+                .seen()
+                .into_iter()
+                .filter(|s| s.role == egui::accesskit::Role::CheckBox)
+                .collect();
+            assert_eq!(boxes.len(), 8);
+            // and the dots before them: only the items that are no tasks
+            let left = boxes[0].rect.left() - 40.0;
+            let shapes = &ui.h.output().shapes;
+            let dots = shapes.iter().filter(|s| {
+                matches!(&s.shape, egui::Shape::Circle(c) if c.center.x > left && c.radius < 5.0)
+            });
+            assert_eq!(dots.count(), 2);
+            // "Water the plants", which has no list marker
+            ui.click_at(boxes[4].rect.center());
+            ui.settle();
+            let want = text.replace("[ ] Water", "[x] Water");
+            assert_eq!(ui.text().replace("\r\n", "\n"), want);
+        }
+    });
+}

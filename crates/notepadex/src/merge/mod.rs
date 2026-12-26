@@ -154,6 +154,10 @@ fn start(
 
 /// `--merge` and View > Compare > Three-Way Merge…
 pub fn open_files(app: &mut App, files: &Files) -> Result<(), String> {
+    let all = [&files.ours, &files.theirs, &files.base, &files.result];
+    for path in all.into_iter().filter(|p| !p.as_os_str().is_empty()) {
+        crate::drives::check(path)?;
+    }
     let read = |p: &Path| Document::load(p).map_err(|e| format!("{}: {e}", p.display()));
     let ours = read(&files.ours)?;
     let theirs = read(&files.theirs)?;
@@ -193,6 +197,19 @@ pub fn open_files(app: &mut App, files: &Files) -> Result<(), String> {
     from_markers(&app.tabs[index].doc, &mut names);
     start(app, index, names, [ours, base, theirs], None);
     Ok(())
+}
+
+/// Merges the unsaved text of tab `index` with what another program put in
+/// its file. Without the text both began from (`base`), whatever differs is
+/// a conflict.
+pub fn open_changed(app: &mut App, index: usize, base: Option<&str>, theirs: Document) {
+    let di = crate::views::document_index(app, index);
+    let ours = crate::compare::doc_of(&app.tabs[di].doc.text());
+    let base = base.map_or_else(Document::new, crate::compare::doc_of);
+    let names = ["Your text", "Before", "File on disk"].map(String::from);
+    start(app, index, names, [ours, base, theirs], None);
+    // whatever the result is, it is not in the file yet
+    app.tabs[di].doc.mark_dirty();
 }
 
 /// The names git gave the sides in the markers it left: "HEAD" and the
@@ -498,7 +515,8 @@ fn form_ui(app: &mut App, ctx: &egui::Context) {
             base,
             result,
         };
-        if !files.base.as_os_str().is_empty() && !files.base.is_file() {
+        if !files.base.as_os_str().is_empty() && crate::drives::is_file(&files.base) == Some(false)
+        {
             let e = format!("{}: the base file does not exist", files.base.display());
             app.dialogs.message("Three-Way Merge", e);
         } else if let Err(e) = open_files(app, &files) {
@@ -548,7 +566,10 @@ pub fn path_field(ui: &mut Ui, label: &str, hint: &str, text: &mut String, pick:
         #[cfg(not(target_arch = "wasm32"))]
         if button.clicked() {
             let mut dlg = rfd::FileDialog::new().set_title(label.trim_end_matches(':'));
-            if let Some(dir) = typed_path(text).parent().filter(|d| d.is_dir()) {
+            if let Some(dir) = typed_path(text)
+                .parent()
+                .filter(|d| crate::drives::is_dir(d) == Some(true))
+            {
                 dlg = dlg.set_directory(dir);
             }
             let picked = match pick {

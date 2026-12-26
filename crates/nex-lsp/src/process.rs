@@ -6,13 +6,18 @@
 //! in a job object (which also ends it when NotepadEX itself dies) and
 //! elsewhere in a process group of its own.
 
+use nex_helpers::{Ending, EndingOf, Helper, Kind};
 use std::io;
+use std::path::Path;
 use std::process::{Child, Command, ExitStatus};
 
 pub struct Tree {
     child: Child,
     #[cfg(windows)]
     job: Option<job::Job>,
+    /// While it is watched for what it uses.
+    helper: Option<Helper>,
+    ending: Option<EndingOf>,
 }
 
 impl Tree {
@@ -30,7 +35,23 @@ impl Tree {
             child,
             #[cfg(windows)]
             job,
+            helper: None,
+            ending: None,
         })
+    }
+
+    /// Has it stopped when it uses too much memory, and listed as `name`
+    /// in Helper Programs.
+    pub fn watch(&mut self, kind: Kind, name: &str, folder: Option<&Path>) {
+        let folder = folder.map(Path::to_path_buf);
+        let helper = Helper::watch(kind, name, folder, self.child.id());
+        self.ending = Some(helper.ending());
+        self.helper = Some(helper);
+    }
+
+    /// Why it was ended for what it used or by the user, if it was.
+    pub fn ending(&self) -> Option<Ending> {
+        self.ending.as_ref()?.get()
     }
 
     pub fn child(&mut self) -> &mut Child {
@@ -38,11 +59,16 @@ impl Tree {
     }
 
     pub fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
-        self.child.try_wait()
+        let status = self.child.try_wait()?;
+        if status.is_some() {
+            self.helper = None;
+        }
+        Ok(status)
     }
 
     /// Ends whatever still runs, and waits for the process itself.
     pub fn kill(&mut self) {
+        self.helper = None;
         #[cfg(unix)]
         {
             // The group's number is the process id of its first process.

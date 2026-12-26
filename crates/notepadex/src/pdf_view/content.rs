@@ -11,6 +11,7 @@ use hayro::hayro_syntax::object::{
 use hayro::hayro_syntax::page::Page;
 use hayro::hayro_syntax::Pdf;
 use hayro::kurbo::{Affine, Point};
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 
 /// The most entries read of anything that is a list or a tree: a damaged
@@ -119,7 +120,7 @@ fn quads_of(t: Affine, d: &Dict<'_>) -> Vec<Rect> {
 }
 
 /// A place in the document.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Place {
     pub page: usize,
     /// Points from the top of the page as shown, if it says so.
@@ -127,7 +128,7 @@ pub struct Place {
 }
 
 /// Where a link or an entry of the contents leads.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Goal {
     Place(Place),
     Url(String),
@@ -291,7 +292,7 @@ fn in_name_tree<'a>(node: &Dict<'a>, name: &[u8], depth: usize) -> Option<Object
 
 // ----- the table of contents ----------------------------------------------------
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Entry {
     pub title: String,
     pub depth: usize,
@@ -351,13 +352,13 @@ pub fn wants_outline(pdf: &Pdf) -> bool {
 
 // ----- annotations --------------------------------------------------------------
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Link {
     pub rects: Vec<Rect>,
     pub goal: Goal,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum NoteKind {
     Mark(Markup),
     /// A sign with a comment.
@@ -367,9 +368,10 @@ pub enum NoteKind {
 }
 
 /// A comment, or a mark that can have one.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Note {
     /// None: it is not an object of its own and cannot be changed.
+    #[serde(with = "super::reader::maybe_id")]
     pub id: Option<ObjectIdentifier>,
     pub page: usize,
     pub kind: NoteKind,
@@ -383,12 +385,13 @@ pub struct Note {
     pub author: String,
     /// "2026-12-24 10:00", or nothing.
     pub date: String,
+    #[serde(with = "super::reader::maybe_id")]
     pub reply_to: Option<ObjectIdentifier>,
     /// The file has a picture of it.
     pub drawn: bool,
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum FieldKind {
     Text {
         lines: bool,
@@ -415,10 +418,12 @@ pub enum FieldKind {
 }
 
 /// A form field where a page shows it.
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Field {
+    #[serde(with = "super::reader::id")]
     pub widget: ObjectIdentifier,
     /// The object that has the value: the widget itself, or one above it.
+    #[serde(with = "super::reader::id")]
     pub field: ObjectIdentifier,
     pub kind: FieldKind,
     /// Its label, else its name.
@@ -441,7 +446,7 @@ impl Field {
 }
 
 /// What a page has on it.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Extras {
     pub links: Vec<Link>,
     pub notes: Vec<Note>,

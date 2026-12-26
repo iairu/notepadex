@@ -184,7 +184,7 @@ pub fn resolve(path: &str, bases: &[PathBuf], home: Option<&Path>) -> Option<Pat
             && crate::netpath::is_unc_path(&p.to_string_lossy())
             && !nex_core::wsl::is_wsl(p)
     };
-    let there = |p: PathBuf| (!network(&p) && p.exists()).then_some(p);
+    let there = |p: PathBuf| (!network(&p) && crate::drives::exists(&p) == Some(true)).then_some(p);
     if let Some(rest) = path.strip_prefix("~/").or_else(|| path.strip_prefix("~\\")) {
         return there(home?.join(rest));
     }

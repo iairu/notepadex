@@ -63,13 +63,17 @@ fn short(mut text: String) -> Option<String> {
     (!text.trim().is_empty()).then_some(text)
 }
 
-/// The rules file of each root folder.
+/// The rules file of each root folder. A link that leads out of the folder
+/// is not one: nobody asked for that file to be sent to the model.
 pub fn project(roots: &[PathBuf]) -> Vec<Rules> {
     roots
         .iter()
         .filter_map(|root| {
             RULE_FILES.iter().find_map(|name| {
                 let file = root.join(name);
+                if fs::is_file(&file) && !super::reach::is_projects_own(root, &file) {
+                    return None;
+                }
                 read(&file).map(|text| Rules { file, text })
             })
         })

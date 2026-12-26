@@ -30,9 +30,68 @@ pub const MONTHS: [&str; 12] = [
     "December",
 ];
 
+/// A time of day: minutes since midnight.
+pub type Clock = u32;
+
+/// Minutes in a day.
+pub const DAY: i64 = 24 * 60;
+
+/// Set by the interface tests, to wait for hours at once.
+#[cfg(test)]
+pub static LATER: std::sync::atomic::AtomicI64 = std::sync::atomic::AtomicI64::new(0);
+
+/// Seconds since 1970, in local time.
+pub fn now_secs() -> i64 {
+    let now = crate::platform::clock_secs();
+    #[cfg(test)]
+    let now = now + LATER.load(std::sync::atomic::Ordering::Relaxed);
+    now
+}
+
 /// Today, in local time.
 pub fn today() -> Day {
-    crate::platform::clock_secs().div_euclid(86_400)
+    now_secs().div_euclid(86_400)
+}
+
+/// The time of day, in local time.
+pub fn clock_now() -> Clock {
+    (now_secs().rem_euclid(86_400) / 60) as Clock
+}
+
+/// `09:05`
+pub fn clock_text(c: Clock) -> String {
+    format!("{:02}:{:02}", c / 60, c % 60)
+}
+
+/// `09:05` or `9:05`, and nothing else.
+pub fn parse_clock(s: &str) -> Option<Clock> {
+    let (h, m) = s.split_once(':')?;
+    let num = |t: &str| -> Option<u32> {
+        t.bytes()
+            .all(|c| c.is_ascii_digit())
+            .then(|| t.parse().ok())?
+    };
+    if !(1..=2).contains(&h.len()) || m.len() != 2 {
+        return None;
+    }
+    let (h, m) = (num(h)?, num(m)?);
+    (h < 24 && m < 60).then_some(h * 60 + m)
+}
+
+/// The time of day that words mean: "15:00", "3pm", "3:30 pm", "noon".
+pub fn natural_clock(text: &str) -> Option<Clock> {
+    let text = text.trim().to_lowercase();
+    if text == "noon" {
+        return Some(12 * 60);
+    }
+    let half = [("am", 0), ("pm", 12)]
+        .iter()
+        .find_map(|(p, h)| text.strip_suffix(p).map(|t| (t.trim_end(), h * 60)));
+    let Some((t, half)) = half else {
+        return parse_clock(&text);
+    };
+    let c = parse_clock(t).or_else(|| parse_clock(&format!("{t}:00")))?;
+    (60..13 * 60).contains(&c).then_some(c % (12 * 60) + half)
 }
 
 /// (year, month 1-12, day 1-31) of `day`.
@@ -325,6 +384,30 @@ mod tests {
             "", "soon", "in days", "32 dec", "may", "3.5", "1.13.", "next", "+w", "mo",
         ] {
             assert_eq!(natural(s, t), None, "{s}");
+        }
+    }
+
+    #[test]
+    fn words_for_times() {
+        for (s, want) in [
+            ("15:00", "15:00"),
+            ("9:05", "09:05"),
+            ("3pm", "15:00"),
+            ("3:30 PM", "15:30"),
+            ("12am", "00:00"),
+            ("12:15pm", "12:15"),
+            ("noon", "12:00"),
+        ] {
+            assert_eq!(
+                natural_clock(s).map(clock_text).as_deref(),
+                Some(want),
+                "{s}"
+            );
+        }
+        for s in [
+            "", "15", "24:00", "9:5", "9:60", "13pm", "0am", "pm", "+9:00", "123:00", "am",
+        ] {
+            assert_eq!(natural_clock(s), None, "{s}");
         }
     }
 

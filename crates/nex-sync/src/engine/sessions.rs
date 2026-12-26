@@ -13,6 +13,7 @@
 //! session that sees them.
 
 use super::{DocId, Remote, SyncEngine};
+use crate::crypt;
 use crate::platform::{Platform, SyncError};
 use crate::store::{FileMeta, WriteMode};
 use serde::{Deserialize, Serialize};
@@ -380,6 +381,12 @@ impl SyncEngine {
                 }
                 Err(e) if e.is_conflict("not_found") => {
                     self.remote_sessions.remove(&sid);
+                }
+                // As one that is no JSON: its documents belong to no
+                // session.
+                Err(e) if crypt::is_damaged(&e) => {
+                    self.manifests
+                        .insert(sid, (remote.rev, Manifest::default()));
                 }
                 Err(e) => return Err(e),
             }

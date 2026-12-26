@@ -19,6 +19,10 @@
 //!   adapters, and what its debug locators make of a build task;
 //! * the labels of its language servers' completions and symbols.
 //!
+//! An extension downloads, sends and runs only what the application lets it
+//! ([`permissions`]), and the time and the memory it may use are limited
+//! (`limits`).
+//!
 //! [`plugin`] runs NotepadEX's own plugins (docs/PLUGIN_SDK.md), with the
 //! same wasmtime but another, much smaller interface.
 
@@ -27,8 +31,10 @@ pub mod dap;
 pub mod extension;
 mod github;
 mod http;
+mod limits;
 pub mod mcp;
 mod node;
+pub mod permissions;
 pub mod plugin;
 pub mod there;
 mod wit;
@@ -49,10 +55,13 @@ pub use wit::{
 };
 
 use anyhow::{anyhow, bail, Context as _, Result};
+use limits::Watch;
+use permissions::Request;
 use std::collections::HashMap;
 use std::path::{Component, Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{channel, Sender};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex};
 use wasmtime::component::{Component as WasmComponent, Resource, ResourceTable};
 use wasmtime::{Engine, Store};
 use wasmtime_wasi::{WasiCtx, WasiCtxBuilder, WasiCtxView, WasiView};
@@ -64,6 +73,10 @@ pub enum HostStatus {
     Idle,
     Failed(String),
 }
+
+/// Whether an extension may do something, and if not, why. It is called on
+/// the extension's thread and may take its time: the user is asked.
+type AskCallback = Arc<dyn Fn(&ExtensionInfo, &Request) -> Result<(), String> + Send + Sync>;
 
 type StatusCallback = Arc<dyn Fn(&str, HostStatus) + Send + Sync>;
 
@@ -83,6 +96,8 @@ pub struct HostConfig {
     pub server: Option<nex_core::ssh::Server>,
     /// Called with the extension id and its status.
     pub on_status: StatusCallback,
+    /// Asked before an extension downloads, sends or runs something.
+    pub ask: AskCallback,
 }
 
 pub(crate) struct HostInner {
@@ -91,6 +106,7 @@ pub(crate) struct HostInner {
     settings_file: Option<PathBuf>,
     pub(crate) server: Option<nex_core::ssh::Server>,
     on_status: StatusCallback,
+    ask: AskCallback,
 }
 
 impl HostInner {
@@ -194,9 +210,21 @@ pub struct WasmState {
     pub(crate) table: ResourceTable,
     pub(crate) host: Arc<HostInner>,
     pub(crate) info: Arc<ExtensionInfo>,
+    watch: Arc<Watch>,
+    memory: limits::Memory,
 }
 
 impl WasmState {
+    /// While the host works for the extension, its time stands still.
+    pub(crate) fn pause(&self) -> limits::Pause {
+        self.watch.pause()
+    }
+
+    /// Asks whether the extension may do this.
+    pub(crate) fn ask(&self, request: &Request) -> Result<()> {
+        (self.host.ask)(&self.info, request).map_err(anyhow::Error::msg)
+    }
+
     pub(crate) fn report(&self, status: HostStatus) {
         (self.host.on_status)(&self.info.id, status);
     }
@@ -205,22 +233,33 @@ impl WasmState {
         self.host.work_dir.join(&self.info.id)
     }
 
-    pub(crate) fn grant_exec(&self, command: &str, args: &[String]) -> Result<()> {
-        if self.info.exec.iter().any(|c| c.allows(command, args)) {
-            Ok(())
-        } else {
+    pub(crate) fn grant_exec(
+        &self,
+        command: &str,
+        args: &[String],
+        env: &[(String, String)],
+    ) -> Result<()> {
+        if !self.info.exec.iter().any(|c| c.allows(command, args)) {
             bail!(
                 "capability for process:exec {command} {args:?} was not listed in the extension manifest"
             )
         }
+        let server = self.host.server.as_ref();
+        self.ask(&permissions::run(
+            &self.work_dir(),
+            command,
+            args,
+            env,
+            server,
+        ))
     }
 
-    pub(crate) fn grant_download(&self, url: &str) -> Result<()> {
-        anyhow::ensure!(
-            url.starts_with("https://") || url.starts_with("http://"),
-            "cannot download {url}"
-        );
-        Ok(())
+    /// Asks before Node.js is downloaded, where it is needed and missing.
+    pub(crate) fn grant_node(&self) -> Result<()> {
+        if node::is_there(&self.host.install_dir) {
+            return Ok(());
+        }
+        self.ask(&permissions::node())
     }
 
     /// `path` inside the extension's work folder, as zedex's
@@ -287,13 +326,9 @@ impl WasiView for WasmState {
     }
 }
 
+/// The engine of the plugins, whose clock lets an extension be stopped.
 pub(crate) fn wasm_engine() -> &'static Engine {
-    static ENGINE: OnceLock<Engine> = OnceLock::new();
-    ENGINE.get_or_init(|| {
-        let mut config = wasmtime::Config::new();
-        config.wasm_component_model(true);
-        Engine::new(&config).expect("wasmtime engine")
-    })
+    plugin::engine()
 }
 
 /// No console window flashes up for a program started from the GUI.
@@ -326,19 +361,30 @@ pub fn parse_wasm_extension_version(extension_id: &str, wasm_bytes: &[u8]) -> Re
     version.with_context(|| format!("extension {extension_id} has no zed:api-version section"))
 }
 
-type Call = Box<dyn FnOnce(&mut wit::Extension, &mut Store<WasmState>) + Send>;
+/// A call into the extension. `false` when it cannot take another.
+type Call = Box<dyn FnOnce(&mut wit::Extension, &mut Store<WasmState>) -> bool + Send>;
 
 /// One loaded extension. Dropping the last handle stops its thread.
 pub struct WasmExtension {
     pub info: Arc<ExtensionInfo>,
     pub api_version: Version,
     tx: Mutex<Sender<Call>>,
+    watch: Arc<Watch>,
+    alive: Arc<AtomicBool>,
+    host: Arc<HostInner>,
+}
+
+#[derive(Default)]
+struct Slot {
+    ext: Option<Arc<WasmExtension>>,
+    /// How often this version went over a limit.
+    strikes: u32,
 }
 
 /// Loads extensions on demand and keeps them loaded.
 pub struct ExtensionHost {
     inner: Arc<HostInner>,
-    loaded: Mutex<HashMap<String, Arc<WasmExtension>>>,
+    loaded: Mutex<HashMap<String, Arc<Mutex<Slot>>>>,
 }
 
 impl ExtensionHost {
@@ -350,6 +396,7 @@ impl ExtensionHost {
                 settings_file: config.settings_file,
                 server: config.server,
                 on_status: config.on_status,
+                ask: config.ask,
             }),
             loaded: Mutex::new(HashMap::new()),
         }
@@ -361,20 +408,45 @@ impl ExtensionHost {
     }
 
     /// The loaded extension `info.id`, compiling and starting it the first
-    /// time (this takes a moment: call it from a background thread).
+    /// time, and after it crashed (this takes a moment: call it from a
+    /// background thread).
     pub fn load(&self, info: ExtensionInfo) -> Result<Arc<WasmExtension>, String> {
-        let mut loaded = self.loaded.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some(e) = loaded.get(&info.id) {
-            if e.info.version == info.version && e.info.dir == info.dir {
+        // one that starts, or asks the user, does not hold up the others
+        let slot = {
+            let mut loaded = self.loaded.lock().unwrap_or_else(|e| e.into_inner());
+            loaded.entry(info.id.clone()).or_default().clone()
+        };
+        let mut slot = slot.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(e) = &slot.ext {
+            if e.info.version != info.version || e.info.dir != info.dir {
+                *slot = Slot::default();
+            } else if e.alive() {
                 return Ok(e.clone());
+            } else {
+                slot.strikes += u32::from(e.watch.broken().is_some());
+                slot.ext = None;
             }
         }
+        if slot.strikes >= limits::STRIKES {
+            return Err(format!(
+                "{} used too much time or memory {} times and is not started again. Zed Extensions > Reload Extensions gives it another try.",
+                info.name, slot.strikes
+            ));
+        }
         let ext = Arc::new(
-            WasmExtension::start(self.inner.clone(), info.clone())
+            WasmExtension::start(self.inner.clone(), info.clone(), &mut slot.strikes)
                 .map_err(|e| format!("{}: {e:#}", info.name))?,
         );
-        loaded.insert(info.id.clone(), ext.clone());
+        slot.ext = Some(ext.clone());
         Ok(ext)
+    }
+
+    /// Forgets all loaded extensions: they start anew.
+    pub fn unload_all(&self) {
+        self.loaded
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clear();
     }
 
     /// Forgets a loaded extension (after it was updated or removed).
@@ -387,7 +459,11 @@ impl ExtensionHost {
 }
 
 impl WasmExtension {
-    fn start(host: Arc<HostInner>, info: ExtensionInfo) -> Result<WasmExtension> {
+    fn start(
+        host: Arc<HostInner>,
+        info: ExtensionInfo,
+        strikes: &mut u32,
+    ) -> Result<WasmExtension> {
         let path = info.dir.join("extension.wasm");
         let bytes = std::fs::read(&path).with_context(|| format!("reading {}", path.display()))?;
         let api_version = parse_wasm_extension_version(&info.id, &bytes)?;
@@ -404,6 +480,10 @@ impl WasmExtension {
         let (tx, rx) = channel::<Call>();
         let (ready_tx, ready_rx) = channel::<Result<()>>();
         let thread_info = info.clone();
+        let watch = Arc::new(Watch::default());
+        let alive = Arc::new(AtomicBool::new(true));
+        let (thread_watch, thread_alive) = (watch.clone(), alive.clone());
+        let thread_host = host.clone();
         std::thread::Builder::new()
             .name(format!("extension {}", info.id))
             .spawn(move || {
@@ -424,15 +504,22 @@ impl WasmExtension {
                         .map_err(|e| anyhow!("{e:#}"))?;
                     ctx.preopened_dir(&work, &path, perms)
                         .map_err(|e| anyhow!("{e:#}"))?;
+                    let watch = thread_watch.clone();
                     let mut store = Store::new(
                         wasm_engine(),
                         WasmState {
                             ctx: ctx.build(),
                             table: ResourceTable::new(),
-                            host,
+                            host: thread_host,
                             info: thread_info,
+                            memory: limits::Memory::new(watch.clone()),
+                            watch: watch.clone(),
                         },
                     );
+                    store.limiter(|s| &mut s.memory);
+                    watch.guard(&mut store);
+                    let _computing = plugin::Computing::new();
+                    watch.begin();
                     let extension = wit::Extension::instantiate(
                         &mut store,
                         api_version_of(&bytes),
@@ -442,6 +529,7 @@ impl WasmExtension {
                         .call_init_extension(&mut store)
                         .map_err(|e| anyhow!("{e:#}"))
                         .context("failed to initialize wasm extension")?;
+                    watch.end();
                     Ok((extension, store))
                 })();
                 let (mut extension, mut store) = match setup {
@@ -450,22 +538,38 @@ impl WasmExtension {
                         x
                     }
                     Err(e) => {
+                        thread_watch.end();
                         let _ = ready_tx.send(Err(e));
                         return;
                     }
                 };
                 for call in rx {
-                    call(&mut extension, &mut store);
+                    if !call(&mut extension, &mut store) {
+                        break;
+                    }
                 }
+                thread_alive.store(false, Ordering::Relaxed);
             })?;
-        ready_rx
-            .recv()
-            .map_err(|_| anyhow!("the extension's thread stopped"))??;
+        let ready = watch.wait(&ready_rx);
+        if let Some(why) = watch.broken() {
+            *strikes += 1;
+            (host.on_status)(&info.id, HostStatus::Failed(why.clone()));
+            bail!(why);
+        }
+        ready.context("the extension's thread stopped")??;
         Ok(WasmExtension {
             info,
             api_version,
             tx: Mutex::new(tx),
+            watch,
+            alive,
+            host,
         })
+    }
+
+    /// It takes calls: it did not crash and kept to its limits.
+    fn alive(&self) -> bool {
+        self.alive.load(Ordering::Relaxed) && self.watch.broken().is_none()
     }
 
     fn call<T: Send + 'static>(
@@ -478,17 +582,36 @@ impl WasmExtension {
             + 'static,
     ) -> Result<T, String> {
         let (tx, rx) = channel();
+        let (watch, alive) = (self.watch.clone(), self.alive.clone());
         self.tx
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .send(Box::new(move |ext, store| {
-                let _ = tx.send(f(ext, store));
+                let _computing = plugin::Computing::new();
+                watch.begin();
+                let result = f(ext, store);
+                watch.end();
+                // after a trap an instance cannot be entered again
+                let goes_on = result.is_ok();
+                if !goes_on {
+                    alive.store(false, Ordering::Relaxed);
+                }
+                let _ = tx.send(result);
+                goes_on
             }))
             .map_err(|_| format!("extension {} is not running", self.info.id))?;
-        match rx.recv() {
-            Ok(Ok(r)) => r.map_err(|e| format!("{}: {e}", self.info.name)),
-            Ok(Err(trap)) => Err(format!("{}: {trap:#}", self.info.name)),
-            Err(_) => Err(format!("extension {} stopped", self.info.id)),
+        match self.watch.wait(&rx) {
+            Some(Ok(r)) => r.map_err(|e| format!("{}: {e}", self.info.name)),
+            stopped => {
+                if let Some(why) = self.watch.broken() {
+                    (self.host.on_status)(&self.info.id, HostStatus::Failed(why.clone()));
+                    return Err(format!("{}: {why}", self.info.name));
+                }
+                match stopped {
+                    Some(Err(trap)) => Err(format!("{}: {trap:#}", self.info.name)),
+                    _ => Err(format!("extension {} stopped", self.info.id)),
+                }
+            }
         }
     }
 

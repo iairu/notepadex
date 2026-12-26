@@ -1,0 +1,148 @@
+//! Finds out where the window's thread itself asks a drive for something.
+//!
+//! As [`super::disk`], this module has functions of the C library that the
+//! test program calls in place of the library's own. While a folder stands
+//! for a drive that does not answer (`opening::tests::set_slow`), the
+//! window's thread gets an error for anything there at once, where it would
+//! stand still for minutes with a real one, and the place in the code is
+//! written down.
+
+use libc::{c_char, c_int, c_uint, c_void, size_t, ssize_t, AT_FDCWD};
+use std::cell::Cell;
+use std::collections::BTreeMap;
+use std::ffi::{CStr, OsStr};
+use std::os::unix::ffi::OsStrExt;
+use std::path::Path;
+use std::sync::Mutex;
+
+thread_local! {
+    /// The thread of the window, while it is watched.
+    static WATCHED: Cell<bool> = const { Cell::new(false) };
+}
+
+static TOUCHED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// What was done so far, and how often: finding the place takes a while.
+static DONE: Mutex<BTreeMap<String, u32>> = Mutex::new(BTreeMap::new());
+const TRACED: u32 = 3;
+
+/// Watches this thread, or no longer does.
+pub fn watch(on: bool) {
+    WATCHED.with(|w| w.set(on));
+}
+
+/// What this thread did on the drive since the last call: the function, the
+/// path, and the calls in NotepadEX that led to it.
+pub fn take() -> Vec<String> {
+    DONE.lock().unwrap().clear();
+    std::mem::take(&mut *TOUCHED.lock().unwrap())
+}
+
+/// Whether this thread has to leave `path` alone. That is written down.
+pub fn refused(what: &str, dir: c_int, path: *const c_char) -> bool {
+    if path.is_null() || !WATCHED.try_with(Cell::get).unwrap_or(false) {
+        return false;
+    }
+    // SAFETY: the caller gave it to a function that reads it.
+    let path = Path::new(OsStr::from_bytes(
+        unsafe { CStr::from_ptr(path) }.to_bytes(),
+    ));
+    if !path.is_absolute() && dir != AT_FDCWD {
+        return false;
+    }
+    // (finding the place opens files too)
+    watch(false);
+    let slow = crate::opening::tests::slow_dir();
+    let there = slow.is_some_and(|d| path.starts_with(d));
+    if there {
+        let done = format!("{what} {}", path.display());
+        let often = {
+            let mut all = DONE.lock().unwrap();
+            let n = all.entry(done.clone()).or_default();
+            *n += 1;
+            *n
+        };
+        if often <= TRACED {
+            (TOUCHED.lock().unwrap()).push(format!("{done}: {}", place()));
+        }
+        // SAFETY: errno of this thread is always there.
+        unsafe { *libc::__errno_location() = libc::ETIMEDOUT };
+    }
+    watch(true);
+    there
+}
+
+/// The calls in NotepadEX that led here.
+fn place() -> String {
+    let trace = std::backtrace::Backtrace::force_capture().to_string();
+    let mut calls = Vec::new();
+    for line in trace.lines().map(str::trim) {
+        let name = line.split_once(": ").map_or(line, |(_, name)| name);
+        let ours = name.starts_with("notepadex::") || name.starts_with("<notepadex::");
+        if ours && !name.contains("uitest") {
+            calls.push(name.to_string());
+        }
+    }
+    calls.truncate(8);
+    calls.join(" < ")
+}
+
+// SAFETY, of all below: they do what the C library's functions of the same
+// names do, with the same arguments. `syscall` sets errno.
+
+/// The library's own function `name`.
+unsafe fn own(name: &CStr) -> *mut c_void {
+    let own = libc::dlsym(libc::RTLD_NEXT, name.as_ptr());
+    assert!(!own.is_null(), "the C library has no {name:?}");
+    own
+}
+
+#[no_mangle]
+unsafe extern "C" fn statx(
+    dir: c_int,
+    path: *const c_char,
+    flags: c_int,
+    mask: c_uint,
+    out: *mut c_void,
+) -> c_int {
+    if refused("stat", dir, path) {
+        return -1;
+    }
+    libc::syscall(libc::SYS_statx, dir, path, flags, mask, out) as c_int
+}
+
+#[no_mangle]
+unsafe extern "C" fn readlink(path: *const c_char, out: *mut c_char, n: size_t) -> ssize_t {
+    if refused("readlink", AT_FDCWD, path) {
+        return -1;
+    }
+    libc::syscall(libc::SYS_readlinkat, AT_FDCWD, path, out, n) as ssize_t
+}
+
+#[no_mangle]
+unsafe extern "C" fn realpath(path: *const c_char, out: *mut c_char) -> *mut c_char {
+    if refused("realpath", AT_FDCWD, path) {
+        return std::ptr::null_mut();
+    }
+    let own: unsafe extern "C" fn(*const c_char, *mut c_char) -> *mut c_char =
+        std::mem::transmute(own(c"realpath"));
+    own(path, out)
+}
+
+#[no_mangle]
+unsafe extern "C" fn opendir(path: *const c_char) -> *mut c_void {
+    if refused("opendir", AT_FDCWD, path) {
+        return std::ptr::null_mut();
+    }
+    let own: unsafe extern "C" fn(*const c_char) -> *mut c_void =
+        std::mem::transmute(own(c"opendir"));
+    own(path)
+}
+
+#[no_mangle]
+unsafe extern "C" fn chmod(path: *const c_char, mode: libc::mode_t) -> c_int {
+    if refused("chmod", AT_FDCWD, path) {
+        return -1;
+    }
+    libc::syscall(libc::SYS_fchmodat, AT_FDCWD, path, mode) as c_int
+}

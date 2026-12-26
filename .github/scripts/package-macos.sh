@@ -3,8 +3,8 @@
 # application, in a .dmg and a .zip, each with a .sha256 beside it. Runs on
 # a Mac.
 #
-#   cargo build --release -p notepadex --target aarch64-apple-darwin
-#   cargo build --release -p notepadex --target x86_64-apple-darwin
+#   cargo build --release -p notepadex -p nex-profile --target aarch64-apple-darwin
+#   cargo build --release -p notepadex -p nex-profile --target x86_64-apple-darwin
 #   .github/scripts/package-macos.sh <version>
 #
 # The app is not signed or notarized: the first start needs right-click, Open.
@@ -19,12 +19,23 @@ mkdir -p dist target/universal
 lipo -create -output target/universal/notepadex \
   target/aarch64-apple-darwin/release/notepadex \
   target/x86_64-apple-darwin/release/notepadex
+strip target/universal/notepadex
 lipo -info target/universal/notepadex
 
 stage="dist/$name"
 rm -rf "$stage" "dist/$name.dmg" "dist/$name.zip"
 mkdir -p "$stage"
 NEX_BINARY="$root/target/universal/notepadex" packaging/macos/make-app.sh "$stage/NotepadEX.app"
+# The names of its functions, for the reports of freezes: in files of their
+# own, because a signed program has to end where it ends. Without them a
+# report has only addresses.
+case "$(uname -m)" in arm64) mac=aarch64 ;; *) mac=x86_64 ;; esac
+for arch in aarch64 x86_64; do
+  "target/$mac-apple-darwin/release/nex-names" \
+    "target/$arch-apple-darwin/release/notepadex" \
+    --file "$stage/NotepadEX.app/Contents/Resources/names-$arch" ||
+    echo "::warning::On $arch the reports of freezes will not say where the program hung."
+done
 # An ad-hoc signature, so Apple silicon runs the universal binary.
 codesign --force --deep --sign - "$stage/NotepadEX.app"
 

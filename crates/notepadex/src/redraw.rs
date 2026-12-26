@@ -6,6 +6,7 @@
 //! `nex-redraw` does the work.
 
 use crate::app::App;
+use crate::scroll_menu::UiExt as _;
 use nex_redraw::{Format, Setting};
 
 const CMD_CONVERT: i32 = 913_660;
@@ -39,7 +40,7 @@ pub fn menu(ui: &mut egui::Ui, from: Format) -> Option<i32> {
 
 /// The Convert button of a toolbar.
 pub fn button(ui: &mut egui::Ui, from: Format) -> Option<i32> {
-    let r = ui.menu_button("Convert", |ui| menu(ui, from));
+    let r = ui.scroll_menu_button("Convert", |ui| menu(ui, from));
     r.response
         .on_hover_text("Make another kind of diagram of it, in a new tab");
     r.inner.flatten()

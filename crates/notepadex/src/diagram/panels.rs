@@ -5,6 +5,7 @@ use super::shelf::{self, Make, Section, Shelf};
 use super::*;
 use crate::app::{read_config, write_config};
 use crate::theme::Theme;
+use crate::tint::Tint;
 use egui::{pos2, vec2, Color32, Key, Rect, Sense, Stroke, Ui};
 use nex_diagram::model::{Field, Value};
 
@@ -20,7 +21,7 @@ pub struct Placing {
 #[derive(Default)]
 pub struct Side {
     pub hidden: bool,
-    /// Drawn on its own light background whatever the theme.
+    /// Drawn in the colours of the file whatever the theme.
     pub light: bool,
     /// The list of layers is closed.
     layers_closed: bool,
@@ -36,6 +37,8 @@ pub struct Side {
 /// How the panels look, and what may be done.
 pub struct Looks<'a> {
     pub theme: &'a Theme,
+    /// The colours the diagram is shown in.
+    pub tint: Tint,
     pub fonts: &'a Fonts,
     pub can_edit: bool,
     pub tab: u64,
@@ -383,7 +386,7 @@ pub fn shapes(
                 ui.colored_label(t.dim_text, "No shape has this name");
             }
             for (spot, shapes) in &drawn {
-                Shelf::paint(cache, ui.painter(), shapes, *spot, look.fonts, t.is_dark());
+                Shelf::paint(cache, ui.painter(), shapes, *spot, look.fonts, look.tint);
             }
         });
     if dragged.is_some() {
@@ -440,7 +443,7 @@ pub fn properties(
                 }
                 let mut set = None;
                 for prop in view.props.iter().flatten() {
-                    if let Some(v) = field(ui, prop, look.tab) {
+                    if let Some(v) = field(ui, prop, look) {
                         set = Some((prop.key, v));
                     }
                 }
@@ -773,8 +776,8 @@ fn place(ui: &mut Ui, view: &mut View) {
 }
 
 /// One property. Returns its new value.
-fn field(ui: &mut Ui, prop: &Prop, tab: u64) -> Option<Value> {
-    let id = egui::Id::unique(("diagram_property", tab, prop.key));
+fn field(ui: &mut Ui, prop: &Prop, look: &Looks) -> Option<Value> {
+    let id = egui::Id::unique(("diagram_property", look.tab, prop.key));
     let mut out = None;
     match &prop.field {
         Field::Color(list) => {
@@ -787,20 +790,29 @@ fn field(ui: &mut Ui, prop: &Prop, tab: u64) -> Option<Value> {
                 ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
                 for name in *list {
                     let c = Color::parse(name);
-                    if swatch(ui, c, now == Some(c), prop.label, name) {
+                    if swatch(ui, c, &look.tint, now == Some(c), prop.label, name) {
                         out = Some(Value::Color(c));
                     }
                 }
                 ui.spacing_mut().interact_size = vec2(20.0, 20.0);
                 let mut c = now
                     .flatten()
-                    .map_or(Color32::GRAY, |c| draw::color(c, false));
+                    .map_or(Color32::GRAY, |c| draw::color(c, &Tint::OWN));
                 let more = egui::color_picker::color_edit_button_srgba(
                     ui,
                     &mut c,
                     egui::color_picker::Alpha::Opaque,
                 )
-                .on_hover_text("Another colour");
+                .on_hover_text(if look.tint.is_own() {
+                    "Another colour"
+                } else {
+                    "Another colour, as the file has it: the theme shades it"
+                });
+                if !look.tint.is_own() {
+                    // as the shapes show it
+                    let shown = now.flatten().map_or(c, |c| draw::color(c, &look.tint));
+                    ui.painter().rect_filled(more.rect.shrink(1.0), 2.0, shown);
+                }
                 if more.changed() {
                     out = Some(Value::Color(Some(Color([c.r(), c.g(), c.b(), 255]))));
                 }
@@ -899,7 +911,7 @@ fn field(ui: &mut Ui, prop: &Prop, tab: u64) -> Option<Value> {
 }
 
 /// A colour to click on.
-fn swatch(ui: &mut Ui, c: Option<Color>, on: bool, what: &str, name: &str) -> bool {
+fn swatch(ui: &mut Ui, c: Option<Color>, tint: &Tint, on: bool, what: &str, name: &str) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(20.0, 20.0), Sense::click());
     let name = if c.is_none() { "none" } else { name };
     resp.widget_info(|| {
@@ -914,10 +926,10 @@ fn swatch(ui: &mut Ui, c: Option<Color>, on: bool, what: &str, name: &str) -> bo
     let edge = ui.visuals().widgets.noninteractive.fg_stroke.color;
     match c {
         Some(c) => {
-            p.rect_filled(r.shrink(2.0), 3.0, draw::color(c, false));
+            p.rect_filled(r.shrink(2.0), 3.0, draw::color(c, tint));
         }
         None => {
-            p.rect_filled(r.shrink(2.0), 3.0, Color32::WHITE);
+            p.rect_filled(r.shrink(2.0), 3.0, tint.paper());
             let l = [r.shrink(4.0).left_bottom(), r.shrink(4.0).right_top()];
             p.line_segment(l, Stroke::new(1.5, Color32::RED));
         }

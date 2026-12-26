@@ -731,6 +731,7 @@ fn text_view(app: &mut App, ui: &mut Ui, shown: &mut Shown) {
         nex_core::lang::by_name(shown.language).unwrap_or_else(nex_core::lang::normal_text);
     let mut settings = app.settings;
     settings.prefs = crate::editing_prefs::read(&app.dialogs);
+    settings.backdrop = None;
     settings.word_wrap = true;
     settings.rainbow = false;
     shown.view.touch = app.touch;

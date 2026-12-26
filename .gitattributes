@@ -5,3 +5,6 @@ installer/bin/*.cmd text eol=crlf
 # outweighs the Rust sources in raw bytes. Mark it as documentation so it is
 # excluded from the repository language statistics and Rust shows as primary.
 website/content/** linguist-documentation
+
+# Built into the program as text: the same on Windows as everywhere else.
+crates/nex-grammar/vendor/harper-core/** text eol=lf linguist-vendored

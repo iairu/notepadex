@@ -316,7 +316,10 @@ fn setting(m: &mut Manager, ui: &mut Ui, p: &Plugin, s: &Setting, todo: &mut Vec
                 ui.label(&s.title);
                 let key = (p.id().to_string(), s.key.clone());
                 let mut text = m.typing.get(&key).unwrap_or(now).clone();
-                let r = ui.add(egui::TextEdit::singleline(&mut text).desired_width(280.0));
+                let r = ui.add(
+                    egui::TextEdit::singleline(&mut text)
+                        .desired_width(crate::narrow::field(ui.ctx(), 280.0)),
+                );
                 if r.changed() {
                     m.typing.insert(key.clone(), text.clone());
                 }
@@ -369,7 +372,7 @@ fn act(app: &mut App, ctx: &egui::Context, what: Do) {
             }
         }
         Do::Install => pick(app, ctx),
-        Do::Sample => installed(app, ctx, super::SAMPLE, None),
+        Do::Sample => installed(app, ctx, super::sample_wasm(), None),
         Do::Reload => reload(app, ctx),
         Do::Guide => {
             if let Err(e) = crate::platform::open_url(ctx, GUIDE) {

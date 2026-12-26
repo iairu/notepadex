@@ -16,8 +16,19 @@ fn main() {
         }
         #[cfg(feature = "net")]
         Some("install") => {
-            let id = nex_ext::registry::install(&mut store, &args[1]).unwrap();
-            println!("installed {id}");
+            let archive = nex_ext::registry::download(&args[1]).unwrap();
+            let pending = store.prepare(Some(&args[1]), &archive).unwrap();
+            if let Some(changes) = &pending.review {
+                println!("{} {:?} -> {}", changes.id, changes.from, changes.to);
+                for line in changes.warnings.iter().chain(&changes.notes) {
+                    println!("  {line}");
+                }
+                for f in &changes.files {
+                    println!("  {:?} {} {:?}", f.kind, f.path, f.sizes);
+                }
+            }
+            store.apply(pending).unwrap();
+            println!("installed {}", args[1]);
         }
         _ => {
             for e in &store.extensions {

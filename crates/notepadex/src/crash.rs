@@ -13,6 +13,8 @@
 //!   (quoted text is taken out). Nothing is ever sent. The Crash Reports
 //!   window shows them, and opens a GitHub issue for the user to attach
 //!   one to, when the user asks for it.
+//! * A fault that is no panic ends the program at once. Another process then
+//!   starts it again ([`crate::relaunch`]).
 //! * A window that hangs leaves a report there too ([`crate::freeze`]).
 //!
 //! The web app is built without unwinding, so there a panic ends it; the
@@ -25,7 +27,8 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 pub const CMD_REPORTS: i32 = 901_990;
 pub const TITLE: &str = "Crash Reports";
@@ -35,8 +38,13 @@ const LIMIT: usize = 3;
 const BURST: Duration = Duration::from_secs(10);
 /// A stopped part that has no "Try Again" button starts again by itself.
 const REST: Duration = Duration::from_secs(30);
-/// Reports kept on the disk.
+/// Reports of failures kept on the disk.
 const KEPT: usize = 20;
+/// Reports of freezes kept besides: there may be many short ones, and they
+/// must not push out the others.
+const KEPT_FREEZES: usize = 10;
+/// In the name of a report of a freeze.
+const FREEZE: &str = "-freeze";
 /// Reports written by one run.
 const PER_RUN: usize = 10;
 /// The end of the name of a report nobody was told about: the failure
@@ -248,15 +256,23 @@ fn restart(app: &mut App, rescue: bool) -> ! {
     if rescue {
         let _ = guarded("rescue", || rescue_unsaved(app));
     }
+    let _ = guarded("huge files", || crate::huge_view::kept::flush(app));
     report::ended();
+    if crate::relaunch::in_a_loop() {
+        crate::relaunch::give_up();
     // one that fails right away would do so forever
-    if crate::startup::uptime() > Duration::from_secs(20) {
+    } else if crate::startup::uptime() > Duration::from_secs(20) {
         app.session.desktop.release();
         if app.session.persist {
-            crate::platform::reopen(&app.session.id);
+            crate::platform::start_again(&app.session.id);
         } else if let Ok(exe) = crate::appimage::program() {
-            let _ = std::process::Command::new(exe).arg("-nosession").spawn();
+            let mut command = std::process::Command::new(exe);
+            crate::relaunch::mark(&mut command);
+            let _ = crate::vault::start_window(command.arg("-nosession"));
         }
+    } else {
+        // the start failed: the next one asks how
+        crate::relaunch::failed();
     }
     std::process::exit(101);
 }
@@ -275,10 +291,10 @@ fn rescue_unsaved(app: &App) {
     let stamp = crate::file_prefs::stamp(crate::platform::clock_secs());
     for t in &app.tabs {
         let d = &t.doc;
-        if !d.is_dirty() || t.split.shadow || d.is_outside() || (in_session && !d.is_encrypted()) {
+        if !d.is_dirty() || t.split.shadow || d.is_outside() || in_session {
             continue;
         }
-        let Ok(bytes) = d.file_bytes() else { continue };
+        let Ok(bytes) = d.whole_bytes() else { continue };
         let name: String = t
             .name()
             .chars()
@@ -301,7 +317,12 @@ pub fn saves_dir() -> PathBuf {
 /// opened as unsaved documents, and the reports of the last run are shown.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn startup(app: &mut App) {
-    for u in nex_core::safe_write::unfinished(&saves_dir()) {
+    // they wait for the next normal start, with the session
+    if crate::safe_start::on() {
+        return;
+    }
+    for mut u in nex_core::safe_write::unfinished(&saves_dir()) {
+        u.path = nex_core::fs::plain(u.path);
         let index = match app
             .tabs
             .iter()
@@ -400,7 +421,20 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     let s = &mut app.crash;
     crate::os_window::simple(ctx, "crash-reports", TITLE, 520.0, &mut open, |ui| {
         if s.after_crash {
-            ui.strong("NotepadEX did not close properly the last time.");
+            ui.strong(if crate::relaunch::started_again() {
+                "NotepadEX crashed and was restarted."
+            } else {
+                "NotepadEX did not close properly the last time."
+            });
+            // (a plugin is named below)
+            let cause = s
+                .reports
+                .iter()
+                .find(|r| r.closed)
+                .map(|r| r.cause.as_str());
+            if let Some(cause) = cause.filter(|c| !c.is_empty() && s.plugins.is_empty()) {
+                ui.label(format!("Likely cause: {cause}"));
+            }
             ui.label("The documents of the last session were opened again. Check the unsaved ones, then save them.");
         } else if s.failed_now {
             ui.strong("A part of NotepadEX failed. The rest goes on.");
@@ -431,9 +465,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     .on_hover_text("From the next start on, in a process of its own: a crash of the plugin then does not close NotepadEX. A few plugins may miss something there.")
                     .clicked()
                 {
-                    let mut apart = crate::npp::guard::apart(&root);
-                    apart.set(dll, true);
-                    *back = apart.store(&root).is_ok()
+                    let mut places = crate::npp::guard::places(&root);
+                    places.choose(dll, true);
+                    *back = places.store(&root).is_ok()
                         && crate::npp::guard::allow(&root, dll).is_ok();
                 }
                 if ui
@@ -467,9 +501,12 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 });
         }
         ui.add_space(8.0);
-        ui.horizontal(|ui| {
+        crate::narrow::row(ui, |ui| {
             let any = s.selected.is_some();
-            if ui.add_enabled(any, egui::Button::new("Show Report")).clicked() {
+            if ui
+                .add_enabled(any, egui::Button::new("Show Report"))
+                .clicked()
+            {
                 action = Some(Do::Show);
             }
             if ui
@@ -568,7 +605,13 @@ pub mod report {
         pub path: PathBuf,
         pub label: String,
         pub closed: bool,
+        /// What most likely ended the program, when that was found out
+        /// ([`crate::relaunch`]).
+        pub cause: String,
     }
+
+    /// Begins the line with the cause.
+    pub const CAUSE: &str = "Likely cause: ";
 
     #[derive(Default)]
     struct Writer {
@@ -705,9 +748,13 @@ pub mod report {
     pub struct Details {
         /// What ran most of the time.
         pub part: String,
+        /// The function that hung, with its file and line.
+        pub place: String,
         pub documents: String,
         /// All that ran, a line each.
         pub running: String,
+        /// The call stack with its title, or empty.
+        pub stack: String,
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -716,7 +763,7 @@ pub mod report {
         pub fn new(n: usize) -> Option<Freeze> {
             let dir = writer(|w| w.dir.clone())?;
             let name = format!(
-                "crash-{}-{}-freeze{n}",
+                "crash-{}-{}{FREEZE}{n}",
                 crate::file_prefs::stamp(nex_session::now_ms() as i64 / 1000),
                 std::process::id(),
             );
@@ -743,19 +790,22 @@ pub mod report {
                  Running for: {} seconds\n\
                  Part: {}\n\
                  Error: {error}\n\
+                 Place: {}\n\
                  Documents: {}\n\
                  Last commands: {}\n\
                  \n\
-                 What was running:\n{}",
+                 What was running:\n{}\n{}",
                 env!("CARGO_PKG_VERSION"),
                 std::env::consts::OS,
                 std::env::consts::ARCH,
                 self.began,
                 crate::startup::uptime().as_secs(),
                 d.part,
+                d.place,
                 d.documents,
                 commands.unwrap_or_default(),
                 d.running,
+                d.stack,
             );
             let closed = PathBuf::from(format!("{}{CLOSED}", self.path));
             let _ = std::fs::create_dir_all(&self.dir);
@@ -771,7 +821,7 @@ pub mod report {
 
     /// The time now (UTC), as "2026-12-22 17:11:36".
     #[cfg(not(target_arch = "wasm32"))]
-    fn time() -> String {
+    pub fn time() -> String {
         let s = crate::file_prefs::stamp(nex_session::now_ms() as i64 / 1000);
         match s.split_once('_') {
             Some((d, t)) if t.len() == 6 => format!("{d} {}:{}:{}", &t[..2], &t[2..4], &t[4..]),
@@ -837,7 +887,12 @@ pub mod report {
     }
 
     fn prune(dir: &Path) {
-        for old in files(dir).into_iter().skip(KEPT) {
+        let (freezes, failures): (Vec<_>, Vec<_>) = files(dir).into_iter().partition(|p| {
+            p.file_name()
+                .is_some_and(|n| n.to_string_lossy().contains(FREEZE))
+        });
+        let old = failures.into_iter().skip(KEPT);
+        for old in old.chain(freezes.into_iter().skip(KEPT_FREEZES)) {
             let _ = std::fs::remove_file(old);
         }
     }
@@ -861,6 +916,7 @@ pub mod report {
                 Entry {
                     label: format!("{}   {}", field("Time:"), field("Error:")),
                     closed: path.to_string_lossy().ends_with(CLOSED),
+                    cause: field(CAUSE),
                     path,
                 }
             })
@@ -929,16 +985,18 @@ pub mod report {
     /// plugin or a driver) end the program at once. Windows tells the
     /// program first, which writes where it happened: code and module.
     #[cfg(windows)]
-    mod native {
+    pub mod native {
         use super::*;
         use std::os::windows::ffi::OsStrExt;
         use std::sync::OnceLock;
-        use windows_sys::Win32::Foundation::{CloseHandle, HMODULE, INVALID_HANDLE_VALUE};
+        use windows_sys::Win32::Foundation::{
+            CloseHandle, EXCEPTION_STACK_OVERFLOW, HMODULE, INVALID_HANDLE_VALUE,
+        };
         use windows_sys::Win32::Storage::FileSystem::{
             CreateFileW, WriteFile, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, FILE_GENERIC_WRITE,
         };
         use windows_sys::Win32::System::Diagnostics::Debug::{
-            SetUnhandledExceptionFilter, EXCEPTION_POINTERS,
+            RtlCaptureStackBackTrace, SetUnhandledExceptionFilter, EXCEPTION_POINTERS,
         };
         use windows_sys::Win32::System::LibraryLoader::{
             GetModuleFileNameW, GetModuleHandleExW, GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS,
@@ -970,9 +1028,22 @@ pub mod report {
         }
 
         /// Text on the stack.
-        struct Line {
-            bytes: [u8; 512],
+        pub struct Line {
+            bytes: [u8; 1024],
             len: usize,
+        }
+
+        impl Line {
+            pub fn new() -> Line {
+                Line {
+                    bytes: [0; 1024],
+                    len: 0,
+                }
+            }
+
+            pub fn text(&self) -> &[u8] {
+                &self.bytes[..self.len]
+            }
         }
 
         impl std::fmt::Write for Line {
@@ -981,6 +1052,72 @@ pub mod report {
                 self.bytes[self.len..self.len + n].copy_from_slice(&s.as_bytes()[..n]);
                 self.len += n;
                 Ok(())
+            }
+        }
+
+        /// The file whose code is at `address`.
+        unsafe fn module_at(address: *const std::ffi::c_void) -> HMODULE {
+            let mut module: HMODULE = std::ptr::null_mut();
+            GetModuleHandleExW(
+                GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS
+                    | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                address.cast(),
+                &mut module,
+            );
+            module
+        }
+
+        unsafe fn write_name(line: &mut Line, module: HMODULE) {
+            use std::fmt::Write;
+            if module.is_null() {
+                return;
+            }
+            let mut name = [0u16; 260];
+            let len = GetModuleFileNameW(module, name.as_mut_ptr(), name.len() as u32) as usize;
+            // the file name alone: its folder may have the user's name
+            let name = &name[..len.min(name.len())];
+            let start = name
+                .iter()
+                .rposition(|c| *c == u16::from(b'\\'))
+                .map_or(0, |i| i + 1);
+            for c in char::decode_utf16(name[start..].iter().copied()) {
+                let _ = line.write_char(c.unwrap_or('?'));
+            }
+        }
+
+        /// The files the code at `address`, which failed on this thread, is in
+        /// and was called through (`deep`), with a `|` between them: they
+        /// tell the cause (crate::relaunch). Allocates nothing.
+        ///
+        /// # Safety
+        ///
+        /// From a handler of exceptions.
+        pub unsafe fn write_calls(line: &mut Line, address: *const std::ffi::c_void, deep: bool) {
+            use std::fmt::Write;
+            let mut last = module_at(address);
+            write_name(line, last);
+            if !deep {
+                return;
+            }
+            let mut stack = [std::ptr::null_mut(); 62];
+            let n = RtlCaptureStackBackTrace(
+                0,
+                stack.len() as u32,
+                stack.as_mut_ptr(),
+                std::ptr::null_mut(),
+            );
+            // the innermost ones are the handler and what called it: those of
+            // the fault come after its address
+            let stack = &stack[..usize::from(n)];
+            let at = |p: &*mut std::ffi::c_void| p.cast_const() == address;
+            let from = stack.iter().position(at).unwrap_or(0);
+            for p in &stack[from..] {
+                let module = module_at(*p);
+                if module != last {
+                    last = module;
+                    let _ = line.write_char('|');
+                    write_name(line, module);
+                }
             }
         }
 
@@ -994,42 +1131,23 @@ pub mod report {
             };
             let address = record.ExceptionAddress;
             crate::npp::guard::crashed_at(address);
-            let mut module: HMODULE = std::ptr::null_mut();
-            let mut name = [0u16; 260];
-            let mut len = 0;
-            if GetModuleHandleExW(
-                GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS
-                    | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                address as *const u16,
-                &mut module,
-            ) != 0
-            {
-                len = GetModuleFileNameW(module, name.as_mut_ptr(), name.len() as u32) as usize;
-            }
-            // the file name alone: its folder may have the user's name
-            let name = &name[..len.min(name.len())];
-            let start = name
-                .iter()
-                .rposition(|c| *c == u16::from(b'\\'))
-                .map_or(0, |i| i + 1);
-            let mut line = Line {
-                bytes: [0; 512],
-                len: 0,
-            };
+            let module = module_at(address);
+            let mut line = Line::new();
             use std::fmt::Write;
             let _ = write!(
                 line,
                 "Error: exception {:08X} in ",
                 record.ExceptionCode as u32
             );
-            for c in char::decode_utf16(name[start..].iter().copied()) {
-                let _ = line.write_char(c.unwrap_or('?'));
-            }
+            write_name(&mut line, module);
             let _ = write!(
                 line,
-                "\nPlace: +{:X}\n",
+                "\nPlace: +{:X}\nCalls: ",
                 (address as usize).wrapping_sub(module as usize)
             );
+            let deep = record.ExceptionCode != EXCEPTION_STACK_OVERFLOW;
+            write_calls(&mut line, address, deep);
+            let _ = line.write_char('\n');
             let file = CreateFileW(
                 path.as_ptr(),
                 FILE_GENERIC_WRITE,
@@ -1041,7 +1159,7 @@ pub mod report {
             );
             if file != INVALID_HANDLE_VALUE {
                 let mut done = 0;
-                for part in [head.as_bytes(), &line.bytes[..line.len]] {
+                for part in [head.as_bytes(), line.text()] {
                     WriteFile(
                         file,
                         part.as_ptr(),
@@ -1104,9 +1222,13 @@ pub mod report {
                 std::fs::write(dir.join(format!("crash-{i:03}{CLOSED}")), "x").unwrap();
             }
             std::fs::write(dir.join("mine.txt"), "x").unwrap();
+            for i in 0..KEPT_FREEZES + 3 {
+                std::fs::write(dir.join(format!("crash-9{i:02}{FREEZE}0.txt")), "x").unwrap();
+            }
             prune(&dir);
-            let found = files(&dir);
-            assert_eq!(found.len(), KEPT);
+            let mut found = files(&dir);
+            assert_eq!(found.len(), KEPT + KEPT_FREEZES);
+            found.drain(..KEPT_FREEZES);
             assert!(found[0].ends_with(format!("crash-{:03}{CLOSED}", KEPT + 2)));
             let to = seen(&found[0]);
             assert!(to.is_file() && !to.to_string_lossy().contains("closed"));

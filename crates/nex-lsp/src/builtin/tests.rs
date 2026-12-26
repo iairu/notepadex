@@ -829,7 +829,7 @@ fn completion_knows_the_file_and_the_language() {
 }
 
 #[test]
-fn a_snippet_keeps_dollars_and_indentation() {
+fn a_snippet_keeps_dollars_and_its_own_indentation() {
     let mut d = Doc::one("autoit", "\tFo‸");
     let v = d.ask("completion", json!({}));
     let item = v["items"]
@@ -839,9 +839,10 @@ fn a_snippet_keeps_dollars_and_indentation() {
         .find(|i| i["label"] == "For …")
         .unwrap();
     let (text, at) = crate::manager::expand_snippet(item["textEdit"]["newText"].as_str().unwrap());
-    assert_eq!(text, "For $i = 1 To 10\n\t\t\n\tNext");
+    // (that of the line is added by who puts it in)
+    assert_eq!(text, "For $i = 1 To 10\n\t\nNext");
     assert_eq!(at, Some(9));
-    assert_eq!(item["documentation"], "For $i = 1 To 10\n\t\t\n\tNext");
+    assert_eq!(item["documentation"], "For $i = 1 To 10\n\t\nNext");
 }
 
 #[test]

@@ -6,6 +6,9 @@
 //!   statement at the caret; Run > SQL > Run All Statements the whole
 //!   document. Each statement that gives rows has a tab in the panel, and
 //!   Messages lists what every statement did.
+//! * What drops something, or deletes or changes rows without WHERE, is asked
+//!   about first (`nex_db::dangers`); on a connection marked as production
+//!   every change is.
 //! * Edit > Auto-Completion offers the tables and columns of the connected
 //!   database in a SQL document ([`suggest`], `nex_db::complete`).
 //! * Run > SQL > Explain Statement shows how the database runs a statement,
@@ -43,7 +46,7 @@ mod plan;
 #[cfg(not(target_arch = "wasm32"))]
 mod results;
 #[cfg(not(target_arch = "wasm32"))]
-mod saved;
+pub mod saved;
 #[cfg(not(target_arch = "wasm32"))]
 mod windows;
 

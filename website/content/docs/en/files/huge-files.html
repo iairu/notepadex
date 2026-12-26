@@ -16,5 +16,10 @@ description: Open logs and dumps of many gigabytes at once in NotepadEX, search,
 </ul>
 <p>Searching, Replace All and saving run in the background, and you can cancel them. Saving writes a new file, so the disk needs room for it.</p>
 
+<h2 id="after-a-crash" data-en>After a crash</h2>
+<p>NotepadEX records each unsaved change as you make it, encrypted like other <a href="/docs/files/sessions-and-backup/#encryption">unsaved text</a>. After a crash or a power cut, the next start brings your changes back, still unsaved, and you can undo them.</p>
+<p>The changes fit only the file they were made in. If another program changed the file before the next start, NotepadEX tells you and opens the text you had put in as a new document. Text added to the end of the file does no harm.</p>
+<p>Closing NotepadEX still asks whether to save a huge file.</p>
+
 <h2>Load the whole file</h2>
 <p>What needs the whole text, such as Fold All and plugins, needs <b>Open in Editor</b>. It loads a file of up to 2 GB into memory with every feature. The command <b>Huge File: Open on Demand / in Editor</b> in the command palette switches either way, for smaller files too.</p>

@@ -63,6 +63,56 @@ fn in_the_editor() {
     });
 }
 
+/// Replace All looks for the matches while the window goes on, and what is
+/// typed meanwhile is not lost.
+#[test]
+fn replace_all_in_the_background() {
+    super::isolated("large::replace_all_in_the_background", || {
+        let n = (6 << 20) / ITEM.len();
+        let text = ITEM.repeat(n);
+        let mut ui = open("large.txt", &text);
+        let press = |ui: &mut Ui, what: &str, with: &str, in_sel: bool| {
+            let ctx = ui.h.ctx.clone();
+            let app = ui.app();
+            app.dialogs.find.set_text("IDFINDWHAT", what);
+            app.dialogs.find.set_text("IDREPLACEWITH", with);
+            app.dialogs
+                .find
+                .set_checked("IDC_IN_SELECTION_CHECK", in_sel);
+            assert!(crate::find_ops::dialog_button(app, &ctx, "IDREPLACEALL"));
+        };
+        press(&mut ui, "item", "thing", false);
+        assert!(crate::find_ops::is_replacing(ui.app()));
+        ui.app().tabs[0].doc.replace_range(0, 0, "item ");
+        until(&mut ui, "replaced", |ui| {
+            !crate::find_ops::is_replacing(ui.app())
+        });
+        let expected = format!("thing {}", text.replace("item", "thing"));
+        assert!(ui.app().tabs[0].doc.text() == expected);
+        run(&mut ui, IDM_EDIT_UNDO);
+        assert!(ui.app().tabs[0].doc.text() == format!("item {text}"));
+
+        // in a selection, which is not where it was once the text changed
+        let len = ITEM.len() * (n - 1);
+        ui.app().tabs[0].doc.select(5, 5 + len);
+        press(&mut ui, "item", "thing", true);
+        assert!(crate::find_ops::is_replacing(ui.app()));
+        until(&mut ui, "replaced", |ui| {
+            !crate::find_ops::is_replacing(ui.app())
+        });
+        let expected = format!("item {}{ITEM}", ITEM.replace("item", "thing").repeat(n - 1));
+        assert!(ui.app().tabs[0].doc.text() == expected);
+        run(&mut ui, IDM_EDIT_UNDO);
+        ui.app().tabs[0].doc.select(5, 5 + len);
+        press(&mut ui, "item", "thing", true);
+        ui.app().tabs[0].doc.replace_range(0, 0, "x");
+        until(&mut ui, "given up", |ui| {
+            !crate::find_ops::is_replacing(ui.app())
+        });
+        assert!(ui.app().tabs[0].doc.text() == format!("xitem {text}"));
+    });
+}
+
 #[test]
 fn on_the_disk() {
     super::isolated("large::on_the_disk", || {

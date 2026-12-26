@@ -8,7 +8,8 @@
 //! 1. Startup: from the launch to the end of the first frame.
 //! 2. Idle: nothing is touched; the frames drawn and the processor time
 //!    spent are counted.
-//! 3. Typing in the middle of the document, a character a frame.
+//! 3. Typing in the middle of the document (or of its only line), a
+//!    character a frame.
 //! 4. The rest after it, when the work that waited is made up for: its
 //!    longest frame is how long a key pressed then has to wait.
 //! 5. Moving the caret down with the arrow key, a line a frame.
@@ -19,6 +20,8 @@
 //! 10. Typing in a document changed in [`EDITS`] places, as after a long
 //!     session or a Replace All.
 //! 11. With several files open: going to the next tab, a tab a frame.
+//! 12. [`LEFT`] seconds in which nothing is done, for the memory that is left
+//!     of all that.
 //!
 //! With `NOTEPADEX_BENCH_WORK=file` it does the things that can make the
 //! window hang instead, on that file (it is changed). Each is started in
@@ -57,6 +60,8 @@ const CARETS: usize = 100;
 const EDITS: usize = 4000;
 /// Seconds of the rest after typing.
 const REST: f64 = 1.0;
+/// Seconds nothing is done at the end.
+const LEFT: f64 = 6.0;
 /// What is typed, over and over.
 const TYPED: &str = "let value = compute(index, 42); // note\n";
 
@@ -66,6 +71,8 @@ const FINDS: usize = 20;
 const AFTER: usize = 10;
 /// Seconds a piece of work takes at most; then it counts as not measured.
 const GIVE_UP: f64 = 60.0;
+/// Shorter frames are not in `NOTEPADEX_BENCH_FRAMES`.
+const LOGGED: Duration = Duration::from_millis(15);
 /// Characters typed into a comparison.
 const COMPARED: usize = 50;
 
@@ -82,6 +89,7 @@ enum Step {
     Carets,
     Edited,
     Switching,
+    Left,
     Work(Work),
 }
 
@@ -134,7 +142,7 @@ impl Step {
     /// What the times of its frames are called, and the step after it.
     fn timed(self) -> Option<(&'static str, Option<Step>)> {
         Some(match self {
-            Step::Settle | Step::Idle | Step::Work(_) => return None,
+            Step::Settle | Step::Idle | Step::Left | Step::Work(_) => return None,
             Step::Typing => ("typing", Some(Step::Rest)),
             Step::Rest => ("rest", Some(Step::Caret)),
             Step::Caret => ("caret", Some(Step::Scrolling)),
@@ -197,7 +205,7 @@ pub fn input(app: &mut App, ctx: &egui::Context, raw: &mut RawInput) {
         modifiers: Modifiers::NONE,
     };
     match b.step {
-        Step::Settle | Step::Idle | Step::Rest => {}
+        Step::Settle | Step::Idle | Step::Rest | Step::Left => {}
         Step::Work(work) => {
             let first = b.frames == 0;
             let again = b.frames < FINDS;
@@ -283,6 +291,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let took = b.frame_began.take().map(|t| t.elapsed());
+    b.log_frame(took);
     let since = b.began.0.elapsed().as_secs_f64();
     match b.step {
         Step::Settle => {
@@ -319,6 +328,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 app.bench = Some(b);
                 ctx.request_repaint();
                 return;
+            }
+        }
+        Step::Left => {
+            if since >= LEFT {
+                b.memory("memory_left_mb");
+                b.end();
             }
         }
         Step::Work(work) => {
@@ -364,7 +379,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 // one document: there is no other tab to go to
                 let next = next.filter(|n| *n != Step::Switching || app.tabs.len() > 1);
                 let Some(next) = next else {
-                    b.end();
+                    b.memory("memory_after_mb");
+                    b.next(Step::Left);
+                    wake(ctx, LEFT);
+                    app.bench = Some(b);
+                    return;
                 };
                 match next {
                     Step::Erasing => middle(app),
@@ -417,7 +436,10 @@ fn follow(app: &mut App) {
 fn middle(app: &mut App) {
     let tab = app.tab();
     let line = tab.doc.len_lines() / 2;
-    let at = tab.doc.line_start(line);
+    let at = match tab.doc.len_lines() {
+        1 => tab.doc.len_chars() / 2,
+        _ => tab.doc.line_start(line),
+    };
     tab.doc.set_caret(at, false);
     tab.view.reveal_caret = true;
     tab.view.focus = true;
@@ -455,7 +477,9 @@ fn edit_everywhere(app: &mut App) {
 impl Bench {
     /// Writes the result and quits.
     fn end(&mut self) -> ! {
-        self.memory("memory_after_mb");
+        if !self.result.contains_key("memory_after_mb") {
+            self.memory("memory_after_mb");
+        }
         let text = serde_json::Value::Object(std::mem::take(&mut self.result)).to_string();
         let saved = std::fs::write(&self.out, text);
         std::process::exit(if saved.is_ok() { 0 } else { 1 });
@@ -466,6 +490,30 @@ impl Bench {
         self.began = (Instant::now(), processor_seconds());
         self.frames = 0;
         self.times.clear();
+    }
+
+    /// `NOTEPADEX_BENCH_FRAMES`: a line for each frame that took longer than
+    /// [`LOGGED`], to find it in a profile: the step, which frame of it, the
+    /// monotonic clock at its end in seconds, and its milliseconds.
+    fn log_frame(&self, took: Option<Duration>) {
+        let Some(took) = took.filter(|t| *t >= LOGGED) else {
+            return;
+        };
+        let Some(path) = std::env::var_os("NOTEPADEX_BENCH_FRAMES") else {
+            return;
+        };
+        let line = format!(
+            "{:?} {} {:.6} {:.3}\n",
+            self.step,
+            self.frames,
+            monotonic(),
+            took.as_secs_f64() * 1000.0
+        );
+        let file = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path);
+        let _ = file.and_then(|mut f| std::io::Write::write_all(&mut f, line.as_bytes()));
     }
 
     fn put(&mut self, name: &str, value: f64) {
@@ -506,6 +554,23 @@ fn wake(ctx: &egui::Context, seconds: f64) {
         std::thread::sleep(Duration::from_secs_f64(seconds + 0.01));
         ctx.request_repaint();
     });
+}
+
+/// Seconds of the clock that `perf record -k CLOCK_MONOTONIC` writes down.
+#[cfg(target_os = "linux")]
+fn monotonic() -> f64 {
+    let mut t = libc::timespec {
+        tv_sec: 0,
+        tv_nsec: 0,
+    };
+    // SAFETY: a valid place for the time
+    unsafe { libc::clock_gettime(libc::CLOCK_MONOTONIC, &mut t) };
+    t.tv_sec as f64 + t.tv_nsec as f64 / 1e9
+}
+
+#[cfg(not(target_os = "linux"))]
+fn monotonic() -> f64 {
+    crate::startup::elapsed().unwrap_or(0.0)
 }
 
 /// Processor time of this process, all threads.
@@ -554,7 +619,7 @@ fn memory_mb() -> Option<f64> {
     m.cb = std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
     // SAFETY: a valid place of the size that is passed
     let ok = unsafe { K32GetProcessMemoryInfo(GetCurrentProcess(), &mut m, m.cb) };
-    (ok != 0).then(|| m.WorkingSetSize as f64 / (1024.0 * 1024.0))
+    (ok != 0).then_some(m.WorkingSetSize as f64 / (1024.0 * 1024.0))
 }
 
 /// A column `ps` prints for this process.

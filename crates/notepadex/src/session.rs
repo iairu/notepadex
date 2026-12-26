@@ -6,8 +6,9 @@
 //!   from disk; unsaved text is stored in the session, like Notepad++'s
 //!   backup snapshots, so quitting does not ask about unsaved changes.
 //! * Web app: the browser's IndexedDB (`platform/web_store.rs`), with the
-//!   text of every document. Browsers without it use the local storage,
-//!   under [`KEY`], which holds about 5 MB; earlier versions always did.
+//!   text of every document, for each tab of the browser on its own. A new
+//!   tab goes on with the documents of tabs that were closed. Browsers
+//!   without IndexedDB use the local storage, which holds about 5 MB.
 //!
 //! The session is written a moment after it stops changing, and right away
 //! when the window closes.
@@ -23,10 +24,6 @@ use std::rc::Rc;
 
 #[cfg(target_arch = "wasm32")]
 use crate::platform::web_store;
-
-/// Where the web app keeps its session in the local storage.
-#[cfg(target_arch = "wasm32")]
-pub const KEY: &str = "notepadex.session.v1";
 
 /// Seconds without a change before the session is written.
 const QUIET: f64 = 0.5;
@@ -50,6 +47,8 @@ struct Print {
     /// Caret, anchor and first line shown: they change often, and wait
     /// like the text.
     place: (usize, usize, usize),
+    /// Whether there are steps to undo and to redo, when they are stored.
+    history: (bool, bool),
     /// The rest.
     meta: Meta,
 }
@@ -63,6 +62,8 @@ struct Meta {
     eol: u8,
     sync: Option<String>,
     lang: Option<&'static str>,
+    /// The id of its password.
+    encryption: Option<u64>,
     marks: Vec<usize>,
     folds: Vec<usize>,
     /// View, shown in it, clone stand-in.
@@ -70,6 +71,8 @@ struct Meta {
     /// Read-only, pinned, colour, RTL.
     flags: (bool, bool, Option<u8>, bool),
     shown_as: Vec<&'static str>,
+    /// The web app: the file the text goes with.
+    disk: Option<(u64, u64)>,
 }
 
 /// The session of this window and what was last written of it.
@@ -224,6 +227,126 @@ fn chosen(app: &App, i: usize) -> Option<&'static Language> {
     app.lsp.chosen.get(&app.tabs[i].id).copied()
 }
 
+/// Tab `i` as a session has it. `snapshot`: with its unsaved text, which
+/// `text_of` gives encrypted for a document with a password.
+fn tab_state(
+    app: &App,
+    i: usize,
+    clone_of: Option<usize>,
+    snapshot: bool,
+    text_of: &mut impl FnMut(&Document) -> String,
+) -> TabState {
+    let t = &app.tabs[i];
+    let d = crate::views::document_index(app, i);
+    let doc = &app.tabs[d].doc;
+    // a huge file is kept as its path only
+    let outside = doc.is_outside();
+    let sel = if outside {
+        let (anchor, caret) = crate::huge_view::selection(app, d);
+        nex_core::Selection { anchor, caret }
+    } else if d != i {
+        t.split.saved_sel.unwrap_or(t.doc.sel)
+    } else {
+        doc.sel
+    };
+    let dirty = doc.is_dirty() && snapshot && clone_of.is_none() && !outside;
+    // In the browser there is no file to read back.
+    let keep_text =
+        clone_of.is_none() && !outside && (crate::platform::IS_WEB || dirty || doc.path.is_none());
+    TabState {
+        name: t.doc.path.as_ref().map(|p| p.display().to_string()),
+        untitled: t.untitled.clone(),
+        text: keep_text.then(|| text_of(doc)),
+        encoding: encoding_name(doc.encoding),
+        eol: eol_name(doc.eol).into(),
+        dirty,
+        caret: sel.caret,
+        sync: app.cloud.doc_id(t.id).map(str::to_owned),
+        anchor: (sel.anchor != sel.caret).then_some(sel.anchor),
+        first_line: t.view.visible_lines.0,
+        lang: chosen(app, i).map(lang_key),
+        marks: doc.bookmarks().collect(),
+        folds: doc.folded_lines().into_iter().collect(),
+        view: crate::views::view_of(app, i),
+        shown: crate::views::is_shown(app, i),
+        clone_of,
+        read_only: app
+            .logs
+            .own_read_only(app.tabs[d].id)
+            .unwrap_or(app.tabs[d].view.read_only && !app.tabs[d].view.monitoring),
+        pinned: t.pinned,
+        colour: t.colour,
+        rtl: t.view.rtl,
+        // (the web app may see the file only once the text was changed)
+        disk: (dirty || (crate::platform::IS_WEB && keep_text))
+            .then(|| app.watch.stamp(app.tabs[d].id))
+            .flatten(),
+        backup: None,
+        part: crate::csv_view::excel::part(doc).filter(|_| keep_text),
+        text_file: None,
+        // (see `unwritten`)
+        history: Vec::new(),
+        shown_as: Some(
+            (crate::shown_as::of(app, i).into_iter())
+                .map(str::to_owned)
+                .collect(),
+        ),
+        protected: doc.encryption().filter(|_| keep_text).map(|e| e.armor),
+    }
+}
+
+/// What document `i` has to come back with once its tab is closed, and its
+/// text.
+pub fn unsaved(app: &App, i: usize) -> (TabState, nex_core::FrozenText) {
+    let state = tab_state(app, i, None, true, &mut |_| String::new());
+    let state = TabState {
+        text: None,
+        // it left the cloud when it was closed
+        sync: None,
+        view: 0,
+        shown: true,
+        ..state
+    };
+    (state, app.tabs[i].doc.frozen_text())
+}
+
+/// Opens a document of [`unsaved`] with its text. Beside its file, when that
+/// is open already, it is a document of its own. Returns its tab; none when
+/// the user is asked about its file first (the Network Path Warning).
+pub fn bring_back(app: &mut App, mut t: TabState) -> Option<u64> {
+    plain_name(&mut t);
+    let is_open = t.name.as_deref().is_some_and(|name| {
+        let is_it = |x: &crate::app::Tab| x.doc.path.as_deref() == Some(Path::new(name));
+        app.tabs.iter().any(is_it)
+    });
+    let t = match without_file(&t).filter(|_| is_open) {
+        Some(own) => own,
+        None => t,
+    };
+    let before: Vec<u64> = app.tabs.iter().map(|t| t.id).collect();
+    let session = Session {
+        tabs: vec![t],
+        ..Default::default()
+    };
+    open(app, &session, false);
+    let new = app.tabs.iter().position(|t| !before.contains(&t.id))?;
+    app.activate(new);
+    Some(app.tabs[new].id)
+}
+
+/// Everything on screen is in the stored session, unsaved text included.
+pub fn is_stored(app: &App) -> bool {
+    let state = &app.session;
+    state.persist
+        && crate::file_prefs::snapshot_mode(app)
+        && !state.underway
+        && !state.failed
+        && state
+            .stored
+            .as_ref()
+            .is_some_and(|(old, _)| *old == print(app))
+}
+
 /// The open tabs as a session's, with the index in `app.tabs` of each, and
 /// the session index of the focused tab. Caret and anchor are char indices.
 /// `text_of` gives what is kept as the text of a document.
@@ -233,13 +356,6 @@ fn snapshot_tabs(
 ) -> (Vec<(usize, TabState)>, usize) {
     // Preferences > Backup: without the snapshot only the files are kept
     let snapshot = crate::file_prefs::snapshot_mode(app);
-    // a password-protected document is kept as its file only, never as
-    // text (crate::encryption); the web app has no file to keep
-    let protected = |i: usize| {
-        app.tabs[crate::views::document_index(app, i)]
-            .doc
-            .is_encrypted()
-    };
     let kept: Vec<usize> = (0..app.tabs.len())
         .filter(|&i| snapshot || app.tabs[i].doc.path.is_some())
         // two folders compared are no document, nor is the Help Book
@@ -247,69 +363,15 @@ fn snapshot_tabs(
         .filter(|&i| !crate::help::is_view(app, app.tabs[i].id))
         // the notes of a channel are kept there
         .filter(|&i| !crate::collab::is_notes(app, i))
-        .filter(|&i| !(protected(i) && (crate::platform::IS_WEB || app.tabs[i].doc.path.is_none())))
         .collect();
     let index_of = |i: usize| kept.iter().position(|&k| k == i);
     let tabs = kept
         .iter()
         .map(|&i| {
-            let t = &app.tabs[i];
             // a clone's stand-in: its twin holds the document
             let d = crate::views::document_index(app, i);
             let clone_of = (d != i).then(|| index_of(d)).flatten();
-            let doc = &app.tabs[d].doc;
-            // a huge file is kept as its path only
-            let outside = doc.is_outside();
-            let sel = if outside {
-                let (anchor, caret) = crate::huge_view::selection(app, d);
-                nex_core::Selection { anchor, caret }
-            } else if d != i {
-                t.split.saved_sel.unwrap_or(t.doc.sel)
-            } else {
-                doc.sel
-            };
-            let dirty =
-                doc.is_dirty() && snapshot && clone_of.is_none() && !doc.is_encrypted() && !outside;
-            // In the browser there is no file to read back.
-            let keep_text = clone_of.is_none()
-                && !doc.is_encrypted()
-                && !outside
-                && (crate::platform::IS_WEB || dirty || doc.path.is_none());
-            let state = TabState {
-                name: t.doc.path.as_ref().map(|p| p.display().to_string()),
-                untitled: t.untitled.clone(),
-                text: keep_text.then(|| text_of(doc)),
-                encoding: encoding_name(doc.encoding),
-                eol: eol_name(doc.eol).into(),
-                dirty,
-                caret: sel.caret,
-                sync: app.cloud.doc_id(t.id).map(str::to_owned),
-                anchor: (sel.anchor != sel.caret).then_some(sel.anchor),
-                first_line: t.view.visible_lines.0,
-                lang: chosen(app, i).map(lang_key),
-                marks: doc.bookmarks().collect(),
-                folds: doc.folded_lines().into_iter().collect(),
-                view: crate::views::view_of(app, i),
-                shown: crate::views::is_shown(app, i),
-                clone_of,
-                read_only: app
-                    .logs
-                    .own_read_only(app.tabs[d].id)
-                    .unwrap_or(app.tabs[d].view.read_only && !app.tabs[d].view.monitoring),
-                pinned: t.pinned,
-                colour: t.colour,
-                rtl: t.view.rtl,
-                disk: dirty.then(|| app.watch.stamp(app.tabs[d].id)).flatten(),
-                backup: None,
-                part: crate::csv_view::excel::part(doc).filter(|_| keep_text),
-                text_file: None,
-                shown_as: Some(
-                    (crate::shown_as::of(app, i).into_iter())
-                        .map(str::to_owned)
-                        .collect(),
-                ),
-            };
-            (i, state)
+            (i, tab_state(app, i, clone_of, snapshot, &mut text_of))
         })
         .collect();
     let active = index_of(app.active).unwrap_or(0);
@@ -317,18 +379,105 @@ fn snapshot_tabs(
 }
 
 /// The open documents as a session.
+#[cfg(any(test, target_arch = "wasm32"))]
 pub fn snapshot(app: &App) -> Session {
-    snapshot_with(app, Document::text)
+    snapshot_with(app, |doc| kept_text(doc).unwrap_or_default()).0
 }
 
-fn snapshot_with(app: &App, text_of: impl FnMut(&Document) -> String) -> Session {
+/// The text of a document for the session: encrypted when it has a password.
+/// None when that fails.
+#[cfg(any(test, target_arch = "wasm32"))]
+fn kept_text(doc: &Document) -> Option<String> {
+    match doc.encryption() {
+        Some(e) => e.seal(doc.text().as_bytes()).ok(),
+        None => Some(doc.text()),
+    }
+}
+
+/// The session would have nothing worth bringing back.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn is_empty(app: &App) -> bool {
+    // (what the text is does not matter)
+    let some = |doc: &Document| if doc.len_chars() == 0 { "" } else { " " }.to_owned();
+    app.session.waiting.is_empty() && snapshot_with(app, some).0.is_empty()
+}
+
+/// The kept text of `t` opens with a password only.
+fn is_sealed(t: &TabState) -> bool {
+    let Some(text) = &t.text else {
+        return false;
+    };
+    // (a damaged session does not tell)
+    let recovered = t.name.is_none() && t.untitled.starts_with("recovered ");
+    t.protected.is_some() || (recovered && nex_core::age::is_armored(text.as_bytes()))
+}
+
+/// The unsaved documents whose password was not entered yet.
+pub fn sealed(app: &App) -> impl Iterator<Item = &TabState> {
+    app.session.waiting.iter().filter(|t| is_sealed(t))
+}
+
+pub fn waits_for_password(app: &App) -> bool {
+    sealed(app).next().is_some()
+}
+
+/// `t` waits in the session until its password is entered.
+fn wait_for_password(app: &mut App, t: &TabState) {
+    if !app.session.waiting.contains(t) {
+        app.session.waiting.push(t.clone());
+    }
+    crate::encryption::queue_kept(app, t.clone());
+}
+
+/// The user gives up the unsaved text of `t`.
+pub fn forget_sealed(app: &mut App, t: &TabState) {
+    app.session.waiting.retain(|w| w != t);
+    // written again without it
+    app.session.stored = None;
+}
+
+/// Opens `t`, whose kept text was opened: `plain` with `encryption`. Beside
+/// its file, when that is open already, it is a document of its own.
+pub fn open_sealed(app: &mut App, t: &TabState, plain: Vec<u8>, encryption: nex_core::Encryption) {
+    // (its view is a number of the layout there is)
+    let layout = layout(app).1;
+    app.session.waiting.retain(|w| w != t);
+    app.session.stored = None;
+    let is_open = app
+        .tabs
+        .iter()
+        .any(|x| x.doc.path.is_some() && x.doc.path.as_deref() == t.name.as_deref().map(Path::new));
+    let t = match without_file(t).filter(|_| is_open) {
+        Some(own) => own,
+        None => t.clone(),
+    };
+    let session = Session {
+        tabs: vec![t],
+        layout,
+        ..Default::default()
+    };
+    let mut files = Files {
+        unlocked: Some((String::from_utf8_lossy(&plain).into_owned(), encryption)),
+        ..Default::default()
+    };
+    let (_, new) = open_tabs(app, &session, false, &mut files, &|_| false);
+    let index = |id: u64| app.tabs.iter().position(|t| t.id == id);
+    if let Some(i) = new.first().and_then(|(_, id)| index(*id)) {
+        app.activate(i);
+    }
+}
+
+/// The same with another text for each document, and the index in `app.tabs`
+/// of each tab.
+fn snapshot_with(app: &App, text_of: impl FnMut(&Document) -> String) -> (Session, Vec<usize>) {
     let (mut tabs, active) = snapshot_tabs(app, text_of);
     let (numbers, layout) = layout(app);
     for (i, t) in &mut tabs {
         let view = app.tabs[*i].split.view;
         t.view = numbers.iter().find(|x| x.0 == view).map_or(0, |x| x.1);
     }
-    Session {
+    let places = tabs.iter().map(|(i, _)| *i).collect();
+    let session = Session {
         id: app.session.id.clone(),
         updated_ms: now_ms(),
         open: true,
@@ -337,7 +486,8 @@ fn snapshot_with(app: &App, text_of: impl FnMut(&Document) -> String) -> Session
         byte_offsets: false,
         folders: own_folders(app),
         layout,
-    }
+    };
+    (session, places)
 }
 
 /// How the views share the editor area, with the places of the documents
@@ -375,7 +525,8 @@ pub fn restore_folders(app: &mut App, session: &Session) {
         app.panels.folders = folders
             .iter()
             .map(std::path::PathBuf::from)
-            .filter(|p| nex_core::fs::is_dir(p))
+            // (kept while its drive does not answer)
+            .filter(|p| crate::drives::is_dir(p) != Some(false))
             .collect();
     }
 }
@@ -383,7 +534,8 @@ pub fn restore_folders(app: &mut App, session: &Session) {
 /// File > Save Session: the open files as Notepad++'s `session.xml`.
 /// Documents without a file are left out, as in Notepad++.
 pub fn to_npp_xml(app: &App) -> String {
-    let (tabs, active) = snapshot_tabs(app, Document::text);
+    // (it has no texts)
+    let (tabs, active) = snapshot_tabs(app, |_| String::new());
     let focused = tabs.get(active).map(|(i, _)| *i);
     let mut session = Session::default();
     for (i, mut t) in tabs {
@@ -416,7 +568,7 @@ pub fn load_npp_xml(app: &mut App, xml: &str) -> Option<usize> {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn read_backup(path: &str) -> Option<String> {
-    let bytes = std::fs::read(path).ok()?;
+    let bytes = crate::drives::read(Path::new(path))?;
     Some(Document::from_bytes(&bytes).text())
 }
 
@@ -427,13 +579,23 @@ fn read_backup(_path: &str) -> Option<String> {
 
 /// The files of a session, as they were read.
 #[derive(Default)]
-struct Files(HashMap<PathBuf, Read>);
+struct Files {
+    read: HashMap<PathBuf, Read>,
+    /// The text of the one tab that is opened, and its password: the session
+    /// has it encrypted.
+    unlocked: Option<(String, nex_core::Encryption)>,
+}
 
 impl Files {
+    /// No password was entered for what is to be opened.
+    fn is_shut(&self) -> bool {
+        self.unlocked.is_none()
+    }
+
     /// Asks for the password of a protected file. True when `name` waits for
     /// it.
     fn is_locked(&mut self, app: &mut App, name: &Path) -> bool {
-        match self.0.remove(name) {
+        match self.read.remove(name) {
             Some(Read {
                 what: What::Locked(bytes),
                 ..
@@ -442,7 +604,7 @@ impl Files {
                 true
             }
             Some(read) => {
-                self.0.insert(name.to_path_buf(), read);
+                self.read.insert(name.to_path_buf(), read);
                 false
             }
             None => false,
@@ -451,7 +613,7 @@ impl Files {
 
     /// The document of a file, which is read now if it was not before.
     fn document(&mut self, app: &App, name: &Path) -> std::io::Result<Document> {
-        let read = self.0.remove(name);
+        let read = self.read.remove(name);
         let mut read = read.unwrap_or_else(|| {
             crate::opening::read(&crate::opening::asked(app, name, Why::Session))
         });
@@ -470,7 +632,11 @@ impl Files {
 fn doc_of(app: &App, t: &TabState, files: &mut Files) -> Option<Document> {
     let mut doc = match (&t.text, &t.name) {
         (Some(text), _) => {
-            let mut doc = Document::from_bytes(text.as_bytes());
+            let unlocked = files.unlocked.take();
+            let mut doc = Document::from_text(unlocked.as_ref().map_or(text, |(plain, _)| plain));
+            if let Some((_, encryption)) = unlocked {
+                doc.restore_encryption(encryption);
+            }
             doc.encoding = encoding_from(&t.encoding);
             doc.path = t.name.as_ref().map(PathBuf::from);
             crate::repl::restored(&mut doc);
@@ -567,14 +733,19 @@ fn apply_state(app: &mut App, i: usize, t: &TabState, bytes: bool) {
         tab.colour = t.colour;
     }
     tab.pinned |= t.pinned;
-    if let (true, Some(_), Some(disk), Some(path)) =
-        (t.dirty, &t.text, t.disk, tab.doc.path.clone())
-    {
+    if let (Some(_), Some(disk), Some(path)) = (&t.text, t.disk, tab.doc.path.clone()) {
         let id = tab.id;
-        app.watch.restored(id, path, disk);
+        if t.dirty {
+            app.watch.restored(id, path, disk);
+        } else {
+            app.watch.restored_clean(id, path, disk);
+        }
     }
     if let Some(names) = &t.shown_as {
         crate::shown_as::restore(app, i, names);
+    }
+    if !shadow {
+        crate::undo_history::opened(app, i, &t.history);
     }
 }
 
@@ -601,11 +772,23 @@ pub fn apply(app: &mut App, session: &Session) -> bool {
     open(app, session, true) > 0
 }
 
+/// The file of a session's tab as the paths of tabs are written: older
+/// versions wrote `\\?\C:\x`.
+fn plain_name(t: &mut TabState) {
+    if let Some(name) = &mut t.name {
+        let path = nex_core::fs::plain(PathBuf::from(&*name));
+        *name = path.display().to_string();
+    }
+}
+
 /// Opens the documents of `session` in their views, with their state.
 /// `replace`: in place of the open documents, if any of the session's can
 /// be opened. Otherwise next to them: a file already open keeps its tab
 /// and takes the session's state. Returns how many documents are open.
 fn open(app: &mut App, session: &Session, replace: bool) -> usize {
+    let mut session = session.clone();
+    session.tabs.iter_mut().for_each(plain_name);
+    let session = &session;
     for t in &session.tabs {
         if let (Some(name), Some(shown_as)) = (&t.name, &t.shown_as) {
             crate::shown_as::before_reading(app, Path::new(name), shown_as);
@@ -624,7 +807,10 @@ fn open(app: &mut App, session: &Session, replace: bool) -> usize {
         .map(PathBuf::from)
         .collect();
     let mut reading = crate::opening::session(app, names);
-    let mut files = Files(std::mem::take(&mut reading.read));
+    let mut files = Files {
+        read: std::mem::take(&mut reading.read),
+        ..Default::default()
+    };
     let is_late = |p: &Path| reading.is_late(p);
     let (count, ids) = open_tabs(app, session, replace, &mut files, &is_late);
     // those that take long come one by one, to their places
@@ -641,6 +827,14 @@ fn open(app: &mut App, session: &Session, replace: bool) -> usize {
 #[cfg(test)]
 pub fn late(app: &App) -> Vec<TabState> {
     app.session.waiting.clone()
+}
+
+/// All that is open is the empty document that gives way to those of the
+/// session, which are still being read.
+pub fn is_coming(app: &App) -> bool {
+    !app.session.waiting.is_empty()
+        && crate::opening::any(app)
+        && matches!(&app.tabs[..], [tab] if is_blank(tab) && !tab.doc.is_dirty())
 }
 
 /// A file of `session` is there after all: its document opens (and its clone,
@@ -673,7 +867,10 @@ fn came_late(app: &mut App, session: &Session, tabs: &mut Vec<(usize, u64)>, rea
     };
     let waited_for = crate::opening::is_waited_for(app);
     let back = app.tabs.get(app.active).map(|t| t.id);
-    let mut files = Files(HashMap::from([(read.path.clone(), read)]));
+    let mut files = Files {
+        read: HashMap::from([(read.path.clone(), read)]),
+        ..Default::default()
+    };
     let (_, new) = open_tabs(app, &part, false, &mut files, &|_| false);
     for (n, id) in new {
         put_in_order(app, tabs, came[n], id);
@@ -714,6 +911,9 @@ fn put_in_order(app: &mut App, tabs: &[(usize, u64)], k: usize, id: u64) {
 /// Opens the document of one tab of a session after the others. `planned`:
 /// the session has a layout, where the tab has its place.
 fn add(app: &mut App, t: &TabState, mut files: Files, bytes: bool, planned: bool) {
+    if is_sealed(t) {
+        return wait_for_password(app, t);
+    }
     if let (Some(name), None) = (&t.name, &t.text) {
         if files.is_locked(app, Path::new(name)) {
             return;
@@ -772,7 +972,11 @@ fn open_tabs(
             match crate::netpath::verdict(name, false) {
                 crate::netpath::Verdict::Load => {}
                 crate::netpath::Verdict::Skip => {
-                    if let Some(doc) = without_file(t).and_then(|t| doc_of(app, &t, files)) {
+                    let own = without_file(t);
+                    if let Some(own) = own.as_ref().filter(|t| is_sealed(t) && files.is_shut()) {
+                        wait_for_password(app, own);
+                        asked += 1;
+                    } else if let Some(doc) = own.and_then(|t| doc_of(app, &t, files)) {
                         docs.push((k, doc));
                     }
                     continue;
@@ -799,7 +1003,10 @@ fn open_tabs(
                             app.session.waiting.push(t.clone());
                             crate::opening::read_then(app, &path, Why::Session, move |app, it| {
                                 app.session.waiting.retain(|w| *w != t);
-                                let files = Files(HashMap::from([(it.path.clone(), it)]));
+                                let files = Files {
+                                    read: HashMap::from([(it.path.clone(), it)]),
+                                    ..Default::default()
+                                };
                                 add(app, &t, files, bytes, planned);
                             });
                         },
@@ -808,6 +1015,11 @@ fn open_tabs(
                     continue;
                 }
             }
+        }
+        if is_sealed(t) && files.is_shut() {
+            wait_for_password(app, t);
+            asked += 1;
+            continue;
         }
         // a password-protected file asks for its password
         if let (Some(name), None) = (&t.name, &t.text) {
@@ -837,6 +1049,8 @@ fn open_tabs(
             None if t.text.is_none() && t.name.as_ref().is_some_and(|n| is_late(Path::new(n))) => {
                 app.session.waiting.push(t.clone());
             }
+            // its document waits for the password
+            None if t.clone_of.is_some_and(|j| is_sealed(&session.tabs[j])) => {}
             None => {
                 if let Some(doc) = doc_of(app, t, files) {
                     docs.push((k, doc));
@@ -956,6 +1170,10 @@ fn print(app: &App) -> Vec<Print> {
                 id: t.id,
                 revision: d.revision(),
                 place: (d.sel.caret, d.sel.anchor, t.view.visible_lines.0),
+                history: match crate::undo_history::is_kept(app, i) {
+                    true => (d.can_undo(), d.can_redo()),
+                    false => (false, false),
+                },
                 meta: Meta {
                     dirty: d.is_dirty(),
                     path: d.path.clone(),
@@ -963,6 +1181,7 @@ fn print(app: &App) -> Vec<Print> {
                     eol: d.eol as u8,
                     sync: app.cloud.doc_id(t.id).map(str::to_owned),
                     lang: chosen(app, i).map(|l| l.name),
+                    encryption: d.encryption().map(|e| e.id()),
                     marks: d.bookmarks().collect(),
                     folds: d.folded_lines().into_iter().collect(),
                     view: (
@@ -972,6 +1191,9 @@ fn print(app: &App) -> Vec<Print> {
                     ),
                     flags: (t.view.read_only, t.pinned, t.colour, t.view.rtl),
                     shown_as: crate::shown_as::of(app, i),
+                    disk: crate::platform::IS_WEB
+                        .then(|| app.watch.stamp(t.id))
+                        .flatten(),
                 },
             }
         })
@@ -1101,10 +1323,6 @@ fn settle(app: &mut App, ctx: &egui::Context, now: f64) {
             return;
         }
         state.ended = Some(outcome == Outcome::Stored);
-        if outcome == Outcome::Stored {
-            // the copy of an earlier version, or of a visit without IndexedDB
-            crate::platform::storage_remove(KEY);
-        }
     }
     let Some(ok) = state.ended.take() else {
         return;
@@ -1153,6 +1371,16 @@ pub fn finish_writing(app: &mut App) {
     }
 }
 
+/// Every unsaved text gets a new file soon: how they are encrypted changed.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn store_anew(app: &mut App) {
+    finish_writing(app);
+    app.session.desktop.forget_texts();
+    app.huge.write_anew();
+    app.session.stored = None;
+    app.session.retry_at = 0.0;
+}
+
 /// Writes the session now, and returns when that is done. `open` tells
 /// whether the window should come back at the next launch.
 #[cfg(not(target_arch = "wasm32"))]
@@ -1188,19 +1416,58 @@ fn store_open(app: &mut App) -> Option<bool> {
 
 /// The session as it is now, with the documents that wait for an answer.
 #[cfg(not(target_arch = "wasm32"))]
-fn unwritten(app: &App) -> crate::platform::Unwritten {
+fn unwritten(app: &mut App) -> crate::platform::Unwritten {
+    #[cfg(test)]
+    crate::uitest::stores(app);
     let mut frozen = Vec::new();
-    let mut session = snapshot_with(app, |doc| {
-        frozen.push(((doc.lineage(), doc.revision()), doc.frozen_text()));
+    let (mut session, places) = snapshot_with(app, |doc| {
+        let encryption = doc.encryption().cloned();
+        let key = encryption.as_ref().map_or(0, |e| e.id());
+        let key = (doc.lineage(), doc.revision(), key);
+        frozen.push((key, doc.frozen_text(), encryption));
         String::new()
     });
     let with_text = (session.tabs.iter().enumerate()).filter(|(_, t)| t.text.is_some());
     let texts = with_text
         .zip(frozen)
-        .map(|((i, _), (key, text))| (i, key, text))
+        .map(
+            |((tab, _), (key, text, encryption))| crate::platform::UnwrittenText {
+                tab,
+                key,
+                text,
+                encryption,
+            },
+        )
         .collect();
+    let mut histories = Vec::new();
+    for (t, i) in places.into_iter().enumerate() {
+        if session.tabs[t].clone_of.is_some() || !crate::undo_history::is_kept(app, i) {
+            continue;
+        }
+        let tab = &app.tabs[i];
+        if let Some(files) = crate::undo_history::waiting(app, tab.id) {
+            session.tabs[t].history = files.to_vec();
+            continue;
+        }
+        let host = &app.session.desktop;
+        let encryption = tab.doc.encryption().cloned();
+        let password = encryption.as_ref().map_or(0, |e| e.id());
+        if let Some(parts) =
+            (app.tabs[i].doc).history_parts(&|part| host.holds_history(part, password))
+        {
+            histories.push(crate::platform::UnwrittenHistory {
+                tab: t,
+                parts,
+                encryption,
+            });
+        }
+    }
     session.tabs.extend(app.session.waiting.iter().cloned());
-    crate::platform::Unwritten { session, texts }
+    crate::platform::Unwritten {
+        session,
+        texts,
+        histories,
+    }
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -1209,18 +1476,27 @@ fn store_open(app: &mut App) -> Option<bool> {
     if !web_store::usable() {
         let mut session = snapshot(app);
         session.tabs.extend(waiting.iter().cloned());
-        return Some(crate::platform::storage_set(KEY, &session.to_json()));
+        return Some(web_store::save_locally(&session));
     }
     // each text is stored on its own, and only when it changed: the session
     // has its key
     let mut fresh: Vec<(String, String)> = Vec::new();
-    let mut session = snapshot_with(app, |doc| {
-        let key = web_store::key(&format!("{}.{}", doc.lineage(), doc.revision()));
+    let mut whole = true;
+    let (mut session, _) = snapshot_with(app, |doc| {
+        let password = doc.encryption().map_or(0, |e| e.id());
+        let key = format!("{}.{}.{password}", doc.lineage(), doc.revision());
+        let key = web_store::key(&key);
         if !web_store::holds(&key) {
-            fresh.push((key.clone(), doc.text()));
+            match kept_text(doc) {
+                Some(text) => fresh.push((key.clone(), text)),
+                None => whole = false,
+            }
         }
         key
     });
+    if !whole {
+        return Some(false);
+    }
     for (i, t) in waiting.iter().enumerate() {
         let mut t = t.clone();
         t.text = t.text.map(|text| {
@@ -1230,17 +1506,18 @@ fn store_open(app: &mut App) -> Option<bool> {
         });
         session.tabs.push(t);
     }
-    web_store::save(&session, fresh);
+    let blank = waiting.is_empty() && app.tabs.iter().all(is_blank);
+    web_store::save(&session, blank, fresh);
     None
 }
 
 #[cfg(target_arch = "wasm32")]
-fn now_ms() -> u64 {
+pub fn now_ms() -> u64 {
     js_sys::Date::now() as u64
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn now_ms() -> u64 {
+pub fn now_ms() -> u64 {
     nex_session::now_ms()
 }
 
@@ -1258,22 +1535,83 @@ pub fn new_id() -> String {
     nex_session::new_id()
 }
 
-/// The web app: brings back the documents of the last visit. They are in
-/// IndexedDB. An earlier version, or a visit without IndexedDB, left them in
-/// the local storage: the newer of the two comes back.
+/// A document without a file and without text.
+fn is_blank(tab: &crate::app::Tab) -> bool {
+    tab.doc.path.is_none() && !tab.doc.is_outside() && tab.doc.len_chars() == 0
+}
+
+/// The web app: brings back the documents of this tab of the browser. A new
+/// tab brings back those of all the tabs that were closed.
 #[cfg(target_arch = "wasm32")]
 pub fn restore(app: &mut App) {
-    let id = app.session.id.clone();
-    let local = crate::platform::storage_get(KEY).and_then(|t| Session::from_json(&t, &id));
-    let newest = [web_store::take_loaded(), local]
-        .into_iter()
-        .flatten()
-        .max_by_key(|s| s.updated_ms);
-    if let Some(mut session) = newest {
-        if session.id.is_empty() {
-            session.id = id;
-        }
-        apply(app, &session);
-        app.session.id = session.id;
+    let mut sessions = web_store::take_loaded().into_iter();
+    let Some(mut first) = sessions.next() else {
+        return;
+    };
+    if first.id.is_empty() {
+        first.id = app.session.id.clone();
     }
+    apply(app, &first);
+    app.session.id = first.id;
+    let front = app.tabs.get(app.active).map(|t| t.id);
+    for session in sessions {
+        for t in session.tabs {
+            // (the document of a clone comes with its twin)
+            if t.clone_of.is_none() {
+                bring_along(app, t);
+            }
+        }
+    }
+    if let Some(i) = app.tabs.iter().position(|t| Some(t.id) == front) {
+        app.activate(i);
+    }
+}
+
+/// Opens a document of a closed tab of the browser next to those there are.
+#[cfg(target_arch = "wasm32")]
+fn bring_along(app: &mut App, t: TabState) {
+    if is_sealed(&t) {
+        let t = TabState {
+            sync: None,
+            view: 0,
+            shown: true,
+            ..t
+        };
+        return wait_for_password(app, &t);
+    }
+    let text = t.text.clone().unwrap_or_default();
+    let open = app.tabs.iter().find(|o| match (&o.doc.path, &t.name) {
+        (Some(path), Some(name)) => path.as_path() == Path::new(name),
+        (None, None) => o.untitled == t.untitled,
+        _ => false,
+    });
+    let same = open.is_some_and(|o| o.doc.text() == text);
+    if same || (t.name.is_none() && text.is_empty()) {
+        return;
+    }
+    let mut t = TabState {
+        // the cloud has it in the session of the closed tab
+        sync: None,
+        view: 0,
+        shown: true,
+        ..t
+    };
+    if open.is_some() {
+        // another text for the same file: a document of its own
+        let name = t.name.take();
+        let name = name.as_deref().unwrap_or(&t.untitled);
+        let name = name.rsplit(['/', '\\']).next().unwrap_or(name).to_owned();
+        let taken = |n: &str| (app.tabs.iter()).any(|o| o.doc.path.is_none() && o.untitled == n);
+        t.untitled = (2..)
+            .map(|n| format!("{name} ({n})"))
+            .find(|n| !taken(n))
+            .unwrap_or(name);
+        t.dirty = true;
+        t.disk = None;
+    }
+    let session = Session {
+        tabs: vec![t],
+        ..Default::default()
+    };
+    self::open(app, &session, false);
 }

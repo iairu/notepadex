@@ -3,12 +3,13 @@
 //! session.
 
 use super::call::{self, Place};
-use super::{cursors, open_doc, share_tab, sync, wake, Open};
+use super::{cursors, guard, open_doc, share_tab, sync, unshareable, wake, Open, Waiting};
 use crate::app::App;
 use crate::motion::UiExt as _;
 use egui::RichText;
 use nex_collab::channel::{line_edits, Channel, Live, News};
-use nex_collab::wire::{DocId, PersonId, Posting};
+use nex_collab::members::Key;
+use nex_collab::wire::{Applicant, DocId, KnockId, PersonId, Posting};
 use nex_collab::{Options, Relay, Session, Through};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -51,9 +52,20 @@ pub struct Channels {
     fold: bool,
     /// The channel that is about to be deleted from the list.
     deleting: Option<[u8; 16]>,
+    /// The one of an earlier version that is about to get member keys.
+    closing: Option<[u8; 16]>,
 }
 
 impl Channels {
+    /// The notes, while they are open.
+    pub(super) fn open(&self) -> impl Iterator<Item = &Open> {
+        self.open.values()
+    }
+
+    pub(super) fn open_mut(&mut self) -> impl Iterator<Item = &mut Open> {
+        self.open.values_mut()
+    }
+
     pub fn live(&self) -> Option<&Live> {
         self.live.as_ref()
     }
@@ -67,19 +79,146 @@ impl Channels {
     }
 }
 
-fn read() -> Vec<Kept> {
-    crate::app::read_config(CONFIG)
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default()
+fn parse(text: &str) -> Vec<Kept> {
+    serde_json::from_str(text).unwrap_or_default()
+}
+
+/// The list as it is stored. An error when it is encrypted and cannot be
+/// opened: it must not be written over then.
+fn read() -> Result<Vec<Kept>, String> {
+    #[allow(unused_mut)]
+    let mut list = crate::app::read_config(CONFIG).map_or_else(Vec::new, |t| parse(&t));
+    #[cfg(not(target_arch = "wasm32"))]
+    for k in sealed::read()? {
+        // the readable file is the newer one where both are there: it was
+        // written without a key, or by an earlier version
+        if !list.iter().any(|l| l.channel.id == k.channel.id) {
+            list.push(k);
+        }
+    }
+    Ok(list)
+}
+
+fn write(list: &[Kept]) -> std::io::Result<()> {
+    let text = serde_json::to_string_pretty(list).unwrap_or_default();
+    #[cfg(not(target_arch = "wasm32"))]
+    if sealed::write(&text)? {
+        return Ok(());
+    }
+    crate::app::write_config(CONFIG, &text)?;
+    #[cfg(not(target_arch = "wasm32"))]
+    sealed::remove();
+    Ok(())
+}
+
+/// The list encrypted for this computer (crate::vault): whoever has the keys
+/// in it can come in as this member.
+#[cfg(not(target_arch = "wasm32"))]
+mod sealed {
+    use super::{parse, Kept, CONFIG};
+    use crate::app::{config_dir, local_config_dir};
+    use crate::vault::{self, Opened};
+    use std::path::PathBuf;
+
+    fn path() -> PathBuf {
+        local_config_dir().join("channels.sealed")
+    }
+
+    pub fn read() -> Result<Vec<Kept>, String> {
+        let bytes = match std::fs::read(path()) {
+            Ok(bytes) => bytes,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+            Err(e) => return Err(format!("The channels could not be read: {e}")),
+        };
+        match vault::open(bytes) {
+            Opened::Content(text) => Ok(parse(&String::from_utf8_lossy(&text))),
+            Opened::Locked => Err(format!(
+                "Your channels are encrypted, and their key could not be read from {}. They are \
+                 kept: start NotepadEX again when it can be read.",
+                vault::store_name()
+            )),
+            Opened::Damaged => Err(format!(
+                "Your channels could not be read: {} is damaged.",
+                path().display()
+            )),
+        }
+    }
+
+    /// Stores the list encrypted in the place of the readable file; false
+    /// when that cannot be done. The settings folder of a cloud service is
+    /// shared by computers that do not have this one's keys. An error when the list must not be stored readable instead.
+    pub fn write(text: &str) -> std::io::Result<bool> {
+        if config_dir() != local_config_dir() {
+            return Ok(false);
+        }
+        let Some(sealed) = vault::seal_or_refuse(text.as_bytes())? else {
+            return Ok(false);
+        };
+        let stored = std::fs::create_dir_all(local_config_dir())
+            .and_then(|()| nex_core::safe_write::write(path(), sealed));
+        if let Err(e) = stored {
+            // where a master password is set, nothing goes on readable
+            return match vault::master() {
+                vault::Master::NotSet => Ok(false),
+                _ => Err(e),
+            };
+        }
+        let plain = config_dir().join(crate::profiles::resolve(CONFIG));
+        Ok(match std::fs::remove_file(&plain) {
+            Ok(()) => true,
+            // left there, it would count
+            Err(e) => e.kind() == std::io::ErrorKind::NotFound,
+        })
+    }
+
+    /// The list of a forgotten master password makes room for a new one.
+    pub fn set_aside() {
+        if let Ok(Opened::Damaged) = std::fs::read(path()).map(vault::open) {
+            let _ = std::fs::rename(path(), path().with_extension("sealed.forgotten"));
+        }
+    }
+
+    pub fn remove() {
+        let _ = std::fs::remove_file(path());
+    }
+
+    /// Encrypts a list that is still in the readable file.
+    pub fn upgrade(list: &[Kept]) {
+        if list.is_empty() || crate::app::read_config(CONFIG).is_none() {
+            return;
+        }
+        if let Ok(text) = serde_json::to_string_pretty(list) {
+            let _ = write(&text);
+        }
+    }
+}
+
+/// Encrypts the list, now that there is a master password.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn seal_stored() {
+    if let Ok(list) = read() {
+        sealed::upgrade(&list);
+    }
+}
+
+/// The master password was forgotten, and with it the list.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn set_aside_forgotten() {
+    sealed::set_aside();
 }
 
 /// Changes the list and keeps it. Another window may have changed it, too:
 /// what is there now is what is changed.
 fn change(app: &mut App, change: impl FnOnce(&mut Vec<Kept>)) {
-    let mut list = read();
+    let mut list = match read() {
+        Ok(list) => list,
+        Err(e) => {
+            app.collab.channels.problem = e;
+            return;
+        }
+    };
     change(&mut list);
-    let text = serde_json::to_string_pretty(&list).unwrap_or_default();
-    if let Err(e) = crate::app::write_config(CONFIG, &text) {
+    if let Err(e) = write(&list) {
         app.collab.channels.problem = format!("The channels could not be saved: {e}");
     }
     app.collab.channels.list = list;
@@ -92,6 +231,13 @@ fn keep(app: &mut App, channel: Channel) {
             k.channel = channel;
         }
     });
+}
+
+/// The same for the one that one is in.
+fn keep_live(app: &mut App) {
+    if let Some(c) = app.collab.channels.live().map(|l| l.channel.clone()) {
+        keep(app, c);
+    }
 }
 
 pub fn window(app: &mut App) {
@@ -136,11 +282,32 @@ fn enter(app: &mut App, ctx: &egui::Context, id: [u8; 16]) {
     leave(app);
     app.collab.load();
     app.collab.store();
-    let kept = read().into_iter().find(|k| k.channel.id == id);
+    let list = read();
     let c = &mut app.collab;
     c.channels.problem.clear();
+    let kept = match list {
+        Ok(list) => list.into_iter().find(|k| k.channel.id == id),
+        Err(e) => {
+            c.channels.problem = e;
+            None
+        }
+    };
     if let Some(k) = kept {
         c.channels.live = Some(Live::enter(k.channel, &c.name, wake(ctx)));
+    }
+}
+
+/// Who waits to be let into the channel, and its name.
+pub(super) fn applicants(app: &App) -> (&[Applicant], &str) {
+    match app.collab.channels.live() {
+        Some(l) => (l.applicants(), &l.channel.name),
+        None => (&[], ""),
+    }
+}
+
+pub(super) fn admit(app: &mut App, id: KnockId, yes: bool) {
+    if let Some(l) = app.collab.channels.live_mut() {
+        l.admit(id, yes);
     }
 }
 
@@ -154,6 +321,7 @@ pub fn leave(app: &mut App) -> bool {
     }
     let notes = notes_tab(app).map(|i| app.tabs[crate::views::document_index(app, i)].id);
     let doc = notes.and_then(|id| app.tabs.iter_mut().find(|t| t.id == id));
+    let held = app.collab.channels.open().any(|o| o.guard.is_holding());
     let ch = &mut app.collab.channels;
     let Some(mut live) = ch.live.take() else {
         return false;
@@ -161,13 +329,14 @@ pub fn leave(app: &mut App) -> bool {
     // the last words typed go out first
     if let Some(tab) = doc {
         match live.notes() {
-            Some(id) => {
+            Some(id) if !held => {
                 if let Some(s) = live.session_mut() {
                     let _ = s.sync(id, &mut tab.doc);
                 }
                 live.settle(Some(&mut tab.doc));
             }
-            None => live.meanwhile(&tab.doc),
+            // (or was not to go out yet: it stays with the channel here)
+            _ => live.meanwhile(&tab.doc),
         }
     }
     let channel = live.leave();
@@ -239,7 +408,13 @@ fn attach_notes(app: &mut App) {
 /// Once a frame.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     if !std::mem::replace(&mut app.collab.channels.loaded, true) {
-        app.collab.channels.list = read();
+        match read() {
+            Ok(list) => app.collab.channels.list = list,
+            Err(e) => app.collab.channels.problem = e,
+        }
+        // the list of an earlier version is encrypted now
+        #[cfg(not(target_arch = "wasm32"))]
+        sealed::upgrade(&app.collab.channels.list);
         let first = app.collab.channels.list.iter().find(|k| k.at_start);
         if let Some(id) = first.map(|k| k.channel.id) {
             enter(app, ctx, id);
@@ -309,6 +484,18 @@ fn meet(app: &mut App, ctx: &egui::Context) {
                     app.notify(ctx, text);
                 }
             }
+            News::Applied(name) => {
+                let text = format!("{name} wants to join {}", title(app));
+                app.notify(ctx, text);
+            }
+            News::Waiting => {
+                let text = format!("Waiting for somebody in {} to let you in", title(app));
+                app.notify(ctx, text);
+            }
+            News::Admitted => {
+                let text = format!("You were let into {}", title(app));
+                app.notify(ctx, text);
+            }
             News::Keep => kept = true,
             News::Again | News::Notes => {}
             News::Out(why) => {
@@ -320,9 +507,7 @@ fn meet(app: &mut App, ctx: &egui::Context) {
         }
     }
     if kept {
-        if let Some(c) = app.collab.channels.live().map(|l| l.channel.clone()) {
-            keep(app, c);
-        }
+        keep_live(app);
     }
 }
 
@@ -362,6 +547,10 @@ fn post(app: &mut App) {
         0 => first,
         n => format!("{first} and {n} more"),
     };
+    // what the channel shows is always one that works
+    if s.invitation_expired() {
+        s.extend_invitation();
+    }
     live.post(s.invite().map(|i| Posting {
         invitation: i.to_string(),
         about,
@@ -369,8 +558,12 @@ fn post(app: &mut App) {
 }
 
 /// Shares the current document in a session of its own, for the channel.
-fn share_here(app: &mut App, ctx: &egui::Context) {
+pub(super) fn share_here(app: &mut App, ctx: &egui::Context) {
     if app.collab.session.is_none() {
+        let index = crate::views::document_index(app, app.active.min(app.tabs.len() - 1));
+        if unshareable(app, index).is_empty() && guard::ask(app, index, Waiting::Channel) {
+            return;
+        }
         let relay = app
             .collab
             .channels
@@ -381,6 +574,7 @@ fn share_here(app: &mut App, ctx: &egui::Context) {
             can_edit: true,
             internet: relay.is_some(),
             relay,
+            lifetime: app.collab.lifetime(),
         };
         match Session::host(&options, wake(ctx)) {
             Ok(s) => app.collab.session = Some(s),
@@ -406,6 +600,7 @@ pub fn status_text(app: &App) -> Option<(String, String)> {
     let name = title(app);
     let n = live.session().map_or(0, |s| s.people.len());
     let text = match n {
+        _ if live.code().is_some() => format!("{name}: waiting to be let in…"),
         _ if !live.is_in() => format!("{name}: looking for the others…"),
         0 => format!("{name}: only you"),
         n => format!("{name}: {} people", n + 1),
@@ -428,6 +623,14 @@ enum Action {
     Show(bool),
     Join(String),
     Remove(PersonId),
+    /// The same for somebody who is not there now.
+    RemoveAway(Key),
+    /// How long invitations last, in minutes.
+    Lifetime(u64),
+    /// Takes back the invitations made so far.
+    Void,
+    /// Gives a channel of an earlier version member keys.
+    Close([u8; 16]),
     Call(call::Action),
 }
 
@@ -447,7 +650,7 @@ fn show(app: &mut App, ctx: &egui::Context) {
         .default_width(480.0)
         .default_pos(ctx.content_rect().center() - egui::vec2(240.0, 240.0))
         .show(ctx, |ui| {
-            ui.set_width(480.0);
+            ui.set_width(crate::narrow::width(ui.ctx(), 480.0));
             let most = (ctx.content_rect().height() - 90.0).max(200.0);
             egui::ScrollArea::vertical()
                 .max_height(most)
@@ -472,7 +675,7 @@ fn act(app: &mut App, ctx: &egui::Context, action: Action) {
                     .into();
                 return;
             }
-            let channel = Channel::new(&ch.new_name, parsed);
+            let channel = Channel::new(&ch.new_name, parsed, &app.collab.name);
             ch.new_name.clear();
             ch.fold = true;
             let id = channel.id;
@@ -496,15 +699,22 @@ fn act(app: &mut App, ctx: &egui::Context, action: Action) {
             let id = channel.id;
             // the notes and the rest as they are now
             leave(app);
+            let mut fits = true;
             change(app, |list| {
                 match list.iter_mut().find(|k| k.channel.id == id) {
-                    Some(k) => k.channel.renew(channel),
+                    Some(k) => fits = k.channel.renew(channel),
                     None => list.push(Kept {
                         channel,
                         at_start: false,
                     }),
                 }
             });
+            if !fits {
+                app.collab.channels.problem = "This invitation is from before the channel \
+                                               began to ask who joins: ask for a new one."
+                    .into();
+                return;
+            }
             enter(app, ctx, id);
         }
         Action::Enter(id) => enter(app, ctx, id),
@@ -512,13 +722,46 @@ fn act(app: &mut App, ctx: &egui::Context, action: Action) {
             leave(app);
         }
         Action::Copy(id) => {
-            let live = ch.live.as_ref().filter(|l| l.channel.id == id);
-            let kept = ch.list.iter().find(|k| k.channel.id == id);
-            let channel = live.map(|l| &l.channel).or(kept.map(|k| &k.channel));
-            if let Some(line) = channel.map(|c| c.invitation()) {
+            let lifetime = app.collab.lifetime();
+            let ch = &mut app.collab.channels;
+            let live = ch.live.as_mut().filter(|l| l.channel.id == id);
+            let line = match live {
+                Some(l) => Some(l.invite(lifetime)),
+                // of an earlier version: it is the same one all the time
+                None => {
+                    let kept = ch.list.iter_mut().find(|k| k.channel.id == id);
+                    kept.map(|k| k.channel.invite(lifetime))
+                }
+            };
+            if let Some(line) = line {
                 ctx.copy_text(line);
                 ch.copied = Some((id, ctx.input(|i| i.time) + 3.0));
             }
+            keep_live(app);
+        }
+        Action::Lifetime(minutes) => {
+            app.collab.minutes = minutes;
+            app.collab.store();
+        }
+        Action::Void => {
+            if let Some(l) = &mut ch.live {
+                l.void_invitations();
+            }
+            keep_live(app);
+        }
+        Action::Close(id) if ch.closing != Some(id) => ch.closing = Some(id),
+        Action::Close(id) => {
+            ch.closing = None;
+            // the notes as they are now
+            leave(app);
+            app.collab.load();
+            let name = app.collab.name.clone();
+            change(app, |list| {
+                if let Some(k) = list.iter_mut().find(|k| k.channel.id == id) {
+                    k.channel.close_to_strangers(&name);
+                }
+            });
+            enter(app, ctx, id);
         }
         Action::AtStart(id, on) => change(app, |list| {
             for k in list {
@@ -557,6 +800,12 @@ fn act(app: &mut App, ctx: &egui::Context, action: Action) {
                 l.remove(id);
             }
         }
+        Action::RemoveAway(key) => {
+            if let Some(l) = &mut ch.live {
+                l.remove_member(key);
+            }
+            keep_live(app);
+        }
         Action::Call(a) => call::act(app, ctx, Place::Channel, a),
     }
 }
@@ -568,7 +817,8 @@ fn content(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
             egui::Label::new(
                 "A channel is a place where the same people meet again: to talk, to write notes \
                  together and to show each other what they work on. It needs no account and no \
-                 server. Whoever comes first opens it, and it goes on until the last one leaves.",
+                 server. Whoever comes first opens it, and it goes on until the last one leaves. \
+                 Somebody new gets in once a member lets them in.",
             )
             .wrap(),
         );
@@ -598,7 +848,7 @@ fn content(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                 egui::TextEdit::singleline(&mut app.collab.name)
                     .hint_text("as the others see it")
                     .char_limit(40)
-                    .desired_width(220.0),
+                    .desired_width(crate::narrow::field(ui.ctx(), 220.0)),
             )
             .labelled_by(l.id);
         });
@@ -617,7 +867,7 @@ fn content(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                     ui.add(
                         egui::TextEdit::singleline(&mut ch.new_name)
                             .char_limit(40)
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     )
                     .labelled_by(l.id);
                     ui.end_row();
@@ -626,7 +876,7 @@ fn content(app: &mut App, ui: &mut egui::Ui, action: &mut Option<Action>) {
                         egui::TextEdit::singleline(&mut ch.new_relay)
                             .hint_text("wss://… (optional)")
                             .char_limit(200)
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     )
                     .labelled_by(l.id);
                     ui.end_row();
@@ -687,7 +937,12 @@ fn row(
         ui.label(RichText::new(format!("# {}", c.name)).strong().size(15.0));
         if let Some(l) = live.filter(|l| !l.is_in()) {
             ui.busy();
-            ui.weak(if l.session().is_some() {
+            ui.weak(if c.is_asking() {
+                match l.code() {
+                    Some(_) => "Waiting to be let in…",
+                    None => "Looking for somebody who lets you in…",
+                }
+            } else if l.session().is_some() {
                 "Looking for the others…"
             } else {
                 "The channel is moving…"
@@ -698,8 +953,12 @@ fn row(
                 if ui.button("Leave").clicked() {
                     *action = Some(Action::Leave);
                 }
-            } else if ui.button("Enter").clicked() {
-                *action = Some(Action::Enter(c.id));
+            } else {
+                let b = ui.add_enabled(c.can_enter(), egui::Button::new("Enter"));
+                let b = b.on_disabled_hover_text("You need a new invitation to this channel");
+                if b.clicked() {
+                    *action = Some(Action::Enter(c.id));
+                }
             }
             ui.menu_button("More ▾", |ui| {
                 let mut on = at_start;
@@ -717,8 +976,13 @@ fn row(
             });
             if ch.copied.is_some_and(|(id, t)| id == c.id && t > now) {
                 ui.label("✔ Copied");
-            } else if ui.button("Copy Invitation").clicked() {
-                *action = Some(Action::Copy(c.id));
+            } else if !c.is_asking() {
+                let on = c.is_open_to_all() || live.is_some_and(|l| l.is_in());
+                let b = ui.add_enabled(on, egui::Button::new("Copy Invitation"));
+                let b = b.on_disabled_hover_text("Enter the channel to invite somebody");
+                if b.clicked() {
+                    *action = Some(Action::Copy(c.id));
+                }
             }
         });
     });
@@ -730,10 +994,114 @@ fn row(
             }
         });
     }
+    if c.is_open_to_all() {
+        open_to_all(app, ui, c, action);
+    }
+    if let Some(code) = live.and_then(|l| l.code()) {
+        let text = format!(
+            "Your code is {code}. Those in the channel see it next to your name, and can ask you \
+             for it."
+        );
+        ui.add(egui::Label::new(text).wrap());
+    }
     if let Some(l) = live.filter(|l| l.is_in()) {
         ui.indent("inside", |ui| inside(app, ui, l, action));
     }
 }
+
+/// What there is to know of a channel of an earlier version.
+fn open_to_all(app: &App, ui: &mut egui::Ui, c: &Channel, action: &mut Option<Action>) {
+    let text = if c.is_own() {
+        "Made with an earlier version: everybody who has the invitation can come in, and nobody \
+         is asked."
+    } else {
+        "Made with an earlier version: everybody who has the invitation can come in, and nobody \
+         is asked. Whoever made the channel can change that."
+    };
+    ui.add(egui::Label::new(RichText::new(text).weak()).wrap());
+    if !c.is_own() {
+        return;
+    }
+    if app.collab.channels.closing == Some(c.id) {
+        let text = "The other members need this version of NotepadEX and a new invitation then. \
+                    The notes stay.";
+        ui.add(egui::Label::new(text).wrap());
+        if ui.button("Change the Channel").clicked() {
+            *action = Some(Action::Close(c.id));
+        }
+    } else if ui.button("Ask Before Anybody Joins…").clicked() {
+        *action = Some(Action::Close(c.id));
+    }
+}
+
+/// How long invitations last, and those that are out there.
+fn invitations(app: &App, ui: &mut egui::Ui, live: &Live, action: &mut Option<Action>) {
+    let Some(g) = &live.channel.guard else {
+        return;
+    };
+    ui.horizontal(|ui| {
+        let l = ui.label("Invitations expire after:");
+        let now = app.collab.minutes;
+        let shown = super::LIFETIMES.iter().find(|l| l.0 == now);
+        egui::ComboBox::from_id_salt("channel_lifetime")
+            .selected_text(shown.map_or("", |l| l.1))
+            .show_ui(ui, |ui| {
+                for (minutes, name) in super::LIFETIMES {
+                    if ui.selectable_label(minutes == now, name).clicked() {
+                        *action = Some(Action::Lifetime(minutes));
+                    }
+                }
+            })
+            .response
+            .labelled_by(l.id);
+    });
+    if let Some(left) = g.tickets_left() {
+        ui.horizontal(|ui| {
+            let left = super::span(left.as_secs().div_ceil(60));
+            ui.weak(format!("Those sent so far work for {left} more."));
+            let hint = "Whoever has one cannot ask to be let in any more. The members stay.";
+            if ui.button("Take Them Back").on_hover_text(hint).clicked() {
+                *action = Some(Action::Void);
+            }
+        });
+    }
+}
+
+/// The members who are not here now.
+fn away(ui: &mut egui::Ui, live: &Live, action: &mut Option<Action>) {
+    let away = live.away();
+    if away.is_empty() {
+        return;
+    }
+    egui::CollapsingHeader::new(format!("Not here now ({})", away.len()))
+        .id_salt("away")
+        .show(ui, |ui| {
+            for (key, name) in away {
+                ui.push_id(key, |ui| {
+                    ui.horizontal(|ui| {
+                        ui.label(name);
+                        let root = live.channel.guard.as_ref().is_some_and(|g| g.root() == key);
+                        if root {
+                            ui.weak("made the channel");
+                        }
+                        if live.channel.is_own() {
+                            let right = egui::Layout::right_to_left(egui::Align::Center);
+                            ui.with_layout(right, |ui| {
+                                if ui.button("Remove").on_hover_text(REMOVE).clicked() {
+                                    *action = Some(Action::RemoveAway(key));
+                                }
+                            });
+                        }
+                    });
+                });
+            }
+        });
+}
+
+const REMOVE: &str = "Sends this person away for good. Invitations sent before let nobody in any \
+                      more, and the other members stay.";
+const REMOVE_EARLIER: &str = "Sends this person away for good. Members who are not here now need \
+                              a new invitation then.";
 
 fn inside(app: &App, ui: &mut egui::Ui, live: &Live, action: &mut Option<Action>) {
     let Some(s) = live.session() else {
@@ -755,7 +1123,11 @@ fn inside(app: &App, ui: &mut egui::Ui, live: &Live, action: &mut Option<Action>
         call::dot(app, ui, s.me);
         ui.label(format!("{} (you)", s.name));
     });
-    let owner = live.channel.owner.is_some();
+    let owner = live.channel.is_own();
+    let hint = match live.channel.is_open_to_all() {
+        true => REMOVE_EARLIER,
+        false => REMOVE,
+    };
     for (id, p) in &s.people {
         ui.push_id(id, |ui| {
             ui.horizontal(|ui| {
@@ -766,8 +1138,6 @@ fn inside(app: &App, ui: &mut egui::Ui, live: &Live, action: &mut Option<Action>
                 }
                 call::badge(app, ui, Place::Channel, *id, p.call);
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    let hint = "Sends this person away for good. Members who are not here now \
-                                need a new invitation then.";
                     if owner && ui.button("Remove").on_hover_text(hint).clicked() {
                         *action = Some(Action::Remove(*id));
                     }
@@ -795,6 +1165,7 @@ fn inside(app: &App, ui: &mut egui::Ui, live: &Live, action: &mut Option<Action>
     if s.people.is_empty() {
         ui.weak("Nobody else is here yet.");
     }
+    away(ui, live, action);
     ui.add_space(4.0);
     call::bar(app, ui, Place::Channel, &mut |a| {
         *action = Some(Action::Call(a))
@@ -831,4 +1202,5 @@ fn inside(app: &App, ui: &mut egui::Ui, live: &Live, action: &mut Option<Action>
             Some(false) => {}
         }
     });
+    invitations(app, ui, live, action);
 }

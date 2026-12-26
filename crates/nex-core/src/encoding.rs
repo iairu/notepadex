@@ -143,22 +143,56 @@ pub fn decode_code_page(bytes: &[u8], cp: u16) -> String {
 }
 
 fn encode_with(enc: &'static encoding_rs::Encoding, text: &str) -> Vec<u8> {
-    let mut encoder = enc.new_encoder();
     let mut out = Vec::with_capacity(text.len());
+    encode_to(enc, text, |part| match part {
+        Ok(bytes) => out.extend_from_slice(bytes),
+        Err(_) => out.push(b'?'),
+    });
+    out
+}
+
+/// Gives `sink` the bytes of `text` in `enc`, and in their places the
+/// characters it cannot hold.
+fn encode_to(
+    enc: &'static encoding_rs::Encoding,
+    text: &str,
+    mut sink: impl FnMut(Result<&[u8], char>),
+) {
+    let mut encoder = enc.new_encoder();
     let mut buf = [0u8; 4096];
     let mut rest = text;
     loop {
         let (result, read, written) =
             encoder.encode_from_utf8_without_replacement(rest, &mut buf, true);
-        out.extend_from_slice(&buf[..written]);
+        sink(Ok(&buf[..written]));
         rest = &rest[read..];
         match result {
             encoding_rs::EncoderResult::InputEmpty => break,
             encoding_rs::EncoderResult::OutputFull => {}
-            encoding_rs::EncoderResult::Unmappable(_) => out.push(b'?'),
+            encoding_rs::EncoderResult::Unmappable(c) => sink(Err(c)),
         }
     }
-    out
+}
+
+/// Calls `lost` with every character of `text` that a file in `encoding`
+/// cannot hold: [`encode`] makes each a `?`.
+pub fn lost_characters(text: &str, encoding: Encoding, mut lost: impl FnMut(char)) {
+    let cp = match encoding {
+        Encoding::Ansi => ansi_code_page(),
+        Encoding::CodePage(cp) => cp,
+        _ => return,
+    };
+    if let Some(enc) = codec(cp) {
+        encode_to(enc, text, |part| {
+            if let Err(c) = part {
+                lost(c);
+            }
+        });
+    } else if let Some(t) = oem_table(cp) {
+        text.chars()
+            .filter(|c| !c.is_ascii() && !t.contains(c))
+            .for_each(lost);
+    }
 }
 
 /// Encodes `text` in code page `cp`; what it cannot hold becomes `?`.
@@ -247,6 +281,11 @@ static DETECT_ENCODING: std::sync::atomic::AtomicBool = std::sync::atomic::Atomi
 
 pub fn set_detect_encoding(on: bool) {
     DETECT_ENCODING.store(on, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Whether [`decode`] guesses the character set of a file.
+pub fn detects_encoding() -> bool {
+    DETECT_ENCODING.load(std::sync::atomic::Ordering::Relaxed)
 }
 
 /// The ANSI code page, or 0 while it is not yet known.
@@ -383,7 +422,7 @@ pub fn code_page_for_locale(locale: &str) -> u16 {
 /// (`Some(false)`, little-endian) position.
 fn utf16_without_bom(bytes: &[u8]) -> Option<bool> {
     let sample = &bytes[..bytes.len().min(4096) & !1];
-    if sample.len() < 4 {
+    if sample.len() < 4 || memchr::memchr(0, sample).is_none() {
         return None;
     }
     let pairs = sample.len() / 2;
@@ -403,6 +442,20 @@ fn utf16_without_bom(bytes: &[u8]) -> Option<bool> {
     }
 }
 
+/// Whether a file that begins with `head` is taken for UTF-16.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) fn is_utf16(head: &[u8]) -> bool {
+    head.starts_with(&[0xFF, 0xFE])
+        || head.starts_with(&[0xFE, 0xFF])
+        || (detects_encoding() && utf16_without_bom(head).is_some())
+}
+
+/// Whether the start of a file is not text (UTF-16 with a mark is).
+pub fn is_binary(bytes: &[u8]) -> bool {
+    let head = &bytes[..bytes.len().min(8000)];
+    !head.starts_with(&[0xFF, 0xFE]) && !head.starts_with(&[0xFE, 0xFF]) && head.contains(&0)
+}
+
 /// Detects the encoding of raw file content and decodes it.
 pub fn decode(bytes: &[u8]) -> (String, Encoding) {
     decode_detecting(
@@ -410,6 +463,22 @@ pub fn decode(bytes: &[u8]) -> (String, Encoding) {
         DETECT_ENCODING.load(std::sync::atomic::Ordering::Relaxed),
         ansi_code_page(),
     )
+}
+
+/// [`decode`] for bytes that are not needed any more: most files are valid
+/// UTF-8, and their bytes become the text as they are.
+pub fn decode_vec(bytes: Vec<u8>) -> (String, Encoding) {
+    // (what `decode_detecting` looks at before it takes bytes for UTF-8)
+    let marked = [&[0xEF, 0xBB, 0xBF][..], &[0xFF, 0xFE], &[0xFE, 0xFF]]
+        .iter()
+        .any(|bom| bytes.starts_with(bom));
+    if marked || (detects_encoding() && utf16_without_bom(&bytes).is_some()) {
+        return decode(&bytes);
+    }
+    match String::from_utf8(bytes) {
+        Ok(text) => (text, Encoding::Utf8),
+        Err(e) => decode(e.as_bytes()),
+    }
 }
 
 /// [`decode`], with "Autodetect character encoding" given as `detect` and
@@ -483,16 +552,17 @@ pub fn detect_charset(bytes: &[u8]) -> Option<u16> {
 /// page when the detector only fell back to Windows-1252 or when the text
 /// reads the same in it.
 fn detect_charset_for(bytes: &[u8], ansi: u16) -> Option<u16> {
-    let mut det = chardetng::EncodingDetector::new();
+    use chardetng::{EncodingDetector, Iso2022JpDetection, Utf8Detection};
+    let mut det = EncodingDetector::new(Iso2022JpDetection::Allow);
     let sample = &bytes[..bytes.len().min(DETECT_SAMPLE)];
     det.feed(sample, sample.len() == bytes.len());
     // UTF-8 is not allowed: the bytes failed to decode as UTF-8, and
     // reading them as such would lose the invalid bytes on save
-    let mut guess = det.guess(None, false);
+    let mut guess = det.guess(None, Utf8Detection::Deny);
     if let (Some(tld), Some(ansi_enc)) = (country_of(ansi), codec(ansi)) {
         let non_ascii = sample.iter().filter(|b| !b.is_ascii()).count();
         if non_ascii < SHORT_SAMPLE {
-            let local = det.guess(Some(tld), false);
+            let local = det.guess(Some(tld), Utf8Detection::Deny);
             if local != guess && reads_plausibly(local, sample) {
                 guess = local;
             }
@@ -689,6 +759,16 @@ mod tests {
     }
 
     #[test]
+    fn every_byte_survives_in_oem() {
+        let bytes: Vec<u8> = (0..=255).collect();
+        for (cp, _) in crate::oem::OEM {
+            let text = decode_code_page(&bytes, *cp);
+            assert_eq!(encode_code_page(&text, *cp), bytes, "{cp}");
+            assert!(!text.contains('\u{fffd}'), "{cp}");
+        }
+    }
+
+    #[test]
     fn round_trips() {
         let text = "héllo wörld €\r\n";
         for enc in [
@@ -725,6 +805,22 @@ mod tests {
         assert_eq!(decode_code_page(b"\x80\xb0", 437), "Ç░");
         assert_eq!(encode_code_page("Ç░", 437), b"\x80\xb0");
         assert_eq!(Encoding::CodePage(1251).display_name(), "Windows-1251");
+    }
+
+    #[test]
+    fn tells_what_is_lost() {
+        let lost = |text: &str, encoding| {
+            let mut out = String::new();
+            lost_characters(text, encoding, |c| out.push(c));
+            out
+        };
+        let text = "Zażółć → 日本";
+        assert_eq!(lost(text, Encoding::CodePage(1252)), "żłć→日本");
+        assert_eq!(lost(text, Encoding::CodePage(1250)), "→日本");
+        assert_eq!(lost(text, Encoding::CodePage(437)), "żłć→日本");
+        assert_eq!(lost(text, Encoding::Utf8), "");
+        assert_eq!(lost(text, Encoding::Utf16LeBom), "");
+        assert_eq!(lost("h\u{e9}llo", Encoding::CodePage(1252)), "");
     }
 
     #[test]

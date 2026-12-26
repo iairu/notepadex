@@ -5,6 +5,7 @@
 //! offsets in points are too coarse for millions of lines.
 
 use super::*;
+use crate::scroll_bar::{scroll_bar, BAR};
 use crate::scroll_menu::UiExt;
 use egui::text::{CCursor, LayoutJob, TextFormat};
 use egui::{pos2, vec2, Color32, FontId, Rect, RichText, Sense, Stroke, Ui};
@@ -13,7 +14,6 @@ use nex_log::rules::colours;
 /// The most characters of a line that are drawn (all are searched, and
 /// copied).
 const MAX_DRAWN: usize = 5_000;
-const BAR: f32 = 12.0;
 
 fn rgb(c: u32) -> Color32 {
     Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, c as u8)
@@ -95,6 +95,21 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let Some(mut view) = app.logs.views.remove(&tab_id) else {
         return;
     };
+    #[cfg(not(target_arch = "wasm32"))]
+    if !view.wake_soon(ui.ctx()) {
+        let full = ui.available_rect_before_wrap();
+        ui.allocate_rect(full, Sense::hover());
+        ui.painter().rect_filled(full, 0.0, app.theme.bg);
+        ui.painter().text(
+            full.center(),
+            egui::Align2::CENTER_CENTER,
+            "Opening the log…",
+            FontId::proportional(14.0),
+            app.theme.dim_text,
+        );
+        app.logs.views.insert(tab_id, view);
+        return;
+    }
     let is_active = active_doc(app) == index;
     let active_tab = app.active.min(app.tabs.len() - 1);
     let take_focus = is_active && std::mem::take(&mut app.tabs[active_tab].view.focus);
@@ -1292,67 +1307,6 @@ fn context_menu(ui: &mut Ui, view: &mut View, asks: &mut Vec<Ask>) {
     if item(ui, true, "Open as Text".into()) {
         asks.push(Ask::Command(CMD_LOG_VIEWER));
     }
-}
-
-/// A scroll bar in `rect` for `len` units of which `page` are shown from
-/// `at`. Returns where it was moved to.
-fn scroll_bar(
-    ui: &Ui,
-    t: &crate::theme::Theme,
-    rect: Rect,
-    vertical: bool,
-    at: f64,
-    page: f64,
-    len: f64,
-) -> Option<f64> {
-    ui.painter().rect_filled(rect, 0.0, t.bg);
-    if len <= page || page <= 0.0 {
-        return None;
-    }
-    let id = ui.scope_id().with(("log_scroll", vertical));
-    let resp = ui.interact(rect, id, Sense::click_and_drag());
-    let (start, size) = if vertical {
-        (rect.top(), rect.height())
-    } else {
-        (rect.left(), rect.width())
-    };
-    let handle = ((page / len) as f32 * size).max(24.0).min(size);
-    let room = (size - handle).max(1.0);
-    let max = len - page;
-    let place = start + (at / max).clamp(0.0, 1.0) as f32 * room;
-    let mut to = None;
-    if let Some(p) = resp.interact_pointer_pos() {
-        let p = if vertical { p.y } else { p.x };
-        // the handle is held where it was taken; beside it, it jumps
-        let held: f32 = if resp.drag_started() || resp.clicked() {
-            let origin =
-                ui.input(|i| i.pointer.press_origin())
-                    .map_or(p, |o| if vertical { o.y } else { o.x });
-            let grab = origin - place;
-            let grab = if (0.0..=handle).contains(&grab) {
-                grab
-            } else {
-                handle / 2.0
-            };
-            ui.data_mut(|d| d.insert_temp(id, grab));
-            grab
-        } else {
-            ui.data(|d| d.get_temp(id)).unwrap_or(handle / 2.0)
-        };
-        to = Some(((p - held - start) / room).clamp(0.0, 1.0) as f64 * max);
-    }
-    let color = if resp.hovered() || resp.dragged() {
-        t.hot_edge
-    } else {
-        t.edge
-    };
-    let r = if vertical {
-        Rect::from_min_size(pos2(rect.left(), place), vec2(rect.width(), handle))
-    } else {
-        Rect::from_min_size(pos2(place, rect.top()), vec2(handle, rect.height()))
-    };
-    ui.painter().rect_filled(r.shrink(2.0), 4.0, color);
-    to
 }
 
 // ----- Highlight Rules ------------------------------------------------------------------

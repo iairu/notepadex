@@ -371,7 +371,7 @@ fn show_style(s: &mut DialogState, node: &StyleNode, lexer: &str, user_ext: &str
         },
     );
     let font = node.get("fontName").unwrap_or_default().to_string();
-    let mut fonts: Vec<String> = FONTS.iter().map(|f| f.to_string()).collect();
+    let mut fonts = crate::font_picker::with_installed(&FONTS, None);
     if !fonts.contains(&font) {
         fonts.push(font.clone());
     }
@@ -446,7 +446,8 @@ fn description(style: &str, global: bool) -> String {
                 .into()
         }
         "Default Style" => {
-            "The style of the text that no language styles, and the base of every other style."
+            "The style of the text that no language styles, and the base of every other style. \
+             Preferences > Fonts can set one editor font for every theme, which wins over this one."
                 .into()
         }
         "Current line background colour" => {
@@ -634,7 +635,10 @@ pub fn handle(app: &mut App, ctx: &egui::Context, s: &mut DialogState, ev: &Dial
     }
     match ev.clicked.as_deref() {
         Some("IDC_SAVECLOSE_BUTTON") => {
-            save(app, ctx);
+            if !save(app, ctx) {
+                // it stays open, with the changes in it
+                return false;
+            }
             app.dialogs.close_generic(DIALOG);
             return true;
         }
@@ -713,23 +717,26 @@ fn file_of(app: &App) -> String {
     }
 }
 
-fn save(app: &mut App, ctx: &egui::Context) {
+/// Whether the changes are saved, or there were none.
+fn save(app: &mut App, ctx: &egui::Context) -> bool {
     let Some(model) = app.styler.model.take() else {
-        return;
+        return true;
     };
     if Some(&model) != app.styler.original.as_ref() {
         let file = file_of(app);
         if let Err(e) = crate::app::write_config(&file, &model.write()) {
+            app.styler.model = Some(model);
             app.dialogs.message(
                 "Style Configurator",
                 format!("{file} could not be saved.\n{e}"),
             );
-        } else {
-            app.notify(ctx, format!("Saved {file}"));
+            return false;
         }
+        app.notify(ctx, format!("Saved {file}"));
     }
     app.syntax.set_preview(None);
     app.syntax.reload();
+    true
 }
 
 /// Settings > Import > Import style theme(s)...

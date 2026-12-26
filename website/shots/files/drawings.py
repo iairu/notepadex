@@ -64,17 +64,41 @@ arrow(merge, save, (324, 200), (520, 34), strokeStyle="dashed")
 words(350, -44, "no", 16)
 words(250, 98, "yes", 16)
 words(-150, 90, "keeps what both\npeople typed", 16, "#e03131")
-json.dump({"type": "excalidraw", "version": 2, "source": "https://www.notepadex.com", "elements": out,
-           "appState": {"gridSize": 20, "viewBackgroundColor": "#ffffff"}, "files": {}}, open("note.excalidraw", "w"), indent=2)
+
+
+def save(name):
+    json.dump({"type": "excalidraw", "version": 2, "source": "https://www.notepadex.com", "elements": out,
+               "appState": {"gridSize": 20, "viewBackgroundColor": "#ffffff"}, "files": {}}, open(name, "w"), indent=2)
+    out.clear()
+
+
+save("note.excalidraw")
+
+# tall and narrow, to stand beside code
+words(-190, -330, "From code to page", 32)
+polygon = box("rectangle", -200, -240, 170, 80, "Polygon", "#a5d8ff")
+circle = box("ellipse", 30, -245, 170, 90, "Circle", "#b2f2bb")
+shape = box("diamond", -105, -90, 210, 150, "Fits on\nthe sheet?", "#ffec99")
+smaller = box("rectangle", 130, 110, 130, 70, "Scale it", "#ffc9c9")
+sheet = box("rectangle", -110, 160, 220, 80, "Export to SVG", "#d0bfff")
+arrow(polygon, shape, (-115, -156), (-40, -66))
+arrow(circle, shape, (115, -152), (40, -66))
+arrow(shape, sheet, (0, 64), (0, 156))
+arrow(shape, smaller, (108, -14), (195, 106))
+arrow(smaller, sheet, (195, 184), (114, 205), strokeStyle="dashed")
+words(12, 92, "yes", 16)
+words(168, 20, "no", 16)
+words(-240, 20, "A4 is\n210 x 297 mm", 16, "#e03131")
+save("page.excalidraw")
 
 cells = []
 for i, (label, style, x, y, w, h) in enumerate([
     ("Order", "ellipse;fillColor=#d5e8d4;strokeColor=#82b366;", 40, 160, 120, 70),
     ("In stock?", "rhombus;fillColor=#fff2cc;strokeColor=#d6b656;", 240, 145, 130, 100),
     ("Pack", "rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;", 460, 165, 120, 60),
-    ("Print the label", "shape=document;fillColor=#dae8fc;strokeColor=#6c8ebf;", 660, 160, 130, 75),
+    ("Print the label", "shape=document;fillColor=#dae8fc;strokeColor=#6c8ebf;", 660, 157.5, 130, 75),
     ("Send", "ellipse;fillColor=#d5e8d4;strokeColor=#82b366;", 870, 160, 120, 70),
-    ("Stock", "shape=cylinder3;boundedLbl=1;size=12;fillColor=#ffe6cc;strokeColor=#d79b00;", 460, 330, 110, 90),
+    ("Stock", "shape=cylinder3;boundedLbl=1;size=12;fillColor=#ffe6cc;strokeColor=#d79b00;", 465, 330, 110, 90),
     ("Order more", "shape=parallelogram;fillColor=#f8cecc;strokeColor=#b85450;", 235, 345, 140, 60),
 ]):
     cells.append(f'<mxCell id="n{i}" value="{label}" style="{style}whiteSpace=wrap;html=1;fontSize=14;" vertex="1" parent="1"><mxGeometry x="{x}" y="{y}" width="{w}" height="{h}" as="geometry"/></mxCell>')

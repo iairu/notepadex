@@ -14,13 +14,16 @@
 //! A language lists its servers in order of preference; the first one that
 //! is installed (or configured in `lsp.json`) is started.
 
-/// How NotepadEX can install a server by itself.
+/// How NotepadEX can install a server by itself. Which version, and the
+/// checksums it must have, is in `pins.json` ([`crate::pins`]); what is named
+/// here is where `examples/pins.rs` looks for the next one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Install {
-    /// `npm install --prefix <data>/lsp/<id> <packages>`; the command is
-    /// then found in `node_modules/.bin`.
+    /// `npm ci` in `<data>/lsp-servers/<id>`, with the versions and
+    /// checksums of [`crate::pins`]; the command is then found in
+    /// `node_modules/.bin`.
     Npm(&'static [&'static str]),
-    /// `go install <module>@latest`, like the ones below into the server's
+    /// `go install <module>@<version>`, like the ones below into the server's
     /// own folder in `<data>/lsp-servers`.
     Go(&'static str),
     /// `cargo install --locked <crate>`.
@@ -69,8 +72,7 @@ pub struct Download {
 
 impl Install {
     /// Installs that only download into NotepadEX's own folder: they need
-    /// nothing else installed and run by themselves when a file needs
-    /// them, as zedex does (`"auto_install": false` in lsp.json stops it).
+    /// nothing else installed.
     pub fn downloads(self) -> bool {
         matches!(self, Install::Npm(_) | Install::GitHub(_) | Install::Url(_))
     }
@@ -309,7 +311,7 @@ pub static SERVERS: &[ServerSpec] = &[
     // ---- zedex language extensions --------------------------------------
     server!("jdtls", "jdtls", [], ["java"], &["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", ".git"],
         Url(&Download { repo: "", java: Some((25, u32::MAX)), bin: "org.eclipse.equinox.launcher_*.jar", assets: &[
-            ("any", "https://download.eclipse.org/jdtls/snapshots/jdt-language-server-latest.tar.gz"),
+            ("any", "https://download.eclipse.org/jdtls/milestones/"),
         ]}),
         "Install Eclipse JDT LS (https://github.com/eclipse-jdtls/eclipse.jdt.ls) as `jdtls` on PATH; it needs Java 25 or newer."),
     server!("phpactor", "phpactor", ["language-server"], ["php"], &["composer.json", ".git"],
@@ -582,7 +584,7 @@ pub static SERVERS: &[ServerSpec] = &[
         Npm(&["@prisma/language-server"]), "Run `npm install -g @prisma/language-server`.",
         { settings: Some(PRISMA_SETTINGS) }),
     server!("elm-language-server", "elm-language-server", ["--stdio"], ["elm"], &["elm.json", ".git"],
-        Npm(&["@elm-tooling/elm-language-server", "elm@latest-0.19.1", "elm-test", "elm-format"]), "Run `npm install -g @elm-tooling/elm-language-server`."),
+        Npm(&["@elm-tooling/elm-language-server", "elm@0.19.1-6", "elm-test", "elm-format"]), "Run `npm install -g @elm-tooling/elm-language-server`."),
     server!("graphql", "graphql-lsp", ["server", "-m", "stream"], ["graphql"],
         &[".graphqlrc", ".graphqlrc.yml", ".graphqlrc.json", "graphql.config.js", "package.json", ".git"],
         Npm(&["graphql-language-service-cli"]), "Run `npm install -g graphql-language-service-cli`."),
@@ -632,6 +634,78 @@ pub static SERVERS: &[ServerSpec] = &[
         Manual, "Install the Bicep language server (https://github.com/Azure/bicep)."),
 ];
 
+/// The debug adapters the Test Explorer downloads, by the name of their
+/// folder.
+pub static DEBUGGERS: &[(&str, Download)] = &[
+    (
+        "js-debug",
+        Download {
+            repo: "microsoft/vscode-js-debug",
+            assets: &[("any", "js-debug-dap-v*.tar.gz")],
+            bin: "dapDebugServer.js",
+            java: None,
+        },
+    ),
+    (
+        "codelldb",
+        Download {
+            repo: "vadimcn/codelldb",
+            assets: &[
+                ("linux-x64", "codelldb-linux-x64.vsix"),
+                ("linux-arm64", "codelldb-linux-arm64.vsix"),
+                ("macos-x64", "codelldb-darwin-x64.vsix"),
+                ("macos-arm64", "codelldb-darwin-arm64.vsix"),
+                ("windows-x64", "codelldb-win32-x64.vsix"),
+            ],
+            bin: "codelldb",
+            java: None,
+        },
+    ),
+    // its releases have no build for macOS
+    (
+        "netcoredbg",
+        Download {
+            repo: "Samsung/netcoredbg",
+            assets: &[
+                ("linux-x64", "netcoredbg-linux-amd64.tar.gz"),
+                ("linux-arm64", "netcoredbg-linux-arm64.tar.gz"),
+                ("windows-x64", "netcoredbg-win64.zip"),
+            ],
+            bin: "netcoredbg",
+            java: None,
+        },
+    ),
+    (
+        "php-debug",
+        Download {
+            repo: "xdebug/vscode-php-debug",
+            assets: &[("any", "php-debug-*.vsix")],
+            bin: "phpDebug.js",
+            java: None,
+        },
+    ),
+];
+
+/// Prettier, installed as zedex installs its npm servers.
+pub static PRETTIER: ServerSpec = ServerSpec {
+    id: "prettier",
+    command: "prettier",
+    args: &[],
+    languages: &[],
+    root_markers: &[],
+    install: Install::Npm(&["prettier"]),
+    hint: "Install Prettier with `npm install -g prettier`.",
+    tcp_port: None,
+    addon: false,
+    requires_marker: false,
+    initialization_options: None,
+    settings: None,
+};
+
+pub fn debugger(id: &str) -> Option<&'static Download> {
+    DEBUGGERS.iter().find(|(d, _)| *d == id).map(|(_, d)| d)
+}
+
 /// The servers that the web app runs, and the script of each: a web worker,
 /// `lsp/<script>.js` beside the app, built from `web/src/<script>.mjs`.
 pub static WEB_WORKERS: &[(&str, &str)] = &[
@@ -641,6 +715,20 @@ pub static WEB_WORKERS: &[(&str, &str)] = &[
     ("vscode-html-language-server", "html"),
     ("nex-toml", "toml"),
     ("yaml-language-server", "yaml"),
+    ("basedpyright", "python"),
+    ("ruff", "ruff"),
+    ("bash-language-server", "bash"),
+    ("dockerfile-language-server", "dockerfile"),
+    ("graphql", "graphql"),
+    ("prisma-language-server", "prisma"),
+    ("elm-language-server", "elm"),
+    ("vue-language-server", "vue"),
+    ("svelte-language-server", "svelte"),
+    ("astro-ls", "astro"),
+    ("nex-markdown", "markdown"),
+    ("nex-xml", "xml"),
+    ("nex-syntax", "syntax"),
+    ("nex-code", "code"),
 ];
 
 /// The script of server `id` in the web app, if it runs there.
@@ -656,12 +744,50 @@ const TOML_SETTINGS: &str = r#"{"toml": {"schemas": [
   {"fileMatch": ["netlify.toml"], "url": "https://www.schemastore.org/netlify.json"}
 ]}}"#;
 
-/// Servers that only the web app has: NotepadEX's own for TOML, as Taplo
-/// is too large to download into a page.
+/// The settings of a server in the web app, where they are not
+/// [`ServerSpec::settings`].
+static WEB_SETTINGS: &[(&str, &str)] = &[
+    // the packages installed on the computer are not there to be imported,
+    // and without their types the recommended checks complain about each use
+    (
+        "basedpyright",
+        r#"{"basedpyright": {"analysis": {"typeCheckingMode": "standard", "diagnosticSeverityOverrides":
+          {"reportMissingImports": "none", "reportMissingModuleSource": "none"}}}}"#,
+    ),
+];
+
+/// The settings that `spec` starts with, where NotepadEX runs now.
+pub fn settings(spec: &ServerSpec) -> Option<&'static str> {
+    if cfg!(target_arch = "wasm32") {
+        if let Some((_, json)) = WEB_SETTINGS.iter().find(|(id, _)| *id == spec.id) {
+            return Some(json);
+        }
+    }
+    spec.settings
+}
+
+/// Servers that only the web app has, in place of programs that a browser
+/// cannot run. For TOML, Markdown and XML they do what those do; `nex-code`
+/// knows where things are defined by their names, and no types.
 #[rustfmt::skip]
 static WEB_ONLY: &[ServerSpec] = &[
     server!("nex-toml", "", [], ["toml"], GIT, Manual, "Part of the web app.",
         { settings: Some(TOML_SETTINGS) }),
+    server!("nex-markdown", "", [], ["markdown"], GIT, Manual, "Part of the web app."),
+    server!("nex-xml", "", [], ["xml"], GIT, Manual, "Part of the web app."),
+    ServerSpec {
+        // the languages' own parsers, for mistakes
+        addon: true,
+        ..server!("nex-syntax", "", [], ["php", "ruby", "lua", "go"], GIT, Manual, "Part of the web app.")
+    },
+    server!("nex-code", "", [],
+        ["c", "cpp", "objc", "cs", "java", "go", "rust", "kotlin", "scala", "swift", "php", "ruby", "lua", "dart",
+         "elixir", "solidity", "r", "terraform", "zig", "bicep", "groovy", "haskell", "odin", "powershell",
+         "starlark", "sql", "mssql", "perl", "raku", "erlang", "caml", "fsharp", "nim", "latex", "tex", "gdscript",
+         "fortran", "fortran77", "d", "cmake", "makefile", "asm", "mmixal", "vhdl", "verilog", "ada", "pascal",
+         "matlab", "coffeescript", "forth", "scheme", "lisp", "clojure", "cobol", "typst", "gleam", "nix", "fish",
+         "proto", "rst", "julia", "glsl", "wgsl"],
+        GIT, Manual, "Part of the web app."),
 ];
 
 fn known() -> impl Iterator<Item = &'static ServerSpec> {
@@ -763,6 +889,44 @@ mod tests {
         }
         let settings: serde_json::Value = serde_json::from_str(TOML_SETTINGS).unwrap();
         assert!(settings["toml"]["schemas"].is_array());
+        for (id, json) in WEB_SETTINGS {
+            assert!(web_worker(id).is_some(), "{id}");
+            serde_json::from_str::<serde_json::Value>(json).unwrap_or_else(|e| panic!("{id}: {e}"));
+        }
+    }
+
+    #[test]
+    fn the_web_app_has_a_server_for_every_language() {
+        let web = || {
+            let all = SERVERS.iter().chain(WEB_ONLY);
+            all.filter(|s| s.id == crate::builtin::ID || web_worker(s.id).is_some())
+        };
+        for l in LANGUAGES {
+            let main = |s: &&ServerSpec| !s.addon && s.languages.contains(&l.name);
+            assert_eq!(
+                SERVERS.iter().any(|s| main(&s)),
+                web().any(|s| main(&s)),
+                "{}",
+                l.name
+            );
+        }
+        // and the one for most of them can read each
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/web/src");
+        let read = |file: &str| std::fs::read_to_string(format!("{folder}/{file}")).unwrap();
+        let tables = read("code-grammars.mjs") + &read("code-words.mjs");
+        for name in WEB_ONLY
+            .iter()
+            .find(|s| s.id == "nex-code")
+            .unwrap()
+            .languages
+        {
+            let id = nex_core::lang::by_name(name).unwrap().lsp_id;
+            let key = |k: String| tables.contains(&format!("\n  {k}: {{"));
+            assert!(
+                key(id.to_owned()) || key(format!("\"{id}\"")),
+                "{name}: {id}"
+            );
+        }
     }
 
     #[test]

@@ -80,6 +80,52 @@ fn git_marks_of_all_tabs() {
     });
 }
 
+/// The git status follows files that other programs change, without git
+/// being asked from time to time.
+#[test]
+fn git_status_follows_the_disk() {
+    isolated("many::git_status_follows_the_disk", || {
+        let dir = work_dir().join("repo");
+        std::fs::create_dir_all(dir.join("in")).unwrap();
+        let files = [dir.join("a.txt"), dir.join("in/b.txt")];
+        write(&files, |n| format!("file {n}\n"));
+        let user = ["-c", "user.name=a", "-c", "user.email=a@b"];
+        if !(git(&dir, &["init", "-q"]) && git(&dir, &["add", "."])) {
+            return; // no git here
+        }
+        assert!(git(&dir, &[&user[..], &["commit", "-qm", "x"]].concat()));
+        let mut ui = open(&files[..1]);
+        let changed = |ui: &mut Ui| -> Option<Vec<String>> {
+            let status = ui.app().git.repos.values().next()?;
+            Some(status.files.iter().map(|f| f.path.clone()).collect())
+        };
+        wait(&mut ui, "the watcher", |ui| ui.app().git.watched() == 1);
+        wait(&mut ui, "the status", |ui| changed(ui).is_some());
+        // (what the start of the watcher asked for)
+        for _ in 0..60 {
+            std::thread::sleep(Duration::from_millis(10));
+            ui.frame();
+        }
+        let asked = ui.app().git.asked_all();
+        std::fs::write(&files[1], "changed\n").unwrap();
+        wait(&mut ui, "the change", |ui| {
+            changed(ui).is_some_and(|c| c == ["in/b.txt"])
+        });
+        std::fs::write(dir.join("in/new.txt"), "new\n").unwrap();
+        std::fs::write(&files[1], "file 1\n").unwrap();
+        wait(&mut ui, "the new file", |ui| {
+            changed(ui).is_some_and(|c| c == ["in/new.txt"])
+        });
+        assert_eq!(ui.app().git.asked_all(), asked);
+        // the index is about all files
+        assert!(git(&dir, &["add", "."]));
+        wait(&mut ui, "the index", |ui| {
+            let mut repos = ui.app().git.repos.values();
+            repos.any(|s| s.files.iter().any(|f| f.staged()))
+        });
+    });
+}
+
 #[test]
 fn followed_files_out_of_sight() {
     isolated("many::followed_files_out_of_sight", || {

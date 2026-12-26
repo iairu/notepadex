@@ -175,7 +175,7 @@ export async function brandPages({ brandDir, outDir, repo }) {
         .map((c) => c.trim());
     while (i < lines.length) {
       const line = lines[i];
-      if (!line.trim() || /^<!--.*-->$/.test(line.trim())) {
+      if (!line.trim() || (line.trim().startsWith("<!--") && line.trim().endsWith("-->"))) {
         i++;
       } else if (/^#{2,4} /.test(line)) {
         const level = Math.max(2, line.match(/^#+/)[0].length - shift);

@@ -1,0 +1,43 @@
+[package]
+name = "nex-fence"
+description = "Keeps the programs NotepadEX starts (agents, MCP servers, language servers) inside the project's folder"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# Clocks that work in the web app too.
+web-time = "1"
+# Passwords of proxies.
+base64 = "0.23"
+# What the host of a terminal is told (nex-terminal).
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[target.'cfg(unix)'.dependencies]
+# The system calls of Landlock, and terminals.
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+# Names of the identities that folders are opened to.
+sha2 = "0.11"
+windows-sys = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_NetworkManagement_NetManagement",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Console",
+    "Win32_System_IO",
+    "Win32_System_JobObjects",
+    "Win32_System_Registry",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[dev-dependencies]
+# examples/check.rs: programs in a terminal.
+portable-pty = "0.9"

@@ -272,6 +272,20 @@ pub(crate) async fn delete<P: Platform>(
     }
 }
 
+/// Deletes a file if it still has this revision.
+pub(crate) async fn delete_revision<P: Platform>(
+    platform: &P,
+    token: &str,
+    path: &str,
+    rev: &str,
+) -> Result<(), SyncError> {
+    let args = json!({ "path": path, "parent_rev": rev });
+    match rpc(platform, token, "/files/delete_v2", args).await {
+        Err(e) if e.is_conflict("not_found") => Ok(()),
+        other => other.map(|_| ()),
+    }
+}
+
 pub(crate) async fn rename<P: Platform>(
     platform: &P,
     token: &str,

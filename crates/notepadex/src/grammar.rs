@@ -519,6 +519,16 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     ctx.request_repaint();
 }
 
+/// Lets go of the rules. They are loaded again when there is something new
+/// to check; what was found stays.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn free(app: &mut App) {
+    let s = &mut app.grammar;
+    if s.asked.is_empty() {
+        s.checker = None;
+    }
+}
+
 fn hash_of(parts: impl std::hash::Hash) -> u64 {
     use std::hash::{BuildHasher, BuildHasherDefault};
     BuildHasherDefault::<std::collections::hash_map::DefaultHasher>::default().hash_one(parts)
@@ -686,6 +696,8 @@ pub fn prepare(
         tab.id,
         doc.revision(),
         doc.lineage(),
+        syntax.trees(tab.id),
+        syntax.loaded(),
         language.name,
         s.comments,
         first,
@@ -787,7 +799,9 @@ fn start_search(app: &mut App, ctx: &egui::Context, forward: bool) {
         return;
     };
     let lines = doc.len_lines();
+    syntax.patient = true;
     let (mut parts, _) = parts_of(syntax, tab.id, language, doc, way, 0, lines);
+    syntax.patient = false;
     parts.sort_by_key(|p| p.1.range());
     let sel = doc.sel;
     // round the text once: from the caret on, then what is before it

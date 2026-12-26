@@ -14,16 +14,18 @@
 //! touch, unsaved, so they can be reviewed and undone.
 
 use crate::app::App;
-use crate::find_ops::{FileHits, Hit};
+use crate::hits::{FileHits, Hit};
 use crate::lsp::{from_lsp, to_lsp, *};
 use crate::lsp_ui::SemanticSpan;
+use crate::status_popup;
 use nex_core::Document;
 use nex_lsp::features::{
     CodeAction, CodeLens, ColorInfo, ColorPresentation, FileChange, FormatOptions, LspCommand,
     Symbol, WorkspaceEdit,
 };
 use nex_lsp::{
-    Answer, Command, CompletionItem, Diagnostic, Location, Query, Range, TextEdit, Triggers, Way,
+    Answer, Command, CompletionItem, Consent, Diagnostic, Location, Query, Range, TextEdit,
+    Triggers, Way,
 };
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -187,6 +189,13 @@ pub(crate) enum Pending {
     },
 }
 
+impl State {
+    /// The document `tab` gets another server, which was asked nothing yet.
+    pub fn server_changed(&mut self, tab: u64) {
+        self.auto.remove(&tab);
+    }
+}
+
 impl Pending {
     /// Asked by a command (not automatically while typing or resting).
     fn asked(&self) -> bool {
@@ -248,7 +257,32 @@ struct ColorBox {
     ways: Vec<ColorPresentation>,
 }
 
-/// A question a server asks.
+/// What the user is asked to let NotepadEX install.
+pub enum Offered {
+    Server(String),
+    /// Prettier, for a document that waits to be formatted with it.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    Prettier(crate::formatters::Waiting),
+}
+
+impl Offered {
+    fn name(&self) -> &str {
+        match self {
+            Offered::Server(server) => server,
+            Offered::Prettier(_) => "Prettier",
+        }
+    }
+}
+
+/// Something NotepadEX would install, once the user says so.
+struct Offer {
+    of: Offered,
+    text: String,
+    /// Its popup opens without a click.
+    open: bool,
+}
+
+/// A question a server asks, by its number.
 struct Question {
     id: u64,
     server: String,
@@ -281,6 +315,10 @@ pub struct State {
     rename: Option<RenameBox>,
     color: Option<ColorBox>,
     questions: VecDeque<Question>,
+    /// They wait in the status bar, one at a time.
+    offers: VecDeque<Offer>,
+    /// The status bar has no room for them.
+    offers_squeezed: bool,
     /// The colours last shown, by tab, as the server gave them.
     colors: HashMap<u64, (u64, Vec<ColorInfo>)>,
     auto: HashMap<u64, Auto>,
@@ -741,7 +779,8 @@ pub fn stop_format_on_save(app: &mut App, ctx: &egui::Context) {
 /// The language server of tab `index` formats documents.
 pub fn can_format(app: &mut App, ctx: &egui::Context, index: usize) -> bool {
     let tab = app.tabs[index].id;
-    server_running(app, tab) && offers(app, ctx, tab, "documentFormattingProvider")
+    (server_running(app, tab) || crate::lsp::resting(app, tab))
+        && offers(app, ctx, tab, "documentFormattingProvider")
 }
 
 /// The language server of tab `index` formats it (and the tab is saved
@@ -1476,7 +1515,7 @@ pub fn answer(app: &mut App, ctx: &egui::Context, request: u64, answer: Answer) 
                 .filter(|e| e.range.end.line <= line && e.range.start.line < line.max(1))
                 .collect();
             if !edits.is_empty() {
-                apply_text_edits(&mut app.tabs[i].doc, &edits);
+                apply_beside(&mut app.tabs[i].doc, &edits);
             }
         }
         (
@@ -1678,6 +1717,20 @@ pub fn apply_text_edits(doc: &mut Document, edits: &[TextEdit]) {
     doc.set_caret(to, false);
 }
 
+/// [`apply_text_edits`] above what is being typed: the selections stay on
+/// their text.
+pub fn apply_beside(doc: &mut Document, edits: &[TextEdit]) {
+    let before = (doc.sel, doc.extra.clone(), doc.sel.caret);
+    apply_text_edits(doc, edits);
+    let by = doc.sel.caret as isize - before.2 as isize;
+    let moved = |p: usize| (p as isize + by).max(0) as usize;
+    let moved = |s: nex_core::Selection| nex_core::Selection {
+        anchor: moved(s.anchor),
+        caret: moved(s.caret),
+    };
+    doc.set_selections(moved(before.0), before.1.into_iter().map(moved).collect());
+}
+
 /// Applies a workspace edit: open documents are edited in place, other
 /// files are opened and edited (unsaved). Returns the number of files.
 pub fn apply_workspace_edit(app: &mut App, edit: &WorkspaceEdit) -> usize {
@@ -1714,6 +1767,9 @@ pub fn apply_workspace_edit(app: &mut App, edit: &WorkspaceEdit) -> usize {
                 files += 1;
             }
             FileChange::Create { path } => {
+                if !crate::drives::answers(path) {
+                    continue;
+                }
                 if !nex_core::fs::exists(path) {
                     if let Some(dir) = path.parent() {
                         let _ = nex_core::fs::create_dir_all(dir);
@@ -1723,9 +1779,13 @@ pub fn apply_workspace_edit(app: &mut App, edit: &WorkspaceEdit) -> usize {
                 files += 1;
             }
             FileChange::Rename { from, to } => {
+                if !crate::drives::answers(from) || !crate::drives::answers(to) {
+                    continue;
+                }
                 if nex_core::fs::rename(from, to).is_ok() {
                     for t in &mut app.tabs {
                         if t.doc.path.as_deref() == Some(from.as_path()) {
+                            app.watch.renamed(t.id, to);
                             t.doc.path = Some(to.clone());
                         }
                     }
@@ -1733,6 +1793,9 @@ pub fn apply_workspace_edit(app: &mut App, edit: &WorkspaceEdit) -> usize {
                 files += 1;
             }
             FileChange::Delete { path } => {
+                if !crate::drives::answers(path) {
+                    continue;
+                }
                 #[cfg(not(target_arch = "wasm32"))]
                 let _ = std::fs::remove_file(path);
                 #[cfg(target_arch = "wasm32")]
@@ -1879,7 +1942,7 @@ fn file_hits(
     let doc: &Document = match tab {
         Some(t) => &t.doc,
         None => {
-            let bytes = nex_core::fs::read(&path).unwrap_or_default();
+            let bytes = crate::drives::read(&path).unwrap_or_default();
             loaded = Document::from_bytes(&bytes);
             &loaded
         }
@@ -1900,7 +1963,7 @@ fn file_hits(
             Hit {
                 line,
                 cols: (a, b.max(a)),
-                text: format!("{}{}", doc.line_text(line), suffix(i)),
+                text: format!("{}{}", doc.line_text(line), suffix(i)).into(),
                 more: Vec::new(),
             }
         })
@@ -1997,7 +2060,7 @@ fn show_problems(app: &mut App, ctx: &egui::Context) {
         // the messages, for the editable excerpts
         fh.notes = list
             .iter()
-            .zip(&fh.hits)
+            .zip(fh.hits.iter())
             .zip(notes)
             .map(|((d, h), text)| crate::multibuffer::Note {
                 line: h.line,
@@ -2111,6 +2174,7 @@ fn popups(app: &mut App, ctx: &egui::Context) {
     rename_box(app, ctx);
     color_box(app, ctx);
     question_box(app, ctx);
+    offer_box(app, ctx);
 }
 
 fn color32(c: [f32; 4]) -> egui::Color32 {
@@ -2198,6 +2262,121 @@ pub fn question(
     });
 }
 
+/// Asks before something is installed, in the status bar. `offer` says which
+/// version of what, and from where; with `open` it does not wait for a
+/// click.
+pub fn ask_install(app: &mut App, ctx: &egui::Context, of: Offered, offer: &str, open: bool) {
+    let what = match &of {
+        Offered::Server(_) => "A file you opened has a language server that is not installed.",
+        Offered::Prettier(_) => "Prettier formats this file, and is not installed.",
+    };
+    let text = format!(
+        "{what} NotepadEX would install {offer}. It is a program that runs on your computer."
+    );
+    drop_offer(app, ctx, of.name());
+    let offers = &mut state(app, ctx).offers;
+    let new = Offer { of, text, open };
+    if open {
+        offers.push_front(new);
+    } else {
+        offers.push_back(new);
+    }
+    ctx.request_repaint();
+}
+
+/// `name` is not offered any more: it is being installed, or offered anew.
+pub fn drop_offer(app: &mut App, ctx: &egui::Context, name: &str) {
+    state(app, ctx).offers.retain(|o| o.of.name() != name);
+}
+
+/// The first offer in the status bar: a click opens it.
+pub fn install_field(app: &mut App, ui: &mut egui::Ui) {
+    let t = app.theme;
+    let Some(s) = app.lsp.native.as_mut().map(|n| &mut n.features) else {
+        return;
+    };
+    let Some(offer) = s.offers.front_mut() else {
+        return;
+    };
+    let text = format!("Install {}?", offer.of.name());
+    let width = status_popup::field_width(ui, &text);
+    s.offers_squeezed = ui.available_width() < width;
+    if s.offers_squeezed {
+        return;
+    }
+    let resp = status_popup::field(ui, &t, &text, width, 0.0);
+    if std::mem::take(&mut offer.open) {
+        egui::Popup::open_id(ui.ctx(), egui::Popup::default_response_id(&resp));
+    }
+    let mut answer = None;
+    status_popup::show(&resp, |ui| {
+        status_popup::heading(ui, &text);
+        answer = offer_ui(ui, offer);
+        answer.is_some()
+    });
+    if let Some(answer) = answer {
+        let ctx = ui.ctx().clone();
+        answer_offer(app, &ctx, answer);
+    }
+}
+
+fn offer_ui(ui: &mut egui::Ui, offer: &Offer) -> Option<Consent> {
+    ui.label(&offer.text);
+    let buttons = vec![
+        ("Install", Consent::Install, true),
+        ("Not Now", Consent::NotNow, true),
+        ("Don't Ask Again", Consent::Never, true),
+    ];
+    status_popup::buttons(ui, buttons)
+}
+
+fn answer_offer(app: &mut App, ctx: &egui::Context, answer: Consent) {
+    let n = native(app, ctx);
+    match n.features.offers.pop_front().map(|o| o.of) {
+        Some(Offered::Server(server)) => {
+            n.manager.send(Command::InstallAnswer { server, answer });
+        }
+        Some(Offered::Prettier(waiting)) => {
+            crate::formatters::prettier_answer(app, ctx, waiting, answer);
+        }
+        None => {}
+    }
+}
+
+/// The offer as a window: there is no status bar, or no room in it.
+fn offer_box(app: &mut App, ctx: &egui::Context) {
+    let hidden = app
+        .dialogs
+        .preference_page("General")
+        .checked("IDC_CHECK_HIDESTATUSBAR");
+    let s = state(app, ctx);
+    if !(hidden || s.offers_squeezed) || !s.questions.is_empty() {
+        return;
+    }
+    let Some(offer) = s.offers.front() else {
+        return;
+    };
+    let id = egui::Id::unique("install_offer");
+    let mut open = !crate::os_window::escaped(ctx, id);
+    let mut answer = None;
+    egui::Window::new(format!("Install {}?", offer.of.name()))
+        .id(id)
+        .collapsible(false)
+        .resizable(false)
+        .open(&mut open)
+        .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -40.0))
+        .show(ctx, |ui| {
+            ui.set_width(crate::narrow::width(ui.ctx(), status_popup::WIDTH));
+            answer = offer_ui(ui, offer);
+        });
+    if !open {
+        answer = Some(Consent::NotNow);
+    }
+    if let Some(answer) = answer {
+        answer_offer(app, ctx, answer);
+    }
+}
+
 fn question_box(app: &mut App, ctx: &egui::Context) {
     let n = native(app, ctx);
     let Some(q) = n.features.questions.front() else {
@@ -2215,7 +2394,7 @@ fn question_box(app: &mut App, ctx: &egui::Context) {
         .open(&mut open)
         .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-16.0, -40.0))
         .show(ctx, |ui| {
-            ui.set_max_width(420.0);
+            ui.set_max_width(crate::narrow::width(ui.ctx(), 420.0));
             ui.label(&q.text);
             ui.add_space(6.0);
             ui.horizontal_wrapped(|ui| {
@@ -2227,8 +2406,10 @@ fn question_box(app: &mut App, ctx: &egui::Context) {
             });
         });
     if choice.is_some() || !open {
+        let Some(q) = n.features.questions.pop_front() else {
+            return;
+        };
         let question = q.id;
-        n.features.questions.pop_front();
         n.manager.send(Command::Reply { question, choice });
     }
 }
@@ -2273,7 +2454,7 @@ pub fn file_renamed(app: &mut App, from: &Path, to: &Path) {
     let Some(n) = app.lsp.native.as_mut() else {
         return;
     };
-    let folder = nex_core::fs::is_dir(to);
+    let folder = crate::drives::is_dir(to) == Some(true);
     let (from, to) = (from.to_path_buf(), to.to_path_buf());
     let update = n.features.options.update_imports;
     if update {
@@ -2406,7 +2587,10 @@ fn rename_box(app: &mut App, ctx: &egui::Context) {
         .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 80.0))
         .show(ctx, |ui| {
             ui.label("New name:");
-            let r = ui.add(egui::TextEdit::singleline(&mut b.name).desired_width(320.0));
+            let r = ui.add(
+                egui::TextEdit::singleline(&mut b.name)
+                    .desired_width(crate::narrow::field(ui.ctx(), 320.0)),
+            );
             if b.focus {
                 r.request_focus();
                 b.focus = false;

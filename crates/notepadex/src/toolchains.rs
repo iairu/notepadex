@@ -52,7 +52,8 @@ impl Toolchains {
             let projects = v["projects"][lang.id()].as_object();
             for (root, home) in projects.into_iter().flatten() {
                 if let Some(home) = home.as_str() {
-                    self.chosen.insert((lang, root.into()), home.into());
+                    let root = nex_core::fs::plain(root.into());
+                    self.chosen.insert((lang, root), home.into());
                 }
             }
         }
@@ -81,11 +82,15 @@ impl Toolchains {
 
     /// What the project's file asks for, and the installed version that is.
     fn pinned(&mut self, lang: Lang, root: &Path) -> Option<(Pin, Option<Toolchain>)> {
-        let pin = self
-            .pins
-            .entry((lang, root.to_path_buf()))
-            .or_insert_with(|| toolchain::pin(lang, root))
-            .clone()?;
+        let key = (lang, root.to_path_buf());
+        if !self.pins.contains_key(&key) {
+            let dir = key.1.clone();
+            // (a question for each language)
+            let asked = root.join(lang.id());
+            let pin = crate::drives::ask(&asked, move || toolchain::pin(lang, &dir))?;
+            self.pins.insert(key.clone(), pin);
+        }
+        let pin = self.pins[&key].clone()?;
         let found = toolchain::pinned(&pin, self.installed(lang)).cloned();
         Some((pin, found))
     }
@@ -164,8 +169,11 @@ fn of_tab(app: &mut App, index: usize) -> Option<(Lang, PathBuf)> {
     if let Some(r) = app.toolchains.roots.get(&key) {
         return Some((lang, r.clone()));
     }
-    let top = crate::tasks::project_root(app, Some(&path)).unwrap_or_else(|| key.1.clone());
-    let root = topmost_marked(lang, &key.1, &top).unwrap_or(top);
+    let top = crate::tasks::sure_root(app, &path)?;
+    let dir = key.1.clone();
+    let root = crate::drives::ask(&path, move || {
+        topmost_marked(lang, &dir, &top).unwrap_or(top)
+    })?;
     app.toolchains.roots.insert(key, root.clone());
     Some((lang, root))
 }
@@ -179,19 +187,27 @@ pub fn activated(app: &mut App, dir: &Path) -> Vec<(String, String)> {
         return Vec::new();
     }
     let mut vars = Vec::new();
-    // Projects are named by the paths of tabs, without links and, on
-    // Windows, as `\\?\C:\...`. A terminal's folder may not be.
-    let real = std::fs::canonicalize(dir).unwrap_or_else(|_| dir.to_path_buf());
+    // Projects are named by the paths of tabs, without links. A terminal's
+    // folder may not be.
+    let real = crate::drives::real(dir);
     for t in app.toolchains.holding(dir, &real) {
         let new = t.env_vars(toolchain::path_of(&vars));
         toolchain::set_vars(&mut vars, new);
     }
-    let python = crate::python_env::for_dir(app, dir);
-    if let Some(py) = python.or_else(|| crate::python_env::for_dir(app, &real)) {
+    if let Some(py) = python_of(app, dir) {
         let new = py.env_vars(toolchain::path_of(&vars).as_deref());
         toolchain::set_vars(&mut vars, new);
     }
     vars
+}
+
+/// The Python environment of the project `dir` is in, however `dir` is
+/// written.
+pub fn python_of(app: &mut App, dir: &Path) -> Option<nex_lsp::python::PythonEnv> {
+    crate::python_env::for_dir(app, dir).or_else(|| {
+        let real = crate::drives::real(dir);
+        crate::python_env::for_dir(app, &real)
+    })
 }
 
 /// [`activated`] for the file at `path`.

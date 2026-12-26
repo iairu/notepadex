@@ -83,12 +83,14 @@ pub enum Job {
         open: bool,
     },
     /// Sends the local copy. Unless `force`, a file that changed on the
-    /// server since `expect` is not overwritten.
+    /// server since `expect` is not overwritten. `again`: an earlier try may
+    /// have left a part of the copy there.
     Upload {
         remote: String,
         local: PathBuf,
         expect: Option<Stamp>,
         force: bool,
+        again: bool,
     },
 }
 
@@ -156,6 +158,7 @@ impl Pool {
     /// replaces any open one).
     pub fn connect(&mut self, server: &Server, password: &str) {
         nex_core::ssh::set_password(server, password);
+        nex_core::ssh_key::ask_again();
         // its thread ends with its channel
         self.conns.remove(server);
     }
@@ -218,6 +221,13 @@ pub fn download(app: &mut App, server: Server, remote: String, open: bool) {
         if app.sftp.opening.contains_key(&local) {
             return; // on its way already
         }
+        // saved, and not on the server yet: what is there is older
+        if app.sftp.kept.is_unsent(&local) && local.is_file() {
+            app.sftp.fresh.insert(local.clone());
+            app.open_path(&local);
+            app.sftp.fresh.remove(&local);
+            return;
+        }
         app.sftp.opening.insert(local.clone(), Vec::new());
     }
     app.sftp
@@ -235,7 +245,15 @@ pub fn download(app: &mut App, server: Server, remote: String, open: bool) {
 
 /// Sends the local copy `local` to `remote` on `server`.
 pub fn upload(app: &mut App, server: Server, remote: String, local: PathBuf, force: bool) {
-    let expect = app.sftp.stamps.get(&local).copied();
+    let sftp = &mut app.sftp;
+    let (unsent, again) = (sftp.kept.is_unsent(&local), sftp.kept.may_be_cut(&local));
+    sftp.kept.was_written(&local);
+    if !sftp.left_sent && unsent && sftp.kept.others_send() {
+        *sftp.held.entry(local).or_default() |= force;
+        return;
+    }
+    let expect = app.sftp.kept.stamp(&local);
+    app.sftp.kept.begin(&local);
     if let Some(ctx) = app.sftp.conns.ctx.clone() {
         app.notify(&ctx, format!("Saving to {}...", server.url(&remote)));
     }
@@ -246,8 +264,64 @@ pub fn upload(app: &mut App, server: Server, remote: String, local: PathBuf, for
             local,
             expect,
             force,
+            again,
         },
     );
+}
+
+/// Sends what an earlier start saved and did not get to its server, and
+/// what waited for that one to end.
+pub fn send_left(app: &mut App) {
+    app.sftp.left_sent = true;
+    app.sftp.kept.read_again();
+    for (local, force) in std::mem::take(&mut app.sftp.held) {
+        if let Some((server, remote)) = super::remote_file(&local) {
+            upload(app, server, remote, local, force);
+        }
+    }
+    for local in app.sftp.kept.left() {
+        let Some((server, remote)) = super::remote_file(&local) else {
+            continue;
+        };
+        // a container has to be started first: its document says that it is
+        // not saved
+        if server.is_container() {
+            mark_unsent(app, &local);
+        } else {
+            upload(app, server, remote, local.clone(), false);
+            app.sftp.kept.begun_before(&local);
+        }
+    }
+}
+
+/// The program ends: gives what is on its way a moment to arrive. The next
+/// start sends the rest.
+pub fn on_exit(app: &mut App) {
+    const PATIENCE: Duration = Duration::from_secs(10);
+    let end = Instant::now() + PATIENCE;
+    if !app.sftp.held.is_empty() {
+        while app.sftp.kept.others_send() && Instant::now() < end {
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        send_left(app);
+    }
+    while app.sftp.kept.is_sending() {
+        let left = end.saturating_duration_since(Instant::now());
+        let Ok(reply) = app.sftp.conns.rx.recv_timeout(left) else {
+            app.sftp.kept.cut_off();
+            return;
+        };
+        match reply.done {
+            Done::Uploaded { local, stamp, .. } => app.sftp.kept.arrived(&local, stamp),
+            Done::Conflict { local, .. }
+            | Done::Failed {
+                local: Some(local),
+                upload: true,
+                ..
+            } => app.sftp.kept.failed(&local, false),
+            _ => {}
+        }
+    }
 }
 
 fn mark_unsent(app: &mut App, local: &Path) {
@@ -276,10 +350,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 stamp,
                 open,
             } => {
-                match stamp {
-                    Some(s) => app.sftp.stamps.insert(local.clone(), s),
-                    None => app.sftp.stamps.remove(&local),
-                };
+                app.sftp.kept.set_stamp(&local, stamp);
                 app.sftp.ui.set_status(String::new(), false);
                 if open {
                     app.sftp.fresh.insert(local.clone());
@@ -298,10 +369,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 local,
                 stamp,
             } => {
-                match stamp {
-                    Some(s) => app.sftp.stamps.insert(local, s),
-                    None => app.sftp.stamps.remove(&local),
-                };
+                app.sftp.kept.arrived(&local, stamp);
                 app.notify(ctx, format!("Saved to {}", server.url(&remote)));
             }
             Done::Cancelled { local } => {
@@ -319,7 +387,9 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                     .set_level(rfd::MessageLevel::Warning)
                     .set_buttons(rfd::MessageButtons::YesNo)
                     .show();
-                if overwrite == rfd::MessageDialogResult::Yes {
+                let yes = overwrite == rfd::MessageDialogResult::Yes;
+                app.sftp.kept.failed(&local, !yes);
+                if yes {
                     upload(app, server, remote, local, true);
                 } else {
                     mark_unsent(app, &local);
@@ -345,6 +415,12 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 }
                 if upload {
                     if let Some(local) = &local {
+                        // the next start tries once more: this one may end
+                        // before the session has that the document is not
+                        // saved
+                        let told =
+                            app.sftp.kept.is_begun_before(local) && tab_of(app, local).is_some();
+                        app.sftp.kept.failed(local, told);
                         mark_unsent(app, local);
                     }
                     app.dialogs.message(
@@ -475,19 +551,11 @@ pub(crate) fn connect(server: &Server, password: Option<&str>) -> Result<Session
     cmd.args(ssh_args(server, password.is_some()))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped());
-    if let Some(pw) = password {
-        if let Ok(exe) = std::env::current_exe() {
-            cmd.env("SSH_ASKPASS", exe)
-                .env("SSH_ASKPASS_REQUIRE", "force")
-                .env(nex_core::ssh::ASKPASS_ENV, "1")
-                .env(nex_core::ssh::SECRET_ENV, pw);
-            // ssh before 8.4 uses SSH_ASKPASS only with a DISPLAY
-            if std::env::var_os("DISPLAY").is_none() {
-                cmd.env("DISPLAY", ":0");
-            }
-        }
-    }
+        .stderr(Stdio::piped())
+        .envs(nex_core::ssh::askpass_env_with(
+            server,
+            password.map(str::to_string),
+        ));
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -570,6 +638,29 @@ fn unchanged(local: &Path, there: &proto::Attrs) -> bool {
         })
 }
 
+/// Whether the server has the beginning of the copy `local` and nothing
+/// else: an upload that was cut short.
+fn is_cut(c: &mut Files, remote: &str, local: &Path, size: u64) -> std::io::Result<bool> {
+    use std::io::{Seek, SeekFrom};
+    let mut file = std::fs::File::open(local)?;
+    if size > file.metadata()?.len() {
+        return Ok(false);
+    }
+    let mut same = true;
+    let mut here = Vec::new();
+    c.download(remote, &mut |offset, part| {
+        here.resize(part.len(), 0);
+        file.seek(SeekFrom::Start(offset))?;
+        same &= file.read_exact(&mut here).is_ok() && here == part;
+        match same {
+            true => Ok(()),
+            false => Err(std::io::ErrorKind::Interrupted.into()),
+        }
+    })
+    .or_else(|e| if same { Err(e) } else { Ok(()) })?;
+    Ok(same)
+}
+
 /// The part of a file that has come, removed when it is not needed.
 struct Part(PathBuf);
 
@@ -636,6 +727,7 @@ fn do_job(
     server: &Server,
     transfers: &Transfers,
     job: &Job,
+    second_try: bool,
 ) -> std::io::Result<Done> {
     let c = &mut s.client;
     Ok(match job {
@@ -676,10 +768,12 @@ fn do_job(
             local,
             expect,
             force,
+            again,
         } => {
             if !force {
                 if let (Some(expect), Some(now)) = (expect, stamp(c, remote)) {
-                    if *expect != now {
+                    let may_be_cut = *again || second_try;
+                    if *expect != now && !(may_be_cut && is_cut(c, remote, local, now.size)?) {
                         return Ok(Done::Conflict {
                             remote: remote.clone(),
                             local: local.clone(),
@@ -727,13 +821,33 @@ struct Worker {
 impl Worker {
     fn run(self, jobs: Receiver<Job>) {
         let mut session: Option<Session> = None;
-        for job in jobs {
+        // what was sent: the stamp the editor expected, and the new one
+        let mut sent: HashMap<String, (Option<Stamp>, Stamp)> = HashMap::new();
+        for mut job in jobs {
             if self.is_large(&mut session, &job) {
                 let own = self.clone();
-                std::thread::spawn(move || own.answer(&mut None, &job));
-            } else {
-                self.answer(&mut session, &job);
+                std::thread::spawn(move || own.tell(own.work(&mut None, &job)));
+                continue;
             }
+            // saved again before the editor knew that the save before had
+            // arrived: that one is no change of somebody else
+            let mut before = None;
+            if let Job::Upload { remote, expect, .. } = &mut job {
+                before = *expect;
+                if let Some((_, new)) = sent.get(remote).filter(|(old, _)| old == expect) {
+                    *expect = Some(*new);
+                }
+            }
+            let done = self.work(&mut session, &job);
+            if let Done::Uploaded {
+                remote,
+                stamp: Some(new),
+                ..
+            } = &done
+            {
+                sent.insert(remote.clone(), (before, *new));
+            }
+            self.tell(done);
         }
     }
 
@@ -751,8 +865,7 @@ impl Worker {
             .is_some_and(|size| size >= LARGE)
     }
 
-    fn answer(&self, session: &mut Option<Session>, job: &Job) {
-        let done = self.work(session, job);
+    fn tell(&self, done: Done) {
         let _ = self.tx.send(Reply {
             server: self.server.clone(),
             done,
@@ -772,7 +885,7 @@ impl Worker {
                     Err((text, auth)) => return failed(job, text, auth),
                 },
             };
-            let e = match do_job(s, &self.server, &self.transfers, job) {
+            let e = match do_job(s, &self.server, &self.transfers, job, attempt > 0) {
                 Ok(done) => return done,
                 Err(e) => e,
             };
@@ -802,7 +915,8 @@ mod tests {
         let s = Server::parse("me@host:2222").unwrap();
         let a = ssh_args(&s, false).join(" ");
         assert!(a.contains("BatchMode=yes"));
-        assert!(a.contains("StrictHostKeyChecking=accept-new"));
+        // (no window here that could ask about a new server)
+        assert!(a.contains("StrictHostKeyChecking=yes"));
         assert!(a.ends_with("-p 2222 -l me -s -- host sftp"), "{a}");
         let a = ssh_args(&Server::parse("alias").unwrap(), true).join(" ");
         assert!(a.contains("BatchMode=no"));
@@ -868,6 +982,7 @@ mod tests {
             local: local.clone(),
             expect,
             force,
+            again: false,
         };
         pool.send(&server, upload(stamp, false));
         let Done::Uploaded { stamp: after, .. } = wait(&mut pool) else {
@@ -896,6 +1011,7 @@ mod tests {
                 local: copy.clone(),
                 expect: None,
                 force: true,
+                again: false,
             },
         );
         assert!(matches!(wait(&mut pool), Done::Uploaded { .. }));

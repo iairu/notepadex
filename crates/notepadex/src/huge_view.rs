@@ -13,14 +13,21 @@
 //! whole text (Fold All, plugins...) needs "Open in Editor", which loads
 //! the file as before.
 //!
+//! Unsaved changes are kept on the disk as they are made, and come back
+//! after a crash ([`kept`]).
+//!
 //! The tab's document is a stand-in without text
 //! ([`nex_core::Document::outside`]).
 
 mod code;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod kept;
 
 pub use code::{play, run_macro};
 
 use crate::app::App;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::file_watch::Stamp;
 use code::Folds;
 use egui::{pos2, vec2, Color32, Event, FontId, Key, Rect, Sense, Stroke, Ui};
 use nex_core::huge::{
@@ -83,6 +90,9 @@ pub struct Huge {
     /// Where the caret goes in a tab that has not been shown yet: a
     /// session's, or the command line's.
     restore: HashMap<u64, Place>,
+    /// The unsaved changes on the disk.
+    #[cfg(not(target_arch = "wasm32"))]
+    kept: kept::State,
 }
 
 /// Where to put the caret of a file once it is open.
@@ -101,7 +111,12 @@ enum Done {
     Found(std::io::Result<Option<Range<u64>>>, u64),
     Replaced(std::io::Result<(Replaced, u64)>, u64),
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-    Saved(std::io::Result<Saved>, u64, Option<PathBuf>),
+    Saved(
+        std::io::Result<Saved>,
+        u64,
+        Option<PathBuf>,
+        Option<nex_core::huge::Stamp>,
+    ),
 }
 
 struct Job {
@@ -125,7 +140,7 @@ impl Job {
         let progress = Arc::new(Progress::default());
         let (tx, done) = channel();
         let (p, ctx) = (progress.clone(), ctx.clone());
-        std::thread::spawn(move || {
+        crate::platform::on_thread(move || {
             let _ = tx.send(work(&p));
             ctx.request_repaint();
         });
@@ -383,6 +398,9 @@ struct View {
     /// the rows.
     part: Option<code::Part>,
     colors: code::Colors,
+    /// A character that was typed or put in by Replace and that the
+    /// encoding cannot hold: to be told of.
+    lost: Option<char>,
 }
 
 impl View {
@@ -408,6 +426,7 @@ impl View {
             folds: Folds::default(),
             part: None,
             colors: Vec::new(),
+            lost: None,
         }
     }
 
@@ -436,6 +455,7 @@ impl View {
     fn edit(&mut self, range: Option<Range<u64>>, text: &str, typing: bool) {
         if let Ok(d) = &mut self.doc {
             let range = range.unwrap_or(d.sel.range());
+            nex_core::lost_characters(text, d.encoding(), |c| self.lost = Some(c));
             let len = d.snapshot().codec().encode(text).len() as u64;
             self.folds.follow(&range, len);
             d.replace(range, text, typing);
@@ -555,7 +575,7 @@ impl View {
             count.finished.clone(),
         );
         let ctx = ctx.clone();
-        std::thread::spawn(move || {
+        crate::platform::on_thread(move || {
             let all = snap.find_all(&query, &progress, |starts| {
                 let mut f = found.lock().unwrap_or_else(|e| e.into_inner());
                 let room = (MAX_MATCHES as usize).saturating_sub(f.0.len());
@@ -586,6 +606,7 @@ impl View {
             let Ok(q) = self.find.query(s.codec()) else {
                 return;
             };
+            nex_core::lost_characters(&self.find.with, d.encoding(), |c| self.lost = Some(c));
             let with = Replacement::new(&self.find.with, &q, s.codec());
             let one = s.replace_all(&q, &with, sel.clone(), 1, &Progress::default());
             if let (Ok((new, 1)), Ok(d)) = (one, &mut self.doc) {
@@ -606,6 +627,7 @@ impl View {
         let Ok(q) = self.find.query(s.codec()) else {
             return;
         };
+        nex_core::lost_characters(&self.find.with, d.encoding(), |c| self.lost = Some(c));
         let with = Replacement::new(&self.find.with, &q, s.codec());
         self.job = Some(Job::start(ctx, "Replacing", move |p| {
             let all = s.start()..s.len();
@@ -877,6 +899,24 @@ impl Huge {
         from.remove(path);
         to.insert(path.to_path_buf());
     }
+
+    /// How unsaved changes are encrypted changed.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn write_anew(&mut self) {
+        self.kept.write_anew();
+    }
+
+    /// The document of tab `from` belongs to tab `to` now.
+    pub fn moved(&mut self, from: u64, to: u64) {
+        if let Some(v) = self.views.remove(&from) {
+            self.views.insert(to, v);
+        }
+        if let Some(place) = self.restore.remove(&from) {
+            self.restore.insert(to, place);
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        self.kept.moved(from, to);
+    }
 }
 
 // ----- the tabs ------------------------------------------------------------------------
@@ -917,6 +957,13 @@ pub fn selection(app: &App, index: usize) -> (usize, usize) {
         _ => (0, 0),
     };
     (sel.0 as usize, sel.1 as usize)
+}
+
+/// Whether the file of tab `index` can be read now. Nothing here reads it
+/// while its drive does not answer: the window would wait for that.
+fn answers(app: &App, index: usize) -> bool {
+    let path = app.tabs[index].doc.path.as_deref();
+    path.is_none_or(crate::drives::answered_lately)
 }
 
 /// The document of tab `index`, opened when it is first shown and again
@@ -976,7 +1023,7 @@ fn sync(doc: &mut Document, huge: &HugeDoc) {
 
 /// The caret and the size, for the status bar.
 pub fn status(app: &App) -> Option<(String, String)> {
-    if !active(app) {
+    if !active(app) || !answers(app, active_doc(app)) {
         return None;
     }
     let v = app.huge.views.get(&app.tabs[active_doc(app)].id)?;
@@ -1043,8 +1090,36 @@ pub fn save(app: &mut App, index: usize, ask: bool) -> bool {
     } else {
         own.clone()
     };
-    start_save(app, index, path.clone(), Some(path))
+    // (the Save As dialog has asked already)
+    let held = match ask {
+        true => None,
+        false => app.watch.held(app.tabs[index].id, &path),
+    };
+    start_save(app, index, path.clone(), Some(path), held)
 }
+
+/// Saves tab `index` over its file, which another program changed: the
+/// user has seen that it did, when the file had `stamp`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn save_over(app: &mut App, index: usize, path: PathBuf, stamp: Stamp) -> bool {
+    start_save(app, index, path.clone(), Some(path), Some(stamp))
+}
+
+/// Why nothing was saved: another program changed the file, which has this
+/// stamp now.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Debug)]
+struct Changed(Stamp);
+
+#[cfg(not(target_arch = "wasm32"))]
+impl std::fmt::Display for Changed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Another program changed the file.")
+    }
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl std::error::Error for Changed {}
 
 #[cfg(target_arch = "wasm32")]
 pub fn save(_: &mut App, _: usize, _: bool) -> bool {
@@ -1062,9 +1137,9 @@ pub fn save_copy(app: &mut App) {
     if let Some(path) = ask_path(app, index, "Save a Copy As") {
         // the document itself, chosen as its own copy
         if app.tabs[index].doc.path.as_ref() == Some(&path) {
-            start_save(app, index, path.clone(), Some(path));
+            start_save(app, index, path.clone(), Some(path), None);
         } else {
-            start_save(app, index, path, None);
+            start_save(app, index, path, None, None);
         }
     }
 }
@@ -1084,19 +1159,38 @@ fn ask_path(app: &App, index: usize, title: &str) -> Option<PathBuf> {
 }
 
 /// Writes the document to `path`. `becomes`: the document's file from then
-/// on (not for a copy).
+/// on (not for a copy). `held`: the stamp the file has when nobody else
+/// changed it, if that is known.
 #[cfg(not(target_arch = "wasm32"))]
-fn start_save(app: &mut App, index: usize, path: PathBuf, becomes: Option<PathBuf>) -> bool {
+fn start_save(
+    app: &mut App,
+    index: usize,
+    path: PathBuf,
+    becomes: Option<PathBuf>,
+    held: Option<Stamp>,
+) -> bool {
     // Preferences > Backup: Backup on save, in the background too
     let backup = becomes
         .as_ref()
         .and_then(|p| crate::file_prefs::backup(app, p));
-    let Some(v) = app.huge.views.get_mut(&app.tabs[index].id) else {
+    let id = app.tabs[index].id;
+    // the changes are kept until the file has them
+    let saving = becomes.as_ref().and_then(|_| kept::saving(app, id));
+    let Some(v) = app.huge.views.get_mut(&id) else {
         return false;
     };
-    let Ok(d) = &v.doc else { return false };
+    let Ok(d) = &mut v.doc else { return false };
+    d.save_begins();
     let (snap, state) = (d.snapshot().clone(), d.state());
+    if let Some(p) = &becomes {
+        crate::sftp::is_written(&mut app.sftp, p);
+    }
     v.job = Some(Job::start(&app.huge.ctx, "Saving", move |p| {
+        let now = held.and_then(|_| crate::app::file_stamp(&path));
+        if now.is_some() && held != Some(now) {
+            let changed = std::io::Error::other(Changed(now));
+            return Done::Saved(Err(changed), state, becomes, None);
+        }
         let backed_up = match backup.as_ref().and_then(|b| b.place()) {
             Some(to) => std::fs::copy(&path, to).map(|_| ()).map_err(|e| {
                 std::io::Error::other(format!(
@@ -1106,7 +1200,15 @@ fn start_save(app: &mut App, index: usize, path: PathBuf, becomes: Option<PathBu
             }),
             None => Ok(()),
         };
-        Done::Saved(backed_up.and_then(|()| snap.save(&path, p)), state, becomes)
+        let mut stamp = None;
+        let ready = |s| {
+            stamp = Some(s);
+            if let Some(saving) = saving {
+                saving.ready(s);
+            }
+        };
+        let saved = backed_up.and_then(|()| snap.save_telling(&path, p, ready));
+        Done::Saved(saved, state, becomes, stamp)
     }));
     true
 }
@@ -1118,6 +1220,18 @@ fn finish_jobs(app: &mut App, ctx: &egui::Context) {
         let Some(v) = app.huge.views.get_mut(&id) else {
             continue;
         };
+        if let (Some(c), Ok(d)) = (v.lost.take(), &v.doc) {
+            let encoding = d.encoding().display_name();
+            app.notify(
+                ctx,
+                format!(
+                    "The encoding of this file, {encoding}, cannot hold \"{c}\": it is a \"?\" now"
+                ),
+            );
+            // (the view is borrowed from the app again)
+            ctx.request_repaint();
+            continue;
+        }
         let Some(job) = &v.job else { continue };
         let done = match job.done.try_recv() {
             Ok(done) => done,
@@ -1134,6 +1248,10 @@ fn finish_jobs(app: &mut App, ctx: &egui::Context) {
         };
         let cancelled = job.progress.cancelled();
         v.job = None;
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Done::Saved(Err(_), _, Some(path), _) = &done {
+            crate::sftp::not_written(&mut app.sftp, path);
+        }
         let Ok(d) = &mut v.doc else { continue };
         let mut note = None;
         match done {
@@ -1165,8 +1283,16 @@ fn finish_jobs(app: &mut App, ctx: &egui::Context) {
                 note = Some("Replace All was cancelled, nothing was replaced".into())
             }
             Done::Replaced(Err(e), _) => app.dialogs.message("Replace All", e.to_string()),
-            Done::Saved(Ok(saved), state, becomes) => {
-                saved_file(app, ctx, i, saved, state, becomes);
+            Done::Saved(Ok(saved), state, becomes, stamp) => {
+                saved_file(app, ctx, i, saved, (state, stamp), becomes);
+            }
+            #[cfg(not(target_arch = "wasm32"))]
+            Done::Saved(Err(e), _, Some(path), _)
+                if e.get_ref().is_some_and(|e| e.is::<Changed>()) =>
+            {
+                let changed = e.get_ref().and_then(|e| e.downcast_ref::<Changed>());
+                let stamp = changed.and_then(|c| c.0);
+                crate::overwrite::ask(app, i, path, false, stamp, None, false);
             }
             Done::Saved(Err(e), ..) => {
                 app.stop_closing();
@@ -1194,7 +1320,7 @@ fn saved_file(
     ctx: &egui::Context,
     index: usize,
     saved: Saved,
-    state: u64,
+    (state, stamp): (u64, Option<nex_core::huge::Stamp>),
     becomes: Option<PathBuf>,
 ) {
     let id = app.tabs[index].id;
@@ -1217,7 +1343,7 @@ fn saved_file(
     match saved {
         Saved::Done => {
             if let Ok(d) = &mut v.doc {
-                d.mark_saved(state, &path);
+                d.mark_saved(state, &path, stamp);
             }
         }
         // the file has to be closed before the new one takes its place
@@ -1252,7 +1378,11 @@ fn saved_file(
 /// Every frame: background work, and documents of closed tabs.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     app.huge.ctx = ctx.clone();
+    #[cfg(not(target_arch = "wasm32"))]
+    kept::bring_back(app, ctx);
     if app.huge.views.is_empty() && app.huge.restore.is_empty() {
+        #[cfg(not(target_arch = "wasm32"))]
+        kept::frame(app, ctx);
         return;
     }
     let ids: HashSet<u64> = app
@@ -1264,6 +1394,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     app.huge.views.retain(|id, _| ids.contains(id));
     app.huge.restore.retain(|id, _| ids.contains(id));
     finish_jobs(app, ctx);
+    #[cfg(not(target_arch = "wasm32"))]
+    kept::frame(app, ctx);
 }
 
 /// View > Monitoring of huge files: their new end is read, not all of it.
@@ -1273,8 +1405,9 @@ pub fn monitor(app: &mut App) {
         if !tab.view.monitoring || !tab.doc.is_outside() || app.logs.is_on(tab.id) {
             continue;
         }
-        let stamp = tab.doc.path.as_deref().and_then(crate::app::file_stamp);
-        if stamp.is_some() && stamp != tab.view.monitor_stamp {
+        let stamp = tab.doc.path.as_deref().and_then(crate::drives::facts);
+        let stamp = stamp.and_then(|f| f.stamp);
+        if stamp.is_some() && stamp != tab.view.monitor_stamp && answers(app, i) {
             app.tabs[i].view.monitor_stamp = stamp;
             follow(app, i);
             // read already, should monitoring be turned off
@@ -1436,6 +1569,10 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     if !shows(app, index) {
         return;
     }
+    if !answers(app, index) {
+        app.notify(ctx, "The drive of this file does not answer");
+        return;
+    }
     ensure(app, index);
     if matches!(id, CMD_FOLD | CMD_UNFOLD | CMD_UNFOLD_ALL) {
         code::fold_command(app, ctx, index, id);
@@ -1531,10 +1668,18 @@ fn delete(v: &mut View, forward: bool, word: bool) {
 /// "Open in Editor": loads the file, and the other way round.
 fn switch(app: &mut App, ctx: &egui::Context, index: usize) {
     let doc = &app.tabs[index].doc;
-    let Some(path) = doc.path.clone().filter(|p| p.is_file()) else {
+    let Some(path) = doc.path.clone() else {
         app.notify(ctx, "Only a file on this computer can be opened on demand");
         return;
     };
+    if crate::drives::refuses(app, &path) {
+        return;
+    }
+    if !path.is_file() {
+        app.notify(ctx, "Only a file on this computer can be opened on demand");
+        return;
+    }
+    let doc = &app.tabs[index].doc;
     if doc.is_dirty() || saving(app, index) {
         app.notify(ctx, "Save the file first");
         return;
@@ -1575,6 +1720,20 @@ const BAR: f32 = 14.0;
 
 /// Draws tab `index`'s document in place of its editor.
 pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
+    if !answers(app, index) {
+        let full = ui.available_rect_before_wrap();
+        ui.allocate_rect(full, Sense::hover());
+        let painter = ui.painter_at(full);
+        painter.rect_filled(full, 0.0, app.settings.colors.bg);
+        painter.text(
+            full.center(),
+            egui::Align2::CENTER_CENTER,
+            "The drive of this file does not answer. It is shown again when it does.",
+            FontId::proportional(14.0),
+            app.theme.dim_text,
+        );
+        return;
+    }
     ensure(app, index);
     let ctx = ui.ctx().clone();
     let tab_id = app.tabs[index].id;

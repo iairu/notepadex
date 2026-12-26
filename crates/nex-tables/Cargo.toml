@@ -1,0 +1,11 @@
+[package]
+name = "nex-tables"
+description = "The parse tables of NotepadEX's tree-sitter grammars, packed when the program is built and unpacked when a language is first used."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# As for the other files that come with the program.
+miniz_oxide = "0.9"

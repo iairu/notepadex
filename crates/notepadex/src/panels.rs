@@ -37,8 +37,6 @@ pub enum Panel {
     Properties,
     /// Beyond Notepad++: View > To-Do (crate::todo).
     Todo,
-    /// Beyond Notepad++: View > CSV Table View.
-    TableView,
     /// Beyond Notepad++: View > Data Tree (crate::data_view).
     DataTree,
     /// Beyond Notepad++: View > Database (crate::database).
@@ -47,6 +45,8 @@ pub enum Panel {
     Semantic,
     /// Beyond Notepad++: Run > Tests > Test Explorer.
     Tests,
+    /// Beyond Notepad++: Run > Profiler (crate::profiler).
+    Profiler,
     /// Beyond Notepad++: NPP Plug-Ins > Lua Scripts > Show Script Console.
     ScriptConsole,
     /// Beyond Notepad++: the calls or types around a symbol
@@ -60,6 +60,9 @@ pub enum Panel {
     /// Beyond Notepad++: File > Collaborate > Shared Project
     /// (crate::collab).
     SharedProject,
+    /// Beyond Notepad++: View > Agent Panel, when it is grouped with the
+    /// other panels (crate::agent).
+    Agent,
     /// Beyond Notepad++: a panel of a NotepadEX plugin, by number
     /// (crate::nexplugins).
     Plugin(u16),
@@ -88,15 +91,16 @@ impl Panel {
             Panel::Tags => crate::notes_graph::TAGS_TITLE,
             Panel::Properties => crate::note_props::TITLE,
             Panel::Todo => crate::todo::TITLE,
-            Panel::TableView => crate::csv_view::TITLE,
             Panel::DataTree => crate::data_view::TITLE,
             Panel::Database => crate::database::TITLE,
             Panel::Semantic => crate::semantic::TITLE,
             Panel::Tests => crate::test_explorer::TITLE,
+            Panel::Profiler => crate::profiler::TITLE,
             Panel::ScriptConsole => crate::scripts::TITLE,
             Panel::Hierarchy => "Hierarchy",
             Panel::Http => crate::http_client::PANEL_TITLE,
             Panel::Help => crate::help::TITLE,
+            Panel::Agent => crate::agent::TITLE,
             Panel::SharedProject => crate::collab::PANEL_TITLE,
             Panel::Plugin(n) => crate::nexplugins::panel_def(n).map_or("Plugin", |d| &d.title),
             Panel::Npp(n) => crate::npp::panels::def(n).map_or("Plugin", |d| &d.name),
@@ -120,15 +124,16 @@ impl Panel {
             Panel::Tags => crate::wiki::CMD_TAGS,
             Panel::Properties => crate::note_props::CMD_PROPERTIES,
             Panel::Todo => crate::todo::CMD_TODO,
-            Panel::TableView => crate::csv_view::CMD_TABLE_VIEW,
             Panel::DataTree => crate::data_view::CMD_DATA_TREE,
             Panel::Database => crate::database::CMD_DATABASE,
             Panel::Semantic => crate::semantic::CMD_SEMANTIC,
             Panel::Tests => crate::test_explorer::CMD_TEST_EXPLORER,
+            Panel::Profiler => crate::profiler::CMD_PANEL,
             Panel::ScriptConsole => crate::scripts::CMD_CONSOLE,
             Panel::Hierarchy => crate::lsp::CMD_LSP_HIERARCHY,
             Panel::Http => crate::http_client::CMD_PANEL,
             Panel::Help => crate::help::CMD_PANEL,
+            Panel::Agent => crate::agent::CMD_AGENT_PANEL,
             Panel::SharedProject => crate::collab::CMD_PANEL,
             Panel::Plugin(n) => crate::nexplugins::panel_command(n),
             // its plugin opens it, with a command of its own
@@ -155,16 +160,17 @@ impl Panel {
             Panel::Tags,
             Panel::Properties,
             Panel::Todo,
-            Panel::TableView,
             Panel::DataTree,
             Panel::Database,
             Panel::Semantic,
             Panel::Tests,
+            Panel::Profiler,
             Panel::ScriptConsole,
             Panel::Hierarchy,
             Panel::Http,
             Panel::Help,
             Panel::SharedProject,
+            Panel::Agent,
         ]
         .into_iter()
         .find(|p| p.command() == id)
@@ -197,7 +203,7 @@ impl Panel {
             Place::Left
         } else if matches!(
             self,
-            Panel::TableView | Panel::Database | Panel::ScriptConsole
+            Panel::Database | Panel::ScriptConsole | Panel::Profiler
         ) {
             // wide rather than tall
             Place::Bottom
@@ -243,6 +249,13 @@ pub struct Panels {
     pub watch: crate::folder_watch::FolderWatch,
     /// The Explorer's sections, tree and selection.
     pub explorer: crate::explorer::Explorer,
+}
+
+/// The panels that were open, and the ones shown in the docks.
+#[derive(Default)]
+pub struct PutAway {
+    pub open: Vec<Panel>,
+    shown: [[Option<Panel>; 2]; 4],
 }
 
 impl Panels {
@@ -295,6 +308,32 @@ impl Panels {
             if *shown == Some(p) {
                 *shown = None;
             }
+        }
+    }
+
+    /// Closes every panel for a while (crate::zen).
+    pub fn put_away(&mut self) -> PutAway {
+        PutAway {
+            open: std::mem::take(&mut self.open),
+            shown: std::mem::take(&mut self.shown),
+        }
+    }
+
+    /// The panels come back, before those opened meanwhile.
+    pub fn put_back(&mut self, was: PutAway) {
+        let since = std::mem::replace(&mut self.open, was.open);
+        for p in since {
+            if !self.is_open(p) {
+                self.open.push(p);
+            }
+        }
+        for (now, was) in self
+            .shown
+            .iter_mut()
+            .flatten()
+            .zip(was.shown.into_iter().flatten())
+        {
+            *now = now.or(was);
         }
     }
 
@@ -579,9 +618,8 @@ impl App {
             ];
             let size = match (side, shown) {
                 (_, Panel::Npp(_)) => self.npp.docking.size(side.index()),
-                (Place::Top | Place::Bottom, Panel::TableView | Panel::Http | Panel::Help) => 280.0,
-                (_, Panel::TableView) => 420.0,
-                (Place::Top | Place::Bottom, Panel::Database) => 320.0,
+                (Place::Top | Place::Bottom, Panel::Http | Panel::Help) => 280.0,
+                (Place::Top | Place::Bottom, Panel::Database | Panel::Profiler) => 320.0,
                 (_, Panel::Database) => 460.0,
                 (Place::Top | Place::Bottom, _) => 200.0,
                 (_, Panel::DocumentMap) => 140.0,
@@ -590,6 +628,7 @@ impl App {
                 (_, Panel::MarkdownPreview | Panel::Http | Panel::Help) => 420.0,
                 (_, Panel::Git) => 260.0,
                 (_, Panel::GitHub) => 460.0,
+                (_, Panel::Agent) => 380.0,
                 (_, Panel::Tests) => 320.0,
                 (_, Panel::FolderAsWorkspace | Panel::SharedProject) => 250.0,
                 _ => 220.0,
@@ -735,15 +774,16 @@ impl App {
                 Panel::Tags => crate::notes_graph::tags_ui(self, ui),
                 Panel::Properties => crate::note_props::panel_ui(self, ui),
                 Panel::Todo => crate::todo::panel_ui(self, ui),
-                Panel::TableView => crate::csv_view::panel_ui(self, ui),
                 Panel::DataTree => crate::data_view::panel_ui(self, ui),
                 Panel::Database => crate::database::panel_ui(self, ui),
                 Panel::Semantic => crate::semantic::panel_ui(self, ui),
                 Panel::Tests => crate::test_explorer::panel_ui(self, ui),
+                Panel::Profiler => crate::profiler::panel_ui(self, ui),
                 Panel::ScriptConsole => crate::scripts::panel_ui(self, ui),
                 Panel::Hierarchy => crate::hierarchy::panel_ui(self, ui),
                 Panel::Http => crate::http_panel::panel_ui(self, ui),
                 Panel::Help => crate::help::panel_ui(self, ui),
+                Panel::Agent => crate::agent::panel_ui(self, ui),
                 Panel::SharedProject => crate::collab::panel_ui(self, ui),
                 Panel::Plugin(_) => crate::nexplugins::panel_ui(self, ui, shown),
                 Panel::Npp(n) => crate::npp::panel_ui(self, ui, n),
@@ -833,16 +873,19 @@ impl App {
                         Color32::from_rgb(0x3A, 0x7B, 0xD5)
                     };
                     // the file's icon of the extension icon theme, if any
-                    let themed = crate::file_icons::file(
-                        ui.ctx(),
-                        self.extensions.store.icon_theme(),
-                        Path::new(&tab.name()),
-                    );
-                    if let Some(tex) = themed {
-                        crate::file_icons::paint(ui, &tex, icon);
-                        if tab.doc.is_dirty() {
-                            ui.painter().circle_filled(icon.right_bottom(), 3.0, colour);
-                        }
+                    if let Some(theme) = self.extensions.store.icon_theme() {
+                        let r = Rect::from_center_size(icon.center(), vec2(16.0, 16.0));
+                        crate::file_icons::paint_file(ui, theme, Path::new(&tab.name()), r, &t);
+                        let view = &tab.view;
+                        let state = (tab.doc.is_dirty(), view.read_only, view.monitoring);
+                        let behind = if i == self.active {
+                            t.selection
+                        } else if resp.hovered() {
+                            t.hot_bg
+                        } else {
+                            t.bg
+                        };
+                        crate::file_icons::badge(ui.painter(), r, state, behind);
                     } else {
                         ui.painter().rect_filled(icon, 1.5, colour);
                     }

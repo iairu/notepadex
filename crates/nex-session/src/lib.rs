@@ -45,7 +45,8 @@
 //!
 //! Version 4 (desktop) keeps each text in a file of its own beside the JSON:
 //! `text` is then null and `text_file` names it (see [`store`]). A session
-//! with the texts in it reads as before.
+//! with the texts in it reads as before. In version 5 those files can be
+//! encrypted.
 //!
 //! `layout` tells how the views share the editor area ([`Layout`]); it is
 //! there when there is more than one. A view is its number, a split an object:
@@ -54,6 +55,10 @@
 //! shown as in place of the plain text, or that it is shown as text
 //! although it could be shown otherwise: `["log"]`, `["text:canvas"]` (the
 //! names are the application's). Sessions of earlier versions have none.
+//!
+//! `protected` is there for a document with a password: its text is then an
+//! ASCII-armored age file that this password opens, true when the document's
+//! own file is written that way too.
 //!
 //! [`npp`] reads and writes the same session as Notepad++'s `session.xml`
 //! (File > Load Session / Save Session).
@@ -66,7 +71,7 @@ pub mod npp;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod store;
 
-pub const VERSION: u64 = 4;
+pub const VERSION: u64 = 5;
 
 /// One document of a session.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -122,9 +127,16 @@ pub struct TabState {
     /// The file that [`store`] keeps `text` in. With no `text`, the text is
     /// in that file only: it was not read, or could not be.
     pub text_file: Option<String>,
+    /// The files with the undo steps of the document, in the order
+    /// `nex_core::StoredHistory` reads them ([`store::Store::write_history`]).
+    pub history: Vec<String>,
     /// What it is shown as: a log, bytes in hex, a drawing as its text...
     /// None in a session that does not tell.
     pub shown_as: Option<Vec<String>>,
+    /// The document has a password: `text` is no plain text but an
+    /// ASCII-armored age file, which that password opens. True when its own
+    /// file is written ASCII-armored too.
+    pub protected: Option<bool>,
 }
 
 /// How the views share the editor area.
@@ -255,11 +267,17 @@ impl TabState {
         if let Some(file) = text_file {
             v["text_file"] = json!(file);
         }
+        if !self.history.is_empty() {
+            v["history"] = json!(self.history);
+        }
         if let Some(part) = &self.part {
             v["part"] = json!(part);
         }
         if let Some(shown_as) = &self.shown_as {
             v["shown_as"] = json!(shown_as);
+        }
+        if let Some(armor) = self.protected {
+            v["protected"] = json!(armor);
         }
         v
     }
@@ -291,11 +309,17 @@ impl TabState {
             backup: None,
             part: s("part"),
             text_file: s("text_file").filter(|f| is_valid_id(f)),
+            // all of them, or they are of no use
+            history: (v["history"].as_array().into_iter().flatten())
+                .map(|f| f.as_str().filter(|f| is_valid_id(f)).map(str::to_owned))
+                .collect::<Option<_>>()
+                .unwrap_or_default(),
             shown_as: v["shown_as"].as_array().map(|list| {
                 list.iter()
                     .filter_map(|x| x.as_str().map(str::to_owned))
                     .collect()
             }),
+            protected: v["protected"].as_bool(),
         }
     }
 
@@ -401,6 +425,13 @@ impl Session {
             self.active = self.tabs.len() - 1;
         }
     }
+}
+
+/// The version of a stored session; 0 when `text` does not tell.
+#[cfg(not(target_arch = "wasm32"))]
+fn version_of(text: &str) -> u64 {
+    let root: Value = serde_json::from_str(text).unwrap_or_default();
+    root["version"].as_u64().unwrap_or(0)
 }
 
 /// Session ids are 16 lower case hex digits; anything else is refused so

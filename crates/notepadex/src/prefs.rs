@@ -24,9 +24,11 @@ pub fn choice(page: &DialogState, id: &str) -> usize {
 /// Notepad++'s defaults for the pages of this module, put into `d`.
 pub fn defaults(title: &str, d: &mut DialogState) {
     crate::mcp::defaults(title, d);
+    crate::agent::defaults(title, d);
     crate::integrations::defaults(title, d);
     crate::keymap::defaults(title, d);
     crate::font_prefs::defaults(title, d);
+    crate::backdrop::defaults(title, d);
     match title {
         "Searching" => {
             d.set_text("IDC_INSELECTION_THRESHOLD_EDIT", "1024");
@@ -81,6 +83,7 @@ pub fn defaults(title: &str, d: &mut DialogState) {
             );
         }
         "MISC." => {
+            d.set_checked(crate::foreign::SETTING, true);
             d.set_items(
                 "IDC_COMBO_FILEUPDATECHOICE",
                 &[
@@ -98,18 +101,8 @@ pub fn defaults(title: &str, d: &mut DialogState) {
                     "Minimize / Close to",
                 ],
             );
-            d.set_items(
-                "IDC_COMBO_SC_TECHNOLOGY_CHOICE",
-                &[
-                    "GDI (most compatible)",
-                    "DirectWrite (default)",
-                    "DirectWrite (retain frames)",
-                    "DirectWrite (draw to GDI DC)",
-                    "DirectWrite (DirectX 11)",
-                ],
-            );
-            d.selected
-                .insert("IDC_COMBO_SC_TECHNOLOGY_CHOICE".to_string(), 1);
+            d.set_items(crate::rendering::SETTING, &crate::rendering::MODES);
+            d.selected.insert(crate::rendering::SETTING.to_string(), 1);
             d.set_items(
                 "IDC_COMBO_AUTOUPDATE",
                 &[
@@ -123,6 +116,9 @@ pub fn defaults(title: &str, d: &mut DialogState) {
             d.set_checked("IDC_CHECK_STYLEMRU", true);
             d.set_checked("IDC_CHECK_DETECTENCODING", true);
             d.set_checked(crate::autoscroll::SETTING, true);
+            // nothing moves by itself until the user wants it to
+            d.set_checked(crate::motion::SETTING, true);
+            d.set_checked(crate::motion::NO_SMOOTH, true);
             d.set_checked("IDC_CHECK_SAVEALLCONFIRM", true);
         }
         _ => {}
@@ -187,6 +183,28 @@ pub const COMPUTED: &[&str] = &[
     crate::integrations::COMPUTED[2],
     crate::integrations::COMPUTED[3],
     crate::font_prefs::STATUS,
+    crate::font_prefs::EDITOR,
+    crate::font_prefs::INSTALLED,
+    crate::backdrop::PERCENT,
+    crate::backdrop::STATUS,
+    // kept in agent.json
+    crate::agent::CONTROLS[0],
+    crate::agent::CONTROLS[1],
+    crate::agent::CONTROLS[2],
+    crate::agent::CONTROLS[3],
+    crate::agent::CONTROLS[4],
+    crate::agent::CONTROLS[5],
+    crate::agent::CONTROLS[6],
+    crate::agent::CONTROLS[7],
+    crate::agent::CONTROLS[8],
+    crate::agent::CONTROLS[9],
+    crate::agent::CONTROLS[10],
+    crate::agent::CONTROLS[11],
+    crate::agent::CONTROLS[12],
+    crate::agent::CONTROLS[13],
+    crate::agent::CONTROLS[14],
+    crate::agent::CONTROLS[15],
+    crate::agent::CONTROLS[16],
     // the system's PATH is the setting
     crate::command_line_tools::SETTING,
     crate::command_line_tools::STATUS,
@@ -276,6 +294,7 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
         crate::integrations::PAGE => crate::integrations::sync_page(d),
         crate::keymap::PAGE => crate::keymap::sync_page(d),
         crate::font_prefs::PAGE => crate::font_prefs::sync_page(d),
+        crate::backdrop::PAGE => crate::backdrop::sync_page(d),
         "Search Engine" => {
             let custom =
                 d.radio("IDC_SEARCHENGINE_DUCKDUCKGO_RADIO") == "IDC_SEARCHENGINE_CUSTOM_RADIO";
@@ -293,11 +312,7 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             // part of it
             let still = d.checked(crate::motion::SETTING);
             grey(d, crate::motion::NO_SMOOTH, still);
-            // Scintilla's GDI and DirectWrite modes belong to Notepad++ on
-            // Windows: NotepadEX always draws through OpenGL (WebGL on the
-            // web), so the choice is kept but has nothing to switch.
-            grey(d, "IDC_COMBO_SC_TECHNOLOGY_CHOICE", true);
-            d.set_text("IDC_SC_TECHNOLOGY_STATIC", RENDERING_NOTE);
+            crate::rendering::sync_page(d);
             // the web app has no system tray and updates itself
             grey(
                 d,
@@ -306,6 +321,8 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             );
             grey(d, "IDC_COMBO_AUTOUPDATE", crate::platform::IS_WEB);
             crate::command_line_tools::sync_page(d);
+            d.visibility
+                .insert(crate::foreign::SETTING.into(), cfg!(windows));
         }
         _ => {}
     }
@@ -313,7 +330,8 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn cloud_dir_valid(path: &str) -> bool {
-    !path.trim().is_empty() && std::path::Path::new(path.trim()).is_dir()
+    !path.trim().is_empty()
+        && crate::drives::is_dir(std::path::Path::new(path.trim())) == Some(true)
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -361,11 +379,14 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &Dia
         "MISC." => {
             symlink_warning(app, events);
             crate::command_line_tools::page_events(app, events);
+            crate::foreign::page_events(app, events);
         }
         crate::mcp::PAGE => crate::mcp::page_events(app, ctx, events),
+        crate::agent::PAGE => crate::agent::page_events(app, ctx, events),
         crate::integrations::PAGE => crate::integrations::page_events(app, ctx, events),
         crate::keymap::PAGE => crate::keymap::page_events(app, ctx, events),
         crate::font_prefs::PAGE => crate::font_prefs::page_events(app, events),
+        crate::backdrop::PAGE => crate::backdrop::page_events(app, ctx, events),
         _ => {}
     }
 }
@@ -388,10 +409,6 @@ fn symlink_warning(app: &mut App, events: &DialogEvents) {
 }
 
 // ----- MISC. ------------------------------------------------------------------------
-
-/// The label beside MISC. > rendering mode, which NotepadEX cannot switch.
-pub const RENDERING_NOTE: &str =
-    "rendering mode (Notepad++ on Windows only; NotepadEX draws with OpenGL)";
 
 /// "Mute all sounds": otherwise the system's alert sound, where Notepad++
 /// beeps (nothing found, no change to go to, the text direction already
@@ -450,6 +467,8 @@ pub struct State {
     pub huge: Option<std::path::PathBuf>,
     /// The file the user agreed to open.
     pub huge_ok: Option<std::path::PathBuf>,
+    /// Office files waiting for "Continue Without Protection".
+    pub unprotected: crate::apart::office::Unprotected,
     /// The cloud folder last written to the cloud choice (None inside:
     /// no cloud); None until the page was first looked at.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -481,6 +500,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
     }
     huge_file_question(app, ctx);
+    crate::apart::office::question(app, ctx);
     restore_panels(app);
     #[cfg(not(target_arch = "wasm32"))]
     store_cloud_choice(app);
@@ -603,7 +623,7 @@ fn huge_file_question(app: &mut App, ctx: &egui::Context) {
     };
     let mut answer = None;
     egui::Modal::new(egui::Id::unique("huge_file")).show(ctx, |ui| {
-        ui.set_max_width(400.0);
+        ui.set_max_width(crate::narrow::width(ui.ctx(), 400.0));
         ui.strong("Opening huge file warning");
         ui.add_space(4.0);
         ui.label(
@@ -670,7 +690,11 @@ pub fn save_all_confirm(app: &mut App) {
 
 pub fn save_all(app: &mut App) {
     for i in 0..app.tabs.len() {
-        if app.tabs[i].doc.is_dirty() && !app.save_in_background(i, false) {
+        // (one that waits for an answer does not hold up the others)
+        if app.tabs[i].doc.is_dirty()
+            && !app.save_in_background(i, false)
+            && !crate::lossy_save::asks(app, i)
+        {
             break;
         }
     }
@@ -787,11 +811,12 @@ fn panel_checkbox(p: crate::panels::Panel) -> &'static str {
         Panel::Git
         | Panel::GitHub
         | Panel::MarkdownPreview
-        | Panel::TableView
+        | Panel::Agent
         | Panel::DataTree
         | Panel::Database
         | Panel::Semantic
         | Panel::Tests
+        | Panel::Profiler
         | Panel::ScriptConsole
         | Panel::Hierarchy
         | Panel::Backlinks
@@ -812,10 +837,13 @@ pub fn panels_value(app: &App) -> String {
     app.panels
         .open
         .iter()
+        // Zen Mode gives them back when it ends
+        .chain(&app.zen.panels.open)
         // their plugins open these (crate::nexplugins, crate::npp)
         .filter(|p| {
             use crate::panels::Panel;
-            !matches!(p, Panel::Plugin(_) | Panel::Npp(_))
+            // (the agent would ask its servers for models at every start)
+            !matches!(p, Panel::Plugin(_) | Panel::Npp(_) | Panel::Agent)
         })
         .map(|p| p.command().to_string())
         .collect::<Vec<_>>()
@@ -917,9 +945,6 @@ mod tests {
         defaults("MISC.", &mut d);
         sync_page("MISC.", &mut d);
         assert!(!d.checked("IDC_CHECK_UPDATESILENTLY#disabled"));
-        // rendering mode is Notepad++'s on Windows: greyed and labelled
-        assert!(d.checked("IDC_COMBO_SC_TECHNOLOGY_CHOICE#disabled"));
-        assert_eq!(d.text("IDC_SC_TECHNOLOGY_STATIC"), RENDERING_NOTE);
         assert!(!d.checked("IDC_COMBO_AUTOUPDATE#disabled"));
         d.selected.insert("IDC_COMBO_FILEUPDATECHOICE".into(), 2);
         d.set_checked("IDC_CHECK_ENABLEDOCSWITCHER", false);

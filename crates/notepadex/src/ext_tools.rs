@@ -399,6 +399,7 @@ mod desktop {
             state.tx.clone(),
             ctx.clone(),
         );
+        let project = cwd.clone();
         std::thread::spawn(move || {
             let result = (|| -> Result<Running, String> {
                 let (program, args, env, dir) = match &source {
@@ -406,8 +407,11 @@ mod desktop {
                         let ext = ext_host::load(info)?;
                         let cmd =
                             ext.context_server_command(&id, Arc::new(LocalProject(vec![])))?;
+                        let program = ext_host::program(info, &cmd.command);
+                        let named = program.to_string_lossy();
+                        crate::ext_permissions::ask_run(info, &named, &cmd.args, &cmd.env, None)?;
                         (
-                            ext_host::program(info, &cmd.command),
+                            program,
                             cmd.args,
                             cmd.env,
                             Some(ext_host::host().work_dir(&info.id)),
@@ -421,7 +425,20 @@ mod desktop {
                         cwd,
                     ),
                 };
-                let client = McpClient::start(&program, &args, &env, dir.as_deref())?;
+                let mut named = Vec::new();
+                if matches!(source, Source::Settings { .. }) {
+                    named.extend(args.iter().cloned());
+                    named.extend(env.iter().map(|(_, v)| v.clone()));
+                }
+                let needs = nex_fence::Needs {
+                    write: project.into_iter().chain(dir.clone()).collect(),
+                    named,
+                    ..Default::default()
+                };
+                let cmd = nex_fence::command(nex_fence::Kind::Mcp, &id, &id, &program, &needs)?;
+                let mut client = McpClient::start_with(cmd, &program, &args, &env, dir.as_deref())
+                    .map_err(|e| e + crate::fence::hint(nex_fence::Kind::Mcp, &id))?;
+                client.watch(&id, dir.as_deref());
                 let tools = client.tools().unwrap_or_default();
                 let prompts = client.prompts().unwrap_or_default();
                 let resources = client.resources().unwrap_or_default();

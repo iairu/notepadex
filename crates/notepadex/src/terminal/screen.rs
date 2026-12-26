@@ -383,6 +383,11 @@ impl Screen {
         self.parser.callbacks_mut().cell = (w.max(1.0), h.max(1.0));
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn cell(&self) -> (f32, f32) {
+        self.parser.callbacks().cell
+    }
+
     fn alt(&self) -> bool {
         self.vt().alternate_screen()
     }

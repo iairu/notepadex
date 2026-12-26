@@ -6,12 +6,23 @@
 //!   that takes, and only when no other NotepadEX runs. NotepadEX starts
 //!   itself as a helper for that ([`helper`]), which waits for it to end.
 //!
+//! - It downloads only what changed when it can ([`small`]), else the whole
+//!   package.
+//! - Once NotepadEX has a key ([`signature`]), a release is only offered
+//!   when it is signed with it.
+//!
 //! Preferences > MISC. > Auto-updater: "Enable on NotepadEX startup" does
 //! this while NotepadEX runs; with "Enable on NotepadEX exit" the helper
 //! looks and downloads too, so nothing happens before NotepadEX is quit.
-use super::install::{self, Kind};
+//!
+//! A copy that winget installed is never updated from here: a newer release
+//! is only announced, with the command that updates it ([`WINGET`]).
+use super::install::{self, Kind, WINGET, WINGET_COMMAND};
+use super::signature;
+use super::small::{self, Small};
 use crate::app::App;
-use egui::{Align, Layout, RichText};
+use crate::status_popup;
+use egui::RichText;
 use serde::{Deserialize, Serialize};
 use sha2::Digest as _;
 use std::io::{Read as _, Write as _};
@@ -21,11 +32,12 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 const LATEST: &str = "https://api.github.com/repos/iairu/notepadex/releases/latest";
+/// A release by its tag, which follows.
+const BY_TAG: &str = "https://api.github.com/repos/iairu/notepadex/releases/tags/";
 /// Where the packages of a release are. Nothing else is installed.
 const DOWNLOADS: &str = "https://github.com/iairu/notepadex/releases/download/";
 const CURRENT: &str = env!("CARGO_PKG_VERSION");
 const TITLE: &str = "Update NotepadEX";
-const WIDTH: f32 = 340.0;
 /// A window that is open for days looks again this often.
 const AGAIN: Duration = Duration::from_secs(6 * 3600);
 /// How often a window tries to become the one that looks for updates.
@@ -55,6 +67,20 @@ pub struct Package {
     pub size: u64,
     /// In hexadecimal.
     pub sha256: String,
+    /// The signature was checked, and `sha256` is the signed one. Missing
+    /// in what a version without signatures stored: that is not trusted.
+    #[serde(default)]
+    pub signed: bool,
+    /// What to download instead, to make it from the installed version.
+    #[serde(default)]
+    pub small: Option<Small>,
+}
+
+impl Package {
+    /// How much is downloaded.
+    pub fn download(&self) -> u64 {
+        self.small.as_ref().map_or(self.size, |s| s.size)
+    }
 }
 
 /// A release on GitHub.
@@ -94,6 +120,8 @@ impl Release {
                         url: url.to_string(),
                         size: a["size"].as_u64().unwrap_or(0),
                         sha256: sha256.to_ascii_lowercase(),
+                        signed: false,
+                        small: None,
                     })
                 })
                 .collect(),
@@ -102,7 +130,49 @@ impl Release {
 
     pub fn package(&self, kind: Kind) -> Option<&Package> {
         let name = kind.file_name(&self.version);
-        self.packages.iter().find(|p| p.name == name)
+        self.packages
+            .iter()
+            .find(|p| p.name == name && (p.signed || !signature::required()))
+    }
+
+    /// Keeps only a package whose signature is good, with the SHA-256 that
+    /// was signed: the one for `kind` if it has one, or another one, which
+    /// shows that the release itself is genuine. `get` downloads a small
+    /// text.
+    pub fn check_signature(
+        &mut self,
+        kind: Option<Kind>,
+        get: impl Fn(&str) -> Result<String, String>,
+        checked: impl Fn(&str, &str, &str) -> Result<String, String>,
+    ) -> Result<(), String> {
+        let all = std::mem::take(&mut self.packages);
+        let url = |name: String| all.iter().find(|p| p.name == name).map(|p| &p.url);
+        let mine = kind.map(|k| k.file_name(&self.version));
+        let mut order: Vec<&Package> = all.iter().collect();
+        order.sort_by_key(|p| Some(&p.name) != mine.as_ref());
+        let mut why = None;
+        for p in order {
+            let sums = format!("{}.sha256", p.name);
+            let Some(signature) = url(format!("{sums}{}", signature::ENDING)) else {
+                continue;
+            };
+            let Some(sums) = url(sums) else { continue };
+            let sha256 = get(sums)
+                .and_then(|sums| Ok((get(signature)?, sums)))
+                .and_then(|(signature, sums)| checked(&p.name, &sums, &signature));
+            match sha256 {
+                Ok(sha256) => {
+                    self.packages = vec![Package {
+                        sha256,
+                        signed: true,
+                        ..p.clone()
+                    }];
+                    return Ok(());
+                }
+                Err(e) => why = why.or(Some(e)),
+            }
+        }
+        Err(why.unwrap_or("it is not signed yet".into()))
     }
 }
 
@@ -113,6 +183,9 @@ pub struct Ready {
     pub kind: Kind,
     pub file: PathBuf,
     pub sha256: String,
+    /// As in [`Package`].
+    #[serde(default)]
+    pub signed: bool,
     /// The program it is for: another copy of NotepadEX leaves it alone.
     pub exe: PathBuf,
     /// Downloaded by the auto-updater, not from ? > Update NotepadEX.
@@ -136,6 +209,35 @@ pub struct Stored {
     /// The version that could not be installed. It is not tried again
     /// until the user asks for it, so quitting does not nag.
     pub failed: Option<String>,
+    /// What an update replaced, until the new version started well.
+    pub previous: Option<Previous>,
+    /// The version to return to: its package may be installed although it
+    /// is older.
+    pub back: Option<String>,
+}
+
+/// The version that was here before an update.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Previous {
+    /// Not known when a version before 0.6.9 made the update.
+    pub version: Option<String>,
+    pub kind: Kind,
+    pub exe: PathBuf,
+}
+
+impl Previous {
+    /// For the user.
+    pub fn name(&self) -> String {
+        match &self.version {
+            Some(v) => format!("v{v}"),
+            None => "the previous version".into(),
+        }
+    }
+
+    /// Its files are still here. Otherwise its package is downloaded.
+    pub fn at_once(&self) -> bool {
+        self.kind.keeps_old_files()
+    }
 }
 
 impl Stored {
@@ -193,8 +295,39 @@ fn take_lock() -> Option<std::fs::File> {
 #[derive(Default)]
 pub struct Download {
     pub have: AtomicU64,
+    /// Of all that is downloaded.
+    pub size: AtomicU64,
+    /// It is there, and the package is being made from it.
+    pub making: AtomicBool,
     pub cancel: AtomicBool,
-    pub done: Mutex<Option<Result<PathBuf, String>>>,
+    pub done: Mutex<Option<Result<Got, String>>>,
+}
+
+impl Download {
+    fn start(&self, size: u64) {
+        self.have.store(0, Relaxed);
+        self.size.store(size, Relaxed);
+        self.making.store(false, Relaxed);
+    }
+
+    fn cancelled(&self) -> bool {
+        self.cancel.load(Relaxed)
+    }
+
+    /// How much is there, of how much, and that as a part of one.
+    fn progress(&self) -> (u64, u64, f32) {
+        let size = self.size.load(Relaxed).max(1);
+        let have = self.have.load(Relaxed).min(size);
+        (have, size, have as f32 / size as f32)
+    }
+}
+
+/// A package that was downloaded or made, and its SHA-256: the one of the
+/// release or of its small update.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Got {
+    pub file: PathBuf,
+    pub sha256: String,
 }
 
 pub enum Stage {
@@ -230,6 +363,14 @@ pub struct State {
     lock: Option<std::fs::File>,
     next_try: Option<Instant>,
     next_check: Option<Instant>,
+    /// The answer of the install wizard was taken over, and what the
+    /// installer was told last: whether NotepadEX updates itself.
+    #[cfg(windows)]
+    told: Option<bool>,
+    /// What the last update left was deleted.
+    cleaned: bool,
+    /// The release of the version to return to, asked for at GitHub.
+    returning: Option<(Previous, Answer)>,
     /// The version whose download was cancelled in this run.
     dismissed: Option<String>,
     /// "Restart Now": NotepadEX quits to be updated and starts again. True
@@ -260,12 +401,51 @@ fn agent(proxy: &str) -> Result<ureq::Agent, String> {
     Ok(builder.build())
 }
 
-fn fetch_latest(proxy: &str) -> Result<Release, String> {
-    if crate::outside::kept_in("look up the latest version", "") {
+/// The newest release. When updates have to be signed, one that is newer
+/// than this version comes with its checked package for the program at
+/// `exe`; without a good signature it is an error.
+fn fetch_latest(proxy: &str, exe: &Path) -> Result<Release, String> {
+    let release = fetch_release(proxy, LATEST)?;
+    if newer(&release.version, CURRENT) {
+        trusted(release, proxy, exe)
+    } else {
+        Ok(release)
+    }
+}
+
+/// `release` with its checked package for the program at `exe`, or why it
+/// is not to be trusted. As it is while updates need no signature.
+fn trusted(mut release: Release, proxy: &str, exe: &Path) -> Result<Release, String> {
+    if signature::required() {
+        let get = |url: &str| text_of(proxy, url, 4096);
+        let all = release.clone();
+        release
+            .check_signature(Kind::of(exe).ok(), get, signature::checked)
+            .map_err(|e| {
+                format!(
+                    "v{} was found, but it cannot be trusted: {e}. It was not downloaded. Try again later.",
+                    release.version
+                )
+            })?;
+        if let Ok(kind) = Kind::of(exe) {
+            let name = kind.file_name(&release.version);
+            if let Some(p) = release.packages.iter_mut().find(|p| p.name == name) {
+                let get = |url: &str| text_of(proxy, url, small::LONGEST_LIST);
+                p.small = small::find(&all, kind, exe, get, signature::checked);
+            }
+        }
+    }
+    Ok(release)
+}
+
+/// The release that GitHub describes at `url`. Its signature is not checked
+/// yet ([`trusted`]).
+fn fetch_release(proxy: &str, url: &str) -> Result<Release, String> {
+    if crate::outside::kept_in("look up a version", "") {
         return Err("not in a test".into());
     }
     let text = agent(proxy)?
-        .get(LATEST)
+        .get(url)
         .set("Accept", "application/vnd.github+json")
         .timeout(Duration::from_secs(20))
         .call()
@@ -274,6 +454,21 @@ fn fetch_latest(proxy: &str) -> Result<Release, String> {
         .map_err(|e| e.to_string())?;
     let body = serde_json::from_str(&text).map_err(|e| e.to_string())?;
     Release::parse(&body)
+}
+
+/// Downloads a checksum, a signature or a list, up to `most` bytes of it.
+pub fn text_of(proxy: &str, url: &str, most: u64) -> Result<String, String> {
+    let mut text = String::new();
+    agent(proxy)?
+        .get(url)
+        .timeout(Duration::from_secs(20))
+        .call()
+        .map_err(|e| e.to_string())?
+        .into_reader()
+        .take(most)
+        .read_to_string(&mut text)
+        .map_err(|e| e.to_string())?;
+    Ok(text)
 }
 
 fn sha256_of(file: &Path) -> std::io::Result<String> {
@@ -288,62 +483,102 @@ fn sha256_of(file: &Path) -> std::io::Result<String> {
     }
 }
 
-fn hex(bytes: &[u8]) -> String {
+pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-/// Downloads `package` into `dir` and checks it. One that is there already
-/// is not downloaded again.
+/// Downloads `package` into `dir` and checks it, or makes it there from the
+/// program at `exe` and what changed. One that is there already is not
+/// downloaded again.
 pub fn download(
     package: &Package,
     dir: &Path,
+    exe: &Path,
     proxy: &str,
     d: &Download,
     progress: impl Fn(),
-) -> Result<PathBuf, String> {
+) -> Result<Got, String> {
     let to = dir.join(&package.name);
-    if sha256_of(&to).is_ok_and(|h| h == package.sha256) {
-        return Ok(to);
+    let got = |sha256: &String| Got {
+        file: to.clone(),
+        sha256: sha256.clone(),
+    };
+    let makes = package.small.as_ref().map(|s| &s.makes);
+    if let Ok(h) = sha256_of(&to) {
+        if h == package.sha256 || Some(&h) == makes {
+            return Ok(got(&h));
+        }
     }
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     // another window may download it too
-    let part = dir.join(format!("{}.{}.part", package.name, std::process::id()));
-    let get = || -> Result<(), String> {
-        let answer = agent(proxy)?
-            .get(&package.url)
-            .call()
-            .map_err(|e| e.to_string())?;
-        let mut from = answer.into_reader();
-        let mut file = std::fs::File::create(&part).map_err(|e| e.to_string())?;
-        let mut hash = sha2::Sha256::new();
-        let mut buf = vec![0; 1 << 16];
-        loop {
-            if d.cancel.load(Relaxed) {
-                return Err("cancelled".into());
-            }
-            let n = from.read(&mut buf).map_err(|e| e.to_string())?;
-            if n == 0 {
-                break;
-            }
-            hash.update(&buf[..n]);
-            file.write_all(&buf[..n]).map_err(|e| e.to_string())?;
-            if d.have.fetch_add(n as u64, Relaxed) + n as u64 > package.size {
-                return Err("the file is not the one of the release".into());
-            }
-            progress();
-        }
-        file.sync_all().map_err(|e| e.to_string())?;
-        drop(file);
-        if hex(&hash.finalize()) != package.sha256 {
-            return Err("the file is damaged (its SHA-256 is not the release's)".into());
-        }
-        std::fs::rename(&part, &to).map_err(|e| e.to_string())
+    let part = |ending: &str| {
+        let id = std::process::id();
+        dir.join(format!("{}.{id}.{ending}", package.name))
     };
-    let r = get();
+    if let Some(small) = &package.small {
+        let (patch, made) = (part("patch"), part("made"));
+        d.start(small.size);
+        let r = fetch(&small.url, &small.sha256, &patch, proxy, d, &progress)
+            .and_then(|()| {
+                d.making.store(true, Relaxed);
+                progress();
+                small::make(package, small, &patch, exe, &made, || !d.cancelled())
+            })
+            .and_then(|()| std::fs::rename(&made, &to).map_err(|e| e.to_string()));
+        let _ = std::fs::remove_file(&patch);
+        let _ = std::fs::remove_file(&made);
+        match r {
+            Ok(()) => return Ok(got(&small.makes)),
+            Err(e) if d.cancelled() => return Err(e),
+            // the whole package then
+            Err(_) => {}
+        }
+    }
+    let part = part("part");
+    d.start(package.size);
+    let r = fetch(&package.url, &package.sha256, &part, proxy, d, &progress)
+        .and_then(|()| std::fs::rename(&part, &to).map_err(|e| e.to_string()));
     if r.is_err() {
         let _ = std::fs::remove_file(&part);
     }
-    r.map(|()| to)
+    r.map(|()| got(&package.sha256))
+}
+
+/// Downloads the file with that SHA-256 to `to`. No more than the size of
+/// `d` is read.
+fn fetch(
+    url: &str,
+    sha256: &str,
+    to: &Path,
+    proxy: &str,
+    d: &Download,
+    progress: &impl Fn(),
+) -> Result<(), String> {
+    let answer = agent(proxy)?.get(url).call().map_err(|e| e.to_string())?;
+    let mut from = answer.into_reader();
+    let mut file = std::fs::File::create(to).map_err(|e| e.to_string())?;
+    let mut hash = sha2::Sha256::new();
+    let mut buf = vec![0; 1 << 16];
+    loop {
+        if d.cancelled() {
+            return Err("cancelled".into());
+        }
+        let n = from.read(&mut buf).map_err(|e| e.to_string())?;
+        if n == 0 {
+            break;
+        }
+        hash.update(&buf[..n]);
+        file.write_all(&buf[..n]).map_err(|e| e.to_string())?;
+        if d.have.fetch_add(n as u64, Relaxed) + n as u64 > d.size.load(Relaxed) {
+            return Err("the file is not the one of the release".into());
+        }
+        progress();
+    }
+    file.sync_all().map_err(|e| e.to_string())?;
+    if hex(&hash.finalize()) != sha256 {
+        return Err("the file is damaged (its SHA-256 is not the release's)".into());
+    }
+    Ok(())
 }
 
 /// The program, as it is called on the disk.
@@ -379,7 +614,7 @@ fn look(app: &mut App, ctx: &egui::Context, quiet: bool) {
     let proxy = super::proxy();
     let ctx = ctx.clone();
     std::thread::spawn(move || {
-        let r = fetch_latest(&proxy);
+        let r = fetch_latest(&proxy, &exe());
         *slot.lock().unwrap() = Some(r);
         ctx.request_repaint();
     });
@@ -403,6 +638,8 @@ pub fn check(app: &mut App, ctx: &egui::Context) {
 }
 
 pub fn frame(app: &mut App, ctx: &egui::Context) {
+    #[cfg(windows)]
+    wizard(app);
     automatic(app, ctx);
     if let Some(quitting) = app.updater.desktop.restart {
         if app.is_exiting() {
@@ -422,8 +659,48 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         app.updater.desktop.pending = None;
         found(app, ctx, result, quiet);
     }
+    return_found(app, ctx);
     downloaded(app);
     window(app, ctx);
+}
+
+/// Takes over what was answered in the install wizard, and keeps the
+/// installer's note of the setting: a later wizard starts with it.
+#[cfg(windows)]
+fn wizard(app: &mut App) {
+    use super::installer;
+    if cfg!(any(test, debug_assertions)) {
+        return;
+    }
+    if app.updater.desktop.told.is_none() {
+        // a portable copy leaves it to the installed one
+        if Kind::of(&exe()) != Ok(Kind::Msi) {
+            app.updater.desktop.told = Some(mode(app) != DISABLED);
+            return;
+        }
+        if let Some(on) = installer::answer() {
+            let new = answered(mode(app), on);
+            let page = app.dialogs.preference_page_mut("MISC.");
+            page.selected.insert("IDC_COMBO_AUTOUPDATE".into(), new);
+        }
+    }
+    let on = mode(app) != DISABLED;
+    if app.updater.desktop.told != Some(on) {
+        app.updater.desktop.told = Some(on);
+        if Kind::of(&exe()) == Ok(Kind::Msi) {
+            installer::tell(on);
+        }
+    }
+}
+
+/// The setting after the install wizard's tick was left on or off.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn answered(mode: usize, on: bool) -> usize {
+    match (on, mode) {
+        (false, _) => DISABLED,
+        (true, DISABLED) => ON_STARTUP,
+        (true, mode) => mode,
+    }
 }
 
 /// The part of one window: it looks for updates when it starts and then
@@ -447,6 +724,12 @@ fn automatic(app: &mut App, ctx: &egui::Context) {
         start(app, ctx);
     }
     let s = &mut app.updater.desktop;
+    // until then the files of the previous version are kept: it can be put back
+    if !s.cleaned && crate::safe_start::started_well() {
+        s.cleaned = true;
+        Stored::edit(|s| s.previous = None);
+        std::thread::spawn(|| install::clean_up(&exe()));
+    }
     if s.next_check.is_none_or(|t| t <= now) {
         s.next_check = Some(now + AGAIN);
         if s.pending.is_none() && mode(app) == ON_STARTUP {
@@ -459,7 +742,14 @@ fn automatic(app: &mut App, ctx: &egui::Context) {
 fn start(app: &mut App, ctx: &egui::Context) {
     let stored = Stored::read();
     if let Some(version) = stored.installing {
-        if !newer(&version, CURRENT) {
+        let back = stored.back.as_ref() == Some(&version);
+        if back && version != CURRENT {
+            let e = stored.error;
+            let e = e.unwrap_or("the installation did not finish".into());
+            return_failed(app, version, e);
+        } else if back {
+            app.notify(ctx, format!("NotepadEX is back at v{CURRENT}"));
+        } else if !newer(&version, CURRENT) {
             app.notify(ctx, format!("NotepadEX was updated to v{CURRENT}"));
         } else if let Some(release) = stored.latest.filter(|r| r.version == version) {
             let e = stored.error;
@@ -475,6 +765,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
             s.error = None;
         });
     }
+    Stored::edit(|s| s.back = None);
     let keep = stored
         .ready
         .filter(|r| newer(&r.version, CURRENT))
@@ -490,7 +781,6 @@ fn start(app: &mut App, ctx: &egui::Context) {
                 let _ = std::fs::remove_file(e.path());
             }
         }
-        install::clean_up(&exe());
     });
 }
 
@@ -543,6 +833,13 @@ fn found(app: &mut App, ctx: &egui::Context, result: Result<Release, String>, qu
             begin(&mut update, kind, ctx);
             app.updater.desktop.update = Some(update);
         }
+        Err(why) if why == WINGET => app.notify(
+            ctx,
+            format!(
+                "NotepadEX v{} is available. Update it with: {WINGET_COMMAND}",
+                release.version
+            ),
+        ),
         // a package manager's copy, or a package that is still built
         Err(_) => app.notify(
             ctx,
@@ -556,9 +853,15 @@ fn found(app: &mut App, ctx: &egui::Context, result: Result<Release, String>, qu
 
 /// Opens the window of ? > Update NotepadEX.
 pub fn offer(app: &mut App, release: Release) {
+    let kind = kind_for(&release);
+    offer_for(app, release, kind);
+}
+
+/// The same, with the package for this copy or why there is none.
+pub fn offer_for(app: &mut App, release: Release, kind: Result<Kind, String>) {
     let s = &mut app.updater.desktop;
     s.update = Some(Update {
-        stage: Stage::Offer(kind_for(&release)),
+        stage: Stage::Offer(kind),
         release,
         automatic: false,
     });
@@ -576,8 +879,8 @@ fn downloaded(app: &mut App) {
     let kind = *kind;
     let done = d.done.lock().unwrap().take();
     match done {
-        Some(Ok(file)) => {
-            if let Some(ready) = ready(&u.release, kind, file, exe(), u.automatic) {
+        Some(Ok(got)) => {
+            if let Some(ready) = ready(&u.release, kind, got, exe(), u.automatic) {
                 Stored::edit(|s| {
                     s.ready = Some(ready);
                     s.failed = None;
@@ -590,18 +893,14 @@ fn downloaded(app: &mut App) {
     }
 }
 
-fn ready(
-    release: &Release,
-    kind: Kind,
-    file: PathBuf,
-    exe: PathBuf,
-    automatic: bool,
-) -> Option<Ready> {
+fn ready(release: &Release, kind: Kind, got: Got, exe: PathBuf, automatic: bool) -> Option<Ready> {
+    let package = release.package(kind)?;
     Some(Ready {
         version: release.version.clone(),
         kind,
-        file,
-        sha256: release.package(kind)?.sha256.clone(),
+        file: got.file,
+        sha256: got.sha256,
+        signed: package.signed,
         exe,
         automatic,
     })
@@ -620,6 +919,8 @@ fn megabytes(bytes: u64) -> String {
 enum Do {
     Update,
     Page,
+    /// Copies the command that updates winget's copy.
+    Copy,
     Skip,
     Close,
     Cancel,
@@ -639,7 +940,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
     };
     let mut open = true;
     let mut action = None;
-    crate::os_window::simple(ctx, "update", TITLE, WIDTH, &mut open, |ui| {
+    crate::os_window::simple(ctx, "update", TITLE, status_popup::WIDTH, &mut open, |ui| {
         contents(ui, &t, u, others, true, &mut action);
     });
     if !open {
@@ -661,35 +962,21 @@ pub fn status(app: &mut App, ui: &mut egui::Ui) {
     };
     let (text, part) = match &u.stage {
         Stage::Offer(_) => return,
-        Stage::Downloading(kind, d) => {
-            let (_, part) = progress(u, *kind, d);
+        Stage::Downloading(_, d) => {
+            let (.., part) = d.progress();
             (format!("Update {:.0}%", part * 100.0), Some(part))
         }
         Stage::Ready(_) => ("Update ready".to_string(), None),
         Stage::Failed(_) => ("Update failed".to_string(), None),
     };
     let t = app.theme;
-    let font = egui::FontId::proportional(12.0);
-    let galley = ui.painter().layout_no_wrap(text.clone(), font, t.text);
     // as wide at 5% as at 100%
-    let width = if part.is_some() {
-        84.0
-    } else {
-        galley.size().x + 12.0
+    let (width, up) = match part {
+        Some(_) => (84.0, 1.0),
+        None => (status_popup::field_width(ui, &text), 0.0),
     };
-    let (rect, resp) = ui.allocate_exact_size(egui::vec2(width, 18.0), egui::Sense::click());
-    crate::a11y::button(&resp, &text);
-    if resp.hovered() {
-        ui.painter().rect_filled(rect, 2.0, t.hot_bg);
-    }
-    let line = egui::Stroke::new(1.0, t.line);
-    ui.painter().vline(rect.left(), rect.y_range(), line);
-    let up = if part.is_some() { 1.0 } else { 0.0 };
-    let at = egui::pos2(
-        rect.left() + 6.0,
-        rect.center().y - galley.size().y / 2.0 - up,
-    );
-    ui.painter().galley(at, galley, t.text);
+    let resp = status_popup::field(ui, &t, &text, width, up);
+    let rect = resp.rect;
     if let Some(part) = part {
         let track = egui::Rect::from_min_max(
             egui::pos2(rect.left() + 6.0, rect.bottom() - 3.0),
@@ -702,34 +989,17 @@ pub fn status(app: &mut App, ui: &mut egui::Ui) {
     }
     let resp = resp.on_hover_text(TITLE);
     let mut action = None;
-    egui::Popup::menu(&resp)
-        .close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
-        .show(|ui| {
-            ui.set_width(WIDTH);
-            // it has buttons, not the entries of a menu
-            ui.set_style(ui.ctx().global_style());
-            let others = crate::platform::other_windows_running(app);
-            if let Some(u) = &app.updater.desktop.update {
-                egui::Frame::new().inner_margin(6).show(ui, |ui| {
-                    // not justified, as a menu is
-                    ui.vertical(|ui| contents(ui, &t, u, others, false, &mut action));
-                });
-            }
-            if action.is_some_and(|a| a != Do::Page) {
-                ui.close();
-            }
-        });
+    status_popup::show(&resp, |ui| {
+        let others = crate::platform::other_windows_running(app);
+        if let Some(u) = &app.updater.desktop.update {
+            contents(ui, &t, u, others, false, &mut action);
+        }
+        action.is_some_and(|a| a != Do::Page)
+    });
     if let Some(action) = action {
         let ctx = ui.ctx().clone();
         act(app, &ctx, action);
     }
-}
-
-/// The bytes that are there and their part of all.
-fn progress(u: &Update, kind: Kind, d: &Download) -> (u64, f32) {
-    let size = u.release.package(kind).map_or(0, |p| p.size).max(1);
-    let have = d.have.load(Relaxed).min(size);
-    (have, have as f32 / size as f32)
 }
 
 fn contents(
@@ -742,22 +1012,28 @@ fn contents(
 ) {
     let version = &u.release.version;
     let mut buttons: Vec<(&str, Do, bool)> = Vec::new();
-    let heading = |ui: &mut egui::Ui, text: String| {
-        ui.label(RichText::new(text).size(15.0).strong());
-        ui.add_space(4.0);
-    };
     let dim = |text: &str| RichText::new(text).color(t.dim_text);
     match &u.stage {
         Stage::Offer(kind) => {
-            heading(ui, format!("NotepadEX v{version} is available"));
+            status_popup::heading(ui, format!("NotepadEX v{version} is available"));
             match kind {
                 Ok(kind) => {
-                    let size = u.release.package(*kind).map_or(0, |p| p.size);
+                    let size = u.release.package(*kind).map_or(0, Package::download);
                     ui.label(format!(
                         "This is v{CURRENT}. The update has {} MB. It is downloaded in the background and installed after you quit NotepadEX.",
                         megabytes(size)
                     ));
                     buttons.push(("Update", Do::Update, true));
+                }
+                Err(why) if why == WINGET => {
+                    ui.label(format!(
+                        "This is v{CURRENT}. It was installed with winget, so it does not update itself. Quit NotepadEX and run this in a terminal:"
+                    ));
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(WINGET_COMMAND).monospace());
+                    ui.add_space(4.0);
+                    ui.label(dim("A new version can take a while to get into winget."));
+                    buttons.push(("Copy Command", Do::Copy, true));
                 }
                 Err(why) => {
                     ui.label(format!(
@@ -768,10 +1044,9 @@ fn contents(
             }
             buttons.push(("Not Now", Do::Cancel, true));
         }
-        Stage::Downloading(kind, d) => {
-            let size = u.release.package(*kind).map_or(0, |p| p.size);
-            let (have, part) = progress(u, *kind, d);
-            heading(ui, format!("Downloading NotepadEX v{version}"));
+        Stage::Downloading(_, d) => {
+            let (have, size, part) = d.progress();
+            status_popup::heading(ui, format!("Downloading NotepadEX v{version}"));
             ui.add(
                 egui::ProgressBar::new(part)
                     .desired_width(ui.available_width())
@@ -779,19 +1054,23 @@ fn contents(
                     .corner_radius(2)
                     .fill(t.accent),
             );
-            ui.label(format!(
-                "{} of {} MB ({:.0}%)",
-                megabytes(have),
-                megabytes(size),
-                part * 100.0
-            ));
+            ui.label(if d.making.load(Relaxed) {
+                format!("{} MB downloaded. Preparing the update...", megabytes(size))
+            } else {
+                format!(
+                    "{} of {} MB ({:.0}%)",
+                    megabytes(have),
+                    megabytes(size),
+                    part * 100.0
+                )
+            });
             ui.label(dim(
                 "You can go on working. It is installed after you quit NotepadEX.",
             ));
             buttons.push(("Cancel", Do::Cancel, true));
         }
         Stage::Ready(kind) => {
-            heading(ui, format!("NotepadEX v{version} is ready"));
+            status_popup::heading(ui, format!("NotepadEX v{version} is ready"));
             ui.label(match kind {
                 Kind::Msi => "It is installed after you quit NotepadEX, whenever that is. Windows asks for permission then.",
                 Kind::Deb => "It is installed after you quit NotepadEX, whenever that is. You are asked for your password then.",
@@ -806,34 +1085,28 @@ fn contents(
             buttons.push(("Skip This Version", Do::Skip, true));
         }
         Stage::Failed(e) => {
-            heading(ui, format!("NotepadEX v{version} was not installed"));
+            status_popup::heading(ui, format!("NotepadEX v{version} was not installed"));
             ui.label(e.as_str());
             buttons.push(("Try Again", Do::Update, true));
             buttons.push(("Open Download Page", Do::Page, true));
             buttons.push(("Skip", Do::Skip, true));
         }
     }
-    if !matches!(u.stage, Stage::Failed(_) | Stage::Offer(Err(_)))
-        && ui.link("What's new").clicked()
-    {
+    // the others have a button for that page
+    let page = match &u.stage {
+        Stage::Failed(_) => false,
+        Stage::Offer(Err(why)) => why == WINGET,
+        _ => true,
+    };
+    if page && ui.link("What's new").clicked() {
         *action = Some(Do::Page);
     }
     if window && !matches!(u.stage, Stage::Offer(_)) {
         buttons.push(("Close", Do::Close, true));
     }
-    ui.add_space(8.0);
-    ui.allocate_ui_with_layout(
-        egui::vec2(ui.available_width(), 24.0),
-        Layout::right_to_left(Align::Center),
-        |ui| {
-            for (text, what, enabled) in buttons.into_iter().rev() {
-                let button = egui::Button::new(text).min_size(egui::vec2(75.0, 22.0));
-                if ui.add_enabled(enabled, button).clicked() {
-                    *action = Some(what);
-                }
-            }
-        },
-    );
+    if let Some(pressed) = status_popup::buttons(ui, buttons) {
+        *action = Some(pressed);
+    }
 }
 
 fn act(app: &mut App, ctx: &egui::Context, action: Do) {
@@ -858,6 +1131,10 @@ fn act(app: &mut App, ctx: &egui::Context, action: Do) {
         Do::Page => {
             let page = u.release.page.clone();
             let _ = crate::platform::open_url(ctx, &page);
+        }
+        Do::Copy => {
+            ctx.copy_text(WINGET_COMMAND.into());
+            app.notify(ctx, format!("Copied: {WINGET_COMMAND}"));
         }
         Do::Cancel => {
             if let Stage::Downloading(_, d) = &u.stage {
@@ -891,16 +1168,21 @@ fn act(app: &mut App, ctx: &egui::Context, action: Do) {
 
 /// Starts the download of the package for `kind`.
 fn begin(u: &mut Update, kind: Kind, ctx: &egui::Context) {
-    let Some(package) = u.release.package(kind).cloned() else {
+    let Some(mut package) = u.release.package(kind).cloned() else {
         return;
     };
+    // it could not be installed: the package of the release may do
+    if Stored::read().failed.as_ref() == Some(&u.release.version) {
+        package.small = None;
+    }
     let d = Arc::new(Download::default());
+    d.start(package.download());
     u.stage = Stage::Downloading(kind, d.clone());
     let (ctx, proxy) = (ctx.clone(), super::proxy());
     std::thread::spawn(move || {
         // the bar moves four times a second: typing goes first
         let progress = || ctx.request_repaint_after(Duration::from_millis(250));
-        let r = download(&package, &dir(), &proxy, &d, progress);
+        let r = download(&package, &dir(), &exe(), &proxy, &d, progress);
         *d.done.lock().unwrap() = Some(r);
         ctx.request_repaint();
     });
@@ -913,10 +1195,17 @@ pub fn on_exit(app: &mut App) {
         return;
     }
     let exe = exe();
+    // winget updates it, also when a package from before is here
+    if Kind::of(&exe) == Err(WINGET) {
+        return;
+    }
     let mode = mode(app);
     let restart = app.updater.desktop.restart.is_some();
-    let ready = Stored::read().ready.is_some_and(|r| {
-        r.exe == exe && newer(&r.version, CURRENT) && (mode != DISABLED || !r.automatic)
+    let Stored { ready, back, .. } = Stored::read();
+    let ready = ready.is_some_and(|r| {
+        r.exe == exe
+            && (newer(&r.version, CURRENT) || back.as_ref() == Some(&r.version))
+            && (mode != DISABLED || !r.automatic)
     });
     let look = !ready && mode == ON_EXIT && !cfg!(debug_assertions);
     if !ready && !look {
@@ -1004,14 +1293,36 @@ fn finish(exe: &Path, look: bool) -> Result<(), String> {
     let Some(ready) = stored.ready.filter(|r| r.exe == exe) else {
         return Ok(());
     };
+    if Kind::of(exe) == Err(WINGET) {
+        Stored::edit(|s| s.ready = None);
+        return Err(format!("{WINGET}. Use: {WINGET_COMMAND}"));
+    }
+    let back = stored.back.as_ref() == Some(&ready.version);
     Stored::edit(|s| {
         s.installing = Some(ready.version.clone());
         s.error = None;
+        // the update that did not start is not installed by itself again
+        if back {
+            s.failed = Some(CURRENT.into());
+        }
+        s.previous = (!back).then(|| Previous {
+            version: Some(CURRENT.into()),
+            kind: ready.kind,
+            exe: exe.to_path_buf(),
+        });
     });
     let r = match sha256_of(&ready.file) {
-        Ok(h) if h == ready.sha256 => {
-            install::install(ready.kind, &ready.file, exe, &dir().join("install.log"))
+        // downloaded by a version that did not check signatures
+        Ok(_) if signature::required() && !ready.signed => {
+            Err("the downloaded file is not signed".into())
         }
+        Ok(h) if h == ready.sha256 => install::install(
+            ready.kind,
+            &ready.file,
+            exe,
+            &dir().join("install.log"),
+            back,
+        ),
         Ok(_) => Err("the downloaded file is damaged".into()),
         Err(e) => Err(e.to_string()),
     };
@@ -1026,7 +1337,7 @@ fn finish(exe: &Path, look: bool) -> Result<(), String> {
 /// was quit.
 fn look_now(exe: &Path) -> Result<(), String> {
     let proxy = super::proxy();
-    let release = fetch_latest(&proxy)?;
+    let release = fetch_latest(&proxy, exe)?;
     let stored = Stored::read();
     let version = Some(release.version.clone());
     if !newer(&release.version, CURRENT) || [&stored.skipped, &stored.failed].contains(&&version) {
@@ -1034,11 +1345,121 @@ fn look_now(exe: &Path) -> Result<(), String> {
     }
     let kind = kind_of(&release, exe)?;
     let package = release.package(kind).ok_or("no package")?;
-    let file = download(package, &dir(), &proxy, &Download::default(), || {})?;
-    let ready = ready(&release, kind, file, exe.to_path_buf(), true);
+    let got = download(package, &dir(), exe, &proxy, &Download::default(), || {})?;
+    let ready = ready(&release, kind, got, exe.to_path_buf(), true);
     Stored::edit(|s| {
         s.latest = Some(release.clone());
         s.ready = ready;
     });
     Ok(())
+}
+
+// ----- back to the previous version -------------------------------------------
+
+/// The version that an update replaced, while the new one has not started
+/// well yet.
+pub fn previous() -> Option<Previous> {
+    let exe = exe();
+    let kind = Kind::of(&exe).ok()?;
+    let stored = Stored::read().previous;
+    let known = stored
+        .filter(|p| p.exe == exe && p.version.as_ref().is_some_and(|v| newer(CURRENT, v)))
+        .filter(|p| p.kind == kind);
+    if !kind.keeps_old_files() {
+        return known;
+    }
+    install::has_old_files(&exe).then(|| Previous {
+        version: known.and_then(|p| p.version),
+        kind,
+        exe,
+    })
+}
+
+/// Puts the files of the previous version back. Returns the program to
+/// start. The version that is left is not installed by itself again.
+pub fn go_back() -> Result<PathBuf, String> {
+    // renamed, this program would be found under its new name
+    let exe = exe();
+    install::put_back(&exe)?;
+    Stored::edit(|s| {
+        s.failed = Some(CURRENT.into());
+        s.previous = None;
+        s.installing = None;
+        s.error = None;
+        s.ready = None;
+    });
+    Ok(exe)
+}
+
+/// Looks for the package of the previous version, which the updater then
+/// downloads and installs as it does with an update.
+pub fn download_previous(app: &mut App, ctx: &egui::Context) {
+    let Some(p) = previous() else {
+        return;
+    };
+    let Some(version) = p.version.clone() else {
+        return;
+    };
+    let slot: Answer = Arc::default();
+    app.updater.desktop.returning = Some((p, slot.clone()));
+    let url = format!("{BY_TAG}v{version}");
+    let proxy = super::proxy();
+    let ctx = ctx.clone();
+    std::thread::spawn(move || {
+        let r = fetch_release(&proxy, &url).and_then(|r| {
+            // the answer is not of another version
+            if r.version != version {
+                return Err("its release was not found".into());
+            }
+            trusted(r, &proxy, &exe())
+        });
+        *slot.lock().unwrap() = Some(r);
+        ctx.request_repaint();
+    });
+}
+
+fn return_found(app: &mut App, ctx: &egui::Context) {
+    let s = &mut app.updater.desktop;
+    let answer = s
+        .returning
+        .as_ref()
+        .and_then(|(_, slot)| slot.lock().unwrap().take());
+    let Some(answer) = answer else { return };
+    let Some((p, _)) = s.returning.take() else {
+        return;
+    };
+    let version = p.version.unwrap_or_default();
+    let release = answer.and_then(|r| match r.package(p.kind) {
+        Some(_) => Ok(r),
+        None => Err("its package cannot be downloaded from here".into()),
+    });
+    match release {
+        Ok(release) => {
+            Stored::edit(|s| s.back = Some(version));
+            let mut update = Update {
+                release,
+                stage: Stage::Offer(Ok(p.kind)),
+                automatic: false,
+            };
+            begin(&mut update, p.kind, ctx);
+            let s = &mut app.updater.desktop;
+            s.update = Some(update);
+            s.open = true;
+        }
+        Err(e) => return_failed(app, version, e),
+    }
+}
+
+fn return_failed(app: &mut App, version: String, e: String) {
+    let s = &mut app.updater.desktop;
+    s.update = Some(Update {
+        release: Release {
+            version,
+            page: crate::view_ops::RELEASES.to_string(),
+            packages: Vec::new(),
+        },
+        stage: Stage::Failed(e),
+        automatic: false,
+    });
+    s.open = true;
 }

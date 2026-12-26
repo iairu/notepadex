@@ -2,8 +2,6 @@ sh cp $SHOTS_DIR/files/sales.csv .
 open dark 1200x760 sales.csv
 palette View: CSV Table View
 sleep 0.5
-drag 600,457 600,260
-sleep 0.3
 click "Filter column B"
 sleep 0.3
 click "East"

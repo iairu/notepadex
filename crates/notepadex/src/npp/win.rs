@@ -11,8 +11,10 @@
 //! frame runs a native file dialog, say) gets no answer.
 
 use super::msgs::*;
+use super::wire::{Reader, Writer};
 use super::{
-    guard, link, menubar, place, wire, NppPlugins, ID_DYNAMIC, ID_DYNAMIC_LAST, ID_FIRST, ID_LAST,
+    guard, ink, ink_window, limit, link, menubar, own, own_window, place, wire, NppPlugins,
+    ID_DYNAMIC, ID_DYNAMIC_LAST, ID_FIRST, ID_LAST,
 };
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
@@ -20,10 +22,14 @@ use std::cell::Cell;
 use std::ffi::c_void;
 use std::path::{Path, PathBuf};
 use windows_sys::Win32::Foundation::{HMODULE, HWND, LPARAM, LRESULT, RECT, WPARAM};
-use windows_sys::Win32::Graphics::Gdi::{CreateRectRgn, SetWindowRgn};
+use windows_sys::Win32::Graphics::Gdi::{CreateRectRgn, InvalidateRect, SetWindowRgn};
 use windows_sys::Win32::System::LibraryLoader::{
     GetModuleHandleW, GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS,
     LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR,
+};
+use windows_sys::Win32::UI::Controls::{
+    InitCommonControlsEx, ICC_BAR_CLASSES, ICC_COOL_CLASSES, ICC_USEREX_CLASSES, ICC_WIN95_CLASSES,
+    INITCOMMONCONTROLSEX,
 };
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetFocus, SetFocus};
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -165,8 +171,17 @@ pub struct Item {
 impl Loaded {
     /// Loads one plugin DLL, as `PluginsManager::loadPluginFromPath` does.
     pub fn new(data: NppData, path: &Path) -> Result<Loaded, String> {
-        if !is_x64(path) {
+        let bytes = std::fs::read(path).unwrap_or_default();
+        if !is_x64(&bytes) {
             return Err("Cannot load 32-bit plugin.".into());
+        }
+        if ink::may_paint(&bytes) {
+            ink_window::expect();
+        }
+        drop(bytes);
+        // it may load others from there by their names
+        if let Some(folder) = path.parent() {
+            nex_foreign::also_from(folder);
         }
         let wpath = wide(&path.to_string_lossy());
         // SAFETY: loading and calling into the plugin is what this is for;
@@ -535,29 +550,64 @@ pub fn dialog_keys_for(hwnd: HWND, add: bool) {
     });
 }
 
-/// The window procedure of the two Scintilla windows.
+/// The view of a Scintilla window. One that a plugin made itself, with
+/// `CreateWindowEx` (AnalysePlugin's results), gets a view with a document
+/// of its own, never one of the user's.
+fn view_of(hwnd: HWND) -> Option<usize> {
+    own_window::view_of(hwnd).or_else(|| {
+        let view = with_app(|app| new_view(app, hwnd))?;
+        own_window::set_view(hwnd, view);
+        Some(view)
+    })
+}
+
+/// Answers a Scintilla message; the window of a plugin's own view is painted
+/// again if that changed what it shows.
+///
+/// # Safety
+/// The pointers in `w` and `l` are what the message expects.
+unsafe fn sci_message(app: &mut App, view: usize, msg: u32, w: usize, l: isize) -> isize {
+    watch(app, view, |app| super::sci_message(app, view, msg, w, l))
+}
+
+/// Runs a message for view `view`.
+pub fn watch<R>(app: &mut App, view: usize, f: impl FnOnce(&mut App) -> R) -> R {
+    let before = own::look(&app.npp, view);
+    let r = f(app);
+    let changed = before != own::look(&app.npp, view);
+    if let Some(hwnd) = app.npp.own_windows.get(&view).filter(|_| changed) {
+        // SAFETY: a window that is gone by now is an error.
+        unsafe { InvalidateRect(*hwnd, std::ptr::null(), 0) };
+    }
+    r
+}
+
+/// The window procedure of the Scintilla windows.
 unsafe extern "system" fn sci_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-    let view = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as usize;
+    let editor = own_window::is_editor(hwnd);
     match msg {
         SCI_GETDIRECTFUNCTION => direct as *const () as isize,
         SCI_GETDIRECTSTATUSFUNCTION => direct_status as *const () as isize,
-        SCI_GETDIRECTPOINTER => view as isize + 1,
-        2000..=4999 => with_app(|app| super::sci_message(app, view, msg, w, l)).unwrap_or(0),
-        // never shown: a shown child would cover what the plugin's dialog
-        // has there with pixels it never paints. (Nothing of the windows of
-        // the two views is seen either: see `place_views`.)
-        WM_WINDOWPOSCHANGING if view >= 2 => {
-            if let Some(pos) = (l as *mut WINDOWPOS).as_mut() {
-                pos.flags &= !SWP_SHOWWINDOW;
-            }
+        SCI_GETDIRECTPOINTER => view_of(hwnd).map_or(0, |view| view as isize + 1),
+        2000..=4999 => view_of(hwnd).map_or(0, |view| direct(view as isize + 1, msg, w, l)),
+        WM_NCDESTROY => {
+            own_window::forget(hwnd);
+            DefWindowProcW(hwnd, msg, w, l)
+        }
+        // a plugin's own window draws itself. (Nothing of the windows of the
+        // two editors is seen: see `place_views`.)
+        _ if !editor => {
+            let ask =
+                |q: Writer| with_app(|app| own::answer(&mut app.npp, &mut Reader(&q.0))).flatten();
+            own_window::window(hwnd, msg, w, l, view_of, ask)
+                .unwrap_or_else(|| DefWindowProcW(hwnd, msg, w, l))
+        }
+        // only while plugins paint on it
+        WM_PAINT => {
+            ink_window::paint(hwnd);
             0
         }
-        WM_STYLECHANGING if view >= 2 && w as i32 == GWL_STYLE => {
-            if let Some(st) = (l as *mut STYLESTRUCT).as_mut() {
-                st.styleNew &= !WS_VISIBLE;
-            }
-            0
-        }
+        WM_ERASEBKGND => 1,
         // a plugin that shows something in place of the editor gave that the
         // keyboard when the key went down: the character is for it
         WM_CHAR | WM_SYSCHAR => {
@@ -571,7 +621,8 @@ unsafe extern "system" fn sci_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
         WM_SETFOCUS => {
             let parent = GetParent(hwnd);
             let there = with_app(|app| {
-                let shown = crate::views::shown(app, view == 1);
+                let second = own_window::view_of(hwnd) == Some(1);
+                let shown = crate::views::shown(app, second);
                 if let Some(i) = shown {
                     app.activate(i);
                 }
@@ -602,8 +653,11 @@ pub unsafe fn sci_subclassed(hwnd: HWND) -> bool {
 /// `SCI_GETDIRECTFUNCTION`: the function plugins call instead of sending
 /// messages; `ptr` is what `SCI_GETDIRECTPOINTER` gave (the view + 1).
 pub unsafe extern "C" fn direct(ptr: isize, msg: u32, w: usize, l: isize) -> isize {
-    let view = (ptr - 1).max(0) as usize;
-    with_app(|app| super::sci_message(app, view, msg, w, l)).unwrap_or(0)
+    // 0: a window that had no view yet when its pointer was asked for
+    if ptr < 1 {
+        return 0;
+    }
+    with_app(|app| sci_message(app, ptr as usize - 1, msg, w, l)).unwrap_or(0)
 }
 
 /// `SCI_GETDIRECTSTATUSFUNCTION`: the same, with the status.
@@ -621,12 +675,19 @@ pub unsafe extern "C" fn direct_status(
     r
 }
 
-/// A window of class `class`, hidden, with `data` for its procedure.
-pub fn window(class: &str, style: WINDOW_STYLE, parent: HWND, data: usize) -> HWND {
+/// A Scintilla window for view `view`, hidden.
+pub fn sci_window(parent: HWND, view: usize) -> HWND {
+    let h = window(SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, parent);
+    own_window::set_view(h, view);
+    h
+}
+
+/// A window of class `class`, hidden.
+pub fn window(class: &str, style: WINDOW_STYLE, parent: HWND) -> HWND {
     let class = wide(class);
     // SAFETY: a window of a class this program registered.
     unsafe {
-        let h = CreateWindowExW(
+        CreateWindowExW(
             0,
             class.as_ptr(),
             std::ptr::null(),
@@ -639,21 +700,34 @@ pub fn window(class: &str, style: WINDOW_STYLE, parent: HWND, data: usize) -> HW
             std::ptr::null_mut(),
             hinstance(),
             std::ptr::null(),
-        );
-        SetWindowLongPtrW(h, GWLP_USERDATA, data as isize);
-        h
+        )
     }
+}
+
+/// Plugins use the controls that Notepad++'s own toolbar and dialogs set up:
+/// NppFTP makes a rebar without asking for it.
+pub fn init_controls() {
+    let controls = INITCOMMONCONTROLSEX {
+        dwSize: std::mem::size_of::<INITCOMMONCONTROLSEX>() as u32,
+        dwICC: ICC_WIN95_CLASSES | ICC_COOL_CLASSES | ICC_BAR_CLASSES | ICC_USEREX_CLASSES,
+    };
+    // SAFETY: a structure that lives for the call.
+    unsafe { InitCommonControlsEx(&raw const controls) };
 }
 
 /// Registers a window class; doing so twice fails harmlessly.
 pub fn register_class(
-    name: &str,
+    class: &str,
     proc: unsafe extern "system" fn(HWND, u32, WPARAM, LPARAM) -> LRESULT,
 ) {
-    let name = wide(name);
+    let name = wide(class);
     // SAFETY: a plain window class registration.
     unsafe {
         let mut wc: WNDCLASSW = std::mem::zeroed();
+        // plugins make windows of it too
+        if class == SCI_CLASS {
+            wc.style = CS_GLOBALCLASS | CS_DBLCLKS;
+        }
         wc.lpfnWndProc = Some(proc);
         wc.hInstance = hinstance();
         wc.lpszClassName = name.as_ptr();
@@ -678,25 +752,40 @@ pub fn hook_dialog_keys() {
     }
 }
 
-/// `NPPM_CREATESCINTILLAHANDLE`: a view for a plugin with a document of its
-/// own (it is not drawn).
-pub fn new_view(app: &mut App) -> usize {
-    let view = 2 + app.npp.extra.len();
-    let id = u64::MAX - 1 - app.npp.extra.len() as u64;
-    app.npp
-        .extra
-        .push((super::blank_tab(id), Default::default()));
+/// A view for `hwnd`, a Scintilla window of a plugin, with a document of its
+/// own.
+pub fn new_view(app: &mut App, hwnd: HWND) -> usize {
+    let npp = &mut app.npp;
+    // that of a window that is gone, or one more: a plugin may make a window
+    // each time it shows its panel
+    // SAFETY: any handle can be asked about.
+    let gone = |h: &HWND| unsafe { IsWindow(*h) == 0 };
+    let free = npp.own_windows.iter().find(|(_, h)| gone(h));
+    let view = free.map_or(own::FIRST + npp.extra.len(), |(view, _)| *view);
+    let index = view - own::FIRST;
+    let new = (
+        super::blank_tab(u64::MAX - 1 - index as u64),
+        Default::default(),
+    );
+    match npp.extra.get_mut(index) {
+        Some(old) => *old = new,
+        None => npp.extra.push(new),
+    }
+    npp.own_windows.insert(view, hwnd);
     view
 }
 
-/// The window for it.
+/// `NPPM_CREATESCINTILLAHANDLE`.
 pub fn create_sci(app: &mut App, parent: HWND) -> HWND {
     let Some(npp) = app.npp.host.as_ref().map(|h| h.npp) else {
         return std::ptr::null_mut();
     };
     let parent = if parent.is_null() { npp } else { parent };
-    let view = new_view(app);
-    window(SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, parent, view)
+    let h = window(SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, parent);
+    if !h.is_null() {
+        own_window::set_view(h, new_view(app, h));
+    }
+    h
 }
 
 /// A menu entry's name: up to its NUL (plugins leave whatever was in the
@@ -711,9 +800,10 @@ pub const SCI_CLASS: &str = "Scintilla";
 impl Host {
     /// Makes the windows plugins talk to, on the main window `npp`.
     fn new(npp: HWND) -> Host {
+        init_controls();
         register_class(SCI_CLASS, sci_proc);
         place::register_classes();
-        let sci = [0usize, 1].map(|view| window(SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, npp, view));
+        let sci = [0, 1].map(|view| sci_window(npp, view));
         // SAFETY: windows of the host; the empty region is theirs.
         for w in sci {
             unsafe {
@@ -979,10 +1069,7 @@ pub fn checked(app: &App, id: i32) -> bool {
 }
 
 /// Whether a DLL is for x64, as this program is.
-fn is_x64(path: &Path) -> bool {
-    let Ok(bytes) = std::fs::read(path) else {
-        return false;
-    };
+fn is_x64(bytes: &[u8]) -> bool {
     let pe = bytes
         .get(0x3C..0x40)
         .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize);
@@ -1014,6 +1101,7 @@ fn load_all(app: &mut App, npp: HWND) {
     super::list::apply_removals(&super::user_plugin_dir());
     super::leave_out(app);
     let mut paths = super::installed();
+    meet(app, &paths);
     paths.retain(|p| super::left_out(p).is_none());
     if paths.is_empty() {
         return;
@@ -1021,10 +1109,11 @@ fn load_all(app: &mut App, npp: HWND) {
     guard::start(&super::user_plugin_dir(), &paths);
     let _ = std::fs::create_dir_all(super::config_dir());
     app.npp.host = Some(Host::new(npp));
+    let work = link::workspace(app);
     // the processes start while the other plugins are loaded
     let apart: Vec<Option<Result<u32, String>>> = paths
         .iter()
-        .map(|p| super::runs_apart(p).then(|| link::start(npp, p)))
+        .map(|p| super::runs_apart(p).then(|| link::start(npp, p, &work)))
         .collect();
     for (index, (path, apart)) in paths.into_iter().zip(apart).enumerate() {
         let Some(data) = app.npp.host.as_ref().map(|h| h.data()) else {
@@ -1122,10 +1211,45 @@ fn load_all(app: &mut App, npp: HWND) {
     guard::ready();
 }
 
+/// Decides which of the plugins that are new are limited, and tells the
+/// user of those that are.
+fn meet(app: &mut App, dlls: &[std::path::PathBuf]) {
+    let root = super::user_plugin_dir();
+    let before = limit::met(&root);
+    let mut s = nex_fence::settings();
+    let can = nex_fence::support().is_ok() && !link::is_admin();
+    let new = limit::meet(before.as_ref(), dlls, &s, can, super::runs_apart);
+    if before.as_ref() == Some(&new.met) {
+        return;
+    }
+    let Some(ctx) = app.npp.ctx.clone() else {
+        return;
+    };
+    if !new.outside.is_empty() {
+        s.outside.extend(new.outside);
+        if !crate::fence::keep(app, &ctx, s) {
+            // they are new at the next start again
+            return;
+        }
+    }
+    let _ = limit::store_met(&root, &new.met);
+    if !new.limited.is_empty() {
+        app.notify(
+            &ctx,
+            format!(
+                "{} may open your workspace and its own files only. File > Program Access changes this",
+                new.limited.join(", ")
+            ),
+        );
+    }
+}
+
 /// The name and the menu entries of a plugin that was loaded in a process
 /// of its own.
 fn loaded_apart(answer: Option<&[u8]>) -> Result<(String, Vec<Item>), String> {
-    let mut r = wire::Reader(answer.ok_or("It crashed while it was loaded.")?);
+    let mut r = wire::Reader(answer.ok_or(
+        "It crashed while it was loaded. If it keeps doing so, try Run Inside in Plugins Admin.",
+    )?);
     let read = |r: &mut wire::Reader| {
         if r.number()? == 0 {
             return Some(Err(r.text()?));
@@ -1181,6 +1305,7 @@ fn bury(app: &mut App, ctx: &egui::Context) {
             windows_sys::Win32::UI::Input::KeyboardAndMouse::EnableWindow(h.npp, 1);
         }
         place::remove(app, &module);
+        app.npp.ink.forget(pid);
         app.notify(
             ctx,
             format!("The plugin {name} stopped. NotepadEX loads it again at the next start"),
@@ -1289,12 +1414,74 @@ pub fn message_to(app: &mut App, module: &str, msg: u32, w: WPARAM, l: LPARAM) -
             .find(|p| p.module.eq_ignore_ascii_case(module))
             .map(Plugin::target)
     });
-    let Some(Target::Inside(index, _, f)) = target else {
-        return false;
+    let (index, f) = match target {
+        Some(Target::Inside(index, _, f)) => (index, f),
+        Some(Target::Apart(pid)) => {
+            needs_inside(app, pid, "");
+            return false;
+        }
+        None => return false,
     };
     // SAFETY: the plugin's messageProc.
     call(app, Some(index), || unsafe { f(msg, w, l) });
     true
+}
+
+/// The plugin in process `pid` does something that only works inside
+/// NotepadEX: from the next start on it runs there, as does the plugin
+/// called `partner` it has a message for. Without that one nothing is
+/// missing.
+pub fn needs_inside(app: &mut App, pid: u32, partner: &str) {
+    let Some(h) = app.npp.host.as_ref() else {
+        return;
+    };
+    let partner = match partner {
+        "" => None,
+        module => match h.plugins.iter().find(|p| p.is(module)) {
+            None => return,
+            found => found,
+        },
+    };
+    let own = |p: &&Plugin| matches!(p.body, Body::Apart(id) if id == pid);
+    let root = super::user_plugin_dir();
+    let mut places = guard::places(&root);
+    let mut moved = Vec::new();
+    let both: Vec<&Plugin> = h
+        .plugins
+        .iter()
+        .find(own)
+        .into_iter()
+        .chain(partner)
+        .collect();
+    // inside it would have no limits: that is for the user to say
+    let limited = |p: &&&Plugin| matches!(p.body, Body::Apart(id) if link::is_limited(id));
+    if let Some(p) = both.iter().find(limited) {
+        let text = format!("{} cannot do everything while it is limited. If you trust it, choose Run Inside in Plugins Admin > Installed", p.name.replace('&', ""));
+        if let Some(ctx) = app.npp.ctx.clone() {
+            app.notify(&ctx, text);
+        }
+        return;
+    }
+    // one alone would gain nothing inside
+    if both.iter().any(|p| places.chosen_apart(&p.path)) {
+        return;
+    }
+    for p in both {
+        if places.needs_inside(&p.path) {
+            moved.push(p.name.replace('&', ""));
+        }
+    }
+    if moved.is_empty() || places.store(&root).is_err() {
+        return;
+    }
+    let Some(ctx) = app.npp.ctx.clone() else {
+        return;
+    };
+    let names = moved.join(", ");
+    app.notify(
+        &ctx,
+        format!("Restart NotepadEX to use all of {names}: it has to run inside NotepadEX"),
+    );
 }
 
 pub fn run(app: &mut App, _ctx: &egui::Context, id: i32) {
@@ -1316,6 +1503,8 @@ pub fn run(app: &mut App, _ctx: &egui::Context, id: i32) {
         // SAFETY: the plugin's command.
         Some((Target::Inside(index, ..), _, Some(f))) => {
             call(app, Some(index), || unsafe { f() });
+            ink_window::try_again();
+            app.npp.ink.again(ink::INSIDE);
         }
         Some((Target::Apart(pid), entry, _)) => {
             let q = wire::Writer::default().number(entry as isize);
@@ -1327,6 +1516,13 @@ pub fn run(app: &mut App, _ctx: &egui::Context, id: i32) {
 
 pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
     if !app.npp.seen.ready {
+        // the plugins of a NotepadEX whose window is gone save their
+        // settings: the ones here read them after that
+        if crate::leaving::others_work() {
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+            super::popups_frame(app, &mut super::tell);
+            return;
+        }
         app.npp.seen.ready = true;
         if let Some(npp) = main_hwnd(frame) {
             load_all(app, npp);
@@ -1371,6 +1567,80 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
     });
     app.npp.seen.frames += 1;
     script(app, ctx);
+}
+
+/// How long a frame waits for the plugins that paint, all of them together:
+/// what they paint is seen with the text it belongs to then.
+const PATIENCE: std::time::Duration = std::time::Duration::from_millis(6);
+
+/// Has the plugins paint on the views that changed ([`ink`]), at the end of
+/// a frame.
+pub fn paint_views(app: &mut App, ctx: &egui::Context) {
+    let Some(h) = app.npp.host.as_ref() else {
+        return;
+    };
+    let sci = h.sci;
+    let places = [0, 1].map(|view| {
+        h.cover
+            .place(view)
+            .filter(|_| !place::is_replaced(app, view))
+    });
+    ink::look(app, places);
+    let all = targets(app);
+    let mut inside = Vec::new();
+    let mut apart = Vec::new();
+    for t in &all {
+        match t {
+            Target::Inside(index, f, _) => inside.push((*index, *f)),
+            Target::Apart(pid) => apart.push(*pid),
+        }
+    }
+    let ink = &mut app.npp.ink;
+    let mut soon = None;
+    for pid in apart {
+        match ink.due(pid) {
+            Some(d) if d.is_zero() => link::paint(pid),
+            d => soon = d.into_iter().chain(soon).min(),
+        }
+    }
+    let waited = ink.awaited();
+    if !waited.is_empty() {
+        call(app, None, || link::serve(&waited, PATIENCE));
+    }
+    if !inside.is_empty() {
+        let ink = &mut app.npp.ink;
+        let due = ink.due(ink::INSIDE);
+        if due.is_some_and(|d| d.is_zero()) {
+            let views = ink.views(ink::INSIDE);
+            let to = ink_window::Windows { sci, apart: None };
+            let mut painted = |view: usize| {
+                for (index, f) in &inside {
+                    let _calling = guard::Calling::new(Some(*index));
+                    let mut n = ScNotification::new(sci[view], 0, SCN_PAINTED);
+                    // SAFETY: as in `notify`.
+                    unsafe { f(&raw mut n) };
+                }
+            };
+            // SAFETY: the host's windows; plugins find the App by `call`.
+            let done = call(app, None, || unsafe {
+                ink_window::cycle(&to, views, &mut painted)
+            });
+            let r = &mut Reader(&done.message.0);
+            if app.npp.ink.take(ctx, ink::INSIDE, r).is_none() {
+                ink_window::send_anew();
+            }
+            if let Some(d) = done.again {
+                // the view stays as it is, but it was not tried
+                app.npp.ink.again_after(ink::INSIDE, d);
+                soon = soon.into_iter().chain([d]).min();
+            }
+        } else {
+            soon = soon.into_iter().chain(due).min();
+        }
+    }
+    if let Some(d) = soon {
+        ctx.request_repaint_after(d);
+    }
 }
 
 /// Development hook: NOTEPADEX_PLUGIN_RUN="Plugin>Entry|Plugin>Entry" runs
@@ -1627,8 +1897,13 @@ pub fn shutdown(app: &mut App) {
     if app.npp.host.is_none() {
         return;
     }
-    notify_npp(app, NPPN_BEFORESHUTDOWN, 0);
-    notify_npp(app, NPPN_SHUTDOWN, 0);
+    {
+        // some save which of their panels are open by asking Windows what
+        // can be seen
+        let _seem = crate::os_window::seem_visible();
+        notify_npp(app, NPPN_BEFORESHUTDOWN, 0);
+        notify_npp(app, NPPN_SHUTDOWN, 0);
+    }
     guard::stop();
     call(app, None, link::quit);
     unregister();

@@ -133,7 +133,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
         ("Diagram: Export as PNG", CMD_PNG),
         ("Diagram: Export as PDF", CMD_PDF),
         ("Diagram: Show / Hide Panels", CMD_PANELS),
-        ("Diagram: Light Canvas On / Off", CMD_LIGHT),
+        ("Diagram: Original Colours On / Off", CMD_LIGHT),
         ("Diagram: Zoom to Fit", CMD_ZOOM_FIT),
         ("Diagram: Actual Size", CMD_ZOOM_RESET),
     ]
@@ -517,7 +517,7 @@ impl View {
 
 /// What a file is by its name: `Some(true)` for draw.io, `Some(false)` for
 /// Excalidraw.
-fn kind_of(name: &str) -> Option<bool> {
+pub fn kind_of(name: &str) -> Option<bool> {
     let name = name.to_ascii_lowercase();
     let is = |ends: &[&str]| ends.iter().any(|e| name.ends_with(e));
     if is(&[".drawio", ".dio", ".drawio.xml"]) {
@@ -539,6 +539,11 @@ fn kind(app: &App, index: usize) -> Option<bool> {
         Some(p) => kind_of(p.file_name()?.to_str()?),
         None => kind_of(&tab.untitled),
     }
+}
+
+/// Whether tab `index` is a draw.io diagram; None when it is no diagram.
+pub fn is_drawio(app: &App, index: usize) -> Option<bool> {
+    kind(app, index)
 }
 
 /// The same for Convert, and the page on view.
@@ -730,6 +735,31 @@ fn new_diagram(app: &mut App, drawio: bool) {
     doc.set_text(text);
     doc.mark_clean();
     app.push_tab(doc, name);
+}
+
+/// How many bytes [`free`] would give back of tab `id`.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn weight(app: &App, id: u64) -> usize {
+    app.diagram.views.get(&id).map_or(0, |v| v.cache.size())
+}
+
+/// About how many bytes the shapes of tab `id` take, which [`free`] keeps:
+/// reading a large diagram again would hold up the window. `len` is the
+/// length of its text.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn model_weight(app: &App, id: u64, len: usize) -> usize {
+    let view = app.diagram.views.get(&id).filter(|v| v.doc.is_ok());
+    // (measured with 1,000 shapes)
+    view.map_or(0, |v| len * if v.drawio { 32 } else { 14 })
+}
+
+/// Lets go of what the diagram of tab `id`, which is not on screen, is drawn
+/// with (crate::sleep): it is made again from the diagram.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub fn free(app: &mut App, id: u64) {
+    if let Some(v) = app.diagram.views.get_mut(&id) {
+        v.cache = Cache::default();
+    }
 }
 
 /// Writes what changed into the document, as one undo step.
@@ -1036,6 +1066,23 @@ fn act(app: &mut App, ctx: &egui::Context, index: usize, view: &mut View, id: i3
     }
 }
 
+/// The pages of the diagram file `text` as SVG, without the empty ones.
+pub fn svgs(text: &str, drawio: bool) -> Result<Vec<String>, String> {
+    let fonts: Fonts = std::sync::Arc::new(fonts::Widths::new(None));
+    let mut doc = Doc::parse(text, drawio, fonts.clone())?;
+    let mut out = Vec::new();
+    for page in 0..doc.get().pages().len().max(1) {
+        doc.edit().show_page(page);
+        if !doc.get().shapes().is_empty() {
+            out.push(picture(doc.get(), &fonts, &[])?);
+        }
+    }
+    if out.is_empty() {
+        return Err("the diagram is empty".into());
+    }
+    Ok(out)
+}
+
 /// The diagram (or `ids` of it, and what belongs to them) as SVG.
 fn picture(m: &dyn Model, fonts: &Fonts, ids: &[Id]) -> Result<String, String> {
     use base64::Engine;
@@ -1187,8 +1234,12 @@ fn insert_picture(app: &mut App, ctx: &egui::Context, view: &mut View) {
     let Some(path) = dlg.pick_file() else {
         return;
     };
-    let done = std::fs::read(&path)
-        .map_err(|e| e.to_string())
+    let asked = path.clone();
+    let done = crate::drives::ask(&path, move || {
+        std::fs::read(&asked).map_err(|e| e.to_string())
+    });
+    let done = done
+        .unwrap_or_else(|| Err("its drive does not answer".into()))
         .and_then(|data| add_picture(view, data, None));
     if let Err(e) = done {
         app.notify(ctx, format!("{}: {e}", path.display()));
@@ -1207,8 +1258,8 @@ fn insert_picture(app: &mut App, ctx: &egui::Context, _: &mut View) {
 fn add_picture(view: &mut View, data: Vec<u8>, at: Option<P>) -> Result<(), String> {
     let mime = excalidraw::sniff(&data);
     let (w, h) = if mime == "image/svg+xml" {
-        let s = crate::md_images::parse_svg(&data)?.size();
-        (f64::from(s.width()), f64::from(s.height()))
+        let s = crate::apart::svg_size(&data)?;
+        (f64::from(s.x), f64::from(s.y))
     } else {
         let (w, h) = image::ImageReader::new(std::io::Cursor::new(&data))
             .with_guessed_format()

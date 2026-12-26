@@ -33,6 +33,9 @@
 //! A channel ([`channel`]) is a session without an end: whoever of its
 //! members comes first is the hub, and when they leave, another one is.
 //!
+//! Each member of a channel has a key of their own ([`members`]), so that
+//! somebody new has to be let in, and one can be sent away.
+//!
 //! Connections are encrypted and authenticated with the invitation's
 //! secret ([`secure`]). A participant whose connection drops goes on
 //! editing, and both sides exchange what they missed when it is back.
@@ -43,6 +46,7 @@ pub mod hub;
 pub mod invite;
 #[cfg(not(target_arch = "wasm32"))]
 mod link;
+pub mod members;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod project;
 #[cfg(not(target_arch = "wasm32"))]

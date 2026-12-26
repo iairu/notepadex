@@ -9,6 +9,8 @@ repository.workspace = true
 [dependencies]
 nex-core = { path = "../nex-core" }
 nex-lsp = { path = "../nex-lsp" }
+nex-fence = { path = "../nex-fence" }
+nex-helpers = { path = "../nex-helpers" }
 anyhow = "1"
 semver = "1"
 serde = { version = "1", features = ["derive"] }
@@ -17,7 +19,7 @@ ureq = { version = "2.12", features = ["native-certs", "proxy-from-env"] }
 flate2 = "1"
 tar = "0.4"
 zip = { version = "9.0.5", default-features = false, features = ["deflate"] }
-base64 = "0.22"
+base64 = "0.23"
 wasmparser = "0.264"
 # The same wasmtime as the grammars of extensions (tree-sitter's "wasm"
 # feature) and as zedex.

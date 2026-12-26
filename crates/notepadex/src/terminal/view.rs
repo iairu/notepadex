@@ -2,6 +2,7 @@
 //! the search, the links, and the marks of the commands beside the text.
 
 use super::links::{candidates, resolve, Target};
+use super::paste::Question;
 use super::screen::{Line, Pos, Screen};
 use super::session::{Session, Size};
 use super::*;
@@ -88,6 +89,11 @@ pub struct Pane {
     wheel: f32,
     /// The link the menu was opened on.
     menu_link: Option<Act>,
+    /// Pasted text that waits for an answer.
+    asking: Option<Question>,
+    /// Frames in which it asks for the keyboard again after the answer: egui
+    /// gives it to nothing under a window that was open the frame before.
+    regain: u8,
     /// Other terminals are beside it.
     pub beside: bool,
 }
@@ -275,6 +281,8 @@ impl Pane {
             hover: None,
             wheel: 0.0,
             menu_link: None,
+            asking: None,
+            regain: 0,
             beside: false,
         }
     }
@@ -575,25 +583,59 @@ impl Pane {
         })
     }
 
+    /// Pastes `text`, or asks first when it is risky.
+    fn paste(&mut self, text: &str) {
+        let bracketed = self.session.screen().vt().bracketed_paste();
+        #[cfg(not(target_arch = "wasm32"))]
+        let warn = crate::settings_json::terminal().warn_before_paste;
+        #[cfg(target_arch = "wasm32")]
+        let warn = true;
+        if warn && !self.session.exited() {
+            let q = Question::new(text);
+            if q.risky(bracketed) {
+                self.asking = Some(q);
+                return;
+            }
+        }
+        self.send_paste(text);
+    }
+
+    fn send_paste(&mut self, text: &str) {
+        let bracketed = self.session.screen().vt().bracketed_paste();
+        self.session.write(&super::paste::bytes(text, bracketed));
+        self.sel = None;
+        self.session.screen().vt_mut().set_scrollback(0);
+    }
+
+    /// The question about text that waits.
+    fn paste_ui(&mut self, ctx: &egui::Context, acts: &mut Vec<Act>) {
+        let bracketed = self.session.screen().vt().bracketed_paste();
+        let Some(q) = &mut self.asking else {
+            if self.regain > 0 {
+                self.regain -= 1;
+                acts.push(Act::Activate);
+            }
+            return;
+        };
+        let Some(answer) = q.ui(ctx, bracketed) else {
+            return;
+        };
+        let text = q.answered(answer);
+        self.asking = None;
+        if let Some(text) = text {
+            self.send_paste(&text);
+        }
+        self.regain = 2;
+        acts.push(Act::Activate);
+    }
+
     /// The keys typed and text pasted.
     fn keys(&mut self, ui: &Ui, rows: u16, acts: &mut Vec<Act>) {
-        let (app_cursor, bracketed) = {
-            let s = self.session.screen();
-            (s.vt().application_cursor(), s.vt().bracketed_paste())
-        };
+        if self.asking.is_some() {
+            return;
+        }
+        let app_cursor = self.session.screen().vt().application_cursor();
         let ended = self.shell.is_some() && self.session.exited();
-        let paste = |s: &mut Session, text: &str| {
-            let text = text.replace("\r\n", "\r").replace('\n', "\r");
-            if bracketed {
-                // the text cannot end the paste itself
-                let text = text.replace("\x1b[201~", "");
-                s.write(b"\x1b[200~");
-                s.write(text.as_bytes());
-                s.write(b"\x1b[201~");
-            } else {
-                s.write(text.as_bytes());
-            }
-        };
         let mut typed = false;
         for ev in ui.input(|i| i.events.clone()) {
             match ev {
@@ -602,8 +644,11 @@ impl Pane {
                     typed = true;
                 }
                 egui::Event::Paste(text) => {
-                    paste(&mut self.session, &text);
-                    typed = true;
+                    self.paste(&text);
+                    if self.asking.is_some() {
+                        // the keys after it are not for the program
+                        return;
+                    }
                 }
                 // Ctrl+C and Ctrl+X reach egui as Copy and Cut: with text
                 // selected Ctrl+C copies it, else it stops the program
@@ -661,8 +706,10 @@ impl Pane {
                         }
                         if key == Key::V {
                             if let Some(text) = crate::platform::clipboard_text() {
-                                paste(&mut self.session, &text);
-                                typed = true;
+                                self.paste(&text);
+                                if self.asking.is_some() {
+                                    return;
+                                }
                             }
                             continue;
                         }
@@ -1125,6 +1172,7 @@ impl Pane {
         }
         resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Terminal, true, "Terminal"));
         self.menu(&resp, &link, &mut acts);
+        self.paste_ui(&ctx, &mut acts);
         // one field at a time: that of the terminal typed in
         if self.find.open && active {
             self.find_ui(ui, body, t, &mut acts);
@@ -1162,15 +1210,7 @@ impl Pane {
             }
             if ui.button("Paste").clicked() {
                 if let Some(text) = crate::platform::clipboard_text() {
-                    let text = text.replace("\r\n", "\r").replace('\n', "\r");
-                    let bracketed = self.session.screen().vt().bracketed_paste();
-                    if bracketed {
-                        let text = text.replace("\x1b[201~", "");
-                        self.session
-                            .write(format!("\x1b[200~{text}\x1b[201~").as_bytes());
-                    } else {
-                        self.session.write(text.as_bytes());
-                    }
+                    self.paste(&text);
                 }
                 acts.push(Act::Activate);
                 ui.close();

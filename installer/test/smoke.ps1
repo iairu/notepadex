@@ -14,6 +14,13 @@ if ($Released) { $Released = (Resolve-Path $Released).Path }
 $dir = Join-Path $env:ProgramFiles 'NotepadEX'
 $logs = Join-Path (Split-Path $Msi) 'installer-logs'
 New-Item -ItemType Directory -Force $logs | Out-Null
+# Windows Installer must not close GitHub's own programs (close_no_programs in
+# real_app.py says why).
+if ($env:GITHUB_ACTIONS -eq 'true') {
+    $policies = 'HKLM:\Software\Policies\Microsoft\Windows\Installer'
+    New-Item -Path $policies -Force | Out-Null
+    Set-ItemProperty $policies -Name DisableAutomaticApplicationShutdown -Value 1 -Type DWord
+}
 
 function Invoke-Msi([string[]]$Arguments, [string]$Log) {
     $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList ($Arguments + @('/qn', '/norestart', '/l*v', "`"$logs\$Log`""))
@@ -197,6 +204,8 @@ Copy-Item "$dir\notepadex.exe" "$updates\notepadex-helper.exe"
 $ready = @{ ready = @{
     version = '99.0.0'; kind = 'Msi'; file = $package; exe = "$dir\notepadex.exe"; automatic = $true
     sha256 = (Get-FileHash $Msi -Algorithm SHA256).Hash.ToLower()
+    # NotepadEX checks the signature when it downloads the package
+    signed = $true
 } }
 [IO.File]::WriteAllText("$updates\state.json", ($ready | ConvertTo-Json))
 # Its standard input ends when the NotepadEX that started it has ended.
@@ -232,6 +241,18 @@ $open = (Get-ItemProperty 'HKLM:\Software\Classes\NotepadEX.md\shell\open\comman
 Assert ($open -eq "`"$dir\notepadex.exe`" `"%1`"") "the .md file type opens NotepadEX ($open)"
 $open = (Get-ItemProperty 'HKLM:\Software\Classes\NotepadEX.txt\shell\open\command').'(default)'
 Assert ($open -eq "`"$dir\notepadex.exe`" `"%1`"") "the .txt file type opens NotepadEX ($open)"
+foreach ($type in @(@('md', 104), @('rust', 106), @('pdf', 105))) {
+  $icon = (Get-ItemProperty "HKLM:\Software\Classes\NotepadEX.$($type[0])\DefaultIcon").'(default)'
+  Assert ($icon -eq "$dir\notepadex.exe,-$($type[1])") "the $($type[0]) file type has its icon ($icon)"
+}
+Add-Type -Namespace Nex -Name Icons -MemberDefinition '[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern uint ExtractIconExW(string file, int index, System.IntPtr[] large, System.IntPtr[] small, uint count);'
+# (not icon 1: -1 is no icon to ExtractIconEx; Test-StartMenuIcon looks at that one)
+foreach ($id in 100, 101, 106, 179) {
+  $large = New-Object System.IntPtr[] 1
+  $null = [Nex.Icons]::ExtractIconExW("$dir\notepadex.exe", -$id, $large, $null, 1)
+  Assert ($large[0] -ne [System.IntPtr]::Zero) "notepadex.exe has icon $id"
+}
+Assert ((Get-ItemProperty 'HKLM:\Software\NotepadEX\Capabilities\FileAssociations').'.rs' -eq 'NotepadEX.rust') 'Default apps offers NotepadEX for .rs'
 Assert ($null -ne (Get-ItemProperty 'HKLM:\Software\RegisteredApplications').NotepadEX) 'NotepadEX is listed for Default apps'
 
 Write-Host '== the context menu =='
@@ -248,6 +269,7 @@ Write-Host "Explorer's classic menu for a .txt file: $($verbs -join ', ')"
 Assert ($verbs -contains 'Edit with NotepadEX') 'Explorer lists "Edit with NotepadEX" for a .txt file'
 Assert (@($verbs -eq 'Edit with NotepadEX').Count -eq 1) 'Explorer lists it once'
 Assert (Test-Path "$dir\notepadex_shell.dll") 'notepadex_shell.dll is installed'
+Assert (Test-Path "$dir\notepadex-terminal.exe") 'notepadex-terminal.exe is installed'
 Assert ((Get-MenuCert).Count -eq 1) 'one NotepadEX certificate in Trusted People (the older one was removed)'
 if ($win11) {
     $package = Wait-MenuPackage 1
@@ -328,6 +350,7 @@ Assert (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\
 Test-Commands $false 'removed'
 Assert ((Get-RawUserPath) -eq $userPath) "the user's PATH is as it was before"
 Assert (-not (Test-Path 'HKLM:\Software\Classes\NotepadEX.md')) 'the .md file type is gone'
+Assert (-not (Test-Path 'HKLM:\Software\Classes\NotepadEX.rust')) 'the .rs file type is gone'
 Assert (-not (Test-Path 'HKLM:\Software\NotepadEX')) 'the Default apps registration is gone'
 Assert ((Get-Installed).Count -eq 0) 'no entry in Installed apps'
 Assert (-not (Test-Path -LiteralPath $classicMenu)) 'the classic context menu entry is gone'
@@ -340,6 +363,17 @@ if ($win11) {
 }
 Assert ((Get-MenuCert).Count -eq 0) 'the NotepadEX certificate is gone from Trusted People'
 Remove-Item 'HKCU:\Software\Classes\.md', 'HKCU:\Software\Classes\.txt' -Recurse -ErrorAction SilentlyContinue
+
+Write-Host '== back to the older version =='
+Invoke-Msi @('/i', "`"$Msi`"") 'install-before-back.log'
+$refused = $false
+try { Invoke-Msi @('/i', "`"$Older`"") 'older-refused.log' } catch { $refused = $true }
+Assert ($refused -and (Get-Installed)[0].DisplayVersion -ne $olderVersion) 'an older package does not replace a newer version by itself'
+# As NotepadEX does it after an update that did not start (update/install.rs).
+Invoke-Msi @('/i', "`"$Older`"", 'NEX_GO_BACK=1', 'REINSTALLMODE=amus') 'back.log'
+Assert ((Get-Installed).Count -eq 1 -and (Get-Installed)[0].DisplayVersion -eq $olderVersion) "back at $olderVersion"
+Assert (Test-Path (Join-Path $dir 'notepadex.exe')) 'the program is there after going back'
+Invoke-Msi @('/x', "`"$Older`"") 'remove-older.log'
 
 Write-Host '== without the commands, and with them from the command line =='
 # Waits for the background registration each time, as it uses the installed files.
@@ -359,6 +393,35 @@ Test-Commands $false 'turned off in Preferences'
 Invoke-Install @('/i', "`"$Msi`"") 'upgrade-turned-off.log'
 Test-Commands $false 'an update of who turned the commands off'
 Invoke-Msi @('/x', "`"$Msi`"") 'remove-cli.log'
+
+Write-Host '== installed by winget =='
+function Get-InstalledBy { [Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\Software\NotepadEX', 'InstalledBy', $null) }
+# The switch that winget adds comes from the manifest.
+$manifest = Get-Content -Raw (Join-Path $PSScriptRoot '../../packaging/winget/New-WingetManifests.ps1')
+$switch = [regex]::Match($manifest, '(?m)^  Custom: (\S+)').Groups[1].Value
+Assert ($switch -eq 'NEX_INSTALLED_BY=winget') "the winget manifest says who installs ($switch)"
+Invoke-Install @('/i', "`"$Msi`"", $switch) 'install-winget.log'
+Assert ((Get-InstalledBy) -eq 'winget') 'the installation remembers winget'
+Invoke-Msi @('/fav', "`"$Msi`"") 'repair-winget.log'
+Assert ((Get-InstalledBy) -eq 'winget') 'a repair keeps that'
+# An update that is ready, as one from before: winget's copy leaves it alone.
+$env:NOTEPADEX_CONFIG_DIR = Join-Path $logs 'config'
+$updates = Join-Path $env:NOTEPADEX_CONFIG_DIR 'updates'
+New-Item -ItemType Directory -Force $updates | Out-Null
+$ready.ready.file = $Msi
+[IO.File]::WriteAllText("$updates\state.json", ($ready | ConvertTo-Json))
+New-Item -ItemType File "$updates\nothing" | Out-Null
+Copy-Item "$dir\notepadex.exe" "$updates\notepadex-helper.exe"
+$p = Start-Process "$updates\notepadex-helper.exe" -Wait -PassThru -RedirectStandardInput "$updates\nothing" -ArgumentList '--finish-update', "`"$dir\notepadex.exe`""
+$state = Get-Content -Raw "$updates\state.json" | ConvertFrom-Json
+Assert ($p.ExitCode -eq 1 -and $null -eq $state.ready -and -not (Test-Path "$updates\install.log")) "the updater does not touch winget's copy"
+Remove-Item Env:NOTEPADEX_CONFIG_DIR
+Remove-Item -Recurse (Join-Path $logs 'config') -ErrorAction SilentlyContinue
+Invoke-Msi @('/x', "`"$Msi`"") 'remove-winget.log'
+Invoke-Install @('/i', "`"$Older`"", $switch) 'install-older-winget.log'
+Invoke-Install @('/i', "`"$Msi`"") 'by-hand-over-winget.log'
+Assert (-not (Get-InstalledBy)) "a package that is run by hand over winget's copy updates itself again"
+Invoke-Msi @('/x', "`"$Msi`"") 'remove-by-hand.log'
 
 if ($Released) {
     Write-Host '== upgrade the newest release =='

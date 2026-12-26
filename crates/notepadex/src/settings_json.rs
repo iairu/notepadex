@@ -45,7 +45,8 @@ use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, SystemTime};
+use web_time::Instant;
 
 use nex_core::lang::Language;
 use serde_json::Value;
@@ -147,8 +148,23 @@ pub const KEYS: &[(&str, &str, &str)] = &[
         "",
     ),
     (
+        "terminal.keep_running",
+        "Let shells go on while NotepadEX is updated, started again or crashed",
+        "",
+    ),
+    (
+        "terminal.warn_before_paste",
+        "Ask before pasted text runs at once in the terminal or has hidden characters",
+        "",
+    ),
+    (
         "sleep_tabs_after",
         "Minutes after which a tab out of sight frees its memory (0: never)",
+        "",
+    ),
+    (
+        "tabs_memory_limit",
+        "Megabytes the open tabs may take before the oldest out of sight are freed (0: no limit)",
         "",
     ),
     (
@@ -221,6 +237,8 @@ impl Overrides {
 pub struct Terminal {
     pub shell_integration: bool,
     pub restore: bool,
+    pub keep_running: bool,
+    pub warn_before_paste: bool,
 }
 
 impl Default for Terminal {
@@ -228,6 +246,8 @@ impl Default for Terminal {
         Terminal {
             shell_integration: true,
             restore: true,
+            keep_running: true,
+            warn_before_paste: true,
         }
     }
 }
@@ -242,6 +262,16 @@ fn parse_sleep(v: &Value) -> Result<Option<f64>, String> {
     }
 }
 
+fn parse_memory(v: &Value) -> Result<Option<f64>, String> {
+    match v.get("tabs_memory_limit") {
+        None | Some(Value::Null) => Ok(None),
+        Some(n) => match n.as_f64() {
+            Some(n) if (0.0..=1_000_000.0).contains(&n) => Ok(Some(n)),
+            _ => Err("\"tabs_memory_limit\" must be a number of megabytes, or 0".into()),
+        },
+    }
+}
+
 fn parse_terminal(v: &Value) -> Result<Terminal, String> {
     let mut t = Terminal::default();
     match v.get("terminal") {
@@ -250,6 +280,8 @@ fn parse_terminal(v: &Value) -> Result<Terminal, String> {
             for (key, to) in [
                 ("shell_integration", &mut t.shell_integration),
                 ("restore", &mut t.restore),
+                ("keep_running", &mut t.keep_running),
+                ("warn_before_paste", &mut t.warn_before_paste),
             ] {
                 match o.get(key) {
                     None | Some(Value::Null) => {}
@@ -348,7 +380,7 @@ impl Kind {
         }
     }
 
-    fn check(&self, v: &Value) -> Result<(), String> {
+    pub fn check(&self, v: &Value) -> Result<(), String> {
         let ok = match self {
             Kind::Bool => v.is_boolean(),
             Kind::Number(a, b) => v.as_i64().is_some_and(|n| (*a..=*b).contains(&n)),
@@ -363,7 +395,7 @@ impl Kind {
     }
 
     /// The word `v` is, as the window writes it.
-    fn word(&self, v: &Value) -> Option<&'static str> {
+    pub fn word(&self, v: &Value) -> Option<&'static str> {
         let (Kind::Words(words), Some(v)) = (self, v.as_str()) else {
             return None;
         };
@@ -384,6 +416,8 @@ fn same(a: &Value, b: &Value) -> bool {
 pub struct File {
     /// `"sleep_tabs_after"`, in minutes. Only the global file's counts.
     pub sleep_tabs_after: Option<f64>,
+    /// `"tabs_memory_limit"`, in megabytes. Only the global file's counts.
+    pub tabs_memory_limit: Option<f64>,
     pub terminal: Terminal,
     pub fonts: Fonts,
     pub top: Overrides,
@@ -477,6 +511,11 @@ fn value_of(text: &str) -> Result<Value, String> {
     Ok(v)
 }
 
+/// Whether a `settings.json` is free of mistakes, for the copies kept of it.
+pub fn is_valid(text: &str) -> bool {
+    parse_global(text).is_ok()
+}
+
 /// [`parse`] for NotepadEX's own file, which sets the program too.
 fn parse_global(text: &str) -> Result<(File, Value), String> {
     let v = value_of(text)?;
@@ -489,6 +528,7 @@ fn parse_global(text: &str) -> Result<(File, Value), String> {
 fn from_value(v: &Value) -> Result<File, String> {
     let mut f = File {
         sleep_tabs_after: parse_sleep(v)?,
+        tabs_memory_limit: parse_memory(v)?,
         terminal: parse_terminal(v)?,
         fonts: parse_fonts(v)?,
         top: parse_level(v)?,
@@ -573,7 +613,7 @@ thread_local! {
     static CACHE: RefCell<Cache> = RefCell::default();
 }
 
-/// The file at `path`, read again when its time stamp changed.
+/// NotepadEX's own file, at `path`, read again when its time stamp changed.
 fn read(cache: &mut Cache, path: &Path) -> Rc<Result<File, String>> {
     let now = Instant::now();
     if let Some(r) = cache.files.get(path) {
@@ -581,17 +621,31 @@ fn read(cache: &mut Cache, path: &Path) -> Rc<Result<File, String>> {
             return r.parsed.clone();
         }
     }
-    let modified = std::fs::metadata(path).and_then(|m| m.modified()).ok();
+    let mut modified = std::fs::metadata(path).and_then(|m| m.modified()).ok();
     if let Some(r) = cache.files.get_mut(path) {
         if r.modified == modified {
             r.checked = now;
             return r.parsed.clone();
         }
     }
+    let name = crate::profiles::resolve("settings.json");
+    let stored = match crate::good_copies::load(&name) {
+        // it cannot be read now: what it said last, and another look soon
+        Err(_) => {
+            modified = None;
+            if let Some(r) = cache.files.get_mut(path) {
+                r.checked = now;
+                r.modified = None;
+                return r.parsed.clone();
+            }
+            crate::good_copies::read(&name)
+        }
+        Ok(text) => text,
+    };
     // while the file is broken, what it said last still counts
     let last = cache.files.get(path);
-    let (parsed, root) = match std::fs::read_to_string(path) {
-        Ok(text) => match parse_global(&text) {
+    let (parsed, root) = match stored {
+        Some(text) => match parse_global(&text) {
             Ok((file, root)) => (Ok(file), Rc::new(root)),
             Err(e) => (
                 match last {
@@ -602,7 +656,7 @@ fn read(cache: &mut Cache, path: &Path) -> Rc<Result<File, String>> {
             ),
         },
         // no file: nothing set
-        Err(_) => (Ok(File::default()), Rc::default()),
+        None => (Ok(File::default()), Rc::default()),
     };
     let parsed = Rc::new(parsed);
     cache.files.insert(
@@ -636,6 +690,15 @@ pub fn root() -> Rc<Value> {
 /// Sets values in NotepadEX's own `settings.json`: only them, whatever else
 /// is in it. It is made when it is not there.
 pub fn write(changes: &[(Vec<&str>, Value)]) -> Result<(), String> {
+    let changes: Vec<_> = changes
+        .iter()
+        .map(|(at, value)| (at.clone(), Some(value.clone())))
+        .collect();
+    change(&changes)
+}
+
+/// As [`write`]; `None` takes a setting out of the file.
+pub fn change(changes: &[(Vec<&str>, Option<Value>)]) -> Result<(), String> {
     let path = global_file();
     let said = |e: String| format!("{}: {e}", path.display());
     let mut text = match std::fs::read_to_string(&path) {
@@ -646,7 +709,11 @@ pub fn write(changes: &[(Vec<&str>, Value)]) -> Result<(), String> {
     // a file with a mistake in it is the user's to mend
     parse_global(&text).map_err(said)?;
     for (at, value) in changes {
-        text = edit::set(&text, at, value).map_err(said)?;
+        text = match value {
+            Some(value) => edit::set(&text, at, value),
+            None => edit::remove(&text, at),
+        }
+        .map_err(said)?;
     }
     parse_global(&text).map_err(said)?;
     if let Some(d) = path.parent() {
@@ -683,7 +750,7 @@ fn project(app: &App, path: &Path) -> Option<File> {
         let (send, reading) = channel();
         let (path, root) = (path.to_path_buf(), crate::tasks::known_root(app, path));
         let wake = app.opening.wake().filter(|_| p.checked.is_none());
-        std::thread::spawn(move || {
+        crate::platform::on_thread(move || {
             #[cfg(test)]
             crate::opening::tests::be_slow(&path);
             let _ = send.send(read_project(
@@ -694,8 +761,12 @@ fn project(app: &App, path: &Path) -> Option<File> {
             }
         });
         if p.checked.is_none() {
-            let patience = app.opening.patience(crate::opening::PATIENCE);
-            if let Ok(file) = reading.recv_timeout(patience) {
+            // (the web app has read it by now, and cannot wait)
+            #[cfg(target_arch = "wasm32")]
+            let answer = reading.try_recv();
+            #[cfg(not(target_arch = "wasm32"))]
+            let answer = reading.recv_timeout(app.opening.patience(crate::opening::PATIENCE));
+            if let Ok(file) = answer {
                 p.file = file;
                 p.checked = Some(Instant::now());
             }
@@ -743,6 +814,18 @@ pub fn sleep_tabs_after() -> Option<f64> {
     Some(set.unwrap_or(10.0)).filter(|minutes| *minutes > 0.0)
 }
 
+/// Bytes the open tabs may take together before those out of sight are freed
+/// (crate::sleep); `None`: any number.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn tabs_memory_limit() -> Option<usize> {
+    let set = CACHE.with(|c| {
+        let f = read(&mut c.borrow_mut(), &global_file());
+        f.as_ref().as_ref().ok().and_then(|f| f.tabs_memory_limit)
+    });
+    let megabytes = set.unwrap_or(256.0);
+    (megabytes > 0.0).then_some((megabytes * 1024.0 * 1024.0) as usize)
+}
+
 /// The global file's font settings.
 pub fn fonts() -> Fonts {
     if crate::platform::IS_WEB {
@@ -773,7 +856,7 @@ pub fn forget() {
 
 /// The names a `"languages"` block can give `language`: Zed's, the
 /// Language menu's and `langs.xml`'s.
-fn names_of(language: &Language, file: Option<&str>) -> [&'static str; 3] {
+pub fn names_of(language: &Language, file: Option<&str>) -> [&'static str; 3] {
     let zed = nex_syntax::grammars::for_npp_language(language, file)
         .map(|g| crate::formatters::zed_language(g.name))
         .unwrap_or("");
@@ -996,7 +1079,8 @@ pub const TEMPLATE: &str = r#"// NotepadEX settings, in Zed's settings.json form
   // "format_on_save": "off",
   // "formatter": "auto",
   // "sleep_tabs_after": 10,         // minutes, 0: never
-  // "terminal": { "shell_integration": true, "restore": true },
+  // "tabs_memory_limit": 256,       // megabytes, 0: no limit
+  // "terminal": { "shell_integration": true, "restore": true, "warn_before_paste": true },
   // "tab_bar": { "vertical": true },
   // "dark_mode": { "mode": "system" },
   // "view": { "minimap": true, "word_wrap": false },
@@ -1020,7 +1104,7 @@ pub fn edit_global(app: &mut App, ctx: &egui::Context) {
         if let Some(d) = path.parent() {
             let _ = std::fs::create_dir_all(d);
         }
-        if let Err(e) = std::fs::write(&path, TEMPLATE) {
+        if let Err(e) = nex_core::safe_write::write(&path, TEMPLATE) {
             app.notify(ctx, format!("{}: {e}", path.display()));
             return;
         }

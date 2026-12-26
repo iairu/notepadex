@@ -102,6 +102,11 @@ pub fn step(app: &mut App, forward: bool) {
     }
 }
 
+/// The tabs shown so far, the one shown now first.
+pub fn by_use(app: &App) -> Vec<u64> {
+    app.switcher.mru.clone()
+}
+
 fn activate_id(app: &mut App, id: u64) {
     if let Some(i) = app.tabs.iter().position(|t| t.id == id) {
         app.activate(i);

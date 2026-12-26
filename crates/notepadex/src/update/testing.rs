@@ -73,11 +73,23 @@ pub fn offer(app: &mut App) -> Server {
                 url: url.clone(),
                 size: SIZE as u64,
                 sha256: sha256.clone(),
+                signed: false,
+                small: None,
             })
             .collect(),
     };
     desktop::offer(app, release);
     Server(current)
+}
+
+/// Shows the updater's window as in a copy that winget installed.
+pub fn offer_to_winget(app: &mut App) {
+    let release = Release {
+        version: VERSION.into(),
+        page: crate::view_ops::RELEASES.into(),
+        packages: Vec::new(),
+    };
+    desktop::offer_for(app, release, Err(super::install::WINGET.into()));
 }
 
 pub fn is_ready() -> bool {

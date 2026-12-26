@@ -1,0 +1,452 @@
+# How Preferences names and sorts each setting in the style of Zed and of VS Code.
+#
+# setting | Zed page/section | Zed title | VS Code group | VS Code id | what it does
+#
+# The order here is the order in Zed's style; VS Code's sorts each group by id.
+# "setting" is section.name as in settings.json, with ! when the switch is the
+# other way round there. json: is a top-level key of settings.json, *name is
+# held by items.rs, >Page opens that page of Preferences. A VS Code id with !
+# is the other way round from Zed's switch, and may have a text of its own.
+# =value is the default of what config.xml does not hold; :a,b,c what a text
+# can be.
+
+general.preferences_style|General/General Settings|Preferences Style|Workbench/Settings Editor|workbench.settings.editor|Which editor's settings window Preferences looks and is sorted like.
+*localization|General/General Settings|Language|Workbench/Appearance|window.displayLanguage|The language of the menus and dialogs.
+instances.mode|General/General Settings|On New Window|Window/New Window|window.openFilesInNewWindow|Whether files opened from outside go to the running window, or each to a window of its own.
+misc.system_tray|General/General Settings|System Tray|Window|window.minimizeToTray|When the window hides in the system tray.
+misc.mute_sounds|General/General Settings|Mute Sounds|Features/Accessibility Signals|accessibility.signals.mute|Whether to turn all sounds off.
+*command_line_tools|General/General Settings|Install Command Line Tools|Application/Other|application.commandLineTools|Whether the notepadex and nex commands are installed for the terminal.
+backup.remember_session|General/Workspace Restoration|Restore On Startup|Window/New Window|window.restoreWindows|Whether to open the files of the last session again on startup.
+backup.snapshot|General/Workspace Restoration|Restore Unsaved Buffers|Text Editor/Files|files.hotExit|Whether unsaved text is kept in snapshots and comes back after a restart, without being asked to save.
+backup.snapshot_seconds|General/Workspace Restoration|Snapshot Interval (seconds)|Text Editor/Files|files.hotExitInterval|How many seconds pass between two snapshots of what is not saved.
+backup.keep_missing_files|General/Workspace Restoration|Keep Missing Files|Window/New Window|window.restoreMissingFiles|Whether files that can't be found keep their tabs when the session is restored.
+backup.keep_closed_unsaved|General/Workspace Restoration|Keep Closed Unsaved Files|Text Editor/Files|files.keepClosedUnsaved|Whether the text of an unsaved file is kept for 7 days, encrypted, when its tab is closed without saving.
+backup.keep_undo_history|General/Workspace Restoration|Restore Undo History|Text Editor/Files|files.restoreUndoStack|Whether undo goes on after a restart in the documents that were open. What it needs is kept encrypted.
+new_document.open_at_startup|General/Workspace Restoration|New Document On Startup|Workbench/Editor Management|workbench.startupEditor|Whether to open a new document beside the restored ones on startup.
+instances.restore_clipboard_history|General/Workspace Restoration|Restore Clipboard History|Workbench/Appearance|workbench.panels.restoreClipboardHistory|Whether the Clipboard History panel opens again on startup.
+instances.restore_document_list|General/Workspace Restoration|Restore Document List|Workbench/Appearance|workbench.panels.restoreDocumentList|Whether the Document List opens again on startup.
+instances.restore_character_panel|General/Workspace Restoration|Restore Character Panel|Workbench/Appearance|workbench.panels.restoreCharacterPanel|Whether the Character Panel opens again on startup.
+instances.restore_folder_as_workspace|General/Workspace Restoration|Restore Folder As Workspace|Workbench/Appearance|workbench.panels.restoreFolderAsWorkspace|Whether Folder as Workspace opens again on startup.
+instances.restore_project_panels|General/Workspace Restoration|Restore Project Panels|Workbench/Appearance|workbench.panels.restoreProjectPanels|Whether the Project Panels open again on startup.
+instances.restore_document_map|General/Workspace Restoration|Restore Document Map|Workbench/Appearance|workbench.panels.restoreDocumentMap|Whether the Document Map opens again on startup.
+instances.restore_function_list|General/Workspace Restoration|Restore Function List|Workbench/Appearance|workbench.panels.restoreFunctionList|Whether the Function List opens again on startup.
+instances.restore_plugin_panels|General/Workspace Restoration|Restore Plugin Panels|Workbench/Appearance|workbench.panels.restorePluginPanels|Whether the panels of plugins open again on startup.
+misc.session_extension|General/Workspace Restoration|Session File Extension|Text Editor/Files|files.sessionExtension|The extension of session files, which open as a session.
+misc.workspace_extension|General/Workspace Restoration|Workspace File Extension|Text Editor/Files|files.workspaceExtension|The extension of workspace files, which open in a Project Panel.
+lock.when_away|General/Security|Lock When Away|Security/Lock|security.lock.whenAway|Whether to lock NotepadEX when nobody uses it. Needs a master password.|=true
+lock.minutes|General/Security|Lock Delay (minutes)|Security/Lock|security.lock.minutes|After how many minutes without a key or the mouse NotepadEX is locked.|=10
+misc.block_foreign_code|General/Security|Block Foreign Code|Security/Lock|security.blockForeignCode|Whether code that other programs try to load into NotepadEX is kept out. Windows only.
+>Backup|General/Security|Master Password And Backup Folder|Security/Lock|security.masterPassword|The master password, and where the snapshots of unsaved text are kept.
+>Cloud & Link|General/Scoped Settings|Settings Folder|Application/Settings Sync|settingsSync.folder|The folder the settings are kept in, such as one your cloud service synchronizes.
+misc.auto_update|General/Auto Update|Auto Update|Application/Update|update.mode|When to look for a new version.
+date_time.reverse_order|General/Date And Time|Reverse Date And Time|Text Editor|editor.insertDateTime.reverseOrder|Whether Insert Date Time writes the date before the time.
+date_time.custom_format|General/Date And Time|Custom Format|Text Editor|editor.insertDateTime.format|What the customized Date Time command inserts, such as yyyy-MM-dd HH:mm:ss.
+
+dark_mode.mode|Appearance/Theme|Theme Mode|Workbench/Appearance|workbench.colorTheme|Whether to use the light or the dark theme, or follow the system.
+dark_mode.tone|Appearance/Theme|Dark Tone|Workbench/Appearance|workbench.darkTone|The tone of the dark theme. The colors below are those of the custom one.
+dark_mode.background|Appearance/Custom Dark Tone|Background|Workbench/Appearance|workbench.colorCustomizations.background|The background of the window with the custom dark tone.
+dark_mode.hot_background|Appearance/Custom Dark Tone|Hovered Background|Workbench/Appearance|workbench.colorCustomizations.hotBackground|The background of what the mouse is over with the custom dark tone.
+dark_mode.softer_background|Appearance/Custom Dark Tone|Control Background|Workbench/Appearance|workbench.colorCustomizations.softerBackground|The background of buttons and fields with the custom dark tone.
+dark_mode.pure_background|Appearance/Custom Dark Tone|Dialog Background|Workbench/Appearance|workbench.colorCustomizations.pureBackground|The background of dialogs with the custom dark tone.
+dark_mode.error_background|Appearance/Custom Dark Tone|Error Background|Workbench/Appearance|workbench.colorCustomizations.errorBackground|The background of what is wrong with the custom dark tone.
+dark_mode.text|Appearance/Custom Dark Tone|Text|Workbench/Appearance|workbench.colorCustomizations.foreground|The color of text with the custom dark tone.
+dark_mode.darker_text|Appearance/Custom Dark Tone|Muted Text|Workbench/Appearance|workbench.colorCustomizations.darkerForeground|The color of less important text with the custom dark tone.
+dark_mode.disabled_text|Appearance/Custom Dark Tone|Disabled Text|Workbench/Appearance|workbench.colorCustomizations.disabledForeground|The color of text that is greyed out with the custom dark tone.
+dark_mode.edge|Appearance/Custom Dark Tone|Border|Workbench/Appearance|workbench.colorCustomizations.border|The color of borders with the custom dark tone.
+dark_mode.hot_edge|Appearance/Custom Dark Tone|Hovered Border|Workbench/Appearance|workbench.colorCustomizations.hotBorder|The color of the border of what the mouse is over with the custom dark tone.
+dark_mode.disabled_edge|Appearance/Custom Dark Tone|Disabled Border|Workbench/Appearance|workbench.colorCustomizations.disabledBorder|The color of the border of what is greyed out with the custom dark tone.
+dark_mode.link|Appearance/Custom Dark Tone|Link|Workbench/Appearance|workbench.colorCustomizations.linkForeground|The color of links with the custom dark tone.
+>Dark Mode|Appearance/Custom Dark Tone|Copy A Tone's Colors|Workbench/Appearance|workbench.colorCustomizations.reset|The page with all the colors together, where they can start from those of another tone.
+fonts.custom_editor_font|Appearance/Buffer Font|Use Custom Font|Text Editor/Font|editor.fontCustom|Whether the editor uses the font, size and style below, whatever the theme says.
+fonts.editor_font|Appearance/Buffer Font|Font Family|Text Editor/Font|editor.fontFamily|The font of the text in the editor.
+fonts.editor_font_size|Appearance/Buffer Font|Font Size|Text Editor/Font|editor.fontSize|The size of the text in the editor, in points.
+view.zoom|Appearance/Buffer Font|Zoom|Text Editor/Font|editor.fontZoomLevel|How many points are added to the size of the text, as zooming with the mouse wheel does.
+fonts.editor_font_weight|Appearance/Buffer Font|Font Weight|Text Editor/Font|editor.fontWeight|How heavy the letters in the editor are.
+fonts.editor_font_bold|Appearance/Buffer Font|Bold|Text Editor/Font|editor.fontBold|Whether all text in the editor is bold.
+fonts.editor_font_italic|Appearance/Buffer Font|Italic|Text Editor/Font|editor.fontItalic|Whether all text in the editor is italic.
+fonts.editor_font_underline|Appearance/Buffer Font|Underline|Text Editor/Font|editor.fontUnderline|Whether all text in the editor is underlined.
+fonts.line_height|Appearance/Buffer Font|Line Height|Text Editor/Font|editor.lineHeight|The height of a line, as a multiple of the font's own.
+fonts.letter_spacing|Appearance/Buffer Font|Letter Spacing|Text Editor/Font|editor.letterSpacing|How many pixels are added between two characters.
+fonts.ligatures|Appearance/Buffer Font|Font Ligatures|Text Editor/Font|editor.fontLigatures|Whether the editor draws ligatures, such as an arrow for ->.
+fonts.split_ligature_at_caret|Appearance/Buffer Font|Split Ligature At Cursor|Text Editor/Font|editor.fontLigaturesSplitAtCursor|Whether the ligature at the cursor is shown as its characters.
+*font_features|Appearance/Buffer Font|Font Features|Text Editor/Font|editor.fontFeatureSettings|The OpenType features of the editor's font, such as calt=0, ss01.
+*font_fallbacks|Appearance/Buffer Font|Font Fallbacks|Text Editor/Font|editor.fontFamilyFallback|The fonts for characters the editor's font lacks, separated by commas.
+>Fonts|Appearance/Buffer Font|Font Preview|Text Editor/Font|editor.fontPreview|The page with a preview of the editor's font and all that belongs to it.
+general.dialog_font|Appearance/UI Font|Font Family|Workbench/Appearance|workbench.fontFamily|The font of the menus and dialogs. Empty for the built-in one.
+general.dialog_font_size|Appearance/UI Font|Font Size|Workbench/Appearance|workbench.fontSize|The size of the text in the menus and dialogs, in points.
+background_image.path|Appearance/Background Image|Image|Text Editor/Background Image|editor.backgroundImage.path|The picture behind the text of the editor, such as a PNG with a transparent background. Empty for none.
+background_image.opacity|Appearance/Background Image|Opacity|Text Editor/Background Image|editor.backgroundImage.opacity|How much of the picture shows, in percent.
+background_image.position|Appearance/Background Image|Position|Text Editor/Background Image|editor.backgroundImage.position|The corner of the text area the picture is in.
+background_image.size|Appearance/Background Image|Size|Text Editor/Background Image|editor.backgroundImage.size|The size of the picture, in percent of its own. It is never larger than the text area.
+>Background Image|Appearance/Background Image|Choose A Picture|Text Editor/Background Image|editor.backgroundImage.choose|The page with a button that looks for the picture's file.
+editing.smooth_font|Appearance/Text Rendering|Smooth Font|Workbench/Appearance|workbench.fontAliasing|Whether the edges of letters are smoothed.
+fonts.sharp_text|Appearance/Text Rendering|Sharp Text|Text Editor/Font|editor.fontHinting|Whether letters are fitted to the pixels of the screen, which is sharper at small sizes.
+fonts.color_emoji|Appearance/Text Rendering|Color Emoji|Text Editor/Font|editor.colorEmoji|Whether emoji are drawn in color.
+editing.caret_blink_rate|Appearance/Cursor|Cursor Blink Rate (milliseconds)|Text Editor/Cursor|editor.cursorBlinking|How long half a blink of the cursor takes. 2500 stops the blinking.
+editing.caret_width|Appearance/Cursor|Cursor Shape|Text Editor/Cursor|editor.cursorStyle|The width of the cursor in pixels, or a block over or after the character.
+!misc.disable_animations|Appearance/Cursor|Animations|Workbench/Appearance|workbench.reduceMotion|Whether menus, panels and notifications are animated.
+editing.current_line|Appearance/Highlighting|Current Line Highlight|Text Editor|editor.renderLineHighlight|How the line with the cursor stands out.
+editing.current_line_frame_width|Appearance/Highlighting|Current Line Frame Width|Text Editor|editor.renderLineHighlightWidth|The width of the frame around the current line, in pixels.
+highlighting.smart_highlighting|Appearance/Highlighting|Selection Highlight|Text Editor|editor.occurrencesHighlight|Whether to highlight the other places the selected word is at.
+highlighting.smart_highlighting_match_case|Appearance/Highlighting|Selection Highlight Matches Case|Text Editor|editor.occurrencesHighlightMatchCase|Whether the selection highlight tells capitals from small letters.
+highlighting.smart_highlighting_whole_word|Appearance/Highlighting|Selection Highlight Whole Words|Text Editor|editor.occurrencesHighlightWholeWord|Whether the selection highlight marks only whole words.
+highlighting.smart_highlighting_find_settings|Appearance/Highlighting|Selection Highlight Uses Find Options|Text Editor|editor.occurrencesHighlightUseFindOptions|Whether the selection highlight goes by the options of the Find dialog.
+highlighting.smart_highlighting_other_view|Appearance/Highlighting|Selection Highlight In Other View|Text Editor|editor.occurrencesHighlightOtherView|Whether the selection highlight also shows in the other view.
+editing.selected_text_color|Appearance/Highlighting|Single Selected Text Color|Text Editor|editor.selectionForeground|Whether selected text is drawn in one color, without its syntax colors.
+highlighting.matching_tags|Appearance/Highlighting|Matching Tags|Text Editor|editor.matchTags|Whether to highlight the HTML or XML tag that belongs to the one at the cursor.
+highlighting.tag_attributes|Appearance/Highlighting|Tag Attributes|Text Editor|editor.matchTagAttributes|Whether to highlight the attributes of that tag too.
+highlighting.comment_php_asp_zones|Appearance/Highlighting|Tags In Comments And Scripts|Text Editor|editor.matchTagsInScripts|Whether matching tags are also highlighted in comments, PHP and ASP.
+highlighting.style_all_match_case|Appearance/Highlighting|Style All Matches Case|Text Editor|editor.styleAll.matchCase|Whether Style All Occurrences of Token tells capitals from small letters.
+highlighting.style_all_whole_word|Appearance/Highlighting|Style All Whole Words|Text Editor|editor.styleAll.wholeWord|Whether Style All Occurrences of Token marks only whole words.
+margins.vertical_edges|Appearance/Guides|Vertical Edges|Text Editor|editor.rulers|The columns with a vertical line, such as 80 120. Empty for none.
+margins.vertical_edge_background|Appearance/Guides|Vertical Edge As Background|Text Editor|editor.rulersBackground|Whether text past the vertical edge gets another background in place of the line.
+view.indent_guides|Appearance/Guides|Show Indent Guides|Text Editor|editor.guides.indentation|Whether to draw a line at each level of indentation.
+
+*keymap|Keymap/Base Keymap|Base Keymap|Application/Keyboard|keyboard.baseKeymap|The editor whose keyboard shortcuts are used. Changing it puts back the shortcuts you changed in the Shortcut Mapper.
+*mapper|Keymap/Keybindings|Edit Keybindings|Application/Keyboard|keyboard.shortcuts|Every command with its shortcut, to change one by one.
+keymap.vim|Keymap/Modal Editing|Vim Mode|Text Editor/Vim|vim.enabled|Whether to edit with Vim's modes and commands.
+keymap.helix|Keymap/Modal Editing|Helix Mode|Text Editor/Vim|helix.enabled|Whether to edit with Helix's modes and commands.
+
+editing.word_wrap_by_default|Editor/Defaults For Documents|Soft Wrap New Documents|Text Editor|editor.wordWrapByDefault|Whether word wrap is on in each document that is opened.
+editing.sticky_scroll_by_default|Editor/Defaults For Documents|Sticky Scroll New Documents|Text Editor|editor.stickyScroll.enabledByDefault|Whether sticky scroll is on in each document that is opened.
+automatic_saving.enabled|Editor/Auto Save|Auto Save|Text Editor/Files|files.autoSave|Whether files save themselves.|=false
+automatic_saving.after_pause|Editor/Auto Save|Save After A Pause|Text Editor/Files|files.autoSaveAfterDelay|Whether auto save waits for a pause in the typing.|=true
+automatic_saving.pause_seconds|Editor/Auto Save|Delay (seconds)|Text Editor/Files|files.autoSaveDelay|How long that pause is.|=1
+automatic_saving.when_switching|Editor/Auto Save|Save On Focus Change|Text Editor/Files|files.autoSaveOnFocusChange|Whether auto save saves when you go to another tab or program.|=true
+automatic_saving.folders|Editor/Auto Save|Folders|Text Editor/Files|files.autoSaveFolders|Which folders have auto save on or off, whatever the switch above says.|={}
+backup.on_save|Editor/Backup|Backup On Save|Text Editor/Files|files.backupOnSave|Whether saving keeps the file as it was before: one copy, or one with the time in its name for each save.
+backup.use_directory|Editor/Backup|Custom Backup Folder|Text Editor/Files|files.backupCustomFolder|Whether backups go to the folder below, not beside the file.
+backup.directory|Editor/Backup|Backup Folder|Text Editor/Files|files.backupFolder|The folder of the backups.
+keymap.which_key|Editor/Which-key Menu|Show Which-key Menu|Application/Keyboard|keyboard.whichKey|Whether to show the keys that can follow after the first of several, such as Ctrl+K.
+editing.multi_editing|Editor/Multiple Cursors|Multiple Cursors|Text Editor|editor.multiCursor|Whether Ctrl and a click adds another cursor.
+editing.column_selection_to_multi_editing|Editor/Multiple Cursors|Column Selection To Cursors|Text Editor|editor.multiCursorFromColumnSelection|Whether typing or moving after a column selection makes a cursor in each of its lines.
+editing.scroll_beyond_last_line|Editor/Scrolling|Scroll Beyond Last Line|Text Editor|editor.scrollBeyondLastLine|Whether the editor can scroll past the last line.
+view.sticky_scroll|Editor/Scrolling|Sticky Scroll|Text Editor|editor.stickyScroll.enabled|Whether the first lines of the blocks around the text stay at the top.
+!misc.disable_smooth_scrolling|Editor/Scrolling|Smooth Scrolling|Text Editor|editor.smoothScrolling|Whether scrolling glides.
+misc.middle_click_scrolling|Editor/Scrolling|Middle Click Scrolling|Text Editor|editor.scrollOnMiddleClick|Whether the middle mouse button starts scrolling with the mouse.
+!editing.disable_advanced_scrolling|Editor/Scrolling|Advanced Scrolling|Text Editor|editor.advancedScrolling|Whether touchpads scroll in fine steps. Turn it off if yours scrolls badly.
+view.synchronize_vertical_scrolling|Editor/Scrolling|Synchronize Vertical Scrolling|Workbench/Editor Management|workbench.editor.syncScrollVertical|Whether both views scroll up and down together.
+view.synchronize_horizontal_scrolling|Editor/Scrolling|Synchronize Horizontal Scrolling|Workbench/Editor Management|workbench.editor.syncScrollHorizontal|Whether both views scroll left and right together.
+view.synchronize_zoom|Editor/Scrolling|Synchronize Zoom|Workbench/Editor Management|workbench.editor.syncZoom|Whether zooming one view zooms the other too.
+view.typewriter|Editor/Scrolling|Typewriter Mode|Workbench/Zen Mode|zenMode.typewriter|Whether the line with the cursor stays in the middle of the window.
+!editing.disable_drag_and_drop|Editor/Drag And Drop Selection|Enabled|Text Editor|editor.dragAndDrop|Whether selected text can be dragged with the mouse.
+editing.right_click_keeps_selection|Editor/Selection|Right Click Keeps Selection|Text Editor|editor.rightClickKeepsSelection|Whether a right click beside the selection leaves it as it is.
+editing.cut_copy_line_without_selection|Editor/Selection|Copy Line Without Selection|Text Editor|editor.emptySelectionClipboard|Whether Cut and Copy take the whole line when nothing is selected.
+editing.virtual_space|Editor/Selection|Virtual Space|Text Editor|editor.virtualSpace|Whether the cursor can go past the end of a line.
+delimiter.word_characters|Editor/Selection|Word Characters|Text Editor|editor.wordCharacters|Whether the characters below are part of a word.
+delimiter.added_word_characters|Editor/Selection|Added Word Characters|Text Editor|editor.wordCharactersAdded|The characters that are part of a word beside letters, digits and _.
+delimiter.open|Editor/Selection|Opening Delimiter|Text Editor|editor.delimiterSelection.open|The character that starts what Ctrl and a double click selects.
+delimiter.close|Editor/Selection|Closing Delimiter|Text Editor|editor.delimiterSelection.close|The character that ends what Ctrl and a double click selects.
+delimiter.several_lines|Editor/Selection|Delimiters On Several Lines|Text Editor|editor.delimiterSelection.multiline|Whether the two delimiters can be on different lines.
+margins.line_numbers|Editor/Gutter|Show Line Numbers|Text Editor|editor.lineNumbers|Whether to show line numbers in the gutter.
+margins.line_number_width|Editor/Gutter|Line Number Width|Text Editor|editor.lineNumbersWidth|Whether the line number column grows with the numbers in sight, or always has room for the last one.
+margins.bookmarks|Editor/Gutter|Show Bookmarks|Text Editor|editor.glyphMargin|Whether to show bookmarks in the gutter.
+margins.fold_style|Editor/Gutter|Show Folds|Text Editor|editor.showFoldingControls|How the marks for folding code look.
+editing.fold_commands_toggle|Editor/Gutter|Fold Commands Toggle|Text Editor|editor.foldingCommandsToggle|Whether Fold Current Level unfolds what is folded already.
+margins.change_history_margin|Editor/Gutter|Change History In Gutter|Text Editor|editor.changeHistory.gutter|Whether changed lines are marked in the gutter.
+margins.change_history_in_text|Editor/Gutter|Change History In Text|Text Editor|editor.changeHistory.text|Whether changed text is marked in the text.
+view.scroll_bar_marks|Editor/Scrollbar|Scroll Bar Marks|Text Editor|editor.overviewRulerMarks|Whether the scroll bar shows changes, matches, bookmarks and errors.
+view.minimap|Editor/Minimap|Show|Text Editor/Minimap|editor.minimap.enabled|Whether to show the whole document small beside the text.
+view.breadcrumbs|Editor/Toolbar|Breadcrumbs|Workbench/Breadcrumbs|breadcrumbs.enabled|Whether to show the path of the file and of the place in it above the text.
+margins.padding_left|Editor/Spacing|Left Padding|Text Editor|editor.padding.left|The space left of the text, in pixels.
+margins.padding_right|Editor/Spacing|Right Padding|Text Editor|editor.padding.right|The space right of the text, in pixels.
+keymap.ctrl_keys|Editor/Vim|Use Ctrl Keys|Text Editor/Vim|vim.useCtrlKeys|Whether Vim and Helix mode take Ctrl+D, Ctrl+F, Ctrl+R and others from the shortcuts.
+keymap.system_clipboard|Editor/Vim|Use System Clipboard|Text Editor/Vim|vim.useSystemClipboard|Whether yanking and pasting use the system's clipboard.
+keymap.smart_case_search|Editor/Vim|Use Smartcase Find|Text Editor/Vim|vim.smartcase|Whether a search with capitals in it tells them from small letters.
+
+*tab_size|Languages & Tools/Indentation|Tab Size|Text Editor|editor.tabSize|How many columns a tab takes.
+*hard_tabs|Languages & Tools/Indentation|Hard Tabs|Text Editor|!editor.insertSpaces|Whether to indent with tab characters, not spaces.|Whether to insert spaces when pressing Tab, not a tab character.
+*backspace_unindents|Languages & Tools/Indentation|Backspace Unindents|Text Editor|editor.useTabStops|Whether Backspace in the indentation removes a whole level, not one space.
+indentation.auto_indent|Languages & Tools/Indentation|Auto Indent|Text Editor/Formatting|editor.autoIndent|How a new line is indented: not at all, like the line above, or by the syntax of the language.
+>Indentation|Languages & Tools/Indentation|Per Language Indentation|Text Editor|editor.languageIndentation|The tab size and the kind of indentation of single languages.
+view.word_wrap|Languages & Tools/Wrapping|Soft Wrap|Text Editor|editor.wordWrap|Whether to wrap long lines at the edge of the window.
+view.wrap_column|Languages & Tools/Wrapping|Preferred Line Length|Text Editor|editor.wordWrapColumn|The column long lines wrap at. 0 for the edge of the window.
+view.wrap_column_ruler|Languages & Tools/Wrapping|Show Wrap Guides|Text Editor|editor.wordWrapColumnRuler|Whether to draw a line at that column.
+editing.wrap_indent|Languages & Tools/Wrapping|Soft Wrap Indent|Text Editor|editor.wrappingIndent|Where the wrapped part of a line starts.
+view.wrap_symbol|Languages & Tools/Wrapping|Show Wrap Symbol|Text Editor|editor.renderWrapSymbol|Whether to draw a sign where a line wraps.
+*format_on_save|Languages & Tools/Formatting|Format On Save|Text Editor/Formatting|editor.formatOnSave|Whether to format the file when it is saved.
+json:remove_trailing_whitespace_on_save|Languages & Tools/Formatting|Remove Trailing Whitespace On Save|Text Editor/Files|files.trimTrailingWhitespace|Whether to remove spaces and tabs at the ends of lines when the file is saved.|=false
+json:ensure_final_newline_on_save|Languages & Tools/Formatting|Ensure Final Newline On Save|Text Editor/Files|files.insertFinalNewline|Whether to end the file with a line break when it is saved.|=false
+new_document.line_ending|Languages & Tools/Formatting|Line Ending|Text Editor/Files|files.eol|The line ending of a new document.
+json:formatter|Languages & Tools/Formatting|Formatter|Text Editor/Formatting|editor.defaultFormatter|What formats a file: automatic, the language server, Prettier or a program of your own.|="auto"|:auto,language_server,prettier
+auto_completion.close_parentheses|Languages & Tools/Autoclose|Close Parentheses|Text Editor|editor.autoClosing.parentheses|Whether typing ( also inserts ).
+auto_completion.close_brackets|Languages & Tools/Autoclose|Close Brackets|Text Editor|editor.autoClosing.brackets|Whether typing [ also inserts ].
+auto_completion.close_curly_brackets|Languages & Tools/Autoclose|Close Curly Brackets|Text Editor|editor.autoClosing.curlyBrackets|Whether typing { also inserts }.
+auto_completion.close_double_quotes|Languages & Tools/Autoclose|Close Double Quotes|Text Editor|editor.autoClosing.doubleQuotes|Whether typing " also inserts the closing one.
+auto_completion.close_quotes|Languages & Tools/Autoclose|Close Quotes|Text Editor|editor.autoClosing.quotes|Whether typing ' also inserts the closing one.
+auto_completion.close_tags|Languages & Tools/Autoclose|Close Tags|Text Editor|editor.autoClosing.tags|Whether typing an HTML or XML tag also inserts the closing one.
+auto_completion.language_pairs|Languages & Tools/Autoclose|Pairs Of The Language|Text Editor|editor.autoClosing.languageDefined|Whether the pairs a language defines are closed too.
+auto_completion.pair_1_open|Languages & Tools/Autoclose|Custom Pair 1 Opens With|Text Editor|editor.autoClosing.pair1Open|The character that starts the first pair of your own.
+auto_completion.pair_1_close|Languages & Tools/Autoclose|Custom Pair 1 Closes With|Text Editor|editor.autoClosing.pair1Close|The character that ends the first pair of your own.
+auto_completion.pair_2_open|Languages & Tools/Autoclose|Custom Pair 2 Opens With|Text Editor|editor.autoClosing.pair2Open|The character that starts the second pair of your own.
+auto_completion.pair_2_close|Languages & Tools/Autoclose|Custom Pair 2 Closes With|Text Editor|editor.autoClosing.pair2Close|The character that ends the second pair of your own.
+auto_completion.pair_3_open|Languages & Tools/Autoclose|Custom Pair 3 Opens With|Text Editor|editor.autoClosing.pair3Open|The character that starts the third pair of your own.
+auto_completion.pair_3_close|Languages & Tools/Autoclose|Custom Pair 3 Closes With|Text Editor|editor.autoClosing.pair3Close|The character that ends the third pair of your own.
+view.show_white_space|Languages & Tools/Whitespace|Show Whitespaces|Text Editor|editor.renderWhitespace|Whether to show spaces and tabs.
+view.show_end_of_line|Languages & Tools/Whitespace|Show Line Endings|Text Editor|editor.renderLineEndings|Whether to show the characters that end a line.
+editing.eol_appearance|Languages & Tools/Whitespace|Line Ending Appearance|Text Editor|editor.renderLineEndingsAs|How the characters that end a line look.
+editing.eol_custom_color|Languages & Tools/Whitespace|Custom Line Ending Color|Text Editor|editor.renderLineEndingsColored|Whether they have the color set in the Style Configurator.
+view.show_non_printing_characters|Languages & Tools/Whitespace|Show Non-Printing Characters|Text Editor|editor.renderControlCharacters.nonPrinting|Whether to show characters that have no form of their own, such as a zero width space.
+editing.non_printing_appearance|Languages & Tools/Whitespace|Non-Printing Character Appearance|Text Editor|editor.renderControlCharacters.as|What non-printing characters are shown as.
+editing.non_printing_custom_color|Languages & Tools/Whitespace|Custom Non-Printing Color|Text Editor|editor.renderControlCharacters.colored|Whether they have the color set in the Style Configurator.
+view.show_control_characters|Languages & Tools/Whitespace|Show Control Characters|Text Editor|editor.renderControlCharacters|Whether to show control characters and Unicode line endings.
+editing.non_printing_for_control_characters|Languages & Tools/Whitespace|Same Look For Control Characters|Text Editor|editor.renderControlCharacters.sameLook|Whether control characters and Unicode line endings look like the non-printing ones.
+editing.prevent_control_characters|Languages & Tools/Whitespace|Block Typed Control Characters|Text Editor|editor.blockControlCharacters|Whether control characters, such as Ctrl and a letter without a command, stay out of the text.
+auto_completion.enabled|Languages & Tools/Completions|Show Completions On Input|Text Editor/Suggestions|editor.quickSuggestions|Whether to suggest completions while typing.
+auto_completion.source|Languages & Tools/Completions|Words|Text Editor/Suggestions|editor.wordBasedSuggestions|What is suggested: the functions of the language, the words of the document, or both.
+auto_completion.from_character|Languages & Tools/Completions|Words Min Length|Text Editor/Suggestions|editor.quickSuggestionsMinLength|From how many characters on completions are suggested.
+auto_completion.brief_list|Languages & Tools/Completions|Brief List|Text Editor/Suggestions|editor.suggest.brief|Whether the list has only a few entries.
+auto_completion.insert_with_tab|Languages & Tools/Completions|Accept With Tab|Text Editor/Suggestions|editor.acceptSuggestionOnTab|Whether Tab inserts the suggestion.
+auto_completion.insert_with_enter|Languages & Tools/Completions|Accept With Enter|Text Editor/Suggestions|editor.acceptSuggestionOnEnter|Whether Enter inserts the suggestion.
+auto_completion.ignore_numbers|Languages & Tools/Completions|Ignore Numbers|Text Editor/Suggestions|editor.suggest.ignoreNumbers|Whether nothing is suggested while a number is typed.
+auto_completion.parameter_hints|Languages & Tools/Completions|Auto Signature Help|Text Editor/Suggestions|editor.parameterHints.enabled|Whether to show the parameters of a function while its call is typed.
+highlighting.syntax_errors|Languages & Tools/Diagnostics|Syntax Errors|Text Editor|editor.syntaxErrors|Whether to underline incorrect syntax while typing.
+highlighting.rainbow_brackets|Languages & Tools/Miscellaneous|Colorize Brackets|Text Editor|editor.bracketPairColorization.enabled|Whether brackets that belong together have their own color.
+links.clickable|Languages & Tools/Miscellaneous|Clickable Links|Text Editor|editor.links|Whether links in the text open with a double click.
+!links.no_underline|Languages & Tools/Miscellaneous|Underline Links|Text Editor|editor.linksUnderline|Whether links are underlined.
+links.full_box|Languages & Tools/Miscellaneous|Links As A Full Box|Text Editor|editor.linksFullBox|Whether the link under the mouse gets a box around it.
+links.schemes|Languages & Tools/Miscellaneous|Link Schemes|Text Editor|editor.linkSchemes|The schemes that make a link beside http and mailto, such as ftp:// and git://.
+language_menu.sql_backslash_escapes|Languages & Tools/Miscellaneous|Backslash Escapes In SQL|Text Editor|editor.sqlBackslashEscapes|Whether a backslash is an escape character in SQL.
+view.image_viewer|Languages & Tools/Miscellaneous|Image Viewer|Workbench/Editor Management|workbench.editorAssociations.images|Whether images open in the image viewer.
+view.pdf_viewer|Languages & Tools/Miscellaneous|PDF Viewer|Extensions/PDF|pdf.viewer|Whether PDF files open in the PDF viewer.
+view.pdf_panel|Languages & Tools/Miscellaneous|PDF Panel|Extensions/PDF|pdf.panel|When the panel with the contents, comments and thumbnails of a PDF is open.|:auto,yes,no
+view.pdf_panel_shows|Languages & Tools/Miscellaneous|PDF Panel Shows|Extensions/PDF|pdf.panelShows|What the PDF panel shows.
+view.live_markdown|Languages & Tools/Markdown|Live Markdown Editing|Extensions/Markdown|markdown.live.enabled|Whether Markdown is shown formatted while you edit it.
+view.live_markdown_wrap|Languages & Tools/Markdown|Wrap Lines|Extensions/Markdown|markdown.live.wordWrap|Whether live Markdown wraps long lines.
+view.live_markdown_bar|Languages & Tools/Markdown|Formatting Bar|Extensions/Markdown|markdown.live.toolbar|Whether live Markdown shows a bar with formatting buttons.
+links.show_web_pictures|Languages & Tools/Markdown|Show Pictures From The Web|Extensions/Markdown|markdown.preview.webPictures|Whether pictures of web pages are loaded in Markdown without asking.
+spell_check.check_automatically|Languages & Tools/Spell Check|Check While Typing|Extensions/Spell Check|spellCheck.enabled|Whether to underline misspelt words while typing.|=true
+spell_check.languages|Languages & Tools/Spell Check|Dictionaries|Extensions/Spell Check|spellCheck.languages|The dictionaries words are checked against, such as en_US, de_DE.|=["en_US"]
+spell_check.code_comments_only|Languages & Tools/Spell Check|Only Comments And Strings In Code|Extensions/Spell Check|spellCheck.commentsOnly|Whether only comments and strings are checked in code.|=true
+spell_check.min_length|Languages & Tools/Spell Check|Minimum Word Length|Extensions/Spell Check|spellCheck.minWordLength|The length of the shortest word that is checked.|=2
+spell_check.suggestions|Languages & Tools/Spell Check|Suggestions|Extensions/Spell Check|spellCheck.numSuggestions|How many suggestions the context menu has.|=5
+spell_check.ignore_numbers|Languages & Tools/Spell Check|Ignore Words With Numbers|Extensions/Spell Check|spellCheck.ignoreNumbers|Whether to skip words with numbers in them.|=true
+spell_check.ignore_capitalized|Languages & Tools/Spell Check|Ignore Capitalized Words|Extensions/Spell Check|spellCheck.ignoreCapitalized|Whether to skip words that start with a capital.|=false
+spell_check.ignore_mixed_case|Languages & Tools/Spell Check|Ignore Mixed Case Words|Extensions/Spell Check|spellCheck.ignoreMixedCase|Whether to skip words like mixedCase.|=true
+spell_check.ignore_all_caps|Languages & Tools/Spell Check|Ignore Words In Capitals|Extensions/Spell Check|spellCheck.ignoreAllCaps|Whether to skip words in capitals only.|=true
+spell_check.ignore_underscore|Languages & Tools/Spell Check|Ignore Words With Underscores|Extensions/Spell Check|spellCheck.ignoreUnderscore|Whether to skip words with _ in them.|=true
+grammar_check.enabled|Languages & Tools/Grammar And Style|Check While Typing|Extensions/Grammar and Style|grammarCheck.enabled|Whether to underline mistakes and clumsy sentences in English texts.|=false
+grammar_check.grammar|Languages & Tools/Grammar And Style|Grammar|Extensions/Grammar and Style|grammarCheck.grammar|Whether to look for mistakes.|=true
+grammar_check.style|Languages & Tools/Grammar And Style|Style|Extensions/Grammar and Style|grammarCheck.style|Whether to look for wordy, weak and long sentences.|=true
+grammar_check.english|Languages & Tools/Grammar And Style|English|Extensions/Grammar and Style|grammarCheck.dialect|Which English is written. Automatic goes by the spelling dictionary.|="Automatic"
+grammar_check.comments|Languages & Tools/Grammar And Style|Comments In Code|Extensions/Grammar and Style|grammarCheck.comments|Whether to check the comments in code.|=true
+grammar_check.rules_off|Languages & Tools/Grammar And Style|Rules Turned Off|Extensions/Grammar and Style|grammarCheck.disabledRules|The rules that are turned off, such as LongSentences.|=[]
+grammar_check.rules_on|Languages & Tools/Grammar And Style|Rules Turned On|Extensions/Grammar and Style|grammarCheck.enabledRules|The rules turned on that are off by default, such as OxfordComma.|=[]
+language_menu.compact|Languages & Tools/Languages|Compact Language Menu|Workbench/Appearance|workbench.languageMenu.compact|Whether the Language menu groups the languages by their first letter.
+language_menu.disabled_languages|Languages & Tools/Languages|Hidden Languages|Workbench/Appearance|workbench.languageMenu.hidden|The languages that are not in the Language menu.
+>Language|Languages & Tools/Languages|Choose Hidden Languages|Workbench/Appearance|workbench.languageMenu.choose|The two lists that take languages out of the Language menu and put them back.
+json:languages|Languages & Tools/Languages|Settings Per Language|Text Editor|editor.languageOverrides|Which settings are different in single languages, such as the tab size of Python.|={}
+>File Association|Languages & Tools/File Types|File Type Associations|Text Editor/Files|files.associations|The file extensions that Windows opens with NotepadEX.
+
+!search_results.purge_before_search|Search & Files/Search|Keep Earlier Results|Features/Search|search.keepResults|Whether the results of earlier searches stay in the Search results.
+search_results.word_wrap|Search & Files/Search|Wrap Search Results|Features/Search|search.wordWrap|Whether long lines wrap in the Search results.
+searching.one_entry_per_line|Search & Files/Search|One Entry Per Line|Features/Search|search.oneEntryPerLine|Whether a line with several matches is listed once.
+searching.prefer_files_on_disk|Search & Files/Search|Search Files On Disk|Features/Search|search.preferFilesOnDisk|Whether Find in Files reads files from the disk, not the unsaved text of open ones.
+searching.fill_find_with_selection|Search & Files/Search|Seed Search Query From Selection|Text Editor/Find|editor.find.seedSearchStringFromSelection|Whether the Find field starts with the selected text.
+searching.fill_find_with_word_under_caret|Search & Files/Search|Seed Search Query From Cursor|Text Editor/Find|editor.find.seedSearchStringFromCursor|Whether the Find field starts with the word at the cursor when nothing is selected.
+searching.fill_find_max_characters|Search & Files/Search|Longest Seeded Query|Text Editor/Find|editor.find.seedSearchStringMaxLength|How many characters a selection may have to go into the Find field.
+searching.in_selection_min_size|Search & Files/Search|Find In Selection From|Text Editor/Find|editor.find.autoFindInSelection|From how many selected characters on In Selection is checked by itself. 0 for never.
+searching.fill_directory_from_document|Search & Files/Search|Search In The Document's Folder|Features/Search|search.useDocumentFolder|Whether the folder of Find in Files is that of the current document.
+searching.find_dialog_stays_open|Search & Files/Search|Keep Find Dialog Open|Text Editor/Find|editor.find.keepOpen|Whether the Find dialog stays open after a search that shows the Search results.
+searching.monospaced_find_dialog|Search & Files/Search|Monospaced Find Fields|Text Editor/Find|editor.find.monospaced|Whether the fields of the Find dialog use a monospaced font.
+searching.confirm_replace_in_all_documents|Search & Files/Search|Confirm Replace In All Documents|Features/Search|search.confirmReplaceAll|Whether to ask before Replace All in All Opened Documents.
+search_engine.engine|Search & Files/Web Search|Search Engine|Features/Search|search.web.engine|Which search engine Search on Internet uses.
+search_engine.custom_url|Search & Files/Web Search|Custom Search Engine|Features/Search|search.web.customUrl|The address of your own search engine, with $(CURRENT_WORD) for the words.
+new_document.encoding|Search & Files/Files|Encoding|Text Editor/Files|files.encoding|The encoding of a new document.
+new_document.code_page|Search & Files/Files|Code Page|Text Editor/Files|files.codePage|The code page when the encoding is one.
+new_document.open_ansi_as_utf8|Search & Files/Files|Open ANSI Files As UTF-8|Text Editor/Files|files.openAnsiAsUtf8|Whether ANSI files that hold plain ASCII only are opened as UTF-8 when that is the encoding above.
+misc.detect_encoding|Search & Files/Files|Detect Encoding|Text Editor/Files|files.autoGuessEncoding|Whether to guess the encoding of a file when opening it.
+new_document.language|Search & Files/Files|Default Language|Text Editor/Files|files.defaultLanguage|The language of a new document.
+new_document.first_line_as_tab_name|Search & Files/Files|Name New Files After First Line|Workbench/Editor Management|workbench.editor.untitled.labelFormat|Whether the first line of a new document is the name of its tab.
+default_directory.open_save|Search & Files/Files|Open And Save Folder|Text Editor/Files|files.dialog.folder|Which folder the Open and Save dialogs start in.
+default_directory.path|Search & Files/Files|Custom Open And Save Folder|Text Editor/Files|files.dialog.defaultPath|The folder those dialogs always start in when that is chosen.
+default_directory.folder_drop_opens_files|Search & Files/Files|Dropped Folder Opens Its Files|Text Editor/Files|files.dropFolderOpensFiles|Whether dropping a folder opens the files in it, not Folder as Workspace.
+misc.detect_file_changes|Search & Files/Files|Detect File Changes|Text Editor/Files|files.watch|Which files are watched for changes other programs make.
+misc.update_silently|Search & Files/Files|Reload Without Asking|Text Editor/Files|files.reloadSilently|Whether a file another program changed is loaded again without a question.
+misc.scroll_to_end_after_update|Search & Files/Files|Scroll To End After Reload|Text Editor/Files|files.scrollToEndAfterReload|Whether a file that was loaded again shows its last line.
+misc.confirm_save_all|Search & Files/Files|Confirm Save All|Text Editor/Files|files.confirmSaveAll|Whether Save All asks first.
+!recent_files.dont_check_at_launch|Search & Files/Recent Files|Check Recent Files On Startup|Text Editor/Files|files.recent.checkOnStartup|Whether to look on startup if the recent files still exist.
+recent_files.max_entries|Search & Files/Recent Files|Maximum Recent Files|Text Editor/Files|files.recent.limit|How many files the list of recent files has.
+recent_files.in_submenu|Search & Files/Recent Files|Recent Files In A Submenu|Text Editor/Files|files.recent.submenu|Whether the recent files are in a submenu of the File menu.
+recent_files.display|Search & Files/Recent Files|Recent File Names|Text Editor/Files|files.recent.label|How a recent file is shown.
+recent_files.max_length|Search & Files/Recent Files|Longest Recent File Name|Text Editor/Files|files.recent.labelMaxLength|How many characters it has at most when that is chosen.
+misc.symlinks_in_workspace|Search & Files/File Scan|Scan Symbolic Links|Features/Search|search.followSymlinks|Whether Folder as Workspace follows symbolic links. A link to a folder above it can take very long.
+performance.restrict_large_files|Search & Files/Large Files|Restrict Large Files|Text Editor|editor.largeFileOptimizations|Whether features that are slow in large files are turned off in them.
+performance.large_file_mb|Search & Files/Large Files|Large File Size (MB)|Text Editor|editor.largeFileSize|From how many megabytes on a file is large.
+performance.no_word_wrap|Search & Files/Large Files|No Word Wrap In Large Files|Text Editor|editor.largeFile.disableWordWrap|Whether word wrap is turned off in every document when a large file opens.
+performance.allow_auto_completion|Search & Files/Large Files|Completions In Large Files|Text Editor|editor.largeFile.suggestions|Whether completions are suggested in large files.
+performance.allow_smart_highlighting|Search & Files/Large Files|Selection Highlight In Large Files|Text Editor|editor.largeFile.occurrencesHighlight|Whether the other places of the selected word are highlighted in large files.
+performance.allow_brace_match|Search & Files/Large Files|Matching Brackets In Large Files|Text Editor|editor.largeFile.matchBrackets|Whether matching brackets are highlighted in large files.
+performance.allow_links|Search & Files/Large Files|Clickable Links In Large Files|Text Editor|editor.largeFile.links|Whether links can be clicked in large files.
+!performance.suppress_2gb_warning|Search & Files/Large Files|Warn From 2 GB On|Text Editor|editor.largeFile.warnFrom2GB|Whether to ask before opening a file of 2 GB or more.
+performance.undo_memory_mb|Search & Files/Memory|Undo Memory (MB)|Text Editor|editor.undoMemoryLimit|How many megabytes the undo history of a document may take. 0 for no limit.
+json:sleep_tabs_after|Search & Files/Memory|Free Tabs After (minutes)|Workbench/Editor Management|workbench.editor.sleepAfter|After how many minutes a tab out of sight frees its memory. 0 for never.|=10
+json:tabs_memory_limit|Search & Files/Memory|Tab Memory Limit (MB)|Workbench/Editor Management|workbench.editor.memoryLimit|How many megabytes the open tabs may take before the oldest out of sight are freed. 0 for no limit.|=256
+
+!general.hide_status_bar|Window & Layout/Status Bar|Show Status Bar|Workbench/Appearance|workbench.statusBar.visible|Whether to show the status bar.
+title_bar.system|Window & Layout/Title Bar|Use System Title Bar|Window|window.titleBarStyle|Whether the window has the system's title bar, not the one with the menus.
+misc.short_title|Window & Layout/Title Bar|File Name Only|Window|window.titleShort|Whether the title bar shows only the name of the file, without its path.
+!general.hide_menu_bar|Window & Layout/Title Bar|Show Menus|Window|window.menuBarVisibility|Whether to show the menu bar. When it is hidden, Alt or F10 shows it.
+!general.hide_menu_bar_buttons|Window & Layout/Title Bar|Show Menu Bar Buttons|Window|window.menuBarButtons|Whether to show the buttons for a new tab, the list of tabs and closing at the right of the menu bar.
+!title_bar.disable_command_palette|Window & Layout/Title Bar|Command Palette|Window|window.commandCenter|Whether there is a command palette, with Ctrl+Shift+P and in the title bar.
+!toolbar.hide|Window & Layout/Toolbar|Show Toolbar|Workbench/Appearance|workbench.toolbar.visible|Whether to show the toolbar.
+toolbar.icons|Window & Layout/Toolbar|Icons|Workbench/Appearance|workbench.iconTheme|Which icons the toolbar has.
+toolbar.colorization|Window & Layout/Toolbar|Icon Colorization|Workbench/Appearance|workbench.toolbar.colorization|Whether the color fills the whole icon or parts of it.
+toolbar.color|Window & Layout/Toolbar|Icon Color|Workbench/Appearance|workbench.toolbar.color|The color of the toolbar's icons.
+toolbar.custom_color|Window & Layout/Toolbar|Custom Icon Color|Workbench/Appearance|workbench.toolbar.customColor|The color of the icons when a custom one is chosen.
+toolbar.buttons|Window & Layout/Toolbar|Buttons|Workbench/Appearance|workbench.toolbar.buttons|The buttons of the toolbar, by the names of their commands. Empty for the usual ones.
+*customize_toolbar|Window & Layout/Toolbar|Customize Toolbar|Workbench/Appearance|workbench.toolbar.customize|The window where buttons are added to the toolbar, moved and taken off.
+toolbar.hidden_plugins|Window & Layout/Toolbar|Plugins Without Buttons|Workbench/Appearance|workbench.toolbar.hiddenPlugins|The plugins whose buttons are not on the toolbar.
+toolbar.removed_plugin_buttons|Window & Layout/Toolbar|Removed Plugin Buttons|Workbench/Appearance|workbench.toolbar.removedPluginButtons|The single plugin buttons taken off the toolbar.
+!tab_bar.hide|Window & Layout/Tab Bar|Show Tab Bar|Workbench/Editor Management|workbench.editor.showTabs|Whether to show the tab bar.
+tab_bar.vertical|Window & Layout/Tab Bar|Vertical Tabs|Workbench/Editor Management|workbench.editor.tabsVertical|Whether the tabs are below each other at the left.
+tab_bar.multi_line|Window & Layout/Tab Bar|Several Rows Of Tabs|Workbench/Editor Management|workbench.editor.wrapTabs|Whether tabs go on in a second row when there is no room.
+tab_bar.lock|Window & Layout/Tab Bar|Lock Tabs|Workbench/Editor Management|workbench.editor.lockTabs|Whether tabs stay where they are when they are dragged.
+tab_bar.reduce|Window & Layout/Tab Bar|Compact Tabs|Workbench/Editor Management|workbench.editor.tabHeight|Whether tabs are less high.
+tab_bar.max_label_length|Window & Layout/Tab Bar|Longest Tab Name|Workbench/Editor Management|workbench.editor.tabLabelMaxLength|How many characters of its name a tab shows. 0 for all.
+tab_bar.double_click_closes|Window & Layout/Tab Settings|Double Click Closes|Workbench/Editor Management|workbench.editor.doubleClickClosesTab|Whether a double click closes a tab.
+tab_bar.exit_on_last_tab|Window & Layout/Tab Settings|When Closing With No Tabs|Window|window.closeWhenEmpty|Whether closing the last tab closes the window.
+tab_bar.close_button|Window & Layout/Tab Settings|Show Close Button|Workbench/Editor Management|workbench.editor.tabActionCloseVisibility|Whether tabs have a button that closes them.
+tab_bar.pin_button|Window & Layout/Tab Settings|Show Pin Button|Workbench/Editor Management|workbench.editor.tabActionPinVisibility|Whether tabs have a button that pins them.
+tab_bar.only_pinned_button|Window & Layout/Tab Settings|Pin Button Only On Pinned Tabs|Workbench/Editor Management|workbench.editor.tabActionPinnedOnly|Whether only pinned tabs show that button.
+tab_bar.buttons_on_inactive_tabs|Window & Layout/Tab Settings|Buttons On Inactive Tabs|Workbench/Editor Management|workbench.editor.tabActionsOnInactive|Whether tabs that are not in front show their buttons.
+tab_bar.active_tab_bar|Window & Layout/Tab Settings|Mark Active Tab|Workbench/Editor Management|workbench.editor.highlightActiveTab|Whether the tab in front has a colored bar.
+tab_bar.inactive_tab_color|Window & Layout/Tab Settings|Color Inactive Tabs|Workbench/Editor Management|workbench.editor.decorations.inactiveColors|Whether tabs that are not in front have a darker background.
+tab_bar.alternate_icons|Window & Layout/Tab Settings|Alternate File Icons|Workbench/Editor Management|workbench.editor.alternateIcons|Whether tabs show other icons for saved, changed and read-only files.
+misc.document_switcher|Window & Layout/Tab Switcher|Tab Switcher|Workbench/Editor Management|workbench.editor.tabSwitcher|Whether Ctrl+Tab shows the list of open documents.
+misc.switcher_most_recent_first|Window & Layout/Tab Switcher|Most Recent First|Workbench/Editor Management|workbench.editor.openInMRU|Whether Ctrl+Tab goes to the document used last, not to the next tab.
+misc.peek_on_tab|Window & Layout/Tab Switcher|Preview On Hover|Workbench/Editor Management|workbench.hover.previewTab|Whether resting on a tab shows a small picture of its document.
+misc.peek_on_document_map|Window & Layout/Tab Switcher|Preview On The Document Map|Workbench/Editor Management|workbench.hover.previewDocumentMap|Whether that picture shows on the Document Map.
+margins.distraction_free|Window & Layout/Layout|Centered Layout Padding|Workbench/Zen Mode|zenMode.centerLayoutWidth|How narrow the text is in Distraction Free Mode, from 3 for the narrowest to 9.
+margins.border_width|Window & Layout/Pane Modifiers|Border Size|Workbench/Appearance|workbench.editor.borderWidth|The gap around the editor, in pixels.
+!margins.no_edge|Window & Layout/Pane Modifiers|Edge Around The Editor|Workbench/Appearance|workbench.editor.border|Whether there is a line around the editor.
+
+view.sort_function_list|Panels/Outline Panel|Sort By Name|Features/Outline|outline.sortByName|Whether the Function List is sorted by name, not by place.
+view.graph|Panels/Graph View|Graph View|Extensions/Daily Notes|notes.graph|What the graph of your notes shows, and how.
+
+json:terminal.restore|Terminal/Environment|Restore Terminals|Features/Terminal|terminal.integrated.enablePersistentSessions|Whether terminals come back with the session.|=true
+json:terminal.keep_running|Terminal/Environment|Keep Shells Running|Features/Terminal|terminal.integrated.keepRunning|Whether shells go on while NotepadEX is updated, started again or crashed.|=true
+json:terminal.shell_integration|Terminal/Behavior Settings|Shell Integration|Features/Terminal|terminal.integrated.shellIntegration.enabled|Whether each command and its result are marked in the terminal.|=true
+json:terminal.warn_before_paste|Terminal/Behavior Settings|Warn Before Paste|Features/Terminal|terminal.integrated.enableMultiLinePasteWarning|Whether to ask before pasted text runs at once or has hidden characters in it.|=true
+
+view.inline_blame|Version Control/Inline Git Blame|Enabled|Extensions/Git|git.blame.editorDecoration.enabled|Whether to show who changed the line with the cursor, and when.
+view.run_affected_tests_on_save|Version Control/Tests|Run Affected Tests On Save|Features/Testing|testing.automaticallyRunAffected|Whether saving runs the tests that the change concerns.
+
+collaboration.name|Collaboration/Sharing|Your Name|Extensions/Live Share|liveshare.name|The name the others see.|=""
+collaboration.others_can_edit|Collaboration/Sharing|Others Can Edit|Extensions/Live Share|liveshare.guestsCanEdit|Whether the others can change a document you share.|=true
+collaboration.internet|Collaboration/Sharing|Share Over The Internet|Extensions/Live Share|liveshare.internet|Whether documents are shared over the internet, through a relay.|=false
+collaboration.relay|Collaboration/Sharing|Relay|Extensions/Live Share|liveshare.relay|The address of that relay.|=""
+collaboration.invitation_minutes|Collaboration/Sharing|Invitation Length (minutes)|Extensions/Live Share|liveshare.invitationMinutes|How many minutes an invitation lets people in.|=60
+
+agent.provider|AI/General|LLM Provider|Chat/Models|chat.provider|Where the agent's model is.|="ollama"
+agent.model|AI/General|Model|Chat/Models|chat.model|The model the agent uses.|=""
+agent.ollama_url|AI/General|Ollama Address|Chat/Models|chat.ollamaUrl|The address of Ollama. Empty for this computer.|=""
+agent.custom_url|AI/General|Custom Provider Address|Chat/Models|chat.customUrl|The address of your own server with OpenAI's API.|=""
+agent.external_agent|AI/General|External Agent|Chat/Models|chat.externalAgent|The external agent used in place of a model. Empty for none.|=""
+agent.external_agents|AI/General|External Agents|Chat/Models|chat.externalAgents|Your own external agents.|=[]
+agent.context_servers|AI/General|MCP Servers|Chat/Tools|chat.mcp.servers|The MCP servers whose tools the agent has.|=[]
+>AI Agent|AI/General|API Keys|Chat/Models|chat.apiKeys|The page with the keys of the providers and the state of the connection.
+agent.profile|AI/Agent Configuration|Default Profile|Chat/Tools|chat.profile|The set of tools the agent has.|="Write"
+agent.always_allow|AI/Agent Configuration|Always Allowed Tools|Chat/Tools|chat.tools.autoApprove|The tools that run without asking.|=[]
+agent.always_deny|AI/Agent Configuration|Never Allowed Tools|Chat/Tools|chat.tools.deny|The tools the agent never has.|=[]
+agent.max_tool_rounds|AI/Agent Configuration|Maximum Tool Rounds|Chat/Tools|chat.agent.maxRequests|After how many rounds of tools a job pauses.|=200
+agent.own_copy|AI/Agent Configuration|Work In An Own Copy|Chat/Tools|chat.agent.ownCopy|Whether the agent works in its own copy of the project.|=false
+agent.use_rules|AI/Agent Configuration|Use Rules Files|Chat/Context|chat.useAgentsMdFile|Whether the agent gets the project's rules files.|=true
+agent.system_prompt|AI/Agent Configuration|More Instructions|Chat/Context|chat.instructions|The instructions every thread starts with beside NotepadEX's own.|=""
+agent.hide_secrets|AI/Agent Configuration|Hide Secrets|Chat/Context|chat.hideSecrets|Whether passwords and keys are hidden in the text that models get.|=true
+agent.context_window|AI/Agent Configuration|Context Window|Chat/Context|chat.contextWindow|How large a context window is asked for, in tokens.|=16384
+agent.auto_condense|AI/Agent Configuration|Auto Compact|Chat/Context|chat.summarizeAgentConversationHistory|Whether a conversation is condensed before the context window is full.|=true
+agent.condense_at|AI/Agent Configuration|Auto Compact Threshold (percent)|Chat/Context|chat.summarizeAt|At how much of the window that happens.|=75
+agent.temperature|AI/Agent Configuration|Temperature|Chat/Models|chat.temperature|How freely models answer. 0 leaves it to the provider.|=0.0
+agent.thinking|AI/Agent Configuration|Thinking|Chat/Models|chat.thinking|Whether models that can think do so.|=true
+agent.notify_on_done|AI/Agent Configuration|Notify When Agent Done|Chat/Appearance|chat.notifyWindowOnResponse|Whether to tell you when the agent is done.|=true
+agent.keep_threads|AI/Agent Configuration|Keep Threads|Chat/Appearance|chat.keepThreads|Whether the threads are kept when NotepadEX closes.|=true
+agent.dock_grouped|AI/Agent Configuration|Agent Panel As A Tab|Chat/Appearance|chat.dockWithPanels|Whether the panel is a tab among the other panels.|=false
+agent.font_size|AI/Agent Configuration|Agent Panel Font Size|Chat/Appearance|chat.fontSize|The size of the text in the panel. 0 for that of the window.|=0
+ai_completion.enabled|AI/Edit Predictions|Show Edit Predictions|Text Editor/Suggestions|editor.inlineSuggest.enabled|Whether a model suggests text while you type.|=false
+ai_completion.source|AI/Edit Predictions|Source|Text Editor/Suggestions|editor.inlineSuggest.source|What completes: model, builtin (a model inside NotepadEX) or copilot (GitHub Copilot).|="model"|:model,builtin,copilot
+ai_completion.provider|AI/Edit Predictions|Provider|Text Editor/Suggestions|editor.inlineSuggest.provider|Where the model is, such as ollama, anthropic or custom. Empty for Ollama.|=""|:,ollama,anthropic,openai,openrouter,gemini,custom
+ai_completion.model|AI/Edit Predictions|Model|Text Editor/Suggestions|editor.inlineSuggest.model|The model that completes. Empty for the agent's.|=""
+ai_completion.built_in_model|AI/Edit Predictions|Built-In Model|Text Editor/Suggestions|editor.inlineSuggest.builtInModel|The model inside NotepadEX. It is used once it was downloaded.|=""|:,qwen2.5-coder-0.5b,qwen2.5-coder-1.5b
+ai_completion.ollama_url|AI/Edit Predictions|Ollama Address|Text Editor/Suggestions|editor.inlineSuggest.ollamaUrl|The address of Ollama. Empty for the agent's.|=""
+ai_completion.delay_ms|AI/Edit Predictions|Delay (milliseconds)|Text Editor/Suggestions|editor.inlineSuggest.minShowDelay|How long a pause in the typing is before the model is asked.|=400
+ai_completion.max_lines|AI/Edit Predictions|Maximum Lines|Text Editor/Suggestions|editor.inlineSuggest.maxLines|How many lines one suggestion has at most.|=8
+ai_completion.predict_edits|AI/Edit Predictions|Predict The Next Edit|Text Editor/Suggestions|editor.inlineSuggest.edits.enabled|Whether changes elsewhere are suggested after you change something.|=true
+ai_completion.edit_provider|AI/Edit Predictions|Edit Provider|Text Editor/Suggestions|editor.inlineSuggest.edits.provider|Where the model that predicts edits is.|=""|:,ollama,anthropic,openai,openrouter,gemini,custom
+ai_completion.edit_model|AI/Edit Predictions|Edit Model|Text Editor/Suggestions|editor.inlineSuggest.edits.model|The model that predicts edits. Empty for the one above.|=""
+ai_completion.related_files|AI/Edit Predictions|Use Related Files|Text Editor/Suggestions|editor.inlineSuggest.relatedFiles|Whether the model gets parts of related files.|=true
+ai_completion.related_files_hosted|AI/Edit Predictions|Related Files On The Internet|Text Editor/Suggestions|editor.inlineSuggest.relatedFilesHosted|Whether models on the internet get parts of related files too.|=false
+
+mcp_server.enabled|Network/MCP Server|Enabled|Extensions/MCP Server|mcp.server.enabled|Whether AI programs on this computer can work with your open documents.
+mcp_server.port|Network/MCP Server|Port|Extensions/MCP Server|mcp.server.port|The port the server listens on.
+mcp_server.allow_changes|Network/MCP Server|Allow Changes|Extensions/MCP Server|mcp.server.allowEdits|Whether those programs can change documents, not only read them.
+>MCP Server|Network/MCP Server|Connect A Program|Extensions/MCP Server|mcp.server.connect|The state of the server and what a program needs to connect to it.
+web_clipper.enabled|Network/Web Clipper|Enabled|Extensions/Web Clipper|webClipper.enabled|Whether the browser extension can send notes.|=false
+web_clipper.port|Network/Web Clipper|Port|Extensions/Web Clipper|webClipper.port|The port the clipper listens on.|=39218
+web_clipper.folder|Network/Web Clipper|Folder|Extensions/Web Clipper|webClipper.folder|The folder of the clippings. Empty for the usual one.|=""
+web_clipper.open_after|Network/Web Clipper|Open Clippings|Extensions/Web Clipper|webClipper.openAfter|Whether each clipping opens in a tab.|=true
+integrations.public_gists|Network/Integrations|Public Gists|Extensions/Integrations|github.gist.public|Whether new gists on GitHub can be seen by everyone.
+integrations.webhook_service|Network/Integrations|Webhook Service|Extensions/Integrations|webhook.service|The service text is sent to by a webhook.
+>Integrations|Network/Integrations|Tokens And Addresses|Extensions/Integrations|github.gist.token|The page with the GitHub token and the address of the webhook.
+
+daily_notes.folder|Notes & Tasks/Daily Notes|Folder|Extensions/Daily Notes|dailyNotes.folder|The folder of the notes. Empty for the usual one.|=""
+daily_notes.format|Notes & Tasks/Daily Notes|Name Format|Extensions/Daily Notes|dailyNotes.format|How a note is named, as a date such as yyyy-MM-dd. A / makes folders.|="yyyy-MM-dd"
+daily_notes.extension|Notes & Tasks/Daily Notes|Extension|Extensions/Daily Notes|dailyNotes.extension|The extension of a note.|="md"
+daily_notes.template|Notes & Tasks/Daily Notes|Template|Extensions/Daily Notes|dailyNotes.template|The template of a new note. Empty for none.|="Daily note.md"
+quick_note.enabled|Notes & Tasks/Quick Note|Enabled|Extensions/Quick Note|quickNote.enabled|Whether a shortcut opens Quick Note in every program.|=true
+quick_note.shortcut|Notes & Tasks/Quick Note|Shortcut|Extensions/Quick Note|quickNote.shortcut|The shortcut that does, such as Ctrl+Alt+Shift+M.|="Ctrl+Alt+Shift+M"
+quick_note.target|Notes & Tasks/Quick Note|Save Notes To|Extensions/Quick Note|quickNote.target|Where quick notes go. The last choice is kept.|="daily"
+quick_note.time|Notes & Tasks/Quick Note|Write The Time|Extensions/Quick Note|quickNote.time|Whether the time is written before a note in the daily note.|=true
+to_do.file|Notes & Tasks/To-Do List|File For New Tasks|Extensions/To-Do List|todo.file|The file new tasks go to. Empty for Tasks.md in the notes folder.|=""
+to_do.show|Notes & Tasks/To-Do List|Show|Extensions/To-Do List|todo.show|Which tasks are listed.|="Open"
+to_do.group|Notes & Tasks/To-Do List|Group By|Extensions/To-Do List|todo.groupBy|How the list is grouped.|="Due date"
+to_do.notes|Notes & Tasks/To-Do List|Tasks Of Your Notes|Extensions/To-Do List|todo.notes|Whether the tasks in your notes are listed.|=true
+to_do.tasks|Notes & Tasks/To-Do List|Check Boxes|Extensions/To-Do List|todo.checkBoxes|Whether check boxes are listed.|=true
+to_do.comments|Notes & Tasks/To-Do List|Comments In Code|Extensions/To-Do List|todo.comments|Whether comments with one of the words below are listed.|=true
+to_do.marks|Notes & Tasks/To-Do List|Comment Words|Extensions/To-Do List|todo.tags|The words in comments that make a task, such as TODO, FIXME.|="TODO, FIXME, HACK, XXX, BUG"
+to_do.calendar|Notes & Tasks/To-Do List|Calendar|Extensions/To-Do List|todo.calendar|Whether the list has a calendar.|=false
+to_do.stamp|Notes & Tasks/To-Do List|Date Done Tasks|Extensions/To-Do List|todo.stampDone|Whether the date is written beside a ticked task.|=false
+to_do.remind|Notes & Tasks/To-Do List|Reminders|Extensions/To-Do List|todo.reminders|Whether a notification shows when a task with a time is due.|=true
+to_do.snooze|Notes & Tasks/To-Do List|Snooze (minutes)|Extensions/To-Do List|todo.snoozeMinutes|How many minutes Snooze waits.|=10
+to_do.today|Notes & Tasks/To-Do List|Show Today On Startup|Extensions/To-Do List|todo.showTodayOnStartup|Whether what is due today is listed on startup.|=true
+dictation.model|Notes & Tasks/Dictation|Model|Extensions/Dictation|dictation.model|The model that turns speech into text.|=""
+dictation.language|Notes & Tasks/Dictation|Language|Extensions/Dictation|dictation.language|The language spoken, such as en. Empty to find it out.|=""
+dictation.microphone|Notes & Tasks/Dictation|Input Audio Device|Extensions/Dictation|dictation.microphone|The microphone. Empty for the system's.|=""
+dictation.punctuation|Notes & Tasks/Dictation|Punctuation|Extensions/Dictation|dictation.punctuation|Where punctuation comes from.|="both"
+dictation.translate_to_english|Notes & Tasks/Dictation|Translate To English|Extensions/Dictation|dictation.translateToEnglish|Whether English is written, whatever is spoken.|=false
+dictation.words|Notes & Tasks/Dictation|Names And Words|Extensions/Dictation|dictation.vocabulary|The names and words that come up.|=""
+dictation.pause_seconds|Notes & Tasks/Dictation|Pause (seconds)|Extensions/Dictation|dictation.pauseSeconds|How long the silence is that ends an utterance.|=0.8
+dictation.stop_after_seconds|Notes & Tasks/Dictation|Stop After Silence (seconds)|Extensions/Dictation|dictation.stopAfterSeconds|After how much silence dictation stops. 0 for never.|=60
+dictation.file_format|Notes & Tasks/Dictation|Audio File Format|Extensions/Dictation|dictation.fileFormat|What audio files are written out as.|="text"
+
+hex_editor.columns|Tools/HEX-Editor|Columns|Extensions/HEX-Editor|hexeditor.columnWidth|How many groups of bytes a row has.|=16
+hex_editor.bits|Tools/HEX-Editor|Bits Per Group|Extensions/HEX-Editor|hexeditor.bitsPerGroup|How many bits a group has.|=8
+hex_editor.binary|Tools/HEX-Editor|Binary|Extensions/HEX-Editor|hexeditor.binary|Whether to show bits, not hex digits.|=false
+hex_editor.little_endian|Tools/HEX-Editor|Little Endian|Extensions/HEX-Editor|hexeditor.littleEndian|Whether the last byte of a group is shown first.|=true
+hex_editor.uppercase|Tools/HEX-Editor|Uppercase|Extensions/HEX-Editor|hexeditor.uppercase|Whether hex digits are capitals.|=true
+hex_editor.autostart|Tools/HEX-Editor|Open In Hex|Extensions/HEX-Editor|hexeditor.extensions|The file extensions that open in hex, such as exe dll bin.|=""
+log_viewer.open_log_files|Tools/Log Viewer|Open Log Files|Extensions/Log Viewer|logViewer.openLogFiles|Whether *.log files open in the log viewer.|=false
+log_viewer.timeline|Tools/Log Viewer|Timeline|Extensions/Log Viewer|logViewer.timeline|Whether the entries are also shown over time.|=true
+log_viewer.rules|Tools/Log Viewer|Highlight Rules|Extensions/Log Viewer|logViewer.rules|Which entries are highlighted, and how.|=[]
+print.colors|Tools/Print|Colors|Extensions/Print|print.colors|Which colors the paper gets.
+print.line_numbers|Tools/Print|Line Numbers|Extensions/Print|print.lineNumbers|Whether line numbers are printed.
+print.form_feed_breaks_page|Tools/Print|Form Feed Breaks Page|Extensions/Print|print.formFeedBreaksPage|Whether a form feed character starts a new page.
+print.margin_top|Tools/Print|Top Margin|Extensions/Print|print.margin.top|The top margin, in millimetres.
+print.margin_bottom|Tools/Print|Bottom Margin|Extensions/Print|print.margin.bottom|The bottom margin, in millimetres.
+print.margin_left|Tools/Print|Left Margin|Extensions/Print|print.margin.left|The left margin, in millimetres.
+print.margin_right|Tools/Print|Right Margin|Extensions/Print|print.margin.right|The right margin, in millimetres.
+>Print|Tools/Print|Header And Footer Variables|Extensions/Print|print.variables|The page where variables such as the file's name are put into the header and footer.
+print.header_left|Tools/Print Header|Left Part|Extensions/Print|print.header.left|The left part of the header, with variables such as $(FULL_CURRENT_PATH).
+print.header_middle|Tools/Print Header|Middle Part|Extensions/Print|print.header.middle|The middle part of the header.
+print.header_right|Tools/Print Header|Right Part|Extensions/Print|print.header.right|The right part of the header.
+print.header_font|Tools/Print Header|Font Family|Extensions/Print|print.header.fontFamily|The font of the header.
+print.header_font_size|Tools/Print Header|Font Size|Extensions/Print|print.header.fontSize|The size of the header's text.
+print.header_bold|Tools/Print Header|Bold|Extensions/Print|print.header.bold|Whether the header is bold.
+print.header_italic|Tools/Print Header|Italic|Extensions/Print|print.header.italic|Whether the header is italic.
+print.footer_left|Tools/Print Footer|Left Part|Extensions/Print|print.footer.left|The left part of the footer, with variables such as $(CURRENT_PRINTING_PAGE).
+print.footer_middle|Tools/Print Footer|Middle Part|Extensions/Print|print.footer.middle|The middle part of the footer.
+print.footer_right|Tools/Print Footer|Right Part|Extensions/Print|print.footer.right|The right part of the footer.
+print.footer_font|Tools/Print Footer|Font Family|Extensions/Print|print.footer.fontFamily|The font of the footer.
+print.footer_font_size|Tools/Print Footer|Font Size|Extensions/Print|print.footer.fontSize|The size of the footer's text.
+print.footer_bold|Tools/Print Footer|Bold|Extensions/Print|print.footer.bold|Whether the footer is bold.
+print.footer_italic|Tools/Print Footer|Italic|Extensions/Print|print.footer.italic|Whether the footer is italic.

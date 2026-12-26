@@ -1,8 +1,8 @@
 [workspace]
 resolver = "2"
-members = ["crates/nex-rc", "crates/nex-redraw", "crates/nex-relay", "crates/nex-core", "crates/nex-convert", "crates/nex-data", "crates/nex-dialogs", "crates/nex-diagram", "crates/nex-collab", "crates/nex-db", "crates/nex-kernel", "crates/nex-http", "crates/nex-log", "crates/nex-ext", "crates/nex-ext-host", "crates/nex-grammar", "crates/nex-plugin", "crates/nex-plugin-api", "crates/nex-lsp", "crates/nex-session", "crates/nex-spell", "crates/nex-shell", "crates/nex-speech", "crates/nex-syntax", "crates/nex-sync", "crates/nex-umlet", "crates/nex-voice", "crates/nex-xlsx", "crates/notepadex"]
+members = ["crates/nex-rc", "crates/nex-cell", "crates/nex-redraw", "crates/nex-relay", "crates/nex-core", "crates/nex-convert", "crates/nex-damaged", "crates/nex-data", "crates/nex-dialogs", "crates/nex-diagram", "crates/nex-collab", "crates/nex-db", "crates/nex-kernel", "crates/nex-letters", "crates/nex-helpers", "crates/nex-http", "crates/nex-index", "crates/nex-live-page", "crates/nex-log", "crates/nex-ext", "crates/nex-ext-host", "crates/nex-fence", "crates/nex-foreign", "crates/nex-grammar", "crates/nex-plugin", "crates/nex-plugin-api", "crates/nex-profile", "crates/nex-lsp", "crates/nex-models", "crates/nex-offline", "crates/nex-patch", "crates/nex-session", "crates/nex-spell", "crates/nex-shell", "crates/nex-speech", "crates/nex-split", "crates/nex-syntax", "crates/nex-tables", "crates/nex-sync", "crates/nex-terminal", "crates/nex-umlet", "crates/nex-voice", "crates/nex-xlsx", "crates/notepadex"]
 # Plugins are built for WebAssembly, each on its own (plugins/README.md).
-exclude = ["plugins", "crates/nex-db/vendor/tiberius"]
+exclude = ["plugins", "crates/nex-db/vendor", "crates/nex-grammar/vendor", "crates/nex-letters/vendor", "crates/notepadex/vendor"]
 
 [workspace.package]
 version = "0.6.0"
@@ -60,6 +60,11 @@ opt-level = 3
 
 [profile.dev.package.nex-speech]
 opt-level = 3
+# The built-in AI (nex-offline): the words of its models are read from 25 MB.
+[profile.dev.package.tokenizers]
+opt-level = 3
+[profile.dev.package.nex-models]
+opt-level = 3
 [profile.dev.package.rustfft]
 opt-level = 3
 # The grammar checker: its rules and dictionary take half a minute to load
@@ -76,6 +81,18 @@ opt-level = 2
 opt-level = 2
 [profile.dev.package.fst]
 opt-level = 2
+
+# The profiler's test looks for the lines of its own program, also where the
+# rest is built without them (CI).
+[profile.dev.package.nex-profile]
+debug = true
+
+# The tables of the grammars, 96 MB: read and packed when nex-syntax is
+# built, and unpacked in the tests.
+[profile.dev.package.nex-tables]
+opt-level = 3
+[profile.dev.package.miniz_oxide]
+opt-level = 3
 
 # The interface tests (crates/notepadex/src/uitest) draw many thousands of
 # frames: egui optimized makes them several times faster.
@@ -97,12 +114,37 @@ opt-level = 2
 [profile.release]
 opt-level = 3
 lto = "thin"
-# The names of functions: a seventh of the program, for debuggers only.
+# The functions and lines of NotepadEX's own code, for the reports of freezes.
+# They are not in the packages as they are: the packaging scripts make a small
+# table of them (crates/nex-profile/src/names.rs) and strip the program.
+debug = "line-tables-only"
+strip = "none"
+
+# Other packages: the names of their functions will do.
+[profile.release.package."*"]
+debug = false
+
+# The program that NotepadEX copies to servers for Restricted Mode
+# (.github/scripts/build-fence.sh): it is in every package, twice.
+[profile.there]
+inherits = "release"
+debug = false
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
 strip = "symbols"
+
+# These also run in a build script, which would be unoptimized.
+[profile.release.package.nex-tables]
+opt-level = 3
+[profile.release.package.miniz_oxide]
+opt-level = 3
 
 # The web app (website/build-app.sh): small first, it is downloaded on phones.
 [profile.web]
 inherits = "release"
+debug = false
 opt-level = "s"
 lto = true
 codegen-units = 1
@@ -116,3 +158,11 @@ tree-sitter-language = { path = "crates/nex-syntax/wasm/tree-sitter-language" }
 tree-sitter-scss = { path = "crates/nex-syntax/vendor/tree-sitter-scss" }
 # 0.13.0, with two changes (its NOTEPADEX.md)
 tiberius = { path = "crates/nex-db/vendor/tiberius" }
+# Without packages that have known vulnerabilities (the NOTEPADEX.md of each)
+winauth = { path = "crates/nex-db/vendor/winauth" }
+harper-core = { path = "crates/nex-grammar/vendor/harper-core" }
+burn-candle = { path = "crates/nex-grammar/vendor/burn-candle" }
+# 0.38.1 that lets GDI and DirectWrite draw the letters (its NOTEPADEX.md)
+epaint = { path = "crates/nex-letters/vendor/epaint" }
+# 0.27.0 that shows tasks without a bullet (its NOTEPADEX.md)
+egui_commonmark = { path = "crates/notepadex/vendor/egui_commonmark" }

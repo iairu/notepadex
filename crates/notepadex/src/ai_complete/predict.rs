@@ -116,6 +116,12 @@ pub fn rewrote(e: &Event) -> bool {
 /// The excerpts to try, best first, as ranges of `lines`; `caret` is the
 /// caret's line. `here`: the event is of this file.
 pub fn excerpts(lines: &[&str], caret: usize, e: &Event, here: bool) -> Vec<Range<usize>> {
+    let places = places(lines, caret, e, here);
+    places.into_iter().map(|(_, r)| r).collect()
+}
+
+/// The same, each with the line it was chosen for.
+pub fn places(lines: &[&str], caret: usize, e: &Event, here: bool) -> Vec<(usize, Range<usize>)> {
     let changed: HashSet<&str> = match here {
         true => e.added.iter().map(|l| l.trim()).collect(),
         false => HashSet::new(),
@@ -174,16 +180,16 @@ pub fn excerpts(lines: &[&str], caret: usize, e: &Event, here: bool) -> Vec<Rang
     if here {
         centres.push(caret);
     }
-    let mut out: Vec<Range<usize>> = Vec::new();
+    let mut out: Vec<(usize, Range<usize>)> = Vec::new();
     for c in centres {
         let r = around(lines, c);
         // mostly in one already chosen
-        let seen = |o: &Range<usize>| {
+        let seen = |(_, o): &(usize, Range<usize>)| {
             let both = r.end.min(o.end).saturating_sub(r.start.max(o.start));
             both * 2 > r.len()
         };
         if !r.is_empty() && !out.iter().any(seen) {
-            out.push(r);
+            out.push((c, r));
         }
     }
     out.truncate(TRIES);
@@ -364,7 +370,8 @@ pub fn hunks(excerpt: &str, answer: &str, cut: bool, last: &Event) -> Vec<Hunk> 
     out
 }
 
-fn taken_back(old: &[&str], new: &[String], last: &Event) -> bool {
+/// Whether `new` puts back what the person changed in `old`.
+pub(super) fn taken_back(old: &[&str], new: &[String], last: &Event) -> bool {
     let has = |lines: &[String], l: &str| lines.iter().any(|x| x.trim() == l.trim());
     let is_theirs = old.iter().all(|l| has(&last.added, l));
     is_theirs
@@ -385,6 +392,7 @@ mod tests {
             diff: String::new(),
             removed: own(removed),
             added: own(added),
+            ..Event::default()
         }
     }
 

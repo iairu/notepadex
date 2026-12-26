@@ -6,7 +6,8 @@
 //!   makes a vector of each ([`embed`]): passages that mean the same have
 //!   vectors that point the same way. The passages whose vectors are near
 //!   the question's, or that share its words, are shown ([`index`]).
-//! * The model is one of the user's own Ollama server. The index is kept
+//! * The model runs inside NotepadEX (`offline.rs`), once the user had it
+//!   downloaded, or on the user's own Ollama server. The index is kept
 //!   on this computer, without the text of the files.
 //! * Nothing is indexed until the user presses Build Index, for each
 //!   folder. When the text would leave this computer (a hosted model, or
@@ -23,6 +24,8 @@ mod chunk;
 mod desktop;
 #[cfg(not(target_arch = "wasm32"))]
 mod embed;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use embed::pull;
 #[cfg(not(target_arch = "wasm32"))]
 mod folder;
 #[cfg(not(target_arch = "wasm32"))]
@@ -47,6 +50,9 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
 pub use desktop::{
     agent_offers, agent_results, agent_search, agent_tool, frame, run, Semantic, TOOL,
 };
+#[cfg(not(target_arch = "wasm32"))]
+#[cfg(test)]
+pub use embed::Host;
 #[cfg(not(target_arch = "wasm32"))]
 pub use panel::panel_ui;
 
