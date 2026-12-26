@@ -455,7 +455,9 @@ fn a_shared_terminal_is_limited() {
 
         if crate::toolchains::which("curl", &[]).is_some() {
             types(&mut a, &mut b, ask, "\nanswer 403");
-            until(&mut a, &mut b, "Ann is asked about the site", |a, _| {
+            until(&mut a, &mut b, "Ann is asked about the site", |a, b| {
+                // (both are in one process here, where Bob may take it first)
+                crate::connections::test_hand_over(b.app(), a.app());
                 says(a, "Shared terminal of project was not let out")
             });
             a.settle();
