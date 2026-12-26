@@ -16,7 +16,7 @@
 
 use crate::app::App;
 use crate::theme::{EditorColors, Theme};
-use egui::{pos2, vec2, Color32, Context, CornerRadius, Painter, Rect, Ui};
+use egui::{pos2, vec2, Color32, Context, CornerRadius, Event, Painter, Rect, Ui};
 
 /// How often the outline of a document is drawn, in seconds.
 const STEP: f64 = 1.0 / 30.0;
@@ -51,6 +51,44 @@ pub fn look(system: Option<egui::Theme>, stored: &crate::config::Values) -> (The
 #[cfg(not(target_arch = "wasm32"))]
 type Make = Box<dyn FnOnce(&Context) -> Box<App>>;
 
+/// The look of a window that [`early`] showed.
+#[cfg(windows)]
+type Early = (Theme, EditorColors, Option<crate::os_window::Ground>);
+
+#[cfg(windows)]
+thread_local! {
+    /// What [`early`] found out, until the first frame needs it.
+    static EARLY: std::cell::RefCell<Option<Early>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Shows the window in the colour of its page before the graphics driver is
+/// loaded: that of an NVIDIA card takes most of a second.
+#[cfg(windows)]
+pub fn early(stored: crate::config::Values) -> eframe::EarlyWindow {
+    std::rc::Rc::new(move |window, system, show| {
+        let (theme, page) = look(system, &stored);
+        // the one of a window that another way of drawing replaces
+        EARLY.take();
+        let ground = crate::os_window::Ground::of(window, page.bg);
+        // without it the window would be white: then it waits for its picture
+        if let Some(ground) = &ground {
+            ground.show(show);
+            crate::startup::mark("window shown, in its colour");
+        }
+        EARLY.set(Some((theme, page, ground)));
+    })
+}
+
+/// Empty windows that are drawn before the program is made. The window appears
+/// after the first one, and what was drawn before that may be lost.
+///
+/// On Windows it has the colour of the page then ([`crate::os_window::Ground`]),
+/// so one is enough. The second one would only wait: the first picture of an
+/// NVIDIA card takes a quarter of a second to get to the screen, and the
+/// program is made in that time.
+#[cfg(not(target_arch = "wasm32"))]
+const EMPTY: u32 = if cfg!(windows) { 1 } else { 2 };
+
 /// What eframe runs: the outline of the window first, then the program.
 #[cfg(not(target_arch = "wasm32"))]
 pub struct Boot {
@@ -66,9 +104,10 @@ pub struct Boot {
     /// The frame in which the program was made.
     made: u64,
     title_bar: bool,
-    /// Frames that are still to be drawn first. The window appears after
-    /// the first one, and what was drawn before that may be lost.
+    /// Frames that are still to be drawn first ([`EMPTY`]).
     frames: u32,
+    /// Keys that were pressed before the program was there: they are for it.
+    typed: Vec<Event>,
     /// Since when the window waits.
     began: std::time::Instant,
     /// Tells when the settings folder was read; it closes then.
@@ -143,7 +182,8 @@ impl Boot {
             ground: None,
             made: 0,
             title_bar: !crate::window_prefs::stored_native_titlebar(&stored),
-            frames: 2,
+            frames: EMPTY,
+            typed: Vec::new(),
             began: std::time::Instant::now(),
             reading: std::sync::mpsc::channel().1,
             reset: None,
@@ -170,7 +210,22 @@ impl eframe::App for Boot {
     fn raw_input_hook(&mut self, ctx: &Context, raw_input: &mut egui::RawInput) {
         if let Some(app) = &mut self.app {
             app.raw_input_hook(ctx, raw_input);
-        } else if let Some(stored) = self.stored.take() {
+            if !self.typed.is_empty() {
+                let since = std::mem::take(&mut raw_input.events);
+                raw_input.events = std::mem::take(&mut self.typed);
+                raw_input.events.extend(since);
+            }
+            return;
+        }
+        let typed = |e: &&Event| matches!(e, Event::Text(_) | Event::Key { .. });
+        self.typed
+            .extend(raw_input.events.iter().filter(typed).cloned());
+        if let Some(stored) = self.stored.take() {
+            #[cfg(windows)]
+            if let Some((theme, page, ground)) = EARLY.take() {
+                (self.theme, self.page, self.ground) = (theme, page, ground);
+                return self.theme.apply(ctx);
+            }
             (self.theme, self.page) = look(raw_input.system_theme, &stored);
             self.theme.apply(ctx);
         }
@@ -423,6 +478,21 @@ mod tests {
         }
         assert!(dark(Some(Dark), "IDC_RADIO_DARKMODE_FOLLOWWINDOWS"));
         assert!(!dark(Some(Light), "IDC_RADIO_DARKMODE_FOLLOWWINDOWS"));
+    }
+
+    /// What is typed while the window loads is not lost, and clicks on what
+    /// is not there yet are.
+    #[test]
+    fn keys_wait_for_the_program() {
+        let ctx = Context::default();
+        let mut boot = Boot::new(&ctx, Default::default(), false, |_| unreachable!());
+        for text in ["a", "b"] {
+            let mut input = egui::RawInput::default();
+            input.events.push(Event::PointerMoved(pos2(5.0, 5.0)));
+            input.events.push(Event::Text(text.into()));
+            eframe::App::raw_input_hook(&mut boot, &ctx, &mut input);
+        }
+        assert_eq!(boot.typed, ["a", "b"].map(|t| Event::Text(t.into())));
     }
 
     /// A dark Notepad++ theme in a light window: so is its first page.

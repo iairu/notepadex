@@ -1453,6 +1453,7 @@ pub fn settings(s: &mut crate::editor::EditorSettings) {
     s.sticky_scroll = false;
     s.minimap = false;
     s.scroll_marks = false;
+    s.cats.look = crate::pixel_cats::Look::Off;
     s.prefs.fold_style = crate::editing_prefs::FoldStyle::None;
     s.prefs.scroll_beyond_last_line = false;
     s.prefs.border = 0;

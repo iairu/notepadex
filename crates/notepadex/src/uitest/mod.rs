@@ -54,6 +54,7 @@
 //!   completes and searches with the real ones.
 //! - `panes` scrolls two views together, and to a line and the caret at once.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
+//! - `pixel_cats` lets the cats run after the pointer, beside the text only.
 //! - `prefs_styles` sets things up on the first start, and changes settings in
 //!   Preferences as Zed and VS Code show them.
 //! - `project` opens folders and files as the command line and a second
@@ -162,6 +163,7 @@ mod offline;
 mod panes;
 mod pdf;
 mod phone;
+mod pixel_cats;
 mod plugin_access;
 mod plugin_ink;
 mod plugin_popups;
@@ -350,7 +352,13 @@ fn child(name: &str, home: &std::path::Path) -> std::process::Command {
 
 /// A folder for the files of a test, in its own home.
 pub fn work_dir() -> PathBuf {
-    let dir = std::env::current_dir().unwrap().join("work");
+    let home = std::env::current_dir().unwrap();
+    // (run by hand, in a debugger, a test starts where the shell is)
+    assert!(
+        !home.starts_with(env!("CARGO_MANIFEST_DIR")),
+        "start it in an empty folder: its files do not belong in the source"
+    );
+    let dir = home.join("work");
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }

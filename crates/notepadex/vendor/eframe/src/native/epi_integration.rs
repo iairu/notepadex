@@ -540,3 +540,41 @@ pub fn load_egui_memory(_storage: Option<&dyn epi::Storage>) -> Option<egui::Mem
     #[cfg(not(feature = "persistence"))]
     None
 }
+
+/// NotepadEX: hands the first window to [`crate::NativeOptions::early_window`],
+/// before the graphics driver is loaded.
+///
+/// Screen readers have to be told of a window before it is shown. So what
+/// receives its input is made here too, with AccessKit, and is given back.
+#[cfg(target_os = "windows")]
+pub(crate) fn early_window(
+    egui_ctx: &egui::Context,
+    window: &winit::window::Window,
+    options: &crate::NativeOptions,
+    event_loop: &winit::event_loop::ActiveEventLoop,
+    proxy: winit::event_loop::EventLoopProxy<super::winit_integration::UserEvent>,
+) -> Option<egui_winit::State> {
+    use raw_window_handle::HasWindowHandle as _;
+
+    let early = options.early_window.as_ref()?;
+    let handle = window.window_handle().ok()?.as_raw();
+    let mut input = egui_winit::State::new(
+        egui_ctx.clone(),
+        egui::ViewportId::ROOT,
+        event_loop,
+        Some(window.scale_factor() as f32),
+        event_loop.system_theme(),
+        None,
+    );
+    input.set_clipboard_shortcuts(options.clipboard_shortcuts);
+    #[cfg(feature = "accesskit")]
+    input.init_accesskit(event_loop, window, proxy);
+    #[cfg(not(feature = "accesskit"))]
+    let _ = proxy;
+    let theme = window.theme().map(|theme| match theme {
+        winit::window::Theme::Light => egui::Theme::Light,
+        winit::window::Theme::Dark => egui::Theme::Dark,
+    });
+    early(handle, theme, &|| window.set_visible(true));
+    Some(input)
+}

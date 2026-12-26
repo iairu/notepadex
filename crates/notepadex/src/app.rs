@@ -1521,6 +1521,7 @@ impl App {
                 markdown_tables: false,
                 sticky_scroll: false,
                 backdrop: None,
+                cats: Default::default(),
                 minimap: true,
                 scroll_marks: true,
                 typewriter: false,
@@ -3702,6 +3703,9 @@ impl App {
         match id {
             crate::spell::ID_AUTO => self.spell.auto,
             crate::grammar::ID_AUTO => self.grammar.on,
+            crate::pixel_cats::ID_OFF..=crate::pixel_cats::ID_RUN => {
+                crate::pixel_cats::checked(s.cats, id)
+            }
             id if crate::npp::handles(id) => crate::npp::command_checked(self, id),
             id if crate::nexplugins::handles(id) => {
                 crate::nexplugins::command_state(self, id).is_some_and(|s| s.1)
@@ -5629,6 +5633,10 @@ impl App {
         let map_open = self.panels.visible(crate::panels::Panel::DocumentMap);
         settings.minimap &= !bare && !touch && !(map_open && focused);
         settings.scroll_marks &= !bare;
+        // Pixel Cats: in the editor one works in
+        if bare || !focused {
+            settings.cats.look = crate::pixel_cats::Look::Off;
+        }
         if self.modes.zen {
             crate::zen::editor_settings(&mut settings);
         }
