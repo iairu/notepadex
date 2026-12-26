@@ -326,6 +326,10 @@ view.graph|Panels/Graph View|Graph View|Extensions/Daily Notes|notes.graph|What 
 
 json:terminal.restore|Terminal/Environment|Restore Terminals|Features/Terminal|terminal.integrated.enablePersistentSessions|Whether terminals come back with the session.|=true
 json:terminal.keep_running|Terminal/Environment|Keep Shells Running|Features/Terminal|terminal.integrated.keepRunning|Whether shells go on while NotepadEX is updated, started again or crashed.|=true
+terminal_background_image.path|Terminal/Background Image|Image|Features/Terminal|terminal.integrated.backgroundImage.path|The picture behind the text of the terminal panel, such as a PNG with a transparent background. Empty for none.
+terminal_background_image.opacity|Terminal/Background Image|Opacity|Features/Terminal|terminal.integrated.backgroundImage.opacity|How much of the picture shows, in percent.
+terminal_background_image.position|Terminal/Background Image|Position|Features/Terminal|terminal.integrated.backgroundImage.position|The corner of the terminal the picture is in.
+terminal_background_image.size|Terminal/Background Image|Size|Features/Terminal|terminal.integrated.backgroundImage.size|The size of the picture, in percent of its own. It is never larger than the terminal.
 json:terminal.shell_integration|Terminal/Behavior Settings|Shell Integration|Features/Terminal|terminal.integrated.shellIntegration.enabled|Whether each command and its result are marked in the terminal.|=true
 json:terminal.warn_before_paste|Terminal/Behavior Settings|Warn Before Paste|Features/Terminal|terminal.integrated.enableMultiLinePasteWarning|Whether to ask before pasted text runs at once or has hidden characters in it.|=true
 
