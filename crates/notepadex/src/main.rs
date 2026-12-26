@@ -223,7 +223,10 @@ mod prefs;
 mod prefs_styles;
 mod prefs_window;
 mod print;
+mod print_flow;
 mod print_pdf;
+mod print_setup;
+mod print_source;
 mod print_ui;
 #[cfg(windows)]
 mod print_win;

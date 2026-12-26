@@ -129,6 +129,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| (a.prefs_style.style as usize).to_string(),
         set: |a, v| a.prefs_style.style = crate::prefs_styles::Style::read(v),
     },
+    // what the Print window was set to (crate::print_setup)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "printing",
+        get: |a| a.print_ui.setup.value(),
+        set: |a, v| a.print_ui.setup = crate::print_setup::Setup::read(v),
+    },
     // the setup of the first start was there (crate::setup)
     Setting {
         gui_config: "NotepadEXView",

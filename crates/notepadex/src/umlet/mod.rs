@@ -34,7 +34,7 @@ mod view;
 use crate::app::App;
 use crate::tint::Tint;
 use edit::Line;
-pub use export::pdf;
+pub use export::{draw_svg, pdf};
 use export::Format;
 use nex_umlet::export::Layer;
 use nex_umlet::{pt, Diagram, Element, Pt};

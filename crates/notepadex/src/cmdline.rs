@@ -597,8 +597,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             );
         }
     }
+    let printing = app.print_ui.busy();
     if let Some(n) = app.cmdline.quit_after_print.as_mut() {
-        if *n == 0 {
+        if printing {
+            // (it repaints when the pages are made)
+        } else if *n == 0 {
             app.cmdline.quit_after_print = None;
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         } else {
