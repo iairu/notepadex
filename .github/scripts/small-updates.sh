@@ -70,9 +70,13 @@ unpacked_msi() {
     mkdir "$work/$cab.files"
     msiinfo extract "$from" "$cab" > "$work/$cab.old"
     cabextract -q -d "$work/$cab.files" "$work/$cab.old"
-    # Windows Installer wants the files in this order.
-    mapfile -t names < <(gcab -t "$work/$cab.old")
+    # Windows Installer finds the files only in the order of the table. (gcab
+    # lists a cabinet in another one when it has the same file twice.)
+    mapfile -t names < <(msiinfo export "$from" File | tr -d '\r' | tail -n +4 |
+      sort -t $'\t' -k 8,8n | cut -f 1 |
+      while read -r name; do if [ -f "$work/$cab.files/$name" ]; then echo "$name"; fi; done)
     (cd "$work/$cab.files" && gcab -c -n "$work/$cab" "${names[@]}")
+    diff <(printf '%s\n' "${names[@]}") <(gcab -t "$work/$cab")
     msibuild "$work/new.msi" -a "$cab" "$work/$cab"
   done
   # everything else has to be as it was (msiinfo writes the pictures and

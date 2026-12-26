@@ -62,6 +62,8 @@ fn text_with_nuls_comes_back() {
         }
         let before = ui.text();
         assert_eq!(before, "\u{177}\u{ff}\x00w\x001\x000\x005\x003\x00 ");
+        // as the window does when it closes: ending alone stores nothing
+        assert!(crate::platform::closing(ui.app(), false));
         eframe::App::on_exit(ui.app(), None);
         drop(ui);
         let mut ui = start();
