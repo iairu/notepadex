@@ -41,7 +41,7 @@ const AT_ONCE: usize = 4 << 10;
 /// The window waits this long for highlights at most, when they can be made
 /// in the background instead.
 #[cfg(not(target_arch = "wasm32"))]
-const PATIENCE: std::time::Duration = std::time::Duration::from_millis(40);
+const PATIENCE: std::time::Duration = std::time::Duration::from_millis(30);
 
 /// An error with this many children is not gone through as a whole when a
 /// part of it is highlighted, and neither is what is nested this deep: see
@@ -158,6 +158,9 @@ pub struct Highlights {
     /// The languages injected that were not loaded, or that only
     /// [`DocSyntax::highlights`] can parse: the spans lack them.
     missing: std::collections::HashSet<String>,
+    /// They took so short that [`DocSyntax::highlights_in_time`] should
+    /// make some too.
+    pub quick: bool,
 }
 
 /// What is to be done about what [`Highlights`] lack: see
@@ -751,6 +754,7 @@ impl DocSyntax {
         let injecting: Vec<Place> = self.injecting.iter().map(|i| i.place.clone()).collect();
         let wake = self.wake.clone();
         std::thread::spawn(move || {
+            let began = std::time::Instant::now();
             let mut made: HashMap<Place, Option<Injected>> = HashMap::new();
             let mut missing = std::collections::HashSet::new();
             let keep = |k: u32| keep.get(k as usize).copied().unwrap_or(true);
@@ -796,6 +800,7 @@ impl DocSyntax {
                 spans,
                 injected: made.into_iter().collect(),
                 missing,
+                quick: began.elapsed() < PATIENCE / 2,
             });
             if let Some(wake) = wake {
                 wake();

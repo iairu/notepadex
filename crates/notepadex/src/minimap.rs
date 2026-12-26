@@ -892,8 +892,8 @@ mod tests {
         };
         cache.refresh(&d, 4, (1, 2), &[vec![run(0, 1, Color32::RED)]]);
         cache.fill(&d, 4, &lay, 0..4, &mut highlight);
-        // only the lines not on screen, neighbours together
-        assert_eq!(asked, [(0, 1), (2, 4)]);
+        // the lines not on screen, those near each other together
+        assert_eq!(asked, [(0, 4)]);
         assert_eq!(cache.lines.len(), 4);
         cache.refresh(&d, 4, (1, 2), &[vec![run(0, 1, Color32::RED)]]);
         assert_eq!(cache.lines.len(), 4);

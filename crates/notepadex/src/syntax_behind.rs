@@ -54,15 +54,17 @@ pub struct Painted {
     making: Option<Making>,
     /// How often some came from the background.
     arrived: u64,
-    /// The highlights of this take too long to wait for.
-    slow: Option<Of>,
-    /// How often some came that were missing until then.
+    /// They took too long to wait for, and none were quick since.
+    slow: bool,
+    /// Some were missing in what [`spans`](Self::spans) gave.
+    lacking: bool,
+    /// How often some came after that.
     late: u64,
 }
 
 impl Painted {
-    /// A number that changes when highlights have come for a part that
-    /// [`spans`](Self::spans) gave none for, as they took too long.
+    /// A number that changes when highlights have come after some that
+    /// [`spans`](Self::spans) did not give, as they took too long.
     pub fn late(&self) -> u64 {
         self.late
     }
@@ -99,7 +101,6 @@ impl Painted {
         self.receive(syntax, registry, doc, keep);
         self.follow(doc);
         let of = (syntax.trees(), look);
-        self.slow.take_if(|slow| *slow != of);
         let covers = |p: &Part| p.range.start <= range.start && range.end <= p.range.end;
         let ready = |p: &Part| p.of == of && p.around;
         let found = self
@@ -107,25 +108,23 @@ impl Painted {
             .iter()
             .position(|p| covers(p) && ready(p))
             .or_else(|| self.parts.iter().position(covers));
-        let index = found.unwrap_or_else(|| {
-            let spans = match self.slow == Some(of) {
-                true => None,
-                false => now(syntax, registry, range.clone(), keep),
-            };
-            if spans.is_none() {
-                self.slow = Some(of);
+        let mut index = found;
+        if index.is_none() && !self.slow {
+            match now(syntax, registry, range.clone(), keep) {
+                Some(spans) => {
+                    self.add(Part {
+                        range: range.clone(),
+                        spans,
+                        at: doc.text_state(),
+                        of,
+                        around: false,
+                    });
+                    index = Some(0);
+                }
+                None => self.slow = true,
             }
-            let spans = spans.unwrap_or_default();
-            self.add(Part {
-                range: range.clone(),
-                spans,
-                at: doc.text_state(),
-                of,
-                around: false,
-            });
-            0
-        });
-        if !ready(&self.parts[index]) && self.making.is_none() {
+        }
+        if !index.is_some_and(|i| ready(&self.parts[i])) && self.making.is_none() {
             let around = range.len().max(AROUND);
             let range = range.start.saturating_sub(around)..range.end.saturating_add(around);
             self.making = Some(Making {
@@ -136,7 +135,18 @@ impl Painted {
                 came: None,
             });
         }
-        let part = &self.parts[index];
+        // without one of all of it, the one that has most of it will do
+        let part = index.map(|i| &self.parts[i]).or_else(|| {
+            self.lacking = true;
+            let shared = |p: &&Part| {
+                let end = p.range.end.min(range.end);
+                end.saturating_sub(p.range.start.max(range.start))
+            };
+            self.parts.iter().max_by_key(shared)
+        });
+        let Some(part) = part else {
+            return Vec::new();
+        };
         let first = part.spans.partition_point(|s| s.end <= range.start);
         part.spans[first..]
             .iter()
@@ -168,6 +178,7 @@ impl Painted {
         let mut made = m.came.take().expect("just seen");
         let current = doc.is_state(&m.at);
         syntax.took(&mut made, current);
+        self.slow &= !made.quick;
         // a language injected for the first time is loaded here
         let missing = syntax.load_missing(registry, &made);
         if missing != Missing::Nothing && !current {
@@ -175,16 +186,14 @@ impl Painted {
             return;
         }
         let spans = match missing {
-            Missing::Here if self.slow.is_none() => {
+            Missing::Here if !self.slow => {
                 let spans = now(syntax, registry, m.range.clone(), keep);
-                if spans.is_none() {
-                    self.slow = Some(m.of);
-                }
+                self.slow = spans.is_none();
                 spans.unwrap_or(made.spans)
             }
             _ => made.spans,
         };
-        if self.slow.is_some() {
+        if std::mem::take(&mut self.lacking) {
             self.late += 1;
         }
         self.add(Part {
@@ -374,6 +383,42 @@ mod tests {
         assert_eq!(moved(&(10..20), &[(15..30, 15..15)]), 10..15);
         assert_eq!(moved(&(10..20), &[(0..30, 0..0)]), 0..0);
         assert_eq!(moved(&(10..20), &[(25..26, 25..25)]), 10..20);
+    }
+
+    /// Highlights that take too long are not waited for: the part that is
+    /// there is given until all of it is.
+    #[test]
+    fn slow_colours_come_late() {
+        let mut registry = Registry::new();
+        let config = registry.builtin("rust").unwrap();
+        let mut syntax = DocSyntax::new(&mut registry, config);
+        let text = "fn item(a: u32) -> u32 { g(a, 1) }\n".repeat(2_000);
+        let doc = Document::from_bytes(text.as_bytes());
+        syntax.set_text(text);
+        let mut painted = Painted::default();
+        let mut ask = |painted: &mut Painted, range: Range<usize>| {
+            painted.spans(&mut syntax, &mut registry, &doc, range, (0, 0), &Vec::new)
+        };
+        let all = ask(&mut painted, 0..3_000);
+        assert!(!all.is_empty());
+        assert_eq!(painted.late(), 0);
+        // nothing of it is there
+        painted.making = None;
+        painted.slow = true;
+        assert_eq!(ask(&mut painted, 30_000..31_000), []);
+        painted.making = None;
+        // the first half is
+        let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        let some = ask(&mut painted, 0..6_000);
+        assert_eq!(some, all);
+        while painted.late() == 0 {
+            assert!(std::time::Instant::now() < end, "they never came");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            ask(&mut painted, 0..6_000);
+        }
+        let more = ask(&mut painted, 0..6_000);
+        assert!(more.len() > all.len() && more[..all.len() - 1] == all[..all.len() - 1]);
+        assert_eq!(painted.late(), 1);
     }
 
     /// Whatever is typed, once it rests the colours are those of the text.
