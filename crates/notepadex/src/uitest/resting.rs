@@ -8,7 +8,8 @@ use std::time::{Duration, Instant};
 /// A server that finds each "ERR", and notes when it starts and ends.
 const SERVER: &str = r#"
 import json, sys
-log = open(sys.argv[1], 'a')
+# (no \r\n on Windows)
+log = open(sys.argv[1], 'a', newline='\n')
 def note(what):
     log.write(what + '\n')
     log.flush()

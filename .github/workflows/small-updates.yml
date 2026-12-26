@@ -34,6 +34,10 @@ on:
         description: 'The release, for example 0.6.11 (empty: the newest)'
         required: false
         default: ''
+      releases:
+        description: 'From how many releases before it (1 is enough to try it on Windows)'
+        required: false
+        default: '1'
 
 permissions:
   contents: read
@@ -106,6 +110,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.packages.outputs.version }}
+          NEX_SMALL_RELEASES: ${{ inputs.releases }}
         run: |
           .github/scripts/small-updates.sh "$VERSION" packages small
           if grep -qs '\.msi"' "small/NotepadEX-$VERSION-windows-x64.patches.json"; then
