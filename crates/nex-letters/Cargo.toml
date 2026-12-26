@@ -1,0 +1,18 @@
+[package]
+name = "nex-letters"
+description = "Letters drawn by Windows: GDI and DirectWrite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+# What `#[implement]` of `windows` writes names it.
+windows-core = "0.101"
+windows = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_DirectWrite",
+    "Win32_Graphics_Gdi",
+] }
+
+[target.'cfg(windows)'.dev-dependencies]
+epaint_default_fonts = "0.38"

@@ -888,6 +888,11 @@ const TABLE: &[(&str, &str, To)] = &[
         "docPeekOnMap",
         Check(MISC, "IDC_CHECK_ENABLEDOCPEEKONMAP"),
     ),
+    (
+        "MISC",
+        "writeTechnologyEngine",
+        Item(MISC, crate::rendering::SETTING),
+    ),
     ("MISC", "muteSounds", Check(MISC, "IDC_CHECK_MUTE_SOUNDS")),
     (
         "MISC",
