@@ -1576,19 +1576,19 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         }
         if button(
             ui,
-            "New",
-            "New",
-            "Start another terminal with the default shell",
-        ) {
-            command = Some(CMD_TERMINAL_NEW);
-        }
-        if button(
-            ui,
             "Shells",
             "▾",
             "Start another terminal: choose its shell from the list",
         ) {
             command = Some(CMD_TERMINAL_CHOOSE);
+        }
+        if button(
+            ui,
+            "New",
+            "New",
+            "Start another terminal with the default shell",
+        ) {
+            command = Some(CMD_TERMINAL_NEW);
         }
         if button(
             ui,

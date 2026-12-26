@@ -62,11 +62,13 @@ fn a_shortcut_is_pressed() {
         let note = state.text("IDC_CONFLICT_STATIC").to_string();
         assert!(note.ends_with("Used by New"), "{note}");
         // the clipboard's keys come as what they do
-        ui.h.input_mut().modifiers = Modifiers::COMMAND | Modifiers::CTRL;
+        ui.h.event(Event::ModifiersChanged(
+            Modifiers::COMMAND | Modifiers::CTRL,
+        ));
         ui.h.event(Event::Copy);
         ui.frame();
         assert!(shown(&mut ui).contains("Ctrl+C"), "{}", shown(&mut ui));
-        ui.h.input_mut().modifiers = Modifiers::NONE;
+        ui.h.event(Event::ModifiersChanged(Modifiers::NONE));
         // Escape changes nothing
         ui.key(Modifiers::NONE, Key::Escape);
         ui.settle();

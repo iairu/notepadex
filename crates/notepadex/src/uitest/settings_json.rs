@@ -5,6 +5,7 @@ use super::driver::Ui;
 use super::{isolated, take_ran, work_dir};
 use crate::resources::cmd;
 use crate::shortcuts::places::{self, Place};
+use crate::shortcuts::when::Scope;
 use egui::{vec2, Key, KeyboardShortcut, Modifiers};
 
 const SIZE: egui::Vec2 = vec2(1000.0, 700.0);
@@ -192,5 +193,114 @@ fn a_key_in_one_place() {
         assert_eq!(places::focused(ui.app(), &ctx), Some(Place::SearchResults));
         ui.key(ctrl, Key::S);
         assert_eq!(take_ran(), [cmd::IDM_FILE_SAVE]);
+    });
+}
+
+/// A key for one language, for a selection, for a mode of Vim.
+#[test]
+fn a_key_on_a_condition() {
+    isolated("settings_json::a_key_on_a_condition", || {
+        let files = ["a.py", "b.md"].map(|n| work_dir().join(n));
+        for f in &files {
+            std::fs::write(f, "abc\n").unwrap();
+        }
+        let mut ui = Ui::sized(false, &files, SIZE);
+        let ctrl = Modifiers::COMMAND | Modifiers::CTRL;
+        let key = KeyboardShortcut::new(ctrl, Key::S);
+        for (when, id) in [
+            ("Editor", cmd::IDM_EDIT_LOWERCASE),
+            ("language == Python", cmd::IDM_EDIT_UPPERCASE),
+            ("language == python && selection", cmd::IDM_EDIT_INVERTCASE),
+            ("vim_mode == normal", cmd::IDM_FILE_NEW),
+        ] {
+            places::set(ui.app(), id, Scope::parse(when).unwrap(), Some(key));
+        }
+        crate::shortcuts::save(ui.app());
+        crate::shortcuts::reload(ui.app());
+        assert_eq!(ui.app().place_keys.len(), 4);
+        let mut press = |ui: &mut Ui, tab: usize| {
+            ui.app().active = tab;
+            ui.app().tab().view.focus = true;
+            ui.settle();
+            take_ran();
+            ui.key(ctrl, Key::S);
+            take_ran()
+        };
+        assert_eq!(press(&mut ui, 0), [cmd::IDM_EDIT_UPPERCASE]);
+        assert_eq!(press(&mut ui, 1), [cmd::IDM_EDIT_LOWERCASE]);
+        ui.app().tabs[0].doc.select(0, 2);
+        assert_eq!(press(&mut ui, 0), [cmd::IDM_EDIT_INVERTCASE]);
+        crate::keymap::set_vim(ui.app(), true);
+        assert_eq!(press(&mut ui, 1), [cmd::IDM_FILE_NEW]);
+        // not in the text: what the key does everywhere
+        ui.h.ctx
+            .memory_mut(|m| m.request_focus(crate::find_ops::focus_id()));
+        ui.key(ctrl, Key::S);
+        assert_eq!(take_ran(), [cmd::IDM_FILE_SAVE]);
+    });
+}
+
+/// The Shortcut Mapper's window gives a key a condition, says what is wrong
+/// with one, and shows the ones there are.
+#[test]
+fn a_condition_in_the_shortcut_mapper() {
+    use crate::shortcuts::{open_mapper, EDIT_KEY, GRID, MAPPER};
+    const PLACE: &str = "IDC_KEY_PLACE_COMBO";
+    const WHEN: &str = "IDC_KEY_WHEN_EDIT";
+    isolated("settings_json::a_condition_in_the_shortcut_mapper", || {
+        let mut ui = Ui::sized(false, &[], SIZE);
+        let click = |ui: &mut Ui, label: &str| {
+            let seen = ui.seen().into_iter().rfind(|s| s.label == label);
+            ui.click_at(seen.unwrap_or_else(|| panic!("no {label}")).rect.center());
+            ui.settle();
+        };
+        let open = |ui: &mut Ui| {
+            open_mapper(ui.app(), 0);
+            let s = ui.app().dialogs.generic_state(MAPPER).unwrap();
+            s.set_text("IDC_BABYGRID_FILTER", "UPPERCASE");
+            ui.settle();
+            let s = ui.app().dialogs.generic_state(MAPPER).unwrap();
+            s.multi.insert(GRID.into(), [0].into());
+            ui.settle();
+            click(ui, "Modify");
+        };
+        open(&mut ui);
+        let edit = |ui: &mut Ui| ui.app().dialogs.generic_state(EDIT_KEY).cloned();
+        let everywhere = crate::shortcuts::key_of(ui.app(), cmd::IDM_EDIT_UPPERCASE);
+        // the last row is a new condition; the key is left out at first
+        let s = edit(&mut ui).unwrap();
+        let new = s.items[PLACE].len() - 1;
+        let u = s.selected["IDC_KEY_COMBO"];
+        let state = ui.app().dialogs.generic_state(EDIT_KEY).unwrap();
+        state.selected.insert(PLACE.into(), new);
+        ui.settle();
+        let state = ui.app().dialogs.generic_state(EDIT_KEY).unwrap();
+        assert_eq!(state.selected["IDC_KEY_COMBO"], 0);
+        state.selected.insert("IDC_KEY_COMBO".into(), u);
+        state.set_checked("IDC_ALT_CHECK", true);
+        state.set_text(WHEN, "langauge == Python");
+        ui.settle();
+        click(&mut ui, "OK");
+        // refused
+        let state = ui.app().dialogs.generic_state(EDIT_KEY).unwrap();
+        assert!(state.text("IDC_KEY_WHEN_NOTE_STATIC").contains("langauge"));
+        assert!(ui.app().place_keys.is_empty());
+        let state = ui.app().dialogs.generic_state(EDIT_KEY).unwrap();
+        state.set_text(WHEN, "language==Python");
+        ui.settle();
+        click(&mut ui, "OK");
+        assert!(edit(&mut ui).is_none());
+        assert_eq!(ui.app().place_keys.len(), 1);
+        assert_eq!(
+            ui.app().place_keys[0].place,
+            Scope::parse("language == Python").unwrap()
+        );
+        // the key it has everywhere is as it was
+        let now = crate::shortcuts::key_of(ui.app(), cmd::IDM_EDIT_UPPERCASE);
+        assert_eq!(now, everywhere);
+        open(&mut ui);
+        let s = edit(&mut ui).unwrap();
+        assert_eq!(s.items[PLACE][new], "language == Python");
+        assert_eq!(s.items[PLACE].len(), new + 2);
     });
 }

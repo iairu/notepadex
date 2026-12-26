@@ -280,14 +280,7 @@ fn caps(m: Modifiers, key: Option<Key>) -> Vec<&'static str> {
 
 /// Shows the field in `r`. A shortcut pressed goes to the boxes and the list
 /// of the dialog.
-pub fn show(
-    ui: &mut Ui,
-    r: Rect,
-    k: &str,
-    state: &mut DialogState,
-    label: Option<egui::Id>,
-    events: &mut DialogEvents,
-) {
+pub fn show(ui: &mut Ui, r: Rect, k: &str, state: &mut DialogState, events: &mut DialogEvents) {
     let id = ui.scope_id().with(("press", k));
     let resp = ui.interact(r, id, Sense::click());
     if resp.clicked() {
@@ -319,6 +312,7 @@ pub fn show(
             state.set_checked(UNUSABLE, key.is_err());
             if let Ok(key) = key {
                 show_key(state, Some(&key));
+                crate::a11y::announce(ui.ctx(), super::label(&key));
                 state.set_checked(PRESSED, true);
                 events.changed = Some(k.to_string());
             }
@@ -413,10 +407,6 @@ pub fn show(
         None => "No shortcut: press the keys together to set it".to_string(),
     };
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, &said));
-    let resp = match label {
-        Some(label) => resp.labelled_by(label),
-        None => resp,
-    };
     resp.on_hover_text(
         "Press all keys of the shortcut together. Tab, Enter and Esc alone can be chosen below.",
     );

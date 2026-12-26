@@ -271,6 +271,22 @@ impl Vim {
         }
     }
 
+    /// The mode for the conditions of shortcuts (shortcuts/when.rs).
+    pub fn context(&self) -> &'static str {
+        if self.cmdline.is_some() {
+            return "command";
+        }
+        if !self.pending.is_empty() {
+            return "waiting";
+        }
+        match self.mode {
+            Mode::Normal => "normal",
+            Mode::Insert => "insert",
+            Mode::Replace => "replace",
+            Mode::Visual | Mode::VisualLine | Mode::VisualBlock => "visual",
+        }
+    }
+
     /// The text of the mode for the status bar ("-- INSERT --"), with the
     /// command line and the keys of a command being typed.
     pub fn status(&self) -> String {
