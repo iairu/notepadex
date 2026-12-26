@@ -1722,26 +1722,43 @@ pub fn load_choice() -> Option<String> {
     stored_choice(&crate::profiles::active())
 }
 
-/// The editor's colours as they will be with the picked Notepad++ theme or
-/// the changed extension theme `def`, before there is an [`App`]. Reads a
-/// theme only when there is such a one.
+/// The editor's colours with the background and the text of the picked
+/// Notepad++ theme or the changed extension theme `def`, before there is an
+/// [`App`]. The program reads the whole theme soon after: here the window
+/// waits, so only the one style is looked at.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn stored_colors(
-    npp_theme: Option<String>,
+    npp_theme: Option<&str>,
     def: Option<&nex_ext::ThemeDef>,
     theme: &Theme,
 ) -> EditorColors {
-    let own = match def {
-        Some(def) => crate::zed_theme::customized(&def.name),
-        None => npp_theme.is_some(),
+    let xml = match def {
+        Some(def) if crate::zed_theme::customized(&def.name) => Some(crate::zed_theme::xml(def)),
+        Some(_) => None,
+        None => npp_theme.and_then(|name| {
+            let all = themes();
+            all.iter().find(|t| t.name == name)?.xml().ok()
+        }),
     };
-    if !own {
-        return theme.editor;
+    let sheet = xml.as_deref().and_then(default_style);
+    let style = sheet.as_ref().and_then(|s| s.global("Default Style"));
+    let rgb = |c: Option<[u8; 3]>| c.map(|[r, g, b]| Color32::from_rgb(r, g, b));
+    EditorColors {
+        bg: rgb(style.and_then(|s| s.bg)).unwrap_or(theme.editor.bg),
+        fg: rgb(style.and_then(|s| s.fg)).unwrap_or(theme.editor.fg),
+        ..theme.editor
     }
-    let mut syntax = Syntax::new();
-    syntax.npp_theme = npp_theme;
-    syntax.sync_theme(def, theme);
-    syntax.editor_colors(theme.editor)
+}
+
+/// The style "Default Style" of a theme, without reading the rest of it.
+#[cfg(not(target_arch = "wasm32"))]
+fn default_style(xml: &str) -> Option<StyleSheet> {
+    let name = xml.find("name=\"Default Style\"")?;
+    let begin = xml[..name].rfind('<')?;
+    let end = name + xml[name..].find('>')?;
+    let style = xml[begin..end].trim_end_matches('/');
+    // (a file without any language is refused)
+    StyleSheet::parse(&format!("<a><LexerType name=\"-\"/>{style}/></a>")).ok()
 }
 
 /// The file of the picked Notepad++ theme.

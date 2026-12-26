@@ -43,7 +43,7 @@ pub fn look(system: Option<egui::Theme>, stored: &crate::config::Values) -> (The
     }
     let def = store.theme();
     let theme = def.map_or_else(|| Theme::new(mode), Theme::from_extension);
-    let page = crate::syntax::stored_colors(npp_theme, def, &theme);
+    let page = crate::syntax::stored_colors(npp_theme.as_deref(), def, &theme);
     (theme, page)
 }
 
@@ -413,11 +413,17 @@ mod tests {
     #[test]
     fn the_first_page_has_the_picked_theme() {
         let light = Theme::new(crate::theme::Mode::Light);
-        let page = |name: Option<&str>| {
-            crate::syntax::stored_colors(name.map(str::to_owned), None, &light).bg
-        };
-        assert_eq!(page(None), light.editor.bg);
-        assert!(page(Some("Zenburn")).intensity() < 0.4);
+        let page = |name: Option<&str>| crate::syntax::stored_colors(name, None, &light);
+        assert_eq!(page(None), light.editor);
+        assert_eq!(page(Some("no such theme")), light.editor);
+        // each as the program shows it, once it has read the whole theme
+        for theme in crate::syntax::themes() {
+            let mut syntax = crate::syntax::Syntax::new();
+            syntax.npp_theme = Some(theme.name.clone());
+            syntax.sync_theme(None, &light);
+            let (first, then) = (page(Some(&theme.name)), syntax.editor_colors(light.editor));
+            assert_eq!((first.bg, first.fg), (then.bg, then.fg), "{}", theme.name);
+        }
     }
 
     /// A document that is there soon has no outline before it, and each one
