@@ -269,3 +269,45 @@ fn a_line_stays_in_place_when_the_caret_comes() {
         },
     );
 }
+
+/// Tasks, with a list marker and without: they do not fold, and their boxes
+/// are ticked in the text and in the preview.
+#[test]
+fn tasks_are_ticked_and_do_not_fold() {
+    super::isolated("live_markdown::tasks_are_ticked_and_do_not_fold", || {
+        let text = "# This week\n\n- [ ] Pay the rent\n- [x] Call the bank\n    - [ ] Ask about the card\n        - [x] Find its number\n\n[ ] Water the plants\n[x] Feed the cat\n    [ ] Buy more food\n\n- Garden\n  - Cut the grass\n  - [ ] Plant the bulbs\n\nLast line.\n";
+        for (dark, live) in [(false, true), (true, true), (false, false)] {
+            let mut ui = open(dark, "tasks.md", text);
+            ui.app().live_markdown.set_all(live);
+            let ctx = ui.h.ctx.clone();
+            ui.app()
+                .run_command(&ctx, crate::markdown::CMD_MARKDOWN_PREVIEW);
+            let end = ui.app().doc().len_chars();
+            ui.app().tab().doc.set_caret(end, false);
+            ui.settle();
+            let folds = ui.app().tab().view.folds.clone().unwrap().2;
+            let headers: Vec<usize> = (0..folds.level.len())
+                .filter(|&l| folds.is_header(l))
+                .collect();
+            assert_eq!(headers, [11]);
+            assert_eq!(folds.last_child(11), 13);
+            ui.shot(&format!(
+                "tasks-{}-{}",
+                if live { "live" } else { "source" },
+                if dark { "dark" } else { "light" }
+            ));
+            // the boxes of the preview
+            let boxes: Vec<_> = ui
+                .seen()
+                .into_iter()
+                .filter(|s| s.role == egui::accesskit::Role::CheckBox)
+                .collect();
+            assert_eq!(boxes.len(), 8);
+            // "Water the plants", which has no list marker
+            ui.click_at(boxes[4].rect.center());
+            ui.settle();
+            let want = text.replace("[ ] Water", "[x] Water");
+            assert_eq!(ui.text().replace("\r\n", "\n"), want);
+        }
+    });
+}

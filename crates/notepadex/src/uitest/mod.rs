@@ -76,6 +76,8 @@
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `terminals` ends NotepadEX and starts it again while a shell runs.
 //! - `toolbar` puts commands on the toolbar and takes them off.
+//! - `phone` opens every dialog on a screen as narrow as a phone's: all of it
+//!   is on the screen.
 //! - `plugin_ink` draws what Notepad++ plugins paint on the text, and asks
 //!   where the text is, as they do.
 //! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
@@ -148,6 +150,7 @@ mod notes_media;
 mod offline;
 mod panes;
 mod pdf;
+mod phone;
 mod plugin_access;
 mod plugin_ink;
 mod plugin_popups;
