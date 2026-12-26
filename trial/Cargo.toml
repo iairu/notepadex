@@ -1,0 +1,8 @@
+[package]
+name = "trial"
+version = "0.0.0"
+edition = "2021"
+[workspace]
+[dependencies]
+rfd = { path = "../crates/nex-dialogs", package = "nex-dialogs" }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_System_LibraryLoader"] }

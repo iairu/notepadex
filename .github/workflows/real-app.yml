@@ -1,92 +1,38 @@
 name: Real app
-
-# Optional: runs only when someone starts it (Actions > Real app > Run
-# workflow). It installs a published release, lets it update itself to a newer
-# version, and uses, kills and starts that (installer/test/real_app.py).
-# ci.yml and macos.yml do the same with the packages they built. This one
-# builds nothing and takes a few minutes, so it is the place to find out why
-# that test fails on a system, or to try a change to it: also with the
-# installer of a run of ci.yml that failed.
-
 on:
   workflow_dispatch:
     inputs:
-      system:
-        description: 'The system'
-        type: choice
-        default: windows-latest
-        options:
-          - windows-latest
-          - macos-latest
-      version:
-        description: 'The release to update to, for example 0.6.9 (empty: the newest)'
-        required: false
-        default: ''
-      run:
-        description: 'Windows: update to the installer of this NotepadEX run instead (its number)'
-        required: false
-        default: ''
-      update:
-        description: 'Begin with the release before (off: only install and use the version)'
-        type: boolean
-        default: true
-
-concurrency:
-  group: real-app-${{ github.ref }}-${{ inputs.system }}
-  cancel-in-progress: true
-
+      system: {type: string, default: ''}
+      version: {type: string, default: ''}
+      run: {type: string, default: ''}
+      update: {type: boolean, default: true}
 permissions:
   contents: read
-  # for the installer of a run
   actions: read
-
 jobs:
-  real-app:
-    name: Real app (${{ inputs.system }})
-    runs-on: ${{ inputs.system }}
-    timeout-minutes: 25
-    defaults:
-      run:
-        shell: bash
+  window:
+    name: Window (${{ matrix.how }})
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        how: [admin, limited, cancel]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Download the packages
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version }}
-          RUN: ${{ inputs.run }}
-          UPDATE: ${{ inputs.update }}
-          ENDING: ${{ inputs.system == 'windows-latest' && '-windows-x64.msi' || '-macos-universal.zip' }}
+      - name: Download and build
+        shell: bash
+        env: {GH_TOKEN: '${{ github.token }}'}
         run: |
-          version="${VERSION#v}"
-          if [ -n "$RUN" ]; then
-            gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name notepadex-installer-x86_64-pc-windows-msvc --dir target/new
-            rm -f target/new/*.sha256
-            version=$(basename target/new/*"$ENDING" "$ENDING")
-            version="${version#NotepadEX-}"
-          elif [ -z "$version" ]; then
-            version=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
-            version="${version#v}"
-          fi
-          old=
-          if [ "$UPDATE" = true ]; then
-            old=$(.github/scripts/release-before.sh "$version" "$ENDING" target/before)
-          fi
-          if [ -z "$RUN" ]; then
-            gh release download "v$version" --repo "$GITHUB_REPOSITORY" --pattern "*$ENDING" --dir target/new
-          fi
-          {
-            echo "old=$old"
-            echo "version=$version"
-          } >> "$GITHUB_ENV"
-      - name: Test the real app (open, use, update, kill)
-        timeout-minutes: 15
-        run: |
-          if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
-          "$python" installer/test/real_app.py ${old:+--old "$old"} --new target/new/* --version "$version"
+          gh release download v0.6.11 --pattern '*-windows-x64.msi' --dir target/old &
+          gh release download v0.6.12 --pattern '*-windows-x64.msi' --dir target/new &
+          pip install pillow &
+          (cd trial && cargo rustc --release -- -C link-arg=/MANIFEST:EMBED -C "link-arg=/MANIFESTDEPENDENCY:type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'")
+          wait
+      - name: Try
+        shell: bash
+        timeout-minutes: 5
+        run: python -u trial/try.py "${{ matrix.how }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
-        with:
-          name: real-app-${{ inputs.system }}
-          if-no-files-found: ignore
-          path: dist/real-app
+        with: {name: 'window-${{ matrix.how }}', path: dist/window}
