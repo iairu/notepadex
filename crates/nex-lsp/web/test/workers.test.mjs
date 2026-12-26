@@ -38,6 +38,13 @@ served("ruff: checks and formats", "ruff", {
   assert.match((await s.ask("formatting", { options: { tabSize: 4, insertSpaces: true } }))[0].newText, /\{'a': 1\}/);
 });
 
+served("yaml: starts as a web worker, finds a mistake", "yaml", {
+  file: "a.yaml", language: "yaml", files: { "a.yaml": "a: [1, 2\nb: 3\n" }, folder: false,
+}, async (s) => {
+  assert.ok(s.capabilities.completionProvider);
+  assert.deepEqual((await s.mistakes()).map((m) => m.severity), [1]);
+});
+
 served("bash: definitions in files that are read in", "bash", {
   file: "a.sh", language: "shellscript", files: { "a.sh": "#!/bin/bash\nsource ./b.sh\ngr¦eet you\n", "b.sh": "greet() {\n  echo \"$1\"\n}\n" },
 }, async (s) => {

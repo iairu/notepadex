@@ -7,7 +7,7 @@
 
 import { build } from "esbuild";
 import { fileURLToPath } from "node:url";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const src = fileURLToPath(new URL("src/", import.meta.url));
@@ -151,9 +151,10 @@ export async function bundle(out) {
     legalComments: "eof",
     // WebAssembly goes beside the scripts; src/wasm.mjs fetches it from there
     assetNames: "[name]-[hash]",
+    metafile: true,
   };
   const entries = (names) => names.map((name) => join(src, `${name}.mjs`));
-  await Promise.all([
+  const built = await Promise.all([
     build({ ...options, entryPoints: entries(SERVERS) }),
     build({
       ...options,
@@ -172,6 +173,22 @@ export async function bundle(out) {
       footer: { js: "\nfor(const e of early)self.onmessage(e)})()}" },
     }),
   ]);
+  writeFileSync(join(out, "LICENSES.txt"), licenses(built.flatMap(({ metafile }) => Object.keys(metafile.inputs))));
+}
+
+/** The licenses of the packages that `files` are from: most ask to go along with every copy. */
+function licenses(files) {
+  const names = new Set(["browser-basedpyright"]);
+  for (const file of files) {
+    const name = /.*[\\/]?node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)/.exec(file);
+    if (name) names.add(name[0].slice(name[0].indexOf("node_modules") + "node_modules/".length).replaceAll("\\", "/"));
+  }
+  return [...names].sort().map((name) => {
+    const folder = join(MODULES, name);
+    const { version, license } = JSON.parse(readFileSync(join(folder, "package.json"), "utf8"));
+    const texts = readdirSync(folder).filter((f) => /^(licen[cs]e|copying|notice|thirdpartynotice)/i.test(f) && statSync(join(folder, f)).isFile());
+    return [`===== ${name} ${version} (${license ?? "see below"})`, ...texts.map((f) => readFileSync(join(folder, f), "utf8").trim())].join("\n\n");
+  }).join("\n\n\n");
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
