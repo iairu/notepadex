@@ -8,6 +8,16 @@ import { Disk, pack } from "../src/disk.mjs";
 
 const { exit } = process;
 const print = process.stdout.write.bind(process.stdout);
+// the sandbox has none
+Object.defineProperty(crypto, "subtle", { value: undefined, configurable: true });
+// and a browser's functions check what they are called on
+for (const name of ["setTimeout", "clearTimeout", "setInterval", "clearInterval"]) {
+  const real = globalThis[name];
+  globalThis[name] = function (...args) {
+    if (this !== undefined && this !== globalThis) throw new TypeError("Illegal invocation");
+    return real(...args);
+  };
+}
 const { framed, messages, startProgram } = await import(pathToFileURL(join(process.env.BUILT, "main.mjs")).href);
 
 const home = "/.notepadex/work/test";
@@ -27,6 +37,8 @@ const files = {
       write: async () => { fs.writeFileSync(process.cwd() + "/new.txt", "x"); },
       late: async () => (await import("late")).answer,
       net: async () => (await fetch("https://example.com/")).text(),
+      sum: async () => Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("abc"))).toString("hex"),
+      timers: async () => { const t = setTimeout(() => {}, 1e6); clearTimeout(t); const i = setInterval(() => {}, 1e6).unref(); clearInterval(i); },
       // what the page and the browser have is not there
       out: async () => [typeof importScripts, typeof WorkerGlobalScope, typeof document],
     };
@@ -88,6 +100,8 @@ try {
   assert.equal((await ask("late")).result, 3);
   assert.equal((await ask("net")).result, "page");
   assert.deepEqual(asked, ["https://example.com/"]);
+  assert.equal((await ask("sum")).result, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+  assert.equal((await ask("timers")).result, null);
   assert.deepEqual((await ask("out")).result, ["undefined", "undefined", "undefined"]);
   ask("exit");
   assert.match(await ended, /code 3/);

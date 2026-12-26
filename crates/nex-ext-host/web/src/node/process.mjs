@@ -5,7 +5,8 @@ import { Readable, Writable } from "./stream.mjs";
 import { Buffer } from "./buffer.mjs";
 
 const VERSION = "22.20.0";
-const { setTimeout: later, clearTimeout: never, setInterval: again, clearInterval: noMore } = globalThis;
+// (a browser wants its own object before them, or nothing: `timer.stop()` would not do)
+const [later, never, again, noMore] = ["setTimeout", "clearTimeout", "setInterval", "clearInterval"].map((n) => globalThis[n].bind(globalThis));
 
 // Node's timers are objects.
 class Timeout {

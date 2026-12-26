@@ -216,13 +216,28 @@ const randomFill = (b) => {
   for (let i = 0; i < bytes.length; i += 65536) globalThis.crypto.getRandomValues(bytes.subarray(i, i + 65536));
   return b;
 };
-// (crypto.randomUUID is only there on pages of https)
 const randomUUID = () => {
   const b = randomFill(Buffer.alloc(16));
   b[6] = (b[6] & 15) | 64;
   b[8] = (b[8] & 63) | 128;
   return b.toString("hex").replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
 };
+// Browsers keep these two from a worker of the sandbox, which belongs to no
+// site of https.
+const ours = globalThis.crypto;
+const lacking = {
+  randomUUID,
+  subtle: {
+    digest: async (name, data) => {
+      const bytes = ArrayBuffer.isView(data) ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength) : new Uint8Array(data);
+      const sum = new Hash(name.name ?? name).update(bytes).digest();
+      return new Uint8Array(sum).buffer;
+    },
+  },
+};
+for (const [name, value] of Object.entries(lacking)) {
+  if (!ours[name]) Object.defineProperty(ours, name, { value, configurable: true });
+}
 const crypto = {
   createHash: (name) => new Hash(name),
   createHmac: (name, key) => new Hmac(name, key),
@@ -244,8 +259,8 @@ const crypto = {
     queueMicrotask(() => f(null, n));
   },
   timingSafeEqual: (a, b) => a.length === b.length && a.reduce((d, x, i) => d | (x ^ b[i]), 0) === 0,
-  webcrypto: globalThis.crypto,
-  subtle: globalThis.crypto?.subtle,
+  webcrypto: ours,
+  subtle: ours.subtle,
   getRandomValues: randomFill,
   constants: {},
   createCipheriv: cannot("Encryption"),

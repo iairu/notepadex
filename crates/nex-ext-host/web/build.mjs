@@ -7,7 +7,7 @@
 import { build } from "esbuild";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { MODULES } from "./src/modules.mjs";
@@ -61,6 +61,7 @@ function licenses(files) {
 }
 
 export async function buildAll(out) {
+  out = resolve(out);
   mkdirSync(out, { recursive: true });
   const files = new Set();
   for (const name of ["host", "node"]) {
