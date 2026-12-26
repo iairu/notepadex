@@ -1,5 +1,6 @@
 //! Draws egui's output into a picture on the processor: no graphics card,
-//! the same pixels on every computer.
+//! the same pixels on every computer. The interface tests look at it, and
+//! what a graphics card draws is compared with it ([`crate::gpu`]).
 
 use egui::epaint::{ImageDelta, Primitive, Vertex};
 use egui::{ClippedPrimitive, TextureId, TexturesDelta};
@@ -14,12 +15,13 @@ pub struct Image {
     pub px: Vec<[u8; 4]>,
 }
 
-/// The textures egui loaded, kept up to date by the harness.
+/// The textures egui loaded.
 #[derive(Default, Clone)]
 pub struct Textures(Rc<RefCell<HashMap<TextureId, Image>>>);
 
-impl egui_kittest::TestRenderer for Textures {
-    fn handle_delta(&mut self, delta: &mut TexturesDelta) {
+impl Textures {
+    /// Takes over what a frame changed about them, and leaves `delta` empty.
+    pub fn update(&self, delta: &mut TexturesDelta) {
         let mut all = self.0.borrow_mut();
         for (id, change) in std::mem::take(&mut delta.set) {
             for change in &change {
@@ -29,6 +31,13 @@ impl egui_kittest::TestRenderer for Textures {
         for id in std::mem::take(&mut delta.free) {
             all.remove(&id);
         }
+    }
+}
+
+#[cfg(test)]
+impl egui_kittest::TestRenderer for Textures {
+    fn handle_delta(&mut self, delta: &mut TexturesDelta) {
+        self.update(delta);
     }
 }
 

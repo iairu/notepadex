@@ -1,7 +1,7 @@
 //! NotepadEX with a pointer and a keyboard, and what it shows.
 
-use super::raster::{self, Textures};
 use crate::app::App;
+use crate::raster::{self, Textures};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, ViewportCommand};
 use egui_kittest::kittest::NodeT;

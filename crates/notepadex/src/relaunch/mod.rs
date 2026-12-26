@@ -130,6 +130,8 @@ pub fn start(launch: &crate::platform::Launch, args: &[OsString]) {
         // whoever reads the output of NotepadEX must not wait for this one
         .stdout(Stdio::null())
         .stderr(Stdio::null());
+    // as it is now: later a driver may be told there which card to use
+    command.env_clear().envs(std::env::vars_os());
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt as _;
@@ -373,6 +375,10 @@ fn wait(mut args: impl Iterator<Item = OsString>) -> Option<()> {
         }
         None => Cause::Own,
     };
+    // the next start is not to draw with the same card, if it was chosen
+    if matches!(cause, Cause::Driver { .. }) {
+        crate::gpu::choice::driver_failed(told.graphics.starts_with("DirectX"));
+    }
     match next(&told, ran, plain, again) {
         Next::Nothing => {}
         Next::Ask => {
