@@ -763,6 +763,12 @@ pub(crate) fn not_prose(capture: &str) -> bool {
 }
 
 /// Comments and strings, in code.
+/// In the code of a notebook only comments, and so its Markdown: its texts
+/// are data, names and labels.
+fn comment(capture: &str) -> bool {
+    capture.starts_with("comment") && comment_or_string(capture)
+}
+
 fn comment_or_string(capture: &str) -> bool {
     let c = capture.split("|#").next().unwrap_or(capture);
     (c.starts_with("comment") || c.starts_with("string") || c.contains("docstring"))
@@ -802,7 +808,11 @@ fn mode(
     if !code_comments_only {
         return Mode::All;
     }
-    match ranges(syntax, comment_or_string) {
+    let wanted = match crate::repl::notebook_of(doc) {
+        Some(_) => comment,
+        None => comment_or_string,
+    };
+    match ranges(syntax, wanted) {
         Some(r) => Mode::Only(r),
         None => Mode::Nothing,
     }

@@ -237,10 +237,21 @@ pub fn prepare(
     if let Some(left) = again {
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(left + 0.01));
     }
+    let notebook = (!all.is_empty())
+        .then(|| crate::repl::fields::known(app, doc_index))
+        .flatten();
     let doc = &app.tabs[doc_index].doc;
     // (the errors of tasks are in the view that is drawn)
     let server = app.tabs[doc_index].view.lsp.squiggles.iter();
     let reported = server.chain(app.tabs[index].view.lsp.build.shown());
-    let hidden = known(&all, reported, doc);
+    let mut hidden = known(&all, reported, doc);
+    if let Some(n) = notebook {
+        // `%matplotlib inline` is right in a notebook
+        let last = doc.len_chars();
+        let magic = |i: &usize| n.is_magic(doc.line_of(all[*i].start.min(last)));
+        hidden.extend((0..all.len()).filter(magic));
+        hidden.sort_unstable();
+        hidden.dedup();
+    }
     app.tabs[index].view.lsp.syntax = crate::lsp_ui::SyntaxMarks { all, hidden };
 }

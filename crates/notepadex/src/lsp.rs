@@ -1015,6 +1015,13 @@ fn apply_event(app: &mut App, ctx: &egui::Context, e: Event) {
     match e {
         Event::Diagnostics { doc, items } => {
             let Some(i) = find(app, doc) else { return };
+            let mut items = items;
+            if let Some(n) = crate::repl::fields::known(app, i) {
+                items.retain(|d| {
+                    let (a, b) = (d.range.start.line, d.range.end.line);
+                    !n.expected(d.code.as_deref(), a as usize, b as usize)
+                });
+            }
             let places = app.tabs[i].doc.places();
             let at = move |p: Position| places.utf16_to_pos(p.line as usize, p.character as usize);
             let count = items.len();

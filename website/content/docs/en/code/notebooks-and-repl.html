@@ -22,6 +22,16 @@ values = [math.sin(x / 10) for x in range(100)]
 # %% Look
 max(values)</code></pre>
 
+<h2 id="cells" data-en>Cells of a notebook</h2>
+<p>In a notebook (<code>.ipynb</code>), each cell is a field with its own run button. It is still one document: type anywhere, and search, undo and select across cells.</p>
+<ul>
+<li>Click the <b>&#9654;</b> beside a cell to run it. While it runs, the same button interrupts the kernel.</li>
+<li>Press <kbd>Enter</kbd> to add lines: the field grows with its text.</li>
+<li>Point at a cell and click <b>+ Code</b> or <b>+ Text</b> above its field to add a cell below it. Text cells are Markdown.</li>
+<li>To split a cell, type <code># %%</code> on a line of its own. To join or delete cells, go to the line above a field with the arrow keys: its <code># %%</code> shows there, and you can edit or delete it.</li>
+</ul>
+<p>A line under code in a notebook means a real problem, such as a name that does not exist or a <a href="#packages">package that is not installed</a>. What is normal in a cell has none: commands such as <code>%matplotlib inline</code> and <code>!pip install</code>, the value on the last line, and the order of the imports. Spelling is checked in text cells and comments.</p>
+
 <h2>Kernels</h2>
 <p>NotepadEX uses a Jupyter kernel of the document's language when one is installed: ipykernel, IJulia, IRkernel, evcxr and others. Without Jupyter, Python and Node.js still work with a built-in REPL. <b>Run &gt; Select Kernel…</b> picks another one, and each document has a kernel of its own.</p>
 <p>The kernel of a file on an SSH server, in a dev container or in WSL runs there; see <a href="#servers">Servers and containers</a>.</p>

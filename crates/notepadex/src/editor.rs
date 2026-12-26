@@ -146,6 +146,10 @@ pub struct ViewState {
     /// and what is seen of the text area (set every frame): crate::repl
     /// draws tables and widgets there.
     pub note_spots: Vec<NoteSpot>,
+    /// The cells of a notebook, drawn as fields (crate::repl::fields, set
+    /// before each frame), and where their boxes on screen are.
+    pub cells: Option<std::sync::Arc<crate::repl::fields::Drawn>>,
+    pub cell_spots: Vec<crate::repl::fields::FieldSpot>,
     /// Where the editor was drawn last frame, in points (crate::npp sizes
     /// the plugins' Scintilla windows to it).
     pub screen_rect: Option<egui::Rect>,
@@ -2441,7 +2445,12 @@ fn show_editor(
     } else {
         0.0
     };
-    let text_left = gutter_w + 2.0 + pf.padding_left as f32 + free;
+    let mut text_left = gutter_w + 2.0 + pf.padding_left as f32 + free;
+    // the button beside a notebook's cell, and the edge of its box
+    let cells = view.cells.clone();
+    if cells.is_some() {
+        text_left += crate::repl::fields::INDENT;
+    }
     let pad_right = pf.padding_right as f32 + free;
     ui.painter().rect_filled(outer, 0.0, k.bg);
     let page_rows = ((outer.height() / row_h) as isize - 1).max(1);
@@ -3689,6 +3698,39 @@ fn show_editor(
             );
             crate::compare::hatch(&painter, gap, row_h, k.margin_fg.gamma_multiply(0.3));
         }
+        // a notebook's cells: the boxes on screen, under their text
+        view.cell_spots.clear();
+        if let Some(cells) = &cells {
+            let clip = Rect::from_min_max(pos2(clip.left() + gutter_w, clip.top()), clip.max);
+            let (lo, hi) = view.visible_lines;
+            let from = cells.boxes.partition_point(|b| b.last < lo);
+            // (the row of a marker is on screen before its box is)
+            for b in cells.boxes[from..].iter().take_while(|b| b.first <= hi) {
+                if b.last >= doc.len_lines() || lay.row_count(b.first) == 0 {
+                    continue;
+                }
+                let top = lay.row_of_line(b.first) as f32 * row_h;
+                let bottom = (lay.row_of_line(b.last) + lay.row_count(b.last)) as f32 * row_h;
+                let r = Rect::from_min_max(
+                    pos2(
+                        origin.x + text_left - crate::repl::fields::EDGE,
+                        origin.y + top - 1.0,
+                    ),
+                    pos2(clip.right() - 4.0, origin.y + bottom + 1.0),
+                );
+                if r.width() < 8.0 {
+                    continue;
+                }
+                painter.with_clip_rect(clip).rect_filled(r, 4.0, cells.fill);
+                view.cell_spots.push(crate::repl::fields::FieldSpot {
+                    field: *b,
+                    rect: r,
+                    clip,
+                    row_h,
+                    focused,
+                });
+            }
+        }
         // advances of the glyphs not in ASCII, asked of the font once a frame
         let mut glyph_w: std::collections::HashMap<char, f32> = Default::default();
         // widths of the words the font shapes (Arabic, Indic), a frame long
@@ -4217,7 +4259,9 @@ fn show_editor(
                     .checked_sub(first_line)
                     .and_then(|i| colored.get(i))
                     .filter(|r| !r.is_empty());
-                if c1 > c0 {
+                // the marker of a notebook's cell, which its field stands for
+                let unseen = cells.as_ref().is_some_and(|c| c.markers.contains(&line));
+                if c1 > c0 && !unseen {
                     let mut cells = row_cells(
                         chars,
                         base,
@@ -5873,6 +5917,11 @@ fn show_editor(
                 &s.lang_pairs,
                 tab,
             );
+            // a notebook's buttons are not over them
+            let pinned = pins.iter().map(|p| p.y + row_h).fold(0.0, f32::max);
+            for c in &mut view.cell_spots {
+                c.clip.min.y = c.clip.min.y.max(origin.y + viewport.top() + pinned);
+            }
             let width = clip.width();
             // the innermost first: the end of its block pushes it under
             // the others
