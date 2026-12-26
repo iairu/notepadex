@@ -68,6 +68,9 @@ InstallModes:
 - interactive
 - silent
 - silentWithProgress
+InstallerSwitches:
+  # NotepadEX then leaves its updates to winget.
+  Custom: NEX_INSTALLED_BY=winget
 UpgradeBehavior: install
 ReleaseDate: $ReleaseDate
 Installers:

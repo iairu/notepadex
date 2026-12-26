@@ -14,7 +14,10 @@
 //! Preferences > MISC. > Auto-updater: "Enable on NotepadEX startup" does
 //! this while NotepadEX runs; with "Enable on NotepadEX exit" the helper
 //! looks and downloads too, so nothing happens before NotepadEX is quit.
-use super::install::{self, Kind};
+//!
+//! A copy that winget installed is never updated from here: a newer release
+//! is only announced, with the command that updates it ([`WINGET`]).
+use super::install::{self, Kind, WINGET, WINGET_COMMAND};
 use super::signature;
 use super::small::{self, Small};
 use crate::app::App;
@@ -360,6 +363,10 @@ pub struct State {
     lock: Option<std::fs::File>,
     next_try: Option<Instant>,
     next_check: Option<Instant>,
+    /// The answer of the install wizard was taken over, and what the
+    /// installer was told last: whether NotepadEX updates itself.
+    #[cfg(windows)]
+    told: Option<bool>,
     /// What the last update left was deleted.
     cleaned: bool,
     /// The release of the version to return to, asked for at GitHub.
@@ -631,6 +638,8 @@ pub fn check(app: &mut App, ctx: &egui::Context) {
 }
 
 pub fn frame(app: &mut App, ctx: &egui::Context) {
+    #[cfg(windows)]
+    wizard(app);
     automatic(app, ctx);
     if let Some(quitting) = app.updater.desktop.restart {
         if app.is_exiting() {
@@ -653,6 +662,45 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     return_found(app, ctx);
     downloaded(app);
     window(app, ctx);
+}
+
+/// Takes over what was answered in the install wizard, and keeps the
+/// installer's note of the setting: a later wizard starts with it.
+#[cfg(windows)]
+fn wizard(app: &mut App) {
+    use super::installer;
+    if cfg!(any(test, debug_assertions)) {
+        return;
+    }
+    if app.updater.desktop.told.is_none() {
+        // a portable copy leaves it to the installed one
+        if Kind::of(&exe()) != Ok(Kind::Msi) {
+            app.updater.desktop.told = Some(mode(app) != DISABLED);
+            return;
+        }
+        if let Some(on) = installer::answer() {
+            let new = answered(mode(app), on);
+            let page = app.dialogs.preference_page_mut("MISC.");
+            page.selected.insert("IDC_COMBO_AUTOUPDATE".into(), new);
+        }
+    }
+    let on = mode(app) != DISABLED;
+    if app.updater.desktop.told != Some(on) {
+        app.updater.desktop.told = Some(on);
+        if Kind::of(&exe()) == Ok(Kind::Msi) {
+            installer::tell(on);
+        }
+    }
+}
+
+/// The setting after the install wizard's tick was left on or off.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn answered(mode: usize, on: bool) -> usize {
+    match (on, mode) {
+        (false, _) => DISABLED,
+        (true, DISABLED) => ON_STARTUP,
+        (true, mode) => mode,
+    }
 }
 
 /// The part of one window: it looks for updates when it starts and then
@@ -785,6 +833,13 @@ fn found(app: &mut App, ctx: &egui::Context, result: Result<Release, String>, qu
             begin(&mut update, kind, ctx);
             app.updater.desktop.update = Some(update);
         }
+        Err(why) if why == WINGET => app.notify(
+            ctx,
+            format!(
+                "NotepadEX v{} is available. Update it with: {WINGET_COMMAND}",
+                release.version
+            ),
+        ),
         // a package manager's copy, or a package that is still built
         Err(_) => app.notify(
             ctx,
@@ -798,9 +853,15 @@ fn found(app: &mut App, ctx: &egui::Context, result: Result<Release, String>, qu
 
 /// Opens the window of ? > Update NotepadEX.
 pub fn offer(app: &mut App, release: Release) {
+    let kind = kind_for(&release);
+    offer_for(app, release, kind);
+}
+
+/// The same, with the package for this copy or why there is none.
+pub fn offer_for(app: &mut App, release: Release, kind: Result<Kind, String>) {
     let s = &mut app.updater.desktop;
     s.update = Some(Update {
-        stage: Stage::Offer(kind_for(&release)),
+        stage: Stage::Offer(kind),
         release,
         automatic: false,
     });
@@ -858,6 +919,8 @@ fn megabytes(bytes: u64) -> String {
 enum Do {
     Update,
     Page,
+    /// Copies the command that updates winget's copy.
+    Copy,
     Skip,
     Close,
     Cancel,
@@ -962,6 +1025,16 @@ fn contents(
                     ));
                     buttons.push(("Update", Do::Update, true));
                 }
+                Err(why) if why == WINGET => {
+                    ui.label(format!(
+                        "This is v{CURRENT}. It was installed with winget, so it does not update itself. Quit NotepadEX and run this in a terminal:"
+                    ));
+                    ui.add_space(4.0);
+                    ui.label(RichText::new(WINGET_COMMAND).monospace());
+                    ui.add_space(4.0);
+                    ui.label(dim("A new version can take a while to get into winget."));
+                    buttons.push(("Copy Command", Do::Copy, true));
+                }
                 Err(why) => {
                     ui.label(format!(
                         "This is v{CURRENT}. This copy of NotepadEX does not update itself: {why}."
@@ -1019,9 +1092,13 @@ fn contents(
             buttons.push(("Skip", Do::Skip, true));
         }
     }
-    if !matches!(u.stage, Stage::Failed(_) | Stage::Offer(Err(_)))
-        && ui.link("What's new").clicked()
-    {
+    // the others have a button for that page
+    let page = match &u.stage {
+        Stage::Failed(_) => false,
+        Stage::Offer(Err(why)) => why == WINGET,
+        _ => true,
+    };
+    if page && ui.link("What's new").clicked() {
         *action = Some(Do::Page);
     }
     if window && !matches!(u.stage, Stage::Offer(_)) {
@@ -1054,6 +1131,10 @@ fn act(app: &mut App, ctx: &egui::Context, action: Do) {
         Do::Page => {
             let page = u.release.page.clone();
             let _ = crate::platform::open_url(ctx, &page);
+        }
+        Do::Copy => {
+            ctx.copy_text(WINGET_COMMAND.into());
+            app.notify(ctx, format!("Copied: {WINGET_COMMAND}"));
         }
         Do::Cancel => {
             if let Stage::Downloading(_, d) = &u.stage {
@@ -1114,6 +1195,10 @@ pub fn on_exit(app: &mut App) {
         return;
     }
     let exe = exe();
+    // winget updates it, also when a package from before is here
+    if Kind::of(&exe) == Err(WINGET) {
+        return;
+    }
     let mode = mode(app);
     let restart = app.updater.desktop.restart.is_some();
     let Stored { ready, back, .. } = Stored::read();
@@ -1208,6 +1293,10 @@ fn finish(exe: &Path, look: bool) -> Result<(), String> {
     let Some(ready) = stored.ready.filter(|r| r.exe == exe) else {
         return Ok(());
     };
+    if Kind::of(exe) == Err(WINGET) {
+        Stored::edit(|s| s.ready = None);
+        return Err(format!("{WINGET}. Use: {WINGET_COMMAND}"));
+    }
     let back = stored.back.as_ref() == Some(&ready.version);
     Stored::edit(|s| {
         s.installing = Some(ready.version.clone());
