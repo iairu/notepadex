@@ -1,7 +1,7 @@
 //! Preferences > MISC. > Disable all animations, Disable smooth-scrolling.
 
 use super::driver::Ui;
-use crate::motion::{NO_SMOOTH, SETTING};
+use crate::motion::{NO_SMOOTH, PRETEND_SYSTEM_OFF, SETTING};
 use egui::{pos2, vec2, Event, Modifiers, MouseWheelUnit, PointerButton, Pos2, Rect};
 
 fn open(off: bool) -> Ui {
@@ -178,5 +178,82 @@ fn without_smooth_scrolling() {
         let all = boxes(&ui, "Disable all animations")[0].rect;
         ui.click_at(all.left_center() + vec2(6.0, 0.0));
         assert!(!boxes(&ui, "Disable smooth-scrolling")[0].enabled);
+    });
+}
+
+/// Page Down, Page Up, Ctrl+End, Ctrl+Home, and Page Down held: whether
+/// the text was where it stays in the frame after each key.
+fn keys_jump(ui: &mut Ui) -> Vec<(&'static str, bool)> {
+    use egui::Key::{End, Home, PageDown, PageUp};
+    let (none, ctrl) = (Modifiers::NONE, Modifiers::CTRL);
+    let mut out = Vec::new();
+    for (what, modifiers, key, times) in [
+        // the first one only brings the caret to the last line on screen
+        ("Page Down", none, PageDown, 2),
+        ("Page Up", none, PageUp, 2),
+        ("Ctrl+End", ctrl, End, 1),
+        ("Ctrl+Home", ctrl, Home, 1),
+        ("Page Down held", none, PageDown, 8),
+    ] {
+        let top = |ui: &mut Ui| ui.app().tabs[0].view.scroll_top;
+        let before = top(ui);
+        let mut jumped = true;
+        for _ in 0..times {
+            ui.h.key_press_modifiers(modifiers, key);
+            ui.frame();
+            let soon = top(ui);
+            if what != "Page Down held" {
+                frames(ui, 40);
+                jumped &= top(ui) == soon;
+            }
+        }
+        let soon = top(ui);
+        frames(ui, 40);
+        assert_ne!(top(ui), before, "{what} did nothing");
+        out.push((what, jumped && top(ui) == soon));
+    }
+    out
+}
+
+/// Each setting that turns this off, and none of them.
+#[test]
+fn keys_jump_without_animations() {
+    super::isolated("motion::keys_jump_without_animations", || {
+        for (setting, all, scrolling, system) in [
+            ("no setting", false, false, false),
+            (SETTING, true, false, false),
+            (NO_SMOOTH, false, true, false),
+            ("Windows", false, false, true),
+        ] {
+            PRETEND_SYSTEM_OFF.store(system, std::sync::atomic::Ordering::Relaxed);
+            let mut ui = open(all);
+            let page = ui.app().dialogs.preference_page_mut("MISC.");
+            page.set_checked(NO_SMOOTH, scrolling);
+            ui.click_at(pos2(500.0, 140.0));
+            frames(&mut ui, 60);
+            let still = setting != "no setting";
+            for (key, jumped) in keys_jump(&mut ui) {
+                assert_eq!(jumped, still, "{key} with {setting}");
+            }
+        }
+    });
+}
+
+/// Windows' setting is taken over while NotepadEX runs, both ways.
+#[test]
+fn the_setting_of_windows_changes() {
+    super::isolated("motion::the_setting_of_windows_changes", || {
+        let mut ui = open(false);
+        ui.click_at(pos2(500.0, 140.0));
+        for off in [true, false] {
+            PRETEND_SYSTEM_OFF.store(off, std::sync::atomic::Ordering::Relaxed);
+            // longer than it goes without looking
+            frames(&mut ui, 70);
+            for (key, jumped) in keys_jump(&mut ui) {
+                assert_eq!(jumped, off, "{key}");
+            }
+            ui.key(Modifiers::CTRL, egui::Key::Home);
+            frames(&mut ui, 60);
+        }
     });
 }

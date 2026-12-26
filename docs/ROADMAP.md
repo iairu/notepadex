@@ -90,7 +90,8 @@ Principles:
   compactly, and the oldest are forgotten past the limit (64 MB; 0 for no limit).
 - Preferences > MISC. > Disable all animations: scrolling, menus, dialogs, the caret, the
   signs of waiting and, on Windows, the system's window effects. Disable smooth-scrolling
-  next to it does only the scrolling.
+  next to it does only the scrolling. Page Up, Page Down and other jumps also follow
+  Windows' Animation effects.
 - Middle-click scrolling, as in web browsers, in the text, lists and panels; Preferences >
   MISC. > Middle-click scrolling turns it off.
 - On Windows the `notepadex` and `nex` commands are optional: a tick on the installer's
