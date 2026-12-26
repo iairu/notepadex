@@ -323,6 +323,7 @@ mod wiki;
 mod window_prefs;
 #[cfg(not(target_arch = "wasm32"))]
 mod workers;
+mod workspace_panels;
 mod wrap;
 mod wrap_column;
 mod zed_theme;

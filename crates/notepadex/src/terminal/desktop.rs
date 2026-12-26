@@ -34,6 +34,9 @@ pub struct Terminal {
     pub open: bool,
     /// Give it the keyboard on the next frame.
     focus: bool,
+    /// It came back with the workspace: the list of shells is shown without
+    /// taking the keyboard.
+    came_back: bool,
     /// The shells, by their ids.
     pub(crate) panes: BTreeMap<u64, Pane>,
     pub(super) tabs: Vec<Tab>,
@@ -1486,6 +1489,17 @@ fn picker_ui(app: &mut App, ui: &mut Ui, body: Rect) {
 
 // ----- the panel ---------------------------------------------------------------
 
+/// Shows the panel, or hides it, as the workspace had it
+/// (crate::workspace_panels); its shells go on. `start`: NotepadEX has just
+/// started, and `terminal.restore` says whether the panel comes back.
+pub fn show(app: &mut App, open: bool, start: bool) {
+    if start && !crate::settings_json::terminal().restore {
+        return;
+    }
+    app.terminal.came_back = open && !app.terminal.open;
+    app.terminal.open = open;
+}
+
 /// The terminal under the editor, while it is open.
 pub fn ui(app: &mut App, ui: &mut Ui) {
     let ctx = ui.ctx().clone();
@@ -1506,11 +1520,24 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         && app.terminal.showing.is_none()
         && app.terminal.picker.is_none()
     {
-        new_terminal(app, &ctx, None);
+        // one that came back leaves the keyboard to the text, and opens no
+        // other program's window
+        let back = app.terminal.came_back;
+        let outside = |s: Shell| matches!(s.kind, Kind::External(_));
+        if back && default_shell().is_some_and(outside) {
+            app.terminal.open = false;
+        } else {
+            new_terminal(app, &ctx, None);
+        }
+        if back {
+            app.terminal.focus = false;
+        }
         if !app.terminal.open {
+            app.terminal.came_back = false;
             return;
         }
     }
+    app.terminal.came_back = false;
     if let Some(p) = &app.terminal.picker {
         // the dev container came up: its shell
         if p.waits() && !container_starting(p.dir.as_deref()) {
