@@ -569,6 +569,7 @@ pub struct App {
     pub conversion_panel: crate::bundled_plugins::ConversionPanel,
     /// NPP Plug-Ins > DSpellCheck.
     pub spell: crate::spell::State,
+    pub deceptive: crate::deceptive::State,
     /// Its Check Grammar and Style.
     pub grammar: crate::grammar::State,
     pub find_results: crate::find_ops::Results,
@@ -1680,6 +1681,7 @@ impl App {
             views: Default::default(),
             conversion_panel: Default::default(),
             spell: Default::default(),
+            deceptive: Default::default(),
             grammar: Default::default(),
             find_results: Default::default(),
             autocomplete: Default::default(),
@@ -5535,6 +5537,9 @@ impl App {
             crate::build_errors::prepare(self, index, doc_index);
             // Preferences > Highlighting > Incorrect Syntax
             crate::syntax_errors::prepare(self, ui.ctx(), index, doc_index, language);
+            // Preferences > Highlighting > Deceptive Characters
+            let large = large.is_some();
+            crate::deceptive::prepare(self, ui.ctx(), index, doc_index, language, large);
         }
         // a clone shown in the unfocused view draws its twin's document
         let doc_index = crate::views::document_index(self, index);
@@ -5679,7 +5684,15 @@ impl App {
         let spell = &mut self.spell;
         let mut spell_action = None;
         let mut grammar_action = None;
+        let mut put_right = None;
+        let read_only = view.read_only;
         editor::show(ui, doc, view, &settings, id, &mut highlight, |ui, under| {
+            // over a character that is not what it looks like
+            if let Some(it) = under.deceptive {
+                if crate::deceptive::context_items(ui, it, read_only) {
+                    put_right = Some(it.clone());
+                }
+            }
             // over a misspelt word: its corrections first
             if let Some(word) = under.word.filter(|_| spell.active()) {
                 spell_action = crate::spell::context_items(spell, ui, word);
@@ -5718,6 +5731,9 @@ impl App {
         commands.extend(view.map.command.take());
         if let Some(action) = spell_action {
             crate::spell::apply(spell, doc, action);
+        }
+        if let Some(it) = put_right {
+            crate::deceptive::put_right(doc, &it);
         }
         if let Some(action) = grammar_action {
             crate::grammar::apply(&mut self.grammar, doc, action);
@@ -5762,7 +5778,11 @@ impl App {
         part("ai_complete", || crate::ai_complete::frame(self, &ctx));
         part("lang_prefs", || crate::lang_prefs::frame(self));
         part("find_ops", || crate::find_ops::frame(self, &ctx));
-        part("doc_sources", || crate::doc_sources::frame(self, &ctx));
+        let mut room = 0.0;
+        part("doc_sources", || {
+            room = crate::doc_sources::frame(self, &ctx)
+        });
+        part("deceptive", || crate::deceptive::frame(self, &ctx, room));
         part("netpath", || crate::netpath::frame(self, &ctx));
         part("bundled_plugins", || {
             crate::bundled_plugins::show(self, &ctx)

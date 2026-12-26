@@ -59,6 +59,7 @@ pub struct ContextIssue {
 pub struct Under<'a> {
     pub word: Option<&'a crate::spell::ContextWord>,
     pub issue: Option<&'a ContextIssue>,
+    pub deceptive: Option<&'a (crate::deceptive::Mark, String)>,
 }
 
 /// What a view shows of the grammar checker.
