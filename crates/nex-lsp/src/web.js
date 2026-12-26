@@ -42,3 +42,46 @@ export function stopWorker(worker) {
   worker.onerror = null;
   worker.terminate();
 }
+
+// ----- programs of extensions -------------------------------------------------
+
+/** What runs the code of extensions (crates/nex-ext-host/web): loaded when it is first needed. */
+export function extensionsPage() {
+  const url = new URL("ext/page.js", globalThis.document?.baseURI ?? globalThis.location?.href);
+  if (globalThis.NOTEPADEX_BUILD) url.searchParams.set("v", globalThis.NOTEPADEX_BUILD);
+  return import(url.href);
+}
+
+/**
+ * Starts a program of npm in the sandbox of extensions: `spec` (JSON) is for
+ * `startProgram` of page.mjs, and so are the callbacks.
+ */
+export function startProgram(spec, received, printed, failed) {
+  let program;
+  let early = [];
+  let stopped = false;
+  extensionsPage().then(
+    (page) => {
+      if (stopped) return;
+      program = page.startProgram(JSON.parse(spec), received, printed, failed);
+      for (const text of early) program.post(text);
+      early = [];
+    },
+    (err) => stopped || failed(String(err?.message ?? err)),
+  );
+  return {
+    post: (text) => (program ? program.post(text) : early.push(text)),
+    stop: () => {
+      stopped = true;
+      program?.stop();
+    },
+  };
+}
+
+export function postToProgram(program, text) {
+  program.post(text);
+}
+
+export function stopProgram(program) {
+  program.stop();
+}

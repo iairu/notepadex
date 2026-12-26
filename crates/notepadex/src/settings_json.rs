@@ -113,6 +113,11 @@ pub const KEYS: &[(&str, &str, &str)] = &[
         "Highlighting",
     ),
     (
+        "deceptive_characters",
+        "Mark invisible, reversed and look-alike characters",
+        "Highlighting",
+    ),
+    (
         "buffer_font_features",
         "OpenType features of the editor's font: { \"calt\": false, \"ss01\": true }",
         "Fonts",
@@ -199,6 +204,7 @@ pub struct Overrides {
     pub ensure_final_newline_on_save: Option<bool>,
     pub use_autoclose: Option<bool>,
     pub syntax_errors: Option<bool>,
+    pub deceptive_characters: Option<bool>,
     pub line_numbers: Option<bool>,
     pub backspace_unindents: Option<bool>,
 }
@@ -220,6 +226,7 @@ impl Overrides {
             ensure_final_newline_on_save,
             use_autoclose,
             syntax_errors,
+            deceptive_characters,
             line_numbers,
             backspace_unindents
         );
@@ -477,6 +484,7 @@ fn parse_level(v: &Value) -> Result<Overrides, String> {
     o.ensure_final_newline_on_save = bool_of("ensure_final_newline_on_save")?;
     o.use_autoclose = bool_of("use_autoclose")?;
     o.syntax_errors = bool_of("syntax_errors")?;
+    o.deceptive_characters = bool_of("deceptive_characters")?;
     o.backspace_unindents = bool_of("backspace_unindents")?;
     o.line_numbers = match v.get("gutter") {
         None | Some(Value::Null) => None,
@@ -1073,6 +1081,7 @@ pub const TEMPLATE: &str = r#"// NotepadEX settings, in Zed's settings.json form
   // "ensure_final_newline_on_save": true,
   // "use_autoclose": true,
   // "syntax_errors": true,
+  // "deceptive_characters": true,
   // "gutter": { "line_numbers": true },
   // "buffer_font_features": { "calt": true, "ss01": false },
   // "buffer_font_fallbacks": ["Noto Sans Mono", "Noto Sans JP"],

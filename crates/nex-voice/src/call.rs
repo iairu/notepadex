@@ -3,11 +3,11 @@
 
 use crate::capture::Capture;
 use crate::chime::Chime;
+use crate::mixer::Mixer;
 use crate::speaker::Speaker;
-use crate::voice::Voice;
-use crate::STEP;
+use crate::{Options, Status, Who, STEP};
 use nex_speech::microphone::Microphone;
-use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::collections::VecDeque;
 use std::sync::mpsc::{channel, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -20,30 +20,6 @@ const LATE: usize = 30 * STEP;
 /// The most and the least sound that waits for the loudspeakers.
 const AHEAD: usize = 8 * STEP;
 const BEHIND: usize = 2 * STEP;
-
-/// One of the others.
-pub type Who = u16;
-
-#[derive(Debug, Clone, Default)]
-pub struct Options {
-    /// The devices' ids; None is the system's choice.
-    pub microphone: Option<String>,
-    pub speaker: Option<String>,
-    pub muted: bool,
-    pub deafened: bool,
-}
-
-/// What a call shows.
-#[derive(Debug, Clone, Default, PartialEq)]
-pub struct Status {
-    /// Who is heard at the moment.
-    pub speaking: BTreeSet<Who>,
-    /// One is heard oneself.
-    pub me: bool,
-    /// Why the microphone or the loudspeakers do not work.
-    pub microphone: Option<String>,
-    pub speaker: Option<String>,
-}
 
 enum Control {
     Packet(Who, Vec<u8>),
@@ -94,11 +70,8 @@ impl Call {
                     ear: Device::new(options.microphone),
                     mouth: Device::new(options.speaker),
                     muted: options.muted,
-                    deafened: options.deafened,
+                    mixer: Mixer::new(options.deafened),
                     heard: VecDeque::new(),
-                    voices: BTreeMap::new(),
-                    quiet: BTreeSet::new(),
-                    chimes: VecDeque::new(),
                     status: Status::default(),
                     told,
                 }
@@ -205,11 +178,8 @@ struct Work {
     ear: Device<Microphone>,
     mouth: Device<Speaker>,
     muted: bool,
-    deafened: bool,
+    mixer: Mixer,
     heard: VecDeque<f32>,
-    voices: BTreeMap<Who, Voice>,
-    quiet: BTreeSet<Who>,
-    chimes: VecDeque<f32>,
     status: Status,
     told: Arc<Mutex<Status>>,
 }
@@ -242,11 +212,7 @@ impl Work {
             match self.inbox.try_recv() {
                 Err(TryRecvError::Empty) => return true,
                 Err(TryRecvError::Disconnected) | Ok(Control::End) => return false,
-                Ok(Control::Packet(who, packet)) => {
-                    if !self.deafened && !self.quiet.contains(&who) {
-                        self.voices.entry(who).or_default().arrived(&packet);
-                    }
-                }
+                Ok(Control::Packet(who, packet)) => self.mixer.arrived(who, &packet),
                 Ok(Control::Mute(on)) => {
                     self.muted = on;
                     if on {
@@ -258,26 +224,10 @@ impl Work {
                         }
                     }
                 }
-                Ok(Control::Deafen(on)) => {
-                    self.deafened = on;
-                    self.voices.clear();
-                }
-                Ok(Control::Quiet(who, on)) => {
-                    if on {
-                        self.quiet.insert(who);
-                        self.voices.remove(&who);
-                    } else {
-                        self.quiet.remove(&who);
-                    }
-                }
-                Ok(Control::Forget(who)) => {
-                    self.voices.remove(&who);
-                    self.quiet.remove(&who);
-                }
-                Ok(Control::Again) => {
-                    self.voices.clear();
-                    self.quiet.clear();
-                }
+                Ok(Control::Deafen(on)) => self.mixer.deafen(on),
+                Ok(Control::Quiet(who, on)) => self.mixer.quiet(who, on),
+                Ok(Control::Forget(who)) => self.mixer.forget(who),
+                Ok(Control::Again) => self.mixer.again(),
                 Ok(Control::Devices(microphone, speaker)) => {
                     if self.ear.id != microphone {
                         self.ear = Device::new(microphone);
@@ -287,11 +237,7 @@ impl Work {
                         self.mouth = Device::new(speaker);
                     }
                 }
-                Ok(Control::Chime(c)) => {
-                    if self.chimes.is_empty() {
-                        self.chimes.extend(c.sound());
-                    }
-                }
+                Ok(Control::Chime(c)) => self.mixer.chime(c),
             }
         }
     }
@@ -299,7 +245,7 @@ impl Work {
     fn play(&mut self) {
         let Some(speaker) = self.mouth.get(Speaker::open) else {
             // time passes for the voices all the same
-            self.mix();
+            self.mixer.play();
             return;
         };
         // the clock of the loudspeakers is not this computer's: a step
@@ -310,7 +256,7 @@ impl Work {
             _ => 1,
         };
         for _ in 0..steps {
-            let step = self.mix();
+            let step = self.mixer.play();
             self.capture.played(&step);
             if let Some(speaker) = self.mouth.open.as_mut() {
                 if let Err(why) = speaker.play(&step) {
@@ -320,23 +266,6 @@ impl Work {
                 self.mouth.problem = None;
             }
         }
-    }
-
-    fn mix(&mut self) -> [f32; STEP] {
-        let mut all = [0.0f32; STEP];
-        let mut one = [0.0f32; STEP];
-        for voice in self.voices.values_mut() {
-            voice.play(&mut one);
-            all.iter_mut().zip(&one).for_each(|(a, b)| *a += b);
-        }
-        for s in &mut all {
-            *s += self.chimes.pop_front().unwrap_or(0.0);
-            // several at once are not clipped, but pressed together
-            if s.abs() > 0.7 {
-                *s = s.signum() * (0.7 + 0.3 * ((s.abs() - 0.7) / 0.3).tanh());
-            }
-        }
-        all
     }
 
     fn listen(&mut self, send: &impl Fn(Vec<u8>)) {
@@ -374,9 +303,8 @@ impl Work {
     }
 
     fn tell(&mut self, wake: &impl Fn()) {
-        let voices = self.voices.iter();
         let now = Status {
-            speaking: voices.filter(|v| v.1.speaking()).map(|v| *v.0).collect(),
+            speaking: self.mixer.speaking(),
             me: self.capture.speaking(),
             microphone: self.ear.problem.clone(),
             speaker: self.mouth.problem.clone(),

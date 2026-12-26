@@ -207,11 +207,8 @@ fn send(state: &WasmState, request: &http_client::HttpRequest) -> Result<http::R
         http_client::HttpMethod::Options => "OPTIONS",
         http_client::HttpMethod::Patch => "PATCH",
     };
-    state.ask(&permissions::web(
-        method,
-        &request.url,
-        request.body.is_some(),
-    )?)?;
+    let asked = permissions::web(method, &request.url, request.body.is_some());
+    state.ask(&asked.map_err(anyhow::Error::msg)?)?;
     let redirects = match request.redirect_policy {
         http_client::RedirectPolicy::NoFollow => 0,
         http_client::RedirectPolicy::FollowLimit(n) => n,
@@ -308,6 +305,7 @@ impl nodejs::Host for WasmState {
     ) -> wasmtime::Result<Result<(), String>> {
         let _pause = self.pause();
         let asked = permissions::npm(&package_name, &version)
+            .map_err(anyhow::Error::msg)
             .and_then(|r| self.ask(&r))
             .and_then(|()| self.grant_node());
         if let Err(e) = asked {
@@ -538,7 +536,8 @@ impl ExtensionImports for WasmState {
         let _pause = self.pause();
         (|| -> Result<()> {
             let destination = self.writeable_path(Path::new(&path))?;
-            self.ask(&permissions::web("GET", &url, false)?)?;
+            let asked = permissions::web("GET", &url, false);
+            self.ask(&asked.map_err(anyhow::Error::msg)?)?;
             self.report(HostStatus::Busy(format!("Downloading {url}")));
             let kind = match file_type {
                 DownloadedFileType::Uncompressed => crate::archive::Kind::Plain,
