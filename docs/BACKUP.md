@@ -15,8 +15,8 @@ another one. Both are in the desktop app only.
 
 - Your own files. The sessions only name them. A path in your home folder is changed to the home folder of
   the new computer, so copy the files to the same place there before you restart.
-- Unsaved changes to password-protected documents, and all unsaved changes when the session snapshot is off
-  in Preferences > Backup. The window lists such documents.
+- All unsaved changes when the session snapshot is off in Preferences > Backup. The window lists such documents.
+  Unsaved changes to password-protected documents are in the backup, encrypted with their own password too.
 - Unsaved changes of huge files are in it, but they only fit the same file at the same path. If the file is not
   there after the move they are kept until it is. If it is another version, what you typed opens as a document
   of its own.

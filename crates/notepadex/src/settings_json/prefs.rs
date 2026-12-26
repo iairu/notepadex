@@ -965,6 +965,7 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 "IDC_CHECK_MIDDLECLICKSCROLL",
                 Bool,
             ),
+            ("block_foreign_code", "IDC_CHECK_BLOCKFOREIGN", Bool),
         ],
     ),
 ];

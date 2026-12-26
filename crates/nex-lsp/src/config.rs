@@ -17,6 +17,10 @@ use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
+
+/// `"rest_after"` when `lsp.json` does not say.
+const REST_MINUTES: f64 = 30.0;
 
 /// How a server provided by a zedex extension's Wasm code starts: the
 /// extension is asked for its command line, initialization options and
@@ -98,6 +102,10 @@ pub struct Config {
     pub install_dir: Option<PathBuf>,
     /// Off switch for the whole feature.
     pub disabled: bool,
+    /// `"rest_after"`: minutes without use after which a server is stopped
+    /// until one of its files is looked at again; 0: never. See
+    /// [`Config::rest_after`].
+    pub rest_minutes: Option<f64>,
     /// Other top-level switches the editor reads (`format_on_save`,
     /// `inlay_hints`, `semantic_tokens`, `code_lens`...).
     pub options: HashMap<String, bool>,
@@ -167,6 +175,10 @@ impl Config {
         let v: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
         let mut c = Config {
             disabled: v.get("enabled").and_then(Value::as_bool) == Some(false),
+            rest_minutes: match v.get("rest_after") {
+                Some(Value::Bool(false)) => Some(0.0),
+                m => m.and_then(Value::as_f64),
+            },
             ..Default::default()
         };
         if let Some(map) = v.as_object() {
@@ -218,6 +230,13 @@ impl Config {
             }
         }
         Ok(c)
+    }
+
+    /// How long a server runs that nobody uses; `None`: for ever.
+    pub fn rest_after(&self) -> Option<Duration> {
+        let minutes = self.rest_minutes.unwrap_or(REST_MINUTES);
+        // (a year is as good as any longer time)
+        (minutes > 0.0).then(|| Duration::from_secs_f64(minutes.min(525_600.0) * 60.0))
     }
 
     /// Reads `path`; a missing file is the default configuration.

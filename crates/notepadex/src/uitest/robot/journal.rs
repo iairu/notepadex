@@ -311,7 +311,8 @@ pub fn keeps_text(app: &App) -> bool {
     app.session.persist && crate::file_prefs::snapshot_mode(app)
 }
 
-/// Not a view of something else, and one whose text the session keeps.
+/// Not a view of something else, and one whose text comes back by itself at
+/// the next start.
 fn is_document(app: &App, i: usize) -> bool {
     let tab = &app.tabs[i];
     !tab.split.shadow

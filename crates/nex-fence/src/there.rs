@@ -13,7 +13,7 @@
 //! what runs already, and hears of those that were refused.
 
 use crate::log::{self, Outcome};
-use crate::{Folder, Kind, Limits, Sites};
+use crate::{Folder, Guest, Kind, Limits, Sites};
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -298,6 +298,7 @@ impl Request {
                 .map(|s| json!({ "id": s.id, "name": s.name, "list": s.list })),
             "must": on.must,
             "notAtHome": on.not_at_home,
+            "guest": l.guest.as_ref().map(|g| &g.id),
             "own": self.own,
             "script": self.script,
         })
@@ -343,6 +344,13 @@ impl Request {
                     must: v["must"].as_bool()?,
                     not_at_home: v["notAtHome"].as_bool()?,
                 }),
+                guest: match &v["guest"] {
+                    Value::Null => None,
+                    id => Some(Guest {
+                        id: id.as_str()?.into(),
+                        tty: None,
+                    }),
+                },
             },
             own: v["own"].as_str()?.into(),
             script: v["script"].as_str()?.into(),
@@ -407,6 +415,7 @@ mod tests {
                 must: true,
                 not_at_home: false,
             }),
+            guest: None,
         }
     }
 
@@ -433,6 +442,10 @@ mod tests {
         assert_eq!(Request::parse(&encode(&r.to_text())), Some(r.clone()));
         let mut any = r;
         any.limits.sites = None;
+        any.limits.guest = Some(Guest {
+            id: "/srv/it's".into(),
+            tty: None,
+        });
         assert_eq!(Request::parse(&encode(&any.to_text())), Some(any));
         assert_eq!(Request::parse("e30="), None);
     }

@@ -11,6 +11,8 @@ license.workspace = true
 vt100 = "0.18"
 nex-core = { path = "../nex-core" }
 nex-fence = { path = "../nex-fence" }
+# Keeps code of other programs out of it on Windows.
+nex-foreign = { path = "../nex-foreign" }
 # What the process that reads pictures and PDFs is asked and answers.
 postcard = { version = "1", default-features = false, features = ["use-std"] }
 # View > Data Tree: JSON, YAML, TOML and XML as an editable tree.
