@@ -74,6 +74,7 @@ pub fn offer(app: &mut App) -> Server {
                 size: SIZE as u64,
                 sha256: sha256.clone(),
                 signed: false,
+                small: None,
             })
             .collect(),
     };

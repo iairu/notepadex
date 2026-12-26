@@ -7287,6 +7287,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "nex-patch"
+version = "0.6.0"
+dependencies = [
+ "lzma-rs",
+ "nex-patch",
+ "object 0.40.0",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+]
+
+[[package]]
 name = "nex-plugin"
 version = "0.6.0"
 dependencies = [
@@ -7650,6 +7662,7 @@ dependencies = [
  "krilla",
  "libc",
  "lyon_tessellation",
+ "lzma-rs",
  "md-5",
  "memchr",
  "mermaid-rs-renderer",
@@ -7677,6 +7690,7 @@ dependencies = [
  "nex-log",
  "nex-lsp",
  "nex-offline",
+ "nex-patch",
  "nex-plugin-api",
  "nex-profile",
  "nex-rc",

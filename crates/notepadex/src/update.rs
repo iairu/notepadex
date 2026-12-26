@@ -14,6 +14,8 @@ mod desktop;
 mod install;
 #[cfg(not(target_arch = "wasm32"))]
 mod signature;
+#[cfg(not(target_arch = "wasm32"))]
+mod small;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub mod testing;
 #[cfg(all(test, not(target_arch = "wasm32")))]

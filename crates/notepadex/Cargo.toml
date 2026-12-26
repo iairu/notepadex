@@ -150,6 +150,8 @@ getrandom = "0.4"
 ureq = { version = "2.12", features = ["native-certs"] }
 # ? > Update NotepadEX: the signature of a release.
 minisign-verify = "0.3.2"
+# And its small downloads: only what changed.
+nex-patch = { path = "../nex-patch" }
 # The HTTP client: HTTP/1.1 and HTTP/2, the cookies servers set, and the
 # connections of WebSockets and gRPC.
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "http2", "cookies", "gzip", "brotli", "deflate"] }
@@ -278,6 +280,9 @@ registry = ["nex-ext/net"]
 [dev-dependencies]
 # Files damaged on purpose (src/damaged.rs).
 nex-damaged = { path = "../nex-damaged" }
+# The small updates of a release (src/update/tests.rs).
+nex-patch = { path = "../nex-patch", features = ["make"] }
+lzma-rs = "0.3"
 # What a screen reader makes of the tree (src/a11y_text_tests.rs), in the
 # version egui_kittest has.
 accesskit_consumer = "0.39"

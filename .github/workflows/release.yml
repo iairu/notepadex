@@ -2,7 +2,7 @@ name: Release
 
 # Publishes NotepadEX on the releases page, with the Windows .zip and .msi,
 # the macOS universal .dmg and .zip, the Linux .tar.gz, .AppImage and .deb, the
-# web app .zip, a .sha256 for each and notes: the merged pull requests, and a
+# web app .zip, a .sha256 for each, small updates for older versions and notes: the merged pull requests, and a
 # thank you to every contributor (.github/scripts/release-notes.sh).
 # The macOS packages come later: GitHub has few Macs, and a release does not
 # wait for one. Once it is out, it starts macos.yml, which adds them.
@@ -26,6 +26,9 @@ name: Release
 #   them as workflow artifacts, without publishing anything. Give it a version
 #   to name the packages with it (for example 0.2.1) instead of "dev". No other
 #   branch builds app artifacts.
+#
+# small-updates.yml makes the patches with which installed versions download
+# only what changed, and tries one on Windows.
 #
 # GitHub reads this file from the default branch (develop) for the automatic
 # runs, so changes to it take effect once they are merged into develop.
@@ -486,6 +489,26 @@ jobs:
             dist/*.zip
             dist/*.sha256
 
+  # The patches that let installed versions download only what changed. The
+  # release does not depend on them: without, updates are only bigger.
+  small:
+    name: Small updates
+    needs: [plan, packages, package, sign-windows, linux]
+    if: >-
+      always() && needs.plan.outputs.publish == 'true' &&
+      needs.packages.result == 'success' &&
+      needs.linux.result == 'success' &&
+      (needs.plan.outputs.ci_run != '' || needs.package.result == 'success') &&
+      (needs.sign-windows.result == 'success' || needs.sign-windows.result == 'skipped')
+    permissions:
+      actions: read
+      contents: read
+    uses: ./.github/workflows/small-updates.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+      ref: ${{ needs.plan.outputs.sha }}
+      ci_run: ${{ needs.plan.outputs.ci_run }}
+
   release:
     name: Publish release
     # The tests job is skipped for automatic releases, so look at the results
@@ -499,9 +522,9 @@ jobs:
       (needs.package.result == 'success' && needs.web.result == 'success')) &&
       (needs.sign-windows.result == 'success' || needs.sign-windows.result == 'skipped') &&
       (needs.test.result == 'success' || needs.test.result == 'skipped')
-    needs: [plan, packages, test, package, sign-windows, linux, web]
+    needs: [plan, packages, test, package, sign-windows, linux, web, small]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     permissions:
       # for the packages of the CI run
       actions: read
@@ -532,6 +555,16 @@ jobs:
           for name in windows-x64.zip windows-x64.msi web.zip; do
             sha256sum -c "NotepadEX-$VERSION-$name.sha256"
           done
+      - name: Get the small updates
+        if: needs.small.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: small-updates
+          merge-multiple: true
+          path: packages
+      - name: Say when there are none
+        if: needs.small.result != 'success'
+        run: echo "::warning::This release has no small updates. NotepadEX downloads the whole package."
       - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}

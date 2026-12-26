@@ -7,7 +7,7 @@
 //! the packages). On a Mac, where a signed program must end where it ends,
 //! it is a file of the application. [`Names::of_this_program`] reads it.
 //!
-//! The table: [`MAGIC`], the length of the rest, and the rest compressed.
+//! The table: [`MAGIC`], the length of the rest, and the rest as zlib has it.
 //! That is numbers of seven bits a byte: the functions (name and file), the
 //! calls (each inside which other one, which function, which line) and the
 //! addresses from which on another call runs.
@@ -271,7 +271,9 @@ impl Names {
         for p in &parts {
             all.extend_from_slice(p);
         }
-        let mut zip = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+        // Not compressed, only in its form: the packages do that better, and
+        // the small updates (crates/nex-patch) find what stayed the same.
+        let mut zip = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::none());
         let packed = zip.write_all(&all).and_then(|()| zip.finish());
         let packed = packed.unwrap_or_default();
         let mut out = MAGIC.to_vec();
