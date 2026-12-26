@@ -720,6 +720,129 @@ def ask_to_save(app: App, last: Path) -> None:
     check(box.gone(), "it asks once")
 
 
+def graphics(app: App, tmp: Path) -> None:
+    """Preferences > Graphics: what can be chosen is tested in a process of
+    its own, and a start with a choice that nobody keeps goes back."""
+    print("== choosing how it draws ==")
+    ways = ["opengl", "directx", "software"] if WINDOWS else ["software"]
+    works = {}
+    for way in ways:
+        command = [str(app.system.exe), "--test-graphics", way]
+        env = os.environ | app.system.env
+        if not WINDOWS:
+            env["LIBGL_ALWAYS_SOFTWARE"] = "1"
+        done = subprocess.run(
+            command, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60
+        )
+        found = re.search(r"^notepadex-graphics (.*)$", done.stdout, re.MULTILINE)
+        print(f"{way}: {found[1] if found else done}")
+        works[way] = found and not json.loads(found[1])["why"]
+    # Windows and Mesa calculate it on the processor: that works everywhere
+    check(works["software"], "it draws correctly without a graphics card")
+    if WINDOWS:
+        for way in [None, *(way for way in ways if works[way])]:
+            no_flash(app, tmp, way)
+
+    stored = app.system.settings / "graphics.json"
+    stored.write_text('{"choice": "software"}')
+    app.start()
+    now = json.loads(stored.read_text())
+    check(now["choice"] == "software" and now["tests"]["software"]["ok"], "it starts with a choice that works")
+    wait_for("nobody keeps it, and it ends", 90, lambda: not app.running())
+    wait_for("it starts again by itself", 60, app.answers)
+    now = json.loads(stored.read_text())
+    check(now["choice"] is None, "it draws as before again")
+    try:
+        app.tool("run_command", command="IDM_FILE_EXIT")
+    except NO_ANSWER:
+        pass
+    wait_for("it quits", 60, lambda: not processes(app))
+
+
+DARK = """<NotepadPlus>
+  <Preferences>
+    <Page name="Dark Mode">
+      <Text id="radio:IDC_RADIO_DARKMODE_LIGHTMODE" value="IDC_RADIO_DARKMODE_DARKMODE" />
+    </Page>
+  </Preferences>
+</NotepadPlus>
+"""
+
+
+def no_flash(app: App, tmp: Path, way: str | None) -> None:
+    """Windows, in dark mode: from the first moment the window can be seen,
+    nothing in it is bright, whatever draws it (None: Automatic)."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32, gdi32 = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32")
+    for f in (user32.GetDC, gdi32.CreateCompatibleDC, gdi32.CreateCompatibleBitmap, gdi32.SelectObject):
+        f.restype = ctypes.c_void_p
+    user32.GetDC.argtypes = [wintypes.HWND]
+    gdi32.CreateCompatibleDC.argtypes = [ctypes.c_void_p]
+    gdi32.CreateCompatibleBitmap.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+    gdi32.SelectObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    gdi32.BitBlt.argtypes = [ctypes.c_void_p, *[ctypes.c_int] * 4, ctypes.c_void_p, *[ctypes.c_int] * 2, wintypes.DWORD]
+    gdi32.GetPixel.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+    gdi32.GetPixel.restype = wintypes.DWORD
+    each = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def window(pid: int):
+        found = []
+
+        def look(hwnd, _):
+            owner = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+            r = wintypes.RECT()
+            user32.GetWindowRect(hwnd, ctypes.byref(r))
+            if owner.value == pid and user32.IsWindowVisible(hwnd) and r.right - r.left > 400:
+                found.append((hwnd, r))
+            return True
+
+        user32.EnumWindows(each(look), 0)
+        return found[0] if found else None
+
+    name = way or "automatic"
+    settings = tmp / f"flash-{name}"
+    settings.mkdir()
+    (settings / "config.xml").write_text(DARK)
+    if way:
+        (settings / "graphics.json").write_text(json.dumps({"choice": way, "kept": [way]}))
+    # something dark behind it: Windows may fade the window in
+    behind = "import tkinter as t; r = t.Tk(); r.attributes('-fullscreen', 1); r.configure(bg='#101010'); r.mainloop()"
+    dark = subprocess.Popen([sys.executable, "-c", behind], **APART)
+    time.sleep(3)
+    env = os.environ | {"NOTEPADEX_CONFIG_DIR": str(settings)}
+    process = subprocess.Popen([str(app.system.exe), "-multiInst"], env=env, **APART)
+    try:
+        shown = wait_for("the window shows", 90, lambda: window(process.pid))
+        screen = user32.GetDC(None)
+        memory = gdi32.CreateCompatibleDC(screen)
+        _, r = shown
+        w, h = r.right - r.left, r.bottom - r.top
+        gdi32.SelectObject(memory, gdi32.CreateCompatibleBitmap(screen, w, h))
+        began, seen, looks = time.monotonic(), [], 0
+        while (at := time.monotonic() - began) < 4:
+            # SRCCOPY; between the title bar, the toolbar and the text's edges
+            gdi32.BitBlt(memory, 0, 0, w, h, screen, r.left, r.top, 0x00CC0020)
+            points = [(w * x // 10, h * y // 10) for x in (3, 5, 7) for y in (4, 6, 8)]
+            colours = [gdi32.GetPixel(memory, x, y).to_bytes(4, "little")[:3] for x, y in points]
+            brightest = max(colours, key=sum)
+            looks += 1
+            if not seen or seen[-1][1] != brightest:
+                seen.append((round(at * 1000), brightest))
+        print(f"{name}: {looks} looks, " + ", ".join(f"{ms} ms #{c.hex()}" for ms, c in seen))
+        stored = settings / "graphics.json"
+        if way:
+            choice = json.loads(stored.read_text())["choice"]
+            check(choice == way, f"it draws with {way}")
+        check(all(sum(c) < 3 * 110 for _, c in seen), f"nothing bright flashes at the start ({name})")
+    finally:
+        process.kill()
+        dark.kill()
+    wait_for("no NotepadEX is left", 30, lambda: not processes(app))
+
+
 def picture(app: App, tmp: Path) -> None:
     """What the program draws, as it says itself (Windows and macOS keep other
     programs from looking). A window of one colour makes a tiny picture."""
@@ -795,7 +918,7 @@ def main() -> None:
     parser.add_argument("--new", type=Path, required=True, help="the package to try")
     parser.add_argument("--dmg", type=Path, help="macOS: the .dmg to try")
     parser.add_argument("--version", help="of the new package (otherwise Cargo.toml's)")
-    parser.add_argument("--limit", type=float, default=660, help="seconds it may take")
+    parser.add_argument("--limit", type=float, default=900, help="seconds it may take")
     parser.add_argument("--out", type=Path, default=ROOT / "dist" / "real-app")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
@@ -829,6 +952,8 @@ def main() -> None:
                 verify = ["codesign", "--verify", "--deep", "--strict", str(system.folder)]
                 check(subprocess.run(verify).returncode == 0, "its signature is whole")
             picture(app, tmp)
+            if not MAC:
+                graphics(app, tmp)
             system.remove(args.new)
         except (Failed, OSError, subprocess.SubprocessError) as e:
             print(f"::error::The real app: {e}" if ON_GITHUB else f"FAILED: {e}")

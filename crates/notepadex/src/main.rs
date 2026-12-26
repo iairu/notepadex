@@ -113,6 +113,8 @@ mod folder_watch;
 mod quick_find;
 #[cfg(not(target_arch = "wasm32"))]
 mod quick_note;
+#[cfg(not(target_arch = "wasm32"))]
+mod raster;
 // The browser has no installed fonts to build features into.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod font_features;
@@ -128,6 +130,7 @@ mod front_matter;
 mod function_list;
 mod git;
 mod good_copies;
+mod gpu;
 mod grammar;
 #[cfg(not(target_arch = "wasm32"))]
 mod graphics;
@@ -377,6 +380,10 @@ fn main() -> eframe::Result {
     if let Some(code) = sftp::askpass() {
         std::process::exit(code);
     }
+    // the process that tests a graphics card (Preferences > Graphics)
+    if let Some(code) = gpu::probe::run_if_asked() {
+        std::process::exit(code);
+    }
     // started by the NotepadEX that was quit, to update it
     if let Some(code) = update::helper() {
         std::process::exit(code);
@@ -418,6 +425,10 @@ fn main() -> eframe::Result {
     // a backup to restore (Settings > Restore a Backup...): before anything
     // reads what it replaces
     backup::restore::at_start();
+    // it failed with a graphics card that was chosen: that one is given up
+    if gpu::choice::take_failed() {
+        safe_start::forgive();
+    }
     // the last start failed: how to start this time
     if safe_start::begin(&mut launch) {
         return Ok(());
@@ -442,6 +453,11 @@ fn main() -> eframe::Result {
     // the driver may be what ended the last start
     let wanted_graphics = (launch.cmdline.graphics.clone())
         .or_else(|| safe_start::on().then(|| safe_graphics().to_owned()));
+    // Preferences > Graphics
+    if wanted_graphics.is_none() && !safe_start::scripted() {
+        let asks = !launch.system_tray && !launch.cmdline.quick_print;
+        gpu::choice::startup(rendering::wants_directx(), asks);
+    }
     // before anything reads what it protects
     if !master_password::at_start(&mut launch, &stored, wanted_graphics.as_deref()) {
         safe_start::over();
@@ -530,6 +546,7 @@ fn main() -> eframe::Result {
     freeze::over();
     if result.is_ok() {
         safe_start::over();
+        gpu::choice::over();
     }
     // `--wait --merge`: git asks whether the merge was completed
     let code = merge::exit_code();

@@ -54,6 +54,7 @@ pub mod tools;
 pub mod unsafe_options;
 #[cfg(target_arch = "wasm32")]
 mod web;
+mod wsl;
 
 use crate::app::App;
 use crate::motion::UiExt as _;
@@ -713,6 +714,10 @@ struct Thread {
     creating: bool,
     /// The message waiting for the session to open.
     queued: Option<String>,
+    /// The message last sent, with what was put into it, and the active
+    /// document's text it was given last (hashed).
+    sent: Option<String>,
+    document_given: Option<u64>,
     /// A message's turn is going on.
     acp_busy: bool,
     /// The agent's tool calls by their ids.
@@ -1519,8 +1524,6 @@ fn send(app: &mut App, ctx: &egui::Context) {
     if let Some(command) = mentions::command(&text).filter(|_| chosen.is_none()) {
         return run_command(app, ctx, command);
     }
-    let asked = mentions::expand(app, &text);
-    let a = &mut app.agent;
     if !a.thread.entries.is_empty() && a.thread.external != chosen {
         new_thread(a);
     }
@@ -1533,8 +1536,9 @@ fn send(app: &mut App, ctx: &egui::Context) {
             a.thread.title = shorten(text.lines().next().unwrap_or_default(), 60);
         }
         mark(&mut a.thread);
-        a.thread.entries.push(Entry::User(text));
+        a.thread.entries.push(Entry::User(text.clone()));
         a.thread.plan.clear();
+        let asked = mentions::expand(app, &text);
         jobs::begin(app, ctx, jobs::Then::External(asked));
         return;
     }
@@ -1549,8 +1553,10 @@ fn send(app: &mut App, ctx: &egui::Context) {
         a.thread.title = shorten(text.lines().next().unwrap_or_default(), 60);
     }
     mark(&mut a.thread);
-    a.thread.entries.push(Entry::User(text));
-    a.thread
+    a.thread.entries.push(Entry::User(text.clone()));
+    let asked = mentions::expand(app, &text);
+    app.agent
+        .thread
         .messages
         .push(json!({ "role": "user", "content": asked }));
     jobs::begin(app, ctx, jobs::Then::Job);
