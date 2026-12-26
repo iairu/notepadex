@@ -90,6 +90,7 @@ mod file_search;
 mod file_watch;
 mod find;
 mod icon_palette;
+mod undo_history;
 // its options by name are for scripts, which the web app has not
 #[cfg(not(target_arch = "wasm32"))]
 mod connections;
@@ -216,6 +217,7 @@ mod pdf_view;
 mod platform;
 mod plugins_admin;
 mod prefs;
+mod prefs_styles;
 mod prefs_window;
 mod print;
 mod print_pdf;
@@ -251,6 +253,7 @@ mod search_ops;
 mod semantic;
 mod session;
 mod settings_json;
+mod setup;
 mod sftp;
 #[cfg(windows)]
 mod shell_menu;

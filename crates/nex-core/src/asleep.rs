@@ -76,6 +76,15 @@ impl Packed {
         rope_of(self.bytes, blocks.chain(tail))
     }
 
+    /// Hands out the text piece by piece.
+    pub fn read(&self, mut piece: impl FnMut(&[u8])) {
+        for block in &self.blocks {
+            let block = lz4_flex::decompress_size_prepended(block);
+            piece(&block.expect("packed by Packed::new"));
+        }
+        piece(self.tail.as_bytes());
+    }
+
     /// Puts `text` after what there is.
     fn append(&mut self, text: &str) {
         self.bytes += text.len();
@@ -120,6 +129,11 @@ impl Cell {
             Some(_) => None,
             None => self.packed.as_deref(),
         }
+    }
+
+    /// The same, to be kept.
+    pub fn asleep_text(&self) -> Option<Arc<Packed>> {
+        self.asleep().and(self.packed.clone())
     }
 
     /// The packed text, awake or not.

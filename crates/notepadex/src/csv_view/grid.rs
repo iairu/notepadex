@@ -4,9 +4,9 @@
 
 use super::edits::{self, At, Edits, Source};
 use super::filter::{self, Filter};
-use super::formula::{self, Change, Shown};
+use super::formula::{self, Cells, Change, Formulas, Plain, Shown};
 use super::pages::{self, Done, Page, Setup};
-use super::{column_name, excel, extension, is_table, parse, reorder, row_order, sniff};
+use super::{column_name, excel, extension, is_table, reorder, row_order, sniff_document};
 use super::{Delim, Parsed, Rows};
 use crate::app::App;
 use crate::scroll_bar::{scroll_bar, BAR};
@@ -16,7 +16,9 @@ use egui::{
     pos2, vec2, Align2, Event, EventFilter, FontId, Id, Key, Modifiers, Pos2, Rect, RichText,
     Sense, Stroke, StrokeKind, Ui, Vec2,
 };
+use nex_core::{Document, TextState};
 use std::collections::{BTreeMap, HashMap, HashSet};
+use std::ops::Range;
 
 /// The row numbers at the left.
 const GUTTER: f32 = 48.0;
@@ -32,18 +34,85 @@ const SHOWN_CHARS: usize = 300;
 /// document, the sort or the filter change.
 struct Cache {
     key: ReadKey,
+    /// The text that was read.
+    text: TextState,
+    /// The extension of the file, and how much of its text told the
+    /// delimiter.
+    ext: Option<String>,
+    head: usize,
     delim: char,
-    /// Decimals are written `2,5`.
-    comma: bool,
     parsed: Parsed,
     /// What the formulas show.
-    results: HashMap<At, Shown>,
+    formulas: Formulas,
     /// Those of them that are the last results of Excel.
     theirs: HashSet<At>,
     order_key: Option<OrderKey>,
-    order: Vec<usize>,
-    /// The records as they are shown: the header, then `order`.
-    rows: Vec<usize>,
+    /// How many records are above the others: the header.
+    header: usize,
+    order: Order,
+}
+
+/// The records shown below the header, in order.
+enum Order {
+    /// As in the file: nothing is sorted or filtered.
+    All(Range<usize>),
+    Some(Vec<usize>),
+}
+
+impl Default for Order {
+    fn default() -> Self {
+        Order::All(0..0)
+    }
+}
+
+impl Order {
+    fn len(&self) -> usize {
+        match self {
+            Order::All(all) => all.len(),
+            Order::Some(rows) => rows.len(),
+        }
+    }
+
+    fn get(&self, i: usize) -> Option<usize> {
+        match self {
+            Order::All(all) => all.clone().nth(i),
+            Order::Some(rows) => rows.get(i).copied(),
+        }
+    }
+
+    fn position(&self, record: usize) -> Option<usize> {
+        match self {
+            Order::All(all) => all.contains(&record).then(|| record - all.start),
+            Order::Some(rows) => rows.iter().position(|r| *r == record),
+        }
+    }
+
+    fn iter(&self) -> impl Iterator<Item = usize> + '_ {
+        let (all, rows) = match self {
+            Order::All(all) => (all.clone(), &[][..]),
+            Order::Some(rows) => (0..0, rows.as_slice()),
+        };
+        all.chain(rows.iter().copied())
+    }
+
+    /// Changes it with the records. When nothing is sorted or filtered it
+    /// stays as in the file.
+    fn change(&mut self, f: impl FnOnce(&mut Vec<usize>)) {
+        if let Order::Some(rows) = self {
+            f(rows);
+        }
+    }
+
+    /// Leaves only the records `all`, those that there are.
+    fn keep(self, all: Range<usize>) -> Order {
+        match self {
+            Order::All(_) => Order::All(all),
+            Order::Some(mut rows) => {
+                rows.retain(|r| all.contains(r));
+                Order::Some(rows)
+            }
+        }
+    }
 }
 
 /// The tab, the revision of its document, the sheet of a workbook and the
@@ -60,40 +129,196 @@ struct OrderKey {
 }
 
 impl Cache {
+    /// Reads the text of `doc` as a table.
+    fn read(
+        key: ReadKey,
+        doc: &Document,
+        file: Option<&excel::ExcelFile>,
+        delim: Option<char>,
+        ext: Option<String>,
+    ) -> Cache {
+        let (delim, head) = match (file, delim) {
+            (Some(_), _) => (excel::DELIM, 0),
+            (None, Some(delim)) => (delim, 0),
+            (None, None) => sniff_document(doc, ext.as_deref()),
+        };
+        let mut parsed = Parsed::new(doc, delim, false);
+        if file.is_none() {
+            parsed.set_comma(formula::decimal_comma(&parsed, delim));
+        }
+        let mut cache = Cache {
+            key,
+            text: doc.text_state(),
+            ext,
+            head,
+            delim,
+            parsed,
+            formulas: Formulas::default(),
+            theirs: HashSet::new(),
+            order_key: None,
+            header: 0,
+            order: Order::default(),
+        };
+        cache.work_out(file, None);
+        cache
+    }
+
+    /// Reads what changed in `doc` since then. Returns whether that can be
+    /// told, and the table is still read the same way.
+    fn read_again(
+        &mut self,
+        key: ReadKey,
+        doc: &Document,
+        file: Option<&excel::ExcelFile>,
+        ext: &Option<String>,
+    ) -> bool {
+        let same = |a: ReadKey, b: ReadKey| (a.0, a.2, a.3) == (b.0, b.2, b.3);
+        if !same(self.key, key) || self.ext != *ext {
+            return false;
+        }
+        let Some(edits) = doc.edits_since(&self.text) else {
+            return false;
+        };
+        let first = edits.first().map_or(usize::MAX, |(old, _)| old.start);
+        if file.is_none() && key.3 == '\0' && first <= self.head {
+            let (delim, head) = sniff_document(doc, ext.as_deref());
+            if delim != self.delim {
+                return false;
+            }
+            self.head = head;
+        }
+        let mut touched = self.parsed.update(doc, &edits);
+        if file.is_none() && touched.first < formula::COMMA_ROWS {
+            let comma = formula::decimal_comma(&self.parsed, self.delim);
+            if comma != self.parsed.comma() {
+                self.parsed.set_comma(comma);
+                touched.cells = None;
+            }
+        }
+        self.work_out(file, touched.cells);
+        (self.key, self.text) = (key, doc.text_state());
+        self.order_key = None;
+        true
+    }
+
+    /// Works out the formulas: only what depends on `changed`, when just
+    /// these cells did.
+    fn work_out(&mut self, file: Option<&excel::ExcelFile>, changed: Option<Vec<At>>) {
+        let comma = self.parsed.comma();
+        match (file, changed) {
+            (Some(f), _) => (self.formulas.results, self.theirs) = f.results(&self.parsed),
+            (None, Some(changed)) => self.formulas.update(&self.parsed, comma, &changed),
+            (None, None) => self.formulas = Formulas::new(&self.parsed, comma),
+        }
+    }
+
     fn records(&self) -> usize {
-        self.parsed.records.len()
+        self.parsed.len()
+    }
+
+    fn result(&self, r: usize, c: usize) -> Option<&Shown> {
+        self.formulas.results.get(&(r, c))
     }
 
     /// The text of a cell in the file.
     fn raw(&self, r: usize, c: usize) -> &str {
-        self.parsed
-            .values
-            .get(r)
-            .and_then(|v| v.get(c))
-            .map_or("", String::as_str)
+        self.parsed.text(r, c)
     }
 
     /// What a cell shows.
     fn shown(&self, r: usize, c: usize) -> &str {
-        match self.results.get(&(r, c)) {
+        match self.result(r, c) {
             Some(s) => &s.text,
             None => self.raw(r, c),
         }
     }
 
     fn number(&self, r: usize, c: usize) -> Option<f64> {
-        match self.results.get(&(r, c)) {
+        match self.result(r, c) {
             Some(s) => s.number,
-            None => formula::number(self.raw(r, c), self.comma),
+            None => self.parsed.number(r, c),
         }
+    }
+
+    /// What a cell shows, read as a number: how rows are sorted.
+    fn shown_number(&self, r: usize, c: usize) -> Option<f64> {
+        match self.result(r, c) {
+            Some(s) => formula::number(&s.text, self.parsed.comma()),
+            None => self.parsed.number(r, c),
+        }
+    }
+
+    /// How many rows are shown: the header, then `order`.
+    fn rows(&self) -> usize {
+        self.header + self.order.len()
+    }
+
+    /// The record of a row that is shown.
+    fn row(&self, row: usize) -> Option<usize> {
+        match row.checked_sub(self.header) {
+            Some(i) => self.order.get(i),
+            None => Some(row),
+        }
+    }
+
+    /// The records of the shown rows `rows`.
+    fn rows_in(&self, rows: Range<usize>) -> impl Iterator<Item = usize> + '_ {
+        rows.map_while(|r| self.row(r))
+    }
+
+    /// The row that shows a record.
+    fn position(&self, record: usize) -> Option<usize> {
+        if record < self.header {
+            return Some(record);
+        }
+        self.order.position(record).map(|i| i + self.header)
     }
 
     /// The record of the shown row `row`. The rows after the last are those
     /// a new record would be.
     fn record(&self, row: usize) -> usize {
-        match self.rows.get(row) {
-            Some(r) => *r,
-            None => self.records() + row - self.rows.len(),
+        let new = || self.records() + row - self.rows();
+        self.row(row).unwrap_or_else(new)
+    }
+
+    /// Whether one of the cells (`rows` as shown) is a formula.
+    fn has_formula(&self, rows: Range<usize>, cols: Range<usize>) -> bool {
+        let results = &self.formulas.results;
+        if let Order::All(_) = self.order {
+            let shown = |r| self.position(r).is_some_and(|r| rows.contains(&r));
+            return results.keys().any(|(r, c)| cols.contains(c) && shown(*r));
+        }
+        let cols = cols.start..cols.end.min(self.parsed.cols);
+        !results.is_empty()
+            && self.rows_in(rows).any(|r| {
+                cols.clone()
+                    .any(|c| self.parsed.plain(r, c) == Plain::Formula)
+            })
+    }
+
+    /// Goes through the cells `rows` (as shown) of a column: whether each is
+    /// filled, and its number.
+    fn each(&self, rows: Range<usize>, c: usize, mut f: impl FnMut(bool, Option<f64>)) {
+        let mut one = |r: usize| f(!self.shown(r, c).is_empty(), self.number(r, c));
+        let below = rows.start.max(self.header)..rows.end.min(self.rows());
+        match &self.order {
+            // many at once
+            Order::All(all) if !below.is_empty() => {
+                self.rows_in(rows.start..self.header.min(rows.end))
+                    .for_each(&mut one);
+                let place = |r: usize| all.start + r - self.header;
+                let rows = place(below.start)..place(below.end);
+                let _ = self.parsed.column(c, rows, &mut |r, plain| {
+                    match plain {
+                        Plain::Num(v) => f(true, Some(v)),
+                        Plain::Text => f(true, None),
+                        // formulas, and perhaps spaces
+                        _ => f(!self.shown(r, c).is_empty(), self.number(r, c)),
+                    }
+                    Ok(())
+                });
+            }
+            _ => self.rows_in(rows).for_each(one),
         }
     }
 }
@@ -126,11 +351,14 @@ impl Rows for Data<'_> {
     }
 
     fn text(&self, r: usize, c: usize) -> &str {
-        self.cache.shown(self.cache.order[r], c)
+        match self.cache.order.get(r) {
+            Some(r) => self.cache.shown(r, c),
+            None => "",
+        }
     }
 
     fn number(&self, r: usize, c: usize) -> Option<f64> {
-        self.cache.number(self.cache.order[r], c)
+        self.cache.number(self.cache.order.get(r)?, c)
     }
 }
 
@@ -223,7 +451,7 @@ pub struct TableView {
     copied: Option<Copied>,
     /// The order of the rows after a change made here: they stay where they
     /// are, also when they would sort or filter differently now.
-    kept_order: Option<Vec<usize>>,
+    kept_order: Option<Order>,
     widths: Vec<f32>,
     /// How far it is scrolled, in points: exact in millions of rows.
     offset: (f32, f64),
@@ -336,7 +564,7 @@ impl TableView {
 
     /// Decimals are written `2,5`.
     pub(super) fn comma(&self) -> bool {
-        self.cache.as_ref().is_some_and(|c| c.comma)
+        self.cache.as_ref().is_some_and(|c| c.parsed.comma())
     }
 
     pub(super) fn data(&self) -> Data<'_> {
@@ -474,13 +702,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 /// About how many bytes [`free`] would give back of tab `id`.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn weight(app: &App, id: u64) -> usize {
-    /// What a cell takes besides its text: its place, its value.
-    const CELL: usize = 48;
     let current = Some(&app.table_view).filter(|tv| tv.tab == Some(id));
     let cache = current
         .or_else(|| app.tables.others.get(&id))
         .and_then(|tv| tv.cache.as_ref());
-    cache.map_or(0, |c| c.parsed.len + c.records() * c.parsed.cols * CELL)
+    cache.map_or(0, |c| c.parsed.weight())
 }
 
 /// Lets go of the cells of tab `id`, which is not on screen (crate::sleep):
@@ -505,16 +731,12 @@ fn from_text(tv: &mut TableView, doc: &nex_core::Document) {
         return;
     }
     let cache = tv.cache.as_ref().expect("parsed");
-    let Some(last) = cache.records().checked_sub(1) else {
+    let at = doc.char_to_offset(now.0.min(now.1));
+    let Some((r, c)) = cache.parsed.at(at) else {
         return;
     };
-    let at = now.0.min(now.1);
-    let r = cache.parsed.next.partition_point(|n| *n <= at).min(last);
-    let fields = &cache.parsed.fields[r];
-    let c = fields.partition_point(|f| f.end < at);
-    let c = c.min(fields.len().saturating_sub(1));
     // (a row that a filter hides has no cell to select)
-    let Some(row) = cache.rows.iter().position(|x| *x == r) else {
+    let Some(row) = cache.position(r) else {
         return;
     };
     let found = now.0 != now.1;
@@ -711,13 +933,13 @@ fn undo_keys(tv: &TableView, ctx: &egui::Context) -> Option<Act> {
 /// Where Ctrl and an arrow lead: the end of the filled cells, or the next
 /// filled one.
 fn jump(cache: &Cache, from: (usize, usize), dr: isize, dc: isize) -> (usize, usize) {
-    let (rows, cols) = (cache.rows.len(), cache.parsed.cols);
+    let (rows, cols) = (cache.rows(), cache.parsed.cols);
     let step = |(r, c): (usize, usize)| {
         let r = r.checked_add_signed(dr).filter(|r| *r < rows)?;
         let c = c.checked_add_signed(dc).filter(|c| *c < cols)?;
         Some((r, c))
     };
-    let filled = |(r, c): (usize, usize)| r < rows && !cache.raw(cache.rows[r], c).is_empty();
+    let filled = |(r, c): (usize, usize)| cache.row(r).is_some_and(|r| !cache.raw(r, c).is_empty());
     let Some(mut at) = step(from) else {
         return from;
     };
@@ -734,7 +956,7 @@ fn jump(cache: &Cache, from: (usize, usize), dr: isize, dc: isize) -> (usize, us
 /// What a key asks for.
 fn key_act(tv: &mut TableView, event: &Event, page: usize) -> Option<Act> {
     let cache = tv.cache.as_ref()?;
-    let (rows, cols) = (cache.rows.len(), cache.parsed.cols);
+    let (rows, cols) = (cache.rows(), cache.parsed.cols);
     if tv.editing.is_some() {
         let Event::Key { key, modifiers, .. } = event else {
             return None;
@@ -849,7 +1071,13 @@ fn passes(
     filters
         .iter()
         .filter(|(c, f)| Some(**c) != except && f.is_on())
-        .all(|(c, f)| f.passes(cache.shown(r, *c), cache.number(r, *c), cache.comma))
+        .all(|(c, f)| {
+            f.passes(
+                cache.shown(r, *c),
+                cache.number(r, *c),
+                cache.parsed.comma(),
+            )
+        })
 }
 
 /// Reads the document again if it changed, and puts its rows in order.
@@ -863,74 +1091,49 @@ fn refresh(app: &mut App, index: usize) {
     let chosen = tv.delim.char().unwrap_or('\0');
     let key = (tab_id, doc.revision(), sheet, chosen);
     if tv.cache.as_ref().is_none_or(|c| c.key != key) {
-        let text = doc.text();
-        let delim = match file {
-            Some(_) => excel::DELIM,
-            None => tv
-                .delim
-                .char()
-                .unwrap_or_else(|| sniff(&text, ext.as_deref())),
-        };
-        let parsed = parse(&text, delim);
-        let comma = file.is_none() && formula::decimal_comma(&parsed.values, delim);
-        let (results, theirs) = match file {
-            Some(f) => f.results(&parsed.values),
-            None => (formula::evaluate(&parsed.values, comma), HashSet::new()),
-        };
+        let cache = tv.cache.take().and_then(|mut c| {
+            let again = c.read_again(key, doc, file, &ext);
+            again.then_some(c)
+        });
+        let new = || Cache::read(key, doc, file, tv.delim.char(), ext.clone());
+        let cache = cache.unwrap_or_else(new);
         // someone else changed the cell that is being edited, or moved it
-        let old = |e: &Editing| {
-            let v = parsed.values.get(e.at.0).and_then(|v| v.get(e.at.1));
-            v.map_or("", String::as_str) == e.old
-        };
+        let old = |e: &Editing| cache.raw(e.at.0, e.at.1) == e.old;
         if tv.editing.as_ref().is_some_and(|e| !old(e)) {
             tv.editing = None;
         }
         tv.stats = None;
         tv.stamp += 1;
-        tv.cache = Some(Cache {
-            key,
-            delim,
-            comma,
-            parsed,
-            results,
-            theirs,
-            order_key: None,
-            order: Vec::new(),
-            rows: Vec::new(),
-        });
+        tv.cache = Some(cache);
     }
+    let filtered = tv.filtered();
     let cache = tv.cache.as_mut().expect("parsed");
-    let same = cache.order_key.as_ref().is_some_and(|k| {
-        k.sort == tv.sort
-            && k.header == tv.header
-            && k.filter == tv.filter
-            && k.filters == tv.filters
-    });
+    let same = tv.kept_order.is_none()
+        && cache.order_key.as_ref().is_some_and(|k| {
+            k.sort == tv.sort
+                && k.header == tv.header
+                && k.filter == tv.filter
+                && k.filters == tv.filters
+        });
     if !same {
         let records = cache.records();
-        let header = tv.header && records > 0;
-        let order = match tv.kept_order.take() {
-            Some(mut kept) => {
-                kept.retain(|r| (usize::from(header)..records).contains(r));
-                kept
-            }
-            None => row_order(
+        let header = usize::from(tv.header && records > 0);
+        let all = tv.sort.is_none() && !filtered;
+        cache.order = match tv.kept_order.take() {
+            Some(kept) => kept.keep(header..records),
+            None if all => Order::All(header..records),
+            None => Order::Some(row_order(
                 records,
                 cache.parsed.cols,
                 |r, c| cache.shown(r, c),
+                |r, c| cache.shown_number(r, c),
                 tv.header,
                 tv.sort,
                 &tv.filter,
-                cache.comma,
                 |r| passes(cache, &tv.filters, None, r),
-            ),
+            )),
         };
-        cache.rows = header
-            .then_some(0)
-            .into_iter()
-            .chain(order.clone())
-            .collect();
-        cache.order = order;
+        cache.header = header;
         cache.order_key = Some(OrderKey {
             sort: tv.sort,
             filter: tv.filter.clone(),
@@ -941,27 +1144,23 @@ fn refresh(app: &mut App, index: usize) {
         tv.stats = None;
     }
     tv.kept_order = None;
-    let (rows, cols) = (cache.rows.len(), cache.parsed.cols);
+    let (rows, cols) = (cache.rows(), cache.parsed.cols);
     for at in [&mut tv.sel.anchor, &mut tv.sel.caret] {
         *at = (at.0.min(rows), at.1.min(cols));
     }
 }
 
-/// Makes `edits` in the document. The rows stay in `order`.
-fn change(app: &mut App, index: usize, edits: &Edits, order: Vec<usize>) -> bool {
+/// Makes `edits` in the document. The rows stay where they are, but for what
+/// `moved` does to the records of a table that is sorted or filtered.
+fn change(app: &mut App, index: usize, edits: &Edits, moved: impl FnOnce(&mut Vec<usize>)) -> bool {
     let tab = &mut app.tabs[index];
     if tab.view.read_only || edits.is_empty() {
         return false;
     }
-    let doc = &mut tab.doc;
-    let bytes: Vec<_> = edits
-        .iter()
-        .map(|(r, text)| {
-            let range = doc.char_to_offset(r.start)..doc.char_to_offset(r.end);
-            (range, text.clone())
-        })
-        .collect();
-    doc.replace_many(&bytes);
+    let cache = app.table_view.cache.as_mut().expect("parsed");
+    let mut order = std::mem::take(&mut cache.order);
+    order.change(moved);
+    tab.doc.replace_many(edits);
     app.table_view.kept_order = Some(order);
     refresh(app, index);
     (app.table_view.reveal, app.table_view.follow) = (true, true);
@@ -975,9 +1174,8 @@ fn set_cells(app: &mut App, index: usize, cells: &BTreeMap<At, String>) -> bool 
     let edits = source(cache, eol).set(cells);
     // records that are new come after the others
     let last = cells.keys().next_back().map_or(0, |at| at.0 + 1);
-    let mut order = cache.order.clone();
-    order.extend(cache.records()..last);
-    change(app, index, &edits, order)
+    let new = cache.records()..last;
+    change(app, index, &edits, |order| order.extend(new))
 }
 
 fn source<'a>(cache: &'a Cache, eol: &'a str) -> Source<'a> {
@@ -985,7 +1183,6 @@ fn source<'a>(cache: &'a Cache, eol: &'a str) -> Source<'a> {
         parsed: &cache.parsed,
         delim: cache.delim,
         eol,
-        comma: cache.comma,
     }
 }
 
@@ -1027,7 +1224,7 @@ fn pasted(tv: &TableView, text: &str) -> (BTreeMap<At, String>, Sel) {
             if let Some(own) = own.filter(|o| !o.cut) {
                 let down = record as isize - own.records[i % height] as isize;
                 let right = (c0 + j) as isize - (own.col + j % width) as isize;
-                if let Some(moved) = formula::copied(&v, cache.comma, down, right) {
+                if let Some(moved) = formula::copied(&v, cache.parsed.comma(), down, right) {
                     v = moved;
                 }
             }
@@ -1067,14 +1264,14 @@ fn totals(tv: &TableView, function: &str) -> Result<(BTreeMap<At, String>, Sel),
     }
     if one {
         // the whole column of a cell
-        (r0, r1) = (first, cache.rows.len() - 1);
+        (r0, r1) = (first, cache.rows() - 1);
     }
     r0 = r0.max(if r1 > r0 { first } else { r0 });
-    r1 = r1.min(cache.rows.len().saturating_sub(1));
+    r1 = r1.min(cache.rows().saturating_sub(1));
     if r0 > r1 {
         return Err("There are no numbers in the selection");
     }
-    let records = || (r0..=r1).map(|r| cache.rows[r]);
+    let records = || cache.rows_in(r0..r1 + 1);
     let (a, b) = (records().min().unwrap_or(0), records().max().unwrap_or(0));
     if b - a != r1 - r0 {
         return Err("The selected rows are not next to each other in the file: clear the filter and the sort first");
@@ -1089,8 +1286,7 @@ fn totals(tv: &TableView, function: &str) -> Result<(BTreeMap<At, String>, Sel),
     while to < cache.records() && cols.iter().any(|c| !cache.raw(to, *c).is_empty()) {
         to += 1;
     }
-    let row = cache.rows.iter().position(|r| *r == to);
-    let row = row.unwrap_or(cache.rows.len());
+    let row = cache.position(to).unwrap_or(cache.rows());
     let cells = cols
         .iter()
         .map(|c| ((to, *c), formula_of(*c, a, b)))
@@ -1109,7 +1305,7 @@ fn run(app: &mut App, ctx: &egui::Context, index: usize, act: Act) {
     let eol = app.tabs[index].doc.eol.as_str();
     let tv = &mut app.table_view;
     let cache = tv.cache.as_ref().expect("parsed");
-    let (rows, cols) = (cache.rows.len(), cache.parsed.cols);
+    let (rows, cols) = (cache.rows(), cache.parsed.cols);
     let (r0, c0, r1, c1) = tv.sel.bounds();
     // the selected cells that exist
     let real_rows = r0..(r1 + 1).min(rows).max(r0);
@@ -1172,9 +1368,9 @@ fn run(app: &mut App, ctx: &egui::Context, index: usize, act: Act) {
             refresh(app, index);
         }
         Act::Clear => {
-            let cells = real_rows
-                .flat_map(|r| real_cols.clone().map(move |c| (r, c)))
-                .map(|(r, c)| ((cache.rows[r], c), String::new()))
+            let cells = cache
+                .rows_in(real_rows)
+                .flat_map(|r| real_cols.clone().map(move |c| ((r, c), String::new())))
                 .collect();
             set_cells(app, index, &cells);
         }
@@ -1183,12 +1379,9 @@ fn run(app: &mut App, ctx: &egui::Context, index: usize, act: Act) {
                 return;
             }
             let block = |get: &dyn Fn(usize, usize) -> String| -> Vec<Vec<String>> {
-                real_rows
-                    .clone()
-                    .map(|r| {
-                        let r = cache.rows[r];
-                        real_cols.clone().map(|c| get(r, c)).collect()
-                    })
+                cache
+                    .rows_in(real_rows.clone())
+                    .map(|r| real_cols.clone().map(|c| get(r, c)).collect())
                     .collect()
             };
             let text = edits::write_block(&block(&|r, c| cache.shown(r, c).to_string()));
@@ -1196,7 +1389,7 @@ fn run(app: &mut App, ctx: &egui::Context, index: usize, act: Act) {
             tv.copied = Some(Copied {
                 text,
                 cells: block(&|r, c| cache.raw(r, c).to_string()),
-                records: real_rows.clone().map(|r| cache.rows[r]).collect(),
+                records: cache.rows_in(real_rows.clone()).collect(),
                 col: c0,
                 cut,
             });
@@ -1227,14 +1420,15 @@ fn run(app: &mut App, ctx: &egui::Context, index: usize, act: Act) {
             if top >= rows {
                 return;
             }
-            let from = cache.rows[top];
+            let from = cache.record(top);
             let mut cells = BTreeMap::new();
             for r in top + 1..=r1 {
                 let record = cache.record(r);
                 for c in real_cols.clone() {
                     let v = cache.raw(from, c);
                     let down = record as isize - from as isize;
-                    let v = formula::copied(v, cache.comma, down, 0).unwrap_or(v.to_string());
+                    let v =
+                        formula::copied(v, cache.parsed.comma(), down, 0).unwrap_or(v.to_string());
                     cells.insert((record, c), v);
                 }
             }
@@ -1254,11 +1448,14 @@ fn run(app: &mut App, ctx: &egui::Context, index: usize, act: Act) {
             let edits = source(cache, eol).insert_rows(at, count);
             let header = usize::from(tv.header && cache.records() > 0);
             let moved = Change::Insert { at, count };
-            let mut order: Vec<usize> =
-                cache.order.iter().filter_map(|r| moved.moved(*r)).collect();
-            let place = shown.saturating_sub(header).min(order.len());
-            order.splice(place..place, at..at + count);
-            if change(app, index, &edits, order) {
+            let moved = |order: &mut Vec<usize>| {
+                order
+                    .iter_mut()
+                    .for_each(|r| *r = moved.moved(*r).unwrap_or(*r));
+                let place = shown.saturating_sub(header).min(order.len());
+                order.splice(place..place, at..at + count);
+            };
+            if change(app, index, &edits, moved) {
                 let tv = &mut app.table_view;
                 let shown = shown.min(rows);
                 tv.sel = Sel {
@@ -1269,15 +1466,17 @@ fn run(app: &mut App, ctx: &egui::Context, index: usize, act: Act) {
             }
         }
         Act::DeleteRows => {
-            let mut gone: Vec<usize> = real_rows.map(|r| cache.rows[r]).collect();
+            let mut gone: Vec<usize> = cache.rows_in(real_rows).collect();
             gone.sort_unstable();
             if gone.is_empty() {
                 return;
             }
             let edits = source(cache, eol).delete_rows(&gone);
             let moved = Change::Delete(gone);
-            let order = cache.order.iter().filter_map(|r| moved.moved(*r)).collect();
-            if change(app, index, &edits, order) {
+            let moved = |order: &mut Vec<usize>| {
+                *order = order.iter().filter_map(|r| moved.moved(*r)).collect();
+            };
+            if change(app, index, &edits, moved) {
                 app.table_view.sel = Sel {
                     anchor: (r0, c0),
                     caret: (r0, c1),
@@ -1300,7 +1499,7 @@ fn run(app: &mut App, ctx: &egui::Context, index: usize, act: Act) {
                 return;
             }
             let edits = if gone.len() == cols {
-                vec![(0..cache.parsed.len, String::new())]
+                vec![(0..cache.parsed.size(), String::new())]
             } else {
                 source(cache, eol).delete_cols(&gone)
             };
@@ -1317,18 +1516,10 @@ fn run(app: &mut App, ctx: &egui::Context, index: usize, act: Act) {
             if read_only {
                 return;
             }
+            let order = cache.order.iter();
+            let new = reorder(&cache.parsed, tv.header, order, eol, cache.delim);
             let doc = &mut app.tabs[index].doc;
-            let text = doc.text();
-            let new = reorder(
-                &text,
-                &cache.parsed,
-                tv.header,
-                &cache.order,
-                eol,
-                cache.delim,
-                cache.comma,
-            );
-            if new != text {
+            if !cache.parsed.is_of(&new) {
                 let len = doc.len_chars();
                 doc.replace_range(0, len, &new);
                 doc.set_caret(0, false);
@@ -1347,8 +1538,9 @@ fn run(app: &mut App, ctx: &egui::Context, index: usize, act: Act) {
         },
         Act::Freeze => {
             let (rows, cols) = (real_rows, real_cols);
-            let chosen: std::collections::HashSet<usize> = rows.map(|r| cache.rows[r]).collect();
+            let chosen: HashSet<usize> = cache.rows_in(rows).collect();
             let cells = cache
+                .formulas
                 .results
                 .iter()
                 .filter(|((r, c), s)| s.error.is_none() && cols.contains(c) && chosen.contains(r))
@@ -1382,7 +1574,6 @@ fn columns_moved(app: &mut App, index: usize, edits: &Edits, moved: &Change) {
         return;
     }
     let tv = &mut app.table_view;
-    let order = tv.cache.as_ref().expect("parsed").order.clone();
     tv.sort = tv
         .sort
         .and_then(|(c, asc)| moved.moved(c).map(|c| (c, asc)));
@@ -1409,7 +1600,7 @@ fn columns_moved(app: &mut App, index: usize, edits: &Edits, moved: &Change) {
             });
         }
     }
-    change(app, index, edits, order);
+    change(app, index, edits, |_| {});
 }
 
 // ----- the tab ----------------------------------------------------------
@@ -1591,13 +1782,15 @@ fn table(app: &mut App, ui: &mut Ui, pane: usize) {
     if std::mem::take(&mut tv.follow) {
         let cache = tv.cache.as_ref().expect("parsed");
         let r = cache.record(tv.sel.caret.0);
-        let pos = match cache.parsed.fields.get(r) {
-            Some(f) => f
-                .get(tv.sel.caret.1)
-                .map_or(cache.parsed.records[r].end, |f| f.start),
-            None => cache.parsed.len,
+        let pos = match cache.parsed.record(r) {
+            Some(r) => match r.field(tv.sel.caret.1) {
+                Some(field) => field.start,
+                None => r.range().end,
+            },
+            None => cache.parsed.size(),
         };
         let tab = &mut app.tabs[index];
+        let pos = tab.doc.offset_to_char(pos);
         tab.doc.set_caret(pos, false);
         tab.view.reveal_caret = true;
     }
@@ -1741,14 +1934,10 @@ fn context_menu(tv: &TableView, ui: &mut Ui, read_only: bool, acts: &mut Vec<Act
     item(ui, edit, "Paste", "Ctrl+V", Act::RequestPaste);
     item(ui, edit, "Clear", "Del", Act::Clear);
     item(ui, edit, "Fill Down", "Ctrl+D", Act::FillDown);
-    let formulas = tv.cache.as_ref().is_some_and(|c| {
-        c.results.keys().any(|(r, col)| {
-            (c0..=c1).contains(col)
-                && c.rows
-                    .get(r0..)
-                    .is_some_and(|rows| rows.iter().take(r1 - r0 + 1).any(|x| x == r))
-        })
-    });
+    let formulas = tv
+        .cache
+        .as_ref()
+        .is_some_and(|c| c.has_formula(r0..r1 + 1, c0..c1 + 1));
     item(
         ui,
         edit && formulas,
@@ -1797,18 +1986,18 @@ fn stats_line(tv: &mut TableView, ui: &mut Ui, rect: Rect, t: &Theme) {
         let (r0, c0, r1, c1) = tv.sel.bounds();
         let (mut filled, mut n, mut sum) = (0usize, 0usize, 0.0);
         let (mut min, mut max) = (f64::MAX, f64::MIN);
-        for &r in cache.rows.iter().take(r1 + 1).skip(r0) {
-            for c in c0..(c1 + 1).min(cache.parsed.cols) {
-                filled += usize::from(!cache.shown(r, c).is_empty());
-                if let Some(v) = cache.number(r, c) {
+        for c in c0..(c1 + 1).min(cache.parsed.cols) {
+            cache.each(r0..r1 + 1, c, |full, number| {
+                filled += usize::from(full);
+                if let Some(v) = number {
                     n += 1;
                     sum += v;
                     min = min.min(v);
                     max = max.max(v);
                 }
-            }
+            });
         }
-        let show = |v| formula::show_number(v, cache.comma);
+        let show = |v| formula::show_number(v, cache.parsed.comma());
         let text = match (filled, n) {
             (0 | 1, _) => String::new(),
             (_, 0) => format!("Count: {filled}"),
@@ -1937,10 +2126,8 @@ fn formula_bar(
 fn fitting(cache: &Cache, ui: &Ui, font: &FontId, col: usize, most: f32) -> f32 {
     let digit = ui.fonts_mut(|f| f.glyph_width(font, '0'));
     let long = cache
-        .rows
-        .iter()
-        .take(200)
-        .map(|r| cache.shown(*r, col).chars().take(200).count())
+        .rows_in(0..200)
+        .map(|r| cache.shown(r, col).chars().take(200).count())
         .max()
         .unwrap_or(0);
     (long as f32 * digit + 14.0).clamp(56.0, most).round()
@@ -1960,7 +2147,7 @@ fn cells(
     let ctx = ui.ctx().clone();
     let font = egui::TextStyle::Body.resolve(ui.style());
     let cache = tv.cache.as_ref().expect("parsed");
-    let (rows, cols) = (cache.rows.len(), cache.parsed.cols);
+    let (rows, cols) = (cache.rows(), cache.parsed.cols);
     let header = usize::from(tv.header && rows > 0);
     while tv.widths.len() < cols {
         let c = tv.widths.len();
@@ -2186,7 +2373,7 @@ fn cells(
                 (Some(e), true) => e.text.as_str(),
                 _ => cache.shown(record, c),
             };
-            let result = cache.results.get(&(record, c));
+            let result = cache.result(record, c);
             if a11y && r < rows && c < cols {
                 let id = tv.id(("csv_cell", record, c));
                 let seen = rect.intersect(p.clip_rect());
@@ -2267,7 +2454,7 @@ fn cells(
         }
         p.hline(rect.x_range(), rect.bottom() - 0.5, grid_line);
         let name = if r < rows {
-            (cache.rows[r] + 1).to_string()
+            (cache.record(r) + 1).to_string()
         } else {
             "+".to_string()
         };
@@ -2477,7 +2664,7 @@ fn cells(
     // ----- hints and menus -----
     if let Some(p) = menus[0].hover_pos() {
         let (r, c) = at_pointer(p);
-        let result = cache.results.get(&(cache.record(r), c));
+        let result = cache.result(cache.record(r), c);
         let theirs = cache.theirs.contains(&(cache.record(r), c));
         let why = match result.and_then(|s| s.error) {
             None if theirs => Some(
@@ -2504,10 +2691,10 @@ fn cells(
                         cache.records(),
                         cols,
                         shown,
+                        |_, _| None,
                         tv.header,
                         None,
                         &tv.filter,
-                        cache.comma,
                         |r| passes(cache, &tv.filters, Some(*c), r),
                     );
                     let cell = |r: usize| (cache.shown(r, *c), cache.number(r, *c));
@@ -2537,8 +2724,7 @@ fn cells(
     let Some(e) = tv.editing.as_mut().filter(|e| e.place == Place::Cell) else {
         return false;
     };
-    let row = cache.rows.iter().position(|r| *r == e.at.0);
-    let row = row.unwrap_or(rows);
+    let row = cache.position(e.at.0).unwrap_or(rows);
     let mut rect = cell_rect(row, e.at.1.min(cols));
     let clip = if row < header { frozen } else { body };
     let long = e.text.chars().count() as f32 * font.size * 0.62 + 20.0;

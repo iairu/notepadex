@@ -424,6 +424,32 @@ pub fn write(file: &str, text: &str) -> std::io::Result<()> {
     crate::app::write_config(file, &rest)
 }
 
+/// Sets one setting of a window, as [`write`] does; `None`: as it was before
+/// it was ever set.
+pub fn set(store: &Store, key: &str, value: Option<Value>) -> std::io::Result<()> {
+    let Some((_, name, ..)) = store.keys.iter().find(|k| k.0 == key) else {
+        return Ok(());
+    };
+    let mut values = parse(store, &read(store.file).unwrap_or_default());
+    match value {
+        Some(v) => {
+            values.insert(name.to_string(), v);
+        }
+        None => {
+            values.remove(*name);
+            let section = super::root();
+            if section
+                .get(store.section)
+                .is_some_and(|s| s.get(key).is_some())
+            {
+                super::change(&[(vec![store.section, key], None)])
+                    .map_err(std::io::Error::other)?;
+            }
+        }
+    }
+    write(store.file, &to_text(store, &values))
+}
+
 /// Checks the sections of the windows.
 pub fn check(root: &Value) -> Result<(), String> {
     for store in STORES {

@@ -49,6 +49,8 @@
 //! - `offline` looks that no built-in AI model is downloaded unasked, and
 //!   completes and searches with the real ones.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
+//! - `prefs_styles` sets things up on the first start, and changes settings in
+//!   Preferences as Zed and VS Code show them.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
 //! - `quick_note` adds notes to the daily note, the Scratchpad and the tasks.
@@ -144,6 +146,7 @@ mod plugin_access;
 mod plugin_popups;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod power_cuts;
+mod prefs_styles;
 mod profiler;
 mod project;
 mod python_env;
@@ -173,6 +176,7 @@ mod terminals;
 mod toolbar;
 mod toolchains;
 mod umlet;
+mod undo_history;
 mod update;
 mod zen;
 

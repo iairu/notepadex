@@ -1,0 +1,238 @@
+//! The setup of the first start, and Preferences in the look of Zed and of
+//! VS Code: found by search, changed and reset with the pointer.
+
+use super::driver::{Seen, Ui};
+use super::isolated;
+use crate::prefs_styles::Style;
+use egui::accesskit::Role;
+use egui::{Key, Modifiers};
+
+fn find(ui: &Ui, role: Role, label: &str) -> Seen {
+    let seen = ui.seen();
+    let found = seen.iter().find(|s| s.role == role && s.label == label);
+    found.cloned().unwrap_or_else(|| {
+        let there: Vec<_> = seen
+            .iter()
+            .filter(|s| s.role == role)
+            .map(|s| &s.label)
+            .collect();
+        panic!("no {role:?} {label:?} in {there:?}")
+    })
+}
+
+fn click(ui: &mut Ui, role: Role, label: &str) {
+    let at = find(ui, role, label).rect.center();
+    ui.click_at(at);
+}
+
+fn open(style: Style, dark: bool) -> Ui {
+    let mut ui = Ui::sized(dark, &[], egui::vec2(1100.0, 800.0));
+    ui.app().prefs_style.style = style;
+    ui.app().dialogs.preferences_open = true;
+    ui.settle();
+    ui
+}
+
+fn search(ui: &mut Ui, text: &str) {
+    ui.key(Modifiers::COMMAND, Key::F);
+    ui.key(Modifiers::COMMAND, Key::A);
+    ui.type_text(text);
+}
+
+#[test]
+fn setup_on_the_first_start() {
+    isolated("prefs_styles::setup_on_the_first_start", || {
+        std::env::set_var("NOTEPADEX_SETUP", "1");
+        let mut ui = Ui::sized(true, &[], egui::vec2(1000.0, 760.0));
+        ui.shot("setup-dark");
+        assert!(find(&ui, Role::RadioButton, "Notepad++ (default)").toggled != Some(false));
+        click(&mut ui, Role::RadioButton, "Zed");
+        // the second "Zed" is the look of Preferences
+        let zed: Vec<_> = ui
+            .seen()
+            .into_iter()
+            .filter(|s| s.role == Role::RadioButton && s.label == "VS Code")
+            .collect();
+        assert_eq!(zed.len(), 2);
+        ui.click_at(zed[1].rect.center());
+        ui.shot("setup-dark-chosen");
+        click(&mut ui, Role::Button, "Get Started");
+        assert_eq!(ui.app().prefs_style.style, Style::VsCode);
+        assert_eq!(crate::keymap::chosen(ui.app()), crate::keymap::Preset::Zed);
+        assert!(ui.app().setup.done);
+        assert!(!ui.seen().iter().any(|s| s.label == "Get Started"));
+        drop(ui);
+        // light, and opened again later on
+        std::env::remove_var("NOTEPADEX_SETUP");
+        let mut ui = Ui::sized(false, &[], egui::vec2(1000.0, 760.0));
+        assert!(!ui.seen().iter().any(|s| s.label == "Get Started"));
+        let ctx = ui.h.ctx.clone();
+        crate::setup::run(ui.app(), &ctx, crate::setup::CMD_SETUP);
+        ui.settle();
+        ui.shot("setup-light");
+        ui.key(Modifiers::NONE, Key::Escape);
+        assert!(!ui.seen().iter().any(|s| s.label == "Done"));
+    });
+}
+
+#[test]
+fn preferences_as_in_zed() {
+    isolated("prefs_styles::preferences_as_in_zed", || {
+        let mut ui = open(Style::Zed, true);
+        ui.shot("zed-general");
+        click(&mut ui, Role::ListItem, "Appearance");
+        ui.shot("zed-appearance");
+        click(&mut ui, Role::ListItem, "Terminal");
+        ui.shot("zed-terminal");
+        // a switch, and back to its default
+        search(&mut ui, "current line highlight");
+        ui.shot("zed-search");
+        search(&mut ui, "mute sounds");
+        let muted = |ui: &mut Ui| {
+            let page = ui.app().dialogs.preference_page("MISC.");
+            page.checked("IDC_CHECK_MUTE_SOUNDS")
+        };
+        let usual = muted(&mut ui);
+        click(&mut ui, Role::CheckBox, "Mute Sounds");
+        assert_eq!(muted(&mut ui), !usual);
+        click(&mut ui, Role::Button, "Reset Mute Sounds");
+        assert_eq!(muted(&mut ui), usual);
+        // a number, with the button and typed; what is not one is refused
+        search(&mut ui, "snapshot interval");
+        let every = |ui: &mut Ui| {
+            let page = ui.app().dialogs.preference_page("Backup");
+            page.text("IDC_BACKUPDIR_RESTORESESSION_EDIT").to_string()
+        };
+        let before: i32 = every(&mut ui).parse().unwrap();
+        click(
+            &mut ui,
+            Role::Button,
+            "Increase Snapshot Interval (seconds)",
+        );
+        assert_eq!(every(&mut ui), (before + 1).to_string());
+        let field = "Snapshot Interval (seconds)";
+        click(&mut ui, Role::TextInput, field);
+        ui.key(Modifiers::COMMAND, Key::A);
+        ui.type_text("12");
+        ui.key(Modifiers::NONE, Key::Enter);
+        assert_eq!(every(&mut ui), "12");
+        click(&mut ui, Role::TextInput, field);
+        ui.key(Modifiers::COMMAND, Key::A);
+        ui.type_text("soon");
+        ui.key(Modifiers::NONE, Key::Enter);
+        assert_eq!(every(&mut ui), "12");
+        ui.shot("zed-error");
+        // a page as Notepad++ has it, and back
+        search(&mut ui, "font preview");
+        click(&mut ui, Role::Button, "Configure: Font Preview");
+        ui.shot("zed-page");
+        click(&mut ui, Role::Button, "Back");
+        assert!(ui.app().dialogs.preferences_open);
+        // out of the search, then out of the window
+        ui.key(Modifiers::NONE, Key::Escape);
+        ui.key(Modifiers::NONE, Key::Escape);
+        assert!(!ui.app().dialogs.preferences_open);
+    });
+}
+
+#[test]
+fn preferences_as_in_vs_code() {
+    isolated("prefs_styles::preferences_as_in_vs_code", || {
+        let mut ui = open(Style::VsCode, true);
+        ui.shot("code-start");
+        click(&mut ui, Role::ListItem, "Workbench");
+        ui.shot("code-workbench");
+        search(&mut ui, "mute");
+        ui.shot("code-search");
+        let name = "Accessibility › Signals: Mute";
+        let on = |ui: &mut Ui| {
+            let page = ui.app().dialogs.preference_page("MISC.");
+            page.checked("IDC_CHECK_MUTE_SOUNDS")
+        };
+        let usual = on(&mut ui);
+        click(&mut ui, Role::CheckBox, name);
+        assert_eq!(on(&mut ui), !usual);
+        search(&mut ui, "@modified");
+        ui.shot("code-modified");
+        assert!(find(&ui, Role::CheckBox, name).enabled);
+        // the menu of the gear
+        click(&mut ui, Role::Button, &format!("More Actions: {name}"));
+        ui.shot("code-gear");
+        click(&mut ui, Role::Button, "Copy Setting as JSON");
+        let json = format!("\"misc\": {{ \"mute_sounds\": {} }}", !usual);
+        assert_eq!(ui.clipboard, json);
+        click(&mut ui, Role::Button, &format!("More Actions: {name}"));
+        click(&mut ui, Role::Button, "Reset Setting");
+        assert_eq!(on(&mut ui), usual);
+        // a list: back to Notepad++'s look from here
+        search(&mut ui, "workbench.settings.editor");
+        click(&mut ui, Role::ComboBox, "Workbench › Settings: Editor");
+        ui.shot("code-list");
+        click(&mut ui, Role::Button, "Notepad++");
+        assert_eq!(ui.app().prefs_style.style, Style::Npp);
+        assert!(ui.app().dialogs.preferences_open);
+        ui.settle();
+        ui.shot("npp-again");
+    });
+}
+
+/// Every setting is drawn when it is gone to, and what else in the program
+/// points at a setting finds it.
+fn every_setting_shows(style: Style) {
+    let mut ui = open(style, false);
+    let all = crate::prefs_styles::items::all();
+    let mut shown = vec![false; all.len()];
+    for n in 0..all.len() {
+        // some come into sight with those above them
+        if shown[n] {
+            continue;
+        }
+        ui.app().prefs_style.show_item(n, 0.0);
+        ui.settle();
+        if n % 4 == 0 {
+            ui.shot(&format!("all-{style:?}-{n}"));
+        }
+        let seen: std::collections::HashSet<String> = ui
+            .seen()
+            .into_iter()
+            .flat_map(|s| [s.label, s.value])
+            .collect();
+        for (i, shown) in all.iter().zip(&mut shown) {
+            let what = match style {
+                Style::Zed => &i.zed_what,
+                _ => &i.code_what,
+            };
+            *shown |= seen.contains(what);
+        }
+        assert!(shown[n], "{style:?}: {} does not show", all[n].key);
+    }
+    for title in ["MISC.", "Backup", "Toolbar"] {
+        let mut pages = crate::dialogs::PREFERENCE_PAGES.iter();
+        let page = pages.position(|(t, _)| *t == title).unwrap();
+        let control = (title == "MISC.").then(|| "IDC_CHECK_MUTE_SOUNDS".to_string());
+        ui.app().dialogs.open_preference(page, control, 0.0);
+        ui.settle();
+        ui.shot(&format!("asked-{style:?}-{title}"));
+        if title == "MISC." {
+            let name = match style {
+                Style::Zed => "Mute Sounds",
+                _ => "Accessibility › Signals: Mute",
+            };
+            find(&ui, Role::CheckBox, name);
+        }
+    }
+}
+
+#[test]
+fn every_setting_shows_as_in_zed() {
+    isolated("prefs_styles::every_setting_shows_as_in_zed", || {
+        every_setting_shows(Style::Zed);
+    });
+}
+
+#[test]
+fn every_setting_shows_as_in_vs_code() {
+    isolated("prefs_styles::every_setting_shows_as_in_vs_code", || {
+        every_setting_shows(Style::VsCode);
+    });
+}

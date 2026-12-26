@@ -47,6 +47,8 @@ struct Print {
     /// Caret, anchor and first line shown: they change often, and wait
     /// like the text.
     place: (usize, usize, usize),
+    /// Whether there are steps to undo and to redo, when they are stored.
+    history: (bool, bool),
     /// The rest.
     meta: Meta,
 }
@@ -282,6 +284,8 @@ fn tab_state(
         backup: None,
         part: crate::csv_view::excel::part(doc).filter(|_| keep_text),
         text_file: None,
+        // (see `unwritten`)
+        history: Vec::new(),
         shown_as: Some(
             (crate::shown_as::of(app, i).into_iter())
                 .map(str::to_owned)
@@ -377,7 +381,7 @@ fn snapshot_tabs(
 /// The open documents as a session.
 #[cfg(any(test, target_arch = "wasm32"))]
 pub fn snapshot(app: &App) -> Session {
-    snapshot_with(app, |doc| kept_text(doc).unwrap_or_default())
+    snapshot_with(app, |doc| kept_text(doc).unwrap_or_default()).0
 }
 
 /// The text of a document for the session: encrypted when it has a password.
@@ -395,7 +399,7 @@ fn kept_text(doc: &Document) -> Option<String> {
 pub fn is_empty(app: &App) -> bool {
     // (what the text is does not matter)
     let some = |doc: &Document| if doc.len_chars() == 0 { "" } else { " " }.to_owned();
-    app.session.waiting.is_empty() && snapshot_with(app, some).is_empty()
+    app.session.waiting.is_empty() && snapshot_with(app, some).0.is_empty()
 }
 
 /// The kept text of `t` opens with a password only.
@@ -463,14 +467,17 @@ pub fn open_sealed(app: &mut App, t: &TabState, plain: Vec<u8>, encryption: nex_
     }
 }
 
-fn snapshot_with(app: &App, text_of: impl FnMut(&Document) -> String) -> Session {
+/// The same with another text for each document, and the index in `app.tabs`
+/// of each tab.
+fn snapshot_with(app: &App, text_of: impl FnMut(&Document) -> String) -> (Session, Vec<usize>) {
     let (mut tabs, active) = snapshot_tabs(app, text_of);
     let (numbers, layout) = layout(app);
     for (i, t) in &mut tabs {
         let view = app.tabs[*i].split.view;
         t.view = numbers.iter().find(|x| x.0 == view).map_or(0, |x| x.1);
     }
-    Session {
+    let places = tabs.iter().map(|(i, _)| *i).collect();
+    let session = Session {
         id: app.session.id.clone(),
         updated_ms: now_ms(),
         open: true,
@@ -479,7 +486,8 @@ fn snapshot_with(app: &App, text_of: impl FnMut(&Document) -> String) -> Session
         byte_offsets: false,
         folders: own_folders(app),
         layout,
-    }
+    };
+    (session, places)
 }
 
 /// How the views share the editor area, with the places of the documents
@@ -735,6 +743,9 @@ fn apply_state(app: &mut App, i: usize, t: &TabState, bytes: bool) {
     }
     if let Some(names) = &t.shown_as {
         crate::shown_as::restore(app, i, names);
+    }
+    if !shadow {
+        crate::undo_history::opened(app, i, &t.history);
     }
 }
 
@@ -1159,6 +1170,10 @@ fn print(app: &App) -> Vec<Print> {
                 id: t.id,
                 revision: d.revision(),
                 place: (d.sel.caret, d.sel.anchor, t.view.visible_lines.0),
+                history: match crate::undo_history::is_kept(app, i) {
+                    true => (d.can_undo(), d.can_redo()),
+                    false => (false, false),
+                },
                 meta: Meta {
                     dirty: d.is_dirty(),
                     path: d.path.clone(),
@@ -1405,7 +1420,7 @@ fn unwritten(app: &App) -> crate::platform::Unwritten {
     #[cfg(test)]
     crate::uitest::stores(app);
     let mut frozen = Vec::new();
-    let mut session = snapshot_with(app, |doc| {
+    let (mut session, places) = snapshot_with(app, |doc| {
         let encryption = doc.encryption().cloned();
         let key = encryption.as_ref().map_or(0, |e| e.id());
         let key = (doc.lineage(), doc.revision(), key);
@@ -1424,8 +1439,33 @@ fn unwritten(app: &App) -> crate::platform::Unwritten {
             },
         )
         .collect();
+    let mut histories = Vec::new();
+    for (t, i) in places.into_iter().enumerate() {
+        if session.tabs[t].clone_of.is_some() || !crate::undo_history::is_kept(app, i) {
+            continue;
+        }
+        let tab = &app.tabs[i];
+        if let Some(files) = crate::undo_history::waiting(app, tab.id) {
+            session.tabs[t].history = files.to_vec();
+            continue;
+        }
+        let host = &app.session.desktop;
+        let encryption = tab.doc.encryption().cloned();
+        let password = encryption.as_ref().map_or(0, |e| e.id());
+        if let Some(parts) = (tab.doc).history_parts(&|part| host.holds_history(part, password)) {
+            histories.push(crate::platform::UnwrittenHistory {
+                tab: t,
+                parts,
+                encryption,
+            });
+        }
+    }
     session.tabs.extend(app.session.waiting.iter().cloned());
-    crate::platform::Unwritten { session, texts }
+    crate::platform::Unwritten {
+        session,
+        texts,
+        histories,
+    }
 }
 
 #[cfg(target_arch = "wasm32")]
@@ -1440,7 +1480,7 @@ fn store_open(app: &mut App) -> Option<bool> {
     // has its key
     let mut fresh: Vec<(String, String)> = Vec::new();
     let mut whole = true;
-    let mut session = snapshot_with(app, |doc| {
+    let (mut session, _) = snapshot_with(app, |doc| {
         let password = doc.encryption().map_or(0, |e| e.id());
         let key = format!("{}.{}.{password}", doc.lineage(), doc.revision());
         let key = web_store::key(&key);
