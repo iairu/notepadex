@@ -5961,6 +5961,8 @@ impl App {
         part("python_packages", || {
             crate::python_packages::frame(self, &ctx)
         });
+        #[cfg(unix)]
+        part("login_path", || crate::login_path::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("toolchains", || crate::toolchains::frame(self, &ctx));
         part("lsp", || crate::lsp::frame(self, &ctx));
