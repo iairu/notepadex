@@ -365,10 +365,28 @@ pub fn locate(local: &Path) -> Option<(Server, String)> {
         return None;
     }
     let root = cache_root();
-    remote_of(&root, local).or_else(|| {
-        let canonical = crate::fs::canonicalize(&root).ok()?;
-        remote_of(&canonical, local)
-    })
+    remote_of(&root, local).or_else(|| remote_of(&real_root(&root), local))
+}
+
+/// The real name of the folder `root`, which need not be there. It is looked
+/// up once: [`locate`] is asked about every document in every frame, and the
+/// disk may take its time.
+fn real_root(root: &Path) -> PathBuf {
+    static KNOWN: RwLock<Option<(PathBuf, PathBuf)>> = RwLock::new(None);
+    if let Some((of, real)) = KNOWN.read().ok().as_deref().and_then(|k| k.as_ref()) {
+        if of == root {
+            return real.clone();
+        }
+    }
+    let real = root.ancestors().find_map(|above| {
+        let real = crate::fs::canonicalize(above).ok()?;
+        Some(real.join(root.strip_prefix(above).ok()?))
+    });
+    let real = real.unwrap_or_else(|| root.to_path_buf());
+    if let Ok(mut known) = KNOWN.write() {
+        *known = Some((root.to_path_buf(), real.clone()));
+    }
+    real
 }
 
 /// The stand-in of `path` (absolute) on `server`; the file itself, as

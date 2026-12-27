@@ -397,11 +397,24 @@ pub fn call<R>(app: &mut App, index: Option<usize>, f: impl FnOnce() -> R) -> R 
         Some(format!("plugin {}", p.module))
     });
     let _doing = crate::freeze::doing(plugin.unwrap_or_else(|| "plugin".to_owned()));
+    // (also when it panics: nobody may find an App there that is in use)
+    struct Before(*mut App);
+    impl Drop for Before {
+        fn drop(&mut self) {
+            CALLING.with(|c| c.set(self.0));
+        }
+    }
     let p = app as *mut App;
-    let prev = CALLING.with(|c| c.replace(p));
-    let r = f();
-    CALLING.with(|c| c.set(prev));
-    r
+    let _before = Before(CALLING.with(|c| c.replace(p)));
+    f()
+}
+
+/// Whether the App is there but in use, by a frame or another message: it
+/// can be reached a little later.
+pub fn is_busy() -> bool {
+    CALLING.with(|c| c.get()).is_null()
+        && !BOXED.with(|b| b.get()).is_null()
+        && (IN_UI.with(|f| f.get()) || ACTIVE.with(|a| a.get()))
 }
 
 /// Runs `f` with the App, if it can be reached now.
@@ -412,7 +425,7 @@ pub fn with_app<R>(f: impl FnOnce(&mut App) -> R) -> Option<R> {
         // until the call returns; taking it out makes sure only this
         // message uses it (a call into a plugin from `f` puts it back).
         // A panic must not reach the plugin: it would end the program.
-        let r = crate::crash::part("plugin message", || f(unsafe { &mut *calling }));
+        let r = crate::crash::always("plugin message", || f(unsafe { &mut *calling }));
         CALLING.with(|c| c.set(calling));
         return r;
     }
@@ -423,7 +436,7 @@ pub fn with_app<R>(f: impl FnOnce(&mut App) -> R) -> Option<R> {
     ACTIVE.with(|a| a.set(true));
     // SAFETY: eframe is not running the App (IN_UI is false) and no other
     // message is using it (ACTIVE), so this is the only reference.
-    let r = crate::crash::part("plugin message", || f(unsafe { &mut *boxed }));
+    let r = crate::crash::always("plugin message", || f(unsafe { &mut *boxed }));
     ACTIVE.with(|a| a.set(false));
     r
 }
@@ -481,7 +494,8 @@ pub fn is_npp_message(msg: u32) -> bool {
         || (RUNCOMMAND_USER..RUNCOMMAND_USER + 100).contains(&msg)
 }
 
-/// The window procedure of the main window, before winit's.
+/// The window procedure of the main window, before winit's. ([`with_app`]
+/// keeps a panic from leaving it.)
 pub unsafe extern "system" fn main_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     if is_npp_message(msg) {
         return with_app(|app| super::host::nppm(app, msg, w, l)).unwrap_or(0);
@@ -515,20 +529,24 @@ unsafe extern "system" fn dialog_keys(code: i32, w: WPARAM, l: LPARAM) -> LRESUL
     if code >= 0 && w as u32 == PM_REMOVE {
         if let Some(m) = (l as *mut MSG).as_mut() {
             if (WM_KEYFIRST..=WM_KEYLAST).contains(&m.message) {
-                let dialogs = with_dialogs(|d| d.to_vec());
-                for d in dialogs {
-                    if (d == m.hwnd || IsChild(d, m.hwnd) != 0) && IsDialogMessageW(d, m) != 0 {
-                        m.message = WM_NULL;
-                        break;
-                    }
-                }
-                if m.message != WM_NULL && menubar::accelerate(m) {
-                    m.message = WM_NULL;
-                }
+                crate::crash::always("plugin keys", || dialog_key(m));
             }
         }
     }
     CallNextHookEx(std::ptr::null_mut(), code, w, l)
+}
+
+unsafe fn dialog_key(m: &mut MSG) {
+    let dialogs = with_dialogs(|d| d.to_vec());
+    for d in dialogs {
+        if (d == m.hwnd || IsChild(d, m.hwnd) != 0) && IsDialogMessageW(d, m) != 0 {
+            m.message = WM_NULL;
+            break;
+        }
+    }
+    if m.message != WM_NULL && menubar::accelerate(m) {
+        m.message = WM_NULL;
+    }
 }
 
 thread_local! {
@@ -584,6 +602,10 @@ pub fn watch<R>(app: &mut App, view: usize, f: impl FnOnce(&mut App) -> R) -> R 
 
 /// The window procedure of the Scintilla windows.
 unsafe extern "system" fn sci_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    crate::crash::always("plugin window", || sci_window_message(hwnd, msg, w, l)).unwrap_or(0)
+}
+
+unsafe fn sci_window_message(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     let editor = own_window::is_editor(hwnd);
     match msg {
         SCI_GETDIRECTFUNCTION => direct as *const () as isize,
@@ -1328,6 +1350,25 @@ fn targets(app: &App) -> Vec<Target> {
     })
 }
 
+/// Whether NotepadEX waits until every plugin has dealt with a notification,
+/// `code` of the main window (`from` 0) or an editor: what comes next depends
+/// on it, or is only there meanwhile. The others are told when they come to
+/// it, so that a slow one does not hold up typing.
+fn is_awaited(from: usize, code: u32) -> bool {
+    match from {
+        0 => matches!(
+            code,
+            NPPN_TBMODIFICATION
+                | NPPN_READY
+                | NPPN_FILEBEFORESAVE
+                | NPPN_BEFORESHUTDOWN
+                | NPPN_SHUTDOWN
+        ),
+        // it may keep the entry from being written
+        _ => code == SCN_AUTOCSELECTION,
+    }
+}
+
 /// Tells every plugin `n` (beNotified).
 pub fn notify(app: &mut App, n: &mut ScNotification) {
     let from = app.npp.host.as_ref().map_or(0, |h| {
@@ -1341,7 +1382,10 @@ pub fn notify(app: &mut App, n: &mut ScNotification) {
             Target::Inside(index, f, _) => {
                 call(app, Some(index), || unsafe { f(n as *mut ScNotification) })
             }
-            Target::Apart(pid) => call(app, None, || link::notify(pid, from as isize, n)),
+            Target::Apart(pid) => {
+                let wait = is_awaited(from, n.nmhdr.code);
+                call(app, None, || link::notify(pid, from as isize, n, wait));
+            }
         }
     }
 }
@@ -1545,6 +1589,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
     let rects = [false, true]
         .map(|second| crate::views::shown(app, second).and_then(|i| app.tabs[i].view.screen_rect));
     place::place_views(app, rects, ctx.pixels_per_point());
+    call(app, None, || link::catch_up(TOLD));
     // what is typed this frame, for SCN_CHARADDED once the editor has it
     let eol = app.tabs[app.active.min(app.tabs.len() - 1)].doc.eol;
     let held = &app.tabs[app.active.min(app.tabs.len() - 1)]
@@ -1570,6 +1615,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context, frame: &eframe::Frame) {
     app.npp.seen.frames += 1;
     script(app, ctx);
 }
+
+/// How long a frame waits until the plugins have dealt with what they were
+/// told, all of them together. Those that need longer go on while NotepadEX
+/// does, and are not waited for until they are done.
+const TOLD: std::time::Duration = std::time::Duration::from_millis(10);
 
 /// How long a frame waits for the plugins that paint, all of them together:
 /// what they paint is seen with the text it belongs to then.
@@ -1605,7 +1655,8 @@ pub fn paint_views(app: &mut App, ctx: &egui::Context) {
             d => soon = d.into_iter().chain(soon).min(),
         }
     }
-    let waited = ink.awaited();
+    let mut waited = ink.awaited();
+    waited.retain(|pid| !link::is_behind(*pid));
     if !waited.is_empty() {
         call(app, None, || link::serve(&waited, PATIENCE));
     }
