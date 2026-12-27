@@ -1,9 +1,10 @@
 //! Plugins > Pixel Cats: they run after the pointer at the bottom of the
-//! editor, never over the text, and are at rest when it is.
+//! editor, beside the text
+//! where it leaves room and else in front of it, and are at rest when it is.
 
 use super::driver::Ui;
 use crate::pixel_cats::{Look, ID_BLOSSOM, ID_CHASERS, ID_OFF, ID_RUN};
-use egui::{pos2, vec2, Rect};
+use egui::{pos2, vec2, Key, Modifiers, Rect};
 
 const STEP: f32 = 0.05;
 
@@ -198,5 +199,83 @@ fn settings_json_has_them() {
         crate::config::Config::autosave(ui.app(), &ctx, true);
         let stored = std::fs::read_to_string(&file).unwrap();
         assert_eq!(stored, text("chasers", true));
+    });
+}
+
+/// They are at the bottom of the window wherever the text is scrolled to,
+/// also where it fills the whole width.
+#[test]
+fn at_the_bottom_at_any_scroll_position() {
+    super::isolated("pixel_cats::at_the_bottom_at_any_scroll_position", || {
+        let dir = super::work_dir();
+        let long = "The quick brown fox jumps over the lazy dog near the river. ".repeat(6);
+        let code: String = (0..300).map(|i| format!("let step_{i} = {i};\n")).collect();
+        let prose = format!("{long}\n").repeat(120);
+        let mut gone = Vec::new();
+        for (name, text, wrap) in [
+            ("code.rs", &code, false),
+            ("prose.txt", &prose, false),
+            ("prose.txt", &prose, true),
+        ] {
+            let file = dir.join(name);
+            std::fs::write(&file, text).unwrap();
+            let mut ui = Ui::paced(
+                false,
+                std::slice::from_ref(&file),
+                vec2(1100.0, 700.0),
+                STEP,
+            );
+            ui.app().settings.word_wrap = wrap;
+            let all = editor(&mut ui);
+            ui.hover(pos2(all.right() - 300.0, all.center().y));
+            for turn in ["top", "middle", "end"] {
+                match turn {
+                    "middle" => (0..2).for_each(|_| ui.key(Modifiers::NONE, Key::PageDown)),
+                    "end" => ui.key(Modifiers::COMMAND, Key::End),
+                    _ => {}
+                }
+                frames(&mut ui, 30);
+                for look in [ID_CHASERS, ID_BLOSSOM] {
+                    command(&mut ui, ID_OFF);
+                    frames(&mut ui, 3);
+                    let before = ui.picture().px.clone();
+                    command(&mut ui, look);
+                    frames(&mut ui, 3);
+                    ui.shot(&format!("cats-{name}-{wrap}-{turn}-{look}"));
+                    let mut low = all;
+                    low.min.y = all.bottom() - all.height() * 0.2;
+                    let n = changed(&ui, &before, low).1;
+                    // seen by their places too: the scene alone changes
+                    // more than they do
+                    let least = if look == ID_BLOSSOM { 9000 } else { 300 };
+                    let high = cats(&mut ui).shown();
+                    let kept = high.iter().all(|r| low.expand(17.0).contains_rect(*r));
+                    assert!(kept, "{name} {turn}: {high:?} in {low:?}");
+                    // solid, also in front of the text: as white as they are
+                    if look == ID_CHASERS {
+                        let p = ui.picture();
+                        let white = |x: usize, y: usize| {
+                            p.px[y * p.size[0] + x][..3].iter().all(|c| *c > 251)
+                        };
+                        for r in high {
+                            let (rows, cols) = (
+                                r.top() as usize..r.bottom() as usize,
+                                r.left() as usize..r.right() as usize,
+                            );
+                            let fur: usize = rows
+                                .map(|y| cols.clone().filter(|x| white(*x, y)).count())
+                                .sum();
+                            if fur < 40 {
+                                gone.push(format!("{name} wrap {wrap} {turn}: faint, {fur}"));
+                            }
+                        }
+                    }
+                    if n < least {
+                        gone.push(format!("{name} wrap {wrap} {turn} {look}: {n}"));
+                    }
+                }
+            }
+        }
+        assert!(gone.is_empty(), "{}", gone.join("\n"));
     });
 }

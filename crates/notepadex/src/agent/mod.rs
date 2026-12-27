@@ -2821,6 +2821,37 @@ fn error_box(ui: &mut Ui, t: &crate::theme::Theme, add: impl FnOnce(&mut Ui)) {
         });
 }
 
+/// Shows a list whose name is cut off at `width`. By itself a list takes that
+/// as the least, and all the room there is for a long name.
+fn as_wide_as<R>(ui: &mut Ui, width: f32, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let add = |ui: &mut Ui| {
+        ui.set_max_width(width);
+        add(ui)
+    };
+    ui.scope(add).inner
+}
+
+/// Shows a part of the panel in `rect`. What needs more room is cut off,
+/// and makes neither the panel nor what follows wider.
+fn inside<R>(ui: &mut Ui, rect: egui::Rect, add: impl FnOnce(&mut Ui) -> R) -> R {
+    let mut part = ui.new_child(egui::UiBuilder::new().max_rect(rect));
+    // (with the lines around fields)
+    part.shrink_clip_rect(rect.expand(2.0));
+    let out = add(&mut part);
+    ui.advance_cursor_after_rect(rect);
+    out
+}
+
+/// The button that sends the message, or stops the answer.
+fn send_button(ui: &mut Ui, a: &Agent, label: String, actions: &mut Vec<Action>) {
+    let stop = a.busy();
+    let enabled = stop || !a.input.trim().is_empty() && a.thread.waiting() == 0;
+    let button = egui::Button::new(label);
+    if ui.add_enabled(enabled, button).clicked() {
+        actions.push(if stop { Action::Stop } else { Action::Send });
+    }
+}
+
 /// The models of the external agent picked, beside the agent.
 fn agent_models(ui: &mut Ui, a: &Agent, width: f32, actions: &mut Vec<Action>) {
     let id = &a.settings.external;
@@ -2832,12 +2863,9 @@ fn agent_models(ui: &mut Ui, a: &Agent, width: f32, actions: &mut Vec<Action>) {
         (None, Some(p)) => p.clone(),
         (None, None) => crate::native_lang::ui("Default model").into_owned(),
     };
-    let r = egui::ComboBox::from_id_salt("agent_own_model")
-        .selected_text(label)
-        .width(width)
-        .height(400.0)
-        .truncate()
-        .show_ui(ui, |ui| {
+    let list = egui::ComboBox::from_id_salt("agent_own_model").selected_text(label);
+    let r = as_wide_as(ui, width, |ui| {
+        list.width(width).height(400.0).truncate().show_ui(ui, |ui| {
             let Some(models) = known else {
                 let text = if a.checking(id) {
                     "Looking for models…"
@@ -2871,7 +2899,8 @@ fn agent_models(ui: &mut Ui, a: &Agent, width: f32, actions: &mut Vec<Action>) {
                     actions.push(Action::AgentModel(m.id.clone()));
                 }
             }
-        });
+        })
+    });
     let r = r
         .response
         .on_hover_text(crate::native_lang::ui("The model that the external agent uses").as_ref());
@@ -2890,12 +2919,9 @@ pub fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32, agents: bo
     } else {
         a.model_label()
     };
-    egui::ComboBox::from_id_salt(id)
-        .selected_text(label)
-        .width(width)
-        .height(400.0)
-        .truncate()
-        .show_ui(ui, |ui| {
+    let list = egui::ComboBox::from_id_salt(id).selected_text(label);
+    as_wide_as(ui, width, |ui| {
+        list.width(width).height(400.0).truncate().show_ui(ui, |ui| {
             if agents && !crate::platform::IS_WEB {
                 ui.label(
                     RichText::new(crate::native_lang::ui("External Agents").as_ref())
@@ -3014,7 +3040,8 @@ pub fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32, agents: bo
                     .weak(),
                 );
             }
-        });
+        })
+    });
     if changed {
         a.save_settings();
     }
@@ -3762,68 +3789,93 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
     let inner = ui
         .available_rect_before_wrap()
         .shrink2(egui::vec2(6.0, 4.0));
-    ui.scope_builder(egui::UiBuilder::new().max_rect(inner), |ui| {
-            text_size(ui, &mut a, &mut actions);
-            ui.visuals_mut().override_text_color = Some(t.text);
-            // the toolbar: new thread, history, settings
-            ui.horizontal(|ui| {
-                if ui
-                    .button(format!("✚ {}", crate::native_lang::ui("New Thread")))
-                    .clicked()
-                {
-                    actions.push(Action::NewThread);
-                }
-                if ui
-                    .selectable_label(a.show_history, crate::native_lang::ui("History").as_ref())
-                    .on_hover_text(crate::native_lang::ui("The earlier threads").as_ref())
-                    .clicked()
-                {
-                    a.show_history = !a.show_history;
-                }
-                if ui
-                    .selectable_label(
-                        a.show_settings,
-                        format!("⚙ {}", crate::native_lang::ui("Settings")),
-                    )
-                    .clicked()
-                {
-                    a.show_settings = !a.show_settings;
+    inside(ui, inner, |ui| {
+        text_size(ui, &mut a, &mut actions);
+        ui.visuals_mut().override_text_color = Some(t.text);
+        // the toolbar: new thread, history, settings
+        ui.horizontal_wrapped(|ui| {
+            if ui
+                .button(format!("✚ {}", crate::native_lang::ui("New Thread")))
+                .clicked()
+            {
+                actions.push(Action::NewThread);
+            }
+            if ui
+                .selectable_label(a.show_history, crate::native_lang::ui("History").as_ref())
+                .on_hover_text(crate::native_lang::ui("The earlier threads").as_ref())
+                .clicked()
+            {
+                a.show_history = !a.show_history;
+            }
+            if ui
+                .selectable_label(
+                    a.show_settings,
+                    format!("⚙ {}", crate::native_lang::ui("Settings")),
+                )
+                .clicked()
+            {
+                a.show_settings = !a.show_settings;
+            }
+        });
+        let risks = unsafe_options::on();
+        if !risks.is_empty() {
+            let text = format!(
+                "⚠ {}: {}",
+                crate::native_lang::ui(unsafe_options::TITLE),
+                risks.len()
+            );
+            let color = ui.visuals().error_fg_color;
+            let names: Vec<_> = risks
+                .iter()
+                .map(|r| crate::native_lang::ui(r.title()))
+                .collect();
+            if ui
+                .link(RichText::new(text).small().color(color))
+                .on_hover_text(names.join("\n"))
+                .clicked()
+            {
+                unsafe_options::open(&mut a);
+            }
+        }
+        jobs::jobs_ui(ui, &a, &t, &mut actions);
+        if a.thread.external.is_none()
+            && a.settings.external.is_empty()
+            && !a.thread.rules_found.is_empty()
+        {
+            ui.horizontal_wrapped(|ui| {
+                ui.label(
+                    RichText::new(crate::native_lang::ui("Rules:").as_ref())
+                        .small()
+                        .color(t.dim_text),
+                );
+                for f in &a.thread.rules_found {
+                    let name = f
+                        .file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_default();
+                    let name = if f == &rules::user_file() {
+                        crate::native_lang::ui("My Rules").into_owned()
+                    } else {
+                        name
+                    };
+                    if ui
+                        .link(RichText::new(name).small())
+                        .on_hover_text(f.display().to_string())
+                        .clicked()
+                    {
+                        actions.push(Action::OpenFile(f.clone()));
+                    }
                 }
             });
-            let risks = unsafe_options::on();
-            if !risks.is_empty() {
-                let text = format!("⚠ {}: {}", crate::native_lang::ui(unsafe_options::TITLE), risks.len());
-                let color = ui.visuals().error_fg_color;
-                let names: Vec<_> = risks.iter().map(|r| crate::native_lang::ui(r.title())).collect();
-                if ui
-                    .link(RichText::new(text).small().color(color))
-                    .on_hover_text(names.join("\n"))
-                    .clicked()
-                {
-                    unsafe_options::open(&mut a);
-                }
-            }
-            jobs::jobs_ui(ui, &a, &t, &mut actions);
-            if a.thread.external.is_none() && a.settings.external.is_empty() && !a.thread.rules_found.is_empty() {
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(crate::native_lang::ui("Rules:").as_ref()).small().color(t.dim_text));
-                    for f in &a.thread.rules_found {
-                        let name = f.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                        let name = if f == &rules::user_file() { crate::native_lang::ui("My Rules").into_owned() } else { name };
-                        if ui.link(RichText::new(name).small()).on_hover_text(f.display().to_string()).clicked() {
-                            actions.push(Action::OpenFile(f.clone()));
-                        }
-                    }
-                });
-            }
-            if a.show_settings {
-                egui::ScrollArea::vertical()
-                    .id_salt("agent_settings")
-                    .max_height((ui.available_height() * 0.6).max(160.0))
-                    .show(ui, |ui| settings_ui(ui, &mut a, &mut actions));
-            }
-            if a.show_history {
-                egui::Frame::new()
+        }
+        if a.show_settings {
+            egui::ScrollArea::vertical()
+                .id_salt("agent_settings")
+                .max_height((ui.available_height() * 0.6).max(160.0))
+                .show(ui, |ui| settings_ui(ui, &mut a, &mut actions));
+        }
+        if a.show_history {
+            egui::Frame::new()
                     .stroke(egui::Stroke::new(1.0, t.edge))
                     .corner_radius(4.0)
                     .inner_margin(6.0)
@@ -3872,53 +3924,77 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
                                 }
                             });
                     });
+        }
+        // Ollama's trouble matters when it is in use, or nothing else is
+        let ollama_matters = a.settings.external.is_empty()
+            && a.settings.provider == Provider::Ollama
+            && (a.settings.model.is_empty() || a.model().is_none());
+        let hosted_error = a
+            .hosted_errors
+            .iter()
+            .find(|(p, _)| *p == a.settings.provider)
+            .map(|(_, e)| e.clone());
+        if a.looking() && a.models.is_empty() && a.settings.external.is_empty() {
+            ui.horizontal_wrapped(|ui| {
+                ui.busy();
+                ui.label(
+                    crate::native_lang::ui("Connecting to Ollama at {}…").replacen(
+                        "{}",
+                        &a.settings.base_url(),
+                        1,
+                    ),
+                );
+            });
+        } else if a.trouble().is_some() {
+            // (the thread says it)
+        } else if let Some(e) =
+            hosted_error.filter(|_| a.settings.provider.hosted() && a.settings.external.is_empty())
+        {
+            ui.add(egui::Label::new(RichText::new(e).color(t.error)).wrap());
+            if ui
+                .small_button(crate::native_lang::ui("Retry").as_ref())
+                .clicked()
+            {
+                actions.push(Action::Refresh);
             }
-            // Ollama's trouble matters when it is in use, or nothing else is
-            let ollama_matters = a.settings.external.is_empty()
-                && a.settings.provider == Provider::Ollama
-                && (a.settings.model.is_empty() || a.model().is_none());
-            let hosted_error = a
-                .hosted_errors
-                .iter()
-                .find(|(p, _)| *p == a.settings.provider)
-                .map(|(_, e)| e.clone());
-            if a.looking() && a.models.is_empty() && a.settings.external.is_empty() {
-                ui.horizontal(|ui| {
-                    ui.busy();
-                    ui.label(
-                        crate::native_lang::ui("Connecting to Ollama at {}…")
-                            .replacen("{}", &a.settings.base_url(), 1),
-                    );
-                });
-            } else if a.trouble().is_some() {
-                // (the thread says it)
-            } else if let Some(e) = hosted_error.filter(|_| a.settings.provider.hosted() && a.settings.external.is_empty()) {
-                ui.add(egui::Label::new(RichText::new(e).color(t.error)).wrap());
+        } else if let Some(e) = a.models_error.as_ref().filter(|_| ollama_matters) {
+            ui.add(egui::Label::new(RichText::new(e).color(t.error)).wrap());
+            ui.horizontal(|ui| {
+                ui.hyperlink_to(
+                    crate::native_lang::ui("Download Ollama").as_ref(),
+                    "https://ollama.com/download",
+                );
                 if ui
                     .small_button(crate::native_lang::ui("Retry").as_ref())
                     .clicked()
                 {
                     actions.push(Action::Refresh);
                 }
-            } else if let Some(e) = a.models_error.as_ref().filter(|_| ollama_matters) {
-                ui.add(egui::Label::new(RichText::new(e).color(t.error)).wrap());
-                ui.horizontal(|ui| {
-                    ui.hyperlink_to(
-                        crate::native_lang::ui("Download Ollama").as_ref(),
-                        "https://ollama.com/download",
-                    );
-                    if ui
-                        .small_button(crate::native_lang::ui("Retry").as_ref())
-                        .clicked()
-                    {
-                        actions.push(Action::Refresh);
-                    }
-                });
-            }
-            ui.separator();
-            // the thread, then the message editor at the bottom
-            let editor_height = 128.0;
-            let height = (ui.available_height() - editor_height).max(60.0);
+            });
+        }
+        ui.separator();
+        // the thread, then the message editor at the bottom
+        let send = if a.busy() {
+            format!("■ {}", crate::native_lang::ui("Stop"))
+        } else {
+            crate::native_lang::ui("Send").into_owned()
+        };
+        let send_width = {
+            let font = egui::TextStyle::Button.resolve(ui.style());
+            let text = ui.painter().layout_no_wrap(send.clone(), font, t.text);
+            text.size().x + 2.0 * ui.spacing().button_padding.x + ui.spacing().item_spacing.x
+        };
+        // no room for the lists and the button beside each other: it goes
+        // below them
+        let narrow = ui.available_width() < send_width + 200.0;
+        let mut editor_height = 128.0;
+        if narrow {
+            editor_height += ui.spacing().interact_size.y + ui.spacing().item_spacing.y;
+        }
+        let height = (ui.available_height() - editor_height).max(60.0);
+        let size = egui::vec2(ui.available_width(), height);
+        let thread = egui::Rect::from_min_size(ui.cursor().min, size);
+        inside(ui, thread, |ui| {
             egui::ScrollArea::vertical()
                 .id_salt("agent_thread")
                 .max_height(height)
@@ -3943,13 +4019,8 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
                         };
                         ui.add(
                             egui::Label::new(
-                                RichText::new(
-                                    crate::native_lang::ui(
-                                        hint,
-                                    )
-                                    .as_ref(),
-                                )
-                                .color(t.dim_text),
+                                RichText::new(crate::native_lang::ui(hint).as_ref())
+                                    .color(t.dim_text),
                             )
                             .wrap(),
                         );
@@ -3966,9 +4037,14 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
                         ui.add_space(6.0);
                     }
                     check::ui(ui, &a, &t, &mut actions);
-                    let condensing = a.thread.stream.as_ref().is_some_and(|s| s.condensing.is_some());
+                    let condensing = a
+                        .thread
+                        .stream
+                        .as_ref()
+                        .is_some_and(|s| s.condensing.is_some());
                     if condensing
-                        || a.busy() && !matches!(a.thread.entries.last(), Some(Entry::Assistant { .. }))
+                        || a.busy()
+                            && !matches!(a.thread.entries.last(), Some(Entry::Assistant { .. }))
                     {
                         let label = if condensing {
                             "Condensing the conversation…"
@@ -4008,10 +4084,11 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
                     {
                         actions.push(Action::AllowAll);
                     }
-                });
-            ui.separator();
-            let listed = mentions::keys(app, &mut a, &project_roots, ui);
-            let r = ui.add(
+                })
+        });
+        ui.separator();
+        let listed = mentions::keys(app, &mut a, &project_roots, ui);
+        let r = ui.add(
                 egui::TextEdit::multiline(&mut a.input)
                     .id_salt("agent_input")
                     .hint_text(
@@ -4023,24 +4100,24 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
                     .desired_rows(3)
                     .desired_width(ui.available_width()),
             );
-            a.input_id = Some(r.id);
-            if listed {
-                mentions::show(&mut a, ui, r.rect, &t);
+        a.input_id = Some(r.id);
+        if listed {
+            mentions::show(&mut a, ui, r.rect, &t);
+        }
+        if a.focus_input {
+            r.request_focus();
+            a.focus_input = false;
+        }
+        if r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift) {
+            if a.input.ends_with('\n') {
+                a.input.pop();
             }
-            if a.focus_input {
-                r.request_focus();
-                a.focus_input = false;
-            }
-            if r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter) && !i.modifiers.shift) {
-                if a.input.ends_with('\n') {
-                    a.input.pop();
-                }
-                actions.push(Action::Send);
-            }
-            ui.horizontal(|ui| {
-                // Zed's profile selector (an external agent has its own)
-                let profile = a.settings.profile;
-                if a.settings.external.is_empty() {
+            actions.push(Action::Send);
+        }
+        ui.horizontal(|ui| {
+            // Zed's profile selector (an external agent has its own)
+            let profile = a.settings.profile;
+            if a.settings.external.is_empty() {
                 egui::ComboBox::from_id_salt("agent_profile")
                     .selected_text(crate::native_lang::ui(profile.name()).as_ref())
                     .width(70.0)
@@ -4059,39 +4136,30 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
                             }
                         }
                     });
+            }
+            let button = if narrow { 0.0 } else { send_width };
+            let w = (ui.available_width() - button).max(60.0);
+            let picked = if a.settings.external.is_empty() {
+                model_picker(ui, &mut a, "agent_model", w, true)
+            } else {
+                let half = (w - ui.spacing().item_spacing.x) / 2.0;
+                let picked = model_picker(ui, &mut a, "agent_model", half, true);
+                if !picked {
+                    agent_models(ui, &a, half, &mut actions);
                 }
-                let w = (ui.available_width() - 70.0).max(90.0);
-                let picked = if a.settings.external.is_empty() {
-                    model_picker(ui, &mut a, "agent_model", w, true)
-                } else {
-                    let half = (w - ui.spacing().item_spacing.x) / 2.0;
-                    let picked = model_picker(ui, &mut a, "agent_model", half, true);
-                    if !picked {
-                        agent_models(ui, &a, half, &mut actions);
-                    }
-                    picked
-                };
-                if picked {
-                    actions.push(Action::Check);
-                }
-                if a.busy() {
-                    if ui
-                        .button(format!("■ {}", crate::native_lang::ui("Stop")))
-                        .clicked()
-                    {
-                        actions.push(Action::Stop);
-                    }
-                } else if ui
-                    .add_enabled(
-                        !a.input.trim().is_empty() && a.thread.waiting() == 0,
-                        egui::Button::new(crate::native_lang::ui("Send").as_ref()),
-                    )
-                    .clicked()
-                {
-                    actions.push(Action::Send);
-                }
-            });
-            ui.horizontal(|ui| {
+                picked
+            };
+            if picked {
+                actions.push(Action::Check);
+            }
+            if !narrow {
+                send_button(ui, &a, send.clone(), &mut actions);
+            }
+        });
+        if narrow {
+            send_button(ui, &a, send, &mut actions);
+        }
+        ui.horizontal(|ui| {
                 jobs::place_ui(ui, &mut a, &t);
                 if a.thread.waiting() > 0 {
                     ui.label(
@@ -4134,7 +4202,7 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
                     }
                 }
             });
-        });
+    });
     app.agent = a;
     actions
 }

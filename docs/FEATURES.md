@@ -27,7 +27,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Automatic saving:** files save themselves after a pause in the typing and when you switch to another tab or program. Off by default, for all files or folder by folder (**File > Automatic Saving**). If another program changed the file, you are asked before it is overwritten.
 - **Fonts:** a list with every font in its own letters, search, filters and a preview, ligatures, OpenType features and fallback fonts.
 - **Background image:** a picture behind the text, such as a transparent PNG in a corner of the editor, as faint as you like, and another one behind the terminal (**Preferences > Background Image**).
-- **Pixel Cats:** three small cats at the bottom of the editor run after the mouse pointer and keep off the text, plain or in a see-through cherry blossom scene. Off by default (**Plugins > Pixel Cats**).
+- **Pixel Cats:** three small cats at the bottom of the editor run after the mouse pointer, beside the text where there is room, plain or in front of a see-through cherry blossom scene. Off by default (**Plugins > Pixel Cats**).
 - **Encrypted unsaved text:** with a key in the system's credential store, or with a [master password](RECOVERY.md#master-password) where there is none.
 - **Undo after a restart:** in unsaved documents and saved files, [stored encrypted](RECOVERY.md#undo-after-a-restart).
 - **Passwords out of sight:** passwords and keys show as dots in the text, panels and terminals (**View > Hide Passwords and Keys**), always while you share your screen, and copied ones stay out of the clipboard history and cloud clipboard of Windows.

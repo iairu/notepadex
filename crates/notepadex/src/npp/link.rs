@@ -719,7 +719,7 @@ pub fn ended() -> Vec<u32> {
 
 /// Lays the windows the plugins take for Notepad++ over the real one:
 /// `views` are the places of the editors in it. Dialogs are centred on them
-/// and lists placed by them.
+/// and lists placed by them. Call it within [`win::call`].
 pub fn place(main: HWND, views: &[[i32; 4]]) {
     let mut at = POINT { x: 0, y: 0 };
     // SAFETY: the main window.
@@ -732,29 +732,27 @@ pub fn place(main: HWND, views: &[[i32; 4]]) {
     let places: Vec<[i32; 4]> = std::iter::once(window)
         .chain(views.iter().copied())
         .collect();
-    PEERS.with(|p| {
-        for p in p.borrow_mut().iter_mut() {
-            if p.buried || p.npp.is_null() || p.placed == places {
-                continue;
-            }
-            for (w, r) in [p.npp, p.sci[0], p.sci[1]].into_iter().zip(&places) {
-                // SAFETY: a window of the plugin's process, moved when that
-                // comes to it.
-                unsafe {
-                    SetWindowPos(
-                        w,
-                        std::ptr::null_mut(),
-                        r[0],
-                        r[1],
-                        r[2],
-                        r[3],
-                        SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
-                    );
-                }
-            }
-            p.placed.clone_from(&places);
-        }
+    let moved: Vec<[HWND; 3]> = PEERS.with(|p| {
+        let mut p = p.borrow_mut();
+        p.iter_mut()
+            .filter(|p| !p.buried && !p.npp.is_null() && p.placed != places)
+            .map(|p| {
+                p.placed.clone_from(&places);
+                [p.npp, p.sci[0], p.sci[1]]
+            })
+            .collect()
     });
+    // Not while the list of plugins is in use. Windows does not always put
+    // this off: the plugin's window belongs to the main window, which ties
+    // the two threads together. It then waits for the plugin, and that asks
+    // where the editor is now before it goes on.
+    let flags = SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
+    for windows in moved {
+        for (w, [x, y, width, height]) in windows.into_iter().zip(places.iter().copied()) {
+            // SAFETY: a window of the plugin's process.
+            unsafe { SetWindowPos(w, std::ptr::null_mut(), x, y, width, height, flags) };
+        }
+    }
 }
 
 /// NotepadEX ends: the processes have a moment to do so too.
@@ -769,5 +767,72 @@ pub fn quit() {
             std::thread::sleep(Duration::from_millis(5));
         }
         stop(pid);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    thread_local! {
+        /// The width a window got, and whose it is.
+        static SIZES: RefCell<Vec<(i32, Option<u32>)>> = const { RefCell::new(Vec::new()) };
+    }
+
+    /// A plugin asks something when its editor has another size. The answer
+    /// begins with looking up which plugin that is.
+    unsafe extern "system" fn asks(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+        if msg == WM_SIZE {
+            let width = (l & 0xFFFF) as i32;
+            SIZES.with(|s| s.borrow_mut().push((width, owner(hwnd))));
+        }
+        DefWindowProcW(hwnd, msg, w, l)
+    }
+
+    /// Windows of the same thread are moved at once, as those of a plugin
+    /// are that is tied to NotepadEX's thread.
+    #[test]
+    fn plugins_ask_while_their_windows_are_moved() {
+        win::register_class("LinkTest", asks);
+        let main = win::window("LinkTest", WS_POPUP, std::ptr::null_mut());
+        let npp = win::window("LinkTest", WS_POPUP, std::ptr::null_mut());
+        let sci = [0, 1].map(|_| win::window("LinkTest", WS_CHILD, npp));
+        let process = std::process::Command::new("cmd")
+            .args(["/c", "exit"])
+            .spawn()
+            .unwrap();
+        let pid = process.id();
+        PEERS.with(|p| {
+            p.borrow_mut().push(Peer {
+                process,
+                windows: std::process::id(),
+                pass: String::new(),
+                dll: PathBuf::new(),
+                limits: None,
+                errors: Arc::default(),
+                control: std::ptr::null_mut(),
+                npp,
+                sci,
+                placed: Vec::new(),
+                buried: false,
+            })
+        });
+        SIZES.with(|s| s.borrow_mut().clear());
+        for width in [500, 400] {
+            place(main, &[[0, 0, width, 100], [0, 0, width + 1, 100]]);
+            let sizes = SIZES.with(|s| s.take());
+            for w in [width, width + 1] {
+                assert!(sizes.contains(&(w, Some(pid))), "{w} in {sizes:?}");
+            }
+        }
+        // nothing to do
+        place(main, &[[0, 0, 400, 100], [0, 0, 401, 100]]);
+        assert!(SIZES.with(|s| s.take()).is_empty());
+        PEERS.with(|p| p.borrow_mut().clear());
+        // SAFETY: the windows of this test.
+        unsafe {
+            DestroyWindow(npp);
+            DestroyWindow(main);
+        }
     }
 }

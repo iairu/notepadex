@@ -287,7 +287,12 @@ mod attempts {
         }
         assert_eq!(said(Command::new(&program).arg("starts")).trim(), "yes");
 
-        std::fs::remove_dir_all(&folder).unwrap();
+        // Windows may hold the file of a program for a moment after it ended
+        let ended = std::time::Instant::now();
+        while let Err(e) = std::fs::remove_dir_all(&folder) {
+            assert!(ended.elapsed().as_secs() < 20, "{}: {e}", folder.display());
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
         println!("test result: ok");
     }
 }
