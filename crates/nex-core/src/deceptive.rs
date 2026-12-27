@@ -11,7 +11,10 @@
 //! has a Latin twin. So [`scan`] looks at what is around a character, and
 //! what is ordinary there is not reported.
 //!
-//! The text is read once, a line at a time, and lines of ASCII are only
+//! In a file that is no text (a program, a picture) such characters are only
+//! bytes that happen to look like them: see [`is_other_file`] and [`is_text`].
+//!
+//! The text is read a line at a time, and lines of ASCII are only
 //! looked at to see that they are.
 
 use std::collections::{HashMap, HashSet};
@@ -49,12 +52,69 @@ pub struct Report {
     pub more: bool,
 }
 
+/// Extensions of files that are no text, though parts of them may be. Not
+/// here is what is text as well (`svg`, `obj`), what is source code by
+/// another meaning of the name (`ts`), and what may be either (`bin`, `dat`):
+/// there the content tells ([`is_text`]).
+#[rustfmt::skip]
+const OTHER_FILES: &[&str] = &[
+    // pictures
+    "png", "apng", "jpg", "jpeg", "jpe", "jfif", "jp2", "j2k", "jxl", "gif", "webp", "avif",
+    "heic", "heif", "bmp", "ico", "icns", "cur", "tif", "tiff", "tga", "psd", "xcf", "dds",
+    // documents
+    "pdf", "doc", "docx", "docm", "dotx", "xls", "xlsx", "xlsm", "xlsb", "ppt", "pptx", "pptm",
+    "odt", "ods", "odp", "epub", "mobi", "djvu",
+    // sound and film
+    "mp3", "mp4", "m4a", "m4v", "wav", "ogg", "opus", "flac", "aac", "wma", "mov", "avi", "mkv",
+    "webm", "wmv", "flv",
+    // fonts
+    "ttf", "otf", "ttc", "woff", "woff2", "eot",
+    // archives
+    "zip", "gz", "tgz", "bz2", "xz", "zst", "7z", "rar", "tar", "jar", "war", "apk", "cab", "msi",
+    "deb", "rpm", "dmg", "iso",
+    // programs and data
+    "exe", "dll", "so", "dylib", "pdb", "class", "pyc", "pyd", "wasm", "sqlite", "sqlite3",
+];
+
+/// Whether a file with this extension is no text, whatever is in it.
+pub fn is_other_file(extension: &str) -> bool {
+    OTHER_FILES
+        .iter()
+        .any(|e| extension.eq_ignore_ascii_case(e))
+}
+
+/// Whether this is text: less than one character in twenty is a control
+/// that no text has. In compressed data one byte in nine is, in programs
+/// more. All of it counts, and a few never do, so that source code can't
+/// get out of being looked through with a stray zero byte.
+fn is_text<'a>(chunks: impl Iterator<Item = &'a str>, stop: &impl Fn() -> bool) -> Option<bool> {
+    const FEW: usize = 8;
+    let (mut chars, mut controls) = (0, 0);
+    for (n, chunk) in chunks.enumerate() {
+        if n % 4096 == 0 && stop() {
+            return None;
+        }
+        for b in chunk.bytes() {
+            // (not the bytes that go on with a character)
+            chars += usize::from(b & 0xC0 != 0x80);
+            // (tab to carriage return, and the escapes of a terminal's log)
+            let control = b < 0x20 && !(0x08..=0x0D).contains(&b) && b != 0x1B;
+            controls += usize::from(control);
+        }
+    }
+    Some(controls < FEW || controls * 20 < chars)
+}
+
 /// Looks through a text that comes in `chunks`. `code`: it is a program or
-/// data, where less is ordinary than in prose. `None` once `stop` says so.
+/// data, where less is ordinary than in prose. Nothing is found in what is no text.
+/// `None` once `stop` says so.
 pub fn scan<'a, I>(chunks: impl Fn() -> I, code: bool, stop: impl Fn() -> bool) -> Option<Report>
 where
     I: Iterator<Item = &'a str>,
 {
+    if !is_text(chunks(), &stop)? {
+        return Some(Report::default());
+    }
     let mut s = Scan::new(code);
     lines(chunks(), &stop, |line, at| s.line(line, at))?;
     // the Latin words of the text, to compare the doubtful ones with

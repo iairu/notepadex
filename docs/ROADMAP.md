@@ -114,7 +114,8 @@ Principles:
   code in another order than it is read in ("Trojan Source"), invisible characters and the
   text written with them, and letters of other scripts that look like Latin ones, each with
   what it is as a tooltip and a way to put it right. A bar says when a document has some.
-  What is ordinary in a language or an emoji is not marked (`nex_core::deceptive`).
+  What is ordinary in a language or an emoji is not marked, and files that are no text
+  (pictures, PDFs, programs) are not looked through (`nex_core::deceptive`).
 - `settings.json` with per-language overrides, as in Zed: `tab_size`, `hard_tabs`,
   `auto_indent`, `soft_wrap`, `preferred_line_length`, `show_whitespaces`,
   `remove_trailing_whitespace_on_save`, `ensure_final_newline_on_save`, `use_autoclose`,
