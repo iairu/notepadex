@@ -23,9 +23,10 @@ name: Release
 #   checks the tag matches Cargo.toml and publishes that release. A tag with a
 #   hyphen (v0.3.0-beta.1) is published as a pre-release.
 # - Starting it by hand on develop or main builds the same packages and keeps
-#   them as workflow artifacts, without publishing anything. Give it a version
-#   to name the packages with it (for example 0.2.1) instead of "dev". No other
-#   branch builds app artifacts.
+#   them as workflow artifacts, without publishing anything. Give it the next
+#   version with a hyphen (for example 0.2.1-dev) to install it over the newest
+#   release: otherwise it is "dev", with the version in Cargo.toml, which is
+#   older. No other branch builds app artifacts.
 #
 # small-updates.yml makes the patches with which installed versions download
 # only what changed, and tries one on Windows.
@@ -60,7 +61,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version for the package names, for example 0.2.1 (empty: dev)'
+        description: 'Version of the packages, for example 0.2.1-dev (empty: dev, with the version in Cargo.toml)'
         required: false
         default: ''
 
@@ -134,7 +135,10 @@ jobs:
                 *) echo "::error::Release packages are built only from main, develop or a v* tag, not $GITHUB_REF."; exit 1 ;;
               esac
               sha="$GITHUB_SHA"
-              version="${INPUT_VERSION:-dev}" ;;
+              version="${INPUT_VERSION:-dev}"
+              # the program says so too, and its installer updates an older
+              # one: Windows keeps files of a newer version
+              if [ -n "$INPUT_VERSION" ]; then stamp=true; fi ;;
           esac
           {
             echo "sha=$sha"
@@ -168,7 +172,8 @@ jobs:
     with:
       ref: ${{ needs.plan.outputs.sha }}
 
-  # Automatic releases skip this: CI already ran the tests on the commit.
+  # Automatic releases skip this: CI already ran the tests on the commit. So
+  # do packages to try.
   test:
     name: Tests
     needs: plan

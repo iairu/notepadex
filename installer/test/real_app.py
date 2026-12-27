@@ -1009,7 +1009,7 @@ class Mouse:
     # crates/notepadex/src/chrome.rs
     BAR, BUTTON = 36, 46
 
-    def __init__(self, pid: int):
+    def __init__(self, pid: int, seconds: float = 30):
         import ctypes
         from ctypes import wintypes
 
@@ -1017,7 +1017,7 @@ class Mouse:
         self.user32.SetProcessDPIAware()
         self.byref, self.wintypes = ctypes.byref, wintypes
         self.each = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
-        self.window = wintypes.HWND(wait_for("the window shows", 30, lambda: self.find(pid)))
+        self.window = wintypes.HWND(wait_for("the window shows", seconds, lambda: self.find(pid)))
         self.user32.SetForegroundWindow(self.window)
         self.scale = self.user32.GetDpiForWindow(self.window) / 96
 
@@ -1305,9 +1305,17 @@ def effects(app: App, tmp: Path, animations: bool, way: str | None) -> None:
             [str(app.system.exe), "-multiInst", str(file)], env=env, stdout=output, stderr=output
         )
     try:
-        mouse = Mouse(process.pid)
+        # (it can start itself again in the first seconds, when it finds out
+        # how it can draw)
+        time.sleep(12)
+        for pid in sorted(processes(app)):
+            with contextlib.suppress(Failed):
+                mouse = Mouse(pid, 3)
+                break
+        else:
+            raise Failed(f"no window ({name})")
         mouse.user32.SetWindowPos(mouse.window, None, 10, 10, 1000, 700, 0x0014)
-        time.sleep(3)
+        time.sleep(1)
         mouse.click_text()
         # (the fiesta of the start is over)
         time.sleep(8)
@@ -1336,9 +1344,12 @@ def effects(app: App, tmp: Path, animations: bool, way: str | None) -> None:
         print(f"{name}: at most {most} coloured pixels, in {frames} of 60 pictures")
         check(frames > 10, f"the effects show ({name})")
     finally:
-        process.kill()
+        for pid in processes(app):
+            with contextlib.suppress(OSError):
+                os.kill(pid, signal.SIGTERM)
         process.wait()
         print(log.read_text(errors="replace"))
+        wait_for("no NotepadEX is left", 30, lambda: not processes(app))
 
 
 def picture(app: App, tmp: Path) -> None:
@@ -1499,13 +1510,25 @@ def main() -> None:
             if args.old:
                 parts.insert(0, ("moving the old one with plugins", move_old_with_plugins, app, tmp, args.old))
         if args.effects:
+            if args.old:
+                system.install(args.old)
             system.install(args.new)
+            ask = f"(Get-Item '{system.exe}').VersionInfo.FileVersion"
+            command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ask]
+            installed = subprocess.run(command, capture_output=True, text=True, timeout=60).stdout.strip()
+            check(installed == args.version, f"{args.version} is installed ({installed})")
+            # OpenGL without a graphics card: Mesa's, where the workflow got it
+            mesa = ROOT / "target" / "mesa"
+            for file in mesa.glob("*.dll"):
+                shutil.copyfile(file, system.folder / file.name)
+            ways = (None, "opengl", "software") if mesa.exists() else (None, "software")
             parts = [
                 (f"effects, {way}, animations {on}", effects, app, tmp, on, way)
-                for way in (None, "directx", "software")
+                for way in ways
                 for on in (True, False)
             ]
-        parts.append(("remove", system.remove, args.new))
+        if not args.effects:
+            parts.append(("remove", system.remove, args.new))
         for name, *does in parts:
             if not system.exe.exists() and does[0] not in installs:
                 failed(f"{name}: not tried, NotepadEX is not installed")
