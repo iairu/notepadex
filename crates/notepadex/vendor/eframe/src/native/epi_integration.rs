@@ -43,6 +43,18 @@ pub fn viewport_builder(
 
         viewport_builder =
             window_settings.initialize_viewport_builder(egui_zoom_factor, viewport_builder);
+        if let Some(last) = &mut native_options.last_window {
+            last.settings = *window_settings;
+            // NotepadEX: the monitor may be gone. The window manager finds a
+            // place then.
+            #[cfg(target_os = "linux")]
+            if !last.position.is_some_and(|p| {
+                title_bar_visible(p, last.settings.inner_size_points(), event_loop)
+            }) {
+                last.position = None;
+                viewport_builder.position = None;
+            }
+        }
         Some(window_settings.inner_size_points())
     } else {
         if let Some(pos) = viewport_builder.position {
@@ -86,11 +98,38 @@ pub fn viewport_builder(
     }
 }
 
+/// NotepadEX: whether a window at `pos` (in pixels) can be taken hold of at its
+/// upper edge.
+#[cfg(target_os = "linux")]
+fn title_bar_visible(pos: egui::Pos2, size_points: egui::Vec2, loop_: &ActiveEventLoop) -> bool {
+    const HOLD: f32 = 60.0;
+    loop_.available_monitors().any(|monitor| {
+        let (at, size) = (monitor.position(), monitor.size());
+        let (left, top) = (at.x as f32, at.y as f32);
+        let (right, bottom) = (left + size.width as f32, top + size.height as f32);
+        let width = size_points.x * monitor.scale_factor() as f32;
+        pos.x + width >= left + HOLD
+            && pos.x + HOLD <= right
+            && pos.y >= top - 1.0
+            && pos.y + HOLD <= bottom
+    })
+}
+
 pub fn apply_window_settings(
     window: &winit::window::Window,
     window_settings: Option<WindowSettings>,
+    native_options: &epi::NativeOptions,
 ) {
     profiling::function_scope!();
+    // NotepadEX: the position given to winit is in points of the monitor with
+    // the mouse pointer. With monitors of different scales that is another
+    // place.
+    #[cfg(target_os = "linux")]
+    if let Some(pos) = native_options.last_window.and_then(|w| w.position) {
+        window.set_outer_position(winit::dpi::PhysicalPosition::new(pos.x, pos.y));
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = native_options;
     if let Some(window_settings) = window_settings {
         window_settings.initialize_window(window);
     }
@@ -265,7 +304,7 @@ impl EpiIntegration {
             });
         }
 
-        let restored_window_settings = load_window_settings(frame.storage());
+        let restored_window_settings = load_window_settings(native_options, frame.storage());
         #[cfg(feature = "persistence")]
         let normal_geometry = restored_window_settings
             .map(|settings| settings.normal_geometry())
@@ -521,8 +560,14 @@ const STORAGE_EGUI_MEMORY_KEY: &str = "egui";
 #[cfg(feature = "persistence")]
 const STORAGE_WINDOW_KEY: &str = "window";
 
-pub fn load_window_settings(_storage: Option<&dyn epi::Storage>) -> Option<WindowSettings> {
+pub fn load_window_settings(
+    native_options: &epi::NativeOptions,
+    _storage: Option<&dyn epi::Storage>,
+) -> Option<WindowSettings> {
     profiling::function_scope!();
+    if let Some(last) = &native_options.last_window {
+        return Some(last.settings);
+    }
     #[cfg(feature = "persistence")]
     {
         epi::get_value(_storage?, STORAGE_WINDOW_KEY)

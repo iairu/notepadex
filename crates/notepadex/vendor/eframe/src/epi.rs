@@ -317,6 +317,18 @@ pub trait App {
     fn output_hook(&mut self, _ctx: &egui::Context, _output: &mut egui::FullOutput) {}
 }
 
+/// NotepadEX: see [`NativeOptions::last_window`].
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone, Copy, Debug)]
+pub struct LastWindow {
+    /// Its position and size, and whether it was maximized.
+    pub settings: egui_winit::WindowSettings,
+
+    /// The position that is in `settings`, in pixels of the screen. None on
+    /// Wayland, which tells no window where it is.
+    pub position: Option<egui::Pos2>,
+}
+
 /// NotepadEX: see [`NativeOptions::early_window`]. It is given the window, the
 /// theme of the system, and what shows the window.
 #[cfg(not(target_arch = "wasm32"))]
@@ -422,6 +434,10 @@ pub struct NativeOptions {
     /// loaded, which can take most of a second. The window is still hidden
     /// then. Only on Windows, where a window needs no driver.
     pub early_window: Option<EarlyWindow>,
+
+    /// NotepadEX: where the first window was when it was last seen. It opens
+    /// there again.
+    pub last_window: Option<LastWindow>,
 
     /// Controls whether or not the native window position and size will be
     /// persisted (only if the "persistence" feature is enabled).
@@ -556,6 +572,8 @@ impl Default for NativeOptions {
                 .with_surface_config(egui_wgpu::SurfaceConfig::LOW_LATENCY),
 
             early_window: None,
+
+            last_window: None,
 
             persist_window: true,
 

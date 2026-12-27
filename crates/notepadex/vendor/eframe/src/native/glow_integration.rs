@@ -279,7 +279,7 @@ impl<'app> GlowWinitApp<'app> {
         proxy: EventLoopProxy<UserEvent>,
     ) -> Result<(GlutinWindowContext, egui_glow::Painter)> {
         profiling::function_scope!();
-        let mut window_settings = epi_integration::load_window_settings(storage);
+        let mut window_settings = epi_integration::load_window_settings(native_options, storage);
 
         let winit_window_builder = epi_integration::viewport_builder(
             egui_ctx.zoom_factor(),
@@ -305,7 +305,11 @@ impl<'app> GlowWinitApp<'app> {
         {
             let viewport = &glutin_window_context.viewports[&ViewportId::ROOT];
             let window = viewport.window.as_ref().unwrap(); // Can't fail - we just called `initialize_all_viewports`
-            epi_integration::apply_window_settings(window, window_settings);
+            // NotepadEX: on Windows it is there already (`GlutinWindowContext::new`)
+            #[cfg(not(target_os = "windows"))]
+            epi_integration::apply_window_settings(window, window_settings, native_options);
+            #[cfg(target_os = "windows")]
+            let _ = window;
         }
 
         let painter = glutin_window_context.new_painter(
@@ -1390,6 +1394,9 @@ impl GlutinWindowContext {
                 event_loop,
             ))?;
             egui_winit::apply_viewport_builder_to_window(egui_ctx, &window, &viewport_builder);
+            // before it is shown
+            let last = epi_integration::load_window_settings(native_options, None);
+            epi_integration::apply_window_settings(&window, last, native_options);
             let input =
                 epi_integration::early_window(egui_ctx, &window, native_options, event_loop, proxy);
             let gl_config = config_for_window(event_loop, &window, &config_template_builder)

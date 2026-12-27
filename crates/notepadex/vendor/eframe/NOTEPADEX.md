@@ -24,6 +24,11 @@ the graphics driver is loaded, so that it can be shown meanwhile
 (`epi_integration::early_window`, `GlutinWindowContext::new`, and
 `WgpuWinitApp::resumed`). AccessKit gets the window before that, as it has to.
 
+`NativeOptions::last_window` is the place of the first window, for a program that
+stores it itself, without the `persistence` feature. On Linux the position is set
+in pixels, and left out when the monitor is gone
+(`epi_integration::viewport_builder`, `apply_window_settings`).
+
 `Frame::info().cpu_usage` leaves out the time that windows drawn within the frame
 (immediate viewports) waited for the screen, as it does for the window itself
 (`stopwatch::waited`).
