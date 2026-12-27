@@ -144,6 +144,8 @@ pub struct State {
     since: Option<f64>,
     /// Where the bar was drawn over the window.
     rect: Option<Rect>,
+    /// The window over the text that was clicked last.
+    window: Option<egui::LayerId>,
     /// Frames without anything that has the keyboard.
     unfocused: u8,
 }
@@ -152,6 +154,11 @@ impl State {
     fn open(&self) -> Option<usize> {
         self.entries.iter().position(|e| e.open)
     }
+}
+
+/// Whether a message box or a modal dialog is open, in a window or not.
+fn modal_open(ctx: &Context) -> bool {
+    crate::os_window::modal_open() || ctx.memory(|m| m.top_modal_layer().is_some())
 }
 
 /// Whether the keyboard is in the menu bar: the shortcuts wait.
@@ -171,7 +178,8 @@ fn leave(app: &mut App) {
 
 /// Before anything else looks at the keys: those of the menu bar, while the
 /// keyboard is in it.
-pub fn take_keys(app: &mut App, ctx: &Context, blocked: bool) {
+pub fn take_keys(app: &mut App, ctx: &Context) {
+    let blocked = app.palette.open || modal_open(ctx);
     let s = &mut app.menu_bar_state;
     if !s.keys {
         return;
@@ -384,7 +392,7 @@ fn revealed(app: &mut App, ctx: &Context, top: Rect, blocked: bool) -> bool {
 pub fn show(app: &mut App, ui: &mut Ui, top: Rect, panel: egui::Frame, commands: &mut Vec<i32>) {
     let general = General::read(app.dialogs.preference_page(crate::window_prefs::GENERAL));
     let ctx = ui.ctx().clone();
-    let blocked = app.palette.open || crate::os_window::modal_open();
+    let blocked = app.palette.open || modal_open(&ctx);
     if blocked {
         app.menu_bar_state.alt_alone = false;
     } else {
@@ -478,14 +486,27 @@ pub fn refocus(app: &mut App, ctx: &Context) {
         .dialogs
         .preference_page(crate::window_prefs::GENERAL)
         .checked(crate::window_prefs::REFOCUS);
+    // a window drawn over the text keeps the keyboard until a click elsewhere
+    if let Some(p) = ctx.input(|i| {
+        let press = i.pointer.any_pressed();
+        i.pointer.interact_pos().filter(|_| press)
+    }) {
+        let layer = ctx.layer_id_at(p);
+        app.menu_bar_state.window = layer.filter(|l| l.order == egui::Order::Middle);
+    }
+    let on_window = app
+        .menu_bar_state
+        .window
+        .is_some_and(|l| ctx.memory(|m| m.areas().is_visible(&l)));
     let free = on
         && ctx.memory(|m| m.focused().is_none())
         && ctx.input(|i| i.focused && !i.pointer.any_down())
         && !app.menu_bar_state.keys
         && !app.palette.open
         && !Popup::is_any_open(ctx)
-        && !crate::os_window::modal_open()
+        && !modal_open(ctx)
         && !crate::os_window::any_embedded(ctx)
+        && !on_window
         && shows_text(app)
         // text selected elsewhere is copied from there
         && !ctx

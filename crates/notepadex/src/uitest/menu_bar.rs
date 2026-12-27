@@ -277,6 +277,19 @@ fn the_editor_gets_the_keyboard_back() {
             .run_command(&ctx, crate::resources::cmd::IDM_SEARCH_FIND);
         rest(&mut ui);
         assert!(!in_editor(&mut ui), "taken from Find");
+        ui.key(Modifiers::NONE, Key::Escape);
+        rest(&mut ui);
+        assert!(in_editor(&mut ui), "Find closed");
+        // a message box has it too
+        ui.app()
+            .run_command(&ctx, crate::master_password::CMD_MASTER_PASSWORD);
+        rest(&mut ui);
+        ui.type_text("words");
+        // (on its text, which takes no keys)
+        ui.click_at(pos2(550.0, 340.0));
+        rest(&mut ui);
+        assert!(!in_editor(&mut ui), "taken from a message box");
+        assert!(!ui.text().contains("words"));
     });
 }
 

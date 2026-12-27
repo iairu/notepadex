@@ -4856,7 +4856,7 @@ impl App {
         // Ctrl+Shift+P opens the command palette, as in VS Code (unless
         // Title Bar > Command Palette > Disable: the key is then free for
         // the Shortcut Mapper, Macro > Playback as in Notepad++).
-        crate::menu_bar::take_keys(self, &ctx, modal_open || self.palette.open);
+        crate::menu_bar::take_keys(self, &ctx);
         let menu_keys = crate::menu_bar::has_keys(self);
         if !modal_open && !self.palette.open && !menu_keys {
             // the keys given to a command in one place, such as the terminal
