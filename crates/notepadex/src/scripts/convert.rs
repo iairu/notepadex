@@ -61,7 +61,7 @@ fn statement(step: &Step, command: &dyn Fn(i32) -> (String, String)) -> String {
         Step::Cut => "editor:cut()".into(),
         Step::Find(f) => search(f),
         Step::Key(key, m) => {
-            let keys = shortcuts::label(&egui::KeyboardShortcut::new(*m, *key));
+            let keys = shortcuts::written(&egui::KeyboardShortcut::new(*m, *key));
             format!("editor:key({})", quote(&keys))
         }
         // what is on the clipboard then, not what was when recording

@@ -541,6 +541,7 @@ fn parse_key(text: &str) -> Option<egui::KeyboardShortcut> {
     loop {
         let (flag, len) = match rest {
             r if r.starts_with("Ctrl+") => (&mut ctrl, 5),
+            r if r.starts_with("Cmd+") => (&mut ctrl, 4),
             r if r.starts_with("Alt+") => (&mut alt, 4),
             r if r.starts_with("Shift+") => (&mut shift, 6),
             _ => break,

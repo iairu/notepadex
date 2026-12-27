@@ -534,6 +534,10 @@ impl Palette {
                 entries.push(e);
             }
         }
+        for e in &mut entries {
+            let label = std::mem::take(&mut e.label);
+            e.label = crate::native_lang::keys(&label.clone(), label.into()).into_owned();
+        }
         Palette {
             entries,
             ..Default::default()
@@ -873,7 +877,11 @@ impl Palette {
                     } else {
                         format!("{prefix}  {title}")
                     };
-                    plain(label, hint.to_string(), Some(Action::SetQuery(prefix)))
+                    plain(
+                        label,
+                        crate::shortcuts::shown(hint),
+                        Some(Action::SetQuery(prefix)),
+                    )
                 })
                 .collect(),
         }

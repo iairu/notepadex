@@ -640,6 +640,7 @@ impl Pane {
         }
         let app_cursor = self.session.screen().vt().application_cursor();
         let ended = self.shell.is_some() && self.session.exited();
+        let mac = crate::shortcuts::mac::on();
         let mut typed = false;
         for ev in ui.input(|i| i.events.clone()) {
             match ev {
@@ -655,16 +656,18 @@ impl Pane {
                     }
                 }
                 // Ctrl+C and Ctrl+X reach egui as Copy and Cut: with text
-                // selected Ctrl+C copies it, else it stops the program
+                // selected Ctrl+C copies it, else it stops the program (on a
+                // Mac these are Cmd's, and Control goes to the shell as a key)
                 egui::Event::Copy => {
                     if let Some(text) = self.selected_text() {
                         ui.ctx().copy_text(text);
                         self.sel = None;
-                    } else {
+                    } else if !mac {
                         self.session.write(&[0x03]);
                         typed = true;
                     }
                 }
+                egui::Event::Cut if mac => {}
                 egui::Event::Cut => {
                     self.session.write(&[0x18]);
                     typed = true;
@@ -911,11 +914,7 @@ impl Pane {
                 Act::OpenUrl(u) => u.clone(),
                 _ => String::new(),
             };
-            let key = if cfg!(target_os = "macos") {
-                "Cmd"
-            } else {
-                "Ctrl"
-            };
+            let key = crate::shortcuts::shown("Ctrl");
             resp.clone()
                 .on_hover_text_at_pointer(format!("{key}+Click to open {what}"));
         } else if pointer.is_some() {

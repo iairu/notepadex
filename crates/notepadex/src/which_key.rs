@@ -37,7 +37,7 @@ fn current(app: &App) -> Option<(String, Lines)> {
     }
     app.chords.pending.map(|p| {
         (
-            p.to_string(),
+            crate::shortcuts::shown(p),
             crate::keymap::chord_hints(crate::keymap::chosen(app), p),
         )
     })

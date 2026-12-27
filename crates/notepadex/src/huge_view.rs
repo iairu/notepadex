@@ -2060,7 +2060,7 @@ fn info_bar(
         }
         if ui
             .selectable_label(v.find.open, "Find")
-            .on_hover_text("Find (Ctrl+F), Replace (Ctrl+H)")
+            .on_hover_text(crate::shortcuts::shown("Find (Ctrl+F), Replace (Ctrl+H)"))
             .clicked()
         {
             if v.find.open {

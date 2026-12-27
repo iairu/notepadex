@@ -1581,6 +1581,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         let bar = caption.bar;
         let mut x = bar.right() - 2.0;
         let mut button = |ui: &mut Ui, key: &str, label: &str, tip: &str| {
+            let tip = crate::shortcuts::shown(tip);
             let font = FontId::proportional(12.0);
             let g = ui.painter().layout_no_wrap(label.to_string(), font, t.text);
             let r = Rect::from_min_max(
@@ -1593,7 +1594,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
             }
             x = r.left() - 2.0;
             let resp = ui.interact(r, ui.scope_id().with(("terminal_btn", key)), Sense::click());
-            crate::a11y::button(&resp, tip);
+            crate::a11y::button(&resp, &tip);
             ui.painter()
                 .rect_filled(r, 2.0, if resp.hovered() { t.hot_bg } else { t.soft_bg });
             ui.painter().galley(

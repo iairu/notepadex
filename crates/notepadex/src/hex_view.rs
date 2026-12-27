@@ -696,6 +696,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_HELP => {
             app.dialogs.message(
                 TITLE,
+                crate::shortcuts::shown(
                 "View in HEX (Ctrl+Alt+Shift+H) shows the document's bytes; again shows its text.\n\n\
                  Type hex digits (or bits) in the hex pane and characters in the text pane; Tab \
                  switches panes. Insert switches between overwriting and inserting bytes. Cut, \
@@ -707,6 +708,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                  Insert Columns inserts a hex pattern at the caret; Pattern Replace fills the \
                  selection with one. Options sets the columns, 8/16/32/64 bits, binary, \
                  endianness, upper case and the file types that open in hex.",
+                ),
             );
             return;
         }
@@ -1095,7 +1097,9 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui
                     .button("Open as Text")
-                    .on_hover_text("View in HEX (Ctrl+Alt+Shift+H): back to the text")
+                    .on_hover_text(crate::shortcuts::shown(
+                        "View in HEX (Ctrl+Alt+Shift+H): back to the text",
+                    ))
                     .clicked()
                 {
                     command = Some(CMD_VIEW_IN_HEX);

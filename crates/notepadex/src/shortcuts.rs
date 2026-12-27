@@ -13,9 +13,12 @@ use nex_rc::{strip_mnemonic, MenuItem};
 use places::Place;
 use when::{Scope, When};
 
+pub mod mac;
 pub mod places;
 pub mod press;
 pub mod when;
+
+pub use mac::shown;
 
 pub const FILE: &str = "shortcuts.xml";
 /// The `moduleName` of the scripts among the plugin commands.
@@ -155,12 +158,23 @@ pub fn modifiers(ctrl: bool, alt: bool, shift: bool) -> Modifiers {
     }
 }
 
-/// "Ctrl+Alt+Shift+Key", as the menus and the Shortcut Mapper show it.
+/// "Ctrl+Alt+Shift+Key", as the menus and the Shortcut Mapper show it: with
+/// Cmd on a Mac.
 pub fn label(s: &KeyboardShortcut) -> String {
+    with_ctrl_as(mac::ctrl_name(s.modifiers, Some(s.logical_key)), s)
+}
+
+/// The same with Ctrl on every computer, as scripts and files have it.
+pub fn written(s: &KeyboardShortcut) -> String {
+    with_ctrl_as("Ctrl", s)
+}
+
+fn with_ctrl_as(ctrl: &str, s: &KeyboardShortcut) -> String {
     let m = s.logical_key;
     let mut text = String::new();
     if s.modifiers.ctrl || s.modifiers.command {
-        text += "Ctrl+";
+        text += ctrl;
+        text += "+";
     }
     if s.modifiers.alt {
         text += "Alt+";
@@ -416,7 +430,7 @@ impl ScintillaKeys {
             let shifted = press::known(*key, *physical_key).filter(|_| modifiers.shift);
             let found = map.iter().find(|(from, _)| {
                 (from.logical_key == *key || shifted == Some(from.logical_key))
-                    && from.modifiers.ctrl == (modifiers.ctrl || modifiers.command)
+                    && mac::held(*modifiers, from, false)
                     && from.modifiers.alt == modifiers.alt
                     && from.modifiers.shift == modifiers.shift
             });
@@ -2034,7 +2048,7 @@ fn key_dialog(app: &mut App, name: &str, s: &mut DialogState, ev: &DialogEvents)
     } else if typed {
         s.set_text(
             "IDC_WARNING_STATIC",
-            "Without Ctrl or Alt, you could not type this key any more.",
+            mac::shown("Without Ctrl or Alt, you could not type this key any more."),
         );
         "warning"
     } else if key.is_none() {

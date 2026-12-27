@@ -293,7 +293,7 @@ fn conversation(app: &mut App, ui: &mut Ui, id: u64, todo: &mut Option<Do>) {
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             let button = ui
                                 .add_enabled(!draft.is_empty(), egui::Button::new("Send"))
-                                .on_hover_text("Ctrl+Enter")
+                                .on_hover_text(crate::shortcuts::shown("Ctrl+Enter"))
                                 .clicked();
                             let edit = ui.add(
                                 egui::TextEdit::multiline(draft)

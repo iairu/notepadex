@@ -531,7 +531,7 @@ mod tests {
         // every key a macro can hold comes back
         for (_, key, _) in shortcuts::KEYS {
             let k = egui::KeyboardShortcut::new(ctrl, *key);
-            assert_eq!(parse_key(&shortcuts::label(&k)), Ok((*key, ctrl)));
+            assert_eq!(parse_key(&shortcuts::written(&k)), Ok((*key, ctrl)));
         }
     }
 

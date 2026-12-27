@@ -1252,7 +1252,7 @@ fn window(
             let ready = !s.query.pattern.trim().is_empty() && !running;
             let find = ui
                 .add_enabled(ready, egui::Button::new("Find All"))
-                .on_hover_text("Ctrl+Enter");
+                .on_hover_text(crate::shortcuts::shown("Ctrl+Enter"));
             if find.clicked() || (ready && s.find_now) {
                 *act = Some(Act::Search);
             }

@@ -1922,7 +1922,7 @@ fn delete_items(ui: &mut Ui, rows: usize, cols: usize, acts: &mut Vec<Act>) {
 fn context_menu(tv: &TableView, ui: &mut Ui, read_only: bool, acts: &mut Vec<Act>) {
     let (r0, c0, r1, c1) = tv.sel.bounds();
     let mut item = |ui: &mut Ui, on: bool, text: &str, key: &str, act: Act| {
-        let button = egui::Button::new(text).shortcut_text(key);
+        let button = egui::Button::new(text).shortcut_text(crate::shortcuts::shown(key));
         if ui.add_enabled(on, button).clicked() {
             acts.push(act);
             ui.close();

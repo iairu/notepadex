@@ -230,14 +230,14 @@ pub fn settings(ui: &mut egui::Ui, a: &mut AiComplete, url: &str, agent_url: &st
     ui.add_space(6.0);
     ui.add(
         egui::Label::new(
-            RichText::new(
+            RichText::new(crate::shortcuts::shown(
                 "Zeta is Zed's edit prediction model. It runs on your own Ollama: \
                  nothing is sent to Zed, and you need no Zed account. Nothing is \
                  downloaded until you press Download. It needs about 6 GB of memory and \
                  is slow without a graphics card. Tab takes a completion, Ctrl+Right its \
                  next word, Esc drops it. Alt+\\ asks at once. Tab goes to a predicted \
                  edit, and Tab again makes it.",
-            )
+            ))
             .small()
             .weak(),
         )

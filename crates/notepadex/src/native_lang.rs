@@ -749,9 +749,22 @@ pub fn popup(text: &str) -> Cow<'_, str> {
 
 /// A menu command.
 pub fn command(id: i32, text: &str) -> Cow<'_, str> {
-    match current().and_then(|l| l.commands.get(&id).cloned()) {
+    let named = match current().and_then(|l| l.commands.get(&id).cloned()) {
         Some(t) => Cow::Owned(renamed(&t, text)),
         None => Cow::Borrowed(english_name(text)),
+    };
+    keys(text, named)
+}
+
+/// `shown` with its shortcuts as a Mac has them. Those of Vim and Helix
+/// (`english` tells them) are pressed with Control there too, and so is Quick
+/// Note's, whose settings have a box for Cmd.
+pub fn keys<'a>(english: &str, shown: Cow<'a, str>) -> Cow<'a, str> {
+    let own = ["Vim", "Normal mode", "Ctrl+Alt+Shift+M"];
+    if own.iter().any(|o| english.contains(o)) {
+        shown
+    } else {
+        crate::shortcuts::mac::shown_cow(shown)
     }
 }
 
@@ -777,8 +790,9 @@ pub fn title(text: &str) -> Cow<'_, str> {
 /// The text of a dialog control.
 pub fn control<'a>(dlg_name: &str, id: i32, text: &'a str) -> Cow<'a, str> {
     if id < 0 {
-        return Cow::Borrowed(text);
+        return keys(text, Cow::Borrowed(text));
     }
+    let english = text;
     let text = match current().and_then(|l| l.item(dlg_name, id).cloned()) {
         Some(t) => Cow::Owned(t),
         None => ui(text),
@@ -786,7 +800,7 @@ pub fn control<'a>(dlg_name: &str, id: i32, text: &'a str) -> Cow<'a, str> {
     if dlg_name == "IDD_PREFERENCE_SUB_PERFORMANCE" && id == LARGE_FILE_RESTRICTION {
         return Cow::Owned(without_note(&text).to_string());
     }
-    text
+    keys(english, text)
 }
 
 /// IDC_CHECK_PERFORMANCE_ENABLE: "Enable Large File Restriction (no syntax
@@ -826,14 +840,8 @@ pub fn panel<'a>(path: &str, english: &'a str) -> Cow<'a, str> {
 /// that do not exist in Notepad++'s nativeLang XML files.
 /// Falls back to the English string for languages without an entry yet.
 pub fn ui(text: &str) -> Cow<'_, str> {
-    let Some(lang) = current() else {
-        return Cow::Borrowed(text);
-    };
-    let translated = ui_text(&lang.file, text);
-    match translated {
-        Some(t) => Cow::Borrowed(t),
-        None => Cow::Borrowed(text),
-    }
+    let translated = current().and_then(|lang| ui_text(&lang.file, text));
+    keys(text, Cow::Borrowed(translated.unwrap_or(text)))
 }
 
 /// Formatted version of `"{n} extension(s) installed"` in the active language.

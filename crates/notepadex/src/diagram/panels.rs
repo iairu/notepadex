@@ -692,7 +692,7 @@ fn arrange(ui: &mut Ui, n: usize, after: &mut Vec<i32>) {
                 ("Send to Back", "Ctrl+Shift+[", CMD_BACK),
             ] {
                 if ui
-                    .add(egui::Button::new(label).shortcut_text(keys))
+                    .add(egui::Button::new(label).shortcut_text(crate::shortcuts::shown(keys)))
                     .clicked()
                 {
                     after.push(id);

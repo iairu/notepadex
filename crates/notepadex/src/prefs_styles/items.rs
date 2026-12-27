@@ -122,6 +122,11 @@ fn raw(name: &str) -> Option<&'static Pref> {
     })))
 }
 
+/// A description with its shortcuts as they are on this computer.
+fn keys(what: &str) -> String {
+    crate::native_lang::keys(what, what.into()).into_owned()
+}
+
 fn source(name: &'static str) -> Option<From> {
     if let Some(title) = name.strip_prefix('>') {
         let page = PREFERENCE_PAGES.iter().position(|(t, _)| *t == title)?;
@@ -223,8 +228,8 @@ pub fn all() -> &'static [Item] {
                 code_group: group,
                 code_id,
                 code_flip,
-                zed_what: what.to_string(),
-                code_what: as_code_says(rest.first().unwrap_or(what)),
+                zed_what: keys(what),
+                code_what: as_code_says(&keys(rest.first().unwrap_or(what))),
                 default,
                 options,
                 from,

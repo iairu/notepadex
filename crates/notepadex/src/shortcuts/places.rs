@@ -287,6 +287,7 @@ pub fn frame(app: &App, ctx: &egui::Context) -> Vec<i32> {
         return Vec::new();
     }
     let place = focused(app, ctx);
+    let shell = place == Some(Place::Terminal);
     let mut facts = None;
     let mut bound: Vec<&Binding> = app.place_keys.iter().collect();
     bound.retain(|b| match &b.place {
@@ -294,14 +295,14 @@ pub fn frame(app: &App, ctx: &egui::Context) -> Vec<i32> {
         Scope::When(w) => w.holds(facts.get_or_insert_with(|| Facts::now(app, place))),
     });
     ctx.input_mut(|i| {
-        bound.retain(|b| pressed(i, &b.key));
+        bound.retain(|b| pressed(i, &b.key, shell));
     });
     bound.iter().map(|b| b.id).collect()
 }
 
 /// Takes the press of `key`. The window gives Ctrl+C, Ctrl+X and Ctrl+V as
-/// what they do to the clipboard, not as keys.
-fn pressed(i: &mut egui::InputState, key: &KeyboardShortcut) -> bool {
+/// what they do to the clipboard, not as keys. `shell`: in the terminal.
+fn pressed(i: &mut egui::InputState, key: &KeyboardShortcut, shell: bool) -> bool {
     let m = key.modifiers;
     let ctrl = m.ctrl || m.command;
     let mut taken = false;
@@ -326,11 +327,9 @@ fn pressed(i: &mut egui::InputState, key: &KeyboardShortcut) -> bool {
         else {
             return true;
         };
-        let hit = super::press::is_shifted(e, key)
-            || *k == key.logical_key
-                && modifiers.alt == m.alt
-                && modifiers.shift == m.shift
-                && (modifiers.ctrl || modifiers.command) == ctrl;
+        let hit = super::mac::held(*modifiers, key, shell)
+            && (super::press::is_shifted(e, key)
+                || *k == key.logical_key && modifiers.alt == m.alt && modifiers.shift == m.shift);
         taken |= hit;
         !hit
     });

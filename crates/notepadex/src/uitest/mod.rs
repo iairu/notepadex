@@ -159,6 +159,7 @@ mod leaks;
 mod live_markdown;
 mod live_page;
 mod long_lines;
+mod mac_keys;
 mod macros;
 mod many;
 mod master_password;

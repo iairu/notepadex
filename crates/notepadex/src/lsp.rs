@@ -442,7 +442,9 @@ fn describe(state: &ServerState, progress: &HashMap<String, String>) -> Option<S
             server,
             installable: true,
             ..
-        } => format!("{server} is not installed: Ctrl+Shift+P, \"Install for This Language\""),
+        } => crate::shortcuts::shown(&format!(
+            "{server} is not installed: Ctrl+Shift+P, \"Install for This Language\""
+        )),
         ServerState::Missing { hint, .. } => format!("No language server: {hint}"),
         ServerState::Failed { server, error } => format!(
             "{server} failed: {error}{}",

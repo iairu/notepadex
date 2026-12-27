@@ -1643,7 +1643,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 };
                 if ui
                     .small_button("+")
-                    .on_hover_text("Zoom In (Ctrl+Plus)")
+                    .on_hover_text(crate::shortcuts::shown("Zoom In (Ctrl+Plus)"))
                     .clicked()
                 {
                     command = Some(CMD_PDF_ZOOM_IN);
@@ -1676,7 +1676,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                     });
                 if ui
                     .small_button("−")
-                    .on_hover_text("Zoom Out (Ctrl+Minus)")
+                    .on_hover_text(crate::shortcuts::shown("Zoom Out (Ctrl+Minus)"))
                     .clicked()
                 {
                     command = Some(CMD_PDF_ZOOM_OUT);

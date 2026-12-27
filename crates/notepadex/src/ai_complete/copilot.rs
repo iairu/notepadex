@@ -698,12 +698,12 @@ pub(super) fn settings(ui: &mut egui::Ui, a: &mut AiComplete) {
     );
     ui.add_space(6.0);
     ui.label(
-        RichText::new(
+        RichText::new(crate::shortcuts::shown(
             "Tab takes a completion, Ctrl+Right its next word, Esc drops it. \
              Alt+\\ asks at once. Tab goes to a predicted edit, and Tab again makes it. \
              Copilot needs a GitHub account with a Copilot plan; \
              there is a free one. The documents you complete in are sent to GitHub.",
-        )
+        ))
         .small()
         .weak(),
     );

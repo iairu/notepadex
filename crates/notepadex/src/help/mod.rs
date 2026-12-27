@@ -406,6 +406,9 @@ fn the_book(app: &mut App, ctx: &egui::Context) -> Rc<Book> {
         }
     }
     let mut book = book::guides().clone();
+    if crate::shortcuts::mac::on() {
+        book::for_mac(&mut book);
+    }
     reference::add(app, &mut book);
     let book = Rc::new(book);
     app.help.book = Some((keys, book.clone()));

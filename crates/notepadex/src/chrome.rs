@@ -571,7 +571,8 @@ impl App {
                         let text = ui
                             .painter()
                             .layout_no_wrap(label.into(), font.clone(), t.text);
-                        let keys = ui.painter().layout_no_wrap(key.into(), font, t.dim_text);
+                        let key = crate::shortcuts::shown(key);
+                        let keys = ui.painter().layout_no_wrap(key.clone(), font, t.dim_text);
                         let w = text.size().x + keys.size().x + 22.0;
                         let r = if right {
                             Rect::from_min_size(
