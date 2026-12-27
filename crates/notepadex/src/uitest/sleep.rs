@@ -328,7 +328,9 @@ fn when_memory_runs_out_unsaved_texts_sleep_too() {
         "sleep::when_memory_runs_out_unsaved_texts_sleep_too",
         || {
             use nex_helpers::Shortage;
-            let files: Vec<PathBuf> = (0..5).map(|n| work_dir().join(format!("{n}.rs"))).collect();
+            // as the tabs have it: Windows can give the short form (RUNNER~1)
+            let dir = nex_core::fs::canonicalize(&work_dir()).unwrap();
+            let files: Vec<PathBuf> = (0..5).map(|n| dir.join(format!("{n}.rs"))).collect();
             for (n, f) in files.iter().enumerate() {
                 std::fs::write(f, text(n)).unwrap();
             }
