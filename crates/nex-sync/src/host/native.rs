@@ -1,5 +1,6 @@
 //! Desktop host: a worker thread, blocking HTTP, a file for the link.
 
+use super::disk::EMBEDDED;
 use super::{
     handle, parse_redirect, Command, DiskFolders, Event, KeyKeeper, DESKTOP_REDIRECT_PORT,
     DESKTOP_REDIRECT_URI, KEY_NAME, NEWEST_NAME,
@@ -20,6 +21,10 @@ struct Native {
 
 impl Platform for Native {
     fn folders(&self) -> Option<&dyn crate::FolderHost> {
+        self.folders.as_ref().map(|f| f as _)
+    }
+
+    fn embedded(&self) -> Option<&dyn crate::EmbeddedHost> {
         self.folders.as_ref().map(|f| f as _)
     }
 
@@ -137,8 +142,14 @@ fn base_path(id: &str) -> Option<PathBuf> {
 /// Copies of documents nobody closed here (their window never came back)
 /// go after three months.
 fn sweep_bases() {
+    sweep(base_dir());
+    // The embedded files too. (One that is still needed comes again.)
+    sweep(config_dir().map(|d| d.join(EMBEDDED)));
+}
+
+fn sweep(dir: Option<PathBuf>) {
     const KEEP: Duration = Duration::from_secs(90 * 24 * 3600);
-    let entries = base_dir().and_then(|d| std::fs::read_dir(d).ok());
+    let entries = dir.and_then(|d| std::fs::read_dir(d).ok());
     for entry in entries.into_iter().flatten().flatten() {
         let age = entry
             .metadata()
@@ -146,7 +157,11 @@ fn sweep_bases() {
             .ok()
             .and_then(|t| t.elapsed().ok());
         if age.is_some_and(|a| a > KEEP) {
-            let _ = std::fs::remove_file(entry.path());
+            let path = entry.path();
+            let _ = match entry.file_type().is_ok_and(|t| t.is_dir()) {
+                true => std::fs::remove_dir_all(path),
+                false => std::fs::remove_file(path),
+            };
         }
     }
 }
@@ -449,7 +464,9 @@ impl Host {
                 let platform = Native {
                     agent: ureq::AgentBuilder::new()
                         .timeout_connect(Duration::from_secs(15))
-                        .timeout(Duration::from_secs(120))
+                        // (Not for a whole request: a large file takes long.)
+                        .timeout_read(Duration::from_secs(120))
+                        .timeout_write(Duration::from_secs(120))
                         .user_agent("NotepadEX")
                         .try_proxy_from_env(true)
                         .build(),
@@ -536,6 +553,11 @@ impl Host {
     /// The synced folders' versions, to look at.
     pub fn folders() -> Option<DiskFolders> {
         config_dir().map(DiskFolders::new)
+    }
+
+    /// Where the embedded files of a synced document without a file here are.
+    pub fn embedded_folder(doc: &str) -> Option<PathBuf> {
+        Self::folders()?.kept_folder(doc)
     }
 
     pub fn new_id() -> String {

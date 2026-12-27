@@ -762,11 +762,7 @@ fn note_name(path: &Path) -> String {
 
 /// Whether tab `i` shows its `[[links]]`: Markdown and text notes.
 fn tab_is_note(app: &App, i: usize) -> bool {
-    let tab = &app.tabs[i];
-    match tab.doc.path.as_deref() {
-        Some(p) => is_note_path(p) || crate::markdown::is_markdown(app, i),
-        None => crate::markdown::is_markdown(app, i),
-    }
+    is_note_path(app.tabs[i].kind_path()) || crate::markdown::is_markdown(app, i)
 }
 
 /// The open documents' rel: from the workspace folder when inside it,

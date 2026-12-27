@@ -16,6 +16,7 @@ use nex_sync::host::{Command, Content, Event, Host};
 use nex_sync::{merge_text, Action, Client, DocId, Provider, SessionId, SessionInfo, Status};
 
 mod arriving;
+pub(crate) mod embedded;
 mod encryption;
 #[cfg(not(target_arch = "wasm32"))]
 mod folders;
@@ -429,6 +430,8 @@ pub struct Cloud {
     settings: settings::SettingsSync,
     /// End-to-end encryption: what is typed in the window.
     encryption: encryption::Ui,
+    /// The files that the notes embed.
+    embedded: embedded::Embedded,
     /// Synced folders (desktop).
     #[cfg(not(target_arch = "wasm32"))]
     folders: folders::FolderSync,
@@ -613,6 +616,7 @@ impl Cloud {
     /// Tells that a tab restored by the session was this document.
     #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     pub fn restore(&mut self, tab: u64, doc: &str) {
+        self.embedded.is_doc(tab, doc);
         self.restored.insert(tab, doc.to_owned());
     }
 
@@ -652,6 +656,7 @@ impl Cloud {
     /// `sent`: the state of the tab that the engine is told about.
     fn track(&mut self, tab: &Tab, doc: DocId, sent: Key) {
         self.detached.remove(&tab.id);
+        self.embedded.is_doc(tab.id, &doc);
         self.tracked.insert(
             tab.id,
             Tracked {
@@ -814,6 +819,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                     cloud.tracked.clear();
                     cloud.detached.clear();
                     cloud.hashing.clear();
+                    cloud.embedded.unlinked();
                     cloud.sent_session = None;
                     #[cfg(not(target_arch = "wasm32"))]
                     cloud.folders.reset();
@@ -872,6 +878,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                     cloud.next_sync = cloud.next_sync.min(now);
                 }
             }
+            Event::LeftOut(list) => cloud.embedded.left_out(list),
             Event::Sessions(list) => sessions::arrived(app, &mut cloud, list),
             #[cfg(not(target_arch = "wasm32"))]
             Event::Folders(list) => cloud.folders.arrived(list),
@@ -916,6 +923,12 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         if cloud.session.is_some()
             && cloud.settings.choices.documents
             && report(app, &mut cloud, ctx, now)
+        {
+            cloud.next_sync = cloud.next_sync.min(now + 0.2);
+        }
+        if cloud.session.is_some()
+            && cloud.settings.choices.documents
+            && embedded::report(app, &mut cloud, ctx)
         {
             cloud.next_sync = cloud.next_sync.min(now + 0.2);
         }
@@ -1090,11 +1103,25 @@ fn open_tab(app: &mut App, mut doc: Document, name: &str) -> usize {
         && !app.tabs[0].doc.is_dirty()
         && app.tabs[0].doc.len_chars() == 0;
     let active = app.active;
+    if doc.path.is_none() {
+        crate::repl::without_file(&mut doc, name);
+    }
+    // What is synced of a workbook is the text of a sheet.
+    let sheet = crate::csv_view::excel::is_excel(std::path::Path::new(name));
     // In the browser a named document carries its name as path.
     if cfg!(target_arch = "wasm32") && doc.path.is_none() && !name.starts_with("new ") {
         doc.path = Some(name.into());
     }
     app.push_tab(doc, name.to_owned());
+    if let Some(id) = app.tabs.last().map(|t| t.id) {
+        if sheet {
+            app.tables.on.insert(id);
+        }
+        if !name.is_empty() && !name.starts_with("new ") {
+            // It has the name of a file, and not that of its first line.
+            app.file_prefs.renamed.insert(id);
+        }
+    }
     if pristine {
         let id = app.tabs[0].id;
         app.remove_tab(id);
@@ -1164,6 +1191,7 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: &
             }
         }
         Action::Setting { name, bytes } => settings::arrived(app, cloud, ctx, name, bytes.clone()),
+        Action::Embedded { id, path } => embedded::shows(app, cloud, ctx, id, path),
         Action::FolderConflict { folder, path, copy } => app.notify(
             ctx,
             format!(

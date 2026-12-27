@@ -418,9 +418,7 @@ impl Default for Pdfs {
 /// Whether tab `index` shows its PDF rather than its text.
 pub fn shows(app: &App, index: usize) -> bool {
     let tab = &app.tabs[index];
-    app.pdfs.enabled
-        && !app.pdfs.as_text.contains(&tab.id)
-        && tab.doc.path.as_deref().is_some_and(is_pdf)
+    app.pdfs.enabled && !app.pdfs.as_text.contains(&tab.id) && is_pdf(tab.kind_path())
 }
 
 /// Whether the active tab shows a PDF.
@@ -983,7 +981,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             if !app.pdfs.as_text.remove(&own) {
                 app.pdfs.as_text.insert(own);
             }
-            if !app.tabs[index].doc.path.as_deref().is_some_and(is_pdf) {
+            if !is_pdf(app.tabs[index].kind_path()) {
                 app.notify(ctx, "The document is not a PDF file");
             }
             return;

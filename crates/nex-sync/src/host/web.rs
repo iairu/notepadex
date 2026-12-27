@@ -4,8 +4,10 @@ use super::{
     handle, parse_redirect, Command, Event, KeyKeeper, KEY_NAME, NEWEST_NAME, WEB_REDIRECT_URI,
 };
 use crate::{Client, HttpRequest, HttpResponse, Platform, SyncEngine};
+use crate::{EmbeddedHost, Place, Stamp};
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{spawn_local, JsFuture};
@@ -23,7 +25,85 @@ fn text(error: JsValue) -> String {
 /// server exposes to it, and Dropbox exposes these.
 const HEADERS: &[&str] = &["dropbox-api-result", "retry-after", "content-type"];
 
+/// The embedded files that arrived, by document and path, with the number of
+/// their version. The browser has no folder for them: they are in memory
+/// until the page closes, and come again.
+type Kept = std::collections::BTreeMap<(String, String), (u64, Vec<u8>)>;
+
+thread_local! {
+    static KEPT: RefCell<Kept> = RefCell::default();
+}
+
+/// What [`Host::embedded_folder`] begins with.
+const EMBEDDED: &str = "/.notepadex-embedded/";
+
+fn kept_key(place: Place, path: &str) -> Option<(String, String)> {
+    match place {
+        Place::Kept(doc) => Some((doc.to_owned(), path.to_owned())),
+        Place::Beside(_) => None,
+    }
+}
+
+impl EmbeddedHost for Web {
+    fn stamp(&self, place: Place, path: &str) -> Result<Option<Stamp>, String> {
+        let key = kept_key(place, path);
+        Ok(key.and_then(|key| {
+            KEPT.with_borrow(|all| {
+                all.get(&key).map(|(version, bytes)| Stamp {
+                    size: bytes.len() as u64,
+                    modified_ns: *version,
+                })
+            })
+        }))
+    }
+
+    fn read(&self, place: Place, path: &str) -> Result<(Stamp, Vec<u8>), String> {
+        let stamp = self.stamp(place, path)?.ok_or("it is gone")?;
+        let bytes = kept_key(place, path)
+            .and_then(|key| KEPT.with_borrow(|all| all.get(&key).map(|f| f.1.clone())));
+        Ok((stamp, bytes.unwrap_or_default()))
+    }
+
+    fn write(
+        &self,
+        place: Place,
+        path: &str,
+        bytes: &[u8],
+        over: Option<Stamp>,
+    ) -> Result<Stamp, String> {
+        if self.stamp(place, path)? != over {
+            return Err(crate::CHANGED.into());
+        }
+        let key = kept_key(place, path).ok_or("the browser has no folder for it")?;
+        keep(key, bytes.to_vec());
+        self.stamp(place, path)?.ok_or_else(|| "it is gone".into())
+    }
+
+    fn load_index(&self, _doc: &str) -> Option<String> {
+        None
+    }
+
+    fn save_index(&self, _doc: &str, _text: &str) {}
+}
+
+fn keep(key: (String, String), bytes: Vec<u8>) {
+    KEPT.with_borrow_mut(|all| {
+        let version = all.get(&key).map_or(1, |f| f.0 + 1);
+        all.insert(key, (version, bytes));
+    });
+}
+
+/// The document and the path that a path in [`Host::embedded_folder`] names.
+fn kept_path(path: &Path) -> Option<(String, String)> {
+    let (doc, path) = path.to_str()?.strip_prefix(EMBEDDED)?.split_once('/')?;
+    Some((doc.to_owned(), path.to_owned()))
+}
+
 impl Platform for Web {
+    fn embedded(&self) -> Option<&dyn EmbeddedHost> {
+        Some(self)
+    }
+
     async fn http(&self, request: HttpRequest) -> Result<HttpResponse, String> {
         let window = web_sys::window().ok_or("no window")?;
         let headers = web_sys::Headers::new().map_err(text)?;
@@ -292,6 +372,31 @@ impl Host {
             let _ = window.location().assign(&url);
         });
         true
+    }
+
+    /// Where the embedded files of a synced document seem to be: see
+    /// [`embedded_file`](Self::embedded_file).
+    pub fn embedded_folder(doc: &str) -> Option<PathBuf> {
+        Some(format!("{EMBEDDED}{doc}").into())
+    }
+
+    /// The embedded file at a path in [`embedded_folder`]; `None`: the path
+    /// is elsewhere, `Some(None)`: it has not arrived.
+    ///
+    /// [`embedded_folder`]: Self::embedded_folder
+    pub fn embedded_file(path: &Path) -> Option<Option<Vec<u8>>> {
+        let key = kept_path(path)?;
+        Some(KEPT.with_borrow(|all| all.get(&key).map(|f| f.1.clone())))
+    }
+
+    /// Changes one of them; false: the path is elsewhere.
+    pub fn write_embedded(path: &Path, bytes: &[u8]) -> bool {
+        let key = kept_path(path);
+        let is_one = key.is_some();
+        if let Some(key) = key {
+            keep(key, bytes.to_vec());
+        }
+        is_one
     }
 
     pub fn new_id() -> String {

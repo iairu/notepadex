@@ -74,6 +74,12 @@ pub fn is_film(src: &str) -> bool {
     is_one_of(src, FILMS)
 }
 
+/// Whether `path` is something that shows in a note: a picture, a recording
+/// or a PDF.
+pub fn is_media(path: &str) -> bool {
+    is_sound(path) || is_one_of(path, PICTURES) || is_one_of(path, &["pdf"])
+}
+
 fn is_one_of(src: &str, kinds: &[&str]) -> bool {
     let name = src.split(['?', '#']).next().unwrap_or(src);
     !name.starts_with("data:")

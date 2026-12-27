@@ -58,6 +58,16 @@ impl Tab {
         self.doc.display_name(&self.untitled)
     }
 
+    /// What tells the kind of the document: its file, or without one its
+    /// name. A document synced from another device has only the name its
+    /// file has there ("plan.md"). Nothing may be read or written at it.
+    pub fn kind_path(&self) -> &Path {
+        match &self.doc.path {
+            Some(p) => p,
+            None => Path::new(&self.untitled),
+        }
+    }
+
     pub fn full_name(&self) -> String {
         match &self.doc.path {
             // the copy of a file on a server: sftp://...
@@ -5878,7 +5888,10 @@ impl App {
         part("doc_sources", || {
             room = crate::doc_sources::frame(self, &ctx)
         });
-        part("deceptive", || crate::deceptive::frame(self, &ctx, room));
+        part("deceptive", || {
+            room += crate::deceptive::frame(self, &ctx, room)
+        });
+        part("cloud", || crate::cloud::embedded::frame(self, &ctx, room));
         part("netpath", || crate::netpath::frame(self, &ctx));
         part("bundled_plugins", || {
             crate::bundled_plugins::show(self, &ctx)

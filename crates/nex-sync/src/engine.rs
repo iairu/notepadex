@@ -12,15 +12,17 @@ use crate::store::{Entry, FileMeta, Store, WriteMode};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
+mod embedded;
 mod encryption;
 mod folders;
 mod held;
 mod sessions;
 mod settings;
+use embedded::Embedded;
+pub use embedded::{LeftOut, MAX_EMBEDDED_BYTES};
 use encryption::{Crypt, Next};
 pub use encryption::{Encryption, MIN_PASSWORD_CHARS};
 use folders::Folders;
-#[cfg(all(feature = "host", not(target_arch = "wasm32")))]
 pub(crate) use folders::CHANGED;
 pub use folders::{FolderHere, FolderInfo, FolderState, LocalFolder};
 pub use held::HeldFile;
@@ -87,6 +89,9 @@ pub enum Action {
     /// Another device changed a settings file ([`SyncEngine::set_setting`]):
     /// write this content to it and apply it.
     Setting { name: String, bytes: Vec<u8> },
+    /// A file that a document embeds ([`SyncEngine::set_embedded`]) arrived
+    /// or changed, and is in its place: show it anew.
+    Embedded { id: DocId, path: String },
     /// A file of a synced folder was changed here and on another device in
     /// a way that cannot be merged: this device's version is in `copy` now.
     FolderConflict {
@@ -117,7 +122,7 @@ pub struct Status {
     /// End of the last sync without an error, in milliseconds since 1970.
     pub last_sync_ms: Option<u64>,
     pub last_error: Option<String>,
-    /// Files of synced folders that wait for the next round.
+    /// Files of synced folders, and embedded ones, that wait for the next round.
     pub files_left: usize,
     /// End-to-end encryption.
     pub encryption: Encryption,
@@ -297,6 +302,8 @@ pub struct SyncEngine {
     setting_scope: Vec<String>,
     /// Synced folders ([`SyncEngine::set_folders`]).
     folders: Folders,
+    /// The files that documents embed ([`SyncEngine::set_embedded`]).
+    embedded: Embedded,
     /// End-to-end encryption.
     crypt: Crypt,
 }
@@ -368,6 +375,7 @@ impl SyncEngine {
             remote_settings: BTreeMap::new(),
             setting_scope: Vec::new(),
             folders: Folders::default(),
+            embedded: Embedded::default(),
             merging: Vec::new(),
             tokens: saved.tokens,
             pending_auth: saved.pending_auth,
@@ -413,7 +421,7 @@ impl SyncEngine {
             documents: self.docs.len(),
             last_sync_ms: self.last_sync_ms,
             last_error: self.last_error.clone(),
-            files_left: self.folders.left(),
+            files_left: self.folders.left() + self.embedded.left,
             encryption: self.crypt.phase,
             unencrypted: self.unencrypted(),
             held: self.held_files(),
@@ -574,6 +582,7 @@ impl SyncEngine {
         self.remote_sessions.clear();
         self.remote_settings.clear();
         self.folders.forget_cloud();
+        self.embedded.clear_listing();
         self.manifests.clear();
         for doc in self.docs.values_mut() {
             doc.base = None;
@@ -859,6 +868,9 @@ impl SyncEngine {
                     Err(e) => return Err(e),
                 }
             }
+            if let Some(e) = self.sync_embedded(platform, &token, actions).await? {
+                first.get_or_insert(e);
+            }
             // Last: they can take long.
             self.sync_folders(platform, &token, actions).await?;
             self.sync_rest(platform, &token).await?;
@@ -887,6 +899,7 @@ impl SyncEngine {
                 self.remote_sessions.clear();
                 self.remote_settings.clear();
                 self.folders.clear_listing();
+                self.embedded.clear_listing();
             }
             let page = match self
                 .store
@@ -909,6 +922,8 @@ impl SyncEngine {
                             self.remote_settings.insert(name, remote);
                         } else if self.folders.listed(&meta) {
                             // (a file of a synced folder)
+                        } else if self.embedded.listed(&meta) {
+                            // (a file that a document embeds)
                         } else if let Some((id, remote)) = Remote::from_meta(&meta) {
                             self.remote.insert(id, remote);
                         }
@@ -920,6 +935,7 @@ impl SyncEngine {
                         {
                             continue;
                         }
+                        self.embedded.deleted(&path);
                         let mut parts = path.trim_start_matches('/').split('/');
                         let id = parts.next().unwrap_or_default();
                         let gone = match (parts.next(), parts.next()) {
@@ -1087,6 +1103,7 @@ impl SyncEngine {
                 match self.store.delete(platform, token, &format!("/{id}")).await {
                     Ok(()) => {
                         self.remote.remove(&id);
+                        self.embedded.deleted(&format!("/{id}"));
                     }
                     Err(e) if e.is_local_to_document() => {
                         first.get_or_insert(e);
@@ -1241,6 +1258,7 @@ impl SyncEngine {
             // Nothing new: only its hash was not known.
             return Ok(());
         }
+        self.embedded.stale(id);
         actions.push(Action::Update {
             id: id.to_owned(),
             name,
@@ -1326,6 +1344,7 @@ impl SyncEngine {
             doc.hash = hash;
             doc.plain = merged_plain;
             if ours.as_ref() != Some(&merged) {
+                self.embedded.stale(id);
                 actions.push(Action::Update {
                     id: id.to_owned(),
                     name: doc.name.clone(),
