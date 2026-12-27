@@ -84,6 +84,17 @@ impl Stored {
         }
     }
 
+    /// The milliseconds of the test that drew with this way ("opengl") and
+    /// what the driver called itself there.
+    pub fn tested(&self, (way, renderer): (&str, &str)) -> Option<f32> {
+        // (the card itself, or OpenGL on Linux without one: "software")
+        self.tests
+            .iter()
+            .filter(|(_, t)| t.ok && !renderer.is_empty() && t.renderer == renderer)
+            .find(|(id, _)| cards::parts(id).0 == way || *id == "software")
+            .map(|(_, t)| t.ms)
+    }
+
     /// Tests of other drivers say nothing about these.
     fn fit(&mut self, cards: &str) {
         if self.cards != cards {
@@ -486,6 +497,32 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn automatic_has_the_time_of_what_it_draws_with() {
+        let mut s = Stored::default();
+        let mut add = |id: &str, ok, ms, renderer: &str| {
+            let renderer = renderer.to_owned();
+            let test = Test {
+                ok,
+                ms,
+                renderer,
+                ..Test::default()
+            };
+            s.tests.insert(id.into(), test);
+        };
+        add("directx:10de:1fbc", true, 2.0, "NVIDIA T1200");
+        add("opengl", true, 3.0, "NVIDIA T1200/PCIe/SSE2");
+        add("software", true, 9.0, "llvmpipe");
+        add("directx", false, 5.0, "Intel UHD");
+        assert_eq!(s.tested(("opengl", "NVIDIA T1200/PCIe/SSE2")), Some(3.0));
+        assert_eq!(s.tested(("directx", "NVIDIA T1200")), Some(2.0));
+        assert_eq!(s.tested(("opengl", "llvmpipe")), Some(9.0));
+        // another card, one that failed, one that says nothing
+        assert_eq!(s.tested(("opengl", "Intel UHD")), None);
+        assert_eq!(s.tested(("directx", "Intel UHD")), None);
+        assert_eq!(s.tested(("opengl", "")), None);
     }
 
     #[test]

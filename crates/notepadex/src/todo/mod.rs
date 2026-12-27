@@ -819,7 +819,7 @@ fn scope(app: &mut App) -> Scope {
         let daily = app
             .todo
             .daily
-            .get_or_insert_with(|| crate::notes::Settings::load().daily_dir())
+            .get_or_insert_with(|| crate::notes::Settings::seen().daily_dir())
             .clone();
         if !daily.starts_with(&extra[0]) {
             extra.push(daily);

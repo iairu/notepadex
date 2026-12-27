@@ -36,6 +36,8 @@
 //! - `graphics` chooses what the window is drawn with, and cannot choose what
 //!   failed.
 //! - `help` reads the Help Book in its window, its panel and its tab.
+//! - `idle_disk` lets the window draw while nothing it does by itself may ask
+//!   a disk or work for long.
 //! - `install_offer` answers whether to install a language server.
 //! - `leaks` does things again and again, and looks at what is left behind.
 //! - `live_markdown` types, formats and clicks in a note shown rendered.
@@ -143,6 +145,8 @@ mod help;
 mod helpers;
 mod huge_edits;
 mod icon_themes;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod idle_disk;
 mod install_offer;
 mod kanban;
 mod large;
