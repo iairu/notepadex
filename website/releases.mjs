@@ -82,6 +82,9 @@ export async function fetchReleases() {
 // (.github/scripts/release-notes.sh) and "**Full Changelog**: https://...".
 const REPO = "https://github.com/iairu/notepadex";
 const NO_HEADING = /^(What's Changed|New Contributors)$/;
+// The links to the packages that release-downloads.mjs puts into the notes. The
+// website leaves them out: its pages have a table of their own.
+export const DOWNLOADS = /\s*<!-- downloads\b[^>]*-->[\s\S]*?<!-- \/downloads -->\s*/;
 
 // Text with its #12, @name and [name](https://github.com/...) as links.
 const inline = (s) =>
@@ -95,7 +98,7 @@ export function notesToHtml(md) {
     if (items.length) out.push(`<ul>\n  ${items.join("\n  ")}\n</ul>`);
     items = [];
   };
-  for (const raw of md.split(/\r?\n/)) {
+  for (const raw of md.replace(DOWNLOADS, "\n\n").split(/\r?\n/)) {
     const line = raw.trim();
     if (!line) continue;
     const item = line.match(/^[*-]\s+(.*)$/);
@@ -124,6 +127,8 @@ export function notesToHtml(md) {
 function cleanFeedHtml(html) {
   const text = (s) => stripTags(s).trim();
   let out = "";
+  // without the links to the packages (DOWNLOADS; the feed has no comments)
+  html = html.replace(/<h2\b[^>]*>\s*Downloads\s*<\/h2>[\s\S]*?(?=<h[1-6]\b|$)/, "");
   for (const [, tag, inner] of html.matchAll(/<(h[1-6]|li|p)\b[^>]*>([\s\S]*?)<\/\1>/g)) {
     if (tag === "li") {
       if (/made their first contribution in/.test(inner)) continue;

@@ -2,13 +2,17 @@
 
 `release.yml` publishes every release with GitHub's list of merged pull
 requests (`.github/scripts/release-notes.sh`). Twice a day a scheduled Claude
-task looks for a release whose notes still start with `## What's Changed`,
+task looks for a release whose notes still have the heading `## What's Changed`,
 writes a summary by the rules below and gives the text to the maintainer, who
 puts it on the release by hand. The task publishes nothing.
 
 The `v<version>.md` files here are the summaries of the releases up to 0.6.7.
 Changing or adding one on `develop` puts it on its release
 (`release-summaries.yml`), so the task adds none.
+
+The links to the packages are not part of a summary: `release-downloads.yml`
+puts them before the first heading of the notes, and again after the notes were
+replaced.
 
 ## Layout
 
