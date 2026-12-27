@@ -78,6 +78,13 @@ pub fn is_running(dir: &Path) -> bool {
     dir.join("instance.lock").is_file() && lock_is_held(dir) == Some(true)
 }
 
+/// The process id of the NotepadEX that listens, as it wrote it down.
+pub fn running(dir: &Path) -> Option<u32> {
+    let text = fs::read_to_string(dir.join("instance.json")).ok()?;
+    let info: Value = serde_json::from_str(&text).ok()?;
+    info["pid"].as_u64()?.try_into().ok()
+}
+
 fn token() -> String {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).expect("the operating system provides randomness");
@@ -239,6 +246,7 @@ mod tests {
             switches: vec!["-n12".into(), "-udl=My UDL".into()],
         };
         assert!(!hand_over(&dir, &request), "nothing runs yet");
+        assert_eq!(running(&dir), None);
 
         let woken = Arc::new(AtomicUsize::new(0));
         let w = woken.clone();
@@ -247,6 +255,7 @@ mod tests {
         })
         .unwrap();
         assert!(Listener::try_start(&dir, || {}).is_none(), "one at a time");
+        assert_eq!(running(&dir), Some(std::process::id()));
         assert!(hand_over(&dir, &request));
         // the answer is sent after the request is queued
         assert_eq!(listener.take(), vec![request.clone()]);
