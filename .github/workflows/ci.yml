@@ -29,6 +29,9 @@ name: NotepadEX
 #   Only those two branches build app artifacts.
 # - The jobs only read build caches (.github/actions/cargo-cache). After a run
 #   that passed, build-cache.yml renews those that are out of date.
+# - A failure does not hide the others: every test and check runs that does
+#   not need what failed, and the tests end with one list of what failed. So
+#   repair all of it before the next run.
 # - The editing speed is measured by speed.yml, only when started by hand.
 
 on:
@@ -153,14 +156,15 @@ jobs:
       - uses: ./.github/actions/cargo-cache
         with:
           name: windows-test
-      # Everything that fails, in one run.
+      # Every test, also when one crate does not compile or a program of tests
+      # crashes. The list of what failed is on the page of the run.
       - name: Unit and UI tests
-        run: cargo test --workspace --all-targets --no-fail-fast ${{ needs.detect.outputs.lockfile }}
+        run: python tools/test.py ${{ needs.detect.outputs.lockfile }}
       - name: Clippy
         if: ${{ !cancelled() }}
         # Unused code, style and the like are shown as warnings. What points to
         # a real bug fails: these, and what is an error by default.
-        run: cargo clippy --workspace --all-targets ${{ needs.detect.outputs.lockfile }} -- -D clippy::suspicious -D unused_must_use -D unconditional_recursion
+        run: cargo clippy --workspace --all-targets --keep-going ${{ needs.detect.outputs.lockfile }} -- -D clippy::suspicious -D unused_must_use -D unconditional_recursion
 
   # File > Program Access: agents, MCP servers, language servers and tools run
   # inside the fence, and it holds (crates/nex-fence/examples/check.rs). Each
@@ -205,6 +209,10 @@ jobs:
       - name: Try to get foreign code in
         if: ${{ !cancelled() && runner.os == 'Windows' }}
         run: cargo test ${{ needs.detect.outputs.lockfile }} -p nex-foreign
+      # Preferences > MISC. > rendering mode (crates/nex-letters)
+      - name: Draw letters with GDI and DirectWrite
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: cargo test ${{ needs.detect.outputs.lockfile }} -p nex-letters --no-fail-fast
 
   # The web app is the same program compiled to WebAssembly and built by
   # Vercel with website/build-app.sh. This job runs that script, so a change
@@ -234,18 +242,36 @@ jobs:
           CLIPPY_CONF_DIR: ${{ github.workspace }}/.github/clippy-web
         run: cargo clippy -p notepadex --target wasm32-unknown-unknown ${{ needs.detect.outputs.lockfile }} -- -D clippy::disallowed_methods -D clippy::suspicious -D unused_must_use -D unconditional_recursion
       - name: Test the web app's language servers
+        if: ${{ !cancelled() }}
         working-directory: crates/nex-lsp/web
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm test
+      - name: Test what runs extensions in the web app
+        if: ${{ !cancelled() }}
+        working-directory: crates/nex-ext-host/web
         run: npm ci --ignore-scripts --no-audit --no-fund && npm test
       # As for the Windows build below.
       - name: Give the build the version of the next release
+        id: version
+        if: ${{ !cancelled() }}
         run: |
           version=$(.github/scripts/next-version.sh)
           .github/scripts/stamp-version.sh "$version"
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then name=dev; else name=$version; fi
           echo "version=$name" >> "$GITHUB_ENV"
-      - name: Build the website and the web app
+      - name: Build the website
+        if: ${{ !cancelled() && steps.version.outcome == 'success' }}
         working-directory: website
-        run: node build.mjs && bash build-app.sh
+        run: node build.mjs
+      # Also when the website has a mistake: the script needs only this page of it.
+      - name: Build the web app
+        if: ${{ !cancelled() && steps.version.outcome == 'success' }}
+        working-directory: website
+        run: |
+          if [ ! -f dist/app/index.html ]; then
+            mkdir -p dist
+            cp -r static/app dist/app
+          fi
+          bash build-app.sh
       - name: Zip the web app
         run: .github/scripts/package-web.sh "$version"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -306,6 +332,7 @@ jobs:
       - name: Collect the program files
         run: .github/scripts/package.sh "${{ matrix.target }}" "$version"
       - name: Build the installer
+        id: installer
         timeout-minutes: 5
         run: |
           installer/build.sh --tools
@@ -325,7 +352,11 @@ jobs:
           path: |
             dist/*.msi
             dist/*.msi.sha256
+      # Each of the tests below runs even if another one failed. A test that
+      # failed can leave NotepadEX installed, which the next one does not want.
       - name: Download the newest release, to test upgrading it
+        id: released
+        if: ${{ !cancelled() && steps.installer.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -335,17 +366,32 @@ jobs:
             find target/released -name '*.msi' ! -name '*-windows-x64.msi' -delete
           fi
       - name: Test the installer (silent install, upgrade, removal)
+        id: smoke
+        if: ${{ !cancelled() && steps.released.outcome == 'success' }}
         timeout-minutes: 12
         shell: pwsh
         run: installer/test/smoke.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName (Get-Item target/released/*.msi).FullName
       # As a user has it: the newest release updates itself to this build,
       # which is then used, killed and started again. macos.yml does the same
       # with the macOS packages.
+      - name: Remove what the installer test left
+        if: ${{ !cancelled() && steps.smoke.outcome == 'failure' }}
+        timeout-minutes: 5
+        shell: pwsh
+        run: installer/test/remove.ps1
       - name: Test the real app (open, use, update, kill)
+        id: real-app
+        if: ${{ !cancelled() && steps.released.outcome == 'success' }}
         # (it ends by itself after 11 minutes, with what it was doing)
-        timeout-minutes: 12
+        timeout-minutes: 16
         run: python installer/test/real_app.py --old target/released/*.msi --new dist/*.msi
+      - name: Remove what the test of the real app left
+        if: ${{ !cancelled() && steps.real-app.outcome == 'failure' }}
+        timeout-minutes: 5
+        shell: pwsh
+        run: installer/test/remove.ps1
       - name: Test the installer wizard
+        if: ${{ !cancelled() && steps.installer.outcome == 'success' }}
         timeout-minutes: 5
         shell: pwsh
         run: installer/test/wizard.ps1 (Get-Item dist/*.msi).FullName (Get-Item target/installer/*.msi).FullName dist/wizard

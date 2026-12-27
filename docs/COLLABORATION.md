@@ -2,7 +2,7 @@
 
 Several people can edit the same open documents at once and see each other's carets and selections. One of them shares; the others connect straight to that person's NotepadEX. There is no account. When people cannot connect directly, a [relay](#a-relay) in between helps, which cannot read what it passes on.
 
-It is in the desktop app for Windows, macOS and Linux, under **File > Collaborate** (and in the command palette). The web app can join a session that uses a relay, shared folders included, and [share documents](#sharing-from-the-web-app) through one: a browser page cannot listen for others or connect to them directly.
+It is in the desktop app for Windows, macOS and Linux, under **File > Collaborate** (and in the command palette). The web app can join a session that uses a relay, shared folders, voice calls and screens included, and [start one](#sharing-from-the-web-app) itself: a browser page cannot listen for others or connect to them directly.
 
 ## Sharing
 
@@ -99,9 +99,17 @@ One terminal can be shared at a time. Everything that is shown in it goes to the
 
 ## Sharing from the web app
 
-The web app can start a session with the documents you have open. Choose **File > Collaborate > Share This Document…** and enter the address of your [relay](#a-relay), which it needs. Others join with the desktop app or the web app.
+The web app can start a session with the documents you have open, or with a project folder. Choose **File > Collaborate > Share This Document…** or **Share Project Folder…** and enter the address of your [relay](#a-relay), which it needs. Others join with the desktop app or the web app.
 
-The session lives in the page: it ends when you close or reload it, so keep it open. The web app cannot share a folder or a terminal, as it has neither.
+The session lives in the page: it ends when you close or reload it, so keep it open. It cannot share a terminal, as it has none.
+
+A folder can be shared from browsers that open folders. The same files are left out as on the desktop, and the others can do the same with it, with these differences:
+
+- Keep the page in sight, for example in a window of its own. Browsers stop drawing a page that is hidden, and what the others ask of the folder is answered when it is back. Shared text, voices and screens go on.
+- You are asked before something is deleted, because browsers have no recycle bin: it would be gone for good.
+- Browsers do not tell when files change. NotepadEX looks again bit by bit, so a new file shows after some seconds, in a large folder later.
+- Files over 2 MB are not searched.
+- Firefox and Safari can only read folders. What the others save there is not written to the disk.
 
 ## Joining
 
@@ -119,13 +127,34 @@ Choose **File > Collaborate > Join Session…**, paste the invitation and press 
 
 Everybody in a session or a [channel](#channels) can talk. Press **Start Call** in the Collaborate or the Channels window, or choose **File > Collaborate > Join or Leave Voice Call**. The others see that a call is on and press **Join Call** when they want to; nobody is put into a call.
 
-- **Mute** closes your microphone; the system no longer shows it as in use. **Sound Off** silences everybody for you, and **Silence** one person.
+- **Mute** closes your microphone; the system no longer shows it as in use. **Sound Off** silences everybody for you and closes your microphone too. **Silence**, in the Channels window, silences one person.
 - A green dot fills while somebody speaks. The status bar shows a telephone while you are in a call.
 - **Microphone and loudspeakers** chooses the devices. A device that is unplugged is tried again every few seconds.
 - The echo of your loudspeakers and steady noise around you are taken out before anything is sent, and quiet voices are raised.
 - A call takes about 5 KB a second for each person who speaks, and next to nothing in silence.
 
-The voices go the same way as the edits: through the computer of the person who shares, or through your relay, and always encrypted. Every person in the call must have a version of NotepadEX with calls. On Linux, calls use PulseAudio, PipeWire or ALSA through `pacat`, `pw-play` or `aplay`. The web app has no calls. There is no video and no screen sharing.
+The voices go the same way as the edits: through the computer of the person who shares, or through your relay, and always encrypted. Every person in the call must have a version of NotepadEX with calls. On Linux, calls use PulseAudio, PipeWire or ALSA through `pacat`, `pw-play` or `aplay`. In the web app the browser has the microphone: it asks once whether the page may use it, and takes out the echo and the noise itself.
+
+## Screen sharing
+
+Everybody in a session or a [channel](#channels) can show the others a screen, those who may only watch included. Press **Share Screen…** in the Collaborate or the Channels window, or choose it under **File > Collaborate**, pick the screen and press **Share Screen**. The others see "shows a screen" below the name and press **Watch**; nobody has to look. The screen opens in a window, as **Fit to Window** or in **Actual Size**.
+
+- Whoever watches sees everything on that screen: messages that pop up, and other windows. NotepadEX hides the passwords and keys it finds in its own windows meanwhile, as **View > Hide Passwords and Keys** does, but it can miss one. The status bar says that your screen is shown, and the window whether somebody looks at it.
+- **Stop Sharing Screen** ends it, and so does leaving the session or the channel.
+- Up to four screens can be shown at once. Each person watches one at a time.
+- In the web app the browser asks what to show, and also offers a single window or tab. The desktop app shows whole screens.
+- No pictures are taken while nobody looks. While somebody does, only what changed is sent, about ten times a second. Text stays exact. Photos and films are sent roughly while they move and once more, well, when they stand still. It is made for code and documents, not for watching films, and there is no sound.
+- A slow connection skips pictures instead of falling behind, and voices and edits go first.
+- Screens larger than about four million pixels (2560 × 1600) are made smaller.
+
+What it needs:
+
+- **Windows** needs nothing.
+- **macOS** asks once whether NotepadEX may record the screen (System Settings > Privacy & Security > Screen & System Audio Recording). Start NotepadEX again after that.
+- **Linux with X11** needs nothing. **With Wayland** the desktop asks which screen to show, and `gst-launch-1.0` with the PipeWire plugin of GStreamer has to be installed (`gstreamer1.0-tools` and `gstreamer1.0-pipewire` in Debian and Ubuntu).
+- **Web app:** a browser on a computer. Browsers on phones and tablets do not let pages show the screen, but they can watch.
+
+The one who shares the session, or whose computer has the channel, must have a version with screen sharing.
 
 ## Channels
 
@@ -204,7 +233,7 @@ To offer a relay to everybody, set the repository variable `NOTEPADEX_RELAY` (Se
 - An invitation holds the addresses of the computer that shares and a random 128-bit secret made for the session. Whoever has it can ask to join until it expires, so send it only to people you trust. The computer that shares checks both, that the invitation has not expired and that somebody was let in, and sends nothing of the session before.
 - Connections use the Noise protocol (`Noise_NNpsk0_25519_ChaChaPoly_BLAKE2s`) with that secret: nobody without the invitation can connect, read along or change anything, or even ask to be let in.
 - That holds for a relay, too: the encryption is between the participants, and the secret never goes to the relay. It sees the internet addresses of those who connect, when, and how much they send. It could cut a connection, but not read or change what is sent. It keeps no log.
-- Voices are encrypted like everything else. The computer of the person who shares passes them on and could listen in, as it takes part in the session anyway; a relay cannot. Nothing is recorded.
+- Voices and screens are encrypted like everything else. The computer of the person who shares passes them on and could listen in, as it takes part in the session anyway; a relay cannot. Nothing is recorded.
 - Each member of a channel has a key pair of their own (Ed25519), made on their computer for that channel alone. A member is somebody whose key was signed by the one who made the channel, or by another member. On each connection both sides sign what only this connection has, so knowing the secret of the channel is not enough to come in, or to pass for the one who has it open.
 - Only the one who made the channel can sign that somebody is removed. The channel gets a new secret then, which the removed person never gets. No server tells the members: somebody who was away learns it when they next meet a member who knows. Until then, they could meet the removed person and take them for a member.
 - Whoever makes the channel and loses their computer cannot remove anybody any more; make a new channel then.
@@ -218,6 +247,6 @@ To offer a relay to everybody, set the repository variable `NOTEPADEX_RELAY` (Se
 
 ## How it works
 
-Every participant holds each shared document as a CRDT, the `text::Buffer` of the zedex editing core, so edits made at the same moment end up the same everywhere without locks. The crate `nex-collab` has the shared documents (`shared.rs`), the hub in the app of the person who shares (`hub.rs`, with `hub/native.rs` and `hub/web.rs` for the desktop and the web app), the shared folder (`project.rs`), the encrypted connections (`secure.rs`), the way through a relay (`relay.rs`, and `relay_web.rs` in the web app), the messages (`wire.rs`), the channels (`channel.rs`) and who belongs to them (`members.rs`). The crate `nex-voice` has the calls: Opus at 16 kHz in packets of 20 ms, with the echo cancelling and noise suppression of WebRTC, both in Rust. `crates/notepadex/src/collab.rs` ties it to the tabs and the window, `collab/folder.rs` answers what the others ask of the folder, `collab/panel.rs` is the Shared Project panel, and `collab/terminal.rs` the shared terminal.
+Every participant holds each shared document as a CRDT, the `text::Buffer` of the zedex editing core, so edits made at the same moment end up the same everywhere without locks. The crate `nex-collab` has the shared documents (`shared.rs`), the hub in the app of the person who shares (`hub.rs`, with `hub/native.rs` and `hub/web.rs` for the desktop and the web app), the shared folder (`project.rs`, with `project/disk.rs` and `project/page.rs`), the shared screens (`hub/screens.rs`, and `pace.rs` for how much may be on its way), the encrypted connections (`secure.rs`), the way through a relay (`relay.rs`, and `relay_web.rs` in the web app), the messages (`wire.rs`), the channels (`channel.rs`) and who belongs to them (`members.rs`). The crate `nex-voice` has the calls: Opus at 16 kHz in packets of 20 ms, with the echo cancelling and noise suppression of WebRTC, both in Rust; in the web app the browser does the latter, and `call.js` plays and listens beside the page. The crate `nex-screen` takes pictures of a screen and cuts them into squares of 128 pixels, of which only those that changed are sent: packed without loss when they have few colours, as text does, else as JPEG. There is no video codec in it. `crates/notepadex/src/collab.rs` ties it to the tabs and the window, `collab/folder.rs` answers what the others ask of the folder, `collab/panel.rs` is the Shared Project panel, `collab/terminal.rs` the shared terminal, `collab/call.rs` the calls, and `collab/screen.rs` the screens.
 
 `NOTEPADEX_COLLAB_SHARE=file` shares the document opened at the start and writes the invitation to `file`, and with `NOTEPADEX_COLLAB_FOLDER=folder` shares that folder instead; `NOTEPADEX_COLLAB_JOIN=file` joins with it, once it is let in in the window of the one who shares. Together with `NOTEPADEX_CONFIG_DIR` they run several people on one computer, for tests.

@@ -7,8 +7,13 @@
 //! its two Scintilla children. What the plugin sends them goes to NotepadEX
 //! ([`super::wire`]), which answers from the App ([`super::link`]).
 
-use super::link::{kind, message_window, received, send, ARGUMENT, SITES};
+use super::ink;
+use super::ink_window;
+use super::link::{kind, message_window, received, send, ARGUMENT, PAINT, SITES};
 use super::msgs::*;
+use super::own;
+use super::own_window;
+use super::sci::{has_old_range, widen_range};
 use super::win::{self, from_wide, to_wide, wide, DockData, Loaded, NppData, ScNotification};
 use super::wire::{self, ask as asks, Picture, Reader, Writer};
 use std::cell::{Cell, RefCell};
@@ -44,8 +49,8 @@ struct Plugin {
     loaded: Option<Loaded>,
     /// The windows it was given.
     npp: HWND,
-    /// By view: the two editors, then those it made.
-    sci: Vec<HWND>,
+    /// The two editors.
+    sci: [HWND; 2],
     texts: HashMap<usize, Text>,
     pictures: HashMap<usize, Picture>,
     /// Its panels as it registered them.
@@ -153,14 +158,15 @@ fn run(ask_at: HWND, main: HWND, pass: &str, dll: PathBuf) -> ! {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     }
     end_with(ask_at);
+    win::init_controls();
     win::register_class("NotepadEXPluginMain", npp_proc);
     win::register_class(win::SCI_CLASS, sci_proc);
-    let npp = win::window("NotepadEXPluginMain", WS_POPUP | WS_CLIPCHILDREN, main, 0);
-    let sci = [0, 1].map(|view| win::window(win::SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, npp, view));
+    let npp = win::window("NotepadEXPluginMain", WS_POPUP | WS_CLIPCHILDREN, main);
+    let sci = [0, 1].map(|view| win::sci_window(npp, view));
     plugin(|p| {
         p.dll = dll;
         p.npp = npp;
-        p.sci = sci.to_vec();
+        p.sci = sci;
     });
     win::hook_dialog_keys();
     let control = message_window("NotepadEXPlugin", Some(control_proc));
@@ -185,7 +191,10 @@ fn run(ask_at: HWND, main: HWND, pass: &str, dll: PathBuf) -> ! {
             IDLE.with(|i| i.set(false));
             if got {
                 // a plugin has no business ending Notepad++ this way
-                if m.message != WM_QUIT {
+                if m.hwnd == control && paints(m.message) {
+                    // (here for the same reason)
+                    paint_views(m.message == WM_TIMER);
+                } else if m.message != WM_QUIT {
                     TranslateMessage(&raw const m);
                     DispatchMessageW(&raw const m);
                 }
@@ -205,6 +214,11 @@ fn run(ask_at: HWND, main: HWND, pass: &str, dll: PathBuf) -> ! {
 // ----- calls of NotepadEX ---------------------------------------------------------
 
 unsafe extern "system" fn control_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    if paints(msg) {
+        // while the plugin runs a dialog
+        paint_views(msg == WM_TIMER);
+        return 0;
+    }
     if msg != WM_COPYDATA {
         return DefWindowProcW(hwnd, msg, w, l);
     }
@@ -238,6 +252,109 @@ fn done(kind: usize, id: usize, bytes: &[u8]) {
     send(to, from, kind::DONE, id, &result, None);
     if kind == kind::QUIT {
         std::process::exit(0);
+    }
+    // it may have painted something, or something else than before
+    if kind == kind::COMMAND {
+        ink_window::try_again();
+        paint_later(SOON, true);
+    } else if ink_window::is_awake() {
+        paint_later(SOON, false);
+    }
+}
+
+// ----- what the plugin paints on the text -------------------------------------------
+
+/// The timer of [`paint_later`], of the window that takes calls.
+const LATER: usize = 1;
+const SOON: u32 = 30;
+/// The longest time between two tries to paint what does not change.
+const LATEST: u32 = 1000;
+
+thread_local! {
+    /// The plugin is painting.
+    static PAINTING: Cell<bool> = const { Cell::new(false) };
+    /// The next time it is told to paint. Otherwise what it painted by
+    /// itself is taken.
+    static WHOLE: Cell<bool> = const { Cell::new(false) };
+    /// How long to wait after it had its window painted again by itself.
+    static WAIT: Cell<u32> = const { Cell::new(SOON) };
+}
+
+fn paints(msg: u32) -> bool {
+    msg == PAINT || msg == WM_TIMER
+}
+
+/// Paints in `ms`, or sooner if that was wanted already.
+fn paint_later(ms: u32, whole: bool) {
+    let control = CONTROL.with(|c| c.get());
+    WHOLE.with(|w| w.set(w.get() || whole));
+    // SAFETY: a timer of this thread's window; setting it again moves it.
+    unsafe { SetTimer(control, LATER, ms, None) };
+}
+
+/// Has the plugin paint on the views and tells NotepadEX what it painted.
+/// `timer`: this was put off, and nothing may have changed.
+fn paint_views(timer: bool) {
+    let whole = !timer || WHOLE.with(|w| w.get());
+    if PAINTING.with(|p| p.replace(true)) {
+        // it shows a dialog while it paints
+        return paint_later(LATEST, whole);
+    }
+    if whole || timer {
+        // SAFETY: as in `paint_later`.
+        unsafe { KillTimer(CONTROL.with(|c| c.get()), LATER) };
+        WHOLE.with(|w| w.set(false));
+    }
+    let (sci, npp) = plugin(|p| (p.sci, p.npp));
+    let apart = Some(npp);
+    let to = ink_window::Windows { sci, apart };
+    let wait = WAIT.with(|w| w.get());
+    let slower = || WAIT.with(|w| w.set((wait * 2).min(LATEST)));
+    let mut again = None;
+    let question = if whole {
+        let (known, out) = ask(Writer::default().number(asks::VIEWS));
+        let views = ink::read_views(&out).filter(|_| known != 0);
+        views.map(|views| {
+            let f = plugin(|p| p.loaded.as_ref().map(|l| l.be_notified));
+            let mut painted = |view: usize| {
+                let mut n = ScNotification::new(sci[view], 0, SCN_PAINTED);
+                if let Some(f) = f {
+                    // SAFETY: the plugin's beNotified.
+                    unsafe { f(&raw mut n) };
+                }
+            };
+            // SAFETY: the windows of this process.
+            let done = unsafe { ink_window::cycle(&to, views, &mut painted) };
+            again = done.again;
+            if done.changed || !timer {
+                WAIT.with(|w| w.set(SOON));
+            } else {
+                slower();
+            }
+            Some(done.message)
+        })
+    } else {
+        let (message, changed) = ink_window::take(&to);
+        Some(changed.then_some(message))
+    };
+    let told = match question {
+        Some(Some(message)) => {
+            let mut q = Writer::default().number(asks::INK);
+            q.0.extend_from_slice(&message.0);
+            ask(q).0 != 0
+        }
+        // nothing new
+        Some(None) => true,
+        // NotepadEX cannot answer now
+        None => false,
+    };
+    PAINTING.with(|p| p.set(false));
+    if !told {
+        ink_window::send_anew();
+        slower();
+        paint_later(wait, true);
+    } else if let Some(d) = again {
+        paint_later(d.as_millis() as u32 + 1, true);
     }
 }
 
@@ -406,6 +523,10 @@ unsafe extern "system" fn npp_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
 
 /// These windows only stand in for the real ones.
 unsafe fn stay_hidden(msg: u32, w: WPARAM, l: LPARAM) {
+    // but for the time a plugin paints on them, when nobody sees them
+    if ink_window::is_showing() {
+        return;
+    }
     if msg == WM_WINDOWPOSCHANGING {
         if let Some(pos) = (l as *mut WINDOWPOS).as_mut() {
             pos.flags &= !SWP_SHOWWINDOW;
@@ -461,14 +582,11 @@ unsafe fn nppm(msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
             ask(q).0
         }
         NPPM_CREATESCINTILLAHANDLE => {
-            let view = ask(Writer::default().number(asks::NEW_VIEW)).0 as usize;
             let parent = match l as HWND {
                 h if h.is_null() => plugin(|p| p.npp),
                 h => h,
             };
-            let h = win::window(win::SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, parent, view);
-            plugin(|p| p.sci.push(h));
-            h as isize
+            win::window(win::SCI_CLASS, WS_CHILD | WS_CLIPSIBLINGS, parent) as isize
         }
         NPPM_GETOPENFILENAMES_DEPRECATED
         | NPPM_GETOPENFILENAMESPRIMARY_DEPRECATED
@@ -582,19 +700,58 @@ unsafe fn dock(d: &DockData) -> LRESULT {
     ask(q).0
 }
 
+/// The view of a Scintilla window. One that the plugin made gets a view of
+/// its own when it is first used.
+fn view_of(hwnd: HWND) -> Option<usize> {
+    own_window::view_of(hwnd).or_else(|| {
+        let q = Writer::default().number(asks::NEW_VIEW);
+        // 0: NotepadEX cannot answer now
+        let view = ask(q.number(hwnd as isize)).0 as usize;
+        if view < own::FIRST {
+            return None;
+        }
+        own_window::set_view(hwnd, view);
+        Some(view)
+    })
+}
+
+/// A question about what a window of the plugin's own shows.
+fn ask_own(question: Writer) -> Option<Vec<u8>> {
+    let mut q = Writer::default().number(asks::OWN);
+    q.0.extend_from_slice(&question.0);
+    let (known, out) = ask(q);
+    (known != 0).then_some(out)
+}
+
 /// The window procedure of a Scintilla window.
 unsafe extern "system" fn sci_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-    let view = GetWindowLongPtrW(hwnd, GWLP_USERDATA) as usize;
+    let editor = own_window::is_editor(hwnd);
     match msg {
         SCI_GETDIRECTFUNCTION => direct as *const () as isize,
         SCI_GETDIRECTSTATUSFUNCTION => direct_status as *const () as isize,
         SCI_GETDIRECTPOINTER => hwnd as isize,
-        2000..=4999 => sci(view, msg, w, l),
+        2000..=4999 => view_of(hwnd).map_or(0, |view| sci(view, msg, w, l)),
+        WM_NCDESTROY => {
+            own_window::forget(hwnd);
+            DefWindowProcW(hwnd, msg, w, l)
+        }
+        _ if !editor => own_window::window(hwnd, msg, w, l, view_of, ask_own)
+            .unwrap_or_else(|| DefWindowProcW(hwnd, msg, w, l)),
         WM_SETFOCUS => {
-            sci(view, SCI_GRABFOCUS, 0, 0);
+            sci(own_window::view_of(hwnd).unwrap_or(0), SCI_GRABFOCUS, 0, 0);
             SetForegroundWindow(MAIN.with(|m| m.get()));
             0
         }
+        // Windows, or the plugin, wants it painted. What the plugin paints
+        // on it comes after this.
+        WM_PAINT => {
+            ink_window::paint(hwnd);
+            if !PAINTING.with(|p| p.get()) {
+                paint_later(WAIT.with(|w| w.get()), true);
+            }
+            0
+        }
+        WM_ERASEBKGND => 1,
         _ => {
             stay_hidden(msg, w, l);
             DefWindowProcW(hwnd, msg, w, l)
@@ -606,6 +763,10 @@ unsafe extern "system" fn sci_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -
 unsafe fn sci(view: usize, msg: u32, w: usize, l: isize) -> isize {
     if matches!(msg, SCI_GETCHARACTERPOINTER | SCI_GETRANGEPOINTER) {
         return text(view, if msg == SCI_GETRANGEPOINTER { w } else { 0 });
+    }
+    // its memory is read here, where the plugin is
+    if has_old_range(msg, l, || sci(view, SCI_GETLENGTH, 0, 0) as usize) {
+        return widen_range(msg, l, |msg, l| sci(view, msg, w, l));
     }
     let mut picture = plugin(|p| {
         let picture = p.pictures.entry(view).or_default();

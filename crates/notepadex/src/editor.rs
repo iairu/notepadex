@@ -114,11 +114,13 @@ pub struct ViewState {
     /// Highlights set before each frame: Smart Highlighting and matching
     /// tags (style and char range, see [`mark_colour`]).
     pub extra_marks: Vec<(u8, usize, usize)>,
-    /// NPP Plug-Ins > DSpellCheck: the misspelt words on screen (set before
+    /// Plugins > DSpellCheck: the misspelt words on screen (set before
     /// each frame by crate::spell) and the one right-clicked.
     pub spell: crate::spell::SpellView,
     /// The same of its grammar and style checker (crate::grammar).
     pub grammar: crate::grammar::GrammarView,
+    /// Characters that are not what they look like (crate::deceptive).
+    pub deceptive: crate::deceptive::DeceptiveView,
     /// Preferences > Editing 1 > Line Wrap (set every frame).
     pub wrap_indent: crate::editing_prefs::WrapIndent,
     /// Preferences > Editing 1 > Enable virtual space: the caret stands
@@ -144,9 +146,15 @@ pub struct ViewState {
     /// and what is seen of the text area (set every frame): crate::repl
     /// draws tables and widgets there.
     pub note_spots: Vec<NoteSpot>,
+    /// The cells of a notebook, drawn as fields (crate::repl::fields, set
+    /// before each frame), and where their boxes on screen are.
+    pub cells: Option<std::sync::Arc<crate::repl::fields::Drawn>>,
+    pub cell_spots: Vec<crate::repl::fields::FieldSpot>,
     /// Where the editor was drawn last frame, in points (crate::npp sizes
     /// the plugins' Scintilla windows to it).
     pub screen_rect: Option<egui::Rect>,
+    /// Where the text was drawn in it (crate::npp tells plugins).
+    pub text_area: Option<TextArea>,
     /// The lines changed since the last commit (crate::git, set when the
     /// document is in a git repository).
     pub git: Option<std::sync::Arc<crate::git::Marks>>,
@@ -217,6 +225,17 @@ pub struct ViewState {
     pub shift_lines: isize,
     /// How far the text was scrolled in the last frame, in points.
     pub scroll_top: f32,
+    /// The same at once, without an animation: a view that follows another
+    /// one counts from where it is.
+    pub follow_line: Option<usize>,
+    /// How far the text is scrolled sideways, in columns, and where to
+    /// scroll it to next.
+    pub scroll_left: f32,
+    pub scroll_to_left: Option<f32>,
+    /// `scroll_left` when View > Synchronize Horizontal Scrolling was
+    /// turned on or the document came into view: the views keep this
+    /// distance.
+    pub sync_left: f32,
     /// Typewriter Mode, as drawn last.
     pub typewriter: Typewriter,
     /// A side of View > Compare: its gaps and colours, and how far it is
@@ -224,6 +243,57 @@ pub struct ViewState {
     pub compare: Option<crate::compare::SideView>,
     /// The minimap and the marks along the scroll bar (crate::minimap).
     pub map: crate::minimap::MapState,
+    /// The Pixel Cats, while they are shown here.
+    pub cats: Option<Box<crate::pixel_cats::State>>,
+}
+
+/// Where the text is in the editor, in points from the top left corner of
+/// [`ViewState::screen_rect`]: how a position becomes a place, and back.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TextArea {
+    /// The first column of the first row, scrolled as it is.
+    pub origin: egui::Pos2,
+    /// The size of a column and of a row.
+    pub cell: egui::Vec2,
+    /// The widths of the margins, as Notepad++ numbers them: line numbers,
+    /// bookmarks, folding, and the others.
+    pub margins: [f32; 4],
+    /// Edit > Text Direction RTL: x is mirrored, both sides add up to this.
+    pub mirror: Option<f32>,
+    pub tab: usize,
+}
+
+impl TextArea {
+    fn flip(&self, x: f32) -> f32 {
+        self.mirror.map_or(x, |m| m - x)
+    }
+
+    /// The top left corner of the caret at `pos`.
+    pub fn place(&self, lay: &Layout, doc: &Document, pos: usize) -> egui::Pos2 {
+        let (row, col) = screen_locate(lay, doc, pos, self.tab, self.mirror.is_some(), false);
+        let at = self.origin + vec2(col as f32, row as f32) * self.cell;
+        pos2(self.flip(at.x), at.y)
+    }
+
+    /// The position at a place: the nearest one, or that of the character
+    /// there (`cell`). And whether there is text at that place.
+    pub fn position(
+        &self,
+        lay: &Layout,
+        doc: &Document,
+        at: egui::Pos2,
+        cell: bool,
+    ) -> (usize, bool) {
+        let col = (self.flip(at.x) - self.origin.x) / self.cell.x;
+        let row = (at.y - self.origin.y) / self.cell.y;
+        let last = lay.rows().saturating_sub(1);
+        let nearest = if cell { col } else { col + 0.5 };
+        let (r, c) = (row.max(0.0) as usize, nearest.max(0.0) as usize);
+        let pos = screen_pos_at(lay, doc, r.min(last), c, self.tab, self.mirror.is_some());
+        let end = screen_locate(lay, doc, pos, self.tab, self.mirror.is_some(), false).1;
+        let inside = row >= 0.0 && r <= last && col >= 0.0 && col <= end as f32 + 1.0;
+        (pos, inside)
+    }
 }
 
 /// Somebody else in a shared document (crate::collab).
@@ -888,7 +958,13 @@ impl ViewState {
             _ => {
                 self.fold_job = None;
                 let levels = std::sync::Arc::new(match server {
-                    Some(r) => crate::fold::from_ranges(doc.len_lines(), &r),
+                    Some(mut r) => {
+                        if language.name == "markdown" {
+                            std::sync::Arc::make_mut(&mut r)
+                                .retain(|&(line, _)| !crate::fold::heads_task(doc, line));
+                        }
+                        crate::fold::from_ranges(doc.len_lines(), &r)
+                    }
                     None => crate::fold::levels(doc, language, udl),
                 });
                 self.folds = Some((doc.revision(), key, levels.clone()));
@@ -1011,6 +1087,8 @@ pub struct EditorSettings {
     pub sticky_scroll: bool,
     /// Preferences > Background Image: the picture behind the text.
     pub backdrop: Option<crate::backdrop::Shown>,
+    /// Plugins > Pixel Cats.
+    pub cats: crate::pixel_cats::Options,
     /// View > Minimap and Scroll Bar Marks (crate::minimap).
     pub minimap: bool,
     pub scroll_marks: bool,
@@ -2371,7 +2449,12 @@ fn show_editor(
     } else {
         0.0
     };
-    let text_left = gutter_w + 2.0 + pf.padding_left as f32 + free;
+    let mut text_left = gutter_w + 2.0 + pf.padding_left as f32 + free;
+    // the button beside a notebook's cell, and the edge of its box
+    let cells = view.cells.clone();
+    if cells.is_some() {
+        text_left += crate::repl::fields::INDENT;
+    }
     let pad_right = pf.padding_right as f32 + free;
     ui.painter().rect_filled(outer, 0.0, k.bg);
     let page_rows = ((outer.height() / row_h) as isize - 1).max(1);
@@ -2389,15 +2472,19 @@ fn show_editor(
     let side_w = map_w + strip_w;
     // Background Image: beside the margins and the scroll bars
     let bars = ui.spacing().scroll.allocated_width();
-    let backdrop = s.backdrop.and_then(|b| {
-        let area = Rect::from_min_max(
-            outer.min + vec2(gutter_w, 0.0),
-            outer.max - vec2(side_w + bars, bars),
-        );
-        b.within(area, ui.pixels_per_point())
-    });
+    let behind = Rect::from_min_max(
+        outer.min + vec2(gutter_w, 0.0),
+        outer.max - vec2(side_w + bars, bars),
+    );
+    let backdrop = s
+        .backdrop
+        .and_then(|b| b.within(behind, ui.pixels_per_point()));
     if let Some(b) = &backdrop {
         b.paint(ui.painter(), outer);
+    }
+    let cats = crate::pixel_cats::stage(&mut view.cats, ui.ctx(), s.cats.look, behind);
+    if let Some(c) = &cats {
+        c.paint(ui.painter(), outer);
     }
     // Word wrap: as many columns as fit beside the margins and the
     // vertical scroll bar.
@@ -2848,15 +2935,36 @@ fn show_editor(
     } else {
         ScrollArea::both()
     };
-    let mut area = area.id_salt(id).auto_shrink([false, false]);
+    // Without an animation egui moves to a place only after it has laid the
+    // next frame out. A key in that frame asks for the same way again, and
+    // the text runs past the caret by as much, then back, for as long as each
+    // frame has a key. Told here, it moves at once.
+    let glides = ui.style().scroll_animation != egui::style::ScrollAnimation::none();
+    let mut area = area
+        .id_salt(id)
+        .auto_shrink([false, false])
+        .animated(glides);
     // others changed lines above the first one shown (crate::collab): the
     // text on screen stays where it is
     let shift = std::mem::take(&mut view.shift_lines);
+    let follow = view.follow_line.take().map(|l| lay.row_of_line(l));
     if let Some(row) = view.map.scroll_to.take() {
         area = area.vertical_scroll_offset(above + row * row_h);
+    } else if let Some(row) = follow {
+        let end = (content_h - outer.height()).max(0.0);
+        area = area.vertical_scroll_offset((above + row as f32 * row_h).min(end));
     } else if moved != 0.0 || shift != 0 && scroll_to.is_none() {
         let to = view.scroll_top + moved + shift as f32 * row_h;
         area = area.vertical_scroll_offset(to.max(0.0));
+    }
+    if let Some(left) = view.scroll_to_left.take().filter(|_| !lay.is_wrapped()) {
+        // (no further than the text goes: egui would draw one frame there)
+        let bar = match !pf.zen && content_h > outer.height() {
+            true => ui.spacing().scroll.allocated_width(),
+            false => 0.0,
+        };
+        let end = (content_w - (outer.width() - bar)).max(0.0);
+        area = area.horizontal_scroll_offset((left * char_w).clamp(0.0, end));
     }
     if pf.zen {
         area = area.scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
@@ -2875,6 +2983,7 @@ fn show_editor(
             content_h.max(viewport.height()),
         ));
         view.scroll_top = viewport.top();
+        view.scroll_left = viewport.left() / char_w;
         if let Some(c) = &mut view.compare {
             c.drawn = viewport.min.to_vec2();
         }
@@ -2886,6 +2995,14 @@ fn show_editor(
         let viewport = viewport.translate(vec2(0.0, -above));
         let mut clip = ui.clip_rect();
         clip.max.x = clip.max.x.min(outer.right() - side_w);
+        let corner = view.screen_rect.unwrap_or(outer).min.to_vec2();
+        view.text_area = Some(TextArea {
+            origin: origin + vec2(text_left, 0.0) - corner,
+            cell: vec2(char_w, row_h),
+            margins: [number_w, mark_w, fold_w, fold_left - number_w - mark_w],
+            mirror: (view.rtl).then(|| clip.left() + clip.right() - 2.0 * corner.x),
+            tab,
+        });
         let painter = ui.painter().with_clip_rect(clip);
         // Edit > Text Direction RTL: everything drawn is mirrored at the end,
         // and the pointer is mirrored back here
@@ -2944,7 +3061,18 @@ fn show_editor(
             // top: without it the line before would show its last pixels
             // and count as the first line shown
             let y = origin.y + row as f32 * row_h + ui.spacing().item_spacing.y;
-            let target = Rect::from_min_size(pos2(origin.x, y), vec2(1.0, viewport.height()));
+            // sideways the text stays where it is, or goes to the caret
+            let mut left = viewport.left();
+            if let Some((_, col)) = reveal {
+                let (caret, room) = (text_left + col as f32 * char_w, 4.0 * char_w);
+                if caret < left + gutter_w + room {
+                    left = (caret - text_left - room).max(0.0);
+                } else if caret > viewport.right() - side_w - room {
+                    left = caret + side_w + room - viewport.width();
+                }
+            }
+            let x = origin.x + left + ui.spacing().item_spacing.x;
+            let target = Rect::from_min_size(pos2(x, y), viewport.size());
             ui.scroll_to_rect(target, Some(egui::Align::TOP));
         }
 
@@ -3378,6 +3506,15 @@ fn show_editor(
             if clicks == 1 && ctrl && !m.alt && !s.multi_editing {
                 view.lsp.definition_at = Some(doc.sel.caret);
             }
+            // a click on an import that is not installed offers to install it
+            if clicks == 1 && m.is_none() && doc.sel.is_empty() {
+                let pos = doc.sel.caret;
+                let mut missing = view.lsp.packages.shown();
+                if missing.any(|s| s.start <= pos && pos < s.end) {
+                    let at = resp.interact_pointer_pos();
+                    view.lsp.package_clicked = at.map(|p| (pos, p));
+                }
+            }
             // a button held down without moving selects nothing
             if resp.dragged() && view.press.is_none_or(|h| !h.down || h.at != p) {
                 let pos = hit(p, doc);
@@ -3458,13 +3595,16 @@ fn show_editor(
                 .map(|p| hit(p, doc));
             view.spell.context = at.and_then(|p| view.spell.word_at(doc, p));
             view.grammar.context = at.and_then(|p| view.grammar.issue_at(doc, p));
+            view.deceptive.context = at.and_then(|p| view.deceptive.mark_at(doc, p));
         }
         let word = view.spell.context.clone();
         let issue = view.grammar.context.clone();
+        let deceptive = view.deceptive.context.clone();
         resp.scroll_context_menu(|ui| {
             let under = crate::grammar::Under {
                 word: word.as_ref(),
                 issue: issue.as_ref(),
+                deceptive: deceptive.as_ref(),
             };
             context_menu(ui, under)
         });
@@ -3573,6 +3713,39 @@ fn show_editor(
                 pos2(clip.right(), origin.y),
             );
             crate::compare::hatch(&painter, gap, row_h, k.margin_fg.gamma_multiply(0.3));
+        }
+        // a notebook's cells: the boxes on screen, under their text
+        view.cell_spots.clear();
+        if let Some(cells) = &cells {
+            let clip = Rect::from_min_max(pos2(clip.left() + gutter_w, clip.top()), clip.max);
+            let (lo, hi) = view.visible_lines;
+            let from = cells.boxes.partition_point(|b| b.last < lo);
+            // (the row of a marker is on screen before its box is)
+            for b in cells.boxes[from..].iter().take_while(|b| b.first <= hi) {
+                if b.last >= doc.len_lines() || lay.row_count(b.first) == 0 {
+                    continue;
+                }
+                let top = lay.row_of_line(b.first) as f32 * row_h;
+                let bottom = (lay.row_of_line(b.last) + lay.row_count(b.last)) as f32 * row_h;
+                let r = Rect::from_min_max(
+                    pos2(
+                        origin.x + text_left - crate::repl::fields::EDGE,
+                        origin.y + top - 1.0,
+                    ),
+                    pos2(clip.right() - 4.0, origin.y + bottom + 1.0),
+                );
+                if r.width() < 8.0 {
+                    continue;
+                }
+                painter.with_clip_rect(clip).rect_filled(r, 4.0, cells.fill);
+                view.cell_spots.push(crate::repl::fields::FieldSpot {
+                    field: *b,
+                    rect: r,
+                    clip,
+                    row_h,
+                    focused,
+                });
+            }
         }
         // advances of the glyphs not in ASCII, asked of the font once a frame
         let mut glyph_w: std::collections::HashMap<char, f32> = Default::default();
@@ -3894,6 +4067,9 @@ fn show_editor(
                             if let Some(b) = backdrop.as_ref().filter(|_| bg.is_opaque()) {
                                 b.paint(&painter, band);
                             }
+                            if let Some(c) = cats.as_ref().filter(|_| bg.is_opaque()) {
+                                c.paint(&painter, band);
+                            }
                         }
                         LineIndicator::Frame(_) => {
                             caret_rows = Some(caret_rows.map_or(band, |r| r.union(band)));
@@ -4096,11 +4272,15 @@ fn show_editor(
                         col += tab;
                     }
                 }
+                let secrets =
+                    crate::conceal::in_doc(doc, start + w_chars.start..start + w_chars.end);
                 let runs = line
                     .checked_sub(first_line)
                     .and_then(|i| colored.get(i))
                     .filter(|r| !r.is_empty());
-                if c1 > c0 {
+                // the marker of a notebook's cell, which its field stands for
+                let unseen = cells.as_ref().is_some_and(|c| c.markers.contains(&line));
+                if c1 > c0 && !unseen {
                     let mut cells = row_cells(
                         chars,
                         base,
@@ -4125,6 +4305,21 @@ fn show_editor(
                                 c.paint.color = k.fg.gamma_multiply(0.45);
                                 c.paint.bold &= s.font_style.force_bold == Some(true);
                             }
+                        }
+                    }
+                    // View > Hide Passwords and Keys: dots in their place
+                    // (a mark on a letter goes with it)
+                    for r in &secrets {
+                        let within = |c: &Cell| r.contains(&(start + c.at));
+                        cells.retain(|c| c.cols > 0 || !within(c));
+                        for c in cells.iter_mut().filter(|c| within(c)) {
+                            c.c = crate::conceal::DOT;
+                            c.paint = crate::syntax::Paint {
+                                color: k.fg,
+                                bold: false,
+                                italic: false,
+                                underline: false,
+                            };
                         }
                     }
                     if s.font_style.split_at_caret && focused {
@@ -4352,6 +4547,10 @@ fn show_editor(
                         // Preferences > Editing 2 > Non-Printing Characters:
                         // abbreviation or code point, and the colour; the
                         // control characters follow them only when asked
+                        let at = start + w_chars.start + i;
+                        if secrets.iter().any(|r| r.contains(&at)) {
+                            continue;
+                        }
                         if let Some((name, styled)) = repr.label(c) {
                             let colour = if styled && pf.npc_custom_color {
                                 k.npc_custom
@@ -4817,6 +5016,19 @@ fn show_editor(
                 live_spans,
             );
         }
+        if !view.deceptive.marks.is_empty() {
+            crate::deceptive::paint(
+                &painter,
+                doc,
+                &lay,
+                &view.deceptive,
+                tab,
+                first..last,
+                |col| origin.x + text_left + col as f32 * char_w,
+                |row| origin.y + row as f32 * row_h,
+                live_spans,
+            );
+        }
         if !view.lsp.virtual_text.is_empty() {
             crate::lsp_ui::paint_virtual_text(
                 &painter,
@@ -4918,7 +5130,8 @@ fn show_editor(
                     view.lsp.hover_at = Some(pos);
                 }
                 let remarks = view.grammar.tooltip(pos);
-                let texts = [crate::lsp_ui::tooltip_text(&view.lsp, pos), remarks];
+                let hidden = view.deceptive.tooltip(doc, pos);
+                let texts = [hidden, crate::lsp_ui::tooltip_text(&view.lsp, pos), remarks];
                 let text = texts.into_iter().flatten().collect::<Vec<_>>().join("\n\n");
                 if !text.is_empty() {
                     resp.clone().on_hover_ui_at_pointer(|ui| {
@@ -5723,6 +5936,11 @@ fn show_editor(
                 &s.lang_pairs,
                 tab,
             );
+            // a notebook's buttons are not over them
+            let pinned = pins.iter().map(|p| p.y + row_h).fold(0.0, f32::max);
+            for c in &mut view.cell_spots {
+                c.clip.min.y = c.clip.min.y.max(origin.y + viewport.top() + pinned);
+            }
             let width = clip.width();
             // the innermost first: the end of its block pushes it under
             // the others
@@ -5836,6 +6054,13 @@ fn show_editor(
                     list.mutate_shape(egui::layers::ShapeIdx(i), |c| mirror(&mut c.shape, axis));
                 }
             });
+        }
+
+        // ---- Pixel Cats, where all of the above left room ----------------
+        if let (Some(stage), Some(state)) = (cats, view.cats.as_deref_mut()) {
+            let may_run = s.cats.run && !crate::motion::system_off(ui.ctx());
+            let picture = backdrop.as_ref().map(|b| b.texture());
+            crate::pixel_cats::show(state, stage, &painter, may_run, first_shape, picture);
         }
 
         // ---- the minimap and the marks along the scroll bar --------------
@@ -6512,7 +6737,7 @@ fn paint_marker_image(painter: &egui::Painter, r: Rect, img: &crate::npp::sci::M
 /// Draws a plugin's picture over `rect`.
 pub fn paint_picture(painter: &egui::Painter, rect: Rect, img: &crate::npp::sci::MarkerImage) {
     let ctx = painter.ctx();
-    let id = egui::Id::unique(("npp_marker_image", img.key()));
+    let id = egui::Id::unique(("npp_marker_image", img.key(), crate::textures::resets()));
     let tex = match ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)) {
         Some(t) => t,
         None => {
@@ -6701,6 +6926,7 @@ mod tests {
             markdown_tables: false,
             sticky_scroll: false,
             backdrop: None,
+            cats: Default::default(),
             minimap: false,
             scroll_marks: false,
             typewriter: false,

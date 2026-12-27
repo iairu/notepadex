@@ -20,31 +20,27 @@ pub struct Native {
 
 /// Folder names of nppPluginList, and what does the same here.
 const TABLE: &[(&[&str], &str, Option<i32>)] = &[
-    // the plugins of the NPP Plug-Ins menu
-    (
-        &["mimeTools", "urlPlugin"],
-        "NPP Plug-Ins > MIME Tools",
-        None,
-    ),
+    // the plugins of the Plugins menu
+    (&["mimeTools", "urlPlugin"], "Plugins > MIME Tools", None),
     (
         &["nppConverter"],
-        "NPP Plug-Ins > Converter",
+        "Plugins > Converter",
         Some(crate::bundled_plugins::ID_CONVERSION_PANEL),
     ),
-    (&["NppExport"], "NPP Plug-Ins > NppExport", None),
+    (&["NppExport"], "Plugins > NppExport", None),
     (
         &["HexEditor"],
-        "NPP Plug-Ins > HEX-Editor",
+        "Plugins > HEX-Editor",
         Some(crate::hex_view::CMD_VIEW_IN_HEX),
     ),
     (
         &["DSpellCheck"],
-        "NPP Plug-Ins > DSpellCheck",
+        "Plugins > DSpellCheck",
         Some(crate::spell::ID_SETTINGS),
     ),
     (
         &["LuaScript"],
-        "NPP Plug-Ins > Lua Scripts",
+        "Plugins > Lua Scripts",
         Some(crate::scripts::CMD_CONSOLE),
     ),
     // files

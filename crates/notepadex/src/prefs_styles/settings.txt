@@ -35,6 +35,8 @@ misc.session_extension|General/Workspace Restoration|Session File Extension|Text
 misc.workspace_extension|General/Workspace Restoration|Workspace File Extension|Text Editor/Files|files.workspaceExtension|The extension of workspace files, which open in a Project Panel.
 lock.when_away|General/Security|Lock When Away|Security/Lock|security.lock.whenAway|Whether to lock NotepadEX when nobody uses it. Needs a master password.|=true
 lock.minutes|General/Security|Lock Delay (minutes)|Security/Lock|security.lock.minutes|After how many minutes without a key or the mouse NotepadEX is locked.|=10
+view.hide_passwords|General/Security|Hide Passwords|Security/Passwords|security.hidePasswords|Whether passwords and keys are hidden on the screen, in the text and in panels.
+misc.copied_passwords_not_in_history|General/Security|Keep Copied Passwords Out Of History|Security/Passwords|security.copiedPasswordsNotInHistory|Whether a copied password or key is kept out of the clipboard history and the cloud clipboard.
 misc.block_foreign_code|General/Security|Block Foreign Code|Security/Lock|security.blockForeignCode|Whether code that other programs try to load into NotepadEX is kept out. Windows only.
 >Backup|General/Security|Master Password And Backup Folder|Security/Lock|security.masterPassword|The master password, and where the snapshots of unsaved text are kept.
 >Cloud & Link|General/Scoped Settings|Settings Folder|Application/Settings Sync|settingsSync.folder|The folder the settings are kept in, such as one your cloud service synchronizes.
@@ -62,6 +64,7 @@ fonts.editor_font|Appearance/Buffer Font|Font Family|Text Editor/Font|editor.fon
 fonts.editor_font_size|Appearance/Buffer Font|Font Size|Text Editor/Font|editor.fontSize|The size of the text in the editor, in points.
 view.zoom|Appearance/Buffer Font|Zoom|Text Editor/Font|editor.fontZoomLevel|How many points are added to the size of the text, as zooming with the mouse wheel does.
 fonts.editor_font_weight|Appearance/Buffer Font|Font Weight|Text Editor/Font|editor.fontWeight|How heavy the letters in the editor are.
+misc.rendering_mode|Appearance/Buffer Font|Rendering Mode|Text Editor/Font|editor.fontRendering|What draws the letters on Windows. DirectX also draws the window, after a restart.
 fonts.editor_font_bold|Appearance/Buffer Font|Bold|Text Editor/Font|editor.fontBold|Whether all text in the editor is bold.
 fonts.editor_font_italic|Appearance/Buffer Font|Italic|Text Editor/Font|editor.fontItalic|Whether all text in the editor is italic.
 fonts.editor_font_underline|Appearance/Buffer Font|Underline|Text Editor/Font|editor.fontUnderline|Whether all text in the editor is underlined.
@@ -79,6 +82,9 @@ background_image.opacity|Appearance/Background Image|Opacity|Text Editor/Backgro
 background_image.position|Appearance/Background Image|Position|Text Editor/Background Image|editor.backgroundImage.position|The corner of the text area the picture is in.
 background_image.size|Appearance/Background Image|Size|Text Editor/Background Image|editor.backgroundImage.size|The size of the picture, in percent of its own. It is never larger than the text area.
 >Background Image|Appearance/Background Image|Choose A Picture|Text Editor/Background Image|editor.backgroundImage.choose|The page with a button that looks for the picture's file.
+view.pixel_cats|Appearance/Pixel Cats|Pixel Cats|Text Editor|editor.pixelCats.look|The cats at the bottom of the editor that run after the mouse pointer: none, three tiny ones, or three in a cherry blossom scene.
+view.pixel_cats_run|Appearance/Pixel Cats|Let Them Run|Text Editor|editor.pixelCats.run|Whether the Pixel Cats run after the mouse pointer. Otherwise they stay where they are.
+>Graphics|Appearance/Graphics|Graphics Card And Rendering|Window/Graphics|window.graphics|The page with the graphics cards and the ways to draw that work on this computer, and how long a frame takes.
 editing.smooth_font|Appearance/Text Rendering|Smooth Font|Workbench/Appearance|workbench.fontAliasing|Whether the edges of letters are smoothed.
 fonts.sharp_text|Appearance/Text Rendering|Sharp Text|Text Editor/Font|editor.fontHinting|Whether letters are fitted to the pixels of the screen, which is sharper at small sizes.
 fonts.color_emoji|Appearance/Text Rendering|Color Emoji|Text Editor/Font|editor.colorEmoji|Whether emoji are drawn in color.
@@ -201,6 +207,7 @@ auto_completion.insert_with_enter|Languages & Tools/Completions|Accept With Ente
 auto_completion.ignore_numbers|Languages & Tools/Completions|Ignore Numbers|Text Editor/Suggestions|editor.suggest.ignoreNumbers|Whether nothing is suggested while a number is typed.
 auto_completion.parameter_hints|Languages & Tools/Completions|Auto Signature Help|Text Editor/Suggestions|editor.parameterHints.enabled|Whether to show the parameters of a function while its call is typed.
 highlighting.syntax_errors|Languages & Tools/Diagnostics|Syntax Errors|Text Editor|editor.syntaxErrors|Whether to underline incorrect syntax while typing.
+highlighting.deceptive_characters|Languages & Tools/Diagnostics|Deceptive Characters|Text Editor|editor.unicodeHighlight.enabled|Whether to mark invisible characters, characters that reverse the text, and letters that only look like Latin ones.
 highlighting.rainbow_brackets|Languages & Tools/Miscellaneous|Colorize Brackets|Text Editor|editor.bracketPairColorization.enabled|Whether brackets that belong together have their own color.
 links.clickable|Languages & Tools/Miscellaneous|Clickable Links|Text Editor|editor.links|Whether links in the text open with a double click.
 !links.no_underline|Languages & Tools/Miscellaneous|Underline Links|Text Editor|editor.linksUnderline|Whether links are underlined.
@@ -324,8 +331,13 @@ margins.border_width|Window & Layout/Pane Modifiers|Border Size|Workbench/Appear
 view.sort_function_list|Panels/Outline Panel|Sort By Name|Features/Outline|outline.sortByName|Whether the Function List is sorted by name, not by place.
 view.graph|Panels/Graph View|Graph View|Extensions/Daily Notes|notes.graph|What the graph of your notes shows, and how.
 
+json:terminal.shell|Terminal/Environment|Default Shell|Features/Terminal|terminal.integrated.defaultProfile|The shell that new terminals start, or whether to ask every time.|=""
 json:terminal.restore|Terminal/Environment|Restore Terminals|Features/Terminal|terminal.integrated.enablePersistentSessions|Whether terminals come back with the session.|=true
 json:terminal.keep_running|Terminal/Environment|Keep Shells Running|Features/Terminal|terminal.integrated.keepRunning|Whether shells go on while NotepadEX is updated, started again or crashed.|=true
+terminal_background_image.path|Terminal/Background Image|Image|Features/Terminal|terminal.integrated.backgroundImage.path|The picture behind the text of the terminal panel, such as a PNG with a transparent background. Empty for none.
+terminal_background_image.opacity|Terminal/Background Image|Opacity|Features/Terminal|terminal.integrated.backgroundImage.opacity|How much of the picture shows, in percent.
+terminal_background_image.position|Terminal/Background Image|Position|Features/Terminal|terminal.integrated.backgroundImage.position|The corner of the terminal the picture is in.
+terminal_background_image.size|Terminal/Background Image|Size|Features/Terminal|terminal.integrated.backgroundImage.size|The size of the picture, in percent of its own. It is never larger than the terminal.
 json:terminal.shell_integration|Terminal/Behavior Settings|Shell Integration|Features/Terminal|terminal.integrated.shellIntegration.enabled|Whether each command and its result are marked in the terminal.|=true
 json:terminal.warn_before_paste|Terminal/Behavior Settings|Warn Before Paste|Features/Terminal|terminal.integrated.enableMultiLinePasteWarning|Whether to ask before pasted text runs at once or has hidden characters in it.|=true
 
@@ -344,6 +356,7 @@ agent.ollama_url|AI/General|Ollama Address|Chat/Models|chat.ollamaUrl|The addres
 agent.custom_url|AI/General|Custom Provider Address|Chat/Models|chat.customUrl|The address of your own server with OpenAI's API.|=""
 agent.external_agent|AI/General|External Agent|Chat/Models|chat.externalAgent|The external agent used in place of a model. Empty for none.|=""
 agent.external_agents|AI/General|External Agents|Chat/Models|chat.externalAgents|Your own external agents.|=[]
+agent.external_agent_models|AI/General|External Agent Models|Chat/Models|chat.externalAgentModels|The model picked for each external agent.|={}
 agent.context_servers|AI/General|MCP Servers|Chat/Tools|chat.mcp.servers|The MCP servers whose tools the agent has.|=[]
 >AI Agent|AI/General|API Keys|Chat/Models|chat.apiKeys|The page with the keys of the providers and the state of the connection.
 agent.profile|AI/Agent Configuration|Default Profile|Chat/Tools|chat.profile|The set of tools the agent has.|="Write"

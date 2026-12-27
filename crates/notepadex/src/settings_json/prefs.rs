@@ -568,6 +568,7 @@ const PREFS: &[(&str, &str, &[Row])] = &[
             ),
             ("rainbow_brackets", "IDC_CHECK_RAINBOWBRACKETS", Bool),
             ("syntax_errors", "IDC_CHECK_SYNTAXERRORS", Bool),
+            ("deceptive_characters", "IDC_CHECK_DECEPTIVECHARS", Bool),
         ],
     ),
     (
@@ -936,12 +937,30 @@ const PREFS: &[(&str, &str, &[Row])] = &[
         "background_image",
         crate::backdrop::PAGE,
         &[
-            ("path", crate::backdrop::PATH, Text),
-            ("opacity", crate::backdrop::OPACITY, Slider(0, 100)),
-            ("position", crate::backdrop::CORNER, Choice(CORNERS)),
+            ("path", crate::backdrop::EDITOR.path, Text),
+            ("opacity", crate::backdrop::EDITOR.opacity, Slider(0, 100)),
+            ("position", crate::backdrop::EDITOR.corner, Choice(CORNERS)),
             (
                 "size",
-                crate::backdrop::SIZE,
+                crate::backdrop::EDITOR.size,
+                Choice(crate::backdrop::SIZES),
+            ),
+        ],
+    ),
+    (
+        "terminal_background_image",
+        crate::backdrop::PAGE,
+        &[
+            ("path", crate::backdrop::TERMINAL.path, Text),
+            ("opacity", crate::backdrop::TERMINAL.opacity, Slider(0, 100)),
+            (
+                "position",
+                crate::backdrop::TERMINAL.corner,
+                Choice(CORNERS),
+            ),
+            (
+                "size",
+                crate::backdrop::TERMINAL.size,
                 Choice(crate::backdrop::SIZES),
             ),
         ],
@@ -971,6 +990,11 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 Choice(SYSTEM_TRAY),
             ),
             (
+                "rendering_mode",
+                crate::rendering::SETTING,
+                Choice(crate::rendering::NAMES),
+            ),
+            (
                 "auto_update",
                 "IDC_COMBO_AUTOUPDATE",
                 Choice(&["off", "on_startup", "on_exit"]),
@@ -990,6 +1014,11 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 Bool,
             ),
             ("block_foreign_code", "IDC_CHECK_BLOCKFOREIGN", Bool),
+            (
+                "copied_passwords_not_in_history",
+                crate::conceal::SETTING,
+                Bool,
+            ),
         ],
     ),
 ];
@@ -1235,10 +1264,31 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "hide_passwords",
+        "NotepadEXView/hideSecrets",
+        Bool,
+        "View > Hide Passwords and Keys",
+    ),
+    (
+        "view",
         "typewriter",
         "NotepadEXView/typewriter",
         Bool,
         "View > Typewriter Mode",
+    ),
+    (
+        "view",
+        "pixel_cats",
+        "NotepadEXView/pixelCats",
+        Choice(crate::pixel_cats::LOOKS),
+        "Plugins > Pixel Cats",
+    ),
+    (
+        "view",
+        "pixel_cats_run",
+        "NotepadEXView/pixelCatsRun",
+        Bool,
+        "Plugins > Pixel Cats > Let Them Run",
     ),
     (
         "view",
@@ -1261,6 +1311,8 @@ const VIEW: &[ViewRow] = &[
 const NOT_HERE: &[&str] = &[
     // whether the setup was there (crate::setup)
     "NotepadEXView/setupDone",
+    // what the Print window was set to the last time (crate::print_setup)
+    "NotepadEXView/printing",
     // where the window was, not a setting
     "NotepadEXView/panels",
     "NotepadEXView/explorer",
@@ -1271,6 +1323,8 @@ const NOT_HERE: &[&str] = &[
     "DockingManager/openPluginPanels",
     // done to the system at once, which keeps it
     "IDC_CHECK_COMMANDLINETOOLS",
+    // "terminal.shell"
+    "IDC_COMBO_TERMINALSHELL",
     // "format_on_save"
     "NotepadEXView/formatOnSave",
     // "tab_size", "hard_tabs" and "backspace_unindents", also per language
@@ -1293,8 +1347,6 @@ const NOT_HERE: &[&str] = &[
     "IDC_REGEXT_LANG_LIST",
     "IDC_REGEXT_LANGEXT_LIST",
     "IDC_REGEXT_REGISTEREDEXTS_LIST",
-    // no choice: greyed out, with its reason beside it
-    "IDC_COMBO_SC_TECHNOLOGY_CHOICE",
     // shown, not set
     "IDD_BACKUPDIR_RESTORESESSION_PATH_EDIT",
     "IDC_MCP_CLAUDECODE_EDIT",
@@ -1342,6 +1394,18 @@ const WHAT: &[(&str, &str)] = &[
         "The size of the picture, in percent of its own; it is never larger than the text area",
     ),
     (
+        "terminal_background_image.path",
+        "The picture behind the text of the terminal panel, such as a PNG with a transparent background; empty: none",
+    ),
+    (
+        "terminal_background_image.opacity",
+        "How much of the picture shows, in percent",
+    ),
+    (
+        "terminal_background_image.size",
+        "The size of the picture, in percent of its own; it is never larger than the terminal",
+    ),
+    (
         "toolbar.custom_color",
         "The colour of the icons with \"color\": \"custom\"",
     ),
@@ -1384,6 +1448,10 @@ const WHAT: &[(&str, &str)] = &[
     (
         "language_menu.disabled_languages",
         "Languages taken out of the Language menu, by their langs.xml names",
+    ),
+    (
+        "misc.rendering_mode",
+        "What draws the letters on Windows; \"directwrite_directx\" also draws the window with DirectX, after a restart",
     ),
     ("auto_completion.source", "What auto-completion suggests"),
     (

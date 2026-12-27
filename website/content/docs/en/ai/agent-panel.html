@@ -26,14 +26,14 @@ new: 0.6.8
 </table>
 <p>A model that cannot use tools still answers, and each code block has <b>New File</b>, <b>Insert</b> and <b>Copy</b>.</p>
 
-<h2 id="what-it-reads" data-en>What it may read</h2>
+<h2 id="what-it-reads">What it may read</h2>
 <p>The agent reads the files of the project and the open documents without asking. With a hosted model, what it reads is sent to that provider. So it asks first, in every profile, before it opens:</p>
 <ul>
 <li><b>a file or folder outside the project</b>, also when a link in the project leads there;</li>
 <li><b>a file that may hold passwords or keys</b>, in the project or open in a tab: <code>.env</code>, <code>*.pem</code>, <code>id_rsa</code>, <code>credentials.json</code>, everything in <code>.ssh</code> and the like. Searches leave these files out.</li>
 </ul>
 <p>The card shows where the file really is. <b>Allow</b> is for one time, and <b>Allow in This Thread</b> also for the next times in the same thread. <b>Always Allow</b> does not cover these files, so a change to one asks too. To let the agent use another folder freely, add it to the workspace.</p>
-<h3 id="hidden-secrets" data-en>Hidden passwords and keys</h3>
+<h3 id="hidden-secrets">Hidden passwords and keys</h3>
 <p><b>Passwords and keys inside ordinary files are hidden.</b> The model gets a placeholder like <code>&lt;HIDDEN_SECRET_1a2b3c4d&gt;</code> in their place, in the agent, in Inline Assist and in completions. When the agent edits the file, the secret is put back. <b>Hide passwords and keys in the text that models get</b> in the panel's settings turns this off.</p>
 <div class="callout"><p>Not every secret can be recognised, so keep them out of source files where you can. External agents and MCP servers do not ask before they read. On Linux and macOS they open only <a href="/docs/files/workspace-and-projects/#program-access">the project and their own files</a>. Nothing is hidden from external agents.</p></div>
 <p>Without a workspace, a file opened directly in your home folder or at the top of a drive does not make that whole folder the project. The agent then works with the open file only.</p>
@@ -53,7 +53,7 @@ new: 0.6.8
 <li><b>New Thread</b> starts another one, and <b>History</b> goes back to the latest 100 threads. They are kept on this computer only, and settings can turn that off.</li>
 </ul>
 
-<h2 id="several-jobs" data-en>Several jobs at once</h2>
+<h2 id="several-jobs">Several jobs at once</h2>
 <p>A thread goes on with its job when you start or open another one. The list at the top of the panel shows which threads work, need your answer, or have changes to review.</p>
 <p>A thread started while another one works gets its own copy of the project, a git worktree. The choice under the message box, <b>In the project</b> or <b>In its own copy</b>, decides it for any new thread. In its copy the agent edits without asking, and at the end you review everything:</p>
 <ul>
@@ -66,7 +66,7 @@ new: 0.6.8
 <h2>Settings</h2>
 <p><b>Settings &gt; Preferences &gt; AI Agent</b> has the provider, its key and the model, and how the panel looks: <b>Group with panels</b> makes it a tab among the other panels. The provider <b>OpenAI-compatible</b> is for a server of your own, such as LM Studio.</p>
 
-<h2 id="unsafe-options" data-en>Unsafe options</h2>
+<h2 id="unsafe-options">Unsafe options</h2>
 <p><b>Unsafe Options...</b> on the same page has four options that are off. Each says what can go wrong, and is turned on only by typing its sentence by hand:</p>
 <ul>
 <li><b>Allow every request of external agents</b>: they run commands and change files without asking.</li>
@@ -79,12 +79,15 @@ new: 0.6.8
 <h2>Rules</h2>
 <p>The agent follows the first rules file it finds at the top of a project folder, such as <code>.rules</code>, <code>.cursorrules</code>, <code>AGENTS.md</code> or <code>CLAUDE.md</code>. <b>Settings &gt; Rules &gt; Edit My Rules</b> has your own rules for every project.</p>
 
+<h2>When a model cannot be used</h2>
+<p>When you pick a model or an external agent, the panel looks whether it works. If it doesn't, the thread says why: the server cannot be reached, the model is not installed, the API key was refused, or the agent's program is missing. Fix it and press <b>Check Again</b>, or choose another one. A message to it is answered with the reason too.</p>
+
 <h2>External agents</h2>
 <p>The top of the model list has <b>External Agents</b>. They run with their own models, sign-in and billing, and show their plan, their answers and a card for each tool call here.</p>
 <table>
 <thead><tr><th>Agent</th><th>Needs</th></tr></thead>
 <tbody>
-<tr><td>Claude Code</td><td>Node.js</td></tr>
+<tr><td>Claude Code</td><td>Node.js 22</td></tr>
 <tr><td>Gemini CLI</td><td><code>npm install -g @google/gemini-cli</code></td></tr>
 <tr><td>Codex</td><td>Node.js</td></tr>
 <tr><td>OpenCode</td><td>The <code>opencode</code> program</td></tr>
@@ -92,6 +95,7 @@ new: 0.6.8
 </tbody>
 </table>
 <p><b>Settings &gt; External agents</b> adds any other agent that speaks the <a href="https://agentclientprotocol.com">Agent Client Protocol</a>, by its command line.</p>
+<p>The list beside the agent has <b>the agent's own models</b>. Your choice is used from the next message on, and in new threads.</p>
 
 <h2>More tools from MCP servers</h2>
 <p><b>Settings &gt; MCP servers</b> adds servers of the Model Context Protocol by a name and a command line. Their tools join the agent's own. Those that only read run at once, and all others ask first. See also <a href="/docs/integrations/context-servers/">context servers</a>.</p>

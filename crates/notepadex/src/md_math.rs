@@ -37,10 +37,23 @@ struct Drawn {
 struct Cache {
     layouts: HashMap<(String, bool), (Layout, u64)>,
     drawn: HashMap<(String, bool, u32, u32, [u8; 4]), Drawn>,
+    seen: crate::textures::Seen,
 }
 
 thread_local! {
     static CACHE: RefCell<Cache> = RefCell::new(Cache::default());
+}
+
+/// Forgets the formulas that are not on screen.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn free(ctx: &egui::Context) {
+    let pass = ctx.cumulative_pass_nr();
+    CACHE.with_borrow_mut(|cache| {
+        cache.drawn.retain(|_, d| pass.saturating_sub(d.used) < 2);
+        cache
+            .layouts
+            .retain(|_, (_, used)| pass.saturating_sub(*used) < 2);
+    });
 }
 
 /// Lays `tex` out as display (block) math or as inline (text) math.
@@ -380,6 +393,9 @@ pub fn texture(
     let pass = ctx.cumulative_pass_nr();
     let ppp = ctx.pixels_per_point();
     CACHE.with_borrow_mut(|cache| {
+        if cache.seen.lost() {
+            cache.drawn.clear();
+        }
         let (layout, used) = cache
             .layouts
             .entry((tex.to_string(), display))

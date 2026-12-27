@@ -320,6 +320,159 @@ fn trees_and_the_servers_texts_count() {
     });
 }
 
+/// A computer that runs short of memory: tabs sleep sooner, then all at once,
+/// a long unsaved text too. It is all there after a restart.
+#[test]
+fn when_memory_runs_out_unsaved_texts_sleep_too() {
+    isolated(
+        "sleep::when_memory_runs_out_unsaved_texts_sleep_too",
+        || {
+            use nex_helpers::Shortage;
+            // as the tabs have it: Windows can give the short form (RUNNER~1)
+            let dir = nex_core::fs::canonicalize(&work_dir()).unwrap();
+            let files: Vec<PathBuf> = (0..5).map(|n| dir.join(format!("{n}.rs"))).collect();
+            for (n, f) in files.iter().enumerate() {
+                std::fs::write(f, text(n)).unwrap();
+            }
+            let long = text(1).repeat(8);
+            assert!(long.len() > 1 << 20);
+            std::fs::write(&files[1], &long).unwrap();
+            let start = |files: &[PathBuf]| {
+                let mut args: Vec<std::ffi::OsString> = vec!["-multiInst".into()];
+                args.extend(files.iter().map(|f| f.into()));
+                Ui::launched(false, args, egui::vec2(1000.0, 700.0), 0.25)
+            };
+            let mut ui = start(&files);
+            // as with "sleep_tabs_after": 0 and "tabs_memory_limit": 0, about
+            ui.app().sleep.after = Some(1e9);
+            ui.app().sleep.limit = Some(1 << 40);
+            let at = |ui: &mut Ui, f: &PathBuf| {
+                let tabs = &ui.app().tabs;
+                tabs.iter()
+                    .position(|t| t.doc.path.as_ref() == Some(f))
+                    .unwrap()
+            };
+            for f in &files {
+                let i = at(&mut ui, f);
+                ui.app().activate(i);
+                ui.settle();
+            }
+            let [one, two] = [1, 2].map(|n| at(&mut ui, &files[n]));
+            ui.app().tabs[one].doc.replace_range(0, 0, "// unsaved\n");
+            ui.app().tabs[one].doc.replace_range(0, 0, "// more\n");
+            ui.app().tabs[two].doc.replace_range(0, 0, "// unsaved\n");
+            let last = at(&mut ui, &files[4]);
+            ui.app().activate(last);
+            ui.settle();
+            wait(&mut ui, "the session", |ui| {
+                crate::session::is_stored(ui.app())
+            });
+
+            // getting short: a minute out of sight is enough, unsaved ones stay
+            let slept = |ui: &mut Ui| -> Vec<bool> {
+                let sleeps = |f| {
+                    let i = at(ui, f);
+                    ui.app().tabs[i].doc.is_asleep()
+                };
+                files.iter().map(sleeps).collect()
+            };
+            ui.app().low_memory.short = Shortage::Low;
+            for _ in 0..40 {
+                ui.frame();
+            }
+            assert_eq!(slept(&mut ui), [false; 5]);
+            wait(&mut ui, "a minute", |ui| {
+                slept(ui) == [true, false, false, true, false]
+            });
+
+            // almost out of it: the long unsaved one too
+            ui.app().low_memory.short = Shortage::Scarce;
+            wait(&mut ui, "the unsaved one", |ui| slept(ui)[1]);
+            let all = [true, true, false, true, false];
+            for _ in 0..300 {
+                ui.frame();
+            }
+            assert_eq!(slept(&mut ui), all, "nothing wakes them");
+            assert!(ui.app().tabs[one].doc.is_dirty());
+            assert!(crate::session::is_stored(ui.app()));
+            // one that something reads all the time is left alone for longer
+            let began = ui.h.ctx.input(|i| i.time);
+            assert!(ui.app().tabs[one].doc.text().starts_with("// more\n"));
+            wait(&mut ui, "it sleeps again", |ui| slept(ui) == all);
+            assert!(ui.h.ctx.input(|i| i.time) - began > 5.0);
+
+            // the session is written with it, and the next start has it all
+            let want = format!("// more\n// unsaved\n{long}");
+            ui.app().tabs[two].doc.replace_range(0, 0, "// again\n");
+            assert!(crate::platform::closing(ui.app(), false));
+            assert_eq!(slept(&mut ui), all);
+            eframe::App::on_exit(ui.app(), None);
+            drop(ui);
+            assert!(std::fs::read_to_string(&files[1]).unwrap() == long);
+            let mut ui = start(&[]);
+            wait(&mut ui, "the tabs", |ui| ui.app().tabs.len() == 5);
+            let one = at(&mut ui, &files[1]);
+            ui.app().activate(one);
+            ui.settle();
+            let doc = &mut ui.app().tabs[one].doc;
+            assert!(doc.text() == want && doc.is_dirty());
+            // and in the same run: edited, asleep, undone
+            ui.app().low_memory.short = Shortage::Scarce;
+            ui.type_text("x");
+            let edited = ui.app().tabs[one].doc.text();
+            assert_eq!(edited.len(), want.len() + 1);
+            let last = at(&mut ui, &files[4]);
+            ui.app().activate(last);
+            wait(&mut ui, "sleep", |ui| ui.app().tabs[one].doc.is_asleep());
+            ui.app().activate(one);
+            ui.settle();
+            assert!(ui.app().tabs[one].doc.text() == edited);
+            ui.app().pending_commands.push(IDM_EDIT_UNDO);
+            ui.settle();
+            assert!(ui.app().tabs[one].doc.text() == want);
+        },
+    );
+}
+
+/// What is let go of when memory is short is not missed on the screen.
+#[test]
+fn a_preview_stays_when_memory_is_short() {
+    isolated("sleep::a_preview_stays_when_memory_is_short", || {
+        let note = work_dir().join("note.md");
+        let picture = image::RgbaImage::from_pixel(300, 200, image::Rgba([9, 99, 200, 255]));
+        picture.save(work_dir().join("a.png")).unwrap();
+        let text = "Text\n\n![](a.png)\n\n$$x^2$$\n\n```mermaid\ngraph LR; A-->B\n```\n";
+        std::fs::write(&note, text).unwrap();
+        let mut ui = Ui::sized(false, &[note], egui::vec2(1200.0, 900.0));
+        ui.app().grammar.on = true;
+        ui.app()
+            .pending_commands
+            .push(crate::markdown::CMD_MARKDOWN_PREVIEW);
+        ui.settle();
+        let blue = |ui: &Ui| {
+            let p = ui.picture();
+            let is = |c: &&[u8; 4]| c[0] < 40 && (80..120).contains(&c[1]) && c[2] > 180;
+            p.px.iter().filter(is).count()
+        };
+        wait(&mut ui, "the picture", |ui| blue(ui) > 20_000);
+        for _ in 0..30 {
+            ui.frame();
+        }
+        let before = blue(&ui);
+        let bytes = |ui: &Ui| crate::md_images::kept(&ui.h.ctx);
+        assert!(bytes(&ui) > 300 * 200 * 4);
+        ui.app().low_memory.short = nex_helpers::Shortage::Scarce;
+        ui.frame();
+        assert_eq!(bytes(&ui), 0);
+        assert_eq!(blue(&ui), before);
+        for _ in 0..30 {
+            ui.frame();
+        }
+        assert_eq!(blue(&ui), before);
+        assert_eq!(bytes(&ui), 0, "it is not read again");
+    });
+}
+
 /// Freed memory is given back in a pause, once.
 #[test]
 fn freed_memory_is_given_back_in_a_pause() {

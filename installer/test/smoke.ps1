@@ -22,13 +22,36 @@ if ($env:GITHUB_ACTIONS -eq 'true') {
     Set-ItemProperty $policies -Name DisableAutomaticApplicationShutdown -Value 1 -Type DWord
 }
 
+# What fails is noted, and the test goes on with the next line, so that one run
+# shows all of it. Only without what it tests, NotepadEX installed as the next
+# lines expect it, does it stop: then $stop is set.
+$failures = @()
+$stop = $false
+function Add-Failure([string]$What) {
+    $script:failures += $What
+    # at once: the step can still run into its time limit
+    if ($env:GITHUB_ACTIONS -eq 'true') { Write-Host "::error title=Installer::$($What -replace '\r?\n', ' ')" } else { Write-Host "FAILED: $What" }
+}
+function Exit-Failed {
+    Write-Host "== the installer: $($failures.Count) failed =="
+    $failures | ForEach-Object { Write-Host "  $_" }
+    exit 1
+}
+trap {
+    Add-Failure "line $($_.InvocationInfo.ScriptLineNumber): $_"
+    if ($stop) {
+        Write-Host 'the rest needs this and was not tried'
+        Exit-Failed
+    }
+    continue
+}
+
 function Invoke-Msi([string[]]$Arguments, [string]$Log) {
     $p = Start-Process msiexec.exe -Wait -PassThru -ArgumentList ($Arguments + @('/qn', '/norestart', '/l*v', "`"$logs\$Log`""))
-    if ($p.ExitCode -ne 0) { throw "msiexec $Arguments failed with exit code $($p.ExitCode); see $Log" }
+    if ($p.ExitCode -ne 0) { $script:stop = $true; throw "msiexec $Arguments failed with exit code $($p.ExitCode); see $Log" }
 }
 function Assert([bool]$Condition, [string]$What) {
-    if (-not $Condition) { throw "FAILED: $What" }
-    Write-Host "ok: $What"
+    if ($Condition) { Write-Host "ok: $What" } else { Add-Failure $What }
 }
 # The context menu package, as Windows PowerShell's Appx module sees it
 # (for the user running the test, or for every user).
@@ -44,7 +67,7 @@ function Invoke-Bounded([int]$Seconds, [scriptblock]$Block, [object[]]$Arguments
     $job = Start-Job -ScriptBlock $Block -ArgumentList $Arguments
     if (-not (Wait-Job $job -Timeout $Seconds)) {
         Stop-Job $job; Remove-Job $job -Force
-        throw "FAILED: timed out after $Seconds s"
+        throw "timed out after $Seconds s"
     }
     try { Receive-Job $job -ErrorAction Stop } finally { Remove-Job $job -Force }
 }
@@ -221,7 +244,7 @@ $p = Start-Process "$updates\notepadex-helper.exe" -Wait -PassThru -RedirectStan
 $state = Get-Content -Raw "$updates\state.json"
 Write-Host "the updater: exit code $($p.ExitCode), $state"
 Copy-Item "$updates\install.log" "$logs\install.log"
-Assert ($p.ExitCode -eq 0) 'the updater installed the new version'
+if ($p.ExitCode -ne 0) { $stop = $true; throw "the updater did not install the new version: exit code $($p.ExitCode)" }
 Assert ($null -eq ($state | ConvertFrom-Json).ready) 'the updater is done with the package'
 Remove-Item Env:NOTEPADEX_CONFIG_DIR
 Remove-Item -Recurse (Join-Path $logs 'config') -ErrorAction SilentlyContinue
@@ -253,6 +276,29 @@ foreach ($id in 100, 101, 106, 179) {
   Assert ($large[0] -ne [System.IntPtr]::Zero) "notepadex.exe has icon $id"
 }
 Assert ((Get-ItemProperty 'HKLM:\Software\NotepadEX\Capabilities\FileAssociations').'.rs' -eq 'NotepadEX.rust') 'Default apps offers NotepadEX for .rs'
+# Where a program offers to open them, Windows can ask what to open them with
+# instead of running them. (Get-Item: an ItemProperty of '.bat' is no value of
+# the key.) The older version may have offered itself for them.
+function Test-ScriptsRun([string]$When) {
+    $capabilities = (Get-Item 'HKLM:\Software\NotepadEX\Capabilities\FileAssociations').GetValueNames()
+    foreach ($ext in '.bat', '.cmd', '.vbs', '.js', '.reg', '.ps1', '.py') {
+        $offers = Get-Item "HKLM:\Software\Classes\$ext\OpenWithProgids" -ErrorAction SilentlyContinue
+        $ours = @(if ($offers) { $offers.GetValueNames() -like 'NotepadEX*' })
+        Assert ($ours.Count -eq 0 -and $capabilities -notcontains $ext) "$When`: NotepadEX does not offer to open $ext files"
+    }
+    foreach ($ext in '.bat', '.cmd') {
+        $ran = Join-Path $logs "ran$ext.txt"
+        $script = Join-Path $logs "runs$ext"
+        Remove-Item $ran -ErrorAction SilentlyContinue
+        Set-Content $script "@echo ran> `"$ran`""
+        # ShellExecute, as Explorer does it
+        $null = (New-Object -ComObject WScript.Shell).Run("`"$script`"", 0, $false)
+        $deadline = (Get-Date).AddSeconds(30)
+        while (-not (Test-Path $ran) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
+        Assert (Test-Path $ran) "$When`: a $ext file runs"
+    }
+}
+Test-ScriptsRun 'after the upgrade'
 Assert ($null -ne (Get-ItemProperty 'HKLM:\Software\RegisteredApplications').NotepadEX) 'NotepadEX is listed for Default apps'
 
 Write-Host '== the context menu =='
@@ -367,7 +413,7 @@ Remove-Item 'HKCU:\Software\Classes\.md', 'HKCU:\Software\Classes\.txt' -Recurse
 Write-Host '== back to the older version =='
 Invoke-Msi @('/i', "`"$Msi`"") 'install-before-back.log'
 $refused = $false
-try { Invoke-Msi @('/i', "`"$Older`"") 'older-refused.log' } catch { $refused = $true }
+try { Invoke-Msi @('/i', "`"$Older`"") 'older-refused.log' } catch { $refused = $true; $stop = $false }
 Assert ($refused -and (Get-Installed)[0].DisplayVersion -ne $olderVersion) 'an older package does not replace a newer version by itself'
 # As NotepadEX does it after an update that did not start (update/install.rs).
 Invoke-Msi @('/i', "`"$Older`"", 'NEX_GO_BACK=1', 'REINSTALLMODE=amus') 'back.log'
@@ -394,6 +440,35 @@ Invoke-Install @('/i', "`"$Msi`"") 'upgrade-turned-off.log'
 Test-Commands $false 'an update of who turned the commands off'
 Invoke-Msi @('/x', "`"$Msi`"") 'remove-cli.log'
 
+Write-Host '== installed by winget =='
+function Get-InstalledBy { [Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\Software\NotepadEX', 'InstalledBy', $null) }
+# The switch that winget adds comes from the manifest.
+$manifest = Get-Content -Raw (Join-Path $PSScriptRoot '../../packaging/winget/New-WingetManifests.ps1')
+$switch = [regex]::Match($manifest, '(?m)^  Custom: (\S+)').Groups[1].Value
+Assert ($switch -eq 'NEX_INSTALLED_BY=winget') "the winget manifest says who installs ($switch)"
+Invoke-Install @('/i', "`"$Msi`"", $switch) 'install-winget.log'
+Assert ((Get-InstalledBy) -eq 'winget') 'the installation remembers winget'
+Invoke-Msi @('/fav', "`"$Msi`"") 'repair-winget.log'
+Assert ((Get-InstalledBy) -eq 'winget') 'a repair keeps that'
+# An update that is ready, as one from before: winget's copy leaves it alone.
+$env:NOTEPADEX_CONFIG_DIR = Join-Path $logs 'config'
+$updates = Join-Path $env:NOTEPADEX_CONFIG_DIR 'updates'
+New-Item -ItemType Directory -Force $updates | Out-Null
+$ready.ready.file = $Msi
+[IO.File]::WriteAllText("$updates\state.json", ($ready | ConvertTo-Json))
+New-Item -ItemType File "$updates\nothing" | Out-Null
+Copy-Item "$dir\notepadex.exe" "$updates\notepadex-helper.exe"
+$p = Start-Process "$updates\notepadex-helper.exe" -Wait -PassThru -RedirectStandardInput "$updates\nothing" -ArgumentList '--finish-update', "`"$dir\notepadex.exe`""
+$state = Get-Content -Raw "$updates\state.json" | ConvertFrom-Json
+Assert ($p.ExitCode -eq 1 -and $null -eq $state.ready -and -not (Test-Path "$updates\install.log")) "the updater does not touch winget's copy"
+Remove-Item Env:NOTEPADEX_CONFIG_DIR
+Remove-Item -Recurse (Join-Path $logs 'config') -ErrorAction SilentlyContinue
+Invoke-Msi @('/x', "`"$Msi`"") 'remove-winget.log'
+Invoke-Install @('/i', "`"$Older`"", $switch) 'install-older-winget.log'
+Invoke-Install @('/i', "`"$Msi`"") 'by-hand-over-winget.log'
+Assert (-not (Get-InstalledBy)) "a package that is run by hand over winget's copy updates itself again"
+Invoke-Msi @('/x', "`"$Msi`"") 'remove-by-hand.log'
+
 if ($Released) {
     Write-Host '== upgrade the newest release =='
     Clear-MenuStatus
@@ -404,6 +479,7 @@ if ($Released) {
     $had = (Test-OnPath 'Machine') -or (Test-OnPath 'User')
     Clear-MenuStatus
     Invoke-Msi @('/i', "`"$Msi`"") 'upgrade-released.log'
+    Test-ScriptsRun 'an update of the newest release'
     Test-Commands $had "an update of the newest release (it had the commands: $had)"
     Assert ((Get-Installed).Count -eq 1) "one entry in Installed apps, $((Get-Installed)[0].DisplayVersion)"
     Test-StartMenuIcon
@@ -413,4 +489,5 @@ if ($Released) {
     Test-Commands $false 'removed after the update'
     Assert ((Wait-MenuPackage 0 -AllUsers).Count -eq 0) 'the Windows 11 context menu package is gone'
 }
+if ($failures) { Exit-Failed }
 Write-Host 'The installer passed.'

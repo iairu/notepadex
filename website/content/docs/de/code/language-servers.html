@@ -17,7 +17,7 @@ description: NotepadEX installiert und startet Language Server für Vervollstän
 </ul>
 
 <h2>Befehle</h2>
-<p>Alles Weitere finden Sie unter <b>Plugins (NPP) &gt; Language Server</b>, wo Notepad++ die Ergänzungen von Plugins ablegt, und in der Befehlspalette als <b>Language Server: …</b>.</p>
+<p>Alles Weitere finden Sie unter <b>Plugins &gt; Language Server</b>, wo Notepad++ die Ergänzungen von Plugins ablegt, und in der Befehlspalette als <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Befehl</th><th>Was er tut</th></tr></thead>
 <tbody>
@@ -52,7 +52,7 @@ description: NotepadEX installiert und startet Language Server für Vervollstän
 <p>Manche Server laufen neben dem Hauptserver: ESLint, Tailwind CSS und Biome neben dem TypeScript-Server, Ruff neben Pyright. ESLint, Tailwind CSS und Biome starten nur in Projekten, die ihre Konfigurationsdatei enthalten.</p>
 
 <h2>Einstellungen: lsp.json</h2>
-<p><b>Plugins (NPP) &gt; Language Server &gt; Settings (lsp.json)</b> oder <b>Language Server: Settings</b> in der Palette öffnet <code>lsp.json</code> im Einstellungsordner. Dort schalten Sie Server ab, ändern ihre Befehlszeile, übergeben Einstellungen und fügen Server für weitere Sprachen hinzu:</p>
+<p><b>Plugins &gt; Language Server &gt; Settings (lsp.json)</b> oder <b>Language Server: Settings</b> in der Palette öffnet <code>lsp.json</code> im Einstellungsordner. Dort schalten Sie Server ab, ändern ihre Befehlszeile, übergeben Einstellungen und fügen Server für weitere Sprachen hinzu:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -84,7 +84,7 @@ description: NotepadEX installiert und startet Language Server für Vervollstän
 </div><!-- /panel -->
 <div data-os="web">
 <p>Die Web-App hat Language Server für <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> und <b>TypeScript</b>, <b>TOML</b> und <b>YAML</b>. Sie gehören zur App und laufen im Browser, es ist also nichts zu installieren und Ihr Text wird nirgendwohin gesendet. Ein Server wird geladen, wenn Sie zum ersten Mal eine Datei seiner Sprache öffnen, und funktioniert danach auch offline. Für Dateien wie <code>package.json</code> und <code>Cargo.toml</code> lädt der Server außerdem das Schema der Datei von <code>schemastore.org</code>.</p>
-<p>Wenn Sie den Projektordner als Arbeitsbereich öffnen, suchen die Server auch in seinen anderen Dateien: Definitionen, Referenzen und Umbenennen funktionieren über Dateien hinweg, und TypeScript liest die Typen der Pakete in <code>node_modules</code>. Eine einzeln geöffnete Datei steht für sich allein. Andere Sprachen benötigen das Desktop-Programm, weil ein Browser keine Programme starten kann.</p>
+<p>Wenn Sie den Projektordner als Arbeitsbereich öffnen, suchen die Server auch in seinen anderen Dateien: Definitionen, Referenzen und Umbenennen funktionieren über Dateien hinweg, und TypeScript liest die Typen der Pakete in <code>node_modules</code>. Eine einzeln geöffnete Datei steht für sich allein. Auch Python, Shell-Skripte, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfiles, Prisma und Elm haben Server. C, C++, C#, Java, Go, Rust und etwa 50 weitere Sprachen werden nach Namen gelesen, ohne Typen: Ihre eigenen Server benötigen das Desktop-Programm, weil ein Browser keine Programme starten kann.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

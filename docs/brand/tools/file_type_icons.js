@@ -18,6 +18,11 @@ const root = path.join(__dirname, '../../..');
 const icons = path.join(process.argv[2] || 'package', 'icons');
 const out = path.join(root, 'docs/brand/file-icons');
 const outMac = path.join(root, 'packaging/macos/file-icons');
+// Files that run when they are opened, by Windows or by the usual installer of
+// their language. When a program offers to open such a type, Windows can ask
+// which one to use instead of running the file, also for a script that starts
+// it. The same list is in crates/notepadex/src/file_type_icons.rs.
+const RUN = '.bat .cmd .vbs .js .reg .ps1 .py .pyw .rb .pl .lua .sh .ahk .au3'.split(' ');
 const INK = '#0D0D12', PAPER = '#FFFFFF', FOLD = '#D7D7DC', LINE = '#9A9AA6';
 
 const types = fs.readFileSync(path.join(out, 'types.tsv'), 'utf8').split(/\r?\n/)
@@ -160,8 +165,10 @@ ${t.exts.map((e) => `        <string>${e.slice(1)}</string>\n`).join('')}      <
     </dict>
 `).join(''));
   // .txt and .md are in NotepadEX.wxs: its finish page offers them. The others
-  // offer NotepadEX under "Open with" and in Settings > Default apps.
-  const offered = types.map((t) => ({ ...t, exts: t.exts.filter((e) => e !== '.md') }));
+  // offer NotepadEX under "Open with" and in Settings > Default apps, except
+  // the ones that Windows runs. Those keep their file type (NotepadEX.batch),
+  // for who has already made it the default.
+  const offered = types.map((t) => ({ ...t, exts: t.exts.filter((e) => e !== '.md' && !RUN.includes(e)) }));
   const value = (key, name, v, more = '') => `<RegistryValue${key ? ` Key="${key}"` : ''}${name ? ` Name="${name}"` : ''} Value="${xml(v)}" Type="string"${more} />`;
   fs.writeFileSync(path.join(root, 'installer/FileTypes.wxs'), `<?xml version="1.0" encoding="utf-8"?>
 <!-- Made by docs/brand/tools/file_type_icons.js from docs/brand/file-icons/types.tsv. -->

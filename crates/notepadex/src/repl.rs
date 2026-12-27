@@ -11,8 +11,9 @@
 //!   to over ZeroMQ, or without Jupyter a built-in Python or Node.js REPL
 //!   (crate `nex-kernel`). Run > Select Kernel… picks another; each
 //!   document has a kernel of its own.
-//! * Jupyter notebooks (`.ipynb`) open as such a script of cells, with
-//!   their outputs under the cells, and are saved as notebooks again
+//! * Jupyter notebooks (`.ipynb`) open as such a script of cells, each cell
+//!   in a box with a button that runs it ([`fields`]), with their outputs
+//!   under the cells, and are saved as notebooks again
 //!   with the outputs of the cells run since.
 //! * Tables, formatted text and formulas show as such under the cell
 //!   ([`blocks`]), and the widgets of ipywidgets can be used there
@@ -44,6 +45,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 mod blocks;
+pub mod fields;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod servers;
 mod widgets;
@@ -59,9 +61,11 @@ pub const CMD_REPL_SHUTDOWN: i32 = 916_105;
 pub const CMD_REPL_KERNEL: i32 = 916_106;
 pub const CMD_REPL_PICTURES: i32 = 916_107;
 pub const CMD_REPL_EXPAND: i32 = 916_108;
+/// Makes a Python environment for the document, or adds packages to one.
+pub const CMD_REPL_PACKAGES: i32 = 916_109;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_REPL_RUN..=CMD_REPL_EXPAND).contains(&id)
+    (CMD_REPL_RUN..=CMD_REPL_PACKAGES).contains(&id)
 }
 
 /// Run menu: title and command; 0 is a separator.
@@ -76,6 +80,8 @@ pub const MENU: &[(&str, i32)] = &[
     ("Interrupt Kernel", CMD_REPL_INTERRUPT),
     ("Restart Kernel", CMD_REPL_RESTART),
     ("Shut Down Kernel", CMD_REPL_SHUTDOWN),
+    ("", 0),
+    ("Python Packages…", CMD_REPL_PACKAGES),
 ];
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -361,6 +367,7 @@ pub struct Store {
     widgets: Widgets,
     /// What the widgets with pictures and text in them show.
     drawn: HashMap<String, widgets::Drawn>,
+    seen: crate::textures::Seen,
 }
 
 impl Store {
@@ -447,7 +454,11 @@ fn is_notebook(path: &Path) -> bool {
 /// A notebook's file as a document of cells, its outputs under them.
 pub fn notebook_document(bytes: &[u8], path: &Path) -> Result<Document, String> {
     let nb = Notebook::parse(bytes)?;
-    let text = nb.to_percent();
+    let mut text = nb.to_percent();
+    if text.is_empty() {
+        // a cell to start in
+        text = format!("{} %%\n", nb.comment());
+    }
     let mut doc = Document::from_text(&text);
     doc.path = Some(path.to_path_buf());
     let mut store = Store {
@@ -521,7 +532,7 @@ pub fn intercept_bytes(app: &mut App, name: &str, bytes: &[u8]) -> bool {
     true
 }
 
-fn notebook_of(doc: &Document) -> Option<&NotebookFile> {
+pub fn notebook_of(doc: &Document) -> Option<&NotebookFile> {
     doc.format.as_ref()?.as_any().downcast_ref::<NotebookFile>()
 }
 
@@ -533,6 +544,8 @@ pub struct Repl {
     /// Outputs of documents that are not notebooks (a notebook keeps its
     /// own, to save them).
     stores: HashMap<u64, Shared>,
+    /// The cells of the notebooks shown.
+    known: HashMap<u64, Arc<fields::Known>>,
     /// The formatted text of outputs.
     markdown: egui_commonmark::CommonMarkCache,
     #[cfg(not(target_arch = "wasm32"))]
@@ -555,6 +568,24 @@ fn store_for(app: &mut App, di: usize) -> Shared {
     }
     let id = app.tabs[di].id;
     app.repl.stores.entry(id).or_default().clone()
+}
+
+/// The cells of the notebook in tab `di` with their results, and their
+/// language, for printing.
+pub fn printed(app: &App, di: usize) -> Option<(Vec<notebook::NbCell>, String)> {
+    let doc = &app.tabs[di].doc;
+    let nb = notebook_of(doc)?;
+    let store = lock(&nb.store);
+    let cells = notebook::cells_of(&doc.text(), nb.notebook.comment());
+    let cells = cells.into_iter().map(|(c, mut cell)| {
+        if cell.kind == CellKind::Code {
+            if let Some(r) = store.run_in(doc, c.start, c.end) {
+                cell.outputs = r.outputs.clone();
+            }
+        }
+        cell
+    });
+    Some((cells.collect(), nb.notebook.language()))
 }
 
 // ---- drawing ------------------------------------------------------------------
@@ -798,11 +829,12 @@ pub fn decorate(app: &App, index: usize, decor: &mut PluginDecor) {
 /// Over the text of tab `index`, once it is drawn: the tables, widgets and
 /// input fields of the outputs, on the places the editor kept for them.
 pub fn overlay(app: &mut App, ui: &mut egui::Ui, index: usize) {
+    let di = crate::views::document_index(app, index);
+    fields::overlay(app, ui, index, di);
     let spots = std::mem::take(&mut app.tabs[index].view.note_spots);
     if spots.is_empty() {
         return;
     }
-    let di = crate::views::document_index(app, index);
     let Some(shared) = store_of(app, di) else {
         return;
     };
@@ -977,7 +1009,12 @@ fn load_pictures(app: &App, ctx: &egui::Context) {
         let on_screen = shown.iter().filter(|(_, s, _)| Arc::ptr_eq(s, &store));
         let lines: Vec<(usize, usize)> = on_screen.clone().map(|(_, _, l)| *l).collect();
         let doc = &app.tabs[on_screen.map(|(di, ..)| *di).next().unwrap_or(i)].doc;
-        for run in &mut lock(&store).runs {
+        let mut store = lock(&store);
+        if store.seen.lost() {
+            store.drawn.clear();
+            store.runs.iter_mut().for_each(Run::unload);
+        }
+        for run in &mut store.runs {
             let near = !lines.is_empty() && {
                 let line = doc.line_of_mark(&run.mark);
                 lines
@@ -1055,18 +1092,7 @@ fn jobs_here(doc: &Document) -> (Vec<Job>, Option<usize>) {
             .iter()
             .find(|c| c.start >= cell.end)
             .map(|c| doc.line_start(c.body.min(doc.len_lines().saturating_sub(1))));
-        let code = cell.source(&lines);
-        if cell.kind != CellKind::Code || code.trim().is_empty() {
-            return (Vec::new(), next);
-        }
-        return (
-            vec![Job {
-                code,
-                line: cell.last_line(&lines),
-                replaces: (cell.start, cell.end),
-            }],
-            next,
-        );
+        return (job_of(cell, &lines).into_iter().collect(), next);
     }
     // a script without cells runs line by line
     let next = (caret_line + 1 < doc.len_lines()).then(|| doc.line_start(caret_line + 1));
@@ -1087,22 +1113,28 @@ fn jobs_here(doc: &Document) -> (Vec<Job>, Option<usize>) {
     )
 }
 
+/// What runs `cell`; None: it has no code.
+fn job_of(cell: &cells::Cell, lines: &[&str]) -> Option<Job> {
+    let code = cell.source(lines);
+    (cell.kind == CellKind::Code && !code.trim().is_empty()).then(|| Job {
+        code,
+        line: cell.last_line(lines),
+        replaces: (cell.start, cell.end),
+    })
+}
+
+fn jobs_of(doc: &Document, cell: &cells::Cell) -> Vec<Job> {
+    let text = doc.text();
+    let lines: Vec<&str> = text.split('\n').collect();
+    job_of(cell, &lines).into_iter().collect()
+}
+
 /// Every code cell of the document (the whole of a script without cells).
 fn jobs_all(doc: &Document) -> Vec<Job> {
     let text = doc.text();
     let lines: Vec<&str> = text.split('\n').collect();
-    cells::split_lines(&lines)
-        .iter()
-        .filter(|c| c.kind == CellKind::Code)
-        .filter_map(|c| {
-            let code = c.source(&lines);
-            (!code.trim().is_empty()).then(|| Job {
-                code,
-                line: c.last_line(&lines),
-                replaces: (c.start, c.end),
-            })
-        })
-        .collect()
+    let found = cells::split_lines(&lines);
+    found.iter().filter_map(|c| job_of(c, &lines)).collect()
 }
 
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
@@ -1198,6 +1230,26 @@ pub fn environment_changed(app: &mut App, tabs: &[usize]) {
     desktop::environment_changed(app, tabs)
 }
 
+/// The kernel tab `di` runs is NotepadEX's own REPL.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn runs_builtin(app: &App, di: usize) -> bool {
+    let session = app.repl.native.sessions.get(&app.tabs[di].id);
+    session.is_some_and(|s| s.is_builtin())
+}
+
+/// The kernel picked for tab `id` in Select Kernel….
+#[cfg(not(target_arch = "wasm32"))]
+pub fn chosen_kernel(app: &App, id: u64) -> Option<&nex_kernel::kernelspec::KernelSpec> {
+    app.repl.native.chosen.get(&id)
+}
+
+/// The name of the kernel a notebook asks for; None: tab `di` is no notebook.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn notebook_kernel(app: &App, di: usize) -> Option<Option<String>> {
+    let nb = notebook_of(&app.tabs[di].doc)?;
+    Some(nb.notebook.kernel_name().map(String::from))
+}
+
 /// Open Pictures of Cell: the pictures under the caret's cell, in the
 /// image viewer.
 fn open_pictures(app: &mut App, di: usize) {
@@ -1259,6 +1311,7 @@ fn open_pictures(app: &mut App, di: usize) {
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     let ids: std::collections::HashSet<u64> = app.tabs.iter().map(|t| t.id).collect();
     app.repl.stores.retain(|id, _| ids.contains(id));
+    app.repl.known.retain(|id, _| ids.contains(id));
     // a notebook is shown in its language (Python...), not as JSON
     for i in 0..app.tabs.len() {
         let id = app.tabs[i].id;
@@ -1348,6 +1401,12 @@ mod desktop {
         /// What it may open when that is not everything (crate::restricted),
         /// and the server it runs on.
         limits: Option<(nex_fence::Limits, Option<Server>)>,
+    }
+
+    impl Session {
+        pub fn is_builtin(&self) -> bool {
+            self.kernel.spec.is_builtin()
+        }
     }
 
     /// Whether what started with `limits` cannot open the user's other files,
@@ -1455,7 +1514,7 @@ mod desktop {
         found.ok_or_else(|| {
             let lang = if language.is_empty() { "this document" } else { language.as_str() };
             format!(
-                "No kernel runs {lang}.\n\nInstall a Jupyter kernel for it (Python: pip install ipykernel; Julia: IJulia; R: IRkernel; Rust: evcxr_jupyter) or put python or node on the PATH, then pick it in Run > Select Kernel…."
+                "No kernel runs {lang}.\n\nInstall a Jupyter kernel for it (Python: Run > Python Packages…; Julia: IJulia; R: IRkernel; Rust: evcxr_jupyter) or put python or node on the PATH, then pick it in Run > Select Kernel…."
             )
         })
     }
@@ -1590,7 +1649,7 @@ mod desktop {
             app.notify(
                 ctx,
                 format!(
-                    "{}: for plots, tables and widgets, run pip install ipykernel in this environment",
+                    "{}: for widgets, install ipykernel with Run > Python Packages…",
                     kernel.spec.display_name
                 ),
             );
@@ -1685,7 +1744,7 @@ mod desktop {
         }
     }
 
-    fn execute(app: &mut App, ctx: &egui::Context, di: usize, jobs: Vec<Job>) {
+    pub fn execute(app: &mut App, ctx: &egui::Context, di: usize, jobs: Vec<Job>) {
         if jobs.is_empty() || !ensure(app, ctx, di) {
             return;
         }
@@ -1738,6 +1797,7 @@ mod desktop {
                     app.notify(ctx, "Kernel shut down");
                 }
             }
+            CMD_REPL_PACKAGES => crate::python_packages::open(app, ctx, di),
             CMD_REPL_KERNEL => {
                 // look again: a kernel may have been installed since
                 app.repl.native.specs = None;
@@ -1981,6 +2041,28 @@ mod tests {
         let mut d = Document::from_bytes(text.as_bytes());
         d.set_caret(caret, false);
         d
+    }
+
+    #[test]
+    fn a_plotly_figure_without_html_is_a_page() {
+        let output = Output::from_json(&serde_json::json!({
+            "output_type": "display_data",
+            "data": {"application/vnd.plotly.v1+json": {
+                "data": [{"y": [1, 3], "name": "</script><script>alert(1)"}],
+                "layout": {},
+            }},
+        }));
+        let made = blocks::of_output(&output.unwrap());
+        let [blocks::Block {
+            kind: blocks::Kind::Page(page),
+            ..
+        }] = &made[..]
+        else {
+            panic!("one page");
+        };
+        // nothing in the figure is a tag of the page
+        assert!(page.contains(r"\u003c/script>\u003cscript>alert(1)"));
+        assert_eq!(page.matches("</script>").count(), 2);
     }
 
     #[test]

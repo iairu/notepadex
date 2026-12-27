@@ -193,6 +193,9 @@ pub fn out_of_sight() {
     show_main(false);
 }
 
+#[cfg(windows)]
+pub use win::Ground;
+
 /// Back again: the window does not close after all.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn into_sight() {
@@ -315,6 +318,62 @@ fn block(ctx: &egui::Context, rect: Rect, modal: ViewportId) {
     }
 }
 
+/// The height of a title bar, or a little more.
+const TITLE: f32 = 36.0;
+
+/// Where a window of `size` (without its title bar) opens: centred over
+/// `parent`, a little above the middle. One that is taller than that stays
+/// on the `screen`, its title bar before all else: without it, it can neither
+/// be moved nor closed.
+fn over(parent: Rect, size: Vec2, screen: Option<Rect>) -> Pos2 {
+    let pos = parent.center() - size / 2.0 - egui::vec2(0.0, 15.0);
+    match screen {
+        Some(s) => pos
+            .min(s.max - size - egui::vec2(0.0, TITLE))
+            .max(s.min)
+            .round(),
+        // the title bar of the main window is on some screen
+        None => egui::pos2(pos.x, pos.y.max(parent.top())),
+    }
+}
+
+/// The part of the screen for windows, on the one with the main window.
+#[cfg(windows)]
+fn screen_of(ctx: &egui::Context, parent: Rect) -> Option<Rect> {
+    use windows_sys::Win32::Foundation::RECT;
+    use windows_sys::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MonitorFromRect, MONITORINFO, MONITOR_DEFAULTTONEAREST,
+    };
+    let scale = ctx.pixels_per_point();
+    let r = parent * scale;
+    let r = RECT {
+        left: r.left() as i32,
+        top: r.top() as i32,
+        right: r.right() as i32,
+        bottom: r.bottom() as i32,
+    };
+    // SAFETY: plain calls, with structures of this function
+    let work = unsafe {
+        let mut info: MONITORINFO = std::mem::zeroed();
+        info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        let monitor = MonitorFromRect(&r, MONITOR_DEFAULTTONEAREST);
+        (GetMonitorInfoW(monitor, &mut info) != 0).then_some(info.rcWork)
+    }?;
+    let work = Rect::from_min_max(
+        egui::pos2(work.left as f32, work.top as f32),
+        egui::pos2(work.right as f32, work.bottom as f32),
+    );
+    Some(work / scale)
+}
+
+/// Known where the main window is on the first screen.
+#[cfg(not(windows))]
+fn screen_of(ctx: &egui::Context, parent: Rect) -> Option<Rect> {
+    let size = ctx.input(|i| i.viewport().monitor_size)?;
+    let screen = Rect::from_min_size(Pos2::ZERO, size);
+    screen.contains(parent.center()).then_some(screen)
+}
+
 /// A window of NotepadEX's own (not a Notepad++ dialog template): as wide
 /// as `width`, as tall as its contents, framed as egui frames a window.
 pub fn simple<R>(
@@ -333,10 +392,28 @@ pub fn simple<R>(
     } else {
         egui::Frame::window(&style)
     };
+    // on a phone: as wide as there is room for, and it scrolls
+    let phone = crate::narrow::phone(ctx);
+    let width = if phone {
+        crate::narrow::width(ctx, width)
+    } else {
+        width
+    };
     let mut spec = Spec::new(key, title, egui::vec2(width, 200.0));
     spec.auto_height = true;
     let (inner, shown) = show(ctx, spec, open, frame, |ui| {
         ui.set_width(width);
+        if phone {
+            let room = (ctx.content_rect().height() - 72.0).max(120.0);
+            return egui::ScrollArea::vertical()
+                .id_salt("phone")
+                .max_height(room)
+                .show(ui, |ui| {
+                    ui.set_max_width(width);
+                    body(ui)
+                })
+                .inner;
+        }
         body(ui)
     });
     if shown.escape {
@@ -389,7 +466,7 @@ pub fn show<R>(
                 .places
                 .get(&id)
                 .copied()
-                .or_else(|| parent.map(|p| p.center() - size / 2.0 - egui::vec2(0.0, 15.0)));
+                .or_else(|| parent.map(|p| over(p, size, screen_of(ctx, p))));
             match pos {
                 Some(pos) => r.opened_at.insert(id, pos),
                 None => r.opened_at.remove(&id),
@@ -555,7 +632,7 @@ fn embedded<R>(
         .resizable(spec.resizable)
         .frame(frame);
     if spec.resizable {
-        window = window.default_size(spec.size);
+        window = window.default_size(crate::narrow::size(ctx, spec.size));
     }
     window = if spec.embedded {
         // docked: kept at the right edge, as Notepad++ docks the UDL panel
@@ -565,11 +642,20 @@ fn embedded<R>(
             .pivot(egui::Align2::CENTER_CENTER)
             .default_pos(screen.center())
     };
+    if let Some(room) = crate::narrow::room(ctx, id) {
+        window = window.constrain_to(room);
+    }
     let mut hovered = false;
     // frames shown since it opened: the first ones only measure it
     let frames_id = Id::unique(("dialog-frames", spec.key));
     let opened = !with(|r| r.shown.contains(&viewport_id(spec.key)));
-    with(|r| r.shown_now.push(viewport_id(spec.key)));
+    with(|r| {
+        r.shown_now.push(viewport_id(spec.key));
+        // its keys are not the main window's shortcuts here either
+        if spec.modal && !spec.embedded {
+            r.modal_now = Some(viewport_id(spec.key));
+        }
+    });
     let frames = ctx.data_mut(|d| {
         let n = d.get_temp_mut_or_default::<u32>(frames_id);
         *n = if opened { 1 } else { n.saturating_add(1) };
@@ -605,6 +691,30 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_tall_window_opens_with_its_title_bar_on_the_screen() {
+        use egui::{pos2, vec2, Rect};
+        let screen = Rect::from_min_size(pos2(0.0, 0.0), vec2(1536.0, 816.0));
+        let main = Rect::from_min_size(pos2(5.0, 10.0), vec2(1090.0, 690.0));
+        // small ones stay centred over the main window
+        let small = super::over(main, vec2(400.0, 200.0), Some(screen));
+        assert_eq!(small, pos2(350.0, 240.0));
+        let tall = super::over(main, vec2(860.0, 744.0), Some(screen));
+        assert_eq!(tall.y, 0.0);
+        // over one that is low, its buttons stay on the screen too
+        let low = main.translate(vec2(400.0, 300.0));
+        let at = super::over(low, vec2(860.0, 744.0), Some(screen));
+        assert!(at.y >= 0.0 && at.y + 744.0 < screen.bottom());
+        assert!(at.x + 860.0 <= screen.right());
+        // no room at all: the title bar comes first
+        assert_eq!(super::over(low, vec2(860.0, 900.0), Some(screen)).y, 0.0);
+        // a screen above the first one
+        let above = screen.translate(vec2(0.0, -816.0));
+        let main = main.translate(vec2(0.0, -816.0));
+        assert_eq!(super::over(main, vec2(860.0, 744.0), Some(above)).y, -816.0);
+        assert_eq!(super::over(main, vec2(860.0, 744.0), None).y, main.top());
+    }
+
+    #[test]
     fn a_dialog_is_shown_at_its_final_size_only() {
         let want = egui::vec2(400.0, 200.0);
         assert!(ready(1, true, want, want));
@@ -625,20 +735,27 @@ mod win {
     use egui::ViewportId;
     use std::collections::HashMap;
     use windows_sys::Win32::Foundation::{HWND, LPARAM};
-    use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_CLOAK};
+    use windows_sys::Win32::Graphics::Dwm::{DwmFlush, DwmSetWindowAttribute, DWMWA_CLOAK};
+    use windows_sys::Win32::Graphics::Gdi::{
+        CreateSolidBrush, DeleteObject, GdiFlush, RedrawWindow, HBRUSH, RDW_ERASE, RDW_ERASENOW,
+        RDW_INVALIDATE,
+    };
     use windows_sys::Win32::System::Threading::GetCurrentThreadId;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
         EnumChildWindows, EnumThreadWindows, EnumWindows, GetAncestor, GetParent, GetWindow,
         GetWindowTextW, IsWindow, IsWindowVisible, SetLayeredWindowAttributes, ShowWindow,
-        ShowWindowAsync, GA_ROOTOWNER, GWLP_HWNDPARENT, GWL_EXSTYLE, GWL_STYLE, GW_OWNER,
-        LWA_ALPHA, SW_HIDE, SW_SHOW, SW_SHOWNA, WS_EX_LAYERED, WS_VISIBLE,
+        ShowWindowAsync, GA_ROOTOWNER, GCLP_HBRBACKGROUND, GWLP_HWNDPARENT, GWL_EXSTYLE, GWL_STYLE,
+        GW_OWNER, LWA_ALPHA, SW_HIDE, SW_SHOW, SW_SHOWNA, WS_EX_LAYERED, WS_VISIBLE,
     };
 
     #[cfg(target_pointer_width = "64")]
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetWindowLongPtrW, SetWindowLongPtrW};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetWindowLongPtrW, SetClassLongPtrW, SetWindowLongPtrW,
+    };
     #[cfg(target_pointer_width = "32")]
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        GetWindowLongW as GetWindowLongPtrW, SetWindowLongW as SetWindowLongPtrW,
+        GetWindowLongW as GetWindowLongPtrW, SetClassLongW as SetClassLongPtrW,
+        SetWindowLongW as SetWindowLongPtrW,
     };
 
     #[derive(Default)]
@@ -815,6 +932,89 @@ mod win {
 
         pub fn hidden(&self) -> &[isize] {
             &self.hidden
+        }
+    }
+
+    /// What Windows fills the main window with where nothing was drawn yet.
+    ///
+    /// eframe shows the window just before its first picture gets there, and
+    /// winit's windows have no colour of their own: for a moment there was a
+    /// white one, however dark the theme. Windows paints this colour as it
+    /// shows the window, so nothing has to wait for it.
+    ///
+    /// Only for the start: later it would flicker as the window is resized.
+    pub struct Ground {
+        hwnd: HWND,
+        brush: HBRUSH,
+    }
+
+    impl Ground {
+        /// Before the window is shown.
+        pub fn new(frame: &eframe::Frame, colour: egui::Color32) -> Option<Ground> {
+            use raw_window_handle::HasWindowHandle;
+            Ground::of(frame.window_handle().ok()?.as_raw(), colour)
+        }
+
+        /// The same, before there is a frame.
+        pub fn of(
+            window: raw_window_handle::RawWindowHandle,
+            colour: egui::Color32,
+        ) -> Option<Ground> {
+            let raw_window_handle::RawWindowHandle::Win32(h) = window else {
+                return None;
+            };
+            let hwnd = h.hwnd.get() as HWND;
+            let [r, g, b, _] = colour.to_array();
+            // SAFETY: a window of this thread. The brush is there for as
+            // long as the class of the window has it (see `drop`).
+            unsafe {
+                let brush = CreateSolidBrush(u32::from_le_bytes([r, g, b, 0]));
+                if brush.is_null() {
+                    return None;
+                }
+                SetClassLongPtrW(hwnd, GCLP_HBRBACKGROUND, brush as _);
+                Some(Ground { hwnd, brush })
+            }
+        }
+
+        /// Shows the window with its colour in it. The compositor leaves the
+        /// window out until it was filled: else there could be a white one
+        /// for a moment.
+        pub fn show(&self, show: &dyn Fn()) {
+            // SAFETY: a window of this thread. `on` is a BOOL, as
+            // DWMWA_CLOAK wants.
+            let cloak = |on: i32| unsafe {
+                let size = std::mem::size_of_val(&on) as u32;
+                DwmSetWindowAttribute(self.hwnd, DWMWA_CLOAK as _, (&raw const on).cast(), size)
+            };
+            let hidden = cloak(1) >= 0;
+            show();
+            // SAFETY: as above
+            unsafe {
+                let how = RDW_ERASE | RDW_INVALIDATE | RDW_ERASENOW;
+                RedrawWindow(self.hwnd, std::ptr::null(), std::ptr::null_mut(), how);
+                if hidden {
+                    GdiFlush();
+                    DwmFlush();
+                }
+            }
+            if hidden {
+                cloak(0);
+            }
+        }
+    }
+
+    impl Drop for Ground {
+        fn drop(&mut self) {
+            // SAFETY: the window may be gone, and then its class keeps the
+            // brush: it is only deleted when it was given back.
+            unsafe {
+                if SetClassLongPtrW(self.hwnd, GCLP_HBRBACKGROUND, 0) as usize
+                    == self.brush as usize
+                {
+                    DeleteObject(self.brush as _);
+                }
+            }
         }
     }
 

@@ -672,7 +672,7 @@ fn items(text: &str, edits: &[Edit], room: usize) -> Vec<Item> {
 /// The text of a file on disk and its encoding. None: a binary or
 /// password-protected file, which is passed over as in Find in Files.
 fn text_of(bytes: &[u8]) -> Option<(String, Encoding)> {
-    if bytes.iter().take(8000).any(|b| *b == 0) || nex_core::age::is_encrypted(bytes) {
+    if nex_core::is_binary(bytes) || nex_core::age::is_encrypted(bytes) {
         return None;
     }
     Some(nex_core::decode(bytes))

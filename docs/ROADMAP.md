@@ -17,13 +17,15 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-collab` | Real-time collaboration: shared documents (CRDT), the hub, encrypted connections, channels | none: beyond Notepad++ |
 | `nex-xlsx` | Excel workbooks: reads the sheets, and writes changed cells while the rest of the file stays | none: beyond Notepad++ |
 | `nex-voice` | Voice calls: Opus, echo cancelling, microphone and loudspeakers | none: beyond Notepad++ |
+| `nex-screen` | Screen sharing: pictures of the screen, and small messages of what changed on it | none: beyond Notepad++ |
 | `nex-relay` | The relay for people who cannot connect directly: a small server of its own, not part of the app | none: beyond Notepad++ |
-| `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, JSON, CSS, HTML, TypeScript, TOML and YAML servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
+| `nex-lsp` | Language server client: one server per language and project, on a worker thread. In the web app, servers in web workers (`crates/nex-lsp/web`) | none: beyond Notepad++ |
 | `nex-foreign` | Keeps code of other programs out of NotepadEX on Windows: where libraries are loaded from, and the hooks of other programs | none: beyond Notepad++ |
+| `nex-letters` | The letters as Windows draws them, with GDI or DirectWrite (Preferences > MISC. > rendering mode) | the rendering modes of Scintilla |
 | `nex-profile` | The profiler: records Python, Node.js, Ruby and Java from the inside and compiled programs from the outside, reads the profiles of other tools, and works out the time of functions and lines | none: beyond Notepad++ |
 | `nex-db` | Databases: SQLite, PostgreSQL, MySQL and SQL Server connections on a worker thread, a splitter of SQL scripts, designs of tables, export of results | none: beyond Notepad++ |
 | `nex-cell` | A process that shuts itself in, without files, network or other programs. The desktop app reads pictures, PDFs, and Word, EPUB, HTML and Excel files in it (`notepadex/src/apart`) | none: beyond Notepad++ |
-| `nex-ext`, `nex-ext-host` | Zed (zedex) extensions: installing them, and running their WebAssembly code in wasmtime | none: beyond Notepad++ |
+| `nex-ext`, `nex-ext-host` | Zed (zedex) extensions: installing them, and running their WebAssembly code in wasmtime, and in the web app in the browser | none: beyond Notepad++ |
 | `nex-plugin-api`, `nex-plugin` | NotepadEX's own plugins: what they and the application say to each other, and the SDK to write them with ([PLUGIN_SDK.md](PLUGIN_SDK.md)) | none: beyond Notepad++ |
 | `nex-shell` | "Edit with NotepadEX" in the Windows 11 Explorer context menu | `NppShell` |
 | `notepadex` | The application: window, menus, toolbar, tabs, editor widget, dialogs, panels, commands, Notepad++ plugin host. Also built for the browser as the web app | `PowerEditor/src` |
@@ -84,13 +86,18 @@ Principles:
   wanted (`sleep_tabs_after` in `settings.json`). They sleep earlier when all tabs together
   take more than 256 MB (`tabs_memory_limit`), the one seen longest ago first. Pictures,
   PDFs, drawings and logs are freed too, and are back when their tab is shown.
+- When the computer runs short of memory, tabs sleep sooner and the models of the built-in
+  AI, dictation and text recognition are let go of. When it is almost out of it, all tabs
+  out of sight sleep at once, also those with long unsaved texts
+  (`crates/notepadex/src/low_memory.rs`). Only then is a helper program stopped.
 - Language servers unused for 30 minutes stop, and start again when one of their files is
   looked at (`rest_after` in `lsp.json`). The errors they found stay on screen meanwhile.
 - Preferences > Performance > Undo memory per document: older undo steps are kept
   compactly, and the oldest are forgotten past the limit (64 MB; 0 for no limit).
 - Preferences > MISC. > Disable all animations: scrolling, menus, dialogs, the caret, the
   signs of waiting and, on Windows, the system's window effects. Disable smooth-scrolling
-  next to it does only the scrolling.
+  next to it does only the scrolling. Both are checked by default. Page Up, Page Down and other jumps also follow
+  Windows' Animation effects.
 - Middle-click scrolling, as in web browsers, in the text, lists and panels; Preferences >
   MISC. > Middle-click scrolling turns it off.
 - On Windows the `notepadex` and `nex` commands are optional: a tick on the installer's
@@ -100,10 +107,15 @@ Principles:
   tree-sitter grammar cannot make sense of, in most highlighted languages and those of
   extensions, with the reason as a tooltip and a mark on the scroll bar. Typing never
   waits for it, and a language server's own error on the same line is shown instead.
+- Preferences > Highlighting > Mark hidden and look-alike characters: controls that show
+  code in another order than it is read in ("Trojan Source"), invisible characters and the
+  text written with them, and letters of other scripts that look like Latin ones, each with
+  what it is as a tooltip and a way to put it right. A bar says when a document has some.
+  What is ordinary in a language or an emoji is not marked (`nex_core::deceptive`).
 - `settings.json` with per-language overrides, as in Zed: `tab_size`, `hard_tabs`,
   `auto_indent`, `soft_wrap`, `preferred_line_length`, `show_whitespaces`,
   `remove_trailing_whitespace_on_save`, `ensure_final_newline_on_save`, `use_autoclose`,
-  `syntax_errors` and `gutter.line_numbers`, at the top level and in `"languages": { "Python": {...} }`,
+  `syntax_errors`, `deceptive_characters` and `gutter.line_numbers`, at the top level and in `"languages": { "Python": {...} }`,
   on top of Preferences, in NotepadEX's settings folder and in a project's
   `.zed/settings.json`. See [SETTINGS.md](SETTINGS.md).
 - Everything in Preferences, the View menu and the windows with settings of their own is in
@@ -167,6 +179,8 @@ Principles:
   (a date picture, where `/` makes folders) and the template.
 - File > Scratchpad: one document that saves itself a moment after every change.
 - File > Quick Note: a shortcut that works in every program (Ctrl+Alt+Shift+M, can be changed or turned off) opens a small window; the note goes to the daily note, the Scratchpad or the tasks.
+- View > Hide Passwords and Keys: dots in the text and bars in the panels, terminals and the hex editor in their place.
+  Copied ones stay out of the clipboard history (Preferences > MISC.).
 - File > Lock NotepadEX (Ctrl+Shift+F12) and a lock after some minutes without use: the files are hidden until the master password is entered.
 - File > New from Template: a new document from a file of the templates folder (three
   examples to start with); Save as Template keeps the current document as one. Templates
@@ -180,10 +194,10 @@ Principles:
   other dark tones and black in light mode. The "Customized" tone has its colour pickers.
 - File > Collaborate: several people edit the same documents at once, with everybody's
   carets and selections, connected directly with an invitation, or through a relay
-  (`nex-relay`), which the web app joins with and shares documents through, too. A whole project
+  (`nex-relay`), which the web app joins with and shares documents and folders through, too. A whole project
   folder can be shared: the others browse, open, search and save its files in the Shared Project
   panel, and create, rename and delete them. The one who shares can show a terminal and let the
-  others type in it. Voice calls,
+  others type in it. Everybody can show a screen. Voice calls, in the web app too,
   and channels where the same people meet again and keep notes, need no server either. See
   [COLLABORATION.md](COLLABORATION.md).
 - Dropbox sync of the open documents (`Settings > Dropbox Sync...`): what is open is in
@@ -223,7 +237,7 @@ spacing), previewed in light and dark, from a list that shows each font in its o
 and is searched by typing and filtered by kind. It also sets programming ligatures, OpenType features, a list of fallback fonts,
 colour emoji and text fitted to the pixels of the screen at any display scale.
 Preferences > Background Image puts a picture behind the text, in a corner or the middle,
-with its opacity and size.
+with its opacity and size, and another one behind the terminal panel.
 
 ### M3: syntax highlighting (done)
 

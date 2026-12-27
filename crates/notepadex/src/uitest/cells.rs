@@ -92,3 +92,104 @@ fn plot_and_long_output() {
         assert_eq!(rows(&mut ui), before);
     });
 }
+
+/// The middle of the button beside the box `n` from the top.
+fn run_button(ui: &mut Ui, n: usize) -> Pos2 {
+    use crate::repl::fields::FieldSpot;
+    let look = |ui: &mut Ui| -> Vec<FieldSpot> { ui.app().tabs[0].view.cell_spots.clone() };
+    let s = look(ui)[n];
+    s.rect.left_top() + vec2(-14.0, s.row_h / 2.0)
+}
+
+/// Each cell is a box in the text with a button beside it, and cells are
+/// added with a click. What is typed goes to the notebook.
+#[test]
+fn cells_are_fields() {
+    super::isolated("cells::cells_are_fields", || {
+        for dark in [false, true] {
+            let code = [
+                "%matplotlib inline\nimport os, abc\nprint(os, abc)",
+                "for i in range(2):\n    print('Matplotlib', i)",
+                "6 * 7",
+            ];
+            let file = super::python_env::notebook(&super::work_dir(), &code);
+            let mut ui = Ui::sized(dark, &[file], vec2(900.0, 560.0));
+            ui.settle();
+            let markers = |ui: &mut Ui| {
+                let drawn = ui.app().tabs[0].view.cells.clone().unwrap();
+                (drawn.boxes.len(), drawn.markers.len())
+            };
+            // the caret is on the first marker, which shows as text
+            assert_eq!(markers(&mut ui), (3, 2));
+            // `%matplotlib inline` is no mistake
+            let under: Vec<_> = ui.app().tabs[0].view.lsp.underlined().cloned().collect();
+            assert!(under.is_empty(), "{under:?}");
+            let at = run_button(&mut ui, 1) + vec2(60.0, 0.0);
+            ui.click_at(at);
+            ui.settle();
+            assert_eq!(markers(&mut ui), (3, 3));
+            ui.shot(if dark { "cells_dark" } else { "cells_light" });
+
+            // a cell under the second, with the caret in it
+            let s = ui.app().tabs[0].view.cell_spots[1];
+            ui.hover(s.rect.center());
+            ui.frame();
+            ui.click_at(egui::pos2(
+                s.rect.right() - 60.0,
+                s.rect.top() - s.row_h / 2.0,
+            ));
+            ui.settle();
+            ui.type_text("x = 1");
+            ui.settle();
+            let text = ui.app().tabs[0].doc.text();
+            assert!(text.contains("i)\n\n# %%\nx = 1\n\n# %%\n6 * 7"), "{text}");
+            // and one at the end
+            let s = ui.app().tabs[0].view.cell_spots[3];
+            ui.hover(s.rect.center());
+            ui.frame();
+            ui.click_at(egui::pos2(
+                s.rect.right() - 20.0,
+                s.rect.top() - s.row_h / 2.0,
+            ));
+            ui.settle();
+            ui.type_text("Done");
+            ui.settle();
+            let doc = &ui.app().tabs[0].doc;
+            let json: serde_json::Value =
+                serde_json::from_slice(&doc.format.as_ref().unwrap().to_file(doc).unwrap())
+                    .unwrap();
+            let cells = json["cells"].as_array().unwrap();
+            assert_eq!(cells.len(), 5);
+            assert_eq!(cells[2]["source"][0], "x = 1");
+            assert_eq!(cells[4]["cell_type"], "markdown");
+            assert_eq!(cells[4]["source"][0], "Done");
+        }
+    });
+}
+
+/// The button runs its cell and leaves the caret where it is.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn the_button_runs_its_cell() {
+    super::isolated("cells::the_button_runs_its_cell", || {
+        if nex_kernel::kernelspec::builtins()
+            .iter()
+            .all(|k| k.language != "python")
+        {
+            return;
+        }
+        let file = super::python_env::notebook(&super::work_dir(), &["1 + 1", "print(6 * 7)"]);
+        let mut ui = Ui::sized(true, &[file], vec2(900.0, 560.0));
+        ui.settle();
+        let at = run_button(&mut ui, 1);
+        ui.click_at(at);
+        super::python_env::until(&mut ui, "42", |ui| {
+            let doc = &ui.app().tabs[0].doc;
+            let bytes = doc.format.as_ref().unwrap().to_file(doc).unwrap();
+            String::from_utf8(bytes).unwrap().contains("42")
+        });
+        assert_eq!(ui.app().tabs[0].doc.sel.caret, 0);
+        ui.settle();
+        ui.shot("cells_run");
+    });
+}

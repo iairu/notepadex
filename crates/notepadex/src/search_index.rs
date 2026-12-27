@@ -40,7 +40,12 @@ const KEPT: Duration = Duration::from_secs(60 * 24 * 3600);
 
 /// How bytes become text now: other settings read other text in a file.
 fn decoder() -> u32 {
-    u32::from(nex_core::ansi_code_page()) | u32::from(nex_core::detects_encoding()) << 16
+    // counts up when the same settings read other text than before: an index
+    // of 0 had UTF-16 files as files without text
+    const READER: u32 = 1;
+    u32::from(nex_core::ansi_code_page())
+        | u32::from(nex_core::detects_encoding()) << 16
+        | READER << 17
 }
 
 /// An indexed folder.

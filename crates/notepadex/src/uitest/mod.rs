@@ -14,12 +14,14 @@
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
 //! - `closing` closes the window with something to store, to save or to ask.
+//! - `conceal` compares windows that differ only in a hidden password.
 //! - `csv_table` edits a CSV file as a spreadsheet.
 //! - `database` changes the rows of a table in the Database panel.
 //! - `dead_drive` uses the menus while the drive of the files does not answer.
 //! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
 //! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
+//! - `deceptive` opens files with hidden and look-alike characters.
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
 //!   and in dark: names, places, legible text, check boxes, closing.
@@ -31,6 +33,8 @@
 //! - `folders` syncs a folder with another device, through a Dropbox in memory.
 //! - `fonts` picks the font of the editor from the list, and types to find it.
 //! - `graph` looks at linked notes in the Graph View.
+//! - `graphics` chooses what the window is drawn with, and cannot choose what
+//!   failed.
 //! - `help` reads the Help Book in its window, its panel and its tab.
 //! - `install_offer` answers whether to install a language server.
 //! - `leaks` does things again and again, and looks at what is left behind.
@@ -48,18 +52,24 @@
 //! - `note_links` renames notes, and their links follow.
 //! - `offline` looks that no built-in AI model is downloaded unasked, and
 //!   completes and searches with the real ones.
+//! - `panes` scrolls two views together, and to a line and the caret at once.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
+//! - `pixel_cats` lets the cats run after the pointer, beside the text only.
 //! - `prefs_styles` sets things up on the first start, and changes settings in
 //!   Preferences as Zed and VS Code show them.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
+//! - `python_packages` installs what a notebook imports, and makes an
+//!   environment from a template.
 //! - `quick_note` adds notes to the daily note, the Scratchpad and the tasks.
 //! - `reminders` waits until tasks are due, and answers the notifications.
 //! - `replace_files` replaces in files, and undoes it.
+//! - `kanban` makes a Kanban board, and shows it as text and back.
 //! - `robot` uses the program at random, kills it, and looks for lost text.
 //! - `restricted` runs a task that reads other files, in Restricted Mode.
 //! - `saving` types, closes and fails while a file is being written.
 //! - `screen_reader` reads a long note as a screen reader does.
+//! - `search` finds and replaces in files of other encodings.
 //! - `session` types in a large document while the session is stored.
 //! - `settings_json` changes settings in `settings.json` and in the program,
 //!   and gives a command a key in one place.
@@ -74,6 +84,10 @@
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `terminals` ends NotepadEX and starts it again while a shell runs.
 //! - `toolbar` puts commands on the toolbar and takes them off.
+//! - `phone` opens every dialog on a screen as narrow as a phone's: all of it
+//!   is on the screen.
+//! - `plugin_ink` draws what Notepad++ plugins paint on the text, and asks
+//!   where the text is, as they do.
 //! - `plugin_popups` uses the lists and call tips Notepad++ plugins open.
 //! - `umlet` makes a UMLet diagram: adds, moves, joins, types, exports.
 //! - `update` downloads a new version in the updater's window.
@@ -101,6 +115,7 @@ mod closing;
 mod collab;
 mod compare;
 mod completion;
+mod conceal;
 #[cfg(target_os = "linux")]
 mod connections;
 mod copilot;
@@ -109,6 +124,7 @@ mod database;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod dead_drive;
 mod debugger;
+mod deceptive;
 mod diagram;
 mod dialogs;
 mod docs;
@@ -121,12 +137,14 @@ mod find_files;
 mod folders;
 mod fonts;
 mod graph;
+mod graphics;
 mod help;
 #[cfg(unix)]
 mod helpers;
 mod huge_edits;
 mod icon_themes;
 mod install_offer;
+mod kanban;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod leaks;
@@ -142,17 +160,22 @@ mod next_edit;
 mod note_links;
 mod notes_media;
 mod offline;
+mod panes;
 mod pdf;
+mod phone;
+mod pixel_cats;
 mod plugin_access;
+mod plugin_ink;
 mod plugin_popups;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod power_cuts;
 mod prefs_styles;
+mod printing;
 mod profiler;
 mod project;
 mod python_env;
+mod python_packages;
 mod quick_note;
-mod raster;
 mod reminders;
 mod replace_files;
 mod resting;
@@ -161,8 +184,10 @@ mod restricted;
 mod robot;
 mod saving;
 mod screen_reader;
+mod search;
 mod session;
 mod settings_json;
+mod shortcut_keys;
 mod sleep;
 mod slow_files;
 mod snippets;
@@ -327,7 +352,13 @@ fn child(name: &str, home: &std::path::Path) -> std::process::Command {
 
 /// A folder for the files of a test, in its own home.
 pub fn work_dir() -> PathBuf {
-    let dir = std::env::current_dir().unwrap().join("work");
+    let home = std::env::current_dir().unwrap();
+    // (run by hand, in a debugger, a test starts where the shell is)
+    assert!(
+        !home.starts_with(env!("CARGO_MANIFEST_DIR")),
+        "start it in an empty folder: its files do not belong in the source"
+    );
+    let dir = home.join("work");
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }

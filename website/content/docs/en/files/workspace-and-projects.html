@@ -35,7 +35,7 @@ new: 0.6.7
 </ul>
 <p>In a git repository the names are coloured by their <a href="/docs/code/git/">git status</a>, as in Zed and VS Code. Symbolic links are followed only when <b>Preferences &gt; MISC.</b> allows it.</p>
 
-<h2 id="trust" data-en>Trust a folder</h2>
+<h2 id="trust">Trust a folder</h2>
 <p>A project's own files can start programs: its settings name a formatter, its build files run as a language server loads them, and its git settings can hold commands. NotepadEX therefore asks <b>Do you trust this folder?</b> the first time one of these would start. You can read, search and edit everything before you answer.</p>
 <p>Until you trust the folder:</p>
 <ul>
@@ -48,7 +48,7 @@ new: 0.6.7
 <p><b>Trust Folder</b> counts for all the folders inside too, and <b>Trust Everything in</b> the folder above is for the place you keep your own projects. <b>Don't Trust</b> is remembered as well: the status bar then says <b>Not trusted</b>, and a click on it asks again. If you close the question, NotepadEX asks again the next time it starts. <b>File &gt; Trusted Folders...</b> lists your answers and changes them. They stay on this computer and are not synced.</p>
 <p>A file you open by itself, outside a folder, gets most language servers without a question, as they do not see the project around it.</p>
 
-<h2 id="program-access" data-en>What programs may open</h2>
+<h2 id="program-access">What programs may open</h2>
 <p>AI agents such as Claude Code, MCP servers and language servers are programs of their own. On Linux and macOS, NotepadEX limits them to the project, their own files and the tools installed on your computer. Your documents, other projects, SSH keys, saved passwords and browsers stay closed to them, and to every program they start.</p>
 <p><b>File &gt; Program Access...</b> changes this:</p>
 <ul>
@@ -60,13 +60,13 @@ new: 0.6.7
 <p>An agent cannot use your SSH keys, so push over SSH from NotepadEX or a terminal. If commands that Codex runs fail, let Codex out: it has a limit of its own. Tasks, tests, terminals and notebooks have <a href="#restricted-mode">limits of their own</a>. Programs on servers, in WSL and in dev containers are not limited. On Linux this needs version 5.13 or later.</p>
 <p>On Windows, press <b>Set Up...</b> in that window first. NotepadEX then adds a Windows user that these programs run as, and Windows asks for an administrator once. Until then they can open all your files. Afterwards they can still read, but not change, folders outside your user folder that every user of the computer may read. The first start in a large project takes longer. Programs from the Microsoft Store do not run this way. <b>Remove...</b> deletes the user again.</p>
 
-<h2 id="program-sites" data-en>Where programs may connect</h2>
+<h2 id="program-sites">Where programs may connect</h2>
 <p>In <b>File &gt; Program Access...</b>, choose <b>Only these sites</b> beside a program and write one site on each line: <code>api.example.com</code>, <code>*.example.com</code> for all its subdomains, or <code>localhost:3000</code> for something on your computer. The list starts with the sites the program has used so far. When it asks for another one, NotepadEX blocks it and offers to allow it.</p>
 <p><b>File &gt; Program Connections...</b> shows which program connected to which site, when, how much it sent and what was blocked. Only the names of sites are kept, on this computer. A program that may connect to any site can also connect in ways that are not listed.</p>
 <p>A limited program that cannot use a proxy, such as one written in Java, cannot connect at all. On Windows, the Windows Firewall has to be on, and if you set up Program Access with an earlier version, press <b>Set Up Sites...</b> once.</p>
 <p>On Windows, the list also has your Notepad++ plugins. See <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">what a limited plugin can open</a>.</p>
 
-<h2 id="restricted-mode" data-en>Restricted Mode: run a project's code without your other files</h2>
+<h2 id="restricted-mode">Restricted Mode: run a project's code without your other files</h2>
 <p>In a folder you do not <a href="#trust">trust</a>, or have not answered about yet, the project's tasks, its tests, the programs you debug, terminals and notebooks run in Restricted Mode. They open the project, the system and the tools installed on your computer. Your documents, other projects, SSH keys, saved passwords and browsers stay closed to them, and they do not get the keys and passwords in your environment variables, such as <code>GITHUB_TOKEN</code>. The terminal says <b>(restricted)</b> beside the task's name, and <b>Restricted</b> above a terminal.</p>
 <p>The code connects to no site until you allow it. When it tries, NotepadEX names the site and offers to allow it. What runs on your own computer, such as a development server or a database, stays reachable.</p>
 <p><b>Run &gt; Restricted Mode...</b> changes this:</p>
@@ -89,17 +89,17 @@ new: 0.6.7
 </ul>
 <p>It needs the same as <a href="#program-access">Program Access</a>: Linux 5.13 or later, macOS, or on Windows the user that <b>File &gt; Program Access...</b> sets up. Without that, code of folders you do not trust runs without limits, and code of projects you chose Restricted Mode for does not run.</p>
 
-<h2 id="new-window" data-en>Open a subfolder in a new window</h2>
+<h2 id="new-window">Open a subfolder in a new window</h2>
 <p>Right-click a folder in the tree and choose <b>Open in New Window</b>. A second NotepadEX window opens with that folder as its workspace, and the first window stays as it is. Each window remembers its own folders. This needs the desktop app.</p>
 
-<h2 id="parent-folder" data-en>Expand the workspace to a parent folder</h2>
+<h2 id="parent-folder">Expand the workspace to a parent folder</h2>
 <p>When you opened a folder that is too deep, right-click its name at the top of the tree, or the empty space under it, and choose <b>Expand Workspace to Parent Folder</b>. Pick any of the folders above it: it takes the place of the folder in the same window, and the tree stays open where you were. The <b>&#8943;</b> menu of the panel has the same entry.</p>
 <p><b>Undo Expand Workspace</b> in the same menus goes back, one step at a time, until you quit or change the folders in another way.</p>
 
-<h2 id="narrow" data-en>Narrow the workspace to one folder</h2>
+<h2 id="narrow">Narrow the workspace to one folder</h2>
 <p>Right-click a folder in the tree and choose <b>Narrow Workspace to This Folder</b>. It becomes the only folder of the workspace in the same window, and your open files stay open. <b>Undo Narrow Workspace</b>, in the menu of the folder's name at the top of the tree, brings the earlier folders back.</p>
 
-<h2 id="close" data-en>Close the workspace</h2>
+<h2 id="close">Close the workspace</h2>
 <p>Right-click the folder's name at the top of the tree, or the empty space under it, and choose <b>Close This Workspace</b>, next to <b>Expand Workspace to Parent Folder</b>. Every folder leaves the panel, and your open files stay open, with their unsaved changes. The <b>&#8943;</b> menu of the panel has the same entry. To take out only one of several folders, right-click it and choose <b>Remove Folder from Workspace</b>.</p>
 
 <h2>Project Panels</h2>

@@ -45,6 +45,7 @@ mod collab;
 mod command_line_tools;
 mod commands;
 mod compare;
+mod conceal;
 mod config;
 mod context_menu;
 mod convert_ui;
@@ -55,6 +56,7 @@ mod damaged;
 mod data_view;
 mod database;
 mod debugger;
+mod deceptive;
 mod devcontainer;
 mod diagram;
 mod dialog;
@@ -65,6 +67,8 @@ mod dictation;
 mod doc_sources;
 mod dock;
 mod drag_open;
+#[cfg(not(target_arch = "wasm32"))]
+mod drivers;
 mod drives;
 mod edit_ops;
 mod editing_prefs;
@@ -73,11 +77,10 @@ mod editor_font;
 mod editorconfig;
 mod encryption;
 mod explorer;
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", path = "ext_host_web.rs")]
 mod ext_host;
 #[cfg_attr(target_arch = "wasm32", path = "ext_labels_web.rs")]
 mod ext_labels;
-#[cfg(not(target_arch = "wasm32"))]
 mod ext_permissions;
 mod ext_review;
 mod ext_tools;
@@ -113,6 +116,8 @@ mod folder_watch;
 mod quick_find;
 #[cfg(not(target_arch = "wasm32"))]
 mod quick_note;
+#[cfg(not(target_arch = "wasm32"))]
+mod raster;
 // The browser has no installed fonts to build features into.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod font_features;
@@ -128,6 +133,7 @@ mod front_matter;
 mod function_list;
 mod git;
 mod good_copies;
+mod gpu;
 mod grammar;
 #[cfg(not(target_arch = "wasm32"))]
 mod graphics;
@@ -164,6 +170,8 @@ mod live_page;
 mod log_viewer;
 mod long_line;
 mod lossy_save;
+#[cfg(not(target_arch = "wasm32"))]
+mod low_memory;
 mod lsp;
 mod lsp_features;
 mod lsp_ui;
@@ -187,6 +195,7 @@ mod monitor;
 mod motion;
 mod multibuffer;
 mod multiwindow;
+mod narrow;
 mod native_for;
 mod native_lang;
 mod navigation;
@@ -217,13 +226,17 @@ mod palette_rank;
 mod panels;
 mod passwords;
 mod pdf_view;
+mod pixel_cats;
 mod platform;
 mod plugins_admin;
 mod prefs;
 mod prefs_styles;
 mod prefs_window;
 mod print;
+mod print_flow;
 mod print_pdf;
+mod print_setup;
+mod print_source;
 mod print_ui;
 #[cfg(windows)]
 mod print_win;
@@ -232,10 +245,13 @@ mod profiles;
 mod publish;
 #[cfg(not(target_arch = "wasm32"))]
 mod python_env;
+#[cfg(not(target_arch = "wasm32"))]
+mod python_packages;
 mod redraw;
 #[cfg(not(target_arch = "wasm32"))]
 mod relaunch;
 mod remote;
+mod rendering;
 #[cfg(not(target_arch = "wasm32"))]
 mod repaint;
 mod repl;
@@ -280,12 +296,15 @@ mod syntax;
 #[cfg(not(target_arch = "wasm32"))]
 mod syntax_behind;
 mod syntax_errors;
+#[cfg(not(target_arch = "wasm32"))]
+mod syntax_sections;
 mod syntax_window;
 mod tables;
 mod tasks;
 mod terminal;
 mod test_explorer;
 mod textops;
+mod textures;
 mod theme;
 mod tint;
 mod todo;
@@ -313,6 +332,7 @@ mod wiki;
 mod window_prefs;
 #[cfg(not(target_arch = "wasm32"))]
 mod workers;
+mod workspace_panels;
 mod wrap;
 mod wrap_column;
 mod zed_theme;
@@ -369,6 +389,10 @@ fn main() -> eframe::Result {
     if let Some(code) = sftp::askpass() {
         std::process::exit(code);
     }
+    // the process that tests a graphics card (Preferences > Graphics)
+    if let Some(code) = gpu::probe::run_if_asked() {
+        std::process::exit(code);
+    }
     // started by the NotepadEX that was quit, to update it
     if let Some(code) = update::helper() {
         std::process::exit(code);
@@ -390,7 +414,8 @@ fn main() -> eframe::Result {
     let mut launch = platform::Launch::parse(args.clone());
     // -settingsDir="dir": every settings file of this run lives there
     if let Some(dir) = &launch.cmdline.settings_dir {
-        let dir = nex_session::instance::absolute(dir);
+        // (.NET plugins cannot read a \\?\C:\x)
+        let dir = nex_core::fs::plain(nex_session::instance::absolute(dir));
         let _ = std::fs::create_dir_all(&dir);
         std::env::set_var("NOTEPADEX_CONFIG_DIR", dir);
     }
@@ -409,6 +434,10 @@ fn main() -> eframe::Result {
     // a backup to restore (Settings > Restore a Backup...): before anything
     // reads what it replaces
     backup::restore::at_start();
+    // it failed with a graphics card that was chosen: that one is given up
+    if gpu::choice::take_failed() {
+        safe_start::forgive();
+    }
     // the last start failed: how to start this time
     if safe_start::begin(&mut launch) {
         return Ok(());
@@ -428,9 +457,18 @@ fn main() -> eframe::Result {
 
     let stored = config::read();
     foreign::hooks(&stored);
-    // a driver's OpenGL may be what ended the last start
+    // Preferences > MISC. > rendering mode
+    rendering::startup(&stored);
+    // the driver may be what ended the last start
     let wanted_graphics = (launch.cmdline.graphics.clone())
-        .or_else(|| safe_start::on().then(|| "directx".to_owned()));
+        .or_else(|| safe_start::on().then(|| safe_graphics().to_owned()));
+    // Preferences > Graphics
+    if wanted_graphics.is_none() && !safe_start::scripted() {
+        let asks = !launch.system_tray && !launch.cmdline.quick_print;
+        gpu::choice::startup(rendering::wants_directx(), asks);
+    }
+    // after the choice: a card that was chosen is not left asleep
+    drivers::choose();
     // before anything reads what it protects
     if !master_password::at_start(&mut launch, &stored, wanted_graphics.as_deref()) {
         safe_start::over();
@@ -470,8 +508,16 @@ fn main() -> eframe::Result {
             rgba: icon.into_raw(),
         }));
     }
+    // nobody waits for a window that goes to the tray, and scripts count its
+    // frames
+    let at_once = launch.system_tray || launch.cmdline.quick_print || safe_start::scripted();
+    #[cfg(windows)]
+    let early_window = (!at_once).then(|| boot::early(stored.clone()));
+    #[cfg(not(windows))]
+    let early_window = None;
     let options = eframe::NativeOptions {
         viewport,
+        early_window,
         dithering: repaint::DITHERING,
         // found_fonts does it, without the window waiting for them
         system_font_fallback: false,
@@ -485,10 +531,6 @@ fn main() -> eframe::Result {
             startup::mark("window and graphics created");
             found_fonts::install(&cc.egui_ctx);
             let repaint = repaint::prepare(cc);
-            // nobody waits for a window that goes to the tray, and scripts
-            // count its frames
-            let at_once =
-                launch.system_tray || launch.cmdline.quick_print || safe_start::scripted();
             let make = move |ctx: &egui::Context| {
                 let mut app = app::App::new(ctx, launch);
                 // last: it takes the frame as the other plugins leave it
@@ -510,7 +552,7 @@ fn main() -> eframe::Result {
             };
             Ok(Box::new(boot::Boot::new(
                 &cc.egui_ctx,
-                &stored,
+                stored,
                 at_once,
                 make,
             )))
@@ -519,6 +561,7 @@ fn main() -> eframe::Result {
     freeze::over();
     if result.is_ok() {
         safe_start::over();
+        gpu::choice::over();
     }
     // `--wait --merge`: git asks whether the merge was completed
     let code = merge::exit_code();
@@ -526,6 +569,16 @@ fn main() -> eframe::Result {
         std::process::exit(code);
     }
     result
+}
+
+/// What a safe start draws with: not what the last start did.
+#[cfg(not(target_arch = "wasm32"))]
+fn safe_graphics() -> &'static str {
+    if rendering::wants_directx() {
+        "software"
+    } else {
+        "directx"
+    }
 }
 
 /// The web app: runs in the canvas with the id `notepadex` of the page that

@@ -28,7 +28,10 @@
 //! shares lets them. The hub drops what is typed otherwise.
 //!
 //! Those in a session can talk to each other: the hub passes voices on,
-//! which go past the interface ([`VoiceLine`]) to be on time.
+//! which go past the interface ([`VoiceLine`]) to be on time. They can show
+//! each other a screen, too: the hub keeps it as it is now, and everybody
+//! who looks at it gets what changed as fast as their connection takes it
+//! ([`Pace`]).
 //!
 //! A channel ([`channel`]) is a session without an end: whoever of its
 //! members comes first is the hub, and when they leave, another one is.
@@ -47,7 +50,7 @@ pub mod invite;
 #[cfg(not(target_arch = "wasm32"))]
 mod link;
 pub mod members;
-#[cfg(not(target_arch = "wasm32"))]
+mod pace;
 pub mod project;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod reach;
@@ -62,9 +65,8 @@ pub mod shared;
 pub mod wire;
 
 pub use invite::{Invite, Meeting, Relay};
-#[cfg(not(target_arch = "wasm32"))]
-pub use session::VoiceLine;
-pub use session::{Event, Options, Person, Session, State};
+pub use pace::Pace;
+pub use session::{Cue, Event, Options, Person, Session, State, VoiceLine};
 pub use shared::Shared;
 
 use std::net::SocketAddr;

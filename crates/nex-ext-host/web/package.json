@@ -1,0 +1,30 @@
+{
+  "name": "notepadex-web-extensions",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "description": "Runs the code of Zed extensions, and the npm packages they start, in the NotepadEX web app",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/run.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@bytecodealliance/jco-transpile": "0.26.0",
+    "buffer": "6.0.3",
+    "create-hash": "1.2.0",
+    "es-module-lexer": "1.7.0",
+    "events": "3.3.0",
+    "path-browserify": "1.0.1",
+    "readable-stream": "4.7.0",
+    "semver": "7.8.6",
+    "string_decoder": "1.3.0",
+    "sucrase": "3.35.1",
+    "util": "0.12.5"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

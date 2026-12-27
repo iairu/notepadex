@@ -1,0 +1,28 @@
+# eframe 0.38.1, changed
+
+This is [eframe](https://github.com/emilk/egui/tree/main/crates/eframe) 0.38.1
+from crates.io. The workspace's `Cargo.toml` uses it in place of the published
+one. Two things are different, marked `NotepadEX:`. When the graphics driver is
+updated or crashes, the window stays and its drawing is made again
+(`src/native/reset.rs`):
+
+- The first OpenGL context asked for is a robust one, which tells of resets.
+  Without that, NVIDIA's driver ends the whole program
+  (`context_attributes_to_try`).
+- OpenGL is asked at most four times a second whether there was a reset. With
+  DirectX 12, wgpu and Windows are asked. A context that cannot be made current
+  and a picture that cannot be shown count as one too; the published version
+  panics or ends the program (`change_gl_context`, `run_ui_and_paint`).
+- After a reset the context or device, the surfaces of all windows and egui's
+  painter are made again, for 20 seconds if need be (`survive_reset`).
+- `App::on_graphics_reset` tells the program, as every texture is gone.
+  When it did not work, `Error::GraphicsLost` ends the event loop.
+- `simulate_graphics_reset` is for tests.
+
+On Windows, `NativeOptions::early_window` is called with the first window before
+the graphics driver is loaded, so that it can be shown meanwhile
+(`epi_integration::early_window`, `GlutinWindowContext::new`, and
+`WgpuWinitApp::resumed`). AccessKit gets the window before that, as it has to.
+
+When a newer version does this, remove this folder and the line in
+`[patch.crates-io]`.

@@ -42,14 +42,14 @@ mod web;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use desktop::{
-    container_starting, on_exit, open_in, open_shared, poll_tasks, remote_argv, run, running_tasks,
-    spawn_task, stop_task, stop_task_of, task_process, task_screen, ui, Terminal,
-    CONTAINER_STARTING,
+    close_if_empty, container_starting, on_exit, open_in, open_shared, poll_tasks, prefs_events,
+    remote_argv, run, running_tasks, shell_choices, show, spawn_task, stop_task, stop_task_of,
+    sync_prefs, task_process, task_screen, ui, Terminal, CONTAINER_STARTING,
 };
 #[cfg(test)]
 pub use desktop::{
     has_shell, shells, shown_restricted, shown_shell, shown_size, shown_text, start_shell,
-    task_text, try_shell, type_into, type_there,
+    task_text, try_shell, type_into, type_there, SHELL_COMBO,
 };
 #[cfg(not(target_arch = "wasm32"))]
 pub use integration::dir as scripts;
@@ -83,12 +83,16 @@ pub const CMD_TERMINAL_PREV_COMMAND: i32 = 900_450;
 pub const CMD_TERMINAL_NEXT_COMMAND: i32 = 900_451;
 pub const CMD_TERMINAL_COPY_OUTPUT: i32 = 900_452;
 pub const CMD_TERMINAL_FIRST: i32 = CMD_TERMINAL;
-pub const CMD_TERMINAL_LAST: i32 = CMD_TERMINAL_COPY_OUTPUT;
+/// A new terminal with a shell from the list, whatever the default one.
+pub const CMD_TERMINAL_CHOOSE: i32 = 900_453;
+pub const CMD_TERMINAL_DEFAULT: i32 = 900_454;
+pub const CMD_TERMINAL_LAST: i32 = CMD_TERMINAL_DEFAULT;
 
 /// View > Terminal: its entries.
 pub const MENU: &[(&str, i32)] = &[
     ("Show Terminal", CMD_TERMINAL),
     ("New Terminal", CMD_TERMINAL_NEW),
+    ("New Terminal, Choose Shell...", CMD_TERMINAL_CHOOSE),
     ("Terminal in Document's Folder", CMD_TERMINAL_HERE),
     ("New WSL Terminal", CMD_TERMINAL_WSL),
     ("Split Terminal Right", CMD_TERMINAL_SPLIT_RIGHT),
@@ -99,6 +103,7 @@ pub const MENU: &[(&str, i32)] = &[
     ("Next Command", CMD_TERMINAL_NEXT_COMMAND),
     ("Copy Last Command Output", CMD_TERMINAL_COPY_OUTPUT),
     ("Run Selection in Terminal", CMD_TERMINAL_RUN_SELECTION),
+    ("Choose Default Shell...", CMD_TERMINAL_DEFAULT),
 ];
 
 pub fn handles(id: i32) -> bool {

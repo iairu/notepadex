@@ -916,11 +916,11 @@ fn window(app: &mut App, ctx: &egui::Context) {
                         }
                         ui.end_row();
                         ui.label("Folder:");
-                        ui.horizontal(|ui| {
+                        crate::narrow::row(ui, |ui| {
                             ui.add(
                                 egui::TextEdit::singleline(&mut s.folder)
                                     .hint_text(default_dir().display().to_string())
-                                    .desired_width(300.0),
+                                    .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                             );
                             if ui.button("...").on_hover_text("Browse").clicked() {
                                 if let Some(dir) = crate::platform::pick_folder() {
@@ -930,7 +930,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                         });
                         ui.end_row();
                         ui.label("Pairing key:");
-                        ui.horizontal(|ui| {
+                        crate::narrow::row(ui, |ui| {
                             if s.key.is_empty() {
                                 // one that is there may be readable again
                                 s.key = crate::passwords::get(KEY).unwrap_or_else(new_key);
@@ -950,7 +950,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                                 app.clipper.show_key = !app.clipper.show_key;
                             }
                             if ui.button("Copy").clicked() {
-                                ctx.copy_text(s.key.clone());
+                                crate::conceal::copy(ctx, s.key.clone());
                             }
                             if ui
                                 .button("New Key")
@@ -980,7 +980,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                 ui.label(status);
             }
             ui.separator();
-            ui.horizontal(|ui| {
+            crate::narrow::row(ui, |ui| {
                 if ui.button("Save").clicked() {
                     match s.store() {
                         Ok(()) => {

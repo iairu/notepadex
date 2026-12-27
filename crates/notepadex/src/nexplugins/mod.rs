@@ -10,7 +10,7 @@
 //! * [`runtime`]: a running plugin;
 //! * [`host`]: what a plugin may ask for, and the permissions;
 //! * [`panel`]: draws the plugins' panels and decorations;
-//! * [`manager`]: NPP Plug-Ins > NotepadEX Plugins.
+//! * [`manager`]: Plugins > NotepadEX Plugins.
 
 mod host;
 mod manager;
@@ -31,7 +31,7 @@ use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 use store::Entry;
 
-/// NPP Plug-Ins > NotepadEX Plugins...
+/// Plugins > NotepadEX Plugins...
 pub const CMD_MANAGER: i32 = 990_000;
 /// The commands of the plugins, by a hash of their names.
 const CMD_FIRST: i32 = 990_100;
@@ -89,6 +89,18 @@ pub fn panel_command(n: u16) -> i32 {
 pub fn panel_of_command(id: i32) -> Option<Panel> {
     let n = u16::try_from(id.checked_sub(CMD_PANEL_FIRST)?).ok()?;
     panel_def(n).map(|_| Panel::Plugin(n))
+}
+
+/// The panel with a [`PanelDef::key`].
+pub fn panel_of_key(key: &str) -> Option<Panel> {
+    let all = PANELS.lock().unwrap_or_else(|e| e.into_inner());
+    let n = all.iter().rposition(|d| d.key == key)?;
+    Some(Panel::Plugin(n as u16))
+}
+
+/// Whether the panel's plugin is on.
+pub fn has_panel(app: &App, panel: Panel) -> bool {
+    plugin_panel(app, panel).is_some()
 }
 
 /// The number of a plugin's panel: the same again when it is loaded again.
@@ -413,7 +425,10 @@ fn turn_on(app: &mut App, ctx: &egui::Context, i: usize) {
         })
         .collect();
     for (def, p) in manifest.panels.iter().zip(&panels) {
-        if app.nexplugins.list[i].entry.open.contains(&def.id) && !app.panels.is_open(p.panel) {
+        // as the workspace had it, else as it was last
+        let open = crate::workspace_panels::plugin_panel(app, &p.panel.key())
+            .unwrap_or_else(|| app.nexplugins.list[i].entry.open.contains(&def.id));
+        if open && !app.panels.is_open(p.panel) {
             app.panels.toggle(p.panel);
         }
     }
@@ -557,7 +572,7 @@ pub fn mapper_commands(app: &App) -> Vec<(i32, String, String)> {
 pub fn palette_entries(app: &App) -> Vec<(String, i32)> {
     let mut out = Vec::new();
     for p in app.nexplugins.list.iter().filter(|p| p.active()) {
-        let path = format!("NPP Plug-Ins: {}", p.manifest.name);
+        let path = format!("Plugins: {}", p.manifest.name);
         for (def, c) in p.manifest.commands.iter().zip(&p.commands) {
             out.push((format!("{path}: {}", def.title), c.cmd));
         }

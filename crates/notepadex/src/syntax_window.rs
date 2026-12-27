@@ -20,6 +20,9 @@ pub const AHEAD: usize = 64 << 10;
 /// The same while all of a smaller document is being parsed in the
 /// background: this part is waited for, and only shows until that is done.
 pub const NEAR: usize = 8 << 10;
+/// The same on each side where it is known where things begin.
+#[cfg(not(target_arch = "wasm32"))]
+const BESIDE: usize = 12 << 10;
 /// Bytes that are coloured at most. More than that on screen is lines so
 /// long that only a small part of them shows.
 pub const LONGEST: usize = 1 << 20;
@@ -83,6 +86,56 @@ impl Window {
         self.end = self.end - change.old_end + change.new_end;
         self.end - self.start <= 2 * LONGEST
     }
+
+    /// [`follow`](Self::follow) for many edits at once: byte ranges of the
+    /// document before and after them, in order. Those inside the window, as
+    /// ranges of the parsed text; `None` when it has to be chosen again.
+    #[allow(clippy::type_complexity)]
+    pub fn follow_many(
+        &mut self,
+        edits: &[(Range<usize>, Range<usize>)],
+    ) -> Option<Vec<(Range<usize>, Range<usize>)>> {
+        let was = self.clone();
+        let first = edits.partition_point(|(old, _)| old.end < was.start);
+        if let Some((old, new)) = first.checked_sub(1).map(|i| &edits[i]) {
+            self.start = was.start - old.end + new.end;
+            self.end = was.end - old.end + new.end;
+        }
+        let mut inner = Vec::new();
+        for (old, new) in &edits[first..] {
+            if old.start >= was.end && old.end > was.end {
+                break;
+            }
+            if old.start < was.start || old.end > was.end {
+                return None;
+            }
+            self.end = was.end - old.end + new.end;
+            inner.push((
+                was.inside(old.start)..was.inside(old.end),
+                self.inside(new.start)..self.inside(new.end),
+            ));
+        }
+        (self.end - self.start <= 2 * LONGEST).then_some(inner)
+    }
+}
+
+/// The part of a document to parse for `range`, from where a thing begins to
+/// where one does; without the end when that is far away. `None` when the
+/// start is.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn between(
+    scan: &nex_syntax::sections::Scan,
+    range: &Range<usize>,
+) -> Option<(usize, Option<usize>)> {
+    let near = scan.start_before(range.start.saturating_sub(BESIDE));
+    // (after a very long thing: from the last start before the range)
+    let start = match range.start - near <= BEHIND {
+        true => near,
+        false => scan.start_before(range.start),
+    };
+    let end = scan.start_after(range.end + BESIDE);
+    let end = end.filter(|end| end - range.end <= AHEAD);
+    (range.start - start <= BEHIND).then_some((start, end))
 }
 
 /// The comments and strings of a language, as folding knows them.
@@ -208,6 +261,42 @@ fn is_member(line: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn follows_many_edits() {
+        let window = Window {
+            start: 100,
+            end: 200,
+            lead: "{",
+        };
+        // before it, in it, at its end and after it
+        let edits = [
+            (10..20, 10..11),
+            (50..50, 41..44),
+            (110..112, 104..104),
+            (200..200, 192..195),
+            (210..215, 205..205),
+        ];
+        let mut w = window.clone();
+        assert_eq!(
+            w.follow_many(&edits),
+            Some(vec![(11..13, 11..11), (101..101, 99..102)])
+        );
+        assert_eq!((w.start, w.end), (94, 195));
+        // the text from the first inner edit on is where the document has it
+        assert_eq!((w.inside(104), w.inside(195)), (11, 102));
+        // only around it: nothing to parse
+        let mut w = window.clone();
+        assert_eq!(
+            w.follow_many(&[(0..0, 0..5), (300..310, 305..305)]),
+            Some(vec![])
+        );
+        assert_eq!((w.start, w.end), (105, 205));
+        // over one of its ends
+        for over in [(90..101, 90..90), (199..201, 199..199), (0..500, 0..0)] {
+            assert_eq!(window.clone().follow_many(&[over]), None);
+        }
+    }
 
     #[test]
     fn starts_at_the_least_indented_line() {

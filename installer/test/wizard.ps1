@@ -96,9 +96,27 @@ function Tick([IntPtr]$Control) {
     if (-not (Get-Ticked $Control)) { throw "Could not tick '$([NexUi]::Text($Control))'." }
 }
 function Assert([bool]$Condition, [string]$What) {
-    if (-not $Condition) { throw "FAILED: $What" }
-    Write-Host "ok: $What"
+    if ($Condition) { Write-Host "ok: $What" } else { Add-Failure $What }
 }
+# What fails is noted and the test goes on, so that one run shows all of it.
+# A page that does not come ends it: the pages after it need that one.
+$failures = @()
+function Add-Failure([string]$What) {
+    $script:failures += $What
+    if ($env:GITHUB_ACTIONS -eq 'true') { Write-Host "::error title=Installer wizard::$($What -replace '\r?\n', ' ')" } else { Write-Host "FAILED: $What" }
+}
+function Exit-Failed {
+    Write-Host "== the wizard: $($failures.Count) failed =="
+    $failures | ForEach-Object { Write-Host "  $_" }
+    exit 1
+}
+trap {
+    Add-Failure "line $($_.InvocationInfo.ScriptLineNumber): $_"
+    Exit-Failed
+}
+
+# What the wizard's answer about automatic updates left for NotepadEX.
+function Get-Updates { [Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\NotepadEX', 'AutomaticUpdates', $null) }
 
 function Invoke-Wizard([string]$Package, [string]$Prefix, [bool]$TickAll) {
     $env:NEX_NO_SETTINGS = '1'
@@ -126,11 +144,18 @@ function Invoke-Wizard([string]$Package, [string]$Prefix, [bool]$TickAll) {
     Assert (Get-Ticked $launch) "$Prefix`: the launch tick is on by default"
     $commands = (Wait-Control 'Install the notepadex and nex commands').Control
     Assert (-not (Get-Ticked $commands)) "$Prefix`: the commands are not ticked by default"
+    # on at first, and later as it was answered the last time
+    $updates = (Wait-Control 'Update NotepadEX automatically').Control
+    $before = Get-Updates
+    Assert ((Get-Ticked $updates) -eq ($before -notin 'off', 'setup-off')) "$Prefix`: the tick for automatic updates starts as it was (now '$before')"
     if ($TickAll) {
+        Tick $updates
         Tick $commands
         Tick (Wait-Control 'Open .md files with NotepadEX').Control
         Tick (Wait-Control 'Open .txt files with NotepadEX').Control
     } else {
+        Push $updates
+        Assert (-not (Get-Ticked $updates)) "$Prefix`: the tick for automatic updates can be turned off"
         Push $launch
         Assert (-not (Get-Ticked $launch)) "$Prefix`: the launch tick can be turned off"
     }
@@ -143,13 +168,17 @@ function Invoke-Wizard([string]$Package, [string]$Prefix, [bool]$TickAll) {
 function Test-Commands {
     @([Environment]::GetEnvironmentVariable('PATH', 'User') -split ';' | Where-Object { $_.TrimEnd('\') -eq "$env:ProgramFiles\NotepadEX\bin" }).Count -eq 1
 }
+Remove-ItemProperty 'HKCU:\Software\NotepadEX' -Name AutomaticUpdates -ErrorAction SilentlyContinue
 Invoke-Wizard $Older 'install' $false
+Assert ((Get-Updates) -eq 'setup-off') 'with its tick off NotepadEX is told not to update itself'
 Assert (-not (Test-Commands)) 'with their tick off the notepadex and nex commands are not installed'
 Assert ($null -eq (Get-Process notepadex -ErrorAction SilentlyContinue)) 'with the launch tick off NotepadEX did not start'
 Assert (-not (Test-Path 'HKCU:\Software\Classes\.md')) 'with the file type ticks off .md is untouched'
 
 Register-CimIndicationEvent -Query "SELECT * FROM Win32_ProcessStartTrace WHERE ProcessName = 'notepadex.exe'" -SourceIdentifier NexStart
 Invoke-Wizard $Msi 'upgrade' $true
+# "on" once the NotepadEX that was launched has taken it over
+Assert ((Get-Updates) -in 'setup-on', 'on') 'with its tick on NotepadEX is told to update itself'
 Assert (Select-String -Path "$Out\upgrade.log" -Pattern 'Doing action: RemoveExistingProducts' -Quiet) 'the upgrade removed the previous version'
 Assert (Test-Commands) 'the tick installed the notepadex and nex commands'
 foreach ($ext in '.md', '.txt') {
@@ -168,12 +197,13 @@ foreach ($i in 1..100) {
 Unregister-Event -SourceIdentifier NexStart
 Assert ($null -ne $started) 'the launch tick started NotepadEX'
 Get-Process notepadex -ErrorAction SilentlyContinue | Stop-Process -Force
-Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started.TimeGenerated.AddSeconds(-5) } -ErrorAction SilentlyContinue |
-    Where-Object { $_.Message -match 'notepadex' } | ForEach-Object { Write-Host "event log: $($_.ProviderName): $($_.Message.Split("`n")[0])" }
+if ($started) { Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $started.TimeGenerated.AddSeconds(-5) } -ErrorAction SilentlyContinue |
+    Where-Object { $_.Message -match 'notepadex' } | ForEach-Object { Write-Host "event log: $($_.ProviderName): $($_.Message.Split("`n")[0])" } }
 Start-Sleep -Seconds 1
 
 $remove = Start-Process msiexec.exe -Wait -PassThru -ArgumentList '/x', "`"$Msi`"", '/qn', '/norestart'
 Assert ($remove.ExitCode -eq 0) 'NotepadEX was removed again'
 Assert (-not (Test-Commands)) 'the notepadex and nex commands were removed too'
 Remove-Item 'HKCU:\Software\Classes\.md', 'HKCU:\Software\Classes\.txt' -Recurse -ErrorAction SilentlyContinue
+if ($failures) { Exit-Failed }
 Write-Host 'The wizard passed.'

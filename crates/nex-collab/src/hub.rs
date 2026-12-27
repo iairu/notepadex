@@ -5,13 +5,14 @@
 
 #[cfg(not(target_arch = "wasm32"))]
 mod native;
+mod screens;
 #[cfg(target_arch = "wasm32")]
 mod web;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use native::{Hub, Line};
 #[cfg(target_arch = "wasm32")]
-pub use web::{Core, Hub};
+pub use web::{Core, Hub, Line};
 
 use crate::members::{self, Guard, Key, Pass};
 use crate::secure::{self, Secret};
@@ -230,6 +231,7 @@ struct Member {
     watches: bool,
     /// Theirs in the channel.
     key: Option<Key>,
+    sees: screens::Sees,
 }
 
 /// How many pieces of a voice a member may still send: 50 a second are
@@ -306,6 +308,7 @@ struct State {
     project: Option<ProjectInfo>,
     terminal: Option<TerminalInfo>,
     members: BTreeMap<PersonId, Member>,
+    screens: BTreeMap<PersonId, screens::Screen>,
     next: PersonId,
     docs: BTreeMap<DocId, Doc>,
     /// Connected, but has not said Hello.
@@ -338,6 +341,7 @@ impl State {
             voice: Allowance::new(),
             watches: false,
             key: setup.guard.as_ref().map(Guard::key),
+            sees: Default::default(),
         };
         State {
             can_edit: setup.can_edit,
@@ -348,6 +352,7 @@ impl State {
             project: None,
             terminal: None,
             members: BTreeMap::from([(HOST, host)]),
+            screens: BTreeMap::new(),
             next: HOST + 1,
             docs: BTreeMap::new(),
             waiting: BTreeMap::new(),
@@ -494,6 +499,7 @@ impl State {
         if called {
             self.to_callers(id, &ToPeer::Call(id, None));
         }
+        self.no_screens(id);
     }
 
     /// Sends to everybody else whose NotepadEX knows calls.
@@ -644,6 +650,7 @@ impl State {
     }
 
     fn leave(&mut self, id: PersonId) {
+        self.no_screens(id);
         if self.members.remove(&id).is_some() {
             self.others(id, &ToPeer::Left(id));
         }
@@ -828,6 +835,10 @@ impl State {
                     self.send(HOST, ToPeer::Typed(id, keys));
                 }
             }
+            ToHub::Screen(screen) => self.screen(id, screen),
+            ToHub::Tiles(screen, tiles) => self.tiles(id, screen, tiles),
+            ToHub::See(who) => self.see(id, who),
+            ToHub::Seen => self.seen(id),
             ToHub::Ping | ToHub::Hello { .. } => {}
             m => {
                 if !self.channel(id, m) {
@@ -999,6 +1010,7 @@ impl State {
             voice: Allowance::new(),
             watches: false,
             key: who.key,
+            sees: Default::default(),
         };
         self.members.insert(id, member);
         if let Some(g) = &self.guard {
@@ -1051,6 +1063,11 @@ impl State {
                 if m.posting.is_some() {
                     self.send(id, ToPeer::Posted(*other, m.posting.clone()));
                 }
+            }
+        }
+        if protocol >= WITH_SCREENS {
+            for (other, s) in self.screens.iter().filter(|(other, _)| **other != id) {
+                self.send(id, ToPeer::Screen(*other, Some(s.info)));
             }
         }
         self.others(id, &ToPeer::Person(info));

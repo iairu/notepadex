@@ -17,7 +17,7 @@ description: NotepadEX uruchamia i instaluje serwery języków: uzupełnianie, p
 </ul>
 
 <h2>Polecenia</h2>
-<p>Pozostałe funkcje są w menu <b>Wtyczki (NPP) &gt; Language Server</b>, gdzie Notepad++ trzyma to, co dodają wtyczki, oraz w palecie poleceń jako <b>Language Server: …</b>.</p>
+<p>Pozostałe funkcje są w menu <b>Wtyczki &gt; Language Server</b>, gdzie Notepad++ trzyma to, co dodają wtyczki, oraz w palecie poleceń jako <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Polecenie</th><th>Co robi</th></tr></thead>
 <tbody>
@@ -52,7 +52,7 @@ description: NotepadEX uruchamia i instaluje serwery języków: uzupełnianie, p
 <p>Niektóre serwery działają obok głównego: ESLint, Tailwind CSS i Biome obok serwera TypeScript, Ruff obok Pyright. ESLint, Tailwind CSS i Biome uruchamiają się tylko w projektach, które mają ich plik konfiguracyjny.</p>
 
 <h2>Ustawienia: lsp.json</h2>
-<p><b>Wtyczki (NPP) &gt; Language Server &gt; Settings (lsp.json)</b> lub <b>Language Server: Settings</b> w palecie otwiera plik <code>lsp.json</code> w folderze ustawień. Pozwala on wyłączać serwery, zmieniać ich wiersz poleceń, przekazywać ustawienia i dodawać serwery dla innych języków:</p>
+<p><b>Wtyczki &gt; Language Server &gt; Settings (lsp.json)</b> lub <b>Language Server: Settings</b> w palecie otwiera plik <code>lsp.json</code> w folderze ustawień. Pozwala on wyłączać serwery, zmieniać ich wiersz poleceń, przekazywać ustawienia i dodawać serwery dla innych języków:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -84,7 +84,7 @@ description: NotepadEX uruchamia i instaluje serwery języków: uzupełnianie, p
 </div><!-- /panel -->
 <div data-os="web">
 <p>Aplikacja webowa ma serwery języków dla <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> i <b>TypeScript</b>, <b>TOML</b> oraz <b>YAML</b>. Są częścią aplikacji i działają w przeglądarce, więc nie trzeba niczego instalować, a tekst nie jest nigdzie wysyłany. Serwer jest pobierany, gdy po raz pierwszy otwierasz plik w jego języku, a potem działa także offline. Dla plików takich jak <code>package.json</code> i <code>Cargo.toml</code> serwer pobiera też schemat pliku ze <code>schemastore.org</code>.</p>
-<p>Gdy otworzysz folder projektu jako obszar roboczy, serwery zaglądają też do pozostałych plików: definicje, odwołania i zmiana nazwy działają między plikami, a TypeScript czyta typy pakietów z <code>node_modules</code>. Plik otwarty osobno jest traktowany samodzielnie. Inne języki wymagają programu na komputer, bo przeglądarka nie może uruchamiać programów.</p>
+<p>Gdy otworzysz folder projektu jako obszar roboczy, serwery zaglądają też do pozostałych plików: definicje, odwołania i zmiana nazwy działają między plikami, a TypeScript czyta typy pakietów z <code>node_modules</code>. Plik otwarty osobno jest traktowany samodzielnie. Serwery mają też Python, skrypty powłoki, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma i Elm. C, C++, C#, Java, Go, Rust i około 50 innych języków jest czytanych według nazw, bez typów: ich własne serwery wymagają programu na komputer, bo przeglądarka nie może uruchamiać programów.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

@@ -17,7 +17,7 @@ description: NotepadEX spúšťa a inštaluje jazykové servery na dokončovanie
 </ul>
 
 <h2>Príkazy</h2>
-<p>Zvyšok nájdete v <b>Doplnky (NPP) &gt; Language Server</b>, kde Notepad++ uchováva to, čo pridávajú doplnky, a v palete príkazov ako <b>Language Server: …</b>.</p>
+<p>Zvyšok nájdete v <b>Doplnky &gt; Language Server</b>, kde Notepad++ uchováva to, čo pridávajú doplnky, a v palete príkazov ako <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Príkaz</th><th>Čo robí</th></tr></thead>
 <tbody>
@@ -52,7 +52,7 @@ description: NotepadEX spúšťa a inštaluje jazykové servery na dokončovanie
 <p>Niektoré servery bežia popri hlavnom: ESLint, Tailwind CSS a Biome popri serveri pre TypeScript, Ruff popri Pyright. ESLint, Tailwind CSS a Biome sa spustia iba v projektoch, ktoré majú ich konfiguračný súbor.</p>
 
 <h2>Nastavenia: lsp.json</h2>
-<p><b>Doplnky (NPP) &gt; Language Server &gt; Settings (lsp.json)</b>, alebo <b>Language Server: Settings</b> v palete, otvorí <code>lsp.json</code> v priečinku nastavení. Ten vypína servery, mení ich príkazový riadok, odovzdáva im nastavenia a pridáva servery pre ďalšie jazyky:</p>
+<p><b>Doplnky &gt; Language Server &gt; Settings (lsp.json)</b>, alebo <b>Language Server: Settings</b> v palete, otvorí <code>lsp.json</code> v priečinku nastavení. Ten vypína servery, mení ich príkazový riadok, odovzdáva im nastavenia a pridáva servery pre ďalšie jazyky:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -84,7 +84,7 @@ description: NotepadEX spúšťa a inštaluje jazykové servery na dokončovanie
 </div><!-- /panel -->
 <div data-os="web">
 <p>Webová aplikácia má jazykové servery pre <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> a <b>TypeScript</b>, <b>TOML</b> a <b>YAML</b>. Sú súčasťou aplikácie a bežia v prehliadači, takže netreba nič inštalovať a váš text sa nikam neposiela. Server sa stiahne, keď prvýkrát otvoríte súbor v jeho jazyku, a potom funguje aj offline. Pre súbory ako <code>package.json</code> a <code>Cargo.toml</code> server sťahuje aj schému súboru zo <code>schemastore.org</code>.</p>
-<p>Keď otvoríte priečinok projektu ako pracovný priestor, servery hľadajú aj v jeho ďalších súboroch: definície, odkazy a premenovanie fungujú naprieč súbormi a TypeScript číta typy balíkov v <code>node_modules</code>. Samostatne otvorený súbor stojí sám za seba. Ostatné jazyky vyžadujú desktopový program, pretože prehliadač nemôže spúšťať programy.</p>
+<p>Keď otvoríte priečinok projektu ako pracovný priestor, servery hľadajú aj v jeho ďalších súboroch: definície, odkazy a premenovanie fungujú naprieč súbormi a TypeScript číta typy balíkov v <code>node_modules</code>. Samostatne otvorený súbor stojí sám za seba. Servery majú aj Python, skripty shellu, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma a Elm. C, C++, C#, Java, Go, Rust a asi 50 ďalších jazykov sa číta podľa názvov, bez typov: ich vlastné servery vyžadujú desktopový program, pretože prehliadač nemôže spúšťať programy.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

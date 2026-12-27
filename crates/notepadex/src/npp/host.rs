@@ -891,8 +891,14 @@ fn save_session(app: &App, path: &str, files: Vec<String>) -> bool {
 /// A question of a plugin in the process `pid` ([`wire::ask`]): the
 /// result, and the bytes that go with it.
 pub fn asked(app: &mut App, pid: u32, question: &[u8]) -> (isize, Vec<u8>) {
+    let done = Reader(question).number() == Some(wire::ask::INK);
+    let quiet = !done && app.npp.ink.is_painting(pid);
+    app.npp.quiet = quiet;
     let r = answer(app, pid, &mut Reader(question)).unwrap_or_default();
-    repaint(app);
+    app.npp.quiet = false;
+    if !quiet {
+        repaint(app);
+    }
     r
 }
 
@@ -909,9 +915,12 @@ fn answer(app: &mut App, pid: u32, r: &mut Reader) -> Option<(isize, Vec<u8>)> {
         }
         ask::SCI => {
             let (view, msg) = (r.number()? as usize, r.number()? as u32);
-            // SAFETY: as above.
-            wire::answer(true, msg, r.bytes()?, &mut |m, w, l| unsafe {
-                super::sci_message(app, view, m, w, l)
+            let packed = r.bytes()?;
+            win::watch(app, view, |app| {
+                // SAFETY: as above.
+                wire::answer(true, msg, packed, &mut |m, w, l| unsafe {
+                    super::sci_message(app, view, m, w, l)
+                })
             })
         }
         ask::TEXT => {
@@ -981,7 +990,21 @@ fn answer(app: &mut App, pid: u32, r: &mut Reader) -> Option<(isize, Vec<u8>)> {
             });
             done(TRUE)
         }
-        ask::NEW_VIEW => done(win::new_view(app) as isize),
+        ask::NEW_VIEW => {
+            let hwnd = r.number()? as HWND;
+            // only its own windows
+            if super::link::owner(hwnd) != Some(pid) {
+                return done(0);
+            }
+            done(win::new_view(app, hwnd) as isize)
+        }
+        ask::OWN => super::own::answer(&mut app.npp, r).map(|out| (TRUE, out)),
+        ask::VIEWS => Some((TRUE, super::ink::write_views(&app.npp.ink.views(pid)).0)),
+        ask::INK => {
+            let ctx = app.npp.ctx.clone()?;
+            app.npp.ink.take(&ctx, pid, r)?;
+            done(TRUE)
+        }
         ask::SESSION_FILES => {
             let Some(files) = session_files(&r.text()?) else {
                 return done(FALSE);

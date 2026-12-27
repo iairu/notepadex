@@ -63,6 +63,13 @@ fn compares_versions() {
 }
 
 #[test]
+fn takes_the_answer_of_the_install_wizard() {
+    // 0: disabled, 1: on startup, 2: on exit
+    assert_eq!([0, 1, 2].map(|m| answered(m, false)), [0, 0, 0]);
+    assert_eq!([0, 1, 2].map(|m| answered(m, true)), [1, 1, 2]);
+}
+
+#[test]
 fn reads_a_release() {
     let asset = |name: &str, url: &str, digest: serde_json::Value| serde_json::json!({"name": name, "browser_download_url": url, "size": 7, "digest": digest});
     let at = "https://github.com/iairu/notepadex/releases/download/v9.1.0/x";

@@ -476,6 +476,16 @@ pub fn choose(app: &mut App, p: Preset) {
         .insert(PRESET.to_string(), p.index());
 }
 
+/// Vim mode on or off, as Preferences > Keymap has it. Helix mode goes when
+/// Vim's comes.
+pub fn set_vim(app: &mut App, on: bool) {
+    let page = app.dialogs.preference_page_mut(PAGE);
+    page.set_checked(crate::vim::VIM_ENABLE, on);
+    if on {
+        page.set_checked(crate::helix::HELIX_ENABLE, false);
+    }
+}
+
 // ----- the page ------------------------------------------------------------
 
 /// The page's defaults: Vim mode off, Notepad++'s keys.

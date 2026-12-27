@@ -788,7 +788,7 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
         ("TypeScript server", "npx", vec!["-y", "-p", "typescript@5", "-p", "typescript-language-server", "typescript-language-server", "--stdio"], Then::Lsp),
         ("Pyright", "npx", vec!["-y", "-p", "pyright", "pyright-langserver", "--stdio"], Then::Lsp),
         ("MCP server", "npx", vec!["-y", "@modelcontextprotocol/server-everything"], Then::Mcp),
-        ("Claude Code", "npx", vec!["-y", "@zed-industries/claude-agent-acp"], Then::Agent),
+        ("Claude Code", "npx", vec!["-y", "@agentclientprotocol/claude-agent-acp"], Then::Agent),
         ("Codex", "npx", vec!["-y", "@zed-industries/codex-acp"], Then::Agent),
         ("Gemini CLI", "npx", vec!["-y", "@google/gemini-cli", "--acp"], Then::Agent),
     ];

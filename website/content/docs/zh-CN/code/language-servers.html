@@ -17,7 +17,7 @@ description: NotepadEX 运行语言服务器，提供自动补全、悬停提示
 </ul>
 
 <h2>命令</h2>
-<p>其余功能位于<b>插件 (NPP) &gt; Language Server</b>（Notepad++ 存放插件所添加功能的地方），也可以在命令面板中通过 <b>Language Server: …</b> 使用。</p>
+<p>其余功能位于<b>插件 &gt; Language Server</b>（Notepad++ 存放插件所添加功能的地方），也可以在命令面板中通过 <b>Language Server: …</b> 使用。</p>
 <table>
 <thead><tr><th>命令</th><th>作用</th></tr></thead>
 <tbody>
@@ -52,7 +52,7 @@ description: NotepadEX 运行语言服务器，提供自动补全、悬停提示
 <p>有些服务器会与主服务器同时运行：ESLint、Tailwind CSS 和 Biome 与 TypeScript 服务器一起运行，Ruff 与 Pyright 一起运行。ESLint、Tailwind CSS 和 Biome 只在包含其配置文件的项目中启动。</p>
 
 <h2>设置：lsp.json</h2>
-<p><b>插件 (NPP) &gt; Language Server &gt; Settings (lsp.json)</b>，或命令面板中的 <b>Language Server: Settings</b>，会打开设置文件夹中的 <code>lsp.json</code>。你可以在其中关闭服务器、修改它们的命令行、传递设置，以及为其他语言添加服务器：</p>
+<p><b>插件 &gt; Language Server &gt; Settings (lsp.json)</b>，或命令面板中的 <b>Language Server: Settings</b>，会打开设置文件夹中的 <code>lsp.json</code>。你可以在其中关闭服务器、修改它们的命令行、传递设置，以及为其他语言添加服务器：</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -84,7 +84,7 @@ description: NotepadEX 运行语言服务器，提供自动补全、悬停提示
 </div><!-- /panel -->
 <div data-os="web">
 <p>网页版为 <b>JSON</b>、<b>CSS</b>（SCSS、Less）、<b>HTML</b>、<b>JavaScript</b> 和 <b>TypeScript</b>、<b>TOML</b> 以及 <b>YAML</b> 提供语言服务器。它们是应用的一部分，在浏览器中运行，因此无需安装任何东西，您的文本也不会发送到任何地方。首次打开某种语言的文件时会下载对应的服务器，之后可离线使用。对于 <code>package.json</code> 和 <code>Cargo.toml</code> 等文件，服务器还会从 <code>schemastore.org</code> 下载文件的架构。</p>
-<p>将项目文件夹作为工作区打开后，服务器还会查看其中的其他文件：定义、引用和重命名可以跨文件使用，TypeScript 会读取 <code>node_modules</code> 中软件包的类型。单独打开的文件只按其自身处理。其他语言需要桌面程序，因为浏览器无法启动程序。</p>
+<p>将项目文件夹作为工作区打开后，服务器还会查看其中的其他文件：定义、引用和重命名可以跨文件使用，TypeScript 会读取 <code>node_modules</code> 中软件包的类型。单独打开的文件只按其自身处理。Python、Shell 脚本、Vue、Svelte、Astro、Markdown、XML、GraphQL、Dockerfile、Prisma 和 Elm 也有服务器。C、C++、C#、Java、Go、Rust 等约 50 种语言按名称查找，不分析类型：它们自己的服务器需要桌面程序，因为浏览器无法启动程序。</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

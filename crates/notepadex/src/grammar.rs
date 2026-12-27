@@ -1,4 +1,4 @@
-//! NPP Plug-Ins > DSpellCheck > Check Grammar and Style: the mistakes and
+//! Plugins > DSpellCheck > Check Grammar and Style: the mistakes and
 //! the clumsy sentences of English texts, underlined beside the misspelt
 //! words (crate::spell). It all happens on this computer: the rules are part
 //! of the program (crate `nex-grammar`), and nothing is sent anywhere.
@@ -59,6 +59,7 @@ pub struct ContextIssue {
 pub struct Under<'a> {
     pub word: Option<&'a crate::spell::ContextWord>,
     pub issue: Option<&'a ContextIssue>,
+    pub deceptive: Option<&'a (crate::deceptive::Mark, String)>,
 }
 
 /// What a view shows of the grammar checker.
@@ -519,6 +520,16 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     ctx.request_repaint();
 }
 
+/// Lets go of the rules. They are loaded again when there is something new
+/// to check; what was found stays.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn free(app: &mut App) {
+    let s = &mut app.grammar;
+    if s.asked.is_empty() {
+        s.checker = None;
+    }
+}
+
 fn hash_of(parts: impl std::hash::Hash) -> u64 {
     use std::hash::{BuildHasher, BuildHasherDefault};
     BuildHasherDefault::<std::collections::hash_map::DefaultHasher>::default().hash_one(parts)
@@ -746,7 +757,7 @@ pub fn colours() -> [(bool, egui::Color32); 2] {
 
 const TITLE: &str = "Grammar and Style";
 
-/// The commands of NPP Plug-Ins > DSpellCheck about grammar. False for any
+/// The commands of Plugins > DSpellCheck about grammar. False for any
 /// other command.
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
     match id {
@@ -766,7 +777,7 @@ fn start_search(app: &mut App, ctx: &egui::Context, forward: bool) {
     if !app.grammar.on {
         app.dialogs.message(
             TITLE,
-            "Grammar and style are not checked. Turn it on in NPP Plug-Ins > DSpellCheck > \
+            "Grammar and style are not checked. Turn it on in Plugins > DSpellCheck > \
              Check Grammar and Style.",
         );
         return;

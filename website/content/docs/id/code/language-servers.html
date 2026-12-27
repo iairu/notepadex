@@ -17,7 +17,7 @@ description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, defin
 </ul>
 
 <h2>Perintah</h2>
-<p>Sisanya ada di <b>Plugin (NPP) &gt; Language Server</b>, tempat Notepad++ menaruh tambahan dari plugin, dan di palet perintah sebagai <b>Language Server: …</b>.</p>
+<p>Sisanya ada di <b>Plugin &gt; Language Server</b>, tempat Notepad++ menaruh tambahan dari plugin, dan di palet perintah sebagai <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Perintah</th><th>Fungsinya</th></tr></thead>
 <tbody>
@@ -52,7 +52,7 @@ description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, defin
 <p>Beberapa server berjalan di samping server utama: ESLint, Tailwind CSS, dan Biome di samping server TypeScript, Ruff di samping Pyright. ESLint, Tailwind CSS, dan Biome hanya berjalan di proyek yang punya berkas konfigurasinya.</p>
 
 <h2>Pengaturan: lsp.json</h2>
-<p><b>Plugin (NPP) &gt; Language Server &gt; Settings (lsp.json)</b>, atau <b>Language Server: Settings</b> di palet, membuka <code>lsp.json</code> di folder pengaturan. Berkas ini mematikan server, mengubah baris perintahnya, meneruskan pengaturan, dan menambahkan server untuk bahasa lain:</p>
+<p><b>Plugin &gt; Language Server &gt; Settings (lsp.json)</b>, atau <b>Language Server: Settings</b> di palet, membuka <code>lsp.json</code> di folder pengaturan. Berkas ini mematikan server, mengubah baris perintahnya, meneruskan pengaturan, dan menambahkan server untuk bahasa lain:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -84,7 +84,7 @@ description: NotepadEX menjalankan server bahasa untuk pelengkapan, hover, defin
 </div><!-- /panel -->
 <div data-os="web">
 <p>Aplikasi web punya server bahasa untuk <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> dan <b>TypeScript</b>, <b>TOML</b>, serta <b>YAML</b>. Semuanya bagian dari aplikasi dan berjalan di dalam peramban, jadi tidak ada yang perlu dipasang dan teks Anda tidak dikirim ke mana pun. Sebuah server diunduh saat Anda pertama kali membuka berkas dalam bahasanya, dan setelah itu bekerja luring. Untuk berkas seperti <code>package.json</code> dan <code>Cargo.toml</code>, server juga mengunduh skema berkas itu dari <code>schemastore.org</code>.</p>
-<p>Jika Anda membuka folder proyek sebagai ruang kerja, server juga melihat berkas lain di dalamnya: definisi, referensi, dan penggantian nama berlaku antarberkas, dan TypeScript membaca tipe paket di <code>node_modules</code>. Berkas yang dibuka sendiri berdiri sendiri. Bahasa lain memerlukan program desktop, karena peramban tidak bisa menjalankan program.</p>
+<p>Jika Anda membuka folder proyek sebagai ruang kerja, server juga melihat berkas lain di dalamnya: definisi, referensi, dan penggantian nama berlaku antarberkas, dan TypeScript membaca tipe paket di <code>node_modules</code>. Berkas yang dibuka sendiri berdiri sendiri. Python, skrip shell, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma, dan Elm juga punya server. C, C++, C#, Java, Go, Rust, dan sekitar 50 bahasa lain dibaca menurut nama, tanpa tipe: server aslinya memerlukan program desktop, karena peramban tidak bisa menjalankan program.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

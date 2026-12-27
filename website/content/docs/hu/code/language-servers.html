@@ -17,7 +17,7 @@ description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíci�
 </ul>
 
 <h2>Parancsok</h2>
-<p>A többi a <b>Bővítmények (NPP) &gt; Language Server</b> menüben van, ahol a Notepad++ a pluginek által hozzáadottakat tartja, valamint a parancspalettán <b>Language Server: …</b> néven.</p>
+<p>A többi a <b>Bővítmények &gt; Language Server</b> menüben van, ahol a Notepad++ a pluginek által hozzáadottakat tartja, valamint a parancspalettán <b>Language Server: …</b> néven.</p>
 <table>
 <thead><tr><th>Parancs</th><th>Mit csinál</th></tr></thead>
 <tbody>
@@ -52,7 +52,7 @@ description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíci�
 <p>Egyes szerverek a fő szerver mellett futnak: az ESLint, a Tailwind CSS és a Biome a TypeScript-szerver mellett, a Ruff a Pyright mellett. Az ESLint, a Tailwind CSS és a Biome csak olyan projektekben indul el, amelyekben megvan a konfigurációs fájljuk.</p>
 
 <h2>Beállítások: lsp.json</h2>
-<p>A <b>Bővítmények (NPP) &gt; Language Server &gt; Settings (lsp.json)</b>, vagy a palettán a <b>Language Server: Settings</b> megnyitja a beállításmappa <code>lsp.json</code> fájlját. Ebben kikapcsolhat szervereket, módosíthatja a parancssorukat, beállításokat adhat át nekik, és más nyelvekhez is felvehet szervereket:</p>
+<p>A <b>Bővítmények &gt; Language Server &gt; Settings (lsp.json)</b>, vagy a palettán a <b>Language Server: Settings</b> megnyitja a beállításmappa <code>lsp.json</code> fájlját. Ebben kikapcsolhat szervereket, módosíthatja a parancssorukat, beállításokat adhat át nekik, és más nyelvekhez is felvehet szervereket:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -84,7 +84,7 @@ description: A NotepadEX nyelvi szervereket futtat kiegészítéshez, definíci�
 </div><!-- /panel -->
 <div data-os="web">
 <p>A webalkalmazásban ezekhez van nyelvi szerver: <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> és <b>TypeScript</b>, <b>TOML</b> és <b>YAML</b>. Az alkalmazás részei, és a böngészőben futnak, így nincs mit telepíteni, és a szöveg nem kerül sehova. Egy szerver akkor töltődik le, amikor először nyit meg egy fájlt a nyelvén, utána internet nélkül is működik. Az olyan fájlokhoz, mint a <code>package.json</code> és a <code>Cargo.toml</code>, a szerver a fájl sémáját is letölti a <code>schemastore.org</code> oldalról.</p>
-<p>Ha a projekt mappáját munkaterületként nyitja meg, a szerverek a többi fájljában is keresnek: a definíciók, a hivatkozások és az átnevezés fájlokon át működnek, a TypeScript pedig olvassa a <code>node_modules</code> csomagjainak típusait. Az önmagában megnyitott fájl csak magában áll. Más nyelvekhez az asztali program kell, mert a böngésző nem tud programokat indítani.</p>
+<p>Ha a projekt mappáját munkaterületként nyitja meg, a szerverek a többi fájljában is keresnek: a definíciók, a hivatkozások és az átnevezés fájlokon át működnek, a TypeScript pedig olvassa a <code>node_modules</code> csomagjainak típusait. Az önmagában megnyitott fájl csak magában áll. A Python, a shell-szkriptek, a Vue, a Svelte, az Astro, a Markdown, az XML, a GraphQL, a Dockerfile, a Prisma és az Elm is kap szervert. A C, a C++, a C#, a Java, a Go, a Rust és még körülbelül 50 nyelv nevek alapján, típusok nélkül működik: a saját szervereikhez az asztali program kell, mert a böngésző nem tud programokat indítani.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

@@ -10,6 +10,8 @@
 //! default and dark mode themes.
 
 use crate::syntax_errors::Errors;
+#[cfg(not(target_arch = "wasm32"))]
+use crate::syntax_sections::{self, Sections};
 use crate::syntax_window::{self as window, Window};
 use crate::theme::{EditorColors, Theme};
 use egui::Color32;
@@ -139,6 +141,15 @@ struct Tab {
     /// The parts of a large document that are parsed, the one used last
     /// first; `parser` is not used then.
     parts: Vec<Part>,
+    /// The trees made for the parts there are, and how often that number
+    /// changed.
+    part_trees: (u64, u64),
+    /// What is known of a large document that has no tree of all of it.
+    #[cfg(not(target_arch = "wasm32"))]
+    sections: Option<Sections>,
+    /// The [`Sections::arrived`] the parts were last compared with.
+    #[cfg(not(target_arch = "wasm32"))]
+    parts_seen: u64,
     /// The mistakes in the syntax.
     errors: Errors,
     /// The highlights made in the background.
@@ -150,9 +161,29 @@ struct Tab {
     captured: crate::syntax_behind::Painted,
 }
 
-/// The parts kept of a document: the editor's, the minimap's and that of
-/// the other view.
-const MAX_PARTS: usize = 3;
+/// The parts kept of a document: the editor's, the minimap's above and below
+/// it, the spell checker's and that of the other view.
+const MAX_PARTS: usize = 5;
+
+/// A change that reaches over fewer bytes is parsed again as one, even when
+/// it was made of several edits.
+const NARROW: usize = 512;
+
+/// Edits of a text: byte ranges before and after them, in order.
+type Edits = [(Range<usize>, Range<usize>)];
+
+/// The single edits of the change `c`, when they are several with much
+/// between them that stayed the same.
+fn scattered(
+    doc: &Document,
+    since: &TextState,
+    c: &Change,
+) -> Option<Vec<(Range<usize>, Range<usize>)>> {
+    if c.old_end.max(c.new_end) - c.start < NARROW {
+        return None;
+    }
+    doc.edits_since(since).filter(|e| e.len() > 1)
+}
 
 /// A parsed part of a large document.
 struct Part {
@@ -160,6 +191,37 @@ struct Part {
     parser: Parser,
     /// The text of the document the part is of.
     at: Option<TextState>,
+    /// Its highlights made in the background, and those with what is not
+    /// drawn, as in [`Tab`].
+    #[cfg(not(target_arch = "wasm32"))]
+    painted: crate::syntax_behind::Painted,
+    #[cfg(not(target_arch = "wasm32"))]
+    captured: crate::syntax_behind::Painted,
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Part {
+    /// The highlights of `range` (bytes of `doc`) there are without waiting
+    /// for those of the last edits: see [`crate::syntax_behind`]. `None` for
+    /// a lexer, which is quick. Without `keep` also those that are not drawn.
+    fn spans_soon(
+        &mut self,
+        registry: &mut Registry,
+        doc: &Document,
+        range: &Range<usize>,
+        look: (u64, usize),
+        keep: Option<&dyn Fn() -> Vec<bool>>,
+    ) -> Option<Vec<nex_syntax::Span>> {
+        let Parser::Tree { doc: syntax, .. } = &mut self.parser else {
+            return None;
+        };
+        let (window, range) = (Some(&self.window), range.clone());
+        let (painted, keep) = match keep {
+            Some(keep) => (&mut self.painted, keep),
+            None => (&mut self.captured, &Vec::new as _),
+        };
+        Some(painted.spans(syntax, registry, doc, window, range, look, keep))
+    }
 }
 
 /// How soon the outline or the runnables of a document are wanted.
@@ -172,6 +234,27 @@ pub enum Ask {
     Soon,
     /// The document is being typed in (crate::pace): the ones there will do.
     Later,
+}
+
+/// Where byte `at` of the text before `edits` is now: one inside what was
+/// replaced goes to its end. `near` is kept from one call to the next, which
+/// is mostly about a place close by.
+fn offset_now(edits: &Edits, at: usize, near: &std::cell::Cell<usize>) -> usize {
+    let is_next = |i: usize| {
+        (i == 0 || edits[i - 1].0.end < at) && edits.get(i).is_none_or(|e| e.0.end >= at)
+    };
+    let i = near.get();
+    let next = (i..=(i + 2).min(edits.len()))
+        .find(|i| is_next(*i))
+        .unwrap_or_else(|| edits.partition_point(|(old, _)| old.end < at));
+    near.set(next);
+    match edits.get(next) {
+        Some((old, new)) if old.start < at => new.end,
+        _ => match next.checked_sub(1).map(|i| &edits[i]) {
+            Some((old, new)) => at - old.end + new.end,
+            None => at,
+        },
+    }
 }
 
 impl Ask {
@@ -242,6 +325,11 @@ impl Tab {
             #[cfg(not(target_arch = "wasm32"))]
             making: None,
             parts: Vec::new(),
+            part_trees: (0, 0),
+            #[cfg(not(target_arch = "wasm32"))]
+            sections: None,
+            #[cfg(not(target_arch = "wasm32"))]
+            parts_seen: 0,
             errors: Errors::default(),
             #[cfg(not(target_arch = "wasm32"))]
             painted: Default::default(),
@@ -275,18 +363,20 @@ impl Tab {
         spans
     }
 
-    /// Moves the outline and the runnables along with the text. They keep
-    /// their revision, so they are made again when that is asked for.
-    fn move_items(&mut self, c: &Change) {
+    /// Moves the outline and the runnables along with the text, `now` telling
+    /// where a place from byte `first` on is now. They keep their revision,
+    /// so they are made again when that is asked for.
+    fn move_items(&mut self, first: usize, now: impl Fn(usize) -> usize) {
         let moved = |r: &mut std::ops::Range<usize>| {
-            *r = c.offset_now(r.start)..c.offset_now(r.end);
+            *r = now(r.start)..now(r.end);
         };
         if let Some((_, items)) = &mut self.outline {
-            for i in Arc::make_mut(items) {
+            let after = |i: &&mut OutlineItem| i.range.end >= first;
+            for i in Arc::make_mut(items).iter_mut().filter(after) {
                 moved(&mut i.range);
                 moved(&mut i.name_range);
-                i.body.iter_mut().for_each(moved);
-                i.annotation.iter_mut().for_each(moved);
+                i.body.iter_mut().for_each(&moved);
+                i.annotation.iter_mut().for_each(&moved);
             }
         }
         if let Some((_, items)) = &mut self.runnables {
@@ -366,6 +456,11 @@ impl Parser {
         }
     }
 
+    #[cfg(test)]
+    fn is_pending(&self) -> bool {
+        matches!(self, Parser::Tree { doc, .. } if doc.pending())
+    }
+
     /// Waits until the text has been parsed once.
     fn begun(&mut self) {
         if self.beginning() {
@@ -391,6 +486,15 @@ impl Parser {
                 doc.edit(&edit, new)
             }
             Parser::Lexer(doc) => doc.edit(c.start..c.old_end, new),
+        }
+    }
+
+    /// Makes many edits of the text at once, which is `text` then. False when
+    /// it could not.
+    fn edit_many(&mut self, edits: &Edits, text: String) -> bool {
+        match self {
+            Parser::Tree { doc, .. } => doc.edit_many(edits, text),
+            Parser::Lexer(_) => false,
         }
     }
 
@@ -560,6 +664,10 @@ pub struct Syntax {
     pub enabled: bool,
     /// [`MAX_BYTES`]; less in the tests.
     limit: usize,
+    /// Documents from this size on are looked at in parts too, where their
+    /// language allows it: [`syntax_sections::LARGE`]; other in the tests.
+    #[cfg(not(target_arch = "wasm32"))]
+    large: usize,
     /// Long injections are waited for too in
     /// [`capture_ranges`](Self::capture_ranges): a command reads all of
     /// the text.
@@ -602,6 +710,8 @@ impl Syntax {
         Syntax {
             enabled: true,
             limit: MAX_BYTES,
+            #[cfg(not(target_arch = "wasm32"))]
+            large: syntax_sections::LARGE,
             patient: false,
             registry: Registry::new(),
             tabs: HashMap::new(),
@@ -673,6 +783,17 @@ impl Syntax {
     /// See [`Registry::loaded`].
     pub fn loaded(&self) -> usize {
         self.registry.loaded()
+    }
+
+    /// A number that changes when lines of tab `tab_id` have got colours
+    /// that [`lines_soon`](Self::lines_soon) gave none for before: they
+    /// took too long.
+    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
+    pub fn late(&self, tab_id: u64) -> u64 {
+        #[cfg(not(target_arch = "wasm32"))]
+        return self.tabs.get(&tab_id).map_or(0, |t| t.painted.late());
+        #[cfg(target_arch = "wasm32")]
+        0
     }
 
     /// Starts compiling the grammar of a document in the background, so
@@ -769,6 +890,7 @@ impl Syntax {
         let mut pending = false;
         for tab in self.tabs.values_mut() {
             let parts = tab.parts.iter_mut().map(|p| &mut p.parser);
+            pending |= tab.sections.as_mut().is_some_and(Sections::poll);
             for parser in std::iter::once(&mut tab.parser).chain(parts) {
                 if let Parser::Tree { doc, .. } = parser {
                     doc.poll();
@@ -790,7 +912,9 @@ impl Syntax {
                 _ => t.parser.weight(len),
             };
             let parts = t.parts.iter();
+            let sections = t.sections.as_ref().map_or(0, Sections::weight);
             whole
+                + sections
                 + parts
                     .map(|p| p.parser.weight(p.window.end - p.window.start))
                     .sum::<usize>()
@@ -1029,7 +1153,7 @@ impl Syntax {
         self.resolve(extension_theme);
         let start = doc.char_to_offset(doc.line_start(first));
         let end = doc.char_to_offset(doc.line_full_end(last - 1));
-        let large = doc.len_bytes() > self.limit;
+        let large = self.in_parts(tab_id, doc);
         if large {
             if !self.part(tab_id, lang, doc, start..end) {
                 return Vec::new();
@@ -1048,6 +1172,23 @@ impl Syntax {
             _ => true,
         };
         let mut spans = Vec::new();
+        #[cfg(not(target_arch = "wasm32"))]
+        let stretches = match (large && !wait, &stretches[..], tab.parts.first_mut()) {
+            // typing in it does not wait for them
+            (true, [range], Some(part)) => {
+                let known = palette.len() + self.registry.loaded();
+                let look = (self.theme_changes, known);
+                let keep = || palette.iter().map(|p| !matches!(p, Some(None))).collect();
+                match part.spans_soon(&mut self.registry, doc, range, look, Some(&keep)) {
+                    Some(found) => {
+                        spans = found;
+                        Vec::new()
+                    }
+                    None => stretches,
+                }
+            }
+            _ => stretches,
+        };
         for r in stretches {
             spans.extend(tab.spans(&mut self.registry, large, r, &keep, wait));
         }
@@ -1074,7 +1215,12 @@ impl Syntax {
         {
             let last = last.min(doc.len_lines());
             let long = (nex_syntax::SHORT..=self.limit).contains(&doc.len_bytes());
-            if self.enabled && first < last && long && self.prepare_tab(tab_id, lang, doc) {
+            if self.enabled
+                && first < last
+                && long
+                && self.prepare_tab(tab_id, lang, doc)
+                && !self.in_parts(tab_id, doc)
+            {
                 let start = doc.char_to_offset(doc.line_start(first));
                 let end = doc.char_to_offset(doc.line_full_end(last - 1));
                 // all of the lines, or the part on screen of a very long one
@@ -1088,7 +1234,7 @@ impl Syntax {
                 }
                 let tab = self.tabs.get_mut(&tab_id).expect("just made");
                 if tree && wanted.len() == 1 && (whole || !tab.parser.beginning()) {
-                    if tab.parser.beginning() {
+                    if tab.parser.beginning() && !tab.painted.covers(doc, &wanted[0]) {
                         return self.first_look(tab_id, lang, doc, extension_theme, first, last);
                     }
                     let palette = &self.palette;
@@ -1100,7 +1246,9 @@ impl Syntax {
                     if let Parser::Tree { doc: syntax, .. } = &mut tab.parser {
                         let registry = &mut self.registry;
                         let range = wanted[0].clone();
-                        let spans = tab.painted.spans(syntax, registry, doc, range, look, &keep);
+                        let spans = tab
+                            .painted
+                            .spans(syntax, registry, doc, None, range, look, &keep);
                         self.resolve(extension_theme);
                         return self.runs(doc, &spans, first, last);
                     }
@@ -1237,10 +1385,25 @@ impl Syntax {
         let captured = tab.captured.arrived();
         #[cfg(target_arch = "wasm32")]
         let captured = 0;
+        // the parts of a large document come and go
+        let mut of_parts = 0;
+        for p in &mut tab.parts {
+            if let Parser::Tree { doc, .. } = &mut p.parser {
+                doc.poll();
+                of_parts += 1 + doc.trees();
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    of_parts += p.captured.arrived();
+                }
+            }
+        }
+        if of_parts != tab.part_trees.0 {
+            tab.part_trees = (of_parts, tab.part_trees.1 + 1);
+        }
         match &mut tab.parser {
             Parser::Tree { doc, .. } => {
                 doc.poll();
-                doc.trees() + captured
+                doc.trees() + captured + tab.part_trees.1
             }
             Parser::Lexer(_) => 0,
         }
@@ -1301,11 +1464,17 @@ impl Syntax {
         }
         let start = doc.char_to_offset(doc.line_start(first));
         let end = doc.char_to_offset(doc.line_full_end(last - 1));
-        let mut large = doc.len_bytes() > self.limit;
+        let mut large = self.in_parts(tab_id, doc);
         if !large {
             self.bring_up_to_date(tab_id, lang, doc);
             // the part on screen will do until all of it is parsed
-            large = self.tabs.get_mut(&tab_id)?.parser.beginning();
+            let tab = self.tabs.get_mut(&tab_id)?;
+            large = tab.parser.beginning();
+            #[cfg(not(target_arch = "wasm32"))]
+            if large && soon && end - start <= LONG_LINE && tab.captured.covers(doc, &(start..end))
+            {
+                large = false;
+            }
         }
         if large && !self.part(tab_id, lang, doc, start..end) {
             return None;
@@ -1322,7 +1491,18 @@ impl Syntax {
                 let look = (0, registry.loaded());
                 spans = tab
                     .captured
-                    .spans(syntax, registry, doc, range, look, &Vec::new);
+                    .spans(syntax, registry, doc, None, range, look, &Vec::new);
+            }
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if soon && large && rest.len() == 1 {
+            let look = (0, self.registry.loaded());
+            let part = tab.parts.first_mut();
+            let found =
+                part.and_then(|p| p.spans_soon(&mut self.registry, doc, &rest[0], look, None));
+            if let Some(found) = found {
+                spans = found;
+                rest.clear();
             }
         }
         for r in rest {
@@ -1362,6 +1542,86 @@ impl Syntax {
             out.push(ranges);
         }
         Some(out)
+    }
+
+    /// Whether only parts of the document of tab `tab_id`, which has its
+    /// parser, are parsed: a tree of all of it would take too much memory.
+    /// Where the things in it begin is looked for in the background then.
+    #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
+    fn in_parts(&mut self, tab_id: u64, doc: &Document) -> bool {
+        if doc.len_bytes() > self.limit {
+            return true;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(tab) = self.tabs.get_mut(&tab_id) {
+            // not to and fro when it is about that large
+            let least = match tab.sections {
+                Some(_) => self.large / 2,
+                None => self.large,
+            };
+            let splits = match &tab.parser {
+                Parser::Tree { config, .. } => nex_syntax::sections::splits(config),
+                Parser::Lexer(_) => false,
+            };
+            if !splits || doc.len_bytes() < least {
+                tab.sections = None;
+                tab.parts_seen = 0;
+                return false;
+            }
+            let sections = tab.sections.get_or_insert_default();
+            if let Parser::Tree { doc: syntax, .. } = &tab.parser {
+                sections.update(syntax, doc);
+            }
+            if sections.refused() {
+                return false;
+            }
+            if sections.arrived() != tab.parts_seen {
+                tab.parts_seen = sections.arrived();
+                // those from before begin where it seemed right
+                if let Some(scan) = sections.scan() {
+                    tab.parts
+                        .retain(|p| scan.starts.binary_search(&p.window.start).is_ok());
+                }
+            }
+            if tab.at.is_some() {
+                // it was small until now
+                let parser = tab.parser.again(&mut self.registry);
+                let new = Tab {
+                    sections: tab.sections.take(),
+                    parts_seen: tab.parts_seen,
+                    errors: std::mem::take(&mut tab.errors),
+                    ..Tab::new(parser)
+                };
+                nex_syntax::drop_behind(std::mem::replace(tab, new));
+            }
+            if let (Some(sections), Parser::Tree { doc: syntax, .. }) =
+                (&mut tab.sections, &tab.parser)
+            {
+                if sections.unknown() {
+                    sections.begin(syntax, doc);
+                }
+            }
+            return true;
+        }
+        false
+    }
+
+    /// What is known of the document of tab `tab_id`, which is
+    /// [`in_parts`](Self::in_parts), as soon as `ask` says. `None` when it
+    /// turns out that it needs a tree of all of it.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn sections(&mut self, tab_id: u64, doc: &Document, ask: Ask) -> Option<&Sections> {
+        let tab = self.tabs.get_mut(&tab_id)?;
+        let (Some(sections), Parser::Tree { doc: syntax, .. }) = (&mut tab.sections, &tab.parser)
+        else {
+            return None;
+        };
+        match ask {
+            Ask::Now => sections.finish(syntax, doc),
+            Ask::Soon => sections.begin(syntax, doc),
+            Ask::Later => {}
+        }
+        (!sections.refused()).then_some(sections)
     }
 
     /// Makes sure tab `tab_id` is parsed with the grammar of `config`.
@@ -1412,6 +1672,17 @@ impl Syntax {
             let Some(c) = doc.change_since(at) else {
                 return false;
             };
+            if let Some(edits) = scattered(doc, at, &c) {
+                let Some(inner) = p.window.follow_many(&edits) else {
+                    return false;
+                };
+                p.at = Some(doc.text_state());
+                let whole = || whole(&p.window);
+                if !inner.is_empty() && (sql || !p.parser.edit_many(&inner, whole())) {
+                    p.parser.set_text(whole());
+                }
+                return true;
+            }
             let before = p.window.clone();
             if !p.window.follow(&c) {
                 return false;
@@ -1435,6 +1706,12 @@ impl Syntax {
         }
 
         // another part, around the range
+        #[cfg(not(target_arch = "wasm32"))]
+        let known = tab.sections.as_ref().and_then(Sections::scan);
+        #[cfg(not(target_arch = "wasm32"))]
+        let known = known.and_then(|s| window::between(s, &range));
+        #[cfg(target_arch = "wasm32")]
+        let known: Option<(usize, Option<usize>)> = None;
         let (behind, ahead) = match doc.len_bytes() > self.limit {
             true => (window::BEHIND, window::AHEAD),
             false => (window::NEAR, window::NEAR),
@@ -1454,6 +1731,7 @@ impl Syntax {
         // whole lines, unless they are very long
         let end = clip(range.end + ahead);
         let end = line_at(end).max(range.end);
+        let (start, end) = known.map_or((start, end), |(s, e)| (s, e.unwrap_or(end)));
         let head = slice(0..clip(256));
         let make = |start: usize, parser: &Parser, registry: &mut Registry| {
             let window = Window {
@@ -1470,10 +1748,15 @@ impl Syntax {
                 window,
                 parser,
                 at: Some(doc.text_state()),
+                #[cfg(not(target_arch = "wasm32"))]
+                painted: Default::default(),
+                #[cfg(not(target_arch = "wasm32"))]
+                captured: Default::default(),
             }
         };
         let mut part = make(start, &tab.parser, &mut self.registry);
-        if let Some(errors) = part.parser.errors().filter(|e| *e > 0) {
+        let errors = part.parser.errors().filter(|e| *e > 0 && known.is_none());
+        if let Some(errors) = errors {
             let other = window::other_start(&slice(start..range.start), lang.lang_type)
                 .map(|at| make(start + at, &tab.parser, &mut self.registry));
             if let Some(other) = other {
@@ -1518,6 +1801,10 @@ impl Syntax {
                 },
                 parser,
                 at: None,
+                #[cfg(not(target_arch = "wasm32"))]
+                painted: Default::default(),
+                #[cfg(not(target_arch = "wasm32"))]
+                captured: Default::default(),
             });
         }
         let part = &mut tab.parts[0];
@@ -1557,19 +1844,31 @@ impl Syntax {
         }
         // an edit of the text the parser has, when it is one
         let change = tab.at.as_ref().and_then(|at| doc.change_since(at));
-        let edited = change.filter(|_| !sql).is_some_and(|c| {
-            let new: String = doc.buffer().text_for_range(c.start..c.new_end).collect();
-            tab.parser.edit(&c, &new)
-        });
+        let many = (tab.at.as_ref().zip(change.as_ref()))
+            .filter(|_| matches!(tab.parser, Parser::Tree { .. }))
+            .and_then(|(at, c)| scattered(doc, at, c));
+        // several far apart: what is between them is not parsed again
+        let edited = many.as_ref().filter(|_| !sql);
+        let edited = edited.is_some_and(|e| tab.parser.edit_many(e, doc.buffer().text()));
+        let one = change.filter(|_| !sql && !edited);
+        let edited = edited
+            || one.is_some_and(|c| {
+                let new: String = doc.buffer().text_for_range(c.start..c.new_end).collect();
+                tab.parser.edit(&c, &new)
+            });
         if !edited {
             let text = doc.buffer().text();
             // the escapes keep every byte where it is
             let text = if sql { sql_escapes(text) } else { text };
             tab.parser.begin(text);
         }
-        match change {
-            Some(c) => tab.move_items(&c),
-            None => nex_syntax::drop_behind((tab.outline.take(), tab.runnables.take())),
+        match (change, many) {
+            (Some(c), Some(edits)) => {
+                let near = Default::default();
+                tab.move_items(c.start, |at| offset_now(&edits, at, &near));
+            }
+            (Some(c), None) => tab.move_items(c.start, |at| c.offset_now(at)),
+            (None, _) => nex_syntax::drop_behind((tab.outline.take(), tab.runnables.take())),
         }
         tab.at = Some(doc.text_state());
     }
@@ -1602,6 +1901,18 @@ impl Syntax {
             return none();
         }
         self.tree_tab(tab_id, config);
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.in_parts(tab_id, doc) {
+            return match self.tabs.get_mut(&tab_id) {
+                Some(Tab {
+                    parser: Parser::Tree { doc: syntax, .. },
+                    sections: Some(sections),
+                    errors,
+                    ..
+                }) => errors.update_in_parts(sections, syntax, doc, now),
+                _ => none(),
+            };
+        }
         self.bring_up_to_date(tab_id, lang, doc);
         match self.tabs.get_mut(&tab_id) {
             Some(Tab {
@@ -1633,6 +1944,17 @@ impl Syntax {
         };
         config.outline()?;
         self.tree_tab(tab_id, config);
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.in_parts(tab_id, doc) {
+            if let Some(sections) = self.sections(tab_id, doc, ask) {
+                return Some(
+                    sections
+                        .scan()
+                        .map(|s| s.outline.clone())
+                        .unwrap_or_default(),
+                );
+            }
+        }
         self.bring_up_to_date(tab_id, lang, doc);
         let tab = self.tabs.get_mut(&tab_id)?;
         let revision = doc.revision();
@@ -1673,6 +1995,13 @@ impl Syntax {
         };
         config.runnables()?;
         self.tree_tab(tab_id, config);
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.in_parts(tab_id, doc) {
+            if let Some(sections) = self.sections(tab_id, doc, ask) {
+                let items = sections.scan().map(|s| s.runnables.clone());
+                return Some((items.unwrap_or_default(), sections.current()));
+            }
+        }
         self.bring_up_to_date(tab_id, lang, doc);
         let tab = self.tabs.get_mut(&tab_id)?;
         let revision = doc.revision();
@@ -1720,6 +2049,45 @@ fn doc_file(doc: &Document) -> Option<&str> {
 /// The Notepad++ theme picked earlier.
 pub fn load_choice() -> Option<String> {
     stored_choice(&crate::profiles::active())
+}
+
+/// The editor's colours with the background and the text of the picked
+/// Notepad++ theme or the changed extension theme `def`, before there is an
+/// [`App`]. The program reads the whole theme soon after: here the window
+/// waits, so only the one style is looked at.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn stored_colors(
+    npp_theme: Option<&str>,
+    def: Option<&nex_ext::ThemeDef>,
+    theme: &Theme,
+) -> EditorColors {
+    let xml = match def {
+        Some(def) if crate::zed_theme::customized(&def.name) => Some(crate::zed_theme::xml(def)),
+        Some(_) => None,
+        None => npp_theme.and_then(|name| {
+            let all = themes();
+            all.iter().find(|t| t.name == name)?.xml().ok()
+        }),
+    };
+    let sheet = xml.as_deref().and_then(default_style);
+    let style = sheet.as_ref().and_then(|s| s.global("Default Style"));
+    let rgb = |c: Option<[u8; 3]>| c.map(|[r, g, b]| Color32::from_rgb(r, g, b));
+    EditorColors {
+        bg: rgb(style.and_then(|s| s.bg)).unwrap_or(theme.editor.bg),
+        fg: rgb(style.and_then(|s| s.fg)).unwrap_or(theme.editor.fg),
+        ..theme.editor
+    }
+}
+
+/// The style "Default Style" of a theme, without reading the rest of it.
+#[cfg(not(target_arch = "wasm32"))]
+fn default_style(xml: &str) -> Option<StyleSheet> {
+    let name = xml.find("name=\"Default Style\"")?;
+    let begin = xml[..name].rfind('<')?;
+    let end = name + xml[name..].find('>')?;
+    let style = xml[begin..end].trim_end_matches('/');
+    // (a file without any language is refused)
+    StyleSheet::parse(&format!("<a><LexerType name=\"-\"/>{style}/></a>")).ok()
 }
 
 /// The file of the picked Notepad++ theme.
@@ -1980,6 +2348,75 @@ mod tests {
         assert!(parsed(&mut s, &doc, 0..9).is_empty());
     }
 
+    #[test]
+    fn places_move_along_with_many_edits() {
+        let edits = [(2..4, 2..3), (6..6, 5..8), (10..12, 12..12)];
+        let near = std::cell::Cell::new(0);
+        let now: Vec<usize> = (0..15).map(|at| offset_now(&edits, at, &near)).collect();
+        assert_eq!(now, [0, 1, 2, 3, 3, 4, 5, 9, 10, 11, 12, 12, 12, 13, 14]);
+        // in any order
+        for at in [14, 0, 7, 12, 3, 13] {
+            assert_eq!(offset_now(&edits, at, &near), now[at]);
+        }
+    }
+
+    /// Changes all over a long document neither take its colours away nor
+    /// have a part of it parsed while the window waits.
+    #[test]
+    fn scattered_edits_keep_the_colours() {
+        for (limit, lines) in [(MAX_BYTES, 60_000), (0, 60_000)] {
+            let text = "fn a() {\n    let s = \"text\";\n}\n".repeat(lines / 3);
+            let mut doc = Document::from_bytes(text.as_bytes());
+            doc.path = Some("a.rs".into());
+            let lang = nex_core::lang::detect(std::path::Path::new("a.rs"));
+            let mut s = Syntax::new();
+            s.limit = limit;
+            s.sync_theme(None, &Theme::new(crate::theme::Mode::Light));
+            s.wait(lang, &doc);
+            let shown = 30_000..30_006;
+            let colours = |s: &mut Syntax, doc: &Document, all: bool| {
+                let look =
+                    |s: &mut Syntax| s.lines_soon(1, lang, doc, None, shown.start, shown.end, ALL);
+                let mut lines = look(s);
+                let end = std::time::Instant::now() + std::time::Duration::from_secs(20);
+                while all && (s.poll() || s.tabs[&1].parser.is_pending()) {
+                    assert!(std::time::Instant::now() < end);
+                    std::thread::sleep(std::time::Duration::from_millis(2));
+                }
+                if all {
+                    // those of the new tree come from the background
+                    for _ in 0..50 {
+                        lines = look(s);
+                        std::thread::sleep(std::time::Duration::from_millis(2));
+                    }
+                }
+                lines
+            };
+            let before = colours(&mut s, &doc, true);
+            assert!(before.iter().any(|l| !l.is_empty()));
+            let parts = s.tabs[&1].parts.len();
+            let edits: Vec<_> = (0..lines)
+                .step_by(30)
+                .map(|l| doc.char_to_offset(doc.line_start(l)))
+                .map(|at| (at..at, "  ".to_string()))
+                .collect();
+            doc.replace_many(&edits);
+            // the first line is two further in
+            let mut expected = before.clone();
+            for run in &mut expected[0] {
+                (run.start, run.end) = (run.start + 2, run.end + 2);
+            }
+            assert!(colours(&mut s, &doc, false) == expected);
+            let caret = doc.line_start(shown.start);
+            doc.set_caret(caret, false);
+            doc.type_text(" ");
+            doc.delete_back();
+            assert!(colours(&mut s, &doc, false) == expected);
+            assert_eq!(s.tabs[&1].parts.len(), parts, "no other part");
+            assert!(colours(&mut s, &doc, true) == expected);
+        }
+    }
+
     /// The first look at a long file does not wait for all of it.
     #[test]
     fn a_long_document_is_shown_before_it_is_parsed() {
@@ -1988,6 +2425,7 @@ mod tests {
         doc.path = Some("a.rs".into());
         let lang = nex_core::lang::detect(std::path::Path::new("a.rs"));
         let mut s = Syntax::new();
+        s.large = usize::MAX;
         s.sync_theme(None, &Theme::new(crate::theme::Mode::Light));
         s.wait(lang, &doc);
         // the first look also makes the palette
@@ -2008,5 +2446,78 @@ mod tests {
         assert_eq!(early, late);
         assert!(early.iter().any(|l| !l.is_empty()));
         assert!(s.tabs[&1].parts.is_empty());
+    }
+
+    /// A large document has no tree of all of it, and what is shown is the
+    /// same.
+    #[test]
+    fn a_large_document_is_known_without_its_tree() {
+        let part = "/// Item {n}\n#[test]\nfn a{n}() {\n    let s = \"te\nfn x() { /* t\";\n}\n";
+        let text: String = (0..30_000)
+            .map(|n| part.replace("{n}", &n.to_string()))
+            .collect();
+        let mut doc = Document::from_bytes(text.as_bytes());
+        doc.path = Some("a.rs".into());
+        let lang = nex_core::lang::detect(std::path::Path::new("a.rs"));
+        let new = |large: usize| {
+            let mut s = Syntax::new();
+            s.large = large;
+            s.sync_theme(None, &Theme::new(crate::theme::Mode::Light));
+            s
+        };
+        let (mut s, mut whole) = (new(syntax_sections::LARGE), new(usize::MAX));
+        s.wait(lang, &doc);
+        whole.wait(lang, &doc);
+        // before anything is known of it
+        let early = s.outline(1, lang, &doc, Ask::Soon).unwrap();
+        assert!(early.is_empty());
+        assert!(s.lines(1, lang, &doc, None, 90_000, 90_006, ALL).len() == 6);
+        let mut same = |doc: &Document| {
+            let outline = whole.outline(1, lang, doc, Ask::Now);
+            assert!(s.outline(1, lang, doc, Ask::Now) == outline);
+            let runnables = whole.runnables(1, lang, doc, Ask::Now);
+            assert!(s.runnables(1, lang, doc, Ask::Now) == runnables);
+            for first in [0, 3, 90_001, 100_003, doc.len_lines() - 9] {
+                // the first look also makes the palette, and on a busy
+                // computer the colours come a little later
+                let mut look = || {
+                    let part = s.lines(1, lang, doc, None, first, first + 9, ALL);
+                    (part, whole.lines(1, lang, doc, None, first, first + 9, ALL))
+                };
+                look();
+                let mut tries = 0;
+                while tries < 500 && look().0 != look().1 {
+                    std::thread::sleep(std::time::Duration::from_millis(10));
+                    tries += 1;
+                }
+                let (part, all) = look();
+                assert_eq!(part, all, "{first}");
+            }
+            // the memory: that of a tree is 40 times the text
+            let len = doc.len_bytes();
+            assert!(whole.weight(1, len) > 15 * len);
+            assert!(s.weight(1, len) < 15 * len, "{}", s.weight(1, len) / len);
+            outline.unwrap().len()
+        };
+        assert_eq!(same(&doc), 30_000);
+        let at = doc.line_start(90_000);
+        doc.replace_range(at, at, "fn more() {}\n");
+        assert_eq!(same(&doc), 30_001);
+        doc.replace_range(at + 40, at + 4_000, "");
+        same(&doc);
+        // a bracket left open at one end and an edit at the other: it still
+        // has no tree of all of it
+        doc.replace_range(0, 0, "fn open() { x((\n");
+        let end = doc.len_chars();
+        doc.replace_range(end, end, "fn end() {}\n");
+        let outline = s.outline(1, lang, &doc, Ask::Now).unwrap();
+        assert!(outline.len() > 25_000);
+        assert_eq!(outline.last().unwrap().text, "fn end");
+        let tab = &s.tabs[&1];
+        assert!(tab.at.is_none() && !tab.sections.as_ref().unwrap().refused());
+        // small again: it has a tree
+        doc.replace_range(100, doc.len_chars(), "");
+        s.lines(1, lang, &doc, None, 0, 2, ALL);
+        assert!(s.tabs[&1].sections.is_none() && s.tabs[&1].at.is_some());
     }
 }

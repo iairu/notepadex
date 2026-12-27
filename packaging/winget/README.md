@@ -13,6 +13,14 @@ winget upgrade notepadex
 installer (the release's x64 .msi with its sha256 and product code) and en-US
 locale manifests.
 
+A copy that winget installed does not update itself: **? > Update NotepadEX**
+and the status bar say to run `winget upgrade iairu.notepadex`. It knows from
+the switch in the installer manifest, `NEX_INSTALLED_BY=winget`, which the
+.msi keeps in the registry (`HKLM\Software\NotepadEX`, `InstalledBy`). A .msi
+of a version before that switch ignores it, and that version updates itself.
+When somebody runs a downloaded .msi over winget's copy, it updates itself
+from then on.
+
 `New-WingetManifests.ps1` writes them for any release:
 
 ```

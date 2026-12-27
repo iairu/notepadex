@@ -1,7 +1,7 @@
 //! NotepadEX with a pointer and a keyboard, and what it shows.
 
-use super::raster::{self, Textures};
 use crate::app::App;
+use crate::raster::{self, Textures};
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, PointerButton, Pos2, Rect, ViewportCommand};
 use egui_kittest::kittest::NodeT;
@@ -23,7 +23,9 @@ pub struct Seen {
 }
 
 pub struct Ui {
-    pub h: Harness<'static, App>,
+    /// On the heap: it is 70 KB, copied several times where an unoptimized
+    /// build moves it, and a test's thread has only 2 MB of stack.
+    pub h: Box<Harness<'static, App>>,
     textures: Textures,
     pub size: egui::Vec2,
     /// The clipboard: what was copied, and what Paste pastes.
@@ -70,7 +72,7 @@ impl Ui {
             .renderer(textures.clone())
             .build_eframe(|cc| App::new(&cc.egui_ctx, launch));
         let mut ui = Ui {
-            h,
+            h: Box::new(h),
             textures,
             size,
             clipboard: String::new(),
@@ -82,6 +84,13 @@ impl Ui {
         super::take_ran();
         super::take_outside();
         ui
+    }
+
+    /// The window gets another size, as when a phone is turned.
+    pub fn resize(&mut self, size: egui::Vec2) {
+        self.size = size;
+        self.h.set_size(size);
+        self.settle();
     }
 
     pub fn app(&mut self) -> &mut App {

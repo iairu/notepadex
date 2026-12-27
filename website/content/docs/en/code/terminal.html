@@ -10,8 +10,10 @@ description: A real terminal under the editor in NotepadEX: PowerShell, bash, zs
 <table>
 <thead><tr><th>Command (View &gt; Terminal)</th><th>What it opens</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>Shows or hides the panel, with a shell in the workspace folder</td></tr>
+<tr><td>Show Terminal</td><td>Shows the panel, with a shell in the workspace folder. Hides it when it is shown; the shells in it go on</td></tr>
 <tr><td>New Terminal</td><td>Another shell, in a tab of the panel</td></tr>
+<tr><td>New Terminal, Choose Shell...</td><td>Another terminal, with the shell you pick in a list</td></tr>
+<tr><td>Choose Default Shell...</td><td>Sets the shell of new terminals</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>A shell in the folder of the current file</td></tr>
 <tr><td>New WSL Terminal</td><td>The default WSL distro's shell (Windows); the palette lists one for each installed distro</td></tr>
 <tr><td>Split Terminal Right, Split Terminal Down</td><td>The same shell once more, in the same folder, beside or under this one</td></tr>
@@ -37,6 +39,13 @@ description: A real terminal under the editor in NotepadEX: PowerShell, bash, zs
 </div><!-- /panel -->
 </div><!-- /os -->
 
+<h2>Your default shell</h2>
+<p>When you open your first terminal and there are several shells, NotepadEX asks which one new terminals should start. Pick one, or <b>Always ask me</b> to choose every time.</p>
+<p>To change it later, use <b>View &gt; Terminal &gt; Choose Default Shell...</b>, or <b>Settings &gt; Preferences &gt; MISC. &gt; Terminal</b>. For one terminal with another shell, click ▾ beside <b>New</b>. Folders in WSL and on servers open the shell of that place.</p>
+
+<h2>When a shell ends</h2>
+<p>Type <code>exit</code>, and the terminal closes with its shell. The panel closes with the last terminal in it. A shell that fails to start stays open, so that you can read why, and so does a finished <a href="/docs/code/tasks/">task</a>.</p>
+
 <h2>Using it</h2>
 <ul>
 <li>The panel's header has <b>New</b>, <b>Split</b>, <b>Find</b> and <b>Copy</b>, and a button for each tab once there are several. Right-click the terminal for the rest.</li>
@@ -60,7 +69,7 @@ description: A real terminal under the editor in NotepadEX: PowerShell, bash, zs
 </tbody>
 </table>
 
-<h2 id="paste" data-en>Paste safely</h2>
+<h2 id="paste">Paste safely</h2>
 <p>NotepadEX shows the text and asks before it pastes it in two cases:</p>
 <ul>
 <li><b>Commands would run at once.</b> Some programs, such as PowerShell and the Command Prompt, do not tell pasted text from typed text, so each line break acts as <kbd>Enter</kbd>. If only the end has a line break, <b>Paste Without Running</b> leaves the command at the prompt for you to check.</li>
@@ -81,7 +90,7 @@ description: A real terminal under the editor in NotepadEX: PowerShell, bash, zs
 <h2>After a restart</h2>
 <p>The terminals come back with the session: the tabs and split panes, each with its shell, its folder and its last 500 lines. Programs that have ended meanwhile, for example because the computer was started again, are not started again. The text is kept only on this computer, in the <code>terminal/sessions</code> folder of the settings folder. To turn this off, set <code>"terminal": { "restore": false }</code>.</p>
 
-<h2 data-en>Programs that keep running</h2>
+<h2>Programs that keep running</h2>
 <p>A shell and the programs in it go on while NotepadEX is updated, started again or has crashed. When NotepadEX is back, the terminal shows what they wrote meanwhile, and you can type on.</p>
 <ul>
 <li>After a crash, and while an update is installed, they wait for up to 24 hours.</li>

@@ -2,7 +2,8 @@
 //! MIME Tools (Base64, Quoted-printable, URL encoding, SAML), Converter
 //! (ASCII ⇄ HEX and the Conversion Panel), NppExport (RTF and HTML),
 //! HEX-Editor (crate::hex_view) and DSpellCheck (crate::spell, and
-//! crate::grammar beside it).
+//! crate::grammar beside it). Pixel Cats (crate::pixel_cats) is
+//! NotepadEX's own.
 
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
@@ -85,6 +86,7 @@ pub const MENUS: &[(&str, &[(i32, &str)])] = &[
             (22035, "About"),
         ],
     ),
+    (crate::pixel_cats::TITLE, crate::pixel_cats::MENU),
 ];
 
 pub fn title(id: i32) -> Option<&'static str> {
@@ -96,7 +98,7 @@ pub fn title(id: i32) -> Option<&'static str> {
 }
 
 /// Command palette entries, under the names of the menu:
-/// "NPP Plug-Ins: DSpellCheck: Next Misspelling". HEX-Editor has its own
+/// "Plugins: DSpellCheck: Next Misspelling". HEX-Editor has its own
 /// ([`crate::hex_view::palette_entries`]).
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
     let menus = MENUS.iter().filter(|(m, _)| *m != crate::hex_view::TITLE);
@@ -104,7 +106,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
         entries
             .iter()
             .filter(|(id, _)| *id != 0)
-            .map(move |(id, title)| (format!("NPP Plug-Ins: {menu}: {title}"), *id))
+            .map(move |(id, title)| (format!("Plugins: {menu}: {title}"), *id))
     })
 }
 
@@ -621,6 +623,9 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
     if crate::spell::run(app, ctx, id) || crate::grammar::run(app, ctx, id) {
         return true;
     }
+    if crate::pixel_cats::run(app, id) {
+        return true;
+    }
     let lossy = |v: Vec<u8>| String::from_utf8_lossy(&v).to_string();
     match id {
         22000 => transform(app, ctx, "Converter", |t| Some(ascii_to_hex(t))),
@@ -739,7 +744,10 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 .show(ui, |ui| {
                     for (i, (label, text)) in fields.iter_mut().enumerate() {
                         ui.label(*label);
-                        let resp = ui.add(egui::TextEdit::singleline(text).desired_width(260.0));
+                        let resp = ui.add(
+                            egui::TextEdit::singleline(text)
+                                .desired_width(crate::narrow::field(ui.ctx(), 260.0)),
+                        );
                         if resp.changed() {
                             let parsed: Option<Vec<u8>> = match i {
                                 0 => Some(text.as_bytes().to_vec()),

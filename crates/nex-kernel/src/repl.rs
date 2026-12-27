@@ -1,9 +1,10 @@
 //! The built-in REPL: Python or Node.js run a small driver that reads
 //! code as JSON lines and answers with JSON lines (marked with `\x1eNEX`
 //! so other writes to the real stdout still show). It keeps one global
-//! scope, shows the value of a cell's last expression, as Jupyter does,
-//! and needs nothing installed beyond the interpreter.
+//! scope, shows the value of a cell's last expression, as Jupyter does
+//! (in Python also graphs, tables and pictures), and needs nothing installed beyond the interpreter.
 
+use crate::jupyter::{private_folder, random_hex, RemoveFolderOnDrop};
 use crate::kernel::{no_window, sigint, Cmd, Emit, Event, Tail};
 use crate::output::Output;
 use nex_core::ssh::{quote, Server};
@@ -19,7 +20,7 @@ use std::sync::Arc;
 const MARK: &str = "\u{1e}NEX";
 
 const PYTHON: &str = r#"
-import sys, os, json, ast, traceback, time, builtins, getpass, collections
+import sys, os, json, ast, traceback, time, builtins, getpass, collections, base64, re
 _p = sys.stdout
 _in = sys.stdin
 _todo = collections.deque()
@@ -57,7 +58,108 @@ class _I:
 sys.stdin = _I()
 builtins.input = lambda prompt="": _ask(prompt)
 getpass.getpass = lambda prompt="Password: ", stream=None, **k: _ask(prompt, True)
-_g = {"__name__": "__main__", "__builtins__": __builtins__}
+# Plots, tables and pictures are shown as Jupyter does, without IPython.
+_PLOTS = "nex_repl_plots"
+_REPRS = (
+    ("text/html", "_repr_html_"), ("text/markdown", "_repr_markdown_"),
+    ("text/latex", "_repr_latex_"), ("image/svg+xml", "_repr_svg_"),
+    ("image/png", "_repr_png_"), ("image/jpeg", "_repr_jpeg_"),
+)
+def _png(fig):
+    import io
+    b = io.BytesIO()
+    fig.savefig(b, format="png", dpi=fig.dpi, bbox_inches="tight", facecolor=fig.get_facecolor())
+    return base64.b64encode(b.getvalue()).decode("ascii")
+def _plots():
+    # the pyplot whose figures are shown here, once it is imported
+    p = sys.modules.get("matplotlib.pyplot")
+    f = getattr(p, "get_backend", None)
+    return p if f is not None and f() == "module://" + _PLOTS else None
+def _show(*a, **k):
+    p = _plots()
+    if p is None: return
+    try:
+        for n in p.get_fignums():
+            f = p.figure(n)
+            if len(f.get_children()) > 1:  # more than its background
+                _send({"display": {"image/png": _png(f), "text/plain": repr(f)}})
+    finally:
+        p.close("all")
+def _data(v):
+    d = {}
+    if not isinstance(v, type):
+        F = getattr(sys.modules.get("matplotlib.figure"), "Figure", None)
+        if F is not None and isinstance(v, F):
+            d["image/png"] = _png(v)
+            p = _plots()
+            if p is not None: p.close(v)
+        else:
+            try:
+                b = getattr(v, "_repr_mimebundle_", None)
+                b = b(include=None, exclude=None) if callable(b) else None
+                b = b[0] if isinstance(b, tuple) else b
+                if isinstance(b, dict): d.update(b)
+            except Exception:
+                pass
+            for mime, name in _REPRS:
+                if mime in d: continue
+                try:
+                    f = getattr(v, name, None)
+                    r = f() if callable(f) else None
+                    r = r[0] if isinstance(r, tuple) else r
+                    if r is not None: d[mime] = r
+                except Exception:
+                    pass
+    for k, r in list(d.items()):
+        if isinstance(r, (bytes, bytearray)):
+            d[k] = base64.b64encode(r).decode("ascii")
+        elif not isinstance(r, (str, dict, list)):
+            del d[k]
+    try:
+        json.dumps(d)
+    except (TypeError, ValueError):
+        d = {k: r for k, r in d.items() if isinstance(r, str)}
+    d["text/plain"] = repr(v)
+    return d
+def display(*values, **k):
+    """Shows values under the cell, as a graph, table or picture where they are one."""
+    for v in values: _send({"display": _data(v)})
+class _Finder:
+    # Matplotlib draws here unless the code or MPLBACKEND picked a backend.
+    # That is settled when pyplot is imported, not in the environment, which
+    # the programs that a cell starts would get too.
+    @staticmethod
+    def find_spec(name, path=None, target=None):
+        if name != "matplotlib.pyplot": return None
+        try:
+            import types, matplotlib
+            from matplotlib import rcsetup
+            if dict.__getitem__(matplotlib.rcParams, "backend") is not rcsetup._auto_backend_sentinel:
+                return None
+            from matplotlib.backend_bases import FigureManagerBase
+            from matplotlib.backends.backend_agg import FigureCanvasAgg
+            from matplotlib.figure import Figure
+            m = types.ModuleType(_PLOTS)
+            def given(num, figure): return FigureManagerBase(FigureCanvasAgg(figure), num)
+            def new(num, *a, FigureClass=Figure, **k): return given(num, FigureClass(*a, **k))
+            m.FigureCanvas, m.FigureManager = FigureCanvasAgg, FigureManagerBase
+            m.new_figure_manager, m.new_figure_manager_given_figure = new, given
+            m.draw_if_interactive, m.show = (lambda: None), _show
+            sys.modules[_PLOTS] = m
+            matplotlib.use("module://" + _PLOTS)
+        except Exception:
+            pass
+        return None
+sys.meta_path.insert(0, _Finder)
+_MAGIC = re.compile(r"^([ \t]*)%matplotlib\b.*$", re.M)
+def _parse(code):
+    try:
+        return ast.parse(code, "<cell>", "exec")
+    except SyntaxError:
+        # `%matplotlib inline`, which starts many notebooks, is how it is here
+        if not _MAGIC.search(code): raise
+        return ast.parse(_MAGIC.sub(r"\1pass", code), "<cell>", "exec")
+_g = {"__name__": "__main__", "__builtins__": __builtins__, "display": display}
 _n = 0
 _send({"ready": True, "info": "Python " + sys.version.split()[0], "pid": os.getpid()})
 while True:
@@ -76,7 +178,7 @@ while True:
     _t0 = time.perf_counter()
     try:
         try:
-            _t = ast.parse(_r["code"], "<cell>", "exec")
+            _t = _parse(_r["code"])
         except SyntaxError as _e:
             _ok = False
             _send({"error": {"ename": "SyntaxError", "evalue": str(_e), "traceback": ["".join(traceback.format_exception_only(type(_e), _e))]}})
@@ -90,11 +192,18 @@ while True:
                 _v = eval(compile(_last, "<cell>", "eval"), _g)
                 if _v is not None:
                     _g["_"] = _v
-                    _send({"result": repr(_v), "count": _n})
+                # a `;` at the end hides the value, as in Jupyter
+                if _v is not None and not _r["code"].rstrip().endswith(";"):
+                    _send({"result": _data(_v), "count": _n})
     except BaseException as _e:
         _ok = False
         _tb = _e.__traceback__.tb_next if _e.__traceback__ else None
         _send({"error": {"ename": type(_e).__name__, "evalue": str(_e), "traceback": ["".join(traceback.format_exception(type(_e), _e, _tb))]}})
+    # the figures that the cell made and did not show
+    try:
+        _show()
+    except BaseException as _e:
+        _send({"error": {"ename": type(_e).__name__, "evalue": str(_e), "traceback": ["".join(traceback.format_exception_only(type(_e), _e))]}})
     _send({"done": True, "ok": _ok, "count": _n, "seconds": time.perf_counter() - _t0})
 "#;
 
@@ -144,6 +253,17 @@ pub(crate) fn run(
     } else {
         &["-e", NODE]
     };
+    // What Matplotlib keeps in the home folder is closed to a limited REPL:
+    // it gets an empty folder, as a limited Jupyter kernel does.
+    let settings = limits
+        .as_ref()
+        .filter(|_| server.is_none() && language == "python")
+        .map(|_| {
+            let name = format!("nex-kernel-{}-{}", std::process::id(), random_hex(4));
+            nex_fence::temp().join(name)
+        })
+        .filter(|d| private_folder(d).is_ok())
+        .map(RemoveFolderOnDrop);
     let mut cmd = match server {
         Some(s) => {
             let words: Vec<String> = args.iter().map(|a| quote(a)).collect();
@@ -165,6 +285,9 @@ pub(crate) fn run(
                 }
             };
             cmd.args(args).envs(&env).env("PYTHONIOENCODING", "utf-8");
+            if let Some(RemoveFolderOnDrop(dir)) = &settings {
+                cmd.env("MPLCONFIGDIR", dir);
+            }
             if let Some(d) = &cwd {
                 cmd.current_dir(d);
             }
@@ -376,6 +499,23 @@ fn event(v: &Value) -> Option<Event> {
             display: None,
             output: Output::plain(r, v["count"].as_u64()),
         });
+    }
+    // Python tells every form of a value, as Jupyter does
+    for (name, kind) in [("result", "execute_result"), ("display", "display_data")] {
+        if v[name].is_object() {
+            let output = json!({
+                "output_type": kind,
+                "data": v[name],
+                "metadata": {},
+                "execution_count": v["count"],
+            });
+            return Some(Event::Output {
+                exec,
+                parent: String::new(),
+                display: None,
+                output: Output::from_json(&output)?,
+            });
+        }
     }
     if v["error"].is_object() {
         let mut e = v["error"].clone();

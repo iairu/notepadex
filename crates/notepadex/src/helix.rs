@@ -52,6 +52,21 @@ impl Helix {
         Helix::default()
     }
 
+    /// The mode for the conditions of shortcuts (shortcuts/when.rs).
+    pub fn context(&self) -> &'static str {
+        if self.prompt.is_some() {
+            return "command";
+        }
+        if !self.pending.is_empty() {
+            return "waiting";
+        }
+        match self.mode {
+            Mode::Normal => "helix_normal",
+            Mode::Insert => "insert",
+            Mode::Select => "helix_select",
+        }
+    }
+
     /// The mode for the status bar ("NOR", "INS", "SEL"), the prompt and
     /// the keys being typed.
     pub fn status(&self) -> String {
@@ -1657,9 +1672,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) {
             env.clipboard = crate::platform::clipboard_text();
         }
         let mut kept = Vec::with_capacity(events.len());
+        let caret = doc.sel.caret;
         for ev in events {
             feed_event(helix, doc, ev, ctrl_keys, &env, &mut fx, &mut kept);
         }
+        // (Ctrl+D scrolls, and moves it too)
+        fx.moved |= fx.scroll_top.is_some() && doc.sel.caret != caret;
         ctx.input_mut(|i| {
             kept.append(&mut i.events);
             i.events = kept;

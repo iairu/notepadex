@@ -131,7 +131,7 @@ fn injects_languages() {
 
     let config = reg.builtin("markdown").unwrap();
     let mut doc = DocSyntax::new(&mut reg, config);
-    let text = "# Title\n\nSome *em* text\n\n```rust\nfn x() {}\n```\n";
+    let text = "# Title\n\nSome *em* text\n\n- [ ] a\n- [x] b\n\n```rust\nfn x() {}\n```\n";
     doc.set_text(text.into());
     let spans = doc.highlights(&mut reg, 0..text.len(), &|_| true);
     let got = spans_text(&reg, text, &spans);
@@ -141,6 +141,12 @@ fn injects_languages() {
         "{got:?}"
     );
     assert!(got.iter().any(|(_, c)| c.starts_with("title")), "{got:?}");
+    for want in [
+        ("[ ]", "constant.task.markup"),
+        ("[x]", "string.task.markup"),
+    ] {
+        assert!(got.iter().any(|(t, c)| (*t, &**c) == want), "{got:?}");
+    }
 }
 
 #[test]
@@ -363,6 +369,84 @@ fn an_edit_all_over_a_long_document_is_parsed_in_the_background() {
     doc.begin(text);
     assert!(doc.beginning());
     is_right(&mut doc, &mut reg);
+}
+
+/// Edits all over a long text, made at once, leave what is between them
+/// parsed, also when they come while it is parsed already.
+#[test]
+fn many_edits_go_on_from_the_tree() {
+    type Edits = Vec<(std::ops::Range<usize>, std::ops::Range<usize>)>;
+    // puts `new` in place of every `nth` `old`
+    let replace = |text: &str, old: &str, new: &str, nth: usize| -> (String, Edits) {
+        let (mut out, mut edits, mut last) = (String::new(), Vec::new(), 0);
+        for (at, _) in text.match_indices(old).step_by(nth) {
+            out.push_str(&text[last..at]);
+            edits.push((at..at + old.len(), out.len()..out.len() + new.len()));
+            out.push_str(new);
+            last = at + old.len();
+        }
+        out.push_str(&text[last..]);
+        (out, edits)
+    };
+    let mut reg = Registry::new();
+    let items = [
+        (
+            "rust",
+            "fn item(a: &str) -> u32 {\n    let s = \"é\"; g(a, s)\n}\n",
+        ),
+        (
+            "html",
+            "<p class=\"item\">é</p>\n<script>\nlet s = g(\"item\");\n</script>\n",
+        ),
+    ];
+    for (name, item) in items {
+        let config = reg.builtin(name).unwrap();
+        // few are made at once, and many in the background
+        for count in [40, 3_000] {
+            let text = item.repeat(count.max(2 * crate::LONG / item.len()));
+            let mut doc = DocSyntax::new(&mut reg, config.clone());
+            doc.set_text(text.clone());
+            doc.highlights(&mut reg, 0..2_000, &|_| true);
+            let nth = text.matches("item").count() / count;
+            let steps = [
+                ("item", "a_longer_one", nth, false),
+                ("é", "", 2 * nth, false),
+                (" s ", " s\n\n ", nth, true),
+                ("g(", "h(", 3 * nth, true),
+            ];
+            for (old, new, nth, wait) in steps {
+                let (text, edits) = replace(doc.text(), old, new, nth.max(1));
+                assert!(edits.len() > 5);
+                assert!(doc.edit_many(&edits, text.clone()));
+                assert_eq!(doc.text(), text);
+                // typed on meanwhile
+                let typed = format!("{text}\n");
+                let one = crate::syntax::diff(&text, &typed);
+                assert!(doc.edit(&one, "\n"));
+                if !wait {
+                    continue;
+                }
+                doc.finish();
+                let mut fresh = DocSyntax::new(&mut reg, config.clone());
+                fresh.set_text(typed.clone());
+                let all = 0..typed.len();
+                let spans = doc.highlights(&mut reg, all.clone(), &|_| true);
+                assert!(
+                    spans == fresh.highlights(&mut reg, all, &|_| true),
+                    "{name}"
+                );
+                let nodes = |d: &DocSyntax| d.tree().unwrap().root_node().to_sexp();
+                assert!(nodes(&doc) == nodes(&fresh), "{name}");
+            }
+            // edits that are not those of the text
+            let text = doc.text().to_string();
+            assert!(!doc.edit_many(&[(0..0, 0..1)], text.clone()));
+            assert!(!doc.edit_many(&[(3..4, 3..4), (1..2, 1..2)], text.clone()));
+            let far = text.len() + 1;
+            assert!(!doc.edit_many(&[(far..far, far..far)], text.clone()));
+            assert_eq!(doc.text(), text);
+        }
+    }
 }
 
 /// A code block that is not closed has all that is after it: drawing does
@@ -902,4 +986,100 @@ fn a_tree_weighs_many_times_its_text() {
     let markdown = weight("markdown", "# A\n\nSome text of it\n\n".repeat(500));
     assert!((40..160).contains(&markdown), "{markdown}");
     assert!(weight("json", format!("\"{}\"", "a".repeat(10_000))) < 5);
+}
+
+/// The highlights of parts of what is nested very deep (each operator is a
+/// level), or of a crowd of children of one error, are right, and what is
+/// looked at for them is near them.
+#[test]
+fn a_part_of_something_huge_is_highlighted_alone() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("rust").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config);
+    let sum = format!(
+        "fn a() {{ let s = 1{}; }}\nfn b() {{}}\n",
+        " + 1".repeat(5_000)
+    );
+    let nested = format!("fn a() {{ {}1{} }}\n", "(".repeat(2_000), ")".repeat(2_000));
+    let item = "fn a() { b(1); }\n".repeat(3_000);
+    let crowd = format!("{item}fn c() {{ let x = (1 {{\n{item}");
+    for (text, crowded) in [(sum, false), (nested, false), (crowd, true)] {
+        doc.set_text(text.clone());
+        let root = doc.tree().unwrap().root_node();
+        assert!(!crowded || (root.is_error() && root.child_count() > 2_000));
+        // as many levels of a node as there are around a part at most
+        for at in (0..text.len()).step_by(text.len() / 7) {
+            let range = at..(at + 60).min(text.len());
+            for (node, part) in crate::syntax::pieces_of(root, range.clone()) {
+                assert!(range.start <= part.start && part.end <= range.end);
+                let mut cursor = node.walk();
+                let mut levels = 0;
+                while cursor.goto_first_child_for_byte(part.start).is_some() {
+                    levels += 1;
+                }
+                assert!(levels < 700, "{levels} levels at {at}");
+                assert!(!node.is_error() || node.child_count() < 2_000);
+            }
+        }
+        for at in (0..text.len()).step_by(text.len() / 7) {
+            let range = at..(at + 60).min(text.len());
+            let spans = doc.highlights(&mut reg, range.clone(), &|_| true);
+            for (i, c) in text[range.clone()].char_indices() {
+                let i = at + i;
+                let key = spans.iter().find(|s| s.start <= i && i < s.end);
+                let name = key.map(|s| reg.key(s.key).unwrap().1.to_string());
+                let expected = match c {
+                    '1' => "number",
+                    '+' => "operator",
+                    '(' | ')' | '{' | '}' => "punctuation.bracket",
+                    _ => continue,
+                };
+                assert_eq!(name.as_deref(), Some(expected), "{c} at {i}");
+            }
+        }
+    }
+}
+
+#[test]
+fn edits_made_during_a_parse_do_not_hold_up_a_deep_tree() {
+    let mut reg = Registry::new();
+    let config = reg.builtin("rust").unwrap();
+    let mut doc = DocSyntax::new(&mut reg, config.clone());
+    let head = "fn a() { let s = ";
+    doc.begin(format!("{head}1{}; }}\n", " + 1".repeat(60_000)));
+    // each edit changes every level of the tree that is being made
+    let point = |at: usize| tree_sitter::Point::new(0, at);
+    let edits = 300;
+    for i in 0..edits {
+        let at = head.len() + i;
+        let edit = InputEdit {
+            start_byte: at,
+            old_end_byte: at,
+            new_end_byte: at + 1,
+            start_position: point(at),
+            old_end_position: point(at),
+            new_end_position: point(at + 1),
+        };
+        assert!(doc.edit(&edit, "2"));
+    }
+    assert!(doc.pending());
+    let mut longest = std::time::Duration::ZERO;
+    let mut polls = 0;
+    while doc.pending() {
+        let begun = std::time::Instant::now();
+        doc.poll();
+        longest = longest.max(begun.elapsed());
+        polls += 1;
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    eprintln!("the longest of {polls} took {longest:?}");
+    // all of them together take seconds
+    assert!(longest.as_millis() < 500, "{longest:?}");
+    let mut anew = DocSyntax::new(&mut reg, config);
+    anew.set_text(doc.text().to_string());
+    let sexp = |d: &DocSyntax| {
+        let root = d.tree().unwrap().root_node();
+        (root.byte_range(), root.descendant_count(), root.has_error())
+    };
+    assert_eq!(sexp(&doc), sexp(&anew));
 }

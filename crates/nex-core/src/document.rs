@@ -13,7 +13,7 @@
 //!   break at `\n`, so a file whose breaks are all lone `\r` (classic Mac)
 //!   is held with `\n` inside and written back with `\r`.
 
-use crate::asleep::{Bed, Bedding, Cell, Packer};
+use crate::asleep::{Bed, Bedding, Cell, Packed, Packer};
 use crate::encoding::{decode, encode, Encoding, Eol};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::io;
@@ -36,20 +36,37 @@ pub use history::{
 /// shares the text.
 #[derive(Clone)]
 pub struct FrozenText {
-    rope: Rope,
+    text: Frozen,
     cr_breaks: bool,
 }
 
+#[derive(Clone)]
+enum Frozen {
+    Rope(Rope),
+    /// Of a document that sleeps, and sleeps on: the session is stored often,
+    /// and mostly has its text already.
+    Packed(Arc<Packed>),
+}
+
 impl FrozenText {
+    /// The text as it is in the buffer. This takes a moment for a long one
+    /// that is packed.
+    fn rope(&self) -> Rope {
+        match &self.text {
+            Frozen::Rope(rope) => rope.clone(),
+            Frozen::Packed(packed) => packed.rope(),
+        }
+    }
+
     /// The same as [`Document::text`] gave at that moment.
     pub fn into_text(self) -> String {
-        external(whole(&self.rope), self.cr_breaks)
+        external(whole(&self.rope()), self.cr_breaks)
     }
 
     /// The line of char `pos`, as [`Document::line_of`] gave at that moment.
     pub fn line_of(&self, pos: usize) -> usize {
-        let at = self.rope.char_to_offset(pos);
-        self.rope.offset_to_point(at).row as usize
+        let rope = self.rope();
+        rope.offset_to_point(rope.char_to_offset(pos)).row as usize
     }
 }
 
@@ -83,7 +100,7 @@ impl FileContent {
 
     fn plain(&self) -> Vec<u8> {
         match &self.text {
-            Content::Text(t) => encode(&external(whole(&t.rope), t.cr_breaks), self.encoding),
+            Content::Text(t) => encode(&external(whole(&t.rope()), t.cr_breaks), self.encoding),
             Content::Bytes(b) => b.clone(),
         }
     }
@@ -97,7 +114,7 @@ impl FileContent {
     pub fn to_document(&self, path: &Path) -> Document {
         let mut doc = match &self.text {
             Content::Text(t) => {
-                let mut doc = Document::with_rope(t.rope.clone(), t.cr_breaks);
+                let mut doc = Document::with_rope(t.rope(), t.cr_breaks);
                 doc.encoding = self.encoding;
                 doc.eol = self.eol;
                 doc
@@ -1134,17 +1151,6 @@ impl Document {
         self.saved_top != Some(self.undo_top())
     }
 
-    /// The document is saved in `encoding` from now on. It is modified by
-    /// that, unless its file would have the same bytes in both.
-    pub fn change_encoding(&mut self, encoding: Encoding) {
-        let old = std::mem::replace(&mut self.encoding, encoding);
-        let plain = |e| matches!(e, Encoding::Ansi | Encoding::Utf8 | Encoding::CodePage(_));
-        let is_ascii = self.len_bytes() == self.len_chars();
-        if old != encoding && !(plain(old) && plain(encoding) && is_ascii) {
-            self.mark_dirty();
-        }
-    }
-
     /// Declares the current text saved, for a document whose content is
     /// kept somewhere other than a file (cloud sync).
     pub fn mark_clean(&mut self) {
@@ -1205,9 +1211,15 @@ impl Document {
     /// Whether the document may sleep: it has no unsaved changes, and
     /// nobody else edits it.
     pub fn can_sleep(&self) -> bool {
+        !self.is_dirty() && self.can_sleep_unsaved()
+    }
+
+    /// The same, but it may have unsaved changes. They stay, packed like the
+    /// rest, and so do the undo steps. Only [`Document::saved_text`] is not
+    /// known any more afterwards: that is worth it when memory runs out.
+    pub fn can_sleep_unsaved(&self) -> bool {
         !self.is_asleep()
             && !self.is_outside()
-            && !self.is_dirty()
             && self.open_groups == 0
             && self.group.is_none()
             && !self.settled.is_remote()
@@ -1225,7 +1237,16 @@ impl Document {
     /// [may sleep](Self::can_sleep). The undo steps move out of the buffer,
     /// and stay.
     pub fn packer(&mut self) -> Option<Packer> {
-        if !self.can_sleep() {
+        match self.can_sleep() {
+            true => self.packer_unsaved(),
+            false => None,
+        }
+    }
+
+    /// The same for one that [may have unsaved
+    /// changes](Self::can_sleep_unsaved).
+    pub fn packer_unsaved(&mut self) -> Option<Packer> {
+        if !self.can_sleep_unsaved() {
             return None;
         }
         if !self.is_fresh() {
@@ -1243,7 +1264,7 @@ impl Document {
     /// the document was changed since the text was taken. Subscriptions of
     /// the buffer end.
     pub fn sleep(&mut self, bed: Bed) -> Option<Bedding> {
-        if !self.can_sleep() || !self.is_fresh() || !self.is_state(&bed.state) {
+        if !self.can_sleep_unsaved() || !self.is_fresh() || !self.is_state(&bed.state) {
             return None;
         }
         self.asleep_marks = (self.bookmark_lines(), self.folded_lines());
@@ -1379,10 +1400,14 @@ impl Document {
         match self.settled.epoch - then.epoch {
             0 => Some((None, then.version.clone())),
             1 => {
-                let before = self.settled.before.as_ref()?;
                 // what the buffer began with
                 let mut version = clock::Global::new();
                 version.observe(clock::Lamport::new(ReplicaId::LOCAL));
+                // nothing happened to `then` in the one before
+                if self.settled.began == Some(then.revision) {
+                    return Some((None, version));
+                }
+                let before = self.settled.before.as_ref()?;
                 Some((Some((before, &then.version)), version))
             }
             _ => None,
@@ -1563,10 +1588,13 @@ impl Document {
     }
 
     /// The text as it is now, for another thread to put together: this
-    /// costs nothing, however long the document is.
+    /// costs nothing, however long the document is, and wakes none.
     pub fn frozen_text(&self) -> FrozenText {
         FrozenText {
-            rope: self.rope().clone(),
+            text: match self.buffer.asleep_text() {
+                Some(packed) => Frozen::Packed(packed),
+                None => Frozen::Rope(self.rope().clone()),
+            },
             cr_breaks: self.cr_breaks,
         }
     }
@@ -3499,6 +3527,47 @@ mod tests {
         let mut doc = Document::from_bytes(b"text");
         assert!(doc.sleep(bed).is_none());
         assert!(Document::outside(Path::new("huge")).packer().is_none());
+    }
+
+    /// With unsaved changes only when that is asked for, and then nothing of
+    /// them is lost.
+    #[test]
+    fn unsaved_changes_sleep_too_when_memory_runs_out() {
+        let text = "one line of many\r\n".repeat(100_000);
+        let mut doc = Document::from_bytes(text.as_bytes());
+        doc.type_text("new ");
+        doc.type_text("text ");
+        doc.toggle_bookmark(5);
+        let want = doc.text();
+        for _ in 0..3 {
+            assert!(doc.packer().is_none());
+            let bed = doc.packer_unsaved().unwrap().pack();
+            assert!(doc.sleep(bed).is_some());
+            assert!(doc.is_asleep() && doc.is_dirty() && doc.has_bookmark(5));
+            // what the session writes does not wake it
+            let frozen = doc.frozen_text();
+            assert!(doc.is_asleep());
+            assert!(frozen.into_text() == want);
+            assert!(!doc.append_asleep("more"));
+            assert!(doc.text() == want);
+            assert!(!doc.is_asleep() && doc.is_dirty());
+        }
+        while doc.undo() {}
+        assert!(doc.text() == text && !doc.is_dirty());
+        while doc.redo() {}
+        assert!(doc.text() == want && doc.is_dirty());
+
+        // edited while it was packed: the newer text stays
+        let bed = doc.packer_unsaved().unwrap().pack();
+        doc.type_text("x");
+        assert!(doc.sleep(bed).is_none());
+        assert!(!doc.is_asleep());
+        // restored with unsaved changes
+        let mut doc = Document::from_bytes(text.as_bytes());
+        doc.mark_dirty();
+        let bed = doc.packer_unsaved().unwrap().pack();
+        assert!(doc.sleep(bed).is_some());
+        assert!(doc.is_dirty() && doc.text() == text);
     }
 
     #[test]

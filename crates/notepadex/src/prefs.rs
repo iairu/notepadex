@@ -101,18 +101,8 @@ pub fn defaults(title: &str, d: &mut DialogState) {
                     "Minimize / Close to",
                 ],
             );
-            d.set_items(
-                "IDC_COMBO_SC_TECHNOLOGY_CHOICE",
-                &[
-                    "GDI (most compatible)",
-                    "DirectWrite (default)",
-                    "DirectWrite (retain frames)",
-                    "DirectWrite (draw to GDI DC)",
-                    "DirectWrite (DirectX 11)",
-                ],
-            );
-            d.selected
-                .insert("IDC_COMBO_SC_TECHNOLOGY_CHOICE".to_string(), 1);
+            d.set_items(crate::rendering::SETTING, &crate::rendering::MODES);
+            d.selected.insert(crate::rendering::SETTING.to_string(), 1);
             d.set_items(
                 "IDC_COMBO_AUTOUPDATE",
                 &[
@@ -126,6 +116,10 @@ pub fn defaults(title: &str, d: &mut DialogState) {
             d.set_checked("IDC_CHECK_STYLEMRU", true);
             d.set_checked("IDC_CHECK_DETECTENCODING", true);
             d.set_checked(crate::autoscroll::SETTING, true);
+            d.set_checked(crate::conceal::SETTING, true);
+            // nothing moves by itself until the user wants it to
+            d.set_checked(crate::motion::SETTING, true);
+            d.set_checked(crate::motion::NO_SMOOTH, true);
             d.set_checked("IDC_CHECK_SAVEALLCONFIRM", true);
         }
         _ => {}
@@ -181,6 +175,8 @@ pub const COMPUTED: &[&str] = &[
     "IDC_SETTINGSONCLOUD_WARNING_STATIC",
     "IDC_WHICHPART_STATIC",
     "IDC_EDIT_VIEWPANEL",
+    // kept as "terminal.shell" in settings.json
+    "IDC_COMBO_TERMINALSHELL",
     // kept as the file of the language (config.rs)
     "IDC_COMBO_LOCALIZATION",
     crate::mcp::COMPUTED[0],
@@ -192,8 +188,10 @@ pub const COMPUTED: &[&str] = &[
     crate::font_prefs::STATUS,
     crate::font_prefs::EDITOR,
     crate::font_prefs::INSTALLED,
-    crate::backdrop::PERCENT,
-    crate::backdrop::STATUS,
+    crate::backdrop::EDITOR.percent,
+    crate::backdrop::EDITOR.status,
+    crate::backdrop::TERMINAL.percent,
+    crate::backdrop::TERMINAL.status,
     // kept in agent.json
     crate::agent::CONTROLS[0],
     crate::agent::CONTROLS[1],
@@ -308,6 +306,8 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             grey(d, "IDC_SEARCHENGINE_EDIT", !custom);
         }
         "MISC." => {
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::terminal::sync_prefs(d);
             let detect_off = choice(d, "IDC_COMBO_FILEUPDATECHOICE") == 2;
             grey(d, "IDC_CHECK_UPDATESILENTLY", detect_off);
             grey(d, "IDC_CHECK_UPDATEGOTOEOF", detect_off);
@@ -319,11 +319,7 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             // part of it
             let still = d.checked(crate::motion::SETTING);
             grey(d, crate::motion::NO_SMOOTH, still);
-            // Scintilla's GDI and DirectWrite modes belong to Notepad++ on
-            // Windows: NotepadEX draws through OpenGL (WebGL on the web)
-            // and finds by itself what to use without it, so the choice is kept but has nothing to switch.
-            grey(d, "IDC_COMBO_SC_TECHNOLOGY_CHOICE", true);
-            d.set_text("IDC_SC_TECHNOLOGY_STATIC", RENDERING_NOTE);
+            crate::rendering::sync_page(d);
             // the web app has no system tray and updates itself
             grey(
                 d,
@@ -391,6 +387,8 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &Dia
             symlink_warning(app, events);
             crate::command_line_tools::page_events(app, events);
             crate::foreign::page_events(app, events);
+            #[cfg(not(target_arch = "wasm32"))]
+            crate::terminal::prefs_events(app, ctx, events);
         }
         crate::mcp::PAGE => crate::mcp::page_events(app, ctx, events),
         crate::agent::PAGE => crate::agent::page_events(app, ctx, events),
@@ -398,6 +396,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &Dia
         crate::keymap::PAGE => crate::keymap::page_events(app, ctx, events),
         crate::font_prefs::PAGE => crate::font_prefs::page_events(app, events),
         crate::backdrop::PAGE => crate::backdrop::page_events(app, ctx, events),
+        crate::gpu::PAGE => crate::gpu::page_events(app, events),
         _ => {}
     }
 }
@@ -420,9 +419,6 @@ fn symlink_warning(app: &mut App, events: &DialogEvents) {
 }
 
 // ----- MISC. ------------------------------------------------------------------------
-
-/// The label beside MISC. > rendering mode, which NotepadEX cannot switch.
-pub const RENDERING_NOTE: &str = "rendering mode (Notepad++ only; NotepadEX has OpenGL)";
 
 /// "Mute all sounds": otherwise the system's alert sound, where Notepad++
 /// beeps (nothing found, no change to go to, the text direction already
@@ -637,7 +633,7 @@ fn huge_file_question(app: &mut App, ctx: &egui::Context) {
     };
     let mut answer = None;
     egui::Modal::new(egui::Id::unique("huge_file")).show(ctx, |ui| {
-        ui.set_max_width(400.0);
+        ui.set_max_width(crate::narrow::width(ui.ctx(), 400.0));
         ui.strong("Opening huge file warning");
         ui.add_space(4.0);
         ui.label(
@@ -887,6 +883,25 @@ pub fn plugin_panels_kept(app: &App) -> bool {
     !panels_restricted(app) || page.checked("IDC_CHECK_PLUGINPANEL")
 }
 
+/// Whether a panel open at the last exit comes back at the start.
+pub fn panel_kept(app: &App, p: crate::panels::Panel) -> bool {
+    let page = app.dialogs.preference_page("Multi-Instance & Date");
+    !panels_restricted(app) || page.checked(panel_checkbox(p))
+}
+
+/// The same for NotepadEX's own panels: they go with the plugins' panels.
+pub fn own_panels_kept(app: &App) -> bool {
+    panel_kept(app, crate::panels::Panel::Agent)
+}
+
+impl State {
+    /// The panels of config.xml do not come back: the workspace has its own
+    /// (crate::workspace_panels).
+    pub fn no_panels(&mut self) {
+        self.panels = None;
+    }
+}
+
 /// The first frame: the panels open at the last exit come back. Without a
 /// session (-nosession) or in multi-instance mode, only those checked under
 /// "Panel State and [-nosession]" do, as in Notepad++.
@@ -959,9 +974,6 @@ mod tests {
         defaults("MISC.", &mut d);
         sync_page("MISC.", &mut d);
         assert!(!d.checked("IDC_CHECK_UPDATESILENTLY#disabled"));
-        // rendering mode is Notepad++'s on Windows: greyed and labelled
-        assert!(d.checked("IDC_COMBO_SC_TECHNOLOGY_CHOICE#disabled"));
-        assert_eq!(d.text("IDC_SC_TECHNOLOGY_STATIC"), RENDERING_NOTE);
         assert!(!d.checked("IDC_COMBO_AUTOUPDATE#disabled"));
         d.selected.insert("IDC_COMBO_FILEUPDATECHOICE".into(), 2);
         d.set_checked("IDC_CHECK_ENABLEDOCSWITCHER", false);

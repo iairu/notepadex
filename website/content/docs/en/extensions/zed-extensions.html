@@ -12,9 +12,9 @@ description: Browse and install extensions in NotepadEX with the Zed Extensions 
 <li>Open the <b>Browse</b> tab, type a name in <b>Search Zed extensions</b> and press <kbd>Enter</kbd>. The drop-down next to it (<b>Everything</b>) narrows the list to what an extension provides, such as themes or language servers.</li>
 <li>Click <b>Install</b>. The status line says when it is installed.</li>
 </ol>
-<p>The <b>Installed</b> tab lists your extensions, with what each brings. <b>Update</b> appears under Browse when a newer version is out, and <b>Disable</b>, <b>Enable</b> and <b>Uninstall</b> do what they say. The Plugins Admin of the NPP Plug-Ins menu manages the same extensions in Notepad++'s dialog, marked <b>Zed Extension</b> in its <b>Type</b> column.</p>
+<p>The <b>Installed</b> tab lists your extensions, with what each brings. <b>Update</b> appears under Browse when a newer version is out, and <b>Disable</b>, <b>Enable</b> and <b>Uninstall</b> do what they say. The Plugins Admin of the Plugins menu manages the same extensions in Notepad++'s dialog, marked <b>Zed Extension</b> in its <b>Type</b> column.</p>
 
-<h2 id="updates" data-en>Look at an update, and go back</h2>
+<h2 id="updates">Look at an update, and go back</h2>
 <p><b>Update</b> downloads the new version and first shows what it changes. Nothing is replaced until you click <b>Update</b> again in that window. It lists:</p>
 <ul>
 <li>what deserves a second look: another author or repository, program code where there was none, more programs it declares to run, and installed files that were changed since;</li>
@@ -54,18 +54,19 @@ description: Browse and install extensions in NotepadEX with the Zed Extensions 
 <div data-os="windows" data-label="Windows"><p>Extensions are installed in <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
 <div data-os="mac" data-label="macOS"><p>Extensions are installed in <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
 <div data-os="linux" data-label="Linux"><p>Extensions are installed in <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
-<div data-os="web" data-label="Web app"><p>Themes, icon themes and languages of extensions work in the browser, which keeps them for your next visit. Language servers, commands and debuggers of extensions need the desktop program.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web app"><p>Themes, icon themes and languages of extensions work in the browser, which keeps them for your next visit. Slash commands work too, and so do language servers and context servers that need only Node.js, which you don't have to install: they run inside the browser. Other servers, debuggers, and the grammars that colour an extension's languages need the desktop program.</p></div><!-- /panel -->
 </div><!-- /os -->
 
-<h2 id="permissions" data-en>What an extension may do</h2>
-<p>The desktop program asks <b>Allow this Zed extension?</b> in the corner of the window before an extension:</p>
+<h2 id="permissions">What an extension may do</h2>
+<p>NotepadEX, the web app included, asks <b>Allow this Zed extension?</b> in the corner of the window before an extension:</p>
 <ul>
 <li><b>downloads</b> something. The question names the site, the repository on GitHub, GitLab or Codeberg, or the npm package;</li>
 <li><b>sends data</b> to a site;</li>
 <li><b>runs a program</b>, language servers, context servers and debuggers included. The question shows the whole command line.</li>
 </ul>
 <p><b>Allow</b> and <b>Don't Allow</b> are remembered for what the question names: that site, package or program. For a shell, the answer covers only that command. <b>Allow Everything</b> stops the questions for that extension. If you close the question, the answer is no until NotepadEX starts again.</p>
-<p><b>Zed Extensions &gt; Extension Permissions...</b> lists your answers and changes them. They stay on this computer, are not synced, and go when you uninstall the extension.</p>
+<p><b>Zed Extensions &gt; Extension Permissions...</b> lists your answers and changes them. They stay on this computer, in the web app in this browser, are not synced, and go when you uninstall the extension.</p>
 <p>NotepadEX looks up release and version numbers on GitHub and npm for an extension without asking. Context servers you add to <code>extension-settings.json</code> yourself start without a question.</p>
-<p>An extension that computes for more than 10 seconds at a time, or needs more than 512 MB of memory, is stopped. After three times it stays off until you choose <b>Zed Extensions &gt; Reload Extensions</b>. The programs it starts have no such limits.</p>
+<p>An extension that computes for more than 10 seconds at a time, or needs more than 512 MB of memory, is stopped. After three times it stays off until you choose <b>Zed Extensions &gt; Reload Extensions</b>. The programs it starts have no such limits. In the web app, an extension that does not answer for 30 seconds is stopped, and starts again when it is next needed.</p>
 <div class="callout warn"><p>The code of an extension runs in a WebAssembly sandbox, but the language servers, context servers and debuggers it starts are ordinary programs on your computer. Install extensions from authors you trust, as you would in Zed.</p></div>
+<p>In the web app, both run in a sandbox of the browser. They have no access to the rest of the app, to what the browser keeps, or to the network, other than through these questions. They can read the text files of the folder you opened, and cannot change them.</p>

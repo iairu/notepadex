@@ -595,7 +595,16 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use desktop::{panel_ui, start_session};
+pub use desktop::{open_panes, panel_ui, set_open_panes, start_session};
+
+/// The web app has no Debugger panels.
+#[cfg(target_arch = "wasm32")]
+pub fn open_panes(_app: &App) -> [bool; 4] {
+    [false; 4]
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn set_open_panes(_app: &mut App, _open: [bool; 4]) {}
 
 #[cfg(target_arch = "wasm32")]
 pub fn panel_ui(_app: &mut App, _ui: &mut egui::Ui) {}

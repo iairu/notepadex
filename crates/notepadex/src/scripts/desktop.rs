@@ -1,4 +1,4 @@
-//! The menu, the console and the running of NPP Plug-Ins > Lua Scripts (see
+//! The menu, the console and the running of Plugins > Lua Scripts (see
 //! crate::scripts). The interpreter is crate::scripts::engine; here is
 //! the window's side: it answers what scripts ask, a slice of every frame.
 
@@ -347,7 +347,7 @@ fn add_examples(app: &mut App, ctx: &egui::Context) {
         Ok(()) if added == 0 => app.notify(ctx, "The example scripts are there already"),
         Ok(()) => app.notify(
             ctx,
-            format!("{added} example scripts are in NPP Plug-Ins > Lua Scripts > examples"),
+            format!("{added} example scripts are in Plugins > Lua Scripts > examples"),
         ),
         Err(e) => app
             .dialogs
@@ -373,7 +373,7 @@ fn convert_macro(app: &mut App, ctx: &egui::Context, index: usize) {
     doc.set_caret(0, false);
     app.notify(
         ctx,
-        "Save it in the scripts folder to have it in NPP Plug-Ins > Lua Scripts",
+        "Save it in the scripts folder to have it in Plugins > Lua Scripts",
     );
 }
 
@@ -731,8 +731,8 @@ fn answer_later(app: &mut App, ctx: &egui::Context) {
     let id = egui::Id::unique("script_question");
     let modal = |title: &str, add: &mut dyn FnMut(&mut Ui)| {
         egui::Modal::new(id).show(ctx, |ui| {
-            ui.set_min_width(320.0);
-            ui.set_max_width(560.0);
+            ui.set_min_width(crate::narrow::width(ui.ctx(), 320.0));
+            ui.set_max_width(crate::narrow::width(ui.ctx(), 560.0));
             ui.heading(title);
             ui.add_space(8.0);
             add(ui);
@@ -853,7 +853,7 @@ fn new_script_ui(app: &mut App, ctx: &egui::Context) {
     let (enter, escape) = ctx.input(|i| (i.key_pressed(Key::Enter), i.key_pressed(Key::Escape)));
     let (mut ok, mut cancel) = (!focus && enter, escape);
     egui::Modal::new(egui::Id::unique("new_script")).show(ctx, |ui| {
-        ui.set_min_width(320.0);
+        ui.set_min_width(crate::narrow::width(ui.ctx(), 320.0));
         ui.heading("New Script");
         ui.add_space(8.0);
         let label = ui.label("Name:");
@@ -901,7 +901,7 @@ fn new_script_ui(app: &mut App, ctx: &egui::Context) {
 
 // ---- menus ------------------------------------------------------------------
 
-/// NPP Plug-Ins > Lua Scripts.
+/// Plugins > Lua Scripts.
 pub fn menu(app: &App, ui: &mut Ui, clicked: &mut Option<i32>) {
     let s = &app.scripts;
     let item = |ui: &mut Ui, title: &str, id: i32, on: bool, clicked: &mut Option<i32>| {

@@ -17,7 +17,7 @@ description: NotepadEX draait language servers voor aanvullen, hover, definities
 </ul>
 
 <h2>Opdrachten</h2>
-<p>De rest staat in <b>Plugins (NPP) &gt; Language Server</b>, waar Notepad++ bewaart wat plugins toevoegen, en in het opdrachtenpalet als <b>Language Server: …</b>.</p>
+<p>De rest staat in <b>Plugins &gt; Language Server</b>, waar Notepad++ bewaart wat plugins toevoegen, en in het opdrachtenpalet als <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Opdracht</th><th>Wat het doet</th></tr></thead>
 <tbody>
@@ -52,7 +52,7 @@ description: NotepadEX draait language servers voor aanvullen, hover, definities
 <p>Sommige servers draaien naast de hoofdserver: ESLint, Tailwind CSS en Biome naast de TypeScript-server, Ruff naast Pyright. ESLint, Tailwind CSS en Biome starten alleen in projecten die hun configuratiebestand hebben.</p>
 
 <h2>Instellingen: lsp.json</h2>
-<p><b>Plugins (NPP) &gt; Language Server &gt; Settings (lsp.json)</b>, of <b>Language Server: Settings</b> in het palet, opent <code>lsp.json</code> in de instellingenmap. Daarmee zet je servers uit, wijzig je hun opdrachtregel, geef je instellingen door en voeg je servers voor andere talen toe:</p>
+<p><b>Plugins &gt; Language Server &gt; Settings (lsp.json)</b>, of <b>Language Server: Settings</b> in het palet, opent <code>lsp.json</code> in de instellingenmap. Daarmee zet je servers uit, wijzig je hun opdrachtregel, geef je instellingen door en voeg je servers voor andere talen toe:</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -84,7 +84,7 @@ description: NotepadEX draait language servers voor aanvullen, hover, definities
 </div><!-- /panel -->
 <div data-os="web">
 <p>De web-app heeft language servers voor <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> en <b>TypeScript</b>, <b>TOML</b> en <b>YAML</b>. Ze horen bij de app en draaien in de browser, dus er is niets te installeren en uw tekst wordt nergens heen gestuurd. Een server wordt opgehaald als u voor het eerst een bestand in zijn taal opent en werkt daarna ook offline. Voor bestanden als <code>package.json</code> en <code>Cargo.toml</code> haalt de server ook het schema van het bestand op bij <code>schemastore.org</code>.</p>
-<p>Open de projectmap als werkruimte en de servers kijken ook in de andere bestanden: definities, verwijzingen en hernoemen gaan van bestand naar bestand, en TypeScript leest de typen van de pakketten in <code>node_modules</code>. Een los geopend bestand staat op zichzelf. Andere talen hebben het desktopprogramma nodig, omdat een browser geen programma's kan starten.</p>
+<p>Open de projectmap als werkruimte en de servers kijken ook in de andere bestanden: definities, verwijzingen en hernoemen gaan van bestand naar bestand, en TypeScript leest de typen van de pakketten in <code>node_modules</code>. Een los geopend bestand staat op zichzelf. Ook Python, shellscripts, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfiles, Prisma en Elm hebben een server. C, C++, C#, Java, Go, Rust en ongeveer 50 andere talen worden op naam gelezen, zonder typen: hun eigen servers hebben het desktopprogramma nodig, omdat een browser geen programma's kan starten.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

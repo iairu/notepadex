@@ -129,6 +129,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| (a.prefs_style.style as usize).to_string(),
         set: |a, v| a.prefs_style.style = crate::prefs_styles::Style::read(v),
     },
+    // what the Print window was set to (crate::print_setup)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "printing",
+        get: |a| a.print_ui.setup.value(),
+        set: |a, v| a.print_ui.setup = crate::print_setup::Setup::read(v),
+    },
     // the setup of the first start was there (crate::setup)
     Setting {
         gui_config: "NotepadEXView",
@@ -450,12 +457,32 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.settings.scroll_marks).into(),
         set: |a, v| a.settings.scroll_marks = is_true(v),
     },
+    // View > Hide Passwords and Keys (crate::conceal)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "hideSecrets",
+        get: |a| yes_no(a.hide_secrets).into(),
+        set: |a, v| a.hide_secrets = is_true(v),
+    },
     // View > Typewriter Mode (crate::zen)
     Setting {
         gui_config: "NotepadEXView",
         attribute: "typewriter",
         get: |a| yes_no(a.settings.typewriter).into(),
         set: |a, v| a.settings.typewriter = is_true(v),
+    },
+    // Plugins > Pixel Cats (crate::pixel_cats)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pixelCats",
+        get: |a| a.settings.cats.look.number().to_string(),
+        set: |a, v| a.settings.cats.look = crate::pixel_cats::Look::read(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pixelCatsRun",
+        get: |a| yes_no(a.settings.cats.run).into(),
+        set: |a, v| a.settings.cats.run = is_true(v),
     },
     // View > Graph View (crate::notes_graph)
     Setting {
@@ -807,7 +834,9 @@ pub const EXPLORER_FOLDERS: &str = "GUIConfig/NotepadEXView/explorerFolders";
 pub fn device_only(key: &str) -> bool {
     key.starts_with("Preferences/Cloud & Link/")
         || split_preference(key).is_some_and(|(_, _, id)| {
-            id == crate::backdrop::PATH || crate::integrations::is_password(id)
+            id == crate::backdrop::EDITOR.path
+                || id == crate::backdrop::TERMINAL.path
+                || crate::integrations::is_password(id)
         })
 }
 

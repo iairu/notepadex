@@ -44,7 +44,7 @@ pub const GROUPS: &[(&str, &[&str])] = &[
             "Zen Mode",
         ],
     ),
-    ("Window", &["New Window"]),
+    ("Window", &["Graphics", "New Window"]),
     ("Chat", &["Appearance", "Context", "Models", "Tools"]),
     (
         "Features",
@@ -60,7 +60,7 @@ pub const GROUPS: &[(&str, &[&str])] = &[
         "Application",
         &["Keyboard", "Settings Sync", "Update", "Other"],
     ),
-    ("Security", &["Lock"]),
+    ("Security", &["Lock", "Passwords"]),
     (
         "Extensions",
         &[

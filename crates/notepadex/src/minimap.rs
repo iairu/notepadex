@@ -63,6 +63,10 @@ const LEFT: f32 = 5.0;
 const MAX_COLS: usize = 4000;
 /// Lines whose colours are kept at most.
 const MAX_CACHED: usize = 20_000;
+/// When more stretches of lines than this are missing, those this near are
+/// highlighted together, with the lines between them.
+const STRETCHES: usize = 4;
+const NEAR: usize = 100;
 /// Larger documents are not searched for marks as they change.
 const MAX_SEARCH: usize = 4 << 20;
 
@@ -218,6 +222,8 @@ pub struct Cache {
     moved: bool,
     /// The grammars that had loaded when the lines were made.
     loaded: usize,
+    /// See [`late`](Self::late).
+    late: u64,
     /// The editor drew since the Document Map did. The panel is drawn
     /// before the editor, so right after a command changed the text it
     /// shows the colours of the text before for that frame.
@@ -230,6 +236,16 @@ impl Cache {
     pub fn loaded(&mut self, grammars: usize) {
         if std::mem::replace(&mut self.loaded, grammars) != grammars {
             self.lines.clear();
+        }
+    }
+
+    /// Makes the lines without colours again when `late` is another number:
+    /// some have come that were too slow to wait for
+    /// ([`Syntax::late`](crate::syntax::Syntax::late)).
+    pub fn late(&mut self, late: u64) {
+        if std::mem::replace(&mut self.late, late) != late {
+            self.lines
+                .retain(|_, segs| segs.is_empty() || segs.iter().any(|s| s.color.is_some()));
         }
     }
 
@@ -298,11 +314,15 @@ impl Cache {
             .filter(|l| !self.lines.contains_key(l))
             .collect();
         missing.dedup();
-        // neighbours are highlighted together
-        for run in missing.chunk_by(|a, b| a + 1 == *b) {
+        // neighbours are highlighted together, and when there are many
+        // stretches also those near each other: each call goes through the
+        // levels of the syntax tree above it
+        let stretches = missing.chunk_by(|a, b| a + 1 == *b).count();
+        let near = if stretches > STRETCHES { NEAR } else { 1 };
+        for run in missing.chunk_by(|a, b| b - a <= near) {
             let (first, last) = (run[0], run[run.len() - 1] + 1);
             let colored = highlight(doc, first, last, &|_| 0..MAX_COLS);
-            for line in first..last {
+            for &line in run {
                 let runs = colored.get(line - first).map_or(&[][..], |r| &r[..]);
                 let segs = segments(&crate::long_line::head(doc, line), runs, tab);
                 self.lines.insert(line, segs);
@@ -453,14 +473,15 @@ pub fn git_colour(mark: LineMark) -> Color32 {
 
 /// The diagnostics marks are of: how often the server's were made and how
 /// many there are, those of the syntax and how many are hidden, the same of
-/// the tasks', and the text's revision.
-type DiagnosticsOf = (u64, usize, usize, usize, usize, usize, u64);
+/// the tasks', the text's revision, and the marks of deceptive characters.
+type DiagnosticsOf = (u64, usize, usize, usize, usize, usize, u64, usize);
 
 /// The marks of the lines with a diagnostic, found again only when those
 /// changed, or the text did and it rests: a file can have thousands.
 fn diagnostic_marks<'a>(
     doc: &Document,
     lsp: &crate::lsp_ui::LspView,
+    deceptive: &[crate::deceptive::Mark],
     busy: bool,
     kept: &'a mut Option<(DiagnosticsOf, Vec<Mark>)>,
 ) -> &'a [Mark] {
@@ -472,6 +493,7 @@ fn diagnostic_marks<'a>(
         std::sync::Arc::as_ptr(&lsp.build.all) as usize,
         lsp.build.hidden.len(),
         doc.revision(),
+        deceptive.as_ptr() as usize,
     );
     let still = |k: &DiagnosticsOf| (k.0, k.1) == (key.0, key.1) && (busy || k == &key);
     if !kept.as_ref().is_some_and(|(k, _)| still(k)) {
@@ -479,10 +501,17 @@ fn diagnostic_marks<'a>(
         let mut out: Vec<Mark> = Vec::new();
         // the most severe on top; hints are too many to help
         for severity in (1..=3).rev() {
+            let color = crate::lsp_ui::severity_color(severity);
+            let hidden = deceptive
+                .iter()
+                .filter(|m| crate::deceptive::colour(m.kind) == color)
+                .map(|m| (m.start, m.end));
             let mut lines: Vec<(usize, usize)> = lsp
                 .underlined()
                 .filter(|s| s.severity == severity)
-                .map(|s| (doc.line_of(s.start.min(last)), doc.line_of(s.end.min(last))))
+                .map(|s| (s.start, s.end))
+                .chain(hidden)
+                .map(|(a, b)| (doc.line_of(a.min(last)), doc.line_of(b.min(last))))
                 .collect();
             lines.sort_unstable();
             let from = out.len();
@@ -493,7 +522,7 @@ fn diagnostic_marks<'a>(
                         first: a,
                         last: b,
                         lane: Lane::Diagnostic,
-                        color: crate::lsp_ui::severity_color(severity),
+                        color,
                     }),
                 }
             }
@@ -534,7 +563,7 @@ pub fn marks(doc: &Document, view: &mut ViewState) -> Vec<Mark> {
         out.extend(there.map(|&l| one(l, Lane::Search, *color)));
     }
     let kept = &mut view.map.diagnostics;
-    let marks = diagnostic_marks(doc, &view.lsp, view.busy, kept).iter();
+    let marks = diagnostic_marks(doc, &view.lsp, &view.deceptive.marks, view.busy, kept).iter();
     out.extend(marks.filter(|m| m.first <= last).map(|m| Mark {
         last: m.last.min(last),
         ..*m
@@ -883,6 +912,43 @@ mod tests {
         assert_eq!(cache.lines.len(), 4);
         cache.refresh(&d, 4, (1, 2), &[vec![run(0, 1, Color32::BLUE)]]);
         assert_eq!(cache.lines.len(), 1);
+    }
+
+    #[test]
+    fn late_colours_are_asked_for() {
+        let doc = doc("fn a\nb\n\n");
+        let mut cache = Cache::default();
+        let red = run(0, 2, Color32::RED);
+        let runs = [vec![red], vec![], vec![]];
+        cache.refresh(&doc, 4, (0, 3), &runs);
+        cache.late(0);
+        assert_eq!(cache.lines.len(), 3);
+        cache.late(1);
+        // the one with words and no colours is made again
+        let mut kept: Vec<usize> = cache.lines.keys().copied().collect();
+        kept.sort_unstable();
+        assert_eq!(kept, [0, 2]);
+    }
+
+    #[test]
+    fn scattered_lines_are_highlighted_together() {
+        let doc = doc(&"word\n".repeat(600));
+        let lay = Layout::new(&doc, None, 4);
+        let mut cache = Cache::default();
+        let mut asked = Vec::new();
+        let mut ask = |doc: &Document, first: usize, last: usize, _: &crate::syntax::Shown| {
+            asked.push((first, last));
+            vec![Vec::new(); last.min(doc.len_lines()) - first]
+        };
+        cache.fill(&doc, 4, &lay, 0..600, &mut ask);
+        cache.lines.retain(|l, _| l % 7 != 3 && *l != 500);
+        cache.fill(&doc, 4, &lay, 0..200, &mut ask);
+        cache.lines.remove(&3);
+        cache.lines.remove(&400);
+        cache.fill(&doc, 4, &lay, 0..600, &mut ask);
+        assert_eq!(asked[..2], [(0, 600), (3, 200)]);
+        assert_eq!(asked[2], (3, 4));
+        assert_eq!(cache.lines.len(), 600);
     }
 
     #[test]

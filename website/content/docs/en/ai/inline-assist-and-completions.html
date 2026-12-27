@@ -29,7 +29,7 @@ new: 0.6.8
 <p><b>AI Completion Settings...</b> chooses the server, the model, the pause and the most lines of a completion. Small models made for filling in code answer fastest, for example:</p>
 <pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
 
-<h2 id="built-in" data-en>Completions without Ollama</h2>
+<h2 id="built-in">Completions without Ollama</h2>
 <p>On the desktop, NotepadEX can run a small model itself. Nothing is downloaded until you ask for it, and everything else works without it.</p>
 <ol class="steps">
 <li>Choose <b>Edit &gt; AI Completion &gt; AI Completion Settings...</b> and select <b>Built in, offline</b>.</li>
@@ -65,6 +65,17 @@ new: 0.6.8
 </ol>
 <p>The keys are the same, and <b>Predict the Next Edit</b> works too. For Copilot on a GitHub Enterprise server, enter its address under <b>GitHub address</b>.</p>
 <p>The documents you complete in are sent to GitHub, except files that hold secrets by their name, documents in which NotepadEX finds a password or key, and encrypted documents. Copilot learns of your other open files and the project's folders only when you tick <b>Let Copilot use other open files and the project's folders</b>.</p>
+
+<h3 id="zeta">Zed's Zeta</h3>
+<p>Zeta 2.1 is the edit prediction model of the Zed editor. Zed publishes it under the Apache 2.0 license, and NotepadEX can use it on your own Ollama. It gives completions and next edits, also in the middle of a line. Nothing is sent to Zed, and you need no Zed account. The model does not come with NotepadEX.</p>
+<ol class="steps">
+<li>Install <a href="https://ollama.com/download">Ollama</a> and start it.</li>
+<li>Choose <b>Edit &gt; AI Completion &gt; AI Completion Settings...</b> and select <b>Zed's Zeta</b>.</li>
+<li>Press <b>Download</b>. Ollama fetches the model once, 5.1 GB from huggingface.co. <b>Delete</b> removes it again.</li>
+<li>Turn on <b>Show completions as you type</b>.</li>
+</ol>
+<p>It needs about 6 GB of memory and is slow without a graphics card. The download is a <a href="https://huggingface.co/mradermacher/zeta-2.1-GGUF">conversion for Ollama</a> that Zed did not make; NotepadEX checks it against a known checksum and deletes a file that differs.</p>
+<p>If you already have Zeta 2 or 2.1 in Ollama, also in another size, select <b>An AI model</b> and choose it there. That works in the web app too.</p>
 
 <h3>In the web app</h3>
 <p>The page talks to Ollama from your browser, so Ollama has to allow the page. The settings window shows the exact command, which looks like this:</p>

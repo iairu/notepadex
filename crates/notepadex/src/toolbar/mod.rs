@@ -115,7 +115,7 @@ fn plugin_of(id: i32, label: &str) -> Option<String> {
         return Some(name.to_string());
     }
     let (first, rest) = label.split_once(": ")?;
-    if first == "NPP Plug-Ins" {
+    if first == "Plugins" {
         return rest.split_once(": ").map(|(plugin, _)| plugin.to_string());
     }
     let named = ["Lua Scripts", "Language Server"];
@@ -298,7 +298,7 @@ impl Bar {
         let key = p.item.key().map(str::to_string);
         self.layout
             .removed
-            .extend(key.filter(|k| k.starts_with("@NPP Plug-Ins: ")));
+            .extend(key.filter(|k| k.starts_with("@Plugins: ")));
         let mut items = self.layout.items();
         items.remove(i);
         self.layout.set_items(items);
@@ -444,6 +444,20 @@ fn width(ui: &Ui, face: &Face, icon: f32) -> f32 {
     (content + 2.0 * PAD).ceil()
 }
 
+/// Quiet colours behind the buttons, for the light icons of dark themes.
+fn dark_buttons(v: &mut egui::Visuals, theme: &crate::theme::Theme) {
+    let hot = theme.tool_fill(true);
+    let w = &mut v.widgets;
+    // a button that is switched on: its outline tells it from the others,
+    // which have none
+    v.selection.bg_fill = theme.tool_fill(false);
+    w.inactive.bg_stroke.color = theme.bg.lerp_to_gamma(theme.text, 0.4);
+    for state in [&mut w.hovered, &mut w.active, &mut w.open] {
+        state.weak_bg_fill = hot;
+        state.bg_fill = hot;
+    }
+}
+
 /// One button, `icon` points high and `w` wide.
 fn button(
     ui: &mut Ui,
@@ -585,6 +599,9 @@ fn draw(app: &App, bar: &mut Bar, ui: &mut Ui, icon: f32, acts: &mut Vec<Act>) -
     let mut row = |ui: &mut Ui| {
         ui.spacing_mut().item_spacing.x = 0.0;
         ui.set_min_width(room);
+        if app.theme.is_dark() {
+            dark_buttons(ui.visuals_mut(), &app.theme);
+        }
         ui.add_space(2.0);
         for (i, f, w) in &shown[..fits] {
             let (Some(i), Some(f)) = (*i, f) else {
@@ -716,9 +733,9 @@ mod tests {
     fn plugins_of_commands() {
         let of = |id, label| plugin_of(id, label);
         assert_eq!(of(22000, "x").as_deref(), Some("Converter"));
-        let compare = "NPP Plug-Ins: Compare: Set as First";
+        let compare = "Plugins: Compare: Set as First";
         assert_eq!(of(22100, compare).as_deref(), Some("Compare"));
-        assert_eq!(of(1, "NPP Plug-Ins: Plugins Admin"), None);
+        assert_eq!(of(1, "Plugins: Plugins Admin"), None);
         assert_eq!(of(1, "Lua Scripts: Run").as_deref(), Some("Lua Scripts"));
         assert_eq!(of(1, "File: New"), None);
     }

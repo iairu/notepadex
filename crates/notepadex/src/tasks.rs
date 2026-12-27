@@ -156,85 +156,7 @@ pub struct Resolved {
 
 // ---- tasks.json -----------------------------------------------------------
 
-/// The first character from `i` on that is not white space or a comment.
-fn after_blanks(b: &[char], mut i: usize) -> Option<char> {
-    while let Some(&c) = b.get(i) {
-        match (c, b.get(i + 1)) {
-            ('/', Some('/')) => {
-                while b.get(i).is_some_and(|c| *c != '\n') {
-                    i += 1;
-                }
-            }
-            ('/', Some('*')) => {
-                i += 2;
-                while i < b.len() && !(b[i] == '*' && b.get(i + 1) == Some(&'/')) {
-                    i += 1;
-                }
-                i += 2;
-            }
-            (c, _) if c.is_whitespace() => i += 1,
-            _ => return Some(c),
-        }
-    }
-    None
-}
-
-/// JSON with `//` and `/* */` comments and trailing commas, as Zed's
-/// settings files allow, made plain JSON.
-pub fn strip_jsonc(text: &str) -> String {
-    let b: Vec<char> = text.chars().collect();
-    let mut out = String::with_capacity(text.len());
-    let mut i = 0;
-    let mut in_string = false;
-    while i < b.len() {
-        let c = b[i];
-        if in_string {
-            out.push(c);
-            if c == '\\' && i + 1 < b.len() {
-                out.push(b[i + 1]);
-                i += 2;
-                continue;
-            }
-            if c == '"' {
-                in_string = false;
-            }
-            i += 1;
-            continue;
-        }
-        match c {
-            '"' => {
-                in_string = true;
-                out.push(c);
-                i += 1;
-            }
-            '/' if b.get(i + 1) == Some(&'/') => {
-                while i < b.len() && b[i] != '\n' {
-                    i += 1;
-                }
-            }
-            '/' if b.get(i + 1) == Some(&'*') => {
-                i += 2;
-                while i + 1 < b.len() && !(b[i] == '*' && b[i + 1] == '/') {
-                    i += 1;
-                }
-                i += 2;
-            }
-            ',' => {
-                // a trailing comma, also with a comment behind it
-                let next = after_blanks(&b, i + 1);
-                if !matches!(next, Some('}') | Some(']')) {
-                    out.push(c);
-                }
-                i += 1;
-            }
-            _ => {
-                out.push(c);
-                i += 1;
-            }
-        }
-    }
-    out
-}
+pub use nex_core::jsonc::strip as strip_jsonc;
 
 fn strings(v: Option<&Value>) -> Vec<String> {
     v.and_then(Value::as_array)
@@ -1850,6 +1772,50 @@ fn start(app: &mut App, ctx: &egui::Context, _run: u64, task: &Resolved) -> Resu
 /// Runs a resolved task, kept with the recent ones.
 pub fn run_task(app: &mut App, ctx: &egui::Context, task: Resolved) {
     run_task_with(app, ctx, task, true);
+}
+
+/// Runs commands of NotepadEX itself for `project`, one after the other, each
+/// with its label. Gives the number [`crate::python_packages::ended`] hears
+/// of; None when the first could not start.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn run_steps(
+    app: &mut App,
+    ctx: &egui::Context,
+    project: &Path,
+    env: &[(String, String)],
+    steps: Vec<(String, Vec<String>)>,
+) -> Option<u64> {
+    let task = |(label, argv): (String, Vec<String>)| {
+        let (program, args) = argv.split_first()?;
+        let mut task = resolve(&one_off_def(""), &Context::new())?;
+        task.label = label;
+        task.command = program_here(program);
+        task.args = args.to_vec();
+        task.env = env.to_vec();
+        task.cwd = Some(project.to_path_buf());
+        task.project = Some(project.to_path_buf());
+        task.reveal = Reveal::NoFocus;
+        task.hide = Hide::OnSuccess;
+        Some(task)
+    };
+    let steps: Vec<Resolved> = steps.into_iter().filter_map(task).collect();
+    let started = runs::begin(app, ctx, runs::in_a_row(steps));
+    started.then(|| app.tasks.runs.last_id())
+}
+
+/// `program` as the system's shell runs it, its path quoted when needed.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn program_here(program: &str) -> String {
+    if !cfg!(windows) {
+        return quote_posix(program);
+    }
+    let quoted = quote_powershell(program);
+    if quoted == program {
+        quoted
+    } else {
+        // a quoted program is run with PowerShell's call operator
+        format!("& {quoted}")
+    }
 }
 
 /// Runs `command`, typed in the task modal, as a one-off task with the

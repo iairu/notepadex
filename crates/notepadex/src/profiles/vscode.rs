@@ -10,6 +10,7 @@ use super::import::{Files, Imported};
 use super::Part;
 use crate::keymap::parse_key;
 use crate::shortcuts::places::Place;
+use crate::shortcuts::when::{Scope, When};
 use crate::styler::Model;
 use egui::KeyboardShortcut;
 use serde_json::{Map, Value};
@@ -20,8 +21,9 @@ use std::collections::BTreeMap;
 pub struct Key {
     pub id: i32,
     pub key: Option<KeyboardShortcut>,
-    /// Its `when` names one place: only there.
-    pub place: Option<Place>,
+    /// Its `when` names one place, or a condition that is known here: only
+    /// then.
+    pub place: Option<Scope>,
 }
 
 const SETTINGS: &str = "settings.json";
@@ -238,6 +240,11 @@ const LANGUAGES: [(&str, &str); 30] = [
     ("typescriptreact", "TSX"),
     ("yaml", "YAML"),
 ];
+
+/// Zed's name of the language VS Code calls `id`.
+pub fn language_name(id: &str) -> Option<&'static str> {
+    LANGUAGES.iter().find(|l| l.0 == id).map(|l| l.1)
+}
 
 /// `(VS Code's theme, Notepad++'s)`, where they are the same colours.
 const THEMES: [(&str, &str); 4] = [
@@ -632,12 +639,16 @@ impl Converter {
                 }
                 (Some(id), Some(k)) => {
                     // the editor's commands say they are its own; their key
-                    // is one for everywhere here
+                    // is one for everywhere here, unless they ask more,
+                    // such as a language
                     let when = b.get("when").and_then(Value::as_str);
-                    let place = when
-                        .and_then(Place::from_when)
-                        .filter(|p| *p != Place::Editor);
-                    out.retain(|o| (o.id, o.place) != (id, place));
+                    let place = when.and_then(When::from_vscode).map(Scope::When);
+                    let place = place.or_else(|| {
+                        when.and_then(Place::from_when)
+                            .filter(|p| *p != Place::Editor)
+                            .map(Scope::Place)
+                    });
+                    out.retain(|o| o.id != id || o.place != place);
                     out.push(Key {
                         id,
                         key: Some(k),
@@ -1259,6 +1270,7 @@ mod tests {
             { "key": "ctrl+k ctrl+w", "command": "workbench.action.closeAllEditors" },
             { "key": "f9", "command": "workbench.action.files.save" },
             { "key": "ctrl+t", "command": "workbench.action.files.newUntitledFile", "when": "terminalFocus" },
+            { "key": "ctrl+m", "command": "editor.action.deleteLines", "when": "editorTextFocus && editorLangId == 'shellscript'" },
             { "key": "x", "command": "undo" },
             { "key": "ctrl+1", "command": "some.extension" }
         ]"#;
@@ -1285,7 +1297,12 @@ mod tests {
                 Key {
                     id: crate::resources::command_id("IDM_FILE_NEW").unwrap(),
                     key: key("Ctrl+T"),
-                    place: Some(Place::Terminal)
+                    place: Some(Place::Terminal.into())
+                },
+                Key {
+                    id: crate::keymap::CMD_DELETE_LINE,
+                    key: key("Ctrl+M"),
+                    place: Some(Scope::parse("Editor && language == \"Shell Script\"").unwrap())
                 },
             ]
         );

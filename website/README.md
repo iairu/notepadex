@@ -59,7 +59,7 @@ The pages under `/docs/` are built by `docs.mjs` from `content/docs/`, in the la
 - `<h2>` and `<h3>` get ids and go into the table of contents. Pictures are `/docs-img/<name>.webp` from `static/docs-img/` and need an `alt`; their sizes are filled in. Most are taken from the program by [`shots/take.py`](shots/README.md).
 - Where the steps differ by platform, `<div class="os"><div data-os="windows" data-label="Windows">...</div><!-- /panel --> ... </div><!-- /os -->` shows tabs that remember the reader's choice. `data-os` takes `windows`, `mac`, `linux` and `web`, several separated by commas.
 - `<ol class="steps" data-howto="...">` is also written as HowTo data, and `<details class="faq">` as FAQPage data. Each page also gets TechArticle and breadcrumb data, and the home a search box for search engines.
-- A section added to an English page before its translations have it is marked `<h2 data-en>`: the translated pages then show it in English, in its place. Without the mark the build fails. Remove the mark when every translation has the section.
+- The docs are changed in English only. A section that a page's translations do not have yet shows in English on the translated pages, in its place, and one taken out of the English page disappears from them. `content/docs/translated.json` lists the headings that the translations of each page have. After translating the new sections of a page into every language, run `node tools/translated-sections.mjs <section>/<page>` to update its list. When you reword an English heading, its id changes and its section shows in English too; give the heading its old id (`<h2 id="...">`) if the translations are still right.
 - `{{repo}}`, `{{issues}}`, `{{newissue}}` and `{{version}}` are replaced as on the other pages.
 - The words of the frame (header, search, footer) are in `content/docs/i18n/<lang>.json`. A translation goes into `content/docs/<lang>/` with the same file names, and is published under `/<lang>/docs/` with `hreflang` links between the languages; `LANGS` in `docs.mjs` lists them.
 
@@ -102,7 +102,9 @@ You need Rust (`rustup`). The script adds the `wasm32-unknown-unknown` target an
 
 When Chrome or Chromium is installed, the script takes the app apart: what it needs to start stays in `notepadex_bg.wasm`, and the rest goes to `parts/`, which loads when the editor is there. [docs/WEB_PARTS.md](../docs/WEB_PARTS.md) explains how. Without Chrome the app stays in one piece.
 
-The language servers of the web app (JSON, CSS, HTML, JavaScript and TypeScript, TOML and YAML) are web workers in `dist/app/lsp/`. Their code is in `crates/nex-lsp/web`; the script installs its npm packages and bundles them. `npm test` in that folder runs their tests.
+The language servers of the web app are web workers in `dist/app/lsp/`. Their code is in `crates/nex-lsp/web`; the script installs its npm packages and bundles them. `npm test` in that folder runs their tests.
+
+What runs the code of Zed extensions in the web app is in `dist/app/ext/`, built in the same way from `crates/nex-ext-host/web`.
 
 The script stamps the page and the service worker with a hash of the build. A new build therefore replaces the copy that browsers and home screen apps keep for use without a connection.
 

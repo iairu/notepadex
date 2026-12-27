@@ -292,7 +292,9 @@ another file.
 
 - **It restarts once.** If the restarted NotepadEX crashes too within 30 minutes, it stays closed. A message
   names the likely cause and asks whether to open it again. After an OpenGL driver crashed twice on Windows, it
-  opens with DirectX when you answer **Yes**. The same limit counts for a window that keeps failing.
+  opens with DirectX when you answer **Yes**, and after a DirectX driver did, without the graphics card. The same limit counts for a window that keeps failing.
+- **A graphics card or method chosen in Preferences > Graphics** is given up when its driver ends NotepadEX, or
+  when a start with it fails: the next start is Automatic, and says so.
 - **A crash in the first 20 seconds** leads to the question [below](#when-notepadex-doesnt-start), which also
   offers a safe start.
 - **Quitting, the Task Manager, `kill`, signing out and shutting down** are no crashes. Neither is a fault after
@@ -302,11 +304,27 @@ another file.
 - With a master password, the restarted NotepadEX asks for it.
 - Some drivers end the program without a fault, with an exit code like that of the Task Manager. That can't be
   told apart, so NotepadEX doesn't restart then.
-- On macOS the cause is often "not known".
 - On Linux the message needs `zenity` or a desktop portal. Without them NotepadEX just stays closed.
 
 For this, a second `notepadex` process waits for each window's process to end, and ends with it. It has no window
 and does nothing else. `crates/notepadex/src/relaunch/mod.rs` has the details.
+
+## When the graphics driver is reset
+
+A driver update, a driver that stops answering or a graphics card that is taken away ends everything drawn with
+it. NotepadEX notices it, draws its windows anew and goes on: documents, undo, terminals and running programs are
+not touched. The window may stand still for a moment, for as long as the driver takes to come back.
+
+- **If the driver is not back after 20 seconds**, or is reset five times within a minute, NotepadEX saves the
+  session and starts again with it. Terminals and programs running in them end then. What you
+  typed while the window stood still may be missing.
+- **OpenGL drivers** must say when they were reset. With one that does not, NotepadEX
+  notices it only once drawing fails.
+- **A graphics card or driver chosen** in Preferences > Graphics that is reset over and over goes back to
+  Automatic with that start.
+- Crashes inside the driver end the program: see [above](#when-notepadex-crashes).
+
+`crates/notepadex/vendor/eframe/NOTEPADEX.md` and `crates/notepadex/src/textures.rs` have the details.
 
 ## When NotepadEX doesn't start
 
@@ -343,6 +361,27 @@ so a report has no text of your documents. The last 20 are kept, and the last 10
 **? > Crash Reports...** lists them. **Report on GitHub...** opens a new issue in the browser with
 the version and system filled in, and the folder with the report, which you can attach.
 NotepadEX never sends a report itself.
+
+## When memory runs out
+
+The system stops a program, or refuses it memory, when the computer has none left. NotepadEX looks at
+the free memory every few seconds and frees its own before that, in two steps:
+
+- **Getting short** (less than an eighth of the memory is free, 2 GB at the most): a tab sleeps after a
+  minute out of sight, not after ten. The models of the built-in AI, dictation and text recognition
+  are let go of unless they are in use, and so are pictures and diagrams of previews that are not on
+  screen.
+- **Almost out** (less than a sixteenth, 1 GB at the most): all tabs out of sight sleep at once, also
+  with `"sleep_tabs_after": 0`, and the rules of the grammar checker are let go of. If memory is still
+  short two seconds later, the largest [helper program](LANGUAGE_SERVERS.md) is stopped, if it is
+  large enough to matter.
+
+On computers with little memory the limits are 512 MB and 256 MB, or a quarter of the memory if that is less.
+
+Nothing is lost by it. The text of a sleeping tab is packed in memory, with its undo steps, and is back
+when the tab is shown. A tab with unsaved changes keeps its text as it is, unless the computer is almost
+out of memory and the text is 1 MB or more: then it is packed as well. It still counts as unsaved, and
+the session on the disk has it as before.
 
 ## When the window hangs
 

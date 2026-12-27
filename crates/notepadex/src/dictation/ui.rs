@@ -226,9 +226,9 @@ fn model_list(ui: &mut Ui, t: &Theme, d: &super::Dictation) -> Option<Ask> {
 }
 
 fn language_box(ui: &mut Ui, id: &str, settings: &mut Settings) {
-    egui::ComboBox::from_id_salt(id)
+    crate::narrow::combo(ui.ctx(), egui::ComboBox::from_id_salt(id))
         .selected_text(settings.language_name())
-        .width(230.0)
+        .width(crate::narrow::field(ui.ctx(), 230.0))
         .height(320.0)
         .show_ui(ui, |ui| {
             ui.selectable_value(&mut settings.language, String::new(), "Any language");
@@ -275,7 +275,7 @@ pub fn settings(app: &mut App, ctx: &egui::Context) {
         .frame(egui::Frame::window(&ctx.global_style()).fill(t.dialog_bg))
         .show(ctx, |ui| {
             ui.visuals_mut().override_text_color = Some(t.text);
-            ui.set_width(470.0);
+            ui.set_width(crate::narrow::width(ui.ctx(), 470.0));
             ui.label(RichText::new("Speech model").strong());
             ui.label(
                 RichText::new(
@@ -306,14 +306,17 @@ pub fn settings(app: &mut App, ctx: &egui::Context) {
                     ui.end_row();
 
                     ui.label("Punctuation:");
-                    egui::ComboBox::from_id_salt("dictation_punctuation")
-                        .selected_text(d.settings.punctuation.title())
-                        .width(230.0)
-                        .show_ui(ui, |ui| {
-                            for p in Punctuation::ALL {
-                                ui.selectable_value(&mut d.settings.punctuation, p, p.title());
-                            }
-                        });
+                    crate::narrow::combo(
+                        ui.ctx(),
+                        egui::ComboBox::from_id_salt("dictation_punctuation"),
+                    )
+                    .selected_text(d.settings.punctuation.title())
+                    .width(crate::narrow::field(ui.ctx(), 230.0))
+                    .show_ui(ui, |ui| {
+                        for p in Punctuation::ALL {
+                            ui.selectable_value(&mut d.settings.punctuation, p, p.title());
+                        }
+                    });
                     ui.end_row();
 
                     ui.label("Write after a pause of:");
@@ -327,9 +330,9 @@ pub fn settings(app: &mut App, ctx: &egui::Context) {
                     ui.end_row();
 
                     ui.label("Stop after silence of:");
-                    egui::ComboBox::from_id_salt("dictation_stop")
+                    crate::narrow::combo(ui.ctx(), egui::ComboBox::from_id_salt("dictation_stop"))
                         .selected_text(silence(d.settings.stop_after))
-                        .width(230.0)
+                        .width(crate::narrow::field(ui.ctx(), 230.0))
                         .show_ui(ui, |ui| {
                             for s in [15, 30, 60, 120, 300, 0] {
                                 ui.selectable_value(&mut d.settings.stop_after, s, silence(s));
@@ -342,7 +345,7 @@ pub fn settings(app: &mut App, ctx: &egui::Context) {
                         egui::TextEdit::multiline(&mut d.settings.words)
                             .hint_text("Names and rare words you use, with commas")
                             .desired_rows(2)
-                            .desired_width(300.0),
+                            .desired_width(crate::narrow::field(ui.ctx(), 300.0)),
                     );
                     ui.end_row();
 
@@ -401,18 +404,21 @@ fn microphone_box(ui: &mut Ui, d: &mut super::Dictation) -> bool {
         "" => "The system's microphone",
         id => devices.iter().find(|m| m.id == id).map_or(id, |m| &m.name),
     };
-    egui::ComboBox::from_id_salt("dictation_microphone")
-        .selected_text(elide(name, 34))
-        .width(230.0)
-        .show_ui(ui, |ui| {
-            ui.selectable_value(chosen, String::new(), "The system's microphone");
-            for m in devices {
-                ui.selectable_value(chosen, m.id.clone(), &m.name);
-            }
-            if d.looking.is_some() {
-                ui.weak("Looking for microphones…");
-            }
-        });
+    crate::narrow::combo(
+        ui.ctx(),
+        egui::ComboBox::from_id_salt("dictation_microphone"),
+    )
+    .selected_text(elide(name, 34))
+    .width(crate::narrow::field(ui.ctx(), 230.0))
+    .show_ui(ui, |ui| {
+        ui.selectable_value(chosen, String::new(), "The system's microphone");
+        for m in devices {
+            ui.selectable_value(chosen, m.id.clone(), &m.name);
+        }
+        if d.looking.is_some() {
+            ui.weak("Looking for microphones…");
+        }
+    });
     ui.small_button("⟳")
         .on_hover_text("Look for microphones again")
         .clicked()
@@ -511,14 +517,17 @@ pub fn transcribe(app: &mut App, ctx: &egui::Context) {
                     ui.end_row();
 
                     ui.label("Write as:");
-                    egui::ComboBox::from_id_salt("dictation_format")
-                        .selected_text(d.settings.format.title())
-                        .width(230.0)
-                        .show_ui(ui, |ui| {
-                            for f in Format::ALL {
-                                ui.selectable_value(&mut d.settings.format, f, f.title());
-                            }
-                        });
+                    crate::narrow::combo(
+                        ui.ctx(),
+                        egui::ComboBox::from_id_salt("dictation_format"),
+                    )
+                    .selected_text(d.settings.format.title())
+                    .width(crate::narrow::field(ui.ctx(), 230.0))
+                    .show_ui(ui, |ui| {
+                        for f in Format::ALL {
+                            ui.selectable_value(&mut d.settings.format, f, f.title());
+                        }
+                    });
                     ui.end_row();
 
                     ui.label("");

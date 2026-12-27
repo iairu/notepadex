@@ -389,6 +389,15 @@ impl Theme {
             .unwrap_or_else(|| self.ctrl_bg.lerp_to_gamma(accent, 0.25))
     }
 
+    /// Behind the icon of a toolbar button in dark themes: one that is
+    /// switched on, or (`hot`) one under the pointer. Only a little lighter
+    /// than the toolbar, since the icons are light: on the colours of
+    /// other buttons and of selected text they are hard to make out.
+    pub fn tool_fill(&self, hot: bool) -> Color32 {
+        let step = if hot { 0.12 } else { 0.07 };
+        self.bg.lerp_to_gamma(self.text, step)
+    }
+
     pub fn is_dark(&self) -> bool {
         self.mode != Mode::Light
     }
@@ -589,6 +598,26 @@ mod tests {
         let t = Theme::new(Mode::Dark(Tone::Customized(c)));
         assert_eq!((t.bg, t.text), (rgb(0x123456), rgb(0xABCDEF)));
         assert!(t.is_dark());
+    }
+
+    #[test]
+    fn toolbar_buttons_stay_dark_behind_light_icons() {
+        let mut themes: Vec<Theme> = [Tone::Black, Tone::Red, Tone::Blue, Tone::Olive]
+            .map(|t| Theme::new(Mode::Dark(t)))
+            .into();
+        for ext in nex_ext::builtin::extensions() {
+            let defs = ext.themes.iter().flat_map(|f| &f.themes);
+            themes.extend(defs.map(Theme::from_extension).filter(Theme::is_dark));
+        }
+        assert_eq!(themes.len(), 7);
+        for t in themes {
+            let (on, hot) = (t.tool_fill(false), t.tool_fill(true));
+            // seen on the toolbar, but closer to it than to the icon
+            assert!(contrast(on, t.bg) > 1.05, "{t:?}");
+            assert!(contrast(hot, t.bg) > contrast(on, t.bg), "{t:?}");
+            assert!(contrast(hot, t.bg) < 1.6, "{t:?}");
+            assert!(contrast(hot, t.text) >= 4.5, "{t:?}");
+        }
     }
 
     #[test]

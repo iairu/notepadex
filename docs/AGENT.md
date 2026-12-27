@@ -32,9 +32,15 @@ The model picker then lists the provider's models under its name, beside Ollama'
 
 Hosted models are billed by their provider. The context window setting is Ollama's alone; hosted models use their own.
 
+## When a model cannot be used
+
+NotepadEX looks whether a model or an agent works when you pick it in the panel's list. If it doesn't, the thread says why, with **Check Again**: the server cannot be reached, the model is not installed in Ollama (with the command that installs it), the API key was refused, or the agent's program is missing, ended, or wants you to sign in. A message to it is answered with the reason too. A model that is gone stays picked until you choose another one: NotepadEX does not change to another model by itself.
+
 ## Agent Panel
 
 The agent works in the project: the folders of **Folder as Workspace**, or, without them, the folders of the open files. It also works on the open documents, untitled ones included.
+
+**The document in front of you** is the one that "summarize the document" or "fix this file" means: the tab last active in the editor, untitled and unsaved ones included. Every message tells the model which one it is. A model with tools then reads it when the message is about it. A model without tools, or in the Minimal profile, gets its text with the message (a long one with its middle left out, and only again when it has changed). An external agent gets the path, and the text too when the document has unsaved changes, has no file or is outside the first project folder. The text of a file that may hold passwords or keys (below) is not sent this way, and secrets inside other documents are hidden in it, for external agents too.
 
 It has Zed's file tools: `read_file`, `write_file` (creates or overwrites a file), `edit_file`, `list_directory`, `find_path`, `grep`, `create_directory`, `copy_path`, `move_path` and `delete_path` (to the Recycle Bin). It also has the editor tools of the MCP server: `list_documents`, `read_document`, `get_selection`, `search`, `replace_text`, `insert_text`, `replace_selection`, `set_document_text`, `create_file` (a new untitled tab, or a file on disk), `open_file` and `save_document`.
 
@@ -53,7 +59,7 @@ What a tool reads goes to the model, so these wait for **Allow** too, in every p
 
 Not every secret can be recognised, and now and then something harmless is hidden. **Hide passwords and keys in the text that models get** in the panel's Settings turns it off (`hideSecrets` in `agent.json`). The rules are in `crates/nex-core/src/leaks.rs`.
 
-External agents and MCP servers are programs of their own and do not ask; [what they may open](#what-programs-may-open) is limited in another way. Nothing is hidden from external agents.
+External agents and MCP servers are programs of their own and do not ask; [what they may open](#what-programs-may-open) is limited in another way. Nothing is hidden from external agents in the files they read.
 
 The profile next to the model chooses the tools, as in Zed:
 
@@ -101,11 +107,13 @@ The top of the model list has **External Agents**: programs that speak the [Agen
 
 | Agent | Command |
 | --- | --- |
-| Claude Code | `npx -y @zed-industries/claude-agent-acp` (needs Node.js) |
+| Claude Code | `npx -y @agentclientprotocol/claude-agent-acp` (needs Node.js 22) |
 | Gemini CLI | `gemini --acp` (`npm install -g @google/gemini-cli`) |
 | Codex | `npx -y @zed-industries/codex-acp` (needs Node.js) |
 
-**Settings > External agents** adds any other ACP agent by a name and a command line (for example `goose acp` or `opencode-ai acp`). A thread keeps the agent it started with; picking another agent starts a new thread on the next message.
+**Settings > External agents** adds any other ACP agent by a name and a command line (for example `goose acp` or `opencode-ai acp`). On Windows an agent can run inside WSL: give it a command line that starts with `wsl`, such as `wsl -d Ubuntu -- gemini --acp`. It then gets paths as WSL has them (`/mnt/c/...`, `/home/...`), and those it sends back are translated. A thread keeps the agent it started with; picking another agent starts a new thread on the next message.
+
+**The agent's own models.** The list beside the agent has the models that the agent offers, for example those of your Claude subscription. NotepadEX gets them from the agent, which starts when you pick it. The model you choose is used in the thread shown, from its next message on, and in new threads. An agent that offers no list uses the model in its own settings.
 
 The panel shows the agent's answers, its thought process, its plan (with what is done), and a card for each tool call, with the diff of an edit. When the agent asks permission, its own options are the buttons (**Allow**, **Always Allow**, **Reject**…). The agent reads files through NotepadEX, so it sees the unsaved text of open documents, and the files it writes are updated in their tabs. When the agent asks you to sign in, its sign-in methods are buttons: Claude Code's **Log in with Claude** opens the login in a terminal; press **Retry** when done. **Stop** cancels the turn.
 

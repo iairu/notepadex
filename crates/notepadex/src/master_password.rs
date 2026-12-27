@@ -264,7 +264,7 @@ impl Form {
                     let label = ui.label(label);
                     let field = egui::TextEdit::singleline(value)
                         .password(true)
-                        .desired_width(260.0);
+                        .desired_width(crate::narrow::field(ui.ctx(), 260.0));
                     let field = ui.add(field).labelled_by(label.id);
                     if focus && i == 0 {
                         field.request_focus();
@@ -355,10 +355,29 @@ struct Before {
     form: Form,
     done: Arc<Mutex<Option<Done>>>,
     shown: bool,
+    /// The settings, until the first frame makes the look of them.
+    stored: Option<crate::config::Values>,
+    /// What Windows shows where nothing was drawn yet.
+    #[cfg(windows)]
+    ground: Option<crate::os_window::Ground>,
 }
 
 impl eframe::App for Before {
+    fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
+        if let Some(stored) = self.stored.take() {
+            let (theme, _) = crate::boot::look(raw_input.system_theme, &stored);
+            theme.apply(ctx);
+        }
+    }
+
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        #[cfg(windows)]
+        if !self.shown {
+            self.ground = crate::os_window::Ground::new(_frame, ui.visuals().panel_fill);
+        } else {
+            // (the first picture is there)
+            self.ground = None;
+        }
         // the window works: someone who waits here is not a failed start
         if !std::mem::replace(&mut self.shown, true) {
             crate::safe_start::over();
@@ -430,16 +449,19 @@ fn ask(stored: &crate::config::Values, graphics: Option<&str>) -> Option<Done> {
         system_font_fallback: false,
         ..Default::default()
     };
+    let stored = stored.clone();
     let result = crate::graphics::run(
         options,
         graphics,
         Box::new(move |cc| {
             crate::found_fonts::install(&cc.egui_ctx);
-            crate::boot::theme(&cc.egui_ctx, stored).apply(&cc.egui_ctx);
             Ok(Box::new(Before {
                 form: Form::now(true),
                 done,
                 shown: false,
+                stored: Some(stored),
+                #[cfg(windows)]
+                ground: None,
             }))
         }),
     );
@@ -482,7 +504,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     form.lock = Some(when.clone());
     let mut done = None;
     egui::Modal::new(egui::Id::unique("nex_master_password")).show(ctx, |ui| {
-        ui.set_width(430.0);
+        ui.set_width(crate::narrow::width(ui.ctx(), 430.0));
         done = form.ui(ui);
     });
     if let Some(s) = form.lock.take().filter(|s| *s != when) {

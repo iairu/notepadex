@@ -39,6 +39,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import traceback
 import urllib.request
 from pathlib import Path
 
@@ -70,10 +71,23 @@ APART = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": su
 NO_ANSWER = (OSError, http.client.HTTPException)
 
 
+# What failed so far.
+FAILURES: list[str] = []
+
+
+def failed(what: str) -> None:
+    FAILURES.append(what)
+    # at once: this script can still run into its time limit
+    print(f"::error::The real app: {what}" if ON_GITHUB else f"FAILED: {what}")
+
+
 def check(good: bool, what: str) -> None:
-    if not good:
-        raise Failed(what)
-    print(f"ok: {what}")
+    """Notes what is wrong and goes on, so that one run shows all of it. What
+    the next steps cannot do without raises Failed, which ends the part."""
+    if good:
+        print(f"ok: {what}")
+    else:
+        failed(what)
 
 
 def wait_for(what: str, seconds: float, look):
@@ -720,6 +734,133 @@ def ask_to_save(app: App, last: Path) -> None:
     check(box.gone(), "it asks once")
 
 
+def graphics(app: App, tmp: Path) -> None:
+    """Preferences > Graphics: what can be chosen is tested in a process of
+    its own, and a start with a choice that nobody keeps goes back."""
+    print("== choosing how it draws ==")
+    ways = ["opengl", "directx", "software"] if WINDOWS else ["software"]
+    works = {}
+    for way in ways:
+        command = [str(app.system.exe), "--test-graphics", way]
+        env = os.environ | app.system.env
+        if not WINDOWS:
+            env["LIBGL_ALWAYS_SOFTWARE"] = "1"
+        done = subprocess.run(
+            command, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60
+        )
+        found = re.search(r"^notepadex-graphics (.*)$", done.stdout, re.MULTILINE)
+        print(f"{way}: {found[1] if found else done}")
+        answer = json.loads(found[1]) if found else {"why": "no answer", "renderer": ""}
+        # without a card Windows calculates DirectX too: that is "software",
+        # and NotepadEX takes it for nothing else
+        calculated = "basic render" in answer["renderer"].lower()
+        works[way] = not answer["why"] and calculated == (way == "software" and WINDOWS)
+    # Windows and Mesa calculate it on the processor: that works everywhere
+    check(works["software"], "it draws correctly without a graphics card")
+    if WINDOWS:
+        for way in [None, *(way for way in ways if works[way])]:
+            part(app, f"no flash, {way or 'automatic'}", no_flash, app, tmp, way)
+
+    stored = app.system.settings / "graphics.json"
+    stored.write_text('{"choice": "software"}')
+    app.start()
+    now = json.loads(stored.read_text())
+    check(now["choice"] == "software" and now["tests"]["software"]["ok"], "it starts with a choice that works")
+    wait_for("nobody keeps it, and it ends", 90, lambda: not app.running())
+    wait_for("it starts again by itself", 60, app.answers)
+    now = json.loads(stored.read_text())
+    check(now["choice"] is None, "it draws as before again")
+    try:
+        app.tool("run_command", command="IDM_FILE_EXIT")
+    except NO_ANSWER:
+        pass
+    wait_for("it quits", 60, lambda: not processes(app))
+
+
+DARK = """<NotepadPlus>
+  <Preferences>
+    <Page name="Dark Mode">
+      <Text id="radio:IDC_RADIO_DARKMODE_LIGHTMODE" value="IDC_RADIO_DARKMODE_DARKMODE" />
+    </Page>
+  </Preferences>
+</NotepadPlus>
+"""
+
+
+def no_flash(app: App, tmp: Path, way: str | None) -> None:
+    """Windows, in dark mode: from the first moment the window can be seen,
+    nothing in it is bright, whatever draws it (None: Automatic)."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32, gdi32 = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32")
+    for f in (user32.GetDC, gdi32.CreateCompatibleDC, gdi32.CreateCompatibleBitmap, gdi32.SelectObject):
+        f.restype = ctypes.c_void_p
+    user32.GetDC.argtypes = [wintypes.HWND]
+    gdi32.CreateCompatibleDC.argtypes = [ctypes.c_void_p]
+    gdi32.CreateCompatibleBitmap.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+    gdi32.SelectObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    gdi32.BitBlt.argtypes = [ctypes.c_void_p, *[ctypes.c_int] * 4, ctypes.c_void_p, *[ctypes.c_int] * 2, wintypes.DWORD]
+    gdi32.GetPixel.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+    gdi32.GetPixel.restype = wintypes.DWORD
+    each = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def window(pid: int):
+        found = []
+
+        def look(hwnd, _):
+            owner = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+            r = wintypes.RECT()
+            user32.GetWindowRect(hwnd, ctypes.byref(r))
+            if owner.value == pid and user32.IsWindowVisible(hwnd) and r.right - r.left > 400:
+                found.append((hwnd, r))
+            return True
+
+        user32.EnumWindows(each(look), 0)
+        return found[0] if found else None
+
+    name = way or "automatic"
+    settings = tmp / f"flash-{name}"
+    settings.mkdir()
+    (settings / "config.xml").write_text(DARK)
+    if way:
+        (settings / "graphics.json").write_text(json.dumps({"choice": way, "kept": [way]}))
+    # something dark behind it: Windows may fade the window in
+    behind = "import tkinter as t; r = t.Tk(); r.attributes('-fullscreen', 1); r.configure(bg='#101010'); r.mainloop()"
+    dark = subprocess.Popen([sys.executable, "-c", behind], **APART)
+    time.sleep(3)
+    env = os.environ | {"NOTEPADEX_CONFIG_DIR": str(settings)}
+    process = subprocess.Popen([str(app.system.exe), "-multiInst"], env=env, **APART)
+    try:
+        shown = wait_for("the window shows", 90, lambda: window(process.pid))
+        screen = user32.GetDC(None)
+        memory = gdi32.CreateCompatibleDC(screen)
+        _, r = shown
+        w, h = r.right - r.left, r.bottom - r.top
+        gdi32.SelectObject(memory, gdi32.CreateCompatibleBitmap(screen, w, h))
+        began, seen, looks = time.monotonic(), [], 0
+        while (at := time.monotonic() - began) < 4:
+            # SRCCOPY; between the title bar, the toolbar and the text's edges
+            gdi32.BitBlt(memory, 0, 0, w, h, screen, r.left, r.top, 0x00CC0020)
+            points = [(w * x // 10, h * y // 10) for x in (3, 5, 7) for y in (4, 6, 8)]
+            colours = [gdi32.GetPixel(memory, x, y).to_bytes(4, "little")[:3] for x, y in points]
+            brightest = max(colours, key=sum)
+            looks += 1
+            if not seen or seen[-1][1] != brightest:
+                seen.append((round(at * 1000), brightest))
+        print(f"{name}: {looks} looks, " + ", ".join(f"{ms} ms #{c.hex()}" for ms, c in seen))
+        stored = settings / "graphics.json"
+        if way:
+            choice = json.loads(stored.read_text())["choice"]
+            check(choice == way, f"it draws with {way}")
+        check(all(sum(c) < 3 * 110 for _, c in seen), f"nothing bright flashes at the start ({name})")
+    finally:
+        process.kill()
+        dark.kill()
+    wait_for("no NotepadEX is left", 30, lambda: not processes(app))
+
+
 def picture(app: App, tmp: Path) -> None:
     """What the program draws, as it says itself (Windows and macOS keep other
     programs from looking). A window of one colour makes a tiny picture."""
@@ -751,10 +892,10 @@ def photo(screen: Path) -> None:
     subprocess.run(command, timeout=60, **APART)
 
 
-def keep_traces(app: App) -> None:
+def keep_traces(app: App, part: str = "end") -> None:
     """What helps to find out why it failed."""
     try:
-        photo(app.out / "screen.png")
+        photo(app.out / f"screen, {part}.png")
         if app.process and (MAC or app.running()):
             print("processes were left running; ending them")
             app.kill()
@@ -766,6 +907,24 @@ def keep_traces(app: App) -> None:
         shutil.copytree(app.system.settings, app.out / "settings", ignore=skip, dirs_exist_ok=True)
     except (OSError, shutil.Error) as e:
         print(f"not all settings could be kept: {e}")
+
+
+def part(app: App, name: str, does, *args) -> bool:
+    """One part of the test. When it cannot go on, that is noted, and nothing
+    it started stays for the next part."""
+    try:
+        does(*args)
+        return True
+    except Exception as e:
+        if not isinstance(e, Failed):
+            traceback.print_exc(file=sys.stdout)
+        failed(f"{name}: {e or type(e).__name__}")
+        keep_traces(app, name)
+        with contextlib.suppress(OSError, subprocess.SubprocessError):
+            for pid in processes(app):
+                with contextlib.suppress(OSError):
+                    os.kill(pid, 9 if not WINDOWS else signal.SIGTERM)
+        return False
 
 
 def give_up_after(seconds: float, app: App) -> None:
@@ -795,7 +954,7 @@ def main() -> None:
     parser.add_argument("--new", type=Path, required=True, help="the package to try")
     parser.add_argument("--dmg", type=Path, help="macOS: the .dmg to try")
     parser.add_argument("--version", help="of the new package (otherwise Cargo.toml's)")
-    parser.add_argument("--limit", type=float, default=660, help="seconds it may take")
+    parser.add_argument("--limit", type=float, default=900, help="seconds it may take")
     parser.add_argument("--out", type=Path, default=ROOT / "dist" / "real-app")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", line_buffering=True)
@@ -820,22 +979,40 @@ def main() -> None:
                     sys.exit(f"{path} is there already: this would replace your NotepadEX")
         app = App(system, args.out)
         give_up_after(args.limit, app)
-        try:
-            try_it(app, args, tmp)
-            if args.dmg:
-                system.remove(args.new)
-                system.install(args.dmg)
-            if MAC:
-                verify = ["codesign", "--verify", "--deep", "--strict", str(system.folder)]
-                check(subprocess.run(verify).returncode == 0, "its signature is whole")
-            picture(app, tmp)
+
+        def fresh_settings() -> None:
+            shutil.rmtree(system.settings, ignore_errors=True)
+            app.write_settings()
+
+        def dmg() -> None:
             system.remove(args.new)
-        except (Failed, OSError, subprocess.SubprocessError) as e:
-            print(f"::error::The real app: {e}" if ON_GITHUB else f"FAILED: {e}")
-            keep_traces(app)
-            sys.exit(1)
+            system.install(args.dmg)
+
+        def signature() -> None:
+            verify = ["codesign", "--verify", "--deep", "--strict", str(system.folder)]
+            check(subprocess.run(verify).returncode == 0, "its signature is whole")
+
+        parts = [("install, update, use, kill", try_it, app, args, tmp)]
+        if args.dmg:
+            parts.append(("the .dmg", dmg))
+        if MAC:
+            parts.append(("signature", signature))
+        parts.append(("picture", picture, app, tmp))
+        if not MAC:
+            parts.append(("graphics", graphics, app, tmp))
+        parts.append(("remove", system.remove, args.new))
+        for name, *does in parts:
+            if not system.exe.exists() and does[0] is not try_it:
+                failed(f"{name}: not tried, NotepadEX is not installed")
+            elif not part(app, name, *does) and system.exe.exists():
+                part(app, "new settings", fresh_settings)
         if WINDOWS:
             shutil.rmtree(system.settings, ignore_errors=True)
+    if FAILURES:
+        print(f"\nThe real app: {len(FAILURES)} failed")
+        for what in FAILURES:
+            print(f"  {what}")
+        sys.exit(1)
     print(f"The real app passed in {time.monotonic() - began:.0f} s.")
 
 

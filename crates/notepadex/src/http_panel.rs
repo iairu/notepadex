@@ -53,6 +53,7 @@ pub struct PanelState {
     /// The body as it came, not laid out.
     raw: bool,
     shown: Option<Shown>,
+    seen: crate::textures::Seen,
     /// The request on its way that is looked at.
     pub live: Option<u64>,
     /// What is typed for a WebSocket.
@@ -655,7 +656,7 @@ fn page(app: &mut App, ui: &mut Ui, e: &Entry, todo: &mut Option<Do>) {
         page: app.http.panel.page,
         raw: app.http.panel.raw && app.http.panel.page == Page::Body,
     };
-    if app.http.panel.shown.as_ref().is_none_or(|s| s.key != key) {
+    if app.http.panel.seen.lost() || app.http.panel.shown.as_ref().is_none_or(|s| s.key != key) {
         app.syntax.forget(VIEW_ID);
         app.http.panel.shown = Some(make(ui.ctx(), x, key));
     }
@@ -732,6 +733,7 @@ fn text_view(app: &mut App, ui: &mut Ui, shown: &mut Shown) {
     let mut settings = app.settings;
     settings.prefs = crate::editing_prefs::read(&app.dialogs);
     settings.backdrop = None;
+    settings.cats.look = crate::pixel_cats::Look::Off;
     settings.word_wrap = true;
     settings.rainbow = false;
     shown.view.touch = app.touch;

@@ -1,5 +1,5 @@
 //! The setup inside NotepadEX: which editor's hotkeys to use, and which
-//! editor's look Preferences should have. It opens by itself the first time
+//! editor's look Preferences should have, and what NotepadEX draws with. It opens by itself the first time
 //! NotepadEX starts, before there is a `config.xml`, and with Settings >
 //! Setup... later on. Notepad++'s are chosen until something else is.
 
@@ -17,13 +17,66 @@ const WINDOW: &str = "NotepadEX setup";
 const PAD: f32 = 28.0;
 const GAP: f32 = 12.0;
 
+/// What the hotkeys can be like: a preset's, or Vim's: Vim mode in the
+/// editor, with Notepad++'s keys for the commands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Hotkeys {
+    Keys(Preset),
+    Vim,
+}
+
+impl Default for Hotkeys {
+    fn default() -> Self {
+        Hotkeys::Keys(Preset::default())
+    }
+}
+
+impl Hotkeys {
+    /// Those in use now. Vim mode may be on with any preset's keys.
+    fn now(app: &App) -> Hotkeys {
+        if crate::vim::enabled(app) {
+            Hotkeys::Vim
+        } else {
+            Hotkeys::Keys(keymap::chosen(app))
+        }
+    }
+    fn name(self) -> &'static str {
+        match self {
+            Hotkeys::Keys(p) => p.name(),
+            Hotkeys::Vim => "Vim",
+        }
+    }
+    /// The preset with the commands' keys.
+    fn preset(self) -> Preset {
+        match self {
+            Hotkeys::Keys(p) => p,
+            Hotkeys::Vim => Preset::NotepadPlusPlus,
+        }
+    }
+    fn choose(self, app: &mut App) {
+        // applying a preset puts its keys over those of the Shortcut Mapper:
+        // only when another is wanted
+        if self.preset() != keymap::chosen(app) {
+            keymap::choose(app, self.preset());
+        }
+        keymap::set_vim(app, self == Hotkeys::Vim);
+    }
+}
+
+/// Some of Vim's keys, for its card.
+const VIM_EXAMPLES: [(&str, &str); 3] = [
+    ("Normal mode", "Esc"),
+    ("Delete a line", "dd"),
+    ("Save the file", ":w"),
+];
+
 #[derive(Default)]
 pub struct State {
     /// It was there once: it does not open by itself again.
     pub done: bool,
     open: bool,
     first: bool,
-    hotkeys: Preset,
+    hotkeys: Hotkeys,
     look: Style,
     /// What the presets do with some commands.
     examples: Vec<Vec<(&'static str, String)>>,
@@ -43,7 +96,7 @@ pub fn palette_entries() -> Vec<(String, i32)> {
 
 /// Opens it, with what is in use now chosen.
 pub fn open(app: &mut App) {
-    let hotkeys = keymap::chosen(app);
+    let hotkeys = Hotkeys::now(app);
     let look = app.prefs_style.style;
     let st = &mut app.setup;
     st.hotkeys = hotkeys;
@@ -90,7 +143,10 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         egui::Frame::window(&style).inner_margin(0.0)
     };
     let room = ctx.content_rect().size() - vec2(24.0, 64.0);
-    let size = vec2(780.0, 640.0);
+    // all of it at once, where the screen has room for that
+    let screen = ctx.input(|i| i.viewport().monitor_size).map(|s| s.y);
+    let height = screen.map_or(640.0, |h| (h - 120.0).clamp(640.0, 830.0));
+    let size = vec2(860.0, if native { height } else { 640.0 });
     let size = if native {
         size
     } else {
@@ -98,8 +154,9 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     };
     let mut open = true;
     let mut done = false;
-    let now = keymap::chosen(app);
-    let st = &mut app.setup;
+    let now = Hotkeys::now(app);
+    let preset = keymap::chosen(app);
+    let (st, gpu) = (&mut app.setup, &mut app.gpu);
     let title = if st.first {
         "Welcome to NotepadEX"
     } else {
@@ -115,17 +172,16 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         inner.set_clip_rect(body.intersect(ui.clip_rect()));
         egui::ScrollArea::vertical()
             .auto_shrink(false)
-            .show(&mut inner, |ui| choices(ui, st, now));
+            .show(&mut inner, |ui| choices(ui, st, now, preset, gpu));
         done = footer(ui, foot, st);
     });
     if done {
         let (hotkeys, look) = (st.hotkeys, st.look);
-        // applying a preset puts its keys over those of the Shortcut Mapper:
-        // only when another is wanted
         if hotkeys != now {
-            keymap::choose(app, hotkeys);
+            hotkeys.choose(app);
         }
         app.prefs_style.style = look;
+        app.gpu.done();
     }
     if done || shown.escape || !open {
         app.setup.open = false;
@@ -158,14 +214,16 @@ fn text(ui: &mut Ui, text: &str, scale: f32, colour: Color32, gap: f32) {
     ui.painter().galley(at.min, g, colour);
 }
 
-fn choices(ui: &mut Ui, st: &mut State, now: Preset) {
+/// `now` and `preset`: the hotkeys in use, and the preset with the commands'
+/// keys.
+fn choices(ui: &mut Ui, st: &mut State, now: Hotkeys, preset: Preset, gpu: &mut crate::gpu::State) {
     ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
     let strong = ui.visuals().strong_text_color();
     let soft = muted(ui);
     ui.add_space(22.0);
     text(ui, "Make yourself at home", 1.75, strong, 4.0);
     let intro = "Coming from another editor? Keep what your fingers and eyes know. \
-                 You can change both at any time with Settings > Setup.";
+                 You can change all of it at any time with Settings > Setup.";
     text(ui, intro, 1.05, soft, 18.0);
 
     text(ui, "Hotkeys", 1.3, strong, 3.0);
@@ -173,22 +231,34 @@ fn choices(ui: &mut Ui, st: &mut State, now: Preset) {
     text(ui, what, 1.0, soft, 9.0);
     // Notepad++, then the editors by how close their settings are to it
     let order = [
-        Preset::NotepadPlusPlus,
-        Preset::Zed,
-        Preset::VsCode,
-        Preset::Sublime,
-        Preset::JetBrains,
-        Preset::Emacs,
+        Hotkeys::Keys(Preset::NotepadPlusPlus),
+        Hotkeys::Keys(Preset::Zed),
+        Hotkeys::Keys(Preset::VsCode),
+        Hotkeys::Keys(Preset::Sublime),
+        Hotkeys::Keys(Preset::JetBrains),
+        Hotkeys::Keys(Preset::Emacs),
+        Hotkeys::Vim,
     ];
-    let wide = ui.available_width() > 560.0;
-    let columns = if wide { 3 } else { 1 };
+    let columns = match ui.available_width() {
+        w if w > 800.0 => 4,
+        w if w > 560.0 => 3,
+        _ => 1,
+    };
     cards(ui, columns, order.len(), 92.0, |ui, r, k| {
         let p = order[k];
         let on = st.hotkeys == p;
         if card(ui, r, ("hotkeys", k), p.name(), on, k == 0) {
             st.hotkeys = p;
         }
-        for (k, (what, key)) in st.examples[p.index()].iter().take(3).enumerate() {
+        let examples: Vec<(&str, &str)> = match p {
+            Hotkeys::Keys(p) => st.examples[p.index()]
+                .iter()
+                .take(3)
+                .map(|(what, key)| (*what, key.as_str()))
+                .collect(),
+            Hotkeys::Vim => VIM_EXAMPLES.to_vec(),
+        };
+        for (k, (what, key)) in examples.into_iter().enumerate() {
             let y = r.top() + 38.0 + k as f32 * 16.0;
             let right = pos2(r.right() - 12.0, y);
             let clip = ui.painter().with_clip_rect(r);
@@ -202,7 +272,13 @@ fn choices(ui: &mut Ui, st: &mut State, now: Preset) {
             clip.text(right, Align2::RIGHT_CENTER, key, font(0.95), strong);
         }
     });
-    if st.hotkeys != now && !st.first {
+    if st.hotkeys == Hotkeys::Vim {
+        ui.add_space(8.0);
+        let note = "Vim mode: the editor starts in Normal mode, and i lets you type. \
+                    The menus keep Notepad++'s keys.";
+        text(ui, note, 1.0, soft, 0.0);
+    }
+    if st.hotkeys != now && st.hotkeys.preset() != preset && !st.first {
         ui.add_space(8.0);
         let note = "The keys of the other style replace those you gave to commands yourself.";
         text(ui, note, 1.0, ui.visuals().warn_fg_color, 0.0);
@@ -212,6 +288,7 @@ fn choices(ui: &mut Ui, st: &mut State, now: Preset) {
     text(ui, "Preferences", 1.3, strong, 3.0);
     let what = "Which editor's settings should Preferences look and be sorted like?";
     text(ui, what, 1.0, soft, 9.0);
+    let columns = columns.min(3);
     let order = [
         (Style::Npp, "Pages, with a tab for each topic"),
         (Style::Zed, "Pages and sections, controls at the side"),
@@ -237,6 +314,22 @@ fn choices(ui: &mut Ui, st: &mut State, now: Preset) {
         );
         preview(ui, sketch, style);
     });
+
+    ui.add_space(20.0);
+    text(ui, "Graphics", 1.3, strong, 3.0);
+    let what = "What should NotepadEX draw with? Automatic is right for most computers.";
+    text(ui, what, 1.0, soft, 9.0);
+    let room = Rect::from_min_size(
+        ui.cursor().min + vec2(PAD, 0.0),
+        vec2(ui.available_width() - 2.0 * PAD, 0.0),
+    );
+    let used = ui
+        .scope_builder(UiBuilder::new().max_rect(room), |ui| {
+            crate::gpu::panel(gpu, ui);
+        })
+        .response
+        .rect;
+    ui.advance_cursor_after_rect(used);
     ui.add_space(16.0);
 }
 

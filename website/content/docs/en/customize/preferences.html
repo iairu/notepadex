@@ -18,10 +18,11 @@ new: 0.6.8
 <p>Pick a setting there and Preferences opens on its page, with the control marked:</p>
 <figure><img src="/docs-img/palette-setting-jump.webp" alt="The Editing 1 page of Preferences with the Blink rate slider outlined in red"><figcaption>The setting you picked, outlined.</figcaption></figure>
 
-<h2 id="styles" data-en>Hotkeys and Preferences as in another editor</h2>
-<p>The first time NotepadEX starts, it asks which editor's hotkeys you want and which editor's settings Preferences should look like. Notepad++ is chosen until you pick another. Open the same window later with <b>Settings &gt; Setup...</b>.</p>
+<h2 id="styles">Hotkeys and Preferences as in another editor</h2>
+<p>The first time NotepadEX starts, it asks which editor's hotkeys you want which editor's settings Preferences should look like, and <a href="#graphics">what NotepadEX should draw with</a>. Notepad++ is chosen until you pick another. Open the same window later with <b>Settings &gt; Setup...</b>.</p>
 <ul>
-<li><b>Hotkeys</b>: Notepad++, Zed, VS Code, Sublime Text, JetBrains or Emacs. A new choice replaces the keys you gave to commands yourself.</li>
+<li><b>Hotkeys</b>: Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs or Vim. A new choice replaces the keys you gave to commands yourself.</li>
+<li><b>Vim</b> turns on <a href="/docs/editing/vim-and-helix/">Vim mode</a> in the editor, and the menus have Notepad++'s keys. Another choice turns it off again.</li>
 <li><b>Preferences as in Zed</b>: pages and sections on the left, each setting with a description and its control on the right. An arrow beside a changed setting puts its default back.</li>
 <li><b>Preferences as in VS Code</b>: one list of all settings, sorted by ID. Changed settings have a blue bar, <code>@modified</code> in the search lists them, and the gear beside a setting resets it or copies it as JSON.</li>
 </ul>
@@ -64,24 +65,43 @@ new: 0.6.8
 <p>Most settings take effect as soon as you change them. The <a href="/docs/reference/settings/">reference</a> lists every setting of every page.</p>
 <figure><img src="/docs-img/prefs-editing-1.webp" alt="The Editing 1 page of Preferences with Current Line Indicator, Caret Settings, Line Wrap and the Editor options"><figcaption>Preferences &gt; Editing 1.</figcaption></figure>
 
-<h2 id="background-image" data-en>A picture behind the text</h2>
+<h2 id="background-image">A picture behind the text</h2>
 <p><b>Preferences &gt; Background Image</b> shows a picture behind the text of the editor, such as a PNG with a transparent background in the bottom right corner. <b>Browse...</b> chooses it, and <b>Clear</b> takes it away.</p>
 <ul>
 <li><b>Opacity</b> is how much of the picture shows: 15% at first.</li>
 <li><b>Position</b> is one of the four corners or the center of the text area. The picture stays there while you scroll.</li>
 <li><b>Size</b> is a percentage of the picture's own size. It is never drawn larger than the text area.</li>
 </ul>
+<p><b>Behind the Text of the Terminal</b> is a second picture with the same settings, for the terminal panel. Text on a colored background covers it.</p>
 <p>PNG, SVG, WebP, JPEG, GIF (its first frame), BMP and ICO files work. The choice of the picture stays on this computer: Settings Sync does not send it.</p>
 
+<h2 id="graphics">Choose the graphics card and the rendering</h2>
+<p><b>Preferences &gt; Graphics</b> lists the ways NotepadEX can draw its window on your computer. The setup of the first start has the same list. <b>Automatic</b> is right for most computers.</p>
+<ul>
+<li><b>Windows:</b> OpenGL, DirectX 12 with each of your graphics cards, and DirectX 12 without a graphics card. With OpenGL, Windows chooses the card. What draws the letters, GDI or DirectWrite, is chosen below the list.</li>
+<li><b>Linux:</b> OpenGL with each of your graphics cards, or without one.</li>
+<li><b>macOS:</b> OpenGL, on the graphics card that macOS chooses. There is nothing else to pick.</li>
+</ul>
+<p>Beside the one in use you see how long a frame takes, without the time it waits for the screen, and how many frames there are in a second. The others show what drawing a window full of text took in their test.</p>
+<p>You cannot pick one that does not work:</p>
+<ul>
+<li>Each one is tested in the background first: NotepadEX draws a picture with it that nobody sees, and compares it with the right one. One that crashes, hangs, draws wrongly or takes another card is greyed out. Point at it to read why.</li>
+<li><b>Restart and Try It</b> starts NotepadEX again and asks whether to keep it. If nobody answers within 15 seconds, NotepadEX goes back to Automatic.</li>
+<li>If NotepadEX crashes or hangs with it, the next start is Automatic again, and that one stays greyed out until the driver or NotepadEX is updated. One that you kept before only has to pass its test again.</li>
+<li>After an update of the graphics driver, your choice is tested again before the window opens.</li>
+</ul>
+<p>The choice stays on this computer. It is not in <code>settings.json</code>, and Settings Sync does not send it.</p>
+
 <h2 id="animations">Turn animations off</h2>
-<p>Check <b>Disable all animations</b> on the <b>MISC.</b> page and nothing in NotepadEX moves on its own any more: the wheel scrolls at once, menus and dialogs show and hide without fading, the caret does not blink (whatever its <b>Blink rate</b>), and waiting shows three still dots instead of a turning ring.</p>
+<p><b>Disable all animations</b> on the <b>MISC.</b> page is checked by default. While it is, nothing in NotepadEX moves on its own: the wheel scrolls at once, menus and dialogs show and hide without fading, the caret does not blink (whatever its <b>Blink rate</b>), and waiting shows three still dots instead of a turning ring.</p>
 <p>On Windows it also turns off the system's effects as NotepadEX's windows and its Open and Save dialogs open, close, minimize and maximize. On macOS and Linux those belong to the system's own settings.</p>
 
 <h2 id="scrolling">Scrolling</h2>
 <p>A middle click in the text, a list or a panel puts a mark there: move the mouse away from it and the view scrolls that way, faster the further you go. Click again, turn the wheel or press <kbd>Esc</kbd> to stop. You can also hold the button down and let go to stop. A middle click on a tab still closes it. Uncheck <b>Middle-click scrolling</b> on the <b>MISC.</b> page to turn this off.</p>
-<p>Check <b>Disable smooth-scrolling</b>, next to <b>Disable all animations</b>, and the wheel scrolls at once instead of gliding, while everything else keeps its animations.</p>
+<p><b>Disable smooth-scrolling</b>, next to <b>Disable all animations</b>, is checked by default too. It makes the wheel scroll at once instead of gliding, also when the other animations are on. Uncheck both for smooth scrolling.</p>
+<p>With either of them, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> and other keys that move far jump there at once. They also do when you turn off <b>Animation effects</b> in the Windows settings, under <b>Accessibility &gt; Visual effects</b>.</p>
 
-<h2 id="foreign-code" data-en>Code of other programs</h2>
+<h2 id="foreign-code">Code of other programs</h2>
 <p>On Windows, some programs load a library of their own into every window you open. NotepadEX refuses those. If a program that works inside other windows, such as a window manager, a macro recorder or a dictionary, does nothing in NotepadEX, uncheck <b>Block code of other programs</b> on the <b>MISC.</b> page and start NotepadEX again. <b>? &gt; Debug Info</b> shows the state after <b>Foreign Code</b>.</p>
 <ul>
 <li>They are let in by themselves while a screen reader runs, or when one of your keyboards is an input method of the old kind, because those may need it.</li>

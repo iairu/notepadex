@@ -50,7 +50,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     };
     let mut answer = None;
     let modal = egui::Modal::new(egui::Id::unique("ssh_trust")).show(ctx, |ui| {
-        ui.set_width(480.0);
+        ui.set_width(crate::narrow::width(ui.ctx(), 480.0));
         answer = question(ui, &q);
     });
     // (a click beside the box is no answer)

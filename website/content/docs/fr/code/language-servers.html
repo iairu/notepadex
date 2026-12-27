@@ -17,7 +17,7 @@ description: NotepadEX exécute et installe des serveurs de langage pour la comp
 </ul>
 
 <h2>Commandes</h2>
-<p>Le reste se trouve dans <b>Modules d’extension (NPP) &gt; Language Server</b>, là où Notepad++ range ce qu’ajoutent les modules d’extension, et dans la palette de commandes sous la forme <b>Language Server: …</b>.</p>
+<p>Le reste se trouve dans <b>Modules d’extension &gt; Language Server</b>, là où Notepad++ range ce qu’ajoutent les modules d’extension, et dans la palette de commandes sous la forme <b>Language Server: …</b>.</p>
 <table>
 <thead><tr><th>Commande</th><th>Ce qu’elle fait</th></tr></thead>
 <tbody>
@@ -52,7 +52,7 @@ description: NotepadEX exécute et installe des serveurs de langage pour la comp
 <p>Certains serveurs tournent à côté du serveur principal : ESLint, Tailwind CSS et Biome à côté du serveur TypeScript, Ruff à côté de Pyright. ESLint, Tailwind CSS et Biome ne démarrent que dans les projets qui ont leur fichier de configuration.</p>
 
 <h2>Paramètres : lsp.json</h2>
-<p><b>Modules d’extension (NPP) &gt; Language Server &gt; Settings (lsp.json)</b>, ou <b>Language Server: Settings</b> dans la palette, ouvre <code>lsp.json</code> dans le dossier des paramètres. Il permet de désactiver des serveurs, de modifier leur ligne de commande, de leur passer des paramètres et d’ajouter des serveurs pour d’autres langages :</p>
+<p><b>Modules d’extension &gt; Language Server &gt; Settings (lsp.json)</b>, ou <b>Language Server: Settings</b> dans la palette, ouvre <code>lsp.json</code> dans le dossier des paramètres. Il permet de désactiver des serveurs, de modifier leur ligne de commande, de leur passer des paramètres et d’ajouter des serveurs pour d’autres langages :</p>
 <pre><code>{
   "format_on_save": true,
   "inlay_hints": true,
@@ -84,7 +84,7 @@ description: NotepadEX exécute et installe des serveurs de langage pour la comp
 </div><!-- /panel -->
 <div data-os="web">
 <p>L’application web a des serveurs de langage pour <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b> et <b>TypeScript</b>, <b>TOML</b> et <b>YAML</b>. Ils font partie de l’application et s’exécutent dans le navigateur : il n’y a rien à installer et votre texte n’est envoyé nulle part. Un serveur est téléchargé la première fois que vous ouvrez un fichier de son langage, puis fonctionne hors connexion. Pour des fichiers comme <code>package.json</code> et <code>Cargo.toml</code>, le serveur télécharge aussi le schéma du fichier depuis <code>schemastore.org</code>.</p>
-<p>Si vous ouvrez le dossier du projet comme espace de travail, les serveurs regardent aussi dans ses autres fichiers : définitions, références et renommage passent d’un fichier à l’autre, et TypeScript lit les types des paquets de <code>node_modules</code>. Un fichier ouvert seul reste isolé. Les autres langages nécessitent le programme de bureau, car un navigateur ne peut pas lancer de programmes.</p>
+<p>Si vous ouvrez le dossier du projet comme espace de travail, les serveurs regardent aussi dans ses autres fichiers : définitions, références et renommage passent d’un fichier à l’autre, et TypeScript lit les types des paquets de <code>node_modules</code>. Un fichier ouvert seul reste isolé. Python, les scripts shell, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma et Elm ont aussi un serveur. C, C++, C#, Java, Go, Rust et une cinquantaine d’autres langages sont lus par noms, sans les types : leurs propres serveurs nécessitent le programme de bureau, car un navigateur ne peut pas lancer de programmes.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 
