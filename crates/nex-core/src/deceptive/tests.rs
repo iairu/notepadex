@@ -252,3 +252,55 @@ fn speed() {
         assert_eq!(report.found, []);
     }
 }
+
+/// Bytes as compressed data has them: all values alike.
+fn noise(len: usize) -> Vec<u8> {
+    let mut x = 0x2545_F491_4F6C_DD1D_u64;
+    let next = |_| {
+        x ^= x << 13;
+        x ^= x >> 7;
+        x ^= x << 17;
+        (x >> 32) as u8
+    };
+    (0..len).map(next).collect()
+}
+
+#[test]
+fn not_in_what_is_no_text() {
+    let hidden = "is\u{200B}Admin \u{202E} \u{0430}dmin\n";
+    let bytes = noise(20_000);
+    // read as UTF-8 and as Latin-1
+    let latin: String = bytes.iter().map(|b| char::from(*b)).collect();
+    for data in [String::from_utf8_lossy(&bytes).into_owned(), latin] {
+        assert_eq!(scan_in(&format!("{data}{hidden}"), true), []);
+        assert_eq!(scan_in(&format!("{hidden}{data}"), false), []);
+    }
+    // a program: zeros between its names
+    let program = "MZ\u{90}\0\u{3}\0\0\0.text\0\0\0".repeat(50);
+    assert_eq!(scan_in(&format!("{program}{hidden}"), false), []);
+}
+
+#[test]
+fn stray_bytes_hide_nothing() {
+    let hidden = "is\u{200B}Admin = 1;\n";
+    let one = [(Kind::Invisible, "\u{200B}".to_string())];
+    assert_eq!(scan_in(&format!("\0{hidden}"), true), one);
+    assert_eq!(scan_in(&format!("\0\0\0\0{hidden}\u{1}"), true), one);
+    // more of them, at the start of a file of some length
+    let code = "let a = b + c;\n".repeat(100);
+    let text = format!("// {}\n{code}{hidden}", "\0".repeat(40));
+    assert_eq!(scan_in(&text, true), one);
+    // a coloured log
+    let log = "\u{1B}[1mok\u{1B}[0m\n".repeat(50);
+    assert_eq!(scan_in(&format!("{log}{hidden}"), true), one);
+}
+
+#[test]
+fn files_that_are_no_text() {
+    for name in ["pdf", "PNG", "jpeg", "exe", "docx", "woff2"] {
+        assert!(is_other_file(name), "{name}");
+    }
+    for name in ["", "svg", "ts", "rs", "txt", "js", "py", "bin", "csv"] {
+        assert!(!is_other_file(name), "{name}");
+    }
+}

@@ -10,6 +10,9 @@
 //! with the text; it is looked through again once it rests ([`REST`]), on a
 //! background thread when it is long.
 //!
+//! Files that are no text are left alone, by their name ([`is_other_file`])
+//! or by what is in them (`nex_core::deceptive::scan`).
+//!
 //! While this is on, a line is also shown in the order it is written in,
 //! whatever such characters say, if it has nothing to be shown from right
 //! to left ([`crate::bidi::show_true_order`]).
@@ -262,6 +265,17 @@ pub struct State {
     watches: HashMap<u64, Watch>,
 }
 
+/// Whether the name of a document says that it is no text, or its first
+/// characters if the name says nothing.
+fn is_other_file(doc: &Document, language: &Language) -> bool {
+    const PDF: &str = "%PDF-";
+    let extension = doc.path.as_deref().and_then(|p| p.extension());
+    extension.is_some_and(|e| deceptive::is_other_file(&e.to_string_lossy()))
+        || language.name == "normal"
+            && doc.len_chars() > PDF.len()
+            && doc.slice(0, PDF.len()) == PDF
+}
+
 /// Every frame, before tab `index` is drawn with the document of tab
 /// `doc_index`. `large`: only the text itself is wanted of it (Preferences >
 /// Performance).
@@ -280,7 +294,7 @@ pub fn prepare(
             page.checked(SETTING)
         });
     let tab = &app.tabs[doc_index];
-    if !on || large || tab.doc.is_outside() {
+    if !on || large || tab.doc.is_outside() || is_other_file(&tab.doc, language) {
         app.deceptive.watches.remove(&tab.id);
         app.tabs[index].view.deceptive = DeceptiveView::default();
         return;
