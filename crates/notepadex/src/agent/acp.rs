@@ -161,6 +161,8 @@ enum Pending {
     SetModel(u64, String),
     /// The same for the spare session.
     SetSpareModel(String),
+    /// Ending a session.
+    Close,
 }
 
 /// Where a session works, and the MCP servers it has.
@@ -177,6 +179,8 @@ struct Spare {
     place: Place,
     models: Option<Models>,
     ask_first: Option<Value>,
+    /// The same for Inline Assist, which lets nothing be changed.
+    change_nothing: Option<Value>,
 }
 
 /// A running agent program.
@@ -190,6 +194,8 @@ pub struct Connection {
     pub auth_methods: Vec<Value>,
     /// It can open earlier sessions again (`loadSession`).
     loads: bool,
+    /// It can end a session (`sessionCapabilities.close`).
+    closes: bool,
     pending: HashMap<u64, Pending>,
     spare: Option<Spare>,
     /// The models it said last, in any session.
@@ -252,6 +258,7 @@ impl Connection {
             state: ConnState::Starting,
             auth_methods: Vec::new(),
             loads: false,
+            closes: false,
             pending: HashMap::new(),
             spare: None,
             models: None,
@@ -299,6 +306,16 @@ impl Connection {
     fn opening(&self, place: &Place) -> bool {
         let is = |p: &Pending| matches!(p, Pending::SpareSession(at) if at == place);
         self.pending.values().any(is)
+    }
+
+    /// Ends a session, and what it is doing.
+    fn end(&mut self, session: &str) {
+        let params = json!({ "sessionId": session });
+        if self.closes {
+            self.request("session/close", params, Pending::Close);
+        } else if let Some(p) = &self.peer {
+            p.notify("session/cancel", params);
+        }
     }
 
     fn request(&mut self, method: &str, params: Value, purpose: Pending) {
@@ -373,11 +390,7 @@ fn follow_project(a: &mut Agent, id: &str, needs: &nex_fence::Needs) -> Result<(
     if conn.may_open.as_ref().is_none_or(covered) {
         return Ok(());
     }
-    let working = a
-        .history
-        .iter()
-        .any(|t| t.external.as_deref() == Some(id) && t.acp_busy);
-    if working {
+    if a.working(id) {
         return Err(format!(
             "{} is still working in another folder, and may not open this one yet. Send the message again when it is done.",
             conn.spec.name
@@ -399,41 +412,71 @@ pub fn stop_all(a: &mut Agent) {
 /// Sends the thread's message to its external agent: at once when its
 /// session is open, else once it is.
 pub fn send(app: &mut App, ctx: &egui::Context, text: String) {
-    let Some(id) = app.agent.thread.external.clone() else {
+    send_in(app, ctx, app.agent.thread.serial, text);
+}
+
+fn send_in(app: &mut App, ctx: &egui::Context, serial: u64, text: String) {
+    let thread = app.agent.thread_by_serial(serial);
+    let Some(id) = thread.and_then(|t| t.external.clone()) else {
         return;
     };
     let dir = cwd(app, &id);
     let spec = find(&app.agent.settings.agents, &id);
     let needs = spec.as_ref().map(|s| needs(app, s, &dir));
     let a = &mut app.agent;
+    let fail = |a: &mut Agent, why: String| {
+        if let Some(t) = a.thread_by_serial(serial) {
+            t.entries.push(Entry::Error(why));
+        }
+    };
     let (Some(spec), Some(needs)) = (spec, needs) else {
-        a.thread.entries.push(Entry::Error(format!(
-            "The agent {id} is not set up any more."
-        )));
-        return;
+        return fail(a, format!("The agent {id} is not set up any more."));
     };
     if let Err(e) = follow_project(a, &id, &needs) {
-        a.thread.entries.push(Entry::Error(e));
-        return;
+        return fail(a, e);
     }
-    a.thread.acp_busy = true;
-    a.thread.sent = Some(text.clone());
-    a.thread.queued = Some(text);
-    let serial = a.thread.serial;
     let conn = a.connections.ensure(&spec, ctx, &dir, needs);
-    if let ConnState::Failed(e) = &conn.state {
-        let e = e.clone();
-        a.thread.acp_busy = false;
-        a.thread.queued = None;
-        a.thread
-            .entries
-            .push(Entry::Error(format!("{}: {e}", spec.name)));
-        return;
+    let state = conn.state.clone();
+    if let ConnState::Failed(e) = &state {
+        return fail(a, format!("{}: {e}", spec.name));
     }
-    if conn.state == ConnState::Ready {
+    if let Some(t) = a.thread_by_serial(serial) {
+        t.acp_busy = true;
+        t.sent = Some(text.clone());
+        t.queued = Some(text);
+    }
+    if state == ConnState::Ready {
         advance(a, serial, &dir);
     }
     // else: once initialized
+}
+
+/// Has the external agent picked answer Inline Assist, in a session of
+/// its own.
+pub(super) fn assist(app: &mut App, ctx: &egui::Context, text: String) {
+    let a = &mut app.agent;
+    end_assist(a);
+    let id = a.settings.external.clone();
+    a.serials += 1;
+    let serial = a.serials;
+    a.assist = Some(Thread {
+        serial,
+        agent_model: a.agent_model(&id),
+        external: Some(id),
+        ..Thread::default()
+    });
+    send_in(app, ctx, serial, text);
+}
+
+/// Inline Assist needs its session no more.
+pub(super) fn end_assist(a: &mut Agent) {
+    let Some(t) = a.assist.take() else {
+        return;
+    };
+    let conn = t.external.and_then(|id| a.connections.get_mut(&id));
+    if let (Some(conn), Some(session)) = (conn, t.session) {
+        conn.end(&session);
+    }
 }
 
 /// The MCP servers for a session.
@@ -526,6 +569,7 @@ fn spare_opened(a: &mut Agent, id: &str, place: Place, r: Result<Value, super::r
         place,
         models,
         ask_first: asks_first(id, &v),
+        change_nothing: changes_nothing(&v),
     });
     if gone.is_some() {
         a.settings.agent_models.remove(id);
@@ -545,6 +589,7 @@ fn no_longer(name: &str, model: &str, m: &Models) -> String {
 pub(super) fn end_unused(a: &mut Agent) {
     let used: Vec<String> = std::iter::once(&a.thread)
         .chain(&a.history)
+        .chain(&a.assist)
         .filter(|t| t.session.is_some() || t.busy())
         .filter_map(|t| t.external.clone())
         .chain([a.settings.external.clone()])
@@ -553,6 +598,21 @@ pub(super) fn end_unused(a: &mut Agent) {
 }
 
 impl Agent {
+    /// Agent `id` has a message to answer, in some thread.
+    fn working(&self, id: &str) -> bool {
+        let mut threads = self.threads().chain(&self.assist);
+        threads.any(|t| t.external.as_deref() == Some(id) && t.acp_busy)
+    }
+
+    fn assist_session(&self, session: &str) -> bool {
+        let assist = self.assist.as_ref();
+        assist.is_some_and(|t| t.session.as_deref() == Some(session))
+    }
+
+    fn is_assist(&self, serial: u64) -> bool {
+        self.assist.as_ref().is_some_and(|t| t.serial == serial)
+    }
+
     /// The models of external agent `id`, once it said them: those of the
     /// thread's session, else the last it said.
     pub(super) fn agent_models(&self, id: &str) -> Option<&Models> {
@@ -613,11 +673,33 @@ fn asks_first(id: &str, v: &Value) -> Option<Value> {
         .then(|| json!({ "sessionId": v["sessionId"], "configId": mode["id"], "value": "default" }))
 }
 
+/// The request that has a session of any agent leave the files alone, or at
+/// least ask, when it is in a mode that would not.
+fn changes_nothing(v: &Value) -> Option<Value> {
+    let mut options = v["configOptions"].as_array()?.iter();
+    let mode = options.find(|o| o["category"] == "mode")?;
+    let modes = mode["options"].as_array()?;
+    let mut wanted = ["read-only", "default"].into_iter();
+    let want = wanted.find(|w| modes.iter().any(|m| m["value"] == **w))?;
+    (mode["currentValue"] != want)
+        .then(|| json!({ "sessionId": v["sessionId"], "configId": mode["id"], "value": want }))
+}
+
+fn asks(id: &str, v: &Value, assist: bool) -> Option<Value> {
+    if assist {
+        changes_nothing(v)
+    } else {
+        asks_first(id, v)
+    }
+}
+
 /// Has the thread's session ask before it changes something, and use the
 /// model picked. True when it does already: a message can be sent.
 fn use_model(a: &mut Agent, serial: u64) -> bool {
     let saved = &a.settings.agent_models;
-    let threads = std::iter::once(&mut a.thread).chain(a.history.iter_mut());
+    let threads = std::iter::once(&mut a.thread)
+        .chain(a.history.iter_mut())
+        .chain(&mut a.assist);
     let Some(t) = threads.into_iter().find(|t| t.serial == serial) else {
         return false;
     };
@@ -696,6 +778,7 @@ fn forget_model(a: &mut Agent, id: &str, model: &str) {
 /// project's folder.
 fn advance(a: &mut Agent, serial: u64, dir: &Path) {
     let servers = servers(a);
+    let assist = a.is_assist(serial);
     let Some(t) = a.thread_by_serial(serial) else {
         return;
     };
@@ -714,7 +797,9 @@ fn advance(a: &mut Agent, serial: u64, dir: &Path) {
     if session.is_some() && !use_model(a, serial) {
         return; // once it does
     }
-    let threads = std::iter::once(&mut a.thread).chain(a.history.iter_mut());
+    let threads = std::iter::once(&mut a.thread)
+        .chain(a.history.iter_mut())
+        .chain(&mut a.assist);
     let Some(t) = threads.into_iter().find(|t| t.serial == serial) else {
         return;
     };
@@ -733,7 +818,11 @@ fn advance(a: &mut Agent, serial: u64, dir: &Path) {
         if let Some(s) = conn.spare.take_if(|s| s.place == place) {
             t.session = Some(s.session);
             t.models = s.models;
-            t.ask_first = s.ask_first;
+            t.ask_first = if assist {
+                s.change_nothing
+            } else {
+                s.ask_first
+            };
             t.folder = Some(dir.to_string_lossy().into_owned());
             return advance(a, serial, project);
         }
@@ -842,11 +931,16 @@ pub fn choose(app: &mut App, i: usize, option: &str) {
 /// `terminal` method (the agent's own command with the method's
 /// arguments), else by asking the agent.
 #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
-pub fn authenticate(app: &mut App, ctx: &egui::Context, method: &Value) {
-    let Some(id) = app.agent.thread.external.clone() else {
+pub fn authenticate(app: &mut App, ctx: &egui::Context, serial: u64, method: &Value) {
+    let thread = app.agent.thread_by_serial(serial);
+    let Some(id) = thread.and_then(|t| t.external.clone()) else {
         return;
     };
-    let serial = app.agent.thread.serial;
+    let say = |app: &mut App, entry: Entry| {
+        if let Some(t) = app.agent.thread_by_serial(serial) {
+            t.entries.push(entry);
+        }
+    };
     let Some(spec) = find(&app.agent.settings.agents, &id) else {
         return;
     };
@@ -875,12 +969,13 @@ pub fn authenticate(app: &mut App, ctx: &egui::Context, method: &Value) {
             false,
             false,
         ) {
-            app.agent.thread.entries.push(Entry::Error(e));
+            say(app, Entry::Error(e));
         } else {
-            app.agent.thread.entries.push(Entry::Note(format!(
+            let note = format!(
                 "Sign in to {} in the terminal, then press Retry.",
                 spec.name
-            )));
+            );
+            say(app, Entry::Note(note));
         }
         return;
     }
@@ -893,10 +988,8 @@ pub fn authenticate(app: &mut App, ctx: &egui::Context, method: &Value) {
             json!({ "methodId": mid }),
             Pending::Authenticate(serial),
         );
-        app.agent.thread.entries.push(Entry::Note(format!(
-            "Signing in to {}… (a browser window may open)",
-            spec.name
-        )));
+        let note = format!("Signing in to {}… (a browser window may open)", spec.name);
+        say(app, Entry::Note(note));
     }
 }
 
@@ -908,21 +1001,20 @@ pub fn retry(app: &mut App, ctx: &egui::Context) {
     });
     app.agent.thread.auth = false;
     if let Some(id) = app.agent.thread.external.clone() {
-        // a fresh start of the program picks up a sign-in made elsewhere;
-        // not while it works on another thread
-        let a = &mut app.agent;
-        let working = a
-            .history
-            .iter()
-            .any(|t| t.external.as_ref() == Some(&id) && t.acp_busy);
-        if !working {
-            a.connections.list.retain(|c| c.spec.id != id);
-            fail_threads(a, &id, "The agent was started again.");
-        }
+        start_again(&mut app.agent, &id);
     }
     if let Some(text) = last {
         let text = super::mentions::expand(app, &text);
         send(app, ctx, text);
+    }
+}
+
+/// Ends agent `id`, to start with the next message: a fresh start picks up
+/// a sign-in made elsewhere. Not while it works on some thread.
+pub(super) fn start_again(a: &mut Agent, id: &str) {
+    if !a.working(id) {
+        a.connections.list.retain(|c| c.spec.id != id);
+        fail_threads(a, id, "The agent was started again.");
     }
 }
 
@@ -967,6 +1059,8 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                     conn.state = ConnState::Ready;
                     conn.auth_methods = r["authMethods"].as_array().cloned().unwrap_or_default();
                     conn.loads = r["agentCapabilities"]["loadSession"].as_bool() == Some(true);
+                    conn.closes =
+                        r["agentCapabilities"]["sessionCapabilities"]["close"].is_object();
                     let waiting = unsent(&app.agent, id);
                     if app.agent.checking(id) {
                         open_spare(&mut app.agent, id, dir);
@@ -999,15 +1093,17 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                         a.say_trouble(cannot_use(&name, &shown, &e.message));
                     }
                 }
+                (Pending::Close, _) => {}
                 (Pending::AskFirst(serial), r) => {
                     let a = &mut app.agent;
+                    let assist = a.is_assist(serial);
                     let Some(t) = a.thread_by_serial(serial) else {
                         return;
                     };
                     t.setting_model = false;
                     // (the answer says the mode again)
                     let failed = match &r {
-                        Ok(v) if asks_first(id, v).is_some() => Some("it kept its mode"),
+                        Ok(v) if asks(id, v, assist).is_some() => Some("it kept its mode"),
                         Ok(_) => None,
                         Err(e) => Some(e.message.as_str()),
                     };
@@ -1086,7 +1182,16 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                     advance(&mut app.agent, serial, dir);
                 }
                 (Pending::NewSession(serial), r) => {
+                    let models = r.as_ref().ok().and_then(Models::read);
+                    conn.models = models.or(conn.models.take());
+                    let assist = app.agent.is_assist(serial);
                     let Some(t) = app.agent.thread_by_serial(serial) else {
+                        // (Inline Assist was closed meanwhile)
+                        let session = r.as_ref().ok().and_then(|v| v["sessionId"].as_str());
+                        let conn = app.agent.connections.get_mut(id);
+                        if let (Some(conn), Some(session)) = (conn, session) {
+                            conn.end(session);
+                        }
                         return;
                     };
                     t.creating = false;
@@ -1094,7 +1199,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                         Ok(v) => {
                             t.session = v["sessionId"].as_str().map(str::to_string);
                             t.models = Models::read(&v);
-                            t.ask_first = asks_first(id, &v);
+                            t.ask_first = asks(id, &v, assist);
                             if t.session.is_some() {
                                 let folder = super::copies::mapped(&t.trees, dir);
                                 t.folder = Some(folder.to_string_lossy().into_owned());
@@ -1207,9 +1312,18 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                     })
                     .collect();
                 let mut refused = false;
-                let mut allowed = None;
+                let mut answer = None;
                 let any = unsafe_options::allowed(Risk::AllowRequests);
+                // Inline Assist gets an answer, and lets nothing be done
+                let assist = app.agent.assist_session(&sid);
                 match app.agent.thread_by_session(&sid) {
+                    Some(t) if assist => {
+                        let i = tool_call(t, &tc, app_roots_none());
+                        t.calls[i].state = CallState::Denied;
+                        let no = options.iter().find(|o| o.2.starts_with("reject"));
+                        answer = no.map(|o| o.0.clone());
+                        refused = no.is_none();
+                    }
                     Some(t) => {
                         let i = tool_call(t, &tc, app_roots_none());
                         // a change in the thread's own copy is reviewed at
@@ -1220,7 +1334,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                         let c = &mut t.calls[i];
                         if let Some(once) = once.filter(|_| own) {
                             c.state = CallState::Running;
-                            allowed = Some(once);
+                            answer = Some(once);
                         } else {
                             c.options = options;
                             c.permission = Some(rid.clone());
@@ -1229,7 +1343,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
                     }
                     None => refused = true,
                 }
-                if let Some(option) = allowed {
+                if let Some(option) = answer {
                     if let Some(p) = app.agent.connections.get(id).and_then(|c| c.peer.as_ref()) {
                         p.respond(
                             &rid,
@@ -1292,6 +1406,7 @@ fn handle(app: &mut App, ctx: &egui::Context, id: &str, m: Incoming, dir: &Path)
 fn unsent(a: &Agent, id: &str) -> Vec<u64> {
     std::iter::once(&a.thread)
         .chain(&a.history)
+        .chain(&a.assist)
         .filter(|t| t.external.as_deref() == Some(id) && t.queued.is_some())
         .map(|t| t.serial)
         .collect()
@@ -1327,7 +1442,8 @@ fn app_roots_none() -> Option<&'static mut Checkpoint> {
 /// The agent stopped: its threads stop waiting, and their sessions are
 /// gone (the next message opens a new one).
 fn fail_threads(a: &mut Agent, id: &str, message: &str) {
-    for t in std::iter::once(&mut a.thread).chain(a.history.iter_mut()) {
+    let threads = std::iter::once(&mut a.thread).chain(a.history.iter_mut());
+    for t in threads.chain(&mut a.assist) {
         if t.external.as_deref() != Some(id) {
             continue;
         }
@@ -1380,6 +1496,10 @@ fn request(app: &mut App, id: &str, method: &str, params: &Value) -> Answer {
         "fs/write_text_file" => Answer::Now(path().and_then(|p| {
             let content = params["content"].as_str().unwrap_or_default();
             let sid = params["sessionId"].as_str().unwrap_or_default().to_string();
+            if app.agent.assist_session(&sid) {
+                let why = "Nothing may be written here: answer with the text.";
+                return Err((-32603, why.into()));
+            }
             let mut own = false;
             if let Some(t) = app.agent.thread_by_session(&sid) {
                 own = super::copies::inside(&t.trees, &p);
@@ -1547,7 +1667,10 @@ fn tool_call(t: &mut Thread, tc: &Value, _cp: Option<&mut Checkpoint>) -> usize 
     }
     if c.permission.is_none() {
         if let Some(s) = state_of(tc["status"].as_str().unwrap_or_default(), &c.output) {
-            c.state = s;
+            // (what was denied fails, but that is not why)
+            if !(c.state == CallState::Denied && matches!(s, CallState::Failed(_))) {
+                c.state = s;
+            }
         }
     }
     if c.title.is_empty() {
@@ -1656,6 +1779,24 @@ mod tests {
         assert_eq!(asks_first("claude-code", &session("acceptEdits")), None);
         assert_eq!(asks_first("custom:Other", &session("auto")), None);
         assert_eq!(asks_first("claude-code", &json!({})), None);
+    }
+
+    #[test]
+    fn inline_assist_changes_nothing() {
+        let session = |mode: &str, modes: &[&str]| {
+            let modes: Vec<Value> = modes.iter().map(|m| json!({ "value": m })).collect();
+            json!({ "sessionId": "s", "configOptions": [{
+                "id": "mode", "category": "mode", "currentValue": mode, "options": modes,
+            }] })
+        };
+        let to = |v: Value| changes_nothing(&v).map(|p| p["value"].clone());
+        let claude = ["default", "acceptEdits", "auto"];
+        assert_eq!(to(session("acceptEdits", &claude)), Some(json!("default")));
+        assert_eq!(to(session("default", &claude)), None);
+        let codex = ["read-only", "default", "full-access"];
+        assert_eq!(to(session("default", &codex)), Some(json!("read-only")));
+        assert_eq!(to(session("build", &["build", "plan"])), None);
+        assert_eq!(to(json!({})), None);
     }
 
     #[test]
