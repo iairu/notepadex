@@ -189,6 +189,7 @@ mod md_images;
 mod md_math;
 mod md_mermaid;
 mod md_table;
+mod menu_bar;
 mod menu_state;
 mod merge;
 #[cfg(not(target_arch = "wasm32"))]

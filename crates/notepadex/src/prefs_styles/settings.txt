@@ -307,8 +307,12 @@ json:tabs_memory_limit|Search & Files/Memory|Tab Memory Limit (MB)|Workbench/Edi
 title_bar.system|Window & Layout/Title Bar|Use System Title Bar|Window|window.titleBarStyle|Whether the window has the system's title bar, not the one with the menus.
 misc.short_title|Window & Layout/Title Bar|File Name Only|Window|window.titleShort|Whether the title bar shows only the name of the file, without its path.
 !general.hide_menu_bar|Window & Layout/Title Bar|Show Menus|Window|window.menuBarVisibility|Whether to show the menu bar. When it is hidden, Alt or F10 shows it.
+general.auto_hide_menu_bar|Window & Layout/Title Bar|Auto Hide Menus|Window|window.menuBarAutoHide|Whether the menu bar only shows while the pointer is at the top of the window, or after Alt or F10.
+general.alt_focuses_menu_bar|Window & Layout/Title Bar|Focus Menus With Alt|Window|window.enableMenuBarAltFocus|Whether pressing Alt alone moves the keyboard to the menu bar.
+general.refocus_editor|Window & Layout/Title Bar|Refocus Editor|Window|window.refocusEditor|Whether the keyboard returns to the editor when nothing else has it.
 !general.hide_menu_bar_buttons|Window & Layout/Title Bar|Show Menu Bar Buttons|Window|window.menuBarButtons|Whether to show the buttons for a new tab, the list of tabs and closing at the right of the menu bar.
 !title_bar.disable_command_palette|Window & Layout/Title Bar|Command Palette|Window|window.commandCenter|Whether there is a command palette, with Ctrl+Shift+P and in the title bar.
+title_bar.command_palette_icon|Window & Layout/Title Bar|Command Palette As Icon|Window|window.commandCenterIcon|Whether the title bar has an icon for the command palette instead of the search box.
 !toolbar.hide|Window & Layout/Toolbar|Show Toolbar|Workbench/Appearance|workbench.toolbar.visible|Whether to show the toolbar.
 toolbar.icons|Window & Layout/Toolbar|Icons|Workbench/Appearance|workbench.iconTheme|Which icons the toolbar has.
 toolbar.colorization|Window & Layout/Toolbar|Icon Colorization|Workbench/Appearance|workbench.toolbar.colorization|Whether the color fills the whole icon or parts of it.

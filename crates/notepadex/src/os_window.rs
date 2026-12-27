@@ -314,6 +314,11 @@ pub fn modal_open() -> bool {
     with(|r| r.modal.is_some())
 }
 
+/// Whether a dialog is drawn inside the main window.
+pub fn any_embedded(ctx: &egui::Context) -> bool {
+    !native(ctx) && with(|r| !r.shown_now.is_empty() || !r.shown.is_empty())
+}
+
 fn swallow_keys(i: &mut egui::InputState) {
     i.events.retain(|e| {
         !matches!(

@@ -169,6 +169,7 @@ mod mac_keys;
 mod macros;
 mod many;
 mod master_password;
+mod menu_bar;
 mod menus;
 mod motion;
 mod next_edit;

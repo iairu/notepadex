@@ -331,13 +331,11 @@ pub struct App {
     tab_icons: HashMap<&'static str, TextureHandle>,
     /// Physical pixel size at which `tab_icons` were last rasterized.
     tab_icon_px: u32,
-    /// General > Menu > Hide: the menu bar shown by Alt or F10.
-    menu_peek: bool,
+    /// General > Menu: how the menu bar is shown and used by keys.
+    pub menu_bar_state: crate::menu_bar::State,
     /// Whether the system draws the window's frame, as last told to the
     /// window (Title Bar > "Use the system's title bar").
     pub decorations: Option<bool>,
-    /// Alt is down and no other key was pressed with it.
-    alt_alone: bool,
     /// General > Dialog Font > Name: the font the dialogs have.
     dialog_font: String,
     /// The chosen dialog font was just loaded (it is used from the next
@@ -1553,9 +1551,8 @@ impl App {
             toolbar_icon_px,
             tab_icons,
             tab_icon_px,
-            menu_peek: false,
+            menu_bar_state: Default::default(),
             decorations: None,
-            alt_alone: false,
             dialog_font: String::new(),
             dialog_font_pending: false,
             dialog_face: None,
@@ -2902,8 +2899,9 @@ impl App {
                     let edit_menu = text == "&Edit";
                     let file_menu = text == "&File";
                     let search_menu = text == "&Search";
-                    let label = strip_mnemonic(&crate::native_lang::popup(text));
-                    ui.scroll_menu_button(label, |ui| {
+                    let label = crate::native_lang::popup(text);
+                    crate::menu_bar::name_next(&label);
+                    ui.scroll_menu_button(strip_mnemonic(&label), |ui| {
                         if plugins_menu {
                             // the plugins first, then Plugins Admin and the
                             // menu's own entries (PluginsManager::initMenu):
@@ -3327,7 +3325,7 @@ impl App {
         }
     }
 
-    fn menu_bar(&self, ui: &mut Ui, right_shortcuts: bool) -> Option<i32> {
+    pub fn menu_bar(&self, ui: &mut Ui, right_shortcuts: bool) -> Option<i32> {
         let mut clicked = None;
         let menu = resources::menu("IDR_M30_MENU");
         egui::MenuBar::new().ui(ui, |ui| {
@@ -4858,7 +4856,9 @@ impl App {
         // Ctrl+Shift+P opens the command palette, as in VS Code (unless
         // Title Bar > Command Palette > Disable: the key is then free for
         // the Shortcut Mapper, Macro > Playback as in Notepad++).
-        if !modal_open && !self.palette.open {
+        crate::menu_bar::take_keys(self, &ctx);
+        let menu_keys = crate::menu_bar::has_keys(self);
+        if !modal_open && !self.palette.open && !menu_keys {
             // the keys given to a command in one place, such as the terminal
             commands.extend(crate::shortcuts::places::frame(self, &ctx));
         }
@@ -4913,7 +4913,7 @@ impl App {
             }
         }
         // (else they are the menus')
-        if !modal_open && !self.palette.open && !crate::terminal::has_focus(&ctx) {
+        if !modal_open && !self.palette.open && !menu_keys && !crate::terminal::has_focus(&ctx) {
             crate::ink::take_keys(self, &ctx);
             crate::compare::take_keys(self, &ctx, &mut commands);
             // Vim or Helix mode takes the keys it uses before the
@@ -5055,6 +5055,7 @@ impl App {
         part("file_watch", || crate::file_watch::frame(self, &ctx));
         part("switcher", || crate::switcher::frame(self, &ctx));
         self.editor_area(ui, &ctx, &mut commands);
+        crate::menu_bar::refocus(self, &ctx);
         crate::zen::frame(self, &ctx);
         // a panel dragged by its caption follows the pointer and docks
         // where it is dropped
@@ -5097,44 +5098,6 @@ impl App {
         if tab_px != self.tab_icon_px {
             self.tab_icon_px = tab_px;
             self.tab_icons = load_tab_icons(ctx, tab_px);
-        }
-    }
-
-    /// Alt pressed and released alone, or F10, shows or hides the menu bar
-    /// that General > Menu > Hide hides (Escape hides it again).
-    fn toggle_menu_keys(&mut self, ctx: &egui::Context) {
-        let (alt, other, f10, escape) = ctx.input(|i| {
-            // a key held down counts even when a shortcut took its event
-            // (Alt+Left is Go Back, not Alt and then Left)
-            let other = !i.keys_down.is_empty()
-                || i.events.iter().any(|e| {
-                    matches!(
-                        e,
-                        egui::Event::Key { pressed: true, .. } | egui::Event::Text(_)
-                    ) || matches!(e, egui::Event::PointerButton { pressed: true, .. })
-                });
-            (
-                i.modifiers.alt,
-                other,
-                i.key_pressed(Key::F10),
-                i.key_pressed(Key::Escape),
-            )
-        });
-        if alt {
-            if !self.alt_alone && !other {
-                // Alt went down: alone so far
-                self.alt_alone = !ctx.input(|i| i.modifiers.ctrl || i.modifiers.shift);
-            } else if other {
-                self.alt_alone = false;
-            }
-        } else if std::mem::take(&mut self.alt_alone) && !other {
-            self.menu_peek = !self.menu_peek;
-        }
-        if f10 {
-            self.menu_peek = !self.menu_peek;
-        }
-        if escape && self.menu_peek {
-            self.menu_peek = false;
         }
     }
 
@@ -5286,24 +5249,7 @@ impl App {
         let general = crate::window_prefs::General::read(
             self.dialogs.preference_page(crate::window_prefs::GENERAL),
         );
-        // General > Menu > Hide: Alt or F10 shows it until a command is
-        // chosen (or the key is pressed again)
-        if !general.hide_menu {
-            self.menu_peek = false;
-        } else {
-            self.toggle_menu_keys(ui.ctx());
-        }
-        if !general.hide_menu || self.menu_peek {
-            egui::Panel::top("menu_bar")
-                .frame(panel.inner_margin(egui::Margin::symmetric(2, 1)))
-                .show(ui, |ui| {
-                    let picked = self.menu_bar(ui, !general.hide_right_shortcuts);
-                    if picked.is_some() {
-                        self.menu_peek = false;
-                    }
-                    commands.extend(picked);
-                });
-        }
+        crate::menu_bar::show(self, ui, bar, panel, commands);
         let toolbar = crate::window_prefs::Toolbar::read(
             self.dialogs.preference_page(crate::window_prefs::TOOLBAR),
         );
