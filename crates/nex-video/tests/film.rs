@@ -2,7 +2,7 @@
 //! above and blue below, with a green box at the left in their first second
 //! and at the right in the other.
 
-use nex_video::{look, Film, Frame};
+use nex_video::{look, Film, Frame, Shape};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -23,6 +23,7 @@ fn main() {
             {
                 println!("{name}: {e}")
             }
+            Err(e) if e.starts_with("install ffmpeg") => println!("{name}: not tested, {e}"),
             Err(e) => wrong.push(format!("{name}: {e}")),
         }
     }
@@ -39,6 +40,25 @@ fn main() {
     }
     assert!(wrong.is_empty());
     println!("test result: ok");
+}
+
+/// The picture as it lies in the file, if it was turned to the left.
+fn lying(f: Frame, shape: &Shape) -> Frame {
+    if f.turns == shape.turns {
+        return f;
+    }
+    assert_eq!((shape.turns, f.turns), (3, 0));
+    let [w, h] = f.size;
+    let rgba = (0..w)
+        .flat_map(|x| (0..h).rev().map(move |y| (y * w + x) * 4))
+        .flat_map(|i| f.rgba[i..i + 4].to_vec())
+        .collect();
+    Frame {
+        size: [h, w],
+        rgba,
+        turns: 3,
+        at: f.at,
+    }
 }
 
 /// What `get` gives, once it does; or why the film has nothing.
@@ -103,7 +123,7 @@ fn plays(name: &str) -> Result<(), String> {
     for (most, size) in [([4000, 4000], [320, 180]), ([160, 160], [160, 90])] {
         let since = Instant::now();
         let mut film = Film::start(&path, &shape, 0.0, most, || ());
-        let f = wait(&mut film, |f| f.first())?;
+        let f = wait(&mut film, |f| f.first()).map(|f| lying(f, &shape))?;
         println!("{name}: {:?} after {:?}", f.size, since.elapsed());
         if f.size != size || f.at > 0.05 {
             return Err(format!("{:?} at {}", f.size, f.at));
@@ -112,6 +132,7 @@ fn plays(name: &str) -> Result<(), String> {
         // the rest of it, each picture later than the one before
         let (mut last, mut count) = (f, 1);
         while let Ok(f) = wait(&mut film, |f| f.first()) {
+            let f = lying(f, &shape);
             if f.at <= last.at {
                 return Err(format!("{} follows {}", f.at, last.at));
             }
@@ -125,7 +146,7 @@ fn plays(name: &str) -> Result<(), String> {
     // from somewhere in it, and from behind its end
     for (from, at) in [(1.5, 1.45..1.55), (99.0, 1.85..2.0)] {
         let mut film = Film::start(&path, &shape, from, [320, 320], || ());
-        let f = wait(&mut film, |f| f.first())?;
+        let f = wait(&mut film, |f| f.first()).map(|f| lying(f, &shape))?;
         if !at.contains(&f.at) {
             return Err(format!("from {from}: {}", f.at));
         }
@@ -134,5 +155,6 @@ fn plays(name: &str) -> Result<(), String> {
     // what is late is passed over
     let mut film = Film::start(&path, &shape, 0.0, [320, 320], || ());
     let f = wait(&mut film, |f| f.at(1.2).filter(|f| f.at > 1.1))?;
+    let f = lying(f, &shape);
     check(&f, "blue", "green")
 }

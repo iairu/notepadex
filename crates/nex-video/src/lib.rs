@@ -3,7 +3,8 @@
 //! the system has does the work, in a process of its own.
 //!
 //! * Windows: Media Foundation, in a process without files and network that
-//!   is handed the video open (nex-cell).
+//!   is handed the video open (nex-cell). If there is no decoder in there,
+//!   in one that is not shut in.
 //! * macOS: AVFoundation, in NotepadEX's own program started again
 //!   ([`run_if_asked`]).
 //! * Linux: the program `ffmpeg`. Also elsewhere, for what the system cannot
@@ -43,12 +44,13 @@ pub fn run_if_asked() -> Option<i32> {
     None
 }
 
-/// One picture: four bytes a pixel (RGBA, opaque), as it is in the file,
-/// which may say that it is to be turned ([`Shape::turns`]).
+/// One picture: four bytes a pixel (RGBA, opaque).
 #[derive(Clone, PartialEq)]
 pub struct Frame {
     pub size: [usize; 2],
     pub rgba: Vec<u8>,
+    /// How many quarters it is still to be turned to the right.
+    pub turns: u8,
     /// When it is shown, in seconds.
     pub at: f64,
 }
@@ -62,7 +64,6 @@ struct Shared {
 
 /// The process that decodes.
 enum Running {
-    #[cfg_attr(windows, allow(dead_code))]
     Program(std::process::Child),
     #[cfg(windows)]
     Cell(nex_cell::Cell),
@@ -112,7 +113,7 @@ pub struct Film {
 
 impl Film {
     /// Decodes the video at `path` from `from` (in seconds). Its pictures are
-    /// made smaller to fit into `most`, never larger. `wake` is called when
+    /// made smaller to fit into `most` before they are turned, never larger. `wake` is called when
     /// the first is there, and when there will be none.
     pub fn start(
         path: &Path,
@@ -131,6 +132,7 @@ impl Film {
                 None => from.max(0.0),
             },
             size: fit(shape.size, most),
+            turns: shape.turns,
         };
         let s = shared.clone();
         std::thread::spawn(move || {
@@ -216,6 +218,7 @@ struct Job {
     path: PathBuf,
     from: f64,
     size: [u32; 2],
+    turns: u8,
 }
 
 impl Job {

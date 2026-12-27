@@ -17,6 +17,7 @@ use windows::Win32::System::LibraryLoader::{
 };
 
 const VIDEO: u32 = MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32;
+pub const NO_DECODER: &str = "Windows has no decoder for this kind of video";
 /// Media Foundation counts in tenths of a microsecond.
 const SECOND: f64 = 1e7;
 
@@ -171,7 +172,7 @@ pub fn decode(from: f64, size: [u32; 2], out: &mut Out) -> std::result::Result<(
         MF_E_TOPO_CODEC_NOT_FOUND
         | MF_E_INVALIDMEDIATYPE
         | MF_E_UNSUPPORTED_BYTESTREAM_TYPE
-        | MF_E_NO_MORE_TYPES => "Windows has no decoder for this kind of video".to_string(),
+        | MF_E_NO_MORE_TYPES => NO_DECODER.to_string(),
         _ => format!("Windows cannot play it: {}", e.message()),
     })?;
     // SAFETY: as above
@@ -211,16 +212,17 @@ unsafe fn open(library: &Library, size: [u32; 2]) -> Result<IMFSourceReader> {
             let kind = made((library.media_type)(&mut kind), kind)?;
             kind.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
             kind.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_RGB32)?;
-            // as it is in the file: Windows would turn it otherwise, and press
-            // it into the size it has lying down
-            let native = reader.GetNativeMediaType(VIDEO, 0)?;
-            if let Ok(turn) = native.GetUINT32(&MF_MT_VIDEO_ROTATION) {
-                kind.SetUINT32(&MF_MT_VIDEO_ROTATION, turn)?;
-            }
             if let Some([w, h]) = size {
                 kind.SetUINT64(&MF_MT_FRAME_SIZE, u64::from(w) << 32 | u64::from(h))?;
             }
             reader.SetCurrentMediaType(VIDEO, None, &kind)
+        };
+        // Windows turns it as the file says, and presses it into the size
+        // that is asked for.
+        let native = reader.GetNativeMediaType(VIDEO, 0)?;
+        let size = match native.GetUINT32(&MF_MT_VIDEO_ROTATION) {
+            Ok(90 | 270) => [size[1], size[0]],
+            _ => size,
         };
         wanted(Some(size)).or_else(|_| wanted(None))?;
         Ok(reader)

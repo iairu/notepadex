@@ -7,8 +7,12 @@
 use crate::{piece, Frame, Job, Running, Shared, RATE};
 use std::fs::File;
 use std::io::{self, Read, Write};
+use std::process::{Command, Stdio};
 
 const ARGUMENT: &str = "--decode-video";
+/// The argument of a process that is not shut in.
+#[cfg(windows)]
+const OPEN: &str = "open";
 const YES: u8 = 1;
 const NO: u8 = 0;
 /// Larger pictures are not taken.
@@ -26,8 +30,10 @@ pub fn run_if_asked() -> Option<i32> {
     let mut number = || args.next()?.to_str()?.parse::<f64>().ok();
     let (from, w, h) = (number()?, number()? as u32, number()? as u32);
     #[cfg(windows)]
-    if nex_cell::shut(nex_cell::MEMORY).is_err() {
-        return Some(1);
+    match args.next() {
+        Some(a) if a == OPEN => {}
+        _ if nex_cell::shut(nex_cell::MEMORY).is_err() => return Some(1),
+        _ => {}
     }
     let mut out = Out {
         to: output(),
@@ -136,6 +142,27 @@ pub fn rgba(rows: &[u8], stride: isize, [w, h]: [u32; 2]) -> Vec<u8> {
 // ----- the NotepadEX that asks -------------------------------------------------
 
 pub fn read(job: &Job, shared: &Shared, mut to: impl FnMut(Frame) -> bool) -> Result<(), String> {
+    let done = attempt(job, shared, true, &mut to);
+    // The decoders that come from the Microsoft Store, as that for WebM does,
+    // may not be there for a process that is shut in.
+    #[cfg(windows)]
+    if done
+        .as_ref()
+        .is_err_and(|e| e == crate::windows::NO_DECODER)
+    {
+        shared.end();
+        return attempt(job, shared, false, &mut to);
+    }
+    done
+}
+
+/// `shut_in`: in a process without files and network, where there is one.
+fn attempt(
+    job: &Job,
+    shared: &Shared,
+    shut_in: bool,
+    to: &mut impl FnMut(Frame) -> bool,
+) -> Result<(), String> {
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let [w, h] = job.size;
     let args = [
@@ -145,28 +172,45 @@ pub fn read(job: &Job, shared: &Shared, mut to: impl FnMut(Frame) -> bool) -> Re
         h.to_string(),
     ];
     #[cfg(windows)]
-    let (running, from) = {
-        let args = args.each_ref().map(String::as_str);
-        let file = File::open(&job.path).map_err(|e| e.to_string())?;
-        let mut cell = nex_cell::Cell::start_with(&exe, &args, nex_cell::MEMORY, &file)?;
-        let from = cell.from();
-        (Running::Cell(cell), from)
+    let file = File::open(&job.path).map_err(|e| e.to_string())?;
+    #[cfg(windows)]
+    let shut = match shut_in {
+        true => {
+            let args = args.each_ref().map(String::as_str);
+            let mut cell = nex_cell::Cell::start_with(&exe, &args, nex_cell::MEMORY, &file)?;
+            let from = cell.from().map(std::os::windows::io::OwnedHandle::from);
+            Some((Running::Cell(cell), from))
+        }
+        false => None,
     };
     #[cfg(target_os = "macos")]
-    let (running, from) = {
-        use std::process::{Command, Stdio};
-        let mut child = Command::new(exe)
-            .args(args)
-            .arg(&job.path)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|e| e.to_string())?;
-        let from = child.stdout.take();
-        (Running::Program(child), from)
+    let shut: Option<(Running, Option<std::os::fd::OwnedFd>)> = None;
+    let _ = shut_in;
+    let (running, from) = match shut {
+        Some(s) => s,
+        None => {
+            let mut command = Command::new(exe);
+            command
+                .args(args)
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null());
+            #[cfg(windows)]
+            {
+                use std::os::windows::process::CommandExt as _;
+                const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+                command
+                    .arg(OPEN)
+                    .stdin(file)
+                    .creation_flags(CREATE_NO_WINDOW);
+            }
+            #[cfg(target_os = "macos")]
+            command.arg(&job.path).stdin(Stdio::null());
+            let mut child = command.spawn().map_err(|e| e.to_string())?;
+            let from = child.stdout.take().map(Into::into);
+            (Running::Program(child), from)
+        }
     };
-    let mut from = from.ok_or("its process has no output")?;
+    let mut from = File::from(from.ok_or("its process has no output")?);
     if !shared.keep(running) {
         return Ok(());
     }
@@ -195,7 +239,14 @@ pub fn read(job: &Job, shared: &Shared, mut to: impl FnMut(Frame) -> bool) -> Re
         };
         any = true;
         let size = [w, h];
-        if !to(Frame { size, rgba, at }) {
+        // (Media Foundation has turned it already)
+        let turns = if cfg!(windows) { 0 } else { job.turns };
+        if !to(Frame {
+            size,
+            rgba,
+            turns,
+            at,
+        }) {
             return Ok(());
         }
     }

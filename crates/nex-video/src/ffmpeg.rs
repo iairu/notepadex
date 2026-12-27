@@ -66,6 +66,7 @@ pub fn read(job: &Job, shared: &Shared, mut to: impl FnMut(Frame) -> bool) -> Re
         let frame = Frame {
             size: [w as usize, h as usize],
             rgba,
+            turns: job.turns,
             at: job.from + f64::from(count) / RATE,
         };
         count += 1;

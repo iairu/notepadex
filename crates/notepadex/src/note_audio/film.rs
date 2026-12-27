@@ -67,8 +67,9 @@ pub struct Screen {
     /// `film` is there for one picture: the video is not playing.
     still: bool,
     picture: Option<egui::TextureHandle>,
-    /// Which one that is, in seconds.
+    /// Which one that is, in seconds, and how it is to be turned.
     at: f64,
+    turns: u8,
     /// The player's time when it last changed, and when that was.
     clock: Option<(f64, Instant)>,
     seen: Option<Instant>,
@@ -85,6 +86,7 @@ impl Screen {
 
     fn show(&mut self, ctx: &Context, path: &Path, f: Frame) {
         self.at = f.at;
+        self.turns = f.turns;
         let image = ColorImage::from_rgba_premultiplied(f.size, &f.rgba);
         match &mut self.picture {
             Some(t) => t.set(image, egui::TextureOptions::LINEAR),
@@ -177,6 +179,19 @@ impl Screen {
     }
 }
 
+#[cfg(test)]
+impl NoteAudio {
+    /// The time of the picture that `path` shows.
+    pub fn shown(&self, path: &Path) -> Option<f64> {
+        let s = self.screens.get(path)?;
+        s.picture.as_ref().map(|_| s.at)
+    }
+
+    pub fn has_pictures(&self) -> bool {
+        (self.screens.values()).any(|s| s.picture.is_some() || s.film.is_some())
+    }
+}
+
 /// Once a frame: videos that are not seen are not decoded.
 pub fn rest(audio: &mut NoteAudio) {
     audio.screens.retain(|_, s| {
@@ -225,7 +240,7 @@ pub fn picture(
     let p = ui.painter_at(rect.intersect(ui.clip_rect()));
     p.rect_filled(rect, 0.0, Color32::BLACK);
     if let Some(picture) = &screen.picture {
-        p.add(turned(picture.id(), inner, shape.turns));
+        p.add(turned(picture.id(), inner, screen.turns));
     }
     let white = Color32::from_white_alpha(230);
     let font = FontId::proportional(12.5);
