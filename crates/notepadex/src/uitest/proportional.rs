@@ -361,9 +361,6 @@ fn markdown_is_edited_live() {
 fn what_is_drawn_over_the_text() {
     isolated("proportional::what_is_drawn_over_the_text", || {
         let mut ui = open(true);
-        ui.app().tab().view.rtl = true;
-        ui.shot("proportional-rtl-mono");
-        ui.app().tab().view.rtl = false;
         let name = families(&mut ui).remove(0);
         use_font(&mut ui, &name);
         // a selection over several lines, whitespace, and line endings

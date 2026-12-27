@@ -711,7 +711,7 @@ impl Writer<'_> {
         if self.added {
             // a word, or a piece of a very long one
             let ends = self.run.last().is_some_and(|c| c.c == ' ');
-            if cell.cols > 0 && (ends || cell.at % 64 == 0) {
+            if cell.cols > 0 && (ends || cell.at.is_multiple_of(64)) {
                 self.flush();
             }
         }
