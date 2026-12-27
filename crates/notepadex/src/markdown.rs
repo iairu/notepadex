@@ -137,7 +137,10 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
                         move |ui: &mut Ui, src: String| queries.show(ui, lang, &src)
                     };
                     let shown = players.clone();
-                    let sound = move |ui: &mut Ui, src: String| shown.show(ui, src.trim());
+                    let sound = move |ui: &mut Ui, src: String| {
+                        let (src, width) = src.trim().split_once('\t').unwrap_or((src.trim(), ""));
+                        shown.show(ui, src, width.parse().ok())
+                    };
                     let (dataview, query, base_block) =
                         (block("dataview"), block("query"), block("base"));
                     egui_commonmark::CommonMarkViewer::new()
@@ -189,6 +192,8 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
 /// The recordings of the previewed note, while it is drawn.
 struct Players {
     theme: crate::theme::Theme,
+    #[cfg(target_arch = "wasm32")]
+    base: String,
     #[cfg(not(target_arch = "wasm32"))]
     desktop: Desktop,
 }
@@ -208,9 +213,11 @@ struct Desktop {
 impl Players {
     fn new(app: &mut App, index: usize, base: &str) -> Players {
         #[cfg(target_arch = "wasm32")]
-        let _ = (index, base);
+        let _ = index;
         Players {
             theme: app.theme,
+            #[cfg(target_arch = "wasm32")]
+            base: base.to_string(),
             #[cfg(not(target_arch = "wasm32"))]
             desktop: {
                 let tab = &app.tabs[index];
@@ -233,21 +240,36 @@ impl Players {
         }
     }
 
-    /// The player of the recording `src`.
-    fn show(&self, ui: &mut Ui, src: &str) {
+    /// The player of the recording or video `src`, `width` wide if the
+    /// document says so.
+    fn show(&self, ui: &mut Ui, src: &str, width: Option<f32>) {
         let t = &self.theme;
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(path) =
             crate::md_images::local_path(&crate::md_images::resolve(src, &self.desktop.base))
         {
             let d = &self.desktop;
-            let size = egui::vec2(ui.available_width().min(560.0), crate::note_audio::HEIGHT);
+            let film = crate::note_audio::film::size(ui.ctx(), &path);
+            let size = crate::live_images::player_size(film, ui.available_width(), width);
             let (rect, r) = ui.allocate_exact_size(size, egui::Sense::hover());
             let has = d.cues.iter().any(|c| c.src == src);
             let audio = &mut d.audio.borrow_mut();
             let act = crate::note_audio::player(audio, ui, t, r.id, &path, rect, has, d.writable);
             if let Some(act) = act {
                 *d.asked.borrow_mut() = Some((src.to_string(), path, act));
+            }
+            return;
+        }
+        #[cfg(target_arch = "wasm32")]
+        if crate::live_images::is_film(src) {
+            let uri = crate::md_images::resolve(src, &self.base);
+            return crate::web_film::show(ui, t, &uri, src, width);
+        }
+        let _ = width;
+        // on the web: the browser plays it
+        if src.starts_with("https://") || src.starts_with("http://") {
+            if ui.link(format!("▶ {src}")).clicked() {
+                crate::netpath::open_link(ui.ctx(), src);
             }
             return;
         }
@@ -277,12 +299,15 @@ impl Players {
 /// The language of the block a recording is made for the viewer.
 const SOUND: &str = "nex-recording";
 
-/// `text` with every line that is a recording and nothing else as a block of
-/// code, which can be drawn as a player; and those lines.
+/// `text` with every line that is a recording or a video and nothing else,
+/// and every `<video>` and `<audio>`, as a block of code, which can be drawn
+/// as a player; and what was there.
 fn with_players(text: &str) -> (String, Vec<String>) {
     let mut out = String::with_capacity(text.len());
     let (mut sounds, mut fence) = (Vec::new(), None::<String>);
-    for line in text.split_inclusive('\n') {
+    let mut rest = text;
+    while !rest.is_empty() {
+        let line = rest.split_inclusive('\n').next().unwrap_or(rest);
         let t = line.trim();
         // (not in code)
         let mark: String = t.chars().take_while(|c| *c == '`' || *c == '~').collect();
@@ -291,22 +316,58 @@ fn with_players(text: &str) -> (String, Vec<String>) {
             None if mark.len() >= 3 => fence = Some(mark),
             _ => {}
         }
-        let sound = (fence.is_none() && line.starts_with('!') && !t.contains('`'))
+        let picture = (fence.is_none() && line.starts_with('!') && !t.contains('`'))
             .then(|| crate::live_images::images_of(t))
             .filter(|i| i.len() == 1 && crate::live_images::only_picture(t))
             .and_then(|i| i.into_iter().next())
-            .filter(|s| crate::live_images::is_sound(s));
-        match sound {
-            Some(src) => {
-                let end = &line[line.trim_end_matches(['\r', '\n']).len()..];
-                let written = line.trim_end_matches(['\r', '\n']);
-                out.push_str(&format!("```{SOUND}\n{src}\n```{end}"));
-                sounds.push(written.to_string());
-            }
-            None => out.push_str(line),
-        }
+            .filter(|s| crate::live_images::is_sound(s))
+            .map(|src| (src, line));
+        let found = match fence {
+            None if line.starts_with('<') => html_player(rest),
+            _ => picture,
+        };
+        let Some((src, whole)) = found else {
+            out.push_str(line);
+            rest = &rest[line.len()..];
+            continue;
+        };
+        let written = whole.trim_end_matches(['\r', '\n']);
+        let end = &whole[written.len()..];
+        out.push_str(&format!("```{SOUND}\n{src}\n```{end}"));
+        sounds.push(written.to_string());
+        rest = &rest[whole.len()..];
     }
     (out, sounds)
+}
+
+/// The `<video>` or `<audio>` that `text` begins with, on lines of its own:
+/// its source (and after a tab its width), and those lines.
+fn html_player(text: &str) -> Option<(String, &str)> {
+    let start = text.get(..6)?.to_ascii_lowercase();
+    if start != "<video" && start != "<audio" {
+        return None;
+    }
+    let mut len = 0;
+    // (a blank line ends it, as it does HTML in Markdown)
+    for line in text
+        .split_inclusive('\n')
+        .take_while(|l| !l.trim().is_empty())
+    {
+        len += line.len();
+        if !line
+            .to_ascii_lowercase()
+            .contains(&format!("</{}", &start[1..]))
+        {
+            continue;
+        }
+        let media = crate::md_images::html_media(&text[..len])?;
+        if !crate::live_images::is_sound(&media.src) || media.src.contains(['\n', '\t', '`']) {
+            return None;
+        }
+        let width = media.width.map(|w| format!("\t{w}")).unwrap_or_default();
+        return Some((media.src + &width, &text[..len]));
+    }
+    None
 }
 
 /// The text [`with_players`] was given, whatever was ticked in it since.
@@ -411,6 +472,20 @@ mod tests {
             text.replace("[ ]", "[x]")
         );
         assert_eq!(super::with_players("a ![](b.ogg) c").0, "a ![](b.ogg) c");
+    }
+
+    #[test]
+    fn videos_of_html_are_blocks_and_back() {
+        let text = "a\n\n<video src=\"a b.mp4\" width=\"300\"></video>\r\n\n\
+                    <video controls>\n  <source src=\"c.webm\">\n</video>\n- [ ] x\n\
+                    ```\n<video src=d.mp4></video>\n```\n\
+                    <video src=e.mp4>\n\n</video>\n<video src=f.txt></video>\n![](g.mp4)";
+        let (with, films) = super::with_players(text);
+        assert_eq!(films.len(), 3, "{with}");
+        assert!(with.contains("```nex-recording\na b.mp4\t300\n```\r\n"));
+        assert!(with.contains("```nex-recording\nc.webm\n```\n- [ ] x"));
+        assert!(with.contains("```\n<video src=d.mp4></video>\n```"));
+        assert_eq!(super::without_players(&with, &films), text);
     }
 
     #[test]

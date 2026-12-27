@@ -56,6 +56,13 @@ pub fn player(
 ) -> Option<Act> {
     let ctx = ui.ctx().clone();
     let p = ui.painter().clone();
+    let whole = rect;
+    let mut rect = rect;
+    if let Some(shape) = super::film::shape(&ctx, path) {
+        rect.min.y = (rect.max.y - HEIGHT).max(rect.min.y);
+        let above = Rect::from_min_max(whole.min, pos2(whole.max.x, rect.min.y));
+        super::film::picture(audio, ui, t, id, path, &shape, above);
+    }
     p.rect_filled(rect, 6.0, t.soft_bg);
     p.rect_stroke(rect, 6.0, Stroke::new(1.0, t.edge), StrokeKind::Inside);
     let y = rect.center().y;
@@ -76,7 +83,7 @@ pub fn player(
                 .text(at, Align2::LEFT_CENTER, text, font, t.text);
             return None;
         }
-        Some(Ok(s)) => *s,
+        Some(Ok(s)) => s,
         None => None,
     };
     let playing = audio.is_playing(path);
@@ -254,7 +261,7 @@ pub fn overlay(app: &mut App, ui: &mut Ui, index: usize) {
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(*rect));
         child.set_clip_rect(clip);
         let Some(path) = file(src) else {
-            let text = format!("🔊 {src}: only recordings in files play here");
+            let text = format!("▶ {src}: only files on this computer play here");
             let at = rect.left_center() + vec2(12.0, 0.0);
             let font = FontId::proportional(12.5);
             child

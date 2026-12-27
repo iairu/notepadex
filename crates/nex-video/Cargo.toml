@@ -1,0 +1,40 @@
+[package]
+name = "nex-video"
+description = "The pictures of a video file, decoded by what the system has"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# How large and how long a video is, read without decoding it. The same as in
+# nex-speech, which decodes the sound.
+symphonia = { version = "0.6", default-features = false, features = ["isomp4", "mkv"] }
+
+# Media Foundation. Its libraries are loaded when a video is played: the "N"
+# editions of Windows do not have them.
+[target.'cfg(windows)'.dependencies]
+nex-cell = { path = "../nex-cell" }
+# (for its macro `implement`)
+windows-core = "0.101"
+windows = { version = "0.101", features = [
+    "Win32_Foundation",
+    "Win32_Media_MediaFoundation",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Variant",
+] }
+
+# AVFoundation.
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-av-foundation = { version = "0.3", default-features = false, features = ["std", "AVAsset", "AVAssetReader", "AVAssetReaderOutput", "AVAssetTrack", "AVMediaFormat", "objc2-core-media"] }
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFString"] }
+objc2-core-media = { version = "0.3", default-features = false, features = ["std", "CMSampleBuffer", "CMTime", "CMTimeRange", "objc2-core-video"] }
+objc2-core-video = { version = "0.3", default-features = false, features = ["std", "CVBase", "CVBuffer", "CVImageBuffer", "CVPixelBuffer", "CVReturn"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSDictionary", "NSError", "NSString", "NSURL", "NSValue"] }
+
+# The tests start this file again as the process that decodes.
+[[test]]
+name = "film"
+harness = false

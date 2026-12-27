@@ -31,7 +31,8 @@ const APP = {
   "worker-src": "'self'",
   "style-src": "'self' 'unsafe-inline'",
   "img-src": "'self' data: blob:",
-  "media-src": "'self' data: blob:",
+  // the videos that a document names, once the user lets it load them
+  "media-src": "'self' data: blob: https:",
   "font-src": "'self' data:",
   "connect-src": "'self' http: https: ws: wss: data: blob:",
   // printing: a PDF in a hidden frame; ext/frame/, the sandbox of extensions

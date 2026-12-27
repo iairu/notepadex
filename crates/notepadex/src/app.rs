@@ -5805,6 +5805,8 @@ impl App {
             crate::ink::overlay(self, ui, index);
             #[cfg(not(target_arch = "wasm32"))]
             crate::note_audio::overlay(self, ui, index);
+            #[cfg(target_arch = "wasm32")]
+            crate::web_film::overlay(self, ui, index);
         }
     }
 
@@ -5916,6 +5918,8 @@ impl App {
         part("wiki", || crate::wiki::frame(self, &ctx));
         crate::md_images::frame(&ctx);
         part("ink", || crate::ink::frame(self, &ctx));
+        #[cfg(target_arch = "wasm32")]
+        part("web_film", crate::web_film::rest);
         #[cfg(not(target_arch = "wasm32"))]
         part("note_audio", || crate::note_audio::frame(self, &ctx));
         part("live_images", || crate::live_images::frame(self, &ctx));

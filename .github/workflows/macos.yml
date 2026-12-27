@@ -104,6 +104,10 @@ jobs:
       - name: Try the locked-down process
         if: ${{ !cancelled() && hashFiles('crates/nex-cell/tests/cell.rs') != '' }}
         run: cargo test --locked -p nex-cell --no-fail-fast
+      # AVFoundation (crates/nex-video/tests/film.rs)
+      - name: Try the video decoder
+        if: ${{ !cancelled() && hashFiles('crates/nex-video/tests/film.rs') != '' }}
+        run: cargo test --locked -p nex-video --no-fail-fast
       - name: Write the release version into Cargo.toml
         run: .github/scripts/stamp-version.sh "${TAG#v}"
       # What keeps up Restricted Mode on servers, which each build carries.
