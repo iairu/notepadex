@@ -15,6 +15,10 @@ Windows network drives can't be replaced that way. They are written in place, an
 content is kept in `saves` in the settings folder until the write is done. If the write is cut
 short, the next start opens that content as an unsaved document.
 
+Files on the Windows desktop are written in place as well, because Windows moves the icon of a
+file that was replaced. If their new content can't be kept in `saves` first, they are replaced
+and the icon may move. [Huge files](#huge-files) are always replaced.
+
 ## Unsaved text
 
 The session holds the text of unsaved documents. It is stored one second after you stop typing,

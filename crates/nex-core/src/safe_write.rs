@@ -12,6 +12,10 @@
 //!    new content was put into the recovery folder ([`set_recovery_dir`]).
 //!    When the program ends before the write does, [`unfinished`] finds
 //!    that copy at the next start.
+//! 3. Files on the Windows desktop are written in place, too: Explorer takes
+//!    one that was replaced for a new file, and moves its icon to the first
+//!    free spot. But only once that copy is made: without it they are
+//!    replaced, because the content matters more than the spot.
 //!
 //! After a power cut, what was only in memory is gone. So the content is
 //! flushed before it gets its name, and with [`write`] the name is too:
@@ -186,6 +190,18 @@ mod imp {
         wait: bool,
         safe: Option<&Path>,
     ) -> io::Result<()> {
+        write_beside(path, bytes, wait, safe, &desktops())
+    }
+
+    /// `desktops`: the folders whose files keep their place on the screen
+    /// only when they are not replaced.
+    fn write_beside(
+        path: &Path,
+        bytes: &dyn Content,
+        wait: bool,
+        safe: Option<&Path>,
+        desktops: &[PathBuf],
+    ) -> io::Result<()> {
         // a link stays a link: its target is written
         let path = &std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
         let old = match std::fs::metadata(path) {
@@ -204,6 +220,16 @@ mod imp {
         }
         // a link to a file that does not exist: made by the plain write
         let dangling = old.is_none() && std::fs::symlink_metadata(path).is_ok();
+        let old_len = old.as_ref().map(Metadata::len);
+        let has_icon = old.is_some()
+            && path
+                .parent()
+                .is_some_and(|dir| desktops.iter().any(|d| d == dir));
+        if has_icon {
+            if let Some(copy) = safe.and_then(|dir| keep_copy(dir, path, bytes).ok()) {
+                return in_place(path, bytes, old_len, Some(copy));
+            }
+        }
         if !dangling && old.as_ref().is_none_or(|m| replaceable(path, m)) {
             match replace(path, bytes, old.as_ref(), wait) {
                 Ok(()) => return Ok(()),
@@ -212,7 +238,42 @@ mod imp {
                 Err(_) => {}
             }
         }
-        in_place(path, bytes, old.as_ref().map(Metadata::len), safe)
+        // without a copy (the settings folder's disk is full) the file is
+        // written all the same: the user asked for it
+        let copy = safe.and_then(|dir| keep_copy(dir, path, bytes).ok());
+        in_place(path, bytes, old_len, copy)
+    }
+
+    /// The user's desktop and the one all users share, as `canonicalize`
+    /// spells them. Asked each time: OneDrive can move the desktop.
+    #[cfg(windows)]
+    fn desktops() -> Vec<PathBuf> {
+        use std::os::windows::ffi::OsStringExt;
+        use windows_sys::Win32::System::Com::CoTaskMemFree;
+        use windows_sys::Win32::UI::Shell::{
+            FOLDERID_Desktop, FOLDERID_PublicDesktop, SHGetKnownFolderPath,
+        };
+        let mut found = Vec::new();
+        for id in [FOLDERID_Desktop, FOLDERID_PublicDesktop] {
+            let mut text: *mut u16 = std::ptr::null_mut();
+            let result = unsafe { SHGetKnownFolderPath(&id, 0, std::ptr::null_mut(), &mut text) };
+            if result >= 0 && !text.is_null() {
+                let name = unsafe {
+                    let len = (0..).take_while(|i| *text.add(*i) != 0).count();
+                    OsString::from_wide(std::slice::from_raw_parts(text, len))
+                };
+                found.extend(std::fs::canonicalize(name));
+            }
+            // also after an error
+            unsafe { CoTaskMemFree(text.cast()) };
+        }
+        found
+    }
+
+    /// Elsewhere the desktop goes by the names of the files.
+    #[cfg(not(windows))]
+    fn desktops() -> Vec<PathBuf> {
+        Vec::new()
     }
 
     pub(super) fn is_full(e: &io::Error) -> bool {
@@ -504,15 +565,13 @@ mod imp {
 
     // ----- in place -----
 
+    /// `copy`: the new content in the recovery folder.
     fn in_place(
         path: &Path,
         bytes: &dyn Content,
         old_len: Option<u64>,
-        safe: Option<&Path>,
+        copy: Option<PathBuf>,
     ) -> io::Result<()> {
-        // without a copy (the settings folder's disk is full) the file is
-        // written all the same: the user asked for it
-        let copy = safe.and_then(|dir| keep_copy(dir, path, bytes).ok());
         let result = overwrite(path, bytes, old_len);
         match &result {
             Ok(()) => {}
@@ -697,6 +756,51 @@ mod imp {
             assert_eq!(std::fs::read(&f).unwrap(), b"3");
             assert_eq!(names(&dir), ["a.txt"]);
             let _ = std::fs::remove_dir_all(&dir);
+        }
+
+        /// A second handle that sees the new content has the same file; one
+        /// that was replaced still shows the old content.
+        #[test]
+        fn a_file_on_the_desktop_is_not_replaced() {
+            use std::io::Read;
+            let dir = folder("desktop");
+            let safe = dir.join("safe");
+            let desktop = dir.join("Desktop");
+            std::fs::create_dir_all(desktop.join("folder")).unwrap();
+            let desktops = [std::fs::canonicalize(&desktop).unwrap()];
+            // the recovery folder cannot be made where a file is
+            let no_safe = dir.join("file");
+            std::fs::write(&no_safe, "").unwrap();
+            for (name, safe, same) in [
+                ("a.txt", &safe, true),
+                ("folder/a.txt", &safe, false),
+                ("b.txt", &no_safe, false),
+            ] {
+                let f = desktop.join(name);
+                for text in ["longer than it was before", "short"] {
+                    std::fs::write(&f, "the old text").unwrap();
+                    let mut open = File::open(&f).unwrap();
+                    write_beside(&f, &text.as_bytes(), true, Some(safe), &desktops).unwrap();
+                    assert_eq!(std::fs::read(&f).unwrap(), text.as_bytes());
+                    let mut seen = String::new();
+                    open.read_to_string(&mut seen).unwrap();
+                    assert_eq!(seen == text, same, "{name}");
+                }
+            }
+            assert!(names(&safe).is_empty());
+            assert_eq!(names(&desktop), ["a.txt", "b.txt", "folder"]);
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+
+        #[cfg(windows)]
+        #[test]
+        fn finds_the_desktop() {
+            // an account that never signed in may have none
+            let home = PathBuf::from(std::env::var_os("USERPROFILE").unwrap());
+            if let Ok(desktop) = std::fs::canonicalize(home.join("Desktop")) {
+                let found = desktops();
+                assert!(!found.is_empty(), "{desktop:?}");
+            }
         }
 
         #[test]
