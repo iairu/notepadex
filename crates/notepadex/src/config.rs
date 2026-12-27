@@ -540,6 +540,12 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.settings.power.has(Effect::Combo)).into(),
         set: |a, v| a.settings.power.set(Effect::Combo, is_true(v)),
     },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "powerModeFiesta",
+        get: |a| yes_no(a.settings.power.has(Effect::Fiesta)).into(),
+        set: |a, v| a.settings.power.set(Effect::Fiesta, is_true(v)),
+    },
     // View > Graph View (crate::notes_graph)
     Setting {
         gui_config: "NotepadEXView",

@@ -1355,6 +1355,13 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "power_mode_fiesta",
+        "NotepadEXView/powerModeFiesta",
+        Bool,
+        "Plugins > Power Mode Effects > Fiesta Opening",
+    ),
+    (
+        "view",
         "inline_blame",
         "NotepadEXView/gitInlineBlame",
         Bool,

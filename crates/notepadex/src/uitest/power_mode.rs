@@ -12,7 +12,7 @@ const CTRL: Modifiers = Modifiers {
     mac_cmd: false,
     command: true,
 };
-const EFFECTS: [Effect; 8] = [
+const EFFECTS: [Effect; 9] = [
     Effect::Shake,
     Effect::Sparks,
     Effect::Explosions,
@@ -21,6 +21,7 @@ const EFFECTS: [Effect; 8] = [
     Effect::Fireworks,
     Effect::Confetti,
     Effect::Combo,
+    Effect::Fiesta,
 ];
 
 fn open(dark: bool) -> Ui {
@@ -80,6 +81,13 @@ fn all_of_it() {
             // (the second window has the settings of the first)
             assert!(dark || power(&mut ui).is_none(), "off at first");
             turn_on(&mut ui, &EFFECTS);
+            for (n, at) in [20, 45, 50, 70].into_iter().enumerate() {
+                frames(&mut ui, at);
+                ui.shot(&name(&format!("fiesta-{n}")));
+            }
+            // it ends by itself
+            frames(&mut ui, 300);
+            assert_eq!(power(&mut ui).unwrap().flying(), 0);
             let (mut shook, mut most) = (false, 0);
             for n in 0..27 {
                 ui.type_text("w");
@@ -129,6 +137,12 @@ fn each_effect_alone() {
         for only in EFFECTS {
             let mut ui = open(false);
             turn_on(&mut ui, &[only]);
+            let opened = power(&mut ui).unwrap().flying() > 0;
+            if opened != (only == Effect::Fiesta) {
+                wrong.push(format!("{only:?}: opened with {opened}"));
+            }
+            // (the opening is over)
+            frames(&mut ui, 480);
             // most particles and the largest shake while something is done
             let look = |ui: &mut Ui, n: usize| {
                 let (mut most, mut shake) = (0, 0.0f32);
@@ -169,7 +183,7 @@ fn each_effect_alone() {
                 Effect::Flames => [false, false, false, true, true, false],
                 Effect::Fireworks => [false, false, false, false, true, false],
                 Effect::Confetti => [false, false, false, false, false, true],
-                Effect::Shake | Effect::Combo => [false; 6],
+                Effect::Shake | Effect::Combo | Effect::Fiesta => [false; 6],
             };
             let shakes = only == Effect::Shake;
             if flew != want || shook != [shakes, shakes, shakes, shakes, shakes, false] {
