@@ -827,7 +827,7 @@ impl Grid {
                         bold: l == t.first,
                         ..Default::default()
                     };
-                    inline(&chars[..b], a, base, char_em, &mut out);
+                    inline(&chars[..b], a, Holds::Inline, base, char_em, &mut out);
                     *w = (*w).max((measured(&out.chars, Some(face)) - 0.01).ceil() as usize);
                     continue;
                 }
