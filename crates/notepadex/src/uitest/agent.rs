@@ -1053,6 +1053,115 @@ done
     });
 }
 
+/// The panel is as wide as the user makes it, whatever the names of the
+/// agent and its model, and the button to send stays in it.
+#[cfg(unix)]
+#[test]
+fn the_width_is_the_users() {
+    const LONG: &str = "An agent whose name is much longer than the panel has room for";
+    const MODEL: &str = "A model whose name is just as long, with its version and its date";
+    const AGENT: &str = r#"
+say() { printf '{"jsonrpc":"2.0",%s}\n' "$1"; }
+while read -r line; do
+  id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+  case "$line" in
+    *'"initialize"'*) say "\"id\":$id,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{}}" ;;
+    *'"session/new"'*) say "\"id\":$id,\"result\":{\"sessionId\":\"s$id\",\"configOptions\":[{\"id\":\"llm\",\"name\":\"Model\",\"category\":\"model\",\"type\":\"select\",\"currentValue\":\"small\",\"options\":[{\"value\":\"small\",\"name\":\"Small One\"},{\"value\":\"long\",\"name\":\"$1\"}]}]}" ;;
+  esac
+done
+"#;
+    super::isolated("agent::the_width_is_the_users", || {
+        const WINDOW: f32 = 1200.0;
+        let work = super::work_dir().join("app");
+        std::fs::create_dir_all(&work).unwrap();
+        let script = work.join("agent.sh");
+        std::fs::write(&script, AGENT).unwrap();
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        let agent = |name| json!({ "name": name, "command": "sh", "args": [script, MODEL] });
+        let settings = json!({
+            "externalAgents": [agent("Script"), agent(LONG)],
+            "ollamaUrl": "http://127.0.0.1:9",
+        });
+        let file = crate::app::config_dir().join("agent.json");
+        std::fs::write(file, settings.to_string()).unwrap();
+        let mut ui = Ui::sized(false, &[], egui::vec2(WINDOW, 1000.0));
+        ui.app().panels.folders = vec![work];
+        open_panel(&mut ui);
+
+        // the field fills the panel, but for its margins
+        let width = |ui: &Ui| {
+            let seen = ui.seen();
+            let field = seen
+                .iter()
+                .filter(|s| s.role == Role::MultilineTextInput)
+                .max_by(|a, b| a.rect.top().total_cmp(&b.rect.top()))
+                .unwrap()
+                .rect;
+            let send = seen
+                .iter()
+                .find(|s| s.role == Role::Button && s.label == "Send")
+                .unwrap()
+                .rect;
+            assert!(
+                send.left() >= field.left() && send.right() <= WINDOW && send.bottom() <= 1000.0,
+                "{send:?} below {field:?}"
+            );
+            for s in seen.iter().filter(|s| s.role == Role::ComboBox) {
+                assert!(!s.rect.shrink(1.0).intersects(send), "{s:?} over {send:?}");
+            }
+            WINDOW - field.left()
+        };
+        let mut wrong = Vec::new();
+        let mut shown = "Choose a model";
+        let mut edge = WINDOW - 380.0;
+        for wanted in [380.0, 700.0, 300.0, 180.0] {
+            // the edge follows the pointer
+            let at = |x: f32| egui::pos2(x, 500.0);
+            ui.hover(at(edge));
+            let button = |pressed, x| egui::Event::PointerButton {
+                pos: at(x),
+                button: egui::PointerButton::Primary,
+                pressed,
+                modifiers: egui::Modifiers::NONE,
+            };
+            ui.h.event(button(true, edge));
+            ui.frame();
+            let to = WINDOW - wanted;
+            for step in 1..=10 {
+                let x = edge + (to - edge) * step as f32 / 10.0;
+                ui.h.event(egui::Event::PointerMoved(at(x)));
+                ui.frame();
+            }
+            ui.h.event(button(false, to));
+            ui.settle();
+            edge = to;
+            let first = width(&ui);
+            if (first - wanted).abs() > 12.0 {
+                wrong.push(format!("{first} wide, not {wanted}"));
+            }
+            for (name, model) in [("Script", "Small One"), (LONG, MODEL)] {
+                pick(&mut ui, shown, name);
+                shown = name;
+                wait(&mut ui, "Small One");
+                let now = width(&ui);
+                if now != first {
+                    wrong.push(format!("{now} wide, not {first}, with {name}"));
+                }
+                if model == MODEL {
+                    pick(&mut ui, "Small One", model);
+                    let now = width(&ui);
+                    if now != first {
+                        wrong.push(format!("{now} wide, not {first}, with {model}"));
+                    }
+                    ui.shot(&format!("agent-width-{wanted}"));
+                    pick(&mut ui, model, "Small One");
+                }
+            }
+        }
+        assert!(wrong.is_empty(), "{wrong:#?}");
+    });
+}
+
 /// A new session of Claude Code decides by itself what needs permission; it
 /// is told to ask before it gets a message, and gets none when it does not
 /// listen.
