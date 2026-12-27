@@ -1,0 +1,326 @@
+//! General > Menu > Auto-hide and Focus on Alt press, Keyboard Focus, and
+//! Title Bar > Command Palette > Move to an icon.
+
+use super::driver::Ui;
+use crate::window_prefs as prefs;
+use egui::{pos2, vec2, Event, Id, Key, Modifiers, Rect};
+
+fn open() -> Ui {
+    let file = super::work_dir().join("note.txt");
+    std::fs::write(&file, "some text\n".repeat(60)).unwrap();
+    let mut ui = Ui::sized(true, &[file], vec2(1100.0, 700.0));
+    ui.click_at(pos2(500.0, 330.0));
+    ui
+}
+
+fn set(ui: &mut Ui, page: &str, id: &str, on: bool) {
+    let page = ui.app().dialogs.preference_page_mut(page);
+    page.set_checked(id, on);
+    ui.settle();
+}
+
+fn place(ui: &Ui, label: &str) -> Option<Rect> {
+    let seen = ui.seen();
+    seen.iter().find(|s| s.label == label).map(|s| s.rect)
+}
+
+/// Rests for a second.
+fn rest(ui: &mut Ui) {
+    for _ in 0..4 {
+        ui.frame();
+    }
+    ui.settle();
+}
+
+/// Alt goes down and up again; with `other` in between.
+fn alt(ui: &mut Ui, other: Option<Key>) {
+    fn press(ui: &mut Ui, key: Key, pressed: bool) {
+        ui.h.event(Event::Key {
+            key,
+            physical_key: None,
+            pressed,
+            repeat: false,
+            modifiers: Modifiers::ALT,
+        });
+    }
+    press(ui, Key::AltLeft, true);
+    ui.h.event(Event::ModifiersChanged(Modifiers::ALT));
+    ui.frame();
+    if let Some(key) = other {
+        press(ui, key, true);
+        ui.frame();
+        press(ui, key, false);
+        ui.frame();
+    }
+    ui.frame();
+    press(ui, Key::AltLeft, false);
+    ui.h.event(Event::ModifiersChanged(Modifiers::NONE));
+    ui.settle();
+}
+
+fn in_editor(ui: &mut Ui) -> bool {
+    let id = Id::unique(("editor", ui.app().tab().id));
+    ui.h.ctx.memory(|m| m.has_focus(id))
+}
+
+fn focused(ui: &Ui) -> Option<Id> {
+    ui.h.ctx.memory(|m| m.focused())
+}
+
+#[test]
+fn hides_itself() {
+    super::isolated("menu_bar::hides_itself", || {
+        let mut ui = open();
+        assert!(place(&ui, "File").is_some());
+        set(&mut ui, prefs::GENERAL, prefs::AUTO_HIDE_MENU, true);
+        rest(&mut ui);
+        assert!(place(&ui, "File").is_none(), "still there");
+        let area = ui.app().tab().view.screen_rect.unwrap();
+
+        // over the window's own buttons it stays away
+        ui.hover(pos2(1080.0, 10.0));
+        rest(&mut ui);
+        assert!(place(&ui, "File").is_none(), "over Close");
+
+        ui.hover(pos2(150.0, 10.0));
+        rest(&mut ui);
+        let file = place(&ui, "File").expect("shown at the top");
+        ui.shot("auto-hide");
+        // the text did not move
+        assert_eq!(ui.app().tab().view.screen_rect, Some(area));
+
+        // it stays while a menu is open, wherever the pointer goes
+        ui.click_at(file.center());
+        let new = place(&ui, "New Canvas")
+            .or(place(&ui, "New"))
+            .expect("open");
+        ui.hover(new.center() + vec2(0.0, 200.0));
+        rest(&mut ui);
+        assert!(place(&ui, "File").is_some(), "gone with its menu open");
+        ui.key(Modifiers::NONE, Key::Escape);
+        ui.hover(pos2(500.0, 500.0));
+        rest(&mut ui);
+        assert!(place(&ui, "File").is_none(), "did not hide again");
+
+        // Alt shows it, a click elsewhere hides it
+        alt(&mut ui, None);
+        rest(&mut ui);
+        assert!(place(&ui, "File").is_some(), "Alt");
+        ui.click_at(pos2(500.0, 400.0));
+        rest(&mut ui);
+        assert!(place(&ui, "File").is_none(), "a click");
+        // a command chosen hides it
+        ui.key(Modifiers::NONE, Key::F10);
+        let edit = place(&ui, "Edit").expect("F10");
+        ui.click_at(edit.center());
+        let all = place(&ui, "Select All").expect("open");
+        ui.click_at(all.center());
+        ui.hover(pos2(500.0, 400.0));
+        rest(&mut ui);
+        assert!(!ui.app().doc().sel.is_empty());
+        assert!(place(&ui, "File").is_none(), "after a command");
+
+        // the system's title bar: the top edge
+        set(&mut ui, prefs::TITLE_BAR, prefs::NATIVE_TITLEBAR, true);
+        ui.hover(pos2(300.0, 20.0));
+        rest(&mut ui);
+        assert!(place(&ui, "File").is_none(), "below the edge");
+        ui.hover(pos2(300.0, 1.0));
+        rest(&mut ui);
+        assert!(place(&ui, "File").is_some(), "at the edge");
+    });
+}
+
+#[test]
+fn alt_focuses_it() {
+    super::isolated("menu_bar::alt_focuses_it", || {
+        let mut ui = open();
+        alt(&mut ui, None);
+        assert!(in_editor(&mut ui), "off by default");
+        set(&mut ui, prefs::GENERAL, prefs::ALT_FOCUSES_MENU, true);
+
+        // only alone
+        alt(&mut ui, Some(Key::F9));
+        assert!(in_editor(&mut ui), "with a key");
+
+        alt(&mut ui, None);
+        assert!(!in_editor(&mut ui), "Alt");
+        ui.shot("alt-focus");
+        // again, and Escape: back in the text
+        alt(&mut ui, None);
+        assert!(in_editor(&mut ui), "Alt twice");
+        alt(&mut ui, None);
+        ui.key(Modifiers::NONE, Key::Escape);
+        assert!(in_editor(&mut ui), "Escape");
+
+        let text = ui.text();
+        // along the bar without a menu, then down into Search
+        alt(&mut ui, None);
+        ui.key(Modifiers::NONE, Key::ArrowRight);
+        ui.key(Modifiers::NONE, Key::ArrowRight);
+        ui.key(Modifiers::NONE, Key::ArrowDown);
+        rest(&mut ui);
+        ui.shot("alt-open");
+        assert!(place(&ui, "Bookmark").is_some(), "Search");
+        // left: Edit; a letter does nothing in the text
+        ui.key(Modifiers::NONE, Key::ArrowLeft);
+        rest(&mut ui);
+        assert!(place(&ui, "Bookmark").is_none());
+        assert!(place(&ui, "Select All").is_some(), "Edit");
+        // Escape: the menu, then the bar
+        ui.key(Modifiers::NONE, Key::Escape);
+        rest(&mut ui);
+        assert!(place(&ui, "Select All").is_none(), "closed");
+        assert!(!in_editor(&mut ui), "on the bar still");
+        ui.key(Modifiers::NONE, Key::Escape);
+        assert!(in_editor(&mut ui));
+
+        // left from the first goes to the last and back
+        alt(&mut ui, None);
+        let first = focused(&ui);
+        ui.key(Modifiers::NONE, Key::ArrowLeft);
+        assert_ne!(focused(&ui), first);
+        ui.key(Modifiers::NONE, Key::ArrowRight);
+        assert_eq!(focused(&ui), first);
+
+        // a letter opens its menu, Enter runs the first entry
+        ui.type_text("e");
+        rest(&mut ui);
+        assert!(place(&ui, "Select All").is_some(), "E");
+        assert_eq!(ui.text(), text);
+        ui.key(Modifiers::NONE, Key::Escape);
+        ui.key(Modifiers::NONE, Key::Escape);
+        ui.type_text("x");
+        assert_ne!(ui.text(), text);
+        let changed = ui.text();
+        alt(&mut ui, None);
+        ui.type_text("e");
+        rest(&mut ui);
+        ui.key(Modifiers::NONE, Key::Enter);
+        rest(&mut ui);
+        assert_eq!(ui.text(), text, "Undo ({changed:.20})");
+        assert!(place(&ui, "Select All").is_none(), "still open");
+        assert!(in_editor(&mut ui), "after a command");
+
+        // hidden: it shows, and goes again
+        set(&mut ui, prefs::GENERAL, "IDC_CHECK_HIDEMENUBAR", true);
+        assert!(place(&ui, "File").is_none());
+        alt(&mut ui, None);
+        assert!(place(&ui, "File").is_some());
+        assert!(!in_editor(&mut ui));
+        ui.key(Modifiers::NONE, Key::Escape);
+        assert!(place(&ui, "File").is_none());
+        assert!(in_editor(&mut ui));
+    });
+}
+
+/// The arrow keys in the sub-menus.
+#[test]
+fn sub_menus_by_keys() {
+    super::isolated("menu_bar::sub_menus_by_keys", || {
+        let mut ui = open();
+        set(&mut ui, prefs::GENERAL, prefs::ALT_FOCUSES_MENU, true);
+        alt(&mut ui, None);
+        ui.type_text("e");
+        rest(&mut ui);
+        let mut found = false;
+        for _ in 0..40 {
+            if place(&ui, "Increase Line Indent").is_some() {
+                found = true;
+                break;
+            }
+            ui.key(Modifiers::NONE, Key::ArrowDown);
+        }
+        assert!(found, "no sub-menu opened");
+        ui.key(Modifiers::NONE, Key::ArrowRight);
+        rest(&mut ui);
+        ui.shot("sub-menu");
+        assert!(place(&ui, "Increase Line Indent").is_some(), "in it");
+        // left: back in Edit, not in File
+        ui.key(Modifiers::NONE, Key::ArrowLeft);
+        rest(&mut ui);
+        assert!(place(&ui, "Select All").is_some(), "Edit is open");
+        // left again: File
+        ui.key(Modifiers::NONE, Key::ArrowLeft);
+        rest(&mut ui);
+        assert!(place(&ui, "Select All").is_none(), "Edit is still open");
+        assert!(place(&ui, "Open Containing Folder").is_some(), "File");
+    });
+}
+
+#[test]
+fn the_editor_gets_the_keyboard_back() {
+    super::isolated("menu_bar::the_editor_gets_the_keyboard_back", || {
+        let mut ui = open();
+        // the status bar takes no keys
+        let nothing = pos2(700.0, 690.0);
+        assert!(in_editor(&mut ui));
+        ui.click_at(nothing);
+        rest(&mut ui);
+        assert!(in_editor(&mut ui), "on by default");
+        set(&mut ui, prefs::GENERAL, prefs::REFOCUS, false);
+        ui.click_at(nothing);
+        rest(&mut ui);
+        assert_eq!(focused(&ui), None, "off");
+        set(&mut ui, prefs::GENERAL, prefs::REFOCUS, true);
+        rest(&mut ui);
+        assert!(in_editor(&mut ui), "on again");
+
+        // a field keeps it
+        ui.app().palette.show("");
+        rest(&mut ui);
+        assert!(!in_editor(&mut ui), "taken from the palette");
+        ui.key(Modifiers::NONE, Key::Escape);
+        // and so does a dialog
+        let ctx = ui.h.ctx.clone();
+        ui.app()
+            .run_command(&ctx, crate::resources::cmd::IDM_SEARCH_FIND);
+        rest(&mut ui);
+        assert!(!in_editor(&mut ui), "taken from Find");
+    });
+}
+
+#[test]
+fn the_palette_as_an_icon() {
+    super::isolated("menu_bar::the_palette_as_an_icon", || {
+        let mut ui = open();
+        let label = "Search documents and commands";
+        let field = place(&ui, label).expect("the box");
+        assert!(field.width() > 200.0);
+        set(&mut ui, prefs::TITLE_BAR, prefs::PALETTE_ICON, true);
+        ui.shot("palette-icon");
+        let icon = place(&ui, label).expect("the icon");
+        assert!(icon.width() < 60.0 && icon.right() < 1100.0 - 130.0);
+        ui.click_at(icon.center());
+        assert!(ui.app().palette.open);
+        ui.shot("palette-icon-open");
+        ui.key(Modifiers::NONE, Key::Escape);
+        assert!(!ui.app().palette.open);
+        ui.key(Modifiers::CTRL | Modifiers::SHIFT, Key::P);
+        assert!(ui.app().palette.open);
+        ui.key(Modifiers::NONE, Key::Escape);
+        set(&mut ui, prefs::TITLE_BAR, prefs::DISABLE_PALETTE, true);
+        assert!(place(&ui, label).is_none());
+    });
+}
+
+/// The pages with the new options.
+#[test]
+fn the_pages() {
+    super::isolated("menu_bar::the_pages", || {
+        let mut ui = open();
+        for page in [prefs::GENERAL, prefs::TITLE_BAR] {
+            let at = crate::dialogs::preference_settings()
+                .into_iter()
+                .find(|(at, _, _)| {
+                    let shown = ui.app().dialogs.preference_page(page);
+                    std::ptr::eq(shown, &ui.app().dialogs.preference_pages()[*at])
+                });
+            let at = at.expect("the page").0;
+            ui.app().dialogs.open_preference(at, None, 0.0);
+            rest(&mut ui);
+            ui.shot(&format!("page-{page}"));
+        }
+        assert!(place(&ui, "Move to an icon in the title bar").is_some());
+    });
+}

@@ -68,6 +68,11 @@ Principles:
 ### Beyond Notepad++ (done)
 
 - Custom title bar: logo on the left, window buttons on the right, edges that resize.
+- Preferences > General > Menu: Auto-hide shows the menu bar, over the toolbar, while the
+  pointer is at the top of the window; Focus on Alt press moves the keyboard to it. Keyboard
+  Focus > Return to the editor when nothing is focused is checked by default.
+- Preferences > Title Bar > Command Palette > Move to an icon in the title bar: a magnifier
+  beside the window buttons in place of the box.
 - Command palette in the title bar, working like the one in VS Code: `Ctrl+Shift+P` or a
   click opens it, `>` runs any menu command (fuzzy search, shortcuts shown, recently used
   first), plain text switches between open documents, `:` goes to a line, `?` lists the

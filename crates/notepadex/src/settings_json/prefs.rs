@@ -79,6 +79,17 @@ const PREFS: &[(&str, &str, &[Row])] = &[
         &[
             ("hide_menu_bar", "IDC_CHECK_HIDEMENUBAR", Bool),
             (
+                "auto_hide_menu_bar",
+                crate::window_prefs::AUTO_HIDE_MENU,
+                Bool,
+            ),
+            (
+                "alt_focuses_menu_bar",
+                crate::window_prefs::ALT_FOCUSES_MENU,
+                Bool,
+            ),
+            ("refocus_editor", crate::window_prefs::REFOCUS, Bool),
+            (
                 "hide_menu_bar_buttons",
                 "IDC_CHECK_HIDERIGHTSHORTCUTSOFMENUBAR",
                 Bool,
@@ -172,6 +183,11 @@ const PREFS: &[(&str, &str, &[Row])] = &[
             (
                 "disable_command_palette",
                 crate::window_prefs::DISABLE_PALETTE,
+                Bool,
+            ),
+            (
+                "command_palette_icon",
+                crate::window_prefs::PALETTE_ICON,
                 Bool,
             ),
         ],
