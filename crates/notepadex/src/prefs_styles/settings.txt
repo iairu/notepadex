@@ -93,7 +93,7 @@ view.power_mode_flames|Appearance/Power Mode|Flames|Text Editor|editor.powerMode
 view.power_mode_fireworks|Appearance/Power Mode|Fireworks|Text Editor|editor.powerMode.fireworks|Whether there are fireworks at every 25th key typed without a pause.
 view.power_mode_confetti|Appearance/Power Mode|Confetti on Save|Text Editor|editor.powerMode.confetti|Whether saving a file throws confetti.
 view.power_mode_combo|Appearance/Power Mode|Combo Counter|Text Editor|editor.powerMode.combo|Whether the keys typed without a pause are counted in the top right corner.
-view.power_mode_fiesta|Appearance/Power Mode|Fiesta Opening|Text Editor|editor.powerMode.fiesta|Whether Power Mode opens with a fiesta of fireworks, streamers and a garland, with another one at a combo of 100.
+view.power_mode_fiesta|Appearance/Power Mode|Fiesta Opening|Text Editor|editor.powerMode.fiesta|Whether Power Mode opens with a fiesta of fireworks, confetti and streamers at the caret, with another one at a combo of 100.
 >Graphics|Appearance/Graphics|Graphics Card And Rendering|Window/Graphics|window.graphics|The page with the graphics cards and the ways to draw that work on this computer, and how long a frame takes.
 editing.smooth_font|Appearance/Text Rendering|Smooth Font|Workbench/Appearance|workbench.fontAliasing|Whether the edges of letters are smoothed.
 fonts.sharp_text|Appearance/Text Rendering|Sharp Text|Text Editor/Font|editor.fontHinting|Whether letters are fitted to the pixels of the screen, which is sharper at small sizes.
