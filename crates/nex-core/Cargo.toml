@@ -47,12 +47,12 @@ lz4_flex = { version = "0.14", default-features = false, features = ["std", "saf
 getrandom = { version = "0.4", features = ["wasm_js"] }
 
 # Saving a file (nex_core::safe_write): the new file keeps the attributes of
-# the one it replaces.
+# the one it replaces, and one on the desktop keeps its place there.
 [target.'cfg(unix)'.dependencies]
 xattr = "1"
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_UI_Shell"] }
 
 [dev-dependencies]
 # Checks that files written here open in age / rage and the other way round.
