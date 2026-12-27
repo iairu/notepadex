@@ -7,8 +7,8 @@
 //!
 //! They are at the bottom of what is seen of the text, wherever it is scrolled
 //! to, and keep out of its way: they run to where the rows beside them have no
-//! text ([`gap`]). Where the text leaves no room, or came to where a cat is,
-//! the cat is behind it and see-through. They take no clicks and no keys.
+//! text ([`gap`]). Where the text leaves no room they are in front of it. Only
+//! the scenery is behind it. They take no clicks and no keys.
 //!
 //! They cost nothing while they are off, and no frames of their own while
 //! they rest: a cat that has reached the pointer sits, falls asleep after
@@ -23,9 +23,7 @@
 
 use egui::emath::GuiRounding;
 use egui::epaint::{Shape, TextureId};
-use egui::layers::ShapeIdx;
 use egui::{pos2, vec2, Color32, ColorImage, Context, Event, Painter, Rect, TextureHandle};
-use std::cell::RefCell;
 
 pub const TITLE: &str = "Pixel Cats";
 pub const ID_OFF: i32 = 22055;
@@ -57,8 +55,6 @@ const SHARE: f32 = 0.2;
 const ROOM: f32 = 8.0;
 /// How opaque the scene behind the text is, of 255.
 const FAINT: u8 = 110;
-/// And a cat behind it.
-const FAINT_CAT: u8 = 120;
 const PETALS: u32 = 22;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -124,7 +120,7 @@ pub fn run(app: &mut crate::app::App, id: i32) -> bool {
         ID_ABOUT => app.dialogs.message(
             TITLE,
             "Pixel Cats for NotepadEX\nThree cats that run after the mouse pointer at the \
-             bottom of the editor, beside the text or behind it.",
+             bottom of the editor, beside the text where there is room.",
         ),
         _ => return false,
     }
@@ -591,9 +587,6 @@ pub struct Stage {
     pixel: f32,
     steps: u32,
     scene: Option<[Rect; 3]>,
-    /// Behind the text, the places among the shapes for the cats that turn
-    /// out to be there, and what is seen at each.
-    slots: RefCell<Vec<(ShapeIdx, Rect)>>,
 }
 
 /// Before the text: the stage, when there are cats in this editor.
@@ -639,28 +632,22 @@ pub fn stage(
         pixel,
         steps: state.steps,
         scene: state.sheet.scene.map(|p| p.map(|p| state.sheet.uv(p))),
-        slots: RefCell::default(),
     })
 }
 
 impl Stage {
-    /// The scene behind the text, as far as it is within `clip`, and room
-    /// for the cats behind the text: after a background, and before its text.
+    /// The scene behind the text, as far as it is within `clip`: after a
+    /// background, and before its text.
     pub fn paint(&self, painter: &Painter, clip: Rect) {
-        let clip = painter.clip_rect().intersect(clip).intersect(self.area);
-        self.paint_scene(&painter.with_clip_rect(clip));
-        let slot = painter.add(Shape::Noop);
-        self.slots.borrow_mut().push((slot, clip));
-    }
-
-    fn paint_scene(&self, painter: &Painter) {
         let Some([scene, grass, petal]) = self.scene else {
             return;
         };
         let size = vec2(SCENE[0] as f32, SCENE[1] as f32) * self.pixel;
-        if painter.clip_rect().bottom() <= self.area.bottom() - size.y * 1.5 {
+        if clip.bottom() <= self.area.bottom() - size.y * 1.5 {
             return;
         }
+        let clip = painter.clip_rect().intersect(clip).intersect(self.area);
+        let painter = painter.with_clip_rect(clip);
         let tint = Color32::from_white_alpha(FAINT);
         let corner = self.area.right_bottom();
         let picture = Rect::from_min_max(corner - size, corner);
@@ -731,7 +718,7 @@ fn text_below(painter: &Painter, first: usize, top: f32, not: &[TextureId]) -> V
     })
 }
 
-/// After the text: moves the cats and draws them, behind it where it is. `first` is
+/// After the text: moves the cats and draws them in front of it. `first` is
 /// the number of the text's first shape, and `behind` the picture behind it.
 pub fn show(
     state: &mut State,
@@ -777,7 +764,6 @@ pub fn show(
         state.stepped = now;
     }
     let mut any = false;
-    let mut behind_text = Vec::new();
     for (n, cat) in state.cats.iter_mut().enumerate() {
         // the tiny ones each on a height of their own, the others on the
         // grass
@@ -848,20 +834,7 @@ pub fn show(
         {
             cat.shown = rect;
         }
-        if covers(cat.x) {
-            // light text on a light cat has to stay legible
-            let dark = ctx.global_style().visuals.dark_mode;
-            let tint = Color32::from_white_alpha(if dark { FAINT_CAT / 2 } else { FAINT_CAT });
-            behind_text.push(Shape::image(stage.texture, rect, uv, tint));
-        } else {
-            painter.image(stage.texture, rect, uv, Color32::WHITE);
-        }
-    }
-    if !behind_text.is_empty() {
-        for (slot, clip) in stage.slots.take() {
-            let shapes = Shape::Vec(behind_text.clone());
-            painter.with_clip_rect(clip).set(slot, shapes);
-        }
+        painter.image(stage.texture, rect, uv, Color32::WHITE);
     }
     if step && any {
         state.steps = state.steps.wrapping_add(1);
