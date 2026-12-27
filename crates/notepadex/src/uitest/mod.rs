@@ -370,7 +370,9 @@ fn child(name: &str, home: &std::path::Path) -> std::process::Command {
     child
 }
 
-/// A folder for the files of a test, in its own home.
+/// A folder for the files of a test, in its own home. Its path is the one
+/// the app shows: the temporary folder of Windows can have a short name
+/// (`RUNNER~1`).
 pub fn work_dir() -> PathBuf {
     let home = std::env::current_dir().unwrap();
     // (run by hand, in a debugger, a test starts where the shell is)
@@ -380,7 +382,7 @@ pub fn work_dir() -> PathBuf {
     );
     let dir = home.join("work");
     std::fs::create_dir_all(&dir).unwrap();
-    dir
+    nex_core::fs::canonicalize(&dir).unwrap()
 }
 
 /// Collects what is wrong, so that one run shows all of it.
