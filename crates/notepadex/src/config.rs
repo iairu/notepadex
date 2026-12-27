@@ -52,6 +52,7 @@
 use crate::app::App;
 use crate::dialog::DialogState;
 use crate::dialogs::PREFERENCE_PAGES;
+use crate::power_mode::Effect;
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
@@ -483,6 +484,61 @@ pub const VIEW: &[Setting] = &[
         attribute: "pixelCatsRun",
         get: |a| yes_no(a.settings.cats.run).into(),
         set: |a, v| a.settings.cats.run = is_true(v),
+    },
+    // Plugins > Power Mode Effects (crate::power_mode)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "powerMode",
+        get: |a| yes_no(a.settings.power.on).into(),
+        set: |a, v| a.settings.power.on = is_true(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "powerModeShake",
+        get: |a| yes_no(a.settings.power.has(Effect::Shake)).into(),
+        set: |a, v| a.settings.power.set(Effect::Shake, is_true(v)),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "powerModeSparks",
+        get: |a| yes_no(a.settings.power.has(Effect::Sparks)).into(),
+        set: |a, v| a.settings.power.set(Effect::Sparks, is_true(v)),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "powerModeExplosions",
+        get: |a| yes_no(a.settings.power.has(Effect::Explosions)).into(),
+        set: |a, v| a.settings.power.set(Effect::Explosions, is_true(v)),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "powerModeShockwaves",
+        get: |a| yes_no(a.settings.power.has(Effect::Shockwaves)).into(),
+        set: |a, v| a.settings.power.set(Effect::Shockwaves, is_true(v)),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "powerModeFlames",
+        get: |a| yes_no(a.settings.power.has(Effect::Flames)).into(),
+        set: |a, v| a.settings.power.set(Effect::Flames, is_true(v)),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "powerModeFireworks",
+        get: |a| yes_no(a.settings.power.has(Effect::Fireworks)).into(),
+        set: |a, v| a.settings.power.set(Effect::Fireworks, is_true(v)),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "powerModeConfetti",
+        get: |a| yes_no(a.settings.power.has(Effect::Confetti)).into(),
+        set: |a, v| a.settings.power.set(Effect::Confetti, is_true(v)),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "powerModeCombo",
+        get: |a| yes_no(a.settings.power.has(Effect::Combo)).into(),
+        set: |a, v| a.settings.power.set(Effect::Combo, is_true(v)),
     },
     // View > Graph View (crate::notes_graph)
     Setting {
