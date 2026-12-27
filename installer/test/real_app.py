@@ -1032,22 +1032,15 @@ class Mouse:
 
     def drag(self, start: tuple[int, int], by: list[tuple[int, int]]) -> None:
         """Drags from `start` by each of these steps, and lets go."""
-        x, y = start
-        before = self.place()
-        self.to(x, y)
-        time.sleep(0.5)
-        self.press(True)
+        for _ in range(4):
+            # NotepadEX leaves a drag alone while another window has the focus
+            x, y = self.take(start)
+            if x is not None:
+                break
+            print("the window does not follow the mouse, once more")
+        else:
+            raise Failed("the window does not follow the mouse")
         try:
-            # the program sees that this is a drag, and hands it to Windows
-            for _ in range(10):
-                x, y = x + 2, y + 2
-                self.to(x, y)
-            time.sleep(0.7)
-            # a maximized window comes loose only after a while
-            for _ in range(20):
-                x, y = x + 3, y + 3
-                self.to(x, y)
-            wait_for("the window follows the mouse", 10, lambda: self.place() != before)
             for dx, dy in by:
                 for _ in range(20):
                     x, y = x + dx / 20, y + dy / 20
@@ -1055,6 +1048,26 @@ class Mouse:
         finally:
             self.press(False)
         time.sleep(0.7)
+
+    def take(self, start: tuple[int, int]):
+        """Presses the button and pulls until the window follows; where the
+        mouse is then. Otherwise lets go."""
+        x, y = start
+        before = self.place()
+        self.to(x, y)
+        time.sleep(0.5)
+        self.press(True)
+        end = time.monotonic() + 2
+        # a maximized window comes loose only after a while
+        while time.monotonic() < end:
+            if x < start[0] + 90:
+                x, y = x + 3, y + 3
+            self.to(x, y)
+            if self.place() != before:
+                return x, y
+        self.press(False)
+        time.sleep(1)
+        return None, None
 
     def move(self, by: list[tuple[int, int]]) -> None:
         """Drags the title bar."""
@@ -1114,7 +1127,6 @@ def move_with_plugins(app: App, tmp: Path) -> None:
     mouse.toggle()
     well("restored with its button")
     mouse.toggle()
-    photo(app.out / "plugins, maximized.png")
     mouse.move([(60, 120), (150, 60), (-120, -40), (80, 60)])
     check(not mouse.maximized(), "dragging the title bar restores the window")
     well("maximized, then dragged around")
