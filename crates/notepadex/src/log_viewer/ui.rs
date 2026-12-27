@@ -573,6 +573,41 @@ fn update_timeline(ctx: &egui::Context, view: &mut View, width: f32) {
     }
 }
 
+/// How high each level is in a bar of the timeline, `full` being the height
+/// of the bar with the most entries, `highest`. Together they are as high as
+/// the bar has entries. A few warnings or errors among many other entries
+/// are still seen: what they need for it is taken from the others and not
+/// added, or a bar with fewer entries could be the higher one.
+fn bar_heights(bar: &[u32; 7], highest: u32, full: f32) -> [f32; 7] {
+    const LEAST: f32 = 2.0;
+    let mut out = [0.0; 7];
+    let total: u32 = bar.iter().sum();
+    if total == 0 {
+        return out;
+    }
+    let all = (total as f32 / highest.max(1) as f32 * full).max(LEAST);
+    let severe = |i: usize| i >= Level::Warn as usize && bar[i] > 0;
+    let least = LEAST.min(all / (0..7).filter(|i| severe(*i)).count().max(1) as f32);
+    let mut raised = [false; 7];
+    loop {
+        // what is not raised shares the rest
+        let rest = all - least * raised.iter().filter(|r| **r).count() as f32;
+        let entries: u32 = (0..7).filter(|i| !raised[*i]).map(|i| bar[i]).sum();
+        for i in 0..7 {
+            out[i] = if raised[i] {
+                least
+            } else {
+                rest * bar[i] as f32 / entries.max(1) as f32
+            };
+        }
+        let low = |i: &usize| severe(*i) && !raised[*i] && out[*i] < least - 0.001;
+        match (0..7).find(low) {
+            Some(i) => raised[i] = true,
+            None => return out,
+        }
+    }
+}
+
 fn timeline(app: &App, ui: &mut Ui, view: &mut View, rect: Rect, zone: i64) {
     let Some(tl) = view.timeline.take() else {
         return;
@@ -629,14 +664,13 @@ fn timeline(app: &App, ui: &mut Ui, view: &mut View, rect: Rect, zone: i64) {
     for (i, bar) in tl.bars.iter().enumerate() {
         let x = inner.left() + i as f32 * w;
         let mut y = inner.bottom();
+        let heights = bar_heights(bar, highest, inner.height());
         // the errors at the bottom, where they are seen
         for level in Level::ALL {
-            let count = bar[level as usize];
-            if count == 0 {
+            let h = heights[level as usize];
+            if h <= 0.0 {
                 continue;
             }
-            let least = if level >= Level::Warn { 3.0 } else { 1.0 };
-            let h = (count as f32 / highest as f32 * inner.height()).max(least);
             let mut c = level_colour(level, dark);
             if level < Level::Warn {
                 c = c.gamma_multiply(0.55);
@@ -681,6 +715,12 @@ fn timeline(app: &App, ui: &mut Ui, view: &mut View, rect: Rect, zone: i64) {
         resp.on_hover_ui_at_pointer(|ui| {
             let begins = tl.first + (i as f64 / n as f64 * span) as i64;
             ui.label(parse::format_time(begins + zone));
+            let total = bar.iter().sum::<u32>();
+            ui.label(format!(
+                "{} {}",
+                thousands(total as usize),
+                if total == 1 { "entry" } else { "entries" }
+            ));
             for level in Level::ALL {
                 if bar[level as usize] > 0 {
                     ui.colored_label(
@@ -1449,5 +1489,49 @@ fn rule_row(
     crate::a11y::rename(&b, "Remove this rule");
     if b.clicked() {
         *gone = Some(i);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// None, Trace, Debug, Info, Warn, Error, Fatal.
+    fn heights(bar: [u32; 7]) -> [f32; 7] {
+        bar_heights(&bar, 400, 28.0)
+    }
+
+    fn total(bar: [u32; 7]) -> f32 {
+        heights(bar).iter().sum()
+    }
+
+    #[test]
+    fn a_bar_is_as_high_as_it_has_entries() {
+        assert!((total([0, 0, 0, 100, 60, 30, 10]) - 14.0).abs() < 0.01);
+        assert!((total([0, 0, 0, 200, 0, 0, 0]) - 14.0).abs() < 0.01);
+        assert!((total([100, 50, 50, 100, 50, 49, 1]) - 28.0).abs() < 0.01);
+        // the levels in it as well
+        let h = heights([0, 0, 0, 200, 100, 100, 0]);
+        assert!((h[3] - 14.0).abs() < 0.01 && (h[4] - 7.0).abs() < 0.01);
+        assert_eq!(total([0; 7]), 0.0);
+    }
+
+    /// A few errors made a bar higher than one with many more entries.
+    #[test]
+    fn fewer_entries_are_never_higher() {
+        let few = total([0, 0, 0, 3, 1, 1, 0]);
+        assert!(few < total([0, 0, 0, 40, 0, 0, 0]));
+        assert!(few <= total([0, 0, 0, 6, 0, 0, 0]));
+    }
+
+    #[test]
+    fn one_error_among_many_entries_is_seen() {
+        let h = heights([0, 0, 0, 397, 1, 1, 1]);
+        assert!(h[4..].iter().all(|h| *h >= 1.99), "{h:?}");
+        assert!((h.iter().sum::<f32>() - 28.0).abs() < 0.01);
+        // also where there is hardly room
+        let h = heights([0, 0, 0, 3, 1, 1, 1]);
+        assert!(h[4..].iter().all(|h| *h > 0.6), "{h:?}");
+        assert!((h.iter().sum::<f32>() - 2.0).abs() < 0.01);
     }
 }
