@@ -104,6 +104,8 @@ Principles:
 - On Windows the `notepadex` and `nex` commands are optional: a tick on the installer's
   last page (`NEX_CLI=1` for msiexec), or Preferences > MISC. > Install the notepadex and
   nex commands. Both change the user's `PATH`; an update keeps what is set.
+  On macOS the same setting puts them into `/usr/local/bin`; macOS asks for an
+  administrator when that folder needs one.
 - Preferences > Highlighting > Underline incorrect syntax while typing: what the
   tree-sitter grammar cannot make sense of, in most highlighted languages and those of
   extensions, with the reason as a tooltip and a mark on the scroll bar. Typing never
