@@ -94,6 +94,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, events: &DialogEvents) {
         return;
     }
     let on = app.dialogs.preference_page("MISC.").checked(SETTING);
+    #[cfg(not(target_arch = "wasm32"))]
     if crate::outside::kept_in("command line tools", if on { "on" } else { "off" }) {
         return;
     }
