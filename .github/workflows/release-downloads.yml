@@ -1,0 +1,52 @@
+name: Release downloads
+
+# Puts links to the packages at the top of the notes of a release
+# (.github/scripts/release-downloads.mjs), and makes them again when the macOS
+# packages were added or somebody replaced the notes. It changes nothing else
+# of a release.
+#
+# Runs after the workflows that publish a release, add packages to it or
+# replace its notes, when somebody edits a release on GitHub, or by hand for
+# one release. What it changes itself does not start it again: GitHub starts no
+# workflow for an edit made with the token of one.
+
+on:
+  workflow_run:
+    # the names of release.yml, macos.yml and release-summaries.yml
+    workflows: [Release, macOS packages of a release, Release summaries]
+    types: [completed]
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'The release, for example v0.6.14 (empty: the newest)'
+        required: false
+        default: ''
+
+concurrency:
+  group: release-downloads
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  links:
+    name: Link the packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # to change the notes
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the newest script, also for an older release
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Update the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: node .github/scripts/release-downloads.mjs ${TAG:+"$TAG"}
