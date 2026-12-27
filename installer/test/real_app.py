@@ -10,8 +10,8 @@ Without --old it installs the new version itself, and tries the rest.
 The packages are .msi on Windows, .zip on macOS and .tar.gz on Linux (which
 needs a display: xvfb-run). It drives the released program as it is, through
 its own MCP server (docs/MCP.md). It does not press keys or the mouse; the
-interface tests do that. Only the boxes of Windows get keys here: those tests
-do not see them. What it leaves in --out: pictures of the program and of
+interface tests do that. Only the boxes of Windows get keys here, and with
+--plugins its window is moved with the mouse: those tests do not see them. What it leaves in --out: pictures of the program and of
 those boxes, and after a failure one of the screen, the settings folder and
 the logs.
 
@@ -41,6 +41,7 @@ import threading
 import time
 import traceback
 import urllib.request
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -861,6 +862,174 @@ def no_flash(app: App, tmp: Path, way: str | None) -> None:
     wait_for("no NotepadEX is left", 30, lambda: not processes(app))
 
 
+PLUGIN_LIST = "https://raw.githubusercontent.com/notepad-plus-plus/nppPluginList/master/src/pl.x64.json"
+# One in a process of its own, which follows the editor, and one inside.
+PLUGINS = ("ComparePlus", "HexEditor")
+
+
+def install_plugins(folder: Path) -> None:
+    """What Plugins Admin does (crates/notepadex/src/npp/list.rs)."""
+
+    def get(url: str) -> bytes:
+        with urllib.request.urlopen(url, timeout=60) as answer:
+            return answer.read()
+
+    known = {p["folder-name"]: p for p in json.loads(get(PLUGIN_LIST))["npp-plugins"]}
+    for name in PLUGINS:
+        packed = get(known[name]["repository"])
+        if hashlib.sha256(packed).hexdigest() != known[name]["id"].lower():
+            raise Failed(f"the download of {name} is not the one of the list")
+        file = folder / f"{name}.zip"
+        folder.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(packed)
+        with zipfile.ZipFile(file) as z:
+            z.extractall(folder / name)
+        file.unlink()
+        print(f"{name} {known[name]['version']}")
+
+
+class Mouse:
+    """The mouse on the window of the program, as a hand moves it."""
+
+    # crates/notepadex/src/chrome.rs
+    BAR, BUTTON = 36, 46
+
+    def __init__(self, pid: int):
+        import ctypes
+        from ctypes import wintypes
+
+        self.user32 = ctypes.WinDLL("user32")
+        self.user32.SetProcessDPIAware()
+        self.byref, self.wintypes = ctypes.byref, wintypes
+        self.each = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        self.window = wintypes.HWND(wait_for("the window shows", 30, lambda: self.find(pid)))
+        self.user32.SetForegroundWindow(self.window)
+        self.scale = self.user32.GetDpiForWindow(self.window) / 96
+
+    def find(self, pid: int):
+        """The largest window of the process."""
+        found = []
+
+        def look(window, _):
+            owner, r = self.wintypes.DWORD(), self.wintypes.RECT()
+            window_ = self.wintypes.HWND(window)
+            self.user32.GetWindowThreadProcessId(window_, self.byref(owner))
+            self.user32.GetWindowRect(window_, self.byref(r))
+            if owner.value == pid and self.user32.IsWindowVisible(window_):
+                found.append(((r.right - r.left) * (r.bottom - r.top), window))
+            return True
+
+        self.user32.EnumWindows(self.each(look), 0)
+        return max(found)[1] if found and max(found)[0] > 400 * 300 else None
+
+    def place(self) -> tuple[int, int, int, int]:
+        r = self.wintypes.RECT()
+        self.user32.GetWindowRect(self.window, self.byref(r))
+        return r.left, r.top, r.right, r.bottom
+
+    def maximized(self) -> bool:
+        return bool(self.user32.IsZoomed(self.window))
+
+    def bar(self, x: float) -> tuple[int, int]:
+        """A point of the title bar, `x` from its left or right (negative)."""
+        client, corner = self.wintypes.RECT(), self.wintypes.POINT()
+        self.user32.GetClientRect(self.window, self.byref(client))
+        self.user32.ClientToScreen(self.window, self.byref(corner))
+        x = round(x * self.scale)
+        return corner.x + x + (client.right if x < 0 else 0), corner.y + round(self.BAR / 2 * self.scale)
+
+    def to(self, x: float, y: float) -> None:
+        self.user32.SetCursorPos(round(x), round(y))
+        # programs hear of it as of a real one
+        self.user32.mouse_event(0x0001, 0, 0, 0, 0)
+        time.sleep(0.03)
+
+    def press(self, down: bool) -> None:
+        self.user32.mouse_event(0x0002 if down else 0x0004, 0, 0, 0, 0)
+        time.sleep(0.15)
+
+    def toggle(self) -> None:
+        """The button in the title bar that maximizes and restores."""
+        before = self.maximized()
+        self.to(*self.bar(-1.5 * self.BUTTON))
+        time.sleep(0.3)
+        self.press(True)
+        self.press(False)
+        wait_for("the button maximizes or restores the window", 10, lambda: self.maximized() != before)
+        time.sleep(0.7)
+
+    def drag(self, by: list[tuple[int, int]]) -> None:
+        """Drags the title bar to each place, and lets go."""
+        x, y = self.bar(70)
+        self.to(x, y)
+        time.sleep(0.3)
+        self.press(True)
+        try:
+            for dx, dy in by:
+                for _ in range(20):
+                    x, y = x + dx / 20, y + dy / 20
+                    self.to(x, y)
+        finally:
+            self.press(False)
+        time.sleep(0.7)
+
+
+def move_with_plugins(app: App, tmp: Path) -> None:
+    """Plugins follow the editor when the window gets another size or place."""
+    print("== moving the window with plugins ==")
+    plugins = app.system.settings / "plugins"
+    log = tmp / "plugins.txt"
+    folder = app.system.settings / "crashes"
+    reports = lambda: {p.name for p in folder.glob("*.txt")}
+    before = reports()
+    install_plugins(plugins)
+    file = tmp / "moved.txt"
+    file.write_text("a line\n" * 200)
+    # (a step that is no entry of a plugin: only its log is wanted)
+    app.start(file, NOTEPADEX_PLUGIN_RUN="none>none", NOTEPADEX_PLUGIN_LOG=str(log))
+    wait_for("the plugins are listed", 60, lambda: log.exists() and log.read_text(encoding="utf-8"))
+    listed = log.read_text(encoding="utf-8")
+    print("\n".join(line for line in listed.splitlines() if line.startswith(("plugin ", "failed "))))
+    for name in PLUGINS:
+        check(f"({name}.dll)" in listed, f"{name} runs")
+    started_well(app)
+
+    def well(what: str) -> None:
+        time.sleep(1)
+        new = reports() - before
+        if new or not app.running() or not app.answers():
+            for name in sorted(new):
+                print((folder / name).read_text(encoding="utf-8", errors="replace"))
+            raise Failed(f"{what}: NotepadEX crashed or hangs {sorted(new)}")
+        print(f"ok: {what}")
+
+    mouse = Mouse(app.process.pid)
+    if mouse.maximized():
+        mouse.toggle()
+    well("it runs before the window is touched")
+    mouse.toggle()
+    well("maximized with its button")
+    mouse.toggle()
+    well("restored with its button")
+    mouse.toggle()
+    photo(app.out / "plugins, maximized.png")
+    mouse.drag([(60, 120), (150, 60), (-120, -40), (80, 60)])
+    check(not mouse.maximized(), "dragging the title bar restores the window")
+    well("maximized, then dragged around")
+    at = mouse.place()
+    mouse.drag([(80, 50), (-140, -60), (100, 40)])
+    check(mouse.place() != at, f"the window moved from {at} to {mouse.place()}")
+    well("moved around")
+    photo(app.out / "plugins, moved.png")
+    for _ in range(3):
+        mouse.toggle()
+        mouse.drag([(100, 100), (60, -40)])
+    well("three times more")
+    app.quit()
+    check(reports() == before, "there are no new crash reports")
+    shutil.rmtree(plugins, ignore_errors=True)
+
+
 def picture(app: App, tmp: Path) -> None:
     """What the program draws, as it says itself (Windows and macOS keep other
     programs from looking). A window of one colour makes a tiny picture."""
@@ -954,6 +1123,7 @@ def main() -> None:
     parser.add_argument("--new", type=Path, required=True, help="the package to try")
     parser.add_argument("--dmg", type=Path, help="macOS: the .dmg to try")
     parser.add_argument("--version", help="of the new package (otherwise Cargo.toml's)")
+    parser.add_argument("--plugins", action="store_true", help="Windows: also move the window with Notepad++ plugins, which it downloads")
     parser.add_argument("--limit", type=float, default=900, help="seconds it may take")
     parser.add_argument("--out", type=Path, default=ROOT / "dist" / "real-app")
     args = parser.parse_args()
@@ -1000,6 +1170,8 @@ def main() -> None:
         parts.append(("picture", picture, app, tmp))
         if not MAC:
             parts.append(("graphics", graphics, app, tmp))
+        if WINDOWS and args.plugins:
+            parts.append(("moving with plugins", move_with_plugins, app, tmp))
         parts.append(("remove", system.remove, args.new))
         for name, *does in parts:
             if not system.exe.exists() and does[0] is not try_it:
