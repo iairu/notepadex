@@ -1,4 +1,4 @@
-name: NotepadEX
+name: Test and build the app
 
 # NotepadEX is a Rust port of Notepad++, Windows first.
 #
@@ -24,7 +24,8 @@ name: NotepadEX
 #   after CI passes on main.
 # - Feature pull requests, other pull requests and pushes to `develop` or any
 #   other branch run nothing.
-# - It can be started by hand (Actions > NotepadEX > Run workflow) on
+# - It can be started by hand (Actions > Test and build the app > Run
+#   workflow) on
 #   `develop` or `main`, for example to get an app build of a new feature.
 #   Only those two branches build app artifacts.
 # - The jobs only read build caches (.github/actions/cargo-cache). After a run

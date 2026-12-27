@@ -1,7 +1,7 @@
-name: Real app
+name: Try the packaged app (install, update, crash)
 
-# Optional: runs only when someone starts it (Actions > Real app > Run
-# workflow). It installs a published release, lets it update itself to a newer
+# Optional: runs only when someone starts it (Actions > Try the
+# packaged app > Run workflow). It installs a published release, lets it update itself to a newer
 # version, and uses, kills and starts that (installer/test/real_app.py).
 # ci.yml and macos.yml do the same with the packages they built. This one
 # builds nothing and takes a few minutes, so it is the place to find out why
@@ -23,7 +23,7 @@ on:
         required: false
         default: ''
       run:
-        description: 'Windows: update to the installer of this NotepadEX run instead (its number)'
+        description: 'Windows: update to the installer of this run of "Test and build the app" instead (its number)'
         required: false
         default: ''
       update:
@@ -46,7 +46,7 @@ permissions:
 
 jobs:
   real-app:
-    name: Real app (${{ inputs.system }})
+    name: ${{ inputs.plugins && 'Move the window with plugins' || 'Install, update, crash' }} (${{ inputs.system }})
     runs-on: ${{ inputs.system }}
     timeout-minutes: 25
     defaults:

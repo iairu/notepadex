@@ -50,7 +50,8 @@ name: Release
 
 on:
   workflow_run:
-    workflows: [NotepadEX]
+    # the name of ci.yml, and the one it had on commits before December 2026
+    workflows: ['Test and build the app', NotepadEX]
     types: [completed]
     branches: [main]
   push:

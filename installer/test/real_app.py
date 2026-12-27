@@ -1037,7 +1037,8 @@ class Mouse:
             x, y = self.take(start)
             if x is not None:
                 break
-            print("the window does not follow the mouse, once more")
+            print(f"the window does not follow the mouse, once more ({self.focus()})")
+            self.click_text()
         else:
             raise Failed("the window does not follow the mouse")
         try:
@@ -1068,6 +1069,39 @@ class Mouse:
         self.press(False)
         time.sleep(1)
         return None, None
+
+    def focus(self) -> str:
+        """Which windows have the keyboard and are in front."""
+        import ctypes
+
+        w = self.wintypes
+
+        class Info(ctypes.Structure):
+            _fields_ = [("size", w.DWORD), ("flags", w.DWORD)]
+            _fields_ += [(n, w.HWND) for n in ("active", "focus", "capture", "menu", "move", "caret")]
+            _fields_ += [("rect", w.RECT)]
+
+        def kind(window) -> str:
+            name = ctypes.create_unicode_buffer(100)
+            self.user32.GetClassNameW(w.HWND(window), name, 100)
+            own = " (the main window)" if window == self.window.value else ""
+            return f"{name.value or 'none'}{own}"
+
+        info = Info(size=ctypes.sizeof(Info))
+        thread = self.user32.GetWindowThreadProcessId(self.window, None)
+        self.user32.GetGUIThreadInfo(thread, ctypes.byref(info))
+        self.user32.GetForegroundWindow.restype = w.HWND
+        front = self.user32.GetForegroundWindow()
+        return f"focus: {kind(info.focus)}, active: {kind(info.active)}, in front: {kind(front)}"
+
+    def click_text(self) -> None:
+        """Into the text: that gives the window the focus."""
+        left, top, right, bottom = self.place()
+        self.to((left + right) / 2, (top + bottom) / 2)
+        time.sleep(0.3)
+        self.press(True)
+        self.press(False)
+        time.sleep(0.7)
 
     def move(self, by: list[tuple[int, int]]) -> None:
         """Drags the title bar."""
@@ -1120,7 +1154,8 @@ def move_with_plugins(app: App, tmp: Path) -> None:
         print(f"ok: {what}")
 
     mouse = Mouse(app.process.pid)
-    print(f"the window is at {mouse.place()}")
+    print(f"the window is at {mouse.place()}, {mouse.focus()}")
+    mouse.click_text()
     well("it runs before the window is touched")
     mouse.toggle()
     well("maximized with its button")
