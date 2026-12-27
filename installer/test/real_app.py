@@ -917,6 +917,28 @@ def largest_screen() -> None:
         print(f"the screen: {best.width} x {best.height} ({done})")
 
 
+@contextlib.contextmanager
+def slow_plugins():
+    """The processes of plugins share one processor with programs that never
+    rest. These machines draw a frame slowly, and plugins are done painting
+    before the next one: on a computer with a graphics card and a large screen
+    they are often still at it when their windows are moved."""
+    script = (
+        "$p = Get-CimInstance Win32_Process -Filter \"Name='notepadex.exe'\" | ? CommandLine -like '*--notepad++-plugin*';"
+        "$p | % { (Get-Process -Id $_.ProcessId).ProcessorAffinity = 1; $_.ProcessId }"
+    )
+    command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script]
+    done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    check(bool(done.stdout.split()), f"plugins with a process of their own: {done.stdout.split()} {done.stderr}")
+    busy = "import ctypes as c; k = c.WinDLL('kernel32'); k.SetProcessAffinityMask(c.c_void_p(-1), c.c_size_t(1))\nwhile True: pass"
+    others = [subprocess.Popen([sys.executable, "-c", busy], **APART) for _ in range(3)]
+    try:
+        yield
+    finally:
+        for other in others:
+            other.kill()
+
+
 class Mouse:
     """The mouse on the window of the program, as a hand moves it."""
 
@@ -1058,11 +1080,15 @@ def move_with_plugins(app: App, tmp: Path) -> None:
     check(mouse.place() != at, f"the window moved from {at} to {mouse.place()}")
     well("moved around")
     photo(app.out / "plugins, moved.png")
-    for n in range(4):
-        mouse.toggle()
-        around = [(300, 160), (-260, 100), (200, -180), (-180, -60)]
-        mouse.drag([(100, 100), *around * 4])
-        well(f"maximized and dragged for longer, {n + 1}")
+    with slow_plugins():
+        for n in range(3):
+            mouse.toggle()
+            around = [(300, 160), (-260, 100), (200, -180), (-180, -60)]
+            mouse.drag([(100, 100), *around * 4])
+            well(f"maximized and dragged with slow plugins, {n + 1}")
+            mouse.toggle()
+            mouse.toggle()
+            well(f"maximized and restored with slow plugins, {n + 1}")
     app.quit()
     check(reports() == before, "there are no new crash reports")
     shutil.rmtree(plugins, ignore_errors=True)
