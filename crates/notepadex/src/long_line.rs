@@ -10,6 +10,7 @@
 //! Lines of up to [`LONG_LINE`] characters are read as they are.
 
 use crate::editor::{char_col_of, col_of, columns, offset_at_col, Representations};
+use crate::proportional::{Advances, Piece};
 use crate::syntax::LONG_LINE;
 use nex_core::{Change, Document, TextState};
 use std::cell::RefCell;
@@ -30,6 +31,8 @@ struct Block {
     cols: Width,
     /// The same as the status bar counts them ([`char_col_of`]).
     char_cols: Width,
+    /// How wide it is in a font that is not monospaced, when asked for.
+    wide: Option<Piece>,
 }
 
 /// How wide a piece of a line is.
@@ -66,12 +69,13 @@ impl Width {
 }
 
 impl Block {
-    fn new(text: &str, tab: usize) -> Block {
+    fn new(text: &str, tab: usize, advances: Option<&Advances>) -> Block {
         Block {
             bytes: text.len(),
             chars: text.chars().count(),
             cols: Width::of(text, |s| col_of(s, usize::MAX, tab)),
             char_cols: Width::of(text, |s| char_col_of(s, usize::MAX, tab)),
+            wide: advances.map(|a| Piece::new(a, text, tab)),
         }
     }
 }
@@ -83,21 +87,30 @@ struct At {
     char: usize,
     col: usize,
     char_col: usize,
+    x: f64,
 }
 
 /// A measured line.
 #[derive(Clone, Debug, PartialEq)]
 struct Measured {
+    /// The font its blocks are measured in, if in any.
+    advances: Option<&'static Advances>,
     blocks: Vec<Block>,
     /// Where each block starts, and the end of the line.
     starts: Vec<At>,
 }
 
 impl Measured {
-    fn new(doc: &Document, line: usize, tab: usize) -> Measured {
+    fn new(
+        doc: &Document,
+        line: usize,
+        tab: usize,
+        advances: Option<&'static Advances>,
+    ) -> Measured {
         let (a, b) = bytes_of(doc, line);
         let mut m = Measured {
-            blocks: blocks(doc, a, b, tab),
+            advances,
+            blocks: blocks(doc, a, b, tab, advances),
             starts: Vec::new(),
         };
         m.add_up(tab);
@@ -114,9 +127,17 @@ impl Measured {
                 char: at.char + b.chars,
                 col: b.cols.end(at.col, tab),
                 char_col: b.char_cols.end(at.char_col, tab),
+                x: (self.advances.zip(b.wide)).map_or(0.0, |(a, w)| w.end(a, at.x, tab)),
             };
             self.starts.push(at);
         }
+    }
+
+    /// Where block `i` starts, and its text: none after the last.
+    fn block(&self, doc: &Document, line: usize, i: usize) -> (At, String) {
+        let (at, next) = (self.starts[i], self.starts[(i + 1).min(self.blocks.len())]);
+        let start = doc.line_start(line);
+        (at, doc.slice(start + at.char, start + next.char))
     }
 
     fn end(&self) -> At {
@@ -143,7 +164,7 @@ impl Measured {
         let last = self.starts.partition_point(|s| s.byte < to).max(first + 1);
         let (start, end) = (self.starts[first].byte, self.starts[last].byte);
         let end = end - to + (change.new_end - a);
-        let new = blocks(doc, a + start, a + end, tab);
+        let new = blocks(doc, a + start, a + end, tab, self.advances);
         self.blocks.splice(first..last, new);
         self.add_up(tab);
         self.end().byte == b - a
@@ -159,7 +180,13 @@ fn bytes_of(doc: &Document, line: usize) -> (usize, usize) {
 }
 
 /// The blocks of bytes `a..b` of the document.
-fn blocks(doc: &Document, a: usize, b: usize, tab: usize) -> Vec<Block> {
+fn blocks(
+    doc: &Document,
+    a: usize,
+    b: usize,
+    tab: usize,
+    advances: Option<&Advances>,
+) -> Vec<Block> {
     let rope = doc.rope();
     let mut out = Vec::with_capacity((b - a) / BLOCK + 1);
     let mut at = a;
@@ -179,7 +206,7 @@ fn blocks(doc: &Document, a: usize, b: usize, tab: usize) -> Vec<Block> {
         }
         text.clear();
         text.extend(rope.chunks_in_range(at..end));
-        out.push(Block::new(&text, tab));
+        out.push(Block::new(&text, tab, advances));
         at = end;
     }
     out
@@ -200,6 +227,16 @@ thread_local! {
 
 /// The measures of `line`, when it is a very long one.
 fn measured(doc: &Document, line: usize, tab: usize) -> Option<Arc<Measured>> {
+    measured_in(doc, line, tab, None)
+}
+
+/// The same, with how wide it is in a font that is not monospaced.
+fn measured_in(
+    doc: &Document,
+    line: usize,
+    tab: usize,
+    advances: Option<&'static Advances>,
+) -> Option<Arc<Measured>> {
     if !is_long(doc, line) {
         return None;
     }
@@ -213,9 +250,11 @@ fn measured(doc: &Document, line: usize, tab: usize) -> Option<Arc<Measured>> {
         {
             lines.retain_mut(|e| e.lineage() != doc.lineage() || e.bring_up_to_date(doc, &state));
         }
-        let known = lines
-            .iter()
-            .position(|e| (e.line, e.tab, e.repr) == (line, tab, repr) && doc.is_state(&e.state));
+        let known = lines.iter().position(|e| {
+            (e.line, e.tab, e.repr) == (line, tab, repr)
+                && (advances.is_none() || e.measured.advances == advances)
+                && doc.is_state(&e.state)
+        });
         let entry = match known {
             Some(i) => lines.remove(i),
             None => Entry {
@@ -223,7 +262,7 @@ fn measured(doc: &Document, line: usize, tab: usize) -> Option<Arc<Measured>> {
                 line,
                 tab,
                 repr,
-                measured: Arc::new(Measured::new(doc, line, tab)),
+                measured: Arc::new(Measured::new(doc, line, tab, advances)),
             },
         };
         if lines.len() >= KEPT {
@@ -365,6 +404,29 @@ pub fn offset_at(doc: &Document, line: usize, col: usize, tab: usize) -> usize {
     next.char
 }
 
+/// Where column `col` of `line` is in a font that is not monospaced, in
+/// points from its start.
+pub fn x_at(doc: &Document, line: usize, col: usize, tab: usize, a: &'static Advances) -> f64 {
+    let Some(m) = measured_in(doc, line, tab, Some(a)) else {
+        let text = doc.line_text(line);
+        return crate::proportional::x_in(a, text.chars(), (0, 0.0), col, tab);
+    };
+    let i = m.starts.partition_point(|s| s.col <= col).max(1) - 1;
+    let (at, text) = m.block(doc, line, i);
+    crate::proportional::x_in(a, text.chars(), (at.col, at.x), col, tab)
+}
+
+/// The column at `x` of `line` in such a font, with how far into it that is.
+pub fn col_at(doc: &Document, line: usize, x: f64, tab: usize, a: &'static Advances) -> f64 {
+    let Some(m) = measured_in(doc, line, tab, Some(a)) else {
+        let text = doc.line_text(line);
+        return crate::proportional::col_in(a, text.chars(), (0, 0.0), x, tab);
+    };
+    let i = m.starts.partition_point(|s| s.x <= x).max(1) - 1;
+    let (at, text) = m.block(doc, line, i);
+    crate::proportional::col_in(a, text.chars(), (at.col, at.x), x, tab)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -406,7 +468,7 @@ mod tests {
     }
 
     /// All that is asked of a line is as when it is read whole.
-    fn check(doc: &Document, line: usize, dice: &mut Dice) {
+    fn check(doc: &Document, line: usize, dice: &mut Dice, advances: &'static Advances) {
         let text = doc.line_text(line);
         let n = text.chars().count();
         assert!(is_long(doc, line));
@@ -420,6 +482,17 @@ mod tests {
             let at = offset_at_col(&text, c, 4);
             assert_eq!(offset_at(doc, line, c, 4), at, "column {c}");
         }
+        // in a font that is not monospaced
+        for _ in 0..3 {
+            use crate::proportional::{col_in, x_in};
+            let c = dice.below(cols(doc, line, 4) + 3);
+            let x = x_at(doc, line, c, 4, advances);
+            let want = x_in(advances, text.chars(), (0, 0.0), c, 4);
+            assert!((x - want).abs() < 0.01, "column {c} at {x}, not {want}");
+            let back = col_at(doc, line, x + 0.02, 4, advances);
+            let want = col_in(advances, text.chars(), (0, 0.0), x + 0.02, 4);
+            assert!((back - want).abs() < 0.1, "at {x}: {back}, not {want}");
+        }
         let state = doc.text_state();
         LINES.with_borrow(|lines| {
             let e = lines.iter().find(|e| e.state == state && e.line == line);
@@ -431,10 +504,11 @@ mod tests {
     #[test]
     fn a_long_line_measures_as_a_short_one() {
         let mut dice = Dice(7);
+        let advances = crate::proportional::some_font();
         for kinds in [1, 3, 4, 7, PIECES.len()] {
             let long = text(&mut dice, 30_000, kinds);
             let mut doc = Document::from_bytes(format!("one\r\n{long}\r\nthree").as_bytes());
-            check(&doc, 1, &mut dice);
+            check(&doc, 1, &mut dice, advances);
             for round in 0..60 {
                 let (a, b) = (doc.line_start(1), doc.line_end(1));
                 let at = a + dice.below(b - a + 1);
@@ -447,17 +521,17 @@ mod tests {
                     2 => doc.replace_range(b, b, &piece),
                     _ => doc.replace_range(at, to, &piece),
                 }
-                check(&doc, 1, &mut dice);
+                check(&doc, 1, &mut dice, advances);
             }
             // another line above it
             doc.replace_range(0, 0, "zero\r\n");
-            check(&doc, 2, &mut dice);
+            check(&doc, 2, &mut dice, advances);
             // it is cut in two, and put together again
             let middle = doc.line_start(2) + 4_000;
             doc.replace_range(middle, middle, "\r\n");
-            check(&doc, 3, &mut dice);
+            check(&doc, 3, &mut dice, advances);
             doc.undo();
-            check(&doc, 2, &mut dice);
+            check(&doc, 2, &mut dice, advances);
         }
     }
 
@@ -478,13 +552,22 @@ mod tests {
         use crate::editing_prefs::WrapIndent;
         use crate::wrap::Layout;
         let mut dice = Dice(11);
-        for kinds in [1, 3, 4, PIECES.len()] {
+        let fit = crate::proportional::Fit::new(crate::proportional::some_font(), 400.0);
+        for (kinds, fit) in [
+            (1, None),
+            (3, None),
+            (4, None),
+            (PIECES.len(), None),
+            (3, Some(fit)),
+            (PIECES.len(), Some(fit)),
+        ] {
             for indent in [WrapIndent::Fixed, WrapIndent::Same] {
                 let long = text(&mut dice, 30_000, kinds);
                 let mut doc = Document::from_bytes(format!("  one\n  {long}\nthree").as_bytes());
                 let none = Default::default();
                 let lay = |old, doc: &Document| {
-                    Layout::updated(old, doc, Some(60), 4, &[], indent, &none, None, true)
+                    let wrap = Some(60);
+                    Layout::fitted(old, doc, wrap, fit, 4, &[], indent, &none, None, true)
                 };
                 let mut last = lay(None, &doc);
                 for _ in 0..80 {

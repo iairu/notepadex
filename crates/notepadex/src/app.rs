@@ -5158,6 +5158,9 @@ impl App {
         }
         crate::rendering::frame(rebuild);
         let settled = self.editor_font.settle(rebuild);
+        if settled || rebuild {
+            crate::proportional::fonts_changed();
+        }
         if settled || !rebuild && self.editor_font.ready() != self.settings.font_style.custom {
             // drawn with from the next frame
             ctx.request_repaint();

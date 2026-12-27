@@ -1726,8 +1726,8 @@ fn follow(app: &mut App, ctx: &egui::Context, index: usize, right: Side) -> f32 
     let wide = [Side::Other, right]
         .iter()
         .filter_map(|s| side_of(app, index, *s))
-        .map(|(_, v)| v.max_cols)
-        .max()
+        .map(|(_, v)| (v.max_cols, v.max_x))
+        .reduce(|a, b| (a.0.max(b.0), a.1.max(b.1)))
         .unwrap_or_default();
     let mut drawn = 0.0;
     let mut lead: Option<(Side, Vec2)> = None;
@@ -1736,7 +1736,7 @@ fn follow(app: &mut App, ctx: &egui::Context, index: usize, right: Side) -> f32 
         let Some((_, view)) = side_mut(app, index, side) else {
             continue;
         };
-        view.max_cols = wide;
+        (view.max_cols, view.max_x) = wide;
         if let Some(c) = &view.compare {
             drawn = c.top;
             if c.moved() && (lead.is_none() || keyboard == Some(side)) {
