@@ -482,8 +482,15 @@ fn a_video_in_a_note_and_its_preview() {
         }
         sound_system(&[]);
         let from = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../nex-video/testdata");
-        for name in ["film.mp4", "film.webm", "turned.mp4"] {
-            std::fs::copy(from.join(name), super::work_dir().join(name)).unwrap();
+        for (name, times) in [("film.mp4", "9"), ("film.webm", "9"), ("turned.mp4", "0")] {
+            // (twenty seconds, so that a slow computer does not come too late)
+            let made = std::process::Command::new("ffmpeg")
+                .args(["-v", "error", "-stream_loop", times, "-i"])
+                .arg(from.join(name))
+                .args(["-c", "copy"])
+                .arg(super::work_dir().join(name))
+                .status();
+            assert!(made.unwrap().success());
         }
         let videos = |ui: &Ui, name: &str| -> Vec<Rect> {
             let label = format!("Video {name}");
@@ -528,15 +535,16 @@ fn a_video_in_a_note_and_its_preview() {
                 let audio = &ui.app().note_audio;
                 let late = audio.position(&path) - audio.shown(&path).unwrap();
                 assert!(late.abs() < 0.3, "{video} is {late} s late");
-                ui.shot(&format!("video-{video}-{name}"));
                 // a click stops it, and the picture stays
                 ui.click_at(at.center());
                 assert!(!ui.app().note_audio.is_playing(&path));
                 assert!(ui.app().note_audio.shown(&path).is_some());
+                ui.shot(&format!("video-{video}-{name}"));
             }
             // to its end, and back to the start
             let path = file.with_file_name("film.mp4");
-            ui.click_at(r.center());
+            let ctx = ui.h.ctx.clone();
+            ui.app().note_audio.play(&ctx, &path, 19.0);
             wait(&mut ui, "it does not end", &|ui| {
                 !ui.app().note_audio.is_playing(&path)
             });

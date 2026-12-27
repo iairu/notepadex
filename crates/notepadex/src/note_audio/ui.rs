@@ -261,7 +261,7 @@ pub fn overlay(app: &mut App, ui: &mut Ui, index: usize) {
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(*rect));
         child.set_clip_rect(clip);
         let Some(path) = file(src) else {
-            let text = format!("🔊 {src}: only recordings in files play here");
+            let text = format!("▶ {src}: only files on this computer play here");
             let at = rect.left_center() + vec2(12.0, 0.0);
             let font = FontId::proportional(12.5);
             child
