@@ -385,7 +385,7 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, title: &str, events: &Dia
         }
         "MISC." => {
             symlink_warning(app, events);
-            crate::command_line_tools::page_events(app, events);
+            crate::command_line_tools::page_events(app, ctx, events);
             crate::foreign::page_events(app, events);
             #[cfg(not(target_arch = "wasm32"))]
             crate::terminal::prefs_events(app, ctx, events);
@@ -490,6 +490,8 @@ pub struct State {
 /// Every frame: settings that live outside the program's own state, and
 /// what a newly opened large file turns off.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
+    #[cfg(target_os = "macos")]
+    crate::command_line_tools::frame(app);
     let misc = app.dialogs.preference_page("MISC.");
     nex_core::set_detect_encoding(misc.checked("IDC_CHECK_DETECTENCODING"));
     let link = app.dialogs.preference_page("Cloud & Link");
