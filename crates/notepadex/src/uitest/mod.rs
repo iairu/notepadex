@@ -208,6 +208,7 @@ mod toolchains;
 mod umlet;
 mod undo_history;
 mod update;
+mod word_wrap;
 mod zen;
 
 use std::cell::RefCell;
