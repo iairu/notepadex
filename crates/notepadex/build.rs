@@ -284,11 +284,22 @@ fn windows_resources(manifest: &Path) {
             .and_then(|v| v.parse::<u16>().ok())
             .unwrap_or(0)
     };
+    // Windows Installer does not put a file in place of one with the same
+    // number: 0.6.16-dev is 0.6.15.1, after 0.6.15 and before 0.6.16.
+    let (patch, last) = match part("CARGO_PKG_VERSION_PATCH") {
+        patch @ 1..
+            if !std::env::var("CARGO_PKG_VERSION_PRE")
+                .unwrap_or_default()
+                .is_empty() =>
+        {
+            (patch - 1, 1)
+        }
+        patch => (patch, 0),
+    };
     let numeric = format!(
-        "{},{},{},0",
+        "{},{},{patch},{last}",
         part("CARGO_PKG_VERSION_MAJOR"),
-        part("CARGO_PKG_VERSION_MINOR"),
-        part("CARGO_PKG_VERSION_PATCH")
+        part("CARGO_PKG_VERSION_MINOR")
     );
     let script = format!(
         r#"#pragma code_page(65001)

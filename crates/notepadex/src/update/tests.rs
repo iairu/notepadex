@@ -58,6 +58,8 @@ fn compares_versions() {
     assert!(newer("v0.2.0", "0.1.9"));
     assert!(newer("v1.0", "0.9.9"));
     assert!(newer("0.6.10", "0.6.9"));
+    assert!(newer("0.6.16", "0.6.16-dev") && newer("0.6.16-dev", "0.6.15"));
+    assert!(!newer("0.6.16-dev", "0.6.16") && !newer("0.6.15", "0.6.16-dev"));
     assert!(!newer("v0.1.0", "0.1.0"));
     assert!(!newer("0.0.9", "0.1.0"));
 }

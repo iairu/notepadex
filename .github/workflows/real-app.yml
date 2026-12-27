@@ -23,7 +23,7 @@ on:
         required: false
         default: ''
       run:
-        description: 'Windows: update to the installer of this run of "Test and build the app" instead (its number)'
+        description: 'Windows: update to the installer of this run of "Test and build the app" or "Release" instead (its number)'
         required: false
         default: ''
       update:
@@ -32,6 +32,10 @@ on:
         default: true
       plugins:
         description: 'Windows: only maximize and move the window with Notepad++ plugins, which are downloaded'
+        type: boolean
+        default: false
+      effects:
+        description: 'Windows: only type with Power Mode Effects on, and look whether they are on the screen'
         type: boolean
         default: false
 
@@ -64,8 +68,10 @@ jobs:
         run: |
           version="${VERSION#v}"
           if [ -n "$RUN" ]; then
-            gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name notepadex-installer-x86_64-pc-windows-msvc --dir target/new
-            rm -f target/new/*.sha256
+            for name in notepadex-installer-x86_64-pc-windows-msvc notepadex-x86_64-pc-windows-msvc; do
+              gh run download "$RUN" --repo "$GITHUB_REPOSITORY" --name "$name" --dir target/new && break
+            done
+            rm -f target/new/*.sha256 target/new/*.zip
             version=$(basename target/new/*"$ENDING" "$ENDING")
             version="${version#NotepadEX-}"
           elif [ -z "$version" ]; then
@@ -83,13 +89,25 @@ jobs:
             echo "old=$old"
             echo "version=$version"
           } >> "$GITHUB_ENV"
+      # as in speed.yml
+      - name: Get OpenGL without a graphics card
+        if: inputs.effects
+        env:
+          MESA: 26.2.5
+          MESA_SHA256: 997123ef4ce8896204ab912d5b54f19372c487ff9835bcefafa2fca23b8953c2
+        run: |
+          curl -fsSL --retry 5 -o mesa.7z "https://github.com/pal1000/mesa-dist-win/releases/download/$MESA/mesa3d-$MESA-release-msvc.7z"
+          echo "$MESA_SHA256 *mesa.7z" | sha256sum -c
+          7z e -y -otarget/mesa mesa.7z x64/opengl32.dll x64/libgallium_wgl.dll
       - name: Test the real app (open, use, update, kill)
         timeout-minutes: 15
         env:
           plugins: ${{ inputs.plugins && 'yes' || '' }}
+          effects: ${{ inputs.effects && 'yes' || '' }}
         run: |
           if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
-          "$python" installer/test/real_app.py ${plugins:+--plugins} ${old:+--old "$old"} --new target/new/* --version "$version"
+          if [ -n "$effects" ]; then "$python" -m pip install --quiet pillow==12.0.0; fi
+          "$python" installer/test/real_app.py ${plugins:+--plugins} ${effects:+--effects} ${old:+--old "$old"} --new target/new/* --version "$version"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
