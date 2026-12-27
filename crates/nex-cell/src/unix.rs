@@ -18,7 +18,7 @@ pub fn start(
     program: &Path,
     args: &[&str],
     _memory: u64,
-    input: PipeReader,
+    input: &PipeReader,
     output: PipeWriter,
 ) -> io::Result<Process> {
     Command::new(program)
@@ -26,7 +26,7 @@ pub fn start(
         .env_clear()
         .envs(crate::variables())
         .current_dir("/")
-        .stdin(input)
+        .stdin(input.try_clone()?)
         .stdout(output)
         .stderr(Stdio::null())
         .spawn()

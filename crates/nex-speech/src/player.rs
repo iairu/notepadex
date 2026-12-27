@@ -10,7 +10,7 @@ use crate::whisper::Error;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// How often the one who plays is woken, in seconds.
 const TICK: f64 = 0.1;
@@ -23,6 +23,7 @@ struct Shared {
     /// Seconds into the file, as the bits of an f64.
     position: AtomicU64,
     ended: AtomicBool,
+    dropped: AtomicBool,
     error: Mutex<Option<String>>,
 }
 
@@ -52,6 +53,37 @@ impl Player {
         Player { shared, stop }
     }
 
+    /// Plays the sound of the video at `path`, which is `seconds` long if
+    /// that is known. A video may have no sound, or sound that ends before
+    /// it does: the time goes on without.
+    pub fn start_film(
+        path: &Path,
+        from: f64,
+        speed: f32,
+        seconds: Option<f64>,
+        wake: impl Fn() + Send + 'static,
+    ) -> Player {
+        let shared = Arc::new(Shared::default());
+        shared.position.store(from.to_bits(), Relaxed);
+        let stop = Stop::default();
+        let (s, until, path) = (shared.clone(), stop.clone(), PathBuf::from(path));
+        std::thread::spawn(move || {
+            let heard = play(&path, from, speed, &s, &until, &wake);
+            match (heard, seconds) {
+                (_, Some(end)) => silence(end, speed, &s, &wake),
+                (Err(e), None) => {
+                    if let Ok(mut slot) = s.error.lock() {
+                        *slot = Some(e);
+                    }
+                }
+                _ => {}
+            }
+            s.ended.store(true, Relaxed);
+            wake();
+        });
+        Player { shared, stop }
+    }
+
     /// Where it is, in seconds.
     pub fn position(&self) -> f64 {
         f64::from_bits(self.shared.position.load(Relaxed))
@@ -69,7 +101,28 @@ impl Player {
 
 impl Drop for Player {
     fn drop(&mut self) {
+        self.shared.dropped.store(true, Relaxed);
         self.stop.stop();
+    }
+}
+
+/// The time goes on up to `end`, without sound.
+fn silence(end: f64, speed: f32, shared: &Shared, wake: &dyn Fn()) {
+    let from = f64::from_bits(shared.position.load(Relaxed));
+    let since = Instant::now();
+    let mut woken = 0.0;
+    while !shared.dropped.load(Relaxed) {
+        let gone = since.elapsed().as_secs_f64();
+        let at = from + gone * f64::from(speed);
+        if at >= end {
+            break;
+        }
+        shared.position.store(at.to_bits(), Relaxed);
+        if gone - woken >= TICK {
+            woken = gone;
+            wake();
+        }
+        std::thread::sleep(Duration::from_millis(10));
     }
 }
 
@@ -191,4 +244,31 @@ fn play(
         tell(&speaker);
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_film_without_sound_has_a_time() {
+        let none = Path::new("there-is-no-such.mp4");
+        let p = Player::start_film(none, 1.0, 2.0, Some(1.4), || ());
+        let since = Instant::now();
+        let mut seen = Vec::new();
+        while !p.ended() && since.elapsed() < Duration::from_secs(20) {
+            seen.push(p.position());
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(p.ended() && p.error().is_none());
+        assert!(since.elapsed() >= Duration::from_millis(190));
+        assert!(seen.is_sorted() && seen[0] >= 1.0);
+        assert!((1.2..1.4).contains(&p.position()), "{}", p.position());
+
+        let p = Player::start_film(none, 0.0, 1.0, None, || ());
+        while !p.ended() {
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert!(p.error().is_some());
+    }
 }

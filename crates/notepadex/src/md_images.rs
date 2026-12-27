@@ -707,6 +707,51 @@ pub fn html_images(html: &str) -> Vec<(String, Option<f32>, String)> {
     out
 }
 
+/// A `<video>` or `<audio>` of HTML.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HtmlMedia {
+    pub src: String,
+    pub width: Option<f32>,
+}
+
+/// The `<video>` or `<audio>` that `html` is, and nothing else: its `src`,
+/// or that of its first `<source>` which can be played.
+pub fn html_media(html: &str) -> Option<HtmlMedia> {
+    static MEDIA: OnceLock<fancy_regex::Regex> = OnceLock::new();
+    let html = html.trim();
+    if !html.starts_with('<') {
+        return None;
+    }
+    let media = MEDIA.get_or_init(|| {
+        fancy_regex::Regex::new(
+            r"(?is)\A<(video|audio)(\s[^>]*)?>((?:(?!<(?:video|audio)\b).)*)</\1\s*>\z",
+        )
+        .unwrap()
+    });
+    let cap = media.captures(html).ok()??;
+    let part = |i: usize| cap.get(i).map_or("", |m| m.as_str());
+    // (their attributes are those of a picture)
+    let of = |attrs: &str| html_images(&format!("<img {attrs}>")).into_iter().next();
+    let width = {
+        // without a `src` it is no picture: one is put in
+        let all = format!("src=\"\" {}", part(2));
+        of(&all).and_then(|i| i.1)
+    };
+    let own = of(part(2)).map(|i| i.0).filter(|s| !s.is_empty());
+    let src = own.or_else(|| {
+        let mut sources = html_images(
+            &part(3)
+                .replace("<source", "<img")
+                .replace("<SOURCE", "<img"),
+        );
+        let known = sources
+            .iter()
+            .position(|s| crate::live_images::is_sound(&s.0));
+        (!sources.is_empty()).then(|| sources.swap_remove(known.unwrap_or(0)).0)
+    })?;
+    Some(HtmlMedia { src, width })
+}
+
 /// The URI the viewer would give `src`, with `base` before a bare path.
 pub fn resolve(src: &str, base: &str) -> String {
     if src.contains("://") || src.starts_with("data:") {
@@ -767,6 +812,28 @@ mod tests {
                 ("logo.png".to_string(), Some(120.0), "Logo".to_string()),
                 ("x.svg".to_string(), None, String::new()),
             ]
+        );
+    }
+
+    #[test]
+    fn html_video_tags() {
+        let media = |h: &str| html_media(h).map(|m| (m.src, m.width));
+        let is = |src: &str, width| Some((src.to_string(), width));
+        assert_eq!(
+            media(r#"<video src="a b.mp4" width="400" controls></video>"#),
+            is("a b.mp4", Some(400.0))
+        );
+        assert_eq!(
+            media("<VIDEO controls width=200px>\n<source src='a.avi'>\n<source src=a.webm type=video/webm>\nNo.</VIDEO>"),
+            is("a.webm", Some(200.0))
+        );
+        assert_eq!(media("<audio src=a.ogg></audio>"), is("a.ogg", None));
+        assert_eq!(media("<video controls></video>"), None);
+        assert_eq!(media("<videos src=a.mp4></videos>"), None);
+        assert_eq!(media("<video src=a.mp4></video> and more"), None);
+        assert_eq!(
+            media("<video src=a.mp4></video><video src=b.mp4></video>"),
+            None
         );
     }
 

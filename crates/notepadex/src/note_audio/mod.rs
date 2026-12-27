@@ -9,8 +9,12 @@
 //! the line that is heard is lit. The transcript is text of the note: it
 //! can be searched and edited.
 //!
+//! A video plays in the same way, with its picture above the player
+//! ([`film`]).
+//!
 //! Desktop only.
 
+pub mod film;
 mod record;
 pub mod transcript;
 mod ui;
@@ -39,7 +43,7 @@ pub const TRANSCRIBE_TITLE: &str = "Transcribe Recording";
 /// How fast recordings play.
 const SPEEDS: [f32; 5] = [1.0, 1.25, 1.5, 2.0, 0.75];
 
-pub use ui::{overlay, player, Act, HEIGHT};
+pub use ui::{overlay, player, Act};
 
 /// A recording that is made.
 struct Recording {
@@ -90,6 +94,8 @@ pub struct NoteAudio {
     /// How long each is, once that is known.
     lengths: HashMap<PathBuf, Result<Option<f64>, String>>,
     looking: HashMap<PathBuf, Receiver<Result<Option<f64>, String>>>,
+    /// The pictures of videos that were played.
+    screens: HashMap<PathBuf, film::Screen>,
     writing: Option<Writing>,
     waiting: VecDeque<Wanted>,
     cues: Option<Cues>,
@@ -122,10 +128,20 @@ impl NoteAudio {
             move || ctx.request_repaint()
         };
         self.left.insert(path.to_path_buf(), seconds);
+        let speed = SPEEDS[self.speed];
+        let player = match film::shape(ctx, path) {
+            Some(shape) => {
+                if let Some(s) = self.screens.get_mut(path) {
+                    s.jump();
+                }
+                Player::start_film(path, seconds, speed, shape.seconds, wake)
+            }
+            None => Player::start(path, seconds, speed, wake),
+        };
         self.playing = Some(Playing {
             path: path.to_path_buf(),
             tab: self.tab,
-            player: Player::start(path, seconds, SPEEDS[self.speed], wake),
+            player,
         });
     }
 
@@ -165,7 +181,10 @@ impl NoteAudio {
     }
 
     /// How long `path` is; asked on a thread the first time.
-    fn length(&mut self, ctx: &Context, path: &Path) -> Option<&Result<Option<f64>, String>> {
+    fn length(&mut self, ctx: &Context, path: &Path) -> Option<Result<Option<f64>, String>> {
+        if let Some(shape) = film::shape(ctx, path) {
+            return Some(Ok(shape.seconds));
+        }
         if !self.lengths.contains_key(path) {
             let asked = self.looking.entry(path.to_path_buf()).or_insert_with(|| {
                 let (send, asked) = std::sync::mpsc::channel();
@@ -185,7 +204,7 @@ impl NoteAudio {
             self.looking.remove(path);
             self.lengths.insert(path.to_path_buf(), known);
         }
-        self.lengths.get(path)
+        self.lengths.get(path).cloned()
     }
 
     /// The times document `tab` links to.
@@ -382,6 +401,7 @@ pub fn frame(app: &mut App, ctx: &Context) {
     if a.playing.as_ref().is_some_and(|p| !open(p.tab)) {
         a.pause();
     }
+    film::rest(&mut app.note_audio);
     if let Some(t) = app.note_audio.trouble.take() {
         app.notify(ctx, format!("Recording: {t}"));
     }

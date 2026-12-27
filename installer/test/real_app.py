@@ -33,6 +33,7 @@ import secrets
 import shutil
 import signal
 import socket
+import struct
 import subprocess
 import sys
 import tarfile
@@ -802,8 +803,12 @@ def no_flash(app: App, tmp: Path, way: str | None) -> None:
     gdi32.CreateCompatibleBitmap.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
     gdi32.SelectObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
     gdi32.BitBlt.argtypes = [ctypes.c_void_p, *[ctypes.c_int] * 4, ctypes.c_void_p, *[ctypes.c_int] * 2, wintypes.DWORD]
+    user32.ReleaseDC.argtypes = [wintypes.HWND, ctypes.c_void_p]
     gdi32.GetPixel.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
     gdi32.GetPixel.restype = wintypes.DWORD
+    gdi32.GetDIBits.argtypes = [
+        *[ctypes.c_void_p] * 2, wintypes.UINT, wintypes.UINT, *[ctypes.c_void_p] * 2, wintypes.UINT
+    ]
     each = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 
     def window(pid: int):
@@ -827,20 +832,48 @@ def no_flash(app: App, tmp: Path, way: str | None) -> None:
     (settings / "config.xml").write_text(DARK)
     if way:
         (settings / "graphics.json").write_text(json.dumps({"choice": way, "kept": [way]}))
-    # something dark behind it: Windows may fade the window in
-    behind = "import tkinter as t; r = t.Tk(); r.attributes('-fullscreen', 1); r.configure(bg='#101010'); r.mainloop()"
+    # Something dark behind it: NotepadEX hides its window from the screen
+    # until it has its colour, and Windows may fade it in. It comes in front of
+    # what is there, and then lets NotepadEX come in front of it.
+    behind = (
+        "import tkinter as t; r = t.Tk(); r.attributes('-fullscreen', 1, '-topmost', 1);"
+        "r.configure(bg='#101010'); r.update(); r.attributes('-topmost', 0); r.mainloop()"
+    )
     dark = subprocess.Popen([sys.executable, "-c", behind], **APART)
-    time.sleep(3)
-    env = os.environ | {"NOTEPADEX_CONFIG_DIR": str(settings)}
-    process = subprocess.Popen([str(app.system.exe), "-multiInst"], env=env, **APART)
+    process = None
+
+    def is_dark() -> bool:
+        screen = user32.GetDC(None)
+        w, h = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+        points = [(w * x // 10, h * y // 10) for x in range(1, 10) for y in range(1, 10)]
+        colours = {gdi32.GetPixel(screen, x, y) for x, y in points}
+        user32.ReleaseDC(None, screen)
+        return colours == {0x101010}
+
+    def keep(memory, bitmap, before, w: int, h: int) -> None:
+        """The screen as it was, to see what was bright."""
+        head = struct.pack("<IiiHHIIiiII", 40, w, h, 1, 32, 0, w * h * 4, 0, 0, 0, 0)
+        info, bits = ctypes.create_string_buffer(head, 40), ctypes.create_string_buffer(w * h * 4)
+        gdi32.SelectObject(memory, before)
+        gdi32.GetDIBits(memory, bitmap, 0, h, bits, info, 0)
+        gdi32.SelectObject(memory, bitmap)
+        start = struct.pack("<2sIII", b"BM", 54 + len(bits.raw), 0, 54)
+        (app.out / f"flash-{name}.bmp").write_bytes(start + head + bits.raw)
+
     try:
+        # not after a fixed time: the first looks can see what is behind
+        # NotepadEX, and a window that comes late would cover it
+        wait_for("it is dark behind the window", 60, is_dark)
+        env = os.environ | {"NOTEPADEX_CONFIG_DIR": str(settings)}
+        process = subprocess.Popen([str(app.system.exe), "-multiInst"], env=env, **APART)
         shown = wait_for("the window shows", 90, lambda: window(process.pid))
         screen = user32.GetDC(None)
         memory = gdi32.CreateCompatibleDC(screen)
         _, r = shown
         w, h = r.right - r.left, r.bottom - r.top
-        gdi32.SelectObject(memory, gdi32.CreateCompatibleBitmap(screen, w, h))
-        began, seen, looks = time.monotonic(), [], 0
+        bitmap = gdi32.CreateCompatibleBitmap(screen, w, h)
+        before = gdi32.SelectObject(memory, bitmap)
+        began, seen, looks, bright = time.monotonic(), [], 0, False
         while (at := time.monotonic() - began) < 4:
             # SRCCOPY; between the title bar, the toolbar and the text's edges
             gdi32.BitBlt(memory, 0, 0, w, h, screen, r.left, r.top, 0x00CC0020)
@@ -850,14 +883,19 @@ def no_flash(app: App, tmp: Path, way: str | None) -> None:
             looks += 1
             if not seen or seen[-1][1] != brightest:
                 seen.append((round(at * 1000), brightest))
+            if not bright and sum(brightest) >= 3 * 110:
+                bright = True
+                keep(memory, bitmap, before, w, h)
         print(f"{name}: {looks} looks, " + ", ".join(f"{ms} ms #{c.hex()}" for ms, c in seen))
         stored = settings / "graphics.json"
         if way:
             choice = json.loads(stored.read_text())["choice"]
             check(choice == way, f"it draws with {way}")
-        check(all(sum(c) < 3 * 110 for _, c in seen), f"nothing bright flashes at the start ({name})")
+        check(seen[-1][1] != b"\x10\x10\x10", f"the window is in front ({name})")
+        check(not bright, f"nothing bright flashes at the start ({name})")
     finally:
-        process.kill()
+        if process:
+            process.kill()
         dark.kill()
     wait_for("no NotepadEX is left", 30, lambda: not processes(app))
 
