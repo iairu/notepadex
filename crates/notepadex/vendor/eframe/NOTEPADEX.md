@@ -2,7 +2,7 @@
 
 This is [eframe](https://github.com/emilk/egui/tree/main/crates/eframe) 0.38.1
 from crates.io. The workspace's `Cargo.toml` uses it in place of the published
-one. Two things are different, marked `NotepadEX:`. When the graphics driver is
+one. Three things are different, marked `NotepadEX:`. When the graphics driver is
 updated or crashes, the window stays and its drawing is made again
 (`src/native/reset.rs`):
 
@@ -23,6 +23,10 @@ On Windows, `NativeOptions::early_window` is called with the first window before
 the graphics driver is loaded, so that it can be shown meanwhile
 (`epi_integration::early_window`, `GlutinWindowContext::new`, and
 `WgpuWinitApp::resumed`). AccessKit gets the window before that, as it has to.
+
+`Frame::info().cpu_usage` leaves out the time that windows drawn within the frame
+(immediate viewports) waited for the screen, as it does for the window itself
+(`stopwatch::waited`).
 
 When a newer version does this, remove this folder and the line in
 `[patch.crates-io]`.
