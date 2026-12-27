@@ -5873,7 +5873,10 @@ impl App {
         part("doc_sources", || {
             room = crate::doc_sources::frame(self, &ctx)
         });
-        part("deceptive", || crate::deceptive::frame(self, &ctx, room));
+        part("deceptive", || {
+            room += crate::deceptive::frame(self, &ctx, room)
+        });
+        part("cloud", || crate::cloud::embedded::frame(self, &ctx, room));
         part("netpath", || crate::netpath::frame(self, &ctx));
         part("bundled_plugins", || {
             crate::bundled_plugins::show(self, &ctx)

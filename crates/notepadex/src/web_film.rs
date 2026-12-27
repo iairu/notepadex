@@ -162,12 +162,17 @@ fn file(uri: &str) -> Result<String, Not> {
     let no = |e: &str| Not::Allowed(e.to_string());
     let path = crate::md_images::local_path(uri)
         .ok_or_else(|| no("Save the document to show videos by a relative path"))?;
-    if !fs::covers(&path) {
+    let arrived = nex_sync::host::Host::embedded_file(&path);
+    if arrived.is_none() && !fs::covers(&path) {
         return Err(no(
             "Open the folder of the document to show its videos, or use a web address",
         ));
     }
-    let bytes = match fs::read(&path) {
+    let read = match arrived {
+        Some(bytes) => bytes.ok_or_else(|| std::io::ErrorKind::NotFound.into()),
+        None => fs::read(&path),
+    };
+    let bytes = match read {
         Ok(b) => b,
         Err(e) if fs::is_pending(&e) || fs::scanning() => return Err(Not::Yet),
         Err(e) => return Err(Not::Allowed(e.to_string())),

@@ -43,6 +43,10 @@
 //!    [`SyncEngine::set_folders`]. Their files are read and written through
 //!    [`Platform::folders`], whether or not a document shows them.
 //!
+//! 7. Optionally, the files that documents embed (the pictures of a note):
+//!    name them with [`SyncEngine::set_embedded`]. They are read and written
+//!    through [`Platform::embedded`].
+//!
 //! Quitting the application is not closing: the documents stay in the cloud
 //! and come back as [`Action::Open`] on the next start, here or elsewhere.
 
@@ -65,14 +69,14 @@ mod store;
 
 pub use dropbox::Watched;
 pub use engine::HeldFile;
-#[cfg(all(feature = "host", not(target_arch = "wasm32")))]
+#[cfg(feature = "host")]
 pub(crate) use engine::CHANGED;
 pub use engine::{
-    Action, DocId, Encryption, FolderHere, FolderInfo, FolderState, LocalFolder, Manifest,
+    Action, DocId, Encryption, FolderHere, FolderInfo, FolderState, LeftOut, LocalFolder, Manifest,
     SessionId, SessionInfo, Status, SyncEngine, SyncReport, DEFAULT_MAX_DOC_BYTES, MAX_DOC_BYTES,
-    MAX_SETTING_BYTES, MIN_PASSWORD_CHARS,
+    MAX_EMBEDDED_BYTES, MAX_SETTING_BYTES, MIN_PASSWORD_CHARS,
 };
-pub use files::{bad_name, FolderHost, LocalFile, Scan, Stamp, Version};
+pub use files::{bad_name, EmbeddedHost, FolderHost, LocalFile, Place, Scan, Stamp, Version};
 pub use hash::content_hash;
 pub use merge::{merge_text, MAX_MERGE_BYTES};
 pub use newest::Wrong;

@@ -54,6 +54,11 @@ pub fn shape(ctx: &Context, path: &Path) -> Option<Shape> {
     None
 }
 
+/// Looks at the video at `path` anew the next time: it is another file.
+pub fn forget(path: &Path) {
+    shapes().remove(path);
+}
+
 /// The size of the video at `path` as it is shown, once it is known.
 pub fn size(ctx: &Context, path: &Path) -> Option<egui::Vec2> {
     let [w, h] = shape(ctx, path)?.shown();

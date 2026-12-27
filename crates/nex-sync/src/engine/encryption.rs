@@ -37,7 +37,7 @@
 //! until the user has it encrypted ([`SyncEngine::encrypt_rest`]).
 
 use super::settings::SettingBase;
-use super::{folders, sessions, settings, SyncEngine};
+use super::{embedded, folders, sessions, settings, SyncEngine};
 use crate::crypt::{self, KeyFile, KeyState, Keys};
 use crate::newest::LOG_PATH;
 use crate::platform::{Platform, SyncError};
@@ -179,7 +179,7 @@ fn is_ours(path: &str) -> bool {
                 _ => parts[3].eq_ignore_ascii_case("files"),
             }
     } else {
-        parts.len() == 2
+        parts.len() == 2 || embedded::is_embedded(path)
     }
 }
 
@@ -607,6 +607,7 @@ impl SyncEngine {
         self.remote_settings.clear();
         self.manifests.clear();
         self.folders.forget_listing();
+        self.embedded.clear_listing();
     }
 
     // ----- a round ----------------------------------------------------------
@@ -1135,7 +1136,10 @@ impl SyncEngine {
         };
         let path = now.path_display.clone();
         let kind = first(&path);
-        let to = if sessions::is_folder(&kind) {
+        let to = if embedded::is_embedded(&path) && self.store.has(&path) {
+            // (The versions that leave readable files do not write these.)
+            None
+        } else if sessions::is_folder(&kind) {
             // The list of an older device's tabs; they open here as
             // documents of no session.
             None

@@ -17,8 +17,8 @@
 //! application").
 
 use crate::{
-    Action, Client, DocId, FolderInfo, LocalFolder, Platform, SessionId, SessionInfo, Status,
-    SyncEngine,
+    Action, Client, DocId, FolderInfo, LeftOut, LocalFolder, Platform, SessionId, SessionInfo,
+    Status, SyncEngine,
 };
 use std::collections::HashMap;
 
@@ -171,6 +171,12 @@ pub enum Command {
         folders: Vec<LocalFolder>,
         device: String,
     },
+    /// [`SyncEngine::set_embedded`].
+    SetEmbedded {
+        id: DocId,
+        folder: Option<String>,
+        files: Vec<String>,
+    },
     /// [`SyncEngine::remove_folder`].
     RemoveFolder {
         id: String,
@@ -236,6 +242,9 @@ pub enum Event {
     Sessions(Vec<SessionInfo>),
     /// After a sync: the synced folders ([`SyncEngine::folders`]).
     Folders(Vec<FolderInfo>),
+    /// After a sync: the embedded files that are too large
+    /// ([`SyncEngine::left_out`]).
+    LeftOut(Vec<LeftOut>),
     /// Whether a change of the encryption was accepted.
     Encryption(Result<(), String>),
     /// The beginning of documents a [`Command::Preview`] asked for.
@@ -406,6 +415,7 @@ pub(crate) async fn handle<P: Platform>(
             Command::ForgetSetting { name } => engine.forget_setting(&name),
             Command::SetSettingScope { scope } => engine.set_setting_scope(scope),
             Command::SetFolders { folders, device } => engine.set_folders(folders, &device),
+            Command::SetEmbedded { id, folder, files } => engine.set_embedded(&id, folder, files),
             Command::RemoveFolder { id } => engine.remove_folder(&id),
             Command::AnswerFolder { id, delete } => engine.answer_folder(&id, delete),
             Command::Encrypt { password } => {
@@ -467,6 +477,7 @@ pub(crate) async fn handle<P: Platform>(
                 events.push(Event::Sessions(engine.sessions()));
             }
             events.push(Event::Folders(engine.folders()));
+            events.push(Event::LeftOut(engine.left_out()));
         }
     }
     events.push(Event::Status(engine.status()));

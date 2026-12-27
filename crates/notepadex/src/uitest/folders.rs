@@ -18,6 +18,10 @@ pub(super) struct Other {
 }
 
 impl Platform for Other {
+    fn embedded(&self) -> Option<&dyn nex_sync::EmbeddedHost> {
+        Some(&self.disk)
+    }
+
     async fn http(&self, request: HttpRequest) -> Result<HttpResponse, String> {
         let path = request.url.split_once(".com").unwrap().1;
         let mut call = ureq::request(request.method, &format!("{}{path}", self.server));
@@ -56,7 +60,7 @@ impl Platform for Other {
 
 pub(super) const LINK: &str = r#"{"tokens":{"access_token":"access0","expires_at_ms":99999999999999,"refresh_token":"REFRESH","account_id":""},"pending_auth":null}"#;
 
-pub(super) fn wait(ui: &mut Ui, what: &str, done: impl Fn(&mut Ui) -> bool) {
+pub(super) fn wait(ui: &mut Ui, what: &str, mut done: impl FnMut(&mut Ui) -> bool) {
     let started = Instant::now();
     while !done(ui) {
         if started.elapsed() > Duration::from_secs(30) {

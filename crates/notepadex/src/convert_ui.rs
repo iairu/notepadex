@@ -180,7 +180,7 @@ fn export(app: &mut App, ctx: &egui::Context, format: Format) {
         Some((stem, _)) if tab.doc.path.is_some() && !stem.is_empty() => stem.to_string(),
         _ => name.clone(),
     };
-    let base = crate::md_images::base_uri(tab.doc.path.as_deref());
+    let base = crate::cloud::embedded::base(app, index);
     let text = tab.doc.text();
     let file = format!(
         "{}.{}",

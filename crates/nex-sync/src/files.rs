@@ -85,6 +85,39 @@ pub trait FolderHost {
     fn kept(&self, folder: &str, content: &str) -> Option<Vec<u8>>;
 }
 
+/// Where an embedded file of a document is on this device.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Place<'a> {
+    /// In the folder of the document's file, or below it.
+    Beside(&'a str),
+    /// In the folder the host keeps for the document with this id, which has
+    /// no file here.
+    Kept(&'a str),
+}
+
+/// The files that documents embed ([`SyncEngine::set_embedded`]), and a store
+/// for what the engine keeps of them. All calls block. A path never leads out
+/// of its place, not through a link either.
+///
+/// [`SyncEngine::set_embedded`]: crate::SyncEngine::set_embedded
+pub trait EmbeddedHost {
+    /// The state of a file; `None`: there is none.
+    fn stamp(&self, place: Place, path: &str) -> Result<Option<Stamp>, String>;
+    /// Fails when the file changes while it is read.
+    fn read(&self, place: Place, path: &str) -> Result<(Stamp, Vec<u8>), String>;
+    /// Writes a file in one step. `over` as for [`FolderHost::write`].
+    fn write(
+        &self,
+        place: Place,
+        path: &str,
+        bytes: &[u8],
+        over: Option<Stamp>,
+    ) -> Result<Stamp, String>;
+    /// What the engine noted about the files of a document.
+    fn load_index(&self, doc: &str) -> Option<String>;
+    fn save_index(&self, doc: &str, text: &str);
+}
+
 /// Why a file cannot be synced: a name that some system cannot have.
 pub fn bad_name(path: &str) -> Option<&'static str> {
     if path.is_empty() || path.starts_with('/') {

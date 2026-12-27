@@ -7,7 +7,7 @@
 //!   newest last; `objects/<SHA-256>`: their content, once each.
 
 use super::native::write_file;
-use crate::files::{FolderHost, LocalFile, Scan, Stamp, Version};
+use crate::files::{EmbeddedHost, FolderHost, LocalFile, Place, Scan, Stamp, Version};
 use crate::CHANGED;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -474,6 +474,68 @@ impl FolderHost for DiskFolders {
 
     fn kept(&self, folder: &str, content: &str) -> Option<Vec<u8>> {
         fs::read(self.object(folder, content)?).ok()
+    }
+}
+
+/// Where the embedded files of documents without a file here are kept, by the
+/// document's id, and beside each such folder the engine's notes.
+pub(super) const EMBEDDED: &str = "sync-embedded";
+
+impl DiskFolders {
+    /// The folder of the embedded files of a document that has no file here.
+    pub fn kept_folder(&self, doc: &str) -> Option<PathBuf> {
+        Some(self.config.join(EMBEDDED).join(plain(doc).ok()?))
+    }
+
+    fn root(&self, place: Place) -> Result<String, String> {
+        let root = match place {
+            Place::Beside(folder) => return Ok(folder.to_owned()),
+            Place::Kept(doc) => self.kept_folder(doc).ok_or("not an id")?,
+        };
+        let root = root.into_os_string().into_string();
+        root.map_err(|_| "the settings folder has a name that is not Unicode".into())
+    }
+}
+
+impl EmbeddedHost for DiskFolders {
+    fn stamp(&self, place: Place, path: &str) -> Result<Option<Stamp>, String> {
+        let path = inside(&self.root(place)?, path)?;
+        Ok(look(&path)?.map(|m| stamp_of(&m)))
+    }
+
+    fn read(&self, place: Place, path: &str) -> Result<(Stamp, Vec<u8>), String> {
+        FolderHost::read(self, &self.root(place)?, path)
+    }
+
+    fn write(
+        &self,
+        place: Place,
+        path: &str,
+        bytes: &[u8],
+        over: Option<Stamp>,
+    ) -> Result<Stamp, String> {
+        let root = self.root(place)?;
+        if matches!(place, Place::Kept(_)) {
+            let mut new = fs::DirBuilder::new();
+            new.recursive(true);
+            #[cfg(unix)]
+            std::os::unix::fs::DirBuilderExt::mode(&mut new, 0o700);
+            new.create(&root).map_err(error)?;
+        }
+        FolderHost::write(self, &root, path, bytes, over)
+    }
+
+    fn load_index(&self, doc: &str) -> Option<String> {
+        fs::read_to_string(self.kept_folder(doc)?.with_extension("json")).ok()
+    }
+
+    fn save_index(&self, doc: &str, text: &str) {
+        let Some(path) = self.kept_folder(doc) else {
+            return;
+        };
+        if fs::create_dir_all(self.config.join(EMBEDDED)).is_ok() {
+            write_file(&path.with_extension("json"), text.as_bytes());
+        }
     }
 }
 

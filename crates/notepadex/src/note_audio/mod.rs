@@ -237,7 +237,7 @@ fn active_doc(app: &App) -> Option<usize> {
 
 /// The file a link of document `i` names.
 fn file_of(app: &App, i: usize, src: &str) -> Option<PathBuf> {
-    let base = crate::md_images::base_uri(app.tabs[i].doc.path.as_deref());
+    let base = crate::cloud::embedded::base(app, i);
     crate::md_images::local_path(&crate::md_images::resolve(src, &base))
 }
 

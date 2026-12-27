@@ -69,7 +69,7 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
     let id = egui::Id::unique(("markdown_preview", app.tabs[index].id));
     crate::md_images::install(ui.ctx());
     // a picture's path is relative to the document's folder
-    let base = crate::md_images::base_uri(app.tabs[index].doc.path.as_deref());
+    let base = crate::cloud::embedded::base(app, index);
     // the front matter shows as a table of properties
     let front = crate::front_matter::read(&text);
     let body_at = front.as_ref().map_or(0, |f| {
