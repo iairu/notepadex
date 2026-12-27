@@ -1,5 +1,5 @@
 //! Plugins > Pixel Cats, NotepadEX's own: three small cats at the bottom
-//! of the editor that run to where the mouse pointer is.
+//! of the editor that run about, and after the mouse pointer when it moves.
 //!
 //! - *Tiny Chasers*: black and white cats in the lowest fifth of the editor.
 //! - *Cherry Blossom Scene*: Japanese cats in front of a gate, a mountain and
@@ -10,16 +10,16 @@
 //! text ([`gap`]). Where the text leaves no room they are in front of it. Only
 //! the scenery is behind it. They take no clicks and no keys.
 //!
-//! They cost nothing while they are off, and no frames of their own while
-//! they rest: a cat that has reached the pointer sits, falls asleep after
-//! [`AWAKE`] seconds, and nothing is drawn again until the pointer moves.
-//! While they run it is [`STEP`] seconds between frames, and they stand still
-//! while someone types. All they show is one small texture.
+//! They cost nothing while they are off. On, all they show is one small
+//! texture, and they ask for a frame every [`STEP`] seconds while one of them
+//! runs and for none while all of them sit. While someone types they ask for
+//! none either, and take their steps in the frames that the keys make. They
+//! sleep, and nothing is drawn for them, while another window is in front and
+//! when nobody touched the mouse or the keys for [`AWAY`] seconds.
 //!
 //! Turning them on is asking for something that moves, so they run although
-//! animations are off in Preferences > MISC. at first. *Let Them Run* keeps
-//! them still, and so do the animation effects of Windows when they are off
-//! ([`crate::motion::system_off`]).
+//! animations are off in Preferences > MISC. at first, and also when Windows
+//! has its animation effects off. *Let Them Run* is what keeps them still.
 
 use egui::emath::GuiRounding;
 use egui::epaint::{Shape, TextureId};
@@ -45,10 +45,15 @@ pub const MENU: &[(i32, &str)] = &[
 
 /// Seconds between two steps of a running cat.
 const STEP: f64 = 0.1;
-/// Seconds a cat sits before it sleeps.
-const AWAKE: f64 = 8.0;
-/// Seconds after a key in which no cat runs.
-const TYPED: f64 = 1.0;
+/// Seconds after a key in which the cats ask for no frame.
+const TYPED: f64 = 0.5;
+/// Seconds after the pointer moved in which they run to it, and not about.
+const CHASE: f64 = 3.0;
+/// Seconds without the mouse and the keys after which they sleep.
+pub const AWAY: f64 = if cfg!(test) { 20.0 } else { 300.0 };
+/// Seconds of a nap, which one out of [`NAPS`] rests is.
+const NAP: f64 = 8.0;
+const NAPS: u32 = 12;
 /// The part of the editor's height that is the cats'.
 const SHARE: f32 = 0.2;
 /// Free room between a cat and the text, in points.
@@ -119,8 +124,8 @@ pub fn run(app: &mut crate::app::App, id: i32) -> bool {
         ID_RUN => o.run = !o.run,
         ID_ABOUT => app.dialogs.message(
             TITLE,
-            "Pixel Cats for NotepadEX\nThree cats that run after the mouse pointer at the \
-             bottom of the editor, beside the text where there is room.",
+            "Pixel Cats for NotepadEX\nThree cats that run about at the bottom of the \
+             editor and after the mouse pointer, beside the text where there is room.",
         ),
         _ => return false,
     }
@@ -517,6 +522,12 @@ struct Cat {
     there: bool,
     left: bool,
     running: bool,
+    /// Where it runs to by itself, from 0 to 1 of the room it has; none: to
+    /// the pointer.
+    aim: Option<f32>,
+    /// Until when it rests, and whether it sleeps then.
+    rests: f64,
+    nap: bool,
     #[cfg(test)]
     shown: Rect,
 }
@@ -528,6 +539,9 @@ impl Default for Cat {
             there: false,
             left: false,
             running: false,
+            aim: None,
+            rests: 0.0,
+            nap: false,
             #[cfg(test)]
             shown: Rect::NOTHING,
         }
@@ -547,8 +561,9 @@ pub struct State {
     stepped: f64,
     steps: u32,
     typed: f64,
-    /// Since when all of them rest.
-    rested: f64,
+    /// When the pointer moved over the text, and when there was any input.
+    moved: f64,
+    used: f64,
     /// Seconds until the next frame they need; none while they sleep.
     wants: Option<f64>,
 }
@@ -617,7 +632,8 @@ pub fn stage(
                 stepped: now,
                 steps: 0,
                 typed: f64::NEG_INFINITY,
-                rested: now,
+                moved: f64::NEG_INFINITY,
+                used: now,
                 wants: None,
             }))
         }
@@ -730,24 +746,31 @@ pub fn show(
 ) {
     let ctx = painter.ctx().clone();
     let area = stage.area;
-    let (now, pointer, key, focused) = ctx.input(|i| {
+    let (now, pointer, key, input, focused) = ctx.input(|i| {
         let key = |e: &Event| matches!(e, Event::Key { .. } | Event::Text(_) | Event::Ime(_));
         (
             i.time,
             i.pointer.latest_pos(),
             i.events.iter().any(key),
+            !i.events.is_empty(),
             i.focused,
         )
     });
     if key {
         state.typed = now;
     }
+    if input {
+        state.used = now;
+    }
     if focused && pointer != state.pointer {
         state.pointer = pointer;
         if let Some(p) = pointer.filter(|p| may_run && area.contains(*p)) {
             state.goal = p.x - area.left();
+            state.moved = now;
         }
     }
+    let awake = focused && now - state.used < AWAY;
+    let chase = now - state.moved < CHASE;
 
     let sizes = state.sheet.cats[0].map(|[_, _, w, h]| vec2(w as f32, h as f32) * stage.pixel);
     let wide = sizes.iter().fold(0.0f32, |w, s| w.max(s.x));
@@ -759,11 +782,12 @@ pub fn show(
     // steps that were missed are not made up for: a cat never jumps ahead
     let due = now - state.stepped >= STEP;
     let typing = now - state.typed < TYPED;
-    let step = due && may_run && !typing;
+    let step = due && may_run && awake;
     if due {
         state.stepped = now;
     }
     let mut any = false;
+    let mut next = f64::INFINITY;
     for (n, cat) in state.cats.iter_mut().enumerate() {
         // the tiny ones each on a height of their own, the others on the
         // grass
@@ -790,7 +814,14 @@ pub fn show(
         } else {
             (low + n as f32 * place, top)
         };
-        let goal = (state.goal + (order - 1.0) * place).clamp(low, top.max(low));
+        let top = top.max(low);
+        if chase || !may_run {
+            cat.aim = None;
+        }
+        let goal = match cat.aim {
+            Some(part) => low + (top - low) * part,
+            None => (state.goal + (order - 1.0) * place).clamp(low, top),
+        };
         if !cat.there {
             (cat.x, cat.there) = (goal, true);
         }
@@ -813,11 +844,28 @@ pub fn show(
             if cat.running {
                 cat.left = far < 0.0;
                 cat.x += far.clamp(-speed, speed);
+                // it will sit for one to three seconds when it is there
+                let luck = mixed(state.steps * 3 + n as u32);
+                cat.nap = !chase && luck.is_multiple_of(NAPS);
+                cat.rests = now + 1.0 + f64::from(luck >> 8 & 255) / 128.0;
+                if cat.nap {
+                    cat.rests += NAP;
+                }
+            } else if !chase && now >= cat.rests {
+                let part = (mixed(state.steps * 3 + n as u32 + 0x5000) >> 8 & 1023) as f32 / 1023.0;
+                // to the other side when that is too near to be a run
+                let near = (low + (top - low) * part - cat.x).abs() < (top - low) / 4.0;
+                cat.aim = Some(if near { (part + 0.5) % 1.0 } else { part });
+                // where there is no room to run it tries again later
+                cat.rests = now + 1.0;
+                state.steps = state.steps.wrapping_add(1);
+                any = true;
             }
         }
         any |= cat.running || (may_run && away);
-        let sleeping = !any && now - state.rested >= AWAKE;
-        let which = match (cat.running, sleeping) {
+        next = next.min(cat.rests.max(state.moved + CHASE));
+        let sleeping = may_run && (!awake || (cat.nap && !cat.running));
+        let which = match (cat.running && awake, sleeping) {
             (true, _) => (state.steps as usize + n) % 2,
             (_, true) => 3,
             _ => 2,
@@ -839,20 +887,16 @@ pub fn show(
     if step && any {
         state.steps = state.steps.wrapping_add(1);
     }
-    if any {
-        state.rested = now;
-    }
-    state.wants = if any && typing {
+    state.wants = if !awake || !may_run {
+        None
+    } else if typing {
         Some(state.typed + TYPED - now)
     } else if any {
         Some(STEP)
     } else {
-        // once more, to fall asleep
-        let left = state.rested + AWAKE - now;
-        (left > 0.0).then_some(left + 0.01)
+        Some((next - now).max(STEP))
     };
-    // none for them while the window is not the one in front
-    if let Some(wait) = state.wants.filter(|_| focused) {
+    if let Some(wait) = state.wants {
         ctx.request_repaint_after_secs(wait.max(0.01) as f32);
     }
 }

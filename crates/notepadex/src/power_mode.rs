@@ -10,6 +10,9 @@
 //! [`Mesh`], there are never more than [`MOST`], and once the last one is
 //! gone nothing is drawn again until the next key.
 //!
+//! All of them start at the caret and fall down from there. Only the Combo
+//! Counter has its place in a corner.
+//!
 //! What is typed is told from the document's revision and length, looked at
 //! once a frame. What others or a program write into the document sets
 //! nothing off, as no key came with it.
@@ -82,9 +85,17 @@ const ROCKET: u32 = 25;
 const MOST: usize = 1200;
 /// From this combo on there is a fiesta at every one of these.
 const PARTY: u32 = 100;
-/// Seconds of the fiesta, and when its rockets rise: how many at once.
-const FIESTA: f32 = 4.2;
-const VOLLEYS: [(f32, u32); 5] = [(0.1, 3), (0.7, 4), (1.3, 5), (1.9, 4), (2.6, 9)];
+/// Seconds of the fiesta, when its fireworks go off, with how many small ones,
+/// and the pairs of paper it throws in a second.
+const FIESTA: f32 = 2.8;
+const VOLLEYS: [(f32, u32); 5] = [(0.0, 0), (0.6, 1), (1.2, 1), (1.8, 1), (2.4, 3)];
+const PAPER: f32 = 35.0;
+/// What pulls everything down, in points per second, every second.
+const WEIGHT: f32 = 900.0;
+/// How large all effects are.
+const SCALE: f32 = 0.55;
+/// How solid they are at most: the text behind them can be read.
+const OPACITY: f32 = 0.75;
 
 /// The fiesta is still to come: at the start of the program, and once Power
 /// Mode or the fiesta is turned on. The editor one works in takes it.
@@ -191,8 +202,8 @@ enum Look {
     Streak,
     /// A circle that grows to this many points.
     Ring { to: f32 },
-    /// Bursts when its time is over.
-    Rocket,
+    /// Not seen: bursts so far from the caret when its time is over.
+    Fuse { beside: Vec2, strong: f32 },
     /// A paper ribbon that waves behind itself.
     Ribbon,
 }
@@ -242,7 +253,8 @@ pub struct State {
     dice: u32,
     /// The seconds of the fiesta that are over, while there is one.
     fiesta: Option<f32>,
-    area: Rect,
+    /// Where the caret is, if it is in sight: all effects start there.
+    caret: Option<Rect>,
 }
 
 impl State {
@@ -260,7 +272,7 @@ impl State {
             offset: Vec2::ZERO,
             dice: 0x9E37_79B9,
             fiesta: None,
-            area: Rect::ZERO,
+            caret: None,
         }
     }
 
@@ -277,7 +289,15 @@ impl State {
         colours[n.min(colours.len() - 1)]
     }
 
-    fn add(&mut self, p: Particle) {
+    /// Everything that flies comes through here, and is made [`SCALE`] as
+    /// large and as far-reaching as it is written down.
+    fn add(&mut self, mut p: Particle) {
+        p.speed *= SCALE;
+        p.falls *= SCALE;
+        p.size *= 0.5 + 0.5 * SCALE;
+        if let Look::Ring { to } = &mut p.look {
+            *to *= SCALE;
+        }
         if self.particles.len() < MOST {
             self.particles.push(p);
         }
@@ -285,8 +305,9 @@ impl State {
 
     /// Squares thrown from `at`: `up` points a second, and to all sides.
     fn throw(&mut self, n: usize, at: Pos2, up: f32, wide: f32, colours: &[Color32]) {
-        for _ in 0..n {
-            let speed = vec2(self.any(-wide, wide), -self.any(up * 0.3, up));
+        for i in 0..n {
+            let side = if i % 2 == 0 { 1.0 } else { -1.0 };
+            let speed = vec2(side * self.any(0.0, wide), -self.any(up * 0.3, up));
             let p = Particle {
                 look: Look::Bit {
                     turn: self.any(-12.0, 12.0),
@@ -318,76 +339,126 @@ impl State {
         });
     }
 
-    fn rockets(&mut self, n: u32, area: Rect) {
-        for _ in 0..n {
-            let life = self.any(0.45, 0.8);
-            let high = area.height() * self.any(0.45, 0.8);
-            let x = area.left() + area.width() * self.any(0.15, 0.85);
+    /// A burst at the caret, and then `n` pairs of small ones around it.
+    fn fireworks(&mut self, n: u32) {
+        self.fuse(Vec2::ZERO, 1.0, 0.01);
+        for i in 1..=n {
+            let (x, y) = (self.any(24.0, 44.0), self.any(-22.0, 16.0));
+            for side in [-1.0, 1.0] {
+                self.fuse(vec2(side * x, y), 0.45, 0.16 * i as f32);
+            }
+        }
+    }
+
+    fn fuse(&mut self, beside: Vec2, strong: f32, life: f32) {
+        let Some(caret) = self.caret else {
+            return;
+        };
+        let p = Particle {
+            look: Look::Fuse { beside, strong },
+            at: caret.center() + beside,
+            speed: Vec2::ZERO,
+            falls: 0.0,
+            drag: 0.0,
+            size: 0.0,
+            colour: self.one_of(&BRIGHT),
+            age: 0.0,
+            life,
+        };
+        self.add(p);
+    }
+
+    /// One to the left for each one to the right, so that the caret stays in
+    /// the middle. They are not quite alike, or it looks like a mirror.
+    fn both_ways(&mut self, p: Particle) {
+        self.add(p);
+        let other = Particle {
+            speed: vec2(
+                -p.speed.x * self.any(0.7, 1.3),
+                p.speed.y * self.any(0.7, 1.3) + self.any(-50.0, 50.0),
+            ),
+            look: match p.look {
+                Look::Bit { .. } => Look::Bit {
+                    turn: self.any(-9.0, 9.0),
+                },
+                look => look,
+            },
+            // (a burst has its colours)
+            colour: match p.look {
+                Look::Streak => p.colour,
+                _ => self.one_of(&BRIGHT),
+            },
+            life: p.life * self.any(0.85, 1.15),
+            ..p
+        };
+        self.add(other);
+    }
+
+    fn burst(&mut self, at: Pos2, strong: f32, colour: Color32) {
+        let other = self.one_of(&BRIGHT);
+        for n in 0..(34.0 * strong) as usize {
+            let angle = self.any(0.0, std::f32::consts::TAU);
+            let speed = Vec2::angled(angle) * self.any(60.0, 380.0) * strong;
             let p = Particle {
-                look: Look::Rocket,
-                at: pos2(x, area.bottom()),
-                speed: vec2(self.any(-40.0, 40.0), -high / life),
-                falls: 0.0,
-                drag: 0.0,
-                size: 5.0,
+                look: Look::Streak,
+                at,
+                speed,
+                falls: WEIGHT * 0.45,
+                drag: 1.8,
+                size: 2.6,
+                colour: if n % 3 == 0 { other } else { colour },
+                age: 0.0,
+                life: self.any(0.7, 1.3),
+            };
+            self.both_ways(p);
+        }
+    }
+
+    /// Paper thrown from the caret to all sides, that flutters down.
+    fn confetti(&mut self, pairs: usize) {
+        let Some(caret) = self.caret else {
+            return;
+        };
+        for _ in 0..pairs {
+            let p = Particle {
+                look: Look::Bit {
+                    turn: self.any(-9.0, 9.0),
+                },
+                at: caret.center(),
+                speed: vec2(self.any(0.0, 260.0), self.any(-420.0, 160.0)),
+                falls: WEIGHT * 0.6,
+                drag: 1.8,
+                size: self.any(4.0, 7.0),
                 colour: self.one_of(&BRIGHT),
                 age: 0.0,
-                life,
+                life: self.any(1.0, 1.8),
             };
-            self.add(p);
+            self.both_ways(p);
         }
     }
 
-    /// Rockets that open like a fan from the middle of the lower edge.
-    fn fan(&mut self, n: u32) {
-        let area = self.area;
-        for i in 0..n {
-            let side = (i as f32 + 0.5) / n as f32 * 2.0 - 1.0;
-            let from = area.center_bottom();
-            let high = 0.8 - 0.3 * side * side + self.any(-0.06, 0.06);
-            let to = from + vec2(side * area.width() * 0.44, -area.height() * high);
-            let life = self.any(0.6, 0.75);
-            let p = Particle {
-                look: Look::Rocket,
-                at: from,
-                speed: (to - from) / life,
-                falls: 0.0,
-                drag: 0.0,
-                size: 5.0,
-                colour: BRIGHT[i as usize % BRIGHT.len()],
-                age: 0.0,
-                life,
-            };
-            self.add(p);
-        }
-    }
-
-    fn ribbons(&mut self) {
-        let area = self.area;
-        for n in 0..14 {
-            let left = n % 2 == 0;
-            let (from, side) = if left {
-                (area.left_bottom(), 1.0)
-            } else {
-                (area.right_bottom(), -1.0)
-            };
-            let across = side * area.width() * self.any(0.3, 1.3);
+    fn ribbons(&mut self, pairs: usize) {
+        let Some(caret) = self.caret else {
+            return;
+        };
+        for _ in 0..pairs {
             let p = Particle {
                 look: Look::Ribbon,
-                at: from,
-                speed: vec2(across, -area.height() * self.any(1.4, 2.4)),
-                falls: 380.0,
-                drag: 1.4,
-                size: self.any(4.0, 6.0),
-                colour: BRIGHT[n % BRIGHT.len()],
+                at: caret.center(),
+                speed: vec2(self.any(60.0, 300.0), self.any(-400.0, 60.0)),
+                falls: WEIGHT * 0.5,
+                drag: 1.8,
+                size: self.any(3.0, 4.5),
+                colour: self.one_of(&BRIGHT),
                 age: 0.0,
-                life: self.any(2.2, 3.2),
+                life: self.any(1.4, 2.1),
             };
-            self.add(p);
+            self.both_ways(p);
         }
     }
 
-    /// The next `dt` seconds of the fiesta.
+    /// The next `dt` seconds of the fiesta: a fountain of paper where the
+    /// caret is now, and bursts in the middle of it.
     fn party(&mut self, dt: f32) {
         let Some(from) = self.fiesta else {
             return;
@@ -395,102 +466,22 @@ impl State {
         let to = from + dt;
         for (at, n) in VOLLEYS {
             if (from..to).contains(&at) {
-                self.fan(n);
+                self.fireworks(n);
+                self.ribbons(2);
             }
         }
-        if from == 0.0 {
-            self.confetti(self.area);
-            self.ribbons();
-        }
+        let thrown = |t: f32| (t * PAPER) as usize;
+        self.confetti(thrown(to) - thrown(from));
         self.fiesta = (to < FIESTA).then_some(to);
     }
 
-    /// The garland along the upper edge: it comes down as the fiesta opens,
-    /// and goes up at its end.
-    fn garland(&self, m: &mut Mesh, over: f32) {
-        let ease = |t: f32| 1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3);
-        let down = ease(over / 0.6).min(ease((FIESTA - over) / 0.6));
-        let area = self.area;
-        let top = area.top() - 60.0 * (1.0 - down);
-        let bows = (area.width() / 320.0).round().max(1.0);
-        let flags = 8.0 * bows;
-        let step = area.width() / flags;
-        let cord = |n: f32| {
-            let t = (n / 8.0).fract();
-            pos2(area.left() + n * step, top + 72.0 * t * (1.0 - t))
-        };
-        for n in 0..flags as usize {
-            let (a, b) = (cord(n as f32), cord(n as f32 + 1.0));
-            let colour = BRIGHT[n % BRIGHT.len()];
-            let sway = (over * 5.0 + n as f32).sin() * 3.0;
-            let (l, r) = (a.lerp(b, 0.12), a.lerp(b, 0.88));
-            let tip = a.lerp(b, 0.5) + vec2(sway, step * 0.75);
-            let first = m.vertices.len() as u32;
-            for corner in [l, r, tip] {
-                m.colored_vertex(corner, colour);
-            }
-            m.add_triangle(first, first + 1, first + 2);
-            let along = (b - a) * 0.5;
-            let grey = Color32::from_gray(0x80);
-            quad(m, a.lerp(b, 0.5), along, vec2(0.0, 0.75), grey);
-        }
-    }
-
-    fn burst(&mut self, at: Pos2, colour: Color32) {
-        let other = self.one_of(&BRIGHT);
-        for n in 0..90 {
-            let angle = self.any(0.0, std::f32::consts::TAU);
-            let speed = Vec2::angled(angle) * self.any(70.0, 480.0);
-            let p = Particle {
-                look: Look::Streak,
-                at,
-                speed,
-                falls: 130.0,
-                drag: 1.9,
-                size: 2.8,
-                colour: if n % 3 == 0 { other } else { colour },
-                age: 0.0,
-                life: self.any(0.7, 1.3),
-            };
-            self.add(p);
-        }
-    }
-
-    fn confetti(&mut self, area: Rect) {
-        // from both lower corners
-        for n in 0..110 {
-            let left = n % 2 == 0;
-            let side = if left { 1.0 } else { -1.0 };
-            let from = if left {
-                area.left_bottom()
-            } else {
-                area.right_bottom()
-            };
-            let across = side * area.width() * self.any(0.1, 1.0);
-            let p = Particle {
-                look: Look::Bit {
-                    turn: self.any(-9.0, 9.0),
-                },
-                at: from,
-                speed: vec2(across, -area.height() * self.any(0.8, 2.1)),
-                falls: 420.0,
-                drag: 1.3,
-                size: self.any(5.0, 8.0),
-                colour: self.one_of(&BRIGHT),
-                age: 0.0,
-                life: self.any(1.2, 2.2),
-            };
-            self.add(p);
-        }
-    }
-
     /// What happened since the last step sets the effects off.
-    fn set_off(&mut self, o: Options, caret: Option<Rect>, area: Rect) {
-        self.area = area;
+    fn set_off(&mut self, o: Options, caret: Option<Rect>) {
+        self.caret = caret;
         for what in std::mem::take(&mut self.pending) {
             if what == Happened::Saved {
                 if o.has(Effect::Confetti) {
-                    self.confetti(area);
+                    self.confetti(45);
                 }
                 continue;
             }
@@ -512,7 +503,7 @@ impl State {
                 self.shake = self.shake.max(hit);
             }
             if o.has(Effect::Fireworks) && self.combo.is_multiple_of(ROCKET) {
-                self.rockets((1 + self.combo / ROCKET).min(5), area);
+                self.fireworks((self.combo / ROCKET).min(4));
             }
             let Some(at) = caret.map(|r| r.center()) else {
                 continue;
@@ -546,13 +537,15 @@ impl State {
             p.speed.y += p.falls * dt;
             p.at += p.speed * dt;
             let there = p.age < p.life;
-            if !there && p.look == Look::Rocket {
-                done.push((p.at, p.colour));
+            if let (false, Look::Fuse { beside, strong }) = (there, p.look) {
+                done.push((p.at, beside, strong, p.colour));
             }
             there
         });
-        for (at, colour) in done {
-            self.burst(at, colour);
+        for (at, beside, strong, colour) in done {
+            // (it may have moved on since)
+            let at = self.caret.map_or(at, |c| c.center() + beside);
+            self.burst(at, strong, colour);
         }
         self.shake *= (-9.0 * dt).exp();
         if self.shake < 0.4 {
@@ -562,16 +555,18 @@ impl State {
         self.offset = Vec2::angled(angle) * self.shake;
     }
 
+    /// A thin flame on top of the caret, as on a candle: the letters beside
+    /// the caret stay free.
     fn flames(&mut self, caret: Rect) {
         let n = 1 + (self.combo > 40) as usize + (self.combo > 80) as usize;
         for _ in 0..n {
             let p = Particle {
                 look: Look::Glow,
-                at: pos2(caret.center().x + self.any(-5.0, 5.0), caret.bottom()),
-                speed: vec2(self.any(-12.0, 12.0), -self.any(40.0, 100.0)),
+                at: pos2(caret.center().x + self.any(-1.0, 1.0), caret.top() + 1.0),
+                speed: vec2(self.any(-7.0, 7.0), -self.any(30.0, 80.0)),
                 falls: 0.0,
                 drag: 0.0,
-                size: self.any(5.0, 9.0),
+                size: self.any(3.0, 4.5),
                 colour: self.one_of(&FIRE),
                 age: 0.0,
                 life: self.any(0.25, 0.5),
@@ -583,13 +578,10 @@ impl State {
     /// All particles as triangles.
     fn draw(&self) -> Mesh {
         let mut m = Mesh::default();
-        if let Some(over) = self.fiesta {
-            self.garland(&mut m, over);
-        }
         for p in &self.particles {
             let left = (1.0 - p.age / p.life).clamp(0.0, 1.0);
             // solid for the first half
-            let colour = p.colour.gamma_multiply((left * 2.0).min(1.0));
+            let colour = p.colour.gamma_multiply((left * 2.0).min(1.0) * OPACITY);
             match p.look {
                 Look::Bit { turn } => {
                     // it flutters: one side seems to turn away
@@ -597,8 +589,10 @@ impl State {
                     let flat = 0.45 + 0.55 * (turn * p.age * 0.7).cos().abs();
                     quad(&mut m, p.at, along, along.rot90() * flat, colour);
                 }
-                Look::Streak | Look::Rocket => {
-                    let along = p.speed * if p.look == Look::Rocket { 0.02 } else { 0.035 };
+                Look::Fuse { .. } => {}
+                Look::Streak => {
+                    // no longer than the way it has come
+                    let along = p.speed * p.age.min(0.035);
                     let across = p.speed.normalized().rot90() * p.size * 0.5;
                     quad(&mut m, p.at, along, across, colour);
                 }
@@ -614,10 +608,12 @@ impl State {
                 }
                 Look::Ribbon => {
                     // each piece is where the ribbon was a moment before
-                    let back = -p.speed.normalized() * 6.0 + vec2(0.0, -1.5);
+                    // (it is still rolled up as it starts)
+                    let out = (p.age * 5.0).min(1.0);
+                    let back = (-p.speed.normalized() * 3.5 + vec2(0.0, -0.8)) * out;
                     let side = back.normalized().rot90();
                     let place = |n: usize| {
-                        let wave = (p.age * 9.0 - n as f32 * 0.9).sin() * 6.0;
+                        let wave = (p.age * 9.0 - n as f32 * 0.9).sin() * 3.5 * out;
                         p.at + back * n as f32 + side * wave
                     };
                     for n in 0..12 {
@@ -722,8 +718,9 @@ pub fn show(
         });
     }
 
-    // the opening, seen from its start
-    if focused && may_move && OPENING.swap(false, Ordering::Relaxed) && o.has(Effect::Fiesta) {
+    // the opening, seen from its start: once there is a caret
+    let opens = focused && may_move && caret.is_some();
+    if opens && OPENING.swap(false, Ordering::Relaxed) && o.has(Effect::Fiesta) {
         s.pending.push(Happened::Fiesta);
     }
 
@@ -738,7 +735,7 @@ pub fn show(
             s.combo = 0;
         }
         if focused {
-            s.set_off(o, caret, area);
+            s.set_off(o, caret);
         }
         if focused && may_move {
             s.step(dt);
@@ -817,6 +814,12 @@ impl State {
         self.particles.len()
     }
 
+    /// The middle of all that flies.
+    pub fn middle(&self) -> Pos2 {
+        let sum = (self.particles.iter()).fold(Vec2::ZERO, |sum, p| sum + p.at.to_vec2());
+        (sum / self.particles.len() as f32).to_pos2()
+    }
+
     pub fn offset(&self) -> Vec2 {
         self.offset
     }
@@ -860,7 +863,6 @@ mod tests {
     /// them go.
     #[test]
     fn never_too_many_and_none_for_ever() {
-        let area = Rect::from_min_size(Pos2::ZERO, vec2(900.0, 600.0));
         let caret = Rect::from_min_size(pos2(200.0, 200.0), vec2(1.0, 18.0));
         let mut s = State::new((0, 0, 0, 0), 0.0);
         let o = Options {
@@ -875,18 +877,71 @@ mod tests {
                 3 if n < 9 => Happened::Fiesta,
                 _ => Happened::Saved,
             });
-            s.set_off(o, Some(caret), area);
+            s.set_off(o, Some(caret));
             s.flames(caret);
             s.step(FRAME);
             assert!(s.particles.len() <= MOST);
             assert!(s.offset.length() <= 6.5);
             let m = s.draw();
-            assert!(m.is_valid() && m.vertices.iter().all(|v| v.pos.is_finite()));
+            assert!(
+                m.is_valid()
+                    && m.vertices
+                        .iter()
+                        .all(|v| v.pos.is_finite() && v.color.a() <= 192)
+            );
         }
         for _ in 0..400 {
             s.step(FRAME);
         }
         assert!(s.particles.is_empty() && s.offset == Vec2::ZERO);
         assert!(s.draw().is_empty());
+    }
+
+    /// Fireworks, confetti and the fiesta start at the caret and keep it in
+    /// their middle, and what is left of them ends below it.
+    #[test]
+    fn around_the_caret_and_down() {
+        let caret = Rect::from_min_size(pos2(500.0, 400.0), vec2(1.0, 18.0));
+        for what in [Happened::Saved, Happened::Fiesta, Happened::Typed] {
+            let mut s = State::new((0, 0, 0, 0), 0.0);
+            let mut o = Options {
+                on: true,
+                ..Default::default()
+            };
+            o.set(Effect::Sparks, false);
+            s.combo = ROCKET - 1;
+            s.pending.push(what);
+            s.set_off(o, Some(caret));
+            s.step(0.001);
+            let near = |p: &Particle| match p.look {
+                // the small bursts around the main one
+                Look::Fuse { beside, .. } => beside.length() < 60.0,
+                _ => p.at.distance(caret.center()) < 3.0,
+            };
+            assert!(!s.particles.is_empty() || what == Happened::Fiesta);
+            assert!(s.particles.iter().all(near), "{what:?}");
+            let (mut above, mut last) = (0.0f32, 0.0);
+            for _ in 0..600 {
+                s.step(FRAME);
+                for p in &s.particles {
+                    let by = p.at - caret.center();
+                    assert!(by.x.abs() < 150.0 && by.y < 360.0, "{what:?} {by:?}");
+                    above = above.max(-by.y);
+                }
+                let sides: f32 = s.particles.iter().map(|p| p.at.x - 500.5).sum();
+                let aside = sides / s.particles.len().max(1) as f32;
+                assert!(
+                    s.particles.len() < 60 || aside.abs() < 8.0,
+                    "{what:?} {aside}"
+                );
+                if !s.particles.is_empty() {
+                    let sum: f32 = s.particles.iter().map(|p| p.at.y).sum();
+                    last = sum / s.particles.len() as f32;
+                }
+            }
+            assert!((20.0..140.0).contains(&above), "{what:?} {above}");
+            assert!(last > caret.bottom(), "{what:?} {last}");
+            assert!(s.particles.is_empty());
+        }
     }
 }

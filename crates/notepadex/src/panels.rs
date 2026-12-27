@@ -256,6 +256,7 @@ pub struct Panels {
     /// Function List of a language without parser: sorted by name
     /// instead of by position.
     sorted: bool,
+    by_patterns: std::collections::HashMap<u64, ByPatterns>,
     /// Folder as Workspace: the file operation asking its question.
     pub fs_edit: Option<crate::folder_ops::Edit>,
     /// Folder as Workspace: the watcher of the folders and what it read.
@@ -595,22 +596,72 @@ pub fn symbols(name: &str, text: &str) -> Vec<Symbol> {
 /// outline of the syntax tree (zedex's outline queries) or of the
 /// language server, else the function list's own patterns.
 pub fn document_symbols(app: &mut App, index: usize) -> Vec<Symbol> {
-    match crate::breadcrumbs::outline(app, index) {
-        Some((_, outline)) => {
-            let doc = &app.tabs[index].doc;
-            outline
-                .iter()
-                .map(|e| Symbol {
-                    name: format!("{}{}", "  ".repeat(e.depth), e.name()),
-                    line: doc.line_of(e.name_start),
-                })
-                .collect()
-        }
-        None => {
-            let tab = &app.tabs[index];
-            symbols(&tab.name(), &tab.doc.text())
+    outline_symbols(app, index).unwrap_or_else(|| {
+        let tab = &app.tabs[index];
+        symbols(&tab.name(), &tab.doc.text())
+    })
+}
+
+/// Those of the syntax tree or the language server.
+fn outline_symbols(app: &mut App, index: usize) -> Option<Vec<Symbol>> {
+    let (_, outline) = crate::breadcrumbs::outline(app, index)?;
+    let doc = &app.tabs[index].doc;
+    let symbol = |e: &crate::breadcrumbs::Entry| Symbol {
+        name: format!("{}{}", "  ".repeat(e.depth), e.name()),
+        line: doc.line_of(e.name_start),
+    };
+    Some(outline.iter().map(symbol).collect())
+}
+
+/// [`document_symbols`] for a panel, which asks in every frame: the
+/// patterns read a text once, and a long one in the background. Until then
+/// the panel has what was found before.
+pub fn shown_symbols(app: &mut App, ctx: &egui::Context, index: usize) -> Vec<Symbol> {
+    symbols_so_far(app, ctx, index).0
+}
+
+/// [`shown_symbols`], and whether they are those of the text as it is now.
+pub fn symbols_so_far(app: &mut App, ctx: &egui::Context, index: usize) -> (Vec<Symbol>, bool) {
+    if let Some(symbols) = outline_symbols(app, index) {
+        return (symbols, true);
+    }
+    let tab = &app.tabs[index];
+    let (doc, name) = (&tab.doc, tab.name());
+    let key = (doc.lineage(), doc.revision(), name.clone());
+    let all = &mut app.panels.by_patterns;
+    if !all.contains_key(&tab.id) {
+        all.retain(|id, _| app.tabs.iter().any(|t| t.id == *id));
+    }
+    let by = all.entry(tab.id).or_default();
+    if let Some(made) = by.making.as_ref().and_then(|(_, m)| m.take()) {
+        let of = by.making.take().map(|(k, _)| k);
+        // (one that failed is not tried again for the same text)
+        by.found = of.map(|k| (k, made.unwrap_or_default()));
+    }
+    if by.found.as_ref().is_none_or(|(k, _)| *k != key) && by.making.is_none() {
+        if doc.len_bytes() <= crate::workers::SMALL {
+            by.found = Some((key.clone(), symbols(&name, &doc.text())));
+        } else {
+            let text = doc.frozen_text();
+            let work = move || symbols(&name, &text.into_text());
+            by.making = Some((key.clone(), crate::workers::Making::start(ctx, work)));
         }
     }
+    match &by.found {
+        Some((k, symbols)) => (symbols.clone(), *k == key),
+        None => (Vec::new(), false),
+    }
+}
+
+/// The text of a tab (lineage and revision) and its name.
+type PatternsOf = (u64, u64, String);
+
+/// What [`shown_symbols`] found in a tab with the patterns, and what it
+/// looks for.
+#[derive(Debug, Default)]
+struct ByPatterns {
+    found: Option<(PatternsOf, Vec<Symbol>)>,
+    making: Option<(PatternsOf, crate::workers::Making<Vec<Symbol>>)>,
 }
 
 // ---- drawing ---------------------------------------------------------------
@@ -1037,7 +1088,7 @@ impl App {
                 self.panels.sorted = !self.panels.sorted;
             }
         });
-        let mut list = document_symbols(self, index);
+        let mut list = shown_symbols(self, ui.ctx(), index);
         let filter = self.panels.filter.to_lowercase();
         list.retain(|s| filter.is_empty() || s.name.to_lowercase().contains(&filter));
         // the function the caret is in: the last one above it

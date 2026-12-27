@@ -142,16 +142,11 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     } else {
         egui::Frame::window(&style).inner_margin(0.0)
     };
-    let room = ctx.content_rect().size() - vec2(24.0, 64.0);
-    // all of it at once, where the screen has room for that
-    let screen = ctx.input(|i| i.viewport().monitor_size).map(|s| s.y);
-    let height = screen.map_or(640.0, |h| (h - 120.0).clamp(640.0, 830.0));
-    let size = vec2(860.0, if native { height } else { 640.0 });
-    let size = if native {
-        size
-    } else {
-        size.min(room).max(vec2(280.0, 240.0))
-    };
+    // all of it at once where the screen has room for that; where it has
+    // not, the choices scroll above the button
+    let wanted = vec2(860.0, if native { 830.0 } else { 640.0 });
+    let room = crate::os_window::room(ctx).unwrap_or(vec2(860.0, 640.0));
+    let size = wanted.min(room).max(vec2(280.0, 240.0)).floor();
     let mut open = true;
     let mut done = false;
     let now = Hotkeys::now(app);
@@ -164,6 +159,12 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     };
     let spec = crate::os_window::Spec::new(WINDOW, crate::native_lang::title(title), size);
     let (_, shown) = crate::os_window::show(ctx, spec.modal(true), &mut open, frame, |ui| {
+        // the window is what the system made of it: the button is at the
+        // bottom of that, also where it is lower than asked for
+        let size = match native {
+            true => size.min(ui.ctx().content_rect().size()),
+            false => size,
+        };
         ui.set_min_size(size);
         dialog::apply_dialog_style(ui);
         let rect = Rect::from_min_size(ui.max_rect().min, size);

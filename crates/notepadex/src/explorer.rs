@@ -1847,7 +1847,7 @@ impl App {
             return;
         }
         let index = self.active.min(self.tabs.len() - 1);
-        let list = crate::panels::document_symbols(self, index);
+        let list = crate::panels::shown_symbols(self, ui.ctx(), index);
         let caret_line = {
             let doc = &self.tabs[index].doc;
             doc.line_of(doc.sel.caret)
