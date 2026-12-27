@@ -1279,7 +1279,16 @@ def picture(app: App, tmp: Path) -> None:
     shown.write_text('fn main() {\n    println!("Hello");\n}\n' * 10)
     env = {"NOTEPADEX_CONFIG_DIR": str(tmp / "picture"), "NOTEPADEX_SCREENSHOT": str(file)}
     command = [str(app.system.exe), "-multiInst", str(shown)]
-    subprocess.run(command, env=os.environ | env, timeout=120, check=True, **APART)
+    process = subprocess.Popen(command, env=os.environ | env, **APART)
+    try:
+        code = process.wait(120)
+    except subprocess.TimeoutExpired:
+        # what is on the screen while it hangs
+        photo(app.out / "screen, no picture.png")
+        process.kill()
+        process.wait()
+        raise Failed("it does not save a picture of its window within 120 seconds") from None
+    check(code == 0, "it ends after the picture")
     size = file.stat().st_size if file.exists() else 0
     check(size > 20_000, f"it draws its window ({size // 1000} KB)")
 

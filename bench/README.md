@@ -7,6 +7,9 @@ carets, and typing after 4,000 scattered changes. It makes the documents
 itself: code (also in a git repository), text, Markdown (also edited live), HTML, Perl, JSON, a
 long JSON on one line and prose with Word wrap.
 
+`effects` is `small.rs` with everything of Power Mode Effects and the Pixel
+Cats switched on: its keys may take little longer than those of `small.rs`.
+
 Four cases have many files open: `200 files` and `1000 files` in a git
 repository, `long files`, three copies of seven of the long documents, and
 `mixed`, 156 live logs, canvases, boards, drawings, pictures,

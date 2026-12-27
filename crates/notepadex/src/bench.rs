@@ -197,6 +197,9 @@ pub fn input(app: &mut App, ctx: &egui::Context, raw: &mut RawInput) {
         return;
     };
     b.frame_began = Some(Instant::now());
+    // as if the window were in front, which it is not where there is no
+    // window manager: Power Mode and the Pixel Cats rest in others
+    raw.focused = true;
     let key = |key| Event::Key {
         key,
         physical_key: None,

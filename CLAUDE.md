@@ -9,4 +9,5 @@
 - Before a pull request, test the packages you changed and those that use them.
 - The same goes for the workflow "Test and build the app" on GitHub. Let a run that has a failure finish, because its other jobs and steps go on. Collect what failed in all of them (the page of the run lists the tests), repair all of it, also what another pull request caused, and only then start the next run.
 - A new step in a workflow must not hide the others: give it `if: ${{ !cancelled() }}`, or the outcome of only the step it needs.
+- What draws or moves in the editor must not hold up the caret. After a change to the caret, to typing, to how frames are drawn, to Power Mode Effects or to the Pixel Cats, run `python3 tools/test.py -p notepadex --bin notepadex -- caret_timing`: it types with both switched on. A new effect or plugin of that kind is added to `WITH` there.
 - In a test of many things, note what is wrong and go on, as `Problems` in `crates/notepadex/src/uitest` does, instead of ending at the first.
