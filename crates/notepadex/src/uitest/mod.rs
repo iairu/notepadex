@@ -139,6 +139,7 @@ mod deceptive;
 mod diagram;
 mod dialogs;
 mod docs;
+mod document_font;
 mod drag_open;
 mod driver;
 mod encryption;

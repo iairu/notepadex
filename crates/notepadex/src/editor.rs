@@ -1,5 +1,6 @@
 //! The text editing widget (the role Scintilla plays in Notepad++).
 
+use crate::doc_font::FlowRow;
 use crate::scroll_menu::ResponseExt as _;
 use crate::wrap::Layout;
 use egui::{
@@ -824,6 +825,8 @@ impl ViewState {
             self.compare.is_some().hash(&mut h);
             raw.hash(&mut h);
             self.live_md.as_ref().map(|l| l.figures_laid).hash(&mut h);
+            let face = self.live_md.as_ref().and_then(|l| l.face.as_ref());
+            face.map(|f| f.key).hash(&mut h);
             h.finish()
         };
         let key = (
@@ -875,13 +878,14 @@ impl ViewState {
                         *notes.entry(line).or_default() += 1;
                     }
                     l.laid_raw = raw.clone();
-                    (l.blocks.clone(), l.char_em, raw, anew)
+                    (l.blocks.clone(), l.char_em, l.face.clone(), raw, anew)
                 });
-                let rows = live.as_ref().map(|(blocks, char_em, raw, anew)| {
+                let rows = live.as_ref().map(|(blocks, char_em, face, raw, anew)| {
                     let rows = crate::live_markdown::Rows {
                         blocks,
                         raw,
                         char_em: *char_em,
+                        face: face.as_deref(),
                     };
                     (rows, anew.as_slice())
                 });
@@ -1175,6 +1179,9 @@ pub struct EditorSettings {
     pub colors: crate::theme::EditorColors,
     /// The Style Configurator's font: Default Style and Global override.
     pub font_style: crate::editor_font::Style,
+    /// The font a Markdown document edited live has of its own
+    /// (crate::doc_font).
+    pub document_font: Option<u16>,
     /// A Markdown document: Tab and Shift+Tab move between the cells of
     /// its tables (crate::md_table).
     pub markdown_tables: bool,
@@ -2469,9 +2476,20 @@ fn show_editor(
     };
     let font_h = row_h;
     let natural_h = row_h.ceil();
-    let row_h = s.font_style.row(row_h);
+    // Live Markdown Editing: the document's own font
+    if let Some(l) = view.live_md.as_mut() {
+        let old = l.face.clone();
+        let face = s
+            .document_font
+            .map(|slot| crate::doc_font::Face::new(ui.ctx(), slot, &font, char_w, old));
+        l.set_face(face, doc);
+    }
+    let face = view.live_md.as_ref().and_then(|l| l.face.clone());
+    let face_h = face.as_ref().map_or(0.0, |f| f.height);
+    let row_h = s.font_style.row(row_h.max(face_h));
     // Preferences > Fonts > Line height: the text in the middle of its row
     let lead = ((row_h - natural_h) / 2.0).round();
+    let face_lead = ((row_h - face_h.ceil()) / 2.0).round();
     let tab = s.tab_width.max(1);
     // the boxes of the control and non-printing characters take columns
     let repr = Representations {
@@ -2958,11 +2976,13 @@ fn show_editor(
                 return None;
             }
             let (kind, text) = (l.blocks.kind(line), doc.line_text(line));
-            let scale = crate::live_markdown::raw_scale(kind, &text, view.wrap_cols, tab);
+            let of = face.as_deref();
+            let scale = crate::live_markdown::raw_scale(kind, &text, view.wrap_cols, tab, of);
             if scale <= 1.0 {
                 return None;
             }
-            let big = FontId::new(font.size * scale, font.family.clone());
+            let family = of.map_or(&font, |f| &f.font).family.clone();
+            let big = FontId::new(font.size * scale, family);
             let big_h = ui.fonts_mut(|f| f.row_height(&big));
             Some(LiveBand {
                 line,
@@ -3123,7 +3143,12 @@ fn show_editor(
         };
         // sideways
         if !lay.is_wrapped() {
-            let x = text_left + col as f32 * w;
+            let cols = match view.live_md.as_ref().zip(face.as_ref()) {
+                // (that of the text in the document's own font)
+                Some((l, f)) => l.source_x(doc, doc.sel.caret, tab, f),
+                None => col as f32,
+            };
+            let x = text_left + cols * w;
             let left = if x - 4.0 * char_w < to.x + gutter_w {
                 x - text_left - 4.0 * char_w
             } else {
@@ -3233,10 +3258,30 @@ fn show_editor(
         let rtl = view.rtl;
         let axis = clip.left() + clip.right();
         let flip = move |p: egui::Pos2| if rtl { pos2(axis - p.x, p.y) } else { p };
+        // Live Markdown Editing: the rows that show their source in the
+        // document's own font, whose letters are not on the grid
+        let flowed: std::cell::RefCell<std::collections::HashMap<usize, std::rc::Rc<FlowRow>>> =
+            Default::default();
+        let flow_at = |row: usize| flowed.borrow().get(&row).cloned();
+        let last_hits = view
+            .live_md
+            .as_ref()
+            .filter(|l| l.face.is_some())
+            .map(|l| l.hits.clone());
         // where a column of a row is on screen, and how large its cell is
         let place_of = |row: usize, col: usize| -> (egui::Pos2, f32, f32) {
             let left = origin.x + text_left;
             let top = origin.y + row as f32 * row_h;
+            if let Some(f) = flow_at(row) {
+                let band = live_band.filter(|b| b.row == row);
+                let c = col.saturating_sub(f.indent);
+                let x = f.x(c);
+                let at = pos2(
+                    left + f.indent as f32 * char_w + x,
+                    top + band.map_or(0.0, |b| b.dy),
+                );
+                return (at, f.x(c + 1) - x, row_h * f.scale);
+            }
             match live_band.filter(|b| b.row == row) {
                 Some(b) => {
                     let w = char_w * b.scale;
@@ -3324,15 +3369,52 @@ fn show_editor(
                 crate::brackets::paint(runs, brackets, &colours, k.bad_brace);
             }
         }
+        if let (Some(face), Some(live)) = (&face, &view.live_md) {
+            let by = Flow {
+                doc,
+                lay: &lay,
+                blocks: &live.blocks,
+                raw: &live_raw,
+                face,
+                gap: composing_gap(doc, view, &lay, tab, had_focus),
+                tab,
+                s,
+            };
+            let mut line = view.visible_lines.0;
+            while line < view.visible_lines.1 {
+                let runs = colored.get(line - first_line).map_or(&[][..], |r| &r[..]);
+                let scale = live_band
+                    .filter(|b| b.line == line)
+                    .map_or(1.0, |b| b.scale);
+                let made = by.rows(ui, line, runs, scale, first..last);
+                for (row, f) in made {
+                    let wide = f.end() / (char_w * scale);
+                    view.max_cols = view.max_cols.max(f.indent + wide.ceil() as usize);
+                    flowed.borrow_mut().insert(row, std::rc::Rc::new(f));
+                }
+                line += 1;
+            }
+        }
         let row_at = |p: egui::Pos2| ((p.y - origin.y) / row_h).floor().max(0.0) as usize;
+        // the column of a row (of `line`) whose start is nearest
+        let col_at_x = |p: egui::Pos2, line: usize| -> usize {
+            let x = p.x - origin.x - text_left;
+            // (a heading being edited is as high as two rows)
+            let row = match live_band.filter(|b| b.line == line) {
+                Some(b) => b.row,
+                None => row_at(p).min(rows - 1),
+            };
+            match flow_at(row) {
+                Some(f) => f.indent + f.column_at(x - f.indent as f32 * char_w),
+                None => (x / width_at(line) + 0.5).floor().max(0.0) as usize,
+            }
+        };
         // line and visual column under the pointer, past the line's end
         // too (where a column selection may reach)
         let cell = |p: egui::Pos2, doc: &Document| -> (usize, usize) {
             let (line, seg) = lay.line_of_row(row_at(p).min(rows - 1));
             let (s0, _) = lay.segment(line, seg, crate::long_line::len(doc, line));
-            let col = ((p.x - origin.x - text_left) / width_at(line) + 0.5)
-                .floor()
-                .max(0.0) as usize;
+            let col = col_at_x(p, line);
             (
                 line,
                 crate::long_line::col(doc, line, s0, tab)
@@ -3373,9 +3455,7 @@ fn show_editor(
                 return pos;
             }
             let line = lay.line_of_row(row_at(p).min(rows - 1)).0;
-            let col = ((p.x - origin.x - text_left) / width_at(line) + 0.5)
-                .floor()
-                .max(0.0) as usize;
+            let col = col_at_x(p, line);
             screen_pos_at(&lay, doc, row_at(p), col, tab, rtl)
         };
         let in_margin = |p: egui::Pos2| p.x < clip.left() + gutter_w;
@@ -4008,7 +4088,7 @@ fn show_editor(
                 let kind = b.kind(line);
                 let show = match kind {
                     _ if !crate::live_markdown::is_raw(&live_raw, line) => {
-                        return composed(b, line, &text, live_wrap, live_em, tab);
+                        return composed(b, line, &text, live_wrap, live_em, tab, face.as_deref());
                     }
                     Kind::Code
                     | Kind::FrontMatter
@@ -4090,13 +4170,22 @@ fn show_editor(
                 // rows after the first of a wrapped line may start further in
                 let ind = lay.indent(line, seg) as f32 * char_w;
                 // the room made for an input method's composition
-                let gap = ime_gap.filter(|g| g.0 == r);
+                // (it counts from the row's left, these from the line's)
+                let gap = ime_gap
+                    .filter(|g| g.0 == r)
+                    .map(|(r, at, n)| (r, (at + c0).saturating_sub(lay.indent(line, seg)), n));
                 let shift = |col: usize| match gap {
                     Some((_, at, n)) if col >= at => n,
                     _ => 0,
                 };
+                let flow = flow_at(r);
                 let x_of = |col: usize| {
-                    origin.x + text_left + ind + (col - c0 + shift(col)) as f32 * char_w
+                    let n = col - c0 + shift(col);
+                    let x = match &flow {
+                        Some(f) => f.x(n),
+                        None => n as f32 * char_w,
+                    };
+                    origin.x + text_left + ind + x
                 };
                 // Arabic and Hebrew: the row in the order it is read
                 // (crate::bidi), and the text of char offsets a..b on
@@ -4182,9 +4271,13 @@ fn show_editor(
                         rows: segs + live_blocks.as_ref().is_some_and(|b| b.is_tall(line)) as usize,
                         row: line_row,
                         row_h,
-                        lead,
+                        lead: match (live, &face) {
+                            (Render::Line(l), Some(_)) if !l.code_block => face_lead,
+                            _ => lead,
+                        },
                         char_w,
                         font,
+                        face: face.as_deref(),
                         fg: k.fg,
                         bg: k.bg,
                         right: clip.right(),
@@ -4462,9 +4555,25 @@ fn show_editor(
                     .checked_sub(first_line)
                     .and_then(|i| colored.get(i))
                     .filter(|r| !r.is_empty());
+                if let Some(f) = &flow {
+                    let left = origin.x + text_left + ind;
+                    let top = y + if band.is_some() { lead } else { face_lead };
+                    painter.galley(pos2(left, top), f.galley.clone(), k.fg);
+                    if pf.selected_fg {
+                        for r in &selected {
+                            let over = painter.with_clip_rect(r.intersect(clip));
+                            over.rect_filled(*r, 0.0, k.selection);
+                            over.galley_with_override_text_color(
+                                pos2(left, top),
+                                f.galley.clone(),
+                                k.selected_fg,
+                            );
+                        }
+                    }
+                }
                 // the marker of a notebook's cell, which its field stands for
                 let unseen = cells.as_ref().is_some_and(|c| c.markers.contains(&line));
-                if c1 > c0 && !unseen {
+                if c1 > c0 && !unseen && flow.is_none() {
                     let mut cells = row_cells(
                         chars,
                         base,
@@ -4705,7 +4814,7 @@ fn show_editor(
                         let x = x_of(vc);
                         if c == ' ' {
                             painter.circle_filled(
-                                pos2(x + char_w / 2.0, y + row_h / 2.0),
+                                pos2((x + x_of(vc + 1)) / 2.0, y + row_h / 2.0),
                                 1.1,
                                 k.whitespace,
                             );
@@ -5044,6 +5153,7 @@ fn show_editor(
                     lead,
                     char_w,
                     font: &font,
+                    face: None,
                     fg: k.fg,
                     bg: k.bg,
                     right: clip.right(),
@@ -5103,12 +5213,46 @@ fn show_editor(
             }
         }
 
+        // (also on a line drawn rendered in the document's own font, which the
+        // caret comes to just now)
+        let place_of = |row: usize, col: usize| -> (egui::Pos2, f32, f32) {
+            let place = place_of(row, col);
+            let hits = last_hits.as_ref().filter(|_| flow_at(row).is_none());
+            let drawn = hits.and_then(|h| {
+                let pos = lay.pos_at(doc, row, col, tab);
+                crate::live_markdown::x_of(h, doc, pos)
+            });
+            match drawn {
+                Some(x) => (pos2(origin.x + x, place.0.y), place.1, place.2),
+                None => place,
+            }
+        };
+
         // Live Markdown Editing: where a range is on a line that does not
         // show its source on the plain grid
         let live_spans = |(a, b): (usize, usize)| -> Option<Vec<(f32, f32, f32)>> {
             let l = view.live_md.as_ref()?;
             let line = doc.line_of(a.min(doc.len_chars()));
             let start = doc.line_start(line);
+            let top = lay.row_of_line(line);
+            let line_rows = top..top + lay.row_count(line);
+            if line_rows.clone().any(|r| flow_at(r).is_some()) {
+                let spans = crate::lsp_ui::row_spans(doc, &lay, (a, b), tab, first..last);
+                let mut out: Vec<(f32, f32, f32)> = spans
+                    .into_iter()
+                    .filter(|(r, ..)| line_rows.contains(r))
+                    .map(|(r, from, to)| {
+                        let (at, _, h) = place_of(r, from);
+                        (at.x, place_of(r, to).0.x, at.y + h)
+                    })
+                    .collect();
+                if a == b && out.is_empty() {
+                    let (r, col) = lay.locate(doc, a, tab);
+                    let (at, _, h) = place_of(r, col);
+                    out.push((at.x, at.x, at.y + h));
+                }
+                return Some(out);
+            }
             if let Some(band) = live_band.filter(|b| b.line == line) {
                 let col = |p| lay.locate(doc, p, tab).1;
                 let (at, _, h) = place_of(band.row, col(a));
@@ -5168,6 +5312,7 @@ fn show_editor(
             |col| origin.x + text_left + col as f32 * char_w,
             |row| origin.y + row as f32 * row_h,
             k.fg,
+            |range| live_spans(range).filter(|_| face.is_some()),
         );
         for (style, colour) in crate::grammar::colours() {
             if view.grammar.issues.is_empty() {
@@ -5338,6 +5483,13 @@ fn show_editor(
             });
         }
 
+        let in_code = |row: usize| {
+            let kind =
+                |b: &std::sync::Arc<crate::live_markdown::Blocks>| b.kind(lay.line_of_row(row).0);
+            live_blocks
+                .as_ref()
+                .is_some_and(|b| crate::live_markdown::is_code(kind(b)))
+        };
         // ---- matching braces ------------------------------------------------
         // (Preferences > Performance can turn it off in a large file)
         if let Some(brace) = doc.brace_near(caret).filter(|_| !pf.no_brace_match) {
@@ -5359,7 +5511,18 @@ fn show_editor(
                 }
                 let (at, char_w, row_h) = place_of(r, col);
                 let (x, y) = (at.x, at.y);
+                let flow = flow_at(r);
+                // (no brace of a line drawn rendered)
+                if face.is_some() && flow.is_none() && !in_code(r) {
+                    continue;
+                }
+                let own = flow_font(&flow, col, &face);
+                let lead = own.as_ref().map_or(lead, |_| match flow.as_ref() {
+                    Some(f) if f.scale == 1.0 => face_lead,
+                    _ => lead,
+                });
                 let font = match live_band {
+                    _ if own.is_some() => own.as_ref().unwrap_or(&font),
                     Some(b) if b.row == r => &live_font,
                     _ => &font,
                 };
@@ -5475,7 +5638,14 @@ fn show_editor(
                 }
                 let (at, char_w, row_h) = place_of(row, col);
                 let (x, y) = (at.x.round(), at.y);
+                let flow = flow_at(row);
+                let own = flow_font(&flow, col, &face);
+                let lead = own.as_ref().map_or(lead, |_| match flow.as_ref() {
+                    Some(f) if f.scale == 1.0 => face_lead,
+                    _ => lead,
+                });
                 let font = match live_band {
+                    _ if own.is_some() => own.as_ref().unwrap_or(&font),
                     Some(b) if b.row == row => &live_font,
                     _ => &font,
                 };
@@ -5485,6 +5655,11 @@ fn show_editor(
                     .map(|p| doc.slice(p, doc.next_pos(p)));
                 let cell_w = match ch.as_deref() {
                     None | Some("\t") => char_w,
+                    // (its columns, however wide each is)
+                    Some(c) if flow.is_some() => {
+                        let n = col_of(c, usize::MAX, tab).max(1);
+                        place_of(row, col + n).0.x - at.x
+                    }
                     Some(c) => col_of(c, usize::MAX, tab).max(1) as f32 * char_w,
                 };
                 if view.overtype {
@@ -6442,6 +6617,166 @@ struct Cell {
     alone: bool,
 }
 
+/// The font of column `col` of a row set in the document's own font.
+fn flow_font(
+    flow: &Option<std::rc::Rc<FlowRow>>,
+    col: usize,
+    face: &Option<std::sync::Arc<crate::doc_font::Face>>,
+) -> Option<FontId> {
+    let (flow, face) = (flow.as_ref()?, face.as_ref()?);
+    Some(face.font(flow.cut(col.saturating_sub(flow.indent)), flow.scale))
+}
+
+/// The room an input method's composition or an AI completion takes at the
+/// caret: its row, the column it starts at and the columns it has.
+fn composing_gap(
+    doc: &Document,
+    view: &ViewState,
+    lay: &Layout,
+    tab: usize,
+    focused: bool,
+) -> Option<(usize, usize, usize)> {
+    let caret = doc.sel.caret;
+    if !focused || view.rtl {
+        return None;
+    }
+    let (row, col) = lay.locate(doc, caret, tab);
+    if !view.preedit.is_empty() && view.rect.is_none() {
+        let n = view.preedit.chars().count();
+        let cols = col_of(&view.preedit, n, tab);
+        return Some((row, col + virtual_cols(doc, view), cols));
+    }
+    let g = view.ghost.as_ref()?;
+    if view.virtual_space.is_some() || !g.live(doc, view) {
+        return None;
+    }
+    let first_line = g.text.split('\n').next().unwrap_or_default();
+    Some((row, col, ghost_cols(doc, caret, first_line, tab)))
+}
+
+/// Live Markdown Editing: what sets the lines that show their source in the
+/// document's own font.
+struct Flow<'a> {
+    doc: &'a Document,
+    lay: &'a Layout,
+    blocks: &'a crate::live_markdown::Blocks,
+    raw: &'a [(usize, usize)],
+    face: &'a crate::doc_font::Face,
+    gap: Option<(usize, usize, usize)>,
+    tab: usize,
+    s: &'a EditorSettings,
+}
+
+impl Flow<'_> {
+    /// The rows of `line` among `seen`, in the colours of `runs`. None for a
+    /// line that is drawn rendered, and for those on the editor's grid: code,
+    /// and text with letters that go from right to left.
+    fn rows(
+        &self,
+        ui: &Ui,
+        line: usize,
+        runs: &[crate::syntax::Run],
+        scale: f32,
+        seen: std::ops::Range<usize>,
+    ) -> Vec<(usize, FlowRow)> {
+        use crate::doc_font::{Cut, Place, Writer};
+        use crate::live_markdown as live;
+        let kind = self.blocks.kind(line);
+        if !live::is_raw(self.raw, line) || live::is_code(kind) {
+            return Vec::new();
+        }
+        let (doc, lay, tab, k) = (self.doc, self.lay, self.tab, self.s.colors);
+        let text = doc.line_text(line);
+        let chars: Vec<char> = text.chars().collect();
+        let looks = live::source_looks(kind, &text);
+        let grid = live::source_grid(kind, &text);
+        let start = doc.line_start(line);
+        let top = lay.row_of_line(line);
+        let mut out = Vec::new();
+        // (rounded to pixels, as that of the line drawn rendered)
+        let big = self.face.font(Cut::default(), scale);
+        let height = Some(ui.fonts_mut(|f| f.row_height(&big)));
+        for seg in 0..lay.row_count(line) {
+            let row = top + seg;
+            if !seen.contains(&row) {
+                continue;
+            }
+            let (s0, s1) = lay.segment(line, seg, chars.len());
+            if crate::bidi::RowMap::new(&chars, s0, s1, tab, false).is_some() {
+                continue;
+            }
+            let (c0, c1) = (col_of(&text, s0, tab), col_of(&text, s1, tab));
+            let mut cells = row_cells(&chars, 0, 0, runs, tab, c0, c1, k.fg, &self.s.font_style);
+            // (row_cells also gives what stands before the row's first char)
+            cells.retain(|c| (s0..s1).contains(&c.at));
+            let secrets = crate::conceal::in_doc(doc, start + s0..start + s1);
+            let gap = self.gap.filter(|g| g.0 == row);
+            let indent = lay.indent(line, seg);
+            let mut w = Writer::new(self.face, scale);
+            let mut places = Vec::with_capacity(cells.len());
+            // where the next character stands when nothing is in between
+            let mut next = 0;
+            for c in &cells {
+                let look = looks.get(c.at).copied().unwrap_or_default();
+                let hidden = secrets.iter().any(|r| r.contains(&(start + c.at)));
+                if hidden && c.cols == 0 {
+                    continue;
+                }
+                let mut cut = look.source_cut();
+                let mut paint = c.paint;
+                if look.bold || look.italic {
+                    paint.color = k.fg;
+                }
+                if look.dim {
+                    paint.color = k.fg.gamma_multiply(0.45);
+                }
+                let mut sign = c.c;
+                if hidden {
+                    (sign, cut) = (crate::conceal::DOT, Cut::default());
+                    paint.color = k.fg;
+                }
+                let mut col = c.col - c0;
+                if let Some((_, at, n)) = gap {
+                    // (the gap's column counts from the row's left)
+                    if col + indent >= at {
+                        col += n;
+                    }
+                }
+                let mut format = egui::TextFormat::simple(FontId::default(), paint.color);
+                format.line_height = height;
+                format.italics = look.italic && !hidden;
+                if paint.underline && !hidden {
+                    format.underline = Stroke::new(1.0, paint.color);
+                }
+                if c.cols == 0 {
+                    w.join(sign, cut, format);
+                    places.push((col, 0, cut));
+                    continue;
+                }
+                if col > next {
+                    w.skip((col - next) as f32);
+                }
+                next = col + c.cols;
+                // tabs, boxed signs and the line's markers keep to the grid
+                let own = chars[c.at];
+                let on_grid = c.at < grid || own == '\t' || sign != own;
+                match (on_grid, c.at < grid && seg == 0 && gap.is_none()) {
+                    (true, true) => w.put(sign, cut, format, Some(Place::Cell(col as f32))),
+                    (true, false) => w.put_wide(sign, cut, format, c.cols as f32),
+                    _ => w.put(sign, cut, format, None),
+                }
+                places.push((col, c.cols, cut));
+            }
+            // (it measures on its own: not while the fonts are taken)
+            let job = w.finish();
+            let galley = ui.fonts_mut(|f| f.layout_job(job));
+            let f = FlowRow::new(galley, &places, indent, self.face, scale);
+            out.push((row, f));
+        }
+        out
+    }
+}
+
 /// Live Markdown Editing: the line of the caret when it is a heading, drawn
 /// on larger columns.
 #[derive(Clone, Copy, Debug)]
@@ -7116,6 +7451,7 @@ mod tests {
     fn settings() -> EditorSettings {
         EditorSettings {
             font_size: 12.0,
+            document_font: None,
             tab_width: 4,
             indent: Default::default(),
             auto_indent: Default::default(),

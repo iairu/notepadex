@@ -346,6 +346,7 @@ pub fn paint(
     x_at: impl Fn(usize) -> f32,
     row_top: impl Fn(usize) -> f32,
     colour: egui::Color32,
+    elsewhere: impl Fn((usize, usize)) -> Option<Vec<(f32, f32, f32)>>,
 ) {
     // not between a change from elsewhere and the next key
     let session = view.snippets.session.as_ref();
@@ -357,6 +358,20 @@ pub fn paint(
         let range = (doc.offset_to_char(s.start), doc.offset_to_char(s.end));
         let strength = if s.number == number { 0.9 } else { 0.45 };
         let stroke = egui::Stroke::new(1.0, colour.gamma_multiply(strength));
+        if let Some(at) = elsewhere(range) {
+            // (left, right and bottom of what is not on the grid of the rows)
+            let height = row_top(1) - row_top(0);
+            for (x0, x1, bottom) in at {
+                let y = egui::Rangef::new(bottom - height + 1.0, bottom - 1.0);
+                if range.0 == range.1 {
+                    painter.vline(x0, y.shrink(1.0), stroke);
+                } else {
+                    let r = egui::Rect::from_x_y_ranges(x0..=x1, y);
+                    painter.rect_stroke(r, 2.0, stroke, egui::StrokeKind::Outside);
+                }
+            }
+            continue;
+        }
         if range.0 == range.1 {
             let (row, col) = lay.locate(doc, range.0, tab);
             if rows.contains(&row) {

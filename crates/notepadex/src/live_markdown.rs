@@ -17,6 +17,7 @@
 //! many rows as it needs ([`Rows`]): a paragraph full of links wraps by
 //! what is read of it, not by the addresses in it.
 
+use crate::doc_font::{Cut, Face, Place, Writer};
 use egui::text::{CCursor, LayoutJob, TextFormat};
 use egui::{pos2, vec2, Color32, FontId, Painter, Rect, Stroke};
 use nex_core::Document;
@@ -67,6 +68,8 @@ pub struct Live {
     pub wrap: bool,
     /// The formatting bar above the document (crate::md_bar).
     pub bar: bool,
+    /// The fonts chosen for documents in that bar.
+    pub fonts: crate::doc_font::Fonts,
 }
 
 #[cfg(test)]
@@ -85,6 +88,7 @@ impl Default for Live {
             tabs: HashMap::new(),
             wrap: true,
             bar: true,
+            fonts: Default::default(),
         }
     }
 }
@@ -199,6 +203,8 @@ pub struct LiveView {
     /// A character of the font, in its size: how much room a formula
     /// needs.
     pub char_em: f32,
+    /// The document's own font, when it has one.
+    pub face: Option<Arc<Face>>,
     /// Counts the formulas and diagrams laid out so far: the lines they
     /// stand in place of are known from then on.
     pub figures_laid: u64,
@@ -216,6 +222,17 @@ impl std::fmt::Debug for LiveView {
 }
 
 impl LiveView {
+    /// The document is drawn in `face` from now on.
+    pub fn set_face(&mut self, face: Option<Arc<Face>>, doc: &Document) {
+        let key = |f: &Option<Arc<Face>>| f.as_ref().map(|f| f.key);
+        if key(&self.face) != key(&face) {
+            // every line wraps anew, and the tables are measured again
+            self.face = face;
+            self.read = false;
+            self.stale = Some((0, doc.len_lines()));
+        }
+    }
+
     /// Reads what changed in `doc` since the last call.
     pub fn refresh(&mut self, doc: &Document) {
         if self.read && self.blocks.revision == doc.revision() {
@@ -235,9 +252,10 @@ impl LiveView {
             b = if moved { doc.len_lines() } else { b.max(y) };
         }
         self.stale = Some((a, b));
+        let face = self.face.as_deref();
         for t in new.tables() {
             t.grid
-                .get_or_init(|| Arc::new(Grid::of(&|l| doc.line_text(l), t, self.char_em)));
+                .get_or_init(|| Arc::new(Grid::of(&|l| doc.line_text(l), t, self.char_em, face)));
         }
         self.blocks = Arc::new(new);
         self.read = true;
@@ -262,6 +280,22 @@ impl LiveView {
             }
         }
         joined_lines(v)
+    }
+
+    /// How far into its line `pos` is, in columns, when that shows its source
+    /// in the document's own font and does not wrap.
+    pub fn source_x(&self, doc: &Document, pos: usize, tab: usize, face: &Face) -> f32 {
+        let line = doc.line_of(pos);
+        let (kind, text) = (self.blocks.kind(line), doc.line_text(line));
+        let off = pos - doc.line_start(line);
+        if is_code(kind) {
+            return crate::editor::col_of(&text, off, tab) as f32;
+        }
+        source_widths(kind, &text, tab, face)
+            .1
+            .iter()
+            .take(off)
+            .sum()
     }
 
     /// Before the rows are laid out: the size of every formula, diagram and
@@ -441,6 +475,7 @@ pub struct Rows<'a> {
     pub blocks: &'a Blocks,
     pub raw: &'a [(usize, usize)],
     pub char_em: f32,
+    pub face: Option<&'a Face>,
 }
 
 impl Rows<'_> {
@@ -474,22 +509,38 @@ impl Rows<'_> {
         };
         let kind = self.blocks.kind(line);
         if is_raw(self.raw, line) {
-            if raw_scale(kind, text, Some(width), tab) > 1.0 {
+            if raw_scale(kind, text, Some(width), tab, self.face) > 1.0 {
                 return (Vec::new(), 0);
             }
             let hang = match kind {
                 Kind::Text | Kind::Callout(_) => hang_of(text, width),
                 _ => 0,
             };
+            if let Some(face) = self.face.filter(|_| !is_code(kind)) {
+                let (chars, widths) = source_widths(kind, text, tab, face);
+                let b = crate::doc_font::breaks(&chars, &widths, width as f32, hang as f32);
+                return (b, hang);
+            }
             let b = crate::wrap::breaks_indented(text, width, hang, tab);
             return (b, hang);
         }
         // a line that fits is one row, however it is drawn
-        let short = text.len() <= width * 2 / 3 || text.len() < 24;
+        let short = match self.face {
+            Some(_) => text.len() <= width / 4,
+            None => text.len() <= width * 2 / 3 || text.len() < 24,
+        };
         if kind != Kind::TableHeader && kind != Kind::TableRow && short {
             return (Vec::new(), 0);
         }
-        match &*composed(self.blocks, line, text, Some(width), self.char_em, tab) {
+        match &*composed(
+            self.blocks,
+            line,
+            text,
+            Some(width),
+            self.char_em,
+            tab,
+            self.face,
+        ) {
             Composed {
                 show: Render::Line(_),
                 breaks,
@@ -509,6 +560,61 @@ fn hang_of(text: &str, width: usize) -> usize {
     l.content.min(width / 2)
 }
 
+/// Lines that show their source in the editor's font, whatever font the
+/// document has.
+pub fn is_code(kind: Kind) -> bool {
+    matches!(
+        kind,
+        Kind::Code | Kind::FrontMatter | Kind::FenceOpen | Kind::FenceClose | Kind::Math
+    )
+}
+
+/// The characters a line that shows its source begins with on the grid of
+/// columns, as where it is drawn rendered: its indent, and the markers of a
+/// list or a quote.
+pub fn source_grid(kind: Kind, text: &str) -> usize {
+    if !matches!(kind, Kind::Text | Kind::Callout(_) | Kind::CalloutTitle(_)) {
+        return 0;
+    }
+    let l = crate::md_format::Lead::of(text);
+    match l.is_item() || !l.quote.is_empty() {
+        // (a heading's `#`s are text)
+        true => l.content - text_hashes(text, l.content),
+        false => text.chars().take_while(|c| matches!(c, ' ' | '\t')).count(),
+    }
+}
+
+/// The `#`s of a heading, and the spaces after them, that end at `content`.
+fn text_hashes(text: &str, content: usize) -> usize {
+    let chars: Vec<char> = text.chars().take(content).collect();
+    let spaces = chars.iter().rev().take_while(|c| **c == ' ').count();
+    let hashes = chars[..content - spaces]
+        .iter()
+        .rev()
+        .take_while(|c| **c == '#')
+        .count();
+    if hashes > 0 {
+        hashes + spaces
+    } else {
+        0
+    }
+}
+
+/// The characters of a line that shows its source, and their widths.
+fn source_widths(kind: Kind, text: &str, tab: usize, face: &Face) -> (Vec<char>, Vec<f32>) {
+    let chars: Vec<char> = text.chars().collect();
+    let looks = source_looks(kind, text);
+    let grid = source_grid(kind, text);
+    let widths = crate::editor::columns(chars.iter().copied(), 0, tab)
+        .enumerate()
+        .map(|(k, (c, col, next))| match looks.get(k) {
+            Some(l) if k >= grid && c != '\t' && next - col == 1 => face.width(c, l.source_cut()),
+            _ => (next - col) as f32,
+        })
+        .collect();
+    (chars, widths)
+}
+
 /// How much larger than the text a heading is.
 fn heading_scale(level: u8) -> f32 {
     match level {
@@ -521,7 +627,13 @@ fn heading_scale(level: u8) -> f32 {
 
 /// How much larger a line that shows its source is drawn: a heading that
 /// fits the row at its size.
-pub fn raw_scale(kind: Kind, text: &str, width: Option<usize>, tab: usize) -> f32 {
+pub fn raw_scale(
+    kind: Kind,
+    text: &str,
+    width: Option<usize>,
+    tab: usize,
+    face: Option<&Face>,
+) -> f32 {
     let level = match kind {
         Kind::SetextText(l) => l,
         Kind::Text => crate::md_format::Lead::of(text).heading as u8,
@@ -533,9 +645,12 @@ pub fn raw_scale(kind: Kind, text: &str, width: Option<usize>, tab: usize) -> f3
         return 1.0;
     }
     let scale = heading_scale(level);
-    let cols = crate::editor::col_of(text, usize::MAX, tab);
+    let cols = match face {
+        Some(face) => source_widths(kind, text, tab, face).1.iter().sum(),
+        None => crate::editor::col_of(text, usize::MAX, tab) as f32,
+    };
     match width {
-        Some(w) if (cols + 1) as f32 * scale > w as f32 => 1.0,
+        Some(w) if (cols + 1.0) * scale > w as f32 => 1.0,
         _ => scale,
     }
 }
@@ -564,6 +679,25 @@ pub struct St {
     pub accent: bool,
     /// Room for the formula of this number, plus one.
     pub math: u8,
+}
+
+impl St {
+    fn cut(self) -> Cut {
+        Cut {
+            bold: self.bold,
+            code: self.code,
+            small: self.shift != 0,
+        }
+    }
+
+    /// On a line that shows its source: the markers are not bold.
+    pub fn source_cut(self) -> Cut {
+        Cut {
+            bold: self.bold && !self.dim,
+            code: self.code,
+            small: false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -603,6 +737,9 @@ pub struct LiveLine {
     pub callout: Option<Callout>,
     /// A row of a table: where its vertical lines are, in columns.
     pub table: Option<TableRow>,
+    /// In a font of the document's own, the output chars that stand at a
+    /// place whatever is before them: those of the markers and the cells.
+    pub places: Vec<(usize, Place)>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -640,7 +777,12 @@ pub struct Grid {
 
 impl Grid {
     /// The widths `t` needs, read from all of its rows.
-    fn of(doc: &dyn Fn(usize) -> String, t: &crate::live_blocks::Table, char_em: f32) -> Grid {
+    fn of(
+        doc: &dyn Fn(usize) -> String,
+        t: &crate::live_blocks::Table,
+        char_em: f32,
+        face: Option<&Face>,
+    ) -> Grid {
         use crate::md_table::Align;
         let first = doc(t.first);
         let mut g = Grid {
@@ -667,6 +809,16 @@ impl Grid {
             let chars: Vec<char> = text.chars().collect();
             let cells = crate::md_table::cell_ranges(&text);
             for (w, &(a, b)) in g.widths.iter_mut().zip(&cells) {
+                if let Some(face) = face {
+                    let mut out = LiveLine::default();
+                    let base = St {
+                        bold: l == t.first,
+                        ..Default::default()
+                    };
+                    inline(&chars[..b], a, base, char_em, &mut out);
+                    *w = (*w).max((measured(&out.chars, Some(face)) - 0.01).ceil() as usize);
+                    continue;
+                }
                 let plain = chars[a..b].iter().all(|c| c.is_alphanumeric() || *c == ' ');
                 let n = if plain {
                     width_of(chars[a..b].iter().copied())
@@ -709,11 +861,23 @@ impl Grid {
     }
 }
 
+/// The columns `chars` take.
+fn measured(chars: &[Ch], face: Option<&Face>) -> f32 {
+    chars.iter().map(|c| width_in(c, face)).sum()
+}
+
+fn width_in(c: &Ch, face: Option<&Face>) -> f32 {
+    match face {
+        Some(face) => face.width(c.c, c.st.cut()),
+        None => crate::editor::char_cols(c.c) as f32,
+    }
+}
+
 fn width_of(chars: impl Iterator<Item = char>) -> usize {
     chars.map(crate::editor::char_cols).sum()
 }
 
-type CacheKey = (Kind, Option<usize>, u32, usize, u64);
+type CacheKey = (Kind, Option<usize>, u32, usize, u64, u64);
 
 type Lately = std::collections::HashMap<u64, (CacheKey, String, Arc<Composed>)>;
 
@@ -888,6 +1052,7 @@ pub fn composed(
     width: Option<usize>,
     char_em: f32,
     tab: usize,
+    face: Option<&Face>,
 ) -> Arc<Composed> {
     /// More than any screen shows, several times.
     const KEPT: usize = 4096;
@@ -905,7 +1070,14 @@ pub fn composed(
         h.finish()
     };
     let grid_hash = grid.as_ref().map_or(0, |g| hash(&|h| g.hash(h)));
-    let key: CacheKey = (kind, width, char_em.to_bits(), tab, grid_hash);
+    let key: CacheKey = (
+        kind,
+        width,
+        char_em.to_bits(),
+        tab,
+        grid_hash,
+        face.map_or(0, |f| f.key),
+    );
     let id = hash(&|h| (key, text).hash(h));
     let known = COMPOSED.with_borrow(|c| {
         c.get(&id)
@@ -915,7 +1087,15 @@ pub fn composed(
     if let Some(c) = known {
         return c;
     }
-    let made = Arc::new(compose(kind, text, width, grid.as_deref(), char_em, tab));
+    let made = Arc::new(compose(
+        kind,
+        text,
+        width,
+        grid.as_deref(),
+        char_em,
+        tab,
+        face,
+    ));
     COMPOSED.with_borrow_mut(|c| {
         if c.len() >= KEPT {
             c.clear();
@@ -932,11 +1112,12 @@ fn compose(
     grid: Option<&Grid>,
     char_em: f32,
     tab: usize,
+    face: Option<&Face>,
 ) -> Composed {
     let header = kind == Kind::TableHeader;
     if header || kind == Kind::TableRow {
         if let Some((g, widths)) = grid.and_then(|g| Some((g, g.fit(width)?))) {
-            return table_row(text, header, g, &widths, char_em);
+            return table_row(text, header, g, &widths, char_em, face);
         }
     }
     let show = render_in(kind, text, char_em);
@@ -951,7 +1132,10 @@ fn compose(
     if let Some(width) = width.filter(|_| !l.code_block) {
         let width = ((width as f32 / heading_scale(l.heading)) as usize).max(4);
         let len = text.chars().count();
-        breaks = flow(&mut l, width, len);
+        breaks = flow(&mut l, width, len, face);
+    }
+    if face.is_some() && !l.code_block {
+        l.places = l.grid_places(breaks.len());
     }
     Composed {
         show: Render::Line(l),
@@ -1000,6 +1184,38 @@ impl LiveLine {
         }
     }
 
+    /// Its markers and indent, and the indent of its rows after the first,
+    /// on the grid of columns.
+    fn grid_places(&self, breaks: usize) -> Vec<(usize, Place)> {
+        let end = self.chars.iter().position(|c| c.c == '\n');
+        let end = end.unwrap_or(self.chars.len());
+        let blank = self.chars.iter().take_while(|c| c.c == ' ').count();
+        let first = self.hang().max(blank).min(end);
+        let mut out = Vec::new();
+        let mut row = 0;
+        let mut col = 0;
+        // (the pads of the later rows are blanks from nowhere: as many)
+        let pads = match breaks {
+            0 => 0,
+            _ => self.chars[end + 1..]
+                .iter()
+                .take_while(|c| c.c == ' ')
+                .count()
+                .min(first),
+        };
+        for (k, c) in self.chars.iter().enumerate() {
+            if c.c == '\n' {
+                (row, col) = (row + 1, 0);
+                continue;
+            }
+            if col < if row == 0 { first } else { pads } {
+                out.push((k, Place::Cell(col as f32)));
+            }
+            col += crate::editor::char_cols(c.c);
+        }
+        out
+    }
+
     /// The columns before its text: rows after the first start under it.
     fn hang(&self) -> usize {
         let marks = self.chars.iter().position(|c| !c.c.is_whitespace());
@@ -1021,13 +1237,29 @@ impl LiveLine {
 
 /// Breaks the line into rows of `width` columns, with `\n`s; where the rows
 /// after the first start in the source.
-fn flow(l: &mut LiveLine, width: usize, len: usize) -> Vec<usize> {
-    let text: String = l.chars.iter().map(|c| c.c).collect();
-    if width_of(text.chars()) <= width {
-        return Vec::new();
-    }
+fn flow(l: &mut LiveLine, width: usize, len: usize, face: Option<&Face>) -> Vec<usize> {
     let hang = l.hang().min(width / 2);
-    let at = crate::wrap::breaks_indented(&text, width, hang, 4);
+    let at = if let Some(face) = face {
+        let grid = l.hang();
+        let chars: Vec<char> = l.chars.iter().map(|c| c.c).collect();
+        let widths: Vec<f32> = (l.chars.iter().enumerate())
+            .map(|(k, c)| match k < grid {
+                true => crate::editor::char_cols(c.c) as f32,
+                false => {
+                    let mut cut = c.st.cut();
+                    cut.bold |= l.heading > 0;
+                    face.width(c.c, cut)
+                }
+            })
+            .collect();
+        crate::doc_font::breaks(&chars, &widths, width as f32, hang as f32)
+    } else {
+        let text: String = l.chars.iter().map(|c| c.c).collect();
+        if width_of(text.chars()) <= width {
+            return Vec::new();
+        }
+        crate::wrap::breaks_indented(&text, width, hang, 4)
+    };
     if at.is_empty() {
         return Vec::new();
     }
@@ -1084,7 +1316,15 @@ fn cell_breaks(text: &str, width: usize) -> Vec<usize> {
 }
 
 /// A row of a table, its cells in their columns.
-fn table_row(text: &str, header: bool, g: &Grid, widths: &[usize], char_em: f32) -> Composed {
+fn table_row(
+    text: &str,
+    header: bool,
+    g: &Grid,
+    widths: &[usize],
+    char_em: f32,
+    face: Option<&Face>,
+) -> Composed {
+    // (a cell without text has blanks after it, so its place is a char's)
     let chars: Vec<char> = text.chars().collect();
     let base = St {
         bold: header,
@@ -1115,7 +1355,15 @@ fn table_row(text: &str, header: bool, g: &Grid, widths: &[usize], char_em: f32)
         let s: String = cell.chars.iter().map(|c| c.c).collect();
         let mut rows = Vec::new();
         let mut from = 0;
-        for b in cell_breaks(&s, *w) {
+        let breaks = match face {
+            Some(_) => {
+                let letters: Vec<char> = s.chars().collect();
+                let wide: Vec<f32> = cell.chars.iter().map(|c| width_in(c, face)).collect();
+                crate::doc_font::breaks(&letters, &wide, *w as f32, 0.0)
+            }
+            None => cell_breaks(&s, *w),
+        };
+        for b in breaks {
             rows.push(cell.chars[from..b].to_vec());
             from = b;
         }
@@ -1139,6 +1387,8 @@ fn table_row(text: &str, header: bool, g: &Grid, widths: &[usize], char_em: f32)
         }
         out.chars
             .extend((0..g.indent + 2).map(|_| blank(ranges.first().map_or(0, |c| c.0))));
+        // where the cell's text begins
+        let mut left = g.indent + 2;
         for (c, w) in widths.iter().enumerate() {
             let (rows, cell_end) = &cells[c];
             let empty = Vec::new();
@@ -1146,7 +1396,8 @@ fn table_row(text: &str, header: bool, g: &Grid, widths: &[usize], char_em: f32)
             // a space where it broke takes no room
             let trail = row.iter().rev().take_while(|c| c.c == ' ').count();
             let shown = &row[..row.len() - trail];
-            let gap = w.saturating_sub(width_of(shown.iter().map(|c| c.c)));
+            let free = (*w as f32 - measured(shown, face)).max(0.0);
+            let gap = free as usize;
             let lead = match g.aligns.get(c) {
                 Some(1) => gap / 2,
                 Some(2) => gap,
@@ -1154,6 +1405,16 @@ fn table_row(text: &str, header: bool, g: &Grid, widths: &[usize], char_em: f32)
             };
             let start = shown.first().map_or(*cell_end, |c| c.src);
             out.chars.extend((0..lead).map(|_| blank(start)));
+            if face.is_some() {
+                let before = match g.aligns.get(c) {
+                    Some(1) => free / 2.0,
+                    Some(2) => free,
+                    _ => 0.0,
+                };
+                let at = Place::From(left as f32 + before);
+                out.places.push((out.chars.len(), at));
+            }
+            left += w + 3;
             for k in 0..row.len() {
                 went[c].push(out.chars.len() + k.min(shown.len()));
             }
@@ -1750,6 +2011,18 @@ pub fn spans_of(
     Some(out)
 }
 
+/// Where position `pos` of the document is on a line drawn rendered, from
+/// the text area's origin.
+pub fn x_of(hits: &[Hit], doc: &Document, pos: usize) -> Option<f32> {
+    let mut hits = hits.iter().filter(|h| h.revision == doc.revision());
+    let h = hits
+        .find(|h| !h.src.is_empty() && (h.line_start..=h.line_start + h.line_len).contains(&pos))?;
+    let off = pos - h.line_start;
+    let k = h.src.iter().position(|s| *s >= off);
+    let at = CCursor::new(k.unwrap_or(h.src.len()));
+    Some(h.galley.pos_from_cursor(at).min.x + h.at.x)
+}
+
 /// What a click on a rendered line does.
 pub enum Click {
     Link(String),
@@ -1846,6 +2119,8 @@ pub struct Look<'a> {
     pub lead: f32,
     pub char_w: f32,
     pub font: &'a FontId,
+    /// The document's own font.
+    pub face: Option<&'a Face>,
     pub fg: Color32,
     pub bg: Color32,
     /// The right of the text area.
@@ -1902,11 +2177,7 @@ fn fill_rows(look: &Look, rows: usize, colour: Color32) {
     look.painter.rect_filled(r, 0.0, colour);
 }
 
-/// Writing whose letters join or stack: the font places them, not the
-/// columns.
-fn joined(c: char) -> bool {
-    matches!(c as u32, 0x0590..=0x0DFF | 0x0E00..=0x109F | 0x1780..=0x17FF | 0xFB1D..=0xFDFF | 0xFE70..=0xFEFF)
-}
+use crate::doc_font::joined;
 
 /// Draws `line` (a line of the document, starting at
 /// `line_start`) and says where it went.
@@ -1944,7 +2215,10 @@ pub fn paint(
         }
     }
     let scale = heading_scale(line.heading);
-    let base_font = FontId::new(look.font.size * scale, look.font.family.clone());
+    // (code keeps the editor's font)
+    let face = look.face.filter(|_| !line.code_block);
+    let text_font = face.map_or(look.font, |f| &f.font);
+    let base_font = FontId::new(text_font.size * scale, text_font.family.clone());
     let bold_font = crate::editor_font::bold_of(&base_font);
     let fake_bold = bold_font == base_font;
     let link = link_colour(look.bg);
@@ -2073,6 +2347,25 @@ pub fn paint(
         job.wrap.max_width = f32::INFINITY;
         job
     };
+    // in the document's own font: as wide as its letters are
+    let written = |face: &Face| {
+        let mut w = Writer::new(face, scale);
+        let mut places = line.places.iter().peekable();
+        for (k, ch) in line.chars.iter().enumerate() {
+            let place = places.next_if(|p| p.0 == k).map(|p| p.1);
+            let format = format(ch.st, false, 0.0);
+            let mut cut = ch.st.cut();
+            cut.bold |= line.heading > 0;
+            if ch.c == '\n' {
+                w.new_row(format);
+            } else if crate::editor::char_cols(ch.c) == 0 && place.is_none() {
+                w.join(ch.c, cut, format);
+            } else {
+                w.put(ch.c, cut, format, place);
+            }
+        }
+        w.finish()
+    };
     let at = pos2(look.x, text_top(0));
     // each row on the pixel where the editor draws it (the layout is kept
     // from frame to frame, and only copied when a row has to move)
@@ -2095,7 +2388,10 @@ pub fn paint(
         }
         galley
     };
-    let galley = on_rows(p.layout_job(job_of(false)));
+    let galley = on_rows(p.layout_job(match face {
+        Some(face) => written(face),
+        None => job_of(false),
+    }));
     let clip = p.with_clip_rect(p.clip_rect().intersect(area.expand2(vec2(4.0, 4.0))));
     // what is under the text: as high as its row, as on the lines being
     // edited. `fill(a, b, colour)` takes chars of one row
@@ -2135,7 +2431,8 @@ pub fn paint(
     for &(a, b, colour) in look.marks {
         runs(&|k| (a..b).contains(&line.chars[k].src).then_some(colour));
     }
-    let has_bold = fake_bold && line.chars.iter().any(|c| c.st.bold || line.heading > 0);
+    let has_bold =
+        face.is_none() && fake_bold && line.chars.iter().any(|c| c.st.bold || line.heading > 0);
     clip.galley(at, galley.clone(), fg);
     if has_bold {
         // the built-in font has no bold: the bold text again, a little
@@ -2392,7 +2689,7 @@ mod tests {
             ..Default::default()
         };
         live.refresh(&doc);
-        let c = composed(&live.blocks, n, &doc.line_text(n), width, 0.6, 4);
+        let c = composed(&live.blocks, n, &doc.line_text(n), width, 0.6, 4, None);
         let Render::Line(l) = &c.show else {
             return vec!["<source>".into()];
         };
@@ -2421,7 +2718,7 @@ mod tests {
         let doc = Document::from_bytes(t.as_bytes());
         let mut live = LiveView::default();
         live.refresh(&doc);
-        let c = composed(&live.blocks, 2, &doc.line_text(2), Some(18), 0.6, 4);
+        let c = composed(&live.blocks, 2, &doc.line_text(2), Some(18), 0.6, 4, None);
         let Render::Line(l) = &c.show else { panic!() };
         let t = l.chars.iter().rfind(|c| c.c == 't').unwrap();
         assert_eq!(t.src, 10);
@@ -2475,9 +2772,12 @@ mod tests {
         assert!(s[2].dim && s[3].dim && s[4].bold && s[5].dim && s[9].code);
         let s = source_looks(Kind::Text, "# T");
         assert!(s[0].dim && s[2].bold);
-        assert!(raw_scale(Kind::Text, "# T", Some(80), 4) > 1.5);
-        assert_eq!(raw_scale(Kind::Text, "# A long title", Some(10), 4), 1.0);
-        assert_eq!(raw_scale(Kind::Text, "text", None, 4), 1.0);
+        assert!(raw_scale(Kind::Text, "# T", Some(80), 4, None) > 1.5);
+        assert_eq!(
+            raw_scale(Kind::Text, "# A long title", Some(10), 4, None),
+            1.0
+        );
+        assert_eq!(raw_scale(Kind::Text, "text", None, 4, None), 1.0);
     }
 
     #[test]
@@ -2501,6 +2801,7 @@ mod tests {
                 blocks: &live.blocks,
                 raw,
                 char_em: 0.6,
+                face: None,
             };
             (0..8).filter(|l| r.hides(*l)).collect::<Vec<_>>()
         };
@@ -2535,6 +2836,7 @@ mod tests {
                 lead: 0.0,
                 char_w: 8.0,
                 font: &font,
+                face: None,
                 fg: Color32::BLACK,
                 bg: Color32::WHITE,
                 right: 600.0,

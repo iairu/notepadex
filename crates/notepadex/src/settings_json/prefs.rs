@@ -1421,6 +1421,9 @@ const NOT_HERE: &[&str] = &[
     "NotepadEXView/explorer",
     "NotepadEXView/explorerFolders",
     "NotepadEXView/docking",
+    // which font each Markdown file has, and those chosen lately
+    "NotepadEXView/markdownFonts",
+    "NotepadEXView/markdownRecentFonts",
     "NotepadEXView/helpPage",
     "DockingManager/",
     "DockingManager/openPluginPanels",

@@ -423,6 +423,19 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.live_markdown.bar).into(),
         set: |a, v| a.live_markdown.bar = is_true(v),
     },
+    // the fonts chosen in its formatting bar (crate::doc_font)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "markdownFonts",
+        get: |a| a.live_markdown.fonts.files_value(),
+        set: |a, v| a.live_markdown.fonts.read_files(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "markdownRecentFonts",
+        get: |a| a.live_markdown.fonts.recent_value(),
+        set: |a, v| a.live_markdown.fonts.read_recent(v),
+    },
     // Settings > Customize Toolbar (crate::toolbar)
     Setting {
         gui_config: "NotepadEXToolbar",
