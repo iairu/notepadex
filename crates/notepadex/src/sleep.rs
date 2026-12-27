@@ -499,7 +499,11 @@ fn strip(app: &mut App, i: usize) {
     let tab = &mut app.tabs[i];
     let syntax = app.syntax.take(tab.id);
     let view = &mut tab.view;
-    let rows = (view.layout.take(), view.layout_at.take());
+    let rows = (
+        view.layout.take(),
+        view.layout_at.take(),
+        view.wrap_job.take(),
+    );
     let colours = (std::mem::take(&mut view.rainbow), view.map.strip());
     // the folded lines are found by the levels: the text would jump
     let levels = (tab.doc.folded_lines().is_empty() && view.fold_job.is_none())
