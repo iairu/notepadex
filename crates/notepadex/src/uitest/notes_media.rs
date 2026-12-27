@@ -540,6 +540,14 @@ fn a_video_in_a_note_and_its_preview() {
                 assert!(!ui.app().note_audio.is_playing(&path));
                 assert!(ui.app().note_audio.shown(&path).is_some());
                 ui.shot(&format!("video-{video}-{name}"));
+                // also after the graphics driver was started again
+                let ctx = ui.h.ctx.clone();
+                crate::textures::again(&ctx);
+                wait(&mut ui, "the picture does not come back", &|ui| {
+                    let audio = &ui.app().note_audio;
+                    let place = audio.position(&path);
+                    audio.shown(&path).is_some_and(|s| (s - place).abs() < 0.3)
+                });
             }
             // to its end, and back to the start
             let path = file.with_file_name("film.mp4");

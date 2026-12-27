@@ -25,6 +25,7 @@ struct Clip {
     blob: Option<String>,
     canvas: HtmlCanvasElement,
     picture: Option<egui::TextureHandle>,
+    textures: crate::textures::Seen,
     /// The time and size of `picture`.
     at: (f64, [u32; 2]),
     seen: Instant,
@@ -87,6 +88,7 @@ impl Clip {
             blob,
             canvas: make("canvas")?.unchecked_into(),
             picture: None,
+            textures: Default::default(),
             at: (-1.0, [0; 2]),
             seen: Instant::now(),
             error: None,
@@ -119,6 +121,9 @@ impl Clip {
     /// Takes over what the video shows, `size` pixels large.
     fn copy(&mut self, ctx: &Context, size: [u32; 2]) -> Result<(), JsValue> {
         const CURRENT_DATA: u16 = 2;
+        if self.textures.lost() {
+            self.at = (-1.0, [0, 0]);
+        }
         let at = (self.video.current_time(), size);
         if at == self.at || self.video.ready_state() < CURRENT_DATA {
             return Ok(());

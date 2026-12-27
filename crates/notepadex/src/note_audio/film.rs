@@ -67,6 +67,7 @@ pub struct Screen {
     /// `film` is there for one picture: the video is not playing.
     still: bool,
     picture: Option<egui::TextureHandle>,
+    textures: crate::textures::Seen,
     /// Which one that is, in seconds, and how it is to be turned.
     at: f64,
     turns: u8,
@@ -122,6 +123,10 @@ impl Screen {
         most: [u32; 2],
     ) {
         self.seen = Some(Instant::now());
+        if self.textures.lost() {
+            // the same place again
+            self.at = f64::INFINITY;
+        }
         let wake = {
             let ctx = ctx.clone();
             move || ctx.request_repaint()
