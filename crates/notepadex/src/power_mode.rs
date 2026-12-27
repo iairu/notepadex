@@ -18,9 +18,8 @@
 //! nothing off, as no key came with it.
 //!
 //! Turning it on is asking for something that moves, so it does although
-//! animations are off in Preferences > MISC. at first. With the animation
-//! effects of Windows turned off only the Combo Counter is left
-//! ([`crate::motion::system_off`]).
+//! animations are off in Preferences > MISC. at first, and also when Windows
+//! has its animation effects off. Each effect has a switch for who wants less.
 
 use egui::emath::GuiRounding;
 use egui::layers::ShapeIdx;
@@ -717,7 +716,7 @@ fn ring(m: &mut Mesh, at: Pos2, r: f32, thick: f32, colour: Color32) {
 
 /// After the text is drawn, as the shapes from the one numbered `first` on:
 /// notes what was typed, moves the effects on and draws them. `caret` is
-/// where the caret is, if it is in sight. `may_move`: not only the counter.
+/// where the caret is, if it is in sight.
 pub fn show(
     state: &mut Option<Box<State>>,
     o: Options,
@@ -725,7 +724,6 @@ pub fn show(
     doc: &Document,
     caret: Option<Rect>,
     first: usize,
-    may_move: bool,
 ) {
     if !o.on {
         *state = None;
@@ -772,14 +770,15 @@ pub fn show(
     }
 
     // the opening, seen from its start: once there is a caret
-    let opens = focused && may_move && caret.is_some();
+    let opens = focused && caret.is_some();
     if opens && OPENING.swap(false, Ordering::Relaxed) && o.has(Effect::Fiesta) {
         s.pending.push(Happened::Fiesta);
     }
 
-    // ---- the effects move on, but not in the frame of a key
+    // ---- the effects move on, but not in the frame of a key: of one that
+    // only moves the caret neither
     let since = now - s.stepped;
-    let hold = typed && since < HELD;
+    let hold = (typed || key) && since < HELD;
     if !hold {
         s.stepped = now;
         // a long pause is not made up for
@@ -789,8 +788,6 @@ pub fn show(
         }
         if focused {
             s.set_off(o, caret);
-        }
-        if focused && may_move {
             s.step(dt);
             let hot = o.has(Effect::Flames) && s.combo >= HOT && now - s.typed < 1.0;
             if let Some(caret) = caret.filter(|_| hot) {
@@ -832,7 +829,7 @@ pub fn show(
     if !focused {
         return;
     }
-    if hold || moving || !s.pending.is_empty() {
+    if moving || !s.pending.is_empty() {
         ctx.request_repaint_after_secs(FRAME);
     } else if counts {
         ctx.request_repaint_after_secs(SLOW);

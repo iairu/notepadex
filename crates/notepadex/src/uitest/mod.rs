@@ -61,6 +61,8 @@
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `pixel_cats` lets the cats run after the pointer, beside the text only.
 //! - `interface_zoom` zooms all but the text, and the text alone.
+//! - `caret_timing` types and moves the caret with Power Mode and the Pixel
+//!   Cats on: it is where and as it is without them, in the same frame.
 //! - `power_mode` types with the effects on, one by one and all of them.
 //! - `prefs_styles` sets things up on the first start, and changes settings in
 //!   Preferences as Zed and VS Code show them.
@@ -115,6 +117,7 @@ mod away;
 mod backdrop;
 mod backup;
 mod build_errors;
+mod caret_timing;
 mod cases;
 mod cells;
 mod clones;

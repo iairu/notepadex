@@ -4657,6 +4657,11 @@ impl eframe::App for App {
     /// Runs before every pass, and alone while the window is hidden in the
     /// system tray.
     fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        if self.screenshot.is_some() {
+            // also with other windows in front of it, when it gets no frames
+            ctx.send_viewport_cmd(ViewportCommand::RequestPaintWhileHidden);
+            ctx.request_repaint();
+        }
         #[cfg(not(target_arch = "wasm32"))]
         crate::safe_start::frame(ctx);
         #[cfg(not(target_arch = "wasm32"))]

@@ -307,6 +307,8 @@ def documents(folder: Path) -> dict[str, list[str]]:
     return {
         "empty": [],
         "small.rs": [str(small)],
+        # the same with all of Power Mode Effects and the Pixel Cats
+        "effects": [str(small)],
         "big.rs": [str(big)],
         "repo.rs": [str(in_repo)],
         "text.txt": [str(text)],
@@ -347,6 +349,10 @@ def work_files(folder: Path) -> dict[str, tuple[Path, Path | None]]:
 
 # Settings of a case that are not the usual ones.
 CONFIG = {
+    "effects": """<NotepadPlus><GUIConfigs>
+<GUIConfig name="NotepadEXView" powerMode="yes" pixelCats="2" />
+</GUIConfigs></NotepadPlus>
+""",
     "live.md": """<NotepadPlus><GUIConfigs>
 <GUIConfig name="NotepadEXView" liveMarkdown="yes" />
 </GUIConfigs></NotepadPlus>
