@@ -76,7 +76,7 @@ jobs:
     needs: check
     runs-on: ${{ inputs.runner }}
     # an Intel Mac takes about two hours
-    timeout-minutes: 180
+    timeout-minutes: 300
     env:
       TAG: ${{ inputs.tag }}
       # as in build-caches.json, to use what is cached
