@@ -24,10 +24,7 @@ name: Test and build the app
 #   after CI passes on main.
 # - Feature pull requests, other pull requests and pushes to `develop` or any
 #   other branch run nothing.
-# - It can be started by hand (Actions > Test and build the app > Run
-#   workflow) on
-#   `develop` or `main`, for example to get an app build of a new feature.
-#   Only those two branches build app artifacts.
+# - It cannot be started by hand.
 # - The jobs only read build caches (.github/actions/cargo-cache). After a run
 #   that passed, build-cache.yml renews those that are out of date.
 # - A failure does not hide the others: every test and check runs that does
@@ -48,7 +45,6 @@ on:
     paths-ignore:
       - '**.md'
       - 'LICENSE'
-  workflow_dispatch:
 
 # Marking a pull request ready again cancels its older run. On main every commit
 # gets its own run, so each release has a CI result.
@@ -82,11 +78,11 @@ jobs:
   # The repository starts out without any Rust code. Until a Cargo.toml lands
   # at the root, the cargo jobs below are skipped instead of failing.
   #
-  # Pull requests into main run only when they come from develop, and manual
-  # runs only on develop and main; anything else skips every job.
+  # Pull requests into main run only when they come from develop; others skip
+  # every job.
   detect:
     name: Find the Rust project
-    if: (github.event_name == 'pull_request' && github.head_ref == 'develop') || (github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'))
+    if: github.event_name == 'push' || github.head_ref == 'develop'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -257,8 +253,7 @@ jobs:
         run: |
           version=$(.github/scripts/next-version.sh)
           .github/scripts/stamp-version.sh "$version"
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then name=dev; else name=$version; fi
-          echo "version=$name" >> "$GITHUB_ENV"
+          echo "version=$version" >> "$GITHUB_ENV"
       - name: Build the website
         if: ${{ !cancelled() && steps.version.outcome == 'success' }}
         working-directory: website
@@ -317,14 +312,12 @@ jobs:
           name: windows-release
       # With the version in Cargo.toml the auto-updater would replace this
       # build by the newest release, which is older. The packages are named
-      # after it too, because release.yml publishes them as they are. Those of
-      # a run started by hand are never published: they are named "dev".
+      # after it too, because release.yml publishes them as they are.
       - name: Give the build the version of the next release
         run: |
           version=$(.github/scripts/next-version.sh)
           .github/scripts/stamp-version.sh "$version"
-          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then name=dev; else name=$version; fi
-          echo "version=$name" >> "$GITHUB_ENV"
+          echo "version=$version" >> "$GITHUB_ENV"
       # What keeps up Restricted Mode on servers, which each build carries.
       - name: Build the fence for servers
         run: .github/scripts/build-fence.sh
@@ -418,7 +411,6 @@ jobs:
   tested:
     name: Remember what was checked
     needs: [detect, fmt, test, fence, web, build]
-    if: github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

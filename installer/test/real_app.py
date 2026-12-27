@@ -11,7 +11,7 @@ The packages are .msi on Windows, .zip on macOS and .tar.gz on Linux (which
 needs a display: xvfb-run). It drives the released program as it is, through
 its own MCP server (docs/MCP.md). It does not press keys or the mouse; the
 interface tests do that. Only the boxes of Windows get keys here, and with
---plugins its window is moved with the mouse: those tests do not see them. What it leaves in --out: pictures of the program and of
+--plugins the mouse clicks its title bar: those tests do not see them. What it leaves in --out: pictures of the program and of
 those boxes, and after a failure one of the screen, the settings folder and
 the logs.
 
@@ -269,7 +269,6 @@ class App:
             self.port = s.getsockname()[1]
         self.process = None
         self.pid = None
-        self.package = None
 
     def write_settings(self) -> None:
         """The MCP server on, with a key that is known here, and no looking
@@ -1030,30 +1029,24 @@ class Mouse:
         wait_for("the button maximizes or restores the window", 10, lambda: self.maximized() != before)
         time.sleep(0.7)
 
-    MOVE, SIZE = 0xF012, 0xF008  # SC_MOVE by the title bar, SC_SIZE by the lower right corner
+    def step(self, x: int, y: int, width: int, height: int) -> None:
+        # SWP_NOZORDER, SWP_NOACTIVATE, SWP_ASYNCWINDOWPOS
+        self.user32.SetWindowPos(self.window, None, x, y, width, height, 0x4014)
+        time.sleep(0.015)
 
-    def drag(self, start: tuple[int, int], how: int, by: list[tuple[int, int]]) -> None:
-        """Presses at `start`, drags by each of these steps, and lets go.
-        Windows is told to begin (`how`), as NotepadEX does when it sees a
-        drag: it does not see each one that a program makes up."""
-        x, y = start
-        places = [self.place()]
-        self.to(x, y)
-        time.sleep(0.5)
-        self.press(True)
-        try:
-            self.user32.PostMessageW(self.window, 0x0112, how, 0)  # WM_SYSCOMMAND
-            time.sleep(0.5)
-            for dx, dy in by:
-                for _ in range(20):
-                    x, y = x + dx / 20, y + dy / 20
-                    self.to(x, y)
-                    places.append(self.place())
-        finally:
-            self.press(False)
+    def around(self, resize: bool) -> None:
+        """Moves the window in small steps, as a drag does, and may give it
+        another size with each one. Not with the mouse: on GitHub's machines
+        Windows does not always take a drag that a program makes up."""
+        places = set()
+        for n in range(160):
+            leg = abs(n % 80 - 40)
+            size = (900 + 8 * leg, 560 + 5 * leg) if resize else (1100, 700)
+            self.step(60 + 6 * leg, 40 + 4 * leg, *size)
+            places.add(self.place())
         time.sleep(0.7)
-        if len(set(places)) < 5:
-            raise Failed(f"the window does not follow the mouse: {set(places)} ({self.focus()})")
+        if len(places) < 5:
+            raise Failed(f"the window does not move: {places} ({self.focus()})")
 
     def focus(self) -> str:
         """Which windows have the keyboard and are in front."""
@@ -1088,21 +1081,12 @@ class Mouse:
         self.press(False)
         time.sleep(0.7)
 
-    def move(self, by: list[tuple[int, int]]) -> None:
-        """Drags the title bar."""
-        self.drag(self.bar(70), self.MOVE, by)
 
-    def resize(self, by: list[tuple[int, int]]) -> None:
-        """Drags the lower right corner."""
-        _, _, right, bottom = self.place()
-        self.drag((right - 5, bottom - 5), self.SIZE, by)
-
-
-def move_with_plugins(app: App, tmp: Path) -> None:
+def move_with_plugins(app: App, tmp: Path, package: Path) -> None:
     """Plugins follow the editor when the window gets another size or place."""
-    print("== moving the window with plugins ==")
+    print(f"== moving the window with plugins: {package.name} ==")
     plugins = app.system.settings / "plugins"
-    log = tmp / "plugins.txt"
+    log = tmp / f"plugins of {package.stem}.txt"
     folder = app.system.settings / "crashes"
     # Not those of a window that did not respond for a second: these machines
     # are slow. One that hangs for good does not answer.
@@ -1110,7 +1094,7 @@ def move_with_plugins(app: App, tmp: Path) -> None:
     before = reports()
     largest_screen()
     # all of the window fits on the screen, from its next start on
-    app.system.install(app.package)
+    app.system.install(package)
     app.write_settings()
     app.start()
     mouse = Mouse(app.process.pid)
@@ -1147,30 +1131,42 @@ def move_with_plugins(app: App, tmp: Path) -> None:
     mouse.toggle()
     well("restored with its button")
     mouse.toggle()
-    mouse.move([(60, 120), (150, 60), (-120, -40), (80, 60)])
-    check(not mouse.maximized(), "dragging the title bar restores the window")
-    well("maximized, then dragged around")
-    at = mouse.place()
-    mouse.move([(80, 50), (-140, -60), (100, 40)])
-    check(mouse.place() != at, f"the window moved from {at} to {mouse.place()}")
-    well("moved around")
+    mouse.toggle()
+    mouse.around(resize=False)
+    well("maximized, restored and moved around")
+    mouse.around(resize=True)
+    well("resized")
     photo(app.out / "plugins, moved.png")
     with slow_plugins():
         for n in range(3):
             mouse.toggle()
-            around = [(300, 160), (-260, 100), (200, -180), (-180, -60)]
-            mouse.move([(100, 100), *around * 4])
-            well(f"maximized and dragged with slow plugins, {n + 1}")
             mouse.toggle()
-            mouse.toggle()
-            well(f"maximized and restored with slow plugins, {n + 1}")
-        mouse.resize([(100, 60), (-160, -120), (120, 90), (-100, -60)])
-        well("resized at its corner with slow plugins")
+            mouse.around(resize=False)
+            well(f"maximized, restored and moved with slow plugins, {n + 1}")
+            mouse.around(resize=True)
+            well(f"resized with slow plugins, {n + 1}")
     app.quit()
     check(reports() == before, "there are no new crash reports")
     for stall in sorted(folder.glob("*-freeze*.txt")):
         print(f"{stall.name}:\n{stall.read_text(encoding='utf-8', errors='replace')}")
     shutil.rmtree(plugins, ignore_errors=True)
+
+
+def move_old_with_plugins(app: App, tmp: Path, package: Path) -> None:
+    """What the release before does then. It cannot be repaired any more, so
+    this only says it: whether the test finds what was repaired since."""
+    try:
+        move_with_plugins(app, tmp, package)
+        print(f"{package.name} does it well")
+    except Failed as e:
+        print(f"{package.name} does not: {e}")
+        keep_traces(app, "before")
+    for pid in processes(app):
+        with contextlib.suppress(OSError):
+            os.kill(pid, signal.SIGTERM)
+    wait_for("no NotepadEX is left", 30, lambda: not processes(app))
+    app.system.remove(package)
+    shutil.rmtree(app.system.settings, ignore_errors=True)
 
 
 def picture(app: App, tmp: Path) -> None:
@@ -1293,7 +1289,6 @@ def main() -> None:
                 else:
                     sys.exit(f"{path} is there already: this would replace your NotepadEX")
         app = App(system, args.out)
-        app.package = args.new
         give_up_after(args.limit, app)
 
         def fresh_settings() -> None:
@@ -1308,7 +1303,7 @@ def main() -> None:
             verify = ["codesign", "--verify", "--deep", "--strict", str(system.folder)]
             check(subprocess.run(verify).returncode == 0, "its signature is whole")
 
-        first = move_with_plugins if args.plugins else try_it
+        installs = (try_it, move_with_plugins, move_old_with_plugins)
         parts = [("install, update, use, kill", try_it, app, args, tmp)]
         if args.dmg:
             parts.append(("the .dmg", dmg))
@@ -1318,10 +1313,12 @@ def main() -> None:
         if not MAC:
             parts.append(("graphics", graphics, app, tmp))
         if args.plugins:
-            parts = [("moving with plugins", move_with_plugins, app, tmp)]
+            parts = [("moving with plugins", move_with_plugins, app, tmp, args.new)]
+            if args.old:
+                parts.insert(0, ("moving the old one with plugins", move_old_with_plugins, app, tmp, args.old))
         parts.append(("remove", system.remove, args.new))
         for name, *does in parts:
-            if not system.exe.exists() and does[0] is not first:
+            if not system.exe.exists() and does[0] not in installs:
                 failed(f"{name}: not tried, NotepadEX is not installed")
             elif not part(app, name, *does) and system.exe.exists():
                 part(app, "new settings", fresh_settings)
