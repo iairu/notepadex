@@ -165,6 +165,7 @@ pub fn label(s: &KeyboardShortcut) -> String {
 }
 
 /// The same with Ctrl on every computer, as scripts and files have it.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn written(s: &KeyboardShortcut) -> String {
     with_ctrl_as("Ctrl", s)
 }
