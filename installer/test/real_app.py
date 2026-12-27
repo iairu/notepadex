@@ -1029,6 +1029,14 @@ class Mouse:
         wait_for("the button maximizes or restores the window", 10, lambda: self.maximized() != before)
         time.sleep(0.7)
 
+    def zoom(self) -> None:
+        """Maximizes and restores without the button, whose clicks can get
+        lost while a plugin rests: Windows ties its input to the window's."""
+        for how, zoomed in ((3, True), (9, False)):  # SW_MAXIMIZE, SW_RESTORE
+            self.user32.ShowWindowAsync(self.window, how)
+            wait_for("Windows maximizes or restores the window", 20, lambda: self.maximized() == zoomed)
+            time.sleep(0.5)
+
     def step(self, x: int, y: int, width: int, height: int) -> None:
         # SWP_NOZORDER, SWP_NOACTIVATE, SWP_ASYNCWINDOWPOS
         self.user32.SetWindowPos(self.window, None, x, y, width, height, 0x4014)
@@ -1139,8 +1147,7 @@ def move_with_plugins(app: App, tmp: Path, package: Path) -> None:
     photo(app.out / "plugins, moved.png")
     with slow_plugins():
         for n in range(3):
-            mouse.toggle()
-            mouse.toggle()
+            mouse.zoom()
             mouse.around(resize=False)
             well(f"maximized, restored and moved with slow plugins, {n + 1}")
             mouse.around(resize=True)
