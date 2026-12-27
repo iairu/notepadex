@@ -3,7 +3,7 @@
 use super::driver::Ui;
 use super::{isolated, work_dir, Problems};
 use crate::shortcuts::{self, mac, EDIT_KEY};
-use egui::{vec2, Event, Key, Modifiers};
+use egui::{vec2, Event, Key, KeyboardShortcut, Modifiers};
 
 /// The keys as egui reports them on a Mac.
 const CMD: Modifiers = Modifiers {
@@ -171,8 +171,13 @@ fn control_is_the_shells() {
         wrong.check(after(&mut ui, "it stopped"), || {
             "Control+C did not stop it".into()
         });
-        ui.key(CMD, Key::N);
-        wrong.check(ui.app().tabs.len() == tabs + 1, || "Cmd+N".into());
+        // the key that hides the terminal is Cmd's, too
+        let key = KeyboardShortcut::new(shortcuts::modifiers(true, false, false), Key::J);
+        shortcuts::set_key(ui.app(), crate::terminal::CMD_TERMINAL, Some(key));
+        ui.key(CONTROL, Key::J);
+        wrong.check(ui.app().terminal.open, || "Control+J hid it".into());
+        ui.key(CMD, Key::J);
+        wrong.check(!ui.app().terminal.open, || "Cmd+J did not hide it".into());
         wrong.finish();
     });
 }
