@@ -16,6 +16,8 @@ struct Meter {
     frames: VecDeque<(f64, f32)>,
     text: String,
     said: f64,
+    /// The counter of the editor, and when it was written.
+    count: (usize, f64),
 }
 
 thread_local! {
@@ -39,6 +41,13 @@ pub fn text(ctx: &egui::Context) -> String {
         }
         m.text.clone()
     })
+}
+
+/// The frames of the last second, as a number that can be read, and whether it
+/// will be another one when nothing more is drawn.
+pub fn frames_in_a_second(ctx: &egui::Context) -> (usize, bool) {
+    let now = ctx.input(|i| i.time);
+    METER.with_borrow_mut(|m| (m.count(now), m.count.0 > 1 || m.frames.len() > 1))
 }
 
 pub fn ms(ms: f32) -> String {
@@ -73,6 +82,15 @@ impl Meter {
         }
     }
 
+    fn count(&mut self, now: f64) -> usize {
+        // a second begins and ends with a frame
+        let n = self.frames.len().saturating_sub(1).max(1);
+        if self.count.0 == 0 || (now - self.count.1).abs() >= STILL || n == 1 {
+            self.count = (n, now);
+        }
+        self.count.0
+    }
+
     fn say(&self) -> String {
         let n = self.frames.len();
         let (Some(first), Some(last)) = (self.frames.front(), self.frames.back()) else {
@@ -95,6 +113,21 @@ impl Meter {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_counter_goes_down_when_nothing_is_drawn() {
+        let mut m = Meter::default();
+        for n in 0..=120 {
+            m.add(f64::from(n) / 60.0, 0.002);
+        }
+        assert!((59..=61).contains(&m.count(2.0)));
+        // it stands still long enough to be read
+        let before = m.count(2.0);
+        m.add(2.1, 0.002);
+        assert_eq!(m.count(2.1), before);
+        m.add(3.3, 0.002);
+        assert_eq!(m.count(3.3), 1);
+    }
 
     #[test]
     fn counts_the_frames_of_the_last_second() {

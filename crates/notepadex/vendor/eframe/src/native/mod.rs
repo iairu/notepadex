@@ -1,6 +1,8 @@
 mod app_icon;
 mod epi_integration;
 mod event_loop_context;
+mod frame_log;
+pub(crate) mod pace;
 pub(crate) mod reset;
 pub mod run;
 

@@ -168,6 +168,31 @@ struct Viewport {
     gl_surface: Option<glutin::surface::Surface<glutin::surface::WindowSurface>>,
     window: Option<Arc<Window>>,
     egui_winit: Option<egui_winit::State>,
+
+    /// NotepadEX: the swap interval the surface has.
+    swap_interval: Option<glutin::surface::SwapInterval>,
+}
+
+/// NotepadEX: as [`super::pace`] wants it, with `usual` where the screen sets
+/// the pace. The context is current on the surface.
+fn sync_swap_interval(
+    gl_surface: &glutin::surface::Surface<glutin::surface::WindowSurface>,
+    context: &glutin::context::PossiblyCurrentContext,
+    usual: glutin::surface::SwapInterval,
+    now: &mut Option<glutin::surface::SwapInterval>,
+) {
+    let wanted = if super::pace::swaps_at_once() {
+        glutin::surface::SwapInterval::DontWait
+    } else {
+        usual
+    };
+    if *now != Some(wanted) {
+        // (one that fails is not tried in every frame)
+        *now = Some(wanted);
+        if let Err(err) = gl_surface.set_swap_interval(context, wanted) {
+            log::warn!("Failed to set swap interval due to error: {err}");
+        }
+    }
 }
 
 impl Viewport {
@@ -837,6 +862,8 @@ impl GlowWinitRunning<'_> {
             }
         }
 
+        let logged = super::frame_log::begin(&raw_input); // NotepadEX
+
         // ------------------------------------------------------------
         // The update function, which could call immediate viewports,
         // so make sure we don't hold any locks here required by the immediate viewports rendeer.
@@ -878,6 +905,7 @@ impl GlowWinitRunning<'_> {
             current_viewport,
             watch,
             reset_status,
+            swap_interval,
             ..
         } = &mut *glutin;
 
@@ -998,6 +1026,7 @@ impl GlowWinitRunning<'_> {
                 // swap with interval 0 on Wayland (see `GlutinWindowContext::new`).
                 // egui-wgpu does the same. A no-op on other platforms.
                 window.pre_present_notify();
+                sync_swap_interval(gl_surface, context, *swap_interval, &mut viewport.swap_interval);
                 // A driver that is gone says so here, or after a long time:
                 let failed = match gl_surface.swap_buffers(context) {
                     Ok(()) => {
@@ -1013,6 +1042,7 @@ impl GlowWinitRunning<'_> {
                     integration.egui_ctx.request_repaint_of(viewport_id);
                 }
                 frame_timer.resume();
+                super::frame_log::shown(logged);
             }
 
             // give it time to settle:
@@ -1501,6 +1531,7 @@ impl GlutinWindowContext {
                 pending_delta: Default::default(),
                 viewport_ui_cb: None,
                 gl_surface: None,
+                swap_interval: None,
                 window: window.map(Arc::new),
                 egui_winit: input,
             },
@@ -1642,6 +1673,7 @@ impl GlutinWindowContext {
             // create window/surface/make context current once and just use them forever.
 
             viewport.gl_surface = Some(gl_surface);
+            viewport.swap_interval = Some(self.swap_interval);
 
             self.current_gl_context = Some(current_gl_context);
         }
@@ -1931,6 +1963,7 @@ fn initialize_or_update_viewport<'a>(
                 window: None,
                 egui_winit: None,
                 gl_surface: None,
+                swap_interval: None,
             })
         }
 
@@ -2078,6 +2111,7 @@ fn render_immediate_viewport(
         current_viewport,
         viewports,
         watch,
+        swap_interval,
         ..
     } = &mut *glutin;
 
@@ -2142,6 +2176,12 @@ fn render_immediate_viewport(
     {
         profiling::scope!("swap_buffers");
         let waiting = Instant::now();
+        sync_swap_interval(
+            gl_surface,
+            current_gl_context,
+            *swap_interval,
+            &mut viewport.swap_interval,
+        );
         let shown = gl_surface.swap_buffers(current_gl_context);
         crate::stopwatch::waited(waiting.elapsed().as_secs_f32());
         if let Err(err) = shown {

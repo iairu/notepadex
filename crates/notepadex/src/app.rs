@@ -523,6 +523,8 @@ pub struct App {
     screenshot: Option<(PathBuf, u32)>,
     /// Which documents are being typed in.
     pub pace: crate::pace::Pace,
+    /// Preferences > Graphics > Frame Rate.
+    pub frame_rate: crate::frame_rate::State,
     /// Tabs out of sight for long, whose text is packed away.
     #[cfg(not(target_arch = "wasm32"))]
     pub sleep: crate::sleep::Sleep,
@@ -1542,6 +1544,7 @@ impl App {
                 sticky_scroll: false,
                 backdrop: None,
                 cats: Default::default(),
+                fps_counter: false,
                 power: Default::default(),
                 minimap: true,
                 scroll_marks: true,
@@ -1682,6 +1685,7 @@ impl App {
             database: Default::default(),
             screenshot: None,
             pace: Default::default(),
+            frame_rate: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             sleep: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
@@ -4764,6 +4768,7 @@ impl App {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
         crate::pace::frame(self, &ctx);
+        crate::frame_rate::frame(self, &ctx);
         self.interface_scale = ctx.zoom_factor();
         self.syntax.receive();
         // Preferences > MISC. > Disable all animations, Disable
@@ -5661,6 +5666,7 @@ impl App {
         }
         // Power Mode: where one types
         settings.power.on &= focused;
+        settings.fps_counter = focused && crate::frame_rate::counts(self);
         if self.modes.zen {
             crate::zen::editor_settings(&mut settings);
         }

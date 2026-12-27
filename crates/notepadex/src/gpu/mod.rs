@@ -14,7 +14,7 @@ mod meter;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod probe;
 
-pub use meter::measured;
+pub use meter::{frames_in_a_second, measured};
 
 use crate::app::App;
 use crate::dialog;
@@ -242,7 +242,8 @@ fn row(
 
 /// How wide a control of the page is on one that is `page` wide.
 pub fn width(c: &nex_rc::Control, page: Option<i32>) -> i32 {
-    page.map_or(c.w, |page| c.w.min(page - 2 * c.x))
+    // (as far from the right edge as the controls at the left are from theirs)
+    page.map_or(c.w, |page| c.w.min(page - c.x - c.x.min(8)))
 }
 
 /// The page of Preferences: the panel, where its template has room.

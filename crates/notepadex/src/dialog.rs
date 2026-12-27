@@ -331,7 +331,10 @@ fn slider_range(id: &str) -> (std::ops::RangeInclusive<f32>, f32) {
     match id {
         // Notepad++ completes from the first character on
         "IDC_AUTOC_CHAR_SLIDER" => (1.0..=9.0, 1.0),
-        _ => (0.0..=100.0, 50.0),
+        _ => match crate::frame_rate::latches(id) {
+            Some(n) => (0.0..=(n - 1) as f32, 0.0),
+            None => (0.0..=100.0, 50.0),
+        },
     }
 }
 
@@ -865,15 +868,22 @@ pub fn show_controls(
                     if !range.contains(value) {
                         *value = start;
                     }
+                    let latches = crate::frame_rate::latches(&k).is_some();
                     let resp = ui
                         .scope_builder(UiBuilder::new().max_rect(r), |ui| {
                             ui.spacing_mut().slider_width = r.width() - 8.0;
-                            crate::theme::slider(
-                                ui,
-                                egui::Slider::new(value, range).show_value(false),
-                            )
+                            let mut slider =
+                                egui::Slider::new(&mut *value, range).show_value(false);
+                            if latches {
+                                slider = slider.step_by(1.0);
+                            }
+                            crate::theme::slider(ui, slider)
                         })
                         .inner;
+                    if latches {
+                        let (off, on) = (border, accent(ui.visuals()));
+                        crate::frame_rate::marks(ui.painter(), resp.rect, *value, off, on);
+                    }
                     // screen readers: a slider has no text of its own
                     let resp = match name_of_field.take() {
                         Some(label) => resp.labelled_by(label),
