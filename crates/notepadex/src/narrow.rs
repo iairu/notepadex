@@ -7,7 +7,8 @@
 //! - A window or message box of NotepadEX's own asks [`width`] how wide it
 //!   can be, and its contents wrap.
 //! - [`fit`] looks at what is left: a window that is still larger than the
-//!   screen is drawn smaller as a whole.
+//!   screen is drawn smaller as a whole, also one that View > Interface Zoom
+//!   made too large.
 //!
 //! A dialog that has the room, or a window of its own, stays as it is.
 
@@ -665,7 +666,7 @@ pub fn fit(ctx: &Context) {
     let screen = ctx.content_rect();
     narrower(ctx, screen.width());
     // (a phone held sideways is wide, but low)
-    if !crate::platform::IS_WEB && !phone(ctx) {
+    if !crate::platform::IS_WEB && !phone(ctx) && ctx.zoom_factor() <= 1.0 {
         return;
     }
     let windows: Vec<(egui::LayerId, Rect)> = ctx.memory(|m| {
@@ -748,7 +749,7 @@ fn narrower(ctx: &Context, now: f32) {
 }
 
 /// How much smaller a window has to be drawn.
-fn scale(window: Vec2, screen: Vec2) -> f32 {
+pub fn scale(window: Vec2, screen: Vec2) -> f32 {
     // (a window may stand out by the width of its frame)
     let k = |w: f32, s: f32| if w > s + 2.0 { s / w } else { 1.0 };
     k(window.x, screen.x).min(k(window.y, screen.y)).max(0.3)

@@ -673,7 +673,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         22030..=22034 => {
             let lines = coloured_lines(app);
             let c = app.settings.colors;
-            let pt = (app.settings.font_size * 0.75).round();
+            let pt = (app.editor_text_size() * 0.75).round();
             match id {
                 22030 => save_as(app, ctx, "rtf", &to_rtf(&lines, c.bg, pt)),
                 22031 => save_as(app, ctx, "html", &to_html(&lines, c.bg, c.fg, pt)),

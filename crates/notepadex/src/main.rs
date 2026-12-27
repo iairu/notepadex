@@ -154,6 +154,7 @@ mod image_view;
 mod ink;
 mod installed_fonts;
 mod integrations;
+mod interface_zoom;
 mod kanban;
 mod keymap;
 mod lang_prefs;

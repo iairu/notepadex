@@ -106,6 +106,11 @@ struct Registry {
     opened_at: HashMap<ViewportId, Pos2>,
     /// The height of the contents of auto-sized windows, last frame.
     heights: HashMap<ViewportId, f32>,
+    /// View > Interface Zoom of the last frame (0.0: there was none), which
+    /// is how large a point is.
+    zoom: f32,
+    /// The open dialogs whose window still has the size of another zoom.
+    resize: Vec<ViewportId>,
     /// The dialogs shown in the previous frame and in this one: a dialog
     /// that was not open opens centred over the main window.
     shown: Vec<ViewportId>,
@@ -152,6 +157,28 @@ pub fn native(ctx: &egui::Context) -> bool {
     !ctx.embed_viewports() && !crate::a11y::enabled(ctx)
 }
 
+impl Registry {
+    /// The interface is zoomed: a point is something else now. Windows stay
+    /// where they are, and those that are open get another size.
+    fn zoomed(&mut self, zoom: f32) {
+        let before = std::mem::replace(&mut self.zoom, zoom);
+        if before == zoom || before == 0.0 {
+            return;
+        }
+        for pos in self.places.values_mut() {
+            *pos = (pos.to_vec2() * (before / zoom)).to_pos2();
+        }
+        for (id, pos) in &mut self.opened_at {
+            // not back to where it was opened
+            *pos = match self.places.get(id) {
+                Some(now) => *now,
+                None => (pos.to_vec2() * (before / zoom)).to_pos2(),
+            };
+        }
+        self.resize = self.shown.clone();
+    }
+}
+
 /// Call at the start of the main window's frame: a modal dialog open in
 /// the last frame keeps the keys from the main window.
 pub fn begin_frame(ctx: &egui::Context, frame: &eframe::Frame) {
@@ -176,6 +203,7 @@ pub fn begin_frame(ctx: &egui::Context, frame: &eframe::Frame) {
     let modal = with(|r| {
         r.modal = r.modal_now.take();
         r.shown = std::mem::take(&mut r.shown_now);
+        r.zoomed(ctx.zoom_factor());
         r.modal
     });
     if modal.is_some() && native(ctx) {
@@ -497,10 +525,23 @@ pub fn show<R>(
         if let Some(h) = with(|r| r.heights.get(&id).copied()) {
             // no taller than the screen
             let screen = ctx.input(|i| i.viewport().monitor_size);
-            size.y = screen.map_or(h, |s| h.min(s.y - 80.0 - margin.y).max(60.0));
+            // (as it is without View > Interface Zoom: see below)
+            let tall = screen.map(|s| s.y * ctx.zoom_factor().max(1.0));
+            size.y = tall.map_or(h, |s| h.min(s - 80.0 - margin.y).max(60.0));
         }
     }
-    let size = (size + margin).round();
+    let whole = (size + margin).round();
+    // a window that View > Interface Zoom leaves no room for is drawn smaller
+    // as a whole (or only opens smaller, if its contents adapt): its buttons
+    // would be out of reach
+    let zoomed = ctx.zoom_factor() > 1.0;
+    let room = room(ctx).filter(|r| zoomed && r.min_elem() > 0.0);
+    let shrink = room.map_or(1.0, |r| crate::narrow::scale(whole, r));
+    let (size, shrink) = match room {
+        Some(room) if spec.resizable => (whole.min(room).round(), 1.0),
+        _ if shrink < 1.0 => ((whole * shrink).round(), shrink),
+        _ => (whole, 1.0),
+    };
     let (placed, pos, blocked_by, hidden) = with(|r| {
         r.shown_now.push(id);
         if spec.modal {
@@ -548,6 +589,14 @@ pub fn show<R>(
         // opened now: to the front, with the keyboard
         builder = builder.with_active(true);
     }
+    if with(|r| {
+        let old = r.resize.contains(&id);
+        r.resize.retain(|i| *i != id);
+        old && !spec.resizable
+    }) {
+        // its size in points may be the same, so nobody else asks for it
+        ctx.send_viewport_cmd_to(id, ViewportCommand::InnerSize(size));
+    }
     let opacity = spec.opacity;
     let modal = spec.modal;
     let title = spec.title.clone();
@@ -591,9 +640,9 @@ pub fn show<R>(
         }
         let auto_height = spec.auto_height;
         let mut settled = true;
-        let inner = egui::CentralPanel::default()
-            .frame(frame)
-            .show(ui, |ui| {
+        let inner = shrunk(ui, spec.key, whole, shrink, |ui| {
+            let panel = egui::CentralPanel::default().frame(frame);
+            let shown = panel.show(ui, |ui| {
                 // a child Ui of its own: its size is the contents' alone
                 let r = ui.scope(|ui| crate::crash::area(ui, spec.key, body));
                 if auto_height {
@@ -606,8 +655,9 @@ pub fn show<R>(
                     }
                 }
                 r.inner
-            })
-            .inner;
+            });
+            shown.inner
+        });
         if let Some(modal) = blocked_by {
             // over the body: the pointer goes nowhere else
             block(&ctx, ctx.content_rect(), modal);
@@ -638,6 +688,29 @@ pub fn show<R>(
         *open = false;
     }
     (inner, shown)
+}
+
+/// The contents of the window `key`, which are `size` large, drawn `k` times
+/// as large.
+fn shrunk<R>(ui: &mut Ui, key: &str, size: Vec2, k: f32, body: impl FnOnce(&mut Ui) -> R) -> R {
+    if k >= 1.0 {
+        return body(ui);
+    }
+    let area = egui::Area::new(Id::unique(("shrunk-dialog", key)))
+        .order(egui::Order::Middle)
+        .fixed_pos(Pos2::ZERO)
+        .constrain(false)
+        .fade_in(false);
+    let ctx = ui.ctx().clone();
+    area.show(&ctx, |ui| {
+        let to = egui::emath::TSTransform::from_scaling(k);
+        ctx.set_transform_layer(ui.layer_id(), to);
+        let whole = Rect::from_min_size(Pos2::ZERO, size);
+        ui.set_clip_rect(whole);
+        let whole = egui::UiBuilder::new().max_rect(whole);
+        ui.scope_builder(whole, body).inner
+    })
+    .inner
 }
 
 /// The id of a dialog drawn inside the main window.
@@ -763,6 +836,23 @@ mod tests {
         let main = main.translate(vec2(0.0, -816.0));
         assert_eq!(super::over(main, vec2(860.0, 744.0), Some(above)).y, -816.0);
         assert_eq!(super::over(main, vec2(860.0, 744.0), None).y, main.top());
+    }
+
+    #[test]
+    fn a_zoomed_interface_leaves_windows_where_they_are() {
+        let id = viewport_id("find");
+        let mut r = Registry::default();
+        r.zoomed(1.5);
+        r.places.insert(id, egui::pos2(300.0, 150.0));
+        // it was moved since
+        r.opened_at.insert(id, egui::pos2(10.0, 10.0));
+        r.shown.push(id);
+        r.zoomed(1.5);
+        assert!(r.resize.is_empty());
+        r.zoomed(2.0);
+        assert_eq!(r.places[&id], egui::pos2(225.0, 112.5));
+        assert_eq!(r.opened_at[&id], r.places[&id]);
+        assert_eq!(r.resize, [id]);
     }
 
     #[test]

@@ -77,6 +77,7 @@ fonts.split_ligature_at_caret|Appearance/Buffer Font|Split Ligature At Cursor|Te
 >Fonts|Appearance/Buffer Font|Font Preview|Text Editor/Font|editor.fontPreview|The page with a preview of the editor's font and all that belongs to it.
 general.dialog_font|Appearance/UI Font|Font Family|Workbench/Appearance|workbench.fontFamily|The font of the menus and dialogs. Empty for the built-in one.
 general.dialog_font_size|Appearance/UI Font|Font Size|Workbench/Appearance|workbench.fontSize|The size of the text in the menus and dialogs, in points.
+view.interface_zoom|Appearance/UI Font|Interface Zoom|Window|window.zoomLevel|The size of the menus, tabs, panels and dialogs in percent. The text in the editor keeps its size.
 background_image.path|Appearance/Background Image|Image|Text Editor/Background Image|editor.backgroundImage.path|The picture behind the text of the editor, such as a PNG with a transparent background. Empty for none.
 background_image.opacity|Appearance/Background Image|Opacity|Text Editor/Background Image|editor.backgroundImage.opacity|How much of the picture shows, in percent.
 background_image.position|Appearance/Background Image|Position|Text Editor/Background Image|editor.backgroundImage.position|The corner of the text area the picture is in.
