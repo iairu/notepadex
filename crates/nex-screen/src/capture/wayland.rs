@@ -276,6 +276,40 @@ impl Drop for Eye {
 mod tests {
     use super::*;
 
+    /// A signal with one more header field, of this code.
+    fn signal_with_field(code: u8) -> zbus::Result<zbus::Message> {
+        use zbus::zvariant::serialized::{Context, Data};
+        use zbus::zvariant::LE;
+        let mut fields = Vec::new();
+        for (code, kind, text) in [(1, b'o', "/a"), (2, b's', "a.b"), (3, b's', "C")] {
+            fields.extend([code, 1, kind, 0, text.len() as u8, 0, 0, 0]);
+            fields.extend(text.bytes());
+            fields.push(0);
+            fields.resize(fields.len().next_multiple_of(8), 0);
+        }
+        fields.extend([code, 1, b'y', 0, 7]);
+        // little-endian, a signal, no flags, version 1, no body, number 1
+        let mut bytes = vec![b'l', 4, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0];
+        bytes.extend((fields.len() as u32).to_le_bytes());
+        bytes.extend(fields);
+        bytes.resize(bytes.len().next_multiple_of(8), 0);
+        // SAFETY: the bytes are a message as D-Bus describes it.
+        unsafe { zbus::Message::from_bytes(Data::new(bytes, Context::new_dbus(LE, 0))) }
+    }
+
+    /// RUSTSEC-2026-0724 (crates/notepadex/vendor/zbus/NOTEPADEX.md): zbus
+    /// stopped reading from D-Bus at such a message.
+    #[test]
+    fn unknown_header_fields_are_ignored() {
+        for code in [10, 200] {
+            let message = signal_with_field(code).unwrap();
+            let header = message.header();
+            assert_eq!(header.member().unwrap().as_str(), "C");
+            assert_eq!(header.path().unwrap().as_str(), "/a");
+        }
+        assert!(signal_with_field(0).is_err());
+    }
+
     /// The pipeline, with a picture of GStreamer's in place of the
     /// desktop's. Only where GStreamer is.
     #[test]

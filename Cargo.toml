@@ -166,6 +166,7 @@ tiberius = { path = "crates/nex-db/vendor/tiberius" }
 winauth = { path = "crates/nex-db/vendor/winauth" }
 harper-core = { path = "crates/nex-grammar/vendor/harper-core" }
 burn-candle = { path = "crates/nex-grammar/vendor/burn-candle" }
+zbus = { path = "crates/notepadex/vendor/zbus" }
 # 0.38.1, which makes the window's drawing again when the graphics driver is
 # reset (its NOTEPADEX.md)
 eframe = { path = "crates/notepadex/vendor/eframe" }
