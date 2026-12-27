@@ -34,6 +34,10 @@ on:
         description: 'Windows: only maximize and move the window with Notepad++ plugins, which are downloaded'
         type: boolean
         default: false
+      effects:
+        description: 'Windows: only type with Power Mode Effects on, and look whether they are on the screen'
+        type: boolean
+        default: false
 
 concurrency:
   group: real-app-${{ github.ref }}-${{ inputs.system }}
@@ -87,9 +91,11 @@ jobs:
         timeout-minutes: 15
         env:
           plugins: ${{ inputs.plugins && 'yes' || '' }}
+          effects: ${{ inputs.effects && 'yes' || '' }}
         run: |
           if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
-          "$python" installer/test/real_app.py ${plugins:+--plugins} ${old:+--old "$old"} --new target/new/* --version "$version"
+          if [ -n "$effects" ]; then "$python" -m pip install --quiet pillow==12.0.0; fi
+          "$python" installer/test/real_app.py ${plugins:+--plugins} ${effects:+--effects} ${old:+--old "$old"} --new target/new/* --version "$version"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

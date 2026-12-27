@@ -1271,6 +1271,76 @@ def move_old_with_plugins(app: App, tmp: Path, package: Path) -> None:
     shutil.rmtree(app.system.settings, ignore_errors=True)
 
 
+EFFECTS = """<NotepadPlus><GUIConfigs>
+<GUIConfig name="NotepadEXView" powerMode="yes" />
+</GUIConfigs></NotepadPlus>
+"""
+
+
+def effects(app: App, tmp: Path, animations: bool, way: str | None) -> None:
+    """Windows: Power Mode Effects are seen on the screen around the caret
+    while somebody types, with the animation effects of Windows on or off, and
+    whatever draws the window (None: Automatic)."""
+    import ctypes
+
+    from PIL import ImageChops, ImageGrab
+
+    user32 = ctypes.WinDLL("user32")
+    # SPI_SETCLIENTAREAANIMATION, and what a program is told then
+    user32.SystemParametersInfoW(0x1043, 0, ctypes.c_void_p(int(animations)), 0x3)
+    told = ctypes.c_int(-1)
+    user32.SystemParametersInfoW(0x1042, 0, ctypes.byref(told), 0)
+    name = f"{way or 'automatic'}, animations {'on' if animations else 'off'}"
+    print(f"== effects: {name} (Windows says {told.value}) ==")
+    settings = Path(tempfile.mkdtemp(dir=tmp))
+    (settings / "config.xml").write_text(EFFECTS)
+    if way:
+        (settings / "graphics.json").write_text(json.dumps({"choice": way, "kept": [way]}))
+    file = settings / "typed.txt"
+    file.write_text("a line of text\n" * 60)
+    env = os.environ | {"NOTEPADEX_CONFIG_DIR": str(settings)}
+    log = settings / "output.txt"
+    with log.open("wb") as output:
+        process = subprocess.Popen(
+            [str(app.system.exe), "-multiInst", str(file)], env=env, stdout=output, stderr=output
+        )
+    try:
+        mouse = Mouse(process.pid)
+        mouse.user32.SetWindowPos(mouse.window, None, 10, 10, 1000, 700, 0x0014)
+        time.sleep(3)
+        mouse.click_text()
+        # (the fiesta of the start is over)
+        time.sleep(8)
+        print(mouse.focus())
+        left, top, right, bottom = mouse.place()
+        # the text without the margins, the scroll bar and the Combo Counter
+        area = (left + 130, top + 130, right - 260, bottom - 60)
+        before = ImageGrab.grab(area)
+        most, frames = 0, 0
+        for n in range(30):
+            user32.keybd_event(0xBA, 0, 0, 0)  # ; on an American keyboard
+            user32.keybd_event(0xBA, 0, 2, 0)
+            for _ in range(2):
+                time.sleep(0.04)
+                now = ImageGrab.grab(area)
+                # what is coloured, and was not there: the text is grey
+                h, s, v = ImageChops.difference(now, before).convert("HSV").split()
+                both = ImageChops.multiply(
+                    s.point(lambda x: 255 if x > 90 else 0), v.point(lambda x: 255 if x > 40 else 0)
+                )
+                n_coloured = both.histogram()[255]
+                frames += n_coloured > 30
+                if n_coloured >= most:
+                    most = n_coloured
+                    ImageGrab.grab((left, top, right, bottom)).save(app.out / f"effects {name}.png")
+        print(f"{name}: at most {most} coloured pixels, in {frames} of 60 pictures")
+        check(frames > 10, f"the effects show ({name})")
+    finally:
+        process.kill()
+        process.wait()
+        print(log.read_text(errors="replace"))
+
+
 def picture(app: App, tmp: Path) -> None:
     """What the program draws, as it says itself (Windows and macOS keep other
     programs from looking). A window of one colour makes a tiny picture."""
@@ -1374,6 +1444,7 @@ def main() -> None:
     parser.add_argument("--dmg", type=Path, help="macOS: the .dmg to try")
     parser.add_argument("--version", help="of the new package (otherwise Cargo.toml's)")
     parser.add_argument("--plugins", action="store_true", help="Windows: only maximize and move the window with Notepad++ plugins, which it downloads")
+    parser.add_argument("--effects", action="store_true", help="Windows: only type with Power Mode Effects, and look at the screen (needs Pillow)")
     parser.add_argument("--limit", type=float, default=900, help="seconds it may take")
     parser.add_argument("--out", type=Path, default=ROOT / "dist" / "real-app")
     args = parser.parse_args()
@@ -1381,8 +1452,8 @@ def main() -> None:
     for name in ("old", "new", "dmg", "out"):
         if getattr(args, name):
             setattr(args, name, getattr(args, name).resolve())
-    if args.plugins and not WINDOWS:
-        parser.error("--plugins is for Windows")
+    if (args.plugins or args.effects) and not WINDOWS:
+        parser.error("--plugins and --effects are for Windows")
     if not args.version:
         cargo = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
         args.version = re.search(r'^version = "(.+?)"', cargo, re.MULTILINE)[1]
@@ -1427,6 +1498,13 @@ def main() -> None:
             parts = [("moving with plugins", move_with_plugins, app, tmp, args.new)]
             if args.old:
                 parts.insert(0, ("moving the old one with plugins", move_old_with_plugins, app, tmp, args.old))
+        if args.effects:
+            system.install(args.new)
+            parts = [
+                (f"effects, {way}, animations {on}", effects, app, tmp, on, way)
+                for way in (None, "directx", "software")
+                for on in (True, False)
+            ]
         parts.append(("remove", system.remove, args.new))
         for name, *does in parts:
             if not system.exe.exists() and does[0] not in installs:
