@@ -667,6 +667,9 @@ fn themes_with(user: Vec<PathBuf>) -> Vec<NppTheme> {
         name: name.to_string(),
         source: ThemeSource::Builtin(xml),
     }));
+    #[cfg(target_arch = "wasm32")]
+    let _ = user;
+    #[cfg(not(target_arch = "wasm32"))]
     for p in user {
         let name = p
             .file_stem()
