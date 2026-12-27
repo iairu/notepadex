@@ -70,13 +70,8 @@ pub fn open_dropped(app: &mut App, ctx: &egui::Context, files: Vec<egui::Dropped
 
 /// File > Save a Copy As.
 pub fn save_copy(app: &mut App) {
-    let name = app.tab().name();
-    if let Some(path) = rfd::FileDialog::new()
-        .set_title("Save a Copy As")
-        .set_file_name(name)
-        .save_file()
-    {
-        let index = app.active.min(app.tabs.len() - 1);
+    let index = app.active.min(app.tabs.len() - 1);
+    if let Some(path) = crate::save_name::ask(app, index, "Save a Copy As", None) {
         let written =
             crate::csv_view::excel::saved_to(app, index, &path, |doc| doc.write_to(&path));
         if let Err(e) = written {

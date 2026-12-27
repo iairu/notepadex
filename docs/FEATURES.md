@@ -27,6 +27,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Writing:** Zen Mode fills the screen with the text alone, and Typewriter Mode keeps the line you type in the middle of the window; each works alone or with the other.
 - **Settings profiles:** named sets of preferences, shortcuts, theme, extensions and panels, switched at once, tied to folders, exported and synced, and imported from VS Code or an installed Notepad++. See [docs/PROFILES.md](PROFILES.md).
 - **Automatic saving:** files save themselves after a pause in the typing and when you switch to another tab or program. Off by default, for all files or folder by folder (**File > Automatic Saving**). If another program changed the file, you are asked before it is overwritten.
+- **Names with an extension:** **Save As** offers a new document under its name with the extension of its language or editor (`new 1.rs`, `new 2.canvas`, `new 3.csv`), and adds it to a name typed without one.
 - **Fonts:** a list with every font in its own letters, search, filters and a preview, ligatures, OpenType features and fallback fonts.
 - **Background image:** a picture behind the text, such as a transparent PNG in a corner of the editor, as faint as you like, and another one behind the terminal (**Preferences > Background Image**).
 - **Pixel Cats:** three small cats run about at the bottom of the editor and after the mouse pointer, beside the text where there is room, plain or in front of a see-through cherry blossom scene. Off by default (**Plugins > Pixel Cats**).

@@ -457,3 +457,122 @@ fn asks_before_a_change_is_undone() {
         until(&mut ui, "saved", |_| read(file) == both);
     });
 }
+
+/// Presses Save As on the new document in front, cancels the box, and gives the
+/// name the box had.
+fn offered(ui: &mut Ui) -> String {
+    rfd::script::take_names();
+    run(ui, IDM_FILE_SAVEAS);
+    assert_eq!(super::take_outside(), ["save file: Save As"]);
+    rfd::script::take_names().pop().unwrap()
+}
+
+#[test]
+fn names_have_the_extension() {
+    isolated("saving::names_have_the_extension", || {
+        let mut problems = super::Problems::default();
+        let (mut ui, _) = open(&["a.txt", "Makefile"]);
+        // a file keeps its name
+        assert_eq!(ui.app().tab().name(), "Makefile");
+        run(&mut ui, IDM_FILE_SAVEAS);
+        assert_eq!(rfd::script::take_names(), ["Makefile"]);
+        super::take_outside();
+
+        // the editors
+        for (command, ending) in [
+            (IDM_FILE_NEW, ".txt"),
+            (crate::canvas::CMD_NEW_CANVAS, ".canvas"),
+            (crate::umlet::CMD_NEW, ".uxf"),
+            (crate::diagram::CMD_NEW_DRAWIO, ".drawio"),
+            (crate::diagram::CMD_NEW_EXCALIDRAW, ".excalidraw"),
+            (crate::kanban::CMD_NEW, ".md"),
+        ] {
+            run(&mut ui, command);
+            let name = offered(&mut ui);
+            if !name.ends_with(ending) || name.matches(ending).count() != 1 {
+                problems.add(format!("{name}, not {ending}"));
+            }
+        }
+
+        // every language of the menu
+        run(&mut ui, IDM_FILE_NEW);
+        let index = ui.app().active;
+        let id = ui.app().tab().id;
+        let own = ui.app().tab().untitled.clone();
+        for l in nex_core::lang::LANGUAGES {
+            ui.app().lsp.chosen.insert(id, l);
+            let name = crate::save_name::suggested(ui.app(), index);
+            let ext = name.strip_prefix(&format!("{own}."));
+            let fits = |e: &str| l.extensions.is_empty() || l.extensions.contains(&e);
+            if !ext.is_some_and(fits) {
+                problems.add(format!("{}: {name}", l.name));
+            }
+        }
+        for (language, ext) in [("bash", "sh"), ("rust", "rs"), ("markdown", "md")] {
+            let l = nex_core::lang::by_name(language).unwrap();
+            ui.app().lsp.chosen.insert(id, l);
+            assert_eq!(offered(&mut ui), format!("{own}.{ext}"));
+        }
+        // the language was chosen after the name
+        let l = nex_core::lang::by_name("python").unwrap();
+        ui.app().lsp.chosen.insert(id, l);
+        ui.app().tab().untitled = "data.json".into();
+        assert_eq!(offered(&mut ui), "data.py");
+
+        // a table
+        ui.app().lsp.chosen.remove(&id);
+        ui.app().tab().untitled = own.clone();
+        ui.type_text("a\tb\n1\t2\n");
+        ui.app().tables.on.insert(id);
+        ui.settle();
+        assert_eq!(offered(&mut ui), format!("{own}.tsv"));
+        ui.app().tables.on.remove(&id);
+
+        // named after its first line
+        ui.app().doc().set_text("example.com\n");
+        ui.app().tab().untitled = "example.com".into();
+        assert_eq!(offered(&mut ui), "example.com.txt");
+        problems.finish();
+    });
+}
+
+#[test]
+fn typed_names_get_the_extension() {
+    isolated("saving::typed_names_get_the_extension", || {
+        let (mut ui, _) = open(&["a.txt", "there.rs"]);
+        let dir = work_dir();
+        let new = |ui: &mut Ui, typed: &str| {
+            run(ui, IDM_FILE_NEW);
+            let id = ui.app().tab().id;
+            let rust = nex_core::lang::by_name("rust").unwrap();
+            ui.app().lsp.chosen.insert(id, rust);
+            ui.type_text("x");
+            rfd::script::answer_paths([dir.join(typed)]);
+            run(ui, IDM_FILE_SAVE);
+            saved(ui);
+            ui.app().tab().name()
+        };
+        assert_eq!(new(&mut ui, "todo"), "todo.rs");
+        assert_eq!(new(&mut ui, "b.toml"), "b.toml");
+        assert_eq!(new(&mut ui, "LICENSE"), "LICENSE");
+        super::take_outside();
+        // that one is there: asked, and the box comes back
+        rfd::script::answer_message(rfd::MessageDialogResult::No);
+        assert!(new(&mut ui, "there").starts_with("new "));
+        let asked = [
+            "save file: Save As",
+            "message: Save As",
+            "save file: Save As",
+        ];
+        assert_eq!(super::take_outside(), asked);
+        assert_eq!(read(&work_dir().join("there.rs")), "text\n");
+        rfd::script::answer_message(rfd::MessageDialogResult::Yes);
+        assert_eq!(new(&mut ui, "there"), "there.rs");
+        assert_eq!(read(&work_dir().join("there.rs")), "x");
+        // a copy of a new document
+        run(&mut ui, IDM_FILE_NEW);
+        rfd::script::answer_paths([work_dir().join("copy")]);
+        run(&mut ui, IDM_FILE_SAVECOPYAS);
+        assert!(work_dir().join("copy.txt").exists());
+    });
+}

@@ -1145,13 +1145,9 @@ pub fn save_copy(_: &mut App) {}
 
 #[cfg(not(target_arch = "wasm32"))]
 fn ask_path(app: &App, index: usize, title: &str) -> Option<PathBuf> {
-    let mut dlg = rfd::FileDialog::new()
-        .set_title(title)
-        .set_file_name(app.tabs[index].name());
-    if let Some(dir) = app.tabs[index].doc.path.as_ref().and_then(|p| p.parent()) {
-        dlg = dlg.set_directory(dir);
-    }
-    dlg.save_file()
+    let own = app.tabs[index].doc.path.as_ref();
+    let folder = own.and_then(|p| p.parent()).map(PathBuf::from);
+    crate::save_name::ask(app, index, title, folder)
 }
 
 /// Writes the document to `path`. `becomes`: the document's file from then

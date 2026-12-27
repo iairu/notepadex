@@ -362,20 +362,15 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
     if let Some(saved) = web_fs::save_tab(app, index, ask) {
         return saved;
     }
-    let tab = &mut app.tabs[index];
-    let own = tab.doc.path.clone();
-    let name = if tab.doc.path.is_none() || ask {
-        let suggestion = if tab.doc.path.is_none() {
-            format!("{}.txt", tab.name())
-        } else {
-            tab.name()
-        };
+    let own = app.tabs[index].doc.path.clone();
+    let name = if own.is_none() || ask {
+        let suggestion = crate::save_name::suggested(app, index);
         match ask_name("Save As\n\nFile name:", &suggestion) {
             Some(name) if !clean_name(&name).is_empty() => clean_name(&name),
             _ => return false,
         }
     } else {
-        tab.name()
+        app.tabs[index].name()
     };
     // encrypted when the document has a password (crate::encryption)
     let target = PathBuf::from(&name);
@@ -404,18 +399,19 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> bool {
 pub fn save_copy(app: &mut App) {
     let index = app.active.min(app.tabs.len() - 1);
     if app.tabs[index].doc.lost_characters().is_some() {
-        let name = PathBuf::from(app.tabs[index].name());
+        let name = PathBuf::from(crate::save_name::suggested(app, index));
         crate::lossy_save::ask(app, index, crate::lossy_save::Then::Copy(name));
         return;
     }
+    let suggestion = crate::save_name::suggested(app, index);
     let tab = app.tab();
     if web_fs::in_place() {
         if let Ok(bytes) = tab.doc.file_bytes() {
-            web_fs::save_copy(&tab.name(), bytes);
+            web_fs::save_copy(&suggestion, bytes);
         }
         return;
     }
-    if let Some(name) = ask_name("Save a Copy As\n\nFile name:", &tab.name()) {
+    if let Some(name) = ask_name("Save a Copy As\n\nFile name:", &suggestion) {
         let name = clean_name(&name);
         if !name.is_empty() {
             let index = app.active.min(app.tabs.len() - 1);
