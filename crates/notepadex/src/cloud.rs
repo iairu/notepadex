@@ -1090,11 +1090,25 @@ fn open_tab(app: &mut App, mut doc: Document, name: &str) -> usize {
         && !app.tabs[0].doc.is_dirty()
         && app.tabs[0].doc.len_chars() == 0;
     let active = app.active;
+    if doc.path.is_none() {
+        crate::repl::without_file(&mut doc, name);
+    }
+    // What is synced of a workbook is the text of a sheet.
+    let sheet = crate::csv_view::excel::is_excel(std::path::Path::new(name));
     // In the browser a named document carries its name as path.
     if cfg!(target_arch = "wasm32") && doc.path.is_none() && !name.starts_with("new ") {
         doc.path = Some(name.into());
     }
     app.push_tab(doc, name.to_owned());
+    if let Some(id) = app.tabs.last().map(|t| t.id) {
+        if sheet {
+            app.tables.on.insert(id);
+        }
+        if !name.is_empty() && !name.starts_with("new ") {
+            // It has the name of a file, and not that of its first line.
+            app.file_prefs.renamed.insert(id);
+        }
+    }
     if pristine {
         let id = app.tabs[0].id;
         app.remove_tab(id);

@@ -102,3 +102,171 @@ fn long_documents_on_two_devices() {
         assert_eq!(ui.app().cloud.doc_id(tab), Some("00000000000000aa"));
     });
 }
+
+/// A picture with every colour there is room for: compressed, its bytes are
+/// like noise.
+fn picture() -> Vec<u8> {
+    let pixel = |x: u32, y: u32| {
+        let n = (x * 7919 + y * 104_729).wrapping_mul(2_654_435_761);
+        image::Rgb([(n >> 8) as u8, (n >> 16) as u8, (n >> 24) as u8])
+    };
+    let picture = image::RgbImage::from_fn(64, 48, pixel);
+    let mut png = std::io::Cursor::new(Vec::new());
+    picture.write_to(&mut png, image::ImageFormat::Png).unwrap();
+    png.into_inner()
+}
+
+/// The PDF of the viewer's tests with what most have after the first line.
+fn pdf() -> Vec<u8> {
+    let mut pdf = crate::pdf_view::tests::sample();
+    pdf.extend(b"\n%\xE2\xE3\xCF\xD3 \x81\x8D\x8F\x90\x9D\xFF\n");
+    pdf
+}
+
+/// What another computer has open shows here as its file would, although
+/// there is no file here.
+#[test]
+fn documents_of_another_computer_in_their_views() {
+    super::isolated(
+        "cloud_sync::documents_of_another_computer_in_their_views",
+        || {
+            let (server, _) = linked();
+            let mut ui = Ui::sized(false, &[], egui::vec2(1000.0, 700.0));
+            ui.app().live_markdown.set_all(true);
+            ui.app().doc().insert("a note of this computer");
+            let own = ui.app().tabs[0].id;
+            wait(&mut ui, "tracked", |ui| {
+                ui.app().cloud.doc_id(own).is_some()
+            });
+
+            let device = Other {
+                server,
+                disk: DiskFolders::new(work_dir().join("other config")),
+            };
+            let mut other = SyncEngine::new("app-key", Some(LINK));
+            let session = ui.app().session.id.clone();
+            other.attach(Some(&session));
+            assert_eq!(now(other.sync_once(&device)).error, None);
+
+            let svg = r#"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"/>"#;
+            let board = "---\nkanban-plugin: board\n---\n\n## To do\n\n- [ ] one\n";
+            let files: Vec<(&str, Vec<u8>)> = vec![
+                ("plan.md", b"# Plan\n\nSome *text*.\n".to_vec()),
+                ("board.md", board.into()),
+                ("photo.png", picture()),
+                ("logo.svg", svg.into()),
+                ("paper.pdf", pdf()),
+                ("map.canvas", br#"{"nodes":[],"edges":[]}"#.to_vec()),
+                ("classes.uxf", b"<diagram program=\"umlet\"/>".to_vec()),
+                ("flow.drawio", b"<mxfile/>".to_vec()),
+                ("sketch.excalidraw", br#"{"elements":[]}"#.to_vec()),
+                ("numbers.tsv", b"a, b\tc\n1, 2\t3\n".to_vec()),
+                ("book.xlsx", b"a,b\n1,2\n".to_vec()),
+                ("code.ipynb", b"# %%\nprint(1)\n".to_vec()),
+                ("notes.base", b"views:\n".to_vec()),
+                ("main.rs", b"fn main() {}\n".to_vec()),
+            ];
+            for (name, bytes) in &files {
+                other.open(&device, name, bytes.clone());
+            }
+            assert_eq!(now(other.sync_once(&device)).error, None);
+            let all = files.len() + 1;
+            wait(&mut ui, "all are here", |ui| ui.app().tabs.len() == all);
+
+            let mut wrong = Vec::new();
+            for (name, bytes) in &files {
+                let app = ui.app();
+                let i = app.tabs.iter().position(|t| t.name() == *name).unwrap();
+                app.active = i;
+                ui.settle();
+                let app = ui.app();
+                assert!(app.tabs[i].doc.path.is_none(), "{name}");
+                let shown = match *name {
+                    "plan.md" => {
+                        app.tabs[i].view.live_md.is_some() && !crate::kanban::shows(app, i)
+                    }
+                    "board.md" => crate::kanban::shows(app, i),
+                    "photo.png" | "logo.svg" => crate::image_view::shows(app, i),
+                    "paper.pdf" => crate::pdf_view::shows(app, i),
+                    "map.canvas" => crate::canvas::shows(app, i),
+                    "classes.uxf" => crate::umlet::shows(app, i),
+                    "flow.drawio" => crate::diagram::is_drawio(app, i) == Some(true),
+                    "sketch.excalidraw" => crate::diagram::is_drawio(app, i) == Some(false),
+                    "numbers.tsv" => crate::csv_view::is_table(app, i),
+                    "book.xlsx" => crate::csv_view::shows(app, i),
+                    "code.ipynb" => {
+                        crate::repl::notebook_of(&app.tabs[i].doc).is_some()
+                            && crate::lsp::language_of(app, i).name == "python"
+                    }
+                    "notes.base" => crate::note_query::ui::is_base(app, i),
+                    _ => crate::lsp::language_of(app, i).name == "rust",
+                };
+                if !shown {
+                    wrong.push(format!("{name} is not shown as what it is"));
+                }
+                if app.tabs[i].doc.to_bytes() != *bytes {
+                    wrong.push(format!("{name} has other bytes"));
+                }
+                // the picture and the pages can be read
+                if ["photo.png", "logo.svg", "paper.pdf"].contains(name) {
+                    let bad = ["could not be", "Cannot"];
+                    std::thread::sleep(std::time::Duration::from_millis(300));
+                    ui.settle();
+                    for s in ui.seen() {
+                        if bad.iter().any(|b| s.label.contains(b)) {
+                            wrong.push(format!("{name}: {}", s.label));
+                        }
+                    }
+                }
+                ui.shot(&format!("synced-{name}"));
+            }
+            assert!(wrong.is_empty(), "{wrong:#?}");
+        },
+    );
+}
+
+/// A PDF and a picture arrive on the other computer as they are here.
+#[test]
+fn files_that_are_no_text_are_sent_unchanged() {
+    super::isolated(
+        "cloud_sync::files_that_are_no_text_are_sent_unchanged",
+        || {
+            let (server, _) = linked();
+            let files = [("photo.png", picture()), ("paper.pdf", pdf())];
+            let paths = files.each_ref().map(|(name, bytes)| {
+                let path = work_dir().join(name);
+                std::fs::write(&path, bytes).unwrap();
+                path
+            });
+            let mut ui = Ui::sized(false, &paths, egui::vec2(1000.0, 700.0));
+            wait(&mut ui, "tracked", |ui| {
+                let app = ui.app();
+                (app.tabs.iter()).all(|t| app.cloud.doc_id(t.id).is_some())
+            });
+
+            let device = Other {
+                server,
+                disk: DiskFolders::new(work_dir().join("other config")),
+            };
+            let mut other = SyncEngine::new("app-key", Some(LINK));
+            other.attach(Some(&ui.app().session.id.clone()));
+            let mut there = std::collections::BTreeMap::new();
+            let started = std::time::Instant::now();
+            while there.len() < files.len() {
+                assert!(started.elapsed().as_secs() < 60, "not sent");
+                let report = now(other.sync_once(&device));
+                assert_eq!(report.error, None);
+                for action in report.actions {
+                    if let Action::Open { name, bytes, .. } = action {
+                        there.insert(name, bytes);
+                    }
+                }
+                std::thread::sleep(std::time::Duration::from_millis(50));
+                ui.settle();
+            }
+            for (name, bytes) in &files {
+                assert!(there[*name] == *bytes, "{name}");
+            }
+        },
+    );
+}

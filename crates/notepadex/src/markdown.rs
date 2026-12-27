@@ -25,10 +25,8 @@ pub struct Preview {
 pub fn is_markdown(app: &App, index: usize) -> bool {
     let tab = &app.tabs[index];
     let by_ext = tab
-        .doc
-        .path
-        .as_deref()
-        .and_then(|p| p.extension())
+        .kind_path()
+        .extension()
         .map(|e| e.to_string_lossy().to_ascii_lowercase())
         .is_some_and(|e| {
             matches!(

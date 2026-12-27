@@ -516,6 +516,25 @@ pub fn restored(doc: &mut Document) {
     }));
 }
 
+/// A document without a file, named `name`, that is the cells of a notebook
+/// on another device or in the session: it is saved as a notebook again. The
+/// outputs are only in the other device's file.
+pub fn without_file(doc: &mut Document, name: &str) {
+    if !is_notebook(Path::new(name)) || doc.format.is_some() || doc.len_bytes() == 0 {
+        return;
+    }
+    let lines: Vec<String> = (0..doc.len_lines()).map(|l| doc.line_text(l)).collect();
+    let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+    // (the file's own text, JSON, has none)
+    if !cells::split_lines(&lines).iter().any(|c| c.marked) {
+        return;
+    }
+    doc.format = Some(Arc::new(NotebookFile {
+        notebook: Notebook::empty("python"),
+        store: Default::default(),
+    }));
+}
+
 /// The web app's file picker: a notebook's bytes.
 pub fn intercept_bytes(app: &mut App, name: &str, bytes: &[u8]) -> bool {
     let path = Path::new(name);

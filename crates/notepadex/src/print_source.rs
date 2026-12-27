@@ -304,18 +304,16 @@ fn dump(bytes: &[u8]) -> Vec<Line> {
 /// What tab `index` is besides its text.
 fn form_of(app: &App, index: usize) -> Option<Form> {
     let doc = &app.tabs[index].doc;
-    let path = doc.path.as_deref();
+    let path = app.tabs[index].kind_path();
     let name = app.tabs[index].name();
     if crate::hex_view::shows(app, index) {
         return None;
     }
     let source = || Source::of(app, index);
-    if path.is_some_and(crate::pdf_view::is_pdf)
-        && (crate::pdf_view::shows(app, index) || no_text(doc))
-    {
+    if crate::pdf_view::is_pdf(path) && (crate::pdf_view::shows(app, index) || no_text(doc)) {
         return Some(Form::Pdf(source()));
     }
-    if let Some(format) = path.and_then(crate::image_view::format_of) {
+    if let Some(format) = crate::image_view::format_of(path) {
         let kind = match format {
             "SVG" => Kind::Svg,
             "TGA" => Kind::Tga,
@@ -349,7 +347,7 @@ fn form_of(app: &App, index: usize) -> Option<Form> {
     }
     if crate::csv_view::is_table(app, index) {
         let text = doc.text();
-        let ext = path.and_then(|p| p.extension());
+        let ext = path.extension();
         let ext = ext.map(|e| e.to_string_lossy().to_ascii_lowercase());
         let excel = crate::csv_view::excel::of(doc).is_some();
         let delim = match excel {
