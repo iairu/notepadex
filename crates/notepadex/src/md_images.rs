@@ -63,7 +63,7 @@ pub(crate) fn percent_decode(s: &str) -> String {
 }
 
 /// `C:\x`, `C:/x`, `\\server\x` or `/x`.
-fn is_absolute(p: &str) -> bool {
+pub(crate) fn is_absolute(p: &str) -> bool {
     let b = p.as_bytes();
     p.starts_with('/')
         || p.starts_with('\\')
@@ -408,6 +408,8 @@ impl Loader {
                         || fs::read(&path).is_err_and(|e| fs::is_pending(&e)))
                 {
                     return Bytes::Pending;
+                } else if nex_sync::host::Host::embedded_file(&path).is_some() {
+                    // (what comes from the cloud is read below)
                 } else if !fs::covers(&path) {
                     // (not kept: the folder can be opened later)
                     return Bytes::Failed(read_local(uri).err().unwrap_or_default());
@@ -444,7 +446,9 @@ fn read_local(uri: &str) -> Result<Vec<u8>, String> {
     let path = local_path(uri)
         .ok_or_else(|| "Save the document to show pictures by a relative path".to_string())?;
     #[cfg(target_arch = "wasm32")]
-    if !nex_core::fs::covers(&path) {
+    if let Some(arrived) = nex_sync::host::Host::embedded_file(&path) {
+        arrived.ok_or_else(|| "This picture has not arrived from the cloud".to_string())
+    } else if !nex_core::fs::covers(&path) {
         Err("Open the folder of the document to show its pictures, or use a web address".into())
     } else {
         nex_core::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))

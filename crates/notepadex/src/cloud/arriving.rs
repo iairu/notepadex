@@ -417,6 +417,7 @@ fn updated(
     }
     tab.view.reveal_caret = false;
     let tab = &*tab;
+    cloud.embedded.arrived(tab.id);
     // Whether the cloud has this content is not said here: after the
     // actions comes what both agree on ([`Event::Agreed`]).
     let link = cloud.links.iter().find(|l| l.doc == *id);

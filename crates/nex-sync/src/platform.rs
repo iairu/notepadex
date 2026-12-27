@@ -60,6 +60,10 @@ pub trait Platform {
         None
     }
     fn drop_newest(&self) {}
+    /// The files that documents embed, where the host can keep some.
+    fn embedded(&self) -> Option<&dyn crate::EmbeddedHost> {
+        None
+    }
     /// The files of synced folders, where the host has any (the browser
     /// has not).
     fn folders(&self) -> Option<&dyn crate::FolderHost> {

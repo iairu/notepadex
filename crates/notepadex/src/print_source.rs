@@ -516,7 +516,7 @@ pub fn job(app: &mut App) -> Job {
         options,
         editor_faces,
         editor_font: spec.name,
-        base: crate::md_images::base_uri(tab.doc.path.as_deref()),
+        base: crate::cloud::embedded::base(app, index),
     }
 }
 

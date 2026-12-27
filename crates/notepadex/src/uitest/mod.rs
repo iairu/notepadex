@@ -13,6 +13,7 @@
 //! - `build_errors` runs tasks, whose errors are underlined.
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
+//! - `synced_media` syncs the pictures and handwriting of notes.
 //! - `cloud_sync` syncs long documents with another device, through a Dropbox
 //!   in memory.
 //! - `closing` closes the window with something to store, to save or to ask.
@@ -206,6 +207,7 @@ mod status_bar;
 mod sticky;
 mod styles;
 mod submenus;
+mod synced_media;
 mod syntax_errors;
 mod tabs;
 #[cfg(unix)]

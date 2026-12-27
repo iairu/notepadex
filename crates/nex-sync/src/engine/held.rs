@@ -2,7 +2,7 @@
 //! version of (`newest.rs`), what the user is told about them, and what
 //! becomes of them.
 
-use super::{folders, sessions, settings, SyncEngine};
+use super::{embedded, folders, sessions, settings, SyncEngine};
 use crate::newest::{Wrong, LOG, LOG_PATH};
 use crate::platform::{Platform, SyncError};
 use crate::store::WriteMode;
@@ -19,6 +19,8 @@ pub struct HeldFile {
 /// What a path is of.
 enum Of<'a> {
     Document(&'a str),
+    /// A file that a document embeds.
+    Embedded(&'a str, &'a str),
     Setting,
     /// A file of a synced folder; `None`: what makes the folder.
     Folder(&'a str, Option<&'a str>),
@@ -26,6 +28,9 @@ enum Of<'a> {
 }
 
 fn of(path: &str) -> Of<'_> {
+    if let Some((id, file)) = embedded::split(path) {
+        return Of::Embedded(id, file);
+    }
     let mut parts = path.trim_start_matches('/').splitn(5, '/');
     let first = parts.next().unwrap_or_default();
     if sessions::is_folder(first) {
@@ -59,6 +64,7 @@ impl SyncEngine {
                     continue;
                 }
                 Of::Document(id) => self.keep_document(platform, id),
+                Of::Embedded(id, file) => self.keep_embedded(platform, id, file),
                 Of::Setting => self.keep_setting(&k),
                 Of::Folder(id, Some(file)) => self.keep_folder_file(platform, id, file),
                 Of::Folder(_, None) | Of::Other => false,
@@ -86,7 +92,9 @@ impl SyncEngine {
             .reported()
             .filter(|(k, _)| match of(k) {
                 // Another window has it, or shows it.
-                Of::Document(id) => self.docs.contains_key(id) || self.wanted(id),
+                Of::Document(id) | Of::Embedded(id, _) => {
+                    self.docs.contains_key(id) || self.wanted(id)
+                }
                 _ => true,
             })
             .map(|(k, s)| (k.clone(), s.wrong))
@@ -106,6 +114,12 @@ impl SyncEngine {
                     let back = suspect.wrong == Wrong::Back && doc.is_none();
                     let kept = doc.is_some_and(|d| d.pending.is_some() || d.base_bytes.is_some());
                     (last.to_owned(), back || kept)
+                }
+                Of::Embedded(id, file) => {
+                    if !self.docs.contains_key(id) && !self.wanted(id) {
+                        continue;
+                    }
+                    (last.to_owned(), self.has_embedded(id, file))
                 }
                 Of::Setting => (
                     format!("{} (settings)", settings::decode(last)),
@@ -133,7 +147,9 @@ impl SyncEngine {
     }
 
     pub(super) fn holds_doc(&self, id: &str) -> bool {
-        self.store.newest.holds_in(&format!("/{id}"))
+        // (A picture that is held does not hold up its note.)
+        let inside = format!("/{id}/{}/", embedded::FOLDER);
+        self.store.newest.holds_in(&format!("/{id}"), &inside)
     }
 
     /// Has the content of a document sent again. False when it is not
@@ -204,7 +220,7 @@ impl SyncEngine {
         let folders = self.folders_at_work(platform);
         let documents = self.documents;
         let relevant = |path: &str| match of(path) {
-            Of::Document(_) => documents,
+            Of::Document(_) | Of::Embedded(..) => documents,
             Of::Setting => true,
             Of::Folder(id, _) => folders.contains(id),
             Of::Other => false,

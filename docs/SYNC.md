@@ -8,7 +8,8 @@ the open work is there on every device: the desktop program and the web app at
   last key, closing it **deletes it from Dropbox** and closes it on the other devices.
 - Quitting the program, closing the browser or reloading the page is not closing: the
   documents stay in Dropbox and are open again on the next start, here or elsewhere.
-- Nothing but the open documents is uploaded, unless [synced folders](#synced-folders) or
+- What an open Markdown note embeds is synced with it: [embedded files](#embedded-files).
+- Nothing else is uploaded, unless [synced folders](#synced-folders) or
   Settings Sync are used. The app has the "App folder" kind of access:
   it sees `Dropbox/Apps/NotepadEX` and nothing else of the account.
 - An untouched, empty "new 1" is not synced.
@@ -47,6 +48,34 @@ documents is in Dropbox too, under the same id.
 | A document comes from a file of this device (desktop) | The other devices get it as a document without a file. Their edits arrive in the tab here and are written to the file when it is saved |
 
 Documents larger than 32 MB stay on the device.
+
+### Embedded files
+
+The handwriting, pictures, recordings, videos and other files that an open Markdown note embeds
+(`![](img/a.png)`, `![[talk.mp3]]`, `<img>`, `<video>`, `<audio>`) go where the note goes, encrypted
+like it when encryption is on.
+
+- **Up to 50 MB each**, whatever the limit for documents is. A bar at the bottom of the window names
+  what is not synced; it shows only while cloud sync is linked. **Show** goes to the file in the
+  note, **Not Now** closes the bar for these files.
+- **Only files in the note's folder or below it.** Whoever wrote a note chooses the names in it, so
+  `../a.png`, full paths and links that lead elsewhere are not followed. The bar names them too.
+  Hidden files are left out unless they are pictures, recordings or PDFs. A plain link
+  (`[report](report.pdf)`) embeds nothing.
+- On a device where the note is a file, they are beside it. Where it has none, they are in
+  `sync-embedded/<document id>/` of the configuration folder, and saving the note as a file copies
+  them beside it. The web app keeps what arrives in memory, and sends only what was changed of it.
+
+| Situation | Result |
+| --- | --- |
+| Changed on one device | Changed on the others, beside the note too |
+| Changed on both | This device's version is sent; the other one opens as "name (conflicted copy)" |
+| Handwriting changed elsewhere while it is drawn on here | The strokes of both |
+| No longer embedded | Deleted from the cloud; the files on the devices stay |
+| The note is closed | They leave the cloud with it; the files on the devices stay |
+
+A round copies them for five seconds and goes on in the next one. A file that fails is tried again
+after a minute.
 
 ### Merging
 
@@ -179,6 +208,9 @@ One manifest for each session, `/sessions/<session id>/session.json`:
 Builds from before sessions ignore it (it is a folder deeper than documents), and documents
 that are in no session are taken in by the first session that sees them.
 
+Embedded files are at `/<document id>/.embedded/<path from the note's folder>`. Builds that do not
+know them leave them alone, and delete them with the document.
+
 One file for each open document: `/<document id>/<file name>`, with exactly the bytes that
 "Save" writes (encoding and byte order mark included). The id (16 hexadecimal digits) is
 the same on every device and keeps two documents of the same name apart.
@@ -193,6 +225,8 @@ the same on every device and keeps two documents of the same name apart.
 | `crates/nex-sync/src/newest.rs`, `src/engine/held.rs` | Noticing old and missing files with encryption on |
 | `crates/notepadex/src/cloud/encryption.rs` | Its part of the Cloud Sync window |
 | `crates/nex-sync/src/engine/folders.rs`, `src/host/disk.rs` | Synced folders: the rules, and their files and versions on the disk |
+| `crates/nex-sync/src/engine/embedded.rs` | Embedded files: the rules |
+| `crates/notepadex/src/cloud/embedded.rs` | Finding them in the notes, showing what arrives, the bar |
 | `crates/notepadex/src/cloud/icons.rs` | The icons, cards and headings of the Cloud Sync windows |
 | `crates/notepadex/src/cloud/folders.rs` | Synced folders in the Cloud Sync window, open tabs whose file changed, Older Versions |
 | `crates/notepadex/src/cloud.rs` | Mirrors the tabs into the engine, applies what arrives, and draws the window |
