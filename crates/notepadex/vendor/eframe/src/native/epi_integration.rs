@@ -212,6 +212,40 @@ impl egui::FontProvider for MissingSystemFontsWarning {
 
 // ----------------------------------------------------------------------------
 
+/// NotepadEX: Windows opens the Start menu when the Windows key is let go
+/// and no other key was pressed meanwhile; the wheel is none. This presses
+/// one that no keyboard has and that does nothing.
+#[cfg(target_os = "windows")]
+#[expect(unsafe_code)]
+fn keep_start_menu_closed() {
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::{
+        INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYEVENTF_KEYUP, SendInput,
+    };
+    /// Not assigned to anything.
+    const NO_KEY: u16 = 0xE8;
+    let press = |flags| INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: NO_KEY,
+                wScan: 0,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: 0,
+            },
+        },
+    };
+    let presses = [press(0), press(KEYEVENTF_KEYUP)];
+    // SAFETY: two inputs, with the size of one
+    unsafe {
+        SendInput(
+            presses.len() as u32,
+            presses.as_ptr(),
+            size_of::<INPUT>() as i32,
+        );
+    }
+}
+
 /// Everything needed to make a winit-based integration for [`epi`].
 ///
 /// Only one instance per app (not one per viewport).
@@ -232,6 +266,13 @@ pub struct EpiIntegration {
     close: bool,
 
     can_drag_window: bool,
+
+    /// NotepadEX: whether the Windows key (Super) is held; not on a Mac.
+    super_held: bool,
+
+    /// NotepadEX: whether the Start menu was told of this press of it.
+    start_menu_told: bool,
+
     #[cfg(feature = "persistence")]
     persist_window: bool,
 
@@ -322,6 +363,8 @@ impl EpiIntegration {
             pending_full_output: Default::default(),
             close: false,
             can_drag_window: false,
+            super_held: false,
+            start_menu_told: false,
             #[cfg(feature = "persistence")]
             persist_window: native_options.persist_window,
             restored_window_settings,
@@ -360,7 +403,26 @@ impl EpiIntegration {
             self.can_drag_window = true;
         }
 
-        egui_winit.on_window_event(window, event)
+        // NotepadEX: egui has no Super key, so the wheel says that it is held
+        // as it does in a browser.
+        if let WindowEvent::ModifiersChanged(state) = event {
+            self.super_held = cfg!(not(target_os = "macos")) && state.state().super_key();
+            self.start_menu_told &= self.super_held;
+        }
+        let response = egui_winit.on_window_event(window, event);
+        if self.super_held
+            && matches!(event, WindowEvent::MouseWheel { .. })
+            && let Some(egui::Event::MouseWheel { modifiers, .. }) =
+                egui_winit.egui_input_mut().events.last_mut()
+        {
+            modifiers.mac_cmd = true;
+            if !self.start_menu_told {
+                self.start_menu_told = true;
+                #[cfg(target_os = "windows")]
+                keep_start_menu_closed();
+            }
+        }
+        response
     }
 
     pub fn pre_update(&mut self) {

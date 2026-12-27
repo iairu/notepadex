@@ -65,6 +65,7 @@ impl Reader {
                 row_h: 16.0,
                 col_w: 8.0,
                 tab: 4,
+                advances: None,
             };
             let lines = (first, (first + 20).min(doc.len_lines()));
             crate::a11y::editor(ui, &resp, doc, lines, &place, self.headings.as_ref(), false);
@@ -335,6 +336,7 @@ fn wrapped_lines_have_their_rows() {
         row_h: 16.0,
         col_w: 8.0,
         tab: 4,
+        advances: None,
     };
     let text = d.line_text(0);
     let at = place.place(0, &text);

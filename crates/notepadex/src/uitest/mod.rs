@@ -68,6 +68,8 @@
 //!   Preferences as Zed and VS Code show them.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
+//! - `proportional` clicks, scrolls and wraps in fonts that are not
+//!   monospaced.
 //! - `python_packages` installs what a notebook imports, and makes an
 //!   environment from a template.
 //! - `quick_note` adds notes to the daily note, the Scratchpad and the tasks.
@@ -191,6 +193,7 @@ mod prefs_styles;
 mod printing;
 mod profiler;
 mod project;
+mod proportional;
 mod python_env;
 mod python_packages;
 mod quick_note;

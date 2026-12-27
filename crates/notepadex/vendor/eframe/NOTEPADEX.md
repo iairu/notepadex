@@ -33,5 +33,11 @@ in pixels, and left out when the monitor is gone
 (immediate viewports) waited for the screen, as it does for the window itself
 (`stopwatch::waited`).
 
+While the Windows key (Super) is held on Windows and Linux, the events of the
+wheel have `mac_cmd`, as they have in a browser: egui has no name for that key.
+On Windows a key that does nothing is pressed then, so that the Start menu does
+not open when the Windows key is let go (`EpiIntegration::on_window_event`,
+`keep_start_menu_closed`).
+
 When a newer version does this, remove this folder and the line in
 `[patch.crates-io]`.

@@ -248,6 +248,7 @@ mod print_ui;
 mod print_win;
 mod profiler;
 mod profiles;
+mod proportional;
 mod publish;
 #[cfg(not(target_arch = "wasm32"))]
 mod python_env;

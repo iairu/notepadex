@@ -166,74 +166,89 @@ fn letters(ui: &Ui) -> Vec<(char, egui::Rect)> {
 #[test]
 fn the_caret_is_where_the_letters_are() {
     super::isolated("document_font::the_caret_is_where_the_letters_are", || {
-        let long = "Will iIlL mmmm WWWW. ".repeat(24);
-        let text = format!(
-            "first\n\n# Wide mmm iiii\n\nAVAVA Tobi **bold mmm** and *italic ll* `code ii` end\n\n\
+        carets("caret", false);
+    });
+}
+
+/// The same where the editor's own font is not monospaced either.
+#[test]
+fn beside_a_proportional_editor_font() {
+    super::isolated("document_font::beside_a_proportional_editor_font", || {
+        carets("beside", true);
+    });
+}
+
+fn carets(name: &str, proportional: bool) {
+    let long = "Will iIlL mmmm WWWW. ".repeat(24);
+    let text = format!(
+        "first\n\n# Wide mmm iiii\n\nAVAVA Tobi **bold mmm** and *italic ll* `code ii` end\n\n\
              - item will illim\n- [ ] task will mm\n> quote ill mm\n\n{long}\n\n\
              | aa | iiii |\n| -- | ---: |\n| WWW mm | **bold** il |\n\n\
              ```\nfn main() {{}}\n```\n\nlast\n"
-        );
-        let mut ui = open(false, &[("caret.md", &text)]);
-        let Some(font) = a_font(&mut ui) else { return };
-        crate::doc_font::choose(ui.app(), 0, &font);
-        ready(&mut ui, &font);
-        let mut wrong = Problems::default();
-        let area = |ui: &mut Ui| ui.app().tab().view.text_rect.unwrap();
-        let right = area(&mut ui).right();
-        let n = ui.app().doc().len_lines();
-        for line in 0..n {
-            let start = ui.app().doc().line_start(line);
-            let source = ui.app().doc().line_text(line);
-            let len = source.chars().count();
-            let step = if len > 100 { 7 } else { 1 };
-            for off in (0..=len).step_by(step) {
-                ui.app().tab().doc.set_caret(start + off, false);
-                ui.settle();
-                let c = ui.app().tab().view.caret_rect.expect("a caret");
-                wrong.check(c.right() <= right, || {
-                    format!("{line}:{off} right of the text")
+    );
+    let mut ui = open(false, &[(&format!("{name}.md"), &text)]);
+    let Some(font) = a_font(&mut ui) else { return };
+    if proportional {
+        super::proportional::use_font(&mut ui, &font);
+    }
+    crate::doc_font::choose(ui.app(), 0, &font);
+    ready(&mut ui, &font);
+    let mut wrong = Problems::default();
+    let area = |ui: &mut Ui| ui.app().tab().view.text_rect.unwrap();
+    let right = area(&mut ui).right();
+    let n = ui.app().doc().len_lines();
+    for line in 0..n {
+        let start = ui.app().doc().line_start(line);
+        let source = ui.app().doc().line_text(line);
+        let len = source.chars().count();
+        let step = if len > 100 { 7 } else { 1 };
+        for off in (0..=len).step_by(step) {
+            ui.app().tab().doc.set_caret(start + off, false);
+            ui.settle();
+            let c = ui.app().tab().view.caret_rect.expect("a caret");
+            wrong.check(c.right() <= right, || {
+                format!("{line}:{off} right of the text")
+            });
+            let Some(next) = source.chars().nth(off).filter(|c| *c != ' ') else {
+                continue;
+            };
+            let near = letters(&ui)
+                .into_iter()
+                .filter(|(ch, r)| *ch == next && c.y_range().contains(r.center().y))
+                .map(|(_, r)| r)
+                .min_by(|a, b| {
+                    let d = |r: &egui::Rect| (r.left() - c.left()).abs();
+                    d(a).total_cmp(&d(b))
                 });
-                let Some(next) = source.chars().nth(off).filter(|c| *c != ' ') else {
-                    continue;
-                };
-                let near = letters(&ui)
-                    .into_iter()
-                    .filter(|(ch, r)| *ch == next && c.y_range().contains(r.center().y))
-                    .map(|(_, r)| r)
-                    .min_by(|a, b| {
-                        let d = |r: &egui::Rect| (r.left() - c.left()).abs();
-                        d(a).total_cmp(&d(b))
-                    });
-                // (a marker stands in the middle of its column)
-                let marker = "-[]>xX".contains(next);
-                let most = if marker { 5.0 } else { 1.1 };
-                let off_by = near.map(|r| r.left() - c.left());
-                wrong.check(off_by.is_some_and(|d| d.abs() <= most), || {
-                    format!("{line}:{off} {next:?} in {source:.20?}: {off_by:?}")
-                });
-                // a click there leaves it where it is
-                ui.click_at(pos2(c.left() + 0.5, c.center().y));
-                let now = ui.app().doc().sel.caret - start;
-                wrong.check(now == off, || {
-                    format!("{line}:{off} {next:?} in {source:.20?}: clicked at {now}")
-                });
-            }
+            // (a marker stands in the middle of its column)
+            let marker = "-[]>xX".contains(next);
+            let most = if marker { 5.0 } else { 1.1 };
+            let off_by = near.map(|r| r.left() - c.left());
+            wrong.check(off_by.is_some_and(|d| d.abs() <= most), || {
+                format!("{line}:{off} {next:?} in {source:.20?}: {off_by:?}")
+            });
+            // a click there leaves it where it is
+            ui.click_at(pos2(c.left() + 0.5, c.center().y));
+            let now = ui.app().doc().sel.caret - start;
+            wrong.check(now == off, || {
+                format!("{line}:{off} {next:?} in {source:.20?}: clicked at {now}")
+            });
         }
-        // rendered lines keep inside of the window as well
-        ui.app().tab().doc.set_caret(0, false);
-        ui.settle();
-        for (c, r) in letters(&ui) {
-            if c == 'W' || c == 'm' {
-                wrong.check(r.right() <= right + 1.0, || format!("{c} at {r:?}"));
-            }
+    }
+    // rendered lines keep inside of the window as well
+    ui.app().tab().doc.set_caret(0, false);
+    ui.settle();
+    for (c, r) in letters(&ui) {
+        if c == 'W' || c == 'm' {
+            wrong.check(r.right() <= right + 1.0, || format!("{c} at {r:?}"));
         }
-        ui.shot("document-font-rendered");
-        // the whole text selected: every line shows its source
-        ui.key(Modifiers::CTRL, Key::A);
-        ui.settle();
-        ui.shot("document-font-source");
-        wrong.finish();
-    });
+    }
+    ui.shot(&format!("document-font-{name}-rendered"));
+    // the whole text selected: every line shows its source
+    ui.key(Modifiers::CTRL, Key::A);
+    ui.settle();
+    ui.shot(&format!("document-font-{name}-source"));
+    wrong.finish();
 }
 
 /// A line keeps its place when the caret comes to it, also with code in the
