@@ -451,7 +451,7 @@ fn inline_ui(ui: &mut Ui, il: &mut Inline, agent: &mut super::Agent) -> Option<I
             ui.horizontal(|ui| {
                 if ui
                     .button(RichText::new("Accept").strong())
-                    .on_hover_text("Ctrl+Enter")
+                    .on_hover_text(crate::shortcuts::shown("Ctrl+Enter"))
                     .clicked()
                     || accept_key
                 {

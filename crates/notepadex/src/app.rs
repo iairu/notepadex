@@ -4,6 +4,7 @@ use crate::dialogs::Dialogs;
 use crate::editor::{self, EditorSettings, ViewState};
 use crate::resources::{self, cmd};
 use crate::scroll_menu::{ResponseExt as _, UiExt as _};
+use crate::shortcuts::shown;
 use crate::tables;
 use egui::{
     pos2, vec2, Align, Align2, Color32, FontId, Key, KeyboardShortcut, Layout, Modifiers, Rect,
@@ -1348,6 +1349,7 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         crate::drives::start(ctx);
         ctx.add_plugin(crate::a11y::Outputs::default());
+        crate::shortcuts::mac::start(ctx);
         #[cfg(target_arch = "wasm32")]
         crate::a11y_web::start(ctx);
         ctx.add_plugin(crate::conceal::Conceal);
@@ -1406,9 +1408,12 @@ impl App {
             let Some(id) = resources::command_id(command) else {
                 continue;
             };
+            let modifiers = crate::shortcuts::modifiers(*ctrl, *alt, *shift);
             let mut text = String::new();
             if *ctrl {
-                text.push_str("Ctrl+");
+                let key = vk_name_to_key(vk);
+                text.push_str(crate::shortcuts::mac::ctrl_name(modifiers, key));
+                text.push('+');
             }
             if *alt {
                 text.push_str("Alt+");
@@ -1417,6 +1422,10 @@ impl App {
                 text.push_str("Shift+");
             }
             text.push_str(&vk_display(vk));
+            // a Mac's keyboard has no Insert: Copy is Cmd+C
+            if *vk == "VK_INSERT" && crate::shortcuts::mac::on() {
+                continue;
+            }
             // Ctrl+Shift+P belongs to the command palette; "Playback" stays
             // reachable from the Macro menu and the toolbar.
             if id == cmd::IDM_MACRO_PLAYBACKRECORDEDMACRO {
@@ -1431,13 +1440,6 @@ impl App {
                 continue;
             }
             if let Some(key) = vk_name_to_key(vk) {
-                let modifiers = Modifiers {
-                    alt: *alt,
-                    ctrl: *ctrl,
-                    shift: *shift,
-                    mac_cmd: false,
-                    command: *ctrl,
-                };
                 shortcuts.push((KeyboardShortcut::new(modifiers, key), id));
             }
         }
@@ -2700,7 +2702,10 @@ impl App {
                     };
                     if let Some(s) = self.shortcut_text.get(id) {
                         // Ctrl+P is Go to File while the palette is on
-                        if !(*id == cmd::IDM_FILE_PRINT && s == "Ctrl+P" && self.go_to_file_key()) {
+                        if !(*id == cmd::IDM_FILE_PRINT
+                            && *s == shown("Ctrl+P")
+                            && self.go_to_file_key())
+                        {
                             button = button.shortcut_text(s.as_str());
                         }
                     }
@@ -2814,7 +2819,7 @@ impl App {
                         // beyond Notepad++: Go to File and the recent folders
                         let mut button = egui::Button::new("Go to File...");
                         if self.go_to_file_key() {
-                            button = button.shortcut_text("Ctrl+P");
+                            button = button.shortcut_text(shown("Ctrl+P"));
                         }
                         if ui.add(button).clicked() {
                             *clicked = Some(crate::file_finder::CMD_GO_TO_FILE);
@@ -4817,6 +4822,16 @@ impl App {
         #[cfg(windows)]
         crate::terminal::distros::frame(self);
 
+        // the window has no menu of macOS to do it
+        if crate::shortcuts::mac::on()
+            && !crate::platform::IS_WEB
+            && ctx.input_mut(|i| {
+                let alone = !i.modifiers.alt && !i.modifiers.shift && !i.modifiers.ctrl;
+                alone && i.consume_key(Modifiers::MAC_CMD, Key::M)
+            })
+        {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+        }
         let mut commands = std::mem::take(&mut self.pending_commands);
         let modal_open = !self.close_queue.is_empty() || crate::os_window::modal_open();
         // Ctrl+Shift+P opens the command palette, as in VS Code (unless
@@ -4831,7 +4846,7 @@ impl App {
             self.close_disabled_palette();
         }
         let palette_key = KeyboardShortcut::new(Modifiers::CTRL | Modifiers::SHIFT, Key::P);
-        if !modal_open && !palette_off && ctx.input_mut(|i| i.consume_shortcut(&palette_key)) {
+        if !modal_open && !palette_off && ctx.input_mut(|i| consume_shortcut(i, &palette_key)) {
             if self.palette.open {
                 self.palette.close();
                 self.tab().view.focus = true;
@@ -4846,7 +4861,7 @@ impl App {
         if !modal_open
             && self.go_to_file_key()
             && ctx.input_mut(|i| {
-                !i.modifiers.shift && !i.modifiers.alt && i.consume_shortcut(&file_key)
+                !i.modifiers.shift && !i.modifiers.alt && consume_shortcut(i, &file_key)
             })
         {
             crate::file_finder::go_to_file(self);
@@ -6055,7 +6070,7 @@ pub fn consume_shortcut(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool 
     );
     let mut taken = false;
     if !moves {
-        if i.consume_shortcut(s) {
+        if crate::shortcuts::mac::consume(i, s) {
             return true;
         }
         // Ctrl+Shift+1 comes as Ctrl+Shift+!
@@ -6081,7 +6096,7 @@ pub fn consume_shortcut(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool 
         let hit = *key == s.logical_key
             && m.alt == s.modifiers.alt
             && m.shift == s.modifiers.shift
-            && m.matches_logically(s.modifiers);
+            && crate::shortcuts::mac::held(*m, s, false);
         taken |= hit;
         !hit
     });
@@ -6092,8 +6107,9 @@ pub fn consume_shortcut(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool 
 /// shell's when Ctrl+T is the shortcut. What it would type goes too.
 fn consume_exactly(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool {
     let (m, want) = (i.modifiers, s.modifiers);
-    let ctrl = want.ctrl || want.command;
-    let same = m.alt == want.alt && m.shift == want.shift && (m.ctrl || m.command) == ctrl;
+    // (on a Mac Control is the shell's)
+    let ctrl = crate::shortcuts::mac::held(m, s, true);
+    let same = m.alt == want.alt && m.shift == want.shift && ctrl;
     if !same || !consume_shortcut(i, s) {
         return false;
     }

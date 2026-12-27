@@ -10,6 +10,10 @@ use std::path::PathBuf;
 
 const SIZE: egui::Vec2 = egui::vec2(1100.0, 760.0);
 
+/// Ctrl without `ctrl`: here the main window, which has the same keyboard as
+/// this one, would take it for its own shortcuts.
+const CTRL: Modifiers = Modifiers::COMMAND;
+
 fn run(ui: &mut Ui, id: i32) {
     ui.app().pending_commands.push(id);
     ui.settle();
@@ -19,7 +23,7 @@ fn run(ui: &mut Ui, id: i32) {
 fn note(ui: &mut Ui, target: Key, text: &str) {
     run(ui, CMD_QUICK_NOTE);
     assert_eq!(ui.dialogs(), ["Quick Note"]);
-    ui.key(Modifiers::CTRL, target);
+    ui.key(CTRL, target);
     ui.type_text(text);
     ui.key(Modifiers::NONE, Key::Enter);
 }
@@ -158,7 +162,7 @@ fn nothing_typed_is_lost() {
             .iter()
             .any(|s| (s.label.clone() + &s.value).contains("Not added")));
         // to the Scratchpad instead
-        ui.key(Modifiers::CTRL, Key::Num2);
+        ui.key(CTRL, Key::Num2);
         ui.key(Modifiers::NONE, Key::Enter);
         assert!(ui.dialogs().is_empty());
         assert_eq!(scratchpad(), "half a thought\n");

@@ -2066,7 +2066,7 @@ fn toolbar(
             }
             let ink = if enabled { t.text } else { t.disabled_text };
             icon(ui.painter(), r, &tool, ink);
-            if resp.on_hover_text(tip).clicked() && enabled {
+            if resp.on_hover_text(crate::shortcuts::shown(tip)).clicked() && enabled {
                 finish_clicks(view);
                 view.tool = tool;
             }
@@ -2092,7 +2092,7 @@ fn toolbar(
             if view.find.is_none()
                 && ui
                     .button("Find")
-                    .on_hover_text("Find text (Ctrl+F)")
+                    .on_hover_text(crate::shortcuts::shown("Find text (Ctrl+F)"))
                     .clicked()
             {
                 after.push(CMD_FIND);
@@ -2144,7 +2144,11 @@ fn toolbar(
                     entries.push(("Zoom In", "Ctrl+Plus", CMD_ZOOM_IN, false));
                     entries.push(("Zoom Out", "Ctrl+Minus", CMD_ZOOM_OUT, false));
                     for (label, tip, id, on) in entries {
-                        if ui.selectable_label(on, label).on_hover_text(tip).clicked() {
+                        if ui
+                            .selectable_label(on, label)
+                            .on_hover_text(crate::shortcuts::shown(tip))
+                            .clicked()
+                        {
                             after.push(id);
                             ui.close();
                         }
@@ -2153,7 +2157,11 @@ fn toolbar(
                 return;
             }
             for (label, tip, id, on) in entries {
-                if ui.selectable_label(on, label).on_hover_text(tip).clicked() {
+                if ui
+                    .selectable_label(on, label)
+                    .on_hover_text(crate::shortcuts::shown(tip))
+                    .clicked()
+                {
                     after.push(id);
                 }
             }
@@ -2164,12 +2172,16 @@ fn toolbar(
                 if id == CMD_ZOOM_OUT
                     && ui
                         .selectable_label(false, format!("{:.0}%", view.zoom * 100.0))
-                        .on_hover_text("Actual Size (Ctrl+1)")
+                        .on_hover_text(crate::shortcuts::shown("Actual Size (Ctrl+1)"))
                         .clicked()
                 {
                     after.push(CMD_ZOOM_RESET);
                 }
-                if ui.button(label).on_hover_text(tip).clicked() {
+                if ui
+                    .button(label)
+                    .on_hover_text(crate::shortcuts::shown(tip))
+                    .clicked()
+                {
                     after.push(id);
                 }
             }
@@ -2268,7 +2280,10 @@ fn menu(
     let n = view.selected.len();
     let m = view.model();
     let mut entry = |ui: &mut Ui, on: bool, label: &str, id: i32| {
-        if ui.add_enabled(on, egui::Button::new(label)).clicked() {
+        if ui
+            .add_enabled(on, egui::Button::new(crate::shortcuts::shown(label)))
+            .clicked()
+        {
             after.push(id);
             ui.close();
         }

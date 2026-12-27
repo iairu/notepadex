@@ -561,7 +561,10 @@ fn act(app: &mut App, ctx: &egui::Context, index: usize, view: &mut View, id: i3
         }
         CMD_GROUP => {
             if ids.len() < 2 {
-                app.notify(ctx, "Select the elements to group first (Ctrl+click)");
+                app.notify(
+                    ctx,
+                    crate::shortcuts::shown("Select the elements to group first (Ctrl+click)"),
+                );
                 return false;
             }
             view.edit().is_some_and(|d| {

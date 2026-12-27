@@ -2187,7 +2187,8 @@ fn show_finder_menu(ui: &mut Ui, f: &Finder) -> Option<FinderCmd> {
             ui.separator();
             continue;
         };
-        let mut b = egui::Button::new(text).shortcut_text(shortcut_of(cmd));
+        let mut b =
+            egui::Button::new(text).shortcut_text(crate::shortcuts::shown(shortcut_of(cmd)));
         if checked {
             b = b.selected(true);
         }
@@ -2428,7 +2429,10 @@ fn multibuffer_ui(
         );
         let any = !edited.is_empty();
         if ui
-            .add_enabled(any, egui::Button::new("Save all").shortcut_text("Ctrl+S"))
+            .add_enabled(
+                any,
+                egui::Button::new("Save all").shortcut_text(crate::shortcuts::shown("Ctrl+S")),
+            )
             .clicked()
         {
             action = Some(MbAction::Save);

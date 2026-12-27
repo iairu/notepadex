@@ -8,6 +8,7 @@ use crate::app::App;
 use crate::dialogs::PREFERENCE_PAGES;
 use crate::native_lang::english_name;
 use crate::resources::{self, cmd};
+use crate::shortcuts::shown;
 use nex_rc::MenuItem;
 use std::collections::HashSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
@@ -159,13 +160,13 @@ fn commands() -> Vec<(String, Vec<Command>)> {
     out
 }
 
-fn key_of(app: &App, id: i32) -> &str {
+fn key_of(app: &App, id: i32) -> String {
     let key = app.shortcut_text.get(&id).map_or("", String::as_str);
     // Ctrl+P is Go to File's while the palette is on, and Print's otherwise
     match id {
-        cmd::IDM_FILE_PRINT if key == "Ctrl+P" && app.go_to_file_key() => "",
-        crate::file_finder::CMD_GO_TO_FILE if app.go_to_file_key() => "Ctrl+P",
-        _ => key,
+        cmd::IDM_FILE_PRINT if key == shown("Ctrl+P") && app.go_to_file_key() => String::new(),
+        crate::file_finder::CMD_GO_TO_FILE if app.go_to_file_key() => shown("Ctrl+P"),
+        _ => key.to_string(),
     }
 }
 
@@ -203,7 +204,7 @@ fn shortcuts(app: &App, commands: &[(String, Vec<Command>)]) -> Page {
         let rows: Vec<Vec<Line>> = list
             .iter()
             .filter(|c| !key_of(app, c.id).is_empty())
-            .map(|c| vec![text(&c.name), keys(key_of(app, c.id))])
+            .map(|c| vec![text(&c.name), keys(&key_of(app, c.id))])
             .collect();
         if !rows.is_empty() {
             blocks.push(heading(menu_title(title)));
@@ -266,7 +267,7 @@ fn menus(app: &App, commands: &[(String, Vec<Command>)]) -> Page {
                 } else {
                     format!("{} > {}", c.path, c.name)
                 };
-                vec![text(&name), keys(key_of(app, c.id))]
+                vec![text(&name), keys(&key_of(app, c.id))]
             })
             .collect();
         blocks.push(table(&["Command", "Keys"], rows));
@@ -292,7 +293,8 @@ fn settings() -> Page {
             .filter(|(page, _, _)| *page == i)
             .map(|(page, key, label)| {
                 let label = label.strip_prefix(&start).unwrap_or(label);
-                vec![Block::Text(link(label, format!("setting:{page}:{key}")))]
+                let label = crate::native_lang::keys(label, label.into());
+                vec![Block::Text(link(&label, format!("setting:{page}:{key}")))]
             })
             .collect();
         if !items.is_empty() {

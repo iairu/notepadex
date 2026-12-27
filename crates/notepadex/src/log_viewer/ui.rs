@@ -215,7 +215,9 @@ fn header(
             };
             let r = ui
                 .add(egui::Button::new(text).selected(false).frame(true))
-                .on_hover_text("Click to show or hide this level, Ctrl+click to show it alone");
+                .on_hover_text(crate::shortcuts::shown(
+                    "Click to show or hide this level, Ctrl+click to show it alone",
+                ));
             r.widget_info(|| {
                 egui::WidgetInfo::selected(egui::Role::CheckBox, true, on, level.name())
             });
@@ -339,9 +341,9 @@ fn header(
                     .desired_width(120.0)
                     .hint_text("Go to: 15:30, +5m"),
             )
-            .on_hover_text(
+            .on_hover_text(crate::shortcuts::shown(
                 "A time (15:30), a date and time, a step (+5m, -1h), or a line number (Ctrl+G)",
-            );
+            ));
         if std::mem::take(&mut view.focus_goto) {
             r.request_focus();
         }
@@ -1152,7 +1154,9 @@ fn rows(
                 at,
                 egui::Button::new(RichText::new(text).color(text_on(t.accent))).fill(t.accent),
             )
-            .on_hover_text("Go to the end and stay there (Ctrl+End)")
+            .on_hover_text(crate::shortcuts::shown(
+                "Go to the end and stay there (Ctrl+End)",
+            ))
             .clicked()
         {
             view.at_end = true;

@@ -605,7 +605,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
             ] {
                 if ui
                     .add_enabled(can(right), egui::Button::new(label))
-                    .on_hover_text(tip)
+                    .on_hover_text(crate::shortcuts::shown(tip))
                     .clicked()
                 {
                     act = Some(Act::Copy(right));
@@ -671,10 +671,10 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
             .and_then(|c| rows.iter().position(|&i| f.entries[i].rel == *c));
         let page = ((body.height() / 22.0) as usize).max(1);
         ui.input_mut(|i| {
-            if idle && i.consume_key(Modifiers::CTRL, Key::ArrowRight) {
+            if idle && i.consume_key(Modifiers::COMMAND, Key::ArrowRight) {
                 act = Some(Act::Copy(true));
             }
-            if idle && i.consume_key(Modifiers::CTRL, Key::ArrowLeft) {
+            if idle && i.consume_key(Modifiers::COMMAND, Key::ArrowLeft) {
                 act = Some(Act::Copy(false));
             }
             if rows.is_empty() {

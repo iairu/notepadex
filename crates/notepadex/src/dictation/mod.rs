@@ -655,7 +655,10 @@ fn take_back(app: &mut App, ctx: &egui::Context, tab: u64) {
     let last = match (index, written.last()) {
         (Some(i), Some(w)) if w.tab == tab && w.revision == app.tabs[i].doc.revision() => i,
         _ => {
-            app.notify(ctx, "The text was changed since: undo it with Ctrl+Z");
+            app.notify(
+                ctx,
+                crate::shortcuts::shown("The text was changed since: undo it with Ctrl+Z"),
+            );
             return;
         }
     };

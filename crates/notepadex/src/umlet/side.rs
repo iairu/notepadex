@@ -577,7 +577,7 @@ fn properties(ui: &mut Ui, view: &mut View, look: &Look<'_>) -> Change {
                     // (pressed, not clicked: the field keeps the keyboard)
                     let b = ui
                         .add(egui::Button::new(s).small().sense(Sense::click()))
-                        .on_hover_text("Ctrl+Space takes the first one");
+                        .on_hover_text(crate::shortcuts::shown("Ctrl+Space takes the first one"));
                     if b.is_pointer_button_down_on() {
                         accept = Some(s.clone());
                     }

@@ -475,21 +475,21 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 ui.separator();
                 if ui
                     .selectable_label(view.zoom.is_none(), "Fit")
-                    .on_hover_text("Fit to Window (Ctrl+0)")
+                    .on_hover_text(crate::shortcuts::shown("Fit to Window (Ctrl+0)"))
                     .clicked()
                 {
                     command = Some(CMD_IMAGE_FIT);
                 }
                 if ui
                     .selectable_label(view.zoom == Some(1.0), "100%")
-                    .on_hover_text("Actual Size (Ctrl+1)")
+                    .on_hover_text(crate::shortcuts::shown("Actual Size (Ctrl+1)"))
                     .clicked()
                 {
                     command = Some(CMD_IMAGE_ACTUAL);
                 }
                 if ui
                     .button("+")
-                    .on_hover_text("Zoom In (Ctrl+Plus)")
+                    .on_hover_text(crate::shortcuts::shown("Zoom In (Ctrl+Plus)"))
                     .clicked()
                 {
                     command = Some(CMD_IMAGE_ZOOM_IN);
@@ -497,7 +497,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 ui.label(format!("{:.0}%", zoom * 100.0));
                 if ui
                     .button("−")
-                    .on_hover_text("Zoom Out (Ctrl+Minus)")
+                    .on_hover_text(crate::shortcuts::shown("Zoom Out (Ctrl+Minus)"))
                     .clicked()
                 {
                     command = Some(CMD_IMAGE_ZOOM_OUT);

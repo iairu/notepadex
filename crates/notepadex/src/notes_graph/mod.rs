@@ -1737,8 +1737,9 @@ pub fn tags_ui(app: &mut App, ui: &mut Ui) {
                         let resp = ui
                             .add(egui::Label::new(text).sense(Sense::click()).truncate())
                             .on_hover_text(format!(
-                                "{term}: {} notes. Click to search, Ctrl+click to add to the search.",
-                                tc.count
+                                "{term}: {} notes. Click to search, {} to add to the search.",
+                                tc.count,
+                                crate::shortcuts::shown("Ctrl+click")
                             ));
                         if resp.hovered() {
                             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
@@ -1765,7 +1766,8 @@ pub fn tags_ui(app: &mut App, ui: &mut Ui) {
                                     .truncate(),
                                 )
                                 .on_hover_text(format!(
-                                    "{term}: {c} notes. Click to search, Ctrl+click to add to the search."
+                                    "{term}: {c} notes. Click to search, {} to add to the search.",
+                                    crate::shortcuts::shown("Ctrl+click")
                                 ));
                             if resp.hovered() {
                                 ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
