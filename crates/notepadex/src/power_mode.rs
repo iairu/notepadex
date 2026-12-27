@@ -4,9 +4,11 @@
 //!
 //! It is off at first, and then costs nothing: no state is kept and no frame
 //! is asked for. While it is on, a key never waits for an effect. The frame
-//! that shows the letter shows the effects exactly as they were in the frame
-//! before, so that only the letter is drawn anew ([`crate::repaint`]); what
-//! the key sets off starts in the frame after it. All particles are one
+//! that shows the letter is one between two others ([`crate::frame_rate`]).
+//! It shows the effects exactly as they were in the frame before, so that
+//! only the letter is drawn anew ([`crate::repaint`]), and the effects move
+//! on in the next one, which comes when it would without the key. All
+//! particles are one
 //! [`Mesh`], there are never more than [`MOST`], and once the last one is
 //! gone nothing is drawn again until the next key.
 //!
@@ -71,9 +73,14 @@ const EFFECTS: i32 = Effect::Fiesta as i32 + 1;
 const FRAME: f32 = 1.0 / 60.0;
 /// The same while only the bar of the Combo Counter does.
 const SLOW: f32 = 1.0 / 20.0;
-/// Keys that come faster than the frames hold the effects up no longer
-/// than this.
-const HELD: f64 = 0.1;
+/// Seconds that the shaken text stays in one place, a little less than two
+/// frames: each time all of it is drawn anew, and without a graphics card that
+/// is most of the work.
+const SHAKES: f32 = 1.8 / 60.0;
+/// A key holds the effects up only when they moved within this time: two
+/// frames and a little more, so that they never miss more than one, also when
+/// a key comes with every frame.
+const HELD: f64 = 2.5 / 60.0;
 /// Seconds without a key after which a combo is over.
 const COMBO: f64 = 3.0;
 /// From this combo on the caret is in flames,
@@ -250,6 +257,8 @@ pub struct State {
     mesh: Arc<Mesh>,
     /// How strongly the text shakes, and where it is because of that.
     shake: f32,
+    /// Seconds since it went to another place.
+    shaken: f32,
     offset: Vec2,
     dice: u32,
     /// The seconds of the fiesta that are over, while there is one.
@@ -272,6 +281,7 @@ impl State {
             particles: Vec::new(),
             mesh: Default::default(),
             shake: 0.0,
+            shaken: SHAKES,
             offset: Vec2::ZERO,
             dice: 0x9E37_79B9,
             fiesta: None,
@@ -582,8 +592,14 @@ impl State {
         if self.shake < 0.4 {
             self.shake = 0.0;
         }
-        let angle = self.any(0.0, std::f32::consts::TAU);
-        self.offset = Vec2::angled(angle) * self.shake;
+        self.shaken += dt;
+        if self.shake == 0.0 {
+            self.offset = Vec2::ZERO;
+        } else if self.shaken >= SHAKES {
+            self.shaken = 0.0;
+            let angle = self.any(0.0, std::f32::consts::TAU);
+            self.offset = Vec2::angled(angle) * self.shake;
+        }
     }
 
     /// A thin flame on top of the caret, as on a candle: the letters beside
@@ -712,11 +728,18 @@ fn ring(m: &mut Mesh, at: Pos2, r: f32, thick: f32, colour: Color32) {
     }
 }
 
+/// Whether the effects stay as they are in this frame: that of a key which
+/// comes between two others.
+fn holds(key: bool, since: f64) -> bool {
+    key && since < HELD
+}
+
 // ----- in the editor --------------------------------------------------------
 
 /// After the text is drawn, as the shapes from the one numbered `first` on:
 /// notes what was typed, moves the effects on and draws them. `caret` is
-/// where the caret is, if it is in sight.
+/// where the caret is, if it is in sight, and `above` the room that the top of
+/// the corner has to leave.
 pub fn show(
     state: &mut Option<Box<State>>,
     o: Options,
@@ -724,6 +747,7 @@ pub fn show(
     doc: &Document,
     caret: Option<Rect>,
     first: usize,
+    above: f32,
 ) {
     if !o.on {
         *state = None;
@@ -778,7 +802,7 @@ pub fn show(
     // ---- the effects move on, but not in the frame of a key: of one that
     // only moves the caret neither
     let since = now - s.stepped;
-    let hold = (typed || key) && since < HELD;
+    let hold = holds(typed || key, since);
     if !hold {
         s.stepped = now;
         // a long pause is not made up for
@@ -820,6 +844,7 @@ pub fn show(
     let counts = o.has(Effect::Combo) && s.combo > 1;
     if counts {
         let left = 1.0 - ((s.stepped - s.typed) / COMBO).clamp(0.0, 1.0) as f32;
+        let area = area.with_min_y(area.top() + above);
         counter(painter, area, s.combo, left);
     }
 
@@ -830,9 +855,9 @@ pub fn show(
         return;
     }
     if moving || !s.pending.is_empty() {
-        ctx.request_repaint_after_secs(FRAME);
+        crate::frame_rate::again(&ctx, FRAME);
     } else if counts {
-        ctx.request_repaint_after_secs(SLOW);
+        crate::frame_rate::again(&ctx, SLOW);
     }
 }
 
@@ -914,6 +939,16 @@ mod tests {
         }
         assert_eq!(checked(o, ID_ON), Some(false));
         assert_eq!(checked(o, ID_ABOUT), None);
+    }
+
+    /// A key gets its frame without the effects in it, but they never miss two
+    /// of their own.
+    #[test]
+    fn a_key_holds_no_frame_up() {
+        let frame = f64::from(FRAME);
+        assert!(holds(true, 0.001) && holds(true, frame));
+        assert!(!holds(true, frame * 3.0) && !holds(true, 1.0));
+        assert!(!holds(false, 0.001));
     }
 
     /// However much is typed there is an end to the particles, and all of

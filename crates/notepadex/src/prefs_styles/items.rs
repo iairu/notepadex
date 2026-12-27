@@ -411,7 +411,7 @@ impl Item {
                 As::Radio(list) => {
                     Control::Pick(list.iter().map(|w| (Value::from(w.0), None)).collect())
                 }
-                As::Choice(list) => words(list),
+                As::Choice(list) | As::Steps(list) => words(list),
                 As::Name(names) => Control::Pick(
                     names()
                         .into_iter()

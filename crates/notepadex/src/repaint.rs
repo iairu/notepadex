@@ -29,6 +29,9 @@ const LOST: usize = 4;
 const RECTS: usize = 6;
 /// Rectangles compared with each other to find those to join.
 const NEAR: usize = 16;
+/// The changed triangles of a mesh are looked at together in squares of this
+/// size, in points.
+const SQUARE: f32 = 64.0;
 /// Around a shape, in pixels: its soft edges, and rounding.
 const EDGE: f32 = 2.0;
 
@@ -191,8 +194,9 @@ fn pair<T, U>(old: &[T], new: &[U], same: impl Fn(&T, &U) -> bool) -> Vec<Option
 
 /// Where a mesh is not what it was, when that is a part of it: the
 /// triangles between those that both begin and both end with. The minimap is
-/// one mesh, of which a key changes one line.
-fn mesh_change(old: &ClippedShape, new: &ClippedShape, scale: f32) -> Option<Px> {
+/// one mesh, of which a key changes one line. The sparks of Power Mode are one
+/// too: far from each other, they are several places and not all between them.
+fn mesh_change(old: &ClippedShape, new: &ClippedShape, scale: f32) -> Option<Vec<Px>> {
     let (Shape::Mesh(a), Shape::Mesh(b)) = (&old.shape, &new.shape) else {
         return None;
     };
@@ -214,14 +218,25 @@ fn mesh_change(old: &ClippedShape, new: &ClippedShape, scale: f32) -> Option<Px>
         .take(least - first)
         .take_while(equal)
         .count();
-    let mut r = Rect::NOTHING;
+    // in the order they are found, so that the same frame is drawn the same way
+    let mut squares: HashMap<[i32; 2], usize> = HashMap::new();
+    let mut rects: Vec<Rect> = Vec::new();
     for (m, t) in [(a, ta), (b, tb)] {
         let n = t.len();
         for t in t.take(n - last).skip(first) {
+            let mut r = Rect::NOTHING;
             corners(m, t).iter().for_each(|v| r.extend_with(v.pos));
+            let square = [r.center().x, r.center().y].map(|x| (x / SQUARE).floor() as i32);
+            let at = *squares.entry(square).or_insert_with(|| {
+                rects.push(r);
+                rects.len() - 1
+            });
+            rects[at] |= r;
         }
     }
-    Some(place(r, new, scale))
+    Some(joined(
+        rects.into_iter().map(|r| place(r, new, scale)).collect(),
+    ))
 }
 
 /// The two of `rects` that waste the least when they are one, and how much.
@@ -501,7 +516,7 @@ impl Picture {
                 if let Some(part) = part {
                     kept[next] = true;
                     next += 1;
-                    damage.push(part.and(all));
+                    damage.extend(part.into_iter().map(|r| r.and(all)));
                 } else {
                     damage.push(place);
                 }
@@ -878,21 +893,45 @@ mod tests {
         // the second bar is longer
         assert_eq!(
             around(bars(&[50.0, 90.0, 70.0, 80.0])),
-            Some(px(8, 8, 102, 17))
+            Some(vec![px(8, 8, 102, 17)])
         );
         // one more at the end
         assert_eq!(
             around(bars(&[50.0, 60.0, 70.0, 80.0, 20.0])),
-            Some(px(8, 38, 32, 47))
+            Some(vec![px(8, 38, 32, 47)])
         );
         // fewer: where it was
-        assert_eq!(around(bars(&[50.0, 60.0, 70.0])), Some(px(8, 28, 92, 37)));
-        assert_eq!(around(bars(&[50.0, 60.0, 70.0, 80.0])), Some(Px::NONE));
+        assert_eq!(
+            around(bars(&[50.0, 60.0, 70.0])),
+            Some(vec![px(8, 28, 92, 37)])
+        );
+        assert_eq!(around(bars(&[50.0, 60.0, 70.0, 80.0])), Some(vec![]));
         // another picture, or not a mesh
         let mut other = Mesh::with_texture(TextureId::User(1));
         other.vertices.push(Vertex::default());
         assert_eq!(around(Shape::mesh(other)), None);
         assert_eq!(around(Shape::Noop), None);
+    }
+
+    #[test]
+    fn sparks_far_from_each_other_are_several_places() {
+        let sparks = |places: &[(f32, f32)]| {
+            let mut mesh = Mesh::default();
+            for (x, y) in places {
+                let r = Rect::from_min_size(pos2(*x, *y), vec2(4.0, 4.0));
+                mesh.add_colored_rect(r, Color32::RED);
+            }
+            shape(Shape::mesh(mesh))
+        };
+        let old = sparks(&[(100.0, 100.0), (400.0, 300.0)]);
+        let new = sparks(&[(102.0, 101.0), (406.0, 303.0)]);
+        let mut places = mesh_change(&old, &new, 1.0).unwrap();
+        places.sort_by_key(|r| r.left);
+        assert_eq!(
+            places,
+            [px(98, 98, 108, 107), px(398, 298, 412, 309)],
+            "where they were and are"
+        );
     }
 
     #[test]

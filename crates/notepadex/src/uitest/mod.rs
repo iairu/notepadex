@@ -149,6 +149,7 @@ mod fields;
 mod find_files;
 mod folders;
 mod fonts;
+mod frame_rate;
 mod graph;
 mod graphics;
 mod help;

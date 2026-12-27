@@ -1167,14 +1167,9 @@ fn page_template(
         None => Cow::Borrowed(preference_template(name)),
     };
     let Some(width) = width else { return whole };
-    // its list is not made of controls
+    // its list is not made of controls: only what is below it is arranged
     if title == crate::gpu::PAGE {
-        let mut whole = whole.into_owned();
-        whole.w = width;
-        for c in &mut whole.controls {
-            c.w = crate::gpu::width(c, Some(width));
-        }
-        return Cow::Owned(whole);
+        return Cow::Owned(crate::frame_rate::arrange_page(ctx, &whole, state, width));
     }
     let hidden = crate::lang_prefs::hidden(state);
     let visible = |c: &Control| !hidden.contains(&c.id_name);

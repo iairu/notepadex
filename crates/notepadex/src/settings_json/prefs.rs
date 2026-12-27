@@ -35,6 +35,8 @@ pub enum As {
     Radio(&'static [(&'static str, &'static str)]),
     /// One of some words, kept as its index.
     Choice(&'static [&'static str]),
+    /// One of some words, each a place of a trackbar.
+    Steps(&'static [&'static str]),
     /// One of the names a list shows, kept as its index. A name that is not
     /// there may come later (a user-defined language).
     Name(fn() -> Vec<String>),
@@ -58,7 +60,7 @@ pub struct Pref {
 /// Name, control and how it is held.
 type Row = (&'static str, &'static str, As);
 
-use As::{Bool, Choice, Colour, List, Name, Number, Percent, Radio, Slider, Text};
+use As::{Bool, Choice, Colour, List, Name, Number, Percent, Radio, Slider, Steps, Text};
 
 const SYSTEM_TRAY: &[&str] = &["none", "minimize", "close", "minimize_and_close"];
 
@@ -982,6 +984,28 @@ const PREFS: &[(&str, &str, &[Row])] = &[
         ],
     ),
     (
+        "frame_rate",
+        crate::gpu::PAGE,
+        &[
+            (
+                "mode",
+                crate::frame_rate::SETTING,
+                Choice(crate::frame_rate::NAMES),
+            ),
+            (
+                "custom",
+                crate::frame_rate::CUSTOM,
+                Steps(crate::frame_rate::STEPS),
+            ),
+            (
+                "background",
+                crate::frame_rate::BACKGROUND,
+                Steps(crate::frame_rate::STEPS),
+            ),
+            ("show_counter", crate::frame_rate::COUNTER, Bool),
+        ],
+    ),
+    (
         "misc",
         "MISC.",
         &[
@@ -1414,6 +1438,8 @@ const VIEW: &[ViewRow] = &[
 const NOT_HERE: &[&str] = &[
     // whether the setup was there (crate::setup)
     "NotepadEXView/setupDone",
+    // whether a message was shown (crate::frame_rate)
+    "NotepadEXView/powerUseTold",
     // what the Print window was set to the last time (crate::print_setup)
     "NotepadEXView/printing",
     // where the window was, not a setting
@@ -1595,7 +1621,7 @@ impl As {
             Text | Number(..) | Colour | List(_) | As::Object => ("Text", ""),
             Radio(_) => ("Text", "radio:"),
             Choice(_) | Name(_) => ("Select", ""),
-            Percent(..) | Slider(..) => ("Slider", ""),
+            Percent(..) | Slider(..) | Steps(_) => ("Slider", ""),
         };
         format!("Preferences/{page}/{kind}/{mark}{id}")
     }
@@ -1615,7 +1641,9 @@ impl As {
             Colour => "a colour: \"#RRGGBB\"".into(),
             List(_) => "a list of texts".into(),
             Radio(words) => format!("one of {}", quoted(&mut words.iter().map(|w| w.0))),
-            Choice(words) => format!("one of {}", quoted(&mut words.iter().copied())),
+            Choice(words) | Steps(words) => {
+                format!("one of {}", quoted(&mut words.iter().copied()))
+            }
             Name(_) => "one of the names in the list of Preferences".into(),
             As::Object => "an object".into(),
         }
@@ -1666,7 +1694,7 @@ impl As {
                 let found = words.iter().find(|(name, _)| name.eq_ignore_ascii_case(w));
                 found.ok_or_else(wrong)?.1.to_string()
             }
-            Choice(words) => {
+            Choice(words) | Steps(words) => {
                 // "caret_width": 2 is as good as "2"
                 let w = match v {
                     Value::Number(n) => n.to_string(),
@@ -1700,7 +1728,7 @@ impl As {
             return Some(match self {
                 Bool => false.into(),
                 Radio(words) => words.first()?.0.into(),
-                Choice(words) => (*words.first()?).into(),
+                Choice(words) | Steps(words) => (*words.first()?).into(),
                 Name(names) => names().first()?.as_str().into(),
                 Slider(a, _) | Percent(a, _) => (*a).into(),
                 List(_) => Value::Array(Vec::new()),
@@ -1732,7 +1760,7 @@ impl As {
                     .into(),
             ),
             Radio(words) => Some(words.iter().find(|(_, id)| *id == s)?.0.into()),
-            Choice(words) => Some((*words.get(s.parse::<usize>().ok()?)?).into()),
+            Choice(words) | Steps(words) => Some((*words.get(s.parse::<usize>().ok()?)?).into()),
             Name(names) => Some(names().get(s.parse::<usize>().ok()?)?.as_str().into()),
             As::Object => serde_json::from_str(s).ok().filter(Value::is_object),
         }

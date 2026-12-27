@@ -1223,6 +1223,8 @@ pub struct EditorSettings {
     pub cats: crate::pixel_cats::Options,
     /// Plugins > Power Mode Effects.
     pub power: crate::power_mode::Options,
+    /// Preferences > Graphics > Show FPS counter on editor.
+    pub fps_counter: bool,
     /// View > Minimap and Scroll Bar Marks (crate::minimap).
     pub minimap: bool,
     pub scroll_marks: bool,
@@ -6477,9 +6479,18 @@ fn show_editor(
                 *r = Rect::from_x_y_ranges(axis - r.max.x..=axis - r.min.x, r.y_range());
             }
             let power = &mut view.power;
-            crate::power_mode::show(power, s.power, &painter, doc, caret, first_shape);
+            let above = if s.fps_counter {
+                crate::frame_rate::COUNTER_HEIGHT
+            } else {
+                0.0
+            };
+            crate::power_mode::show(power, s.power, &painter, doc, caret, first_shape, above);
         } else if view.power.is_some() {
             view.power = None;
+        }
+        if s.fps_counter {
+            let corner = painter.clip_rect().right_top();
+            crate::frame_rate::counter(&painter, corner, k.fg, k.bg);
         }
 
         // ---- the minimap and the marks along the scroll bar --------------
@@ -7590,6 +7601,7 @@ mod tests {
             sticky_scroll: false,
             backdrop: None,
             cats: Default::default(),
+            fps_counter: false,
             power: Default::default(),
             minimap: false,
             scroll_marks: false,

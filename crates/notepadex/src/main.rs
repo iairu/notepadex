@@ -128,6 +128,7 @@ mod foreign;
 mod formatters;
 #[cfg(not(target_arch = "wasm32"))]
 mod found_fonts;
+mod frame_rate;
 mod freeze;
 mod front_matter;
 mod function_list;
