@@ -1559,7 +1559,11 @@ impl Syntax {
                 Some(_) => self.large / 2,
                 None => self.large,
             };
+            // (its text is not the one that is parsed, see sql_escapes)
             let splits = match &tab.parser {
+                Parser::Tree { config, .. } if &*config.name == "sql" && self.sql_backslash => {
+                    false
+                }
                 Parser::Tree { config, .. } => nex_syntax::sections::splits(config),
                 Parser::Lexer(_) => false,
             };
@@ -1579,8 +1583,7 @@ impl Syntax {
                 tab.parts_seen = sections.arrived();
                 // those from before begin where it seemed right
                 if let Some(scan) = sections.scan() {
-                    tab.parts
-                        .retain(|p| scan.starts.binary_search(&p.window.start).is_ok());
+                    tab.parts.retain(|p| scan.starts_at(p.window.start));
                 }
             }
             if tab.at.is_some() {
@@ -1610,7 +1613,7 @@ impl Syntax {
     /// [`in_parts`](Self::in_parts), as soon as `ask` says. `None` when it
     /// turns out that it needs a tree of all of it.
     #[cfg(not(target_arch = "wasm32"))]
-    fn sections(&mut self, tab_id: u64, doc: &Document, ask: Ask) -> Option<&Sections> {
+    fn sections(&mut self, tab_id: u64, doc: &Document, ask: Ask) -> Option<&mut Sections> {
         let tab = self.tabs.get_mut(&tab_id)?;
         let (Some(sections), Parser::Tree { doc: syntax, .. }) = (&mut tab.sections, &tab.parser)
         else {
@@ -1652,9 +1655,11 @@ impl Syntax {
         let rope = doc.rope();
         let slice = |r: Range<usize>| -> String { rope.chunks_in_range(r).collect() };
         let whole = |w: &Window| {
-            let mut text = String::with_capacity(w.lead.len() + w.end - w.start);
-            text.push_str(w.lead);
+            let around = w.lead.len() + w.tail.len();
+            let mut text = String::with_capacity(around + w.end - w.start);
+            text.push_str(&w.lead);
             text.extend(rope.chunks_in_range(w.start..w.end));
+            text.push_str(&w.tail);
             // the escapes keep every byte where it is
             if sql {
                 sql_escapes(text)
@@ -1690,8 +1695,9 @@ impl Syntax {
             p.at = Some(doc.text_state());
             let within = before.start <= c.start && c.old_end <= before.end;
             if within {
-                let row = rope.offset_to_point(p.window.start).row as usize;
-                let inner = p.window.change(&c, row);
+                let begin = rope.offset_to_point(p.window.start);
+                let (row, column) = (begin.row as usize, begin.column as usize);
+                let inner = p.window.change(&c, row, column);
                 let new = slice(c.start..c.new_end);
                 if sql || !p.parser.edit(&inner, &new) {
                     // compares the two, and parses what is new
@@ -1709,9 +1715,17 @@ impl Syntax {
         #[cfg(not(target_arch = "wasm32"))]
         let known = tab.sections.as_ref().and_then(Sections::scan);
         #[cfg(not(target_arch = "wasm32"))]
-        let known = known.and_then(|s| window::between(s, &range));
+        let known = known.and_then(|s| Some((s, window::between(s, &range)?)));
+        #[cfg(not(target_arch = "wasm32"))]
+        let known = match (known, &tab.parser) {
+            (Some((scan, (from, to))), Parser::Tree { config, .. }) => {
+                let around = scan.around(config, from, to);
+                Some((from.at, to.map(|to| to.at), around))
+            }
+            _ => None,
+        };
         #[cfg(target_arch = "wasm32")]
-        let known: Option<(usize, Option<usize>)> = None;
+        let known: Option<(usize, Option<usize>, (String, String))> = None;
         let (behind, ahead) = match doc.len_bytes() > self.limit {
             true => (window::BEHIND, window::AHEAD),
             false => (window::NEAR, window::NEAR),
@@ -1731,13 +1745,26 @@ impl Syntax {
         // whole lines, unless they are very long
         let end = clip(range.end + ahead);
         let end = line_at(end).max(range.end);
-        let (start, end) = known.map_or((start, end), |(s, e)| (s, e.unwrap_or(end)));
+        let (start, end) = match &known {
+            Some((s, e, _)) => (*s, e.unwrap_or(end)),
+            None => (start, end),
+        };
+        let guessed = known.is_none();
         let head = slice(0..clip(256));
-        let make = |start: usize, parser: &Parser, registry: &mut Registry| {
+        let mut around = known.map(|(.., around)| around);
+        let mut make = |start: usize, parser: &Parser, registry: &mut Registry| {
+            let (lead, tail) = match around.take() {
+                Some((lead, tail)) => (lead.into(), tail),
+                None => {
+                    let lead = window::lead(lang.lang_type, &slice(start..end), &head);
+                    (lead.into(), String::new())
+                }
+            };
             let window = Window {
                 start,
                 end,
-                lead: window::lead(lang.lang_type, &slice(start..end), &head),
+                lead,
+                tail,
             };
             let mut parser = parser.again(registry);
             parser.set_text(whole(&window));
@@ -1755,7 +1782,7 @@ impl Syntax {
             }
         };
         let mut part = make(start, &tab.parser, &mut self.registry);
-        let errors = part.parser.errors().filter(|e| *e > 0 && known.is_none());
+        let errors = part.parser.errors().filter(|e| *e > 0 && guessed);
         if let Some(errors) = errors {
             let other = window::other_start(&slice(start..range.start), lang.lang_type)
                 .map(|at| make(start + at, &tab.parser, &mut self.registry));
@@ -1797,7 +1824,8 @@ impl Syntax {
                 window: Window {
                     start: 0,
                     end: 0,
-                    lead,
+                    lead: lead.into(),
+                    tail: String::new(),
                 },
                 parser,
                 at: None,
@@ -1811,7 +1839,8 @@ impl Syntax {
         part.window = Window {
             start: 0,
             end: text.len(),
-            lead,
+            lead: lead.into(),
+            tail: String::new(),
         };
         let all = format!("{lead}{text}");
         part.parser
@@ -1924,6 +1953,45 @@ impl Syntax {
         }
     }
 
+    /// The items of the [`outline`](Self::outline) around byte `at`, the
+    /// outermost first, without a list of all of them.
+    pub fn symbols_around(
+        &mut self,
+        tab_id: u64,
+        lang: &Language,
+        doc: &Document,
+        ask: Ask,
+        at: usize,
+    ) -> Option<Vec<OutlineItem>> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(config) = self.outlined(lang, doc) {
+            self.tree_tab(tab_id, config);
+            if self.in_parts(tab_id, doc) {
+                if let Some(sections) = self.sections(tab_id, doc, ask) {
+                    let scan = sections.scan();
+                    return Some(scan.map(|s| s.outline.containing(at)).unwrap_or_default());
+                }
+            }
+        }
+        let items = self.outline(tab_id, lang, doc, ask)?;
+        let around = nex_syntax::symbols_containing(&items, at);
+        Some(around.into_iter().cloned().collect())
+    }
+
+    /// The grammar of a document whose [`outline`](Self::outline) can be
+    /// told.
+    fn outlined(&mut self, lang: &Language, doc: &Document) -> Option<Arc<HighlightConfig>> {
+        // of a file that stays on the disk there is no text here
+        if doc.len_bytes() > self.limit || doc.is_outside() || lexer_for(lang, doc).is_some() {
+            return None;
+        }
+        let Loading::Ready(Some(config)) = self.config_for(lang, doc) else {
+            return None;
+        };
+        config.outline()?;
+        Some(config)
+    }
+
     /// The outline of a tab's document from its syntax tree (zedex's
     /// `outline.scm` queries): `None` when its language has no grammar
     /// with an outline query, or the grammar is still loading. Ranges are
@@ -1935,24 +2003,12 @@ impl Syntax {
         doc: &Document,
         ask: Ask,
     ) -> Option<Arc<Vec<OutlineItem>>> {
-        // of a file that stays on the disk there is no text here
-        if doc.len_bytes() > self.limit || doc.is_outside() || lexer_for(lang, doc).is_some() {
-            return None;
-        }
-        let Loading::Ready(Some(config)) = self.config_for(lang, doc) else {
-            return None;
-        };
-        config.outline()?;
+        let config = self.outlined(lang, doc)?;
         self.tree_tab(tab_id, config);
         #[cfg(not(target_arch = "wasm32"))]
         if self.in_parts(tab_id, doc) {
             if let Some(sections) = self.sections(tab_id, doc, ask) {
-                return Some(
-                    sections
-                        .scan()
-                        .map(|s| s.outline.clone())
-                        .unwrap_or_default(),
-                );
+                return Some(sections.outline(ask));
             }
         }
         self.bring_up_to_date(tab_id, lang, doc);
@@ -2519,5 +2575,111 @@ mod tests {
         doc.replace_range(100, doc.len_chars(), "");
         s.lines(1, lang, &doc, None, 0, 2, ALL);
         assert!(s.tabs[&1].sections.is_none() && s.tabs[&1].at.is_some());
+    }
+    /// So does one that is a single long thing, such as a class or an array.
+    #[test]
+    fn a_long_thing_is_known_without_its_tree() {
+        let some = |count: usize, part: &str| -> String {
+            (0..count)
+                .map(|n| part.replace("{n}", &n.to_string()))
+                .collect()
+        };
+        let row = "  {\n    \"id\": {n},\n    \"name\": \"a {n}\",\n    \"at\": [1, null]\n  },\n";
+        let method = "  // part {n}\n  public function item_{n}($a) {\n    return ['id' => {n}, 'b' => \"x $a\"];\n  }\n\n";
+        let cell = "<tr class=\"r{n}\">\n  <td>a &amp; {n}</td>\n</tr>\n";
+        let value = "({n}, 'item {n}'),\n";
+        let texts = [
+            (
+                "a.json",
+                format!("{{\n\"rows\": [\n{}  {{}}\n]\n}}\n", some(18_000, row)),
+                row,
+            ),
+            (
+                "a.php",
+                format!("<?php\nclass Big {{\n{}}}\n", some(14_000, method)),
+                method,
+            ),
+            (
+                "a.html",
+                format!(
+                    "<html>\n<body>\n<table>\n{}</table>\n</body>\n</html>\n",
+                    some(25_000, cell)
+                ),
+                cell,
+            ),
+            (
+                "a.sql",
+                format!("INSERT INTO t VALUES\n{}(0, 'z');\n", some(60_000, value)),
+                value,
+            ),
+        ];
+        for (file, text, more) in texts {
+            assert!(text.len() > syntax_sections::LARGE, "{file}");
+            let mut doc = Document::from_bytes(text.as_bytes());
+            doc.path = Some(file.into());
+            let lang = nex_core::lang::detect(std::path::Path::new(file));
+            let new = |large: usize| {
+                let mut s = Syntax::new();
+                s.large = large;
+                s.sync_theme(None, &Theme::new(crate::theme::Mode::Light));
+                s
+            };
+            let (mut s, mut whole) = (new(syntax_sections::LARGE), new(usize::MAX));
+            s.wait(lang, &doc);
+            whole.wait(lang, &doc);
+            let mut same = |doc: &Document, what: &str| {
+                let outline = whole.outline(1, lang, doc, Ask::Now);
+                assert!(
+                    s.outline(1, lang, doc, Ask::Now) == outline,
+                    "{file}, {what}"
+                );
+                let lines = doc.len_lines();
+                for first in [0, lines / 3 + 1, lines / 2 + 2, lines - 9] {
+                    let mut look = || {
+                        let part = s.lines(1, lang, doc, None, first, first + 9, ALL);
+                        (part, whole.lines(1, lang, doc, None, first, first + 9, ALL))
+                    };
+                    look();
+                    let mut tries = 0;
+                    while tries < 500 && look().0 != look().1 {
+                        std::thread::sleep(std::time::Duration::from_millis(10));
+                        tries += 1;
+                    }
+                    let (part, all) = look();
+                    assert_eq!(part, all, "{file}, {what}, line {first}");
+                }
+                let len = doc.len_bytes();
+                let tab = &s.tabs[&1];
+                assert!(tab.at.is_none() && !tab.sections.as_ref().unwrap().refused());
+                assert!(
+                    s.weight(1, len) < 20 * len,
+                    "{file}: {}",
+                    s.weight(1, len) / len
+                );
+            };
+            same(&doc, "as it is");
+            // in the middle, where one of its parts begins
+            let begins = more.split(['\n', '{']).next().unwrap();
+            let begins = if begins.trim().is_empty() {
+                "  {"
+            } else {
+                begins
+            };
+            let middle = (doc.len_lines() / 2..)
+                .find(|l| doc.line_text(*l).starts_with(begins))
+                .unwrap();
+            let at = doc.line_start(middle);
+            doc.replace_range(at, at, &more.replace("{n}", "77"));
+            same(&doc, "one more");
+            doc.replace_range(at, at + 1, "");
+            same(&doc, "a character less");
+            // something around all of it, one end first
+            if file == "a.json" {
+                doc.replace_range(0, 0, "[");
+                let end = doc.len_chars();
+                doc.replace_range(end, end, "]");
+                same(&doc, "in a list");
+            }
+        }
     }
 }
