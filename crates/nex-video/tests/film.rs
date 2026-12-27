@@ -81,8 +81,8 @@ fn check(f: &Frame, left: &str, right: &str) -> Result<(), String> {
         let is = colour(f, at);
         if is != want {
             // (what it looks like: eight by six colours)
-            let row = |y| {
-                (0..8)
+            let row = |y: usize| {
+                (0..8usize)
                     .map(|x| &colour(f, [20 + x * 40, 15 + y * 30])[..1])
                     .collect()
             };
