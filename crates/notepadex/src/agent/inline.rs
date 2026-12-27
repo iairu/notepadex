@@ -1,10 +1,12 @@
 //! Edit > Inline Assist, forked from Zed's inline assistant: a prompt
 //! that opens over the selection (or at the caret), sends the document
-//! around it to the chosen model (Ollama's or a hosted one) with Zed's content prompt, and shows the
+//! around it to the model or external agent chosen in the Agent Panel (the
+//! prompt has the same lists) with Zed's content prompt, and shows the
 //! rewrite as a diff to Accept or Reject. Accept replaces the selection
 //! (inserts at the caret) as one undo step.
 
 use super::ollama::Event;
+use super::{acp, Action, CallState, Entry, Thread};
 use crate::app::App;
 use crate::motion::UiExt as _;
 use egui::{RichText, Ui};
@@ -20,6 +22,8 @@ const CONTEXT_CHARS: usize = 12_000;
 pub enum State {
     Prompt,
     Generating,
+    /// The external agent asks to be signed in to.
+    SignIn,
     Done,
     Error(String),
 }
@@ -42,6 +46,14 @@ pub struct Inline {
 impl Inline {
     fn insert(&self) -> bool {
         self.start == self.end
+    }
+
+    /// An answer without a text is an error, not a deletion.
+    fn needs_text(&mut self) {
+        if self.state == State::Done && self.output().trim().is_empty() && !self.original.is_empty()
+        {
+            self.state = State::Error("The model gave back nothing to put there.".into());
+        }
     }
 
     /// The rewrite: the model's code block, or all it wrote. A selection
@@ -73,6 +85,50 @@ pub fn extract(raw: &str) -> String {
         None => body.strip_suffix("```").unwrap_or(body),
     };
     body.strip_suffix('\n').unwrap_or(body).to_string()
+}
+
+/// What an external agent is told besides: it has tools of its own.
+const ANSWER_ONLY: &str = "\n\nAnswer with that code block only. You may read other files of the project if you need them, but don't change any file and don't run commands: your answer is shown to the user as a diff, and put into the document when they accept it.";
+
+/// What an external agent wrote after its last tool call.
+fn answer(t: &Thread) -> String {
+    let last = t.entries.iter().rposition(|e| matches!(e, Entry::Call(_)));
+    let after = &t.entries[last.map_or(0, |i| i + 1)..];
+    let texts = after.iter().filter_map(|e| match e {
+        Entry::Assistant { text, .. } => Some(text.as_str()),
+        _ => None,
+    });
+    texts.collect()
+}
+
+/// How far an external agent is, and why it has no answer.
+fn state(t: &Thread, name: &str) -> State {
+    if t.auth {
+        return State::SignIn;
+    }
+    if t.busy() {
+        return State::Generating;
+    }
+    let error = t.entries.iter().rev().find_map(|e| match e {
+        Entry::Error(e) => Some(e.clone()),
+        _ => None,
+    });
+    if let Some(e) = error {
+        return State::Error(e);
+    }
+    if !answer(t).trim().is_empty() {
+        return State::Done;
+    }
+    if let Some(c) = t.calls.iter().find(|c| c.state == CallState::Denied) {
+        return State::Error(format!(
+            "{name} wanted to do more than answer ({}), which Inline Assist does not allow. Ask it in the Agent Panel instead.",
+            c.title
+        ));
+    }
+    State::Error(match t.entries.last() {
+        Some(Entry::Note(n)) => n.clone(),
+        _ => format!("{name} gave no answer."),
+    })
 }
 
 /// Zed's content prompt for a document, the selection marked.
@@ -143,7 +199,7 @@ pub fn content_prompt(
 
 /// Edit > Inline Assist: opens the prompt over the active document's
 /// selection.
-pub fn start(app: &mut App) {
+pub fn start(app: &mut App, ctx: &egui::Context) {
     if app.tabs.is_empty() {
         app.new_document();
     }
@@ -156,6 +212,7 @@ pub fn start(app: &mut App) {
     let doc = &app.tabs[i].doc;
     let (a, c) = (doc.sel.anchor, doc.sel.caret);
     let (start, end) = (a.min(c), a.max(c));
+    let original = doc.slice(start, end);
     // the prompt already open on this selection: back to it
     if let Some(open) = &mut app.agent.inline {
         if open.tab_id == app.tabs[i].id && open.start == start && open.end == end {
@@ -163,11 +220,16 @@ pub fn start(app: &mut App) {
             return;
         }
     }
+    quit(app);
+    // an agent takes a while to start: it does while the prompt is typed
+    if !app.agent.settings.external.is_empty() {
+        super::check::start(app, ctx);
+    }
     app.agent.inline = Some(Inline {
         tab_id: app.tabs[i].id,
         start,
         end,
-        original: doc.slice(start, end),
+        original,
         prompt: String::new(),
         state: State::Prompt,
         raw: String::new(),
@@ -177,15 +239,24 @@ pub fn start(app: &mut App) {
     });
 }
 
+/// Ends the prompt and what is being written for it.
+fn quit(app: &mut App) -> Option<Inline> {
+    acp::end_assist(&mut app.agent);
+    let il = app.agent.inline.take()?;
+    il.cancel.store(true, Ordering::Relaxed);
+    Some(il)
+}
+
 fn generate(app: &mut App, ctx: &egui::Context) {
     let Some(il) = app.agent.inline.as_ref() else {
         return;
     };
     let Some(i) = app.tabs.iter().position(|t| t.id == il.tab_id) else {
-        app.agent.inline = None;
+        quit(app);
         return;
     };
-    if app.agent.settings.model.is_empty() {
+    let external = !app.agent.settings.external.is_empty();
+    if app.agent.settings.model.is_empty() && !external {
         if let Some(il) = app.agent.inline.as_mut() {
             il.state =
                 State::Error("Choose a model first (ollama pull qwen3, or add an API key in the Agent Panel's Settings).".into());
@@ -214,6 +285,15 @@ fn generate(app: &mut App, ctx: &egui::Context) {
         }
     }
     let prompt = content_prompt(&language, &text, start, end, il.prompt.trim());
+    // what is wrong with the model is found anew, and said below
+    app.agent.check = None;
+    if external {
+        let il = app.agent.inline.as_mut().expect("open");
+        il.raw.clear();
+        il.rx = None;
+        il.state = State::Generating;
+        return acp::assist(app, ctx, prompt + ANSWER_ONLY);
+    }
     let a = &app.agent;
     // an edit wants the answer, not the thought process
     let think = (a.settings.provider.hosted() || a.model().is_some_and(|m| m.supports_thinking()))
@@ -240,8 +320,7 @@ fn generate(app: &mut App, ctx: &egui::Context) {
 }
 
 fn close(app: &mut App) {
-    if let Some(il) = app.agent.inline.take() {
-        il.cancel.store(true, Ordering::Relaxed);
+    if let Some(il) = quit(app) {
         if let Some(i) = app.tabs.iter().position(|t| t.id == il.tab_id) {
             app.activate(i);
             app.tabs[i].view.focus = true;
@@ -254,7 +333,7 @@ fn accept(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let Some(i) = app.tabs.iter().position(|t| t.id == il.tab_id) else {
-        app.agent.inline = None;
+        quit(app);
         return;
     };
     let mut output = il.output();
@@ -290,8 +369,24 @@ fn accept(app: &mut App, ctx: &egui::Context) {
     close(app);
 }
 
+/// What the external agent has written.
+fn follow_agent(a: &mut super::Agent) {
+    let (Some(il), Some(t)) = (a.inline.as_mut(), a.assist.as_ref()) else {
+        return;
+    };
+    let id = t.external.as_deref().unwrap_or_default();
+    let name = acp::find(&a.settings.agents, id).map_or_else(|| id.to_string(), |s| s.name);
+    il.raw = answer(t);
+    il.state = state(t, &name);
+    il.needs_text();
+    if matches!(il.state, State::Done | State::Error(_)) {
+        acp::end_assist(a);
+    }
+}
+
 /// Every frame: the streamed answer, and the prompt over the editor.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
+    follow_agent(&mut app.agent);
     let Some(il) = app.agent.inline.as_mut() else {
         return;
     };
@@ -308,14 +403,12 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         }
         if il.state != State::Generating {
             il.rx = None;
-            if il.state == State::Done && il.output().trim().is_empty() && !il.original.is_empty() {
-                il.state = State::Error("The model gave back nothing to put there.".into());
-            }
+            il.needs_text();
         }
     }
     // the prompt shows over its own document only
     let Some(i) = app.tabs.iter().position(|t| t.id == il.tab_id) else {
-        app.agent.inline = None;
+        quit(app);
         return;
     };
     if i != app.active.min(app.tabs.len() - 1) {
@@ -336,6 +429,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
         _ => ctx.content_rect().center_top() + egui::vec2(-width / 2.0, 80.0),
     };
     let mut action = None;
+    let mut actions = Vec::new();
     let t = app.theme;
     let mut il = app.agent.inline.take().expect("open");
     egui::Area::new(egui::Id::unique("inline_assist"))
@@ -347,13 +441,42 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 .show(ui, |ui| {
                     ui.set_width(width);
                     ui.visuals_mut().override_text_color = Some(t.text);
-                    action = inline_ui(ui, &mut il, &mut app.agent);
+                    action = inline_ui(ui, &mut il, &mut app.agent, &t, &mut actions);
                 });
         });
     app.agent.inline = Some(il);
+    for a in actions {
+        match a {
+            Action::Auth(method) => {
+                if let Some(serial) = app.agent.assist.as_ref().map(|t| t.serial) {
+                    acp::authenticate(app, ctx, serial, &method);
+                }
+            }
+            Action::Retry => {
+                let id = app.agent.assist.as_ref().and_then(|t| t.external.clone());
+                acp::end_assist(&mut app.agent);
+                acp::start_again(&mut app.agent, &id.unwrap_or_default());
+                action = Some(InlineAction::Generate);
+            }
+            a => {
+                // another one was picked: what was wrong is not any more
+                if matches!(a, Action::Check | Action::AgentModel(_)) {
+                    acp::end_assist(&mut app.agent);
+                    if let Some(il) = app.agent.inline.as_mut() {
+                        if matches!(il.state, State::Error(_) | State::SignIn) {
+                            il.state = State::Prompt;
+                        }
+                        il.focus = true;
+                    }
+                }
+                super::act(app, ctx, vec![a]);
+            }
+        }
+    }
     match action {
         Some(InlineAction::Generate) => generate(app, ctx),
         Some(InlineAction::Stop) => {
+            acp::end_assist(&mut app.agent);
             if let Some(il) = app.agent.inline.as_mut() {
                 il.cancel.store(true, Ordering::Relaxed);
                 il.rx = None;
@@ -373,9 +496,24 @@ enum InlineAction {
     Close,
 }
 
-fn inline_ui(ui: &mut Ui, il: &mut Inline, agent: &mut super::Agent) -> Option<InlineAction> {
+/// The least room for the prompt beside the lists.
+const PROMPT_WIDTH: f32 = 200.0;
+
+fn inline_ui(
+    ui: &mut Ui,
+    il: &mut Inline,
+    agent: &mut super::Agent,
+    t: &crate::theme::Theme,
+    actions: &mut Vec<Action>,
+) -> Option<InlineAction> {
     let mut action = None;
-    let escape = ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
+    let external = !agent.settings.external.is_empty();
+    let lists = if external { 300.0 } else { 150.0 };
+    let mut beside = true;
+    // (Esc closes an open list first)
+    let listing = egui::Popup::is_any_open(ui.ctx());
+    let escape =
+        !listing && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Escape));
     ui.horizontal(|ui| {
         ui.label(RichText::new("Assist").strong());
         let hint = if il.insert() {
@@ -383,12 +521,15 @@ fn inline_ui(ui: &mut Ui, il: &mut Inline, agent: &mut super::Agent) -> Option<I
         } else {
             "Ask to transform the selection…"
         };
+        // the button to close, and the spaces
+        let room = ui.available_width() - 40.0;
+        beside = room - lists >= PROMPT_WIDTH;
         let r = ui.add_enabled(
             il.state != State::Generating,
             egui::TextEdit::singleline(&mut il.prompt)
                 .id_salt("inline_prompt")
                 .hint_text(hint)
-                .desired_width((ui.available_width() - 190.0).max(120.0)),
+                .desired_width(if beside { room - lists } else { room }),
         );
         if il.focus {
             r.request_focus();
@@ -398,12 +539,28 @@ fn inline_ui(ui: &mut Ui, il: &mut Inline, agent: &mut super::Agent) -> Option<I
         if entered && !il.prompt.trim().is_empty() && il.state != State::Generating {
             action = Some(InlineAction::Generate);
         }
-        super::model_picker(ui, agent, "inline_model", 150.0, false);
+        if beside {
+            ui.add_enabled_ui(il.state != State::Generating, |ui| {
+                super::pickers(ui, agent, "inline_model", lists, actions);
+            });
+        }
         if ui.small_button("✕").on_hover_text("Close (Esc)").clicked() {
             action = Some(InlineAction::Close);
         }
     });
-    if agent.models_error.is_some() && agent.models.is_empty() {
+    if !beside {
+        ui.add_enabled_ui(il.state != State::Generating, |ui| {
+            ui.horizontal(|ui| {
+                let width = ui.available_width();
+                super::pickers(ui, agent, "inline_model", width, actions);
+            });
+        });
+    }
+    if agent.trouble().is_some() || external {
+        if !matches!(il.state, State::Generating | State::SignIn) {
+            super::check::ui(ui, agent, t, actions);
+        }
+    } else if agent.models_error.is_some() && agent.models.is_empty() {
         ui.label(
             RichText::new(agent.models_error.clone().unwrap_or_default())
                 .small()
@@ -441,6 +598,19 @@ fn inline_ui(ui: &mut Ui, il: &mut Inline, agent: &mut super::Agent) -> Option<I
             });
             let lines = super::diff_lines(&il.original, &il.output(), 3);
             super::diff_ui(ui, "inline_diff", &lines, 280.0);
+        }
+        State::SignIn => {
+            if let Some(thread) = &agent.assist {
+                super::auth_ui(ui, agent, thread, t, actions);
+                let said = match thread.entries.last() {
+                    Some(Entry::Error(e)) => Some(RichText::new(e).color(t.error)),
+                    Some(Entry::Note(n)) => Some(RichText::new(n).weak()),
+                    _ => None,
+                };
+                if let Some(said) = said {
+                    ui.add(egui::Label::new(said).wrap());
+                }
+            }
         }
         State::Done => {
             let lines = super::diff_lines(&il.original, &il.output(), 3);
@@ -498,6 +668,41 @@ mod tests {
         assert_eq!(extract("```"), "");
         assert_eq!(extract("<think>x</think>plain answer\n"), "plain answer");
         assert_eq!(extract("```\na\n\nb\n```"), "a\n\nb");
+    }
+
+    #[test]
+    fn an_agents_answer_is_read() {
+        let say = |text: &str| Entry::Assistant {
+            thinking: String::new(),
+            text: text.into(),
+        };
+        let mut t = Thread {
+            acp_busy: true,
+            ..Thread::default()
+        };
+        t.entries = vec![
+            say("I look at it."),
+            Entry::Call(0),
+            say("```\na"),
+            say("b\n```"),
+        ];
+        t.calls = vec![super::super::Call {
+            title: "Edit a.txt".into(),
+            state: CallState::Denied,
+            ..Default::default()
+        }];
+        assert_eq!(answer(&t), "```\nab\n```");
+        assert_eq!(state(&t, "X"), State::Generating);
+        t.acp_busy = false;
+        assert_eq!(state(&t, "X"), State::Done);
+        // it was not allowed what it wanted, and stopped
+        t.entries.truncate(2);
+        t.entries.push(Entry::Note("Stopped.".into()));
+        assert!(matches!(state(&t, "X"), State::Error(e) if e.contains("Edit a.txt")));
+        t.calls.clear();
+        assert_eq!(state(&t, "X"), State::Error("Stopped.".into()));
+        t.auth = true;
+        assert_eq!(state(&t, "X"), State::SignIn);
     }
 
     #[test]
