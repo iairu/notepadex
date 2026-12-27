@@ -1046,7 +1046,12 @@ fn tab_note(app: &mut App, i: usize) -> (Arc<Vec<Ref>>, Arc<NoteMeta>) {
             return (refs.clone(), meta.clone());
         }
     }
-    let text = app.tabs[i].doc.text();
+    // (as of a file on the disk, a very long text is not read for links)
+    let doc = &app.tabs[i].doc;
+    let text = match doc.len_bytes() as u64 <= MAX_NOTE_BYTES {
+        true => doc.text(),
+        false => String::new(),
+    };
     let refs = Arc::new(refs(&text));
     let meta = Arc::new(crate::note_meta::parse(&text));
     app.wiki

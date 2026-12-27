@@ -333,7 +333,8 @@ mod web_film;
 mod which_key;
 mod wiki;
 mod window_prefs;
-#[cfg(not(target_arch = "wasm32"))]
+// (in the web app, which has no other thread, only `Making`)
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod workers;
 mod workspace_panels;
 mod wrap;

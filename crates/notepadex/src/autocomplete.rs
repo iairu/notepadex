@@ -10,6 +10,7 @@ use crate::app::App;
 use crate::lsp::is_word_char;
 use crate::lsp_ui::{CallTip, CompletionEntry, CompletionList, LocalTip};
 use crate::resources::cmd::*;
+use crate::workers::Making;
 use nex_core::Document;
 
 /// Where the entries of the list come from.
@@ -31,6 +32,9 @@ pub struct AutoComplete {
     /// The tab, revision and caret the hint was last brought up to date
     /// for.
     hinted: Option<(u64, u64, usize)>,
+    /// The definitions of the functions around the caret in a long
+    /// document.
+    defined: Option<Defined>,
     /// The same for the list.
     listed: Option<(u64, u64, usize)>,
     /// The words of a long document, for the word being typed.
@@ -42,7 +46,7 @@ pub struct AutoComplete {
 
 /// From this many bytes on the words of a document are looked for on
 /// another thread: the typing does not wait for them.
-const LONG: usize = 1 << 20;
+const LONG: usize = crate::workers::SMALL;
 
 /// The words of a long document that go on from what was typed of a word,
 /// as they were when the search began. They serve the rest of the word too.
@@ -58,6 +62,32 @@ struct Scan {
     found: std::sync::Arc<std::sync::OnceLock<Vec<String>>>,
     /// Set when nobody needs them any more.
     stop: std::sync::Arc<std::sync::atomic::AtomicBool>,
+}
+
+/// What a long document defines of the functions whose call the caret is
+/// in. It is looked for once for them, not at every key in their arguments.
+#[derive(Debug)]
+struct Defined {
+    tab: u64,
+    lineage: u64,
+    /// The names of the calls, and whether only what a keyword defines
+    /// counts.
+    names: Vec<(String, bool)>,
+    /// The signatures of each, once they are found.
+    found: Option<Vec<Vec<String>>>,
+    making: Option<Making<Vec<Vec<String>>>>,
+}
+
+impl Defined {
+    /// Takes what was found. True when that is new.
+    fn receive(&mut self) -> bool {
+        let Some(made) = self.making.as_ref().and_then(Making::take) else {
+            return false;
+        };
+        self.making = None;
+        self.found = made;
+        true
+    }
 }
 
 impl Drop for Scan {
@@ -557,6 +587,9 @@ pub fn frame(app: &mut App) {
         || (typed == Some(api.separator) && !crate::lsp::server_running(app, tab_id));
     if hint_on_input && opens {
         calltip(app);
+    } else if (app.autocomplete.defined.as_mut()).is_some_and(|d| d.receive() && d.tab == tab_id) {
+        // the definitions of a long document were found
+        calltip(app);
     } else {
         follow(app);
     }
@@ -785,23 +818,63 @@ fn calls_at(doc: &Document, caret: usize, api: &ApiList) -> Vec<Call> {
     out
 }
 
-/// What the hint says about a call: the definitions in the document, then
-/// the language's function list.
-fn signatures_of(text: &str, call: &Call, api: &ApiList) -> Vec<Signature> {
+/// The signatures of a call in the language's function list.
+fn listed_of(call: &Call, api: &ApiList) -> Vec<Signature> {
     let mut listed = api.signatures(&call.full);
     if listed.is_empty() && !api.qualified() {
         listed = api.signatures(&call.name);
     }
-    // a call can look like a definition ("then print(x)"): of a known
-    // function only what surely defines it counts
-    let mut out: Vec<Signature> = signatures(text, &call.name, !listed.is_empty())
+    listed.to_vec()
+}
+
+/// What the document defines of `names`, each with whether only what a
+/// keyword defines counts: of tab `tab`, which in a long document is found
+/// in the background. Empty until then.
+fn defined(app: &mut App, names: Vec<(String, bool)>) -> Vec<Vec<String>> {
+    let index = app.active.min(app.tabs.len() - 1);
+    let tab = &app.tabs[index];
+    let all = |text: &str, names: &[(String, bool)]| -> Vec<Vec<String>> {
+        let one = |(name, keyword): &(String, bool)| signatures(text, name, *keyword);
+        names.iter().map(one).collect()
+    };
+    let wake = tab.view.fold_wake.as_ref();
+    let Some(ctx) = wake.filter(|_| tab.doc.len_bytes() >= LONG) else {
+        return all(&tab.doc.text(), &names);
+    };
+    let (id, lineage) = (tab.id, tab.doc.lineage());
+    let old = app.autocomplete.defined.take();
+    let mut d = old
+        .filter(|d| d.tab == id && d.lineage == lineage && d.names == names)
+        .unwrap_or_else(|| {
+            let (text, names) = (tab.doc.frozen_text(), names.clone());
+            let work = move || all(&text.into_text(), &names);
+            Defined {
+                tab: id,
+                lineage,
+                names: Vec::new(),
+                found: None,
+                making: Some(Making::start(ctx, work)),
+            }
+        });
+    d.receive();
+    let none = || vec![Vec::new(); names.len()];
+    let found = d.found.clone().unwrap_or_else(none);
+    d.names = names;
+    app.autocomplete.defined = Some(d);
+    found
+}
+
+/// What the hint says about a call: the definitions in the document, then
+/// the language's function list.
+fn signatures_of(defined: Vec<String>, listed: Vec<Signature>) -> Vec<Signature> {
+    let mut out: Vec<Signature> = defined
         .into_iter()
         .map(|text| Signature {
             params: crate::api_list::parameters(&text, '(', ')', ','),
             text,
         })
         .collect();
-    out.extend(listed.iter().cloned());
+    out.extend(listed);
     out
 }
 
@@ -886,9 +959,19 @@ pub fn calltip(app: &mut App) {
     let calls = calls_at(&tab.doc, caret, &api);
     let old = tab.view.lsp.calltip.take();
     if !calls.is_empty() {
-        let text = tab.doc.text();
-        tab.view.lsp.calltip = calls.iter().find_map(|call| {
-            let found = signatures_of(&text, call, &api);
+        let listed: Vec<Vec<Signature>> = calls.iter().map(|c| listed_of(c, &api)).collect();
+        // a call can look like a definition ("then print(x)"): of a known
+        // function only what surely defines it counts
+        let names = calls.iter().zip(&listed);
+        let names = names.map(|(c, l)| (c.name.clone(), !l.is_empty()));
+        let defined = defined(app, names.collect());
+        let mut known: Vec<Vec<Signature>> = defined
+            .into_iter()
+            .zip(listed)
+            .map(|(d, l)| signatures_of(d, l))
+            .collect();
+        app.tab().view.lsp.calltip = calls.iter().zip(&mut known).find_map(|(call, found)| {
+            let found = std::mem::take(found);
             if found.is_empty() {
                 return None;
             }
