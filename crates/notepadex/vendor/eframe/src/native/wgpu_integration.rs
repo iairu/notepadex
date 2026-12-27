@@ -761,6 +761,7 @@ impl WgpuWinitRunning<'_> {
             painter_options: _,
         } = self;
 
+        crate::stopwatch::take_waited(); // NotepadEX: (of a frame that ended early)
         let mut frame_timer = crate::stopwatch::Stopwatch::new();
         frame_timer.start();
 
@@ -1042,7 +1043,9 @@ impl WgpuWinitRunning<'_> {
             .and_then(|id| viewports.get(id))
             .and_then(|vp| vp.window.as_ref());
 
-        integration.report_frame_time(frame_timer.total_time_sec() - vsync_secs); // don't count auto-save time as part of regular frame time
+        // NotepadEX: nor the wait of the windows drawn within it
+        let waited = vsync_secs + crate::stopwatch::take_waited();
+        integration.report_frame_time((frame_timer.total_time_sec() - waited).max(0.0)); // don't count auto-save time as part of regular frame time
 
         let window_for_autosave = if viewport_id == ViewportId::ROOT {
             window.map(|window| window.as_ref())
@@ -1553,7 +1556,7 @@ fn render_immediate_viewport(
             true
         }
     });
-    paint_or_fail(watch, &egui_ctx, || {
+    let vsync_secs = paint_or_fail(watch, &egui_ctx, || {
         painter.paint_and_update_textures(
             ids.this,
             pixels_per_point,
@@ -1564,6 +1567,7 @@ fn render_immediate_viewport(
             window,
         )
     });
+    crate::stopwatch::waited(vsync_secs);
 
     egui_winit.handle_platform_output(window, platform_output);
 

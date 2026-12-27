@@ -667,6 +667,7 @@ impl GlowWinitRunning<'_> {
             return Ok(EventResult::RepaintAt(window_id, at));
         }
 
+        crate::stopwatch::take_waited(); // NotepadEX: (of a frame that ended early)
         let mut frame_timer = crate::stopwatch::Stopwatch::new();
         frame_timer.start();
 
@@ -1021,7 +1022,9 @@ impl GlowWinitRunning<'_> {
 
         glutin.handle_viewport_output(event_loop, &integration.egui_ctx, &viewport_output);
 
-        integration.report_frame_time(frame_timer.total_time_sec()); // don't count auto-save time as part of regular frame time
+        // NotepadEX: nor the wait of the windows drawn within it
+        let seconds = frame_timer.total_time_sec() - crate::stopwatch::take_waited();
+        integration.report_frame_time(seconds.max(0.0)); // don't count auto-save time as part of regular frame time
 
         integration.maybe_autosave(
             app.as_mut(),
@@ -2089,13 +2092,17 @@ fn render_immediate_viewport(
 
     let screen_size_in_pixels: [u32; 2] = window.inner_size().into();
 
-    if !change_gl_context(
+    // NotepadEX: neither is frame time, as for the window around this one
+    let switching = Instant::now();
+    let changed = change_gl_context(
         current_gl_context,
         not_current_gl_context,
         current_viewport,
         viewport_id,
         gl_surface,
-    ) {
+    );
+    crate::stopwatch::waited(switching.elapsed().as_secs_f32());
+    if !changed {
         // the next frame makes the context again
         watch.fail();
         egui_ctx.request_repaint_of(ViewportId::ROOT);
@@ -2127,7 +2134,10 @@ fn render_immediate_viewport(
 
     {
         profiling::scope!("swap_buffers");
-        if let Err(err) = gl_surface.swap_buffers(current_gl_context) {
+        let waiting = Instant::now();
+        let shown = gl_surface.swap_buffers(current_gl_context);
+        crate::stopwatch::waited(waiting.elapsed().as_secs_f32());
+        if let Err(err) = shown {
             log::error!("swap_buffers failed: {err}");
             watch.fail();
             egui_ctx.request_repaint_of(ViewportId::ROOT);
