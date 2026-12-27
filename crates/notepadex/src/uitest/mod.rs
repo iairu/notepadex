@@ -13,6 +13,8 @@
 //! - `build_errors` runs tasks, whose errors are underlined.
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
+//! - `cloud_sync` syncs long documents with another device, through a Dropbox
+//!   in memory.
 //! - `closing` closes the window with something to store, to save or to ask.
 //! - `conceal` compares windows that differ only in a hidden password.
 //! - `csv_table` edits a CSV file as a spreadsheet.
@@ -115,6 +117,7 @@ mod cases;
 mod cells;
 mod clones;
 mod closing;
+mod cloud_sync;
 mod collab;
 mod compare;
 mod completion;

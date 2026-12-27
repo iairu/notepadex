@@ -5452,7 +5452,10 @@ impl App {
         if known.as_ref().is_some_and(|h| h.found == found) {
             return;
         }
-        let symbols = crate::panels::document_symbols(self, doc_index);
+        let (symbols, all) = crate::panels::symbols_so_far(self, ctx, doc_index);
+        if !all {
+            return;
+        }
         let headings = crate::a11y_text::Headings::of(found, &symbols);
         self.tabs[index].view.headings = Some(std::sync::Arc::new(headings));
     }

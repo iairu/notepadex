@@ -11,10 +11,11 @@
 
 use crate::app::{App, Tab};
 use icons::Icon;
-use nex_core::{decode, Document, Encoding};
-use nex_sync::host::{Command, Event, Host};
+use nex_core::{decode, Document, Encoding, FrozenBytes};
+use nex_sync::host::{Command, Content, Event, Host};
 use nex_sync::{merge_text, Action, Client, DocId, Provider, SessionId, SessionInfo, Status};
 
+mod arriving;
 mod encryption;
 #[cfg(not(target_arch = "wasm32"))]
 mod folders;
@@ -26,7 +27,10 @@ mod sessions;
 pub use sessions::device_name;
 pub(crate) use sessions::{ago, now_ms};
 mod settings;
-use std::collections::HashMap;
+use crate::workers::{Making, SMALL};
+use arriving::Incoming;
+use std::collections::{HashMap, VecDeque};
+use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::{Duration, Instant};
 
@@ -251,8 +255,22 @@ fn key(doc: &Document) -> Key {
     (doc.lineage(), doc.revision(), doc.encoding)
 }
 
-fn bytes(doc: &Document) -> Vec<u8> {
-    doc.to_bytes()
+/// The content of a document as it is now, which the engine's thread puts
+/// together.
+fn content(doc: &Document) -> Content {
+    let bytes = doc.frozen_bytes();
+    Content::later(move || bytes.to_bytes())
+}
+
+/// The hash of a tab that just appeared, which tells whether it was a
+/// document of the cloud before. That of a long text is made in the
+/// background.
+struct Hashing {
+    state: Key,
+    /// The text it is the hash of. This is what is reported then, and what
+    /// was typed meanwhile follows as a change.
+    bytes: FrozenBytes,
+    hash: Making<String>,
 }
 
 struct Tracked {
@@ -325,97 +343,11 @@ fn conflict_name(name: &str) -> String {
     }
 }
 
-/// Puts the content another device sent into a document.
-fn apply(doc: &mut Document, bytes: &[u8]) {
-    let was_clean = !doc.is_dirty();
-    let (text, encoding) = decode(bytes);
-    doc.set_text(&text);
-    doc.encoding = encoding;
-    // Without a file the cloud is where the document is saved; with one,
-    // the text now differs from the file and the tab says so.
-    if was_clean && doc.path.is_none() {
-        doc.mark_clean();
-    }
-}
-
-/// Brings a document of this device together with the version the cloud
-/// holds for it. `seen` is the hash both last agreed on, `base` that
-/// content if it was kept. Returns whether the document has something the
-/// cloud does not and has to be sent, or `None` when both changed the same
-/// lines and neither may replace the other.
-fn merge(
-    provider: Provider,
-    doc: &mut Document,
-    bytes: &[u8],
-    seen: &str,
-    base: Option<&[u8]>,
-) -> Option<bool> {
-    let local = provider.content_hash(&doc.to_bytes());
-    let remote = provider.content_hash(bytes);
-    if local == remote {
-        Some(false)
-    } else if local == seen {
-        apply(doc, bytes);
-        Some(false)
-    } else if remote == seen {
-        Some(true)
-    } else {
-        let base = base.filter(|b| provider.content_hash(b) == seen)?;
-        let merged = merge_text(base, &doc.to_bytes(), bytes)?;
-        apply(doc, &merged);
-        Some(true)
-    }
-}
-
-/// What became of a tab whose document changed on another device.
-#[derive(Debug, PartialEq, Eq)]
-enum Arrived {
-    /// It has the content that arrived.
-    Taken,
-    /// It had changes the engine does not know: it has both now.
-    Merged,
-    /// It had such changes in the same lines, and still has them alone.
-    Kept,
-}
-
-/// Puts the content of [`Action::Update`] into a tab. `over` is what the
-/// engine thinks the tab has; `unsent` says that the user typed since the
-/// tab was last reported.
-fn arrive(doc: &mut Document, bytes: &[u8], over: Option<&[u8]>, unsent: bool) -> Arrived {
-    // As this program writes it, which may differ from what arrived.
-    let written = |b: &[u8]| Document::from_bytes(b).to_bytes();
-    let now = doc.to_bytes();
-    let over = over.map(written);
-    let known = match &over {
-        // (A report may still be under way to the engine.)
-        Some(over) => *over == now,
-        None => !unsent,
-    };
-    if known {
-        apply(doc, bytes);
-        return Arrived::Taken;
-    }
-    let theirs = written(bytes);
-    match over.and_then(|over| merge_text(&over, &now, &theirs)) {
-        Some(merged) if merged == theirs => {
-            apply(doc, bytes);
-            Arrived::Taken
-        }
-        Some(merged) => {
-            if merged != now {
-                apply(doc, &merged);
-            }
-            Arrived::Merged
-        }
-        None => Arrived::Kept,
-    }
-}
-
 /// Opens the other version of a document that was changed on two devices.
-fn open_conflict(app: &mut App, ctx: &egui::Context, name: &str, bytes: &[u8]) {
+fn open_conflict(app: &mut App, ctx: &egui::Context, name: &str, doc: Document) {
     // A tab like any other: it is synced as a document of its own.
     let name = conflict_name(name);
-    open_tab(app, Document::from_bytes(bytes), &name);
+    open_tab(app, doc, &name);
     app.notify(
         ctx,
         format!("Changed on two devices: the other version is in \"{name}\""),
@@ -431,8 +363,16 @@ pub struct Cloud {
     /// Tabs kept after their document was closed elsewhere, with the state
     /// they had then: they are tracked again once the user changes them.
     detached: HashMap<u64, Key>,
+    /// Tabs that are not tracked yet: see [`Hashing`].
+    hashing: HashMap<u64, Hashing>,
+    /// What arrived and waits for `making`, in order.
+    incoming: VecDeque<Incoming>,
+    /// The first of them, being made ready for the tabs.
+    making: Option<arriving::Preparing>,
     links: Vec<Link>,
     saved_links: Vec<Link>,
+    /// `saved_links`, on their way to the disk.
+    saving_links: Option<Making<()>>,
     /// Tabs the session brought back, with the document each one was.
     restored: HashMap<u64, DocId>,
     pub window_open: bool,
@@ -599,6 +539,7 @@ impl Cloud {
         // Answers with the status: linked or not.
         host.send(Command::Sync);
         self.syncing = true;
+        self.links_are_saved();
         self.links = Host::load(&self.links_name)
             .map(|t| links_from_text(&t))
             .unwrap_or_default();
@@ -708,13 +649,14 @@ impl Cloud {
         });
     }
 
-    fn track(&mut self, tab: &Tab, doc: DocId) {
+    /// `sent`: the state of the tab that the engine is told about.
+    fn track(&mut self, tab: &Tab, doc: DocId, sent: Key) {
         self.detached.remove(&tab.id);
         self.tracked.insert(
             tab.id,
             Tracked {
                 doc,
-                sent: key(&tab.doc),
+                sent,
                 name: tab.name(),
                 changed: None,
                 from_cloud: None,
@@ -722,15 +664,15 @@ impl Cloud {
         );
     }
 
-    /// Finds the document a tab that just appeared was before.
+    /// Finds the document a tab that just appeared was before. `hash` gives
+    /// the hash of its content, which only some tabs are told by.
     fn known_doc(&self, tab: &Tab, hash: &str) -> Option<DocId> {
         let path = tab.doc.path.as_ref().map(|p| p.display().to_string());
         let name = tab.name();
         self.links
             .iter()
             .find(|l| {
-                let same = if cfg!(target_arch = "wasm32") || path.is_none() {
-                    // No folders in the browser: same name, same content.
+                let same = if Self::told_by_hash(tab) {
                     l.name == name && l.hash == hash
                 } else {
                     l.path == path
@@ -738,6 +680,64 @@ impl Cloud {
                 same && self.tab_of(&l.doc).is_none()
             })
             .map(|l| l.doc.clone())
+    }
+
+    /// Saves the links when they changed, one state after the other.
+    fn save_links(&mut self, ctx: &egui::Context) {
+        if (self.saving_links.as_ref()).is_some_and(|s| s.take().is_some()) {
+            self.saving_links = None;
+        }
+        if self.links == self.saved_links || self.saving_links.is_some() {
+            return;
+        }
+        let (name, text) = (self.links_name.clone(), links_to_text(&self.links));
+        self.saved_links = self.links.clone();
+        let save = move || Host::save(&name, &text);
+        self.saving_links = Some(Making::start(ctx, save));
+    }
+
+    /// The links are on the disk now, unless it does not answer.
+    fn links_are_saved(&mut self) -> bool {
+        let saving = self.saving_links.take();
+        saving.is_none_or(|s| s.wait(std::time::Duration::from_secs(5)))
+    }
+
+    /// Whether a tab is known again by its name and content. (There are no
+    /// folders in the browser.)
+    fn told_by_hash(tab: &Tab) -> bool {
+        cfg!(target_arch = "wasm32") || tab.doc.path.is_none()
+    }
+
+    /// The text of a tab that just appeared, with its state and its hash;
+    /// the hash is empty when nothing asks for it. `None` while it is being
+    /// made.
+    fn hashed(&mut self, ctx: &egui::Context, tab: &Tab) -> Option<(Key, FrozenBytes, String)> {
+        let name = tab.name();
+        let asks = Self::told_by_hash(tab)
+            && !(self.restored.get(&tab.id)).is_some_and(|doc| self.tab_of(doc).is_none())
+            && (self.links.iter()).any(|l| l.name == name && self.tab_of(&l.doc).is_none());
+        let (state, bytes) = (key(&tab.doc), tab.doc.frozen_bytes());
+        if !asks {
+            self.hashing.remove(&tab.id);
+            return Some((state, bytes, String::new()));
+        }
+        let provider = self.active.unwrap_or_default();
+        if cfg!(target_arch = "wasm32") || tab.doc.len_bytes() <= SMALL {
+            self.hashing.remove(&tab.id);
+            let hash = provider.content_hash(&bytes.to_bytes());
+            return Some((state, bytes, hash));
+        }
+        if let Some(hashing) = self.hashing.get(&tab.id) {
+            // (when it failed: a document like none before)
+            let hash = hashing.hash.take()?.unwrap_or_else(|| "?".into());
+            let made = self.hashing.remove(&tab.id)?;
+            return Some((made.state, made.bytes, hash));
+        }
+        let text = bytes.clone();
+        let hash = Making::start(ctx, move || provider.content_hash(&text.to_bytes()));
+        let made = Hashing { state, bytes, hash };
+        self.hashing.insert(tab.id, made);
+        None
     }
 }
 
@@ -766,7 +766,20 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
     }
     let now = ctx.input(|i| i.time);
     let events = cloud.host.as_ref().map(Host::poll).unwrap_or_default();
-    for event in events {
+    cloud
+        .incoming
+        .extend(events.into_iter().map(Incoming::Event));
+    while let Some(next) = cloud.incoming.pop_front() {
+        let event = match next {
+            Incoming::Event(event) => event,
+            Incoming::Action(action) => {
+                if !arriving::take(app, &mut cloud, ctx, &action) {
+                    cloud.incoming.push_front(Incoming::Action(action));
+                    break;
+                }
+                continue;
+            }
+        };
         match event {
             Event::OpenUrl(url) => {
                 let navigated = cloud.host.as_ref().is_some_and(|h| h.open_url(&url));
@@ -800,6 +813,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                     // links tell which document each one was).
                     cloud.tracked.clear();
                     cloud.detached.clear();
+                    cloud.hashing.clear();
                     cloud.sent_session = None;
                     #[cfg(not(target_arch = "wasm32"))]
                     cloud.folders.reset();
@@ -846,8 +860,9 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 }
             }
             Event::Actions(actions) => {
-                for action in actions {
-                    apply_action(app, &mut cloud, ctx, action);
+                for action in actions.into_iter().rev() {
+                    let action = Incoming::Action(Arc::new(action));
+                    cloud.incoming.push_front(action);
                 }
             }
             // A round that runs already sees the change, or is followed by
@@ -893,11 +908,14 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
             }
         }
     }
-    if cloud.status.linked && !app.is_exiting() {
+    // While something that arrived is made ready, nothing is sent either: the
+    // engine would take the old text of a tab for a change of the new one.
+    let held = !cloud.incoming.is_empty();
+    if cloud.status.linked && !app.is_exiting() && !held {
         // Nothing is reported while the user picks a session.
         if cloud.session.is_some()
             && cloud.settings.choices.documents
-            && (report_tabs(app, &mut cloud, now) | sessions::report(app, &mut cloud))
+            && report(app, &mut cloud, ctx, now)
         {
             cloud.next_sync = cloud.next_sync.min(now + 0.2);
         }
@@ -905,14 +923,13 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
             cloud.next_sync = cloud.next_sync.min(now + 0.2);
         }
         #[cfg(not(target_arch = "wasm32"))]
-        if folders::report(app, &mut cloud, now) {
+        if folders::report(app, &mut cloud) {
             cloud.next_sync = cloud.next_sync.min(now + 0.2);
         }
-        if cloud.links != cloud.saved_links {
-            Host::save(&cloud.links_name, &links_to_text(&cloud.links));
-            cloud.saved_links = cloud.links.clone();
-        }
-        if !cloud.syncing && now >= cloud.next_sync {
+        cloud.save_links(ctx);
+        // (A round before a tab is known again would open its document a
+        // second time.)
+        if !cloud.syncing && now >= cloud.next_sync && cloud.hashing.is_empty() {
             cloud.send(Command::Sync);
             cloud.syncing = true;
             cloud.unsynced_close = false;
@@ -928,15 +945,24 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
     app.cloud = cloud;
 }
 
+/// Tells the engine about the tabs and their order. Returns true when there
+/// is something to send to the cloud.
+fn report(app: &App, cloud: &mut Cloud, ctx: &egui::Context, now: f64) -> bool {
+    let changed = report_tabs(app, cloud, ctx, now);
+    // (the order is of all tabs)
+    changed | (cloud.hashing.is_empty() && sessions::report(app, cloud))
+}
+
 /// Tells the engine about new, changed, renamed and closed tabs. Returns
 /// true when there is something to send to the cloud.
-fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
+fn report_tabs(app: &App, cloud: &mut Cloud, ctx: &egui::Context, now: f64) -> bool {
     let mut dirty = false;
     for tab in &app.tabs {
         // Password-protected documents stay off the cloud: their text
         // would leave this device unencrypted (crate::encryption). So do
         // huge files, which are not in memory.
         if tab.doc.is_encrypted() || tab.doc.is_outside() {
+            cloud.hashing.remove(&tab.id);
             if let Some(tracked) = cloud.tracked.remove(&tab.id) {
                 cloud.close_doc(tracked.doc);
                 dirty = true;
@@ -946,10 +972,12 @@ fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
         let state = key(&tab.doc);
         let Some(tracked) = cloud.tracked.get_mut(&tab.id) else {
             if blank(tab) || cloud.detached.get(&tab.id) == Some(&state) {
+                cloud.hashing.remove(&tab.id);
                 continue;
             }
-            let content = bytes(&tab.doc);
-            let hash = cloud.hash(&content);
+            let Some((state, bytes, hash)) = cloud.hashed(ctx, tab) else {
+                continue;
+            };
             // A document known from before continues, and the hash this
             // device last agreed on tells which side changed since.
             let restored = cloud
@@ -966,12 +994,12 @@ fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
             cloud.send(Command::Open {
                 id: doc.clone(),
                 name: tab.name(),
-                bytes: content,
+                content: Content::later(move || bytes.to_bytes()),
                 seen: seen.clone(),
                 restored: was_restored,
             });
             cloud.remember(tab, &doc, seen.unwrap_or_default());
-            cloud.track(tab, doc);
+            cloud.track(tab, doc, state);
             dirty = true;
             continue;
         };
@@ -1012,7 +1040,7 @@ fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
                     let id = tracked.doc.clone();
                     cloud.send(Command::Update {
                         id,
-                        bytes: bytes(&tab.doc),
+                        content: content(&tab.doc),
                     });
                     dirty = true;
                 }
@@ -1035,6 +1063,9 @@ fn report_tabs(app: &App, cloud: &mut Cloud, now: f64) -> bool {
     }
     cloud
         .detached
+        .retain(|id, _| app.tabs.iter().any(|t| t.id == *id));
+    cloud
+        .hashing
         .retain(|id, _| app.tabs.iter().any(|t| t.id == *id));
     cloud
         .restored
@@ -1073,136 +1104,14 @@ fn open_tab(app: &mut App, mut doc: Document, name: &str) -> usize {
     app.tabs.len() - 1
 }
 
-fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: Action) {
+/// Applies an action that is done in no time; [`arriving::take`] does the
+/// others.
+fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: &Action) {
     match action {
-        Action::Open {
-            id,
-            name,
-            bytes,
-            base,
-            file,
-        } => {
-            if cloud.tab_of(&id).is_some() {
-                return;
-            }
-            // The document may be a tab that is open already: a file of
-            // this device, or a tab the session brought back.
-            let link = cloud.links.iter().find(|l| l.doc == id).cloned();
-            let path = link
-                .as_ref()
-                .and_then(|l| l.path.clone())
-                // A new document that is a file of a synced folder here.
-                .or_else(|| file.filter(|_| link.is_none()))
-                .filter(|_| cfg!(not(target_arch = "wasm32")))
-                .map(std::path::PathBuf::from);
-            let seen = link.as_ref().map(|l| l.hash.as_str()).unwrap_or_default();
-            let cloud_provider = cloud.active.unwrap_or_default();
-            // Sure: the session says so, or it is the same file. A guess:
-            // an untracked tab of the same name in the browser.
-            let sure = app.tabs.iter().position(|t| {
-                !cloud.tracked.contains_key(&t.id)
-                    && (cloud.restored.get(&t.id) == Some(&id)
-                        || path
-                            .as_ref()
-                            .is_some_and(|p| t.doc.path.as_ref() == Some(p)))
-            });
-            let guess = link
-                .as_ref()
-                .filter(|_| sure.is_none() && path.is_none())
-                .and_then(|link| {
-                    app.tabs.iter().position(|t| {
-                        cfg!(target_arch = "wasm32")
-                            && !cloud.tracked.contains_key(&t.id)
-                            && !cloud.restored.contains_key(&t.id)
-                            && t.name() == link.name
-                    })
-                });
-            let mut push_local = false;
-            let mut index = None;
-            if let Some(i) = sure.or(guess) {
-                let base = base.as_deref().filter(|_| sure.is_some());
-                match merge(cloud_provider, &mut app.tabs[i].doc, &bytes, seen, base) {
-                    // On a guess the tab never replaces what is in the cloud.
-                    Some(true) if sure.is_none() => {}
-                    Some(push) => {
-                        index = Some(i);
-                        push_local = push;
-                    }
-                    None => {}
-                }
-                // Either the tab is this document now, or both versions
-                // stay, as two documents.
-                cloud.restored.remove(&app.tabs[i].id);
-            } else if let Some(path) = path.filter(|p| p.is_file()) {
-                if let Ok(mut doc) = Document::load(&path) {
-                    if let Some(push) =
-                        merge(cloud_provider, &mut doc, &bytes, seen, base.as_deref())
-                    {
-                        index = Some(open_tab(app, doc, ""));
-                        push_local = push;
-                    }
-                }
-            }
-            // Otherwise (also when both sides changed): a tab of its own.
-            let index = index.unwrap_or_else(|| open_tab(app, Document::from_bytes(&bytes), &name));
-            let tab = &app.tabs[index];
-            let hash = cloud.hash(&bytes);
-            cloud.remember(tab, &id, hash);
-            cloud.track(tab, id);
-            if push_local {
-                // The tab is newer than the cloud: have it sent.
-                if let Some(tracked) = cloud.tracked.get_mut(&tab.id) {
-                    tracked.sent.1 = u64::MAX;
-                }
-            }
-        }
-        Action::Update {
-            id,
-            name,
-            bytes,
-            over,
-        } => {
-            let Some(tab_id) = cloud.tab_of(&id) else {
-                return;
-            };
-            let Some(tab) = app.tabs.iter_mut().find(|t| t.id == tab_id) else {
-                return;
-            };
-            let unsent = cloud
-                .tracked
-                .get(&tab_id)
-                .is_some_and(|t| t.sent != key(&tab.doc));
-            let arrived = arrive(&mut tab.doc, &bytes, over.as_deref(), unsent);
-            if tab.doc.path.is_none() {
-                tab.untitled = name.clone();
-            }
-            tab.view.reveal_caret = false;
-            let tab = &*tab;
-            // Whether the cloud has this content is not said here: after
-            // the actions comes what both agree on ([`Event::Agreed`]).
-            let link = cloud.links.iter().find(|l| l.doc == id);
-            let hash = link.map(|l| l.hash.clone()).unwrap_or_default();
-            cloud.remember(tab, &id, hash);
-            if let Some(tracked) = cloud.tracked.get_mut(&tab_id) {
-                let state = key(&tab.doc);
-                tracked.name = tab.name();
-                if arrived == Arrived::Taken {
-                    tracked.sent = state;
-                    tracked.changed = None;
-                    tracked.from_cloud = Some(state);
-                } else {
-                    // Reported in this frame, before the next sync: the
-                    // engine has the content that arrived.
-                    tracked.sent.1 = u64::MAX;
-                    tracked.changed = Some((state, f64::NEG_INFINITY));
-                }
-            }
-            if arrived == Arrived::Kept {
-                open_conflict(app, ctx, &name, &bytes);
-            }
-        }
+        // ([`arriving`] makes these ready first)
+        Action::Open { .. } | Action::Update { .. } | Action::Conflict { .. } => {}
         Action::Rename { id, name } => {
-            let Some(tab_id) = cloud.tab_of(&id) else {
+            let Some(tab_id) = cloud.tab_of(id) else {
                 return;
             };
             let Some(tab) = app.tabs.iter_mut().find(|t| t.id == tab_id) else {
@@ -1210,24 +1119,24 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
             };
             // A file of this device keeps its name.
             if tab.doc.path.is_none() {
-                tab.untitled = name;
+                tab.untitled = name.clone();
             } else if cfg!(target_arch = "wasm32") {
-                tab.doc.path = Some(name.into());
+                tab.doc.path = Some(name.clone().into());
             }
             let name = tab.name();
             if let Some(tracked) = cloud.tracked.get_mut(&tab_id) {
                 tracked.name = name.clone();
             }
-            if let Some(link) = cloud.links.iter_mut().find(|l| l.doc == id) {
+            if let Some(link) = cloud.links.iter_mut().find(|l| l.doc == *id) {
                 link.name = name;
             }
         }
         Action::Close { id } => {
-            let Some(tab_id) = cloud.tab_of(&id) else {
+            let Some(tab_id) = cloud.tab_of(id) else {
                 return;
             };
             let tracked = cloud.tracked.remove(&tab_id);
-            cloud.links.retain(|l| l.doc != id);
+            cloud.links.retain(|l| l.doc != *id);
             let Some(tab) = app.tabs.iter().find(|t| t.id == tab_id) else {
                 return;
             };
@@ -1254,7 +1163,7 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
                 app.remove_tab(tab_id);
             }
         }
-        Action::Setting { name, bytes } => settings::arrived(app, cloud, ctx, &name, bytes),
+        Action::Setting { name, bytes } => settings::arrived(app, cloud, ctx, name, bytes.clone()),
         Action::FolderConflict { folder, path, copy } => app.notify(
             ctx,
             format!(
@@ -1263,10 +1172,9 @@ fn apply_action(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, action: A
             ),
         ),
         #[cfg(not(target_arch = "wasm32"))]
-        Action::FolderGone { id, name } => folders::gone(app, cloud, ctx, &id, &name),
+        Action::FolderGone { id, name } => folders::gone(app, cloud, ctx, id, name),
         #[cfg(target_arch = "wasm32")]
         Action::FolderGone { .. } => {}
-        Action::Conflict { name, bytes, .. } => open_conflict(app, ctx, &name, &bytes),
     }
 }
 
@@ -1280,8 +1188,13 @@ const LAST_SYNC: Duration = Duration::from_secs(15);
 #[cfg(not(target_arch = "wasm32"))]
 pub fn send_last(app: &mut App) -> Option<u32> {
     let cloud = &mut app.cloud;
+    let saved = cloud.links_are_saved();
     if !cloud.status.linked {
         return None;
+    }
+    if saved && cloud.links != cloud.saved_links {
+        Host::save(&cloud.links_name, &links_to_text(&cloud.links));
+        cloud.saved_links = cloud.links.clone();
     }
     let host = cloud.host.as_ref()?;
     let mut changed = false;
@@ -1290,11 +1203,16 @@ pub fn send_last(app: &mut App) -> Option<u32> {
             continue;
         }
         if let Some(tracked) = cloud.tracked.get_mut(&tab.id) {
+            // What arrived for it is not in it yet: sent now, its text would
+            // undo that. The next start brings the two together.
+            if cloud.incoming.iter().any(|i| i.updates(&tracked.doc)) {
+                continue;
+            }
             if key(&tab.doc) != tracked.sent {
                 tracked.sent = key(&tab.doc);
                 host.send(Command::Update {
                     id: tracked.doc.clone(),
-                    bytes: bytes(&tab.doc),
+                    content: content(&tab.doc),
                 });
                 changed = true;
             }
@@ -1384,6 +1302,19 @@ pub fn pose_unsent(app: &mut App) {
     cloud.host = Some(Host::new("key", || {}));
     cloud.unsynced_close = true;
     cloud.syncing = false;
+}
+
+/// As if the cloud had a document of this name and content that was open here
+/// before.
+#[cfg(test)]
+pub fn pose_known(app: &mut App, doc: &str, name: &str, content: &[u8]) {
+    let hash = app.cloud.hash(content);
+    app.cloud.links.push(Link {
+        doc: doc.to_owned(),
+        path: None,
+        name: name.to_owned(),
+        hash,
+    });
 }
 
 /// Whether syncing began.
@@ -2045,84 +1976,6 @@ mod tests {
     }
 
     #[test]
-    fn merging_a_local_document_with_the_cloud() {
-        let seen = Provider::Dropbox.content_hash(b"v1");
-        // Same content: nothing to do.
-        let mut doc = Document::from_bytes(b"v1");
-        assert_eq!(
-            merge(Provider::Dropbox, &mut doc, b"v1", "", None),
-            Some(false)
-        );
-        // Only the cloud changed: its version is taken.
-        assert_eq!(
-            merge(Provider::Dropbox, &mut doc, b"v2", &seen, None),
-            Some(false)
-        );
-        assert_eq!(doc.text(), "v2");
-        // Only this device changed: its version is sent.
-        let mut doc = Document::from_bytes(b"mine");
-        assert_eq!(
-            merge(Provider::Dropbox, &mut doc, b"v1", &seen, None),
-            Some(true)
-        );
-        assert_eq!(doc.text(), "mine");
-        // Both changed, or nothing is known: both are kept.
-        assert_eq!(
-            merge(Provider::Dropbox, &mut doc, b"theirs", &seen, None),
-            None
-        );
-        assert_eq!(
-            merge(Provider::Dropbox, &mut doc, b"theirs", "", None),
-            None
-        );
-        assert_eq!(doc.text(), "mine");
-        // Both changed, other lines: with the common ancestor both changes
-        // are kept.
-        let base = b"1\n2\n3\n";
-        let seen = Provider::Dropbox.content_hash(base);
-        let mut doc = Document::from_bytes(b"one\n2\n3\n");
-        let theirs = b"1\n2\nthree\n";
-        assert_eq!(
-            merge(Provider::Dropbox, &mut doc, theirs, "?", Some(base)),
-            None
-        );
-        assert_eq!(
-            merge(Provider::Dropbox, &mut doc, theirs, &seen, Some(base)),
-            Some(true)
-        );
-        assert_eq!(doc.text(), "one\n2\nthree\n");
-    }
-
-    #[test]
-    fn typing_goes_on_while_a_change_arrives() {
-        let over = b"1\n2\n3\n";
-        let mut doc = Document::from_bytes(over);
-        // Nothing typed.
-        assert_eq!(
-            arrive(&mut doc, b"1\n2\nx\n", Some(over), false),
-            Arrived::Taken
-        );
-        assert_eq!(doc.text(), "1\n2\nx\n");
-        // Typed in another line since the last report.
-        let mut doc = Document::from_bytes(b"typed\n2\n3\n");
-        assert_eq!(
-            arrive(&mut doc, b"1\n2\nx\n", Some(over), true),
-            Arrived::Merged
-        );
-        assert_eq!(doc.text(), "typed\n2\nx\n");
-        // In the same line: the tab stays as it is.
-        let mut doc = Document::from_bytes(b"typed\n2\n3\n");
-        assert_eq!(
-            arrive(&mut doc, b"y\n2\n3\n", Some(over), true),
-            Arrived::Kept
-        );
-        assert_eq!(doc.text(), "typed\n2\n3\n");
-        // A document too large to merge.
-        assert_eq!(arrive(&mut doc, b"y\n", None, true), Arrived::Kept);
-        assert_eq!(arrive(&mut doc, b"y\n", None, false), Arrived::Taken);
-    }
-
-    #[test]
     fn app_keys() {
         assert!(valid_app_key("4kjc4022n26oapc"));
         assert!(!valid_app_key(""));
@@ -2136,19 +1989,5 @@ mod tests {
         assert_eq!(conflict_name("plan.md"), "plan (conflicted copy).md");
         assert_eq!(conflict_name("new 1"), "new 1 (conflicted copy)");
         assert_eq!(conflict_name(".bashrc"), ".bashrc (conflicted copy)");
-    }
-
-    #[test]
-    fn remote_content_keeps_a_cloud_document_clean() {
-        let mut doc = Document::from_bytes(b"a");
-        apply(&mut doc, b"ab");
-        assert_eq!(doc.text(), "ab");
-        assert!(!doc.is_dirty());
-        // A file of this device now differs from what is on disk.
-        let mut doc = Document::from_bytes(b"a");
-        doc.path = Some("a.txt".into());
-        apply(&mut doc, "\u{feff}ab".as_bytes());
-        assert!(doc.is_dirty());
-        assert_eq!(doc.encoding, Encoding::Utf8Bom);
     }
 }

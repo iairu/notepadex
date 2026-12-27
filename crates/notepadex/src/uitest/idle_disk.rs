@@ -55,6 +55,13 @@ const WHILE: Duration = Duration::from_millis(3500);
 /// Draws for `long`, with `each` before every frame, and notes what the
 /// window's thread asked a disk.
 fn draw(ui: &mut Ui, all: &mut Problems, what: &str, long: Duration, each: impl Fn(&mut Ui, u32)) {
+    for t in drawn(ui, long, each) {
+        all.add(format!("{what}: {t}"));
+    }
+}
+
+/// [`draw`], which returns it.
+fn drawn(ui: &mut Ui, long: Duration, each: impl Fn(&mut Ui, u32)) -> Vec<String> {
     touch::take();
     touch::watch_all(true);
     let began = Instant::now();
@@ -66,16 +73,14 @@ fn draw(ui: &mut Ui, all: &mut Problems, what: &str, long: Duration, each: impl 
         std::thread::sleep(Duration::from_millis(15));
     }
     touch::watch_all(false);
-    note(all, what);
+    seen_so_far()
 }
 
-fn note(all: &mut Problems, what: &str) {
+fn seen_so_far() -> Vec<String> {
     let mut touched = touch::take();
     touched.sort();
     touched.dedup();
-    for t in touched {
-        all.add(format!("{what}: {t}"));
-    }
+    touched
 }
 
 /// The recorder sees any file, and lets it be read.
@@ -138,6 +143,68 @@ fn documents() {
                     }
                 },
             );
+        }
+        all.finish();
+    });
+}
+
+/// Long documents that are synced, blamed and listed: whatever needs the
+/// whole text of one gets it on another thread.
+#[test]
+fn long_documents() {
+    isolated("idle_disk::long_documents", || {
+        super::folders::linked();
+        let (dir, _) = project();
+        let note = |n: usize| format!("line {n} of a caf\u{e9} menu\r\n");
+        let php = |n: usize| format!("function item_{n}($a) {{\n    return {n};\n}}\n");
+        let python = |n: usize| format!("def item_{n}(a):\n    return {n}\n");
+        let log = |n: usize| format!("2026-01-02 03:04:05 INFO [a] message {n}\n");
+        let write = |name: &str, line: &dyn Fn(usize) -> String| {
+            let text: String = (0..20_000).map(line).collect();
+            assert!(text.len() > 2 * crate::workers::SMALL);
+            // (in a code page, whose bytes are not those in memory)
+            let bytes: Vec<u8> = text.chars().map(|c| c as u8).collect();
+            std::fs::write(dir.join(name), bytes).unwrap();
+            dir.join(name)
+        };
+        let files = [
+            write("menu.txt", &note),
+            write("items.php", &php),
+            write("items.py", &python),
+            write("items.log", &log),
+        ];
+        for args in [&["add", "-A"][..], &["commit", "-qm", "two"]] {
+            let mut git = std::process::Command::new("git");
+            git.args(["-c", "user.name=a", "-c", "user.email=a@example.org"]);
+            assert!(git.args(args).current_dir(&dir).status().unwrap().success());
+        }
+        let mut ui = Ui::sized(false, &files, TALL);
+        let ctx = ui.h.ctx.clone();
+        ui.app().run_command(&ctx, Panel::FunctionList.command());
+        ui.settle();
+        let mut all = Problems::default();
+        for (i, file) in files.iter().enumerate() {
+            let name = file.file_name().unwrap().to_string_lossy().into_owned();
+            ui.app().activate(i);
+            // (what is read once for its language is not looked at here)
+            for t in drawn(&mut ui, WHILE, |_, _| ()) {
+                all.check(!t.starts_with("work "), || format!("{name}: {t}"));
+            }
+            // Typed in for a moment, and then left alone: that is when most
+            // of the work begins.
+            let what = format!("{name} typed in");
+            draw(&mut ui, &mut all, &what, 2 * WHILE, |ui, n| {
+                if n < 40 && n % 4 == 0 {
+                    ui.h.event(egui::Event::Text("x".into()));
+                }
+            });
+            let id = ui.app().tabs[i].id;
+            all.check(ui.app().cloud.doc_id(id).is_some(), || {
+                format!("{name} is not synced")
+            });
+            all.check(ui.app().git.has_blame(id), || {
+                format!("{name} has no blame")
+            });
         }
         all.finish();
     });
@@ -270,7 +337,9 @@ fn stuck() {
         }
         touch::watch(false);
         let mut all = Problems::default();
-        note(&mut all, "a stuck disk");
+        for t in seen_so_far() {
+            all.add(format!("a stuck disk: {t}"));
+        }
         all.check(slowest < Duration::from_secs(1), || {
             format!("a frame took {slowest:?}")
         });

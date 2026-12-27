@@ -1385,7 +1385,13 @@ impl Git {
         });
     }
 
-    /// Blames the text of tab `tab` at `revision`: `bytes`, the document
+    /// Whether the blame of a tab is known.
+    #[cfg(test)]
+    pub fn has_blame(&self, tab: u64) -> bool {
+        self.blames.contains_key(&tab)
+    }
+
+    /// Blames the text of tab `tab` at `revision`: `text`, the document
     /// as it would be saved, stands in for the file.
     fn ask_blame(
         &mut self,
@@ -1394,14 +1400,14 @@ impl Git {
         rel: String,
         tab: u64,
         revision: u64,
-        bytes: Vec<u8>,
+        text: nex_core::FrozenBytes,
     ) {
         let root = root.to_path_buf();
         self.spawn(ctx, format!("blame {tab} {revision}"), move || {
             let blame = git_input(
                 &root,
                 &["blame", "--porcelain", "--contents", "-", "--", &rel],
-                Some(&bytes),
+                Some(&text.to_bytes()),
             )
             .ok()
             .map(|o| blame::parse(&o));
@@ -1682,15 +1688,17 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             }
             let tab = &app.tabs[i];
             let small = tab.doc.len_bytes() < 4 << 20;
-            // a document that is not on screen: in line with the others
-            if hidden && small {
+            // a document that is not on screen: in line with the others. So is
+            // one whose text takes a while to copy.
+            if small && (hidden || tab.doc.len_bytes() > crate::workers::SMALL) {
                 let (send, done) = std::sync::mpsc::channel();
                 let (text, ctx) = (tab.doc.frozen_text(), ctx.clone());
                 let lines = tab.doc.len_lines();
                 crate::workers::run(move || {
                     let _ = send.send(make(&base, &text.into_text(), lines));
-                    // nobody waits for it: a frame takes in many
-                    ctx.request_repaint_after(std::time::Duration::from_millis(100));
+                    // nobody waits for a hidden one: a frame takes in many
+                    let soon = if hidden { 100 } else { 0 };
+                    ctx.request_repaint_after(std::time::Duration::from_millis(soon));
                 });
                 let making = Making {
                     of: key,
@@ -1843,8 +1851,8 @@ fn inline_blame(app: &mut App, ctx: &egui::Context, now: f64) {
                     .strip_prefix(&root)
                     .map(|r| r.to_string_lossy().replace('\\', "/"))
                     .unwrap_or_default();
-                let bytes = tab.doc.to_bytes();
-                app.git.ask_blame(ctx, &root, rel, id, revision, bytes);
+                let text = tab.doc.frozen_bytes();
+                app.git.ask_blame(ctx, &root, rel, id, revision, text);
             } else {
                 ctx.request_repaint_after(std::time::Duration::from_secs_f64(0.65 - (now - since)));
             }
@@ -1859,6 +1867,11 @@ fn inline_blame(app: &mut App, ctx: &egui::Context, now: f64) {
 /// Resolves conflict `n` of tab `i` as `how`.
 fn resolve_conflict(app: &mut App, i: usize, n: usize, how: conflicts::Resolve) {
     let tab = &mut app.tabs[i];
+    // (those of a long text are looked for in the background: until they are
+    // found again, they may be in other lines now)
+    if app.git.conflicts_made.get(&tab.id) != Some(&tab.doc.revision()) {
+        return;
+    }
     let Some(c) = tab.view.conflicts.as_ref().and_then(|l| l.get(n)).cloned() else {
         return;
     };

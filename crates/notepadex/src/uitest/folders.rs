@@ -2,7 +2,7 @@
 //! Dropbox in memory.
 
 #[path = "../../../nex-sync/tests/common/mod.rs"]
-mod dropbox;
+pub(super) mod dropbox;
 
 use super::{driver::Ui, work_dir};
 use dropbox::server::{now, serve};
@@ -12,9 +12,9 @@ use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 /// Another device, which reaches the same Dropbox.
-struct Other {
-    server: String,
-    disk: DiskFolders,
+pub(super) struct Other {
+    pub server: String,
+    pub disk: DiskFolders,
 }
 
 impl Platform for Other {
@@ -54,9 +54,9 @@ impl Platform for Other {
     }
 }
 
-const LINK: &str = r#"{"tokens":{"access_token":"access0","expires_at_ms":99999999999999,"refresh_token":"REFRESH","account_id":""},"pending_auth":null}"#;
+pub(super) const LINK: &str = r#"{"tokens":{"access_token":"access0","expires_at_ms":99999999999999,"refresh_token":"REFRESH","account_id":""},"pending_auth":null}"#;
 
-fn wait(ui: &mut Ui, what: &str, done: impl Fn(&mut Ui) -> bool) {
+pub(super) fn wait(ui: &mut Ui, what: &str, done: impl Fn(&mut Ui) -> bool) {
     let started = Instant::now();
     while !done(ui) {
         if started.elapsed() > Duration::from_secs(30) {
@@ -90,21 +90,28 @@ fn press(ui: &mut Ui, label: &str) {
     ui.settle();
 }
 
+/// The program that starts now is linked with a Dropbox in memory: its
+/// address, and the settings folder.
+pub(super) fn linked() -> (String, PathBuf) {
+    for name in ["HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY"] {
+        std::env::remove_var(name);
+        std::env::remove_var(name.to_lowercase());
+    }
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let server = format!("http://{}", listener.local_addr().unwrap());
+    std::thread::spawn(move || serve(listener, false));
+    std::env::set_var("NOTEPADEX_DROPBOX_TEST_SERVER", &server);
+    std::env::set_var("NOTEPADEX_DROPBOX_APP_KEY", "app-key");
+    let config = PathBuf::from(std::env::var_os("NOTEPADEX_CONFIG_DIR").unwrap());
+    std::fs::create_dir_all(&config).unwrap();
+    std::fs::write(config.join("sync.json"), LINK).unwrap();
+    (server, config)
+}
+
 #[test]
 fn a_folder_on_two_devices() {
     super::isolated("folders::a_folder_on_two_devices", || {
-        for name in ["HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY"] {
-            std::env::remove_var(name);
-            std::env::remove_var(name.to_lowercase());
-        }
-        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
-        let server = format!("http://{}", listener.local_addr().unwrap());
-        std::thread::spawn(move || serve(listener, false));
-        std::env::set_var("NOTEPADEX_DROPBOX_TEST_SERVER", &server);
-        std::env::set_var("NOTEPADEX_DROPBOX_APP_KEY", "app-key");
-        let config = PathBuf::from(std::env::var_os("NOTEPADEX_CONFIG_DIR").unwrap());
-        std::fs::create_dir_all(&config).unwrap();
-        std::fs::write(config.join("sync.json"), LINK).unwrap();
+        let (server, config) = linked();
 
         let here = work_dir().join("Notes");
         let there = work_dir().join("Other computer");
