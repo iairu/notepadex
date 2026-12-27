@@ -20,6 +20,7 @@ use crate::{
     Action, Client, DocId, FolderInfo, LocalFolder, Platform, SessionId, SessionInfo, Status,
     SyncEngine,
 };
+use std::collections::HashMap;
 
 #[cfg(not(target_arch = "wasm32"))]
 mod disk;
@@ -41,6 +42,42 @@ pub const DESKTOP_REDIRECT_PORT: u16 = 48735;
 pub const DESKTOP_REDIRECT_URI: &str = "http://127.0.0.1:48735/";
 /// The web application's own address.
 pub const WEB_REDIRECT_URI: &str = "https://www.notepadex.com/app/";
+
+/// The content of a document on its way to the engine.
+pub enum Content {
+    Bytes(Vec<u8>),
+    /// Put together by the engine's thread: that takes a while for a long
+    /// document, and the window does not wait for it.
+    Later(Box<dyn FnOnce() -> Vec<u8> + Send>),
+}
+
+impl Content {
+    pub fn later(make: impl FnOnce() -> Vec<u8> + Send + 'static) -> Content {
+        Content::Later(Box::new(make))
+    }
+
+    fn into_bytes(self) -> Vec<u8> {
+        match self {
+            Content::Bytes(bytes) => bytes,
+            Content::Later(make) => make(),
+        }
+    }
+}
+
+impl From<Vec<u8>> for Content {
+    fn from(bytes: Vec<u8>) -> Content {
+        Content::Bytes(bytes)
+    }
+}
+
+impl std::fmt::Debug for Content {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Content::Bytes(bytes) => write!(f, "Content({} bytes)", bytes.len()),
+            Content::Later(_) => f.write_str("Content(..)"),
+        }
+    }
+}
 
 #[derive(Debug)]
 pub enum Command {
@@ -66,7 +103,7 @@ pub enum Command {
     Open {
         id: DocId,
         name: String,
-        bytes: Vec<u8>,
+        content: Content,
         /// See [`SyncEngine::open_with_id`]; `None` for a new document.
         seen: Option<String>,
         /// The tab comes from the host's session: [`SyncEngine::restore`].
@@ -74,7 +111,7 @@ pub enum Command {
     },
     Update {
         id: DocId,
-        bytes: Vec<u8>,
+        content: Content,
     },
     Rename {
         id: DocId,
@@ -277,6 +314,15 @@ impl KeyKeeper {
     }
 }
 
+/// Where in a batch each document is updated last.
+fn last_updates(commands: &[Command]) -> HashMap<DocId, usize> {
+    let updates = commands.iter().enumerate().filter_map(|(at, c)| match c {
+        Command::Update { id, .. } => Some((id.clone(), at)),
+        _ => None,
+    });
+    updates.collect()
+}
+
 /// Runs a batch of commands. Returns the events and, when the link to the
 /// account changed, the state to save.
 pub(crate) async fn handle<P: Platform>(
@@ -287,7 +333,8 @@ pub(crate) async fn handle<P: Platform>(
     let before = engine.state_json();
     let mut events = Vec::new();
     let mut sync = false;
-    for command in commands {
+    let last_update = last_updates(&commands);
+    for (at, command) in commands.into_iter().enumerate() {
         match command {
             Command::BeginLink { redirect_uri } => {
                 if redirect_uri.is_none() && !engine.provider().shows_code() {
@@ -318,17 +365,24 @@ pub(crate) async fn handle<P: Platform>(
             Command::Open {
                 id,
                 name,
-                bytes,
+                content,
                 seen,
                 restored,
             } => {
+                let bytes = content.into_bytes();
                 if restored {
                     engine.restore(&id, &name, bytes, seen.as_deref());
                 } else {
                     engine.open_with_id(&id, &name, bytes, seen.as_deref());
                 }
             }
-            Command::Update { id, bytes } => engine.update(&id, bytes),
+            Command::Update { id, content } => {
+                // Only the last of several: while a round took long, more
+                // was typed.
+                if last_update.get(&id) == Some(&at) {
+                    engine.update(&id, content.into_bytes());
+                }
+            }
             Command::Rename { id, name } => engine.rename(&id, &name),
             Command::Close { id } => engine.close(&id),
             Command::Forget { id } => {
@@ -437,6 +491,23 @@ pub(crate) fn parse_redirect(query: &str) -> Option<(String, Option<String>)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_the_last_content_of_a_batch_is_made() {
+        let update = |id: &str, content| Command::Update {
+            id: id.into(),
+            content,
+        };
+        let batch = vec![
+            update("a", Content::later(|| unreachable!("a newer one follows"))),
+            update("b", b"b".to_vec().into()),
+            Command::Sync,
+            update("a", Content::later(|| b"new".to_vec())),
+        ];
+        let last = last_updates(&batch);
+        assert_eq!(last[&DocId::from("a")], 3);
+        assert_eq!(last[&DocId::from("b")], 1);
+    }
 
     #[test]
     fn redirect_query() {

@@ -16,7 +16,7 @@
 //! Sessions with nothing but empty documents are neither listed nor
 //! opened, and the sync engine removes them from the cloud.
 
-use super::{bytes, Cloud};
+use super::Cloud;
 use crate::app::App;
 use crate::motion::UiExt as _;
 use nex_sync::host::{Command, Host};
@@ -93,8 +93,11 @@ pub fn device_name() -> String {
         .unwrap_or("Browser");
         format!("{kind}, web app")
     }
+    // (asked for again and again, and its file is on a disk)
     #[cfg(not(target_arch = "wasm32"))]
-    {
+    static NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    #[cfg(not(target_arch = "wasm32"))]
+    let find = || {
         let os = match std::env::consts::OS {
             "windows" => "Windows",
             "macos" => "Mac",
@@ -111,7 +114,9 @@ pub fn device_name() -> String {
             Some(host) => format!("{os}, {host}"),
             None => os.to_owned(),
         }
-    }
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    NAME.get_or_init(find).clone()
 }
 
 pub fn now_ms() -> u64 {
@@ -405,7 +410,7 @@ fn unsynced(cloud: &Cloud, tab: &crate::app::Tab) -> bool {
         .get(&tab.id)
         .and_then(|doc| cloud.links.iter().find(|l| l.doc == *doc));
     match link {
-        Some(link) => link.hash != cloud.hash(&bytes(&tab.doc)),
+        Some(link) => link.hash != cloud.hash(&tab.doc.to_bytes()),
         None => true,
     }
 }

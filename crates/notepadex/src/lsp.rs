@@ -136,11 +136,8 @@ pub(crate) fn asks_whole(doc: &Document) -> bool {
 
 /// The text of `doc`, put together by who needs it: the servers' thread.
 pub(crate) fn later(doc: &Document) -> nex_lsp::Text {
-    if doc.cr_breaks() {
-        return doc.text().into();
-    }
-    let rope = doc.rope().clone();
-    nex_lsp::Text::later(move || rope.to_string())
+    let text = doc.frozen_text();
+    nex_lsp::Text::later(move || text.into_text())
 }
 
 #[derive(Default)]

@@ -304,10 +304,11 @@ fn refresh(app: &mut App, ctx: &egui::Context, index: usize) {
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
         return;
     }
-    let text: Arc<str> = tab.doc.text().into();
+    let text = tab.doc.frozen_text();
     let (tx, rx) = channel();
     let ctx = ctx.clone();
     let work = move || {
+        let text: Arc<str> = text.into_text().into();
         let tree = nex_data::parse(&text, format);
         let _ = tx.send((key, text, tree));
         ctx.request_repaint();

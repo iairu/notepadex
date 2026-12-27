@@ -30,7 +30,7 @@
 use fancy_regex::Regex;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::rc::Rc;
+use std::sync::Arc;
 
 /// One entry the parser found: a function, under its class when it has one.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -1132,7 +1132,7 @@ type OverrideMap = (HashMap<u32, String>, Vec<(String, String)>);
 pub struct Parsers {
     /// `overrideMap.xml`: rule files by language number and by UDL name.
     map: Option<OverrideMap>,
-    loaded: HashMap<String, Option<Rc<Parser>>>,
+    loaded: HashMap<String, Option<Arc<Parser>>>,
     /// Where the user's rules are, for tests.
     dir: Option<PathBuf>,
 }
@@ -1252,7 +1252,7 @@ impl Parsers {
     }
 
     /// The parser of a language, `None` when it has no rules.
-    pub fn parser(&mut self, language: &nex_core::Language) -> Option<Rc<Parser>> {
+    pub fn parser(&mut self, language: &nex_core::Language) -> Option<Arc<Parser>> {
         let file = self.rule_file(language)?;
         if let Some(p) = self.loaded.get(&file) {
             return p.clone();
@@ -1260,7 +1260,7 @@ impl Parsers {
         let parser = self
             .rule_text(&file)
             .and_then(|t| Parser::from_xml(&t))
-            .map(Rc::new);
+            .map(Arc::new);
         self.loaded.insert(file, parser.clone());
         parser
     }
@@ -1319,6 +1319,8 @@ struct Shown {
     root: String,
     /// `None` when the language has no parser.
     entries: Option<Vec<Entry>>,
+    /// Those of a long text, which are still looked for.
+    making: Option<crate::workers::Making<Vec<Entry>>>,
 }
 
 /// The state of the tree of one file, kept while other files are shown
@@ -1387,13 +1389,9 @@ const ICON_SORT: &str = "panels/toolbar/funclstSort.ico";
 const ICON_RELOAD: &str = "panels/toolbar/funclstReload.ico";
 const ICON_PREFS: &str = "panels/toolbar/funclstPreferences.ico";
 
-/// The entries of a document by its language's parser; `None` when the
-/// language has none.
-pub fn entries(app: &mut crate::app::App, index: usize) -> Option<Vec<Entry>> {
-    let language = crate::lsp::language_of(app, index);
-    let parser = app.panels.function_list.parsers.parser(language)?;
-    let doc = &app.tabs[index].doc;
-    let text = doc.text();
+/// The entries of a document's text by its language's parser.
+fn entries_of(parser: &Parser, doc: &nex_core::FrozenText) -> Vec<Entry> {
+    let text = doc.clone().into_text();
     let found = parser.parse(&text);
     // byte offsets of the text to chars, in one pass
     let mut wanted: Vec<usize> = found.iter().filter_map(|f| f.pos).collect();
@@ -1408,20 +1406,16 @@ pub fn entries(app: &mut crate::app::App, index: usize) -> Option<Vec<Entry>> {
         }
         chars.insert(w, ch);
     }
-    Some(
-        found
-            .into_iter()
-            .map(|f| {
-                let pos = f.pos.and_then(|p| chars.get(&p).copied());
-                Entry {
-                    name: f.name,
-                    class: f.class,
-                    line: pos.map(|p| doc.line_of(p.min(doc.len_chars()))),
-                    pos,
-                }
-            })
-            .collect(),
-    )
+    let entry = |f: Found| {
+        let pos = f.pos.and_then(|p| chars.get(&p).copied());
+        Entry {
+            name: f.name,
+            class: f.class,
+            line: pos.map(|p| doc.line_of(p)),
+            pos,
+        }
+    };
+    found.into_iter().map(entry).collect()
 }
 
 /// `-export=functionList`: the list of document `index`, written next to
@@ -1533,12 +1527,28 @@ fn marked_entry(entries: &[Entry], line: usize) -> Option<usize> {
 
 impl crate::app::App {
     /// Reads the document's functions again (`FunctionListPanel::reload`).
-    fn function_list_reload(&mut self, index: usize) {
+    /// Those of a long one come later, and the list stays as it is until
+    /// then.
+    fn function_list_reload(&mut self, ctx: &egui::Context, index: usize) {
         let tab = self.tabs[index].id;
-        let language = crate::lsp::language_of(self, index).name;
+        let language = crate::lsp::language_of(self, index);
         let root = self.tabs[index].name();
-        let entries = entries(self, index);
+        let doc = &self.tabs[index].doc;
         let fl = &mut self.panels.function_list;
+        let (mut entries, mut making) = (None, None);
+        if let Some(parser) = fl.parsers.parser(language) {
+            let text = doc.frozen_text();
+            if doc.len_bytes() <= crate::workers::SMALL {
+                entries = Some(entries_of(&parser, &text));
+            } else {
+                let work = move || entries_of(&parser, &text);
+                making = Some(crate::workers::Making::start(ctx, work));
+                let old = fl.shown.take();
+                let old = old.filter(|s| s.tab == tab && s.language == language.name);
+                entries = Some(old.and_then(|s| s.entries).unwrap_or_default());
+            }
+        }
+        let language = language.name;
         let first = !fl.files.contains_key(&tab);
         let sort = fl.sort_by_default;
         let view = fl.files.entry(tab).or_default();
@@ -1550,6 +1560,7 @@ impl crate::app::App {
             language,
             root,
             entries,
+            making,
         });
         fl.marked = None;
     }
@@ -1583,7 +1594,15 @@ impl crate::app::App {
         }
         fl.drawn_pass = pass;
         if reload {
-            self.function_list_reload(index);
+            self.function_list_reload(ui.ctx(), index);
+        }
+        let fl = &mut self.panels.function_list;
+        if let Some(shown) = &mut fl.shown {
+            if let Some(made) = shown.making.as_ref().and_then(|m| m.take()) {
+                shown.making = None;
+                shown.entries = Some(made.unwrap_or_default());
+                fl.marked = None;
+            }
         }
         // a language without parser: NotepadEX's own outline
         if self
