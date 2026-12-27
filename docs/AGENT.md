@@ -110,8 +110,11 @@ The top of the model list has **External Agents**: programs that speak the [Agen
 | Claude Code | `npx -y @agentclientprotocol/claude-agent-acp` (needs Node.js 22) |
 | Gemini CLI | `gemini --acp` (`npm install -g @google/gemini-cli`) |
 | Codex | `npx -y @zed-industries/codex-acp` (needs Node.js) |
+| OpenCode | `opencode acp` ([opencode.ai](https://opencode.ai)) |
 
 **Settings > External agents** adds any other ACP agent by a name and a command line (for example `goose acp` or `opencode-ai acp`). On Windows an agent can run inside WSL: give it a command line that starts with `wsl`, such as `wsl -d Ubuntu -- gemini --acp`. It then gets paths as WSL has them (`/mnt/c/...`, `/home/...`), and those it sends back are translated. A thread keeps the agent it started with; picking another agent starts a new thread on the next message.
+
+**Where programs are found.** On macOS and Linux, NotepadEX looks for agents, language servers, formatters and other programs in the `PATH` that a new terminal has, with what your `.zshrc` or `.bashrc` adds. It asks your shell once a start, in the background, and keeps the answer for the next start, so a program you just installed may need NotepadEX to start again. The shell gets the variable `NOTEPADEX_RESOLVING_ENVIRONMENT=1`, for a `.zshrc` that wants to skip something slow. Started from a terminal, NotepadEX uses that terminal's `PATH`.
 
 **The agent's own models.** The list beside the agent has the models that the agent offers, for example those of your Claude subscription. NotepadEX gets them from the agent, which starts when you pick it. The model you choose is used in the thread shown, from its next message on, and in new threads. An agent that offers no list uses the model in its own settings.
 
