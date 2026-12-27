@@ -17,7 +17,10 @@ name: Build caches
 #   deletes those that were not used for the longest time. So there is one of
 #   each kind, and only with what is needed (.github/scripts/cargo-cache.py).
 #   The sources of the packages are not in them: cargo downloads all in ten
-#   seconds, and in seven caches they would take 2 GB.
+#   seconds, and in eight caches they would take 2 GB.
+# The Macs have two caches, because the build scripts and macros in them are
+# programs of the Mac that compiled them. All eight take about 9 GB, so the
+# one of the Intel Macs has only what takes long: the release builds.
 
 on:
   workflow_run:
@@ -80,7 +83,8 @@ jobs:
       matrix:
         cache: ${{ fromJSON(needs.plan.outputs.caches) }}
     runs-on: ${{ matrix.cache.runner }}
-    timeout-minutes: 90
+    # an Intel Mac is three times slower than the others
+    timeout-minutes: ${{ matrix.cache.minutes || 90 }}
     permissions:
       # to delete the cache before this one
       actions: write
