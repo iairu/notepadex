@@ -4665,6 +4665,8 @@ impl eframe::App for App {
         crate::interface_zoom::apply(self, ctx);
         crate::crash::part("tray", || crate::tray::poll(self, ctx));
         #[cfg(not(target_arch = "wasm32"))]
+        crate::crash::part("arrivals", || crate::platform::arrivals(self, ctx));
+        #[cfg(not(target_arch = "wasm32"))]
         crate::crash::part("quick_note", || crate::quick_note::poll(self, ctx));
         crate::crash::part("reminders", || crate::todo::reminders::poll(self, ctx));
         crate::npp::ui_end();
