@@ -495,6 +495,16 @@ impl ContextServers {
         }
     }
 
+    /// Starts those that failed again, with the next frame.
+    #[cfg(unix)]
+    pub fn retry_failed(&mut self) {
+        for s in &mut self.servers {
+            if matches!(s.status, Status::Failed(_)) {
+                *s = Server::new(s.config.clone());
+            }
+        }
+    }
+
     pub fn poll(&mut self, roots: &[PathBuf]) -> Vec<(Token, Result<String, String>)> {
         let mut done: Vec<_> = std::mem::take(&mut self.dropped)
             .into_iter()

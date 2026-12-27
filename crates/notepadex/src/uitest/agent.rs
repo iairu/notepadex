@@ -1223,3 +1223,53 @@ done
         }
     });
 }
+
+/// The agent's program is in a folder that only the terminal's `PATH` has:
+/// the panel says that it is not found, and tries again by itself once the
+/// shell has said where it is.
+#[cfg(unix)]
+#[test]
+fn an_agent_is_found_when_the_path_comes() {
+    const OPENCODE: &str = r#"#!/bin/sh
+while read -r line; do
+  id=$(printf '%s' "$line" | sed 's/.*"id":\([0-9]*\).*/\1/')
+  case "$line" in
+    *'"initialize"'*) echo "{\"jsonrpc\":\"2.0\",\"id\":$id,\"result\":{\"protocolVersion\":1}}" ;;
+    *'"session/new"'*) echo "{\"jsonrpc\":\"2.0\",\"id\":$id,\"result\":{\"sessionId\":\"s\"}}" ;;
+  esac
+done
+"#;
+    super::isolated("agent::an_agent_is_found_when_the_path_comes", || {
+        use std::os::unix::fs::PermissionsExt;
+        let bin = super::work_dir().join(".opencode/bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let program = bin.join("opencode");
+        std::fs::write(&program, OPENCODE).unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::env::set_var("PATH", "/usr/bin:/bin");
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        std::fs::write(
+            crate::app::config_dir().join("agent.json"),
+            json!({ "externalAgent": "opencode", "ollamaUrl": "http://127.0.0.1:9" }).to_string(),
+        )
+        .unwrap();
+        let mut ui = Ui::sized(false, &[], egui::vec2(1200.0, 1000.0));
+        open_panel(&mut ui);
+        pick(&mut ui, "OpenCode", "OpenCode");
+        wait(
+            &mut ui,
+            "Cannot start opencode: it was not found in any folder of the PATH",
+        );
+        std::env::set_var("PATH", format!("{}:/usr/bin:/bin", bin.display()));
+        let ctx = ui.h.ctx.clone();
+        agent::programs_changed(ui.app(), &ctx);
+        ui.settle();
+        let started = Instant::now();
+        while shows(&ui, "Checking") {
+            assert!(started.elapsed() < Duration::from_secs(20), "not started");
+            std::thread::sleep(Duration::from_millis(20));
+            ui.settle();
+        }
+        assert!(!shows(&ui, "cannot be used now"));
+    });
+}
