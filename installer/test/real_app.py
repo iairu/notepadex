@@ -1030,6 +1030,387 @@ class Mouse:
         wait_for("the button maximizes or restores the window", 10, lambda: self.maximized() != before)
         time.sleep(0.7)
 
+    MOVE, SIZE = 0xF012, 0xF008  # SC_MOVE by the title bar, SC_SIZE by the lower right corner
+
+    def drag(self, start: tuple[int, int], how: int, by: list[tuple[int, int]]) -> None:
+        """Presses at `start`, drags by each of these steps, and lets go.
+        Windows is told to begin (`how`), as NotepadEX does when it sees a
+        drag: it does not see each one that a program makes up."""
+        x, y = start
+        places = [self.place()]
+        self.to(x, y)
+        time.sleep(0.5)
+        self.press(True)
+        try:
+            self.user32.PostMessageW(self.window, 0x0112, how, 0)  # WM_SYSCOMMAND
+            time.sleep(0.5)
+            for dx, dy in by:
+                for _ in range(20):
+                    x, y = x + dx / 20, y + dy / 20
+                    self.to(x, y)
+                    places.append(self.place())
+        finally:
+            self.press(False)
+        time.sleep(0.7)
+        if len(set(places)) < 5:
+            raise Failed(f"the window does not follow the mouse: {set(places)} ({self.focus()})")
+
+    def focus(self) -> str:
+        """The text of the button with the focus."""
+        window = self.focused()
+        return self.text(window) if window and self.kind(window) == "Button" else ""
+
+    def key(self, key: int) -> None:
+        window = self.wintypes.HWND(self.focused() or self.window)
+        self.user32.PostMessageW(window, 0x0100, key, 1)  # WM_KEYDOWN
+        self.user32.PostMessageW(window, 0x0101, key, 0xC0000001 - (1 << 32))  # WM_KEYUP
+
+    def moves_to(self, key: int, button: str) -> None:
+        self.key(key)
+        wait_for(f"the focus is on {button} (it is on {self.focus()})", 10, lambda: self.focus() == button)
+
+    def gone(self) -> bool:
+        return not self.user32.IsWindow(self.wintypes.HWND(self.window))
+
+    def owner_takes_input(self) -> bool:
+        return bool(self.user32.IsWindowEnabled(self.wintypes.HWND(self.owner)))
+
+
+def ask_to_save(app: App, last: Path) -> None:
+    """The question whether to save is a box of Windows. `last` is the last tab."""
+    app.tool("new_document", text="one\n")
+    first = next(d for d in app.documents() if d["active"])
+
+    app.tool("close_document", document=first["id"])
+    box = Box(app, "Save")
+    check(box.buttons() == ["&Yes", "&No", "&Cancel"], f"a box asks whether to save: {box.buttons()}")
+    check(box.focus() == "&Yes", f"Yes has the focus ({box.focus()})")
+    check(box.owner and not box.owner_takes_input(), "the window waits for the box")
+    photo(app.out / "save-box.png")
+    box.moves_to(Box.TAB, "&No")
+    box.moves_to(Box.RIGHT, "&Cancel")
+    box.key(Box.ESCAPE)
+    wait_for("Escape closes the box", 10, box.gone)
+    wait_for("the window takes input again", 10, box.owner_takes_input)
+    time.sleep(1)
+    check(first["name"] in app.texts(), "and the document stays open")
+
+    app.tool("close_document", document=first["id"])
+    box = Box(app, "Save")
+    box.moves_to(Box.TAB, "&No")
+    box.key(Box.ENTER)
+    wait_for("Tab and Enter close it without saving", 10, lambda: first["name"] not in app.texts())
+
+    before = app.texts()
+    app.tool("new_document", text="one\n")
+    app.tool("new_document", text="two\n")
+    app.tool("activate_document", document=str(last))
+    app.tool("run_command", command="IDM_FILE_CLOSEALL_TORIGHT")
+    box = Box(app, "Save")
+    all_five = ["&Yes", "&No", "&Cancel", "Yes to &all", "N&o to all"]
+    check(box.buttons() == all_five, f"several documents: {box.buttons()}")
+    photo(app.out / "save-box-several.png")
+    for button in all_five[1:]:
+        box.moves_to(Box.TAB, button)
+    box.key(Box.ENTER)
+    wait_for("No to all closes them all", 10, lambda: app.texts() == before)
+    check(box.gone(), "it asks once")
+
+
+def graphics(app: App, tmp: Path) -> None:
+    """Preferences > Graphics: what can be chosen is tested in a process of
+    its own, and a start with a choice that nobody keeps goes back."""
+    print("== choosing how it draws ==")
+    ways = ["opengl", "directx", "software"] if WINDOWS else ["software"]
+    works = {}
+    for way in ways:
+        command = [str(app.system.exe), "--test-graphics", way]
+        env = os.environ | app.system.env
+        if not WINDOWS:
+            env["LIBGL_ALWAYS_SOFTWARE"] = "1"
+        done = subprocess.run(
+            command, env=env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60
+        )
+        found = re.search(r"^notepadex-graphics (.*)$", done.stdout, re.MULTILINE)
+        print(f"{way}: {found[1] if found else done}")
+        answer = json.loads(found[1]) if found else {"why": "no answer", "renderer": ""}
+        # without a card Windows calculates DirectX too: that is "software",
+        # and NotepadEX takes it for nothing else
+        calculated = "basic render" in answer["renderer"].lower()
+        works[way] = not answer["why"] and calculated == (way == "software" and WINDOWS)
+    # Windows and Mesa calculate it on the processor: that works everywhere
+    check(works["software"], "it draws correctly without a graphics card")
+    if WINDOWS:
+        for way in [None, *(way for way in ways if works[way])]:
+            part(app, f"no flash, {way or 'automatic'}", no_flash, app, tmp, way)
+
+    stored = app.system.settings / "graphics.json"
+    stored.write_text('{"choice": "software"}')
+    app.start()
+    now = json.loads(stored.read_text())
+    check(now["choice"] == "software" and now["tests"]["software"]["ok"], "it starts with a choice that works")
+    wait_for("nobody keeps it, and it ends", 90, lambda: not app.running())
+    wait_for("it starts again by itself", 60, app.answers)
+    now = json.loads(stored.read_text())
+    check(now["choice"] is None, "it draws as before again")
+    try:
+        app.tool("run_command", command="IDM_FILE_EXIT")
+    except NO_ANSWER:
+        pass
+    wait_for("it quits", 60, lambda: not processes(app))
+
+
+DARK = """<NotepadPlus>
+  <Preferences>
+    <Page name="Dark Mode">
+      <Text id="radio:IDC_RADIO_DARKMODE_LIGHTMODE" value="IDC_RADIO_DARKMODE_DARKMODE" />
+    </Page>
+  </Preferences>
+</NotepadPlus>
+"""
+
+
+def no_flash(app: App, tmp: Path, way: str | None) -> None:
+    """Windows, in dark mode: from the first moment the window can be seen,
+    nothing in it is bright, whatever draws it (None: Automatic)."""
+    import ctypes
+    from ctypes import wintypes
+
+    user32, gdi32 = ctypes.WinDLL("user32"), ctypes.WinDLL("gdi32")
+    for f in (user32.GetDC, gdi32.CreateCompatibleDC, gdi32.CreateCompatibleBitmap, gdi32.SelectObject):
+        f.restype = ctypes.c_void_p
+    user32.GetDC.argtypes = [wintypes.HWND]
+    gdi32.CreateCompatibleDC.argtypes = [ctypes.c_void_p]
+    gdi32.CreateCompatibleBitmap.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+    gdi32.SelectObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    gdi32.BitBlt.argtypes = [ctypes.c_void_p, *[ctypes.c_int] * 4, ctypes.c_void_p, *[ctypes.c_int] * 2, wintypes.DWORD]
+    gdi32.GetPixel.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
+    gdi32.GetPixel.restype = wintypes.DWORD
+    each = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+
+    def window(pid: int):
+        found = []
+
+        def look(hwnd, _):
+            owner = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+            r = wintypes.RECT()
+            user32.GetWindowRect(hwnd, ctypes.byref(r))
+            if owner.value == pid and user32.IsWindowVisible(hwnd) and r.right - r.left > 400:
+                found.append((hwnd, r))
+            return True
+
+        user32.EnumWindows(each(look), 0)
+        return found[0] if found else None
+
+    name = way or "automatic"
+    settings = tmp / f"flash-{name}"
+    settings.mkdir()
+    (settings / "config.xml").write_text(DARK)
+    if way:
+        (settings / "graphics.json").write_text(json.dumps({"choice": way, "kept": [way]}))
+    # something dark behind it: Windows may fade the window in
+    behind = "import tkinter as t; r = t.Tk(); r.attributes('-fullscreen', 1); r.configure(bg='#101010'); r.mainloop()"
+    dark = subprocess.Popen([sys.executable, "-c", behind], **APART)
+    time.sleep(3)
+    env = os.environ | {"NOTEPADEX_CONFIG_DIR": str(settings)}
+    process = subprocess.Popen([str(app.system.exe), "-multiInst"], env=env, **APART)
+    try:
+        shown = wait_for("the window shows", 90, lambda: window(process.pid))
+        screen = user32.GetDC(None)
+        memory = gdi32.CreateCompatibleDC(screen)
+        _, r = shown
+        w, h = r.right - r.left, r.bottom - r.top
+        gdi32.SelectObject(memory, gdi32.CreateCompatibleBitmap(screen, w, h))
+        began, seen, looks = time.monotonic(), [], 0
+        while (at := time.monotonic() - began) < 4:
+            # SRCCOPY; between the title bar, the toolbar and the text's edges
+            gdi32.BitBlt(memory, 0, 0, w, h, screen, r.left, r.top, 0x00CC0020)
+            points = [(w * x // 10, h * y // 10) for x in (3, 5, 7) for y in (4, 6, 8)]
+            colours = [gdi32.GetPixel(memory, x, y).to_bytes(4, "little")[:3] for x, y in points]
+            brightest = max(colours, key=sum)
+            looks += 1
+            if not seen or seen[-1][1] != brightest:
+                seen.append((round(at * 1000), brightest))
+        print(f"{name}: {looks} looks, " + ", ".join(f"{ms} ms #{c.hex()}" for ms, c in seen))
+        stored = settings / "graphics.json"
+        if way:
+            choice = json.loads(stored.read_text())["choice"]
+            check(choice == way, f"it draws with {way}")
+        check(all(sum(c) < 3 * 110 for _, c in seen), f"nothing bright flashes at the start ({name})")
+    finally:
+        process.kill()
+        dark.kill()
+    wait_for("no NotepadEX is left", 30, lambda: not processes(app))
+
+
+PLUGIN_LIST = "https://raw.githubusercontent.com/notepad-plus-plus/nppPluginList/master/src/pl.x64.json"
+# One in a process of its own, which follows the editor, and one inside.
+PLUGINS = ("ComparePlus", "HexEditor")
+
+
+def install_plugins(folder: Path) -> None:
+    """What Plugins Admin does (crates/notepadex/src/npp/list.rs)."""
+
+    def get(url: str) -> bytes:
+        with urllib.request.urlopen(url, timeout=60) as answer:
+            return answer.read()
+
+    known = {p["folder-name"]: p for p in json.loads(get(PLUGIN_LIST))["npp-plugins"]}
+    for name in PLUGINS:
+        packed = get(known[name]["repository"])
+        if hashlib.sha256(packed).hexdigest() != known[name]["id"].lower():
+            raise Failed(f"the download of {name} is not the one of the list")
+        file = folder / f"{name}.zip"
+        folder.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(packed)
+        with zipfile.ZipFile(file) as z:
+            z.extractall(folder / name)
+        file.unlink()
+        print(f"{name} {known[name]['version']}")
+
+
+def largest_screen() -> None:
+    """GitHub's machines begin with 1024 x 768. Plugins take longer to paint
+    a large window, and are then still at it when it moves on."""
+    import ctypes
+    from ctypes import wintypes as w
+
+    class Mode(ctypes.Structure):
+        _fields_ = [("device", w.WCHAR * 32), ("version", w.WORD), ("driver", w.WORD), ("size", w.WORD)]
+        _fields_ += [("extra", w.WORD), ("fields", w.DWORD), ("position", ctypes.c_byte * 16)]
+        _fields_ += [(n, ctypes.c_short) for n in ("color", "duplex", "y", "tt", "collate")]
+        _fields_ += [("form", w.WCHAR * 32), ("log", w.WORD)]
+        _fields_ += [(n, w.DWORD) for n in ("bits", "width", "height", "flags", "frequency")]
+        _fields_ += [("rest", w.DWORD * 8)]
+
+    user32 = ctypes.WinDLL("user32")
+    modes, n = [], 0
+    while True:
+        mode = Mode(size=ctypes.sizeof(Mode))
+        if not user32.EnumDisplaySettingsW(None, n, ctypes.byref(mode)):
+            break
+        modes.append(mode)
+        n += 1
+    best = max(modes, key=lambda m: (m.width * m.height, m.bits), default=None)
+    if best:
+        done = user32.ChangeDisplaySettingsW(ctypes.byref(best), 0)
+        print(f"the screen: {best.width} x {best.height} ({done})")
+
+
+@contextlib.contextmanager
+def slow_plugins():
+    """The processes of plugins rest most of the time. GitHub's machines draw
+    a frame slowly, and plugins are done painting before the next one: on a
+    computer with a graphics card and a large screen they are often still at
+    it when their windows are moved."""
+    import ctypes
+    from ctypes import wintypes
+
+    script = (
+        "Get-CimInstance Win32_Process -Filter \"Name='notepadex.exe'\" | "
+        "? CommandLine -like '*--notepad++-plugin*' | % ProcessId"
+    )
+    command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script]
+    done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    pids = [int(n) for n in done.stdout.split()]
+    check(bool(pids), f"plugins have processes of their own: {pids} {done.stderr}")
+    kernel32, ntdll = ctypes.WinDLL("kernel32"), ctypes.WinDLL("ntdll")
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    # PROCESS_SUSPEND_RESUME
+    processes = [wintypes.HANDLE(kernel32.OpenProcess(0x0800, False, pid)) for pid in pids]
+    stop = threading.Event()
+
+    def rest() -> None:
+        while not stop.is_set():
+            for p in processes:
+                ntdll.NtSuspendProcess(p)
+            time.sleep(0.12)
+            for p in processes:
+                ntdll.NtResumeProcess(p)
+            time.sleep(0.004)
+
+    thread = threading.Thread(target=rest, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join()
+        for p in processes:
+            kernel32.CloseHandle(p)
+
+
+class Mouse:
+    """The mouse on the window of the program, as a hand moves it."""
+
+    # crates/notepadex/src/chrome.rs
+    BAR, BUTTON = 36, 46
+
+    def __init__(self, pid: int):
+        import ctypes
+        from ctypes import wintypes
+
+        self.user32 = ctypes.WinDLL("user32")
+        self.user32.SetProcessDPIAware()
+        self.byref, self.wintypes = ctypes.byref, wintypes
+        self.each = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        self.window = wintypes.HWND(wait_for("the window shows", 30, lambda: self.find(pid)))
+        self.user32.SetForegroundWindow(self.window)
+        self.scale = self.user32.GetDpiForWindow(self.window) / 96
+
+    def find(self, pid: int):
+        """The largest window of the process."""
+        found = []
+
+        def look(window, _):
+            owner, r = self.wintypes.DWORD(), self.wintypes.RECT()
+            window_ = self.wintypes.HWND(window)
+            self.user32.GetWindowThreadProcessId(window_, self.byref(owner))
+            self.user32.GetWindowRect(window_, self.byref(r))
+            if owner.value == pid and self.user32.IsWindowVisible(window_):
+                found.append(((r.right - r.left) * (r.bottom - r.top), window))
+            return True
+
+        self.user32.EnumWindows(self.each(look), 0)
+        return max(found)[1] if found and max(found)[0] > 400 * 300 else None
+
+    def place(self) -> tuple[int, int, int, int]:
+        r = self.wintypes.RECT()
+        self.user32.GetWindowRect(self.window, self.byref(r))
+        return r.left, r.top, r.right, r.bottom
+
+    def maximized(self) -> bool:
+        return bool(self.user32.IsZoomed(self.window))
+
+    def bar(self, x: float) -> tuple[int, int]:
+        """A point of the title bar, `x` from its left or right (negative)."""
+        client, corner = self.wintypes.RECT(), self.wintypes.POINT()
+        self.user32.GetClientRect(self.window, self.byref(client))
+        self.user32.ClientToScreen(self.window, self.byref(corner))
+        x = round(x * self.scale)
+        return corner.x + x + (client.right if x < 0 else 0), corner.y + round(self.BAR / 2 * self.scale)
+
+    def to(self, x: float, y: float) -> None:
+        self.user32.SetCursorPos(round(x), round(y))
+        # programs hear of it as of a real one
+        self.user32.mouse_event(0x0001, 0, 0, 0, 0)
+        time.sleep(0.008)
+
+    def press(self, down: bool) -> None:
+        self.user32.mouse_event(0x0002 if down else 0x0004, 0, 0, 0, 0)
+        time.sleep(0.15)
+
+    def toggle(self) -> None:
+        """The button in the title bar that maximizes and restores."""
+        before = self.maximized()
+        self.to(*self.bar(-1.5 * self.BUTTON))
+        time.sleep(0.3)
+        self.press(True)
+        self.press(False)
+        wait_for("the button maximizes or restores the window", 10, lambda: self.maximized() != before)
+        time.sleep(0.7)
+
     def drag(self, start: tuple[int, int], by: list[tuple[int, int]]) -> None:
         """Drags from `start` by each of these steps, and lets go."""
         for _ in range(4):
@@ -1105,12 +1486,12 @@ class Mouse:
 
     def move(self, by: list[tuple[int, int]]) -> None:
         """Drags the title bar."""
-        self.drag(self.bar(70), by)
+        self.drag(self.bar(70), self.MOVE, by)
 
     def resize(self, by: list[tuple[int, int]]) -> None:
         """Drags the lower right corner."""
         _, _, right, bottom = self.place()
-        self.drag((right - 5, bottom - 5), by)
+        self.drag((right - 5, bottom - 5), self.SIZE, by)
 
 
 def move_with_plugins(app: App, tmp: Path) -> None:
