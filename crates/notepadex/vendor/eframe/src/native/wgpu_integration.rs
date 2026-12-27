@@ -898,6 +898,7 @@ impl WgpuWinitRunning<'_> {
 
         // Runs the update, which could call immediate viewports,
         // so make sure we hold no locks here!
+        let logged = super::frame_log::begin(&raw_input); // NotepadEX
         let full_output = integration.update(app.as_mut(), viewport_ui_cb.as_deref(), raw_input);
 
         // ------------------------------------------------------------
@@ -926,7 +927,17 @@ impl WgpuWinitRunning<'_> {
         remove_viewports_not_in(viewports, painter, viewport_from_window, &viewport_output);
 
         // Synchronization between the integration layer and the painter layer
-        if let Some(surface_config) = integration.frame.wgpu_surface_config {
+        if let Some(mut surface_config) = integration.frame.wgpu_surface_config {
+            // NotepadEX: a steady rate does not wait for the screen
+            if super::pace::swaps_at_once() {
+                surface_config.present_mode = match super::pace::pace() {
+                    super::pace::Pace::Unlimited => egui_wgpu::wgpu::PresentMode::AutoNoVsync,
+                    // DirectX and most others can do that, macOS cannot
+                    _ if cfg!(target_os = "windows") => egui_wgpu::wgpu::PresentMode::Mailbox,
+                    _ => egui_wgpu::wgpu::PresentMode::AutoNoVsync,
+                };
+                surface_config.desired_maximum_frame_latency = Some(1);
+            }
             painter.set_surface_config(surface_config);
         }
 
@@ -984,6 +995,7 @@ impl WgpuWinitRunning<'_> {
                     window,
                 )
             });
+            super::frame_log::shown(logged);
 
             for action in viewport.actions_requested.drain(..) {
                 match action {

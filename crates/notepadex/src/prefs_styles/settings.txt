@@ -96,6 +96,10 @@ view.power_mode_confetti|Appearance/Power Mode|Confetti on Save|Text Editor|edit
 view.power_mode_combo|Appearance/Power Mode|Combo Counter|Text Editor|editor.powerMode.combo|Whether the keys typed without a pause are counted in the top right corner.
 view.power_mode_fiesta|Appearance/Power Mode|Fiesta Opening|Text Editor|editor.powerMode.fiesta|Whether Power Mode opens with a fiesta of fireworks, confetti and streamers at the caret, with another one at a combo of 100.
 >Graphics|Appearance/Graphics|Graphics Card And Rendering|Window/Graphics|window.graphics|The page with the graphics cards and the ways to draw that work on this computer, and how long a frame takes.
+frame_rate.mode|Appearance/Graphics|Frame Rate|Window/Graphics|window.frameRate|How often the window is drawn: when something changes, or at a constant rate. Automatic is constant while Power Mode Effects or Pixel Cats are on.
+frame_rate.custom|Appearance/Graphics|Custom Frame Rate|Window/Graphics|window.customFrameRate|How many frames a second there are when the frame rate is custom.
+frame_rate.background|Appearance/Graphics|Background Frame Rate|Window/Graphics|window.backgroundFrameRate|How many frames a second there are at most while another program is in front.
+frame_rate.show_counter|Appearance/Graphics|Show FPS Counter|Window/Graphics|window.showFpsCounter|Whether the editor shows how many frames there were in the last second.
 editing.smooth_font|Appearance/Text Rendering|Smooth Font|Workbench/Appearance|workbench.fontAliasing|Whether the edges of letters are smoothed.
 fonts.sharp_text|Appearance/Text Rendering|Sharp Text|Text Editor/Font|editor.fontHinting|Whether letters are fitted to the pixels of the screen, which is sharper at small sizes.
 fonts.color_emoji|Appearance/Text Rendering|Color Emoji|Text Editor/Font|editor.colorEmoji|Whether emoji are drawn in color.

@@ -570,6 +570,13 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.settings.power.has(Effect::Fiesta)).into(),
         set: |a, v| a.settings.power.set(Effect::Fiesta, is_true(v)),
     },
+    // the message about their power was shown (crate::frame_rate)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "powerUseTold",
+        get: |a| yes_no(a.frame_rate.told).into(),
+        set: |a, v| a.frame_rate.told = is_true(v),
+    },
     // View > Graph View (crate::notes_graph)
     Setting {
         gui_config: "NotepadEXView",

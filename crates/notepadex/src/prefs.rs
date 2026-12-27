@@ -29,6 +29,7 @@ pub fn defaults(title: &str, d: &mut DialogState) {
     crate::keymap::defaults(title, d);
     crate::font_prefs::defaults(title, d);
     crate::backdrop::defaults(title, d);
+    crate::frame_rate::defaults(title, d);
     match title {
         "Searching" => {
             d.set_text("IDC_INSELECTION_THRESHOLD_EDIT", "1024");
@@ -194,6 +195,8 @@ pub const COMPUTED: &[&str] = &[
     crate::backdrop::EDITOR.status,
     crate::backdrop::TERMINAL.percent,
     crate::backdrop::TERMINAL.status,
+    crate::frame_rate::CUSTOM_VALUE,
+    crate::frame_rate::BACKGROUND_VALUE,
     // kept in agent.json
     crate::agent::CONTROLS[0],
     crate::agent::CONTROLS[1],
@@ -302,6 +305,7 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
         crate::keymap::PAGE => crate::keymap::sync_page(d),
         crate::font_prefs::PAGE => crate::font_prefs::sync_page(d),
         crate::backdrop::PAGE => crate::backdrop::sync_page(d),
+        crate::gpu::PAGE => crate::frame_rate::sync_page(d),
         "Search Engine" => {
             let custom =
                 d.radio("IDC_SEARCHENGINE_DUCKDUCKGO_RADIO") == "IDC_SEARCHENGINE_CUSTOM_RADIO";

@@ -16,6 +16,8 @@
 //! none either, and take their steps in the frames that the keys make. They
 //! sleep, and nothing is drawn for them, while another window is in front and
 //! when nobody touched the mouse or the keys for [`AWAY`] seconds.
+//! ([`crate::frame_rate`] draws the window at a steady rate while they are on,
+//! if the user does not want it otherwise. What they ask for is for then.)
 //!
 //! Turning them on is asking for something that moves, so they run although
 //! animations are off in Preferences > MISC. at first, and also when Windows
