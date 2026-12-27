@@ -132,6 +132,8 @@ impl Ui {
     }
 
     fn step(&mut self) {
+        // (what other threads look up on the disk, however slow it is now)
+        crate::drives::all_answered();
         self.h.step();
         if let Some(look) = self.on_frame {
             look(self.app());
