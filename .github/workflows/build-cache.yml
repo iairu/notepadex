@@ -21,8 +21,7 @@ name: Build caches
 
 on:
   workflow_run:
-    # the name of ci.yml, and the one it had until 0.6.14
-    workflows: ['Test and build the app', NotepadEX]
+    workflows: [NotepadEX]
     types: [completed]
     branches: [main, develop]
   workflow_dispatch:

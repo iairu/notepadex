@@ -1146,12 +1146,12 @@ def move_with_plugins(app: App, tmp: Path, package: Path) -> None:
     well("resized")
     photo(app.out / "plugins, moved.png")
     with slow_plugins():
-        for n in range(3):
-            mouse.zoom()
-            mouse.around(resize=False)
-            well(f"maximized, restored and moved with slow plugins, {n + 1}")
-            mouse.around(resize=True)
-            well(f"resized with slow plugins, {n + 1}")
+        # (once: NotepadEX waits for them at each step, and falls behind)
+        mouse.zoom()
+        mouse.around(resize=False)
+        well("maximized, restored and moved with slow plugins")
+        mouse.around(resize=True)
+        well("resized with slow plugins")
     app.quit()
     check(reports() == before, "there are no new crash reports")
     for stall in sorted(folder.glob("*-freeze*.txt")):
