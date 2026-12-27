@@ -271,6 +271,12 @@ const NOTEPADEX_IDS: &str = concat!(
     // motion.rs, autoscroll.rs)
     "#define IDC_CHECK_NOSMOOTHSCROLL 27309\n",
     "#define IDC_CHECK_MIDDLECLICKSCROLL 27310\n",
+    // MISC. > Scrolling (see scrolling.rs)
+    "#define IDC_SCROLLROWS_STATIC 27323\n",
+    "#define IDC_SCROLLROWS_EDIT 27324\n",
+    "#define IDC_SCROLLCOLUMNS_STATIC 27325\n",
+    "#define IDC_SCROLLCOLUMNS_EDIT 27326\n",
+    "#define IDC_SCROLLSTEP_STATIC 27327\n",
     // MISC. > Command Line (see command_line_tools.rs)
     "#define IDC_CHECK_COMMANDLINETOOLS 27311\n",
     "#define IDC_COMMANDLINETOOLS_STATIC 27312\n",
@@ -609,6 +615,11 @@ BEGIN
     CONTROL         "Disable all animations",IDC_CHECK_NOANIMATIONS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,160,144,10
     CONTROL         "Disable smooth-scrolling",IDC_CHECK_NOSMOOTHSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,173,144,10
     CONTROL         "Middle-click scrolling",IDC_CHECK_MIDDLECLICKSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,186,144,10
+    LTEXT           "Rows per wheel notch:",IDC_SCROLLROWS_STATIC,37,160,90,8
+    EDITTEXT        IDC_SCROLLROWS_EDIT,130,158,24,12,ES_RIGHT | ES_NUMBER
+    LTEXT           "Columns per notch sideways:",IDC_SCROLLCOLUMNS_STATIC,37,173,90,8
+    EDITTEXT        IDC_SCROLLCOLUMNS_EDIT,130,171,24,12,ES_RIGHT | ES_NUMBER
+    LTEXT           "1 - 1000. 0: as set in Windows, 3 on other systems. Touchpads scroll faster with larger numbers.",IDC_SCROLLSTEP_STATIC,160,160,100,24
     CONTROL         "Block code of other programs",IDC_CHECK_BLOCKFOREIGN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,100,144,10
     CONTROL         "Keep copied passwords out of clipboard history",IDC_CHECK_COPIEDSECRETS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,196,188,9
     CONTROL         "Install the notepadex and nex commands",IDC_CHECK_COMMANDLINETOOLS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,186,200,10

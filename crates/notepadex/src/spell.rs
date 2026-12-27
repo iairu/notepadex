@@ -54,7 +54,43 @@ pub struct SpellView {
     pub misses: Vec<(usize, usize)>,
     /// What `misses` was worked out for.
     key: u64,
+    /// The words of the lines checked last, also the one at the caret.
+    checked: Checked,
     pub context: Option<ContextWord>,
+}
+
+/// The misspelt words of some lines, kept for when the text scrolls.
+#[derive(Debug, Clone, Default)]
+struct Checked {
+    /// All it depends on but the lines.
+    key: u64,
+    lines: std::ops::Range<usize>,
+    words: Vec<(usize, usize)>,
+}
+
+impl Checked {
+    /// Moves on to `lines`, where `check` tells the words of those that are
+    /// new. All are new when `key` is.
+    fn move_to(
+        &mut self,
+        key: u64,
+        lines: std::ops::Range<usize>,
+        doc: &Document,
+        mut check: impl FnMut(std::ops::Range<usize>, &mut Vec<(usize, usize)>),
+    ) {
+        let kept = self.lines.start.max(lines.start)..self.lines.end.min(lines.end);
+        let mut words = Vec::new();
+        if key != self.key || kept.is_empty() {
+            check(lines.clone(), &mut words);
+        } else {
+            check(lines.start..kept.start, &mut words);
+            let (from, to) = (doc.line_start(kept.start), doc.line_full_end(kept.end - 1));
+            let old = self.words.iter().filter(|&&(a, _)| from <= a && a < to);
+            words.extend(old);
+            check(kept.end..lines.end, &mut words);
+        }
+        *self = Self { key, lines, words };
+    }
 }
 
 impl SpellView {
@@ -899,6 +935,7 @@ pub fn prepare(app: &mut App, index: usize, doc_index: usize, language: &Languag
             let v = &mut tabs[index].view.spell;
             v.misses.clear();
             v.key = 0;
+            v.checked = Checked::default();
         }
         return;
     }
@@ -911,36 +948,31 @@ pub fn prepare(app: &mut App, index: usize, doc_index: usize, language: &Languag
     let first = top.saturating_sub(MARGIN_LINES);
     let last = (bottom + MARGIN_LINES).min(doc.len_lines());
     let caret = doc.sel.caret;
-    let key = hash_of((
+    let text = hash_of((
         doc.revision(),
         syntax.trees(doc_tab.id),
         syntax.loaded(),
-        first,
-        last,
+        syntax.enabled,
         spell.generation,
-        caret,
         language.name,
         doc_tab.id,
     ));
+    let key = hash_of((text, first, last, caret));
     if key == tab.view.spell.key {
         return;
     }
-    let mut misses = Vec::new();
-    misses_in(
-        spell,
-        syntax,
-        doc_tab.id,
-        language,
-        doc,
-        first,
-        last,
-        &mut misses,
-    );
+    let mut checked = tab.view.spell.checked.clone();
+    checked.move_to(text, first..last, doc, |lines, out| {
+        let (first, last) = (lines.start, lines.end);
+        misses_in(spell, syntax, doc_tab.id, language, doc, first, last, out);
+    });
     // the word being typed is not underlined until the caret leaves it
+    let mut misses = checked.words.clone();
     misses.retain(|&(a, b)| !(a < caret && caret == b));
     let v = &mut tabs[index].view.spell;
     v.misses = misses;
     v.key = key;
+    v.checked = checked;
 }
 
 // ---- commands ------------------------------------------------------------
@@ -1537,6 +1569,31 @@ mod tests {
         ] {
             assert!(crate::bundled_plugins::title(id).is_some(), "{id}");
         }
+    }
+
+    #[test]
+    fn scrolling_checks_only_the_new_lines() {
+        let mut doc = Document::new();
+        // each line has one word, which starts it
+        doc.insert(&"word\n".repeat(100));
+        let mut kept = Checked::default();
+        let mut go = |key: u64, lines: std::ops::Range<usize>| {
+            let mut asked = Vec::new();
+            kept.move_to(key, lines.clone(), &doc, |new, out| {
+                out.extend(new.clone().map(|l| (l * 5, l * 5 + 4)));
+                asked.extend(new);
+            });
+            let all: Vec<_> = lines.map(|l| (l * 5, l * 5 + 4)).collect();
+            assert_eq!(kept.words, all);
+            asked
+        };
+        assert_eq!(go(1, 10..20), (10..20).collect::<Vec<_>>());
+        assert_eq!(go(1, 13..23), [20, 21, 22]);
+        assert_eq!(go(1, 11..21), [11, 12]);
+        assert_eq!(go(1, 9..23), [9, 10, 21, 22]);
+        assert!(go(1, 12..15).is_empty());
+        assert_eq!(go(1, 98..101), [98, 99, 100]);
+        assert_eq!(go(2, 98..101), [98, 99, 100]);
     }
 
     #[test]

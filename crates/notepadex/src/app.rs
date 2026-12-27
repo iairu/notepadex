@@ -1353,8 +1353,10 @@ impl App {
         #[cfg(target_arch = "wasm32")]
         crate::a11y_web::start(ctx);
         ctx.add_plugin(crate::conceal::Conceal);
-        ctx.add_plugin(crate::motion::Wheel);
+        // (in this order: each hands the wheel on to the next)
         ctx.add_plugin(crate::autoscroll::Autoscroll::default());
+        ctx.add_plugin(crate::scrolling::Turns::default());
+        ctx.add_plugin(crate::motion::Wheel);
         // Ctrl+Plus/Minus zoom the editor's text (View > Zoom), not the
         // whole window as egui would
         ctx.options_mut(|o| o.zoom_with_keyboard = false);
@@ -4750,6 +4752,7 @@ impl App {
         // Preferences > MISC. > Disable all animations, Disable
         // smooth-scrolling, Middle-click scrolling
         crate::motion::sync(&self.dialogs, &ctx);
+        crate::scrolling::sync(&self.dialogs, &ctx);
         crate::conceal::frame(self);
         // screen readers: the window's name and what the status bar says
         crate::a11y::window(&ctx, &self.title, false, false);

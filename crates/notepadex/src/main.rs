@@ -270,6 +270,7 @@ mod script_fonts;
 mod scripts;
 mod scroll_bar;
 mod scroll_menu;
+mod scrolling;
 #[cfg(not(target_arch = "wasm32"))]
 mod search_index;
 mod search_ops;
