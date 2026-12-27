@@ -327,6 +327,8 @@ mod vault;
 mod view_ops;
 mod views;
 mod vim;
+#[cfg(target_arch = "wasm32")]
+mod web_film;
 mod which_key;
 mod wiki;
 mod window_prefs;
@@ -353,6 +355,10 @@ fn main() -> eframe::Result {
     foreign::begin();
     // the process that reads pictures, PDFs and Office files: shut in before anything else
     if let Some(code) = apart::run_if_asked() {
+        std::process::exit(code);
+    }
+    // the process that decodes a video: shut in as well, on Windows
+    if let Some(code) = nex_video::run_if_asked() {
         std::process::exit(code);
     }
     #[cfg(target_os = "linux")]

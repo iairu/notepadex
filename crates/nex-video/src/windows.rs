@@ -211,6 +211,12 @@ unsafe fn open(library: &Library, size: [u32; 2]) -> Result<IMFSourceReader> {
             let kind = made((library.media_type)(&mut kind), kind)?;
             kind.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
             kind.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_RGB32)?;
+            // as it is in the file: Windows would turn it otherwise, and press
+            // it into the size it has lying down
+            let native = reader.GetNativeMediaType(VIDEO, 0)?;
+            if let Ok(turn) = native.GetUINT32(&MF_MT_VIDEO_ROTATION) {
+                kind.SetUINT32(&MF_MT_VIDEO_ROTATION, turn)?;
+            }
             if let Some([w, h]) = size {
                 kind.SetUINT64(&MF_MT_FRAME_SIZE, u64::from(w) << 32 | u64::from(h))?;
             }

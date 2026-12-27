@@ -56,6 +56,13 @@ pub fn player(
 ) -> Option<Act> {
     let ctx = ui.ctx().clone();
     let p = ui.painter().clone();
+    let whole = rect;
+    let mut rect = rect;
+    if let Some(shape) = super::film::shape(&ctx, path) {
+        rect.min.y = (rect.max.y - HEIGHT).max(rect.min.y);
+        let above = Rect::from_min_max(whole.min, pos2(whole.max.x, rect.min.y));
+        super::film::picture(audio, ui, t, id, path, &shape, above);
+    }
     p.rect_filled(rect, 6.0, t.soft_bg);
     p.rect_stroke(rect, 6.0, Stroke::new(1.0, t.edge), StrokeKind::Inside);
     let y = rect.center().y;
@@ -76,7 +83,7 @@ pub fn player(
                 .text(at, Align2::LEFT_CENTER, text, font, t.text);
             return None;
         }
-        Some(Ok(s)) => *s,
+        Some(Ok(s)) => s,
         None => None,
     };
     let playing = audio.is_playing(path);

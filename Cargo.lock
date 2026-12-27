@@ -7771,6 +7771,7 @@ dependencies = [
  "nex-syntax",
  "nex-terminal",
  "nex-umlet",
+ "nex-video",
  "nex-voice",
  "nex-xlsx",
  "notify",

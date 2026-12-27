@@ -6,8 +6,8 @@ use nex_video::{look, Film, Frame};
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-const LEFT: [usize; 2] = [50, 90];
-const RIGHT: [usize; 2] = [270, 90];
+const LEFT: [usize; 2] = [50, 108];
+const RIGHT: [usize; 2] = [270, 108];
 
 fn main() {
     if let Some(code) = nex_video::run_if_asked() {
@@ -80,7 +80,15 @@ fn check(f: &Frame, left: &str, right: &str) -> Result<(), String> {
     ] {
         let is = colour(f, at);
         if is != want {
-            return Err(format!("at {:.2} s {at:?} is {is}, not {want}", f.at));
+            // (what it looks like: eight by six colours)
+            let row = |y| {
+                (0..8)
+                    .map(|x| &colour(f, [20 + x * 40, 15 + y * 30])[..1])
+                    .collect()
+            };
+            let all: Vec<String> = (0..6).map(row).collect();
+            let t = f.at;
+            return Err(format!("at {t:.2} s {at:?} is {is}, not {want}: {all:?}"));
         }
     }
     Ok(())

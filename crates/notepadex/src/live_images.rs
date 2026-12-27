@@ -33,22 +33,65 @@ const SOUNDS: &[&str] = &[
     "mka", "aif", "aiff", "caf", "mp2",
 ];
 
+/// Those of [`SOUNDS`] that can have pictures.
+const FILMS: &[&str] = &["mp4", "mov", "webm", "mkv"];
+
 /// The player of a recording, in points.
 const PLAYER: egui::Vec2 = vec2(560.0, 36.0);
+/// The widest a video is drawn.
+const FILM_WIDTH: f32 = 800.0;
+/// The player below a video needs this much.
+const FILM_LEAST: f32 = 320.0;
+
+/// The size of the player of `src` in `width`, with the picture above it if
+/// `src` is a video of the size `film`. `wanted`: the width that the document
+/// gives it.
+pub fn player_size(film: Option<egui::Vec2>, width: f32, wanted: Option<f32>) -> egui::Vec2 {
+    let width = width.max(32.0);
+    let Some(film) = film else {
+        return vec2(PLAYER.x.min(width), PLAYER.y);
+    };
+    let most = match wanted {
+        Some(w) if w >= 1.0 => w.min(width),
+        _ => FILM_WIDTH.min(width),
+    };
+    let film = match wanted {
+        // (also larger than it is, as browsers do)
+        Some(_) => film * (most / film.x.max(1.0)).min(2.0 * MAX_HEIGHT / film.y.max(1.0)),
+        None => fit(film, most),
+    };
+    vec2(film.x.max(FILM_LEAST).min(width), film.y + PLAYER.y)
+}
 
 /// Whether the link `src` is a recording.
 pub fn is_sound(src: &str) -> bool {
+    is_one_of(src, SOUNDS)
+}
+
+/// Whether the link `src` may be a video. It is a recording too
+/// ([`is_sound`]), and the file may have only sound.
+pub fn is_film(src: &str) -> bool {
+    is_one_of(src, FILMS)
+}
+
+fn is_one_of(src: &str, kinds: &[&str]) -> bool {
     let name = src.split(['?', '#']).next().unwrap_or(src);
     !name.starts_with("data:")
         && name
             .rsplit_once('.')
-            .is_some_and(|(_, e)| SOUNDS.contains(&e.to_ascii_lowercase().as_str()))
+            .is_some_and(|(_, e)| kinds.contains(&e.to_ascii_lowercase().as_str()))
 }
 
 /// The pictures line `text` names: each `![alt](src)` and `<img src>`.
 pub fn images_of(text: &str) -> Vec<String> {
-    if !text.contains("![") && !text.to_ascii_lowercase().contains("<img") {
-        return Vec::new();
+    if !text.contains("![") {
+        let lower = text.to_ascii_lowercase();
+        if let Some(m) = crate::md_images::html_media(text).filter(|m| is_sound(&m.src)) {
+            return vec![m.src];
+        }
+        if !lower.contains("<img") {
+            return Vec::new();
+        }
     }
     use pulldown_cmark::{Event, LinkType, Options, Parser, Tag};
     let mut out = Vec::new();
@@ -187,7 +230,7 @@ pub fn size(
             let sheet = live.sheet.as_ref().filter(|s| s.0 == *src);
             let other = match sheet {
                 Some((_, size)) => Some(fit_in(*size, width, f32::INFINITY)),
-                None => is_sound(src).then(|| vec2(PLAYER.x.min(width.max(32.0)), PLAYER.y)),
+                None => is_sound(src).then(|| player_size(film_size(ctx, src, live), width, None)),
             };
             if let Some(size) = other {
                 shown.push(Shown::Other);
@@ -236,6 +279,22 @@ pub fn size(
     live.pics = Arc::new(pics);
 }
 
+/// The size of the video `src` of the note, once it is known.
+fn film_size(
+    ctx: &Context,
+    src: &str,
+    live: &crate::live_markdown::LiveView,
+) -> Option<egui::Vec2> {
+    if !is_film(src) {
+        return None;
+    }
+    let uri = crate::md_images::resolve(src, &live.base);
+    #[cfg(target_arch = "wasm32")]
+    return crate::web_film::size(ctx, &uri);
+    #[cfg(not(target_arch = "wasm32"))]
+    crate::note_audio::film::size(ctx, &crate::md_images::local_path(&uri)?)
+}
+
 /// Draws the pictures of a line on its picture rows, from `at`.
 pub fn paint(painter: &Painter, at: egui::Pos2, pics: &LinePics, font: &FontId, fg: Color32) {
     let faded = fg.gamma_multiply(0.55);
@@ -251,7 +310,7 @@ pub fn paint(painter: &Painter, at: egui::Pos2, pics: &LinePics, font: &FontId, 
                 );
             }
             #[cfg(target_arch = "wasm32")]
-            Shown::Other if is_sound(&p.src) => {
+            Shown::Other if is_sound(&p.src) && !is_film(&p.src) => {
                 painter.text(
                     r.left_center(),
                     egui::Align2::LEFT_CENTER,
@@ -551,6 +610,7 @@ mod tests {
     #[test]
     fn recordings_are_known_by_their_names() {
         assert_eq!(SOUNDS, nex_speech::audio::EXTENSIONS);
+        assert!(FILMS.iter().all(|f| SOUNDS.contains(f)));
         assert!(is_sound("a/b.OGG#t=5"));
         assert!(!is_sound("a.png") && !is_sound("ogg") && !is_sound("data:audio/x.ogg"));
         assert_eq!(images_of("![[talk 1.mp3]]"), vec!["talk 1.mp3"]);
