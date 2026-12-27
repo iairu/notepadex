@@ -231,6 +231,55 @@ fn a_key_does_not_wait_for_them() {
     });
 }
 
+/// What bursts does so around the caret that is seen: in the picture it
+/// goes about as far to the left as to the right.
+#[test]
+fn centred_on_the_caret() {
+    super::isolated("power_mode::centred_on_the_caret", || {
+        for dark in [false, true] {
+            let mut ui = open(dark);
+            turn_on(&mut ui, &[Effect::Confetti]);
+            ui.type_text("x");
+            frames(&mut ui, 60);
+            let active = ui.app().active;
+            let caret = ui.app().tabs[active].view.caret_rect.unwrap().center();
+            for (effect, name) in [(Effect::Confetti, "confetti"), (Effect::Fiesta, "fiesta")] {
+                let before = ui.picture().px.clone();
+                if effect == Effect::Confetti {
+                    ui.key(CTRL, Key::S);
+                } else {
+                    turn_on(&mut ui, &[Effect::Fiesta]);
+                }
+                frames(&mut ui, 6);
+                let middle = power(&mut ui).unwrap().middle();
+                assert!((middle.x - caret.x).abs() < 4.0, "{middle:?} {caret:?}");
+                ui.shot(&format!(
+                    "centred-{name}{}",
+                    if dark { "-dark" } else { "" }
+                ));
+                // the picture, below the toolbar and beside the margins
+                let p = ui.picture();
+                let (mut left, mut right) = (0.0f32, 0.0f32);
+                for y in 140..650 {
+                    for x in 70..960 {
+                        let i = y * p.size[0] + x;
+                        if p.px[i] != before[i] && (y as f32 - caret.y).abs() > 14.0 {
+                            let by = x as f32 + 0.5 - caret.x;
+                            left = left.max(-by);
+                            right = right.max(by);
+                        }
+                    }
+                }
+                assert!(
+                    left > 10.0 && (left - right).abs() < 12.0,
+                    "{name}: {left} {right}"
+                );
+                frames(&mut ui, 400);
+            }
+        }
+    });
+}
+
 /// With the animation effects of Windows off only the counter is left.
 #[test]
 fn still_with_the_animations_of_windows_off() {
