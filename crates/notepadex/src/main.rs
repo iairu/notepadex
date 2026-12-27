@@ -229,6 +229,7 @@ mod pdf_view;
 mod pixel_cats;
 mod platform;
 mod plugins_admin;
+mod power_mode;
 mod prefs;
 mod prefs_styles;
 mod prefs_window;

@@ -627,6 +627,7 @@ fn finish(app: &mut App, save: Save, now: (SystemTime, u64)) {
     crate::csv_view::excel::became(app, i);
     app.watch.wrote(id, save.path, Some(now));
     app.after_save(i);
+    crate::power_mode::saved(app, i);
     if let Some(other) = save.replaces.filter(|other| *other != id) {
         app.remove_tab(other);
     }

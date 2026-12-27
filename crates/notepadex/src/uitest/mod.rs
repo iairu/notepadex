@@ -57,6 +57,7 @@
 //! - `panes` scrolls two views together, and to a line and the caret at once.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `pixel_cats` lets the cats run after the pointer, beside the text only.
+//! - `power_mode` types with the effects on, one by one and all of them.
 //! - `prefs_styles` sets things up on the first start, and changes settings in
 //!   Preferences as Zed and VS Code show them.
 //! - `project` opens folders and files as the command line and a second
@@ -173,6 +174,7 @@ mod plugin_ink;
 mod plugin_popups;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod power_cuts;
+mod power_mode;
 mod prefs_styles;
 mod printing;
 mod profiler;

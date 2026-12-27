@@ -2,8 +2,8 @@
 //! MIME Tools (Base64, Quoted-printable, URL encoding, SAML), Converter
 //! (ASCII ⇄ HEX and the Conversion Panel), NppExport (RTF and HTML),
 //! HEX-Editor (crate::hex_view) and DSpellCheck (crate::spell, and
-//! crate::grammar beside it). Pixel Cats (crate::pixel_cats) is
-//! NotepadEX's own.
+//! crate::grammar beside it). Pixel Cats (crate::pixel_cats) and Power Mode
+//! Effects (crate::power_mode) are NotepadEX's own.
 
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
@@ -87,6 +87,7 @@ pub const MENUS: &[(&str, &[(i32, &str)])] = &[
         ],
     ),
     (crate::pixel_cats::TITLE, crate::pixel_cats::MENU),
+    (crate::power_mode::TITLE, crate::power_mode::MENU),
 ];
 
 pub fn title(id: i32) -> Option<&'static str> {
@@ -617,6 +618,9 @@ fn by_line(text: &str, f: impl Fn(&str) -> Option<String>) -> Option<String> {
 
 /// The commands of the bundled plugins. False for any other command.
 pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
+    if crate::power_mode::run(app, id) {
+        return true;
+    }
     if !(ID_FIRST..=ID_LAST).contains(&id) {
         return false;
     }
