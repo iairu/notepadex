@@ -94,6 +94,8 @@ const PAPER: f32 = 35.0;
 const WEIGHT: f32 = 900.0;
 /// How large all effects are.
 const SCALE: f32 = 0.55;
+/// How solid they are at most: the text behind them can be read.
+const OPACITY: f32 = 0.75;
 
 /// The fiesta is still to come: at the start of the program, and once Power
 /// Mode or the fiesta is turned on. The editor one works in takes it.
@@ -579,7 +581,7 @@ impl State {
         for p in &self.particles {
             let left = (1.0 - p.age / p.life).clamp(0.0, 1.0);
             // solid for the first half
-            let colour = p.colour.gamma_multiply((left * 2.0).min(1.0));
+            let colour = p.colour.gamma_multiply((left * 2.0).min(1.0) * OPACITY);
             match p.look {
                 Look::Bit { turn } => {
                     // it flutters: one side seems to turn away
@@ -881,7 +883,12 @@ mod tests {
             assert!(s.particles.len() <= MOST);
             assert!(s.offset.length() <= 6.5);
             let m = s.draw();
-            assert!(m.is_valid() && m.vertices.iter().all(|v| v.pos.is_finite()));
+            assert!(
+                m.is_valid()
+                    && m.vertices
+                        .iter()
+                        .all(|v| v.pos.is_finite() && v.color.a() <= 192)
+            );
         }
         for _ in 0..400 {
             s.step(FRAME);
