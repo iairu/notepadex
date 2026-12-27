@@ -802,6 +802,7 @@ def no_flash(app: App, tmp: Path, way: str | None) -> None:
     gdi32.CreateCompatibleBitmap.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
     gdi32.SelectObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
     gdi32.BitBlt.argtypes = [ctypes.c_void_p, *[ctypes.c_int] * 4, ctypes.c_void_p, *[ctypes.c_int] * 2, wintypes.DWORD]
+    user32.ReleaseDC.argtypes = [wintypes.HWND, ctypes.c_void_p]
     gdi32.GetPixel.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_int]
     gdi32.GetPixel.restype = wintypes.DWORD
     each = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
@@ -830,10 +831,22 @@ def no_flash(app: App, tmp: Path, way: str | None) -> None:
     # something dark behind it: Windows may fade the window in
     behind = "import tkinter as t; r = t.Tk(); r.attributes('-fullscreen', 1); r.configure(bg='#101010'); r.mainloop()"
     dark = subprocess.Popen([sys.executable, "-c", behind], **APART)
-    time.sleep(3)
-    env = os.environ | {"NOTEPADEX_CONFIG_DIR": str(settings)}
-    process = subprocess.Popen([str(app.system.exe), "-multiInst"], env=env, **APART)
+    process = None
+
+    def is_dark() -> bool:
+        screen = user32.GetDC(None)
+        w, h = user32.GetSystemMetrics(0), user32.GetSystemMetrics(1)
+        points = [(w * x // 10, h * y // 10) for x in range(1, 10) for y in range(1, 10)]
+        colours = {gdi32.GetPixel(screen, x, y) for x, y in points}
+        user32.ReleaseDC(None, screen)
+        return colours == {0x101010}
+
     try:
+        # not after a fixed time: a first look before Windows shows NotepadEX
+        # sees what is behind it, and a late one would cover NotepadEX
+        wait_for("it is dark behind the window", 60, is_dark)
+        env = os.environ | {"NOTEPADEX_CONFIG_DIR": str(settings)}
+        process = subprocess.Popen([str(app.system.exe), "-multiInst"], env=env, **APART)
         shown = wait_for("the window shows", 90, lambda: window(process.pid))
         screen = user32.GetDC(None)
         memory = gdi32.CreateCompatibleDC(screen)
@@ -857,7 +870,8 @@ def no_flash(app: App, tmp: Path, way: str | None) -> None:
             check(choice == way, f"it draws with {way}")
         check(all(sum(c) < 3 * 110 for _, c in seen), f"nothing bright flashes at the start ({name})")
     finally:
-        process.kill()
+        if process:
+            process.kill()
         dark.kill()
     wait_for("no NotepadEX is left", 30, lambda: not processes(app))
 
