@@ -81,7 +81,7 @@ fn all_of_it() {
             // (the second window has the settings of the first)
             assert!(dark || power(&mut ui).is_none(), "off at first");
             turn_on(&mut ui, &EFFECTS);
-            for (n, at) in [20, 45, 50, 70].into_iter().enumerate() {
+            for (n, at) in [20, 30, 50, 60].into_iter().enumerate() {
                 frames(&mut ui, at);
                 ui.shot(&name(&format!("fiesta-{n}")));
             }
