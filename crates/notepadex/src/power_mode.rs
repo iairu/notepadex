@@ -25,6 +25,7 @@ use egui::{
     pos2, vec2, Align2, Color32, Event, FontId, Key, Mesh, Painter, Pos2, Rect, Shape, Vec2,
 };
 use nex_core::Document;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 
 pub const TITLE: &str = "Power Mode Effects";
@@ -42,10 +43,11 @@ pub enum Effect {
     Fireworks,
     Confetti,
     Combo,
+    Fiesta,
 }
 
 /// The Plugins > Power Mode Effects submenu: (id, title); "-" is a
-/// separator. The effects are in the order of [`Effect`].
+/// separator. An effect has the number of its [`Effect`].
 pub const MENU: &[(i32, &str)] = &[
     (ID_ON, "Turn On Power Mode"),
     (0, "-"),
@@ -55,12 +57,13 @@ pub const MENU: &[(i32, &str)] = &[
     (ID_EFFECT + 3, "Shockwaves on New Line"),
     (ID_EFFECT + 4, "Flames"),
     (ID_EFFECT + 5, "Fireworks"),
+    (ID_EFFECT + 8, "Fiesta Opening"),
     (ID_EFFECT + 6, "Confetti on Save"),
     (ID_EFFECT + 7, "Combo Counter"),
     (0, "-"),
     (ID_ABOUT, "About"),
 ];
-const EFFECTS: i32 = Effect::Combo as i32 + 1;
+const EFFECTS: i32 = Effect::Fiesta as i32 + 1;
 
 /// Seconds between two frames while something moves.
 const FRAME: f32 = 1.0 / 60.0;
@@ -76,7 +79,16 @@ const HOT: u32 = 10;
 /// and at every one of these there are fireworks.
 const ROCKET: u32 = 25;
 /// Never more particles than this.
-const MOST: usize = 700;
+const MOST: usize = 1200;
+/// From this combo on there is a fiesta at every one of these.
+const PARTY: u32 = 100;
+/// Seconds of the fiesta, and when its rockets rise: how many at once.
+const FIESTA: f32 = 4.2;
+const VOLLEYS: [(f32, u32); 5] = [(0.1, 3), (0.7, 4), (1.3, 5), (1.9, 4), (2.6, 9)];
+
+/// The fiesta is still to come: at the start of the program, and once Power
+/// Mode or the fiesta is turned on. The editor one works in takes it.
+static OPENING: AtomicBool = AtomicBool::new(true);
 
 const BRIGHT: [Color32; 7] = [
     Color32::from_rgb(0xFF, 0x3B, 0x5C),
@@ -140,14 +152,18 @@ pub fn run(app: &mut crate::app::App, id: i32) -> bool {
     let o = &mut app.settings.power;
     if id == ID_ON {
         o.on = !o.on;
+        OPENING.store(o.on, Ordering::Relaxed);
     } else if let Some(bit) = bit_of(id) {
         o.effects ^= bit;
+        if bit == 1 << Effect::Fiesta as u16 {
+            OPENING.store(o.has(Effect::Fiesta), Ordering::Relaxed);
+        }
     } else if id == ID_ABOUT {
         app.dialogs.message(
             TITLE,
             "Power Mode Effects for NotepadEX\nTyping shakes the text and throws sparks. \
              Keep going without a pause: the caret catches fire at a combo of 10, and there \
-             are fireworks at every 25.",
+             are fireworks at every 25 and a fiesta at every 100.",
         );
     } else {
         return false;
@@ -177,6 +193,8 @@ enum Look {
     Ring { to: f32 },
     /// Bursts when its time is over.
     Rocket,
+    /// A paper ribbon that waves behind itself.
+    Ribbon,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -200,6 +218,7 @@ enum Happened {
     Deleted { chars: usize },
     NewLine,
     Saved,
+    Fiesta,
 }
 
 /// The effects of an editor.
@@ -221,6 +240,9 @@ pub struct State {
     shake: f32,
     offset: Vec2,
     dice: u32,
+    /// The seconds of the fiesta that are over, while there is one.
+    fiesta: Option<f32>,
+    area: Rect,
 }
 
 impl State {
@@ -237,6 +259,8 @@ impl State {
             shake: 0.0,
             offset: Vec2::ZERO,
             dice: 0x9E37_79B9,
+            fiesta: None,
+            area: Rect::ZERO,
         }
     }
 
@@ -314,6 +338,104 @@ impl State {
         }
     }
 
+    /// Rockets that open like a fan from the middle of the lower edge.
+    fn fan(&mut self, n: u32) {
+        let area = self.area;
+        for i in 0..n {
+            let side = (i as f32 + 0.5) / n as f32 * 2.0 - 1.0;
+            let from = area.center_bottom();
+            let high = 0.8 - 0.3 * side * side + self.any(-0.06, 0.06);
+            let to = from + vec2(side * area.width() * 0.44, -area.height() * high);
+            let life = self.any(0.6, 0.75);
+            let p = Particle {
+                look: Look::Rocket,
+                at: from,
+                speed: (to - from) / life,
+                falls: 0.0,
+                drag: 0.0,
+                size: 5.0,
+                colour: BRIGHT[i as usize % BRIGHT.len()],
+                age: 0.0,
+                life,
+            };
+            self.add(p);
+        }
+    }
+
+    fn ribbons(&mut self) {
+        let area = self.area;
+        for n in 0..14 {
+            let left = n % 2 == 0;
+            let (from, side) = if left {
+                (area.left_bottom(), 1.0)
+            } else {
+                (area.right_bottom(), -1.0)
+            };
+            let across = side * area.width() * self.any(0.3, 1.3);
+            let p = Particle {
+                look: Look::Ribbon,
+                at: from,
+                speed: vec2(across, -area.height() * self.any(1.4, 2.4)),
+                falls: 380.0,
+                drag: 1.4,
+                size: self.any(4.0, 6.0),
+                colour: BRIGHT[n % BRIGHT.len()],
+                age: 0.0,
+                life: self.any(2.2, 3.2),
+            };
+            self.add(p);
+        }
+    }
+
+    /// The next `dt` seconds of the fiesta.
+    fn party(&mut self, dt: f32) {
+        let Some(from) = self.fiesta else {
+            return;
+        };
+        let to = from + dt;
+        for (at, n) in VOLLEYS {
+            if (from..to).contains(&at) {
+                self.fan(n);
+            }
+        }
+        if from == 0.0 {
+            self.confetti(self.area);
+            self.ribbons();
+        }
+        self.fiesta = (to < FIESTA).then_some(to);
+    }
+
+    /// The garland along the upper edge: it comes down as the fiesta opens,
+    /// and goes up at its end.
+    fn garland(&self, m: &mut Mesh, over: f32) {
+        let ease = |t: f32| 1.0 - (1.0 - t.clamp(0.0, 1.0)).powi(3);
+        let down = ease(over / 0.6).min(ease((FIESTA - over) / 0.6));
+        let area = self.area;
+        let top = area.top() - 60.0 * (1.0 - down);
+        let bows = (area.width() / 320.0).round().max(1.0);
+        let flags = 8.0 * bows;
+        let step = area.width() / flags;
+        let cord = |n: f32| {
+            let t = (n / 8.0).fract();
+            pos2(area.left() + n * step, top + 72.0 * t * (1.0 - t))
+        };
+        for n in 0..flags as usize {
+            let (a, b) = (cord(n as f32), cord(n as f32 + 1.0));
+            let colour = BRIGHT[n % BRIGHT.len()];
+            let sway = (over * 5.0 + n as f32).sin() * 3.0;
+            let (l, r) = (a.lerp(b, 0.12), a.lerp(b, 0.88));
+            let tip = a.lerp(b, 0.5) + vec2(sway, step * 0.75);
+            let first = m.vertices.len() as u32;
+            for corner in [l, r, tip] {
+                m.colored_vertex(corner, colour);
+            }
+            m.add_triangle(first, first + 1, first + 2);
+            let along = (b - a) * 0.5;
+            let grey = Color32::from_gray(0x80);
+            quad(m, a.lerp(b, 0.5), along, vec2(0.0, 0.75), grey);
+        }
+    }
+
     fn burst(&mut self, at: Pos2, colour: Color32) {
         let other = self.one_of(&BRIGHT);
         for n in 0..90 {
@@ -364,6 +486,7 @@ impl State {
 
     /// What happened since the last step sets the effects off.
     fn set_off(&mut self, o: Options, caret: Option<Rect>, area: Rect) {
+        self.area = area;
         for what in std::mem::take(&mut self.pending) {
             if what == Happened::Saved {
                 if o.has(Effect::Confetti) {
@@ -371,7 +494,14 @@ impl State {
                 }
                 continue;
             }
+            if what == Happened::Fiesta {
+                self.fiesta = Some(0.0);
+                continue;
+            }
             self.combo = self.combo.saturating_add(1);
+            if o.has(Effect::Fiesta) && self.combo.is_multiple_of(PARTY) {
+                self.fiesta = Some(0.0);
+            }
             // the higher the combo, the more of everything
             let heat = (self.combo as f32 / 60.0).min(1.0);
             if o.has(Effect::Shake) {
@@ -408,6 +538,7 @@ impl State {
 
     /// Moves everything on by `dt` seconds.
     fn step(&mut self, dt: f32) {
+        self.party(dt);
         let mut done = Vec::new();
         self.particles.retain_mut(|p| {
             p.age += dt;
@@ -452,6 +583,9 @@ impl State {
     /// All particles as triangles.
     fn draw(&self) -> Mesh {
         let mut m = Mesh::default();
+        if let Some(over) = self.fiesta {
+            self.garland(&mut m, over);
+        }
         for p in &self.particles {
             let left = (1.0 - p.age / p.life).clamp(0.0, 1.0);
             // solid for the first half
@@ -476,6 +610,21 @@ impl State {
                         let to = Vec2::angled(n as f32 * std::f32::consts::TAU / 10.0) * r;
                         m.colored_vertex(p.at + to, Color32::TRANSPARENT);
                         m.add_triangle(first, first + 1 + n, first + 1 + (n + 1) % 10);
+                    }
+                }
+                Look::Ribbon => {
+                    // each piece is where the ribbon was a moment before
+                    let back = -p.speed.normalized() * 6.0 + vec2(0.0, -1.5);
+                    let side = back.normalized().rot90();
+                    let place = |n: usize| {
+                        let wave = (p.age * 9.0 - n as f32 * 0.9).sin() * 6.0;
+                        p.at + back * n as f32 + side * wave
+                    };
+                    for n in 0..12 {
+                        let (a, b) = (place(n), place(n + 1));
+                        let along = (b - a) * 0.5;
+                        let across = along.normalized().rot90() * p.size * 0.5;
+                        quad(&mut m, a + along, along, across, colour);
                     }
                 }
                 Look::Ring { to } => {
@@ -573,6 +722,11 @@ pub fn show(
         });
     }
 
+    // the opening, seen from its start
+    if focused && may_move && OPENING.swap(false, Ordering::Relaxed) && o.has(Effect::Fiesta) {
+        s.pending.push(Happened::Fiesta);
+    }
+
     // ---- the effects move on, but not in the frame of a key
     let since = now - s.stepped;
     let hold = typed && since < HELD;
@@ -596,6 +750,7 @@ pub fn show(
             // none left hanging in a window that is not the one in front
             s.pending.clear();
             s.particles.clear();
+            s.fiesta = None;
             (s.shake, s.offset) = (0.0, Vec2::ZERO);
         }
         s.mesh = Arc::new(s.draw());
@@ -622,7 +777,8 @@ pub fn show(
     }
 
     // ---- the next frame
-    let moving = !s.particles.is_empty() || s.shake > 0.0 || s.offset != Vec2::ZERO;
+    let moving =
+        !s.particles.is_empty() || s.fiesta.is_some() || s.shake > 0.0 || s.offset != Vec2::ZERO;
     if !focused {
         return;
     }
@@ -679,6 +835,7 @@ mod tests {
         Effect::Fireworks,
         Effect::Confetti,
         Effect::Combo,
+        Effect::Fiesta,
     ];
 
     #[test]
@@ -711,10 +868,11 @@ mod tests {
             ..Default::default()
         };
         for n in 0..500 {
-            s.pending.push(match n % 4 {
+            s.pending.push(match n % 5 {
                 0 => Happened::Typed,
                 1 => Happened::Deleted { chars: 1_000_000 },
                 2 => Happened::NewLine,
+                3 if n < 9 => Happened::Fiesta,
                 _ => Happened::Saved,
             });
             s.set_off(o, Some(caret), area);
