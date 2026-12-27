@@ -66,6 +66,10 @@ pub struct Errors {
     marks: Arc<Vec<Squiggle>>,
     #[cfg(not(target_arch = "wasm32"))]
     making: Option<(TextState, std::sync::mpsc::Receiver<Vec<SyntaxError>>)>,
+    /// What had [arrived](crate::syntax_sections::Sections::arrived) when
+    /// `found` was made from sections.
+    #[cfg(not(target_arch = "wasm32"))]
+    arrived: u64,
 }
 
 impl Errors {
@@ -99,10 +103,21 @@ impl Errors {
         now: f64,
     ) -> (Arc<Vec<Squiggle>>, Option<f64>) {
         self.making = None;
-        self.update_with(doc, now, |errors| match sections.scan() {
-            Some(scan) if sections.current() => errors.set(scan.errors.to_vec(), doc),
+        if self.arrived != sections.arrived() && sections.current() {
+            // it may be about the same text, looked through once more
+            self.of = None;
+        }
+        let known = self.update_with(doc, now, |errors| match sections.scan() {
+            Some(scan) if sections.current() => {
+                errors.arrived = sections.arrived();
+                errors.set(scan.errors.to_vec(), doc);
+            }
             _ => sections.begin(syntax, doc),
-        })
+        });
+        if known.1.is_none() && sections.wants_more() {
+            sections.begin(syntax, doc);
+        }
+        known
     }
 
     /// Moves the mistakes along with the text, and has `look` look for them

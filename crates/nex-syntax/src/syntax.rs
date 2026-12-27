@@ -508,10 +508,11 @@ impl DocSyntax {
 
     /// [`set_text`](Self::set_text), but the first tree of a long text is
     /// made in the background: see [`beginning`](Self::beginning). So are
-    /// the later ones, as after an [`edit`](Self::edit).
+    /// the later ones, as after an [`edit`](Self::edit), also of a short text
+    /// with [`edits_behind`](Self::edits_behind).
     pub fn begin(&mut self, text: String) {
         #[cfg(not(target_arch = "wasm32"))]
-        if text.len() >= LONG {
+        if text.len() >= LONG || (self.edits_behind && self.tree.is_some()) {
             self.poll();
             if self.tree.is_some() || self.pending() {
                 if text != *self.text {
