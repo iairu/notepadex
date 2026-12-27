@@ -701,7 +701,14 @@ impl Grid {
                     width_of(chars[a..b].iter().copied())
                 } else {
                     let mut out = LiveLine::default();
-                    inline(&chars[..b], a, St::default(), char_em, &mut out);
+                    inline(
+                        &chars[..b],
+                        a,
+                        Holds::Inline,
+                        St::default(),
+                        char_em,
+                        &mut out,
+                    );
                     width_of(out.chars.iter().map(|c| c.c))
                 };
                 *w = (*w).max(n);
@@ -1144,7 +1151,7 @@ fn table_row(text: &str, header: bool, g: &Grid, widths: &[usize], char_em: f32)
             maths: std::mem::take(&mut out.maths),
             ..Default::default()
         };
-        inline(&chars[..b], a, base, char_em, &mut cell);
+        inline(&chars[..b], a, Holds::Inline, base, char_em, &mut cell);
         out.maths = std::mem::take(&mut cell.maths);
         for ch in &mut cell.chars {
             // `<br>` in a cell
@@ -1280,7 +1287,7 @@ fn render_in(kind: Kind, text: &str, char_em: f32) -> Render {
                 bold: kind == Kind::TableHeader,
                 ..Default::default()
             };
-            inline(&chars, 0, base, char_em, &mut out);
+            inline(&chars, 0, Holds::Inline, base, char_em, &mut out);
             for ch in &mut out.chars {
                 if ch.c == '|' && !ch.st.code {
                     ch.st.dim = true;
@@ -1295,7 +1302,14 @@ fn render_in(kind: Kind, text: &str, char_em: f32) -> Render {
                 ..Default::default()
             };
             let lead = chars.iter().take_while(|&&c| c == ' ').count();
-            inline(&chars, lead, St::default(), char_em, &mut out);
+            inline(
+                &chars,
+                lead,
+                Holds::Inline,
+                St::default(),
+                char_em,
+                &mut out,
+            );
             non_empty(out, &chars)
         }
         Kind::CalloutTitle(callout) => {
@@ -1331,7 +1345,7 @@ fn render_in(kind: Kind, text: &str, char_em: f32) -> Render {
                     put(&mut out, c, src);
                 }
             } else {
-                inline(&chars, from, base, char_em, &mut out);
+                inline(&chars, from, Holds::Inline, base, char_em, &mut out);
             }
             Render::Line(out)
         }
@@ -1409,6 +1423,10 @@ fn render_text(chars: &[char], char_em: f32) -> Render {
     inline(
         &chars[..end],
         start + lead,
+        match p.heading {
+            0 => Holds::Blocks,
+            _ => Holds::Inline,
+        },
         St::default(),
         char_em,
         &mut out,
@@ -1433,22 +1451,40 @@ fn non_empty(out: LiveLine, chars: &[char]) -> Render {
 /// crate::wiki.
 const NOTE_LINK: &str = "nex-note:";
 
+/// What a text can hold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Holds {
+    /// Also the start of a block, such as a link definition.
+    Blocks,
+    /// Inline Markdown alone, as a heading or a table cell: `24. May` and
+    /// `- x` are text there and no list items.
+    Inline,
+}
+
 /// The inline Markdown of `chars[from..]` (emphasis, code, links...) as
 /// output chars, after those in `out`.
-fn inline(chars: &[char], from: usize, base: St, char_em: f32, out: &mut LiveLine) {
+fn inline(chars: &[char], from: usize, holds: Holds, base: St, char_em: f32, out: &mut LiveLine) {
     use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
-    let content: String = chars[from..].iter().collect();
+    // the parser reads blocks first, and in a heading there are none; the
+    // `#` after it keeps those that the text itself ends with
+    let (before, after) = match holds {
+        Holds::Blocks => ("", ""),
+        Holds::Inline => ("# ", " #"),
+    };
+    let mut content = String::from(before);
+    content.extend(&chars[from..]);
+    content.push_str(after);
     // byte offset in `content` -> char offset in the line
-    let mut char_at = vec![0usize; content.len() + 1];
+    let mut char_at = vec![chars.len(); content.len() + 1];
     {
-        let mut b = 0;
+        char_at[..before.len()].fill(from);
+        let mut b = before.len();
         for (k, c) in chars[from..].iter().enumerate() {
             for x in 0..c.len_utf8() {
                 char_at[b + x] = from + k;
             }
             b += c.len_utf8();
         }
-        char_at[b] = chars.len();
     }
     let mut st = base;
     let (mut bold, mut italic, mut strike) = (0, 0, 0);
@@ -2366,6 +2402,39 @@ mod tests {
         assert_eq!(l.chars[0].src, 3);
         assert_eq!(shown(Kind::Text, "#hashtag"), "#hashtag");
         assert_eq!(line("#").heading, 1);
+    }
+
+    #[test]
+    fn headings_and_cells_keep_what_looks_like_a_list() {
+        for text in [
+            "24. decembra",
+            "1) one",
+            "- dash",
+            "+ plus",
+            "> more",
+            "# hash",
+            "---",
+            "[a]: b",
+            "C #",
+        ] {
+            let setext = Kind::SetextText(1);
+            assert_eq!(shown(setext, text), text);
+            assert_eq!(shown(Kind::Text, &format!("## {text} ##")), text);
+            let title = Kind::CalloutTitle(Callout::Note);
+            let callout = shown(title, &format!("> [!note] {text}"));
+            assert_eq!(callout, format!("  ℹ {text}"));
+            let table = format!("| {text} | b |\n|---|---|\n| {text} | b |");
+            for n in [0, 2] {
+                assert_eq!(drawn(&table, n, None), [format!("  {text}   b")]);
+            }
+        }
+        // the chars still map to their places, and the rest is formatted
+        let l = line("## 24. *máj* [x](y)");
+        let text: String = l.chars.iter().map(|c| c.c).collect();
+        assert_eq!(text, "24. máj x");
+        assert_eq!((l.chars[0].src, l.chars[4].src, l.chars[8].src), (3, 8, 14));
+        assert!(l.chars[4].st.italic && !l.chars[0].st.italic);
+        assert_eq!(l.links, [(8, 9, "y".to_string())]);
     }
 
     #[test]
