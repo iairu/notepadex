@@ -5065,8 +5065,8 @@ impl App {
         part("opening", || crate::opening::frame(self, &ctx));
         part("file_watch", || crate::file_watch::frame(self, &ctx));
         part("switcher", || crate::switcher::frame(self, &ctx));
-        self.editor_area(ui, &ctx, &mut commands);
         crate::menu_bar::refocus(self, &ctx);
+        self.editor_area(ui, &ctx, &mut commands);
         crate::zen::frame(self, &ctx);
         // a panel dragged by its caption follows the pointer and docks
         // where it is dropped
