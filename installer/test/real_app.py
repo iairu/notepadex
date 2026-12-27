@@ -269,6 +269,7 @@ class App:
             self.port = s.getsockname()[1]
         self.process = None
         self.pid = None
+        self.package = None
 
     def write_settings(self) -> None:
         """The MCP server on, with a key that is known here, and no looking
@@ -982,6 +983,14 @@ def move_with_plugins(app: App, tmp: Path) -> None:
     folder = app.system.settings / "crashes"
     reports = lambda: {p.name for p in folder.glob("*.txt")}
     before = reports()
+    # all of the window fits on the screen, from its next start on
+    app.system.install(app.package)
+    app.write_settings()
+    app.start()
+    mouse = Mouse(app.process.pid)
+    mouse.user32.SetWindowPos(mouse.window, None, 40, 40, 800, 560, 0x0014)
+    time.sleep(1)
+    app.quit()
     install_plugins(plugins)
     file = tmp / "moved.txt"
     file.write_text("a line\n" * 200)
@@ -1004,8 +1013,7 @@ def move_with_plugins(app: App, tmp: Path) -> None:
         print(f"ok: {what}")
 
     mouse = Mouse(app.process.pid)
-    if mouse.maximized():
-        mouse.toggle()
+    print(f"the window is at {mouse.place()}")
     well("it runs before the window is touched")
     mouse.toggle()
     well("maximized with its button")
@@ -1123,7 +1131,7 @@ def main() -> None:
     parser.add_argument("--new", type=Path, required=True, help="the package to try")
     parser.add_argument("--dmg", type=Path, help="macOS: the .dmg to try")
     parser.add_argument("--version", help="of the new package (otherwise Cargo.toml's)")
-    parser.add_argument("--plugins", action="store_true", help="Windows: also move the window with Notepad++ plugins, which it downloads")
+    parser.add_argument("--plugins", action="store_true", help="Windows: only maximize and move the window with Notepad++ plugins, which it downloads")
     parser.add_argument("--limit", type=float, default=900, help="seconds it may take")
     parser.add_argument("--out", type=Path, default=ROOT / "dist" / "real-app")
     args = parser.parse_args()
@@ -1131,6 +1139,8 @@ def main() -> None:
     for name in ("old", "new", "dmg", "out"):
         if getattr(args, name):
             setattr(args, name, getattr(args, name).resolve())
+    if args.plugins and not WINDOWS:
+        parser.error("--plugins is for Windows")
     if not args.version:
         cargo = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
         args.version = re.search(r'^version = "(.+?)"', cargo, re.MULTILINE)[1]
@@ -1148,6 +1158,7 @@ def main() -> None:
                 else:
                     sys.exit(f"{path} is there already: this would replace your NotepadEX")
         app = App(system, args.out)
+        app.package = args.new
         give_up_after(args.limit, app)
 
         def fresh_settings() -> None:
@@ -1162,6 +1173,7 @@ def main() -> None:
             verify = ["codesign", "--verify", "--deep", "--strict", str(system.folder)]
             check(subprocess.run(verify).returncode == 0, "its signature is whole")
 
+        first = move_with_plugins if args.plugins else try_it
         parts = [("install, update, use, kill", try_it, app, args, tmp)]
         if args.dmg:
             parts.append(("the .dmg", dmg))
@@ -1170,11 +1182,11 @@ def main() -> None:
         parts.append(("picture", picture, app, tmp))
         if not MAC:
             parts.append(("graphics", graphics, app, tmp))
-        if WINDOWS and args.plugins:
-            parts.append(("moving with plugins", move_with_plugins, app, tmp))
+        if args.plugins:
+            parts = [("moving with plugins", move_with_plugins, app, tmp)]
         parts.append(("remove", system.remove, args.new))
         for name, *does in parts:
-            if not system.exe.exists() and does[0] is not try_it:
+            if not system.exe.exists() and does[0] is not first:
                 failed(f"{name}: not tried, NotepadEX is not installed")
             elif not part(app, name, *does) and system.exe.exists():
                 part(app, "new settings", fresh_settings)

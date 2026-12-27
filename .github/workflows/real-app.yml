@@ -31,7 +31,7 @@ on:
         type: boolean
         default: true
       plugins:
-        description: 'Windows: also maximize and move the window with Notepad++ plugins, which are downloaded'
+        description: 'Windows: only maximize and move the window with Notepad++ plugins, which are downloaded'
         type: boolean
         default: false
 
