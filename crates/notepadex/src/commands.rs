@@ -538,6 +538,10 @@ impl App {
             crate::zen::run(self, ctx, id);
             return;
         }
+        if crate::interface_zoom::handles(id) {
+            crate::interface_zoom::run(self, ctx, id);
+            return;
+        }
         if crate::conceal::handles(id) {
             crate::conceal::run(self, ctx, id);
             return;

@@ -253,6 +253,10 @@ pub struct App {
     /// View > Zoom: pixels added to the size of the theme's font, as
     /// Notepad++ adds points to it (-10 to 20).
     pub zoom: f32,
+    /// View > Interface Zoom, in percent (crate::interface_zoom).
+    pub interface_zoom: i32,
+    /// The zoom this frame is drawn with, 1.0 for 100%.
+    pub interface_scale: f32,
     /// The Style Configurator's font (Default Style), once loaded.
     pub editor_font: crate::editor_font::EditorFont,
     /// The theme's font size in pixels, if it gives one.
@@ -1219,6 +1223,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
     });
     for (id, title) in crate::zen::MENU
         .into_iter()
+        .chain(crate::interface_zoom::MENU)
         .chain(crate::minimap::MENU)
         .chain(crate::conceal::MENU)
     {
@@ -1717,6 +1722,8 @@ impl App {
             scintilla_keys: Default::default(),
             zoom_wheel: 0.0,
             zoom: 0.0,
+            interface_zoom: crate::interface_zoom::DEFAULT,
+            interface_scale: 1.0,
             editor_font: Default::default(),
             editor_font_base: None,
             backdrops: Default::default(),
@@ -1734,6 +1741,7 @@ impl App {
             nexplugins: Default::default(),
         };
         crate::config::Config::finish(&mut app, &stored, dialog_defaults);
+        crate::interface_zoom::apply(&app, ctx);
         crate::native_lang::startup(&app.localization, launch.localization.as_deref());
         crate::startup::mark("App struct");
         // before anything connects
@@ -3281,6 +3289,9 @@ impl App {
                             crate::scripts::macro_menu(self, ui, clicked);
                         }
                     });
+                    if crate::interface_zoom::goes_below(item) {
+                        crate::interface_zoom::menu(self, ui, clicked);
+                    }
                 }
             }
         }
@@ -4639,6 +4650,7 @@ impl eframe::App for App {
         crate::npp::ui_begin();
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::part("lock", || crate::away::poll(self, ctx));
+        crate::interface_zoom::apply(self, ctx);
         crate::crash::part("tray", || crate::tray::poll(self, ctx));
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::part("quick_note", || crate::quick_note::poll(self, ctx));
@@ -4723,6 +4735,7 @@ impl App {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
         crate::pace::frame(self, &ctx);
+        self.interface_scale = ctx.zoom_factor();
         self.syntax.receive();
         // Preferences > MISC. > Disable all animations, Disable
         // smooth-scrolling, Middle-click scrolling
@@ -5198,10 +5211,16 @@ impl App {
         defs
     }
 
-    /// The editor's font size: the theme's (Default Style) or the default,
-    /// zoomed.
-    pub fn editor_font_size(&self) -> f32 {
+    /// The size of the editor's text: the theme's (Default Style) or the
+    /// default, zoomed.
+    pub fn editor_text_size(&self) -> f32 {
         (self.editor_font_base.unwrap_or(DEFAULT_FONT_SIZE) + self.zoom).clamp(5.0, 60.0)
+    }
+
+    /// The font size that gives the text this size on the screen, whatever
+    /// the interface around it is zoomed to (crate::interface_zoom).
+    pub fn editor_font_size(&self) -> f32 {
+        self.editor_text_size() / self.interface_scale
     }
 
     /// View > Zoom by `steps` (0: restore).
@@ -5957,6 +5976,8 @@ impl App {
         part("python_packages", || {
             crate::python_packages::frame(self, &ctx)
         });
+        #[cfg(unix)]
+        part("login_path", || crate::login_path::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("toolchains", || crate::toolchains::frame(self, &ctx));
         part("lsp", || crate::lsp::frame(self, &ctx));

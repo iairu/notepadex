@@ -154,6 +154,7 @@ mod image_view;
 mod ink;
 mod installed_fonts;
 mod integrations;
+mod interface_zoom;
 mod kanban;
 mod keymap;
 mod lang_prefs;
@@ -168,6 +169,8 @@ mod live_markdown;
 #[cfg(not(target_arch = "wasm32"))]
 mod live_page;
 mod log_viewer;
+#[cfg(unix)]
+mod login_path;
 mod long_line;
 mod lossy_save;
 #[cfg(not(target_arch = "wasm32"))]
@@ -454,6 +457,8 @@ fn main() -> eframe::Result {
     relaunch::start(&launch, &args);
     // which settings profile: before anything reads a settings file
     profiles::startup(launch.cmdline.profile.as_deref());
+    #[cfg(unix)]
+    login_path::start();
     fence::start();
     #[cfg(windows)]
     shell_menu::ensure_registered();

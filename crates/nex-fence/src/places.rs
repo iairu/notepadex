@@ -373,6 +373,12 @@ fn own_files(kind: Kind, id: &str, program: &Path) -> Vec<String> {
         (Kind::Agent, "claude-code") => &[".claude/", ".claude.json"],
         (Kind::Agent, "gemini") => &[".gemini/"],
         (Kind::Agent, "codex") => &[".codex/"],
+        // (it does not start when it cannot make them)
+        (Kind::Agent, "opencode") => &[
+            ".config/opencode/",
+            ".local/share/opencode/",
+            ".local/state/opencode/",
+        ],
         (Kind::Agent, "antigravity") => &[".gemini/antigravity-cli/"],
         (Kind::Server, "copilot") => &[".config/github-copilot/", "AppData/Local/github-copilot/"],
         _ => &[],
@@ -709,6 +715,8 @@ mod tests {
         let antigravity = of("antigravity", "agy");
         assert!(antigravity.contains(&".gemini/antigravity-cli/".to_string()));
         assert!(!antigravity.contains(&".gemini/".to_string()));
+        // made before its first start
+        assert!(of("opencode", "opencode").contains(&".local/share/opencode/".to_string()));
         assert_eq!(of("custom:x", "npx"), Vec::<String>::new());
         assert!(!of("custom:x", "gh").contains(&".config/gh".to_string()));
         // a plugin's program is NotepadEX, whose settings are not its own

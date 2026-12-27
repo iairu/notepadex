@@ -212,9 +212,11 @@ pub fn plain(path: &[String]) -> String {
         .iter()
         .map(|p| {
             let p = p.trim_start_matches("✔ ");
-            // "Ctrl+Numpad 2"
-            if let Some((name, _)) = p.split_once(" Ctrl+Numpad ") {
-                return name;
+            // "Ctrl+Numpad 2", "Ctrl+Alt+Page up"
+            for key in [" Ctrl+Numpad ", " Ctrl+Alt+Page "] {
+                if let Some((name, _)) = p.split_once(key) {
+                    return name;
+                }
             }
             match p.rsplit_once(' ') {
                 Some((name, key)) if is_shortcut(key) => name,

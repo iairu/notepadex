@@ -128,15 +128,13 @@ fn crumbs(app: &mut App, index: usize, caret: usize) -> Vec<Entry> {
     let language = crate::lsp::language_of(app, doc_index);
     let tab = &app.tabs[doc_index];
     let busy = app.pace.busy(tab.id, &tab.doc);
-    if let Some(items) = app
+    let at = tab.doc.char_to_offset(caret);
+    let ask = Ask::drawing(busy);
+    let around = app
         .syntax
-        .outline(tab.id, language, &tab.doc, Ask::drawing(busy))
-    {
-        let at = tab.doc.char_to_offset(caret);
-        return nex_syntax::outline::symbols_containing(&items, at)
-            .into_iter()
-            .map(|i| entry(&tab.doc, i))
-            .collect();
+        .symbols_around(tab.id, language, &tab.doc, ask, at);
+    if let Some(items) = around {
+        return items.iter().map(|i| entry(&tab.doc, i)).collect();
     }
     let entries = server_outline(app, doc_index).unwrap_or_default();
     containing(&entries, caret).into_iter().cloned().collect()
