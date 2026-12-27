@@ -94,8 +94,10 @@ const PAPER: f32 = 35.0;
 const WEIGHT: f32 = 900.0;
 /// How large all effects are.
 const SCALE: f32 = 0.55;
+/// How quickly they follow the caret: most of the way in a 30th of a second.
+const FOLLOW: f32 = 30.0;
 /// How solid they are at most: the text behind them can be read.
-const OPACITY: f32 = 0.75;
+const OPACITY: f32 = 0.6;
 
 /// The fiesta is still to come: at the start of the program, and once Power
 /// Mode or the fiesta is turned on. The editor one works in takes it.
@@ -255,6 +257,8 @@ pub struct State {
     fiesta: Option<f32>,
     /// Where the caret is, if it is in sight: all effects start there.
     caret: Option<Rect>,
+    /// The middle of all that is in the air: it glides after the caret.
+    middle: Option<Pos2>,
 }
 
 impl State {
@@ -273,6 +277,7 @@ impl State {
             dice: 0x9E37_79B9,
             fiesta: None,
             caret: None,
+            middle: None,
         }
     }
 
@@ -343,9 +348,9 @@ impl State {
     fn fireworks(&mut self, n: u32) {
         self.fuse(Vec2::ZERO, 1.0, 0.01);
         for i in 1..=n {
-            let (x, y) = (self.any(24.0, 44.0), self.any(-22.0, 16.0));
+            let beside = vec2(self.any(24.0, 44.0), self.any(-18.0, 18.0));
             for side in [-1.0, 1.0] {
-                self.fuse(vec2(side * x, y), 0.45, 0.16 * i as f32);
+                self.fuse(beside * side, 0.45, 0.16 * i as f32);
             }
         }
     }
@@ -368,15 +373,15 @@ impl State {
         self.add(p);
     }
 
-    /// One to the left for each one to the right, so that the caret stays in
-    /// the middle. They are not quite alike, or it looks like a mirror.
+    /// Thrown with the speed `p` has, and another one the opposite way, a
+    /// little different so that it does not look like a mirror. Both are
+    /// thrown as much higher as they fall ([`lift`]): so the middle of all
+    /// of them is where they start, and not above or below.
     fn both_ways(&mut self, p: Particle) {
-        self.add(p);
+        let up = vec2(0.0, lift(p.falls, p.drag, p.life));
+        let out = p.speed;
         let other = Particle {
-            speed: vec2(
-                -p.speed.x * self.any(0.7, 1.3),
-                p.speed.y * self.any(0.7, 1.3) + self.any(-50.0, 50.0),
-            ),
+            speed: -out * self.any(0.85, 1.15) - up,
             look: match p.look {
                 Look::Bit { .. } => Look::Bit {
                     turn: self.any(-9.0, 9.0),
@@ -388,17 +393,24 @@ impl State {
                 Look::Streak => p.colour,
                 _ => self.one_of(&BRIGHT),
             },
-            life: p.life * self.any(0.85, 1.15),
             ..p
         };
+        self.add(Particle {
+            speed: out - up,
+            ..p
+        });
         self.add(other);
+    }
+
+    /// Any direction, so fast.
+    fn away(&mut self, slow: f32, fast: f32) -> Vec2 {
+        Vec2::angled(self.any(0.0, std::f32::consts::TAU)) * self.any(slow, fast)
     }
 
     fn burst(&mut self, at: Pos2, strong: f32, colour: Color32) {
         let other = self.one_of(&BRIGHT);
         for n in 0..(34.0 * strong) as usize {
-            let angle = self.any(0.0, std::f32::consts::TAU);
-            let speed = Vec2::angled(angle) * self.any(60.0, 380.0) * strong;
+            let speed = self.away(60.0, 380.0) * strong;
             let p = Particle {
                 look: Look::Streak,
                 at,
@@ -425,7 +437,7 @@ impl State {
                     turn: self.any(-9.0, 9.0),
                 },
                 at: caret.center(),
-                speed: vec2(self.any(0.0, 260.0), self.any(-420.0, 160.0)),
+                speed: self.away(30.0, 330.0),
                 falls: WEIGHT * 0.6,
                 drag: 1.8,
                 size: self.any(4.0, 7.0),
@@ -445,7 +457,7 @@ impl State {
             let p = Particle {
                 look: Look::Ribbon,
                 at: caret.center(),
-                speed: vec2(self.any(60.0, 300.0), self.any(-400.0, 60.0)),
+                speed: self.away(100.0, 330.0),
                 falls: WEIGHT * 0.5,
                 drag: 1.8,
                 size: self.any(3.0, 4.5),
@@ -527,8 +539,28 @@ impl State {
         }
     }
 
+    /// Takes what is in the air along to where the caret is now, so that it
+    /// stays in the middle while one types.
+    fn follow(&mut self, dt: f32) {
+        let Some(caret) = self.caret.map(|c| c.center()) else {
+            // (out of sight: nothing to follow until it is back)
+            self.middle = None;
+            return;
+        };
+        let from = self.middle.unwrap_or(caret);
+        let by = match self.particles.is_empty() {
+            true => caret - from,
+            false => (caret - from) * (1.0 - (-dt * FOLLOW).exp()),
+        };
+        self.middle = Some(from + by);
+        for p in &mut self.particles {
+            p.at += by;
+        }
+    }
+
     /// Moves everything on by `dt` seconds.
     fn step(&mut self, dt: f32) {
+        self.follow(dt);
         self.party(dt);
         let mut done = Vec::new();
         self.particles.retain_mut(|p| {
@@ -580,8 +612,7 @@ impl State {
         let mut m = Mesh::default();
         for p in &self.particles {
             let left = (1.0 - p.age / p.life).clamp(0.0, 1.0);
-            // solid for the first half
-            let colour = p.colour.gamma_multiply((left * 2.0).min(1.0) * OPACITY);
+            let colour = p.colour.gamma_multiply(solid(left) * OPACITY);
             match p.look {
                 Look::Bit { turn } => {
                     // it flutters: one side seems to turn away
@@ -607,14 +638,14 @@ impl State {
                     }
                 }
                 Look::Ribbon => {
-                    // each piece is where the ribbon was a moment before
+                    // as long before as behind the place it is at
                     // (it is still rolled up as it starts)
                     let out = (p.age * 5.0).min(1.0);
                     let back = (-p.speed.normalized() * 3.5 + vec2(0.0, -0.8)) * out;
                     let side = back.normalized().rot90();
                     let place = |n: usize| {
                         let wave = (p.age * 9.0 - n as f32 * 0.9).sin() * 3.5 * out;
-                        p.at + back * n as f32 + side * wave
+                        p.at + back * (n as f32 - 6.0) + side * wave
                     };
                     for n in 0..12 {
                         let (a, b) = (place(n), place(n + 1));
@@ -632,6 +663,28 @@ impl State {
         }
         m
     }
+}
+
+/// How solid something is with this part of its time left: all of it for the
+/// first half.
+fn solid(left: f32) -> f32 {
+    (left * 2.0).min(1.0)
+}
+
+/// How fast something has to be thrown up to be as far above as below where
+/// it started, over the time it is seen.
+fn lift(falls: f32, drag: f32, life: f32) -> f32 {
+    const N: usize = 16;
+    let (mut fallen, mut risen) = (0.0, 0.0);
+    for n in 0..N {
+        let part = (n as f32 + 0.5) / N as f32;
+        let t = part * life;
+        // how far a speed of one goes until then
+        let way = (1.0 - (-drag * t).exp()) / drag;
+        fallen += solid(1.0 - part) * falls * (t - way) / drag;
+        risen += solid(1.0 - part) * way;
+    }
+    fallen / risen
 }
 
 fn quad(m: &mut Mesh, at: Pos2, a: Vec2, b: Vec2, colour: Color32) {
@@ -814,10 +867,17 @@ impl State {
         self.particles.len()
     }
 
-    /// The middle of all that flies.
+    /// The middle of all that is seen flying.
     pub fn middle(&self) -> Pos2 {
-        let sum = (self.particles.iter()).fold(Vec2::ZERO, |sum, p| sum + p.at.to_vec2());
-        (sum / self.particles.len() as f32).to_pos2()
+        let (mut sum, mut all) = (Vec2::ZERO, 0.0);
+        for p in &self.particles {
+            if !matches!(p.look, Look::Fuse { .. }) {
+                let much = solid((1.0 - p.age / p.life).max(0.0)) * p.size;
+                sum += p.at.to_vec2() * much;
+                all += much;
+            }
+        }
+        (sum / all).to_pos2()
     }
 
     pub fn offset(&self) -> Vec2 {
@@ -887,7 +947,7 @@ mod tests {
                 m.is_valid()
                     && m.vertices
                         .iter()
-                        .all(|v| v.pos.is_finite() && v.color.a() <= 192)
+                        .all(|v| v.pos.is_finite() && v.color.a() <= 153)
             );
         }
         for _ in 0..400 {
@@ -942,6 +1002,79 @@ mod tests {
             assert!((20.0..140.0).contains(&above), "{what:?} {above}");
             assert!(last > caret.bottom(), "{what:?} {last}");
             assert!(s.particles.is_empty());
+        }
+    }
+
+    /// The caret moves on with every letter, and what is in the air with it.
+    #[test]
+    fn they_follow_the_caret() {
+        let at = |x: f32| Rect::from_min_size(pos2(x, 400.0), vec2(1.0, 18.0));
+        let mut s = State::new((0, 0, 0, 0), 0.0);
+        let mut o = Options::default();
+        o.set(Effect::Shake, false);
+        s.pending.push(Happened::Saved);
+        s.set_off(o, Some(at(300.0)));
+        // ten letters a second for half a second, each 8 points wide
+        let mut x = 300.0;
+        for n in 1..=30 {
+            if n % 6 == 0 {
+                x += 8.0;
+            }
+            s.set_off(o, Some(at(x)));
+            s.step(FRAME);
+            assert!(s.particles.len() > 60);
+            let middle = s.middle().x;
+            assert!((middle - x).abs() < 12.0, "{middle} for {x}");
+        }
+        for _ in 0..6 {
+            s.set_off(o, Some(at(x)));
+            s.step(FRAME);
+        }
+        let middle = s.middle().x;
+        assert!((middle - x).abs() < 6.0, "{middle} for {x}");
+        // out of sight, and back somewhere else: no leap
+        s.set_off(o, None);
+        s.step(FRAME);
+        s.set_off(o, Some(at(900.0)));
+        s.step(FRAME);
+        assert!((s.middle().x - x).abs() < 12.0);
+    }
+
+    /// The middle of the fiesta and of the fireworks is the caret, not a
+    /// place above it.
+    #[test]
+    fn the_caret_is_the_middle() {
+        let caret = Rect::from_min_size(pos2(500.0, 400.0), vec2(1.0, 18.0));
+        for what in [Happened::Saved, Happened::Fiesta, Happened::Typed] {
+            let mut s = State::new((0, 0, 0, 0), 0.0);
+            let mut o = Options::default();
+            o.set(Effect::Sparks, false);
+            o.set(Effect::Flames, false);
+            s.combo = ROCKET - 1;
+            s.pending.push(what);
+            s.set_off(o, Some(caret));
+            let (mut sum, mut n, mut most) = (Vec2::ZERO, 0.0, 0.0f32);
+            loop {
+                s.step(FRAME);
+                if s.particles.is_empty() {
+                    break;
+                }
+                let much: f32 = (s.particles.iter())
+                    .map(|p| solid((1.0 - p.age / p.life).max(0.0)) * p.size)
+                    .sum();
+                if much > 0.0 {
+                    let by = s.middle() - caret.center();
+                    sum += by * much;
+                    n += much;
+                    // the fiesta goes on: at any time
+                    if s.fiesta.is_some_and(|t| t > 0.3) {
+                        most = most.max(by.length());
+                    }
+                }
+            }
+            let by = sum / n;
+            assert!(by.length() < 4.0, "{what:?} {by:?}");
+            assert!(most < 16.0, "{what:?} {most}");
         }
     }
 }
