@@ -944,7 +944,7 @@ def slow_plugins():
         while not stop.is_set():
             for p in processes:
                 ntdll.NtSuspendProcess(p)
-            time.sleep(0.04)
+            time.sleep(0.12)
             for p in processes:
                 ntdll.NtResumeProcess(p)
             time.sleep(0.004)
@@ -1030,13 +1030,21 @@ class Mouse:
         wait_for("the button maximizes or restores the window", 10, lambda: self.maximized() != before)
         time.sleep(0.7)
 
-    def drag(self, by: list[tuple[int, int]]) -> None:
-        """Drags the title bar to each place, and lets go."""
-        x, y = self.bar(70)
+    def drag(self, start: tuple[int, int], by: list[tuple[int, int]]) -> None:
+        """Drags from `start` by each of these steps, and lets go."""
+        x, y = start
+        before = self.place()
         self.to(x, y)
-        time.sleep(0.3)
+        time.sleep(0.5)
         self.press(True)
         try:
+            # the program sees that this is a drag, and hands it to Windows
+            for _ in range(10):
+                x, y = x + 2, y + 2
+                self.to(x, y)
+            time.sleep(0.7)
+            self.to(x + 5, y + 5)
+            wait_for("the window follows the mouse", 10, lambda: self.place() != before)
             for dx, dy in by:
                 for _ in range(20):
                     x, y = x + dx / 20, y + dy / 20
@@ -1044,6 +1052,15 @@ class Mouse:
         finally:
             self.press(False)
         time.sleep(0.7)
+
+    def move(self, by: list[tuple[int, int]]) -> None:
+        """Drags the title bar."""
+        self.drag(self.bar(70), by)
+
+    def resize(self, by: list[tuple[int, int]]) -> None:
+        """Drags the lower right corner."""
+        _, _, right, bottom = self.place()
+        self.drag((right - 5, bottom - 5), by)
 
 
 def move_with_plugins(app: App, tmp: Path) -> None:
@@ -1093,11 +1110,11 @@ def move_with_plugins(app: App, tmp: Path) -> None:
     well("restored with its button")
     mouse.toggle()
     photo(app.out / "plugins, maximized.png")
-    mouse.drag([(60, 120), (150, 60), (-120, -40), (80, 60)])
+    mouse.move([(60, 120), (150, 60), (-120, -40), (80, 60)])
     check(not mouse.maximized(), "dragging the title bar restores the window")
     well("maximized, then dragged around")
     at = mouse.place()
-    mouse.drag([(80, 50), (-140, -60), (100, 40)])
+    mouse.move([(80, 50), (-140, -60), (100, 40)])
     check(mouse.place() != at, f"the window moved from {at} to {mouse.place()}")
     well("moved around")
     photo(app.out / "plugins, moved.png")
@@ -1105,11 +1122,13 @@ def move_with_plugins(app: App, tmp: Path) -> None:
         for n in range(3):
             mouse.toggle()
             around = [(300, 160), (-260, 100), (200, -180), (-180, -60)]
-            mouse.drag([(100, 100), *around * 4])
+            mouse.move([(100, 100), *around * 4])
             well(f"maximized and dragged with slow plugins, {n + 1}")
             mouse.toggle()
             mouse.toggle()
             well(f"maximized and restored with slow plugins, {n + 1}")
+        mouse.resize([(100, 60), (-160, -120), (120, 90), (-100, -60)])
+        well("resized at its corner with slow plugins")
     app.quit()
     check(reports() == before, "there are no new crash reports")
     shutil.rmtree(plugins, ignore_errors=True)
