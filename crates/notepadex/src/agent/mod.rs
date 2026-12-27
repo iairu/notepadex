@@ -1005,7 +1005,12 @@ impl Agent {
         if self.loaded {
             self.settings.base_url()
         } else {
-            Settings::load().base_url()
+            // (asked for in every frame of some panels)
+            crate::settings_json::stores::seen(FILE)
+                .and_then(|t| serde_json::from_str::<Value>(&t).ok())
+                .map(|v| Settings::from_json(&v))
+                .unwrap_or_default()
+                .base_url()
         }
     }
 

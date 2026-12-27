@@ -11,11 +11,13 @@
 //!   not used for a while, since it takes a gigabyte or two of memory.
 
 use crate::app::App;
+use crate::drives::Look;
 use crate::theme::Theme;
 use egui::{RichText, Ui};
 use nex_offline::complete::{Completer, Request};
 use nex_offline::models::{ModelInfo, Stop, COMPLETE, SEARCH};
 use nex_offline::search::Embedder;
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
@@ -33,8 +35,32 @@ pub fn models_dir() -> PathBuf {
     }
 }
 
-pub fn is_ready(m: &ModelInfo) -> bool {
-    m.ready(&models_dir())
+/// Whether a model is there, and whether some of it is.
+type There = (bool, bool);
+
+/// By model: what was found last. Its files are looked at by another thread,
+/// as the panels ask in every frame.
+static THERE: Mutex<BTreeMap<&'static str, (There, Look<There>)>> = Mutex::new(BTreeMap::new());
+
+fn there(m: &'static ModelInfo) -> There {
+    let dir = models_dir();
+    let mut all = lock(&THERE);
+    let (known, look) = all.entry(m.id).or_default();
+    let news = look.again(&dir, Duration::from_secs(1), || {
+        let (dir, before) = (dir.clone(), *known);
+        move || Some((m.ready(&dir), m.begun(&dir))).filter(|now| *now != before)
+    });
+    *known = news.unwrap_or(*known);
+    *known
+}
+
+/// The files of the models were changed here.
+fn changed() {
+    lock(&THERE).clear();
+}
+
+pub fn is_ready(m: &'static ModelInfo) -> bool {
+    there(m).0
 }
 
 /// 98 MB, 1.9 GB
@@ -221,6 +247,7 @@ impl Offline {
                 if let Err(e) = m.delete(&models_dir()) {
                     self.error = Some((m.id, format!("The model cannot be deleted: {e}")));
                 }
+                changed();
             }
         }
     }
@@ -267,6 +294,7 @@ impl Offline {
             Err(TryRecvError::Disconnected) => Err("the download stopped".into()),
         };
         self.download = None;
+        changed();
         match r {
             Ok(()) => Some(model),
             Err(e) => {
@@ -294,7 +322,7 @@ impl Offline {
             other => {
                 let ready = is_ready(m);
                 if !ready {
-                    let begun = m.begun(&models_dir());
+                    let begun = there(m).1;
                     let text = match begun {
                         true => "Go On Downloading",
                         false => "Download",

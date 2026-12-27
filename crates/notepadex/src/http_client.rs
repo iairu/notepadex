@@ -331,7 +331,7 @@ struct Queue {
 #[derive(Default)]
 pub struct EnvCache {
     tab: u64,
-    at: f64,
+    look: crate::drives::Look<Vec<String>>,
     pub names: Vec<String>,
 }
 
@@ -584,23 +584,34 @@ fn environments_near(m: &Machine) -> Result<Environments, String> {
 }
 
 /// The names of the environments for the active document, for the
-/// panel's list: looked for again every two seconds.
-pub fn environment_names(app: &mut App, now: f64) -> Vec<String> {
+/// panel's list: another thread looks for them again every two seconds.
+pub fn environment_names(app: &mut App) -> Vec<String> {
+    const EVERY: std::time::Duration = std::time::Duration::from_secs(2);
     let Some(di) = active(app) else {
         return Vec::new();
     };
     let tab = app.tabs[di].id;
-    let c = &app.http.envs;
-    if c.tab != tab || now - c.at > 2.0 || c.at == 0.0 {
-        let names = environments(&Machine::of(app, di))
-            .map(|e| e.names().map(str::to_string).collect())
-            .unwrap_or_default();
+    if app.http.envs.tab != tab {
         app.http.envs = EnvCache {
             tab,
-            at: now,
-            names,
+            ..EnvCache::default()
         };
     }
+    let mut envs = std::mem::take(&mut app.http.envs);
+    let dir = folder(app, di).unwrap_or_default();
+    let news = envs.look.again(&dir, EVERY, || {
+        let (m, before) = (Machine::of(app, di), envs.names.clone());
+        move || {
+            let names: Vec<String> = environments_near(&m)
+                .map(|e| e.names().map(str::to_string).collect())
+                .unwrap_or_default();
+            (names != before).then_some(names)
+        }
+    });
+    if let Some(names) = news {
+        envs.names = names;
+    }
+    app.http.envs = envs;
     app.http.envs.names.clone()
 }
 

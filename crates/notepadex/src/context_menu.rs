@@ -68,11 +68,7 @@ fn tidy(entries: Vec<Entry>) -> Vec<Entry> {
 /// does; plugin commands are left out until plugins exist.
 pub fn editor_menu() -> Vec<Entry> {
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some(items) = std::fs::read_to_string(user_file())
-        .ok()
-        .map(|xml| parse_xml(&xml))
-        .filter(|items| !items.is_empty())
-    {
+    if let Some(items) = user_items() {
         return resolve(items.iter().map(|i| {
             (
                 i.0.as_str(),
@@ -85,6 +81,18 @@ pub fn editor_menu() -> Vec<Entry> {
         }));
     }
     resolve(tables::EDIT_CONTEXT_MENU.iter().copied())
+}
+
+/// The entries in the user's contextMenu.xml. As in Notepad++ it is read when
+/// the program starts: the Shortcut Mapper asks for them in every frame.
+#[cfg(not(target_arch = "wasm32"))]
+fn user_items() -> Option<&'static Vec<XmlItem>> {
+    static ITEMS: std::sync::OnceLock<Option<Vec<XmlItem>>> = std::sync::OnceLock::new();
+    let read = || {
+        let items = parse_xml(&std::fs::read_to_string(user_file()).ok()?);
+        Some(items).filter(|items| !items.is_empty())
+    };
+    ITEMS.get_or_init(read).as_ref()
 }
 
 /// An `<Item>` of contextMenu.xml: folder, id, menu, menu item, plugin,

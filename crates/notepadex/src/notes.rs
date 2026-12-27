@@ -162,6 +162,13 @@ impl Settings {
             .unwrap_or_default()
     }
 
+    /// As [`Settings::load`], from another thread: for every frame.
+    pub fn seen() -> Settings {
+        crate::settings_json::stores::seen(SETTINGS_FILE)
+            .map(|t| Settings::parse(&t))
+            .unwrap_or_default()
+    }
+
     fn store(&self) -> std::io::Result<()> {
         crate::settings_json::stores::write(SETTINGS_FILE, &self.to_text())
     }

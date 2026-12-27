@@ -4729,7 +4729,7 @@ impl App {
         // dialogs in windows of their own: a modal one keeps the keys
         crate::os_window::begin_frame(&ctx, frame);
         // Notepad++ plugins: loaded on the first frame, told what changed
-        crate::npp::frame(self, &ctx, frame);
+        crate::crash::part("plugins", || crate::npp::frame(self, &ctx, frame));
         // one of them may lock this window: before anything is drawn
         crate::crash::part("other windows", || crate::multiwindow::poll(self, &ctx));
 
