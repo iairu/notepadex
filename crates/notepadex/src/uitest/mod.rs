@@ -57,6 +57,7 @@
 //! - `panes` scrolls two views together, and to a line and the caret at once.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `pixel_cats` lets the cats run after the pointer, beside the text only.
+//! - `interface_zoom` zooms all but the text, and the text alone.
 //! - `power_mode` types with the effects on, one by one and all of them.
 //! - `prefs_styles` sets things up on the first start, and changes settings in
 //!   Preferences as Zed and VS Code show them.
@@ -149,6 +150,7 @@ mod icon_themes;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod idle_disk;
 mod install_offer;
+mod interface_zoom;
 mod kanban;
 mod large;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]

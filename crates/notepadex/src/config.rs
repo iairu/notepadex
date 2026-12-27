@@ -247,6 +247,17 @@ pub const VIEW: &[Setting] = &[
             }
         },
     },
+    // NotepadEX's own: View > Interface Zoom (crate::interface_zoom)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "interfaceZoom",
+        get: |a| a.interface_zoom.to_string(),
+        set: |a, v| {
+            if let Some(z) = crate::interface_zoom::read(v) {
+                a.interface_zoom = z;
+            }
+        },
+    },
     // NotepadEX's own: View > Synchronize Vertical / Horizontal Scrolling
     Setting {
         gui_config: "NotepadEXView",
