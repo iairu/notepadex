@@ -14,7 +14,8 @@ new: 0.6.7
 <p>With the portable .zip, turn the commands on in Preferences on the <b>MISC.</b> page, or run <code>notepadex.exe</code> with its full path.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>The program inside the app bundle takes the switches. Add a short name for it to your shell profile:</p>
+<p>Move NotepadEX to the Applications folder, then turn on <b>Install the notepadex and nex commands</b> in Preferences on the <b>MISC.</b> page. This puts <code>notepadex</code>, and <code>nex</code> for short, into <code>/usr/local/bin</code>, where Terminal finds them; macOS may ask for an administrator's password. The same setting removes them again.</p>
+<p>In 0.6.14 and earlier the setting is grey on a Mac. There, add a short name to your shell profile instead:</p>
 <pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
 alias nex=notepadex</code></pre>
 <p>Or open files with the app as usual: <code>open -a NotepadEX file.txt</code>.</p>

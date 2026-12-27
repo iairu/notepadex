@@ -106,6 +106,11 @@ struct Registry {
     opened_at: HashMap<ViewportId, Pos2>,
     /// The height of the contents of auto-sized windows, last frame.
     heights: HashMap<ViewportId, f32>,
+    /// View > Interface Zoom of the last frame (0.0: there was none), which
+    /// is how large a point is.
+    zoom: f32,
+    /// The open dialogs whose window still has the size of another zoom.
+    resize: Vec<ViewportId>,
     /// The dialogs shown in the previous frame and in this one: a dialog
     /// that was not open opens centred over the main window.
     shown: Vec<ViewportId>,
@@ -152,6 +157,28 @@ pub fn native(ctx: &egui::Context) -> bool {
     !ctx.embed_viewports() && !crate::a11y::enabled(ctx)
 }
 
+impl Registry {
+    /// The interface is zoomed: a point is something else now. Windows stay
+    /// where they are, and those that are open get another size.
+    fn zoomed(&mut self, zoom: f32) {
+        let before = std::mem::replace(&mut self.zoom, zoom);
+        if before == zoom || before == 0.0 {
+            return;
+        }
+        for pos in self.places.values_mut() {
+            *pos = (pos.to_vec2() * (before / zoom)).to_pos2();
+        }
+        for (id, pos) in &mut self.opened_at {
+            // not back to where it was opened
+            *pos = match self.places.get(id) {
+                Some(now) => *now,
+                None => (pos.to_vec2() * (before / zoom)).to_pos2(),
+            };
+        }
+        self.resize = self.shown.clone();
+    }
+}
+
 /// Call at the start of the main window's frame: a modal dialog open in
 /// the last frame keeps the keys from the main window.
 pub fn begin_frame(ctx: &egui::Context, frame: &eframe::Frame) {
@@ -176,6 +203,7 @@ pub fn begin_frame(ctx: &egui::Context, frame: &eframe::Frame) {
     let modal = with(|r| {
         r.modal = r.modal_now.take();
         r.shown = std::mem::take(&mut r.shown_now);
+        r.zoomed(ctx.zoom_factor());
         r.modal
     });
     if modal.is_some() && native(ctx) {
@@ -374,6 +402,55 @@ fn screen_of(ctx: &egui::Context, parent: Rect) -> Option<Rect> {
     screen.contains(parent.center()).then_some(screen)
 }
 
+/// The room for the contents of a window of its own on a `screen`: beside
+/// its title bar, with a little left free around it.
+fn room_on(screen: Vec2) -> Vec2 {
+    screen - egui::vec2(16.0, TITLE + 12.0)
+}
+
+/// How large the contents of a dialog can be, so that all of it is on the
+/// screen: without the taskbar, and in the points of the screen's scaling (a
+/// laptop with 1366 x 768 pixels at 150% has 911 x 512 of them). None while
+/// the screen is not known. For [`Spec::size`] of a dialog that scrolls.
+pub fn room(ctx: &egui::Context) -> Option<Vec2> {
+    if !native(ctx) {
+        // with the title bar that egui draws
+        return Some(in_sight(ctx).size() - egui::vec2(24.0, 64.0));
+    }
+    #[cfg(windows)]
+    if let Some(parent) = ctx.input(|i| i.viewport().outer_rect) {
+        if let Some(screen) = screen_of(ctx, parent) {
+            return Some(room_on(screen.size()));
+        }
+    }
+    // what the bars of the system take of it is not known
+    let screen = ctx.input(|i| i.viewport().monitor_size)?;
+    Some(room_on(screen - egui::vec2(0.0, 72.0)))
+}
+
+/// The part of the main window that is on the screen: on a small one, the
+/// window may go on below the taskbar.
+fn in_sight(ctx: &egui::Context) -> Rect {
+    let all = ctx.content_rect();
+    let (inner, outer) = ctx.input(|i| (i.viewport().inner_rect, i.viewport().outer_rect));
+    let screen = outer.and_then(|o| screen_of(ctx, o));
+    match (inner, screen) {
+        (Some(inner), Some(screen)) => sight(all, inner, screen),
+        _ => all,
+    }
+}
+
+/// What is on the `screen` of a window's contents, which are `all` to the
+/// window and `inner` to the screen.
+fn sight(all: Rect, inner: Rect, screen: Rect) -> Rect {
+    let part = all.intersect(screen.translate(all.min - inner.min));
+    // hardly any of it: it is being moved, or minimized
+    if part.width() < 280.0 || part.height() < 240.0 {
+        return all;
+    }
+    part
+}
+
 /// A window of NotepadEX's own (not a Notepad++ dialog template): as wide
 /// as `width`, as tall as its contents, framed as egui frames a window.
 pub fn simple<R>(
@@ -448,10 +525,23 @@ pub fn show<R>(
         if let Some(h) = with(|r| r.heights.get(&id).copied()) {
             // no taller than the screen
             let screen = ctx.input(|i| i.viewport().monitor_size);
-            size.y = screen.map_or(h, |s| h.min(s.y - 80.0 - margin.y).max(60.0));
+            // (as it is without View > Interface Zoom: see below)
+            let tall = screen.map(|s| s.y * ctx.zoom_factor().max(1.0));
+            size.y = tall.map_or(h, |s| h.min(s - 80.0 - margin.y).max(60.0));
         }
     }
-    let size = (size + margin).round();
+    let whole = (size + margin).round();
+    // a window that View > Interface Zoom leaves no room for is drawn smaller
+    // as a whole (or only opens smaller, if its contents adapt): its buttons
+    // would be out of reach
+    let zoomed = ctx.zoom_factor() > 1.0;
+    let room = room(ctx).filter(|r| zoomed && r.min_elem() > 0.0);
+    let shrink = room.map_or(1.0, |r| crate::narrow::scale(whole, r));
+    let (size, shrink) = match room {
+        Some(room) if spec.resizable => (whole.min(room).round(), 1.0),
+        _ if shrink < 1.0 => ((whole * shrink).round(), shrink),
+        _ => (whole, 1.0),
+    };
     let (placed, pos, blocked_by, hidden) = with(|r| {
         r.shown_now.push(id);
         if spec.modal {
@@ -499,6 +589,14 @@ pub fn show<R>(
         // opened now: to the front, with the keyboard
         builder = builder.with_active(true);
     }
+    if with(|r| {
+        let old = r.resize.contains(&id);
+        r.resize.retain(|i| *i != id);
+        old && !spec.resizable
+    }) {
+        // its size in points may be the same, so nobody else asks for it
+        ctx.send_viewport_cmd_to(id, ViewportCommand::InnerSize(size));
+    }
     let opacity = spec.opacity;
     let modal = spec.modal;
     let title = spec.title.clone();
@@ -542,9 +640,9 @@ pub fn show<R>(
         }
         let auto_height = spec.auto_height;
         let mut settled = true;
-        let inner = egui::CentralPanel::default()
-            .frame(frame)
-            .show(ui, |ui| {
+        let inner = shrunk(ui, spec.key, whole, shrink, |ui| {
+            let panel = egui::CentralPanel::default().frame(frame);
+            let shown = panel.show(ui, |ui| {
                 // a child Ui of its own: its size is the contents' alone
                 let r = ui.scope(|ui| crate::crash::area(ui, spec.key, body));
                 if auto_height {
@@ -557,8 +655,9 @@ pub fn show<R>(
                     }
                 }
                 r.inner
-            })
-            .inner;
+            });
+            shown.inner
+        });
         if let Some(modal) = blocked_by {
             // over the body: the pointer goes nowhere else
             block(&ctx, ctx.content_rect(), modal);
@@ -589,6 +688,29 @@ pub fn show<R>(
         *open = false;
     }
     (inner, shown)
+}
+
+/// The contents of the window `key`, which are `size` large, drawn `k` times
+/// as large.
+fn shrunk<R>(ui: &mut Ui, key: &str, size: Vec2, k: f32, body: impl FnOnce(&mut Ui) -> R) -> R {
+    if k >= 1.0 {
+        return body(ui);
+    }
+    let area = egui::Area::new(Id::unique(("shrunk-dialog", key)))
+        .order(egui::Order::Middle)
+        .fixed_pos(Pos2::ZERO)
+        .constrain(false)
+        .fade_in(false);
+    let ctx = ui.ctx().clone();
+    area.show(&ctx, |ui| {
+        let to = egui::emath::TSTransform::from_scaling(k);
+        ctx.set_transform_layer(ui.layer_id(), to);
+        let whole = Rect::from_min_size(Pos2::ZERO, size);
+        ui.set_clip_rect(whole);
+        let whole = egui::UiBuilder::new().max_rect(whole);
+        ui.scope_builder(whole, body).inner
+    })
+    .inner
 }
 
 /// The id of a dialog drawn inside the main window.
@@ -622,7 +744,7 @@ fn embedded<R>(
     frame: egui::Frame,
     body: impl FnOnce(&mut Ui) -> R,
 ) -> (Option<R>, Shown) {
-    let screen = ctx.content_rect();
+    let screen = in_sight(ctx);
     let title = spec.title.clone();
     let id = embedded_id(spec.key);
     let mut window = egui::Window::new(spec.title)
@@ -644,6 +766,8 @@ fn embedded<R>(
     };
     if let Some(room) = crate::narrow::room(ctx, id) {
         window = window.constrain_to(room);
+    } else if screen != ctx.content_rect() {
+        window = window.constrain_to(screen);
     }
     let mut hovered = false;
     // frames shown since it opened: the first ones only measure it
@@ -712,6 +836,56 @@ mod tests {
         let main = main.translate(vec2(0.0, -816.0));
         assert_eq!(super::over(main, vec2(860.0, 744.0), Some(above)).y, -816.0);
         assert_eq!(super::over(main, vec2(860.0, 744.0), None).y, main.top());
+    }
+
+    #[test]
+    fn a_zoomed_interface_leaves_windows_where_they_are() {
+        let id = viewport_id("find");
+        let mut r = Registry::default();
+        r.zoomed(1.5);
+        r.places.insert(id, egui::pos2(300.0, 150.0));
+        // it was moved since
+        r.opened_at.insert(id, egui::pos2(10.0, 10.0));
+        r.shown.push(id);
+        r.zoomed(1.5);
+        assert!(r.resize.is_empty());
+        r.zoomed(2.0);
+        assert_eq!(r.places[&id], egui::pos2(225.0, 112.5));
+        assert_eq!(r.opened_at[&id], r.places[&id]);
+        assert_eq!(r.resize, [id]);
+    }
+
+    #[test]
+    fn a_window_has_room_on_the_screen_of_a_small_laptop() {
+        use egui::{pos2, vec2, Rect};
+        // 1366 x 768 with the taskbar, at each scaling
+        for scale in [1.0, 1.25, 1.5, 1.75] {
+            let work = vec2(1366.0 / scale, 768.0 / scale - 40.0);
+            let screen = Rect::from_min_size(pos2(0.0, 0.0), work);
+            let main = Rect::from_min_size(pos2(20.0, 20.0), vec2(1100.0, 700.0));
+            let size = vec2(860.0, 830.0).min(super::room_on(work));
+            let at = super::over(main, size, Some(screen));
+            let window = Rect::from_min_size(at, size + vec2(0.0, super::TITLE));
+            // (places are whole numbers)
+            let near = screen.expand(0.5);
+            assert!(near.contains_rect(window), "{scale}: {window} {screen}");
+            assert!(size.y > 300.0, "{scale}: {size}");
+        }
+    }
+
+    #[test]
+    fn dialogs_inside_a_window_below_the_taskbar_stay_above_it() {
+        use egui::{pos2, vec2, Rect};
+        let all = Rect::from_min_size(pos2(0.0, 0.0), vec2(1100.0, 700.0));
+        let screen = Rect::from_min_size(pos2(0.0, 0.0), vec2(1366.0, 728.0));
+        let inner = all.translate(vec2(50.0, 80.0));
+        let part = super::sight(all, inner, screen);
+        assert_eq!(part, Rect::from_min_size(all.min, vec2(1100.0, 648.0)));
+        // all of it is on the screen, or next to nothing
+        let inner = all.translate(vec2(10.0, 10.0));
+        assert_eq!(super::sight(all, inner, screen), all);
+        let inner = all.translate(vec2(0.0, -32000.0));
+        assert_eq!(super::sight(all, inner, screen), all);
     }
 
     #[test]

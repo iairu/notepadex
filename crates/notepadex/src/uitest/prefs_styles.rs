@@ -75,6 +75,32 @@ fn setup_on_the_first_start() {
     });
 }
 
+/// On the screens of small laptops, at each scaling of Windows, the button
+/// that ends the setup is in sight, and the choices scroll above it.
+#[test]
+fn setup_on_a_small_screen() {
+    isolated("prefs_styles::setup_on_a_small_screen", || {
+        for (w, h) in [
+            (1366.0, 728.0),
+            (1093.0, 574.0),
+            (911.0, 472.0),
+            (683.0, 344.0),
+        ] {
+            let size = egui::vec2(w, h);
+            let mut ui = Ui::sized(false, &[], size);
+            let ctx = ui.h.ctx.clone();
+            crate::setup::run(ui.app(), &ctx, crate::setup::CMD_SETUP);
+            ui.settle();
+            ui.shot(&format!("setup-small-{w}x{h}"));
+            let screen = egui::Rect::from_min_size(egui::Pos2::ZERO, size);
+            let button = find(&ui, Role::Button, "Done").rect;
+            assert!(screen.contains_rect(button), "{size}: {button}");
+            click(&mut ui, Role::Button, "Done");
+            assert!(ui.app().setup.done, "{size}");
+        }
+    });
+}
+
 /// Vim is one of the hotkeys: it turns Vim mode on, and another choice turns
 /// it off again.
 #[test]

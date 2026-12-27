@@ -6,11 +6,15 @@
 //! at a line that is likely to stand on its own: the least indented one,
 //! outside of block comments. For languages whose text only makes sense
 //! inside something ("a": 1 in JSON, the code of a PHP file), a few
-//! characters are put before it ([`lead`]).
+//! characters are put before it ([`lead`]). Where it is known what a part is
+//! in ([`nex_syntax::sections`]), that is put around it.
 
 use crate::fold_lang::{self, Method};
 use crate::fold_scan;
 use nex_core::LangType;
+#[cfg(not(target_arch = "wasm32"))]
+use nex_syntax::sections::Start;
+use std::borrow::Cow;
 use std::ops::Range;
 
 /// Bytes parsed before the lines on screen, for the context.
@@ -33,7 +37,9 @@ pub struct Window {
     pub start: usize,
     pub end: usize,
     /// What is parsed before the part.
-    pub lead: &'static str,
+    pub lead: Cow<'static, str>,
+    /// What is parsed after it.
+    pub tail: String,
 }
 
 impl Window {
@@ -53,11 +59,14 @@ impl Window {
     }
 
     /// A change of the document inside the window as one of the parsed
-    /// text. `row` is the line the window starts at.
-    pub fn change(&self, c: &nex_core::Change, row: usize) -> nex_core::Change {
-        let point = |(r, column): (usize, usize)| match r - row {
-            0 => (0, column + self.lead.len()),
-            r => (r, column),
+    /// text. `row` and `column` are where the window starts.
+    pub fn change(&self, c: &nex_core::Change, row: usize, column: usize) -> nex_core::Change {
+        let rows = self.lead.matches('\n').count();
+        let line = self.lead.rfind('\n').map_or(0, |i| i + 1);
+        let before = self.lead.len() - line;
+        let point = |(r, c): (usize, usize)| match r - row {
+            0 => (rows, c - column + before),
+            r => (rows + r, c),
         };
         nex_core::Change {
             start: self.inside(c.start),
@@ -126,16 +135,16 @@ impl Window {
 pub fn between(
     scan: &nex_syntax::sections::Scan,
     range: &Range<usize>,
-) -> Option<(usize, Option<usize>)> {
+) -> Option<(Start, Option<Start>)> {
     let near = scan.start_before(range.start.saturating_sub(BESIDE));
     // (after a very long thing: from the last start before the range)
-    let start = match range.start - near <= BEHIND {
+    let start = match range.start - near.at <= BEHIND {
         true => near,
         false => scan.start_before(range.start),
     };
     let end = scan.start_after(range.end + BESIDE);
-    let end = end.filter(|end| end - range.end <= AHEAD);
-    (range.start - start <= BEHIND).then_some((start, end))
+    let end = end.filter(|end| end.at - range.end <= AHEAD);
+    (range.start - start.at <= BEHIND).then_some((start, end))
 }
 
 /// The comments and strings of a language, as folding knows them.
@@ -267,7 +276,8 @@ mod tests {
         let window = Window {
             start: 100,
             end: 200,
-            lead: "{",
+            lead: "{".into(),
+            tail: String::new(),
         };
         // before it, in it, at its end and after it
         let edits = [
@@ -296,6 +306,31 @@ mod tests {
         for over in [(90..101, 90..90), (199..201, 199..199), (0..500, 0..0)] {
             assert_eq!(window.clone().follow_many(&[over]), None);
         }
+    }
+
+    /// The rows and columns of a change are those of the parsed text.
+    #[test]
+    fn a_change_is_where_the_parsed_text_has_it() {
+        let window = |lead: &str| Window {
+            start: 100,
+            end: 200,
+            lead: lead.to_string().into(),
+            tail: "}".into(),
+        };
+        let c = nex_core::Change {
+            start: 105,
+            old_end: 120,
+            new_end: 106,
+            start_point: (7, 15),
+            old_end_point: (8, 3),
+            new_end_point: (7, 16),
+        };
+        let inner = window("a {\n").change(&c, 7, 10);
+        assert_eq!((inner.start, inner.old_end, inner.new_end), (9, 24, 10));
+        assert_eq!(inner.start_point, (1, 5));
+        assert_eq!(inner.old_end_point, (2, 3));
+        assert_eq!(inner.new_end_point, (1, 6));
+        assert_eq!(window("{").change(&c, 7, 10).start_point, (0, 6));
     }
 
     #[test]
@@ -343,7 +378,8 @@ mod tests {
         let w = Window {
             start: 100,
             end: 200,
-            lead: "",
+            lead: "".into(),
+            tail: String::new(),
         };
         let after = |c| {
             let mut w = w.clone();

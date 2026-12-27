@@ -231,6 +231,59 @@ fn a_key_does_not_wait_for_them() {
     });
 }
 
+/// What bursts does so around the caret that is seen: in the picture its
+/// middle is the caret, up and down as well.
+#[test]
+fn centred_on_the_caret() {
+    super::isolated("power_mode::centred_on_the_caret", || {
+        for dark in [false, true] {
+            let mut ui = open(dark);
+            turn_on(&mut ui, &[Effect::Confetti]);
+            ui.type_text("x");
+            frames(&mut ui, 60);
+            let active = ui.app().active;
+            let caret = ui.app().tabs[active].view.caret_rect.unwrap().center();
+            for (effect, name) in [(Effect::Confetti, "confetti"), (Effect::Fiesta, "fiesta")] {
+                let before = ui.picture().px.clone();
+                if effect == Effect::Confetti {
+                    ui.key(CTRL, Key::S);
+                } else {
+                    turn_on(&mut ui, &[Effect::Fiesta]);
+                }
+                // the picture, below the toolbar and beside the margins
+                // and the counter: the middle of what was not there before
+                let (mut sum, mut n) = (egui::Vec2::ZERO, 0.0);
+                for part in 0..12 {
+                    frames(&mut ui, 10);
+                    let p = ui.picture();
+                    for y in 200..650 {
+                        for x in 70..960 {
+                            let i = y * p.size[0] + x;
+                            let by = |c: usize| p.px[i][c].abs_diff(before[i][c]) as f32;
+                            let much = by(0) + by(1) + by(2);
+                            // (not the words beside the caret, as they blink)
+                            if much > 20.0 {
+                                sum += (egui::pos2(x as f32, y as f32) - caret) * much;
+                                n += much;
+                            }
+                        }
+                    }
+                    if part % 4 == 1 {
+                        let dark = if dark { "-dark" } else { "" };
+                        ui.shot(&format!("centred-{name}-{part}{dark}"));
+                    }
+                }
+                let by = sum / n;
+                assert!(
+                    n > 0.0 && by.length() < 8.0,
+                    "{name}: {by:?} from the caret"
+                );
+                frames(&mut ui, 400);
+            }
+        }
+    });
+}
+
 /// With the animation effects of Windows off only the counter is left.
 #[test]
 fn still_with_the_animations_of_windows_off() {

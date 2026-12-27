@@ -12,7 +12,7 @@ def is\u{200B}Admin(user):
     return user.role == \"\u{0430}dmin\"
 ";
 
-fn open(name: &str, text: &str) -> Ui {
+fn open(name: &str, text: impl AsRef<[u8]>) -> Ui {
     let config = crate::lsp::config_dir().unwrap();
     std::fs::create_dir_all(&config).unwrap();
     let off = r#"{ "enabled": false, "auto_install": false }"#;
@@ -163,5 +163,39 @@ fn in_a_long_document() {
         until(&mut ui, 1);
         ui.type_text("x\u{200B}y = 2;");
         until(&mut ui, 2);
+    });
+}
+
+/// Pictures, programs and the like have such characters by chance.
+#[test]
+fn not_in_files_that_are_no_text() {
+    super::isolated("deceptive::not_in_files_that_are_no_text", || {
+        let hidden = "is\u{200B}Admin \u{202E}\n";
+        let program = format!("MZ\u{3}\0\0\0{hidden}").repeat(20);
+        let pdf = format!("%PDF-1.7\n{hidden}");
+        let files = [
+            ("setup", &program),
+            ("paper", &pdf),
+            ("font.ttf", &hidden.to_string()),
+        ];
+        for (name, text) in files {
+            let mut ui = open(name, text);
+            assert_eq!(ui.app().tabs[0].doc.text(), *text, "{name}");
+            assert_eq!(marks(&mut ui), [], "{name}");
+            assert!(!has(&ui, "Deceptive characters"), "{name}");
+        }
+        // a stray zero byte makes no program of source code, nor does what
+        // a PDF begins with
+        for (name, text) in [("a.js", format!("\0{hidden}")), ("b.py", pdf)] {
+            assert_eq!(marks(&mut open(name, text)).len(), 2, "{name}");
+        }
+        let svg = "<svg><!-- a\u{200B}b --></svg>\n";
+        // (a picture until its text is asked for)
+        let mut ui = open("c.svg", svg);
+        let ctx = ui.h.ctx.clone();
+        ui.app()
+            .run_command(&ctx, crate::image_view::CMD_IMAGE_AS_TEXT);
+        rest(&mut ui);
+        assert_eq!(marks(&mut ui).len(), 1);
     });
 }
