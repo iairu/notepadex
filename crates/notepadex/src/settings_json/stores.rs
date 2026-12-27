@@ -9,6 +9,9 @@
 //! what is not a setting, such as a history.
 
 use serde_json::{Map, Value};
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::time::Duration;
 
 use super::Kind;
 use crate::app::App;
@@ -361,7 +364,40 @@ fn over(store: &Store, set: Option<&Value>, values: &mut Map<String, Value>) {
 /// The settings file `file` of a window, with what `settings.json` sets in
 /// it. None: there is neither.
 pub fn read(file: &str) -> Option<String> {
-    let text = crate::app::read_config(file);
+    of(file, crate::app::read_config(file))
+}
+
+/// As [`read`], for what looks at it again and again while the window is
+/// drawn: another thread reads the file.
+pub fn seen(file: &str) -> Option<String> {
+    const EVERY: Duration = Duration::from_millis(1500);
+    let name = crate::profiles::resolve(file);
+    let text = SEEN.with(|s| {
+        let mut all = s.borrow_mut();
+        let (text, look) = all.entry(name.clone()).or_default();
+        let path = crate::app::config_dir().join(&name);
+        let news = look.again(&path, EVERY, || {
+            let before = text.clone();
+            move || Some(crate::app::read_raw(&name)).filter(|now| *now != before)
+        });
+        if let Some(now) = news {
+            *text = now;
+        }
+        text.clone()
+    });
+    of(file, text)
+}
+
+/// A file's text as last seen.
+type Seen = (Option<String>, crate::drives::Look<Option<String>>);
+
+thread_local! {
+    /// By the real names of the files.
+    static SEEN: RefCell<HashMap<String, Seen>> = RefCell::default();
+}
+
+/// `text` of the file, with what `settings.json` sets in it.
+fn of(file: &str, text: Option<String>) -> Option<String> {
     let Some(store) = find(file) else {
         return text;
     };
@@ -409,6 +445,7 @@ fn split(
 /// Writes the settings file `file` of a window: what `settings.json` sets
 /// goes there when it changed, and the rest into the file.
 pub fn write(file: &str, text: &str) -> std::io::Result<()> {
+    SEEN.with(|s| s.borrow_mut().remove(&crate::profiles::resolve(file)));
     let Some(store) = find(file) else {
         return crate::app::write_config(file, text);
     };

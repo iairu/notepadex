@@ -22,6 +22,7 @@ use nex_syntax::{
 };
 use std::collections::HashMap;
 use std::ops::Range;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 /// Documents above this size are not parsed as a whole: only what is
@@ -617,6 +618,47 @@ const BUNDLED: &[(&str, &str)] = bundled!("DarkModeDefault");
 /// the bundled ones, those in `<settings>/themes/` and the themes of the
 /// enabled Zed extensions ("<name> (Zed)").
 pub fn themes() -> Vec<NppTheme> {
+    themes_with(user_themes())
+}
+
+/// The user's themes: the files in `<settings>/themes/`.
+fn user_themes() -> Vec<PathBuf> {
+    #[cfg(target_arch = "wasm32")]
+    return Vec::new();
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let dir = crate::lsp::config_dir().map(|d| d.join("themes"));
+        let mut user: Vec<_> = (dir.and_then(|d| std::fs::read_dir(d).ok()).into_iter())
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("xml")))
+            .collect();
+        user.sort();
+        user
+    }
+}
+
+/// As [`themes`], for the Shortcut Mapper, which asks many times in every
+/// frame: another thread looks for the user's themes now and then.
+fn themes_seen() -> Vec<NppTheme> {
+    type Seen = (Vec<PathBuf>, crate::drives::Look<Vec<PathBuf>>);
+    static SEEN: std::sync::Mutex<Seen> =
+        std::sync::Mutex::new((Vec::new(), crate::drives::Look::new()));
+    const EVERY: std::time::Duration = std::time::Duration::from_secs(2);
+    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+    let (known, look) = &mut *seen;
+    let news = look.again(&crate::app::config_dir(), EVERY, || {
+        let before = known.clone();
+        move || Some(user_themes()).filter(|now| *now != before)
+    });
+    if let Some(now) = news {
+        *known = now;
+    }
+    themes_with(known.clone())
+}
+
+fn themes_with(user: Vec<PathBuf>) -> Vec<NppTheme> {
     let mut out = vec![NppTheme {
         name: DEFAULT_NAME.into(),
         source: ThemeSource::Builtin(nex_syntax::npp_style::DEFAULT_THEME),
@@ -625,28 +667,20 @@ pub fn themes() -> Vec<NppTheme> {
         name: name.to_string(),
         source: ThemeSource::Builtin(xml),
     }));
+    #[cfg(target_arch = "wasm32")]
+    let _ = user;
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some(dir) = crate::lsp::config_dir() {
-        let mut user: Vec<_> = std::fs::read_dir(dir.join("themes"))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("xml")))
-            .collect();
-        user.sort();
-        for p in user {
-            let name = p
-                .file_stem()
-                .unwrap_or_default()
-                .to_string_lossy()
-                .to_string();
-            out.retain(|t| t.name != name);
-            out.push(NppTheme {
-                name,
-                source: ThemeSource::File(p),
-            });
-        }
+    for p in user {
+        let name = p
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .to_string();
+        out.retain(|t| t.name != name);
+        out.push(NppTheme {
+            name,
+            source: ThemeSource::File(p),
+        });
     }
     for def in crate::zed_theme::installed() {
         let name = crate::zed_theme::npp_name(&def.name);
@@ -2127,7 +2161,7 @@ pub fn save_choice(name: Option<&str>) {
 /// Notepad++ themes.
 pub fn palette_entries() -> Vec<(String, i32)> {
     let mut out = vec![("Syntax Highlighting: Toggle".to_string(), CMD_TOGGLE)];
-    for (i, t) in themes().iter().enumerate() {
+    for (i, t) in themes_seen().iter().enumerate() {
         out.push((
             format!("Style Configurator: Select Theme \"{}\"", t.name),
             CMD_THEME + i as i32,

@@ -17,10 +17,15 @@
 //!   same once more.
 //! * For a command the user gave, the window waits [`COMMAND_PATIENCE`].
 //!
+//! A disk of this computer can take seconds as well, when another program or
+//! a virus scanner keeps it busy. A command waits for it, but what the window
+//! does by itself does not: what it looks at again and again it asks with
+//! [`Look`], [`facts`] or [`elsewhere`], which have another thread look, on
+//! any disk. The test `uitest::idle_disk` finds what forgets that.
+//!
 //! What gets None goes on without the answer, and does not keep that as if
 //! it was one.
 //!
-//! [`PATIENCE`]: desktop::PATIENCE
 //! [`COMMAND_PATIENCE`]: desktop::COMMAND_PATIENCE
 //! [`KEEP`]: desktop::KEEP
 //!
@@ -28,6 +33,9 @@
 //! which has no drives.
 
 use std::path::Path;
+
+/// How long the window waits for a drive.
+pub const PATIENCE: std::time::Duration = std::time::Duration::from_millis(100);
 
 /// The answer of `work`, which looks at `path` or at files near it. None
 /// when their drive does not answer now. The same `work` has to give the same
@@ -133,6 +141,111 @@ pub fn refuses(app: &mut crate::app::App, path: &Path) -> bool {
     checked.is_err()
 }
 
+/// The answer of `work`, which looks at `path`, from the thread that does this
+/// for its disk, whatever disk that is. The window waits `patience` for it,
+/// and not at all while that thread is stuck. After None `late` gets the
+/// answer, on that thread, and says whether the window has to be drawn again.
+pub fn elsewhere<T: Send + 'static>(
+    path: &Path,
+    patience: std::time::Duration,
+    work: impl FnOnce() -> T + Send + 'static,
+    late: impl FnOnce(T) -> bool + Send + 'static,
+) -> Option<T> {
+    #[cfg(not(target_arch = "wasm32"))]
+    return desktop::elsewhere(path, patience, work, late);
+    #[cfg(target_arch = "wasm32")]
+    {
+        let _ = (path, patience, late);
+        Some(work())
+    }
+}
+
+/// Something on a disk that the window looks at every now and then. Another
+/// thread does, and the window goes on with what it knows until the answer is
+/// there.
+pub struct Look<T> {
+    /// When the last answer came.
+    at: Option<web_time::Instant>,
+    coming: Option<std::sync::mpsc::Receiver<Option<T>>>,
+}
+
+impl<T> Default for Look<T> {
+    fn default() -> Look<T> {
+        Look::new()
+    }
+}
+
+impl<T> Look<T> {
+    pub const fn new() -> Look<T> {
+        Look {
+            at: None,
+            coming: None,
+        }
+    }
+
+    /// What was read just now, without this: the next look is after `every`.
+    /// An answer that is still to come is of before, and is not taken.
+    pub fn done(&mut self) {
+        self.at = Some(web_time::Instant::now());
+        self.coming = None;
+    }
+
+    /// The next call of [`Look::again`] looks at once.
+    pub fn forget(&mut self) {
+        *self = Look::new();
+    }
+}
+
+impl<T: Send + 'static> Look<T> {
+    /// Called in every frame. `every` so long after the last answer the work
+    /// that `ask` makes looks at `path`. What it finds is returned once; it
+    /// is None when nothing changed, which does not wake the window. For the
+    /// first answer the window waits a moment.
+    pub fn again<W: FnOnce() -> Option<T> + Send + 'static>(
+        &mut self,
+        path: &Path,
+        every: std::time::Duration,
+        ask: impl FnOnce() -> W,
+    ) -> Option<T> {
+        use std::sync::mpsc::TryRecvError;
+        match self.coming.as_ref().map(|c| c.try_recv()) {
+            Some(Ok(it)) => {
+                self.done();
+                return it;
+            }
+            Some(Err(TryRecvError::Empty)) => return None,
+            // (it ended in a panic)
+            Some(Err(TryRecvError::Disconnected)) => {
+                self.done();
+                return None;
+            }
+            None => {}
+        }
+        if self.at.is_some_and(|at| at.elapsed() < every) {
+            return None;
+        }
+        let (send, coming) = std::sync::mpsc::channel();
+        let late = move |it: Option<T>| {
+            let new = it.is_some();
+            send.send(it).is_ok() && new
+        };
+        let patience = match self.at {
+            Some(_) => std::time::Duration::ZERO,
+            None => PATIENCE,
+        };
+        match elsewhere(path, patience, ask(), late) {
+            Some(it) => {
+                self.done();
+                it
+            }
+            None => {
+                self.coming = Some(coming);
+                None
+            }
+        }
+    }
+}
+
 /// What is known of a file.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Facts {
@@ -166,6 +279,8 @@ impl Facts {
     }
 }
 
+#[cfg(all(test, not(target_arch = "wasm32")))]
+pub use desktop::all_answered;
 #[cfg(not(target_arch = "wasm32"))]
 pub use desktop::{answered_lately, facts, forget, is_elsewhere, is_silent, patiently, start};
 
@@ -193,15 +308,15 @@ mod desktop {
     use super::Facts;
     use std::any::{Any, TypeId};
     use std::cell::{Cell, RefCell};
+    use std::collections::btree_map::Entry;
     use std::collections::{BTreeMap, HashMap};
     use std::path::{Path, PathBuf};
-    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
     use std::sync::mpsc::{channel, RecvTimeoutError};
-    use std::sync::{Mutex, MutexGuard};
+    use std::sync::{Arc, Mutex, MutexGuard};
     use std::time::{Duration, Instant};
 
-    /// How long the window waits for a drive.
-    pub const PATIENCE: Duration = Duration::from_millis(100);
+    pub use super::PATIENCE;
     /// The same for a command: the user waits for that, and it should not
     /// fail on a drive that is only slow.
     pub const COMMAND_PATIENCE: Duration = Duration::from_millis(500);
@@ -213,6 +328,116 @@ mod desktop {
         static WINDOW: RefCell<Option<egui::Context>> = const { RefCell::new(None) };
         /// Until when it waits for a command.
         static WAITS: Cell<Option<Instant>> = const { Cell::new(None) };
+    }
+
+    /// The window, for the threads that have something for it.
+    static WAKE: Mutex<Option<egui::Context>> = Mutex::new(None);
+
+    /// The thread that looks at things on one disk, one after the other.
+    struct Looker {
+        jobs: std::sync::mpsc::Sender<Box<dyn FnOnce() + Send>>,
+        /// Since when it is busy with one of them.
+        since: Arc<Mutex<Option<Instant>>>,
+        /// The jobs it has not done.
+        left: Arc<AtomicUsize>,
+    }
+
+    /// By disk; "": those of this computer.
+    static LOOKERS: Mutex<BTreeMap<String, Looker>> = Mutex::new(BTreeMap::new());
+
+    fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+        m.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    impl Looker {
+        fn new() -> std::io::Result<Looker> {
+            let (jobs, all) = channel::<Box<dyn FnOnce() + Send>>();
+            let since = Arc::new(Mutex::new(None));
+            let left = Arc::new(AtomicUsize::new(0));
+            let (busy, count) = (since.clone(), left.clone());
+            let thread = std::thread::Builder::new().name("look at a disk".into());
+            thread.spawn(move || {
+                for job in all {
+                    *lock(&busy) = Some(Instant::now());
+                    // (what one of them does wrong is not for the others)
+                    let _ = nex_core::panics::quietly(job);
+                    *lock(&busy) = None;
+                    count.fetch_sub(1, Ordering::AcqRel);
+                }
+            })?;
+            Ok(Looker { jobs, since, left })
+        }
+
+        fn is_stuck(&self) -> bool {
+            lock(&self.since).is_some_and(|at| at.elapsed() >= PATIENCE)
+        }
+    }
+
+    /// See [`super::elsewhere`].
+    pub fn elsewhere<T: Send + 'static>(
+        path: &Path,
+        patience: Duration,
+        work: impl FnOnce() -> T + Send + 'static,
+        late: impl FnOnce(T) -> bool + Send + 'static,
+    ) -> Option<T> {
+        // (without a window nobody waits)
+        let Some(ctx) = lock(&WAKE).clone() else {
+            return Some(work());
+        };
+        let (send, answer) = channel();
+        #[cfg(test)]
+        let place = path.to_path_buf();
+        let given_up = Arc::new(Mutex::new(patience.is_zero()));
+        let gone = given_up.clone();
+        let job = move || {
+            #[cfg(test)]
+            crate::opening::tests::be_slow(&place);
+            let it = work();
+            // (the window gives up under this lock: the answer goes one way
+            // or the other)
+            let gone = lock(&gone);
+            if *gone {
+                drop(gone);
+                if late(it) {
+                    ctx.request_repaint();
+                }
+            } else {
+                let _ = send.send(it);
+            }
+        };
+        let mut patience = patience;
+        {
+            let mut all = lock(&LOOKERS);
+            let disk = drive(path).unwrap_or_default();
+            let looker = match all.entry(disk) {
+                Entry::Occupied(l) => l.into_mut(),
+                Entry::Vacant(place) => place.insert(Looker::new().ok()?),
+            };
+            if looker.is_stuck() {
+                patience = Duration::ZERO;
+            }
+            looker.left.fetch_add(1, Ordering::AcqRel);
+            looker.jobs.send(Box::new(job)).ok()?;
+        }
+        if let Ok(it) = answer.recv_timeout(patience) {
+            return Some(it);
+        }
+        let mut gone = lock(&given_up);
+        *gone = true;
+        // (it may have answered just now)
+        answer.try_recv().ok()
+    }
+
+    /// Waits until everything that was asked with [`elsewhere`] is answered,
+    /// a second at most: what a test sees must not depend on how fast the
+    /// disk is.
+    #[cfg(test)]
+    pub fn all_answered() {
+        let began = Instant::now();
+        let busy = |l: &Looker| l.left.load(Ordering::Acquire) > 0 && !l.is_stuck();
+        while began.elapsed() < Duration::from_secs(1) && lock(&LOOKERS).values().any(busy) {
+            std::thread::sleep(Duration::from_millis(1));
+        }
     }
 
     /// Until this is dropped the window waits longer, for a command: once,
@@ -249,6 +474,7 @@ mod desktop {
     /// Called by the window's thread: from now on it does not wait.
     pub fn start(ctx: &egui::Context) {
         WINDOW.with(|w| *w.borrow_mut() = Some(ctx.clone()));
+        *lock(&WAKE) = Some(ctx.clone());
     }
 
     fn window() -> Option<egui::Context> {
@@ -370,11 +596,13 @@ mod desktop {
 
     /// How old what [`facts`] says may be.
     const FRESH: Duration = Duration::from_secs(1);
+    /// They are looked at again after this long.
+    const AGAIN: Duration = Duration::from_millis(250);
 
     #[derive(Default)]
     struct Known {
         facts: Option<Facts>,
-        /// When they were asked for last, unless that is still going on.
+        /// When they came.
         at: Option<Instant>,
         asking: bool,
         used: bool,
@@ -382,63 +610,45 @@ mod desktop {
 
     static KNOWN: Mutex<BTreeMap<PathBuf, Known>> = Mutex::new(BTreeMap::new());
 
-    fn known() -> MutexGuard<'static, BTreeMap<PathBuf, Known>> {
-        KNOWN.lock().unwrap_or_else(|e| e.into_inner())
-    }
-
     /// The facts of a file that are asked for in every frame. They are at
-    /// most a second old, or as old as the last answer of its drive; None
+    /// most a second old, or as old as the last answer of its disk; None
     /// before the first one.
     pub fn facts(path: &Path) -> Option<Facts> {
-        if drive(path).is_none() {
+        if window().is_none() {
             return Some(Facts::of(path));
         }
-        let mut all = known();
+        let mut all = lock(&KNOWN);
         let k = all.entry(path.to_path_buf()).or_default();
         k.used = true;
-        if k.asking || k.at.is_some_and(|at| at.elapsed() < FRESH) {
-            return k.facts;
-        }
         let before = k.facts;
+        if k.asking || k.at.is_some_and(|at| at.elapsed() < AGAIN) {
+            return before;
+        }
+        // (known well enough not to wait at all)
+        let patience = match k.at.is_some_and(|at| at.elapsed() < FRESH) {
+            true => Duration::ZERO,
+            false => PATIENCE,
+        };
         k.asking = true;
         drop(all);
         let (asked, name) = (path.to_path_buf(), path.to_path_buf());
-        #[cfg(test)]
-        let asked_of = path.to_path_buf();
-        let keep = move |f: Facts| {
-            let mut all = known();
+        let work = move || {
+            let f = Facts::of(&asked);
+            let mut all = lock(&KNOWN);
             // files nobody asked for since the last look are left out
             all.retain(|_, k| std::mem::take(&mut k.used) || k.asking);
-            let k = all.entry(name).or_default();
-            (k.facts, k.at, k.asking) = (Some(f), Some(Instant::now()), false);
+            // (nor one that was changed here meanwhile)
+            if let Some(k) = all.get_mut(&name).filter(|k| k.asking) {
+                (k.facts, k.at, k.asking) = (Some(f), Some(Instant::now()), false);
+            }
             f
         };
-        let late = keep.clone();
-        let work = move || Facts::of(&asked);
-        if let (Some(_), Some(ctx)) = (before, window()) {
-            // (known well enough not to wait at all)
-            let started = std::thread::Builder::new().spawn(move || {
-                #[cfg(test)]
-                crate::opening::tests::be_slow(&asked_of);
-                let now = work();
-                if Some(late(now)) != before {
-                    ctx.request_repaint();
-                }
-            });
-            if started.is_err() {
-                forget(path);
-            }
-            return before;
-        }
-        let late = move |f| {
-            late(f);
-        };
-        ask_or_later(path, work, late, true).map(keep)
+        elsewhere(path, patience, work, move |f| Some(f) != before).or(before)
     }
 
     /// `path` was changed here: [`facts`] looks again.
     pub fn forget(path: &Path) {
-        known().remove(path);
+        lock(&KNOWN).remove(path);
         kept()
             .iter_mut()
             .for_each(|k| k.retain(|(p, _), _| p != path));

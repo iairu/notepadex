@@ -798,16 +798,20 @@ pub fn by_name(name: &str) -> Option<Profile> {
 
 // ----- the window -----------------------------------------------------------
 
-/// Seconds between two looks at the profiles on disk: another window, or
+/// The time between two looks at the profiles on disk: another window, or
 /// another device, may have changed them.
-const LOOK: f64 = 2.0;
+const LOOK: std::time::Duration = std::time::Duration::from_secs(2);
+
+/// What a look finds: the profiles, and whether the one in use was deleted.
+type Found = (Vec<Profile>, Local, bool);
 
 #[derive(Default)]
 pub struct Profiles {
     /// The profiles as they were at the last look.
     pub list: Vec<Profile>,
     pub local: Local,
-    next_look: f64,
+    /// For what others change.
+    look: crate::drives::Look<Found>,
     /// The Explorer's first folder, as of the last frame.
     folder: Option<Option<PathBuf>>,
     /// The profile was named on the command line: the folder the window
@@ -821,18 +825,21 @@ pub struct Profiles {
 
 impl Profiles {
     pub fn new(named: bool) -> Profiles {
-        Profiles {
+        let mut profiles = Profiles {
             list: all(),
             local: Local::load(),
             named,
             ..Profiles::default()
-        }
+        };
+        profiles.look.done();
+        profiles
     }
 
     /// Reads the profiles again.
     pub fn refresh(&mut self) {
         self.list = all();
         self.local = Local::load();
+        self.look.done();
     }
 }
 
@@ -983,11 +990,21 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             follow_folder(app, ctx, before.flatten().as_deref());
         }
     }
-    let now = ctx.input(|i| i.time);
-    if now >= app.profiles.next_look {
-        app.profiles.next_look = now + LOOK;
-        app.profiles.refresh();
-        look(app, ctx);
+    let profiles = &mut app.profiles;
+    let news = profiles.look.again(&crate::app::config_dir(), LOOK, || {
+        let before = (profiles.list.clone(), profiles.local.clone());
+        let current = active().id.clone();
+        move || {
+            let (list, local) = (all(), Local::load());
+            // only when it was really deleted, not while its file is written
+            let gone = !list.iter().any(|p| p.id == current)
+                && stored(&current).is_some_and(|p| p.deleted);
+            (gone || (&list, &local) != (&before.0, &before.1)).then_some((list, local, gone))
+        }
+    });
+    if let Some((list, local, gone)) = news {
+        (app.profiles.list, app.profiles.local) = (list, local);
+        look(app, ctx, gone);
     }
     if std::mem::take(&mut app.profiles.stale) {
         reload(app, ctx);
@@ -996,8 +1013,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     import::show(app, ctx);
 }
 
-/// The profile in use, changed or deleted by another window or device.
-fn look(app: &mut App, ctx: &egui::Context) {
+/// The profile in use, changed or `gone`, deleted, by another window or device.
+fn look(app: &mut App, ctx: &egui::Context, gone: bool) {
     let current = active();
     if current.is_default() {
         return;
@@ -1013,8 +1030,7 @@ fn look(app: &mut App, ctx: &egui::Context) {
                 set_active(p);
             }
         }
-        // only when it was really deleted, not while its file is written
-        None if stored(&current.id).is_some_and(|p| p.deleted) => {
+        None if gone => {
             set_active(Profile::default_profile());
             reload(app, ctx);
             app.notify(
@@ -1207,7 +1223,7 @@ pub fn take_synced(
         if let Some(p) = stored(id).filter(|p| p.deleted) {
             remove_files(&p);
         }
-        app.profiles.next_look = 0.0;
+        app.profiles.look.forget();
     }
     Ok(())
 }
