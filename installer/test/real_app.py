@@ -919,24 +919,45 @@ def largest_screen() -> None:
 
 @contextlib.contextmanager
 def slow_plugins():
-    """The processes of plugins share one processor with programs that never
-    rest. These machines draw a frame slowly, and plugins are done painting
-    before the next one: on a computer with a graphics card and a large screen
-    they are often still at it when their windows are moved."""
+    """The processes of plugins rest most of the time. GitHub's machines draw
+    a frame slowly, and plugins are done painting before the next one: on a
+    computer with a graphics card and a large screen they are often still at
+    it when their windows are moved."""
+    import ctypes
+    from ctypes import wintypes
+
     script = (
-        "$p = Get-CimInstance Win32_Process -Filter \"Name='notepadex.exe'\" | ? CommandLine -like '*--notepad++-plugin*';"
-        "$p | % { (Get-Process -Id $_.ProcessId).ProcessorAffinity = 1; $_.ProcessId }"
+        "Get-CimInstance Win32_Process -Filter \"Name='notepadex.exe'\" | "
+        "? CommandLine -like '*--notepad++-plugin*' | % ProcessId"
     )
     command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script]
     done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
-    check(bool(done.stdout.split()), f"plugins with a process of their own: {done.stdout.split()} {done.stderr}")
-    busy = "import ctypes as c; k = c.WinDLL('kernel32'); k.SetProcessAffinityMask(c.c_void_p(-1), c.c_size_t(1))\nwhile True: pass"
-    others = [subprocess.Popen([sys.executable, "-c", busy], **APART) for _ in range(3)]
+    pids = [int(n) for n in done.stdout.split()]
+    check(bool(pids), f"plugins have processes of their own: {pids} {done.stderr}")
+    kernel32, ntdll = ctypes.WinDLL("kernel32"), ctypes.WinDLL("ntdll")
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    # PROCESS_SUSPEND_RESUME
+    processes = [wintypes.HANDLE(kernel32.OpenProcess(0x0800, False, pid)) for pid in pids]
+    stop = threading.Event()
+
+    def rest() -> None:
+        while not stop.is_set():
+            for p in processes:
+                ntdll.NtSuspendProcess(p)
+            time.sleep(0.04)
+            for p in processes:
+                ntdll.NtResumeProcess(p)
+            time.sleep(0.004)
+
+    thread = threading.Thread(target=rest, daemon=True)
+    thread.start()
     try:
         yield
     finally:
-        for other in others:
-            other.kill()
+        stop.set()
+        thread.join()
+        for p in processes:
+            kernel32.CloseHandle(p)
 
 
 class Mouse:
