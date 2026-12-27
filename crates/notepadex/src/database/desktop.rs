@@ -2117,7 +2117,7 @@ fn bar(db: &mut Database, ui: &mut Ui, doc: Option<u64>, acts: &mut Vec<Act>) {
         let ready = target.is_some() && doc.is_some();
         if ui
             .add_enabled(ready, egui::Button::new("Run"))
-            .on_hover_text("Run the selection, or the statement at the caret (Ctrl+Shift+Enter in a SQL document)")
+            .on_hover_text(crate::shortcuts::shown("Run the selection, or the statement at the caret (Ctrl+Shift+Enter in a SQL document)"))
             .clicked()
         {
             acts.push(Act::Run(false));

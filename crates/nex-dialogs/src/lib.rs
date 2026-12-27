@@ -131,6 +131,7 @@ pub mod script {
         paths: VecDeque<Vec<PathBuf>>,
         messages: VecDeque<rfd::MessageDialogResult>,
         asked: Vec<String>,
+        names: Vec<String>,
     }
 
     thread_local! {
@@ -162,6 +163,15 @@ pub mod script {
         SCRIPT.with(|s| std::mem::take(&mut s.borrow_mut().asked))
     }
 
+    /// The names that the boxes for saving started with, since the last call.
+    pub fn take_names() -> Vec<String> {
+        SCRIPT.with(|s| std::mem::take(&mut s.borrow_mut().names))
+    }
+
+    pub(crate) fn named(name: &str) {
+        SCRIPT.with(|s| s.borrow_mut().names.push(name.to_string()));
+    }
+
     pub(crate) fn paths(kind: &str, title: &str) -> Vec<PathBuf> {
         SCRIPT.with(|s| {
             let mut s = s.borrow_mut();
@@ -190,6 +200,7 @@ mod scripted {
     #[derive(Default, Clone, Debug)]
     pub struct FileDialog {
         title: String,
+        name: String,
     }
 
     impl FileDialog {
@@ -202,7 +213,8 @@ mod scripted {
         pub fn set_directory<P: AsRef<Path>>(self, _path: P) -> Self {
             self
         }
-        pub fn set_file_name(self, _name: impl Into<String>) -> Self {
+        pub fn set_file_name(mut self, name: impl Into<String>) -> Self {
+            self.name = name.into();
             self
         }
         pub fn set_title(mut self, title: impl Into<String>) -> Self {
@@ -225,6 +237,7 @@ mod scripted {
             Some(script::paths("open folders", &self.title)).filter(|p| !p.is_empty())
         }
         pub fn save_file(self) -> Option<PathBuf> {
+            script::named(&self.name);
             script::paths("save file", &self.title).into_iter().next()
         }
     }

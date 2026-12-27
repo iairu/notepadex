@@ -463,11 +463,37 @@ pub fn is_binary(bytes: &[u8]) -> bool {
 
 /// Detects the encoding of raw file content and decodes it.
 pub fn decode(bytes: &[u8]) -> (String, Encoding) {
-    decode_detecting(
-        bytes,
-        DETECT_ENCODING.load(std::sync::atomic::Ordering::Relaxed),
-        ansi_code_page(),
-    )
+    let detect = DETECT_ENCODING.load(std::sync::atomic::Ordering::Relaxed);
+    decode_whole(bytes, detect, ansi_code_page())
+}
+
+/// [`decode_detecting`], but nothing of a file that is no text (a picture, a
+/// PDF) is lost: when the encoding it was taken for cannot give its bytes
+/// back, each byte becomes a character of its own.
+fn decode_whole(bytes: &[u8], detect: bool, ansi: u16) -> (String, Encoding) {
+    let (text, encoding) = decode_detecting(bytes, detect, ansi);
+    // how PDF, PNG, JPEG, GIF and WebP files begin
+    let heads: [&[u8]; 5] = [b"%PDF-", b"\x89PNG", b"\xFF\xD8\xFF", b"GIF8", b"RIFF"];
+    let known = heads.iter().any(|h| bytes.starts_with(h));
+    if encoding == Encoding::Utf8 || !(known || is_binary(bytes)) {
+        return (text, encoding);
+    }
+    let same = match encoding {
+        // (the code page of this computer may not be `ansi` in a test)
+        Encoding::Ansi => encode_code_page(&text, ansi) == bytes,
+        // UTF-16 without a mark gets one when it is saved. A picture whose
+        // numbers looked like it has characters that no text has.
+        Encoding::Utf16LeBom | Encoding::Utf16BeBom
+            if !bytes.starts_with(&[0xFF, 0xFE]) && !bytes.starts_with(&[0xFE, 0xFF]) =>
+        {
+            !known && !text.contains('\0') && encode(&text, encoding)[2..] == *bytes
+        }
+        _ => encode(&text, encoding) == bytes,
+    };
+    if same {
+        return (text, encoding);
+    }
+    (decode_code_page(bytes, 1252), Encoding::CodePage(1252))
 }
 
 /// [`decode`] for bytes that are not needed any more: most files are valid
@@ -761,6 +787,56 @@ mod tests {
         assert_eq!(decode_code_page(&[0xA1, 0xBD, 0xBF, 0xF0], 28600), "Ą―ŋð");
         assert_eq!(encode_code_page("Ą―ŋð", 28600), [0xA1, 0xBD, 0xBF, 0xF0]);
         assert_eq!(Encoding::CodePage(28600).display_name(), "ISO 8859-10");
+    }
+
+    #[test]
+    fn files_that_are_no_text_keep_their_bytes() {
+        // what follows looks like text in many encodings, and like none
+        let mut noise = 1u32;
+        let mut body = |n: usize| -> Vec<u8> {
+            let next = |_| {
+                noise = noise.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                (noise >> 16) as u8
+            };
+            (0..n).map(next).collect()
+        };
+        let heads: [&[u8]; 7] = [
+            b"%PDF-1.7\n%\xE2\xE3\xCF\xD3\n",
+            b"\x89PNG\r\n\x1A\n\0\0\0\rIHDR",
+            b"\xFF\xD8\xFF\xE0\0\x10JFIF\0",
+            b"GIF89a\x01\0\x01\0",
+            b"RIFF\x24\0\0\0WEBPVP8 ",
+            b"\0\0\x01\0\x01\0\x10\x10\0\0\x01\0\x20\0",
+            // more or less UTF-16
+            b"a\0b\0c\0d\0e\0f\0g\0h\0\x00\xD8",
+        ];
+        for head in heads {
+            for size in [0, 1, 300, 20_000] {
+                for zeros in [false, true] {
+                    let mut bytes = head.to_vec();
+                    bytes.extend(body(size));
+                    if zeros {
+                        bytes.extend([0xD8, 0].repeat(200));
+                    }
+                    for ansi in [1250, 1252, 1253, 932, 936, 874] {
+                        for detect in [true, false] {
+                            let (text, encoding) = decode_whole(&bytes, detect, ansi);
+                            let back = match encoding {
+                                Encoding::Ansi => encode_code_page(&text, ansi),
+                                _ => encode(&text, encoding),
+                            };
+                            assert!(back == bytes, "{head:?} {size} {ansi} {encoding:?}");
+                        }
+                    }
+                }
+            }
+        }
+        // text stays what it was taken for, also when a byte of it is wrong
+        let mut japanese = encode_code_page("これは日本語の文章です。", 932).repeat(20);
+        japanese.push(0x81);
+        let taken_for = decode_detecting(&japanese, true, 932);
+        assert_ne!(taken_for.1, Encoding::CodePage(1252));
+        assert_eq!(decode_whole(&japanese, true, 932), taken_for);
     }
 
     #[test]

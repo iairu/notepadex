@@ -689,12 +689,7 @@ pub fn save_tab(app: &mut App, index: usize, ask: bool) -> Option<bool> {
     if !in_place() {
         return None;
     }
-    let tab = &app.tabs[index];
-    let name = if path.is_none() && !tab.name().contains('.') {
-        format!("{}.txt", tab.name())
-    } else {
-        tab.name()
-    };
+    let name = crate::save_name::suggested(app, index);
     let near = path.map(|p| p.display().to_string()).unwrap_or_default();
     state(|s| s.saving = Some(id));
     fs_pick_save(&name, &near);

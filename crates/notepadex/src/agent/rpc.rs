@@ -139,6 +139,13 @@ impl Peer {
             return Err(format!("{program} is a program: it needs the desktop app."));
         }
         let found = find_program(program);
+        // (what keeps the fence would say that it cannot start it, and name
+        // itself)
+        if cfg!(unix) && found == program && !program.contains('/') {
+            return Err(format!(
+                "Cannot start {program}: it was not found in any folder of the PATH that a new terminal has"
+            ));
+        }
         let mut cmd = nex_fence::command(
             who.kind,
             who.id,

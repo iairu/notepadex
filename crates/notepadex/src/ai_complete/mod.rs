@@ -2197,7 +2197,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
             });
             ui.add_space(6.0);
             ui.label(
-                RichText::new(
+                RichText::new(crate::shortcuts::shown(
                     "Tab takes a completion, Ctrl+Right its next word, Esc drops it. \
                      Alt+\\ asks at once. Tab goes to a predicted edit, and Tab again \
                      makes it. Models that fill in the middle (qwen2.5-coder, \
@@ -2205,7 +2205,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                      Zeta 2 and Zeta 2.1, give completions and next edits in one answer; \
                      they need about 6 GB of memory. The Agent Panel's \
                      hosted models (Claude, OpenAI, OpenRouter) also complete, more slowly.",
-                )
+                ))
                 .small()
                 .weak(),
             );

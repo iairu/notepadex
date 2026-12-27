@@ -267,9 +267,10 @@ pub struct State {
 
 /// Whether the name of a document says that it is no text, or its first
 /// characters if the name says nothing.
-fn is_other_file(doc: &Document, language: &Language) -> bool {
+fn is_other_file(tab: &crate::app::Tab, language: &Language) -> bool {
     const PDF: &str = "%PDF-";
-    let extension = doc.path.as_deref().and_then(|p| p.extension());
+    let doc = &tab.doc;
+    let extension = tab.kind_path().extension();
     extension.is_some_and(|e| deceptive::is_other_file(&e.to_string_lossy()))
         || language.name == "normal"
             && doc.len_chars() > PDF.len()
@@ -294,7 +295,7 @@ pub fn prepare(
             page.checked(SETTING)
         });
     let tab = &app.tabs[doc_index];
-    if !on || large || tab.doc.is_outside() || is_other_file(&tab.doc, language) {
+    if !on || large || tab.doc.is_outside() || is_other_file(tab, language) {
         app.deceptive.watches.remove(&tab.id);
         app.tabs[index].view.deceptive = DeceptiveView::default();
         return;
@@ -458,8 +459,8 @@ fn summary(counts: [usize; 3], more: bool) -> String {
 }
 
 /// Once a frame, after the documents were drawn. `above`: the height of
-/// another bar in the same place.
-pub fn frame(app: &mut App, ctx: &egui::Context, above: f32) {
+/// another bar in the same place. Returns the room this one takes.
+pub fn frame(app: &mut App, ctx: &egui::Context, above: f32) -> f32 {
     let page = app.dialogs.preference_page("Highlighting");
     crate::bidi::show_true_order(page.checked(SETTING));
     if app.deceptive.watches.len() > app.tabs.len() {
@@ -474,20 +475,21 @@ pub fn frame(app: &mut App, ctx: &egui::Context, above: f32) {
         && app.tabs[index].view.text_rect.is_some()
         && !app.modes.bare();
     let Some(watch) = app.deceptive.watches.get_mut(&id).filter(|_| shown) else {
-        return;
+        return 0.0;
     };
     let counts = watch.counts();
     // new ones are news
     let known = |old: [usize; 3]| counts.iter().zip(old).all(|(n, old)| *n <= old);
     if counts == [0; 3] || watch.hidden.is_some_and(known) {
-        return;
+        return 0.0;
     }
     let marks = watch.marks.clone();
     let editor = egui::Id::unique(("editor", app.tabs[index].id));
     let read_only = app.tabs[index].view.read_only;
     let text = summary(counts, watch.report.more);
-    match bar(ctx, &app.theme, &text, read_only, above) {
-        None => return,
+    let (answer, height) = bar(ctx, &app.theme, &text, read_only, above);
+    match answer {
+        None => return height,
         Some(Answer::NotNow) => watch.hidden = Some(counts),
         Some(Answer::Next) => {
             let doc = &mut app.tabs[doc_index].doc;
@@ -506,6 +508,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context, above: f32) {
     // the keyboard goes on in the text: Undo, or typing over what is selected
     ctx.memory_mut(|m| m.request_focus(editor));
     ctx.request_repaint();
+    height
 }
 
 fn bar(
@@ -514,9 +517,9 @@ fn bar(
     summary: &str,
     read_only: bool,
     above: f32,
-) -> Option<Answer> {
+) -> (Option<Answer>, f32) {
     let mut answer = None;
-    egui::Area::new(egui::Id::unique("deceptive_bar"))
+    let shown = egui::Area::new(egui::Id::unique("deceptive_bar"))
         .order(egui::Order::Foreground)
         .anchor(egui::Align2::RIGHT_BOTTOM, egui::vec2(-24.0, -40.0 - above))
         .show(ctx, |ui| {
@@ -549,7 +552,7 @@ fn bar(
                     });
                 });
         });
-    answer
+    (answer, shown.response.rect.height() + 8.0)
 }
 
 #[cfg(test)]

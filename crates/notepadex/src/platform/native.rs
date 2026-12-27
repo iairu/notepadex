@@ -70,13 +70,8 @@ pub fn open_dropped(app: &mut App, ctx: &egui::Context, files: Vec<egui::Dropped
 
 /// File > Save a Copy As.
 pub fn save_copy(app: &mut App) {
-    let name = app.tab().name();
-    if let Some(path) = rfd::FileDialog::new()
-        .set_title("Save a Copy As")
-        .set_file_name(name)
-        .save_file()
-    {
-        let index = app.active.min(app.tabs.len() - 1);
+    let index = app.active.min(app.tabs.len() - 1);
+    if let Some(path) = crate::save_name::ask(app, index, "Save a Copy As", None) {
         let written =
             crate::csv_view::excel::saved_to(app, index, &path, |doc| doc.write_to(&path));
         if let Err(e) = written {
@@ -282,6 +277,14 @@ impl Launch {
             return false;
         };
         let files = self.files.iter().map(|f| f.display().to_string()).collect();
+        // Windows lets only the program the user just started come to the
+        // front: it passes that on
+        #[cfg(windows)]
+        if let Some(pid) = nex_session::instance::running(&dir) {
+            use windows_sys::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow;
+            // SAFETY: any process may be named.
+            unsafe { AllowSetForegroundWindow(pid) };
+        }
         nex_session::instance::hand_over(
             &dir,
             &nex_session::instance::Request {
@@ -302,6 +305,8 @@ pub struct SessionHost {
     /// The files of what is stored.
     files: Arc<Mutex<Files>>,
     listener: Option<Listener>,
+    /// What other launches handed over, until the next frame opens it.
+    arrived: Vec<nex_session::instance::Request>,
     /// The session is being written on a thread of its own.
     writing: Option<std::thread::JoinHandle<Written>>,
     /// Try to become the listener; off with `-multiInst`.
@@ -468,7 +473,9 @@ impl SessionHost {
     /// Launches no longer hand their files to this window: those that did
     /// and were not opened yet.
     pub fn stop_listening(&mut self) -> Vec<nex_session::instance::Request> {
-        self.listener.take().map(|l| l.take()).unwrap_or_default()
+        let mut came = std::mem::take(&mut self.arrived);
+        came.extend(self.listener.take().iter().flat_map(|l| l.take()));
+        came
     }
 
     /// Where the session `id` is stored, if it is this window's to write.
@@ -697,21 +704,26 @@ fn open_session(id: &str, failed: bool) {
     }
 }
 
+/// Called every pass, also while the window is minimized or in the tray and
+/// has no frames (`App::logic`), after `tray::poll`, which would hide it
+/// again: another launch handed something over, so the window comes to the
+/// front, as in Notepad++. [`poll`] opens the files in the frame that follows.
+pub fn arrivals(app: &mut App, ctx: &egui::Context) {
+    let host = &mut app.session.desktop;
+    let came = host.listener.as_ref().map(|l| l.take()).unwrap_or_default();
+    if came.is_empty() {
+        return;
+    }
+    host.arrived.extend(came);
+    crate::tray::restore(app, ctx);
+    ctx.request_repaint();
+}
+
 /// Called once per frame: opens what other launches handed over and keeps
 /// the session stored.
 pub fn poll(app: &mut App, ctx: &egui::Context) {
-    let requests = app
-        .session
-        .desktop
-        .listener
-        .as_ref()
-        .map(|l| l.take())
-        .unwrap_or_default();
-    for request in requests {
+    for request in std::mem::take(&mut app.session.desktop.arrived) {
         crate::cmdline::handed_over(app, request);
-        // Bring the window to the front, as Notepad++ does.
-        ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
-        ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
     }
     // The window that listened quit: this one takes over, unless it closes.
     let gone = crate::leaving::gone(app);

@@ -582,13 +582,14 @@ impl Newest {
         self.suspects.contains_key(&k) && !self.resending.contains(&k)
     }
 
-    /// The same for a folder of the cloud: something in it is held.
-    pub fn holds_in(&self, folder: &str) -> bool {
+    /// The same for a folder of the cloud: something in it is held, but for
+    /// what is in `except`.
+    pub fn holds_in(&self, folder: &str, except: &str) -> bool {
         let inside = format!("{}/", crypt::fold(folder));
         self.suspects
             .range(inside.clone()..)
             .take_while(|(k, _)| k.starts_with(&inside))
-            .any(|(k, _)| !self.resending.contains(k))
+            .any(|(k, _)| !k.starts_with(except) && !self.resending.contains(k))
     }
 
     /// The files the user has to decide about, by folded path.
@@ -785,7 +786,9 @@ mod tests {
         }
         list(&mut b, &[(DOC, "1")], 10);
         assert_eq!(wrong(&b), [Wrong::Old]);
-        assert!(b.holds(DOC) && b.holds_in("/00ff") && !b.is_old("/00ff/x", "1"));
+        assert!(
+            b.holds(DOC) && b.holds_in("/00ff", "/00ff/.embedded/") && !b.is_old("/00ff/x", "1")
+        );
         assert_eq!(b.reported().count(), 0);
         list(&mut b, &[(DOC, "1")], 10 + GRACE_MS);
         assert_eq!(b.reported().count(), 1);

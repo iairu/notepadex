@@ -231,7 +231,7 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) -> bool {
             (true, "Undo (Ctrl+Z)", s.can_undo()),
             (false, "Redo (Ctrl+Y)", s.can_redo()),
         ] {
-            let (clicked, at) = button(ui, tip, false, can);
+            let (clicked, at) = button(ui, &crate::shortcuts::shown(tip), false, can);
             if let Some(c) = at {
                 if back {
                     gaps.push(c.x - BUTTON / 2.0);

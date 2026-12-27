@@ -662,7 +662,7 @@ fn toolbar(
         ] {
             if ui
                 .add_enabled(on, egui::Button::new(label))
-                .on_hover_text(tip)
+                .on_hover_text(crate::shortcuts::shown(tip))
                 .clicked()
             {
                 after.push(id);
@@ -677,7 +677,7 @@ fn toolbar(
             if view.find.is_none()
                 && ui
                     .button("Find")
-                    .on_hover_text("Find text (Ctrl+F)")
+                    .on_hover_text(crate::shortcuts::shown("Find text (Ctrl+F)"))
                     .clicked()
             {
                 after.push(CMD_FIND);
@@ -713,7 +713,11 @@ fn toolbar(
                     false,
                 ),
             ] {
-                if ui.selectable_label(on, label).on_hover_text(tip).clicked() {
+                if ui
+                    .selectable_label(on, label)
+                    .on_hover_text(crate::shortcuts::shown(tip))
+                    .clicked()
+                {
                     after.push(id);
                 }
             }
@@ -724,12 +728,16 @@ fn toolbar(
                 if id == CMD_ZOOM_OUT
                     && ui
                         .selectable_label(false, format!("{:.0}%", view.zoom * 100.0))
-                        .on_hover_text("Actual Size (Ctrl+1)")
+                        .on_hover_text(crate::shortcuts::shown("Actual Size (Ctrl+1)"))
                         .clicked()
                 {
                     after.push(CMD_ZOOM_RESET);
                 }
-                if ui.button(label).on_hover_text(tip).clicked() {
+                if ui
+                    .button(label)
+                    .on_hover_text(crate::shortcuts::shown(tip))
+                    .clicked()
+                {
                     after.push(id);
                 }
             }

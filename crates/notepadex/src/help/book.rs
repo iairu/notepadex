@@ -24,6 +24,8 @@ pub struct Span {
     pub code: bool,
     /// A key of the keyboard.
     pub kbd: bool,
+    /// Shown as it is, also on a Mac: `<kbd data-fixed="">`.
+    pub fixed: bool,
     pub link: Option<String>,
 }
 
@@ -159,6 +161,56 @@ pub fn guides() -> &'static Book {
         }
         book
     })
+}
+
+/// The guides with the shortcuts of a Mac. Vim's and Helix's keys are
+/// pressed with Control there too.
+pub fn for_mac(book: &mut Book) {
+    for page in &mut book.pages {
+        if page.key == "editing/vim-and-helix" {
+            continue;
+        }
+        page.blocks.iter_mut().for_each(with_cmd);
+        page.plain = page
+            .blocks
+            .iter()
+            .map(|b| plain(b).to_lowercase())
+            .collect();
+    }
+}
+
+fn with_cmd(b: &mut Block) {
+    fn line(l: &mut Line) {
+        for s in l.iter_mut().filter(|s| !s.code && !s.fixed) {
+            s.text = crate::shortcuts::shown(&s.text);
+        }
+    }
+    match b {
+        Block::Heading { text, .. } | Block::Text(text) => line(text),
+        Block::List { items, .. } => items.iter_mut().flatten().for_each(with_cmd),
+        Block::Table { head, rows } => {
+            head.iter_mut().for_each(line);
+            rows.iter_mut().flatten().for_each(line);
+        }
+        Block::Picture { caption, .. } => line(caption),
+        Block::Code(_) => {}
+        Block::Callout(blocks) => blocks.iter_mut().for_each(with_cmd),
+        Block::Platforms(list) => {
+            // (what the others press is said to them)
+            let mac = list.iter_mut().filter(|p| p.0.iter().any(|k| k == "mac"));
+            mac.flat_map(|p| &mut p.2).for_each(with_cmd);
+        }
+        Block::Question { question, answer } => {
+            line(question);
+            answer.iter_mut().for_each(with_cmd);
+        }
+        Block::Cards(cards) => {
+            for (_, title, text) in cards {
+                *title = crate::shortcuts::shown(title);
+                *text = crate::shortcuts::shown(text);
+            }
+        }
+    }
 }
 
 /// A page with the comment of its title and description before it.
@@ -596,7 +648,10 @@ fn spans(n: &Node, with: &Span, out: &mut Line) {
                 "b" | "strong" => with.bold = true,
                 "i" | "em" => with.italic = true,
                 "code" => with.code = true,
-                "kbd" => with.kbd = true,
+                "kbd" => {
+                    with.kbd = true;
+                    with.fixed = n.attr("data-fixed").is_some();
+                }
                 "a" => with.link = n.attr("href").map(str::to_string),
                 "br" => out.push(Span {
                     text: "\u{2}".into(),

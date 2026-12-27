@@ -452,6 +452,14 @@ impl Converter {
                 let hide = matches!(text, "hidden" | "toggle" | "compact");
                 self.set("Preferences/General/Check/IDC_CHECK_HIDEMENUBAR", yes(hide));
             }
+            ("window.enableMenuBarAltFocus", Some(b)) => self.set(
+                &format!(
+                    "Preferences/{}/Check/{}",
+                    crate::window_prefs::GENERAL,
+                    crate::window_prefs::ALT_FOCUSES_MENU
+                ),
+                yes(b),
+            ),
             ("window.titleBarStyle", _) => self.set(
                 &format!(
                     "Preferences/{}/Check/{}",

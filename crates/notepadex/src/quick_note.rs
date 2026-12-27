@@ -828,14 +828,14 @@ fn body(ui: &mut Ui, s: &mut State) {
     // taken before the field sees them
     let (enter, escape) = ui.input_mut(|i| {
         for (target, _, _, key) in Target::ALL {
-            if i.consume_key(Modifiers::CTRL, key) {
+            if i.consume_key(Modifiers::COMMAND, key) {
                 s.target = target;
             }
         }
         (
             has && !i.modifiers.shift
                 && (i.consume_key(Modifiers::NONE, Key::Enter)
-                    || i.consume_key(Modifiers::CTRL, Key::Enter)),
+                    || i.consume_key(Modifiers::COMMAND, Key::Enter)),
             i.consume_key(Modifiers::NONE, Key::Escape),
         )
     });
@@ -869,7 +869,7 @@ fn body(ui: &mut Ui, s: &mut State) {
             let on = s.target == target;
             let r = ui
                 .selectable_label(on, label)
-                .on_hover_text(format!("Ctrl+{}", i + 1));
+                .on_hover_text(crate::shortcuts::shown(&format!("Ctrl+{}", i + 1)));
             if r.clicked() {
                 s.target = target;
                 s.focus = true;
@@ -929,6 +929,7 @@ fn settings_window(app: &mut App, ctx: &egui::Context) {
             ui.add_enabled_ui(e.s.enabled, |ui| {
                 ui.horizontal(|ui| {
                     ui.add_space(20.0);
+                    // (the Control key itself on a Mac: Cmd has its own box)
                     ui.checkbox(&mut e.keys.ctrl, "Ctrl");
                     ui.checkbox(&mut e.keys.alt, "Alt");
                     ui.checkbox(&mut e.keys.shift, "Shift");

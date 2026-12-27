@@ -3147,8 +3147,13 @@ fn history_ui(app: &mut App, ui: &mut egui::Ui, root: &Path, act: &mut PanelActs
                     painter.galley(egui::pos2(right_x, mid - right.size().y / 2.0), right, text);
                 }
                 let resp = resp.on_hover_text(format!(
-                    "{}\n{} <{}>\n{}\n\n{}\n\nClick to show the commit, right-click for more\nCtrl+click or Shift+click to pick several",
-                    c.oid, c.author, c.email, c.date, c.subject
+                    "{}\n{} <{}>\n{}\n\n{}\n\nClick to show the commit, right-click for more\n{}",
+                    c.oid,
+                    c.author,
+                    c.email,
+                    c.date,
+                    c.subject,
+                    crate::shortcuts::shown("Ctrl+click or Shift+click to pick several")
                 ));
                 if resp.clicked() {
                     let keys = ui.input(|i| i.modifiers);

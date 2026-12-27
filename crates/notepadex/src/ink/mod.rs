@@ -289,7 +289,7 @@ fn open_asked(app: &mut App, ctx: &Context) {
         app.ink.asked = None;
         return;
     };
-    let base = crate::md_images::base_uri(app.tabs[i].doc.path.as_deref());
+    let base = crate::cloud::embedded::base(app, i);
     let uri = crate::md_images::resolve(&src, &base);
     // what is there now, not what was drawn from it earlier
     let bytes = match crate::md_images::Loader::default().bytes_of(ctx, &uri) {
@@ -367,7 +367,7 @@ fn write(app: &mut App, ctx: &Context, drawing: &Drawing) -> bool {
     let Some(file) = &s.file else { return true };
     let saved = crate::drives::check(file)
         .map_err(std::io::Error::other)
-        .and_then(|()| nex_core::fs::write(file, drawing.to_svg().as_bytes()));
+        .and_then(|()| save(file, drawing.to_svg().as_bytes()));
     match saved {
         Ok(()) => {
             s.dirty = false;
@@ -383,6 +383,40 @@ fn write(app: &mut App, ctx: &Context, drawing: &Drawing) -> bool {
             false
         }
     }
+}
+
+fn save(file: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    #[cfg(target_arch = "wasm32")]
+    if nex_sync::host::Host::write_embedded(file, bytes) {
+        return Ok(());
+    }
+    nex_core::fs::write(file, bytes)
+}
+
+/// Another device drew on the picture `file`. If it is drawn on here too, the
+/// strokes of both are on it from now on.
+pub fn arrived(app: &mut App, file: &Path) {
+    let Some(s) = app.ink.sheet.as_mut() else {
+        return;
+    };
+    if s.file.as_deref() != Some(file) {
+        return;
+    }
+    #[cfg(target_arch = "wasm32")]
+    let read = nex_sync::host::Host::embedded_file(file).flatten();
+    #[cfg(not(target_arch = "wasm32"))]
+    let read = std::fs::read(file).ok();
+    let theirs = read.and_then(|b| Drawing::from_svg(&String::from_utf8_lossy(&b)));
+    let Some(theirs) = theirs else { return };
+    // (as the file has ours: it rounds them)
+    let ours = Drawing::from_svg(&s.drawing.to_svg()).unwrap_or_default();
+    let new = |t: &Stroke| !ours.strokes.contains(t);
+    let new: Vec<Stroke> = theirs.strokes.into_iter().filter(new).collect();
+    for stroke in new {
+        s.add(stroke);
+    }
+    s.dirty = true;
+    s.grow();
 }
 
 /// The drawing is done: the picture takes its place.
@@ -429,7 +463,7 @@ pub fn finish(app: &mut App, ctx: &Context) {
         }
     }
     if let Some(i) = doc {
-        let base = crate::md_images::base_uri(app.tabs[i].doc.path.as_deref());
+        let base = crate::cloud::embedded::base(app, i);
         ctx.forget_image(&crate::md_images::resolve(&src, &base));
     }
     app.ink.sheet = None;

@@ -273,15 +273,10 @@ mod desktop {
                 return Some((path, false));
             }
         }
-        let mut dlg = rfd::FileDialog::new()
-            .set_title("Save As")
-            .set_file_name(app.tabs[index].name());
         // Preferences > Default Directory; a file stays in its folder
         let own = own.as_ref().and_then(|p| p.parent()).map(PathBuf::from);
-        if let Some(dir) = own.or_else(|| crate::file_prefs::dialog_dir(app)) {
-            dlg = dlg.set_directory(dir);
-        }
-        let path = dlg.save_file()?;
+        let folder = own.or_else(|| crate::file_prefs::dialog_dir(app));
+        let path = crate::save_name::ask(app, index, "Save As", folder)?;
         crate::file_prefs::used_path(app, &path);
         Some((path, true))
     }

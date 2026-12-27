@@ -491,14 +491,14 @@ fn system() -> &'static str {
 /// menu's and `langs.xml`'s.
 fn language_names(app: &App, doc_index: usize) -> impl Iterator<Item = &'static str> {
     let language = crate::lsp::language_of(app, doc_index);
-    let path = app.tabs[doc_index].doc.path.as_deref();
-    let file = path.and_then(|p| p.file_name()).and_then(|n| n.to_str());
+    let path = app.tabs[doc_index].kind_path();
+    let file = path.file_name().and_then(|n| n.to_str());
     let names = crate::settings_json::names_of(language, file);
     names.into_iter().filter(|n| !n.is_empty())
 }
 
 fn extension(app: &App, doc_index: usize) -> Option<String> {
-    let path = app.tabs[doc_index].doc.path.as_deref()?;
+    let path = app.tabs[doc_index].kind_path();
     Some(path.extension()?.to_string_lossy().to_lowercase())
 }
 

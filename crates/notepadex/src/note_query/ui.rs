@@ -10,7 +10,7 @@ use crate::front_matter::Shape;
 use crate::wiki::{Resolver, Vault};
 use egui::{vec2, Id, RichText, Sense, Ui};
 use std::cell::{Cell, RefCell};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 /// The lines shown before "Show more".
@@ -29,10 +29,8 @@ pub struct State {
 /// Whether tab `index` is a `.base` file.
 pub fn is_base(app: &App, index: usize) -> bool {
     app.tabs[index]
-        .doc
-        .path
-        .as_deref()
-        .and_then(Path::extension)
+        .kind_path()
+        .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("base"))
 }
 

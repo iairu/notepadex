@@ -234,6 +234,12 @@ pub struct ViewState {
     pub shift_lines: isize,
     /// How far the text was scrolled in the last frame, in points.
     pub scroll_top: f32,
+    /// Where the text glides to, while smooth scrolling is on: the offset of
+    /// a whole row.
+    pub glide: Option<f32>,
+    /// The size of the editor in the last frame, and that of the text in it
+    /// without the scroll bars.
+    pub page: (egui::Vec2, egui::Vec2),
     /// The same at once, without an animation: a view that follows another
     /// one counts from where it is.
     pub follow_line: Option<usize>,
@@ -2915,25 +2921,32 @@ fn show_editor(
     } else {
         text_left + (view.max_cols + 8) as f32 * char_w + side_w
     };
-    // Enable scrolling beyond last line: the last line can go up to the
-    // top of the window
     // Typewriter Mode: the first and the last line reach the middle
     let middle = if s.typewriter {
-        ((outer.height() - row_h) / 2.0).max(0.0).floor()
-    } else {
-        0.0
-    };
-    let beyond = if pf.scroll_beyond_last_line {
-        (outer.height() - row_h).max(0.0)
-    } else if s.typewriter {
-        middle + 1.0
+        // (whole rows, so that the first one on screen is not cut off)
+        ((outer.height() / row_h - 1.0) / 2.0).round().max(0.0) * row_h
     } else {
         0.0
     };
     // View > Compare: the gap above the first line
     let compared = view.compare.as_ref().map(|c| c.decor.clone());
-    let above = middle + compared.as_ref().map_or(0, |c| c.above) as f32 * row_h;
-    let content_h = above + rows as f32 * row_h + beyond;
+    let gap = compared.as_ref().map_or(0, |c| c.above) as f32 * row_h;
+    let above = middle + gap;
+    // How far the text can be scrolled with this much of it shown: whole
+    // rows, so that the last one is whole where it ends
+    let end_at = |shown: f32| {
+        let last = (rows - 1) as f32 * row_h;
+        // Enable scrolling beyond last line: the last line can go up to the
+        // top of the window
+        if pf.scroll_beyond_last_line {
+            above + last
+        } else if s.typewriter {
+            gap + last
+        } else {
+            let hidden = (above + last + row_h - shown) / row_h;
+            (hidden - 0.01).ceil().max(0.0) * row_h
+        }
+    };
     // Live Markdown Editing: the heading the caret is in, on larger columns
     let live_band = view
         .live_md
@@ -2991,7 +3004,7 @@ fn show_editor(
     if began || middle > 0.0 && last.held && last != view.typewriter {
         view.reveal_caret = true;
     }
-    let reveal = if view.reveal_caret {
+    let mut reveal = if view.reveal_caret {
         Some(screen_locate(
             &lay,
             doc,
@@ -3038,59 +3051,171 @@ fn show_editor(
     let mut area = area
         .id_salt(id)
         .auto_shrink([false, false])
-        .animated(glides);
+        .animated(glides)
+        // the wheel is taken below, before the text is drawn
+        .scroll_source(egui::scroll_area::ScrollSource {
+            mouse_wheel: false,
+            ..Default::default()
+        });
+    let area_id = ui.make_persistent_id(egui::IdSalt::new(id));
+    let was = egui::scroll_area::State::load(ui.ctx(), area_id)
+        .map_or(egui::Vec2::ZERO, |s| s.unclamped_offset());
+    // what is seen of the text, as far as is known before it is drawn
+    let page = match view.page {
+        (of, page) if of == outer.size() => page,
+        _ => outer.size(),
+    };
+    let mut to = was;
     // others changed lines above the first one shown (crate::collab): the
     // text on screen stays where it is
     let shift = std::mem::take(&mut view.shift_lines);
     let follow = view.follow_line.take().map(|l| lay.row_of_line(l));
     if let Some(row) = view.map.scroll_to.take() {
-        area = area.vertical_scroll_offset(above + row * row_h);
+        to.y = above + row * row_h;
     } else if let Some(row) = follow {
-        let end = (content_h - outer.height()).max(0.0);
-        area = area.vertical_scroll_offset((above + row as f32 * row_h).min(end));
+        to.y = above + row as f32 * row_h;
     } else if added != 0 {
         // (counted from where this frame would be, not from the last one)
-        let to = above + view.top_row * row_h + moved + shift as f32 * row_h;
-        area = area.vertical_scroll_offset(to.max(0.0));
+        to.y = above + view.top_row * row_h + moved + shift as f32 * row_h;
     } else if moved != 0.0 || shift != 0 && scroll_to.is_none() {
-        let to = view.scroll_top + moved + shift as f32 * row_h;
-        area = area.vertical_scroll_offset(to.max(0.0));
+        to.y = view.scroll_top + moved + shift as f32 * row_h;
     }
     if let Some(left) = view.scroll_to_left.take().filter(|_| !lay.is_wrapped()) {
-        // (no further than the text goes: egui would draw one frame there)
-        let bar = match !pf.zen && content_h > outer.height() {
-            true => ui.spacing().scroll.allocated_width(),
-            false => 0.0,
+        to.x = left * char_w;
+    }
+    // the two sides of a comparison scroll together
+    if let Some(c) = &mut view.compare {
+        let (place, next) = (c.scroll_to.take(), c.next.take());
+        c.followed = place.is_some();
+        // (a side that goes along does not go back to its caret)
+        reveal = reveal.filter(|_| place.is_none());
+        to = place.or(next).unwrap_or(to);
+        c.before = was;
+    }
+    let told = to;
+    // a place that is told is where the text is at once
+    if to.y != was.y {
+        view.glide = None;
+    }
+    let mut glide = None;
+    if ui.rect_contains_pointer(outer) && ui.is_enabled() {
+        let shown = vec2(view.text_cols as f32, (page.y / row_h).floor().max(1.0));
+        let axes = [!lay.is_wrapped(), true];
+        let steps = crate::scrolling::take(ui, axes, vec2(char_w, row_h), shown);
+        to.x += steps.by.x * char_w;
+        if steps.by.x != 0.0 && steps.notches {
+            to.x = crate::scrolling::whole(to.x, char_w);
+        }
+        if steps.by.y != 0.0 {
+            let from = view.glide.take().unwrap_or(to.y);
+            let there = from + steps.by.y * row_h;
+            if glides && steps.notches {
+                glide = Some(there);
+            } else {
+                to.y = there;
+            }
+        }
+    }
+    if let Some((row, col)) = reveal {
+        let (w, tall) = match live_band.filter(|b| b.row == row) {
+            Some(b) => (char_w * b.scale, b.dy + row_h * b.scale),
+            None => (char_w, row_h),
         };
-        let end = (content_w - (outer.width() - bar)).max(0.0);
-        area = area.horizontal_scroll_offset((left * char_w).clamp(0.0, end));
+        // sideways
+        if !lay.is_wrapped() {
+            let x = text_left + col as f32 * w;
+            let left = if x - 4.0 * char_w < to.x + gutter_w {
+                x - text_left - 4.0 * char_w
+            } else {
+                x - 4.0 * char_w
+            };
+            let right = x + 4.0 * char_w + side_w;
+            to.x = crate::scrolling::into_view(to.x, page.x, left.max(0.0), right);
+        }
+        // (not while the pointer selects: the text would run away under it)
+        let centred = s.typewriter && view.drag.is_none();
+        if scroll_to.is_none() {
+            let from = crate::scrolling::whole(view.glide.unwrap_or(to.y), row_h);
+            let rows = (page.y / row_h).floor().max(1.0) * row_h;
+            let top = above + row as f32 * row_h;
+            let bottom = top + (tall / row_h - 0.01).ceil() * row_h;
+            let there = if centred {
+                gap + row as f32 * row_h
+            } else {
+                let top = (top - sticky_h).max(0.0);
+                crate::scrolling::into_view(from, rows, top, bottom)
+            };
+            if there != from {
+                glide = Some(there);
+            }
+        }
+    }
+    if let Some(row) = scroll_to {
+        glide = Some(above + row as f32 * row_h);
+    }
+    // no further than the text goes: egui would draw one frame there
+    let end = vec2((content_w - page.x).max(0.0), end_at(page.y.max(row_h)));
+    if let Some(there) = glide {
+        let there = there.clamp(0.0, end.y);
+        if glides {
+            view.glide = Some(there);
+        } else {
+            view.glide = None;
+            to.y = there;
+        }
+    }
+    if let Some(c) = view.compare.as_mut().filter(|_| to != told) {
+        // both sides at once, in the next frame
+        c.next = Some(vec2(to.x.clamp(0.0, end.x), to.y.clamp(0.0, end.y)));
+        to = told;
+        ui.ctx().request_repaint();
+    }
+    if to.x != was.x {
+        area = area.horizontal_scroll_offset(to.x.clamp(0.0, end.x));
+    }
+    if to.y != was.y {
+        area = area.vertical_scroll_offset(to.y.clamp(0.0, end.y));
     }
     if pf.zen {
         area = area.scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
     }
-    // the two sides of a comparison scroll together
-    if let Some(c) = &mut view.compare {
-        let to = c.scroll_to.take();
-        c.followed = to.is_some();
-        if let Some(to) = to {
-            area = area.scroll_offset(to);
-        }
-    }
     let shown = area.show_viewport(ui, |ui, viewport| {
         ui.set_min_size(vec2(
             content_w.max(viewport.width()),
-            content_h.max(viewport.height()),
+            viewport.height() + end_at(viewport.height()),
         ));
-        view.scroll_top = viewport.top();
-        view.scroll_left = viewport.left() / char_w;
-        if let Some(c) = &mut view.compare {
-            c.drawn = viewport.min.to_vec2();
+        // on its way to a row with smooth scrolling, unless a finger or the
+        // scroll bar takes it elsewhere
+        if let Some(there) = view.glide {
+            let held = ui.input(|i| i.pointer.any_down()) && glide.is_none();
+            // (it cannot get there when the text became shorter)
+            let stuck = glide.is_none() && viewport.top() == view.scroll_top;
+            if held || stuck || (viewport.top() - there).abs() < 1.0 {
+                view.glide = None;
+            } else if glide.is_some() {
+                let by = vec2(0.0, viewport.top() - there);
+                ui.scroll_with_delta(by);
+            }
         }
+        // Whole rows: what is scrolled of a part of one waits until it is
+        // more than half of it
+        let raw = viewport.top();
+        let top = match view.glide {
+            Some(_) => raw,
+            None => crate::scrolling::whole(raw, row_h),
+        };
+        let viewport = viewport.translate(vec2(0.0, top - raw));
+        view.scroll_top = top;
+        if let Some(c) = &mut view.compare {
+            c.top = top;
+        }
+        view.scroll_left = viewport.left() / char_w;
         if s.typewriter {
             let row = screen_locate(&lay, doc, doc.sel.caret, tab, view.rtl, false).0;
             view.typewriter.held = (viewport.top() - row as f32 * row_h).abs() < 1.0;
         }
-        let origin = ui.min_rect().min + vec2(0.0, above);
+        let left = ui.min_rect().left();
+        let origin = pos2(left, outer.top() - top + above);
         let viewport = viewport.translate(vec2(0.0, -above));
         let mut clip = ui.clip_rect();
         clip.max.x = clip.max.x.min(outer.right() - side_w);
@@ -3130,51 +3255,6 @@ fn show_editor(
             .ctx()
             .graphics(|g| g.get(painter.layer_id()).map_or(0, |l| l.next_idx().0));
 
-        if let Some((row, col)) = reveal {
-            let (at, _, tall) = place_of(row, col);
-            let (x, y) = (at.x, origin.y + row as f32 * row_h);
-            let bottom = (at.y + tall).max(y + row_h);
-            let left = if x - 4.0 * char_w < clip.left() + gutter_w {
-                x - text_left - 4.0 * char_w
-            } else {
-                x - 4.0 * char_w
-            };
-            let mut target = Rect::from_min_max(
-                pos2(left.max(origin.x), (y - sticky_h).max(origin.y)),
-                pos2(x + 4.0 * char_w + side_w, bottom),
-            );
-            // (not while the pointer selects: the text would run away
-            // under it)
-            if s.typewriter && view.drag.is_none() {
-                // sideways as always; the row goes to the middle, however
-                // little it is away from it
-                target.min.y = ui.clip_rect().center().y;
-                target.max.y = target.min.y;
-                ui.scroll_with_delta(vec2(0.0, viewport.top() + above - row as f32 * row_h));
-            }
-            ui.scroll_to_rect(target, None);
-        }
-
-        if let Some(row) = scroll_to {
-            // egui leaves the item spacing above a rect it scrolls to the
-            // top: without it the line before would show its last pixels
-            // and count as the first line shown
-            let y = origin.y + row as f32 * row_h + ui.spacing().item_spacing.y;
-            // sideways the text stays where it is, or goes to the caret
-            let mut left = viewport.left();
-            if let Some((_, col)) = reveal {
-                let (caret, room) = (text_left + col as f32 * char_w, 4.0 * char_w);
-                if caret < left + gutter_w + room {
-                    left = (caret - text_left - room).max(0.0);
-                } else if caret > viewport.right() - side_w - room {
-                    left = caret + side_w + room - viewport.width();
-                }
-            }
-            let x = origin.x + left + ui.spacing().item_spacing.x;
-            let target = Rect::from_min_size(pos2(x, y), viewport.size());
-            ui.scroll_to_rect(target, Some(egui::Align::TOP));
-        }
-
         let first = ((viewport.top() / row_h).floor().max(0.0) as usize).min(rows - 1);
         let last = ((viewport.bottom() / row_h).ceil() as usize).min(rows);
         view.visible_lines = (
@@ -3208,7 +3288,7 @@ fn show_editor(
         view.map.pos = crate::minimap::ScrollPos {
             row: viewport.top().max(0.0) / row_h,
             page: outer.height() / row_h,
-            max: ((content_h - above - outer.height()) / row_h).max(0.0),
+            max: ((end_at(ui.clip_rect().height()) - above) / row_h).max(0.0),
         };
         // the miniature here and the one in the Document Map panel
         let map_rect = Rect::from_min_max(
@@ -3618,6 +3698,7 @@ fn show_editor(
             if resp.dragged() && view.press.is_none_or(|h| !h.down || h.at != p) {
                 let pos = hit(p, doc);
                 let unit = view.press.map_or((pos, pos), |h| h.unit);
+                let before = doc.sel.caret;
                 match (view.drag, view.rect) {
                     (Some(DragMode::Column), Some(mut r)) => {
                         r.caret = cell(p, doc);
@@ -3651,6 +3732,10 @@ fn show_editor(
                 view.desired_col = None;
                 if p.y < clip.top() || p.y > clip.bottom() {
                     view.reveal_caret = true;
+                    if doc.sel.caret != before {
+                        // (goes on while the pointer stays there)
+                        ui.ctx().request_repaint();
+                    }
                 }
             }
         }
@@ -6168,9 +6253,8 @@ fn show_editor(
             if let Some(r) = caret.as_mut().filter(|_| rtl) {
                 *r = Rect::from_x_y_ranges(axis - r.max.x..=axis - r.min.x, r.y_range());
             }
-            let may_move = !crate::motion::system_off(ui.ctx());
             let power = &mut view.power;
-            crate::power_mode::show(power, s.power, &painter, doc, caret, first_shape, may_move);
+            crate::power_mode::show(power, s.power, &painter, doc, caret, first_shape);
         } else if view.power.is_some() {
             view.power = None;
         }
@@ -6214,15 +6298,28 @@ fn show_editor(
                     pos2(outer.right() - strip_w, outer.top()),
                     outer.right_bottom(),
                 );
-                let total = content_h.max(outer.height()) / row_h;
+                let shown = ui.clip_rect().height();
+                let total = (shown + end_at(shown)).max(outer.height()) / row_h;
                 crate::minimap::paint_strip(ui.painter(), strip, &marks, &lay, total, map.pos, &k);
             }
         }
     });
     if let Some(c) = &mut view.compare {
-        c.scrolled = shown.state.clamped_offset();
+        c.scrolled = c.next.unwrap_or(shown.state.clamped_offset());
     }
-    view.top_row = (shown.state.clamped_offset().y - above) / row_h;
+    let page = shown.inner_rect.size();
+    if reveal.is_some() && page != view.page.1 {
+        // a scroll bar came, maybe over the caret
+        view.reveal_caret = true;
+        ui.ctx().request_repaint();
+    }
+    view.page = (outer.size(), page);
+    let top = shown.state.clamped_offset().y;
+    let top = match view.glide {
+        Some(_) => top,
+        None => crate::scrolling::whole(top, row_h),
+    };
+    view.top_row = (top - above) / row_h;
     // (the scroll bar was dragged to lines that are not wrapped yet)
     if lay.guesses(view.visible_lines.0, view.visible_lines.1) {
         ui.ctx().request_repaint();

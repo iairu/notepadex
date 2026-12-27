@@ -13,6 +13,7 @@
 //! - `build_errors` runs tasks, whose errors are underlined.
 //! - `cells` opens a notebook with a plot and a long output.
 //! - `clones` shows a document in two views.
+//! - `synced_media` syncs the pictures and handwriting of notes.
 //! - `cloud_sync` syncs long documents with another device, through a Dropbox
 //!   in memory.
 //! - `closing` closes the window with something to store, to save or to ask.
@@ -60,6 +61,8 @@
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `pixel_cats` lets the cats run after the pointer, beside the text only.
 //! - `interface_zoom` zooms all but the text, and the text alone.
+//! - `caret_timing` types and moves the caret with Power Mode and the Pixel
+//!   Cats on: it is where and as it is without them, in the same frame.
 //! - `power_mode` types with the effects on, one by one and all of them.
 //! - `prefs_styles` sets things up on the first start, and changes settings in
 //!   Preferences as Zed and VS Code show them.
@@ -114,6 +117,7 @@ mod away;
 mod backdrop;
 mod backup;
 mod build_errors;
+mod caret_timing;
 mod cases;
 mod cells;
 mod clones;
@@ -161,9 +165,11 @@ mod leaks;
 mod live_markdown;
 mod live_page;
 mod long_lines;
+mod mac_keys;
 mod macros;
 mod many;
 mod master_password;
+mod menu_bar;
 mod menus;
 mod motion;
 mod next_edit;
@@ -195,6 +201,7 @@ mod restricted;
 mod robot;
 mod saving;
 mod screen_reader;
+mod scrolling;
 mod search;
 mod session;
 mod settings_json;
@@ -206,6 +213,7 @@ mod status_bar;
 mod sticky;
 mod styles;
 mod submenus;
+mod synced_media;
 mod syntax_errors;
 mod tabs;
 #[cfg(unix)]

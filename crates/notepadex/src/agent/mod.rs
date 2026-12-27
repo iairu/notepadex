@@ -2041,6 +2041,17 @@ fn continue_round(app: &mut App, ctx: &egui::Context) {
     request(app, ctx);
 }
 
+/// Programs are found that were not found before: what could not be started
+/// is tried again.
+#[cfg(unix)]
+pub fn programs_changed(app: &mut App, ctx: &egui::Context) {
+    app.agent.context.retry_failed();
+    let agent = matches!(app.agent.picked(), check::Picked::Agent(_));
+    if agent && app.agent.trouble().is_some() {
+        check::start(app, ctx);
+    }
+}
+
 /// Every frame: the models found, and the streamed answers.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
     unsafe_options::frame(app, ctx);

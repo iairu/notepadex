@@ -238,6 +238,7 @@ default-features = false
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies.egui-winit]
 version = "0.38.1"
+features = ["serde"]
 default-features = false
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies.egui_system_font_provider]

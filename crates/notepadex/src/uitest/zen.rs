@@ -38,6 +38,13 @@ fn off_middle(ui: &mut Ui) -> f32 {
     (caret(ui).center().y - area.center().y).abs()
 }
 
+/// Whether the caret is in the row in the middle: the text stands on whole
+/// rows, so that one can be half a row off.
+fn in_middle(ui: &mut Ui) -> bool {
+    let row = ui.app().tab().view.note_room.row_h;
+    off_middle(ui) < row / 2.0 + 3.0
+}
+
 fn go(ui: &mut Ui, line: usize) {
     let doc = &mut ui.app().tab().doc;
     doc.set_caret(doc.line_start(line), false);
@@ -77,7 +84,7 @@ fn typewriter() {
         assert!(off_middle(&mut ui) > 200.0);
         run(&mut ui, CMD_TYPEWRITER);
         // the first line, the last one and those between
-        assert!(off_middle(&mut ui) < 3.0, "first line");
+        assert!(in_middle(&mut ui), "first line");
         // and nothing is drawn in the room above the first line
         let area = ui.app().tab().view.screen_rect.unwrap();
         let p = ui.picture();
@@ -87,7 +94,7 @@ fn typewriter() {
         for line in [1, 150, 299, 300, 40] {
             go(&mut ui, line);
             let off = off_middle(&mut ui);
-            assert!(off < 3.0, "line {line}: {off}");
+            assert!(in_middle(&mut ui), "line {line}: {off}");
         }
         // new lines and the arrow keys: the text moves, not the caret
         let at = caret(&mut ui).top();
@@ -108,7 +115,7 @@ fn typewriter() {
         // until something is typed there
         ui.type_text("x");
         rest(&mut ui);
-        assert!(off_middle(&mut ui) < 3.0);
+        assert!(in_middle(&mut ui));
         // the wheel scrolls as always
         ui.wheel(-300.0);
         assert!(ui.app().tab().view.scroll_top > top);
@@ -116,11 +123,11 @@ fn typewriter() {
         go(&mut ui, 100);
         ui.app().zoom_by(6.0);
         rest(&mut ui);
-        assert!(off_middle(&mut ui) < 3.0);
+        assert!(in_middle(&mut ui));
         ui.app().panels.show(Panel::ClipboardHistory);
         ui.app().find_results.open = true;
         rest(&mut ui);
-        assert!(off_middle(&mut ui) < 3.0);
+        assert!(in_middle(&mut ui));
         // off again: the first line is at the top of the window
         run(&mut ui, CMD_TYPEWRITER);
         go(&mut ui, 0);
@@ -136,7 +143,7 @@ fn typewriter_with_wrapped_lines_and_a_long_one() {
         ui.type_text(&long);
         run(&mut ui, CMD_TYPEWRITER);
         // sideways the caret is brought into view as always
-        assert!(off_middle(&mut ui) < 3.0);
+        assert!(in_middle(&mut ui));
         let area = ui.app().tab().view.screen_rect.unwrap();
         assert!(area.x_range().contains(caret(&mut ui).center().x));
         ui.app().settings.word_wrap = true;
@@ -145,7 +152,7 @@ fn typewriter_with_wrapped_lines_and_a_long_one() {
         for _ in 0..3 {
             ui.key(Modifiers::NONE, Key::ArrowUp);
             rest(&mut ui);
-            assert!(off_middle(&mut ui) < 3.0);
+            assert!(in_middle(&mut ui));
         }
     });
 }
@@ -218,7 +225,7 @@ fn both_together() {
             for line in [0, 120, 300] {
                 go(&mut ui, line);
                 let off = off_middle(&mut ui);
-                assert!(off < 3.0, "line {line}: {off}");
+                assert!(in_middle(&mut ui), "line {line}: {off}");
             }
             go(&mut ui, 120);
             for _ in 0..20 {
@@ -229,7 +236,7 @@ fn both_together() {
             ui.key(zen, Key::F11);
             rest(&mut ui);
             assert!(!ui.app().modes.zen && ui.app().settings.typewriter);
-            assert!(off_middle(&mut ui) < 3.0);
+            assert!(in_middle(&mut ui));
             ui.key(typewriter, Key::F11);
             rest(&mut ui);
             assert!(!ui.app().settings.typewriter);

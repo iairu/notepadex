@@ -154,7 +154,7 @@ pub fn prepare(app: &mut crate::app::App, index: usize, doc_index: usize) {
         return;
     }
     // a picture's path is relative to the note's folder
-    let base = crate::md_images::base_uri(app.tabs[doc_index].doc.path.as_deref());
+    let base = crate::cloud::embedded::base(app, doc_index);
     let sheet = crate::ink::sheet_of(app, app.tabs[doc_index].id);
     let live = app.tabs[index]
         .view

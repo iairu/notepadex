@@ -14,6 +14,8 @@ use egui::{
 
 pub const TITLEBAR_H: f32 = 36.0;
 const BUTTON_W: f32 = 46.0;
+/// The room of the window's own buttons at the right.
+pub const BUTTONS_W: f32 = if IS_WEB { 0.0 } else { BUTTON_W * 3.0 };
 const EDGE: f32 = 5.0;
 const ROW_H: f32 = 24.0;
 const MAX_ROWS: usize = 12;
@@ -142,11 +144,17 @@ impl App {
         // Command palette box in the middle; it shows the window title.
         // With the palette disabled, the title alone.
         let field = palette_box(bar);
-        if self.palette_disabled() || self.is_locked() {
+        let as_icon = self.palette_as_icon();
+        if as_icon {
+            self.palette_icon(ui, bar, focused);
+        }
+        if as_icon || self.palette_disabled() || self.is_locked() {
             let colour = if focused { t.text } else { t.dim_text };
             let font = FontId::proportional(12.5);
             let mut title = self.window_title();
-            let max = field.width() - 16.0;
+            // (not under the palette's icon)
+            let icon = if as_icon { 2.0 * BUTTON_W } else { 0.0 };
+            let max = field.width().min(bar.width() - 2.0 * BUTTONS_W - icon) - 16.0;
             let mut galley = painter.layout_no_wrap(title.clone(), font.clone(), colour);
             while galley.size().x > max && title.chars().count() > 4 {
                 let cut: String = title.chars().skip(4).collect();
@@ -242,6 +250,38 @@ impl App {
                     _ => ViewportCommand::Close,
                 });
             }
+        }
+    }
+
+    /// Preferences > Title Bar > Command Palette > Move to an icon.
+    fn palette_as_icon(&self) -> bool {
+        let page = self.dialogs.preference_page(crate::window_prefs::TITLE_BAR);
+        page.checked(crate::window_prefs::PALETTE_ICON)
+            && !self.palette_disabled()
+            && !self.is_locked()
+    }
+
+    /// The palette's icon, left of the window buttons.
+    fn palette_icon(&mut self, ui: &Ui, bar: Rect, focused: bool) {
+        let t = self.theme;
+        let r = Rect::from_min_size(
+            pos2(bar.right() - BUTTONS_W - BUTTON_W, bar.top()),
+            vec2(BUTTON_W, bar.height()),
+        );
+        let resp = ui.interact(r, Id::unique("titlebar-palette"), Sense::click());
+        crate::a11y::button(
+            &resp,
+            crate::native_lang::ui("Search documents and commands").as_ref(),
+        );
+        let hot = resp.hovered() || self.palette.open;
+        if hot {
+            ui.painter().rect_filled(r, 0.0, t.hot_bg);
+        }
+        let colour = if hot || focused { t.text } else { t.dim_text };
+        magnifier(ui.painter(), r.center(), colour);
+        let tip = crate::native_lang::ui("Search documents and commands (Ctrl+Shift+P)");
+        if resp.on_hover_text(tip.as_ref()).clicked() && !self.palette.open {
+            self.palette.show("");
         }
     }
 
@@ -571,7 +611,8 @@ impl App {
                         let text = ui
                             .painter()
                             .layout_no_wrap(label.into(), font.clone(), t.text);
-                        let keys = ui.painter().layout_no_wrap(key.into(), font, t.dim_text);
+                        let key = crate::shortcuts::shown(key);
+                        let keys = ui.painter().layout_no_wrap(key.clone(), font, t.dim_text);
                         let w = text.size().x + keys.size().x + 22.0;
                         let r = if right {
                             Rect::from_min_size(

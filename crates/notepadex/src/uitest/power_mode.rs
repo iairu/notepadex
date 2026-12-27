@@ -284,21 +284,30 @@ fn centred_on_the_caret() {
     });
 }
 
-/// With the animation effects of Windows off only the counter is left.
+/// Turning Power Mode on is asking for what moves: it does so too where the
+/// animation effects of Windows are off, and NotepadEX's own as well.
 #[test]
-fn still_with_the_animations_of_windows_off() {
+fn they_move_with_the_animations_of_windows_off() {
     super::isolated(
-        "power_mode::still_with_the_animations_of_windows_off",
+        "power_mode::they_move_with_the_animations_of_windows_off",
         || {
             crate::motion::PRETEND_SYSTEM_OFF.store(true, std::sync::atomic::Ordering::Relaxed);
             let mut ui = open(false);
+            assert!(crate::motion::off() && crate::motion::system_off(&ui.h.ctx));
             turn_on(&mut ui, &EFFECTS);
-            for n in 0..30 {
+            frames(&mut ui, 20);
+            assert!(power(&mut ui).unwrap().flying() > 20, "the fiesta");
+            turn_on(&mut ui, &EFFECTS[..8]);
+            frames(&mut ui, 400);
+            let (mut shook, mut most) = (false, 0);
+            for _ in 0..30 {
                 ui.type_text("a");
                 frames(&mut ui, 3);
                 let s = power(&mut ui).unwrap();
-                assert_eq!((s.combo(), s.flying(), s.offset()), (n + 1, 0, Vec2::ZERO));
+                shook |= s.offset() != Vec2::ZERO;
+                most = most.max(s.flying());
             }
+            assert!(shook && most > 20, "{shook} {most}");
         },
     );
 }

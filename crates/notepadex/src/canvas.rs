@@ -1805,7 +1805,7 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
                 }
                 if ui
                     .button("+")
-                    .on_hover_text("Zoom In (Ctrl+Plus)")
+                    .on_hover_text(crate::shortcuts::shown("Zoom In (Ctrl+Plus)"))
                     .clicked()
                 {
                     after.push(After::Command(CMD_CANVAS_ZOOM_IN));
@@ -1813,7 +1813,7 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
                 ui.label(format!("{:.0}%", view.zoom * 100.0));
                 if ui
                     .button("−")
-                    .on_hover_text("Zoom Out (Ctrl+Minus)")
+                    .on_hover_text(crate::shortcuts::shown("Zoom Out (Ctrl+Minus)"))
                     .clicked()
                 {
                     after.push(After::Command(CMD_CANVAS_ZOOM_OUT));

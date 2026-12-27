@@ -258,6 +258,12 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_PALETTE_GB_STATIC 27104\n",
     "#define IDC_CHECK_DISABLEPALETTE 27105\n",
     "#define IDC_DISABLEPALETTE_STATIC 27106\n",
+    "#define IDC_CHECK_PALETTEICON 27328\n",
+    // General > Menu and Keyboard Focus (see menu_bar.rs)
+    "#define IDC_CHECK_AUTOHIDEMENUBAR 27329\n",
+    "#define IDC_CHECK_ALTFOCUSMENUBAR 27330\n",
+    "#define IDC_KEYBOARDFOCUS_GB_STATIC 27331\n",
+    "#define IDC_CHECK_REFOCUSEDITOR 27332\n",
     // Toolbar > Customize (see toolbar/mod.rs)
     "#define IDC_TOOLBAR_CUSTOMIZE_BUTTON 27107\n",
     // Highlighting > Rainbow Brackets, Auto-Completion > Language's own
@@ -271,6 +277,12 @@ const NOTEPADEX_IDS: &str = concat!(
     // motion.rs, autoscroll.rs)
     "#define IDC_CHECK_NOSMOOTHSCROLL 27309\n",
     "#define IDC_CHECK_MIDDLECLICKSCROLL 27310\n",
+    // MISC. > Scrolling (see scrolling.rs)
+    "#define IDC_SCROLLROWS_STATIC 27323\n",
+    "#define IDC_SCROLLROWS_EDIT 27324\n",
+    "#define IDC_SCROLLCOLUMNS_STATIC 27325\n",
+    "#define IDC_SCROLLCOLUMNS_EDIT 27326\n",
+    "#define IDC_SCROLLSTEP_STATIC 27327\n",
     // MISC. > Command Line (see command_line_tools.rs)
     "#define IDC_CHECK_COMMANDLINETOOLS 27311\n",
     "#define IDC_COMMANDLINETOOLS_STATIC 27312\n",
@@ -532,9 +544,10 @@ BEGIN
     CONTROL         "&Use the system's title bar",IDC_CHECK_NATIVETITLEBAR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,140,15,174,10
     LTEXT           "The operating system draws the window's title, frame and buttons in place of NotepadEX's own title bar.",IDC_NATIVETITLEBAR_STATIC,140,28,174,24
 
-    GROUPBOX        "Command Palette",IDC_PALETTE_GB_STATIC,134,63,186,64,BS_CENTER
+    GROUPBOX        "Command Palette",IDC_PALETTE_GB_STATIC,134,63,186,82,BS_CENTER
     CONTROL         "&Disable",IDC_CHECK_DISABLEPALETTE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,140,75,174,10
     LTEXT           "Ctrl+Shift+P and the title bar's search box no longer open it. Go to Symbol and Slash Commands keep their lists, and every command stays in the menus.",IDC_DISABLEPALETTE_STATIC,140,88,174,34
+    CONTROL         "&Move to an icon in the title bar",IDC_CHECK_PALETTEICON,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,140,130,174,10
 END
 "#;
 
@@ -542,6 +555,16 @@ END
 /// of their templates: they join the controls of the dialog of the same
 /// name.
 const NOTEPADEX_CONTROLS_RC: &str = r#"
+IDD_PREFERENCE_SUB_GENERAL DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    CONTROL         "Auto-hide (show it when the pointer is at the top of the window, or with Alt or F10)",IDC_CHECK_AUTOHIDEMENUBAR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,326,57,130,10
+    CONTROL         "Focus on Alt press (then use the arrow keys, Enter and the underlined letters)",IDC_CHECK_ALTFOCUSMENUBAR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,326,72,130,10
+    GROUPBOX        "Keyboard Focus",IDC_KEYBOARDFOCUS_GB_STATIC,134,180,186,24,BS_CENTER
+    CONTROL         "Return to the editor when nothing is focused",IDC_CHECK_REFOCUSEDITOR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,140,190,174,10
+END
+
 IDD_PREFERENCE_SUB_TOOLBAR DIALOGEX 115, 10, 460, 205
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
@@ -609,6 +632,11 @@ BEGIN
     CONTROL         "Disable all animations",IDC_CHECK_NOANIMATIONS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,160,144,10
     CONTROL         "Disable smooth-scrolling",IDC_CHECK_NOSMOOTHSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,173,144,10
     CONTROL         "Middle-click scrolling",IDC_CHECK_MIDDLECLICKSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,186,144,10
+    LTEXT           "Rows per wheel notch:",IDC_SCROLLROWS_STATIC,37,160,90,8
+    EDITTEXT        IDC_SCROLLROWS_EDIT,130,158,24,12,ES_RIGHT | ES_NUMBER
+    LTEXT           "Columns per notch sideways:",IDC_SCROLLCOLUMNS_STATIC,37,173,90,8
+    EDITTEXT        IDC_SCROLLCOLUMNS_EDIT,130,171,24,12,ES_RIGHT | ES_NUMBER
+    LTEXT           "1 - 1000. 0: as set in Windows, 3 on other systems. Touchpads scroll faster with larger numbers.",IDC_SCROLLSTEP_STATIC,160,160,100,24
     CONTROL         "Block code of other programs",IDC_CHECK_BLOCKFOREIGN,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,100,144,10
     CONTROL         "Keep copied passwords out of clipboard history",IDC_CHECK_COPIEDSECRETS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,196,188,9
     CONTROL         "Install the notepadex and nex commands",IDC_CHECK_COMMANDLINETOOLS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,186,200,10

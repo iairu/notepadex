@@ -230,9 +230,7 @@ pub fn language_of(app: &App, index: usize) -> &'static Language {
     if let Some(l) = app.lsp.chosen.get(&tab.id) {
         return l;
     }
-    let Some(path) = &tab.doc.path else {
-        return lang::normal_text();
-    };
+    let path = tab.kind_path();
     if let Some(l) = app.udl.for_path(path) {
         return crate::udl::language(&l.name);
     }
@@ -442,7 +440,9 @@ fn describe(state: &ServerState, progress: &HashMap<String, String>) -> Option<S
             server,
             installable: true,
             ..
-        } => format!("{server} is not installed: Ctrl+Shift+P, \"Install for This Language\""),
+        } => crate::shortcuts::shown(&format!(
+            "{server} is not installed: Ctrl+Shift+P, \"Install for This Language\""
+        )),
         ServerState::Missing { hint, .. } => format!("No language server: {hint}"),
         ServerState::Failed { server, error } => format!(
             "{server} failed: {error}{}",

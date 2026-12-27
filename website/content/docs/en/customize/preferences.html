@@ -32,7 +32,7 @@ new: 0.6.8
 <table>
 <thead><tr><th>Page</th><th>What it sets</th></tr></thead>
 <tbody>
-<tr><td>General</td><td>Interface language, menu bar, status bar and dialog font</td></tr>
+<tr><td>General</td><td>Interface language, <a href="#menu-bar">menu bar</a>, keyboard focus, status bar and dialog font</td></tr>
 <tr><td>Toolbar</td><td>Hidden or shown, icon set and size, colour</td></tr>
 <tr><td>Tab Bar</td><td>Vertical or multi-line tabs, close and pin buttons, behaviour</td></tr>
 <tr><td>Title Bar</td><td>NotepadEX's own title bar or the system's, and the command palette (NotepadEX)</td></tr>
@@ -96,9 +96,19 @@ new: 0.6.8
 <p><b>Disable all animations</b> on the <b>MISC.</b> page is checked by default. While it is, nothing in NotepadEX moves on its own: the wheel scrolls at once, menus and dialogs show and hide without fading, the caret does not blink (whatever its <b>Blink rate</b>), and waiting shows three still dots instead of a turning ring.</p>
 <p>On Windows it also turns off the system's effects as NotepadEX's windows and its Open and Save dialogs open, close, minimize and maximize. On macOS and Linux those belong to the system's own settings.</p>
 
+<h2 id="menu-bar">The menu bar and the keyboard</h2>
+<p>These are on the <b>General</b> page:</p>
+<ul>
+<li><b>Auto-hide</b>: the menu bar shows while the mouse pointer rests on NotepadEX's title bar, or at the top edge of the window when the system draws the title bar, and hides again when the pointer leaves it. It lies over the toolbar, so the text does not move. <kbd>Alt</kbd> or <kbd>F10</kbd> shows it too.</li>
+<li><b>Hide</b>: the menu bar shows only after <kbd>Alt</kbd> or <kbd>F10</kbd>.</li>
+<li><b>Focus on Alt press</b>: press and release <kbd>Alt</kbd> to move the keyboard to the menu bar. <kbd>←</kbd> and <kbd>→</kbd> go from menu to menu, <kbd>↓</kbd>, <kbd>Enter</kbd> or an underlined letter opens one, and <kbd>Esc</kbd> or <kbd>Alt</kbd> goes back to the text.</li>
+<li><b>Return to the editor when nothing is focused</b>, checked by default: after a click on the status bar or a button, what you type still goes to the document.</li>
+</ul>
+
 <h2 id="scrolling">Scrolling</h2>
 <p>A middle click in the text, a list or a panel puts a mark there: move the mouse away from it and the view scrolls that way, faster the further you go. Click again, turn the wheel or press <kbd>Esc</kbd> to stop. You can also hold the button down and let go to stop. A middle click on a tab still closes it. Uncheck <b>Middle-click scrolling</b> on the <b>MISC.</b> page to turn this off.</p>
-<p><b>Disable smooth-scrolling</b>, next to <b>Disable all animations</b>, is checked by default too. It makes the wheel scroll at once instead of gliding, also when the other animations are on. Uncheck both for smooth scrolling.</p>
+<p>The editor always scrolls by whole rows, so no row is cut off at the top. How far a notch of the mouse wheel goes is up to you: enter the <b>Rows per wheel notch</b> and the <b>Columns per notch sideways</b> (with <kbd>Shift</kbd>, or a wheel that tilts) under <b>Scrolling</b> on the <b>MISC.</b> page. With <b>0</b>, NotepadEX takes what is set in Windows, and 3 on other systems. A larger number makes a touchpad scroll faster too.</p>
+<p><b>Disable smooth-scrolling</b> on the same page is checked by default, like <b>Disable all animations</b>. It makes the wheel scroll at once instead of gliding, also when the other animations are on. Uncheck both for smooth scrolling.</p>
 <p>With either of them, <kbd>Page Up</kbd>, <kbd>Page Down</kbd> and other keys that move far jump there at once. They also do when you turn off <b>Animation effects</b> in the Windows settings, under <b>Accessibility &gt; Visual effects</b>.</p>
 
 <h2 id="foreign-code">Code of other programs</h2>

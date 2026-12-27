@@ -1739,13 +1739,7 @@ impl Document {
 
     /// End of the line's text, before its line ending.
     pub fn line_end(&self, line: usize) -> usize {
-        let row = line.min(self.len_lines() - 1) as u32;
-        let rope = self.rope();
-        let mut end = rope.point_to_offset(Point::new(row, rope.line_len(row)));
-        if rope.reversed_chars_at(end).next() == Some('\r') {
-            end -= 1;
-        }
-        self.offset_to_char(end)
+        self.offset_to_char(self.line_bytes(line).end)
     }
 
     /// End of the line including its line ending: the start of the next
@@ -1760,8 +1754,38 @@ impl Document {
 
     /// Text of a line without its line ending.
     pub fn line_text(&self, line: usize) -> String {
-        let (s, e) = (self.line_start(line), self.line_end(line));
-        self.slice(s, e)
+        self.line_head(line, usize::MAX)
+    }
+
+    /// The first `most` chars of [`Document::line_text`].
+    pub fn line_head(&self, line: usize, most: usize) -> String {
+        let bytes = self.line_bytes(line);
+        let whole = bytes.len() <= most;
+        let chunks = self.buffer.text_for_range(bytes);
+        self.to_external(if whole {
+            chunks.collect()
+        } else {
+            chunks.flat_map(str::chars).take(most).collect()
+        })
+    }
+
+    /// Whether the text of `line` has more than `most` chars.
+    pub fn is_line_longer(&self, line: usize, most: usize) -> bool {
+        let bytes = self.line_bytes(line);
+        // no char is shorter than a byte
+        bytes.len() > most
+            && self.offset_to_char(bytes.end) - self.offset_to_char(bytes.start) > most
+    }
+
+    /// Where the text of `line` is in [`Document::rope`], without its line
+    /// ending. This is found faster than the char indices.
+    fn line_bytes(&self, line: usize) -> std::ops::Range<usize> {
+        let row = line.min(self.len_lines() - 1) as u32;
+        let rope = self.rope();
+        let start = rope.point_to_offset(Point::new(row, 0));
+        let end = start + rope.line_len(row) as usize;
+        let cr = end > start && rope.reversed_chars_at(end).next() == Some('\r');
+        start..end - cr as usize
     }
 
     pub fn slice(&self, start: usize, end: usize) -> String {
@@ -4530,6 +4554,25 @@ mod tests {
         let loaded = Document::load(&path).unwrap();
         assert_eq!(loaded.text(), "a\r\nb\r\nc");
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn beginnings_of_lines() {
+        let mut d = Document::new();
+        d.insert("žluťoučký\r\n\r\n\nkůň");
+        let heads = |most| (0..4).map(|l| d.line_head(l, most)).collect::<Vec<_>>();
+        assert_eq!(heads(99), ["žluťoučký", "", "", "kůň"]);
+        assert_eq!(heads(3), ["žlu", "", "", "kůň"]);
+        assert_eq!(heads(0), [""; 4]);
+        let longer = |most| {
+            (0..4)
+                .map(|l| d.is_line_longer(l, most))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(longer(8), [true, false, false, false]);
+        assert_eq!(longer(9), [false; 4]);
+        assert_eq!(longer(2), [true, false, false, true]);
+        assert_eq!(longer(0), [true, false, false, true]);
     }
 
     #[test]

@@ -293,3 +293,48 @@ fn a_new_window_keeps_its_own_folders() {
         assert_eq!(ui.app().panels.folders, own);
     });
 }
+
+#[test]
+fn a_second_launch_brings_the_minimized_window_back() {
+    super::isolated(
+        "project::a_second_launch_brings_the_minimized_window_back",
+        || {
+            let dir = nex_core::fs::canonicalize(&super::work_dir()).unwrap();
+            let file = dir.join("a.txt");
+            std::fs::write(&file, "text").unwrap();
+            let mut ui = Ui::launched(false, vec!["-nosession".into()], vec2(1000.0, 700.0), 0.25);
+
+            // a minimized window has no frames, only `App::logic`
+            let mut minimized = egui::RawInput::default();
+            let root = minimized.viewports.entry(egui::ViewportId::ROOT);
+            root.or_default().minimized = Some(true);
+            let ctx = ui.h.ctx.clone();
+            let mut logic = |ui: &mut Ui| {
+                let mut frame = eframe::Frame::_new_kittest();
+                let out = ctx.run_logic(&minimized, |ctx| {
+                    eframe::App::logic(ui.app(), ctx, &mut frame);
+                });
+                let mut commands = out.viewport_commands;
+                commands.remove(&egui::ViewportId::ROOT).unwrap_or_default()
+            };
+            assert_eq!(logic(&mut ui), [], "it stays where it is");
+
+            let config = nex_session::store::config_dir().unwrap();
+            let request = nex_session::instance::Request {
+                files: vec![file.display().to_string()],
+                ..Default::default()
+            };
+            assert!(nex_session::instance::hand_over(&config, &request));
+            use egui::ViewportCommand::{Focus, Minimized, Visible};
+            assert_eq!(
+                logic(&mut ui),
+                [Visible(true), Minimized(false), Focus],
+                "it comes to the front"
+            );
+            assert_eq!(logic(&mut ui), [], "once");
+            // and has frames again
+            ui.settle();
+            assert_eq!(ui.app().tab().doc.path.as_ref(), Some(&file));
+        },
+    );
+}

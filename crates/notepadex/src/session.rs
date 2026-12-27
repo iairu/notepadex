@@ -639,7 +639,10 @@ fn doc_of(app: &App, t: &TabState, files: &mut Files) -> Option<Document> {
             }
             doc.encoding = encoding_from(&t.encoding);
             doc.path = t.name.as_ref().map(PathBuf::from);
-            crate::repl::restored(&mut doc);
+            match &t.name {
+                Some(_) => crate::repl::restored(&mut doc),
+                None => crate::repl::without_file(&mut doc, &t.untitled),
+            }
             crate::csv_view::excel::restored(&mut doc, t.part.as_deref());
             if t.dirty {
                 doc.mark_dirty();

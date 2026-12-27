@@ -372,7 +372,8 @@ struct View {
     /// The stand-in this was made for: another one after a reload.
     outside: u64,
     doc: Result<HugeDoc, String>,
-    /// The start of the first row on screen, and how much of it is above.
+    /// The start of the first row on screen, and the part of a row that was
+    /// scrolled on top of it: it shows once there is a whole one.
     top: u64,
     above: f32,
     /// The first column on screen.
@@ -708,28 +709,23 @@ impl View {
         self.goal = Some(goal);
     }
 
-    /// Scrolls by `rows` rows (a fraction is a part of one).
+    /// Scrolls by `rows` rows. A part of one is kept for the next time.
     fn scroll(&mut self, rows: f32, shape: Shape) {
         let Ok(d) = &self.doc else { return };
         let s = d.snapshot();
         let mut at = self.above + rows;
         let mut row = row_of(s, self.top, shape);
-        while at < 0.0 {
+        // (at the nearest row, as in the editor)
+        while at < -0.5 {
             match row_before(s, &row, shape, &self.folds) {
-                Some(r) => row = r,
+                Some(r) => (row, at) = (r, at + 1.0),
                 None => at = 0.0,
-            }
-            if at < 0.0 {
-                at += 1.0;
             }
         }
-        while at >= 1.0 {
+        while at > 0.5 {
             match row_after(s, &row, shape, &self.folds) {
-                Some(r) => row = r,
+                Some(r) => (row, at) = (r, at - 1.0),
                 None => at = 0.0,
-            }
-            if at >= 1.0 {
-                at -= 1.0;
             }
         }
         self.top = row.start;
@@ -1149,13 +1145,9 @@ pub fn save_copy(_: &mut App) {}
 
 #[cfg(not(target_arch = "wasm32"))]
 fn ask_path(app: &App, index: usize, title: &str) -> Option<PathBuf> {
-    let mut dlg = rfd::FileDialog::new()
-        .set_title(title)
-        .set_file_name(app.tabs[index].name());
-    if let Some(dir) = app.tabs[index].doc.path.as_ref().and_then(|p| p.parent()) {
-        dlg = dlg.set_directory(dir);
-    }
-    dlg.save_file()
+    let own = app.tabs[index].doc.path.as_ref();
+    let folder = own.and_then(|p| p.parent()).map(PathBuf::from);
+    crate::save_name::ask(app, index, title, folder)
 }
 
 /// Writes the document to `path`. `becomes`: the document's file from then
@@ -1888,13 +1880,13 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
 
     // ----- scrolling -----
     if ui.rect_contains_pointer(area) {
-        let turn = crate::autoscroll::wheel(ui, [!wrapped, true]);
-        let ctrl = ui.input(|i| i.modifiers.command);
-        if turn.y != 0.0 && !ctrl {
-            v.scroll(-turn.y / rh, shape);
+        let page = vec2(cols as f32, v.text_rows as f32);
+        let steps = crate::scrolling::take(ui, [!wrapped, true], vec2(cw, rh), page).by;
+        if steps.y != 0.0 {
+            v.scroll(steps.y, shape);
         }
-        if turn.x != 0.0 && !wrapped {
-            v.left = (v.left - turn.x / cw).max(0.0);
+        if steps.x != 0.0 {
+            v.left = (v.left + steps.x).max(0.0);
         }
     }
     vertical_bar(v, ui, &t, area, shape, tab_id);
@@ -1923,7 +1915,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         if let (true, Some(p), Some(shown)) =
             (resp.clicked(), resp.interact_pointer_pos(), &v.shown)
         {
-            let i = ((p.y - area.top()) / rh + v.above).max(0.0) as usize;
+            let i = ((p.y - area.top()) / rh).max(0.0) as usize;
             let header = shown.rows.get(i).map(|r| r.start);
             let header = header.filter(|at| v.part.as_ref().is_some_and(|p| p.is_header(*at)));
             if let Some(at) = header {
@@ -2060,7 +2052,7 @@ fn info_bar(
         }
         if ui
             .selectable_label(v.find.open, "Find")
-            .on_hover_text("Find (Ctrl+F), Replace (Ctrl+H)")
+            .on_hover_text(crate::shortcuts::shown("Find (Ctrl+F), Replace (Ctrl+H)"))
             .clicked()
         {
             if v.find.open {
@@ -2370,7 +2362,7 @@ fn mouse(
     };
     let Some(shown) = &v.shown else { return };
     let at = |p: egui::Pos2| {
-        let y = (p.y - text.top()) / rh + v.above;
+        let y = (p.y - text.top()) / rh;
         let i = (y.max(0.0) as usize).min(shown.rows.len().saturating_sub(1));
         shown.rows[i].hit((p.x - text.left()) / cw + v.left)
     };
@@ -2570,7 +2562,7 @@ fn draw(v: &mut View, ui: &Ui, colors: &crate::theme::EditorColors, look: &Look)
     let x_of = |col: usize| text.left() + (col as f32 - v.left) * cw;
     let mut line = shown.line;
     for (i, row) in shown.rows.iter().enumerate() {
-        let y = text.top() + (i as f32 - v.above) * rh;
+        let y = text.top() + i as f32 * rh;
         if y > text.bottom() {
             break;
         }
@@ -2933,9 +2925,13 @@ mod tests {
         v.show_rows(PLAIN);
         assert_eq!(shown(&v).last().unwrap(), "");
         assert_eq!(shown(&v)[0], "91");
-        v.scroll(-1.5, PLAIN);
+        // whole rows: a part of one is kept until there is more
+        v.scroll(-1.25, PLAIN);
         v.show_rows(PLAIN);
-        assert_eq!((shown(&v)[0].as_str(), v.above), ("89", 0.5));
+        assert_eq!((shown(&v)[0].as_str(), v.above), ("90", -0.25));
+        v.scroll(-0.5, PLAIN);
+        v.show_rows(PLAIN);
+        assert_eq!((shown(&v)[0].as_str(), v.above), ("89", 0.25));
     }
 
     #[test]

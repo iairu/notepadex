@@ -184,7 +184,7 @@ pub fn take_keys(app: &mut App, ctx: &egui::Context) {
             k(Key::Home),
             k(Key::End),
             k(Key::Escape),
-            i.consume_key(egui::Modifiers::CTRL | egui::Modifiers::ALT, Key::F),
+            i.consume_key(egui::Modifiers::COMMAND | egui::Modifiers::ALT, Key::F),
         ];
         let mut clipboard = Vec::new();
         i.events.retain(|e| {
@@ -1398,7 +1398,11 @@ impl App {
                         acts.push(Act::Refresh);
                         handled = true;
                     }
-                    if button(ui, Glyph::Filter, "Filter (Ctrl+Alt+F)") {
+                    if button(
+                        ui,
+                        Glyph::Filter,
+                        &crate::shortcuts::shown("Filter (Ctrl+Alt+F)"),
+                    ) {
                         acts.push(Act::ToggleFilter);
                         handled = true;
                     }

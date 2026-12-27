@@ -57,7 +57,7 @@ pub fn chord_hints(p: Preset, prefix: &str) -> Vec<(String, String)> {
         .iter()
         .map(|(c, _, what)| {
             let key = match c {
-                Cont::Ctrl(c) => format!("Ctrl+{}", c.to_ascii_uppercase()),
+                Cont::Ctrl(c) => shortcuts::shown(&format!("Ctrl+{}", c.to_ascii_uppercase())),
                 Cont::Plain(c) => c.to_string(),
             };
             (key, (*what).to_string())
@@ -164,7 +164,13 @@ pub fn chord_frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) 
         app.chords.pending = None;
         return;
     }
-    let (ctrl, shift) = ctx.input(|i| (i.modifiers.ctrl || i.modifiers.command, i.modifiers.shift));
+    // (on a Mac Cmd+X, Cmd+C and Cmd+V stay the clipboard's in Emacs's keys
+    // too, and its own are pressed with Control)
+    let mac = shortcuts::mac::on();
+    let (ctrl, shift) = ctx.input(|i| {
+        let m = i.modifiers;
+        (m.ctrl || m.command && !mac, m.shift)
+    });
     let mut events = ctx.input_mut(|i| std::mem::take(&mut i.events));
     let mut kept = Vec::with_capacity(events.len());
     let mut note = None;
@@ -189,14 +195,14 @@ pub fn chord_frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) 
                 } if emacs && modifiers.alt && !modifiers.ctrl && !modifiers.shift => {
                     commands.push(CMD_COMMAND_PALETTE);
                 }
-                // Ctrl+V: Page Down
-                E::Paste(_) if emacs && ctrl && !shift => kept.push(E::Key {
-                    key: Key::PageDown,
-                    physical_key: None,
+                E::Key {
+                    key: Key::V,
                     pressed: true,
-                    repeat: false,
-                    modifiers: Modifiers::NONE,
-                }),
+                    modifiers,
+                    ..
+                } if emacs && mac && *modifiers == Modifiers::CTRL => kept.push(page_down()),
+                // Ctrl+V: Page Down
+                E::Paste(_) if emacs && ctrl && !shift => kept.push(page_down()),
                 _ => kept.push(ev),
             }
             continue;
@@ -217,7 +223,7 @@ pub fn chord_frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) 
                         // Ctrl+G cancels, as in Emacs
                         Some('g') if emacs => {
                             app.chords.pending = None;
-                            note = Some(format!("{prefix} Ctrl+G: cancelled"));
+                            note = Some(shortcuts::shown(&format!("{prefix} Ctrl+G: cancelled")));
                             continue;
                         }
                         Some(c) => Cont::Ctrl(c),
@@ -275,7 +281,7 @@ pub fn chord_frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) 
                     Cont::Ctrl(c) => format!("Ctrl+{}", c.to_ascii_uppercase()),
                     Cont::Plain(c) => c.to_string(),
                 };
-                note = Some(format!("{prefix} {key} is undefined"));
+                note = Some(shortcuts::shown(&format!("{prefix} {key} is undefined")));
             }
         }
     }
@@ -285,6 +291,16 @@ pub fn chord_frame(app: &mut App, ctx: &egui::Context, commands: &mut Vec<i32>) 
     });
     if let Some(n) = note {
         app.notify(ctx, n);
+    }
+}
+
+fn page_down() -> egui::Event {
+    egui::Event::Key {
+        key: Key::PageDown,
+        physical_key: None,
+        pressed: true,
+        repeat: false,
+        modifiers: Modifiers::NONE,
     }
 }
 

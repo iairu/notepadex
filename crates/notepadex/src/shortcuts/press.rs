@@ -127,7 +127,7 @@ pub fn is_shifted(e: &Event, s: &KeyboardShortcut) -> bool {
     m.shift
         && s.modifiers.shift
         && m.alt == s.modifiers.alt
-        && (m.ctrl || m.command) == (s.modifiers.ctrl || s.modifiers.command)
+        && super::mac::held(*m, s, false)
         && *key != s.logical_key
         && known(*key, *physical_key) == Some(s.logical_key)
 }
@@ -270,7 +270,7 @@ fn take(events: &mut Vec<Event>, held: Modifiers, memory: &mut Memory) -> Taken 
 /// The names of the keys, as they are drawn.
 fn caps(m: Modifiers, key: Option<Key>) -> Vec<&'static str> {
     let held = [
-        (m.ctrl || m.command, "Ctrl"),
+        (m.ctrl || m.command, super::mac::ctrl_name(m, key)),
         (m.alt, "Alt"),
         (m.shift, "Shift"),
     ];

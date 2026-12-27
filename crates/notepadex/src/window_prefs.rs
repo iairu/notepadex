@@ -17,6 +17,11 @@ pub const DARK_MODE: &str = "Dark Mode";
 pub const TITLE_BAR: &str = "Title Bar";
 pub const NATIVE_TITLEBAR: &str = "IDC_CHECK_NATIVETITLEBAR";
 pub const DISABLE_PALETTE: &str = "IDC_CHECK_DISABLEPALETTE";
+pub const PALETTE_ICON: &str = "IDC_CHECK_PALETTEICON";
+/// NotepadEX's own on the General page (see menu_bar.rs).
+pub const AUTO_HIDE_MENU: &str = "IDC_CHECK_AUTOHIDEMENUBAR";
+pub const ALT_FOCUSES_MENU: &str = "IDC_CHECK_ALTFOCUSMENUBAR";
+pub const REFOCUS: &str = "IDC_CHECK_REFOCUSEDITOR";
 
 /// Title Bar: whether the operating system draws the title bar. The web
 /// app is in the browser's window, so it never does.
@@ -59,6 +64,7 @@ pub fn defaults(page: &str, d: &mut DialogState) {
             crate::native_lang::fill_combo(d);
             d.set_items("IDC_COMBO_DIALOG_FONT_SIZE", &FONT_SIZES);
             d.set_items("IDC_COMBO_DIALOG_FONT_NAME", &[]);
+            d.set_checked(REFOCUS, true);
         }
         TOOLBAR => {
             // Fluent UI: small, partial colorization in the default colour
@@ -151,7 +157,14 @@ const TONES: [&str; 8] = [
 /// dark mode is on.
 pub fn sync_enabled(page: &str, d: &mut DialogState, dark: bool) {
     match page {
+        GENERAL => {
+            // it is hidden already
+            disable(d, &["IDC_CHECK_HIDEMENUBAR"], d.checked(AUTO_HIDE_MENU));
+        }
         TITLE_BAR => {
+            // the system's title bar has no room for either
+            let none = native_titlebar(d) || palette_disabled(d);
+            disable(d, &[PALETTE_ICON], none);
             // the browser draws the web app's window
             disable(d, &[NATIVE_TITLEBAR], crate::platform::IS_WEB);
         }
@@ -213,6 +226,10 @@ pub fn sync_enabled(page: &str, d: &mut DialogState, dark: bool) {
 pub struct General {
     /// Menu: Hide (use Alt or F10 key to toggle).
     pub hide_menu: bool,
+    /// Menu: Auto-hide.
+    pub auto_hide_menu: bool,
+    /// Menu: Focus on Alt press.
+    pub alt_focuses_menu: bool,
     /// Menu: Hide right shortcuts ＋ ▼ ✕.
     pub hide_right_shortcuts: bool,
     /// Status Bar: Hide.
@@ -231,6 +248,8 @@ impl General {
         };
         General {
             hide_menu: d.checked("IDC_CHECK_HIDEMENUBAR"),
+            auto_hide_menu: d.checked(AUTO_HIDE_MENU),
+            alt_focuses_menu: d.checked(ALT_FOCUSES_MENU),
             hide_right_shortcuts: d.checked("IDC_CHECK_HIDERIGHTSHORTCUTSOFMENUBAR"),
             hide_status: d.checked("IDC_CHECK_HIDESTATUSBAR"),
             font_points: pick("IDC_COMBO_DIALOG_FONT_SIZE")
@@ -238,6 +257,13 @@ impl General {
                 .unwrap_or(8),
             font_name: d.text(FONT_CHOSEN).to_string(),
         }
+    }
+}
+
+impl General {
+    /// The menu bar is only there when it is asked for.
+    pub fn menu_hidden(&self) -> bool {
+        self.hide_menu || self.auto_hide_menu
     }
 }
 
@@ -576,6 +602,9 @@ mod tests {
         let g = General::read(&page(GENERAL));
         assert_eq!(g.font_points, 8);
         assert!(!g.hide_menu && !g.hide_status);
+        assert!(!g.auto_hide_menu && !g.alt_focuses_menu);
+        assert!(page(GENERAL).checked(REFOCUS));
+        assert!(!page(TITLE_BAR).checked(PALETTE_ICON));
     }
 
     #[test]
@@ -595,7 +624,7 @@ mod tests {
         assert!(stored_native_titlebar(&stored));
         // its template is in the resources, with both check boxes
         let dlg = crate::resources::dialog("IDD_PREFERENCE_SUB_TITLEBAR");
-        for id in [NATIVE_TITLEBAR, DISABLE_PALETTE] {
+        for id in [NATIVE_TITLEBAR, DISABLE_PALETTE, PALETTE_ICON] {
             assert!(dlg.controls.iter().any(|c| c.id_name == id), "{id}");
         }
     }

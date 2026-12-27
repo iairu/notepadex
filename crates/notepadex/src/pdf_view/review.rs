@@ -665,7 +665,12 @@ pub fn card(
                 } else {
                     "Add Comment"
                 };
-                if ui.button(label).on_hover_text("Ctrl+Enter").clicked() || send {
+                if ui
+                    .button(label)
+                    .on_hover_text(crate::shortcuts::shown("Ctrl+Enter"))
+                    .clicked()
+                    || send
+                {
                     let text = card.text.trim_end().to_string();
                     match (&card.subject, &note) {
                         (Subject::Note(id), Some(n)) => {

@@ -159,8 +159,9 @@ pub fn shows(app: &App, index: usize) -> bool {
     let tab = &app.tabs[index];
     app.images.enabled
         && !app.images.as_text.contains(&tab.id)
-        && !tab.doc.is_dirty()
-        && tab.doc.path.as_deref().and_then(format_of).is_some()
+        // (without a file there is no older picture that it differs from)
+        && (tab.doc.path.is_none() || !tab.doc.is_dirty())
+        && format_of(tab.kind_path()).is_some()
 }
 
 /// Decodes `bytes` (crate::apart), and whether it is an animation. An SVG is
@@ -214,7 +215,7 @@ fn ensure(app: &mut App, ctx: &egui::Context, index: usize) {
     if app.images.views.get(&id).is_some_and(|v| v.revision == rev) {
         return;
     }
-    let format = tab.doc.path.as_deref().and_then(format_of).unwrap_or("PNG");
+    let format = format_of(tab.kind_path()).unwrap_or("PNG");
     let known = app.images.coming.get(&id);
     let new = known.is_none_or(|c| c.revision != rev);
     if new {
@@ -346,13 +347,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             if !app.images.as_text.remove(&tab_id) {
                 app.images.as_text.insert(tab_id);
             }
-            if app.tabs[index]
-                .doc
-                .path
-                .as_deref()
-                .and_then(format_of)
-                .is_none()
-            {
+            if format_of(app.tabs[index].kind_path()).is_none() {
                 app.notify(ctx, "The document is not a picture the viewer opens");
             }
         }
@@ -480,21 +475,21 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 ui.separator();
                 if ui
                     .selectable_label(view.zoom.is_none(), "Fit")
-                    .on_hover_text("Fit to Window (Ctrl+0)")
+                    .on_hover_text(crate::shortcuts::shown("Fit to Window (Ctrl+0)"))
                     .clicked()
                 {
                     command = Some(CMD_IMAGE_FIT);
                 }
                 if ui
                     .selectable_label(view.zoom == Some(1.0), "100%")
-                    .on_hover_text("Actual Size (Ctrl+1)")
+                    .on_hover_text(crate::shortcuts::shown("Actual Size (Ctrl+1)"))
                     .clicked()
                 {
                     command = Some(CMD_IMAGE_ACTUAL);
                 }
                 if ui
                     .button("+")
-                    .on_hover_text("Zoom In (Ctrl+Plus)")
+                    .on_hover_text(crate::shortcuts::shown("Zoom In (Ctrl+Plus)"))
                     .clicked()
                 {
                     command = Some(CMD_IMAGE_ZOOM_IN);
@@ -502,7 +497,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 ui.label(format!("{:.0}%", zoom * 100.0));
                 if ui
                     .button("−")
-                    .on_hover_text("Zoom Out (Ctrl+Minus)")
+                    .on_hover_text(crate::shortcuts::shown("Zoom Out (Ctrl+Minus)"))
                     .clicked()
                 {
                     command = Some(CMD_IMAGE_ZOOM_OUT);

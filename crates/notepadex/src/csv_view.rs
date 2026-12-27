@@ -171,15 +171,15 @@ pub fn escape(value: &str, delim: char) -> String {
 /// language.
 pub fn extension(app: &App, index: usize) -> Option<String> {
     app.tabs[index]
-        .doc
-        .path
-        .as_deref()
-        .and_then(|p| p.extension())
+        .kind_path()
+        .extension()
         .map(|e| e.to_string_lossy().to_ascii_lowercase())
 }
 
 pub fn is_table(app: &App, index: usize) -> bool {
     excel::of(&app.tabs[index].doc).is_some()
+        // synced from another device: the sheet it had in front
+        || excel::is_excel(app.tabs[index].kind_path())
         || extension(app, index)
             .is_some_and(|e| matches!(e.as_str(), "csv" | "tsv" | "tab" | "psv"))
         || crate::lsp::language_of(app, index)
