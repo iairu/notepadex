@@ -1043,7 +1043,10 @@ class Mouse:
                 x, y = x + 2, y + 2
                 self.to(x, y)
             time.sleep(0.7)
-            self.to(x + 5, y + 5)
+            # a maximized window comes loose only after a while
+            for _ in range(20):
+                x, y = x + 3, y + 3
+                self.to(x, y)
             wait_for("the window follows the mouse", 10, lambda: self.place() != before)
             for dx, dy in by:
                 for _ in range(20):
