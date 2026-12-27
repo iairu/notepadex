@@ -8,6 +8,10 @@
 //! ([`take`]) before they draw: a notch is on screen in the same frame. A
 //! finger on a touchpad scrolls by the way it goes, a row whenever it has
 //! gone as far as one.
+//!
+//! With the Windows key (Super) held, or Control on a Mac, everything scrolls
+//! [`FASTER`] times as far, with Shift sideways ([`Faster`]). Ctrl, or Cmd on
+//! a Mac, zooms.
 
 use crate::dialogs::Dialogs;
 use egui::{
@@ -94,6 +98,48 @@ fn notch(axis: usize, page: f32) -> f32 {
     match n {
         PAGE_A_NOTCH => page,
         n => n as f32,
+    }
+}
+
+/// How many times as far the wheel scrolls with the key for it held.
+pub const FASTER: f32 = 5.0;
+
+/// Makes the wheel scroll faster with the key for it, in every window. It has
+/// to come before the other plugins that take the wheel.
+pub struct Faster;
+
+impl egui::Plugin for Faster {
+    fn debug_name(&self) -> &'static str {
+        "notepadex faster scrolling"
+    }
+
+    fn input_hook(&mut self, _ctx: &Context, input: &mut RawInput) {
+        let mac = crate::shortcuts::mac::on();
+        for e in &mut input.events {
+            if let Event::MouseWheel {
+                delta, modifiers, ..
+            } = e
+            {
+                if goes_faster(mac, *modifiers) {
+                    *delta *= FASTER;
+                    // egui zooms with any of these
+                    modifiers.ctrl = false;
+                    modifiers.command = false;
+                    modifiers.mac_cmd = false;
+                }
+            }
+        }
+    }
+}
+
+/// Whether the key for faster scrolling is held and the one for zooming is
+/// not. The Windows key is `mac_cmd` in the events of the wheel: so say
+/// browsers, and our eframe (its NOTEPADEX.md).
+fn goes_faster(mac: bool, m: egui::Modifiers) -> bool {
+    if mac {
+        m.ctrl && !m.mac_cmd
+    } else {
+        m.mac_cmd && !m.ctrl
     }
 }
 
@@ -265,6 +311,28 @@ mod tests {
         assert_eq!(t.notches, vec2(1.0, -2.0));
         assert_eq!(t.points, vec2(2.0, 5.0));
         assert_eq!(t.pages, vec2(0.0, 1.0));
+    }
+
+    #[test]
+    fn the_key_that_scrolls_faster() {
+        let win = Modifiers::MAC_CMD;
+        // as a browser has it
+        let meta = Modifiers::MAC_CMD | Modifiers::COMMAND;
+        let ctrl = Modifiers::CTRL | Modifiers::COMMAND;
+        for (m, elsewhere, mac) in [
+            (Modifiers::NONE, false, false),
+            (Modifiers::SHIFT, false, false),
+            (Modifiers::CTRL, false, true),
+            (ctrl, false, true),
+            (ctrl | Modifiers::SHIFT, false, true),
+            (win, true, false),
+            (meta, true, false),
+            (meta | Modifiers::SHIFT, true, false),
+            (ctrl | win, false, false),
+        ] {
+            assert_eq!(goes_faster(false, m), elsewhere, "{m:?}");
+            assert_eq!(goes_faster(true, m), mac, "{m:?} on a Mac");
+        }
     }
 
     #[test]

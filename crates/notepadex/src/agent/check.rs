@@ -143,9 +143,9 @@ pub(super) fn frame(a: &mut Agent) {
     }
 }
 
-/// The end of the thread: what is being looked at, or what is wrong.
+/// At the end of the thread and in Inline Assist: what is being looked at, or what is wrong.
 pub(super) fn ui(ui: &mut Ui, a: &Agent, t: &crate::theme::Theme, actions: &mut Vec<Action>) {
-    let Some(c) = a.check_now().filter(|_| !a.busy()) else {
+    let Some(c) = a.check_now() else {
         return;
     };
     let State::Failed(why) = &c.state else {

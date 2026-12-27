@@ -68,6 +68,8 @@
 //!   Preferences as Zed and VS Code show them.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
+//! - `proportional` clicks, scrolls and wraps in fonts that are not
+//!   monospaced.
 //! - `python_packages` installs what a notebook imports, and makes an
 //!   environment from a template.
 //! - `quick_note` adds notes to the daily note, the Scratchpad and the tasks.
@@ -190,6 +192,7 @@ mod prefs_styles;
 mod printing;
 mod profiler;
 mod project;
+mod proportional;
 mod python_env;
 mod python_packages;
 mod quick_note;
@@ -370,7 +373,9 @@ fn child(name: &str, home: &std::path::Path) -> std::process::Command {
     child
 }
 
-/// A folder for the files of a test, in its own home.
+/// A folder for the files of a test, in its own home. Its path is the one
+/// the app shows: the temporary folder of Windows can have a short name
+/// (`RUNNER~1`).
 pub fn work_dir() -> PathBuf {
     let home = std::env::current_dir().unwrap();
     // (run by hand, in a debugger, a test starts where the shell is)
@@ -380,7 +385,7 @@ pub fn work_dir() -> PathBuf {
     );
     let dir = home.join("work");
     std::fs::create_dir_all(&dir).unwrap();
-    dir
+    nex_core::fs::canonicalize(&dir).unwrap()
 }
 
 /// Collects what is wrong, so that one run shows all of it.

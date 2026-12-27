@@ -106,7 +106,9 @@ Principles:
   Windows' Animation effects.
 - The editor scrolls by whole rows, whichever way it is scrolled. Preferences > MISC. >
   Scrolling sets how many rows and columns a notch of the mouse wheel moves; 0, the default,
-  takes the setting of Windows (3 on other systems).
+  takes the setting of Windows (3 on other systems). With the Windows key (Super) held, or
+  Control on macOS, everything scrolls five times as far, with Shift sideways. Ctrl and the
+  wheel zoom, Cmd on macOS.
 - Middle-click scrolling, as in web browsers, in the text, lists and panels; Preferences >
   MISC. > Middle-click scrolling turns it off.
 - On Windows the `notepadex` and `nex` commands are optional: a tick on the installer's

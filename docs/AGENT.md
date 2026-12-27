@@ -226,7 +226,11 @@ For external agents, the files of edit, delete and move tool calls are kept befo
 
 ## Inline Assist
 
-Select text, or put the caret where new text should go, then press **Ctrl+Shift+I** (or **Edit > Inline Assist...**). Type what you want and press Enter. The model gets the document around the selection with Zed's prompt, and its rewrite shows as a diff. **Accept** (Ctrl+Enter) replaces the selection as one undo step, **Reject** (Esc) leaves it, and **Regenerate** asks again. The Shortcut Mapper can give Inline Assist another key; Zed's Ctrl+Enter is Notepad++'s word completion.
+Select text, or put the caret where new text should go, then press **Ctrl+Shift+I** (or **Edit > Inline Assist...**). Type what you want and press Enter. The model gets the document around the selection with Zed's prompt, and its rewrite shows as a diff. **Accept** (Ctrl+Enter) replaces the selection as one undo step, **Reject** (Esc) leaves it, and **Regenerate** asks again.
+
+The lists beside the prompt are those of the Agent Panel: every model, the external agents (desktop only), and the models of the agent picked. The choice is one for both, so changing it here changes it in the panel too. An external agent answers in a session of its own, which is not in History. It may read the project's files, but NotepadEX refuses what it asks permission for, does not write files for it, and has it use its read-only or asking mode when it has one. When it wants you to sign in, its sign-in methods are buttons under the prompt.
+
+The Shortcut Mapper can give Inline Assist another key; Zed's Ctrl+Enter is Notepad++'s word completion.
 
 The settings are kept in `agent.json` in the NotepadEX settings folder (`externalAgents`, `contextServers`, `useRules`, `maxToolRounds`, `keepThreads`, `ownCopy` and `hideSecrets` among them).
 

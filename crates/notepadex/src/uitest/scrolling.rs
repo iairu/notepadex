@@ -264,3 +264,54 @@ fn set_in_preferences() {
         assert_eq!((page.text(ROWS), page.text(COLUMNS)), ("5", "8"));
     });
 }
+
+/// The Windows key, or Control on a Mac, scrolls faster; Ctrl, or Cmd on a
+/// Mac, zooms. Each does only that.
+#[test]
+fn faster_or_zoomed() {
+    isolated("scrolling::faster_or_zoomed", || {
+        let mut ui = open(false);
+        let mut p = Problems::default();
+        let win = Modifiers::MAC_CMD;
+        let ctrl = Modifiers::CTRL | Modifiers::COMMAND;
+        let control = Modifiers::CTRL;
+        let cmd = Modifiers::MAC_CMD | Modifiers::COMMAND;
+        let shift = Modifiers::SHIFT;
+        let fast = 3.0 * crate::scrolling::FASTER;
+        for (mac, held, to, zoom) in [
+            (false, win, (fast, 0.0), 0.0),
+            (false, win | shift, (0.0, fast), 0.0),
+            // as a browser has the Windows key
+            (false, cmd, (fast, 0.0), 0.0),
+            (false, ctrl, (0.0, 0.0), -1.0),
+            (true, control, (fast, 0.0), 0.0),
+            (true, control | shift, (0.0, fast), 0.0),
+            // as a browser has Control
+            (true, ctrl, (fast, 0.0), 0.0),
+            (true, cmd, (0.0, 0.0), -1.0),
+        ] {
+            crate::shortcuts::mac::set(mac);
+            ui.app().tab().view.scroll_to_line = Some(100);
+            frames(&mut ui, 20);
+            let (at, size) = (place(&mut ui), ui.app().zoom);
+            turn(&mut ui, MouseWheelUnit::Line, vec2(0.0, -1.0), held);
+            frames(&mut ui, 20);
+            let (now, zoomed) = (place(&mut ui), ui.app().zoom - size);
+            let went = (now.0 - at.0, now.1 - at.1);
+            let name = format!("mac: {mac}, {held:?}");
+            if zoom == 0.0 {
+                let right = (went.0 - to.0).abs() < 0.01 && (went.1 - to.1).abs() < 0.02;
+                p.check(right, || format!("{name}: went {went:?}, not {to:?}"));
+            }
+            p.check(zoomed == zoom, || format!("{name}: zoomed by {zoomed}"));
+            // back to the first column
+            turn(
+                &mut ui,
+                MouseWheelUnit::Line,
+                vec2(99.0, 0.0),
+                Modifiers::NONE,
+            );
+        }
+        p.finish();
+    });
+}

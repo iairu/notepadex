@@ -319,7 +319,7 @@ pub fn paint(
     view: &DeceptiveView,
     tab: usize,
     rows: Range<usize>,
-    x_at: impl Fn(usize) -> f32,
+    x_at: impl Fn(usize, usize) -> f32,
     row_top: impl Fn(usize) -> f32,
     elsewhere: impl Fn((usize, usize)) -> Option<Vec<(f32, f32, f32)>>,
 ) {
@@ -338,7 +338,7 @@ pub fn paint(
         let at: Vec<(f32, f32, f32)> = elsewhere(range).unwrap_or_else(|| {
             crate::lsp_ui::row_spans(doc, lay, range, tab, rows.clone())
                 .into_iter()
-                .map(|(r, a, b)| (x_at(a), x_at(b), row_top(r) + height))
+                .map(|(r, a, b)| (x_at(r, a), x_at(r, b), row_top(r) + height))
                 .collect()
         });
         let colour = colour(m.kind);

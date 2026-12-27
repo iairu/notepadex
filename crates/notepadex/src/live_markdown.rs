@@ -17,6 +17,7 @@
 //! many rows as it needs ([`Rows`]): a paragraph full of links wraps by
 //! what is read of it, not by the addresses in it.
 
+use crate::proportional::Fit;
 use egui::text::{CCursor, LayoutJob, TextFormat};
 use egui::{pos2, vec2, Color32, FontId, Painter, Rect, Stroke};
 use nex_core::Document;
@@ -441,9 +442,19 @@ pub struct Rows<'a> {
     pub blocks: &'a Blocks,
     pub raw: &'a [(usize, usize)],
     pub char_em: f32,
+    /// The room of a row, in a font that is not monospaced.
+    pub fit: Option<Fit>,
 }
 
 impl Rows<'_> {
+    /// Where a line that shows its source breaks.
+    fn source_breaks(&self, text: &str, width: usize, indent: usize, tab: usize) -> Vec<usize> {
+        match self.fit {
+            Some(fit) => fit.breaks(text, indent, tab),
+            None => crate::wrap::breaks_indented(text, width, indent, tab),
+        }
+    }
+
     /// Lines that take no row: what is under a header row or a heading, and
     /// the lines a formula or diagram stands in place of.
     pub fn hides(&self, line: usize) -> bool {
@@ -474,27 +485,32 @@ impl Rows<'_> {
         };
         let kind = self.blocks.kind(line);
         if is_raw(self.raw, line) {
-            if raw_scale(kind, text, Some(width), tab) > 1.0 {
+            if raw_scale(kind, text, Some(width), self.fit, tab) > 1.0 {
                 return (Vec::new(), 0);
             }
             let hang = match kind {
                 Kind::Text | Kind::Callout(_) => hang_of(text, width),
                 _ => 0,
             };
-            let b = crate::wrap::breaks_indented(text, width, hang, tab);
+            let b = self.source_breaks(text, width, hang, tab);
             return (b, hang);
         }
         // a line that fits is one row, however it is drawn
-        let short = text.len() <= width * 2 / 3 || text.len() < 24;
+        // (in any font: a capital W is wider than a digit)
+        let short = match self.fit {
+            Some(_) => text.len() <= width / 4,
+            None => text.len() <= width * 2 / 3 || text.len() < 24,
+        };
         if kind != Kind::TableHeader && kind != Kind::TableRow && short {
             return (Vec::new(), 0);
         }
-        match &*composed(self.blocks, line, text, Some(width), self.char_em, tab) {
+        let room = (Some(width), self.fit);
+        match &*composed(self.blocks, line, text, room, self.char_em, tab) {
             Composed {
                 show: Render::Line(_),
                 breaks,
             } => (breaks.clone(), 0),
-            _ => (crate::wrap::breaks_indented(text, width, 0, tab), 0),
+            _ => (self.source_breaks(text, width, 0, tab), 0),
         }
     }
 }
@@ -521,7 +537,13 @@ fn heading_scale(level: u8) -> f32 {
 
 /// How much larger a line that shows its source is drawn: a heading that
 /// fits the row at its size.
-pub fn raw_scale(kind: Kind, text: &str, width: Option<usize>, tab: usize) -> f32 {
+pub fn raw_scale(
+    kind: Kind,
+    text: &str,
+    width: Option<usize>,
+    fit: Option<Fit>,
+    tab: usize,
+) -> f32 {
     let level = match kind {
         Kind::SetextText(l) => l,
         Kind::Text => crate::md_format::Lead::of(text).heading as u8,
@@ -533,6 +555,13 @@ pub fn raw_scale(kind: Kind, text: &str, width: Option<usize>, tab: usize) -> f3
         return 1.0;
     }
     let scale = heading_scale(level);
+    if let Some(fit) = fit {
+        return if fit.smaller(scale).breaks(text, 0, tab).is_empty() {
+            scale
+        } else {
+            1.0
+        };
+    }
     let cols = crate::editor::col_of(text, usize::MAX, tab);
     match width {
         Some(w) if (cols + 1) as f32 * scale > w as f32 => 1.0,
@@ -672,7 +701,14 @@ impl Grid {
                     width_of(chars[a..b].iter().copied())
                 } else {
                     let mut out = LiveLine::default();
-                    inline(&chars[..b], a, St::default(), char_em, &mut out);
+                    inline(
+                        &chars[..b],
+                        a,
+                        Holds::Inline,
+                        St::default(),
+                        char_em,
+                        &mut out,
+                    );
                     width_of(out.chars.iter().map(|c| c.c))
                 };
                 *w = (*w).max(n);
@@ -713,7 +749,11 @@ fn width_of(chars: impl Iterator<Item = char>) -> usize {
     chars.map(crate::editor::char_cols).sum()
 }
 
-type CacheKey = (Kind, Option<usize>, u32, usize, u64);
+/// The columns of a row, None when lines do not wrap, and its room in a font
+/// that is not monospaced.
+type Room = (Option<usize>, Option<Fit>);
+
+type CacheKey = (Kind, Room, u32, usize, u64);
 
 type Lately = std::collections::HashMap<u64, (CacheKey, String, Arc<Composed>)>;
 
@@ -880,12 +920,12 @@ fn block_prefix(chars: &[char]) -> (LiveLine, Prefix, usize) {
 }
 
 /// Line `line` of the document as it is drawn when no caret is on it, in
-/// rows of `width` columns (None: they do not wrap).
+/// rows of `room` (None: they do not wrap).
 pub fn composed(
     blocks: &Blocks,
     line: usize,
     text: &str,
-    width: Option<usize>,
+    room: Room,
     char_em: f32,
     tab: usize,
 ) -> Arc<Composed> {
@@ -905,7 +945,7 @@ pub fn composed(
         h.finish()
     };
     let grid_hash = grid.as_ref().map_or(0, |g| hash(&|h| g.hash(h)));
-    let key: CacheKey = (kind, width, char_em.to_bits(), tab, grid_hash);
+    let key: CacheKey = (kind, room, char_em.to_bits(), tab, grid_hash);
     let id = hash(&|h| (key, text).hash(h));
     let known = COMPOSED.with_borrow(|c| {
         c.get(&id)
@@ -915,7 +955,7 @@ pub fn composed(
     if let Some(c) = known {
         return c;
     }
-    let made = Arc::new(compose(kind, text, width, grid.as_deref(), char_em, tab));
+    let made = Arc::new(compose(kind, text, room, grid.as_deref(), char_em, tab));
     COMPOSED.with_borrow_mut(|c| {
         if c.len() >= KEPT {
             c.clear();
@@ -928,7 +968,7 @@ pub fn composed(
 fn compose(
     kind: Kind,
     text: &str,
-    width: Option<usize>,
+    (width, fit): Room,
     grid: Option<&Grid>,
     char_em: f32,
     tab: usize,
@@ -949,9 +989,10 @@ fn compose(
     expand_tabs(&mut l, tab);
     let mut breaks = Vec::new();
     if let Some(width) = width.filter(|_| !l.code_block) {
-        let width = ((width as f32 / heading_scale(l.heading)) as usize).max(4);
+        let scale = heading_scale(l.heading);
+        let width = ((width as f32 / scale) as usize).max(4);
         let len = text.chars().count();
-        breaks = flow(&mut l, width, len);
+        breaks = flow(&mut l, (width, fit.map(|f| f.smaller(scale))), len);
     }
     Composed {
         show: Render::Line(l),
@@ -1021,13 +1062,20 @@ impl LiveLine {
 
 /// Breaks the line into rows of `width` columns, with `\n`s; where the rows
 /// after the first start in the source.
-fn flow(l: &mut LiveLine, width: usize, len: usize) -> Vec<usize> {
-    let text: String = l.chars.iter().map(|c| c.c).collect();
-    if width_of(text.chars()) <= width {
-        return Vec::new();
-    }
+fn flow(l: &mut LiveLine, (width, fit): (usize, Option<Fit>), len: usize) -> Vec<usize> {
     let hang = l.hang().min(width / 2);
-    let at = crate::wrap::breaks_indented(&text, width, hang, 4);
+    let at = if let Some(fit) = fit {
+        // (the room of a formula is counted in digits)
+        let char = |c: &Ch| if c.st.math != 0 { '0' } else { c.c };
+        let text: String = l.chars.iter().map(char).collect();
+        fit.breaks(&text, hang, 4)
+    } else {
+        let text: String = l.chars.iter().map(|c| c.c).collect();
+        if width_of(text.chars()) <= width {
+            return Vec::new();
+        }
+        crate::wrap::breaks_indented(&text, width, hang, 4)
+    };
     if at.is_empty() {
         return Vec::new();
     }
@@ -1103,7 +1151,7 @@ fn table_row(text: &str, header: bool, g: &Grid, widths: &[usize], char_em: f32)
             maths: std::mem::take(&mut out.maths),
             ..Default::default()
         };
-        inline(&chars[..b], a, base, char_em, &mut cell);
+        inline(&chars[..b], a, Holds::Inline, base, char_em, &mut cell);
         out.maths = std::mem::take(&mut cell.maths);
         for ch in &mut cell.chars {
             // `<br>` in a cell
@@ -1239,7 +1287,7 @@ fn render_in(kind: Kind, text: &str, char_em: f32) -> Render {
                 bold: kind == Kind::TableHeader,
                 ..Default::default()
             };
-            inline(&chars, 0, base, char_em, &mut out);
+            inline(&chars, 0, Holds::Inline, base, char_em, &mut out);
             for ch in &mut out.chars {
                 if ch.c == '|' && !ch.st.code {
                     ch.st.dim = true;
@@ -1254,7 +1302,14 @@ fn render_in(kind: Kind, text: &str, char_em: f32) -> Render {
                 ..Default::default()
             };
             let lead = chars.iter().take_while(|&&c| c == ' ').count();
-            inline(&chars, lead, St::default(), char_em, &mut out);
+            inline(
+                &chars,
+                lead,
+                Holds::Inline,
+                St::default(),
+                char_em,
+                &mut out,
+            );
             non_empty(out, &chars)
         }
         Kind::CalloutTitle(callout) => {
@@ -1290,7 +1345,7 @@ fn render_in(kind: Kind, text: &str, char_em: f32) -> Render {
                     put(&mut out, c, src);
                 }
             } else {
-                inline(&chars, from, base, char_em, &mut out);
+                inline(&chars, from, Holds::Inline, base, char_em, &mut out);
             }
             Render::Line(out)
         }
@@ -1368,6 +1423,10 @@ fn render_text(chars: &[char], char_em: f32) -> Render {
     inline(
         &chars[..end],
         start + lead,
+        match p.heading {
+            0 => Holds::Blocks,
+            _ => Holds::Inline,
+        },
         St::default(),
         char_em,
         &mut out,
@@ -1392,22 +1451,40 @@ fn non_empty(out: LiveLine, chars: &[char]) -> Render {
 /// crate::wiki.
 const NOTE_LINK: &str = "nex-note:";
 
+/// What a text can hold.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Holds {
+    /// Also the start of a block, such as a link definition.
+    Blocks,
+    /// Inline Markdown alone, as a heading or a table cell: `24. May` and
+    /// `- x` are text there and no list items.
+    Inline,
+}
+
 /// The inline Markdown of `chars[from..]` (emphasis, code, links...) as
 /// output chars, after those in `out`.
-fn inline(chars: &[char], from: usize, base: St, char_em: f32, out: &mut LiveLine) {
+fn inline(chars: &[char], from: usize, holds: Holds, base: St, char_em: f32, out: &mut LiveLine) {
     use pulldown_cmark::{Event, LinkType, Options, Parser, Tag, TagEnd};
-    let content: String = chars[from..].iter().collect();
+    // the parser reads blocks first, and in a heading there are none; the
+    // `#` after it keeps those that the text itself ends with
+    let (before, after) = match holds {
+        Holds::Blocks => ("", ""),
+        Holds::Inline => ("# ", " #"),
+    };
+    let mut content = String::from(before);
+    content.extend(&chars[from..]);
+    content.push_str(after);
     // byte offset in `content` -> char offset in the line
-    let mut char_at = vec![0usize; content.len() + 1];
+    let mut char_at = vec![chars.len(); content.len() + 1];
     {
-        let mut b = 0;
+        char_at[..before.len()].fill(from);
+        let mut b = before.len();
         for (k, c) in chars[from..].iter().enumerate() {
             for x in 0..c.len_utf8() {
                 char_at[b + x] = from + k;
             }
             b += c.len_utf8();
         }
-        char_at[b] = chars.len();
     }
     let mut st = base;
     let (mut bold, mut italic, mut strike) = (0, 0, 0);
@@ -1845,6 +1922,9 @@ pub struct Look<'a> {
     /// From the top of a row to its text, as on the lines being edited.
     pub lead: f32,
     pub char_w: f32,
+    /// The font is not monospaced: the text is as wide as it makes it, with
+    /// this much more after each character.
+    pub free: Option<f32>,
     pub font: &'a FontId,
     pub fg: Color32,
     pub bg: Color32,
@@ -1969,6 +2049,9 @@ pub fn paint(
             look.origin.y + (look.row + n) as f32 * look.row_h + look.lead
         }
     };
+    let blank = look
+        .free
+        .map(|_| ctx.fonts_mut(|f| f.glyph_width(&base_font, '\u{a0}')));
     let format = |st: St, only_bold: bool, lead_spacing: f32| {
         let bold = st.bold || line.heading > 0;
         let mut colour = if st.link || st.tag {
@@ -2006,19 +2089,31 @@ pub fn paint(
             -1 => egui::Align::Max,
             _ => f.valign,
         };
-        f.extra_letter_spacing = lead_spacing;
+        f.extra_letter_spacing = match blank {
+            // the room of a formula is counted in columns
+            Some(blank) if st.math != 0 => look.char_w * scale - blank,
+            _ => lead_spacing,
+        };
         f
     };
     // each char in its columns, as the line's source has them
     let column = look.char_w * scale;
-    let free = line.chars.iter().any(|c| joined(c.c));
-    let spacing = if free { 0.0 } else { column - advance };
+    let free = look.free.is_some() || line.chars.iter().any(|c| joined(c.c));
+    // (the cells of a table stand in line all the same)
+    let pipes = line.table.as_ref().filter(|_| look.free.is_some());
+    let spacing = match look.free {
+        Some(more) => more * scale,
+        None if free => 0.0,
+        None => column - advance,
+    };
     let job_of = |only_bold: bool| {
         let mut job = LayoutJob::default();
         let mut text = String::new();
         let mut cur: Option<(St, f32)> = None;
         // where the next char lands, and where it should
         let (mut x, mut col) = (0.0f32, 0usize);
+        // the text of a cell is still to come
+        let mut before_cell = true;
         let flush = |job: &mut LayoutJob, text: &mut String, cur: Option<(St, f32)>| {
             if let Some((st, gap)) = cur.filter(|_| !text.is_empty()) {
                 job.append(text, gap, format(st, only_bold, spacing));
@@ -2034,6 +2129,7 @@ pub fn paint(
                 flush(&mut job, &mut text, cur);
                 cur = None;
                 (x, col) = (0.0, 0);
+                before_cell = true;
                 continue;
             }
             let cols = crate::editor::char_cols(ch.c);
@@ -2055,7 +2151,16 @@ pub fn paint(
             } else {
                 want - lands
             };
-            if cur.is_none_or(|(st, _)| st != ch.st) || gap.abs() > 0.05 {
+            before_cell |= pipes.is_some_and(|t| t.pipes.contains(&col));
+            if pipes.is_some() && before_cell && ch.c != ' ' {
+                // from where its column is, after what is as wide as it is
+                before_cell = false;
+                flush(&mut job, &mut text, cur);
+                let before = ctx.fonts_mut(|f| f.layout_job(job.clone()));
+                let last = before.rows.last().and_then(|r| r.glyphs.last());
+                let end = last.map_or(0.0, |g| g.pos.x + g.advance_width);
+                cur = Some((ch.st, (col as f32 * column - end).max(0.0)));
+            } else if cur.is_none_or(|(st, _)| st != ch.st) || gap.abs() > 0.05 {
                 flush(&mut job, &mut text, cur);
                 cur = Some((ch.st, if gap.abs() > 0.05 { gap } else { 0.0 }));
             }
@@ -2300,6 +2405,39 @@ mod tests {
     }
 
     #[test]
+    fn headings_and_cells_keep_what_looks_like_a_list() {
+        for text in [
+            "24. decembra",
+            "1) one",
+            "- dash",
+            "+ plus",
+            "> more",
+            "# hash",
+            "---",
+            "[a]: b",
+            "C #",
+        ] {
+            let setext = Kind::SetextText(1);
+            assert_eq!(shown(setext, text), text);
+            assert_eq!(shown(Kind::Text, &format!("## {text} ##")), text);
+            let title = Kind::CalloutTitle(Callout::Note);
+            let callout = shown(title, &format!("> [!note] {text}"));
+            assert_eq!(callout, format!("  ℹ {text}"));
+            let table = format!("| {text} | b |\n|---|---|\n| {text} | b |");
+            for n in [0, 2] {
+                assert_eq!(drawn(&table, n, None), [format!("  {text}   b")]);
+            }
+        }
+        // the chars still map to their places, and the rest is formatted
+        let l = line("## 24. *máj* [x](y)");
+        let text: String = l.chars.iter().map(|c| c.c).collect();
+        assert_eq!(text, "24. máj x");
+        assert_eq!((l.chars[0].src, l.chars[4].src, l.chars[8].src), (3, 8, 14));
+        assert!(l.chars[4].st.italic && !l.chars[0].st.italic);
+        assert_eq!(l.links, [(8, 9, "y".to_string())]);
+    }
+
+    #[test]
     fn emphasis_code_and_links() {
         let l = line("a **bold** _it_ `x` [link](http://e.com) ~~no~~");
         let text: String = l.chars.iter().map(|c| c.c).collect();
@@ -2392,7 +2530,7 @@ mod tests {
             ..Default::default()
         };
         live.refresh(&doc);
-        let c = composed(&live.blocks, n, &doc.line_text(n), width, 0.6, 4);
+        let c = composed(&live.blocks, n, &doc.line_text(n), (width, None), 0.6, 4);
         let Render::Line(l) = &c.show else {
             return vec!["<source>".into()];
         };
@@ -2421,7 +2559,7 @@ mod tests {
         let doc = Document::from_bytes(t.as_bytes());
         let mut live = LiveView::default();
         live.refresh(&doc);
-        let c = composed(&live.blocks, 2, &doc.line_text(2), Some(18), 0.6, 4);
+        let c = composed(&live.blocks, 2, &doc.line_text(2), (Some(18), None), 0.6, 4);
         let Render::Line(l) = &c.show else { panic!() };
         let t = l.chars.iter().rfind(|c| c.c == 't').unwrap();
         assert_eq!(t.src, 10);
@@ -2475,9 +2613,12 @@ mod tests {
         assert!(s[2].dim && s[3].dim && s[4].bold && s[5].dim && s[9].code);
         let s = source_looks(Kind::Text, "# T");
         assert!(s[0].dim && s[2].bold);
-        assert!(raw_scale(Kind::Text, "# T", Some(80), 4) > 1.5);
-        assert_eq!(raw_scale(Kind::Text, "# A long title", Some(10), 4), 1.0);
-        assert_eq!(raw_scale(Kind::Text, "text", None, 4), 1.0);
+        assert!(raw_scale(Kind::Text, "# T", Some(80), None, 4) > 1.5);
+        assert_eq!(
+            raw_scale(Kind::Text, "# A long title", Some(10), None, 4),
+            1.0
+        );
+        assert_eq!(raw_scale(Kind::Text, "text", None, None, 4), 1.0);
     }
 
     #[test]
@@ -2501,6 +2642,7 @@ mod tests {
                 blocks: &live.blocks,
                 raw,
                 char_em: 0.6,
+                fit: None,
             };
             (0..8).filter(|l| r.hides(*l)).collect::<Vec<_>>()
         };
@@ -2534,6 +2676,7 @@ mod tests {
                 row_h: 16.0,
                 lead: 0.0,
                 char_w: 8.0,
+                free: None,
                 font: &font,
                 fg: Color32::BLACK,
                 bg: Color32::WHITE,

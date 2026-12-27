@@ -835,12 +835,27 @@ def no_flash(app: App, tmp: Path, way: str | None) -> None:
     # Something dark behind it: NotepadEX hides its window from the screen
     # until it has its colour, and Windows may fade it in. It comes in front of
     # what is there, and then lets NotepadEX come in front of it.
+    # It also starts NotepadEX, when it is told to: Windows lets a program come
+    # to the front that the one in front started, as the desktop does. Whether
+    # one started from the background may depends on what was in front before.
     behind = (
-        "import tkinter as t; r = t.Tk(); r.attributes('-fullscreen', 1, '-topmost', 1);"
-        "r.configure(bg='#101010'); r.update(); r.attributes('-topmost', 0); r.mainloop()"
+        "import subprocess as s, sys, threading, tkinter as t\n"
+        "r = t.Tk(); r.attributes('-fullscreen', 1, '-topmost', 1)\n"
+        "r.configure(bg='#101010'); r.update(); r.attributes('-topmost', 0)\n"
+        "def start():\n"
+        "    sys.stdin.readline()\n"
+        "    no = s.DEVNULL\n"
+        "    print(s.Popen(sys.argv[1:], stdin=no, stdout=no, stderr=no).pid, flush=True)\n"
+        "threading.Thread(target=start, daemon=True).start(); r.mainloop()"
     )
-    dark = subprocess.Popen([sys.executable, "-c", behind], **APART)
-    process = None
+    dark = subprocess.Popen(
+        [sys.executable, "-c", behind, str(app.system.exe), "-multiInst"],
+        env=os.environ | {"NOTEPADEX_CONFIG_DIR": str(settings)},
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True,
+    )
+    pid = None
 
     def is_dark() -> bool:
         screen = user32.GetDC(None)
@@ -860,13 +875,40 @@ def no_flash(app: App, tmp: Path, way: str | None) -> None:
         start = struct.pack("<2sIII", b"BM", 54 + len(bits.raw), 0, 54)
         (app.out / f"flash-{name}.bmp").write_bytes(start + head + bits.raw)
 
+    def windows(pid: int) -> str:
+        """The windows on the screen from the front to the back, to see what
+        covers NotepadEX, or whether the compositor leaves it out."""
+        user32.GetForegroundWindow.restype = wintypes.HWND
+        front, lines = user32.GetForegroundWindow(), []
+
+        def look(hwnd, _):
+            if user32.IsWindowVisible(hwnd):
+                owner, r, cloaked = wintypes.DWORD(), wintypes.RECT(), wintypes.DWORD()
+                user32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+                user32.GetWindowRect(hwnd, ctypes.byref(r))
+                # DWMWA_CLOAKED
+                ctypes.WinDLL("dwmapi").DwmGetWindowAttribute(wintypes.HWND(hwnd), 14, ctypes.byref(cloaked), 4)
+                kind = ctypes.create_unicode_buffer(100)
+                user32.GetClassNameW(wintypes.HWND(hwnd), kind, 100)
+                lines.append(
+                    f"  {kind.value} {r.left},{r.top} to {r.right},{r.bottom}"
+                    + " (NotepadEX)" * (owner.value == pid)
+                    + " (in the foreground)" * (hwnd == front)
+                    + f" (left out: {cloaked.value})" * bool(cloaked.value)
+                )
+            return True
+
+        user32.EnumWindows(each(look), 0)
+        return "\n".join(lines)
+
     try:
         # not after a fixed time: the first looks can see what is behind
         # NotepadEX, and a window that comes late would cover it
         wait_for("it is dark behind the window", 60, is_dark)
-        env = os.environ | {"NOTEPADEX_CONFIG_DIR": str(settings)}
-        process = subprocess.Popen([str(app.system.exe), "-multiInst"], env=env, **APART)
-        shown = wait_for("the window shows", 90, lambda: window(process.pid))
+        dark.stdin.write("start\n")
+        dark.stdin.flush()
+        pid = int(dark.stdout.readline())
+        shown = wait_for("the window shows", 90, lambda: window(pid))
         screen = user32.GetDC(None)
         memory = gdi32.CreateCompatibleDC(screen)
         _, r = shown
@@ -891,11 +933,16 @@ def no_flash(app: App, tmp: Path, way: str | None) -> None:
         if way:
             choice = json.loads(stored.read_text())["choice"]
             check(choice == way, f"it draws with {way}")
-        check(seen[-1][1] != b"\x10\x10\x10", f"the window is in front ({name})")
+        in_front = seen[-1][1] != b"\x10\x10\x10"
+        if not in_front:
+            print(windows(pid))
+            keep(memory, bitmap, before, w, h)
+        check(in_front, f"the window is in front ({name})")
         check(not bright, f"nothing bright flashes at the start ({name})")
     finally:
-        if process:
-            process.kill()
+        if pid:
+            with contextlib.suppress(OSError):
+                os.kill(pid, signal.SIGTERM)
         dark.kill()
     wait_for("no NotepadEX is left", 30, lambda: not processes(app))
 
