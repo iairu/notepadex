@@ -889,6 +889,34 @@ def install_plugins(folder: Path) -> None:
         print(f"{name} {known[name]['version']}")
 
 
+def largest_screen() -> None:
+    """GitHub's machines begin with 1024 x 768. Plugins take longer to paint
+    a large window, and are then still at it when it moves on."""
+    import ctypes
+    from ctypes import wintypes as w
+
+    class Mode(ctypes.Structure):
+        _fields_ = [("device", w.WCHAR * 32), ("version", w.WORD), ("driver", w.WORD), ("size", w.WORD)]
+        _fields_ += [("extra", w.WORD), ("fields", w.DWORD), ("position", ctypes.c_byte * 16)]
+        _fields_ += [(n, ctypes.c_short) for n in ("color", "duplex", "y", "tt", "collate")]
+        _fields_ += [("form", w.WCHAR * 32), ("log", w.WORD)]
+        _fields_ += [(n, w.DWORD) for n in ("bits", "width", "height", "flags", "frequency")]
+        _fields_ += [("rest", w.DWORD * 8)]
+
+    user32 = ctypes.WinDLL("user32")
+    modes, n = [], 0
+    while True:
+        mode = Mode(size=ctypes.sizeof(Mode))
+        if not user32.EnumDisplaySettingsW(None, n, ctypes.byref(mode)):
+            break
+        modes.append(mode)
+        n += 1
+    best = max(modes, key=lambda m: (m.width * m.height, m.bits), default=None)
+    if best:
+        done = user32.ChangeDisplaySettingsW(ctypes.byref(best), 0)
+        print(f"the screen: {best.width} x {best.height} ({done})")
+
+
 class Mouse:
     """The mouse on the window of the program, as a hand moves it."""
 
@@ -943,7 +971,7 @@ class Mouse:
         self.user32.SetCursorPos(round(x), round(y))
         # programs hear of it as of a real one
         self.user32.mouse_event(0x0001, 0, 0, 0, 0)
-        time.sleep(0.03)
+        time.sleep(0.008)
 
     def press(self, down: bool) -> None:
         self.user32.mouse_event(0x0002 if down else 0x0004, 0, 0, 0, 0)
@@ -983,6 +1011,7 @@ def move_with_plugins(app: App, tmp: Path) -> None:
     folder = app.system.settings / "crashes"
     reports = lambda: {p.name for p in folder.glob("*.txt")}
     before = reports()
+    largest_screen()
     # all of the window fits on the screen, from its next start on
     app.system.install(app.package)
     app.write_settings()
@@ -1029,10 +1058,11 @@ def move_with_plugins(app: App, tmp: Path) -> None:
     check(mouse.place() != at, f"the window moved from {at} to {mouse.place()}")
     well("moved around")
     photo(app.out / "plugins, moved.png")
-    for _ in range(3):
+    for n in range(4):
         mouse.toggle()
-        mouse.drag([(100, 100), (60, -40)])
-    well("three times more")
+        around = [(300, 160), (-260, 100), (200, -180), (-180, -60)]
+        mouse.drag([(100, 100), *around * 4])
+        well(f"maximized and dragged for longer, {n + 1}")
     app.quit()
     check(reports() == before, "there are no new crash reports")
     shutil.rmtree(plugins, ignore_errors=True)
