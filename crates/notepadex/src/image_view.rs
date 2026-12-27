@@ -532,21 +532,9 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
             }
             // Ctrl+wheel zooms about the pointer
             if resp.hovered() {
-                let (scroll, ctrl, pointer) = ui.input(|i| {
-                    (
-                        i.smooth_scroll_delta,
-                        i.modifiers.command,
-                        i.pointer.hover_pos(),
-                    )
-                });
-                let pinch = ui.input(|i| i.zoom_delta());
-                let factor = if ctrl && scroll.y != 0.0 {
-                    (scroll.y / 200.0).exp()
-                } else if pinch != 1.0 {
-                    pinch
-                } else {
-                    1.0
-                };
+                // (which is a pinch to egui)
+                let (scroll, factor, pointer) =
+                    ui.input(|i| (i.smooth_scroll_delta, i.zoom_delta(), i.pointer.hover_pos()));
                 if factor != 1.0 {
                     let new = (zoom * factor).clamp(0.05, 32.0);
                     if let Some(p) = pointer {
@@ -555,7 +543,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                         view.offset += (p - c) * (1.0 - new / zoom);
                     }
                     view.zoom = Some(new);
-                } else if !ctrl && scroll != egui::Vec2::ZERO {
+                } else if scroll != egui::Vec2::ZERO {
                     view.offset += scroll;
                 }
             }

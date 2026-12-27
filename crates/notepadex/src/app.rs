@@ -1354,6 +1354,7 @@ impl App {
         crate::a11y_web::start(ctx);
         ctx.add_plugin(crate::conceal::Conceal);
         // (in this order: each hands the wheel on to the next)
+        ctx.add_plugin(crate::scrolling::Faster);
         ctx.add_plugin(crate::autoscroll::Autoscroll::default());
         ctx.add_plugin(crate::scrolling::Turns::default());
         ctx.add_plugin(crate::motion::Wheel);
@@ -6104,9 +6105,8 @@ fn editor_zoom_keys(ctx: &egui::Context) -> Vec<i32> {
     out
 }
 
-/// Turns whole steps of Ctrl+wheel (up is positive) into View > Zoom In /
-/// Zoom Out; returns the part of a step left over.
-/// How far Ctrl+mouse wheel turned in this frame, in lines.
+/// How far Ctrl+mouse wheel (Cmd on a Mac) turned in this frame, in lines.
+/// [`crate::scrolling::Faster`] has taken Control off a Mac's.
 pub(crate) fn wheel_turned(ui: &Ui) -> f32 {
     let line = ui.ctx().options(|o| o.input_options.line_scroll_speed);
     let notch = crate::motion::points_per_notch(line);
@@ -6135,13 +6135,17 @@ pub(crate) fn wheel_turned(ui: &Ui) -> f32 {
     })
 }
 
+/// Turns whole steps of Ctrl+wheel (up is positive) into View > Zoom In /
+/// Zoom Out; returns the part of a step left over.
 pub(crate) fn wheel_zoom_steps(mut turned: f32, commands: &mut Vec<i32>) -> f32 {
     use crate::resources::cmd::{IDM_VIEW_ZOOMIN, IDM_VIEW_ZOOMOUT};
-    while turned >= 1.0 {
+    // a notch that came in pieces adds up to a little less than one
+    const WHOLE: f32 = 0.999;
+    while turned >= WHOLE {
         commands.push(IDM_VIEW_ZOOMIN);
         turned -= 1.0;
     }
-    while turned <= -1.0 {
+    while turned <= -WHOLE {
         commands.push(IDM_VIEW_ZOOMOUT);
         turned += 1.0;
     }
@@ -6166,6 +6170,10 @@ mod zoom_tests {
         let mut c = Vec::new();
         assert_eq!(wheel_zoom_steps(0.3, &mut c), 0.3);
         assert!(c.is_empty());
+        // six pieces of a notch
+        let left = wheel_zoom_steps((0..6).map(|_| 40.0 / 6.0 / 40.0).sum::<f32>(), &mut c);
+        assert_eq!(c, vec![IDM_VIEW_ZOOMIN]);
+        assert!(left.abs() < 1e-3);
     }
 }
 
