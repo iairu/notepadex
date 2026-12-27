@@ -916,12 +916,22 @@ fn answer(app: &mut App, pid: u32, r: &mut Reader) -> Option<(isize, Vec<u8>)> {
         ask::SCI => {
             let (view, msg) = (r.number()? as usize, r.number()? as u32);
             let packed = r.bytes()?;
-            win::watch(app, view, |app| {
+            // it is dealing with a typed character, maybe one of a while ago
+            let added = r.number() == Some(1);
+            let mark = |app: &mut App, on: bool| {
+                if let Some(v) = app.npp.views.get_mut(view).filter(|_| added) {
+                    v.char_added = on;
+                }
+            };
+            mark(app, true);
+            let out = win::watch(app, view, |app| {
                 // SAFETY: as above.
                 wire::answer(true, msg, packed, &mut |m, w, l| unsafe {
                     super::sci_message(app, view, m, w, l)
                 })
-            })
+            });
+            mark(app, false);
+            out
         }
         ask::TEXT => {
             let view = r.number()? as usize;

@@ -6,6 +6,7 @@
 //! whatever is drawn below it, menus and dialogs included. Those are cut out
 //! of it ([`Cut`]): they are seen, and clicked, through the hole.
 
+use super::late::Once;
 use super::panels;
 use super::win::{self, call, from_wide, hinstance, wide, with_app, DockData, DWS_ADDINFO, HMENU};
 use super::{link, wire};
@@ -15,8 +16,9 @@ use crate::panels::Panel as Docked;
 use egui::Rect;
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
-    ClientToScreen, CombineRgn, CreateRectRgn, DeleteObject, InvalidateRect, ScreenToClient,
-    SetWindowRgn, UpdateWindow, RGN_DIFF,
+    ClientToScreen, CombineRgn, CreateRectRgn, DeleteObject, InvalidateRect, RedrawWindow,
+    ScreenToClient, SetWindowRgn, RDW_ALLCHILDREN, RDW_ERASE, RDW_FRAME, RDW_INVALIDATE,
+    RDW_NOCHILDREN, RDW_UPDATENOW, RGN_DIFF,
 };
 use windows_sys::Win32::System::Threading::GetCurrentThreadId;
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{GetFocus, SetFocus};
@@ -161,19 +163,29 @@ fn class_of(hwnd: HWND) -> String {
     String::from_utf16_lossy(&name[..n.max(0) as usize])
 }
 
-/// Makes the only child of a frame or a pane as large as that.
+/// Makes the only child of a frame or a pane as large as that. The panel of
+/// a plugin in another process does so itself: this would wait for it.
 unsafe fn fill(hwnd: HWND) {
     let child = GetWindow(hwnd, GW_CHILD);
-    if !child.is_null() {
-        let mut r: RECT = std::mem::zeroed();
-        GetClientRect(hwnd, &mut r);
-        MoveWindow(child, 0, 0, r.right, r.bottom, 1);
+    if !child.is_null() && !link::fit(child) {
+        fit_here(child);
+    }
+}
+
+/// Makes a panel as large as the window it is in, in the panel's process.
+///
+/// # Safety
+/// `client` is a panel's window.
+pub unsafe fn fit_here(client: HWND) {
+    let mut r: RECT = std::mem::zeroed();
+    if GetClientRect(GetParent(client), &mut r) != 0 {
+        MoveWindow(client, 0, 0, r.right, r.bottom, 1);
     }
 }
 
 unsafe extern "system" fn pane_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     if msg == WM_SIZE {
-        fill(hwnd);
+        crate::crash::always("plugin window", || fill(hwnd));
         return 0;
     }
     DefWindowProcW(hwnd, msg, w, l)
@@ -181,6 +193,10 @@ unsafe extern "system" fn pane_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) 
 
 /// The window procedure of a floating panel's frame.
 unsafe extern "system" fn frame_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    crate::crash::always("plugin window", || frame_message(hwnd, msg, w, l)).unwrap_or(0)
+}
+
+unsafe fn frame_message(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
     match msg {
         WM_SIZE => {
             fill(hwnd);
@@ -307,7 +323,8 @@ unsafe fn tell(npp: HWND, client: HWND, code: u32) {
     match link::owner(client) {
         Some(pid) => {
             let q = wire::Writer::default().number(client as isize);
-            link::call(pid, link::kind::DOCKED, &q.number(code as isize).0);
+            let q = q.number(code as isize);
+            link::note(pid, link::kind::DOCKED, q.0, Once::No);
         }
         None => tell_here(npp, client, code),
     }
@@ -656,7 +673,11 @@ unsafe fn apply(npp: HWND, op: Op) {
             if GetParent(client) != pane {
                 SetParent(client, pane);
             }
-            MoveWindow(pane, x, y, w, h, 1);
+            // painted later: the panel in it may be another process's, which
+            // painting now would wait for
+            MoveWindow(pane, x, y, w, h, 0);
+            let all = RDW_INVALIDATE | RDW_ERASE | RDW_FRAME | RDW_ALLCHILDREN;
+            RedrawWindow(pane, std::ptr::null(), std::ptr::null_mut(), all);
             fill(pane);
             if enter {
                 ShowWindow(client, SW_SHOWNA);
@@ -887,7 +908,8 @@ unsafe fn paint_now(hwnd: HWND) {
     {
         return;
     }
-    UpdateWindow(hwnd);
+    let flags = RDW_UPDATENOW | RDW_NOCHILDREN;
+    RedrawWindow(hwnd, std::ptr::null(), std::ptr::null_mut(), flags);
     let mut w = GetWindow(hwnd, GW_CHILD);
     while !w.is_null() {
         let next = GetWindow(w, GW_HWNDNEXT);
