@@ -416,6 +416,7 @@ fn free_name(folder: &Path, computer: &str, now: i64) -> PathBuf {
 #[derive(Default)]
 pub struct State {
     on: bool,
+    look: crate::drives::Look<Saved>,
     /// When to look whether one is due.
     next: Option<Instant>,
     running: Option<Job<Outcome>>,
@@ -443,10 +444,15 @@ pub fn work(app: &mut App, ctx: &egui::Context) {
     if state.running.is_some() || leaving {
         return;
     }
-    let next = *state.next.get_or_insert_with(|| {
-        state.on = load().is_on();
-        now + AT_START
-    });
+    let Some(next) = state.next else {
+        // (another thread reads the file, here and below)
+        let first = || || Some(load());
+        if let Some(saved) = state.look.again(&path(FILE), Duration::ZERO, first) {
+            state.on = saved.is_on();
+            state.next = Some(now + AT_START);
+        }
+        return;
+    };
     if now < next {
         // (nothing wakes a NotepadEX that makes no backups)
         if state.on {
@@ -454,7 +460,9 @@ pub fn work(app: &mut App, ctx: &egui::Context) {
         }
         return;
     }
-    let saved = load();
+    let Some(saved) = (state.look).again(&path(FILE), Duration::ZERO, || || Some(load())) else {
+        return;
+    };
     let clock = nex_session::now_ms();
     state.on = saved.is_on();
     if saved.is_due(clock) {

@@ -30,6 +30,7 @@ pub mod snippet;
 pub mod ssh;
 pub mod ssh_key;
 pub mod there;
+pub mod window;
 mod words;
 pub mod wsl;
 

@@ -26,7 +26,6 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{LazyLock, Mutex, MutexGuard};
 use std::time::{Duration, SystemTime};
-use web_time::Instant;
 
 /// The question about the folder of the active document.
 pub const CMD_TRUST: i32 = 928_100;
@@ -58,7 +57,9 @@ type Answers = BTreeMap<PathBuf, bool>;
 struct Store {
     answers: Answers,
     modified: Option<SystemTime>,
-    checked: Option<Instant>,
+    read: bool,
+    /// For the answers given in other windows.
+    look: crate::drives::Look<(Option<SystemTime>, Answers)>,
     /// Counts the changes, those of other windows too.
     generation: u64,
 }
@@ -98,19 +99,34 @@ fn write(answers: &Answers) -> std::io::Result<()> {
     nex_core::safe_write::write(path, text)
 }
 
+/// What the file says when it was changed after `before`: when it was, and the
+/// answers.
+fn look(before: Option<SystemTime>, now: bool) -> Option<(Option<SystemTime>, Answers)> {
+    let modified = std::fs::metadata(file()).and_then(|m| m.modified()).ok();
+    if modified == before && !now {
+        return None;
+    }
+    let text = std::fs::read_to_string(file()).unwrap_or_default();
+    Some((modified, parse(&text)))
+}
+
 impl Store {
+    /// `now`: this waits for the disk, as it does the first time. Else another
+    /// thread looks: the window asks in every frame.
     fn refresh(&mut self, now: bool) {
-        if !now && self.checked.is_some_and(|t| t.elapsed() < RECHECK) {
+        let news = if now || !self.read {
+            self.read = true;
+            self.look.done();
+            look(self.modified, true)
+        } else {
+            let before = self.modified;
+            let ask = || move || look(before, false);
+            self.look.again(&file(), RECHECK, ask)
+        };
+        let Some((modified, answers)) = news else {
             return;
-        }
-        self.checked = Some(Instant::now());
-        let modified = std::fs::metadata(file()).and_then(|m| m.modified()).ok();
-        if modified == self.modified && !now {
-            return;
-        }
+        };
         self.modified = modified;
-        let text = std::fs::read_to_string(file()).unwrap_or_default();
-        let answers = parse(&text);
         if answers != self.answers {
             self.answers = answers;
             self.generation += 1;
