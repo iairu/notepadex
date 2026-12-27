@@ -124,12 +124,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     let index = app.active.min(app.tabs.len() - 1);
     match id {
         CMD_OCR_COPY | CMD_OCR_NEW_TAB => {
-            let Some(format) = app.tabs[index]
-                .doc
-                .path
-                .as_deref()
-                .and_then(crate::image_view::format_of)
-            else {
+            let Some(format) = crate::image_view::format_of(app.tabs[index].kind_path()) else {
                 app.notify(ctx, "The document is not a picture the viewer opens");
                 return;
             };

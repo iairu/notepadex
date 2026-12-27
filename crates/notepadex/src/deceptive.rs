@@ -267,9 +267,10 @@ pub struct State {
 
 /// Whether the name of a document says that it is no text, or its first
 /// characters if the name says nothing.
-fn is_other_file(doc: &Document, language: &Language) -> bool {
+fn is_other_file(tab: &crate::app::Tab, language: &Language) -> bool {
     const PDF: &str = "%PDF-";
-    let extension = doc.path.as_deref().and_then(|p| p.extension());
+    let doc = &tab.doc;
+    let extension = tab.kind_path().extension();
     extension.is_some_and(|e| deceptive::is_other_file(&e.to_string_lossy()))
         || language.name == "normal"
             && doc.len_chars() > PDF.len()
@@ -294,7 +295,7 @@ pub fn prepare(
             page.checked(SETTING)
         });
     let tab = &app.tabs[doc_index];
-    if !on || large || tab.doc.is_outside() || is_other_file(&tab.doc, language) {
+    if !on || large || tab.doc.is_outside() || is_other_file(tab, language) {
         app.deceptive.watches.remove(&tab.id);
         app.tabs[index].view.deceptive = DeceptiveView::default();
         return;

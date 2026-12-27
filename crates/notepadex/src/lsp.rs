@@ -230,9 +230,7 @@ pub fn language_of(app: &App, index: usize) -> &'static Language {
     if let Some(l) = app.lsp.chosen.get(&tab.id) {
         return l;
     }
-    let Some(path) = &tab.doc.path else {
-        return lang::normal_text();
-    };
+    let path = tab.kind_path();
     if let Some(l) = app.udl.for_path(path) {
         return crate::udl::language(&l.name);
     }
