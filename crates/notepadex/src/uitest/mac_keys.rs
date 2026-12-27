@@ -135,8 +135,10 @@ fn control_is_the_shells() {
         let mut wrong = Problems::default();
         let mut ui = Ui::sized(false, &[], vec2(1000.0, 700.0));
         let ctx = ui.h.ctx.clone();
-        // (the terminal shows the keys that `cat` gets as ^C)
-        crate::terminal::try_shell(ui.app(), &ctx, work_dir(), &["/bin/cat", "-"]);
+        // (the terminal shows the keys that `cat` gets as ^N)
+        let program = "trap 'echo it stopped' INT; cat; sleep 60";
+        let argv = ["/bin/sh", "-c", program];
+        crate::terminal::try_shell(ui.app(), &ctx, work_dir(), &argv);
         ui.settle();
         // hidden and shown again, it takes the keyboard
         for _ in 0..2 {
@@ -164,9 +166,11 @@ fn control_is_the_shells() {
         ui.settle();
         ui.type_text("still here");
         wrong.check(after(&mut ui, "still here"), || "typed nothing".into());
-        wrong.check(!after(&mut ui, "^C"), || "Cmd+C stopped it".into());
+        wrong.check(!after(&mut ui, "it stopped"), || "Cmd+C stopped it".into());
         ui.key(CONTROL, Key::C);
-        wrong.check(after(&mut ui, "^C"), || "no ^C".into());
+        wrong.check(after(&mut ui, "it stopped"), || {
+            "Control+C did not stop it".into()
+        });
         ui.key(CMD, Key::N);
         wrong.check(ui.app().tabs.len() == tabs + 1, || "Cmd+N".into());
         wrong.finish();

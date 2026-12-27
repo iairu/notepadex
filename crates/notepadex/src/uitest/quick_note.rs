@@ -19,7 +19,7 @@ fn run(ui: &mut Ui, id: i32) {
 fn note(ui: &mut Ui, target: Key, text: &str) {
     run(ui, CMD_QUICK_NOTE);
     assert_eq!(ui.dialogs(), ["Quick Note"]);
-    ui.key(Modifiers::CTRL, target);
+    ui.key(Modifiers::CTRL | Modifiers::COMMAND, target);
     ui.type_text(text);
     ui.key(Modifiers::NONE, Key::Enter);
 }
@@ -158,7 +158,7 @@ fn nothing_typed_is_lost() {
             .iter()
             .any(|s| (s.label.clone() + &s.value).contains("Not added")));
         // to the Scratchpad instead
-        ui.key(Modifiers::CTRL, Key::Num2);
+        ui.key(Modifiers::CTRL | Modifiers::COMMAND, Key::Num2);
         ui.key(Modifiers::NONE, Key::Enter);
         assert!(ui.dialogs().is_empty());
         assert_eq!(scratchpad(), "half a thought\n");
