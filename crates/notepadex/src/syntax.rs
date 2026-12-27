@@ -1723,7 +1723,7 @@ impl Syntax {
                 p.at = Some(doc.text_state());
                 let whole = || whole(&p.window);
                 if !inner.is_empty() && (sql || !p.parser.edit_many(&inner, whole())) {
-                    p.parser.set_text(whole());
+                    p.parser.begin(whole());
                 }
                 return true;
             }
@@ -1740,7 +1740,7 @@ impl Syntax {
                 let new = slice(c.start..c.new_end);
                 if sql || !p.parser.edit(&inner, &new) {
                     // compares the two, and parses what is new
-                    p.parser.set_text(whole(&p.window));
+                    p.parser.begin(whole(&p.window));
                 }
             }
             true
