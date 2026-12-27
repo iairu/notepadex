@@ -1,5 +1,6 @@
 //! Plugins > Pixel Cats: they run after the pointer at the bottom of the
-//! editor, never over the text but behind it where it leaves no room, and are at rest when it is.
+//! editor, beside the text
+//! where it leaves room and else in front of it, and are at rest when it is.
 
 use super::driver::Ui;
 use crate::pixel_cats::{Look, ID_BLOSSOM, ID_CHASERS, ID_OFF, ID_RUN};
@@ -250,6 +251,25 @@ fn at_the_bottom_at_any_scroll_position() {
                     let high = cats(&mut ui).shown();
                     let kept = high.iter().all(|r| low.expand(17.0).contains_rect(*r));
                     assert!(kept, "{name} {turn}: {high:?} in {low:?}");
+                    // solid, also in front of the text: as white as they are
+                    if look == ID_CHASERS {
+                        let p = ui.picture();
+                        let white = |x: usize, y: usize| {
+                            p.px[y * p.size[0] + x][..3].iter().all(|c| *c > 251)
+                        };
+                        for r in high {
+                            let (rows, cols) = (
+                                r.top() as usize..r.bottom() as usize,
+                                r.left() as usize..r.right() as usize,
+                            );
+                            let fur: usize = rows
+                                .map(|y| cols.clone().filter(|x| white(*x, y)).count())
+                                .sum();
+                            if fur < 40 {
+                                gone.push(format!("{name} wrap {wrap} {turn}: faint, {fur}"));
+                            }
+                        }
+                    }
                     if n < least {
                         gone.push(format!("{name} wrap {wrap} {turn} {look}: {n}"));
                     }
