@@ -293,6 +293,35 @@ fn the_editor_gets_the_keyboard_back() {
     });
 }
 
+/// A dialog that opens in the frame in which the editor would get the
+/// keyboard back has it, whichever frame that is.
+#[test]
+fn a_dialog_that_opens_meanwhile_has_the_keyboard() {
+    super::isolated(
+        "menu_bar::a_dialog_that_opens_meanwhile_has_the_keyboard",
+        || {
+            let mut wrong = super::Problems::default();
+            let mut ui = open();
+            let ctx = ui.h.ctx.clone();
+            for frames in 0..6 {
+                rest(&mut ui);
+                let editor = focused(&ui).expect("the editor");
+                ctx.memory_mut(|m| m.surrender_focus(editor));
+                for _ in 0..frames {
+                    ui.frame();
+                }
+                ui.app()
+                    .run_command(&ctx, crate::master_password::CMD_MASTER_PASSWORD);
+                rest(&mut ui);
+                let has = focused(&ui).is_some() && !in_editor(&mut ui);
+                wrong.check(has, || format!("not when it opens after {frames} frames"));
+                ui.key(Modifiers::NONE, Key::Escape);
+            }
+            wrong.finish();
+        },
+    );
+}
+
 #[test]
 fn the_palette_as_an_icon() {
     super::isolated("menu_bar::the_palette_as_an_icon", || {
