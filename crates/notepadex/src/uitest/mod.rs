@@ -196,6 +196,7 @@ mod restricted;
 mod robot;
 mod saving;
 mod screen_reader;
+mod scrolling;
 mod search;
 mod session;
 mod settings_json;

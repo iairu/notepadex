@@ -273,7 +273,8 @@ impl Entry {
 
 /// Is `line` a very long one, of more than [`LONG_LINE`] characters?
 pub fn is_long(doc: &Document, line: usize) -> bool {
-    len(doc, line) > LONG_LINE
+    // (asked for every line on screen in each frame)
+    doc.is_line_longer(line, LONG_LINE)
 }
 
 /// How many characters `line` has.
@@ -315,8 +316,7 @@ pub fn has_tab(doc: &Document, line: usize, tab: usize) -> bool {
 
 /// The text of `line`, or how it begins when it is a very long one.
 pub fn head(doc: &Document, line: usize) -> String {
-    let start = doc.line_start(line);
-    doc.slice(start, doc.line_end(line).min(start + LONG_LINE))
+    doc.line_head(line, LONG_LINE)
 }
 
 /// [`char_col_of`] for char offset `offset` of `line` of the document.

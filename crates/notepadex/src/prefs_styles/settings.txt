@@ -140,6 +140,8 @@ editing.column_selection_to_multi_editing|Editor/Multiple Cursors|Column Selecti
 editing.scroll_beyond_last_line|Editor/Scrolling|Scroll Beyond Last Line|Text Editor|editor.scrollBeyondLastLine|Whether the editor can scroll past the last line.
 view.sticky_scroll|Editor/Scrolling|Sticky Scroll|Text Editor|editor.stickyScroll.enabled|Whether the first lines of the blocks around the text stay at the top.
 !misc.disable_smooth_scrolling|Editor/Scrolling|Smooth Scrolling|Text Editor|editor.smoothScrolling|Whether scrolling glides.
+misc.scroll_rows|Editor/Scrolling|Scroll Rows|Text Editor|editor.scrollRows|How many rows a notch of the mouse wheel scrolls. 0: as set in Windows, 3 on other systems.
+misc.scroll_columns|Editor/Scrolling|Scroll Columns|Text Editor|editor.scrollColumns|How many columns a notch of the mouse wheel scrolls sideways. 0: as set in Windows, 3 on other systems.
 misc.middle_click_scrolling|Editor/Scrolling|Middle Click Scrolling|Text Editor|editor.scrollOnMiddleClick|Whether the middle mouse button starts scrolling with the mouse.
 !editing.disable_advanced_scrolling|Editor/Scrolling|Advanced Scrolling|Text Editor|editor.advancedScrolling|Whether touchpads scroll in fine steps. Turn it off if yours scrolls badly.
 view.synchronize_vertical_scrolling|Editor/Scrolling|Synchronize Vertical Scrolling|Workbench/Editor Management|workbench.editor.syncScrollVertical|Whether both views scroll up and down together.

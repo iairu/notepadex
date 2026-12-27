@@ -1434,15 +1434,21 @@ pub struct SideView {
     pub scroll_to: Option<Vec2>,
     /// The last frame scrolled to `scroll_to`.
     pub followed: bool,
-    /// How far the last frame was scrolled, and how far the next one is.
-    pub drawn: Vec2,
+    /// Where the wheel or the caret takes this side in the next frame: the
+    /// other one goes along in the same.
+    pub next: Option<Vec2>,
+    /// How far this side was scrolled before the last frame, and how far the
+    /// next one is.
+    pub before: Vec2,
     pub scrolled: Vec2,
+    /// The place of the first row in the last frame.
+    pub top: f32,
 }
 
 impl SideView {
     /// The user, or the caret, scrolled this side.
     fn moved(&self) -> bool {
-        !self.followed && (self.scrolled - self.drawn).length() > 0.01
+        !self.followed && (self.scrolled - self.before).length() > 0.01
     }
 }
 
@@ -1732,7 +1738,7 @@ fn follow(app: &mut App, ctx: &egui::Context, index: usize, right: Side) -> f32 
         };
         view.max_cols = wide;
         if let Some(c) = &view.compare {
-            drawn = c.drawn.y;
+            drawn = c.top;
             if c.moved() && (lead.is_none() || keyboard == Some(side)) {
                 lead = Some((side, c.scrolled));
             }

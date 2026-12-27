@@ -27,6 +27,8 @@ const AHEAD: usize = 48;
 const LOST: usize = 4;
 /// Rectangles drawn one by one; more are joined.
 const RECTS: usize = 6;
+/// Rectangles compared with each other to find those to join.
+const NEAR: usize = 16;
 /// Around a shape, in pixels: its soft edges, and rounding.
 const EDGE: f32 = 2.0;
 
@@ -222,28 +224,45 @@ fn mesh_change(old: &ClippedShape, new: &ClippedShape, scale: f32) -> Option<Px>
     Some(place(r, new, scale))
 }
 
-/// Joins rectangles that are drawn faster as one.
-fn joined(mut rects: Vec<Px>) -> Vec<Px> {
-    rects.retain(|r| !r.is_empty());
-    loop {
-        // the two that waste the least when they are one
-        let mut best: Option<(i64, usize, usize)> = None;
-        for a in 0..rects.len() {
-            for b in a + 1..rects.len() {
-                let waste = rects[a].join(rects[b]).area() - rects[a].area() - rects[b].area();
-                if best.is_none_or(|(w, ..)| waste < w) {
-                    best = Some((waste, a, b));
-                }
+/// The two of `rects` that waste the least when they are one, and how much.
+fn nearest(rects: &[Px]) -> Option<(i64, usize, usize)> {
+    let mut best: Option<(i64, usize, usize)> = None;
+    for a in 0..rects.len() {
+        for b in a + 1..rects.len() {
+            let waste = rects[a].join(rects[b]).area() - rects[a].area() - rects[b].area();
+            if best.is_none_or(|(w, ..)| waste < w) {
+                best = Some((waste, a, b));
             }
-        }
-        match best {
-            Some((waste, a, b)) if waste <= 2_000 || rects.len() > RECTS => {
-                let other = rects.swap_remove(b);
-                rects[a] = rects[a].join(other);
-            }
-            _ => return rects,
         }
     }
+    best
+}
+
+/// Joins rectangles that are drawn faster as one.
+fn joined(all: Vec<Px>) -> Vec<Px> {
+    // joins two of `rects` if there are more than `most`, or if little is
+    // wasted: up to `waste`
+    fn join(rects: &mut Vec<Px>, most: usize, waste: i64) -> bool {
+        match nearest(rects) {
+            Some((w, a, b)) if w <= waste || rects.len() > most => {
+                let other = rects.swap_remove(b);
+                rects[a] = rects[a].join(other);
+                true
+            }
+            _ => false,
+        }
+    }
+    let mut rects: Vec<Px> = Vec::with_capacity(NEAR + 1);
+    for r in all.into_iter().filter(|r| !r.is_empty()) {
+        rects.push(r);
+        // every pair of hundreds, as when all lines scroll, would take
+        // longer than what it saves
+        if rects.len() > NEAR {
+            join(&mut rects, NEAR, 0);
+        }
+    }
+    while join(&mut rects, RECTS, 2_000) {}
+    rects
 }
 
 /// The shapes in the order they are drawn, without groups.
@@ -836,6 +855,11 @@ mod tests {
         for r in all {
             assert!(drawn.iter().any(|d| d.join(r) == *d), "{r:?} is left out");
         }
+        // the lines of a text that scrolled, and something far from them
+        let lines = (0..300).map(|n| px(50, n * 20, 400 + n % 7, n * 20 + 16));
+        let all: Vec<Px> = lines.chain([px(2000, 0, 2010, 10)]).collect();
+        let drawn = joined(all);
+        assert_eq!(drawn, [px(50, 0, 406, 5996), px(2000, 0, 2010, 10)]);
     }
 
     fn bars(widths: &[f32]) -> Shape {

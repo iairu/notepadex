@@ -220,6 +220,8 @@ fn long_texts_are_compared_in_the_background() {
 
         // the arrow of the change at the top, clicked while the texts are
         // still compared: it copies once they are
+        ui.app().tab().view.scroll_to_line = Some(0);
+        ui.settle();
         ui.type_text("!");
         let arrow = |ui: &Ui| {
             let mut all = ui.seen().into_iter();

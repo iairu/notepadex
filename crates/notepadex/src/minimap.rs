@@ -288,7 +288,7 @@ impl Cache {
         self.drawn = true;
         for line in first..last.min(doc.len_lines()) {
             // only the part of it on screen has colours: `fill` makes it
-            if doc.line_end(line) - doc.line_start(line) > crate::syntax::LONG_LINE {
+            if crate::long_line::is_long(doc, line) {
                 continue;
             }
             let runs = colored.get(line - first).map_or(&[][..], |r| &r[..]);
@@ -638,12 +638,12 @@ pub fn paint(
         }
         let head = lay.row_of_line(line);
         let count = lay.row_count(line);
-        let text = if count > 1 {
-            crate::long_line::head(doc, line)
+        let (text, chars) = if count > 1 {
+            let chars = crate::long_line::len(doc, line);
+            (crate::long_line::head(doc, line), chars)
         } else {
-            String::new()
+            Default::default()
         };
-        let chars = crate::long_line::len(doc, line);
         let parts = rows.start.saturating_sub(head)..count.min(rows.end.saturating_sub(head));
         for part in parts {
             let row = head + part;

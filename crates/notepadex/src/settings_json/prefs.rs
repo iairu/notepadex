@@ -1009,6 +1009,16 @@ const PREFS: &[(&str, &str, &[Row])] = &[
             ("disable_animations", "IDC_CHECK_NOANIMATIONS", Bool),
             ("disable_smooth_scrolling", "IDC_CHECK_NOSMOOTHSCROLL", Bool),
             (
+                "scroll_rows",
+                crate::scrolling::ROWS,
+                Number(0, crate::scrolling::MOST as i64),
+            ),
+            (
+                "scroll_columns",
+                crate::scrolling::COLUMNS,
+                Number(0, crate::scrolling::MOST as i64),
+            ),
+            (
                 "middle_click_scrolling",
                 "IDC_CHECK_MIDDLECLICKSCROLL",
                 Bool,
