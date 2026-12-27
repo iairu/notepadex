@@ -445,6 +445,9 @@ pub struct Dialogs {
     /// looks of Preferences that are sorted otherwise (crate::prefs_styles).
     pub preference_asked: Option<(usize, Option<String>)>,
     pub find_open: bool,
+    /// How often it was opened: a search that ends later than that leaves
+    /// the dialog as it is.
+    pub find_openings: u64,
     pub find_tab: usize,
     pub find: DialogState,
     pub goto_open: bool,
@@ -497,6 +500,7 @@ impl Dialogs {
                 })
                 .collect(),
             find_open: false,
+            find_openings: 0,
             find_tab: 0,
             find,
             goto_open: false,
@@ -591,6 +595,7 @@ impl Dialogs {
 
     pub fn open_find(&mut self, tab: usize, seed: Option<String>) {
         self.find_open = true;
+        self.find_openings += 1;
         self.find_tab = tab;
         self.find.focus = Some("IDFINDWHAT".to_string());
         if let Some(s) = seed.filter(|s| !s.is_empty() && !s.contains(['\n', '\r'])) {
