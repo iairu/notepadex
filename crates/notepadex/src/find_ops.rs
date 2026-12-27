@@ -471,6 +471,9 @@ impl Results {
 #[derive(Debug)]
 struct Running {
     number: u64,
+    /// [`crate::dialogs::Dialogs::find_openings`] as it began: only the
+    /// dialog it was started from closes at its end.
+    openings: u64,
     needle: String,
     /// It is listed in the Search results window: from the first file on,
     /// so that a search of nothing leaves the window as it is.
@@ -1501,6 +1504,7 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
         app.find_results.runs = number;
         app.find_results.running = Some(Running {
             number,
+            openings: app.dialogs.find_openings,
             needle,
             listed: false,
             progress,
@@ -1574,7 +1578,9 @@ fn end_search(app: &mut App, ctx: &egui::Context, status: Status, failed: Option
         return;
     };
     if let Some((header, hits)) = ended {
-        close_find_after(app, hits);
+        if run.openings == app.dialogs.find_openings {
+            close_find_after(app, hits);
+        }
         app.notify(ctx, header);
     } else if !run.listed && status == Status::Done {
         app.notify(ctx, "Find in Files: no file to search");
@@ -1659,6 +1665,7 @@ fn search_in_browser(
     progress.set_listed(files.len());
     app.find_results.running = Some(Running {
         number,
+        openings: app.dialogs.find_openings,
         needle,
         listed: false,
         progress: progress.clone(),
