@@ -337,6 +337,8 @@ mod vim;
 mod web_film;
 mod which_key;
 mod wiki;
+#[cfg(not(target_arch = "wasm32"))]
+mod window_place;
 mod window_prefs;
 // (in the web app, which has no other thread, only `Making`)
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
@@ -491,6 +493,13 @@ fn main() -> eframe::Result {
     }
     // Preferences > MISC. > Disable all animations
     motion::startup(&stored);
+    // where the last window was, unless it is told where to go
+    let keeps_place = !launch.cmdline.quick_print && !safe_start::scripted();
+    let told = window.pos.or(launch.cmdline.window_pos());
+    let last = window_place::read().filter(|_| keeps_place);
+    let last_window = last
+        .filter(|_| told.is_none())
+        .and_then(window_place::Place::last_window);
     let mut viewport = egui::ViewportBuilder::default()
         .with_title("NotepadEX")
         .with_app_id("notepadex")
@@ -498,10 +507,10 @@ fn main() -> eframe::Result {
         // Preferences > Title Bar > "Use the system's title bar".
         .with_decorations(window_prefs::stored_native_titlebar(&stored))
         .with_resizable(true)
-        .with_inner_size([1100.0, 700.0])
+        .with_inner_size(last.map_or(window_place::FIRST, |l| l.size))
         .with_min_inner_size([320.0, 200.0]);
     // -x and -y place the window, as a dragged-out tab's window is placed
-    if let Some([x, y]) = window.pos.or(launch.cmdline.window_pos()) {
+    if let Some([x, y]) = told {
         viewport = viewport.with_position([x, y]);
     }
     // The window icon (title bar, taskbar, Alt+Tab, the X11 dock). macOS
@@ -533,6 +542,7 @@ fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport,
         early_window,
+        last_window,
         dithering: repaint::DITHERING,
         // found_fonts does it, without the window waiting for them
         system_font_fallback: false,
@@ -560,6 +570,9 @@ fn main() -> eframe::Result {
                     multiwindow::receive_tab(&mut app, tab, None);
                 }
                 app.windows.place = window.pos_px;
+                if keeps_place {
+                    app.window_place = window_place::State::keep(last);
+                }
                 let mut app = Box::new(app);
                 // Notepad++ plugins send messages between frames too
                 npp::register(&mut app);

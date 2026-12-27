@@ -1391,7 +1391,7 @@ fn create_window(
 ) -> Result<(Window, ViewportBuilder), winit::error::OsError> {
     profiling::function_scope!();
 
-    let mut window_settings = epi_integration::load_window_settings(storage);
+    let mut window_settings = epi_integration::load_window_settings(native_options, storage);
     let viewport_builder = epi_integration::viewport_builder(
         egui_ctx.zoom_factor(),
         event_loop,
@@ -1401,7 +1401,7 @@ fn create_window(
     .with_visible(false); // Start hidden until we render the first frame to fix white flash on startup (https://github.com/emilk/egui/pull/3631)
 
     let window = egui_winit::create_window(egui_ctx, event_loop, &viewport_builder)?;
-    epi_integration::apply_window_settings(&window, window_settings);
+    epi_integration::apply_window_settings(&window, window_settings, native_options);
     Ok((window, viewport_builder))
 }
 

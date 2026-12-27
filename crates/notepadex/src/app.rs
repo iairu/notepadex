@@ -583,6 +583,8 @@ pub struct App {
     pub zen: crate::zen::Zen,
     /// Which panels each workspace has open.
     pub workspace_panels: crate::workspace_panels::State,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub window_place: crate::window_place::State,
     pub updater: crate::update::Updater,
     /// Run dialog: the commands run before, newest first.
     pub run_history: Vec<String>,
@@ -1714,6 +1716,8 @@ impl App {
             modes: Default::default(),
             zen: Default::default(),
             workspace_panels: Default::default(),
+            #[cfg(not(target_arch = "wasm32"))]
+            window_place: Default::default(),
             updater: Default::default(),
             run_history: Vec::new(),
             plugins_admin: Default::default(),
@@ -4652,7 +4656,7 @@ impl eframe::App for App {
 
     /// Runs before every pass, and alone while the window is hidden in the
     /// system tray.
-    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+    fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
         if self.screenshot.is_some() {
             // also with other windows in front of it, when it gets no frames
             ctx.send_viewport_cmd(ViewportCommand::RequestPaintWhileHidden);
@@ -4665,6 +4669,12 @@ impl eframe::App for App {
         #[cfg(not(target_arch = "wasm32"))]
         crate::gpu::logic(self, ctx);
         crate::npp::ui_begin();
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::crash::part("window place", || {
+            crate::window_place::frame(self, ctx, frame);
+        });
+        #[cfg(target_arch = "wasm32")]
+        let _ = frame;
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::part("lock", || crate::away::poll(self, ctx));
         crate::interface_zoom::apply(self, ctx);
@@ -4710,6 +4720,7 @@ impl eframe::App for App {
         crate::scripts::shutdown(self);
         crate::collab::exit(self);
         crate::workspace_panels::on_exit(self);
+        crate::window_place::on_exit(self);
         // View > Terminal: the shells come back at the next launch
         crate::terminal::on_exit(self);
         // Agent Panel: the threads are there again at the next launch
