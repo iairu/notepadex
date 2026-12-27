@@ -75,7 +75,7 @@ impl Sound {
                 FormatOptions::default(),
                 MetadataOptions::default(),
             )
-            .map_err(|_| failed("this is not an audio file NotepadEX can read"))?;
+            .map_err(|_| failed("this is not a sound or video file NotepadEX can read"))?;
         let track = format
             .default_track(TrackType::Audio)
             .or_else(|| format.first_track(TrackType::Audio))

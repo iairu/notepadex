@@ -182,6 +182,11 @@ pub fn lost_characters(text: &str, encoding: Encoding, mut lost: impl FnMut(char
         Encoding::CodePage(cp) => cp,
         _ => return,
     };
+    // (every code page has ASCII, but for the escapes of ISO-2022-JP. Most
+    // texts have nothing else, and saving a long one asks for this)
+    if text.is_ascii() && cp != 50220 {
+        return;
+    }
     if let Some(enc) = codec(cp) {
         encode_to(enc, text, |part| {
             if let Err(c) = part {

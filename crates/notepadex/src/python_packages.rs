@@ -24,6 +24,7 @@
 
 use crate::app::App;
 use crate::lsp_ui::{Squiggle, SyntaxMarks};
+use crate::workers::{Making, SMALL};
 use nex_core::{Document, TextState};
 use nex_kernel::kernelspec::{self, KernelSpec, Launch, Place};
 use nex_lsp::python::{self, Kind, PythonEnv};
@@ -149,6 +150,8 @@ struct Doc {
     at: Option<TextState>,
     changed: f64,
     imports: Vec<Import>,
+    /// Those of a long text, being read, and that text.
+    reading: Option<(TextState, Making<Vec<Import>>)>,
     /// The project's own modules among those that were looked for.
     own: Arc<HashSet<String>>,
     sought: HashSet<String>,
@@ -515,7 +518,14 @@ impl PythonPackages {
 
 impl Doc {
     /// Reads the text again once it rests. The seconds until then.
-    fn read(&mut self, doc: &Document, now: f64) -> Option<f64> {
+    fn read(&mut self, doc: &Document, ctx: &egui::Context, now: f64) -> Option<f64> {
+        if let Some(made) = self.reading.as_ref().and_then(|(_, m)| m.take()) {
+            // (when the text changed meanwhile, it is read again below)
+            if self.reading.take().is_some_and(|(of, _)| doc.is_state(&of)) {
+                self.imports = made.unwrap_or_default();
+                self.generation = 0;
+            }
+        }
         if !self.at.as_ref().is_some_and(|at| doc.is_state(at)) {
             match self.at.as_ref().and_then(|at| doc.change_since(at)) {
                 Some(c) => {
@@ -534,7 +544,10 @@ impl Doc {
                     };
                     self.imports.retain_mut(moved);
                 }
-                None => self.of = None,
+                None => {
+                    self.of = None;
+                    self.imports.clear();
+                }
             }
             self.at = Some(doc.text_state());
             self.generation = 0;
@@ -548,17 +561,29 @@ impl Doc {
         }
         self.of = Some(doc.text_state());
         self.generation = 0;
-        self.imports.clear();
-        if doc.len_bytes() <= LONGEST {
-            let text = doc.text();
-            // (one that sets its own path may find them anywhere)
-            if !text.contains("sys.path") && !text.contains("addsitedir") {
-                self.imports = packages::imports(&text);
-                self.imports.retain(|i| !packages::is_standard(i.module()));
-            }
+        self.reading = None;
+        if doc.len_bytes() <= SMALL {
+            self.imports = foreign(&doc.text());
+        } else if doc.len_bytes() <= LONGEST {
+            let text = doc.frozen_text();
+            let work = move || foreign(&text.into_text());
+            self.reading = Some((doc.text_state(), Making::start(ctx, work)));
+        } else {
+            self.imports.clear();
         }
         None
     }
+}
+
+/// The imports of `text` that Python does not bring itself.
+fn foreign(text: &str) -> Vec<Import> {
+    // (one that sets its own path may find them anywhere)
+    if text.contains("sys.path") || text.contains("addsitedir") {
+        return Vec::new();
+    }
+    let mut imports = packages::imports(text);
+    imports.retain(|i| !packages::is_standard(i.module()));
+    imports
 }
 
 /// The folders that Python code in `file` of project `root` may import from.
@@ -597,7 +622,7 @@ fn marks_of(app: &mut App, ctx: &egui::Context, di: usize) -> Option<Arc<Vec<Squ
     let tab = &app.tabs[di];
     let id = tab.id;
     let d = app.python_packages.docs.entry(id).or_default();
-    if let Some(left) = d.read(&tab.doc, now) {
+    if let Some(left) = d.read(&tab.doc, ctx, now) {
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(left + 0.01));
     }
     if d.imports.is_empty() {
@@ -1476,16 +1501,17 @@ mod tests {
     #[test]
     fn imports_move_with_the_text() {
         let mut doc = Document::from_bytes(b"x = 1\nimport numpy\nimport pandas\n");
+        let ctx = egui::Context::default();
         let mut d = Doc::default();
-        assert_eq!(d.read(&doc, 1.0), None);
+        assert_eq!(d.read(&doc, &ctx, 1.0), None);
         doc.replace_range(0, 0, "yy");
-        assert!(d.read(&doc, 1.1).is_some());
+        assert!(d.read(&doc, &ctx, 1.1).is_some());
         assert_eq!((d.imports[0].start, d.imports[0].end), (15, 20));
         // one that is edited itself goes until the text rests
         doc.replace_range(20, 20, "x");
-        assert!(d.read(&doc, 1.2).is_some());
+        assert!(d.read(&doc, &ctx, 1.2).is_some());
         assert_eq!(d.imports.len(), 1);
-        assert_eq!(d.read(&doc, 2.0), None);
+        assert_eq!(d.read(&doc, &ctx, 2.0), None);
         let names: Vec<&str> = d.imports.iter().map(Import::module).collect();
         assert_eq!(names, ["numpyx", "pandas"]);
     }

@@ -82,8 +82,18 @@ background_image.opacity|Appearance/Background Image|Opacity|Text Editor/Backgro
 background_image.position|Appearance/Background Image|Position|Text Editor/Background Image|editor.backgroundImage.position|The corner of the text area the picture is in.
 background_image.size|Appearance/Background Image|Size|Text Editor/Background Image|editor.backgroundImage.size|The size of the picture, in percent of its own. It is never larger than the text area.
 >Background Image|Appearance/Background Image|Choose A Picture|Text Editor/Background Image|editor.backgroundImage.choose|The page with a button that looks for the picture's file.
-view.pixel_cats|Appearance/Pixel Cats|Pixel Cats|Text Editor|editor.pixelCats.look|The cats at the bottom of the editor that run after the mouse pointer: none, three tiny ones, or three in a cherry blossom scene.
-view.pixel_cats_run|Appearance/Pixel Cats|Let Them Run|Text Editor|editor.pixelCats.run|Whether the Pixel Cats run after the mouse pointer. Otherwise they stay where they are.
+view.pixel_cats|Appearance/Pixel Cats|Pixel Cats|Text Editor|editor.pixelCats.look|The cats that run about at the bottom of the editor: none, three tiny ones, or three in a cherry blossom scene.
+view.pixel_cats_run|Appearance/Pixel Cats|Let Them Run|Text Editor|editor.pixelCats.run|Whether the Pixel Cats run about and after the mouse pointer. Otherwise they stay where they are.
+view.power_mode|Appearance/Power Mode|Power Mode|Text Editor|editor.powerMode.enabled|Whether typing sets off effects: the main switch of the ones below.
+view.power_mode_shake|Appearance/Power Mode|Screen Shake|Text Editor|editor.powerMode.shake|Whether the text shakes with every key.
+view.power_mode_sparks|Appearance/Power Mode|Sparks|Text Editor|editor.powerMode.sparks|Whether sparks fly from the caret with every letter.
+view.power_mode_explosions|Appearance/Power Mode|Explosions on Delete|Text Editor|editor.powerMode.explosions|Whether deleted text goes up in an explosion.
+view.power_mode_shockwaves|Appearance/Power Mode|Shockwaves on New Line|Text Editor|editor.powerMode.shockwaves|Whether a new line sends circles out from the caret.
+view.power_mode_flames|Appearance/Power Mode|Flames|Text Editor|editor.powerMode.flames|Whether the caret burns from a combo of 10 on.
+view.power_mode_fireworks|Appearance/Power Mode|Fireworks|Text Editor|editor.powerMode.fireworks|Whether there are fireworks at every 25th key typed without a pause.
+view.power_mode_confetti|Appearance/Power Mode|Confetti on Save|Text Editor|editor.powerMode.confetti|Whether saving a file throws confetti.
+view.power_mode_combo|Appearance/Power Mode|Combo Counter|Text Editor|editor.powerMode.combo|Whether the keys typed without a pause are counted in the top right corner.
+view.power_mode_fiesta|Appearance/Power Mode|Fiesta Opening|Text Editor|editor.powerMode.fiesta|Whether Power Mode opens with a fiesta of fireworks, confetti and streamers at the caret, with another one at a combo of 100.
 >Graphics|Appearance/Graphics|Graphics Card And Rendering|Window/Graphics|window.graphics|The page with the graphics cards and the ways to draw that work on this computer, and how long a frame takes.
 editing.smooth_font|Appearance/Text Rendering|Smooth Font|Workbench/Appearance|workbench.fontAliasing|Whether the edges of letters are smoothed.
 fonts.sharp_text|Appearance/Text Rendering|Sharp Text|Text Editor/Font|editor.fontHinting|Whether letters are fitted to the pixels of the screen, which is sharper at small sizes.

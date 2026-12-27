@@ -628,7 +628,6 @@ const RECHECK: Duration = Duration::from_millis(1500);
 
 struct Read {
     modified: Option<SystemTime>,
-    checked: Instant,
     parsed: Rc<Result<File, String>>,
     /// The whole of it.
     root: Rc<Value>,
@@ -639,9 +638,15 @@ struct Found {
     overrides: Overrides,
 }
 
+/// The text of NotepadEX's own file (`None`: there is none), and when it was
+/// changed.
+type Stored = (Option<SystemTime>, Option<String>);
+
 #[derive(Default)]
 struct Cache {
     files: HashMap<PathBuf, Read>,
+    /// For what others change in it.
+    look: crate::drives::Look<Stored>,
     /// By document path and language name.
     docs: HashMap<(Option<PathBuf>, &'static str), Found>,
     /// What the project of a document sets, by its path.
@@ -663,38 +668,43 @@ thread_local! {
     static CACHE: RefCell<Cache> = RefCell::default();
 }
 
-/// NotepadEX's own file, at `path`, read again when its time stamp changed.
+fn modified(path: &Path) -> Option<SystemTime> {
+    std::fs::metadata(path).and_then(|m| m.modified()).ok()
+}
+
+/// NotepadEX's own file, at `path`. It is read the first time it is asked
+/// for. Then another thread looks for a new time stamp and reads it again:
+/// this is called in every frame, and no disk always answers at once.
 fn read(cache: &mut Cache, path: &Path) -> Rc<Result<File, String>> {
-    let now = Instant::now();
-    if let Some(r) = cache.files.get(path) {
-        if now.duration_since(r.checked) < RECHECK {
-            return r.parsed.clone();
-        }
-    }
-    let mut modified = std::fs::metadata(path).and_then(|m| m.modified()).ok();
-    if let Some(r) = cache.files.get_mut(path) {
-        if r.modified == modified {
-            r.checked = now;
-            return r.parsed.clone();
-        }
-    }
     let name = crate::profiles::resolve("settings.json");
-    let stored = match crate::good_copies::load(&name) {
-        // it cannot be read now: what it said last, and another look soon
-        Err(_) => {
-            modified = None;
-            if let Some(r) = cache.files.get_mut(path) {
-                r.checked = now;
-                r.modified = None;
-                return r.parsed.clone();
-            }
-            crate::good_copies::read(&name)
-        }
-        Ok(text) => text,
+    let Some(before) = cache.files.get(path).map(|r| r.modified) else {
+        let stored = (modified(path), crate::good_copies::read(&name));
+        cache.look.done();
+        return take(cache, path, stored);
     };
+    let asked = path.to_path_buf();
+    let news = cache.look.again(path, RECHECK, || {
+        move || {
+            let now = modified(&asked);
+            if now == before {
+                return None;
+            }
+            // (it cannot be read now: what it said last, and another look soon)
+            Some((now, crate::good_copies::load(&name).ok()?))
+        }
+    });
+    match news {
+        Some(stored) => take(cache, path, stored),
+        None => cache.files[path].parsed.clone(),
+    }
+}
+
+/// NotepadEX's own file says something else now.
+fn take(cache: &mut Cache, path: &Path, (modified, text): Stored) -> Rc<Result<File, String>> {
+    cache.docs.clear();
     // while the file is broken, what it said last still counts
     let last = cache.files.get(path);
-    let (parsed, root) = match stored {
+    let (parsed, root) = match text {
         Some(text) => match parse_global(&text) {
             Ok((file, root)) => (Ok(file), Rc::new(root)),
             Err(e) => (
@@ -713,7 +723,6 @@ fn read(cache: &mut Cache, path: &Path) -> Rc<Result<File, String>> {
         path.to_path_buf(),
         Read {
             modified,
-            checked: now,
             parsed: parsed.clone(),
             root,
         },
@@ -771,11 +780,12 @@ pub fn change(changes: &[(Vec<&str>, Option<Value>)]) -> Result<(), String> {
     }
     crate::app::write_raw(&crate::profiles::resolve("settings.json"), &text)
         .map_err(|e| said(e.to_string()))?;
-    let modified = std::fs::metadata(&path).and_then(|m| m.modified()).ok();
+    let modified = modified(&path);
+    crate::drives::forget(&path);
     CACHE.with(|c| {
         let mut c = c.borrow_mut();
-        c.files.remove(&path);
-        c.docs.clear();
+        take(&mut c, &path, (modified, Some(text)));
+        c.look.done();
         c.written = modified;
     });
     Ok(())
@@ -785,9 +795,8 @@ pub fn change(changes: &[(Vec<&str>, Option<Value>)]) -> Result<(), String> {
 /// is brought up to date without a question.
 pub fn is_own_write(path: &Path) -> bool {
     let written = CACHE.with(|c| c.borrow().written);
-    written.is_some()
-        && is_global(path)
-        && std::fs::metadata(path).and_then(|m| m.modified()).ok() == written
+    let now = || crate::drives::facts(path)?.stamp;
+    written.is_some() && is_global(path) && now().map(|(at, _)| at) == written
 }
 
 /// What the project of the document `path` sets, as last read. The first
@@ -972,9 +981,9 @@ pub fn saved(app: &mut App, path: &Path) {
         c.projects.clear();
         for r in c.files.values_mut() {
             // read again, but not forgotten: it may be broken now
-            r.checked = Instant::now().checked_sub(RECHECK).unwrap_or(r.checked);
             r.modified = None;
         }
+        c.look.forget();
     });
     let global = is_global(path);
     let error = std::fs::read_to_string(path).ok().and_then(|text| {

@@ -334,7 +334,8 @@ impl Semantic {
 fn scope(app: &mut App) -> Vec<PathBuf> {
     let mut out: Vec<PathBuf> = Vec::new();
     let mut add = |dir: PathBuf| {
-        if crate::drives::is_dir(&dir) == Some(true) && !out.iter().any(|d| dir.starts_with(d)) {
+        let there = crate::drives::facts(&dir).is_some_and(|f| f.dir);
+        if there && !out.iter().any(|d| dir.starts_with(d)) {
             out.push(dir);
         }
     };
@@ -345,7 +346,7 @@ fn scope(app: &mut App) -> Vec<PathBuf> {
     }
     if app.semantic.settings().notes {
         add(crate::notes::notes_root());
-        add(crate::notes::Settings::load().daily_dir());
+        add(crate::notes::Settings::seen().daily_dir());
     }
     out
 }
