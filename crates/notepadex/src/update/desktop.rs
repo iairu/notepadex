@@ -51,11 +51,11 @@ const RESTART: &str = "--restart";
 
 /// "1.2.3" > "1.2" and so on, by numbers.
 pub fn newer(latest: &str, current: &str) -> bool {
-    let parse = |v: &str| -> Vec<u64> {
-        v.trim_start_matches(['v', 'V'])
-            .split(['.', '-', '+'])
-            .map_while(|p| p.parse().ok())
-            .collect()
+    // 0.6.16-dev is before 0.6.16
+    let parse = |v: &str| -> (Vec<u64>, bool) {
+        let numbers = v.trim_start_matches(['v', 'V']).split(['.', '-', '+']);
+        let numbers = numbers.map_while(|p| p.parse().ok()).collect();
+        (numbers, !v.contains('-'))
     };
     parse(latest) > parse(current)
 }
