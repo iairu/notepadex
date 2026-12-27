@@ -93,6 +93,7 @@ impl Page {
                 row_h: 16.0,
                 col_w: 8.0,
                 tab: 4,
+                advances: None,
             };
             let lines = (0, 20.min(doc.len_lines()));
             crate::a11y::editor(ui, &resp, doc, lines, &place, headings, false);

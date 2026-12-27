@@ -343,7 +343,7 @@ pub fn paint(
     view: &ViewState,
     tab: usize,
     rows: Range<usize>,
-    x_at: impl Fn(usize) -> f32,
+    x_at: impl Fn(usize, usize) -> f32,
     row_top: impl Fn(usize) -> f32,
     colour: egui::Color32,
 ) {
@@ -361,13 +361,13 @@ pub fn paint(
             let (row, col) = lay.locate(doc, range.0, tab);
             if rows.contains(&row) {
                 let y = row_top(row) + 2.0..=row_top(row + 1) - 2.0;
-                painter.vline(x_at(col), y, stroke);
+                painter.vline(x_at(row, col), y, stroke);
             }
             continue;
         }
         for (row, from, to) in crate::lsp_ui::row_spans(doc, lay, range, tab, rows.clone()) {
             let r = egui::Rect::from_x_y_ranges(
-                x_at(from)..=x_at(to),
+                x_at(row, from)..=x_at(row, to),
                 row_top(row) + 1.0..=row_top(row + 1) - 1.0,
             );
             painter.rect_stroke(r, 2.0, stroke, egui::StrokeKind::Outside);

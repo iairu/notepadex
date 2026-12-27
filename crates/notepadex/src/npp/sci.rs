@@ -1002,7 +1002,12 @@ impl Sci<'_> {
         // the text changed since: where it will be, but for wrapped lines
         let d = self.extra.drawn.as_ref()?;
         let row = d.layout.row_of_line(self.line_of(byte));
-        let at = egui::vec2(self.screen_column(byte) as f32, row as f32) * d.area.cell;
+        let mut at = egui::vec2(self.screen_column(byte) as f32, row as f32) * d.area.cell;
+        if let Some(a) = d.area.advances {
+            let start = self.doc.line_start(self.line_of(byte));
+            let before = self.doc.slice(start, self.pos(byte));
+            at.x = a.width(&before, d.area.tab) as f32;
+        }
         Some((d.area.origin + at) * d.scale)
     }
 
@@ -1846,6 +1851,10 @@ impl Sci<'_> {
                 let text = String::from_utf8_lossy(c_str(l)).into_owned();
                 let n = crate::editor::col_of(&text, text.chars().count(), 1);
                 match &self.extra.drawn {
+                    Some(d) if d.area.advances.is_some() => {
+                        let wide = d.area.advances.map_or(0.0, |a| a.width(&text, d.area.tab));
+                        (wide as f32 * d.scale).round() as isize
+                    }
                     Some(d) => (n as f32 * d.area.cell.x * d.scale).round() as isize,
                     None => n as isize * self.extra.char_width as isize,
                 }

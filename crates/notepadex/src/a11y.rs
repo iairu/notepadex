@@ -395,6 +395,7 @@ mod tests {
             row_h: 16.0,
             col_w: 8.0,
             tab: 4,
+            advances: None,
         };
         editor(ui, &resp, d, (0, d.len_lines()), &place, None, false);
     }

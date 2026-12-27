@@ -12,6 +12,7 @@
 
 use crate::editing_prefs::WrapIndent;
 use crate::editor::{col_of, columns};
+use crate::proportional::Fit;
 use nex_core::text::{Point, Rope};
 use nex_core::Document;
 use std::sync::{Arc, Mutex, Weak};
@@ -80,6 +81,8 @@ pub struct How {
     pub width: usize,
     pub tab: usize,
     pub indent: WrapIndent,
+    /// The room of a row, in a font that is not monospaced.
+    pub fit: Option<Fit>,
 }
 
 /// How a line wraps.
@@ -103,16 +106,17 @@ impl How {
         let long = (chars > crate::syntax::LONG_LINE).then_some(chars);
         // most lines fit: that is told without a look at their columns
         let plain = text.bytes().all(|b| matches!(b, b' '..=b'~'));
-        if plain && text.len() <= width {
+        if plain && text.len() <= width && self.fit.is_none() {
             return Line {
                 long,
                 ..Default::default()
             };
         }
         let indent = self.indent_of(text);
-        let breaks = match plain {
-            true => plain_breaks(text.as_bytes(), width, indent),
-            false => breaks_indented(text, width, indent, tab),
+        let breaks = match (self.fit, plain) {
+            (Some(fit), _) => fit.breaks(text, indent, tab),
+            (None, true) => plain_breaks(text.as_bytes(), width, indent),
+            (None, false) => breaks_indented(text, width, indent, tab),
         };
         Line {
             indent: if breaks.is_empty() { 0 } else { indent },
@@ -316,7 +320,8 @@ struct Before {
 impl Before {
     /// Where the line breaks now: only the rows from the change on, up to one
     /// that starts where a row did before, are made again.
-    fn breaks(&self, doc: &Document, width: usize, tab: usize) -> Vec<usize> {
+    fn breaks(&self, doc: &Document, how: How) -> Vec<usize> {
+        let How { width, tab, .. } = how;
         let line = self.line;
         let start = doc.line_start(line);
         let len = crate::long_line::len(doc, line);
@@ -331,23 +336,21 @@ impl Before {
         let mut rest = None;
         let text = doc.rope().chars_at(doc.char_to_offset(start + at));
         let col = crate::long_line::col(doc, line, at, tab);
-        break_rows(
-            text.take(len - at),
-            (at, col),
-            width,
-            self.indent,
-            tab,
-            |b| {
-                out.push(b);
-                if b >= to && !tabs {
-                    if let Ok(i) = self.breaks.binary_search(&(self.len.wrapping_sub(len - b))) {
-                        rest = Some(i + 1);
-                        return false;
-                    }
+        let row = |b| {
+            out.push(b);
+            if b >= to && !tabs {
+                if let Ok(i) = self.breaks.binary_search(&(self.len.wrapping_sub(len - b))) {
+                    rest = Some(i + 1);
+                    return false;
                 }
-                true
-            },
-        );
+            }
+            true
+        };
+        let text = text.take(len - at);
+        match how.fit {
+            Some(fit) => fit.break_rows(text, (at, col), self.indent, tab, row),
+            None => break_rows(text, (at, col), width, self.indent, tab, row),
+        }
         if let Some(rest) = rest {
             let moved = self.breaks[rest..].iter().map(|b| len - (self.len - b));
             out.extend(moved);
@@ -521,6 +524,26 @@ impl Layout {
         live: Option<(&crate::live_markdown::Rows, &[(usize, usize)])>,
         at_once: bool,
     ) -> Layout {
+        Layout::fitted(
+            old, doc, wrap, None, tab, hidden, indent, notes, live, at_once,
+        )
+    }
+
+    /// [`Layout::updated`] for text in a font that is not monospaced, when
+    /// `fit` has the room of its rows.
+    #[allow(clippy::too_many_arguments)]
+    pub fn fitted(
+        old: Option<(Arc<Layout>, Kept)>,
+        doc: &Document,
+        wrap: Option<usize>,
+        fit: Option<Fit>,
+        tab: usize,
+        hidden: &[bool],
+        indent: WrapIndent,
+        notes: &std::collections::BTreeMap<usize, usize>,
+        live: Option<(&crate::live_markdown::Rows, &[(usize, usize)])>,
+        at_once: bool,
+    ) -> Layout {
         let lines = doc.len_lines();
         let hides = hidden.iter().take(lines).any(|h| *h);
         let notes: Vec<usize> = match notes.range(..lines).next_back() {
@@ -630,14 +653,19 @@ impl Layout {
                 );
             }
         } else if let Some(width) = wrap {
-            let how = How { width, tab, indent };
+            let how = How {
+                width,
+                tab,
+                indent,
+                fit,
+            };
             let rope = doc.rope();
             // (a change inside of a very long line is known to be quick)
             if let Some(b) = before.filter(|b| todo == [(b.line, b.line + 1)]) {
                 let line = b.line;
                 let ind = how.indent_of(&crate::long_line::head(doc, line));
                 if crate::long_line::is_long(doc, line) && b.indent == ind {
-                    let breaks = b.breaks(doc, width, tab);
+                    let breaks = b.breaks(doc, how);
                     let long = Some(crate::long_line::len(doc, line));
                     w.set(
                         line,
@@ -1030,6 +1058,7 @@ mod tests {
         width: 30,
         tab: 4,
         indent: WrapIndent::Same,
+        fit: None,
     };
 
     fn make(old: Option<(Arc<Layout>, Kept)>, doc: &Document, at_once: bool) -> Arc<Layout> {
