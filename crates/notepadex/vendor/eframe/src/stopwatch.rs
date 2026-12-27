@@ -48,3 +48,19 @@ impl Stopwatch {
         self.total_time_ns() as f32 * 1e-9
     }
 }
+
+thread_local! {
+    static WAITED: core::cell::Cell<f32> = const { core::cell::Cell::new(0.0) };
+}
+
+/// NotepadEX: the seconds that immediate viewports waited for the screen. They
+/// are drawn in the middle of their parent's frame, whose time does not count
+/// the wait for its own window either.
+pub fn waited(seconds: f32) {
+    WAITED.set(WAITED.get() + seconds);
+}
+
+/// NotepadEX: those seconds since the last call.
+pub fn take_waited() -> f32 {
+    WAITED.take()
+}
