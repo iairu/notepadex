@@ -1166,6 +1166,13 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "interface_zoom",
+        "NotepadEXView/interfaceZoom",
+        Number(50, 300),
+        "View > Interface Zoom, in percent: menus, tabs, panels and dialogs",
+    ),
+    (
+        "view",
         "synchronize_vertical_scrolling",
         "NotepadEXView/syncScrollV",
         Bool,
