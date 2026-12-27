@@ -917,11 +917,11 @@ def largest_screen() -> None:
 
 
 @contextlib.contextmanager
-def slow_plugins():
+def slow_plugins(stopped: bool = False):
     """The processes of plugins rest most of the time. GitHub's machines draw
     a frame slowly, and plugins are done painting before the next one: on a
     computer with a graphics card and a large screen they are often still at
-    it when their windows are moved."""
+    it when their windows are moved. `stopped`: they do nothing at all."""
     import ctypes
     from ctypes import wintypes
 
@@ -940,6 +940,12 @@ def slow_plugins():
     stop = threading.Event()
 
     def rest() -> None:
+        if stopped:
+            for p in processes:
+                ntdll.NtSuspendProcess(p)
+            stop.wait()
+            for p in processes:
+                ntdll.NtResumeProcess(p)
         while not stop.is_set():
             for p in processes:
                 ntdll.NtSuspendProcess(p)
@@ -1146,17 +1152,68 @@ def move_with_plugins(app: App, tmp: Path, package: Path) -> None:
     well("resized")
     photo(app.out / "plugins, moved.png")
     with slow_plugins():
-        # (once: NotepadEX waits for them at each step, and falls behind)
-        mouse.zoom()
-        mouse.around(resize=False)
-        well("maximized, restored and moved with slow plugins")
-        mouse.around(resize=True)
-        well("resized with slow plugins")
+        for n in (1, 2, 3):
+            mouse.zoom()
+            mouse.around(resize=False)
+            well(f"maximized, restored and moved with slow plugins ({n})")
+            mouse.around(resize=True)
+            well(f"resized with slow plugins ({n})")
+    typed = change_text(app, file, "slow")
+    with slow_plugins(stopped=True):
+        # less than the 10 seconds after which it asks to stop a plugin
+        time.sleep(0.2)
+        began = time.monotonic()
+        typed = change_text(app, file, "stopped") + typed
+        took = time.monotonic() - began
+    check(took < 5, f"changes do not wait for plugins that are stopped ({took:.1f} s)")
+    well("changed while plugins were stopped")
+    check(app.texts()[file.name][0].startswith(typed), "every change is there")
+    app.tool("save_document", document=str(file))
     app.quit()
     check(reports() == before, "there are no new crash reports")
+    fail_with_plugins(app, file, reports, log)
     for stall in sorted(folder.glob("*-freeze*.txt")):
         print(f"{stall.name}:\n{stall.read_text(encoding='utf-8', errors='replace')}")
     shutil.rmtree(plugins, ignore_errors=True)
+
+
+def change_text(app: App, file: Path, word: str) -> str:
+    """Changes the first line ten times, and gives what it then begins with.
+    Plugins are told of each change."""
+    text = ""
+    for n in range(10):
+        app.tool("insert_text", document=str(file), text=f"{word} {n}\n", line=1)
+        text = f"{word} {n}\n" + text
+    return text
+
+
+def fail_with_plugins(app: App, file: Path, reports, log: Path) -> None:
+    """Errors in what connects NotepadEX and its plugins do not end it."""
+    problems = []
+    # (the names of crate::crash, whose parts then fail each time)
+    for name in ("plugin connection", "plugins", "plugin message"):
+        before = reports()
+        log.unlink(missing_ok=True)
+        # from 30 seconds after its start on, when the plugins run
+        fails = time.monotonic() + 32
+        app.start(file, NOTEPADEX_PANIC=f"{name}@30", NOTEPADEX_PLUGIN_RUN="none>none", NOTEPADEX_PLUGIN_LOG=str(log))
+        try:
+            wait_for("the plugins are listed", 60, log.exists)
+            time.sleep(max(0, fails - time.monotonic()))
+            typed = change_text(app, file, name)
+            wait_for(f"the error is noted ({name})", 30, lambda: reports() - before)
+            time.sleep(1)
+            if not app.running() or not app.texts()[file.name][0].startswith(typed):
+                raise Failed("it ended, or lost text")
+            print(f"ok: it goes on after an error in: {name}")
+            app.tool("save_document", document=str(file))
+            app.quit()
+        except (*NO_ANSWER, Failed) as e:
+            problems.append(f"{name}: {e}")
+            if app.running():
+                app.kill()
+    if problems:
+        raise Failed("errors beside plugins: " + "; ".join(problems))
 
 
 def move_old_with_plugins(app: App, tmp: Path, package: Path) -> None:

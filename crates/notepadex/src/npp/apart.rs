@@ -9,7 +9,8 @@
 
 use super::ink;
 use super::ink_window;
-use super::link::{kind, message_window, received, send, ARGUMENT, PAINT, SITES};
+use super::late::{self, Task};
+use super::link::{kind, message_window, received, send, ARGUMENT, BUSY, PAINT, SITES, TASKS};
 use super::msgs::*;
 use super::own;
 use super::own_window;
@@ -65,10 +66,12 @@ thread_local! {
     static CONTROL: Cell<HWND> = const { Cell::new(std::ptr::null_mut()) };
     static NEXT: Cell<usize> = const { Cell::new(1) };
     static ANSWERS: RefCell<HashMap<usize, Vec<u8>>> = RefCell::new(HashMap::new());
-    /// Calls that came while the loop of [`run`] looked for messages.
-    static CALLS: RefCell<VecDeque<(usize, usize, Vec<u8>)>> =
-        const { RefCell::new(VecDeque::new()) };
-    static IDLE: Cell<bool> = const { Cell::new(false) };
+    /// What NotepadEX wants done, and was not begun yet.
+    static WAITING: RefCell<VecDeque<Task>> = const { RefCell::new(VecDeque::new()) };
+    /// How much of that is being done now, one inside the other.
+    static DEPTH: Cell<u32> = const { Cell::new(0) };
+    /// The plugin is being told of a typed character (`SCN_CHARADDED`).
+    static TYPED: Cell<bool> = const { Cell::new(false) };
     /// NotepadEX knows that the plugin took over the window.
     static TOLD: Cell<bool> = const { Cell::new(false) };
 }
@@ -171,34 +174,25 @@ fn run(ask_at: HWND, main: HWND, pass: &str, dll: PathBuf) -> ! {
     win::hook_dialog_keys();
     let control = message_window("NotepadEXPlugin", Some(control_proc));
     CONTROL.with(|c| c.set(control));
-    let hello = Writer::default()
-        .number(npp as isize)
-        .number(sci[0] as isize)
-        .number(sci[1] as isize)
-        .text(pass);
+    let hello = Writer::default().text(pass);
     send(ask_at, control, kind::HELLO, 0, &hello.0, None);
     // SAFETY: the message loop of this thread.
     unsafe {
         let mut m: MSG = std::mem::zeroed();
         loop {
-            while let Some((kind, id, bytes)) = CALLS.with(|c| c.borrow_mut().pop_front()) {
-                done(kind, id, &bytes);
-            }
-            // calls that arrive in here wait for the loop: a fault in one
-            // must not pass through a window procedure
-            IDLE.with(|i| i.set(true));
-            let got = PeekMessageW(&raw mut m, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0;
-            IDLE.with(|i| i.set(false));
-            if got {
-                // a plugin has no business ending Notepad++ this way
-                if m.hwnd == control && paints(m.message) {
-                    // (here for the same reason)
+            if PeekMessageW(&raw mut m, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
+                // here, as a fault in the plugin must not pass through a
+                // window procedure
+                if m.hwnd == control && m.message == TASKS {
+                    work();
+                } else if m.hwnd == control && paints(m.message) {
                     paint_views(m.message == WM_TIMER);
+                // a plugin has no business ending Notepad++ this way
                 } else if m.message != WM_QUIT {
                     TranslateMessage(&raw const m);
                     DispatchMessageW(&raw const m);
                 }
-            } else if CALLS.with(|c| c.borrow().is_empty()) {
+            } else {
                 MsgWaitForMultipleObjectsEx(
                     0,
                     std::ptr::null(),
@@ -211,11 +205,15 @@ fn run(ask_at: HWND, main: HWND, pass: &str, dll: PathBuf) -> ! {
     }
 }
 
-// ----- calls of NotepadEX ---------------------------------------------------------
+// ----- what NotepadEX wants done --------------------------------------------------
 
 unsafe extern "system" fn control_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
+    // while the plugin runs a dialog
+    if msg == TASKS {
+        work();
+        return 0;
+    }
     if paints(msg) {
-        // while the plugin runs a dialog
         paint_views(msg == WM_TIMER);
         return 0;
     }
@@ -226,21 +224,41 @@ unsafe extern "system" fn control_proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARA
     else {
         return 0;
     };
-    if kind == kind::ANSWER {
-        ANSWERS.with(|a| a.borrow_mut().insert(id, bytes));
-    } else if IDLE.with(|i| i.get()) {
-        CALLS.with(|c| c.borrow_mut().push_back((kind, id, bytes)));
-    } else {
-        // The plugin waits for an answer of NotepadEX or runs a dialog.
-        // NotepadEX goes on listening meanwhile.
-        ReplyMessage(1);
-        done(kind, id, &bytes);
+    match kind {
+        kind::ANSWER => {
+            ANSWERS.with(|a| a.borrow_mut().insert(id, bytes));
+        }
+        // The plugin waits for an answer of NotepadEX, which wants this done
+        // before it gives that. It goes on listening meanwhile.
+        kind::TASKS => {
+            WAITING.with(|c| c.borrow_mut().extend(late::unpack(&bytes)));
+            ReplyMessage(1);
+            work();
+        }
+        _ => return 0,
     }
     1
 }
 
-/// Does what NotepadEX asked for and tells it so.
+/// Does all that NotepadEX wants done, and fetches more until there is none.
+/// Also inside a task, when the plugin shows a dialog in it or has NotepadEX
+/// do something: then the rest is done there, in its order.
+fn work() {
+    loop {
+        while let Some(t) = WAITING.with(|c| c.borrow_mut().pop_front()) {
+            done(t.kind, t.id, &t.bytes);
+        }
+        let (n, tasks) = question(kind::FETCH, &[]);
+        if n <= 0 {
+            return;
+        }
+        WAITING.with(|c| c.borrow_mut().extend(late::unpack(&tasks)));
+    }
+}
+
+/// Does what NotepadEX asked for, and tells it so if it waits for that.
 fn done(kind: usize, id: usize, bytes: &[u8]) {
+    DEPTH.with(|d| d.set(d.get() + 1));
     let result = execute(kind, &mut Reader(bytes)).unwrap_or_default();
     // NotepadEX knows the plugin once it is loaded
     let known = !matches!(kind, kind::LOAD | kind::QUIT);
@@ -248,8 +266,11 @@ fn done(kind: usize, id: usize, bytes: &[u8]) {
         TOLD.with(|t| t.set(true));
         ask(Writer::default().number(asks::NEEDS_INSIDE).text(""));
     }
-    let (to, from) = (ASK_AT.with(|a| a.get()), CONTROL.with(|c| c.get()));
-    send(to, from, kind::DONE, id, &result, None);
+    DEPTH.with(|d| d.set(d.get() - 1));
+    if id != 0 {
+        let (to, from) = (ASK_AT.with(|a| a.get()), CONTROL.with(|c| c.get()));
+        send(to, from, kind::DONE, id, &result, None);
+    }
     if kind == kind::QUIT {
         std::process::exit(0);
     }
@@ -450,9 +471,12 @@ fn execute(kind: usize, r: &mut Reader) -> Option<Vec<u8>> {
                 n.nmhdr.id_from = message.as_ptr() as usize;
             }
             let f = plugin(|p| p.loaded.as_ref().map(|l| l.be_notified))?;
+            let typed = from != 0 && n.nmhdr.code == SCN_CHARADDED;
+            let before = TYPED.with(|t| t.replace(typed));
             // SAFETY: the plugin's beNotified; what is pointed at lives for
             // the call.
             unsafe { f(&raw mut n) };
+            TYPED.with(|t| t.set(before));
         }
         kind::MESSAGE => {
             let (msg, w, l) = (r.number()?, r.number()?, r.number()?);
@@ -473,6 +497,21 @@ fn execute(kind: usize, r: &mut Reader) -> Option<Vec<u8>> {
             // SAFETY: a panel of the plugin.
             unsafe { super::place::tell_here(npp, client, code) };
         }
+        kind::PLACE => {
+            let windows = plugin(|p| [p.npp, p.sci[0], p.sci[1]]);
+            for w in windows {
+                let Some(x) = r.number() else { break };
+                let [y, width, height] = [r.number()?, r.number()?, r.number()?];
+                let [x, y, width, height] = [x, y, width, height].map(|n| n as i32);
+                let flags = SWP_NOZORDER | SWP_NOACTIVATE;
+                // SAFETY: a window of this process.
+                unsafe { SetWindowPos(w, std::ptr::null_mut(), x, y, width, height, flags) };
+            }
+        }
+        kind::FIT => {
+            // SAFETY: a panel of the plugin, or a window that is gone.
+            unsafe { super::place::fit_here(r.number()? as HWND) };
+        }
         _ => {}
     }
     Some(Vec::new())
@@ -481,13 +520,47 @@ fn execute(kind: usize, r: &mut Reader) -> Option<Vec<u8>> {
 // ----- questions to NotepadEX -------------------------------------------------------
 
 /// Asks NotepadEX, and waits for the answer: what the message gives, and
-/// bytes. NotepadEX may call the plugin meanwhile.
+/// bytes. NotepadEX may have the plugin do something meanwhile.
+///
+/// What the plugin is told late can meet NotepadEX in the middle of a frame,
+/// where it has no answer: a length of 0, say, would be a wrong one. It is
+/// asked again then, unless NotepadEX itself waits for the plugin.
 fn ask(question: Writer) -> (isize, Vec<u8>) {
+    let late = DEPTH.with(|d| d.get()) > 0 || PAINTING.with(|p| p.get());
+    if !late || is_awaited() {
+        return self::question(kind::ASK, &question.0);
+    }
+    let mut pause = 1;
+    loop {
+        let answer = self::question(kind::ASK_PATIENTLY, &question.0);
+        if answer.0 != BUSY {
+            return answer;
+        }
+        // SAFETY: only messages that were sent are looked at.
+        unsafe {
+            let none = std::ptr::null();
+            MsgWaitForMultipleObjectsEx(0, none, pause, QS_SENDMESSAGE, MWMO_INPUTAVAILABLE);
+            let mut m: MSG = std::mem::zeroed();
+            let sent = PM_NOREMOVE | QS_SENDMESSAGE << 16;
+            PeekMessageW(&raw mut m, std::ptr::null_mut(), 0, 0, sent);
+        }
+        pause = (pause * 2).min(32);
+    }
+}
+
+/// Whether another process waits until this one has dealt with a message:
+/// NotepadEX moves a panel that the plugin just gave it, say.
+fn is_awaited() -> bool {
+    // SAFETY: only looks at the message that is being dealt with.
+    let how = unsafe { InSendMessageEx(std::ptr::null()) };
+    how & (ISMEX_SEND | ISMEX_REPLIED) == ISMEX_SEND
+}
+
+/// Sends NotepadEX something and waits for the answer.
+fn question(kind: usize, bytes: &[u8]) -> (isize, Vec<u8>) {
     let id = NEXT.with(|n| n.replace(n.get() + 1));
     let (to, from) = (ASK_AT.with(|a| a.get()), CONTROL.with(|c| c.get()));
-    let was_idle = IDLE.with(|i| i.replace(false));
-    let r = send(to, from, kind::ASK, id, &question.0, None).unwrap_or(0);
-    IDLE.with(|i| i.set(was_idle));
+    let r = send(to, from, kind, id, bytes, None).unwrap_or(0);
     let out = ANSWERS.with(|a| a.borrow_mut().remove(&id));
     (r, out.unwrap_or_default())
 }
@@ -787,7 +860,8 @@ unsafe fn sci(view: usize, msg: u32, w: usize, l: isize) -> isize {
         .number(asks::SCI)
         .number(view as isize)
         .number(msg as isize);
-    let (r, out) = ask(q.bytes(&packed));
+    let typed = TYPED.with(|t| t.get()) as isize;
+    let (r, out) = ask(q.bytes(&packed).number(typed));
     wire::unpack(true, msg, l, &out);
     r
 }

@@ -7,10 +7,18 @@
 //! waits for an answer, so a plugin that is being called can ask NotepadEX
 //! something, as it can with the messages of Notepad++.
 //!
-//! * [`call`] has the plugin do something and waits until it is done;
-//! * while it waits, and between frames, the plugin's questions arrive at
-//!   [`proc`] and are answered from the App.
+//! * [`note`] has the plugin do something when it comes to it, and [`call`]
+//!   waits until it is done. Either way it is put in a queue ([`late`]),
+//!   which the plugin empties itself: a busy plugin holds up only those who
+//!   want something of it.
+//! * While NotepadEX waits, and between frames, the plugin's questions arrive
+//!   at [`proc`] and are answered from the App.
+//!
+//! NotepadEX does nothing to a plugin's windows that would make it wait for
+//! the plugin's thread or have that ask something in the middle of it: the
+//! plugin is told, and does it.
 
+use super::late::{self, Once, Queue, Task};
 use super::limit;
 use super::win::{self, wide, ScNotification};
 use super::wire::Writer;
@@ -43,14 +51,29 @@ pub mod kind {
     pub const DOCKED: usize = 6;
     pub const QUIT: usize = 7;
     pub const ANSWER: usize = 8;
+    /// Where its windows go: that of the main window, and the two editors.
+    pub const PLACE: usize = 9;
+    /// One of its panels gets the size of the window it is in.
+    pub const FIT: usize = 10;
+    /// All that waits for it, while it waits for an answer.
+    pub const TASKS: usize = 11;
     // from the plugin
     pub const HELLO: usize = 20;
     pub const ASK: usize = 21;
     pub const DONE: usize = 22;
+    /// A question that may get [`super::BUSY`] for an answer.
+    pub const ASK_PATIENTLY: usize = 23;
+    /// It has done all it had to: what is next?
+    pub const FETCH: usize = 24;
 }
+
+/// NotepadEX cannot answer now, but soon. No message gives this.
+pub const BUSY: isize = isize::MIN + 0x4E45;
 
 /// Posted to a plugin's process: paint on the views ([`super::ink`]).
 pub const PAINT: u32 = WM_APP + 1;
+/// The same: there is something to fetch.
+pub const TASKS: u32 = WM_APP + 2;
 
 /// The argument that makes this program a plugin's process.
 pub const ARGUMENT: &str = "--notepad++-plugin";
@@ -84,12 +107,11 @@ struct Peer {
     limits: Option<Vec<Folder>>,
     /// What it complained of while it started.
     errors: Arc<Mutex<String>>,
-    /// Its windows: where it takes calls, and what the plugin takes for
-    /// Notepad++ and its two editors. Null until it said hello.
+    /// Its window that takes messages. Null until it said hello.
     control: HWND,
-    npp: HWND,
-    sci: [HWND; 2],
-    /// Where they were last put.
+    /// What it has to do.
+    queue: Queue,
+    /// Where its windows were last put.
     placed: Vec<[i32; 4]>,
     /// The App knows that it ended.
     buried: bool,
@@ -102,17 +124,30 @@ thread_local! {
     /// The results of calls that are done.
     static DONE: RefCell<HashMap<usize, Vec<u8>>> = RefCell::new(HashMap::new());
     static NEXT: Cell<usize> = const { Cell::new(1) };
+    /// How many messages of plugins were lost to an error in [`arrived`].
+    static LOST: Cell<usize> = const { Cell::new(0) };
     /// The plugins that were told to paint and did not send it yet.
     static PAINTING: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
+    /// The plugins whose questions are being answered: they wait, and take
+    /// only what is sent to them.
+    static ASKING: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
     /// What the user said about files of limited plugins, and when.
     static SAID: RefCell<Answers> = RefCell::new(HashMap::new());
 }
 
-fn peer<R>(pid: u32, f: impl FnOnce(&mut Peer) -> R) -> Option<R> {
+/// Looks at the plugins. `f` must not send anything or change a window: the
+/// plugin could ask something, and that looks here too. Should it happen all
+/// the same, the question gets no answer.
+fn peers<R>(f: impl FnOnce(&mut Vec<Peer>) -> R) -> Option<R> {
     PEERS.with(|p| {
-        let mut p = p.borrow_mut();
-        p.iter_mut().find(|p| p.process.id() == pid).map(f)
+        let p = p.try_borrow_mut();
+        debug_assert!(p.is_ok(), "the list of plugins is in use");
+        Some(f(&mut *p.ok()?))
     })
+}
+
+fn peer<R>(pid: u32, f: impl FnOnce(&mut Peer) -> R) -> Option<R> {
+    peers(|p| p.iter_mut().find(|p| p.process.id() == pid).map(f)).flatten()
 }
 
 /// Sends bytes to a window of another process; what its procedure gives.
@@ -204,28 +239,39 @@ fn maker(window: HWND) -> u32 {
 /// The number of the plugin that `window` belongs to.
 fn plugin_of(window: HWND) -> Option<u32> {
     let pid = maker(window);
-    PEERS.with(|p| {
-        let p = p.borrow();
+    peers(|p| {
         let found = p.iter().find(|p| p.windows == pid && !p.buried)?;
         Some(found.process.id())
-    })
+    })?
 }
 
-/// A process says that it is ready, with its windows and its pass.
+/// A process says that it is ready, with its pass.
 fn greeted(from: HWND, bytes: &[u8]) -> Option<()> {
     let mut r = super::wire::Reader(bytes);
-    let [npp, first, second] = [r.number()?, r.number()?, r.number()?].map(|w| w as HWND);
     let pass = r.text().filter(|p| !p.is_empty())?;
-    PEERS.with(|p| {
-        let mut p = p.borrow_mut();
+    peers(|p| {
         let p = p.iter_mut().find(|p| p.pass == pass)?;
         p.pass.clear();
         p.windows = maker(from);
         p.control = from;
-        p.npp = npp;
-        p.sci = [first, second];
         Some(())
-    })
+    })?
+}
+
+/// A question of plugin `pid` is being answered, as long as this lives.
+struct Asking;
+
+impl Asking {
+    fn new(pid: u32) -> Asking {
+        ASKING.with(|a| a.borrow_mut().push(pid));
+        Asking
+    }
+}
+
+impl Drop for Asking {
+    fn drop(&mut self) {
+        ASKING.with(|a| a.borrow_mut().pop());
+    }
 }
 
 /// What plugins send: they are ready, a call is done, or a question.
@@ -233,7 +279,14 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
     if msg != WM_COPYDATA {
         return DefWindowProcW(hwnd, msg, w, l);
     }
-    let from = w as HWND;
+    crate::crash::always("plugin connection", || arrived(hwnd, w as HWND, l)).unwrap_or_else(|| {
+        LOST.with(|n| n.set(n.get() + 1));
+        0
+    })
+}
+
+/// Takes a `WM_COPYDATA` of `from`.
+unsafe fn arrived(hwnd: HWND, from: HWND, l: LPARAM) -> LRESULT {
     let Some((kind, id, bytes)) = received(l) else {
         return 0;
     };
@@ -249,8 +302,20 @@ unsafe extern "system" fn proc(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LR
             DONE.with(|d| d.borrow_mut().insert(id, bytes));
             1
         }
-        kind::ASK if !may(pid, &bytes) => 0,
-        kind::ASK => {
+        kind::FETCH => {
+            let tasks = peer(pid, |p| p.queue.fetch()).unwrap_or_default();
+            if !tasks.is_empty() {
+                send(control, hwnd, kind::ANSWER, id, &late::pack(&tasks), None);
+            }
+            tasks.len() as isize
+        }
+        // in the middle of a frame, which a plugin that is behind can meet
+        kind::ASK_PATIENTLY if win::is_busy() => BUSY,
+        kind::ASK | kind::ASK_PATIENTLY => {
+            let _asking = Asking::new(pid);
+            if !may(pid, &bytes) {
+                return 0;
+            }
             if super::wire::Reader(&bytes).number() == Some(super::wire::ask::INK) {
                 PAINTING.with(|p| p.borrow_mut().retain(|p| *p != pid));
             }
@@ -451,8 +516,8 @@ pub fn start(main: HWND, dll: &Path, work: &[PathBuf]) -> Result<u32, String> {
         std::thread::spawn(move || keep_errors(from, &errors));
     }
     let pid = process.id();
-    PEERS.with(|p| {
-        p.borrow_mut().push(Peer {
+    peers(|p| {
+        p.push(Peer {
             process,
             windows: 0,
             pass,
@@ -460,8 +525,7 @@ pub fn start(main: HWND, dll: &Path, work: &[PathBuf]) -> Result<u32, String> {
             limits,
             errors,
             control: std::ptr::null_mut(),
-            npp: std::ptr::null_mut(),
-            sci: [std::ptr::null_mut(); 2],
+            queue: Queue::default(),
             placed: Vec::new(),
             buried: false,
         })
@@ -509,11 +573,22 @@ fn wait(pid: u32, until: &dyn Fn() -> bool, limit: Option<Duration>) -> bool {
     };
     let since = Instant::now();
     let mut ask_at = PATIENCE;
+    let mut sent = false;
     loop {
         if until() {
             return true;
         }
         let gone = since.elapsed();
+        // a dialog of it may look for its own messages only, and never see
+        // the one that waits: what is sent it does get
+        if !sent && gone > Duration::from_secs(2) {
+            sent = true;
+            let waits = |p: &mut Peer| (!p.queue.is_fetched()).then_some(p.control);
+            if let Some(control) = peer(pid, waits).flatten().filter(|c| !c.is_null()) {
+                // SAFETY: a message without memory, that is not waited for.
+                unsafe { SendNotifyMessageW(control, TASKS, 0, 0) };
+            }
+        }
         if limit.is_some_and(|l| gone > l) {
             return false;
         }
@@ -617,7 +692,7 @@ fn alive(pid: u32) -> bool {
 }
 
 /// Has the plugin do something, and waits for the result. None when its
-/// process ended. Call it within [`win::call`].
+/// process ended, or the result may be lost to an error in NotepadEX. Call it within [`win::call`].
 pub fn call(pid: u32, kind: usize, bytes: &[u8]) -> Option<Vec<u8>> {
     let control = peer(pid, |p| p.control).filter(|c| !c.is_null())?;
     if !alive(pid) {
@@ -629,11 +704,73 @@ pub fn call(pid: u32, kind: usize, bytes: &[u8]) -> Option<Vec<u8>> {
         // SAFETY: any process may be named.
         unsafe { AllowSetForegroundWindow(peer(pid, |p| p.windows).unwrap_or(pid)) };
     }
-    let us = CONTROL.with(|c| c.get());
-    send(control, us, kind, id, bytes, Some(PATIENCE));
-    let done = || DONE.with(|d| d.borrow().contains_key(&id));
+    let task = Task {
+        kind,
+        id,
+        bytes: bytes.to_vec(),
+    };
+    if ASKING.with(|a| a.borrow().contains(&pid)) {
+        // it waits for an answer, and does not come for this before it got
+        // that: all there is to do is handed over
+        let mut tasks = peer(pid, |p| p.queue.fetch()).unwrap_or_default();
+        tasks.push(task);
+        let us = CONTROL.with(|c| c.get());
+        let tasks = late::pack(&tasks);
+        send(control, us, kind::TASKS, 0, &tasks, Some(PATIENCE));
+    } else {
+        push(pid, task, Once::No);
+    }
+    let lost = LOST.with(|n| n.get());
+    let done = || DONE.with(|d| d.borrow().contains_key(&id)) || LOST.with(|n| n.get()) != lost;
     wait(pid, &done, None);
     DONE.with(|d| d.borrow_mut().remove(&id))
+}
+
+/// Puts something in the plugin's queue and leaves it a message.
+fn push(pid: u32, task: Task, once: Once) {
+    let now = Instant::now();
+    let tell = |p: &mut Peer| {
+        let tell = !p.buried && p.queue.push(task, once, now);
+        tell.then_some(p.control)
+    };
+    if let Some(control) = peer(pid, tell).flatten().filter(|c| !c.is_null()) {
+        // SAFETY: a message without memory, to a window that may be gone.
+        unsafe { PostMessageW(control, TASKS, 0, 0) };
+    }
+}
+
+/// Has the plugin do something when it comes to it, after all it was told
+/// before.
+pub fn note(pid: u32, kind: usize, bytes: Vec<u8>, once: Once) {
+    push(pid, Task { kind, id: 0, bytes }, once);
+}
+
+/// Gives plugins until `limit` to do what they were told. One that needs
+/// longer is not waited for again until it is done with it. Call it within
+/// [`win::call`].
+pub fn catch_up(limit: Duration) {
+    let at_it = |p: &Peer| !p.buried && !p.queue.is_done();
+    serve_while(limit, &|| {
+        peers(|p| p.iter().any(|p| at_it(p) && !p.queue.is_behind())) == Some(true)
+    });
+    peers(|p| p.iter_mut().for_each(|p| p.queue.time_is_over()));
+}
+
+/// Whether the plugin did not get done with what it was told in the time
+/// for that.
+pub fn is_behind(pid: u32) -> bool {
+    peer(pid, |p| p.queue.is_behind()) == Some(true)
+}
+
+/// Has the plugin that `client` belongs to give that window the size of the
+/// one it is in. False when it is not of another process.
+pub fn fit(client: HWND) -> bool {
+    let Some(pid) = owner(client) else {
+        return false;
+    };
+    let bytes = Writer::default().number(client as isize).0;
+    note(pid, kind::FIT, bytes, Once::Same);
+    true
 }
 
 /// Tells the plugin that a view was painted, without waiting for it: it asks
@@ -649,8 +786,14 @@ pub fn paint(pid: u32) {
 /// Answers questions until the plugins `pids` have painted, but no longer
 /// than `limit`. Call it within [`win::call`].
 pub fn serve(pids: &[u32], limit: Duration) {
+    serve_while(limit, &|| {
+        PAINTING.with(|p| p.borrow().iter().any(|p| pids.contains(p)))
+    });
+}
+
+/// Answers questions while `busy`, but no longer than `limit`.
+fn serve_while(limit: Duration, busy: &dyn Fn() -> bool) {
     let since = Instant::now();
-    let busy = || PAINTING.with(|p| p.borrow().iter().any(|p| pids.contains(p)));
     while busy() {
         let left = limit.saturating_sub(since.elapsed()).as_millis() as u32;
         if left == 0 {
@@ -669,8 +812,8 @@ pub fn serve(pids: &[u32], limit: Duration) {
 }
 
 /// `beNotified` of the plugin. `from`: 0 the main window, 1 and 2 the
-/// editors.
-pub fn notify(pid: u32, from: isize, n: &ScNotification) {
+/// editors. `wait`: until the plugin is done with it.
+pub fn notify(pid: u32, from: isize, n: &ScNotification, wait: bool) {
     // SAFETY: a structure without padding that matters, read as bytes; its
     // text is as long as it says, and that of the other notifications ends
     // with a NUL.
@@ -694,7 +837,20 @@ pub fn notify(pid: u32, from: isize, n: &ScNotification) {
             .number(!n.text.is_null() as isize)
             .bytes(&text)
     };
-    call(pid, kind::NOTIFY, &bytes.0);
+    if wait {
+        call(pid, kind::NOTIFY, &bytes.0);
+        return;
+    }
+    // a plugin that is behind hears once that the view changed
+    let once = match n.nmhdr.code {
+        super::msgs::SCN_UPDATEUI if from != 0 => Once::Same,
+        _ => Once::No,
+    };
+    note(pid, kind::NOTIFY, bytes.0, once);
+    if peer(pid, |p| p.queue.is_full()) == Some(true) {
+        let done = || peer(pid, |p| p.queue.is_done()) != Some(false);
+        self::wait(pid, &done, None);
+    }
 }
 
 /// The number of the plugin that window `w` belongs to, if it has a process
@@ -706,8 +862,8 @@ pub fn owner(w: HWND) -> Option<u32> {
 /// The plugins whose processes ended since the last time.
 pub fn ended() -> Vec<u32> {
     let mut out = Vec::new();
-    PEERS.with(|p| {
-        for p in p.borrow_mut().iter_mut().filter(|p| !p.buried) {
+    peers(|p| {
+        for p in p.iter_mut().filter(|p| !p.buried) {
             if !matches!(p.process.try_wait(), Ok(None)) {
                 p.buried = true;
                 out.push(p.process.id());
@@ -717,9 +873,13 @@ pub fn ended() -> Vec<u32> {
     out
 }
 
-/// Lays the windows the plugins take for Notepad++ over the real one:
+/// Has the plugins lay the windows they take for Notepad++ over the real one:
 /// `views` are the places of the editors in it. Dialogs are centred on them
-/// and lists placed by them. Call it within [`win::call`].
+/// and lists placed by them.
+///
+/// They move them themselves. Moved from here, NotepadEX would wait for the
+/// plugin, whose window belongs to the main window, and the plugin asks where
+/// the editor is now before it goes on.
 pub fn place(main: HWND, views: &[[i32; 4]]) {
     let mut at = POINT { x: 0, y: 0 };
     // SAFETY: the main window.
@@ -732,32 +892,26 @@ pub fn place(main: HWND, views: &[[i32; 4]]) {
     let places: Vec<[i32; 4]> = std::iter::once(window)
         .chain(views.iter().copied())
         .collect();
-    let moved: Vec<[HWND; 3]> = PEERS.with(|p| {
-        let mut p = p.borrow_mut();
+    let moved: Vec<u32> = peers(|p| {
         p.iter_mut()
-            .filter(|p| !p.buried && !p.npp.is_null() && p.placed != places)
+            .filter(|p| !p.buried && !p.control.is_null() && p.placed != places)
             .map(|p| {
                 p.placed.clone_from(&places);
-                [p.npp, p.sci[0], p.sci[1]]
+                p.process.id()
             })
             .collect()
-    });
-    // Not while the list of plugins is in use. Windows does not always put
-    // this off: the plugin's window belongs to the main window, which ties
-    // the two threads together. It then waits for the plugin, and that asks
-    // where the editor is now before it goes on.
-    let flags = SWP_NOZORDER | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
-    for windows in moved {
-        for (w, [x, y, width, height]) in windows.into_iter().zip(places.iter().copied()) {
-            // SAFETY: a window of the plugin's process.
-            unsafe { SetWindowPos(w, std::ptr::null_mut(), x, y, width, height, flags) };
-        }
+    })
+    .unwrap_or_default();
+    let numbers = places.iter().flatten();
+    let bytes = numbers.fold(Writer::default(), |w, n| w.number(*n as isize));
+    for pid in moved {
+        note(pid, kind::PLACE, bytes.0.clone(), Once::Kind);
     }
 }
 
 /// NotepadEX ends: the processes have a moment to do so too.
 pub fn quit() {
-    let pids: Vec<u32> = PEERS.with(|p| p.borrow().iter().map(|p| p.process.id()).collect());
+    let pids: Vec<u32> = peers(|p| p.iter().map(|p| p.process.id()).collect()).unwrap_or_default();
     for &pid in pids.iter().filter(|p| alive(**p)) {
         call(pid, kind::QUIT, &[]);
     }
@@ -774,65 +928,64 @@ pub fn quit() {
 mod tests {
     use super::*;
 
-    thread_local! {
-        /// The width a window got, and whose it is.
-        static SIZES: RefCell<Vec<(i32, Option<u32>)>> = const { RefCell::new(Vec::new()) };
-    }
-
-    /// A plugin asks something when its editor has another size. The answer
-    /// begins with looking up which plugin that is.
-    unsafe extern "system" fn asks(hwnd: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESULT {
-        if msg == WM_SIZE {
-            let width = (l & 0xFFFF) as i32;
-            SIZES.with(|s| s.borrow_mut().push((width, owner(hwnd))));
-        }
-        DefWindowProcW(hwnd, msg, w, l)
-    }
-
-    /// Windows of the same thread are moved at once, as those of a plugin
-    /// are that is tied to NotepadEX's thread.
-    #[test]
-    fn plugins_ask_while_their_windows_are_moved() {
-        win::register_class("LinkTest", asks);
-        let main = win::window("LinkTest", WS_POPUP, std::ptr::null_mut());
-        let npp = win::window("LinkTest", WS_POPUP, std::ptr::null_mut());
-        let sci = [0, 1].map(|_| win::window("LinkTest", WS_CHILD, npp));
-        let process = std::process::Command::new("cmd")
-            .args(["/c", "exit"])
-            .spawn()
-            .unwrap();
+    /// A plugin whose window takes messages, but which never comes for them.
+    fn plugin(control: HWND) -> u32 {
+        let mut waits = Command::new("cmd");
+        waits.args(["/c", "pause"]).stdin(Stdio::piped());
+        let process = waits.stdout(Stdio::null()).spawn().unwrap();
         let pid = process.id();
-        PEERS.with(|p| {
-            p.borrow_mut().push(Peer {
+        peers(|p| {
+            p.push(Peer {
                 process,
                 windows: std::process::id(),
                 pass: String::new(),
                 dll: PathBuf::new(),
                 limits: None,
                 errors: Arc::default(),
-                control: std::ptr::null_mut(),
-                npp,
-                sci,
+                control,
+                queue: Queue::default(),
                 placed: Vec::new(),
                 buried: false,
             })
         });
-        SIZES.with(|s| s.borrow_mut().clear());
-        for width in [500, 400] {
+        pid
+    }
+
+    /// The window of a plugin is moved by the plugin, and a plugin that does
+    /// nothing holds up one frame only.
+    #[test]
+    fn a_plugin_that_does_nothing() {
+        win::register_class("LinkTest", DefWindowProcW);
+        let main = win::window("LinkTest", WS_POPUP, std::ptr::null_mut());
+        let pid = plugin(message_window("LinkTestControl", Some(DefWindowProcW)));
+        for width in [500, 400, 400] {
             place(main, &[[0, 0, width, 100], [0, 0, width + 1, 100]]);
-            let sizes = SIZES.with(|s| s.take());
-            for w in [width, width + 1] {
-                assert!(sizes.contains(&(w, Some(pid))), "{w} in {sizes:?}");
-            }
         }
-        // nothing to do
-        place(main, &[[0, 0, 400, 100], [0, 0, 401, 100]]);
-        assert!(SIZES.with(|s| s.take()).is_empty());
-        PEERS.with(|p| p.borrow_mut().clear());
-        // SAFETY: the windows of this test.
-        unsafe {
-            DestroyWindow(npp);
-            DestroyWindow(main);
+        let limit = Duration::from_millis(200);
+        let began = Instant::now();
+        catch_up(limit);
+        assert!(began.elapsed() >= limit / 2 && is_behind(pid));
+        let began = Instant::now();
+        let n = ScNotification::new(std::ptr::null_mut(), 0, super::super::msgs::SCN_UPDATEUI);
+        for _ in 0..100 {
+            notify(pid, 1, &n, false);
+            catch_up(limit);
         }
+        assert!(began.elapsed() < limit, "typing goes on");
+        let tasks = peer(pid, |p| p.queue.fetch()).unwrap();
+        let kinds: Vec<usize> = tasks.iter().map(|t| t.kind).collect();
+        assert_eq!(kinds, [kind::PLACE, kind::NOTIFY]);
+        let mut r = super::super::wire::Reader(&tasks[0].bytes);
+        let numbers: Vec<isize> = std::iter::from_fn(|| r.number()).collect();
+        assert_eq!(numbers[4..], [0, 0, 400, 100, 0, 0, 401, 100]);
+        // it comes back: all is done
+        peer(pid, |p| p.queue.fetch());
+        assert!(!is_behind(pid));
+        // a call to one that ended does not wait
+        stop(pid);
+        assert_eq!(call(pid, kind::COMMAND, &[]), None);
+        peers(|p| p.clear());
+        // SAFETY: the window of this test.
+        unsafe { DestroyWindow(main) };
     }
 }
