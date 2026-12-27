@@ -63,6 +63,52 @@ fn work(line: &Line) {
     }
 }
 
+/// Texts up to this many bytes are gone through within the frame that needs
+/// something of them, longer ones on another thread ([`Making`]).
+pub const SMALL: usize = 256 << 10;
+
+/// Something made of a long text on a thread of its own, while the window
+/// goes on.
+pub struct Making<T>(std::sync::mpsc::Receiver<T>);
+
+impl<T: Send + 'static> Making<T> {
+    /// Begins `work`, which wakes the window when it is done. The web app
+    /// has no other thread, and does it at once.
+    pub fn start(ctx: &egui::Context, work: impl FnOnce() -> T + Send + 'static) -> Making<T> {
+        let (send, done) = std::sync::mpsc::channel();
+        let ctx = ctx.clone();
+        crate::platform::on_thread(move || {
+            // (nobody waits for it any more, or it failed: see `take`)
+            let _ = send.send(work());
+            ctx.request_repaint();
+        });
+        Making(done)
+    }
+
+    /// Waits for the work, for a limited time. False: it still goes on.
+    pub fn wait(self, longest: std::time::Duration) -> bool {
+        use std::sync::mpsc::RecvTimeoutError;
+        !matches!(self.0.recv_timeout(longest), Err(RecvTimeoutError::Timeout))
+    }
+
+    /// What was made, once: `None` until it is there, `Some(None)` when the
+    /// work failed.
+    pub fn take(&self) -> Option<Option<T>> {
+        use std::sync::mpsc::TryRecvError;
+        match self.0.try_recv() {
+            Ok(made) => Some(Some(made)),
+            Err(TryRecvError::Empty) => None,
+            Err(TryRecvError::Disconnected) => Some(None),
+        }
+    }
+}
+
+impl<T> std::fmt::Debug for Making<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Making(..)")
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,6 +120,19 @@ mod tests {
         assert_eq!(count(2), 1);
         assert_eq!(count(4), 3);
         assert_eq!(count(64), MOST);
+    }
+
+    #[test]
+    fn what_is_made_comes_once() {
+        let ctx = egui::Context::default();
+        let wait = |m: &Making<u8>| loop {
+            if let Some(made) = m.take() {
+                return made;
+            }
+            std::thread::yield_now();
+        };
+        assert_eq!(wait(&Making::start(&ctx, || 7)), Some(7));
+        assert_eq!(wait(&Making::start(&ctx, || panic!("on purpose"))), None);
     }
 
     #[test]

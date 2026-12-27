@@ -8,7 +8,7 @@
 //! which every window of this device reads; one of them does the syncing.
 
 use super::icons::{self, Icon};
-use super::{apply, key, sessions, Cloud};
+use super::{arriving::apply, key, sessions, Cloud};
 use crate::app::App;
 use nex_sync::host::{Command, DiskFolders, Host};
 use nex_sync::{merge_text, FolderHost as _, FolderInfo, FolderState, LocalFolder, Version};
@@ -17,7 +17,7 @@ use std::path::{Path, PathBuf};
 
 const LIST_NAME: &str = "sync-folders";
 /// Seconds between two looks at the list, which another window may change.
-const LOOK: f64 = 2.0;
+const LOOK: std::time::Duration = std::time::Duration::from_secs(2);
 /// Larger files are not read while the window waits.
 const MAX_READ: u64 = 4 * 1024 * 1024;
 
@@ -29,7 +29,9 @@ pub struct FolderSync {
     roots: Vec<PathBuf>,
     /// The engine was told about `list`.
     sent: bool,
-    next_look: f64,
+    /// `list` was read.
+    known: bool,
+    look: crate::drives::Look<Vec<LocalFolder>>,
     /// As of the last sync, those of other devices too.
     infos: Vec<FolderInfo>,
     error: Option<String>,
@@ -128,7 +130,7 @@ impl FolderSync {
     /// The host is new, or the account was linked again.
     pub(super) fn reset(&mut self) {
         self.sent = false;
-        self.next_look = 0.0;
+        self.look.forget();
         self.infos.clear();
     }
 
@@ -163,7 +165,8 @@ fn change(cloud: &mut Cloud, change: impl FnOnce(&mut Vec<LocalFolder>)) {
     save(&list);
     cloud.folders.set_list(list);
     cloud.folders.sent = false;
-    cloud.folders.next_look = 0.0;
+    cloud.folders.known = true;
+    cloud.folders.look.done();
     cloud.next_sync = 0.0;
 }
 
@@ -186,25 +189,28 @@ pub(super) fn gone(app: &mut App, cloud: &mut Cloud, ctx: &egui::Context, id: &s
 
 /// Once a frame while linked: tells the engine about the folders. Returns
 /// true when there is something to send.
-pub(super) fn report(app: &App, cloud: &mut Cloud, now: f64) -> bool {
+pub(super) fn report(app: &App, cloud: &mut Cloud) -> bool {
     let folders = &mut cloud.folders;
     let mut dirty = false;
-    if now >= folders.next_look {
-        folders.next_look = now + LOOK;
-        let list = load();
-        if list != folders.list {
-            folders.set_list(list);
-            folders.sent = false;
-        }
-        if !folders.sent {
-            folders.sent = true;
-            let command = Command::SetFolders {
-                folders: folders.list.clone(),
-                device: sessions::device_name(),
-            };
-            cloud.send(command);
-            dirty = true;
-        }
+    // Another window may have changed the list.
+    let file = crate::app::config_dir().join(format!("{LIST_NAME}.json"));
+    let old = folders.known.then(|| folders.list.clone());
+    let list = folders.look.again(&file, LOOK, || {
+        move || Some(load()).filter(|new| old.as_ref() != Some(new))
+    });
+    if let Some(list) = list {
+        folders.known = true;
+        folders.set_list(list);
+        folders.sent = false;
+    }
+    if folders.known && !folders.sent {
+        folders.sent = true;
+        let command = Command::SetFolders {
+            folders: folders.list.clone(),
+            device: sessions::device_name(),
+        };
+        cloud.send(command);
+        dirty = true;
     }
     let folders = &mut cloud.folders;
     if folders.list.is_empty() {

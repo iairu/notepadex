@@ -24,6 +24,7 @@ mod ui;
 pub use ui::{rules_window, show};
 
 use crate::app::App;
+use crate::workers::Making;
 use nex_log::model::{self, LineId, Merged, Timeline};
 use nex_log::parse::{self, Goto, Level};
 use nex_log::rules::{Filter, Highlight, Pattern};
@@ -200,11 +201,17 @@ enum Origin {
     Text { tab: u64, revision: Option<u64> },
 }
 
+/// A document as it is in the editor: its tab, revision and text, whether
+/// that is long, and when its file was changed.
+type DocText = (u64, u64, nex_core::FrozenText, bool, i64);
+
 /// A log of the view, next to its [`model::Source`].
 struct Feed {
     name: String,
     path: Option<PathBuf>,
     origin: Origin,
+    /// The text of a long document being read, and its revision.
+    reading: Option<(u64, Making<nex_log::model::Batch>)>,
     loading: bool,
     /// Why the file cannot be read at the moment.
     missing: Option<String>,
@@ -589,7 +596,8 @@ impl View {
     #[cfg_attr(target_arch = "wasm32", allow(clippy::ptr_arg))]
     fn pump(
         &mut self,
-        texts: &[(u64, u64, String, i64)],
+        ctx: &egui::Context,
+        texts: &[DocText],
         zone: i64,
         notes: &mut Vec<String>,
         over: &dyn Fn() -> bool,
@@ -632,13 +640,34 @@ impl View {
                     }
                 },
                 Origin::Text { tab, revision } => {
-                    let Some((_, rev, text, modified)) = texts.iter().find(|t| t.0 == *tab) else {
+                    let Some((_, rev, text, long, modified)) = texts.iter().find(|t| t.0 == *tab)
+                    else {
                         continue;
                     };
+                    let made = match feed.reading.as_ref().map(|(_, m)| m.take()) {
+                        Some(None) => continue,
+                        Some(Some(batch)) => feed
+                            .reading
+                            .take()
+                            .map(|(rev, _)| (rev, batch.unwrap_or_default())),
+                        None => None,
+                    };
+                    let (rev, batch) = match made {
+                        // (of an older text: the newer one follows)
+                        Some(made) => made,
+                        None => {
+                            let (text, modified) = (text.clone(), *modified);
+                            let read = move || tail::parse_text(&text.into_text(), modified, zone);
+                            if *long {
+                                feed.reading = Some((*rev, Making::start(ctx, read)));
+                                continue;
+                            }
+                            (*rev, read())
+                        }
+                    };
                     self.merged.clear_source(s);
-                    self.merged
-                        .append(s, &tail::parse_text(text, *modified, zone), false);
-                    *revision = Some(*rev);
+                    self.merged.append(s, &batch, false);
+                    *revision = Some(rev);
                     feed.loading = false;
                     cleared = true;
                 }
@@ -856,6 +885,7 @@ fn file_feed(
             .unwrap_or_else(|| path.display().to_string()),
         path: Some(path.to_path_buf()),
         origin: Origin::File(follower),
+        reading: None,
         loading: true,
         missing: None,
         marks: Vec::new(),
@@ -890,6 +920,7 @@ fn tab_feed(
             tab: tab.id,
             revision: None,
         },
+        reading: None,
         loading: true,
         missing: None,
         marks: Vec::new(),
@@ -1216,7 +1247,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             }
         }
     }
-    let texts: Vec<(u64, u64, String, i64)> = app
+    let texts: Vec<DocText> = app
         .tabs
         .iter()
         .filter(|t| {
@@ -1231,7 +1262,9 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
                 .as_deref()
                 .and_then(crate::drives::stamp)
                 .map_or_else(now, |s| unix_seconds(s.0));
-            (t.id, t.doc.revision(), t.doc.text(), modified)
+            let long = t.doc.len_bytes() > crate::workers::SMALL;
+            let text = t.doc.frozen_text();
+            (t.id, t.doc.revision(), text, long, modified)
         })
         .collect();
     // the logs on screen first; the others share a little time, so that
@@ -1253,7 +1286,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
             if !view.go_on_resting(ctx) {
                 continue;
             }
-            more |= view.pump(&texts, zone, &mut notes, &over);
+            more |= view.pump(ctx, &texts, zone, &mut notes, &over);
             // (what is not taken in now is in the next frame)
             loop {
                 if over() {

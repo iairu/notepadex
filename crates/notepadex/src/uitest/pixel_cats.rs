@@ -1,9 +1,9 @@
-//! Plugins > Pixel Cats: they run after the pointer at the bottom of the
+//! Plugins > Pixel Cats: they run about and after the pointer at the bottom of the
 //! editor, beside the text
-//! where it leaves room and else in front of it, and are at rest when it is.
+//! where it leaves room and else in front of it, and sleep when nobody is there.
 
 use super::driver::Ui;
-use crate::pixel_cats::{Look, ID_BLOSSOM, ID_CHASERS, ID_OFF, ID_RUN};
+use crate::pixel_cats::{Look, AWAY, ID_BLOSSOM, ID_CHASERS, ID_OFF, ID_RUN};
 use egui::{pos2, vec2, Key, Modifiers, Rect};
 
 const STEP: f32 = 0.05;
@@ -138,23 +138,43 @@ fn the_scene_is_behind_the_text() {
 }
 
 #[test]
-fn they_rest_with_the_pointer() {
-    super::isolated("pixel_cats::they_rest_with_the_pointer", || {
+fn they_run_by_themselves() {
+    super::isolated("pixel_cats::they_run_by_themselves", || {
         let mut ui = open(false);
         let all = editor(&mut ui);
         let at = |x: f32| pos2(all.left() + all.width() * x, all.center().y);
-        ui.hover(at(0.6));
+        let second = (1.0 / STEP) as usize;
         for look in [ID_CHASERS, ID_BLOSSOM] {
             command(&mut ui, look);
             ui.hover(at(0.95));
             frames(&mut ui, 2);
             assert_eq!(cats(&mut ui).wants(), Some(0.1));
-            // there, and asleep
-            frames(&mut ui, 400);
+
+            // the pointer rests, and most of the time one of them runs
+            frames(&mut ui, 4 * second);
+            let mut ran = 0;
+            for _ in 0..12 {
+                let before = cats(&mut ui).places();
+                frames(&mut ui, second);
+                ran += usize::from(cats(&mut ui).places() != before);
+            }
+            assert!(ran >= 8, "in {ran} of 12 seconds");
+
+            // nobody is there: they sleep, and nothing is drawn for them
+            frames(&mut ui, (AWAY as usize + 1) * second);
             assert_eq!(cats(&mut ui).wants(), None);
             let still = ui.picture().px.clone();
             frames(&mut ui, 40);
             assert!(ui.picture().px == still);
+
+            // somebody types: they run again, in the frames of the keys
+            let before = cats(&mut ui).places();
+            for _ in 0..20 {
+                ui.type_text("x");
+                let wants = cats(&mut ui).wants().unwrap();
+                assert!(wants > 0.2, "{wants}");
+            }
+            assert_ne!(cats(&mut ui).places(), before);
 
             // not let run: they sit, whatever the pointer does
             command(&mut ui, ID_RUN);
@@ -164,16 +184,6 @@ fn they_rest_with_the_pointer() {
             assert_eq!(cats(&mut ui).places(), before);
             assert_eq!(cats(&mut ui).wants(), None);
             command(&mut ui, ID_RUN);
-
-            // none runs while someone types
-            ui.type_text("x");
-            ui.hover(at(0.65));
-            frames(&mut ui, 1);
-            let before = cats(&mut ui).places();
-            frames(&mut ui, 10);
-            assert_eq!(cats(&mut ui).places(), before);
-            frames(&mut ui, 30);
-            assert_ne!(cats(&mut ui).places(), before);
         }
     });
 }

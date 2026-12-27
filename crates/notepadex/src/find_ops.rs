@@ -1482,7 +1482,7 @@ fn find_in_files(app: &mut App, ctx: &egui::Context, projects: bool) {
             }
             // (of two tabs of one file, the first)
             open.entry(path)
-                .or_insert_with(|| (t.id, (!on_disk).then(|| t.doc.text())));
+                .or_insert_with(|| (t.id, (!on_disk).then(|| t.doc.frozen_text())));
         }
         let remote = matches!(source, Source::Remote(_));
         let needle = q.text.clone();
