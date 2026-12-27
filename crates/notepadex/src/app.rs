@@ -1522,6 +1522,7 @@ impl App {
                 sticky_scroll: false,
                 backdrop: None,
                 cats: Default::default(),
+                power: Default::default(),
                 minimap: true,
                 scroll_marks: true,
                 typewriter: false,
@@ -3700,6 +3701,9 @@ impl App {
             return on;
         }
         let s = &self.settings;
+        if let Some(on) = crate::power_mode::checked(s.power, id) {
+            return on;
+        }
         match id {
             crate::spell::ID_AUTO => self.spell.auto,
             crate::grammar::ID_AUTO => self.grammar.on,
@@ -5637,6 +5641,8 @@ impl App {
         if bare || !focused {
             settings.cats.look = crate::pixel_cats::Look::Off;
         }
+        // Power Mode: where one types
+        settings.power.on &= focused;
         if self.modes.zen {
             crate::zen::editor_settings(&mut settings);
         }

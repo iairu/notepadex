@@ -245,6 +245,8 @@ pub struct ViewState {
     pub map: crate::minimap::MapState,
     /// The Pixel Cats, while they are shown here.
     pub cats: Option<Box<crate::pixel_cats::State>>,
+    /// Power Mode's effects, while it is on here.
+    pub power: Option<Box<crate::power_mode::State>>,
 }
 
 /// Where the text is in the editor, in points from the top left corner of
@@ -1089,6 +1091,8 @@ pub struct EditorSettings {
     pub backdrop: Option<crate::backdrop::Shown>,
     /// Plugins > Pixel Cats.
     pub cats: crate::pixel_cats::Options,
+    /// Plugins > Power Mode Effects.
+    pub power: crate::power_mode::Options,
     /// View > Minimap and Scroll Bar Marks (crate::minimap).
     pub minimap: bool,
     pub scroll_marks: bool,
@@ -6063,6 +6067,19 @@ fn show_editor(
             crate::pixel_cats::show(state, stage, &painter, may_run, first_shape, picture);
         }
 
+        // ---- Power Mode: over the text, which it shakes -------------------
+        if s.power.on {
+            let mut caret = view.caret_rect;
+            if let Some(r) = caret.as_mut().filter(|_| rtl) {
+                *r = Rect::from_x_y_ranges(axis - r.max.x..=axis - r.min.x, r.y_range());
+            }
+            let may_move = !crate::motion::system_off(ui.ctx());
+            let power = &mut view.power;
+            crate::power_mode::show(power, s.power, &painter, doc, caret, first_shape, may_move);
+        } else if view.power.is_some() {
+            view.power = None;
+        }
+
         // ---- the minimap and the marks along the scroll bar --------------
         if side_w > 0.0 {
             let marks = crate::minimap::marks(doc, view);
@@ -6927,6 +6944,7 @@ mod tests {
             sticky_scroll: false,
             backdrop: None,
             cats: Default::default(),
+            power: Default::default(),
             minimap: false,
             scroll_marks: false,
             typewriter: false,

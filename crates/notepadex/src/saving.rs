@@ -460,6 +460,9 @@ mod desktop {
                 crate::autosave::saved(app, lineage, job.by_itself);
                 crate::npp::saving(app, i, Some(true));
                 app.after_save(i);
+                if !job.by_itself {
+                    crate::power_mode::saved(app, i);
+                }
                 return Some(true);
             }
             Outcome::Changed(stamp, there) => {
