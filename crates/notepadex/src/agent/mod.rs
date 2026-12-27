@@ -217,7 +217,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         }
         CMD_INLINE_ASSIST => {
             app.agent.load(ctx);
-            inline::start(app);
+            inline::start(app, ctx);
         }
         CMD_REFRESH_MODELS => {
             app.notify(ctx, "Asking the providers for their models");
@@ -936,6 +936,8 @@ pub struct Agent {
     markdown: egui_commonmark::CommonMarkCache,
     /// The inline assistant's prompt, when one is open.
     pub inline: Option<inline::Inline>,
+    /// What an external agent answers it.
+    assist: Option<Thread>,
     /// Whether what was picked last can be used.
     check: Option<check::Check>,
     /// The external agents running.
@@ -980,12 +982,14 @@ impl Agent {
     fn thread_by_serial(&mut self, serial: u64) -> Option<&mut Thread> {
         std::iter::once(&mut self.thread)
             .chain(self.history.iter_mut())
+            .chain(&mut self.assist)
             .find(|t| t.serial == serial)
     }
 
     fn thread_by_session(&mut self, session: &str) -> Option<&mut Thread> {
         std::iter::once(&mut self.thread)
             .chain(self.history.iter_mut())
+            .chain(&mut self.assist)
             .find(|t| t.session.as_deref() == Some(session))
     }
 
@@ -2105,8 +2109,8 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     check::frame(a);
     dock(app);
     prefs_page::frame(app, ctx);
-    inline::frame(app, ctx);
     acp::frame(app, ctx);
+    inline::frame(app, ctx);
     changes::frame(app);
     // the MCP servers' answers, and those of the search by meaning
     let roots = tools::project_roots(app);
@@ -2926,19 +2930,29 @@ fn agent_models(ui: &mut Ui, a: &Agent, width: f32, actions: &mut Vec<Action>) {
     }
 }
 
-/// The model picker: every model of Ollama and of the hosted providers
-/// with a key, with what it can do.
-pub fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32, agents: bool) -> bool {
-    let mut changed = false;
-    let label = if agents {
-        a.panel_label()
+/// What answers: the model, or the external agent and its model beside it.
+fn pickers(ui: &mut Ui, a: &mut Agent, id: &str, width: f32, actions: &mut Vec<Action>) {
+    let external = !a.settings.external.is_empty();
+    let width = if external {
+        (width - ui.spacing().item_spacing.x) / 2.0
     } else {
-        a.model_label()
+        width
     };
-    let list = egui::ComboBox::from_id_salt(id).selected_text(label);
+    if model_picker(ui, a, id, width) {
+        actions.push(Action::Check);
+    } else if external {
+        agent_models(ui, a, width, actions);
+    }
+}
+
+/// The model picker: the external agents, and every model of Ollama and of the hosted providers
+/// with a key, with what it can do.
+fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32) -> bool {
+    let mut changed = false;
+    let list = egui::ComboBox::from_id_salt(id).selected_text(a.panel_label());
     as_wide_as(ui, width, |ui| {
         list.width(width).height(400.0).truncate().show_ui(ui, |ui| {
-            if agents && !crate::platform::IS_WEB {
+            if !crate::platform::IS_WEB {
                 ui.label(
                     RichText::new(crate::native_lang::ui("External Agents").as_ref())
                         .small()
@@ -3032,13 +3046,11 @@ pub fn model_picker(ui: &mut Ui, a: &mut Agent, id: &str, width: f32, agents: bo
                     }
                     let selected = m.provider == a.settings.provider
                         && m.name == a.settings.model
-                        && (!agents || a.settings.external.is_empty());
+                        && a.settings.external.is_empty();
                     if ui.selectable_label(selected, job).clicked() {
                         a.settings.provider = m.provider;
                         a.settings.model = m.name.clone();
-                        if agents {
-                            a.settings.external.clear();
-                        }
+                        a.settings.external.clear();
                         changed = true;
                     }
                 }
@@ -3673,8 +3685,14 @@ fn plan_ui(ui: &mut Ui, plan: &[(String, String)], t: &crate::theme::Theme) {
 }
 
 /// The external agent asks to be signed in to.
-fn auth_ui(ui: &mut Ui, a: &Agent, t: &crate::theme::Theme, actions: &mut Vec<Action>) {
-    let id = a.thread.external.clone().unwrap_or_default();
+fn auth_ui(
+    ui: &mut Ui,
+    a: &Agent,
+    thread: &Thread,
+    t: &crate::theme::Theme,
+    actions: &mut Vec<Action>,
+) {
+    let id = thread.external.clone().unwrap_or_default();
     let name = acp::find(&a.settings.agents, &id)
         .map(|s| s.name)
         .unwrap_or_else(|| id.clone());
@@ -4049,10 +4067,12 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
                         ui.add_space(6.0);
                     }
                     if a.thread.auth {
-                        auth_ui(ui, &a, &t, &mut actions);
+                        auth_ui(ui, &a, &a.thread, &t, &mut actions);
                         ui.add_space(6.0);
                     }
-                    check::ui(ui, &a, &t, &mut actions);
+                    if !a.busy() {
+                        check::ui(ui, &a, &t, &mut actions);
+                    }
                     let condensing = a
                         .thread
                         .stream
@@ -4155,19 +4175,7 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
             }
             let button = if narrow { 0.0 } else { send_width };
             let w = (ui.available_width() - button).max(60.0);
-            let picked = if a.settings.external.is_empty() {
-                model_picker(ui, &mut a, "agent_model", w, true)
-            } else {
-                let half = (w - ui.spacing().item_spacing.x) / 2.0;
-                let picked = model_picker(ui, &mut a, "agent_model", half, true);
-                if !picked {
-                    agent_models(ui, &a, half, &mut actions);
-                }
-                picked
-            };
-            if picked {
-                actions.push(Action::Check);
-            }
+            pickers(ui, &mut a, "agent_model", w, &mut actions);
             if !narrow {
                 send_button(ui, &a, send.clone(), &mut actions);
             }
@@ -4304,7 +4312,10 @@ fn act(app: &mut App, ctx: &egui::Context, actions: Vec<Action>) {
             }
             Action::Restore(k) => restore_checkpoint(app, ctx, k),
             Action::Permission(i, option) => acp::choose(app, i, &option),
-            Action::Auth(method) => acp::authenticate(app, ctx, &method),
+            Action::Auth(method) => {
+                let serial = app.agent.thread.serial;
+                acp::authenticate(app, ctx, serial, &method);
+            }
             Action::Retry => acp::retry(app, ctx),
             Action::OpenFile(path) if path == rules::user_file() => {
                 crate::notes::open_or_make(app, &path, "")

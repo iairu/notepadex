@@ -654,11 +654,9 @@ impl Flow<'_, '_> {
         let mut atoms = Vec::new();
         self.atoms(text, look, width, &mut atoms);
         self.write(atoms, x, width, Align::None, size);
-        if level < 3 {
-            let (y, c) = (self.y + self.base * 0.2, self.fill(LINE));
-            self.page().fills.push((x, y, width, 0.75, c));
-            self.y = y + 0.75;
-        }
+        let (y, c) = (self.y + self.base * 0.2, self.fill(LINE));
+        self.page().fills.push((x, y, width, 0.75, c));
+        self.y = y + 0.75;
         if !id.is_empty() {
             self.pages[page].places.push((id.to_string(), top));
         }
