@@ -2241,8 +2241,8 @@ pub fn paint(
         let y = (look.y + look.row_h / 2.0).round() + 0.5;
         clip.hline(look.x..=look.right - 8.0, y, Stroke::new(1.0, rule));
     }
-    if matches!(line.heading, 1 | 2) {
-        // the rule under the larger headings, as GitHub draws them
+    if line.heading > 0 {
+        // the rule under a heading, whatever its level
         let y = (look.y + rows_h).round() - 0.5;
         clip.hline(look.x..=look.right - 8.0, y, Stroke::new(1.0, rule));
     }

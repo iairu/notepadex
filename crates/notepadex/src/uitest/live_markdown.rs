@@ -127,6 +127,42 @@ fn the_bar_and_the_menus_format() {
     });
 }
 
+/// The lines across the text, from the top to the bottom.
+fn rules(ui: &Ui) -> Vec<f32> {
+    fn collect(s: &egui::Shape, out: &mut Vec<f32>) {
+        match s {
+            egui::Shape::Vec(v) => v.iter().for_each(|s| collect(s, out)),
+            egui::Shape::LineSegment { points: [a, b], .. }
+                if a.y == b.y && b.x - a.x > 600.0 && a.x > 0.0 =>
+            {
+                out.push(a.y)
+            }
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    for s in &ui.h.output().shapes {
+        collect(&s.shape, &mut out);
+    }
+    out.sort_by(f32::total_cmp);
+    out
+}
+
+#[test]
+fn every_heading_is_underlined() {
+    super::isolated("live_markdown::every_heading_is_underlined", || {
+        let heads = "# Typography\n\ntext\n\n## Typography\n\ntext\n\n### Typography\n\ntext\n\n\
+                     #### Typography\n\ntext\n\n##### Typography\n\ntext\n\n###### Typography\n\ntext\n";
+        let mut ui = open(false, "plain.md", "");
+        put(&mut ui, &format!("|first\n\n{}", heads.replace('#', "")));
+        let without = rules(&ui).len();
+        put(&mut ui, &format!("|first\n\n{heads}"));
+        ui.shot("live-headings");
+        let with = rules(&ui);
+        assert_eq!(with.len(), without + 6, "{with:?}");
+    });
+}
+
 #[test]
 fn clicks_land_where_the_text_is() {
     super::isolated("live_markdown::clicks_land_where_the_text_is", || {
