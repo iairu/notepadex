@@ -10,8 +10,8 @@ Without --old it installs the new version itself, and tries the rest.
 The packages are .msi on Windows, .zip on macOS and .tar.gz on Linux (which
 needs a display: xvfb-run). It drives the released program as it is, through
 its own MCP server (docs/MCP.md). It does not press keys or the mouse; the
-interface tests do that. Only the boxes of Windows get keys here: those tests
-do not see them. What it leaves in --out: pictures of the program and of
+interface tests do that. Only the boxes of Windows get keys here, and with
+--plugins the mouse clicks its title bar: those tests do not see them. What it leaves in --out: pictures of the program and of
 those boxes, and after a failure one of the screen, the settings folder and
 the logs.
 
@@ -41,6 +41,7 @@ import threading
 import time
 import traceback
 import urllib.request
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -861,6 +862,377 @@ def no_flash(app: App, tmp: Path, way: str | None) -> None:
     wait_for("no NotepadEX is left", 30, lambda: not processes(app))
 
 
+PLUGIN_LIST = "https://raw.githubusercontent.com/notepad-plus-plus/nppPluginList/master/src/pl.x64.json"
+# One in a process of its own, which follows the editor, and one inside.
+PLUGINS = ("ComparePlus", "HexEditor")
+
+
+def install_plugins(folder: Path) -> None:
+    """What Plugins Admin does (crates/notepadex/src/npp/list.rs)."""
+
+    def get(url: str) -> bytes:
+        with urllib.request.urlopen(url, timeout=60) as answer:
+            return answer.read()
+
+    known = {p["folder-name"]: p for p in json.loads(get(PLUGIN_LIST))["npp-plugins"]}
+    for name in PLUGINS:
+        packed = get(known[name]["repository"])
+        if hashlib.sha256(packed).hexdigest() != known[name]["id"].lower():
+            raise Failed(f"the download of {name} is not the one of the list")
+        file = folder / f"{name}.zip"
+        folder.mkdir(parents=True, exist_ok=True)
+        file.write_bytes(packed)
+        with zipfile.ZipFile(file) as z:
+            z.extractall(folder / name)
+        file.unlink()
+        print(f"{name} {known[name]['version']}")
+
+
+def largest_screen() -> None:
+    """GitHub's machines begin with 1024 x 768. Plugins take longer to paint
+    a large window, and are then still at it when it moves on."""
+    import ctypes
+    from ctypes import wintypes as w
+
+    class Mode(ctypes.Structure):
+        _fields_ = [("device", w.WCHAR * 32), ("version", w.WORD), ("driver", w.WORD), ("size", w.WORD)]
+        _fields_ += [("extra", w.WORD), ("fields", w.DWORD), ("position", ctypes.c_byte * 16)]
+        _fields_ += [(n, ctypes.c_short) for n in ("color", "duplex", "y", "tt", "collate")]
+        _fields_ += [("form", w.WCHAR * 32), ("log", w.WORD)]
+        _fields_ += [(n, w.DWORD) for n in ("bits", "width", "height", "flags", "frequency")]
+        _fields_ += [("rest", w.DWORD * 8)]
+
+    user32 = ctypes.WinDLL("user32")
+    modes, n = [], 0
+    while True:
+        mode = Mode(size=ctypes.sizeof(Mode))
+        if not user32.EnumDisplaySettingsW(None, n, ctypes.byref(mode)):
+            break
+        modes.append(mode)
+        n += 1
+    best = max(modes, key=lambda m: (m.width * m.height, m.bits), default=None)
+    if best:
+        done = user32.ChangeDisplaySettingsW(ctypes.byref(best), 0)
+        print(f"the screen: {best.width} x {best.height} ({done})")
+
+
+@contextlib.contextmanager
+def slow_plugins(stopped: bool = False):
+    """The processes of plugins rest most of the time. GitHub's machines draw
+    a frame slowly, and plugins are done painting before the next one: on a
+    computer with a graphics card and a large screen they are often still at
+    it when their windows are moved. `stopped`: they do nothing at all."""
+    import ctypes
+    from ctypes import wintypes
+
+    script = (
+        "Get-CimInstance Win32_Process -Filter \"Name='notepadex.exe'\" | "
+        "? CommandLine -like '*--notepad++-plugin*' | % ProcessId"
+    )
+    command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script]
+    done = subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60)
+    pids = [int(n) for n in done.stdout.split()]
+    check(bool(pids), f"plugins have processes of their own: {pids} {done.stderr}")
+    kernel32, ntdll = ctypes.WinDLL("kernel32"), ctypes.WinDLL("ntdll")
+    kernel32.OpenProcess.restype = wintypes.HANDLE
+    # PROCESS_SUSPEND_RESUME
+    processes = [wintypes.HANDLE(kernel32.OpenProcess(0x0800, False, pid)) for pid in pids]
+    stop = threading.Event()
+
+    def rest() -> None:
+        if stopped:
+            for p in processes:
+                ntdll.NtSuspendProcess(p)
+            stop.wait()
+            for p in processes:
+                ntdll.NtResumeProcess(p)
+        while not stop.is_set():
+            for p in processes:
+                ntdll.NtSuspendProcess(p)
+            time.sleep(0.12)
+            for p in processes:
+                ntdll.NtResumeProcess(p)
+            time.sleep(0.004)
+
+    thread = threading.Thread(target=rest, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join()
+        for p in processes:
+            kernel32.CloseHandle(p)
+
+
+class Mouse:
+    """The mouse on the window of the program, as a hand moves it."""
+
+    # crates/notepadex/src/chrome.rs
+    BAR, BUTTON = 36, 46
+
+    def __init__(self, pid: int):
+        import ctypes
+        from ctypes import wintypes
+
+        self.user32 = ctypes.WinDLL("user32")
+        self.user32.SetProcessDPIAware()
+        self.byref, self.wintypes = ctypes.byref, wintypes
+        self.each = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+        self.window = wintypes.HWND(wait_for("the window shows", 30, lambda: self.find(pid)))
+        self.user32.SetForegroundWindow(self.window)
+        self.scale = self.user32.GetDpiForWindow(self.window) / 96
+
+    def find(self, pid: int):
+        """The largest window of the process."""
+        found = []
+
+        def look(window, _):
+            owner, r = self.wintypes.DWORD(), self.wintypes.RECT()
+            window_ = self.wintypes.HWND(window)
+            self.user32.GetWindowThreadProcessId(window_, self.byref(owner))
+            self.user32.GetWindowRect(window_, self.byref(r))
+            if owner.value == pid and self.user32.IsWindowVisible(window_):
+                found.append(((r.right - r.left) * (r.bottom - r.top), window))
+            return True
+
+        self.user32.EnumWindows(self.each(look), 0)
+        return max(found)[1] if found and max(found)[0] > 400 * 300 else None
+
+    def place(self) -> tuple[int, int, int, int]:
+        r = self.wintypes.RECT()
+        self.user32.GetWindowRect(self.window, self.byref(r))
+        return r.left, r.top, r.right, r.bottom
+
+    def maximized(self) -> bool:
+        return bool(self.user32.IsZoomed(self.window))
+
+    def bar(self, x: float) -> tuple[int, int]:
+        """A point of the title bar, `x` from its left or right (negative)."""
+        client, corner = self.wintypes.RECT(), self.wintypes.POINT()
+        self.user32.GetClientRect(self.window, self.byref(client))
+        self.user32.ClientToScreen(self.window, self.byref(corner))
+        x = round(x * self.scale)
+        return corner.x + x + (client.right if x < 0 else 0), corner.y + round(self.BAR / 2 * self.scale)
+
+    def to(self, x: float, y: float) -> None:
+        self.user32.SetCursorPos(round(x), round(y))
+        # programs hear of it as of a real one
+        self.user32.mouse_event(0x0001, 0, 0, 0, 0)
+        time.sleep(0.008)
+
+    def press(self, down: bool) -> None:
+        self.user32.mouse_event(0x0002 if down else 0x0004, 0, 0, 0, 0)
+        time.sleep(0.15)
+
+    def toggle(self) -> None:
+        """The button in the title bar that maximizes and restores."""
+        before = self.maximized()
+        self.to(*self.bar(-1.5 * self.BUTTON))
+        time.sleep(0.3)
+        self.press(True)
+        self.press(False)
+        wait_for("the button maximizes or restores the window", 10, lambda: self.maximized() != before)
+        time.sleep(0.7)
+
+    def zoom(self) -> None:
+        """Maximizes and restores without the button, whose clicks can get
+        lost while a plugin rests: Windows ties its input to the window's."""
+        for how, zoomed in ((3, True), (9, False)):  # SW_MAXIMIZE, SW_RESTORE
+            self.user32.ShowWindowAsync(self.window, how)
+            wait_for("Windows maximizes or restores the window", 20, lambda: self.maximized() == zoomed)
+            time.sleep(0.5)
+
+    def step(self, x: int, y: int, width: int, height: int) -> None:
+        # SWP_NOZORDER, SWP_NOACTIVATE, SWP_ASYNCWINDOWPOS
+        self.user32.SetWindowPos(self.window, None, x, y, width, height, 0x4014)
+        time.sleep(0.015)
+
+    def around(self, resize: bool) -> None:
+        """Moves the window in small steps, as a drag does, and may give it
+        another size with each one. Not with the mouse: on GitHub's machines
+        Windows does not always take a drag that a program makes up."""
+        places = set()
+        for n in range(160):
+            leg = abs(n % 80 - 40)
+            size = (900 + 8 * leg, 560 + 5 * leg) if resize else (1100, 700)
+            self.step(60 + 6 * leg, 40 + 4 * leg, *size)
+            places.add(self.place())
+        time.sleep(0.7)
+        if len(places) < 5:
+            raise Failed(f"the window does not move: {places} ({self.focus()})")
+
+    def focus(self) -> str:
+        """Which windows have the keyboard and are in front."""
+        import ctypes
+
+        w = self.wintypes
+
+        class Info(ctypes.Structure):
+            _fields_ = [("size", w.DWORD), ("flags", w.DWORD)]
+            _fields_ += [(n, w.HWND) for n in ("active", "focus", "capture", "menu", "move", "caret")]
+            _fields_ += [("rect", w.RECT)]
+
+        def kind(window) -> str:
+            name = ctypes.create_unicode_buffer(100)
+            self.user32.GetClassNameW(w.HWND(window), name, 100)
+            own = " (the main window)" if window == self.window.value else ""
+            return f"{name.value or 'none'}{own}"
+
+        info = Info(size=ctypes.sizeof(Info))
+        thread = self.user32.GetWindowThreadProcessId(self.window, None)
+        self.user32.GetGUIThreadInfo(thread, ctypes.byref(info))
+        self.user32.GetForegroundWindow.restype = w.HWND
+        front = self.user32.GetForegroundWindow()
+        return f"focus: {kind(info.focus)}, active: {kind(info.active)}, in front: {kind(front)}"
+
+    def click_text(self) -> None:
+        """Into the text: that gives the window the focus."""
+        left, top, right, bottom = self.place()
+        self.to((left + right) / 2, (top + bottom) / 2)
+        time.sleep(0.3)
+        self.press(True)
+        self.press(False)
+        time.sleep(0.7)
+
+
+def move_with_plugins(app: App, tmp: Path, package: Path) -> None:
+    """Plugins follow the editor when the window gets another size or place."""
+    print(f"== moving the window with plugins: {package.name} ==")
+    plugins = app.system.settings / "plugins"
+    log = tmp / f"plugins of {package.stem}.txt"
+    folder = app.system.settings / "crashes"
+    # Not those of a window that did not respond for a second: these machines
+    # are slow. One that hangs for good does not answer.
+    reports = lambda: {p.name for p in folder.glob("*.txt") if "-freeze" not in p.name}
+    before = reports()
+    largest_screen()
+    # all of the window fits on the screen, from its next start on
+    app.system.install(package)
+    app.write_settings()
+    app.start()
+    mouse = Mouse(app.process.pid)
+    mouse.user32.SetWindowPos(mouse.window, None, 40, 40, 800, 560, 0x0014)
+    time.sleep(1)
+    app.quit()
+    install_plugins(plugins)
+    file = tmp / "moved.txt"
+    file.write_text("a line\n" * 200)
+    # (a step that is no entry of a plugin: only its log is wanted)
+    app.start(file, NOTEPADEX_PLUGIN_RUN="none>none", NOTEPADEX_PLUGIN_LOG=str(log))
+    wait_for("the plugins are listed", 60, lambda: log.exists() and log.read_text(encoding="utf-8"))
+    listed = log.read_text(encoding="utf-8")
+    print("\n".join(line for line in listed.splitlines() if line.startswith(("plugin ", "failed "))))
+    for name in PLUGINS:
+        check(f"({name}.dll)" in listed, f"{name} runs")
+    started_well(app)
+
+    def well(what: str) -> None:
+        time.sleep(1)
+        new = reports() - before
+        if new or not app.running() or not app.answers():
+            for name in sorted(new):
+                print((folder / name).read_text(encoding="utf-8", errors="replace"))
+            raise Failed(f"{what}: NotepadEX crashed or hangs {sorted(new)}")
+        print(f"ok: {what}")
+
+    mouse = Mouse(app.process.pid)
+    print(f"the window is at {mouse.place()}, {mouse.focus()}")
+    mouse.click_text()
+    well("it runs before the window is touched")
+    mouse.toggle()
+    well("maximized with its button")
+    mouse.toggle()
+    well("restored with its button")
+    mouse.toggle()
+    mouse.toggle()
+    mouse.around(resize=False)
+    well("maximized, restored and moved around")
+    mouse.around(resize=True)
+    well("resized")
+    photo(app.out / "plugins, moved.png")
+    with slow_plugins():
+        for n in (1, 2, 3):
+            mouse.zoom()
+            mouse.around(resize=False)
+            well(f"maximized, restored and moved with slow plugins ({n})")
+            mouse.around(resize=True)
+            well(f"resized with slow plugins ({n})")
+    typed = change_text(app, file, "slow")
+    with slow_plugins(stopped=True):
+        # less than the 10 seconds after which it asks to stop a plugin
+        time.sleep(0.2)
+        began = time.monotonic()
+        typed = change_text(app, file, "stopped") + typed
+        took = time.monotonic() - began
+    check(took < 5, f"changes do not wait for plugins that are stopped ({took:.1f} s)")
+    well("changed while plugins were stopped")
+    check(app.texts()[file.name][0].startswith(typed), "every change is there")
+    app.tool("save_document", document=str(file))
+    app.quit()
+    check(reports() == before, "there are no new crash reports")
+    fail_with_plugins(app, file, reports, log)
+    for stall in sorted(folder.glob("*-freeze*.txt")):
+        print(f"{stall.name}:\n{stall.read_text(encoding='utf-8', errors='replace')}")
+    shutil.rmtree(plugins, ignore_errors=True)
+
+
+def change_text(app: App, file: Path, word: str) -> str:
+    """Changes the first line ten times, and gives what it then begins with.
+    Plugins are told of each change."""
+    text = ""
+    for n in range(10):
+        app.tool("insert_text", document=str(file), text=f"{word} {n}\n", line=1)
+        text = f"{word} {n}\n" + text
+    return text
+
+
+def fail_with_plugins(app: App, file: Path, reports, log: Path) -> None:
+    """Errors in what connects NotepadEX and its plugins do not end it."""
+    problems = []
+    # (the names of crate::crash, whose parts then fail each time)
+    for name in ("plugin connection", "plugins", "plugin message"):
+        before = reports()
+        log.unlink(missing_ok=True)
+        # from 30 seconds after its start on, when the plugins run
+        fails = time.monotonic() + 32
+        app.start(file, NOTEPADEX_PANIC=f"{name}@30", NOTEPADEX_PLUGIN_RUN="none>none", NOTEPADEX_PLUGIN_LOG=str(log))
+        try:
+            wait_for("the plugins are listed", 60, log.exists)
+            time.sleep(max(0, fails - time.monotonic()))
+            typed = change_text(app, file, name)
+            wait_for(f"the error is noted ({name})", 30, lambda: reports() - before)
+            time.sleep(1)
+            if not app.running() or not app.texts()[file.name][0].startswith(typed):
+                raise Failed("it ended, or lost text")
+            print(f"ok: it goes on after an error in: {name}")
+            app.tool("save_document", document=str(file))
+            app.quit()
+        except (*NO_ANSWER, Failed) as e:
+            problems.append(f"{name}: {e}")
+            if app.running():
+                app.kill()
+    if problems:
+        raise Failed("errors beside plugins: " + "; ".join(problems))
+
+
+def move_old_with_plugins(app: App, tmp: Path, package: Path) -> None:
+    """What the release before does then. It cannot be repaired any more, so
+    this only says it: whether the test finds what was repaired since."""
+    try:
+        move_with_plugins(app, tmp, package)
+        print(f"{package.name} does it well")
+    except Failed as e:
+        print(f"{package.name} does not: {e}")
+        keep_traces(app, "before")
+    for pid in processes(app):
+        with contextlib.suppress(OSError):
+            os.kill(pid, signal.SIGTERM)
+    wait_for("no NotepadEX is left", 30, lambda: not processes(app))
+    app.system.remove(package)
+    shutil.rmtree(app.system.settings, ignore_errors=True)
+
+
 def picture(app: App, tmp: Path) -> None:
     """What the program draws, as it says itself (Windows and macOS keep other
     programs from looking). A window of one colour makes a tiny picture."""
@@ -954,6 +1326,7 @@ def main() -> None:
     parser.add_argument("--new", type=Path, required=True, help="the package to try")
     parser.add_argument("--dmg", type=Path, help="macOS: the .dmg to try")
     parser.add_argument("--version", help="of the new package (otherwise Cargo.toml's)")
+    parser.add_argument("--plugins", action="store_true", help="Windows: only maximize and move the window with Notepad++ plugins, which it downloads")
     parser.add_argument("--limit", type=float, default=900, help="seconds it may take")
     parser.add_argument("--out", type=Path, default=ROOT / "dist" / "real-app")
     args = parser.parse_args()
@@ -961,6 +1334,8 @@ def main() -> None:
     for name in ("old", "new", "dmg", "out"):
         if getattr(args, name):
             setattr(args, name, getattr(args, name).resolve())
+    if args.plugins and not WINDOWS:
+        parser.error("--plugins is for Windows")
     if not args.version:
         cargo = (ROOT / "Cargo.toml").read_text(encoding="utf-8")
         args.version = re.search(r'^version = "(.+?)"', cargo, re.MULTILINE)[1]
@@ -992,6 +1367,7 @@ def main() -> None:
             verify = ["codesign", "--verify", "--deep", "--strict", str(system.folder)]
             check(subprocess.run(verify).returncode == 0, "its signature is whole")
 
+        installs = (try_it, move_with_plugins, move_old_with_plugins)
         parts = [("install, update, use, kill", try_it, app, args, tmp)]
         if args.dmg:
             parts.append(("the .dmg", dmg))
@@ -1000,9 +1376,13 @@ def main() -> None:
         parts.append(("picture", picture, app, tmp))
         if not MAC:
             parts.append(("graphics", graphics, app, tmp))
+        if args.plugins:
+            parts = [("moving with plugins", move_with_plugins, app, tmp, args.new)]
+            if args.old:
+                parts.insert(0, ("moving the old one with plugins", move_old_with_plugins, app, tmp, args.old))
         parts.append(("remove", system.remove, args.new))
         for name, *does in parts:
-            if not system.exe.exists() and does[0] is not try_it:
+            if not system.exe.exists() and does[0] not in installs:
                 failed(f"{name}: not tried, NotepadEX is not installed")
             elif not part(app, name, *does) and system.exe.exists():
                 part(app, "new settings", fresh_settings)

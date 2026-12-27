@@ -102,7 +102,8 @@ pub struct Scripts {
     seen: Option<Seen>,
     /// The scripts of the folder ("sort.lua", "text/wrap.lua") by command.
     list: Vec<(i32, String)>,
-    scanned: Option<Instant>,
+    /// For what others change in the folder.
+    look: crate::drives::Look<Vec<String>>,
     started: bool,
     /// The scripts run so far, by the name errors show.
     sources: HashMap<String, Source>,
@@ -234,8 +235,13 @@ fn numbered(names: Vec<String>) -> Vec<(i32, String)> {
 
 /// Reads the scripts folder again; the palette follows.
 pub fn load(app: &mut App) {
-    app.scripts.scanned = Some(Instant::now());
-    let list = numbered(scan(&dir()));
+    app.scripts.look.done();
+    take(app, scan(&dir()));
+}
+
+/// The folder has the scripts `names` now.
+fn take(app: &mut App, names: Vec<String>) {
+    let list = numbered(names);
     if list == app.scripts.list {
         return;
     }
@@ -691,8 +697,20 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     if app.scripts.ctx.is_none() {
         app.scripts.ctx = Some(ctx.clone());
     }
-    if app.scripts.scanned.is_none_or(|t| t.elapsed() > RESCAN) {
-        load(app);
+    let (dir, scripts) = (dir(), &mut app.scripts);
+    let news = scripts.look.again(&dir, RESCAN, || {
+        let dir = dir.clone();
+        let mut before: Vec<String> = scripts.list.iter().map(|(_, n)| n.clone()).collect();
+        before.sort();
+        move || {
+            let names = scan(&dir);
+            let mut now = names.clone();
+            now.sort();
+            (now != before).then_some(names)
+        }
+    });
+    if let Some(names) = news {
+        take(app, names);
     }
     if !app.scripts.started {
         app.scripts.started = true;

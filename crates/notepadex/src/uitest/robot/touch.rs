@@ -6,6 +6,13 @@
 //! window's thread gets an error for anything there at once, where it would
 //! stand still for minutes with a real one, and the place in the code is
 //! written down.
+//!
+//! A disk of this computer can be slow too, for seconds, when another program
+//! or a virus scanner keeps it busy. So nothing the window does by itself, in
+//! every frame or from time to time, may wait for any file. [`watch_all`]
+//! writes that down as well, and lets it happen. The same goes for long work
+//! that needs no disk: a function that must not run on the window's thread
+//! says so with `nex_core::window::slow_work`.
 
 use libc::{c_char, c_int, c_uint, c_void, size_t, ssize_t, AT_FDCWD};
 use std::cell::Cell;
@@ -18,6 +25,8 @@ use std::sync::Mutex;
 thread_local! {
     /// The thread of the window, while it is watched.
     static WATCHED: Cell<bool> = const { Cell::new(false) };
+    /// Every file counts, not only those of the drive.
+    static ALL: Cell<bool> = const { Cell::new(false) };
 }
 
 static TOUCHED: Mutex<Vec<String>> = Mutex::new(Vec::new());
@@ -29,6 +38,42 @@ const TRACED: u32 = 3;
 /// Watches this thread, or no longer does.
 pub fn watch(on: bool) {
     WATCHED.with(|w| w.set(on));
+}
+
+/// Writes down whatever this thread asks any disk, or no longer does.
+pub fn watch_all(on: bool) {
+    nex_core::window::listener(works);
+    ALL.with(|a| a.set(on));
+    watch(on);
+}
+
+/// Called by `nex_core::window::slow_work`: this thread does long work now.
+fn works(what: &str) {
+    if WATCHED.try_with(Cell::get).unwrap_or(false) && ALL.with(Cell::get) {
+        watch(false);
+        note(format!("work {what}"));
+        watch(true);
+    }
+}
+
+/// Writes down what was done, the first times with its place.
+fn note(done: String) {
+    let often = {
+        let mut all = DONE.lock().unwrap();
+        let n = all.entry(done.clone()).or_default();
+        *n += 1;
+        *n
+    };
+    if often <= TRACED {
+        (TOUCHED.lock().unwrap()).push(format!("{done}: {}", place()));
+    }
+}
+
+/// Files that the system keeps in memory.
+fn in_memory(path: &Path) -> bool {
+    ["/proc", "/sys", "/dev"]
+        .iter()
+        .any(|d| path.starts_with(d))
 }
 
 /// What this thread did on the drive since the last call: the function, the
@@ -55,18 +100,15 @@ pub fn refused(what: &str, dir: c_int, path: *const c_char) -> bool {
     let slow = crate::opening::tests::slow_dir();
     let there = slow.is_some_and(|d| path.starts_with(d));
     if there {
-        let done = format!("{what} {}", path.display());
-        let often = {
-            let mut all = DONE.lock().unwrap();
-            let n = all.entry(done.clone()).or_default();
-            *n += 1;
-            *n
-        };
-        if often <= TRACED {
-            (TOUCHED.lock().unwrap()).push(format!("{done}: {}", place()));
-        }
+        note(format!("{what} {}", path.display()));
         // SAFETY: errno of this thread is always there.
         unsafe { *libc::__errno_location() = libc::ETIMEDOUT };
+    } else if ALL.with(Cell::get) && !in_memory(path) {
+        // (finding the place must not change what the caller sees)
+        // SAFETY: errno of this thread is always there.
+        let errno = unsafe { *libc::__errno_location() };
+        note(format!("{what} {}", path.display()));
+        unsafe { *libc::__errno_location() = errno };
     }
     watch(true);
     there

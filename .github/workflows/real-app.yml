@@ -1,7 +1,7 @@
-name: Real app
+name: Try the packaged app (install, update, crash)
 
-# Optional: runs only when someone starts it (Actions > Real app > Run
-# workflow). It installs a published release, lets it update itself to a newer
+# Optional: runs only when someone starts it (Actions > Try the
+# packaged app > Run workflow). It installs a published release, lets it update itself to a newer
 # version, and uses, kills and starts that (installer/test/real_app.py).
 # ci.yml and macos.yml do the same with the packages they built. This one
 # builds nothing and takes a few minutes, so it is the place to find out why
@@ -23,13 +23,17 @@ on:
         required: false
         default: ''
       run:
-        description: 'Windows: update to the installer of this NotepadEX run instead (its number)'
+        description: 'Windows: update to the installer of this run of "Test and build the app" instead (its number)'
         required: false
         default: ''
       update:
         description: 'Begin with the release before (off: only install and use the version)'
         type: boolean
         default: true
+      plugins:
+        description: 'Windows: only maximize and move the window with Notepad++ plugins, which are downloaded'
+        type: boolean
+        default: false
 
 concurrency:
   group: real-app-${{ github.ref }}-${{ inputs.system }}
@@ -42,7 +46,7 @@ permissions:
 
 jobs:
   real-app:
-    name: Real app (${{ inputs.system }})
+    name: ${{ inputs.plugins && 'Move the window with plugins' || 'Install, update, crash' }} (${{ inputs.system }})
     runs-on: ${{ inputs.system }}
     timeout-minutes: 25
     defaults:
@@ -81,9 +85,11 @@ jobs:
           } >> "$GITHUB_ENV"
       - name: Test the real app (open, use, update, kill)
         timeout-minutes: 15
+        env:
+          plugins: ${{ inputs.plugins && 'yes' || '' }}
         run: |
           if [ "$RUNNER_OS" = Windows ]; then python=python; else python=python3; fi
-          "$python" installer/test/real_app.py ${old:+--old "$old"} --new target/new/* --version "$version"
+          "$python" installer/test/real_app.py ${plugins:+--plugins} ${old:+--old "$old"} --new target/new/* --version "$version"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

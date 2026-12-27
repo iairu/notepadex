@@ -445,7 +445,6 @@ fn tests(app: &mut App, ui: &mut Ui, e: Option<&Entry>, todo: &mut Option<Do>) {
 
 /// The buttons, how it went, and the pages.
 fn top(app: &mut App, ui: &mut Ui, todo: &mut Option<Do>) {
-    let now = ui.input(|i| i.time);
     ui.horizontal_wrapped(|ui| {
         let open = live(app).and_then(|id| {
             let p = app.http.pending.iter().find(|p| p.id == id)?;
@@ -500,7 +499,7 @@ fn top(app: &mut App, ui: &mut Ui, todo: &mut Option<Do>) {
             }
         }
         // the environment
-        let names = http_client::environment_names(app, now);
+        let names = http_client::environment_names(app);
         let chosen = app.http.env.clone();
         let label = match &chosen {
             Some(n) => n.as_str(),
@@ -734,6 +733,7 @@ fn text_view(app: &mut App, ui: &mut Ui, shown: &mut Shown) {
     settings.prefs = crate::editing_prefs::read(&app.dialogs);
     settings.backdrop = None;
     settings.cats.look = crate::pixel_cats::Look::Off;
+    settings.power.on = false;
     settings.word_wrap = true;
     settings.rainbow = false;
     shown.view.touch = app.touch;

@@ -84,6 +84,15 @@ pub struct ViewState {
     /// Wakes the window when they are. Without it they are made at once.
     pub fold_wake: Option<egui::Context>,
     pub layout_at: Option<nex_core::TextState>,
+    /// A long document being wrapped in the background (crate::wrap), and
+    /// whether that has to wait: the mouse button is down, and the text and
+    /// the scroll bar stay as they are under the pointer.
+    pub wrap_job: Option<crate::wrap::Job>,
+    pub wrap_waits: bool,
+    /// The first row on screen as far as the last frame told, and how many
+    /// rows were added above it since then: the text stays where it is.
+    pub top_row: f32,
+    pub rows_added: isize,
     /// The document is long and being typed in: what comes from all of it
     /// moves along with the text until it rests (crate::pace).
     pub busy: bool,
@@ -245,6 +254,8 @@ pub struct ViewState {
     pub map: crate::minimap::MapState,
     /// The Pixel Cats, while they are shown here.
     pub cats: Option<Box<crate::pixel_cats::State>>,
+    /// Power Mode's effects, while it is on here.
+    pub power: Option<Box<crate::power_mode::State>>,
 }
 
 /// Where the text is in the editor, in points from the top left corner of
@@ -774,7 +785,10 @@ type LayoutKey = (
 impl ViewState {
     /// The visual rows of `doc`, made again only when it changed.
     pub fn layout(&mut self, doc: &Document, tab: usize) -> std::sync::Arc<Layout> {
-        let levels_rev = self.folds.as_ref().map_or(u64::MAX, |f| f.0);
+        // (without folded lines the levels do not matter)
+        let folded = !doc.folded_lines().is_empty();
+        let levels = self.folds.as_ref().filter(|_| folded);
+        let levels_rev = levels.map_or(u64::MAX, |f| f.0);
         let mut notes = self
             .plugin
             .as_ref()
@@ -816,7 +830,10 @@ impl ViewState {
             Representations::current().bits(),
             notes_key,
         );
-        match &self.layout {
+        // Another thread wraps a long document, where there is one. (Live
+        // Markdown Editing has only short ones.)
+        let at_once = self.fold_wake.is_none() || raw.is_some() || cfg!(target_arch = "wasm32");
+        let lay = match &self.layout {
             Some((k, lay)) if *k == key && lay.rows() >= doc.len_lines().min(1) => lay.clone(),
             old => {
                 // the text alone changed: the other lines wrap as before
@@ -826,14 +843,15 @@ impl ViewState {
                     .as_ref()
                     .filter(|_| old.as_ref().is_some_and(|(k, _)| same(k)))
                     .and_then(|at| doc.change_since(at));
-                // Live Markdown Editing: another line shows its source now
-                let still = raw.is_some()
-                    && self.layout_at.as_ref().is_some_and(|at| doc.is_state(at))
+                // folds, annotations and the like changed, or another line
+                // shows its source now (Live Markdown Editing)
+                let still = self.layout_at.as_ref().is_some_and(|at| doc.is_state(at))
                     && old.as_ref().is_some_and(|(k, _)| same(k));
-                let old = self.layout.take().map(|(_, lay)| lay);
-                let old = old
-                    .filter(|_| still || change.is_some())
-                    .map(|l| (l, change));
+                let kept = match still || change.is_some() {
+                    true => crate::wrap::Kept::Rows(change),
+                    false => crate::wrap::Kept::Guess,
+                };
+                let old = self.layout.take().map(|(_, lay)| (lay, kept));
                 let hidden = self.hidden_lines(doc);
                 let live = self.live_md.as_mut().zip(raw).map(|(l, raw)| {
                     // what the last layout showed as it is, where it is now
@@ -870,12 +888,83 @@ impl ViewState {
                     self.wrap_indent,
                     &notes,
                     rows.as_ref().map(|(r, anew)| (r, *anew)),
+                    at_once,
                 ));
                 self.layout_at = Some(doc.text_state());
                 self.layout = Some((key, lay.clone()));
                 lay
             }
+        };
+        if !lay.is_guessed() {
+            self.wrap_job = None;
+            return lay;
         }
+        self.wrap_the_rest(doc, tab, key, &notes, lay)
+    }
+
+    /// Follows the background to the rows of a long document, and wraps at
+    /// once what is on screen until then.
+    fn wrap_the_rest(
+        &mut self,
+        doc: &Document,
+        tab: usize,
+        key: LayoutKey,
+        notes: &std::collections::BTreeMap<usize, usize>,
+        mut lay: std::sync::Arc<Layout>,
+    ) -> std::sync::Arc<Layout> {
+        use crate::wrap::{How, Job, Kept};
+        let (Some(width), Some(wake)) = (self.wrap_cols, self.fold_wake.clone()) else {
+            return lay;
+        };
+        let indent = self.wrap_indent;
+        let how = How { width, tab, indent };
+        // of another width or document: its thread ends by itself
+        let follows = |at: &nex_core::TextState| doc.is_state(at) || doc.change_since(at).is_some();
+        self.wrap_job
+            .take_if(|j| (j.how, j.repr) != (how, key.6) || !follows(&j.at));
+        if !self.wrap_waits {
+            if let Some(made) = self.wrap_job.as_ref().and_then(|j| j.done()) {
+                let at = self.wrap_job.take().expect("done").at;
+                let new = std::sync::Arc::new(Layout::updated(
+                    Some((std::sync::Arc::new(made), Kept::Rows(doc.change_since(&at)))),
+                    doc,
+                    self.wrap_cols,
+                    tab,
+                    &self.hidden_lines(doc),
+                    indent,
+                    notes,
+                    None,
+                    false,
+                ));
+                self.keep_top(&lay, &new);
+                lay = new;
+            }
+        }
+        if lay.is_guessed() {
+            if self.wrap_job.is_none() {
+                self.wrap_job = Some(Job::start(doc, how, key.6, wake));
+            }
+            let mut at = vec![
+                doc.line_of(doc.sel.caret.min(doc.len_chars())),
+                lay.line_of_row(self.top_row as usize).0,
+            ];
+            at.extend(self.scroll_to_line);
+            at.extend(self.follow_line);
+            if let Some(new) = lay.look(doc, how, &at) {
+                self.keep_top(&lay, &new);
+                lay = new;
+            }
+        }
+        self.layout = Some((key, lay.clone()));
+        lay
+    }
+
+    /// The rows are those of `new` from now on: the first one on screen stays
+    /// where it is.
+    fn keep_top(&mut self, old: &Layout, new: &Layout) {
+        let added = old.moved(new, self.top_row as usize);
+        self.top_row += added as f32;
+        self.rows_added += added;
     }
 
     /// Unfolds the folds and shows the hidden lines that hide `line`
@@ -1089,6 +1178,8 @@ pub struct EditorSettings {
     pub backdrop: Option<crate::backdrop::Shown>,
     /// Plugins > Pixel Cats.
     pub cats: crate::pixel_cats::Options,
+    /// Plugins > Power Mode Effects.
+    pub power: crate::power_mode::Options,
     /// View > Minimap and Scroll Bar Marks (crate::minimap).
     pub minimap: bool,
     pub scroll_marks: bool,
@@ -2499,6 +2590,7 @@ fn show_editor(
     view.wrap_cols = s.word_wrap.then(|| s.wrap.wrap_cols(view.text_cols));
     view.wrap_indent = pf.wrap_indent;
     view.note_room = NoteRoom { row_h, width: room };
+    view.wrap_waits = ui.input(|i| i.pointer.any_down());
     if let Some(l) = view.live_md.as_mut() {
         l.char_em = char_w / font.size.max(1.0);
     }
@@ -2816,6 +2908,7 @@ fn show_editor(
         None => Vec::new(),
     };
     let lay = view.layout(doc, tab);
+    let added = std::mem::take(&mut view.rows_added);
     let rows = lay.rows();
     let content_w = if lay.is_wrapped() {
         0.0 // fits the window: no horizontal scrolling
@@ -2939,7 +3032,9 @@ fn show_editor(
     // next frame out. A key in that frame asks for the same way again, and
     // the text runs past the caret by as much, then back, for as long as each
     // frame has a key. Told here, it moves at once.
-    let glides = ui.style().scroll_animation != egui::style::ScrollAnimation::none();
+    // (nor while the lines on the way are not wrapped yet: the place moves)
+    let glides =
+        ui.style().scroll_animation != egui::style::ScrollAnimation::none() && !lay.is_guessed();
     let mut area = area
         .id_salt(id)
         .auto_shrink([false, false])
@@ -2953,6 +3048,10 @@ fn show_editor(
     } else if let Some(row) = follow {
         let end = (content_h - outer.height()).max(0.0);
         area = area.vertical_scroll_offset((above + row as f32 * row_h).min(end));
+    } else if added != 0 {
+        // (counted from where this frame would be, not from the last one)
+        let to = above + view.top_row * row_h + moved + shift as f32 * row_h;
+        area = area.vertical_scroll_offset(to.max(0.0));
     } else if moved != 0.0 || shift != 0 && scroll_to.is_none() {
         let to = view.scroll_top + moved + shift as f32 * row_h;
         area = area.vertical_scroll_offset(to.max(0.0));
@@ -6063,6 +6162,19 @@ fn show_editor(
             crate::pixel_cats::show(state, stage, &painter, may_run, first_shape, picture);
         }
 
+        // ---- Power Mode: over the text, which it shakes -------------------
+        if s.power.on {
+            let mut caret = view.caret_rect;
+            if let Some(r) = caret.as_mut().filter(|_| rtl) {
+                *r = Rect::from_x_y_ranges(axis - r.max.x..=axis - r.min.x, r.y_range());
+            }
+            let may_move = !crate::motion::system_off(ui.ctx());
+            let power = &mut view.power;
+            crate::power_mode::show(power, s.power, &painter, doc, caret, first_shape, may_move);
+        } else if view.power.is_some() {
+            view.power = None;
+        }
+
         // ---- the minimap and the marks along the scroll bar --------------
         if side_w > 0.0 {
             let marks = crate::minimap::marks(doc, view);
@@ -6109,6 +6221,11 @@ fn show_editor(
     });
     if let Some(c) = &mut view.compare {
         c.scrolled = shown.state.clamped_offset();
+    }
+    view.top_row = (shown.state.clamped_offset().y - above) / row_h;
+    // (the scroll bar was dragged to lines that are not wrapped yet)
+    if lay.guesses(view.visible_lines.0, view.visible_lines.1) {
+        ui.ctx().request_repaint();
     }
 }
 
@@ -6927,6 +7044,7 @@ mod tests {
             sticky_scroll: false,
             backdrop: None,
             cats: Default::default(),
+            power: Default::default(),
             minimap: false,
             scroll_marks: false,
             typewriter: false,

@@ -139,7 +139,12 @@ pub fn used() -> String {
     known().unwrap_or_else(|| "not known".into())
 }
 
-/// The same, once there is a window.
+/// The switch of the way in use, and what its driver calls itself.
+pub fn in_use() -> Option<(&'static str, &'static str)> {
+    Some((USED.get()?.switch(), RENDERER.get()?))
+}
+
+/// The same as [`used`], once there is a window.
 pub fn known() -> Option<String> {
     let way = USED.get()?.name();
     match RENDERER.get().map(String::as_str) {

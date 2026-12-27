@@ -19,9 +19,13 @@ use std::sync::{Arc, Weak};
 /// Documents from this size (bytes) on have no tree of all of it.
 pub const LARGE: usize = 1 << 20;
 
+/// Makes what the grammar gets of a part of the text, which is as long.
+pub type Read = fn(String) -> String;
+
 /// The text as it was when the search began.
 struct Snapshot {
     rope: Rope,
+    read: Read,
     /// Gone when nobody waits for what is found.
     wanted: Weak<()>,
 }
@@ -33,7 +37,7 @@ impl Source for Snapshot {
     fn part(&self, range: Range<usize>) -> String {
         let mut text = String::with_capacity(range.len());
         text.extend(self.rope.chunks_in_range(range));
-        text
+        (self.read)(text)
     }
     fn floor(&self, at: usize) -> usize {
         self.rope.clip_offset(at.min(self.rope.len()), Bias::Left)
@@ -64,8 +68,8 @@ struct Making {
 }
 
 /// What is known of one document.
-#[derive(Default)]
 pub struct Sections {
+    read: Read,
     scan: Option<Scan>,
     /// The text the places of `scan` are in.
     at: Option<TextState>,
@@ -88,6 +92,21 @@ pub struct Sections {
 }
 
 impl Sections {
+    pub fn new(read: Read) -> Sections {
+        Sections {
+            read,
+            scan: None,
+            at: None,
+            dirty: None,
+            making: None,
+            refused: false,
+            unsure: false,
+            doubt: false,
+            arrived: 0,
+            listed: None,
+        }
+    }
+
     /// Whether the document cannot be looked at in parts.
     pub fn refused(&self) -> bool {
         self.refused
@@ -206,7 +225,7 @@ impl Sections {
         };
         if at.lineage() != doc.lineage() {
             // another text
-            *self = Sections::default();
+            *self = Sections::new(self.read);
             return;
         }
         match (doc.edits_since(at), &mut self.scan) {
@@ -243,6 +262,7 @@ impl Sections {
         let wanted = Arc::new(());
         let text = Snapshot {
             rope: doc.rope().clone(),
+            read: self.read,
             wanted: Arc::downgrade(&wanted),
         };
         // (when all of it was replaced, nothing but the start of the text is

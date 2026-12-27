@@ -1522,6 +1522,7 @@ impl App {
                 sticky_scroll: false,
                 backdrop: None,
                 cats: Default::default(),
+                power: Default::default(),
                 minimap: true,
                 scroll_marks: true,
                 typewriter: false,
@@ -3700,6 +3701,9 @@ impl App {
             return on;
         }
         let s = &self.settings;
+        if let Some(on) = crate::power_mode::checked(s.power, id) {
+            return on;
+        }
         match id {
             crate::spell::ID_AUTO => self.spell.auto,
             crate::grammar::ID_AUTO => self.grammar.on,
@@ -4725,7 +4729,7 @@ impl App {
         // dialogs in windows of their own: a modal one keeps the keys
         crate::os_window::begin_frame(&ctx, frame);
         // Notepad++ plugins: loaded on the first frame, told what changed
-        crate::npp::frame(self, &ctx, frame);
+        crate::crash::part("plugins", || crate::npp::frame(self, &ctx, frame));
         // one of them may lock this window: before anything is drawn
         crate::crash::part("other windows", || crate::multiwindow::poll(self, &ctx));
 
@@ -5637,6 +5641,8 @@ impl App {
         if bare || !focused {
             settings.cats.look = crate::pixel_cats::Look::Off;
         }
+        // Power Mode: where one types
+        settings.power.on &= focused;
         if self.modes.zen {
             crate::zen::editor_settings(&mut settings);
         }
@@ -5799,6 +5805,8 @@ impl App {
             crate::ink::overlay(self, ui, index);
             #[cfg(not(target_arch = "wasm32"))]
             crate::note_audio::overlay(self, ui, index);
+            #[cfg(target_arch = "wasm32")]
+            crate::web_film::overlay(self, ui, index);
         }
     }
 
@@ -5910,6 +5918,8 @@ impl App {
         part("wiki", || crate::wiki::frame(self, &ctx));
         crate::md_images::frame(&ctx);
         part("ink", || crate::ink::frame(self, &ctx));
+        #[cfg(target_arch = "wasm32")]
+        part("web_film", crate::web_film::rest);
         #[cfg(not(target_arch = "wasm32"))]
         part("note_audio", || crate::note_audio::frame(self, &ctx));
         part("live_images", || crate::live_images::frame(self, &ctx));

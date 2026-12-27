@@ -36,6 +36,8 @@
 //! - `graphics` chooses what the window is drawn with, and cannot choose what
 //!   failed.
 //! - `help` reads the Help Book in its window, its panel and its tab.
+//! - `idle_disk` lets the window draw while nothing it does by itself may ask
+//!   a disk or work for long.
 //! - `install_offer` answers whether to install a language server.
 //! - `leaks` does things again and again, and looks at what is left behind.
 //! - `live_markdown` types, formats and clicks in a note shown rendered.
@@ -55,6 +57,7 @@
 //! - `panes` scrolls two views together, and to a line and the caret at once.
 //! - `pdf` reads a PDF, comments on it and fills in its form.
 //! - `pixel_cats` lets the cats run after the pointer, beside the text only.
+//! - `power_mode` types with the effects on, one by one and all of them.
 //! - `prefs_styles` sets things up on the first start, and changes settings in
 //!   Preferences as Zed and VS Code show them.
 //! - `project` opens folders and files as the command line and a second
@@ -143,6 +146,8 @@ mod help;
 mod helpers;
 mod huge_edits;
 mod icon_themes;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod idle_disk;
 mod install_offer;
 mod kanban;
 mod large;
@@ -169,6 +174,7 @@ mod plugin_ink;
 mod plugin_popups;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod power_cuts;
+mod power_mode;
 mod prefs_styles;
 mod printing;
 mod profiler;
@@ -204,6 +210,7 @@ mod toolchains;
 mod umlet;
 mod undo_history;
 mod update;
+mod word_wrap;
 mod zen;
 
 use std::cell::RefCell;

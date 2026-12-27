@@ -48,6 +48,8 @@ mod host;
 pub mod ink;
 #[cfg(windows)]
 mod ink_window;
+#[cfg(any(windows, test))]
+mod late;
 #[cfg(windows)]
 mod link;
 #[cfg(windows)]
@@ -443,8 +445,9 @@ pub fn command_checked(app: &App, id: i32) -> bool {
 /// Before document `index` is saved, and after (`saved`): NPPN_FILEBEFORESAVE
 /// and NPPN_FILESAVED.
 pub fn saving(app: &mut App, index: usize, saved: Option<bool>) {
+    // (an error in there must not end the saving)
     #[cfg(windows)]
-    win::saving(app, index, saved);
+    crate::crash::always("plugins", || win::saving(app, index, saved));
     #[cfg(not(windows))]
     let _ = (app, index, saved);
 }
@@ -452,7 +455,7 @@ pub fn saving(app: &mut App, index: usize, saved: Option<bool>) {
 /// The window is closing: NPPN_SHUTDOWN.
 pub fn shutdown(app: &mut App) {
     #[cfg(windows)]
-    win::shutdown(app);
+    crate::crash::always("plugins", || win::shutdown(app));
     #[cfg(not(windows))]
     let _ = app;
 }

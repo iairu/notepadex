@@ -11,7 +11,7 @@
 
 use crate::syntax_errors::Errors;
 #[cfg(not(target_arch = "wasm32"))]
-use crate::syntax_sections::{self, Sections};
+use crate::syntax_sections::{self, Read, Sections};
 use crate::syntax_window::{self as window, Window};
 use crate::theme::{EditorColors, Theme};
 use egui::Color32;
@@ -22,6 +22,7 @@ use nex_syntax::{
 };
 use std::collections::HashMap;
 use std::ops::Range;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 /// Documents above this size are not parsed as a whole: only what is
@@ -617,6 +618,47 @@ const BUNDLED: &[(&str, &str)] = bundled!("DarkModeDefault");
 /// the bundled ones, those in `<settings>/themes/` and the themes of the
 /// enabled Zed extensions ("<name> (Zed)").
 pub fn themes() -> Vec<NppTheme> {
+    themes_with(user_themes())
+}
+
+/// The user's themes: the files in `<settings>/themes/`.
+fn user_themes() -> Vec<PathBuf> {
+    #[cfg(target_arch = "wasm32")]
+    return Vec::new();
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        let dir = crate::lsp::config_dir().map(|d| d.join("themes"));
+        let mut user: Vec<_> = (dir.and_then(|d| std::fs::read_dir(d).ok()).into_iter())
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("xml")))
+            .collect();
+        user.sort();
+        user
+    }
+}
+
+/// As [`themes`], for the Shortcut Mapper, which asks many times in every
+/// frame: another thread looks for the user's themes now and then.
+fn themes_seen() -> Vec<NppTheme> {
+    type Seen = (Vec<PathBuf>, crate::drives::Look<Vec<PathBuf>>);
+    static SEEN: std::sync::Mutex<Seen> =
+        std::sync::Mutex::new((Vec::new(), crate::drives::Look::new()));
+    const EVERY: std::time::Duration = std::time::Duration::from_secs(2);
+    let mut seen = SEEN.lock().unwrap_or_else(|e| e.into_inner());
+    let (known, look) = &mut *seen;
+    let news = look.again(&crate::app::config_dir(), EVERY, || {
+        let before = known.clone();
+        move || Some(user_themes()).filter(|now| *now != before)
+    });
+    if let Some(now) = news {
+        *known = now;
+    }
+    themes_with(known.clone())
+}
+
+fn themes_with(user: Vec<PathBuf>) -> Vec<NppTheme> {
     let mut out = vec![NppTheme {
         name: DEFAULT_NAME.into(),
         source: ThemeSource::Builtin(nex_syntax::npp_style::DEFAULT_THEME),
@@ -625,28 +667,20 @@ pub fn themes() -> Vec<NppTheme> {
         name: name.to_string(),
         source: ThemeSource::Builtin(xml),
     }));
+    #[cfg(target_arch = "wasm32")]
+    let _ = user;
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some(dir) = crate::lsp::config_dir() {
-        let mut user: Vec<_> = std::fs::read_dir(dir.join("themes"))
-            .into_iter()
-            .flatten()
-            .flatten()
-            .map(|e| e.path())
-            .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("xml")))
-            .collect();
-        user.sort();
-        for p in user {
-            let name = p
-                .file_stem()
-                .unwrap_or_default()
-                .to_string_lossy()
-                .to_string();
-            out.retain(|t| t.name != name);
-            out.push(NppTheme {
-                name,
-                source: ThemeSource::File(p),
-            });
-        }
+    for p in user {
+        let name = p
+            .file_stem()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .to_string();
+        out.retain(|t| t.name != name);
+        out.push(NppTheme {
+            name,
+            source: ThemeSource::File(p),
+        });
     }
     for def in crate::zed_theme::installed() {
         let name = crate::zed_theme::npp_name(&def.name);
@@ -861,6 +895,10 @@ impl Syntax {
             for t in self.tabs.values_mut() {
                 t.at = None;
                 t.parts.clear();
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    t.sections = None;
+                }
             }
         }
     }
@@ -1153,7 +1191,7 @@ impl Syntax {
         self.resolve(extension_theme);
         let start = doc.char_to_offset(doc.line_start(first));
         let end = doc.char_to_offset(doc.line_full_end(last - 1));
-        let large = self.in_parts(tab_id, doc);
+        let large = self.in_parts(tab_id, lang, doc);
         if large {
             if !self.part(tab_id, lang, doc, start..end) {
                 return Vec::new();
@@ -1219,7 +1257,7 @@ impl Syntax {
                 && first < last
                 && long
                 && self.prepare_tab(tab_id, lang, doc)
-                && !self.in_parts(tab_id, doc)
+                && !self.in_parts(tab_id, lang, doc)
             {
                 let start = doc.char_to_offset(doc.line_start(first));
                 let end = doc.char_to_offset(doc.line_full_end(last - 1));
@@ -1464,7 +1502,7 @@ impl Syntax {
         }
         let start = doc.char_to_offset(doc.line_start(first));
         let end = doc.char_to_offset(doc.line_full_end(last - 1));
-        let mut large = self.in_parts(tab_id, doc);
+        let mut large = self.in_parts(tab_id, lang, doc);
         if !large {
             self.bring_up_to_date(tab_id, lang, doc);
             // the part on screen will do until all of it is parsed
@@ -1548,7 +1586,7 @@ impl Syntax {
     /// parser, are parsed: a tree of all of it would take too much memory.
     /// Where the things in it begin is looked for in the background then.
     #[cfg_attr(target_arch = "wasm32", allow(unused_variables))]
-    fn in_parts(&mut self, tab_id: u64, doc: &Document) -> bool {
+    fn in_parts(&mut self, tab_id: u64, lang: &Language, doc: &Document) -> bool {
         if doc.len_bytes() > self.limit {
             return true;
         }
@@ -1559,11 +1597,7 @@ impl Syntax {
                 Some(_) => self.large / 2,
                 None => self.large,
             };
-            // (its text is not the one that is parsed, see sql_escapes)
             let splits = match &tab.parser {
-                Parser::Tree { config, .. } if &*config.name == "sql" && self.sql_backslash => {
-                    false
-                }
                 Parser::Tree { config, .. } => nex_syntax::sections::splits(config),
                 Parser::Lexer(_) => false,
             };
@@ -1572,7 +1606,12 @@ impl Syntax {
                 tab.parts_seen = 0;
                 return false;
             }
-            let sections = tab.sections.get_or_insert_default();
+            // what is parsed is not quite the text then
+            let read: Read = match self.sql_backslash && lang.lang_type == nex_core::LangType::SQL {
+                true => sql_escapes,
+                false => |text| text,
+            };
+            let sections = tab.sections.get_or_insert_with(|| Sections::new(read));
             if let Parser::Tree { doc: syntax, .. } = &tab.parser {
                 sections.update(syntax, doc);
             }
@@ -1931,7 +1970,7 @@ impl Syntax {
         }
         self.tree_tab(tab_id, config);
         #[cfg(not(target_arch = "wasm32"))]
-        if self.in_parts(tab_id, doc) {
+        if self.in_parts(tab_id, lang, doc) {
             return match self.tabs.get_mut(&tab_id) {
                 Some(Tab {
                     parser: Parser::Tree { doc: syntax, .. },
@@ -1966,7 +2005,7 @@ impl Syntax {
         #[cfg(not(target_arch = "wasm32"))]
         if let Some(config) = self.outlined(lang, doc) {
             self.tree_tab(tab_id, config);
-            if self.in_parts(tab_id, doc) {
+            if self.in_parts(tab_id, lang, doc) {
                 if let Some(sections) = self.sections(tab_id, doc, ask) {
                     let scan = sections.scan();
                     return Some(scan.map(|s| s.outline.containing(at)).unwrap_or_default());
@@ -2006,7 +2045,7 @@ impl Syntax {
         let config = self.outlined(lang, doc)?;
         self.tree_tab(tab_id, config);
         #[cfg(not(target_arch = "wasm32"))]
-        if self.in_parts(tab_id, doc) {
+        if self.in_parts(tab_id, lang, doc) {
             if let Some(sections) = self.sections(tab_id, doc, ask) {
                 return Some(sections.outline(ask));
             }
@@ -2052,7 +2091,7 @@ impl Syntax {
         config.runnables()?;
         self.tree_tab(tab_id, config);
         #[cfg(not(target_arch = "wasm32"))]
-        if self.in_parts(tab_id, doc) {
+        if self.in_parts(tab_id, lang, doc) {
             if let Some(sections) = self.sections(tab_id, doc, ask) {
                 let items = sections.scan().map(|s| s.runnables.clone());
                 return Some((items.unwrap_or_default(), sections.current()));
@@ -2183,7 +2222,7 @@ pub fn save_choice(name: Option<&str>) {
 /// Notepad++ themes.
 pub fn palette_entries() -> Vec<(String, i32)> {
     let mut out = vec![("Syntax Highlighting: Toggle".to_string(), CMD_TOGGLE)];
-    for (i, t) in themes().iter().enumerate() {
+    for (i, t) in themes_seen().iter().enumerate() {
         out.push((
             format!("Style Configurator: Select Theme \"{}\"", t.name),
             CMD_THEME + i as i32,
@@ -2587,7 +2626,7 @@ mod tests {
         let row = "  {\n    \"id\": {n},\n    \"name\": \"a {n}\",\n    \"at\": [1, null]\n  },\n";
         let method = "  // part {n}\n  public function item_{n}($a) {\n    return ['id' => {n}, 'b' => \"x $a\"];\n  }\n\n";
         let cell = "<tr class=\"r{n}\">\n  <td>a &amp; {n}</td>\n</tr>\n";
-        let value = "({n}, 'item {n}'),\n";
+        let value = "({n}, 'it\\'s {n}', '\\\\'),\n";
         let texts = [
             (
                 "a.json",
@@ -2621,6 +2660,7 @@ mod tests {
             let new = |large: usize| {
                 let mut s = Syntax::new();
                 s.large = large;
+                s.set_sql_backslash_escape(true);
                 s.sync_theme(None, &Theme::new(crate::theme::Mode::Light));
                 s
             };

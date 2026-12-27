@@ -298,10 +298,14 @@ impl FolderWatch {
         };
         let waits = put.clone();
         waits(None);
-        let answer = crate::drives::ask_or_later(
+        let answer = crate::drives::elsewhere(
             dir,
+            crate::drives::PATIENCE,
             move || read_dir(&folder),
-            move |answer| put(Some(answer)),
+            move |answer| {
+                put(Some(answer));
+                true
+            },
         );
         if answer.is_some() {
             lock(&self.late);
