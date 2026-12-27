@@ -56,7 +56,7 @@ fn families(ui: &mut Ui) -> Vec<String> {
     out
 }
 
-fn use_font(ui: &mut Ui, name: &str) {
+pub(super) fn use_font(ui: &mut Ui, name: &str) {
     let page = ui
         .app()
         .dialogs

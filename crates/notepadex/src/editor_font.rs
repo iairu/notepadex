@@ -24,6 +24,17 @@ pub const FAMILY: &str = "nex-editor";
 /// The same with the font's bold face first.
 pub const BOLD_FAMILY: &str = "nex-editor-bold";
 
+/// The fonts of Markdown documents (crate::doc_font) start with this; the
+/// number of the font follows.
+const DOCUMENT_FAMILY: &str = "nex-document-";
+const DOCUMENT_BOLD: &str = "-bold";
+
+/// The font of a document ([`EditorFont::document`]) at `size`.
+pub fn document_font(slot: u16, size: f32) -> FontId {
+    let family = format!("{DOCUMENT_FAMILY}{slot}");
+    FontId::new(size, FontFamily::Name(family.into()))
+}
+
 /// The colour emoji font, the built-in fonts after it.
 pub const EMOJI_FAMILY: &str = "nex-emoji";
 
@@ -195,6 +206,10 @@ pub fn bold_of(font: &FontId) -> FontId {
         FontFamily::Name(n) if &**n == FAMILY => {
             FontId::new(font.size, FontFamily::Name(BOLD_FAMILY.into()))
         }
+        FontFamily::Name(n) if n.starts_with(DOCUMENT_FAMILY) && !n.ends_with(DOCUMENT_BOLD) => {
+            let family = format!("{n}{DOCUMENT_BOLD}");
+            FontId::new(font.size, FontFamily::Name(family.into()))
+        }
         _ => font.clone(),
     }
 }
@@ -236,9 +251,21 @@ pub struct Loaded {
     pub missing: Vec<String>,
 }
 
+/// The font of Markdown documents that have one of their own.
+struct DocumentFont {
+    slot: u16,
+    wanted: Wanted,
+    faces: Option<Faces>,
+    pending: bool,
+    ready: bool,
+}
+
 /// The editor's fonts as they load.
 #[derive(Default)]
 pub struct EditorFont {
+    documents: Vec<DocumentFont>,
+    /// The fonts of documents so far: each has a number of its own.
+    slots: u16,
     wanted: Wanted,
     loaded: Loaded,
     /// Stems and columns on whole pixels.
@@ -272,6 +299,11 @@ impl EditorFont {
             loader::load(wanted);
         }
         for (wanted, loaded) in loader::take() {
+            for d in self.documents.iter_mut().filter(|d| d.wanted == wanted) {
+                d.faces = loaded.editor.clone();
+                d.pending = d.faces.is_some();
+                rebuild |= d.pending;
+            }
             if wanted == self.wanted {
                 self.ready &= loaded.editor.is_some();
                 if loaded.emoji.is_none() && !crate::platform::IS_WEB {
@@ -285,12 +317,54 @@ impl EditorFont {
         rebuild
     }
 
+    /// Before [`EditorFont::sync`]: the fonts the open documents have.
+    pub fn sync_documents(&mut self, names: &[String], features: &crate::font_features::Features) {
+        let wanted = |name: &String| Wanted {
+            name: name.clone(),
+            features: features.clone(),
+            ..Default::default()
+        };
+        self.documents
+            .retain(|d| names.iter().any(|n| wanted(n) == d.wanted));
+        for name in names {
+            let wanted = wanted(name);
+            if self.documents.iter().any(|d| d.wanted == wanted) {
+                continue;
+            }
+            self.slots = self.slots.wrapping_add(1);
+            self.documents.push(DocumentFont {
+                slot: self.slots,
+                wanted: wanted.clone(),
+                faces: None,
+                pending: false,
+                ready: false,
+            });
+            loader::load(wanted);
+        }
+    }
+
+    /// The document font `name`, once it can be drawn with.
+    pub fn document(&self, name: &str) -> Option<u16> {
+        let mut fonts = self.documents.iter();
+        fonts
+            .find(|d| d.ready && d.wanted.name == name)
+            .map(|d| d.slot)
+    }
+
     /// After the fonts of this frame are set (`rebuilt`: anew): the fonts
     /// given to egui a frame ago can now be drawn with. True when they
     /// are, from now on.
     pub fn settle(&mut self, rebuilt: bool) -> bool {
-        if rebuilt || !self.pending {
+        if rebuilt {
             return false;
+        }
+        let mut settled = false;
+        for d in self.documents.iter_mut().filter(|d| d.pending) {
+            (d.pending, d.ready) = (false, true);
+            settled = true;
+        }
+        if !self.pending {
+            return settled;
         }
         self.pending = false;
         self.ready = true;
@@ -352,6 +426,19 @@ impl EditorFont {
             ] {
                 defs.font_data.insert(key.into(), fit(face));
                 let mut list = vec![key.to_string()];
+                list.extend(fallbacks.iter().chain(&builtin).cloned());
+                defs.families.insert(FontFamily::Name(family.into()), list);
+            }
+        }
+        for d in &self.documents {
+            let Some(faces) = &d.faces else { continue };
+            let family = format!("{DOCUMENT_FAMILY}{}", d.slot);
+            for (family, face, fallbacks) in [
+                (format!("{family}{DOCUMENT_BOLD}"), &faces.bold, &bold),
+                (family, &faces.regular, &regular),
+            ] {
+                defs.font_data.insert(family.clone(), fit(face));
+                let mut list = vec![family.clone()];
                 list.extend(fallbacks.iter().chain(&builtin).cloned());
                 defs.families.insert(FontFamily::Name(family.into()), list);
             }

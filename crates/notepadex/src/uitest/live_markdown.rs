@@ -208,7 +208,7 @@ fn clicks_land_where_the_text_is() {
 
 /// Where the words of the editor are drawn, in pixels from the top: the
 /// line their letters stand on.
-fn baselines(ui: &Ui) -> std::collections::BTreeMap<String, i32> {
+pub(super) fn baselines(ui: &Ui) -> std::collections::BTreeMap<String, i32> {
     let mut out = std::collections::BTreeMap::new();
     let ppp = ui.h.output().pixels_per_point;
     let px = |y: f32| (y * ppp).round() as i32;

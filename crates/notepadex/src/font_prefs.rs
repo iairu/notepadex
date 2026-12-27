@@ -262,6 +262,10 @@ pub fn read(app: &App) -> Fonts {
 }
 
 impl Fonts {
+    pub fn features(&self) -> &Features {
+        &self.features
+    }
+
     /// The editor's font: the page's own, else `theme`, the theme's.
     pub fn spec(&self, theme: Spec) -> Spec {
         let Some(own) = &self.own else {

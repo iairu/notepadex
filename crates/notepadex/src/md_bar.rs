@@ -2,7 +2,8 @@
 //! live (View > Live Markdown Editing), as in Typora and Word: the heading
 //! level, bold, italic, lists, links, tables and the blocks of
 //! crate::md_format. A button is lit when the caret is in what it makes,
-//! and takes it away again. What does not fit the width is in the `…` menu.
+//! and takes it away again. Beside the level is the font of the document as a
+//! whole (crate::doc_font), in the list of Preferences > Fonts. What does not fit the width is in the `…` menu.
 //! View > Markdown Formatting Bar hides it.
 
 use crate::app::App;
@@ -15,6 +16,13 @@ const BUTTON: f32 = 26.0;
 const GAP: f32 = 9.0;
 /// The button of the heading level.
 const LEVEL: f32 = 92.0;
+
+/// The list of the fonts, and in a narrow window.
+const FONT: f32 = 150.0;
+const FONT_NARROW: f32 = 84.0;
+const FONT_SALT: (&str, &str) = ("markdown_bar", "font");
+/// The document has none of its own.
+const EDITOR_FONT: &str = "(editor font)";
 
 /// The buttons from left to right; 0 is a gap.
 const BUTTONS: &[i32] = &[
@@ -85,6 +93,49 @@ fn state(doc: &nex_core::Document) -> (usize, Vec<i32>) {
     (lead.heading, on)
 }
 
+/// The list of the font of the document in tab `doc_index`, in `r`. A
+/// browser gives the web app no fonts to choose from.
+fn font_list(app: &mut App, ui: &mut Ui, index: usize, doc_index: usize, r: Rect) {
+    let chosen = crate::doc_font::of(app, doc_index).unwrap_or_default();
+    let was_open = crate::font_picker::is_open(ui.ctx(), FONT_SALT);
+    let recent = app.live_markdown.fonts.recent.clone();
+    let mut items = crate::font_picker::with_installed(&[EDITOR_FONT], Some(ui.ctx()));
+    let find = |items: &[String], name: &str| {
+        let mut all = items.iter();
+        all.position(|n| n.eq_ignore_ascii_case(name))
+    };
+    let sel = if chosen.is_empty() {
+        0
+    } else {
+        find(&items, &chosen).unwrap_or_else(|| {
+            // not installed here, or not known yet
+            items.push(chosen.clone());
+            items.len() - 1
+        })
+    };
+    let look = crate::font_picker::Look {
+        first: None,
+        code: true,
+        recent: &recent,
+    };
+    let mut at = ui.new_child(egui::UiBuilder::new().max_rect(r));
+    at.visuals_mut().widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+    let picked = crate::font_picker::show(&mut at, FONT_SALT, r, None, &items, sel, look);
+    if let Some(i) = picked {
+        let font = if i == 0 { "" } else { items[i].as_str() };
+        crate::doc_font::choose(app, doc_index, font);
+        ui.ctx().request_repaint();
+    }
+    let closed = was_open && !crate::font_picker::is_open(ui.ctx(), FONT_SALT);
+    if picked.is_some() || closed {
+        // the editor has the keyboard again
+        app.tabs[index].view.focus = true;
+    } else if !was_open {
+        let over = ui.interact(r, ui.scope_id().with("markdown_bar_font"), Sense::hover());
+        over.on_hover_text("Font of this document");
+    }
+}
+
 /// Draws the bar of tab `index` at the top of `ui`.
 pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
     let t = app.theme;
@@ -106,6 +157,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         mapped.or_else(|| f::live_key(id))
     };
     let mut clicked = None;
+    let mut font_rect = None;
     let y = rect.center().y;
     let right = rect.right() - BUTTON - 6.0;
     let mut x = rect.left() + 6.0;
@@ -135,6 +187,15 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         }
     });
     x += LEVEL + 2.0;
+    if !crate::platform::IS_WEB {
+        let wide = if rect.width() < 640.0 {
+            FONT_NARROW
+        } else {
+            FONT
+        };
+        font_rect = Some(Rect::from_min_size(pos2(x, y - 11.0), vec2(wide, 22.0)));
+        x += wide + 4.0;
+    }
 
     let mut left_out = BUTTONS.len();
     for (n, &id) in BUTTONS.iter().enumerate() {
@@ -194,6 +255,9 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         }
     });
 
+    if let Some(r) = font_rect {
+        font_list(app, ui, index, doc_index, r);
+    }
     if let Some(id) = clicked {
         if index != app.active {
             app.activate(index);

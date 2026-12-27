@@ -1519,6 +1519,7 @@ impl App {
             next_tab_id: 1,
             settings: EditorSettings {
                 font_size: DEFAULT_FONT_SIZE,
+                document_font: None,
                 tab_width: 4,
                 indent: Default::default(),
                 auto_indent: Default::default(),
@@ -4982,6 +4983,10 @@ impl App {
         // "Enable smooth font" asks for the opposite
         let sharp = fonts.sharp && !self.settings.prefs.smooth_font;
         let coarse = ctx.pixels_per_point() < crate::editor_font::SHARP_BELOW;
+        // the fonts of Markdown documents (crate::doc_font)
+        let documents = crate::doc_font::wanted(self);
+        self.editor_font
+            .sync_documents(&documents, fonts.features());
         let mut rebuild = self
             .editor_font
             .sync(fonts.wanted(&font.name), sharp && coarse);
@@ -5590,6 +5595,10 @@ impl App {
         crate::live_markdown::prepare(self, index, doc_tab);
         let live = self.tabs[index].view.live_md.is_some();
         settings.word_wrap |= live && self.live_markdown.wrap;
+        settings.document_font = live
+            .then(|| crate::doc_font::of(self, doc_tab))
+            .flatten()
+            .and_then(|name| self.editor_font.document(&name));
         if live && crate::ink::bar(self, ui, index) {
             // the pens stand in for the formatting bar
         } else if live && self.live_markdown.bar && !self.modes.bare() {

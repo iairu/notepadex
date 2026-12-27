@@ -2,7 +2,8 @@
 //! Configurator, user-defined languages, Print): every name drawn in its
 //! own font, a field to search by typing, filters for serif, sans serif,
 //! monospaced and other fonts, and a preview of the font under the pointer
-//! or the arrow keys, in a text that can be changed.
+//! or the arrow keys, in a text that can be changed. The fonts chosen lately
+//! can stand before the others (the Markdown formatting bar).
 //!
 //! The fonts installed are looked for again in the background each time
 //! the list opens ([`crate::installed_fonts`]).
@@ -66,6 +67,8 @@ struct Open {
     was_open: bool,
     /// The built-in font of the list is the monospaced one.
     code: bool,
+    /// The fonts at the start of the list: those chosen lately.
+    recent: Vec<String>,
 }
 
 /// What an item is called in the list.
@@ -81,6 +84,10 @@ fn is_font(item: &str) -> bool {
     !item.is_empty() && !item.starts_with('(')
 }
 
+fn place_in(recent: &[String], item: &str) -> Option<usize> {
+    recent.iter().position(|r| r.eq_ignore_ascii_case(item))
+}
+
 /// The items that match what is typed and the filter: all words, in any
 /// order. An item that is no font ("(built-in)") is there while nothing is
 /// asked for.
@@ -89,10 +96,11 @@ fn matching<'a>(
     list: &'a List,
     query: &str,
     kind: Option<Kind>,
+    recent: &[String],
 ) -> Vec<(usize, Option<&'a Family>)> {
     let query = query.to_lowercase();
     let words: Vec<&str> = query.split_whitespace().collect();
-    items
+    let mut found: Vec<(usize, Option<&Family>)> = items
         .iter()
         .enumerate()
         .filter_map(|(i, item)| {
@@ -106,7 +114,15 @@ fn matching<'a>(
             let family = list.get(item);
             (kind.is_none() || family.and_then(|f| f.kind) == kind).then_some((i, family))
         })
-        .collect()
+        .collect();
+    if !recent.is_empty() {
+        // what is no font, those chosen lately, the others
+        found.sort_by_key(|(i, _)| match is_font(&items[*i]) {
+            false => 0,
+            true => 1 + place_in(recent, &items[*i]).unwrap_or(recent.len()),
+        });
+    }
+    found
 }
 
 /// `text` in the font `family`, drawn into `rect` in `color`. False when it
@@ -169,10 +185,55 @@ pub fn combo(
     sel: &mut usize,
     first: Option<Kind>,
 ) -> bool {
+    let look = Look {
+        first,
+        code: first == Some(Kind::Mono),
+        recent: &[],
+    };
+    match show(ui, salt, r, label, items, *sel, look) {
+        Some(i) if i != *sel => {
+            *sel = i;
+            true
+        }
+        _ => false,
+    }
+}
+
+/// What a list of fonts opens with.
+#[derive(Clone, Copy, Default)]
+pub struct Look<'a> {
+    /// The filter the first time.
+    pub first: Option<Kind>,
+    /// The item that is no font stands for a monospaced one.
+    pub code: bool,
+    /// The fonts chosen lately: before the others.
+    pub recent: &'a [String],
+}
+
+/// Whether the list `salt` is open.
+pub fn is_open(ctx: &egui::Context, salt: (&str, &str)) -> bool {
+    egui::Popup::is_id_open(ctx, popup_id(salt))
+}
+
+fn popup_id(salt: (&str, &str)) -> egui::Id {
+    egui::Id::unique(("font-list", salt)).with("popup")
+}
+
+/// [`combo`] with a [`Look`]. The item that was picked, also when it is the
+/// one chosen already.
+pub fn show(
+    ui: &mut Ui,
+    salt: (&str, &str),
+    r: Rect,
+    label: Option<egui::Id>,
+    items: &[String],
+    sel: usize,
+    opens: Look,
+) -> Option<usize> {
     let list = fonts::list(Some(ui.ctx())).unwrap_or_default();
-    let current = items.get(*sel).cloned().unwrap_or_default();
+    let current = items.get(sel).cloned().unwrap_or_default();
     let id = egui::Id::unique(("font-list", salt));
-    let popup = id.with("popup");
+    let popup = popup_id(salt);
     let open_now = egui::Popup::is_id_open(ui.ctx(), popup);
     let resp = ui
         .scope_builder(UiBuilder::new().max_rect(r).id_salt(salt), |ui| {
@@ -221,8 +282,8 @@ pub fn combo(
     }
 
     let mut state: Open = ui.data(|d| d.get_temp(id)).unwrap_or_else(|| Open {
-        kind: first,
-        code: first == Some(Kind::Mono),
+        kind: opens.first,
+        code: opens.code,
         ..Default::default()
     });
     let mut picked = None;
@@ -245,6 +306,8 @@ pub fn combo(
                 fonts::refresh(Some(ui.ctx()));
                 state.was_open = true;
                 state.query.clear();
+                // (they stay in their places while it is open)
+                state.recent = opens.recent.to_vec();
                 state.at = current.clone();
                 state.reveal = true;
                 // the font chosen is in the list it opens with
@@ -265,13 +328,7 @@ pub fn combo(
         resp.request_focus();
     }
     ui.data_mut(|d| d.insert_temp(id, state));
-    match picked {
-        Some(i) if i != *sel => {
-            *sel = i;
-            true
-        }
-        _ => false,
-    }
+    picked
 }
 
 /// The open list. Returns the item picked.
@@ -320,7 +377,7 @@ fn contents(
         ui.spacing_mut().button_padding = vec2(7.0, 2.0);
         let all = std::iter::once(None).chain(Kind::ALL.map(Some));
         for kind in all {
-            let n = matching(items, list, &state.query, kind)
+            let n = matching(items, list, &state.query, kind, &[])
                 .iter()
                 .filter(|(i, _)| is_font(&items[*i]))
                 .count();
@@ -337,7 +394,10 @@ fn contents(
         }
     });
 
-    let rows = matching(items, list, &state.query, state.kind);
+    let rows = matching(items, list, &state.query, state.kind, &state.recent);
+    let lately = |i: usize| place_in(&state.recent, &items[i]).is_some();
+    // the last of the fonts chosen lately: a line under it
+    let last_recent = rows.iter().rposition(|(i, _)| lately(*i));
     let position = |at: &str| rows.iter().position(|(i, _)| items[*i] == at);
     if field.changed() || filtered != state.kind {
         // the font chosen while it is among them, else the first
@@ -379,7 +439,8 @@ fn contents(
     let moved = ui.input(|i| i.pointer.delta() != egui::Vec2::ZERO);
     let spacing = std::mem::replace(&mut ui.spacing_mut().item_spacing.y, 0.0);
     let out = area.show_rows(ui, ROW_H, rows.len(), |ui, range| {
-        for (i, family) in &rows[range] {
+        let from = range.start;
+        for (n, (i, family)) in rows[range].iter().enumerate() {
             let item = &items[*i];
             let (row, resp) =
                 ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click());
@@ -404,7 +465,12 @@ fn contents(
                     StrokeKind::Inside,
                 );
             }
+            if last_recent == Some(from + n) && from + n + 1 < rows.len() {
+                let line = ui.visuals().widgets.noninteractive.bg_stroke;
+                ui.painter().hline(row.x_range(), row.bottom() - 0.5, line);
+            }
             let kind = match family {
+                _ if last_recent.is_some_and(|l| from + n <= l) && is_font(item) => "Recent",
                 Some(f) => f.kind.map_or("", Kind::label),
                 None if is_font(item) && list.sorted_out => "Not installed",
                 None => "",
@@ -536,7 +602,7 @@ mod tests {
     fn typing_and_filters_narrow_the_list() {
         let (items, list) = list();
         let found = |query: &str, kind| -> Vec<&str> {
-            matching(&items, &list, query, kind)
+            matching(&items, &list, query, kind, &[])
                 .into_iter()
                 .map(|(i, _)| items[i].as_str())
                 .collect()
@@ -552,5 +618,29 @@ mod tests {
         // a font that is not installed is found by its name only
         assert_eq!(found("taho", None), ["Tahoma"]);
         assert!(found("taho", Some(Kind::Sans)).is_empty());
+    }
+
+    #[test]
+    fn fonts_chosen_lately_come_first() {
+        let (items, list) = list();
+        let recent = ["Fira Code", "Gone", "Tahoma"].map(String::from);
+        let found = |query: &str| -> Vec<&str> {
+            matching(&items, &list, query, None, &recent)
+                .into_iter()
+                .map(|(i, _)| items[i].as_str())
+                .collect()
+        };
+        assert_eq!(
+            found(""),
+            [
+                "(built-in)",
+                "Fira Code",
+                "Tahoma",
+                "DejaVu Sans",
+                "DejaVu Sans Mono",
+                "DejaVu Serif"
+            ]
+        );
+        assert_eq!(found("dejavu mono"), ["DejaVu Sans Mono"]);
     }
 }
