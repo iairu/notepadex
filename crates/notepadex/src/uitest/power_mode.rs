@@ -231,8 +231,8 @@ fn a_key_does_not_wait_for_them() {
     });
 }
 
-/// What bursts does so around the caret that is seen: in the picture it
-/// goes about as far to the left as to the right.
+/// What bursts does so around the caret that is seen: in the picture its
+/// middle is the caret, up and down as well.
 #[test]
 fn centred_on_the_caret() {
     super::isolated("power_mode::centred_on_the_caret", || {
@@ -250,29 +250,33 @@ fn centred_on_the_caret() {
                 } else {
                     turn_on(&mut ui, &[Effect::Fiesta]);
                 }
-                frames(&mut ui, 6);
-                let middle = power(&mut ui).unwrap().middle();
-                assert!((middle.x - caret.x).abs() < 4.0, "{middle:?} {caret:?}");
-                ui.shot(&format!(
-                    "centred-{name}{}",
-                    if dark { "-dark" } else { "" }
-                ));
                 // the picture, below the toolbar and beside the margins
-                let p = ui.picture();
-                let (mut left, mut right) = (0.0f32, 0.0f32);
-                for y in 140..650 {
-                    for x in 70..960 {
-                        let i = y * p.size[0] + x;
-                        if p.px[i] != before[i] && (y as f32 - caret.y).abs() > 14.0 {
-                            let by = x as f32 + 0.5 - caret.x;
-                            left = left.max(-by);
-                            right = right.max(by);
+                // and the counter: the middle of what was not there before
+                let (mut sum, mut n) = (egui::Vec2::ZERO, 0.0);
+                for part in 0..12 {
+                    frames(&mut ui, 10);
+                    let p = ui.picture();
+                    for y in 200..650 {
+                        for x in 70..960 {
+                            let i = y * p.size[0] + x;
+                            let by = |c: usize| p.px[i][c].abs_diff(before[i][c]) as f32;
+                            let much = by(0) + by(1) + by(2);
+                            // (not the words beside the caret, as they blink)
+                            if much > 20.0 {
+                                sum += (egui::pos2(x as f32, y as f32) - caret) * much;
+                                n += much;
+                            }
                         }
                     }
+                    if part % 4 == 1 {
+                        let dark = if dark { "-dark" } else { "" };
+                        ui.shot(&format!("centred-{name}-{part}{dark}"));
+                    }
                 }
+                let by = sum / n;
                 assert!(
-                    left > 10.0 && (left - right).abs() < 12.0,
-                    "{name}: {left} {right}"
+                    n > 0.0 && by.length() < 8.0,
+                    "{name}: {by:?} from the caret"
                 );
                 frames(&mut ui, 400);
             }
