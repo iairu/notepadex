@@ -5,9 +5,10 @@
 //! - *Cherry Blossom Scene*: Japanese cats in front of a gate, a mountain and
 //!   a cherry tree, which are see-through and behind the text.
 //!
-//! They keep out of the way. A cat is only ever where the rows beside it have
-//! no text ([`gap`]), and is left out where there is no room. They take no
-//! clicks and no keys.
+//! They are at the bottom of what is seen of the text, wherever it is scrolled
+//! to, and keep out of its way: they run to where the rows beside them have no
+//! text ([`gap`]). Where the text leaves no room, or came to where a cat is,
+//! the cat is behind it and see-through. They take no clicks and no keys.
 //!
 //! They cost nothing while they are off, and no frames of their own while
 //! they rest: a cat that has reached the pointer sits, falls asleep after
@@ -22,7 +23,9 @@
 
 use egui::emath::GuiRounding;
 use egui::epaint::{Shape, TextureId};
+use egui::layers::ShapeIdx;
 use egui::{pos2, vec2, Color32, ColorImage, Context, Event, Painter, Rect, TextureHandle};
+use std::cell::RefCell;
 
 pub const TITLE: &str = "Pixel Cats";
 pub const ID_OFF: i32 = 22055;
@@ -54,6 +57,8 @@ const SHARE: f32 = 0.2;
 const ROOM: f32 = 8.0;
 /// How opaque the scene behind the text is, of 255.
 const FAINT: u8 = 110;
+/// And a cat behind it.
+const FAINT_CAT: u8 = 120;
 const PETALS: u32 = 22;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -119,7 +124,7 @@ pub fn run(app: &mut crate::app::App, id: i32) -> bool {
         ID_ABOUT => app.dialogs.message(
             TITLE,
             "Pixel Cats for NotepadEX\nThree cats that run after the mouse pointer at the \
-             bottom of the editor, and keep off the text.",
+             bottom of the editor, beside the text or behind it.",
         ),
         _ => return false,
     }
@@ -508,12 +513,29 @@ impl Sheet {
 
 // ----- the cats -------------------------------------------------------------
 
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 struct Cat {
     /// The middle, in points from the left of the editor's text.
     x: f32,
+    /// Whether it has a place yet.
+    there: bool,
     left: bool,
     running: bool,
+    #[cfg(test)]
+    shown: Rect,
+}
+
+impl Default for Cat {
+    fn default() -> Cat {
+        Cat {
+            x: 0.0,
+            there: false,
+            left: false,
+            running: false,
+            #[cfg(test)]
+            shown: Rect::NOTHING,
+        }
+    }
 }
 
 /// The cats of an editor.
@@ -550,13 +572,17 @@ impl State {
         self.cats.map(|c| c.x)
     }
 
+    /// Where they were drawn last.
+    pub fn shown(&self) -> [Rect; 3] {
+        self.cats.map(|c| c.shown)
+    }
+
     pub fn wants(&self) -> Option<f64> {
         self.wants
     }
 }
 
 /// Where they are drawn in this frame.
-#[derive(Clone, Copy)]
 pub struct Stage {
     texture: TextureId,
     /// The text area of the editor, without margins and scroll bars.
@@ -565,6 +591,9 @@ pub struct Stage {
     pixel: f32,
     steps: u32,
     scene: Option<[Rect; 3]>,
+    /// Behind the text, the places among the shapes for the cats that turn
+    /// out to be there, and what is seen at each.
+    slots: RefCell<Vec<(ShapeIdx, Rect)>>,
 }
 
 /// Before the text: the stage, when there are cats in this editor.
@@ -589,10 +618,7 @@ pub fn stage(
             state.insert(Box::new(State {
                 look,
                 sheet: Sheet::new(ctx, look),
-                cats: [Cat {
-                    x: from,
-                    ..Default::default()
-                }; 3],
+                cats: Default::default(),
                 goal: from,
                 pointer: None,
                 stepped: now,
@@ -613,22 +639,28 @@ pub fn stage(
         pixel,
         steps: state.steps,
         scene: state.sheet.scene.map(|p| p.map(|p| state.sheet.uv(p))),
+        slots: RefCell::default(),
     })
 }
 
 impl Stage {
-    /// The scene behind the text, as far as it is within `clip`: after a
-    /// background, and before its text.
+    /// The scene behind the text, as far as it is within `clip`, and room
+    /// for the cats behind the text: after a background, and before its text.
     pub fn paint(&self, painter: &Painter, clip: Rect) {
+        let clip = painter.clip_rect().intersect(clip).intersect(self.area);
+        self.paint_scene(&painter.with_clip_rect(clip));
+        let slot = painter.add(Shape::Noop);
+        self.slots.borrow_mut().push((slot, clip));
+    }
+
+    fn paint_scene(&self, painter: &Painter) {
         let Some([scene, grass, petal]) = self.scene else {
             return;
         };
         let size = vec2(SCENE[0] as f32, SCENE[1] as f32) * self.pixel;
-        if clip.bottom() <= self.area.bottom() - size.y * 1.5 {
+        if painter.clip_rect().bottom() <= self.area.bottom() - size.y * 1.5 {
             return;
         }
-        let painter =
-            painter.with_clip_rect(painter.clip_rect().intersect(clip).intersect(self.area));
         let tint = Color32::from_white_alpha(FAINT);
         let corner = self.area.right_bottom();
         let picture = Rect::from_min_max(corner - size, corner);
@@ -699,11 +731,11 @@ fn text_below(painter: &Painter, first: usize, top: f32, not: &[TextureId]) -> V
     })
 }
 
-/// After the text: moves the cats and draws them where it is not. `first` is
+/// After the text: moves the cats and draws them, behind it where it is. `first` is
 /// the number of the text's first shape, and `behind` the picture behind it.
 pub fn show(
     state: &mut State,
-    stage: Stage,
+    stage: &Stage,
     painter: &Painter,
     may_run: bool,
     first: usize,
@@ -745,6 +777,7 @@ pub fn show(
         state.stepped = now;
     }
     let mut any = false;
+    let mut behind_text = Vec::new();
     for (n, cat) in state.cats.iter_mut().enumerate() {
         // the tiny ones each on a height of their own, the others on the
         // grass
@@ -758,13 +791,11 @@ pub fn show(
             .filter(|r| r.top() < foot && r.bottom() > foot - high)
             .map(|r| (r.left() - area.left(), r.right() - area.left()))
             .collect();
-        let (from, to) = gap(0.0, area.width(), &mut taken);
-        // side by side; those without room are left out
         let place = wide + 2.0 * stage.pixel;
-        if to - from < place * (n + 1) as f32 {
-            cat.running = false;
-            continue;
-        }
+        // side by side beside the text; those without room anywhere
+        let free = gap(0.0, area.width(), &mut taken);
+        let room = free.1 - free.0 >= place * (n + 1) as f32;
+        let (from, to) = if room { free } else { (0.0, area.width()) };
         let order = [1.0, 0.0, 2.0][n];
         let (low, top) = (from + wide / 2.0, to - wide / 2.0);
         let all = to - from >= place * 3.0;
@@ -774,24 +805,31 @@ pub fn show(
             (low + n as f32 * place, top)
         };
         let goal = (state.goal + (order - 1.0) * place).clamp(low, top.max(low));
-        // text that came to where it is pushes it aside
-        cat.x = cat.x.clamp(from + wide / 2.0, to - wide / 2.0);
+        if !cat.there {
+            (cat.x, cat.there) = (goal, true);
+        }
+        let covers = |x: f32| {
+            let (left, right) = (x - wide / 2.0, x + wide / 2.0);
+            taken.iter().any(|t| t.0 < right && t.1 > left)
+        };
         let far = goal - cat.x;
         // the one in front is the fastest, so that none runs into another
         let ahead = if far < 0.0 { 2.0 - order } else { order };
         let speed = stage.pixel * (5.0 + ahead);
+        // one that sits gets up only when it is worth it, or to leave the text
+        let leave = cat.running || (room && covers(cat.x));
+        let away = far.abs() > if leave { 0.5 } else { speed * 2.0 };
         if !may_run {
             cat.x = goal;
             cat.running = false;
         } else if step {
-            // one that sits gets up only when it is worth it
-            cat.running = far.abs() > if cat.running { 0.5 } else { speed * 2.0 };
+            cat.running = away;
             if cat.running {
                 cat.left = far < 0.0;
                 cat.x += far.clamp(-speed, speed);
             }
         }
-        any |= cat.running || (may_run && far.abs() > speed * 2.0);
+        any |= cat.running || (may_run && away);
         let sleeping = !any && now - state.rested >= AWAKE;
         let which = match (cat.running, sleeping) {
             (true, _) => (state.steps as usize + n) % 2,
@@ -806,7 +844,24 @@ pub fn show(
             std::mem::swap(&mut uv.min.x, &mut uv.max.x);
         }
         let rect = Rect::from_min_size(at, size).round_to_pixels(ctx.pixels_per_point());
-        painter.image(stage.texture, rect, uv, Color32::WHITE);
+        #[cfg(test)]
+        {
+            cat.shown = rect;
+        }
+        if covers(cat.x) {
+            // light text on a light cat has to stay legible
+            let dark = ctx.global_style().visuals.dark_mode;
+            let tint = Color32::from_white_alpha(if dark { FAINT_CAT / 2 } else { FAINT_CAT });
+            behind_text.push(Shape::image(stage.texture, rect, uv, tint));
+        } else {
+            painter.image(stage.texture, rect, uv, Color32::WHITE);
+        }
+    }
+    if !behind_text.is_empty() {
+        for (slot, clip) in stage.slots.take() {
+            let shapes = Shape::Vec(behind_text.clone());
+            painter.with_clip_rect(clip).set(slot, shapes);
+        }
     }
     if step && any {
         state.steps = state.steps.wrapping_add(1);
