@@ -6253,9 +6253,8 @@ fn show_editor(
             if let Some(r) = caret.as_mut().filter(|_| rtl) {
                 *r = Rect::from_x_y_ranges(axis - r.max.x..=axis - r.min.x, r.y_range());
             }
-            let may_move = !crate::motion::system_off(ui.ctx());
             let power = &mut view.power;
-            crate::power_mode::show(power, s.power, &painter, doc, caret, first_shape, may_move);
+            crate::power_mode::show(power, s.power, &painter, doc, caret, first_shape);
         } else if view.power.is_some() {
             view.power = None;
         }
