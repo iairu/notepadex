@@ -252,6 +252,10 @@ pub struct App {
     /// View > Zoom: pixels added to the size of the theme's font, as
     /// Notepad++ adds points to it (-10 to 20).
     pub zoom: f32,
+    /// View > Interface Zoom, in percent (crate::interface_zoom).
+    pub interface_zoom: i32,
+    /// The zoom this frame is drawn with, 1.0 for 100%.
+    pub interface_scale: f32,
     /// The Style Configurator's font (Default Style), once loaded.
     pub editor_font: crate::editor_font::EditorFont,
     /// The theme's font size in pixels, if it gives one.
@@ -1218,6 +1222,7 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
     });
     for (id, title) in crate::zen::MENU
         .into_iter()
+        .chain(crate::interface_zoom::MENU)
         .chain(crate::minimap::MENU)
         .chain(crate::conceal::MENU)
     {
@@ -1522,6 +1527,7 @@ impl App {
                 sticky_scroll: false,
                 backdrop: None,
                 cats: Default::default(),
+                power: Default::default(),
                 minimap: true,
                 scroll_marks: true,
                 typewriter: false,
@@ -1714,6 +1720,8 @@ impl App {
             scintilla_keys: Default::default(),
             zoom_wheel: 0.0,
             zoom: 0.0,
+            interface_zoom: crate::interface_zoom::DEFAULT,
+            interface_scale: 1.0,
             editor_font: Default::default(),
             editor_font_base: None,
             backdrops: Default::default(),
@@ -1731,6 +1739,7 @@ impl App {
             nexplugins: Default::default(),
         };
         crate::config::Config::finish(&mut app, &stored, dialog_defaults);
+        crate::interface_zoom::apply(&app, ctx);
         crate::native_lang::startup(&app.localization, launch.localization.as_deref());
         crate::startup::mark("App struct");
         // before anything connects
@@ -3275,6 +3284,9 @@ impl App {
                             crate::scripts::macro_menu(self, ui, clicked);
                         }
                     });
+                    if crate::interface_zoom::goes_below(item) {
+                        crate::interface_zoom::menu(self, ui, clicked);
+                    }
                 }
             }
         }
@@ -3700,6 +3712,9 @@ impl App {
             return on;
         }
         let s = &self.settings;
+        if let Some(on) = crate::power_mode::checked(s.power, id) {
+            return on;
+        }
         match id {
             crate::spell::ID_AUTO => self.spell.auto,
             crate::grammar::ID_AUTO => self.grammar.on,
@@ -4630,6 +4645,7 @@ impl eframe::App for App {
         crate::npp::ui_begin();
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::part("lock", || crate::away::poll(self, ctx));
+        crate::interface_zoom::apply(self, ctx);
         crate::crash::part("tray", || crate::tray::poll(self, ctx));
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::part("quick_note", || crate::quick_note::poll(self, ctx));
@@ -4714,6 +4730,7 @@ impl App {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
         crate::pace::frame(self, &ctx);
+        self.interface_scale = ctx.zoom_factor();
         self.syntax.receive();
         // Preferences > MISC. > Disable all animations, Disable
         // smooth-scrolling, Middle-click scrolling
@@ -4725,7 +4742,7 @@ impl App {
         // dialogs in windows of their own: a modal one keeps the keys
         crate::os_window::begin_frame(&ctx, frame);
         // Notepad++ plugins: loaded on the first frame, told what changed
-        crate::npp::frame(self, &ctx, frame);
+        crate::crash::part("plugins", || crate::npp::frame(self, &ctx, frame));
         // one of them may lock this window: before anything is drawn
         crate::crash::part("other windows", || crate::multiwindow::poll(self, &ctx));
 
@@ -5179,10 +5196,16 @@ impl App {
         defs
     }
 
-    /// The editor's font size: the theme's (Default Style) or the default,
-    /// zoomed.
-    pub fn editor_font_size(&self) -> f32 {
+    /// The size of the editor's text: the theme's (Default Style) or the
+    /// default, zoomed.
+    pub fn editor_text_size(&self) -> f32 {
         (self.editor_font_base.unwrap_or(DEFAULT_FONT_SIZE) + self.zoom).clamp(5.0, 60.0)
+    }
+
+    /// The font size that gives the text this size on the screen, whatever
+    /// the interface around it is zoomed to (crate::interface_zoom).
+    pub fn editor_font_size(&self) -> f32 {
+        self.editor_text_size() / self.interface_scale
     }
 
     /// View > Zoom by `steps` (0: restore).
@@ -5448,7 +5471,10 @@ impl App {
         if known.as_ref().is_some_and(|h| h.found == found) {
             return;
         }
-        let symbols = crate::panels::document_symbols(self, doc_index);
+        let (symbols, all) = crate::panels::symbols_so_far(self, ctx, doc_index);
+        if !all {
+            return;
+        }
         let headings = crate::a11y_text::Headings::of(found, &symbols);
         self.tabs[index].view.headings = Some(std::sync::Arc::new(headings));
     }
@@ -5637,6 +5663,8 @@ impl App {
         if bare || !focused {
             settings.cats.look = crate::pixel_cats::Look::Off;
         }
+        // Power Mode: where one types
+        settings.power.on &= focused;
         if self.modes.zen {
             crate::zen::editor_settings(&mut settings);
         }
@@ -5799,6 +5827,8 @@ impl App {
             crate::ink::overlay(self, ui, index);
             #[cfg(not(target_arch = "wasm32"))]
             crate::note_audio::overlay(self, ui, index);
+            #[cfg(target_arch = "wasm32")]
+            crate::web_film::overlay(self, ui, index);
         }
     }
 
@@ -5910,6 +5940,8 @@ impl App {
         part("wiki", || crate::wiki::frame(self, &ctx));
         crate::md_images::frame(&ctx);
         part("ink", || crate::ink::frame(self, &ctx));
+        #[cfg(target_arch = "wasm32")]
+        part("web_film", crate::web_film::rest);
         #[cfg(not(target_arch = "wasm32"))]
         part("note_audio", || crate::note_audio::frame(self, &ctx));
         part("live_images", || crate::live_images::frame(self, &ctx));

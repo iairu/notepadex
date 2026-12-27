@@ -151,6 +151,8 @@ rten = { version = "0.28", default-features = false, features = ["onnx_format"] 
 # Edit > Dictation: speech to text with a Whisper model on this computer
 # (pure Rust, on rten; the models are downloaded when they are chosen).
 nex-speech = { path = "../nex-speech" }
+# The pictures of videos in Markdown documents, by the decoders of the system.
+nex-video = { path = "../nex-video" }
 # Completions and Search by Meaning without Ollama (pure Rust, on rten; the
 # models are downloaded only when the user asks for one).
 nex-offline = { path = "../nex-offline" }
@@ -283,6 +285,7 @@ wasm-bindgen = "0.2"
 wasm-bindgen-futures = "0.4"
 js-sys = "0.3"
 web-sys = { version = "0.3", features = [
+    "Blob", "CanvasRenderingContext2d", "HtmlMediaElement", "HtmlVideoElement", "ImageData", "MediaError", "Url",
     "Document", "Element", "Event", "EventTarget", "HtmlCanvasElement", "Navigator", "Window",
     "Response", "console",
 ] }

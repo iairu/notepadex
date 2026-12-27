@@ -99,7 +99,7 @@ pub fn panel(st: &mut State, ui: &mut Ui) {
         "Automatic",
         &automatic,
         chosen.is_none(),
-        None,
+        st.automatic_status().as_ref(),
         now.is_none().then_some(&live),
     ) {
         pick = Some(None);
@@ -148,7 +148,7 @@ pub fn panel(st: &mut State, ui: &mut Ui) {
     } else if changes {
         "NotepadEX starts again to use it, and asks whether to keep it. Without an answer it goes back by itself."
     } else {
-        "Only what draws correctly on this computer can be chosen. The one in use shows all the work of a frame, the others only the drawing in their test."
+        "Only what draws correctly on this computer can be chosen. Compare the ms of the tests: each drew the same picture. \"Now\" is all the work of a frame, without the wait for the screen."
     };
     ui.label(egui::RichText::new(hint).font(font(0.95)).color(muted(ui)));
     // (in the setup it may be scrolled out of sight)
@@ -168,19 +168,28 @@ fn row(
     live: Option<&String>,
 ) -> bool {
     let good = live.is_some() || status.is_none_or(|s| matches!(s, Status::Good(_)));
-    let right = match (live, status) {
-        (Some(live), _) => live.clone(),
-        (_, None) => String::new(),
-        (_, Some(Status::Good(ms))) => format!("{} when tested", meter::ms(*ms)),
-        (_, Some(Status::Testing)) => "testing...".into(),
-        (_, Some(Status::Waiting)) => "not tested yet".into(),
-        (_, Some(Status::Bad(_))) => "does not work here".into(),
+    // the same picture for each, so that they can be compared
+    let tested = match status {
+        None => String::new(),
+        Some(Status::Good(ms)) => format!("{} when tested", meter::ms(*ms)),
+        Some(Status::Testing) => "testing...".into(),
+        Some(Status::Waiting) => "not tested yet".into(),
+        // (it draws this window)
+        Some(Status::Bad(_)) if live.is_some() => String::new(),
+        Some(Status::Bad(_)) => "does not work here".into(),
     };
+    let live = live.map(|l| format!("now {l}"));
     let size = vec2(ui.available_width(), 24.0);
     let sense = if good { Sense::click() } else { Sense::hover() };
     let (r, _) = ui.allocate_exact_size(size, Sense::hover());
     let resp = ui.interact(r, ui.scope_id().with(("way", n)), sense);
-    let full = format!("{name}, {what}. {right}");
+    let full = [live.as_deref(), Some(tested.as_str())]
+        .into_iter()
+        .flatten()
+        .filter(|t| !t.is_empty())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let full = format!("{name}, {what}. {full}");
     resp.widget_info(|| {
         egui::WidgetInfo::selected(egui::Role::RadioButton, good, on, full.as_str())
     });
@@ -206,17 +215,16 @@ fn row(
     let strong = faint(v.strong_text_color());
     let soft = faint(muted(ui));
     let at = pos2(dot.x + 14.0, r.center().y);
-    let tail = if live.is_some() { accent } else { soft };
-    let end = p.text(
-        r.right_center() - vec2(6.0, 0.0),
-        Align2::RIGHT_CENTER,
-        right,
-        font(1.0),
-        tail,
-    );
+    let end = r.right_center() - vec2(6.0, 0.0);
+    let mut end = p.text(end, Align2::RIGHT_CENTER, &tested, font(1.0), soft);
+    if let Some(live) = live {
+        let gap = if tested.is_empty() { 0.0 } else { 14.0 };
+        let at = end.left_center() - vec2(gap, 0.0);
+        end = p.text(at, Align2::RIGHT_CENTER, live, font(1.0), accent);
+    }
     let name = p.text(at, Align2::LEFT_CENTER, name, font(1.05), strong);
     let room = Rect::from_min_max(r.min, pos2(end.left() - 10.0, r.bottom()));
-    p.with_clip_rect(room.intersect(p.clip_rect())).text(
+    let whole = p.with_clip_rect(room.intersect(p.clip_rect())).text(
         pos2(name.right() + 10.0, at.y),
         Align2::LEFT_CENTER,
         what,
@@ -224,8 +232,10 @@ fn row(
         soft,
     );
     let clicked = resp.clicked();
-    if let Some(Status::Bad(why)) = status {
+    if let (Some(Status::Bad(why)), false) = (status, good) {
         resp.on_hover_text(format!("{what}: {why}."));
+    } else if whole.right() > room.right() {
+        resp.on_hover_text(what);
     }
     clicked
 }
@@ -300,6 +310,10 @@ mod web {
         pub(super) fn current_way(&self) -> Option<String> {
             None
         }
+
+        pub(super) fn automatic_status(&self) -> Option<Status> {
+            None
+        }
     }
 }
 
@@ -363,6 +377,15 @@ mod desktop {
 
         pub(super) fn current_way(&self) -> Option<String> {
             crate::graphics::known()
+        }
+
+        /// The test of what Automatic draws with, when it is known.
+        pub(super) fn automatic_status(&self) -> Option<Status> {
+            if choice::id().is_some() {
+                return None;
+            }
+            let ms = self.desktop.stored.tested(crate::graphics::in_use()?)?;
+            Some(Status::Good(ms))
         }
 
         pub(super) fn status(&self, id: &str) -> Status {

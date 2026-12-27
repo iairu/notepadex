@@ -959,7 +959,7 @@ mod native {
             ctx.send_viewport_cmd(ViewportCommand::OuterPosition(pos));
             return;
         }
-        if spawn(app, &payload, Some(pos), ctx.pixels_per_point()) {
+        if spawn(app, &payload, Some(pos), ctx) {
             let_go(app, ctx, id);
         }
     }
@@ -1005,7 +1005,7 @@ mod native {
             }
         }
         let pos = cascade(app, ctx);
-        if spawn(app, &payload, pos, ctx.pixels_per_point()) && !keep {
+        if spawn(app, &payload, pos, ctx) && !keep {
             let_go(app, ctx, id);
         }
     }
@@ -1029,14 +1029,18 @@ mod native {
             return;
         }
         let pos = cascade(app, ctx);
-        if let Err(e) = start(&[dir.as_os_str()], pos, ctx.pixels_per_point()) {
+        if let Err(e) = start(&[dir.as_os_str()], pos, ctx) {
             cannot_open(app, e);
         }
     }
 
     /// Starts NotepadEX with a new window that opens `what`, at `pos` (in
-    /// points of `ppp` pixels).
-    fn start(what: &[&std::ffi::OsStr], pos: Option<Pos2>, ppp: f32) -> std::io::Result<()> {
+    /// points of this window).
+    fn start(
+        what: &[&std::ffi::OsStr],
+        pos: Option<Pos2>,
+        ctx: &egui::Context,
+    ) -> std::io::Result<()> {
         let exe = crate::appimage::program()?;
         let shown: Vec<_> = what.iter().map(|a| a.to_string_lossy()).collect();
         if crate::outside::kept_in("new window", &shown.join(" ")) {
@@ -1045,9 +1049,11 @@ mod native {
         let mut cmd = std::process::Command::new(exe);
         cmd.arg("--new-window").args(what);
         if let Some(p) = pos {
+            // (it opens before the interface is zoomed)
+            let at = p * ctx.zoom_factor();
             cmd.arg("--pos")
-                .arg(format!("{},{}", p.x.round(), p.y.round()));
-            let px = p * ppp;
+                .arg(format!("{},{}", at.x.round(), at.y.round()));
+            let px = p * ctx.pixels_per_point();
             cmd.arg("--pos-px")
                 .arg(format!("{},{}", px.x.round(), px.y.round()));
         }
@@ -1061,8 +1067,8 @@ mod native {
         );
     }
 
-    /// Starts a new window with one tab, at `pos` (in points of `ppp` pixels).
-    fn spawn(app: &mut App, payload: &TabPayload, pos: Option<Pos2>, ppp: f32) -> bool {
+    /// Starts a new window with one tab, at `pos` (in points of this window).
+    fn spawn(app: &mut App, payload: &TabPayload, pos: Option<Pos2>, ctx: &egui::Context) -> bool {
         let dir = &app.windows.dir;
         let _ = std::fs::create_dir_all(dir);
         let file = dir.join(format!(
@@ -1071,7 +1077,7 @@ mod native {
             random_token()
         ));
         let result = std::fs::write(&file, payload.to_json().to_string())
-            .and_then(|_| start(&["--tab-file".as_ref(), file.as_os_str()], pos, ppp));
+            .and_then(|_| start(&["--tab-file".as_ref(), file.as_os_str()], pos, ctx));
         match result {
             Ok(_) => true,
             Err(e) => {

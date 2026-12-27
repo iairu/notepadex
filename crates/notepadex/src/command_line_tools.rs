@@ -7,12 +7,19 @@
 //! again, so it needs no administrator. The installer asks for the same with
 //! `notepadex.exe --command-line-tools on|off` (installer/NotepadEX.wxs).
 //!
-//! The registry is the setting: nothing is kept in the settings files.
-//! Elsewhere the packages put the program on the `PATH` themselves.
+//! On macOS the commands are two scripts that this module writes to
+//! `/usr/local/bin` ([`mac`]).
+//!
+//! The registry or that folder is the setting: nothing is kept in the
+//! settings files. On Linux the packages put the program on the `PATH`
+//! themselves.
 
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
 use std::ffi::OsString;
+
+#[cfg(any(target_os = "macos", all(test, unix)))]
+mod mac;
 
 pub const SETTING: &str = "IDC_CHECK_COMMANDLINETOOLS";
 pub const STATUS: &str = "IDC_COMMANDLINETOOLS_STATIC";
@@ -22,26 +29,33 @@ pub const STATUS: &str = "IDC_COMMANDLINETOOLS_STATIC";
 // each system has only some of them
 #[allow(dead_code)]
 enum State {
-    /// Not on Windows.
+    /// Neither on Windows nor on macOS.
     NotHere,
-    /// There is no `bin` folder beside the program (a development build).
+    /// There is no `bin` folder beside the program, or on macOS no
+    /// NotepadEX.app around it (a development build).
     NoScripts,
     Off,
     /// On this user's `PATH`.
     On,
     /// On the system's `PATH`, by hand: not this program's to change.
     System,
+    /// macOS asks for an administrator.
+    Asking,
 }
 
 impl State {
     fn status(self) -> &'static str {
         match self {
-            State::NotHere => "Only in NotepadEX for Windows.",
+            State::NotHere => "Only in NotepadEX for Windows and macOS.",
             State::NoScripts => "This copy of NotepadEX comes without the commands.",
+            State::Off | State::On if cfg!(target_os = "macos") => {
+                "For the Terminal, in /usr/local/bin. macOS may ask for an administrator."
+            }
             State::Off | State::On => {
                 "For Command Prompt, PowerShell and WSL. Open a new terminal after a change."
             }
             State::System => "On the system PATH, for every user of this computer.",
+            State::Asking => "Waiting for macOS to ask for an administrator...",
         }
     }
 }
@@ -75,17 +89,39 @@ pub fn sync_page(d: &mut DialogState) {
     d.set_text(STATUS, state.status());
 }
 
-pub fn page_events(app: &mut App, events: &DialogEvents) {
+pub fn page_events(app: &mut App, ctx: &egui::Context, events: &DialogEvents) {
     if events.changed.as_deref() != Some(SETTING) {
         return;
     }
     let on = app.dialogs.preference_page("MISC.").checked(SETTING);
-    if let Err(e) = system::set(on) {
-        app.dialogs.message(
-            "Command Line",
-            format!("The notepadex and nex commands could not be changed: {e}"),
-        );
+    #[cfg(not(target_arch = "wasm32"))]
+    if crate::outside::kept_in("command line tools", if on { "on" } else { "off" }) {
+        return;
     }
+    #[cfg(target_os = "macos")]
+    system::set_soon(on, ctx.clone());
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = ctx;
+        if let Err(e) = system::set(on) {
+            failed(app, &e);
+        }
+    }
+}
+
+/// Every frame: says when macOS could not change the commands.
+#[cfg(target_os = "macos")]
+pub fn frame(app: &mut App) {
+    if let Some(e) = system::take_error() {
+        failed(app, &e);
+    }
+}
+
+fn failed(app: &mut App, why: &str) {
+    app.dialogs.message(
+        "Command Line",
+        format!("The notepadex and nex commands could not be changed: {why}"),
+    );
 }
 
 /// Whether two entries of a `PATH` name the same folder, as Windows sees it.
@@ -126,7 +162,56 @@ fn changed(path: &str, folder: &str, on: bool) -> String {
     }
 }
 
-#[cfg(not(windows))]
+#[cfg(target_os = "macos")]
+mod system {
+    use super::{mac, State};
+    use std::path::Path;
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Mutex;
+
+    static ASKING: AtomicBool = AtomicBool::new(false);
+    static ERROR: Mutex<Option<String>> = Mutex::new(None);
+
+    pub fn state() -> State {
+        if ASKING.load(Ordering::Acquire) {
+            return State::Asking;
+        }
+        match mac::program() {
+            None => State::NoScripts,
+            Some(exe) if mac::installed(Path::new(mac::FOLDER), &exe.to_string_lossy()) => {
+                State::On
+            }
+            Some(_) => State::Off,
+        }
+    }
+
+    pub fn set(on: bool) -> Result<(), String> {
+        let exe = mac::program().ok_or("it does not run from NotepadEX.app")?;
+        let exe = exe.to_str().ok_or("the program's folder has an odd name")?;
+        mac::set(Path::new(mac::FOLDER), exe, on)
+    }
+
+    /// [`set`] on a thread of its own: the window goes on drawing while
+    /// macOS asks for the password.
+    pub fn set_soon(on: bool, ctx: egui::Context) {
+        if ASKING.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        std::thread::spawn(move || {
+            if let Err(e) = set(on) {
+                *ERROR.lock().unwrap_or_else(|e| e.into_inner()) = Some(e);
+            }
+            ASKING.store(false, Ordering::Release);
+            ctx.request_repaint();
+        });
+    }
+
+    pub fn take_error() -> Option<String> {
+        ERROR.lock().unwrap_or_else(|e| e.into_inner()).take()
+    }
+}
+
+#[cfg(not(any(windows, target_os = "macos")))]
 mod system {
     use super::State;
 
@@ -135,7 +220,7 @@ mod system {
     }
 
     pub fn set(_on: bool) -> Result<(), String> {
-        Err("only on Windows".into())
+        Err("only on Windows and macOS".into())
     }
 }
 
@@ -322,7 +407,7 @@ mod tests {
         assert!(!contains("", BIN));
     }
 
-    #[cfg(not(windows))]
+    #[cfg(not(any(windows, target_os = "macos")))]
     #[test]
     fn the_setting_is_grey_where_it_does_nothing() {
         let mut d = DialogState::default();
@@ -330,7 +415,7 @@ mod tests {
         sync_page(&mut d);
         assert!(!d.checked(SETTING));
         assert!(d.checked(&format!("{SETTING}#disabled")));
-        assert_eq!(d.text(STATUS), "Only in NotepadEX for Windows.");
+        assert_eq!(d.text(STATUS), "Only in NotepadEX for Windows and macOS.");
     }
 
     #[test]

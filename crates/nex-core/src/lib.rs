@@ -30,6 +30,7 @@ pub mod snippet;
 pub mod ssh;
 pub mod ssh_key;
 pub mod there;
+pub mod window;
 mod words;
 pub mod wsl;
 
@@ -37,8 +38,8 @@ pub use asleep::{Bed, Bedding, Packer};
 pub use clock;
 pub use document::{
     set_undo_limit, undo_limit, Change, Document, Edit, Encryption, FileContent, FileFormat,
-    FrozenText, HistoryPart, HistoryPlace, LineMark, Lost, PartKey, Places, SaveMark, Selection,
-    StepKind, StoredHistory, TextState, DEFAULT_UNDO_LIMIT,
+    FrozenBytes, FrozenText, HistoryPart, HistoryPlace, LineMark, Lost, PartKey, Places, SaveMark,
+    Selection, StepKind, StoredHistory, TextState, DEFAULT_UNDO_LIMIT,
 };
 pub use encoding::{
     ansi_code_page, code_page_for_locale, decode, decode_as, decode_code_page, decode_vec,

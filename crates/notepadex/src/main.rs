@@ -154,6 +154,7 @@ mod image_view;
 mod ink;
 mod installed_fonts;
 mod integrations;
+mod interface_zoom;
 mod kanban;
 mod keymap;
 mod lang_prefs;
@@ -229,6 +230,7 @@ mod pdf_view;
 mod pixel_cats;
 mod platform;
 mod plugins_admin;
+mod power_mode;
 mod prefs;
 mod prefs_styles;
 mod prefs_window;
@@ -327,10 +329,13 @@ mod vault;
 mod view_ops;
 mod views;
 mod vim;
+#[cfg(target_arch = "wasm32")]
+mod web_film;
 mod which_key;
 mod wiki;
 mod window_prefs;
-#[cfg(not(target_arch = "wasm32"))]
+// (in the web app, which has no other thread, only `Making`)
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 mod workers;
 mod workspace_panels;
 mod wrap;
@@ -353,6 +358,10 @@ fn main() -> eframe::Result {
     foreign::begin();
     // the process that reads pictures, PDFs and Office files: shut in before anything else
     if let Some(code) = apart::run_if_asked() {
+        std::process::exit(code);
+    }
+    // the process that decodes a video: shut in as well, on Windows
+    if let Some(code) = nex_video::run_if_asked() {
         std::process::exit(code);
     }
     #[cfg(target_os = "linux")]

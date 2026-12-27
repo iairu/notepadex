@@ -155,6 +155,15 @@ pub fn part<R>(name: &str, f: impl FnOnce() -> R) -> Option<R> {
     guarded(name, f)
 }
 
+/// Runs `f`, which Windows or a library in another language called, or which
+/// must not end what goes on around it. None when it panicked: a panic that
+/// left a window procedure would end the program. It does not rest: what
+/// calls it needs an answer each time.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn always<R>(name: &str, f: impl FnOnce() -> R) -> Option<R> {
+    guarded(name, f)
+}
+
 /// Draws the part `name`, a panel or a dialog, in `ui`. One that keeps
 /// failing is replaced by a note with a button to try it again.
 pub fn area<R>(ui: &mut Ui, name: &str, f: impl FnOnce(&mut Ui) -> R) -> Option<R> {

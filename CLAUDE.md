@@ -7,6 +7,6 @@
 - Run tests with `python3 tools/test.py` and not with `cargo test`. It takes the same packages (`-p nex-core`) and names (`-- undo`), goes on when a test fails, a crate does not compile or a program crashes, and ends with one list of what failed.
 - Read the whole list, repair all of it, and only then run `python3 tools/test.py --failed`, which runs only those tests. Do not run the tests after each repair, and do not repeat a run when no file has changed.
 - Before a pull request, test the packages you changed and those that use them.
-- The same goes for the NotepadEX workflow on GitHub. Let a run that has a failure finish, because its other jobs and steps go on. Collect what failed in all of them (the page of the run lists the tests), repair all of it, also what another pull request caused, and only then start the next run.
+- The same goes for the workflow "Test and build the app" on GitHub. Let a run that has a failure finish, because its other jobs and steps go on. Collect what failed in all of them (the page of the run lists the tests), repair all of it, also what another pull request caused, and only then start the next run.
 - A new step in a workflow must not hide the others: give it `if: ${{ !cancelled() }}`, or the outcome of only the step it needs.
 - In a test of many things, note what is wrong and go on, as `Problems` in `crates/notepadex/src/uitest` does, instead of ending at the first.

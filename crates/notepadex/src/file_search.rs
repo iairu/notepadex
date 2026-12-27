@@ -220,8 +220,8 @@ mod threads {
         pub matcher: Matcher,
         pub source: Source,
         /// The files open in the editor: their tab, and their text there
-        /// when that is what to search.
-        pub open: HashMap<PathBuf, (u64, Option<String>)>,
+        /// when that is what to search. The threads put it together.
+        pub open: HashMap<PathBuf, (u64, Option<nex_core::FrozenText>)>,
         /// The matches on one line are one hit.
         pub one_per_line: bool,
         /// Tells the files that need not be read.
@@ -293,7 +293,10 @@ mod threads {
             let mut _alone = None;
             let read;
             let text: &str = match (in_editor, &fetched) {
-                (Some((_, Some(text))), _) => text,
+                (Some((_, Some(text))), _) => {
+                    read = text.clone().into_text();
+                    &read
+                }
                 (_, Some(texts)) => {
                     read = lock(texts).remove(&path)?;
                     &read
@@ -522,7 +525,13 @@ mod tests {
         std::fs::write(&a, "old").unwrap();
         std::fs::write(&b, "needle").unwrap();
         let mut r = request(&dir, "needle");
-        r.open.insert(a.clone(), (7, Some("x\nmy needle".into())));
+        r.open.insert(
+            a.clone(),
+            (
+                7,
+                Some(nex_core::Document::from_text("x\nmy needle").frozen_text()),
+            ),
+        );
         // "prefer what is on disk": the tab is known, its text is not used
         r.open.insert(b.clone(), (8, None));
         let found = all(start(r, || {}).1);

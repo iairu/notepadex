@@ -104,11 +104,40 @@ impl Cell {
         first
     }
 
+    /// Starts `program` as [`Cell::start`] does, with `file` as its standard
+    /// input: of all files it can read this one, from anywhere in it. Its
+    /// answers are read from [`Cell::from`].
+    #[cfg(windows)]
+    pub fn start_with(
+        program: &Path,
+        args: &[&str],
+        memory: u64,
+        file: &std::fs::File,
+    ) -> Result<Cell, String> {
+        let attempt = || {
+            let failed = |e: io::Error| format!("its process could not be started: {e}");
+            let (from, answers) = io::pipe().map_err(failed)?;
+            let process = system::start(program, args, memory, file, answers).map_err(failed)?;
+            let mut cell = Cell {
+                process,
+                to: None,
+                from: Some(from),
+            };
+            cell.wait_until_shut()?;
+            Ok(cell)
+        };
+        let first = attempt();
+        if first.is_err() && windows::open_program(program).is_ok() {
+            return attempt();
+        }
+        first
+    }
+
     fn attempt(program: &Path, args: &[&str], memory: u64) -> Result<Cell, String> {
         let failed = |e: io::Error| format!("its process could not be started: {e}");
         let (theirs, to) = io::pipe().map_err(failed)?;
         let (from, answers) = io::pipe().map_err(failed)?;
-        let process = system::start(program, args, memory, theirs, answers).map_err(failed)?;
+        let process = system::start(program, args, memory, &theirs, answers).map_err(failed)?;
         let mut cell = Cell {
             process,
             to: Some(to),
@@ -142,6 +171,11 @@ impl Cell {
     /// The pipes to and from the process. They can be taken once.
     pub fn pipes(&mut self) -> Option<(PipeWriter, PipeReader)> {
         Some((self.to.take()?, self.from.take()?))
+    }
+
+    /// The pipe from the process alone. It can be taken once.
+    pub fn from(&mut self) -> Option<PipeReader> {
+        self.from.take()
     }
 
     /// Ends the process, whatever it is doing.

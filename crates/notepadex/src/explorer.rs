@@ -870,7 +870,7 @@ fn can_write(roots: &[PathBuf]) -> bool {
 /// file selected, else the first root.
 fn target_dir(ex: &Explorer, roots: &[PathBuf]) -> Option<PathBuf> {
     match &ex.selected {
-        Some(p) if crate::drives::is_dir(p) == Some(true) => Some(p.clone()),
+        Some(p) if crate::drives::facts(p).is_some_and(|f| f.dir) => Some(p.clone()),
         Some(p) => p.parent().map(Path::to_path_buf),
         None => roots.first().cloned(),
     }
@@ -1847,7 +1847,7 @@ impl App {
             return;
         }
         let index = self.active.min(self.tabs.len() - 1);
-        let list = crate::panels::document_symbols(self, index);
+        let list = crate::panels::shown_symbols(self, ui.ctx(), index);
         let caret_line = {
             let doc = &self.tabs[index].doc;
             doc.line_of(doc.sel.caret)

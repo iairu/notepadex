@@ -191,6 +191,7 @@ impl Boot {
         if at_once {
             boot.make(ctx);
         } else {
+            crate::interface_zoom::at_start(&stored, ctx);
             boot.stored = Some(stored);
             boot.reading = read_ahead();
         }

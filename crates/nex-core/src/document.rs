@@ -70,6 +70,21 @@ impl FrozenText {
     }
 }
 
+/// The bytes of a document at one moment ([`Document::frozen_bytes`]), for
+/// another thread to put together. A clone shares the text.
+#[derive(Clone)]
+pub struct FrozenBytes {
+    text: FrozenText,
+    encoding: Encoding,
+}
+
+impl FrozenBytes {
+    /// The same as [`Document::to_bytes`] gave at that moment.
+    pub fn to_bytes(&self) -> Vec<u8> {
+        encode_owned(self.text.clone().into_text(), self.encoding)
+    }
+}
+
 /// What a save writes, as it was when the save began
 /// ([`Document::begin_save`]): for another thread, while the document is
 /// edited on.
@@ -100,7 +115,7 @@ impl FileContent {
 
     fn plain(&self) -> Vec<u8> {
         match &self.text {
-            Content::Text(t) => encode(&external(whole(&t.rope()), t.cr_breaks), self.encoding),
+            Content::Text(t) => encode_owned(t.clone().into_text(), self.encoding),
             Content::Bytes(b) => b.clone(),
         }
     }
@@ -181,12 +196,69 @@ impl SaveMark {
     }
 }
 
+/// [`encode`], without another copy of a text that is UTF-8 already.
+fn encode_owned(text: String, encoding: Encoding) -> Vec<u8> {
+    match encoding {
+        Encoding::Utf8 => text.into_bytes(),
+        _ => encode(&text, encoding),
+    }
+}
+
+/// Bytes of a text that the window's thread has no time to copy.
+const LONG: usize = 256 << 10;
+
 /// The text of `rope`, in a string that is as long as it has to be: one that
 /// grows as it goes takes up to twice that.
 fn whole(rope: &Rope) -> String {
+    if rope.len() > LONG {
+        crate::window::slow_work("copying a long text");
+    }
     let mut text = String::with_capacity(rope.len());
     text.extend(rope.chunks());
     text
+}
+
+/// Where `old` and `new` differ, in bytes: from the first number on, up to
+/// the second in `old` and the third in `new`. Whole characters. Compares
+/// the pieces of the rope as they are: the window may do it to a long text.
+fn difference(old: &Rope, new: &str) -> (usize, usize, usize) {
+    let bytes = new.as_bytes();
+    let mut start = 0;
+    for part in old.chunks() {
+        let part = part.as_bytes();
+        let there = &bytes[start..bytes.len().min(start + part.len())];
+        if part == there {
+            start += part.len();
+            continue;
+        }
+        start += part.iter().zip(there).take_while(|(a, b)| a == b).count();
+        break;
+    }
+    // (the same bytes before: a character begins here in both or in none)
+    while !new.is_char_boundary(start) {
+        start -= 1;
+    }
+    let (mut old_end, mut new_end) = (old.len(), bytes.len());
+    for part in old.reversed_chunks_in_range(start..old.len()) {
+        let part = part.as_bytes();
+        let there = &bytes[start.max(new_end.saturating_sub(part.len()))..new_end];
+        let same = match part == there {
+            true => part.len(),
+            false => (part.iter().rev().zip(there.iter().rev()))
+                .take_while(|(a, b)| a == b)
+                .count(),
+        };
+        old_end -= same;
+        new_end -= same;
+        if same < part.len() {
+            break;
+        }
+    }
+    while !new.is_char_boundary(new_end) {
+        old_end += 1;
+        new_end += 1;
+    }
+    (start, old_end, new_end)
 }
 
 /// `text` with the CRs of a [classic Mac](Eol::Mac) file back in place.
@@ -885,7 +957,17 @@ impl Document {
     /// work in memory (hashes, comparisons). Write files with
     /// [`Document::file_bytes`].
     pub fn to_bytes(&self) -> Vec<u8> {
-        encode(&self.text(), self.encoding)
+        encode_owned(self.text(), self.encoding)
+    }
+
+    /// What [`Document::to_bytes`] gives now, for another thread to put
+    /// together: this costs nothing, however long the document is, and
+    /// wakes none.
+    pub fn frozen_bytes(&self) -> FrozenBytes {
+        FrozenBytes {
+            text: self.frozen_text(),
+            encoding: self.encoding,
+        }
     }
 
     /// The characters a save would lose, as the encoding cannot hold them,
@@ -1163,19 +1245,14 @@ impl Document {
     /// outside. Returns false when the text was the same already.
     pub fn set_text(&mut self, text: &str) -> bool {
         let text = self.to_internal(text);
-        let old: Vec<char> = self.rope().chars().collect();
-        let new: Vec<char> = text.chars().collect();
-        let prefix = old.iter().zip(&new).take_while(|(a, b)| a == b).count();
-        let suffix = old[prefix..]
-            .iter()
-            .rev()
-            .zip(new[prefix..].iter().rev())
-            .take_while(|(a, b)| a == b)
-            .count();
-        let (old_end, new_end) = (old.len() - suffix, new.len() - suffix);
-        if prefix == old_end && prefix == new_end {
+        let (same, old_bytes, new_bytes) = difference(self.rope(), &text);
+        if same == old_bytes && same == new_bytes {
             return false;
         }
+        let rope = self.rope();
+        let (prefix, old_end) = (rope.offset_to_char(same), rope.offset_to_char(old_bytes));
+        let middle = text[same..new_bytes].to_owned();
+        let new_end = prefix + middle.chars().count();
         let map = |pos: usize| {
             if pos <= prefix {
                 pos
@@ -1189,7 +1266,6 @@ impl Document {
             anchor: map(self.sel.anchor),
             caret: map(self.sel.caret),
         };
-        let middle: String = new[prefix..new_end].iter().collect();
         self.replace_range(prefix, old_end, &middle);
         self.sel = sel;
         true
@@ -3952,6 +4028,67 @@ mod tests {
                     same(&many, &each);
                 }
             }
+        }
+    }
+
+    #[test]
+    fn the_difference_is_in_whole_characters() {
+        // as it was found before, character by character
+        fn slow(old: &str, new: &str) -> (usize, usize, usize) {
+            let (a, b): (Vec<char>, Vec<char>) = (old.chars().collect(), new.chars().collect());
+            let same = a.iter().zip(&b).take_while(|(a, b)| a == b).count();
+            let end = (a[same..].iter().rev().zip(b[same..].iter().rev()))
+                .take_while(|(a, b)| a == b)
+                .count();
+            let bytes = |c: &[char]| c.iter().map(|c| c.len_utf8()).sum::<usize>();
+            (
+                bytes(&a[..same]),
+                bytes(&a[..a.len() - end]),
+                bytes(&b[..b.len() - end]),
+            )
+        }
+        // characters that share their first or their last bytes
+        let chars = ['a', 'b', '\n', 'é', '©', 'è', '€', '₭', '😀', '😁', '🐀'];
+        let mut seed = 7u64;
+        let mut random = |n: usize| {
+            seed = seed
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (seed >> 33) as usize % n
+        };
+        for round in 0..3000 {
+            let len = [0, 3, 40, 900][round % 4];
+            let old: Vec<char> = (0..len).map(|_| chars[random(chars.len())]).collect();
+            let mut new = old.clone();
+            for _ in 0..random(3) {
+                let at = random(new.len() + 1);
+                match random(2) {
+                    0 => new.insert(at, chars[random(chars.len())]),
+                    _ => drop(new.drain(at..(at + random(4)).min(new.len()))),
+                }
+            }
+            let (old, new): (String, String) = (old.iter().collect(), new.iter().collect());
+            assert_eq!(
+                difference(&Rope::from(old.as_str()), &new),
+                slow(&old, &new),
+                "{old:?} {new:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn frozen_bytes_are_those_of_the_moment() {
+        for (bytes, encoding) in [
+            (&b"a\r\nb\r\n"[..], Encoding::Utf8),
+            (b"mac\rlines\r", Encoding::Utf8),
+            (b"\xE9t\xE9\n", Encoding::CodePage(1252)),
+            (b"\xFF\xFEa\0\n\0", Encoding::Utf16LeBom),
+        ] {
+            let mut doc = Document::from_bytes_as(bytes, Some(encoding));
+            let frozen = doc.frozen_bytes();
+            doc.insert("more");
+            assert_eq!(frozen.to_bytes(), bytes, "{encoding:?}");
+            assert_ne!(doc.to_bytes(), bytes);
         }
     }
 

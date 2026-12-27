@@ -466,3 +466,108 @@ fn a_recording_in_a_note() {
         }
     });
 }
+
+/// Plays the videos of crates/nex-video with ffmpeg, where that is installed.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_video_in_a_note_and_its_preview() {
+    super::isolated("notes_media::a_video_in_a_note_and_its_preview", || {
+        if std::process::Command::new("ffmpeg")
+            .arg("-version")
+            .output()
+            .is_err()
+        {
+            eprintln!("no ffmpeg: not tested");
+            return;
+        }
+        sound_system(&[]);
+        let from = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../nex-video/testdata");
+        for (name, times) in [("film.mp4", "9"), ("film.webm", "9"), ("turned.mp4", "0")] {
+            // (twenty seconds, so that a slow computer does not come too late)
+            let made = std::process::Command::new("ffmpeg")
+                .args(["-v", "error", "-stream_loop", times, "-i"])
+                .arg(from.join(name))
+                .args(["-c", "copy"])
+                .arg(super::work_dir().join(name))
+                .status();
+            assert!(made.unwrap().success());
+        }
+        let videos = |ui: &Ui, name: &str| -> Vec<Rect> {
+            let label = format!("Video {name}");
+            let all = ui.seen();
+            all.iter()
+                .filter(|s| s.label == label)
+                .map(|s| s.rect)
+                .collect()
+        };
+        for dark in [false, true] {
+            let name = if dark { "dark" } else { "light" };
+            let text = "# Videos\n\n![The film](film.mp4)\n\n\
+                        <video width=\"240\" controls>\n  <source src=\"film.webm\">\n</video>\n\n\
+                        ![](turned.mp4)\n\nThe end, with a [ ] box.\n";
+            let (mut ui, file) = open(dark, &format!("films {name}.md"), text);
+            ui.app()
+                .panels
+                .toggle(crate::panels::Panel::MarkdownPreview);
+            // in the note, where HTML of several lines is text, and the preview
+            wait(&mut ui, "no videos", &|ui| {
+                videos(ui, "film.mp4").len() == 2 && videos(ui, "film.webm").len() == 1
+            });
+            assert!(!ui.app().note_audio.has_pictures(), "it decodes before");
+            let r = videos(&ui, "film.mp4")[1];
+            assert!((r.width() / r.height() - 16.0 / 9.0).abs() < 0.1, "{r:?}");
+            let small = videos(&ui, "film.webm")[0];
+            assert!(
+                small.height() > 120.0 && small.height() < 150.0,
+                "{small:?}"
+            );
+            if let Some(t) = videos(&ui, "turned.mp4").first() {
+                assert!(t.height() > 300.0, "{t:?}");
+            }
+
+            for (video, at) in [("film.mp4", r), ("film.webm", small)] {
+                let path = file.with_file_name(video);
+                ui.click_at(at.center());
+                assert!(ui.app().note_audio.is_playing(&path));
+                wait(&mut ui, "it has no picture", &|ui| {
+                    ui.app().note_audio.shown(&path).is_some_and(|s| s > 0.4)
+                });
+                let audio = &ui.app().note_audio;
+                let late = audio.position(&path) - audio.shown(&path).unwrap();
+                assert!(late.abs() < 0.3, "{video} is {late} s late");
+                // a click stops it, and the picture stays
+                ui.click_at(at.center());
+                assert!(!ui.app().note_audio.is_playing(&path));
+                assert!(ui.app().note_audio.shown(&path).is_some());
+                ui.shot(&format!("video-{video}-{name}"));
+                // also after the graphics driver was started again
+                let ctx = ui.h.ctx.clone();
+                crate::textures::again(&ctx);
+                wait(&mut ui, "the picture does not come back", &|ui| {
+                    let audio = &ui.app().note_audio;
+                    let place = audio.position(&path);
+                    audio.shown(&path).is_some_and(|s| (s - place).abs() < 0.3)
+                });
+            }
+            // to its end, and back to the start
+            let path = file.with_file_name("film.mp4");
+            let ctx = ui.h.ctx.clone();
+            ui.app().note_audio.play(&ctx, &path, 19.0);
+            wait(&mut ui, "it does not end", &|ui| {
+                !ui.app().note_audio.is_playing(&path)
+            });
+            wait(&mut ui, "it stays at the end", &|ui| {
+                ui.app().note_audio.shown(&path).is_some_and(|s| s < 0.1)
+            });
+            assert_eq!(ui.message(), None);
+            assert_eq!(ui.text(), text);
+            // a file that is no video says so
+            std::fs::write(file.with_file_name("broken.mp4"), "no video").unwrap();
+            let doc = &mut ui.app().tab().doc;
+            doc.set_text("![](broken.mp4)\n\n<video src=\"https://example.com/a.mp4\"></video>\n");
+            ui.settle();
+            wait(&mut ui, "a text plays", &|_| true);
+            ui.shot(&format!("video-broken-{name}"));
+        }
+    });
+}

@@ -25,6 +25,7 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | `nex-profile` | The profiler: records Python, Node.js, Ruby and Java from the inside and compiled programs from the outside, reads the profiles of other tools, and works out the time of functions and lines | none: beyond Notepad++ |
 | `nex-db` | Databases: SQLite, PostgreSQL, MySQL and SQL Server connections on a worker thread, a splitter of SQL scripts, designs of tables, export of results | none: beyond Notepad++ |
 | `nex-cell` | A process that shuts itself in, without files, network or other programs. The desktop app reads pictures, PDFs, and Word, EPUB, HTML and Excel files in it (`notepadex/src/apart`) | none: beyond Notepad++ |
+| `nex-video` | The pictures of videos in Markdown documents, by the decoders the system has: Media Foundation (in a `nex-cell`), AVFoundation or the program `ffmpeg` | none: beyond Notepad++ |
 | `nex-ext`, `nex-ext-host` | Zed (zedex) extensions: installing them, and running their WebAssembly code in wasmtime, and in the web app in the browser | none: beyond Notepad++ |
 | `nex-plugin-api`, `nex-plugin` | NotepadEX's own plugins: what they and the application say to each other, and the SDK to write them with ([PLUGIN_SDK.md](PLUGIN_SDK.md)) | none: beyond Notepad++ |
 | `nex-shell` | "Edit with NotepadEX" in the Windows 11 Explorer context menu | `NppShell` |
@@ -103,6 +104,8 @@ Principles:
 - On Windows the `notepadex` and `nex` commands are optional: a tick on the installer's
   last page (`NEX_CLI=1` for msiexec), or Preferences > MISC. > Install the notepadex and
   nex commands. Both change the user's `PATH`; an update keeps what is set.
+  On macOS the same setting puts them into `/usr/local/bin`; macOS asks for an
+  administrator when that folder needs one.
 - Preferences > Highlighting > Underline incorrect syntax while typing: what the
   tree-sitter grammar cannot make sense of, in most highlighted languages and those of
   extensions, with the reason as a tooltip and a mark on the scroll bar. Typing never
@@ -111,7 +114,8 @@ Principles:
   code in another order than it is read in ("Trojan Source"), invisible characters and the
   text written with them, and letters of other scripts that look like Latin ones, each with
   what it is as a tooltip and a way to put it right. A bar says when a document has some.
-  What is ordinary in a language or an emoji is not marked (`nex_core::deceptive`).
+  What is ordinary in a language or an emoji is not marked, and files that are no text
+  (pictures, PDFs, programs) are not looked through (`nex_core::deceptive`).
 - `settings.json` with per-language overrides, as in Zed: `tab_size`, `hard_tabs`,
   `auto_indent`, `soft_wrap`, `preferred_line_length`, `show_whitespaces`,
   `remove_trailing_whitespace_on_save`, `ensure_final_newline_on_save`, `use_autoclose`,

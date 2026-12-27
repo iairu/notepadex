@@ -71,5 +71,14 @@
       { "cargo": "build --release --locked -p notepadex -p nex-profile --target aarch64-apple-darwin" },
       { "cargo": "build --release --locked -p notepadex -p nex-profile --target x86_64-apple-darwin" }
     ]
+  },
+  "macos-intel": {
+    "runner": "macos-26-intel",
+    "minutes": 180,
+    "targets": "aarch64-apple-darwin,x86_64-apple-darwin",
+    "commands": [
+      { "cargo": "build --release --locked -p notepadex -p nex-profile --target aarch64-apple-darwin" },
+      { "cargo": "build --release --locked -p notepadex -p nex-profile --target x86_64-apple-darwin" }
+    ]
   }
 }

@@ -75,7 +75,7 @@ jobs:
     name: Package (macOS universal)
     needs: check
     runs-on: ${{ inputs.runner }}
-    # an Intel Mac takes about two hours
+    # an Intel Mac takes about two hours, and three without a build cache
     timeout-minutes: 300
     env:
       TAG: ${{ inputs.tag }}
@@ -91,10 +91,10 @@ jobs:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
           components: rust-analyzer
       - uses: ./.github/actions/cargo-cache
-        # (the cache is of an Apple silicon Mac; older tags have no such action)
-        if: inputs.runner == 'macos-latest' && hashFiles('.github/actions/cargo-cache/action.yml') != ''
+        # (macos-15-intel has no cache of its own; older tags have no such action)
+        if: inputs.runner != 'macos-15-intel' && hashFiles('.github/actions/cargo-cache/action.yml') != ''
         with:
-          name: macos-release
+          name: ${{ inputs.runner == 'macos-latest' && 'macos-release' || 'macos-intel' }}
       # The fence around programs and the locked-down process, as ci.yml tries
       # them on Windows and Linux. Here because Macs are few: a failure keeps
       # back only the macOS packages.
@@ -104,6 +104,10 @@ jobs:
       - name: Try the locked-down process
         if: ${{ !cancelled() && hashFiles('crates/nex-cell/tests/cell.rs') != '' }}
         run: cargo test --locked -p nex-cell --no-fail-fast
+      # AVFoundation (crates/nex-video/tests/film.rs)
+      - name: Try the video decoder
+        if: ${{ !cancelled() && hashFiles('crates/nex-video/tests/film.rs') != '' }}
+        run: cargo test --locked -p nex-video --no-fail-fast
       - name: Write the release version into Cargo.toml
         run: .github/scripts/stamp-version.sh "${TAG#v}"
       # What keeps up Restricted Mode on servers, which each build carries.

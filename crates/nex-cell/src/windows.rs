@@ -4,7 +4,7 @@
 //! ends it with NotepadEX.
 
 use std::ffi::{c_void, OsStr, OsString};
-use std::io::{self, PipeReader, PipeWriter};
+use std::io::{self, PipeWriter};
 use std::mem::size_of;
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
@@ -226,7 +226,7 @@ pub fn start(
     program: &Path,
     args: &[&str],
     memory: u64,
-    input: PipeReader,
+    input: &impl AsRawHandle,
     output: PipeWriter,
 ) -> io::Result<Process> {
     let mut line: Vec<u16> = vec![u16::from(b'"')];

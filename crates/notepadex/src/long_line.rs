@@ -484,7 +484,7 @@ mod tests {
                 let mut doc = Document::from_bytes(format!("  one\n  {long}\nthree").as_bytes());
                 let none = Default::default();
                 let lay = |old, doc: &Document| {
-                    Layout::updated(old, doc, Some(60), 4, &[], indent, &none, None)
+                    Layout::updated(old, doc, Some(60), 4, &[], indent, &none, None, true)
                 };
                 let mut last = lay(None, &doc);
                 for _ in 0..80 {
@@ -497,7 +497,10 @@ mod tests {
                     let Some(change) = doc.change_since(&state) else {
                         continue;
                     };
-                    last = lay(Some((Arc::new(last), Some(change))), &doc);
+                    last = lay(
+                        Some((Arc::new(last), crate::wrap::Kept::Rows(Some(change)))),
+                        &doc,
+                    );
                     let fresh = lay(None, &doc);
                     assert_eq!(last.rows(), fresh.rows());
                     let n = len(&doc, 1);

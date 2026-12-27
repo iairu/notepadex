@@ -701,6 +701,10 @@ pub const NOTHING_TO_SEE: &[(&str, &str)] = &[
         "no mistakes in the sample, and kept in a file of its own",
     ),
     (
+        "View > Show Passwords and Keys on This Line",
+        "no passwords in the sample",
+    ),
+    (
         "View > Git > Refresh",
         "nothing changed since the last look",
     ),

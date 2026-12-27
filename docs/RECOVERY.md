@@ -15,6 +15,10 @@ Windows network drives can't be replaced that way. They are written in place, an
 content is kept in `saves` in the settings folder until the write is done. If the write is cut
 short, the next start opens that content as an unsaved document.
 
+Files on the Windows desktop are written in place as well, because Windows moves the icon of a
+file that was replaced. If their new content can't be kept in `saves` first, they are replaced
+and the icon may move. [Huge files](#huge-files) are always replaced.
+
 ## Unsaved text
 
 The session holds the text of unsaved documents. It is stored one second after you stop typing,
@@ -250,12 +254,14 @@ NotepadEX stores the session and starts again. Unsaved text the session doesn't 
 `recovered` folder in the settings folder.
 
 Notepad++ plugins (Windows) run in processes of their own, so one that crashes doesn't end NotepadEX.
-NotepadEX says so and goes on without the plugin until the next start. When a plugin does nothing for
-10 seconds, NotepadEX asks whether to stop it.
+NotepadEX says so and goes on without the plugin until the next start. Typing doesn't wait for them:
+a slow plugin hears of the changes later, in their order. When a plugin does nothing for 10 seconds
+while NotepadEX needs an answer from it, NotepadEX asks whether to stop it.
 
-A plugin that [runs inside NotepadEX](#plugins-that-run-inside) still ends it with a crash. The next
-start leaves that plugin out, so that it can't end NotepadEX again, and the Crash Reports window names it. **Load It Again** there, or **Activate** in Plugins Admin >
-Installed, brings it back at the start after that. So does an update of the plugin.
+A plugin that [runs inside NotepadEX](#plugins-that-run-inside) still ends it with a crash, and
+holds up typing while it is busy. After a crash the next start leaves that plugin out, so that it can't
+end NotepadEX again, and the Crash Reports window names it. **Load It Again** there, or **Activate** in
+Plugins Admin > Installed, brings it back at the start after that. So does an update of the plugin.
 
 The plugin is recognized by the code that failed or, when nothing else is known, by being the one
 NotepadEX was running when it ended. Ending NotepadEX in the Task Manager while a plugin runs or
