@@ -478,9 +478,12 @@ fn draw(app: &mut App, ui: &mut Ui, right_shortcuts: bool) -> Option<i32> {
     picked
 }
 
-/// After the window is drawn: General > Keyboard Focus. A click on a panel,
-/// a button or nothing at all takes the keyboard from the text and gives it
-/// to nothing; what is typed then would be lost.
+/// General > Keyboard Focus. A click on a panel, a button or nothing at all
+/// takes the keyboard from the text and gives it to nothing; what is typed
+/// then would be lost.
+///
+/// Just before the text is drawn, which takes the keyboard in the same frame:
+/// a frame later it would take it from a dialog that opened meanwhile.
 pub fn refocus(app: &mut App, ctx: &Context) {
     let on = app
         .dialogs
