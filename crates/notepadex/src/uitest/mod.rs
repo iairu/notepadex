@@ -113,6 +113,8 @@
 //! file boxes are kept in ([`outside`], crate `nex-dialogs`).
 
 mod agent;
+#[cfg(target_os = "linux")]
+mod app_menu;
 mod autosave;
 mod autoscroll;
 mod away;

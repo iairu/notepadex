@@ -44,8 +44,9 @@ description: How to download and install NotepadEX: the Windows installer or por
 <ol class="steps" data-howto="Install NotepadEX on Linux">
 <li>Download the .deb, the .tar.gz or the AppImage from the download page.</li>
 <li>For the .deb, run <code>sudo apt install ./notepadex_*_amd64.deb</code> in the folder you downloaded it to.</li>
-<li>For the .tar.gz, unpack it and run <code>./notepadex</code>. To add it to the applications menu with its icon, run <code>packaging/linux/install.sh</code> from the unpacked folder.</li>
+<li>For the .tar.gz, unpack it and run <code>./notepadex</code>.</li>
 <li>For the AppImage, run <code>chmod +x NotepadEX-*.AppImage</code> (or allow it to run in the file's properties), then open it. If it says that FUSE is missing, install your distribution's <code>fuse3</code> package, or start it with <code>--appimage-extract-and-run</code>.</li>
+<li>To have the AppImage or the unpacked program in the applications menu with its icon, move the file to where it will stay, start it and choose <b>Settings &gt; Add to Applications Menu...</b>. <b>For all users</b> writes <code>/usr/share/applications/notepadex.desktop</code> and asks for an administrator's password; <b>Only for me</b> writes to <code>~/.local/share/applications</code> and asks for nothing. The same window removes the entry again.</li>
 </ol>
 <p>Your settings are kept in <code>~/.config/notepadex</code> (or <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
 </div><!-- /panel -->

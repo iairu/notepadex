@@ -401,6 +401,8 @@ pub struct App {
     pub safe_start: crate::safe_start::State,
     #[cfg(not(target_arch = "wasm32"))]
     pub backup: crate::backup::State,
+    #[cfg(target_os = "linux")]
+    pub app_menu: crate::app_menu::State,
     /// File > Password Protection and the password of encrypted files
     /// being opened (crate::encryption).
     pub encryption: crate::encryption::State,
@@ -872,6 +874,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
     });
     #[cfg(not(target_arch = "wasm32"))]
     for (label, id) in crate::backup::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    #[cfg(target_os = "linux")]
+    for (label, id) in crate::app_menu::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1636,6 +1645,8 @@ impl App {
             safe_start: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             backup: Default::default(),
+            #[cfg(target_os = "linux")]
+            app_menu: Default::default(),
             encryption: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             master_password: Default::default(),
@@ -2975,6 +2986,8 @@ impl App {
                             }
                             #[cfg(not(target_arch = "wasm32"))]
                             crate::backup::menu(self, ui, clicked);
+                            #[cfg(target_os = "linux")]
+                            crate::app_menu::menu(self, ui, clicked);
                         }
                         if search_menu {
                             // Beyond Notepad++: Replace in Files is undone as
@@ -6097,6 +6110,8 @@ impl App {
         part("graphics", || crate::gpu::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("backup", || crate::backup::show(self, &ctx));
+        #[cfg(target_os = "linux")]
+        part("applications menu", || crate::app_menu::show(self, &ctx));
         part("setup", || crate::setup::show(self, &ctx));
         crate::which_key::show(self, &ctx);
         self.palette_ui(&ctx, bar);
