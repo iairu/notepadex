@@ -606,6 +606,12 @@ fn kind_tag(kind: Option<u32>) -> &'static str {
     }
 }
 
+/// Where the names of the completion list start, the space between a name
+/// and its signature, and the space after them.
+const NAME_X: f32 = 22.0;
+const DETAIL_GAP: f32 = 12.0;
+const ROW_END: f32 = 6.0;
+
 /// The completion list under the caret. Returns the entry clicked.
 /// `owner` is the editor: a screen reader reads the selected entry as the
 /// editor's focused row.
@@ -630,26 +636,52 @@ pub fn completion_popup(
             egui::Frame::popup(ui.style())
                 .inner_margin(2)
                 .show(ui, |ui| {
-                    let width = list
-                        .entries
-                        .iter()
-                        .map(|e| {
-                            e.styled
-                                .as_ref()
-                                .map_or(&e.label, |l| &l.text)
-                                .chars()
-                                .count()
-                                + e.detail
-                                    .as_ref()
-                                    .map_or(0, |d| d.chars().count().min(40) + 2)
+                    let visuals = ui.visuals().clone();
+                    // a row's name and what follows it, no wider than `most`
+                    let most = (font.size * 36.0).min(ui.ctx().content_rect().width() - 24.0);
+                    let rows: Vec<_> = (list.entries.iter().enumerate())
+                        .skip(first)
+                        .take(MAX_ROWS)
+                        .map(|(i, e)| {
+                            let fg = if i == list.selected {
+                                visuals.selection.stroke.color
+                            } else {
+                                visuals.text_color()
+                            };
+                            let cut = |mut job: egui::text::LayoutJob, width: f32| {
+                                job.wrap = egui::text::TextWrapping::truncate_at_width(width);
+                                ui.painter().layout_job(job)
+                            };
+                            let plain = |text: String, font: FontId, color: Color32| {
+                                egui::text::LayoutJob::simple_singleline(text, font, color)
+                            };
+                            let name = match &e.styled {
+                                Some(l) => l.job(font, fg),
+                                None => plain(e.label.clone(), font.clone(), fg),
+                            };
+                            let name = cut(name, most - NAME_X - ROW_END);
+                            let room = most - NAME_X - ROW_END - name.size().x - DETAIL_GAP;
+                            let detail = (e.detail.as_ref())
+                                .filter(|d| !d.is_empty() && room >= font.size * 3.0)
+                                .map(|d| {
+                                    let small = FontId::proportional(font.size * 0.85);
+                                    let weak = visuals.weak_text_color();
+                                    // (more than this never fits)
+                                    let d = d.chars().take(200).collect();
+                                    cut(plain(d, small, weak), room)
+                                });
+                            (i, e, fg, name, detail)
                         })
-                        .max()
-                        .unwrap_or(10)
-                        .clamp(16, 80) as f32
-                        * font.size
-                        * 0.62
-                        + 32.0;
-                    for (i, e) in list.entries.iter().enumerate().skip(first).take(MAX_ROWS) {
+                        .collect();
+                    // as wide as the rows shown need, so that no space is empty
+                    let width = (rows.iter())
+                        .map(|(_, _, _, name, detail)| {
+                            let detail = detail.as_ref().map_or(0.0, |d| DETAIL_GAP + d.size().x);
+                            NAME_X + name.size().x + detail + ROW_END
+                        })
+                        .fold((font.size * 10.0).min(most), f32::max)
+                        .ceil();
+                    for (i, e, fg, name, detail) in rows {
                         let (rect, resp) =
                             ui.allocate_exact_size(vec2(width, row_h), egui::Sense::click());
                         let selected = i == list.selected;
@@ -657,7 +689,6 @@ pub fn completion_popup(
                         if selected {
                             crate::a11y::active_item(ui.ctx(), owner, resp.id);
                         }
-                        let visuals = ui.visuals();
                         if selected {
                             ui.painter()
                                 .rect_filled(rect, 2.0, visuals.selection.bg_fill);
@@ -668,11 +699,6 @@ pub fn completion_popup(
                                 visuals.widgets.hovered.weak_bg_fill,
                             );
                         }
-                        let fg = if selected {
-                            visuals.selection.stroke.color
-                        } else {
-                            visuals.text_color()
-                        };
                         ui.painter().text(
                             pos2(rect.left() + 4.0, rect.center().y),
                             egui::Align2::LEFT_CENTER,
@@ -680,38 +706,18 @@ pub fn completion_popup(
                             font.clone(),
                             visuals.weak_text_color(),
                         );
-                        match &e.styled {
-                            Some(l) => {
-                                let galley = ui.painter().layout_job(l.job(font, fg));
-                                let at = pos2(
-                                    rect.left() + 22.0,
-                                    rect.center().y - galley.size().y / 2.0,
-                                );
-                                ui.painter().with_clip_rect(rect).galley(at, galley, fg);
-                            }
-                            None => {
-                                let r = ui.painter().text(
-                                    pos2(rect.left() + 22.0, rect.center().y),
-                                    egui::Align2::LEFT_CENTER,
-                                    &e.label,
-                                    font.clone(),
-                                    fg,
-                                );
-                                if e.deprecated {
-                                    let line = Stroke::new(1.0, fg);
-                                    ui.painter().hline(r.x_range(), r.center().y, line);
-                                }
-                            }
+                        let at = |x: f32, height: f32| pos2(x, rect.center().y - height / 2.0);
+                        let size = name.size();
+                        let x = rect.left() + NAME_X;
+                        ui.painter().galley(at(x, size.y), name, fg);
+                        if e.deprecated && e.styled.is_none() {
+                            let line = Stroke::new(1.0, fg);
+                            let across = egui::Rangef::new(x, x + size.x);
+                            ui.painter().hline(across, rect.center().y, line);
                         }
-                        if let Some(d) = &e.detail {
-                            let d: String = d.chars().take(40).collect();
-                            ui.painter().with_clip_rect(rect).text(
-                                pos2(rect.right() - 4.0, rect.center().y),
-                                egui::Align2::RIGHT_CENTER,
-                                d,
-                                FontId::proportional(font.size * 0.85),
-                                visuals.weak_text_color(),
-                            );
+                        if let Some(d) = detail {
+                            let at = at(x + size.x + DETAIL_GAP, d.size().y);
+                            ui.painter().galley(at, d, fg);
                         }
                         if resp.clicked() {
                             clicked = Some(i);
