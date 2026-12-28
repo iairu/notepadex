@@ -1,12 +1,13 @@
 //! The setup inside NotepadEX: which editor's hotkeys to use, and which
-//! editor's look Preferences should have, and what NotepadEX draws with. It opens by itself the first time
-//! NotepadEX starts, before there is a `config.xml`, and with Settings >
+//! editor's look Preferences should have, what NotepadEX draws with and how
+//! often. It opens by itself the first time NotepadEX starts, before there is a `config.xml`, and with Settings >
 //! Setup... later on. Notepad++'s are chosen until something else is.
 
 use egui::{pos2, vec2, Align2, Color32, FontId, Rect, Sense, Stroke, Ui, UiBuilder};
 
 use crate::app::App;
 use crate::dialog;
+use crate::frame_rate;
 use crate::keymap::{self, Preset};
 use crate::prefs_styles::Style;
 
@@ -78,6 +79,7 @@ pub struct State {
     first: bool,
     hotkeys: Hotkeys,
     look: Style,
+    rate: frame_rate::Chosen,
     /// What the presets do with some commands.
     examples: Vec<Vec<(&'static str, String)>>,
 }
@@ -98,9 +100,11 @@ pub fn palette_entries() -> Vec<(String, i32)> {
 pub fn open(app: &mut App) {
     let hotkeys = Hotkeys::now(app);
     let look = app.prefs_style.style;
+    let rate = frame_rate::Chosen::now(app);
     let st = &mut app.setup;
     st.hotkeys = hotkeys;
     st.look = look;
+    st.rate = rate;
     st.open = true;
     st.first = false;
     if st.examples.is_empty() {
@@ -144,7 +148,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     };
     // all of it at once where the screen has room for that; where it has
     // not, the choices scroll above the button
-    let wanted = vec2(860.0, if native { 830.0 } else { 640.0 });
+    let wanted = vec2(860.0, if native { 1040.0 } else { 640.0 });
     let room = crate::os_window::room(ctx).unwrap_or(vec2(860.0, 640.0));
     let size = wanted.min(room).max(vec2(280.0, 240.0)).floor();
     let mut open = true;
@@ -177,11 +181,12 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         done = footer(ui, foot, st);
     });
     if done {
-        let (hotkeys, look) = (st.hotkeys, st.look);
+        let (hotkeys, look, rate) = (st.hotkeys, st.look, st.rate);
         if hotkeys != now {
             hotkeys.choose(app);
         }
         app.prefs_style.style = look;
+        rate.choose(app);
         app.gpu.done();
     }
     if done || shown.escape || !open {
@@ -331,7 +336,64 @@ fn choices(ui: &mut Ui, st: &mut State, now: Hotkeys, preset: Preset, gpu: &mut 
         .response
         .rect;
     ui.advance_cursor_after_rect(used);
+
+    ui.add_space(20.0);
+    text(ui, "Frame Rate", 1.3, strong, 3.0);
+    let what = "How often should the window be drawn?";
+    text(ui, what, 1.0, soft, 9.0);
+    rates(ui, columns, &mut st.rate);
     ui.add_space(16.0);
+}
+
+/// Some of the frame rates of Preferences, and the sliders. One that is only
+/// there stays in use until another is chosen here.
+fn rates(ui: &mut Ui, columns: usize, rate: &mut frame_rate::Chosen) {
+    let soft = muted(ui);
+    let order = [
+        (
+            frame_rate::VARIABLE,
+            "Variable",
+            "Only when something changes. Saves power.",
+        ),
+        (
+            frame_rate::CONSTANT,
+            "Constant 60",
+            "60 times a second. Effects move evenly.",
+        ),
+        (
+            frame_rate::CUSTOMIZABLE,
+            "Customizable",
+            "As often as you set below.",
+        ),
+    ];
+    cards(ui, columns, order.len(), 70.0, |ui, r, k| {
+        let (mode, name, what) = order[k];
+        if card(ui, r, ("rate", k), name, rate.mode == mode, k == 0) {
+            rate.mode = mode;
+        }
+        let p = ui.painter().with_clip_rect(r);
+        let g = p.layout(what.to_string(), font(0.95), soft, r.width() - 24.0);
+        p.galley(r.min + vec2(12.0, 32.0), g, soft);
+    });
+    if !order.iter().any(|(mode, ..)| *mode == rate.mode) {
+        ui.add_space(8.0);
+        let now = frame_rate::MODES[rate.mode.min(frame_rate::MODES.len() - 1)];
+        let note = format!("Now: {now}, as chosen in Preferences > Graphics.");
+        text(ui, &note, 1.0, soft, 0.0);
+    }
+    ui.add_space(12.0);
+    let room = Rect::from_min_size(
+        ui.cursor().min + vec2(PAD, 0.0),
+        vec2(ui.available_width() - 2.0 * PAD, 0.0),
+    );
+    let used = ui
+        .scope_builder(UiBuilder::new().max_rect(room), |ui| {
+            ui.spacing_mut().item_spacing.y = 6.0;
+            rate.sliders(ui);
+        })
+        .response
+        .rect;
+    ui.advance_cursor_after_rect(used);
 }
 
 /// `n` cards of `height` in rows of `columns`.

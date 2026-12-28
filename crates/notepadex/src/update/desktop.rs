@@ -6,6 +6,8 @@
 //!   that takes, and only when no other NotepadEX runs. NotepadEX starts
 //!   itself as a helper for that ([`helper`]), which waits for it to end.
 //!
+//! - A download that was cut off, by the network or because NotepadEX or the
+//!   computer was shut down, goes on from there at the next start ([`fetch`]).
 //! - It downloads only what changed when it can ([`small`]), else the whole
 //!   package.
 //! - Once NotepadEX has a key ([`signature`]), a release is only offered
@@ -25,7 +27,8 @@ use crate::status_popup;
 use egui::RichText;
 use serde::{Deserialize, Serialize};
 use sha2::Digest as _;
-use std::io::{Read as _, Write as _};
+use std::fs::File;
+use std::io::{Read as _, Seek as _, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
@@ -42,6 +45,8 @@ const TITLE: &str = "Update NotepadEX";
 const AGAIN: Duration = Duration::from_secs(6 * 3600);
 /// How often a window tries to become the one that looks for updates.
 const TAKE_OVER: Duration = Duration::from_secs(60);
+/// The same while a download waits to go on and GitHub does not answer.
+const SOON: Duration = Duration::from_secs(10 * 60);
 /// The argument that starts the helper, followed by the program to update.
 const HELPER: &str = "--finish-update";
 /// The helper looks for the update and downloads it first.
@@ -214,6 +219,20 @@ pub struct Stored {
     /// The version to return to: its package may be installed although it
     /// is older.
     pub back: Option<String>,
+    /// The download that was started and has not ended.
+    pub unfinished: Option<Unfinished>,
+    /// The version whose installation was cut off once. It is tried once
+    /// more with the same file.
+    pub interrupted: Option<String>,
+}
+
+/// A download to go on with at the next start.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Unfinished {
+    pub version: String,
+    pub exe: PathBuf,
+    /// As in [`Ready`].
+    pub automatic: bool,
 }
 
 /// The version that was here before an update.
@@ -254,6 +273,38 @@ impl Stored {
             .ok()
             .and_then(|t| serde_json::from_slice(&t).ok())
             .unwrap_or_default()
+    }
+
+    /// Whether the file `name` of the updater's folder is a part of a
+    /// download that can still go on.
+    pub fn goes_on(&self, name: &str) -> bool {
+        let Some(latest) = &self.latest else {
+            return false;
+        };
+        let asked = self.unfinished.as_ref().map(|u| &u.version) == Some(&latest.version);
+        if !newer(&latest.version, CURRENT)
+            || (self.skipped.as_ref() == Some(&latest.version) && !asked)
+        {
+            return false;
+        }
+        latest.packages.iter().any(|p| {
+            let small = p.small.as_ref().map(|s| &s.sha256);
+            let mut sums = std::iter::once(&p.sha256).chain(small);
+            sums.any(|sha256| part_name(&p.name, sha256) == name)
+        })
+    }
+
+    /// Takes note that the installation of `version` ended without a word:
+    /// the computer was shut down, for example. True when the file that was
+    /// downloaded is to be installed once more, which is done only once.
+    pub fn install_again(&mut self, version: &str, exe: &Path) -> bool {
+        let there = self
+            .ready
+            .as_ref()
+            .is_some_and(|r| r.version == version && r.exe == exe && r.file.is_file());
+        let again = there && self.error.is_none() && self.interrupted.as_deref() != Some(version);
+        self.interrupted = again.then(|| version.to_string());
+        again
     }
 
     pub fn edit(change: impl FnOnce(&mut Stored)) {
@@ -322,6 +373,11 @@ impl Download {
     }
 }
 
+/// For the user. It ends at 99: after that it says that the update is ready.
+pub fn percent(part: f32) -> u32 {
+    ((part * 100.0) as u32).min(99)
+}
+
 /// A package that was downloaded or made, and its SHA-256: the one of the
 /// release or of its small update.
 #[derive(Clone, Debug, PartialEq)]
@@ -373,6 +429,8 @@ pub struct State {
     returning: Option<(Previous, Answer)>,
     /// The version whose download was cancelled in this run.
     dismissed: Option<String>,
+    /// What the last run did not finish to download.
+    unfinished: Option<Unfinished>,
     /// "Restart Now": NotepadEX quits to be updated and starts again. True
     /// once it is quitting: when it then stays open after all, it does not.
     restart: Option<bool>,
@@ -510,73 +568,237 @@ pub fn download(
         }
     }
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    // another window may download it too
-    let part = |ending: &str| {
-        let id = std::process::id();
-        dir.join(format!("{}.{id}.{ending}", package.name))
-    };
     if let Some(small) = &package.small {
-        let (patch, made) = (part("patch"), part("made"));
         d.start(small.size);
-        let r = fetch(&small.url, &small.sha256, &patch, proxy, d, &progress)
-            .and_then(|()| {
+        let (part, r) = fetch(
+            &small.url,
+            &package.name,
+            &small.sha256,
+            dir,
+            proxy,
+            d,
+            &progress,
+        );
+        match r {
+            Ok(()) => {
+                // another window may make it too
+                let id = std::process::id();
+                let made = dir.join(format!("{}.{id}.made", package.name));
                 d.making.store(true, Relaxed);
                 progress();
-                small::make(package, small, &patch, exe, &made, || !d.cancelled())
-            })
-            .and_then(|()| std::fs::rename(&made, &to).map_err(|e| e.to_string()));
-        let _ = std::fs::remove_file(&patch);
-        let _ = std::fs::remove_file(&made);
-        match r {
-            Ok(()) => return Ok(got(&small.makes)),
-            Err(e) if d.cancelled() => return Err(e),
-            // the whole package then
+                let r = small::make(package, small, &part, exe, &made, || !d.cancelled())
+                    .and_then(|()| std::fs::rename(&made, &to).map_err(|e| e.to_string()));
+                let _ = std::fs::remove_file(&made);
+                if r.is_err() && d.cancelled() {
+                    return Err("cancelled".into());
+                }
+                let _ = std::fs::remove_file(&part);
+                if r.is_ok() {
+                    return Ok(got(&small.makes));
+                }
+            }
+            Err(e) if d.cancelled() => return Err(e.text()),
+            // the rest of it is less than the whole package
+            Err(e @ Stop::Cut { more: true, .. }) => return Err(e.text()),
             Err(_) => {}
         }
+        // the whole package then
     }
-    let part = part("part");
     d.start(package.size);
-    let r = fetch(&package.url, &package.sha256, &part, proxy, d, &progress)
-        .and_then(|()| std::fs::rename(&part, &to).map_err(|e| e.to_string()));
-    if r.is_err() {
-        let _ = std::fs::remove_file(&part);
-    }
-    r.map(|()| got(&package.sha256))
+    let (part, r) = fetch(
+        &package.url,
+        &package.name,
+        &package.sha256,
+        dir,
+        proxy,
+        d,
+        &progress,
+    );
+    r.map_err(Stop::text)?;
+    std::fs::rename(&part, &to).map_err(|e| e.to_string())?;
+    Ok(got(&package.sha256))
 }
 
-/// Downloads the file with that SHA-256 to `to`. No more than the size of
-/// `d` is read.
+/// Why a download ended early.
+enum Stop {
+    Cancelled,
+    /// It can go on later. `more`: something was downloaded this time.
+    Cut {
+        why: String,
+        more: bool,
+    },
+    /// What was downloaded is of no use.
+    Bad(String),
+}
+
+impl Stop {
+    fn text(self) -> String {
+        match self {
+            Stop::Cancelled => "cancelled".into(),
+            Stop::Cut { why, more: false } => why,
+            Stop::Cut { why, more: true } => format!(
+                "The download was cut off: {why}. It goes on from there when you try again or start NotepadEX the next time."
+            ),
+            Stop::Bad(why) => why,
+        }
+    }
+}
+
+/// The file that a download of `name` with that SHA-256 is gathered in. It
+/// is the same one at the next start.
+pub fn part_name(name: &str, sha256: &str) -> String {
+    let id: String = sha256
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .take(16)
+        .collect();
+    format!("{name}.{id}.part")
+}
+
+/// Opens that file in `dir`, or one of this process alone while another
+/// window downloads the same. The last answer is whether it can be kept.
+fn open_part(dir: &Path, name: &str, sha256: &str) -> std::io::Result<(PathBuf, File, bool)> {
+    let open = |path: &Path| {
+        std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(path)
+    };
+    let path = dir.join(part_name(name, sha256));
+    let file = open(&path)?;
+    if file.try_lock().is_ok() {
+        return Ok((path, file, true));
+    }
+    let path = dir.join(format!("{name}.{}.part", std::process::id()));
+    let file = open(&path)?;
+    file.set_len(0)?;
+    Ok((path, file, false))
+}
+
+/// Downloads the file with that SHA-256 into `dir`, after what is there of
+/// it from before, and says where it is. Its size is the one of `d`.
 fn fetch(
     url: &str,
+    name: &str,
     sha256: &str,
-    to: &Path,
+    dir: &Path,
     proxy: &str,
     d: &Download,
     progress: &impl Fn(),
-) -> Result<(), String> {
-    let answer = agent(proxy)?.get(url).call().map_err(|e| e.to_string())?;
-    let mut from = answer.into_reader();
-    let mut file = std::fs::File::create(to).map_err(|e| e.to_string())?;
+) -> (PathBuf, Result<(), Stop>) {
+    let (path, mut file, keep) = match open_part(dir, name, sha256) {
+        Ok(opened) => opened,
+        Err(e) => return (PathBuf::new(), Err(Stop::Bad(e.to_string()))),
+    };
+    let before = file.metadata().map_or(0, |m| m.len());
+    let mut r = go_on(url, sha256, &mut file, proxy, d, progress);
+    // what was there may be what is wrong, after a power cut for example
+    if before > 0 && matches!(r, Err(Stop::Bad(_))) && file.set_len(0).is_ok() {
+        r = go_on(url, sha256, &mut file, proxy, d, progress);
+    }
+    let empty = file.metadata().map_or(0, |m| m.len()) == 0;
+    drop(file);
+    if matches!(r, Err(Stop::Bad(_))) || (r.is_err() && (empty || !keep)) {
+        let _ = std::fs::remove_file(&path);
+    }
+    (path, r)
+}
+
+/// Downloads what `file` does not have yet, and checks all of it.
+fn go_on(
+    url: &str,
+    sha256: &str,
+    file: &mut File,
+    proxy: &str,
+    d: &Download,
+    progress: &impl Fn(),
+) -> Result<(), Stop> {
+    let size = d.size.load(Relaxed);
+    let disk = |e: std::io::Error| Stop::Cut {
+        why: e.to_string(),
+        more: false,
+    };
     let mut hash = sha2::Sha256::new();
     let mut buf = vec![0; 1 << 16];
+    let mut have = 0;
+    file.rewind().map_err(disk)?;
     loop {
         if d.cancelled() {
-            return Err("cancelled".into());
+            return Err(Stop::Cancelled);
         }
-        let n = from.read(&mut buf).map_err(|e| e.to_string())?;
+        let n = file.read(&mut buf).map_err(disk)?;
         if n == 0 {
             break;
         }
         hash.update(&buf[..n]);
-        file.write_all(&buf[..n]).map_err(|e| e.to_string())?;
-        if d.have.fetch_add(n as u64, Relaxed) + n as u64 > d.size.load(Relaxed) {
-            return Err("the file is not the one of the release".into());
-        }
-        progress();
+        have += n as u64;
     }
-    file.sync_all().map_err(|e| e.to_string())?;
-    if hex(&hash.finalize()) != sha256 {
-        return Err("the file is damaged (its SHA-256 is not the release's)".into());
+    if have < size {
+        let mut request = agent(proxy).map_err(Stop::Bad)?.get(url);
+        if have > 0 {
+            request = request.set("Range", &format!("bytes={have}-"));
+        }
+        let answer = request.call().map_err(|e| match e {
+            // the file there is shorter than it should be
+            ureq::Error::Status(416, _) => Stop::Bad(e.to_string()),
+            e => Stop::Cut {
+                why: e.to_string(),
+                more: false,
+            },
+        })?;
+        let rest = answer.status() == 206
+            && answer
+                .header("Content-Range")
+                .is_some_and(|r| r.starts_with(&format!("bytes {have}-")));
+        if have > 0 && !rest {
+            // the server starts over
+            file.set_len(0).map_err(disk)?;
+            file.rewind().map_err(disk)?;
+            hash = sha2::Sha256::new();
+            have = 0;
+        }
+        d.have.store(have, Relaxed);
+        progress();
+        let whole = answer.header("Content-Length").is_some();
+        let from = have;
+        let mut answer = answer.into_reader();
+        let cut = |why: String, have: u64| Stop::Cut {
+            why,
+            more: have > from,
+        };
+        loop {
+            if d.cancelled() {
+                return Err(Stop::Cancelled);
+            }
+            let n = answer
+                .read(&mut buf)
+                .map_err(|e| cut(e.to_string(), have))?;
+            if n == 0 {
+                break;
+            }
+            if have + n as u64 > size {
+                return Err(Stop::Bad("the file is not the one of the release".into()));
+            }
+            file.write_all(&buf[..n])
+                .map_err(|e| cut(e.to_string(), have))?;
+            hash.update(&buf[..n]);
+            have += n as u64;
+            d.have.store(have, Relaxed);
+            progress();
+        }
+        // with a length, the server had no more than that
+        if have < size && !whole {
+            return Err(cut("the connection was closed".into(), have));
+        }
+        file.sync_all().map_err(disk)?;
+    }
+    d.have.store(have, Relaxed);
+    if have != size || hex(&hash.finalize()) != sha256 {
+        return Err(Stop::Bad(
+            "the file is damaged (its SHA-256 is not the release's)".into(),
+        ));
     }
     Ok(())
 }
@@ -732,7 +954,8 @@ fn automatic(app: &mut App, ctx: &egui::Context) {
     }
     if s.next_check.is_none_or(|t| t <= now) {
         s.next_check = Some(now + AGAIN);
-        if s.pending.is_none() && mode(app) == ON_STARTUP {
+        let asked = s.unfinished.as_ref().is_some_and(|u| !u.automatic);
+        if s.pending.is_none() && (asked || mode(app) == ON_STARTUP) {
             look(app, ctx, true);
         }
     }
@@ -740,25 +963,44 @@ fn automatic(app: &mut App, ctx: &egui::Context) {
 
 /// What became of the last update, and its leftovers.
 fn start(app: &mut App, ctx: &egui::Context) {
-    let stored = Stored::read();
-    if let Some(version) = stored.installing {
+    let mut stored = Stored::read();
+    let exe = exe();
+    let unfinished = stored.unfinished.clone();
+    let unfinished = unfinished.filter(|u| newer(&u.version, CURRENT) && u.exe == exe);
+    app.updater.desktop.unfinished = unfinished;
+    if let Some(version) = stored.installing.take() {
         let back = stored.back.as_ref() == Some(&version);
         if back && version != CURRENT {
-            let e = stored.error;
+            let e = stored.error.take();
             let e = e.unwrap_or("the installation did not finish".into());
             return_failed(app, version, e);
         } else if back {
             app.notify(ctx, format!("NotepadEX is back at v{CURRENT}"));
         } else if !newer(&version, CURRENT) {
             app.notify(ctx, format!("NotepadEX was updated to v{CURRENT}"));
-        } else if let Some(release) = stored.latest.filter(|r| r.version == version) {
-            let e = stored.error;
-            app.updater.desktop.update = Some(Update {
-                release,
-                stage: Stage::Failed(e.unwrap_or("the installation did not finish".into())),
-                automatic: true,
-            });
-            Stored::edit(|s| s.failed = Some(version));
+        } else if let Some(release) = stored.latest.clone().filter(|r| r.version == version) {
+            let again = stored.install_again(&version, &exe);
+            let interrupted = stored.interrupted.clone();
+            Stored::edit(|s| s.interrupted = interrupted);
+            let ready = stored.ready.as_ref().filter(|_| again);
+            if let Some(ready) = ready {
+                app.updater.desktop.update = Some(Update {
+                    release,
+                    stage: Stage::Ready(ready.kind),
+                    automatic: ready.automatic,
+                });
+            } else {
+                let e = stored.error.take();
+                app.updater.desktop.update = Some(Update {
+                    release,
+                    stage: Stage::Failed(e.unwrap_or("the installation did not finish".into())),
+                    automatic: true,
+                });
+                Stored::edit(|s| {
+                    s.failed = Some(version);
+                    s.ready = None;
+                });
+            }
         }
         Stored::edit(|s| {
             s.installing = None;
@@ -768,6 +1010,7 @@ fn start(app: &mut App, ctx: &egui::Context) {
     Stored::edit(|s| s.back = None);
     let keep = stored
         .ready
+        .take()
         .filter(|r| newer(&r.version, CURRENT))
         .map(|r| r.file);
     if keep.is_none() {
@@ -777,7 +1020,8 @@ fn start(app: &mut App, ctx: &egui::Context) {
         for e in std::fs::read_dir(dir()).into_iter().flatten().flatten() {
             let name = e.file_name();
             let kept = ["state.json", "lock", "install.log"];
-            if !kept.iter().any(|k| name == *k) && Some(e.path()) != keep {
+            let part = name.to_str().is_some_and(|n| stored.goes_on(n));
+            if !part && !kept.iter().any(|k| name == *k) && Some(e.path()) != keep {
                 let _ = std::fs::remove_file(e.path());
             }
         }
@@ -789,7 +1033,13 @@ fn start(app: &mut App, ctx: &egui::Context) {
 fn found(app: &mut App, ctx: &egui::Context, result: Result<Release, String>, quiet: bool) {
     let release = match result {
         Ok(r) => r,
-        Err(_) if quiet => return,
+        Err(_) if quiet => {
+            let s = &mut app.updater.desktop;
+            if s.unfinished.is_some() {
+                s.next_check = Some(Instant::now() + SOON);
+            }
+            return;
+        }
         Err(e) => {
             app.dialogs
                 .message(TITLE, format!("The update check failed:\n{e}"));
@@ -812,15 +1062,17 @@ fn found(app: &mut App, ctx: &egui::Context, result: Result<Release, String>, qu
     }
     let stored = Stored::read();
     let version = Some(&release.version);
+    // the user started it, whatever the settings say
+    let unfinished = app.updater.desktop.unfinished.take();
+    let asked = unfinished.filter(|u| !u.automatic);
+    let same = asked.as_ref().map(|u| &u.version) == version;
     let s = &app.updater.desktop;
     let busy = s.update.as_ref().is_some_and(|u| {
         matches!(u.stage, Stage::Offer(_) | Stage::Downloading(..))
             || !newer(&release.version, &u.release.version)
     });
-    if busy
-        || mode(app) != ON_STARTUP
-        || [&stored.skipped, &stored.failed, &s.dismissed].contains(&&version.cloned())
-    {
+    let refused = [&stored.skipped, &stored.failed, &s.dismissed].contains(&&version.cloned());
+    if busy || (asked.is_none() && mode(app) != ON_STARTUP) || (refused && !same) {
         return;
     }
     match kind_for(&release) {
@@ -828,7 +1080,7 @@ fn found(app: &mut App, ctx: &egui::Context, result: Result<Release, String>, qu
             let mut update = Update {
                 release,
                 stage: Stage::Offer(Ok(kind)),
-                automatic: true,
+                automatic: asked.is_none(),
             };
             begin(&mut update, kind, ctx);
             app.updater.desktop.update = Some(update);
@@ -884,6 +1136,7 @@ fn downloaded(app: &mut App) {
                 Stored::edit(|s| {
                     s.ready = Some(ready);
                     s.failed = None;
+                    s.unfinished = None;
                 });
             }
             u.stage = Stage::Ready(kind);
@@ -964,7 +1217,7 @@ pub fn status(app: &mut App, ui: &mut egui::Ui) {
         Stage::Offer(_) => return,
         Stage::Downloading(_, d) => {
             let (.., part) = d.progress();
-            (format!("Update {:.0}%", part * 100.0), Some(part))
+            (format!("Update {}%", percent(part)), Some(part))
         }
         Stage::Ready(_) => ("Update ready".to_string(), None),
         Stage::Failed(_) => ("Update failed".to_string(), None),
@@ -1058,10 +1311,10 @@ fn contents(
                 format!("{} MB downloaded. Preparing the update...", megabytes(size))
             } else {
                 format!(
-                    "{} of {} MB ({:.0}%)",
+                    "{} of {} MB ({}%)",
                     megabytes(have),
                     megabytes(size),
-                    part * 100.0
+                    percent(part)
                 )
             });
             ui.label(dim(
@@ -1139,6 +1392,7 @@ fn act(app: &mut App, ctx: &egui::Context, action: Do) {
         Do::Cancel => {
             if let Stage::Downloading(_, d) = &u.stage {
                 d.cancel.store(true, Relaxed);
+                Stored::edit(|s| s.unfinished = None);
             }
             s.update = None;
             s.open = false;
@@ -1148,6 +1402,7 @@ fn act(app: &mut App, ctx: &egui::Context, action: Do) {
             Stored::edit(|s| {
                 s.skipped = Some(version);
                 s.ready = None;
+                s.unfinished = None;
             });
             s.update = None;
             s.open = false;
@@ -1171,9 +1426,21 @@ fn begin(u: &mut Update, kind: Kind, ctx: &egui::Context) {
     let Some(mut package) = u.release.package(kind).cloned() else {
         return;
     };
+    let stored = Stored::read();
+    let version = &u.release.version;
     // it could not be installed: the package of the release may do
-    if Stored::read().failed.as_ref() == Some(&u.release.version) {
+    if stored.failed.as_ref() == Some(version) {
         package.small = None;
+    }
+    if stored.back.as_ref() != Some(version) {
+        Stored::edit(|s| {
+            s.latest = Some(u.release.clone());
+            s.unfinished = Some(Unfinished {
+                version: version.clone(),
+                exe: exe(),
+                automatic: u.automatic,
+            });
+        });
     }
     let d = Arc::new(Download::default());
     d.start(package.download());
@@ -1345,11 +1612,13 @@ fn look_now(exe: &Path) -> Result<(), String> {
     }
     let kind = kind_of(&release, exe)?;
     let package = release.package(kind).ok_or("no package")?;
+    // a NotepadEX that starts meanwhile leaves the download alone
+    Stored::edit(|s| s.latest = Some(release.clone()));
     let got = download(package, &dir(), exe, &proxy, &Download::default(), || {})?;
     let ready = ready(&release, kind, got, exe.to_path_buf(), true);
     Stored::edit(|s| {
-        s.latest = Some(release.clone());
         s.ready = ready;
+        s.unfinished = None;
     });
     Ok(())
 }

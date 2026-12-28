@@ -27,6 +27,40 @@ impl HttpResponse {
     }
 }
 
+/// What a round that takes a while is busy with, for the user.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Step {
+    /// The code of an authorization is exchanged for a link.
+    SigningIn,
+    /// The host reads or writes the link in the system's credential store,
+    /// which may ask the user something.
+    Credentials,
+    /// A new access token is asked for.
+    Connecting,
+    /// The cloud folder is listed; `done` is the number of its files so far.
+    Listing,
+    Settings,
+    Sessions,
+    Documents,
+    /// The files of synced folders, and those that documents embed.
+    Files,
+}
+
+/// How far a [`Step`] is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Progress {
+    pub step: Step,
+    pub done: usize,
+    /// 0: not known.
+    pub total: usize,
+}
+
+impl Progress {
+    pub fn new(step: Step, done: usize, total: usize) -> Progress {
+        Progress { step, done, total }
+    }
+}
+
 /// The host: desktop (blocking HTTP on a worker thread) or browser (fetch).
 ///
 /// `http` returns `Ok` for every response that has a status, whatever the
@@ -34,6 +68,22 @@ impl HttpResponse {
 #[allow(async_fn_in_trait)]
 pub trait Platform {
     async fn http(&self, request: HttpRequest) -> Result<HttpResponse, String>;
+    /// How many requests [`http_all`](Self::http_all) sends at the same
+    /// time. With 1, nothing is downloaded ahead.
+    fn at_once(&self) -> usize {
+        1
+    }
+    /// The answers to several requests, in their order.
+    async fn http_all(&self, requests: Vec<HttpRequest>) -> Vec<Result<HttpResponse, String>> {
+        let mut answers = Vec::with_capacity(requests.len());
+        for request in requests {
+            answers.push(self.http(request).await);
+        }
+        answers
+    }
+    /// Called while a round has something to do. (One that finds nothing new
+    /// does not call it.)
+    fn progress(&self, _progress: Progress) {}
     /// Cryptographically secure random bytes.
     fn random_bytes(&self, buf: &mut [u8]);
     /// Milliseconds since the Unix epoch.

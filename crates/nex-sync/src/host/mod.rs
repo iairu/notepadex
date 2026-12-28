@@ -17,8 +17,8 @@
 //! application").
 
 use crate::{
-    Action, Client, DocId, FolderInfo, LeftOut, LocalFolder, Platform, SessionId, SessionInfo,
-    Status, SyncEngine,
+    Action, Client, DocId, FolderInfo, LeftOut, LocalFolder, Platform, Progress, SessionId,
+    SessionInfo, Status, SyncEngine,
 };
 use std::collections::HashMap;
 
@@ -232,6 +232,12 @@ pub enum Event {
     /// Show this page to the user to approve the link.
     OpenUrl(String),
     LinkFailed(String),
+    /// The user approved, and this device is linked. The first sync, which
+    /// can take minutes, begins: its [`Event::Status`] follows. Until then
+    /// the host reports no documents.
+    Linked,
+    /// What the engine is busy with, until the next [`Event::Status`].
+    Progress(Progress),
     /// Apply these to the tabs.
     Actions(Vec<Action>),
     /// After a sync: the documents that are the same here and in the cloud
@@ -249,7 +255,7 @@ pub enum Event {
     Encryption(Result<(), String>),
     /// The beginning of documents a [`Command::Preview`] asked for.
     Previews(Vec<(DocId, String)>),
-    /// Sent after every batch of commands.
+    /// Sent after every batch of commands, but for one with [`Event::Linked`].
     Status(Status),
     /// The service says that something in the cloud changed: send
     /// [`Command::Sync`]. (Dropbox only: [`SyncEngine::watch_request`].)
@@ -333,7 +339,9 @@ fn last_updates(commands: &[Command]) -> HashMap<DocId, usize> {
 }
 
 /// Runs a batch of commands. Returns the events and, when the link to the
-/// account changed, the state to save.
+/// account changed, the state to save. After [`Event::Linked`] the caller
+/// saves it, passes the events on and goes on with a [`Command::Sync`]: the
+/// link is kept and shown before the first sync, however long that takes.
 pub(crate) async fn handle<P: Platform>(
     engine: &mut SyncEngine,
     platform: &P,
@@ -342,6 +350,7 @@ pub(crate) async fn handle<P: Platform>(
     let before = engine.state_json();
     let mut events = Vec::new();
     let mut sync = false;
+    let mut linked = false;
     let last_update = last_updates(&commands);
     for (at, command) in commands.into_iter().enumerate() {
         match command {
@@ -363,7 +372,7 @@ pub(crate) async fn handle<P: Platform>(
                     .finish_authorize(platform, &code, state.as_deref())
                     .await
                 {
-                    Ok(()) => sync = true,
+                    Ok(()) => linked = true,
                     Err(e) => events.push(Event::LinkFailed(e.message(engine.provider()))),
                 }
             }
@@ -464,6 +473,11 @@ pub(crate) async fn handle<P: Platform>(
             }
             Command::Sync => sync = true,
         }
+    }
+    if linked && engine.is_linked() {
+        events.push(Event::Linked);
+        let state = engine.state_json();
+        return (events, (state != before).then_some(state));
     }
     if sync && engine.is_linked() {
         let report = engine.sync_once(platform).await;
