@@ -311,6 +311,7 @@ mod syntax_errors;
 #[cfg(not(target_arch = "wasm32"))]
 mod syntax_sections;
 mod syntax_window;
+mod tab_overflow;
 mod tables;
 mod tasks;
 mod terminal;

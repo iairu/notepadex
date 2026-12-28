@@ -190,3 +190,80 @@ fn into_an_untouched_window() {
         assert_eq!(views(&mut ui), 1);
     });
 }
+
+fn set(ui: &mut Ui, box_id: &str, on: bool) {
+    let page = crate::window_prefs::TAB_BAR;
+    ui.app()
+        .dialogs
+        .preference_page_mut(page)
+        .set_checked(box_id, on);
+    ui.settle();
+}
+
+/// The button at the end of a bar whose tabs do not fit.
+fn all_tabs(ui: &Ui) -> Option<egui::Rect> {
+    let mut seen = ui.seen().into_iter();
+    seen.find(|s| s.label == "Show All Tabs").map(|s| s.rect)
+}
+
+/// The shown tab is on the screen, all of it, and not under the button.
+fn assert_shown(ui: &mut Ui) {
+    let active = ui.app().active;
+    let tab = ui.app().tab_rects[active];
+    let bar = ui.app().single_tab_bar();
+    let end = all_tabs(ui).unwrap();
+    assert!(bar.expand(0.5).contains_rect(tab), "{active}: {tab} {bar}");
+    assert!(!end.shrink(0.5).intersects(tab), "{active}: {tab} {end}");
+}
+
+#[test]
+fn a_list_of_tabs_that_do_not_fit() {
+    super::isolated("tabs::a_list_of_tabs_that_do_not_fit", || {
+        let files: Vec<String> = (0..30).map(|i| format!("file-{i:02}.txt")).collect();
+        let files: Vec<&str> = files.iter().map(String::as_str).collect();
+        let mut ui = open(&files);
+        for vertical in [false, true] {
+            set(&mut ui, "IDC_CHECK_TAB_VERTICAL", vertical);
+            assert_shown(&mut ui);
+            for pick in [0, 15, 3] {
+                let button = all_tabs(&ui).unwrap();
+                ui.click_at(button.center());
+                ui.shot(&format!("tab-list-{vertical}-{pick}"));
+                let label = format!("{}: file-{pick:02}.txt", pick + 1);
+                let entry = ui.seen().into_iter().find(|s| s.label == label);
+                ui.click_at(entry.expect(&label).rect.center());
+                assert_eq!(ui.app().active, pick);
+                assert_shown(&mut ui);
+                ui.shot(&format!("tab-bar-{vertical}-{pick}"));
+            }
+            // by the keyboard, from the first tab back to the last
+            ui.app().activate(0);
+            ui.settle();
+            ui.app().activate(29);
+            ui.settle();
+            assert_shown(&mut ui);
+        }
+        // more rows instead
+        set(&mut ui, "IDC_CHECK_TAB_VERTICAL", false);
+        set(&mut ui, "IDC_CHECK_TAB_MULTILINE", true);
+        assert_eq!(all_tabs(&ui), None);
+        set(&mut ui, "IDC_CHECK_TAB_MULTILINE", false);
+        assert!(all_tabs(&ui).is_some());
+        // a tab is dragged along a bar that does not start at the first one
+        let active = ui.app().active;
+        assert_eq!(active, 29);
+        let before = ui.app().tab_rects[27].left_center() + vec2(5.0, 0.0);
+        drag(&mut ui, 29, before);
+        assert_eq!(ui.app().active, 27);
+        assert_eq!(names(&mut ui)[27], "file-29.txt");
+        // they fit
+        for _ in 0..27 {
+            let id = ui.app().tabs[0].id;
+            ui.app().remove_tab(id);
+        }
+        ui.settle();
+        assert_eq!(all_tabs(&ui), None);
+        let first = ui.app().tab_rects[0];
+        assert_eq!(first.left(), ui.app().single_tab_bar().left());
+    });
+}
