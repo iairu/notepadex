@@ -3,10 +3,13 @@
 
 use super::change::{self, By};
 use super::content::{Field, FieldKind, Goal, Note, NoteKind};
+use super::draw::{Drawing, Picture, Shape};
 use super::look::{Markup, Rgb};
+use super::pages::{From, Order};
 use super::reader::Change;
+use super::retext::NewLine;
 use super::side::{note_colour, note_name};
-use super::{View, POINTS};
+use super::{Reach, View, POINTS};
 use crate::app::App;
 use crate::scroll_menu::ResponseExt as _;
 use egui::{pos2, vec2, Color32, Pos2, Rect, Sense, Stroke, Ui};
@@ -32,6 +35,10 @@ pub enum Tool {
     Mark(Markup),
     /// Puts a comment where it clicks.
     Comment,
+    /// Changes the text and pictures of the page itself.
+    Change,
+    /// Draws a shape, or puts a text box.
+    Draw(Shape),
 }
 
 /// Pieces of text (as shown) on the pages they are on.
@@ -45,6 +52,15 @@ pub enum Edit {
     Reply(usize, ObjectIdentifier, String),
     Remove(usize, ObjectIdentifier),
     Fill(usize, ObjectIdentifier, Vec<String>),
+    /// The page, which of its lines, what that reads now.
+    Line(usize, usize, String, NewLine),
+    /// The page, which of its pictures, where that is and is to be.
+    Picture(usize, usize, Rect, Option<Rect>),
+    Draw(usize, Option<ObjectIdentifier>, Box<Drawing>),
+    Stamp(usize, Rect, Box<Picture>),
+    Turn(Vec<usize>, i32),
+    /// The new order, and the page to show.
+    Order(Order, usize),
 }
 
 /// What a card is about.
@@ -92,7 +108,7 @@ pub struct Did {
     pub copy: Option<String>,
 }
 
-fn screen(page: Rect, zoom: f32, r: Rect) -> Rect {
+pub fn screen(page: Rect, zoom: f32, r: Rect) -> Rect {
     let k = POINTS * zoom;
     Rect::from_min_max(
         page.min + r.min.to_vec2() * k,
@@ -112,7 +128,9 @@ pub fn overlay(ui: &mut Ui, v: &mut View, i: usize, page: Rect, zoom: f32, did: 
         return;
     };
     let clip = ui.clip_rect();
-    for (n, link) in extras.links.iter().enumerate() {
+    // while something is drawn or the page is changed, it is not used
+    let used = !matches!(v.tool, Tool::Draw(_) | Tool::Change);
+    for (n, link) in extras.links.iter().enumerate().filter(|_| used) {
         for (k, r) in link.rects.iter().enumerate() {
             let r = screen(page, zoom, *r);
             if !r.intersects(clip) {
@@ -151,7 +169,7 @@ pub fn overlay(ui: &mut Ui, v: &mut View, i: usize, page: Rect, zoom: f32, did: 
     for n in extras.notes.iter().filter(|n| n.reply_to.is_none()) {
         note(ui, v, n, page, zoom, did);
     }
-    for f in &extras.fields {
+    for f in extras.fields.iter().filter(|_| used) {
         field(
             ui,
             v,
@@ -213,6 +231,10 @@ fn note(ui: &mut Ui, v: &mut View, n: &Note, page: Rect, zoom: f32, did: &mut Di
     let Some(id) = n.id else {
         return;
     };
+    // the tools take care of it (super::edit)
+    if matches!(v.tool, Tool::Draw(_)) || (v.edit.on && n.drawing.is_some()) {
+        return;
+    }
     let open = v.card.as_ref().and_then(|c| c.note()) == Some(id);
     for (k, r) in rects.iter().enumerate() {
         if !r.intersects(ui.clip_rect()) {
@@ -801,14 +823,38 @@ fn try_apply(app: &mut App, index: usize, edit: Edit) -> Result<(), String> {
                 values: values.clone(),
             }
         }
+        Edit::Line(page, which, old, new) => Change::Line {
+            page: *page,
+            which: *which,
+            old: old.clone(),
+            new: new.clone(),
+        },
+        Edit::Picture(page, which, old, to) => Change::Picture {
+            page: *page,
+            which: *which,
+            old: *old,
+            to: *to,
+        },
+        Edit::Draw(page, id, drawing) => Change::Draw {
+            page: *page,
+            id: id.map(|id| (id.obj_number, id.gen_number)),
+            drawing: (**drawing).clone(),
+        },
+        Edit::Stamp(page, at, picture) => Change::Stamp {
+            page: *page,
+            at: *at,
+            picture: (**picture).clone(),
+        },
+        Edit::Turn(pages, by) => Change::Turn(pages.clone(), *by),
+        Edit::Order(new, _) => Change::Order(new.clone()),
     };
     let added = doc.change(change, &by)?;
-    let (page, filled) = match &edit {
-        Edit::Mark(_, places, ..) if places.len() == 1 => (places[0].0, false),
+    let reach = match &edit {
+        Edit::Mark(_, places, ..) if places.len() == 1 => Reach::Over(places[0].0),
         // more than one page
         Edit::Mark(_, places, ..) => {
             let pages: Vec<usize> = places.iter().map(|p| p.0).collect();
-            super::append(app, index, &added, pages[0], false)?;
+            super::append(app, index, &added, Reach::Over(pages[0]))?;
             if let Some(v) = app.pdfs.views.get_mut(&tab_id) {
                 for p in &pages[1..] {
                     v.changed(*p);
@@ -819,8 +865,33 @@ fn try_apply(app: &mut App, index: usize, edit: Edit) -> Result<(), String> {
         Edit::Comment(page, ..)
         | Edit::Change(page, ..)
         | Edit::Reply(page, ..)
-        | Edit::Remove(page, _) => (*page, false),
-        Edit::Fill(page, ..) => (*page, true),
+        | Edit::Remove(page, _)
+        | Edit::Draw(page, ..)
+        | Edit::Stamp(page, ..) => Reach::Over(*page),
+        // (a field may be on more than one page)
+        Edit::Fill(page, ..) => Reach::Fields(*page),
+        Edit::Line(page, ..) | Edit::Picture(page, ..) => Reach::Text(*page),
+        Edit::Turn(..) => Reach::Pages(None),
+        Edit::Order(new, here) => {
+            let from = |p: &From| match p {
+                From::Here(i) => Some(*i),
+                _ => None,
+            };
+            Reach::Pages(Some((new.pages.iter().map(from).collect(), *here)))
+        }
     };
-    super::append(app, index, &added, page, filled)
+    super::append(app, index, &added, reach)?;
+    if let Some(v) = app.pdfs.views.get_mut(&tab_id) {
+        match &edit {
+            Edit::Draw(page, id, d) => {
+                v.edit.ghost(*page, d);
+                if id.is_none() && v.tool == Tool::Change {
+                    super::edit::choose_last(v, *page);
+                }
+            }
+            Edit::Stamp(page, ..) => super::edit::choose_last(v, *page),
+            _ => {}
+        }
+    }
+    Ok(())
 }

@@ -1265,6 +1265,20 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "pdf_pages",
+        "NotepadEXView/pdfSpread",
+        Choice(&["one", "two", "cover"]),
+        "How the pages of a PDF lie: one under another, two side by side, or two after a cover",
+    ),
+    (
+        "view",
+        "pdf_paper",
+        "NotepadEXView/pdfPaper",
+        Choice(&["original", "sepia", "dark"]),
+        "The colours of the pages of a PDF",
+    ),
+    (
+        "view",
         "pdf_viewer",
         "NotepadEXView/pdfViewer",
         Bool,

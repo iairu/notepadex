@@ -28,8 +28,10 @@ new: 0.6.8
 <li><b>Page</b>: the page you are on. Type a number to go to that page.</li>
 <li><b>Zoom</b>: <b>Automatic</b>, <b>Fit Width</b> or <b>Fit Page</b>, or the &minus; and + buttons. <kbd>Ctrl</kbd> with the mouse wheel, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> and <kbd>Ctrl+0</kbd> work too.</li>
 <li><b>Search</b>: press <kbd>Ctrl+F</kbd>, type, then <kbd>Enter</kbd> and <kbd>Shift+Enter</kbd> for the next and previous match.</li>
+<li><b>View</b>: one page after another, two pages side by side, or two with a cover page. The paper can be the original, sepia or dark. Pictures keep their colours on dark paper. NotepadEX remembers both choices.</li>
 <li>Drag over the text to select it. <kbd>Ctrl+C</kbd> copies it and <kbd>Ctrl+A</kbd> selects all of it.</li>
 </ul>
+<p>A PDF that is protected by a password asks for it when you open it.</p>
 <figure><img src="/docs-img/pdf-search.webp" alt="A word found in a PDF, its matches highlighted on the page"><figcaption>Searching a PDF with Ctrl+F.</figcaption></figure>
 <figure><img src="/docs-img/pdf-selection.webp" alt="A paragraph of a PDF selected with the mouse, ready to copy"><figcaption>Selecting text to copy.</figcaption></figure>
 
@@ -45,6 +47,16 @@ new: 0.6.8
 <li><b>Forms</b>: click a field to type, tick or choose. <kbd>Tab</kbd> goes to the next field.</li>
 </ul>
 <p>Changes become part of the PDF, so other PDF programs show them too. <kbd>Ctrl+S</kbd> saves them and <kbd>Ctrl+Z</kbd> undoes them. Encrypted PDFs can be read but not changed, and scripts in forms do not run.</p>
+
+<h3 id="pdf-edit">Edit PDFs</h3>
+<p>Press <b>Edit PDF</b> in the header. A bar with the tools appears, and the lines of text and the pictures of the page get a frame when you point at them.</p>
+<ul>
+<li><b>Text</b>: click a line and type over it. <kbd>Enter</kbd> keeps the change and <kbd>Esc</kbd> drops it. Drag a line, or press the arrow keys, to move it (with <kbd>Shift</kbd> in larger steps). The bar has its size and colour, and <kbd>Del</kbd> deletes it. Each line stands on its own: the lines below it do not move.</li>
+<li><b>Pictures</b>: drag a picture to move it, or its corners to resize it. <b>Picture&hellip;</b> puts one of your own on the page.</li>
+<li><b>Text boxes and drawings</b>: <b>Text Box</b>, <b>Pen</b>, lines, arrows, rectangles and ellipses, with a colour, a fill, a line width and an opacity. Hold <kbd>Shift</kbd> for a level line, a square or a circle.</li>
+<li><b>Pages</b>: the <b>Page</b> menu rotates, duplicates, deletes and extracts pages, and inserts blank ones or those of another PDF. Under <b>Thumbnails</b>, select several pages with <kbd>Ctrl</kbd> or <kbd>Shift</kbd>, drag them into a new order, or right-click them.</li>
+</ul>
+<p>An edit is added to the end of the PDF, so that it is quick and other programs show the same pages. The file therefore still contains what you deleted. To give a PDF away without it, choose <b>Page &gt; Save Clean Copy&hellip;</b>, which writes a new file with only what the pages show now.</p>
 
 <h2 id="protection">Protection from harmful files</h2>
 <p>A picture or a PDF from a stranger can be made to attack the program that opens it. In the desktop app, NotepadEX therefore reads pictures and PDFs in a separate, locked-down process, which cannot open your files, use the internet or start other programs. If a harmful file crashes it, only that file stays closed: NotepadEX and your documents go on.</p>

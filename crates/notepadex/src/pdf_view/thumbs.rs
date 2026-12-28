@@ -3,12 +3,15 @@
 //! side of it are there, however long the file is. They are drawn one at a
 //! time, and after the pages themselves.
 
+use super::edit::{page_menu, PageAction};
+use super::paint::Paper;
 use super::reader::Doc;
 use super::side::Picked;
 use super::{Rendered, View};
+use crate::scroll_menu::ResponseExt as _;
 use crate::theme::Theme;
 use egui::{pos2, vec2, Align, Align2, Color32, FontId, Rect, Sense, Stroke, StrokeKind, Ui};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::time::Duration;
 
 /// Space around a picture (screen points).
@@ -40,6 +43,12 @@ pub struct Thumbs {
     /// The page that was last brought into view here.
     current: Option<usize>,
     shown: Option<web_time::Instant>,
+    /// The pages chosen, for what is done with several.
+    chosen: BTreeSet<usize>,
+    /// Where Shift goes on from.
+    anchor: usize,
+    /// They are dragged: before which page they go.
+    moving: Option<usize>,
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -101,6 +110,40 @@ impl Thumbs {
         }
     }
 
+    /// The pages are others now: for each the one it was. Their pictures go
+    /// along.
+    pub fn reorder(&mut self, from: &[Option<usize>]) {
+        self.changed(None);
+        let mut pictures = HashMap::new();
+        for (i, old) in from.iter().enumerate() {
+            if let Some(r) = old.and_then(|o| self.pictures.remove(&o)) {
+                pictures.insert(i, r);
+            }
+        }
+        self.pictures = pictures;
+        self.chosen.clear();
+    }
+
+    /// The small picture of page `i`, if there is one.
+    pub fn picture(&self, i: usize) -> Option<egui::TextureId> {
+        self.pictures.get(&i).map(|r| r.texture.id())
+    }
+
+    /// A click on page `i`.
+    fn click(&mut self, i: usize, modifiers: egui::Modifiers) {
+        if modifiers.shift {
+            self.chosen = (self.anchor.min(i)..=self.anchor.max(i)).collect();
+            return;
+        }
+        if !modifiers.command {
+            self.chosen.clear();
+        }
+        if !self.chosen.remove(&i) {
+            self.chosen.insert(i);
+        }
+        self.anchor = i;
+    }
+
     fn put(&mut self, ctx: &egui::Context, i: usize, scale: f32, img: Option<egui::ColorImage>) {
         match img {
             Some(img) => {
@@ -133,10 +176,11 @@ impl Thumbs {
 
     /// Draws the picture that is wanted next: on another thread, or at once
     /// in the web app.
-    pub fn draw(&mut self, ctx: &egui::Context, doc: &Doc) {
+    pub fn draw(&mut self, ctx: &egui::Context, doc: &Doc, paper: Paper) {
         let Some((page, scale)) = self.next.take() else {
             return;
         };
+        let want = super::whole(page, doc.pixels(page, scale), paper);
         #[cfg(not(target_arch = "wasm32"))]
         {
             if self.drawing.is_some() {
@@ -146,7 +190,7 @@ impl Thumbs {
             self.drawing = Some(Drawing { page, scale, done });
             let (doc, ctx) = (doc.clone(), ctx.clone());
             std::thread::spawn(move || {
-                let _ = send.send(doc.page(page, scale));
+                let _ = send.send(doc.draw(want));
                 ctx.request_repaint();
             });
         }
@@ -157,7 +201,7 @@ impl Thumbs {
                 ctx.request_repaint_after(Duration::from_millis(100));
                 return;
             }
-            let img = doc.page(page, scale);
+            let img = doc.draw(want);
             self.put(ctx, page, scale, img);
             ctx.request_repaint();
         }
@@ -192,6 +236,11 @@ pub fn show(ui: &mut Ui, v: &mut View, t: &Theme, tab_id: u64) -> Option<Picked>
     thumbs.receive(ui.ctx());
     thumbs.shown = Some(web_time::Instant::now());
     let mut picked = None;
+    let count = sizes.len();
+    let paper = {
+        let [r, g, b] = v.paper.colour();
+        Color32::from_rgb(r, g, b)
+    };
     egui::ScrollArea::vertical()
         .id_salt(("pdf_thumbs", tab_id))
         .auto_shrink([false, false])
@@ -205,17 +254,53 @@ pub fn show(ui: &mut Ui, v: &mut View, t: &Theme, tab_id: u64) -> Option<Picked>
                 from..to.max(from)
             };
             let seen = within(viewport);
+            // where the pages that are dragged would go
+            let pointer = ui.ctx().pointer_interact_pos();
+            if let (Some(_), Some(p)) = (thumbs.moving, pointer) {
+                thumbs.moving = cells
+                    .iter()
+                    .map(|c| c.translate(origin))
+                    .enumerate()
+                    .filter(|(_, c)| c.y_range().contains(p.y))
+                    .min_by(|a, b| {
+                        let far = |c: &Rect| (c.center().x - p.x).abs();
+                        far(&a.1).total_cmp(&far(&b.1))
+                    })
+                    .map(|(i, c)| {
+                        // beside it, or above and below in one column
+                        let after = match cells.get(1).is_some_and(|c| c.left() > 0.0) {
+                            true => p.x > c.center().x,
+                            false => p.y > c.center().y,
+                        };
+                        i + usize::from(after)
+                    })
+                    .or(thumbs.moving);
+                let edge = ui.clip_rect();
+                if p.y < edge.top() + 24.0 {
+                    ui.scroll_with_delta(vec2(0.0, 10.0));
+                } else if p.y > edge.bottom() - 24.0 {
+                    ui.scroll_with_delta(vec2(0.0, -10.0));
+                }
+                ui.ctx().request_repaint();
+            }
+            let modifiers = ui.input(|i| i.modifiers);
             for i in seen.clone() {
                 let r = cells[i].translate(origin).shrink(2.0);
-                let resp = ui.interact(r, ui.scope_id().with(("pdf_thumb", i)), Sense::click());
+                let resp = ui.interact(
+                    r,
+                    ui.scope_id().with(("pdf_thumb", i)),
+                    Sense::click_and_drag(),
+                );
                 let here = i == current;
                 resp.widget_info(|| {
                     let label = format!("Page {}", i + 1);
                     egui::WidgetInfo::selected(egui::Role::Button, true, here, label)
                 });
                 let p = ui.painter();
-                if here {
-                    p.rect_filled(r, 3.0, t.selection.gamma_multiply(0.5));
+                let chosen = thumbs.chosen.contains(&i);
+                if here || chosen {
+                    let strength = if chosen { 0.9 } else { 0.5 };
+                    p.rect_filled(r, 3.0, t.selection.gamma_multiply(strength));
                 } else if resp.hovered() {
                     p.rect_filled(r, 3.0, t.hot_bg);
                 }
@@ -225,7 +310,7 @@ pub fn show(ui: &mut Ui, v: &mut View, t: &Theme, tab_id: u64) -> Option<Picked>
                 let size = picture_size(sizes[i], cells[i].width());
                 let top = r.top() + PAD - 2.0;
                 let page = Rect::from_min_size(pos2(r.center().x - size.x / 2.0, top), size);
-                p.rect_filled(page, 0.0, Color32::WHITE);
+                p.rect_filled(page, 0.0, paper);
                 if let Some(r) = thumbs.pictures.get(&i) {
                     let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
                     p.image(r.texture.id(), page, whole, Color32::WHITE);
@@ -242,9 +327,60 @@ pub fn show(ui: &mut Ui, v: &mut View, t: &Theme, tab_id: u64) -> Option<Picked>
                     FontId::proportional(11.5),
                     if here { t.text } else { t.dim_text },
                 );
-                if resp.clicked() {
-                    picked = Some(Picked::Page(i));
+                if let Some(before) = thumbs.moving {
+                    // a line where they go
+                    let columns = cells.get(1).is_some_and(|c| c.left() > 0.0);
+                    let c = cells[i].translate(origin);
+                    let line = Stroke::new(3.0, t.accent);
+                    let last = before == count && i + 1 == count;
+                    if before == i || last {
+                        if columns {
+                            let x = if last { c.right() } else { c.left() };
+                            p.vline(x, c.y_range(), line);
+                        } else {
+                            let y = if last { c.bottom() } else { c.top() };
+                            p.hline(c.x_range(), y, line);
+                        }
+                    }
                 }
+                if resp.clicked() {
+                    thumbs.click(i, modifiers);
+                    resp.request_focus();
+                    if !modifiers.shift && !modifiers.command {
+                        picked = Some(Picked::Page(i));
+                    }
+                }
+                if resp.drag_started() {
+                    if !chosen {
+                        thumbs.click(i, egui::Modifiers::NONE);
+                    }
+                    thumbs.moving = Some(i);
+                }
+                if resp.drag_stopped() {
+                    if let Some(before) = thumbs.moving.take() {
+                        let pages = thumbs.chosen.iter().copied().collect();
+                        picked = Some(Picked::Pages(PageAction::Move(pages, before)));
+                    }
+                }
+                if resp.secondary_clicked() && !chosen {
+                    thumbs.click(i, egui::Modifiers::NONE);
+                }
+                if resp.has_focus()
+                    && !thumbs.chosen.is_empty()
+                    && ui.input_mut(|i| i.consume_key(egui::Modifiers::NONE, egui::Key::Delete))
+                {
+                    let pages = thumbs.chosen.iter().copied().collect();
+                    picked = Some(Picked::Pages(PageAction::Delete(pages)));
+                }
+                resp.scroll_context_menu(|ui| {
+                    let mut pages: Vec<usize> = thumbs.chosen.iter().copied().collect();
+                    if pages.is_empty() {
+                        pages.push(i);
+                    }
+                    if let Some(action) = page_menu(ui, pages, count) {
+                        picked = Some(Picked::Pages(action));
+                    }
+                });
             }
 
             // the page shown on the right stays in view here, unless it is

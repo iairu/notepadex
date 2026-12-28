@@ -2,6 +2,7 @@
 //! highlights, comments and filled form fields. They are part of the file,
 //! so every PDF reader draws them, and so does the viewer.
 
+use super::retext::Style;
 use super::write::{num, nums, Val};
 use crate::print_pdf::{face, Fallback, FontFile};
 use hayro::kurbo::{Point, Rect};
@@ -19,7 +20,7 @@ const WIN_ANSI: [char; 32] = [
 ];
 
 /// `c` in WinAnsi.
-fn win_ansi(c: char) -> Option<u8> {
+pub fn win_ansi(c: char) -> Option<u8> {
     match c {
         ' '..='~' | '\u{a0}'..='\u{ff}' => Some(c as u32 as u8),
         '\0' => None,
@@ -79,28 +80,61 @@ pub struct Type {
 
 thread_local! {
     /// The fonts for what is drawn on this thread, besides the built-in ones.
-    static MORE: RefCell<More> = const { RefCell::new(More { fonts: Vec::new(), missing: Vec::new() }) };
+    static MORE: RefCell<More> = const { RefCell::new(More { fonts: Vec::new(), missing: Vec::new(), like: None }) };
 }
 
 struct More {
     fonts: Vec<FontFile>,
     missing: Vec<char>,
+    /// What the font for them should look like.
+    like: Option<Style>,
+}
+
+/// What was looked for in vain.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Lacking {
+    pub chars: Vec<char>,
+    pub like: Option<Style>,
+}
+
+/// The fonts asked for from now on should look like `style`.
+pub fn wish(style: &Style) {
+    MORE.with_borrow_mut(|more| more.like = Some(style.clone()));
+}
+
+/// The font for `c` among those that came with the question.
+pub fn given(c: char) -> Option<FontFile> {
+    Given.font_for(c)
+}
+
+/// One of NotepadEX's own fonts that has `c`.
+pub fn built_in(c: char, mono: bool) -> Option<FontFile> {
+    let mut files = FontFile::builtin();
+    if !mono && files.len() > 1 {
+        files.swap(0, 1);
+    }
+    files
+        .into_iter()
+        .find(|f| face(f).is_some_and(|f| f.glyph_index(c).is_some()))
 }
 
 /// Runs `f` with `fonts`. Says also which characters neither they nor the
 /// built-in ones have: the fonts of the system are not at hand where PDFs
 /// are read.
-pub fn with_fonts<R>(fonts: Vec<FontFile>, f: impl FnOnce() -> R) -> (R, Vec<char>) {
-    MORE.set(More {
+pub fn with_fonts<R>(fonts: Vec<FontFile>, f: impl FnOnce() -> R) -> (R, Lacking) {
+    let with = |fonts| More {
         fonts,
         missing: Vec::new(),
-    });
+        like: None,
+    };
+    MORE.set(with(fonts));
     let result = f();
-    let more = MORE.replace(More {
-        fonts: Vec::new(),
-        missing: Vec::new(),
-    });
-    (result, more.missing)
+    let more = MORE.replace(with(Vec::new()));
+    let lacking = Lacking {
+        chars: more.missing,
+        like: more.like,
+    };
+    (result, lacking)
 }
 
 struct Given;
@@ -118,16 +152,70 @@ impl Fallback for Given {
     }
 }
 
-/// The system's fonts that have `chars`.
-pub fn fonts_for(chars: &[char]) -> Vec<FontFile> {
+/// The names a family may have here, from the name of a font in a PDF:
+/// "TimesNewRomanPS-BoldMT" is of the family "Times New Roman".
+#[cfg_attr(any(test, target_arch = "wasm32"), allow(dead_code))]
+fn families(style: &Style) -> Vec<String> {
+    let name = style.name.split(['-', ',']).next().unwrap_or("");
+    let name = ["PSMT", "MT", "PS"]
+        .iter()
+        .find_map(|end| name.strip_suffix(end))
+        .unwrap_or(name);
+    let mut spaced = String::new();
+    let mut last = ' ';
+    for c in name.chars() {
+        if c.is_uppercase() && last.is_lowercase() {
+            spaced.push(' ');
+        }
+        spaced.push(c);
+        last = c;
+    }
+    let mut all = vec![name.to_string(), spaced];
+    let others: &[&str] = match (style.mono, style.serif) {
+        (true, _) => &[
+            "Courier New",
+            "Liberation Mono",
+            "Menlo",
+            "DejaVu Sans Mono",
+        ],
+        (_, true) => &[
+            "Times New Roman",
+            "Liberation Serif",
+            "Times",
+            "DejaVu Serif",
+        ],
+        _ => &["Arial", "Liberation Sans", "Helvetica", "DejaVu Sans"],
+    };
+    all.extend(others.iter().map(|s| s.to_string()));
+    all.retain(|n| !n.is_empty());
+    all.dedup();
+    all
+}
+
+/// The system's fonts that have what was lacking.
+pub fn fonts_for(lacking: &Lacking) -> Vec<FontFile> {
+    let has = |f: &FontFile, c: char| face(f).is_some_and(|f| f.glyph_index(c).is_some());
+    let mut fonts: Vec<FontFile> = Vec::new();
     #[cfg(any(test, target_arch = "wasm32"))]
     let mut all = crate::print_pdf::NoFallback;
     #[cfg(not(any(test, target_arch = "wasm32")))]
     let mut all = crate::print_pdf::system::System::new();
-    let mut fonts: Vec<FontFile> = Vec::new();
-    for c in chars {
-        let has = |f: &FontFile| face(f).is_some_and(|f| f.glyph_index(*c).is_some());
-        if !fonts.iter().any(has) {
+    #[cfg(not(any(test, target_arch = "wasm32")))]
+    if let Some(like) = &lacking.like {
+        for name in families(like) {
+            if lacking
+                .chars
+                .iter()
+                .all(|c| fonts.iter().any(|f| has(f, *c)))
+            {
+                break;
+            }
+            fonts.extend(all.family(&name, like.bold, like.italic));
+        }
+        fonts.retain(|f| lacking.chars.iter().any(|c| has(f, *c)));
+    }
+    for c in &lacking.chars {
+        if !fonts.iter().any(|f| has(f, *c)) {
             fonts.extend(all.font_for(*c));
         }
     }
@@ -454,7 +542,7 @@ const ASCENT: f64 = 0.75;
 const DESCENT: f64 = 0.21;
 
 /// `text` in lines at most `width` ems wide.
-fn wrap(t: &mut Type, text: &str, width: f64) -> Vec<String> {
+pub fn wrap(t: &mut Type, text: &str, width: f64) -> Vec<String> {
     let mut out = Vec::new();
     for paragraph in text.split('\n') {
         let mut line = String::new();
@@ -731,6 +819,21 @@ mod tests {
         t.show(&mut s, "ľ", Point::new(0.0, 0.0), 10.0);
         assert!(s.contains(" c\n") && s.ends_with("h\nf\n"), "{s}");
         assert!(s.is_ascii());
+    }
+
+    #[test]
+    fn families_by_the_name_of_a_font() {
+        let of = |name: &str| {
+            families(&Style {
+                name: name.into(),
+                ..Default::default()
+            })
+        };
+        assert_eq!(
+            of("TimesNewRomanPS-BoldMT")[..2],
+            ["TimesNewRoman", "Times New Roman"]
+        );
+        assert_eq!(of("Calibri,Bold")[..2], ["Calibri", "Arial"]);
     }
 
     #[test]

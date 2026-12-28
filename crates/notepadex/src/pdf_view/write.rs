@@ -142,6 +142,23 @@ impl Val {
         Val::Array(a.raw_iter().map(|v| Val::from_ref(&v)).collect())
     }
 
+    pub fn get(&self, key: &str) -> Option<&Val> {
+        match self {
+            Val::Dict(d) => d.iter().find(|(k, _)| k == key).map(|(_, v)| v),
+            _ => None,
+        }
+    }
+
+    /// The object this is a reference to.
+    pub fn target(&self) -> Option<ObjectIdentifier> {
+        let Val::Raw(s) = self else {
+            return None;
+        };
+        let mut parts = s.split(' ');
+        let id = ObjectIdentifier::new(parts.next()?.parse().ok()?, parts.next()?.parse().ok()?);
+        (parts.next() == Some("R") && parts.next().is_none()).then_some(id)
+    }
+
     pub fn get_mut(&mut self, key: &str) -> Option<&mut Val> {
         match self {
             Val::Dict(d) => d.iter_mut().find(|(k, _)| k == key).map(|(_, v)| v),
@@ -163,7 +180,20 @@ impl Val {
         }
     }
 
-    fn write(&self, out: &mut String) {
+    /// Puts what `f` gives in the place of each reference within.
+    pub fn each_reference(&mut self, f: &mut impl FnMut(ObjectIdentifier) -> Val) {
+        match self {
+            Val::Raw(_) => {
+                if let Some(id) = self.target() {
+                    *self = f(id);
+                }
+            }
+            Val::Array(a) => a.iter_mut().for_each(|v| v.each_reference(f)),
+            Val::Dict(d) => d.iter_mut().for_each(|(_, v)| v.each_reference(f)),
+        }
+    }
+
+    pub fn write(&self, out: &mut String) {
         match self {
             Val::Raw(s) => out.push_str(s),
             Val::Array(a) => {
@@ -186,6 +216,37 @@ impl Val {
             }
         }
     }
+}
+
+/// `data` in ASCII85, with its end.
+pub fn ascii85(data: &[u8]) -> String {
+    let mut out = String::with_capacity(data.len() / 4 * 5 + data.len() / 60 + 8);
+    let mut line = 0;
+    for part in data.chunks(4) {
+        let mut four = [0; 4];
+        four[..part.len()].copy_from_slice(part);
+        let mut n = u32::from_be_bytes(four);
+        if n == 0 && part.len() == 4 {
+            out.push('z');
+            line += 1;
+        } else {
+            let mut five = [0; 5];
+            for d in five.iter_mut().rev() {
+                *d = b'!' + (n % 85) as u8;
+                n /= 85;
+            }
+            // (a line that starts with "%" is a comment to some programs, but
+            // not within a stream)
+            out.extend(five[..=part.len()].iter().map(|b| *b as char));
+            line += 5;
+        }
+        if line >= 100 {
+            out.push('\n');
+            line = 0;
+        }
+    }
+    out.push_str("~>");
+    out
 }
 
 /// The section at the end of the file, which leads to all the others.
@@ -320,6 +381,48 @@ impl<'a> Update<'a> {
         self.put(dict, Some(content))
     }
 
+    /// A stream of any bytes, packed.
+    pub fn add_bytes(&mut self, mut dict: Val, bytes: &[u8]) -> ObjectIdentifier {
+        let packed = miniz_oxide::deflate::compress_to_vec_zlib(bytes, 6);
+        dict.set("Filter", Val::raw("[/ASCII85Decode /FlateDecode]"));
+        self.add_stream(dict, ascii85(&packed))
+    }
+
+    /// The number of an object that comes later, by [`Update::fill`].
+    pub fn reserve(&mut self) -> ObjectIdentifier {
+        let id = ObjectIdentifier::new(self.next, 0);
+        self.next += 1;
+        id
+    }
+
+    /// Puts an object where one was reserved. `bytes`: it is a stream, of
+    /// those bytes as `val` says they are packed.
+    pub fn fill(&mut self, id: ObjectIdentifier, mut val: Val, bytes: Option<&[u8]>) {
+        let stream = bytes.map(|bytes| {
+            for (key, first) in [("Filter", "/ASCII85Decode"), ("DecodeParms", "null")] {
+                let new = match val.get(key).cloned() {
+                    Some(Val::Array(mut a)) => {
+                        a.insert(0, Val::raw(first));
+                        Val::Array(a)
+                    }
+                    Some(one) => Val::Array(vec![Val::raw(first), one]),
+                    None if key == "Filter" => Val::raw(first),
+                    None => continue,
+                };
+                val.set(key, new);
+            }
+            let content = ascii85(bytes);
+            val.set("Length", Val::raw(content.len().to_string()));
+            content
+        });
+        let body = Body {
+            generation: 0,
+            val,
+            stream,
+        };
+        self.objects.insert(id.obj_number, body);
+    }
+
     /// The object `id`, to be changed.
     pub fn object(&mut self, id: ObjectIdentifier) -> Result<&mut Val, String> {
         if !self.objects.contains_key(&id.obj_number) {
@@ -446,6 +549,12 @@ mod tests {
         assert_eq!(num(-0.0001), "0");
         assert_eq!(num(0.25), "0.25");
         assert_eq!(num(100.0), "100");
+        assert_eq!(ascii85(b"Man \0\0\0\0s"), "9jqo^zEr~>");
+        assert_eq!(
+            Val::raw("12 0 R").target(),
+            Some(ObjectIdentifier::new(12, 0))
+        );
+        assert_eq!(Val::raw("12").target(), None);
         let d = Dict::from_bytes(b"<< /A [1 2.5 (x) 3 0 R] /B << /C /D#20E >> /N true >>").unwrap();
         let mut out = String::new();
         Val::from_dict(&d).write(&mut out);

@@ -246,3 +246,171 @@ fn page_thumbnails() {
         }
     });
 }
+
+fn command(ui: &mut Ui, id: i32) {
+    ui.app().pending_commands.push(id);
+    ui.settle();
+    drawn(ui);
+}
+
+/// The text of a page of the file as it is now.
+fn words(ui: &mut Ui, page: usize) -> String {
+    let doc = crate::pdf_view::reader::Doc::open(ui.app().tab().doc.to_bytes()).unwrap();
+    let text = doc.text(page);
+    text.text(0, text.glyphs.len())
+}
+
+#[test]
+fn edit_pages() {
+    isolated("pdf::edit_pages", || {
+        use crate::pdf_view::*;
+        let path = work_dir().join("report.pdf");
+        std::fs::write(&path, crate::pdf_view::tests::report()).unwrap();
+        let size = vec2(1300.0, 860.0);
+        let mut ui = Ui::sized(false, std::slice::from_ref(&path), size);
+        drawn(&mut ui);
+        press(&mut ui, Role::Button, "Contents");
+        press(&mut ui, Role::Button, "Edit PDF");
+        drawn(&mut ui);
+        ui.shot("pdf-edit");
+
+        // a line is typed over
+        let sales = "Sales went up in every region this quarter.";
+        press(&mut ui, Role::Button, sales);
+        ui.type_text(" Žiadna výnimka!");
+        ui.shot("pdf-edit-typing");
+        ui.key(Modifiers::NONE, Key::Enter);
+        drawn(&mut ui);
+        let longer = format!("{sales} Žiadna výnimka!");
+        assert!(words(&mut ui, 0).contains(&longer));
+        // moved with the pointer, and with the keys
+        let line = find(&ui, Role::Button, &longer).rect;
+        drag(&mut ui, line.center(), line.center() + vec2(60.0, 200.0));
+        drawn(&mut ui);
+        let now = find(&ui, Role::Button, &longer).rect;
+        assert!((now.min - line.min - vec2(60.0, 200.0)).length() < 2.0);
+        ui.key(Modifiers::SHIFT, Key::ArrowDown);
+        drawn(&mut ui);
+        let lower = find(&ui, Role::Button, &longer).rect;
+        assert!(lower.top() > now.top() + 5.0);
+
+        // shapes
+        let free = lower.left_bottom() + vec2(0.0, 40.0);
+        press(&mut ui, Role::Button, "Arrow");
+        drag(&mut ui, free, free + vec2(150.0, 80.0));
+        assert!(ui.text().contains("/OpenArrow"));
+        press(&mut ui, Role::Button, "Rectangle");
+        drag(&mut ui, free + vec2(200.0, 0.0), free + vec2(300.0, 80.0));
+        press(&mut ui, Role::Button, "Pen");
+        drag(&mut ui, free + vec2(320.0, 0.0), free + vec2(400.0, 80.0));
+        press(&mut ui, Role::Button, "Text Box");
+        ui.click_at(free + vec2(0.0, 100.0));
+        ui.type_text("Check this number");
+        ui.click_at(free + vec2(500.0, 160.0));
+        drawn(&mut ui);
+        assert!(ui.text().contains("(Check this number)"));
+        ui.shot("pdf-edit-shapes");
+        // the rectangle goes, and is made larger before
+        let shape = find(&ui, Role::Button, "Rectangle");
+        let shapes = all(&ui, Role::Button, "Rectangle");
+        let shape = shapes
+            .iter()
+            .max_by_key(|s| s.rect.height() as i32)
+            .unwrap_or(&shape);
+        let r = shape.rect;
+        ui.click_at(r.center());
+        drag(&mut ui, r.shrink(3.0).max, r.max + vec2(40.0, 20.0));
+        drawn(&mut ui);
+        let largest = |ui: &Ui| {
+            let all = all(ui, Role::Button, "Rectangle");
+            all.iter().map(|s| s.rect.width()).fold(0.0, f32::max)
+        };
+        assert!((largest(&ui) - r.width() - 43.0).abs() < 4.0);
+        ui.key(Modifiers::NONE, Key::Delete);
+        drawn(&mut ui);
+        assert!(largest(&ui) < r.width());
+        ui.key(Modifiers::COMMAND, Key::Z);
+        drawn(&mut ui);
+        assert!(largest(&ui) > r.width());
+
+        // whole pages
+        command(&mut ui, CMD_PDF_THUMBNAILS);
+        let third = words(&mut ui, 2);
+        let (from, to) = (
+            find(&ui, Role::Button, "Page 3").rect.center(),
+            find(&ui, Role::Button, "Page 1").rect.center_top() + vec2(0.0, 4.0),
+        );
+        drag(&mut ui, from, to);
+        drawn(&mut ui);
+        assert_eq!(words(&mut ui, 0), third);
+        ui.shot("pdf-pages");
+        command(&mut ui, CMD_PDF_ROTATE_RIGHT);
+        command(&mut ui, CMD_PDF_BLANK_PAGE);
+        assert_eq!(open(&mut ui).pages().len(), 4);
+        assert_eq!(words(&mut ui, 1), "");
+        command(&mut ui, CMD_PDF_DELETE_PAGE);
+        assert_eq!(open(&mut ui).pages().len(), 3);
+        assert_eq!(words(&mut ui, 0), third);
+        for _ in 0..4 {
+            ui.key(Modifiers::COMMAND, Key::Z);
+        }
+        drawn(&mut ui);
+        assert_eq!(words(&mut ui, 2), third);
+        assert_eq!(words(&mut ui, 0).lines().count(), 5);
+    });
+}
+
+#[test]
+fn ways_to_read() {
+    isolated("pdf::ways_to_read", || {
+        use crate::pdf_view::*;
+        let path = work_dir().join("report.pdf");
+        std::fs::write(&path, crate::pdf_view::tests::report()).unwrap();
+        let locked = work_dir().join("locked.pdf");
+        std::fs::write(&locked, crate::pdf_view::tests::LOCKED_FILE).unwrap();
+        let size = vec2(1300.0, 860.0);
+        let mut ui = Ui::sized(true, &[path, locked], size);
+        // the one with the password is asked for it
+        drawn(&mut ui);
+        ui.shot("pdf-password");
+        ui.type_text("wrong");
+        ui.key(Modifiers::NONE, Key::Enter);
+        drawn(&mut ui);
+        ui.type_text("secret");
+        ui.key(Modifiers::NONE, Key::Enter);
+        drawn(&mut ui);
+        assert_eq!(find(&ui, Role::TextInput, "").value, "1");
+        ui.shot("pdf-opened");
+
+        ui.app().activate(0);
+        command(&mut ui, CMD_PDF_TWO_PAGES);
+        command(&mut ui, CMD_PDF_PAPER_DARK);
+        ui.shot("pdf-dark-two");
+        assert_eq!(spread_setting(ui.app()), "two");
+        assert_eq!(paper_setting(ui.app()), "dark");
+        command(&mut ui, CMD_PDF_NEXT_PAGE);
+        drawn(&mut ui);
+        assert_eq!(find(&ui, Role::TextInput, "").value, "3");
+        command(&mut ui, CMD_PDF_FIRST_PAGE);
+        command(&mut ui, CMD_PDF_COVER);
+        command(&mut ui, CMD_PDF_PAPER_SEPIA);
+        ui.shot("pdf-sepia-cover");
+        command(&mut ui, CMD_PDF_ONE_PAGE);
+        command(&mut ui, CMD_PDF_PAPER_ORIGINAL);
+        for _ in 0..12 {
+            command(&mut ui, CMD_PDF_ZOOM_IN);
+        }
+        command(&mut ui, CMD_PDF_FIND);
+        ui.type_text("Quarterly");
+        ui.key(Modifiers::NONE, Key::Enter);
+        drawn(&mut ui);
+        ui.shot("pdf-large");
+        // it is drawn in parts by then: not much more than what is in view
+        let id = ui_tab(&mut ui);
+        assert!(weight(ui.app(), id) < 60 << 20);
+    });
+}
+
+fn ui_tab(ui: &mut Ui) -> u64 {
+    ui.app().tab().id
+}
