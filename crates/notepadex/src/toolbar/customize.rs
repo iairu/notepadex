@@ -377,11 +377,13 @@ fn place(
         let x = rect.x_range().shrink(8.0);
         painter.hline(x, c, egui::Stroke::new(1.0, app.theme.line));
     } else {
-        let icon = Rect::from_center_size(pos2(rect.left() + 16.0, c), vec2(16.0, 16.0));
+        let icon = Rect::from_center_size(
+            pos2(rect.left() + 16.0, c),
+            crate::app::icon_size(ui.ctx(), 16.0),
+        );
         match face(app, bar, p, true) {
             Face::Icon(t) | Face::IconText(t, _) => {
-                let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
-                painter.image(t, icon, uv, egui::Color32::WHITE);
+                crate::app::paint_icon(&painter, t, icon, icon.size());
             }
             Face::Text(_) | Face::Initials(_) => {
                 draw_initials(ui, icon, &super::initials(&p.name), colour)

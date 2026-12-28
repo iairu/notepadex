@@ -467,23 +467,23 @@ fn button(
     enabled: bool,
     checked: bool,
 ) -> egui::Response {
-    let size = vec2(icon, icon);
-    let image = |id: &egui::TextureId| egui::Image::new((*id, size));
+    let size = crate::app::icon_size(ui.ctx(), icon);
     let text = |t: &str| RichText::new(t).font(text_font());
-    let button = match face {
-        Face::Icon(i) => egui::Button::image(image(i)),
-        Face::IconText(i, t) => egui::Button::image_and_text(image(i), text(t)),
-        Face::Text(t) => egui::Button::new(text(t)),
-        Face::Initials(_) => egui::Button::new(""),
+    let min = vec2(w, icon + 2.0 * PAD);
+    let look = |b: egui::Button<'static>| {
+        b.frame_when_inactive(checked)
+            .selected(checked)
+            .min_size(min)
     };
-    let button = button
-        .frame_when_inactive(checked)
-        .selected(checked)
-        .min_size(vec2(w, icon + 2.0 * PAD));
     let resp = ui
         .add_enabled_ui(enabled, |ui| {
             ui.spacing_mut().button_padding = vec2(PAD, PAD);
-            ui.add(button)
+            match face {
+                Face::Icon(i) => crate::app::icon_button(ui, *i, size, None, look),
+                Face::IconText(i, t) => crate::app::icon_button(ui, *i, size, Some(text(t)), look),
+                Face::Text(t) => ui.add(look(egui::Button::new(text(t)))),
+                Face::Initials(_) => ui.add(look(egui::Button::new(""))),
+            }
         })
         .inner;
     if let Face::Initials(t) = face {
