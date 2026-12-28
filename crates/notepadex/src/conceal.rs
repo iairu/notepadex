@@ -618,32 +618,38 @@ mod tests {
         // a terminal: a colour for each part of the line
         let line = [
             (0.0, 0.0, "DB_PASSWORD="),
-            (-1.0, 0.0, "hunt"),
-            (-1.0, 0.0, "er2x"),
+            (-1.0, 0.0, "FAKE_"),
+            (-1.0, 0.0, "SECRET1"),
         ];
         assert_eq!(covered(&[], &line), [0, 1, 1]);
         // the same words on rows of their own are none
-        let rows = [(0.0, 0.0, "DB_PASSWORD="), (0.0, 20.0, "hunter2x")];
+        let rows = [(0.0, 0.0, "DB_PASSWORD="), (0.0, 20.0, "FAKE_SECRET1")];
         assert_eq!(covered(&[], &rows), [0, 0]);
         // nor are they by themselves, unless a document has them
-        assert_eq!(covered(&[], &[(0.0, 0.0, "hunter2x")]), [0]);
-        assert_eq!(covered(&["hunter2x"], &[(0.0, 0.0, "is hunter2x!")]), [1]);
+        assert_eq!(covered(&[], &[(0.0, 0.0, "FAKE_SECRET1")]), [0]);
+        assert_eq!(
+            covered(&["FAKE_SECRET1"], &[(0.0, 0.0, "is FAKE_SECRET1!")]),
+            [1]
+        );
         // several rows of one text
         assert_eq!(
-            covered(&["hunter2x"], &[(0.0, 0.0, "hunter2x\n1\nhunter2x")]),
+            covered(
+                &["FAKE_SECRET1"],
+                &[(0.0, 0.0, "FAKE_SECRET1\n1\nFAKE_SECRET1")]
+            ),
             [2]
         );
     }
 
     #[test]
     fn a_secret_that_is_cut_off_is_covered() {
-        let known = "q8Zk3vTn1Lw9XyB4";
+        let known = "FAKESECRET1Lw9XyB4";
         for (text, bars) in [
-            ("q8Zk3vTn1L…", 1),
-            ("q8Zk3vTn", 1),
-            ("q8Zk3vTn and more", 1),
-            ("q8Zk3vTnother", 0),
-            ("q8Zk3", 0),
+            ("FAKESECRET1L…", 1),
+            ("FAKESECRET", 1),
+            ("FAKESECRET and more", 1),
+            ("FAKESECRETother", 0),
+            ("FAKES", 0),
         ] {
             assert_eq!(covered(&[known], &[(0.0, 0.0, text)]), [bars], "{text}");
         }
@@ -653,10 +659,10 @@ mod tests {
     fn a_long_document_is_searched_where_it_is_shown() {
         ON.store(true, Ordering::Relaxed);
         let filler = "ordinary text\n".repeat(4000);
-        let block = format!("{}\n", "MIIEvQIBADANBgkq".repeat(4)).repeat(40);
-        let text = format!(
-            "{filler}é -----BEGIN PRIVATE KEY-----\n{block}-----END PRIVATE KEY-----\n{filler}"
-        );
+        let kind = "PRIVATE KEY";
+        let block = format!("{}\n", "FAKESECRETabcd12".repeat(4)).repeat(40);
+        let text =
+            format!("{filler}é -----BEGIN {kind}-----\n{block}-----END {kind}-----\n{filler}");
         let mut doc = Document::from_text(&text);
         let from = filler.len() + 2 + 28;
         let line = |n: usize| from + n * 65..from + n * 65 + 64;

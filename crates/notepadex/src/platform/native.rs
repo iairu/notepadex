@@ -1359,7 +1359,7 @@ mod win_clipboard {
 
         #[test]
         fn secrets_are_marked_for_the_history() {
-            for (private, text) in [(true, "hunter2x"), (false, "words")] {
+            for (private, text) in [(true, "FAKE_SECRET1"), (false, "words")] {
                 // SAFETY: strings with their ends, as in `set`.
                 unsafe {
                     assert!(set(text, None, None, private));

@@ -10,10 +10,11 @@ use egui::{vec2, Event};
 const LINE: usize = 1;
 
 fn text(password: &str, key: &str) -> String {
+    let kind = "PRIVATE KEY";
     let block = format!("{}\n", key.repeat(4)).repeat(5);
     format!(
         "user = anna\nDB_PASSWORD={password}\nurl = \"postgres://app:{password}@db.local/x\"\n\
-         -----BEGIN PRIVATE KEY-----\n{block}-----END PRIVATE KEY-----\nlast line\n"
+         -----BEGIN {kind}-----\n{block}-----END {kind}-----\nlast line\n"
     )
 }
 
@@ -50,8 +51,8 @@ fn nothing_of_a_password_is_on_the_screen() {
     super::isolated("conceal::nothing_of_a_password_is_on_the_screen", || {
         // (of the same letters: a bar is as wide as what is under it)
         let secrets = [
-            ("hunter2x", "MIIEvQIBADANBgkq"),
-            ("rx2nethu", "vEIIMQqkgBNADABI"),
+            ("FAKE_SECRET1", "FAKESECRETabcd12"),
+            ("1FAKE_SECRET", "abcd12FAKESECRET"),
         ];
         let problems = std::cell::RefCell::new(super::Problems::default());
         let step_in = |file: &str, what: &str, hidden: bool, act: &dyn Fn(&mut Ui)| {
@@ -101,10 +102,10 @@ fn nothing_of_a_password_is_on_the_screen() {
         });
         // a panel that shows what was copied, whole and the password alone
         step("panel", true, &|ui| {
-            select(ui, 24, 32);
+            select(ui, 24, 36);
             ui.h.event(Event::Copy);
             ui.settle();
-            select(ui, 0, 32);
+            select(ui, 0, 36);
             ui.h.event(Event::Copy);
             ui.settle();
             turn_on(ui, IDM_EDIT_CLIPBOARDHISTORY_PANEL);
@@ -122,7 +123,7 @@ fn nothing_of_a_password_is_on_the_screen() {
 #[test]
 fn one_line_can_be_shown() {
     super::isolated("conceal::one_line_can_be_shown", || {
-        let mut hidden = open("settings.env", "hunter2x", "MIIEvQIBADANBgkq");
+        let mut hidden = open("settings.env", "FAKE_SECRET1", "FAKESECRETabcd12");
         run(&mut hidden, CMD_HIDE);
         let at = hidden.app().doc().line_start(LINE) + 14;
         select(&mut hidden, at, at);
@@ -145,7 +146,7 @@ fn one_line_can_be_shown() {
 #[test]
 fn copied_passwords_are_marked() {
     super::isolated("conceal::copied_passwords_are_marked", || {
-        let mut ui = open("settings.env", "hunter2x", "MIIEvQIBADANBgkq");
+        let mut ui = open("settings.env", "FAKE_SECRET1", "FAKESECRETabcd12");
         let marked = |ui: &mut Ui, from: usize, to: usize, event: Event| {
             select(ui, from, to);
             super::take_outside();
@@ -157,9 +158,9 @@ fn copied_passwords_are_marked() {
         assert!(!marked(&mut ui, 0, 11, Event::Copy));
         assert_eq!(ui.clipboard, "user = anna");
         // with its name, alone, and a part of it
-        assert!(marked(&mut ui, 0, 32, Event::Copy));
-        assert!(marked(&mut ui, 24, 32, Event::Copy));
-        assert_eq!(ui.clipboard, "hunter2x");
+        assert!(marked(&mut ui, 0, 36, Event::Copy));
+        assert!(marked(&mut ui, 24, 36, Event::Copy));
+        assert_eq!(ui.clipboard, "FAKE_SECRET1");
         assert!(marked(&mut ui, 25, 30, Event::Copy));
         let page = |ui: &mut Ui, on| {
             let page = ui.app().dialogs.preference_page_mut("MISC.");
@@ -167,10 +168,10 @@ fn copied_passwords_are_marked() {
             ui.settle();
         };
         page(&mut ui, false);
-        assert!(!marked(&mut ui, 24, 32, Event::Copy));
+        assert!(!marked(&mut ui, 24, 36, Event::Copy));
         page(&mut ui, true);
         // it is gone from the text when the clipboard gets it
-        assert!(marked(&mut ui, 24, 32, Event::Cut));
-        assert_eq!(ui.clipboard, "hunter2x");
+        assert!(marked(&mut ui, 24, 36, Event::Cut));
+        assert_eq!(ui.clipboard, "FAKE_SECRET1");
     });
 }

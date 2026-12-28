@@ -416,9 +416,12 @@ mod tests {
             .collect()
     }
 
-    /// (Put together here, so that no scanner takes this file for a leak.)
+    // (What looks like a secret is put together here and not written out, so
+    // that no scanner takes this file for a leak, and says FAKE SECRET.)
+    const KIND: &str = "PRIVATE KEY";
+
     fn github() -> String {
-        format!("ghp_{}", "a1B2c3D4e5F6".repeat(3))
+        format!("ghp_FAKESECRET{}", "a1B2c3D4e5F6G".repeat(2))
     }
 
     #[test]
@@ -426,29 +429,28 @@ mod tests {
         let key = github();
         let text = format!("let x = call(\"{key}\");");
         assert_eq!(found(&text), [(key.as_str(), "GitHub token")]);
-        let claude = format!("sk-ant-api03-{}", "aB3_".repeat(10));
+        let claude = format!("sk-ant-api03-FAKESECRET{}", "aB3_".repeat(10));
         assert_eq!(found(&claude), [(claude.as_str(), "Anthropic API key")]);
-        let aws = format!("AKIA{}", "Q3EGR2TWPLNZ7VKD");
+        let aws = format!("AKIA{}", "FAKESECRET2TWPLN");
         assert_eq!(found(&aws), [(aws.as_str(), "AWS key")]);
         assert_eq!(
-            found("postgres://app:tr0ub4dor@db.local/x"),
-            [("tr0ub4dor", "password in an address")]
+            found(&format!("postgres://app:{}@db.local/x", "FAKE_SECRET1")),
+            [("FAKE_SECRET1", "password in an address")]
         );
     }
 
     #[test]
     fn values_are_secrets_by_their_name() {
-        for (text, value) in [
-            ("password = \"hunter2!\"", "hunter2!"),
-            ("DB_PASSWORD=hunter22", "hunter22"),
-            ("  password: s3cretly # old", "s3cretly"),
-            ("\"clientSecret\": \"q8Zk3vTn1Lw9XyB4\"", "q8Zk3vTn1Lw9XyB4"),
-            (
-                "const API_KEY: &str = \"q8Zk3vTn1Lw9XyB4\";",
-                "q8Zk3vTn1Lw9XyB4",
-            ),
-            (r#"{\"apiKey\": \"q8Zk3vTn1Lw9XyB4\"}"#, "q8Zk3vTn1Lw9XyB4"),
+        let key = &["FAKESECRET", "1Lw9XyB4"].concat();
+        for (before, value, after) in [
+            ("password = \"", "FAKE_SECRET1!", "\""),
+            ("DB_PASSWORD=", "FAKE_SECRET1", ""),
+            ("  password: ", "FAKE_SECRET2", " # old"),
+            ("\"clientSecret\": \"", key, "\""),
+            ("const API_KEY: &str = \"", key, "\";"),
+            (r#"{\"apiKey\": \""#, key, r#"\"}"#),
         ] {
+            let text = &format!("{before}{value}{after}");
             let got = found(text);
             assert_eq!(got.len(), 1, "{text}");
             assert_eq!(got[0].0, value, "{text}");
@@ -462,11 +464,11 @@ mod tests {
             "password: \"Enter your password\"",
             "password = os.environ[\"DB_PASSWORD\"]",
             "API_KEY=${API_KEY}",
-            "api_key = \"your-api-key-goes-here-123\"",
+            &format!("api_key = \"{}\"", "your-FAKE-SECRET-goes-here-123"),
             "token_type = \"github-token-version-2\"",
-            "postgres://user:password@localhost/db",
-            "if text.contains(\"-----BEGIN PRIVATE KEY-----\") {",
-            "AKIAIOSFODNN7EXAMPLE",
+            &format!("postgres://user:{}@localhost/db", "password"),
+            &format!("if text.contains(\"-----BEGIN {KIND}-----\") {{"),
+            &format!("AKIA{}", "DUMMYFAKESECRET2"),
             "commit 4fe83d837a1b2c3d4e5f60718293a4b5c6d7e8f9",
             "password: config.password2",
         ] {
@@ -477,14 +479,13 @@ mod tests {
     #[test]
     fn a_private_key_keeps_its_lines() {
         let line = "MIIEvQIBADANBgkqhkiG9w0BAQEFAASC".repeat(2);
-        let text =
-            format!("a\n-----BEGIN PRIVATE KEY-----\n{line}\n{line}\n-----END PRIVATE KEY-----\nb");
+        let text = format!("a\n-----BEGIN {KIND}-----\n{line}\n{line}\n-----END {KIND}-----\nb");
         let leaks = find(&text);
         assert_eq!(leaks.len(), 2);
         let hidden = replace(&text, &leaks, |_| "X".into());
         assert_eq!(
             hidden,
-            "a\n-----BEGIN PRIVATE KEY-----\nX\nX\n-----END PRIVATE KEY-----\nb"
+            format!("a\n-----BEGIN {KIND}-----\nX\nX\n-----END {KIND}-----\nb")
         );
     }
 
