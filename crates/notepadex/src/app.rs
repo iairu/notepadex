@@ -4943,7 +4943,9 @@ impl App {
                 commands.extend(ctx.input_mut(|i| keys.translate(&mut i.events, taken)));
             }
             for (shortcut, id) in &self.shortcuts {
-                if in_field && crate::field_keys::edits(shortcut) {
+                if in_field && crate::field_keys::edits(shortcut)
+                    || in_field && self.dialogs.find_takes(shortcut)
+                {
                     continue;
                 }
                 if ctx.input_mut(|i| consume_shortcut(i, shortcut)) {

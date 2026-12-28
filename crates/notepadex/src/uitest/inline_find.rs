@@ -109,6 +109,41 @@ fn the_dialog_highlights_all_matches() {
     });
 }
 
+/// Enter goes forwards and Ctrl+Enter backwards, again and again; with
+/// "Backward direction" it is the other way round.
+#[test]
+fn enter_and_ctrl_enter_in_the_dialog() {
+    isolated("inline_find::enter_and_ctrl_enter_in_the_dialog", || {
+        let text = "one two\nOne three\nnone\n";
+        let mut ui = open(false, text);
+        for command in [IDM_SEARCH_FIND, IDM_SEARCH_REPLACE] {
+            let find = &mut ui.app().dialogs.find;
+            find.set_checked("IDC_BACKWARDDIRECTION", false);
+            ui.app().doc().set_caret(0, false);
+            run(&mut ui, command);
+            ui.key(CTRL, Key::A);
+            ui.type_text("one");
+            super::take_ran();
+            let go = |ui: &mut Ui, m: Modifiers| {
+                ui.key(m, Key::Enter);
+                ui.settle();
+                sel(ui).0
+            };
+            let there = [NONE, NONE, NONE, CTRL, CTRL, NONE, CTRL, CTRL];
+            let at = there.map(|m| go(&mut ui, m));
+            assert_eq!(at, [0, 8, 19, 8, 0, 8, 0, 19]);
+            let find = &mut ui.app().dialogs.find;
+            find.set_checked("IDC_BACKWARDDIRECTION", true);
+            assert_eq!([NONE, CTRL].map(|m| go(&mut ui, m)), [8, 19]);
+            // no command of the menus ran, and the text is as it was
+            assert!(super::take_ran().is_empty());
+            assert_eq!(ui.text(), text);
+            assert_eq!(ui.app().dialogs.find.text("IDFINDWHAT"), "one");
+            ui.key(NONE, Key::Escape);
+        }
+    });
+}
+
 #[test]
 fn finds_while_typing() {
     isolated("inline_find::finds_while_typing", || {
@@ -134,6 +169,11 @@ fn finds_while_typing() {
             ui.key(NONE, Key::Enter);
             assert_eq!(sel(&mut ui), (0, 3));
             ui.key(Modifiers::SHIFT, Key::Enter);
+            assert_eq!(sel(&mut ui), (19, 22));
+            // Ctrl+Enter goes back too
+            ui.key(NONE, Key::Enter);
+            assert_eq!(sel(&mut ui), (0, 3));
+            ui.key(CTRL, Key::Enter);
             assert_eq!(sel(&mut ui), (19, 22));
             click(&mut ui, "Previous Match");
             assert_eq!(sel(&mut ui), (8, 11));
