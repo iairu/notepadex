@@ -1357,6 +1357,8 @@ pub struct ListState {
     drawn_pass: u64,
     reload: bool,
     icons: HashMap<String, egui::TextureHandle>,
+    /// Their size, in pixels of the screen.
+    icon_px: u32,
     /// Preferences > "Sort functions (A to Z) by default"
     /// (`<GUIConfig name="MISC" sortFunctionList>`).
     pub sort_by_default: bool,
@@ -1681,12 +1683,13 @@ impl crate::app::App {
             if r.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
                 view.filter.clear();
             }
+            let icon_size = crate::app::icon_size(ui.ctx(), 16.0);
             let tool = |ui: &mut egui::Ui, tex: Option<egui::TextureId>, on: bool, alt: &str| {
-                let b = match tex {
-                    Some(id) => egui::Button::image(egui::Image::new((id, vec2(16.0, 16.0)))),
-                    None => egui::Button::new(alt),
-                };
-                ui.add(b.selected(on).frame_when_inactive(on))
+                let look = |b: egui::Button<'static>| b.selected(on).frame_when_inactive(on);
+                match tex {
+                    Some(id) => crate::app::icon_button(ui, id, icon_size, None, look),
+                    None => ui.add(look(egui::Button::new(alt.to_owned()))),
+                }
             };
             if tool(ui, sort_icon, view.sorted, "A↓")
                 .on_hover_text(sort_tip.as_ref())
@@ -1800,16 +1803,10 @@ impl crate::app::App {
                         ));
                     }
                     if let Some(id) = tex {
-                        let r = egui::Rect::from_min_size(
-                            egui::pos2(left + 18.0, rect.center().y - 8.0),
-                            vec2(16.0, 16.0),
-                        );
-                        ui.painter().image(
-                            id,
-                            r,
-                            egui::Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)),
-                            Color32::WHITE,
-                        );
+                        let c = egui::pos2(left + 26.0, rect.center().y);
+                        let size = crate::app::icon_size(ui.ctx(), 16.0);
+                        let r = egui::Rect::from_center_size(c, size);
+                        crate::app::paint_icon(ui.painter(), id, r, size);
                     }
                     ui.painter().galley(
                         egui::pos2(left + 38.0, rect.center().y - galley.size().y / 2.0),
@@ -1878,9 +1875,12 @@ impl crate::app::App {
 
     fn function_list_icons(&mut self, ctx: &egui::Context) {
         let fl = &mut self.panels.function_list;
-        if !fl.icons.is_empty() {
+        // another screen, or another zoom: made anew to stay sharp
+        let px = crate::app::icon_pixel_size(ctx, 16);
+        if !fl.icons.is_empty() && fl.icon_px == px {
             return;
         }
+        fl.icon_px = px;
         use crate::icon_palette::{Hue, Role};
         let palette = crate::file_icons::look(ctx).palette;
         for set in ["standard", "dark"] {
@@ -1895,7 +1895,7 @@ impl crate::app::App {
                 let path = format!("icons/{set}/{name}");
                 // with an icon theme: the plain shapes, in its colours
                 let img = match palette {
-                    Some(p) => crate::app::load_icon_sized(&format!("icons/dark/{name}"), 32).map(
+                    Some(p) => crate::app::load_icon_sized(&format!("icons/dark/{name}"), px).map(
                         |mut img| {
                             let colour = match name {
                                 ICON_NODE => p.role(Role::Hue(Hue::Orange)),
@@ -1906,10 +1906,15 @@ impl crate::app::App {
                             img
                         },
                     ),
-                    None => crate::app::load_icon_sized(&path, 32),
+                    None => crate::app::load_icon_sized(&path, px),
                 };
                 if let Some(img) = img {
-                    let tex = crate::textures::kept(ctx, &path, img, egui::TextureOptions::LINEAR);
+                    let tex = crate::textures::kept(
+                        ctx,
+                        format!("{path}#{px}"),
+                        img,
+                        egui::TextureOptions::LINEAR,
+                    );
                     fl.icons.insert(path, tex);
                 }
             }

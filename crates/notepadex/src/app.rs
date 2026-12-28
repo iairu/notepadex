@@ -106,10 +106,47 @@ fn near_tab_bar(tb: &crate::window_prefs::TabBar, bar: Rect, p: egui::Pos2) -> b
 }
 
 /// The physical pixel size of a logical `size`-point icon at the current DPI.
-fn icon_pixel_size(ctx: &egui::Context, logical: u32) -> u32 {
-    (logical as f32 * ctx.pixels_per_point().max(1.0))
-        .round()
-        .max(1.0) as u32
+pub fn icon_pixel_size(ctx: &egui::Context, logical: u32) -> u32 {
+    (logical as f32 * ctx.pixels_per_point()).round().max(1.0) as u32
+}
+
+/// The size, in points, at which an icon of [`icon_pixel_size`] has one pixel
+/// of its own for each of the screen. At a scale of 110% that is not quite
+/// `logical`: 16 points would be 17.6 pixels, and the icon would be blurred.
+pub fn icon_size(ctx: &egui::Context, logical: f32) -> egui::Vec2 {
+    let ppp = ctx.pixels_per_point();
+    egui::Vec2::splat((logical * ppp).round().max(1.0) / ppp)
+}
+
+/// Paints an icon of [`icon_size`] in the middle of `rect`, on whole pixels.
+/// (egui's `Image` rounds the left and the right edge one by one, so that an
+/// icon is one pixel too wide or too narrow at some scales.)
+pub fn paint_icon(p: &egui::Painter, icon: egui::TextureId, rect: Rect, size: egui::Vec2) {
+    use egui::emath::GuiRounding as _;
+    let at = (rect.center() - size / 2.0).round_to_pixels(p.pixels_per_point());
+    let all = Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0));
+    p.image(icon, Rect::from_min_size(at, size), all, Color32::WHITE);
+}
+
+/// A button with an icon that [`paint_icon`] paints, and `text` beside it.
+pub fn icon_button(
+    ui: &mut egui::Ui,
+    icon: egui::TextureId,
+    size: egui::Vec2,
+    text: Option<egui::RichText>,
+    look: impl FnOnce(egui::Button<'static>) -> egui::Button<'static>,
+) -> egui::Response {
+    let id = egui::IdSalt::new("icon");
+    let place = egui::Atom::custom(id, size);
+    let button = match text {
+        Some(text) => egui::Button::new((place, text)),
+        None => egui::Button::new(place),
+    };
+    let shown = look(button).atom_ui(ui);
+    if let Some(rect) = shown.rect(id) {
+        paint_icon(ui.painter(), icon, rect, size);
+    }
+    shown.response
 }
 
 /// The icons of a toolbar button in the icon set and colours of
@@ -4172,8 +4209,13 @@ impl App {
                     crate::file_icons::badge(ui.painter(), r, state, fill);
                 } else if let Some(tex) = self.tab_icons.get(icon) {
                     let c = at(6.0 + 8.0, 1.0);
-                    egui::Image::new((tex.id(), vec2(16.0, 16.0)))
-                        .paint_at(ui, Rect::from_center_size(c, vec2(16.0, 16.0)));
+                    let size = icon_size(ui.ctx(), 16.0);
+                    paint_icon(
+                        ui.painter(),
+                        tex.id(),
+                        Rect::from_center_size(c, size),
+                        size,
+                    );
                 }
                 let p = ui.painter();
                 let text_start = 6.0 + 16.0 + 4.0;

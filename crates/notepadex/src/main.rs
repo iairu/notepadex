@@ -290,6 +290,9 @@ mod session;
 mod settings_json;
 mod setup;
 mod sftp;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod sharpness;
 #[cfg(windows)]
 mod shell_menu;
 mod shells;
