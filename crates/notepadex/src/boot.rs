@@ -236,6 +236,11 @@ impl eframe::App for Boot {
         if let Some(app) = &mut self.app {
             app.logic(ctx, frame);
         } else {
+            // nothing is open yet
+            #[cfg(unix)]
+            if crate::interrupt::asked() {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
             crate::gpu::choice::alive();
         }
     }

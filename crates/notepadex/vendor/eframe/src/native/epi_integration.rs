@@ -272,6 +272,8 @@ pub struct EpiIntegration {
 
     /// NotepadEX: whether the Start menu was told of this press of it.
     start_menu_told: bool,
+    /// NotepadEX: see [`Self::closes_unseen`].
+    closes_unseen: bool,
 
     #[cfg(feature = "persistence")]
     persist_window: bool,
@@ -365,6 +367,7 @@ impl EpiIntegration {
             can_drag_window: false,
             super_held: false,
             start_menu_told: false,
+            closes_unseen: false,
             #[cfg(feature = "persistence")]
             persist_window: native_options.persist_window,
             restored_window_settings,
@@ -430,6 +433,14 @@ impl EpiIntegration {
             }
         }
         response
+    }
+
+    /// NotepadEX: whether the main window was asked to close while nobody sees
+    /// it. Its ui runs then, without being painted: the app decides there
+    /// whether it closes, which may take a few frames.
+    pub fn closes_unseen(&mut self, main: &egui::ViewportInfo, seen: bool) -> bool {
+        self.closes_unseen = !seen && (self.closes_unseen || main.close_requested());
+        self.closes_unseen
     }
 
     pub fn pre_update(&mut self) {

@@ -816,6 +816,10 @@ impl WgpuWinitRunning<'_> {
                     .actions_requested
                     .iter()
                     .any(egui_winit::ActionRequested::wants_paint);
+            // NotepadEX: it is asked whether it closes, but not painted
+            let is_visible = is_visible && mode == PassMode::Full;
+            let closes_unseen = viewport_id == ViewportId::ROOT
+                && integration.closes_unseen(&viewport.info, is_visible);
 
             {
                 profiling::scope!("set_window");
@@ -827,8 +831,9 @@ impl WgpuWinitRunning<'_> {
             };
             let mut raw_input = egui_winit.take_egui_input(window);
 
-            let show_ui = mode == PassMode::Full
-                && (is_visible || is_viewport_or_descendant_visible(viewports, viewport_id));
+            let show_ui = closes_unseen
+                || mode == PassMode::Full
+                    && (is_visible || is_viewport_or_descendant_visible(viewports, viewport_id));
 
             integration.pre_update();
 

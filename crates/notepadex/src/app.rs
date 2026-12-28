@@ -4779,6 +4779,8 @@ impl eframe::App for App {
         crate::crash::part("lock", || crate::away::poll(self, ctx));
         crate::interface_zoom::apply(self, ctx);
         crate::crash::part("tray", || crate::tray::poll(self, ctx));
+        #[cfg(unix)]
+        crate::crash::part("interrupt", || crate::interrupt::poll(self, ctx));
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::part("arrivals", || crate::platform::arrivals(self, ctx));
         #[cfg(not(target_arch = "wasm32"))]
