@@ -50,6 +50,7 @@ pub enum Picked {
     Goal(Goal),
     Note(usize, ObjectIdentifier),
     Page(usize),
+    Pages(super::edit::PageAction),
 }
 
 /// The colour a comment shows in.

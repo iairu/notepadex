@@ -404,6 +404,18 @@ pub const VIEW: &[Setting] = &[
         get: |a| crate::pdf_view::side_setting(a).into(),
         set: |a, v| crate::pdf_view::set_side(a, v),
     },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pdfPaper",
+        get: |a| crate::pdf_view::paper_setting(a).into(),
+        set: |a, v| crate::pdf_view::set_paper(a, v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pdfSpread",
+        get: |a| crate::pdf_view::spread_setting(a).into(),
+        set: |a, v| crate::pdf_view::set_spread(a, v),
+    },
     // View > Live Markdown Editing (crate::live_markdown)
     Setting {
         gui_config: "NotepadEXView",

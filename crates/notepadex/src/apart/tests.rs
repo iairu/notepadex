@@ -139,7 +139,7 @@ fn pdfs_are_the_same_from_the_process() {
 fn a_pdf_outlives_its_process() {
     let reader = Arc::new(PdfReader::apart());
     let doc = Doc::open_at(reader.clone(), report()).unwrap();
-    let Place::Apart(link) = &reader.0 else {
+    let Place::Apart(link) = &reader.place else {
         panic!();
     };
     link.end_for_tests();
@@ -178,10 +178,7 @@ fn a_question_that_takes_too_long_is_ended() {
     let reader = PdfReader::apart();
     reader.open(1, &file, None).unwrap();
     let began = Instant::now();
-    let ask = pdf::Ask::Page {
-        page: 0,
-        scale: 1.0,
-    };
+    let ask = pdf::Ask::Page(crate::pdf_view::reader::Wanted::whole(0, [612, 792]));
     let limit = Duration::from_secs(1);
     let e = reader.ask(1, &file, ask, Vec::new(), limit).unwrap_err();
     assert!(e.contains("too long"), "{e}");

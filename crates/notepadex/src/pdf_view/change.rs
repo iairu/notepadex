@@ -39,19 +39,19 @@ pub fn pdf_date(secs: u64) -> String {
     )
 }
 
-fn page(pdf: &Pdf, index: usize) -> Result<&Page<'_>, String> {
+pub fn page(pdf: &Pdf, index: usize) -> Result<&Page<'_>, String> {
     pdf.pages()
         .get(index)
         .ok_or_else(|| "the page is gone".to_string())
 }
 
 /// Shown points to the page's own.
-fn back(t: Affine, p: Pos2) -> Point {
+pub fn back(t: Affine, p: Pos2) -> Point {
     t.inverse() * Point::new(f64::from(p.x), f64::from(p.y))
 }
 
 /// Adds the annotation `id` to page `index`.
-fn attach(u: &mut Update<'_>, index: usize, id: ObjectIdentifier) -> Result<(), String> {
+pub fn attach(u: &mut Update<'_>, index: usize, id: ObjectIdentifier) -> Result<(), String> {
     let raw = page(u.pdf, index)?.raw();
     let page_id = raw.obj_id().ok_or("the page cannot be changed")?;
     let item = reference(id);
@@ -71,7 +71,7 @@ fn attach(u: &mut Update<'_>, index: usize, id: ObjectIdentifier) -> Result<(), 
     Ok(())
 }
 
-fn note(kind: &str, rect: hayro::kurbo::Rect, colour: Rgb, words: &str, by: &By) -> Val {
+pub fn note(kind: &str, rect: hayro::kurbo::Rect, colour: Rgb, words: &str, by: &By) -> Val {
     Val::dict([
         ("Type", Val::raw("/Annot")),
         ("Subtype", Val::name(kind.as_bytes())),
