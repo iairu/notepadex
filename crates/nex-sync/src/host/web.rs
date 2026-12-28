@@ -3,7 +3,7 @@
 use super::{
     handle, parse_redirect, Command, Event, KeyKeeper, KEY_NAME, NEWEST_NAME, WEB_REDIRECT_URI,
 };
-use crate::{Client, HttpRequest, HttpResponse, Platform, SyncEngine};
+use crate::{Client, HttpRequest, HttpResponse, Platform, Progress, SyncEngine};
 use crate::{EmbeddedHost, Place, Stamp};
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
@@ -12,7 +12,8 @@ use std::rc::Rc;
 use wasm_bindgen::{JsCast, JsValue};
 use wasm_bindgen_futures::{spawn_local, JsFuture};
 
-struct Web;
+/// With the host whose user is told how far a round is.
+struct Web(Option<Rc<Shared>>);
 
 fn text(error: JsValue) -> String {
     error
@@ -140,6 +141,14 @@ impl Platform for Web {
         })
     }
 
+    fn progress(&self, progress: Progress) {
+        if let Some(shared) = &self.0 {
+            let event = Event::Progress(progress);
+            shared.outbox.borrow_mut().push_back(event);
+            (shared.wake)();
+        }
+    }
+
     fn random_bytes(&self, buf: &mut [u8]) {
         random_bytes(buf);
     }
@@ -228,7 +237,7 @@ fn watch(shared: &Rc<Shared>) {
     let shared = shared.clone();
     spawn_local(async move {
         loop {
-            let answer = match Web.http(current.clone()).await {
+            let answer = match Web(None).http(current.clone()).await {
                 Ok(response) => SyncEngine::parse_watch(&response),
                 Err(_) => crate::Watched {
                     changed: false,
@@ -315,6 +324,7 @@ impl Host {
         }
         let shared = self.shared.clone();
         spawn_local(async move {
+            let web = Web(Some(shared.clone()));
             loop {
                 let batch = std::mem::take(&mut *shared.inbox.borrow_mut());
                 if batch.is_empty() {
@@ -326,8 +336,8 @@ impl Host {
                     break;
                 };
                 let mut keeper = shared.keeper.take();
-                keeper.before(&mut engine, &Web, || (shared.vault.read)(KEY_NAME));
-                let (events, state) = handle(&mut engine, &Web, batch).await;
+                keeper.before(&mut engine, &web, || (shared.vault.read)(KEY_NAME));
+                let (events, state) = handle(&mut engine, &web, batch).await;
                 if let Some(key) = keeper.after(&engine) {
                     match key {
                         Some(key) => (shared.vault.write)(KEY_NAME, &key),
@@ -338,6 +348,9 @@ impl Host {
                 *shared.engine.borrow_mut() = Some(engine);
                 if let Some(state) = state {
                     (shared.vault.write)(LINK_NAME, &state);
+                }
+                if events.iter().any(|e| matches!(e, Event::Linked)) {
+                    shared.inbox.borrow_mut().insert(0, Command::Sync);
                 }
                 shared.outbox.borrow_mut().extend(events);
                 (shared.wake)();

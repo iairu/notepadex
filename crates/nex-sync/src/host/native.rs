@@ -5,19 +5,25 @@ use super::{
     handle, parse_redirect, Command, DiskFolders, Event, KeyKeeper, DESKTOP_REDIRECT_PORT,
     DESKTOP_REDIRECT_URI, KEY_NAME, NEWEST_NAME,
 };
-use crate::{Client, HttpRequest, HttpResponse, Platform, SyncEngine};
+use crate::{Client, HttpRequest, HttpResponse, Platform, Progress, Step, SyncEngine};
 use serde_json::Value;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering::Relaxed};
+use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender, TryRecvError};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 struct Native {
     agent: ureq::Agent,
     folders: Option<DiskFolders>,
+    /// Tells the user how far a round is.
+    tell: Option<Box<dyn Fn(Progress)>>,
 }
+
+/// So many files are downloaded at the same time.
+const AT_ONCE: usize = 8;
 
 impl Platform for Native {
     fn folders(&self) -> Option<&dyn crate::FolderHost> {
@@ -29,47 +35,36 @@ impl Platform for Native {
     }
 
     async fn http(&self, request: HttpRequest) -> Result<HttpResponse, String> {
-        // Development hook: talk to `examples/fake_dropbox` instead.
-        #[cfg(debug_assertions)]
-        let request = match std::env::var("NOTEPADEX_DROPBOX_TEST_SERVER") {
-            Ok(server) => HttpRequest {
-                url: request
-                    .url
-                    .replace("https://api.dropboxapi.com", &server)
-                    .replace("https://notify.dropboxapi.com", &server)
-                    .replace("https://content.dropboxapi.com", &server),
-                ..request
-            },
-            Err(_) => request,
+        send(&self.agent, request)
+    }
+
+    fn at_once(&self) -> usize {
+        AT_ONCE
+    }
+
+    async fn http_all(&self, requests: Vec<HttpRequest>) -> Vec<Result<HttpResponse, String>> {
+        let answers: Vec<OnceLock<_>> = requests.iter().map(|_| OnceLock::new()).collect();
+        let (next, agent) = (AtomicUsize::new(0), &self.agent);
+        let work = || {
+            while let Some(at) = Some(next.fetch_add(1, Relaxed)).filter(|n| *n < requests.len()) {
+                let _ = answers[at].set(send(agent, requests[at].clone()));
+            }
         };
-        let mut call = self.agent.request(request.method, &request.url);
-        for (name, value) in &request.headers {
-            call = call.set(name, value);
+        std::thread::scope(|scope| {
+            for _ in 1..requests.len().min(AT_ONCE) {
+                // (Without another thread, this one does it all.)
+                let _ = std::thread::Builder::new().spawn_scoped(scope, work);
+            }
+            work();
+        });
+        let answer = |a: OnceLock<_>| a.into_inner().unwrap_or(Err("not sent".into()));
+        answers.into_iter().map(answer).collect()
+    }
+
+    fn progress(&self, progress: Progress) {
+        if let Some(tell) = &self.tell {
+            tell(progress);
         }
-        let response = match call.send_bytes(&request.body) {
-            Ok(response) | Err(ureq::Error::Status(_, response)) => response,
-            Err(e) => return Err(e.to_string()),
-        };
-        let status = response.status();
-        let headers = response
-            .headers_names()
-            .into_iter()
-            .filter_map(|name| {
-                let value = response.header(&name)?.to_owned();
-                Some((name, value))
-            })
-            .collect();
-        let mut body = Vec::new();
-        response
-            .into_reader()
-            .take(crate::MAX_DOC_BYTES as u64 + 1024)
-            .read_to_end(&mut body)
-            .map_err(|e| e.to_string())?;
-        Ok(HttpResponse {
-            status,
-            headers,
-            body,
-        })
     }
 
     fn random_bytes(&self, buf: &mut [u8]) {
@@ -122,6 +117,50 @@ impl Platform for Native {
     fn drop_newest(&self) {
         Host::remove(NEWEST_NAME);
     }
+}
+
+fn send(agent: &ureq::Agent, request: HttpRequest) -> Result<HttpResponse, String> {
+    // Development hook: talk to `examples/fake_dropbox` instead.
+    #[cfg(debug_assertions)]
+    let request = match std::env::var("NOTEPADEX_DROPBOX_TEST_SERVER") {
+        Ok(server) => HttpRequest {
+            url: request
+                .url
+                .replace("https://api.dropboxapi.com", &server)
+                .replace("https://notify.dropboxapi.com", &server)
+                .replace("https://content.dropboxapi.com", &server),
+            ..request
+        },
+        Err(_) => request,
+    };
+    let mut call = agent.request(request.method, &request.url);
+    for (name, value) in &request.headers {
+        call = call.set(name, value);
+    }
+    let response = match call.send_bytes(&request.body) {
+        Ok(response) | Err(ureq::Error::Status(_, response)) => response,
+        Err(e) => return Err(e.to_string()),
+    };
+    let status = response.status();
+    let headers = response
+        .headers_names()
+        .into_iter()
+        .filter_map(|name| {
+            let value = response.header(&name)?.to_owned();
+            Some((name, value))
+        })
+        .collect();
+    let mut body = Vec::new();
+    response
+        .into_reader()
+        .take(crate::MAX_DOC_BYTES as u64 + 1024)
+        .read_to_end(&mut body)
+        .map_err(|e| e.to_string())?;
+    Ok(HttpResponse {
+        status,
+        headers,
+        body,
+    })
 }
 
 /// Where the documents are kept as the cloud last had them.
@@ -203,9 +242,16 @@ pub struct Vault {
     pub delete: fn(&str),
 }
 
+/// The link is there, and its token does not come.
+const LOCKED: &str = "The system's credential store did not give the sign-in back. Unlock it and \
+                      restart NotepadEX, or link again.";
+
 /// Reads and writes `sync.json`, with the token of the link in the
-/// [`Vault`] instead of the file. Without a vault, or when it refuses the
-/// token, the token is in the file, which only the user can read.
+/// [`Vault`] instead of the file. A token goes to the file first, which only
+/// the user can read, and from there to the vault, on a thread of its own:
+/// a vault that asks the user something, or never answers, holds up neither
+/// the sign-in nor the sync. Without a vault, or when it refuses the token,
+/// the token stays in the file.
 struct LinkFile {
     vault: Option<Vault>,
     /// Names the secret; in the file, so that every settings folder has a
@@ -213,6 +259,8 @@ struct LinkFile {
     id: Option<String>,
     /// The token as the vault has it.
     stored: Option<String>,
+    /// A token on its way to the vault, and whether it got there.
+    moving: Option<(String, Receiver<bool>)>,
     /// Refused once: not asked again in this run.
     refused: bool,
 }
@@ -223,12 +271,21 @@ impl LinkFile {
             vault,
             id: None,
             stored: None,
+            moving: None,
             refused: false,
         }
     }
 
     fn account(id: &str) -> String {
         format!("cloud-sync-{id}")
+    }
+
+    /// Whether the token of this file is in the vault.
+    fn in_vault(&self, text: &str) -> bool {
+        let value = serde_json::from_str::<Value>(text).unwrap_or_default();
+        self.vault.is_some()
+            && value["tokens"]["refresh_token"] == ""
+            && value["vault"].as_str().is_some_and(|id| !id.is_empty())
     }
 
     /// The state for the engine, from the text of the file.
@@ -255,51 +312,84 @@ impl LinkFile {
         Some(value.to_string())
     }
 
-    /// True when the file still has a token that belongs in the vault.
-    fn wants_move(&self, state: &str) -> bool {
-        self.vault.is_some()
-            && self.stored.is_none()
-            && serde_json::from_str::<Value>(state)
-                .is_ok_and(|v| v["tokens"]["refresh_token"].is_string())
+    fn token(state: &str) -> Option<String> {
+        let value: Value = serde_json::from_str(state).ok()?;
+        value["tokens"]["refresh_token"].as_str().map(str::to_owned)
     }
 
-    /// The text for the file, from the engine's state; the token goes to
-    /// the vault first.
-    fn pack(&mut self, state: &str) -> String {
-        let (Some(vault), Ok(mut value)) = (&self.vault, serde_json::from_str::<Value>(state))
-        else {
+    /// The text for the file, from the engine's state. This does not wait
+    /// for the vault.
+    fn pack(&self, state: &str) -> String {
+        let token = Self::token(state);
+        let (Some(id), true) = (&self.id, token.is_some() && token == self.stored) else {
             return state.to_owned();
         };
-        let Some(token) = value["tokens"]["refresh_token"].as_str().map(str::to_owned) else {
-            // Unlinked.
-            if let (Some(_), Some(id)) = (self.stored.take(), &self.id) {
-                (vault.delete)(&Self::account(id));
-            }
+        let Ok(mut value) = serde_json::from_str::<Value>(state) else {
             return state.to_owned();
         };
-        let id = self.id.get_or_insert_with(Host::new_id).clone();
-        if self.stored.as_ref() != Some(&token) && !self.refused {
-            match (vault.write)(&Self::account(&id), &token) {
-                Ok(()) => self.stored = Some(token.clone()),
-                Err(_) => {
-                    self.refused = true;
-                    self.stored = None;
-                    // Not an older token either, which a later start
-                    // would take for the current one.
-                    (vault.delete)(&Self::account(&id));
-                }
-            }
-        }
-        if self.stored.as_ref() != Some(&token) {
-            return state.to_owned();
-        }
         // The access token is good for a few hours: the next start gets a
         // new one.
         value["tokens"]["refresh_token"] = "".into();
         value["tokens"]["access_token"] = "".into();
         value["tokens"]["expires_at_ms"] = 0.into();
-        value["vault"] = id.into();
+        value["vault"] = id.clone().into();
         value.to_string()
+    }
+
+    /// Brings the vault to the engine's state, without waiting for it. True
+    /// when a token got there: the file is to be written without it.
+    fn settle(&mut self, state: &str) -> bool {
+        let Some(vault) = self.vault else {
+            return false;
+        };
+        let mut arrived = false;
+        if let Some((token, answer)) = self.moving.take() {
+            match answer.try_recv() {
+                Err(TryRecvError::Empty) => {
+                    self.moving = Some((token, answer));
+                    return false;
+                }
+                Ok(true) => {
+                    self.stored = Some(token);
+                    arrived = true;
+                }
+                _ => self.refused = true,
+            }
+        }
+        let token = Self::token(state);
+        if token == self.stored {
+            return arrived;
+        }
+        match token {
+            Some(token) if !self.refused => {
+                self.stored = None;
+                let id = self.id.get_or_insert_with(Host::new_id);
+                let (account, secret) = (Self::account(id), token.clone());
+                let (done, answer) = channel();
+                let write = move || {
+                    let _ = done.send((vault.write)(&account, &secret).is_ok());
+                };
+                // (Should there be no thread, the answer is a refusal.)
+                let _ = std::thread::Builder::new()
+                    .name("cloud-credentials".into())
+                    .spawn(write);
+                self.moving = Some((token, answer));
+            }
+            Some(_) => {}
+            // Unlinked.
+            None => {
+                self.stored = None;
+                if let Some(account) = self.id.as_deref().map(Self::account) {
+                    let _ = std::thread::Builder::new()
+                        .name("cloud-credentials".into())
+                        .spawn(move || (vault.delete)(&account));
+                }
+                // One of the next link has another name: the vault may take
+                // this away late.
+                self.id = None;
+            }
+        }
+        false
     }
 }
 
@@ -385,6 +475,7 @@ fn watch(requests: Receiver<Option<HttpRequest>>, changed: impl Fn() -> bool) {
             .try_proxy_from_env(true)
             .build(),
         folders: None,
+        tell: None,
     };
     let mut current: Option<HttpRequest> = None;
     loop {
@@ -427,6 +518,8 @@ fn watch(requests: Receiver<Option<HttpRequest>>, changed: impl Fn() -> bool) {
 pub struct Host {
     commands: Sender<Command>,
     events: Receiver<Event>,
+    /// Ends the listener of the last [`begin_link`](Self::begin_link).
+    listening: Mutex<Arc<AtomicBool>>,
 }
 
 impl Host {
@@ -461,30 +554,43 @@ impl Host {
         std::thread::Builder::new()
             .name("cloud-sync".into())
             .spawn(move || {
+                let tell = {
+                    let (outbox, wake) = (outbox.clone(), wake.clone());
+                    move |progress| {
+                        let _ = outbox.send(Event::Progress(progress));
+                        wake();
+                    }
+                };
                 let platform = Native {
                     agent: ureq::AgentBuilder::new()
                         .timeout_connect(Duration::from_secs(15))
                         // (Not for a whole request: a large file takes long.)
                         .timeout_read(Duration::from_secs(120))
                         .timeout_write(Duration::from_secs(120))
+                        .max_idle_connections_per_host(AT_ONCE)
                         .user_agent("NotepadEX")
                         .try_proxy_from_env(true)
                         .build(),
                     folders: config_dir().map(DiskFolders::new),
+                    tell: Some(Box::new(tell)),
                 };
                 let mut key_store = KeyStore { vault, read: None };
                 let mut file = LinkFile::new(vault);
-                let saved = Self::load("sync").and_then(|text| file.unpack(&text));
+                let saved = Self::load("sync");
+                let in_vault = saved.as_deref().is_some_and(|text| file.in_vault(text));
+                if in_vault {
+                    platform.progress(Progress::new(Step::Credentials, 0, 0));
+                }
+                let saved = saved.and_then(|text| file.unpack(&text));
+                if in_vault && file.stored.is_none() {
+                    let _ = outbox.send(Event::LinkFailed(LOCKED.into()));
+                }
                 let mut engine = SyncEngine::with_client(client, saved.as_deref());
                 let mut keeper = KeyKeeper::default();
                 keeper.start(&mut engine, key_store.load());
-                // A link made by an older version.
-                let state = engine.state_json();
-                if file.wants_move(&state) {
-                    Self::save("sync", &file.pack(&state));
-                }
                 sweep_bases();
-                while let Ok(first) = inbox.recv() {
+                let mut follows = None;
+                while let Some(first) = follows.take().or_else(|| inbox.recv().ok()) {
                     // Everything that queued up meanwhile is one batch.
                     let mut batch = vec![first];
                     batch.extend(inbox.try_iter());
@@ -497,19 +603,35 @@ impl Host {
                         Self::save("sync", &file.pack(&state));
                     }
                     let _ = watched.send(engine.watch_request());
+                    if events.iter().any(|e| matches!(e, Event::Linked)) {
+                        follows = Some(Command::Sync);
+                    }
                     for event in events {
                         if outbox.send(event).is_err() {
                             return;
                         }
                     }
                     wake();
+                    // A new token, or one that a link of an older version
+                    // has in the file.
+                    let state = engine.state_json();
+                    if file.settle(&state) {
+                        Self::save("sync", &file.pack(&state));
+                    }
                 }
             })
             .expect("a thread can be started");
-        Host { commands, events }
+        Host {
+            commands,
+            events,
+            listening: Mutex::default(),
+        }
     }
 
     pub fn send(&self, command: Command) {
+        if matches!(command, Command::CancelLink) {
+            self.stop_listening();
+        }
         let _ = self.commands.send(command);
     }
 
@@ -522,6 +644,15 @@ impl Host {
         self.events.recv_timeout(timeout).into_iter().collect()
     }
 
+    /// Ends the listener of an earlier link, which would keep the port and
+    /// later cancel the link that follows.
+    fn stop_listening(&self) -> Arc<AtomicBool> {
+        let mut listening = self.listening.lock().unwrap_or_else(|e| e.into_inner());
+        listening.store(true, Relaxed);
+        *listening = Arc::default();
+        listening.clone()
+    }
+
     /// Starts linking. The service sends the browser back to a listener on
     /// this machine; when the port is taken, Dropbox shows the code
     /// instead and the user pastes it ([`Command::FinishLink`]). (The other
@@ -530,12 +661,23 @@ impl Host {
     /// Returns whether the browser comes back by itself (true) or the user
     /// has to paste the code (false).
     pub fn begin_link(&self) -> bool {
-        let redirect_uri = match TcpListener::bind(("127.0.0.1", DESKTOP_REDIRECT_PORT)) {
+        let stop = self.stop_listening();
+        let bind = || TcpListener::bind(("127.0.0.1", DESKTOP_REDIRECT_PORT));
+        let mut bound = bind();
+        // The earlier listener lets go of the port in a moment.
+        for _ in 0..10 {
+            if bound.is_ok() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(30));
+            bound = bind();
+        }
+        let redirect_uri = match bound {
             Ok(listener) => {
                 let commands = self.commands.clone();
                 let _ = std::thread::Builder::new()
                     .name("cloud-link".into())
-                    .spawn(move || listen(listener, commands));
+                    .spawn(move || listen(listener, commands, &stop));
                 Some(DESKTOP_REDIRECT_URI.to_owned())
             }
             Err(_) => None,
@@ -610,16 +752,21 @@ fn write_private(path: &Path, value: &[u8]) -> std::io::Result<()> {
 }
 
 /// Serves the redirect of one authorization, for five minutes at most.
-fn listen(listener: TcpListener, commands: Sender<Command>) {
+fn listen(listener: TcpListener, commands: Sender<Command>, stop: &AtomicBool) {
     let _ = listener.set_nonblocking(true);
     let deadline = Instant::now() + Duration::from_secs(300);
     while Instant::now() < deadline {
+        if stop.load(Relaxed) {
+            return;
+        }
         let Ok((mut stream, _)) = listener.accept() else {
             std::thread::sleep(Duration::from_millis(100));
             continue;
         };
         let _ = stream.set_nonblocking(false);
-        let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+        // Browsers open connections ahead and say nothing on them, while the
+        // one with the answer waits.
+        let _ = stream.set_read_timeout(Some(Duration::from_secs(1)));
         let mut line = String::new();
         if BufReader::new(&stream)
             .take(8192)
@@ -701,47 +848,86 @@ mod tests {
         };
         let json = |text: &str| serde_json::from_str::<Value>(text).unwrap();
 
-        // A file of an older version: its token moves.
+        // The vault answers on another thread.
+        let settled = |file: &mut LinkFile, state: &str| {
+            for _ in 0..500 {
+                if file.settle(state) {
+                    break;
+                }
+                if file.moving.is_none() {
+                    break;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            file.pack(state)
+        };
+
+        // A file of an older version: its token moves, and is in the file
+        // until it has.
         let old = state("ACCESS", "REFRESH");
         let mut file = LinkFile::new(Some(vault()));
+        assert!(!file.in_vault(&old));
         let loaded = file.unpack(&old).unwrap();
         assert_eq!(json(&loaded), json(&old));
-        assert!(file.wants_move(&loaded));
-        let text = file.pack(&loaded);
+        assert_eq!(json(&file.pack(&loaded)), json(&old));
+        let text = settled(&mut file, &loaded);
         assert!(
             !text.contains("REFRESH") && !text.contains("ACCESS"),
             "{text}"
         );
-        assert!(!file.wants_move(&loaded));
+        assert!(!file.settle(&loaded) && file.moving.is_none());
 
         // The next start has it again, and the engine takes it for a link.
         let mut file = LinkFile::new(Some(vault()));
+        assert!(file.in_vault(&text));
         let loaded = file.unpack(&text).unwrap();
         assert_eq!(json(&loaded)["tokens"]["refresh_token"], "REFRESH");
         assert!(SyncEngine::new("app-key", Some(&loaded)).is_linked());
-        assert!(!file.wants_move(&loaded));
+        assert!(!file.settle(&loaded) && file.moving.is_none());
 
         // A new token replaces the old one under the same name.
-        let text = file.pack(&state("A2", "REFRESH2"));
+        let text = settled(&mut file, &state("A2", "REFRESH2"));
         let loaded = LinkFile::new(Some(vault())).unpack(&text).unwrap();
         assert_eq!(json(&loaded)["tokens"]["refresh_token"], "REFRESH2");
 
         // One the vault refuses stays in the file.
         let long = state("A3", &"x".repeat(200));
-        let text = file.pack(&long);
+        let text = settled(&mut file, &long);
+        assert!(file.refused);
         assert_eq!(json(&text), json(&long));
 
         // Unlinked: gone from the vault.
+        SECRETS.lock().unwrap().clear();
         let mut file = LinkFile::new(Some(vault()));
-        let text = file.pack(&state("A", "SECOND"));
-        file.pack(r#"{"provider":"dropbox","tokens":null,"pending_auth":null}"#);
+        let text = settled(&mut file, &state("A", "SECOND"));
+        file.settle(r#"{"provider":"dropbox","tokens":null,"pending_auth":null}"#);
+        for _ in 0..500 {
+            if SECRETS.lock().unwrap().is_empty() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
         assert!(SECRETS.lock().unwrap().is_empty());
         // What the vault lost is no link.
         let loaded = LinkFile::new(Some(vault())).unpack(&text).unwrap();
         assert!(!SyncEngine::new("app-key", Some(&loaded)).is_linked());
 
+        // One that never answers holds up nothing.
+        let mut file = LinkFile::new(Some(Vault {
+            write: |_, _| loop {
+                std::thread::park();
+            },
+            ..vault()
+        }));
+        let began = Instant::now();
+        assert!(!file.settle(&old) && !file.settle(&old));
+        assert_eq!(json(&file.pack(&old)), json(&old));
+        assert!(began.elapsed() < Duration::from_secs(1));
+
         // Without a vault nothing changes.
-        assert_eq!(LinkFile::new(None).pack(&old), old);
+        let mut file = LinkFile::new(None);
+        assert!(!file.settle(&old));
+        assert_eq!(file.pack(&old), old);
     }
 
     #[test]
@@ -758,6 +944,7 @@ mod tests {
         let platform = Native {
             agent: ureq::AgentBuilder::new().try_proxy_from_env(true).build(),
             folders: None,
+            tell: None,
         };
         let response = pollster::block_on(platform.http(HttpRequest {
             method: "POST",

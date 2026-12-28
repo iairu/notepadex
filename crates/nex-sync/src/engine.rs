@@ -6,7 +6,7 @@ use crate::crypt;
 use crate::dropbox::{self, Watched};
 use crate::hash::hex;
 use crate::merge::{merge_text, MAX_MERGE_BYTES};
-use crate::platform::{HttpRequest, HttpResponse, Platform, SyncError};
+use crate::platform::{HttpRequest, HttpResponse, Platform, Progress, Step, SyncError};
 use crate::provider::{Client, Provider};
 use crate::store::{Entry, FileMeta, Store, WriteMode};
 use serde::{Deserialize, Serialize};
@@ -473,6 +473,7 @@ impl SyncEngine {
         if state.is_none() && pending.redirect_uri.is_some() {
             return Err(SyncError::Auth("the redirect carried no state".into()));
         }
+        platform.progress(Progress::new(Step::SigningIn, 0, 0));
         let result = auth::finish(platform, &self.client, &pending, code).await;
         // A code is good for one attempt only, whatever the outcome; but a
         // request that never reached Dropbox may be repeated.
@@ -791,6 +792,7 @@ impl SyncEngine {
             return Err(SyncError::NotLinked);
         };
         if tokens.expires_at_ms < platform.now_ms() + 60_000 {
+            platform.progress(Progress::new(Step::Connecting, 0, 0));
             if let Err(e) = auth::refresh(platform, &self.client, tokens).await {
                 if matches!(e, SyncError::Auth(_)) {
                     // The user removed the app in Dropbox.
@@ -856,9 +858,35 @@ impl SyncEngine {
                 .chain(self.remote.keys())
                 .cloned()
                 .collect();
+            let missing: Vec<(String, u64)> = ids
+                .iter()
+                .filter(|id| !self.docs.contains_key(*id) && !self.holds_doc(id))
+                .filter_map(|id| self.to_open(id))
+                .map(|r| (r.path.clone(), r.size))
+                .collect();
+            let to_do = |doc: &Doc| !doc.too_large && doc.pending.is_some();
+            let total = missing.len() + self.docs.values().filter(|d| to_do(d)).count();
+            let ahead = self
+                .store
+                .fetch_ahead(
+                    platform,
+                    token.as_str(),
+                    missing.into_iter(),
+                    Step::Documents,
+                    total,
+                )
+                .await;
+            let mut done = 0;
             for id in ids {
                 if self.holds_doc(&id) {
                     continue;
+                }
+                if match self.docs.get(&id) {
+                    Some(doc) => to_do(doc),
+                    None => self.to_open(&id).is_some(),
+                } {
+                    platform.progress(Progress::new(Step::Documents, done.max(ahead), total));
+                    done += 1;
                 }
                 match self.reconcile(platform, &token, &id, actions).await {
                     Ok(()) => {}
@@ -893,6 +921,7 @@ impl SyncEngine {
     }
 
     async fn pull<P: Platform>(&mut self, platform: &P, token: &str) -> Result<(), SyncError> {
+        let mut listed = 0;
         loop {
             if self.cursor.is_none() {
                 self.remote.clear();
@@ -900,6 +929,7 @@ impl SyncEngine {
                 self.remote_settings.clear();
                 self.folders.clear_listing();
                 self.embedded.clear_listing();
+                platform.progress(Progress::new(Step::Listing, 0, 0));
             }
             let page = match self
                 .store
@@ -913,6 +943,10 @@ impl SyncEngine {
                 }
                 other => other?,
             };
+            listed += page.entries.len();
+            if page.has_more {
+                platform.progress(Progress::new(Step::Listing, listed, 0));
+            }
             for entry in page.entries {
                 match entry {
                     Entry::File(meta) => {
@@ -968,13 +1002,9 @@ impl SyncEngine {
         let remote = self.remote.get(id).cloned();
         let Some(doc) = self.docs.get(id) else {
             // Open on another device, not here yet.
-            let Some(remote) = remote else { return Ok(()) };
-            if remote.size as usize > self.max_doc_bytes
-                || !self.wanted(id)
-                || self.closed.contains_key(id)
-            {
+            let Some(remote) = self.to_open(id).cloned() else {
                 return Ok(());
-            }
+            };
             let base = platform.load_base(id);
             let (name, bytes) = self.fetch(platform, token, id, &remote).await?;
             let hash = self.cloud_hash(&bytes);
@@ -1078,6 +1108,15 @@ impl SyncEngine {
                 }
             }
         }
+    }
+
+    /// A document of the cloud that is not open here and has to be.
+    fn to_open(&self, id: &str) -> Option<&Remote> {
+        let remote = self.remote.get(id)?;
+        let opens = remote.size as usize <= self.max_doc_bytes
+            && self.wanted(id)
+            && !self.closed.contains_key(id);
+        opens.then_some(remote)
     }
 
     /// Deletes what was closed here from the cloud. A document another
