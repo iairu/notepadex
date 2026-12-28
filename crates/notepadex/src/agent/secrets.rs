@@ -708,7 +708,10 @@ mod tests {
 
     #[test]
     fn keys_are_masked() {
-        assert_eq!(masked("sk-ant-api03-abcdefghijkl1234"), "sk-ant-…1234");
+        assert_eq!(
+            masked(&format!("sk-ant-{}", "api03-FAKESECRET1234")),
+            "sk-ant-…1234"
+        );
         assert_eq!(masked("short"), "•••••");
     }
 }

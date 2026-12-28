@@ -440,7 +440,7 @@ fn mentions_and_changes() {
         let file = app.join("a.txt");
         let text: String = (1..=9).map(|i| format!("line {i}\n")).collect();
         std::fs::write(&file, &text).unwrap();
-        std::fs::write(app.join(".env"), "TOKEN=hush\n").unwrap();
+        std::fs::write(app.join(".env"), "TOKEN=FAKE_SECRET\n").unwrap();
         let (url, _, asked) = many_at_once();
         std::fs::create_dir_all(crate::app::config_dir()).unwrap();
         std::fs::write(
@@ -488,7 +488,7 @@ fn mentions_and_changes() {
         wait(&mut ui, "The top is changed.");
         let all = asked.lock().unwrap();
         let last = Value::Array(all.last().unwrap().clone()).to_string();
-        assert!(last.contains(".env is not attached") && !last.contains("hush"));
+        assert!(last.contains(".env is not attached") && !last.contains("FAKE_SECRET"));
         drop(all);
 
         // once the user types in it, the change is theirs
@@ -523,7 +523,7 @@ fn the_document_in_front() {
         );
         std::fs::write(&readme, "about the project\n").unwrap();
         std::fs::write(&notes, "as saved\n").unwrap();
-        std::fs::write(&env, "TOKEN=hush\n").unwrap();
+        std::fs::write(&env, "TOKEN=FAKE_SECRET\n").unwrap();
         let (url, _, asked) = many_at_once();
         std::fs::create_dir_all(crate::app::config_dir()).unwrap();
         std::fs::write(
@@ -567,7 +567,7 @@ fn the_document_in_front() {
         let got = ask(&mut ui, "notes.md");
         assert!(got.contains("has not changed") && !got.contains("as saved"));
         let got = ask(&mut ui, ".env");
-        assert!(got.contains("Its text is not attached") && !got.contains("hush"));
+        assert!(got.contains("Its text is not attached") && !got.contains("FAKE_SECRET"));
         ui.app().new_document();
         ui.app().tab().doc.insert("never saved");
         let name = ui.app().tab().name();
@@ -642,7 +642,7 @@ done
             "{got}"
         );
         assert!(!got.contains("as saved"), "it opens the file itself");
-        let secret = "ghp_k7Qz2LmX9vRt4WbN8cYp3HsJ6dFgA1eU5oTi";
+        let secret = &format!("ghp_FAKESECRET{}", "a1B2c3D4e5F6G".repeat(2));
         ui.app().tab().doc.insert(&format!("typed {secret} "));
         let got = ask(&mut ui, 2);
         assert!(got.contains("typed ") && got.contains("as saved"), "{got}");
@@ -722,7 +722,11 @@ fn unsafe_options_are_typed() {
         let app = nex_core::fs::canonicalize(&app).unwrap();
         let file = app.join("a.txt");
         std::fs::write(&file, "line 1\nline 2\n").unwrap();
-        std::fs::write(app.join(".env"), "TOKEN=hush-Zx81qPw7Lk29\n").unwrap();
+        std::fs::write(
+            app.join(".env"),
+            format!("TOKEN={}\n", "FAKESECRET-Zx81qPw7Lk29"),
+        )
+        .unwrap();
         let (url, _, asked) = many_at_once();
         std::fs::create_dir_all(crate::app::config_dir()).unwrap();
         std::fs::write(
@@ -780,7 +784,9 @@ fn unsafe_options_are_typed() {
         say(&mut ui, "Change the top @.env");
         wait(&mut ui, "The top is changed.");
         let sent = asked.lock().unwrap().last().unwrap().clone();
-        assert!(Value::Array(sent).to_string().contains("hush-Zx81qPw7Lk29"));
+        assert!(Value::Array(sent)
+            .to_string()
+            .contains("FAKESECRET-Zx81qPw7Lk29"));
 
         // the bar stays, and Reject takes back both
         ui.app().activate(0);

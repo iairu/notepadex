@@ -772,7 +772,7 @@ mod tests {
 
     #[test]
     fn opens_files_of_age() {
-        let pass = age::secrecy::SecretString::from("hunter2".to_owned());
+        let pass = age::secrecy::SecretString::from("FAKE SECRET".to_owned());
         let plain = vec![b'x'; CHUNK * 2 + 5];
         for armor in [false, true] {
             let mut recipient = age::scrypt::Recipient::new(pass.clone());
@@ -794,7 +794,7 @@ mod tests {
                 w.write_all(&plain).unwrap();
                 w.finish().unwrap();
             }
-            assert_eq!(decrypt(&out, "hunter2").unwrap(), plain);
+            assert_eq!(decrypt(&out, "FAKE SECRET").unwrap(), plain);
         }
     }
 
@@ -802,9 +802,10 @@ mod tests {
     fn age_opens_our_files() {
         for armor in [false, true] {
             let plain = vec![b'y'; CHUNK + 9];
-            let file = encrypt_with(&plain, "hunter2", armor, N).unwrap();
-            let identity =
-                age::scrypt::Identity::new(age::secrecy::SecretString::from("hunter2".to_owned()));
+            let file = encrypt_with(&plain, "FAKE SECRET", armor, N).unwrap();
+            let identity = age::scrypt::Identity::new(age::secrecy::SecretString::from(
+                "FAKE SECRET".to_owned(),
+            ));
             let reader = age::armor::ArmoredReader::new(&file[..]);
             let decryptor = age::Decryptor::new(reader).unwrap();
             let mut r = decryptor

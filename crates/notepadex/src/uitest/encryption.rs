@@ -9,7 +9,7 @@ use nex_session::store::Store;
 use std::path::{Path, PathBuf};
 
 const SECRET: &str = "the vault opens at noon";
-const PASSWORD: &str = "tr0ub4dor";
+const PASSWORD: &str = "FAKE_SECRET1";
 
 fn start(args: &[&Path]) -> Ui {
     let mut all = vec!["-multiInst".into()];
