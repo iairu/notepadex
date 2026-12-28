@@ -206,6 +206,8 @@ pub struct LiveView {
     pub char_em: f32,
     /// The document's own font, when it has one.
     pub face: Option<Arc<Face>>,
+    /// The lines a change is offered for (crate::proposal).
+    pub changing: Option<(usize, usize)>,
     /// Counts the formulas and diagrams laid out so far: the lines they
     /// stand in place of are known from then on.
     pub figures_laid: u64,
@@ -263,7 +265,7 @@ impl LiveView {
     }
 
     /// The lines that show their source: those of the carets and the
-    /// selections, and all of a formula or diagram one is in. In order and
+    /// selections, those that a change is offered for, and all of a formula or diagram one is in. In order and
     /// apart, as [`is_raw`] needs them.
     pub fn raw(&self, doc: &Document, rect: Option<(usize, usize)>) -> Vec<(usize, usize)> {
         let mut v: Vec<(usize, usize)> = doc
@@ -271,6 +273,7 @@ impl LiveView {
             .iter()
             .map(|s| (doc.line_of(s.start()), doc.line_of(s.end())))
             .chain(rect)
+            .chain(self.changing)
             .collect();
         for r in &mut v {
             if let Some(f) = self.blocks.figure_at(r.0) {
