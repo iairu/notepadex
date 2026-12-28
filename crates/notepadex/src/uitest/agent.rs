@@ -1381,3 +1381,93 @@ done
         assert!(!shows(&ui, "cannot be used now"));
     });
 }
+
+/// Up shows the messages sent before, and Down goes through the lines of
+/// one and on to the next, in the panel and in Inline Assist.
+#[test]
+fn messages_before() {
+    use egui::{Key, Modifiers};
+    super::isolated("agent::messages_before", || {
+        let file = super::work_dir().join("a.txt");
+        std::fs::write(&file, "one\ntwo\n").unwrap();
+        let (url, _) = ollama(String::new(), 0);
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        std::fs::write(
+            crate::app::config_dir().join("agent.json"),
+            json!({ "ollamaUrl": url }).to_string(),
+        )
+        .unwrap();
+        let size = egui::vec2(1200.0, 900.0);
+        let mut ui = Ui::sized(false, std::slice::from_ref(&file), size);
+        let key = |ui: &mut Ui, k: Key| {
+            ui.key(Modifiers::NONE, k);
+            ui.settle();
+        };
+        let is = |ui: &Ui, text: &str| ui.seen().iter().any(|s| s.value == text);
+        #[track_caller]
+        fn check(ui: &Ui, ok: bool, text: &str) {
+            let seen: Vec<String> = ui.seen().into_iter().map(|s| s.value).collect();
+            assert!(ok, "no {text:?} in {seen:?}");
+        }
+        open_panel(&mut ui);
+        wait(&mut ui, "stand-in");
+        // (one ends as a mention does: its list stays closed)
+        for text in ["first", "second a\nsecond b", "third @a"] {
+            say(&mut ui, text);
+            press_soon(&mut ui, "✚ New Thread");
+        }
+        ui.type_text("draft");
+        ui.settle();
+        let steps = [
+            (Key::ArrowUp, "third @a"),
+            (Key::ArrowUp, "second a\nsecond b"),
+            (Key::ArrowUp, "first"),
+            (Key::ArrowUp, "first"),
+            // (the caret went to the start)
+            (Key::ArrowDown, "first"),
+            (Key::ArrowDown, "second a\nsecond b"),
+            // from its end up through its lines, and back down
+            (Key::ArrowUp, "second a\nsecond b"),
+            (Key::ArrowUp, "first"),
+            (Key::ArrowDown, "second a\nsecond b"),
+            (Key::ArrowDown, "third @a"),
+            (Key::ArrowUp, "second a\nsecond b"),
+            // from its first line down
+            (Key::ArrowDown, "second a\nsecond b"),
+            (Key::ArrowDown, "third @a"),
+            (Key::ArrowDown, "draft"),
+            (Key::ArrowDown, "draft"),
+        ];
+        for (i, (k, text)) in steps.into_iter().enumerate() {
+            key(&mut ui, k);
+            check(&ui, is(&ui, text), &format!("{text} at step {i}"));
+        }
+
+        let ctx = ui.h.ctx.clone();
+        let open = |ui: &mut Ui| {
+            ui.app().tab().doc.select(0, 3);
+            agent::run(ui.app(), &ctx, agent::CMD_INLINE_ASSIST);
+            ui.settle();
+        };
+        for prompt in ["shorter", "longer"] {
+            open(&mut ui);
+            ui.type_text(prompt);
+            ui.settle();
+            key(&mut ui, Key::Enter);
+            wait(&mut ui, "Regenerate");
+            key(&mut ui, Key::Escape);
+        }
+        open(&mut ui);
+        ui.type_text("new");
+        ui.settle();
+        for (k, text) in [
+            (Key::ArrowUp, "longer"),
+            (Key::ArrowUp, "shorter"),
+            (Key::ArrowDown, "longer"),
+            (Key::ArrowDown, "new"),
+        ] {
+            key(&mut ui, k);
+            check(&ui, is(&ui, text), text);
+        }
+    });
+}

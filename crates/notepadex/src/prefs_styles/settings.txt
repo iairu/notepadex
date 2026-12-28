@@ -186,6 +186,7 @@ indentation.auto_indent|Languages & Tools/Indentation|Auto Indent|Text Editor/Fo
 view.word_wrap|Languages & Tools/Wrapping|Soft Wrap|Text Editor|editor.wordWrap|Whether to wrap long lines at the edge of the window.
 view.wrap_column|Languages & Tools/Wrapping|Preferred Line Length|Text Editor|editor.wordWrapColumn|The column long lines wrap at. 0 for the edge of the window.
 view.wrap_column_ruler|Languages & Tools/Wrapping|Show Wrap Guides|Text Editor|editor.wordWrapColumnRuler|Whether to draw a line at that column.
+view.center_wrapped_text|Languages & Tools/Wrapping|Center Wrapped Text|Text Editor|editor.centerWrappedText|Whether text wrapped at the preferred line length is in the middle of the window. The line numbers stay at the left.
 editing.wrap_indent|Languages & Tools/Wrapping|Soft Wrap Indent|Text Editor|editor.wrappingIndent|Where the wrapped part of a line starts.
 view.wrap_symbol|Languages & Tools/Wrapping|Show Wrap Symbol|Text Editor|editor.renderWrapSymbol|Whether to draw a sign where a line wraps.
 *format_on_save|Languages & Tools/Formatting|Format On Save|Text Editor/Formatting|editor.formatOnSave|Whether to format the file when it is saved.

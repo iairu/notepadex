@@ -2708,6 +2708,12 @@ fn show_editor(
         let wide = if whole { room } else { cols as f32 * ch };
         Fit::new(a, wide.max(8.0 * ch))
     });
+    // Center Wrapped Text: the margins stay at the left, and what stands
+    // under the lines (notes, pictures) is no wider than they are
+    let wide = view.wrap_cols.map_or(room, |cols| cols as f32 * ch);
+    let center = s.wrap.center(room, wide);
+    text_left += center;
+    let room = if center > 0.0 { wide } else { room };
     view.wrap_indent = pf.wrap_indent;
     view.note_room = NoteRoom { row_h, width: room };
     view.wrap_waits = ui.input(|i| i.pointer.any_down());
@@ -4190,7 +4196,7 @@ fn show_editor(
                         origin.x + text_left - crate::repl::fields::EDGE,
                         origin.y + top - 1.0,
                     ),
-                    pos2(clip.right() - 4.0, origin.y + bottom + 1.0),
+                    pos2(clip.right() - 4.0 - center, origin.y + bottom + 1.0),
                 );
                 if r.width() < 8.0 {
                     continue;
@@ -4506,7 +4512,7 @@ fn show_editor(
                         face: face.as_deref(),
                         fg: k.fg,
                         bg: k.bg,
-                        right: clip.right(),
+                        right: clip.right() - center,
                         marks: &line_marks,
                         hovered: live_code == Some(line),
                     };
@@ -5398,7 +5404,7 @@ fn show_editor(
                     face: None,
                     fg: k.fg,
                     bg: k.bg,
-                    right: clip.right(),
+                    right: clip.right() - center,
                     marks: &[],
                     hovered: false,
                 };

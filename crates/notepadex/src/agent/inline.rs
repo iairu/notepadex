@@ -7,6 +7,7 @@
 //! (inserts at the caret) as one undo step.
 
 use super::ollama::Event;
+use super::recall::{self, Recall};
 use super::{acp, Action, CallState, Entry, Thread};
 use crate::app::App;
 use crate::motion::UiExt as _;
@@ -47,6 +48,8 @@ pub struct Inline {
     rx: Option<Receiver<Event>>,
     cancel: Arc<AtomicBool>,
     focus: bool,
+    /// The prompts before this one, with the arrow keys.
+    recall: Recall,
     /// The document `start`, `end` and `bytes` (the same in bytes) are of.
     at: nex_core::TextState,
     bytes: (usize, usize),
@@ -312,6 +315,7 @@ pub fn start(app: &mut App, ctx: &egui::Context) {
         height: 60.0,
         bring: true,
         place: None,
+        recall: Recall::default(),
     });
 }
 
@@ -337,6 +341,16 @@ fn syntax_id(tab_id: u64) -> u64 {
 }
 
 fn generate(app: &mut App, ctx: &egui::Context) {
+    let Some(il) = app.agent.inline.as_mut() else {
+        return;
+    };
+    il.recall.reset();
+    let prompts = &mut app.agent.prompts;
+    if prompts.last() != Some(&il.prompt) {
+        prompts.push(il.prompt.clone());
+        let old = prompts.len().saturating_sub(recall::MAX);
+        prompts.drain(..old);
+    }
     let Some(il) = app.agent.inline.as_ref() else {
         return;
     };
@@ -904,13 +918,20 @@ fn inline_ui(
         // the button to close, and the spaces
         let room = ui.available_width() - 40.0;
         beside = room - lists >= PROMPT_WIDTH;
-        let r = ui.add_enabled(
-            il.state != State::Generating,
+        let enabled = il.state != State::Generating;
+        if enabled {
+            il.recall.keys(&mut il.prompt, ui, || agent.prompts.clone());
+        }
+        let field = ui.add_enabled_ui(enabled, |ui| {
             egui::TextEdit::singleline(&mut il.prompt)
                 .id_salt("inline_prompt")
                 .hint_text(hint)
-                .desired_width(if beside { room - lists } else { room }),
-        );
+                .desired_width(if beside { room - lists } else { room })
+                .show(ui)
+        });
+        let field = field.inner;
+        il.recall.shown(&field, ui);
+        let r = &field.response;
         if il.focus {
             r.request_focus();
             il.focus = false;
