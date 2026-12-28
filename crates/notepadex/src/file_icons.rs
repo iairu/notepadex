@@ -52,7 +52,7 @@ pub const SIZE: f32 = 16.0;
 
 /// That size in pixels of the screen.
 fn pixels(ctx: &Context) -> u32 {
-    (SIZE * ctx.pixels_per_point().max(1.0)).round() as u32
+    (SIZE * ctx.pixels_per_point()).round().max(1.0) as u32
 }
 
 /// The texture of an icon file.
@@ -195,7 +195,7 @@ pub fn paint(ui: &Ui, tex: &TextureHandle, rect: Rect) {
 
 fn paint_on(p: &Painter, tex: &TextureHandle, centre: egui::Pos2) {
     let ppp = p.ctx().pixels_per_point();
-    let size = tex.resolution_vec2() / ppp.max(1.0);
+    let size = tex.resolution_vec2() / ppp;
     let at = centre - size / 2.0;
     let at = pos2((at.x * ppp).round() / ppp, (at.y * ppp).round() / ppp);
     let whole = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));

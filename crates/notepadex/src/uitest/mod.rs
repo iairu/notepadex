@@ -190,6 +190,7 @@ mod panes;
 mod pdf;
 mod phone;
 mod pixel_cats;
+mod pixels;
 mod plugin_access;
 mod plugin_ink;
 mod plugin_popups;

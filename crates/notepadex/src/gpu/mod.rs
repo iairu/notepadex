@@ -514,6 +514,10 @@ mod desktop {
         let st = &mut app.gpu;
         if !std::mem::replace(&mut st.desktop.started, true) {
             st.note = choice::take_note();
+            #[cfg(windows)]
+            if st.note.is_none() {
+                st.note = crate::sharpness::take_note();
+            }
         }
         let shown = std::mem::take(&mut st.shown);
         if shown && !st.was_shown {
