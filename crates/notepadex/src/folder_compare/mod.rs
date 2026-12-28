@@ -16,7 +16,8 @@ use crate::app::App;
 use crate::compare as cmp;
 use crate::motion::UiExt as _;
 use crate::scroll_menu::ResponseExt as _;
-use egui::{pos2, vec2, Align2, Color32, FontId, Rect, Sense, Stroke, Ui};
+use crate::wrap_bar::{self, Bar};
+use egui::{pos2, vec2, Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui};
 use scan::{Entry, Kind, Meta, Options, Progress, Status};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -530,118 +531,114 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let idle = f.job.is_none() && f.work.is_none();
 
     // ---- the two bars: what shows, and what to do
-    let bar = |n: f32| {
-        Rect::from_min_size(
-            pos2(full.left(), full.top() + HEADER_H * n),
-            vec2(full.width(), HEADER_H),
-        )
-    };
-    painter.rect_filled(bar(0.0).union(bar(1.0)), 0.0, t.bg);
+    let bar =
+        |ui: &Ui, n: i32, at: Pos2| Bar::new(ui, ("folders", n), at, full.width(), HEADER_H, 3.0);
+    let mut shows = bar(ui, 0, full.min);
+    let does = bar(ui, 1, shows.rect.left_bottom());
+    let below = does.rect.bottom();
+    painter.rect_filled(shows.rect.union(does.rect), 0.0, t.bg);
     let mut counts = [0usize; 4];
     for e in f.entries.iter().filter(|e| !e.is_folder()) {
         if let Some(i) = FILTERS.iter().position(|(s, _)| *s == e.status) {
             counts[i] += 1;
         }
     }
-    let area = |n| egui::UiBuilder::new().max_rect(bar(n).shrink2(vec2(8.0, 3.0)));
-    ui.new_child(area(0.0).id_salt("folders_bar_1"))
-        .horizontal_centered(|ui| {
-            for (i, (_, label)) in FILTERS.iter().enumerate() {
-                let text = format!("{label} ({})", counts[i]);
-                if ui
-                    .selectable_label(f.show[i], text)
-                    .on_hover_text("Show or hide these files")
-                    .clicked()
-                {
-                    f.show[i] = !f.show[i];
-                }
+    shows.left(ui, |ui| {
+        for (i, (_, label)) in FILTERS.iter().enumerate() {
+            let text = format!("{label} ({})", counts[i]);
+            if ui
+                .selectable_label(f.show[i], text)
+                .on_hover_text("Show or hide these files")
+                .clicked()
+            {
+                f.show[i] = !f.show[i];
             }
-            if let Some(j) = &f.job {
-                ui.busy();
-                ui.weak(format!("{} read", j.progress.seen.load(Ordering::Relaxed)));
-                ctx.request_repaint_after(std::time::Duration::from_millis(100));
-            } else if f.work.is_some() {
-                ui.busy();
-                ui.weak("Working…");
-            } else if counts[..3].iter().all(|&n| n == 0) {
-                ui.weak("The folders are identical");
+        }
+        if let Some(j) = &f.job {
+            ui.busy();
+            ui.weak(format!("{} read", j.progress.seen.load(Ordering::Relaxed)));
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        } else if f.work.is_some() {
+            ui.busy();
+            ui.weak("Working…");
+        } else if counts[..3].iter().all(|&n| n == 0) {
+            ui.weak("The folders are identical");
+        }
+    });
+    shows.right(ui, |ui| {
+        for (label, name, what) in [
+            ("✕", "Close", Act::Close),
+            ("⇄", "Swap Sides", Act::Swap),
+            ("↻", "Refresh: read both folders again", Act::Refresh),
+            ("↓", "Next Difference (Alt+Down)", Act::Next(true)),
+            ("↑", "Previous Difference (Alt+Up)", Act::Next(false)),
+        ] {
+            let b = ui.button(label).on_hover_text(name);
+            crate::a11y::rename(&b, name);
+            if b.clicked() {
+                act = Some(what);
             }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                for (label, name, what) in [
-                    ("✕", "Close", Act::Close),
-                    ("⇄", "Swap Sides", Act::Swap),
-                    ("↻", "Refresh: read both folders again", Act::Refresh),
-                    ("↓", "Next Difference (Alt+Down)", Act::Next(true)),
-                    ("↑", "Previous Difference (Alt+Up)", Act::Next(false)),
-                ] {
-                    let b = ui.button(label).on_hover_text(name);
-                    crate::a11y::rename(&b, name);
-                    if b.clicked() {
-                        act = Some(what);
-                    }
-                }
-            });
-        });
+        }
+    });
+    shows.done(ui);
     let mut again = false;
-    ui.new_child(area(1.0).id_salt("folders_bar_2"))
-        .horizontal_centered(|ui| {
-            let can = |right: bool| {
-                idle && picked.iter().any(|&i| {
-                    let e = &f.entries[i];
-                    e.status != Status::Same && e.side(!right).is_some()
-                })
-            };
-            for (label, tip, right) in [
-                (
-                    "← Copy to Left",
-                    "Copy the selected files to the left folder (Ctrl+Left)",
-                    false,
-                ),
-                (
-                    "Copy to Right →",
-                    "Copy the selected files to the right folder (Ctrl+Right)",
-                    true,
-                ),
-            ] {
-                if ui
-                    .add_enabled(can(right), egui::Button::new(label))
-                    .on_hover_text(crate::shortcuts::shown(tip))
-                    .clicked()
-                {
-                    act = Some(Act::Copy(right));
-                }
+    wrap_bar::single(does, ui, |ui| {
+        let can = |right: bool| {
+            idle && picked.iter().any(|&i| {
+                let e = &f.entries[i];
+                e.status != Status::Same && e.side(!right).is_some()
+            })
+        };
+        for (label, tip, right) in [
+            (
+                "← Copy to Left",
+                "Copy the selected files to the left folder (Ctrl+Left)",
+                false,
+            ),
+            (
+                "Copy to Right →",
+                "Copy the selected files to the right folder (Ctrl+Right)",
+                true,
+            ),
+        ] {
+            if ui
+                .add_enabled(can(right), egui::Button::new(label))
+                .on_hover_text(crate::shortcuts::shown(tip))
+                .clicked()
+            {
+                act = Some(Act::Copy(right));
             }
-            ui.separator();
-            if ui.button("Expand All").clicked() {
-                f.closed.clear();
-            }
-            if ui.button("Collapse All").clicked() {
-                let folders = f.entries.iter().filter(|e| e.is_folder());
-                f.closed = folders.map(|e| e.rel.clone()).collect();
-            }
-            ui.separator();
-            again |= ui
-                .checkbox(&mut f.options.ignore_eol, "Ignore Line Endings")
-                .changed();
-            let label = ui.label("Leave out:").id;
-            let width = ui.available_width().clamp(60.0, 260.0);
-            let edit = ui
-                .add(egui::TextEdit::singleline(&mut f.exclude).desired_width(width))
-                .labelled_by(label)
-                .on_hover_text(
-                    "Names of files and folders to leave out, with * and ?, separated by ;",
-                );
-            again |= edit.lost_focus() && f.exclude != f.options.exclude;
-        });
+        }
+        ui.separator();
+        if ui.button("Expand All").clicked() {
+            f.closed.clear();
+        }
+        if ui.button("Collapse All").clicked() {
+            let folders = f.entries.iter().filter(|e| e.is_folder());
+            f.closed = folders.map(|e| e.rel.clone()).collect();
+        }
+        ui.separator();
+        again |= ui
+            .checkbox(&mut f.options.ignore_eol, "Ignore Line Endings")
+            .changed();
+        let label = ui.label("Leave out:").id;
+        // (in a new line where little is left of this one)
+        let width = match ui.available_size_before_wrap().x {
+            rest if rest < 60.0 => 260.0,
+            rest => rest.min(260.0),
+        };
+        let edit = ui
+            .add(egui::TextEdit::singleline(&mut f.exclude).desired_width(width))
+            .labelled_by(label)
+            .on_hover_text("Names of files and folders to leave out, with * and ?, separated by ;");
+        again |= edit.lost_focus() && f.exclude != f.options.exclude;
+    });
     if again {
         act = Some(Act::Refresh);
     }
 
     // ---- the titles: the two folders
-    let titles = Rect::from_min_size(
-        pos2(full.left(), bar(1.0).bottom()),
-        vec2(full.width(), TITLE_H),
-    );
+    let titles = Rect::from_min_size(pos2(full.left(), below), vec2(full.width(), TITLE_H));
     let body = Rect::from_min_max(pos2(full.left(), titles.bottom()), full.max);
     let half = (full.width() - MIDDLE_W) / 2.0;
     let columns = [

@@ -23,6 +23,7 @@ pub mod model;
 mod setup;
 
 use crate::app::App;
+use crate::wrap_bar::Bar;
 use diff3::Who;
 use egui::{pos2, vec2, Align2, Color32, FontId, Rect, Sense, Stroke, StrokeKind, Ui};
 use model::{Choice, Model, Row, BASE, OURS, THEIRS};
@@ -638,87 +639,90 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) -> Ui {
     }
 
     // ---- the header
-    let header = Rect::from_min_size(full.min, vec2(full.width(), HEADER_H));
+    let mut bar = Bar::new(ui, "merge", full.min, full.width(), HEADER_H, 2.0);
+    let header = bar.rect;
     painter.rect_filled(header, 0.0, t.bg);
     let name = app.tabs[index].name();
     let read_only = app.tabs[index].view.read_only;
-    let mut hui = ui.new_child(egui::UiBuilder::new().max_rect(header.shrink2(vec2(8.0, 2.0))));
-    hui.horizontal_centered(|ui| {
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            let close = ui
-                .button("✕")
-                .on_hover_text("Close the merge editor; the result stays as it is");
-            crate::a11y::rename(&close, "Close Merge Editor");
-            if close.clicked() {
-                ask = Some(Ask::Close);
+    bar.left(ui, |ui| {
+        ui.label(egui::RichText::new(format!("Merge: {name}")).strong());
+        ui.add_space(8.0);
+        let (text, colour) = if left > 0 {
+            (format!("{} left of {total}", conflicts_text(left)), ORANGE)
+        } else if total > 0 {
+            ("All conflicts are resolved".to_string(), GREEN)
+        } else {
+            ("Merged without conflicts".to_string(), GREEN)
+        };
+        ui.add(egui::Label::new(egui::RichText::new(text).color(colour)).truncate());
+    });
+    bar.right(ui, |ui| {
+        let close = ui
+            .button("✕")
+            .on_hover_text("Close the merge editor; the result stays as it is");
+        crate::a11y::rename(&close, "Close Merge Editor");
+        if close.clicked() {
+            ask = Some(Ask::Close);
+        }
+        let tip = if left > 0 {
+            "Resolve every conflict first"
+        } else if m.git.is_some() {
+            "Save the result and mark the file as resolved in git"
+        } else {
+            "Save the result"
+        };
+        let button = egui::Button::new("Complete Merge");
+        if ui
+            .add_enabled(left == 0, button)
+            .on_hover_text(tip)
+            .on_disabled_hover_text(tip)
+            .clicked()
+        {
+            ask = Some(Ask::Command(CMD_COMPLETE));
+        }
+        ui.menu_button("More", |ui| {
+            let open = left > 0 && !read_only;
+            for (label, choice) in [
+                ("Take Current for Open Conflicts", Choice::Ours),
+                ("Take Incoming for Open Conflicts", Choice::Theirs),
+                ("Combine Where Possible", Choice::Combined),
+            ] {
+                if ui.add_enabled(open, egui::Button::new(label)).clicked() {
+                    ask = Some(Ask::All(choice));
+                }
             }
-            let tip = if left > 0 {
-                "Resolve every conflict first"
-            } else if m.git.is_some() {
-                "Save the result and mark the file as resolved in git"
-            } else {
-                "Save the result"
-            };
-            let button = egui::Button::new("Complete Merge");
+            ui.separator();
+            ui.checkbox(&mut m.show_base, "Show Base");
             if ui
-                .add_enabled(left == 0, button)
-                .on_hover_text(tip)
-                .on_disabled_hover_text(tip)
+                .add_enabled(!read_only, egui::Button::new("Start Over"))
+                .on_hover_text(
+                    "The merge as it was before anything was chosen (Undo brings the result back)",
+                )
                 .clicked()
             {
-                ask = Some(Ask::Command(CMD_COMPLETE));
+                ask = Some(Ask::Restart);
             }
-            ui.menu_button("More", |ui| {
-                let open = left > 0 && !read_only;
-                for (label, choice) in [
-                    ("Take Current for Open Conflicts", Choice::Ours),
-                    ("Take Incoming for Open Conflicts", Choice::Theirs),
-                    ("Combine Where Possible", Choice::Combined),
-                ] {
-                    if ui.add_enabled(open, egui::Button::new(label)).clicked() {
-                        ask = Some(Ask::All(choice));
-                    }
-                }
-                ui.separator();
-                ui.checkbox(&mut m.show_base, "Show Base");
-                if ui
-                    .add_enabled(!read_only, egui::Button::new("Start Over"))
-                    .on_hover_text("The merge as it was before anything was chosen (Undo brings the result back)")
-                    .clicked()
-                {
-                    ask = Some(Ask::Restart);
-                }
-            });
-            let any = !m.model.parts.is_empty();
-            for (label, name, tip, id) in [
-                ("↓", "Next Conflict", "Next Conflict (Alt+Down)", CMD_NEXT),
-                ("↑", "Previous Conflict", "Previous Conflict (Alt+Up)", CMD_PREV),
-            ] {
-                let b = ui
-                    .add_enabled(any, egui::Button::new(label))
-                    .on_hover_text(tip);
-                crate::a11y::rename(&b, name);
-                if b.clicked() {
-                    ask = Some(Ask::Command(id));
-                }
-            }
-            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
-                ui.label(egui::RichText::new(format!("Merge: {name}")).strong());
-                ui.add_space(8.0);
-                let (text, colour) = if left > 0 {
-                    (
-                        format!("{} left of {total}", conflicts_text(left)),
-                        ORANGE,
-                    )
-                } else if total > 0 {
-                    ("All conflicts are resolved".to_string(), GREEN)
-                } else {
-                    ("Merged without conflicts".to_string(), GREEN)
-                };
-                ui.add(egui::Label::new(egui::RichText::new(text).color(colour)).truncate());
-            });
         });
+        let any = !m.model.parts.is_empty();
+        for (label, name, tip, id) in [
+            ("↓", "Next Conflict", "Next Conflict (Alt+Down)", CMD_NEXT),
+            (
+                "↑",
+                "Previous Conflict",
+                "Previous Conflict (Alt+Up)",
+                CMD_PREV,
+            ),
+        ] {
+            let b = ui
+                .add_enabled(any, egui::Button::new(label))
+                .on_hover_text(tip);
+            crate::a11y::rename(&b, name);
+            if b.clicked() {
+                ask = Some(Ask::Command(id));
+            }
+        }
     });
+    bar.done(ui);
 
     // ---- the splitter between the columns and the result
     let room = Rect::from_min_max(pos2(full.left(), header.bottom()), full.max);

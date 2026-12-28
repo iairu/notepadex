@@ -31,6 +31,7 @@
 
 use crate::app::App;
 use crate::editor::ViewState;
+use crate::wrap_bar::Bar;
 use egui::{pos2, vec2, Color32, FontId, Rect, Sense, Stroke, Ui, Vec2};
 use nex_core::{Change, Document, FrozenText, TextState};
 use std::collections::{BTreeMap, HashMap};
@@ -1835,7 +1836,8 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
     painter.rect_filled(full, 0.0, colors.bg);
 
     // the header: what is compared, the count and the buttons
-    let header = Rect::from_min_size(full.min, vec2(full.width(), HEADER_H));
+    let mut bar = Bar::new(ui, "compare", full.min, full.width(), HEADER_H, 2.0);
+    let header = bar.rect;
     painter.rect_filled(header, 0.0, t.bg);
     painter.line_segment(
         [header.left_bottom(), header.right_bottom()],
@@ -1866,8 +1868,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         (other_title, doc_title)
     };
     {
-        let mut hui = ui.new_child(egui::UiBuilder::new().max_rect(header.shrink2(vec2(8.0, 2.0))));
-        hui.horizontal_centered(|ui| {
+        bar.left(ui, |ui| {
             ui.label(egui::RichText::new(&left_title).strong());
             ui.weak("↔");
             ui.label(egui::RichText::new(&right_title).strong());
@@ -1877,59 +1878,60 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
             } else {
                 ui.weak(summary(&d, current, options));
             }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .button("✕")
-                    .on_hover_text("Close Compare (Esc): edit the document")
-                    .clicked()
-                {
-                    ask = Some(Ask::Command(CMD_COMPARE_CLOSE));
-                }
-                if ui
-                    .selectable_label(swapped, "⇄")
-                    .on_hover_text("Swap Sides")
-                    .clicked()
-                {
-                    ask = Some(Ask::Command(CMD_COMPARE_SWAP));
-                }
-                if ui
-                    .selectable_label(options.ignore_case, "Aa")
-                    .on_hover_text("Ignore Case")
-                    .clicked()
-                {
-                    ask = Some(Ask::Command(CMD_COMPARE_IGNORE_CASE));
-                }
-                if ui
-                    .selectable_label(options.ignore_whitespace, "␣")
-                    .on_hover_text("Ignore Whitespace")
-                    .clicked()
-                {
-                    ask = Some(Ask::Command(CMD_COMPARE_IGNORE_WS));
-                }
-                if ui
-                    .button("↻")
-                    .on_hover_text("Refresh: read the other text again")
-                    .clicked()
-                {
-                    ask = Some(Ask::Command(CMD_COMPARE_REFRESH));
-                }
-                let any = !d.hunks.is_empty();
-                if ui
-                    .add_enabled(any, egui::Button::new("↓"))
-                    .on_hover_text("Next Change (Alt+Down)")
-                    .clicked()
-                {
-                    ask = Some(Ask::Command(CMD_COMPARE_NEXT));
-                }
-                if ui
-                    .add_enabled(any, egui::Button::new("↑"))
-                    .on_hover_text("Previous Change (Alt+Up)")
-                    .clicked()
-                {
-                    ask = Some(Ask::Command(CMD_COMPARE_PREV));
-                }
-            });
         });
+        bar.right(ui, |ui| {
+            if ui
+                .button("✕")
+                .on_hover_text("Close Compare (Esc): edit the document")
+                .clicked()
+            {
+                ask = Some(Ask::Command(CMD_COMPARE_CLOSE));
+            }
+            if ui
+                .selectable_label(swapped, "⇄")
+                .on_hover_text("Swap Sides")
+                .clicked()
+            {
+                ask = Some(Ask::Command(CMD_COMPARE_SWAP));
+            }
+            if ui
+                .selectable_label(options.ignore_case, "Aa")
+                .on_hover_text("Ignore Case")
+                .clicked()
+            {
+                ask = Some(Ask::Command(CMD_COMPARE_IGNORE_CASE));
+            }
+            if ui
+                .selectable_label(options.ignore_whitespace, "␣")
+                .on_hover_text("Ignore Whitespace")
+                .clicked()
+            {
+                ask = Some(Ask::Command(CMD_COMPARE_IGNORE_WS));
+            }
+            if ui
+                .button("↻")
+                .on_hover_text("Refresh: read the other text again")
+                .clicked()
+            {
+                ask = Some(Ask::Command(CMD_COMPARE_REFRESH));
+            }
+            let any = !d.hunks.is_empty();
+            if ui
+                .add_enabled(any, egui::Button::new("↓"))
+                .on_hover_text("Next Change (Alt+Down)")
+                .clicked()
+            {
+                ask = Some(Ask::Command(CMD_COMPARE_NEXT));
+            }
+            if ui
+                .add_enabled(any, egui::Button::new("↑"))
+                .on_hover_text("Previous Change (Alt+Up)")
+                .clicked()
+            {
+                ask = Some(Ask::Command(CMD_COMPARE_PREV));
+            }
+        });
+        bar.done(ui);
     }
 
     // keys: Esc is the editors' first, to close a list or drop a selection

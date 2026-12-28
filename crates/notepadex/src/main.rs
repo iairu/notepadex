@@ -356,6 +356,7 @@ mod window_prefs;
 mod workers;
 mod workspace_panels;
 mod wrap;
+mod wrap_bar;
 mod wrap_column;
 mod zed_theme;
 mod zen;

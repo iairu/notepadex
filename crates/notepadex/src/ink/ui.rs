@@ -6,9 +6,10 @@ use super::{Hand, Sheet, Tool, COLORS, MARKERS, WIDTHS};
 use crate::app::App;
 use egui::{pos2, vec2, Color32, Pos2, Rect, Sense, Shape, Stroke, StrokeKind, Ui};
 
+/// The height of the bar with one line of buttons, and of each more.
 const HEIGHT: f32 = 30.0;
+const LINE: f32 = 26.0;
 const BUTTON: f32 = 26.0;
-const GAP: f32 = 9.0;
 /// The distance of the lines on the sheet, and how far the eraser reaches.
 const RULE: f32 = 36.0;
 const ERASER: f32 = 8.0;
@@ -126,32 +127,42 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) -> bool {
     let t = app.theme;
     let spacing = ui.spacing().item_spacing.y;
     ui.spacing_mut().item_spacing.y = 0.0;
-    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), HEIGHT), Sense::hover());
+    // the buttons go on in the next line where there is no room for all
+    let width = ui.available_width();
+    let colors = match app.ink.hand.tool {
+        Tool::Eraser => 0,
+        Tool::Marker => MARKERS.len() + WIDTHS.len(),
+        Tool::Pen => COLORS.len() + WIDTHS.len(),
+    };
+    let (in_line, lines) = crate::wrap_bar::grid(width - 74.0, BUTTON, 3 + colors + 2);
+    let height = HEIGHT + LINE * (lines - 1) as f32;
+    let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
     ui.spacing_mut().item_spacing.y = spacing;
     let painter = ui.painter_at(rect);
     painter.rect_filled(rect, 0.0, t.bg);
     painter.hline(rect.x_range(), rect.bottom(), Stroke::new(1.0, t.line));
     let dark = ui.visuals().dark_mode;
-    let y = rect.center().y;
+    let y = rect.top() + HEIGHT / 2.0;
 
     let place = Rect::from_min_size(pos2(rect.right() - 62.0, y - 11.0), vec2(56.0, 22.0));
+    // (in a `Ui` of its own: the text would start right below the button)
     let done = ui
+        .new_child(egui::UiBuilder::new().max_rect(place))
         .put(place, egui::Button::new("Done"))
         .on_hover_text("Keep the drawing in the note (Esc)")
         .clicked();
 
-    let mut x = rect.left() + 6.0;
-    let right = place.left() - 6.0;
+    let left = rect.left() + 6.0;
     let base = ui.scope_id().with(("ink_bar", index));
     let mut n = 0;
     // a painted button: whether it was clicked, and where it is
-    let mut button = |ui: &mut Ui, tip: &str, on: bool, enabled: bool| -> (bool, Option<Pos2>) {
+    let mut button = |ui: &mut Ui, tip: &str, on: bool, enabled: bool| -> (bool, Pos2) {
+        let at = vec2(
+            BUTTON * (n % in_line) as f32,
+            LINE * (n / in_line) as f32 - 12.0,
+        );
+        let r = Rect::from_min_size(pos2(left, y) + at, vec2(BUTTON, 24.0));
         n += 1;
-        if x + BUTTON > right {
-            return (false, None);
-        }
-        let r = Rect::from_min_size(pos2(x, y - 12.0), vec2(BUTTON, 24.0));
-        x += BUTTON;
         let sense = if enabled {
             Sense::click()
         } else {
@@ -166,7 +177,7 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) -> bool {
             let edge = Stroke::new(1.0, t.accent);
             painter.rect_stroke(r.shrink(1.0), 4.0, edge, StrokeKind::Inside);
         }
-        (resp.on_hover_text(tip).clicked(), Some(r.center()))
+        (resp.on_hover_text(tip).clicked(), r.center())
     };
     let hand = &mut app.ink.hand;
     for (tool, tip) in [
@@ -174,16 +185,19 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) -> bool {
         (Tool::Marker, "Highlighter"),
         (Tool::Eraser, "Eraser: removes whole strokes"),
     ] {
-        let (clicked, at) = button(ui, tip, hand.tool == tool, true);
-        if let Some(c) = at {
-            tool_icon(&painter, c, tool, t.text, &chosen(hand, tool, dark));
-        }
+        let (clicked, c) = button(ui, tip, hand.tool == tool, true);
+        tool_icon(&painter, c, tool, t.text, &chosen(hand, tool, dark));
         if clicked {
             hand.tool = tool;
         }
     }
-    let gap = |x: f32| {
-        let at = (x + GAP / 2.0).round() + 0.5;
+    // (not where a line begins)
+    let gap = |c: Pos2| {
+        let (x, y) = (c.x - BUTTON / 2.0, c.y);
+        if x < left + 1.0 {
+            return;
+        }
+        let at = x.round() + 0.5;
         painter.vline(at, y - 8.0..=y + 8.0, Stroke::new(1.0, t.line));
     };
     let mut gaps = Vec::new();
@@ -192,19 +206,17 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) -> bool {
         let colors = if marker { MARKERS } else { COLORS };
         for (i, (hex, name)) in colors.into_iter().enumerate() {
             let now = if marker { hand.marker } else { hand.color };
-            let (clicked, at) = button(ui, name, now == i, true);
-            if let Some(c) = at {
-                if i == 0 {
-                    gaps.push(c.x - BUTTON / 2.0);
-                }
-                let hex = if hex == drawing::TEXT && dark {
-                    drawing::TEXT_DARK
-                } else {
-                    hex
-                };
-                let c32 = Color32::from_hex(hex).unwrap_or(Color32::GRAY);
-                painter.circle_filled(c, 6.5, c32);
+            let (clicked, c) = button(ui, name, now == i, true);
+            if i == 0 {
+                gaps.push(c);
             }
+            let hex = if hex == drawing::TEXT && dark {
+                drawing::TEXT_DARK
+            } else {
+                hex
+            };
+            let c32 = Color32::from_hex(hex).unwrap_or(Color32::GRAY);
+            painter.circle_filled(c, 6.5, c32);
             if clicked {
                 *(if marker {
                     &mut hand.marker
@@ -214,13 +226,11 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) -> bool {
             }
         }
         for (i, (_, _, name)) in WIDTHS.into_iter().enumerate() {
-            let (clicked, at) = button(ui, name, hand.width == i, true);
-            if let Some(c) = at {
-                if i == 0 {
-                    gaps.push(c.x - BUTTON / 2.0);
-                }
-                painter.circle_filled(c, 1.6 + i as f32 * 1.5, t.text);
+            let (clicked, c) = button(ui, name, hand.width == i, true);
+            if i == 0 {
+                gaps.push(c);
             }
+            painter.circle_filled(c, 1.6 + i as f32 * 1.5, t.text);
             if clicked {
                 hand.width = i;
             }
@@ -231,25 +241,19 @@ pub fn bar(app: &mut App, ui: &mut Ui, index: usize) -> bool {
             (true, "Undo (Ctrl+Z)", s.can_undo()),
             (false, "Redo (Ctrl+Y)", s.can_redo()),
         ] {
-            let (clicked, at) = button(ui, &crate::shortcuts::shown(tip), false, can);
-            if let Some(c) = at {
-                if back {
-                    gaps.push(c.x - BUTTON / 2.0);
-                }
-                turn_icon(
-                    &painter,
-                    c,
-                    back,
-                    if can { t.text } else { t.disabled_text },
-                );
+            let (clicked, c) = button(ui, &crate::shortcuts::shown(tip), false, can);
+            if back {
+                gaps.push(c);
             }
+            let ink = if can { t.text } else { t.disabled_text };
+            turn_icon(&painter, c, back, ink);
             if clicked {
                 s.step(back);
             }
         }
     }
     for g in gaps {
-        gap(g - GAP / 2.0);
+        gap(g);
     }
     if done {
         let ctx = ui.ctx().clone();

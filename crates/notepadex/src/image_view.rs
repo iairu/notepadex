@@ -11,6 +11,7 @@
 
 use crate::apart::{How, Scale};
 use crate::app::App;
+use crate::wrap_bar::Bar;
 use egui::{pos2, vec2, Color32, Rect, Sense, Stroke, Ui};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
@@ -401,7 +402,8 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     ui.allocate_rect(full, Sense::hover());
     let painter = ui.painter_at(full);
     painter.rect_filled(full, 0.0, app.settings.colors.bg);
-    let header = Rect::from_min_size(full.min, vec2(full.width(), 28.0));
+    let mut bar = Bar::new(ui, "image", full.min, full.width(), 28.0, 2.0);
+    let header = bar.rect;
     painter.rect_filled(header, 0.0, t.bg);
     painter.line_segment(
         [header.left_bottom(), header.right_bottom()],
@@ -431,79 +433,77 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
 
     // the header: what it is, and the zoom buttons
     {
-        let mut hui = ui.new_child(egui::UiBuilder::new().max_rect(header.shrink2(vec2(8.0, 2.0))));
-        hui.horizontal_centered(|ui| {
-            match &view.picture {
-                Ok(p) => {
-                    ui.label(egui::RichText::new(format!("{} × {}", p.width, p.height)).strong());
-                    ui.weak(format!("{}  ·  {}", p.format, file_size(p.bytes)));
-                    if p.animated {
-                        ui.weak("·  first frame");
-                    }
-                }
-                Err(_) => {
-                    ui.weak("The picture could not be read");
+        bar.left(ui, |ui| match &view.picture {
+            Ok(p) => {
+                ui.label(egui::RichText::new(format!("{} × {}", p.width, p.height)).strong());
+                ui.weak(format!("{}  ·  {}", p.format, file_size(p.bytes)));
+                if p.animated {
+                    ui.weak("·  first frame");
                 }
             }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .button("Open as Text")
-                    .on_hover_text("Show the file's bytes in the editor, as Notepad++ does")
-                    .clicked()
-                {
-                    command = Some(CMD_IMAGE_AS_TEXT);
+            Err(_) => {
+                ui.weak("The picture could not be read");
+            }
+        });
+        bar.right(ui, |ui| {
+            if ui
+                .button("Open as Text")
+                .on_hover_text("Show the file's bytes in the editor, as Notepad++ does")
+                .clicked()
+            {
+                command = Some(CMD_IMAGE_AS_TEXT);
+            }
+            if !crate::platform::IS_WEB && view.picture.is_ok() {
+                // the text in the picture (crate::ocr)
+                let busy = ocr_busy;
+                let copy = ui
+                    .add_enabled(!busy, egui::Button::new("Copy Text"))
+                    .on_hover_text(crate::ocr::COPY_TITLE)
+                    .on_disabled_hover_text("Reading the text in the picture…");
+                if copy.clicked() {
+                    command = Some(crate::ocr::CMD_OCR_COPY);
                 }
-                if !crate::platform::IS_WEB && view.picture.is_ok() {
-                    // the text in the picture (crate::ocr)
-                    let busy = ocr_busy;
-                    let copy = ui
-                        .add_enabled(!busy, egui::Button::new("Copy Text"))
-                        .on_hover_text(crate::ocr::COPY_TITLE)
-                        .on_disabled_hover_text("Reading the text in the picture…");
-                    if copy.clicked() {
+                copy.context_menu(|ui| {
+                    if ui.button(crate::ocr::COPY_TITLE).clicked() {
                         command = Some(crate::ocr::CMD_OCR_COPY);
                     }
-                    copy.context_menu(|ui| {
-                        if ui.button(crate::ocr::COPY_TITLE).clicked() {
-                            command = Some(crate::ocr::CMD_OCR_COPY);
-                        }
-                        if ui.button(crate::ocr::NEW_TAB_TITLE).clicked() {
-                            command = Some(crate::ocr::CMD_OCR_NEW_TAB);
-                        }
-                    });
-                }
-                ui.separator();
-                if ui
-                    .selectable_label(view.zoom.is_none(), "Fit")
-                    .on_hover_text(crate::shortcuts::shown("Fit to Window (Ctrl+0)"))
-                    .clicked()
-                {
-                    command = Some(CMD_IMAGE_FIT);
-                }
-                if ui
-                    .selectable_label(view.zoom == Some(1.0), "100%")
-                    .on_hover_text(crate::shortcuts::shown("Actual Size (Ctrl+1)"))
-                    .clicked()
-                {
-                    command = Some(CMD_IMAGE_ACTUAL);
-                }
-                if ui
-                    .button("+")
-                    .on_hover_text(crate::shortcuts::shown("Zoom In (Ctrl+Plus)"))
-                    .clicked()
-                {
-                    command = Some(CMD_IMAGE_ZOOM_IN);
-                }
-                ui.label(format!("{:.0}%", zoom * 100.0));
-                if ui
-                    .button("−")
-                    .on_hover_text(crate::shortcuts::shown("Zoom Out (Ctrl+Minus)"))
-                    .clicked()
-                {
-                    command = Some(CMD_IMAGE_ZOOM_OUT);
-                }
-            });
+                    if ui.button(crate::ocr::NEW_TAB_TITLE).clicked() {
+                        command = Some(crate::ocr::CMD_OCR_NEW_TAB);
+                    }
+                });
+            }
+            ui.separator();
+            if ui
+                .selectable_label(view.zoom.is_none(), "Fit")
+                .on_hover_text(crate::shortcuts::shown("Fit to Window (Ctrl+0)"))
+                .clicked()
+            {
+                command = Some(CMD_IMAGE_FIT);
+            }
+            if ui
+                .selectable_label(view.zoom == Some(1.0), "100%")
+                .on_hover_text(crate::shortcuts::shown("Actual Size (Ctrl+1)"))
+                .clicked()
+            {
+                command = Some(CMD_IMAGE_ACTUAL);
+            }
+            if ui
+                .button("+")
+                .on_hover_text(crate::shortcuts::shown("Zoom In (Ctrl+Plus)"))
+                .clicked()
+            {
+                command = Some(CMD_IMAGE_ZOOM_IN);
+            }
+            ui.label(format!("{:.0}%", zoom * 100.0));
+            if ui
+                .button("−")
+                .on_hover_text(crate::shortcuts::shown("Zoom Out (Ctrl+Minus)"))
+                .clicked()
+            {
+                command = Some(CMD_IMAGE_ZOOM_OUT);
+            }
         });
+        bar.done(ui);
     }
 
     let mut again = false;
