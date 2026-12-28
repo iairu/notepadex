@@ -513,6 +513,31 @@ mod tests {
     }
 
     #[test]
+    fn underscore_is_the_minus_key() {
+        let ctrl = modifiers(true, false, false);
+        let both = modifiers(true, false, true);
+        let one = |character, k, m| {
+            let mut events = [press(k, k, m)];
+            eframe::shifted_minus(character, &mut events);
+            pressed(&events, m)
+        };
+        // Slovak, Czech and German keyboards have - where a US one has /
+        assert_eq!(one("_", Key::Slash, both), "Ctrl+Shift+-");
+        assert_eq!(one("_", Key::Minus, both), "Ctrl+Shift+-");
+        assert_eq!(one("?", Key::Slash, both), "Ctrl+Shift+/");
+        // a French one has _ on 8
+        assert_eq!(one("_", Key::Num8, ctrl), "Ctrl+8");
+        // typed, the character comes after its key
+        let shift = modifiers(false, false, true);
+        let mut events = [
+            press(Key::Slash, Key::Slash, shift),
+            Event::Text("_".into()),
+        ];
+        eframe::shifted_minus("_", &mut events);
+        assert_eq!(events[0], press(Key::Minus, Key::Slash, shift));
+    }
+
+    #[test]
     fn the_clipboards_keys() {
         let ctrl = modifiers(true, false, false);
         let shift = modifiers(false, false, true);

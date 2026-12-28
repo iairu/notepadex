@@ -71,7 +71,8 @@ pub fn renew() -> Result<String, String> {
     let old = vault::read_note(NOTE);
     let key = make(&mut known)?;
     if let Some(id) = old.as_deref().and_then(|n| n.strip_prefix("store ")) {
-        crate::agent::secrets::delete_password(&account(id));
+        let account = account(id);
+        crate::agent::secrets::apart(move || crate::agent::secrets::delete_password(&account));
     }
     Ok(key)
 }

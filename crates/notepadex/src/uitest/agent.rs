@@ -1471,3 +1471,56 @@ fn messages_before() {
         }
     });
 }
+
+/// A keyring that is locked and never asks for its password does not stop
+/// the window: the panel opens, and Ollama's models are there.
+#[cfg(all(unix, not(target_os = "macos")))]
+#[test]
+fn the_window_does_not_wait_for_the_keyring() {
+    super::isolated("agent::the_window_does_not_wait_for_the_keyring", || {
+        use std::os::unix::fs::PermissionsExt;
+        let bin = super::work_dir().join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let tool = bin.join("secret-tool");
+        let asked = super::work_dir().join("asked");
+        let script = format!(
+            "#!/bin/sh\necho \"$1\" >> '{}'\n[ \"$1\" = search ] || exec sleep 100\n",
+            asked.display()
+        );
+        std::fs::write(&tool, script).unwrap();
+        std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let path = std::env::var("PATH").unwrap_or_default();
+        std::env::set_var("PATH", format!("{}:{path}", bin.display()));
+
+        let (url, _, _) = many_at_once();
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        std::fs::write(
+            crate::app::config_dir().join("agent.json"),
+            json!({ "ollamaUrl": url }).to_string(),
+        )
+        .unwrap();
+        let mut ui = Ui::sized(false, &[], egui::vec2(1200.0, 1000.0));
+        let started = Instant::now();
+        open_panel(&mut ui);
+        press(&mut ui, "⚙ Settings");
+        ui.settle();
+        wait(&mut ui, "stand-in");
+        // the keys are saved apart from the window too
+        let ctx = ui.h.ctx.clone();
+        agent::run(ui.app(), &ctx, agent::CMD_REFRESH_MODELS);
+        ui.settle();
+        assert!(!agent::secrets::looked(), "the keyring did not answer yet");
+        let took = started.elapsed();
+        assert!(took < Duration::from_secs(20), "the window waited {took:?}");
+        while !std::fs::read_to_string(&asked).is_ok_and(|t| t.contains("lookup")) {
+            assert!(started.elapsed() < Duration::from_secs(20), "never asked");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // in the end it is given up
+        while !agent::secrets::looked() {
+            assert!(started.elapsed() < Duration::from_secs(60), "no time limit");
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        wait(&mut ui, "The system keyring does not answer");
+    });
+}

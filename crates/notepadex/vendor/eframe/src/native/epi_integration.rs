@@ -410,6 +410,13 @@ impl EpiIntegration {
             self.start_menu_told &= self.super_held;
         }
         let response = egui_winit.on_window_event(window, event);
+        // NotepadEX: egui has no key for `_`, so it takes the key of the same
+        // place on a US keyboard, which is `/` on many others.
+        if let WindowEvent::KeyboardInput { event, .. } = event
+            && let winit::keyboard::Key::Character(c) = &event.logical_key
+        {
+            shifted_minus(c, &mut egui_winit.egui_input_mut().events);
+        }
         if self.super_held
             && matches!(event, WindowEvent::MouseWheel { .. })
             && let Some(egui::Event::MouseWheel { modifiers, .. }) =
@@ -684,4 +691,19 @@ pub(crate) fn early_window(
     });
     early(handle, theme, &|| window.set_visible(true));
     Some(input)
+}
+
+/// Shift and the `-` key give `_`: the last event is made one of that key.
+/// (A keyboard with `_` on a key of its own, without Shift, keeps that.)
+pub fn shifted_minus(character: &str, events: &mut [egui::Event]) {
+    if character == "_"
+        && let Some(egui::Event::Key { key, modifiers, .. }) = events
+            .iter_mut()
+            .rev()
+            // (typed without Ctrl, the character comes after its key)
+            .find(|e| !matches!(e, egui::Event::Text(_)))
+        && modifiers.shift
+    {
+        *key = egui::Key::Minus;
+    }
 }

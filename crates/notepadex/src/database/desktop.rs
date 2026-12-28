@@ -103,6 +103,12 @@ struct Line {
     at: Option<(u64, usize)>,
 }
 
+struct Keeping {
+    edit: Edit,
+    connect: bool,
+    done: std::sync::mpsc::Receiver<Result<(), String>>,
+}
+
 #[derive(Default)]
 pub struct Database {
     settings: Option<Settings>,
@@ -128,6 +134,9 @@ pub struct Database {
     plans: usize,
     log: Vec<Line>,
     edit: Option<Edit>,
+    /// A connection whose password is on its way into the credential store,
+    /// which may ask the user first; then it is saved.
+    keeping: Option<Keeping>,
     ask: Option<Ask>,
     /// What waits for the password of [`Database::ask`].
     after_ask: Option<Box<Act>>,
@@ -1874,21 +1883,35 @@ fn change_windows(app: &mut App, ctx: &Context) {
 fn windows(app: &mut App, ctx: &Context) {
     let db = &mut app.database;
     if let Some(mut e) = db.edit.take() {
-        match windows::edit(ctx, &mut e, !secrets::file_only()) {
+        match windows::edit(ctx, &mut e, !secrets::file_only_soon(ctx)) {
             None => db.edit = Some(e),
             Some(EditAct::Close) => {}
-            Some(what) => match save(db, &e) {
-                Err(m) => {
-                    e.error = Some(m);
-                    db.edit = Some(e);
-                }
-                Ok(id) => {
-                    db.current = Some(id.clone());
-                    if matches!(what, EditAct::Connect) {
-                        db.connect(ctx, &id, None);
+            Some(what) => {
+                let connect = matches!(what, EditAct::Connect);
+                match to_keep(db, &e) {
+                    Err(m) => saved(db, ctx, e, connect, Err(m)),
+                    Ok(None) => saved(db, ctx, e, connect, Ok(())),
+                    Ok(Some((account, label))) => {
+                        let (tx, done) = std::sync::mpsc::channel();
+                        let (password, wake) = (e.password.clone(), ctx.clone());
+                        secrets::apart(move || {
+                            let _ = tx.send(secrets::store_password(&account, &password, &label));
+                            wake.request_repaint();
+                        });
+                        db.keeping = Some(Keeping {
+                            edit: e,
+                            connect,
+                            done,
+                        });
                     }
                 }
-            },
+            }
+        }
+    }
+    if let Some(k) = db.keeping.take() {
+        match k.done.try_recv() {
+            Ok(r) => saved(db, ctx, k.edit, k.connect, r),
+            Err(_) => db.keeping = Some(k),
         }
     }
     if let Some(mut a) = db.ask.take() {
@@ -1931,7 +1954,8 @@ fn windows(app: &mut App, ctx: &Context) {
                 db.diagram.take_if(|d| d.conn == id);
                 diagram::forget(&id);
                 if db.saved(&id).is_some_and(|s| s.password_saved) {
-                    secrets::delete_password(&saved::account(&id));
+                    let account = saved::account(&id);
+                    secrets::apart(move || secrets::delete_password(&account));
                 }
                 db.update(|s| s.connections.retain(|c| c.config.id != id));
             }
@@ -1951,6 +1975,43 @@ impl Database {
     }
 }
 
+/// Saves the connection once its password is kept; the window comes back
+/// when something is wrong.
+fn saved(db: &mut Database, ctx: &Context, mut e: Edit, connect: bool, kept: Result<(), String>) {
+    match kept.and_then(|()| save(db, &e)) {
+        Err(m) => {
+            e.error = Some(m);
+            db.edit = Some(e);
+        }
+        Ok(id) => {
+            db.current = Some(id.clone());
+            if connect {
+                db.connect(ctx, &id, None);
+            }
+        }
+    }
+}
+
+/// The server, address or tunnel is another than before.
+fn moved(db: &mut Database, config: &Config) -> bool {
+    let at = |c: &Config| (c.kind, c.host.clone(), c.port(), c.ssh.clone());
+    let before = db.saved(&config.id).map(|s| s.config);
+    before.is_some_and(|b| at(&b) != at(config))
+}
+
+/// The account and the label of the password that goes into the credential
+/// store, when one does.
+fn to_keep(db: &mut Database, e: &Edit) -> Result<Option<(String, String)>, String> {
+    let config = e.checked()?;
+    let keep = config.kind != Kind::Sqlite && e.save_password;
+    // a password saved for one server is not sent to another
+    if e.had_password && keep && e.password.is_empty() && moved(db, &config) {
+        return Err("The server changed: type its password again.".into());
+    }
+    let label = format!("NotepadEX database {}", config.title());
+    Ok((keep && !e.password.is_empty()).then(|| (saved::account(&config.id), label)))
+}
+
 /// Saves what the connection window has; returns the connection's id.
 fn save(db: &mut Database, e: &Edit) -> Result<String, String> {
     let config = e.checked()?;
@@ -1958,20 +2019,9 @@ fn save(db: &mut Database, e: &Edit) -> Result<String, String> {
     let account = saved::account(&id);
     let server = config.kind != Kind::Sqlite;
     let keep = server && e.save_password;
-    // a password saved for one server is not sent to another
-    let before = db.saved(&id).map(|s| s.config);
-    let moved = before.is_some_and(|b| {
-        let at = |c: &Config| (c.kind, c.host.clone(), c.port(), c.ssh.clone());
-        at(&b) != at(&config)
-    });
-    if e.had_password && moved && keep && e.password.is_empty() {
-        return Err("The server changed: type its password again.".into());
-    }
-    if keep && !e.password.is_empty() {
-        let label = format!("NotepadEX database {}", config.title());
-        secrets::store_password(&account, &e.password, &label)?;
-    } else if e.had_password && !keep {
-        secrets::delete_password(&account);
+    let moved = moved(db, &config);
+    if e.had_password && !keep {
+        secrets::apart(move || secrets::delete_password(&account));
     }
     db.disconnect(&id);
     db.failed.remove(&id);

@@ -165,6 +165,7 @@ fn menu(ui: &mut Ui, s: &mut Semantic, e: Option<&Embedder>, acts: &mut Vec<Act>
         }
         None => {}
     }
+    crate::agent::secrets::look(ui.ctx());
     for (p, m) in HOSTED {
         let host = Host::At(*p);
         if !p.ready() && !chosen(host, m) {
@@ -425,6 +426,7 @@ fn no_model(ui: &mut Ui, s: &Semantic, off: &Offline, t: &Theme, acts: &mut Vec<
             }
         }
     }
+    crate::agent::secrets::look(ui.ctx());
     if HOSTED.iter().any(|(p, _)| p.ready()) {
         ui.add_space(6.0);
         ui.add(small(

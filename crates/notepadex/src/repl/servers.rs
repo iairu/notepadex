@@ -109,7 +109,7 @@ impl Servers {
             s.token = self.token.trim().to_string();
         }
         self.error = None;
-        if !s.token.is_empty() && !secrets::file_only() {
+        if !s.token.is_empty() {
             let (url, token) = (s.url.clone(), s.token.clone());
             std::thread::spawn(move || {
                 let label = format!("NotepadEX Jupyter server {url}");

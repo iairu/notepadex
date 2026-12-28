@@ -158,12 +158,12 @@ impl Provider {
     }
 
     /// The provider has a key, or needs none (the user's own server: an
-    /// address).
+    /// address), as far as the keys were read ([`secrets::look`]).
     pub fn ready(self) -> bool {
         match self {
             Provider::Ollama => true,
             Provider::Custom => !self.base().is_empty(),
-            _ => secrets::key(self).0.is_some(),
+            _ => secrets::known_key(self).0.is_some(),
         }
     }
 }

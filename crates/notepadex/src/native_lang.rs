@@ -1005,6 +1005,8 @@ fn ui_text(file: &str, text: &str) -> Option<&'static str> {
             " tool rounds" => Some(" rundach narzędzi"),
             "The agent then waits for Continue. Hosted models bill every round." => Some("Agent czeka wtedy na Kontynuuj. Modele hostowane naliczają opłatę za każdą rundę."),
             "Keep threads after closing NotepadEX" => Some("Zachowaj wątki po zamknięciu NotepadEX"),
+            "Waiting for the system keyring…" => Some("Oczekiwanie na systemowy pęk kluczy…"),
+            "The system keyring does not answer, so the saved keys cannot be read. Unlock it, then start NotepadEX again." => Some("Systemowy pęk kluczy nie odpowiada, więc nie można odczytać zapisanych kluczy. Odblokuj go, a potem uruchom NotepadEX ponownie."),
             "In the agentThreads folder of the settings folder, on this computer only. ✕ in History deletes a thread." => Some("W folderze agentThreads w folderze ustawień, tylko na tym komputerze. ✕ w Historii usuwa wątek."),
             "Settings" => Some("Ustawienia"),
             "No earlier threads." => Some("Brak wcześniejszych wątków."),
