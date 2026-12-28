@@ -129,7 +129,7 @@ pub struct State {
 
 /// Whether closing now asks about unsaved documents. As
 /// [`crate::platform::closing`] decides, without storing anything.
-fn asks(app: &App) -> bool {
+pub fn asks(app: &App) -> bool {
     let mut dirty = app.tabs.iter().filter(|t| t.doc.is_dirty()).peekable();
     if app.is_exiting() || dirty.peek().is_none() {
         return false;

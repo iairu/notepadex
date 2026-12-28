@@ -44,6 +44,10 @@ frames are not made to wait for the screen, so that none queue up in the driver
 (immediate viewports) waited for the screen, as it does for the window itself
 (`stopwatch::waited`).
 
+A main window that is minimized or covered runs its ui, without painting it, from
+when it is asked to close (`EpiIntegration::closes_unseen`). Otherwise only
+`App::logic` runs, and the window closed without the app being asked.
+
 While the Windows key (Super) is held on Windows and Linux, the events of the
 wheel have `mac_cmd`, as they have in a browser: egui has no name for that key.
 On Windows a key that does nothing is pressed then, so that the Start menu does

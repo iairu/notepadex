@@ -160,6 +160,8 @@ mod inline_find;
 mod installed_fonts;
 mod integrations;
 mod interface_zoom;
+#[cfg(unix)]
+mod interrupt;
 mod kanban;
 mod keymap;
 mod lang_prefs;
@@ -425,6 +427,9 @@ fn main() -> eframe::Result {
     if let Some(code) = relaunch::run_if_asked() {
         std::process::exit(code);
     }
+    // a terminal that waits for NotepadEX is free as soon as Ctrl+C is pressed
+    #[cfg(target_os = "linux")]
+    interrupt::in_front();
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     small_pieces_are_freed_at_once();
     startup::begin();
@@ -563,6 +568,8 @@ fn main() -> eframe::Result {
         wanted_graphics.as_deref(),
         Box::new(move |cc| {
             startup::mark("window and graphics created");
+            #[cfg(unix)]
+            interrupt::watch(&cc.egui_ctx);
             found_fonts::install(&cc.egui_ctx);
             let repaint = repaint::prepare(cc);
             let make = move |ctx: &egui::Context| {
