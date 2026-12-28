@@ -228,7 +228,9 @@ For external agents, the files of edit, delete and move tool calls are kept befo
 
 ## Inline Assist
 
-Select text, or put the caret where new text should go, then press **Ctrl+Shift+I** (or **Edit > Inline Assist...**). Type what you want and press Enter. The model gets the document around the selection with Zed's prompt, and its rewrite shows as a diff. **Accept** (Ctrl+Enter) replaces the selection as one undo step, **Reject** (Esc) leaves it, and **Regenerate** asks again. **Up** and **Down** go through what you asked before, since NotepadEX was started.
+Select text, or put the caret where new text should go, then press **Ctrl+Shift+I** (or **Edit > Inline Assist...**). Type what you want and press Enter. The model gets the document around the selection with Zed's prompt, and its rewrite shows in the document as it is written: the lines that would go on red, the new ones on green under them, with the changed words marked. Nothing is changed yet. **Accept** (Ctrl+Enter) replaces the selection as one undo step, **Reject** (Esc) leaves it, and **Regenerate** asks again. **Up** and **Down** go through what you asked before, since NotepadEX was started.
+
+The prompt stays under the change, or at the edge of the window when the change is longer than that. **▲** and **▼** go from one changed place to the next. You can scroll and type elsewhere in the meantime; if you edit the selected text itself, the rewrite no longer fits and can't be accepted. In View > Compare and in right-to-left text, the diff is in the prompt's box instead.
 
 The lists beside the prompt are those of the Agent Panel: every model, the external agents (desktop only), and the models of the agent picked. The choice is one for both, so changing it here changes it in the panel too. An external agent answers in a session of its own, which is not in History. It may read the project's files, but NotepadEX refuses what it asks permission for, does not write files for it, and has it use its read-only or asking mode when it has one. When it wants you to sign in, its sign-in methods are buttons under the prompt.
 

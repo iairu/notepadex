@@ -23,6 +23,7 @@ mod code;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod kept;
 
+pub(crate) use code::udl_colors;
 pub use code::{play, run_macro};
 
 use crate::app::App;

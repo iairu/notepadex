@@ -278,6 +278,10 @@ pub struct ViewState {
     /// A side of View > Compare: its gaps and colours, and how far it is
     /// scrolled (crate::compare, set before each frame).
     pub compare: Option<crate::compare::SideView>,
+    /// A change that is offered (crate::agent::inline), shown in the text,
+    /// and where the room it keeps under a line was drawn.
+    pub proposal: Option<std::sync::Arc<crate::proposal::Proposal>>,
+    pub proposal_room: Option<f32>,
     /// The minimap and the marks along the scroll bar (crate::minimap).
     pub map: crate::minimap::MapState,
     /// The Pixel Cats, while they are shown here.
@@ -857,6 +861,12 @@ impl ViewState {
         // View > Compare: the gaps where only the other side has lines
         if let Some(c) = &self.compare {
             for (&line, &rows) in &c.decor.gaps {
+                *notes.entry(line).or_default() += rows;
+            }
+        }
+        // the lines a change that is offered would put there
+        if let Some(p) = &self.proposal {
+            for (line, rows) in p.rows(self.note_room.row_h) {
                 *notes.entry(line).or_default() += rows;
             }
         }
@@ -3047,14 +3057,18 @@ fn show_editor(
     };
     // View > Compare: the gap above the first line
     let compared = view.compare.as_ref().map(|c| c.decor.clone());
-    let hatched = compared.as_ref().map_or(0, |c| c.above) as f32 * row_h;
+    let proposal = view.proposal.clone();
+    // (or the new lines there of a change that is offered)
+    let put_in =
+        compared.as_ref().map_or(0, |c| c.above) + proposal.as_ref().map_or(0, |p| p.above.len());
+    let put_in = put_in as f32 * row_h;
     // The inline Find bar: the text can be scrolled out from under it, whole
     // rows (not in a comparison, whose sides scroll together)
     let find_room = match compared {
         Some(_) => 0.0,
         None => (view.find_cover.y / row_h).ceil() * row_h,
     };
-    let gap = hatched + find_room;
+    let gap = put_in + find_room;
     let above = middle + gap;
     // How far the text can be scrolled with this much of it shown: whole
     // rows, so that the last one is whole where it ends
@@ -3190,6 +3204,10 @@ fn show_editor(
         let line = lay.line_of_row(row).0;
         view.max_cols = view.max_cols.max(col);
         view.widen(line, reveal_x.unwrap_or(0.0));
+    }
+    if let Some(p) = proposal.as_ref().filter(|_| !lay.is_wrapped()) {
+        view.max_cols = view.max_cols.max(p.cols);
+        view.max_x = view.max_x.max(p.cols as f32 * char_w);
     }
     let content_w = if lay.is_wrapped() {
         0.0 // fits the window: no horizontal scrolling
@@ -4113,6 +4131,8 @@ fn show_editor(
             .iter()
             .filter(|s| !s.is_empty())
             .map(|s| (s.start(), s.end()))
+            // (the colours of a change to it stand for it)
+            .filter(|s| proposal.as_ref().is_none_or(|p| p.selection != *s))
             .collect();
         // a column selection is painted as a block, past line ends too
         let rect = view.rect.map(|r| (r.lines(), r.cols()));
@@ -4161,9 +4181,21 @@ fn show_editor(
         let mut caret_rows: Option<Rect> = None;
         let edge_bg = pf.edge_background_column().map(usize::from);
         let mut row = first;
-        if hatched > 0.0 {
+        // a change that is offered: how its new lines are written, and the
+        // margin it colours
+        let new_look = crate::proposal::Look {
+            row_h,
+            lead,
+            font: font.clone(),
+            ink: k.fg,
+        };
+        let new_margin = egui::Rangef::new(clip.left(), clip.left() + gutter_w);
+        if let Some(p) = proposal.as_ref().filter(|p| !p.above.is_empty()) {
+            let at = pos2(origin.x + text_left, origin.y - put_in);
+            p.paint(&painter, &p.above, at, &new_look);
+        } else if put_in > 0.0 {
             let gap = Rect::from_min_max(
-                pos2(clip.left(), origin.y - hatched),
+                pos2(clip.left(), origin.y - put_in),
                 pos2(clip.right(), origin.y),
             );
             crate::compare::hatch(&painter, gap, row_h, k.margin_fg.gamma_multiply(0.3));
@@ -4603,6 +4635,22 @@ fn show_editor(
                             row_h,
                             k.margin_fg.gamma_multiply(0.3),
                         );
+                    }
+                }
+                // a change that is offered takes this line away
+                if let Some((p, marks)) = proposal
+                    .as_ref()
+                    .and_then(|p| Some((p, p.removed.get(&line)?)))
+                {
+                    let (tint, strong) = p.colours(false);
+                    let row =
+                        Rect::from_min_max(pos2(clip.left(), y), pos2(clip.right(), y + row_h));
+                    painter.rect_filled(row, 0.0, tint);
+                    for m in marks {
+                        for (x0, x1) in spans(m.start.min(len), m.end.min(len)) {
+                            let r = Rect::from_min_max(pos2(x0, y), pos2(x1, y + row_h));
+                            painter.rect_filled(r, 1.0, strong);
+                        }
                     }
                 }
                 // Vertical edge in Background mode: the text past the
@@ -5138,6 +5186,12 @@ fn show_editor(
             }
             row = line_row + segs + lay.note_rows(line);
         }
+        // the rows under a line that a change that is offered has there: the
+        // last ones
+        let offered_rows = |line: usize| {
+            let rows = proposal.as_ref().map_or(0, |p| p.rows_under(line, row_h));
+            rows.min(lay.note_rows(line))
+        };
         // ---- a plugin's annotations: under lines, and after their ends ----
         let mut spots_under = Vec::new();
         if let Some(p) = plugin
@@ -5171,7 +5225,7 @@ fn show_editor(
                 x
             };
             for (&line, a) in p.annotations.range(lo..=hi) {
-                let rows = lay.note_rows(line);
+                let rows = lay.note_rows(line) - offered_rows(line);
                 if rows == 0 {
                     continue;
                 }
@@ -5297,6 +5351,26 @@ fn show_editor(
             }
         }
         view.note_spots = spots_under;
+        // ---- the new lines of a change that is offered ----
+        view.proposal_room = None;
+        // the first of its rows under a line, when that is not folded away
+        let new_rows_of = |line: usize| {
+            let notes = lay.note_rows(line);
+            let top = lay.row_of_line(line) + lay.row_count(line) + notes - offered_rows(line);
+            (notes > 0).then_some(origin.y + top as f32 * row_h)
+        };
+        if let Some(p) = &proposal {
+            for (&line, rows) in &p.under {
+                if let Some(y) = new_rows_of(line) {
+                    let at = pos2(origin.x + text_left, y);
+                    p.paint(&painter, rows, at, &new_look);
+                }
+            }
+            view.proposal_room = p.room.and_then(|(line, _)| {
+                let rows = p.under.get(&line).map_or(0, Vec::len);
+                Some(new_rows_of(line)? + rows as f32 * row_h)
+            });
+        }
         // ---- Live Markdown Editing: pictures under their lines ----
         let mut spots = Vec::new();
         if let Some(pics) = view.live_md.as_ref().map(|l| l.pics.clone()) {
@@ -5304,7 +5378,7 @@ fn show_editor(
             let hi = lay.line_of_row(last.saturating_sub(1).max(first)).0;
             let font = FontId::proportional(font.size);
             for (&line, p) in pics.range(lo..=hi) {
-                let notes = lay.note_rows(line);
+                let notes = lay.note_rows(line) - offered_rows(line);
                 if p.rows == 0 || notes + (p.over as usize) < p.rows {
                     continue;
                 }
@@ -5332,7 +5406,7 @@ fn show_editor(
                 let raw = crate::live_markdown::is_raw(&live_raw, f.first);
                 let at = if raw { f.last } else { f.first };
                 let covers = crate::live_markdown::figure_covers(f);
-                let n = lay.note_rows(at);
+                let n = lay.note_rows(at) - offered_rows(at);
                 if (raw && n == 0) || (!raw && !covers) || lay.row_count(at) == 0 {
                     continue;
                 }
@@ -6388,6 +6462,27 @@ fn show_editor(
                 &hidden_ranges,
                 doc.line_of(doc.sel.caret),
             );
+        }
+        if let Some(p) = &proposal {
+            let margin_look = crate::proposal::Look {
+                ink: k.margin_fg,
+                ..new_look.clone()
+            };
+            let (x, top) = (new_margin, origin.y - put_in);
+            p.paint_margin(&painter, &p.above, x, top, &margin_look);
+            for (&line, rows) in &p.under {
+                if let Some(y) = new_rows_of(line) {
+                    p.paint_margin(&painter, rows, x, y, &margin_look);
+                }
+            }
+            for line in lay.line_of_row(first).0..=lay.line_of_row(last.max(1) - 1).0 {
+                if p.removed.contains_key(&line) {
+                    let y = origin.y + lay.row_of_line(line) as f32 * row_h;
+                    let end = y + lay.row_count(line) as f32 * row_h;
+                    let band = Rect::from_x_y_ranges(x, y..=end);
+                    painter.rect_filled(band, 0.0, p.colours(false).0);
+                }
+            }
         }
         for (y, line) in numbered {
             // View > Hide Lines: arrows on the lines around hidden ones

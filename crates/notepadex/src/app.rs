@@ -5071,6 +5071,9 @@ impl App {
         part("switcher", || crate::switcher::frame(self, &ctx));
         crate::menu_bar::refocus(self, &ctx);
         self.editor_area(ui, &ctx, &mut commands);
+        part("inline assist", || {
+            crate::agent::inline::show(self, &ctx);
+        });
         crate::zen::frame(self, &ctx);
         // a panel dragged by its caption follows the pointer and docks
         // where it is dropped
