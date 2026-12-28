@@ -22,12 +22,16 @@
 //! Turning them on is asking for something that moves, so they run although
 //! animations are off in Preferences > MISC. at first, and also when Windows
 //! has its animation effects off. *Let Them Run* is what keeps them still.
+//!
+//! With *Change Less Often* every rest and nap is [`CALM`] times as long, and
+//! a cat that rests does not get up for the pointer.
 
 use egui::emath::GuiRounding;
 use egui::epaint::{Shape, TextureId};
 use egui::{pos2, vec2, Color32, ColorImage, Context, Event, Painter, Rect, TextureHandle};
 
 pub const TITLE: &str = "Pixel Cats";
+pub const ID_CALM: i32 = 22054;
 pub const ID_OFF: i32 = 22055;
 pub const ID_CHASERS: i32 = 22056;
 pub const ID_BLOSSOM: i32 = 22057;
@@ -41,6 +45,7 @@ pub const MENU: &[(i32, &str)] = &[
     (ID_BLOSSOM, "Cherry Blossom Scene"),
     (0, "-"),
     (ID_RUN, "Let Them Run"),
+    (ID_CALM, "Change Less Often"),
     (0, "-"),
     (ID_ABOUT, "About"),
 ];
@@ -56,6 +61,8 @@ pub const AWAY: f64 = if cfg!(test) { 20.0 } else { 300.0 };
 /// Seconds of a nap, which one out of [`NAPS`] rests is.
 const NAP: f64 = 8.0;
 const NAPS: u32 = 12;
+/// How many times as long they rest with *Change Less Often*.
+const CALM: f64 = 8.0;
 /// The part of the editor's height that is the cats'.
 const SHARE: f32 = 0.2;
 /// Free room between a cat and the text, in points.
@@ -77,6 +84,8 @@ pub enum Look {
 pub struct Options {
     pub look: Look,
     pub run: bool,
+    /// They rest longer, also when the pointer moves.
+    pub calm: bool,
 }
 
 impl Default for Options {
@@ -84,6 +93,7 @@ impl Default for Options {
         Options {
             look: Look::Off,
             run: true,
+            calm: false,
         }
     }
 }
@@ -112,6 +122,7 @@ pub fn checked(o: Options, id: i32) -> bool {
         ID_CHASERS => o.look == Look::Chasers,
         ID_BLOSSOM => o.look == Look::Blossom,
         ID_RUN => o.run,
+        ID_CALM => o.calm,
         _ => false,
     }
 }
@@ -124,6 +135,7 @@ pub fn run(app: &mut crate::app::App, id: i32) -> bool {
         ID_CHASERS => o.look = Look::Chasers,
         ID_BLOSSOM => o.look = Look::Blossom,
         ID_RUN => o.run = !o.run,
+        ID_CALM => o.calm = !o.calm,
         ID_ABOUT => app.dialogs.message(
             TITLE,
             "Pixel Cats for NotepadEX\nThree cats that run about at the bottom of the \
@@ -530,6 +542,8 @@ struct Cat {
     /// Until when it rests, and whether it sleeps then.
     rests: f64,
     nap: bool,
+    /// It rests until then whatever the pointer does.
+    held: bool,
     #[cfg(test)]
     shown: Rect,
 }
@@ -544,6 +558,7 @@ impl Default for Cat {
             aim: None,
             rests: 0.0,
             nap: false,
+            held: false,
             #[cfg(test)]
             shown: Rect::NOTHING,
         }
@@ -583,6 +598,10 @@ impl std::fmt::Debug for State {
 impl State {
     pub fn places(&self) -> [f32; 3] {
         self.cats.map(|c| c.x)
+    }
+
+    pub fn running(&self) -> [bool; 3] {
+        self.cats.map(|c| c.running)
     }
 
     /// Where they were drawn last.
@@ -742,10 +761,11 @@ pub fn show(
     state: &mut State,
     stage: &Stage,
     painter: &Painter,
-    may_run: bool,
+    options: Options,
     first: usize,
     behind: Option<TextureId>,
 ) {
+    let (may_run, calm) = (options.run, options.calm);
     let ctx = painter.ctx().clone();
     let area = stage.area;
     let (now, pointer, key, input, focused) = ctx.input(|i| {
@@ -817,7 +837,11 @@ pub fn show(
             (low + n as f32 * place, top)
         };
         let top = top.max(low);
-        if chase || !may_run {
+        // one that rests stays where it is, as long as it is not in the text
+        let stays = calm && may_run && cat.held && !cat.running && now < cat.rests;
+        if stays {
+            cat.aim = Some((cat.x.clamp(low, top) - low) / (top - low).max(1.0));
+        } else if chase || !may_run {
             cat.aim = None;
         }
         let goal = match cat.aim {
@@ -848,21 +872,26 @@ pub fn show(
                 cat.x += far.clamp(-speed, speed);
                 // it will sit for one to three seconds when it is there
                 let luck = mixed(state.steps * 3 + n as u32);
+                cat.held = calm;
                 cat.nap = !chase && luck.is_multiple_of(NAPS);
-                cat.rests = now + 1.0 + f64::from(luck >> 8 & 255) / 128.0;
-                if cat.nap {
-                    cat.rests += NAP;
-                }
+                let sits = 1.0 + f64::from(luck >> 8 & 255) / 128.0;
+                let rest = sits + if cat.nap { NAP } else { 0.0 };
+                cat.rests = now + if calm { rest * CALM } else { rest };
             } else if !chase && now >= cat.rests {
                 let part = (mixed(state.steps * 3 + n as u32 + 0x5000) >> 8 & 1023) as f32 / 1023.0;
                 // to the other side when that is too near to be a run
                 let near = (low + (top - low) * part - cat.x).abs() < (top - low) / 4.0;
                 cat.aim = Some(if near { (part + 0.5) % 1.0 } else { part });
+                cat.held = false;
                 // where there is no room to run it tries again later
                 cat.rests = now + 1.0;
                 state.steps = state.steps.wrapping_add(1);
                 any = true;
             }
+        }
+        if !calm {
+            // it was turned off in the middle of a long rest
+            cat.rests = cat.rests.min(now + 3.0 + NAP);
         }
         any |= cat.running || (may_run && away);
         next = next.min(cat.rests.max(state.moved + CHASE));

@@ -521,6 +521,12 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.settings.cats.run).into(),
         set: |a, v| a.settings.cats.run = is_true(v),
     },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pixelCatsCalm",
+        get: |a| yes_no(a.settings.cats.calm).into(),
+        set: |a, v| a.settings.cats.calm = is_true(v),
+    },
     // Plugins > Power Mode Effects (crate::power_mode)
     Setting {
         gui_config: "NotepadEXView",

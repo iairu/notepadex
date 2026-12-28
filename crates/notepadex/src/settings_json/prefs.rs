@@ -1349,6 +1349,13 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "pixel_cats_calm",
+        "NotepadEXView/pixelCatsCalm",
+        Bool,
+        "Plugins > Pixel Cats > Change Less Often",
+    ),
+    (
+        "view",
         "power_mode",
         "NotepadEXView/powerMode",
         Bool,
