@@ -548,7 +548,7 @@ BEGIN
     GROUPBOX        "Frame Rate",IDC_FRAMERATE_GB_STATIC,0,207,400,106,BS_CENTER
     LTEXT           "&Draw the window:",IDC_FRAMERATE_STATIC,8,224,100,8
     COMBOBOX        IDC_FRAMERATE_COMBO,112,222,190,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "Automatic: when something changes, and 60 times a second while Power Mode Effects or Pixel Cats are on.",IDC_FRAMERATE_NOTE,8,239,384,8
+    LTEXT           "Variable: only when something changes. Automatic: 60 times a second while Power Mode Effects or Pixel Cats are on.",IDC_FRAMERATE_NOTE,8,239,384,8
     LTEXT           "&Customizable rate:",IDC_FRAMERATE_CUSTOM_STATIC,8,255,100,8
     CONTROL         "",IDC_FRAMERATE_CUSTOM_SLIDER,"msctls_trackbar32",TBS_BOTH | WS_TABSTOP,112,253,190,12
     LTEXT           "",IDC_FRAMERATE_CUSTOM_VALUE,310,255,82,8

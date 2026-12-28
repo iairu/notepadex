@@ -1,8 +1,8 @@
 //! Preferences > Graphics > Frame Rate: how often the window is drawn.
 //!
-//! - *Automatic*: when something changes, and 60 times a second while Power
-//!   Mode Effects or the Pixel Cats are on, so that they move evenly.
-//! - *Always variable*: only when something changes.
+//! - *Always variable*, the default: only when something changes.
+//! - *Automatic*: the same, but 60 times a second while Power Mode Effects or
+//!   the Pixel Cats are on, so that they move evenly.
 //! - *Always constant*: 60 times a second, as often as the computer can, or as
 //!   often as the first slider says.
 //!
@@ -38,6 +38,8 @@ pub const MODES: [&str; 5] = [
     "Always constant Unlimited (Power Drain)",
     "Always constant (Customizable)",
 ];
+/// The one that a new installation has: *Always variable*.
+const DEFAULT: usize = 1;
 /// Their names in `settings.json`.
 pub const NAMES: &[&str] = &["automatic", "variable", "60", "unlimited", "custom"];
 
@@ -228,7 +230,7 @@ pub fn defaults(title: &str, d: &mut DialogState) {
         return;
     }
     d.set_items(SETTING, &MODES);
-    d.selected.insert(SETTING.into(), 0);
+    d.selected.insert(SETTING.into(), DEFAULT);
     for id in [CUSTOM, BACKGROUND] {
         d.sliders.insert(id.into(), SIXTY as f32);
     }
@@ -334,9 +336,20 @@ mod tests {
         away: false,
     };
 
+    /// Nothing is drawn at a steady rate unless the user chooses it.
+    #[test]
+    fn variable_at_first() {
+        let d = page();
+        assert_eq!(rate(&d), Rate::Variable);
+        for effects in [false, true] {
+            assert_eq!(pace(&d, Now { effects, ..FRONT }), Pace::Variable);
+        }
+    }
+
     #[test]
     fn steady_only_while_something_moves() {
-        let d = page();
+        let mut d = page();
+        d.selected.insert(SETTING.into(), 0);
         assert_eq!(pace(&d, FRONT), Pace::Variable);
         let effects = Now {
             effects: true,
