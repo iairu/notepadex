@@ -14,7 +14,7 @@
 
 use super::{DocId, Remote, SyncEngine};
 use crate::crypt;
-use crate::platform::{Platform, SyncError};
+use crate::platform::{Platform, Progress, Step, SyncError};
 use crate::store::{FileMeta, WriteMode};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -373,7 +373,15 @@ impl SyncEngine {
             })
             .map(|(sid, r)| (sid.clone(), r.clone()))
             .collect();
-        for (sid, remote) in changed {
+        // One for every window of every device: each start reads them all.
+        let total = changed.len();
+        let files = changed.iter().map(|(_, r)| (r.path.clone(), r.size));
+        let ahead = self
+            .store
+            .fetch_ahead(platform, token, files, Step::Sessions, total)
+            .await;
+        for (done, (sid, remote)) in changed.into_iter().enumerate() {
+            platform.progress(Progress::new(Step::Sessions, done.max(ahead), total));
             match self.store.download(platform, token, &remote.path).await {
                 Ok((meta, bytes)) => {
                     let manifest = serde_json::from_slice(&bytes).unwrap_or_default();

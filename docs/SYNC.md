@@ -227,6 +227,7 @@ the same on every device and keeps two documents of the same name apart.
 | `crates/nex-sync/src/engine/folders.rs`, `src/host/disk.rs` | Synced folders: the rules, and their files and versions on the disk |
 | `crates/nex-sync/src/engine/embedded.rs` | Embedded files: the rules |
 | `crates/notepadex/src/cloud/embedded.rs` | Finding them in the notes, showing what arrives, the bar |
+| `crates/notepadex/src/cloud/progress.rs` | The progress bar of a sync, and the advice to restart |
 | `crates/notepadex/src/cloud/icons.rs` | The icons, cards and headings of the Cloud Sync windows |
 | `crates/notepadex/src/cloud/folders.rs` | Synced folders in the Cloud Sync window, open tabs whose file changed, Older Versions |
 | `crates/notepadex/src/cloud.rs` | Mirrors the tabs into the engine, applies what arrives, and draws the window |
@@ -236,8 +237,9 @@ desktop: the Windows Credential Manager, the macOS Keychain or the Secret Servic
 `secret-tool`) on Linux, under `NotepadEX` / `cloud-sync-<id>`. The id is in `sync.json` of
 the configuration folder (`%APPDATA%\NotepadEX`, `~/.config/notepadex`,
 `~/Library/Application Support/NotepadEX`), with the rest of the state. A token that an older
-version left in `sync.json` moves at the first start. Where there is no credential store, or
-it refuses the token, the token stays in `sync.json`, readable by the user only. The access
+version left in `sync.json` moves at the first start. A new token is in `sync.json`, readable by
+the user only, until the credential store has it: a store that does not answer holds up neither the
+sign-in nor the sync. Where there is no credential store, or it refuses the token, it stays there. The access
 token is only in memory.
 
 The web app encrypts the link and the key of the encryption with AES-256-GCM before they go into

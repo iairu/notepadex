@@ -20,6 +20,9 @@ pub fn now<T>(future: impl Future<Output = T>) -> T {
     }
 }
 
+/// Milliseconds that every request takes.
+pub static SLOW: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// Answers the requests of a listener for good. The code to link with is
 /// `CODE`; the access token `access0` is valid from the start.
 pub fn serve(listener: TcpListener, log: bool) {
@@ -63,6 +66,8 @@ fn answer(mut stream: TcpStream, device: &Device, log: bool) -> std::io::Result<
         }
         headers.push((name.to_owned(), value.trim().to_owned()));
     }
+    let slow = SLOW.load(std::sync::atomic::Ordering::Relaxed);
+    std::thread::sleep(std::time::Duration::from_millis(slow));
     let mut body = vec![0; length];
     reader.read_exact(&mut body)?;
     device.cloud.borrow_mut().now_ms = std::time::SystemTime::now()

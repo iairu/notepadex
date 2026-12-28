@@ -8,7 +8,7 @@
 
 use crate::crypt::{self, Keys};
 use crate::newest::{Newest, LOG_PATH};
-use crate::platform::{Platform, SyncError};
+use crate::platform::{Platform, Progress, Step, SyncError};
 use crate::provider::Provider;
 use crate::{dropbox, gdrive, onedrive};
 use serde::Deserialize;
@@ -95,7 +95,15 @@ pub(crate) struct Store {
     sealed: BTreeMap<String, BTreeSet<String>>,
     /// With keys: what this device knows of the newest state.
     pub newest: Newest,
+    /// Files that were downloaded several at a time before they are asked
+    /// for, by lowercase path ([`Store::fetch_ahead`]).
+    ahead: BTreeMap<String, (FileMeta, Vec<u8>)>,
 }
+
+/// Larger files are not downloaded ahead, and no more than this in all: they
+/// wait in memory.
+const AHEAD_FILE: u64 = 1024 * 1024;
+const AHEAD_ALL: u64 = 64 * 1024 * 1024;
 
 /// Google Drive: with more files than this, a round first asks whether
 /// anything changed. The whole folder is still listed now and then, in
@@ -118,6 +126,7 @@ impl Store {
             keys: None,
             sealed: BTreeMap::new(),
             newest: Newest::default(),
+            ahead: BTreeMap::new(),
         }
     }
 
@@ -231,6 +240,7 @@ impl Store {
         mode: WriteMode<'_>,
         bytes: &[u8],
     ) -> Result<FileMeta, SyncError> {
+        self.ahead.remove(&path.to_lowercase());
         match self.provider {
             Provider::Dropbox => dropbox::upload(platform, token, path, mode, bytes).await,
             Provider::OneDrive => onedrive::upload(platform, token, path, mode, bytes).await,
@@ -277,6 +287,9 @@ impl Store {
         token: &str,
         path: &str,
     ) -> Result<(FileMeta, Vec<u8>), SyncError> {
+        if let Some(file) = self.ahead.remove(&path.to_lowercase()) {
+            return Ok(file);
+        }
         match self.provider {
             Provider::Dropbox => dropbox::download(platform, token, path).await,
             Provider::OneDrive => onedrive::download(platform, token, path).await,
@@ -501,6 +514,61 @@ impl Store {
         Ok((opened(&meta, path), bytes))
     }
 
+    /// Downloads files several at a time, where the service and the host can:
+    /// the next [`download`](Self::download) of each finds it here. What
+    /// fails is left to that. What an earlier call brought and nobody asked
+    /// for is dropped. Returns how many came, and tells the user about them
+    /// as a part of `total`.
+    pub async fn fetch_ahead<P: Platform>(
+        &mut self,
+        platform: &P,
+        token: &str,
+        files: impl Iterator<Item = (String, u64)>,
+        step: Step,
+        total: usize,
+    ) -> usize {
+        self.ahead.clear();
+        let at_once = platform.at_once();
+        if self.provider != Provider::Dropbox || at_once < 2 {
+            return 0;
+        }
+        let mut all = 0;
+        let files: Vec<String> = files
+            .filter(|(_, size)| *size <= AHEAD_FILE)
+            .take_while(|(_, size)| {
+                all += size;
+                all <= AHEAD_ALL
+            })
+            .filter_map(|(path, _)| match self.keys {
+                Some(_) => self.place(&path),
+                None => Some(path),
+            })
+            .collect();
+        if files.len() < 2 {
+            return 0;
+        }
+        for some in files.chunks(at_once) {
+            let requests = some.iter().map(|p| dropbox::download_request(token, p));
+            let answers = platform.http_all(requests.collect()).await;
+            let mut slower = false;
+            for (path, answer) in some.iter().zip(answers) {
+                match answer.map(dropbox::downloaded) {
+                    Ok(Ok(file)) => {
+                        self.ahead.insert(path.to_lowercase(), file);
+                    }
+                    Ok(Err(SyncError::Api { .. })) => {}
+                    // Offline, refused, or asked to slow down.
+                    _ => slower = true,
+                }
+            }
+            platform.progress(Progress::new(step, self.ahead.len(), total));
+            if slower {
+                break;
+            }
+        }
+        self.ahead.len()
+    }
+
     /// Deletes a file or a folder. Something that is already gone is fine.
     pub async fn delete<P: Platform>(
         &mut self,
@@ -704,6 +772,7 @@ impl Store {
         path: &str,
     ) -> Result<(), SyncError> {
         self.raw_delete(platform, token, path).await?;
+        self.ahead.clear();
         self.forget(&path.to_lowercase(), &mut Vec::new());
         Ok(())
     }
@@ -743,6 +812,8 @@ impl Store {
         to: &str,
     ) -> Result<FileMeta, SyncError> {
         let meta = self.raw_rename(platform, token, from, to).await?;
+        self.ahead.remove(&from.to_lowercase());
+        self.ahead.remove(&to.to_lowercase());
         self.forget(&from.to_lowercase(), &mut Vec::new());
         self.note(meta.clone());
         Ok(meta)

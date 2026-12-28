@@ -233,20 +233,29 @@ pub(crate) async fn download<P: Platform>(
     path: &str,
 ) -> Result<(FileMeta, Vec<u8>), SyncError> {
     let response = platform
-        .http(HttpRequest {
-            method: "POST",
-            url: format!("{CONTENT}/files/download"),
-            headers: vec![
-                ("Authorization".into(), format!("Bearer {token}")),
-                (
-                    "Dropbox-API-Arg".into(),
-                    header_json(&json!({ "path": path })),
-                ),
-            ],
-            body: Vec::new(),
-        })
+        .http(download_request(token, path))
         .await
         .map_err(SyncError::Network)?;
+    downloaded(response)
+}
+
+pub(crate) fn download_request(token: &str, path: &str) -> HttpRequest {
+    HttpRequest {
+        method: "POST",
+        url: format!("{CONTENT}/files/download"),
+        headers: vec![
+            ("Authorization".into(), format!("Bearer {token}")),
+            (
+                "Dropbox-API-Arg".into(),
+                header_json(&json!({ "path": path })),
+            ),
+        ],
+        body: Vec::new(),
+    }
+}
+
+/// The answer to a [`download_request`].
+pub(crate) fn downloaded(response: HttpResponse) -> Result<(FileMeta, Vec<u8>), SyncError> {
     if response.status != 200 {
         return Err(fail(&response));
     }
