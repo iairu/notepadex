@@ -246,6 +246,9 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_FRAMERATE_BACKGROUND_SLIDER 28713\n",
     "#define IDC_FRAMERATE_BACKGROUND_VALUE 28714\n",
     "#define IDC_CHECK_FPSCOUNTER 28715\n",
+    // Preferences > Editing 1 (see editing_prefs.rs)
+    "#define IDC_SMOOTHFONT_STATIC 28716\n",
+    "#define IDC_COMBO_SMOOTHFONT 28717\n",
     // Preferences > MCP Server (see mcp/mod.rs)
     "#define IDD_PREFERENCE_SUB_MCP 27000\n",
     "#define IDC_MCP_GB_STATIC 27001\n",
@@ -604,6 +607,8 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     CONTROL         "Enable sticky scroll by default for each document",IDC_CHECK_STICKYSCROLLBYDEFAULT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,173,161,270,10
+    LTEXT           "Smooth font:",IDC_SMOOTHFONT_STATIC,173,175,60,8
+    COMBOBOX        IDC_COMBO_SMOOTHFONT,235,173,110,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 END
 
 IDD_PREFERENCE_SUB_HIGHLIGHTING DIALOGEX 115, 10, 460, 205
@@ -1102,7 +1107,10 @@ mod tests {
                 let mut v: Vec<String> = d
                     .controls
                     .iter()
-                    .filter(|c| c.id_name != "IDC_STATIC")
+                    // (Smooth font is a list in place of the check box)
+                    .filter(|c| {
+                        !matches!(c.id_name.as_str(), "IDC_STATIC" | "IDC_CHECK_SMOOTHFONT")
+                    })
                     .map(|c| {
                         // a label may be aligned anew
                         let styles: Vec<&String> = c

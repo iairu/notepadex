@@ -109,6 +109,8 @@ enum To {
     Text(&'static str, &'static str),
     /// A number that is the item of a list.
     Item(&'static str, &'static str),
+    /// The item of a list for each value.
+    Pick(&'static str, &'static str, &'static [(&'static str, usize)]),
     /// The page, the first radio button of the group, and the button of
     /// each value.
     Radio(
@@ -281,7 +283,12 @@ const TABLE: &[(&str, &str, To)] = &[
     (
         "ScintillaPrimaryView",
         "smoothFont",
-        Check(EDITING1, "IDC_CHECK_SMOOTHFONT"),
+        // not smooth is as Windows is set
+        Pick(
+            EDITING1,
+            crate::editing_prefs::SMOOTH_FONT,
+            &[("no", 0), ("yes", 2)],
+        ),
     ),
     (
         "ScintillaPrimaryView",
@@ -935,6 +942,10 @@ impl To {
                 let n: usize = v.parse().ok()?;
                 (format!("Preferences/{p}/Select/{id}"), n.to_string())
             }
+            Pick(p, id, items) => {
+                let (_, n) = items.iter().find(|(value, _)| *value == v)?;
+                (format!("Preferences/{p}/Select/{id}"), n.to_string())
+            }
             Radio(p, first, ids) => {
                 let (_, id) = ids.iter().find(|(value, _)| *value == v)?;
                 (
@@ -1398,7 +1409,7 @@ mod tests {
                 Check(p, id) | Not(p, id) | Text(p, id) | Item(p, id) | Char(p, id) => {
                     (p, vec![id])
                 }
-                Slider(p, id, _, _) => (p, vec![id]),
+                Slider(p, id, _, _) | Pick(p, id, _) => (p, vec![id]),
                 Radio(p, first, ids) => (
                     p,
                     std::iter::once(*first)

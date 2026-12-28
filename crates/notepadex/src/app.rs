@@ -5126,22 +5126,20 @@ impl App {
         self.settings.colors = self.syntax.editor_colors(self.theme.editor);
         let fonts = crate::font_prefs::read(self);
         let font = fonts.spec(self.syntax.editor_font());
-        // "Enable smooth font" asks for the opposite
-        let sharp = fonts.sharp && !self.settings.prefs.smooth_font;
-        let coarse = ctx.pixels_per_point() < crate::editor_font::SHARP_BELOW;
+        let smooth = crate::editing_prefs::smooth_font(&self.dialogs).on();
+        let look = crate::editor_font::letters(smooth, fonts.sharp, ctx.pixels_per_point());
         // the fonts of Markdown documents (crate::doc_font)
         let documents = crate::doc_font::wanted(self);
         self.editor_font
             .sync_documents(&documents, fonts.features());
-        let mut rebuild = self
-            .editor_font
-            .sync(fonts.wanted(&font.name), sharp && coarse);
+        let mut rebuild = self.editor_font.sync(fonts.wanted(&font.name), look);
         rebuild |= crate::rendering::sync(self.dialogs.preference_page("MISC."));
         self.editor_font_base = font.points.map(crate::editor_font::pixels);
         self.settings.font_size = self.editor_font_size();
         self.settings.font_style = crate::editor_font::Style {
             custom: self.editor_font.ready(),
-            snap: sharp,
+            // without anti-aliasing there is nothing between the pixels
+            snap: fonts.sharp || !smooth,
             split_at_caret: fonts.split_at_caret,
             spacing: fonts.spacing,
             line_height: fonts.line_height,
@@ -6016,7 +6014,7 @@ impl App {
             self.find_results.patient = false;
         }
         part("dialogs", || crate::dialogs::show(self, &ctx));
-        part("editing_prefs", || crate::editing_prefs::frame(self, &ctx));
+        part("editing_prefs", || crate::editing_prefs::frame(self));
         part("tool_panels", || {
             crate::tool_panels::watch_clipboard(self, &ctx)
         });

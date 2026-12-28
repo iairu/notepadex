@@ -41,8 +41,22 @@ pub struct Request<'a> {
     pub size: f32,
     /// How far right of a whole pixel the glyph stands.
     pub shift: f32,
-    /// Fit the stems to the pixels.
-    pub fit: bool,
+    pub look: Look,
+}
+
+/// How a glyph is fitted to the pixels.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Look {
+    /// Shades of grey, up and down fitted to the pixels, across as the font
+    /// was drawn.
+    #[default]
+    Natural,
+    /// Shades of grey, with the stems on whole pixels: the anti-aliasing GDI
+    /// has always had. Whole sizes and positions only.
+    Fitted,
+    /// No anti-aliasing: a pixel is covered or it is not. Whole sizes and
+    /// positions only.
+    Mono,
 }
 
 /// A drawn glyph: how much of each pixel it covers, row by row.
@@ -65,6 +79,14 @@ const LARGEST: i32 = 1024;
 pub fn draw(engine: Engine, request: &Request) -> Option<Letter> {
     if !(1.0..=LARGEST as f32).contains(&request.size) {
         return None;
+    }
+    if request.look == Look::Mono {
+        // GDI has the most practice in this. What it does not take (variable
+        // fonts) DirectWrite draws, if it does so without grey.
+        return gdi::draw(request).or_else(|| {
+            directwrite::draw(request, directwrite::Way::LikeGdi)
+                .filter(|l| l.coverage.iter().all(|v| matches!(v, 0 | 255)))
+        });
     }
     match engine {
         Engine::Gdi => {

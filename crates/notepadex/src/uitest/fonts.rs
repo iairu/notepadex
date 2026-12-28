@@ -159,3 +159,24 @@ fn line_height_and_letter_spacing() {
         ui.shot("line-height-150");
     });
 }
+
+/// Preferences > Editing 1 > Smooth font reaches the letters at once.
+#[test]
+fn smooth_font_changes_the_letters() {
+    use crate::editing_prefs::{EDITING1, SMOOTH_FONT};
+    use nex_letters::Look;
+    super::isolated("fonts::smooth_font_changes_the_letters", || {
+        let mut ui = Ui::sized(false, &[], egui::vec2(800.0, 600.0));
+        for (item, look) in [
+            (0, Look::Fitted),
+            (1, Look::Mono),
+            (2, Look::Fitted),
+            (1, Look::Mono),
+        ] {
+            let page = ui.app().dialogs.preference_page_mut(EDITING1);
+            page.selected.insert(SMOOTH_FONT.into(), item);
+            ui.settle();
+            assert_eq!(ui.app().editor_font.look(), look, "item {item}");
+        }
+    });
+}

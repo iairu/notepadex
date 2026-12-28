@@ -1,9 +1,9 @@
-//! GDI: `GetGlyphOutlineW` with 65 shades of grey.
+//! GDI: `GetGlyphOutlineW` with 65 shades of grey, or with none.
 //!
 //! GDI has whole sizes and whole positions only, and always fits the stems
 //! to the pixels.
 
-use crate::{sfnt, Key, Letter, Request};
+use crate::{sfnt, Key, Letter, Look, Request};
 use std::ffi::c_void;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
@@ -21,8 +21,8 @@ struct Face {
 struct Selected {
     font: HFONT,
     before: HGDIOBJ,
-    /// The name's number and the size.
-    what: (HANDLE, i32),
+    /// The name's number, the size, and without shades of grey.
+    what: (HANDLE, i32, bool),
 }
 
 #[derive(Default)]
@@ -53,15 +53,20 @@ impl Gdi {
     }
 
     /// Selects a font in a size. False when GDI has put another in its place.
-    fn select(&mut self, resource: HANDLE, name: &[u16], size: i32) -> bool {
-        if (self.selected.as_ref()).is_some_and(|s| s.what == (resource, size)) {
+    fn select(&mut self, resource: HANDLE, name: &[u16], size: i32, mono: bool) -> bool {
+        let what = (resource, size, mono);
+        if (self.selected.as_ref()).is_some_and(|s| s.what == what) {
             return true;
         }
         self.deselect();
         let mut wanted = LOGFONTW {
             lfHeight: -size,
             lfCharSet: DEFAULT_CHARSET,
-            lfQuality: ANTIALIASED_QUALITY,
+            lfQuality: if mono {
+                NONANTIALIASED_QUALITY
+            } else {
+                ANTIALIASED_QUALITY
+            },
             ..Default::default()
         };
         wanted.lfFaceName[..name.len()].copy_from_slice(name);
@@ -73,11 +78,7 @@ impl Gdi {
                 return false;
             }
             let before = SelectObject(self.dc, font.into());
-            self.selected = Some(Selected {
-                font,
-                before,
-                what: (resource, size),
-            });
+            self.selected = Some(Selected { font, before, what });
             let mut got = [0u16; 32];
             let len = GetTextFaceW(self.dc, Some(&mut got)).max(0) as usize;
             let same = got.get(..len).is_some_and(|g| {
@@ -133,7 +134,8 @@ pub fn draw(request: &Request) -> Option<Letter> {
     let gdi = gdi.as_mut()?;
     let size = request.size.round() as i32;
     let (resource, name) = gdi.face(request)?;
-    if !gdi.select(resource, &name, size) {
+    let mono = request.look == Look::Mono;
+    if !gdi.select(resource, &name, size, mono) {
         return None;
     }
     let one = FIXED { fract: 0, value: 1 };
@@ -142,7 +144,8 @@ pub fn draw(request: &Request) -> Option<Letter> {
         eM22: one,
         ..Default::default()
     };
-    let format = GET_GLYPH_OUTLINE_FORMAT(GGO_GRAY8_BITMAP.0 | GGO_GLYPH_INDEX.0);
+    let kind = if mono { GGO_BITMAP } else { GGO_GRAY8_BITMAP };
+    let format = GET_GLYPH_OUTLINE_FORMAT(kind.0 | GGO_GLYPH_INDEX.0);
     let glyph = u32::from(request.glyph);
     let mut metrics = GLYPHMETRICS::default();
     // SAFETY: the first call only asks for the size of the second's buffer.
@@ -161,17 +164,26 @@ pub fn draw(request: &Request) -> Option<Letter> {
         GetGlyphOutlineW(gdi.dc, glyph, format, &mut metrics, bytes, to, &as_it_is)
     };
     let (width, height) = (metrics.gmBlackBoxX as usize, metrics.gmBlackBoxY as usize);
-    let row = width.next_multiple_of(4);
+    let row = if mono {
+        // a bit for each pixel
+        width.div_ceil(32) * 4
+    } else {
+        width.next_multiple_of(4)
+    };
     if written == GDI_ERROR as u32 || width == 0 || row.checked_mul(height)? > buffer.len() {
         return None;
     }
-    let coverage = buffer
-        .chunks_exact(row)
-        .take(height)
-        .flat_map(|r| &r[..width])
-        // from 0 to 64
-        .map(|v| (u32::from((*v).min(64)) * 255 / 64) as u8)
-        .collect();
+    let rows = buffer.chunks_exact(row).take(height);
+    let coverage = if mono {
+        rows.flat_map(|r| (0..width).map(|x| r[x / 8] & (0x80 >> (x % 8)) != 0))
+            .map(|covered| if covered { 255 } else { 0 })
+            .collect()
+    } else {
+        rows.flat_map(|r| &r[..width])
+            // from 0 to 64
+            .map(|v| (u32::from((*v).min(64)) * 255 / 64) as u8)
+            .collect()
+    };
     Some(Letter {
         width,
         height,
