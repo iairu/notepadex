@@ -1160,6 +1160,13 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "center_wrapped_text",
+        "wrapColumnCenter",
+        Bool,
+        "Center the text wrapped at the word wrap column; the line numbers stay at the left",
+    ),
+    (
+        "view",
         "show_white_space",
         "whiteSpaceShow",
         Bool,

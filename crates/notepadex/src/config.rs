@@ -195,6 +195,12 @@ pub const VIEW: &[Setting] = &[
     },
     Setting {
         gui_config: "ScintillaPrimaryView",
+        attribute: "wrapColumnCenter",
+        get: |a| yes_no(a.settings.wrap.center).into(),
+        set: |a, v| a.settings.wrap.center = is_true(v),
+    },
+    Setting {
+        gui_config: "ScintillaPrimaryView",
         attribute: "whiteSpaceShow",
         get: |a| show_hide(a.settings.show_whitespace).into(),
         set: |a, v| a.settings.show_whitespace = is_true(v),

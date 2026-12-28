@@ -3,7 +3,9 @@
 //! View > Word Wrap Column picks where wrapped lines break: at the window
 //! edge (Notepad++'s only choice), or at column 72, 80, 100, 120 or any
 //! other, as VS Code's `wordWrapColumn` (bounded by the window, so no text
-//! goes past the edge). A ruler (a vertical edge) shows at that column. A
+//! goes past the edge). A ruler (a vertical edge) shows at that column.
+//! Center Wrapped Text puts the column in the middle of the room beside the
+//! margins, which stay at the left; the length of the lines is the same. A
 //! file's `.editorconfig` `max_line_length` wins over the menu for that
 //! file, as EditorConfig wins over Preferences elsewhere. The columns of
 //! Preferences > Margins/Border/Edge > Vertical Edge Settings stay rulers
@@ -18,6 +20,7 @@ pub const CMD_COLUMN: i32 = 907_301;
 pub const COLUMNS: [u16; 4] = [72, 80, 100, 120];
 pub const CMD_CUSTOM: i32 = 907_310;
 pub const CMD_RULER: i32 = 907_311;
+pub const CMD_CENTER: i32 = 907_312;
 
 /// The widest column the menu takes.
 pub const MAX_COLUMN: u16 = 10_000;
@@ -29,6 +32,8 @@ pub struct WrapColumn {
     pub column: u16,
     /// Show Ruler at Wrap Column.
     pub ruler: bool,
+    /// Center Wrapped Text.
+    pub center: bool,
     /// The document's `.editorconfig` `max_line_length`.
     pub editorconfig: Option<u16>,
 }
@@ -38,6 +43,7 @@ impl Default for WrapColumn {
         WrapColumn {
             column: 0,
             ruler: true,
+            center: false,
             editorconfig: None,
         }
     }
@@ -59,6 +65,16 @@ impl WrapColumn {
         }
     }
 
+    /// How far a wrapped document moves right to be in the middle of the
+    /// `room` beside the margins, when its rows are `wide`.
+    pub fn center(&self, room: f32, wide: f32) -> f32 {
+        if self.center && self.column().is_some() {
+            ((room - wide) / 2.0).floor().max(0.0)
+        } else {
+            0.0
+        }
+    }
+
     /// Where the wrap column's ruler goes, when it shows.
     pub fn ruler_column(&self) -> Option<u16> {
         self.column().filter(|_| self.ruler)
@@ -66,7 +82,7 @@ impl WrapColumn {
 }
 
 pub fn handles(id: i32) -> bool {
-    (CMD_WINDOW_WIDTH..=CMD_RULER).contains(&id)
+    (CMD_WINDOW_WIDTH..=CMD_CENTER).contains(&id)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -85,6 +101,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
         CMD_CUSTOM,
     ));
     out.push(("View: Show Ruler at Wrap Column".to_string(), CMD_RULER));
+    out.push(("View: Center Wrapped Text".to_string(), CMD_CENTER));
     out.into_iter()
 }
 
@@ -112,6 +129,10 @@ pub fn menu(app: &App, ui: &mut egui::Ui, clicked: &mut Option<i32>) {
         item(ui, custom, CMD_CUSTOM, clicked);
         ui.separator();
         item(ui, "Show Ruler at Wrap Column".into(), CMD_RULER, clicked);
+        // (lines as long as the window is wide have no middle to go to)
+        ui.add_enabled_ui(app.settings.wrap.column().is_some(), |ui| {
+            item(ui, "Center Wrapped Text".into(), CMD_CENTER, clicked);
+        });
         if let Some(n) = app.settings.wrap.editorconfig {
             ui.separator();
             ui.add_enabled(
@@ -128,6 +149,7 @@ pub fn checked(app: &App, id: i32) -> bool {
         CMD_WINDOW_WIDTH => w.column == 0,
         CMD_CUSTOM => w.column > 0 && !COLUMNS.contains(&w.column),
         CMD_RULER => w.ruler,
+        CMD_CENTER => w.center,
         id => COLUMNS
             .get((id - CMD_COLUMN) as usize)
             .is_some_and(|c| *c == w.column),
@@ -145,6 +167,7 @@ pub fn run(app: &mut App, id: i32) {
             CUSTOM.with(|c| *c.borrow_mut() = Some((column.to_string(), true)));
         }
         CMD_RULER => app.settings.wrap.ruler = !app.settings.wrap.ruler,
+        CMD_CENTER => app.settings.wrap.center = !app.settings.wrap.center,
         id => {
             if let Some(c) = COLUMNS.get((id - CMD_COLUMN) as usize) {
                 app.settings.wrap.column = *c;
@@ -244,12 +267,27 @@ mod tests {
         let w = WrapColumn {
             column: 80,
             ruler: true,
+            center: false,
             editorconfig: Some(100),
         };
         assert_eq!(w.column(), Some(100));
         assert_eq!(w.wrap_cols(200), 100);
         let w = WrapColumn { column: 0, ..w };
         assert_eq!(w.ruler_column(), Some(100));
+    }
+
+    #[test]
+    fn only_a_set_column_is_centered() {
+        let w = WrapColumn {
+            center: true,
+            ..Default::default()
+        };
+        assert_eq!(w.center(900.0, 640.0), 0.0);
+        let w = WrapColumn { column: 80, ..w };
+        assert_eq!(w.center(901.0, 640.0), 130.0);
+        assert_eq!(w.center(600.0, 640.0), 0.0);
+        let w = WrapColumn { center: false, ..w };
+        assert_eq!(w.center(901.0, 640.0), 0.0);
     }
 
     #[test]
