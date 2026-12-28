@@ -238,6 +238,213 @@ fn downloads_and_checks() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Answers one request after the other as `answers` say: whether the server
+/// knows ranges, and how many bytes it sends before it hangs up. Gives back
+/// where each request wanted to begin.
+fn hangs_up(
+    body: Vec<u8>,
+    answers: Vec<(bool, usize)>,
+) -> (String, std::thread::JoinHandle<Vec<usize>>) {
+    let server = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let url = format!("http://{}/package", server.local_addr().unwrap());
+    let thread = std::thread::spawn(move || {
+        let mut asked = Vec::new();
+        for (ranges, most) in answers {
+            let (mut s, _) = server.accept().unwrap();
+            let mut request = Vec::new();
+            while !request.ends_with(b"\r\n\r\n") {
+                let mut byte = [0];
+                s.read_exact(&mut byte).unwrap();
+                request.push(byte[0]);
+            }
+            let request = String::from_utf8(request).unwrap();
+            let from = request
+                .lines()
+                .find_map(|l| l.strip_prefix("Range: bytes="));
+            let from = from.map_or(0, |r| r.trim_end_matches('-').parse().unwrap());
+            asked.push(from);
+            let start = if ranges { from } else { 0 };
+            let status = match start {
+                0 => "200 OK".to_string(),
+                _ => format!(
+                    "206 Partial Content\r\nContent-Range: bytes {start}-{}/{}",
+                    body.len() - 1,
+                    body.len()
+                ),
+            };
+            let rest = &body[start..];
+            let head = format!(
+                "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                rest.len()
+            );
+            s.write_all(head.as_bytes()).unwrap();
+            s.write_all(&rest[..most.min(rest.len())]).unwrap();
+        }
+        asked
+    });
+    (url, thread)
+}
+
+fn counting(n: usize) -> Vec<u8> {
+    (0..n).map(|i| (i / 7 % 251) as u8).collect()
+}
+
+fn get(p: &Package, dir: &Path) -> Result<Got, String> {
+    download(p, dir, Path::new(""), "", &Download::default(), || {})
+}
+
+#[test]
+fn goes_on_where_a_download_was_cut_off() {
+    let dir = folder("cut-off");
+    let body = counting(300_000);
+    let all = usize::MAX;
+    let mut p = package("p.zip", &body);
+    let part = dir.join(part_name(&p.name, &p.sha256));
+    let has = || std::fs::metadata(&part).unwrap().len();
+
+    let (url, server) = hangs_up(
+        body.clone(),
+        vec![(true, 100_000), (true, 50_000), (true, all)],
+    );
+    p.url = url;
+    let e = get(&p, &dir).unwrap_err();
+    assert!(e.contains("goes on from there"), "{e}");
+    assert_eq!(has(), 100_000);
+    assert!(get(&p, &dir).is_err());
+    assert_eq!(has(), 150_000);
+    let got = get(&p, &dir).unwrap();
+    assert_eq!(std::fs::read(&got.file).unwrap(), body);
+    assert_eq!(server.join().unwrap(), [0, 100_000, 150_000]);
+    assert!(!part.exists());
+
+    // all of it was there, only not renamed yet: nothing is asked for
+    std::fs::rename(&got.file, &part).unwrap();
+    p.url = "http://127.0.0.1:1/".into();
+    assert_eq!(get(&p, &dir).unwrap(), got);
+
+    // without an answer, what is there is kept
+    std::fs::remove_file(&got.file).unwrap();
+    std::fs::write(&part, &body[..1000]).unwrap();
+    assert!(get(&p, &dir).is_err());
+    assert_eq!(has(), 1000);
+
+    // a server that does not know ranges sends everything again
+    let (url, server) = hangs_up(body.clone(), vec![(false, all)]);
+    p.url = url;
+    let got = get(&p, &dir).unwrap();
+    assert_eq!(std::fs::read(&got.file).unwrap(), body);
+    assert_eq!(server.join().unwrap(), [1000]);
+    std::fs::remove_file(&got.file).unwrap();
+
+    // zeros after a power cut: from the start, without a word
+    std::fs::write(&part, [0; 1000]).unwrap();
+    let (url, server) = hangs_up(body.clone(), vec![(true, all), (true, all)]);
+    p.url = url;
+    let got = get(&p, &dir).unwrap();
+    assert_eq!(std::fs::read(&got.file).unwrap(), body);
+    assert_eq!(server.join().unwrap(), [1000, 0]);
+    std::fs::remove_file(&got.file).unwrap();
+
+    // another window is at it: its file is left alone
+    std::fs::write(&part, b"theirs").unwrap();
+    let theirs = std::fs::File::open(&part).unwrap();
+    theirs.try_lock().unwrap();
+    let (url, server) = hangs_up(body.clone(), vec![(true, all)]);
+    p.url = url;
+    assert!(get(&p, &dir).is_ok());
+    assert_eq!(server.join().unwrap(), [0]);
+    drop(theirs);
+    assert_eq!(std::fs::read(&part).unwrap(), b"theirs");
+    assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 2);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn goes_on_with_a_small_update() {
+    let r = small_release("small-cut-off");
+    let mut small = r.find(Kind::WindowsZip).unwrap();
+    let mut patch = Vec::new();
+    let agent = ureq::AgentBuilder::new().try_proxy_from_env(false).build();
+    let answer = agent.get(&small.url).call().unwrap();
+    answer.into_reader().read_to_end(&mut patch).unwrap();
+    let (url, server) = hangs_up(patch, vec![(true, 10), (true, usize::MAX)]);
+    small.url = url;
+    // the whole package is not downloaded instead
+    let e = r.download(small.clone(), &Download::default()).unwrap_err();
+    assert!(e.contains("goes on from there"), "{e}");
+    let got = r.download(small, &Download::default()).unwrap();
+    assert_eq!(std::fs::read(&got.file).unwrap(), r.made);
+    assert_eq!(server.join().unwrap(), [0, 10]);
+    r.done(2);
+}
+
+#[test]
+fn keeps_only_parts_that_can_go_on() {
+    let mut p = package("p.zip", b"x");
+    let whole = part_name("p.zip", &p.sha256);
+    p.small = Some(Small {
+        url: String::new(),
+        size: 1,
+        sha256: "abc".into(),
+        makes: String::new(),
+    });
+    let mut s = Stored {
+        latest: Some(Release {
+            version: "99.0.0".into(),
+            page: String::new(),
+            packages: vec![p],
+        }),
+        ..Stored::default()
+    };
+    assert!(s.goes_on(&whole) && s.goes_on("p.zip.abc.part"));
+    assert!(!s.goes_on("p.zip.abcd.part") && !s.goes_on("p.zip"));
+    s.skipped = Some("99.0.0".into());
+    assert!(!s.goes_on(&whole));
+    // the user asked for it after all
+    s.unfinished = Some(Unfinished {
+        version: "99.0.0".into(),
+        exe: PathBuf::new(),
+        automatic: false,
+    });
+    assert!(s.goes_on(&whole));
+    s.latest.as_mut().unwrap().version = "0.0.1".into();
+    assert!(!s.goes_on(&whole));
+}
+
+#[test]
+fn installs_once_more_after_an_interruption() {
+    let dir = folder("interrupted");
+    let (exe, file) = (dir.join("notepadex"), dir.join("p.zip"));
+    std::fs::write(&file, "package").unwrap();
+    let stored = Stored {
+        ready: Some(Ready {
+            version: "99.0.0".into(),
+            kind: Kind::WindowsZip,
+            file: file.clone(),
+            sha256: String::new(),
+            signed: true,
+            exe: exe.clone(),
+            automatic: true,
+        }),
+        ..Stored::default()
+    };
+    let mut s = stored.clone();
+    assert!(s.install_again("99.0.0", &exe));
+    assert!(!s.install_again("99.0.0", &exe), "only once");
+    assert!(!stored.clone().install_again("99.0.0", Path::new("other")));
+    let mut failed = stored.clone();
+    failed.error = Some("no".into());
+    assert!(!failed.install_again("99.0.0", &exe));
+    std::fs::remove_file(&file).unwrap();
+    assert!(!stored.clone().install_again("99.0.0", &exe));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn never_says_that_100_percent_are_there() {
+    assert_eq!([0.0, 0.5, 0.996, 1.0].map(percent), [0, 50, 99, 99]);
+}
+
 /// A program of the old version and of the new one, and the release with the
 /// patch between them.
 struct SmallRelease {
