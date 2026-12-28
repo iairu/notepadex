@@ -4900,6 +4900,10 @@ impl App {
             // and the Help Book's
             crate::help::take_keys(self, &ctx);
         }
+        // the inline Find bar's own keys, while it has the keyboard
+        if !modal_open && !self.palette.open {
+            crate::inline_find::take_keys(self, &ctx);
+        }
         // the Search results window's own keys, while it has the keyboard
         crate::find_ops::finder_keys(self, &ctx);
         // the Explorer's tree's own keys, while it has the keyboard
@@ -5687,6 +5691,9 @@ impl App {
             crate::find::Query::plain(&text, w.match_case, w.whole_word)
         });
         crate::minimap::prepare(self, ui.ctx(), index, doc_index, smart);
+        // Find and Replace: all matches highlighted
+        crate::inline_find::prepare(self, index, doc_index, &mut extra_marks);
+        let marked_lines = self.tabs[index].view.visible_lines;
         self.headings(ui.ctx(), index, doc_index);
         // enabled state of the context menu's commands, taken
         // before the document is borrowed for editing
@@ -5834,6 +5841,8 @@ impl App {
             self.tabs[index].split.saved_sel = Some(sel);
         }
         crate::repl::overlay(self, ui, index);
+        crate::inline_find::drawn(self, ui.ctx(), index, marked_lines);
+        crate::inline_find::overlay(self, ui, index);
         if live {
             crate::ink::overlay(self, ui, index);
             #[cfg(not(target_arch = "wasm32"))]
@@ -5870,6 +5879,7 @@ impl App {
         part("ai_complete", || crate::ai_complete::frame(self, &ctx));
         part("lang_prefs", || crate::lang_prefs::frame(self));
         part("find_ops", || crate::find_ops::frame(self, &ctx));
+        part("inline_find", || crate::inline_find::frame(self));
         let mut room = 0.0;
         part("doc_sources", || {
             room = crate::doc_sources::frame(self, &ctx)

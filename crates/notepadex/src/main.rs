@@ -154,6 +154,7 @@ mod http_script;
 mod huge_view;
 mod image_view;
 mod ink;
+mod inline_find;
 mod installed_fonts;
 mod integrations;
 mod interface_zoom;

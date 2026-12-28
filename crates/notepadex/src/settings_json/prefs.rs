@@ -680,6 +680,8 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 "IDC_CHECK_FINDDLG_ALWAYS_VISIBLE",
                 Bool,
             ),
+            ("highlight_all_matches", "IDC_CHECK_HIGHLIGHTMATCHES", Bool),
+            ("inline_find", "IDC_CHECK_INLINEFIND", Bool),
             ("one_entry_per_line", "IDC_CHECK_SHOWONCEPERFOUNDLINE", Bool),
             (
                 "prefer_files_on_disk",

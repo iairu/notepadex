@@ -276,6 +276,8 @@ searching.fill_find_max_characters|Search & Files/Search|Longest Seeded Query|Te
 searching.in_selection_min_size|Search & Files/Search|Find In Selection From|Text Editor/Find|editor.find.autoFindInSelection|From how many selected characters on In Selection is checked by itself. 0 for never.
 searching.fill_directory_from_document|Search & Files/Search|Search In The Document's Folder|Features/Search|search.useDocumentFolder|Whether the folder of Find in Files is that of the current document.
 searching.find_dialog_stays_open|Search & Files/Search|Keep Find Dialog Open|Text Editor/Find|editor.find.keepOpen|Whether the Find dialog stays open after a search that shows the Search results.
+searching.highlight_all_matches|Search & Files/Search|Highlight All Matches|Text Editor/Find|editor.find.highlightAllMatches|Whether every match is highlighted in the text while Find or Replace is open.
+searching.inline_find|Search & Files/Search|Inline Find And Replace|Text Editor/Find|editor.find.inline|Whether Find and Replace open as a small bar over the top right corner of the text instead of the dialog.
 searching.monospaced_find_dialog|Search & Files/Search|Monospaced Find Fields|Text Editor/Find|editor.find.monospaced|Whether the fields of the Find dialog use a monospaced font.
 searching.confirm_replace_in_all_documents|Search & Files/Search|Confirm Replace In All Documents|Features/Search|search.confirmReplaceAll|Whether to ask before Replace All in All Opened Documents.
 search_engine.engine|Search & Files/Web Search|Search Engine|Features/Search|search.web.engine|Which search engine Search on Internet uses.

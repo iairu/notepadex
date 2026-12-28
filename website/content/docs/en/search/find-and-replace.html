@@ -27,6 +27,7 @@ description: Find and replace in NotepadEX: the Find dialog and its options, Nor
 <tr><td>Match case</td><td>Tells capitals from small letters</td></tr>
 <tr><td>Wrap around</td><td>Continues from the other end of the document</td></tr>
 <tr><td>In selection</td><td>Searches and replaces only inside the selection</td></tr>
+<tr><td>Highlight all matches</td><td>Marks every match in the text, as you type, while the Find or Replace tab is open. On by default</td></tr>
 <tr><td>Transparency</td><td>Makes the dialog see-through, always or when it loses focus</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: Find and replace in NotepadEX: the Find dialog and its options, Nor
 <p><b>Replace All in All Opened Documents</b> does the same in every tab. Every Replace All is one undo step: <kbd>Ctrl+Z</kbd> takes it all back.</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="The Replace dialog finding Hello and replacing it, with Replace, Replace All and Replace All in All Opened Documents buttons" loading="lazy"><figcaption>Replace, with the options and the search modes at the bottom.</figcaption></figure>
 
+<h2 id="inline">Find and replace inline</h2>
+<p>Tick <b>Preferences &gt; Searching &gt; Find and Replace inline</b> to get a small bar over the top right corner of the text instead of the dialog, as in VS Code. <kbd>Ctrl+F</kbd> opens it to find, <kbd>Ctrl+H</kbd> to replace, and the arrow at its left shows or hides the replace field. It goes to the first match as you type and tells which match you are at, such as <b>2 of 17</b>. The text scrolls out from under the bar when a match would be behind it.</p>
+<table>
+<thead><tr><th>Keys in the bar</th><th>What they do</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Shift+Enter</kbd></td><td>Next / previous match. In the replace field, <kbd>Enter</kbd> replaces the match and goes to the next one</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>Replace All</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>Selects all matches, to edit them together</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>Match case, whole word, regular expression, Extended mode</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>Searches and replaces only inside the text selected now, until pressed again</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Closes the bar</td></tr>
+</tbody>
+</table>
+<p>The <b>…</b> button opens the Find dialog, for Count, Find All and the other buttons. Find in Files and Mark always use the dialog.</p>
+
 <h2>Quick searches without the dialog</h2>
 <table>
 <thead><tr><th>Command (Search menu)</th><th>Keys</th><th>What it does</th></tr></thead>
@@ -62,4 +78,4 @@ description: Find and replace in NotepadEX: the Find dialog and its options, Nor
 <p>In the <a href="/docs/customize/title-bar-and-palette/">command palette</a>, <code>:</code> followed by a number goes to that line too.</p>
 
 <h2>Search settings</h2>
-<p><b>Preferences &gt; Searching</b> sets how the dialog behaves: whether it fills <b>Find what</b> from the selection and up to how many characters, whether a large selection ticks <b>In selection</b> by itself, whether it stays open after Find Next, whether Replace stops after the last match, and how the Search results window lists matches.</p>
+<p><b>Preferences &gt; Searching</b> sets how the dialog behaves: whether it fills <b>Find what</b> from the selection and up to how many characters, whether a large selection ticks <b>In selection</b> by itself, whether all matches are highlighted, whether Find and Replace open <a href="#inline">inline</a>, whether it stays open after Find Next, whether Replace stops after the last match, and how the Search results window lists matches.</p>

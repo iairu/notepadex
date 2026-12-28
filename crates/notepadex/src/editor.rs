@@ -139,6 +139,12 @@ pub struct ViewState {
     /// Highlights set before each frame: Smart Highlighting and matching
     /// tags (style and char range, see [`mark_colour`]).
     pub extra_marks: Vec<(u8, usize, usize)>,
+    /// The inline Find bar over the top right corner of the text (set before
+    /// each frame by crate::inline_find): how far it reaches in from the
+    /// right, and down.
+    pub find_cover: egui::Vec2,
+    /// The room above the first line the text was last drawn with for it.
+    pub find_room: f32,
     /// Plugins > DSpellCheck: the misspelt words on screen (set before
     /// each frame by crate::spell) and the one right-clicked.
     pub spell: crate::spell::SpellView,
@@ -3041,7 +3047,14 @@ fn show_editor(
     };
     // View > Compare: the gap above the first line
     let compared = view.compare.as_ref().map(|c| c.decor.clone());
-    let gap = compared.as_ref().map_or(0, |c| c.above) as f32 * row_h;
+    let hatched = compared.as_ref().map_or(0, |c| c.above) as f32 * row_h;
+    // The inline Find bar: the text can be scrolled out from under it, whole
+    // rows (not in a comparison, whose sides scroll together)
+    let find_room = match compared {
+        Some(_) => 0.0,
+        None => (view.find_cover.y / row_h).ceil() * row_h,
+    };
+    let gap = hatched + find_room;
     let above = middle + gap;
     // How far the text can be scrolled with this much of it shown: whole
     // rows, so that the last one is whole where it ends
@@ -3115,6 +3128,8 @@ fn show_editor(
     } else {
         0.0
     };
+    // (and when the inline Find bar comes or goes)
+    let moved = moved + find_room - std::mem::replace(&mut view.find_room, find_room);
     if began || middle > 0.0 && last.held && last != view.typewriter {
         view.reveal_caret = true;
     }
@@ -3202,6 +3217,11 @@ fn show_editor(
             above.min(sticky_max) as f32 * row_h
         }
         _ => 0.0,
+    };
+    // nor under the inline Find bar
+    let covered = |scrolled: f32| {
+        let x = text_left + reveal_x.unwrap_or(0.0) - scrolled;
+        find_room > 0.0 && x > outer.width() - side_w - view.find_cover.x - 2.0 * ch
     };
 
     let area = if lay.is_wrapped() {
@@ -3310,7 +3330,8 @@ fn show_editor(
             let there = if centred {
                 gap + row as f32 * row_h
             } else {
-                let top = (top - sticky_h).max(0.0);
+                let bar = if covered(to.x) { find_room } else { 0.0 };
+                let top = (top - sticky_h.max(bar)).max(0.0);
                 crate::scrolling::into_view(from, rows, top, bottom)
             };
             if there != from {
@@ -3380,7 +3401,8 @@ fn show_editor(
         view.scroll_left = viewport.left() / ch;
         if s.typewriter {
             let row = screen_locate(&lay, doc, doc.sel.caret, tab, view.rtl, false).0;
-            view.typewriter.held = (viewport.top() - row as f32 * row_h).abs() < 1.0;
+            let there = gap + row as f32 * row_h;
+            view.typewriter.held = (viewport.top() - there).abs() < 1.0;
         }
         let left = ui.min_rect().left();
         let origin = pos2(left, outer.top() - top + above);
@@ -4139,9 +4161,9 @@ fn show_editor(
         let mut caret_rows: Option<Rect> = None;
         let edge_bg = pf.edge_background_column().map(usize::from);
         let mut row = first;
-        if above > middle {
+        if hatched > 0.0 {
             let gap = Rect::from_min_max(
-                pos2(clip.left(), origin.y - above),
+                pos2(clip.left(), origin.y - hatched),
                 pos2(clip.right(), origin.y),
             );
             crate::compare::hatch(&painter, gap, row_h, k.margin_fg.gamma_multiply(0.3));
@@ -7668,6 +7690,10 @@ pub fn shaped_word<'a>(cells: &[&'a Cell]) -> Option<Vec<&'a Cell>> {
 pub const SMART_STYLE: u8 = 6;
 pub const TAG_MATCH_STYLE: u8 = 7;
 pub const TAG_ATTR_STYLE: u8 = 8;
+/// "Highlight all matches" of Find and Replace (crate::inline_find).
+pub const FOUND_STYLE: u8 = 9;
+/// Where "Find in selection" of the inline bar searches.
+pub const SCOPE_STYLE: u8 = 10;
 
 /// The colours of the styles (`stylers.model.xml`: Find Mark Style, Mark
 /// Style 1 to 5), see through.
@@ -7682,6 +7708,9 @@ pub fn mark_colour(style: u8) -> Color32 {
         // Tags match highlighting, Tags attribute
         TAG_MATCH_STYLE => (0x80, 0x00, 0xFF),
         TAG_ATTR_STYLE => (0xFF, 0xFF, 0x00),
+        // the colour of these hits beside the scroll bar
+        FOUND_STYLE => (0xF0, 0x80, 0x10),
+        SCOPE_STYLE => return Color32::from_rgba_unmultiplied(0x80, 0x80, 0x80, 75),
         // Smart Highlighting
         _ => (0x00, 0xFF, 0x00),
     };
