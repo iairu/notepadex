@@ -204,7 +204,10 @@ pub use native::run::EframeWinitApplication;
 
 #[cfg(not(target_arch = "wasm32"))]
 #[cfg(any(feature = "glow", feature = "wgpu_no_default_features"))]
-pub use native::reset::simulate_graphics_reset;
+pub use native::{
+    pace::{Pace, set_pace},
+    reset::simulate_graphics_reset,
+};
 
 #[cfg(not(any(target_arch = "wasm32", target_os = "ios")))]
 #[cfg(any(feature = "glow", feature = "wgpu_no_default_features"))]

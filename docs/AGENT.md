@@ -71,6 +71,8 @@ The profile next to the model chooses the tools, as in Zed:
 
 Answers stream in. A model that can think shows its thought process, folded, above the answer (Settings can turn thinking off). A model without tool support still answers, and each code block of an answer has **New File**, **Insert** and **Copy** buttons. **New Thread** starts another one, and **History** goes back to the earlier threads.
 
+**Up** on the first line of the message box shows the message you sent before, and the ones before that, in this thread and then in the earlier ones. **Down** goes through the lines of the message to its end, and from there to the next message, up to what you were typing. A message you change on the way stays changed until you send one.
+
 Settings also has the **context window**, the most context an Ollama model is asked for (`num_ctx`, 16,384 tokens by default). A larger window needs more memory.
 
 ## Long jobs
@@ -226,7 +228,13 @@ For external agents, the files of edit, delete and move tool calls are kept befo
 
 ## Inline Assist
 
-Select text, or put the caret where new text should go, then press **Ctrl+Shift+I** (or **Edit > Inline Assist...**). Type what you want and press Enter. The model gets the document around the selection with Zed's prompt, and its rewrite shows as a diff. **Accept** (Ctrl+Enter) replaces the selection as one undo step, **Reject** (Esc) leaves it, and **Regenerate** asks again. The Shortcut Mapper can give Inline Assist another key; Zed's Ctrl+Enter is Notepad++'s word completion.
+Select text, or put the caret where new text should go, then press **Ctrl+Shift+I** (or **Edit > Inline Assist...**). Type what you want and press Enter. The model gets the document around the selection with Zed's prompt, and its rewrite shows in the document as it is written: the lines that would go on red, the new ones on green under them, with the changed words marked. Nothing is changed yet. **Accept** (Ctrl+Enter) replaces the selection as one undo step, **Reject** (Esc) leaves it, and **Regenerate** asks again. **Up** and **Down** go through what you asked before, since NotepadEX was started.
+
+The prompt stays under the change, or at the edge of the window when the change is longer than that. **▲** and **▼** go from one changed place to the next. You can scroll and type elsewhere in the meantime; if you edit the selected text itself, the rewrite no longer fits and can't be accepted. In View > Compare and in right-to-left text, the diff is in the prompt's box instead.
+
+The lists beside the prompt are those of the Agent Panel: every model, the external agents (desktop only), and the models of the agent picked. The choice is one for both, so changing it here changes it in the panel too. An external agent answers in a session of its own, which is not in History. It may read the project's files, but NotepadEX refuses what it asks permission for, does not write files for it, and has it use its read-only or asking mode when it has one. When it wants you to sign in, its sign-in methods are buttons under the prompt.
+
+The Shortcut Mapper can give Inline Assist another key; Zed's Ctrl+Enter is Notepad++'s word completion.
 
 The settings are kept in `agent.json` in the NotepadEX settings folder (`externalAgents`, `contextServers`, `useRules`, `maxToolRounds`, `keepThreads`, `ownCopy` and `hideSecrets` among them).
 

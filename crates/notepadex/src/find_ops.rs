@@ -435,6 +435,8 @@ pub struct Results {
     confirm: std::collections::VecDeque<Confirm>,
     /// Search > Incremental Search.
     pub incremental: Option<Incremental>,
+    /// The inline Find bar while it is open (crate::inline_find).
+    pub inline: Option<crate::inline_find::Bar>,
     /// Find in search results: the options of its last search, and the
     /// window it searches.
     find_in: Option<DialogState>,
@@ -523,6 +525,8 @@ enum Why {
         wrap: bool,
     },
     Incremental,
+    /// What is typed in the inline Find bar.
+    Typed,
 }
 
 /// The match gone to, in chars, and whether the search went past an end of
@@ -676,8 +680,12 @@ fn query(app: &App) -> Query {
     Query::from_dialog(&app.dialogs.find)
 }
 
-/// The char range searched: the selection with "In selection", else all.
+/// The char range searched: the selection with "In selection" (that of the
+/// inline Find bar is its own), else all.
 fn range(app: &mut App) -> (usize, usize, bool) {
+    if let Some((a, b)) = crate::inline_find::scope(app) {
+        return (a, b, true);
+    }
     let in_sel = app.dialogs.find.checked("IDC_IN_SELECTION_CHECK");
     let doc = app.doc();
     if in_sel && !doc.sel.is_empty() {
@@ -728,6 +736,7 @@ pub fn find_next(app: &mut App, ctx: &egui::Context, reverse: bool) -> bool {
     if app.find_results.patient && app.find_results.going.as_ref().is_some_and(same) {
         return true;
     }
+    let (lo, hi) = scope_bytes(app);
     let doc = app.doc();
     let (a, b) = (
         doc.char_to_offset(from.sel.0),
@@ -735,21 +744,61 @@ pub fn find_next(app: &mut App, ctx: &egui::Context, reverse: bool) -> bool {
     );
     go(app, ctx, from, why, move |text, stop| {
         let not = Some((a, b));
-        let len = text.len();
+        let inside = |m: &Found| m.0 >= lo && m.1 <= hi;
         let (first, again) = if backward {
-            let first = finder.previous(text, a, a.max(1), not, stop);
-            let again = || finder.previous(text, len, usize::MAX, None, stop);
+            let end = a.min(hi);
+            let first = finder.previous(text, end, end.max(1), not, stop);
+            let first = first.filter(inside);
+            let again = || finder.previous(text, hi, usize::MAX, None, stop);
             (first, (wrap && first.is_none()).then(again))
         } else {
-            let first = finder.next(text, b, len, not, stop);
-            let again = || finder.next(text, 0, b, None, stop);
+            let first = finder.next(text, b.max(lo), hi, not, stop);
+            let first = first.filter(inside);
+            let again = || finder.next(text, lo, b.min(hi), None, stop);
             (first, (wrap && first.is_none()).then(again))
         };
+        let again = again.map(|m| m.filter(inside));
         first
             .map(|m| (m, false))
             .or(again.flatten().map(|m| (m, true)))
             .map(|(m, wrapped)| (in_chars(text, m), wrapped))
     })
+}
+
+/// The bytes the inline Find bar searches, else the whole document.
+fn scope_bytes(app: &mut App) -> (usize, usize) {
+    let scope = crate::inline_find::scope(app);
+    let doc = app.doc();
+    match scope {
+        Some((a, b)) => (doc.char_to_offset(a), doc.char_to_offset(b)),
+        None => (0, doc.len_bytes()),
+    }
+}
+
+/// Selects the first match from the start of the selection on, while the
+/// text to find is typed in the inline bar. No match: the caret goes to
+/// that start.
+pub fn find_typed(app: &mut App, ctx: &egui::Context) {
+    let q = query(app);
+    let (lo, hi) = scope_bytes(app);
+    let doc = app.doc();
+    let from = Begun::of(doc);
+    let finder = TextFinder::new(&q).ok().filter(|_| !q.text.is_empty());
+    let Some(finder) = finder else {
+        app.find_results.going = None;
+        app.doc().select(from.sel.0, from.sel.0);
+        return;
+    };
+    let start = doc.char_to_offset(from.sel.0).clamp(lo, hi);
+    app.find_results.patient = true;
+    go(app, ctx, from, Why::Typed, move |text, stop| {
+        let inside = |m: &Found| m.1 <= hi && m.1 > m.0;
+        let first = finder.next(text, start, hi, None, stop).filter(inside);
+        let again = || finder.next(text, lo, start, None, stop).filter(inside);
+        let found = first.or_else(again)?;
+        Some((in_chars(text, found), false))
+    });
+    app.find_results.patient = false;
 }
 
 /// Starts a search that goes to a match, in place of the one at work.
@@ -779,6 +828,17 @@ fn arrive(app: &mut App, ctx: &egui::Context, why: &Why, went: Went) -> bool {
         tab.doc.select(a, b);
         tab.view.reveal_caret = true;
         tab.view.desired_col = None;
+    }
+    if let Some(bar) = &mut app.find_results.inline {
+        bar.not_found = went.is_none();
+    }
+    if *why == Why::Typed {
+        if went.is_none() {
+            let doc = app.doc();
+            let start = doc.sel.start();
+            doc.select(start, start);
+        }
+        return went.is_some();
     }
     let Why::Find {
         query, backward, ..
@@ -917,8 +977,12 @@ pub fn replace_current(app: &mut App, ctx: &egui::Context) -> bool {
     }
     let with = app.dialogs.find.text("IDREPLACEWITH").to_string();
     let stop = app.dialogs.find.checked("IDC_REPLACEANDSTOP");
+    let scope = crate::inline_find::scope(app);
     let doc = app.doc();
     let (a, b) = (doc.sel.start(), doc.sel.end());
+    if scope.is_some_and(|(lo, hi)| a < lo || b > hi) {
+        return find_next(app, ctx, false);
+    }
     // a plain text is looked at where it is, without the whole document
     let plain = TextFinder::new(&q).ok().filter(TextFinder::is_plain);
     let r = if let Some(finder) = plain {

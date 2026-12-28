@@ -339,6 +339,7 @@ const FIND_PER_TAB: &[&[&str]] = &[
         "IDC_FINDALL_OPENEDFILES",
         "IDC_IN_SELECTION_CHECK",
         "IDC_REPLACEINSELECTION",
+        crate::inline_find::HIGHLIGHT_BOX,
     ],
     // Replace
     &[
@@ -356,6 +357,7 @@ const FIND_PER_TAB: &[&[&str]] = &[
         "IDC_CONFIRMREPLACEOPENDOCS",
         "IDC_IN_SELECTION_CHECK",
         "IDC_REPLACEINSELECTION",
+        crate::inline_find::HIGHLIGHT_BOX,
     ],
     // Find in Files
     &[
@@ -812,8 +814,10 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
     let compact = app.dialogs.find.checked("#compact");
     let monospace = crate::prefs::searching(app).monospace;
     let searching = crate::find_ops::is_searching(app);
+    let highlight = crate::inline_find::highlights_all(app);
     {
         let f = &mut app.dialogs.find;
+        f.set_checked(crate::inline_find::HIGHLIGHT_BOX, highlight);
         // Find All of Find in Files stops the search at work
         if searching {
             f.set_text("IDD_FINDINFILES_FIND_BUTTON#label", "Stop");
@@ -888,6 +892,11 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
         },
     );
     app.dialogs.find_tab = new_tab;
+    let now = app.dialogs.find.checked(crate::inline_find::HIGHLIGHT_BOX);
+    if now != highlight {
+        crate::inline_find::set_highlights_all(app, now);
+        ctx.request_repaint();
+    }
     if events.submitted.as_deref() == Some("IDFINDWHAT") {
         // Enter in "Find what" is the default button: Find Next
         crate::find_ops::dialog_button(app, ctx, "IDOK");
@@ -1167,14 +1176,9 @@ fn page_template(
         None => Cow::Borrowed(preference_template(name)),
     };
     let Some(width) = width else { return whole };
-    // its list is not made of controls
+    // its list is not made of controls: only what is below it is arranged
     if title == crate::gpu::PAGE {
-        let mut whole = whole.into_owned();
-        whole.w = width;
-        for c in &mut whole.controls {
-            c.w = crate::gpu::width(c, Some(width));
-        }
-        return Cow::Owned(whole);
+        return Cow::Owned(crate::frame_rate::arrange_page(ctx, &whole, state, width));
     }
     let hidden = crate::lang_prefs::hidden(state);
     let visible = |c: &Control| !hidden.contains(&c.id_name);

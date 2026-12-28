@@ -508,7 +508,13 @@ impl PdfLink {
         f.text()
     }
 
-    pub fn open(&self, version: u32, bytes: &Arc<Vec<u8>>, base: Option<(u32, usize)>) -> Reply {
+    pub fn open(
+        &self,
+        version: u32,
+        bytes: &Arc<Vec<u8>>,
+        base: Option<(u32, usize)>,
+        password: &str,
+    ) -> Reply {
         let link = self.link()?;
         let base = base.filter(|(b, len)| self.has(*b) && *len <= bytes.len());
         let part = match base {
@@ -518,6 +524,7 @@ impl PdfLink {
         let ask = Ask::Open {
             version,
             base: base.map(|b| b.0),
+            password: password.to_string(),
         };
         let done = link.ask(&ask, &part, LIMIT).map_err(|f| self.fault(f))?;
         if let (Answer::Opened(_), Some((now, open))) = (&done.0, &mut *lock(&self.link)) {
@@ -548,9 +555,10 @@ impl PdfLink {
         ask: Ask,
         with: Vec<u8>,
         limit: Duration,
+        password: &str,
     ) -> Reply {
         if !self.has(version) {
-            if let (Answer::Failed(e), _) = self.open(version, bytes, None)? {
+            if let (Answer::Failed(e), _) = self.open(version, bytes, None, password)? {
                 return Err(e);
             }
         }

@@ -735,6 +735,7 @@ fn text_view(app: &mut App, ui: &mut Ui, shown: &mut Shown) {
     settings.cats.look = crate::pixel_cats::Look::Off;
     settings.power.on = false;
     settings.word_wrap = true;
+    settings.wrap.center = false;
     settings.rainbow = false;
     shown.view.touch = app.touch;
     shown.view.fold_levels(&shown.doc, language, None);

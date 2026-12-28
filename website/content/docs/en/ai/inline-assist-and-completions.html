@@ -5,14 +5,18 @@ description: Rewrite the selected text by describing the change, get AI completi
 new: 0.6.8
 -->
 <h2>Inline Assist</h2>
-<p>Inline Assist changes the text you selected, or writes new text at the caret. It uses the model of the <a href="/docs/ai/agent-panel/">Agent Panel</a>.</p>
-<figure><img src="/docs-img/inline-assist.webp" alt="The Inline Assist box under a selected function: the instruction, the model, the old lines in red, the new ones in green, and the buttons Accept, Reject and Regenerate"><figcaption>Inline Assist shows the change before you accept it.</figcaption></figure>
+<p>Inline Assist changes the text you selected, or writes new text at the caret. It uses the model or agent chosen in the <a href="/docs/ai/agent-panel/">Agent Panel</a>, and you can choose another one in the box itself.</p>
+<figure><img src="/docs-img/inline-assist.webp" alt="A function in the editor with the lines that would go on red and the new ones on green under them, and below it the Inline Assist box: the instruction, the model, and the buttons Accept, Reject and Regenerate"><figcaption>Inline Assist shows the change in the document before you accept it.</figcaption></figure>
 <ol class="steps">
 <li>Select the text, or put the caret where new text should go.</li>
 <li>Press <kbd>Ctrl+Shift+I</kbd>, or choose <b>Edit &gt; Inline Assist...</b>.</li>
-<li>Type what you want and press <kbd>Enter</kbd>. The answer shows as a diff.</li>
+<li>Type what you want and press <kbd>Enter</kbd>. The change shows in the document itself: lines that would go are on red, new ones on green.</li>
 <li><b>Accept</b> (<kbd>Ctrl+Enter</kbd>) puts it in as one undo step, <b>Reject</b> (<kbd>Esc</kbd>) leaves the text alone, and <b>Regenerate</b> asks again.</li>
 </ol>
+<p>The document does not change until you accept. The box stays in sight when the change is longer than the window, and <b>&#9650;</b> and <b>&#9660;</b> go to the previous and the next changed place.</p>
+<h3 id="inline-agents">Choose the model or agent</h3>
+<p>The list beside the instruction has every model of the Agent Panel and, on the desktop, the <b>External Agents</b> such as Claude Code, Gemini CLI and Codex. With an agent, a second list has the models that the agent offers. What you choose here is chosen in the Agent Panel too.</p>
+<p>An agent answers with a diff like a model does. It may read other files of your project. NotepadEX refuses it anything it asks permission for, such as changing a file, so give jobs like that to the Agent Panel.</p>
 
 <h2>Completions as you type</h2>
 <p><b>Edit &gt; AI Completion &gt; Completions as You Type</b> shows the model's guess for what comes next in grey at the caret, a short pause after you stop typing.</p>

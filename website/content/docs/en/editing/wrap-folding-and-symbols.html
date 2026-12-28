@@ -12,6 +12,7 @@ description: Wrap long lines in NotepadEX, fold code blocks, show spaces, tabs a
 <li><b>Preferences &gt; Editing 1 &gt; Line Wrap</b> sets where wrapped rows start: at the left edge (<b>Default</b>), under the start of the text (<b>Aligned</b>), or one indent further (<b>Indent</b>).</li>
 <li><b>View &gt; Show Symbol &gt; Show Wrap Symbol</b> marks the rows that continue a line.</li>
 <li><b>Preferences &gt; Editing 1 &gt; Enable word wrap by default for each document</b> turns it on for every new tab.</li>
+<li><b>View &gt; Word Wrap Column</b> breaks the lines at a column of your choice instead of the window's edge. <b>Center Wrapped Text</b> there puts the text in the middle of the window: the lines keep their length, and the line numbers stay at the left.</li>
 </ul>
 <p>To break lines in the file itself, select them and use <b>Edit &gt; Line Operations &gt; Split Lines</b> (<kbd>Ctrl+I</kbd>).</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="A document whose long paragraph and long function call are wrapped at the window edge, with the wrapped rows indented"><figcaption>Word wrap with the Indent setting.</figcaption></figure>
@@ -44,7 +45,7 @@ description: Wrap long lines in NotepadEX, fold code blocks, show spaces, tabs a
 <p><b>Preferences &gt; Margins/Border/Edge &gt; Fold Margin Style</b> picks the look of the margin: simple, arrow, circle tree or box tree. The tree styles draw a line down each open block, with a corner where it ends. The markers of the block the caret is in take the <b>Fold active</b> colour of the Style Configurator, the others the <b>Fold</b> colours.</p>
 
 <h2>Zoom</h2>
-<p><kbd>Ctrl</kbd> with the mouse wheel, <kbd>Ctrl+Plus</kbd> and <kbd>Ctrl+Minus</kbd> zoom the text in and out; <kbd>Ctrl+0</kbd> (<b>View &gt; Zoom &gt; Restore Default Zoom</b>) goes back. <b>Synchronize Across Views</b> zooms both views together. The base size of the text is the font size of <b>Default Style</b> in the <a href="/docs/customize/dark-mode-and-styles/">Style Configurator</a>.</p>
+<p><kbd>Ctrl</kbd> with the mouse wheel, <kbd>Ctrl+Plus</kbd> and <kbd>Ctrl+Minus</kbd> zoom the text in and out; <kbd>Ctrl+0</kbd> (<b>View &gt; Zoom &gt; Restore Default Zoom</b>) goes back. On macOS it is <kbd>Cmd</kbd> with each of them. <b>Synchronize Across Views</b> zooms both views together. The base size of the text is the font size of <b>Default Style</b> in the <a href="/docs/customize/dark-mode-and-styles/">Style Configurator</a>.</p>
 <p><b>View &gt; Interface Zoom</b> makes everything else larger or smaller: menus, toolbar, tabs, panels, dialogs and the status bar, from 50% to 300%. The text keeps its size. The keys are <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd> and, to go back to 100%, <kbd>Ctrl+Alt+Home</kbd>. Both zooms are remembered.</p>
 
 <h2 id="window-modes">Window modes</h2>

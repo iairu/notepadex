@@ -1564,14 +1564,11 @@ def main() -> None:
             command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ask]
             installed = subprocess.run(command, capture_output=True, text=True, timeout=60).stdout.strip()
             check(installed == args.version, f"{args.version} is installed ({installed})")
-            # OpenGL without a graphics card: Mesa's, where the workflow got it
-            mesa = ROOT / "target" / "mesa"
-            for file in mesa.glob("*.dll"):
-                shutil.copyfile(file, system.folder / file.name)
-            ways = (None, "opengl", "software") if mesa.exists() else (None, "software")
+            # (not OpenGL: GitHub's machines have no graphics card, and the
+            # program does not take Mesa's from its folder)
             parts = [
                 (f"effects, {way}, animations {on}", effects, app, tmp, on, way)
-                for way in ways
+                for way in (None, "software")
                 for on in (True, False)
             ]
         if not args.effects:

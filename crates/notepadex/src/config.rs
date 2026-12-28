@@ -195,6 +195,12 @@ pub const VIEW: &[Setting] = &[
     },
     Setting {
         gui_config: "ScintillaPrimaryView",
+        attribute: "wrapColumnCenter",
+        get: |a| yes_no(a.settings.wrap.center).into(),
+        set: |a, v| a.settings.wrap.center = is_true(v),
+    },
+    Setting {
+        gui_config: "ScintillaPrimaryView",
         attribute: "whiteSpaceShow",
         get: |a| show_hide(a.settings.show_whitespace).into(),
         set: |a, v| a.settings.show_whitespace = is_true(v),
@@ -404,6 +410,18 @@ pub const VIEW: &[Setting] = &[
         get: |a| crate::pdf_view::side_setting(a).into(),
         set: |a, v| crate::pdf_view::set_side(a, v),
     },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pdfPaper",
+        get: |a| crate::pdf_view::paper_setting(a).into(),
+        set: |a, v| crate::pdf_view::set_paper(a, v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pdfSpread",
+        get: |a| crate::pdf_view::spread_setting(a).into(),
+        set: |a, v| crate::pdf_view::set_spread(a, v),
+    },
     // View > Live Markdown Editing (crate::live_markdown)
     Setting {
         gui_config: "NotepadEXView",
@@ -422,6 +440,19 @@ pub const VIEW: &[Setting] = &[
         attribute: "liveMarkdownBar",
         get: |a| yes_no(a.live_markdown.bar).into(),
         set: |a, v| a.live_markdown.bar = is_true(v),
+    },
+    // the fonts chosen in its formatting bar (crate::doc_font)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "markdownFonts",
+        get: |a| a.live_markdown.fonts.files_value(),
+        set: |a, v| a.live_markdown.fonts.read_files(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "markdownRecentFonts",
+        get: |a| a.live_markdown.fonts.recent_value(),
+        set: |a, v| a.live_markdown.fonts.read_recent(v),
     },
     // Settings > Customize Toolbar (crate::toolbar)
     Setting {
@@ -496,6 +527,12 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.settings.cats.run).into(),
         set: |a, v| a.settings.cats.run = is_true(v),
     },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "pixelCatsCalm",
+        get: |a| yes_no(a.settings.cats.calm).into(),
+        set: |a, v| a.settings.cats.calm = is_true(v),
+    },
     // Plugins > Power Mode Effects (crate::power_mode)
     Setting {
         gui_config: "NotepadEXView",
@@ -556,6 +593,13 @@ pub const VIEW: &[Setting] = &[
         attribute: "powerModeFiesta",
         get: |a| yes_no(a.settings.power.has(Effect::Fiesta)).into(),
         set: |a, v| a.settings.power.set(Effect::Fiesta, is_true(v)),
+    },
+    // the message about their power was shown (crate::frame_rate)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "powerUseTold",
+        get: |a| yes_no(a.frame_rate.told).into(),
+        set: |a, v| a.frame_rate.told = is_true(v),
     },
     // View > Graph View (crate::notes_graph)
     Setting {

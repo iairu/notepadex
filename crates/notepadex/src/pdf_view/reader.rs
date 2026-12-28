@@ -5,7 +5,12 @@
 
 use super::change::{self, By};
 use super::content::{self, Entry, Extras, Field, Goal, Note, Places};
-use super::look::{self, Markup, Rgb};
+use super::draw::{self, Drawing};
+use super::look::{self, Lacking, Markup, Rgb};
+use super::pages::{self, Order};
+use super::paint::Painters;
+pub use super::paint::Wanted;
+use super::retext::{self, Line, NewLine, Things};
 use super::{Glyph, PageText, MAX_SIDE};
 use crate::apart::PdfReader;
 use crate::print_pdf::FontFile;
@@ -31,11 +36,10 @@ const READING: Duration = Duration::from_secs(10);
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum Ask {
     Text(usize),
-    Page {
-        page: usize,
-        scale: f32,
-    },
+    Page(Wanted),
     Extras(usize),
+    /// The lines and pictures of a page that can be changed.
+    Things(usize),
     /// What has to go to the end of the file for a change.
     Change {
         change: Box<Change>,
@@ -46,6 +50,9 @@ pub enum Ask {
     /// The file as it is printed. What comes with it, a PDF or nothing, goes
     /// over its pages.
     Arrange(super::arrange::Plan),
+    /// These pages as a file of their own. None: all, and nothing that earlier
+    /// changes left.
+    Extract(Option<Vec<usize>>),
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -53,16 +60,17 @@ pub enum Answer {
     Failed(String),
     /// Each character, where it is, and which of [`BETWEEN`] comes before.
     Text(Vec<(String, Rect, u8)>),
-    /// The size of the picture that comes with it.
-    Page([u32; 2]),
+    /// The pixels come with it.
+    Page,
     Extras(Extras),
     Changed {
         added: String,
-        /// Characters that need a font.
-        missing: Vec<char>,
+        /// What needs a font.
+        lacking: Lacking,
     },
     /// The bytes are the PDF.
     Arranged,
+    Things(Things),
 }
 
 /// A change to the file, as [`change`] makes it.
@@ -97,6 +105,34 @@ pub enum Change {
         field: Box<Field>,
         values: Vec<String>,
     },
+    /// Line `which` of the page, which reads `old`.
+    Line {
+        page: usize,
+        which: usize,
+        old: String,
+        new: NewLine,
+    },
+    /// A picture of the page itself. `to`: None takes it away.
+    Picture {
+        page: usize,
+        which: usize,
+        old: Rect,
+        to: Option<Rect>,
+    },
+    /// Draws on a page, or changes the drawing `id`.
+    Draw {
+        page: usize,
+        id: Option<(u32, i32)>,
+        drawing: Drawing,
+    },
+    Stamp {
+        page: usize,
+        at: Rect,
+        picture: draw::Picture,
+    },
+    /// Turns pages to the right by so many degrees.
+    Turn(Vec<usize>, i32),
+    Order(Order),
 }
 
 /// A font file among the bytes that come with a question.
@@ -106,6 +142,9 @@ pub struct Font {
     index: u32,
     coords: Vec<([u8; 4], f32)>,
 }
+
+/// Why a file with a password is not opened without it.
+pub const LOCKED: &str = "the file is protected by a password";
 
 /// What comes between two characters.
 const BETWEEN: [&str; 3] = ["", " ", "\n"];
@@ -172,7 +211,19 @@ fn checked(mut e: Extras, page: usize, pages: usize) -> Extras {
         n.quads.retain(near);
     }
     e.fields.retain(|f| near(&f.rect));
+    for n in &mut e.notes {
+        n.drawing = n.drawing.take().filter(|d| d.sound());
+    }
     e
+}
+
+fn checked_things(mut t: Things) -> Things {
+    let odd = |l: &Line| !near(&l.rect) || !(l.size > 0.0 && l.size < FAR);
+    // (they are known by their number)
+    if t.lines.iter().any(odd) || !t.pictures.iter().all(near) {
+        t = Things::default();
+    }
+    t
 }
 
 // ----- the viewer's side -------------------------------------------------------
@@ -204,7 +255,14 @@ impl Drop for Held {
 
 impl Doc {
     pub fn open(bytes: Vec<u8>) -> Result<Doc, String> {
-        Self::open_at(Arc::new(PdfReader::new()), bytes)
+        Self::open_with(bytes, "")
+    }
+
+    /// Opens a file with its password.
+    pub fn open_with(bytes: Vec<u8>, password: &str) -> Result<Doc, String> {
+        let mut reader = PdfReader::new();
+        reader.password = password.to_string();
+        Self::open_at(Arc::new(reader), bytes)
     }
 
     pub fn open_at(reader: Arc<PdfReader>, bytes: Vec<u8>) -> Result<Doc, String> {
@@ -263,17 +321,48 @@ impl Doc {
         }
     }
 
+    /// The size in pixels of page `index` at `scale` pixels per PDF point.
+    pub fn pixels(&self, index: usize, scale: f32) -> [u32; 2] {
+        let (w, h) = self.sizes.get(index).copied().unwrap_or_default();
+        [w, h].map(|v| ((v * scale).round() as u32).max(1))
+    }
+
     /// Draws page `index` at `scale` pixels per PDF point, on white.
     pub fn page(&self, index: usize, scale: f32) -> Option<egui::ColorImage> {
-        let ask = Ask::Page { page: index, scale };
-        let (Answer::Page(size), pixels) = self.ask(ask, Vec::new(), DRAWING).ok()? else {
+        let (w, h) = self.sizes.get(index).copied()?;
+        let scale = scale.min(MAX_SIDE as f32 / w.max(h).max(1.0)).max(0.01);
+        self.draw(Wanted::whole(index, self.pixels(index, scale)))
+    }
+
+    /// Draws what is wanted of a page.
+    pub fn draw(&self, want: Wanted) -> Option<egui::ColorImage> {
+        if !want.sound() {
+            return None;
+        }
+        let ask = Ask::Page(want);
+        let (Answer::Page, pixels) = self.ask(ask, Vec::new(), DRAWING).ok()? else {
             return None;
         };
-        let size = size.map(|n| n as usize);
-        // (a side is rounded up)
-        let ok = size.iter().all(|n| (1..=MAX_SIDE + 1).contains(n));
-        (ok && size[0] * size[1] * 4 == pixels.len())
+        let size = [want.part[2] as usize, want.part[3] as usize];
+        (size[0] * size[1] * 4 == pixels.len())
             .then(|| egui::ColorImage::from_rgba_premultiplied(size, &pixels))
+    }
+
+    /// The lines and pictures of page `index` that can be changed.
+    pub fn things(&self, index: usize) -> Things {
+        match self.ask(Ask::Things(index), Vec::new(), READING) {
+            Ok((Answer::Things(t), _)) => checked_things(t),
+            _ => Things::default(),
+        }
+    }
+
+    /// `pages` as a file of their own. None: all, without what earlier
+    /// changes left in the file.
+    pub fn extract(&self, pages: Option<Vec<usize>>) -> Result<Vec<u8>, String> {
+        match self.ask(Ask::Extract(pages), Vec::new(), DRAWING)? {
+            (Answer::Arranged, pdf) if pdf.starts_with(b"%PDF") => Ok(pdf),
+            _ => Err("its reader gave no answer to that".into()),
+        }
     }
 
     /// The file as it is printed, `over` (a PDF) over its pages.
@@ -304,11 +393,15 @@ impl Doc {
                 by: by.clone(),
                 fonts: list,
             };
-            let (Answer::Changed { added, missing }, _) = self.ask(ask, bytes, READING)? else {
+            let limit = match change {
+                Change::Stamp { .. } | Change::Order(_) => DRAWING,
+                _ => READING,
+            };
+            let (Answer::Changed { added, lacking }, _) = self.ask(ask, bytes, limit)? else {
                 break;
             };
-            if !missing.is_empty() && !last {
-                fonts = look::fonts_for(&missing);
+            if !lacking.chars.is_empty() && !last {
+                fonts = look::fonts_for(&lacking);
             }
             if fonts.is_empty() || last {
                 return Ok(added);
@@ -350,16 +443,17 @@ fn unpack(fonts: Vec<Font>, mut bytes: &[u8]) -> Vec<FontFile> {
 
 /// A file that is open where it is read.
 pub struct Opened {
-    pdf: Pdf,
+    pdf: Arc<Pdf>,
     places: Places,
+    painters: Painters,
 }
 
 impl Opened {
-    pub fn read(bytes: Vec<u8>) -> Result<(Opened, About), String> {
-        let pdf = Pdf::new(bytes).map_err(|e| match e {
-            hayro::hayro_syntax::LoadPdfError::Decryption(_) => {
-                "the file is protected by a password".to_string()
-            }
+    pub fn read(bytes: Vec<u8>, password: &str) -> Result<(Opened, About), String> {
+        use hayro::hayro_syntax::{DecryptionError, LoadPdfError};
+        let pdf = Pdf::new_with_password(bytes, password).map_err(|e| match e {
+            LoadPdfError::Decryption(DecryptionError::PasswordProtected) => LOCKED.to_string(),
+            LoadPdfError::Decryption(_) => "it is protected in a way that is not known".into(),
             _ => "it is not a PDF file, or it is damaged".to_string(),
         })?;
         let title = pdf
@@ -383,7 +477,12 @@ impl Opened {
             outline: content::outline(&pdf, &places),
             wants_outline: content::wants_outline(&pdf),
         };
-        Ok((Opened { pdf, places }, about))
+        let opened = Opened {
+            pdf: Arc::new(pdf),
+            places,
+            painters: Painters::default(),
+        };
+        Ok((opened, about))
     }
 
     pub fn bytes(&self) -> &[u8] {
@@ -402,15 +501,26 @@ impl Opened {
                         .collect(),
                 )
             }
-            Ask::Page { page, scale } => match render_page(pdf, page, scale) {
-                Some((size, pixels)) => return (Answer::Page(size), pixels),
+            Ask::Page(want) => match self.painters.draw(pdf, want) {
+                Some(pixels) => return (Answer::Page, pixels),
                 None => Answer::Failed("the page is damaged".into()),
             },
+            Ask::Things(page) => Answer::Things(retext::read(pdf, page)),
+            Ask::Extract(pages) => {
+                let made = match pages {
+                    Some(pages) => pages::extract(pdf, &pages),
+                    None => pages::clean(pdf),
+                };
+                match made {
+                    Ok(made) => return (Answer::Arranged, made),
+                    Err(e) => Answer::Failed(e),
+                }
+            }
             Ask::Extras(page) => Answer::Extras(content::extras(pdf, &self.places, page)),
             Ask::Change { change, by, fonts } => {
                 let fonts = unpack(fonts, &with);
                 match look::with_fonts(fonts, || make(pdf, &change, &by)) {
-                    (Ok(added), missing) => Answer::Changed { added, missing },
+                    (Ok(added), lacking) => Answer::Changed { added, lacking },
                     (Err(e), _) => Answer::Failed(e),
                 }
             }
@@ -451,6 +561,28 @@ fn make(pdf: &Pdf, change: &Change, by: &By) -> Result<String, String> {
             change::remove(pdf, *page, &ids)
         }
         Change::Fill { field, values } => change::fill(pdf, field, values),
+        Change::Line {
+            page,
+            which,
+            old,
+            new,
+        } => retext::change(pdf, *page, *which, old, new),
+        Change::Picture {
+            page,
+            which,
+            old,
+            to,
+        } => retext::picture(pdf, *page, *which, *old, *to),
+        Change::Draw { page, id, drawing } => match id {
+            Some((n, g)) => {
+                let id = ObjectIdentifier::new(*n, *g);
+                draw::change(pdf, *page, id, drawing, by)
+            }
+            None => draw::add(pdf, *page, drawing, by),
+        },
+        Change::Stamp { page, at, picture } => draw::picture(pdf, *page, *at, picture, by),
+        Change::Turn(pages, by) => pages::turn(pdf, pages, *by),
+        Change::Order(order) => pages::order(pdf, order),
     }
 }
 
@@ -583,31 +715,6 @@ fn glyphs_of(runs: Vec<Vec<(String, Point, egui::Vec2, egui::Vec2)>>) -> PageTex
         }
     }
     PageText::new(glyphs)
-}
-
-/// Draws page `index` at `scale` pixels per PDF point, on white.
-fn render_page(pdf: &Pdf, index: usize, scale: f32) -> Option<([u32; 2], Vec<u8>)> {
-    let page = pdf.pages().get(index)?;
-    let (w, h) = page.render_dimensions();
-    let longest = w.max(h).max(1.0);
-    let scale = scale.min(MAX_SIDE as f32 / longest).max(0.01);
-    // (hayro fails on some damaged files)
-    let pix = nex_core::panics::quietly(|| {
-        hayro::render(
-            page,
-            &hayro::RenderCache::new(),
-            &interpreter_settings(),
-            &hayro::RenderSettings::default(),
-            &hayro::PixmapSettings {
-                x_scale: scale,
-                y_scale: scale,
-                bg_color: hayro::vello_cpu::color::palette::css::WHITE,
-            },
-        )
-    })?;
-    let size = [u32::from(pix.width()), u32::from(pix.height())];
-    let drawn = size[0] > 0 && size[1] > 0;
-    drawn.then(|| (size, pix.data_as_u8_slice().to_vec()))
 }
 
 #[cfg(test)]

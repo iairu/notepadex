@@ -92,6 +92,8 @@ pub struct Place<'a> {
     pub row_h: f32,
     pub col_w: f32,
     pub tab: usize,
+    /// The widths of the characters, in a font that is not monospaced.
+    pub advances: Option<&'static crate::proportional::Advances>,
 }
 
 /// The headings and functions of a document: their lines and levels (1 is
@@ -303,6 +305,13 @@ impl Place<'_> {
                 self.origin.x + col * self.col_w,
                 (to - from) as f32 * self.col_w,
             ));
+        }
+        if let Some(a) = self.advances {
+            let rows = (0..rows.max(1)).map(|n| {
+                let left = self.origin.x + self.lay.indent(line, n) as f32 * self.col_w;
+                (self.lay.segment(line, n, len).0, left)
+            });
+            a.place(text, rows, self.tab, &mut x);
         }
         // the line break, after the last character
         let end = x.last().map_or(self.origin.x, |(x, w)| x + w);

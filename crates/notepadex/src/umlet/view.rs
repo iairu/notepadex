@@ -281,16 +281,12 @@ fn draw(
 
     // --- pointer: wheel and pinch ---------------------------------------
     if resp.hovered() {
-        let (scroll, pinch) = ui.input(|i| (i.smooth_scroll_delta, i.zoom_delta()));
-        let factor = if ctrl && scroll.y != 0.0 {
-            (scroll.y / 200.0).exp()
-        } else {
-            pinch
-        };
+        // (Ctrl+wheel is a pinch to egui)
+        let (scroll, factor) = ui.input(|i| (i.smooth_scroll_delta, i.zoom_delta()));
         if factor != 1.0 {
             let at = pointer.unwrap_or(area.center());
             view.zoom_about(view.zoom * factor, at);
-        } else if !ctrl && scroll != Vec2::ZERO {
+        } else if scroll != Vec2::ZERO {
             view.pan += scroll;
         }
     }

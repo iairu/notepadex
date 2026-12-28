@@ -80,6 +80,8 @@ impl Ui {
             slow_disk: false,
             on_frame: None,
         };
+        // (the message is not in the way of tests that turn the effects on)
+        ui.app().frame_rate.told = true;
         ui.settle();
         super::take_ran();
         super::take_outside();

@@ -119,7 +119,7 @@ pub fn dialog_width(ctx: &Context, dlg: &Dialog) -> Option<i32> {
 }
 
 /// The space at the edges of a dialog, and between two controls.
-const EDGE: i32 = 6;
+pub const EDGE: i32 = 6;
 const GAP: i32 = 4;
 /// Height of a closed combo box. The template says how tall its list is.
 const COMBO_H: i32 = 13;

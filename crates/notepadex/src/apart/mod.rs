@@ -54,6 +54,7 @@ pub enum Ask {
     Open {
         version: u32,
         base: Option<u32>,
+        password: String,
     },
     Close(u32),
     Pdf {
@@ -111,12 +112,16 @@ fn answer(shelf: &Shelf, ask: Ask, bytes: Vec<u8>) -> (Answer, Vec<u8>) {
                 (Answer::Size(size.width(), size.height()), Vec::new())
             }
             Ask::Png => (Answer::Png, picture::to_png(&bytes)?),
-            Ask::Open { version, base } => {
+            Ask::Open {
+                version,
+                base,
+                password,
+            } => {
                 let bytes = match base {
                     None => bytes,
                     Some(base) => [shelf.get(base)?.bytes(), &bytes].concat(),
                 };
-                let (pdf, about) = pdf::Opened::read(bytes)?;
+                let (pdf, about) = pdf::Opened::read(bytes, &password)?;
                 shelf.put(version, Some(pdf));
                 (Answer::Opened(about), Vec::new())
             }
@@ -195,7 +200,11 @@ pub fn to_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
 }
 
 /// Where a PDF is read.
-pub struct PdfReader(Place);
+pub struct PdfReader {
+    place: Place,
+    /// That of the file, if it has one.
+    pub password: String,
+}
 
 enum Place {
     Here(Shelf),
@@ -209,12 +218,18 @@ impl PdfReader {
         if link::apart() {
             return Self::apart();
         }
-        Self(Place::Here(Shelf::default()))
+        Self {
+            place: Place::Here(Shelf::default()),
+            password: String::new(),
+        }
     }
 
     #[cfg(not(target_arch = "wasm32"))]
     pub fn apart() -> Self {
-        Self(Place::Apart(link::PdfLink::default()))
+        Self {
+            place: Place::Apart(link::PdfLink::default()),
+            password: String::new(),
+        }
     }
 
     /// Opens `bytes` as `version`. `base`: a version that is open and is the
@@ -225,16 +240,17 @@ impl PdfReader {
         bytes: &Arc<Vec<u8>>,
         base: Option<(u32, usize)>,
     ) -> Result<pdf::About, String> {
-        let done = match &self.0 {
+        let done = match &self.place {
             Place::Here(shelf) => {
                 let ask = Ask::Open {
                     version,
                     base: None,
+                    password: self.password.clone(),
                 };
                 answer(shelf, ask, bytes.to_vec())
             }
             #[cfg(not(target_arch = "wasm32"))]
-            Place::Apart(link) => link.open(version, bytes, base)?,
+            Place::Apart(link) => link.open(version, bytes, base, &self.password)?,
         };
         let _ = base;
         match fine(done)? {
@@ -244,7 +260,7 @@ impl PdfReader {
     }
 
     pub fn close(&self, version: u32) {
-        match &self.0 {
+        match &self.place {
             Place::Here(shelf) => shelf.put(version, None),
             #[cfg(not(target_arch = "wasm32"))]
             Place::Apart(link) => link.close(version),
@@ -262,10 +278,10 @@ impl PdfReader {
         limit: Duration,
     ) -> Result<(pdf::Answer, Vec<u8>), String> {
         let ask = Ask::Pdf { version, ask };
-        let done = match &self.0 {
+        let done = match &self.place {
             Place::Here(shelf) => answer(shelf, ask, with),
             #[cfg(not(target_arch = "wasm32"))]
-            Place::Apart(link) => link.ask(version, bytes, ask, with, limit)?,
+            Place::Apart(link) => link.ask(version, bytes, ask, with, limit, &self.password)?,
         };
         let _ = (bytes, limit);
         match fine(done)? {

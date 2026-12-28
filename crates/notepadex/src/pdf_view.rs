@@ -15,12 +15,26 @@
 //! ([`review`]). A change goes to the end of the file as the format has it
 //! ([`write`]) and is an edit of the document like any other: it is saved
 //! with Ctrl+S, and Ctrl+Z undoes it.
+//!
+//! "Edit PDF" ([`edit`]) changes the pages themselves: their lines of text
+//! and pictures ([`retext`]), text boxes and drawings ([`draw`]), and which
+//! pages there are ([`pages`]). What was deleted stays in the file, before
+//! the change, until a clean copy is saved.
+//!
+//! The pages are drawn on threads of their own ([`paint`]), at a high zoom
+//! only the part that is in view.
 
 pub mod arrange;
 mod change;
 mod content;
+mod draw;
+mod edit;
+mod embed;
 mod look;
+mod pages;
+mod paint;
 pub mod reader;
+mod retext;
 mod review;
 mod side;
 #[cfg(test)]
@@ -31,9 +45,12 @@ mod write;
 use crate::app::App;
 use crate::scroll_menu::ResponseExt as _;
 use content::{Extras, Goal, Note};
+use draw::Shape;
+use edit::PageAction;
 use egui::{pos2, vec2, Color32, Rect, Sense, Stroke, Ui};
 use hayro::hayro_syntax::object::ObjectIdentifier;
 use look::Markup;
+use paint::{Paper, Wanted};
 use reader::Doc;
 use review::{Card, Edit, Subject, Tool, Typing};
 use side::{Picked, Side};
@@ -67,10 +84,32 @@ pub const CMD_PDF_NEXT_COMMENT: i32 = 933_106;
 pub const CMD_PDF_PREV_COMMENT: i32 = 933_107;
 pub const CMD_PDF_BACK: i32 = 933_108;
 pub const CMD_PDF_THUMBNAILS: i32 = 933_109;
+pub const CMD_PDF_EDIT: i32 = 933_110;
+pub const CMD_PDF_TEXT_BOX: i32 = 933_111;
+pub const CMD_PDF_PEN: i32 = 933_112;
+pub const CMD_PDF_LINE: i32 = 933_113;
+pub const CMD_PDF_ARROW: i32 = 933_114;
+pub const CMD_PDF_RECTANGLE: i32 = 933_115;
+pub const CMD_PDF_ELLIPSE: i32 = 933_116;
+pub const CMD_PDF_PICTURE: i32 = 933_117;
+pub const CMD_PDF_ROTATE_RIGHT: i32 = 933_118;
+pub const CMD_PDF_ROTATE_LEFT: i32 = 933_119;
+pub const CMD_PDF_DELETE_PAGE: i32 = 933_120;
+pub const CMD_PDF_DUPLICATE_PAGE: i32 = 933_121;
+pub const CMD_PDF_BLANK_PAGE: i32 = 933_122;
+pub const CMD_PDF_INSERT_PAGES: i32 = 933_123;
+pub const CMD_PDF_EXTRACT_PAGE: i32 = 933_124;
+pub const CMD_PDF_CLEAN_COPY: i32 = 933_125;
+pub const CMD_PDF_ONE_PAGE: i32 = 933_126;
+pub const CMD_PDF_TWO_PAGES: i32 = 933_127;
+pub const CMD_PDF_COVER: i32 = 933_128;
+pub const CMD_PDF_PAPER_ORIGINAL: i32 = 933_129;
+pub const CMD_PDF_PAPER_SEPIA: i32 = 933_130;
+pub const CMD_PDF_PAPER_DARK: i32 = 933_131;
 
 pub fn handles(id: i32) -> bool {
     (CMD_PDF_VIEWER..=CMD_PDF_SELECT_ALL).contains(&id)
-        || (CMD_PDF_CONTENTS..=CMD_PDF_THUMBNAILS).contains(&id)
+        || (CMD_PDF_CONTENTS..=CMD_PDF_PAPER_DARK).contains(&id)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -101,6 +140,28 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
         ("PDF: Next Comment", CMD_PDF_NEXT_COMMENT),
         ("PDF: Previous Comment", CMD_PDF_PREV_COMMENT),
         ("PDF: Back to Before the Link", CMD_PDF_BACK),
+        ("PDF: Edit Text, Pictures and Pages", CMD_PDF_EDIT),
+        ("PDF: Add Text Box", CMD_PDF_TEXT_BOX),
+        ("PDF: Draw with the Pen", CMD_PDF_PEN),
+        ("PDF: Draw Line", CMD_PDF_LINE),
+        ("PDF: Draw Arrow", CMD_PDF_ARROW),
+        ("PDF: Draw Rectangle", CMD_PDF_RECTANGLE),
+        ("PDF: Draw Ellipse", CMD_PDF_ELLIPSE),
+        ("PDF: Insert Picture...", CMD_PDF_PICTURE),
+        ("PDF: Rotate Page Right", CMD_PDF_ROTATE_RIGHT),
+        ("PDF: Rotate Page Left", CMD_PDF_ROTATE_LEFT),
+        ("PDF: Delete Page", CMD_PDF_DELETE_PAGE),
+        ("PDF: Duplicate Page", CMD_PDF_DUPLICATE_PAGE),
+        ("PDF: Insert Blank Page", CMD_PDF_BLANK_PAGE),
+        ("PDF: Insert Pages from PDF...", CMD_PDF_INSERT_PAGES),
+        ("PDF: Extract Page...", CMD_PDF_EXTRACT_PAGE),
+        ("PDF: Save Clean Copy...", CMD_PDF_CLEAN_COPY),
+        ("PDF: One Page", CMD_PDF_ONE_PAGE),
+        ("PDF: Two Pages Side by Side", CMD_PDF_TWO_PAGES),
+        ("PDF: Two Pages with Cover", CMD_PDF_COVER),
+        ("PDF: Original Colours", CMD_PDF_PAPER_ORIGINAL),
+        ("PDF: Sepia Pages", CMD_PDF_PAPER_SEPIA),
+        ("PDF: Dark Pages", CMD_PDF_PAPER_DARK),
     ]
     .into_iter()
     .map(|(t, id)| (t.to_string(), id))
@@ -120,17 +181,26 @@ const POINTS: f32 = 96.0 / 72.0;
 const GAP: f32 = 12.0;
 /// The largest side of a page's picture, in pixels.
 const MAX_SIDE: usize = 8192;
+/// A page larger than this, in pixels, is not drawn whole: only what is in
+/// view, over a picture of it with a third of that.
+const WHOLE: f32 = 6e6;
 
-/// The zoom steps: 10% to 800%.
+/// The most a page is enlarged.
+const MOST: f32 = 32.0;
+/// The zoom steps: 10% to 3200%.
 const STEPS: &[f32] = &[
     0.1, 0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 5.0,
-    6.0, 8.0,
+    6.0, 8.0, 12.0, 16.0, 24.0, MOST,
 ];
 
 /// The next zoom step up or down from `z`.
 pub fn zoom_step(z: f32, up: bool) -> f32 {
     if up {
-        STEPS.iter().copied().find(|s| *s > z + 1e-3).unwrap_or(8.0)
+        STEPS
+            .iter()
+            .copied()
+            .find(|s| *s > z + 1e-3)
+            .unwrap_or(MOST)
     } else {
         STEPS
             .iter()
@@ -164,7 +234,7 @@ pub fn resolve_zoom(zoom: Zoom, widest: f32, tallest: f32, area: egui::Vec2) -> 
         Zoom::Auto if widest > tallest => w.min(h),
         Zoom::Auto => w.min(1.25),
     };
-    z.clamp(0.05, 8.0)
+    z.clamp(0.05, MOST)
 }
 
 /// One character of a page's text, where it is on the page.
@@ -287,13 +357,66 @@ impl PageText {
 /// A page's picture.
 struct Rendered {
     texture: egui::TextureHandle,
-    /// Pixels per PDF point.
+    /// Pixels per PDF point. 0: the page looks different by now.
     scale: f32,
 }
 
-/// A page drawn: its number, scale and picture.
+/// The part of a page that is in view, as sharp as the screen is.
+struct Detail {
+    texture: egui::TextureHandle,
+    want: Wanted,
+}
+
+/// What was drawn, and its picture.
 #[cfg(not(target_arch = "wasm32"))]
-type Drawn = (usize, f32, Option<egui::ColorImage>);
+type Drawn = (Wanted, Option<egui::ColorImage>);
+
+/// How the pages lie.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Spread {
+    #[default]
+    One,
+    /// Two beside each other.
+    Two,
+    /// The same, but the first one is alone.
+    Cover,
+}
+
+impl Spread {
+    const ALL: [(Spread, &'static str); 3] = [
+        (Spread::One, "one"),
+        (Spread::Two, "two"),
+        (Spread::Cover, "cover"),
+    ];
+
+    /// The pages of `count` that lie beside each other.
+    fn rows(self, count: usize) -> impl Iterator<Item = std::ops::Range<usize>> {
+        let mut from = 0;
+        std::iter::from_fn(move || {
+            let row = match self {
+                Spread::One => 1,
+                Spread::Cover if from == 0 => 1,
+                _ => 2,
+            };
+            let at = from..(from + row).min(count);
+            from = at.end;
+            (!at.is_empty()).then_some(at)
+        })
+    }
+}
+
+/// How a page changed.
+enum Reach {
+    /// Something over this page.
+    Over(usize),
+    /// A form field that is on this page.
+    Fields(usize),
+    /// What is on this page itself.
+    Text(usize),
+    /// Which pages there are: for each the one it was, and the one to show.
+    /// None: they were turned.
+    Pages(Option<(Vec<Option<usize>>, usize)>),
+}
 
 /// Where in the text: page and glyph.
 type Spot = (usize, usize);
@@ -304,9 +427,10 @@ enum Target {
     /// To the top of a page.
     Page(usize),
     /// To so many PDF points down a page: with that near the top of the
-    /// window, or with some of what is above it.
+    /// window.
     Place(usize, f32),
-    Match(usize, f32),
+    /// To a place on a page, with some of what is above it.
+    Match(usize, Rect),
 }
 
 /// The viewer of one tab.
@@ -320,8 +444,16 @@ struct View {
     /// What it came to last frame.
     resolved: f32,
     pages: HashMap<usize, Rendered>,
-    /// Pages being drawn (desktop: on other threads), with their scale.
-    pending: HashMap<usize, f32>,
+    details: HashMap<usize, Detail>,
+    /// What is being drawn (desktop: on other threads).
+    pending: Vec<Wanted>,
+    /// The colours of the pages, and how they lie.
+    paper: Paper,
+    /// The longest side of a picture that can be shown.
+    side: u32,
+    spread: Spread,
+    /// The tools that change the pages.
+    edit: edit::Editing,
     /// Pages that could not be drawn.
     unreadable: HashSet<usize>,
     #[cfg(not(target_arch = "wasm32"))]
@@ -337,6 +469,8 @@ struct View {
     current: usize,
     /// Scroll there next frame.
     scroll_to: Option<Target>,
+    /// Where in the window the pointer zooms: that stays where it is.
+    zoom_at: Option<egui::Vec2>,
     /// The scroll offset last frame.
     scroll: egui::Vec2,
     /// The page number field.
@@ -394,6 +528,13 @@ pub struct Pdfs {
     pub sidebar: Option<bool>,
     side: Side,
     side_width: f32,
+    pub paper: Paper,
+    pub spread: Spread,
+    /// What is drawn on pages next.
+    ink: edit::Ink,
+    mail: edit::Mail,
+    /// The passwords typed for the files of tabs.
+    passwords: HashMap<u64, String>,
     /// The colour to mark with (crate::pdf_view::review::COLOURS).
     colour: usize,
     seen: crate::textures::Seen,
@@ -409,6 +550,11 @@ impl Default for Pdfs {
             sidebar: None,
             side: Side::Contents,
             side_width: 280.0,
+            paper: Paper::default(),
+            spread: Spread::default(),
+            ink: Default::default(),
+            mail: Default::default(),
+            passwords: HashMap::new(),
             colour: 0,
             seen: Default::default(),
         }
@@ -453,8 +599,9 @@ fn opened(app: &mut App, index: usize, id: u64, rev: u64) -> Option<Result<Doc, 
     if new {
         let (send, doc) = std::sync::mpsc::channel();
         let bytes = source(app, index);
+        let password = app.pdfs.passwords.get(&id).cloned().unwrap_or_default();
         let work = move || {
-            let _ = send.send(Doc::open(bytes()));
+            let _ = send.send(Doc::open_with(bytes(), &password));
         };
         #[cfg(target_arch = "wasm32")]
         work();
@@ -524,13 +671,19 @@ fn ensure(app: &mut App, index: usize) {
             zoom: old.as_ref().map(|v| v.zoom).unwrap_or(Zoom::Auto),
             resolved: 1.0,
             pages: HashMap::new(),
-            pending: HashMap::new(),
+            details: HashMap::new(),
+            pending: Vec::new(),
+            side: MAX_SIDE as u32,
+            paper: app.pdfs.paper,
+            spread: app.pdfs.spread,
+            edit: Default::default(),
             unreadable: HashSet::new(),
             #[cfg(not(target_arch = "wasm32"))]
             done: std::sync::mpsc::channel(),
             text: (0..pages).map(|_| None).collect(),
             selection: None,
             current,
+            zoom_at: None,
             scroll_to: old.is_some().then_some(Target::Page(current)),
             scroll: egui::Vec2::ZERO,
             page_field: (current + 1).to_string(),
@@ -571,31 +724,75 @@ pub fn free(app: &mut App, id: u64) {
     }
 }
 
-/// The top of each page and the content's size, in screen points, at
-/// `zoom`.
-fn layout(sizes: &[(f32, f32)], zoom: f32) -> (Vec<f32>, egui::Vec2) {
-    let mut tops = Vec::with_capacity(sizes.len());
+/// Where each page is and the content's size, in screen points, at `zoom`:
+/// from the middle of the content, and from its top.
+fn layout(sizes: &[(f32, f32)], zoom: f32, spread: Spread) -> (Vec<egui::Pos2>, egui::Vec2) {
+    let k = POINTS * zoom;
+    let half = GAP / 4.0;
+    let mut places = Vec::with_capacity(sizes.len());
     let mut y = GAP;
     let mut widest: f32 = 0.0;
-    for (w, h) in sizes {
-        tops.push(y);
-        y += h * POINTS * zoom + GAP;
-        widest = widest.max(w * POINTS * zoom);
+    for row in spread.rows(sizes.len()) {
+        let mut high: f32 = 0.0;
+        for i in row.clone() {
+            let (w, h) = (sizes[i].0 * k, sizes[i].1 * k);
+            // a page on its own in a book is on the right
+            let right = i > row.start || (spread == Spread::Cover && i == 0);
+            let x = match spread {
+                Spread::One => -w / 2.0,
+                _ if right => half,
+                _ => -half - w,
+            };
+            places.push(pos2(x, y));
+            high = high.max(h);
+            widest = widest.max(match spread {
+                Spread::One => w,
+                _ => 2.0 * (w + half),
+            });
+        }
+        y += high + GAP;
     }
-    (tops, vec2(widest + 2.0 * GAP, y))
+    (places, vec2(widest + 2.0 * GAP, y))
+}
+
+/// Where to scroll to when the pages get `times` as large, so that what is at
+/// `still` in the window stays there. `old` and `new`: how the pages lie.
+fn kept(
+    scroll: egui::Vec2,
+    still: egui::Vec2,
+    window: egui::Vec2,
+    old: (&[egui::Pos2], egui::Vec2),
+    new: (&[egui::Pos2], egui::Vec2),
+    times: f32,
+) -> egui::Vec2 {
+    let middle = |content: egui::Vec2| content.x.max(window.x) / 2.0;
+    let x = (scroll.x + still.x - middle(old.1)) * times + middle(new.1);
+    // (what is between the pages keeps its height)
+    let at = scroll.y + still.y;
+    let page = old.0.partition_point(|p| p.y <= at).saturating_sub(1);
+    let y = match (old.0.get(page), new.0.get(page)) {
+        (Some(a), Some(b)) => b.y + (at - a.y) * times,
+        _ => at * times,
+    };
+    (vec2(x, y) - still).max(egui::Vec2::ZERO)
 }
 
 impl View {
     /// Whether nothing is being written or marked in it.
     fn rests(&self) -> bool {
-        self.card.is_none() && self.typing.is_none() && self.selection.is_none()
+        self.card.is_none()
+            && self.typing.is_none()
+            && self.selection.is_none()
+            && self.edit.rests()
     }
 
     #[cfg(not(target_arch = "wasm32"))]
     fn weight(&self) -> usize {
         let pages = self.pages.values();
-        let pictures: usize = pages
-            .map(|r| 4 * r.texture.resolution()[0] * r.texture.resolution()[1])
+        let textures = pages.map(|r| &r.texture);
+        let pictures: usize = textures
+            .chain(self.details.values().map(|d| &d.texture))
+            .map(|t| 4 * t.resolution()[0] * t.resolution()[1])
             .sum();
         // twice: the process that reads it has the file too
         let file = self.doc.as_ref().map_or(0, |d| 2 * d.data.len());
@@ -604,7 +801,9 @@ impl View {
 
     fn free(&mut self, close: bool) {
         self.pages.clear();
+        self.details.clear();
         self.pending.clear();
+        self.edit.changed(None);
         self.thumbs = Default::default();
         #[cfg(not(target_arch = "wasm32"))]
         {
@@ -633,32 +832,75 @@ impl View {
         self.scroll_to = Some(Target::Page(self.current));
     }
 
-    /// Takes in the document as it is after a change. `page`: only that one
-    /// looks different. None: any may.
-    fn renew(&mut self, doc: Doc, page: Option<usize>) {
+    /// Takes in the document as it is after a change. None: anything may
+    /// look different.
+    fn renew(&mut self, doc: Doc, reach: Option<Reach>) {
+        let count = doc.sizes.len();
         self.doc = Ok(doc);
         // the old pictures show until the new ones are there, and those
         // being drawn come too late
         self.pending.clear();
         self.unreadable.clear();
-        self.thumbs.changed(page);
         #[cfg(not(target_arch = "wasm32"))]
         {
             self.done = std::sync::mpsc::channel();
         }
-        match page {
-            Some(p) => self.changed(p),
-            None => {
-                self.pages.values_mut().for_each(|r| r.scale = 0.0);
-                self.extras.clear();
-                self.scanned = 0;
-                self.text.fill_with(|| None);
-                self.selection = None;
-                self.matches.clear();
-                self.searched.1 = 0;
-                self.quiet = true;
+        match reach {
+            Some(Reach::Over(p)) => {
+                self.thumbs.changed(Some(p));
+                self.changed(p);
+                return;
+            }
+            Some(Reach::Text(p)) => {
+                self.thumbs.changed(Some(p));
+                self.changed(p);
+                self.edit.changed(Some(p));
+                if let Some(t) = self.text.get_mut(p) {
+                    *t = None;
+                }
+            }
+            Some(Reach::Pages(Some((from, here)))) => {
+                // the pictures there are go along
+                let old = |to: usize| from.get(to).copied().flatten();
+                let mut pages = HashMap::new();
+                for i in 0..count {
+                    let known = old(i).and_then(|o| self.pages.remove(&o));
+                    if let Some(r) = known {
+                        pages.insert(i, r);
+                    }
+                }
+                self.pages = pages;
+                self.details.clear();
+                self.thumbs.reorder(&from);
+                self.anew(count);
+                self.go_to_page(here);
+            }
+            _ => {
+                self.thumbs.changed(None);
+                self.stale();
+                self.anew(count);
             }
         }
+        self.selection = None;
+        self.matches.clear();
+        self.searched.1 = 0;
+        self.quiet = true;
+    }
+
+    /// Everything that was read of the pages has to be read again.
+    fn anew(&mut self, count: usize) {
+        self.extras.clear();
+        self.scanned = 0;
+        self.text.clear();
+        self.text.resize_with(count, || None);
+        self.edit.changed(None);
+    }
+
+    /// All pages have to be drawn again.
+    fn stale(&mut self) {
+        self.pages.values_mut().for_each(|r| r.scale = 0.0);
+        self.details.clear();
+        self.unreadable.clear();
     }
 
     /// Page `i` looks different now.
@@ -666,8 +908,18 @@ impl View {
         if let Some(r) = self.pages.get_mut(&i) {
             r.scale = 0.0;
         }
+        self.details.remove(&i);
         self.extras.remove(&i);
         self.read_extras(i);
+    }
+
+    /// How many pages the next one is on.
+    fn step(&self) -> usize {
+        match self.spread {
+            Spread::One => 1,
+            Spread::Cover if self.current == 0 => 1,
+            _ => 2,
+        }
     }
 
     /// Reads the links, comments and fields of page `i` if not read yet.
@@ -762,7 +1014,7 @@ impl View {
     fn show_note(&mut self, page: usize, id: ObjectIdentifier) {
         self.open_note(page, id);
         if let Some(c) = &self.card {
-            self.scroll_to = Some(Target::Match(page, c.at.top()));
+            self.scroll_to = Some(Target::Match(page, c.at));
         }
     }
 
@@ -794,10 +1046,13 @@ impl View {
         let Ok(doc) = &self.doc else {
             return (0, 0.0);
         };
-        let (tops, _) = layout(&doc.sizes, self.resolved);
+        let (at, _) = layout(&doc.sizes, self.resolved, self.spread);
         let y = self.scroll.y + GAP;
-        let page = tops.iter().rposition(|t| *t <= y + 1.0).unwrap_or(0);
-        (page, ((y - tops[page]) / (POINTS * self.resolved)).max(0.0))
+        let mut page = at.iter().rposition(|p| p.y <= y + 1.0).unwrap_or(0);
+        while page > 0 && at[page - 1].y == at[page].y {
+            page -= 1;
+        }
+        (page, ((y - at[page].y) / (POINTS * self.resolved)).max(0.0))
     }
 
     /// Follows a link or an entry of the contents within the document.
@@ -842,8 +1097,10 @@ impl View {
 
     fn set_zoom(&mut self, zoom: Zoom) {
         self.zoom = zoom;
-        // keep the same page in view
-        self.scroll_to = Some(Target::Page(self.current));
+        // (a step keeps the middle of the window where it is)
+        if !matches!(zoom, Zoom::Scale(_)) {
+            self.scroll_to = Some(Target::Page(self.current));
+        }
     }
 
     /// Reads the text of page `i` if not read yet.
@@ -956,12 +1213,11 @@ impl View {
         self.selection = Some(((p, s), (p, e)));
         self.current = p;
         self.page_field = (p + 1).to_string();
-        let y = self.text[p]
+        let at = self.text[p]
             .as_ref()
-            .and_then(|t| t.glyphs.get(s))
-            .map(|g| g.rect.top())
-            .unwrap_or(0.0);
-        self.scroll_to = Some(Target::Match(p, y));
+            .and_then(|t| t.lines(s, e).first().copied())
+            .unwrap_or(Rect::ZERO);
+        self.scroll_to = Some(Target::Match(p, at));
     }
 }
 
@@ -989,6 +1245,40 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         _ => {}
     }
     let shown = crate::views::document_index(app, index);
+    match id {
+        CMD_PDF_ONE_PAGE => app.pdfs.spread = Spread::One,
+        CMD_PDF_TWO_PAGES => app.pdfs.spread = Spread::Two,
+        CMD_PDF_COVER => app.pdfs.spread = Spread::Cover,
+        CMD_PDF_PAPER_ORIGINAL => app.pdfs.paper = Paper::Original,
+        CMD_PDF_PAPER_SEPIA => app.pdfs.paper = Paper::Sepia,
+        CMD_PDF_PAPER_DARK => app.pdfs.paper = Paper::Dark,
+        CMD_PDF_PICTURE => return edit::pick_picture(app, ctx, shown),
+        CMD_PDF_CLEAN_COPY => return edit::save_as(app, ctx, shown, None),
+        _ => {}
+    }
+    let current = app.pdfs.views.get(&tab_id).map_or(0, |v| v.current);
+    let action = match id {
+        CMD_PDF_ROTATE_RIGHT => Some(PageAction::Turn(vec![current], 90)),
+        CMD_PDF_ROTATE_LEFT => Some(PageAction::Turn(vec![current], -90)),
+        CMD_PDF_DELETE_PAGE => Some(PageAction::Delete(vec![current])),
+        CMD_PDF_DUPLICATE_PAGE => Some(PageAction::Duplicate(vec![current])),
+        CMD_PDF_BLANK_PAGE => Some(PageAction::Blank(current)),
+        CMD_PDF_INSERT_PAGES => Some(PageAction::Insert(current)),
+        CMD_PDF_EXTRACT_PAGE => Some(PageAction::Extract(vec![current])),
+        _ => None,
+    };
+    if let Some(action) = action {
+        return edit::act(app, ctx, shown, action);
+    }
+    let shape = match id {
+        CMD_PDF_TEXT_BOX => Some(Shape::Text),
+        CMD_PDF_PEN => Some(Shape::Pen),
+        CMD_PDF_LINE => Some(Shape::Line),
+        CMD_PDF_ARROW => Some(Shape::Arrow),
+        CMD_PDF_RECTANGLE => Some(Shape::Rectangle),
+        CMD_PDF_ELLIPSE => Some(Shape::Ellipse),
+        _ => None,
+    };
     let colour = app.pdfs.colour;
     let Some(v) = app.pdfs.views.get_mut(&tab_id) else {
         return;
@@ -1040,6 +1330,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
                 app.notify(ctx, "Click where the comment goes. Esc stops.");
             }
         }
+        CMD_PDF_EDIT => v.show_tools(!v.edit.on),
+        _ if shape.is_some() => v.take_up(Tool::Draw(shape.unwrap())),
         CMD_PDF_NEXT_COMMENT => v.next_note(true),
         CMD_PDF_PREV_COMMENT => v.next_note(false),
         CMD_PDF_BACK => {
@@ -1054,8 +1346,8 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
         CMD_PDF_FIT_WIDTH => v.set_zoom(Zoom::Width),
         CMD_PDF_FIT_PAGE => v.set_zoom(Zoom::Page),
         CMD_PDF_ACTUAL => v.set_zoom(Zoom::Scale(1.0)),
-        CMD_PDF_NEXT_PAGE => v.go_to_page((v.current + 1).min(n.saturating_sub(1))),
-        CMD_PDF_PREV_PAGE => v.go_to_page(v.current.saturating_sub(1)),
+        CMD_PDF_NEXT_PAGE => v.go_to_page((v.current + v.step()).min(n.saturating_sub(1))),
+        CMD_PDF_PREV_PAGE => v.go_to_page(v.current.saturating_sub(v.step())),
         CMD_PDF_FIRST_PAGE => v.go_to_page(0),
         CMD_PDF_LAST_PAGE => v.go_to_page(n.saturating_sub(1)),
         CMD_PDF_FIND => v.search_focus = true,
@@ -1112,14 +1404,7 @@ fn ready(app: &mut App, index: usize) -> Result<(), String> {
 }
 
 /// Puts `added` at the end of the PDF of tab `index`, as one undo step.
-/// `page` is the page that was changed, `filled` that a form field was.
-fn append(
-    app: &mut App,
-    index: usize,
-    added: &str,
-    page: usize,
-    filled: bool,
-) -> Result<(), String> {
+fn append(app: &mut App, index: usize, added: &str, reach: Reach) -> Result<(), String> {
     let tab = &mut app.tabs[index];
     let v = app.pdfs.views.get_mut(&tab.id).ok_or("it is not open")?;
     let old = v.doc.as_ref().map_err(|e| e.clone())?;
@@ -1127,7 +1412,16 @@ fn append(
         return Err("the change could not be written".into());
     }
     let new = old.with(added.as_bytes())?;
-    if new.sizes != old.sizes {
+    let page = match &reach {
+        Reach::Over(p) | Reach::Fields(p) | Reach::Text(p) => Some(*p),
+        Reach::Pages(_) => None,
+    };
+    let sound = match &reach {
+        Reach::Pages(Some((from, _))) => new.sizes.len() == from.len(),
+        Reach::Pages(None) => new.sizes.len() == old.sizes.len(),
+        _ => new.sizes == old.sizes,
+    };
+    if !sound {
         return Err("the file is damaged".into());
     }
     let doc = &mut tab.doc;
@@ -1136,9 +1430,10 @@ fn append(
     doc.replace_range(end, end, added);
     doc.end_undo_group();
     v.revision = doc.revision();
-    // (a field may be on more than one page, and its text is new)
-    v.renew(new, (!filled).then_some(page));
-    v.read_extras(page);
+    v.renew(new, Some(reach));
+    if let Some(page) = page {
+        v.read_extras(page);
+    }
     Ok(())
 }
 
@@ -1173,6 +1468,10 @@ pub fn typed(app: &mut App, ctx: &egui::Context) {
     let Some(v) = app.pdfs.views.get_mut(&app.tabs[index].id) else {
         return;
     };
+    if let Some(edit) = edit::take_typed(v) {
+        review::apply(app, ctx, index, edit);
+        return;
+    }
     let Some(t) = v.typing.take() else {
         return;
     };
@@ -1224,6 +1523,34 @@ pub fn side_setting(app: &App) -> &'static str {
     app.pdfs.side.name()
 }
 
+/// "original", "sepia" or "dark".
+pub fn paper_setting(app: &App) -> &'static str {
+    match app.pdfs.paper {
+        Paper::Original => "original",
+        Paper::Sepia => "sepia",
+        Paper::Dark => "dark",
+    }
+}
+
+pub fn set_paper(app: &mut App, name: &str) {
+    app.pdfs.paper = match name {
+        "sepia" => Paper::Sepia,
+        "dark" => Paper::Dark,
+        _ => Paper::Original,
+    };
+}
+
+/// "one", "two" or "cover".
+pub fn spread_setting(app: &App) -> &'static str {
+    let found = Spread::ALL.iter().find(|s| s.0 == app.pdfs.spread);
+    found.map_or("one", |s| s.1)
+}
+
+pub fn set_spread(app: &mut App, name: &str) {
+    let found = Spread::ALL.iter().find(|s| s.1 == name);
+    app.pdfs.spread = found.map_or(Spread::One, |s| s.0);
+}
+
 pub fn set_side(app: &mut App, name: &str) {
     app.pdfs.side = Side::named(name);
 }
@@ -1250,6 +1577,12 @@ pub fn translate(app: &App, id: i32) -> Option<i32> {
 pub fn checked(app: &App, id: i32) -> bool {
     match id {
         CMD_PDF_VIEWER => app.pdfs.enabled,
+        CMD_PDF_ONE_PAGE => app.pdfs.spread == Spread::One,
+        CMD_PDF_TWO_PAGES => app.pdfs.spread == Spread::Two,
+        CMD_PDF_COVER => app.pdfs.spread == Spread::Cover,
+        CMD_PDF_PAPER_ORIGINAL => app.pdfs.paper == Paper::Original,
+        CMD_PDF_PAPER_SEPIA => app.pdfs.paper == Paper::Sepia,
+        CMD_PDF_PAPER_DARK => app.pdfs.paper == Paper::Dark,
         CMD_PDF_AS_TEXT => app
             .tabs
             .get(app.active)
@@ -1277,17 +1610,19 @@ pub fn frame(app: &mut App) {
     app.pdfs.views.retain(|id, _| ids.contains(id));
     app.pdfs.opening.retain(|id, _| ids.contains(id));
     app.pdfs.as_text.retain(|id| ids.contains(id));
+    app.pdfs.passwords.retain(|id, _| ids.contains(id));
     app.pdfs.views.values_mut().for_each(|v| v.thumbs.tidy());
     if app.pdfs.seen.lost() {
         for v in app.pdfs.views.values_mut() {
             v.pages.clear();
+            v.details.clear();
             v.thumbs = Default::default();
         }
     }
 }
 
-/// Asks for page `i` drawn at `scale`.
-fn request(v: &mut View, ctx: &egui::Context, tab_id: u64, i: usize, scale: f32) {
+/// Asks for a page, or a part of it, to be drawn.
+fn request(v: &mut View, ctx: &egui::Context, tab_id: u64, want: Wanted) {
     let Ok(doc) = &v.doc else {
         return;
     };
@@ -1297,13 +1632,12 @@ fn request(v: &mut View, ctx: &egui::Context, tab_id: u64, i: usize, scale: f32)
         if v.pending.len() >= 3 {
             return;
         }
-        v.pending.insert(i, scale);
+        v.pending.push(want);
         let doc = doc.clone();
         let tx = v.done.0.clone();
         let ctx = ctx.clone();
         std::thread::spawn(move || {
-            let img = doc.page(i, scale);
-            let _ = tx.send((i, scale, img));
+            let _ = tx.send((want, doc.draw(want)));
             ctx.request_repaint();
         });
         let _ = tab_id;
@@ -1314,42 +1648,117 @@ fn request(v: &mut View, ctx: &egui::Context, tab_id: u64, i: usize, scale: f32)
         if !v.pending.is_empty() {
             return;
         }
-        v.pending.insert(i, scale);
-        if let Some(img) = doc.page(i, scale) {
-            let texture = ctx.load_texture(
-                format!("pdf-{tab_id}-{i}"),
-                img,
-                egui::TextureOptions::LINEAR,
-            );
-            v.pages.insert(i, Rendered { texture, scale });
-        } else {
-            v.unreadable.insert(i);
-        }
+        v.pending.push(want);
+        let img = doc.draw(want);
+        put(v, ctx, tab_id, want, img);
         ctx.request_repaint();
+    }
+}
+
+/// Takes in a picture of a page, or of a part of it.
+fn put(
+    v: &mut View,
+    ctx: &egui::Context,
+    tab_id: u64,
+    want: Wanted,
+    img: Option<egui::ColorImage>,
+) {
+    let i = want.page;
+    let Some(img) = img else {
+        v.unreadable.insert(i);
+        return;
+    };
+    // (the colours were changed meanwhile)
+    if want.paper != v.paper {
+        return;
+    }
+    let whole = want == whole(want.page, want.size, want.paper);
+    let name = match whole {
+        true => format!("pdf-{tab_id}-{i}"),
+        false => format!("pdf-part-{tab_id}-{i}"),
+    };
+    let texture = ctx.load_texture(name, img, egui::TextureOptions::LINEAR);
+    if whole {
+        let wide = v.doc.as_ref().map_or(1.0, |d| d.sizes[i].0).max(0.1);
+        let scale = want.size[0] as f32 / wide;
+        v.pages.insert(i, Rendered { texture, scale });
+    } else {
+        v.details.insert(i, Detail { texture, want });
+    }
+    v.edit.drawn(i);
+}
+
+fn whole(page: usize, size: [u32; 2], paper: Paper) -> Wanted {
+    Wanted {
+        paper,
+        ..Wanted::whole(page, size)
     }
 }
 
 /// Takes in the pages drawn since last frame.
 fn receive(v: &mut View, ctx: &egui::Context, tab_id: u64) {
     #[cfg(not(target_arch = "wasm32"))]
-    while let Ok((i, scale, img)) = v.done.1.try_recv() {
-        v.pending.remove(&i);
-        if let Some(img) = img {
-            let texture = ctx.load_texture(
-                format!("pdf-{tab_id}-{i}"),
-                img,
-                egui::TextureOptions::LINEAR,
-            );
-            v.pages.insert(i, Rendered { texture, scale });
-        } else {
-            v.unreadable.insert(i);
-        }
+    while let Ok((want, img)) = v.done.1.try_recv() {
+        v.pending.retain(|w| *w != want);
+        put(v, ctx, tab_id, want, img);
     }
     #[cfg(target_arch = "wasm32")]
     {
         let _ = (ctx, tab_id);
         v.pending.clear();
     }
+}
+
+/// If a page of this size is drawn as one picture, no taller or wider than
+/// `side`.
+fn in_one(size: [u32; 2], side: u32) -> bool {
+    size[0] as f32 * size[1] as f32 <= WHOLE && size.iter().all(|s| *s <= side)
+}
+
+/// What has to be drawn of page `i`, which has `size` pixels at the zoom and
+/// of which `seen` is in view (from the left, the top, the right, the
+/// bottom).
+fn missing(v: &View, i: usize, size: [u32; 2], seen: [u32; 4]) -> Option<Wanted> {
+    let area = size[0] as f32 * size[1] as f32;
+    let have = v.pages.get(&i);
+    let all = whole(i, size, v.paper);
+    if in_one(size, v.side) {
+        let resolution = have
+            .filter(|r| r.scale > 0.0)
+            .map(|r| r.texture.resolution());
+        let same = resolution.is_some_and(|[w, h]| [w as u32, h as u32] == size);
+        return (!same).then_some(all);
+    }
+    // first the whole page, not as sharp
+    if have.is_none_or(|r| r.scale == 0.0) {
+        let k = (WHOLE / 3.0 / area).sqrt();
+        let most = v.side as f32 / size[0].max(size[1]) as f32;
+        let small = size.map(|s| ((s as f32 * k.min(most)).round() as u32).max(1));
+        return Some(whole(i, small, v.paper));
+    }
+    let [x0, y0, x1, y1] = seen;
+    let (x1, y1) = (x1.min(x0 + v.side), y1.min(y0 + v.side));
+    if x0 >= x1 || y0 >= y1 {
+        return None;
+    }
+    if let Some(d) = v.details.get(&i).filter(|d| d.want.size == size) {
+        let [x, y, w, h] = d.want.part;
+        if x <= x0 && y <= y0 && x + w >= x1 && y + h >= y1 {
+            return None;
+        }
+    }
+    // some more around it, to scroll
+    let grow = |a: u32, b: u32, most: u32| {
+        let more = ((b - a) / 4).min((v.side - (b - a)) / 2);
+        let from = a.saturating_sub(more);
+        (from, (b + more).min(most) - from)
+    };
+    let (x, w) = grow(x0, x1, size[0]);
+    let (y, h) = grow(y0, y1, size[1]);
+    Some(Wanted {
+        part: [x, y, w, h],
+        ..all
+    })
 }
 
 /// The buttons for marks and comments. True when a colour was picked while
@@ -1398,11 +1807,63 @@ fn review_tools(ui: &mut Ui, v: &mut View, colour: &mut usize, command: &mut Opt
     {
         *command = Some(CMD_PDF_COMMENT);
     }
+    if ui
+        .selectable_label(v.edit.on, "Edit PDF")
+        .on_hover_text("Change the text, pictures and pages, and draw on them")
+        .clicked()
+    {
+        *command = Some(CMD_PDF_EDIT);
+    }
     picked
+}
+
+/// The height of the bar with the tools.
+const TOOLS: f32 = 32.0;
+
+/// Asks for the password of the file, in the middle of `area`. `tried`: there
+/// was one, and it is wrong.
+fn ask_password(ui: &mut Ui, area: Rect, tab_id: u64, tried: bool) -> Option<String> {
+    let place = Rect::from_center_size(area.center(), vec2(300.0, 110.0));
+    let mut inner = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(place)
+            .layout(egui::Layout::top_down(egui::Align::Center)),
+    );
+    let ui = &mut inner;
+    let id = ui.scope_id().with(("pdf_password", tab_id));
+    let mut text: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+    ui.label("This PDF is protected by a password.");
+    ui.add_space(6.0);
+    let field = ui.add(
+        egui::TextEdit::singleline(&mut text)
+            .id(id.with("field"))
+            .password(true)
+            .hint_text("Password")
+            .desired_width(200.0),
+    );
+    // (before it gets the focus again)
+    let enter = field.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+    if ui.memory(|m| m.focused().is_none()) {
+        field.request_focus();
+    }
+    ui.add_space(6.0);
+    let open = ui
+        .add_enabled(!text.is_empty(), egui::Button::new("Open"))
+        .clicked();
+    if tried {
+        ui.weak("That password is wrong.");
+    }
+    if (open || enter) && !text.is_empty() {
+        ui.data_mut(|d| d.remove::<String>(id));
+        return Some(text);
+    }
+    ui.data_mut(|d| d.insert_temp(id, text));
+    None
 }
 
 /// Draws tab `index`'s PDF in place of its editor.
 pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
+    edit::receive(app, ui.ctx());
     ensure(app, index);
     let tab_id = app.tabs[index].id;
     let t = app.theme;
@@ -1443,7 +1904,21 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         );
         return;
     };
+    v.side = ctx.input(|i| i.max_texture_side).clamp(256, MAX_SIDE) as u32;
+    if v.paper != app.pdfs.paper {
+        v.paper = app.pdfs.paper;
+        v.stale();
+        v.thumbs.changed(None);
+    }
+    if v.spread != app.pdfs.spread {
+        v.spread = app.pdfs.spread;
+        v.scroll_to.get_or_insert(Target::Page(v.current));
+    }
     receive(v, &ctx, tab_id);
+    let tools = v.edit.on && v.doc.is_ok();
+    if tools {
+        area.min.y += TOOLS;
+    }
     let mut did = review::Did::default();
     let sidebar = Pdfs::side_open(app.pdfs.sidebar, v);
     let mut side_at = None;
@@ -1453,13 +1928,16 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         area = rest;
     }
 
-    let (widest, tallest) = match &v.doc {
+    let (mut widest, tallest) = match &v.doc {
         Ok(d) => d
             .sizes
             .iter()
             .fold((0f32, 0f32), |(a, b), (w, h)| (a.max(*w), b.max(*h))),
         Err(_) => (1.0, 1.0),
     };
+    if v.spread != Spread::One {
+        widest *= 2.0;
+    }
     let zoom = resolve_zoom(v.zoom, widest, tallest, area.size());
     let old_zoom = v.resolved;
     v.resolved = zoom;
@@ -1469,12 +1947,14 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     if v.search_step() || (sidebar && v.scan_step()) {
         ctx.request_repaint();
     }
+    let mut asked = None;
     // the panel (a click takes effect in this frame)
     if let Some(rect) = side_at {
         match side::show(ui, v, &mut app.pdfs.side, rect, &t, tab_id) {
             Some(Picked::Goal(g)) => did.goal = Some(g),
             Some(Picked::Note(page, id)) => v.show_note(page, id),
             Some(Picked::Page(page)) => v.go_to_page(page),
+            Some(Picked::Pages(action)) => asked = Some(edit::Asked::Pages(action)),
             None => {}
         }
     }
@@ -1632,6 +2112,35 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                     v.selection = None;
                 }
                 ui.separator();
+                let view = ui.menu_button("View", |ui| {
+                    let (spread, paper) = (app.pdfs.spread, app.pdfs.paper);
+                    for (on, label, id) in [
+                        (spread == Spread::One, "One Page", CMD_PDF_ONE_PAGE),
+                        (spread == Spread::Two, "Two Pages", CMD_PDF_TWO_PAGES),
+                        (
+                            spread == Spread::Cover,
+                            "Two Pages with Cover",
+                            CMD_PDF_COVER,
+                        ),
+                        (
+                            paper == Paper::Original,
+                            "Original Colours",
+                            CMD_PDF_PAPER_ORIGINAL,
+                        ),
+                        (paper == Paper::Sepia, "Sepia Pages", CMD_PDF_PAPER_SEPIA),
+                        (paper == Paper::Dark, "Dark Pages", CMD_PDF_PAPER_DARK),
+                    ] {
+                        if id == CMD_PDF_PAPER_ORIGINAL {
+                            ui.separator();
+                        }
+                        if ui.radio(on, label).clicked() {
+                            command = Some(id);
+                            ui.close();
+                        }
+                    }
+                });
+                view.response
+                    .on_hover_text("How the pages lie, and their colours");
                 // the zoom
                 let zl = |z: Zoom| match z {
                     Zoom::Auto => "Automatic".to_string(),
@@ -1663,7 +2172,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                             }
                         }
                         ui.separator();
-                        for s in [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0] {
+                        for s in [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0, 8.0, 16.0] {
                             if ui
                                 .selectable_label(v.zoom == Zoom::Scale(s), zl(Zoom::Scale(s)))
                                 .clicked()
@@ -1683,7 +2192,36 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         });
     }
 
+    if tools {
+        let min = pos2(full.left(), header.bottom() + 1.0);
+        let row = Rect::from_min_size(min, vec2(full.width(), TOOLS));
+        painter.rect_filled(row, 0.0, t.bg);
+        painter.hline(row.x_range(), row.bottom(), Stroke::new(1.0, t.line));
+        let inner = row.shrink2(vec2(8.0, 3.0));
+        let mut bui = ui.new_child(egui::UiBuilder::new().max_rect(inner));
+        let row = egui::ScrollArea::horizontal()
+            .id_salt(("pdf_tools", tab_id))
+            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
+        row.show(&mut bui, |ui| {
+            ui.horizontal_centered(|ui| {
+                if let Some(a) = edit::bar(ui, v, &mut app.pdfs.ink, &mut did) {
+                    asked = Some(a);
+                }
+            });
+        });
+    }
+
     let doc_sizes = match &v.doc {
+        Err(e) if e == reader::LOCKED => {
+            if let Some(p) =
+                ask_password(ui, area, tab_id, app.pdfs.passwords.contains_key(&tab_id))
+            {
+                app.pdfs.passwords.insert(tab_id, p);
+                app.pdfs.views.remove(&tab_id);
+                ctx.request_repaint();
+            }
+            return;
+        }
         Err(e) => {
             painter.text(
                 area.center(),
@@ -1700,27 +2238,49 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         }
         Ok(d) => d.sizes.clone(),
     };
-    let (tops, content) = layout(&doc_sizes, zoom);
+    let (places, content) = layout(&doc_sizes, zoom, v.spread);
 
     // where to scroll: where it was asked, or kept in place when the zoom
     // changed
     let mut offset = None;
+    let zoom_at = v.zoom_at.take();
     if let Some(to) = v.scroll_to.take() {
         let place = |p: usize, y: f32, above: f32| {
-            let top = tops.get(p).copied().unwrap_or(0.0);
-            vec2(v.scroll.x, (top + y * POINTS * zoom - above).max(0.0))
+            let top = places.get(p).map_or(0.0, |p| p.y);
+            // (the middle of the pages, when they get another size)
+            let x = match (old_zoom - zoom).abs() > 1e-4 {
+                true => ((content.x - area.width()) / 2.0).max(0.0),
+                false => v.scroll.x,
+            };
+            vec2(x, (top + y * POINTS * zoom - above).max(0.0))
         };
         offset = Some(match to {
             Target::Page(p) => place(p, 0.0, GAP),
             Target::Place(p, y) => place(p, y, GAP),
-            Target::Match(p, y) => place(p, y, area.height() / 3.0),
+            Target::Match(p, at) => {
+                let mut to = place(p, at.top(), area.height() / 3.0);
+                let left = content.x.max(area.width()) / 2.0
+                    + places.get(p).map_or(0.0, |p| p.x)
+                    + at.left() * POINTS * zoom;
+                let right = left + at.width() * POINTS * zoom;
+                if left < to.x || right > to.x + area.width() {
+                    to.x = ((left + right - area.width()) / 2.0).clamp(0.0, left);
+                }
+                to
+            }
         });
     } else if (old_zoom - zoom).abs() > 1e-4 && old_zoom > 0.0 {
-        let r = zoom / old_zoom;
-        let mid = v.scroll.y + area.height() / 2.0;
-        offset = Some(vec2(
-            v.scroll.x * r,
-            (mid * r - area.height() / 2.0).max(0.0),
+        let still = zoom_at.unwrap_or(area.size() / 2.0);
+        let old = layout(&doc_sizes, old_zoom, v.spread);
+        let new = (&places[..], content);
+        let old = (&old.0[..], old.1);
+        offset = Some(kept(
+            v.scroll,
+            still,
+            area.size(),
+            old,
+            new,
+            zoom / old_zoom,
         ));
     }
 
@@ -1733,7 +2293,15 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     }
     let pixels_per_point = ctx.pixels_per_point();
     let wanted_scale = zoom * POINTS * pixels_per_point;
-    let max_side = ctx.input(|i| i.max_texture_side).min(MAX_SIDE);
+    // (not at every step of a zoom that goes on)
+    let still = (old_zoom - zoom).abs() < 1e-4 || old_zoom == 0.0;
+    if !still {
+        ctx.request_repaint();
+    }
+    let paper = {
+        let [r, g, b] = v.paper.colour();
+        Color32::from_rgb(r, g, b)
+    };
     let mut drag_to: Option<Spot> = None;
     let mut drag_from: Option<Spot> = None;
     let mut clicked_off = false;
@@ -1752,11 +2320,17 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         let mut best = (0usize, f32::MIN);
         for (i, (w, h)) in doc_sizes.iter().enumerate() {
             let size = vec2(w * POINTS * zoom, h * POINTS * zoom);
-            let top = tops[i];
+            let top = places[i].y;
             if top > viewport.bottom() + 400.0 || top + size.y < viewport.top() - 400.0 {
                 continue;
             }
-            let page_rect = Rect::from_min_size(origin + vec2((width - size.x) / 2.0, top), size);
+            // on whole pixels, and as many of them as its picture has
+            let at = origin + vec2(width / 2.0 + places[i].x, top);
+            let snap = |v: f32| (v * pixels_per_point).round() / pixels_per_point;
+            let page_rect = Rect::from_min_size(
+                pos2(snap(at.x), snap(at.y)),
+                vec2(snap(size.x), snap(size.y)),
+            );
             // the page shown: the most of it in view
             let seen = (top + size.y).min(viewport.bottom()) - top.max(viewport.top());
             if seen > best.1 {
@@ -1768,17 +2342,24 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 0.0,
                 Color32::from_black_alpha(60),
             );
-            painter.rect_filled(page_rect, 0.0, Color32::WHITE);
-            match v.pages.get(&i) {
-                Some(r) => {
-                    painter.image(
-                        r.texture.id(),
-                        page_rect,
-                        Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
-                        Color32::WHITE,
-                    );
+            painter.rect_filled(page_rect, 0.0, paper);
+            let all = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+            match (v.pages.get(&i), v.thumbs.picture(i)) {
+                (Some(r), _) => {
+                    painter.image(r.texture.id(), page_rect, all, Color32::WHITE);
+                    if let Some(d) = v.details.get(&i) {
+                        let k = [0, 1].map(|n| page_rect.size()[n] / d.want.size[n] as f32);
+                        let [x, y, w, h] = d.want.part.map(|n| n as f32);
+                        let at = page_rect.min + vec2(x * k[0], y * k[1]);
+                        let part = Rect::from_min_size(at, vec2(w * k[0], h * k[1]));
+                        painter.image(d.texture.id(), part, all, Color32::WHITE);
+                    }
                 }
-                None => {
+                // the small one until then
+                (None, Some(small)) => {
+                    painter.image(small, page_rect, all, Color32::WHITE);
+                }
+                (None, None) => {
                     let text = match v.unreadable.contains(&i) {
                         true => format!("Page {} could not be drawn", i + 1),
                         false => format!("Page {}", i + 1),
@@ -1831,32 +2412,72 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         }
         // draw the pages in view at the zoom, nearest first
         visible.sort_by_key(|(i, _)| (*i as i64 - v.current as i64).abs());
+        let doc = v.doc.as_ref().ok().cloned();
+        let size_of = |i: usize| doc.as_ref().map_or([1; 2], |d| d.pixels(i, wanted_scale));
+        let window = viewport.translate(origin.to_vec2());
+        let mut waits = false;
         for (i, page_rect) in &visible {
             let i = *i;
-            let (w, h) = doc_sizes[i];
-            let scale = wanted_scale.min(max_side as f32 / w.max(h).max(1.0));
-            let fresh = v
-                .pages
-                .get(&i)
-                .is_some_and(|r| (r.scale - scale).abs() / scale < 0.02);
-            if !fresh
-                && !v.pending.contains_key(&i)
-                && !v.unreadable.contains(&i)
-                && page_rect.intersects(viewport.translate(origin.to_vec2()))
-            {
-                request(v, &ctx, tab_id, i, scale);
+            if !page_rect.intersects(window) || v.unreadable.contains(&i) {
+                continue;
+            }
+            let seen = page_rect.intersect(window);
+            let size = size_of(i);
+            let at = |v: f32, from: f32, long: f32, most: u32| {
+                ((v - from) / long.max(1e-3) * most as f32).clamp(0.0, most as f32)
+            };
+            let x = |v: f32| at(v, page_rect.left(), page_rect.width(), size[0]);
+            let y = |v: f32| at(v, page_rect.top(), page_rect.height(), size[1]);
+            let seen = [
+                x(seen.left()).floor() as u32,
+                y(seen.top()).floor() as u32,
+                x(seen.right()).ceil() as u32,
+                y(seen.bottom()).ceil() as u32,
+            ];
+            if let Some(want) = missing(v, i, size, seen) {
+                waits = true;
+                if still && !v.pending.iter().any(|p| p.page == i) {
+                    request(v, &ctx, tab_id, want);
+                }
+            }
+            if in_one(size, v.side) {
+                v.details.remove(&i);
+            }
+        }
+        // then the next one and the one before, to be there at once
+        if !waits && still && !crate::platform::IS_WEB && v.pending.is_empty() {
+            let (first, last) = visible
+                .iter()
+                .fold((v.current, v.current), |(a, b), (i, _)| {
+                    (a.min(*i), b.max(*i))
+                });
+            let ahead = [last + 1, first.saturating_sub(1)];
+            let near = visible.iter().map(|(i, _)| *i).chain(ahead);
+            let next = near
+                .filter(|i| *i < doc_sizes.len() && !v.unreadable.contains(i))
+                .filter(|i| i.abs_diff(v.current) <= 2)
+                .find_map(|i| {
+                    let old = v.pages.get(&i).is_none_or(|r| r.scale == 0.0);
+                    old.then(|| missing(v, i, size_of(i), [0; 4])).flatten()
+                });
+            if let Some(want) = next {
+                request(v, &ctx, tab_id, want);
             }
         }
         // forget the pictures of pages far away
         let near: HashSet<usize> = visible.iter().map(|(i, _)| *i).collect();
         v.pages
             .retain(|i, _| near.contains(i) || i.abs_diff(v.current) <= 2);
+        v.details.retain(|i, _| near.contains(i));
 
         // links, comments and fields lie over the page: a click is theirs,
         // dragging selects the text below
         for (i, page_rect) in &visible {
             if page_rect.intersects(ui.clip_rect()) {
                 review::overlay(ui, v, *i, *page_rect, zoom, &mut did);
+                if v.edit.on {
+                    edit::overlay(ui, v, *i, *page_rect, zoom, &app.pdfs.ink, &mut did);
+                }
             }
         }
         pages_at = visible.iter().map(|(i, r)| (*i, *r)).collect();
@@ -1885,6 +2506,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         // the pages take the keyboard from the search field when clicked
         if resp.drag_started() || resp.clicked() {
             resp.request_focus();
+            v.edit.chosen = None;
         }
         if resp.drag_started() {
             if let Some(p) = ui.input(|i| i.pointer.press_origin()) {
@@ -1926,6 +2548,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         if resp.hovered() {
             ctx.set_cursor_icon(match v.tool {
                 Tool::Comment => egui::CursorIcon::Crosshair,
+                Tool::Change => egui::CursorIcon::Default,
                 _ => egui::CursorIcon::Text,
             });
         }
@@ -1951,6 +2574,15 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                     ui.close();
                 }
             }
+            let label = if v.edit.on {
+                "Stop Editing"
+            } else {
+                "Edit Page"
+            };
+            if ui.button(label).clicked() {
+                command = Some(CMD_PDF_EDIT);
+                ui.close();
+            }
             ui.separator();
             if ui.button("Find…").clicked() {
                 command = Some(CMD_PDF_FIND);
@@ -1970,7 +2602,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     v.scroll = out.state.clamped_offset();
     // the small pictures come after the pages
     if let (true, Ok(doc)) = (v.pending.is_empty(), &v.doc) {
-        v.thumbs.draw(&ctx, doc);
+        v.thumbs.draw(&ctx, doc, v.paper);
     }
 
     if let Some(a) = drag_from {
@@ -2056,6 +2688,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     if focused && command.is_none() && keys_free {
         ui.input_mut(|i| {
             use egui::{Key, Modifiers};
+            edit::keys(i, v, &mut did);
             let copy = i.events.iter().any(|e| matches!(e, egui::Event::Copy));
             if copy {
                 i.events.retain(|e| !matches!(e, egui::Event::Copy));
@@ -2107,7 +2740,8 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     if focused && ui.rect_contains_pointer(area) {
         let pinch = ctx.input(|i| i.zoom_delta());
         if (pinch - 1.0).abs() > 1e-4 {
-            v.zoom = Zoom::Scale((zoom * pinch).clamp(0.1, 8.0));
+            v.zoom = Zoom::Scale((zoom * pinch).clamp(0.1, MOST));
+            v.zoom_at = ctx.pointer_latest_pos().map(|p| p - area.min);
             ctx.request_repaint();
         }
     }
@@ -2131,6 +2765,13 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     for edit in did.edits {
         review::apply(app, &ctx, index, edit);
         ctx.request_repaint();
+    }
+    match asked {
+        Some(edit::Asked::Pages(action)) => edit::act(app, &ctx, index, action),
+        Some(edit::Asked::Picture) => edit::pick_picture(app, &ctx, index),
+        Some(edit::Asked::Copy) => edit::save_as(app, &ctx, index, None),
+        Some(edit::Asked::Close) => command = Some(CMD_PDF_EDIT),
+        None => {}
     }
     if let Some(id) = command {
         if index != app.active {

@@ -450,6 +450,7 @@ mod tests {
                 margins: [0.0; 4],
                 mirror: None,
                 tab: 4,
+                advances: None,
             },
         }
     }

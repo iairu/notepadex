@@ -3,7 +3,7 @@
 //! where it leaves room and else in front of it, and sleep when nobody is there.
 
 use super::driver::Ui;
-use crate::pixel_cats::{Look, AWAY, ID_BLOSSOM, ID_CHASERS, ID_OFF, ID_RUN};
+use crate::pixel_cats::{Look, AWAY, ID_BLOSSOM, ID_CALM, ID_CHASERS, ID_OFF, ID_RUN};
 use egui::{pos2, vec2, Key, Modifiers, Rect};
 
 const STEP: f32 = 0.05;
@@ -188,27 +188,80 @@ fn they_run_by_themselves() {
     });
 }
 
+/// Change Less Often: fewer runs, and none for the pointer while they rest.
+#[test]
+fn they_can_change_less_often() {
+    super::isolated("pixel_cats::they_can_change_less_often", || {
+        let mut ui = open(false);
+        let all = editor(&mut ui);
+        command(&mut ui, ID_CHASERS);
+        let second = (1.0 / STEP) as usize;
+        // how often one of them gets up or sits down in a minute
+        let changes = |ui: &mut Ui| {
+            let (mut n, mut before) = (0, cats(ui).running());
+            for i in 0..60 * second {
+                if i % (5 * second) == 0 {
+                    // somebody is there, but not in the text
+                    ui.hover(pos2(200.0 + (i / second) as f32, 5.0));
+                }
+                ui.frame();
+                let now = cats(ui).running();
+                n += (0..3).filter(|&c| now[c] != before[c]).count();
+                before = now;
+            }
+            n
+        };
+        let often = changes(&mut ui);
+        command(&mut ui, ID_CALM);
+        let seldom = changes(&mut ui);
+        assert!(seldom >= 6 && seldom * 2 < often, "{seldom} and {often}");
+
+        // until all of them rest, for more than a second to come
+        let mut waited = 0;
+        while cats(&mut ui).wants().unwrap() < 1.5 && waited < 120 * second {
+            if waited % (5 * second) == 0 {
+                ui.hover(pos2(300.0 + (waited / second) as f32, 5.0));
+            }
+            ui.frame();
+            waited += 1;
+        }
+        let before = cats(&mut ui).places();
+        for x in [0.1, 0.9] {
+            ui.hover(pos2(all.left() + all.width() * x, all.center().y));
+            frames(&mut ui, 5);
+        }
+        assert_eq!(cats(&mut ui).places(), before);
+
+        // turned off again, they come
+        command(&mut ui, ID_CALM);
+        ui.hover(pos2(all.left() + all.width() * 0.5, all.center().y));
+        frames(&mut ui, second);
+        assert_ne!(cats(&mut ui).places(), before);
+    });
+}
+
 #[test]
 fn settings_json_has_them() {
     super::isolated("pixel_cats::settings_json_has_them", || {
         let file = crate::settings_json::global_file();
         std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-        let text = |look: &str, run: bool| {
+        let text = |look: &str, run: bool, calm: bool| {
             format!(
-                "{{\n  \"view\": {{ \"pixel_cats\": \"{look}\", \"pixel_cats_run\": {run} }}\n}}\n"
+                "{{\n  \"view\": {{ \"pixel_cats\": \"{look}\", \"pixel_cats_run\": {run}, \"pixel_cats_calm\": {calm} }}\n}}\n"
             )
         };
-        std::fs::write(&file, text("blossom", false)).unwrap();
+        std::fs::write(&file, text("blossom", false, true)).unwrap();
         let mut ui = Ui::sized(false, &[], vec2(1000.0, 700.0));
         let set = ui.app().settings.cats;
-        assert_eq!((set.look, set.run), (Look::Blossom, false));
+        assert_eq!((set.look, set.run, set.calm), (Look::Blossom, false, true));
         // and the menu changes the file
         command(&mut ui, ID_CHASERS);
         command(&mut ui, ID_RUN);
+        command(&mut ui, ID_CALM);
         let ctx = ui.h.ctx.clone();
         crate::config::Config::autosave(ui.app(), &ctx, true);
         let stored = std::fs::read_to_string(&file).unwrap();
-        assert_eq!(stored, text("chasers", true));
+        assert_eq!(stored, text("chasers", true, false));
     });
 }
 

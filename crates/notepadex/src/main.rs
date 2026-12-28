@@ -64,6 +64,7 @@ mod dialog_ops;
 mod dialogs;
 #[cfg(not(target_arch = "wasm32"))]
 mod dictation;
+mod doc_font;
 mod doc_sources;
 mod dock;
 mod drag_open;
@@ -128,6 +129,7 @@ mod foreign;
 mod formatters;
 #[cfg(not(target_arch = "wasm32"))]
 mod found_fonts;
+mod frame_rate;
 mod freeze;
 mod front_matter;
 mod function_list;
@@ -152,6 +154,7 @@ mod http_script;
 mod huge_view;
 mod image_view;
 mod ink;
+mod inline_find;
 mod installed_fonts;
 mod integrations;
 mod interface_zoom;
@@ -247,6 +250,8 @@ mod print_ui;
 mod print_win;
 mod profiler;
 mod profiles;
+mod proportional;
+mod proposal;
 mod publish;
 #[cfg(not(target_arch = "wasm32"))]
 mod python_env;

@@ -1053,6 +1053,114 @@ done
     });
 }
 
+/// Inline Assist has the panel's lists of agents and models. An agent
+/// answers it with a diff, can be signed in to there, and changes no file.
+#[cfg(unix)]
+#[test]
+fn inline_assist_has_agents() {
+    const AGENT: &str = r#"
+say() { printf '{"jsonrpc":"2.0",%s}\n' "$1"; }
+model=small
+signed=no
+options() { printf '"configOptions":[{"id":"mode","category":"mode","type":"select","currentValue":"%s","options":[{"value":"default","name":"Manual"},{"value":"acceptEdits","name":"Edit"}]},{"id":"llm","category":"model","type":"select","currentValue":"%s","options":[{"value":"small","name":"Small One"},{"value":"big","name":"Big One"}]}]' "$1" "$model"; }
+while read -r line; do
+  id=$(printf '%s' "$line" | sed -n 's/.*"id":\([0-9]*\).*/\1/p')
+  sid=$(printf '%s' "$line" | sed -n 's/.*"sessionId":"\([^"]*\)".*/\1/p')
+  echo "$line" >> "$1"
+  case "$line" in
+    *'"initialize"'*) say "\"id\":$id,\"result\":{\"protocolVersion\":1,\"agentCapabilities\":{\"sessionCapabilities\":{\"close\":{}}},\"authMethods\":[{\"id\":\"web\",\"name\":\"Log in here\"}]}" ;;
+    *'"session/new"'*) say "\"id\":$id,\"result\":{\"sessionId\":\"s$id\",$(options acceptEdits)}" ;;
+    *'"session/set_config_option"'*'"big"'*) model=big; say "\"id\":$id,\"result\":{$(options default)}" ;;
+    *'"session/set_config_option"'*) say "\"id\":$id,\"result\":{$(options default)}" ;;
+    *'"authenticate"'*) signed=yes; say "\"id\":$id,\"result\":{}" ;;
+    *'"session/close"'*) say "\"id\":$id,\"result\":{}" ;;
+    *'"session/prompt"'*'change the file'*)
+      say "\"id\":\"p1\",\"method\":\"session/request_permission\",\"params\":{\"sessionId\":\"$sid\",\"toolCall\":{\"toolCallId\":\"t1\",\"title\":\"Write a.txt\",\"kind\":\"edit\"},\"options\":[{\"optionId\":\"yes\",\"name\":\"Yes\",\"kind\":\"allow_once\"},{\"optionId\":\"no\",\"name\":\"No\",\"kind\":\"reject_once\"}]}"
+      read -r answer
+      echo "$answer" >> "$1"
+      say "\"method\":\"session/update\",\"params\":{\"sessionId\":\"$sid\",\"update\":{\"sessionUpdate\":\"tool_call_update\",\"toolCallId\":\"t1\",\"status\":\"failed\"}}"
+      say "\"id\":$id,\"result\":{\"stopReason\":\"cancelled\"}" ;;
+    *'"session/prompt"'*)
+      if [ $signed = no ]; then
+        say "\"id\":$id,\"error\":{\"code\":-32000,\"message\":\"Authentication required\"}"
+      else
+        say "\"method\":\"session/update\",\"params\":{\"sessionId\":\"$sid\",\"update\":{\"sessionUpdate\":\"agent_message_chunk\",\"content\":{\"type\":\"text\",\"text\":\"\`\`\`\\nfrom $model\\n\`\`\`\"}}}"
+        say "\"id\":$id,\"result\":{\"stopReason\":\"end_turn\"}"
+      fi ;;
+  esac
+done
+"#;
+    super::isolated("agent::inline_assist_has_agents", || {
+        let work = super::work_dir().join("app");
+        std::fs::create_dir_all(&work).unwrap();
+        let work = nex_core::fs::canonicalize(&work).unwrap();
+        let (log, script) = (work.join("log.txt"), work.join("agent.sh"));
+        let file = work.join("a.txt");
+        std::fs::write(&file, "one\ntwo\nthree\n").unwrap();
+        std::fs::write(&script, AGENT).unwrap();
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        let settings = json!({
+            "externalAgents": [{ "name": "Script", "command": "sh", "args": [script, log] }],
+            "ollamaUrl": "http://127.0.0.1:9",
+        });
+        let kept = crate::app::config_dir().join("agent.json");
+        std::fs::write(&kept, settings.to_string()).unwrap();
+        let mut ui = Ui::sized(
+            false,
+            std::slice::from_ref(&file),
+            egui::vec2(1200.0, 900.0),
+        );
+        ui.app().panels.folders = vec![work.clone()];
+        let ask = |ui: &mut Ui, prompt: &str| {
+            ui.app().tab().doc.select(4, 7);
+            let ctx = ui.h.ctx.clone();
+            agent::run(ui.app(), &ctx, agent::CMD_INLINE_ASSIST);
+            ui.settle();
+            if !shows(ui, "Script") {
+                pick(ui, "Choose a model", "Script");
+                wait(ui, "Small One");
+                pick(ui, "Small One", "Big One");
+                ui.shot("inline-assist-agent");
+            }
+            // (the field has the focus again after a pick)
+            ui.type_text(prompt);
+            ui.settle();
+            press(ui, "Generate");
+        };
+        ask(&mut ui, "Say who you are");
+        wait(&mut ui, "Sign in to Script to go on.");
+        ui.shot("inline-assist-sign-in");
+        press(&mut ui, "Log in here");
+        wait(&mut ui, "Accept");
+        ui.shot("inline-assist-agent-diff");
+        assert_eq!(ui.app().tab().doc.text(), "one\ntwo\nthree\n");
+        press(&mut ui, "Accept");
+        assert_eq!(ui.app().tab().doc.text(), "one\nfrom big\nthree\n");
+
+        // it asks to change a file: refused, whatever it is told
+        ask(&mut ui, "Now change the file");
+        wait(&mut ui, "wanted to do more than answer (Write a.txt)");
+        ui.shot("inline-assist-refused");
+        ui.key(egui::Modifiers::NONE, egui::Key::Escape);
+        ui.settle();
+        assert!(!shows(&ui, "wanted to do more"));
+        let count = |what: &str| std::fs::read_to_string(&log).unwrap().matches(what).count();
+        let started = Instant::now();
+        while count("session/close") < 2 {
+            assert!(started.elapsed() < Duration::from_secs(20), "not closed");
+            std::thread::sleep(Duration::from_millis(20));
+            ui.settle();
+        }
+        let asked = std::fs::read_to_string(&log).unwrap();
+        assert!(asked.contains(r#""optionId":"no""#), "{asked}");
+        assert!(asked.contains(r#""value":"default""#), "{asked}");
+        assert_eq!(count("\"initialize\""), 1, "{asked}");
+        let kept: Value = serde_json::from_str(&std::fs::read_to_string(&kept).unwrap()).unwrap();
+        assert_eq!(kept["externalAgent"], "custom:Script");
+        assert_eq!(kept["externalAgentModels"]["custom:Script"], "big");
+    });
+}
+
 /// The panel is as wide as the user makes it, whatever the names of the
 /// agent and its model, and the button to send stays in it.
 #[cfg(unix)]
@@ -1271,5 +1379,95 @@ done
             ui.settle();
         }
         assert!(!shows(&ui, "cannot be used now"));
+    });
+}
+
+/// Up shows the messages sent before, and Down goes through the lines of
+/// one and on to the next, in the panel and in Inline Assist.
+#[test]
+fn messages_before() {
+    use egui::{Key, Modifiers};
+    super::isolated("agent::messages_before", || {
+        let file = super::work_dir().join("a.txt");
+        std::fs::write(&file, "one\ntwo\n").unwrap();
+        let (url, _) = ollama(String::new(), 0);
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        std::fs::write(
+            crate::app::config_dir().join("agent.json"),
+            json!({ "ollamaUrl": url }).to_string(),
+        )
+        .unwrap();
+        let size = egui::vec2(1200.0, 900.0);
+        let mut ui = Ui::sized(false, std::slice::from_ref(&file), size);
+        let key = |ui: &mut Ui, k: Key| {
+            ui.key(Modifiers::NONE, k);
+            ui.settle();
+        };
+        let is = |ui: &Ui, text: &str| ui.seen().iter().any(|s| s.value == text);
+        #[track_caller]
+        fn check(ui: &Ui, ok: bool, text: &str) {
+            let seen: Vec<String> = ui.seen().into_iter().map(|s| s.value).collect();
+            assert!(ok, "no {text:?} in {seen:?}");
+        }
+        open_panel(&mut ui);
+        wait(&mut ui, "stand-in");
+        // (one ends as a mention does: its list stays closed)
+        for text in ["first", "second a\nsecond b", "third @a"] {
+            say(&mut ui, text);
+            press_soon(&mut ui, "✚ New Thread");
+        }
+        ui.type_text("draft");
+        ui.settle();
+        let steps = [
+            (Key::ArrowUp, "third @a"),
+            (Key::ArrowUp, "second a\nsecond b"),
+            (Key::ArrowUp, "first"),
+            (Key::ArrowUp, "first"),
+            // (the caret went to the start)
+            (Key::ArrowDown, "first"),
+            (Key::ArrowDown, "second a\nsecond b"),
+            // from its end up through its lines, and back down
+            (Key::ArrowUp, "second a\nsecond b"),
+            (Key::ArrowUp, "first"),
+            (Key::ArrowDown, "second a\nsecond b"),
+            (Key::ArrowDown, "third @a"),
+            (Key::ArrowUp, "second a\nsecond b"),
+            // from its first line down
+            (Key::ArrowDown, "second a\nsecond b"),
+            (Key::ArrowDown, "third @a"),
+            (Key::ArrowDown, "draft"),
+            (Key::ArrowDown, "draft"),
+        ];
+        for (i, (k, text)) in steps.into_iter().enumerate() {
+            key(&mut ui, k);
+            check(&ui, is(&ui, text), &format!("{text} at step {i}"));
+        }
+
+        let ctx = ui.h.ctx.clone();
+        let open = |ui: &mut Ui| {
+            ui.app().tab().doc.select(0, 3);
+            agent::run(ui.app(), &ctx, agent::CMD_INLINE_ASSIST);
+            ui.settle();
+        };
+        for prompt in ["shorter", "longer"] {
+            open(&mut ui);
+            ui.type_text(prompt);
+            ui.settle();
+            key(&mut ui, Key::Enter);
+            wait(&mut ui, "Regenerate");
+            key(&mut ui, Key::Escape);
+        }
+        open(&mut ui);
+        ui.type_text("new");
+        ui.settle();
+        for (k, text) in [
+            (Key::ArrowUp, "longer"),
+            (Key::ArrowUp, "shorter"),
+            (Key::ArrowDown, "longer"),
+            (Key::ArrowDown, "new"),
+        ] {
+            key(&mut ui, k);
+            check(&ui, is(&ui, text), text);
+        }
     });
 }

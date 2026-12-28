@@ -389,6 +389,8 @@ pub struct Note {
     pub reply_to: Option<ObjectIdentifier>,
     /// The file has a picture of it.
     pub drawn: bool,
+    /// What was drawn, if it can be drawn anew.
+    pub drawing: Option<Box<super::draw::Drawing>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -521,6 +523,7 @@ pub fn extras(pdf: &Pdf, places: &Places, index: usize) -> Extras {
                     id,
                     page: index,
                     kind: note,
+                    drawing: super::draw::read(&d, &kind, t, rect).map(Box::new),
                     name: kind,
                     rect,
                     quads: match note {

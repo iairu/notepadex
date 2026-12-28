@@ -339,7 +339,7 @@ pub fn paint_squiggles(
     view: &LspView,
     tab: usize,
     rows: std::ops::Range<usize>,
-    x_at: impl Fn(usize) -> f32,
+    x_at: impl Fn(usize, usize) -> f32,
     row_bottom: impl Fn(usize) -> f32,
     elsewhere: impl Fn((usize, usize)) -> Option<Vec<(f32, f32, f32)>>,
 ) {
@@ -386,7 +386,7 @@ pub fn paint_waves(
     color: Color32,
     tab: usize,
     rows: std::ops::Range<usize>,
-    x_at: impl Fn(usize) -> f32,
+    x_at: impl Fn(usize, usize) -> f32,
     row_bottom: impl Fn(usize) -> f32,
     elsewhere: impl Fn((usize, usize)) -> Option<Vec<(f32, f32, f32)>>,
 ) {
@@ -421,7 +421,7 @@ pub fn paint_marks(
     view: &LspView,
     tab: usize,
     rows: std::ops::Range<usize>,
-    x_at: impl Fn(usize) -> f32,
+    x_at: impl Fn(usize, usize) -> f32,
     row_top: impl Fn(usize) -> f32,
     (bg, fg): (Color32, Color32),
 ) {
@@ -431,7 +431,10 @@ pub fn paint_marks(
             continue;
         }
         for (row, from, to) in row_spans(doc, lay, (s.start, s.end), tab, rows.clone()) {
-            let (x, y) = (x_at(from)..=x_at(to), row_top(row)..=row_top(row + 1));
+            let (x, y) = (
+                x_at(row, from)..=x_at(row, to),
+                row_top(row)..=row_top(row + 1),
+            );
             if s.unnecessary {
                 let r = egui::Rect::from_x_y_ranges(x.clone(), y.clone());
                 painter.rect_filled(r, 0.0, bg.gamma_multiply(0.5));
@@ -446,8 +449,8 @@ pub fn paint_marks(
         for (row, from, to) in row_spans(doc, lay, (c.start, c.end), tab, rows.clone()) {
             let bottom = row_top(row + 1);
             let r = egui::Rect::from_min_max(
-                pos2(x_at(from), bottom - 4.0),
-                pos2(x_at(to), bottom - 0.5),
+                pos2(x_at(row, from), bottom - 4.0),
+                pos2(x_at(row, to), bottom - 0.5),
             );
             // the outline shows a colour that is the background's
             painter.rect_filled(r, 1.0, c.color);
@@ -518,11 +521,17 @@ fn wave_range(
     color: Color32,
     tab: usize,
     rows: std::ops::Range<usize>,
-    x_at: &impl Fn(usize) -> f32,
+    x_at: &impl Fn(usize, usize) -> f32,
     row_bottom: &impl Fn(usize) -> f32,
 ) {
     for (r, from, to) in row_spans(doc, lay, range, tab, rows) {
-        wave(painter, x_at(from), x_at(to), row_bottom(r) - 1.5, color);
+        wave(
+            painter,
+            x_at(r, from),
+            x_at(r, to),
+            row_bottom(r) - 1.5,
+            color,
+        );
     }
 }
 
@@ -536,7 +545,7 @@ pub fn paint_virtual_text(
     view: &LspView,
     tab: usize,
     rows: std::ops::Range<usize>,
-    x_at: impl Fn(usize) -> f32,
+    x_at: impl Fn(usize, usize) -> f32,
     row_top: impl Fn(usize) -> f32,
     font: &FontId,
     color: Color32,
@@ -555,7 +564,7 @@ pub fn paint_virtual_text(
         }
         let small = FontId::new(font.size * 0.9, font.family.clone());
         painter.text(
-            pos2(x_at(col + 2), row_top(row) + font.size * 0.05),
+            pos2(x_at(row, col + 2), row_top(row) + font.size * 0.05),
             egui::Align2::LEFT_TOP,
             text,
             small,

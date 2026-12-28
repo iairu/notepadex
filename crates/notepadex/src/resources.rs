@@ -235,6 +235,17 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_GRAPHICS_AREA_STATIC 28702\n",
     "#define IDC_GRAPHICS_TRY_BUTTON 28703\n",
     "#define IDC_GRAPHICS_TEST_BUTTON 28704\n",
+    "#define IDC_FRAMERATE_GB_STATIC 28705\n",
+    "#define IDC_FRAMERATE_STATIC 28706\n",
+    "#define IDC_FRAMERATE_COMBO 28707\n",
+    "#define IDC_FRAMERATE_NOTE 28708\n",
+    "#define IDC_FRAMERATE_CUSTOM_STATIC 28709\n",
+    "#define IDC_FRAMERATE_CUSTOM_SLIDER 28710\n",
+    "#define IDC_FRAMERATE_CUSTOM_VALUE 28711\n",
+    "#define IDC_FRAMERATE_BACKGROUND_STATIC 28712\n",
+    "#define IDC_FRAMERATE_BACKGROUND_SLIDER 28713\n",
+    "#define IDC_FRAMERATE_BACKGROUND_VALUE 28714\n",
+    "#define IDC_CHECK_FPSCOUNTER 28715\n",
     // Preferences > MCP Server (see mcp/mod.rs)
     "#define IDD_PREFERENCE_SUB_MCP 27000\n",
     "#define IDC_MCP_GB_STATIC 27001\n",
@@ -298,6 +309,11 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_CHECK_COPIEDSECRETS 27322\n",
     // Backup > Keep documents closed without saving (see closed_unsaved.rs)
     "#define IDC_CHECK_KEEPCLOSED 27315\n",
+    // Find and Replace > Highlight all matches, Searching > the same and
+    // the inline bar (see inline_find.rs)
+    "#define IDC_CHECK_HIGHLIGHTALL 27919\n",
+    "#define IDC_CHECK_HIGHLIGHTMATCHES 27920\n",
+    "#define IDC_CHECK_INLINEFIND 27921\n",
     // Backup > Keep the undo history (see undo_history.rs)
     "#define IDC_CHECK_KEEPUNDO 27916\n",
     // Backup > Master Password... (see master_password.rs)
@@ -526,7 +542,7 @@ BEGIN
     LTEXT           "",IDC_TERMBACKDROP_STATUS_STATIC,8,236,384,8
 END
 
-IDD_PREFERENCE_SUB_GRAPHICS DIALOGEX 115, 10, 400, 200
+IDD_PREFERENCE_SUB_GRAPHICS DIALOGEX 115, 10, 400, 313
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
@@ -534,6 +550,17 @@ BEGIN
     LTEXT           "",IDC_GRAPHICS_AREA_STATIC,8,14,384,158
     PUSHBUTTON      "&Restart and Try It",IDC_GRAPHICS_TRY_BUTTON,8,178,90,14
     PUSHBUTTON      "&Test Again",IDC_GRAPHICS_TEST_BUTTON,104,178,70,14
+    GROUPBOX        "Frame Rate",IDC_FRAMERATE_GB_STATIC,0,207,400,106,BS_CENTER
+    LTEXT           "&Draw the window:",IDC_FRAMERATE_STATIC,8,224,100,8
+    COMBOBOX        IDC_FRAMERATE_COMBO,112,222,190,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Variable: only when something changes. Automatic: 60 times a second while Power Mode Effects or Pixel Cats are on.",IDC_FRAMERATE_NOTE,8,239,384,8
+    LTEXT           "&Customizable rate:",IDC_FRAMERATE_CUSTOM_STATIC,8,255,100,8
+    CONTROL         "",IDC_FRAMERATE_CUSTOM_SLIDER,"msctls_trackbar32",TBS_BOTH | WS_TABSTOP,112,253,190,12
+    LTEXT           "",IDC_FRAMERATE_CUSTOM_VALUE,310,255,82,8
+    LTEXT           "In the &background:",IDC_FRAMERATE_BACKGROUND_STATIC,8,276,100,8
+    CONTROL         "",IDC_FRAMERATE_BACKGROUND_SLIDER,"msctls_trackbar32",TBS_BOTH | WS_TABSTOP,112,274,190,12
+    LTEXT           "",IDC_FRAMERATE_BACKGROUND_VALUE,310,276,82,8
+    CONTROL         "&Show FPS counter on editor",IDC_CHECK_FPSCOUNTER,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,296,384,10
 END
 
 IDD_PREFERENCE_SUB_TITLEBAR DIALOGEX 115, 10, 460, 205
@@ -605,6 +632,21 @@ BEGIN
     LTEXT           "Undo memory per document:",IDC_STATIC_PERFORMANCE_UNDO,79,162,118,8
     EDITTEXT        IDC_EDIT_PERFORMANCE_UNDO,201,160,24,12,ES_RIGHT | ES_NUMBER
     LTEXT           "MB   (1 - 4096, 0: no limit)",IDC_STATIC_PERFORMANCE_UNDO_MB,228,162,140,8
+END
+
+IDD_PREFERENCE_SUB_SEARCHING DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    CONTROL         "Highlight all matches in the text while Find or Replace is open",IDC_CHECK_HIGHLIGHTMATCHES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,184,350,10
+    CONTROL         "Find and Replace inline, in a small bar over the text instead of the dialog",IDC_CHECK_INLINEFIND,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,195,350,10
+END
+
+IDD_FIND_REPLACE_DLG DIALOGEX 0, 0, 412, 194
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+FONT 8, "MS Shell Dlg", 0, 0, 0x0
+BEGIN
+    CONTROL         "Highlight all matches",IDC_CHECK_HIGHLIGHTALL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,190,70,100,10
 END
 
 IDD_PREFERENCE_SUB_BACKUP DIALOGEX 115, 10, 460, 205

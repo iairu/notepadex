@@ -523,6 +523,8 @@ pub struct App {
     screenshot: Option<(PathBuf, u32)>,
     /// Which documents are being typed in.
     pub pace: crate::pace::Pace,
+    /// Preferences > Graphics > Frame Rate.
+    pub frame_rate: crate::frame_rate::State,
     /// Tabs out of sight for long, whose text is packed away.
     #[cfg(not(target_arch = "wasm32"))]
     pub sleep: crate::sleep::Sleep,
@@ -1354,6 +1356,7 @@ impl App {
         crate::a11y_web::start(ctx);
         ctx.add_plugin(crate::conceal::Conceal);
         // (in this order: each hands the wheel on to the next)
+        ctx.add_plugin(crate::scrolling::Faster);
         ctx.add_plugin(crate::autoscroll::Autoscroll::default());
         ctx.add_plugin(crate::scrolling::Turns::default());
         ctx.add_plugin(crate::motion::Wheel);
@@ -1516,6 +1519,7 @@ impl App {
             next_tab_id: 1,
             settings: EditorSettings {
                 font_size: DEFAULT_FONT_SIZE,
+                document_font: None,
                 tab_width: 4,
                 indent: Default::default(),
                 auto_indent: Default::default(),
@@ -1541,6 +1545,7 @@ impl App {
                 sticky_scroll: false,
                 backdrop: None,
                 cats: Default::default(),
+                fps_counter: false,
                 power: Default::default(),
                 minimap: true,
                 scroll_marks: true,
@@ -1681,6 +1686,7 @@ impl App {
             database: Default::default(),
             screenshot: None,
             pace: Default::default(),
+            frame_rate: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             sleep: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
@@ -3737,7 +3743,7 @@ impl App {
         match id {
             crate::spell::ID_AUTO => self.spell.auto,
             crate::grammar::ID_AUTO => self.grammar.on,
-            crate::pixel_cats::ID_OFF..=crate::pixel_cats::ID_RUN => {
+            crate::pixel_cats::ID_CALM..=crate::pixel_cats::ID_RUN => {
                 crate::pixel_cats::checked(s.cats, id)
             }
             id if crate::npp::handles(id) => crate::npp::command_checked(self, id),
@@ -4763,6 +4769,7 @@ impl App {
         crate::startup::frame();
         let ctx = ui.ctx().clone();
         crate::pace::frame(self, &ctx);
+        crate::frame_rate::frame(self, &ctx);
         self.interface_scale = ctx.zoom_factor();
         self.syntax.receive();
         // Preferences > MISC. > Disable all animations, Disable
@@ -4893,6 +4900,10 @@ impl App {
             // and the Help Book's
             crate::help::take_keys(self, &ctx);
         }
+        // the inline Find bar's own keys, while it has the keyboard
+        if !modal_open && !self.palette.open {
+            crate::inline_find::take_keys(self, &ctx);
+        }
         // the Search results window's own keys, while it has the keyboard
         crate::find_ops::finder_keys(self, &ctx);
         // the Explorer's tree's own keys, while it has the keyboard
@@ -4976,6 +4987,10 @@ impl App {
         // "Enable smooth font" asks for the opposite
         let sharp = fonts.sharp && !self.settings.prefs.smooth_font;
         let coarse = ctx.pixels_per_point() < crate::editor_font::SHARP_BELOW;
+        // the fonts of Markdown documents (crate::doc_font)
+        let documents = crate::doc_font::wanted(self);
+        self.editor_font
+            .sync_documents(&documents, fonts.features());
         let mut rebuild = self
             .editor_font
             .sync(fonts.wanted(&font.name), sharp && coarse);
@@ -5056,6 +5071,9 @@ impl App {
         part("switcher", || crate::switcher::frame(self, &ctx));
         crate::menu_bar::refocus(self, &ctx);
         self.editor_area(ui, &ctx, &mut commands);
+        part("inline assist", || {
+            crate::agent::inline::show(self, &ctx);
+        });
         crate::zen::frame(self, &ctx);
         // a panel dragged by its caption follows the pointer and docks
         // where it is dropped
@@ -5158,6 +5176,9 @@ impl App {
         }
         crate::rendering::frame(rebuild);
         let settled = self.editor_font.settle(rebuild);
+        if settled || rebuild {
+            crate::proportional::fonts_changed();
+        }
         if settled || !rebuild && self.editor_font.ready() != self.settings.font_style.custom {
             // drawn with from the next frame
             ctx.request_repaint();
@@ -5581,6 +5602,10 @@ impl App {
         crate::live_markdown::prepare(self, index, doc_tab);
         let live = self.tabs[index].view.live_md.is_some();
         settings.word_wrap |= live && self.live_markdown.wrap;
+        settings.document_font = live
+            .then(|| crate::doc_font::of(self, doc_tab))
+            .flatten()
+            .and_then(|name| self.editor_font.document(&name));
         if live && crate::ink::bar(self, ui, index) {
             // the pens stand in for the formatting bar
         } else if live && self.live_markdown.bar && !self.modes.bare() {
@@ -5657,6 +5682,7 @@ impl App {
         }
         // Power Mode: where one types
         settings.power.on &= focused;
+        settings.fps_counter = focused && crate::frame_rate::counts(self);
         if self.modes.zen {
             crate::zen::editor_settings(&mut settings);
         }
@@ -5668,6 +5694,9 @@ impl App {
             crate::find::Query::plain(&text, w.match_case, w.whole_word)
         });
         crate::minimap::prepare(self, ui.ctx(), index, doc_index, smart);
+        // Find and Replace: all matches highlighted
+        crate::inline_find::prepare(self, index, doc_index, &mut extra_marks);
+        let marked_lines = self.tabs[index].view.visible_lines;
         self.headings(ui.ctx(), index, doc_index);
         // enabled state of the context menu's commands, taken
         // before the document is borrowed for editing
@@ -5815,6 +5844,8 @@ impl App {
             self.tabs[index].split.saved_sel = Some(sel);
         }
         crate::repl::overlay(self, ui, index);
+        crate::inline_find::drawn(self, ui.ctx(), index, marked_lines);
+        crate::inline_find::overlay(self, ui, index);
         if live {
             crate::ink::overlay(self, ui, index);
             #[cfg(not(target_arch = "wasm32"))]
@@ -5851,6 +5882,7 @@ impl App {
         part("ai_complete", || crate::ai_complete::frame(self, &ctx));
         part("lang_prefs", || crate::lang_prefs::frame(self));
         part("find_ops", || crate::find_ops::frame(self, &ctx));
+        part("inline_find", || crate::inline_find::frame(self));
         let mut room = 0.0;
         part("doc_sources", || {
             room = crate::doc_sources::frame(self, &ctx)
@@ -6104,9 +6136,8 @@ fn editor_zoom_keys(ctx: &egui::Context) -> Vec<i32> {
     out
 }
 
-/// Turns whole steps of Ctrl+wheel (up is positive) into View > Zoom In /
-/// Zoom Out; returns the part of a step left over.
-/// How far Ctrl+mouse wheel turned in this frame, in lines.
+/// How far Ctrl+mouse wheel (Cmd on a Mac) turned in this frame, in lines.
+/// [`crate::scrolling::Faster`] has taken Control off a Mac's.
 pub(crate) fn wheel_turned(ui: &Ui) -> f32 {
     let line = ui.ctx().options(|o| o.input_options.line_scroll_speed);
     let notch = crate::motion::points_per_notch(line);
@@ -6135,13 +6166,17 @@ pub(crate) fn wheel_turned(ui: &Ui) -> f32 {
     })
 }
 
+/// Turns whole steps of Ctrl+wheel (up is positive) into View > Zoom In /
+/// Zoom Out; returns the part of a step left over.
 pub(crate) fn wheel_zoom_steps(mut turned: f32, commands: &mut Vec<i32>) -> f32 {
     use crate::resources::cmd::{IDM_VIEW_ZOOMIN, IDM_VIEW_ZOOMOUT};
-    while turned >= 1.0 {
+    // a notch that came in pieces adds up to a little less than one
+    const WHOLE: f32 = 0.999;
+    while turned >= WHOLE {
         commands.push(IDM_VIEW_ZOOMIN);
         turned -= 1.0;
     }
-    while turned <= -1.0 {
+    while turned <= -WHOLE {
         commands.push(IDM_VIEW_ZOOMOUT);
         turned += 1.0;
     }
@@ -6166,6 +6201,10 @@ mod zoom_tests {
         let mut c = Vec::new();
         assert_eq!(wheel_zoom_steps(0.3, &mut c), 0.3);
         assert!(c.is_empty());
+        // six pieces of a notch
+        let left = wheel_zoom_steps((0..6).map(|_| 40.0 / 6.0 / 40.0).sum::<f32>(), &mut c);
+        assert_eq!(c, vec![IDM_VIEW_ZOOMIN]);
+        assert!(left.abs() < 1e-3);
     }
 }
 

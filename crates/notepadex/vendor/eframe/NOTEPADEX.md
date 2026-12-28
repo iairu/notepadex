@@ -2,7 +2,7 @@
 
 This is [eframe](https://github.com/emilk/egui/tree/main/crates/eframe) 0.38.1
 from crates.io. The workspace's `Cargo.toml` uses it in place of the published
-one. Three things are different, marked `NotepadEX:`. When the graphics driver is
+one. A few things are different, marked `NotepadEX:`. When the graphics driver is
 updated or crashes, the window stays and its drawing is made again
 (`src/native/reset.rs`):
 
@@ -29,9 +29,26 @@ stores it itself, without the `persistence` feature. On Linux the position is se
 in pixels, and left out when the monitor is gone
 (`epi_integration::viewport_builder`, `apply_window_settings`).
 
+`set_pace` draws the main window at a steady rate, whether or not something asks
+for it, or not more often than a limit (`src/native/pace.rs`). The frames of a
+steady rate are at fixed times. Keys and clicks get a frame of their own at once,
+while the pointer and the wheel wait for the next one (`WinitAppWrapper` in
+`src/native/run.rs`). On Windows and macOS, and for high rates everywhere, these
+frames are not made to wait for the screen, so that none queue up in the driver
+(`sync_swap_interval`, and the present mode in `wgpu_integration.rs`).
+
+`NOTEPADEX_FRAME_LOG` writes down when each frame began and was shown, for
+`bench/latency.py` (`src/native/frame_log.rs`).
+
 `Frame::info().cpu_usage` leaves out the time that windows drawn within the frame
 (immediate viewports) waited for the screen, as it does for the window itself
 (`stopwatch::waited`).
+
+While the Windows key (Super) is held on Windows and Linux, the events of the
+wheel have `mac_cmd`, as they have in a browser: egui has no name for that key.
+On Windows a key that does nothing is pressed then, so that the Start menu does
+not open when the Windows key is let go (`EpiIntegration::on_window_event`,
+`keep_start_menu_closed`).
 
 When a newer version does this, remove this folder and the line in
 `[patch.crates-io]`.

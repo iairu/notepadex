@@ -156,3 +156,77 @@ fn keys_find_their_way_meanwhile() {
         assert!(lay.rows() < rows);
     });
 }
+
+/// What else is drawn in place of its text in live editing.
+const REST: &str = "- [ ] a task\n\n> a quote\n\n| Name | Size |\n|---|---|\n| one | 1 |\n\n\
+                    ```rust\nfn main() {}\n```\n\n$$\nx^2 + y^2 = z^2\n$$\n\n\
+                    ```mermaid\ngraph LR\n  A[Write] --> B[Read]\n```\n";
+
+/// Center Wrapped Text: the same rows in the middle of the room beside the
+/// margins, and a click hits the letter under it.
+#[test]
+fn a_centered_document_keeps_its_lines() {
+    super::isolated("word_wrap::a_centered_document_keeps_its_lines", || {
+        let words = "The quick brown fox jumps over the lazy dog. ".repeat(12);
+        let file = super::work_dir().join("centered.md");
+        std::fs::write(&file, format!("# Title\n\n{words}\n\n{REST}")).unwrap();
+        let mut ui = Ui::sized(false, &[file], vec2(1400.0, 800.0));
+        let mut wrong = super::Problems::default();
+        ui.app().settings.word_wrap = true;
+        for live in [false, true] {
+            ui.app().live_markdown.set_all(live);
+            ui.settle();
+            assert_eq!(ui.app().tab().view.live_md.is_some(), live);
+            for column in [60, 80, 0, 5000] {
+                let mut look = |center: bool| {
+                    ui.app().settings.wrap.column = column;
+                    ui.app().settings.wrap.center = center;
+                    ui.app().tab().doc.set_caret(0, false);
+                    ui.settle();
+                    ui.shot(&format!("wrap-live-{live}-column-{column}-center-{center}"));
+                    let tab = ui.app().tab();
+                    let (view, doc) = (&tab.view, &tab.doc);
+                    let lay = view.layout.as_ref().unwrap().1.clone();
+                    let len = doc.line_end(2) - doc.line_start(2);
+                    let rows: Vec<_> = (0..lay.row_count(2))
+                        .map(|seg| lay.segment(2, seg, len))
+                        .collect();
+                    let area = view.text_area.unwrap();
+                    let corner = view.screen_rect.unwrap().min;
+                    // the end of a word in the second row
+                    let char_at = doc.line_start(2) + rows.get(1).map_or(3, |r| r.0 + 3);
+                    let at = area.place(&lay, doc, char_at) + corner.to_vec2();
+                    let right = view.text_rect.unwrap().right();
+                    if !live {
+                        ui.click_at(pos2(at.x + 1.0, at.y + area.cell.y / 2.0));
+                        let caret = ui.app().tab().doc.sel.caret;
+                        wrong.check(caret == char_at, || {
+                            format!("column {column}, center {center}: {caret}, not {char_at}")
+                        });
+                    }
+                    (area, rows, area.origin.x + corner.x, right)
+                };
+                let (before, rows, left, _) = look(false);
+                let (after, centered, moved, right) = look(true);
+                let name = format!("live {live}, column {column}");
+                wrong.check(rows == centered, || format!("{name}: other rows"));
+                wrong.check(before.margins == after.margins, || {
+                    format!("{name}: other margins")
+                });
+                if column == 60 || column == 80 {
+                    // as much room at its left as at its right
+                    let end = moved + f32::from(column) * after.cell.x;
+                    let (a, b) = (moved - left, right - end);
+                    wrong.check(a > 50.0 && (a - b).abs() < 24.0, || {
+                        format!("{name}: {a} at the left, {b} at the right")
+                    });
+                } else {
+                    wrong.check((moved - left).abs() < after.cell.x, || {
+                        format!("{name}: moved by {}", moved - left)
+                    });
+                }
+            }
+        }
+        wrong.finish();
+    });
+}

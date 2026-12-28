@@ -102,6 +102,8 @@ hayro = "0.10"
 # File > Print and Export to PDF: the PDF that is printed or saved, with
 # the fonts it uses embedded (subset) and text shaped (desktop and web).
 krilla = { version = "0.8", default-features = false, features = ["simple-text", "raster-images"] }
+# Editing a PDF: the letters it lacks, embedded (what krilla uses too).
+subsetter = "0.2"
 # Printing a PDF: its pages, several on a sheet or in grey, put into a new
 # one as they are (the version that hayro's reader of PDF files goes with).
 hayro-write = "0.10"

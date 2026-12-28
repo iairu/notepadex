@@ -343,9 +343,10 @@ pub fn paint(
     view: &ViewState,
     tab: usize,
     rows: Range<usize>,
-    x_at: impl Fn(usize) -> f32,
+    x_at: impl Fn(usize, usize) -> f32,
     row_top: impl Fn(usize) -> f32,
     colour: egui::Color32,
+    elsewhere: impl Fn((usize, usize)) -> Option<Vec<(f32, f32, f32)>>,
 ) {
     // not between a change from elsewhere and the next key
     let session = view.snippets.session.as_ref();
@@ -357,17 +358,31 @@ pub fn paint(
         let range = (doc.offset_to_char(s.start), doc.offset_to_char(s.end));
         let strength = if s.number == number { 0.9 } else { 0.45 };
         let stroke = egui::Stroke::new(1.0, colour.gamma_multiply(strength));
+        if let Some(at) = elsewhere(range) {
+            // (left, right and bottom of what is not on the grid of the rows)
+            let height = row_top(1) - row_top(0);
+            for (x0, x1, bottom) in at {
+                let y = egui::Rangef::new(bottom - height + 1.0, bottom - 1.0);
+                if range.0 == range.1 {
+                    painter.vline(x0, y.shrink(1.0), stroke);
+                } else {
+                    let r = egui::Rect::from_x_y_ranges(x0..=x1, y);
+                    painter.rect_stroke(r, 2.0, stroke, egui::StrokeKind::Outside);
+                }
+            }
+            continue;
+        }
         if range.0 == range.1 {
             let (row, col) = lay.locate(doc, range.0, tab);
             if rows.contains(&row) {
                 let y = row_top(row) + 2.0..=row_top(row + 1) - 2.0;
-                painter.vline(x_at(col), y, stroke);
+                painter.vline(x_at(row, col), y, stroke);
             }
             continue;
         }
         for (row, from, to) in crate::lsp_ui::row_spans(doc, lay, range, tab, rows.clone()) {
             let r = egui::Rect::from_x_y_ranges(
-                x_at(from)..=x_at(to),
+                x_at(row, from)..=x_at(row, to),
                 row_top(row) + 1.0..=row_top(row + 1) - 1.0,
             );
             painter.rect_stroke(r, 2.0, stroke, egui::StrokeKind::Outside);

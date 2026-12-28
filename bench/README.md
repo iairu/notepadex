@@ -33,6 +33,16 @@ python3 bench/run.py --exe target/release/notepadex --runs 3 --save before.json
 python3 bench/run.py --exe target/release/notepadex --runs 3 --compare before.json
 ```
 
+`latency.py` measures what `run.py` leaves out: it presses real keys in a real
+window (X11 on Linux) and tells how long each letter took to be on the screen,
+how even that is, and how many frames there are in a second. It does so without
+and with Power Mode Effects and Pixel Cats, and takes `--save` and `--compare`
+as well.
+
+```
+python3 bench/latency.py --exe target/release/notepadex --save before.json
+```
+
 To see what a setting costs, run it once without and once with
 `--settings FILE`, a `settings.json` that every case is started with.
 

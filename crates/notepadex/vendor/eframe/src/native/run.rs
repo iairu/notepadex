@@ -13,7 +13,7 @@ use super::winit_integration::{UserEvent, WinitApp};
 use crate::{
     Result, epi,
     native::{
-        event_loop_context,
+        event_loop_context, pace,
         winit_integration::{EventResult, PassMode, is_invisible_or_minimized},
     },
 };
@@ -92,6 +92,9 @@ struct WinitAppWrapper<T: WinitApp> {
     /// Windows we asked to redraw, and when to give up waiting for their `RedrawRequested`.
     windows_redraw_deadlines: HashMap<WindowId, Instant>,
 
+    /// NotepadEX: when the main window is drawn.
+    clock: pace::Clock,
+
     winit_app: T,
     return_result: Result<(), crate::Error>,
     run_and_return: bool,
@@ -106,10 +109,41 @@ impl<T: WinitApp> WinitAppWrapper<T> {
         Self {
             windows_next_repaint_times: HashMap::default(),
             windows_redraw_deadlines: HashMap::default(),
+            clock: pace::Clock::default(),
             winit_app,
             return_result: Ok(()),
             run_and_return,
             dispatch_timers_before_paint,
+        }
+    }
+
+    /// NotepadEX: whether it is the main window, which [`pace`] is for.
+    fn is_main(&self, window_id: WindowId) -> bool {
+        self.winit_app
+            .window_id_from_viewport_id(egui::ViewportId::ROOT)
+            == Some(window_id)
+    }
+
+    /// NotepadEX: after a frame of the main window, the next one of a steady
+    /// rate.
+    fn schedule(&mut self, window_id: WindowId) {
+        if let Some(next) = self.clock.next(Instant::now()) {
+            self.windows_next_repaint_times
+                .entry(window_id)
+                .and_modify(|at| *at = (*at).min(next))
+                .or_insert(next);
+        }
+    }
+
+    /// NotepadEX: a frame for something that can wait for the next one that
+    /// is due, such as the pointer that moved.
+    fn in_time(&mut self, result: Result<EventResult>) -> Result<EventResult> {
+        match result {
+            Ok(EventResult::RepaintNext(window_id)) if self.is_main(window_id) => {
+                let now = Instant::now();
+                Ok(EventResult::RepaintAt(window_id, self.clock.allow(now, now)))
+            }
+            result => result,
         }
     }
 
@@ -346,6 +380,7 @@ impl<T: WinitApp> ApplicationHandler<UserEvent> for WinitAppWrapper<T> {
         // Nb: Make sure this guard is dropped after this function returns.
         event_loop_context::with_event_loop_context(event_loop, move || {
             let event_result = self.winit_app.device_event(event_loop, device_id, event);
+            let event_result = self.in_time(event_result);
             self.handle_event_result(event_loop, event_result);
         });
     }
@@ -382,6 +417,8 @@ impl<T: WinitApp> ApplicationHandler<UserEvent> for WinitAppWrapper<T> {
                                 && is_invisible_or_minimized(&window)
                             {
                                 when.max(Instant::now() + INVISIBLE_WINDOW_REPAINT_INTERVAL)
+                            } else if self.is_main(window_id) {
+                                self.clock.allow(when, Instant::now())
                             } else {
                                 when
                             };
@@ -438,10 +475,23 @@ impl<T: WinitApp> ApplicationHandler<UserEvent> for WinitAppWrapper<T> {
             let event_result = match event {
                 winit::event::WindowEvent::RedrawRequested => {
                     self.windows_redraw_deadlines.remove(&window_id);
-                    self.winit_app
-                        .run_ui_and_paint(event_loop, window_id, PassMode::Full)
+                    let is_main = self.is_main(window_id);
+                    if is_main {
+                        self.clock.frame(Instant::now());
+                    }
+                    let result =
+                        self.winit_app
+                            .run_ui_and_paint(event_loop, window_id, PassMode::Full);
+                    if is_main {
+                        self.schedule(window_id);
+                    }
+                    result
                 }
-                _ => self.winit_app.window_event(event_loop, window_id, event),
+                _ => {
+                    let urgent = pace::is_urgent(&event);
+                    let result = self.winit_app.window_event(event_loop, window_id, event);
+                    if urgent { result } else { self.in_time(result) }
+                }
             };
 
             self.handle_event_result(event_loop, event_result);

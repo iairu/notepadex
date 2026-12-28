@@ -524,6 +524,8 @@ pub(super) fn keys(app: &App, a: &mut Agent, roots: &[PathBuf], ui: &mut Ui) -> 
         // (an external agent has commands of its own)
         .filter(|(_, t)| !t.starts_with('/') || a.settings.external.is_empty())
         .map(|(at, t)| (at, t.to_string()));
+    // (a message gone back to is whole, and the arrow keys go on from it)
+    let found = found.filter(|_| !a.recall.unchanged(&a.input));
     let p = &mut a.popup;
     if p.token != found {
         *p = Popup {
