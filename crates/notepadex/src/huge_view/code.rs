@@ -183,7 +183,7 @@ pub(super) fn prepare(
 }
 
 /// The colours a User Defined Language gives bytes `range` of `text`.
-fn udl_colors(
+pub(crate) fn udl_colors(
     l: &crate::udl::UserLang,
     text: &str,
     range: Range<usize>,
