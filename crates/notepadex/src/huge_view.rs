@@ -29,8 +29,9 @@ pub use code::{play, run_macro};
 use crate::app::App;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::file_watch::Stamp;
+use crate::wrap_bar::{self, Bar};
 use code::Folds;
-use egui::{pos2, vec2, Color32, Event, FontId, Key, Rect, Sense, Stroke, Ui};
+use egui::{pos2, vec2, Color32, Event, FontId, Key, Pos2, Rect, Sense, Stroke, Ui};
 use nex_core::huge::{
     Codec, HugeDoc, Progress, Query, Replaced, Replacement, Saved, Select, Snapshot,
 };
@@ -1781,33 +1782,32 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     v.focused = is_active && (focused || v.focused && ctx.memory(|m| m.focused().is_none()));
 
     // ----- the bars above the text -----
-    let find_rows = match (v.find.open, v.find.replacing) {
-        (false, _) => 0.0,
-        (true, false) => 1.0,
-        (true, true) => 2.0,
-    };
-    let header = Rect::from_min_size(full.min, vec2(full.width(), 28.0 * (1.0 + find_rows)));
+    let below = |ui: &Ui, name: &str, at: Pos2| Bar::new(ui, name, at, full.width(), 28.0, 2.0);
+    let info = below(ui, "huge_info", full.min);
+    let mut header = info.rect;
+    let find = v.find.open.then(|| {
+        let bar = below(ui, "huge_find", header.left_bottom());
+        header |= bar.rect;
+        bar
+    });
+    let replace = (v.find.open && v.find.replacing).then(|| {
+        let bar = below(ui, "huge_replace", header.left_bottom());
+        header |= bar.rect;
+        bar
+    });
     painter.rect_filled(header, 0.0, t.bg);
     painter.line_segment(
         [header.left_bottom(), header.right_bottom()],
         Stroke::new(1.0, t.line),
     );
-    let bar = |i: f32| {
-        Rect::from_min_size(
-            header.min + vec2(8.0, 28.0 * i + 2.0),
-            vec2(header.width() - 16.0, 24.0),
-        )
-    };
-    let mut line_ui = ui.new_child(egui::UiBuilder::new().max_rect(bar(0.0)));
-    line_ui
-        .horizontal_centered(|ui| info_bar(v, ui, &t, tab_id, focus_id, &mut command, &mut notes));
-    if v.find.open {
-        let mut line_ui = ui.new_child(egui::UiBuilder::new().max_rect(bar(1.0)));
-        line_ui.horizontal_centered(|ui| find_bar(v, ui, &t, tab_id, focus_id));
-        if v.find.replacing {
-            let mut line_ui = ui.new_child(egui::UiBuilder::new().max_rect(bar(2.0)));
-            line_ui.horizontal_centered(|ui| replace_bar(v, ui, tab_id, read_only, &mut notes));
-        }
+    info_bar(v, info, ui, tab_id, focus_id, &mut command, &mut notes);
+    if let Some(bar) = find {
+        find_bar(v, bar, ui, &t, tab_id, focus_id);
+    }
+    if let Some(bar) = replace {
+        wrap_bar::single(bar, ui, |ui| {
+            replace_bar(v, ui, tab_id, read_only, &mut notes)
+        });
     }
 
     // ----- the lines counted since the last frame -----
@@ -2012,8 +2012,8 @@ fn mono_font(ui: &Ui, style: crate::editor_font::Style, size: f32) -> FontId {
 /// The size, what goes on in the background, and Go to.
 fn info_bar(
     v: &mut View,
+    mut bar: Bar,
     ui: &mut Ui,
-    t: &crate::theme::Theme,
     tab_id: u64,
     focus_id: egui::Id,
     command: &mut Option<i32>,
@@ -2021,29 +2021,31 @@ fn info_bar(
 ) {
     let Ok(d) = &v.doc else { return };
     let s = d.snapshot();
-    ui.label(format!("Huge file  ·  {}", size_text(s.len())))
-        .on_hover_text("Read from the disk as you go; only your changes are in memory");
-    match s.lines() {
-        Some(1) => ui.weak("·  1 line"),
-        Some(n) => ui.weak(format!("·  {} lines", number(n))),
-        None => ui.weak(format!("·  counting lines, {:.0}%", s.counted() * 100.0)),
-    };
-    if v.waiting.is_some() {
-        ui.weak("·  going there once it is counted");
-    }
-    if let Some(job) = &v.job {
-        ui.separator();
-        ui.weak(job.what);
-        ui.add(
-            egui::ProgressBar::new(job.progress.fraction())
-                .desired_width(120.0)
-                .desired_height(10.0),
-        );
-        if ui.small_button("Cancel").clicked() {
-            job.progress.cancel();
+    bar.left(ui, |ui| {
+        ui.label(format!("Huge file  ·  {}", size_text(s.len())))
+            .on_hover_text("Read from the disk as you go; only your changes are in memory");
+        match s.lines() {
+            Some(1) => ui.weak("·  1 line"),
+            Some(n) => ui.weak(format!("·  {} lines", number(n))),
+            None => ui.weak(format!("·  counting lines, {:.0}%", s.counted() * 100.0)),
+        };
+        if v.waiting.is_some() {
+            ui.weak("·  going there once it is counted");
         }
-    }
-    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        if let Some(job) = &v.job {
+            ui.separator();
+            ui.weak(job.what);
+            ui.add(
+                egui::ProgressBar::new(job.progress.fraction())
+                    .desired_width(120.0)
+                    .desired_height(10.0),
+            );
+            if ui.small_button("Cancel").clicked() {
+                job.progress.cancel();
+            }
+        }
+    });
+    bar.right(ui, |ui| {
         if ui
             .button("Open in Editor")
             .on_hover_text("Load the whole file into memory (up to 2 GB), with every feature")
@@ -2079,107 +2081,119 @@ fn info_bar(
             }
         }
     });
-    let _ = t;
+    bar.done(ui);
 }
 
-fn find_bar(v: &mut View, ui: &mut Ui, t: &crate::theme::Theme, tab_id: u64, focus_id: egui::Id) {
+fn find_bar(
+    v: &mut View,
+    mut bar: Bar,
+    ui: &mut Ui,
+    t: &crate::theme::Theme,
+    tab_id: u64,
+    focus_id: egui::Id,
+) {
     let ctx = ui.ctx().clone();
     let id = egui::Id::unique(("huge_find", tab_id));
-    let r = ui.add(
-        egui::TextEdit::singleline(&mut v.find.key.text)
-            .id(id)
-            .desired_width(260.0)
-            .hint_text("Find"),
-    );
-    if std::mem::take(&mut v.find.focus) {
-        r.request_focus();
-        if let Some(mut state) = egui::TextEdit::load_state(&ctx, id) {
-            let all = egui::text::CCursorRange::two(
-                egui::text::CCursor::new(0),
-                egui::text::CCursor::new(v.find.key.text.chars().count()),
-            );
-            state.cursor.set_char_range(Some(all));
-            state.store(&ctx, id);
+    bar.left(ui, |ui| {
+        let r = ui.add(
+            egui::TextEdit::singleline(&mut v.find.key.text)
+                .id(id)
+                .desired_width(260.0)
+                .hint_text("Find"),
+        );
+        if std::mem::take(&mut v.find.focus) {
+            r.request_focus();
+            if let Some(mut state) = egui::TextEdit::load_state(&ctx, id) {
+                let all = egui::text::CCursorRange::two(
+                    egui::text::CCursor::new(0),
+                    egui::text::CCursor::new(v.find.key.text.chars().count()),
+                );
+                state.cursor.set_char_range(Some(all));
+                state.store(&ctx, id);
+            }
         }
-    }
-    let mut changed = r.changed();
-    if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
-        v.find_next(&ctx, ui.input(|i| i.modifiers.shift));
-        ui.memory_mut(|m| m.request_focus(id));
-    }
-    let k = &mut v.find.key;
-    for (on, label, about) in [
-        (&mut k.case, "Aa", "Match case"),
-        (&mut k.word, "W", "Match whole word only"),
-        (
-            &mut k.regex,
-            ".*",
-            "Regular expression ($1 in Replace is a group)",
-        ),
-    ] {
+        let mut changed = r.changed();
+        if r.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter)) {
+            v.find_next(&ctx, ui.input(|i| i.modifiers.shift));
+            ui.memory_mut(|m| m.request_focus(id));
+        }
+        let k = &mut v.find.key;
+        for (on, label, about) in [
+            (&mut k.case, "Aa", "Match case"),
+            (&mut k.word, "W", "Match whole word only"),
+            (
+                &mut k.regex,
+                ".*",
+                "Regular expression ($1 in Replace is a group)",
+            ),
+        ] {
+            if ui
+                .selectable_label(*on, label)
+                .on_hover_text(about)
+                .clicked()
+            {
+                *on = !*on;
+                changed = true;
+            }
+        }
+        if changed {
+            v.find.missed = false;
+            if v.job.as_ref().is_some_and(|j| j.what == "Searching") {
+                v.job = None;
+            }
+        }
         if ui
-            .selectable_label(*on, label)
-            .on_hover_text(about)
+            .small_button("⏶")
+            .on_hover_text("Find Previous (Shift+F3)")
             .clicked()
         {
-            *on = !*on;
-            changed = true;
+            v.find_next(&ctx, true);
         }
-    }
-    if changed {
-        v.find.missed = false;
-        if v.job.as_ref().is_some_and(|j| j.what == "Searching") {
-            v.job = None;
+        if ui
+            .small_button("⏷")
+            .on_hover_text("Find Next (F3)")
+            .clicked()
+        {
+            v.find_next(&ctx, false);
         }
-    }
-    if ui
-        .small_button("⏶")
-        .on_hover_text("Find Previous (Shift+F3)")
-        .clicked()
-    {
-        v.find_next(&ctx, true);
-    }
-    if ui
-        .small_button("⏷")
-        .on_hover_text("Find Next (F3)")
-        .clicked()
-    {
-        v.find_next(&ctx, false);
-    }
-    if v.find.key.text.is_empty() {
-        v.find.count = None;
-    } else if let Ok(d) = &v.doc {
-        let (codec, at, revision) = (d.snapshot().codec(), d.sel.range().start, d.revision());
-        match v.find.query(codec) {
-            Err(e) => {
-                ui.colored_label(t.error, e);
-            }
-            Ok(_) if v.find.missed => {
-                ui.colored_label(t.error, "No matches");
-            }
-            Ok(_) => {
-                let key = (v.find.key.clone(), revision);
-                match &v.find.count {
-                    Some(c) if c.key == key => {
-                        let finished = c.finished.load(Ordering::Acquire);
-                        let f = c.found.lock().unwrap_or_else(|e| e.into_inner());
-                        let mut text = match f.0.binary_search(&at) {
-                            Ok(i) => format!("{} of {}", number(i as u64 + 1), number(f.1)),
-                            Err(_) => format!("{} matches", number(f.1)),
-                        };
-                        if !finished {
-                            text.push_str(&format!("  ({:.0}%)", c.progress.fraction() * 100.0));
-                            ctx.request_repaint_after(Duration::from_millis(100));
+        if v.find.key.text.is_empty() {
+            v.find.count = None;
+        } else if let Ok(d) = &v.doc {
+            let (codec, at, revision) = (d.snapshot().codec(), d.sel.range().start, d.revision());
+            match v.find.query(codec) {
+                Err(e) => {
+                    ui.colored_label(t.error, e);
+                }
+                Ok(_) if v.find.missed => {
+                    ui.colored_label(t.error, "No matches");
+                }
+                Ok(_) => {
+                    let key = (v.find.key.clone(), revision);
+                    match &v.find.count {
+                        Some(c) if c.key == key => {
+                            let finished = c.finished.load(Ordering::Acquire);
+                            let f = c.found.lock().unwrap_or_else(|e| e.into_inner());
+                            let mut text = match f.0.binary_search(&at) {
+                                Ok(i) => format!("{} of {}", number(i as u64 + 1), number(f.1)),
+                                Err(_) => format!("{} matches", number(f.1)),
+                            };
+                            if !finished {
+                                text.push_str(&format!(
+                                    "  ({:.0}%)",
+                                    c.progress.fraction() * 100.0
+                                ));
+                                ctx.request_repaint_after(Duration::from_millis(100));
+                            }
+                            ui.weak(text);
                         }
-                        ui.weak(text);
+                        // of another text: stops counting
+                        _ => v.find.count = None,
                     }
-                    // of another text: stops counting
-                    _ => v.find.count = None,
                 }
             }
         }
-    }
-    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+    });
+    bar.right(ui, |ui| {
         let close = ui.small_button("✖").on_hover_text("Close (Esc)").clicked();
         if close || ui.input(|i| i.key_pressed(Key::Escape)) {
             v.find.open = false;
@@ -2190,6 +2204,7 @@ fn find_bar(v: &mut View, ui: &mut Ui, t: &crate::theme::Theme, tab_id: u64, foc
             ui.memory_mut(|m| m.request_focus(focus_id));
         }
     });
+    bar.done(ui);
 }
 
 fn replace_bar(v: &mut View, ui: &mut Ui, tab_id: u64, read_only: bool, notes: &mut Vec<String>) {

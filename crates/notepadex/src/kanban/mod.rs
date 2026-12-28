@@ -24,6 +24,7 @@ pub mod board;
 use crate::app::App;
 use crate::scroll_menu::UiExt as _;
 use crate::todo::{date, draw, Action};
+use crate::wrap_bar::Bar;
 use board::{At, Board, Card, Sort};
 use egui::{pos2, vec2, Align2, Color32, FontId, Key, Modifiers, Pos2, Rect, Sense, Stroke, Ui};
 use std::collections::{HashMap, HashSet};
@@ -536,8 +537,9 @@ fn draw_board(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, dos: &m
     let full = ui.available_rect_before_wrap();
     ui.allocate_rect(full, Sense::hover());
     ui.painter_at(full).rect_filled(full, 0.0, bg);
-    let header = Rect::from_min_size(full.min, vec2(full.width(), 30.0));
-    toolbar(ui, header, view, &t, dos);
+    let bar = Bar::new(ui, "toolbar", full.min, full.width(), 30.0, 2.0);
+    let header = bar.rect;
+    toolbar(ui, bar, view, &t, dos);
 
     let area = Rect::from_min_max(pos2(full.left(), header.bottom()), full.max);
     let mut drawn = Drawn::default();
@@ -614,14 +616,14 @@ fn draw_board(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, dos: &m
     keys(app, ui, index, view, focused, dos);
 }
 
-fn toolbar(ui: &mut Ui, header: Rect, view: &mut View, t: &crate::theme::Theme, dos: &mut Vec<Do>) {
+fn toolbar(ui: &mut Ui, mut bar: Bar, view: &mut View, t: &crate::theme::Theme, dos: &mut Vec<Do>) {
+    let header = bar.rect;
     ui.painter().rect_filled(header, 0.0, t.bg);
     ui.painter().line_segment(
         [header.left_bottom(), header.right_bottom()],
         Stroke::new(1.0, t.line),
     );
-    let mut hui = ui.new_child(egui::UiBuilder::new().max_rect(header.shrink2(vec2(8.0, 2.0))));
-    hui.horizontal_centered(|ui| {
+    bar.left(ui, |ui| {
         if ui
             .button("＋ Column")
             .on_hover_text("Add a column")
@@ -642,19 +644,20 @@ fn toolbar(ui: &mut Ui, header: Rect, view: &mut View, t: &crate::theme::Theme, 
                 .desired_width(150.0),
         );
         view.typing = r.has_focus();
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if ui
-                .button("Open as Text")
-                .on_hover_text("Show the board's Markdown in the editor")
-                .clicked()
-            {
-                dos.push(Do::AsText);
-            }
-            let cards = view.board.lanes.iter().flat_map(|l| &l.cards);
-            let done = cards.clone().filter(|c| c.closed()).count();
-            ui.weak(format!("{} cards · {done} done", cards.count()));
-        });
     });
+    bar.right(ui, |ui| {
+        if ui
+            .button("Open as Text")
+            .on_hover_text("Show the board's Markdown in the editor")
+            .clicked()
+        {
+            dos.push(Do::AsText);
+        }
+        let cards = view.board.lanes.iter().flat_map(|l| &l.cards);
+        let done = cards.clone().filter(|c| c.closed()).count();
+        ui.weak(format!("{} cards · {done} done", cards.count()));
+    });
+    bar.done(ui);
 }
 
 /// Makes the To-Do entries of cards, for the menus and actions of tasks.

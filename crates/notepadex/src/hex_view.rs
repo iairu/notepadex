@@ -20,6 +20,7 @@
 //! a binary file.
 
 use crate::app::App;
+use crate::wrap_bar::Bar;
 use egui::{pos2, vec2, Color32, FontId, Rect, Sense, Stroke, Ui};
 use nex_core::{Document, Encoding};
 use std::collections::{HashMap, HashSet};
@@ -1034,7 +1035,8 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     ui.allocate_rect(full, Sense::hover());
     let painter = ui.painter_at(full);
     painter.rect_filled(full, 0.0, colors.bg);
-    let header = Rect::from_min_size(full.min, vec2(full.width(), 28.0));
+    let mut bar = Bar::new(ui, "hex", full.min, full.width(), 28.0, 2.0);
+    let header = bar.rect;
     painter.rect_filled(header, 0.0, t.bg);
     painter.line_segment(
         [header.left_bottom(), header.right_bottom()],
@@ -1072,8 +1074,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
 
     // ----- the header: where the caret is, Go to, Find, the layout -----
     {
-        let mut hui = ui.new_child(egui::UiBuilder::new().max_rect(header.shrink2(vec2(8.0, 2.0))));
-        hui.horizontal_centered(|ui| {
+        bar.left(ui, |ui| {
             let sel = view.selection();
             let at = view.caret;
             let mut info = format!("Offset 0x{at:X} ({at})");
@@ -1094,111 +1095,111 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 let n: usize = view.diffs.iter().map(|r| r.len()).sum();
                 ui.colored_label(t.error, format!("·  {n} differ"));
             }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .button("Open as Text")
-                    .on_hover_text(crate::shortcuts::shown(
-                        "View in HEX (Ctrl+Alt+Shift+H): back to the text",
-                    ))
-                    .clicked()
-                {
-                    command = Some(CMD_VIEW_IN_HEX);
-                }
-                ui.separator();
-                let shown = if opts.binary {
-                    "Binary".to_string()
-                } else {
-                    format!("{}-Bit", opts.group * 8)
-                };
-                egui::ComboBox::from_id_salt(("hex_bits", tab_id))
-                    .selected_text(shown)
-                    .width(70.0)
-                    .show_ui(ui, |ui| {
-                        for (i, name) in ["8-Bit", "16-Bit", "32-Bit", "64-Bit"].iter().enumerate()
-                        {
-                            let sel = !opts.binary && opts.group == 1 << i;
-                            if ui.selectable_label(sel, *name).clicked() {
-                                command = Some(CMD_BITS_8 + i as i32);
-                            }
-                        }
-                        if ui.selectable_label(opts.binary, "Binary").clicked() {
-                            command = Some(CMD_BINARY);
-                        }
-                        ui.separator();
-                        if ui
-                            .selectable_label(opts.little_endian, "Little Endian")
-                            .clicked()
-                        {
-                            command = Some(CMD_LITTLE_ENDIAN);
-                        }
-                    });
-                ui.separator();
-                let mut find_now = None;
-                if ui
-                    .small_button("▼")
-                    .on_hover_text("Find Next (F3)")
-                    .clicked()
-                {
-                    find_now = Some(true);
-                }
-                if ui
-                    .small_button("▲")
-                    .on_hover_text("Find Previous (Shift+F3)")
-                    .clicked()
-                {
-                    find_now = Some(false);
-                }
-                if ui
-                    .selectable_label(!view.find_hex, if view.find_hex { "Hex" } else { "Text" })
-                    .on_hover_text("Look for hex bytes or for text")
-                    .clicked()
-                {
-                    view.find_hex = !view.find_hex;
-                }
-                let find_id = egui::Id::unique(("hex_find", tab_id));
-                let r = ui.add(
-                    egui::TextEdit::singleline(&mut view.find)
-                        .id(find_id)
-                        .desired_width(120.0)
-                        .hint_text(if view.find_hex {
-                            "Find: 4D 5A"
-                        } else {
-                            "Find text"
-                        }),
-                );
-                if std::mem::take(&mut view.focus_find) {
-                    r.request_focus();
-                }
-                if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                    find_now = Some(!ui.input(|i| i.modifiers.shift));
-                    ui.memory_mut(|m| m.request_focus(find_id));
-                }
-                if let Some(forward) = find_now {
-                    notes.extend(find_again(view, forward));
-                }
-                ui.separator();
-                let goto_id = egui::Id::unique(("hex_goto", tab_id));
-                let r = ui.add(
-                    egui::TextEdit::singleline(&mut view.goto)
-                        .id(goto_id)
-                        .desired_width(90.0)
-                        .hint_text("Go to: 0x1A"),
-                );
-                if std::mem::take(&mut view.focus_goto) {
-                    r.request_focus();
-                }
-                if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                    match parse_offset(&view.goto, view.caret) {
-                        Some(o) if o <= len => {
-                            view.move_to(o, false);
-                            ui.memory_mut(|m| m.request_focus(focus_id));
-                        }
-                        Some(_) => notes.push(format!("Go to: the file has {len} bytes")),
-                        None => notes.push("Go to: type an offset, such as 26, 0x1A or 1Ah".into()),
-                    }
-                }
-            });
         });
+        bar.right(ui, |ui| {
+            if ui
+                .button("Open as Text")
+                .on_hover_text(crate::shortcuts::shown(
+                    "View in HEX (Ctrl+Alt+Shift+H): back to the text",
+                ))
+                .clicked()
+            {
+                command = Some(CMD_VIEW_IN_HEX);
+            }
+            ui.separator();
+            let shown = if opts.binary {
+                "Binary".to_string()
+            } else {
+                format!("{}-Bit", opts.group * 8)
+            };
+            egui::ComboBox::from_id_salt(("hex_bits", tab_id))
+                .selected_text(shown)
+                .width(70.0)
+                .show_ui(ui, |ui| {
+                    for (i, name) in ["8-Bit", "16-Bit", "32-Bit", "64-Bit"].iter().enumerate() {
+                        let sel = !opts.binary && opts.group == 1 << i;
+                        if ui.selectable_label(sel, *name).clicked() {
+                            command = Some(CMD_BITS_8 + i as i32);
+                        }
+                    }
+                    if ui.selectable_label(opts.binary, "Binary").clicked() {
+                        command = Some(CMD_BINARY);
+                    }
+                    ui.separator();
+                    if ui
+                        .selectable_label(opts.little_endian, "Little Endian")
+                        .clicked()
+                    {
+                        command = Some(CMD_LITTLE_ENDIAN);
+                    }
+                });
+            ui.separator();
+            let mut find_now = None;
+            if ui
+                .small_button("▼")
+                .on_hover_text("Find Next (F3)")
+                .clicked()
+            {
+                find_now = Some(true);
+            }
+            if ui
+                .small_button("▲")
+                .on_hover_text("Find Previous (Shift+F3)")
+                .clicked()
+            {
+                find_now = Some(false);
+            }
+            if ui
+                .selectable_label(!view.find_hex, if view.find_hex { "Hex" } else { "Text" })
+                .on_hover_text("Look for hex bytes or for text")
+                .clicked()
+            {
+                view.find_hex = !view.find_hex;
+            }
+            let find_id = egui::Id::unique(("hex_find", tab_id));
+            let r = ui.add(
+                egui::TextEdit::singleline(&mut view.find)
+                    .id(find_id)
+                    .desired_width(120.0)
+                    .hint_text(if view.find_hex {
+                        "Find: 4D 5A"
+                    } else {
+                        "Find text"
+                    }),
+            );
+            if std::mem::take(&mut view.focus_find) {
+                r.request_focus();
+            }
+            if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                find_now = Some(!ui.input(|i| i.modifiers.shift));
+                ui.memory_mut(|m| m.request_focus(find_id));
+            }
+            if let Some(forward) = find_now {
+                notes.extend(find_again(view, forward));
+            }
+            ui.separator();
+            let goto_id = egui::Id::unique(("hex_goto", tab_id));
+            let r = ui.add(
+                egui::TextEdit::singleline(&mut view.goto)
+                    .id(goto_id)
+                    .desired_width(90.0)
+                    .hint_text("Go to: 0x1A"),
+            );
+            if std::mem::take(&mut view.focus_goto) {
+                r.request_focus();
+            }
+            if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                match parse_offset(&view.goto, view.caret) {
+                    Some(o) if o <= len => {
+                        view.move_to(o, false);
+                        ui.memory_mut(|m| m.request_focus(focus_id));
+                    }
+                    Some(_) => notes.push(format!("Go to: the file has {len} bytes")),
+                    None => notes.push("Go to: type an offset, such as 26, 0x1A or 1Ah".into()),
+                }
+            }
+        });
+        bar.done(ui);
     }
 
     // ----- keys -----

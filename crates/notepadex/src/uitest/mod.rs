@@ -95,6 +95,8 @@
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `terminals` ends NotepadEX and starts it again while a shell runs.
 //! - `toolbar` puts commands on the toolbar and takes them off.
+//! - `toolbars_wrap` makes the window narrower, and looks for each button of
+//!   the toolbars above PDF files, pictures and other views.
 //! - `phone` opens every dialog on a screen as narrow as a phone's: all of it
 //!   is on the screen.
 //! - `plugin_ink` draws what Notepad++ plugins paint on the text, and asks
@@ -229,6 +231,7 @@ mod tabs;
 #[cfg(unix)]
 mod terminals;
 mod toolbar;
+mod toolbars_wrap;
 mod toolchains;
 mod umlet;
 mod undo_history;

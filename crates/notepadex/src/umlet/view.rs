@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::scroll_menu::UiExt as _;
+use crate::wrap_bar::Bar;
 use egui::{pos2, vec2, Color32, FontId, Key, Modifiers, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use nex_umlet::file::{snap_pt, GRID};
 use nex_umlet::relation;
@@ -143,7 +144,8 @@ fn draw(
     };
     let back = tint.paper();
     painter.rect_filled(full, 0.0, back);
-    let header = Rect::from_min_size(full.min, vec2(full.width(), 30.0));
+    let bar = Bar::new(ui, "umlet", full.min, full.width(), 30.0, 2.0);
+    let header = bar.rect;
     painter.rect_filled(header, 0.0, t.bg);
     painter.line_segment(
         [header.left_bottom(), header.right_bottom()],
@@ -168,7 +170,7 @@ fn draw(
     if view.fit && area.width() > 10.0 {
         view.fit_now();
     }
-    toolbar(ui, header, view, side, can_edit, after, &t);
+    toolbar(ui, bar, view, side, can_edit, after, &t);
     if let Err(e) = &view.diagram {
         painter.text(
             area.center(),
@@ -627,19 +629,17 @@ fn grid(p: &egui::Painter, view: &View, ink: Color32) {
 
 fn toolbar(
     ui: &mut Ui,
-    header: Rect,
+    mut bar: Bar,
     view: &mut View,
     side: &side::Side,
     can_edit: bool,
     after: &mut Vec<i32>,
     t: &crate::theme::Theme,
 ) {
-    let mut hui = ui.new_child(egui::UiBuilder::new().max_rect(header.shrink2(vec2(8.0, 2.0))));
-    hui.set_clip_rect(header.intersect(ui.clip_rect()));
     let read = view.diagram.is_ok();
     let n = view.selected.len();
     let tab_find = ui.scope_id().with("umlet_find");
-    hui.horizontal_centered(|ui| {
+    bar.left(ui, |ui| {
         let some = read && can_edit && n > 0;
         for (label, tip, id, on) in [
             (
@@ -665,80 +665,83 @@ fn toolbar(
             }
         }
         ui.separator();
-        ui.add_enabled_ui(read, |ui| {
-            ui.menu_button("Export", |ui| export_menu(ui, after))
-                .response
-                .on_hover_text("Save the diagram as a drawing or a picture");
-            after.extend(crate::redraw::button(ui, nex_redraw::Format::Umlet));
-            if view.find.is_none()
-                && ui
-                    .button("Find")
-                    .on_hover_text(crate::shortcuts::shown("Find text (Ctrl+F)"))
-                    .clicked()
-            {
-                after.push(CMD_FIND);
-            }
-        });
+        // (in a `Ui` of their own these would not go on in the next line)
+        if !read {
+            ui.disable();
+        }
+        ui.menu_button("Export", |ui| export_menu(ui, after))
+            .response
+            .on_hover_text("Save the diagram as a drawing or a picture");
+        after.extend(crate::redraw::button(ui, nex_redraw::Format::Umlet));
+        if view.find.is_none()
+            && ui
+                .button("Find")
+                .on_hover_text(crate::shortcuts::shown("Find text (Ctrl+F)"))
+                .clicked()
+        {
+            after.push(CMD_FIND);
+        }
         if view.find.is_some() {
             find_field(ui, view, tab_find, t);
         }
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            for (label, tip, id, on) in [
-                (
-                    "Open as Text",
-                    "Show the diagram's XML in the editor",
-                    CMD_AS_TEXT,
-                    false,
-                ),
-                (
-                    "Panels",
-                    "The palettes and the properties",
-                    CMD_PANELS,
-                    !side.hidden,
-                ),
-                (
-                    "White",
-                    "The colours in the file, on white: as it is exported and printed",
-                    CMD_WHITE,
-                    side.white,
-                ),
-                (
-                    "Fit",
-                    "Zoom to fit the diagram (Ctrl+0)",
-                    CMD_ZOOM_FIT,
-                    false,
-                ),
-            ] {
-                if ui
-                    .selectable_label(on, label)
-                    .on_hover_text(crate::shortcuts::shown(tip))
-                    .clicked()
-                {
-                    after.push(id);
-                }
-            }
-            for (label, tip, id) in [
-                ("+", "Zoom In (Ctrl+Plus)", CMD_ZOOM_IN),
-                ("−", "Zoom Out (Ctrl+Minus)", CMD_ZOOM_OUT),
-            ] {
-                if id == CMD_ZOOM_OUT
-                    && ui
-                        .selectable_label(false, format!("{:.0}%", view.zoom * 100.0))
-                        .on_hover_text(crate::shortcuts::shown("Actual Size (Ctrl+1)"))
-                        .clicked()
-                {
-                    after.push(CMD_ZOOM_RESET);
-                }
-                if ui
-                    .button(label)
-                    .on_hover_text(crate::shortcuts::shown(tip))
-                    .clicked()
-                {
-                    after.push(id);
-                }
-            }
-        });
     });
+    bar.right(ui, |ui| {
+        for (label, tip, id, on) in [
+            (
+                "Open as Text",
+                "Show the diagram's XML in the editor",
+                CMD_AS_TEXT,
+                false,
+            ),
+            (
+                "Panels",
+                "The palettes and the properties",
+                CMD_PANELS,
+                !side.hidden,
+            ),
+            (
+                "White",
+                "The colours in the file, on white: as it is exported and printed",
+                CMD_WHITE,
+                side.white,
+            ),
+            (
+                "Fit",
+                "Zoom to fit the diagram (Ctrl+0)",
+                CMD_ZOOM_FIT,
+                false,
+            ),
+        ] {
+            if ui
+                .selectable_label(on, label)
+                .on_hover_text(crate::shortcuts::shown(tip))
+                .clicked()
+            {
+                after.push(id);
+            }
+        }
+        for (label, tip, id) in [
+            ("+", "Zoom In (Ctrl+Plus)", CMD_ZOOM_IN),
+            ("−", "Zoom Out (Ctrl+Minus)", CMD_ZOOM_OUT),
+        ] {
+            if id == CMD_ZOOM_OUT
+                && ui
+                    .selectable_label(false, format!("{:.0}%", view.zoom * 100.0))
+                    .on_hover_text(crate::shortcuts::shown("Actual Size (Ctrl+1)"))
+                    .clicked()
+            {
+                after.push(CMD_ZOOM_RESET);
+            }
+            if ui
+                .button(label)
+                .on_hover_text(crate::shortcuts::shown(tip))
+                .clicked()
+            {
+                after.push(id);
+            }
+        }
+    });
+    bar.done(ui);
 }
 
 fn find_field(ui: &mut Ui, view: &mut View, id: egui::Id, t: &crate::theme::Theme) {

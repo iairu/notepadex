@@ -44,6 +44,7 @@ mod write;
 
 use crate::app::App;
 use crate::scroll_menu::ResponseExt as _;
+use crate::wrap_bar::{self, Bar};
 use content::{Extras, Goal, Note};
 use draw::Shape;
 use edit::PageAction;
@@ -1817,7 +1818,7 @@ fn review_tools(ui: &mut Ui, v: &mut View, colour: &mut usize, command: &mut Opt
     picked
 }
 
-/// The height of the bar with the tools.
+/// The height of a line of the bar with the tools.
 const TOOLS: f32 = 32.0;
 
 /// Asks for the password of the file, in the middle of `area`. `tried`: there
@@ -1876,7 +1877,8 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     ui.allocate_rect(full, Sense::hover());
     let painter = ui.painter_at(full);
     painter.rect_filled(full, 0.0, bg);
-    let header = Rect::from_min_size(full.min, vec2(full.width(), 30.0));
+    let mut bar = Bar::new(ui, "pdf", full.min, full.width(), 30.0, 3.0);
+    let header = bar.rect;
     painter.rect_filled(header, 0.0, t.bg);
     painter.line_segment(
         [header.left_bottom(), header.right_bottom()],
@@ -1915,9 +1917,12 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         v.scroll_to.get_or_insert(Target::Page(v.current));
     }
     receive(v, &ctx, tab_id);
-    let tools = v.edit.on && v.doc.is_ok();
-    if tools {
-        area.min.y += TOOLS;
+    let tools = (v.edit.on && v.doc.is_ok()).then(|| {
+        let min = pos2(full.left(), header.bottom() + 1.0);
+        Bar::new(ui, "pdf_tools", min, full.width(), TOOLS, 3.0)
+    });
+    if let Some(tools) = &tools {
+        area.min.y += tools.rect.height();
     }
     let mut did = review::Did::default();
     let sidebar = Pdfs::side_open(app.pdfs.sidebar, v);
@@ -1961,7 +1966,6 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
 
     // the header
     {
-        let mut hui = ui.new_child(egui::UiBuilder::new().max_rect(header.shrink2(vec2(8.0, 3.0))));
         let about = v.doc.as_ref().ok().map(|d| {
             (
                 format!(
@@ -1972,7 +1976,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 d.title.clone(),
             )
         });
-        hui.horizontal_centered(|ui| {
+        bar.left(ui, |ui| {
             match about {
                 Some((info, title)) => {
                     if ui
@@ -2017,6 +2021,8 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                         let s = (v.current + 1).to_string();
                         if v.page_field != s {
                             v.page_field = s;
+                            // (the field is drawn already)
+                            ctx.request_repaint();
                         }
                     }
                     ui.label(format!("/ {n}"));
@@ -2029,7 +2035,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                         command = Some(CMD_PDF_HIGHLIGHT);
                     }
                     // where there is room for it
-                    if full.width() > 1080.0 {
+                    if full.width() > 1280.0 {
                         ui.separator();
                         let l = ui.weak(info);
                         if let Some(title) = title {
@@ -2041,174 +2047,166 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                     ui.weak("The PDF file could not be read");
                 }
             }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .button("Open as Text")
-                    .on_hover_text("Show the file's bytes in the editor, as Notepad++ does")
-                    .clicked()
-                {
-                    command = Some(CMD_PDF_AS_TEXT);
-                }
-                if v.doc.is_err() {
-                    return;
-                }
-                ui.separator();
-                // the search
-                let found = if v.search.is_empty() {
-                    String::new()
-                } else if v.matches.is_empty() {
-                    if v.searched.1 < n {
-                        "…".into()
-                    } else {
-                        "No matches".into()
-                    }
+        });
+        bar.right(ui, |ui| {
+            if ui
+                .button("Open as Text")
+                .on_hover_text("Show the file's bytes in the editor, as Notepad++ does")
+                .clicked()
+            {
+                command = Some(CMD_PDF_AS_TEXT);
+            }
+            if v.doc.is_err() {
+                return;
+            }
+            ui.separator();
+            // the search
+            let found = if v.search.is_empty() {
+                String::new()
+            } else if v.matches.is_empty() {
+                if v.searched.1 < n {
+                    "…".into()
                 } else {
-                    format!(
-                        "{} of {}{}",
-                        v.match_index + 1,
-                        v.matches.len(),
-                        if v.searched.1 < n { "+" } else { "" }
-                    )
+                    "No matches".into()
+                }
+            } else {
+                format!(
+                    "{} of {}{}",
+                    v.match_index + 1,
+                    v.matches.len(),
+                    if v.searched.1 < n { "+" } else { "" }
+                )
+            };
+            if ui
+                .small_button("⏷")
+                .on_hover_text("Next Match (Enter)")
+                .clicked()
+            {
+                v.next_match(true);
+            }
+            if ui
+                .small_button("⏶")
+                .on_hover_text("Previous Match (Shift+Enter)")
+                .clicked()
+            {
+                v.next_match(false);
+            }
+            if !found.is_empty() {
+                let c = if v.matches.is_empty() && v.searched.1 >= n {
+                    t.error
+                } else {
+                    t.dim_text
                 };
-                if ui
-                    .small_button("⏷")
-                    .on_hover_text("Next Match (Enter)")
-                    .clicked()
-                {
-                    v.next_match(true);
+                ui.colored_label(c, found);
+            }
+            let search = ui.add(
+                egui::TextEdit::singleline(&mut v.search)
+                    .id_salt(("pdf_search", tab_id))
+                    .hint_text("Find in PDF")
+                    .desired_width(150.0),
+            );
+            if v.search_focus {
+                search.request_focus();
+                v.search_focus = false;
+            }
+            if search.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                let back = ui.input(|i| i.modifiers.shift);
+                v.next_match(!back);
+                search.request_focus();
+            }
+            if search.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                v.search.clear();
+                v.selection = None;
+            }
+            ui.separator();
+            let view = ui.menu_button("View", |ui| {
+                let (spread, paper) = (app.pdfs.spread, app.pdfs.paper);
+                for (on, label, id) in [
+                    (spread == Spread::One, "One Page", CMD_PDF_ONE_PAGE),
+                    (spread == Spread::Two, "Two Pages", CMD_PDF_TWO_PAGES),
+                    (
+                        spread == Spread::Cover,
+                        "Two Pages with Cover",
+                        CMD_PDF_COVER,
+                    ),
+                    (
+                        paper == Paper::Original,
+                        "Original Colours",
+                        CMD_PDF_PAPER_ORIGINAL,
+                    ),
+                    (paper == Paper::Sepia, "Sepia Pages", CMD_PDF_PAPER_SEPIA),
+                    (paper == Paper::Dark, "Dark Pages", CMD_PDF_PAPER_DARK),
+                ] {
+                    if id == CMD_PDF_PAPER_ORIGINAL {
+                        ui.separator();
+                    }
+                    if ui.radio(on, label).clicked() {
+                        command = Some(id);
+                        ui.close();
+                    }
                 }
-                if ui
-                    .small_button("⏶")
-                    .on_hover_text("Previous Match (Shift+Enter)")
-                    .clicked()
-                {
-                    v.next_match(false);
-                }
-                if !found.is_empty() {
-                    let c = if v.matches.is_empty() && v.searched.1 >= n {
-                        t.error
-                    } else {
-                        t.dim_text
-                    };
-                    ui.colored_label(c, found);
-                }
-                let search = ui.add(
-                    egui::TextEdit::singleline(&mut v.search)
-                        .id_salt(("pdf_search", tab_id))
-                        .hint_text("Find in PDF")
-                        .desired_width(150.0),
-                );
-                if v.search_focus {
-                    search.request_focus();
-                    v.search_focus = false;
-                }
-                if search.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                    let back = ui.input(|i| i.modifiers.shift);
-                    v.next_match(!back);
-                    search.request_focus();
-                }
-                if search.has_focus() && ui.input(|i| i.key_pressed(egui::Key::Escape)) {
-                    v.search.clear();
-                    v.selection = None;
-                }
-                ui.separator();
-                let view = ui.menu_button("View", |ui| {
-                    let (spread, paper) = (app.pdfs.spread, app.pdfs.paper);
-                    for (on, label, id) in [
-                        (spread == Spread::One, "One Page", CMD_PDF_ONE_PAGE),
-                        (spread == Spread::Two, "Two Pages", CMD_PDF_TWO_PAGES),
-                        (
-                            spread == Spread::Cover,
-                            "Two Pages with Cover",
-                            CMD_PDF_COVER,
-                        ),
-                        (
-                            paper == Paper::Original,
-                            "Original Colours",
-                            CMD_PDF_PAPER_ORIGINAL,
-                        ),
-                        (paper == Paper::Sepia, "Sepia Pages", CMD_PDF_PAPER_SEPIA),
-                        (paper == Paper::Dark, "Dark Pages", CMD_PDF_PAPER_DARK),
+            });
+            view.response
+                .on_hover_text("How the pages lie, and their colours");
+            // the zoom
+            let zl = |z: Zoom| match z {
+                Zoom::Auto => "Automatic".to_string(),
+                Zoom::Width => "Fit Width".to_string(),
+                Zoom::Page => "Fit Page".to_string(),
+                Zoom::Scale(s) => format!("{:.0}%", s * 100.0),
+            };
+            if ui
+                .small_button("+")
+                .on_hover_text(crate::shortcuts::shown("Zoom In (Ctrl+Plus)"))
+                .clicked()
+            {
+                command = Some(CMD_PDF_ZOOM_IN);
+            }
+            egui::ComboBox::from_id_salt(("pdf_zoom", tab_id))
+                .selected_text(match v.zoom {
+                    Zoom::Scale(_) => format!("{:.0}%", zoom * 100.0),
+                    z => format!("{} ({:.0}%)", zl(z), zoom * 100.0),
+                })
+                .width(130.0)
+                .show_ui(ui, |ui| {
+                    for (z, id) in [
+                        (Zoom::Auto, CMD_PDF_ZOOM_AUTO),
+                        (Zoom::Width, CMD_PDF_FIT_WIDTH),
+                        (Zoom::Page, CMD_PDF_FIT_PAGE),
                     ] {
-                        if id == CMD_PDF_PAPER_ORIGINAL {
-                            ui.separator();
-                        }
-                        if ui.radio(on, label).clicked() {
+                        if ui.selectable_label(v.zoom == z, zl(z)).clicked() {
                             command = Some(id);
-                            ui.close();
+                        }
+                    }
+                    ui.separator();
+                    for s in [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0, 8.0, 16.0] {
+                        if ui
+                            .selectable_label(v.zoom == Zoom::Scale(s), zl(Zoom::Scale(s)))
+                            .clicked()
+                        {
+                            v.set_zoom(Zoom::Scale(s));
                         }
                     }
                 });
-                view.response
-                    .on_hover_text("How the pages lie, and their colours");
-                // the zoom
-                let zl = |z: Zoom| match z {
-                    Zoom::Auto => "Automatic".to_string(),
-                    Zoom::Width => "Fit Width".to_string(),
-                    Zoom::Page => "Fit Page".to_string(),
-                    Zoom::Scale(s) => format!("{:.0}%", s * 100.0),
-                };
-                if ui
-                    .small_button("+")
-                    .on_hover_text(crate::shortcuts::shown("Zoom In (Ctrl+Plus)"))
-                    .clicked()
-                {
-                    command = Some(CMD_PDF_ZOOM_IN);
-                }
-                egui::ComboBox::from_id_salt(("pdf_zoom", tab_id))
-                    .selected_text(match v.zoom {
-                        Zoom::Scale(_) => format!("{:.0}%", zoom * 100.0),
-                        z => format!("{} ({:.0}%)", zl(z), zoom * 100.0),
-                    })
-                    .width(130.0)
-                    .show_ui(ui, |ui| {
-                        for (z, id) in [
-                            (Zoom::Auto, CMD_PDF_ZOOM_AUTO),
-                            (Zoom::Width, CMD_PDF_FIT_WIDTH),
-                            (Zoom::Page, CMD_PDF_FIT_PAGE),
-                        ] {
-                            if ui.selectable_label(v.zoom == z, zl(z)).clicked() {
-                                command = Some(id);
-                            }
-                        }
-                        ui.separator();
-                        for s in [0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 3.0, 4.0, 8.0, 16.0] {
-                            if ui
-                                .selectable_label(v.zoom == Zoom::Scale(s), zl(Zoom::Scale(s)))
-                                .clicked()
-                            {
-                                v.set_zoom(Zoom::Scale(s));
-                            }
-                        }
-                    });
-                if ui
-                    .small_button("−")
-                    .on_hover_text(crate::shortcuts::shown("Zoom Out (Ctrl+Minus)"))
-                    .clicked()
-                {
-                    command = Some(CMD_PDF_ZOOM_OUT);
-                }
-            });
+            if ui
+                .small_button("−")
+                .on_hover_text(crate::shortcuts::shown("Zoom Out (Ctrl+Minus)"))
+                .clicked()
+            {
+                command = Some(CMD_PDF_ZOOM_OUT);
+            }
         });
+        bar.done(ui);
     }
 
-    if tools {
-        let min = pos2(full.left(), header.bottom() + 1.0);
-        let row = Rect::from_min_size(min, vec2(full.width(), TOOLS));
+    if let Some(tools) = tools {
+        let row = tools.rect;
         painter.rect_filled(row, 0.0, t.bg);
         painter.hline(row.x_range(), row.bottom(), Stroke::new(1.0, t.line));
-        let inner = row.shrink2(vec2(8.0, 3.0));
-        let mut bui = ui.new_child(egui::UiBuilder::new().max_rect(inner));
-        let row = egui::ScrollArea::horizontal()
-            .id_salt(("pdf_tools", tab_id))
-            .scroll_bar_visibility(egui::scroll_area::ScrollBarVisibility::AlwaysHidden);
-        row.show(&mut bui, |ui| {
-            ui.horizontal_centered(|ui| {
-                if let Some(a) = edit::bar(ui, v, &mut app.pdfs.ink, &mut did) {
-                    asked = Some(a);
-                }
-            });
-        });
+        let ink = &mut app.pdfs.ink;
+        if let Some(a) = wrap_bar::single(tools, ui, |ui| edit::bar(ui, v, ink, &mut did)) {
+            asked = Some(a);
+        }
     }
 
     let doc_sizes = match &v.doc {
@@ -2408,6 +2406,10 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
             }
         }
         if best.1 > f32::MIN {
+            if v.current != best.0 {
+                // the number in the bar is drawn before the pages
+                ctx.request_repaint();
+            }
             v.current = best.0;
         }
         // draw the pages in view at the zoom, nearest first
