@@ -338,6 +338,7 @@ pub fn take_keys(app: &mut App, ctx: &egui::Context) {
         // those with the most modifiers first: egui lets Shift pass
         (Modifiers::COMMAND | alt, Key::Enter, Act::ReplaceAll),
         (alt, Key::Enter, Act::SelectAll),
+        (Modifiers::COMMAND, Key::Enter, Act::Previous),
         (Modifiers::SHIFT, Key::Enter, Act::Previous),
         (none, Key::Enter, enter),
         (none, Key::Escape, Act::Close),
@@ -576,7 +577,7 @@ pub fn overlay(app: &mut App, ui: &mut Ui, index: usize) {
     }
     let title = "Next Match (Enter)";
     right.push((Face::Arrow(1.0), false, title, Act::Next));
-    let title = "Previous Match (Shift+Enter)";
+    let title = "Previous Match (Ctrl+Enter or Shift+Enter)";
     right.push((Face::Arrow(-1.0), false, title, Act::Previous));
     for (face, on, tip, act) in right {
         x -= BUTTON;

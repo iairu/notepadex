@@ -595,6 +595,17 @@ impl Dialogs {
         self.generic.retain(|(n, _)| n != name);
     }
 
+    /// Whether `s` is a key of the Find dialog's field, which has the
+    /// keyboard: Ctrl+Enter finds backwards there.
+    pub fn find_takes(&self, s: &egui::KeyboardShortcut) -> bool {
+        let m = s.modifiers;
+        self.find_open
+            && self.find.text(dialog::FIELD) == "IDFINDWHAT"
+            && s.logical_key == egui::Key::Enter
+            && (m.ctrl || m.command)
+            && !m.alt
+    }
+
     pub fn open_find(&mut self, tab: usize, seed: Option<String>) {
         self.find_open = true;
         self.find_openings += 1;
@@ -817,6 +828,7 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
     let highlight = crate::inline_find::highlights_all(app);
     {
         let f = &mut app.dialogs.find;
+        f.texts.remove(dialog::FIELD);
         f.set_checked(crate::inline_find::HIGHLIGHT_BOX, highlight);
         // Find All of Find in Files stops the search at work
         if searching {
@@ -901,6 +913,10 @@ fn show_find(app: &mut App, ctx: &egui::Context) {
         // Enter in "Find what" is the default button: Find Next
         crate::find_ops::dialog_button(app, ctx, "IDOK");
         app.dialogs.find.focus = Some("IDFINDWHAT".to_string());
+    }
+    if events.submitted_back.as_deref() == Some("IDFINDWHAT") {
+        // Ctrl+Enter: the other way than Enter
+        crate::find_ops::dialog_button(app, ctx, "IDC_FINDPREV");
     }
     if events.escape {
         open = false;
