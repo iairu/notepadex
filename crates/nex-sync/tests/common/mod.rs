@@ -4,7 +4,9 @@
 
 pub mod server;
 
-use nex_sync::{content_hash, EmbeddedHost, FolderHost, HttpRequest, HttpResponse, Platform};
+use nex_sync::{
+    content_hash, EmbeddedHost, FolderHost, HttpRequest, HttpResponse, Platform, Progress,
+};
 use serde_json::{json, Value};
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
@@ -163,6 +165,10 @@ pub struct Device {
     pub folders: Option<Box<dyn FolderHost>>,
     /// The files its documents embed.
     pub embedded: Option<Box<dyn EmbeddedHost>>,
+    /// [`Platform::at_once`].
+    pub at_once: Cell<usize>,
+    /// What [`Platform::progress`] was told.
+    pub progress: RefCell<Vec<Progress>>,
 }
 
 impl Device {
@@ -174,6 +180,8 @@ impl Device {
             newest: RefCell::default(),
             folders: None,
             embedded: None,
+            at_once: Cell::new(1),
+            progress: RefCell::default(),
         }
     }
 }
@@ -185,6 +193,14 @@ impl Platform for Device {
 
     fn embedded(&self) -> Option<&dyn EmbeddedHost> {
         self.embedded.as_deref()
+    }
+
+    fn at_once(&self) -> usize {
+        self.at_once.get()
+    }
+
+    fn progress(&self, progress: Progress) {
+        self.progress.borrow_mut().push(progress);
     }
 
     async fn http(&self, request: HttpRequest) -> Result<HttpResponse, String> {

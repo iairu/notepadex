@@ -27,6 +27,7 @@ mod sessions;
 #[cfg(not(target_arch = "wasm32"))]
 pub use sessions::device_name;
 pub(crate) use sessions::{ago, now_ms};
+mod progress;
 mod settings;
 use crate::workers::{Making, SMALL};
 use arriving::Incoming;
@@ -388,6 +389,12 @@ pub struct Cloud {
     /// "Copy address" was pressed.
     copied: bool,
     link_error: Option<String>,
+    /// The user approved the link, and the first sync has not ended yet.
+    signed_in: bool,
+    /// What the round that runs is busy with.
+    working: Option<progress::Working>,
+    /// "Restart NotepadEX" was pressed.
+    restart: bool,
     syncing: bool,
     next_sync: f64,
     /// True once the first answer of the engine arrived.
@@ -798,7 +805,17 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
             Event::LinkFailed(e) => {
                 cloud.link_error = Some(e);
                 cloud.auth_url = None;
+                cloud.working = None;
             }
+            Event::Linked => {
+                cloud.signed_in = true;
+                cloud.auth_url = None;
+                cloud.code.clear();
+                cloud.link_error = None;
+                // The host goes on with the first sync by itself.
+                cloud.syncing = true;
+            }
+            Event::Progress(p) => progress::arrived(&mut cloud, p, now),
             Event::Status(status) => {
                 if status.linked && !cloud.status.linked {
                     cloud.auth_url = None;
@@ -854,6 +871,11 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                             POLL
                         };
                 }
+                if cloud.signed_in && !status.linked {
+                    cloud.link_error.clone_from(&status.last_error);
+                }
+                cloud.signed_in = false;
+                cloud.working = None;
                 cloud.status = status;
                 cloud.syncing = false;
                 cloud.ready = true;
@@ -1345,6 +1367,14 @@ pub fn pose_known(app: &mut App, doc: &str, name: &str, content: &[u8]) {
     });
 }
 
+#[cfg(test)]
+impl Cloud {
+    /// The page that waits for the user's approval.
+    pub fn approval_page(&self) -> Option<String> {
+        self.auth_url.clone()
+    }
+}
+
 /// Whether syncing began.
 #[cfg(test)]
 pub fn started(app: &App) -> bool {
@@ -1395,6 +1425,10 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         own_app(ui, ctx, cloud);
     });
     cloud.window_open = open;
+    #[cfg(not(target_arch = "wasm32"))]
+    if std::mem::take(&mut app.cloud.restart) {
+        crate::safe_start::restart(app);
+    }
 }
 
 /// The top of the window: the service, how syncing goes, linking and
@@ -1403,7 +1437,7 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
     // The service can change only while nothing is linked: a link
     // belongs to the service and app it was made with.
     let linked = cloud.status.linked;
-    let busy = linked || cloud.auth_url.is_some();
+    let busy = linked || cloud.signed_in || cloud.auth_url.is_some();
     let mut unlink = false;
     crate::narrow::row(ui, |ui| {
         let colour = match linked {
@@ -1461,6 +1495,14 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
     let provider = cloud.provider;
     let error = ui.visuals().error_fg_color;
     let weak = ui.visuals().weak_text_color();
+    if cloud.waiting.is_some() {
+        ui.label("Waiting for the NotepadEX that was closed to send its last changes...");
+        return unlink;
+    }
+    if !linked && (!cloud.ready || cloud.signed_in) && cloud.host.is_some() {
+        progress::first_ui(ui, cloud);
+        return unlink;
+    }
     let Some(host) = cloud.host.as_ref().filter(|_| ready) else {
         let text = format!(
             "This build of NotepadEX has no {provider} app. Sync works with an app of your \
@@ -1469,8 +1511,8 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
         icons::line(ui, Icon::Warning, ui.visuals().warn_fg_color, text);
         return unlink;
     };
-    if !cloud.ready {
-        ui.label("Starting...");
+    if linked && progress::later_ui(ui, cloud) {
+        // (in place of the line that says how things are)
     } else if linked {
         let held = encryption::status_line(cloud.status.encryption);
         match &cloud.status.last_error {
@@ -1552,6 +1594,12 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
             });
         } else {
             ui.label("NotepadEX continues by itself when you are done there.");
+            if !cfg!(target_arch = "wasm32") {
+                ui.add_space(4.0);
+                let text = "If nothing changes here within a few seconds after that, restart \
+                            NotepadEX and link again.";
+                cloud.restart |= progress::restart_ui(ui, text);
+            }
         }
         if ui.button("Cancel").clicked() {
             host.send(Command::CancelLink);
@@ -1685,7 +1733,7 @@ fn own_client_form(
 ) {
     let provider = cloud.provider;
     let source = cloud.key_source.filter(|_| cloud.active == Some(provider));
-    let busy = cloud.status.linked || cloud.auth_url.is_some();
+    let busy = cloud.status.linked || cloud.signed_in || cloud.auth_url.is_some();
     ui.add_enabled_ui(!busy, |ui| {
         ui.add(
             egui::TextEdit::singleline(&mut cloud.own_key_input)

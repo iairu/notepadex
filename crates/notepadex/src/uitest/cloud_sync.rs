@@ -2,7 +2,7 @@
 //! arrives is made ready while the window goes on.
 
 use super::folders::dropbox::server::now;
-use super::folders::{linked, wait, Other, LINK};
+use super::folders::{linked, press, shows, wait, Other, LINK};
 use super::{driver::Ui, work_dir};
 use nex_sync::{host::DiskFolders, Action, SyncEngine};
 
@@ -269,4 +269,78 @@ fn files_that_are_no_text_are_sent_unchanged() {
             }
         },
     );
+}
+
+/// The window says that the user is signed in while the first sync still
+/// runs, how far it is, and what to do when nothing happens. The link is on
+/// the disk by then.
+#[test]
+fn signing_in_shows_at_once() {
+    super::isolated("cloud_sync::signing_in_shows_at_once", || {
+        let (server, config) = linked();
+        std::fs::remove_file(config.join("sync.json")).unwrap();
+        // Another device has a few documents in the cloud.
+        let device = Other {
+            server,
+            disk: DiskFolders::new(work_dir().join("other config")),
+        };
+        let mut other = SyncEngine::new("app-key", Some(LINK));
+        other.attach(Some("aaaa"));
+        for n in 0..4 {
+            other.open(&device, &format!("{n}.txt"), b"text".to_vec());
+        }
+        assert_eq!(now(other.sync_once(&device)).error, None);
+
+        let mut ui = Ui::sized(false, &[], egui::vec2(1000.0, 900.0));
+        ui.app().cloud.window_open = true;
+        wait(&mut ui, "started", |ui| shows(ui, "Link Dropbox..."));
+        press(&mut ui, "Link Dropbox...");
+        wait(&mut ui, "the page", |ui| {
+            shows(ui, "when you are done there")
+        });
+        assert!(shows(&ui, "restart NotepadEX and link again"));
+        assert!(shows(&ui, "Restart NotepadEX"));
+        ui.shot("cloud-waiting");
+
+        // The browser comes back, after a connection that says nothing.
+        let url = ui.app().cloud.approval_page().unwrap();
+        let state = url.split("&state=").nth(1).unwrap();
+        let state = state.split('&').next().unwrap();
+        let slow = &super::folders::dropbox::server::SLOW;
+        slow.store(400, std::sync::atomic::Ordering::Relaxed);
+        let _silent = std::net::TcpStream::connect("127.0.0.1:48735").unwrap();
+        let back = format!("http://127.0.0.1:48735/?code=CODE&state={state}");
+        let answer = ureq::get(&back).call().unwrap().into_string().unwrap();
+        assert!(answer.contains("got your approval"), "{answer}");
+
+        wait(&mut ui, "signed in", |ui| shows(ui, "Signed in to Dropbox"));
+        assert!(!shows(&ui, "Everything is up to date"));
+        assert!(!shows(&ui, "Link Dropbox..."));
+        let kept = std::fs::read_to_string(config.join("sync.json")).unwrap();
+        assert!(kept.contains("REFRESH"), "{kept}");
+        wait(&mut ui, "how far", |ui| shows(ui, "Syncing "));
+        ui.shot("cloud-first-sync");
+        wait(&mut ui, "synced", |ui| {
+            shows(ui, "Everything is up to date")
+        });
+        slow.store(0, std::sync::atomic::Ordering::Relaxed);
+    });
+}
+
+/// Cancel lets go of the port, so that the next link comes back by itself.
+#[test]
+fn a_cancelled_link_leaves_the_next_alone() {
+    super::isolated("cloud_sync::a_cancelled_link_leaves_the_next_alone", || {
+        let (_, config) = linked();
+        std::fs::remove_file(config.join("sync.json")).unwrap();
+        let mut ui = Ui::sized(false, &[], egui::vec2(1000.0, 900.0));
+        ui.app().cloud.window_open = true;
+        for _ in 0..3 {
+            wait(&mut ui, "started", |ui| shows(ui, "Link Dropbox..."));
+            press(&mut ui, "Link Dropbox...");
+            wait(&mut ui, "the page", |ui| shows(ui, "Copy address"));
+            assert!(!shows(&ui, "paste it here"));
+            press(&mut ui, "Cancel");
+        }
+    });
 }

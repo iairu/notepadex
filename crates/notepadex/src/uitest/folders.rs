@@ -83,11 +83,11 @@ fn labels(ui: &Ui) -> Vec<String> {
     seen.filter(|l| !l.is_empty()).collect()
 }
 
-fn shows(ui: &Ui, text: &str) -> bool {
+pub(super) fn shows(ui: &Ui, text: &str) -> bool {
     labels(ui).iter().any(|l| l.contains(text))
 }
 
-fn press(ui: &mut Ui, label: &str) {
+pub(super) fn press(ui: &mut Ui, label: &str) {
     let mut all = ui.seen().into_iter().filter(|s| s.label == label);
     let at = all.next().unwrap_or_else(|| panic!("no {label:?}"));
     ui.click_at(at.rect.center());

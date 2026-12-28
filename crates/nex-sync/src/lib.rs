@@ -80,6 +80,6 @@ pub use files::{bad_name, EmbeddedHost, FolderHost, LocalFile, Place, Scan, Stam
 pub use hash::content_hash;
 pub use merge::{merge_text, MAX_MERGE_BYTES};
 pub use newest::Wrong;
-pub use platform::{HttpRequest, HttpResponse, Platform, SyncError};
+pub use platform::{HttpRequest, HttpResponse, Platform, Progress, Step, SyncError};
 pub use provider::{Client, Provider};
 pub use quickxor::quick_xor_hash;

@@ -31,7 +31,7 @@
 
 use super::{Action, Remote, SyncEngine};
 use crate::crypt;
-use crate::platform::{Platform, SyncError};
+use crate::platform::{Platform, Progress, Step, SyncError};
 use crate::store::{FileMeta, WriteMode};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -271,8 +271,47 @@ impl SyncEngine {
             self.settings_key = self.store.key_id().map(str::to_owned);
         }
         let mut first = None;
+        // Files of the cloud that this device does not have yet.
+        let have: std::collections::BTreeSet<String> =
+            self.settings.keys().map(|n| key(n)).collect();
+        let missing: Vec<(String, Remote)> = self
+            .remote_settings
+            .iter()
+            .filter(|(k, r)| !have.contains(*k) && self.in_scope(&r.name))
+            .filter(|(_, r)| !self.store.newest.holds(&path_of(&r.name)))
+            .map(|(k, r)| (k.clone(), r.clone()))
+            .collect();
         let names: Vec<String> = self.settings.keys().cloned().collect();
+        let to_do = |name: &&String| {
+            let k = key(name);
+            let remote = self.remote_settings.get(&k);
+            remote.is_none_or(|r| r.hash.is_empty() || r.hash != self.settings[*name].hash)
+        };
+        let differ: Vec<String> = names.iter().filter(to_do).cloned().collect();
+        let total = differ.len() + missing.len();
+        // What the cloud's copy is taken of, most likely.
+        let taken = differ.iter().filter_map(|name| {
+            let k = key(name);
+            let remote = self.remote_settings.get(&k)?;
+            let base = self.settings_base.get(&k);
+            let there = base.is_none_or(|b| b.rev != remote.rev && b.hash != remote.hash);
+            there.then_some(remote)
+        });
+        let files: Vec<(String, u64)> = taken
+            .chain(missing.iter().map(|(_, r)| r))
+            .filter(|r| r.size as usize <= MAX_SETTING_BYTES)
+            .map(|r| (r.path.clone(), r.size))
+            .collect();
+        let ahead = self
+            .store
+            .fetch_ahead(platform, token, files.into_iter(), Step::Settings, total)
+            .await;
+        let mut done = 0;
         for name in names {
+            if differ.contains(&name) {
+                platform.progress(Progress::new(Step::Settings, done.max(ahead), total));
+                done += 1;
+            }
             // (One that is missing is sent again, below.)
             if self.store.newest.holds(&path_of(&name))
                 && self.remote_settings.contains_key(&key(&name))
@@ -287,17 +326,9 @@ impl SyncEngine {
                 Err(e) => return Err(e),
             }
         }
-        // Files of the cloud that this device does not have yet.
-        let have: std::collections::BTreeSet<String> =
-            self.settings.keys().map(|n| key(n)).collect();
-        let missing: Vec<(String, Remote)> = self
-            .remote_settings
-            .iter()
-            .filter(|(k, r)| !have.contains(*k) && self.in_scope(&r.name))
-            .filter(|(_, r)| !self.store.newest.holds(&path_of(&r.name)))
-            .map(|(k, r)| (k.clone(), r.clone()))
-            .collect();
         for (k, remote) in missing {
+            platform.progress(Progress::new(Step::Settings, done.max(ahead), total));
+            done += 1;
             let removed_here = self
                 .settings_base
                 .get(&k)
