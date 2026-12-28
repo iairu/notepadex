@@ -194,3 +194,59 @@ fn words_of_a_long_document() {
         assert!(ui.text().ends_with("\nwalrus walrusses w m"));
     });
 }
+
+/// The list is as wide as the rows it shows need: no gap between a name and
+/// its signature, and nothing kept free for entries that are not on screen.
+#[test]
+fn list_fits_what_it_shows() {
+    isolated("completion::list_fits_what_it_shows", || {
+        let mut ui = open("text.vert", "void main() {\n    Emit");
+        let entry = |label: &str, detail: &str| crate::lsp_ui::CompletionEntry {
+            label: label.into(),
+            detail: Some(detail.into()),
+            kind: Some(3),
+            styled: None,
+            deprecated: false,
+        };
+        let mut width = |name: &str, entries, selected| {
+            ui.app().tab().view.lsp.completion = Some(crate::lsp_ui::CompletionList {
+                entries,
+                selected,
+                word_start: 18,
+                local: true,
+                doc: None,
+            });
+            ui.settle();
+            ui.shot(name);
+            let id = egui::Id::unique("lsp_completion");
+            let area = ui.h.ctx.memory(|m| m.area_rect(id));
+            area.expect("the list is shown").width()
+        };
+        let mut short: Vec<_> = ["abs", "acos", "acosh", "asin", "asinh", "atan"]
+            .iter()
+            .chain(&["cos", "cosh", "sin", "tan"])
+            .map(|n| entry(n, &format!("genType {n}(genType x)")))
+            .collect();
+        let alone = width("completion-short", short.clone(), 0);
+        // one far down the list does not widen it until it is reached
+        let long = "x".repeat(300);
+        short.push(entry(&long, &long));
+        let last = short.len() - 1;
+        assert_eq!(width("completion-more", short.clone(), 0), alone);
+        let widest = width("completion-long", short, last);
+        assert!(alone < 330.0, "{alone} wide for short names");
+        assert!(alone < widest && widest < 700.0, "{widest} at most");
+        let glsl = vec![
+            entry(
+                "EmitMeshTasksEXT",
+                "void EmitMeshTasksEXT(uint groupCountX, uint groupCountY, uint groupCountZ)",
+            ),
+            entry("EmitStreamVertex", "void EmitStreamVertex(int stream)"),
+            entry("EmitVertex", "void EmitVertex()"),
+            entry("EndStreamPrimitive", "void EndStreamPrimitive(int stream)"),
+            entry("abs", "genType abs(genType x)"),
+            entry("acosh", "genType acosh(genType x)"),
+        ];
+        assert!(width("completion-glsl", glsl, 0) <= widest);
+    });
+}
