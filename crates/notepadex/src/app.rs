@@ -3743,7 +3743,7 @@ impl App {
         match id {
             crate::spell::ID_AUTO => self.spell.auto,
             crate::grammar::ID_AUTO => self.grammar.on,
-            crate::pixel_cats::ID_OFF..=crate::pixel_cats::ID_RUN => {
+            crate::pixel_cats::ID_CALM..=crate::pixel_cats::ID_RUN => {
                 crate::pixel_cats::checked(s.cats, id)
             }
             id if crate::npp::handles(id) => crate::npp::command_checked(self, id),

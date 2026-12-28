@@ -6627,9 +6627,8 @@ fn show_editor(
 
         // ---- Pixel Cats, where all of the above left room ----------------
         if let (Some(stage), Some(state)) = (&cats, view.cats.as_deref_mut()) {
-            let may_run = s.cats.run;
             let picture = backdrop.as_ref().map(|b| b.texture());
-            crate::pixel_cats::show(state, stage, &painter, may_run, first_shape, picture);
+            crate::pixel_cats::show(state, stage, &painter, s.cats, first_shape, picture);
         }
 
         // ---- Power Mode: over the text, which it shakes -------------------
