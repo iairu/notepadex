@@ -16,6 +16,7 @@
 //! - External agents ([`acp`]): Claude Code, Gemini CLI, Codex and any
 //!   Agent Client Protocol program, in the same panel.
 //! - `@` files and `/` commands and skills in a message ([`mentions`]).
+//! - Up and Down go through the messages sent before ([`recall`]).
 //! - Accept and Reject over a document the agent changed ([`changes`]).
 //! - Preferences > AI Agent ([`prefs_page`]).
 //! - MCP servers ([`context_servers`]): their tools join the agent's own.
@@ -48,6 +49,7 @@ pub mod ollama;
 mod prefs_page;
 pub mod providers;
 pub mod reach;
+mod recall;
 pub mod rpc;
 pub mod rules;
 pub mod secrets;
@@ -920,6 +922,10 @@ pub struct Agent {
     input: String,
     /// What `@` and `/` offer in it.
     popup: mentions::Popup,
+    /// The messages sent before, in it.
+    recall: recall::Recall,
+    /// What Inline Assist was asked in this run, the oldest first.
+    prompts: Vec<String>,
     /// The changes waiting for Accept or Reject.
     changes: changes::Changes,
     /// The settings Preferences > AI Agent shows, while it is open.
@@ -977,6 +983,23 @@ impl Agent {
     /// Some thread is at work, shown or not.
     pub fn at_work(&self) -> bool {
         self.threads().any(Thread::busy)
+    }
+
+    /// The user's messages, the oldest first: those of the thread shown
+    /// last, after those of the earlier ones.
+    fn sent(&self) -> Vec<String> {
+        let threads = self.threads();
+        let messages = threads.flat_map(|t| t.entries.iter().rev());
+        let mut sent: Vec<String> = messages
+            .filter_map(|e| match e {
+                Entry::User(text) if text != GO_ON => Some(text.clone()),
+                _ => None,
+            })
+            .take(recall::MAX)
+            .collect();
+        sent.dedup();
+        sent.reverse();
+        sent
     }
 
     fn thread_by_serial(&mut self, serial: u64) -> Option<&mut Thread> {
@@ -1568,6 +1591,7 @@ fn send(app: &mut App, ctx: &egui::Context) {
     }
     if a.thread.external.is_some() {
         a.input.clear();
+        a.recall.reset();
         if a.thread.title.is_empty() {
             a.thread.title = shorten(text.lines().next().unwrap_or_default(), 60);
         }
@@ -1591,6 +1615,7 @@ fn send(app: &mut App, ctx: &egui::Context) {
         return;
     }
     a.input.clear();
+    a.recall.reset();
     if a.thread.title.is_empty() {
         a.thread.title = shorten(text.lines().next().unwrap_or_default(), 60);
     }
@@ -1607,6 +1632,7 @@ fn send(app: &mut App, ctx: &egui::Context) {
 /// Does what `/compact` and the like ask for.
 fn run_command(app: &mut App, ctx: &egui::Context, command: mentions::Command) {
     app.agent.input.clear();
+    app.agent.recall.reset();
     match command {
         mentions::Command::Clear => new_thread(&mut app.agent),
         mentions::Command::Compact => condense_now(app, ctx),
@@ -1638,6 +1664,9 @@ fn start_job(app: &mut App, ctx: &egui::Context) {
     }
 }
 
+/// The message of a thread that goes on without one of the user's.
+const GO_ON: &str = "Continue where you left off.";
+
 /// Goes on with a job that paused, was stopped or failed.
 fn go_on(app: &mut App, ctx: &egui::Context) {
     let a = &mut app.agent;
@@ -1647,7 +1676,7 @@ fn go_on(app: &mut App, ctx: &egui::Context) {
     if a.thread.checkpoints.is_empty() {
         // a thread of an earlier run: what changes from here on has a
         // checkpoint of its own
-        let text = "Continue where you left off.";
+        let text = GO_ON;
         mark(&mut a.thread);
         a.thread.entries.push(Entry::User(text.into()));
         a.thread
@@ -1822,6 +1851,7 @@ fn restore_checkpoint(app: &mut App, ctx: &egui::Context, k: usize) {
         t.round = None;
         t.entries.push(Entry::Note(note));
         a.input = text;
+        a.recall.reset();
         a.focus_input = true;
     }
     ctx.request_repaint();
@@ -4124,8 +4154,13 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
         });
         ui.separator();
         let listed = mentions::keys(app, &mut a, &project_roots, ui);
-        let r = ui.add(
-                egui::TextEdit::multiline(&mut a.input)
+        if !listed {
+            let mut recall = std::mem::take(&mut a.recall);
+            let mut input = std::mem::take(&mut a.input);
+            recall.keys(&mut input, ui, || a.sent());
+            (a.recall, a.input) = (recall, input);
+        }
+        let field = egui::TextEdit::multiline(&mut a.input)
                     .id_salt("agent_input")
                     .hint_text(
                         crate::native_lang::ui(
@@ -4134,8 +4169,10 @@ fn contents(app: &mut App, ui: &mut Ui) -> Vec<Action> {
                         .as_ref(),
                     )
                     .desired_rows(3)
-                    .desired_width(ui.available_width()),
-            );
+                    .desired_width(ui.available_width())
+                    .show(ui);
+        a.recall.shown(&field, ui);
+        let r = &field.response;
         a.input_id = Some(r.id);
         if listed {
             mentions::show(&mut a, ui, r.rect, &t);
