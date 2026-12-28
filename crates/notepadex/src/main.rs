@@ -14,6 +14,8 @@ mod ai_complete;
 mod apart;
 mod api_list;
 mod app;
+#[cfg(target_os = "linux")]
+mod app_menu;
 mod appimage;
 mod autocomplete;
 #[cfg(not(target_arch = "wasm32"))]
