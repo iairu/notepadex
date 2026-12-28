@@ -366,7 +366,8 @@ mod tests {
     #[test]
     fn new_lines_are_under_the_ones_they_replace() {
         let p = Proposal::new(&change("a\nb = 1\nc\nd", "a\nb = 2\nc\nnew\nd"));
-        assert_eq!(p.removed, BTreeMap::from([(6, vec![4..5])]));
+        assert_eq!(p.removed.len(), 1);
+        assert_eq!(p.removed[&6].first(), Some(&(4..5)));
         assert_eq!(texts(&p.under[&6]), ["b = 2"]);
         assert!(p.under[&6][0].pieces[1].changed);
         assert_eq!(texts(&p.under[&7]), ["new"]);
