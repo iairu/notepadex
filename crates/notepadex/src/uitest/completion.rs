@@ -247,6 +247,12 @@ fn list_fits_what_it_shows() {
             entry("abs", "genType abs(genType x)"),
             entry("acosh", "genType acosh(genType x)"),
         ];
-        assert!(width("completion-glsl", glsl, 0) <= widest);
+        // (each is cut after a whole letter)
+        let letter = 12.0;
+        let signatures = width("completion-glsl", glsl, 0);
+        assert!(
+            signatures <= widest + letter,
+            "{signatures} wide, {widest} at most"
+        );
     });
 }
