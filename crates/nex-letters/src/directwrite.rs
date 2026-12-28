@@ -1,6 +1,7 @@
-//! DirectWrite: in shades of grey, by itself or into a bitmap of GDI.
+//! DirectWrite: in shades of grey or without, by itself or into a bitmap of
+//! GDI.
 
-use crate::{Blob, Key, Letter, Request, LARGEST};
+use crate::{Blob, Key, Letter, Look, Request, LARGEST};
 use std::mem::ManuallyDrop;
 use std::sync::Mutex;
 use windows::core::{implement, Interface, Result};
@@ -16,7 +17,8 @@ pub enum Way {
     Plain,
     /// Into a bitmap of GDI.
     Dc,
-    /// As GDI draws, for the fonts GDI does not take.
+    /// As GDI draws: for the fonts GDI does not take, and for all that is
+    /// on whole pixels.
     LikeGdi,
 }
 
@@ -171,7 +173,9 @@ impl DirectWrite {
         let mut measuring = DWRITE_MEASURING_MODE_GDI_CLASSIC;
         let mut size = request.size.round();
         let mut shift = request.shift.round();
-        if way == Way::Plain {
+        if request.look == Look::Mono {
+            mode = DWRITE_RENDERING_MODE1_ALIASED;
+        } else if way == Way::Plain {
             (measuring, size, shift) = (DWRITE_MEASURING_MODE_NATURAL, request.size, request.shift);
             // SAFETY: both results are written to variables of ours.
             unsafe {
@@ -192,9 +196,7 @@ impl DirectWrite {
             if mode == DWRITE_RENDERING_MODE1_DEFAULT || mode == DWRITE_RENDERING_MODE1_OUTLINE {
                 mode = DWRITE_RENDERING_MODE1_NATURAL_SYMMETRIC;
             }
-            if request.fit {
-                fit = DWRITE_GRID_FIT_MODE_ENABLED;
-            }
+            fit = DWRITE_GRID_FIT_MODE_ENABLED;
         }
         let texture = DWRITE_TEXTURE_ALIASED_1x1;
         with_run(face, request.glyph, size, |run| {
@@ -284,6 +286,12 @@ impl DirectWrite {
         };
         let side = target.side;
         let origin = side / 2;
+        let (size, shift, measuring) = if request.look == Look::Fitted {
+            let (size, shift) = (request.size.round(), request.shift.round());
+            (size, shift, DWRITE_MEASURING_MODE_GDI_CLASSIC)
+        } else {
+            (request.size, request.shift, DWRITE_MEASURING_MODE_NATURAL)
+        };
         let mut bounds = RECT::default();
         // SAFETY: the bitmap belongs to the target, which we hold. It is a
         // DIB section of 32 bits and at least `side` large (`new_target`), and
@@ -291,11 +299,11 @@ impl DirectWrite {
         unsafe {
             let dc = target.it.GetMemoryDC();
             PatBlt(dc, 0, 0, side, side, BLACKNESS).ok()?;
-            with_run(face, request.glyph, request.size, |run| {
+            with_run(face, request.glyph, size, |run| {
                 target.it.DrawGlyphRun(
-                    origin as f32 + request.shift,
+                    origin as f32 + shift,
                     origin as f32,
-                    DWRITE_MEASURING_MODE_NATURAL,
+                    measuring,
                     run,
                     &self.params,
                     COLORREF(0x00ff_ffff),
@@ -391,8 +399,9 @@ pub fn draw(request: &Request, way: Way) -> Option<Letter> {
     if request.glyph >= unsafe { face.GetGlyphCount() } {
         return None;
     }
-    match way {
-        Way::Dc => it.on_dc(&face, request),
+    match (way, request.look) {
+        (Way::Dc, _) => it.on_dc(&face, request),
+        (Way::Plain, Look::Fitted) => it.analyse(&face, request, Way::LikeGdi),
         _ => it.analyse(&face, request, way),
     }
     .ok()

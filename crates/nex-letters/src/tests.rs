@@ -15,7 +15,7 @@ fn request(font: &Blob, glyph: u16, size: f32) -> Request<'_> {
         glyph,
         size,
         shift: 0.0,
-        fit: true,
+        look: Look::Natural,
     }
 }
 
@@ -93,6 +93,54 @@ fn every_engine_draws_the_letters() {
 }
 
 #[test]
+fn fitted_letters_are_the_same_everywhere() {
+    let font = blob(HACK.to_vec());
+    for engine in ALL {
+        for look in [Look::Fitted, Look::Mono] {
+            for size in [12.0, 13.33, 16.0, 19.0] {
+                let mut r = request(&font, glyph_of('H'), size);
+                r.look = look;
+                let h = draw(engine, &r).expect("H");
+                println!("{engine:?} {look:?} {size}\n{}", show(&h));
+                // left stem, nothing, right stem. In shades of grey that is
+                // up to the instructions of the font.
+                let row = &h.coverage[h.width * (h.height / 4)..][..h.width];
+                assert!(row.iter().any(|v| *v > 245), "{engine:?} {size}: {row:?}");
+                if look == Look::Mono {
+                    assert!(row.iter().all(|v| matches!(v, 0 | 255)), "{row:?}");
+                }
+                // the same wherever it stands
+                r.shift = 0.25;
+                assert_eq!(draw(engine, &r), Some(h), "{engine:?} {look:?}");
+            }
+        }
+    }
+    forget();
+}
+
+#[test]
+fn without_anti_aliasing_there_is_no_grey() {
+    let font = blob(HACK.to_vec());
+    for engine in ALL {
+        let mut grey = 0;
+        for c in "Hagl".chars() {
+            for size in [9.0, 13.33, 24.0] {
+                let mut r = request(&font, glyph_of(c), size);
+                r.look = Look::Mono;
+                let l = draw(engine, &r).expect("a letter");
+                assert!(l.coverage.iter().all(|v| matches!(v, 0 | 255)), "{c}");
+                assert!(l.coverage.contains(&255), "{engine:?} {c} {size}");
+                r.look = Look::Fitted;
+                let l = draw(engine, &r).expect("a letter");
+                grey += l.coverage.iter().filter(|v| (1..255).contains(*v)).count();
+            }
+        }
+        assert!(grey > 0, "{engine:?}: Fitted is with anti-aliasing");
+    }
+    forget();
+}
+
+#[test]
 fn fonts_can_be_let_go_of_and_taken_again() {
     let font = blob(HACK.to_vec());
     let a = glyph_of('a');
@@ -135,7 +183,6 @@ fn what_is_no_font_is_refused() {
 fn directwrite_draws_between_the_pixels() {
     let font = blob(HACK.to_vec());
     let mut r = request(&font, glyph_of('l'), 16.0);
-    r.fit = false;
     let at_0 = draw(Engine::DirectWrite, &r).unwrap();
     r.shift = 0.5;
     let between = draw(Engine::DirectWrite, &r).unwrap();

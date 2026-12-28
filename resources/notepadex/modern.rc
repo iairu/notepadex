@@ -96,7 +96,7 @@ BEGIN
     CONTROL         "&Move to an icon in the title bar",IDC_CHECK_PALETTEICON,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,105,384,10
 END
 
-IDD_PREFERENCE_SUB_EDITING DIALOGEX 115, 10, 400, 282
+IDD_PREFERENCE_SUB_EDITING DIALOGEX 115, 10, 400, 284
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
@@ -118,18 +118,19 @@ BEGIN
     CONTROL         "Default",IDC_RADIO_LWDEF,"Button",BS_AUTORADIOBUTTON | WS_GROUP,8,96,70,10
     CONTROL         "Aligned",IDC_RADIO_LWALIGN,"Button",BS_AUTORADIOBUTTON,82,96,70,10
     CONTROL         "Indent",IDC_RADIO_LWINDENT,"Button",BS_AUTORADIOBUTTON,156,96,236,10
-    CONTROL         "Enable smooth font",IDC_CHECK_SMOOTHFONT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,135,384,10
-    CONTROL         "Enable virtual space",IDC_CHECK_VIRTUALSPACE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,148,384,10
-    CONTROL         "Make current level folding/unfolding commands toggleable",IDC_CHECK_FOLDINGTOGGLE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,161,384,10
-    CONTROL         "Keep selection when right-click outside of selection",IDC_CHECK_RIGHTCLICKKEEPSSELECTION,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,174,384,10
-    CONTROL         "Enable Copy/Cut Line without selection",IDC_CHECK_LINECUTCOPYWITHOUTSELECTION,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,187,384,10
-    CONTROL         "Apply custom color to selected text foreground",IDC_CHECK_SELECTEDTEXTSINGLECOLOR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,200,384,10
-    CONTROL         "Enable scrolling beyond last line",IDC_CHECK_SCROLLBEYONDLASTLINE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,213,384,10
-    CONTROL         "Disable advanced scrolling feature due to touchpad issue",IDC_CHECK_DISABLEADVANCEDSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,226,384,10
-    CONTROL         "Disable selected text drag-and-drop",IDC_CHECK_DISABLESELECTEDTEXTDRAGDROP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,239,384,10
-    CONTROL         "Enable word wrap by default for each document",IDC_CHECK_WORDWRAPBYDEFAULT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,252,384,10
-    CONTROL         "Enable sticky scroll by default for each document",IDC_CHECK_STICKYSCROLLBYDEFAULT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,265,384,10
-    GROUPBOX        "Editor",IDC_STATIC,0,120,400,162
+    CONTROL         "Enable virtual space",IDC_CHECK_VIRTUALSPACE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,150,384,10
+    CONTROL         "Make current level folding/unfolding commands toggleable",IDC_CHECK_FOLDINGTOGGLE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,163,384,10
+    CONTROL         "Keep selection when right-click outside of selection",IDC_CHECK_RIGHTCLICKKEEPSSELECTION,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,176,384,10
+    CONTROL         "Enable Copy/Cut Line without selection",IDC_CHECK_LINECUTCOPYWITHOUTSELECTION,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,189,384,10
+    CONTROL         "Apply custom color to selected text foreground",IDC_CHECK_SELECTEDTEXTSINGLECOLOR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,202,384,10
+    CONTROL         "Enable scrolling beyond last line",IDC_CHECK_SCROLLBEYONDLASTLINE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,215,384,10
+    CONTROL         "Disable advanced scrolling feature due to touchpad issue",IDC_CHECK_DISABLEADVANCEDSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,228,384,10
+    CONTROL         "Disable selected text drag-and-drop",IDC_CHECK_DISABLESELECTEDTEXTDRAGDROP,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,241,384,10
+    CONTROL         "Enable word wrap by default for each document",IDC_CHECK_WORDWRAPBYDEFAULT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,254,384,10
+    CONTROL         "Enable sticky scroll by default for each document",IDC_CHECK_STICKYSCROLLBYDEFAULT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,267,384,10
+    LTEXT           "Smooth font:",IDC_SMOOTHFONT_STATIC,8,137,56,8
+    COMBOBOX        IDC_COMBO_SMOOTHFONT,68,135,130,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    GROUPBOX        "Editor",IDC_STATIC,0,120,400,164
 END
 
 IDD_PREFERENCE_SUB_EDITING2 DIALOGEX 115, 10, 400, 183

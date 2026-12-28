@@ -22,5 +22,6 @@ description: Choose the editor's font in NotepadEX, turn ligatures and OpenType 
 <p>Characters the editor's font lacks come from the first font in this list that has them. Separate the names by commas, for example <code>Noto Sans JP, Noto Sans Arabic</code>. <b>Installed</b> lists the fonts on this computer.</p>
 
 <h2>Rendering</h2>
-<p>Emoji can be shown in colour, and text can be drawn sharper. <b>Preferences &gt; Editing 1 &gt; Enable smooth font</b> turns the sharper text off.</p>
+<p>Emoji can be shown in colour, and text can be drawn sharper: its letters and columns are then on whole pixels of the screen.</p>
+<p><b>Preferences &gt; Editing 1 &gt; Smooth font</b> says how the edges of the editor's letters are drawn. <b>Enabled</b> uses shades between the text and the background (anti-aliasing). <b>Disabled</b> uses none: every pixel is either on or off. <b>Default (System)</b> does as Windows is set, and is the same as <b>Enabled</b> on other systems. In <code>settings.json</code> it is <code>smooth_font</code>: <code>system</code>, <code>disabled</code> or <code>enabled</code>.</p>
 <p>The same settings are <code>buffer_font_features</code> and <code>buffer_font_fallbacks</code> in <a href="/docs/customize/settings-json/">settings.json</a>.</p>
