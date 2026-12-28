@@ -758,6 +758,7 @@ page("IDD_PREFERENCE_SUB_SEARCHING",
           chk("IDC_CHECK_FILL_FIND_FIELD_SELECT_CARET", indent=INDENT)),
      Card(None,
           chk("IDC_CHECK_MONOSPACEDFONT_FINDDLG"), chk("IDC_CHECK_FINDDLG_ALWAYS_VISIBLE"),
+          chk("IDC_CHECK_HIGHLIGHTMATCHES"), chk("IDC_CHECK_INLINEFIND"),
           chk("IDC_CHECK_SHOWONCEPERFOUNDLINE"), chk("IDC_CHECK_FIF_IGNOREOPENEDFILES"),
           new="Find Dialog and Search Results"))
 
@@ -1218,11 +1219,15 @@ def in_selection():
     return Card("IDC_REPLACEINSELECTION", chk("IDC_IN_SELECTION_CHECK"), bare=True, w=100)
 
 
+def beside_options():
+    return Stack(in_selection(), chk("IDC_CHECK_HIGHLIGHTALL"), w=100)
+
+
 FIND_VARIANTS = [
     find_variant("FIND",
                  [find_field("IDFINDWHAT_STATIC", "IDFINDWHAT")],
                  Row(Stack(chk("IDC_BACKWARDDIRECTION"), chk("IDWHOLEWORD"), chk("IDMATCHCASE"), chk("IDWRAP")),
-                     in_selection(), align="top"),
+                     beside_options(), align="top"),
                  [("IDOK", 14), ("IDCCOUNTALL", 14), ("IDC_FINDALL_CURRENTFILE", 21),
                   ("IDC_FINDALL_OPENEDFILES", 21)],
                  smalls=[("IDC_2_BUTTONS_MODE", FIND_TOP + 2)]),
@@ -1230,7 +1235,7 @@ FIND_VARIANTS = [
                  [find_field("IDFINDWHAT_STATIC", "IDFINDWHAT"),
                   find_field("ID_STATICTEXT_REPLACE", "IDREPLACEWITH")],
                  Row(Stack(chk("IDC_BACKWARDDIRECTION"), chk("IDWHOLEWORD"), chk("IDMATCHCASE"), chk("IDWRAP")),
-                     in_selection(), align="top"),
+                     beside_options(), align="top"),
                  [("IDOK", 14), ("IDREPLACE", 14), ("IDREPLACEALL", 14), ("IDC_REPLACE_OPENEDFILES", 21)],
                  smalls=[("IDC_2_BUTTONS_MODE", FIND_TOP + 2), ("IDC_REPLACEANDSTOP", FIND_TOP + 20),
                          ("IDC_CONFIRMREPLACEOPENDOCS", FIND_TOP + 59)],

@@ -533,7 +533,7 @@ pub fn refocus(app: &mut App, ctx: &Context) {
 /// Whether the active document is shown as text or bytes. The other views
 /// (pictures, boards, diagrams, tables) have their keys while nothing else
 /// has the keyboard.
-fn shows_text(app: &App) -> bool {
+pub fn shows_text(app: &App) -> bool {
     if app.tabs.is_empty() {
         return false;
     }

@@ -309,6 +309,11 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_CHECK_COPIEDSECRETS 27322\n",
     // Backup > Keep documents closed without saving (see closed_unsaved.rs)
     "#define IDC_CHECK_KEEPCLOSED 27315\n",
+    // Find and Replace > Highlight all matches, Searching > the same and
+    // the inline bar (see inline_find.rs)
+    "#define IDC_CHECK_HIGHLIGHTALL 27919\n",
+    "#define IDC_CHECK_HIGHLIGHTMATCHES 27920\n",
+    "#define IDC_CHECK_INLINEFIND 27921\n",
     // Backup > Keep the undo history (see undo_history.rs)
     "#define IDC_CHECK_KEEPUNDO 27916\n",
     // Backup > Master Password... (see master_password.rs)
@@ -627,6 +632,21 @@ BEGIN
     LTEXT           "Undo memory per document:",IDC_STATIC_PERFORMANCE_UNDO,79,162,118,8
     EDITTEXT        IDC_EDIT_PERFORMANCE_UNDO,201,160,24,12,ES_RIGHT | ES_NUMBER
     LTEXT           "MB   (1 - 4096, 0: no limit)",IDC_STATIC_PERFORMANCE_UNDO_MB,228,162,140,8
+END
+
+IDD_PREFERENCE_SUB_SEARCHING DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    CONTROL         "Highlight all matches in the text while Find or Replace is open",IDC_CHECK_HIGHLIGHTMATCHES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,184,350,10
+    CONTROL         "Find and Replace inline, in a small bar over the text instead of the dialog",IDC_CHECK_INLINEFIND,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,195,350,10
+END
+
+IDD_FIND_REPLACE_DLG DIALOGEX 0, 0, 412, 194
+STYLE DS_SETFONT | DS_FIXEDSYS | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_THICKFRAME
+FONT 8, "MS Shell Dlg", 0, 0, 0x0
+BEGIN
+    CONTROL         "Highlight all matches",IDC_CHECK_HIGHLIGHTALL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,190,70,100,10
 END
 
 IDD_PREFERENCE_SUB_BACKUP DIALOGEX 115, 10, 460, 205

@@ -37,6 +37,7 @@ pub fn defaults(title: &str, d: &mut DialogState) {
             d.set_text("IDC_FILLFINDWHAT_THRESHOLD_EDIT", "1024");
             d.set_checked("IDC_CHECK_FILL_FIND_FIELD_SELECT_CARET", true);
             d.set_checked("IDC_CHECK_SHOWONCEPERFOUNDLINE", true);
+            d.set_checked(crate::inline_find::HIGHLIGHT, true);
         }
         "Print" => {
             d.set_checked("IDC_CHECK_PRINTLINENUM", true);
@@ -774,12 +775,10 @@ pub fn searching(app: &App) -> Searching {
     }
 }
 
-/// Search > Find, Replace, Find in Files and Mark: opens the Find dialog
-/// on `tab`, filled as Preferences > Searching asks.
-pub fn open_find(app: &mut App, tab: usize) {
-    let s = searching(app);
-    let doc = &app.tab().doc;
-    let seed = if !s.fill_with_selection {
+/// What "Find what" is filled with: the selection or the word at the caret,
+/// as Preferences > Searching asks.
+pub fn find_seed(s: &Searching, doc: &nex_core::Document) -> Option<String> {
+    if !s.fill_with_selection {
         None
     } else if !doc.sel.is_empty() {
         Some(doc.selected_text())
@@ -789,9 +788,22 @@ pub fn open_find(app: &mut App, tab: usize) {
     } else {
         None
     }
-    .filter(|t| t.chars().count() <= s.fill_max);
+    .filter(|t| t.chars().count() <= s.fill_max)
+}
+
+/// Whether the selection is large enough to be searched alone.
+pub fn checks_in_selection(s: &Searching, doc: &nex_core::Document) -> bool {
     let selected = doc.sel.end() - doc.sel.start();
-    let several = doc.has_multiple();
+    s.in_selection_threshold != 0 && !doc.has_multiple() && selected >= s.in_selection_threshold
+}
+
+/// Search > Find, Replace, Find in Files and Mark: opens the Find dialog
+/// on `tab`, filled as Preferences > Searching asks.
+pub fn open_find(app: &mut App, tab: usize) {
+    let s = searching(app);
+    let doc = &app.tab().doc;
+    let seed = find_seed(&s, doc);
+    let in_selection = checks_in_selection(&s, doc);
     let dir = doc
         .path
         .as_ref()
@@ -800,10 +812,7 @@ pub fn open_find(app: &mut App, tab: usize) {
     app.dialogs.open_find(tab, seed);
     let find = &mut app.dialogs.find;
     if s.in_selection_threshold != 0 {
-        find.set_checked(
-            "IDC_IN_SELECTION_CHECK",
-            !several && selected >= s.in_selection_threshold,
-        );
+        find.set_checked("IDC_IN_SELECTION_CHECK", in_selection);
     }
     if tab == 2 && s.fill_dir_from_doc {
         if let Some(dir) = dir {

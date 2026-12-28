@@ -883,7 +883,7 @@ impl App {
                     IDM_SEARCH_FINDINFILES => 2,
                     _ => 4,
                 };
-                crate::prefs::open_find(self, tab);
+                crate::inline_find::open(self, ctx, tab);
             }
             IDM_SEARCH_FINDNEXT => {
                 dialogs::find_next(self, ctx, false);

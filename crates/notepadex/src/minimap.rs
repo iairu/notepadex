@@ -110,6 +110,9 @@ pub struct MapState {
     /// The lines with search hits, by colour (set before each frame).
     pub hits: Vec<(Arc<Vec<usize>>, Color32)>,
     searches: Vec<Search>,
+    /// The matches of the Find dialog or the inline Find bar, while they are
+    /// wanted (set before each frame).
+    pub found: Option<Found>,
     /// Those being made on another thread, for a long document.
     #[cfg(not(target_arch = "wasm32"))]
     searching: Vec<Searching>,
@@ -155,6 +158,14 @@ struct Search {
     /// Char ranges.
     ranges: Arc<Vec<(usize, usize)>>,
     lines: Arc<Vec<usize>>,
+}
+
+/// Every match of the text to find: char ranges, in order.
+#[derive(Debug, Clone)]
+pub struct Found {
+    pub ranges: Arc<Vec<(usize, usize)>>,
+    /// They are those of the text as it is now.
+    pub current: bool,
 }
 
 /// Longer documents (bytes) are searched on another thread.
@@ -792,17 +803,22 @@ pub fn prepare(
 ) {
     let on = app.settings.minimap || app.settings.scroll_marks;
     let active = app.active.min(app.tabs.len() - 1);
-    let find_open = app.dialogs.find_open && crate::views::document_index(app, active) == doc_index;
+    let bar = crate::inline_find::is_on(app, index);
+    let find_open =
+        bar || app.dialogs.find_open && crate::views::document_index(app, active) == doc_index;
+    // the inline bar counts them, and either may highlight them all
+    let wanted = bar || find_open && crate::inline_find::highlights(app);
     let find = Query::from_dialog(&app.dialogs.find);
     let mut state = std::mem::take(&mut app.tabs[index].view.map);
     let doc = &app.tabs[doc_index].doc;
     state.hits.clear();
+    state.found = None;
     let mut kept = Vec::new();
     #[cfg(not(target_arch = "wasm32"))]
-    let wanted = [smart.clone().unwrap_or_default(), find.clone()];
-    if on && doc.len_bytes() <= MAX_SEARCH {
+    let queries = [smart.clone().unwrap_or_default(), find.clone()];
+    if (on || wanted) && doc.len_bytes() <= MAX_SEARCH {
         if let Some(s) = smart
-            .filter(|q| !q.text.is_empty())
+            .filter(|q| on && !q.text.is_empty())
             .and_then(|q| state.search(doc, q, ctx))
         {
             kept.push(s.clone());
@@ -812,6 +828,12 @@ pub fn prepare(
         if !find.text.is_empty() && (find_open || !doc.sel.is_empty()) {
             if let Some(s) = state.search(doc, find, ctx) {
                 kept.push(s.clone());
+                if wanted {
+                    state.found = Some(Found {
+                        ranges: s.ranges.clone(),
+                        current: s.revision == doc.revision(),
+                    });
+                }
                 let sel = (doc.sel.start(), doc.sel.end());
                 if find_open || s.ranges.binary_search(&sel).is_ok() {
                     state
@@ -822,7 +844,7 @@ pub fn prepare(
         }
     }
     #[cfg(not(target_arch = "wasm32"))]
-    state.searching.retain(|s| wanted.contains(&s.query));
+    state.searching.retain(|s| queries.contains(&s.query));
     state.searches = kept;
     app.tabs[index].view.map = state;
 }
