@@ -56,6 +56,8 @@ pub struct ViewState {
     pub max_cols: usize,
     /// The same in points, in a font that is not monospaced.
     pub max_x: f32,
+    /// The line that is as wide as that.
+    pub widest: usize,
     /// The brace matching the one at the caret: the document, its revision
     /// and the place of the brace, and where the other one is.
     pub brace_match: Option<((u64, u64, usize), Option<usize>)>,
@@ -817,6 +819,13 @@ type LayoutKey = (
 );
 
 impl ViewState {
+    /// `line` ends at `end`, in a font that is not monospaced.
+    fn widen(&mut self, line: usize, end: f32) {
+        if end > self.max_x {
+            (self.max_x, self.widest) = (end, line);
+        }
+    }
+
     /// The visual rows of `doc`, made again only when it changed.
     pub fn layout(&mut self, doc: &Document, tab: usize) -> std::sync::Arc<Layout> {
         // (without folded lines the levels do not matter)
@@ -2536,10 +2545,8 @@ fn show_editor(
         None => s.font_style.column(ui, &font, advance),
     };
     let ch = advances.map_or(char_w, |a| a.digit);
-    if view.advances != advances {
-        // the text was zoomed, about
-        let before = view.advances.map_or(ch, |a| a.digit);
-        view.max_x *= ch / before.max(0.5);
+    let other_font = view.advances != advances;
+    if other_font {
         view.desired_x = None;
         view.advances = advances;
     }
@@ -3011,6 +3018,12 @@ fn show_editor(
         None => Vec::new(),
     };
     let lay = view.layout(doc, tab);
+    if let Some(a) = advances.filter(|_| other_font) {
+        // how far the text scrolls in this font, and not in the one before
+        let line = view.widest.min(lines.saturating_sub(1));
+        let cols = crate::long_line::cols(doc, line, tab);
+        view.max_x = crate::long_line::x_at(doc, line, cols, tab, a) as f32;
+    }
     let added = std::mem::take(&mut view.rows_added);
     let rows = lay.rows();
     // Typewriter Mode: the first and the last line reach the middle
@@ -3152,9 +3165,10 @@ fn show_editor(
             }
         }
     });
-    if let Some((_, col)) = reveal.filter(|_| !lay.is_wrapped()) {
+    if let Some((row, col)) = reveal.filter(|_| !lay.is_wrapped()) {
+        let line = lay.line_of_row(row).0;
         view.max_cols = view.max_cols.max(col);
-        view.max_x = view.max_x.max(reveal_x.unwrap_or(0.0));
+        view.widen(line, reveal_x.unwrap_or(0.0));
     }
     let content_w = if lay.is_wrapped() {
         0.0 // fits the window: no horizontal scrolling
@@ -4254,7 +4268,7 @@ fn show_editor(
             view.max_cols = view.max_cols.max(cols);
             if let Some(a) = advances.filter(|_| !lay.is_wrapped()) {
                 let end = row_of(doc, line_row, gap_of(line_row)).x(doc, line, cols, (a, tab));
-                view.max_x = view.max_x.max(end);
+                view.widen(line, end);
             }
             let on_screen = on_screen(doc, line);
             let chars: Vec<char> = text.chars().collect();

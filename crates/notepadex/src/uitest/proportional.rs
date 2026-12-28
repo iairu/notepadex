@@ -32,7 +32,8 @@ fn text() -> String {
     .join("\n")
 }
 
-/// The families to try: one with serifs and one without.
+/// The families to try: without serifs and with them, of each kind a wide
+/// one and one as narrow as those of Windows, where there are both.
 fn families(ui: &mut Ui) -> Vec<String> {
     let started = Instant::now();
     while !installed_fonts::list(None).is_some_and(|l| l.sorted_out) {
@@ -42,16 +43,19 @@ fn families(ui: &mut Ui) -> Vec<String> {
     }
     let list = installed_fonts::list(None).unwrap();
     let known = [
-        ["DejaVu Sans", "Arial", "Helvetica", "Liberation Sans"],
-        ["DejaVu Serif", "Georgia", "Times New Roman", "Times"],
+        (Kind::Sans, ["DejaVu Sans", "Verdana"]),
+        (Kind::Serif, ["DejaVu Serif", "Georgia"]),
+        (Kind::Sans, ["Liberation Sans", "Arial"]),
+        (Kind::Serif, ["Liberation Serif", "Times New Roman"]),
     ];
-    let mut out = Vec::new();
-    for (names, kind) in known.iter().zip([Kind::Sans, Kind::Serif]) {
+    let mut out: Vec<String> = Vec::new();
+    for (kind, names) in known {
         let named = names
             .iter()
             .find_map(|n| list.families.iter().find(|f| f.name == *n));
         let any = || list.families.iter().find(|f| f.kind == Some(kind));
-        out.extend(named.or_else(any).map(|f| f.name.clone()));
+        let name = named.or_else(any).map(|f| f.name.clone());
+        out.extend(name.filter(|n| !out.contains(n)));
     }
     out
 }
@@ -122,7 +126,8 @@ fn text_and_caret_go_together() {
         for (n, dark) in [false, true].into_iter().enumerate() {
             let mut ui = open(dark);
             // one of them in each
-            for name in families(&mut ui).into_iter().skip(n).step_by(2) {
+            let names = families(&mut ui).into_iter().skip(n).step_by(2);
+            for (nth, name) in names.enumerate() {
                 use_font(&mut ui, &name);
                 ui.app().tab().view.scroll_to_left = Some(0.0);
                 caret_to(&mut ui, 0);
@@ -163,21 +168,23 @@ fn text_and_caret_go_together() {
                         wrong.check(drawn.is_some_and(|x| (x - there).abs() < 0.6), || {
                             format!("{name}: line {line}: {got} is at {there}, drawn at {drawn:?}")
                         });
-                        // (each of what is not plain letters)
-                        let step = if matches!(line, 0..=2) && b - pos > 4 {
-                            4
-                        } else {
-                            1
+                        // (each of what is not plain letters, in the
+                        // first font)
+                        let step = match line {
+                            0..=2 if b - pos > 4 => 4,
+                            _ if nth > 0 && b - pos > 6 => 6,
+                            _ => 1,
                         };
                         for _ in 0..step {
                             pos = ui.app().tab().doc.next_pos(pos).max(pos + 1);
                         }
                     }
                 }
-                // up and down: about straight
-                let (a, _) = line_ends(&mut ui, 2);
-                caret_to(&mut ui, a + 12);
-                let from = place(&mut ui, a + 12).x;
+                // up and down: about straight (from where the narrow line
+                // above reaches too)
+                let start = line_ends(&mut ui, 2).0 + 8;
+                caret_to(&mut ui, start);
+                let from = place(&mut ui, start).x;
                 for key in [Key::ArrowUp, Key::ArrowUp, Key::ArrowDown, Key::ArrowDown] {
                     ui.key(Modifiers::NONE, key);
                     let caret = ui.app().tab().doc.sel.caret;
@@ -187,7 +194,7 @@ fn text_and_caret_go_together() {
                     });
                 }
                 let caret = ui.app().tab().doc.sel.caret;
-                wrong.check(caret == a + 12, || format!("{name}: up and down: {caret}"));
+                wrong.check(caret == start, || format!("{name}: up and down: {caret}"));
             }
         }
         wrong.finish();
@@ -266,6 +273,8 @@ fn long_lines_scroll_to_their_ends() {
 #[test]
 fn wrapped_rows_fill_the_window() {
     isolated("proportional::wrapped_rows_fill_the_window", || {
+        /// How much wider bold text is, at most.
+        const BOLD: f32 = 1.2;
         let mut wrong = Problems::default();
         let mut ui = open(false);
         ui.app().settings.word_wrap = true;
@@ -291,6 +300,7 @@ fn wrapped_rows_fill_the_window() {
                 for line in 9..12 {
                     let (start, len) = (doc.line_start(line), doc.line_end(line));
                     let (len, rows) = (len - start, lay.row_count(line));
+                    let text = doc.line_text(line);
                     wrong.check(rows > 1 || line == 9, || {
                         format!("{name}: {line} is one row")
                     });
@@ -302,9 +312,21 @@ fn wrapped_rows_fill_the_window() {
                         wrong.check(x <= right && b > a, || {
                             format!("{name}, {width}: row {seg} of {line} ends at {x} of {right}")
                         });
-                        let full = left + (right - left) * 0.7;
-                        wrong.check(x > full || seg + 1 == rows, || {
-                            format!("{name}, {width}: row {seg} of {line} ends at {x} already")
+                        if seg + 1 == rows {
+                            continue;
+                        }
+                        // the word after it had no room, were the row bold
+                        let from = start + b;
+                        let word = text[b..].find(' ').unwrap_or(len - b);
+                        let word =
+                            area.place(&lay, doc, from + word).x - area.place(&lay, doc, from).x;
+                        let space = area.cell.x;
+                        let wide = (x - left + space + word) * BOLD;
+                        wrong.check(left + wide > right, || {
+                            format!(
+                                "{name}, {width}: row {seg} of {line} ends at {x} of {right}, \
+                                 the next word takes {word}"
+                            )
                         });
                     }
                 }
