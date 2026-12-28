@@ -206,6 +206,7 @@ pub use native::run::EframeWinitApplication;
 #[cfg(any(feature = "glow", feature = "wgpu_no_default_features"))]
 pub use native::{
     pace::{Pace, set_pace},
+    epi_integration::shifted_minus,
     reset::simulate_graphics_reset,
 };
 

@@ -78,7 +78,7 @@ impl Risk {
         match self {
             Risk::AllowRequests => !crate::platform::IS_WEB,
             // (there, a file is all there is)
-            Risk::PlainKeys => !secrets::file_only(),
+            Risk::PlainKeys => !secrets::file_only_known(),
             _ => true,
         }
     }
@@ -97,14 +97,25 @@ fn to_text(risks: &[Risk]) -> String {
     ids.join(",")
 }
 
+/// What is allowed as far as it is known: nothing until it was read.
 fn all() -> Vec<Risk> {
-    let mut allowed = ALLOWED.lock().unwrap_or_else(|e| e.into_inner());
-    allowed
-        .get_or_insert_with(|| parse(&secrets::read(ACCOUNT).unwrap_or_default()))
-        .clone()
+    let allowed = ALLOWED.lock().unwrap_or_else(|e| e.into_inner());
+    allowed.clone().unwrap_or_default()
 }
 
-/// Whether the user allowed it.
+/// Reads what is allowed, the first time. Waits for the credential store, so
+/// not on the window's thread.
+pub(super) fn read() -> Vec<Risk> {
+    let known = || ALLOWED.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(risks) = known().as_ref() {
+        return risks.clone();
+    }
+    // (not locked meanwhile: the window looks into it)
+    let risks = parse(&secrets::read(ACCOUNT).unwrap_or_default());
+    known().get_or_insert(risks).clone()
+}
+
+/// Whether the user allowed it, and that was read ([`secrets::look`]).
 pub fn allowed(risk: Risk) -> bool {
     all().contains(&risk)
 }
@@ -189,6 +200,11 @@ pub(super) fn frame(app: &mut App, ctx: &egui::Context) {
 
 fn contents(ui: &mut egui::Ui, w: &mut Window) {
     ui.label(tr("These options are off because they can cost you files, passwords or money. Each one is turned on by typing a sentence, and stays on for this computer until you turn it off.").as_ref());
+    if !secrets::look(ui.ctx()) {
+        ui.add_space(8.0);
+        ui.weak(tr("Waiting for the system keyring…").as_ref());
+        return;
+    }
     for risk in Risk::ALL.into_iter().filter(|r| r.applies()) {
         ui.add_space(8.0);
         ui.separator();

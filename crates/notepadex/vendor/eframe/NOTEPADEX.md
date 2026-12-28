@@ -50,5 +50,10 @@ On Windows a key that does nothing is pressed then, so that the Start menu does
 not open when the Windows key is let go (`EpiIntegration::on_window_event`,
 `keep_start_menu_closed`).
 
+Shift and the `-` key are `Key::Minus` on every keyboard. egui has no name for `_`
+and took the key of that place on a US keyboard, so Ctrl+Shift+- was Ctrl+Shift+/
+on Slovak, Czech, German and other ones (`shifted_minus` in
+`src/native/epi_integration.rs`).
+
 When a newer version does this, remove this folder and the line in
 `[patch.crates-io]`.

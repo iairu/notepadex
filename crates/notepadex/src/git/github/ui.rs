@@ -269,7 +269,7 @@ impl GitHub {
                     }
                 });
             });
-            let kept = if crate::agent::secrets::file_only() {
+            let kept = if crate::agent::secrets::file_only_soon(ui.ctx()) {
                 "The token is kept in a file in the settings folder that only you can read."
             } else {
                 "The token is kept in the system's credential store."

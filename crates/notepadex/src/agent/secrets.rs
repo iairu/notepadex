@@ -5,11 +5,15 @@
 //! settings folder. The web app encrypts them (`secrets_web.rs`). The provider's environment variable
 //! (`ANTHROPIC_API_KEY`…) is used when no key is saved.
 //!
-//! Keys are read once and kept in memory for the session.
+//! Keys are read once and kept in memory for the session. The store may ask
+//! the user first, or never answer (a keyring that is locked), so the
+//! window's thread does not read it: it calls [`look`], and takes what is
+//! known so far ([`known_key`], [`file_only_known`]).
 
 use super::providers::Provider;
 use super::unsafe_options;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::Mutex;
 
 /// The service name the keys are saved under.
@@ -33,10 +37,97 @@ fn account(p: Provider) -> String {
     format!("{}-api-key", p.id())
 }
 
-/// The key to use, and where it comes from.
+// ----- what the window knows -----------------------------------------------------
+
+/// How far reading the keys is.
+static LOOKED: AtomicU8 = AtomicU8::new(NOT_YET);
+const NOT_YET: u8 = 0;
+const READING: u8 = 1;
+const READ: u8 = 2;
+
+/// Reads the keys and what the user allowed, once and on another thread
+/// where the store may take its time. True when they are known.
+pub fn look(ctx: &egui::Context) -> bool {
+    let first = LOOKED
+        .compare_exchange(NOT_YET, READING, Ordering::AcqRel, Ordering::Acquire)
+        .is_ok();
+    if first {
+        let wake = ctx.clone();
+        apart(move || {
+            file_only();
+            unsafe_options::read();
+            for p in Provider::HOSTED {
+                saved(p);
+            }
+            // (not when the keys changed meanwhile: they are read again)
+            let _ = LOOKED.compare_exchange(READING, READ, Ordering::AcqRel, Ordering::Acquire);
+            wake.request_repaint();
+        });
+    }
+    looked()
+}
+
+/// The keys were read.
+pub fn looked() -> bool {
+    LOOKED.load(Ordering::Acquire) == READ
+}
+
+/// Does `f`, which uses the store, without the window waiting for it. The
+/// Windows Credential Manager and a browser answer at once.
+pub fn apart(f: impl FnOnce() + Send + 'static) {
+    #[cfg(unix)]
+    std::thread::spawn(f);
+    #[cfg(not(unix))]
+    f();
+}
+
+/// The key to use as far as it is known: never waits for the store.
+pub fn known_key(p: Provider) -> (Option<String>, Source) {
+    let cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    let kept = cache.as_ref().and_then(|m| m.get(&p).cloned()).flatten();
+    drop(cache);
+    let plain = file_only_known() || unsafe_options::allowed(unsafe_options::Risk::PlainKeys);
+    with_source(p, kept, || plain)
+}
+
+/// [`file_only`] as far as it is known, without waiting for the store.
+pub fn file_only_known() -> bool {
+    imp::file_only_known()
+}
+
+/// The same, and finds out for the next frames.
+pub fn file_only_soon(ctx: &egui::Context) -> bool {
+    static ASKED: std::sync::Once = std::sync::Once::new();
+    ASKED.call_once(|| {
+        let wake = ctx.clone();
+        apart(move || {
+            file_only();
+            wake.request_repaint();
+        });
+    });
+    file_only_known()
+}
+
+/// The store did not answer in time, and is not asked any more.
+pub fn silent() -> bool {
+    imp::silent()
+}
+
+// ----- the keys ------------------------------------------------------------------
+
+/// The key to use, and where it comes from. Waits for the store, so not on
+/// the window's thread.
 pub fn key(p: Provider) -> (Option<String>, Source) {
-    if let Some(k) = saved(p) {
-        let source = if file_only() || plain() {
+    with_source(p, saved(p), || file_only() || plain())
+}
+
+fn with_source(
+    p: Provider,
+    kept: Option<String>,
+    in_file: impl Fn() -> bool,
+) -> (Option<String>, Source) {
+    if let Some(k) = kept {
+        let source = if in_file() {
             Source::File
         } else {
             Source::Store
@@ -56,18 +147,21 @@ pub fn key(p: Provider) -> (Option<String>, Source) {
 
 /// The saved key (not the environment's).
 fn saved(p: Provider) -> Option<String> {
-    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    let cache = || CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(known) = cache().as_ref().and_then(|m| m.get(&p)) {
+        return known.clone();
+    }
+    // (not locked meanwhile: the window looks into it)
+    let kept = || imp::read(&account(p));
+    let key = match plain() {
+        true => file::read(&account(p)).or_else(kept),
+        false => kept(),
+    };
+    let key = key.filter(|k| !k.is_empty());
+    // one that was saved meanwhile stays
+    let mut cache = cache();
     let map = cache.get_or_insert_with(HashMap::new);
-    map.entry(p)
-        .or_insert_with(|| {
-            let kept = || imp::read(&account(p));
-            let key = match plain() {
-                true => file::read(&account(p)).or_else(kept),
-                false => kept(),
-            };
-            key.filter(|k| !k.is_empty())
-        })
-        .clone()
+    map.entry(p).or_insert(key).clone()
 }
 
 /// Saves a key; an empty one removes the saved key.
@@ -101,7 +195,7 @@ pub fn set(p: Provider, key: &str) -> Result<(), String> {
 
 /// The user allowed keys in the file, though there is a credential store.
 fn plain() -> bool {
-    !file_only() && unsafe_options::allowed(unsafe_options::Risk::PlainKeys)
+    !file_only() && unsafe_options::read().contains(&unsafe_options::Risk::PlainKeys)
 }
 
 type Write<'a> = &'a mut dyn FnMut(&str, &str) -> Result<(), String>;
@@ -127,28 +221,25 @@ pub fn accounts() -> Vec<String> {
     Provider::ALL.into_iter().map(account).collect()
 }
 
-/// Moves the keys from the credential store to the file.
+/// Moves the keys from the credential store to the file. What is known of
+/// them stays right.
 pub(super) fn to_plain() -> Result<(), String> {
-    let r = shift(
+    shift(
         &accounts(),
         &|a| imp::read(a),
         &mut |a, k| file::write(a, k),
         &mut |a| imp::delete(a),
-    );
-    *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = None;
-    r
+    )
 }
 
 /// And back.
 pub(super) fn from_plain() -> Result<(), String> {
-    let r = shift(
+    shift(
         &accounts(),
         &|a| file::read(a),
         &mut |a, k| imp::write(a, k, "NotepadEX API key"),
         &mut |a| file::delete(a),
-    );
-    *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = None;
-    r
+    )
 }
 
 /// The master password was set or entered: keys in the file are encrypted
@@ -157,6 +248,7 @@ pub(super) fn from_plain() -> Result<(), String> {
 pub fn master_opened() {
     file::seal_all();
     *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    LOOKED.store(NOT_YET, Ordering::Release);
 }
 
 // ----- other secrets (the passwords of crate::database) -------------------------
@@ -233,7 +325,8 @@ pub fn delete(account: &str) -> Result<(), String> {
     imp::delete(account)
 }
 
-/// No credential store: keys go to a file.
+/// No credential store: keys go to a file. May wait for the store, so not on
+/// the window's thread.
 pub fn file_only() -> bool {
     imp::file_only()
 }
@@ -385,6 +478,14 @@ mod imp {
         true
     }
 
+    pub fn file_only_known() -> bool {
+        true
+    }
+
+    pub fn silent() -> bool {
+        false
+    }
+
     pub fn write(account: &str, key: &str, _label: &str) -> Result<(), String> {
         super::file::write(account, key)
     }
@@ -408,6 +509,14 @@ mod imp {
     }
 
     pub fn file_only() -> bool {
+        false
+    }
+
+    pub fn file_only_known() -> bool {
+        false
+    }
+
+    pub fn silent() -> bool {
         false
     }
 
@@ -480,6 +589,14 @@ mod imp {
     use std::process::Command;
 
     pub fn file_only() -> bool {
+        false
+    }
+
+    pub fn file_only_known() -> bool {
+        false
+    }
+
+    pub fn silent() -> bool {
         false
     }
 
@@ -556,83 +673,8 @@ mod imp {
 }
 
 #[cfg(all(unix, not(target_os = "macos")))]
-mod imp {
-    use super::{file, SERVICE};
-    use std::io::Write;
-    use std::process::{Command, Stdio};
-    use std::sync::OnceLock;
-
-    /// `secret-tool` (libsecret) is there and a Secret Service answers.
-    fn has_store() -> bool {
-        static HAS: OnceLock<bool> = OnceLock::new();
-        *HAS.get_or_init(|| {
-            Command::new("secret-tool")
-                .args(["search", "service", SERVICE])
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status()
-                .is_ok_and(|s| s.success() || s.code() == Some(1))
-        })
-    }
-
-    pub fn file_only() -> bool {
-        !has_store()
-    }
-
-    pub fn read(account: &str) -> Option<String> {
-        if !has_store() {
-            return file::read(account);
-        }
-        let out = Command::new("secret-tool")
-            .args(["lookup", "service", SERVICE, "account", account])
-            .stderr(Stdio::null())
-            .output()
-            .ok()?;
-        out.status
-            .success()
-            .then(|| String::from_utf8_lossy(&out.stdout).trim().to_string())
-    }
-
-    pub fn write(account: &str, key: &str, label: &str) -> Result<(), String> {
-        if !has_store() {
-            return file::write(account, key);
-        }
-        let mut child = Command::new("secret-tool")
-            .args([
-                "store",
-                &format!("--label={label}"),
-                "service",
-                SERVICE,
-                "account",
-                account,
-            ])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|e| e.to_string())?;
-        if let Some(mut stdin) = child.stdin.take() {
-            let _ = stdin.write_all(key.as_bytes());
-        }
-        match child.wait() {
-            Ok(s) if s.success() => Ok(()),
-            _ => Err("The key could not be saved in the Secret Service.".into()),
-        }
-    }
-
-    // secret-tool reads the secret from its input
-    pub use write as write_hidden;
-
-    pub fn delete(account: &str) -> Result<(), String> {
-        if !has_store() {
-            return file::delete(account);
-        }
-        let _ = Command::new("secret-tool")
-            .args(["clear", "service", SERVICE, "account", account])
-            .output();
-        Ok(())
-    }
-}
+#[path = "secret_tool.rs"]
+mod imp;
 
 #[cfg(test)]
 mod tests {
