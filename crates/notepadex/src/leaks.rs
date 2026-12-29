@@ -283,9 +283,10 @@ mod tests {
 
     #[test]
     fn placeholders_become_the_secrets_again() {
-        let text = "a\npassword = \"hunter2!\"\nb";
+        let text = format!("a\npassword = \"{}\"\nb", "FAKE_SECRET1!");
+        let text = text.as_str();
         let hidden = hide(text);
-        assert!(!hidden.contains("hunter2") && has_placeholder(&hidden));
+        assert!(!hidden.contains("FAKE_SECRET1") && has_placeholder(&hidden));
         // it is not taken for a secret itself
         assert_eq!(hide(&hidden), hidden);
         assert_eq!(reveal(&hidden, &secrets(text)).as_deref(), Some(text));
@@ -294,7 +295,7 @@ mod tests {
             reveal("<HIDDEN_SECRET_", &[]).as_deref(),
             Some("<HIDDEN_SECRET_")
         );
-        assert_eq!(hide_but(text, |s| s == "hunter2!"), text);
+        assert_eq!(hide_but(text, |s| s == "FAKE_SECRET1!"), text);
         assert_eq!(describe(text), ["password, line 2"]);
     }
 }

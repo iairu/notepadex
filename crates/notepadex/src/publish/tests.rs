@@ -9,7 +9,7 @@ const HOME: &str = "# Home\n\nStart with [[Garden]], [[Garden#Second Bed|the bed
     ![[Garden#Second Bed]]\n\n![[pic.png|120]] ![Sound](files/rec%20a.ogg) [paper](files/paper.pdf)\n\n\
     ```rust\nfn main() { let a = \"%%kept%%\"; }\n```\n\n\
     ```dataview\nTABLE status FROM #garden\n```\n\n```mermaid\ngraph TD\n  Seed --> Plant\n```\n\n<script>alert(2)</script>\n\n$x^2$\n";
-const GARDEN: &str = "---\ntitle: The Garden\ntags: [garden]\nstatus: growing\nsecret: hush\n---\n\nText[^1] ![[Home]]\n\n## First Bed\n\nBeans\n\n## Second Bed\n\nPeas, back to [[Home]] and [[#First Bed]]\n\n[^1]: A note\n";
+const GARDEN: &str = "---\ntitle: The Garden\ntags: [garden]\nstatus: growing\nsecret: FAKE SECRET\n---\n\nText[^1] ![[Home]]\n\n## First Bed\n\nBeans\n\n## Second Bed\n\nPeas, back to [[Home]] and [[#First Bed]]\n\n[^1]: A note\n";
 const CANVAS: &str = r##"{"nodes":[
     {"id":"a","type":"text","text":"Read [[Garden]] <b>x</b>","x":-100,"y":0,"width":200,"height":80,"color":"4"},
     {"id":"b","type":"file","file":"Travel/Lisbon.md","x":300,"y":0,"width":200,"height":200},
@@ -165,7 +165,7 @@ fn a_website_of_notes() {
             "href=\"index.html\"",
             "footnote",
         ],
-        &["hush"],
+        &["FAKE SECRET"],
     );
     let board = text(&site, "travel/board.html");
     check(
@@ -191,7 +191,10 @@ fn a_website_of_notes() {
         assert!(!url.contains("private") && !url.contains("unused"), "{url}");
         if let Content::Data(d) = content {
             let t = String::from_utf8_lossy(d);
-            assert!(!t.contains("Dear diary") && !t.contains("hush"), "{url}");
+            assert!(
+                !t.contains("Dear diary") && !t.contains("FAKE SECRET"),
+                "{url}"
+            );
             assert!(!t.contains("do not tell") && !t.contains("/vault"), "{url}");
         }
     }

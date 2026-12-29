@@ -10,7 +10,7 @@ Where the NotepadEX icon comes from on each platform.
 | Windows, files of a type with its own icon (.md, .rs, .pdf, ...) | `docs/brand/file-icons/*.ico`, embedded in `notepadex.exe` as icons 101 and up | `docs/brand/file-icons/types.tsv`, through `crates/notepadex/build.rs`, `installer/FileTypes.wxs` and `file_type_icons.rs` |
 | macOS, documents | `macos/NotepadEX-document.icns`, the same page icon | `CFBundleTypeIconFile` in `macos/Info.plist` |
 | macOS, files of a type with its own icon | `macos/file-icons/*.icns` | the same |
-| Linux | `docs/brand/png/icon-*.png` and `logo/mark.svg` in the hicolor theme, `notepadex.desktop` | `linux/install.sh` |
+| Linux | `docs/brand/png/icon-*.png` and `logo/mark.svg` in the hicolor theme, `notepadex.desktop` | `linux/install.sh`, and Settings > Add to Applications Menu... (`crates/notepadex/src/app_menu.rs`) |
 | macOS | `macos/NotepadEX.icns`, from `docs/brand/png/app-icon-1024.png` | `macos/make-app.sh` |
 | Every desktop, the window | the `.ico` (the app tile on macOS), set at start | `crates/notepadex/src/main.rs` |
 | Web app | favicon and manifest icons | `website/` |

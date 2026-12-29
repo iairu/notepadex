@@ -179,6 +179,9 @@ fn ways(wanted: Option<&str>) -> &'static [Way] {
 /// Opens the window and runs the program in it, with the first way of
 /// drawing that works.
 pub fn run(options: NativeOptions, wanted: Option<&str>, create: AppCreator<'_>) -> eframe::Result {
+    // the thread that makes the windows
+    #[cfg(windows)]
+    crate::sharpness::begin();
     // taken once the window is there: from then on nothing is tried again
     let create = Rc::new(RefCell::new(Some(create)));
     let mut failed = Vec::new();
@@ -283,6 +286,7 @@ mod display {
         let Ok(RawWindowHandle::Win32(window)) = cc.window_handle().map(|h| h.as_raw()) else {
             return;
         };
+        crate::sharpness::window(window.hwnd.get());
         let ctx = Box::into_raw(Box::new(cc.egui_ctx.clone()));
         // SAFETY: the window of this thread. `ctx` lives until it is gone.
         unsafe {

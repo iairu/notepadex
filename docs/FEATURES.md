@@ -38,6 +38,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Passwords out of sight:** passwords and keys show as dots in the text, panels and terminals (**View > Hide Passwords and Keys**), always while you share your screen, and copied ones stay out of the clipboard history and cloud clipboard of Windows.
 - **Lock when away:** with a master password, the files are hidden after some minutes without use or with Ctrl+Shift+F12. [Details](RECOVERY.md#lock).
 - **Backup and moving:** settings, sessions, unsaved text, plugins and passwords in one password-protected file, for a new computer, or made every day or week in a folder of your choice. See [docs/BACKUP.md](BACKUP.md).
+- **Applications menu on Linux:** Settings > Add to Applications Menu... registers the AppImage or the unpacked program with its icon, for all users in `/usr/share/applications` or only for you.
 - **HTTP client:** requests in `.http` files sent from the editor, the response beside them, with variables, environments, history and cURL in and out; HTTP/2, WebSocket connections, gRPC calls, and scripts that check the answers. See [docs/HTTP_CLIENT.md](HTTP_CLIENT.md).
 - **Web pages:** an HTML page in your browser updates as you type, with its CSS and JavaScript, and opens on your phone when you allow it.
 - **Data files:** JSON, YAML, TOML and XML as an editable tree beside the text, with JSONPath and XPath queries, formatting that keeps comments, sorting, conversion between the four, and JSON Schema checks.

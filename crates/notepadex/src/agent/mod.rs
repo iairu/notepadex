@@ -912,6 +912,11 @@ pub struct Agent {
     /// The API keys being typed in the settings.
     key_inputs: std::collections::HashMap<Provider, String>,
     key_message: Option<(bool, String)>,
+    /// A key being saved or removed: whose, whether it is removed, and what
+    /// came of it.
+    key_rx: Option<Receiver<(Provider, bool, Result<(), String>)>>,
+    /// The saved keys are being read; then their providers are asked too.
+    keys_due: bool,
     thread: Thread,
     /// Earlier threads, the latest first.
     history: Vec<Thread>,
@@ -1120,6 +1125,7 @@ impl Agent {
 
     /// Asks Ollama and every hosted provider with a key for their models.
     pub fn refresh(&mut self, ctx: &egui::Context) {
+        self.keys_due = !secrets::look(ctx);
         let url = self.settings.base_url();
         let (tx, rx) = std::sync::mpsc::channel();
         let ready: Vec<Provider> = Provider::ALL.into_iter().filter(|p| p.ready()).collect();
@@ -1186,15 +1192,34 @@ impl Agent {
     /// Saves a provider's API key, or removes it when `key` is empty.
     fn set_key(&mut self, ctx: &egui::Context, p: Provider, key: &str) {
         let removing = key.trim().is_empty();
-        self.key_message = Some(match secrets::set(p, key) {
-            Ok(()) if removing => (true, format!("The {} key was removed.", p.title())),
-            Ok(()) => (true, format!("The {} key was saved.", p.title())),
-            Err(e) => (false, e),
+        let (tx, rx) = std::sync::mpsc::channel();
+        let (key, wake) = (key.to_string(), ctx.clone());
+        secrets::apart(move || {
+            let _ = tx.send((p, removing, secrets::set(p, &key)));
+            wake.request_repaint();
         });
-        if removing && self.settings.provider == p && !p.ready() {
-            self.settings.model.clear();
+        self.key_message = None;
+        self.key_rx = Some(rx);
+        self.key_kept(ctx);
+    }
+
+    /// What came of saving a key, once the credential store answered; and
+    /// the keys that were read.
+    fn key_kept(&mut self, ctx: &egui::Context) {
+        if let Some((p, removing, r)) = self.key_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
+            self.key_rx = None;
+            self.key_message = Some(match r {
+                Ok(()) if removing => (true, format!("The {} key was removed.", p.title())),
+                Ok(()) => (true, format!("The {} key was saved.", p.title())),
+                Err(e) => (false, e),
+            });
+            if removing && self.settings.provider == p && !p.ready() {
+                self.settings.model.clear();
+            }
+            self.refresh(ctx);
+        } else if self.loaded && secrets::look(ctx) && self.keys_due {
+            self.refresh(ctx);
         }
-        self.refresh(ctx);
     }
 
     /// The model's name for showing: "Claude Opus 5.5 (Anthropic)".
@@ -2091,6 +2116,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     unsafe_options::frame(app, ctx);
     let a = &mut app.agent;
     a.keep_threads(Some(ctx), false);
+    a.key_kept(ctx);
     if let Some(rx) = &a.models_rx {
         let got: Vec<_> = rx.try_iter().collect();
         for (p, r) in got {
@@ -3113,7 +3139,11 @@ fn keys_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
         crate::native_lang::ui("Keys are kept encrypted in this browser and are sent only to their provider. Do not save one on a shared computer.")
     } else if crate::platform::IS_WEB {
         crate::native_lang::ui("This browser can't encrypt keys here, so they are kept only until you close the page. They are sent only to their provider.")
-    } else if secrets::file_only() {
+    } else if !secrets::looked() {
+        crate::native_lang::ui("Waiting for the system keyring…")
+    } else if secrets::silent() {
+        crate::native_lang::ui("The system keyring does not answer, so the saved keys cannot be read. Unlock it, then start NotepadEX again.")
+    } else if secrets::file_only_known() {
         crate::native_lang::ui("No system keychain was found: keys are kept in apiKeys.json in the settings folder, readable only by you.")
     } else if unsafe_options::allowed(unsafe_options::Risk::PlainKeys) {
         crate::native_lang::ui("Keys are kept as plain text in apiKeys.json in the settings folder, as you allowed in Unsafe Options.")
@@ -3126,7 +3156,7 @@ fn keys_ui(ui: &mut Ui, a: &mut Agent, actions: &mut Vec<Action>) {
     };
     ui.add(egui::Label::new(RichText::new(store.as_ref()).small().weak()).wrap());
     for p in Provider::HOSTED {
-        let (key, source) = secrets::key(p);
+        let (key, source) = secrets::known_key(p);
         ui.horizontal(|ui| {
             ui.label(format!("{}:", p.title()));
             match (&key, source) {

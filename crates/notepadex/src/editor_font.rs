@@ -14,7 +14,9 @@
 //! the fallback fonts for characters it lacks, and a colour emoji font.
 
 use crate::syntax::Paint;
+use egui::epaint::text::{HintingTarget, SmoothHinting};
 use egui::{Color32, FontFamily, FontId};
+use nex_letters::Look;
 use nex_syntax::StyleSheet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -268,21 +270,19 @@ pub struct EditorFont {
     slots: u16,
     wanted: Wanted,
     loaded: Loaded,
-    /// Stems and columns on whole pixels.
-    sharp: bool,
+    look: Look,
     /// Given to egui this frame: drawn with from the next one.
     pending: bool,
     ready: bool,
 }
 
 impl EditorFont {
-    /// Follows the theme's font name and Preferences > Fonts; `sharp`
-    /// fits the stems of the letters to the pixels. True when egui's fonts
-    /// must be set again.
-    pub fn sync(&mut self, wanted: Wanted, sharp: bool) -> bool {
+    /// Follows the theme's font name and Preferences > Fonts, and how the
+    /// letters are to look. True when egui's fonts must be set again.
+    pub fn sync(&mut self, wanted: Wanted, look: Look) -> bool {
         let mut rebuild = false;
-        if sharp != self.sharp {
-            self.sharp = sharp;
+        if look != self.look {
+            self.look = look;
             rebuild = true;
         }
         if wanted != self.wanted {
@@ -372,6 +372,11 @@ impl EditorFont {
         true
     }
 
+    #[cfg(test)]
+    pub fn look(&self) -> Look {
+        self.look
+    }
+
     pub fn ready(&self) -> bool {
         self.ready && self.loaded.editor.is_some()
     }
@@ -396,13 +401,28 @@ impl EditorFont {
     pub fn add_to(&self, defs: &mut egui::FontDefinitions) {
         let fit = |data: &Arc<egui::FontData>| {
             let mut data = data.clone();
-            if self.sharp {
-                Arc::make_mut(&mut data).tweak.hinting_target = sharp_hinting();
+            if self.look != Look::Natural {
+                let tweak = &mut Arc::make_mut(&mut data).tweak;
+                tweak.hinting_target = target(self.look);
+                // the same letter looks the same wherever it stands
+                tweak.subpixel_binning = Some(false);
             }
             data
         };
-        for data in defs.font_data.values_mut() {
-            *data = fit(data);
+        // The text of the interface keeps its shades of grey and the places
+        // between the pixels: it is not in columns, and would be unevenly
+        // spaced. (On Windows it is fitted as far as that allows anyway.)
+        if self.look == Look::Fitted && !cfg!(windows) {
+            for data in defs.font_data.values_mut() {
+                Arc::make_mut(data).tweak.hinting_target = target(Look::Fitted);
+            }
+        }
+        // the editor's until the chosen font is there
+        let first = defs.families.get(&FontFamily::Monospace);
+        if let Some(key) = first.and_then(|f| f.first()).cloned() {
+            if let Some(data) = defs.font_data.get_mut(&key) {
+                *data = fit(data);
+            }
         }
         let mut builtin = defs
             .families
@@ -465,14 +485,39 @@ impl EditorFont {
     }
 }
 
-/// Hinting that fits the stems to the pixels across as well as up and
-/// down, for screens whose pixels show.
-fn sharp_hinting() -> egui::epaint::text::HintingTarget {
-    egui::epaint::text::HintingTarget::Smooth(egui::epaint::text::SmoothHinting {
-        light: false,
-        symmetric_rendering: false,
-        preserve_linear_metrics: false,
-    })
+/// How the editor's letters are to look: `smooth` is Preferences > Editing 1 >
+/// Smooth font, `sharp` Preferences > Fonts > Sharp text.
+///
+/// Smooth is the usual anti-aliasing, with the stems on whole pixels where
+/// the screen is coarse enough for that to show. Not smooth is without any.
+pub fn letters(smooth: bool, sharp: bool, pixels_per_point: f32) -> Look {
+    match smooth {
+        false => Look::Mono,
+        true if sharp && pixels_per_point < SHARP_BELOW => Look::Fitted,
+        true => Look::Natural,
+    }
+}
+
+/// What tells egui about a look, and [`crate::rendering`] through it.
+fn target(look: Look) -> HintingTarget {
+    match look {
+        Look::Natural => HintingTarget::default(),
+        // the stems across as well as up and down
+        Look::Fitted => HintingTarget::Smooth(SmoothHinting {
+            light: false,
+            symmetric_rendering: false,
+            preserve_linear_metrics: false,
+        }),
+        Look::Mono => HintingTarget::Mono,
+    }
+}
+
+/// The look that [`target`] was made from.
+pub fn look(of: HintingTarget) -> Look {
+    [Look::Fitted, Look::Mono]
+        .into_iter()
+        .find(|l| target(*l) == of)
+        .unwrap_or(Look::Natural)
 }
 
 /// Below this many pixels a point, stems are fitted to the pixels; finer
@@ -687,6 +732,49 @@ mod tests {
         assert!(!defs
             .families
             .contains_key(&FontFamily::Name(EMOJI_FAMILY.into())));
+    }
+
+    #[test]
+    fn letters_without_smooth_font_have_no_grey() {
+        use egui::epaint::text::{Fonts, TextOptions};
+        for smooth in [true, false] {
+            let f = EditorFont {
+                look: letters(smooth, true, 1.0),
+                ..Default::default()
+            };
+            let mut defs = egui::FontDefinitions::default();
+            f.add_to(&mut defs);
+            let mut fonts = Fonts::new(TextOptions::default(), defs);
+            // curves: grey at any size
+            let glyphs = fonts.with_pixels_per_point(1.0).layout_no_wrap(
+                "SOs%".into(),
+                FontId::monospace(13.33),
+                Color32::WHITE,
+            );
+            let image = fonts.image();
+            let mut grey = 0;
+            for g in &glyphs.rows[0].glyphs {
+                let uv = g.uv_rect;
+                for y in uv.min[1]..uv.max[1] {
+                    for x in uv.min[0]..uv.max[0] {
+                        let a = image[(x as usize, y as usize)].a();
+                        grey += usize::from((1..255).contains(&a));
+                    }
+                }
+            }
+            assert_eq!(grey > 0, smooth, "smooth {smooth}: {grey} grey pixels");
+        }
+    }
+
+    #[test]
+    fn egui_is_told_the_look() {
+        for l in [Look::Natural, Look::Fitted, Look::Mono] {
+            assert_eq!(look(target(l)), l);
+        }
+        assert_eq!(letters(true, true, 1.0), Look::Fitted);
+        assert_eq!(letters(true, true, 2.0), Look::Natural);
+        assert_eq!(letters(true, false, 1.0), Look::Natural);
+        assert_eq!(letters(false, false, 3.0), Look::Mono);
     }
 
     #[test]

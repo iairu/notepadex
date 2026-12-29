@@ -272,6 +272,8 @@ pub struct EpiIntegration {
 
     /// NotepadEX: whether the Start menu was told of this press of it.
     start_menu_told: bool,
+    /// NotepadEX: see [`Self::closes_unseen`].
+    closes_unseen: bool,
 
     #[cfg(feature = "persistence")]
     persist_window: bool,
@@ -365,6 +367,7 @@ impl EpiIntegration {
             can_drag_window: false,
             super_held: false,
             start_menu_told: false,
+            closes_unseen: false,
             #[cfg(feature = "persistence")]
             persist_window: native_options.persist_window,
             restored_window_settings,
@@ -410,6 +413,13 @@ impl EpiIntegration {
             self.start_menu_told &= self.super_held;
         }
         let response = egui_winit.on_window_event(window, event);
+        // NotepadEX: egui has no key for `_`, so it takes the key of the same
+        // place on a US keyboard, which is `/` on many others.
+        if let WindowEvent::KeyboardInput { event, .. } = event
+            && let winit::keyboard::Key::Character(c) = &event.logical_key
+        {
+            shifted_minus(c, &mut egui_winit.egui_input_mut().events);
+        }
         if self.super_held
             && matches!(event, WindowEvent::MouseWheel { .. })
             && let Some(egui::Event::MouseWheel { modifiers, .. }) =
@@ -423,6 +433,14 @@ impl EpiIntegration {
             }
         }
         response
+    }
+
+    /// NotepadEX: whether the main window was asked to close while nobody sees
+    /// it. Its ui runs then, without being painted: the app decides there
+    /// whether it closes, which may take a few frames.
+    pub fn closes_unseen(&mut self, main: &egui::ViewportInfo, seen: bool) -> bool {
+        self.closes_unseen = !seen && (self.closes_unseen || main.close_requested());
+        self.closes_unseen
     }
 
     pub fn pre_update(&mut self) {
@@ -684,4 +702,19 @@ pub(crate) fn early_window(
     });
     early(handle, theme, &|| window.set_visible(true));
     Some(input)
+}
+
+/// Shift and the `-` key give `_`: the last event is made one of that key.
+/// (A keyboard with `_` on a key of its own, without Shift, keeps that.)
+pub fn shifted_minus(character: &str, events: &mut [egui::Event]) {
+    if character == "_"
+        && let Some(egui::Event::Key { key, modifiers, .. }) = events
+            .iter_mut()
+            .rev()
+            // (typed without Ctrl, the character comes after its key)
+            .find(|e| !matches!(e, egui::Event::Text(_)))
+        && modifiers.shift
+    {
+        *key = egui::Key::Minus;
+    }
 }

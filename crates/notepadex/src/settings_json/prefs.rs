@@ -231,7 +231,11 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                     ("indent", "IDC_RADIO_LWINDENT"),
                 ]),
             ),
-            ("smooth_font", "IDC_CHECK_SMOOTHFONT", Bool),
+            (
+                "smooth_font",
+                crate::editing_prefs::SMOOTH_FONT,
+                Choice(crate::editing_prefs::SMOOTH_FONT_NAMES),
+            ),
             ("virtual_space", "IDC_CHECK_VIRTUALSPACE", Bool),
             ("fold_commands_toggle", "IDC_CHECK_FOLDINGTOGGLE", Bool),
             (
@@ -1731,6 +1735,10 @@ impl As {
                 // "caret_width": 2 is as good as "2"
                 let w = match v {
                     Value::Number(n) => n.to_string(),
+                    // "smooth_font" was a check box
+                    Value::Bool(on) if *words == crate::editing_prefs::SMOOTH_FONT_NAMES => {
+                        words[if *on { 2 } else { 0 }].to_string()
+                    }
                     _ => word()?.to_string(),
                 };
                 let i = words.iter().position(|name| name.eq_ignore_ascii_case(&w));

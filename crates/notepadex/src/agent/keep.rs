@@ -217,7 +217,7 @@ mod tests {
         assert_eq!(secrets(&["--header", "Authorization: Bearer abc"]), [1]);
         assert_eq!(secrets(&["postgres://me:pw@host/db"]), [0]);
         assert_eq!(secrets(&["https://host/mcp?api_key=abc"]), [0]);
-        assert_eq!(secrets(&["ghp_0123456789abcdef0123"]), [0]);
+        assert_eq!(secrets(&[&format!("ghp_{}", "FAKESECRET012345")]), [0]);
         let none: [usize; 0] = [];
         assert_eq!(
             secrets(&["-e", "GITHUB_TOKEN", "--header", "Authorization:${AUTH}"]),

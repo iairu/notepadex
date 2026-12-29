@@ -321,7 +321,7 @@ fn zeds_model_completes_and_gets_no_secrets() {
         "next_edit::zeds_model_completes_and_gets_no_secrets",
         || {
             let (url, asked) = ollama("x = su", "x = sum(y)");
-            let key = "ghp_0123456789abcdefghijABCDEFGHIJ456789";
+            let key = &format!("ghp_FAKESECRET{}", "a1B2c3D4e5F6G".repeat(2));
             let text = format!("token = \"{key}\"\ny = [1]\nx = s\nprint(x)\n");
             let mut ui = open(&url, "zeta-2.1", false, &[("a.py", &text)]);
             // completions alone

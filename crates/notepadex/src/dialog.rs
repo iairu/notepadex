@@ -223,6 +223,10 @@ pub fn settings(dlg: &Dialog) -> Vec<HeldControl> {
     out
 }
 
+/// The text of a dialog's state that names the edit field with a list that
+/// has the keyboard.
+pub const FIELD: &str = "#field";
+
 /// What the user did in a dialog during this frame.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct DialogEvents {
@@ -232,6 +236,9 @@ pub struct DialogEvents {
     pub changed: Option<String>,
     /// Identifier of the edit field in which Enter was pressed.
     pub submitted: Option<String>,
+    /// Identifier of the edit field with a list in which Ctrl+Enter was
+    /// pressed (the Find dialog's "Find what").
+    pub submitted_back: Option<String>,
     /// Escape was pressed in the dialog (`show_window`).
     pub escape: bool,
 }
@@ -778,6 +785,15 @@ pub fn show_controls(
                     }
                     if resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                         events.submitted = Some(k.clone());
+                    }
+                    if resp.has_focus() {
+                        state.texts.insert(FIELD.to_string(), k.clone());
+                        let back = |i: &mut egui::InputState| {
+                            i.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter)
+                        };
+                        if ui.input_mut(back) {
+                            events.submitted_back = Some(k.clone());
+                        }
                     }
                     if resp.changed() {
                         events.changed = Some(k);

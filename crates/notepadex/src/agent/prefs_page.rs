@@ -189,7 +189,7 @@ pub(super) fn frame(app: &mut App, ctx: &egui::Context) {
         fill(d, s);
     }
     lists(d, s, &models);
-    let (key, source) = secrets::key(s.provider);
+    let (key, source) = secrets::known_key(s.provider);
     let saved = key.is_some() && source != secrets::Source::Env;
     let label = if saved && d.text(KEY).trim().is_empty() {
         "Remove Key"
@@ -221,6 +221,9 @@ fn status(a: &Agent, key: Option<&str>) -> String {
     };
     if let Some((false, e)) = &a.key_message {
         return e.clone();
+    }
+    if !p.ready() && !secrets::looked() {
+        return tr("Waiting for the system keyring…");
     }
     if !p.ready() {
         return providers::missing_key(p);

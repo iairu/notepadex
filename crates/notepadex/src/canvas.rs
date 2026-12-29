@@ -28,6 +28,7 @@
 //! does not know are kept as they were. "Open as Text" shows the JSON.
 
 use crate::app::App;
+use crate::wrap_bar::Bar;
 use egui::{pos2, vec2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, Vec2};
 use serde_json::{Map, Value};
 use std::collections::{HashMap, HashSet};
@@ -1704,7 +1705,8 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
     ui.allocate_rect(full, Sense::hover());
     let painter = ui.painter_at(full);
     painter.rect_filled(full, 0.0, colors.bg);
-    let header = Rect::from_min_size(full.min, vec2(full.width(), 30.0));
+    let mut bar = Bar::new(ui, "canvas", full.min, full.width(), 30.0, 2.0);
+    let header = bar.rect;
     painter.rect_filled(header, 0.0, t.bg);
     painter.line_segment(
         [header.left_bottom(), header.right_bottom()],
@@ -1722,8 +1724,7 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
 
     // the toolbar
     {
-        let mut hui = ui.new_child(egui::UiBuilder::new().max_rect(header.shrink2(vec2(8.0, 2.0))));
-        hui.horizontal_centered(|ui| {
+        bar.left(ui, |ui| {
             let ok = view.board.is_ok() && !read_only;
             for (label, tip, id) in [
                 (
@@ -1776,53 +1777,54 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
                     after.push(After::Command(CMD_CANVAS_DELETE));
                 }
             }
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if ui
-                    .button("Open as Text")
-                    .on_hover_text("Show the canvas's JSON in the editor")
-                    .clicked()
-                {
-                    after.push(After::Command(CMD_CANVAS_AS_TEXT));
-                }
-                if view.board.is_ok() {
-                    let chosen = crate::redraw::button(ui, nex_redraw::Format::Canvas);
-                    after.extend(chosen.map(After::Command));
-                }
-                ui.separator();
-                if ui
-                    .button("Fit")
-                    .on_hover_text("Zoom to fit the board")
-                    .clicked()
-                {
-                    after.push(After::Command(CMD_CANVAS_ZOOM_FIT));
-                }
-                if ui
-                    .selectable_label((view.zoom - 1.0).abs() < 1e-3, "100%")
-                    .on_hover_text("Actual Size")
-                    .clicked()
-                {
-                    after.push(After::Command(CMD_CANVAS_ZOOM_RESET));
-                }
-                if ui
-                    .button("+")
-                    .on_hover_text(crate::shortcuts::shown("Zoom In (Ctrl+Plus)"))
-                    .clicked()
-                {
-                    after.push(After::Command(CMD_CANVAS_ZOOM_IN));
-                }
-                ui.label(format!("{:.0}%", view.zoom * 100.0));
-                if ui
-                    .button("−")
-                    .on_hover_text(crate::shortcuts::shown("Zoom Out (Ctrl+Minus)"))
-                    .clicked()
-                {
-                    after.push(After::Command(CMD_CANVAS_ZOOM_OUT));
-                }
-                if let Ok(b) = &view.board {
-                    ui.weak(format!("{} nodes · {} links", b.nodes.len(), b.edges.len()));
-                }
-            });
         });
+        bar.right(ui, |ui| {
+            if ui
+                .button("Open as Text")
+                .on_hover_text("Show the canvas's JSON in the editor")
+                .clicked()
+            {
+                after.push(After::Command(CMD_CANVAS_AS_TEXT));
+            }
+            if view.board.is_ok() {
+                let chosen = crate::redraw::button(ui, nex_redraw::Format::Canvas);
+                after.extend(chosen.map(After::Command));
+            }
+            ui.separator();
+            if ui
+                .button("Fit")
+                .on_hover_text("Zoom to fit the board")
+                .clicked()
+            {
+                after.push(After::Command(CMD_CANVAS_ZOOM_FIT));
+            }
+            if ui
+                .selectable_label((view.zoom - 1.0).abs() < 1e-3, "100%")
+                .on_hover_text("Actual Size")
+                .clicked()
+            {
+                after.push(After::Command(CMD_CANVAS_ZOOM_RESET));
+            }
+            if ui
+                .button("+")
+                .on_hover_text(crate::shortcuts::shown("Zoom In (Ctrl+Plus)"))
+                .clicked()
+            {
+                after.push(After::Command(CMD_CANVAS_ZOOM_IN));
+            }
+            ui.label(format!("{:.0}%", view.zoom * 100.0));
+            if ui
+                .button("−")
+                .on_hover_text(crate::shortcuts::shown("Zoom Out (Ctrl+Minus)"))
+                .clicked()
+            {
+                after.push(After::Command(CMD_CANVAS_ZOOM_OUT));
+            }
+            if let Ok(b) = &view.board {
+                ui.weak(format!("{} nodes · {} links", b.nodes.len(), b.edges.len()));
+            }
+        });
+        bar.done(ui);
     }
 
     if let Err(e) = &view.board {

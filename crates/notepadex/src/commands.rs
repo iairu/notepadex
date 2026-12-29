@@ -243,6 +243,11 @@ impl App {
             crate::backup::run(self, ctx, id);
             return;
         }
+        #[cfg(target_os = "linux")]
+        if crate::app_menu::handles(id) {
+            crate::app_menu::open(self);
+            return;
+        }
         if crate::nexplugins::handles(id) {
             crate::nexplugins::run(self, ctx, id);
             return;

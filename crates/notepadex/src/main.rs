@@ -14,6 +14,8 @@ mod ai_complete;
 mod apart;
 mod api_list;
 mod app;
+#[cfg(target_os = "linux")]
+mod app_menu;
 mod appimage;
 mod autocomplete;
 #[cfg(not(target_arch = "wasm32"))]
@@ -158,6 +160,8 @@ mod inline_find;
 mod installed_fonts;
 mod integrations;
 mod interface_zoom;
+#[cfg(unix)]
+mod interrupt;
 mod kanban;
 mod keymap;
 mod lang_prefs;
@@ -286,6 +290,9 @@ mod session;
 mod settings_json;
 mod setup;
 mod sftp;
+#[cfg(any(windows, test))]
+#[cfg_attr(not(windows), allow(dead_code))]
+mod sharpness;
 #[cfg(windows)]
 mod shell_menu;
 mod shells;
@@ -311,6 +318,7 @@ mod syntax_errors;
 #[cfg(not(target_arch = "wasm32"))]
 mod syntax_sections;
 mod syntax_window;
+mod tab_overflow;
 mod tables;
 mod tasks;
 mod terminal;
@@ -351,6 +359,7 @@ mod window_prefs;
 mod workers;
 mod workspace_panels;
 mod wrap;
+mod wrap_bar;
 mod wrap_column;
 mod zed_theme;
 mod zen;
@@ -422,6 +431,9 @@ fn main() -> eframe::Result {
     if let Some(code) = relaunch::run_if_asked() {
         std::process::exit(code);
     }
+    // a terminal that waits for NotepadEX is free as soon as Ctrl+C is pressed
+    #[cfg(target_os = "linux")]
+    interrupt::in_front();
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     small_pieces_are_freed_at_once();
     startup::begin();
@@ -560,6 +572,8 @@ fn main() -> eframe::Result {
         wanted_graphics.as_deref(),
         Box::new(move |cc| {
             startup::mark("window and graphics created");
+            #[cfg(unix)]
+            interrupt::watch(&cc.egui_ctx);
             found_fonts::install(&cc.egui_ctx);
             let repaint = repaint::prepare(cc);
             let make = move |ctx: &egui::Context| {

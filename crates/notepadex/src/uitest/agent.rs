@@ -440,7 +440,7 @@ fn mentions_and_changes() {
         let file = app.join("a.txt");
         let text: String = (1..=9).map(|i| format!("line {i}\n")).collect();
         std::fs::write(&file, &text).unwrap();
-        std::fs::write(app.join(".env"), "TOKEN=hush\n").unwrap();
+        std::fs::write(app.join(".env"), "TOKEN=FAKE_SECRET\n").unwrap();
         let (url, _, asked) = many_at_once();
         std::fs::create_dir_all(crate::app::config_dir()).unwrap();
         std::fs::write(
@@ -488,7 +488,7 @@ fn mentions_and_changes() {
         wait(&mut ui, "The top is changed.");
         let all = asked.lock().unwrap();
         let last = Value::Array(all.last().unwrap().clone()).to_string();
-        assert!(last.contains(".env is not attached") && !last.contains("hush"));
+        assert!(last.contains(".env is not attached") && !last.contains("FAKE_SECRET"));
         drop(all);
 
         // once the user types in it, the change is theirs
@@ -523,7 +523,7 @@ fn the_document_in_front() {
         );
         std::fs::write(&readme, "about the project\n").unwrap();
         std::fs::write(&notes, "as saved\n").unwrap();
-        std::fs::write(&env, "TOKEN=hush\n").unwrap();
+        std::fs::write(&env, "TOKEN=FAKE_SECRET\n").unwrap();
         let (url, _, asked) = many_at_once();
         std::fs::create_dir_all(crate::app::config_dir()).unwrap();
         std::fs::write(
@@ -567,7 +567,7 @@ fn the_document_in_front() {
         let got = ask(&mut ui, "notes.md");
         assert!(got.contains("has not changed") && !got.contains("as saved"));
         let got = ask(&mut ui, ".env");
-        assert!(got.contains("Its text is not attached") && !got.contains("hush"));
+        assert!(got.contains("Its text is not attached") && !got.contains("FAKE_SECRET"));
         ui.app().new_document();
         ui.app().tab().doc.insert("never saved");
         let name = ui.app().tab().name();
@@ -642,7 +642,7 @@ done
             "{got}"
         );
         assert!(!got.contains("as saved"), "it opens the file itself");
-        let secret = "ghp_k7Qz2LmX9vRt4WbN8cYp3HsJ6dFgA1eU5oTi";
+        let secret = &format!("ghp_FAKESECRET{}", "a1B2c3D4e5F6G".repeat(2));
         ui.app().tab().doc.insert(&format!("typed {secret} "));
         let got = ask(&mut ui, 2);
         assert!(got.contains("typed ") && got.contains("as saved"), "{got}");
@@ -722,7 +722,11 @@ fn unsafe_options_are_typed() {
         let app = nex_core::fs::canonicalize(&app).unwrap();
         let file = app.join("a.txt");
         std::fs::write(&file, "line 1\nline 2\n").unwrap();
-        std::fs::write(app.join(".env"), "TOKEN=hush-Zx81qPw7Lk29\n").unwrap();
+        std::fs::write(
+            app.join(".env"),
+            format!("TOKEN={}\n", "FAKESECRET-Zx81qPw7Lk29"),
+        )
+        .unwrap();
         let (url, _, asked) = many_at_once();
         std::fs::create_dir_all(crate::app::config_dir()).unwrap();
         std::fs::write(
@@ -780,7 +784,9 @@ fn unsafe_options_are_typed() {
         say(&mut ui, "Change the top @.env");
         wait(&mut ui, "The top is changed.");
         let sent = asked.lock().unwrap().last().unwrap().clone();
-        assert!(Value::Array(sent).to_string().contains("hush-Zx81qPw7Lk29"));
+        assert!(Value::Array(sent)
+            .to_string()
+            .contains("FAKESECRET-Zx81qPw7Lk29"));
 
         // the bar stays, and Reject takes back both
         ui.app().activate(0);
@@ -1469,5 +1475,58 @@ fn messages_before() {
             key(&mut ui, k);
             check(&ui, is(&ui, text), text);
         }
+    });
+}
+
+/// A keyring that is locked and never asks for its password does not stop
+/// the window: the panel opens, and Ollama's models are there.
+#[cfg(all(unix, not(target_os = "macos")))]
+#[test]
+fn the_window_does_not_wait_for_the_keyring() {
+    super::isolated("agent::the_window_does_not_wait_for_the_keyring", || {
+        use std::os::unix::fs::PermissionsExt;
+        let bin = super::work_dir().join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        let tool = bin.join("secret-tool");
+        let asked = super::work_dir().join("asked");
+        let script = format!(
+            "#!/bin/sh\necho \"$1\" >> '{}'\n[ \"$1\" = search ] || exec sleep 100\n",
+            asked.display()
+        );
+        std::fs::write(&tool, script).unwrap();
+        std::fs::set_permissions(&tool, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let path = std::env::var("PATH").unwrap_or_default();
+        std::env::set_var("PATH", format!("{}:{path}", bin.display()));
+
+        let (url, _, _) = many_at_once();
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        std::fs::write(
+            crate::app::config_dir().join("agent.json"),
+            json!({ "ollamaUrl": url }).to_string(),
+        )
+        .unwrap();
+        let mut ui = Ui::sized(false, &[], egui::vec2(1200.0, 1000.0));
+        let started = Instant::now();
+        open_panel(&mut ui);
+        press(&mut ui, "⚙ Settings");
+        ui.settle();
+        wait(&mut ui, "stand-in");
+        // the keys are saved apart from the window too
+        let ctx = ui.h.ctx.clone();
+        agent::run(ui.app(), &ctx, agent::CMD_REFRESH_MODELS);
+        ui.settle();
+        assert!(!agent::secrets::looked(), "the keyring did not answer yet");
+        let took = started.elapsed();
+        assert!(took < Duration::from_secs(20), "the window waited {took:?}");
+        while !std::fs::read_to_string(&asked).is_ok_and(|t| t.contains("lookup")) {
+            assert!(started.elapsed() < Duration::from_secs(20), "never asked");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        // in the end it is given up
+        while !agent::secrets::looked() {
+            assert!(started.elapsed() < Duration::from_secs(60), "no time limit");
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        wait(&mut ui, "The system keyring does not answer");
     });
 }

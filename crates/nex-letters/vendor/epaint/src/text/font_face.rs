@@ -726,8 +726,20 @@ impl FontFace {
         }
 
         let hinting_target = self.tweak.hinting_target.into();
-        self.font
-            .rasterize_glyph(metrics, glyph_id, bin, hinting_target)
+        let mut bitmap = self
+            .font
+            .rasterize_glyph(metrics, glyph_id, bin, hinting_target)?;
+        // NotepadEX: without anti-aliasing a pixel is covered or it is not
+        if self.tweak.hinting_target == crate::text::HintingTarget::Mono && !bitmap.is_color {
+            for pixel in bitmap.image.pixels_mut() {
+                *pixel = if pixel.a() < 128 {
+                    Color32::TRANSPARENT
+                } else {
+                    Color32::WHITE
+                };
+            }
+        }
+        Some(bitmap)
     }
 
     /// NotepadEX: the glyph as [`crate::text::set_outline_rasterizer`]'s draws it.
@@ -754,10 +766,7 @@ impl FontFace {
             glyph_id: glyph_id.to_u32(),
             font_size_px: metrics.scale,
             subpixel_offset_px: bin.as_float(),
-            strong_hinting: matches!(
-                self.tweak.hinting_target,
-                crate::text::HintingTarget::Smooth(smooth) if !smooth.light
-            ),
+            hinting_target: self.tweak.hinting_target,
         })
     }
 }

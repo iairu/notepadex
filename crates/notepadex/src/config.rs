@@ -792,6 +792,13 @@ pub fn apply_dialogs(dialogs: &mut crate::dialogs::Dialogs, stored: &Values) {
         };
         let page = &mut dialogs.preference_pages_mut()[i];
         match kind {
+            // a list since 0.6.18, and off was not stored
+            "Check" if id == "IDC_CHECK_SMOOTHFONT" => {
+                if is_true(value) {
+                    let list = crate::editing_prefs::SMOOTH_FONT;
+                    page.selected.insert(list.to_string(), 2);
+                }
+            }
             "Check" => page.set_checked(id, is_true(value)),
             "Text" => page.set_text(id, value.as_str()),
             "Select" => {

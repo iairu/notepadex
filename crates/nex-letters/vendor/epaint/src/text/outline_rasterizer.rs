@@ -5,7 +5,7 @@ use core::sync::atomic::{AtomicBool, Ordering};
 
 use parking_lot::RwLock;
 
-use crate::text::{Blob, GlyphBitmap, VariationCoords};
+use crate::text::{Blob, GlyphBitmap, HintingTarget, VariationCoords};
 
 /// A glyph of a font to draw.
 pub struct OutlineRequest<'a> {
@@ -25,8 +25,8 @@ pub struct OutlineRequest<'a> {
     /// How far right of a whole pixel the glyph stands, in physical pixels.
     pub subpixel_offset_px: f32,
 
-    /// Fit the outline to the pixels across too, not only up and down.
-    pub strong_hinting: bool,
+    /// How the outline is to be fitted to the pixels.
+    pub hinting_target: HintingTarget,
 }
 
 type RasterizeFn = dyn for<'a> Fn(&OutlineRequest<'a>) -> Option<GlyphBitmap> + Send + Sync;

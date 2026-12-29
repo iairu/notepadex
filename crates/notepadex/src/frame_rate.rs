@@ -15,7 +15,7 @@
 
 use crate::app::App;
 use crate::dialog::DialogState;
-use egui::{pos2, Align2, Color32, Context, Painter, Pos2, Rect};
+use egui::{pos2, vec2, Align2, Color32, Context, Painter, Pos2, Rect, Sense, Ui, UiBuilder};
 use nex_rc::{Control, Dialog};
 use std::cell::Cell;
 use std::time::Duration;
@@ -38,8 +38,10 @@ pub const MODES: [&str; 5] = [
     "Always constant Unlimited (Power Drain)",
     "Always constant (Customizable)",
 ];
-/// The one that a new installation has: *Always variable*.
-const DEFAULT: usize = 1;
+/// The places of some in the list. A new installation has *Always variable*.
+pub const VARIABLE: usize = 1;
+pub const CONSTANT: usize = 2;
+pub const CUSTOMIZABLE: usize = 4;
 /// Their names in `settings.json`.
 pub const NAMES: &[&str] = &["automatic", "variable", "60", "unlimited", "custom"];
 
@@ -96,8 +98,21 @@ fn rate(d: &DialogState) -> Rate {
 
 /// The frames in a second of a slider; none: unlimited.
 fn of_slider(d: &DialogState, id: &str) -> Option<u32> {
-    let at = d.sliders.get(id).map_or(SIXTY, |v| v.round() as usize);
+    fps(d.sliders.get(id).copied().unwrap_or(SIXTY as f32))
+}
+
+/// The same for the place of its handle.
+fn fps(place: f32) -> Option<u32> {
+    let at = place.round() as usize;
     STEPS[at.min(STEPS.len() - 1)].parse().ok()
+}
+
+/// What stands beside a slider.
+fn said(fps: Option<u32>, before: &str) -> String {
+    match fps {
+        Some(fps) => format!("{before}{fps} FPS"),
+        None => "Unlimited".into(),
+    }
 }
 
 // ----- what is drawn when ---------------------------------------------------
@@ -230,7 +245,7 @@ pub fn defaults(title: &str, d: &mut DialogState) {
         return;
     }
     d.set_items(SETTING, &MODES);
-    d.selected.insert(SETTING.into(), DEFAULT);
+    d.selected.insert(SETTING.into(), VARIABLE);
     for id in [CUSTOM, BACKGROUND] {
         d.sliders.insert(id.into(), SIXTY as f32);
     }
@@ -261,11 +276,7 @@ pub fn sync_page(d: &mut DialogState) {
         (CUSTOM, CUSTOM_VALUE, ""),
         (BACKGROUND, BACKGROUND_VALUE, "at most "),
     ] {
-        let said = match of_slider(d, id) {
-            Some(fps) => format!("{before}{fps} FPS"),
-            None => "Unlimited".into(),
-        };
-        d.set_text(text, said);
+        d.set_text(text, said(of_slider(d, id), before));
     }
     let custom = rate(d) == Rate::Custom;
     crate::prefs::grey(d, CUSTOM, !custom);
@@ -290,6 +301,93 @@ pub fn marks(painter: &Painter, r: Rect, value: f32, colour: Color32, accent: Co
         let to = top + if long { 5.0 } else { 3.0 };
         painter.vline(x, top..=to, (1.0, colour));
     }
+}
+
+// ----- in the setup ---------------------------------------------------------
+
+/// What the setup ([`crate::setup`]) asks for.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Chosen {
+    /// A place in [`MODES`]. The setup does not offer all of them.
+    pub mode: usize,
+    /// The places of the sliders' handles.
+    pub custom: f32,
+    pub background: f32,
+}
+
+impl Chosen {
+    /// What is in use now.
+    pub fn now(app: &App) -> Chosen {
+        let d = app.dialogs.preference_page(PAGE);
+        let slider = |id: &str| d.sliders.get(id).copied().unwrap_or(SIXTY as f32);
+        Chosen {
+            mode: crate::prefs::choice(d, SETTING),
+            custom: slider(CUSTOM),
+            background: slider(BACKGROUND),
+        }
+    }
+
+    pub fn choose(self, app: &mut App) {
+        let d = app.dialogs.preference_page_mut(PAGE);
+        d.selected.insert(SETTING.into(), self.mode);
+        d.sliders.insert(CUSTOM.into(), self.custom);
+        d.sliders.insert(BACKGROUND.into(), self.background);
+    }
+
+    /// Both sliders, below each other, as wide as `ui`.
+    pub fn sliders(&mut self, ui: &mut Ui) {
+        let custom = self.mode == CUSTOMIZABLE;
+        ui.add_enabled_ui(custom, |ui| {
+            slider(ui, "Customizable rate:", "", &mut self.custom);
+        });
+        let name = "In the background:";
+        slider(ui, name, "at most ", &mut self.background);
+    }
+}
+
+/// A slider with its name before it and its rate behind it. Where there is
+/// little room the name is above it.
+fn slider(ui: &mut Ui, name: &str, before: &str, value: &mut f32) {
+    const NAME: f32 = 130.0;
+    const RATE: f32 = 100.0;
+    const HEIGHT: f32 = 26.0;
+    let above = ui.available_width() < 400.0;
+    if above {
+        ui.label(name);
+    }
+    let size = vec2(ui.available_width(), HEIGHT);
+    let (r, _) = ui.allocate_exact_size(size, Sense::hover());
+    let font = crate::dialog::font();
+    let colour = ui.visuals().text_color();
+    // (fainter when it is disabled)
+    let p = ui.painter().clone();
+    let mut rail = r.with_max_x(r.right() - RATE);
+    if !above {
+        rail.min.x += NAME;
+    }
+    let resp = ui
+        .scope_builder(UiBuilder::new().max_rect(rail), |ui| {
+            ui.spacing_mut().slider_width = rail.width();
+            ui.spacing_mut().interact_size.y = 18.0;
+            let range = 0.0..=(STEPS.len() - 1) as f32;
+            let slider = egui::Slider::new(&mut *value, range).step_by(1.0);
+            crate::theme::slider(ui, slider.show_value(false))
+        })
+        .inner;
+    let v = ui.visuals();
+    let edge = v.widgets.inactive.bg_stroke.color;
+    marks(&p, resp.rect, *value, edge, crate::dialog::accent(v));
+    let rate = said(fps(*value), before);
+    // screen readers: a slider has no text of its own
+    let (enabled, told) = (ui.is_enabled(), format!("{name} {rate}"));
+    resp.widget_info(|| egui::WidgetInfo::slider(enabled, f64::from(*value), &told));
+    let y = resp.rect.center().y;
+    if !above {
+        let at = pos2(r.left(), y);
+        p.text(at, Align2::LEFT_CENTER, name, font.clone(), colour);
+    }
+    let at = pos2(rail.right() + 14.0, y);
+    p.text(at, Align2::LEFT_CENTER, rate, font, colour);
 }
 
 // ----- the counter ----------------------------------------------------------

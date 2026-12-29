@@ -32,7 +32,7 @@
 use super::{clean_name, Action, Remote, SyncEngine};
 use crate::files::{bad_name, FolderHost, LocalFile, Stamp};
 use crate::merge::{merge_text, MAX_MERGE_BYTES};
-use crate::platform::{Platform, SyncError};
+use crate::platform::{Platform, Progress, Step, SyncError};
 use crate::provider::Provider;
 use crate::store::{FileMeta, WriteMode};
 use serde::{Deserialize, Serialize};
@@ -867,7 +867,7 @@ impl SyncEngine {
                 || k.match_indices('/')
                     .any(|(at, _)| blocked.contains(&k[..at]))
         };
-        let (mut left, mut refusals) = (0, 0);
+        let (mut left, mut refusals, mut worked) = (0, 0, 0);
         for k in keys {
             let file = here.get(&k);
             let agreed = sync.index.as_ref().and_then(|i| i.files.get(&k)).cloned();
@@ -933,6 +933,8 @@ impl SyncEngine {
                 now_folder,
                 left: 0,
             };
+            platform.progress(Progress::new(Step::Files, worked, 0));
+            worked += 1;
             let result = self
                 .sync_file(platform, token, &mut one, file, remote, sync, actions)
                 .await;

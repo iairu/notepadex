@@ -404,3 +404,69 @@ fn files_over_the_size_limit_stay_on_their_device() {
     let _ = sync(&mut b, &db);
     assert_eq!(a.max_doc_bytes(), 4096);
 }
+
+/// A new device reads every session and its documents, several at a time,
+/// and says how far it is. It ends with the same as one that reads them one
+/// after the other.
+#[test]
+fn the_first_sync_reads_several_files_at_a_time() {
+    use nex_sync::{Progress, Step};
+    for encrypted in [false, true] {
+        let cloud = Cloud::new();
+        let (mut a, da) = linked(&cloud, 1, Some("aaaa"));
+        let mut tabs = Vec::new();
+        for n in 0..20 {
+            open_tab(&mut a, &da, &mut tabs, &format!("{n}.txt"));
+        }
+        sync(&mut a, &da);
+        for n in 0..12u64 {
+            let (mut b, db) = linked(&cloud, 10 + n, Some(&format!("b{n}")));
+            open_tab(&mut b, &db, &mut Vec::new(), "b.txt");
+            sync(&mut b, &db);
+        }
+        const PASSWORD: &str = "correct horse battery";
+        if encrypted {
+            block_on(a.encrypt(&da, PASSWORD)).unwrap();
+            for _ in 0..50 {
+                sync(&mut a, &da);
+                cloud.borrow_mut().now_ms += 31_000;
+            }
+            assert_eq!(a.encryption(), nex_sync::Encryption::On);
+        }
+
+        let mut results = Vec::new();
+        for at_once in [1, 8] {
+            let (mut new, device) = linked(&cloud, 90, Some("aaaa"));
+            device.at_once.set(at_once);
+            let mut actions = sync(&mut new, &device);
+            if encrypted {
+                assert!(actions.is_empty());
+                block_on(new.unlock(&device, PASSWORD)).unwrap();
+                actions = sync(&mut new, &device);
+            }
+            assert_eq!(
+                opened(&actions).len(),
+                20,
+                "{encrypted} {at_once} {:?}",
+                new.status()
+            );
+            assert_eq!(new.sessions().len(), 13);
+
+            let told = device.progress.borrow().clone();
+            for (step, total) in [(Step::Sessions, 13), (Step::Documents, 20)] {
+                let of: Vec<&Progress> = told.iter().filter(|p| p.step == step).collect();
+                assert!(of.iter().all(|p| p.total == total), "{of:?}");
+                assert!(of.is_sorted_by_key(|p| p.done), "{of:?}");
+                assert!(of.last().unwrap().done >= total - 1, "{of:?}");
+            }
+            // Nothing is downloaded twice.
+            let before = cloud.borrow().count("files/download");
+            device.progress.borrow_mut().clear();
+            sync(&mut new, &device);
+            assert_eq!(cloud.borrow().count("files/download"), before);
+            assert_eq!(*device.progress.borrow(), []);
+            results.push(format!("{actions:?}"));
+        }
+        assert_eq!(results[0], results[1]);
+    }
+}

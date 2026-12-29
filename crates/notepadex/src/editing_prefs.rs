@@ -66,7 +66,7 @@ pub struct EditPrefs {
     /// Half a blink in milliseconds; 0: the caret does not blink.
     pub blink_ms: u32,
     pub wrap_indent: WrapIndent,
-    pub smooth_font: bool,
+    pub smooth_font: SmoothFont,
     pub virtual_space: bool,
     /// View > Fold/Unfold Current Level toggle the fold.
     pub fold_toggle: bool,
@@ -131,7 +131,7 @@ impl Default for EditPrefs {
             caret: CaretShape::Line(1),
             blink_ms: 600,
             wrap_indent: WrapIndent::Same,
-            smooth_font: false,
+            smooth_font: SmoothFont::System,
             virtual_space: false,
             fold_toggle: false,
             right_click_keeps_selection: false,
@@ -266,6 +266,8 @@ pub fn defaults(page: &str) -> Option<DialogState> {
                 position(e.blink_ms as i32, BLINK),
             );
             radio(&mut d, "IDC_RADIO_LWDEF", "IDC_RADIO_LWALIGN");
+            d.set_items(SMOOTH_FONT, &["Default (System)", "Disabled", "Enabled"]);
+            d.selected.insert(SMOOTH_FONT.into(), 0);
             d.set_checked("IDC_CHECK_LINECUTCOPYWITHOUTSELECTION", e.line_copy_cut);
             d.set_checked("IDC_CHECK_SCROLLBEYONDLASTLINE", e.scroll_beyond_last_line);
         }
@@ -327,6 +329,57 @@ pub fn parse_edges(text: &str) -> Vec<u16> {
     out
 }
 
+/// Preferences > Editing 1 > Smooth font.
+pub const SMOOTH_FONT: &str = "IDC_COMBO_SMOOTHFONT";
+/// Its items in `settings.json`.
+pub const SMOOTH_FONT_NAMES: &[&str] = &["system", "disabled", "enabled"];
+
+/// Anti-aliasing of the editor's letters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SmoothFont {
+    /// As the system is set.
+    System,
+    Disabled,
+    Enabled,
+}
+
+impl SmoothFont {
+    pub fn on(self) -> bool {
+        match self {
+            SmoothFont::System => system_smooths(),
+            SmoothFont::Disabled => false,
+            SmoothFont::Enabled => true,
+        }
+    }
+}
+
+/// Windows: "Smooth edges of screen fonts", which ClearType is a kind of.
+#[cfg(all(windows, not(test)))]
+fn system_smooths() -> bool {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SystemParametersInfoW, SPI_GETFONTSMOOTHING,
+    };
+    let mut on = 1i32;
+    // SAFETY: gets a BOOL
+    let known =
+        unsafe { SystemParametersInfoW(SPI_GETFONTSMOOTHING, 0, (&raw mut on).cast(), 0) != 0 };
+    !known || on != 0
+}
+
+/// Other systems smooth fonts, as a rule.
+#[cfg(not(all(windows, not(test))))]
+fn system_smooths() -> bool {
+    true
+}
+
+pub fn smooth_font(d: &Dialogs) -> SmoothFont {
+    match d.preference_page(EDITING1).selected.get(SMOOTH_FONT) {
+        Some(1) => SmoothFont::Disabled,
+        Some(2) => SmoothFont::Enabled,
+        _ => SmoothFont::System,
+    }
+}
+
 /// The settings of the three pages as they are now.
 pub fn read(d: &Dialogs) -> EditPrefs {
     let mut e = EditPrefs::default();
@@ -352,7 +405,7 @@ pub fn read(d: &Dialogs) -> EditPrefs {
         "IDC_RADIO_LWINDENT" => WrapIndent::Indent,
         _ => WrapIndent::Same,
     };
-    e.smooth_font = p.checked("IDC_CHECK_SMOOTHFONT");
+    e.smooth_font = smooth_font(d);
     e.virtual_space = p.checked("IDC_CHECK_VIRTUALSPACE");
     e.fold_toggle = p.checked("IDC_CHECK_FOLDINGTOGGLE");
     e.right_click_keeps_selection = p.checked("IDC_CHECK_RIGHTCLICKKEEPSSELECTION");
@@ -399,7 +452,7 @@ pub fn read(d: &Dialogs) -> EditPrefs {
 
 /// Every frame: the numbers next to the trackbars and the smooth font
 /// setting of the window.
-pub fn frame(app: &mut App, ctx: &egui::Context) {
+pub fn frame(app: &mut App) {
     for (page, slider_id, label, range) in VALUE_LABELS {
         let p = app.dialogs.preference_page_mut(page);
         let v = slider(p, slider_id, range, range.min).to_string();
@@ -437,14 +490,6 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     grey(p, &["IDC_CHECK_EDGEBGMODE"], !one_edge);
     let numbers = p.checked("IDC_CHECK_LINENUMBERMARGE");
     grey(p, &["IDC_RADIO_DYNAMIC", "IDC_RADIO_CONSTANT"], !numbers);
-
-    let prefs = read(&app.dialogs);
-    // Enable smooth font: glyphs at fractional pixel positions (like
-    // ClearType's), instead of snapped to whole pixels.
-    let round = !prefs.smooth_font;
-    if ctx.tessellation_options(|t| t.round_text_to_pixels) != round {
-        ctx.tessellation_options_mut(|t| t.round_text_to_pixels = round);
-    }
 }
 
 /// Development hook (`NOTEPADEX_PREFS`): sets Preferences controls for
@@ -533,6 +578,23 @@ mod tests {
     fn defaults_read_back_as_notepad_plus_plus_defaults() {
         let d = Dialogs::new();
         assert_eq!(read(&d), EditPrefs::default());
+    }
+
+    #[test]
+    fn smooth_font_was_a_check_box() {
+        let of = |key: &str, value: &str| {
+            let mut d = Dialogs::new();
+            let mut stored = crate::config::Values::new();
+            stored.insert(format!("Preferences/{EDITING1}/{key}"), value.into());
+            crate::config::apply_dialogs(&mut d, &stored);
+            read(&d).smooth_font
+        };
+        assert_eq!(of("Check/IDC_CHECK_SMOOTHFONT", "yes"), SmoothFont::Enabled);
+        assert_eq!(of("Check/IDC_CHECK_SMOOTHFONT", "no"), SmoothFont::System);
+        let list = format!("Select/{SMOOTH_FONT}");
+        assert_eq!(of(&list, "1"), SmoothFont::Disabled);
+        assert_eq!(of(&list, "2"), SmoothFont::Enabled);
+        assert!(!SmoothFont::Disabled.on() && SmoothFont::Enabled.on());
     }
 
     #[test]

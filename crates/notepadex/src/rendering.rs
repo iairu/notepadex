@@ -140,7 +140,7 @@ fn draw(
             glyph: u16::try_from(r.glyph_id).ok()?,
             size: r.font_size_px,
             shift: r.subpixel_offset_px,
-            fit: r.strong_hinting,
+            look: crate::editor_font::look(r.hinting_target),
         },
     )?;
     let pixels = (letter.coverage.iter())

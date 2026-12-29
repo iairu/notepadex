@@ -106,10 +106,47 @@ fn near_tab_bar(tb: &crate::window_prefs::TabBar, bar: Rect, p: egui::Pos2) -> b
 }
 
 /// The physical pixel size of a logical `size`-point icon at the current DPI.
-fn icon_pixel_size(ctx: &egui::Context, logical: u32) -> u32 {
-    (logical as f32 * ctx.pixels_per_point().max(1.0))
-        .round()
-        .max(1.0) as u32
+pub fn icon_pixel_size(ctx: &egui::Context, logical: u32) -> u32 {
+    (logical as f32 * ctx.pixels_per_point()).round().max(1.0) as u32
+}
+
+/// The size, in points, at which an icon of [`icon_pixel_size`] has one pixel
+/// of its own for each of the screen. At a scale of 110% that is not quite
+/// `logical`: 16 points would be 17.6 pixels, and the icon would be blurred.
+pub fn icon_size(ctx: &egui::Context, logical: f32) -> egui::Vec2 {
+    let ppp = ctx.pixels_per_point();
+    egui::Vec2::splat((logical * ppp).round().max(1.0) / ppp)
+}
+
+/// Paints an icon of [`icon_size`] in the middle of `rect`, on whole pixels.
+/// (egui's `Image` rounds the left and the right edge one by one, so that an
+/// icon is one pixel too wide or too narrow at some scales.)
+pub fn paint_icon(p: &egui::Painter, icon: egui::TextureId, rect: Rect, size: egui::Vec2) {
+    use egui::emath::GuiRounding as _;
+    let at = (rect.center() - size / 2.0).round_to_pixels(p.pixels_per_point());
+    let all = Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0));
+    p.image(icon, Rect::from_min_size(at, size), all, Color32::WHITE);
+}
+
+/// A button with an icon that [`paint_icon`] paints, and `text` beside it.
+pub fn icon_button(
+    ui: &mut egui::Ui,
+    icon: egui::TextureId,
+    size: egui::Vec2,
+    text: Option<egui::RichText>,
+    look: impl FnOnce(egui::Button<'static>) -> egui::Button<'static>,
+) -> egui::Response {
+    let id = egui::IdSalt::new("icon");
+    let place = egui::Atom::custom(id, size);
+    let button = match text {
+        Some(text) => egui::Button::new((place, text)),
+        None => egui::Button::new(place),
+    };
+    let shown = look(button).atom_ui(ui);
+    if let Some(rect) = shown.rect(id) {
+        paint_icon(ui.painter(), icon, rect, size);
+    }
+    shown.response
 }
 
 /// The icons of a toolbar button in the icon set and colours of
@@ -401,6 +438,8 @@ pub struct App {
     pub safe_start: crate::safe_start::State,
     #[cfg(not(target_arch = "wasm32"))]
     pub backup: crate::backup::State,
+    #[cfg(target_os = "linux")]
+    pub app_menu: crate::app_menu::State,
     /// File > Password Protection and the password of encrypted files
     /// being opened (crate::encryption).
     pub encryption: crate::encryption::State,
@@ -571,6 +610,9 @@ pub struct App {
     tab_drag: Option<TabDrag>,
     /// The tabs as drawn in the last frame, in window coordinates.
     pub tab_rects: Vec<Rect>,
+    /// The first tab on screen in the bar of each view, when its tabs do not
+    /// all fit (`tab_overflow`).
+    first_tabs: HashMap<crate::views::ViewId, usize>,
     tab_bar_rect: Rect,
     /// Paste Special > Paste HTML (true) / RTF (false) Content waiting for
     /// the clipboard.
@@ -869,6 +911,13 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
     });
     #[cfg(not(target_arch = "wasm32"))]
     for (label, id) in crate::backup::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
+    #[cfg(target_os = "linux")]
+    for (label, id) in crate::app_menu::palette_entries() {
         out.push(Entry {
             label,
             action: Action::Command(id),
@@ -1633,6 +1682,8 @@ impl App {
             safe_start: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             backup: Default::default(),
+            #[cfg(target_os = "linux")]
+            app_menu: Default::default(),
             encryption: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             master_password: Default::default(),
@@ -1713,6 +1764,7 @@ impl App {
             syntax: Default::default(),
             tab_drag: None,
             tab_rects: Vec::new(),
+            first_tabs: HashMap::new(),
             tab_bar_rect: Rect::NOTHING,
             special_paste: None,
             ask: None,
@@ -2316,8 +2368,8 @@ impl App {
         };
         // the new window puts the tab under the pointer, at the place the
         // first tab has in this window
-        let first_tab = rects.first().map_or(bar.min, |r| r.min);
-        let grab = (first_tab.to_vec2() + drag.grab) * ppp;
+        // (if its bar starts at that tab)
+        let grab = (bar.min.to_vec2() + drag.grab) * ppp;
         let place = crate::multiwindow::Dropped {
             screen,
             grab,
@@ -2668,7 +2720,7 @@ impl App {
                 MenuItem::Item { id, .. }
                     if *id == cmd::IDM_WINDOW_MRU_FIRST || *id == cmd::IDM_DROPLIST_LIST =>
                 {
-                    self.document_list(ui, clicked);
+                    self.document_list(ui, 0..self.tabs.len(), Some(self.active), clicked);
                 }
                 // Preferences > Language: languages taken out of the menu
                 MenuItem::Item { id, .. } if crate::lang_prefs::menu_hidden(self, *id) => {}
@@ -2971,6 +3023,8 @@ impl App {
                             }
                             #[cfg(not(target_arch = "wasm32"))]
                             crate::backup::menu(self, ui, clicked);
+                            #[cfg(target_os = "linux")]
+                            crate::app_menu::menu(self, ui, clicked);
                         }
                         if search_menu {
                             // Beyond Notepad++: Replace in Files is undone as
@@ -3317,13 +3371,23 @@ impl App {
         }
     }
 
-    fn document_list(&self, ui: &mut Ui, clicked: &mut Option<i32>) {
+    /// The open documents `range`, to pick one; `current` is marked.
+    fn document_list(
+        &self,
+        ui: &mut Ui,
+        range: std::ops::Range<usize>,
+        current: Option<usize>,
+        clicked: &mut Option<i32>,
+    ) {
         for (i, tab) in self.tabs.iter().enumerate() {
+            if !range.contains(&i) {
+                continue;
+            }
             // a "*" after a modified document, as Notepad++ marks it
             let dirty = if tab.doc.is_dirty() { "*" } else { "" };
             let label = format!("{}: {}{dirty}", i + 1, tab.name());
             if ui
-                .add(egui::Button::new(label).selected(i == self.active))
+                .add(egui::Button::new(label).selected(Some(i) == current))
                 .clicked()
             {
                 *clicked = Some(CMD_ACTIVATE_TAB + i as i32);
@@ -3404,7 +3468,12 @@ impl App {
                             let _ = text; // "▼"
                             let resp = ui
                                 .scroll_menu_button("    ", |ui| {
-                                    self.document_list(ui, &mut clicked)
+                                    self.document_list(
+                                        ui,
+                                        0..self.tabs.len(),
+                                        Some(self.active),
+                                        &mut clicked,
+                                    )
                                 })
                                 .response;
                             crate::a11y::button(&resp, "List All Documents");
@@ -3955,6 +4024,58 @@ impl App {
         // tabs beyond the window are not drawn: of a thousand open files a
         // few have their tab on screen (a screen reader reads them all)
         let all = crate::a11y::enabled(ui.ctx());
+        let label_of = |ui: &Ui, tab: &Tab| {
+            ui.painter()
+                .layout_no_wrap(tb.label(&tab.name()), font.clone(), t.text)
+        };
+        // along a tab: icon, name, pin button, close button
+        let pin_w = if tb.pin_button { 14.0 } else { 0.0 };
+        let close_w = if tb.close_button { 14.0 } else { 0.0 };
+        let length_of =
+            |label: &egui::Galley| 6.0 + 16.0 + 4.0 + label.size().x + 6.0 + pin_w + close_w + 4.0;
+        // tabs in one row that do not all fit: the bar starts at the tab
+        // `first`, and a button at its end lists them all
+        let one_row = tb.vertical || !tb.multi_line;
+        let room = if tb.vertical {
+            bar.height()
+        } else {
+            bar.width()
+        };
+        let tabs = &self.tabs[range.clone()];
+        let measure = |i: usize| length_of(&label_of(ui, &tabs[i]));
+        let overflow = one_row && !crate::tab_overflow::fits(tabs.len(), room, measure);
+        let mut first = 0;
+        if overflow {
+            let before = self.first_tabs.get(&view).copied().unwrap_or(0);
+            // the tabs stay under a pointer that drags one, or that may be
+            // about to click a second time
+            let held = self.tab_drag.is_some_and(|d| d.view == view)
+                || crate::tab_overflow::just_clicked(ui.ctx(), bar, height, tb.vertical);
+            first = if held {
+                before.min(tabs.len() - 1)
+            } else {
+                crate::tab_overflow::first(
+                    tabs.len(),
+                    before,
+                    shown.map_or(0, |i| i - range.start),
+                    room - crate::tab_overflow::BUTTON,
+                    measure,
+                )
+            };
+        }
+        self.first_tabs.insert(view, first);
+        // the length a tab off the screen is taken to have
+        const UNSEEN: f32 = 100.0;
+        let skipped: f32 = (0..first)
+            .map(|i| {
+                if all || dragged == Some(tabs[i].id) {
+                    measure(i)
+                } else {
+                    UNSEEN
+                }
+            })
+            .sum();
+        let first = range.start + first;
         let mut tabs_ui = |ui: &mut Ui| {
             ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
             let clip = ui.clip_rect();
@@ -3973,23 +4094,17 @@ impl App {
                 } else {
                     at.x > clip.right() && !tb.multi_line
                 };
-                if past && !all && dragged != Some(tab.id) {
-                    let length = 100.0;
+                if (past || i < first) && !all && dragged != Some(tab.id) {
                     let size = if tb.vertical {
-                        vec2(height, length)
+                        vec2(height, UNSEEN)
                     } else {
-                        vec2(length, height)
+                        vec2(UNSEEN, height)
                     };
                     rects.push(ui.allocate_space(size).1);
                     continue;
                 }
-                let galley =
-                    ui.painter()
-                        .layout_no_wrap(tb.label(&tab.name()), font.clone(), t.text);
-                // along the tab: icon, name, pin button, close button
-                let pin_w = if tb.pin_button { 14.0 } else { 0.0 };
-                let close_w = if tb.close_button { 14.0 } else { 0.0 };
-                let length = 6.0 + 16.0 + 4.0 + galley.size().x + 6.0 + pin_w + close_w + 4.0;
+                let galley = label_of(ui, tab);
+                let length = length_of(&galley);
                 let size = if tb.vertical {
                     vec2(height, length)
                 } else {
@@ -4094,8 +4209,13 @@ impl App {
                     crate::file_icons::badge(ui.painter(), r, state, fill);
                 } else if let Some(tex) = self.tab_icons.get(icon) {
                     let c = at(6.0 + 8.0, 1.0);
-                    egui::Image::new((tex.id(), vec2(16.0, 16.0)))
-                        .paint_at(ui, Rect::from_center_size(c, vec2(16.0, 16.0)));
+                    let size = icon_size(ui.ctx(), 16.0);
+                    paint_icon(
+                        ui.painter(),
+                        tex.id(),
+                        Rect::from_center_size(c, size),
+                        size,
+                    );
                 }
                 let p = ui.painter();
                 let text_start = 6.0 + 16.0 + 4.0;
@@ -4214,7 +4334,25 @@ impl App {
                 }
             }
         };
-        if tb.vertical {
+        if overflow {
+            let (mut row, button) = crate::tab_overflow::split(bar, height, tb.vertical);
+            let clip = ui.clip_rect().intersect(row);
+            let layout = if tb.vertical {
+                row.min.y -= skipped;
+                egui::Layout::top_down(egui::Align::Min)
+            } else {
+                row.min.x -= skipped;
+                egui::Layout::left_to_right(egui::Align::Min)
+            };
+            let mut child = ui.new_child(egui::UiBuilder::new().max_rect(row).layout(layout));
+            child.set_clip_rect(clip);
+            tabs_ui(&mut child);
+            ui.allocate_space(button.max - bar.min);
+            let id = ui.scope_id().with(("tab_overflow", view));
+            crate::tab_overflow::button(ui, id, button, &t, tb.vertical, |ui| {
+                self.document_list(ui, range.clone(), shown, &mut command);
+            });
+        } else if tb.vertical {
             ui.vertical(|ui| tabs_ui(ui));
         } else if tb.multi_line {
             ui.horizontal_wrapped(|ui| tabs_ui(ui));
@@ -4228,20 +4366,20 @@ impl App {
         }
         // double-click on the empty part of the tab bar opens a new document
         let used = ui.min_rect();
+        let end = if overflow {
+            bar.max - egui::Vec2::splat(crate::tab_overflow::BUTTON)
+        } else {
+            bar.max
+        };
         let empty = if tb.vertical {
-            Rect::from_min_max(
-                pos2(bar.left(), used.bottom()),
-                pos2(bar.left() + height, bar.bottom()),
-            )
+            let top = rects.last().map_or(bar.top(), |r| r.bottom());
+            Rect::from_min_max(pos2(bar.left(), top), pos2(bar.left() + height, end.y))
         } else {
             let last = rects
                 .last()
                 .copied()
                 .unwrap_or(Rect::from_min_size(bar.min, vec2(0.0, height)));
-            Rect::from_min_max(
-                pos2(last.right(), last.top()),
-                pos2(bar.right(), last.bottom()),
-            )
+            Rect::from_min_max(pos2(last.right(), last.top()), pos2(end.x, last.bottom()))
         };
         if empty.width() > 0.0 && empty.height() > 0.0 {
             let resp = ui.interact(
@@ -4683,6 +4821,8 @@ impl eframe::App for App {
         crate::crash::part("lock", || crate::away::poll(self, ctx));
         crate::interface_zoom::apply(self, ctx);
         crate::crash::part("tray", || crate::tray::poll(self, ctx));
+        #[cfg(unix)]
+        crate::crash::part("interrupt", || crate::interrupt::poll(self, ctx));
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::part("arrivals", || crate::platform::arrivals(self, ctx));
         #[cfg(not(target_arch = "wasm32"))]
@@ -4943,7 +5083,9 @@ impl App {
                 commands.extend(ctx.input_mut(|i| keys.translate(&mut i.events, taken)));
             }
             for (shortcut, id) in &self.shortcuts {
-                if in_field && crate::field_keys::edits(shortcut) {
+                if in_field && crate::field_keys::edits(shortcut)
+                    || in_field && self.dialogs.find_takes(shortcut)
+                {
                     continue;
                 }
                 if ctx.input_mut(|i| consume_shortcut(i, shortcut)) {
@@ -4984,22 +5126,20 @@ impl App {
         self.settings.colors = self.syntax.editor_colors(self.theme.editor);
         let fonts = crate::font_prefs::read(self);
         let font = fonts.spec(self.syntax.editor_font());
-        // "Enable smooth font" asks for the opposite
-        let sharp = fonts.sharp && !self.settings.prefs.smooth_font;
-        let coarse = ctx.pixels_per_point() < crate::editor_font::SHARP_BELOW;
+        let smooth = crate::editing_prefs::smooth_font(&self.dialogs).on();
+        let look = crate::editor_font::letters(smooth, fonts.sharp, ctx.pixels_per_point());
         // the fonts of Markdown documents (crate::doc_font)
         let documents = crate::doc_font::wanted(self);
         self.editor_font
             .sync_documents(&documents, fonts.features());
-        let mut rebuild = self
-            .editor_font
-            .sync(fonts.wanted(&font.name), sharp && coarse);
+        let mut rebuild = self.editor_font.sync(fonts.wanted(&font.name), look);
         rebuild |= crate::rendering::sync(self.dialogs.preference_page("MISC."));
         self.editor_font_base = font.points.map(crate::editor_font::pixels);
         self.settings.font_size = self.editor_font_size();
         self.settings.font_style = crate::editor_font::Style {
             custom: self.editor_font.ready(),
-            snap: sharp,
+            // without anti-aliasing there is nothing between the pixels
+            snap: fonts.sharp || !smooth,
             split_at_caret: fonts.split_at_caret,
             spacing: fonts.spacing,
             line_height: fonts.line_height,
@@ -5874,7 +6014,7 @@ impl App {
             self.find_results.patient = false;
         }
         part("dialogs", || crate::dialogs::show(self, &ctx));
-        part("editing_prefs", || crate::editing_prefs::frame(self, &ctx));
+        part("editing_prefs", || crate::editing_prefs::frame(self));
         part("tool_panels", || {
             crate::tool_panels::watch_clipboard(self, &ctx)
         });
@@ -6012,6 +6152,8 @@ impl App {
         part("graphics", || crate::gpu::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]
         part("backup", || crate::backup::show(self, &ctx));
+        #[cfg(target_os = "linux")]
+        part("applications menu", || crate::app_menu::show(self, &ctx));
         part("setup", || crate::setup::show(self, &ctx));
         crate::which_key::show(self, &ctx);
         self.palette_ui(&ctx, bar);
