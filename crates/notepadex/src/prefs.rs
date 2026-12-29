@@ -181,6 +181,8 @@ pub const COMPUTED: &[&str] = &[
     "IDC_EDIT_VIEWPANEL",
     // kept as "terminal.shell" in settings.json
     "IDC_COMBO_TERMINALSHELL",
+    // kept as "view.inline_blame" in settings.json
+    crate::editing_prefs::INLINE_BLAME,
     // kept as the file of the language (config.rs)
     "IDC_COMBO_LOCALIZATION",
     crate::mcp::COMPUTED[0],

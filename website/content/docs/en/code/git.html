@@ -11,7 +11,7 @@ description: Git in NotepadEX: inline blame, staging hunks, branches, a commit g
 <li>Lines added since the last commit are marked green in the margin, changed lines blue, and a red mark shows where lines were deleted.</li>
 <li><b>Git &gt; Next Change</b> and <b>Previous Change</b> jump between them.</li>
 <li>The status bar shows the branch.</li>
-<li><b>Inline blame</b>: after the end of the caret's line, in a faint colour, who last changed it, how long ago and the commit's summary ("Ada, 3 days ago • Fix the parser"). Hover it for the commit's id, the author's email and the date. Lines you changed and have not committed say "You, uncommitted changes". Turn it off with <b>View &gt; Git &gt; Inline Blame</b>.</li>
+<li><b>Inline blame</b>: after the end of the caret's line, in a faint colour, who last changed it, how long ago and the commit's summary ("Ada, 3 days ago • Fix the parser"). Hover it for the commit's id, the author's email and the date. Lines you changed and have not committed say "You, uncommitted changes". Turn it off with <b>View &gt; Git &gt; Inline Blame</b>, or with <b>Show who last changed the current line (Git blame)</b> in <b>Preferences &gt; Editing 1</b>.</li>
 <li>In the Folder as Workspace panel, files are coloured by their git status.</li>
 </ul>
 
@@ -25,6 +25,7 @@ description: Git in NotepadEX: inline blame, staging hunks, branches, a commit g
 <li>Type a message and click <b>Commit</b> to commit the staged changes, or <b>Commit All</b> to stage every change, new files too, and commit.</li>
 </ul>
 <p>Under the buttons, <b>Changes</b>, <b>History</b>, <b>Stashes</b>, <b>Tags</b> and <b>Worktrees</b> switch what the panel shows.</p>
+<p>The panel shows the repository of the active file. If that file is in none, a small note at the top says so and the panel shows the repository of the folder open in the Explorer. If neither is in a repository, the panel offers to initialize one for the folder. For a file outside that folder, it warns you and offers the file's own folder too.</p>
 
 <h2>History, stashes and permalinks</h2>
 <p><b>History.</b> <b>History</b> in the Git panel, or <b>View &gt; Git &gt; Commit Graph</b>, lists the commits of every branch, newest first, with a graph of how they branch and merge. Branches and tags are shown as labels before a commit's summary, the checked-out commit has a ringed dot and a merge commit a hollow one. Tick <b>Current branch only</b> to leave the other branches out.</p>

@@ -11,6 +11,10 @@ pub const EDITING1: &str = "Editing 1";
 pub const EDITING2: &str = "Editing 2";
 pub const MARGINS: &str = "Margins/Border/Edge";
 
+/// Editing 1 > Show who last changed the current line: the same setting as
+/// View > Git > Inline Blame, which keeps it.
+pub const INLINE_BLAME: &str = "IDC_CHECK_INLINEBLAME";
+
 /// Editing 1 > Current Line Indicator.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LineIndicator {
@@ -479,7 +483,9 @@ pub fn frame(app: &mut App) {
             }
         }
     };
+    let blame = !app.git.blame_off;
     let p = app.dialogs.preference_page_mut(EDITING1);
+    p.set_checked(INLINE_BLAME, blame);
     let frame = p.radio("IDC_RADIO_CLM_NONE") == "IDC_RADIO_CLM_FRAME";
     grey(
         p,
@@ -550,6 +556,11 @@ pub fn set_from_env(d: &mut Dialogs, list: &str) {
 
 /// The buttons of the three pages. Returns true when it handled `ev`.
 pub fn handle(app: &mut App, ctx: &egui::Context, page: &str, ev: &DialogEvents) -> bool {
+    if page == EDITING1 && ev.changed.as_deref() == Some(INLINE_BLAME) {
+        let on = app.dialogs.preference_page(EDITING1).checked(INLINE_BLAME);
+        app.git.show_blame(&mut app.tabs, on);
+        return true;
+    }
     let style = match (page, ev.clicked.as_deref()) {
         (EDITING2, Some("IDC_BUTTON_LAUNCHSTYLECONF_CRLF")) => "EOL custom color",
         (EDITING2, Some("IDC_BUTTON_NPC_LAUNCHSTYLECONF")) => {

@@ -254,7 +254,7 @@ fn moved(ranges: &Ranges, edits: &[(Range<usize>, Range<usize>)]) -> Ranges {
 /// What of `now` is not in `base`: whole lines, and in the lines that were
 /// changed the words, or the letters put into one. In bytes.
 pub fn new_text(base: &str, now: &str) -> Ranges {
-    let limit = || Some(std::time::Instant::now() + std::time::Duration::from_millis(500));
+    let limit = || Some(web_time::Instant::now() + std::time::Duration::from_millis(500));
     let lines = |text| -> Vec<&str> { str::split_inclusive(text, '\n').collect() };
     let (old, new) = (lines(base), lines(now));
     // (the line endings of a checkout differ from those in the repository)
@@ -300,7 +300,7 @@ pub fn new_text(base: &str, now: &str) -> Ranges {
 }
 
 /// The same of some lines that took the place of others.
-fn new_words(was: &str, is: &str, limit: Option<std::time::Instant>) -> Ranges {
+fn new_words(was: &str, is: &str, limit: Option<web_time::Instant>) -> Ranges {
     use similar::DiffOp;
     let (a, b) = (crate::compare::words(was), crate::compare::words(is));
     let ink = |words: &[&str]| -> usize {

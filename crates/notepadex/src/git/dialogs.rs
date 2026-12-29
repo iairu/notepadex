@@ -50,6 +50,12 @@ pub(super) fn open_init(app: &mut App, ctx: &egui::Context) {
         );
         return;
     }
+    ask_init(app, folder);
+}
+
+/// Asks whether to make `folder` a repository.
+#[cfg(not(target_arch = "wasm32"))]
+pub(super) fn ask_init(app: &mut App, folder: std::path::PathBuf) {
     // everything on a drive, or all of the user's own files
     let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
     let whole = folder.parent().is_none() || home.is_some_and(|h| folder == Path::new(&h));

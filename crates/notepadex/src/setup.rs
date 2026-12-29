@@ -584,15 +584,8 @@ fn footer(ui: &mut Ui, r: Rect, st: &State) -> bool {
         pos2(r.right() - PAD - 55.0, r.center().y),
         vec2(110.0, 28.0),
     );
-    let accent = dialog::accent(ui.visuals());
-    let on_accent = if ui.visuals().dark_mode {
-        Color32::BLACK
-    } else {
-        Color32::WHITE
-    };
     let label = if st.first { "Get Started" } else { "Done" };
-    let text = egui::RichText::new(label).color(on_accent);
-    let resp = ui.put(button, egui::Button::new(text).fill(accent));
+    let resp = ui.put(button, dialog::primary_button(ui.visuals(), label));
     // Enter on a card chooses it
     let free = ui.memory(|m| m.focused()).is_none();
     resp.clicked() || free && ui.input(|i| i.key_pressed(egui::Key::Enter))
