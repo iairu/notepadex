@@ -59,5 +59,10 @@ and took the key of that place on a US keyboard, so Ctrl+Shift+- was Ctrl+Shift+
 on Slovak, Czech, German and other ones (`shifted_minus` in
 `src/native/epi_integration.rs`).
 
+A key goes up under the name it went down with (`src/held_keys.rs`, on the web
+too). Its name depends on Shift and AltGr: `?` let go after Shift was `/`, so egui
+held the `?` down until the window lost the focus, and Alt alone no longer
+reached the menu bar.
+
 When a newer version does this, remove this folder and the line in
 `[patch.crates-io]`.

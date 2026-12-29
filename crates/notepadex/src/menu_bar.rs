@@ -151,6 +151,12 @@ pub struct State {
 }
 
 impl State {
+    /// Whether this is the button of a menu in the bar.
+    #[cfg(test)]
+    pub fn has_button(&self, id: Option<Id>) -> bool {
+        self.entries.iter().any(|e| Some(e.button) == id)
+    }
+
     fn open(&self) -> Option<usize> {
         self.entries.iter().position(|e| e.open)
     }
@@ -294,7 +300,7 @@ fn toggle(app: &mut App, ctx: &Context, general: &General) {
     // Alt itself is a key as well
     let is_alt = |k: &Key| matches!(k, Key::AltLeft | Key::AltRight);
     let s = &mut app.menu_bar_state;
-    let (alt, other, f10, escape) = ctx.input(|i| {
+    let (alt, at_once, other, f10, escape) = ctx.input(|i| {
         // a key held down counts even when a shortcut took its event
         // (Alt+Left is Go Back, not Alt and then Left)
         let other = i.keys_down.iter().any(|k| !is_alt(k))
@@ -311,9 +317,19 @@ fn toggle(app: &mut App, ctx: &Context, general: &General) {
                         // Alt+Tab: Alt is let go in another window
                         | Event::WindowFocused(false)
                     )
+                    // AltGr is Ctrl and Alt
+                    || matches!(e, Event::ModifiersChanged(m) if m.ctrl || m.shift)
             });
+        // a frame that took long has both the press and the release
+        let is = |e: &Event, down: bool| {
+            matches!(e, Event::Key { key, pressed, repeat: false, .. }
+                if is_alt(key) && *pressed == down)
+        };
+        let went_down = i.events.iter().position(|e| is(e, true));
+        let at_once = went_down.is_some_and(|at| i.events[at..].iter().any(|e| is(e, false)));
         (
             i.modifiers.alt,
+            at_once,
             other,
             i.key_pressed(Key::F10),
             i.key_pressed(Key::Escape),
@@ -326,7 +342,7 @@ fn toggle(app: &mut App, ctx: &Context, general: &General) {
         s.alt_alone = !other && (first || s.alt_alone);
     } else {
         s.alt_down = false;
-        tapped = std::mem::take(&mut s.alt_alone) && !other;
+        tapped = (std::mem::take(&mut s.alt_alone) || at_once) && !other;
     }
     if tapped && s.keys {
         Popup::close_all(ctx);

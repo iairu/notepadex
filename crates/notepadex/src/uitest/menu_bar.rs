@@ -214,6 +214,96 @@ fn alt_focuses_it() {
     });
 }
 
+fn in_bar(ui: &mut Ui) -> bool {
+    let id = focused(ui);
+    ui.app().menu_bar_state.has_button(id)
+}
+
+/// Alt goes on working after what is typed with Shift and AltGr, and in a
+/// document that is no text.
+#[test]
+fn alt_goes_on_working() {
+    super::isolated("menu_bar::alt_goes_on_working", || {
+        let mut wrong = super::Problems::default();
+        let mut ui = open();
+        set(&mut ui, prefs::GENERAL, prefs::ALT_FOCUSES_MENU, true);
+        let mut held = eframe::HeldKeys::default();
+        let mut key = |ui: &mut Ui, key, pressed, modifiers| {
+            let mut events = vec![Event::Key {
+                key,
+                physical_key: Some(Key::Slash),
+                pressed,
+                repeat: false,
+                modifiers,
+            }];
+            held.settle(Key::Slash, pressed, &mut events);
+            for e in events {
+                ui.h.event(e);
+            }
+            ui.frame();
+        };
+        // Shift is let go before the key, once while it repeats
+        for repeats in [false, true] {
+            key(&mut ui, Key::Questionmark, true, Modifiers::SHIFT);
+            if repeats {
+                key(&mut ui, Key::Slash, true, Modifiers::NONE);
+            }
+            key(&mut ui, Key::Slash, false, Modifiers::NONE);
+            let down = ui.h.ctx.input(|i| i.keys_down.clone());
+            wrong.check(down.is_empty(), || format!("held: {down:?}"));
+            alt(&mut ui, None);
+            wrong.check(!in_editor(&mut ui), || format!("after ?, {repeats}"));
+            ui.key(Modifiers::NONE, Key::Escape);
+        }
+
+        // pressed and released within one frame
+        let tap = |ui: &mut Ui, modifiers: Modifiers| {
+            ui.h.event(Event::ModifiersChanged(modifiers));
+            for pressed in [true, false] {
+                ui.h.event(Event::Key {
+                    key: Key::AltLeft,
+                    physical_key: None,
+                    pressed,
+                    repeat: false,
+                    modifiers,
+                });
+            }
+            ui.h.event(Event::ModifiersChanged(Modifiers::NONE));
+            ui.settle();
+        };
+        tap(&mut ui, Modifiers::ALT);
+        wrong.check(!in_editor(&mut ui), || "in one frame".into());
+        ui.key(Modifiers::NONE, Key::Escape);
+        tap(&mut ui, Modifiers::ALT | Modifiers::CTRL);
+        wrong.check(in_editor(&mut ui), || "AltGr in one frame".into());
+
+        // a diagram, and the text after it
+        let path = super::work_dir().join("flow.drawio");
+        let source = include_str!("../../../nex-diagram/tests/sample.drawio");
+        std::fs::write(&path, source).unwrap();
+        ui.app().open_path(&path);
+        rest(&mut ui);
+        ui.click_at(pos2(550.0, 400.0));
+        for turn in 0..3 {
+            alt(&mut ui, None);
+            let on = in_bar(&mut ui);
+            wrong.check(on, || format!("diagram, {turn}"));
+            ui.type_text("e");
+            rest(&mut ui);
+            let menu = place(&ui, "Select All").is_some();
+            wrong.check(menu, || format!("Edit over the diagram, {turn}"));
+            ui.key(Modifiers::NONE, Key::Escape);
+            ui.key(Modifiers::NONE, Key::Escape);
+        }
+        ui.app().active = 0;
+        rest(&mut ui);
+        alt(&mut ui, None);
+        let on = in_bar(&mut ui);
+        wrong.check(on, || "text after the diagram".into());
+        wrong.finish();
+    });
+}
+
 /// The arrow keys in the sub-menus.
 #[test]
 fn sub_menus_by_keys() {
