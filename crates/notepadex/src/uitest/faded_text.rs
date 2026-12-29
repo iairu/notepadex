@@ -1,4 +1,4 @@
-//! Preferences > Editing 1 > Show ... text in partial opacity: which text is
+//! Preferences > Editing 1 > Show saved or committed text in partial opacity: which text is
 //! drawn fainter, as it is typed, saved and committed.
 
 use super::driver::Ui;
@@ -212,10 +212,10 @@ fn the_list_is_on_its_page() {
         ui.app().dialogs.open_preference(page, None, 0.0);
         choose(&mut ui, 3);
         ui.shot("faded-preferences");
-        let there = ui
-            .seen()
-            .iter()
-            .any(|s| s.label.contains("partial opacity"));
+        let there = ui.seen().iter().any(|s| {
+            s.label
+                .contains("saved or committed text in partial opacity")
+        });
         assert!(there, "not on the page");
     });
 }

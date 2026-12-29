@@ -1,4 +1,4 @@
-//! Preferences > Editing 1 > Show ... text in partial opacity: the text that
+//! Preferences > Editing 1 > Show saved or committed text in partial opacity: the text that
 //! is as in the last commit, or as in the file, stands back, and what is new
 //! stands out, also within a line. In all documents or only in Markdown.
 //!
