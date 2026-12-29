@@ -632,7 +632,9 @@ fn read(job: &Job, order: &Order) -> Result<Step, String> {
                 Some(s) if order.selection => s,
                 _ => text,
             };
-            lacking(nex_convert::markdown::read(text), HashMap::new(), false)
+            // with all that Live Markdown Editing shows
+            let doc = nex_convert::markdown::read_events(text, &crate::md_rich::print);
+            lacking(doc, HashMap::new(), false)
         }
         Form::Web(text) => {
             let bytes = text.as_bytes().to_vec();

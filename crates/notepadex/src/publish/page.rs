@@ -138,32 +138,17 @@ fn outside(url: &str) -> Option<String> {
     fine.contains(&scheme.as_str()).then(|| url.to_string())
 }
 
-/// A callout: its look and name, its title, and the rest of its first
-/// paragraph.
-type Callout = (&'static str, String, Vec<Inline>, Vec<Inline>);
-
-/// The callout that a quote with this first paragraph is: `[!tip]- Title`.
-fn callout(first: &[Inline]) -> Option<Callout> {
+/// The class of a callout's look.
+fn look_of(what: crate::live_blocks::Callout) -> &'static str {
     use crate::live_blocks::Callout as C;
-    let Some(Inline::Text(t)) = first.first() else {
-        return None;
-    };
-    let (what, name, after) = crate::live_blocks::callout_of(&format!("> {t}"))?;
-    let look = match what {
+    match what {
         C::Note => "note",
         C::Tip => "tip",
         C::Question | C::Example => "important",
         C::Warning => "warning",
         C::Danger => "caution",
         C::Quote => "quote",
-    };
-    // (counted with the "> " in front)
-    let name = t.chars().skip(name.start - 2).take(name.len()).collect();
-    let rest: String = t.chars().skip(after - 2).collect();
-    let mut title = vec![Inline::Text(rest.trim_start().to_string())];
-    let mut items = first[1..].iter().cloned();
-    title.extend(items.by_ref().take_while(|i| *i != Inline::Break));
-    Some((look, name, title, items.collect()))
+    }
 }
 
 /// The headings of `blocks`, those in boards and notes shown left out.
@@ -360,20 +345,13 @@ impl Builder<'_> {
                 }
                 Block::Quote { alert, mut blocks } => {
                     if let (None, Some(Block::Para(first))) = (&alert, blocks.first()) {
-                        if let Some((look, name, title, body)) = callout(first) {
+                        if let Some((what, title, body)) = crate::md_rich::callout(first) {
+                            let look = look_of(what);
                             if body.is_empty() {
                                 blocks.remove(0);
                             } else {
                                 blocks[0] = Block::Para(body);
                             }
-                            let title = if plain(&title).trim().is_empty() {
-                                let mut c = name.chars();
-                                let first: String =
-                                    c.next().into_iter().flat_map(char::to_uppercase).collect();
-                                vec![Inline::Text(first + c.as_str())]
-                            } else {
-                                title
-                            };
                             out.push(ctx.raw(format!(
                                 "<blockquote class=\"markdown-alert markdown-alert-{look}\">\n<div class=\"markdown-alert-title\">"
                             )));

@@ -944,6 +944,7 @@ impl Reader {
             "sub" => self.styled(e, Some(Style::Sub), out),
             "mark" => self.styled(e, Some(Style::Mark), out),
             "kbd" => self.styled(e, Some(Style::Kbd), out),
+            crate::TAG if self.from_markdown => self.styled(e, Some(Style::Tag), out),
             "sup" => {
                 let a = e.find("a");
                 if let Some(note) = a
