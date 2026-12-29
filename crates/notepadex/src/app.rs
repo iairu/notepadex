@@ -627,6 +627,8 @@ pub struct App {
     pub zen: crate::zen::Zen,
     /// Which panels each workspace has open.
     pub workspace_panels: crate::workspace_panels::State,
+    /// File > Workspaces.
+    pub saved_workspaces: crate::saved_workspaces::State,
     #[cfg(not(target_arch = "wasm32"))]
     pub window_place: crate::window_place::State,
     pub updater: crate::update::Updater,
@@ -1226,6 +1228,12 @@ pub fn palette_extras() -> Vec<crate::palette::Entry> {
             action: Action::Command(id),
         });
     }
+    for (label, id) in crate::saved_workspaces::palette_entries() {
+        out.push(Entry {
+            label,
+            action: Action::Command(id),
+        });
+    }
     for (label, id) in crate::file_finder::palette_entries() {
         out.push(Entry {
             label,
@@ -1773,6 +1781,7 @@ impl App {
             modes: Default::default(),
             zen: Default::default(),
             workspace_panels: Default::default(),
+            saved_workspaces: Default::default(),
             #[cfg(not(target_arch = "wasm32"))]
             window_place: Default::default(),
             updater: Default::default(),
@@ -2152,6 +2161,7 @@ impl App {
     /// went to other windows.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub fn close_window_now(&mut self, ctx: &egui::Context) {
+        crate::saved_workspaces::before_exit(self);
         self.tabs.clear();
         self.new_document();
         self.close_queue.clear();
@@ -2889,6 +2899,7 @@ impl App {
                             *clicked = Some(crate::file_finder::CMD_GO_TO_FILE);
                         }
                         crate::file_finder::recent_menu(self, ui, clicked);
+                        crate::saved_workspaces::menu(self, ui, clicked);
                         // beyond Notepad++: files on a server, over SSH
                         if ui.button(crate::sftp::OPEN_FOLDER_TITLE).clicked() {
                             *clicked = Some(crate::sftp::CMD_OPEN_FOLDER);
@@ -4881,6 +4892,7 @@ impl eframe::App for App {
         crate::huge_view::kept::on_exit(self);
         crate::scripts::shutdown(self);
         crate::collab::exit(self);
+        crate::saved_workspaces::on_exit(self);
         crate::workspace_panels::on_exit(self);
         crate::window_place::on_exit(self);
         // View > Terminal: the shells come back at the next launch
@@ -4978,6 +4990,7 @@ impl App {
                 #[cfg(not(target_arch = "wasm32"))]
                 self.away.stay();
             } else {
+                crate::saved_workspaces::before_exit(self);
                 self.exit_after_close = true;
                 let ids: Vec<u64> = self
                     .tabs
@@ -6096,6 +6109,9 @@ impl App {
         #[cfg(not(target_arch = "wasm32"))]
         part("autosave", || crate::autosave::frame(self, &ctx));
         part("snippets", || crate::snippets::frame(self, &ctx));
+        part("saved_workspaces", || {
+            crate::saved_workspaces::frame(self, &ctx)
+        });
         part("file_finder", || crate::file_finder::frame(self, &ctx));
         part("notes", || crate::notes::frame(self, &ctx));
         #[cfg(not(target_arch = "wasm32"))]

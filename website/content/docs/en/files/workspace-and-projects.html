@@ -102,6 +102,18 @@ new: 0.6.7
 <h2 id="close">Close the workspace</h2>
 <p>Right-click the folder's name at the top of the tree, or the empty space under it, and choose <b>Close This Workspace</b>, next to <b>Expand Workspace to Parent Folder</b>. Every folder leaves the panel, and your open files stay open, with their unsaved changes. The <b>&#8943;</b> menu of the panel has the same entry. To take out only one of several folders, right-click it and choose <b>Remove Folder from Workspace</b>.</p>
 
+<h2 id="saved-workspaces">Save a workspace and come back to it</h2>
+<p><b>File &gt; Workspaces &gt; Save Workspace...</b> gives what you have open a name. You do not need a folder for it: a few files with a layout you like are enough. A saved workspace has:</p>
+<ul>
+<li>the open files, with their tabs, carets and bookmarks;</li>
+<li>the split views and their sizes;</li>
+<li>the panels, including the terminal and the Agent Panel, with their places and sizes;</li>
+<li>the folders of the Explorer, if there are any.</li>
+</ul>
+<p>To open one, pick its name in <b>File &gt; Workspaces</b>, or type it in the command palette. It takes the place of what is open. Documents with unsaved changes and documents without a file stay open, so nothing is lost, but they are not part of a workspace until you save them to a file.</p>
+<p>While a workspace is open, NotepadEX keeps it up to date: move a panel or open a file, and it is there the next time. It also comes back when you start NotepadEX. <b>Close This Workspace</b> leaves it as it is, and so does opening a recent folder. A file that is missing, for example on a drive that is not plugged in, stays in the workspace and opens again when it is back. To take missing files out, save the workspace again under the same name.</p>
+<p><b>Rename Workspace...</b> and <b>Delete Workspace</b> are in the same menu. Deleting a workspace does not delete its files. Workspaces are kept on your computer and are not synced; <a href="/docs/files/sessions-and-backup/#move">backups</a> include them.</p>
+
 <h2>Project Panels</h2>
 <p><b>View &gt; Project &gt; Project Panel 1</b> (2 and 3 work the same way) opens a panel that holds one workspace file in Notepad++'s format, so workspaces you made in Notepad++ open as they are.</p>
 <ul>

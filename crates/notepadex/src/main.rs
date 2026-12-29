@@ -280,6 +280,7 @@ mod restricted;
 mod safe_start;
 mod save_box;
 mod save_name;
+mod saved_workspaces;
 mod saving;
 mod script_fonts;
 mod scripts;

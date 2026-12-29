@@ -9,6 +9,9 @@
 //! it starts with the panels as they are: at the start of NotepadEX those
 //! of `config.xml` (crate::prefs), later those of the workspace before.
 //!
+//! A workspace saved with a name (crate::saved_workspaces) has its panels in
+//! its own file; here they are only noted and shown.
+//!
 //! The panels of Notepad++ plugins stay as their plugins have them
 //! (crate::npp), and Zen Mode counts with what it put away.
 
@@ -99,6 +102,8 @@ pub struct State {
     /// The folders and the profile of the workspace, and its key.
     folders: Vec<PathBuf>,
     profile: String,
+    /// The saved workspace, if the window has one open.
+    saved: Option<String>,
     key: String,
     seen: Seen,
     /// The workspaces of this run, as they were last.
@@ -133,6 +138,40 @@ fn key(profile: &str, folders: &[PathBuf]) -> String {
     names.sort();
     names.insert(0, profile.to_string());
     names.join("\n")
+}
+
+fn saved_key(id: &str) -> String {
+    // (a profile has no such name)
+    format!("saved workspace\n{id}")
+}
+
+/// The panels as they are, without Zen Mode.
+pub fn now(app: &App) -> Value {
+    let state = &app.workspace_panels;
+    if !state.started {
+        // the window does not have them yet
+        return app.saved_workspaces.panels().unwrap_or_else(|| value(app));
+    }
+    let noted = state.known.get(&state.key).filter(|_| app.modes.zen);
+    noted.cloned().unwrap_or_else(|| value(app))
+}
+
+/// The window got another workspace, or none, and its panels stay as they
+/// are.
+pub fn keep(app: &mut App, ctx: &egui::Context) {
+    let now = now(app);
+    workspace(app);
+    let state = &mut app.workspace_panels;
+    state.known.insert(state.key.clone(), now.clone());
+    if state.saved.is_none() {
+        state.dirty.insert(state.key.clone());
+        state.write_at = ctx.input(|i| i.time) + QUIET;
+    }
+}
+
+/// The panels of saved workspace `id` are read anew.
+pub fn forget(app: &mut App, id: &str) {
+    app.workspace_panels.known.remove(&saved_key(id));
 }
 
 /// Before the panels are drawn: another workspace gets its panels, and a
@@ -170,6 +209,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     }
     if app.panels.folders != app.workspace_panels.folders
         || crate::profiles::active().id != app.workspace_panels.profile
+        || app.saved_workspaces.current() != app.workspace_panels.saved.as_deref()
     {
         // (the old one was noted as it was before this frame)
         workspace(app);
@@ -196,7 +236,11 @@ fn workspace(app: &mut App) {
     let state = &mut app.workspace_panels;
     state.folders.clone_from(&app.panels.folders);
     state.profile.clone_from(&crate::profiles::active().id);
-    state.key = key(&state.profile, &state.folders);
+    state.saved = app.saved_workspaces.current().map(str::to_owned);
+    state.key = match &state.saved {
+        Some(id) => saved_key(id),
+        None => key(&state.profile, &state.folders),
+    };
 }
 
 /// The panels as they are now are those of the workspace.
@@ -214,6 +258,10 @@ fn note(app: &mut App, ctx: &egui::Context) {
         return;
     }
     state.known.insert(state.key.clone(), value);
+    if state.saved.is_some() {
+        app.saved_workspaces.touch();
+        return;
+    }
     state.dirty.insert(state.key.clone());
     state.write_at = ctx.input(|i| i.time) + QUIET;
 }
@@ -279,8 +327,14 @@ fn apply(app: &mut App, v: &Value, start: bool) {
     });
     // The Explorer stays: the folder was opened, or left, in it. And the
     // panels of Notepad++'s plugins, which are told when theirs close.
+    // (A saved workspace says itself whether it has the Explorer.)
+    let saved = app.saved_workspaces.current().is_some();
     for p in &app.panels.open {
-        let stays = matches!(p, Panel::FolderAsWorkspace | Panel::Npp(_));
+        let stays = match p {
+            Panel::FolderAsWorkspace => !saved,
+            Panel::Npp(_) => true,
+            _ => false,
+        };
         if stays && !open.contains(p) {
             open.push(*p);
         }
@@ -330,6 +384,9 @@ fn find(app: &App) -> Option<Value> {
     let state = &app.workspace_panels;
     if let Some(v) = state.known.get(&state.key) {
         return Some(v.clone());
+    }
+    if state.saved.is_some() {
+        return app.saved_workspaces.panels();
     }
     let list = read();
     let found = list.into_iter().find(|(k, _)| *k == state.key);
