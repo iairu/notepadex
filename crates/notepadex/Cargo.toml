@@ -236,6 +236,14 @@ raw-window-handle = "0.6"
 # the tray.
 zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
 
+# The window's buttons and its moves (src/mac_window.rs).
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-foundation", "NSButton", "NSControl", "NSEvent", "NSResponder", "NSView", "NSWindow"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry", "NSString", "NSUserDefaults"] }
+raw-window-handle = "0.6"
+
 [target.'cfg(windows)'.dependencies]
 # DirectX 12, where there is no OpenGL (src/graphics.rs): remote desktops,
 # virtual machines and old drivers. Shaders are compiled by Windows' own

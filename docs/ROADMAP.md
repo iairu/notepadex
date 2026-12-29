@@ -67,7 +67,9 @@ Principles:
 
 ### Beyond Notepad++ (done)
 
-- Custom title bar: logo on the left, window buttons on the right, edges that resize.
+- Custom title bar: logo on the left, window buttons on the right, edges that resize. On macOS
+  the system's own buttons are on the left and the logo is beside the command palette
+  (`crates/notepadex/src/mac_window.rs`).
 - Preferences > General > Menu: Auto-hide shows the menu bar, over the toolbar, while the
   pointer is at the top of the window; Focus on Alt press moves the keyboard to it. Keyboard
   Focus > Return to the editor when nothing is focused is checked by default.

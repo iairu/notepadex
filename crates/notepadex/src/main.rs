@@ -187,6 +187,7 @@ mod low_memory;
 mod lsp;
 mod lsp_features;
 mod lsp_ui;
+mod mac_window;
 mod macros;
 mod markdown;
 #[cfg(not(target_arch = "wasm32"))]
@@ -531,10 +532,17 @@ fn main() -> eframe::Result {
         .with_app_id("notepadex")
         // NotepadEX draws its own title bar (see chrome.rs), unless
         // Preferences > Title Bar > "Use the system's title bar".
-        .with_decorations(window_prefs::stored_native_titlebar(&stored))
+        // On macOS the system has a part in it either way (mac_window.rs).
+        .with_decorations(mac_window::ON || window_prefs::stored_native_titlebar(&stored))
         .with_resizable(true)
         .with_inner_size(last.map_or(window_place::FIRST, |l| l.size))
         .with_min_inner_size([320.0, 200.0]);
+    if mac_window::ON && !window_prefs::stored_native_titlebar(&stored) {
+        viewport = viewport
+            .with_fullsize_content_view(true)
+            .with_title_shown(false)
+            .with_titlebar_shown(false);
+    }
     // -x and -y place the window, as a dragged-out tab's window is placed
     if let Some([x, y]) = told {
         viewport = viewport.with_position([x, y]);

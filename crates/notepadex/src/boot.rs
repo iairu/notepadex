@@ -263,6 +263,11 @@ impl eframe::App for Boot {
         let outline = waited >= SLOW;
         let light = outline.then(|| light(ui));
         window(ui, &self.theme, &self.page, self.title_bar, light);
+        #[cfg(target_os = "macos")]
+        {
+            let height = self.title_bar.then_some(crate::chrome::TITLEBAR_H);
+            crate::mac_window::frame(&ctx, frame, !self.title_bar, height);
+        }
         // closed before it was there: nothing was opened, nothing is stored
         if ctx.input(|i| i.viewport().close_requested()) {
             return;
@@ -336,8 +341,13 @@ fn window(ui: &mut Ui, t: &Theme, colours: &EditorColors, title_bar: bool, light
     };
     if title_bar {
         let r = row(crate::chrome::TITLEBAR_H);
-        bars(r, 10.0, &[20.0], 20.0, 0.0);
         let width = (r.width() * 0.45).min(560.0);
+        // (as chrome.rs has the logo)
+        let logo = match crate::mac_window::ON {
+            true => (r.width() - width) / 2.0 - 30.0,
+            false => 10.0,
+        };
+        bars(r, logo, &[20.0], 20.0, 0.0);
         bars(r, (r.width() - width) / 2.0, &[width], 24.0, 0.0);
     }
     let menu = [24.0, 26.0, 42.0, 28.0, 52.0, 56.0, 48.0, 32.0];
