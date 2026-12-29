@@ -195,12 +195,17 @@ impl Ui {
 
     /// Turns the wheel: up by `y` points.
     pub fn wheel(&mut self, y: f32) {
+        self.wheel_with(Modifiers::NONE, y);
+    }
+
+    /// The same with keys held down.
+    pub fn wheel_with(&mut self, modifiers: Modifiers, y: f32) {
         self.h.event(Event::MouseWheel {
             unit: egui::MouseWheelUnit::Point,
             delta: egui::vec2(0.0, y),
             phase: egui::TouchPhase::Move,
             source: egui::MouseWheelSource::Wheel,
-            modifiers: Modifiers::NONE,
+            modifiers,
         });
         // it glides to a stop
         for _ in 0..30 {

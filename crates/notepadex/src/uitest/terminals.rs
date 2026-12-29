@@ -378,3 +378,90 @@ fn the_default_shell() {
         assert_eq!(ui.app().terminal.panes.len(), 3);
     });
 }
+
+/// Ctrl+wheel over a terminal and the zoom keys in it: its text alone.
+#[test]
+fn zoom() {
+    super::isolated("terminals::zoom", || {
+        use egui::{Key, Modifiers};
+        let ctrl = Modifiers::CTRL | Modifiers::COMMAND;
+        let home = super::work_dir();
+        let mut ui = start();
+        shell(&mut ui, &home);
+        types(&mut ui, "echo zo''om\n");
+        shows(&mut ui, "zoom");
+        ui.settle();
+        let size = |ui: &mut Ui| {
+            let s = crate::terminal::shown_size(ui.app());
+            (s.rows, s.cols)
+        };
+        let zooms = |ui: &mut Ui| (ui.app().terminal_zoom, ui.app().zoom);
+        let usual = size(&mut ui);
+        let at = ui
+            .seen()
+            .iter()
+            .find(|s| s.label == "Terminal" && s.rect.width() > 300.0)
+            .expect("the terminal")
+            .rect
+            .center();
+
+        // the wheel, whether or not the terminal is typed in
+        ui.app().tab().view.focus = true;
+        ui.settle();
+        assert!(!crate::terminal::has_focus(&ui.h.ctx));
+        ui.hover(at);
+        let line = ui.h.ctx.options(|o| o.input_options.line_scroll_speed);
+        let notch = crate::motion::points_per_notch(line);
+        for _ in 0..4 {
+            ui.wheel_with(ctrl, notch);
+        }
+        assert_eq!(zooms(&mut ui), (4, 0.0));
+        let large = size(&mut ui);
+        assert!(
+            large.0 < usual.0 && large.1 < usual.1,
+            "{usual:?} {large:?}"
+        );
+        assert!(crate::terminal::shown_text(ui.app()).contains("zoom"));
+        ui.shot("terminal-zoomed");
+        ui.wheel_with(ctrl, -notch);
+        assert_eq!(zooms(&mut ui), (3, 0.0));
+
+        // the keys, while it is typed in
+        ui.click_at(at);
+        assert!(crate::terminal::has_focus(&ui.h.ctx));
+        ui.key(ctrl, Key::Equals);
+        ui.key(ctrl, Key::Plus);
+        assert_eq!(zooms(&mut ui), (5, 0.0));
+        ui.key(ctrl, Key::Num0);
+        assert_eq!(zooms(&mut ui), (0, 0.0));
+        assert_eq!(size(&mut ui), usual);
+        ui.key(ctrl, Key::Minus);
+        assert_eq!(zooms(&mut ui), (-1, 0.0));
+        let small = size(&mut ui);
+        assert!(small.1 > usual.1, "{usual:?} {small:?}");
+        ui.key(ctrl, Key::Slash);
+        assert_eq!(zooms(&mut ui), (0, 0.0));
+
+        // no further than this
+        for _ in 0..40 {
+            ui.app().zoom_terminals(1);
+        }
+        assert_eq!(ui.app().terminal_zoom, *crate::terminal::ZOOM.end());
+        ui.settle();
+
+        // the editor's keys are its own again
+        ui.app().zoom_terminals(0);
+        ui.app().zoom_terminals(2);
+        ui.app().tab().view.focus = true;
+        ui.settle();
+        ui.key(ctrl, Key::Equals);
+        assert_eq!(zooms(&mut ui), (2, 1.0));
+
+        // and it is there at the next start
+        quit(ui);
+        let mut ui = start();
+        assert_eq!(zooms(&mut ui), (2, 1.0));
+        let ctx = ui.h.ctx.clone();
+        crate::terminal::run(ui.app(), &ctx, crate::terminal::CMD_TERMINAL_CLOSE);
+    });
+}
