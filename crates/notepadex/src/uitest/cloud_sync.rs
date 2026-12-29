@@ -344,3 +344,51 @@ fn a_cancelled_link_leaves_the_next_alone() {
         }
     });
 }
+
+/// The status bar says how syncing goes, and a click there opens the window.
+#[test]
+fn the_status_bar_says_how_it_goes() {
+    super::isolated("cloud_sync::the_status_bar_says_how_it_goes", || {
+        const FINE: &str = "Cloud Sync, Dropbox: Everything is up to date.";
+        let (_, config) = linked();
+        let link = config.join("sync.json");
+        std::fs::remove_file(&link).unwrap();
+        let size = egui::vec2(1000.0, 700.0);
+        let mut ui = Ui::sized(false, &[], size);
+        wait(&mut ui, "started", |ui| crate::cloud::ready(ui.app()));
+        assert!(!shows(&ui, "Cloud Sync, "));
+        drop(ui);
+
+        std::fs::write(&link, LINK).unwrap();
+        let mut ui = Ui::sized(false, &[], size);
+        wait(&mut ui, "synced", |ui| shows(ui, FINE));
+        ui.shot("status-fine");
+        ui.app().doc().insert("a note");
+        let tab = ui.app().tabs[0].id;
+        wait(&mut ui, "tracked", |ui| {
+            ui.app().cloud.doc_id(tab).is_some()
+        });
+        wait(&mut ui, "sent", |ui| shows(ui, FINE));
+        // Typing shows at once, before it is sent.
+        ui.app().doc().insert(" and more");
+        wait(&mut ui, "sending", |ui| shows(ui, "Sending changes..."));
+        ui.shot("status-sending");
+        wait(&mut ui, "sent", |ui| shows(ui, FINE));
+
+        let field = |ui: &Ui| ui.seen().into_iter().find(|s| s.label == FINE).unwrap();
+        ui.hover(field(&ui).rect.center());
+        for _ in 0..4 {
+            ui.frame();
+        }
+        assert!(shows(&ui, "Last synced: just now"));
+        ui.shot("status-tooltip");
+        press(&mut ui, FINE);
+        assert!(ui.app().cloud.window_open);
+        ui.app().cloud.window_open = false;
+
+        crate::cloud::pose_error(ui.app(), "Dropbox could not be reached.");
+        ui.settle();
+        assert!(shows(&ui, "Cloud Sync, Dropbox: Dropbox could not"));
+        ui.shot("status-error");
+    });
+}

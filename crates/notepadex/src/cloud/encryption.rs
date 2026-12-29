@@ -115,7 +115,7 @@ pub(super) fn status_line(state: Encryption) -> Option<(Icon, String)> {
         Encryption::Off | Encryption::On => return None,
         Encryption::Locked => (
             Icon::Lock,
-            "Nothing is synced until you enter the encryption password below.".into(),
+            "Nothing is synced until you enter the encryption password. See below.".into(),
         ),
         Encryption::TurningOn(n) => (
             Icon::Sync,

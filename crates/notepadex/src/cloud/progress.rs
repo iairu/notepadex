@@ -118,6 +118,22 @@ pub(super) fn first_ui(ui: &mut egui::Ui, cloud: &mut Cloud) {
     }
 }
 
+/// What the round that runs is busy with.
+pub(super) fn step(cloud: &Cloud) -> Option<Step> {
+    cloud.working.as_ref().map(|w| w.now.step)
+}
+
+/// The same in words.
+pub(super) fn now(cloud: &Cloud) -> Option<String> {
+    cloud.working.as_ref().map(|w| text(w.now))
+}
+
+/// The same for a later round, once it takes a while.
+pub(super) fn later(cloud: &Cloud, time: f64) -> Option<String> {
+    let working = cloud.working.as_ref()?;
+    (time - working.since >= LATER).then(|| text(working.now))
+}
+
 /// A later round that takes a while. False: there is none.
 pub(super) fn later_ui(ui: &mut egui::Ui, cloud: &Cloud) -> bool {
     let Some(working) = &cloud.working else {
