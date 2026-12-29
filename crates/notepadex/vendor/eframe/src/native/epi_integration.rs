@@ -272,6 +272,10 @@ pub struct EpiIntegration {
 
     /// NotepadEX: whether the Start menu was told of this press of it.
     start_menu_told: bool,
+
+    /// NotepadEX: the keys that are held, by their place.
+    held_keys: crate::HeldKeys<winit::keyboard::PhysicalKey>,
+
     /// NotepadEX: see [`Self::closes_unseen`].
     closes_unseen: bool,
 
@@ -367,6 +371,7 @@ impl EpiIntegration {
             can_drag_window: false,
             super_held: false,
             start_menu_told: false,
+            held_keys: Default::default(),
             closes_unseen: false,
             #[cfg(feature = "persistence")]
             persist_window: native_options.persist_window,
@@ -412,6 +417,7 @@ impl EpiIntegration {
             self.super_held = cfg!(not(target_os = "macos")) && state.state().super_key();
             self.start_menu_told &= self.super_held;
         }
+        let told = egui_winit.egui_input().events.len();
         let response = egui_winit.on_window_event(window, event);
         // NotepadEX: egui has no key for `_`, so it takes the key of the same
         // place on a US keyboard, which is `/` on many others.
@@ -419,6 +425,24 @@ impl EpiIntegration {
             && let winit::keyboard::Key::Character(c) = &event.logical_key
         {
             shifted_minus(c, &mut egui_winit.egui_input_mut().events);
+        }
+        // NotepadEX: a key goes up under the name it went down with.
+        match event {
+            WindowEvent::KeyboardInput {
+                event,
+                is_synthetic,
+                ..
+            } => {
+                let pressed = event.state == ElementState::Pressed;
+                if !(pressed && *is_synthetic) {
+                    let events = &mut egui_winit.egui_input_mut().events;
+                    let mut new = events.split_off(told.min(events.len()));
+                    self.held_keys.settle(event.physical_key, pressed, &mut new);
+                    events.append(&mut new);
+                }
+            }
+            WindowEvent::Focused(false) => self.held_keys.clear(),
+            _ => {}
         }
         if self.super_held
             && matches!(event, WindowEvent::MouseWheel { .. })
