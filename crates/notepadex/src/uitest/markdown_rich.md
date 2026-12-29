@@ -40,3 +40,12 @@ x<sup>2</sup>, <kbd>Ctrl</kbd> and <mark>marked by HTML</mark>. A #tag/part, a l
 > and its end.
 
 The last line.
+
+| Place | Height | ==Marked== |
+|:------|-------:|:------:|
+| Lomnický štít and **its** tower | 2634 | yes |
+| Kriváň | [[Other note]] | `a b` |
+
+| A table wider than the panel | with a column that has a long text | and another one that has a long text |
+|---|---|---|
+| 1 | 2 | 3 |
