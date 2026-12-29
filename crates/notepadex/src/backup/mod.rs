@@ -203,7 +203,7 @@ const NOT_CARRIED: [&str; 34] = [
 ];
 
 /// What stays on the computer when the settings are in a folder of the cloud.
-const LOCAL: [(&str, Part); 16] = [
+const LOCAL: [(&str, Part); 17] = [
     ("sessions", Part::Documents),
     ("closed", Part::Documents),
     ("workbooks", Part::Documents),
@@ -219,6 +219,7 @@ const LOCAL: [(&str, Part); 16] = [
     ("restricted.json", Part::Settings),
     ("semantic.json", Part::Settings),
     ("stylerTheme.txt", Part::Settings),
+    ("workspaces.json", Part::Documents),
     ("extensions", Part::Plugins),
 ];
 

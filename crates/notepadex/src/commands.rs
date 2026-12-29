@@ -409,6 +409,10 @@ impl App {
             crate::sftp::run(self, ctx, id);
             return;
         }
+        if crate::saved_workspaces::handles(id) {
+            crate::saved_workspaces::run(self, ctx, id);
+            return;
+        }
         if crate::file_finder::handles(id) {
             crate::file_finder::run(self, ctx, id);
             return;
