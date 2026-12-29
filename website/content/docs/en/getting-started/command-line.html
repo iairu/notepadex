@@ -21,7 +21,9 @@ alias nex=notepadex</code></pre>
 <p>Or open files with the app as usual: <code>open -a NotepadEX file.txt</code>.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>The .deb installs <code>/usr/bin/notepadex</code>, and <code>nex</code> for short unless another program (nvi has one) uses that name. With the .tar.gz, run <code>./notepadex</code> from its folder, or link it into a folder on your <code>PATH</code>, for example <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p>The .deb installs <code>/usr/bin/notepadex</code>, and <code>nex</code> for short unless another program (nvi has one) uses that name.</p>
+<p>With the AppImage or the .tar.gz, turn on <b>Install the notepadex and nex commands</b> in Preferences on the <b>MISC.</b> page. This puts both commands into <code>~/.local/bin</code> if your <code>PATH</code> has that folder, or else into <code>/usr/local/bin</code>, which asks for an administrator's password. The same setting removes them again. After you move or rename the file, turn the setting on again.</p>
+<p>In versions where the setting is grey, link the file into a folder on your <code>PATH</code> instead, for example <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
 <p><kbd data-fixed="">Ctrl+C</kbd> in the terminal closes a NotepadEX that was started there. You can use the terminal again at once: NotepadEX stores its session in the background, and its window asks about unsaved documents if they are not kept in the session. It closes in the same way when you close the terminal.</p>
 </div><!-- /panel -->
 <div data-os="web">

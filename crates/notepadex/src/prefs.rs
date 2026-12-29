@@ -497,8 +497,8 @@ pub struct State {
 /// Every frame: settings that live outside the program's own state, and
 /// what a newly opened large file turns off.
 pub fn frame(app: &mut App, ctx: &egui::Context) {
-    #[cfg(target_os = "macos")]
-    crate::command_line_tools::frame(app);
+    #[cfg(unix)]
+    crate::command_line_tools::frame(app, ctx);
     let misc = app.dialogs.preference_page("MISC.");
     nex_core::set_detect_encoding(misc.checked("IDC_CHECK_DETECTENCODING"));
     let link = app.dialogs.preference_page("Cloud & Link");

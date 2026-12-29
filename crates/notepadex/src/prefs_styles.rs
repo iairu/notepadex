@@ -140,6 +140,12 @@ impl State {
         self.found.as_ref().map_or(&[], |(_, list)| list)
     }
 
+    /// Something changed that the pages show: looks again on the next frame.
+    #[cfg_attr(not(unix), allow(dead_code))]
+    pub fn refresh(&mut self) {
+        self.synced = None;
+    }
+
     fn searching(&self) -> bool {
         !self.search.trim().is_empty()
     }
