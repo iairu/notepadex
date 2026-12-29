@@ -306,3 +306,70 @@ fn every_setting_shows_as_in_vs_code() {
         every_setting_shows(Style::VsCode);
     });
 }
+
+/// The commands for the terminal, installed and removed in every look, on
+/// Linux without an administrator where the `PATH` has `~/.local/bin`.
+#[cfg(target_os = "linux")]
+#[test]
+fn installs_the_commands_for_the_terminal() {
+    isolated(
+        "prefs_styles::installs_the_commands_for_the_terminal",
+        || {
+            let home = std::path::PathBuf::from(std::env::var_os("HOME").unwrap());
+            let bin = home.join(".local/bin");
+            let path = std::env::var("PATH").unwrap();
+            std::env::set_var("PATH", format!("{}:{path}", bin.display()));
+            for (style, name) in [
+                (Style::Zed, "Install Command Line Tools"),
+                (Style::VsCode, "Command Line Tools"),
+                (Style::Npp, "Install the notepadex and nex commands"),
+            ] {
+                let mut ui = open(style, true);
+                if style == Style::Npp {
+                    let mut pages = crate::dialogs::PREFERENCE_PAGES.iter();
+                    let page = pages.position(|(title, _)| *title == "MISC.").unwrap();
+                    ui.app().dialogs.open_preference(page, None, 0.0);
+                    ui.settle();
+                    // it is at the end of the page
+                    ui.hover(egui::pos2(640.0, 560.0));
+                    ui.wheel(-3000.0);
+                    ui.settle();
+                } else {
+                    search(&mut ui, "command line tools");
+                }
+                for on in [true, false] {
+                    let seen = ui.seen();
+                    let all: Vec<_> = seen.iter().filter(|s| s.role == Role::CheckBox).collect();
+                    let found = all.iter().find(|s| s.label.contains(name));
+                    let found = found.unwrap_or_else(|| {
+                        let labels: Vec<_> = all.iter().map(|s| &s.label).collect();
+                        panic!("no {name:?} in {labels:?}")
+                    });
+                    assert!(found.enabled, "{name} is grey");
+                    ui.shot(&format!(
+                        "commands-{}-before",
+                        style.name().replace(' ', "-")
+                    ));
+                    let at = found.rect.center();
+                    ui.click_at(at);
+                    let started = std::time::Instant::now();
+                    let shows = |ui: &Ui| {
+                        ui.seen().iter().any(|s| {
+                            s.role == Role::CheckBox
+                                && s.label.contains(name)
+                                && s.enabled
+                                && s.toggled == Some(on)
+                        })
+                    };
+                    while !shows(&ui) || bin.join("nex").exists() != on {
+                        assert!(started.elapsed().as_secs() < 30, "{name} is not {on}");
+                        std::thread::sleep(std::time::Duration::from_millis(20));
+                        ui.settle();
+                    }
+                    assert_eq!(bin.join("notepadex").exists(), on);
+                    ui.shot(&format!("commands-{}-{on}", style.name().replace(' ', "-")));
+                }
+            }
+        },
+    );
+}
