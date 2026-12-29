@@ -86,6 +86,8 @@ pub struct CommonMarkViewerInternal {
     is_list_item: bool,
     def_list: DefinitionList,
     is_table: bool,
+    // NotepadEX: how its columns are aligned
+    table_align: Vec<pulldown_cmark::Alignment>,
     is_blockquote: bool,
     checkbox_events: Vec<CheckboxClickEvent>,
     deferred_scroll_to_heading: Option<String>,
@@ -142,6 +144,7 @@ impl CommonMarkViewerInternal {
             code_block: None,
             html_block: String::new(),
             is_table: false,
+            table_align: Vec::new(),
             is_blockquote: false,
             checkbox_events: Vec::new(),
             deferred_scroll_to_heading: None,
@@ -1288,65 +1291,16 @@ impl CommonMarkViewerInternal {
             #[cfg(feature = "regex")]
             let scratch_start = self.search_match_ys_scratch.len();
 
-            egui::Frame::group(ui.style()).show(ui, |ui| {
-                let Table { header, rows } = parse_table(events);
-
-                ui.spacing_mut().scroll.content_margin.bottom = ui.spacing().scroll.bar_width as i8;
-
+            // NotepadEX: with lines around the cells, see `cells`
+            let Table { header, rows } = parse_table(events);
+            egui::Frame::new().show(ui, |ui| {
                 egui::ScrollArea::horizontal()
                     .id_salt(id.with("_hscroll"))
                     .show(ui, |ui| {
-                        egui::Grid::new(id)
-                            .spacing(egui::vec2(
-                                options.table_column_spacing,
-                                ui.spacing().item_spacing.y,
-                            ))
-                            .striped(true)
-                            .show(ui, |ui| {
-                                for col in header {
-                                    ui.horizontal(|ui| {
-                                        for (e, src_span) in col {
-                                            let tmp_start = std::mem::replace(
-                                                &mut self.line.should_start_newline,
-                                                false,
-                                            );
-                                            let tmp_end = std::mem::replace(
-                                                &mut self.line.should_end_newline,
-                                                false,
-                                            );
-                                            self.event(ui, e, src_span, cache, options, max_width);
-                                            self.line.should_start_newline = tmp_start;
-                                            self.line.should_end_newline = tmp_end;
-                                        }
-                                    });
-                                }
-
-                                ui.end_row();
-
-                                for row in rows {
-                                    for col in row {
-                                        ui.horizontal(|ui| {
-                                            for (e, src_span) in col {
-                                                let tmp_start = std::mem::replace(
-                                                    &mut self.line.should_start_newline,
-                                                    false,
-                                                );
-                                                let tmp_end = std::mem::replace(
-                                                    &mut self.line.should_end_newline,
-                                                    false,
-                                                );
-                                                self.event(
-                                                    ui, e, src_span, cache, options, max_width,
-                                                );
-                                                self.line.should_start_newline = tmp_start;
-                                                self.line.should_end_newline = tmp_end;
-                                            }
-                                        });
-                                    }
-
-                                    ui.end_row();
-                                }
-                            });
+                        let mut all = vec![header];
+                        // (the end of the table is read as an empty row)
+                        all.extend(rows.into_iter().filter(|r| !r.is_empty()));
+                        self.cells(ui, id, all, cache, options, max_width);
                     });
             });
 
@@ -1384,6 +1338,130 @@ impl CommonMarkViewerInternal {
             }
 
             self.line.try_insert_end(ui);
+        }
+    }
+
+    /// NotepadEX: the cells of a table, the first row its header, with lines
+    /// around them. egui's `Grid` paints its stripes past the last column and
+    /// draws no lines. The sizes are those of the pass before; a pass in which
+    /// they change is not shown.
+    fn cells(
+        &mut self,
+        ui: &mut Ui,
+        id: Id,
+        rows: Vec<Vec<Vec<(pulldown_cmark::Event<'_>, Range<usize>)>>>,
+        cache: &mut CommonMarkCache,
+        options: &CommonMarkOptions,
+        max_width: f32,
+    ) {
+        use pulldown_cmark::{Alignment, Event, Tag, TagEnd};
+        let pad = egui::vec2(8.0 + options.table_column_spacing / 2.0, 4.0);
+        let least = ui.text_style_height(&TextStyle::Body);
+        let columns = rows.iter().map(Vec::len).max().unwrap_or(0);
+        let align = std::mem::take(&mut self.table_align);
+
+        // the size of what is in each cell
+        let known: Vec<Vec<egui::Vec2>> = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+        let size = |r: usize, c: usize| {
+            let cell = known.get(r).and_then(|row| row.get(c));
+            cell.copied().unwrap_or_default()
+        };
+        let mut xs = vec![0.0];
+        for c in 0..columns {
+            let widest = (0..rows.len()).map(|r| size(r, c).x).fold(0.0, f32::max);
+            xs.push(xs[c] + (widest + 2.0 * pad.x).ceil());
+        }
+        let mut ys = vec![0.0];
+        for (r, row) in rows.iter().enumerate() {
+            let tallest = (0..row.len()).map(|c| size(r, c).y).fold(least, f32::max);
+            ys.push(ys[r] + (tallest + 2.0 * pad.y).ceil());
+        }
+        let (width, height) = (xs[columns], ys[rows.len()]);
+        // (the lines have their own pixel, and the scroll bar its room)
+        let bar = if width + 1.0 > ui.available_width() {
+            ui.spacing().scroll.bar_width + 2.0
+        } else {
+            0.0
+        };
+        let room = egui::vec2(width + 1.0, height + 1.0 + bar);
+        let (rect, _) = ui.allocate_exact_size(room, egui::Sense::hover());
+        let at = egui::pos2(rect.left().round(), rect.top().round());
+
+        let (rule, head) = match self.extras {
+            Some(e) => (e.rule, e.tag),
+            None => {
+                let v = ui.visuals();
+                (v.widgets.noninteractive.bg_stroke.color, v.faint_bg_color)
+            }
+        };
+        let first = egui::vec2(width, ys.get(1).copied().unwrap_or(0.0));
+        ui.painter()
+            .rect_filled(egui::Rect::from_min_size(at, first), 0.0, head);
+
+        let mut found = Vec::with_capacity(rows.len());
+        let line = std::mem::take(&mut self.line);
+        self.line.should_start_newline = false;
+        self.line.should_end_newline = false;
+        for (r, row) in rows.into_iter().enumerate() {
+            let mut sizes = Vec::with_capacity(row.len());
+            for (c, events) in row.into_iter().enumerate() {
+                let free = xs[c + 1] - xs[c] - 2.0 * pad.x - size(r, c).x;
+                let before = match align.get(c) {
+                    Some(Alignment::Right) => free,
+                    Some(Alignment::Center) => free / 2.0,
+                    _ => 0.0,
+                };
+                let min = at + egui::vec2(xs[c], ys[r]) + pad + egui::vec2(before.max(0.0), 0.0);
+                let max = at + egui::vec2(xs[c + 1], ys[r + 1]) - pad;
+                let mut cell = ui.new_child(
+                    egui::UiBuilder::new()
+                        .id_salt((id, r, c))
+                        .max_rect(egui::Rect::from_min_max(min, max))
+                        .layout(egui::Layout::left_to_right(egui::Align::Center)),
+                );
+                cell.spacing_mut().item_spacing.x = 0.0;
+                cell.style_mut().wrap_mode = Some(egui::TextWrapMode::Extend);
+                let strong = std::mem::replace(&mut self.text_style.strong, r == 0);
+                let events = events.into_iter().filter(|(e, _)| {
+                    !matches!(
+                        e,
+                        Event::Start(Tag::TableHead | Tag::TableRow | Tag::TableCell)
+                            | Event::End(TagEnd::TableHead | TagEnd::TableRow | TagEnd::TableCell)
+                    )
+                });
+                for (event, src_span) in events {
+                    self.event(&mut cell, event, src_span, cache, options, max_width);
+                    // (bold text in the header ends, the header does not)
+                    self.text_style.strong |= r == 0;
+                }
+                self.html.clear();
+                self.text_style.strong = strong;
+                let used = cell.min_rect();
+                sizes.push(egui::vec2((used.right() - min.x).max(0.0), used.height()));
+            }
+            found.push(sizes);
+        }
+        self.line = line;
+
+        let stroke = egui::Stroke::new(1.0, rule);
+        let (right, bottom) = (at.x + width + 1.0, at.y + height + 1.0);
+        for x in xs {
+            ui.painter()
+                .vline(at.x + x + 0.5, at.y..=bottom, stroke);
+        }
+        for y in ys {
+            ui.painter().hline(at.x..=right, at.y + y + 0.5, stroke);
+        }
+
+        let near = |a: &egui::Vec2, b: &egui::Vec2| (*a - *b).abs().max_elem() < 0.1;
+        let same = known.len() == found.len()
+            && known.iter().zip(&found).all(|(a, b)| {
+                a.len() == b.len() && a.iter().zip(b).all(|(a, b)| near(a, b))
+            });
+        if !same {
+            ui.data_mut(|d| d.insert_temp(id, found));
+            ui.ctx().request_discard("the sizes of a table's cells");
+            ui.ctx().request_repaint();
         }
     }
 
@@ -1649,7 +1727,8 @@ impl CommonMarkViewerInternal {
                 self.line.should_end_newline = false;
                 footnote(ui, &note);
             }
-            pulldown_cmark::Tag::Table(_) => {
+            pulldown_cmark::Tag::Table(align) => {
+                self.table_align = align;
                 self.is_table = true;
             }
             pulldown_cmark::Tag::TableHead => {}
