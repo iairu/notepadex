@@ -1,0 +1,195 @@
+//! View > Git > Git Panel: whose repository it shows, what it offers where
+//! there is none, and Preferences > Editing 1 > the inline blame.
+
+use super::driver::Ui;
+use super::{isolated, work_dir, Problems};
+use crate::editing_prefs::{EDITING1, INLINE_BLAME};
+use crate::panels::Panel;
+use egui::accesskit::Role;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
+
+fn git(dir: &Path, args: &[&str]) {
+    let mut git = std::process::Command::new("git");
+    git.args(["-c", "user.name=a", "-c", "user.email=a@example.org"]);
+    assert!(git.args(args).current_dir(dir).status().unwrap().success());
+}
+
+/// A folder with one file.
+fn folder(name: &str, file: &str) -> (PathBuf, PathBuf) {
+    let dir = work_dir().join(name);
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join(file), "one\ntwo\n").unwrap();
+    (dir.clone(), dir.join(file))
+}
+
+/// The place of the first text with `part` in it.
+fn find(ui: &Ui, part: &str) -> Option<egui::Rect> {
+    let has = |s: &super::driver::Seen| s.label.contains(part) || s.value.contains(part);
+    ui.seen().into_iter().find(|s| has(s)).map(|s| s.rect)
+}
+
+/// Waits for git's answer: until `part` is on the screen.
+fn wait(ui: &mut Ui, all: &mut Problems, part: &str) -> egui::Rect {
+    let end = Instant::now() + Duration::from_secs(20);
+    loop {
+        ui.settle();
+        if let Some(r) = find(ui, part) {
+            return r;
+        }
+        if Instant::now() > end {
+            all.add(format!("not shown: {part}"));
+            return egui::Rect::ZERO;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+fn open(folders: &[&Path], file: &Path, dark: bool) -> Ui {
+    let mut ui = Ui::sized(dark, &[file.to_path_buf()], egui::vec2(1100.0, 760.0));
+    ui.app().panels.folders = folders.iter().map(|f| f.to_path_buf()).collect();
+    // (a workspace opened before brings its own panels)
+    ui.settle();
+    ui.app().panels.show(Panel::Git);
+    ui
+}
+
+#[test]
+fn whose_repository_it_shows() {
+    isolated("git_panel::whose_repository_it_shows", || {
+        let mut all = Problems::default();
+        let (kept, inside) = folder("kept", "inside.txt");
+        git(&kept, &["init", "-q", "-b", "trunk"]);
+        let (plain, note) = folder("plain", "note.txt");
+        let (_, other) = folder("other", "loose.txt");
+
+        // the file is in none, the folder is: a note, then the folder's
+        let mut ui = open(&[&kept], &other, false);
+        let said = wait(&mut ui, &mut all, "loose.txt is not in a git repository.");
+        let branch = wait(&mut ui, &mut all, "⎇ trunk ⏷");
+        all.check(said.bottom() <= branch.top(), || {
+            format!("the note {said} is not above the branch {branch}")
+        });
+        all.check(find(&ui, "Initialize ").is_none(), || {
+            "offers to initialize beside a repository".into()
+        });
+        ui.shot("git-panel-folder");
+        drop(ui);
+
+        // no note where the file is in the repository
+        let mut ui = open(&[&kept], &inside, false);
+        wait(&mut ui, &mut all, "⎇ trunk ⏷");
+        all.check(find(&ui, "is not in a git repository").is_none(), || {
+            "a note about a file in the repository".into()
+        });
+        drop(ui);
+
+        // neither, the file in the folder: one button
+        let mut ui = open(&[&plain], &note, false);
+        wait(&mut ui, &mut all, "The folder plain is not in a git");
+        wait(&mut ui, &mut all, "The file note.txt is not in a git");
+        wait(&mut ui, &mut all, "Initialize Git in plain...");
+        all.check(find(&ui, "open in the Explorer").is_none(), || {
+            "warns about a file in the folder".into()
+        });
+        ui.shot("git-panel-neither-inside");
+        drop(ui);
+
+        // no folder: the file's own
+        let mut ui = open(&[], &other, false);
+        wait(&mut ui, &mut all, "The file loose.txt is not in a git");
+        wait(&mut ui, &mut all, "Initialize Git in other...");
+        all.check(find(&ui, "The folder").is_none(), || {
+            "tells of a folder that is not open".into()
+        });
+        drop(ui);
+
+        // neither, the file elsewhere: the folder first, a warning, and the
+        // file's folder
+        for dark in [true, false] {
+            let mut ui = open(&[&plain], &other, dark);
+            let first = wait(&mut ui, &mut all, "Initialize Git in plain...");
+            let warning = wait(
+                &mut ui,
+                &mut all,
+                "loose.txt is not in the folder that is open",
+            );
+            let second = wait(&mut ui, &mut all, "Initialize Git in other...");
+            all.check(
+                first.bottom() < warning.top() && warning.bottom() < second.top(),
+                || format!("the order is not {first} {warning} {second}"),
+            );
+            ui.shot(if dark {
+                "git-panel-neither-dark"
+            } else {
+                "git-panel-neither"
+            });
+            if dark {
+                continue;
+            }
+            // each asks about its own folder
+            ui.click_at(second.center());
+            wait(
+                &mut ui,
+                &mut all,
+                &other.parent().unwrap().display().to_string(),
+            );
+            ui.key(egui::Modifiers::NONE, egui::Key::Escape);
+            ui.click_at(first.center());
+            wait(&mut ui, &mut all, &plain.display().to_string());
+            ui.shot("git-panel-ask");
+            let yes = (ui.seen().into_iter())
+                .find(|s| s.role == Role::Button && s.label == "Initialize")
+                .map(|s| s.rect.center());
+            match yes {
+                Some(at) => ui.click_at(at),
+                None => all.add("no Initialize button in the question"),
+            }
+            // and then the panel shows the new repository
+            wait(&mut ui, &mut all, "loose.txt is not in a git repository.");
+            wait(&mut ui, &mut all, "Commit All");
+            all.check(plain.join(".git").is_dir(), || "plain has no .git".into());
+            all.check(!other.with_file_name(".git").exists(), || {
+                "the file's folder got a .git".into()
+            });
+        }
+        all.finish();
+    });
+}
+
+#[test]
+fn inline_blame_in_preferences() {
+    isolated("git_panel::inline_blame_in_preferences", || {
+        let mut all = Problems::default();
+        let (_, file) = folder("f", "a.txt");
+        let mut ui = Ui::sized(false, &[file.clone()], egui::vec2(1000.0, 900.0));
+        let at = crate::dialogs::PREFERENCE_PAGES
+            .iter()
+            .position(|(title, _)| *title == EDITING1);
+        ui.app().dialogs.open_preference(at.unwrap(), None, 0.0);
+        ui.settle();
+        ui.shot("inline-blame-setting");
+        let label = "Show who last changed the current line (Git blame)";
+        let boxed = |ui: &Ui| ui.seen().into_iter().find(|s| s.label == label);
+        let seen = boxed(&ui).expect("the check box");
+        all.check(seen.toggled == Some(true), || "off at first".into());
+        ui.click_at(seen.rect.left_center() + egui::vec2(8.0, 0.0));
+        all.check(ui.app().git.blame_off, || "the box does nothing".into());
+        // the command of the menu ticks the box
+        (ui.app().pending_commands).push(crate::git::CMD_GIT_INLINE_BLAME);
+        ui.settle();
+        all.check(!ui.app().git.blame_off, || {
+            "the command does nothing".into()
+        });
+        let on = boxed(&ui).and_then(|s| s.toggled);
+        all.check(on == Some(true), || "the box is not ticked again".into());
+        let page = ui.app().dialogs.preference_page(EDITING1);
+        all.check(page.checked(INLINE_BLAME), || "not on the page".into());
+        // kept once, by the command's setting
+        let kept = crate::config::snapshot(ui.app());
+        all.check(!kept.keys().any(|k| k.contains(INLINE_BLAME)), || {
+            "kept twice".into()
+        });
+        all.finish();
+    });
+}

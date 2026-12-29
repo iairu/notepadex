@@ -210,6 +210,8 @@ fn every_control_is_within_reach() {
         "IDC_KEYMAP_APPLY_BUTTON",
         "IDC_KEYMAP_MAPPER_BUTTON",
         "IDC_COMBO_TERMINALSHELL",
+        // view.inline_blame
+        "IDC_CHECK_INLINEBLAME",
     ];
     let mut missing = Vec::new();
     for (page, id, label) in preference_settings() {

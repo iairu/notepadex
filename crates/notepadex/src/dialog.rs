@@ -63,6 +63,16 @@ pub fn accent(visuals: &egui::Visuals) -> Color32 {
     }
 }
 
+/// A button in the accent, for what is most likely wanted.
+pub fn primary_button(visuals: &egui::Visuals, label: &str) -> egui::Button<'static> {
+    let text = if visuals.dark_mode {
+        Color32::BLACK
+    } else {
+        Color32::WHITE
+    };
+    egui::Button::new(egui::RichText::new(label).color(text)).fill(accent(visuals))
+}
+
 /// Background of a card (a group box): a step lighter than the dialog.
 pub fn card_fill(visuals: &egui::Visuals) -> Color32 {
     let panel = visuals.panel_fill;
