@@ -243,7 +243,7 @@ pub fn preference_settings() -> Vec<(usize, String, String)> {
 
 /// [`preference_settings`] without "Preferences: Page: " in their labels,
 /// by page: what the search field of Preferences looks through.
-fn preference_labels() -> &'static [(usize, String, String)] {
+pub fn preference_labels() -> &'static [(usize, String, String)] {
     static LABELS: std::sync::OnceLock<Vec<(usize, String, String)>> = std::sync::OnceLock::new();
     LABELS.get_or_init(|| {
         preference_settings()
