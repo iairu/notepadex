@@ -6,17 +6,45 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
-fn headers() -> Vec<(String, String)> {
-    let mut h = vec![(
-        "Accept".to_string(),
-        "application/vnd.github+json".to_string(),
-    )];
-    if let Ok(token) = std::env::var("GITHUB_TOKEN") {
-        if !token.is_empty() {
-            h.push(("Authorization".into(), format!("Bearer {token}")));
-        }
+static TOKEN: Mutex<String> = Mutex::new(String::new());
+
+/// The token to ask GitHub's API with, for its higher limit of requests;
+/// empty: none. It comes from the application's settings, never from the
+/// environment.
+pub fn set_token(token: &str) {
+    *TOKEN.lock().unwrap_or_else(|e| e.into_inner()) = token.trim().to_string();
+}
+
+fn headers(token: &str) -> Vec<(String, String)> {
+    let mut h = vec![("Accept".into(), "application/vnd.github+json".into())];
+    if !token.is_empty() {
+        h.push(("Authorization".into(), format!("Bearer {token}")));
     }
     h
+}
+
+/// What GitHub's API answers.
+fn ask(url: &str) -> Result<Vec<u8>> {
+    let token = TOKEN.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    let mut r = crate::http::send("GET", url, &headers(&token), None, 16)?;
+    // a token that is no longer valid is no reason to install nothing
+    if r.status == 401 && !token.is_empty() {
+        r = crate::http::send("GET", url, &headers(""), None, 16)?;
+    }
+    answered(url, r)
+}
+
+fn answered(url: &str, r: crate::http::Response) -> Result<Vec<u8>> {
+    let none_left = r
+        .headers
+        .iter()
+        .any(|(k, v)| k.eq_ignore_ascii_case("x-ratelimit-remaining") && v == "0");
+    anyhow::ensure!(
+        !(r.status == 429 || r.status == 403 && none_left),
+        "GitHub answers no more requests for now. Try again later, or add a token in \
+         Preferences > Integrations."
+    );
+    crate::http::body(url, r)
 }
 
 /// The SHA-256 GitHub gave for each asset it listed, by its address: an
@@ -60,8 +88,8 @@ fn release(v: &Value) -> GithubRelease {
 }
 
 /// `repo` as an extension gives it, checked to be `owner/name` and
-/// nothing more: the request may carry the user's GITHUB_TOKEN, so an
-/// extension must not steer it to another API path (`../`, `?`, `#`).
+/// nothing more: the request may carry the user's token, so an extension
+/// must not steer it to another API path (`../`, `?`, `#`).
 fn checked_repo(repo: &str) -> Result<&str> {
     let part_ok = |p: &str| {
         !p.is_empty()
@@ -100,7 +128,7 @@ pub fn latest_release(
 ) -> Result<GithubRelease> {
     let repo = checked_repo(repo)?;
     let url = format!("https://api.github.com/repos/{repo}/releases");
-    let body = crate::http::get(&url, &headers())?;
+    let body = ask(&url)?;
     let list: Vec<Value> =
         serde_json::from_slice(&body).with_context(|| format!("reading the releases of {repo}"))?;
     list.iter()
@@ -115,7 +143,7 @@ pub fn release_by_tag(repo: &str, tag: &str) -> Result<GithubRelease> {
     let repo = checked_repo(repo)?;
     let tag = encoded_tag(tag)?;
     let url = format!("https://api.github.com/repos/{repo}/releases/tags/{tag}");
-    let body = crate::http::get(&url, &headers())?;
+    let body = ask(&url)?;
     let v: Value = serde_json::from_slice(&body)?;
     Ok(release(&v))
 }
@@ -138,6 +166,32 @@ mod tests {
         ] {
             assert!(checked_repo(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn a_token_is_sent_only_when_there_is_one() {
+        assert_eq!(headers("").len(), 1);
+        let sent = headers("FAKE SECRET");
+        assert_eq!(
+            sent[1],
+            ("Authorization".into(), "Bearer FAKE SECRET".into())
+        );
+    }
+
+    #[test]
+    fn the_limit_of_requests_is_explained() {
+        let ask = |status, left: &str| {
+            let r = crate::http::Response {
+                status,
+                headers: vec![("X-RateLimit-Remaining".into(), left.into())],
+                body: Box::new(&b"[]"[..]),
+            };
+            answered("https://api.github.com/x", r).map_err(|e| e.to_string())
+        };
+        assert_eq!(ask(200, "0").unwrap(), b"[]");
+        assert!(ask(403, "0").unwrap_err().contains("Try again later"));
+        assert!(ask(429, "5").unwrap_err().contains("Try again later"));
+        assert!(ask(403, "5").unwrap_err().contains("status code 403"));
     }
 
     #[test]

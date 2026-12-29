@@ -96,7 +96,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
                 return true;
             };
             #[cfg(not(target_arch = "wasm32"))]
-            if let Err(e) = view_in_browser(id, &path) {
+            if let Err(e) = view_in_browser(id, &path, &crate::integrations::chrome(app)) {
                 let name = match id {
                     IDM_VIEW_IN_FIREFOX => "Firefox",
                     IDM_VIEW_IN_CHROME => "Chrome",
@@ -443,8 +443,28 @@ fn reinterpret(app: &mut App, cp: u16) {
 }
 
 #[cfg(not(target_arch = "wasm32"))]
-fn view_in_browser(id: i32, path: &std::path::Path) -> std::io::Result<()> {
+fn view_in_browser(id: i32, path: &std::path::Path, chrome: &str) -> std::io::Result<()> {
     use std::process::Command;
+    // the one chosen in Preferences > Integrations
+    if id == IDM_VIEW_IN_CHROME && !chrome.is_empty() {
+        if crate::outside::kept_in("browser", &format!("{chrome} {}", path.display())) {
+            return Ok(());
+        }
+        // (an app of macOS is a folder, which only `open` starts)
+        let mut command = if cfg!(target_os = "macos") && chrome.ends_with(".app") {
+            let mut open = Command::new("open");
+            open.args(["-a", chrome]);
+            open
+        } else {
+            Command::new(chrome)
+        };
+        let child = command
+            .arg(path)
+            .spawn()
+            .map_err(|e| std::io::Error::new(e.kind(), format!("{chrome}: {e}")))?;
+        crate::platform::let_go(child);
+        return Ok(());
+    }
     if crate::outside::kept_in("browser", &path.display().to_string()) {
         return Ok(());
     }

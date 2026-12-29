@@ -43,6 +43,7 @@ pub use extension::{
     JsonStore, KeyValueStoreDelegate, LanguageServerName, LocalProject, LocalWorktree,
     ProjectDelegate, WorktreeDelegate,
 };
+pub use github::set_token as set_github_token;
 pub use semver::Version;
 pub use wit::{
     is_supported_wasm_api_version, wasm_api_version_range, AttachRequest, BuildTaskDefinition,

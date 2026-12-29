@@ -168,6 +168,7 @@ mod image_copy;
 mod inline_assist;
 mod inline_find;
 mod install_offer;
+mod integrations;
 mod interface_zoom;
 mod kanban;
 mod large;

@@ -10,6 +10,10 @@
 //! * Chat webhooks (Slack, Discord, Mattermost, Google Chat, or any URL
 //!   that takes JSON): Tools > Integrations > Send to Chat Webhook posts
 //!   the selection (or the document) there.
+//! * Extension downloads: an optional GitHub token for the releases that
+//!   extensions look up, because GitHub answers more requests with one.
+//! * Google Chrome: the program that View > View Current File in > Chrome
+//!   starts, when it is not where Chrome usually is.
 //! * Cloud Sync: the state of Dropbox, Google Drive or OneDrive sync, and a
 //!   way to its window.
 //!
@@ -35,6 +39,12 @@ const GIST_NEW_TOKEN: &str = "IDC_INTEG_GIST_NEWTOKEN_BUTTON";
 pub const GIST_PUBLIC: &str = "IDC_CHECK_INTEG_GIST_PUBLIC";
 pub const HOOK_SERVICE: &str = "IDC_INTEG_HOOK_COMBO";
 pub const HOOK_URL: &str = "IDC_INTEG_HOOK_URL_EDIT";
+/// The token for the releases extensions look up, not the gists' one: this
+/// one needs no permission at all.
+pub const API_TOKEN: &str = "IDC_INTEG_API_TOKEN_EDIT";
+const API_NEW_TOKEN: &str = "IDC_INTEG_API_NEWTOKEN_BUTTON";
+pub const CHROME: &str = "IDC_INTEG_CHROME_PATH_EDIT";
+const CHROME_BROWSE: &str = "IDC_INTEG_CHROME_BROWSE_BUTTON";
 const HOOK_TEST: &str = "IDC_INTEG_HOOK_TEST_BUTTON";
 const DROPBOX_STATUS: &str = "IDC_INTEG_DROPBOX_STATUS";
 const DROPBOX_OPEN: &str = "IDC_INTEG_DROPBOX_BUTTON";
@@ -51,6 +61,10 @@ pub const CMD_SETTINGS: i32 = crate::resources::IDM_TOOL_INTEG_SETTINGS;
 /// Where a GitHub token for gists is made: only the "gist" scope.
 pub const NEW_TOKEN_URL: &str =
     "https://github.com/settings/tokens/new?scopes=gist&description=NotepadEX";
+
+/// Where a token without any permission is made.
+const NEW_API_TOKEN_URL: &str =
+    "https://github.com/settings/tokens/new?description=NotepadEX%20extensions";
 
 // ----- AI assistants (MCP) -------------------------------------------------
 
@@ -231,6 +245,11 @@ pub fn sync_page(d: &mut DialogState) {
         "IDC_INTEG_GIST_TOKEN_STATIC",
         "IDC_INTEG_HOOK_SERVICE_STATIC",
         "IDC_INTEG_HOOK_URL_STATIC",
+        API_TOKEN,
+        "IDC_INTEG_API_TOKEN_STATIC",
+        CHROME,
+        CHROME_BROWSE,
+        "IDC_INTEG_CHROME_STATIC",
     ] {
         crate::prefs::grey(d, id, web);
     }
@@ -310,6 +329,18 @@ pub fn page_events(app: &mut App, ctx: &egui::Context, events: &DialogEvents) {
         Some(GIST_NEW_TOKEN) => {
             if let Err(e) = crate::platform::open_url(ctx, NEW_TOKEN_URL) {
                 app.notify(ctx, format!("{NEW_TOKEN_URL}: {e}"));
+            }
+        }
+        Some(API_NEW_TOKEN) => {
+            if let Err(e) = crate::platform::open_url(ctx, NEW_API_TOKEN_URL) {
+                app.notify(ctx, format!("{NEW_API_TOKEN_URL}: {e}"));
+            }
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        Some(CHROME_BROWSE) => {
+            if let Some(file) = rfd::FileDialog::new().pick_file() {
+                let page = app.dialogs.preference_page_mut(PAGE);
+                page.set_text(CHROME, file.display().to_string());
             }
         }
         Some(HOOK_TEST) => send_webhook(
@@ -405,15 +436,21 @@ pub struct Integrations {
     pending: Vec<std::sync::mpsc::Receiver<Outcome>>,
     /// The page's passwords as they are stored, in the order of
     /// [`PASSWORDS`], and since when the page has others.
-    stored: [String; 2],
+    stored: [String; PASSWORDS.len()],
     changed_since: Option<f64>,
 }
 
 // ----- the passwords of the page -------------------------------------------
 
-/// The fields whose text is a password, and its name in
-/// [`crate::passwords`]. Who has a webhook's address can post to it.
-const PASSWORDS: [(&str, &str); 2] = [(GIST_TOKEN, "gist-token"), (HOOK_URL, "chat-webhook")];
+/// The fields whose text is kept as a password, and its name in
+/// [`crate::passwords`]. Who has a webhook's address can post to it. The
+/// program of Chrome is this computer's alone, and nobody else's to change.
+pub const PASSWORDS: [(&str, &str); 4] = [
+    (GIST_TOKEN, "gist-token"),
+    (HOOK_URL, "chat-webhook"),
+    (API_TOKEN, "github-api-token"),
+    (CHROME, "chrome-program"),
+];
 
 /// Seconds without another change before a typed password is stored.
 const STORE_DELAY: f64 = 1.0;
@@ -443,7 +480,7 @@ pub fn read_passwords(app: &mut App) {
             Kept::Locked => {
                 if old.is_empty() {
                     set_last(&format!(
-                        "The saved token or webhook address could not be read from {}. Type it again if it stays so.",
+                        "A saved token or address could not be read from {}. Type it again if it stays so.",
                         crate::passwords::store_name()
                     ));
                 }
@@ -455,11 +492,27 @@ pub fn read_passwords(app: &mut App) {
         }
         app.integrations.stored[i] = page_password(app, field);
     }
+    use_token(app);
     if !moved.is_empty() {
         let shared = crate::profiles::Profile::default_profile();
         // when it cannot be written now, the next start tries again
         let _ = crate::config::write_changes(&shared, moved);
     }
+}
+
+/// Gives the extensions' downloads the token of the page.
+fn use_token(app: &App) {
+    #[cfg(not(target_arch = "wasm32"))]
+    nex_ext_host::set_github_token(&page_password(app, API_TOKEN));
+    #[cfg(target_arch = "wasm32")]
+    let _ = app;
+}
+
+/// The program chosen for Chrome; empty: where it usually is.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn chrome(app: &App) -> String {
+    let path = page_password(app, CHROME);
+    path.trim_matches('"').to_string()
 }
 
 fn page_password(app: &App, field: &str) -> String {
@@ -505,6 +558,7 @@ pub fn store_passwords(app: &mut App, ctx: &egui::Context, closing: bool) {
         }
         app.integrations.stored[i] = text;
     }
+    use_token(app);
 }
 
 pub(crate) fn share_gist(app: &mut App, ctx: &egui::Context, name: String, text: String) {
@@ -717,6 +771,10 @@ mod tests {
             HOOK_SERVICE,
             HOOK_URL,
             HOOK_TEST,
+            API_TOKEN,
+            API_NEW_TOKEN,
+            CHROME,
+            CHROME_BROWSE,
             DROPBOX_STATUS,
             DROPBOX_OPEN,
             STATUS,
