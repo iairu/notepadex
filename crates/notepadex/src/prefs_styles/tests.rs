@@ -4,6 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use super::items::{self, From};
 use super::{code, Style, STYLES};
+use crate::dialogs::{preference_label, preference_settings, PREFERENCE_PAGES};
 use crate::settings_json::{prefs, stores, KEYS};
 
 /// Keys of settings.json that Preferences has too, and those with a row of
@@ -45,6 +46,7 @@ fn every_setting_is_there_once() {
             From::Store(s, k) => format!("{}.{}", s.section, s.keys[*k].0),
             From::Own(own) => format!("{own:?}"),
             From::Page(p) => format!("page {p}"),
+            From::Menu(c) => format!("command {}", c.id),
         };
         *count.entry(key).or_default() += 1;
     }
@@ -135,4 +137,94 @@ fn names_as_in_both_editors() {
         label("editor.find.seedSearchString"),
         "Editor › Find: Seed Search String"
     );
+}
+
+/// What the Settings menu has, Preferences has in both styles too.
+#[test]
+fn the_settings_menu_is_there_too() {
+    use crate::palette::Action;
+    use crate::resources::cmd;
+    // Preferences itself, what is a setting or a button of its own there,
+    // and what is not about the settings
+    let elsewhere = [
+        cmd::IDM_SETTING_PREFERENCE,
+        cmd::IDM_SETTING_SHORTCUT_MAPPER,
+        crate::toolbar::CMD_CUSTOMIZE,
+        crate::keymap::CMD_VIM_TOGGLE,
+        crate::keymap::CMD_HELIX_TOGGLE,
+        crate::keymap::CMD_KEYMAP_NPP,
+        crate::keymap::CMD_KEYMAP_VSCODE,
+        crate::keymap::CMD_KEYMAP_SUBLIME,
+        crate::keymap::CMD_KEYMAP_JETBRAINS,
+        crate::keymap::CMD_KEYMAP_EMACS,
+        crate::keymap::CMD_KEYMAP_ZED,
+        crate::profiles::CMD_NEXT,
+        // the link at the top
+        crate::formatters::CMD_LIST_SETTINGS,
+    ];
+    let mut entries = crate::app::palette_extras();
+    let menu = &crate::resources::menu("IDR_M30_MENU").items;
+    crate::palette::collect_entries(menu, "", &mut entries);
+    entries.extend(
+        crate::formatters::palette_entries().map(|(label, id)| crate::palette::Entry {
+            label,
+            action: Action::Command(id),
+        }),
+    );
+    let mut seen = 0;
+    let mut missing = Vec::new();
+    for e in entries {
+        let Action::Command(id) = e.action else {
+            continue;
+        };
+        if !e.label.starts_with("Settings: ") && !e.label.starts_with("Profiles: ") {
+            continue;
+        }
+        seen += 1;
+        let there = |i: &items::Item| matches!(i.from, From::Menu(c) if c.id == id);
+        if !elsewhere.contains(&id) && !items::all().iter().any(there) {
+            missing.push(e.label);
+        }
+    }
+    assert!(seen > 20, "{seen}");
+    assert!(missing.is_empty(), "not in settings.txt: {missing:?}");
+    // and each command has its row
+    for c in items::COMMANDS {
+        let there = |i: &items::Item| matches!(i.from, From::Menu(m) if m.id == c.id);
+        assert!(items::all().iter().any(there), "{}", c.id);
+    }
+}
+
+/// What each page of Preferences has in Notepad++'s look can be come to in
+/// both styles, and is found by its name there.
+#[test]
+fn every_control_is_within_reach() {
+    // held in a way of their own, or a button of another row
+    let elsewhere = [
+        "IDC_COMBO_LOCALIZATION",
+        "IDC_TOOLBAR_CUSTOMIZE_BUTTON",
+        "IDC_BUTTON_LAUNCHSTYLECONF_CRLF",
+        "IDC_BUTTON_NPC_NOTE",
+        "IDC_BUTTON_NPC_LAUNCHSTYLECONF",
+        "IDC_KEYMAP_COMBO",
+        "IDC_KEYMAP_APPLY_BUTTON",
+        "IDC_KEYMAP_MAPPER_BUTTON",
+        "IDC_COMBO_TERMINALSHELL",
+    ];
+    let mut missing = Vec::new();
+    for (page, id, label) in preference_settings() {
+        let title = PREFERENCE_PAGES[page].0;
+        if elsewhere.contains(&id.as_str()) || items::all().iter().any(|i| i.is_control(title, &id))
+        {
+            continue;
+        }
+        let name = preference_label(title, &id).unwrap_or_default();
+        let found = |i: &items::Item| {
+            matches!(i.from, From::Page(p) if p == page) && super::finds(i, &name.to_lowercase())
+        };
+        if !items::all().iter().any(found) {
+            missing.push(label);
+        }
+    }
+    assert!(missing.is_empty(), "{missing:#?}");
 }
