@@ -470,7 +470,7 @@ dependencies = [
  "percent-encoding",
  "windows-sys 0.61.2",
  "wl-clipboard-rs",
- "x11rb",
+ "x11rb 0.13.2",
 ]
 
 [[package]]
@@ -1596,9 +1596,9 @@ dependencies = [
 
 [[package]]
 name = "cc"
-version = "1.15.0"
+version = "1.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6bcc41d6ea6a5a81790848dd0b869637a838ca83a3947105d9d9e415cb25f915"
+checksum = "7739e4728d64ba8d226aaa7b43327ae0f9c96845bd55e846e2611132900b3be4"
 dependencies = [
  "find-msvc-tools",
  "jobserver",
@@ -4573,7 +4573,7 @@ dependencies = [
  "once_cell",
  "thiserror 2.0.21",
  "windows-sys 0.59.0",
- "x11rb",
+ "x11rb 0.13.2",
  "xkeysym",
 ]
 
@@ -5087,13 +5087,13 @@ dependencies = [
 
 [[package]]
 name = "hayro-write"
-version = "0.10.0"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7dca43d223ab0fbcfad71f32d900528512b7349d8822174f1aa203a760195c31"
+checksum = "1104fd75c1c07694f8ba3bb86da1312754776f6da2009b190f7451208203c53b"
 dependencies = [
  "flate2",
  "hayro-syntax",
- "pdf-writer",
+ "pdf-writer 0.16.0",
  "rustc-hash 2.1.4",
 ]
 
@@ -6032,7 +6032,7 @@ dependencies = [
  "image-webp",
  "imagesize 0.14.0",
  "indexmap",
- "pdf-writer",
+ "pdf-writer 0.15.0",
  "png",
  "rustc-hash 2.1.4",
  "rustybuzz",
@@ -7320,7 +7320,7 @@ version = "0.6.0"
 dependencies = [
  "lzma-rs",
  "nex-patch",
- "object 0.40.0",
+ "object 0.41.1",
  "serde",
  "serde_json",
  "sha2 0.11.3",
@@ -7353,7 +7353,7 @@ dependencies = [
  "flate2",
  "framehop",
  "libc",
- "object 0.40.0",
+ "object 0.41.1",
  "pdb-addr2line",
  "serde",
  "serde_json",
@@ -7402,7 +7402,7 @@ dependencies = [
  "serde",
  "web-time",
  "windows-sys 0.101.0",
- "x11rb",
+ "x11rb 0.14.0",
  "zbus",
 ]
 
@@ -8433,6 +8433,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "object"
+version = "0.41.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "61d294bc254b94d6535104c15fed6c315463ff2fd097f2c8ee4786c70431001b"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "ocrs"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8671,6 +8680,18 @@ name = "pdf-writer"
 version = "0.15.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f5e456864a7a304047bff84977dc6fb162bd956475d40ba50b2dcecaada7f753"
+dependencies = [
+ "bitflags 2.13.2",
+ "itoa",
+ "memchr",
+ "ryu",
+]
+
+[[package]]
+name = "pdf-writer"
+version = "0.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4ebae694e2aa3805ba367e04697e9b41ebe8954ef86ae32b69534f4829899f3d"
 dependencies = [
  "bitflags 2.13.2",
  "itoa",
@@ -15375,7 +15396,7 @@ dependencies = [
  "web-time",
  "windows-sys 0.52.0",
  "x11-dl",
- "x11rb",
+ "x11rb 0.13.2",
  "xkbcommon-dl",
 ]
 
@@ -15553,7 +15574,18 @@ dependencies = [
  "libloading",
  "once_cell",
  "rustix 1.1.6",
- "x11rb-protocol",
+ "x11rb-protocol 0.13.2",
+]
+
+[[package]]
+name = "x11rb"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a8885a854a8bfdf87a301e53e41b17c5f8f33639903131338b997b1eb614f44"
+dependencies = [
+ "gethostname",
+ "rustix 1.1.6",
+ "x11rb-protocol 0.14.0",
 ]
 
 [[package]]
@@ -15561,6 +15593,12 @@ name = "x11rb-protocol"
 version = "0.13.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ea6fc2961e4ef194dcbfe56bb845534d0dc8098940c7e5c012a258bfec6701bd"
+
+[[package]]
+name = "x11rb-protocol"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "acf4d1bc32aa46eec18caa634ec3cf4c05bfa151f12b93b510b15190f69a1ca8"
 
 [[package]]
 name = "x25519-dalek"
