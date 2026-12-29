@@ -199,7 +199,12 @@ fn finds(i: &Item, words: &str) -> bool {
         i.key,
         i.old_name(),
     );
-    crate::prefs_window::super_matches(&text, words)
+    let finds = |text: &str| crate::prefs_window::super_matches(text, words);
+    // a page is found by what is only on it, too
+    finds(&text)
+        || items::only_on_page(i)
+            .iter()
+            .any(|label| finds(&format!("{text} {label}")))
 }
 
 /// Settings > Preferences in the look that was chosen. False: Notepad++'s

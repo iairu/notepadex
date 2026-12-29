@@ -9,7 +9,9 @@ use serde_json::Value;
 
 use crate::app::App;
 use crate::config::{self, Values};
-use crate::dialogs::PREFERENCE_PAGES;
+use crate::dialogs::{preference_labels, PREFERENCE_PAGES};
+use crate::profiles;
+use crate::resources::cmd;
 use crate::settings_json::prefs::{self, As, Pref};
 use crate::settings_json::{self, stores, Kind};
 
@@ -51,7 +53,158 @@ pub enum From {
     Own(Own),
     /// Not a setting: a page of Preferences to go to.
     Page(usize),
+    /// Not a setting: a command of the Settings menu.
+    Menu(&'static Command),
 }
+
+/// A command of the Settings menu, which Preferences has a button for.
+pub struct Command {
+    /// `menu:name` in the table.
+    name: &'static str,
+    pub id: i32,
+    /// What is on the button.
+    button: &'static str,
+    /// What the menu calls it.
+    title: &'static str,
+}
+
+const fn command(
+    name: &'static str,
+    id: i32,
+    button: &'static str,
+    title: &'static str,
+) -> Command {
+    Command {
+        name,
+        id,
+        button,
+        title,
+    }
+}
+
+/// The commands of the Settings menu that open something. Those this
+/// platform does not have are left out, and their rows in the table with
+/// them.
+pub const COMMANDS: &[Command] = &[
+    command(
+        "setup",
+        crate::setup::CMD_SETUP,
+        "Open",
+        crate::setup::TITLE,
+    ),
+    #[cfg(target_os = "linux")]
+    command(
+        APPLICATIONS_MENU,
+        crate::app_menu::CMD_APP_MENU,
+        "Add",
+        crate::app_menu::TITLE,
+    ),
+    command(
+        "style_configurator",
+        cmd::IDM_LANGSTYLE_CONFIG_DLG,
+        "Open",
+        "Style Configurator",
+    ),
+    command(
+        "import_themes",
+        cmd::IDM_SETTING_IMPORTSTYLETHEMES,
+        "Import",
+        "Import style theme(s)",
+    ),
+    command(
+        "import_extensions",
+        cmd::IDM_SETTING_IMPORTPLUGIN,
+        "Import",
+        "Import Zed Extension(s)",
+    ),
+    command(
+        "context_menu",
+        cmd::IDM_SETTING_EDITCONTEXTMENU,
+        "Edit",
+        "Edit Popup ContextMenu",
+    ),
+    command(
+        "snippets",
+        crate::snippets::CMD_WINDOW,
+        "Open",
+        crate::snippets::TITLE,
+    ),
+    command(
+        "cloud_sync",
+        crate::cloud::CMD_CLOUD_SYNC,
+        "Configure",
+        crate::cloud::CLOUD_SYNC_TITLE,
+    ),
+    command(
+        "synced_sessions",
+        crate::cloud::CMD_CLOUD_SESSIONS,
+        "Open",
+        crate::cloud::CLOUD_SESSIONS_TITLE,
+    ),
+    command(
+        "manage_profiles",
+        profiles::CMD_MANAGE,
+        "Manage",
+        "Manage Profiles",
+    ),
+    command("new_profile", profiles::CMD_NEW, "Create", "New Profile"),
+    #[cfg(not(target_arch = "wasm32"))]
+    command(
+        "tie_profile",
+        profiles::CMD_TIE,
+        "Turn On Or Off",
+        "Use This Profile for the Open Folder",
+    ),
+    command(
+        "export_profile",
+        profiles::CMD_EXPORT,
+        "Export",
+        "Export Profile",
+    ),
+    command(
+        "import_profile",
+        profiles::CMD_IMPORT,
+        "Import",
+        "Import Profile",
+    ),
+    command(
+        "import_vscode",
+        profiles::CMD_IMPORT_VSCODE,
+        "Import",
+        "Import from VS Code",
+    ),
+    command(
+        "import_npp",
+        profiles::CMD_IMPORT_NPP,
+        "Import",
+        "Import from Notepad++",
+    ),
+    #[cfg(not(target_arch = "wasm32"))]
+    command(
+        "back_up",
+        crate::backup::CMD_BACK_UP,
+        "Back Up",
+        "Back Up NotepadEX",
+    ),
+    #[cfg(not(target_arch = "wasm32"))]
+    command(
+        "automatic_backups",
+        crate::backup::CMD_AUTOMATIC,
+        "Configure",
+        "Automatic Backups",
+    ),
+    #[cfg(not(target_arch = "wasm32"))]
+    command(
+        "restore_backup",
+        crate::backup::CMD_RESTORE,
+        "Restore",
+        "Restore a Backup",
+    ),
+];
+
+/// Only Linux has it.
+#[cfg(any(test, target_os = "linux"))]
+const APPLICATIONS_MENU: &str = "applications_menu";
 
 /// The settings that are kept in a way of their own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -131,6 +284,9 @@ fn source(name: &'static str) -> Option<From> {
     if let Some(title) = name.strip_prefix('>') {
         let page = PREFERENCE_PAGES.iter().position(|(t, _)| *t == title)?;
         return Some(From::Page(page));
+    }
+    if let Some(name) = name.strip_prefix("menu:") {
+        return COMMANDS.iter().find(|c| c.name == name).map(From::Menu);
     }
     if let Some(key) = name.strip_prefix("json:") {
         // the web app has no settings.json
@@ -348,6 +504,7 @@ impl Item {
         }
         match &self.from {
             From::Page(_) => Control::Button("Configure"),
+            From::Menu(c) => Control::Button(c.button),
             #[cfg(not(target_arch = "wasm32"))]
             From::Json(path) if path[..] == ["terminal", "shell"] => {
                 let list = crate::terminal::shell_choices().into_iter();
@@ -426,7 +583,7 @@ impl Item {
     /// The setting now. None: it is not known, or there is nothing to know.
     pub fn value(&self, app: &App, kept: &Kept) -> Option<Value> {
         let v = match &self.from {
-            From::Page(_) => return None,
+            From::Page(_) | From::Menu(_) => return None,
             From::Pref(p) => {
                 let now = held(app, &p.key);
                 let v = prefs::shown(p, now.as_deref());
@@ -467,7 +624,7 @@ impl Item {
     /// What it is until someone changes it.
     pub fn default(&self, app: &App) -> Option<Value> {
         let v = match &self.from {
-            From::Page(_) => return None,
+            From::Page(_) | From::Menu(_) => return None,
             From::Pref(p) if self.key == "*localization" => {
                 debug_assert!(p.page.is_none());
                 Value::from(crate::native_lang::ENGLISH)
@@ -539,6 +696,7 @@ impl Item {
         let value = opposite(value, self.flip);
         match &self.from {
             From::Page(_) => {}
+            From::Menu(c) => app.run_command(ctx, c.id),
             From::Pref(p) => {
                 if let Some(raw) = prefs::stored(p, &value)? {
                     set_pref(app, ctx, p, raw);
@@ -559,7 +717,7 @@ impl Item {
     /// Puts the default back.
     pub fn reset(&self, app: &mut App, ctx: &egui::Context) -> Result<(), String> {
         match &self.from {
-            From::Page(_) => {}
+            From::Page(_) | From::Menu(_) => {}
             From::Pref(p) => {
                 let usual = match self.key.as_str() {
                     "*localization" => Some(crate::native_lang::ENGLISH.to_string()),
@@ -639,9 +797,30 @@ impl Item {
             From::Pref(p) => &p.what,
             From::Page(i) => PREFERENCE_PAGES[*i].0,
             From::Store(store, _) => store.window,
+            From::Menu(c) => c.title,
             _ => "",
         }
     }
+}
+
+/// Of an item that opens a page: the names of the controls there that are no
+/// settings by themselves, such as "Master Password...".
+pub fn only_on_page(item: &Item) -> &'static [String] {
+    static LABELS: OnceLock<Vec<Vec<String>>> = OnceLock::new();
+    let From::Page(page) = item.from else {
+        return &[];
+    };
+    let labels = LABELS.get_or_init(|| {
+        let mut out = vec![Vec::new(); PREFERENCE_PAGES.len()];
+        for (page, id, label) in preference_labels() {
+            let title = PREFERENCE_PAGES[*page].0;
+            if !all().iter().any(|i| i.is_control(title, id)) {
+                out[*page].push(label.clone());
+            }
+        }
+        out
+    });
+    &labels[page]
 }
 
 fn set_pref(app: &mut App, ctx: &egui::Context, p: &Pref, raw: String) {
@@ -821,5 +1000,8 @@ pub fn rows() -> Vec<&'static str> {
 
 #[cfg(test)]
 pub fn known(row: &'static str) -> bool {
-    source(row).is_some()
+    // rows of another platform
+    let elsewhere =
+        !cfg!(target_os = "linux") && row.strip_prefix("menu:") == Some(APPLICATIONS_MENU);
+    elsewhere || source(row).is_some()
 }
