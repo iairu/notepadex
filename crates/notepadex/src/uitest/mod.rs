@@ -214,6 +214,7 @@ mod resting;
 #[cfg(unix)]
 mod restricted;
 mod robot;
+mod saved_workspaces;
 mod saving;
 mod screen_reader;
 mod scrolling;

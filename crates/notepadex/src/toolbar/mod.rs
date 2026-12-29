@@ -169,6 +169,7 @@ fn offers(app: &App) -> Vec<Offer> {
         .filter(|(_, id)| {
             !crate::file_prefs::is_recent(*id)
                 && !crate::closed_unsaved::is_entry(*id)
+                && !crate::saved_workspaces::is_entry(*id)
                 && !crate::compare::is_document(*id)
         });
     for (label, id) in live.chain(crate::profiles::switch_entries(app)) {

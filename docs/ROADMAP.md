@@ -190,6 +190,9 @@ Principles:
   lists none of the others, wrapped or not. It shows 2,048 characters of a line, as Notepad++.
 - Recent folders: every folder opened as workspace is remembered (15 at most). File >
   Recent Folders and the palette's `~` mode open one again in place of the workspace.
+- Saved workspaces (`crates/notepadex/src/saved_workspaces.rs`): File > Workspaces gives the
+  open files, split views, panels and folders a name and brings them back; no folder is needed.
+  The open one is kept up to date. In `workspaces.json` of this computer's settings folder.
 - Daily notes, as in Obsidian and Logseq: File > Daily Notes > Today's Daily Note
   (`Ctrl+Alt+D`) opens the note named after today's date (`yyyy-MM-dd.md` in
   `Documents/NotepadEX/Daily notes`), made from the daily note template the first time;
