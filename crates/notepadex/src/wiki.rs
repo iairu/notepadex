@@ -1332,6 +1332,16 @@ pub fn follow_at(app: &mut App, ctx: &egui::Context, pos: usize) {
     follow(app, ctx, &link.target, link.heading.as_deref());
 }
 
+/// Follows a link of the Markdown Preview; one without a name goes to a
+/// heading of the note itself.
+pub fn follow_shown(app: &mut App, ctx: &egui::Context, name: &str, heading: Option<&str>) {
+    match heading {
+        Some(h) if name.is_empty() => go_to_heading(app, h),
+        _ if name.is_empty() => {}
+        _ => follow(app, ctx, name, heading),
+    }
+}
+
 /// Opens the note `name` links to from the active document, at `heading`;
 /// creates it when there is none.
 pub fn follow(app: &mut App, ctx: &egui::Context, name: &str, heading: Option<&str>) {

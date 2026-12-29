@@ -180,7 +180,13 @@ pub enum Style {
     Sub,
     Mark,
     Kbd,
+    /// A `#tag` ([`TAG`]).
+    Tag,
 }
+
+/// The HTML element around a `#tag` of a document read with
+/// [`markdown::read_events`].
+pub const TAG: &str = "nex-tag";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Inline {
@@ -594,7 +600,7 @@ fn hoist(v: Vec<Inline>) -> Vec<Inline> {
             let same = n >= 2
                 && matches!(&joined[n - 1], Inline::Text(t) if t == " ")
                 && matches!(&joined[n - 2], Inline::Style(l, _) if *l == s)
-                && !matches!(s, Style::Kbd | Style::Sup | Style::Sub);
+                && !matches!(s, Style::Kbd | Style::Sup | Style::Sub | Style::Tag);
             if same {
                 joined.pop();
                 if let Some(Inline::Style(_, v)) = joined.last_mut() {

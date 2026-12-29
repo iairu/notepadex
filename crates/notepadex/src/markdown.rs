@@ -141,7 +141,10 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
                     };
                     let (dataview, query, base_block) =
                         (block("dataview"), block("query"), block("base"));
+                    let bg = ui.visuals().panel_fill;
+                    let extras = crate::md_rich::extras(bg, ui.visuals().text_color());
                     egui_commonmark::CommonMarkViewer::new()
+                        .extras(extras)
                         .default_implicit_uri_scheme(base.clone())
                         .max_image_width(Some(ui.available_width().max(16.0) as usize))
                         .render_math_fn(Some(&math))
@@ -158,6 +161,7 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
         });
     let ctx = ui.ctx().clone();
     players.finish(app, &ctx);
+    let note = clicked_note(&mut app.markdown.cache);
     let text_mut = if added.is_empty() {
         text_mut
     } else {
@@ -183,8 +187,25 @@ fn preview_ui(app: &mut App, ui: &mut Ui) {
         doc.set_text(&format!("{}{text_mut}", &text[..body_at]));
         doc.set_caret(caret.min(doc.len_chars()), false);
     }
-    let ctx = ui.ctx().clone();
     queries.finish(app, &ctx);
+    if let Some((name, heading)) = note {
+        crate::wiki::follow_shown(app, &ctx, &name, heading.as_deref());
+    }
+}
+
+/// The `[[note]]` that was clicked, and the heading in it. The notes shown
+/// are forgotten: the next frame has its own.
+fn clicked_note(cache: &mut egui_commonmark::CommonMarkCache) -> Option<(String, Option<String>)> {
+    let mut clicked = None;
+    cache.link_hooks_mut().retain(|url, on| {
+        let note = crate::md_rich::note_of(url);
+        if *on && note.is_some() {
+            clicked = note;
+            return false;
+        }
+        note.is_none()
+    });
+    clicked
 }
 
 /// The recordings of the previewed note, while it is drawn.
@@ -497,5 +518,40 @@ mod tests {
             egui_commonmark::CommonMarkViewer::new().show_mut(ui, &mut cache, &mut text);
         });
         out.textures_delta.clear();
+    }
+
+    /// Callouts and styles that end early, are empty or are in each other.
+    #[test]
+    fn unusual_callouts_do_not_panic() {
+        let ctx = egui::Context::default();
+        let mut cache = egui_commonmark::CommonMarkCache::default();
+        for text in [
+            "> [!note]",
+            "> [!note]-",
+            "> [!note] ==",
+            "> [!note] **a\n> b** c",
+            "> [!note] ==a== [[b]]  \n> c",
+            "> [!note] ![x](y.png)",
+            "- a\n\n  > [!tip] b\n  > - c\n  >   > [!bug]\n  >   > d\n- e",
+            "> > [!bug] a\n> > > b\n>\n> | a |\n> |---|\n> | ==b== |",
+            "> [!example] a\n> > [!quote] b\n> > c\n>\n> ```rust\n> x\n> ```",
+            "| ==a== | <u>b |\n|---|---|\n| [[c\\|d]] | #e |",
+            "</u></mark> ==a <u>b== c\n\nd",
+            "# ==a== [b](c)\n\n>\n\n> \n> [!note] a",
+            "![[a]] ![[b.png]] ==[![c](d.png)](e)==",
+            "[^1] a[^2]\n\n[^2]: ==b==",
+        ] {
+            let mut source = text.to_string();
+            let mut out = ctx.run_ui(Default::default(), |ui| {
+                let v = ui.visuals();
+                let extras = crate::md_rich::extras(v.panel_fill, v.text_color());
+                egui_commonmark::CommonMarkViewer::new()
+                    .extras(extras)
+                    .show_mut(ui, &mut cache, &mut source);
+            });
+            out.textures_delta.clear();
+            assert_eq!(source, text);
+            nex_convert::markdown::read_events(text, &crate::md_rich::print);
+        }
     }
 }

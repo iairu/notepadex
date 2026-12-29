@@ -380,6 +380,10 @@ impl Flow<'_, '_> {
                             l.size *= 0.85;
                             l.behind = Some(LINE);
                         }
+                        Style::Tag => {
+                            l.colour = LINK;
+                            l.behind = Some(CODE);
+                        }
                     }
                     self.atoms(v, l, width, out);
                 }
@@ -632,6 +636,18 @@ impl Flow<'_, '_> {
         if atoms.is_empty() {
             return;
         }
+        // a space between two highlighted words is highlighted too
+        // (`==a **b**==`)
+        let marked = |p: Option<&Piece>| p.is_some_and(|p| p.look.behind == Some(MARKED));
+        for i in 1..atoms.len().saturating_sub(1) {
+            let within = match (&atoms[i - 1], &atoms[i + 1]) {
+                (Atom::Word(a), Atom::Word(b)) => marked(a.last()) && marked(b.first()),
+                _ => false,
+            };
+            if let (true, Atom::Space(p)) = (within, &mut atoms[i]) {
+                p.look.behind = Some(MARKED);
+            }
+        }
         self.write(atoms, x, width, align, self.base);
     }
 
@@ -697,33 +713,7 @@ impl Flow<'_, '_> {
                 self.due(em * 0.75);
             }
             Block::Code { lang, text } => self.code(lang, text, x, width),
-            Block::Quote { alert, blocks } => {
-                let (colour, name) = match alert.as_deref() {
-                    Some("note") => (Color32::from_rgb(0x09, 0x69, 0xda), "Note"),
-                    Some("tip") => (Color32::from_rgb(0x1a, 0x7f, 0x37), "Tip"),
-                    Some("important") => (Color32::from_rgb(0x82, 0x50, 0xdf), "Important"),
-                    Some("warning") => (Color32::from_rgb(0x9a, 0x67, 0x00), "Warning"),
-                    Some("caution") => (Color32::from_rgb(0xcf, 0x22, 0x2e), "Caution"),
-                    _ => (LINE, ""),
-                };
-                self.room(em * 1.5);
-                let from = self.here();
-                let old = self.colour;
-                if name.is_empty() {
-                    self.colour = FAINT;
-                } else {
-                    self.colour = colour;
-                    let title = Inline::Style(Style::Strong, vec![Inline::Text(name.into())]);
-                    self.para(&[title], x + em * 1.2, width - em * 1.2, Align::None);
-                    self.due(em * 0.3);
-                    self.colour = old;
-                }
-                self.blocks(blocks, x + em * 1.2, width - em * 1.2);
-                self.colour = old;
-                self.gap = 0.0;
-                self.behind(from, x, em * 0.25, colour);
-                self.due(em * 0.75);
-            }
+            Block::Quote { alert, blocks } => self.quote(alert.as_deref(), blocks, x, width),
             Block::List {
                 start,
                 tight,
@@ -789,6 +779,66 @@ impl Flow<'_, '_> {
             }
             Block::Center(blocks) => self.blocks_in(blocks, x, width, Align::Center),
         }
+    }
+
+    /// A quote, or a callout: in its colour, with its sign and title, as
+    /// Live Markdown Editing shows it.
+    fn quote(&mut self, alert: Option<&str>, blocks: &[Block], x: f32, width: f32) {
+        use crate::live_blocks::Callout;
+        let em = self.base;
+        let (callout, rest, blocks) = match (alert, blocks) {
+            (Some(name), _) => {
+                let title = vec![Inline::Text(crate::md_rich::titled(name))];
+                (Some((Callout::of(name), title)), None, blocks)
+            }
+            (None, [Block::Para(first), more @ ..]) => match crate::md_rich::callout(first) {
+                Some((what, title, rest)) => {
+                    let rest = (!rest.is_empty()).then_some(Block::Para(rest));
+                    (Some((what, title)), rest, more)
+                }
+                None => (None, None, blocks),
+            },
+            _ => (None, None, blocks),
+        };
+        let paper = Color32::WHITE;
+        let colour = callout
+            .as_ref()
+            .map(|c| crate::live_markdown::callout_colour(c.0, paper));
+        let within = (
+            x + em * 1.2,
+            width - em * if colour.is_some() { 2.0 } else { 1.2 },
+        );
+        self.room(em * if colour.is_some() { 4.0 } else { 1.5 });
+        let from = self.here();
+        let old = self.colour;
+        if let (Some((what, mut title)), Some(colour)) = (callout, colour) {
+            self.y += em * 0.5;
+            let sign = crate::live_markdown::icon_of(what);
+            title.insert(0, Inline::Text(format!("{sign}\u{a0} ")));
+            self.colour = colour;
+            let bold = Inline::Style(Style::Strong, title);
+            self.para(&[bold], within.0, within.1, Align::None);
+            self.due(em * 0.3);
+            self.colour = old;
+        } else {
+            self.colour = FAINT;
+        }
+        if let Some(rest) = &rest {
+            self.blocks(std::slice::from_ref(rest), within.0, within.1);
+        }
+        self.blocks(blocks, within.0, within.1);
+        self.colour = old;
+        self.gap = 0.0;
+        if let Some(colour) = colour {
+            self.y = (self.y + em * 0.5).min(self.place.bottom.max(self.y));
+            self.behind(from, x, em * 0.25, colour);
+            // (under the bar)
+            let band = crate::live_markdown::mix(paper, colour, 0.09);
+            self.behind(from, x, width, band);
+        } else {
+            self.behind(from, x, em * 0.25, LINE);
+        }
+        self.due(em * 0.75);
     }
 
     fn list(&mut self, start: Option<u64>, tight: bool, items: &[Item], x: f32, width: f32) {

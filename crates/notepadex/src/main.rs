@@ -198,6 +198,7 @@ mod md_format;
 mod md_images;
 mod md_math;
 mod md_mermaid;
+mod md_rich;
 mod md_table;
 mod menu_bar;
 mod menu_state;

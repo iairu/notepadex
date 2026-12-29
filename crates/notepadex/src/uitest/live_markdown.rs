@@ -354,3 +354,78 @@ fn tasks_are_ticked_and_do_not_fold() {
         }
     });
 }
+
+/// The Markdown Preview has what the live editor shows: highlights, tags,
+/// HTML formatting, links to notes and callouts of every kind.
+#[test]
+fn the_preview_shows_what_live_editing_does() {
+    super::isolated(
+        "live_markdown::the_preview_shows_what_live_editing_does",
+        || {
+            let text = include_str!("markdown_rich.md");
+            let other = super::work_dir().join("Other note.md");
+            std::fs::write(&other, "# Other\n").unwrap();
+            for dark in [false, true] {
+                let f = super::work_dir().join("rich.md");
+                std::fs::write(&f, text).unwrap();
+                let mut ui = Ui::sized(dark, &[f], vec2(1300.0, 1250.0));
+                ui.app().live_markdown.set_all(true);
+                let ctx = ui.h.ctx.clone();
+                ui.app()
+                    .run_command(&ctx, crate::markdown::CMD_MARKDOWN_PREVIEW);
+                let end = ui.app().doc().len_chars();
+                ui.app().tab().doc.set_caret(end, false);
+                ui.settle();
+                ui.shot(if dark {
+                    "preview-rich-dark"
+                } else {
+                    "preview-rich-light"
+                });
+                let seen = ui.seen();
+                // (what the preview has: it is right of the editor)
+                let labels: Vec<&str> = seen
+                    .iter()
+                    .filter(|s| s.rect.left() > 880.0 && s.rect.top() > 105.0)
+                    .map(|s| {
+                        if s.label.is_empty() {
+                            &s.value
+                        } else {
+                            &s.label
+                        }
+                    })
+                    .map(|s| s.as_str())
+                    .collect();
+                let mut wrong = Vec::new();
+                for want in [
+                    "highlighted text",
+                    "marked by HTML",
+                    "#tag/part",
+                    "https://example.com/a",
+                    "Good to ",
+                    "Tip",
+                    "Be careful",
+                    "It broke",
+                    "Quote",
+                    "and its end.",
+                ] {
+                    if !labels.contains(&want) {
+                        wrong.push(want);
+                    }
+                }
+                let source = ["==", "[!", "<u>", "<mark>", "[["];
+                wrong.extend(
+                    source
+                        .iter()
+                        .filter(|s| labels.iter().any(|l| l.contains(**s))),
+                );
+                assert!(wrong.is_empty(), "{wrong:?} in {labels:#?}");
+                // the link goes to the note
+                let link = seen.iter().find(|s| s.label == "another note").unwrap();
+                ui.click_at(link.rect.center());
+                ui.settle();
+                let path = ui.app().doc().path.clone().unwrap();
+                assert!(path.ends_with("Other note.md"), "{path:?}");
+            }
+        },
+    );
+}
