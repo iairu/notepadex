@@ -190,7 +190,7 @@ pub struct ViewState {
     /// The lines changed since the last commit (crate::git, set when the
     /// document is in a git repository).
     pub git: Option<std::sync::Arc<crate::git::Marks>>,
-    /// Preferences > Editing 1 > Show ... text in partial opacity: which
+    /// Preferences > Editing 1 > Show saved or committed text in partial opacity: which
     /// text that is (crate::faded_text).
     pub faded: Option<crate::faded_text::Rule>,
     /// The lines with something to run (a test, `main`): a ▶ in the
@@ -3465,7 +3465,7 @@ fn show_editor(
             lay.line_of_row(first).0,
             lay.line_of_row(last.saturating_sub(1)).0 + 1,
         );
-        // Preferences > Editing 1 > Show ... text in partial opacity
+        // Preferences > Editing 1 > Show saved or committed text in partial opacity
         let seen = view.visible_lines.0..view.visible_lines.1;
         let fading = crate::faded_text::Seen::of(view.faded.as_ref(), doc, seen);
         // syntax highlighting of the lines on screen
