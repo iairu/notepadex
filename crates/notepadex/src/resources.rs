@@ -258,6 +258,9 @@ const NOTEPADEX_IDS: &str = concat!(
     // Preferences > Editing 1 (see editing_prefs.rs)
     "#define IDC_SMOOTHFONT_STATIC 28716\n",
     "#define IDC_COMBO_SMOOTHFONT 28717\n",
+    // (see faded_text.rs)
+    "#define IDC_FADEDTEXT_STATIC 28718\n",
+    "#define IDC_COMBO_FADEDTEXT 28719\n",
     // Preferences > MCP Server (see mcp/mod.rs)
     "#define IDD_PREFERENCE_SUB_MCP 27000\n",
     "#define IDC_MCP_GB_STATIC 27001\n",
@@ -629,6 +632,8 @@ BEGIN
     CONTROL         "Enable sticky scroll by default for each document",IDC_CHECK_STICKYSCROLLBYDEFAULT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,173,161,270,10
     LTEXT           "Smooth font:",IDC_SMOOTHFONT_STATIC,173,175,60,8
     COMBOBOX        IDC_COMBO_SMOOTHFONT,235,173,110,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "Show ... text in partial opacity:",IDC_FADEDTEXT_STATIC,173,191,118,8
+    COMBOBOX        IDC_COMBO_FADEDTEXT,295,189,130,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
 END
 
 IDD_PREFERENCE_SUB_HIGHLIGHTING DIALOGEX 115, 10, 460, 205

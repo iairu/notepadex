@@ -738,7 +738,7 @@ fn doc_of(app: &App, t: &TabState, files: &mut Files) -> Option<Document> {
             }
             crate::csv_view::excel::restored(&mut doc, t.part.as_deref());
             if t.dirty {
-                doc.mark_dirty();
+                doc.mark_restored_unsaved();
             }
             doc
         }

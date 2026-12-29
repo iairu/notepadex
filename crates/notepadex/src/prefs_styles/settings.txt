@@ -127,6 +127,7 @@ editing.caret_width|Appearance/Cursor|Cursor Shape|Text Editor/Cursor|editor.cur
 !misc.disable_animations|Appearance/Cursor|Animations|Workbench/Appearance|workbench.reduceMotion|Whether menus, panels and notifications are animated.
 editing.current_line|Appearance/Highlighting|Current Line Highlight|Text Editor|editor.renderLineHighlight|How the line with the cursor stands out.
 editing.current_line_frame_width|Appearance/Highlighting|Current Line Frame Width|Text Editor|editor.renderLineHighlightWidth|The width of the frame around the current line, in pixels.
+editing.partial_opacity_text|Appearance/Highlighting|Partial Opacity Text|Text Editor|editor.partialOpacityText|Whether text that is committed to Git, or saved, is shown in partial opacity, so that new text stands out.
 highlighting.smart_highlighting|Appearance/Highlighting|Selection Highlight|Text Editor|editor.occurrencesHighlight|Whether to highlight the other places the selected word is at.
 highlighting.smart_highlighting_match_case|Appearance/Highlighting|Selection Highlight Matches Case|Text Editor|editor.occurrencesHighlightMatchCase|Whether the selection highlight tells capitals from small letters.
 highlighting.smart_highlighting_whole_word|Appearance/Highlighting|Selection Highlight Whole Words|Text Editor|editor.occurrencesHighlightWholeWord|Whether the selection highlight marks only whole words.
