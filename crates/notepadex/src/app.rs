@@ -4796,6 +4796,8 @@ impl eframe::App for App {
     #[cfg(not(target_arch = "wasm32"))]
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw_input: &mut egui::RawInput) {
         crate::bench::input(self, ctx, raw_input);
+        #[cfg(target_os = "macos")]
+        crate::mac_window::input(raw_input);
     }
 
     #[cfg(target_arch = "wasm32")]
@@ -4827,7 +4829,11 @@ impl eframe::App for App {
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::part("lock", || crate::away::poll(self, ctx));
         crate::interface_zoom::apply(self, ctx);
-        crate::crash::part("tray", || crate::tray::poll(self, ctx));
+        #[cfg(target_os = "macos")]
+        let minimized = crate::mac_window::minimized(frame);
+        #[cfg(not(target_os = "macos"))]
+        let minimized = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
+        crate::crash::part("tray", || crate::tray::poll(self, ctx, minimized));
         #[cfg(unix)]
         crate::crash::part("interrupt", || crate::interrupt::poll(self, ctx));
         #[cfg(not(target_arch = "wasm32"))]
@@ -4848,6 +4854,11 @@ impl eframe::App for App {
         crate::freeze::frame(self, &ctx);
         let whole = crate::crash::part("window", || self.ui_frame(ui, frame)).is_some();
         crate::crash::after_frame(self, &ctx, whole, viewport);
+        #[cfg(target_os = "macos")]
+        {
+            let system = self.native_titlebar() && !self.modes.bare();
+            crate::mac_window::frame(&ctx, frame, system, None);
+        }
         crate::npp::ui_end();
         #[cfg(not(target_arch = "wasm32"))]
         crate::bench::frame(self, ui.ctx());

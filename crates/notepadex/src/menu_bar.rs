@@ -350,7 +350,7 @@ fn revealed(app: &mut App, ctx: &Context, top: Rect, blocked: bool) -> bool {
     let s = &mut app.menu_bar_state;
     let strip = if top.height() > 0.0 {
         // the window's own buttons are no way to the menus
-        top.with_max_x(top.right() - crate::chrome::BUTTONS_W)
+        crate::chrome::without_buttons(top, ctx.zoom_factor())
     } else {
         top.with_max_y(top.top() + EDGE)
     };

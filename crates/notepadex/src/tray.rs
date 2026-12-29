@@ -164,7 +164,7 @@ pub fn close_icon(app: &mut App, ctx: &Context) {
 /// Called every pass, also while the window is hidden (`App::logic`):
 /// starts `-systemtray` in the tray, sends a minimized window there and
 /// runs what was clicked on the icon.
-pub fn poll(app: &mut App, ctx: &Context) {
+pub fn poll(app: &mut App, ctx: &Context, minimized: bool) {
     if crate::platform::IS_WEB {
         return;
     }
@@ -174,11 +174,8 @@ pub fn poll(app: &mut App, ctx: &Context) {
             hide(app, ctx);
         }
     }
-    if !app.tray.hidden {
-        let minimized = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
-        if minimized && (app.tray.prelaunch || action(app).on_minimize()) {
-            hide(app, ctx);
-        }
+    if minimized && !app.tray.hidden && (app.tray.prelaunch || action(app).on_minimize()) {
+        hide(app, ctx);
     }
     for id in take_commands() {
         match id {
