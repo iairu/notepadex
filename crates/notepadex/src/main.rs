@@ -88,6 +88,7 @@ mod ext_permissions;
 mod ext_review;
 mod ext_tools;
 mod extensions;
+mod faded_text;
 mod field_keys;
 mod file_finder;
 mod file_icons;

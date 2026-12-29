@@ -560,6 +560,15 @@ pub struct Git {
 }
 
 impl Git {
+    /// The text of file `path` in the last commit, when it is in one and
+    /// was read.
+    pub fn committed(&self, path: &Path) -> Option<Arc<String>> {
+        match self.bases.get(path)? {
+            Base::Text(text) => Some(text.clone()),
+            _ => None,
+        }
+    }
+
     /// The repository `path` (a file) is in, once known.
     pub fn root_of(&self, path: &Path) -> Option<&Path> {
         self.roots.get(path.parent()?)?.as_deref()
@@ -2516,6 +2525,7 @@ fn name_of(path: &Path) -> String {
 /// The Git Panel where neither the active document nor a folder of Folder
 /// as Workspace is in a repository: says so, and offers to make one of the
 /// folder, then of the document's own folder where that is another.
+#[cfg(not(target_arch = "wasm32"))]
 fn no_repository_ui(app: &mut App, ui: &mut egui::Ui) {
     let file = app.tab().doc.path.clone();
     let folders = &app.panels.folders;
@@ -2593,12 +2603,9 @@ fn no_repository_ui(app: &mut App, ui: &mut egui::Ui) {
                 }
             });
     }
-    #[cfg(not(target_arch = "wasm32"))]
     if let Some(folder) = init {
         dialogs::ask_init(app, folder);
     }
-    #[cfg(target_arch = "wasm32")]
-    let _ = init;
 }
 
 /// View > Git Panel: the branch, the staged and unstaged files, a commit
@@ -2609,6 +2616,7 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
         return;
     }
     let Some(root) = current_root(app) else {
+        #[cfg(not(target_arch = "wasm32"))]
         no_repository_ui(app, ui);
         return;
     };

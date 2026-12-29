@@ -1,6 +1,7 @@
 //! The text editing widget (the role Scintilla plays in Notepad++).
 
 use crate::doc_font::FlowRow;
+use crate::faded_text::Fading;
 use crate::proportional::{self, Advances, Fit, Row};
 use crate::scroll_menu::ResponseExt as _;
 use crate::wrap::Layout;
@@ -189,6 +190,9 @@ pub struct ViewState {
     /// The lines changed since the last commit (crate::git, set when the
     /// document is in a git repository).
     pub git: Option<std::sync::Arc<crate::git::Marks>>,
+    /// Preferences > Editing 1 > Show ... text in partial opacity: which
+    /// text that is (crate::faded_text).
+    pub faded: Option<crate::faded_text::Rule>,
     /// The lines with something to run (a test, `main`): a ▶ in the
     /// margin (crate::tasks, from the syntax tree's runnables).
     pub runnables: Option<std::sync::Arc<std::collections::BTreeSet<usize>>>,
@@ -3461,6 +3465,9 @@ fn show_editor(
             lay.line_of_row(first).0,
             lay.line_of_row(last.saturating_sub(1)).0 + 1,
         );
+        // Preferences > Editing 1 > Show ... text in partial opacity
+        let seen = view.visible_lines.0..view.visible_lines.1;
+        let fading = crate::faded_text::Seen::of(view.faded.as_ref(), doc, seen);
         // syntax highlighting of the lines on screen
         // the columns on screen, and some around them
         let seen_x = clip.left() - origin.x - text_left;
@@ -3540,6 +3547,7 @@ fn show_editor(
                 gap: composing_gap(doc, view, &lay, tab, had_focus),
                 tab,
                 s,
+                fading: &fading,
             };
             let mut line = view.visible_lines.0;
             while line < view.visible_lines.1 {
@@ -4301,6 +4309,13 @@ fn show_editor(
             };
             Some((at, n, wide_of(text)))
         };
+        // lines that are all committed or saved, in partial opacity: the
+        // shapes they are
+        let fades = |line: usize| {
+            fading.line(doc.line_start(line), crate::long_line::len(doc, line)) == Fading::All
+        };
+        let mut faded_rows: Vec<std::ops::Range<usize>> = Vec::new();
+        let mut faded_figures: Vec<std::ops::Range<usize>> = Vec::new();
         while row < last {
             let (line, first_seg) = lay.line_of_row(row);
             let line_row = lay.row_of_line(line);
@@ -4316,6 +4331,8 @@ fn show_editor(
                 doc.line_text(line)
             };
             let len = crate::long_line::len(doc, line);
+            let fade = fading.line(start, len);
+            let fade_from = (fade == Fading::All).then(|| crate::faded_text::next_shape(&painter));
             let line_col = |off: usize| match long {
                 true => crate::long_line::col(doc, line, off, tab),
                 false => col_of(&text, off, tab),
@@ -4541,8 +4558,14 @@ fn show_editor(
                     match live {
                         Render::Line(l) => {
                             if seg == first_seg {
+                                let mut l = std::borrow::Cow::Borrowed(l);
+                                if let Fading::But(_) = fade {
+                                    for c in &mut l.to_mut().chars {
+                                        c.st.old = fade.fades(c.src);
+                                    }
+                                }
                                 live_drawn
-                                    .push(crate::live_markdown::paint(&look, l, doc, start, len));
+                                    .push(crate::live_markdown::paint(&look, &l, doc, start, len));
                             }
                             continue;
                         }
@@ -4880,6 +4903,12 @@ fn show_editor(
                         style: &s.font_style,
                     };
                     dress.put_on(&mut cells);
+                    if let Fading::But(_) = fade {
+                        for c in cells.iter_mut().filter(|c| fade.fades(c.at)) {
+                            c.paint.color =
+                                c.paint.color.gamma_multiply(crate::faded_text::OPACITY);
+                        }
+                    }
                     for cell in &mut cells {
                         cell.col += shift(cell.col);
                     }
@@ -5184,6 +5213,9 @@ fn show_editor(
                     painter.line_segment([pos2(x, bottom), pos2(x + 3.0, bottom + 3.0)], stroke);
                 }
             }
+            if let Some(from) = fade_from {
+                faded_rows.push(from..crate::faded_text::next_shape(&painter));
+            }
             row = line_row + segs + lay.note_rows(line);
         }
         // the rows under a line that a change that is offered has there: the
@@ -5431,7 +5463,13 @@ fn show_editor(
                     hovered: false,
                 };
                 let room = view.note_room.width;
+                let fade_from = (f.first..=f.last)
+                    .all(fades)
+                    .then(|| crate::faded_text::next_shape(&painter));
                 crate::live_markdown::paint_figure(&painter, f, pos2(look.x, look.y), room, &look);
+                if let Some(from) = fade_from {
+                    faded_figures.push(from..crate::faded_text::next_shape(&painter));
+                }
                 if !raw {
                     let r = Rect::from_min_size(
                         pos2(look.x, look.y),
@@ -5454,6 +5492,8 @@ fn show_editor(
             l.origin = origin;
             l.clip = Some(clip.with_min_x(clip.left() + gutter_w));
         }
+
+        crate::faded_text::fade(&painter, &faded_rows, &faded_figures);
 
         if !guides.is_empty() {
             painter.add(guides);
@@ -7243,6 +7283,7 @@ struct Flow<'a> {
     gap: Option<(usize, usize, usize)>,
     tab: usize,
     s: &'a EditorSettings,
+    fading: &'a crate::faded_text::Seen,
 }
 
 impl Flow<'_> {
@@ -7269,6 +7310,8 @@ impl Flow<'_> {
         let looks = live::source_looks(kind, &text);
         let grid = live::source_grid(kind, &text);
         let start = doc.line_start(line);
+        // (a line that is all old is faded once it is drawn)
+        let fade = self.fading.line(start, chars.len());
         let top = lay.row_of_line(line);
         let mut out = Vec::new();
         // (rounded to pixels, as that of the line drawn rendered)
@@ -7312,6 +7355,9 @@ impl Flow<'_> {
                 if hidden {
                     (sign, cut) = (crate::conceal::DOT, Cut::default());
                     paint.color = k.fg;
+                }
+                if fade != Fading::All && fade.fades(c.at) {
+                    paint.color = paint.color.gamma_multiply(crate::faded_text::OPACITY);
                 }
                 let mut col = c.col - c0;
                 if let Some((_, at, n)) = gap {

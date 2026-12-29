@@ -162,7 +162,7 @@ fn inline_blame_in_preferences() {
     isolated("git_panel::inline_blame_in_preferences", || {
         let mut all = Problems::default();
         let (_, file) = folder("f", "a.txt");
-        let mut ui = Ui::sized(false, &[file.clone()], egui::vec2(1000.0, 900.0));
+        let mut ui = Ui::sized(false, &[file], egui::vec2(1000.0, 900.0));
         let at = crate::dialogs::PREFERENCE_PAGES
             .iter()
             .position(|(title, _)| *title == EDITING1);

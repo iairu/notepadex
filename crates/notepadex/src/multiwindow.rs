@@ -116,7 +116,7 @@ impl TabPayload {
         doc.eol = self.eol;
         doc.path = self.path;
         if self.dirty {
-            doc.mark_dirty();
+            doc.mark_restored_unsaved();
         }
         let len = doc.len_chars();
         doc.select(self.anchor.min(len), self.caret.min(len));

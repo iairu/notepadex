@@ -152,6 +152,7 @@ mod drag_open;
 mod driver;
 mod encryption;
 mod extensions;
+mod faded_text;
 mod fields;
 mod find_files;
 mod folders;

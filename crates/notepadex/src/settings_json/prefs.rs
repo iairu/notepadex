@@ -236,6 +236,11 @@ const PREFS: &[(&str, &str, &[Row])] = &[
                 crate::editing_prefs::SMOOTH_FONT,
                 Choice(crate::editing_prefs::SMOOTH_FONT_NAMES),
             ),
+            (
+                "partial_opacity_text",
+                crate::faded_text::LIST,
+                Choice(crate::faded_text::NAMES),
+            ),
             ("virtual_space", "IDC_CHECK_VIRTUALSPACE", Bool),
             ("fold_commands_toggle", "IDC_CHECK_FOLDINGTOGGLE", Bool),
             (

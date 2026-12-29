@@ -5,6 +5,7 @@
 use crate::app::App;
 use crate::dialog::{DialogEvents, DialogState};
 use crate::dialogs::Dialogs;
+use crate::faded_text::FadedText;
 
 pub const EDITING1: &str = "Editing 1";
 pub const EDITING2: &str = "Editing 2";
@@ -71,6 +72,8 @@ pub struct EditPrefs {
     pub blink_ms: u32,
     pub wrap_indent: WrapIndent,
     pub smooth_font: SmoothFont,
+    /// Committed or saved text in partial opacity (crate::faded_text).
+    pub faded_text: FadedText,
     pub virtual_space: bool,
     /// View > Fold/Unfold Current Level toggle the fold.
     pub fold_toggle: bool,
@@ -136,6 +139,7 @@ impl Default for EditPrefs {
             blink_ms: 600,
             wrap_indent: WrapIndent::Same,
             smooth_font: SmoothFont::System,
+            faded_text: FadedText::No,
             virtual_space: false,
             fold_toggle: false,
             right_click_keeps_selection: false,
@@ -272,6 +276,8 @@ pub fn defaults(page: &str) -> Option<DialogState> {
             radio(&mut d, "IDC_RADIO_LWDEF", "IDC_RADIO_LWALIGN");
             d.set_items(SMOOTH_FONT, &["Default (System)", "Disabled", "Enabled"]);
             d.selected.insert(SMOOTH_FONT.into(), 0);
+            d.set_items(crate::faded_text::LIST, crate::faded_text::ITEMS);
+            d.selected.insert(crate::faded_text::LIST.into(), 0);
             d.set_checked("IDC_CHECK_LINECUTCOPYWITHOUTSELECTION", e.line_copy_cut);
             d.set_checked("IDC_CHECK_SCROLLBEYONDLASTLINE", e.scroll_beyond_last_line);
         }
@@ -410,6 +416,8 @@ pub fn read(d: &Dialogs) -> EditPrefs {
         _ => WrapIndent::Same,
     };
     e.smooth_font = smooth_font(d);
+    let item = p.selected.get(crate::faded_text::LIST);
+    e.faded_text = FadedText::of_item(item.copied().unwrap_or(0));
     e.virtual_space = p.checked("IDC_CHECK_VIRTUALSPACE");
     e.fold_toggle = p.checked("IDC_CHECK_FOLDINGTOGGLE");
     e.right_click_keeps_selection = p.checked("IDC_CHECK_RIGHTCLICKKEEPSSELECTION");
