@@ -507,6 +507,11 @@ impl App {
             crate::image_view::run(self, ctx, id);
             return;
         }
+        // Copy on a picture
+        if let Some(c) = crate::image_view::translate(self, id) {
+            crate::image_view::run(self, ctx, c);
+            return;
+        }
         if crate::ocr::handles(id) {
             crate::ocr::run(self, ctx, id);
             return;

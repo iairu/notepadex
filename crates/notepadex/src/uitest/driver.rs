@@ -30,6 +30,8 @@ pub struct Ui {
     pub size: egui::Vec2,
     /// The clipboard: what was copied, and what Paste pastes.
     pub clipboard: String,
+    /// The picture that was copied last.
+    pub copied_picture: Option<egui::ColorImage>,
     /// What the window was asked to do ("Close", "Fullscreen(true)").
     pub window: Vec<String>,
     /// The test has a slow disk (`saving::SLOW_DISK`) and looks at what
@@ -76,6 +78,7 @@ impl Ui {
             textures,
             size,
             clipboard: String::new(),
+            copied_picture: None,
             window: Vec::new(),
             slow_disk: false,
             on_frame: None,
@@ -108,8 +111,10 @@ impl Ui {
         self.step();
         let mut events = Vec::new();
         for c in &self.h.output().platform_output.commands {
-            if let egui::OutputCommand::CopyText(t) = c {
-                self.clipboard = t.clone();
+            match c {
+                egui::OutputCommand::CopyText(t) => self.clipboard = t.clone(),
+                egui::OutputCommand::CopyImage(i) => self.copied_picture = Some(i.clone()),
+                _ => {}
             }
         }
         for v in self.h.output().viewport_output.values() {

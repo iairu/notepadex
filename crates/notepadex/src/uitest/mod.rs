@@ -164,6 +164,7 @@ mod huge_edits;
 mod icon_themes;
 #[cfg(all(target_os = "linux", target_env = "gnu"))]
 mod idle_disk;
+mod image_copy;
 mod inline_assist;
 mod inline_find;
 mod install_offer;

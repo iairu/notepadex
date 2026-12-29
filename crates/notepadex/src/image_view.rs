@@ -6,6 +6,7 @@
 //! Ctrl+Minus or the buttons (Fit, 100%), drag to move it. "Open as Text"
 //! (or View > Show Image as Text) shows the bytes in the editor, as
 //! Notepad++ does; View > Image Viewer turns the viewer off altogether.
+//! Ctrl+C (Edit > Copy) copies the picture, whole and in its own size.
 //! "Copy Text" reads the text in the picture (crate::ocr).
 //! The web app opens PNG, BMP and ICO files.
 
@@ -22,9 +23,10 @@ pub const CMD_IMAGE_ZOOM_IN: i32 = 900_802;
 pub const CMD_IMAGE_ZOOM_OUT: i32 = 900_803;
 pub const CMD_IMAGE_FIT: i32 = 900_804;
 pub const CMD_IMAGE_ACTUAL: i32 = 900_805;
+pub const CMD_IMAGE_COPY: i32 = 900_806;
 
 pub fn handles(id: i32) -> bool {
-    (CMD_IMAGE_VIEWER..=CMD_IMAGE_ACTUAL).contains(&id)
+    (CMD_IMAGE_VIEWER..=CMD_IMAGE_COPY).contains(&id)
 }
 
 pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
@@ -35,6 +37,7 @@ pub fn palette_entries() -> impl Iterator<Item = (String, i32)> {
         ("Image: Zoom Out", CMD_IMAGE_ZOOM_OUT),
         ("Image: Fit to Window", CMD_IMAGE_FIT),
         ("Image: Actual Size", CMD_IMAGE_ACTUAL),
+        ("Image: Copy as Picture", CMD_IMAGE_COPY),
     ]
     .into_iter()
     .map(|(t, id)| (t.to_string(), id))
@@ -165,6 +168,21 @@ pub fn shows(app: &App, index: usize) -> bool {
         && format_of(tab.kind_path()).is_some()
 }
 
+/// Whether the active tab shows its image, and nothing else in its place.
+pub fn active(app: &App) -> bool {
+    if app.tabs.is_empty() {
+        return false;
+    }
+    let tab = app.active.min(app.tabs.len() - 1);
+    !app.compares.contains_key(&app.tabs[tab].id)
+        && shows(app, crate::views::document_index(app, tab))
+}
+
+/// Edit > Copy copies the picture while one shows.
+pub fn translate(app: &App, id: i32) -> Option<i32> {
+    (id == crate::resources::cmd::IDM_EDIT_COPY && active(app)).then_some(CMD_IMAGE_COPY)
+}
+
 /// Decodes `bytes` (crate::apart), and whether it is an animation. An SVG is
 /// drawn sharp, up to 4096 pixels on the longer side.
 pub fn decode(bytes: &[u8], format: &str) -> Result<(egui::ColorImage, bool), String> {
@@ -197,6 +215,33 @@ pub fn source(
         let read = on_disk.and_then(|p| std::fs::read(p).ok());
         Ok(read.unwrap_or_else(|| nex_core::encode(&text.into_text(), encoding)))
     }
+}
+
+/// The picture of tab `index`, whole; `None` when it is not one the viewer
+/// opens. Read on any thread, as [`source`].
+pub fn pixels(
+    app: &App,
+    index: usize,
+) -> Option<impl FnOnce() -> Result<egui::ColorImage, String> + Send + 'static> {
+    let format = format_of(app.tabs[index].kind_path())?;
+    let bytes = source(app, index);
+    Some(move || decode(&bytes()?, format).map(|(image, _)| image))
+}
+
+/// Puts the picture of tab `index` on the clipboard.
+fn copy(app: &mut App, ctx: &egui::Context, index: usize) {
+    let Some(read) = pixels(app, index) else {
+        app.notify(ctx, "The document is not a picture the viewer opens");
+        return;
+    };
+    let ctx = ctx.clone();
+    crate::opening::aside(app, read, move |app, picture| match picture {
+        Ok(image) => {
+            ctx.copy_image(image);
+            app.notify(&ctx, "Copied as a picture");
+        }
+        Err(e) => app.notify(&ctx, format!("The picture could not be read: {e}")),
+    });
 }
 
 /// How long the window waits for a picture before it says that it is being
@@ -365,6 +410,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
             };
             v.offset = egui::Vec2::ZERO;
         }
+        CMD_IMAGE_COPY => copy(app, ctx, crate::views::document_index(app, index)),
         _ => {}
     }
 }
@@ -414,6 +460,8 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
     let focused = index == app.active && !app.palette.open;
     let ocr_busy = app.ocr.busy();
     let coming = app.images.coming.contains_key(&tab_id);
+    let active = app.active.min(app.tabs.len() - 1);
+    let is_active = crate::views::document_index(app, active) == index;
     let Some(view) = app.images.views.get_mut(&tab_id) else {
         painter.text(
             area.center(),
@@ -506,6 +554,9 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         bar.done(ui);
     }
 
+    // the keyboard goes to the picture where it would go to the editor
+    let take_focus = is_active && std::mem::take(&mut app.tabs[active].view.focus);
+    let mut picture_id = None;
     let mut again = false;
     match &view.picture {
         Err(e) => {
@@ -526,6 +577,10 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
                 ui.scope_id().with(("image_view", tab_id)),
                 Sense::click_and_drag(),
             );
+            picture_id = Some(resp.id);
+            if take_focus || resp.clicked() || resp.drag_started() {
+                resp.request_focus();
+            }
             // drag to move a picture larger than the tab
             if resp.dragged() {
                 view.offset += resp.drag_delta();
@@ -583,6 +638,17 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         app.images.views.clear();
         ui.ctx().request_repaint();
     }
+    // Ctrl+C, unless a panel or a field has the keyboard
+    let keys_free = ui.memory(|m| m.focused().is_none_or(|f| Some(f) == picture_id));
+    if is_active && !app.palette.open && command.is_none() && keys_free && picture_id.is_some() {
+        ui.input_mut(|i| {
+            let before = i.events.len();
+            i.events.retain(|e| !matches!(e, egui::Event::Copy));
+            if i.events.len() < before {
+                command = Some(CMD_IMAGE_COPY);
+            }
+        });
+    }
     if focused && command.is_none() {
         ui.input_mut(|i| {
             use egui::{Key, Modifiers};
@@ -600,7 +666,7 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize) {
         });
     }
     if let Some(id) = command {
-        if index != app.active {
+        if index != app.active && !is_active {
             app.activate(index);
         }
         app.pending_commands.push(id);
