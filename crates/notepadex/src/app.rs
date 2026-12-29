@@ -4580,6 +4580,7 @@ impl App {
                                 Stroke::new(1.0, line),
                             );
                         }
+                        crate::cloud::status_field(self, ui);
                     });
                 });
             return;
@@ -4605,6 +4606,7 @@ impl App {
                         self.theme.text,
                     );
                 }
+                crate::cloud::status_field(self, ui);
                 // the settings profile, when there are several
                 if let Some(p) = crate::profiles::status_text(self) {
                     let galley = ui.painter().layout_no_wrap(
