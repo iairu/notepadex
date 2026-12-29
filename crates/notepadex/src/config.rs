@@ -253,6 +253,18 @@ pub const VIEW: &[Setting] = &[
             }
         },
     },
+    // NotepadEX's own: the zoom of the terminals, counted as the editor's
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "terminalZoom",
+        get: |a| a.terminal_zoom.to_string(),
+        set: |a, v| {
+            if let Ok(z) = v.trim().parse::<i32>() {
+                let range = crate::terminal::ZOOM;
+                a.terminal_zoom = z.clamp(*range.start(), *range.end());
+            }
+        },
+    },
     // NotepadEX's own: View > Interface Zoom (crate::interface_zoom)
     Setting {
         gui_config: "NotepadEXView",

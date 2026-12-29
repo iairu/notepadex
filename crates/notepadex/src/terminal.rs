@@ -62,7 +62,7 @@ pub use screen::{snapshot, Screen};
 #[cfg(not(target_arch = "wasm32"))]
 pub use session::sites::changed as sites_changed;
 pub use session::{Session, Size};
-pub use view::{Act, Pane};
+pub use view::{Act, Pane, ZOOM};
 #[cfg(target_arch = "wasm32")]
 pub use web::{open_in, run, ui, Terminal};
 

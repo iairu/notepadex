@@ -361,6 +361,7 @@ view.graph|Panels/Graph View|Graph View|Extensions/Daily Notes|notes.graph|What 
 json:terminal.shell|Terminal/Environment|Default Shell|Features/Terminal|terminal.integrated.defaultProfile|The shell that new terminals start, or whether to ask every time.|=""
 json:terminal.restore|Terminal/Environment|Restore Terminals|Features/Terminal|terminal.integrated.enablePersistentSessions|Whether terminals come back with the session.|=true
 json:terminal.keep_running|Terminal/Environment|Keep Shells Running|Features/Terminal|terminal.integrated.keepRunning|Whether shells go on while NotepadEX is updated, started again or crashed.|=true
+view.terminal_zoom|Terminal/Font|Font Zoom|Features/Terminal|terminal.integrated.fontZoomLevel|How many points are added to the size of the text in terminals, as zooming with the mouse wheel there does.
 terminal_background_image.path|Terminal/Background Image|Image|Features/Terminal|terminal.integrated.backgroundImage.path|The picture behind the text of the terminal panel, such as a PNG with a transparent background. Empty for none.
 terminal_background_image.opacity|Terminal/Background Image|Opacity|Features/Terminal|terminal.integrated.backgroundImage.opacity|How much of the picture shows, in percent.
 terminal_background_image.position|Terminal/Background Image|Position|Features/Terminal|terminal.integrated.backgroundImage.position|The corner of the terminal the picture is in.
