@@ -15,7 +15,7 @@ use std::process::{Command, Stdio};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 
 pub const CMD_APP_MENU: i32 = 909_200;
-const TITLE: &str = "Add to Applications Menu";
+pub const TITLE: &str = "Add to Applications Menu";
 
 const ENTRY: &str = "applications/notepadex.desktop";
 const TEMPLATE: &str = include_str!("../../../packaging/linux/notepadex.desktop");
