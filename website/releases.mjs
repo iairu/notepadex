@@ -3,7 +3,7 @@
 //
 // fetchReleases() asks the GitHub API for the published releases, with their
 // files and notes. When the API cannot be reached or refuses (it allows 60
-// requests an hour without a token; set GITHUB_TOKEN to raise that), it falls
+// requests an hour), it falls
 // back to the releases Atom feed, which has no limit but does not list the
 // files. Without either, the site is built from content/downloads/ alone.
 // NOTEPADEX_OFFLINE=1 skips the network.
@@ -30,12 +30,9 @@ export const PACKAGES = [
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-async function get(url, accept, token = process.env.GITHUB_TOKEN) {
+async function get(url, accept) {
   const headers = { Accept: accept, "User-Agent": "notepadex-website-build" };
-  if (token && url.startsWith("https://api.github.com/")) headers.Authorization = `Bearer ${token}`;
   const res = await fetch(url, { headers, signal: AbortSignal.timeout(20000) });
-  // A token that does not work for this repository: ask again without it.
-  if (res.status === 401 && headers.Authorization) return get(url, accept, "");
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return res;
 }

@@ -1529,6 +1529,9 @@ const NOT_HERE: &[&str] = &[
     // secrets
     "IDC_INTEG_GIST_TOKEN_EDIT",
     "IDC_INTEG_HOOK_URL_EDIT",
+    "IDC_INTEG_API_TOKEN_EDIT",
+    // kept with them
+    "IDC_INTEG_CHROME_PATH_EDIT",
     // other forms of rows above
     "IDC_COMBO_LOCALIZATION",
     "IDC_COMBO_DIALOG_FONT_NAME",

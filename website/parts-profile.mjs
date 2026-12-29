@@ -24,7 +24,7 @@ const VISITS = [
 
 const chrome = findChrome();
 if (!chrome) {
-  console.error("parts-profile.mjs: no Chrome found (set CHROME_PATH)");
+  console.error("parts-profile.mjs: no Chrome found (put it on the PATH)");
   process.exit(1);
 }
 const server = await serve(dirname(folder), { "/app/notepadex_bg.wasm": wasm });

@@ -81,7 +81,7 @@ Documents are named by the `id` from `list_documents`, their full path or their 
 
 Every tool also states, in its MCP annotations (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), whether it only reads, may replace something, can be repeated without further effect, and reaches beyond the editor, so that the assistant can warn you before a call.
 
-NotepadEX itself uses `GITHUB_TOKEN`, when it is set, only for requests to GitHub's API while installing language servers and extensions.
+The MCP server needs no tokens, and reads none from the environment. The GitHub token in Preferences > Integrations is only for the releases that extensions look up, and is kept encrypted.
 
 Every edit is one undo step in the editor (Ctrl+Z takes it back) and is not saved until `save_document` or the user saves.
 

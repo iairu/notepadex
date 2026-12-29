@@ -18,9 +18,8 @@ const TYPES = {
   ".webmanifest": "application/manifest+json",
 };
 
-/** The Chrome or Chromium of this computer, or null. */
+/** The Chrome or Chromium on the PATH or in its usual place, or null. */
 export function findChrome() {
-  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
   const names = ["google-chrome-stable", "google-chrome", "chromium", "chromium-browser", "chrome"];
   const found = (process.env.PATH ?? "")
     .split(delimiter)
