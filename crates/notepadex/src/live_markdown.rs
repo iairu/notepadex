@@ -694,6 +694,8 @@ pub struct St {
     pub accent: bool,
     /// Room for the formula of this number, plus one.
     pub math: u8,
+    /// Committed or saved text in partial opacity (crate::faded_text).
+    pub old: bool,
 }
 
 impl St {
@@ -2328,6 +2330,9 @@ pub fn paint(
         };
         if only_bold && !bold {
             colour = Color32::TRANSPARENT;
+        }
+        if st.old {
+            colour = colour.gamma_multiply(crate::faded_text::OPACITY);
         }
         let mut font = if bold && !fake_bold {
             bold_font.clone()

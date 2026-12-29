@@ -138,7 +138,7 @@ impl FileContent {
         };
         doc.encryption = self.encryption.clone();
         doc.path = Some(path.to_path_buf());
-        doc.mark_dirty();
+        doc.mark_restored_unsaved();
         doc
     }
 }
@@ -588,6 +588,8 @@ pub struct Document {
     /// whether it has been saved since. In the order of the text and
     /// without overlaps, see [`Document::note_change`].
     changes: Vec<(Anchor, Anchor, bool)>,
+    /// See [`Document::unsaved_lines_known`].
+    unsaved_elsewhere: bool,
     /// Folded fold headers, as anchors on their line starts.
     folds: Vec<Anchor>,
     /// View > Hide Lines: the first and last line of each hidden range.
@@ -637,6 +639,7 @@ impl Clone for Document {
         if self.is_dirty() {
             doc.saved_top = None;
             doc.saved_state = None;
+            doc.unsaved_elsewhere = true;
         }
         for line in self.bookmarks() {
             doc.toggle_bookmark(line);
@@ -740,6 +743,7 @@ impl Document {
             marks_revision: 0,
             ranges: HashMap::new(),
             changes: Vec::new(),
+            unsaved_elsewhere: false,
             folds: Vec::new(),
             hidden: Vec::new(),
             fold_revision: 0,
@@ -889,6 +893,7 @@ impl Document {
         if self.is_dirty() {
             doc.saved_top = None;
             doc.saved_state = None;
+            doc.unsaved_elsewhere = true;
         }
         for line in self.bookmarks() {
             if line < doc.len_lines() {
@@ -1110,6 +1115,19 @@ impl Document {
         self.unsaved_marks += 1;
     }
 
+    /// The text has unsaved changes that Change History does not know: it
+    /// was brought back with them.
+    pub fn mark_restored_unsaved(&mut self) {
+        self.mark_dirty();
+        self.unsaved_elsewhere = true;
+    }
+
+    /// Whether all unsaved text is among the [changed
+    /// lines](Self::changed_lines).
+    pub fn unsaved_lines_known(&self) -> bool {
+        !self.unsaved_elsewhere
+    }
+
     fn undo_top(&self) -> Option<TransactionId> {
         // the buffer of a document that sleeps has no steps
         let own = match self.is_asleep() {
@@ -1125,6 +1143,7 @@ impl Document {
         }
         self.saved_top = Some(self.undo_top());
         self.saved_state = Some(self.text_state());
+        self.unsaved_elsewhere = false;
         self.mergeable = None;
     }
 
@@ -1192,6 +1211,7 @@ impl Document {
         }
         self.saved_top = (mark.unsaved_marks == self.unsaved_marks).then_some(mark.top);
         self.saved_state = Some(mark.text.clone());
+        self.unsaved_elsewhere = false;
         // Change History: all is saved but what changed since (thousands of
         // edits later that is not known, and all stays unsaved)
         if let Some(since) = self.edits_since(&mark.text) {
@@ -2380,6 +2400,21 @@ impl Document {
         out
     }
 
+    /// The unsaved text among `lines`, in chars.
+    pub fn unsaved_ranges_in(&self, lines: std::ops::Range<usize>) -> Vec<(usize, usize)> {
+        let snapshot = self.buffer.snapshot();
+        let at = |a: &Anchor| a.summary::<usize>(snapshot);
+        let from = self.char_to_offset(self.line_start(lines.start));
+        let to = self.char_to_offset(self.line_end(lines.end.saturating_sub(1).max(lines.start)));
+        let first = self.changes.partition_point(|c| at(&c.1) < from);
+        (self.changes[first..].iter())
+            .map(|(a, b, saved)| (at(a), at(b), *saved))
+            .take_while(|c| c.0 <= to)
+            .filter(|c| !c.2 && c.0 < c.1)
+            .map(|c| (self.offset_to_char(c.0), self.offset_to_char(c.1)))
+            .collect()
+    }
+
     /// Notes that the text of bytes `start..end` was just put in (nothing,
     /// when text was only taken out). The unsaved changes it touches become
     /// one with it, so typing on adds nothing to the list; of the saved
@@ -2474,6 +2509,7 @@ impl Document {
         self.close_undo_groups();
         self.changes.clear();
         let clean = !self.is_dirty();
+        self.unsaved_elsewhere |= !clean;
         while let Some(top) = self.buffer.peek_undo_stack() {
             let top = top.transaction_id();
             self.buffer.forget_transaction(top);

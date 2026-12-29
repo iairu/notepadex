@@ -324,6 +324,8 @@ pub struct App {
     pub clipper: crate::clipper::Clipper,
     /// Git: the margin marks, the branch and the Git Panel (crate::git).
     pub git: crate::git::Git,
+    /// What of the documents on screen is not committed (crate::faded_text).
+    pub faded_text: crate::faded_text::Known,
     /// View > Terminal (crate::terminal).
     pub terminal: crate::terminal::Terminal,
     /// View > Agent Panel and Edit > Inline Assist (crate::agent).
@@ -1718,6 +1720,7 @@ impl App {
             integrations: Default::default(),
             clipper: Default::default(),
             git: Default::default(),
+            faded_text: Default::default(),
             terminal: Default::default(),
             agent: Default::default(),
             ai_complete: Default::default(),
@@ -5866,6 +5869,9 @@ impl App {
         crate::inline_find::prepare(self, index, doc_index, &mut extra_marks);
         let marked_lines = self.tabs[index].view.visible_lines;
         self.headings(ui.ctx(), index, doc_index);
+        let faded = settings.prefs.faded_text;
+        let faded = crate::faded_text::rule(self, ui.ctx(), index, doc_index, faded);
+        self.tabs[index].view.faded = faded;
         // enabled state of the context menu's commands, taken
         // before the document is borrowed for editing
         let plugin_entries = crate::nexplugins::context_menu(self);
