@@ -615,6 +615,12 @@ pub fn keep_other(content: &[u8]) -> Option<Vec<u8>> {
     import_key(id, key).then(|| seal::seal(&id, &key, content))?
 }
 
+/// Whether the window that opened this one gives it the keys.
+#[cfg(windows)]
+pub fn keys_follow() -> bool {
+    std::env::var_os(HANDED).is_some()
+}
+
 /// The keys of the window that started this one.
 fn take_handed() {
     if std::env::var_os(HANDED).is_none() {

@@ -158,6 +158,8 @@ mod image_view;
 mod ink;
 mod inline_find;
 mod installed_fonts;
+#[cfg(windows)]
+mod installer_guard;
 mod integrations;
 mod interface_zoom;
 #[cfg(unix)]
@@ -436,6 +438,12 @@ fn main() -> eframe::Result {
     interrupt::in_front();
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     small_pieces_are_freed_at_once();
+    // started by an installer, whose protection keeps programs from being
+    // found: Explorer starts it once more
+    #[cfg(windows)]
+    if installer_guard::left() {
+        return Ok(());
+    }
     startup::begin();
     relaunch::begin();
     // on Windows this program also starts the limited ones (File > Program
