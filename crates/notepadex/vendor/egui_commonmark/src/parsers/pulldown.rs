@@ -106,7 +106,19 @@ pub struct CommonMarkViewerInternal {
     /// `event_text` calls during this render pass. Flushed into
     /// `SearchCache` [`CommonMarkCache`] at the end of `show()` (non-scrollable path only).
     search_match_ys_scratch: Vec<(usize, f32)>,
+    // NotepadEX: Markdown beyond CommonMark
+    extras: Option<crate::Extras>,
+    /// The HTML elements a text is in (`HTML`).
+    html: Vec<&'static str>,
+    /// The colour of a callout's title.
+    accent: Option<egui::Color32>,
 }
+
+/// NotepadEX: the HTML elements that are shown, and not written out.
+const HTML: &[&str] = &[
+    "u", "ins", "mark", "sup", "sub", "kbd", "code", "b", "strong", "i", "em", "s", "del",
+    "nex-tag",
+];
 
 pub(crate) struct CheckboxClickEvent {
     pub(crate) checked: bool,
@@ -114,8 +126,11 @@ pub(crate) struct CheckboxClickEvent {
 }
 
 impl CommonMarkViewerInternal {
-    pub fn new() -> Self {
+    pub fn new(extras: Option<crate::Extras>) -> Self {
         Self {
+            extras,
+            html: Vec::new(),
+            accent: None,
             curr_table: 0,
             text_style: Style::default(),
             list: List::default(),
@@ -282,13 +297,19 @@ impl CommonMarkViewerInternal {
         max_width: f32,
         ui: &mut Ui,
     ) -> f32 {
-        let mut events = pulldown_cmark::Parser::new_ext(
-            text,
-            parser_options_extras(options.math_fn.is_some(), options.enable_scroll_to_heading),
-        )
-        .into_offset_iter()
-        .enumerate()
-        .peekable();
+        let mut parser_options =
+            parser_options_extras(options.math_fn.is_some(), options.enable_scroll_to_heading);
+        if self.extras.is_some() {
+            parser_options |= pulldown_cmark::Options::ENABLE_WIKILINKS;
+        }
+        let events: Vec<_> = pulldown_cmark::Parser::new_ext(text, parser_options)
+            .into_offset_iter()
+            .collect();
+        let events = match self.extras {
+            Some(extras) => (extras.events)(events),
+            None => events,
+        };
+        let mut events = events.into_iter().enumerate().peekable();
 
         // Screen-space Y of the content origin. Subtracting this from any
         // cursor position gives virtual (content-relative) Y comparable to
@@ -918,9 +939,23 @@ impl CommonMarkViewerInternal {
         ui: &mut Ui,
     ) {
         if self.is_blockquote {
-            let mut collected_events = delayed_events(events, |tag| {
-                matches!(tag, pulldown_cmark::TagEnd::BlockQuote(_))
-            });
+            // NotepadEX: up to its own end, not that of a quote in it
+            self.is_blockquote = false;
+            let mut depth = 0;
+            let mut collected_events = Vec::new();
+            for (_, (event, src_span)) in events.by_ref() {
+                match event {
+                    pulldown_cmark::Event::Start(pulldown_cmark::Tag::BlockQuote(_)) => depth += 1,
+                    pulldown_cmark::Event::End(pulldown_cmark::TagEnd::BlockQuote(_)) => {
+                        if depth == 0 {
+                            break;
+                        }
+                        depth -= 1;
+                    }
+                    _ => {}
+                }
+                collected_events.push((event, src_span));
+            }
             self.line.try_insert_start(ui);
 
             // Currently the blockquotes are made in such a way that they need a newline at the end
@@ -940,7 +975,8 @@ impl CommonMarkViewerInternal {
                 .map(|(_, r)| r.clone())
                 .unwrap_or(0..0);
 
-            if let Some(alert) = parse_alerts(&options.alerts, &mut collected_events) {
+            if self.callout(ui, &mut collected_events, cache, options, max_width) {
+            } else if let Some(alert) = parse_alerts(&options.alerts, &mut collected_events) {
                 #[cfg(feature = "regex")]
                 let ident_src = identifier_src_range;
 
@@ -1015,17 +1051,13 @@ impl CommonMarkViewerInternal {
                     }
 
                     newline(ui);
-                    for (event, src_span) in collected_events {
-                        self.event(ui, event, src_span, cache, options, max_width);
-                    }
+                    self.quoted(ui, collected_events, cache, options, max_width);
                 });
             } else {
                 blockquote(ui, ui.visuals().weak_text_color(), |ui| {
-                    self.text_style.quote = true;
-                    for (event, src_span) in collected_events {
-                        self.event(ui, event, src_span, cache, options, max_width);
-                    }
-                    self.text_style.quote = false;
+                    let outer = std::mem::replace(&mut self.text_style.quote, true);
+                    self.quoted(ui, collected_events, cache, options, max_width);
+                    self.text_style.quote = outer;
                 });
             }
 
@@ -1034,8 +1066,198 @@ impl CommonMarkViewerInternal {
             }
 
             self.line.try_insert_end(ui);
-            self.is_blockquote = false;
         }
+    }
+
+    /// NotepadEX: what is in a quote, also lists, tables and other quotes.
+    fn quoted(
+        &mut self,
+        ui: &mut Ui,
+        events: Vec<(pulldown_cmark::Event<'_>, Range<usize>)>,
+        cache: &mut CommonMarkCache,
+        options: &CommonMarkOptions,
+        max_width: f32,
+    ) {
+        let line_goes_on = self.line.should_end_newline_forced;
+        let mut events = events.into_iter().enumerate().peekable();
+        while let Some((_, (event, src_span))) = events.next() {
+            self.process_event(ui, &mut events, event, src_span, cache, options, max_width);
+        }
+        self.line.should_end_newline_forced = line_goes_on;
+    }
+
+    /// NotepadEX: shows the quote `events` as the callout it is, if it is one.
+    fn callout(
+        &mut self,
+        ui: &mut Ui,
+        events: &mut Vec<(pulldown_cmark::Event<'_>, Range<usize>)>,
+        cache: &mut CommonMarkCache,
+        options: &CommonMarkOptions,
+        max_width: f32,
+    ) -> bool {
+        use pulldown_cmark::{Event, Tag, TagEnd};
+        let Some(extras) = self.extras else {
+            return false;
+        };
+        let callout = match events.as_slice() {
+            [(Event::Start(Tag::Paragraph), _), (Event::Text(first), _), ..] => {
+                (extras.callout)(first, extras.background)
+            }
+            _ => None,
+        };
+        let Some(callout) = callout else {
+            return false;
+        };
+        let ends = |(e, _): &(Event<'_>, _)| {
+            matches!(
+                e,
+                Event::SoftBreak | Event::HardBreak | Event::End(TagEnd::Paragraph)
+            )
+        };
+        let end = events.iter().position(ends).unwrap_or(events.len() - 1);
+        let rest = events.split_off(end + 1);
+        let whole = matches!(events[end].0, Event::End(_));
+        let mut title = std::mem::take(events);
+        title.truncate(end);
+        let paragraph = title.remove(0);
+        if let Event::Text(first) = &mut title[0].0 {
+            *first = first[callout.after..].trim_start().to_string().into();
+        }
+        if matches!(&title[..], [(Event::Text(first), _)] if first.is_empty()) {
+            title[0].0 = Event::Text(callout.name.into());
+        }
+        let mut body = rest;
+        if !whole {
+            body.insert(0, paragraph);
+        }
+
+        let behind = ui.painter().add(egui::Shape::Noop);
+        let bar = ui.painter().add(egui::Shape::Noop);
+        let colour = callout.colour;
+        let layout = egui::Layout::left_to_right(egui::Align::BOTTOM).with_main_wrap(true);
+        let frame = egui::Frame::new().inner_margin(egui::Margin {
+            left: 14,
+            right: 8,
+            top: 6,
+            bottom: 6,
+        });
+        let shown = frame.show(ui, |ui| {
+            let width = ui.available_width();
+            ui.with_layout(egui::Layout::top_down(egui::Align::LEFT), |ui| {
+                ui.set_width(width);
+                let mut part = |events: Vec<_>, top: f32, accent: Option<egui::Color32>| {
+                    if events.is_empty() {
+                        return;
+                    }
+                    ui.add_space(top);
+                    ui.allocate_ui_with_layout(egui::vec2(width, 0.0), layout, |ui| {
+                        ui.spacing_mut().item_spacing.x = 0.0;
+                        ui.set_row_height(ui.text_style_height(&TextStyle::Body));
+                        let outer = std::mem::take(&mut self.line);
+                        // (its last line is the callout's)
+                        let last = events.len() - 1;
+                        self.line.should_not_start_newline_forced = true;
+                        self.accent = accent;
+                        if accent.is_some() {
+                            let sign = format!("{} ", callout.icon);
+                            ui.label(self.rich(ui, &sign));
+                        }
+                        let mut events = events.into_iter().enumerate().peekable();
+                        while let Some((n, (event, src_span))) = events.next() {
+                            if events.peek().is_none() || n == last {
+                                self.line.should_end_newline_forced = false;
+                            }
+                            self.process_event(
+                                ui,
+                                &mut events,
+                                event,
+                                src_span,
+                                cache,
+                                options,
+                                max_width.min(width),
+                            );
+                            self.line.should_not_start_newline_forced = false;
+                        }
+                        self.accent = None;
+                        self.line = outer;
+                    });
+                };
+                part(title, 0.0, Some(colour));
+                part(body, 4.0, None);
+            });
+        });
+        let rect = shown.response.rect;
+        let band = extras.background.lerp_to_gamma(colour, 0.09);
+        ui.painter()
+            .set(behind, egui::Shape::rect_filled(rect, 0.0, band));
+        let edge = egui::Rect::from_min_size(rect.min, egui::vec2(3.0, rect.height()));
+        ui.painter()
+            .set(bar, egui::Shape::rect_filled(edge, 0.0, colour));
+        true
+    }
+
+    /// NotepadEX: `text` in its style, also that of the HTML it is in.
+    fn rich(&self, ui: &Ui, text: &str) -> egui::RichText {
+        let mut out = self.text_style.to_richtext(ui, text);
+        let Some(extras) = self.extras else {
+            return out;
+        };
+        let on = |tag: &str| self.html.contains(&tag);
+        if on("b") || on("strong") {
+            out = out.strong();
+        }
+        if on("i") || on("em") {
+            out = out.italics();
+        }
+        if on("s") || on("del") {
+            out = out.strikethrough();
+        }
+        if on("u") || on("ins") {
+            out = out.underline();
+        }
+        if on("kbd") || on("code") {
+            out = out.code();
+        }
+        if on("sup") || on("sub") {
+            let size = TextStyle::Body.resolve(ui.style()).size;
+            out = out.size(size * 0.75);
+            if on("sup") {
+                out = out.raised();
+            }
+        }
+        if let Some(accent) = self.accent {
+            out = out.color(accent);
+        }
+        if self.link.is_some() {
+            out = out.color(extras.link).underline();
+        }
+        if on("nex-tag") {
+            out = out.color(extras.link).background_color(extras.tag);
+        }
+        if on("mark") {
+            out = out.background_color(extras.mark);
+        }
+        out
+    }
+
+    /// NotepadEX: whether `html` is a tag that changes how text is shown.
+    fn html_tag(&mut self, html: &str) -> bool {
+        if self.extras.is_none() {
+            return false;
+        }
+        let name = html
+            .trim_start_matches(['<', '/'])
+            .trim_end_matches(['>', '/']);
+        let name = name.trim().to_ascii_lowercase();
+        let Some(tag) = HTML.iter().find(|t| **t == name) else {
+            return false;
+        };
+        if !html.starts_with("</") {
+            self.html.push(tag);
+        } else if let Some(at) = self.html.iter().rposition(|t| t == tag) {
+            self.html.remove(at);
+        }
+        true
     }
 
     #[allow(clippy::cast_possible_truncation)]
@@ -1185,6 +1407,8 @@ impl CommonMarkViewerInternal {
                 self.event_text(text, src_span, ui, cache, options);
                 self.text_style.code = false;
             }
+            // NotepadEX: <u>, <mark> and the like
+            pulldown_cmark::Event::InlineHtml(text) if self.html_tag(&text) => {}
             pulldown_cmark::Event::InlineHtml(text) => {
                 self.event_text(text, src_span, ui, cache, options);
             }
@@ -1245,12 +1469,14 @@ impl CommonMarkViewerInternal {
         cache: &mut CommonMarkCache,
         options: &CommonMarkOptions,
     ) {
+        // NotepadEX: `rich` in place of the style alone
+        let shown = self.rich(ui, &text);
         if let Some(image) = &mut self.image {
-            image.push_alt_text(self.text_style.to_richtext(ui, &text), src_span);
+            image.push_alt_text(shown, src_span);
         } else if let Some(block) = &mut self.code_block {
             block.push_text(&text, src_span);
         } else if let Some(link) = &mut self.link {
-            link.push_text(self.text_style.to_richtext(ui, &text), src_span);
+            link.push_text(shown, src_span);
         } else {
             self.event_label(text, src_span, ui, cache, options);
         }
@@ -1266,7 +1492,7 @@ impl CommonMarkViewerInternal {
         cache: &mut CommonMarkCache,
         options: &CommonMarkOptions,
     ) {
-        let rich_text = self.text_style.to_richtext(ui, &text);
+        let rich_text = self.rich(ui, &text);
         ui.label(rich_text);
     }
 
@@ -1279,7 +1505,7 @@ impl CommonMarkViewerInternal {
         cache: &mut CommonMarkCache,
         options: &CommonMarkOptions,
     ) {
-        let rich_text = self.text_style.to_richtext(ui, &text);
+        let rich_text = self.rich(ui, &text);
 
         let vc = viewer_cache(cache, &options.source_id.unwrap_or(Id::NULL));
         let search_cache = &mut vc.search_cache;
@@ -1339,12 +1565,12 @@ impl CommonMarkViewerInternal {
         cache: &mut CommonMarkCache,
         options: &CommonMarkOptions,
     ) {
-        let vc = viewer_cache(cache, &options.source_id.unwrap_or(Id::NULL));
         match tag {
             pulldown_cmark::Tag::Paragraph => {
                 self.line.try_insert_start(ui);
             }
             pulldown_cmark::Tag::Heading { level, id, .. } => {
+                let vc = viewer_cache(cache, &options.source_id.unwrap_or(Id::NULL));
                 if let Some(scroll_target) = vc.scroll_to_id_target()
                     && let Some(id) = id
                     && id.into_string() == scroll_target
@@ -1438,7 +1664,20 @@ impl CommonMarkViewerInternal {
             pulldown_cmark::Tag::Strikethrough => {
                 self.text_style.strikethrough = true;
             }
-            pulldown_cmark::Tag::Link { dest_url, .. } => {
+            pulldown_cmark::Tag::Link {
+                dest_url,
+                link_type,
+                ..
+            } => {
+                // NotepadEX: the program goes to a [[note]]
+                if self.extras.is_some()
+                    && matches!(link_type, pulldown_cmark::LinkType::WikiLink { .. })
+                {
+                    cache
+                        .link_hooks_mut()
+                        .entry(dest_url.to_string())
+                        .or_insert(false);
+                }
                 self.link = Some(crate::Link {
                     destination: dest_url.to_string(),
                     ..Default::default()
@@ -1483,9 +1722,18 @@ impl CommonMarkViewerInternal {
     ) {
         match tag {
             pulldown_cmark::TagEnd::Paragraph => {
+                self.html.clear();
                 self.line.try_insert_end(ui);
             }
             pulldown_cmark::TagEnd::Heading { .. } => {
+                self.html.clear();
+                // NotepadEX: a line under it, whatever its level
+                if let Some(extras) = self.extras {
+                    let y = ui.min_rect().bottom().round() + 1.5;
+                    let x = ui.max_rect().x_range();
+                    let line = egui::Stroke::new(1.0, extras.rule);
+                    ui.painter().hline(x, y, line);
+                }
                 self.line.try_insert_end(ui);
                 self.text_style.heading = None;
             }
@@ -1507,7 +1755,7 @@ impl CommonMarkViewerInternal {
                     self.list = List::default();
                 }
             }
-            pulldown_cmark::TagEnd::Item => {}
+            pulldown_cmark::TagEnd::Item => self.html.clear(),
             pulldown_cmark::TagEnd::FootnoteDefinition => {
                 self.line.should_start_newline = true;
                 self.line.should_end_newline = true;
@@ -1517,6 +1765,7 @@ impl CommonMarkViewerInternal {
             pulldown_cmark::TagEnd::TableHead => {}
             pulldown_cmark::TagEnd::TableRow => {}
             pulldown_cmark::TagEnd::TableCell => {
+                self.html.clear();
                 // Ensure space between cells
                 ui.label("  ");
             }

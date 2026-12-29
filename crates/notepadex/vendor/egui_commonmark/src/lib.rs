@@ -160,14 +160,56 @@ impl CommonMarkScrollOptions {
     }
 }
 
+/// NotepadEX: what is changed in the events of a text, with where in it they
+/// are, before they are shown.
+pub type EventsFn = for<'e> fn(
+    Vec<(pulldown_cmark::Event<'e>, std::ops::Range<usize>)>,
+) -> Vec<(pulldown_cmark::Event<'e>, std::ops::Range<usize>)>;
+
+/// NotepadEX: a quote that is shown in a colour, with a sign and a title.
+#[derive(Debug, Clone)]
+pub struct Callout {
+    pub colour: egui::Color32,
+    pub icon: char,
+    /// Its title when the text gives none.
+    pub name: String,
+    /// Where in the quote's first text its title begins.
+    pub after: usize,
+}
+
+/// NotepadEX: Markdown beyond CommonMark ([`CommonMarkViewer::extras`]).
+#[derive(Debug, Clone, Copy)]
+pub struct Extras {
+    pub events: EventsFn,
+    /// The callout a quote is that begins with a text, on a background.
+    pub callout: fn(&str, egui::Color32) -> Option<Callout>,
+    pub background: egui::Color32,
+    /// Behind `<mark>`.
+    pub mark: egui::Color32,
+    /// Behind `<nex-tag>`, whose text has the colour `link`.
+    pub tag: egui::Color32,
+    pub link: egui::Color32,
+    /// The line under a heading.
+    pub rule: egui::Color32,
+}
+
 #[derive(Debug, Default)]
 pub struct CommonMarkViewer<'f> {
     options: CommonMarkOptions<'f>,
+    extras: Option<Extras>,
 }
 
 impl<'f> CommonMarkViewer<'f> {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// NotepadEX: shows `[[links]]`, callouts, `<mark>`, `<u>`, `<sup>` and
+    /// the like, and what `extras.events` adds. A `[[link]]` that was clicked
+    /// is a link hook of the cache that is set.
+    pub fn extras(mut self, extras: Extras) -> Self {
+        self.extras = Some(extras);
+        self
     }
 
     /// The amount of spaces a bullet point is indented. By default this is 4
@@ -377,7 +419,7 @@ impl<'f> CommonMarkViewer<'f> {
     ) -> egui::InnerResponse<()> {
         egui_commonmark_backend::prepare_show(cache, ui.ctx());
 
-        let (response, _) = parsers::pulldown::CommonMarkViewerInternal::new().show(
+        let (response, _) = parsers::pulldown::CommonMarkViewerInternal::new(self.extras).show(
             ui,
             cache,
             &self.options,
@@ -429,7 +471,7 @@ impl<'f> CommonMarkViewer<'f> {
         egui_commonmark_backend::prepare_show(cache, ui.ctx());
 
         let (mut inner_response, checkmark_events) =
-            parsers::pulldown::CommonMarkViewerInternal::new().show(
+            parsers::pulldown::CommonMarkViewerInternal::new(self.extras).show(
                 ui,
                 cache,
                 &self.options,
@@ -469,7 +511,7 @@ impl<'f> CommonMarkViewer<'f> {
         // start_tag all look up the correct ViewerCache entry.
         self.options.source_id = Some(id);
         egui_commonmark_backend::prepare_show(cache, ui.ctx());
-        parsers::pulldown::CommonMarkViewerInternal::new().show_scrollable(
+        parsers::pulldown::CommonMarkViewerInternal::new(None).show_scrollable(
             id,
             ui,
             cache,

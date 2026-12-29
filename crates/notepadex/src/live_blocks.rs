@@ -49,7 +49,7 @@ pub enum Callout {
 
 impl Callout {
     /// The callout named in `[!name]`; a name nobody knows is a note.
-    fn of(name: &str) -> Callout {
+    pub fn of(name: &str) -> Callout {
         match name.to_ascii_lowercase().as_str() {
             "tip" | "hint" | "important" | "success" | "check" | "done" => Callout::Tip,
             "question" | "help" | "faq" => Callout::Question,

@@ -422,6 +422,7 @@ impl<'a> Writer<'a> {
                         Style::Sub => "sub",
                         Style::Mark => "mark",
                         Style::Kbd => "kbd",
+                        Style::Tag => "span",
                     };
                     s.push_str(&format!("<{tag}>{}</{tag}>", self.inlines(v)));
                 }

@@ -458,6 +458,11 @@ impl Writer {
                         Style::Sub => "sub",
                         Style::Mark => "mark",
                         Style::Kbd => "kbd",
+                        // (its text is all there is to a tag)
+                        Style::Tag => {
+                            out.push_str(&body);
+                            continue;
+                        }
                     };
                     if !mark.is_empty() && marks_work(out.chars().last(), &body, next) {
                         out.push_str(&format!("{mark}{body}{mark}"));

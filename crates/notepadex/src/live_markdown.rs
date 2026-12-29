@@ -1611,11 +1611,11 @@ fn render_in(kind: Kind, text: &str, char_em: f32) -> Render {
 }
 
 /// The sign before a callout's title.
-fn icon_of(c: Callout) -> char {
+pub fn icon_of(c: Callout) -> char {
     match c {
         Callout::Note => 'ℹ',
         Callout::Tip => '✔',
-        Callout::Question => '❓',
+        Callout::Question => '?',
         Callout::Warning => '⚠',
         Callout::Danger => '✖',
         Callout::Example => '☰',
@@ -1623,7 +1623,7 @@ fn icon_of(c: Callout) -> char {
     }
 }
 
-fn callout_colour(c: Callout, bg: Color32) -> Color32 {
+pub fn callout_colour(c: Callout, bg: Color32) -> Color32 {
     let (light, on_dark) = match c {
         Callout::Note => ((0x09, 0x69, 0xDA), (0x6C, 0xB6, 0xFF)),
         Callout::Tip => ((0x1A, 0x7F, 0x37), (0x6B, 0xC4, 0x6D)),
@@ -1888,13 +1888,9 @@ fn inline(chars: &[char], from: usize, holds: Holds, base: St, char_em: f32, out
         if text[k] != '#' || (k > 0 && !text[k - 1].is_whitespace()) {
             continue;
         }
-        let n = text[k + 1..]
-            .iter()
-            .take_while(|c| c.is_alphanumeric() || matches!(c, '_' | '-' | '/'))
-            .count();
-        let named = text[k + 1..k + 1 + n].iter().any(|c| c.is_alphabetic());
+        let n = crate::md_rich::tag_len(&text[k + 1..]);
         let chars = &mut out.chars[first_out + k..=first_out + k + n];
-        if named && chars.iter().all(|c| !c.st.code && !c.st.link) {
+        if n > 0 && chars.iter().all(|c| !c.st.code && !c.st.link) {
             chars.iter_mut().for_each(|c| c.st.tag = true);
         }
     }
@@ -2223,7 +2219,7 @@ pub fn mark_background(bg: Color32) -> Color32 {
 }
 
 /// `t` of the way from `a` to `b`.
-fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
+pub fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
     let m = |a: u8, b: u8| (a as f32 + (b as f32 - a as f32) * t).round() as u8;
     Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
 }
