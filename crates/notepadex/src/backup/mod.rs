@@ -30,6 +30,7 @@ pub mod restore;
 mod window;
 
 pub use window::{handles, is_backup, menu, open, palette_entries, run, show, startup, State};
+pub use window::{CMD_AUTOMATIC, CMD_BACK_UP, CMD_RESTORE};
 
 use serde_json::{json, Value};
 use std::collections::BTreeSet;

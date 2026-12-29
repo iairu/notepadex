@@ -14,7 +14,12 @@ the open work is there on every device: the desktop program and the web app at
   it sees `Dropbox/Apps/NotepadEX` and nothing else of the account.
 - An untouched, empty "new 1" is not synced.
 
-Turn it on with **Settings > Dropbox Sync...** (also in the command palette).
+Turn it on with **Settings > Cloud Sync...** (also in the command palette).
+
+While it is on, a small cloud in the status bar says how it goes: a check mark when everything is up to
+date, arrows while something is sent or fetched, a lock while the encryption password is missing, and a
+warning when syncing failed or the service ended the link. Point at it for the details and the time of
+the last sync; click it to open the Cloud Sync window.
 
 ## Sessions
 

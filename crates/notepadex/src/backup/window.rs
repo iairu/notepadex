@@ -13,9 +13,9 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::sync::Arc;
 
-const CMD_BACK_UP: i32 = 909_100;
-const CMD_RESTORE: i32 = 909_101;
-const CMD_AUTOMATIC: i32 = 909_102;
+pub const CMD_BACK_UP: i32 = 909_100;
+pub const CMD_RESTORE: i32 = 909_101;
+pub const CMD_AUTOMATIC: i32 = 909_102;
 const ITEMS: [(&str, i32); 3] = [
     ("Back Up NotepadEX...", CMD_BACK_UP),
     ("Automatic Backups...", CMD_AUTOMATIC),

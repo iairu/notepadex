@@ -373,3 +373,30 @@ fn installs_the_commands_for_the_terminal() {
         },
     );
 }
+
+/// The entries of the Settings menu are buttons there: found by name, and
+/// each opens what it opens in the menu.
+#[test]
+fn the_settings_menu_as_in_both() {
+    isolated("prefs_styles::the_settings_menu_as_in_both", || {
+        for (style, name) in [(Style::Zed, "Setup"), (Style::VsCode, "Application: Setup")] {
+            let mut ui = open(style, true);
+            search(&mut ui, "setup...");
+            ui.shot(&format!("menu-{style:?}-setup"));
+            click(&mut ui, Role::Button, &format!("Open: {name}"));
+            find(&ui, Role::Button, "Done");
+        }
+        #[cfg(target_os = "linux")]
+        for (style, name) in [
+            (Style::Zed, "Add To Applications Menu"),
+            (Style::VsCode, "Application: Applications Menu"),
+        ] {
+            let mut ui = open(style, true);
+            search(&mut ui, "applications menu");
+            ui.shot(&format!("menu-{style:?}-applications"));
+            click(&mut ui, Role::Button, &format!("Add: {name}"));
+            assert!(ui.seen().iter().any(|s| s.label == "For all users"));
+            ui.shot(&format!("menu-{style:?}-applications-open"));
+        }
+    });
+}

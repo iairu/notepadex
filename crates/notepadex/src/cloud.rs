@@ -11,6 +11,7 @@
 
 use crate::app::{App, Tab};
 use icons::Icon;
+use indicator::Tone;
 use nex_core::{decode, Document, Encoding, FrozenBytes};
 use nex_sync::host::{Command, Content, Event, Host};
 use nex_sync::{merge_text, Action, Client, DocId, Provider, SessionId, SessionInfo, Status};
@@ -21,8 +22,10 @@ mod encryption;
 #[cfg(not(target_arch = "wasm32"))]
 mod folders;
 mod icons;
+mod indicator;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) use folders::file_changed;
+pub(crate) use indicator::field as status_field;
 mod sessions;
 #[cfg(not(target_arch = "wasm32"))]
 pub use sessions::device_name;
@@ -391,6 +394,11 @@ pub struct Cloud {
     link_error: Option<String>,
     /// The user approved the link, and the first sync has not ended yet.
     signed_in: bool,
+    /// The link ended although the user did not unlink: the status bar goes
+    /// on to say so.
+    lost: bool,
+    /// "Unlink" was pressed.
+    unlinking: bool,
     /// What the round that runs is busy with.
     working: Option<progress::Working>,
     /// "Restart NotepadEX" was pressed.
@@ -777,6 +785,7 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         sessions::init(app, &mut cloud);
     }
     let now = ctx.input(|i| i.time);
+    let shown = indicator::shown(&cloud, now);
     let events = cloud.host.as_ref().map(Host::poll).unwrap_or_default();
     cloud
         .incoming
@@ -806,6 +815,8 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                 cloud.link_error = Some(e);
                 cloud.auth_url = None;
                 cloud.working = None;
+                // At the start: there is a link, which could not be read.
+                cloud.lost |= !cloud.ready;
             }
             Event::Linked => {
                 cloud.signed_in = true;
@@ -828,6 +839,13 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
                         );
                         app.notify(ctx, &text);
                     }
+                }
+                if status.linked {
+                    cloud.lost = false;
+                } else if cloud.status.linked && !std::mem::take(&mut cloud.unlinking) {
+                    // The user removed the app at the service.
+                    cloud.lost = true;
+                    cloud.link_error.clone_from(&status.last_error);
                 }
                 if !status.linked && cloud.status.linked {
                     // What is closed while unlinked stays in the cloud;
@@ -976,6 +994,10 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
             (cloud.next_sync - now).clamp(0.1, POLL)
         };
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
+    }
+    // The status bar of this frame is drawn already.
+    if indicator::shown(&cloud, now) != shown {
+        ctx.request_repaint();
     }
     app.cloud = cloud;
 }
@@ -1375,6 +1397,19 @@ impl Cloud {
     }
 }
 
+/// Whether the engine has answered.
+#[cfg(test)]
+pub fn ready(app: &App) -> bool {
+    app.cloud.ready
+}
+
+/// The last round failed.
+#[cfg(test)]
+pub fn pose_error(app: &mut App, error: &str) {
+    app.cloud.posed = true;
+    app.cloud.status.last_error = Some(error.into());
+}
+
 /// Whether syncing began.
 #[cfg(test)]
 pub fn started(app: &App) -> bool {
@@ -1478,6 +1513,7 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
                 }
                 if button.clicked() {
                     host.send(Command::Unlink);
+                    cloud.unlinking = true;
                     unlink = true;
                 }
                 if ui.add(icons::button(Icon::Sync, "Sync now")).clicked() {
@@ -1514,29 +1550,18 @@ fn account_ui(ui: &mut egui::Ui, ctx: &egui::Context, cloud: &mut Cloud, ready: 
     if linked && progress::later_ui(ui, cloud) {
         // (in place of the line that says how things are)
     } else if linked {
-        let held = encryption::status_line(cloud.status.encryption);
-        match &cloud.status.last_error {
-            None if held.is_some() => {
-                if let Some((icon, text)) = held {
-                    icons::line(ui, icon, weak, text);
-                }
-            }
-            Some(e) => {
-                let text = egui::RichText::new(e.as_str()).color(error);
-                icons::line(ui, Icon::Warning, error, text);
-            }
-            None if !cloud.status.held.is_empty() => {
-                let text = "Some files in the cloud are missing or old. See below.";
-                icons::line(ui, Icon::Warning, ui.visuals().warn_fg_color, text);
-            }
-            None if cloud.status.pending > 0 => {
-                icons::line(ui, Icon::Sync, weak, "Sending changes...");
-            }
-            None => {
-                let fine = icons::fine(ui);
-                icons::line(ui, Icon::Check, fine, "Everything is up to date.");
-            }
+        let state = indicator::linked(cloud);
+        let colour = match state.tone {
+            Tone::Fine => icons::fine(ui),
+            Tone::Weak => weak,
+            Tone::Warning => ui.visuals().warn_fg_color,
+            Tone::Error => error,
+        };
+        let mut text = egui::RichText::new(state.text);
+        if state.tone == Tone::Error {
+            text = text.color(error);
         }
+        icons::line(ui, state.icon, colour, text);
     } else if let Some(url) = cloud.auth_url.clone() {
         if let Some(e) = &cloud.open_error {
             ui.colored_label(error, format!("The browser could not be opened ({e})."));
