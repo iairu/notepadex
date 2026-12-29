@@ -3977,7 +3977,9 @@ impl App {
                     && !tab.view.read_only
             }
             cmd::IDM_EDIT_COPY => {
-                tab.doc.any_selected() || crate::editing_prefs::read(&self.dialogs).line_copy_cut
+                crate::image_view::active(self)
+                    || tab.doc.any_selected()
+                    || crate::editing_prefs::read(&self.dialogs).line_copy_cut
             }
             cmd::IDM_EDIT_MULTISELECTUNDO => tab.doc.has_multiple(),
             cmd::IDM_EDIT_MULTISELECTSSKIP => !tab.doc.sel.is_empty(),

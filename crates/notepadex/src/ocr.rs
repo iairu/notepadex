@@ -124,15 +124,11 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) {
     let index = app.active.min(app.tabs.len() - 1);
     match id {
         CMD_OCR_COPY | CMD_OCR_NEW_TAB => {
-            let Some(format) = crate::image_view::format_of(app.tabs[index].kind_path()) else {
+            let Some(read) = crate::image_view::pixels(app, index) else {
                 app.notify(ctx, "The document is not a picture the viewer opens");
                 return;
             };
-            let (bytes, ctx) = (crate::image_view::source(app, index), ctx.clone());
-            let read = move || {
-                let decode = |b: Vec<u8>| crate::image_view::decode(&b, format).map(|(i, _)| i);
-                bytes().and_then(decode)
-            };
+            let ctx = ctx.clone();
             crate::opening::aside(app, read, move |app, picture| match picture {
                 Ok(image) => {
                     let target = if id == CMD_OCR_COPY {
@@ -412,7 +408,7 @@ mod tests {
     #[test]
     fn commands_are_ours() {
         assert!(handles(CMD_OCR_COPY) && handles(CMD_OCR_NEW_TAB) && handles(CMD_OCR_PASTE));
-        assert!(!handles(crate::image_view::CMD_IMAGE_ACTUAL));
+        assert!(!handles(crate::image_view::CMD_IMAGE_COPY));
         assert_eq!(palette_entries().count(), 3);
     }
 
