@@ -300,6 +300,8 @@ pub struct App {
     /// View > Zoom: pixels added to the size of the theme's font, as
     /// Notepad++ adds points to it (-10 to 20).
     pub zoom: f32,
+    /// The same of the terminals' text (Ctrl+wheel and the zoom keys there).
+    pub terminal_zoom: i32,
     /// View > Interface Zoom, in percent (crate::interface_zoom).
     pub interface_zoom: i32,
     /// The zoom this frame is drawn with, 1.0 for 100%.
@@ -1793,6 +1795,7 @@ impl App {
             scintilla_keys: Default::default(),
             zoom_wheel: 0.0,
             zoom: 0.0,
+            terminal_zoom: 0,
             interface_zoom: crate::interface_zoom::DEFAULT,
             interface_scale: 1.0,
             editor_font: Default::default(),
@@ -5388,6 +5391,16 @@ impl App {
         self.settings.font_size = self.editor_font_size();
     }
 
+    /// Makes the terminals' text `steps` points larger (0: as it was).
+    pub fn zoom_terminals(&mut self, steps: i32) {
+        let range = crate::terminal::ZOOM;
+        self.terminal_zoom = if steps == 0 {
+            0
+        } else {
+            (self.terminal_zoom + steps).clamp(*range.start(), *range.end())
+        };
+    }
+
     /// The title bar, the menu bar, the toolbar and the status bar. Returns
     /// the title bar's rectangle.
     fn window_bars(&mut self, ui: &mut Ui, commands: &mut Vec<i32>, panel: egui::Frame) -> Rect {
@@ -6259,7 +6272,7 @@ fn consume_exactly(i: &mut egui::InputState, s: &KeyboardShortcut) -> bool {
 }
 
 /// The editor's zoom keys pressed this frame, as View > Zoom commands.
-fn editor_zoom_keys(ctx: &egui::Context) -> Vec<i32> {
+pub(crate) fn editor_zoom_keys(ctx: &egui::Context) -> Vec<i32> {
     use crate::resources::cmd::{IDM_VIEW_ZOOMIN, IDM_VIEW_ZOOMOUT, IDM_VIEW_ZOOMRESTORE};
     let keys = [
         (Key::Plus, IDM_VIEW_ZOOMIN),

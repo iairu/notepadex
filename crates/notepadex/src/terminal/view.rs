@@ -16,6 +16,9 @@ const MAX_HITS: usize = 10_000;
 /// The room for the marks of the commands, left of a shell's text.
 const GUTTER: f32 = 14.0;
 const PAD: f32 = 4.0;
+/// The size of the text, and how much smaller and larger zooming makes it.
+const TEXT_SIZE: f32 = 13.0;
+pub const ZOOM: std::ops::RangeInclusive<i32> = -7..=20;
 
 /// What a terminal asks of the panel.
 #[derive(Debug, Clone, PartialEq)]
@@ -26,6 +29,9 @@ pub enum Act {
     Go(egui::Key),
     /// A command of View > Terminal.
     Run(i32),
+    /// Ctrl+wheel or a zoom key: make the text of the terminals so many
+    /// points larger, or as it was (0).
+    Zoom(i32),
     /// The shell ended: start it again.
     Again,
     OpenUrl(String),
@@ -87,6 +93,8 @@ pub struct Pane {
     hover: Option<Hover>,
     /// Part of a row the wheel has turned.
     wheel: f32,
+    /// Part of a step of zoom Ctrl+wheel has turned.
+    zoom_wheel: f32,
     /// The link the menu was opened on.
     menu_link: Option<Act>,
     /// Pasted text that waits for an answer.
@@ -273,6 +281,28 @@ fn took(d: std::time::Duration) -> String {
     }
 }
 
+/// The step of a View > Zoom command.
+fn zoom_step(id: i32) -> i32 {
+    use crate::resources::cmd::{IDM_VIEW_ZOOMIN, IDM_VIEW_ZOOMOUT};
+    match id {
+        IDM_VIEW_ZOOMIN => 1,
+        IDM_VIEW_ZOOMOUT => -1,
+        _ => 0,
+    }
+}
+
+/// The editor's zoom keys, and Ctrl+0 as in other terminals.
+fn zoom_keys(ctx: &egui::Context) -> Vec<i32> {
+    let mut steps: Vec<i32> = crate::app::editor_zoom_keys(ctx)
+        .into_iter()
+        .map(zoom_step)
+        .collect();
+    if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Num0)) {
+        steps.push(0);
+    }
+    steps
+}
+
 impl Pane {
     pub fn new(session: Session, shell: Option<Shell>) -> Pane {
         Pane {
@@ -282,6 +312,7 @@ impl Pane {
             sel: None,
             hover: None,
             wheel: 0.0,
+            zoom_wheel: 0.0,
             menu_link: None,
             asking: None,
             regain: 0,
@@ -772,7 +803,8 @@ impl Pane {
     }
 
     /// Draws the terminal in `body` and takes its keys when it is the
-    /// `active` one. Returns the size it has, and what it asks for.
+    /// `active` one, its text `zoom` points larger than usual. Returns the
+    /// size it has, and what it asks for.
     #[allow(clippy::too_many_arguments)]
     pub fn ui(
         &mut self,
@@ -782,12 +814,14 @@ impl Pane {
         id: egui::Id,
         t: &Theme,
         folders: &[PathBuf],
+        zoom: i32,
     ) -> (Size, Vec<Act>) {
         let ctx = ui.ctx().clone();
         let mut acts = Vec::new();
         let dark = t.is_dark();
         let (fg, bg) = (t.text, t.ctrl_bg);
-        let mut font = FontId::monospace(13.0);
+        let text_size = TEXT_SIZE + zoom as f32;
+        let mut font = FontId::monospace(text_size);
         let (mut cw, mut rh) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
         let left = if self.shell.is_some() { GUTTER } else { PAD };
         let ppp = ctx.pixels_per_point();
@@ -799,7 +833,7 @@ impl Pane {
             let fit = ((body.width() - left - PAD) / (cw * cols as f32))
                 .min((body.height() - 2.0 * PAD) / (rh * rows as f32));
             if fit < 1.0 {
-                font.size = (13.0 * fit).floor().max(6.0);
+                font.size = (text_size * fit).floor().max(6.0);
                 (cw, rh) = ui.fonts_mut(|f| (f.glyph_width(&font, 'm'), f.row_height(&font)));
             }
         }
@@ -842,14 +876,22 @@ impl Pane {
             self.sel = None;
             self.hover = None;
         }
+        // the zoom keys, also while the search has the keyboard
+        if focused || active && self.find.open && ui.memory(|m| m.has_focus(find_id())) {
+            acts.extend(zoom_keys(&ctx).into_iter().map(Act::Zoom));
+        }
         if focused {
             self.keys(ui, size.rows, &mut acts);
         }
         if self.find.open {
             self.find_again(ui.input(|i| i.time), &ctx);
         }
-        // the mouse wheel scrolls the history
+        // the mouse wheel scrolls the history, and zooms with Ctrl
         if resp.contains_pointer() {
+            let mut steps = Vec::new();
+            let turned = self.zoom_wheel + crate::app::wheel_turned(ui);
+            self.zoom_wheel = crate::app::wheel_zoom_steps(turned, &mut steps);
+            acts.extend(steps.into_iter().map(zoom_step).map(Act::Zoom));
             self.wheel += crate::autoscroll::wheel(ui, [false, true]).y / rh;
             let lines = self.wheel.trunc();
             self.wheel -= lines;

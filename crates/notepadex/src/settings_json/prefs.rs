@@ -1229,6 +1229,13 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "terminal_zoom",
+        "NotepadEXView/terminalZoom",
+        Number(-7, 20),
+        "Points added to the size of the terminals' text",
+    ),
+    (
+        "view",
         "interface_zoom",
         "NotepadEXView/interfaceZoom",
         Number(50, 300),

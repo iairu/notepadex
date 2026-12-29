@@ -1778,6 +1778,7 @@ fn panes_ui(app: &mut App, ui: &mut Ui, body: Rect) {
     // where the files named in the output may be
     let mut folders = app.panels.folders.clone();
     folders.extend(crate::git::current_root(app));
+    let zoom = app.terminal_zoom;
     let term = &mut app.terminal;
     if std::mem::take(&mut term.focus) {
         ui.memory_mut(|m| m.request_focus(focus_id()));
@@ -1785,7 +1786,7 @@ fn panes_ui(app: &mut App, ui: &mut Ui, body: Rect) {
     let mut acts: Vec<(u64, Act)> = Vec::new();
     let mut places = Vec::new();
     if let Some(k) = term.showing.and_then(|i| term.tasks.get_mut(i)) {
-        let (size, a) = k.pane.ui(ui, body, true, focus_id(), &t, &folders);
+        let (size, a) = k.pane.ui(ui, body, true, focus_id(), &t, &folders, zoom);
         term.size = size;
         acts.extend(a.into_iter().map(|a| (0, a)));
     } else if let Some(tab) = term.tabs.get_mut(term.tab) {
@@ -1824,7 +1825,7 @@ fn panes_ui(app: &mut App, ui: &mut Ui, body: Rect) {
             } else {
                 focus_id().with(*id)
             };
-            let (size, a) = pane.ui(ui, *rect, active, wid, &t, &folders);
+            let (size, a) = pane.ui(ui, *rect, active, wid, &t, &folders, zoom);
             if active {
                 term.size = size;
                 if places.len() > 1 {
@@ -1857,6 +1858,7 @@ fn panes_ui(app: &mut App, ui: &mut Ui, body: Rect) {
                 }
             }
             Act::Run(command) => run(app, &ctx, command),
+            Act::Zoom(steps) => app.zoom_terminals(steps),
             Act::Again => {
                 let Some((_, p)) = app.terminal.active_shell().filter(|p| p.0 == id) else {
                     continue;

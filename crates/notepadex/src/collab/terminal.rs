@@ -112,6 +112,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     let mut dock = std::mem::take(&mut app.panels.dock);
     let mut hide = false;
     let mut acts = Vec::new();
+    let zoom = app.terminal_zoom;
     let theirs = &mut app.collab.theirs;
     dock.show(ui, DOCK_KEY, place, 260.0, t.bg, |ui, dock| {
         let Some(pane) = &mut theirs.pane else {
@@ -129,13 +130,14 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
         let body = ui.available_rect_before_wrap();
         // the panel keeps its size
         ui.allocate_rect(body, egui::Sense::hover());
-        acts = pane.ui(ui, body, true, shared_focus_id(), &t, &[]).1;
+        acts = pane.ui(ui, body, true, shared_focus_id(), &t, &[], zoom).1;
     });
     app.panels.dock = dock;
     for act in acts {
         match act {
             Act::Activate => app.collab.theirs.focus = true,
             Act::OpenUrl(url) => crate::netpath::open_link(&ctx, &url),
+            Act::Zoom(steps) => app.zoom_terminals(steps),
             Act::Run(CMD_TERMINAL_FIND) => {
                 if let Some(p) = &mut app.collab.theirs.pane {
                     p.open_find(&ctx);
