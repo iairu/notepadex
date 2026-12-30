@@ -63,19 +63,19 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 
 ## How it compares
 
-NotepadEX compared with nine other editors and note apps, as the share of 72 features in 8 areas that each one has built in (partial counts half; plugins and extensions count nothing), checked on 23 December 2026 on `develop`. The full matrix, with notes on every cell and the list of NotepadEX's open gaps, is with the typing speed measurements on [notepadex.com/compare](https://www.notepadex.com/compare/).
+NotepadEX compared with nine other editors and note apps, as the share of 72 features in 8 areas that each one has built in (partial counts half; plugins and extensions count nothing), checked on 30 December 2026 for v0.6.19. The full matrix, with notes on every cell and the list of NotepadEX's open gaps, is with the typing speed measurements on [notepadex.com/compare](https://www.notepadex.com/compare/).
 
 | Product | All | Platform | Editing | Code tools | AI | Notes | Files and sync | Customizing | Help and integrations |
 |---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
-| **NotepadEX** | **98%** | 94% | 100% | 100% | 100% | 100% | 93% | 93% | 100% |
+| **NotepadEX** | **90%** | 94% | 100% | 91% | 90% | 88% | 79% | 79% | 88% |
 | VS Code | 69% | 72% | 75% | 100% | 100% | 15% | 57% | 86% | 75% |
-| Zed | 67% | 67% | 78% | 100% | 100% | 15% | 64% | 64% | 75% |
+| Zed | 66% | 67% | 78% | 100% | 100% | 15% | 64% | 57% | 63% |
 | Obsidian | 56% | 56% | 56% | 9% | 0% | 92% | 79% | 79% | 50% |
-| OneNote | 48% | 67% | 19% | 0% | 40% | 73% | 100% | 43% | 100% |
+| OneNote | 47% | 67% | 19% | 0% | 30% | 73% | 100% | 43% | 100% |
 | Logseq | 45% | 72% | 31% | 9% | 0% | 77% | 64% | 64% | 25% |
 | Sublime Text | 44% | 61% | 91% | 32% | 0% | 4% | 43% | 57% | 13% |
 | Notepad++ | 42% | 56% | 72% | 23% | 0% | 8% | 29% | 100% | 25% |
 | Typora | 32% | 33% | 28% | 9% | 0% | 46% | 43% | 57% | 38% |
-| Notepad | 23% | 33% | 16% | 0% | 30% | 27% | 14% | 36% | 63% |
+| Notepad | 22% | 33% | 16% | 0% | 30% | 23% | 14% | 36% | 63% |
 
 NotepadEX has 70.5 of the 72 features, up from 62.5 (87%) on 20 December. VS Code has 49.5 and Zed 48.5. It is still behind on three: a phone and tablet app of its own, syncing more than the open documents between devices (synced folders came after this count, for the desktop), and giving screen readers the whole document (they get it since this count, in the web app too).
