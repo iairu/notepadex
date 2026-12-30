@@ -833,10 +833,8 @@ impl Backup {
     /// should have gone, for the user to be asked.
     pub fn copy(&self) -> Result<(), PathBuf> {
         match self.place() {
-            Some(to) => match std::fs::copy(&self.path, to) {
-                Ok(_) => Ok(()),
-                Err(_) => Err(self.target.clone()),
-            },
+            // (the backup before it is there until this one is whole)
+            Some(to) => nex_core::safe_write::copy(&self.path, to).map_err(|_| self.target.clone()),
             None => Ok(()),
         }
     }

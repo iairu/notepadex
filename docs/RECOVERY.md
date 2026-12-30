@@ -15,6 +15,12 @@ Windows network drives can't be replaced that way. They are written in place, an
 content is kept in `saves` in the settings folder until the write is done. If the write is cut
 short, the next start opens that content as an unsaved document.
 
+If the drive fails while a file is saved (a loose cable, a stick that is pulled out, a drive the system
+makes read-only), NotepadEX says so, and the document stays open and unsaved. It counts as saved only once the
+drive has confirmed the new content and its name. Your file is not written in place then, so it has its old
+content or the new one. Save again when the drive is back. The same goes for the backups of Preferences > Backup
+and for a file or folder moved to another drive: the original goes once the drive has the copy.
+
 Files on the Windows desktop are written in place as well, because Windows moves the icon of a
 file that was replaced. If their new content can't be kept in `saves` first, they are replaced
 and the icon may move. [Huge files](#huge-files) are always replaced.
@@ -35,6 +41,7 @@ not affected, and NotepadEX says which text it couldn't read. If the session's o
 
 - If the session can't be stored, for example because the disk is full, the status bar says so
   and NotepadEX tries again every few seconds.
+- If the drive with the settings folder comes and goes, the session is written again until all of it is there.
 - If another program changed a file while its unsaved text was only in the session, NotepadEX
   asks about it after the restart.
 - Saving never undoes another program's change without a question, also after a restart: NotepadEX

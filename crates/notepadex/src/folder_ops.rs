@@ -323,7 +323,8 @@ pub fn move_into(from: &Path, to_dir: &Path, copy: bool) -> Result<Option<PathBu
         Ok(()) => Ok(Some(to)),
         // another drive: copied, then the original removed
         Err(e) if e.kind() == std::io::ErrorKind::CrossesDevices => {
-            if let Err(e) = copy_all(from, &to) {
+            // (the disk has the copy before the original goes)
+            if let Err(e) = copy_all(from, &to).and_then(|()| flush_all(&to)) {
                 // leave the original whole, and no half copy
                 let _ = remove_all(&to);
                 return Err(e.to_string());
@@ -369,6 +370,43 @@ fn copy_on_disk(from: &Path, to: &Path) -> std::io::Result<()> {
     } else {
         std::fs::copy(from, to).map(|_| ())
     }
+}
+
+/// Waits until the disk has a file, or a folder and everything in it.
+#[cfg(not(target_arch = "wasm32"))]
+fn flush_all(p: &Path) -> std::io::Result<()> {
+    flush_content(p)?;
+    nex_core::safe_write::flush_name(p)
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn flush_content(p: &Path) -> std::io::Result<()> {
+    let meta = std::fs::symlink_metadata(p)?;
+    if meta.is_dir() {
+        for e in std::fs::read_dir(p)? {
+            flush_content(&e?.path())?;
+        }
+        // (the names in it; Windows has no such thing)
+        #[cfg(unix)]
+        std::fs::File::open(p)?.sync_all()?;
+    } else if meta.is_file() {
+        // (Windows flushes only what may be written)
+        let file = std::fs::File::options()
+            .read(true)
+            .write(cfg!(windows))
+            .open(p);
+        match file {
+            Ok(f) => f.sync_all()?,
+            Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
+}
+
+#[cfg(target_arch = "wasm32")]
+fn flush_all(_: &Path) -> std::io::Result<()> {
+    Ok(())
 }
 
 fn remove_all(p: &Path) -> std::io::Result<()> {

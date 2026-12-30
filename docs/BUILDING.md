@@ -56,6 +56,18 @@ NEX_DAMAGED_SECONDS=30 cargo test --release -p notepadex damaged::
 
 The [Damaged files workflow](../.github/workflows/damaged-files.yml) does the same on GitHub. It is optional and runs only when started by hand. A new reader of files belongs in [`crates/nex-damaged/tests/readers.rs`](../crates/nex-damaged/tests/readers.rs), or in [`crates/notepadex/src/damaged.rs`](../crates/notepadex/src/damaged.rs) when it is part of the program itself.
 
+## Drives that fail, and no memory
+
+On Linux the tests also save files, store sessions and write settings on a drive that fails: broken, pulled out, full, read-only, or with no memory left for it. It fails at the first step of the work, then at the second one and so on, for one step, for three or until the end ([`lost_drive.rs`](../crates/notepadex/src/uitest/lost_drive.rs)). A file must have its old content or the new one each time, and what counts as saved must be there.
+
+[`no_memory.rs`](../crates/notepadex/src/uitest/no_memory.rs) takes the memory away from NotepadEX until it ends, and looks at its files and its next start. `NEX_NO_MEMORY_RUNS=50` does that 50 times.
+
+One more test needs root, so it runs only by hand. It makes an ext4 drive in a file, lets a program save on it as fast as it can, and cuts the drive off with what was not on it yet. Then it mounts the drive again and compares:
+
+```sh
+sudo -E env "PATH=$PATH" NEX_REAL_DRIVE_CUTS=200 cargo test -p notepadex --bin notepadex -- --ignored lost_drive::a_real_drive
+```
+
 ## The test robot
 
 `cargo test` also lets a robot use the program at random, kill it and look for lost text, for some seconds. [ROBOT.md](ROBOT.md) says how to let it run for hours and how to repeat what it finds.
