@@ -30,7 +30,7 @@ name: Test and build the app
 # - A failure does not hide the others: every test and check runs that does
 #   not need what failed, and the tests end with one list of what failed. So
 #   repair all of it before the next run.
-# - The editing speed is measured by speed.yml, only when started by hand.
+# - The editing speed is measured by speed.yml, every night and when started by hand.
 
 on:
   push:
