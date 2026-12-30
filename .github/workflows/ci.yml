@@ -30,7 +30,7 @@ name: Test and build the app
 # - A failure does not hide the others: every test and check runs that does
 #   not need what failed, and the tests end with one list of what failed. So
 #   repair all of it before the next run.
-# - The editing speed is measured by speed.yml, only when started by hand.
+# - The editing speed is measured by speed.yml, every night and when started by hand.
 
 on:
   push:
@@ -196,6 +196,10 @@ jobs:
           name: ${{ runner.os == 'Windows' && 'windows-small' || 'linux-test' }}
       - name: Try the fence with real programs
         run: cargo run ${{ needs.detect.outputs.lockfile }} -p nex-fence --example check
+      # what holds on Windows before Set Up was pressed
+      - name: Try the fence without an administrator
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        run: cargo run ${{ needs.detect.outputs.lockfile }} -p nex-fence --example check -- token shell git 'git, changes' Python cargo rust-analyzer Node.js npx
       # The process that reads pictures, PDFs and Office files (crates/nex-cell/tests/cell.rs):
       # it tries everything it must not be able to do.
       - name: Try the locked-down process
@@ -246,6 +250,10 @@ jobs:
         if: ${{ !cancelled() }}
         working-directory: crates/nex-ext-host/web
         run: npm ci --ignore-scripts --no-audit --no-fund && npm test
+      - name: Test the website's crash counter
+        if: ${{ !cancelled() }}
+        working-directory: website
+        run: npm ci --ignore-scripts --no-audit --no-fund && node --test test/crash.test.mjs
       # As for the Windows build below.
       - name: Give the build the version of the next release
         id: version

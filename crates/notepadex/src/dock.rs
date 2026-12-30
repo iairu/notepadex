@@ -110,8 +110,12 @@ pub struct Docking {
     /// How often the sizes were replaced: egui keeps the size of a pane by
     /// its id, so the pane gets another one.
     resized: u32,
+    /// The same of the floating panes, each by its own count.
+    refloated: HashMap<String, u32>,
     /// Counts the changes of all that is kept.
     changes: u64,
+    /// Which pane has the keyboard (crate::panel_keys).
+    pub focus: crate::panel_keys::State,
 }
 
 /// The name of pane `key`'s size at `place`.
@@ -145,6 +149,9 @@ pub struct Caption {
     /// left of the dock and close buttons.
     pub bar: Rect,
 }
+
+/// How high the caption of a pane is.
+pub const CAPTION_H: f32 = 22.0;
 
 /// Room the edges give for dropping a pane on them.
 const EDGE: f32 = 56.0;
@@ -342,8 +349,19 @@ impl Docking {
         if second.is_some() {
             self.halves.insert(key.to_string());
         }
-        let (bar, _) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
+        let (bar, _) =
+            ui.allocate_exact_size(vec2(ui.available_width(), CAPTION_H), Sense::hover());
         let ctx = ui.ctx().clone();
+        let pane = crate::panel_keys::Pane {
+            key: key.to_string(),
+            title: title.to_string(),
+            place,
+            second,
+            rect: ui.max_rect(),
+            layer: ui.layer_id(),
+            root: ui.unique_id(),
+        };
+        self.focus.begin(&ctx, pane);
         let grab = ui.interact(
             bar,
             ui.scope_id().with(("dock_caption", key)),
@@ -357,6 +375,12 @@ impl Docking {
             FontId::proportional(12.0),
             t.text,
         );
+        // the pane that has the keyboard, as the active tab
+        if self.focus.is(key) {
+            let line = Rect::from_min_size(bar.min, vec2(bar.width(), crate::panel_keys::LINE));
+            ui.painter()
+                .rect_filled(line, 0.0, crate::panel_keys::ORANGE);
+        }
         let button = |ui: &mut Ui, x: f32, salt: &str, tip: &str| {
             let r = Rect::from_center_size(pos2(x, bar.center().y), vec2(16.0, 16.0));
             let resp = ui.interact(r, ui.scope_id().with((salt, key)), Sense::click());
@@ -451,7 +475,7 @@ impl Docking {
             ctx.set_cursor_icon(egui::CursorIcon::Grab);
         }
         Caption {
-            close: close.clicked(),
+            close: close.clicked() || self.focus.close.as_deref() == Some(key),
             bar: Rect::from_min_max(bar.min, pos2(bar.right() - 40.0, bar.bottom())),
         }
     }
@@ -462,6 +486,75 @@ impl Docking {
         *self.floats.entry(key.to_string()).or_insert_with(|| {
             Rect::from_center_size(screen.center(), vec2(size.max(300.0), size.max(240.0)))
         })
+    }
+
+    /// Where floating pane `key` is, if it was placed.
+    pub fn float_of(&self, key: &str) -> Option<Rect> {
+        self.floats.get(key).copied()
+    }
+
+    /// Moves the border of `pane` by `by`, or the one between the halves of
+    /// its dock. `shared`: its dock is one of the sides, which the panels
+    /// share.
+    pub fn resize(
+        &mut self,
+        ctx: &egui::Context,
+        pane: &crate::panel_keys::Pane,
+        shared: bool,
+        by: egui::Vec2,
+    ) {
+        let (size, along) = match pane.place {
+            Place::Float => {
+                let least = vec2(160.0, 100.0);
+                let most = ctx.content_rect().size().max(least);
+                let size = (pane.rect.size() + by).clamp(least, most);
+                self.set_float(&pane.key, Rect::from_min_size(pane.rect.min, size));
+                // egui keeps the size of a window by its id
+                *self.refloated.entry(pane.key.clone()).or_default() += 1;
+                return;
+            }
+            Place::Left => (pane.rect.width() + by.x, by.y),
+            Place::Right => (pane.rect.width() - by.x, by.y),
+            Place::Top => (pane.rect.height() + by.y, by.x),
+            Place::Bottom => (pane.rect.height() - by.y, by.x),
+        };
+        let place = pane.place;
+        if along != 0.0 {
+            let body = self.drawn[place.index()].filter(|_| shared);
+            // both halves are there
+            if let Some(b) = body.filter(|b| b.area() > 1.5 * pane.rect.area()) {
+                let tall = matches!(place, Place::Left | Place::Right);
+                let length = if tall { b.height() } else { b.width() };
+                self.set_ratio(place, self.ratio(place) + along / length.max(1.0));
+            }
+            return;
+        }
+        let window = ctx.content_rect().size();
+        let most = match place {
+            Place::Left | Place::Right => window.x,
+            _ => window.y,
+        } * 0.8;
+        let range = size_range(place);
+        let size = size.min(most).clamp(*range.start(), *range.end());
+        let key = if shared { place.name() } else { &pane.key };
+        self.sizes.insert(size_key(key, place), size);
+        self.resized += 1;
+        self.changes += 1;
+    }
+
+    /// Everything as it was when [`Docking::value`] and
+    /// [`Docking::sizes_value`] were asked.
+    pub fn go_back(&mut self, places: &str, sizes: &str) {
+        let floats: Vec<String> = self.floats.keys().cloned().collect();
+        self.reset();
+        self.restore(places);
+        if self.sizes_value() != sizes {
+            self.restore_sizes(sizes);
+        }
+        for key in floats {
+            *self.refloated.entry(key).or_default() += 1;
+        }
+        self.moved = true;
     }
 
     /// True once pane `key` has had a floating place.
@@ -497,12 +590,18 @@ impl Docking {
             Some(s) if place != Place::Float => *s,
             _ => first,
         };
-        let id = match self.resized {
+        let resized = match place {
+            Place::Float => self.refloated.get(key).copied().unwrap_or(0),
+            _ => self.resized,
+        };
+        let id = match resized {
             0 => format!("dock_{key}"),
             n => format!("dock_{key}_{n}"),
         };
         let (out, rect) = container(ui, key, id, place, size, fill, float, |ui| {
-            crate::crash::area(ui, key, |ui| body(ui, self))
+            let out = crate::crash::area(ui, key, |ui| body(ui, self));
+            self.focus.keep_tab(ui.ctx());
+            out
         });
         match place {
             Place::Float => {
@@ -665,10 +764,10 @@ fn container<R>(
 ) -> (Option<R>, Option<Rect>) {
     let frame = egui::Frame::new().fill(fill);
     let panel = match place {
-        Place::Left => Some(egui::Panel::left(id)),
-        Place::Right => Some(egui::Panel::right(id)),
-        Place::Top => Some(egui::Panel::top(id)),
-        Place::Bottom => Some(egui::Panel::bottom(id)),
+        Place::Left => Some(egui::Panel::left(id.clone())),
+        Place::Right => Some(egui::Panel::right(id.clone())),
+        Place::Top => Some(egui::Panel::top(id.clone())),
+        Place::Bottom => Some(egui::Panel::bottom(id.clone())),
         Place::Float => None,
     };
     if let Some(panel) = panel {
@@ -687,7 +786,7 @@ fn container<R>(
         first.make_ascii_uppercase();
     }
     let Some(out) = egui::Window::new(name)
-        .id(egui::Id::unique(("dock_float", key)))
+        .id(egui::Id::unique(("dock_float", id)))
         .title_bar(false)
         .resizable(true)
         .default_size(float.size())

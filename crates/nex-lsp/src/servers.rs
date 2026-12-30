@@ -881,6 +881,13 @@ mod tests {
     use nex_core::lang::LANGUAGES;
 
     #[test]
+    fn servers_limited_without_an_administrator_are_known() {
+        for id in nex_fence::WITHOUT_ACCOUNT {
+            assert!(SERVERS.iter().any(|s| s.id == *id), "{id}");
+        }
+    }
+
+    #[test]
     fn web_workers_are_known_servers() {
         for (id, script) in WEB_WORKERS {
             assert!(SERVERS.iter().chain(WEB_ONLY).any(|s| s.id == *id), "{id}");

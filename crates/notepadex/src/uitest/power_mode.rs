@@ -295,9 +295,9 @@ fn they_move_with_the_animations_of_windows_off() {
     super::isolated(
         "power_mode::they_move_with_the_animations_of_windows_off",
         || {
-            crate::motion::PRETEND_SYSTEM_OFF.store(true, std::sync::atomic::Ordering::Relaxed);
+            crate::system_prefs::pretend(true, 1.0);
             let mut ui = open(false);
-            assert!(crate::motion::off() && crate::motion::system_off(&ui.h.ctx));
+            assert!(crate::motion::off() && crate::system_prefs::reduced_motion());
             turn_on(&mut ui, &EFFECTS);
             frames(&mut ui, 20);
             assert!(power(&mut ui).unwrap().flying() > 20, "the fiesta");

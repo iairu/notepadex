@@ -203,6 +203,7 @@ mod md_mermaid;
 mod md_rich;
 mod md_table;
 mod menu_bar;
+mod menu_letters;
 mod menu_state;
 mod merge;
 #[cfg(not(target_arch = "wasm32"))]
@@ -240,6 +241,7 @@ mod pace;
 mod palette;
 mod palette_live;
 mod palette_rank;
+mod panel_keys;
 mod panels;
 mod passwords;
 mod pdf_view;
@@ -325,6 +327,7 @@ mod syntax_errors;
 #[cfg(not(target_arch = "wasm32"))]
 mod syntax_sections;
 mod syntax_window;
+mod system_prefs;
 mod tab_overflow;
 mod tables;
 mod tasks;
@@ -503,6 +506,7 @@ fn main() -> eframe::Result {
         resources::npp();
     });
 
+    system_prefs::start();
     let stored = config::read();
     foreign::hooks(&stored);
     // Preferences > MISC. > rendering mode

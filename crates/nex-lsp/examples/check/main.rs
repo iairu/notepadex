@@ -10,6 +10,8 @@
 //!   --report <file>    writes the results as a Markdown table
 //!   --assets           only looks for every download of every system
 //!   --single           opens the files on their own, not in a folder
+//!   --limits           with the limits of File > Program Access, on Windows
+//!                      those that need no administrator
 //!   --verbose          prints what the servers say
 //! ```
 //!
@@ -541,6 +543,7 @@ fn left_behind(dir: &Path) -> Vec<String> {
 }
 
 fn main() {
+    nex_fence::run_if_asked();
     let mut args = std::env::args().skip(1);
     let mut temp = std::env::temp_dir();
     // gopls and csharp-ls do not find a project under a short name, such as
@@ -553,6 +556,7 @@ fn main() {
     let mut dir = temp.join("nex-lsp-check");
     let (mut only, mut kinds, mut report) = (Vec::new(), Vec::new(), None);
     let (mut jobs, mut verbose, mut single) = (3usize, false, false);
+    let mut limits = false;
     while let Some(a) = args.next() {
         let mut value = || args.next().expect("a value");
         match a.as_str() {
@@ -562,6 +566,7 @@ fn main() {
             "--report" => report = Some(PathBuf::from(value())),
             "--verbose" => verbose = true,
             "--single" => single = true,
+            "--limits" => limits = true,
             "--assets" => std::process::exit(!assets() as i32),
             id => {
                 assert!(by_id(id).is_some(), "unknown server or option {id}");
@@ -582,6 +587,29 @@ fn main() {
     for s in SERVERS.iter().filter(others) {
         if !CASES.iter().any(|c| c.id == s.id) {
             println!("not checked, as there is no case for it: {}", s.id);
+        }
+    }
+
+    if limits {
+        // (in the home folder: what lies elsewhere may be open to everybody)
+        let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" });
+        dir = PathBuf::from(home.expect("a home folder")).join("nex-lsp-check");
+        nex_fence::configure(nex_fence::Setup {
+            data: dir.join("fence"),
+            read: vec![dir.join("servers")],
+            log: None,
+        });
+        let keys = todo
+            .iter()
+            .map(|c| nex_fence::key(nex_fence::Kind::Server, c.id));
+        nex_fence::set(nex_fence::Settings {
+            fenced: [nex_fence::Kind::Server].into(),
+            inside: keys.collect(),
+            log: false,
+            ..Default::default()
+        });
+        for c in &todo {
+            assert!(nex_fence::is_fenced(nex_fence::Kind::Server, c.id));
         }
     }
 
