@@ -30,7 +30,7 @@ name: Test and build the app
 # - A failure does not hide the others: every test and check runs that does
 #   not need what failed, and the tests end with one list of what failed. So
 #   repair all of it before the next run.
-# - The editing speed is measured by speed.yml, only when started by hand.
+# - The editing speed is measured by speed.yml, every night and when started by hand.
 
 on:
   push:
@@ -62,6 +62,9 @@ env:
   CARGO_INCREMENTAL: 0
   CARGO_NET_RETRY: 5
   RUST_BACKTRACE: 1
+  # The tree-sitter grammars have to be WebAssembly: without clang the build
+  # fails instead of building them into the program (docs/BUILDING.md).
+  NOTEPADEX_GRAMMARS: wasm
   # The Google Drive and OneDrive apps that Cloud Sync links with, built
   # into every binary (crates/notepadex/src/cloud.rs reads them with
   # option_env!). Empty when the secrets are missing: then users register
@@ -153,6 +156,10 @@ jobs:
       - uses: ./.github/actions/cargo-cache
         with:
           name: windows-test
+      - name: Get what compiles the grammars
+        # (without it only what needs nex-syntax fails)
+        continue-on-error: true
+        run: .github/scripts/grammar-tools.sh
       # Every test, also when one crate does not compile or a program of tests
       # crashes. The list of what failed is on the page of the run.
       - name: Unit and UI tests
@@ -318,6 +325,8 @@ jobs:
       - uses: ./.github/actions/cargo-cache
         with:
           name: windows-release
+      - name: Get what compiles the grammars
+        run: .github/scripts/grammar-tools.sh
       # With the version in Cargo.toml the auto-updater would replace this
       # build by the newest release, which is older. The packages are named
       # after it too, because release.yml publishes them as they are.

@@ -20,7 +20,7 @@ A release can also be made by hand by pushing a tag that matches `Cargo.toml`: `
 
 NotepadEX updates itself from GitHub releases. The packages and their checksums both come from there, so somebody who took over the GitHub account could publish a fake update with a matching checksum. A signature prevents that: installed copies only accept packages that are signed with a key that GitHub never sees.
 
-The public key is in `crates/notepadex/src/update/keys.txt`. In a build where that file has no key, updates are not checked for a signature.
+The first public key is in `crates/notepadex/src/update/keys.txt`, and later ones are added by [signed steps](#replace-the-key). In a build where that file has no key, updates are not checked for a signature.
 
 **Do not put the secret key or its password on GitHub**, not as an Actions secret either. Whoever controls the account can start a workflow that uses or copies every secret, and the signature would protect nothing. That is why a release is signed by hand.
 
@@ -29,9 +29,9 @@ The public key is in `crates/notepadex/src/update/keys.txt`. In a build where th
 This is done. The steps are here for a new key.
 
 1. Install [minisign](https://jedisct1.github.io/minisign/), for example with `scoop install minisign`.
-2. In PowerShell, in a clone of this repository, run `powershell -ExecutionPolicy Bypass -File tools\sign-release.ps1 -NewKey` and choose a password. It writes `notepadex-update.key` (secret) and `notepadex-update.pub` to your user folder.
-3. Keep a copy of `notepadex-update.key` and the password somewhere else, such as a password manager. If both are lost, installed copies refuse every later update, and everybody has to install a new version by hand.
-4. Add the public key that the script shows, a line that starts with `RW`, to `crates/notepadex/src/update/keys.txt`, and release that.
+2. In PowerShell, in a clone of this repository, run `powershell -ExecutionPolicy Bypass -File tools\sign-release.ps1 -NewKey` and choose a password. It writes `notepadex-update.key` (secret) and `notepadex-update.pub` to your user folder. For a second key, give another place with `-Key`.
+3. Keep a copy of `notepadex-update.key` and the password somewhere else, such as a password manager. If both are lost, only the [recovery key](#the-recovery-key) helps.
+4. Let installed copies trust it as in [Replace the key](#replace-the-key). `keys.txt` stays as it is.
 
 The first version with the key is still installed the old way, because the older versions (0.6.8 and before) do not know about signatures. They keep updating as they always did. From that version on, every release has to be signed.
 
@@ -75,15 +75,53 @@ Each computer draws its place itself, a new one for every release, from a random
 
 To change it for a release, start the [Update stages workflow](../.github/workflows/update-stages.yml) by hand:
 
-- **Nobody else for now (paused)** when a release has a fault. Computers that have not taken it yet get the release before, and **? > Update NotepadEX** still offers it. One that has downloaded it already installs it when NotepadEX is quit.
+- **Nobody else for now (paused)** when a release has a fault. Computers that have not taken it yet get the release before, and **? > Update NotepadEX** still offers it. One that has downloaded it already installs it when NotepadEX is quit. To stop that too, [withdraw the release](#withdraw-a-release).
 - **Everybody at once** when a release repairs such a fault or closes a security hole. Pause the faulty release too: a computer that waits for the repaired one could still take it.
 - **By turns, as usual** undoes either.
 
 It adds a small file to the release, `updates-paused.txt` or `updates-everybody.txt`, or removes it. An open NotepadEX looks every six hours, so a change takes that long to arrive.
 
+### Withdraw a release
+
+When a release is bad, for example because it damages files:
+
+`powershell -ExecutionPolicy Bypass -File tools\withdraw-release.ps1 -Version 0.7.0 -Reason "It can damage files."`
+
+Installed copies then do not offer or install that version any more, also not from **? > Update NotepadEX**, and not when they have downloaded it already. They take the newest other release instead. A copy that runs the withdrawn version says so with your reason and takes the next release without waiting for its turn. An open NotepadEX looks every six hours, and once more just before it installs an update.
+
+`-Version 0.7.0 -Undo` takes it back. The release itself stays on GitHub: change its notes or delete it there if nobody should download it by hand.
+
+The list is signed with the update key, so nobody else can withdraw a release, and it ends 90 days after it was signed. Somebody who took over the GitHub account can hide a newer list only until then. `sign-release.ps1` renews it with every release. Without a release for 90 days, run `withdraw-release.ps1` without a version. When the list is over, copies that have seen one do not update by themselves, and **? > Update NotepadEX** says that it cannot tell whether the version was withdrawn.
+
+The list, `withdrawn-versions.txt`, is in the pre-release [update-trust](https://github.com/iairu/notepadex/releases/tag/update-trust), which the scripts make the first time. Do not delete that release. Your computer keeps a copy of the list beside the key, and the scripts use it when GitHub has an older one. Versions from before this list know nothing of it.
+
+### The recovery key
+
+It is a second key for the day when the update key is lost or stolen. It signs nothing until then, and helps only copies that were built with its public half.
+
+1. Plug in a USB stick and run `powershell -ExecutionPolicy Bypass -File tools\update-keys.ps1 -NewRecoveryKey -Key E:\notepadex-recovery.key` (with the letter of the stick). Choose a password that you use nowhere else.
+2. Keep the stick in a safe place, not beside the update key, and the password in another. Make a second copy of both.
+3. Add the public half that the script shows, a line that starts with `RW`, to `crates/notepadex/src/update/recovery.txt`, and release that. It is no secret.
+
+**When the update key is lost or stolen:**
+
+1. Make a new update key: `tools\sign-release.ps1 -NewKey -Key <new place>`.
+2. Plug in the stick and run `tools\update-keys.ps1 -Recover -Add <the new public key> -Key E:\notepadex-recovery.key`. From then on installed copies trust only the new key, also when a thief has signed changes of their own. What they downloaded before is dropped.
+3. Sign the list of withdrawn versions with the new key: `tools\withdraw-release.ps1 -Key <new place>`, or with `-Version` for one that the thief published.
+4. Commit `crates/notepadex/src/update/key-chain.txt` and release it, signed with the new key.
+
+Copies from before the recovery key have to be updated by hand then.
+
 ### Replace the key
 
-Add the new public key to `keys.txt` and leave the old one there. Sign that release with the old key, and the ones after it with the new one. Somebody who skipped that release does not know the new key and has to update by hand, so keep signing with the old key for as long as you can. If the old key was stolen, remove it in the same release.
+As long as you have the old key, the recovery key is not needed:
+
+1. Make the new key with `tools\sign-release.ps1 -NewKey -Key <new place>`.
+2. Run `tools\update-keys.ps1 -Add <the new public key>`. It signs with the old key that the new one counts too, publishes that in `key-chain.txt` beside the list of withdrawn versions, and writes it to `crates/notepadex/src/update/key-chain.txt`. Commit that file, so that new versions are built with it.
+3. Sign releases with the old key for as long as you can: versions from before `key-chain.txt` know only that one.
+4. Later, `tools\update-keys.ps1 -Remove <the old public key> -Key <new place>` ends the old one. Run `tools\withdraw-release.ps1 -Key <new place>` right after it, because a list that the old key signed no longer counts.
+
+Each step names all the keys that count from then on and is signed with one that counted before, so a copy that skipped any number of releases still finds its way to the newest key ([`trust.rs`](../crates/notepadex/src/update/trust.rs)). Never change `keys.txt`: every chain starts from it.
 
 ## Signing the Windows packages
 

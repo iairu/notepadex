@@ -224,18 +224,18 @@ fn shouts() {
 | | |
 | --- | --- |
 | Memory | 256 MB |
-| Time | 10 seconds of computing for one event (desktop) |
+| Time | 10 seconds of computing for one event |
 | Data | Files up to 32 MB, 1 MB in `store` |
 | At a time | 8 requests, 100 timers |
 
 A plugin that crashes or passes a limit is stopped, its decorations go away, and NotepadEX says
-why; using it again starts it afresh. On the desktop each plugin runs on a thread of its own, and a
-slow one does not hold up the editor.
+why; using it again starts it afresh. Each plugin runs on a thread of its own (a web worker in the
+web app), and a slow one does not hold up the editor. The time it waits for NotepadEX's answers
+does not count.
 
-In the **web app** plugins run in the page itself, because browsers offer no way to stop
-WebAssembly there from outside. The sandbox and the permissions are the same, but a slow plugin
-holds up the page while it computes, one with an endless loop hangs it, and the memory limit is
-checked only after each event. Reload the page then and turn the plugin off.
+In the web app this needs Chrome or Edge 137, Firefox 153, Safari 27 or later. In an older browser
+plugins run in the page itself, which cannot stop them: a slow plugin holds up the page while it
+computes, and one with an endless loop hangs it. Reload the page then and turn the plugin off.
 
 ## Other languages
 

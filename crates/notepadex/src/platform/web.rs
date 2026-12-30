@@ -193,6 +193,14 @@ pub fn started(runner: eframe::WebRunner) {
     RUNNER.with(|r| *r.borrow_mut() = Some(runner));
 }
 
+/// Runs `f` with the app, when a message arrives between two frames.
+pub fn with_app(f: impl FnOnce(&mut App)) {
+    let runner = RUNNER.with(|r| r.borrow().clone());
+    if let Some(mut app) = runner.as_ref().and_then(|r| r.app_mut::<App>()) {
+        f(&mut app);
+    };
+}
+
 /// The page is hidden or may be closed: stores what is not stored yet.
 /// Returns whether unsaved work would be lost now.
 fn leaving() -> bool {

@@ -2,10 +2,11 @@
 //! of installed zedex extensions, with their queries compiled on first use.
 
 use crate::grammars::{self, Grammar};
+use crate::parser::Parser;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tree_sitter::{Language, Parser, Query};
+use tree_sitter::{Language, Query};
 
 /// A grammar with its compiled queries: what a document is highlighted
 /// with.
@@ -23,8 +24,8 @@ pub struct HighlightConfig {
     pub(crate) capture_keys: Vec<Option<u32>>,
     pub(crate) injection_content: Option<u32>,
     pub(crate) injection_language: Option<u32>,
-    /// The grammar was loaded from WebAssembly: parsing needs a store.
-    pub wasm: bool,
+    /// The grammar is that of an extension.
+    pub foreign: bool,
     /// The `outline.scm` query, compiled when first asked for.
     pub(crate) outline_source: String,
     pub(crate) outline: std::sync::OnceLock<Option<crate::outline::OutlineConfig>>,
@@ -76,10 +77,6 @@ pub struct Registry {
     /// What went wrong loading grammars and queries, for the Extensions
     /// Manager and the tests.
     pub errors: Vec<String>,
-    #[cfg(feature = "wasm-grammars")]
-    engine: tree_sitter::wasmtime::Engine,
-    #[cfg(feature = "wasm-grammars")]
-    wasm_loader: Option<tree_sitter::WasmStore>,
     /// Built-in grammars whose queries a background thread is compiling
     /// (see [`Registry::builtin_nowait`]).
     #[cfg(not(target_arch = "wasm32"))]
@@ -159,10 +156,6 @@ impl Registry {
             keys: Vec::new(),
             key_ids: HashMap::new(),
             errors: Vec::new(),
-            #[cfg(feature = "wasm-grammars")]
-            engine: tree_sitter::wasmtime::Engine::default(),
-            #[cfg(feature = "wasm-grammars")]
-            wasm_loader: None,
             #[cfg(not(target_arch = "wasm32"))]
             pending: HashMap::new(),
             #[cfg(not(target_arch = "wasm32"))]
@@ -539,7 +532,8 @@ impl Registry {
             .get(&grammar_name.to_lowercase())
             .cloned()
         {
-            match self.load_wasm(&grammar_name, &path) {
+            let module = std::fs::read(&path).map_err(|e| e.to_string());
+            match module.and_then(|m| crate::parser::load_wasm(&grammar_name, &m)) {
                 Ok(language) => {
                     let outline = read("outline.scm");
                     return self
@@ -567,17 +561,6 @@ impl Registry {
         config.or_else(|| self.compile_builtin(builtin))
     }
 
-    #[cfg(feature = "wasm-grammars")]
-    fn load_wasm(&mut self, name: &str, path: &Path) -> Result<Language, String> {
-        let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-        if self.wasm_loader.is_none() {
-            self.wasm_loader =
-                Some(tree_sitter::WasmStore::new(&self.engine).map_err(|e| e.to_string())?);
-        }
-        let store = self.wasm_loader.as_mut().expect("just made");
-        store.load_language(name, &bytes).map_err(|e| e.to_string())
-    }
-
     fn compile(
         &mut self,
         name: &str,
@@ -585,10 +568,10 @@ impl Registry {
         highlights: &str,
         injections: &str,
         lexer: &str,
-        wasm: bool,
+        foreign: bool,
     ) -> Option<HighlightConfig> {
         let compiled = compile_queries(&language, highlights, injections);
-        self.finish(name, language, compiled, lexer, wasm)
+        self.finish(name, language, compiled, lexer, foreign)
     }
 
     /// Makes the configuration of a grammar from its compiled queries.
@@ -598,7 +581,7 @@ impl Registry {
         language: Language,
         (highlights, injections): Compiled,
         lexer: &str,
-        wasm: bool,
+        foreign: bool,
     ) -> Option<HighlightConfig> {
         let highlights = match highlights {
             Ok((q, dropped)) => {
@@ -654,7 +637,7 @@ impl Registry {
             injections,
             lexer: lexer.to_string(),
             capture_keys,
-            wasm,
+            foreign,
             outline_source: grammars::outline_query(name).unwrap_or("").to_string(),
             outline: std::sync::OnceLock::new(),
             runnables_source: grammars::runnables_query(name).unwrap_or("").to_string(),
@@ -687,20 +670,6 @@ impl Registry {
         self.keys.len()
     }
 
-    /// A parser that can parse `config`'s language.
-    pub fn parser(&mut self, config: &HighlightConfig) -> Parser {
-        #[allow(unused_mut)]
-        let mut parser = Parser::new();
-        #[cfg(feature = "wasm-grammars")]
-        if config.wasm {
-            if let Ok(store) = tree_sitter::WasmStore::new(&self.engine) {
-                let _ = parser.set_wasm_store(store);
-            }
-        }
-        let _ = config;
-        parser
-    }
-
     /// A parser set to the language that goes by `name` (as in
     /// [`by_name`](Self::by_name)), and the name of its grammar. `None`
     /// also while the web app fetches the grammar.
@@ -714,7 +683,7 @@ impl Registry {
             }
         }
         let config = self.by_name(name)?;
-        let mut parser = self.parser(&config);
+        let mut parser = Parser::new();
         parser.set_language(&config.language).ok()?;
         Some((name.to_lowercase(), parser))
     }
