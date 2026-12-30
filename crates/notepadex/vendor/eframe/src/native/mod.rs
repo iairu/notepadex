@@ -19,4 +19,6 @@ pub(crate) mod winit_integration;
 mod glow_integration;
 
 #[cfg(feature = "wgpu_no_default_features")]
+pub(crate) mod draw_wgpu;
+#[cfg(feature = "wgpu_no_default_features")]
 mod wgpu_integration;
