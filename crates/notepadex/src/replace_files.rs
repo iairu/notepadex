@@ -476,7 +476,7 @@ impl ReplaceFiles {
     }
 
     /// Whether something is under way or about to be.
-    #[cfg(test)]
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub fn busy(&self) -> bool {
         self.work.is_some() || !self.moves.is_empty()
     }

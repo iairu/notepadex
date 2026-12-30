@@ -14,6 +14,7 @@
 //! [`stored`] takes the steps to the disk and back.
 
 use super::*;
+use crate::seal::Key;
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, Weak};
@@ -59,7 +60,7 @@ struct Splice {
 
 /// One settled undo (or redo) step: what to do to the text to take it back
 /// (or do it again).
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct Step {
     id: TransactionId,
     /// Steps next to each other with the same number are stored together.
@@ -98,12 +99,17 @@ impl Step {
         }
     }
 
+    /// How long its text is, also while that is encrypted.
+    fn text_len(&self) -> usize {
+        self.splices.iter().map(|s| s.new as usize).sum()
+    }
+
     /// The bytes it takes, with a little for the allocations.
     fn cost(&self) -> usize {
         std::mem::size_of::<Step>()
             + 48
             + std::mem::size_of_val(&*self.splices)
-            + self.text.len()
+            + self.text_len()
             + self
                 .sel
                 .as_ref()
@@ -159,6 +165,9 @@ pub(super) struct Settled {
     /// The revision of the text the buffer began with, unless text was put
     /// after it then ([`note_append`](Self::note_append)).
     pub(super) began: Option<u64>,
+    /// The texts of the steps, one after the other, encrypted while the
+    /// document is sealed: the steps have none then.
+    sealed: Option<Vec<u8>>,
     /// Others edited the text in this epoch.
     remote: bool,
     /// The [`LineMark`]s given out, which move to a new buffer too.
@@ -194,6 +203,59 @@ impl Settled {
                 }
             }
         }
+    }
+
+    /// The texts of all steps, encrypted. None when that did not work.
+    pub(super) fn sealed(&mut self, key: &Key) -> Option<Vec<u8>> {
+        self.receive();
+        let all = || self.undo.iter().chain(&self.redo);
+        let mut texts = Wiped(Vec::with_capacity(all().map(|s| s.text.len()).sum()));
+        all().for_each(|s| texts.0.extend_from_slice(s.text.as_bytes()));
+        crate::asleep::seal_checked(key, &texts)
+    }
+
+    /// Takes the texts out of the steps; `sealed` has them.
+    pub(super) fn hide(&mut self, sealed: Vec<u8>) {
+        for step in self.undo.iter_mut().chain(&mut self.redo) {
+            // (a session that is being stored may have it for a moment)
+            let mut text = std::mem::take(&mut Arc::make_mut(step).text).into_string();
+            crate::secret::wipe_text(&mut text);
+        }
+        self.sealed = Some(sealed);
+    }
+
+    /// The texts of the steps, decrypted.
+    pub(super) fn opened(&self, key: &Key) -> Option<Wiped> {
+        let Some(sealed) = &self.sealed else {
+            return Some(Wiped::default());
+        };
+        let texts = Wiped(crate::seal::open(key, sealed)?);
+        let all = self.undo.iter().chain(&self.redo);
+        let len: usize = all.map(|s| s.text_len()).sum();
+        (len == texts.len() && std::str::from_utf8(&texts).is_ok()).then_some(texts)
+    }
+
+    /// Puts them back.
+    pub(super) fn show(&mut self, texts: Wiped) {
+        if self.sealed.take().is_none() {
+            return;
+        }
+        let mut rest = texts.as_str();
+        for step in self.undo.iter_mut().chain(&mut self.redo) {
+            let (text, others) = rest.split_at(step.text_len());
+            Arc::make_mut(step).text = text.into();
+            rest = others;
+        }
+    }
+
+    #[cfg(test)]
+    pub(super) fn step_texts(&self) -> String {
+        let all = self.undo.iter().chain(&self.redo);
+        all.map(|s| &*s.text).collect()
+    }
+
+    pub(super) fn is_sealed(&self) -> bool {
+        self.sealed.is_some()
     }
 
     pub(super) fn can_redo(&self) -> bool {

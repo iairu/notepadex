@@ -373,6 +373,8 @@ mod window_place;
 mod window_prefs;
 // (in the web app, which has no other thread, only `Making`)
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+#[cfg(not(target_arch = "wasm32"))]
+mod wiping;
 mod workers;
 mod workspace_panels;
 mod wrap;

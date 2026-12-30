@@ -432,7 +432,7 @@ fn give_back_in_a_pause(app: &mut App, ctx: &egui::Context) {
 
 /// Drops `what` on another thread, and gives the memory back to the system
 /// once nothing else waits to be dropped.
-fn clear_away(what: impl Send + 'static) {
+pub(crate) fn clear_away(what: impl Send + 'static) {
     static WAITING: AtomicUsize = AtomicUsize::new(0);
     WAITING.fetch_add(1, Ordering::Relaxed);
     crate::workers::run(move || {
@@ -487,7 +487,7 @@ pub fn give_back() {
 
 /// Lets go of what tab `i` has from its text or its file and can make again.
 /// Another thread drops it: for a long text that takes a good part of a second.
-fn strip(app: &mut App, i: usize) {
+pub(crate) fn strip(app: &mut App, i: usize) {
     let id = app.tabs[i].id;
     crate::image_view::free(app, id);
     crate::pdf_view::free(app, id);

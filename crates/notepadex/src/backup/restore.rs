@@ -178,7 +178,7 @@ fn take_keys(last: &Value, parts: &BTreeSet<Part>, prepared: &mut Prepared) {
     let mut lost = 0;
     for (id, key) in of("keys") {
         let id = vault::from_hex(&id);
-        let key = key.as_str().and_then(vault::from_hex);
+        let key = key.as_str().and_then(nex_core::master::key_from_hex);
         let kept = id
             .zip(key)
             .is_some_and(|(id, key)| vault::import_key(id, key));

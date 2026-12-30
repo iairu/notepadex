@@ -7,7 +7,7 @@ use crate::backup::restore::{apply, at_start, done, is_waiting, prepare};
 use crate::backup::{archive, Part, Progress, Roots};
 use crate::vault;
 use egui::accesskit::Role;
-use nex_core::seal;
+use nex_core::seal::{self, Key};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -71,15 +71,15 @@ fn moves_everything() {
         put(at(&a, "extensions/installed/zig/extension.toml"), "zig");
         put(at(&a, "extensions/work/zig/zls"), "download");
         // unsaved text, sealed with a key that only computer A has
-        let (id, key) = (*b"key of a", [7u8; 32]);
+        let (id, key) = (*b"key of a", Key::take(&mut [7; 32]));
         let sealed = seal::seal(&id, &key, "secret text".as_bytes()).unwrap();
         let key_file = format!("text-key-{}", vault::hex(&id));
-        vault::write_note(&key_file, &vault::hex(&key)).unwrap();
+        vault::write_note(&key_file, &vault::hex(&*key)).unwrap();
         put(at(&a, &format!("sessions/{ID}/{TEXT}.sealed")), &sealed);
         // the changes of a huge file: their key is inside, sealed with another
-        let (id2, key2) = (*b"key no 2", [9u8; 32]);
+        let (id2, key2) = (*b"key no 2", Key::take(&mut [9; 32]));
         let key_file2 = format!("text-key-{}", vault::hex(&id2));
-        vault::write_note(&key_file2, &vault::hex(&key2)).unwrap();
+        vault::write_note(&key_file2, &vault::hex(&*key2)).unwrap();
         let mut edits = b"NEXEDIT1\0\0\0\0".to_vec();
         assert_eq!(edits.len(), nex_session::store::EDITS_KEY);
         edits.extend(seal::seal(&id2, &key2, &[3; 32]).unwrap());
@@ -157,7 +157,7 @@ fn moves_everything() {
         }
         let moved = at(&b, &format!("sessions/{ID}/{ID}.edits"));
         assert_eq!(std::fs::read(&moved).unwrap(), edits);
-        assert_eq!(vault::export_key(id2), Some(key2));
+        assert_eq!(vault::export_key(id2), Some(key2.clone()));
         assert!(!moved.with_extension("edits.tmp").exists());
     });
 }

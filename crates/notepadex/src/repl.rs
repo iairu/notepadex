@@ -1244,6 +1244,12 @@ pub fn runs_builtin(app: &App, di: usize) -> bool {
     session.is_some_and(|s| s.is_builtin())
 }
 
+/// Whether tab `tab` runs a kernel, whose output may go into its text.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn has_kernel(app: &App, tab: u64) -> bool {
+    app.repl.native.sessions.contains_key(&tab)
+}
+
 /// The kernel picked for tab `id` in Select Kernel….
 #[cfg(not(target_arch = "wasm32"))]
 pub fn chosen_kernel(app: &App, id: u64) -> Option<&nex_kernel::kernelspec::KernelSpec> {

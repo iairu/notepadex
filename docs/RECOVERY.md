@@ -201,10 +201,33 @@ With a master password that was entered, all windows lock after 10 minutes witho
 - Quick Note does not open, reminders come without the text of the task, the Live Preview pauses, and the MCP
   server refuses. Files with Automatic Saving are saved as it locks.
 - Quitting stores unsaved text in the session, encrypted. Where the session cannot keep it, NotepadEX stays open.
-- The keys and the text stay in the memory of the program. The lock keeps people who come by from reading, not
-  programs that run as the same user.
 
-`crates/notepadex/src/away.rs` has the details, `crates/notepadex/src/master_password.rs` and `crates/nex-core/src/master.rs` have the details.
+**In memory.** While it is locked, the keys are not in the memory of NotepadEX, and the documents are encrypted
+there. A program that reads that memory, or the swap file, does not find them.
+
+- Each document is encrypted with a key of its own, as soon as the session has stored it. Its undo steps and
+  its password are encrypted with it. The master password brings all of it back.
+- What is stored while NotepadEX is locked is encrypted with one key made for that. It opens nothing that was
+  stored before, and is itself kept behind the master password.
+- What goes on has only what it needs: agents the key of their provider, sync the key of the cloud folder, a
+  shared document or channel the key of its session.
+- Memory that is freed during the lock is overwritten. Keys are overwritten after use at any time, and kept out
+  of the swap file where the system allows it.
+
+These stay readable during the lock:
+
+- Shared documents, documents in the project of an agent at work, notebooks with a running kernel, and documents
+  that are being saved or sent to the cloud. They are encrypted once that is over.
+- Unsaved text that the session does not store (**Preferences > Backup**, or `-nosession`). There is no other copy
+  of it.
+- Huge files, of which only the part on screen is in memory, the lines of the log viewer, and what panels show:
+  search results, terminals, and the chat with an agent and the changes it made.
+- What other programs have, such as language servers, and what NotepadEX freed before it was locked. That may
+  also be in the swap file already.
+- API keys in the system's credential store. A program that runs as the same user can ask the store for them.
+
+`crates/notepadex/src/away.rs` and `crates/notepadex/src/vault.rs` have the details,
+`crates/notepadex/src/master_password.rs` and `crates/nex-core/src/master.rs` those of the password.
 
 ## Replace in Files
 

@@ -351,6 +351,18 @@ fn shared_id(app: &App, index: usize) -> Option<DocId> {
         .map(|(id, _)| *id)
 }
 
+/// Whether others see or edit the document of tab `index`, or its folder is
+/// shared.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn is_shared(app: &App, index: usize) -> bool {
+    let path = app.tabs[index].doc.path.as_deref();
+    let session = app.collab.session.as_ref();
+    let folder = session.and_then(|s| s.folder()).map(|f| &f.root);
+    shared_id(app, index).is_some()
+        || is_notes(app, index)
+        || path.zip(folder).is_some_and(|(p, dir)| p.starts_with(dir))
+}
+
 /// Whether tab `index` shows the notes of the channel, which are kept with
 /// the channel.
 pub fn is_notes(app: &App, index: usize) -> bool {
