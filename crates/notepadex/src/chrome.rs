@@ -144,7 +144,11 @@ impl App {
         // (In the web app the browser owns the window: nothing to drag. On
         // macOS the system does it: mac_window.rs.)
         if !IS_WEB && !mac_window::ON {
-            let drag = ui.interact(strip, Id::unique("titlebar-drag"), Sense::CLICK | Sense::DRAG);
+            let drag = ui.interact(
+                strip,
+                Id::unique("titlebar-drag"),
+                Sense::CLICK | Sense::DRAG,
+            );
             crate::a11y::hidden(&drag);
             if drag.double_clicked() {
                 ctx.send_viewport_cmd(ViewportCommand::Maximized(!maximized));

@@ -2550,9 +2550,8 @@ impl App {
                         ui.add_space(8.0);
                         ui.label(format!("Save file \"{name}\" ?"));
                         ui.add_space(12.0);
-                        answer = crate::a11y::answers(ui, &["Yes", "No", "Cancel"]).map(|i| {
-                            [SaveOrNot::Yes, SaveOrNot::No, SaveOrNot::Cancel][i]
-                        });
+                        answer = crate::a11y::answers(ui, &["Yes", "No", "Cancel"])
+                            .map(|i| [SaveOrNot::Yes, SaveOrNot::No, SaveOrNot::Cancel][i]);
                     });
                     if modal.should_close() {
                         answer = answer.or(Some(SaveOrNot::Cancel));

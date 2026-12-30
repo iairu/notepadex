@@ -313,10 +313,16 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                 ));
                 ui.add_space(12.0);
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if ui.add_sized([75.0, 22.0], egui::Button::new("Cancel")).clicked() {
+                    if ui
+                        .add_sized([75.0, 22.0], egui::Button::new("Cancel"))
+                        .clicked()
+                    {
                         answer = Some(false);
                     }
-                    if ui.add_sized([75.0, 22.0], egui::Button::new("OK")).clicked() {
+                    if ui
+                        .add_sized([75.0, 22.0], egui::Button::new("OK"))
+                        .clicked()
+                    {
                         answer = Some(true);
                     }
                 });

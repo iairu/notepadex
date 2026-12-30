@@ -613,12 +613,7 @@ const DETAIL_GAP: f32 = 12.0;
 const ROW_END: f32 = 6.0;
 
 /// The completion list under the caret. Returns the entry clicked.
-pub fn completion_popup(
-    ui: &Ui,
-    list: &CompletionList,
-    at: Pos2,
-    font: &FontId,
-) -> Option<usize> {
+pub fn completion_popup(ui: &Ui, list: &CompletionList, at: Pos2, font: &FontId) -> Option<usize> {
     if list.entries.is_empty() {
         return None;
     }

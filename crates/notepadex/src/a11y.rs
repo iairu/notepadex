@@ -200,7 +200,7 @@ pub fn modal<T>(
         // The first ones measure it and take the keyboard from what is
         // behind, and `content` can choose. Before its controls, as the next
         // one drawn gets it.
-        if (4..6).contains(&frames) && ctx.memory(|m| m.focused().is_none()) {
+        if (3..6).contains(&frames) && ctx.memory(|m| m.focused().is_none()) {
             ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::Next));
         }
         content(ui)
@@ -217,13 +217,14 @@ pub fn answers(ui: &mut egui::Ui, names: &[&str]) -> Option<usize> {
     ui.horizontal(|ui| {
         ui.add_space((ui.available_width() - width).max(0.0));
         ui.spacing_mut().item_spacing.x = gap;
-        let clicked = |ui: &mut egui::Ui, name: &str| {
-            ui.add_sized(size, egui::Button::new(name)).clicked()
-        };
         let mut chosen = None;
         for (i, name) in names.iter().enumerate() {
-            if clicked(ui, name) {
+            let button = ui.add_sized(size, egui::Button::new(*name));
+            if button.clicked() {
                 chosen = Some(i);
+            }
+            if i == 0 && ui.memory(|m| m.focused().is_none()) {
+                button.request_focus();
             }
         }
         chosen
@@ -831,8 +832,7 @@ fn name_questions(nodes: &mut Nodes) {
     if unnamed.is_empty() {
         return;
     }
-    let places: HashMap<NodeId, usize> =
-        nodes.iter().enumerate().map(|(i, n)| (n.0, i)).collect();
+    let places: HashMap<NodeId, usize> = nodes.iter().enumerate().map(|(i, n)| (n.0, i)).collect();
     for question in unnamed {
         let mut texts = Vec::new();
         let mut rest: Vec<NodeId> = nodes[question].1.children().to_vec();

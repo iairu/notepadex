@@ -8,9 +8,6 @@ name: Screen readers
 # that was said. VoiceOver is done by hand: docs/SCREEN-READER-TESTS.md.
 
 on:
-  # while this is made: taken out before it is merged
-  push:
-    branches: [claude/project-thread-05vf68]
   workflow_dispatch:
     inputs:
       version:
@@ -34,21 +31,20 @@ env:
 
 jobs:
   speak:
-    name: ${{ matrix.reader }} (${{ matrix.system }}${{ matrix.version && format(', {0}', matrix.version) }})
+    name: ${{ matrix.reader }} (${{ matrix.system }}${{ inputs.version && format(', {0}', inputs.version) }})
     runs-on: ${{ matrix.system }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { reader: NVDA, system: windows-latest, version: '', cache: windows-test, exe: target/debug/notepadex.exe }
-          - { reader: NVDA, system: windows-latest, version: '0.6.19', cache: windows-test, exe: target/debug/notepadex.exe }
-          - { reader: Orca, system: ubuntu-24.04, version: '', cache: linux-test, exe: target/debug/notepadex }
+          - { reader: NVDA, system: windows-latest, cache: windows-test, exe: target/debug/notepadex.exe }
+          - { reader: Orca, system: ubuntu-24.04, cache: linux-test, exe: target/debug/notepadex }
     defaults:
       run:
         shell: bash
     env:
-      VERSION: ${{ matrix.version || inputs.version }}
+      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install Orca and the build libraries
@@ -98,6 +94,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: screen-readers-${{ matrix.reader }}${{ matrix.version }}
+          name: screen-readers-${{ matrix.reader }}
           if-no-files-found: ignore
           path: dist/screen-readers
