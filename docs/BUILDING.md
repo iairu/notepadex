@@ -88,6 +88,22 @@ This build also panics where a number overflows, which a release does not.
 
 The [Fuzzing workflow](../.github/workflows/fuzz.yml) does this on GitHub every night, and goes on with the files of the night before.
 
+## Unsafe code
+
+What `unsafe` code does wrong often does no harm in a test: memory that was just freed mostly still has what was in it. These run the tests so that it shows, on Linux:
+
+```sh
+python3 tools/miri.py                                      # Miri: the crates without a window
+python3 tools/miri.py -p nex-core -- undo                  # one crate, tests by their names
+python3 tools/sanitize.py address -p notepadex -- npp::    # memory used after it was freed or beyond its end
+python3 tools/sanitize.py thread -p nex-lsp                # data races
+```
+
+- **Miri** interprets a test and stops at any undefined behavior, also what no computer notices today. It is a few hundred times slower, and knows neither other programs nor C code. A test that asks for those, or whose time is over, is listed but is no failure.
+- **The sanitizers** are built into the program and cost two to ten times the time, so they also run the interface tests. They see only what really happens in a run.
+
+Both get the compiler they need, a nightly one, with rustup. The reports are in `target/miri-reports` and `target/sanitizer-reports`. New `unsafe` code belongs in a function that a test can call without a window. When it is in another crate than those in `CRATES` of [`tools/miri.py`](../tools/miri.py), add that.
+
 ## The test robot
 
 `cargo test` also lets a robot use the program at random, kill it and look for lost text, for some seconds. [ROBOT.md](ROBOT.md) says how to let it run for hours and how to repeat what it finds.
@@ -101,6 +117,7 @@ These run every night on `develop`, and can be started by hand under Actions:
 | [Damaged files](../.github/workflows/damaged-files.yml) | 30 seconds of damaged files for each reader |
 | [Fuzzing](../.github/workflows/fuzz.yml) | 2 minutes of the fuzzer for each reader |
 | [Test robot](../.github/workflows/robot.yml) | An hour of the robot |
+| [Unsafe code](../.github/workflows/unsafe-code.yml) | [Miri and the sanitizers](#unsafe-code) |
 | [Editing speed](../.github/workflows/speed.yml) | [The benchmark](../bench/README.md) with its limits, on Linux and Windows |
 
 Each night has another seed. When one fails, it opens an issue "Nightly test failed: ..." with what was wrong, the seed and how to repeat it. While that is open, it gets a comment only for a failure that is not in it yet. Close it when the failures are repaired. Nothing waits for these workflows: neither a pull request nor a release.

@@ -23,7 +23,8 @@ from pathlib import Path
 
 COLOURS = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 # The line behind which each test lists what it found, and the end of the list.
-LISTS = re.compile(r"failure\(s\) on damaged files, kept in|^\d+ times .+, first in |^Too slow:")
+LISTS = re.compile(r"failure\(s\) on damaged files, kept in|^\d+ times .+, first in |^Too slow:"
+    r"|sanitizer found \d+ places|^Tests that failed|^FAILED:$")
 ENDS = re.compile(r"^(note: |stack backtrace|failures:|error: |test result|To repeat one|$)")
 MOST = 60  # lines of a log in the issue
 WIDEST = 400

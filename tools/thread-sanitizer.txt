@@ -1,0 +1,20 @@
+# Data races in packages of others that do no harm, which tools/sanitize.py
+# leaves out. Each names one function, and says why. Nothing of our own.
+#
+# tree-sitter counts who holds a part of a tree with atomic operations, but
+# only looks at the count with ordinary ones, in an assert or to see whether
+# it is the only holder (then nobody else can change it).
+race_top:ts_subtree_release
+race_top:ts_subtree_retain
+race_top:ts_subtree_make_mut
+# tokio hands a file descriptor's state to the thread that waits, through the
+# kernel (epoll). The sanitizer knows that way, but not that mio has the
+# descriptor of epoll twice, one to add to and one to wait on.
+race:tokio::runtime::io::scheduled_io
+# SQLite looks whether it is initialized with an ordinary read, and writes
+# that last, after a memory barrier.
+race:sqlite3Initialize
+# wasmtime tells the C library's unwinder about compiled code. That has a lock
+# of its own, which the sanitizer does not see, because it is not built in there.
+race:register_unwind_info
+race:UnwindRegistration
