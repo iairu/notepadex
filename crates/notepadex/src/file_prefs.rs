@@ -124,6 +124,12 @@ impl State {
 /// known.
 static USER_LANGUAGES: std::sync::Mutex<Option<Vec<String>>> = std::sync::Mutex::new(None);
 
+/// The program is started again within a test.
+#[cfg(test)]
+pub fn forget_user_languages() {
+    *USER_LANGUAGES.lock().unwrap_or_else(|e| e.into_inner()) = None;
+}
+
 /// The entries of "Default language" now.
 pub fn default_languages() -> Vec<String> {
     let user = USER_LANGUAGES.lock().unwrap_or_else(|e| e.into_inner());
@@ -132,7 +138,7 @@ pub fn default_languages() -> Vec<String> {
 
 /// Puts the user-defined languages into "Default language" when there are
 /// others than before.
-fn fill_default_languages(app: &mut App) {
+pub fn fill_default_languages(app: &mut App) {
     let user = || app.udl.langs.iter().skip(1).map(|l| l.name.as_str());
     let first = {
         let mut held = USER_LANGUAGES.lock().unwrap_or_else(|e| e.into_inner());
@@ -152,9 +158,16 @@ fn fill_default_languages(app: &mut App) {
     let at = p.selected.get(LIST).copied().unwrap_or(0);
     // config.xml counts in the list that has them
     if !first {
-        let old = p.items.get(LIST).and_then(|items| items.get(at));
-        let now = old.and_then(|o| names.iter().position(|n| n == o));
-        p.selected.insert(LIST.into(), now.unwrap_or(0));
+        let old = p.items.get(LIST).cloned().unwrap_or_default();
+        let moved = |at: usize| {
+            let name = old.get(at);
+            name.and_then(|o| names.iter().position(|n| n == o))
+                .unwrap_or(0)
+        };
+        if moved(at) != at {
+            p.selected.insert(LIST.into(), moved(at));
+        }
+        crate::profiles::renumber(&format!("Preferences/{NEW_DOCUMENT}/Select/{LIST}"), moved);
     }
     let names: Vec<&str> = names.iter().map(String::as_str).collect();
     p.set_items(LIST, &names);

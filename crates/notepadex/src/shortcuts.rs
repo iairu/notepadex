@@ -769,7 +769,9 @@ pub fn menu_commands() -> Vec<(i32, Option<KeyboardShortcut>, String)> {
         let Some(id) = resources::command_id(command) else {
             continue;
         };
+        // its key is the command palette's here (App::new)
         let key = crate::app::vk_name_to_key(vk)
+            .filter(|_| *command != "IDM_MACRO_PLAYBACKRECORDEDMACRO")
             .map(|k| KeyboardShortcut::new(modifiers(*ctrl, *alt, *shift), k));
         let name = name
             .map(str::to_string)

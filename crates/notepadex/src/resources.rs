@@ -154,6 +154,10 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_AGENT_RULES_CHECK 27436\n",
     "#define IDC_AGENT_EDIT_RULES_BUTTON 27437\n",
     "#define IDC_AGENT_UNSAFE_BUTTON 27438\n",
+    "#define IDC_AGENT_KEEP_GB_STATIC 27439\n",
+    "#define IDC_AGENT_KEEP_STATIC 27440\n",
+    "#define IDC_AGENT_KEEP_EDIT 27441\n",
+    "#define IDC_AGENT_KEEP_UNIT_STATIC 27442\n",
     // Preferences > Keymap (see keymap.rs and vim.rs)
     "#define IDD_PREFERENCE_SUB_KEYMAP 27900\n",
     "#define IDC_VIM_GB_STATIC 27901\n",
@@ -292,6 +296,7 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_CHECK_REFOCUSEDITOR 27332\n",
     // Toolbar > Customize (see toolbar/mod.rs)
     "#define IDC_TOOLBAR_CUSTOMIZE_BUTTON 27107\n",
+    "#define IDC_CHECK_WRAPTOOLBAR 27334\n",
     // Highlighting > Rainbow Brackets, Auto-Completion > Language's own
     // pairs (see brackets.rs)
     "#define IDC_RAINBOW_GB_STATIC 27300\n",
@@ -375,7 +380,7 @@ BEGIN
     PUSHBUTTON      "New Key",IDC_MCP_NEW_KEY_BUTTON,310,175,50,14
 END
 
-IDD_PREFERENCE_SUB_AGENT DIALOGEX 115, 10, 460, 205
+IDD_PREFERENCE_SUB_AGENT DIALOGEX 115, 10, 460, 240
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
@@ -420,6 +425,11 @@ BEGIN
     LTEXT           "Name:",IDC_AGENT_CLI_NAME_STATIC,230,189,38,8
     EDITTEXT        IDC_AGENT_CLI_NAME_EDIT,270,187,54,12,ES_AUTOHSCROLL
     PUSHBUTTON      "Add",IDC_AGENT_CLI_ADD_BUTTON,327,186,40,14
+
+    GROUPBOX        "External Agents in the Background",IDC_AGENT_KEEP_GB_STATIC,74,208,297,28,BS_CENTER
+    LTEXT           "Keep running for",IDC_AGENT_KEEP_STATIC,82,220,62,8
+    EDITTEXT        IDC_AGENT_KEEP_EDIT,146,218,28,12,ES_NUMBER
+    LTEXT           "minutes after the last use, such as Inline Assist",IDC_AGENT_KEEP_UNIT_STATIC,179,220,185,8
 END
 
 IDD_PREFERENCE_SUB_INTEGRATIONS DIALOGEX 115, 10, 460, 280
@@ -625,6 +635,7 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     PUSHBUTTON      "Customize Buttons...",IDC_TOOLBAR_CUSTOMIZE_BUTTON,28,38,100,14
+    CONTROL         "Wrap icons onto more lines when the window is too narrow",IDC_CHECK_WRAPTOOLBAR,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,28,190,300,10
 END
 
 IDD_PREFERENCE_SUB_EDITING DIALOGEX 115, 10, 460, 205

@@ -72,6 +72,8 @@
 //! - `power_mode` types with the effects on, one by one and all of them.
 //! - `prefs_styles` sets things up on the first start, and changes settings in
 //!   Preferences as Zed and VS Code show them.
+//! - `profiles` imports from VS Code and Notepad++, and switches between
+//!   profiles.
 //! - `project` opens folders and files as the command line and a second
 //!   launch do.
 //! - `proportional` clicks, scrolls and wraps in fonts that are not
@@ -215,6 +217,7 @@ mod power_mode;
 mod prefs_styles;
 mod printing;
 mod profiler;
+mod profiles;
 mod project;
 mod proportional;
 mod python_env;
