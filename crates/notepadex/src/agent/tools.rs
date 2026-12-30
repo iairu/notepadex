@@ -420,6 +420,18 @@ pub(crate) fn tab_of(app: &App, path: &Path) -> Option<usize> {
         .position(|t| t.doc.path.as_deref() == Some(canonical.as_path()))
 }
 
+/// Why nothing can be done with the document of tab `i`, when it is encrypted
+/// because NotepadEX is locked.
+pub(crate) fn locked_away(app: &App, i: usize) -> Result<(), String> {
+    match app.tabs[i].doc.is_sealed() {
+        true => Err(LOCKED_AWAY.into()),
+        false => Ok(()),
+    }
+}
+
+const LOCKED_AWAY: &str = "The file is open in NotepadEX, which is locked. \
+     It cannot be changed until the user unlocks it.";
+
 /// Lines numbered as Zed's read_file numbers them.
 pub fn numbered(text: &str, start: usize, end: usize) -> String {
     let mut out = String::new();
@@ -470,7 +482,14 @@ const MAX_LINES: usize = 1500;
 
 pub(crate) fn read_text(app: &App, path: &Path) -> Result<String, String> {
     if let Some(i) = tab_of(app, path).filter(|_| !in_copy(app, path)) {
-        return Ok(app.tabs[i].doc.text());
+        let doc = &app.tabs[i].doc;
+        if !doc.is_sealed() {
+            return Ok(doc.text());
+        }
+        if doc.is_dirty() {
+            return Err(LOCKED_AWAY.into());
+        }
+        // (the file has the same text)
     }
     let meta = fs::metadata(path).map_err(|e| format!("Cannot read {}: {e}", path.display()))?;
     if meta.dir {
@@ -773,6 +792,9 @@ pub fn call(
             if fs::is_dir(&p) {
                 return Err(format!("{} is a folder.", p.display()));
             }
+            if let Some(i) = tab_of(app, &p) {
+                locked_away(app, i)?;
+            }
             let existed = fs::exists(&p);
             if let Some(dir) = p.parent() {
                 fs::create_dir_all(dir)
@@ -828,6 +850,7 @@ pub fn call(
             }
             let i =
                 tab_of(app, &p).ok_or_else(|| format!("{} could not be opened.", p.display()))?;
+            locked_away(app, i)?;
             if app.tabs[i].view.read_only {
                 return Err(format!("{} is read-only in NotepadEX.", app.tabs[i].name()));
             }

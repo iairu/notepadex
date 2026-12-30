@@ -453,6 +453,9 @@ pub struct Cloud {
     /// Synced folders (desktop).
     #[cfg(not(target_arch = "wasm32"))]
     folders: folders::FolderSync,
+    /// What arrived for documents that are encrypted, because NotepadEX is
+    /// locked: it is applied when it is unlocked.
+    put_off: Vec<Arc<Action>>,
     /// A close was sent that no sync has carried to the cloud yet.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     unsynced_close: bool,
@@ -785,6 +788,12 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         return;
     }
     let mut cloud = std::mem::take(&mut app.cloud);
+    #[cfg(not(target_arch = "wasm32"))]
+    if !app.is_locked() {
+        for action in std::mem::take(&mut cloud.put_off).into_iter().rev() {
+            cloud.incoming.push_front(Incoming::Action(action));
+        }
+    }
     if !cloud.initialized {
         sessions::init(app, &mut cloud);
     }
@@ -798,6 +807,10 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
         let event = match next {
             Incoming::Event(event) => event,
             Incoming::Action(action) => {
+                if arriving::is_sealed(app, &cloud, &action) {
+                    cloud.put_off.push(action);
+                    continue;
+                }
                 if !arriving::take(app, &mut cloud, ctx, &action) {
                     cloud.incoming.push_front(Incoming::Action(action));
                     break;
@@ -1013,6 +1026,30 @@ pub fn poll(app: &mut App, ctx: &egui::Context) {
     app.cloud = cloud;
 }
 
+/// Something that arrived is being compared with a tab.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn is_merging(app: &App) -> bool {
+    app.cloud.making.is_some()
+}
+
+/// Whether the cloud is to get the text of tab `i`, and does not have it yet.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn is_unsent(app: &App, i: usize) -> bool {
+    let (tab, cloud) = (&app.tabs[i], &app.cloud);
+    if !cloud.status.linked
+        || cloud.session.is_none()
+        || !cloud.settings.choices.documents
+        || tab.doc.is_encrypted()
+    {
+        return false;
+    }
+    let state = key(&tab.doc);
+    match cloud.tracked.get(&tab.id) {
+        Some(tracked) => tracked.sent != state,
+        None => cloud.detached.get(&tab.id) != Some(&state) && !blank(tab),
+    }
+}
+
 /// Tells the engine about the tabs and their order. Returns true when there
 /// is something to send to the cloud.
 fn report(app: &App, cloud: &mut Cloud, ctx: &egui::Context, now: f64) -> bool {
@@ -1035,6 +1072,10 @@ fn report_tabs(app: &App, cloud: &mut Cloud, ctx: &egui::Context, now: f64) -> b
                 cloud.close_doc(tracked.doc);
                 dirty = true;
             }
+            continue;
+        }
+        if tab.doc.is_sealed() {
+            // nothing changed since it was sent (crate::away)
             continue;
         }
         let state = key(&tab.doc);
@@ -1288,7 +1329,7 @@ pub fn send_last(app: &mut App) -> Option<u32> {
         if let Some(tracked) = cloud.tracked.get_mut(&tab.id) {
             // What arrived for it is not in it yet: sent now, its text would
             // undo that. The next start brings the two together.
-            if cloud.incoming.iter().any(|i| i.updates(&tracked.doc)) {
+            if cloud.incoming.iter().any(|i| i.updates(&tracked.doc)) || tab.doc.is_sealed() {
                 continue;
             }
             if key(&tab.doc) != tracked.sent {

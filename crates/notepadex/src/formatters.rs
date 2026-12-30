@@ -1116,6 +1116,11 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
 
 /// Opens (or makes) a settings.json with the formatter settings shown.
 fn edit(app: &mut App, ctx: &egui::Context, path: PathBuf) {
+    let example = "// Zed's settings: NotepadEX reads the formatting ones.\n\
+{\n  // \"auto\" (Prettier, else the language server, else a formatter program),\n  // \"language_server\", \"prettier\", or a command that reads the text and\n  // writes it formatted:\n  // \"formatter\": { \"external\": { \"command\": \"rustfmt\", \"arguments\": [\"--edition\", \"2021\"] } },\n  \"formatter\": \"auto\",\n  // \"format_on_save\": \"on\",\n  \"prettier\": {\n    // \"allowed\": true,\n    // \"singleQuote\": true,\n    // \"plugins\": [\"prettier-plugin-tailwindcss\"]\n  },\n  \"languages\": {\n    // \"Python\": { \"formatter\": { \"external\": { \"command\": \"black\", \"arguments\": [\"-q\", \"-\"] } } }\n  }\n}\n";
+    if crate::sftp::open_or_make(app, &path, example) {
+        return;
+    }
     if crate::drives::refuses(app, &path) {
         return;
     }
@@ -1123,8 +1128,6 @@ fn edit(app: &mut App, ctx: &egui::Context, path: PathBuf) {
         if let Some(d) = path.parent() {
             let _ = std::fs::create_dir_all(d);
         }
-        let example = "// Zed's settings: NotepadEX reads the formatting ones.\n\
-{\n  // \"auto\" (Prettier, else the language server, else a formatter program),\n  // \"language_server\", \"prettier\", or a command that reads the text and\n  // writes it formatted:\n  // \"formatter\": { \"external\": { \"command\": \"rustfmt\", \"arguments\": [\"--edition\", \"2021\"] } },\n  \"formatter\": \"auto\",\n  // \"format_on_save\": \"on\",\n  \"prettier\": {\n    // \"allowed\": true,\n    // \"singleQuote\": true,\n    // \"plugins\": [\"prettier-plugin-tailwindcss\"]\n  },\n  \"languages\": {\n    // \"Python\": { \"formatter\": { \"external\": { \"command\": \"black\", \"arguments\": [\"-q\", \"-\"] } } }\n  }\n}\n";
         if let Err(e) = nex_core::safe_write::write(&path, example) {
             app.notify(ctx, format!("{}: {e}", path.display()));
             return;

@@ -444,7 +444,11 @@ fn contents(
             let item = &items[*i];
             let (row, resp) =
                 ui.allocate_exact_size(vec2(ui.available_width(), ROW_H), Sense::click());
-            crate::a11y::item(&resp, &crate::native_lang::name(shown_name(item)), item == current);
+            crate::a11y::item(
+                &resp,
+                &crate::native_lang::name(shown_name(item)),
+                item == current,
+            );
             if resp.hovered() && moved {
                 state.at = item.clone();
             }

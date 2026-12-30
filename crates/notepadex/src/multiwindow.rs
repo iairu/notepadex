@@ -794,7 +794,8 @@ mod native {
             },
             "hover" => Incoming::Hover(screen?),
             "lock" => Incoming::Lock,
-            "unlock" => Incoming::Unlock(v.get("word")?.as_str()?.to_owned()),
+            // (an earlier version sends no keys: this window stays locked)
+            "unlock" => Incoming::Unlock(v["keys"].as_str().unwrap_or_default().to_owned()),
             _ => return None,
         };
         // the sender lets go of the tab only once it is here
@@ -848,9 +849,9 @@ mod native {
         for msg in msgs {
             match msg {
                 Incoming::Lock => crate::away::lock_asked(app, ctx),
-                Incoming::Unlock(word) => {
+                Incoming::Unlock(keys) => {
                     let token = app.windows.entry.as_ref().map(|e| e.token.clone());
-                    crate::away::unlock_asked(app, ctx, &word, &token.unwrap_or_default());
+                    crate::away::unlock_asked(app, ctx, &keys, &token.unwrap_or_default());
                 }
                 Incoming::Hover(screen) => app.windows.hover = Some((screen, Instant::now())),
                 Incoming::Tab { payload, screen } => {

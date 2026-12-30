@@ -37,6 +37,15 @@ pub enum Host {
 }
 
 impl Host {
+    /// The one that is asked over the network with a key.
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    pub fn provider(self) -> Option<Provider> {
+        match self {
+            Host::At(p) => Some(p),
+            _ => None,
+        }
+    }
+
     pub const OLLAMA: Host = Host::At(Provider::Ollama);
 
     /// The name in the settings and of the index.

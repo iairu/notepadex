@@ -200,7 +200,7 @@ fn hindrance(app: &App, i: usize) -> Option<String> {
 fn applies(app: &mut App, i: usize) -> bool {
     let tab = &app.tabs[i];
     // (the stand-in of a split view has no document of its own)
-    if tab.split.shadow || !tab.doc.is_dirty() {
+    if tab.split.shadow || !tab.doc.is_dirty() || tab.doc.is_sealed() {
         return false;
     }
     let Some(path) = tab.doc.path.as_deref() else {

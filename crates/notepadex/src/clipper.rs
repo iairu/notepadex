@@ -758,6 +758,11 @@ pub struct Clipper {
 impl Clipper {
     /// `settings.json` changed them: read again at the next frame.
     pub fn reload_settings(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if crate::vault::is_away() {
+            // the pairing key cannot be read: when NotepadEX is unlocked
+            return;
+        }
         self.settings = None;
     }
 }

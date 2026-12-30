@@ -210,6 +210,11 @@ pub fn set_aside_forgotten() {
 /// Changes the list and keeps it. Another window may have changed it, too:
 /// what is there now is what is changed.
 fn change(app: &mut App, change: impl FnOnce(&mut Vec<Kept>)) {
+    #[cfg(not(target_arch = "wasm32"))]
+    if crate::vault::is_away() {
+        // the list cannot be read now: see `lock_changed`
+        return;
+    }
     let mut list = match read() {
         Ok(list) => list,
         Err(e) => {
@@ -231,6 +236,21 @@ fn keep(app: &mut App, channel: Channel) {
             k.channel = channel;
         }
     });
+}
+
+/// While NotepadEX is locked, only the channel that one is in has its keys in
+/// memory. What it became is kept when NotepadEX is unlocked.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn lock_changed(app: &mut App, locked: bool) {
+    if locked {
+        app.collab.channels.list = Vec::new();
+    } else if app.collab.channels.loaded {
+        match read() {
+            Ok(list) => app.collab.channels.list = list,
+            Err(e) => app.collab.channels.problem = e,
+        }
+        keep_live(app);
+    }
 }
 
 /// The same for the one that one is in.

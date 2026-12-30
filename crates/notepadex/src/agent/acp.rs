@@ -1595,6 +1595,9 @@ fn request(app: &mut App, id: &str, method: &str, params: &Value) -> Answer {
 /// Writes a file for the agent, and shows it: its tab is updated, or it
 /// opens. One in the thread's `own` copy of the project is only written.
 fn write_file(app: &mut App, p: &Path, content: &str, own: bool) -> Result<(), String> {
+    if let Some(i) = super::tools::tab_of(app, p).filter(|_| !own) {
+        super::tools::locked_away(app, i)?;
+    }
     if let Some(dir) = p.parent() {
         std::fs::create_dir_all(dir)
             .map_err(|e| crate::said!("Cannot make {}: {e}", dir.display()))?;

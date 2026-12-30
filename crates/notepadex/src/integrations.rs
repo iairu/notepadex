@@ -503,6 +503,26 @@ pub fn read_passwords(app: &mut App) {
     }
 }
 
+/// While NotepadEX is locked the page has no passwords, but those that are
+/// stored nowhere else. The extensions' downloads go on with their token.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn lock_changed(app: &mut App, ctx: &egui::Context, locked: bool) {
+    use crate::passwords::Kept;
+    if locked {
+        store_passwords(app, ctx, true);
+    }
+    for (i, (field, name)) in PASSWORDS.into_iter().enumerate() {
+        let now = nex_core::secret::Wiped::text(page_password(app, field));
+        let other = match crate::passwords::read(name) {
+            Kept::Is(p) if locked && p == now.as_str() => String::new(),
+            Kept::Is(p) if !locked && now.is_empty() => p,
+            _ => continue,
+        };
+        app.integrations.stored[i] = other.clone();
+        app.dialogs.preference_page_mut(PAGE).set_text(field, other);
+    }
+}
+
 /// Gives the extensions' downloads the token of the page.
 fn use_token(app: &App) {
     #[cfg(not(target_arch = "wasm32"))]

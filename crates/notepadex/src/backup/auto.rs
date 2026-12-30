@@ -297,6 +297,7 @@ pub fn make(roots: &Roots, asked: bool, progress: &Progress) -> Outcome {
     match write(roots, &saved, progress) {
         Ok(()) => Outcome::Made,
         Err(e) if e == CANCELLED => Outcome::Nothing,
+        Err(e) if e == LOCKED => Outcome::Locked,
         Err(e) => {
             let _ = change(|s| {
                 s.failed = e.clone();

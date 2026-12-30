@@ -1796,6 +1796,7 @@ fn keep_before(app: &mut App, name: &str, args: &Value) {
     }
     let saved_doc = doc
         .and_then(|i| app.tabs.get(i))
+        .filter(|t| !t.doc.is_sealed())
         .map(|t| (t.id, t.doc.text(), !t.doc.is_dirty()));
     if let Some(m) = app.agent.thread.checkpoints.last_mut() {
         for p in &paths {

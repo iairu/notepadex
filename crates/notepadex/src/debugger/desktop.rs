@@ -34,8 +34,6 @@ enum Job {
     /// The scenario files of a server's folder: their text, by file, or
     /// `None` if they could not be read.
     Files(PathBuf, Option<Vec<(PathBuf, String)>>),
-    /// Show this file (one that was just made on a server).
-    Open(PathBuf),
     /// A session started (its name), or why not.
     Started(String, Result<Session, String>),
 }
@@ -988,41 +986,22 @@ fn edit_scenarios(app: &mut App, ctx: &egui::Context) {
         Some(r) => crate::tasks::files_root(r).join(".zed").join("debug.json"),
         None => crate::app::config_dir().join("debug.json"),
     };
-    let there = nex_core::ssh::locate(&path);
-    if there.is_none() && crate::drives::refuses(app, &path) {
-        return;
-    }
-    if there.is_some() || !path.exists() {
-        let adapter = adapters(app)
-            .first()
-            .map(|(a, _, _)| a.clone())
-            .unwrap_or_else(|| crate::native_lang::ui("Debugpy").into_owned());
-        let example = format!(
-            "// Debug scenarios of this project, in Zed's format: the Debugger lists them.\n\
+    let adapter = adapters(app)
+        .first()
+        .map(|(a, _, _)| a.clone())
+        .unwrap_or_else(|| "Debugpy".into());
+    let example = format!(
+        "// Debug scenarios of this project, in Zed's format: the Debugger lists them.\n\
 // \"adapter\" names the debug adapter of an installed extension; the other\n\
 // fields are the adapter's own launch or attach settings.\n\
 // Variables: $ZED_FILE, $ZED_FILENAME, $ZED_DIRNAME, $ZED_STEM, $ZED_RELATIVE_FILE,\n\
 // $ZED_WORKTREE_ROOT, $ZED_ROW, $ZED_SELECTED_TEXT, with a default: ${{ZED_ROW:1}}\n\
 [\n  {{\n    \"label\": \"Debug the current file\",\n    \"adapter\": \"{adapter}\",\n    \"request\": \"launch\",\n    \"program\": \"$ZED_FILE\",\n    \"cwd\": \"$ZED_WORKTREE_ROOT\"\n  }}\n]\n"
-        );
-        if let Some((server, file)) = there {
-            let tx = app.debugger.state.tx.clone();
-            let ctx = ctx.clone();
-            std::thread::spawn(move || {
-                let script = format!(
-                    "f={}; [ -e \"$f\" ] || {{ mkdir -p -- \"${{f%/*}}\" && cat > \"$f\"; }}",
-                    nex_core::ssh::quote(&file)
-                );
-                let script = crate::remote::sh(&script);
-                let made = nex_core::ssh::run_input(&server, &script, Some(example.as_bytes()));
-                let _ = tx.send(match made {
-                    Ok(_) => Job::Open(path),
-                    Err(e) => Job::Config(Err(format!("{}: {e}", server.url(&file)))),
-                });
-                ctx.request_repaint();
-            });
-            return;
-        }
+    );
+    if crate::sftp::open_or_make(app, &path, &example) || crate::drives::refuses(app, &path) {
+        return;
+    }
+    if !path.exists() {
         if let Some(d) = path.parent() {
             let _ = std::fs::create_dir_all(d);
         }
@@ -1495,7 +1474,7 @@ fn push_output(output: &mut String, text: &str) {
 }
 
 fn poll(app: &mut App, ctx: &egui::Context) {
-    let (mut read_again, mut open) = (false, None);
+    let mut read_again = false;
     while let Ok(job) = app.debugger.state.rx.try_recv() {
         let state = &mut app.debugger.state;
         if !matches!(job, Job::Files(..)) {
@@ -1518,7 +1497,6 @@ fn poll(app: &mut App, ctx: &egui::Context) {
                 }
                 read_again = true;
             }
-            Job::Open(path) => open = Some(path),
             Job::Started(name, Ok(s)) => {
                 state.runs.push(Run::new(name, s));
                 state.active = state.runs.len() - 1;
@@ -1534,9 +1512,6 @@ fn poll(app: &mut App, ctx: &egui::Context) {
         if std::mem::take(&mut app.debugger.state.offer_later) {
             offer(app, ctx);
         }
-    }
-    if let Some(path) = open {
-        app.open_path(&path);
     }
     let mut stop_at = None;
     let mut children = Vec::new();

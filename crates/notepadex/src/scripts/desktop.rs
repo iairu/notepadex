@@ -138,7 +138,7 @@ impl Scripts {
             .map(|(_, n)| n.as_str())
     }
 
-    fn busy(&self) -> bool {
+    pub fn busy(&self) -> bool {
         self.depth > 0 || self.queued > 0
     }
 
