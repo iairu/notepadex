@@ -18,3 +18,4 @@
 
 - After a change to `Cargo.lock`, run `cargo vet` and commit what it changes in `supply-chain` ([docs/PACKAGES.md](docs/PACKAGES.md)). Otherwise the next release stops. Never certify a package you did not read: list it with `cargo vet add-exemption <package> <version>` and name it in the pull request.
 - What is compiled must come out the same each time: no time, random number or order of a `HashMap` in what a build script writes.
+- The window's thread does not wait for a disk, a network or a program: an interface test that says "waits" found a new place. Move it to another thread (docs/BUILDING.md, "Waits of the window's thread") and do not add it to `uitest/waits.txt`.

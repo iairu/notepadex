@@ -127,7 +127,7 @@ impl Side {
             "split": self.split,
             "palette": self.chosen,
         });
-        let _ = write_config(STATE_FILE, &format!("{v:#}\n"));
+        crate::app::store_config(STATE_FILE, &format!("{v:#}\n"));
     }
 
     pub fn toggle_hidden(&mut self) {
@@ -175,7 +175,7 @@ impl Side {
             let ids = own.diagram.grouped(i);
             edit::remove(&mut own.diagram, &ids);
             own.drawing = Drawing::default();
-            let _ = write_config(OWN_FILE, &own.diagram.to_xml());
+            crate::app::store_config(OWN_FILE, &own.diagram.to_xml());
         }
         self.picked = None;
     }

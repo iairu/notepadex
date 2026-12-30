@@ -316,7 +316,7 @@ impl Collab {
             "relay": relay,
             "invitation_minutes": self.minutes,
         });
-        let _ = crate::settings_json::stores::write(
+        crate::settings_json::stores::store(
             CONFIG,
             &serde_json::to_string_pretty(&v).unwrap_or_default(),
         );

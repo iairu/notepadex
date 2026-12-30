@@ -3,7 +3,9 @@
 
 use super::shelf::{self, Make, Section, Shelf};
 use super::*;
-use crate::app::{read_config, write_config};
+use crate::app::read_config;
+#[cfg(target_arch = "wasm32")]
+use crate::app::write_config;
 use crate::theme::Theme;
 use crate::tint::Tint;
 use egui::{pos2, vec2, Color32, Key, Rect, Sense, Stroke, Ui};
@@ -82,7 +84,7 @@ impl Side {
             "left": self.widths[0],
             "right": self.widths[1],
         });
-        let _ = write_config(STATE_FILE, &format!("{v:#}\n"));
+        crate::app::store_config(STATE_FILE, &format!("{v:#}\n"));
     }
 
     pub fn toggle(&mut self, what: impl Fn(&mut Side) -> &mut bool) {

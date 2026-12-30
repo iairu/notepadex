@@ -108,9 +108,6 @@ impl PythonEnvs {
             };
             projects.insert(r.display().to_string(), v);
         }
-        if let Some(dir) = path.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
         let linked: Vec<String> = self
             .linked
             .iter()
@@ -118,7 +115,7 @@ impl PythonEnvs {
             .collect();
         let text = serde_json::to_string_pretty(&json!({ "projects": projects, "linked": linked }))
             .unwrap_or_default();
-        let _ = nex_core::safe_write::write(path, text);
+        crate::later::write(&path, text);
     }
 
     /// The environments of project `root`, found the first time, and those

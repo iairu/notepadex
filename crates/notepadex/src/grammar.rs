@@ -409,7 +409,7 @@ impl State {
             "rulesOff": self.rules_off,
             "rulesOn": self.rules_on,
         });
-        let _ = crate::settings_json::stores::write(
+        crate::settings_json::stores::store(
             SETTINGS_FILE,
             &serde_json::to_string_pretty(&v).unwrap_or_default(),
         );

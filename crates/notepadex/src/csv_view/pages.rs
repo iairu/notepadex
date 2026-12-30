@@ -100,7 +100,7 @@ fn store(app: &App, index: usize) {
         all.remove(&name);
     }
     if let Ok(text) = serde_json::to_string_pretty(&all) {
-        let _ = crate::app::write_config(FILE, &text);
+        crate::app::store_config(FILE, &text);
     }
 }
 

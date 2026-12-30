@@ -316,7 +316,7 @@ impl Todo {
     fn store(&mut self) {
         let s = self.settings().clone();
         STAMP.store(s.stamp, Ordering::Relaxed);
-        let _ = crate::settings_json::stores::write(SETTINGS_FILE, &s.to_text());
+        crate::settings_json::stores::store(SETTINGS_FILE, &s.to_text());
     }
 }
 

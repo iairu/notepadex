@@ -616,7 +616,7 @@ impl AiComplete {
 
     fn save(&self) {
         let text = serde_json::to_string_pretty(&self.settings.to_json()).unwrap_or_default();
-        let _ = crate::settings_json::stores::write(FILE, &text);
+        crate::settings_json::stores::store(FILE, &text);
     }
 
     fn list_models(&mut self, ctx: &egui::Context, url: &str) {

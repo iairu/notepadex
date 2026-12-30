@@ -262,6 +262,9 @@ on, and the last five are kept.
   is no longer valid XML. The message names your version, so you can correct it and put it back.
 - **A mistake in `settings.json`** does not. NotepadEX says what is wrong and leaves the file to you. It
   restores the file only if it has bytes that are not text.
+- **A settings folder that does not answer**, because it is on a network drive that is away, holds up the
+  start for five seconds at most. NotepadEX then uses the settings of this computer until it is closed,
+  and says so. Which folder you chose stays.
 - **A file that can't be read for a moment**, because another program holds it or a network drive is
   away, is never overwritten. The newest copy applies until then, and changed preferences are written as
   soon as the file can be read again.

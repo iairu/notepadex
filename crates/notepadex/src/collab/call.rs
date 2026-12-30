@@ -115,7 +115,7 @@ impl Calls {
 
     fn store(&self) {
         let v = serde_json::json!({ "microphone": self.microphone, "speaker": self.speaker });
-        let _ = crate::app::write_config(
+        crate::app::store_config(
             CONFIG,
             &serde_json::to_string_pretty(&v).unwrap_or_default(),
         );

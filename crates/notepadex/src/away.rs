@@ -171,7 +171,7 @@ impl State {
     }
 
     pub fn change(&mut self, s: Settings) {
-        let _ = crate::settings_json::stores::write(FILE, &s.to_text());
+        crate::settings_json::stores::store(FILE, &s.to_text());
         self.settings = Some(s);
     }
 

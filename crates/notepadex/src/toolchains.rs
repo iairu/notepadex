@@ -66,12 +66,9 @@ impl Toolchains {
         for ((lang, root), home) in &self.chosen {
             projects[lang.id()][root.display().to_string()] = home.display().to_string().into();
         }
-        if let Some(dir) = path.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
         let text =
             serde_json::to_string_pretty(&json!({ "projects": projects })).unwrap_or_default();
-        let _ = nex_core::safe_write::write(path, text);
+        crate::later::write(&path, text);
     }
 
     fn installed(&mut self, lang: Lang) -> &[Toolchain] {

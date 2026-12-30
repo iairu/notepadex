@@ -53,6 +53,12 @@ fn kind_of(name: &str) -> Option<Kind> {
     })
 }
 
+/// Whether copies of this file are kept.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn has_copies(name: &str) -> bool {
+    kind_of(name).is_some()
+}
+
 /// What is wrong with the text of a settings file.
 fn check_kind(kind: Kind, text: &str) -> Result<(), String> {
     if text.contains('\0') {
