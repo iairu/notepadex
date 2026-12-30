@@ -37,6 +37,9 @@
 //! decides about each of its connections (`linux/connects.rs`). On servers,
 //! in WSL and in dev containers it is kept inside the same fence ([`there`]).
 //!
+//! Language servers and agents that run there are fenced in by the same
+//! program, as they are here ([`there::Helper`]).
+//!
 //! Narrower still is that of a terminal in which others type ([`Guest`]).
 
 mod guest;
@@ -90,6 +93,10 @@ pub enum Kind {
 }
 
 impl Kind {
+    fn of(key: &str) -> Option<Kind> {
+        Self::ALL.into_iter().find(|k| k.key() == key)
+    }
+
     /// Those of the settings.
     pub const ALL: [Kind; 4] = [Kind::Agent, Kind::Mcp, Kind::Server, Kind::Plugin];
 
@@ -180,7 +187,7 @@ pub struct Setup {
 }
 
 /// What one program needs besides what every one gets.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Needs {
     /// The project.
     pub write: Vec<PathBuf>,
@@ -278,18 +285,10 @@ pub fn support_for(kind: Kind) -> Result<(), String> {
     let all = support();
     #[cfg(windows)]
     if all.is_err() && matches!(kind, Kind::Agent | Kind::Mcp | Kind::Server) {
-        return windows::container::support();
+        return Ok(());
     }
     let _ = kind;
     all
-}
-
-/// The same as [`sites_support`], for one kind.
-pub fn sites_support_for(kind: Kind) -> Result<(), String> {
-    if cfg!(windows) && support().is_err() {
-        return support_for(kind);
-    }
-    sites_support()
 }
 
 type Known = Option<(Instant, Result<(), String>)>;
@@ -412,7 +411,7 @@ pub fn set_up() -> Result<(), String> {
     let result = windows::set_up(&data);
     if result.is_ok() {
         // the programs run in the account from now on
-        windows::container::close_all(&data);
+        windows::token::close_all(&data);
     }
     *KNOWN.lock().unwrap_or_else(|e| e.into_inner()) = None;
     result
@@ -449,24 +448,39 @@ pub fn command(
     program: &Path,
     needs: &Needs,
 ) -> Result<Command, String> {
-    {
-        let mut s = state();
-        let new = Seen {
-            kind,
-            id: id.to_string(),
-            name: name.to_string(),
-        };
-        if !s.seen.contains(&new) {
-            s.seen.push(new);
-            s.seen
-                .sort_by_cached_key(|s| (s.kind, s.name.to_lowercase()));
-        }
+    command_by(kind, id, name, program, program, needs)
+}
+
+/// Lists a program among those that were started ([`seen`]).
+pub fn saw(kind: Kind, id: &str, name: &str) {
+    let mut s = state();
+    let new = Seen {
+        kind,
+        id: id.to_string(),
+        name: name.to_string(),
+    };
+    if !s.seen.contains(&new) {
+        s.seen.push(new);
+        s.seen
+            .sort_by_cached_key(|s| (s.kind, s.name.to_lowercase()));
     }
+}
+
+/// [`command`] that starts `by`, such as a shell, which starts `program`.
+fn command_by(
+    kind: Kind,
+    id: &str,
+    name: &str,
+    program: &Path,
+    by: &Path,
+    needs: &Needs,
+) -> Result<Command, String> {
+    saw(kind, id, name);
     let key = key(kind, id);
     let limited = state().setup.is_some() && allowed_sites(&key).is_some();
     if limited {
         // never without the limits the user asked for
-        sites_support_for(kind).map_err(|e| {
+        sites_support().map_err(|e| {
             format!("{name} is limited to some sites, which is not possible now: {e} See File > Program Access.")
         })?;
     }
@@ -483,7 +497,7 @@ pub fn command(
         cmd
     };
     if !is_fenced(kind, id) {
-        return Ok(give(Command::new(program)));
+        return Ok(give(Command::new(by)));
     }
     let (setup, folders) = {
         let s = state();
@@ -497,11 +511,10 @@ pub fn command(
     let only = door.as_ref().filter(|_| limited);
     #[cfg(windows)]
     if support().is_err() {
-        let port = door.as_ref().map(|d| d.port);
-        let cmd = windows::container::command(&key, program, &rules, port, limited, &setup.data)?;
+        let cmd = windows::token::command(&key, by, &rules, &setup.data)?;
         return Ok(give(cmd));
     }
-    fence(program, &rules, only, &setup.data, Held::Program).map(give)
+    fence(by, &rules, only, &setup.data, Held::Program).map(give)
 }
 
 /// The proxy for a program; `None` when its connections are its own affair.

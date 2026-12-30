@@ -78,10 +78,19 @@ jobs:
           path: crates/nex-lsp/pins.json
 
   limits:
-    name: Limits without an administrator
+    name: Limits without an administrator (${{ matrix.programs[0] }})
     if: inputs.limits
+    strategy:
+      fail-fast: false
+      matrix:
+        programs:
+          - [shell, git, 'git, changes', git over HTTPS, Python, Git Bash]
+          - [rust-analyzer, 'rust-analyzer, a project', cargo, cargo over HTTPS]
+          - [Pyright, Node.js, npx, TypeScript server]
+          - [Claude Code, Codex]
+          - [Gemini CLI, MCP server]
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
@@ -91,7 +100,18 @@ jobs:
       - uses: ./.github/actions/cargo-cache
         with:
           name: windows-small
-      - run: cargo run --locked -p nex-fence --example check -- container
+      - name: Try them
+        shell: bash
+        env:
+          PROGRAMS: ${{ toJSON(matrix.programs) }}
+        run: |
+          mapfile -t programs < <(jq -r '.[]' <<< "$PROGRAMS" | tr -d '\r')
+          cargo run --locked -p nex-fence --example check -- token "${programs[@]}"
+      - name: Try TLS with more groups
+        if: ${{ !cancelled() && matrix.programs[0] == 'rust-analyzer' }}
+        env:
+          NEX_FENCE_TRY: 5-11 5-4 5-15 2-0 2-1 5-64-10 5-113
+        run: cargo run --locked -p nex-fence --example check -- token 'cargo over HTTPS'
 
   # Every download of every system, looked up without fetching it.
   downloads:

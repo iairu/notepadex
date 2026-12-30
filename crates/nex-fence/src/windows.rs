@@ -28,8 +28,8 @@
 //! token. All use the same pipes, and end together.
 
 mod account;
-pub mod container;
 mod terminal;
+pub mod token;
 
 use crate::{Access, Rules};
 use serde_json::{json, Value};
@@ -141,7 +141,7 @@ pub fn run_if_asked() {
         outer(&args[1..])
     } else if first == INNER {
         inner()
-    } else if let Some(result) = container::run(first, &args[1..]) {
+    } else if let Some(result) = token::run(first, &args[1..]) {
         result
     } else if let Some(code) = account::run(&args) {
         Ok(code)
@@ -209,11 +209,6 @@ impl Sid {
 
     fn everyone() -> Sid {
         Sid::new(1, &[0])
-    }
-
-    /// Every container.
-    fn packages() -> Sid {
-        Sid::new(15, &[2, 1])
     }
 
     /// # Safety
@@ -682,24 +677,34 @@ fn limited(off: &[Sid], user: &Sid) -> Result<Handle, String> {
         let new = Handle(new);
         // The user may look at the programs and end them: File > Helper
         // Programs does.
-        let default = token_information(new.0, TokenDefaultDacl).ok_or("no default permissions")?;
-        let default: *const TOKEN_DEFAULT_DACL = default.as_ptr().cast();
-        let add = entry(user, GENERIC_ALL, false);
+        open_default(&new, std::slice::from_ref(user))?;
+        Ok(new)
+    }
+}
+
+/// Has what the programs with `token` make be open to `sids` too.
+fn open_default(token: &Handle, sids: &[Sid]) -> Result<(), String> {
+    let default = token_information(token.0, TokenDefaultDacl).ok_or("no default permissions")?;
+    let default: *const TOKEN_DEFAULT_DACL = default.as_ptr().cast();
+    let add: Vec<_> = sids.iter().map(|s| entry(s, GENERIC_ALL, false)).collect();
+    // SAFETY: Windows filled the buffer with that structure, and every
+    // pointer is to something that lives through its call.
+    unsafe {
         let mut acl: *mut ACL = null_mut();
-        let e = SetEntriesInAclW(1, &add, (*default).DefaultDacl, &mut acl);
+        let old = (*default).DefaultDacl;
+        let e = SetEntriesInAclW(add.len() as u32, add.as_ptr(), old, &mut acl);
         if e != ERROR_SUCCESS {
             return Err(reason(e));
         }
         let acl = List(acl);
         let set = TOKEN_DEFAULT_DACL { DefaultDacl: acl.0 };
         let ok = SetTokenInformation(
-            new.0,
+            token.0,
             TokenDefaultDacl,
             (&raw const set).cast(),
             size_of::<TOKEN_DEFAULT_DACL>() as u32,
         );
-        check(ok, "the default permissions cannot be set")?;
-        Ok(new)
+        check(ok, "the default permissions cannot be set")
     }
 }
 

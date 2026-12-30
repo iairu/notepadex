@@ -3040,6 +3040,34 @@ impl Worker {
         }
     }
 
+    /// The same for a server that runs on `on`, with the paths there.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn needs_there(
+        &self,
+        r: &Resolved,
+        root: &Path,
+        vars: &crate::config::Vars,
+        beside: Option<&Path>,
+        on: &nex_core::ssh::Server,
+    ) -> nex_fence::Needs {
+        let there = |p: &Path| nex_core::there::path_on(on, p).map(PathBuf::from);
+        let mut write = vec![root.to_path_buf()];
+        write.extend(self.folders.holding(&root.join("file")));
+        // (in WSL, which opens the files of Windows)
+        let data = |a: &String| a.contains("${dataDir}");
+        if matches!(&r.launch, Launch::Process { args, .. } if args.iter().any(data)) {
+            write.push(vars.data_dir());
+        }
+        nex_fence::Needs {
+            write: write.iter().filter_map(|p| there(p)).collect(),
+            read: (beside.and_then(Path::parent).into_iter())
+                .filter_map(there)
+                .collect(),
+            tools: r.env.clone(),
+            ..Default::default()
+        }
+    }
+
     /// Runs server `r` (or reaches it over TCP) as connection `id`.
     #[cfg(not(target_arch = "wasm32"))]
     #[allow(clippy::too_many_arguments)]
@@ -3096,35 +3124,45 @@ impl Worker {
                         .map_err(|e| format!("cannot make {}: {e}", dir.display()))?;
                 }
                 let args: &Vec<String> = &args.iter().map(|a| vars.fill_str(a)).collect();
+                // cd <root> && exec env K=V program args
+                let line = |program: &str, args: &[String]| {
+                    let mut line = String::from("exec env");
+                    let env = r.env.iter().map(|(k, v)| format!("{k}={v}"));
+                    for word in env.chain([program.to_string()]).chain(args.iter().cloned()) {
+                        line.push(' ');
+                        line.push_str(&nex_core::ssh::quote(&word));
+                    }
+                    line
+                };
+                let there = program.to_string_lossy().replace('\\', "/");
+                // the same within limits, when it has some there
+                let limited = |server: &nex_core::ssh::Server, script: &str| {
+                    let Some(fence) = crate::FENCE_THERE.get() else {
+                        return Ok(None);
+                    };
+                    let needs = self.needs_there(r, root, vars, beside, server);
+                    let kind = nex_fence::Kind::Server;
+                    let script = fence(server, kind, &r.id, &r.id, &there, needs, script)?;
+                    Ok::<_, String>(script.map(|s| {
+                        let script = nex_core::there::sh(&s);
+                        nex_core::ssh::login_shell(server, &script)
+                    }))
+                };
                 let mut cmd = match wsl {
-                    // ssh <server> 'cd <root> && exec env K=V program args',
-                    // in the user's login shell there
+                    // over ssh, in the user's login shell there
                     None if ssh.is_some() => {
                         let server = ssh.unwrap();
                         let remote_root = nex_core::ssh::locate(root)
                             .map(|(_, p)| p)
                             .unwrap_or_default();
-                        let mut line = String::from("exec env");
-                        for (k, v) in &r.env {
-                            line.push(' ');
-                            line.push_str(&nex_core::ssh::quote(&format!("{k}={v}")));
-                        }
-                        line.push(' ');
-                        line.push_str(&nex_core::ssh::quote(
-                            &program.to_string_lossy().replace('\\', "/"),
-                        ));
-                        for a in args {
-                            line.push(' ');
-                            line.push_str(&nex_core::ssh::quote(a));
-                        }
-                        let script = nex_core::ssh::in_dir(&remote_root, &line);
-                        nex_core::ssh::command(server, &nex_core::ssh::login_shell(server, &script))
+                        let script = nex_core::ssh::in_dir(&remote_root, &line(&there, args));
+                        let script = limited(server, &script)?
+                            .unwrap_or_else(|| nex_core::ssh::login_shell(server, &script));
+                        nex_core::ssh::command(server, &script)
                     }
                     // wsl.exe -d <distro> --cd <root> -e env PATH=... program args
                     Some(d) => {
                         let linux_root = nex_core::wsl::linux_path(d, root);
-                        let env: Vec<(String, String)> =
-                            r.env.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
                         // paths among the arguments (C:\x) as the distro names them
                         let args: Vec<String> = args
                             .iter()
@@ -3137,13 +3175,19 @@ impl Worker {
                                 }
                             })
                             .collect();
-                        nex_core::wsl::command(
-                            &d.name,
-                            linux_root.as_deref(),
-                            &program.to_string_lossy().replace('\\', "/"),
-                            &args,
-                            &env,
-                        )
+                        let server = nex_core::ssh::Server::wsl(d);
+                        let folder = linux_root.as_deref().unwrap_or_default();
+                        let script = nex_core::ssh::in_dir(folder, &line(&there, &args));
+                        match limited(&server, &script)? {
+                            Some(script) => nex_core::ssh::command(&server, &script),
+                            None => nex_core::wsl::command(
+                                &d.name,
+                                linux_root.as_deref(),
+                                &there,
+                                &args,
+                                &r.env,
+                            ),
+                        }
                     }
                     None => {
                         let mut cmd = nex_fence::command(

@@ -1,4 +1,5 @@
-//! Restricted Mode on servers, in WSL and in dev containers: brings the
+//! Restricted Mode on servers, in WSL and in dev containers, and the limits
+//! of language servers and agents there ([`helper`]): brings the
 //! program that keeps it up there (nex_fence::there) to each server that
 //! needs it, and stays in touch with it about the sites.
 //!
@@ -6,8 +7,9 @@
 //! the server waits for the program when it is not there yet.
 
 use nex_core::ssh::{command, login_shell, run_input, Server};
-use nex_core::there::{label, run, sh};
-use nex_fence::there::{self, Support};
+use nex_core::there::{label, path_on, run, sh};
+use nex_fence::there::{self, Helper, Support};
+use nex_fence::{Folder, Kind, Needs};
 use std::collections::{BTreeMap, HashMap};
 use std::io::{BufRead, BufReader, Write};
 use std::process::Stdio;
@@ -105,7 +107,68 @@ fn look(server: &Server) -> Result<Support, String> {
     Support::parse(&said).ok_or_else(|| "it did not answer".into())
 }
 
-/// The code of project `id` starts on `server`, and may connect to `sites`:
+/// The script for `/bin/sh` that runs `script` on `server` within the limits
+/// of File > Program Access, `None` when it runs without them there. `script`
+/// starts `program`, a language server or an agent, which needs `needs`: all
+/// with the paths of the server.
+pub fn helper(
+    server: &Server,
+    kind: Kind,
+    id: &str,
+    name: &str,
+    program: &str,
+    needs: Needs,
+    script: &str,
+) -> Result<Option<String>, String> {
+    nex_fence::saw(kind, id, name);
+    let settings = nex_fence::settings();
+    if nex_fence::setup().is_none() || !settings.fences(kind, id) {
+        return Ok(None);
+    }
+    let mut helper = Helper {
+        kind,
+        id: id.into(),
+        name: format!("{name} on {}", label(server)),
+        program: program.into(),
+        needs,
+        folders: (settings.folders.iter())
+            .filter_map(|f| {
+                let path = path_on(server, &f.path)?.into();
+                Some(Folder { path, ..*f })
+            })
+            .collect(),
+        sites: None,
+    };
+    helper.sites = nex_fence::allowed_sites(&helper.key());
+    let limited = helper.sites.is_some();
+    // never without the limits the user asked for
+    let without = |why: &str| {
+        match limited {
+        true => Err(format!(
+            "{} is limited to some sites, which is not possible there: {why} See File > Program Access.",
+            helper.name
+        )),
+        false => Ok(None),
+    }
+    };
+    if !built() {
+        return without("This build of NotepadEX does not have the program for servers.");
+    }
+    prepare(server, || {});
+    // (what is not known yet, the server decides when it starts)
+    match support(server) {
+        Some(Err(e)) => return without(&e),
+        Some(Ok(Support { files: Err(e), .. })) => return without(&e),
+        Some(Ok(Support { sites: Err(e), .. })) if limited => return without(&e),
+        _ => {}
+    }
+    if limited {
+        follow(server, &helper.key(), helper.sites.clone());
+    }
+    Ok(Some(helper.there(script)))
+}
+
+/// The code of project `id`, or the [`Helper`] with that key, starts on `server`, and may connect to `sites`:
 /// what is refused is told from now on.
 pub fn follow(server: &Server, id: &str, sites: Sites) {
     let mut all = servers();

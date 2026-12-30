@@ -1,7 +1,7 @@
 //! Tries the fence on this computer with real programs, each without it and
 //! inside it: `cargo run -p nex-fence --example check`. The workflow
 //! "NotepadEX" (ci.yml) runs it before a release. On Windows it needs an
-//! administrator: it adds the account and removes it again. With `container`
+//! administrator: it adds the account and removes it again. With `token`
 //! as the first argument it tries what Windows can do without the account.
 //!
 //! It makes `nex-fence-check` in the home folder and removes it again.
@@ -305,8 +305,8 @@ fn beat(file: &Path) -> ! {
 fn main() {
     nex_fence::run_if_asked();
     let mut args: Vec<String> = std::env::args().skip(1).collect();
-    let container = args.first().is_some_and(|a| a == "container");
-    if container {
+    let token = args.first().is_some_and(|a| a == "token");
+    if token {
         args.remove(0);
     }
     if args.first().is_some_and(|a| a == "probe") {
@@ -356,14 +356,14 @@ fn main() {
     });
     #[cfg(windows)]
     {
-        if !container {
+        if !token {
             println!("account: {:?}", nex_fence::set_up());
         }
         let _ = std::fs::create_dir(SHARED);
     }
     println!("system: {:?}", nex_fence::support());
     println!("agents: {:?}", nex_fence::support_for(Kind::Agent));
-    println!("sites: {:?}", nex_fence::sites_support_for(Kind::Agent));
+    println!("sites: {:?}", nex_fence::sites_support());
     let only: RefCell<Option<Vec<String>>> = RefCell::new(None);
     let other = base.join("other");
     std::fs::create_dir_all(&other).unwrap();
@@ -474,7 +474,7 @@ fn main() {
 
     'code: {
         // (which needs the account)
-        if container {
+        if token {
             break 'code;
         }
         // a project's own code: the same, and no more
@@ -706,7 +706,9 @@ fn main() {
         ("git", "git", &git, "github.com"),
         ("Node.js", "node", &["-e", fetch], "registry.npmjs.org"),
     ];
-    if let Err(e) = nex_fence::sites_support_for(Kind::Agent) {
+    if token {
+        // (which need the account)
+    } else if let Err(e) = nex_fence::sites_support() {
         println!("WRONG: sites cannot be limited: {e}");
         failed += 1;
     } else {
@@ -793,7 +795,9 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
     };
     let programs: Vec<(&str, &str, Vec<&str>, Then)> = vec![
         ("shell", shell.0, shell.1.to_vec(), Then::Finish),
+        ("Git Bash", if cfg!(windows) { r"C:\Program Files\Git\bin\bash" } else { "bash" }, vec!["-c", "ls | cat && echo x > bash.txt && git status 2> /dev/null"], Then::Finish),
         ("git", "git", vec!["status"], Then::Finish),
+        ("git, changes", "git", vec!["-c", "user.name=a", "-c", "user.email=a@b", "commit", "--allow-empty", "-m", "x"], Then::Finish),
         ("git over HTTPS", "git", vec!["ls-remote", "https://github.com/dtolnay/itoa", "HEAD"], Then::Finish),
         ("cargo over HTTPS", "cargo", vec!["search", "itoa"], Then::Finish),
         ("Python", if cfg!(windows) { "python" } else { "python3" }, vec!["-c", "import ssl,subprocess,sys,tempfile; tempfile.TemporaryFile(); print(subprocess.check_output([sys.executable,'-c','print(1)']))"], Then::Finish),
@@ -801,6 +805,7 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
         ("npx", "npx", vec!["--version"], Then::Finish),
         ("cargo", "cargo", vec!["check"], Then::Finish),
         ("rust-analyzer", "rust-analyzer", vec![], Then::Lsp),
+        ("rust-analyzer, a project", "rust-analyzer", vec!["diagnostics", "."], Then::Finish),
         ("TypeScript server", "npx", vec!["-y", "-p", "typescript@5", "-p", "typescript-language-server", "typescript-language-server", "--stdio"], Then::Lsp),
         ("Pyright", "npx", vec!["-y", "-p", "pyright", "pyright-langserver", "--stdio"], Then::Lsp),
         ("MCP server", "npx", vec!["-y", "@modelcontextprotocol/server-everything"], Then::Mcp),
@@ -851,7 +856,7 @@ const a=await fetch('https://registry.npmjs.org/itoa');console.log('fetched',a.s
     }
     #[cfg(windows)]
     {
-        if !container {
+        if !token {
             println!(
                 "removed: {:?}, {:?}",
                 nex_fence::remove(),

@@ -12,8 +12,9 @@
 //! about one counts from the next start of NotepadEX on.
 //!
 //! A project's own code, terminals and notebooks have a fence of their own
-//! (crate::restricted), also on servers, in WSL and in dev containers. Not
-//! fenced in there: agents and language servers.
+//! (crate::restricted), also on servers, in WSL and in dev containers. Agents
+//! and language servers are fenced in there with the choices made here
+//! ([`crate::restricted::there::helper`]).
 #![cfg_attr(target_arch = "wasm32", allow(dead_code))]
 
 use crate::app::App;
@@ -161,6 +162,7 @@ pub fn start() {
         log: Some(crate::app::local_config_dir().join("connections.jsonl")),
     });
     nex_fence::set(parse(&std::fs::read_to_string(file()).unwrap_or_default()));
+    let _ = nex_lsp::FENCE_THERE.set(crate::restricted::there::helper);
 }
 
 /// An empty folder for a program that is started without a project.
@@ -216,7 +218,12 @@ fn apply(app: &mut App, ctx: &egui::Context, settings: Settings) {
         s
     };
     let same = but_sites(&before) == but_sites(&settings);
+    let keys: std::collections::BTreeSet<String> =
+        (before.sites.keys().chain(settings.sites.keys()).cloned()).collect();
     nex_fence::set(settings);
+    for k in keys {
+        crate::restricted::there::changed(&k, &nex_fence::allowed_sites(&k));
+    }
     if !same {
         restart(app, ctx);
     }
