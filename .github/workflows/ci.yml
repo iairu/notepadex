@@ -129,6 +129,20 @@ jobs:
       - name: cargo fmt
         run: cargo fmt --all -- --check
 
+  # Every version of every package that NotepadEX uses was looked at, by us or
+  # by somebody we trust with it, or is listed as not looked at
+  # (supply-chain/, docs/PACKAGES.md). So a new one does not get in unseen.
+  reviews:
+    name: Reviewed packages
+    needs: detect
+    if: needs.detect.outputs.rust == 'true' && needs.detect.outputs.check == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: cargo vet
+        run: .github/scripts/scan-packages.sh reviews
+
   test:
     name: Tests and Clippy (Windows)
     needs: detect
@@ -278,6 +292,16 @@ jobs:
           bash build-app.sh
       - name: Zip the web app
         run: .github/scripts/package-web.sh "$version"
+      # Which packages of others are in it, and what it was compiled with.
+      - name: List what it was made from
+        run: python3 .github/scripts/provenance.py parts "$version" web
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-info-web
+          if-no-files-found: error
+          path: |
+            build-info
+            dist/*.sbom.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: notepadex-web
@@ -333,6 +357,16 @@ jobs:
         run: cargo build --workspace --release ${{ needs.detect.outputs.lockfile }} --target ${{ matrix.target }}
       - name: Collect the program files
         run: .github/scripts/package.sh "${{ matrix.target }}" "$version"
+      # Which packages of others are in it, and what it was compiled with.
+      - name: List what it was made from
+        run: python .github/scripts/provenance.py parts "$version" windows-x64
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-info-windows-x64
+          if-no-files-found: error
+          path: |
+            build-info
+            dist/*.sbom.json
       - name: Build the installer
         id: installer
         timeout-minutes: 5
@@ -414,11 +448,46 @@ jobs:
             dist/installer-logs
             dist/real-app
 
+  # GitHub signs which workflow made these packages and from which files
+  # (docs/RELEASING.md, "What a release was built from"). release.yml publishes
+  # them as they are, and tools/sign-release.ps1 looks for this. A job of its
+  # own, because nothing that is compiled may get these permissions.
+  attest:
+    name: Prove what the packages were built from
+    needs: [web, build]
+    # (a pull request from a fork gets no such permission)
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      attestations: write
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: notepadex-*
+          merge-multiple: true
+          path: packages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: build-info-*
+          merge-multiple: true
+          path: parts
+      - uses: ./.github/actions/attest
+        with:
+          packages: packages
+          parts: parts
+
   # Notes that every job above passed on these files, and the version of the
   # packages. .github/scripts/tested-run.sh looks for it.
   tested:
     name: Remember what was checked
-    needs: [detect, fmt, test, fence, web, build]
+    needs: [detect, fmt, reviews, test, fence, web, build, attest]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

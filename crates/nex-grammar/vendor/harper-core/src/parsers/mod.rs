@@ -19,8 +19,12 @@ pub use plain_english::PlainEnglish;
 
 use crate::{LSend, Token, TokenStringExt};
 
-#[cfg_attr(feature = "concurrent", blanket(derive(Ref, Box, Arc)))]
-#[cfg_attr(not(feature = "concurrent"), blanket(derive(Ref, Box, Rc)))]
+// NotepadEX: one by one. The macro writes several in an order that changes with
+// every build (NOTEPADEX.md).
+#[blanket(derive(Ref))]
+#[blanket(derive(Box))]
+#[cfg_attr(feature = "concurrent", blanket(derive(Arc)))]
+#[cfg_attr(not(feature = "concurrent"), blanket(derive(Rc)))]
 pub trait Parser: LSend {
     fn parse(&self, source: &[char]) -> Vec<Token>;
 }
