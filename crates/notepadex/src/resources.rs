@@ -308,6 +308,11 @@ const NOTEPADEX_IDS: &str = concat!(
     // system's text size (see system_prefs.rs)
     "#define IDC_CHECK_FOLLOWMOTION 27336\n",
     "#define IDC_CHECK_FOLLOWTEXTSIZE 27337\n",
+    // Dark Mode > High Contrast (see contrast.rs)
+    "#define IDC_CONTRAST_GB_STATIC 27338\n",
+    "#define IDC_RADIO_CONTRAST_SYSTEM 27339\n",
+    "#define IDC_RADIO_CONTRAST_ON 27340\n",
+    "#define IDC_RADIO_CONTRAST_OFF 27341\n",
     // MISC. > Disable smooth-scrolling, Middle-click scrolling (see
     // motion.rs, autoscroll.rs)
     "#define IDC_CHECK_NOSMOOTHSCROLL 27309\n",
@@ -324,6 +329,13 @@ const NOTEPADEX_IDS: &str = concat!(
     // MISC. > Terminal (see terminal/desktop.rs)
     "#define IDC_COMBO_TERMINALSHELL 27320\n",
     "#define IDC_TERMINALSHELL_STATIC 27321\n",
+    // MISC. > Line Under the Caret (see line_notes.rs)
+    "#define IDC_LINENOTES_STATIC 27940\n",
+    "#define IDC_CHECK_SAYERRORS 27941\n",
+    "#define IDC_CHECK_SAYSPELLING 27942\n",
+    "#define IDC_CHECK_SAYCHANGES 27943\n",
+    "#define IDC_CHECK_SAYBREAKPOINTS 27944\n",
+    "#define IDC_CHECK_LINESOUNDS 27945\n",
     // Cloud & Link > Pictures in Documents (see doc_sources.rs)
     "#define IDC_WEBPICTURES_GB_STATIC 27313\n",
     "#define IDC_CHECK_WEBPICTURES 27314\n",
@@ -707,6 +719,16 @@ BEGIN
     LTEXT           "Encrypts unsaved text and saved passwords, also without a system keyring.",IDC_MASTERPASSWORD_STATIC,181,189,200,8
 END
 
+IDD_PREFERENCE_SUB_DARKMODE DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "High Contrast",IDC_CONTRAST_GB_STATIC,37,165,380,32,BS_CENTER
+    CONTROL         "Follow the system",IDC_RADIO_CONTRAST_SYSTEM,"Button",BS_AUTORADIOBUTTON | WS_GROUP,45,178,100,10
+    CONTROL         "On",IDC_RADIO_CONTRAST_ON,"Button",BS_AUTORADIOBUTTON,150,178,60,10
+    CONTROL         "Off",IDC_RADIO_CONTRAST_OFF,"Button",BS_AUTORADIOBUTTON,215,178,60,10
+END
+
 IDD_PREFERENCE_SUB_CLOUD_LINK DIALOGEX 115, 10, 460, 205
 STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
@@ -735,6 +757,12 @@ BEGIN
     LTEXT           "",IDC_COMMANDLINETOOLS_STATIC,49,197,200,8
     LTEXT           "Default shell:",IDC_TERMINALSHELL_STATIC,270,115,50,8
     COMBOBOX        IDC_COMBO_TERMINALSHELL,322,113,110,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "A screen reader says these when the caret comes to a line that has them.",IDC_LINENOTES_STATIC,37,206,300,8
+    CONTROL         "Errors and warnings",IDC_CHECK_SAYERRORS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,216,100,10
+    CONTROL         "Spelling and grammar",IDC_CHECK_SAYSPELLING,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,140,216,100,10
+    CONTROL         "Changed lines",IDC_CHECK_SAYCHANGES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,243,216,80,10
+    CONTROL         "Breakpoints and bookmarks",IDC_CHECK_SAYBREAKPOINTS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,326,216,120,10
+    CONTROL         "Play a sound for them, also without a screen reader",IDC_CHECK_LINESOUNDS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,228,300,10
 END
 "#;
 

@@ -13,6 +13,10 @@
 /** What several parts use; it comes before any other. */
 const SHARED = 0;
 
+// The parts that are compiled: a worker (web_work.js) is handed those of the
+// page, and need not fetch them again.
+const compiled = (globalThis.notepadexParts ??= []);
+
 let app = null;
 let id = "";
 let count = 0;
@@ -20,7 +24,7 @@ let count = 0;
 const isLoaded = (n) => app[`nex:part${n}`].value !== 0;
 
 function partUrl(n) {
-  return new URL(`parts/${id}/${n}.wasm`, document.baseURI);
+  return new URL(`parts/${id}/${n}.wasm`, globalThis.document?.baseURI ?? location.href);
 }
 
 /** The app's exports, before anything else is done with it. */
@@ -29,12 +33,14 @@ export function startParts(exports) {
   const names = Object.keys(exports);
   id = names.find((n) => n.startsWith("nex:id:"))?.slice(7) ?? "";
   count = names.filter((n) => /^nex:part\d+$/.test(n)).length;
-  window.addEventListener("notepadex-ready", fetchParts, { once: true });
+  // (a worker loads only those that it uses)
+  if (globalThis.window) window.addEventListener("notepadex-ready", fetchParts, { once: true });
 }
 
 function start(n, module) {
   if (isLoaded(n)) return;
   new WebAssembly.Instance(module, { nex: app });
+  compiled[n] = module;
   app[`nex:part${n}`].value = 1;
 }
 
@@ -91,8 +97,10 @@ export function loadPart(n) {
   if (n !== SHARED && !isLoaded(SHARED)) loadPart(SHARED);
   while (!isLoaded(n)) {
     try {
-      start(n, new WebAssembly.Module(fetchNow(n)));
+      start(n, compiled[n] ?? new WebAssembly.Module(fetchNow(n)));
     } catch (err) {
+      // a worker cannot ask: the page does its work then
+      if (!globalThis.window) throw err;
       console.error("NotepadEX: a part of the app could not be loaded", err);
       const again = window.confirm(
         "NotepadEX needs a part of the app that could not be downloaded. Check your connection, then choose OK to try again.\n\n" +

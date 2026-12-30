@@ -362,11 +362,7 @@ impl Docking {
             root: ui.unique_id(),
         };
         self.focus.begin(&ctx, pane);
-        let grab = ui.interact(
-            bar,
-            ui.scope_id().with(("dock_caption", key)),
-            Sense::drag(),
-        );
+        let grab = ui.interact(bar, ui.scope_id().with(("dock_caption", key)), Sense::DRAG);
         ui.painter().rect_filled(bar, 0.0, t.soft_bg);
         ui.painter().with_clip_rect(bar).text(
             bar.left_center() + vec2(6.0, 0.0),
@@ -379,7 +375,7 @@ impl Docking {
         if self.focus.is(key) {
             let line = Rect::from_min_size(bar.min, vec2(bar.width(), crate::panel_keys::LINE));
             ui.painter()
-                .rect_filled(line, 0.0, crate::panel_keys::ORANGE);
+                .rect_filled(line, 0.0, crate::roles::roles().focus);
         }
         let button = |ui: &mut Ui, x: f32, salt: &str, tip: &str| {
             let r = Rect::from_center_size(pos2(x, bar.center().y), vec2(16.0, 16.0));

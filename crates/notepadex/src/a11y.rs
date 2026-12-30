@@ -20,6 +20,7 @@ pub fn enabled(ctx: &Context) -> bool {
 /// A region only the mouse uses (a window edge to resize, the title bar to
 /// drag): kept out of what a screen reader reads.
 pub fn hidden(resp: &Response) {
+    crate::tab_order::skip(resp);
     resp.ctx
         .accesskit_node_builder(resp.id, |node| node.set_hidden());
 }
@@ -75,6 +76,7 @@ pub fn tab(resp: &Response, label: &str, selected: bool) {
 
 /// A row of a painted list (the panels, the completion list).
 pub fn item(resp: &Response, label: &str, selected: bool) {
+    crate::tab_order::item(resp, selected);
     selectable(resp, Role::ListItem, label, selected);
 }
 
@@ -371,7 +373,7 @@ pub fn editor(
     resp: &Response,
     doc: &Document,
     lines: (usize, usize),
-    place: &crate::a11y_text::Place,
+    place: &dyn crate::a11y_text::Places,
     headings: Option<&crate::a11y_text::Headings>,
     read_only: bool,
 ) {
@@ -493,6 +495,7 @@ mod tests {
             col_w: 8.0,
             tab: 4,
             advances: None,
+            marks: None,
         };
         editor(ui, &resp, d, (0, d.len_lines()), &place, None, false);
     }
@@ -807,6 +810,11 @@ impl egui::Plugin for Outputs {
             name_fields(&mut update.nodes);
             name_questions(&mut update.nodes);
         }
+        crate::a11y_items::deliver(
+            ctx,
+            self.viewport,
+            output.platform_output.accesskit_update.as_mut(),
+        );
         let _given = crate::a11y_text::deliver(ctx, self.viewport, output);
         #[cfg(target_arch = "wasm32")]
         if let (true, Some(update)) = (_given, &output.platform_output.accesskit_update) {

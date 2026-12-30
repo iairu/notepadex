@@ -163,6 +163,8 @@ fn forbid(risk: Risk) -> Result<(), String> {
 pub(super) struct Window {
     /// The option being turned on, and what is typed for it.
     asked: Option<Risk>,
+    /// The field for its words gets the keyboard.
+    focus: bool,
     typed: String,
     error: Option<String>,
 }
@@ -241,6 +243,7 @@ fn contents(ui: &mut egui::Ui, w: &mut Window) {
                         w.error = forbid(risk).err();
                     } else {
                         w.asked = Some(risk);
+                        w.focus = true;
                     }
                 }
             });
@@ -272,7 +275,8 @@ fn ask(ui: &mut egui::Ui, risk: Risk, w: &mut Window) {
         if ui.memory(|m| m.has_focus(id)) {
             ui.input_mut(|i| i.events.retain(|e| !matches!(e, Event::Paste(_))));
         }
-        let first = w.typed.is_empty() && ui.memory(|m| m.focused().is_none());
+        let nobody = w.typed.is_empty() && ui.memory(|m| m.focused().is_none());
+        let first = std::mem::take(&mut w.focus) || nobody;
         let field = ui.add(
             egui::TextEdit::singleline(&mut w.typed)
                 .id(id)

@@ -32,3 +32,5 @@ pub mod web_fs;
 pub mod web_settings;
 #[cfg(target_arch = "wasm32")]
 pub mod web_store;
+#[cfg(target_arch = "wasm32")]
+pub mod web_work;

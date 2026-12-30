@@ -79,7 +79,7 @@ Releases up to 0.6.19 have no such statements. To sign one of those, add `-Witho
 
 The statements come from GitHub. Only a build on another computer shows that GitHub's machines did what they say. With `-Rebuild`, `sign-release.ps1` builds the Linux packages again on yours before it signs, in [Docker](https://www.docker.com/products/docker-desktop/), from the code of the tag and with the same Rust. Then it compares every file in them ([`tools/rebuild-linux.sh`](../tools/rebuild-linux.sh)). It takes 20 minutes to an hour, and refuses to sign when a file differs.
 
-Everything that is compiled has to come out the same each time for this. Up to 0.6.19 it did not: a macro in a package of others wrote its code in another order with every build. Such a mistake shows as a program of the same size in which many bytes differ.
+Everything that is compiled has to come out the same each time for this. Up to 0.6.19 it did not: one package of others wrote its code in another order with every build, and another put new random numbers into the program. Such a mistake shows as a program of the same size in which some bytes differ. `CONST_RANDOM_SEED` in [`.cargo/config.toml`](../.cargo/config.toml) takes care of the random numbers.
 
 The Windows packages cannot be compared like that on just any computer, because the program also depends on the version of Microsoft's compiler and on the folder it was compiled in. The workflow [Build a release again](../.github/workflows/rebuild.yml), started by hand, does it on another of GitHub's machines, for Linux too. It compares the programs in the .zip and in the installer. The installer itself is never the same, because each has a [certificate of its own](../installer/build.sh) in it. The macOS packages are not compared.
 

@@ -256,7 +256,7 @@ fn panel(ui: &mut Ui, side: &mut Side, r: Rect, which: usize, t: &Theme) -> Ui {
     let resp = ui.interact(
         grip,
         ui.scope_id().with(("diagram_grip", which)),
-        Sense::drag(),
+        Sense::DRAG,
     );
     if resp.hovered() || resp.dragged() {
         ui.ctx().set_cursor_icon(egui::CursorIcon::ResizeHorizontal);

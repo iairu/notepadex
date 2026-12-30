@@ -228,6 +228,7 @@ fn apply(app: &mut App, ctx: &egui::Context, settings: Settings) {
     let keys: std::collections::BTreeSet<String> =
         (before.sites.keys().chain(settings.sites.keys()).cloned()).collect();
     nex_fence::set(settings);
+    nex_lsp::share::choices_changed();
     for k in keys {
         crate::restricted::there::changed(&k, &nex_fence::allowed_sites(&k));
     }

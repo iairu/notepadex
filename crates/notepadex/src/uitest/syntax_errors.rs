@@ -61,7 +61,7 @@ fn go(ui: &mut Ui, pos: usize) {
 fn red(ui: &mut Ui) -> usize {
     let r = ui.app().tabs[0].view.text_rect.unwrap();
     let p = ui.picture();
-    let red = crate::lsp_ui::severity_color(1).to_array();
+    let red = crate::lsp_ui::severity_line(1).to_array();
     let rows = r.top() as usize..(r.top() + 200.0) as usize;
     rows.flat_map(|y| (r.left() as usize..r.left() as usize + 400).map(move |x| (x, y)))
         .filter(|(x, y)| {

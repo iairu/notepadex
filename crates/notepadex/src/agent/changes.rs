@@ -11,7 +11,8 @@ use super::checkpoints::Checkpoint;
 use super::unsafe_options::{allowed, Risk};
 use super::{diff_lines, diff_ui, tools, DiffLine};
 use crate::app::App;
-use egui::{Color32, RichText, Ui};
+use crate::roles::roles;
+use egui::{RichText, Ui};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -280,17 +281,7 @@ pub fn bar(app: &mut App, ui: &mut Ui, bar: egui::Rect, index: usize) {
                 .small_button(tr("Accept").as_ref())
                 .on_hover_text(tr("Keep what the agent changed").as_ref())
                 .clicked();
-            let (red, green) = if ui.visuals().dark_mode {
-                (
-                    Color32::from_rgb(235, 110, 110),
-                    Color32::from_rgb(95, 210, 120),
-                )
-            } else {
-                (
-                    Color32::from_rgb(180, 30, 30),
-                    Color32::from_rgb(20, 120, 40),
-                )
-            };
+            let (red, green) = (roles().bad, roles().good);
             let mut text = egui::text::LayoutJob::default();
             for (s, colour) in [
                 (format!("+{} ", c.added), green),

@@ -7,13 +7,16 @@
 //! * **Material Icon Theme** ([`crate::material`], MIT): the default icons
 //!   of files and folders.
 //!
+//! The two themes for high contrast ([`high_contrast`]) are NotepadEX's own.
+//!
 //! An extension of the same id installed into the store takes the place of
 //! the built-in copy, so that a newer release can be installed over it.
 
 use crate::manifest::Manifest;
 use crate::store::Extension;
-use crate::theme::ThemeFamily;
+use crate::theme::{Appearance, ThemeDef, ThemeFamily};
 use std::path::PathBuf;
+use std::sync::OnceLock;
 
 /// The theme used in light mode until another is chosen.
 pub const DEFAULT_LIGHT_THEME: &str = "Catppuccin Latte";
@@ -47,6 +50,33 @@ const BUILTIN: &[Builtin] = &[
 
 /// The extension of the default icon theme.
 const ICONS_ID: &str = "material-icon-theme";
+
+/// The themes for high contrast, light and dark. They are not listed as an
+/// extension: Preferences > Dark Mode > High Contrast shows them, whatever
+/// theme is chosen and which extensions are on.
+pub fn high_contrast(dark: bool) -> &'static ThemeDef {
+    static FAMILY: OnceLock<ThemeFamily> = OnceLock::new();
+    let family = FAMILY.get_or_init(|| {
+        ThemeFamily::parse(include_str!("../assets/high-contrast/high-contrast.json"))
+            .expect("the high contrast themes")
+    });
+    let wanted = if dark {
+        Appearance::Dark
+    } else {
+        Appearance::Light
+    };
+    let mut themes = family.themes.iter();
+    themes
+        .find(|t| t.appearance == wanted)
+        .expect("one of each")
+}
+
+/// Whether `def` is one of [`high_contrast`].
+pub fn is_high_contrast(def: &ThemeDef) -> bool {
+    [false, true]
+        .iter()
+        .any(|d| high_contrast(*d).name == def.name)
+}
 
 /// The license of each built-in extension, by id.
 pub fn license(id: &str) -> Option<&'static str> {
@@ -97,7 +127,6 @@ pub fn extensions() -> Vec<Extension> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::Appearance;
 
     #[test]
     fn catppuccin_has_its_four_flavours() {

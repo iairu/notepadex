@@ -19,6 +19,7 @@
 //! `syntax_color` or with [`StyleSheet::style_for`].
 
 pub mod errors;
+pub mod far;
 pub mod grammars;
 pub mod lexers;
 pub mod npp_style;
@@ -43,9 +44,7 @@ pub use outlined::Outlined;
 pub use parser::Parser;
 pub use registry::{ExtensionLanguage, HighlightConfig, Loading, Registry};
 pub use runnables::{Runnable, RunnablesConfig};
-pub use syntax::{drop_behind, DocSyntax, Items, Span, LONG};
-#[cfg(not(target_arch = "wasm32"))]
-pub use syntax::{Highlights, SHORT};
+pub use syntax::{drop_behind, DocSyntax, Highlights, Items, Span, LONG, SHORT};
 pub use tree_sitter::{InputEdit, Point};
 
 #[cfg(test)]

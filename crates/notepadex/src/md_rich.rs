@@ -376,6 +376,8 @@ pub fn extras(bg: egui::Color32, fg: egui::Color32) -> egui_commonmark::Extras {
         tag: live::code_band(fg, bg),
         link: live::link_colour(bg),
         rule: live::mix(bg, fg, 0.25),
+        // (its colours of code are fixed)
+        plain_code: crate::roles::high(),
     }
 }
 

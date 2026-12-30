@@ -35,6 +35,42 @@ from real_app import APART, WINDOWS, App, Failed, Linux, Portable, Windows, chec
 NOTES = "first line of notes\nsecond line has apples\n\nfourth line, the end\n"
 OTHER = "other file text\nand more of it\n"
 HEADINGS = "# Top heading\n\nintroduction\n\n## Sub heading\n\nlast words\n"
+CODE = "let one = 1;\nlet two = ;\nlet three = 3;\nlet four = 4;\n"
+TABLE = "Name,Price\nTea,3.20\nCoffee,4.50\n"
+BOARD = """{"nodes": [
+{"id": "b", "type": "text", "text": "Build", "x": 300, "y": 0, "width": 200, "height": 80},
+{"id": "a", "type": "text", "text": "Plan", "x": 0, "y": 0, "width": 200, "height": 80}],
+"edges": [{"id": "e", "fromNode": "a", "toNode": "b", "label": "then"}]}
+"""
+
+
+def pdf(*pages: tuple[str, ...]) -> str:
+    """A PDF with lines of text on its pages."""
+    kids = " ".join(f"{4 + 2 * i} 0 R" for i in range(len(pages)))
+    objects = [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+    for i, lines in enumerate(pages):
+        objects.append(
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            f"/Contents {5 + 2 * i} 0 R /Resources << /Font << /F1 3 0 R >> >> >>"
+        )
+        text = " 0 -40 Td ".join(f"({line}) Tj" for line in lines)
+        text = f"BT /F1 24 Tf 72 700 Td {text} ET"
+        objects.append(f"<< /Length {len(text)} >>\nstream\n{text}\nendstream")
+    out, at = "%PDF-1.4\n", []
+    for i, o in enumerate(objects):
+        at.append(len(out))
+        out += f"{i + 1} 0 obj\n{o}\nendobj\n"
+    table = "".join(f"{a:010} 00000 n \n" for a in at)
+    size = len(objects) + 1
+    end = f"trailer\n<< /Size {size} /Root 1 0 R >>\nstartxref\n{len(out)}\n%%EOF\n"
+    return f"{out}xref\n0 {size}\n0000000000 65535 f \n{table}{end}"
+
+
+PDF = pdf(("Quarterly report", "Sales went up"), ("Details",))
 
 
 # ----- the screen readers ----------------------------------------------------
@@ -350,7 +386,7 @@ def use(t: Test, files: dict[str, Path]) -> None:
     t.press("Delete a character", "backspace", "space", never=("window|frame",))
     t.type("Type a space", " ")
     t.press("Read the changed line", "up", "first line")
-    t.press("Read the changed line", "down", "pears second line has apples")
+    t.press("Read the changed line", "down", "pears second line has apples", "changed line")
 
     # finding
     t.press("Open Find", "ctrl+f", r"\bFind\b.*dialog", r"Find what")
@@ -386,6 +422,38 @@ def use(t: Test, files: dict[str, Path]) -> None:
     t.press("Next heading", "alt+pagedown", "Sub heading")
     t.press("To the start", "ctrl+home", "Top heading")
     t.step("Read on to the end", t.reader.say_all, "introduction", "Sub heading", "last words", rest=1.5)
+
+    # a table: each cell with the header of its column
+    t.step("Open a CSV file", lambda: app.launch(files["table"]), name("prices.csv"))
+    t.press("Open the command palette", "ctrl+shift+p")
+    t.type("Look for the table view", "CSV Table View", "CSV Table View")
+    t.press("Show it as a table", "enter", "Name", "header, A1", rest=1.5)
+    t.press("Next row", "down", "Tea", "Name, A2")
+    t.press("Next column", "right", r"3\.20", "Price, B2")
+    t.press("Next row", "down", r"4\.50", "Price, B3")
+
+    # a PDF, line by line with the text cursor
+    t.step("Open a PDF", lambda: app.launch(files["report"]), name("report.pdf"), rest=1.5)
+    t.press("Turn on the text cursor", "ctrl+f7", "text cursor on")
+    t.press("Next line", "down", line("quarterly report"))
+    t.press("Next line", "down", line("sales went up"))
+    t.press("Next page", "down", line("page 2"))
+    t.press("Next line", "down", line("details"))
+
+    # a board, item by item
+    t.step("Open a board", lambda: app.launch(files["board"]))
+    t.press("First item", "alt+pagedown", "Plan, card", r"leads to Build \(?then")
+    t.press("Next item", "alt+pagedown", "Build, card", r"comes from Plan \(?then")
+    t.press("Its connection", "alt+pagedown", "Arrow from Plan to Build")
+    t.press("The end", "alt+pagedown", "No item after this one")
+
+    # what is only drawn on a line: a wavy line, a mark in the margin
+    t.step("Open a program", lambda: app.launch(files["code"]), name("code.js"), "let one")
+    t.press("A line with an error", "down", "let two", "syntax error")
+    t.press("A line without one", "down", "let three", never=("error",))
+    t.press("Set a bookmark", "ctrl+f2")
+    t.press("Next line", "down", "let four", never=("bookmark",))
+    t.press("The line with the bookmark", "up", "let three", "bookmark")
     check(app.answers(), "NotepadEX still answers")
 
 
@@ -442,9 +510,18 @@ def main() -> None:
         app = App(system, args.out)
         app.write_settings()
         real_app.give_up_after(args.limit, app)
-        files = {"notes": "notes.txt", "other": "other.txt", "headings": "headings.md"}
-        files = {k: tmp / v for k, v in files.items()}
-        for file, text in zip(files.values(), (NOTES, OTHER, HEADINGS)):
+        files = {
+            "notes": ("notes.txt", NOTES),
+            "other": ("other.txt", OTHER),
+            "headings": ("headings.md", HEADINGS),
+            "table": ("prices.csv", TABLE),
+            "report": ("report.pdf", PDF),
+            "board": ("plan.canvas", BOARD),
+            "code": ("code.js", CODE),
+        }
+        texts = [text for _, text in files.values()]
+        files = {k: tmp / name for k, (name, _) in files.items()}
+        for file, text in zip(files.values(), texts):
             file.write_text(text, encoding="utf-8", newline="\n")
 
         reader = test = None

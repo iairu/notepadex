@@ -9,12 +9,11 @@ use super::rebase::{Plan, Step};
 use super::{branches, graph, Git, History, PanelActs};
 use crate::app::App;
 use crate::motion::UiExt as _;
+use crate::roles::roles;
 use crate::scroll_menu::ResponseExt as _;
-use egui::{Button, Color32, RichText, Ui};
+use egui::{Button, RichText, Ui};
 use std::path::Path;
 use std::sync::Arc;
-
-const RED: Color32 = Color32::from_rgb(0xD0, 0x30, 0x30);
 
 // ----- what opens them -----------------------------------------------------
 
@@ -658,7 +657,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
 fn warn(ui: &mut Ui, text: Option<&str>) {
     if let Some(t) = text {
         ui.add_space(4.0);
-        ui.add(egui::Label::new(RichText::new(format!("⚠ {t}")).color(RED)).wrap());
+        ui.add(egui::Label::new(RichText::new(format!("⚠ {t}")).color(roles().bad)).wrap());
     }
 }
 
@@ -693,7 +692,7 @@ fn buttons(
                 *answer = Some(Answer::Cancel);
             }
             let button = if danger {
-                Button::new(RichText::new(label).color(Color32::WHITE)).fill(RED)
+                Button::new(RichText::new(label).color(roles().on_danger)).fill(roles().danger)
             } else {
                 Button::new(label)
             };
@@ -782,7 +781,7 @@ fn name_problem(ui: &mut Ui, name: &str, what: &str) -> bool {
         ui.label(
             RichText::new(format!("Not a valid {what} name"))
                 .small()
-                .color(RED),
+                .color(roles().bad),
         );
     }
     valid
@@ -985,7 +984,7 @@ fn rebase_row(ui: &mut Ui, p: &mut Plan, i: usize, to: &mut Option<(usize, usize
             grip,
             // the commit's own, so a drag goes on while its row moves
             egui::Id::unique(("rebase_grip", &item.oid)),
-            egui::Sense::drag(),
+            egui::Sense::DRAG,
         )
         .on_hover_cursor(egui::CursorIcon::Grab)
         .on_hover_text("Drag to move the commit");
@@ -1144,7 +1143,7 @@ fn rebase_bottom(ui: &mut Ui, p: &mut Plan, unsaved: usize, answer: &mut Option<
             .then(|| "Commit the changes first, or let them be put aside.".into())
     });
     if let Some(why) = &problem {
-        ui.label(RichText::new(why).color(RED));
+        ui.label(RichText::new(why).color(roles().bad));
     }
     let plan = p.clone();
     buttons(
