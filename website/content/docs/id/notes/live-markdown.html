@@ -1,0 +1,50 @@
+<!--
+title: Penyuntingan Markdown langsung
+seo: Penyuntingan Markdown visual di NotepadEX
+description: Sunting Markdown yang terender di NotepadEX. Bilah format, pintasan, tabel, rumus, diagram Mermaid, callout, dan daftar yang berlanjut sendiri.
+-->
+<p><b>Tampilan &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>) menampilkan dokumen Markdown terender di editor itu sendiri, seperti Obsidian dan Typora. Baris tempat karet berada menampilkan Markdown-nya, baris lain menampilkan artinya. Berkas tetap Markdown biasa.</p>
+<figure><img src="/docs-img/live-markdown.webp" alt="Catatan di NotepadEX dengan judul, daftar tugas, callout, tabel, dan rumus terender di editor, serta bilah format di atasnya"><figcaption>Sebuah catatan, disunting sesuai tampilannya.</figcaption></figure>
+<p>Ini tetap editor: setiap baris mempertahankan nomornya, dan pencarian, banyak karet, serta semua perintah lain berfungsi seperti biasa. Pilih perintah itu lagi untuk melihat sumber biasa. Setiap dokumen mengingat apakah fitur ini menyala, juga setelah mulai ulang, dan dokumen yang Anda buka berikutnya mulai dengan pilihan terakhir Anda.</p>
+
+<h2>Apa yang ditampilkan</h2>
+<ul>
+<li>Judul dalam ukurannya, juga saat Anda menyuntingnya, serta tebal, miring, coret, <code>==highlighted==</code>, kode, tautan, <code>[[note links]]</code>, dan <code>#tags</code>.</li>
+<li>Tabel dengan kolom rata. Teks yang terlalu panjang untuk kolom dibungkus di selnya.</li>
+<li>Rumus di antara <code>$</code> atau <code>$$</code>, diagram <code>mermaid</code>, dan gambar. Juga gambar <a href="/docs/notes/handwriting-and-recordings/">tulisan tangan</a> dan rekaman. Dengan karet di rumus atau diagram, sumbernya ditampilkan di atas gambar, yang mengikuti saat Anda mengetik. Diagram yang butuh lebih dari 20 detik untuk digambar dihentikan; aplikasi web menggambar diagram sampai 100 panah (diagram urutan sebesar apa pun).</li>
+<li>Callout seperti <code>&gt; [!tip]</code>, <code>&gt; [!warning]</code>, dan <code>&gt; [!question]</code> dengan warnanya.</li>
+<li>Blok kode dengan warnanya, dan tombol <b>Salin</b> di bawah penunjuk.</li>
+</ul>
+<p>Klik kotak tugas untuk mencentangnya. <kbd>Ctrl</kbd>+klik membuka tautan atau catatan.</p>
+<p>Baris dibungkus di tepi jendela, menurut teks yang Anda lihat. <b>Tampilan &gt; Wrap Lines in Live Markdown</b> mematikannya.</p>
+
+<h2>Memformat teks</h2>
+<p>Bilah di atas dokumen memuat tingkat judul, tebal, miring, daftar, tautan, tabel, dan blok. Sebuah tombol menyala bila karet berada pada apa yang dibuatnya, dan dipakai lagi akan menghilangkan format. <b>Tampilan &gt; Markdown Formatting Bar</b> menyembunyikannya.</p>
+
+<h2 id="font">Font dokumen</h2>
+<p>Daftar font di bilah format, di samping tingkat judul, memberi seluruh dokumen font sendiri, misalnya font serif untuk teks panjang. Itu daftar dari <a href="/docs/customize/fonts/">Preferensi &gt; Fonts</a>, dengan pencarian, saringan, dan pratinjau, dan font yang baru Anda pilih ada di atas. Kode tetap dalam font monospace: font editor, bila font itu monospace.</p>
+<p>NotepadEX mengingat font tiap berkas. Berkasnya sendiri tidak diubah, dan dokumen lain mempertahankan fontnya. Pilih <b>(editor font)</b> untuk kembali. Aplikasi web tidak punya daftar ini, karena browser tidak membiarkannya membaca font Anda.</p>
+
+<p>Setiap perintah juga ada di <b>Edit &gt; Markdown</b>, di menu konteks, dan di <a href="/docs/customize/title-bar-and-palette/">palet perintah</a>: ketik <code>Markdown:</code>. Di sana Anda juga bisa membuat catatan kaki, callout, atau daftar isi, dan menomori ulang daftar.</p>
+<p>Saat Penyuntingan Markdown Langsung menyala, tombol-tombol ini berfungsi di dokumen Markdown. Di dokumen lain mereka melakukan yang biasa di Notepad++, dan tombol yang Anda berikan ke perintah lain di Peta Pintasan tetap milik perintah itu.</p>
+<table>
+<thead><tr><th>Tombol</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+B</kbd></td><td>Tebal</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Miring</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Kode inline</td></tr>
+<tr><td><kbd>Ctrl+K</kbd></td><td>Tautan</td></tr>
+<tr><td><kbd>Ctrl+1</kbd> sampai <kbd>Ctrl+6</kbd></td><td>Judul 1 sampai 6</td></tr>
+</tbody>
+</table>
+
+<h2>Daftar, kutipan, dan tabel</h2>
+<ul>
+<li><kbd>Enter</kbd> melanjutkan daftar, daftar tugas, atau kutipan. Pada item kosong ia mengakhiri daftar. <kbd>Shift+Enter</kbd> memulai baris baru dalam item yang sama.</li>
+<li><kbd>Tab</kbd> dan <kbd>Shift+Tab</kbd> memasukkan dan mengeluarkan item, beserta item di bawahnya. Daftar bernomor menomori ulang sendiri.</li>
+<li>Di tabel, <kbd>Tab</kbd> menuju sel berikutnya, dan <kbd>Enter</kbd> ke sel di bawahnya. Setelah baris terakhir ia menambah satu.</li>
+<li>Tempel alamat di atas teks terpilih untuk menjadikannya tautan.</li>
+<li>Dengan teks dipilih, ketik <code>*</code>, <code>_</code>, <code>~</code>, <code>=</code>, <code>$</code>, atau <code>`</code> untuk mengapit teks dengannya.</li>
+</ul>
+<p>Semua kecuali yang terakhir, serta <kbd>Enter</kbd> di tabel, juga berfungsi saat Penyuntingan Markdown Langsung mati.</p>
+<p>Untuk melihat dokumen terender di samping teksnya, pakai <a href="/docs/files/markdown-preview/">Pratinjau Markdown</a>. Untuk perintah tabel, lihat <a href="/docs/files/csv-tables/#markdown-tables">Tabel Markdown</a>.</p>

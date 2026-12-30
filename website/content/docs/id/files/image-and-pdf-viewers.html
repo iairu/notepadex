@@ -1,7 +1,7 @@
 <!--
 title: Penampil gambar dan PDF
 seo: Melihat gambar dan berkas PDF di NotepadEX
-description: NotepadEX menampilkan gambar dan PDF di tabnya, bukan sebagai byte: perbesar, sesuaikan, cari dan salin teks PDF, atau buka sebagai teks seperti Notepad++.
+description: NotepadEX menampilkan gambar dan PDF di tab, bukan sebagai byte: zoom, pangkas, salin teks gambar dan PDF, atau buka sebagai teks seperti Notepad++.
 -->
 <p>Buka gambar atau PDF di Notepad++ dan yang Anda dapat adalah layar penuh karakter biner. NotepadEX menampilkannya sebagaimana mestinya, seperti Zed, dan tetap membiarkan Anda membuka byte-nya sebagai teks bila memang itu yang Anda inginkan.</p>
 
@@ -11,11 +11,25 @@ description: NotepadEX menampilkan gambar dan PDF di tabnya, bukan sebagai byte:
 <ul>
 <li>Perbesar dengan <kbd>Ctrl</kbd> dan roda mouse, <kbd>Ctrl+Plus</kbd> dan <kbd>Ctrl+Minus</kbd>, atau tombolnya. <b>Fit</b> menyesuaikan gambar dengan tab dan <b>100%</b> menampilkannya dalam ukuran sebenarnya.</li>
 <li>Seret gambar untuk menggesernya bila lebih besar dari tab.</li>
+<li><kbd>Ctrl+C</kbd> atau <b>Edit &gt; Salin</b> menyalin seluruh gambar sebagai citra, dalam ukurannya sendiri, untuk ditempel ke program lain.</li>
+<li><b>Crop</b> memasang bingkai di atas gambar, lihat <a href="#crop-images">Memangkas gambar</a>.</li>
 <li><b>Open as Text</b>, atau <b>Tampilan &gt; Show Image as Text</b>, menampilkan byte berkas di editor.</li>
+<li><b>Copy Text</b> membaca teks dalam gambar dan menyalinnya ke papan klip. Klik kanan untuk <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Memangkas gambar</h3>
+<ol>
+<li>Tekan <b>Crop</b> di header lalu seret di atas bagian yang ingin disimpan. Seret bingkai untuk memindahkannya, atau sisi dan sudutnya untuk mengubah ukurannya. Tombol panah menggesernya satu piksel, dengan <kbd>Shift</kbd> sepuluh piksel.</li>
+<li><b>Shape</b> menjaga proporsi bingkai, misalnya 1:1 atau 16:9. Kedua angka adalah lebar dan tingginya dalam piksel: seret angkanya, atau klik salah satu untuk mengetik. <b>Fit to Content</b> membuang tepi yang berwarna seragam.</li>
+<li>Tekan <kbd>Enter</kbd> atau <b>Apply Crop</b>. <kbd>Esc</kbd> membiarkan gambar apa adanya.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> membatalkannya, dan berkas baru berubah saat Anda menyimpannya dengan <kbd>Ctrl+S</kbd>. Gambar mempertahankan formatnya, profil warnanya, serta tanggal dan tempat pada foto. GIF animasi mempertahankan semua frame-nya. Selama bingkai terbuka, <kbd>Ctrl+C</kbd> hanya menyalin isi di dalamnya.</p>
+<p>Gambar JPEG dikompresi ulang dengan kualitas tinggi. Gambar WebP ditulis tanpa kehilangan kualitas, sehingga berkasnya bisa menjadi lebih besar. Gambar PNG dan WebP animasi, berkas TIFF dengan beberapa halaman, kursor, dan ikon dengan beberapa ukuran tidak bisa dipangkas.</p>
+
+<h3 id="text-in-pictures">Teks di dalam gambar</h3>
+<p>Gambar berisi teks menjadi teks di dokumen juga. Tempel tangkapan layar dengan <kbd>Ctrl+V</kbd> ke dokumen dan teksnya ditempel di karet, atau pakai <b>Edit &gt; Paste Text from Picture (OCR)</b>. Teks dibaca di komputer Anda oleh mesin OCR bawaan yang membaca alfabet Latin. Modelnya (12 MB) diunduh saat pertama kali dipakai.</p>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="Desktop"><p>Semua format di atas terbuka di penampil.</p></div><!-- /panel -->
-<div data-os="web" data-label="Aplikasi web"><p>Aplikasi web menampilkan berkas PNG, BMP, dan ICO di penampil; gambar lain terbuka sebagai teks.</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="Desktop"><p>Semua format di atas terbuka di penampil, dan teks dalam gambar bisa disalin.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web"><p>Aplikasi web menampilkan berkas PNG, BMP, dan ICO di penampil; gambar lain terbuka sebagai teks. Membaca teks dalam gambar hanya ada di aplikasi desktop.</p></div><!-- /panel -->
 </div><!-- /os -->
 
 <h2 id="pdf">Berkas PDF</h2>
@@ -25,20 +39,45 @@ description: NotepadEX menampilkan gambar dan PDF di tabnya, bukan sebagai byte:
 <li><b>Page</b>: halaman tempat Anda berada. Ketik angka untuk menuju halaman itu.</li>
 <li><b>Zoom</b>: <b>Automatic</b>, <b>Fit Width</b>, atau <b>Fit Page</b>, atau tombol &minus; dan +. <kbd>Ctrl</kbd> dengan roda mouse, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd>, dan <kbd>Ctrl+0</kbd> juga berfungsi.</li>
 <li><b>Search</b>: tekan <kbd>Ctrl+F</kbd>, ketik, lalu <kbd>Enter</kbd> dan <kbd>Shift+Enter</kbd> untuk temuan berikutnya dan sebelumnya.</li>
+<li><b>Tampilan</b>: satu halaman demi satu, dua halaman berdampingan, atau dua dengan halaman sampul. Kertasnya bisa asli, sepia, atau gelap. Gambar mempertahankan warnanya di kertas gelap. NotepadEX mengingat kedua pilihan.</li>
 <li>Seret di atas teks untuk memilihnya. <kbd>Ctrl+C</kbd> menyalinnya dan <kbd>Ctrl+A</kbd> memilih semuanya.</li>
 </ul>
+<p>PDF yang dilindungi kata sandi memintanya saat Anda membukanya.</p>
 <figure><img src="/docs-img/pdf-search.webp" alt="Sebuah kata yang ditemukan di PDF, dengan temuannya disorot di halaman"><figcaption>Mencari di PDF dengan Ctrl+F.</figcaption></figure>
 <figure><img src="/docs-img/pdf-selection.webp" alt="Sebuah paragraf PDF yang dipilih dengan mouse, siap disalin"><figcaption>Memilih teks untuk disalin.</figcaption></figure>
 
+<figure><img src="/docs-img/pdf-thumbnails.webp" alt="PDF dengan gambar kecil halamannya di panel kiri, halaman saat ini ditandai"><figcaption>Gambar mini halaman.</figcaption></figure>
+
 <h3 id="pdf-review">Meninjau dan mengisi PDF</h3>
+<figure><img src="/docs-img/pdf-review.webp" alt="PDF dengan teks disorot, daftar komentar di kiri, dan komentar yang sedang ditulis"><figcaption>Sorotan dan komentar.</figcaption></figure>
 <ul>
-<li><b>Contents</b>: daftar isi PDF di panel kiri, dan di sebelahnya <b>Comments</b>, daftar semua komentar. Klik sebuah entri untuk menuju ke sana.</li>
-<li><b>Tautan</b>: Klik untuk menuju halamannya atau membuka alamat webnya. ⏴ di header membawa Anda kembali.</li>
-<li><b>Highlight</b>: pilih teks lalu tekan <b>Highlight</b>, atau tekan dulu lalu seret di atas teks. Titik di sebelahnya berisi warna, <b>Underline</b> (garis bawah), dan <b>Strikethrough</b> (coret).</li>
-<li><b>Comment</b>: mengomentari teks yang dipilih, atau tempat yang Anda klik berikutnya. Klik komentar atau sorotan untuk mengubah, membalas, atau menghapusnya.</li>
+<li><b>Contents</b>: membuka panel kiri berisi daftar isi PDF, <b>Comments</b>, daftar semua komentar, dan <b>Thumbnails</b>, gambar kecil halaman. Klik entri atau gambar untuk menuju ke sana. Seret tepi panel agar muat lebih banyak atau lebih sedikit gambar mini berdampingan. NotepadEX mengingat yang mana dari ketiganya yang terakhir Anda pakai.</li>
+<li><b>Tautan</b>: klik untuk menuju halamannya atau membuka alamat webnya. ⏴ di header membawa Anda kembali.</li>
+<li><b>Highlight</b>: pilih teks lalu tekan <b>Highlight</b>, atau tekan dulu lalu seret di atas teks. Titik di sampingnya memuat warna, <b>Garis bawah</b>, dan <b>Strikethrough</b>.</li>
+<li><b>Komentar</b>: mengomentari teks terpilih, atau tempat yang Anda klik berikutnya. Klik komentar atau sorotan untuk mengubahnya, membalas, atau menghapusnya.</li>
 <li><b>Formulir</b>: klik kolom untuk mengetik, mencentang, atau memilih. <kbd>Tab</kbd> menuju kolom berikutnya.</li>
 </ul>
-<p>Perubahan menjadi bagian dari PDF, sehingga program PDF lain juga menampilkannya. <kbd>Ctrl+S</kbd> menyimpannya dan <kbd>Ctrl+Z</kbd> membatalkannya. PDF terenkripsi dapat dibaca tetapi tidak dapat diubah, dan skrip dalam formulir tidak dijalankan.</p>
+<p>Perubahan menjadi bagian dari PDF, sehingga program PDF lain juga menampilkannya. <kbd>Ctrl+S</kbd> menyimpannya dan <kbd>Ctrl+Z</kbd> mengurungkannya. PDF terenkripsi bisa dibaca tetapi tidak diubah, dan skrip di formulir tidak dijalankan.</p>
+
+<h3 id="pdf-edit">Menyunting PDF</h3>
+<p>Tekan <b>Edit PDF</b> di header. Bilah berisi alat muncul, dan baris teks serta gambar di halaman diberi bingkai saat Anda menunjuknya.</p>
+<ul>
+<li><b>Teks</b>: klik sebuah baris lalu ketik menimpanya. <kbd>Enter</kbd> menyimpan perubahan dan <kbd>Esc</kbd> membuangnya. Seret baris, atau tekan tombol panah, untuk memindahkannya (dengan <kbd>Shift</kbd> dalam langkah lebih besar). Bilahnya memuat ukuran dan warna, dan <kbd>Del</kbd> menghapusnya. Setiap baris berdiri sendiri: baris di bawahnya tidak bergerak.</li>
+<li><b>Pictures</b>: seret gambar untuk memindahkannya, atau sudutnya untuk mengubah ukuran. <b>Picture&hellip;</b> menaruh gambar milik Anda di halaman.</li>
+<li><b>Kotak teks dan gambar</b>: <b>Text Box</b>, <b>Pen</b>, garis, panah, persegi panjang, dan elips, dengan warna, isian, tebal garis, dan opasitas. Tahan <kbd>Shift</kbd> untuk garis datar, bujur sangkar, atau lingkaran.</li>
+<li><b>Pages</b>: menu <b>Page</b> memutar, memangkas, menduplikatkan, menghapus, dan mengekstrak halaman, serta menyisipkan halaman kosong atau halaman dari PDF lain. Di bawah <b>Thumbnails</b>, pilih beberapa halaman dengan <kbd>Ctrl</kbd> atau <kbd>Shift</kbd>, seret ke urutan baru, atau klik kanan.</li>
+</ul>
+<h3 id="pdf-crop">Memangkas halaman</h3>
+<p>Tekan <b>Crop</b> di header lalu seret di atas bagian halaman yang ingin ditampilkan. <b>Fit to Content</b> membuang tepi yang kosong. Pilih <b>This Page</b>, atau <b>All Pages</b> untuk memotong sebanyak itu dari setiap halaman, lalu tekan <kbd>Enter</kbd> atau <b>Apply Crop</b>. Untuk memangkas sebagian halaman saja, pilih di bawah <b>Thumbnails</b>, klik kanan, dan pilih <b>Crop Pages&hellip;</b></p>
+<p>Memangkas menyembunyikan apa yang ada di luar bingkai, bukan menghapusnya: <b>Remove Crop</b> di menu <b>Page</b> menampilkannya lagi, dan siapa pun yang punya berkasnya juga bisa, bahkan dalam salinan bersih.</p>
+
+<h3 id="pdf-edits">Apa yang ditinggalkan suntingan di dalam berkas</h3>
+<p>Suntingan ditambahkan di akhir PDF, sehingga cepat dan program lain menampilkan halaman yang sama. Karena itu berkas masih berisi yang Anda hapus. Untuk membagikan PDF tanpanya, pilih <b>Page &gt; Save Clean Copy&hellip;</b>, yang menulis berkas baru hanya dengan apa yang ditampilkan halaman sekarang.</p>
+
+<h2 id="protection">Perlindungan dari berkas berbahaya</h2>
+<p>Gambar atau PDF dari orang tak dikenal bisa dibuat untuk menyerang program yang membukanya. Karena itu di aplikasi desktop, NotepadEX membaca gambar dan PDF dalam proses terpisah yang dikunci ketat, yang tidak bisa membuka berkas Anda, memakai internet, atau menjalankan program lain. Bila berkas berbahaya membuatnya crash, hanya berkas itu yang tetap tertutup: NotepadEX dan dokumen Anda tetap berjalan.</p>
+<p>Berkas Word, EPUB, dan Excel serta halaman web yang Anda impor juga dibaca begini, masing-masing dalam prosesnya sendiri.</p>
+<p>Bila sistem Anda tidak membolehkan NotepadEX menjalankan proses yang dikunci ketat, NotepadEX memberitahukannya dan tidak membaca berkas. <b>Open Without Protection</b>, atau <b>Continue Without Protection</b> untuk berkas Office, membaca berkas tanpanya sampai Anda menutup NotepadEX. Pakai hanya untuk berkas yang Anda percayai.</p>
 
 <h2 id="turn-off">Mematikan penampil</h2>
 <p>Untuk selalu membuka gambar atau berkas PDF sebagai teks, seperti Notepad++, hapus centang <b>Tampilan &gt; Image Viewer</b> atau <b>Tampilan &gt; PDF Viewer</b>. <b>Open as Text</b> di kepala penampil melakukannya untuk satu berkas.</p>

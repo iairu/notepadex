@@ -8,7 +8,7 @@ description: Un tour de la fenêtre de NotepadEX : menus, barre d’outils, ongl
 <h2>La fenêtre</h2>
 <figure><img src="/docs-img/panels.webp" alt="NotepadEX avec le panneau Dossier en tant qu’espace de travail à gauche, deux documents dans des onglets, le Plan du document et la Liste des fonctions à droite et la barre d’état en bas"><figcaption>La fenêtre de NotepadEX avec des panneaux ancrés des deux côtés.</figcaption></figure>
 <table>
-<thead><tr><th>Élément</th><th>Rôle</th></tr></thead>
+<thead><tr><th>Élément</th><th>Ce qu’elle fait</th></tr></thead>
 <tbody>
 <tr><td>Barre de titre</td><td>Le nom et le chemin du fichier, les boutons de la fenêtre et, au milieu, le champ de recherche de la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
 <tr><td>Barre de menus</td><td>Fichier, Édition, Recherche, Affichage, Encodage, Langage, Paramètres, Outils, Macro, Exécution, Modules d’extension, Zed Extensions, Documents et <b>?</b> (aide). Appuyez sur <kbd>Alt</kbd> ou <kbd>F10</kbd> pour l’atteindre au clavier.</td></tr>
@@ -27,9 +27,9 @@ description: Un tour de la fenêtre de NotepadEX : menus, barre d’outils, ongl
 <tr><td>Créer un nouveau document</td><td><b>Fichier &gt; Nouveau</b>, <kbd>Ctrl+N</kbd>, ou double-cliquez sur la partie vide de la barre d’onglets</td></tr>
 <tr><td>Ouvrir des fichiers</td><td><b>Fichier &gt; Ouvrir</b>, <kbd>Ctrl+O</kbd>, ou déposez des fichiers sur la fenêtre</td></tr>
 <tr><td>Ouvrir un dossier</td><td><b>Fichier &gt; Ouvrir le dossier en tant qu’espace de travail</b>, ou déposez un dossier sur la fenêtre</td></tr>
-<tr><td>Enregistrer</td><td><b>Fichier &gt; Enregistrer</b>, <kbd>Ctrl+S</kbd> ; <b>Enregistrer sous</b> <kbd>Ctrl+Alt+S</kbd> ; <b>Enregistrer tout</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Enregistrer</td><td><b>Fichier &gt; Enregistrer</b>, <kbd>Ctrl+S</kbd> ; <b>Enregistrer sous</b> <kbd>Ctrl+Alt+S</kbd> ; <b>Enregistrer tout</b> <kbd>Ctrl+Shift+S</kbd>. <b>Enregistrer sous</b> propose l’extension adaptée au langage ou à l’éditeur, comme <code>.rs</code> ou <code>.csv</code></td></tr>
 <tr><td>Fermer</td><td><b>Fichier &gt; Fermer</b>, <kbd>Ctrl+W</kbd>, ou le × de l’onglet ; <b>Fermer tout</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
-<tr><td>Rouvrir le dernier onglet fermé</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Rouvrir le dernier onglet fermé</td><td><kbd>Ctrl+Shift+T</kbd>, aussi quand vous l’avez <a href="/docs/files/sessions-and-backup/#closed-without-saving">fermé sans enregistrer</a></td></tr>
 <tr><td>Recharger depuis le disque</td><td><b>Fichier &gt; Recharger depuis le disque</b>, <kbd>Ctrl+R</kbd></td></tr>
 <tr><td>Ouvrir un fichier récent</td><td>La liste en bas du menu Fichier (<b>Préférences &gt; Historique des fichiers récents</b> fixe leur nombre)</td></tr>
 </tbody>
@@ -51,10 +51,11 @@ description: Un tour de la fenêtre de NotepadEX : menus, barre d’outils, ongl
 <figure><img src="/docs-img/command-palette.webp" alt="La palette de commandes dans la barre de titre, qui filtre les commandes à mesure que l’on tape conv up, avec Edit: Convert Case to UPPERCASE sélectionné"><figcaption>La palette exécute n’importe quelle commande de menu par son nom et affiche son raccourci.</figcaption></figure>
 
 <h2>Les raccourcis sur Mac</h2>
-<p>Sur Mac, les raccourcis utilisent <kbd>Cmd</kbd> à la place de <kbd>Ctrl</kbd>, et les menus et le Gestionnaire de raccourcis clavier les affichent ainsi : <kbd>Cmd+S</kbd> enregistre, et <kbd>Cmd+C</kbd>, <kbd>Cmd+X</kbd> et <kbd>Cmd+V</kbd> copient, coupent et collent. Modifiez n’importe quel raccourci dans <a href="/docs/customize/keyboard-shortcuts/">Paramètres &gt; Gestionnaire de raccourcis clavier</a>.</p>
+<p>Sur Mac, les raccourcis utilisent <kbd>Cmd</kbd> à la place de <kbd data-fixed="">Ctrl</kbd>, et les menus et le Gestionnaire de raccourcis clavier les affichent ainsi : <kbd>Cmd+S</kbd> enregistre, et <kbd>Cmd+C</kbd>, <kbd>Cmd+X</kbd> et <kbd>Cmd+V</kbd> copient, coupent et collent. Modifiez n’importe quel raccourci dans <a href="/docs/customize/keyboard-shortcuts/">Paramètres &gt; Gestionnaire de raccourcis clavier</a>.</p>
 
 <h2>Et ensuite</h2>
 <ul>
+<li>Ouvrez diagrammes, notes et journaux côte à côte, comme dans <a href="/docs/getting-started/one-window/">Tout dans une fenêtre</a>.</li>
 <li>Choisissez une apparence dans <a href="/docs/customize/dark-mode-and-styles/">Mode sombre et styles</a>.</li>
 <li>Découvrez les <a href="/docs/editing/multiple-cursors/">curseurs multiples</a> et la fonction <a href="/docs/search/find-and-replace/">rechercher et remplacer</a>.</li>
 <li>Ouvrez un dossier de projet et activez les <a href="/docs/code/language-servers/">serveurs de langage</a>.</li>

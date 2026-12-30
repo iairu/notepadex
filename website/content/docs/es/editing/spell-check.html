@@ -1,0 +1,33 @@
+<!--
+title: Corrección ortográfica
+seo: Corrector ortográfico como en DSpellCheck
+description: Revisa la ortografía de textos, comentarios y cadenas en NotepadEX en varios idiomas, y la gramática y el estilo de textos en inglés, sin conexión.
+-->
+<p>NotepadEX incorpora el corrector ortográfico que incluye Notepad++, DSpellCheck. Las palabras mal escritas reciben un subrayado ondulado rojo. Usa diccionarios Hunspell, como LibreOffice y Firefox.</p>
+<figure><img src="/docs-img/spell-check.webp" alt="Una carta con subrayados ondulados rojos bajo las palabras mal escritas"><figcaption>Las palabras mal escritas reciben un subrayado ondulado rojo.</figcaption></figure>
+
+<h2>Activarlo</h2>
+<p><b>Complementos &gt; DSpellCheck &gt; Spell check document automatically</b> activa y desactiva los subrayados. El inglés (Estados Unidos) viene con el programa.</p>
+<ul>
+<li>Haz clic derecho en una palabra subrayada para ver correcciones, ignorarla o añadirla a tu diccionario.</li>
+<li>En el código solo se revisan los comentarios y las cadenas. En texto sin formato, Markdown, LaTeX y HTML se revisa todo, salvo el código, los enlaces y las etiquetas. Los ajustes permiten desactivar esto.</li>
+</ul>
+
+<h2>Lenguajes</h2>
+<p><b>Complementos &gt; DSpellCheck &gt; Change Current Language</b> elige el idioma, y <b>More Languages...</b> abre la lista de diccionarios para descargar. Marca varios para revisar con todos a la vez: una palabra es correcta cuando la tiene alguno de ellos.</p>
+<p>El programa de escritorio también encuentra los diccionarios Hunspell que ya estén en el equipo, los de Notepad++, LibreOffice o el sistema. La aplicación web vuelve a descargar los diccionarios en cada visita, a no ser que el navegador aún los tenga.</p>
+
+<h2>Tus propias palabras</h2>
+<p>La ventana de ajustes de DSpellCheck tiene una página <b>User Dictionary</b> con las palabras que has añadido, una por línea. <b>Clear Ignored Words</b> olvida las palabras que decidiste ignorar.</p>
+
+<h2 id="grammar">Gramática y estilo</h2>
+<p><b>Complementos &gt; DSpellCheck &gt; Check Grammar and Style</b> revisa también las frases de los textos en inglés. Los errores, como <i>an car</i>, <i>should of</i> o una palabra escrita dos veces, reciben un subrayado ondulado azul. Las cuestiones de estilo, como <i>in order to</i>, <i>free gift</i> y las frases muy largas, reciben uno morado. Está desactivado hasta que lo actives, porque las reglas tardan cerca de un segundo en cargarse y ocupan unos 150 MB de memoria.</p>
+<p>Todo se revisa en tu equipo. Funciona sin internet y tu texto no se envía a ninguna parte. La aplicación web revisa igual, dentro del navegador.</p>
+<figure><img src="/docs-img/grammar.webp" alt="Una nota con subrayados ondulados azules y morados y un consejo sobre una expresión redundante"><figcaption>Los errores son azules y las cuestiones de estilo, moradas.</figcaption></figure>
+<ul>
+<li>Pasa el ratón sobre un subrayado para leer qué falla. Haz clic derecho en él para elegir una corrección, ignorarlo hasta que se cierre NotepadEX o desactivar la regla que lo ha detectado.</li>
+<li><b>Next Grammar or Style Issue</b> y <b>Previous Grammar or Style Issue</b>, en el mismo menú, recorren todo el documento, y la barra de estado explica qué falla en cada parada.</li>
+<li>En Markdown, HTML y LaTeX los párrafos se revisan sin su marcado, código ni fórmulas. En el código se revisan los comentarios.</li>
+<li>Los párrafos en otros idiomas se dejan como están. La ortografía la siguen revisando los diccionarios de arriba.</li>
+</ul>
+<p><b>Grammar and Style Settings...</b> activa y desactiva por separado los errores, el estilo y los comentarios del código, y elige inglés estadounidense, británico, canadiense, australiano o indio. De forma predeterminada es el inglés de tu diccionario ortográfico. La lista de abajo tiene todas las reglas, más de 900. Algunas están desactivadas al principio porque son cuestión de gusto, como <b>Oxford Comma</b>. La voz pasiva es otra. La mayoría de las reglas son las de <a href="https://writewithharper.com">Harper</a>, un corrector gramatical de código abierto.</p>

@@ -19,20 +19,54 @@ description: Depure programas no NotepadEX com os adaptadores das extensões do 
 
 <h2>O que o painel mostra</h2>
 <ul>
+<li><b>Threads</b>: todas as threads do programa e se cada uma está pausada. Clique em uma para ver a pilha de chamadas e as variáveis; os botões de passo passam a mover essa thread.</li>
 <li><b>Call Stack</b>: as funções que levaram a esta linha; clique em uma para ir até ela.</li>
 <li><b>Variables</b>: as variáveis locais e seus valores, que se expandem em campos e itens.</li>
-<li><b>Breakpoints</b>: todos os pontos de interrupção, para ir até eles ou removê-los.</li>
+<li><b>Breakpoints</b>: todos os pontos de interrupção, para ir até eles, desativar, editar ou remover.</li>
+<li><b>Stop on Exceptions</b>: os tipos de exceção que pausam o programa.</li>
 <li><b>Output</b>: o que o programa e o adaptador imprimem, com um campo para avaliar uma expressão no programa pausado.</li>
 </ul>
 
 <h2>Parar em exceções</h2>
-<p>Em <b>Stop on Exceptions</b>, marque os tipos de exceção em que o programa deve parar; cada adaptador oferece os seus. A lista aparece depois que o adaptador é iniciado pela primeira vez, e sua escolha é mantida nas próximas sessões.</p>
+<p>Em <b>Stop on Exceptions</b>, marque os tipos de exceção em que pausar. Cada adaptador de depuração tem os seus: o debugpy oferece exceções lançadas, não capturadas e não capturadas pelo usuário; o gdb oferece exceções C++ quando são lançadas, relançadas ou capturadas. Algumas aceitam uma condição. A lista aparece depois que o adaptador é iniciado pela primeira vez, e sua escolha é mantida nas próximas sessões.</p>
+<p>Quando o programa para, o painel mostra o tipo e a mensagem da exceção acima das threads, se o adaptador os informar.</p>
 
-<h2>Alterar um valor</h2>
-<p>Com o programa pausado, clique duas vezes em um valor em <b>Variables</b> ou no painel Watch, digite o novo e pressione <kbd>Enter</kbd>; <kbd>Esc</kbd> cancela.</p>
+<h2>Mudar um valor</h2>
+<p>Enquanto o programa está pausado, dê um clique duplo em um valor em <b>Variables</b> ou no painel <b>Watch</b>, ou clique no lápis dele. Digite o novo valor como o escreveria na linguagem do programa e pressione <kbd>Enter</kbd>, ou <kbd>Esc</kbd> para deixá-lo como está. O programa segue com o novo valor. Se o adaptador o recusar, o painel diz o motivo.</p>
 
 <h2>Condições, logpoints e expressões observadas</h2>
 <p><b>Edit Breakpoint</b> dá a um ponto de interrupção uma condição, uma contagem de passagens ou uma mensagem a ser escrita em vez de parar. <b>Zed Extensions &gt; Debug &gt; Watch</b> abre um painel de expressões avaliadas a cada parada.</p>
+
+<h2 id="value-changes">Pausar quando um valor muda</h2>
+<p>Para descobrir o que altera um valor, deixe o programa avisar você. Enquanto ele está pausado, abra o menu <b>…</b> de uma variável ou de uma expressão no painel <b>Watch</b> e escolha <b>Pause When It Changes</b>. <b>Continue</b>, e o programa pausa na alteração, com o valor antigo e o novo acima da pilha de chamadas. O menu também pode pausá-lo quando o valor é lido.</p>
+<p>No editor, selecione uma expressão e use <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. Esses pontos de interrupção ficam na lista <b>Breakpoints</b>, onde você os remove, e terminam com a sessão.</p>
+<p>O adaptador de depuração precisa ter suporte: o CodeLLDB e o GDB têm, o debugpy não. Os processadores vigiam poucos lugares ao mesmo tempo, geralmente quatro. Remova o ponto de interrupção de uma variável local quando a função dela retornar, porque outros valores ocupam o lugar dela na memória.</p>
+
+<h2 id="memory">Ver a memória</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Memory</b> mostra os bytes do programa pausado. Digite um endereço ou uma expressão, como <code>0x7ffe10</code>, <code>&amp;count</code> ou <code>$sp</code>, ou escolha <b>View Memory</b> no menu <b>…</b> de uma variável. Um ponteiro mostra para o que aponta.</p>
+<ul>
+<li>Mova-se com a roda do mouse, os botões de seta ou o teclado.</li>
+<li>Clique em um byte para lê-lo como números inteiros e de ponto flutuante. Digite dois dígitos hexadecimais para alterá-lo, se o adaptador puder gravar na memória.</li>
+<li>Depois de um passo, os bytes que mudaram ficam vermelhos. Uma expressão é calculada de novo a cada parada.</li>
+<li><code>??</code> é memória que não pode ser lida.</li>
+</ul>
+
+<h2 id="disassembly">Ver o código de máquina</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> mostra as instruções de máquina ao redor do ponto em que o programa está pausado, com as linhas de código de onde vêm. Ele acompanha o programa e o frame que você seleciona na pilha de chamadas. Digite um endereço ou o nome de uma função para olhar em outro lugar.</p>
+<ul>
+<li>Clique em uma instrução para definir ou remover um ponto de interrupção nela.</li>
+<li><b>Step Over Instruction</b> e <b>Step Into Instruction</b> avançam uma instrução em vez de uma linha.</li>
+<li>Os registradores ficam em <b>Variables</b>.</li>
+</ul>
+<p>Memória e código de máquina precisam de um adaptador para programas nativos, como o CodeLLDB ou o GDB.</p>
+
+<h2 id="elsewhere">Depurar em um servidor, em um contêiner ou no WSL</h2>
+<p>Quando o projeto é uma pasta aberta por SSH, em um <a href="/docs/code/dev-containers/">dev container</a> ou no <a href="/docs/code/wsl/">WSL</a>, o depurador funciona do mesmo jeito, e o adaptador de depuração e o seu programa rodam lá. Os pontos de interrupção, a pilha de chamadas e a saída são dos arquivos que você vê no editor.</p>
+<ul>
+<li>Os cenários são lidos de <code>.zed/debug.json</code> e <code>.vscode/launch.json</code> da pasta que está lá, e as tarefas de build deles rodam lá.</li>
+<li>Um adaptador que o NotepadEX baixa é copiado para <code>~/.cache/notepadex</code> no servidor na primeira vez. O que o adaptador precisa, como Python ou Node.js, tem que estar instalado lá.</li>
+<li>Nada precisa ser aberto em um firewall: tudo passa pela conexão SSH.</li>
+</ul>
 
 <p>Os comandos também estão na paleta como <b>Debug: …</b> e podem receber teclas no Mapa de atalhos, como <kbd>F9</kbd> para pontos de interrupção e <kbd>F10</kbd> e <kbd>F11</kbd> para avançar.</p>
 <div class="callout"><p>O depurador precisa do programa para desktop. O que um adaptador não consegue fazer, como alterar um valor, não é oferecido.</p></div>

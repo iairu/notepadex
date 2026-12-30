@@ -42,8 +42,22 @@ description: NotepadEX works with screen readers (Narrator, NVDA, JAWS, VoiceOve
 <ul>
 <li>Zoom the text with <kbd>Ctrl</kbd> and the mouse wheel, or <b>View &gt; Zoom</b>; <b>Restore Default Zoom</b> goes back.</li>
 <li>Make the menus, tabs, panels and dialogs larger with <b>View &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), up to 300%.</li>
+<li>NotepadEX follows the text size and the reduced motion setting of your system, see <a href="#system">below</a>.</li>
 <li>Set a larger font in <b>Settings &gt; Style Configurator</b> (Global Styles, Global override), and a larger dialog font on the <b>General</b> page of Preferences.</li>
 <li>Make the caret wider and change its blink rate in <b>Preferences &gt; Editing 1</b>, and highlight the current line with a background or a frame.</li>
 <li>Choose light or dark mode, or your own high-contrast colours, in <a href="/docs/customize/dark-mode-and-styles/">Dark Mode</a>.</li>
 </ul>
+
+<h2 id="system">What your system is set to</h2>
+<p>NotepadEX takes over two settings of your system, also when you change them while it runs. To set them for NotepadEX alone, uncheck them on the <b>MISC.</b> page of Preferences.</p>
+<ul>
+<li><b>Follow the system's text size</b>: menus, panels, dialogs and the text of your documents are as much larger as the system says. <b>View &gt; Zoom</b> and <b>View &gt; Interface Zoom</b> count on top of it. If you had zoomed in before NotepadEX followed the system, this is unchecked, so that nothing becomes larger twice.</li>
+<li><b>Follow the system's reduced motion setting</b>: when the system asks for less motion, nothing in NotepadEX moves on its own, even with <a href="/docs/customize/preferences/#animations">Disable all animations</a> unchecked. Power Mode Effects and Pixel Cats still move if you turn them on.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Text size is under <b>Settings &gt; Accessibility &gt; Text size</b>, and motion is <b>Animation effects</b> under <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Motion is <b>Reduce motion</b> in the Accessibility settings. macOS does not tell other programs its text size, so use <b>View &gt; Interface Zoom</b> and <b>View &gt; Zoom</b> instead.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Motion is followed on GNOME, on KDE Plasma and on other desktops whose settings portal has it. Text size is GNOME's text scaling (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Web app"><p>Motion is what your browser passes on from the system. Text size is the font size in the browser's settings, and on iPhone and iPad the text size of the system.</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>Something you cannot reach or hear? <a href="{{newissue}}">Open an issue</a>: accessibility problems are bugs.</p>

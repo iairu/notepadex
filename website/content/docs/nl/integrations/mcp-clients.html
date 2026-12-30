@@ -13,55 +13,58 @@ description: Koppel Cursor, VS Code met Copilot, Windsurf, Zed, OpenAI Codex CLI
 <li>Kies op <b>Voorkeuren &gt; Integrations</b> je assistent onder <b>Connect</b>.</li>
 <li>Klik op <b>Copy Setup</b> en zet de configuratie waar de regel eronder zegt, zoals in de tabel hieronder.</li>
 </ol>
-<p>Het adres is <code>http://127.0.0.1:39217/mcp</code>, tenzij je de poort hebt gewijzigd.</p>
+<p>Het adres is <code>http://127.0.0.1:39217/mcp</code>, tenzij je de poort hebt gewijzigd. De gekopieerde instellingen bevatten ook de <a href="/docs/integrations/claude-mcp/#key">sleutel</a> van de server, hieronder getoond als <code>&lt;key&gt;</code>. Instellingen gekopieerd uit versie 0.6.7 of eerder hebben er geen en worden geweigerd: kopieer ze opnieuw.</p>
 
 <h2 id="clients">Waar elke client het bewaart</h2>
 <table>
 <thead><tr><th>Client</th><th>Waar de configuratie komt</th></tr></thead>
 <tbody>
 <tr><td>Claude Code</td><td>Voer de gekopieerde opdracht <code>claude mcp add</code> uit in een terminal</td></tr>
-<tr><td>Claude Desktop</td><td><b>Settings &gt; Developer &gt; Edit Config</b>, in <code>claude_desktop_config.json</code></td></tr>
-<tr><td>Cursor</td><td><code>~/.cursor/mcp.json</code>, of <code>.cursor/mcp.json</code> in een project</td></tr>
-<tr><td>VS Code (GitHub Copilot)</td><td><code>.vscode/mcp.json</code>, of de opdracht <b>MCP: Open User Configuration</b></td></tr>
+<tr><td>Claude Desktop</td><td><b>Instellingen &gt; Developer &gt; Edit Config</b>, in <code>claude_desktop_config.json</code></td></tr>
+<tr><td>Cursor</td><td><code>~/.cursor/mcp.json</code></td></tr>
+<tr><td>VS Code (GitHub Copilot)</td><td>Het bestand dat de opdracht <b>MCP: Open User Configuration</b> opent</td></tr>
 <tr><td>Windsurf</td><td><code>~/.codeium/windsurf/mcp_config.json</code></td></tr>
 <tr><td>Zed</td><td>De <code>settings.json</code> van Zed (<b>zed: open settings</b>)</td></tr>
-<tr><td>OpenAI Codex CLI</td><td>Voer de gekopieerde opdracht <code>codex mcp add</code> uit in een terminal</td></tr>
+<tr><td>OpenAI Codex CLI</td><td><code>~/.codex/config.toml</code></td></tr>
 <tr><td>Gemini CLI</td><td><code>~/.gemini/settings.json</code></td></tr>
 </tbody>
 </table>
+<p>Zet de instellingen niet in een bestand van een project, zoals <code>.vscode/mcp.json</code>: de sleutel zou in de repository terechtkomen.</p>
 
 <h3>Wat er wordt gekopieerd</h3>
 <h4>Cursor</h4>
 <pre><code>{
   "mcpServers": {
-    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>VS Code</h4>
 <pre><code>{
   "servers": {
-    "notepadex": { "type": "http", "url": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "type": "http", "url": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>Windsurf</h4>
 <pre><code>{
   "mcpServers": {
-    "notepadex": { "serverUrl": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "serverUrl": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>Zed</h4>
 <pre><code>{
   "context_servers": {
-    "notepadex": { "url": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "url": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
 <h4>Codex CLI</h4>
-<pre><code>codex mcp add notepadex --url http://127.0.0.1:39217/mcp</code></pre>
+<pre><code>[mcp_servers.notepadex]
+url = "http://127.0.0.1:39217/mcp"
+http_headers = { "Authorization" = "Bearer &lt;key&gt;" }</code></pre>
 <h4>Gemini CLI</h4>
 <pre><code>{
   "mcpServers": {
-    "notepadex": { "httpUrl": "http://127.0.0.1:39217/mcp" }
+    "notepadex": { "httpUrl": "http://127.0.0.1:39217/mcp", "headers": { "Authorization": "Bearer &lt;key&gt;" } }
   }
 }</code></pre>
-<p>Een client die servers alleen als programma kan starten, kan in plaats daarvan <code>notepadex --mcp-stdio</code> uitvoeren, zoals Claude Desktop doet.</p>
+<p>Een client die alleen servers als programma's kan starten, kan in plaats daarvan <code>notepadex --mcp-stdio</code> uitvoeren, zoals Claude Desktop doet, met de sleutel in de omgevingsvariabele <code>NOTEPADEX_MCP_KEY</code>.</p>
 <div class="callout"><p>De assistenten krijgen dezelfde tools als Claude, vermeld op <a href="/docs/integrations/claude-mcp/#tools">Claude koppelen</a>. Vink <b>Allow changes to documents</b> uit op de pagina MCP Server om ze alleen te laten lezen.</p></div>

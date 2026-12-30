@@ -1060,6 +1060,12 @@ const PREFS: &[(&str, &str, &[Row])] = &[
             ("session_extension", "IDC_EDIT_SESSIONFILEEXT", Text),
             ("disable_animations", "IDC_CHECK_NOANIMATIONS", Bool),
             ("disable_smooth_scrolling", "IDC_CHECK_NOSMOOTHSCROLL", Bool),
+            ("follow_system_reduced_motion", crate::motion::FOLLOW, Bool),
+            (
+                "follow_system_text_size",
+                crate::interface_zoom::FOLLOW,
+                Bool,
+            ),
             (
                 "scroll_rows",
                 crate::scrolling::ROWS,
@@ -1515,6 +1521,8 @@ const NOT_HERE: &[&str] = &[
     "NotepadEXView/setupDone",
     // whether a message was shown (crate::frame_rate)
     "NotepadEXView/powerUseTold",
+    // whether the system's text size counted already (crate::interface_zoom)
+    "NotepadEXView/zoomKnowsSystem",
     // what the Print window was set to the last time (crate::print_setup)
     "NotepadEXView/printing",
     // where the window was, not a setting

@@ -27,14 +27,22 @@ description: A Keresés eredményei panel: ugrás a találatok között az F4 bi
 <tr><td>A kijelölt elérési út/utak megnyitása</td><td>Megnyitja a kijelölt eredmények fájljait</td></tr>
 <tr><td>A hosszú sorok tördelése</td><td>Tördeli a hosszú eredménysorokat</td></tr>
 <tr><td>Az előző eredmények eltávolítása minden kereséskor</td><td>Minden új kereséskor lecseréli a régi eredményeket, ahelyett hogy hozzáadná az újakat</td></tr>
+<tr><td>Keresési eredmények szerkesztése (<kbd>Ctrl+E</kbd>)</td><td>A keresést a fájljai szerkeszthető részleteivé alakítja; lásd lent</td></tr>
 </tbody>
 </table>
 
-<h2>Az eredmények szerkesztése helyben</h2>
-<p>Az <b>Edit search results</b> (<kbd>Ctrl+E</kbd> a panelen) a kijelölt sor keresését a fájlok részleteiként mutatja: minden találatot két sorral fölötte és alatta. Írjon bármelyik részletbe, majd nyomja meg a <b>Save all</b> gombot vagy a <kbd>Ctrl+S</kbd>-t: a megnyitott fájlok egyetlen visszavonási lépésként kapják meg a módosításokat és mentésre kerülnek, a nem megnyitottak a lemezen változnak, megtartva kódolásukat és sorvégeiket. A <b>Discard edits</b> visszaállítja a részleteket, a <b>Back to results</b> visszavisz a listához.</p>
+<h2>Eredmények szerkesztése helyben</h2>
+<p>A(z) <b>Edit search results</b> (a panelen <kbd>Ctrl+E</kbd>) a kijelölt sor keresését fájlrészletekként mutatja: minden találatot két sorral fölötte és alatta, a fájl útvonala alatt. Bármely részletbe gépelve módosíthatja azokat a sorokat, akárhány fájlon át, majd nyomja meg a(z) <b>Save all</b> vagy a(z) <kbd>Ctrl+S</kbd> billentyűt:</p>
+<ul>
+<li>A lapon nyitva lévő fájlok egy visszavonási lépésként veszik át a szerkesztéseket, és mentődnek.</li>
+<li>A nem nyitott fájlok a lemezen módosulnak, megtartva a kódolásukat és sorvégződéseiket.</li>
+<li>Ha a keresés óta a részlet fölött sorok kerültek be vagy tűntek el, a szerkesztés akkor is a megfelelő sorokra kerül. Ha a részlet saját sorai változtak, azt a fájlt békén hagyja, és a szerkesztései a panelen maradnak.</li>
+</ul>
+<p>Kattintson egy fájl útvonalára az első találatánál való megnyitásához. A(z) <b>Discard edits</b> visszaállítja a részleteket, a(z) <b>Back to results</b> pedig visszatér a listához.</p>
 
 <h2>A nyelvi szerverek is ezt használják</h2>
-<p>A <a href="/docs/code/language-servers/">nyelvi szerverek</a> olyan parancsai, mint a <b>Find All References</b>, a <b>Go to Implementation</b> és a <b>Show Problems</b>, ugyanezen a panelen sorolják fel az eredményeiket, így ugyanazok a billentyűk és ugyanaz a menü működik velük.</p>
+<p>A <a href="/docs/code/language-servers/">nyelvi szerverek</a> parancsai, például <b>Find All References</b>, <b>Go to Implementation</b> és <b>Show Problems</b>, ugyanezen a panelen sorolják fel az eredményeiket, így ugyanazok a billentyűk és menü működnek rájuk.</p>
+<p>A(z) <b>Find All References</b> és a(z) <b>Show Problems</b> egyből szerkeszthető részletként nyílik meg, ahogy a Zed mutatja őket: minden hely körülötte két sorral, a fentiek szerint szerkeszthetően és menthetően. Minden probléma sorszáma a színét veszi fel, a tartománya alá van húzva, az üzenete pedig a részlet alatt jelenik meg; az üzenetre kattintva odaugorhat. A(z) <b>Back to results</b> a sima listát mutatja. Ha más eredményeket szerkeszt mentetlen módosításokkal, azok elöl maradnak, és az új lista csak a panelhez adódik.</p>
 
 <h2>Beállítások és dokkolás</h2>
 <p>A <b>Gépház &gt; Keresés</b> oldalon beállíthatja, hogy soronként csak egy bejegyzés jelenjen meg akkor is, ha egy sorban több találat van. A többi panelhez hasonlóan a Keresés eredményei panel is áthúzható az ablak másik oldalára, vagy lebegtethető; lásd: <a href="/docs/files/workspace-and-projects/">Munkaterület és projektek</a>.</p>

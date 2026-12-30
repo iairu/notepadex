@@ -858,6 +858,13 @@ fn arrive(app: &mut App, ctx: &egui::Context, why: &Why, went: Went) -> bool {
                     "Find: Found the 1st occurrence from the top. The end of the document has been reached."
                 };
                 app.notify(ctx, text);
+            } else if ctx.text_edit_focused() {
+                // The keyboard stays in "Find what", so a screen reader does
+                // not see that the caret of the editor moved.
+                let doc = app.doc();
+                let line = doc.line_of(doc.sel.start());
+                let text = crate::a11y::shortened(&doc.line_text(line));
+                crate::a11y::announce(ctx, format!("Line {}: {text}", line + 1));
             }
             true
         }
@@ -2906,7 +2913,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     receive(app, ctx);
     if let Some(confirm) = app.find_results.confirm.front().cloned() {
         let mut answer = None;
-        egui::Modal::new(egui::Id::unique("replace_confirm")).show(ctx, |ui| {
+        crate::a11y::modal(ctx, egui::Id::unique("replace_confirm"), |ui| {
             ui.set_max_width(crate::narrow::width(ui.ctx(), 360.0));
             let text = match &confirm {
                 Confirm::Macro(_, _, text) => text.clone(),

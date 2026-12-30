@@ -1,0 +1,30 @@
+<!--
+title: IA
+seo: Agente de IA, assistente inline e sugestões
+description: Use IA no NotepadEX com modelos no seu computador ou suas chaves de API: um agente que trabalha nos arquivos, edições inline e sugestões.
+-->
+<p>O NotepadEX não tem um serviço de IA próprio e não envia nada a lugar nenhum até que você configure um. Você escolhe onde os modelos são executados: no seu computador com o <a href="https://ollama.com">Ollama</a>, <a href="/docs/ai/inline-assist-and-completions/#built-in">dentro do NotepadEX</a> para sugestões e pesquisa, ou na Anthropic, na OpenAI ou na OpenRouter com a sua própria chave de API.</p>
+<figure><img src="/docs-img/agent-panel.webp" alt="O Agent Panel ao lado de um arquivo Rust: o agente leu o arquivo e pergunta se pode editá-lo, com os botões Allow, Always Allow e Deny"><figcaption>O Agent Panel pergunta antes de alterar um arquivo.</figcaption></figure>
+<div class="cards">
+<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>Pergunte sobre seu projeto ou peça para criar e editar arquivos, com a sua aprovação de cada alteração.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Inline Assist e sugestões</b><span>Reescreva a seleção do jeito que você descrever e veja sugestões enquanto digita.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Pesquisa por significado</b><span>Encontre trechos pelo que eles dizem.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>Deixe um assistente de IA fora do NotepadEX ler e editar os documentos abertos.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>Fale em vez de digitar, com um modelo neste computador.</span></a>
+</div>
+
+<h2>Configurar o Ollama</h2>
+<ol class="steps">
+<li>Instale o Ollama a partir de <a href="https://ollama.com/download">ollama.com/download</a> e inicie-o.</li>
+<li>Baixe um modelo. No agente, os modelos que sabem usar ferramentas funcionam melhor, por exemplo <code>ollama pull qwen3</code>.</li>
+<li>Abra <b>Visualizar &gt; Agent Panel</b>. Ele encontra o Ollama neste computador e lista os modelos. Para um Ollama em outro computador, defina <b>API URL</b> nas configurações do painel.</li>
+</ol>
+
+<h2>Usar uma chave de API</h2>
+<p>Abra <b>⚙ Settings</b> do Agent Panel, cole a chave em <b>Hosted models</b> e pressione <b>Salvar</b>. O seletor de modelos passa a listar os modelos desse provedor ao lado dos do Ollama. O provedor cobra pelo que você usar.</p>
+<table>
+<thead><tr><th>Provedor</th><th>Obter uma chave</th><th>Ou defina a variável</th></tr></thead>
+<tbody>
+<tr><td>Anthropic (Claude)</td><td><a href="https://platform.claude.com/settings/keys">platform.claude.com</a></td><td><code>ANTHROPIC_API_KEY</code></td></tr>
+<tr><td>OpenAI</td><td><a href="https://platform.openai.com/api-keys">platform.openai.com</a></td><td><code>OPENAI_API_KEY</code></td></tr>
+<tr><td>OpenRouter</td><td><a href="https://openrouter.ai/settings/keys">openrouter.ai</a></td><td><code>OPENROUTER_API_KEY</code></td></tr>
+</tbody>
+</table>
+<p>As chaves ficam no repositório de credenciais do sistema: o Gerenciador de Credenciais do Windows, o Keychain do macOS ou o Secret Service no Linux. Em um sistema Linux sem um deles, elas vão para um arquivo na pasta de configurações que só você pode ler. O aplicativo web as mantém criptografadas no navegador. A criptografia exige <code>https</code>, e algumas janelas privativas não a têm. Nesse caso, a chave funciona apenas até você fechar a página. <b>Remover</b> exclui uma chave salva.</p>
+<p>No aplicativo web, o Ollama precisa permitir a página: inicie-o com <code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code>.</p>

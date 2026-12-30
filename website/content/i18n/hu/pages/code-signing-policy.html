@@ -1,0 +1,53 @@
+title: Kódaláírási irányelvek
+summary: Hogyan készülnek, hagyódnak jóvá és kapnak aláírást a NotepadEX kiadásai, ki teheti ezt, és hogyan ellenőrizheti, hogy a letöltés valódi.
+seotitle: NotepadEX kódaláírási irányelvek
+updated: 2026-12-25
+---
+<h1 class="title">Kódaláírási irányelvek</h1>
+<p>Ez az oldal leírja, ki adhat ki NotepadEX-et, hogyan készülnek és kapnak aláírást a csomagok, és hogyan ellenőrizhet egy letöltést.</p>
+
+<div class="notice">
+  <p class="label">Állapot: jelentkezés folyamatban</p>
+  <p>A NotepadEX a SignPath Foundationnél jelentkezik a Windows-csomagjai aláírásáért. Amíg el nem fogadják, ezeknek a csomagoknak nincs Windows-aláírásuk, és a Windows ismeretlen közzétevőre figyelmeztet. A frissítések alább leírt aláírása ettől nem függ.</p>
+</div>
+
+<h2 class="heading" id="windows">A Windows-csomagok aláírása</h2>
+<p>Az aláírt csomagoknál: az ingyenes kódaláírást a <a href="https://signpath.io/">SignPath.io</a> biztosítja, a tanúsítványt a <a href="https://signpath.org/">SignPath Foundation</a>. A Windows ekkor a SignPath Foundationt mutatja közzétevőként.</p>
+<ul>
+  <li>Aláírást kap a telepítő (<code>.msi</code>), a(z) <code>notepadex.exe</code> a telepítőben és a hordozható <code>.zip</code> fájlban, valamint a(z) <code>notepadex_shell.dll</code>, az Intéző menüjének bejegyzése.</li>
+  <li>Csak olyan fájlok kapnak aláírást, amelyeket a GitHub Actions a <a href="{{repo}}">nyilvános tárolóban</a> lévő forráskódból épített. A <a href="{{repo}}/blob/develop/.github/workflows/release.yml">kiadási munkafolyamat</a> a tároló része.</li>
+  <li>Minden kiadást kézzel hagynak jóvá, mielőtt aláírást kap.</li>
+  <li>A NotepadEX csak a saját programjait írja alá, más projektekét nem.</li>
+</ul>
+
+<h2 class="heading" id="roles">Szerepkörök a csapatban</h2>
+<ul>
+  <li>Committerek és ellenőrzők: <a href="https://github.com/iairu">iairu</a>. Bárki más által javasolt módosításokat beolvasztás előtt ellenőrzik.</li>
+  <li>Jóváhagyók: <a href="https://github.com/iairu">iairu</a></li>
+</ul>
+<p>E szerepkörök bármelyikét betöltő mindenkinek többtényezős hitelesítést kell használnia a GitHubon és a SignPathnál.</p>
+
+<h2 class="heading" id="source">Hogyan figyeljük a forráskódot</h2>
+<p>A kiadások a nyilvános tárolóból épülnek, ezért a hibákat ott kell először megtalálni. Ezek vannak bekapcsolva:</p>
+<ul>
+  <li><b>Kódellenőrzés.</b> A CodeQL biztonsági hibákat keres a program, a webalkalmazás, ez a weboldal és a kiadási munkafolyamatok kódjában, a(z) <code>main</code> ágra történő minden push alkalmával.</li>
+  <li><b>Függőségi riasztások.</b> A Dependabot jelzi, ha a NotepadEX által használt csomagban ismert sebezhetőség van. Minden kiadást az ismert sebezhetőségek listáival is összevetnek, és nem teszik közzé, ha az ellenőrzés sikertelen.</li>
+  <li><b>Titokkeresés.</b> A GitHub jelszavakat és kulcsokat keres a tárolóban, és megállítja az olyan push műveletet, amely általa felismert ilyet tartalmaz.</li>
+  <li><b>Bizalmas bejelentések.</b> Bárki <a href="{{repo}}/security/advisories/new">bizalmasan bejelenthet sebezhetőséget</a>. A <a href="{{repo}}/security/policy">biztonsági szabályzat</a> leírja, mi történik ezután, a kijavított hibák pedig <a href="{{repo}}/security/advisories">biztonsági közleményekként</a> jelennek meg.</li>
+</ul>
+
+<h2 class="heading" id="updates">A frissítések aláírása</h2>
+<p>Minden csomag ellenőrző összegét egy külön kulccsal is aláírják, Windowsra, macOS-re és Linuxra. A kulcs a karbantartó saját számítógépén van, nem a GitHubon, így aki átvenné a GitHub-fiókot, nem tudna vele aláírni. A 0.6.8 utáni verziók ezt az aláírást ellenőrzik, mielőtt frissítést telepítenek.</p>
+
+<h2 class="heading" id="check">Letöltés ellenőrzése</h2>
+<p>Minden csomag mellett van egy <code>.sha256</code> fájl, és annak van egy <code>.minisig</code> végű aláírása. A <a href="https://jedisct1.github.io/minisign/">minisign</a> eszközzel először az aláírást ellenőrizze:</p>
+<pre><code>minisign -Vm NotepadEX-&lt;version&gt;-windows-x64.msi.sha256 -P RWSJJGLBWtgQ3107W/uXwVUZ1sirJ/nlj/pmID5oI1Xfp+JXYRWLt/iJ</code></pre>
+<p>Ezután vesse össze a csomag ellenőrző összegét a fájlban lévővel. PowerShellben:</p>
+<pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.msi -Algorithm SHA256</code></pre>
+<p>Ezek az aláírások a 0.6.8-as verziótól kezdődnek.</p>
+
+<h2 class="heading" id="privacy">Adatvédelem</h2>
+<p>A NotepadEX-nek nincs fiókja, reklámja és telemetriája. Az <a href="/privacy/">adatvédelmi irányelvek</a> felsorolják, mit küld, és mikor.</p>
+
+<h2 class="heading" id="report">Probléma bejelentése</h2>
+<p>Ha egy fájl NotepadEX-nek mondja magát, és az aláírása nem egyezik, ne futtassa, és <a href="{{repo}}/issues/new/choose">nyisson hibajegyet</a>. A SignPath Foundation tanúsítványával való visszaélést a SignPathnak írva jelentse: <a href="mailto:support@signpath.io">support@signpath.io</a>.</p>

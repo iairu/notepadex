@@ -503,7 +503,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     let when = app.away.settings().clone();
     form.lock = Some(when.clone());
     let mut done = None;
-    egui::Modal::new(egui::Id::unique("nex_master_password")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("nex_master_password"), |ui| {
         ui.set_width(crate::narrow::width(ui.ctx(), 430.0));
         done = form.ui(ui);
     });

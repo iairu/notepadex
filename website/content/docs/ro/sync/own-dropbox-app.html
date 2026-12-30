@@ -9,7 +9,7 @@ description: Înregistrează gratuit propria aplicație Dropbox și dă-i cheia 
 
 <h2>Înregistrează-ți aplicația</h2>
 <ol class="steps" data-howto="Folosește propria aplicație Dropbox pentru sincronizarea NotepadEX">
-<li>În NotepadEX, alege <b>Setări &gt; Dropbox Sync...</b> și deschide <b>Your own Dropbox app</b>. Dacă Dropbox este conectat, folosește întâi <b>Unlink</b>: aplicația poate fi schimbată doar când nu ești conectat.</li>
+<li>În NotepadEX, alege <b>Settings &gt; Cloud Sync...</b> și deschide <b>Your own Dropbox app</b>. Dacă Dropbox e legat, dă întâi <b>Unlink</b>: aplicația poate fi schimbată doar când nu e legat.</li>
 <li>Deschide <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a> și creează o aplicație cu <b>Scoped access</b>, <b>App folder</b> și un nume care nu conține „Dropbox”, de exemplu <code>NotepadEX sync Alex</code>.</li>
 <li>În fila <b>Permissions</b>, bifează <code>files.metadata.read</code>, <code>files.content.read</code> și <code>files.content.write</code>, apoi dă clic pe <b>Submit</b>.</li>
 <li>În fila <b>Settings</b>, la <b>OAuth 2 &gt; Redirect URIs</b>, adaugă ambele adrese exact cum le afișează NotepadEX (folosește butoanele <b>Copy</b>): <code>http://127.0.0.1:48735/</code> și <code>https://www.notepadex.com/app/</code>. Lasă <b>Allow public clients (Implicit Grant &amp; PKCE)</b> permis. Nu ai nevoie de niciun secret al aplicației.</li>

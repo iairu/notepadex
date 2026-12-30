@@ -12,7 +12,7 @@ description: Tur singkat jendela NotepadEX: menu, bilah alat, tab, margin editor
 <tbody>
 <tr><td>Bilah judul</td><td>Nama dan jalur berkas, tombol jendela, dan, di tengah, kotak pencarian <a href="/docs/customize/title-bar-and-palette/">palet perintah</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
 <tr><td>Bilah menu</td><td>Berkas, Edit, Cari, Tampilan, Pengodean, Bahasa, Pengaturan, Alat, Makro, Jalankan, Plugin, Zed Extensions, Jendela, dan <b>?</b> (bantuan). Tekan <kbd>Alt</kbd> atau <kbd>F10</kbd> untuk menjangkaunya dari keyboard.</td></tr>
-<tr><td>Bilah alat</td><td>Perintah-perintah umum sebagai ikon. Ukuran, set ikon, dan warnanya ada di <b>Preferensi &gt; Toolbar</b>.</td></tr>
+<tr><td>Toolbar</td><td>Perintah-perintah umum sebagai ikon. Ukuran, set ikon, dan warnanya ada di <b>Preferensi &gt; Toolbar</b>.</td></tr>
 <tr><td>Bilah tab</td><td>Satu tab untuk setiap dokumen yang terbuka. Ikon disket merah menandai perubahan yang belum disimpan. Klik kanan sebuah tab untuk membuka <a href="/docs/files/windows-and-tabs/">menu tab</a>-nya.</td></tr>
 <tr><td>Editor</td><td>Teksnya, dengan margin untuk nomor baris, markah, perubahan git, breakpoint, dan pelipatan.</td></tr>
 <tr><td>Panel</td><td>Folder sebagai Ruang Kerja, Daftar Dokumen, Daftar Fungsi, Peta Dokumen, Git, Terminal, hasil pencarian, dan lainnya. Panel bisa ditambatkan di sisi mana pun atau mengambang. Lihat <a href="/docs/files/workspace-and-projects/">Ruang kerja dan proyek</a>.</td></tr>
@@ -27,9 +27,9 @@ description: Tur singkat jendela NotepadEX: menu, bilah alat, tab, margin editor
 <tr><td>Memulai dokumen baru</td><td><b>Berkas &gt; Baru</b>, <kbd>Ctrl+N</kbd>, atau klik ganda bagian kosong bilah tab</td></tr>
 <tr><td>Membuka berkas</td><td><b>Berkas &gt; Buka</b>, <kbd>Ctrl+O</kbd>, atau jatuhkan berkas ke jendela</td></tr>
 <tr><td>Membuka folder</td><td><b>Berkas &gt; Buka Folder sebagai Ruang Kerja</b>, atau jatuhkan folder ke jendela</td></tr>
-<tr><td>Menyimpan</td><td><b>Berkas &gt; Simpan</b>, <kbd>Ctrl+S</kbd>; <b>Simpan Sebagai</b> <kbd>Ctrl+Alt+S</kbd>; <b>Simpan Semua</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Menyimpan</td><td><b>Berkas &gt; Simpan</b>, <kbd>Ctrl+S</kbd>; <b>Simpan Sebagai</b> <kbd>Ctrl+Alt+S</kbd>; <b>Simpan Semua</b> <kbd>Ctrl+Shift+S</kbd>. <b>Simpan Sebagai</b> menawarkan ekstensi yang cocok dengan bahasa atau editor, seperti <code>.rs</code> atau <code>.csv</code></td></tr>
 <tr><td>Menutup</td><td><b>Berkas &gt; Tutup</b>, <kbd>Ctrl+W</kbd>, atau tanda × pada tab; <b>Tutup Semua</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
-<tr><td>Membuka lagi tab yang terakhir ditutup</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Membuka lagi tab yang terakhir ditutup</td><td><kbd>Ctrl+Shift+T</kbd>, juga bila Anda <a href="/docs/files/sessions-and-backup/#closed-without-saving">menutupnya tanpa menyimpan</a></td></tr>
 <tr><td>Memuat ulang dari diska</td><td><b>Berkas &gt; Muat Ulang dari Diska</b>, <kbd>Ctrl+R</kbd></td></tr>
 <tr><td>Membuka berkas terbaru</td><td>Daftar di bagian bawah menu Berkas (<b>Preferensi &gt; Riwayat Berkas Terbaru</b> menentukan jumlahnya)</td></tr>
 </tbody>
@@ -51,10 +51,11 @@ description: Tur singkat jendela NotepadEX: menu, bilah alat, tab, margin editor
 <figure><img src="/docs-img/command-palette.webp" alt="Palet perintah di bilah judul, menyaring perintah saat Anda mengetik conv up, dengan Edit: Convert Case to UPPERCASE terpilih"><figcaption>Palet menjalankan perintah menu apa pun berdasarkan namanya dan menampilkan pintasannya.</figcaption></figure>
 
 <h2>Pintasan di Mac</h2>
-<p>Di Mac, pintasan memakai <kbd>Cmd</kbd> sebagai ganti <kbd>Ctrl</kbd>, dan menu serta Peta Pintasan menampilkannya begitu: <kbd>Cmd+S</kbd> menyimpan, dan <kbd>Cmd+C</kbd>, <kbd>Cmd+X</kbd>, dan <kbd>Cmd+V</kbd> menyalin, memotong, dan menempel. Ubah pintasan apa pun di <a href="/docs/customize/keyboard-shortcuts/">Pengaturan &gt; Peta Pintasan</a>.</p>
+<p>Di Mac, pintasan memakai <kbd>Cmd</kbd> sebagai ganti <kbd data-fixed="">Ctrl</kbd>, dan menu serta Peta Pintasan menampilkannya begitu: <kbd>Cmd+S</kbd> menyimpan, dan <kbd>Cmd+C</kbd>, <kbd>Cmd+X</kbd>, dan <kbd>Cmd+V</kbd> menyalin, memotong, dan menempel. Ubah pintasan apa pun di <a href="/docs/customize/keyboard-shortcuts/">Pengaturan &gt; Peta Pintasan</a>.</p>
 
 <h2>Langkah berikutnya</h2>
 <ul>
+<li>Buka diagram, catatan, dan log berdampingan, seperti di <a href="/docs/getting-started/one-window/">Semua dalam satu jendela</a>.</li>
 <li>Pilih tampilan di <a href="/docs/customize/dark-mode-and-styles/">Mode gelap dan gaya</a>.</li>
 <li>Pelajari <a href="/docs/editing/multiple-cursors/">banyak kursor</a> serta <a href="/docs/search/find-and-replace/">cari dan ganti</a>.</li>
 <li>Buka folder proyek dan aktifkan <a href="/docs/code/language-servers/">server bahasa</a>.</li>

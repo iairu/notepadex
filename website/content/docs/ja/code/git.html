@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git: 変更、ステージ、コミット、プッシュ、blame
-description: NotepadEX で git を使う: 余白部の変更行、ステータスバーのブランチ、ステージ・コミット・プル・プッシュを行う Git パネル、差分と blame。
+seo: Git: blame、コミットグラフ、rebase、worktree
+description: NotepadEX の Git: インライン blame、ハンク単位のステージ、ブランチ、コミットグラフ、対話的 rebase、タグ、worktree、元に戻す、スタッシュ、マージ競合の解決に対応しています。
 -->
 <p>ファイルが git リポジトリ内にあると、NotepadEX は何が変わったかを表示し、エディターを離れずにコミットできるようにします。コンピューターにインストールされた <code>git</code> プログラムをバックグラウンドで実行するので、エディターが待たされることはありません。</p>
 <figure><img src="/docs-img/git-panel.webp" alt="左側の Git パネル。ブランチ main、Pull、Push、Fetch のボタン、コミットメッセージの入力欄、ステージ済みと変更済みのファイルの一覧があり、エディターの余白部には変更マーカーがある"><figcaption>Git パネルと余白部の変更マーカー。</figcaption></figure>
@@ -11,7 +11,7 @@ description: NotepadEX で git を使う: 余白部の変更行、ステータ�
 <li>最後のコミット以降に追加された行は余白部に緑、変更された行は青でマークされ、行が削除された場所には赤いマークが表示されます。</li>
 <li><b>Git &gt; Next Change</b> と <b>Previous Change</b> で変更箇所の間を移動します。</li>
 <li>ステータスバーにはブランチが表示されます。</li>
-<li><b>インラインの blame</b>: キャレットのある行の末尾の後ろに、薄い色で、最後に変更した人、どれくらい前か、コミットの要約（“Ada, 3 days ago • Fix the parser”）を表示します。ポイントするとコミット ID、作者のメールアドレス、日時が出ます。変更してまだコミットしていない行は “You, uncommitted changes” と表示されます。<b>表示 &gt; Git &gt; Inline Blame</b> でオフにできます。</li>
+<li><b>インライン blame</b>: キャレット行の末尾の後に、その行を最後に変更した人、経過時間、コミットの要約が薄い色で表示されます（「Ada, 3 days ago • Fix the parser」）。ポインターを合わせると、コミット ID、作成者のメールアドレス、日付が表示されます。自分が変更して未コミットの行は「You, uncommitted changes」と表示されます。<b>表示 &gt; Git &gt; Inline Blame</b>、または <b>環境設定 &gt; 編集画面 1</b> の <b>Show who last changed the current line (Git blame)</b> でオフにできます。</li>
 <li>フォルダーをワークスペースとして開くパネルでは、ファイルが git のステータスに応じて色分けされます。</li>
 </ul>
 
@@ -24,27 +24,60 @@ description: NotepadEX で git を使う: 余白部の変更行、ステータ�
 <li>ファイルの前の矢印をクリックすると、変更が 1 つずつ（ハンク）表示されます。<b>+ Stage</b> でその変更だけをステージし、Staged Changes では <b>− Unstage</b> で戻せるので、ファイルの変更の一部だけをコミットできます。変更の行番号をクリックするとそこへ移動します。</li>
 <li>メッセージを入力して <b>Commit</b> をクリックするとステージ済みの変更をコミットします。<b>Commit All</b> は、新しいファイルも含めてすべての変更をステージしてからコミットします。</li>
 </ul>
+<p>ボタンの下の <b>Changes</b>、<b>History</b>、<b>Stashes</b>、<b>Tags</b>、<b>Worktrees</b> で、パネルの表示内容を切り替えます。</p>
+<p>パネルにはアクティブなファイルのリポジトリが表示されます。ファイルがどのリポジトリにも属さない場合は、上部に小さな注記が出て、エクスプローラーで開いたフォルダーのリポジトリが表示されます。どちらもリポジトリでない場合は、フォルダーの初期化を提案します。そのフォルダーの外にあるファイルについては警告し、ファイル自体のフォルダーの初期化も提案します。</p>
 
 <h2>履歴、スタッシュ、パーマリンク</h2>
-<p>Git パネルの <b>History</b>（<b>表示 &gt; Git &gt; Commit Graph</b>）は、すべてのブランチのコミットをブランチ名とタグ付きのグラフで表示します。クリックでコミットを開き、右クリックでハッシュやリンクのコピー、チェックアウト、チェリーピック、リバートができます。<b>Stashes</b> は変更をメッセージ付きで退避し（新しいファイルも、またはステージ済みの変更だけ）、<b>Apply</b>、<b>Pop</b>、削除ができます。<b>Copy Permalink to Line</b> はキャレットの行または選択した行への、現在のコミットでの GitHub、GitLab、Bitbucket のリンクをコピーします。<b>Open Line on Remote</b> はブラウザーで開きます。</p>
+<p><b>履歴。</b> Git パネルの <b>History</b>、または <b>表示 &gt; Git &gt; Commit Graph</b> で、全ブランチのコミットを新しい順に、分岐とマージのグラフとともに一覧表示します。ブランチとタグはコミットの要約の前にラベルで表示され、チェックアウト中のコミットは輪の付いた点、マージコミットは白抜きの点になります。<b>Current branch only</b> をチェックすると、ほかのブランチを除外します。</p>
+<ul>
+<li>コミットをクリックすると、そのファイルと変更内容が新しいタブに開きます。ポインターを合わせると、完全な ID、作成者、日付が表示されます。</li>
+<li>コミットを右クリックすると、<b>Copy Commit Hash</b>、<b>Copy Commit Permalink</b>、<b>Check Out (Detached)</b>、<b>Cherry-Pick</b>、<b>Revert</b>、および下記の rebase、reset、branch、tag、worktree のコマンドを使えます。</li>
+<li>Ctrl+クリックで複数のコミットを、Shift+クリックで範囲を選び、まとめて cherry-pick や revert できます。cherry-pick は古い順、revert は新しい順に行います。</li>
+</ul>
+
+<p><b>Stashes.</b> Git パネルの <b>Stashes</b>、または <b>表示 &gt; Git &gt; Stashes</b> で、変更を一時的に退避して別の作業を行い、後で戻せます。</p>
+<ul>
+<li>必要ならメッセージを入力して <b>Stash</b> をクリックします。変更が退避され、ファイルは直近のコミットの状態に戻ります。<b>New files too</b> は git がまだ追跡していないファイルも退避します。<b>Stash Staged</b> はステージした変更だけを退避します。</li>
+<li>各スタッシュには、メッセージ、作成したブランチ、経過時間が表示されます。クリックすると、その変更が新しいタブに開きます。</li>
+<li><b>適用</b> は変更を戻してスタッシュを残し、<b>Pop</b> は変更を戻してスタッシュを削除します。<b>🗑</b> は 2 回クリックするとスタッシュを削除します。</li>
+<li><b>表示 &gt; Git &gt; Stash Changes</b> と <b>Pop Latest Stash</b> は、パネルを使わずに同じことを行います。</li>
+</ul>
+
+<p><b>パーマリンク。</b><b>表示 &gt; Git &gt; Copy Permalink to Line</b> は、キャレット行または選択した行への、現在のコミット時点の GitHub、GitLab、Bitbucket のリンクをコピーします。そのため、ファイルが変わってもリンクは同じテキストを指し続けます。<b>Open Line on Remote</b> はブラウザーで開きます。リンクには、ブランチが追跡するリモート、なければ <code>origin</code> が使われます。自前の GitHub Enterprise、GitLab、Bitbucket サーバーは、アドレスに製品名が含まれていれば使えます（例: <code>gitlab.example.com</code>）。コミットが未プッシュの場合や、ファイルに未コミットの変更がある場合は、リモートの行と異なる可能性があるため、NotepadEX が知らせます。</p>
+<p>どちらのコマンドもパレットに <b>Git: …</b> としてあり、ショートカットを割り当てたり、エディターのコンテキストメニューに追加したりできます。</p>
 
 <h2>ブランチ</h2>
 <p>Git パネル上部のブランチ名をクリックするか、<b>表示 &gt; Git &gt; Switch Branch…</b> を使うと、ブランチの選択が開きます。ローカルブランチが最近変更された順に、続いてリモートブランチが並びます。入力して絞り込み、ブランチをクリック（または Enter）すると切り替わります。リモートブランチは、それを追跡するローカルブランチとしてチェックアウトされます。ブランチを作るには名前を入力して <b>Create branch</b> をクリックします。現在のコミットから始まり、そのままチェックアウトされます。切り替えで変更が上書きされる場合、git は拒否し、パネルに理由が表示されます。</p>
 
 <h2>履歴の書き換え</h2>
-<p><b>History</b> でコミットを右クリックし、<b>Interactive Rebase from Here…</b> を選びます。コミットはドラッグまたは <b>Alt+Up</b>/<b>Alt+Down</b> で並べ替えられ、それぞれに <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b> を選べます。順に、残す、メッセージを変える、そこで止まる、前のコミットにまとめる（メッセージあり、なし）、取り除く、という意味です。</p>
-<p><b>Reset … to Here…</b> はブランチをそのコミットに移します。<b>Soft</b> は変更をステージに残し、<b>Mixed</b> はファイルに残し、<b>Hard</b> は破棄します。何が失われるかは、実行前にウィンドウに表示されます。</p>
-<p>Git パネルの <b>Undo…</b> は、コミット、rebase、reset など、NotepadEX で最後に行った操作を取り消します。コミットしていない変更は残ります。<b>Force Push…</b> は、履歴を書き換えたあとでリモートのブランチを置き換えます。</p>
+<p><b>対話的 rebase。</b><b>History</b> のコミットを右クリックして <b>Interactive Rebase from Here…</b> を選ぶと、そのコミット以降を変更できます。<b>表示 &gt; Git &gt; Interactive Rebase…</b> は、未プッシュのコミット、または直近 10 件を対象にします。コミットは古い順に並びます。<b>☰</b> をドラッグするか <b>Alt+Up</b> と <b>Alt+Down</b> を押して移動し、それぞれの扱いを選びます。</p>
+<table>
+<thead><tr><th>選択肢</th><th>キー</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td>Pick</td><td>P</td><td>コミットを残す</td></tr>
+<tr><td>Reword</td><td>R</td><td>一覧の下に入力した新しいメッセージで残す</td></tr>
+<tr><td>Edit</td><td>E</td><td>このコミットの後で停止する。追加する変更をステージしてから <b>Continue</b> をクリックする</td></tr>
+<tr><td>Squash</td><td>S</td><td>上のコミットに結合し、メッセージも結合する（編集できます）</td></tr>
+<tr><td>Fixup</td><td>F</td><td>上のコミットに結合し、上のコミットのメッセージだけを残す</td></tr>
+<tr><td>Drop</td><td>D</td><td>コミットを除外する</td></tr>
+</tbody>
+</table>
+<p>rebase の実行中は、未コミットの変更を退避できます。一部のコミットがすでにプッシュされている場合、コミットを削除する場合、マージコミットが除外される場合は、ウィンドウで警告します。コミットのメニューの <b>Rebase … onto This…</b> は、現在のブランチ独自のコミットをそのコミットの上に載せ替えます。</p>
+<p><b>Reset.</b> <b>Reset … to Here…</b> はブランチを指定のコミットに移動します。<b>Soft</b> は変更をステージしたまま残し、<b>Mixed</b> はファイルに残し、<b>Hard</b> は破棄します。ウィンドウには、ブランチから外れるコミット数と、未コミットの変更が失われるファイル数が表示されます。</p>
+<p><b>元に戻す。</b> Git パネル上部の <b>元に戻す…</b>、または <b>表示 &gt; Git &gt; Undo Last Git Action…</b> は、NotepadEX で最後に行った操作（コミット、rebase、cherry-pick、revert、reset、プル、ブランチ切り替え、タグの作成や削除、新規ブランチ、スタッシュ、worktree）を取り消します。実行前に何をするかを表示します。もう一度クリックすると、その前の操作を取り消します。未コミットの変更は保持され、hard reset で破棄した変更は戻ります。その後に別のプログラムがリポジトリを変更した場合は実行しません。一覧は NotepadEX を起動するたびに空になり、プッシュは取り消せません。</p>
+<p><b>表示 &gt; Git</b> の <b>Force Push…</b> は、履歴が変わった後にリモートのブランチを置き換えます。取得していないコミットをほかの人がプッシュしていた場合、git は拒否します。</p>
 
 <h2>タグと worktree</h2>
-<p><b>Tags</b> にはタグが並び、作成、プッシュ、削除ができます。<b>Worktrees</b> には、リポジトリをチェックアウトしているフォルダーが並びます。<b>New Worktree…</b> はブランチを専用のフォルダーで開き、<b>Remove…</b> はブランチを残してフォルダーを削除します。</p>
+<p><b>Tags</b> はタグを新しい順に一覧表示します。クリックで内容を確認し、<b>Push</b> でリモートに送るか、<b>🗑</b> でローカルから削除します。<b>New Tag…</b> はチェックアウト中のコミットに、コミットのメニューの <b>New Tag Here…</b> はそのコミットにタグを付けます。メッセージを付けると注釈付きタグになります。</p>
+<p><b>Worktrees</b> は、リポジトリがチェックアウトされているフォルダーを一覧表示し、2 つのブランチで同時に作業できます。<b>New Worktree…</b> は、新しいブランチ、既存のブランチ、または特定のコミットを、リポジトリの隣のフォルダーにチェックアウトして、ワークスペースとしてのフォルダーに開きます。<b>取り除く…</b> はフォルダーを削除してブランチは残します。未コミットのファイルがある場合は先に警告します。<b>Lock</b> は worktree の削除を防ぎ、<b>Prune</b> はフォルダーがなくなったものの記録を消します。</p>
 
 <h2>マージ競合</h2>
-<p>merge、rebase、cherry-pick、revert が競合で止まると、Git パネルがそれを示し、ファイルを <b>Merge Conflicts</b> に一覧し、<b>Continue</b> と <b>Abort</b> を表示します。ファイルを開いて解決します:</p>
+<p>merge、rebase、cherry-pick、revert が競合で停止すると、Git パネルがそれを知らせ、<b>Merge Conflicts</b> にファイルを一覧表示し、<b>Continue</b>、<b>スキップ…</b>（このコミットを除外）、<b>Abort…</b> を示します。ファイルを開いて解決してください。</p>
 <ul>
 <li>競合は色分けされます。現在の変更は緑、取り込む変更は青、共通の基点（diff3 形式の場合）は灰色です。</li>
 <li><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> の行の後ろにある <b>Accept Current</b>、<b>Accept Incoming</b>、<b>Accept Both</b>、<b>Accept Neither</b> をクリックします。元に戻すと競合が戻ります。</li>
 <li><b>表示 &gt; Git</b> には <b>Next Conflict</b>、<b>Previous Conflict</b> と、キャレット位置の競合に対する 3 つの Accept コマンドもあり、ショートカットを割り当てられます。</li>
+<li>共通のベースと両側を表示するには、パネルのファイルの横の <b>Merge</b> をクリックするか、<b>Open in Merge Editor</b> を使います。<a href="/docs/code/compare/#merge-three-ways">3 方向マージ</a>を参照してください。</li>
 <li>ファイルを保存し、パネルでその横の <b>✓</b>（または <b>Mark File as Resolved</b>）をクリックしてステージします。競合がなくなったら <b>Continue</b> でマージを完了します。</li>
 </ul>
 
@@ -64,6 +97,7 @@ description: NotepadEX で git を使う: 余白部の変更行、ステータ�
 <p>変更を左右に並べて見るには、<b>表示 &gt; Compare &gt; Compare with Last Commit</b> を使います。<a href="/docs/code/compare/">Compare</a> を参照してください。</p>
 
 <h2>必要なもの</h2>
+<p><a href="/docs/files/workspace-and-projects/#trust">信頼</a>していないフォルダーでは、git は読み取りのみ行います。リポジトリのフックや設定がプログラムを起動する可能性があるためです。</p>
 <div class="os">
 <div data-os="windows">
 <p><a href="https://git-scm.com/download/win">Git for Windows</a> をインストールしてください。WSL ディストリビューション内のリポジトリでは、NotepadEX はディストリビューション自身の git を使います。<a href="/docs/code/wsl/">WSL</a> を参照してください。</p>

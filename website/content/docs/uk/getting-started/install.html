@@ -2,7 +2,7 @@
 title: Встановлення NotepadEX
 nav: Встановлення
 seo: Встановлення NotepadEX у Windows, macOS, Linux
-description: Як завантажити і встановити NotepadEX: інсталятор або портативний zip для Windows, образ диска для macOS, .deb або .tar.gz для Linux і вебзастосунок.
+description: Як завантажити й установити NotepadEX: інсталятор Windows або портативний zip, образ macOS, .deb, AppImage чи .tar.gz для Linux і вебзастосунок.
 -->
 <p>NotepadEX — вільна програма з відкритим кодом за ліцензією GPL-3.0. Кожен випуск має збірки для Windows, macOS і Linux, а також вебзастосунок. Найновішу версію можна взяти на <a href="/downloads/">сторінці завантажень</a> або у <a href="{{repo}}/releases/latest">випусках на GitHub</a>. Поруч із кожним файлом лежить файл <code>.sha256</code> для перевірки завантаження.</p>
 
@@ -11,16 +11,16 @@ description: Як завантажити і встановити NotepadEX: ін
 <div data-os="windows">
 <p>Підтримуються Windows 10 і Windows 11 на x64. Є дві збірки:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Інсталятор (.msi)</b></a>: встановлює програму в <code>C:\Program Files\NotepadEX</code>, додає пункт у меню «Пуск» і пункт <b>Edit with NotepadEX</b> у контекстне меню Провідника.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Інсталятор (.msi)</b></a>: установлює в <code>C:\Program Files\NotepadEX</code>, додає пункт у меню «Пуск» і <b>Edit with NotepadEX</b> в меню правої кнопки Провідника.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Портативна (.zip)</b></a>: розпакуйте її будь-де, наприклад на USB-накопичувач, і запустіть <code>notepadex.exe</code>. У реєстр нічого не записується.</li>
 </ul>
 <ol class="steps" data-howto="Встановлення NotepadEX у Windows">
-<li>Завантажте <b>NotepadEX-windows-x64.msi</b> зі сторінки завантажень.</li>
+<li>Завантажте <b>NotepadEX-windows-x64.msi</b> зі сторінки завантаження.</li>
 <li>Запустіть його. Інсталятор поки не має цифрового підпису, тож Microsoft Defender SmartScreen під час першого запуску може показати попередження: виберіть <b>Докладніше</b>, а потім <b>Усе одно запустити</b>.</li>
 <li>Пройдіть кроки майстра: вітання, ліцензія, тека встановлення, готовність до встановлення.</li>
-<li>На останній сторінці позначте потрібне: <b>Launch NotepadEX</b>, відкривати файли <b>.md</b> у NotepadEX і відкривати файли <b>.txt</b> у NotepadEX. Натисніть <b>Finish</b>. Команди <code>notepadex</code> і <code>nex</code> необов’язкові: позначте <b>Install the notepadex and nex commands</b> на останній сторінці інсталятора або ввімкніть чи вимкніть їх пізніше в налаштуваннях на сторінці <b>MISC.</b></li>
+<li>На останній сторінці позначте потрібне: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Update NotepadEX automatically</b></a>, відкривати файли <b>.md</b> і <b>.txt</b> через NotepadEX. Натисніть <b>Finish</b>. Команди <code>notepadex</code> і <code>nex</code> необов’язкові: позначте <b>Install the notepadex and nex commands</b> на останній сторінці інсталятора або вмикайте чи вимикайте їх пізніше в налаштуваннях на сторінці <b>РІЗНЕ</b>.</li>
 </ol>
-<figure><img src="/docs-img/installer-wizard.webp" alt="Шість сторінок інсталятора NotepadEX для Windows: вітання, ліцензія, тека призначення, готовність до встановлення, повідомлення про оновлення і завершальна сторінка з трьома прапорцями"><figcaption>Сторінки інсталятора. Наявна версія замінюється на тому самому кроці, а ваші налаштування зберігаються.</figcaption></figure>
+<figure><img src="/docs-img/installer-wizard.webp" alt="Шість сторінок інсталятора NotepadEX для Windows: вітання, ліцензія, тека призначення, готовність до встановлення, повідомлення про оновлення та остання сторінка з прапорцями"><figcaption>Сторінки інсталятора. Наявна версія замінюється на тому самому кроці, а ваші налаштування зберігаються.</figcaption></figure>
 <p>Windows захищає вже вибрану вами програму за замовчуванням. Якщо файли .txt або .md уже відкриваються в іншій програмі, інсталятор відкриває <b>Настройки &gt; Програми за замовчуванням</b> на сторінці NotepadEX, де зміну можна підтвердити одним клацанням.</p>
 <p>Щоб видалити NotepadEX, скористайтеся <b>Настройки &gt; Програми &gt; Інстальовані програми</b>. Ваші налаштування залишаються в <code>%APPDATA%\NotepadEX</code>; для повного видалення видаліть і цю теку.</p>
 </div><!-- /panel -->
@@ -39,11 +39,14 @@ description: Як завантажити і встановити NotepadEX: ін
 <ul>
 <li><a href="/downloads/latest/linux-deb/"><b>Пакет (.deb)</b></a> для Debian, Ubuntu, Linux Mint, Pop!_OS та інших систем на основі Debian. Він додає NotepadEX у меню програм, а <code>notepadex</code> — до <code>PATH</code>.</li>
 <li><a href="/downloads/latest/linux-tar/"><b>Портативна (.tar.gz)</b></a> для будь-якого дистрибутива.</li>
+<li><a href="/downloads/latest/linux-appimage/"><b>AppImage</b></a> для будь-якого дистрибутива: один файл, нічого не треба розпаковувати чи встановлювати.</li>
 </ul>
 <ol class="steps" data-howto="Встановлення NotepadEX у Linux">
-<li>Завантажте .deb або .tar.gz зі сторінки завантажень.</li>
+<li>Завантажте .deb, .tar.gz чи AppImage зі сторінки завантаження.</li>
 <li>Для .deb виконайте <code>sudo apt install ./notepadex_*_amd64.deb</code> у теці, куди ви його завантажили.</li>
-<li>Для .tar.gz розпакуйте архів і запустіть <code>./notepadex</code>. Щоб додати програму в меню програм із піктограмою, запустіть <code>packaging/linux/install.sh</code> з розпакованої теки.</li>
+<li>Для .tar.gz розпакуйте його й запустіть <code>./notepadex</code>.</li>
+<li>Для AppImage виконайте <code>chmod +x NotepadEX-*.AppImage</code> (або дозвольте запуск у властивостях файлу), потім відкрийте його. Якщо пише, що бракує FUSE, установіть пакунок <code>fuse3</code> вашого дистрибутива або запустіть з <code>--appimage-extract-and-run</code>.</li>
+<li>Щоб AppImage чи розпакована програма була в меню застосунків з піктограмою, перемістіть файл туди, де він лишиться, запустіть його й виберіть <b>Налаштування &gt; Add to Applications Menu...</b>. <b>For all users</b> записує <code>/usr/share/applications/notepadex.desktop</code> і просить пароль адміністратора; <b>Only for me</b> пише в <code>~/.local/share/applications</code> і нічого не просить. Те саме вікно прибирає пункт.</li>
 </ol>
 <p>Ваші налаштування зберігаються в <code>~/.config/notepadex</code> (або в <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
 </div><!-- /panel -->
@@ -54,7 +57,7 @@ description: Як завантажити і встановити NotepadEX: ін
 </div><!-- /os -->
 
 <h2>Де NotepadEX зберігає ваші налаштування</h2>
-<p>Параметри, комбінації клавіш, теми, сеанси, макроси й локальна історія — це файли в одній теці налаштувань, організовані так само, як у Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> тощо):</p>
+<p>Налаштування, комбінації клавіш, теми, сеанси та макроси — це файли в одній теці налаштувань, такої самої форми, як у Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> тощо):</p>
 <table>
 <thead><tr><th>Платформа</th><th>Тека налаштувань</th></tr></thead>
 <tbody>
@@ -64,7 +67,7 @@ description: Як завантажити і встановити NotepadEX: ін
 <tr><td>Вебзастосунок</td><td>Сховище браузера для notepadex.com</td></tr>
 </tbody>
 </table>
-<p>Щоб використовувати іншу теку, задайте змінну середовища <code>NOTEPADEX_CONFIG_DIR</code> або запустіть NotepadEX з <code>-settingsDir="path"</code>. Сторінка <b>Налаштування &gt; Cloud &amp; Link</b> дає змогу зберігати налаштування в хмарній теці, як-от Dropbox чи OneDrive, щоб ними користувалися кілька комп'ютерів.</p>
+<p>Щоб використовувати іншу теку, задайте змінну середовища <code>NOTEPADEX_CONFIG_DIR</code> або запустіть NotepadEX з <code>-settingsDir="path"</code>. Сторінка <b>Налаштування &gt; Хмарне посилання</b> дає змогу зберігати налаштування в хмарній теці, як-от Dropbox чи OneDrive, щоб ними користувалися кілька комп'ютерів.</p>
 
 <h2>Збирання з вихідного коду</h2>
 <p>NotepadEX написано на Rust. Зі стабільним набором інструментів із <a href="https://rustup.rs/">rustup.rs</a>:</p>
@@ -76,5 +79,5 @@ cargo build --release</code></pre>
 <h2>Часті запитання</h2>
 <details class="faq"><summary>NotepadEX безкоштовний?</summary><p>Так. NotepadEX — вільне програмне забезпечення за ліцензією GNU General Public License версії 3. Немає ні платної редакції, ні облікового запису, ні телеметрії.</p></details>
 <details class="faq"><summary>Чому Windows попереджає про інсталятор?</summary><p>Інсталятор поки не має цифрового підпису, тому SmartScreen його не знає. Виберіть «Докладніше», а потім «Усе одно запустити». Завантаження можна перевірити за файлом .sha256, опублікованим поруч.</p></details>
-<details class="faq"><summary>Чи можна запускати NotepadEX без встановлення?</summary><p>Так. Використовуйте портативний .zip у Windows, .tar.gz у Linux або відкрийте вебзастосунок у браузері.</p></details>
+<details class="faq"><summary>Чи можна запускати NotepadEX без встановлення?</summary><p>Так. Користуйтеся портативним .zip у Windows, AppImage чи .tar.gz у Linux або відкрийте вебзастосунок у браузері.</p></details>
 <details class="faq"><summary>Чи можна встановити NotepadEX і Notepad++ поруч?</summary><p>Так. Вони використовують різні теки й налаштування, і NotepadEX ніколи не змінює файлів Notepad++.</p></details>

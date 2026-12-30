@@ -40,6 +40,16 @@ description: Pune semne de carte pe linii, marchează rezultatele unei căutări
 <h2>Istoricul schimbărilor</h2>
 <p>Marginea arată ce linii ai modificat de când a fost deschis fișierul: portocaliu pentru modificările încă nesalvate, verde pentru cele salvate. <b>Căutare &gt; Istoricul schimbărilor</b> sare la modificarea următoare sau anterioară ori golește istoricul. Tipul de marcaj se setează în <b>Preferințe &gt; Margini/Chenar/Vârf &gt; Istoricul schimbărilor</b>. Pentru modificările față de git, vezi <a href="/docs/code/git/">Git</a>.</p>
 
+<h2 id="partial-opacity">Estompează ce e în commit sau salvat</h2>
+<p><b>Preferințe &gt; Editing 1 &gt; Show saved or committed text in partial opacity</b> estompează textul vechi, ca să iasă în evidență ce ai scris de atunci:</p>
+<ul>
+<li><b>No (default)</b>: tot textul arată la fel.</li>
+<li><b>Committed</b>: textul ca în ultimul commit Git e șters. Ce ai adăugat de atunci nu e, salvat sau nesalvat.</li>
+<li><b>Saved</b>: textul salvat e șters. Ce ai tastat de la ultima salvare nu e.</li>
+<li><b>Committed (Markdown only)</b> și <b>Saved (Markdown only)</b>: la fel, dar doar în documentele Markdown.</li>
+</ul>
+<p>Funcționează și în interiorul unei linii: pune un cuvânt într-o propoziție veche și doar acel cuvânt iese în evidență. Textul rămâne ca de obicei unde NotepadEX nu poate ști: în afara unui depozit Git, într-un document care nu are încă fișier și, cu <b>Saved</b>, într-un document revenit cu modificări nesalvate din sesiunea trecută, până îl salvezi. În <code>settings.json</code> este <code>partial_opacity_text</code> în <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> sau <code>saved_markdown</code>.</p>
+
 <h2>Ascunderea liniilor</h2>
 <p><b>Afișare &gt; Ascunde liniile</b> (<kbd>Alt+H</kbd>) ascunde liniile selectate. Două săgeți în margine marchează locul; dă clic pe ele ca să afișezi din nou liniile.</p>
 

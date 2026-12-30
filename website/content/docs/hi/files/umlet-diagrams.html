@@ -1,0 +1,67 @@
+<!--
+title: UMLet डायग्राम
+seo: UMLet डायग्राम: UML बनाएँ, .uxf खोलें
+description: NotepadEX में class, sequence, state डायग्राम बनाएँ, element को सादे टेक्स्ट में बताएँ, .uxf खोलें-सेव करें, SVG, PDF, PNG एक्सपोर्ट करें।
+-->
+<p>NotepadEX <a href="https://www.umlet.com">UMLet</a> की <code>.uxf</code> फ़ाइलें डायग्राम के रूप में खोलता है, और ऐसे सेव करता है कि UMLet उन्हें फिर खोले। <b>फाईल &gt; New UMLet Diagram</b> एक शुरू करता है। Java नहीं चाहिए।</p>
+<p>UMLet को तेज़ बनाने वाली बात यहाँ भी है: आप palette से element लेते हैं और उन्हें सादे टेक्स्ट में बताते हैं, बिना डायलॉग के।</p>
+<figure><img src="/docs-img/umlet-diagram.webp" alt="NotepadEX में class डायग्राम, element की palette और चुनी class का टेक्स्ट पास में" width="1400" height="860" loading="lazy"><figcaption>एक डायग्राम, element की palette, और चुनी class का टेक्स्ट।</figcaption></figure>
+
+<h2>डायग्राम बनाएँ</h2>
+<table>
+<thead><tr><th>यह करें</th><th>इसके लिए</th></tr></thead>
+<tbody>
+<tr><td>palette के element पर डबल-क्लिक करें, या उसे खींचें</td><td>उसे डायग्राम में जोड़ें</td></tr>
+<tr><td>किसी element को खींचें</td><td>उसे grid पर हिलाएँ; उस पर के relation साथ चलते हैं, या <kbd>Shift</kbd> दबाए रखने पर वहीं रहते हैं</td></tr>
+<tr><td>चुने element का किनारा या कोना खींचें</td><td>उसका आकार बदलें</td></tr>
+<tr><td>relation का सिरा किसी element की सीमा तक खींचें</td><td>वहाँ जोड़ें</td></tr>
+<tr><td>relation की रेखा खींचें</td><td>उसे मोड़ें; मोड़ हटाने के लिए सीधा खींचें</td></tr>
+<tr><td>relation के बीच का वर्ग खींचें</td><td>उसे पूरा हिलाएँ</td></tr>
+<tr><td>डायग्राम के element पर डबल-क्लिक, <kbd>Ctrl+D</kbd></td><td>उसकी कॉपी बनाएँ</td></tr>
+<tr><td><kbd>Ctrl</kbd> और क्लिक, <kbd>Ctrl</kbd> और पृष्ठभूमि पर खींचें</td><td>और चुनें, या आयत से चुनें</td></tr>
+<tr><td><kbd>G</kbd>, <kbd>U</kbd></td><td>चयन को group और ungroup करें</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>चुने element के टेक्स्ट पर जाएँ</td></tr>
+<tr><td>तीर की, <kbd>Delete</kbd></td><td>चयन को थोड़ा खिसकाएँ या मिटाएँ</td></tr>
+<tr><td>पृष्ठभूमि खींचें, <kbd>Ctrl</kbd> और व्हील</td><td>इधर-उधर जाएँ, ज़ूम करें</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>डायग्राम में टेक्स्ट खोजें</td></tr>
+</tbody>
+</table>
+<p>राइट-क्लिक में रंग, संरेखण, layer और क्लिपबोर्ड हैं। काटना, कॉपी, पेस्ट, undo और redo एडिटर की तरह काम करते हैं।</p>
+
+<h2>element को टेक्स्ट में बताएँ</h2>
+<p>नीचे दाईं ओर का फ़ील्ड चुने element का टेक्स्ट रखता है। उसकी हर पंक्ति उसमें दिखती है, और कुछ पंक्तियों का खास अर्थ है:</p>
+<table>
+<thead><tr><th>पंक्ति</th><th>क्या करती है</th></tr></thead>
+<tbody>
+<tr><td><code>--</code></td><td>class के आर-पार रेखा, उसके नाम, attribute और operation के बीच</td></tr>
+<tr><td><code>*bold*</code>, <code>/italic/</code>, <code>_underlined_</code></td><td>टेक्स्ट की शैली</td></tr>
+<tr><td><code>bg=yellow</code>, <code>fg=#3355ff</code></td><td>रंग, नाम से या <code>#RRGGBB</code> के रूप में</td></tr>
+<tr><td><code>lt=&lt;&lt;-</code></td><td>relation की रेखा और उसके सिरे: <code>&lt;-</code> तीर, <code>&lt;&lt;-</code> inheritance, <code>&lt;&lt;&lt;&lt;-</code> aggregation, <code>&lt;&lt;&lt;&lt;&lt;-</code> composition, <code>&lt;.</code> डैश वाली</td></tr>
+<tr><td><code>m1=0..n</code>, <code>r1=owner</code></td><td>relation के शुरू में multiplicity और role; अंत में <code>m2</code> और <code>r2</code></td></tr>
+<tr><td><code>lw=2</code>, <code>fontsize=18</code>, <code>halign=left</code></td><td>रेखा की चौड़ाई, टेक्स्ट आकार, संरेखण</td></tr>
+<tr><td><code>style=autoresize</code></td><td>element अपने टेक्स्ट जितना बड़ा होता है</td></tr>
+<tr><td><code>layer=2</code></td><td>ऊँची layer के element ऊपर होते हैं</td></tr>
+</tbody>
+</table>
+<p><b>+ Property</b> चुने element के लिए इन सबको सूचीबद्ध करता है, और <kbd>Ctrl+Space</kbd> आपका टाइप हो रहा पूरा करता है। कुछ न चुना हो तो फ़ील्ड में डायग्राम के नोट होते हैं; वहाँ <code>fontsize=</code> उसका सारा टेक्स्ट बदलता है।</p>
+
+<h2>Palette</h2>
+<p>palette के ऊपर की सूची में 18 हैं: class, use case, activity, sequence, state, package, deployment, flowchart, plot और दूसरे। डायग्राम के element चुनकर दूसरे डायग्राम के लिए रखने को राइट-क्लिक मेनू से <b>Add to My Palette</b> चुनें। डेस्कटॉप पर NotepadEX सेटिंग फ़ोल्डर के <code>umlet-palettes</code> फ़ोल्डर की <code>.uxf</code> फ़ाइलें भी palette के रूप में दिखती हैं।</p>
+
+<h2>एक्सपोर्ट और प्रिंट</h2>
+<p>डायग्राम के ऊपर <b>आयात</b> उसे SVG, PDF, PNG, JPEG, GIF, BMP या EPS में सेव करता है, और <b>Copy as Picture</b> क्लिपबोर्ड पर रखता है। <b>फाईल &gt; प्रिंट करें</b> डायग्राम को पेज में फ़िट करके प्रिंट करता है। Windows पर वह प्रिंट करने के लिए PDF के रूप में खुलता है।</p>
+<p>कमांड लाइन विंडो खोले बिना फ़ाइलें बदलती है, UMLet वाले switch के साथ:</p>
+<pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
+notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
+
+<h2 id="convert">दूसरे प्रारूप में बदलें</h2>
+<p>डायग्राम के ऊपर <b>Convert</b> उससे Excalidraw ड्रॉइंग, draw.io डायग्राम या canvas, नए टैब में, बनाता है। उनमें वही बटन UMLet डायग्राम बनाता है। देखें <a href="/docs/files/excalidraw-and-drawio/#convert">क्या साथ आता है</a>।</p>
+
+<h2>जानने लायक बातें</h2>
+<ul>
+<li>डायग्राम आपकी थीम के रंगों में दिखता है, वहाँ भी जहाँ element का रंग हो, जैसे <code>bg=yellow</code>। फ़ाइल अपना रंग रखती है। डायग्राम के ऊपर <b>White</b> उन्हें सफ़ेद पर दिखाता है, जैसा एक्सपोर्ट होता है।</li>
+<li><b>Open as Text</b> फ़ाइल का XML दिखाता है। undo और सेव किसी भी दूसरी फ़ाइल जैसे काम करते हैं।</li>
+<li>टेक्स्ट UMLet से थोड़ा संकरा या चौड़ा हो सकता है, जो उसे दूसरे फ़ॉन्ट से मापता है।</li>
+<li>अपने Java कोड वाले element तब बनते हैं जब कोड UMLet के ड्रॉ कमांड तक सीमित हो।</li>
+</ul>
+<p>इस एडिटर की प्रेरणा UMLet है। कोड NotepadEX का अपना है; <b>? &gt; About UMLet</b> में श्रेय हैं।</p>

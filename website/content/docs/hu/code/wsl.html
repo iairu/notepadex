@@ -19,6 +19,9 @@ description: A NotepadEX használata Windowson WSL-en belüli fájlokkal: megnyi
 <h2>Nyelvi szerverek</h2>
 <p>Egy disztribúción belüli fájl <i>abban a disztribúcióban</i> telepített nyelvi szervereket kapja, amelyek ott indulnak a bejelentkezési shell <code>PATH</code> változójával, így a <code>~/.cargo/bin</code>, a <code>~/go/bin</code> és az nvm által telepített Node is megtalálható. A fájlútvonalak mindkét irányban átalakításra kerülnek. Ha egy szerver hiányzik, az állapotsor megmondja, mit kell telepíteni a disztribúcióban; a NotepadEX saját letöltései windowsos programok, ezért ott nem használhatók.</p>
 
+<h2>Hibakeresés és tesztek</h2>
+<p>Egy disztribúción belüli projektnél a <a href="/docs/code/debugger/#elsewhere">hibakereső</a> és a program a disztribúcióban fut, a <a href="/docs/code/test-explorer/">Test Explorer</a> pedig az ott telepített eszközökkel futtatja és hibakeresi a projekt tesztjeit.</p>
+
 <h2>Terminál</h2>
 <ul>
 <li>A <b>Nézet &gt; Terminal &gt; New WSL Terminal</b> az alapértelmezett disztribúció shelljét nyitja meg az aktuális mappában; a parancspalettán minden telepített disztribúcióhoz van egy <b>New WSL Terminal (&lt;distro&gt;)</b> parancs.</li>

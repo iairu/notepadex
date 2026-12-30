@@ -1,0 +1,24 @@
+title: NotepadEX 上架 winget，对比得分 87%
+summary: winget install notepadex 正在审核中；v0.6.0 之后，NotepadEX 在对比的 72 项功能中内置了 87%，领先于 VS Code 和 Zed。功能对比页面也已重新核对。
+---
+<p>本周两条消息：NotepadEX 即将进入 Windows 程序包管理器，<a href="/compare/">功能对比</a>在 v0.5.0 和 v0.6.0 之后重新核对过。</p>
+<h2 class="heading">winget install notepadex</h2>
+<p>NotepadEX 已以 <code>iairu.notepadex</code> 提交到 Windows 程序包管理器目录，该提交正由 Microsoft 的验证流程和审核员审核。通过后，在 Windows 10 和 11 上只需：</p>
+<pre><code>winget install notepadex
+winget upgrade notepadex</code></pre>
+<p>此后每个新版本都会单独提交，因此 <code>winget upgrade</code> 能跟上<a href="/downloads/">下载页面</a>。在此之前，下载页面照旧提供 .msi 安装程序和便携版 .zip。</p>
+<h2 class="heading">对比得分 87%</h2>
+<p>该对比按 8 个领域的 72 项功能为十款编辑器和笔记应用打分，只计内置功能。12 月 17 日 NotepadEX 具备其中 53 项（74%）。到 v0.5.0 和 v0.6.0 后为 62.5 项（87%），领先于 VS Code（69%）和 Zed（67%）。发生变化的功能：</p>
+<ul>
+  <li><strong>编辑。</strong>Vim 模式和 VS Code / Sublime Text 键位，以及带 70 种语言 Hunspell 词典的内置拼写检查。</li>
+  <li><strong>AI。</strong>由本地 Ollama 模型提供的输入时补全。</li>
+  <li><strong>笔记。</strong>实时 Markdown 编辑、CSV 和 Markdown 表格、带反向链接面板的 <code>[[wiki links]]</code>、每日笔记和模板，以及 Markdown 预览中的公式和 Mermaid 图。</li>
+  <li><strong>文件。</strong>受密码保护的文件、原生打印对话框和导出为 PDF，以及通过 SFTP/SSH 打开和保存的文件。</li>
+</ul>
+<p>v0.6.0 还将“文件夹作为工作区”变为 VS Code 风格的资源管理器，带打开的编辑器、大纲和时间线，终端也会询问打开哪个 shell。NotepadEX 仍缺少的功能列在<a href="/compare/">对比页面</a>上：托管 AI 模型、SSH 项目和容器、实时协作，以及笔记应用的关系图谱、标签和画布。</p>
+<h2 class="heading">其他新内容</h2>
+<ul>
+  <li>高于屏幕的菜单和右键菜单现在可以滚动。</li>
+  <li>工具栏和标签页图标在任何显示缩放下都清晰绘制，更多界面内容已翻译。</li>
+  <li><a href="https://github.com/iairu/notepadex/blob/main/LICENSE">许可证</a>现在包含 NotepadEX 所派生的两个项目 Notepad++ 和 Zed 的条款。NotepadEX 整体采用 GPL-3.0-or-later。</li>
+</ul>

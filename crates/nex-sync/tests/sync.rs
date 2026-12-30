@@ -757,3 +757,81 @@ fn dropbox_says_when_something_changed() {
     let odd = SyncEngine::parse_watch(&odd);
     assert!(!odd.changed && odd.pause() >= 30);
 }
+
+#[test]
+fn a_pause_keeps_the_link_and_brings_both_sides_together_later() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let (mut b, db) = linked(&cloud, 2);
+    let note = a.open(&da, "note.txt", b"one\ntwo\nthree\n".to_vec());
+    let old = a.open(&da, "old.txt", b"old".to_vec());
+    let kept = a.open(&da, "kept.txt", b"kept".to_vec());
+    sync(&mut a, &da);
+    sync(&mut b, &db);
+
+    a.set_paused(true);
+    assert!(a.status().linked && a.status().paused);
+    assert!(a.watch_request().is_none());
+    let before = cloud.borrow().requests.len();
+    a.update(&note, b"ONE\ntwo\nthree\n".to_vec());
+    a.close(&old);
+    a.close(&kept);
+    let new = a.open(&da, "new.txt", b"new".to_vec());
+    assert_eq!(sync(&mut a, &da), []);
+    assert_eq!(cloud.borrow().requests.len(), before);
+    assert!(a.has_pending());
+
+    // The other device goes on.
+    b.update(&note, b"one\ntwo\nTHREE\n".to_vec());
+    b.update(&kept, b"changed there".to_vec());
+    sync(&mut b, &db);
+
+    a.set_paused(false);
+    let actions = sync(&mut a, &da);
+    assert!(actions.contains(&update(&note, "note.txt", b"ONE\ntwo\nTHREE\n")));
+    // changed there while it was closed here: the change wins
+    assert!(actions.contains(&open(&kept, "kept.txt", b"changed there")));
+    let actions = sync(&mut b, &db);
+    assert!(actions.contains(&update(&note, "note.txt", b"ONE\ntwo\nTHREE\n")));
+    assert!(actions.contains(&Action::Close { id: old }));
+    assert!(actions.contains(&open(&new, "new.txt", b"new")));
+
+    // A new link is not paused.
+    a.set_paused(true);
+    block_on(a.unlink(&da));
+    assert!(!a.is_paused());
+    a.begin_authorize(&da, None);
+    block_on(a.finish_authorize(&da, "CODE", None)).unwrap();
+    assert!(!a.is_paused());
+}
+
+/// Started paused, the engine knows no revisions: what it closes is deleted
+/// only if the cloud still has what this device saw last.
+#[test]
+fn closed_in_a_pause_after_a_restart() {
+    let cloud = Cloud::new();
+    let (mut a, da) = linked(&cloud, 1);
+    let (mut b, db) = linked(&cloud, 2);
+    let same = a.open(&da, "same.txt", b"same".to_vec());
+    let other = a.open(&da, "other.txt", b"other".to_vec());
+    sync(&mut a, &da);
+    sync(&mut b, &db);
+    let seen = |id: &str| a.agreed().into_iter().find(|(i, _)| i == id).unwrap().1;
+    let (seen_same, seen_other) = (seen(&same), seen(&other));
+
+    let mut again = SyncEngine::new("app-key", Some(&a.state_json()));
+    again.set_paused(true);
+    again.restore(&same, "same.txt", b"same".to_vec(), Some(&seen_same));
+    again.restore(&other, "other.txt", b"other".to_vec(), Some(&seen_other));
+    again.close(&same);
+    again.close(&other);
+    b.update(&other, b"changed there".to_vec());
+    sync(&mut b, &db);
+
+    // and once more, not paused any more
+    let mut a = SyncEngine::new("app-key", Some(&again.state_json()));
+    let actions = sync(&mut a, &da);
+    assert_eq!(actions, [open(&other, "other.txt", b"changed there")]);
+    let actions = sync(&mut b, &db);
+    assert_eq!(actions, [Action::Close { id: same }]);
+}

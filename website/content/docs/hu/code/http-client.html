@@ -1,0 +1,134 @@
+<!--
+title: HTTP-kliens
+seo: HTTP-kliens .http fájlokhoz
+description: Írjon HTTP-kéréseket .http fájlba, küldje el a szerkesztőből, és olvassa mellette a választ: WebSocket, gRPC, tesztszkriptek, változók és cURL.
+-->
+<p>Írjon HTTP-kéréseket egy <code>.http</code> vagy <code>.rest</code> fájlba, küldje el őket a szerkesztőből, és olvassa mellettük a választ. A formátum a VS Code REST Client bővítményéé és a JetBrains IDE-k HTTP Clientjéé, így a legtöbb fájljuk változtatás nélkül működik.</p>
+<figure><img src="/docs-img/http-client.webp" alt="Egy .http fájl három kéréssel, mindegyik mellett zöld nyíl, az egyik JSON-válasza pedig a HTTP Response panelen"><figcaption>Kérések egy .http fájlban, mellettük a válasz.</figcaption></figure>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>Kattintson a margón a ▶ jelre, vagy nyomja meg a(z) <kbd>Ctrl+Shift+Enter</kbd> billentyűket, miközben a kurzor egy kérésben van. A többi a(z) <b>Futtatás &gt; HTTP Client</b> menüben van. A(z) <b>New HTTP Request</b> egy példát nyit meg kiindulásnak.</p>
+
+<h2>Kérések</h2>
+<ul>
+<li>A(z) <code>###</code> áll a kérések között. Az utána lévő szöveg a cím.</li>
+<li>A kérés a metódus és a cím, majd a fejlécek, egy üres sor és a törzs. Metódus nélkül <code>GET</code> kérés.</li>
+<li>A(z) <code>#</code> és a(z) <code>//</code> megjegyzést kezd a törzs előtt.</li>
+<li>A törzs sorában a(z) <code>&lt; ./file.json</code> elküldi azt a fájlt, a(z) <code>&lt;@ ./file.json</code> pedig előbb behelyettesíti a változóit.</li>
+<li>A(z) <code>Authorization: Basic user:password</code> kódolását elvégzi Ön helyett.</li>
+<li>A(z) <code>GRAPHQL address</code> GraphQL-lekérdezést küld: a lekérdezés, egy üres sor, és a változók JSON-ként.</li>
+<li>A kérés helyén álló <code>curl</code> parancsot változtatás nélkül küldi el.</li>
+</ul>
+<table>
+<thead><tr><th>Megjegyzés</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>Elnevezi a kérést, hogy mások felhasználhassák a válaszát</td></tr>
+<tr><td><code># @no-redirect</code></td><td>Az átirányítást mutatja, nem követi</td></tr>
+<tr><td><code># @timeout 5</code></td><td>A várakozás másodpercben, nélküle 120</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>Nem küld és nem őriz sütiket</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>Egy gRPC-szolgáltatást ír le</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>Hol keresse annak a fájlnak az importjait</td></tr>
+</tbody>
+</table>
+
+<h2 id="http2">HTTP/2</h2>
+<p>A HTTP/2-t támogató <code>https</code> szerverrel azt használja, a többivel HTTP/1.1-et. Írja a cím után a(z) <code>HTTP/1.1</code> vagy <code>HTTP/2</code> jelölést a választáshoz, például: <code>GET https://example.com/ HTTP/2</code>. A panel mutatja, melyiket használta.</p>
+
+<h2 id="websocket">WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p>A soron álló <code>===</code> választja el az üzeneteket, a(z) <code>=== wait-for-server</code> pedig választ vár a következő előtt. A panel mindkét oldal üzeneteit mutatja, ahogy érkeznek. A kapcsolat nyitva marad: írjon további üzeneteket az alsó mezőbe, küldje el a(z) <kbd>Ctrl+Enter</kbd> billentyűkkel, és ha kész, nyomja meg a(z) <b>Disconnect</b> gombot. A(z) <b>Send All Requests in File</b> az utolsó üzenet után bezárja.</p>
+
+<h2 id="grpc">gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>A cím a szolgáltatással és a metódussal végződik, a fejlécek a metaadatok, az üzenet JSON. <code># @proto</code> nélkül a szervert kéri meg, hogy írja le magát (server reflection). Titkosított kapcsolathoz írja a cím elé: <code>grpcs://</code>. A streames metódusok is működnek: több üzenet áll <code>===</code> sorok között, a válaszok érkezés szerint jelennek meg.</p>
+
+<h2 id="scripts">A válaszokat ellenőrző szkriptek</h2>
+<p>A kérés utáni <code>&gt; {% ... %}</code> JavaScript-kód megkapja a válaszát. A kérés előtti <code>&lt; {% ... %}</code> az elküldés előtt fut. A(z) <code>&gt; ./check.js</code> egy fájlt futtat.</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>A panel <b>Tests</b> lapja mutatja, mely tesztek sikerültek, mit naplóztak a szkriptek, és milyen változókat állítottak be. A sikeresek száma a kérés sora után is megjelenik.</p>
+<table>
+<thead><tr><th>Szkriptben</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>Teszt, amely sikertelen, ha a függvény kivételt dob</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>Kivételt dob, ha a feltétel hamis</td></tr>
+<tr><td><code>client.log(...)</code></td><td>A(z) <b>Tests</b> lapra ír</td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>Változót állít be minden későbbi kéréshez, a NotepadEX bezárásáig</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>Változót állít be csak ehhez a kéréshez</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>A válasz; a törzs objektum, ha JSON</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>Az egyik fejléce</td></tr>
+<tr><td><code>response.messages</code></td><td>Egy WebSocket üzenetei</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>Hogyan végződött egy gRPC-hívás, például <code>NOT_FOUND</code></td></tr>
+</tbody>
+</table>
+<p>A szkriptek nem érnek el fájlokat és hálózatot, és 10 másodperc után leállnak.</p>
+
+<h2>Változók</h2>
+<p>A dupla kapcsos zárójelbe tett nevet a fájlban keresi (<code>@name = value</code>), majd a kiválasztott környezetben. Az érték nélküli változó hiba, nem üres szöveg.</p>
+<table>
+<thead><tr><th>Változó</th><th>Érték</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>Véletlen UUID</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>Szám 1 és 99 között</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Unix-idő, igény szerint eltolva</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>A dátum UTC-ben; <code>$localDatetime</code> helyi időben</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>A rendszer környezeti változója, vagy a legközelebbi <code>.env</code> fájlból</td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td>A(z) <code>login</code> nevű kérés válaszából</td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>Az egyik fejléce</td></tr>
+</tbody>
+</table>
+
+<h2>Környezetek</h2>
+<p>A dokumentum mappájában vagy egy fölötte lévőben található <code>http-client.env.json</code> tartalmazza az egyes környezetek változóit. A(z) <code>$shared</code> mindegyikre érvényes. A környezetet a válaszpanel tetején választja ki.</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>A titkok a(z) <code>http-client.private.env.json</code> fájlba kerülnek, amely ugyanilyen formátumú. Értékei felülírják a többit. Tartsa ezt a fájlt a giten kívül.</p></div>
+
+<h2>A válasz</h2>
+<p>A panel mutatja az állapotot, az időt és a méretet, valamint a törzset a színeivel, vagy a képet. A JSON és XML behúzva jelenik meg; a(z) <b>Raw</b> az érkezett formában mutatja. A(z) <b>Headers</b> az átirányításokat is tartalmazza, a(z) <b>Request</b> az elküldöttet mutatja, a(z) <b>Mentés…</b> pedig fájlba írja a törzset.</p>
+<p>A(z) <b>History</b> a legutóbbi 200 kérést tartalmazza. Futások között csak az idő, a cím, a fájl és a kimenetel marad meg, fejléc, törzs és titok soha.</p>
+
+<h2>cURL</h2>
+<ul>
+<li>A(z) <b>Copy Request as cURL</b> a kurzornál lévő kérést shellhez másolja, a változói értékeivel, a titkokkal együtt.</li>
+<li>A(z) <b>Paste cURL as HTTP Request</b> a vágólapon lévő parancsot, például a böngésző <b>Copy as cURL</b> parancsával készítettet, kéréssé alakítja.</li>
+</ul>
+
+<h2>Korlátok</h2>
+<ul>
+<li>A tanúsítványoknak érvényesnek kell lenniük, és HTTP/3 nincs.</li>
+<li>A törzsből legfeljebb 50 MB marad meg.</li>
+<li>A JetBrains-kliens azon sorai, amelyek fájlba írják a választ (<code>&gt;&gt; file</code>), kimaradnak, és a panel ezt jelzi.</li>
+<li>A webalkalmazásban a böngésző küldi a kéréseket, így csak azt engedélyező szerverekhez jutnak el (CORS). A böngésző nem tud gRPC-t küldeni, sem WebSockethez fejléceket.</li>
+</ul>

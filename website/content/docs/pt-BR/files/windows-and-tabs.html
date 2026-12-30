@@ -11,8 +11,11 @@ description: Arraste uma aba para fora do NotepadEX para abri-la em uma nova jan
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Desktop">
 <ul>
-<li>Arraste uma aba para fora da barra de abas e solte-a fora de qualquer janela do NotepadEX: ela abre em uma nova janela, onde você a soltou.</li>
-<li>Se você a soltar em outra janela do NotepadEX, ela passa para essa janela.</li>
+<li>Arraste uma aba com o botão esquerdo do mouse, sem tecla pressionada, e solte-a fora de qualquer janela do NotepadEX: ela abre em uma nova janela onde você a soltou.</li>
+<li>Solte-a no meio do editor para uma nova janela também, o que funciona mesmo com a janela maximizada. Um contorno com <b>New window</b> a mostra antes de você soltar. Perto de uma borda do editor, ela abre em uma <a href="/docs/editing/tabs-and-views/">visão dividida</a>.</li>
+<li>Solte-a em outra janela do NotepadEX, e ela vai para aquela janela: entre duas abas da barra de abas, em uma visão ou em uma nova visão em uma borda. Aquela janela se acende onde a aba vai ficar.</li>
+<li>Para juntar duas janelas, arraste as abas de uma para a outra. A janela fecha quando a última aba sai.</li>
+<li>Pressione <kbd>Esc</kbd> enquanto arrasta para deixar a aba onde está.</li>
 <li>Nos dois casos, o documento mantém as alterações não salvas: nada é salvo nem perdido no caminho.</li>
 <li>Clique com o botão direito em uma aba e escolha <b>Mover documento &gt; Mover para uma nova janela</b> ou <b>Abrir em uma nova janela</b>, como no Notepad++.</li>
 <li>Execute <code>notepadex --new-window</code> (ou <code>-multiInst</code>) para abrir uma nova janela a partir de um terminal.</li>
@@ -20,10 +23,16 @@ description: Arraste uma aba para fora do NotepadEX para abri-la em uma nova jan
 <p>Cada janela mantém suas próprias abas e sua própria sessão, e as janelas podem ser <a href="/docs/sync/synced-sessions/">sincronizadas entre seus dispositivos</a>.</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="Aplicativo web">
-<p>O aplicativo web tem uma única janela, então arrastar uma aba só a move para outro lugar da barra de abas. Abra o aplicativo web em uma segunda aba do navegador para ter uma segunda janela.</p>
+<p>O aplicativo web tem uma única janela, então arrastar uma aba a move para outro lugar na barra de abas ou para uma visão dividida. Abra o aplicativo web em uma segunda aba do navegador para ter uma segunda janela.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>Para mostrar dois documentos na mesma janela, use a segunda visualização: clique com o botão direito em uma aba e escolha <b>Mover documento &gt; Mover para outra tela</b> ou <b>Clonar para Outra Tela</b>. Veja <a href="/docs/editing/tabs-and-views/">Abas e visualizações</a>.</p>
+
+<h2 id="sleeping-tabs">Abas adormecidas</h2>
+<p>No aplicativo para desktop, uma aba que ficou 10 minutos fora da vista adormece: o texto dela é compactado na memória, para muitos arquivos grandes abertos ocuparem menos. Clique na aba e ela volta, com o cursor, os marcadores, os recolhimentos e os passos de desfazer. O arquivo não é lido de novo para isso.</p>
+<p>As abas adormecem antes quando todas juntas ocupam mais de cerca de 256 MB: primeiro a que você não olha há mais tempo. Imagens, PDFs, desenhos e logs também liberam memória e reabrem onde você estava.</p>
+<p>Quando o próprio computador está com pouca memória, as abas adormecem após um minuto, e os modelos da IA embutida, do ditado e do reconhecimento de texto são descarregados até você usá-los de novo. Quando está quase sem memória, todas as abas que você não vê adormecem de uma vez.</p>
+<p>Uma aba com alterações não salvas mantém o texto carregado, a menos que o texto seja longo e o computador esteja quase sem memória. Nesse caso, ele também é compactado, e nada se perde. Para mudar o tempo ou o limite, ou desativá-los, defina <code>sleep_tabs_after</code> e <code>tabs_memory_limit</code> no <a href="/docs/customize/settings-json/">settings.json</a>.</p>
 
 <h2 id="panels">Painéis</h2>
 <p>Os painéis do menu Visualizar (Pasta como espaço de trabalho, Lista de documentos, Mapa do documento, Lista de funções, os Painéis de Projeto, Histórico da área de transferência, o Painel de inserção de códigos ASCII) e os que o NotepadEX acrescenta (Git, Markdown Preview, o terminal, os resultados da pesquisa) se encaixam todos do mesmo jeito.</p>
@@ -42,3 +51,17 @@ description: Arraste uma aba para fora do NotepadEX para abri-la em uma nova jan
 <p>Um painel desencaixado flutua sobre o editor em uma janela própria, que você pode mover e redimensionar. Encaixe-o de novo pelo menu ▾ ou arrastando-o até uma borda.</p>
 <figure><img src="/docs-img/panels-floating.webp" alt="O painel Git e o terminal flutuando sobre o editor"><figcaption>Painéis flutuantes.</figcaption></figure>
 <p>Painéis encaixados no mesmo lado o compartilham, com uma aba para cada um embaixo. A posição de cada painel é lembrada na próxima execução.</p>
+<h3 id="panels-by-keyboard">Painéis pelo teclado</h3>
+<p>O painel que está com o teclado tem uma linha laranja acima do título, como a aba ativa. Enquanto isso, a linha da aba fica esmaecida.</p>
+<table>
+<thead><tr><th>Teclas</th><th>O que fazem</th></tr></thead>
+<tbody>
+<tr><td><kbd>F6</kbd>, <kbd>Shift+F6</kbd></td><td>Ir para o painel seguinte ou anterior e para o texto</td></tr>
+<tr><td><kbd>Ctrl+Shift+F6</kbd></td><td>Ir para a próxima aba dos painéis que dividem um lado</td></tr>
+<tr><td><kbd>Tab</kbd>, teclas de seta</td><td>Percorrer os botões, campos e linhas do painel</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Voltar para o texto</td></tr>
+<tr><td><kbd>Ctrl+F6</kbd></td><td>Mover ou redimensionar o painel</td></tr>
+</tbody>
+</table>
+<p>Depois de <kbd>Ctrl+F6</kbd>, as teclas de seta encaixam o painel naquele lado, <kbd>Shift</kbd> com uma seta o redimensiona, <kbd data-fixed="">Space</kbd> o deixa flutuante, <kbd>Ctrl</kbd> com uma seta move um painel flutuante, e <kbd>Tab</kbd> o coloca ao lado dos outros no lado dele. <kbd>Enter</kbd> mantém o novo lugar e <kbd>Esc</kbd> devolve tudo como estava. As teclas aparecem na tela enquanto você faz isso.</p>
+<p>Os mesmos passos estão em <b>Visualizar &gt; Panels</b> e na paleta de comandos, e cada um pode receber uma tecla no <a href="/docs/customize/keyboard-shortcuts/">Mapa de atalhos</a>.</p>

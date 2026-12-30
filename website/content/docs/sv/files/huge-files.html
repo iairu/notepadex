@@ -1,0 +1,25 @@
+<!--
+title: Jättefiler
+seo: Öppna filer på många gigabyte
+description: Öppna loggar och dumpar på många gigabyte direkt i NotepadEX, sök, redigera och spara dem utan att läsa in dem i minnet.
+-->
+<p>En fil på 512 MB eller mer öppnas direkt och ligger kvar på disken. NotepadEX läser bara raderna på skärmen och håller bara dina ändringar i minnet. Ett fält ovanför texten säger <b>Huge file</b>.</p>
+<figure><img src="/docs-img/huge-file.webp" alt="En CSV-fil med tre miljoner rader och fältet Huge file ovanför, med ett fält för att gå till en rad och knapparna Find och Open in Editor"><figcaption>En jättefil, med sitt fält ovanför texten.</figcaption></figure>
+
+<h2>Vad som fungerar</h2>
+<ul>
+<li>Rullning var som helst, radnummer, radbrytning, syntaxmarkering, vikning av ett block i taget och <a href="/docs/files/monitoring/">övervakning</a>.</li>
+<li><b>Sök</b> (<kbd>Ctrl+F</kbd>) med matchning av gemener/versaler, hela ord och reguljära uttryck, och antal träffar.</li>
+<li><b>Ersätt</b> (<kbd>Ctrl+H</kbd>) och Ersätt alla, skrivande, klipp ut, kopiera, klistra in, ångra och gör om.</li>
+<li><b>Gå till rad</b> en rad, <code>+n</code> eller <code>-n</code> rader härifrån, eller en plats som <code>50%</code>.</li>
+<li>Inspelning och uppspelning av makron.</li>
+</ul>
+<p>Sökning, Ersätt alla och sparande körs i bakgrunden, och du kan avbryta dem. Sparandet skriver en ny fil, så disken måste ha plats för den.</p>
+
+<h2 id="after-a-crash">Efter en krasch</h2>
+<p>NotepadEX registrerar varje osparad ändring medan du gör den, krypterad som annan <a href="/docs/files/sessions-and-backup/#encryption">osparad text</a>. Efter en krasch eller ett strömavbrott för nästa start tillbaka dina ändringar, fortfarande osparade, och du kan ångra dem.</p>
+<p>Ändringarna passar bara filen de gjordes i. Om ett annat program har ändrat filen före nästa start talar NotepadEX om det och öppnar texten du hade lagt in som ett nytt dokument. Text som lagts till i slutet av filen gör ingen skada.</p>
+<p>När du stänger NotepadEX frågar det ändå om en jättefil ska sparas.</p>
+
+<h2>Läs in hela filen</h2>
+<p>Det som behöver hela texten, till exempel Fold All och insticksprogram, kräver <b>Open in Editor</b>. Det läser in en fil på upp till 2 GB i minnet, med alla funktioner. Kommandot <b>Huge File: Open on Demand / in Editor</b> i kommandopaletten växlar åt båda håll, även för mindre filer.</p>

@@ -1,0 +1,25 @@
+<!--
+title: Riesige Dateien
+seo: Dateien von vielen Gigabyte öffnen
+description: Logs und Dumps von vielen Gigabyte in NotepadEX sofort öffnen, durchsuchen, bearbeiten und speichern, ohne sie in den Speicher zu laden.
+-->
+<p>Eine Datei ab 512 MB öffnet sich sofort und bleibt auf der Festplatte. NotepadEX liest nur die Zeilen auf dem Bildschirm und hält nur Ihre Änderungen im Speicher. Eine Leiste über dem Text zeigt <b>Huge file</b>.</p>
+<figure><img src="/docs-img/huge-file.webp" alt="Eine CSV-Datei mit drei Millionen Zeilen mit der Leiste Huge file darüber, die ein Feld zum Anspringen einer Zeile und die Schaltflächen Find und Open in Editor hat"><figcaption>Eine riesige Datei mit ihrer Leiste über dem Text.</figcaption></figure>
+
+<h2>Was funktioniert</h2>
+<ul>
+<li>Beliebiges Scrollen, Zeilennummern, Zeilenumbruch, Hervorhebung, Falten eines Blocks nach dem anderen und <a href="/docs/files/monitoring/">Überwachung</a>.</li>
+<li><b>Suchen</b> (<kbd>Ctrl+F</kbd>) mit Groß-/Kleinschreibung, ganzem Wort und regulären Ausdrücken sowie einer Trefferzahl.</li>
+<li><b>Ersetzen</b> (<kbd>Ctrl+H</kbd>) und Alle ersetzen, Tippen, Ausschneiden, Kopieren, Einfügen, Rückgängig und Wiederholen.</li>
+<li><b>Gehe zu</b> eine Zeile, <code>+n</code> oder <code>-n</code> Zeilen von hier oder eine Stelle wie <code>50%</code>.</li>
+<li>Makros aufzeichnen und abspielen.</li>
+</ul>
+<p>Suchen, Alle ersetzen und Speichern laufen im Hintergrund und lassen sich abbrechen. Speichern schreibt eine neue Datei, die Festplatte braucht also Platz dafür.</p>
+
+<h2 id="after-a-crash">Nach einem Absturz</h2>
+<p>NotepadEX hält jede ungespeicherte Änderung beim Vornehmen fest, verschlüsselt wie anderer <a href="/docs/files/sessions-and-backup/#encryption">ungespeicherter Text</a>. Nach einem Absturz oder Stromausfall bringt der nächste Start Ihre Änderungen zurück, weiterhin ungespeichert, und Sie können sie rückgängig machen.</p>
+<p>Die Änderungen passen nur zu der Datei, in der sie vorgenommen wurden. Hat ein anderes Programm die Datei vor dem nächsten Start geändert, sagt es Ihnen NotepadEX und öffnet den von Ihnen eingefügten Text als neues Dokument. Am Dateiende angehängter Text schadet nicht.</p>
+<p>Beim Schließen von NotepadEX wird weiterhin gefragt, ob eine riesige Datei gespeichert werden soll.</p>
+
+<h2>Die ganze Datei laden</h2>
+<p>Was den ganzen Text braucht, etwa Alles einklappen und Plugins, braucht <b>Open in Editor</b>. Damit wird eine Datei bis 2 GB mit allen Funktionen in den Speicher geladen. Der Befehl <b>Huge File: Open on Demand / in Editor</b> in der Befehlspalette wechselt in beide Richtungen, auch bei kleineren Dateien.</p>

@@ -9,7 +9,7 @@ description: 免费注册一个你自己的 Dropbox 应用并把它的密钥交�
 
 <h2>注册你的应用</h2>
 <ol class="steps" data-howto="为 NotepadEX 同步使用你自己的 Dropbox 应用">
-<li>在 NotepadEX 中，选择<b>设置 &gt; Dropbox Sync...</b>，然后打开 <b>Your own Dropbox app</b>。如果已关联 Dropbox，请先点击 <b>Unlink</b>：只有在未关联时才能更换应用。</li>
+<li>在 NotepadEX 中选择 <b>Settings &gt; Cloud Sync...</b> 并打开 <b>Your own Dropbox app</b>。如果已链接 Dropbox，请先 <b>Unlink</b>：只有未链接时才能更改应用。</li>
 <li>打开 <a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a>，创建一个应用，选择 <b>Scoped access</b> 和 <b>App folder</b>，名称中不要包含“Dropbox”，例如 <code>NotepadEX sync Alex</code>。</li>
 <li>在 <b>Permissions</b> 标签页中，勾选 <code>files.metadata.read</code>、<code>files.content.read</code> 和 <code>files.content.write</code>，然后点击 <b>Submit</b>。</li>
 <li>在 <b>Settings</b> 标签页的 <b>OAuth 2 &gt; Redirect URIs</b> 下，按 NotepadEX 显示的原样添加两个地址（使用 <b>Copy</b> 按钮）：<code>http://127.0.0.1:48735/</code> 和 <code>https://www.notepadex.com/app/</code>。保持 <b>Allow public clients (Implicit Grant &amp; PKCE)</b> 为允许状态。不需要应用密码（app secret）。</li>

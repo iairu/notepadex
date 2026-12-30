@@ -124,6 +124,8 @@ pub fn defaults(title: &str, d: &mut DialogState) {
             // nothing moves by itself until the user wants it to
             d.set_checked(crate::motion::SETTING, true);
             d.set_checked(crate::motion::NO_SMOOTH, true);
+            d.set_checked(crate::motion::FOLLOW, true);
+            d.set_checked(crate::interface_zoom::FOLLOW, true);
             d.set_checked("IDC_CHECK_SAVEALLCONFIRM", true);
         }
         _ => {}
@@ -328,6 +330,7 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             // part of it
             let still = d.checked(crate::motion::SETTING);
             grey(d, crate::motion::NO_SMOOTH, still);
+            grey(d, crate::motion::FOLLOW, still);
             crate::rendering::sync_page(d);
             // the web app has no system tray and updates itself
             grey(
@@ -643,7 +646,7 @@ fn huge_file_question(app: &mut App, ctx: &egui::Context) {
         return;
     };
     let mut answer = None;
-    egui::Modal::new(egui::Id::unique("huge_file")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("huge_file"), |ui| {
         ui.set_max_width(crate::narrow::width(ui.ctx(), 400.0));
         ui.strong("Opening huge file warning");
         ui.add_space(4.0);

@@ -6457,7 +6457,7 @@ fn show_editor(
             let (x, y) = (at.x - 22.0, at.y + tall);
             if (first..last).contains(&row) {
                 let at = pos2(x.max(clip.left()), y);
-                if let Some(i) = crate::lsp_ui::completion_popup(ui, list, at, &font, id) {
+                if let Some(i) = crate::lsp_ui::completion_popup(ui, list, at, &font) {
                     view.lsp.accept = Some(i);
                 }
             }

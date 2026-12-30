@@ -1,0 +1,37 @@
+<!--
+title: Eşitlenen klasörler
+seo: Bilgisayarlar arasında tüm klasörleri eşitleyin
+description: Dropbox, Google Drive ya da OneDrive ile tüm klasörleri her bilgisayarda aynı tutun; değişiklikler birleştirilir ve eski sürümler saklanır.
+-->
+<p>Cloud Sync <i>açık</i> belgelerinizi her cihazda tutar ve birini kapatmak onu buluttan kaldırır. <b>Eşitlenen klasörler</b> her zaman her yerde istediğiniz dosyalar içindir: bir not klasörü, bir betik takımı. Açık olsunlar olmasınlar eşitlenirler. Bu masaüstü programında çalışır, web uygulamasında değil.</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="İki eşitlenen klasörlü Cloud Sync penceresi: bu cihazda güncel olan Notes ve başka bir bilgisayarın paylaştığı, bunun Sync Here ile alabileceği Shapes"><figcaption>Cloud Sync penceresinde iki eşitlenen klasör.</figcaption></figure>
+
+<h2 id="add">Klasör eşitleme</h2>
+<ol class="steps" data-howto="NotepadEX ile bilgisayarlar arasında klasör eşitleyin">
+<li><a href="/docs/sync/dropbox-sync/">Dropbox eşitleme</a> ya da <a href="/docs/sync/google-drive-onedrive/">Google Drive ve OneDrive</a>'da anlatıldığı gibi <b>Ayarlar &gt; Cloud Sync...</b> içinde bir hizmet bağlayın.</li>
+<li><b>Synced Folders</b> altında <b>Klasör ekle...</b> düğmesine tıklayıp klasörü seçin.</li>
+<li>Aynı hesaba bağlı diğer bilgisayarlarınızda klasör aynı pencerede listelenir. <b>Sync Here...</b> düğmesine tıklayıp nereye gideceğini seçin. O yerde başka dosyalar varsa klasör orada kendine ait yeni bir klasör alır.</li>
+</ol>
+<p>Dosyalar NotepadEX çalışırken eşitlenir. Büyük bir klasör ilk seferde biraz sürer; pencere kaç dosya kaldığını söyler.</p>
+
+<h2 id="both">İki bilgisayardaki değişiklikler</h2>
+<p>Bir metnin farklı satırlarındaki değişiklikler birleştirilir. İki bilgisayar aynı satırları değiştirdiğinde hiçbir şey kaybolmaz: bir sürüm adı korur, diğeri onun yanında <code>name (conflicted copy, computer)</code> olarak durur. Bir bilgisayarda değiştirilip diğerinde silinen dosya kalır.</p>
+<p>Dosya açıksa sekmesi yeni metni sormadan alır ve henüz kaydetmedikleriniz ile birleştirir.</p>
+
+<h2 id="versions">Eski sürümler</h2>
+<p><b>Older Versions...</b>, silinenler dahil klasörün dosyalarını listeler. Eski bir sürümü açmak, dosyayla karşılaştırmak ya da geri yüklemek için birini seçin. Sürümler her bilgisayarda 30 gün, her dosya için en çok 50 tane saklanır. 4 MB üzerindeki dosyalar ve metin olmayan dosyalar yalnızca değiştirilmeden ya da silinmeden önce saklanır.</p>
+
+<h2 id="left-out">Dışarıda kalanlar</h2>
+<ul>
+<li><code>.git</code>, <code>.hg</code>, <code>.svn</code>, <code>.jj</code> ve <code>node_modules</code> klasörleri ile klasörün <code>.gitignore</code> dosyasında adı geçen her şey.</li>
+<li>Pencerede belirlenen boyut sınırını aşan dosyalar ve <code>a:b.txt</code> gibi her sistemin izin vermediği adlar. Pencere bunları <b>Not synced</b> altında listeler.</li>
+<li>Boş klasörler ve bağlantılar.</li>
+</ul>
+
+<h2 id="stop">Eşitlemeyi durdurma</h2>
+<ul>
+<li><b>Stop Syncing</b> bu bilgisayarda bitirir. Dosyalar burada ve bulutta kalır.</li>
+<li><b>Kaldır...</b> klasörü buluttan çıkarır. Her bilgisayar dosyalarını korur ve eşitlemeyi durdurur.</li>
+<li><b>Unlink</b> bu bilgisayarın tüm eşitlenen klasörlerini durdurur.</li>
+</ul>
+<p>Bir sürücü bağlı değilse hiçbir şey silinmez. Bir klasörün tüm dosyaları birden kaybolursa NotepadEX onları geri mi getireceğini yoksa her yerden mi sileceğini sorar.</p>

@@ -1,0 +1,46 @@
+<!--
+title: Notları web sitesi olarak yayımlama
+nav: Web sitesi olarak yayımlama
+seo: Not klasörünü web sitesine dönüştürün
+description: NotepadEX'te Markdown notlarınızdan çalışan bağlantılar, arama, grafik ve şemalarla her web barındırıcısına uygun bir site yapın; hesap gerekmez.
+-->
+<p>NotepadEX bir not klasörünü web sitesine dönüştürür: her not bağlantıları, resimleri, formülleri, kodu ve şemalarıyla bir sayfa olur. Sitede arama, not ağacı ve grafik vardır. Düz dosyalardan oluşan bir klasördür; bu yüzden her web barındırıcısı alabilir ve diskinizden de çalışır.</p>
+<figure><img src="/docs-img/published-notes.webp" alt="Notlardan yapılmış web sitesi: solda not ağacı, Garden notu ve compost için arama sonuçları"><figcaption>“compost” aramasıyla yayımlanmış bir not.</figcaption></figure>
+
+<h2>Web sitesini yapma</h2>
+<ol>
+<li><b>Dosya &gt; Publish Notes as Website...</b> seçin</li>
+<li>Not klasörünü ve web sitesi klasörünü denetleyin. Değiştirmezseniz <code>Field notes</code> sitesi yanındaki <code>Field notes website</code> klasörüne gider.</li>
+<li><b>Publish</b> düğmesine, sonra bakmak için <b>Open Website</b> düğmesine tıklayın.</li>
+</ol>
+<figure><img src="/docs-img/publish-notes.webp" alt="Not klasörü, web sitesi klasörü, başlık, ön sayfa ve Publish düğmesiyle Publish Notes as Website penceresi"><figcaption>File &gt; Publish Notes as Website.</figcaption></figure>
+<p>Hiçbir yere hiçbir şey gönderilmez. Siteyi yayına almak için klasörü GitHub Pages, Netlify ya da kendi sunucunuz gibi bir web barındırıcısına yükleyin.</p>
+<p>Notları değiştirdikten sonra aynı klasöre yeniden yayımlayın. NotepadEX sayfaları günceller ve notları gidenleri kaldırır. Kendisinin yapmadığı dosyaları asla değiştirmez ya da silmez.</p>
+<p>Web uygulamasında <b>Download</b> siteyi zip arşivi olarak kaydeder.</p>
+
+<h2 id="choose">Neyin yayımlanacağını seçme</h2>
+<p>Şu <a href="/docs/files/note-properties-and-queries/">özelliğe</a> sahip olanlar dışında klasörün tüm notları yayımlanır:</p>
+<pre><code>---
+publish: false
+---</code></pre>
+<p>Yalnızca bazı notları yayımlamak için <b>Only notes with the property publish: true</b> seçeneğini açıp o özelliği onlara ekleyin.</p>
+<p>Şunlar sizde kalır:</p>
+<ul>
+<li>yayımlanan bir not bağlantı vermedikçe resimler ve diğer dosyalar</li>
+<li><code>%%</code> ile <code>%%</code> arasındaki metin</li>
+<li>başlık, tarih, açıklama, yazarlar ve etiketler dışındaki not özellikleri</li>
+<li>gizli dosya ve klasörler.</li>
+</ul>
+<p>Yayımlanmayan bir nota bağlantı düz metne dönüşür; yani adı ya da bağlantının sözcükleri yine okunabilir.</p>
+
+<h2 id="contents">Sitede neler var</h2>
+<ul>
+<li><b>Bağlantılar</b>: <code>[[wiki links]]</code>, başlık bağlantıları ve gömülü notlar çalışır; her sayfa ona bağlanan notları listeler.</li>
+<li>Yazdıkça tüm notların metninde <b>Ara</b>.</li>
+<li><b>Graph</b>: tüm notlar ve bağlantıları. Açmak için bir nota tıklayın.</li>
+<li><b>Tags</b> ve tüm notların listesi.</li>
+<li><b>Şemalar</b>: notlardaki Mermaid ile <a href="/docs/files/excalidraw-and-drawio/">Excalidraw, draw.io</a> ve <a href="/docs/files/umlet-diagrams/">UMLet</a> dosyaları. <a href="/docs/notes/canvas/">Canvas panoları</a> bağlantıları çalışan sayfalara dönüşür.</li>
+</ul>
+<figure><img src="/docs-img/published-graph.webp" alt="Sitenin Graph sayfası: notlar renkli noktalar, bağlantıları çizgiler"><figcaption>Sitenin grafiği.</figcaption></figure>
+<p>Sayfalar okuyucunun sistemi gibi açık ya da koyudur ve telefona sığar. Site, notlarınızın kendisinin gösterdiği web resimleri dışında başka yerden hiçbir şey yüklemez.</p>
+<p>Ön sayfa <b>Front page</b> altında seçtiğiniz nottur. <b>Automatic</b>; <code>index</code>, <code>Home</code> ya da <code>README</code> adlı bir notu alır, yoksa tüm notların listesini gösterir.</p>

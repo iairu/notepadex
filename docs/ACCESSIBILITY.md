@@ -20,10 +20,10 @@ reader asks for it, so it costs nothing otherwise.
   the Outline lists) and say its name and line. They are **Go: Next Heading or
   Function** and **Go: Previous Heading or Function** in the command palette
   and can be changed in the Shortcut Mapper.
-- **The completion list** under the caret and the rows of the **command
-  palette** are read as the focused row while the keyboard stays in the
-  editor or the palette's input. The document chosen in **Ctrl+Tab**'s list
-  is announced.
+- **The completion list** under the caret is announced while the keyboard
+  stays in the editor ("pears, suggestion 1 of 3"). The rows of the **command
+  palette** are read as the focused row. The document chosen in **Ctrl+Tab**'s
+  list is announced.
 - **Tables** (CSV files and workbooks) are grids: rows with their numbers,
   the header row, and cells. The cell that has the keyboard is read with its
   text, the header of its column and its place ("12.50, Price, B3"), and with
@@ -59,7 +59,11 @@ reader asks for it, so it costs nothing otherwise.
   is named by the text before it ("Find what:"), and the controls whose
   text is an arrow or nothing at all have names of their own. A message box
   is read with its message. Closing a dialog gives the keyboard back to the
-  editor.
+  editor. While the keyboard stays in the Find dialog, the line that was found
+  is announced.
+
+[SCREEN-READER-TESTS.md](SCREEN-READER-TESTS.md) says how this is tested with
+NVDA, Orca and VoiceOver.
 
 ## The web app
 

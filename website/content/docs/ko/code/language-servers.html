@@ -3,52 +3,65 @@ title: 언어 서버
 seo: 언어 서버(LSP): 자동 완성, 이름 바꾸기
 description: NotepadEX는 자동 완성, 호버, 정의, 참조, 이름 바꾸기, 코드 동작, 인레이 힌트, 진단을 위해 언어 서버를 실행하고 직접 설치해 줍니다.
 -->
-<p>언어 서버는 한 언어를 깊이 이해하는 프로그램입니다. 함수가 어디에 정의되어 있는지, 변수의 타입이 무엇인지, 어느 줄에 오류가 있는지 알고 있습니다. NotepadEX는 Zed와 VS Code처럼 현재 탭의 파일에 맞는 언어 서버를 시작하고, 처음 한 번은 직접 설치해 줍니다. rust-analyzer와 clangd부터 Pyright, gopls, TypeScript 서버까지 약 70개의 서버를 알고 있습니다.</p>
+<p>언어 서버는 한 언어를 깊이 이해하는 프로그램입니다. 함수가 어디에 정의되어 있는지, 변수의 형식이 무엇인지, 어느 줄에 오류가 있는지 압니다. NotepadEX는 Zed, VS Code처럼 활성 탭의 파일에 맞는 언어 서버를 시작하고, 처음에는 설치를 제안합니다. rust-analyzer, clangd부터 Pyright, gopls, TypeScript 서버까지 약 70개를 지원합니다.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="오류에 밑줄이 그어지고 그 메시지가 도구 설명으로 표시된 Go 파일과, 열려 있는 gopls 자동 완성 목록"><figcaption>Go 파일의 gopls: 진단, 그 도구 설명, 자동 완성.</figcaption></figure>
 
 <h2>아무것도 하지 않아도 되는 기능</h2>
 <ul>
 <li><b>진단:</b> 오류와 경고에 물결 밑줄이 그어집니다. 마우스를 올리면 내용을 읽을 수 있습니다. 상태 표시줄에 개수가 표시됩니다.</li>
 <li><b>호버:</b> 이름 위에 마우스를 올리면 타입과 문서가 보입니다.</li>
-<li>입력하는 동안 또는 <kbd>Ctrl+Space</kbd>로 <b>자동 완성</b>, 그리고 <code>(</code>와 <code>,</code> 뒤에 <b>매개변수 힌트</b>.</li>
+<li>입력하는 동안 또는 <kbd>Ctrl+Space</kbd> 키로 <b>자동 완성</b>, <code>(</code> 문자와 <code>,</code> 문자 뒤에 <b>매개변수 힌트</b>가 뜹니다. 선택한 항목의 설명이 목록 옆에 표시되며, 다른 파일이나 모듈의 항목은 import도 추가합니다.</li>
+<li><b>연결된 태그:</b> HTML이나 JSX 태그 이름을 바꾸면 닫는 태그도 따라 바뀝니다.</li>
+<li>텍스트의 <b>색상</b> 값은 그 색으로 밑줄이 그어지고, 사용하지 않는 코드는 흐리게, 더 이상 사용되지 않는 이름은 취소선으로 표시됩니다.</li>
+<li><b>import가 파일을 따라갑니다:</b> Explorer에서 파일 이름을 바꾸거나 옮기면 그 파일을 import하는 파일이 갱신됩니다. 검토할 수 있도록 저장하지 않은 상태로 둡니다.</li>
 <li><b>정의로 이동:</b> 이름을 <kbd>Ctrl</kbd>+클릭합니다.</li>
 <li>캐럿 아래에 있는 기호의 다른 위치가 강조됩니다.</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">함수 목록, 이동 경로</a>와 접기는 서버가 파악한 파일 구조를 씁니다.</li>
 </ul>
+<p>설치할 수 있는 서버가 없는 언어가 38개 있습니다. Batch, AutoIt, Visual Basic, Tcl, NSIS, Inno Setup, SAS, PostScript, INI, 레지스트리 파일 등입니다. 이 언어에는 NotepadEX의 자체 엔진이 있으며 상태 표시줄에 <b>built-in</b>으로 표시됩니다. 언어의 이름을 자동 완성하고 설명하며, 정의와 사용처를 찾고, 이름을 바꾸고, 끝이 없는 블록, 닫히지 않은 문자열, 없는 레이블로의 점프를 표시합니다. HEX 파일의 체크섬, 패치의 줄 수, cron 표의 시간도 검사합니다. 형식은 알지 못합니다. 끄려면 <code>lsp.json</code> 파일의 <code>servers</code> 아래에 <code>"built-in": { "enabled": false }</code> 값을 설정합니다.</p>
 
 <h2>명령</h2>
-<p>나머지 기능은 Notepad++가 플러그인 기능을 두는 <b>플러그인 &gt; Language Server</b>와 명령 팔레트의 <b>Language Server: …</b>에 있습니다.</p>
+<p>나머지는 Notepad++에서 플러그인이 추가하는 위치인 <b>플러그인 &gt; Language Server</b> 메뉴와 명령 팔레트의 <b>Language Server: …</b> 항목에 있습니다.</p>
 <table>
 <thead><tr><th>명령</th><th>하는 일</th></tr></thead>
 <tbody>
 <tr><td>Go to Definition, Declaration, Type Definition, Implementation</td><td>그곳으로 이동합니다. 위치가 여러 곳이면 찾기 결과 패널에 나열됩니다</td></tr>
-<tr><td>Find All References</td><td>모든 사용 위치를 파일별로 묶어 찾기 결과 패널에 나열합니다</td></tr>
+<tr><td>Find All References</td><td>모든 사용처를 파일별로 묶어 검색 결과 패널에 편집 가능한 발췌로 엽니다</td></tr>
 <tr><td>Go to Symbol in Document / in Project</td><td><code>@</code>(이 파일의 개요) 또는 <code>#</code>(프로젝트 전체의 기호)를 입력한 팔레트</td></tr>
-<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>호출 계층과 타입 계층</td></tr>
+<tr><td>Show Calls To / From, Show Supertypes / Subtypes</td><td>호출 및 타입 계층을 Hierarchy 패널에 트리로 표시합니다. 가지를 열어 호출을 더 따라가고, <kbd>Enter</kbd> 키나 두 번 클릭으로 이동합니다</td></tr>
+<tr><td>캐럿 위치의 색 편집</td><td>색 선택기. 서버가 색을 쓸 수 있는 방식도 제공합니다</td></tr>
 <tr><td>Rename Symbol</td><td>프로젝트 전체에서 이름을 바꿉니다. 열려 있지 않던 파일은 저장되지 않은 상태로 열리므로, 변경 내용을 검토하고 되돌릴 수 있습니다</td></tr>
 <tr><td>Code Actions</td><td>빠른 수정, 리팩터링, 해당 줄의 코드 렌즈</td></tr>
-<tr><td>Organize Imports, Format Document, Format Selection</td><td>실행 취소 한 번으로 되돌릴 수 있게 적용됩니다</td></tr>
+<tr><td>Import 정리</td><td>실행 취소 한 번으로 되돌릴 수 있게 적용됩니다</td></tr>
+<tr><td>문서 서식, 선택 영역 서식, 저장 시 서식</td><td><b>편집 &gt; 형식</b> 메뉴와 같습니다: <a href="/docs/code/formatting/">서식 지정</a> 참고</td></tr>
 <tr><td>Show Parameter Info</td><td>시그니처를 보여 주며, 현재 매개변수는 굵게 표시됩니다</td></tr>
 <tr><td>Expand Selection, Shrink Selection</td><td>선택 영역을 둘러싼 식, 문, 블록… 으로 넓힙니다</td></tr>
 <tr><td>Open Link at Caret</td><td>서버가 문서에서 찾은 링크를 엽니다</td></tr>
-<tr><td>Show Problems</td><td>프로젝트의 모든 오류와 경고를 찾기 결과 패널에 보여 줍니다</td></tr>
-<tr><td>Inlay Hints, Semantic Highlighting, Code Lenses, Format on Save</td><td>켜고 끄는 스위치입니다. 힌트와 렌즈는 해당 줄 끝 뒤에 그려집니다</td></tr>
+<tr><td>Show Problems</td><td>프로젝트의 모든 오류와 경고를 검색 결과 패널에 편집 가능한 발췌로, 각 메시지를 해당 줄 아래에 표시합니다</td></tr>
+<tr><td>인레이 힌트, 의미 강조, 코드 렌즈, 연결 편집, 문서 색상</td><td>켜고 끄는 스위치입니다. 힌트와 렌즈는 해당 줄 끝 뒤에 그려집니다</td></tr>
 </tbody>
 </table>
 <figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Rust 함수 호출 뒤에 매개변수 타입을 보여 주는 인레이 힌트와, @를 입력한 뒤 파일의 기호를 나열하는 팔레트"><figcaption>인레이 힌트, 그리고 팔레트에서 <code>@</code>로 본 파일의 기호.</figcaption></figure>
 
 <h2>서버 설치 방식</h2>
-<p>서버가 컴퓨터에 없는 파일을 열면, NotepadEX가 백그라운드에서 한 번 설치하고 준비되면 시작합니다. 진행 상황은 상태 표시줄에 표시됩니다.</p>
+<p>컴퓨터에 서버가 없는 파일을 열면 NotepadEX가 설치 전에 묻습니다. 상태 표시줄에 예를 들어 <b>Install taplo?</b>가 표시됩니다. 클릭하면 서버, 버전, 출처를 보고 고릅니다.</p>
+<ul>
+<li><b>설치</b> 버튼은 백그라운드에서 설치하고 준비되면 시작합니다. 진행 상황은 상태 표시줄에 표시됩니다.</li>
+<li><b>Not Now</b> 버튼은 NotepadEX를 다시 시작한 뒤 다시 묻습니다.</li>
+<li><b>Don't Ask Again</b> 버튼은 팔레트에서 <b>Language Server: Install for This Language</b> 항목을 고를 때까지 이 서버를 제외합니다.</li>
+</ul>
 <table>
 <thead><tr><th>종류</th><th>방법</th><th>예</th></tr></thead>
 <tbody>
-<tr><td>다운로드</td><td>서버의 GitHub 릴리스에서 내 시스템용 최신 릴리스를 받습니다</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
+<tr><td>다운로드</td><td>서버의 GitHub 릴리스에서 받은 시스템용 릴리스</td><td>rust-analyzer, clangd, lua-language-server, texlab, Eclipse JDT LS</td></tr>
 <tr><td>npm</td><td>npm으로 설치합니다. 컴퓨터에 Node.js가 없으면 NotepadEX가 먼저 자체 Node.js LTS를 내려받습니다</td><td>Pyright, TypeScript·HTML·CSS·JSON 서버, bash-language-server, ESLint, Tailwind CSS</td></tr>
 <tr><td>go, cargo, pip, gem, dotnet</td><td>해당 도구 모음이 컴퓨터에 있으면 그것으로 설치합니다</td><td>gopls, ruby-lsp, cmake-language-server, OmniSharp</td></tr>
 <tr><td>직접 설치</td><td>무엇을 설치해야 하는지 상태 표시줄에 알려 줍니다</td><td>Haskell(ghcup), OCaml(opam), Swift(도구 모음에 포함)</td></tr>
 </tbody>
 </table>
-<p>서버는 설정 폴더의 <code>lsp-servers</code>에 보관됩니다. <code>PATH</code>에 이미 있는 서버가 항상 다운로드한 서버보다 우선하므로, 직접 설치한 버전이 쓰입니다. 요청할 때만 설치하려면 <code>"auto_install": false</code>(아래 참고)를 설정하고 팔레트에서 <b>Language Server: Install for This Language</b>를 쓰세요.</p>
+<p>프로젝트 폴더에서는 서버가 프로젝트 파일이 지시하는 것을 실행하므로, NotepadEX가 먼저 <a href="/docs/files/workspace-and-projects/#trust">폴더를 신뢰하는지</a> 묻습니다. Linux와 macOS에서 서버는 홈 폴더의 나머지가 아닌 <a href="/docs/files/workspace-and-projects/#program-access">프로젝트와 자체 파일</a>만 엽니다.</p>
+<p>서버는 설정 폴더의 <code>lsp-servers</code>에 보관됩니다. <code>PATH</code>에 이미 있는 서버는 내려받은 것보다 항상 우선하므로 직접 설치한 버전이 사용됩니다. 묻지 않고 설치하려면 <code>lsp.json</code> 파일(아래)에 <code>"auto_install": true</code> 값을 설정합니다. <code>false</code> 값이면 묻지 않으며, 팔레트의 <b>Language Server: Install for This Language</b> 항목으로 설치합니다.</p>
+<p>각 NotepadEX 버전은 그날의 최신이 아니라 정해진 버전의 서버를 설치합니다. 다운로드, npm·Python 패키지, Node.js, Java는 파일이 정확히 예상한 것인지 확인하며, 바뀐 파일은 실행하지 않습니다. 서버의 새 버전은 NotepadEX의 새 버전과 함께 옵니다. 고정되지 않은 도구는 둘입니다. GitHub가 최신 버전을 요구하는 GitHub Copilot 언어 서버와 Zed 확장이 내려받는 것입니다.</p>
 <p>일부 서버는 주 서버와 함께 실행됩니다. ESLint, Tailwind CSS, Biome은 TypeScript 서버와, Ruff는 Pyright와 함께 실행됩니다. ESLint, Tailwind CSS, Biome은 해당 설정 파일이 있는 프로젝트에서만 시작됩니다.</p>
 
 <h2>설정: lsp.json</h2>
@@ -58,7 +71,10 @@ description: NotepadEX는 자동 완성, 호버, 정의, 참조, 이름 바꾸�
   "inlay_hints": true,
   "semantic_tokens": false,
   "code_lens": false,
-  "auto_install": true,
+  "linked_edits": true,
+  "document_colors": true,
+  "update_imports_on_rename": true,
+  "auto_install": false,
   "servers": {
     "pyright": { "enabled": false },
     "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
@@ -74,6 +90,36 @@ description: NotepadEX는 자동 완성, 호버, 정의, 참조, 이름 바꾸�
 </ul>
 <p>Zed 확장도 언어 서버를 제공할 수 있습니다. <a href="/docs/extensions/zed-extensions/">Zed 확장</a>을 참고하세요.</p>
 
+<h2 id="python">Python 환경 선택</h2>
+<p>Python 파일에서는 상태 표시줄에 프로젝트가 쓰는 환경이 표시됩니다(예: <b>Python 3.12 (.venv)</b>). 클릭해 다른 것을 고릅니다. 목록에는 venv, uv, Poetry의 가상 환경과 프로젝트에서 찾은 conda 환경, <b>System Python (PATH)</b> 항목이 있습니다. 선택은 프로젝트별로 유지됩니다.</p>
+<p>고르기 전에는 <b>Automatic</b> 설정입니다. 프로젝트의 가상 환경이 우선이며, <code>.venv</code> 및 <code>venv</code> 폴더가 다른 것보다 앞섭니다. 파일 폴더나 상위 폴더에서 열린 폴더 또는 저장소까지(둘 다에 속하지 않는 파일은 위로 최대 세 폴더) 찾으며, 프로젝트가 열린 동안 만들어도 찾습니다.</p>
+<p>다른 곳의 환경은 <b>Link Environment Folder...</b> 항목을, Python 프로그램은 <b>Link Interpreter...</b> 항목을 선택합니다. 그러면 <b>Unlink</b> 버튼을 누를 때까지 모든 프로젝트 목록에 나타납니다. <b>New Environment or Packages...</b> 항목은 <a href="/docs/code/notebooks-and-repl/#packages">템플릿으로</a> 환경을 만듭니다.</p>
+<p>언어 서버, 작업, 테스트, 디버거, 새 터미널, <a href="/docs/code/notebooks-and-repl/#python-environment">노트북</a>이 이 환경을 사용합니다.</p>
+<p>Pyright, basedpyright, pylsp, Ruff는 그 환경으로 시작하며, <a href="/docs/code/tasks/">작업</a>과 새 <a href="/docs/code/terminal/">터미널</a>은 환경이 활성화된 상태로 실행됩니다. 데스크톱 앱에서만 됩니다.</p>
+
+<h2 id="toolchains">Node.js, Rust, Go, Java 버전 선택</h2>
+<p>JavaScript, TypeScript, Rust, Go, Java, Kotlin, Groovy, Scala 파일에서는 상태 표시줄에 프로젝트가 쓰는 버전이 표시됩니다(예: <b>Node.js 22.13</b>). 클릭해 컴퓨터에 설치된 다른 버전을 고릅니다. 선택은 프로젝트별로 유지되며, 한 작업 공간의 패키지는 공유합니다.</p>
+<table>
+<thead><tr><th>언어</th><th>찾는 버전</th><th>버전을 지정하는 파일</th></tr></thead>
+<tbody>
+<tr><td>Node.js</td><td>nvm, fnm, Volta, nodenv, n, asdf, mise, Homebrew, <code>PATH</code>의 버전</td><td><code>.nvmrc</code>, <code>.node-version</code>, <code>package.json</code>의 Volta 항목</td></tr>
+<tr><td>Rust</td><td>rustup의 툴체인</td><td><code>rust-toolchain.toml</code>(rustup이 직접 읽음)</td></tr>
+<tr><td>Go</td><td><code>go install golang.org/dl/...</code>, go 명령이 내려받은 것, goenv, gvm, asdf, mise, Homebrew, 시스템의 버전</td><td><code>.go-version</code>, 그리고 go 명령이 직접 읽는 <code>go.mod</code></td></tr>
+<tr><td>Java</td><td>SDKMAN!, IntelliJ IDEA, Gradle, asdf, mise, Homebrew, 시스템 폴더, <code>JAVA_HOME</code>의 JDK</td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
+</tbody>
+</table>
+<p><b>Automatic</b> 설정이면 그런 파일이 요청하는 버전을 쓰고, <code>.tool-versions</code> 및 <code>mise.toml</code> 파일도 참고하며, 없으면 시스템 버전을 씁니다. 그 버전이 설치되어 있지 않으면 목록에 표시되며 NotepadEX가 설치하지는 않습니다. 버전을 설치하거나 파일을 바꾼 뒤에는 목록에서 <b>Refresh Versions</b> 항목을 선택합니다.</p>
+<p>프로젝트의 <a href="/docs/code/tasks/">작업</a>, <a href="/docs/code/test-explorer/">테스트</a>, <a href="/docs/code/debugger/">디버거</a>, 포매터, 새 <a href="/docs/code/terminal/">터미널</a>이 이 버전을 사용합니다. rust-analyzer와 gopls도 마찬가지이며, Eclipse JDT LS는 해당 JDK 기준으로 코드를 검사합니다. JavaScript와 TypeScript 서버는 자체 Node.js에서 계속 실행됩니다. 이미 열린 터미널은 버전을 유지하며, 셸 시작 파일이 여전히 바꿀 수 있습니다.</p>
+<p>데스크톱 앱에서 이 컴퓨터의 파일에 적용됩니다. WSL, SSH, 개발 컨테이너에서는 그곳에 설치된 버전을 사용합니다.</p>
+
+<h2 id="resting">쓰지 않는 서버는 쉽니다</h2>
+<p>30분 동안 사용하지 않은 언어 서버는 메모리를 차지하지 않게 중지됩니다. 해당 파일이 화면에 없었거나 NotepadEX에서 아무것도 하지 않은 경우입니다. 상태 표시줄에 <b>resting</b>으로 표시되며, 찾은 오류는 그대로 남습니다.</p>
+<p>해당 파일로 돌아오면 서버가 다시 시작되어 파일을 처음 열 때처럼 프로젝트를 다시 읽습니다. 시간을 바꾸려면 <code>lsp.json</code> 파일의 <code>"rest_after"</code> 값을 다른 분 수로, 또는 서버를 계속 실행하려면 <code>0</code> 값으로 설정하세요.</p>
+
+<h2 id="memory">서버가 메모리를 너무 많이 쓸 때</h2>
+<p>NotepadEX는 컴퓨터 메모리의 절반 이상을 쓰는 서버를 다른 작업이 느려지기 전에 중지하고 알려 줍니다. 서버는 자동으로 한 번 다시 시작합니다. 한 시간 안에 같은 일이 생기면 <b>Language Server: Restart</b> 항목을 고를 때까지 중지된 상태로 둡니다.</p>
+<p><b>파일 &gt; Helper Programs</b> 메뉴는 각 언어 서버, 에이전트, MCP 서버가 쓰는 메모리와 프로세서 시간을 보여 줍니다. 거기서 중지하거나 다시 시작하고, 한도를 바꾸거나 없앨 수 있습니다. 에이전트는 빌드 때문에 한도를 넘어 쓸 수 있지만, 메모리가 거의 다 찼고 <a href="/docs/files/windows-and-tabs/#sleeping-tabs">NotepadEX가 스스로 해제하는 것</a>만으로 부족하면 에이전트를 포함해 가장 큰 프로그램을 중지합니다. 다른 컴퓨터, 컨테이너, WSL의 서버는 측정하지 않습니다.</p>
+
 <h2>플랫폼별 참고 사항</h2>
 <div class="os">
 <div data-os="windows">
@@ -83,8 +129,9 @@ description: NotepadEX는 자동 완성, 호버, 정의, 참조, 이름 바꾸�
 <p><code>PATH</code>에 있는 서버를 먼저 씁니다. Dock이나 응용 프로그램 메뉴에서 시작한 앱은 터미널보다 짧은 <code>PATH</code>를 받을 수 있습니다. <code>~/.cargo/bin</code>, <code>~/go/bin</code>에 설치했거나 nvm으로 설치한 서버를 찾지 못하면, <code>lsp.json</code>의 <code>command</code>에 전체 경로를 적거나 터미널에서 NotepadEX를 시작하세요.</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>웹 앱에는 <b>JSON</b>, <b>CSS</b> (SCSS, Less), <b>HTML</b>, <b>JavaScript</b>와 <b>TypeScript</b>, <b>TOML</b>, <b>YAML</b>용 언어 서버가 있습니다. 모두 앱의 일부이며 브라우저 안에서 실행되므로 설치할 것이 없고 텍스트가 어디로도 전송되지 않습니다. 서버는 해당 언어의 파일을 처음 열 때 내려받고, 그 뒤로는 오프라인에서도 작동합니다. <code>package.json</code>이나 <code>Cargo.toml</code> 같은 파일은 서버가 <code>schemastore.org</code>에서 파일의 스키마도 내려받습니다.</p>
-<p>프로젝트 폴더를 작업 영역으로 열면 서버가 그 안의 다른 파일도 살펴봅니다. 정의, 참조, 이름 바꾸기가 파일 사이에서 작동하고, TypeScript는 <code>node_modules</code>에 있는 패키지의 타입을 읽습니다. 따로 연 파일은 그 파일만 따로 다룹니다. Python, 셸 스크립트, Vue, Svelte, Astro, Markdown, XML, GraphQL, Dockerfile, Prisma, Elm용 서버도 있습니다. C, C++, C#, Java, Go, Rust와 그 밖의 약 50개 언어는 타입 없이 이름으로 찾습니다. 브라우저는 프로그램을 시작할 수 없으므로 이 언어들의 자체 서버에는 데스크톱 프로그램이 필요합니다.</p>
+<p>웹 앱에는 <b>JSON</b>, <b>CSS</b>(SCSS와 Less 포함), <b>HTML</b>, <b>JavaScript</b>, <b>TypeScript</b>, <b>TOML</b>, <b>YAML</b>, <b>Python</b>(basedpyright와 Ruff), <b>셸 스크립트</b>, <b>Vue</b>, <b>Svelte</b>, <b>Astro</b>, <b>Markdown</b>, <b>XML</b>, <b>GraphQL</b>, <b>Dockerfile</b>, <b>Prisma</b>, <b>Elm</b> 언어 서버가 있습니다. Batch, AutoIt 등 서버가 없는 언어용 내장 엔진도 동작합니다. 모두 앱에 포함되어 브라우저 안에서 실행되므로 설치할 것이 없고 텍스트는 어디에도 전송되지 않습니다. 서버는 해당 언어의 파일을 처음 열 때 가져오며, 이후에는 오프라인에서도 동작합니다. <code>package.json</code>, <code>Cargo.toml</code> 같은 파일은 서버가 <code>schemastore.org</code>에서 스키마도 내려받아 키를 자동 완성하고 값을 검사합니다. Elm은 <code>elm.json</code> 파일에 적힌 패키지를 GitHub에서 내려받습니다.</p>
+<p><b>파일 &gt; 작업 영역으로 폴더 열기</b> 메뉴로 프로젝트를 열면 서버가 다른 파일도 살핍니다. 정의, 참조, 이름 바꾸기가 파일을 넘나들고, HTML의 클래스는 스타일 시트로 연결되며, TypeScript는 <code>node_modules</code> 폴더의 패키지 형식을 읽습니다. 파일 하나만 열면 그 파일만 대상입니다. <code>lsp.json</code> 파일도 동작하며 브라우저에 보관됩니다.</p>
+<p><b>C</b>, <b>C++</b>, <b>C#</b>, <b>Java</b>, <b>이동</b>, <b>Rust</b>, <b>PHP</b>, <b>Ruby</b>, <b>Kotlin</b>, <b>Swift</b> 및 약 50개 언어는 어디에 무엇이 정의되었는지 읽는 서버 하나를 공유합니다. 개요, 프로젝트의 기호, 정의, 참조, 마우스 올리기, 매개변수 힌트, 자동 완성을 제공합니다. 이름을 기준으로 하며 형식은 알지 못하므로, 같은 이름이 둘이면 둘 다 보이고 함수 안의 이름만 바꿀 수 있습니다. PHP, Ruby, Lua, Go는 구문의 첫 오류도 보여 주며, Go 코드는 서식 지정도 됩니다. <a href="/docs/extensions/zed-extensions/">Zed 확장</a>은 PHP 확장처럼 Node.js만 필요하면 언어 전용 서버를 가져올 수 있고, 그러면 공유 서버를 대신합니다. clangd나 rust-analyzer처럼 프로그램인 서버는 브라우저가 프로그램을 실행할 수 없으므로 데스크톱 프로그램이 필요합니다.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

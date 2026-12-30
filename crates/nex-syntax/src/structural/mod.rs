@@ -23,10 +23,10 @@ mod pattern;
 mod rewrite;
 mod search;
 
+pub use crate::Parser;
 pub use pattern::Pattern;
 pub use rewrite::{edits, Edit, Template};
 pub use search::{Capture, Found, Match};
-pub use tree_sitter::Parser;
 
 /// What a metavariable stands for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

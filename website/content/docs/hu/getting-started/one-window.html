@@ -1,0 +1,69 @@
+<!--
+title: Minden egy ablakban
+seo: Diagramok, jegyzetek és naplók egy ablakban
+description: Nyissa meg a NotepadEX képernyőképének minden részét: Explorer, draw.io, Excalidraw, élő Markdown, naplónéző és Graph View menüből vagy palettáról.
+-->
+<p>Ez egyetlen NotepadEX-ablak: egymás mellett egy diagram, egy rajz, egy jegyzet és egy napló, bal oldalon az Explorer, jobb oldalon a jegyzetek gráfja. Semmihez nem kell bővítmény. Ez az oldal megmutatja, hogyan nyissa meg az egyes részeket a menükből és a <a href="/docs/customize/title-bar-and-palette/">parancspalettáról</a>.</p>
+<figure><img src="/docs-img/workspace.webp" alt="A NotepadEX sötét témában: bal oldalon az Explorer, draw.io-diagram egy Excalidraw-rajz fölött, Markdown-jegyzet és naplófájl osztott nézetben, jobb oldalon a Graph View"><figcaption>A NotepadEX hat része egy ablakban.</figcaption></figure>
+
+<h2>Minden rész és a parancsa</h2>
+<p>Nyomja meg a(z) <kbd>Ctrl+Shift+P</kbd> billentyűket, írja be az utolsó oszlopban lévő név néhány betűjét, és nyomja meg a(z) <kbd>Enter</kbd> billentyűt.</p>
+<table>
+<thead><tr><th>A képernyőképen</th><th>A menükben</th><th>A parancspalettán</th></tr></thead>
+<tbody>
+<tr><td><a href="#explorer">Explorer</a>, bal oldalon</td><td><b>Nézet &gt; Explorer (Folder as Workspace)</b></td><td><code>View: Explorer (Folder as Workspace)</code></td></tr>
+<tr><td><a href="#drawio">draw.io-diagram</a>, fent</td><td><b>Fájl &gt; New draw.io Diagram</b></td><td><code>File: New draw.io Diagram</code></td></tr>
+<tr><td><a href="#excalidraw">Excalidraw-rajz</a>, bal lent</td><td><b>Fájl &gt; New Excalidraw Drawing</b></td><td><code>File: New Excalidraw Drawing</code></td></tr>
+<tr><td><a href="#markdown">Élő Markdown</a>, jobb lent</td><td><b>Nézet &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>)</td><td><code>View: Live Markdown Editing</code></td></tr>
+<tr><td><a href="#log">Naplónéző</a>, a jegyzet alatt</td><td><b>Nézet &gt; Log Viewer</b></td><td><code>View: Log Viewer</code></td></tr>
+<tr><td><a href="#graph">Graph View</a>, jobb oldalon</td><td><b>Nézet &gt; Graph View</b></td><td><code>View: Graph View</code></td></tr>
+<tr><td><a href="#split">Osztott nézetek</a></td><td><b>Nézet &gt; A dokumentum nézetműveletei &gt; Áthelyezés másik nézetbe</b></td><td><code>View: Move/Clone Current Document: Move to Other View</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="explorer">Explorer</h2>
+<p>Válassza a(z) <b>Fájl &gt; Mappa megnyitása munkaterületként...</b> (<code>File: Open Folder as Workspace...</code>) parancsot, és jelöljön ki egy mappát. Az Explorer a fájljaival nyílik meg. Ezután a(z) <b>Nézet &gt; Explorer (Folder as Workspace)</b> megjeleníti és elrejti.</p>
+<ul>
+<li>A(z) <b>Open Editors</b> a megnyitott dokumentumokat sorolja fel. A jelvény a mentetleneket számolja, amelyek mellett pont van.</li>
+<li>A mappafa a mappája nevét viseli. Kattintson egy fájlra a megnyitásához.</li>
+<li>A(z) <b>Outline</b> és a(z) <b>Timeline</b> alul összecsukva indul. Kattintson rájuk az aktuális fájl szimbólumainak vagy korábbi verzióinak megtekintéséhez.</li>
+</ul>
+<p>Bővebben: <a href="/docs/files/workspace-and-projects/">munkaterület és projektek</a>.</p>
+
+<h2 id="drawio">draw.io-diagram</h2>
+<p>Nyisson meg egy <code>.drawio</code> fájlt mint bármely mást, vagy indítson egyet a(z) <b>Fájl &gt; New draw.io Diagram</b> paranccsal. Bal oldalon az alakzatok, a diagram alatt az oldalak, jobb oldalon a színek, vonalak és a(z) <b>Layers</b>. A(z) <b>Panels</b> gomb (<code>Diagram: Show / Hide Panels</code>) mindkét oldalt elrejti. A diagram a témája színeit veszi fel; a(z) <b>Original</b> (<code>Diagram: Original Colours On / Off</code>) a fájlbelieket mutatja, a(z) <b>Open as Text</b> (<code>Diagram: Show as Text / as Diagram</code>) pedig az XML-t.</p>
+
+<h2 id="excalidraw">Excalidraw-rajz</h2>
+<p>Nyisson meg egy <code>.excalidraw</code> fájlt, vagy válassza a(z) <b>Fájl &gt; New Excalidraw Drawing</b> parancsot. A képernyőképen látható tollhoz nyomja meg a(z) <kbd>P</kbd>, nyílhoz a(z) <kbd>A</kbd>, szöveghez a(z) <kbd>T</kbd> billentyűt. A jobb oldali panel a következő vagy a kijelölt alakzat vonalát, kitöltését, elnagyoltságát, széleit és nyíltípusát állítja.</p>
+<p>Mindkettőről bővebben: <a href="/docs/files/excalidraw-and-drawio/">Excalidraw és draw.io</a>.</p>
+
+<h2 id="markdown">Élő Markdown-szerkesztés</h2>
+<p>Nyisson meg egy <code>.md</code> fájlt, és nyomja meg a(z) <kbd>Ctrl+Shift+M</kbd> billentyűket, vagy válassza a(z) <b>Nézet &gt; Live Markdown Editing</b> parancsot. A címsorok, listák és táblák úgy látszanak, ahogy kinézni fognak, a kurzor sora pedig a Markdownját mutatja. A(z) <b>Nézet &gt; Markdown Formatting Bar</b> (<code>View: Markdown Formatting Bar</code>) megjeleníti és elrejti a jegyzet fölötti sávot.</p>
+<p>A margó színei a módosítási előzmények: narancssárga a még nem mentett, zöld a mentett soroknál. Bővebben: <a href="/docs/notes/live-markdown/">élő Markdown-szerkesztés</a>.</p>
+
+<h2 id="log">Naplónéző</h2>
+<p>Nyissa meg a naplót, és válassza a(z) <b>Nézet &gt; Log Viewer</b> parancsot. A felső gombok megszámolják az egyes szintek sorait, egy kattintás pedig elrejti az adott szintet: a képernyőképen az <b>Info</b> ki van kapcsolva, így a hibák és figyelmeztetések maradnak. Ezek a parancsok működnek benne:</p>
+<table>
+<thead><tr><th>Mire való</th><th>A nézőben</th><th>A parancspalettán</th></tr></thead>
+<tbody>
+<tr><td>Másik napló egyesítése idő szerint</td><td><b>Add Log</b></td><td><code>Log Viewer: Add Logs</code></td></tr>
+<tr><td>Ugrás időpontra</td><td>A(z) <b>Ugrás</b> mező (<kbd>Ctrl+G</kbd>)</td><td><code>Log Viewer: Go to Time</code></td></tr>
+<tr><td>Ugrás a következő vagy előző hibára</td><td>A két <b>Hiba</b> gomb</td><td><code>Log Viewer: Next Error</code>, <code>Log Viewer: Previous Error</code></td></tr>
+<tr><td>Szavak vagy sorok színezése</td><td><b>Highlight...</b></td><td><code>Log Viewer: Highlight Rules</code></td></tr>
+<tr><td>Minden sor megjelenítése újra</td><td></td><td><code>Log Viewer: Clear Filters</code></td></tr>
+</tbody>
+</table>
+<p>Bővebben: <a href="/docs/files/log-viewer/">naplónéző</a>.</p>
+
+<h2 id="graph">Graph View</h2>
+<p>Nyissa meg a jegyzetei mappáját, majd válassza a(z) <b>Nézet &gt; Graph View</b> parancsot. Minden pont egy jegyzet, minden vonal egy hivatkozás; kattintson egy pontra a jegyzet megnyitásához. A(z) <b>Local</b> gomb, vagy a(z) <b>Nézet &gt; Local Graph</b> (<code>View: Local Graph</code>), csak az aktuális jegyzethez közelieket mutatja. A kétnyilas gomb (<code>Graph: Large Graph</code>) az ablak fölé nagyítja a gráfot.</p>
+<p>Bővebben: <a href="/docs/notes/linked-notes-and-graph/">hivatkozások, címkék és a gráf</a>.</p>
+
+<h2 id="split">Egymás mellé rendezés</h2>
+<ol class="steps" data-howto="Dokumentumok egymás mellé rendezése a NotepadEX-ben">
+<li>Nyissa meg a dokumentumokat. Mindegyik lapot kap.</li>
+<li>Húzzon egy lapot egy nézet bal, jobb, felső vagy alsó szélére. Egy kiemelés mutatja, hová kerül.</li>
+<li>Engedje el, és a nézetek közötti sávokat húzva méretezze őket.</li>
+<li>Egy panelt, például az Explorert vagy a Graph Viewt, a címénél fogva húzza az ablak másik oldalára.</li>
+</ol>
+<p>Billentyűzetről a(z) <code>View: Move/Clone Current Document: Move to Other View</code> áthelyezi a dokumentumot, a(z) <kbd>F8</kbd> (<code>View: Focus on Another View</code>) pedig a következő nézetre lép. Bővebben: <a href="/docs/editing/tabs-and-views/">lapok és osztott nézetek</a>.</p>

@@ -2,7 +2,7 @@
 title: Bağlam sunucuları (NotepadEX içinde MCP sunucuları)
 nav: Bağlam sunucuları
 seo: NotepadEX içinde MCP bağlam sunucuları
-description: Zed uzantılarının ya da kendi MCP sunucularınızı başlatın; araçlarını, istemlerini ve kaynaklarını doğrudan bir belgeye getirin.
+description: Zed uzantılarının ya da kendi MCP sunucularınızı Context Servers'tan başlatın; araç, istem ve kaynaklarını belgeye çağırın.
 -->
 <p><a href="/docs/integrations/claude-mcp/">MCP sunucusu</a>, asistanların NotepadEX'i kullanmasını sağlar. Bağlam sunucuları ise tersini yapar: NotepadEX, MCP sunucularını kendisi başlatır ve onların araçlarını, istemlerini (prompt) ve kaynaklarını doğrudan kullanmanıza olanak tanır; sonuç belgenize gider. Bu sunucular <a href="/docs/extensions/zed-extensions/">Zed uzantılarından</a> ya da kendi ayarlarınızdan gelir.</p>
 <figure><img src="/docs-img/context-servers.webp" alt="Çalışan bir sunucuyla Context Servers penceresi; Tools, Prompts ve Resources sekmeleri, JSON biçiminde bir aracın argümanları ve bir Call Tool düğmesi"><figcaption>Zed Extensions &gt; Context Servers.</figcaption></figure>
@@ -30,4 +30,4 @@ description: Zed uzantılarının ya da kendi MCP sunucularınızı başlatın; 
   }
 }</code></pre>
 <p><code>command</code>, Zed'deki gibi <code>path</code>, <code>args</code> ve <code>env</code> içeren bir nesne de olabilir.</p>
-<div class="callout"><p>Bağlam sunucuları bilgisayarınızda program çalıştırır. Web uygulamasında, yalnızca Node.js gerektirenler tarayıcının içinde çalışır. Uzantıları yalnızca güvendiğiniz kaynaklardan kurun.</p></div>
+<div class="callout"><p>Bağlam sunucuları bilgisayarınızda program çalıştırır. Web uygulamasında yalnızca Node.js gerektirenler tarayıcının içinde çalışır. NotepadEX bir uzantının getirdiği birini <a href="/docs/extensions/zed-extensions/#permissions">başlatmadan önce sorar</a>. Uzantıları yalnızca güvendiğiniz kaynaklardan yükleyin.</p></div>

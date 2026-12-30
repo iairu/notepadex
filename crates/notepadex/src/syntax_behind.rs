@@ -9,7 +9,7 @@
 
 use crate::syntax_window::Window;
 use nex_core::{Document, TextState};
-use nex_syntax::{DocSyntax, Highlights, Missing, Registry, Span};
+use nex_syntax::{DocSyntax, Highlights, Registry, Span};
 use std::ops::Range;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
@@ -113,7 +113,7 @@ impl Painted {
         keep: &dyn Fn() -> Vec<bool>,
     ) -> Vec<Span> {
         syntax.poll();
-        self.receive(syntax, registry, doc, window, keep);
+        self.receive(syntax, registry, doc);
         self.follow(doc);
         let of = (syntax.trees(), look);
         let covers = |p: &Part| p.range.start <= range.start && range.end <= p.range.end;
@@ -184,14 +184,7 @@ impl Painted {
     }
 
     /// Takes what was made in the background.
-    fn receive(
-        &mut self,
-        syntax: &mut DocSyntax,
-        registry: &mut Registry,
-        doc: &Document,
-        window: Option<&Window>,
-        keep: &dyn Fn() -> Vec<bool>,
-    ) {
+    fn receive(&mut self, syntax: &mut DocSyntax, registry: &mut Registry, doc: &Document) {
         self.arrived();
         let Some(mut m) = self.making.take_if(|m| m.came.is_some()) else {
             return;
@@ -204,20 +197,13 @@ impl Painted {
             self.slow = None;
         }
         // a language injected for the first time is loaded here
-        let missing = syntax.load_missing(registry, &made);
-        if missing != Missing::Nothing && !current {
+        let again = syntax.load_missing(registry, &made);
+        if again && !current {
             // the colours before are nearer to it
             return;
         }
-        let spans = match missing {
-            Missing::Here if self.slow.is_none() => {
-                let spans = now(syntax, registry, window, m.range.clone(), keep);
-                self.slow = spans.is_none().then(|| syntax.trees());
-                spans.unwrap_or_else(|| outside(m.window.as_ref(), made.spans))
-            }
-            // (the window may have moved along with the text since)
-            _ => outside(m.window.as_ref(), made.spans),
-        };
+        // (the window may have moved along with the text since)
+        let spans = outside(m.window.as_ref(), made.spans);
         if std::mem::take(&mut self.lacking) {
             self.late += 1;
         }
@@ -226,7 +212,7 @@ impl Painted {
             spans,
             at: m.at,
             of: m.of,
-            around: missing != Missing::Again,
+            around: !again,
         });
     }
 

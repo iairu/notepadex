@@ -1,6 +1,6 @@
 <!--
 title: コンテキストサーバー（NotepadEX 内の MCP サーバー）
-nav: Context Servers
+nav: コンテキストサーバー
 seo: NotepadEX 内で MCP コンテキストサーバーを実行する
 description: Zed 拡張機能の MCP サーバーや独自のサーバーを Zed Extensions > Context Servers から起動し、そのツール、プロンプト、リソースを呼び出して結果を文書に取り込めます。
 -->
@@ -30,4 +30,4 @@ description: Zed 拡張機能の MCP サーバーや独自のサーバーを Zed
   }
 }</code></pre>
 <p>Zed と同じように、<code>command</code> は <code>path</code>、<code>args</code>、<code>env</code> を持つオブジェクトにすることもできます。</p>
-<div class="callout"><p>コンテキストサーバーはコンピューター上でプログラムを実行します。Web アプリでは、Node.js だけで動くものがブラウザーの中で動きます。拡張機能は信頼できる提供元からのみインストールしてください。</p></div>
+<div class="callout"><p>コンテキストサーバーは、コンピューターでプログラムを実行します。Web アプリでは、Node.js だけを必要とするものがブラウザー内で動作します。拡張機能が持ち込むサーバーを起動する前に、NotepadEX は<a href="/docs/extensions/zed-extensions/#permissions">確認します</a>。信頼できる提供元の拡張機能だけをインストールしてください。</p></div>

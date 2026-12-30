@@ -9,7 +9,7 @@ description: Kendi ücretsiz Dropbox uygulamanızı kaydedip anahtarını Notepa
 
 <h2>Uygulamanızı kaydedin</h2>
 <ol class="steps" data-howto="NotepadEX eşitlemesi için kendi Dropbox uygulamanızı kullanın">
-<li>NotepadEX'te <b>Ayarlar &gt; Dropbox Sync...</b> seçeneğini seçin ve <b>Your own Dropbox app</b> bölümünü açın. Dropbox bağlıysa önce <b>Unlink</b>'e tıklayın: uygulama yalnızca bağlantı yokken değiştirilebilir.</li>
+<li>NotepadEX'te <b>Settings &gt; Cloud Sync...</b> seçip <b>Your own Dropbox app</b> bölümünü açın. Dropbox bağlıysa önce <b>Unlink</b>: uygulama yalnızca bağlı değilken değiştirilebilir.</li>
 <li><a href="https://www.dropbox.com/developers/apps/create" rel="noopener">Dropbox App Console</a>'u açın ve <b>Scoped access</b>, <b>App folder</b> seçenekleriyle, adında "Dropbox" geçmeyen bir uygulama oluşturun; örneğin <code>NotepadEX sync Alex</code>.</li>
 <li><b>Permissions</b> sekmesinde <code>files.metadata.read</code>, <code>files.content.read</code> ve <code>files.content.write</code> kutularını işaretleyin, ardından <b>Submit</b>'e tıklayın.</li>
 <li><b>Settings</b> sekmesinde, <b>OAuth 2 &gt; Redirect URIs</b> altına iki adresi de NotepadEX'in gösterdiği şekliyle ekleyin (<b>Copy</b> düğmelerini kullanın): <code>http://127.0.0.1:48735/</code> ve <code>https://www.notepadex.com/app/</code>. <b>Allow public clients (Implicit Grant &amp; PKCE)</b> seçeneğini izinli bırakın. Uygulama gizli anahtarı (app secret) gerekmez.</li>

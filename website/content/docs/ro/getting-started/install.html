@@ -2,7 +2,7 @@
 title: Instalează NotepadEX
 nav: Instalare
 seo: Instalează NotepadEX pe Windows, macOS, Linux
-description: Cum instalezi NotepadEX: programul de instalare sau zip-ul portabil pentru Windows, imaginea de disc macOS, .deb sau .tar.gz pe Linux și aplicația web.
+description: Cum descarci și instalezi NotepadEX: programul de instalare sau zip pentru Windows, imaginea macOS, pachetele Linux și aplicația web.
 -->
 <p>NotepadEX este gratuit și open source, sub licența GPL-3.0. Fiecare versiune are build-uri pentru Windows, macOS și Linux, plus aplicația web. Ia-o pe cea mai nouă de pe <a href="/downloads/">pagina de descărcare</a> sau din <a href="{{repo}}/releases/latest">versiunile de pe GitHub</a>. Fiecare fișier are alături un fișier <code>.sha256</code> cu care poți verifica descărcarea.</p>
 
@@ -11,16 +11,16 @@ description: Cum instalezi NotepadEX: programul de instalare sau zip-ul portabil
 <div data-os="windows">
 <p>Sunt acceptate Windows 10 și Windows 11 pe x64. Există două build-uri:</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>Program de instalare (.msi)</b></a>: se instalează în <code>C:\Program Files\NotepadEX</code>, adaugă o intrare în meniul Start și adaugă <b>Edit with NotepadEX</b> în meniul de clic dreapta din Explorer.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>Program de instalare (.msi)</b></a>: instalează în <code>C:\Program Files\NotepadEX</code>, adaugă o intrare în meniul Start și adaugă <b>Edit with NotepadEX</b> în meniul de clic dreapta din Explorer.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>Portabil (.zip)</b></a>: dezarhivează-l oriunde, de exemplu pe un stick USB, și rulează <code>notepadex.exe</code>. Nu se scrie nimic în registry.</li>
 </ul>
 <ol class="steps" data-howto="Instalează NotepadEX pe Windows">
 <li>Descarcă <b>NotepadEX-windows-x64.msi</b> de pe pagina de descărcare.</li>
 <li>Rulează-l. Programul de instalare nu este încă semnat digital, așa că Microsoft Defender SmartScreen poate afișa un avertisment prima dată: alege <b>Mai multe informații</b>, apoi <b>Executați oricum</b>.</li>
 <li>Urmează asistentul: bun venit, licență, folderul de instalare, gata de instalare.</li>
-<li>Pe ultima pagină, bifează ce dorești: <b>Launch NotepadEX</b>, deschiderea fișierelor <b>.md</b> cu NotepadEX și deschiderea fișierelor <b>.txt</b> cu NotepadEX. Apasă <b>Finish</b>. Comenzile <code>notepadex</code> și <code>nex</code> sunt opționale: bifează <b>Install the notepadex and nex commands</b> pe ultima pagină a programului de instalare sau activează-le și dezactivează-le mai târziu în Preferințe, pe pagina <b>MISC.</b></li>
+<li>Pe ultima pagină, bifează ce vrei: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>Actualizează NotepadEX automat</b></a>, deschide fișierele <b>.md</b> cu NotepadEX și deschide fișierele <b>.txt</b> cu NotepadEX. Clic pe <b>Finish</b>. Comenzile <code>notepadex</code> și <code>nex</code> sunt opționale: bifează <b>Install the notepadex and nex commands</b> pe ultima pagină a programului de instalare sau activează-le ori dezactivează-le mai târziu în Preferințe, pe pagina <b>MISC.</b>.</li>
 </ol>
-<figure><img src="/docs-img/installer-wizard.webp" alt="Cele șase pagini ale programului de instalare NotepadEX pentru Windows: bun venit, licență, folderul de destinație, gata de instalare, o notificare de actualizare și pagina finală cu trei casete de bifare"><figcaption>Paginile programului de instalare. O versiune existentă este înlocuită în același pas, iar setările tale se păstrează.</figcaption></figure>
+<figure><img src="/docs-img/installer-wizard.webp" alt="Cele șase pagini ale programului de instalare NotepadEX pentru Windows: bun venit, licență, folder de destinație, gata de instalare, un anunț de actualizare și pagina finală cu casete de bifat"><figcaption>Paginile programului de instalare. O versiune existentă este înlocuită în același pas, iar setările tale se păstrează.</figcaption></figure>
 <p>Windows protejează o aplicație implicită pe care ai ales-o deja. Dacă fișierele .txt sau .md se deschid deja în alt program, programul de instalare deschide <b>Setări &gt; Aplicații implicite</b> la pagina NotepadEX, unde un singur clic confirmă schimbarea.</p>
 <p>Pentru a elimina NotepadEX, folosește <b>Setări &gt; Aplicații &gt; Aplicații instalate</b>. Setările tale rămân în <code>%APPDATA%\NotepadEX</code>; șterge și acel folder pentru o eliminare completă.</p>
 </div><!-- /panel -->
@@ -39,11 +39,14 @@ description: Cum instalezi NotepadEX: programul de instalare sau zip-ul portabil
 <ul>
 <li><a href="/downloads/latest/linux-deb/"><b>Pachet (.deb)</b></a> pentru Debian, Ubuntu, Linux Mint, Pop!_OS și alte sisteme bazate pe Debian. Adaugă NotepadEX în meniul de aplicații și <code>notepadex</code> în <code>PATH</code>.</li>
 <li><a href="/downloads/latest/linux-tar/"><b>Portabil (.tar.gz)</b></a> pentru orice distribuție.</li>
+<li><a href="/downloads/latest/linux-appimage/"><b>AppImage</b></a> pentru orice distribuție: un singur fișier, nimic de dezarhivat sau instalat.</li>
 </ul>
 <ol class="steps" data-howto="Instalează NotepadEX pe Linux">
-<li>Descarcă fișierul .deb sau .tar.gz de pe pagina de descărcare.</li>
+<li>Descarcă .deb, .tar.gz sau AppImage de pe pagina de descărcare.</li>
 <li>Pentru .deb, rulează <code>sudo apt install ./notepadex_*_amd64.deb</code> în folderul în care l-ai descărcat.</li>
-<li>Pentru .tar.gz, dezarhivează-l și rulează <code>./notepadex</code>. Pentru a-l adăuga în meniul de aplicații cu pictograma sa, rulează <code>packaging/linux/install.sh</code> din folderul dezarhivat.</li>
+<li>Pentru .tar.gz, dezarhivează și rulează <code>./notepadex</code>.</li>
+<li>Pentru AppImage, rulează <code>chmod +x NotepadEX-*.AppImage</code> (sau permite rularea din proprietățile fișierului), apoi deschide-l. Dacă spune că lipsește FUSE, instalează pachetul <code>fuse3</code> al distribuției sau pornește-l cu <code>--appimage-extract-and-run</code>.</li>
+<li>Ca AppImage-ul sau programul dezarhivat să apară în meniul de aplicații cu pictograma lui, mută fișierul unde va rămâne, pornește-l și alege <b>Setări &gt; Add to Applications Menu...</b>. <b>For all users</b> scrie <code>/usr/share/applications/notepadex.desktop</code> și cere parola unui administrator; <b>Only for me</b> scrie în <code>~/.local/share/applications</code> și nu cere nimic. Aceeași fereastră elimină intrarea.</li>
 </ol>
 <p>Setările tale se păstrează în <code>~/.config/notepadex</code> (sau în <code>$XDG_CONFIG_HOME/notepadex</code>).</p>
 </div><!-- /panel -->
@@ -54,7 +57,7 @@ description: Cum instalezi NotepadEX: programul de instalare sau zip-ul portabil
 </div><!-- /os -->
 
 <h2>Unde își păstrează NotepadEX setările</h2>
-<p>Preferințele, scurtăturile, temele, sesiunile, macrocomenzile și istoricul local sunt fișiere într-un singur folder de setări, cu aceeași structură ca la Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> și așa mai departe):</p>
+<p>Preferințele, scurtăturile, temele, sesiunile și macrourile sunt fișiere într-un singur folder de setări, în aceeași formă ca în Notepad++ (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> și așa mai departe):</p>
 <table>
 <thead><tr><th>Platformă</th><th>Folderul de setări</th></tr></thead>
 <tbody>
@@ -76,5 +79,5 @@ cargo build --release</code></pre>
 <h2>Întrebări frecvente</h2>
 <details class="faq"><summary>Este NotepadEX gratuit?</summary><p>Da. NotepadEX este software liber sub Licența Publică Generală GNU, versiunea 3. Nu există o ediție plătită, niciun cont și nicio telemetrie.</p></details>
 <details class="faq"><summary>De ce afișează Windows un avertisment pentru programul de instalare?</summary><p>Programul de instalare nu este încă semnat digital, așa că SmartScreen nu îl cunoaște. Alege Mai multe informații, apoi Executați oricum. Poți verifica descărcarea cu fișierul .sha256 publicat alături de ea.</p></details>
-<details class="faq"><summary>Pot rula NotepadEX fără să-l instalez?</summary><p>Da. Folosește .zip-ul portabil pe Windows, .tar.gz pe Linux sau deschide aplicația web într-un browser.</p></details>
+<details class="faq"><summary>Pot rula NotepadEX fără să-l instalez?</summary><p>Da. Folosește .zip-ul portabil pe Windows, AppImage sau .tar.gz pe Linux ori deschide aplicația web în browser.</p></details>
 <details class="faq"><summary>Pot fi instalate NotepadEX și Notepad++ unul lângă altul?</summary><p>Da. Folosesc foldere și setări diferite, iar NotepadEX nu modifică niciodată fișierele Notepad++.</p></details>

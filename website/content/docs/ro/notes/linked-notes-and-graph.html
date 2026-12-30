@@ -1,0 +1,54 @@
+<!--
+title: Linkuri, etichete și graf
+seo: Linkuri wiki, etichete și graf
+description: Leagă notițe Markdown cu [[linkuri wiki]], vezi ce trimite la o notiță, găsește notițe după etichetă și explorează-le ca graf cu filtre.
+-->
+<p>Notițele pot trimite una la alta, ca în Obsidian. NotepadEX listează linkurile spre și dinspre o notiță și desenează toate notițele și linkurile lor ca un <b>graf</b>. Fișierele rămân Markdown simplu.</p>
+<figure><img src="/docs-img/graph-view.webp" alt="Graph View mărit, cu notițe ca puncte, săgeți pentru linkuri, două grupuri de culori și opțiunile deschise în dreapta"><figcaption>Graph View, mărit, cu două grupuri și săgeți.</figcaption></figure>
+
+<h2 id="links">Leagă notițe</h2>
+<ul>
+<li><code>[[Name]]</code> trimite la notița <code>Name.md</code>, oriunde e în folderele deschise în <a href="/docs/files/workspace-and-projects/">Explorer</a>. <code>[[folder/Name]]</code> alege una din mai multe, <code>[[Name#Heading]]</code> merge la un titlu, iar <code>[[Name|text]]</code> arată alt text.</li>
+<li>Linkurile Markdown către fișiere, cum ar fi <code>[text](folder/Name.md)</code>, contează și ele ca linkuri între notițe. Linkurile din cod nu.</li>
+<li>Dublu clic pe un <code>[[link]]</code> ca să îi deschizi notița. O notiță care nu există încă este creată. <b>Notes: Follow Link at Caret</b> din paleta de comenzi face la fel de la tastatură.</li>
+<li><code>[[diagram.png]]</code> trimite la un fișier care nu e notiță.</li>
+<li><b>Afișare &gt; Backlinks</b> listează notițele care trimit la cea curentă, cu linia fiecărui link, și linkurile care pleacă din ea.</li>
+</ul>
+
+<h2 id="rename">Redenumește sau mută o notiță</h2>
+<p>Când redenumești sau muți un fișier ori folder în Explorer sau cu <b>Fișier &gt; Redenumește-l</b>, NotepadEX caută prin notițele folderelor deschise linkurile care nu ar mai duce la el. Dacă există, <b>Update Links</b> le listează pe fiecare, cu linia înainte și după. Nu se schimbă încă nimic.</p>
+<ul>
+<li>Debifează caseta unui link ca să îl lași cum e, apoi dă clic pe <b>Update</b>. <b>Leave Links</b> nu schimbă niciunul.</li>
+<li><code>[[links]]</code>, linkurile Markdown, imaginile și notițele de pe un <a href="/docs/notes/canvas/">canvas</a> sunt actualizate, la fel și linkurile relative ale unei notițe mutate. Titlurile și textul afișat rămân.</li>
+<li>Notițele deschise într-o filă sunt modificate acolo și nu sunt salvate. Celelalte sunt salvate imediat.</li>
+<li><b>Anulare</b> retrage linkurile și redenumirea împreună. Mai târziu, alege <b>Căutare &gt; Undo Rename and Its Links</b>.</li>
+</ul>
+<p>Linkurile din folderele la distanță nu sunt actualizate.</p>
+
+<h2 id="tags">Etichetează notițe</h2>
+<p>Scrie <code>#tag</code> în textul unei notițe sau <code>tags: [a, b]</code> în front matter. Etichetele cu bară oblică, cum ar fi <code>#work/ideas</code>, sunt imbricate. <b>Afișare &gt; Tags</b> listează toate etichetele și proprietățile și câte notițe au fiecare. Clic pe una ca să-i vezi notițele sau scrie o căutare precum <code>#work status:open</code>.</p>
+
+<h2 id="graph">Deschide graful</h2>
+<p>Alege <b>Afișare &gt; Graph View</b> sau rulează <b>View: Graph View</b> din <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a>. Fiecare notiță e un punct, mai mare cu cât are mai multe linkuri, iar notița curentă are un inel. Butonul cu două săgeți sau <b>Afișare &gt; Graph Options &gt; Large Graph</b> mărește panoul peste fereastră și îl pune înapoi.</p>
+<table>
+<tr><th>Ca să</th><th>Fă asta</th></tr>
+<tr><td>Deschide o notiță</td><td>Clic pe punctul ei. Un punct gol e o notiță care nu există încă: un clic o creează.</td></tr>
+<tr><td>Vezi la ce e legată o notiță</td><td>Indică punctul ei.</td></tr>
+<tr><td>Deplasare</td><td>Trage fundalul și învârte rotița. După un clic pe fundal, săgețile mută graful, iar <kbd>+</kbd> și <kbd>-</kbd> fac zoom.</td></tr>
+<tr><td>Mută un punct</td><td>Trage-l.</td></tr>
+<tr><td>Copiază un link, deschide folderul și altele</td><td>Clic dreapta pe un punct sau pe fundal.</td></tr>
+</table>
+<p><b>Afișare &gt; Local Graph</b> arată doar notițele de lângă cea curentă și te urmează din notiță în notiță. La <b>Options</b>, stabilește la câte linkuri distanță merge și dacă urmează linkurile de intrare, de ieșire sau ambele.</p>
+
+<h2 id="options">Filtrează, colorează și aranjează</h2>
+<p>Câmpul de sus primește aceleași căutări ca panoul Tags, cum ar fi <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> sau <code>-#done</code>. <b>Options</b> deschide restul:</p>
+<ul>
+<li><b>Filtre</b> arată sau ascund etichetele ca puncte separate, atașamentele, notițele necreate încă și notițele fără linkuri.</li>
+<li><b>Groups</b> dau o culoare notițelor găsite de o căutare. Primul grup care se potrivește câștigă; celelalte sunt colorate după prima etichetă.</li>
+<li><b>Display</b> are săgeți, când apar numele, mărimea punctelor și linkurilor și <b>Play timelapse</b>, care arată notițele în ordinea creării.</li>
+<li><b>Forces</b> stabilesc cât de tare sunt trase notițele spre mijloc, împinse una de alta și ținute împreună de linkuri.</li>
+</ul>
+<p>Opțiunile sunt păstrate pentru data viitoare. Cele mai folosite sunt și la <b>Afișare &gt; Graph Options</b> și în paleta de comenzi ca <b>Graph: ...</b>, împreună cu <b>Save Graph as SVG</b>.</p>
+
+<h2 id="limits">Bine de știut</h2>
+<p>Graful acoperă folderele și documentele deschise și preia modificările de pe disc în circa zece secunde. Desenează până la 3.000 de notițe și le omite pe cele mai puțin legate peste acest număr. Cronologia animată nu rulează cât animațiile sunt dezactivate în <b>Preferințe &gt; MISC.</b> În aplicația web, deschide un folder ca să-i legi notițele; fără unul, linkurile merg între documentele deschise.</p>

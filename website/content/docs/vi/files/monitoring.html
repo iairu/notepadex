@@ -24,6 +24,20 @@ description: Cách NotepadEX phát hiện tệp bị chương trình khác thay 
 <figure><img src="/docs-img/prefs-misc.webp" alt="Trang KHÁC của Sở thích với Tự phát hiện trạng thái tệp và các tùy chọn của nó giữa các thiết đặt khác"><figcaption>Sở thích &gt; KHÁC.</figcaption></figure>
 <p>Tài liệu có thay đổi chưa lưu không bao giờ bị tải lại mà không hỏi, vì việc tải lại sẽ làm mất các thay đổi của bạn.</p>
 
+<h2>Khi bạn lưu đè lên tệp đã đổi</h2>
+<p>Ngay trước khi ứng dụng máy tính lưu, nó xem tệp thêm một lần, kể cả khi đã tắt File Status Auto-Detection. Nếu chương trình khác đã đổi tệp từ khi bạn mở hoặc lưu lần cuối, không có gì được ghi cho đến khi bạn chọn:</p>
+<table>
+<thead><tr><th>Nút</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td>So sánh</td><td>Chưa lưu, và hiển thị văn bản của bạn cạnh tệp trên đĩa</td></tr>
+<tr><td>Merge...</td><td>Mở trình gộp với cả hai bộ thay đổi. Chỉ những dòng cả hai cùng đổi mới để bạn quyết định. <b>Complete Merge</b> lưu kết quả</td></tr>
+<tr><td>Overwrite</td><td>Lưu văn bản của bạn. Thay đổi của chương trình kia bị mất</td></tr>
+<tr><td>Save As...</td><td>Lưu văn bản của bạn sang tệp khác</td></tr>
+<tr><td>Cancel</td><td>Không lưu</td></tr>
+</tbody>
+</table>
+<p>Tệp chỉ bị chạm đến, với văn bản như cũ, được lưu mà không hỏi. Compare và Merge không có cho sổ Excel, tệp có mật khẩu bảo vệ và tệp trên 16 MB.</p>
+
 <h2>Theo dõi tệp nhật ký</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="Một tệp nhật ký ở chế độ giám sát, thẻ của nó hiển thị biểu tượng giám sát và các dòng mới nhất ở dưới cùng"><figcaption>Một tệp nhật ký được theo dõi bằng Xem &gt; Giám sát.</figcaption></figure>
 <ol class="steps" data-howto="Theo dõi một tệp nhật ký trong NotepadEX">
@@ -32,5 +46,6 @@ description: Cách NotepadEX phát hiện tệp bị chương trình khác thay 
 <li>Tài liệu trở thành chỉ đọc và tự tải lại mỗi khi tệp lớn thêm, luôn ở dòng cuối cùng.</li>
 <li>Chọn lại lệnh này để dừng.</li>
 </ol>
+<p>Để xem các mức bằng màu, lọc dòng hoặc gộp với nhật ký khác, hãy dùng <a href="/docs/files/log-viewer/">trình xem nhật ký</a>.</p>
 <p>Giám sát cần một tài liệu đã được lưu thành tệp. Để khởi động với một tệp đã được theo dõi sẵn, hãy chạy <code>notepadex -monitor app.log</code>.</p>
-<div class="callout"><p>Ứng dụng web chỉ thấy bản sao của tệp bạn đã mở, không thấy tệp trên đĩa, nên nó không phát hiện thay đổi cũng như không giám sát tệp.</p></div>
+<div class="callout"><p>Trong Chrome, Edge và các trình duyệt Chromium khác, ứng dụng web nhận ra trong vài giây khi tệp bạn mở bị đổi trên đĩa. Ở trình duyệt khác, nó chỉ có bản sao bạn đã mở.</p></div>

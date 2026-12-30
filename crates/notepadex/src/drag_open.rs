@@ -233,7 +233,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     };
     let count = files.len();
     let mut answer = None;
-    let modal = egui::Modal::new(egui::Id::unique("open_many")).show(ctx, |ui| {
+    let modal = crate::a11y::modal(ctx, egui::Id::unique("open_many"), |ui| {
         ui.set_width(crate::narrow::width(ui.ctx(), 360.0));
         ui.heading("Amount of files to open is too large");
         ui.add_space(8.0);

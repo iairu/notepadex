@@ -1,0 +1,64 @@
+<!--
+title: Properti catatan dan kueri
+seo: Properti catatan, kueri Dataview, Bases
+description: Sunting front matter catatan Markdown sebagai kolom di NotepadEX, dan tampilkan tabel, daftar, kartu dengan kueri Dataview atau Obsidian Bases.
+-->
+<p>Catatan bisa membawa <b>properti</b>: status, tenggat, tag, peringkat. NotepadEX menyuntingnya sebagai kolom isian, dan <b>kueri</b> di catatan menampilkan tabel, daftar, atau kartu langsung dari catatan yang properti, tag, tautan, atau foldernya cocok. Berkas tetap Markdown biasa, dan kueri yang ditulis untuk Dataview dan Bases milik Obsidian sebagian besar berfungsi apa adanya.</p>
+<figure><img src="/docs-img/note-queries.webp" alt="Catatan daftar bacaan di editor, dan pratinjaunya dengan tabel buku dikelompokkan menurut status"><figcaption>Kueri di sebuah catatan, dan tabel yang ditampilkannya di pratinjau Markdown.</figcaption></figure>
+
+<h2 id="properties">Menyunting properti sebagai kolom isian</h2>
+<p>Pilih <b>Tampilan &gt; Properties</b>. Panel menampilkan front matter catatan saat ini, blok di antara dua baris <code>---</code> di bagian atas:</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>Ketik nama di bawah <b>Add property</b>, atau pilih yang dipakai catatan lain. Catatan tanpa front matter akan mendapatkannya.</li>
+<li>Tombol di depan properti mengubah jenisnya (teks, daftar, angka, kotak centang, tanggal, tanggal dan waktu), memindahkan, atau menghapusnya.</li>
+<li>Panah di samping kolom menawarkan nilai yang dimiliki catatan lain, atau kalender untuk tanggal.</li>
+<li>Setiap perubahan adalah satu langkah yang bisa diurungkan, dan hanya baris properti itu yang berubah. YAML bersarang ditampilkan tetapi hanya disunting di teks.</li>
+</ul>
+
+<h2 id="queries">Menampilkan catatan dengan kueri</h2>
+<p>Taruh blok <code>dataview</code> di catatan Markdown, atau jalankan <b>Notes: Insert Query</b> dari <a href="/docs/customize/title-bar-and-palette/">palet perintah</a>, lalu buka <b>Tampilan &gt; Markdown Preview</b>:</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li><code>TABLE</code>, <code>LIST</code>, atau <code>CARDS</code> di awal, dengan properti yang ditampilkan. <code>WITHOUT ID</code> mengecualikan kolom berisi catatan.</li>
+<li><code>FROM</code> menerima <code>#tag</code>, <code>"folder"</code>, atau <code>[[note]]</code> untuk catatan yang menautkan kepadanya, digabung dengan <code>AND</code> dan <code>OR</code>; <code>-</code> di depan mengecualikan catatan.</li>
+<li><code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code>, dan <code>LIMIT</code> berfungsi seperti di Dataview. Dikelompokkan menurut daftar, seperti <code>file.tags</code>, sebuah catatan ditampilkan di bawah setiap itemnya.</li>
+<li>Setiap catatan juga punya <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code>, dan <code>file.inlinks</code>.</li>
+</ul>
+<p>Blok <code>query</code> juga menerima pencarian seperti panel Tags, misalnya <code>#book status:reading</code>, dan menampilkan daftar.</p>
+<p>Catatannya adalah dari folder yang terbuka di <a href="/docs/files/workspace-and-projects/">Explorer</a> dan dokumen yang terbuka. Hasilnya mengikuti saat Anda mengetik, dan menangkap perubahan di disk dalam sekitar sepuluh detik. Aplikasi web juga membaca folder yang terbuka di sana.</p>
+
+<h2 id="edit">Bekerja di hasil</h2>
+<ul>
+<li>Klik catatan untuk membukanya, dan tag untuk mencarinya.</li>
+<li>Klik nama kolom untuk mengurutkan menurut kolom itu; lagi untuk membalik urutan, dan sekali lagi untuk urutan milik kueri.</li>
+<li>Klik ganda properti untuk menyuntingnya, atau centang kotaknya. Catatan diubah di tabnya bila terbuka; bila tidak, <b>berkasnya langsung disimpan</b>.</li>
+<li>Tombol <b>…</b> menyalin hasil sebagai tabel Markdown atau CSV.</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p>Berkas <code>.base</code>, atau blok <code>base</code> di catatan, menampilkan view-nya di pratinjau Markdown: tabel, daftar, dan kartu bergambar, beserta saringan, rumus, pengurutan, dan grupnya.</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">Yang belum ada</h2>
+<p>Kueri <code>TASK</code> dan <code>CALENDAR</code> milik Dataview, kolom inline <code>key:: value</code>, kueri JavaScript, dan fungsi yang menerima fungsi, seperti <code>filter</code> dan <code>map</code>, tidak didukung. Ringkasan di Bases tidak disertakan, dan tampilan petanya tampil sebagai tabel.</p>

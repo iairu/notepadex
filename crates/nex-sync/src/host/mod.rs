@@ -153,6 +153,10 @@ pub enum Command {
     SetDocuments {
         on: bool,
     },
+    /// [`SyncEngine::set_paused`].
+    SetPaused {
+        on: bool,
+    },
     /// [`SyncEngine::set_setting`].
     SetSetting {
         name: String,
@@ -420,6 +424,7 @@ pub(crate) async fn handle<P: Platform>(
                 engine.merge_sessions(into.as_deref(), &from);
             }
             Command::SetDocuments { on } => engine.set_documents(on),
+            Command::SetPaused { on } => engine.set_paused(on),
             Command::SetSetting { name, bytes } => engine.set_setting(&name, bytes),
             Command::ForgetSetting { name } => engine.forget_setting(&name),
             Command::SetSettingScope { scope } => engine.set_setting_scope(scope),
@@ -467,6 +472,8 @@ pub(crate) async fn handle<P: Platform>(
                 engine.accept_held();
                 sync = true;
             }
+            // (paused, nothing is asked of the service)
+            Command::Preview { .. } if engine.is_paused() => {}
             Command::Preview { docs } => {
                 let previews = engine.preview(platform, &docs, PREVIEW_BYTES).await;
                 events.push(Event::Previews(previews));
@@ -479,7 +486,7 @@ pub(crate) async fn handle<P: Platform>(
         let state = engine.state_json();
         return (events, (state != before).then_some(state));
     }
-    if sync && engine.is_linked() {
+    if sync && engine.is_linked() && !engine.is_paused() {
         let report = engine.sync_once(platform).await;
         if !report.actions.is_empty() {
             events.push(Event::Actions(report.actions));

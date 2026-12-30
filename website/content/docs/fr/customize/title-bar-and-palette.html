@@ -7,7 +7,7 @@ description: La palette de commandes (Ctrl+Shift+P) lance une commande, ouvre un
 <figure><img src="/docs-img/title-bar.webp" alt="La barre de titre de NotepadEX avec le logo à gauche, une zone de recherche affichant le nom du fichier au milieu et les boutons de la fenêtre à droite"><figcaption>La barre de titre de NotepadEX.</figcaption></figure>
 
 <h2 id="palette">La palette de commandes</h2>
-<p>Appuyez sur <kbd>Ctrl+Shift+P</kbd> (<kbd>Cmd+Shift+P</kbd> sur Mac), ou cliquez sur la zone de recherche de la barre de titre. Le premier caractère saisi détermine ce que fait la palette :</p>
+<p>Appuyez sur <kbd data-fixed="">Ctrl+Shift+P</kbd> (<kbd>Cmd+Shift+P</kbd> sur Mac), ou cliquez sur la zone de recherche de la barre de titre. Le premier caractère tapé choisit ce que fait la palette :</p>
 <table>
 <thead><tr><th>Saisie</th><th>Pour</th></tr></thead>
 <tbody>
@@ -22,6 +22,7 @@ description: La palette de commandes (Ctrl+Shift+P) lance une commande, ouvre un
 </tbody>
 </table>
 <p><kbd>Ctrl+Shift+P</kbd> l’ouvre avec <code>&gt;</code> déjà saisi. Les commandes sont listées avec leur chemin de menu : <code>&gt;view wrap</code> trouve donc <b>View: Word wrap</b>.</p>
+<p>Toutes les listes de la palette sont triées de la même façon : la correspondance avec ce que vous avez tapé compte le plus, puis ce que vous avez utilisé avant, le plus récent et le plus fréquent d’abord, puis son importance. Les commandes courantes comme <b>File: Save</b> passent avant les rares, et les réglages et entrées du menu contextuel en dernier. Avant toute saisie, <code>&gt;</code> liste vos commandes récentes, puis les courantes. NotepadEX les mémorise d’un démarrage à l’autre, mais dans l’application web seulement jusqu’à la fermeture de la page.</p>
 <figure><img src="/docs-img/system-title-bar.webp" alt="La palette de commandes avec syn saisi, listant Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling et d’autres commandes correspondantes"><figcaption>Les commandes qui correspondent à <code>syn</code>.</figcaption></figure>
 <figure><img src="/docs-img/help-about-palette.webp" alt="La palette de commandes avec help: about saisi, listant About NotepadEX, About Notepad++ et About Zed"><figcaption>Chaque entrée de menu s’y trouve, jusqu’aux boîtes À propos.</figcaption></figure>
 <p>Les paramètres sont listés sous la forme <b>Preferences: Page: setting</b> ; en choisir un ouvre les Préférences sur ce contrôle. Voir <a href="/docs/customize/preferences/#find">Trouver un paramètre</a>.</p>
@@ -31,5 +32,6 @@ description: La palette de commandes (Ctrl+Shift+P) lance une commande, ouvre un
 <ul>
 <li><b>Use the system's title bar</b> : Windows, macOS ou votre bureau Linux dessine le titre, le cadre et les boutons à la place de NotepadEX. La palette reste alors accessible par <kbd>Ctrl+Shift+P</kbd>.</li>
 <li><b>Command Palette: Disable</b> : <kbd>Ctrl+Shift+P</kbd> et la zone de recherche de la barre de titre n’ouvrent plus la palette, et <kbd>Ctrl+Shift+P</kbd> retrouve sa fonction Notepad++ <b>Macro &gt; Rejouer la macro</b>. Aller au symbole et les commandes slash gardent leurs listes, et chaque commande reste dans les menus.</li>
+<li><b>Command Palette: Move to an icon in the title bar</b> : une loupe à gauche des boutons de la fenêtre ouvre la palette à la place de la zone de recherche, et le milieu de la barre de titre ne montre que le titre.</li>
 </ul>
-<p>Faites glisser la barre de titre de NotepadEX pour déplacer la fenêtre et double-cliquez dessus pour l’agrandir ; les bords et les coins de la fenêtre la redimensionnent. Dans l’application web, l’onglet et la barre d’adresse du navigateur remplacent la barre de titre, et la palette fonctionne de la même façon.</p>
+<p>Faites glisser la barre de titre de NotepadEX pour déplacer la fenêtre et double-cliquez dessus pour l’agrandir ; les bords et coins de la fenêtre la redimensionnent. Sur Mac, la barre de titre a les boutons de fenêtre du système à gauche et le logo à côté de la zone de recherche, et un double-clic suit les Réglages Système. Dans l’application web, l’onglet et la barre d’adresse du navigateur remplacent la barre de titre, et la palette fonctionne de même.</p>

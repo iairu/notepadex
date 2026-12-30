@@ -5,6 +5,7 @@ seo: 将代码分享为 GitHub Gist 或发送到 Slack
 description: 在 NotepadEX 中将选中内容或文档分享为 GitHub Gist，或者发送到 Slack、Discord、Mattermost、Google Chat 或任何接收 JSON 的 Webhook。
 -->
 <p>有两项集成可以一步把文本从 NotepadEX 发送出去：<b>Share as GitHub Gist</b> 和 <b>Send to Chat Webhook</b>，它们都在<b>工具 &gt; Integrations</b> 和命令面板中。两者都会发送选中内容，没有选中任何内容时发送整个文档。</p>
+<p>如果文本似乎含有密码或密钥，NotepadEX 会先询问：<b>Hide and Share</b> 用 <code>********</code> 替换它，<b>Share Anyway</b> 按原样发送文本。</p>
 <figure><img src="/docs-img/prefs-integrations.webp" alt="首选项的 Integrations 页面，已填入 GitHub 令牌和 Slack Webhook URL"><figcaption>首选项 &gt; Integrations 中的 GitHub Gist 和 Chat Webhook 部分。</figcaption></figure>
 
 <h2 id="gist">分享为 GitHub Gist</h2>
@@ -24,5 +25,5 @@ description: 在 NotepadEX 中将选中内容或文档分享为 GitHub Gist，�
 <li>选中一些文本（不选则为整个文档），然后选择<b>工具 &gt; Integrations &gt; Send to Chat Webhook</b>。</li>
 </ol>
 <p>Slack、Discord、Mattermost 和 Google Chat 收到的是一个以文档名称为标题的代码块，长度会截断到一条消息能容纳的大小。<b>Other (JSON)</b> 会把 <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> 发送到任意 URL，方便你实现自己的自动化。</p>
-<div class="callout warn"><p>令牌和 Webhook URL 保存在你的设置文件夹中。任何拿到它们的人都可以以你的名义创建 Gist 或向你的频道发消息，所以请像对待密码一样对待它们。</p></div>
+<div class="callout warn"><p>令牌和 webhook URL 在本机加密保存，密钥位于系统的凭据存储中，设置同步不会将它们发送到你的其他设备。在没有凭据存储的系统上，它们保存在只有你能读取的文件中。任何持有它们的人都能以你的名义创建 gist 或向你的频道发消息，因此请像密码一样对待。</p></div>
 <div class="callout"><p>两者都只在桌面程序中提供：浏览器不允许网页向 Webhook 发送内容，也不允许保存用于 API 的 GitHub 令牌。</p></div>

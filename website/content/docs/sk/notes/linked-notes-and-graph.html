@@ -1,0 +1,54 @@
+<!--
+title: Odkazy, značky a graf
+seo: Wiki odkazy, značky a zobrazenie grafu
+description: Prepojte poznámky Markdown cez [[wiki odkazy]], pozrite, čo na ne odkazuje, hľadajte podľa značiek a skúmajte ich ako graf so skupinami.
+-->
+<p>Poznámky na seba môžu odkazovať ako v Obsidiane. NotepadEX vypisuje odkazy na poznámku aj z nej a kreslí všetky poznámky a ich odkazy ako <b>graf</b>. Súbory ostávajú čistým Markdownom.</p>
+<figure><img src="/docs-img/graph-view.webp" alt="Zväčšený Graph View s poznámkami ako bodkami, šípkami odkazov, dvoma farebnými skupinami a otvorenými voľbami vpravo"><figcaption>Zväčšený Graph View s dvoma skupinami a šípkami.</figcaption></figure>
+
+<h2 id="links">Prepájanie poznámok</h2>
+<ul>
+<li><code>[[Name]]</code> odkazuje na poznámku <code>Name.md</code>, nech je v priečinkoch otvorených v paneli <a href="/docs/files/workspace-and-projects/">Explorer</a> kdekoľvek. <code>[[folder/Name]]</code> vyberie jednu z viacerých, <code>[[Name#Heading]]</code> prejde na nadpis a <code>[[Name|text]]</code> zobrazí iný text.</li>
+<li>Odkazy Markdownu na súbory, napríklad <code>[text](folder/Name.md)</code>, sa tiež počítajú ako odkazy medzi poznámkami. Odkazy vnútri kódu nie.</li>
+<li>Dvojitým kliknutím na <code>[[link]]</code> otvoríte poznámku. Poznámka, ktorá ešte neexistuje, sa vytvorí. <b>Notes: Follow Link at Caret</b> v palete príkazov robí to isté z klávesnice.</li>
+<li><code>[[diagram.png]]</code> odkazuje na súbor, ktorý nie je poznámkou.</li>
+<li><b>Zobraziť &gt; Backlinks</b> vypisuje poznámky, ktoré odkazujú na aktuálnu, s riadkom každého odkazu, a odkazy, ktoré z nej vychádzajú.</li>
+</ul>
+
+<h2 id="rename">Premenovanie či presun poznámky</h2>
+<p>Keď premenujete alebo presuniete súbor či priečinok v paneli Explorer alebo cez <b>Súbor &gt; Premenovať</b>, NotepadEX prejde poznámky otvorených priečinkov a hľadá odkazy, ktoré by naň už neviedli. Ak nejaké sú, <b>Update Links</b> vypíše každý s riadkom pred a po. Zatiaľ sa nič nemení.</p>
+<ul>
+<li>Zrušte políčko odkazu, ktorý chcete ponechať, a kliknite na <b>Aktualizovať</b>. <b>Leave Links</b> nezmení žiadny.</li>
+<li><code>[[links]]</code>, odkazy Markdownu, obrázky aj poznámky na <a href="/docs/notes/canvas/">canvase</a> sa aktualizujú, rovnako aj relatívne odkazy presunutej poznámky. Nadpisy a zobrazovaný text ostávajú.</li>
+<li>Poznámky otvorené v karte sa menia tam a neukladajú sa. Ostatné poznámky sa uložia hneď.</li>
+<li><b>Späť</b> vráti odkazy aj premenovanie naraz. Neskôr zvoľte <b>Hľadať &gt; Undo Rename and Its Links</b>.</li>
+</ul>
+<p>Odkazy vo vzdialených priečinkoch sa neaktualizujú.</p>
+
+<h2 id="tags">Značkovanie poznámok</h2>
+<p>Napíšte <code>#tag</code> do textu poznámky alebo <code>tags: [a, b]</code> do jej front matter. Značky s lomkou, napríklad <code>#work/ideas</code>, sú vnorené. <b>Zobraziť &gt; Tags</b> vypisuje všetky značky a vlastnosti a počet poznámok s každou. Kliknutím zobrazíte jej poznámky alebo napíšte vyhľadávanie ako <code>#work status:open</code>.</p>
+
+<h2 id="graph">Otvorenie grafu</h2>
+<p>Zvoľte <b>Zobraziť &gt; Graph View</b> alebo spustite <b>View: Graph View</b> z <a href="/docs/customize/title-bar-and-palette/">palety príkazov</a>. Každá poznámka je bodka, tým väčšia, čím viac má odkazov, a aktuálna má krúžok. Tlačidlo s dvoma šípkami alebo <b>Zobraziť &gt; Graph Options &gt; Large Graph</b> zväčší panel cez okno a zase ho vráti.</p>
+<table>
+<tr><th>Ak chcete</th><th>Urobte toto</th></tr>
+<tr><td>Otvorenie poznámky</td><td>Kliknite na jej bodku. Dutá bodka je poznámka, ktorá ešte neexistuje: kliknutie ju vytvorí.</td></tr>
+<tr><td>Na čo je poznámka prepojená</td><td>Nasmerujte ukazovateľ na bodku.</td></tr>
+<tr><td>Pohyb po ploche</td><td>Ťahajte pozadie a otáčajte kolieskom. Po kliknutí na pozadí šípky posúvajú graf a <kbd>+</kbd> a <kbd>-</kbd> približujú.</td></tr>
+<tr><td>Posunutie bodky</td><td>Potiahnite ju.</td></tr>
+<tr><td>Skopírovať odkaz, otvoriť priečinok a ďalšie</td><td>Kliknite pravým tlačidlom na bodku alebo pozadie.</td></tr>
+</table>
+<p><b>Zobraziť &gt; Local Graph</b> zobrazí len poznámky v okolí aktuálnej a sleduje vás z poznámky na poznámku. Pod <b>Options</b> nastavíte, na koľko odkazov ďaleko siaha a či sleduje prichádzajúce, odchádzajúce alebo oboje.</p>
+
+<h2 id="options">Filtrovanie, farbenie a usporiadanie</h2>
+<p>Pole hore prijíma rovnaké vyhľadávania ako panel Tags, napríklad <code>#book</code>, <code>status:draft</code>, <code>path:Travel</code> alebo <code>-#done</code>. <b>Options</b> otvorí ostatné:</p>
+<ul>
+<li><b>Filtre</b> zobrazujú či skrývajú značky ako samostatné bodky, prílohy, ešte nevytvorené poznámky a poznámky bez odkazov.</li>
+<li><b>Groups</b> dávajú farbu poznámkam, ktoré nájde vyhľadávanie. Vyhráva prvá zodpovedajúca skupina; ostatné sa farbia podľa prvej značky.</li>
+<li><b>Zobraziť</b> obsahuje šípky, kedy sa ukazujú názvy, veľkosť bodiek a čiar a <b>Play timelapse</b>, ktorý ukazuje poznámky v poradí ich vzniku.</li>
+<li><b>Forces</b> určujú, ako silno sa poznámky ťahajú do stredu, odtláčajú a držia spolu svojimi odkazmi.</li>
+</ul>
+<p>Voľby sa uchovajú nabudúce. Najpoužívanejšie sú aj v <b>Zobraziť &gt; Graph Options</b> a v palete príkazov ako <b>Graph: ...</b> spolu s <b>Save Graph as SVG</b>.</p>
+
+<h2 id="limits">Dobré vedieť</h2>
+<p>Graf zahŕňa otvorené priečinky a dokumenty a zmeny na disku zachytí asi do desiatich sekúnd. Nakreslí až 3 000 poznámok a nad to vynechá najmenej prepojené. Časozber sa neprehráva, kým sú animácie vypnuté v <b>Predvoľby &gt; Rôzne</b>. Vo webovej aplikácii otvorte priečinok a prepojte jeho poznámky; bez neho odkazy fungujú medzi otvorenými dokumentmi.</p>

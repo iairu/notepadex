@@ -105,3 +105,8 @@ new: 0.6.8
 
 <h2>Export results</h2>
 <p><b>Export</b> writes the rows as CSV, TSV, JSON, a Markdown table or SQL <code>INSERT</code> statements, to a file, the clipboard or a new document. For a table, <b>All Rows to File</b> exports every row that matches the filter, not only the page shown.</p>
+
+<h2 id="protection">Protection from harmful database files</h2>
+<p>A database file from a stranger can be made to attack the program that opens it. The desktop app therefore reads SQLite files in a separate, locked-down process, as it does <a href="/docs/files/image-and-pdf-viewers/#protection">pictures and PDFs</a>. That process has only the files of the database you opened, and no access to the internet or other programs. If a harmful file crashes it, NotepadEX and your documents go on.</p>
+<p>Another database that you use in SQL is opened when the statement names its file, as in <code>ATTACH 'other.db' AS other</code>. A name that is put together from parts is refused.</p>
+<p>If your system does not let NotepadEX start the locked-down process, the panel says so and offers <b>Open Without Protection</b>. It reads database files without that process until you close NotepadEX. Use it only for files you trust.</p>

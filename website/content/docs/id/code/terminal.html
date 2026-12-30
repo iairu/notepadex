@@ -1,7 +1,7 @@
 <!--
 title: Terminal
 seo: Terminal bawaan di NotepadEX
-description: Buka shell di bawah editor NotepadEX: PowerShell, bash, zsh, atau distro WSL di terminal sungguhan, dengan warna, program layar penuh, dan tab.
+description: Terminal sungguhan di bawah editor NotepadEX: PowerShell, bash, zsh, atau WSL, dengan panel terbagi, pencarian, jalur yang bisa diklik, tanda hasil.
 -->
 <p><b>Tampilan &gt; Terminal &gt; Show Terminal</b> membuka shell Anda di panel di bawah editor, seperti di Zed dan VS Code. Ini terminal sungguhan (ConPTY di Windows, pseudo-terminal di macOS dan Linux), jadi warna, prompt, <code>vim</code>, <code>htop</code>, dan program layar penuh lainnya berfungsi, lengkap dengan riwayat gulir.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Panel terminal di bawah editor yang menjalankan ls dengan keluaran berwarna di folder proyek, dengan panel Git dan pratinjau Markdown di samping editor"><figcaption>Panel terminal, ditambatkan di bawah.</figcaption></figure>
@@ -10,10 +10,17 @@ description: Buka shell di bawah editor NotepadEX: PowerShell, bash, zsh, atau d
 <table>
 <thead><tr><th>Perintah (Tampilan &gt; Terminal)</th><th>Yang dibuka</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>Menampilkan atau menyembunyikan panel, dengan shell di folder ruang kerja</td></tr>
+<tr><td>Show Terminal</td><td>Menampilkan panel, dengan shell di folder ruang kerja. Menyembunyikannya bila sedang tampil; shell di dalamnya tetap berjalan</td></tr>
 <tr><td>New Terminal</td><td>Shell lain, di sebuah tab dalam panel</td></tr>
+<tr><td>New Terminal, Choose Shell...</td><td>Terminal lain, dengan shell yang Anda pilih dari daftar</td></tr>
+<tr><td>Choose Default Shell...</td><td>Menentukan shell terminal baru</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>Shell di folder berkas saat ini</td></tr>
 <tr><td>New WSL Terminal</td><td>Shell distro WSL bawaan (Windows); palet mencantumkan satu untuk setiap distro yang terpasang</td></tr>
+<tr><td>Split Terminal Right, Split Terminal Down</td><td>Shell yang sama sekali lagi, di folder yang sama, di samping atau di bawah yang ini</td></tr>
+<tr><td>Close Terminal</td><td>Menutup terminal tempat Anda mengetik, beserta shell-nya</td></tr>
+<tr><td>Find in Terminal</td><td>Mencari teks di layar dan 5.000 baris terakhir di atasnya</td></tr>
+<tr><td>Previous Command, Next Command</td><td>Menggulir dari satu perintah ke perintah berikutnya</td></tr>
+<tr><td>Copy Last Command Output</td><td>Menyalin apa yang ditulis perintah terakhir</td></tr>
 <tr><td>Run Selection in Terminal</td><td>Mengirim teks yang dipilih, atau baris saat ini, ke shell</td></tr>
 </tbody>
 </table>
@@ -32,25 +39,65 @@ description: Buka shell di bawah editor NotepadEX: PowerShell, bash, zsh, atau d
 </div><!-- /panel -->
 </div><!-- /os -->
 
+<h2>Shell baku Anda</h2>
+<p>Saat Anda membuka terminal pertama dan ada beberapa shell, NotepadEX bertanya mana yang harus dijalankan terminal baru. Pilih satu, atau <b>Always ask me</b> untuk memilih setiap kali.</p>
+<p>Untuk mengubahnya nanti, pakai <b>Tampilan &gt; Terminal &gt; Choose Default Shell...</b>, atau <b>Pengaturan &gt; Preferensi &gt; Lain-lain &gt; Terminal</b>. Untuk satu terminal dengan shell lain, klik ▾ di samping <b>Baru</b>. Folder di WSL dan di server membuka shell milik tempat itu.</p>
+
+<h2>Saat shell berakhir</h2>
+<p>Ketik <code>exit</code>, dan terminal ditutup bersama shell-nya. Panel ditutup bersama terminal terakhirnya. Shell yang gagal dijalankan tetap terbuka, agar Anda bisa membaca sebabnya, begitu pula <a href="/docs/code/tasks/">tugas</a> yang sudah selesai.</p>
+
 <h2>Memakainya</h2>
 <ul>
-<li>Kepala panel berisi <b>Salin</b> dan <b>Baru</b>; pilih teks dengan mouse untuk menyalinnya.</li>
-<li>Tombol diteruskan ke shell selama terminal punya fokus, jadi <kbd>Ctrl+C</kbd> menghentikan program di sana. Klik editor untuk kembali mengetik di dokumen.</li>
+<li>Bagian atas panel memiliki <b>Baru</b>, <b>Split</b>, <b>Temukan</b>, dan <b>Salin</b>, serta tombol untuk tiap tab bila ada beberapa. Klik kanan terminal untuk sisanya.</li>
+<li>Pilih teks dengan tetikus (klik ganda untuk kata atau jalur, klik tiga kali untuk satu baris) lalu salin dengan <kbd>Ctrl+C</kbd> atau <kbd>Ctrl+Shift+C</kbd>.</li>
+<li>Tombol diteruskan ke shell selama terminal mendapat fokus, jadi <kbd data-fixed="">Ctrl+C</kbd> di sana menghentikan program bila tidak ada teks yang dipilih (di Mac, baik ada teks terpilih maupun tidak: <kbd>Cmd+C</kbd> menyalin). Klik editor untuk mengetik di dokumen lagi.</li>
 <li>Panel bisa ditambatkan di sisi mana pun atau dibuat mengambang, seperti panel lain: seret judulnya, atau gunakan menu ▾-nya.</li>
 <li><a href="/docs/code/tasks/">Tugas</a> berjalan di terminalnya sendiri, di samping shell Anda.</li>
+<li><b>Restricted</b> di atas terminal berarti ia berjalan dalam <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>, karena Anda belum memercayai folder atau menyalakannya. Ia membuka proyek, bukan berkas Anda yang lain, dan tidak terhubung ke situs mana pun sebelum Anda mengizinkan. Klik untuk mengubahnya.</li>
 </ul>
 
 <h2>Tombol di terminal</h2>
-<p><kbd>Ctrl+Shift+D</kbd> dan <kbd>Ctrl+Shift+E</kbd> membagi terminal ke kanan dan ke bawah, <kbd>Alt+Arrow</kbd> pindah ke terminal di sebelahnya, dan <kbd>Ctrl+Shift+W</kbd> menutupnya. <kbd>Ctrl+Shift+F</kbd> mencari, <kbd>Ctrl+Shift+Up</kbd> dan <kbd>Ctrl+Shift+Down</kbd> menuju perintah sebelumnya dan berikutnya, <kbd>Shift+Page Up</kbd> dan <kbd>Shift+Page Down</kbd> menggulir.</p>
+<table>
+<thead><tr><th>Tombol</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+D</kbd>, <kbd>Ctrl+Shift+E</kbd></td><td>Bagi ke kanan, bagi ke bawah</td></tr>
+<tr><td><kbd>Alt+Arrow</kbd></td><td>Mengetik di terminal sebelahnya, bila ada panel terbagi</td></tr>
+<tr><td><kbd>Ctrl+Shift+W</kbd></td><td>Menutup terminal</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Temukan; <kbd>Enter</kbd> menuju temuan sebelumnya, <kbd>Shift+Enter</kbd> ke yang sesudahnya</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Perintah sebelumnya, perintah berikutnya</td></tr>
+<tr><td><kbd>Shift+Page Up</kbd>, <kbd>Shift+Page Down</kbd></td><td>Menggulir</td></tr>
+<tr><td><kbd>Ctrl+=</kbd>, <kbd>Ctrl+-</kbd>, atau <kbd>Ctrl</kbd> dengan roda tetikus</td><td>Memperbesar atau memperkecil teks terminal; <kbd>Ctrl+0</kbd> atau <kbd>Ctrl+/</kbd> mengembalikan ukuran biasa. Teks editor tetap ukurannya</td></tr>
+</tbody>
+</table>
+
+<h2 id="paste">Menempel dengan aman</h2>
+<p>NotepadEX menampilkan teks dan bertanya sebelum menempelnya dalam dua keadaan:</p>
+<ul>
+<li><b>Perintah akan langsung berjalan.</b> Sebagian program, seperti PowerShell dan Command Prompt, tidak membedakan teks tempelan dari teks ketikan, sehingga setiap ganti baris bertindak sebagai <kbd>Enter</kbd>. Bila hanya di akhir ada ganti baris, <b>Paste Without Running</b> membiarkan perintah di prompt untuk Anda periksa.</li>
+<li><b>Teks memiliki karakter tersembunyi</b>, yang bisa dipakai halaman web untuk menyamarkan perintah. Karakter itu ditandai di teks, dan tidak disertakan saat Anda menempel.</li>
+</ul>
+<p>bash, zsh, dan fish biasanya menunggu <kbd>Enter</kbd> setelah menempel, jadi beberapa baris ditempel di sana tanpa pertanyaan. Agar tidak pernah ditanya, atur <code>"terminal": { "warn_before_paste": false }</code> di <code>settings.json</code>.</p>
 
 <h2>Perintah dan hasilnya</h2>
-<p>Setiap perintah mendapat tanda di samping prompt-nya: titik hijau bila berhasil, silang merah bila gagal. Arahkan penunjuk ke tanda itu untuk melihat kode keluar, lamanya, dan foldernya, atau klik untuk menyalin perintah atau keluarannya. Ini berfungsi di bash, zsh, fish, dan PowerShell; di Command Prompt tandanya abu-abu. Untuk mematikannya, atur <code>"terminal": { "shell_integration": false }</code> di <code>settings.json</code>.</p>
+<p>Setiap perintah mendapat tanda di samping prompt-nya: titik hijau bila berhasil, silang merah bila gagal. Arahkan penunjuk ke tanda untuk kode keluar, lama waktu, dan foldernya. Klik untuk menyalin perintah atau keluarannya, atau mengetik ulang perintahnya.</p>
+<p>Ini berfungsi di bash, zsh, fish, PowerShell, dan Command Prompt, yang tidak melaporkan apakah perintah gagal, sehingga tandanya abu-abu. NotepadEX menjalankan shell ini dengan skrip kecil; berkas startup Anda sendiri dibaca seperti biasa. Shell di WSL dan di server hanya menampilkan tanda bila mengirimnya sendiri, seperti fish 4. Untuk mematikan skrip, atur <code>"terminal": { "shell_integration": false }</code> di <code>settings.json</code>.</p>
 
-<h2>Membuka file dan tautan</h2>
-<p>Tahan <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> di macOS) lalu klik alamat web atau nama file di keluaran. Lokasi seperti <code>src/main.rs:10:5</code> terbuka di baris dan kolom itu.</p>
+<h2>Membuka berkas dan tautan</h2>
+<p>Tahan <kbd data-fixed="">Ctrl</kbd> (<kbd>Cmd</kbd> di macOS) lalu klik alamat web atau nama berkas di keluaran. Lokasi seperti <code>src/main.rs:10:5</code> atau <code>app.ts(12,7)</code> terbuka di baris dan kolom itu. Berkas dicari di folder shell, lalu di folder ruang kerja.</p>
 
 <h2>Gambar</h2>
-<p>Program dapat menampilkan gambar dengan protokol iTerm2 dan kitty atau Sixel, misalnya <code>chafa picture.png</code>. Di Windows, beberapa versi ConPTY menghilangkan gambar.</p>
+<p>Program bisa menampilkan gambar dengan inline images iTerm2, protokol grafis kitty, atau Sixel, misalnya <code>chafa picture.png</code>. Di Windows, ConPTY berada di antara program dan terminal, dan sebagian versinya menghilangkan gambar atau menimpanya dengan teks.</p>
 
-<h2>Setelah dimulai ulang</h2>
-<p>Terminal kembali bersama sesi: tab dan panel terbagi, masing-masing dengan shell, folder, dan 500 baris terakhirnya. Program yang sedang berjalan tidak dimulai lagi. Teksnya hanya disimpan di komputer ini. Untuk mematikannya, atur <code>"terminal": { "restore": false }</code>.</p>
+<h2>Perintah dan hasilnya</h2>
+<p>Terminal kembali bersama sesi: tab dan panel terbagi, masing-masing dengan shell, folder, dan 500 baris terakhirnya. Program yang sementara itu sudah berakhir, misalnya karena komputer dinyalakan ulang, tidak dijalankan lagi. Teksnya hanya disimpan di komputer ini, di folder <code>terminal/sessions</code> di dalam folder pengaturan. Untuk mematikannya, atur <code>"terminal": { "restore": false }</code>.</p>
+
+<h2>Program yang tetap berjalan</h2>
+<p>Shell dan program di dalamnya tetap berjalan saat NotepadEX diperbarui, dijalankan ulang, atau crash. Saat NotepadEX kembali, terminal menampilkan apa yang ditulisnya sementara itu, dan Anda bisa terus mengetik.</p>
+<ul>
+<li>Setelah crash, dan selama pembaruan dipasang, mereka menunggu sampai 24 jam.</li>
+<li>Setelah Anda keluar dari NotepadEX, mereka berakhir dalam satu menit kecuali Anda membukanya lagi.</li>
+<li>Menutup terminal langsung mengakhiri programnya.</li>
+<li>Tugas dan shell dev container berakhir bersama NotepadEX, dan tidak ada yang bertahan setelah komputer dinyalakan ulang.</li>
+<li>Terminal dalam Restricted Mode tetap terbatas seperti sebelumnya.</li>
+</ul>
+<p>Setiap shell punya proses kecil sendiri untuk ini, yang Anda lihat di daftar proses sebagai <code>notepadex --terminal-host</code>, atau <code>notepadex-terminal</code> di Windows. Agar shell berakhir bersama NotepadEX, atur <code>"terminal": { "keep_running": false }</code>.</p>

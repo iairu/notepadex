@@ -1,0 +1,134 @@
+<!--
+title: HTTP क्लाइंट
+seo: .http फ़ाइलों के लिए HTTP क्लाइंट
+description: .http फ़ाइल में HTTP अनुरोध लिखें, एडिटर से भेजें और पास में जवाब पढ़ें, WebSocket, gRPC, टेस्ट स्क्रिप्ट, वेरिएबल और cURL के साथ।
+-->
+<p><code>.http</code> या <code>.rest</code> फ़ाइल में HTTP अनुरोध लिखें, एडिटर से भेजें और पास में जवाब पढ़ें। प्रारूप VS Code के REST Client एक्सटेंशन और JetBrains IDE के HTTP Client वाला है, इसलिए उनकी ज़्यादातर फ़ाइलें वैसी ही काम करती हैं।</p>
+<figure><img src="/docs-img/http-client.webp" alt="तीन अनुरोधों वाली .http फ़ाइल, हर एक के पास हरा तीर, और HTTP Response पैनल में उनमें से एक का JSON जवाब"><figcaption>.http फ़ाइल में अनुरोध, और पास में जवाब।</figcaption></figure>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>मार्जिन में ▶ पर क्लिक करें, या कर्सर अनुरोध में रखकर <kbd>Ctrl+Shift+Enter</kbd> दबाएँ। बाकी <b>चलाये &gt; HTTP Client</b> में है। <b>New HTTP Request</b> शुरुआत के लिए एक उदाहरण खोलता है।</p>
+
+<h2>अनुरोध</h2>
+<ul>
+<li><code>###</code> अनुरोधों के बीच होता है। उसके बाद का टेक्स्ट शीर्षक है।</li>
+<li>अनुरोध में method और पता होता है, फिर header, एक खाली पंक्ति और body। method न हो तो वह <code>GET</code> होता है।</li>
+<li><code>#</code> और <code>//</code> body से पहले टिप्पणियाँ शुरू करते हैं।</li>
+<li>body की पंक्ति के रूप में <code>&lt; ./file.json</code> वह फ़ाइल भेजता है, और <code>&lt;@ ./file.json</code> पहले उसके वेरिएबल भरता है।</li>
+<li><code>Authorization: Basic user:password</code> आपके लिए एन्कोड हो जाता है।</li>
+<li><code>GRAPHQL address</code> एक GraphQL क्वेरी भेजता है: क्वेरी, एक खाली पंक्ति, और JSON के रूप में वेरिएबल।</li>
+<li>अनुरोध की जगह लिखा <code>curl</code> कमांड वैसा ही भेजा जाता है।</li>
+</ul>
+<table>
+<thead><tr><th>टिप्पणी</th><th>यह क्या करता है</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>अनुरोध को नाम देता है, ताकि दूसरे उसका जवाब इस्तेमाल कर सकें</td></tr>
+<tr><td><code># @no-redirect</code></td><td>redirect का पीछा करने के बजाय उसे दिखाता है</td></tr>
+<tr><td><code># @timeout 5</code></td><td>इंतज़ार के सेकंड, इसके बिना 120</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>कोई cookie न भेजता है, न रखता है</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>एक gRPC service का विवरण देता है</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>उस फ़ाइल के import कहाँ खोजे जाएँ</td></tr>
+</tbody>
+</table>
+
+<h2 id="http2">HTTP/2</h2>
+<p>जिस <code>https</code> सर्वर पर HTTP/2 है, उससे इसी से बात होती है, बाकी से HTTP/1.1 से। चुनने के लिए पते के बाद <code>HTTP/1.1</code> या <code>HTTP/2</code> लिखें, जैसे <code>GET https://example.com/ HTTP/2</code> में। पैनल दिखाता है कि कौन-सा इस्तेमाल हुआ।</p>
+
+<h2 id="websocket">WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p>किसी पंक्ति पर <code>===</code> संदेशों को अलग करता है, और <code>=== wait-for-server</code> अगले से पहले जवाब का इंतज़ार करता है। पैनल दोनों ओर के संदेश आते ही दिखाता है। कनेक्शन खुला रहता है: नीचे के बॉक्स में और संदेश टाइप करें, <kbd>Ctrl+Enter</kbd> से भेजें, और हो जाने पर <b>Disconnect</b> दबाएँ। <b>Send All Requests in File</b> आखिरी संदेश के बाद उसे बंद कर देता है।</p>
+
+<h2 id="grpc">gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>पता service और method पर खत्म होता है, header metadata होते हैं, और संदेश JSON होता है। <code># @proto</code> के बिना सर्वर से अपना विवरण देने को कहा जाता है (server reflection)। एन्क्रिप्टेड कनेक्शन के लिए पते से पहले <code>grpcs://</code> लिखें। stream वाली method भी चलती हैं: कई संदेश <code>===</code> के बीच होते हैं, और जवाब आते ही दिखते हैं।</p>
+
+<h2 id="scripts">जवाब जाँचने वाली स्क्रिप्ट</h2>
+<p>अनुरोध के बाद <code>&gt; {% ... %}</code> में लिखा JavaScript उसका जवाब पाता है। अनुरोध से पहले <code>&lt; {% ... %}</code> में लिखा वह भेजने से पहले चलता है। <code>&gt; ./check.js</code> एक फ़ाइल चलाता है।</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>पैनल का <b>Tests</b> पेज दिखाता है कि कौन-से टेस्ट पास हुए, स्क्रिप्ट ने क्या लॉग किया और कौन-से वेरिएबल सेट किए। कितने पास हुए, यह अनुरोध की पंक्ति के बाद भी लिखा होता है।</p>
+<table>
+<thead><tr><th>स्क्रिप्ट में</th><th>यह क्या करता है</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>एक टेस्ट, जो function के throw करने पर विफल होता है</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>शर्त झूठी होने पर throw करता है</td></tr>
+<tr><td><code>client.log(...)</code></td><td><b>Tests</b> पेज पर लिखता है</td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>बाद के सभी अनुरोधों के लिए, NotepadEX बंद होने तक, वेरिएबल सेट करता है</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>सिर्फ़ इस अनुरोध के लिए वेरिएबल सेट करता है</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>जवाब; JSON होने पर body एक object होती है</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>उसका कोई एक header</td></tr>
+<tr><td><code>response.messages</code></td><td>WebSocket के संदेश</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>gRPC कॉल कैसे खत्म हुई, जैसे <code>NOT_FOUND</code></td></tr>
+</tbody>
+</table>
+<p>स्क्रिप्ट न फ़ाइलों तक पहुँचती हैं न नेटवर्क तक, और 10 सेकंड बाद रोक दी जाती हैं।</p>
+
+<h2>वेरिएबल</h2>
+<p>दोहरे ब्रेस में लिखा नाम पहले फ़ाइल में (<code>@name = value</code>), फिर चुने environment में खोजा जाता है। बिना मान वाला वेरिएबल त्रुटि है, खाली टेक्स्ट नहीं।</p>
+<table>
+<thead><tr><th>वेरिएबल</th><th>मान</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>एक रैंडम UUID</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>1 से 99 के बीच की एक संख्या</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Unix समय, चाहें तो आगे-पीछे खिसकाया हुआ</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>UTC में तारीख; <code>$localDatetime</code> स्थानीय समय में</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>सिस्टम का, या सबसे नज़दीकी <code>.env</code> फ़ाइल का environment variable</td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td><code>login</code> नाम वाले अनुरोध के जवाब से</td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>उसका कोई एक header</td></tr>
+</tbody>
+</table>
+
+<h2>Environment</h2>
+<p>दस्तावेज़ के फ़ोल्डर या उससे ऊपर के किसी फ़ोल्डर में <code>http-client.env.json</code>, हर environment के वेरिएबल रखती है। <code>$shared</code> सबके लिए होता है। जवाब पैनल के ऊपर environment चुनें।</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>गोपनीय मान <code>http-client.private.env.json</code> में रखें, जिसका रूप वही है। उसके मान बाकी पर भारी पड़ते हैं। वह फ़ाइल git से बाहर रखें।</p></div>
+
+<h2>जवाब</h2>
+<p>पैनल स्थिति, समय और आकार, और रंगों के साथ body, या तस्वीर, दिखाता है। JSON और XML इंडेंट किए जाते हैं; <b>Raw</b> उन्हें जैसे आए वैसे दिखाता है। <b>Headers</b> में redirect भी हैं, <b>Request</b> दिखाता है कि क्या भेजा गया, और <b>सेव करें…</b> body को फ़ाइल में लिखता है।</p>
+<p><b>History</b> में पिछले 200 अनुरोध होते हैं। अलग-अलग बार चलाने के बीच सिर्फ़ समय, पता, फ़ाइल और नतीजा रखा जाता है, header, body या गोपनीय मान कभी नहीं।</p>
+
+<h2>cURL</h2>
+<ul>
+<li><b>Copy Request as cURL</b> कर्सर वाले अनुरोध को शेल के लिए कॉपी करता है, उसके वेरिएबल के मानों के साथ, गोपनीय मान समेत।</li>
+<li><b>Paste cURL as HTTP Request</b> क्लिपबोर्ड के कमांड को, जैसा ब्राउज़र का <b>Copy as cURL</b> देता है, अनुरोध में बदल देता है।</li>
+</ul>
+
+<h2>सीमाएँ</h2>
+<ul>
+<li>सर्टिफ़िकेट वैध होने चाहिए, और HTTP/3 नहीं है।</li>
+<li>body का 50 MB तक रखा जाता है।</li>
+<li>JetBrains क्लाइंट की वे पंक्तियाँ जो जवाब को फ़ाइल में लिखती हैं (<code>&gt;&gt; file</code>), छोड़ दी जाती हैं, और पैनल यह बताता है।</li>
+<li>वेब ऐप में अनुरोध ब्राउज़र भेजता है, इसलिए वे सिर्फ़ उन सर्वरों तक पहुँचते हैं जो इसकी अनुमति देते हैं (CORS)। ब्राउज़र gRPC, या WebSocket के साथ header, नहीं भेज सकता।</li>
+</ul>

@@ -7,7 +7,7 @@ description: Paletou příkazů (Ctrl+Shift+P) spustíte libovolný příkaz, ot
 <figure><img src="/docs-img/title-bar.webp" alt="Titulní lišta NotepadEX s logem vlevo, vyhledávacím polem s názvem souboru uprostřed a tlačítky okna vpravo"><figcaption>Titulní lišta NotepadEX.</figcaption></figure>
 
 <h2 id="palette">Paleta příkazů</h2>
-<p>Stiskněte <kbd>Ctrl+Shift+P</kbd> (na Macu <kbd>Cmd+Shift+P</kbd>), nebo klikněte na vyhledávací pole v titulní liště. První napsaný znak určuje, co paleta dělá:</p>
+<p>Stiskněte <kbd data-fixed="">Ctrl+Shift+P</kbd> (<kbd>Cmd+Shift+P</kbd> na Macu) nebo klikněte na vyhledávací pole v titulní liště. První znak, který napíšete, určí, co paleta dělá:</p>
 <table>
 <thead><tr><th>Napište</th><th>Chcete-li</th></tr></thead>
 <tbody>
@@ -22,6 +22,7 @@ description: Paletou příkazů (Ctrl+Shift+P) spustíte libovolný příkaz, ot
 </tbody>
 </table>
 <p><kbd>Ctrl+Shift+P</kbd> ji otevře s již napsaným <code>&gt;</code>. Příkazy jsou uvedeny s cestou v menu, takže <code>&gt;view wrap</code> najde <b>View: Word wrap</b>.</p>
+<p>Všechny seznamy palety se řadí stejně: nejvíc váží, jak dobře výsledek odpovídá tomu, co jste napsali, potom co jste použili dříve, nejnovější a nejčastější nejdřív, a potom jak je důležitý. Běžné příkazy jako <b>File: Save</b> jsou před vzácnými a nastavení a položky místní nabídky jsou na konci. Než něco napíšete, <code>&gt;</code> vypíše nedávno použité příkazy a potom běžné. NotepadEX si je pamatuje mezi spuštěními, ve webové aplikaci jen do zavření stránky.</p>
 <figure><img src="/docs-img/system-title-bar.webp" alt="Paleta příkazů s napsaným syn, která nabízí Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling a další odpovídající příkazy"><figcaption>Příkazy odpovídající <code>syn</code>.</figcaption></figure>
 <figure><img src="/docs-img/help-about-palette.webp" alt="Paleta příkazů s napsaným help: about, která nabízí About NotepadEX, About Notepad++ a About Zed"><figcaption>Je tam každá položka menu, až po okna O programu.</figcaption></figure>
 <p>Nastavení jsou uvedena jako <b>Preferences: Stránka: nastavení</b>; výběrem jednoho se otevřou Volby na daném ovládacím prvku. Viz <a href="/docs/customize/preferences/#find">Hledání nastavení</a>.</p>
@@ -31,5 +32,6 @@ description: Paletou příkazů (Ctrl+Shift+P) spustíte libovolný příkaz, ot
 <ul>
 <li><b>Use the system's title bar</b>: titulek, rámeček a tlačítka místo NotepadEX kreslí Windows, macOS nebo vaše linuxové prostředí. Paleta pak zůstává na <kbd>Ctrl+Shift+P</kbd>.</li>
 <li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> ani vyhledávací pole v titulní liště už paletu neotevírají a <kbd>Ctrl+Shift+P</kbd> se vrátí k příkazu <b>Makro &gt; Přehrát</b> z Notepad++. Přechod na symbol a příkazy s lomítkem si ponechají své seznamy a všechny příkazy zůstanou v menu.</li>
+<li><b>Command Palette: Move to an icon in the title bar</b>: paletu pak místo vyhledávacího pole otevírá lupa vlevo od tlačítek okna a uprostřed titulní lišty je jen název.</li>
 </ul>
-<p>Tažením titulní lišty NotepadEX okno přesunete a dvojklikem ho maximalizujete; okraje a rohy okna mění jeho velikost. Ve webové aplikaci nahrazuje titulní lištu karta a adresní řádek prohlížeče a paleta funguje stejně.</p>
+<p>Okno posunete tažením titulní lišty NotepadEX a maximalizujete dvojklikem na ni; okraje a rohy okna mění jeho velikost. Na Macu má titulní lišta vlevo systémová tlačítka okna a vedle vyhledávacího pole logo a dvojklik dělá to, co je nastaveno v Nastavení systému. Ve webové aplikaci nahrazuje titulní lištu karta a adresní řádek prohlížeče a paleta funguje stejně.</p>
