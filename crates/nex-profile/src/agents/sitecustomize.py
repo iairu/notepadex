@@ -121,11 +121,15 @@ def _notepadex_next():
             path = os.path.join(folder or os.getcwd(), "sitecustomize.py")
             if os.path.dirname(os.path.abspath(path)) == here or not os.path.isfile(path):
                 continue
-            with open(path, "rb") as f:
-                code = compile(f.read(), path, "exec")
-        except (OSError, SyntaxError, ValueError):
+        except (OSError, ValueError):
             continue
-        exec(code, {"__name__": "sitecustomize", "__file__": path})
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("sitecustomize", path)
+        module = importlib.util.module_from_spec(spec)
+        # Python looks for the module here once this file has run
+        sys.modules["sitecustomize"] = module
+        spec.loader.exec_module(module)
         return
 
 
