@@ -424,7 +424,12 @@ pub fn copy(
     if c.replaces.is_some() {
         keep(&to)?;
     }
-    std::fs::copy(&from, &to).map_err(err)?;
+    if c.replaces.is_some() {
+        // (the file there is whole until the copy is)
+        nex_core::safe_write::copy(&from, &to).map_err(err)?;
+    } else {
+        std::fs::copy(&from, &to).map_err(err)?;
+    }
     // the copy is as old as the original, so the two look alike
     if let Ok(time) = std::fs::metadata(&from).and_then(|m| m.modified()) {
         if let Ok(f) = std::fs::File::options().write(true).open(&to) {
