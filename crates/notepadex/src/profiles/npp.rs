@@ -13,12 +13,15 @@ const CONFIG: &str = "config.xml";
 const SHORTCUTS: &str = "shortcuts.xml";
 const STYLERS: &str = "stylers.xml";
 const LANGUAGE: &str = "userDefineLang.xml";
+/// The languages, with the tab settings each was given.
+const LANGS: &str = "langs.xml";
+/// The translation of the menus, when there is one.
+const NATIVE_LANG: &str = crate::native_lang::NATIVE_LANG_XML;
+const ALL: [&str; 6] = [CONFIG, SHORTCUTS, STYLERS, LANGUAGE, LANGS, NATIVE_LANG];
 
 /// Whether a file picked by hand is one of Notepad++'s.
 pub fn knows(name: &str) -> bool {
-    [CONFIG, SHORTCUTS, STYLERS, LANGUAGE]
-        .iter()
-        .any(|n| n.eq_ignore_ascii_case(name))
+    ALL.iter().any(|n| n.eq_ignore_ascii_case(name))
 }
 
 /// Notepad++'s settings folders of this user.
@@ -65,7 +68,7 @@ pub fn read_folder(dir: &std::path::Path) -> Files {
         .filter(|d| d.join(CONFIG).is_file());
     let dir = cloud.as_deref().unwrap_or(dir);
     let mut out = Files::new();
-    for name in [CONFIG, SHORTCUTS, STYLERS, LANGUAGE] {
+    for name in ALL {
         if let Some(t) = read_text(&dir.join(name)) {
             out.insert(name.into(), t);
         }
@@ -140,6 +143,7 @@ const MULTI: &str = "Multi-Instance & Date";
 const LARGE: &str = "Performance";
 const PRINT: &str = "Print";
 const MISC: &str = "MISC.";
+const LINKS: &str = "Cloud & Link";
 
 /// `GUIConfig` name, attribute ("": the text in the element), and where it
 /// goes. What [`crate::config::VIEW`] has under the same name is taken as
@@ -623,6 +627,11 @@ const TABLE: &[(&str, &str, To)] = &[
             ],
         ),
     ),
+    (
+        "Print",
+        "formFeedPageBreak",
+        Check(PRINT, "IDC_CHECK_PRINTFORMFEED"),
+    ),
     ("Print", "headerLeft", Text(PRINT, "IDC_EDIT_HLEFT")),
     ("Print", "headerMiddle", Text(PRINT, "IDC_EDIT_HMIDDLE")),
     ("Print", "headerRight", Text(PRINT, "IDC_EDIT_HRIGHT")),
@@ -787,6 +796,43 @@ const TABLE: &[(&str, &str, To)] = &[
         ),
     ),
     (
+        "multiInst",
+        "clipboardHistory",
+        Check(MULTI, "IDC_CHECK_CLIPBOARDHISTORY"),
+    ),
+    (
+        "multiInst",
+        "documentList",
+        Check(MULTI, "IDC_CHECK_DOCLIST"),
+    ),
+    (
+        "multiInst",
+        "characterPanel",
+        Check(MULTI, "IDC_CHECK_CHARPANEL"),
+    ),
+    (
+        "multiInst",
+        "folderAsWorkspace",
+        Check(MULTI, "IDC_CHECK_FILEBROWSER"),
+    ),
+    (
+        "multiInst",
+        "projectPanels",
+        Check(MULTI, "IDC_CHECK_PROJECTPANEL"),
+    ),
+    ("multiInst", "documentMap", Check(MULTI, "IDC_CHECK_DOCMAP")),
+    // (as Notepad++ spells it)
+    (
+        "multiInst",
+        "fuctionList",
+        Check(MULTI, "IDC_CHECK_FUNCLIST"),
+    ),
+    (
+        "multiInst",
+        "pluginPanels",
+        Check(MULTI, "IDC_CHECK_PLUGINPANEL"),
+    ),
+    (
         "insertDateTime",
         "customizedFormat",
         Text(MULTI, "IDC_DATETIMEFORMAT_EDIT"),
@@ -862,6 +908,16 @@ const TABLE: &[(&str, &str, To)] = &[
         "largeFileRestriction",
         "deactivateWordWrap",
         Check(LARGE, "IDC_CHECK_PERFORMANCE_DEACTIVATEWORDWRAP"),
+    ),
+    (
+        "largeFileRestriction",
+        "suppress2GBWarning",
+        Check(LARGE, "IDC_CHECK_PERFORMANCE_SUPPRESS2GBWARNING"),
+    ),
+    (
+        "uriCustomizedSchemes",
+        "",
+        Text(LINKS, "IDC_URISCHEMES_EDIT"),
     ),
     (
         "searchEngine",
@@ -1016,6 +1072,32 @@ pub fn convert(name: &str, files: &Files) -> Result<Imported, String> {
             n => format!("{n} preferences"),
         });
     }
+    if let Some(text) = files.get(LANGS) {
+        match tab_settings(text) {
+            Ok(tabs) => {
+                b.parts.insert(Part::Preferences);
+                for (language, indent) in tabs {
+                    b.config.insert(
+                        format!("Preferences/Indentation/Text/#tab:{language}"),
+                        indent,
+                    );
+                }
+                taken.push("The tab settings of each language".into());
+            }
+            Err(e) => left.push(format!("{LANGS}: {e}")),
+        }
+    }
+    if let Some(text) = files.get(NATIVE_LANG) {
+        match translation(text) {
+            Some((name, file)) => {
+                b.parts.insert(Part::Preferences);
+                b.config
+                    .insert("GUIConfig/NotepadEXView/localization".into(), file.into());
+                taken.push(format!("The language of the menus, {name}"));
+            }
+            None => left.push(format!("{NATIVE_LANG}: a translation that is not here")),
+        }
+    }
     if let Some(text) = files.get(SHORTCUTS) {
         let p = crate::shortcuts::parse(text).map_err(|e| format!("{SHORTCUTS}: {e}"))?;
         b.parts.insert(Part::Shortcuts);
@@ -1046,6 +1128,21 @@ pub fn convert(name: &str, files: &Files) -> Result<Imported, String> {
             b.files.insert("stylersDark.xml".into(), xml);
         } else {
             b.themes.insert(file.to_string(), xml);
+        }
+    }
+    // the picked theme is one NotepadEX has: what Global override forces
+    // needs a copy of it
+    let picked = b.files.get(crate::syntax::CHOICE_FILE).cloned();
+    if let Some(name) = picked.filter(|_| !forced.is_empty()) {
+        let file = format!("{name}.xml");
+        let here = || crate::syntax::themes().into_iter().find(|t| t.name == name);
+        if !b.themes.contains_key(&file) {
+            let xml = here().and_then(|t| t.xml().ok());
+            if let Some(xml) = xml.and_then(|x| with_forced(&x, &forced).ok()) {
+                let own = format!("{name} (Notepad++)");
+                b.themes.insert(format!("{own}.xml"), xml);
+                b.files.insert(crate::syntax::CHOICE_FILE.into(), own);
+            }
         }
     }
     match b.themes.len() {
@@ -1079,6 +1176,69 @@ pub fn convert(name: &str, files: &Files) -> Result<Imported, String> {
         taken,
         left,
     })
+}
+
+/// The tab settings in `langs.xml`, by language, as the Indentation page
+/// keeps them; empty: the default ones.
+fn tab_settings(xml: &str) -> Result<Vec<(&'static str, String)>, String> {
+    let doc = roxmltree::Document::parse(xml).map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    for n in doc.descendants().filter(|n| n.has_tag_name("Language")) {
+        let Some(l) = n.attribute("name").and_then(nex_core::lang::by_name) else {
+            continue;
+        };
+        let tabs = n
+            .attribute("tabSettings")
+            .and_then(|t| t.parse::<i32>().ok())
+            .filter(|t| *t > 0 && *t & 0x7F != 0);
+        let indent = tabs.map(|t| {
+            format!(
+                "{} {} {}",
+                (t & 0x7F).min(99),
+                if t & 0x80 != 0 { "space" } else { "tab" },
+                if n.attribute("backspaceUnindent") == Some("yes") {
+                    "unindent"
+                } else {
+                    "-"
+                }
+            )
+        });
+        out.push((l.name, indent.unwrap_or_default()));
+    }
+    Ok(out)
+}
+
+/// The translation in `nativeLang.xml`: its name, and the file it has here.
+fn translation(xml: &str) -> Option<(&'static str, &'static str)> {
+    let doc = roxmltree::Document::parse(xml).ok()?;
+    let root = doc
+        .descendants()
+        .find(|n| n.has_tag_name("Native-Langue"))?;
+    let file = root.attribute("filename")?;
+    crate::native_lang::languages()
+        .into_iter()
+        .find(|(_, f)| f.eq_ignore_ascii_case(file))
+}
+
+/// The languages hidden from the Language menu (`langsExcluded`), by their
+/// names there: a bit for each number of Notepad++'s `LangType`, eight to an
+/// attribute.
+fn hidden_languages(n: &roxmltree::Node) -> Vec<&'static str> {
+    let off = |t: u32| {
+        n.attribute(format!("gr{}", t / 8).as_str())
+            .and_then(|v| v.parse::<u32>().ok())
+            .is_some_and(|bits| bits & (1 << (t % 8)) != 0)
+    };
+    let ids: Vec<i32> = nex_core::lang::LANGUAGES
+        .iter()
+        .filter(|l| off(l.lang_type as u32))
+        .filter_map(|l| crate::resources::command_id(l.menu_id?))
+        .collect();
+    crate::lang_prefs::menu_languages()
+        .iter()
+        .filter(|(_, id)| ids.contains(id))
+        .map(|(name, _)| name.as_str())
+        .collect()
 }
 
 /// `config.xml`. Returns what Global override forces.
@@ -1124,6 +1284,8 @@ fn config(
         // 0 off, 1 margin, 2 text, 3 both
         if let Some(c) = n
             .attribute("isChangeHistoryEnabled")
+            // (before 8.4.8)
+            .map(|v| if v == "yes" { "1" } else { v })
             .and_then(|v| v.parse::<u32>().ok())
         {
             let yes = |b: bool| if b { "yes" } else { "no" }.to_string();
@@ -1135,6 +1297,94 @@ fn config(
                 &format!("Preferences/{MARGINS}/Check/IDC_CHECK_CHANGHISTORYINDICATOR"),
                 yes(c & 2 != 0),
             );
+        }
+        // its shape is in the table; from 2 on in a colour of its own
+        if let Some(mode) = n.attribute("eolMode").and_then(|v| v.parse::<u32>().ok()) {
+            set(
+                &format!("Preferences/{EDITING2}/Check/IDC_CHECK_WITHCUSTOMCOLOR_CRLF"),
+                if mode >= 2 { "yes" } else { "no" }.into(),
+            );
+        }
+    }
+    if let Some(n) = find("NewDocDefaultSettings") {
+        let page = format!("Preferences/{NEW}");
+        // a code page is over the encoding
+        let sets = nex_core::CHARACTER_SETS;
+        let at = n
+            .attribute("codepage")
+            .and_then(|c| c.parse::<u16>().ok())
+            .and_then(|c| sets.iter().position(|s| s.1 == c));
+        if let Some(at) = at {
+            set(
+                &format!("{page}/Text/radio:IDC_RADIO_ANSI"),
+                "IDC_RADIO_OTHERCP".into(),
+            );
+            set(&format!("{page}/Select/IDC_COMBO_OTHERCP"), at.to_string());
+        }
+        let number = n.attribute("lang").and_then(|v| v.parse::<u32>().ok());
+        b.new_language = match n.attribute("udl").filter(|u| !u.is_empty()) {
+            Some(own) if number == Some(nex_core::LangType::USER as u32) => Some(own.to_string()),
+            _ => nex_core::lang::LANGUAGES
+                .iter()
+                .find(|l| Some(l.lang_type as u32) == number && l.menu_id.is_some())
+                .filter(|l| l.lang_type != nex_core::LangType::TEXT)
+                .map(|l| l.short_name.to_string()),
+        };
+    }
+    // 0 off, 1 plain, 2 underlined, 3 plain and 4 underlined with a box
+    if let Some(style) = find("URL")
+        .and_then(|n| n.text())
+        .and_then(|t| t.trim().parse::<u32>().ok())
+        .filter(|n| *n <= 4)
+    {
+        for (id, on) in [
+            ("IDC_CHECK_CLICKABLELINK_ENABLE", style != 0),
+            (
+                "IDC_CHECK_CLICKABLELINK_NOUNDERLINE",
+                matches!(style, 1 | 3),
+            ),
+            ("IDC_CHECK_CLICKABLELINK_FULLBOXMODE", style >= 3),
+        ] {
+            set(
+                &format!("Preferences/{LINKS}/Check/{id}"),
+                if on { "yes" } else { "no" }.into(),
+            );
+        }
+    }
+    if let Some(n) = find("Print") {
+        for (what, at) in [("header", "H"), ("footer", "F")] {
+            for (a, id, list) in [
+                ("FontName", "NAME", crate::prefs::PRINT_FONTS),
+                ("FontSize", "SIZE", crate::prefs::PRINT_FONT_SIZES),
+            ] {
+                let v = n.attribute(format!("{what}{a}").as_str()).unwrap_or("");
+                match list.iter().position(|f| f.eq_ignore_ascii_case(v)) {
+                    Some(i) => set(
+                        &format!("Preferences/{PRINT}/Select/IDC_COMBO_{at}FONT{id}"),
+                        i.to_string(),
+                    ),
+                    None if v == "0" => {}
+                    None => left.push(format!("The font of the printed {what}: {v}")),
+                }
+            }
+            // 1 bold, 2 italic
+            let style = n
+                .attribute(format!("{what}FontStyle").as_str())
+                .and_then(|v| v.parse::<u32>().ok());
+            for (bit, id) in [(1, "BOLD"), (2, "ITALIC")] {
+                if let Some(style) = style {
+                    set(
+                        &format!("Preferences/{PRINT}/Check/IDC_CHECK_{at}{id}"),
+                        if style & bit != 0 { "yes" } else { "no" }.into(),
+                    );
+                }
+            }
+        }
+    }
+    if let Some(n) = find("langsExcluded") {
+        let off = hidden_languages(n);
+        if !off.is_empty() {
+            set("Preferences/Language/Text/#disabled_langs", off.join("\n"));
         }
     }
     if let Some(n) = find("TabSetting") {
@@ -1243,6 +1493,14 @@ fn config(
         );
     }
     if let Some(n) = find("DialogFont") {
+        let size = n.attribute("size").unwrap_or_default();
+        let sizes = crate::window_prefs::FONT_SIZES;
+        if let Some(i) = sizes.iter().position(|s| *s == size) {
+            set(
+                &format!("Preferences/{GENERAL}/Select/IDC_COMBO_DIALOG_FONT_SIZE"),
+                i.to_string(),
+            );
+        }
         if let Some(f) = n.attribute("fontName").filter(|f| !f.is_empty()) {
             // MS Shell Dlg is Windows' own name for its dialog font
             if !f.starts_with("MS Shell Dlg") {
@@ -1364,12 +1622,6 @@ fn config(
                 forced.push((to, "yes".to_string()));
             }
         }
-    }
-    if find("langsExcluded").is_some_and(|n| {
-        n.attributes()
-            .any(|a| a.name().starts_with("gr") && a.value() != "0")
-    }) {
-        left.push("The languages hidden from the Language menu".into());
     }
     if doc
         .descendants()

@@ -512,6 +512,25 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.settings.scroll_marks).into(),
         set: |a, v| a.settings.scroll_marks = is_true(v),
     },
+    // View > Compare: how it looks (crate::compare)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "compareModern",
+        get: |a| yes_no(a.compare_look.modern).into(),
+        set: |a, v| a.compare_look.modern = is_true(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "compareUnified",
+        get: |a| yes_no(a.compare_look.unified).into(),
+        set: |a, v| a.compare_look.unified = is_true(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "compareHideUnchanged",
+        get: |a| yes_no(a.compare_look.hide_same).into(),
+        set: |a, v| a.compare_look.hide_same = is_true(v),
+    },
     // View > Hide Passwords and Keys (crate::conceal)
     Setting {
         gui_config: "NotepadEXView",
@@ -1025,7 +1044,7 @@ impl Config {
     /// Puts the window in the state of the stored settings, as at a launch:
     /// after another profile was picked. The Explorer's folders are the
     /// window's, not the profile's, and stay.
-    pub fn reapply(app: &mut App) {
+    pub fn reapply(app: &mut App, ctx: &egui::Context) {
         let mut all = app.config.defaults.clone();
         all.extend(read());
         all.remove(EXPLORER_FOLDERS);
@@ -1054,7 +1073,10 @@ impl Config {
         }
         app.config.saved = without_defaults(snapshot(app), &app.config.defaults);
         app.config.pending_since = None;
-        app.config.take_json(crate::settings_json::root());
+        // the windows that hold what it sets for them
+        let (old, new) = (app.config.json.clone(), crate::settings_json::root());
+        app.config.take_json(new.clone());
+        crate::settings_json::stores::changed(app, ctx, &old, &new);
     }
 
     /// Finishes reading `config.xml` once the window is built: its View

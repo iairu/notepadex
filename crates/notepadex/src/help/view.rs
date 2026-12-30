@@ -1287,11 +1287,12 @@ impl Draw<'_> {
                     .hline(r.x_range(), r.top(), Stroke::new(1.0, border));
             }
             let mut x = r.left();
-            for (cell, w) in row.iter().zip(widths) {
+            for (n, (cell, w)) in row.iter().zip(widths).enumerate() {
                 let c = Rect::from_min_size(pos2(x + 10.0, r.top() + 5.0), vec2(w - 20.0, height));
-                ui.scope_builder(UiBuilder::new().max_rect(c), |ui| {
-                    self.line(ui, cell, look);
-                });
+                // not a scope: the next row would begin below the text of the
+                // last cell, also where another cell is higher
+                let place = UiBuilder::new().id_salt((self.count, i, n)).max_rect(c);
+                self.line(&mut ui.new_child(place), cell, look);
                 x += w;
             }
         }

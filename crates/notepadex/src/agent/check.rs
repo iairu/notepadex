@@ -103,7 +103,6 @@ impl Agent {
 /// Looks whether what was just picked can be used.
 pub(super) fn start(app: &mut App, ctx: &egui::Context) {
     let of = app.agent.picked();
-    acp::end_unused(&mut app.agent);
     let state = match &of {
         Picked::Model(_, name) if name.is_empty() => {
             app.agent.check = None;

@@ -45,6 +45,9 @@ pub struct Bundle {
     /// User-defined languages, by file name (an import from Notepad++);
     /// they are every profile's, so an exported one has none.
     pub languages: BTreeMap<String, String>,
+    /// The language of new documents, by its name in the list of New
+    /// Document, which `config.xml` counts in (an import from Notepad++).
+    pub new_language: Option<String>,
     /// Keys given over those of VS Code (an import from it).
     pub keys: Option<Vec<super::vscode::Key>>,
 }
@@ -253,6 +256,7 @@ impl Bundle {
                 .collect(),
             themes: xml_files("themes"),
             languages: BTreeMap::new(),
+            new_language: None,
             keys: None,
             parts,
         })

@@ -110,6 +110,7 @@ const PREFS: &[(&str, &str, &[Row])] = &[
         "Toolbar",
         &[
             ("hide", "IDC_CHECK_HIDE", Bool),
+            ("wrap", crate::window_prefs::WRAP_TOOLBAR, Bool),
             (
                 "icons",
                 "IDC_RADIO_SMALLICON",
@@ -1357,6 +1358,27 @@ const VIEW: &[ViewRow] = &[
         "NotepadEXView/scrollBarMarks",
         Bool,
         "View > Scroll Bar Marks",
+    ),
+    (
+        "view",
+        "compare_modern_look",
+        "NotepadEXView/compareModern",
+        Bool,
+        "View > Compare > Modern Look",
+    ),
+    (
+        "view",
+        "compare_unified",
+        "NotepadEXView/compareUnified",
+        Bool,
+        "View > Compare > Unified View",
+    ),
+    (
+        "view",
+        "compare_hide_unchanged",
+        "NotepadEXView/compareHideUnchanged",
+        Bool,
+        "View > Compare > Hide Unchanged Lines",
     ),
     (
         "view",
