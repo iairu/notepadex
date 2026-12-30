@@ -462,7 +462,7 @@ pub fn show_controls(
             ControlKind::Text | ControlKind::Icon => {
                 // a text the program sets takes the template's place
                 let label = match state.texts.get(&k) {
-                    Some(t) => t.clone(),
+                    Some(t) => crate::native_lang::ui(t).into_owned(),
                     None => label,
                 };
                 if label.trim().is_empty() {
@@ -516,7 +516,7 @@ pub fn show_controls(
             ControlKind::PushButton | ControlKind::DefPushButton => {
                 // a label the program sets ("Undock") takes the template's place
                 let label = match state.texts.get(&format!("{k}#label")) {
-                    Some(t) => t.clone(),
+                    Some(t) => crate::native_lang::ui(t).into_owned(),
                     None => label,
                 };
                 // screen readers: a name for an arrow ("˄")
@@ -827,7 +827,8 @@ pub fn show_controls(
                             ui.spacing_mut().item_spacing.y = 0.0;
                             ui.with_layout(Layout::top_down_justified(Align::Min), |ui| {
                                 for (i, item) in items.iter().enumerate() {
-                                    let resp = ui.selectable_label(i == sel, item);
+                                    let shown = crate::native_lang::ui(item);
+                                    let resp = ui.selectable_label(i == sel, shown.as_ref());
                                     if resp.clicked() {
                                         sel = i;
                                         events.changed = Some(k.clone());
@@ -1138,7 +1139,7 @@ fn list_view(
             ui.painter().with_clip_rect(cell).text(
                 cell.left_center() + vec2(5.0, 0.0),
                 Align2::LEFT_CENTER,
-                title,
+                crate::native_lang::ui(title),
                 font.clone(),
                 visuals.text_color(),
             );

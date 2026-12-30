@@ -171,12 +171,12 @@ fn row(
     // the same picture for each, so that they can be compared
     let tested = match status {
         None => String::new(),
-        Some(Status::Good(ms)) => format!("{} when tested", meter::ms(*ms)),
-        Some(Status::Testing) => "testing...".into(),
-        Some(Status::Waiting) => "not tested yet".into(),
+        Some(Status::Good(ms)) => said!("{} when tested", meter::ms(*ms)),
+        Some(Status::Testing) => crate::native_lang::ui("testing...").into_owned(),
+        Some(Status::Waiting) => crate::native_lang::ui("not tested yet").into_owned(),
         // (it draws this window)
         Some(Status::Bad(_)) if live.is_some() => String::new(),
-        Some(Status::Bad(_)) => "does not work here".into(),
+        Some(Status::Bad(_)) => crate::native_lang::ui("does not work here").into_owned(),
     };
     let live = live.map(|l| format!("now {l}"));
     let size = vec2(ui.available_width(), 24.0);

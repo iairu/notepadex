@@ -1229,7 +1229,7 @@ fn manager(app: &mut App, ctx: &egui::Context) {
                     .width(130.0)
                     .selected_text(
                         ext.filter
-                            .map_or("Everything".to_string(), |p| p.to_string()),
+                            .map_or(crate::native_lang::ui("Everything").into_owned(), |p| p.to_string())
                     )
                     .show_ui(ui, |ui| {
                         ui.selectable_value(&mut ext.filter, None, "Everything");

@@ -233,6 +233,7 @@ fn commands(app: &App, bar: &Bar, search: &mut String, ui: &mut Ui, todo: &mut V
 }
 
 fn command(app: &App, bar: &Bar, ui: &mut Ui, o: &Offer, shown: &str, todo: &mut Vec<Do>) {
+    let shown = &*crate::native_lang::ui(shown);
     let mut on = bar.is_on(&o.key);
     ui.push_id(&o.key, |ui| {
         ui.horizontal(|ui| {

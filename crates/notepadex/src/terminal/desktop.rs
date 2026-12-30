@@ -1367,15 +1367,15 @@ fn picker_ui(app: &mut App, ui: &mut Ui, body: Rect) {
     let title = painter.text(
         pos2(body.left() + pad, body.top() + pad),
         Align2::LEFT_TOP,
-        match p.asks {
+        crate::native_lang::ui(match p.asks {
             Asks::Shell => "Choose a shell",
             _ => "Which shell should new terminals start?",
-        },
+        }),
         FontId::proportional(13.0),
         t.text,
     );
     let keys = painter.layout_no_wrap(
-        "↑↓ move   Enter open   1-9 pick   Esc cancel".into(),
+        crate::native_lang::ui("↑↓ move   Enter open   1-9 pick   Esc cancel").into_owned(),
         FontId::proportional(12.0),
         t.dim_text,
     );
@@ -1394,7 +1394,7 @@ fn picker_ui(app: &mut App, ui: &mut Ui, body: Rect) {
         .iter()
         .map(|s| {
             ui.fonts_mut(|f| {
-                f.layout_no_wrap(s.name.clone(), FontId::proportional(13.0), t.text)
+                f.layout_no_wrap(crate::native_lang::ui(&s.name).into_owned(), FontId::proportional(13.0), t.text)
                     .size()
                     .x
             })
@@ -1434,16 +1434,16 @@ fn picker_ui(app: &mut App, ui: &mut Ui, body: Rect) {
         painter.text(
             pos2(x + 22.0, y),
             Align2::LEFT_CENTER,
-            &s.name,
+            crate::native_lang::ui(&s.name),
             FontId::proportional(13.0),
             t.text,
         );
         let mut detail = match s.name == ALWAYS_ASK {
-            true => "The list opens for each new terminal".to_string(),
+            true => crate::native_lang::ui("The list opens for each new terminal").into_owned(),
             false => s.detail(),
         };
         if s.default {
-            detail = format!("default · {detail}");
+            detail = said!("default · {detail}");
         }
         painter.text(
             pos2(x + 22.0 + name_w + 24.0, y),
@@ -1576,14 +1576,14 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     let mut dock = std::mem::take(&mut app.panels.dock);
     dock.show(ui, DOCK_KEY, place, 220.0, t.bg, |ui, dock| {
         // caption: title, the buttons, and the dock's own
-        let caption = dock.caption(ui, DOCK_KEY, &format!("Terminal - {title}"), place, &t);
+        let caption = dock.caption(ui, DOCK_KEY, &said!("Terminal - {title}"), place, &t);
         hide = caption.close;
         let bar = caption.bar;
         let mut x = bar.right() - 2.0;
         let mut button = |ui: &mut Ui, key: &str, label: &str, tip: &str| {
             let tip = crate::shortcuts::shown(tip);
             let font = FontId::proportional(12.0);
-            let g = ui.painter().layout_no_wrap(label.to_string(), font, t.text);
+            let g = ui.painter().layout_no_wrap(crate::native_lang::ui(label).into_owned(), font, t.text);
             let r = Rect::from_min_max(
                 pos2(x - g.size().x - 10.0, bar.top() + 2.0),
                 pos2(x, bar.bottom() - 2.0),

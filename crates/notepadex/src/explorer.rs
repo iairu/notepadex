@@ -1333,11 +1333,11 @@ impl App {
                 _ if self.saved_workspaces.name().is_some() => {
                     self.saved_workspaces.name().unwrap_or_default().to_string()
                 }
-                [] => "No Folder Opened".to_string(),
+                [] => crate::native_lang::ui("No Folder Opened").into_owned(),
                 [one] => root_name(one),
-                _ => "Workspace".to_string(),
+                _ => crate::native_lang::ui("Workspace").into_owned(),
             },
-            _ => s.name().to_string(),
+            _ => crate::native_lang::ui(s.name()).into_owned(),
         };
         // a long name ("app [Dev Container: ...]") ends before the buttons
         let buttons = match s {

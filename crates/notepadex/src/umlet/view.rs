@@ -175,7 +175,7 @@ fn draw(
         painter.text(
             area.center(),
             egui::Align2::CENTER_CENTER,
-            format!("This diagram could not be read: {e}\nUse Open as Text to fix its XML."),
+            said!("This diagram could not be read: {e}\nUse Open as Text to fix its XML."),
             FontId::proportional(14.0),
             t.dim_text,
         );
@@ -340,7 +340,7 @@ fn draw(
             clip.text(
                 area.center(),
                 egui::Align2::CENTER_CENTER,
-                tip,
+                crate::native_lang::ui(tip),
                 FontId::proportional(14.0),
                 if side.white {
                     Color32::GRAY

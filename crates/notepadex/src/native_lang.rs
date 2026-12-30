@@ -20,7 +20,9 @@
 //!
 //! What Notepad++ does not have, or has not translated, is in [`texts`].
 
+mod time;
 pub mod texts;
+pub use time::{ago, ahead};
 
 use crate::resources::rebrand_text;
 use std::borrow::Cow;
@@ -878,7 +880,13 @@ pub fn panel<'a>(path: &str, english: &'a str) -> Cow<'a, str> {
 /// themselves: this is for a text that is no literal any more, or that is
 /// drawn in another way.
 pub fn ui(text: &str) -> Cow<'_, str> {
-    keys(text, own(text))
+    match own(text) {
+        Cow::Borrowed(_) => match texts::shown(text) {
+            Some(t) => Cow::Owned(t.to_string()),
+            None => keys(text, Cow::Borrowed(text)),
+        },
+        t => keys(text, t),
+    }
 }
 
 /// Formatted version of `"{n} extension(s) installed"` in the active language.

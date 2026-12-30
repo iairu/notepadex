@@ -2164,7 +2164,7 @@ fn window(app: &mut App, ctx: &egui::Context) {
                 ui.add_space(20.0);
                 ui.label("Model for edits:");
                 ui.add_enabled_ui(on && a.settings.predict, |ui| {
-                    let same = "The same model";
+                    let same = &*crate::native_lang::ui("The same model");
                     let (s, list) = (&mut a.settings, (&a.models[..], a.looking));
                     let chosen = (&mut s.edit_provider, &mut s.edit_model);
                     model_box(ui, "ai_edit_model", chosen, same, Some(same), list, &hosted);

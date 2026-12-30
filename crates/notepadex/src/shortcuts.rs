@@ -1597,6 +1597,8 @@ fn fill(app: &mut App) {
             && !r.name.to_lowercase().contains(&filter)
             && !r.keys.to_lowercase().contains(&filter)
             && !r.category.to_lowercase().contains(&filter)
+            && !crate::native_lang::ui(&r.name).to_lowercase().contains(&filter)
+            && !crate::native_lang::ui(&r.category).to_lowercase().contains(&filter)
         {
             continue;
         }
@@ -1626,8 +1628,11 @@ fn fill(app: &mut App) {
     let lines: Vec<String> = shown
         .iter()
         .map(|(_, r)| match tab {
-            0 | PLUGIN_TAB => format!("{}\t{}\t{}", r.name, r.keys, r.category),
-            _ => format!("{}\t{}", r.name, r.keys),
+            0 | PLUGIN_TAB => {
+                let (name, category) = (crate::native_lang::ui(&r.name), crate::native_lang::ui(&r.category));
+                format!("{name}\t{}\t{category}", r.keys)
+            }
+            _ => format!("{}\t{}", crate::native_lang::ui(&r.name), r.keys),
         })
         .collect();
     s.items.insert(GRID.into(), lines);

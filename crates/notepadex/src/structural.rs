@@ -1145,8 +1145,8 @@ fn window(
     ui.horizontal_wrapped(|ui| {
         ui.label("Language:");
         let own = match language {
-            Some(g) => format!("{} (this document)", title(g)),
-            None => "This document's".to_string(),
+            Some(g) => said!("{} (this document)", title(g)),
+            None => crate::native_lang::ui("This document's").into_owned(),
         };
         let chosen = s.query.grammar.as_deref().map_or(own.clone(), title);
         let r = egui::ComboBox::from_id_salt("structural-language")

@@ -401,7 +401,7 @@ fn microphone_box(ui: &mut Ui, d: &mut super::Dictation) -> bool {
     let devices = d.devices.as_deref().unwrap_or_default();
     let chosen = &mut d.settings.microphone;
     let name = match chosen.as_str() {
-        "" => "The system's microphone",
+        "" => &crate::native_lang::ui("The system's microphone"),
         id => devices.iter().find(|m| m.id == id).map_or(id, |m| &m.name),
     };
     crate::narrow::combo(

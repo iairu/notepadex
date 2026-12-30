@@ -1837,7 +1837,7 @@ fn inline_blame(app: &mut App, ctx: &egui::Context, now: f64) {
         // a line changed since the last commit is the user's own
         Some((
             line,
-            "You, uncommitted changes".to_string(),
+            crate::native_lang::ui("You, uncommitted changes").into_owned(),
             "Not committed yet".to_string(),
         ))
     } else {
@@ -2692,22 +2692,22 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
             (
                 PanelView::Changes,
                 if changes > 0 {
-                    format!("Changes ({changes})")
+                    said!("Changes ({changes})")
                 } else {
-                    "Changes".to_string()
+                    crate::native_lang::ui("Changes").into_owned()
                 },
             ),
-            (PanelView::History, "History".to_string()),
+            (PanelView::History, crate::native_lang::ui("History").into_owned()),
             (
                 PanelView::Stashes,
                 if stashes > 0 {
-                    format!("Stashes ({stashes})")
+                    said!("Stashes ({stashes})")
                 } else {
-                    "Stashes".to_string()
+                    crate::native_lang::ui("Stashes").into_owned()
                 },
             ),
-            (PanelView::Tags, "Tags".to_string()),
-            (PanelView::Worktrees, "Worktrees".to_string()),
+            (PanelView::Tags, crate::native_lang::ui("Tags").into_owned()),
+            (PanelView::Worktrees, crate::native_lang::ui("Worktrees").into_owned()),
         ] {
             if ui.selectable_label(app.git.view == view, label).clicked() {
                 app.git.view = view;

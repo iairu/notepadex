@@ -99,11 +99,20 @@ fn places(text: &str) -> (Vec<String>, Vec<String>) {
                 last.push(c);
                 chars.next();
             }
+            // a place, unless it is code (`${1:text}`, `{ "a": 1 }`) or a lone brace
             '{' => {
+                let ahead = chars.clone();
                 let inside: String = chars.by_ref().take_while(|c| *c != '}').collect();
-                let name = inside.split(':').next().unwrap_or("");
-                names.push(name.trim().to_string());
-                parts.push(String::new());
+                let name = inside.split(':').next().unwrap_or("").trim();
+                let closed = ahead.clone().any(|c| c == '}');
+                let plain = name.chars().all(|c| c.is_alphanumeric() || "_.".contains(c));
+                if closed && plain && !last.ends_with('$') {
+                    names.push(name.to_string());
+                    parts.push(String::new());
+                } else {
+                    last.push(c);
+                    chars = ahead;
+                }
             }
             _ => last.push(c),
         }
@@ -200,7 +209,7 @@ impl Template {
             out.push_str(text);
             if let Some(at) = *place {
                 let put = found[at];
-                match own.exact(put).filter(|_| self.words[at]) {
+                match own.exact(put).filter(|_| self.words[at] || matches!(put, "on" | "off")) {
                     Some(t) => out.push_str(t),
                     None => match own.made(put) {
                         Some(t) => out.push_str(&t),

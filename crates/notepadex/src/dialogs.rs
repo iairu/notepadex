@@ -1707,9 +1707,11 @@ fn show_about(app: &mut App, ctx: &egui::Context) {
 }
 
 fn show_message(app: &mut App, ctx: &egui::Context) {
-    let Some((title, text)) = app.dialogs.message.clone() else {
+    let Some((title, text)) = &app.dialogs.message else {
         return;
     };
+    let shown = |t: &str| crate::native_lang::ui(t).into_owned();
+    let (title, text) = (shown(title), shown(text));
     let mut close = false;
     let native = crate::os_window::native(ctx);
     let body = |ui: &mut egui::Ui, close: &mut bool| {

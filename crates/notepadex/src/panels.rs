@@ -883,7 +883,7 @@ impl App {
             let mut x = strip.left() + 2.0;
             for &p in here {
                 let font = FontId::proportional(11.5);
-                let g = ui.painter().layout_no_wrap(p.title().into(), font, t.text);
+                let g = ui.painter().layout_no_wrap(crate::native_lang::ui(p.title()).into_owned(), font, t.text);
                 let r = Rect::from_min_size(
                     pos2(x, strip.top()),
                     vec2(g.size().x + 12.0, tabs_h - 2.0),
@@ -918,14 +918,14 @@ impl App {
         ui.painter().text(
             head.left_center() + vec2(22.0, 0.0),
             Align2::LEFT_CENTER,
-            "Name",
+            crate::native_lang::ui("Name"),
             font.clone(),
             t.dim_text,
         );
         ui.painter().text(
             pos2(head.right() - ext_w, head.center().y),
             Align2::LEFT_CENTER,
-            "Ext.",
+            crate::native_lang::ui("Ext."),
             font.clone(),
             t.dim_text,
         );

@@ -238,11 +238,16 @@ def rc_texts():
         yield f, (ROOT / f).read_text(encoding="utf-8", errors="replace")
     for f in sorted((ROOT / "resources/npp").rglob("*.rc")):
         yield f.relative_to(ROOT).as_posix(), f.read_text(encoding="utf-8", errors="replace")
+    # our own dialogs are in the source
+    f = "crates/notepadex/src/resources.rs"
+    yield f, (ROOT / f).read_text(encoding="utf-8")
 
 
 def english() -> dict[str, list[str]]:
     """Every text and where it is."""
-    out: dict[str, list[str]] = {}
+    # words put into "Format on save {}"
+    texts = "crates/notepadex/src/native_lang/texts.rs"
+    out: dict[str, list[str]] = {"on": [texts], "off": [texts]}
     for name, f in rust_files():
         if SKIP.match(name):
             continue
@@ -269,7 +274,7 @@ def english() -> dict[str, list[str]]:
 
 
 def places(t: str) -> list[str]:
-    return [p.split(":")[0].strip() for p in re.findall(r"\{([^{}]*)\}", t.replace("{{", "").replace("}}", ""))]
+    return [p.split(":")[0].strip() for p in re.findall(r"(?<!\$)\{(\s*[\w.]*\s*(?::[^{}]*)?)\}", t.replace("{{", "").replace("}}", ""))]
 
 
 def wrong(english: str, translation: str) -> str | None:
@@ -293,7 +298,7 @@ def wrong(english: str, translation: str) -> str | None:
     if len(there) < len([p for p in source if p and p not in plural and not p.isdigit()]):
         return "lacks a place of the English"
     for c in "{}":
-        if (translation.count(c) - english.count(c)) % 2 and not source:
+        if (translation.count(c) - english.count(c)) % 2 and not source and "${" not in english:
             return f"has a {c} of its own"
     if "\0" in translation:
         return "has a NUL"

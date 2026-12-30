@@ -57,7 +57,7 @@ pub fn show(
     ui.painter().text(
         user.center(),
         Align2::CENTER_CENTER,
-        "User",
+        crate::native_lang::ui("User"),
         font(1.0),
         ui.visuals().strong_text_color(),
     );

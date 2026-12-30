@@ -44,7 +44,7 @@ impl<'a> Spec<'a> {
     pub fn new(key: &'a str, title: impl Into<String>, size: Vec2) -> Self {
         Spec {
             key,
-            title: title.into(),
+            title: crate::native_lang::ui(&title.into()).into_owned(),
             size,
             modal: false,
             opacity: 1.0,

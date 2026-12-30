@@ -545,7 +545,7 @@ fn list(
             ui.painter().text(
                 r.center(),
                 Align2::CENTER_CENTER,
-                "No settings found",
+                crate::native_lang::ui("No settings found"),
                 font(1.1),
                 muted(ui),
             );

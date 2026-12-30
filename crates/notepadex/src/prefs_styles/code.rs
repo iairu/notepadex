@@ -176,7 +176,7 @@ pub fn show(
     let user = ui.painter().text(
         tabs.left_center() + vec2(4.0, 0.0),
         Align2::LEFT_CENTER,
-        "User",
+        crate::native_lang::ui("User"),
         font(1.05),
         ui.visuals().strong_text_color(),
     );

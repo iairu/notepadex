@@ -917,7 +917,7 @@ impl App {
                     ui.painter().text(
                         egui::pos2(x + 4.0, head.center().y),
                         Align2::LEFT_CENTER,
-                        *h,
+                        crate::native_lang::ui(h),
                         font.clone(),
                         t.dim_text,
                     );

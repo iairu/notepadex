@@ -2427,7 +2427,7 @@ impl App {
         painter.text(
             window.center(),
             egui::Align2::CENTER_CENTER,
-            "New window",
+            crate::native_lang::ui("New window"),
             FontId::proportional(14.0),
             t.text,
         );
@@ -4607,9 +4607,9 @@ impl App {
         }
         // a field is one line high: a message of several lines (a language
         // server's error) would be centred as a block and cut off
-        let first = one_line(&message.unwrap_or(language));
+        let first = crate::native_lang::ui(&one_line(&message.unwrap_or(language))).into_owned();
         for (text, _) in &mut fields {
-            *text = one_line(text);
+            *text = crate::native_lang::ui(&one_line(text)).into_owned();
         }
         let narrow = crate::platform::IS_WEB && ui.available_width() < 900.0;
         let fields = if narrow {
@@ -4746,7 +4746,7 @@ impl App {
                 // a folder whose files may not start programs: a click asks
                 if let Some(text) = crate::trust::status_text(self) {
                     let galley = ui.painter().layout_no_wrap(
-                        text.to_string(),
+                        crate::native_lang::ui(text).into_owned(),
                         FontId::proportional(12.0),
                         self.theme.text,
                     );
@@ -4779,10 +4779,10 @@ impl App {
                         let font = FontId::proportional(12.0);
                         ui.painter().layout_no_wrap(t, font, self.theme.text)
                     };
-                    let mut galley = layout(text.clone());
+                    let mut galley = layout(crate::native_lang::ui(&text).into_owned());
                     // a narrow window: how many there are, not who
                     if galley.size().x + 60.0 > ui.available_width() {
-                        galley = layout(short);
+                        galley = layout(crate::native_lang::ui(&short).into_owned());
                     }
                     let width = galley.size().x + 12.0;
                     let (rect, resp) = ui.allocate_exact_size(vec2(width, 18.0), Sense::click());

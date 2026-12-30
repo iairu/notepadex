@@ -263,11 +263,11 @@ fn palette(ui: &mut Ui, side: &mut Side, view: &mut View, look: &Look<'_>) -> bo
     let before = side.chosen.clone();
     egui::ComboBox::from_id_salt("umlet_palette")
         .width(ui.available_width())
-        .selected_text(&side.chosen)
+        .selected_text(crate::native_lang::ui(&side.chosen))
         .height(420.0)
         .show_ui(ui, |ui| {
             for p in &side.palettes {
-                ui.selectable_value(&mut side.chosen, p.name.clone(), &p.name);
+                ui.selectable_value(&mut side.chosen, p.name.clone(), crate::native_lang::ui(&p.name));
             }
         })
         .response

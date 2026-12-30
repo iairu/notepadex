@@ -371,7 +371,7 @@ impl Docking {
         ui.painter().with_clip_rect(bar).text(
             bar.left_center() + vec2(6.0, 0.0),
             Align2::LEFT_CENTER,
-            title,
+            crate::native_lang::ui(title),
             FontId::proportional(12.0),
             t.text,
         );

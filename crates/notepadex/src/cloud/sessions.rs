@@ -140,7 +140,7 @@ pub fn ago(ms: u64) -> String {
         60..=3599 => format!("{} min ago", s / 60),
         3600..=86_399 => format!("{} h ago", s / 3600),
         86_400..=172_799 => "1 day ago".into(),
-        _ => format!("{} days ago", s / 86_400),
+        _ => crate::native_lang::ago((s / 86_400) as i64, "day"),
     }
 }
 

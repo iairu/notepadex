@@ -1243,7 +1243,7 @@ fn draw(
         painter.text(
             area.center(),
             egui::Align2::CENTER_CENTER,
-            format!("This diagram could not be read: {e}\nUse Open as Text to look at the file."),
+            said!("This diagram could not be read: {e}\nUse Open as Text to look at the file."),
             egui::FontId::proportional(14.0),
             tint.color([0x80, 0x80, 0x80, 255]),
         );
@@ -1449,7 +1449,7 @@ fn draw(
         clip.text(
             area.center(),
             egui::Align2::CENTER_CENTER,
-            tip,
+            crate::native_lang::ui(tip),
             egui::FontId::proportional(14.0),
             tint.color([0x80, 0x80, 0x80, 255]),
         );
