@@ -132,6 +132,10 @@ pub enum Change {
     },
     /// Turns pages to the right by so many degrees.
     Turn(Vec<usize>, i32),
+    /// Cuts so much off the left, the top, the right and the bottom of pages.
+    Crop(Vec<usize>, [f32; 4]),
+    /// Shows all of the pages again.
+    Uncrop(Vec<usize>),
     Order(Order),
 }
 
@@ -582,6 +586,8 @@ fn make(pdf: &Pdf, change: &Change, by: &By) -> Result<String, String> {
         },
         Change::Stamp { page, at, picture } => draw::picture(pdf, *page, *at, picture, by),
         Change::Turn(pages, by) => pages::turn(pdf, pages, *by),
+        Change::Crop(pages, margins) => pages::crop(pdf, pages, *margins),
+        Change::Uncrop(pages) => pages::uncrop(pdf, pages),
         Change::Order(order) => pages::order(pdf, order),
     }
 }

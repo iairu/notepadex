@@ -160,9 +160,13 @@ pub fn before_save_while_typing(app: &mut App, index: usize, path: &Path) {
 }
 
 fn tidy(app: &mut App, index: usize, path: &Path, typing: bool) {
-    // the bytes of a PDF are at places written down in it
+    // the bytes of a PDF are at places written down in it, and those of a
+    // picture are its pixels
     // (and spaces in the cells of a workbook are its own)
-    if crate::pdf_view::is_pdf(path) || crate::csv_view::excel::is_excel(path) {
+    if crate::pdf_view::is_pdf(path)
+        || crate::image_view::is_raster(path)
+        || crate::csv_view::excel::is_excel(path)
+    {
         return;
     }
     let config = app.editorconfig.get(path);
