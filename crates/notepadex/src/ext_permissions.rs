@@ -113,7 +113,7 @@ mod store {
     const KEY: &str = "notepadex-extension-permissions";
 
     pub fn file() -> std::path::PathBuf {
-        crate::native_lang::ui("Extension Permissions").into_owned()
+        "Extension Permissions".into()
     }
 
     pub fn read() -> String {
