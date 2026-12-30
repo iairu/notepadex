@@ -225,6 +225,18 @@ mod native {
         typed: String,
         /// Those chosen, when they were read, and for which folder.
         sites: Option<(Instant, Option<PathBuf>, Result<SharedSites, String>)>,
+        trouble: Trouble,
+    }
+
+    /// Why a terminal cannot be limited here. Finding that out starts a
+    /// program, and looks at the shared folder: another thread does it.
+    #[derive(Default)]
+    struct Trouble {
+        look: crate::drives::Look<Option<String>>,
+        /// For this folder and these sites,
+        of: Option<(Option<PathBuf>, Result<SharedSites, String>)>,
+        /// that is why, if at all; None: not known yet.
+        why: Option<Option<String>>,
     }
 
     struct Shared {
@@ -283,6 +295,26 @@ mod native {
             let sites = crate::restricted::shared_sites(folder.as_deref());
             app.collab.mine.sites = Some((Instant::now(), folder, sites));
         }
+        let mine = &mut app.collab.mine;
+        let Some((_, folder, sites)) = &mine.sites else {
+            return;
+        };
+        let known = &mut mine.trouble;
+        let same =
+            |(f, s): &(Option<PathBuf>, Result<SharedSites, String>)| f == folder && s == sites;
+        if !known.of.as_ref().is_some_and(same) {
+            known.of = Some((folder.clone(), sites.clone()));
+            known.why = None;
+            known.look.forget();
+        }
+        let of = folder.clone().unwrap_or_else(crate::app::local_config_dir);
+        let ask = || {
+            let (folder, sites) = (folder.clone(), sites.clone());
+            move || Some(trouble(folder.as_deref(), &sites))
+        };
+        if let Some(why) = known.look.again(&of, 5 * RECHECK, ask) {
+            known.why = Some(why);
+        }
     }
 
     /// The user changed the sites.
@@ -329,7 +361,9 @@ mod native {
         let folder = place(app);
         let none = Ok(SharedSites::default());
         let sites = mine.sites.as_ref().map_or(&none, |s| &s.2);
-        let trouble = (limited && !shared).then(|| trouble(folder.as_deref(), sites));
+        let looking = || Some("Looking at what a terminal can be limited to here...".to_owned());
+        let trouble =
+            (limited && !shared).then(|| mine.trouble.why.clone().unwrap_or_else(looking));
         let trouble = trouble.flatten();
         let warn = ui.visuals().warn_fg_color;
         ui.separator();

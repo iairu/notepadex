@@ -899,7 +899,7 @@ fn reload(app: &mut App, ctx: &egui::Context) {
 /// Makes `p` the profile of this window.
 fn apply(app: &mut App, ctx: &egui::Context, p: Profile) {
     // a change of the last moments still belongs to the old profile
-    Config::flush(app, ctx.input(|i| i.time));
+    Config::flush(app, ctx);
     set_active(p);
     reload(app, ctx);
 }
@@ -981,7 +981,7 @@ pub fn change(app: &mut App, ctx: &egui::Context, new: Profile) -> std::io::Resu
     };
     let current = active().id == new.id;
     if current {
-        Config::flush(app, ctx.input(|i| i.time));
+        Config::flush(app, ctx);
     }
     for part in Part::ALL {
         if new.owns(part) && !old.owns(part) {
@@ -1253,7 +1253,7 @@ pub fn take_synced(
     }
     if active().id == id && file != META {
         // what was changed here a moment ago is over the shared file
-        Config::flush(app, ctx.input(|i| i.time));
+        Config::flush(app, ctx);
         app.profiles.stale = true;
     }
     write_raw(name, text)?;

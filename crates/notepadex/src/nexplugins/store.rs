@@ -131,7 +131,7 @@ mod files {
     }
 
     pub fn remove(name: &str) {
-        let _ = crate::app::write_config(&key(name), "");
+        crate::app::store_config(&key(name), "");
     }
 }
 

@@ -271,7 +271,7 @@ pub fn open_workspace(app: &mut crate::app::App, path: &Path) {
     let p = &mut app.project_panels[0];
     p.loaded = true;
     p.open(path, 0);
-    let _ = crate::app::write_config(&config_key(0), &path.display().to_string());
+    crate::app::store_config(&config_key(0), &path.display().to_string());
     if !app.panels.is_open(crate::panels::Panel::Project(0)) {
         app.panels.toggle(crate::panels::Panel::Project(0));
     }
@@ -313,7 +313,7 @@ impl ProjectPanel {
         if keep {
             self.workspace = Some(path.to_path_buf());
             self.dirty = false;
-            let _ = crate::app::write_config(&config_key(n), &path.display().to_string());
+            crate::app::store_config(&config_key(n), &path.display().to_string());
         }
         true
     }
@@ -618,7 +618,7 @@ impl App {
                     loaded: true,
                     ..Default::default()
                 };
-                let _ = crate::app::write_config(&config_key(n), "");
+                crate::app::store_config(&config_key(n), "");
             }
             Action::OpenWorkspace => {
                 #[cfg(not(target_arch = "wasm32"))]
@@ -628,7 +628,7 @@ impl App {
                     .pick_file()
                 {
                     self.project_panels[n].open(&path, n);
-                    let _ = crate::app::write_config(&config_key(n), &path.display().to_string());
+                    crate::app::store_config(&config_key(n), &path.display().to_string());
                 }
             }
             Action::Reload => {

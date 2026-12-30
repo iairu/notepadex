@@ -405,11 +405,8 @@ fn save(app: &App) {
         return;
     }
     let file = settings_file();
-    if let Some(d) = file.parent() {
-        let _ = std::fs::create_dir_all(d);
-    }
     if let Ok(text) = serde_json::to_string_pretty(&to_json(&app.debugger)) {
-        let _ = nex_core::safe_write::write(file, text);
+        crate::later::write(&file, text);
     }
 }
 

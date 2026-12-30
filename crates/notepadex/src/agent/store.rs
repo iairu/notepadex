@@ -220,14 +220,15 @@ fn file(dir: &Path, id: &str) -> PathBuf {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn keep(dir: &Path, id: &str, text: String) {
-    if std::fs::create_dir_all(dir).is_ok() {
-        let _ = nex_core::safe_write::write_quick(file(dir, id), text);
-    }
+    crate::later::write(&file(dir, id), text);
 }
 
 #[cfg(not(target_arch = "wasm32"))]
 fn forget(dir: &Path, id: &str) {
-    let _ = std::fs::remove_file(file(dir, id));
+    let file = file(dir, id);
+    crate::later::run(move || {
+        let _ = std::fs::remove_file(file);
+    });
 }
 
 #[cfg(target_arch = "wasm32")]

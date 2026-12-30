@@ -174,7 +174,7 @@ fn answer(app: &mut App, ctx: &egui::Context, w: &mut State, ask: Ask) -> bool {
             let View::New(n) = &w.view else { return true };
             let made = {
                 // what was changed a moment ago is part of a copy
-                crate::config::Config::flush(app, ctx.input(|i| i.time));
+                crate::config::Config::flush(app, ctx);
                 super::create(&n.name, n.colour, n.shared.clone(), &n.start)
             };
             match made {
@@ -197,7 +197,7 @@ fn answer(app: &mut App, ctx: &egui::Context, w: &mut State, ask: Ask) -> bool {
             let Some(p) = super::get(&w.selected) else {
                 return true;
             };
-            crate::config::Config::flush(app, ctx.input(|i| i.time));
+            crate::config::Config::flush(app, ctx);
             let b = bundle::Bundle::of(app, &p, parts);
             match save_export(&b) {
                 Ok(Some(place)) => {

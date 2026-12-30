@@ -106,6 +106,8 @@
 //!   underlines off.
 //! - `tabs` drags tabs along the tab bar, into views and out of the window.
 //! - `terminals` ends NotepadEX and starts it again while a shell runs.
+//! - `waits` is part of every test: the window's thread waits for no disk,
+//!   network or program in a place that is not known.
 //! - `toolbar` puts commands on the toolbar and takes them off.
 //! - `toolbars_wrap` makes the window narrower, and looks for each button of
 //!   the toolbars above PDF files, pictures and other views.
@@ -270,6 +272,8 @@ mod toolchains;
 mod umlet;
 mod undo_history;
 mod update;
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+mod waits;
 mod word_wrap;
 mod zen;
 
@@ -337,6 +341,8 @@ const CHILD: &str = "NOTEPADEX_UITEST";
 pub fn isolated(name: &str, body: impl FnOnce()) {
     if std::env::var(CHILD).is_ok_and(|n| n == name) {
         body();
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        waits::finish(name);
         return;
     }
     let home = std::env::temp_dir().join(format!(

@@ -410,7 +410,7 @@ fn pick_dest() -> Option<PathBuf> {
 
 fn start_back_up(app: &mut App, ctx: &egui::Context, w: &mut BackUp, dest: PathBuf) {
     // what was changed a moment ago is in it
-    crate::config::Config::flush(app, ctx.input(|i| i.time));
+    crate::config::Config::flush(app, ctx);
     if w.parts.contains(&Part::Documents)
         && app.session.persist
         && !crate::session::write(app, true)

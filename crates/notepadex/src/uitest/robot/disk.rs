@@ -214,6 +214,7 @@ unsafe fn opened(dir: c_int, path: *const c_char, flags: c_int, mode: mode_t) ->
     if super::touch::refused("open", dir, path) {
         return -1;
     }
+    let _wait = crate::uitest::waits::on_path("open", path);
     let open =
         || libc::syscall(libc::SYS_openat, dir, path, flags | libc::O_LARGEFILE, mode) as c_int;
     let writes = flags & libc::O_ACCMODE != libc::O_RDONLY || flags & libc::O_CREAT != 0;
@@ -277,8 +278,14 @@ unsafe extern "C" fn openat64(
     opened(dir, path, flags, mode)
 }
 
+/// The window's thread may wait for a file that is open.
+fn waiting_for(what: &'static str, fd: c_int) -> crate::uitest::waits::Waiting {
+    crate::uitest::waits::waiting(what, || stat(fd).map(|_| name_of(fd)))
+}
+
 /// Writes at the file's own place in it, or at `at`.
 unsafe fn written(fd: c_int, bytes: *const c_void, n: size_t, at: Option<off_t>) -> ssize_t {
+    let _wait = waiting_for("write", fd);
     let write = |n: size_t| match at {
         Some(at) => libc::syscall(libc::SYS_pwrite64, fd, bytes, n, at) as ssize_t,
         None => libc::syscall(libc::SYS_write, fd, bytes, n) as ssize_t,
@@ -408,6 +415,7 @@ unsafe fn flushed(call: c_long, fd: c_int) -> c_int {
     if faults::file(Step::Flush, fd) {
         return -1;
     }
+    let _wait = waiting_for("flush", fd);
     let upto = recording().and_then(|r| Some(r.as_ref()?.steps));
     let done = libc::syscall(call, fd) as c_int;
     if let (Some(upto), 0) = (upto, done) {
@@ -453,6 +461,7 @@ unsafe extern "C" fn rename(from: *const c_char, to: *const c_char) -> c_int {
     {
         return -1;
     }
+    let _wait = crate::uitest::waits::on_path("rename", from);
     let call = || libc::syscall(libc::SYS_renameat2, AT_FDCWD, from, AT_FDCWD, to, 0);
     on_name(AT_FDCWD, from, call, |r, from| {
         let to = r.name(AT_FDCWD, to)?;
@@ -467,6 +476,7 @@ unsafe fn removed(dir: c_int, path: *const c_char, flags: c_int) -> c_int {
     if super::touch::refused("remove", dir, path) || faults::name(Step::Remove, dir, path) {
         return -1;
     }
+    let _wait = crate::uitest::waits::on_path("remove", path);
     let call = || libc::syscall(libc::SYS_unlinkat, dir, path, flags);
     on_name(dir, path, call, |_, path| Some(Op::Remove { path }))
 }
@@ -491,6 +501,7 @@ unsafe extern "C" fn mkdir(path: *const c_char, mode: mode_t) -> c_int {
     if super::touch::refused("mkdir", AT_FDCWD, path) || faults::name(Step::Name, AT_FDCWD, path) {
         return -1;
     }
+    let _wait = crate::uitest::waits::on_path("mkdir", path);
     let call = || libc::syscall(libc::SYS_mkdirat, AT_FDCWD, path, mode);
     on_name(AT_FDCWD, path, call, |_, path| Some(Op::Folder { path }))
 }

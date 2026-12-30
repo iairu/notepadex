@@ -225,7 +225,7 @@ fn load_white_list() -> WhiteList {
                 exists: true,
                 ..Default::default()
             };
-            let _ = crate::app::write_config(FILE, &w.to_xml());
+            crate::app::store_config(FILE, &w.to_xml());
             w
         }),
         None => WhiteList::default(),
@@ -298,7 +298,7 @@ fn update_white_list(f: impl FnOnce(&mut WhiteList)) {
         w.exists = true;
         w.clone()
     });
-    let _ = crate::app::write_config(FILE, &w.to_xml());
+    crate::app::store_config(FILE, &w.to_xml());
 }
 
 /// What to do with a path now.

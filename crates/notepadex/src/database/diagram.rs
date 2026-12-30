@@ -44,7 +44,7 @@ pub fn forget(conn: &str) {
 fn write(all: &Places) {
     if let Ok(text) = serde_json::to_string_pretty(all) {
         // (only the places are lost)
-        let _ = crate::app::write_config(FILE, &(text + "\n"));
+        crate::app::store_config(FILE, &(text + "\n"));
     }
 }
 
