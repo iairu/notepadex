@@ -18,9 +18,10 @@
 //! Without smooth scrolling the wheel, scrolling to a place and flicks stand
 //! still ([`jumps`]).
 //!
-//! With the animation effects of Windows turned off, scrolling to a place
-//! stands still too, whatever the settings here: Page Up, Page Down and all
-//! else that brings the caret into view ([`system_off`]).
+//! Where the system asks for less motion (crate::system_prefs) everything
+//! stands still too, unless Follow the system's reduced motion setting is
+//! unchecked ([`FOLLOW`]). Power Mode Effects and the Pixel Cats, which
+//! somebody turned on because they move, go on.
 
 use egui::style::ScrollAnimation;
 use egui::{Context, Event, MouseWheelUnit, RawInput, Style, TouchPhase, Ui};
@@ -30,12 +31,11 @@ const PAGE: &str = "MISC.";
 pub const SETTING: &str = "IDC_CHECK_NOANIMATIONS";
 pub const NO_SMOOTH: &str = "IDC_CHECK_NOSMOOTHSCROLL";
 
+/// Whether the system has a say in it.
+pub const FOLLOW: &str = "IDC_CHECK_FOLLOWMOTION";
+
 static OFF: AtomicBool = AtomicBool::new(false);
 static JUMPS: AtomicBool = AtomicBool::new(false);
-/// What Windows said last ([`system_off`]).
-static SYSTEM_OFF: AtomicBool = AtomicBool::new(false);
-/// Seconds between two looks at the setting of Windows.
-const LOOK_AGAIN: f64 = 1.0;
 
 /// Whether animations are turned off.
 pub fn off() -> bool {
@@ -47,51 +47,23 @@ pub fn jumps() -> bool {
     off() || JUMPS.load(Ordering::Relaxed)
 }
 
-/// Whether Windows' own animations are off: Settings > Accessibility >
-/// Visual effects > Animation effects. Looked up at most once a second, by
-/// the frames there are anyway, so it holds for the first key after a
-/// change.
-pub fn system_off(ctx: &Context) -> bool {
-    let now = ctx.input(|i| i.time);
-    let id = egui::Id::unique("animation effects of the system");
-    let due = ctx.data_mut(|d| {
-        let seen = d.get_temp::<f64>(id);
-        let due = seen.is_none_or(|at| now - at >= LOOK_AGAIN);
-        if due {
-            d.insert_temp(id, now);
-        }
-        due
-    });
-    if due {
-        SYSTEM_OFF.store(ask_system(), Ordering::Relaxed);
-    }
-    SYSTEM_OFF.load(Ordering::Relaxed)
-}
-
-/// What the tests say in place of Windows.
-#[cfg(test)]
-pub static PRETEND_SYSTEM_OFF: AtomicBool = AtomicBool::new(false);
-
-#[cfg(test)]
-fn ask_system() -> bool {
-    PRETEND_SYSTEM_OFF.load(Ordering::Relaxed)
-}
-
-#[cfg(all(windows, not(test)))]
-fn ask_system() -> bool {
-    windows::animations_off()
-}
-
-#[cfg(all(not(windows), not(test)))]
-fn ask_system() -> bool {
-    false
-}
-
 /// Before there is a window: the setting as it is stored, so that the
 /// first window opens without an effect too.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn startup(stored: &crate::config::Values) {
-    set(stored_off(stored));
+    let mut off = stored_off(stored);
+    if !off && stored_follow(stored) {
+        crate::system_prefs::first();
+        off = crate::system_prefs::reduced_motion();
+    }
+    set(off);
+}
+
+/// Whether the system is followed, which it is unless the user said no.
+fn stored_follow(stored: &crate::config::Values) -> bool {
+    stored
+        .get(&format!("Preferences/{PAGE}/Check/{FOLLOW}"))
+        .is_none_or(|v| crate::config::is_true(v))
 }
 
 /// Whether the stored settings have animations off: they are unless the
@@ -113,25 +85,25 @@ fn set(off: bool) {
 /// style is looked at each time, as a new theme brings its own.
 pub fn sync(dialogs: &crate::dialogs::Dialogs, ctx: &Context) {
     let page = dialogs.preference_page(PAGE);
-    set(page.checked(SETTING));
+    crate::system_prefs::look(ctx);
+    let system = page.checked(FOLLOW) && crate::system_prefs::reduced_motion();
+    set(page.checked(SETTING) || system);
     JUMPS.store(page.checked(NO_SMOOTH), Ordering::Relaxed);
     crate::autoscroll::set(page.checked(crate::autoscroll::SETTING));
     let (off, jumps) = (off(), jumps());
-    let places = jumps || system_off(ctx);
     let done = {
         let s = ctx.global_style();
         (s.animation_time == 0.0) == off
             && (s.spacing.scroll.kinetic.decay_time == 0.0) == jumps
-            && (s.scroll_animation == ScrollAnimation::none()) == places
+            && (s.scroll_animation == ScrollAnimation::none()) == jumps
             && s.visuals.text_cursor.blink != off
     };
     if !done {
-        ctx.all_styles_mut(|s| style(s, off, jumps, places));
+        ctx.all_styles_mut(|s| style(s, off, jumps));
     }
 }
 
-/// `places`: scrolling to a place is at its end at once.
-fn style(s: &mut Style, off: bool, jumps: bool, places: bool) {
+fn style(s: &mut Style, off: bool, jumps: bool) {
     let usual = Style::default();
     s.animation_time = usual.animation_time;
     s.scroll_animation = usual.scroll_animation;
@@ -139,10 +111,8 @@ fn style(s: &mut Style, off: bool, jumps: bool, places: bool) {
     if off {
         s.animation_time = 0.0;
     }
-    if places {
-        s.scroll_animation = ScrollAnimation::none();
-    }
     if jumps {
+        s.scroll_animation = ScrollAnimation::none();
         s.spacing.scroll.kinetic.decay_time = 0.0;
         s.spacing.scroll.kinetic.rubber_band = false;
     }
@@ -265,22 +235,9 @@ mod windows {
     };
     use windows_sys::Win32::System::Threading::GetCurrentThreadId;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
-        CallNextHookEx, EnumThreadWindows, SetWindowsHookExW, SystemParametersInfoW,
-        UnhookWindowsHookEx, CBT_CREATEWNDW, HCBT_ACTIVATE, HCBT_CREATEWND, HHOOK,
-        SPI_GETCLIENTAREAANIMATION, WH_CBT, WS_CHILD,
+        CallNextHookEx, EnumThreadWindows, SetWindowsHookExW, UnhookWindowsHookEx, CBT_CREATEWNDW,
+        HCBT_ACTIVATE, HCBT_CREATEWND, HHOOK, WH_CBT, WS_CHILD,
     };
-
-    /// Whether the user turned the animation effects of Windows off; false
-    /// when Windows does not say.
-    #[cfg_attr(test, allow(dead_code))]
-    pub fn animations_off() -> bool {
-        let mut on = 1i32;
-        // SAFETY: gets a BOOL
-        let known = unsafe {
-            SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, (&raw mut on).cast(), 0) != 0
-        };
-        known && on == 0
-    }
 
     thread_local! {
         static HOOK: Cell<HHOOK> = const { Cell::new(std::ptr::null_mut()) };
@@ -445,19 +402,14 @@ mod tests {
     fn the_style_comes_back() {
         let usual = Style::default();
         let mut s = usual.clone();
-        style(&mut s, false, true, true);
+        style(&mut s, false, true);
         assert_eq!(s.scroll_animation, ScrollAnimation::none());
         assert_eq!(s.animation_time, usual.animation_time);
         assert!(s.visuals.text_cursor.blink);
-        style(&mut s, true, true, true);
+        style(&mut s, true, true);
         assert_eq!(s.animation_time, 0.0);
         assert!(!s.visuals.text_cursor.blink);
-        // only Windows' animations are off
-        style(&mut s, false, false, true);
-        assert_eq!(s.scroll_animation, ScrollAnimation::none());
-        assert_eq!(s.spacing, usual.spacing);
-        assert_eq!(s.animation_time, usual.animation_time);
-        style(&mut s, false, false, false);
+        style(&mut s, false, false);
         assert_eq!(s, usual);
     }
 }

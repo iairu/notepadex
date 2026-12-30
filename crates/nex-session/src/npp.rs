@@ -66,7 +66,6 @@ fn code_page(encoding: &str) -> i64 {
 /// Language menu name, and caret and anchor in bytes. `word_wrap` is View >
 /// Word wrap, which Notepad++ keeps per file.
 pub fn to_xml(session: &Session, word_wrap: bool) -> String {
-    let views = session.tabs.iter().map(|t| t.view).max().unwrap_or(0) + 1;
     let focus_view = session.tabs.get(session.active).map_or(0, |t| t.view);
     let mut out = String::from("<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<NotepadPlus>\n");
     out.push_str(&format!(
@@ -77,7 +76,7 @@ pub fn to_xml(session: &Session, word_wrap: bool) -> String {
         out.push_str(&format!(" nexActiveView=\"{focus_view}\""));
     }
     out.push_str(">\n");
-    for (element, range) in [("mainView", 0..1), ("subView", 1..views.max(2))] {
+    for (element, range) in [("mainView", 0..=0), ("subView", 1..=usize::MAX)] {
         let tabs: Vec<&TabState> = session
             .tabs
             .iter()
@@ -86,7 +85,7 @@ pub fn to_xml(session: &Session, word_wrap: bool) -> String {
         // the second view's shown file; with more views, the first one's
         let active = tabs
             .iter()
-            .position(|t| t.shown && t.view == range.start)
+            .position(|t| t.shown && t.view == *range.start())
             .or_else(|| tabs.iter().position(|t| t.shown))
             .unwrap_or(0);
         if tabs.is_empty() {
@@ -346,6 +345,16 @@ mod tests {
         )
         .unwrap();
         assert!(empty.tabs.is_empty());
+    }
+
+    /// From a damaged session file.
+    #[test]
+    fn a_view_with_a_huge_number_is_written() {
+        let session = Session {
+            tabs: vec![file("/a.txt", 0), file("/b.txt", usize::MAX)],
+            ..Default::default()
+        };
+        assert!(to_xml(&session, false).contains("/b.txt"));
     }
 
     #[test]
