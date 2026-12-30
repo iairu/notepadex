@@ -512,6 +512,25 @@ pub const VIEW: &[Setting] = &[
         get: |a| yes_no(a.settings.scroll_marks).into(),
         set: |a, v| a.settings.scroll_marks = is_true(v),
     },
+    // View > Compare: how it looks (crate::compare)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "compareModern",
+        get: |a| yes_no(a.compare_look.modern).into(),
+        set: |a, v| a.compare_look.modern = is_true(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "compareUnified",
+        get: |a| yes_no(a.compare_look.unified).into(),
+        set: |a, v| a.compare_look.unified = is_true(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "compareHideUnchanged",
+        get: |a| yes_no(a.compare_look.hide_same).into(),
+        set: |a, v| a.compare_look.hide_same = is_true(v),
+    },
     // View > Hide Passwords and Keys (crate::conceal)
     Setting {
         gui_config: "NotepadEXView",

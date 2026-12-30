@@ -970,6 +970,9 @@ pub fn decorate(app: &mut App) {
         let extra = &app.npp.views[second as usize];
         let data = app.npp.docs.get(&holder);
         let mut decor = decor_of(extra, data);
+        if app.compare_look.modern {
+            crate::compare::modernise(&mut decor, app.theme.is_dark());
+        }
         crate::debugger::decorate(app, i, &mut decor);
         crate::repl::decorate(app, i, &mut decor);
         crate::test_explorer::decorate(app, i, &mut decor);

@@ -398,6 +398,8 @@ pub struct App {
     /// View > Compare: the comparisons shown in place of tabs' editors,
     /// by tab id (crate::compare).
     pub compares: std::collections::HashMap<u64, crate::compare::Compare>,
+    /// Classic or modern, one column or two (crate::compare).
+    pub compare_look: crate::compare::Look,
     /// Folders compared in tabs (crate::folder_compare).
     pub folder_compare: crate::folder_compare::State,
     /// The three-way merge editor (crate::merge).
@@ -1639,6 +1641,7 @@ impl App {
             prefs_style: Default::default(),
             setup: Default::default(),
             compares: Default::default(),
+            compare_look: Default::default(),
             folder_compare: Default::default(),
             merge: Default::default(),
             images: Default::default(),

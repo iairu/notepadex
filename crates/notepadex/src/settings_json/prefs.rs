@@ -1360,6 +1360,27 @@ const VIEW: &[ViewRow] = &[
     ),
     (
         "view",
+        "compare_modern_look",
+        "NotepadEXView/compareModern",
+        Bool,
+        "View > Compare > Modern Look",
+    ),
+    (
+        "view",
+        "compare_unified",
+        "NotepadEXView/compareUnified",
+        Bool,
+        "View > Compare > Unified View",
+    ),
+    (
+        "view",
+        "compare_hide_unchanged",
+        "NotepadEXView/compareHideUnchanged",
+        Bool,
+        "View > Compare > Hide Unchanged Lines",
+    ),
+    (
+        "view",
         "hide_passwords",
         "NotepadEXView/hideSecrets",
         Bool,
