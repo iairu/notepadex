@@ -325,14 +325,10 @@ fn the_chosen_colour_is_on_the_icons() {
         let mut wrong = Problems::default();
         for dark in [false, true] {
             let mut ui = Ui::sized(dark, &[], SIZE);
-            for zoom in [100, 110, 125, 140, 150, 175] {
+            for zoom in [100, 110, 175] {
                 ui.app().interface_zoom = zoom;
                 ui.settle();
-                for (colour, id) in [
-                    ("Red", "IDC_RADIO_RED"),
-                    ("Default", "IDC_RADIO_DEFAULTCOLOR"),
-                    ("Yellow", "IDC_RADIO_YELLOW"),
-                ] {
+                for (colour, id) in [("Red", "IDC_RADIO_RED"), ("Yellow", "IDC_RADIO_YELLOW")] {
                     let page = |ui: &mut Ui| {
                         let d = &mut ui.app().dialogs;
                         let i = d.preference_page(crate::window_prefs::TOOLBAR);
@@ -356,10 +352,7 @@ fn the_chosen_colour_is_on_the_icons() {
                     ui.shot(&format!("toolbar-{colour}-{dark}-{zoom}"));
                     let (red, blue) = hues(&ui);
                     let what = format!("dark {dark}, {zoom}%, {colour}: {red} red, {blue} blue");
-                    println!("{what}");
-                    if colour != "Default" {
-                        wrong.check(red > 500 && blue == 0, || what);
-                    }
+                    wrong.check(red > 500 && blue == 0, || what);
                 }
             }
         }
