@@ -13,7 +13,7 @@ description: Open een map als werkruimte om bestanden te bekijken, maken, hernoe
 <ol class="steps" data-howto="Een map als werkruimte openen in NotepadEX">
 <li>Kies <b>Bestand &gt; Map als werkruimte openen...</b>, of sleep een map naar het venster.</li>
 <li>Kies de map. Het paneel <b>Map als werkruimte</b> opent met de boom ervan.</li>
-<li>Dubbelklik op een bestand om het te openen. Open op dezelfde manier meer mappen: elke map wordt een extra hoofdmap in de boom.</li>
+<li>Dubbelklik op een bestand om het te openen, of sleep het op de editor. Een daarheen gesleepte map opent elk bestand erin en in haar submappen; zijn het er meer dan 200, dan zegt NotepadEX hoeveel en vraagt het eerst. Open meer mappen op dezelfde manier: elke wordt een extra hoofdmap van de boom.</li>
 </ol>
 <p>Vanuit een terminal doet <code>notepadex -openFoldersAsWorkspace ~/src/app</code> hetzelfde. Klik met de rechtermuisknop op een tabblad en kies <b>Openen in &gt; Bevattende map als werkruimte openen</b> om de map van dat bestand toe te voegen.</p>
 </div><!-- /panel -->
@@ -21,18 +21,97 @@ description: Open een map als werkruimte om bestanden te bekijken, maken, hernoe
 <p>In Chrome, Edge en andere Chromium-browsers op een computer opent <b>Bestand &gt; Map als werkruimte openen...</b> een map en schrijft <b>Bestand &gt; Opslaan</b> rechtstreeks naar de bestanden. Klik bij uw volgende bezoek in de Verkenner op <b>Allow Access</b> om verder te gaan. Andere browsers openen een alleen-lezen kopie van de map, en opslaan downloadt het bestand.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Of een map die je naar het venster sleept als werkruimte opent of al zijn bestanden opent, stel je in via <b>Instellingen &gt; Voorkeuren &gt; Standaardmap</b>.</p>
+<p>Of een op het venster gesleepte map als werkruimte opent of al haar bestanden opent, stel je in bij <b>Instellingen &gt; Voorkeuren &gt; Standaardmap</b>. Ook daar wordt gevraagd bij meer dan 200 bestanden.</p>
 
 <h2>Bestanden maken, hernoemen en verwijderen</h2>
 <p>Het paneel van Notepad++ kan alleen bladeren. Klik in NotepadEX met de rechtermuisknop op een map of bestand in de boom voor:</p>
 <ul>
 <li><b>New File...</b> en <b>New Folder...</b>, aangemaakt in de map waarop je klikte;</li>
-<li><b>Naam wijzigen...</b> en <b>Verwijderen</b> (een bestand dat in een tabblad open is, wordt mee hernoemd);</li>
+<li><b>Naam wijzigen...</b> en <b>Verwijderen</b> (een in een tabblad geopend bestand wordt mee hernoemd, en <a href="/docs/notes/linked-notes-and-graph/#rename">koppelingen in notities</a> kunnen volgen);</li>
 <li><b>Pad kopiëren</b> en <b>Bestandsnaam kopiëren</b>;</li>
 <li><b>Open Terminal Here</b>, dat de <a href="/docs/code/terminal/">terminal</a> in die map opent;</li>
 <li><b>Reveal in File Manager</b>, dat het item toont in Verkenner, Finder of je bestandsbeheerder.</li>
 </ul>
 <p>In een git-repository krijgen de namen een kleur naar hun <a href="/docs/code/git/">git-status</a>, zoals in Zed en VS Code. Symbolische koppelingen worden alleen gevolgd als <b>Voorkeuren &gt; Overig</b> dat toestaat.</p>
+
+<h2 id="trust">Een map vertrouwen</h2>
+<p>De eigen bestanden van een project kunnen programma's starten: de instellingen noemen een formatter, de bouwbestanden draaien als een taalserver ze laadt, en de git-instellingen kunnen opdrachten bevatten. Daarom vraagt NotepadEX <b>Do you trust this folder?</b> de eerste keer dat een van deze zou starten. Je kunt alles lezen, doorzoeken en bewerken voordat je antwoordt.</p>
+<p>Totdat je de map vertrouwt:</p>
+<ul>
+<li>draaien <a href="/docs/code/formatting/">Prettier en andere opmaakprogramma's</a> niet, en opslaan slaat het bestand op zoals het is.</li>
+<li>worden <a href="/docs/code/language-servers/">taalservers</a> er niet voor gestart of gedownload. De eigen aanvulling en controles van NotepadEX werken nog.</li>
+<li>toont <a href="/docs/code/git/">Git</a> de branch en je wijzigingen, maar voert het geen hooks uit, en vraagt het bevestiging voordat het staget, commit, pullt of pusht. Kunnen de instellingen van de repository een programma starten, dan wacht git helemaal.</li>
+<li>draaien tests niet bij elke opslag, wordt de Python-omgeving van het project niet gebruikt in nieuwe terminals en notebooks, starten devcontainers niet en maakt de agent geen kopieën van het project.</li>
+</ul>
+<p>draaien taken, tests, debuggen, notebookcellen en terminals die je zelf start in de <a href="#restricted-mode">Beperkte modus</a>, zonder je andere bestanden en zonder internet.</p>
+<p><b>Trust Folder</b> geldt ook voor alle mappen erin, en <b>Trust Everything in</b> de map erboven is voor de plek waar je je eigen projecten bewaart. <b>Don't Trust</b> wordt ook onthouden: de statusbalk zegt dan <b>Not trusted</b>, en een klik daarop vraagt opnieuw. Sluit je de vraag, dan vraagt NotepadEX het bij de volgende start opnieuw. <b>Bestand &gt; Trusted Folders...</b> toont je antwoorden en wijzigt ze. Ze blijven op deze computer en worden niet gesynchroniseerd.</p>
+<p>Een los geopend bestand, buiten een map, krijgt de meeste taalservers zonder vraag, omdat die het project eromheen niet zien.</p>
+
+<h2 id="program-access">Wat programma's mogen openen</h2>
+<p>AI-agents zoals Claude Code, MCP-servers en taalservers zijn eigen programma's. Op Linux en macOS beperkt NotepadEX ze tot het project, hun eigen bestanden en de op je computer geïnstalleerde hulpmiddelen. Je documenten, andere projecten, SSH-sleutels, opgeslagen wachtwoorden en browsers blijven gesloten voor hen en voor elk programma dat ze starten.</p>
+<p><b>Bestand &gt; Program Access...</b> wijzigt dit:</p>
+<ul>
+<li>Vink een vakje bovenaan uit om agents, MCP-servers of taalservers niet meer te beperken.</li>
+<li>Vink het vakje van één programma onder <b>Programs</b> uit als het al je bestanden nodig heeft. Programma's staan in de lijst zodra ze hebben gedraaid.</li>
+<li><b>Allow a Folder...</b> opent een andere map voor allemaal, zoals een bibliotheek naast je project. Vink <b>May change it</b> aan als ze daar ook mogen schrijven.</li>
+</ul>
+<p>De programma's starten opnieuw met de nieuwe keuze. Die blijft op deze computer en wordt niet gesynchroniseerd.</p>
+<p>Een agent kan je SSH-sleutels niet gebruiken, dus push via SSH vanuit NotepadEX of een terminal. Mislukken opdrachten die Codex uitvoert, laat Codex dan vrij: het heeft een eigen beperking. Taken, tests, terminals en notebooks hebben <a href="#restricted-mode">eigen beperkingen</a>. Programma's op servers, in WSL en in devcontainers zijn niet beperkt. Op Linux vereist dit versie 5.13 of nieuwer.</p>
+<p>Druk op Windows eerst op <b>Set Up...</b> in dat venster. NotepadEX voegt dan een Windows-gebruiker toe waaronder deze programma's draaien, en Windows vraagt één keer om een beheerder. Tot dan kunnen ze al je bestanden openen. Daarna kunnen ze nog wel mappen buiten je gebruikersmap die elke gebruiker van de computer mag lezen, lezen maar niet wijzigen. De eerste start in een groot project duurt langer. Programma's uit de Microsoft Store draaien niet zo. <b>Verwijderen...</b> verwijdert de gebruiker weer.</p>
+
+<h2 id="program-sites">Waar programma's verbinding mee mogen maken</h2>
+<p>Kies in <b>Bestand &gt; Program Access...</b> <b>Only these sites</b> naast een programma en schrijf één site per regel: <code>api.example.com</code>, <code>*.example.com</code> voor alle subdomeinen of <code>localhost:3000</code> voor iets op je computer. De lijst begint met de sites die het programma tot nu toe heeft gebruikt. Vraagt het om een andere, dan blokkeert NotepadEX die en biedt aan haar toe te staan.</p>
+<p><b>Bestand &gt; Program Connections...</b> toont welk programma met welke site verbinding heeft gemaakt, wanneer, hoeveel het heeft verstuurd en wat is geblokkeerd. Alleen de namen van sites worden bewaard, op deze computer. Een programma dat met elke site mag verbinden, kan dat ook op manieren die niet in de lijst staan.</p>
+<p>Een beperkt programma dat geen proxy kan gebruiken, zoals een in Java geschreven programma, kan helemaal niet verbinden. Op Windows moet de Windows Firewall aanstaan, en heb je Program Access met een eerdere versie ingesteld, druk dan één keer op <b>Set Up Sites...</b>.</p>
+<p>Op Windows staan je Notepad++-plug-ins ook in de lijst. Zie <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">wat een beperkte plug-in kan openen</a>.</p>
+
+<h2 id="restricted-mode">Beperkte modus: de code van een project uitvoeren zonder je andere bestanden</h2>
+<p>In een map die je niet <a href="#trust">vertrouwt</a>, of waarover je nog niet hebt geantwoord, draaien de taken van het project, de tests, de programma's die je debugt, terminals en notebooks in de Beperkte modus. Ze openen het project, het systeem en de op je computer geïnstalleerde hulpmiddelen. Je documenten, andere projecten, SSH-sleutels, opgeslagen wachtwoorden en browsers blijven voor ze gesloten, en ze krijgen de sleutels en wachtwoorden in je omgevingsvariabelen niet, zoals <code>GITHUB_TOKEN</code>. De terminal zegt <b>(restricted)</b> naast de naam van de taak, en <b>Restricted</b> boven een terminal.</p>
+<p>De code verbindt met geen enkele site totdat je dat toestaat. Als ze het probeert, noemt NotepadEX de site en biedt aan haar toe te staan. Wat op je eigen computer draait, zoals een ontwikkelserver of database, blijft bereikbaar.</p>
+<p><b>Uitvoeren &gt; Restricted Mode...</b> wijzigt dit:</p>
+<ul>
+<li>Kies onder <b>Use Restricted Mode</b> mappen die je niet vertrouwt, elke map of alleen de mappen die je kiest. In een vertrouwde map geldt het ook voor formatters.</li>
+<li>Vink <b>For terminals and notebooks too</b> uit om die zonder beperkingen te draaien.</li>
+<li><b>Run this project's code in Restricted Mode</b> zet het aan of uit voor het project van het geopende bestand.</li>
+<li><b>Allow a Folder...</b> opent een andere map voor de code van dit project, zoals een bibliotheek ernaast. Vink <b>May change it</b> aan als ze daar ook mag schrijven.</li>
+<li><b>It may connect to</b> bevat de sites die de code van dit project mag gebruiken, één per regel, zoals bij <a href="#program-sites">andere programma's</a>. <b>Any site</b> heft de beperking op.</li>
+</ul>
+<p>Wat het niet doet:</p>
+<ul>
+<li>De code kan het project zelf en de downloadcaches van hulpmiddelen zoals cargo en npm wijzigen. Wat ze daar achterlaat, kan later zonder beperkingen draaien.</li>
+<li>Op SSH-servers, in WSL en in devcontainers geldt het ook, als die Linux 5.13 of nieuwer draaien op een x64- of ARM64-processor. Op een andere server, zoals een Mac, draait code uit mappen die je niet vertrouwt zonder beperkingen. In een devcontainer kan kwaadwillige code de sitebeperking omzeilen. Taalservers en agents die daar draaien, hebben geen beperkingen.</li>
+<li>Een beperkte terminal gebruikt niet je eigen opstartbestanden en geschiedenis, en <code>sudo</code> en SSH-sleutels werken er niet in. Een al geopende terminal houdt zijn beperkingen: open een nieuwe nadat je de map hebt vertrouwd.</li>
+<li>Een programma dat geen proxy kan gebruiken, zoals een in Java geschreven programma, bereikt geen enkele site, ook geen toegestane.</li>
+<li>Op Windows kan een beperkt notebook worden herstart maar niet onderbroken.</li>
+<li>Op Linux hebben programma's met vensters Wayland nodig, en Docker is gesloten. Sommige systemen, zoals recente versies van Ubuntu, laten NotepadEX de diensten van het bureaublad niet afsluiten, die programma's zonder beperkingen kunnen starten. Het venster zegt dat dan.</li>
+<li>De debugger kan niet koppelen aan een programma dat erbuiten draait.</li>
+</ul>
+<p>Het vereist hetzelfde als <a href="#program-access">Program Access</a>: Linux 5.13 of nieuwer, macOS, of op Windows de gebruiker die <b>Bestand &gt; Program Access...</b> instelt. Zonder dat draait code uit mappen die je niet vertrouwt zonder beperkingen, en draait code van projecten waarvoor je de Beperkte modus hebt gekozen niet.</p>
+
+<h2 id="new-window">Een submap in een nieuw venster openen</h2>
+<p>Klik met rechts op een map in de boom en kies <b>Open in New Window</b>. Een tweede NotepadEX-venster opent met die map als werkruimte, en het eerste venster blijft zoals het is. Elk venster onthoudt zijn eigen mappen. Hiervoor is de desktop-app nodig.</p>
+
+<h2 id="parent-folder">De werkruimte uitbreiden naar een bovenliggende map</h2>
+<p>Heb je een te diepe map geopend, klik dan met rechts op haar naam bovenaan de boom, of op de lege ruimte eronder, en kies <b>Expand Workspace to Parent Folder</b>. Kies een van de mappen erboven: die neemt de plaats van de map in hetzelfde venster in, en de boom blijft open waar je was. Het menu <b>&#8943;</b> van het paneel heeft hetzelfde item.</p>
+<p><b>Undo Expand Workspace</b> in dezelfde menu's gaat terug, één stap per keer, totdat je afsluit of de mappen op een andere manier wijzigt.</p>
+
+<h2 id="narrow">De werkruimte beperken tot één map</h2>
+<p>Klik met rechts op een map in de boom en kies <b>Narrow Workspace to This Folder</b>. Die wordt in hetzelfde venster de enige map van de werkruimte, en je geopende bestanden blijven open. <b>Undo Narrow Workspace</b>, in het menu van de mapnaam bovenaan de boom, brengt de eerdere mappen terug.</p>
+
+<h2 id="close">De werkruimte sluiten</h2>
+<p>Klik met rechts op de mapnaam bovenaan de boom, of op de lege ruimte eronder, en kies <b>Close This Workspace</b>, naast <b>Expand Workspace to Parent Folder</b>. Elke map verdwijnt uit het paneel, en je geopende bestanden blijven open, met hun niet-opgeslagen wijzigingen. Het menu <b>&#8943;</b> van het paneel heeft hetzelfde item. Om maar één van meerdere mappen te verwijderen, klik je er met rechts op en kies je <b>Remove Folder from Workspace</b>.</p>
+
+<h2 id="saved-workspaces">Een werkruimte opslaan en ernaar terugkeren</h2>
+<p><b>Bestand &gt; Workspaces &gt; Save Workspace...</b> geeft wat je open hebt een naam. Je hebt er geen map voor nodig: een paar bestanden met een indeling die je bevalt zijn genoeg. Een opgeslagen werkruimte bevat:</p>
+<ul>
+<li>de geopende bestanden, met hun tabbladen, cursors en bladwijzers;</li>
+<li>de gesplitste weergaven en hun grootte;</li>
+<li>de panelen, inclusief de terminal en het Agent Panel, met hun plaatsen en groottes;</li>
+<li>de mappen van de Verkenner, als die er zijn.</li>
+</ul>
+<p>Om er een te openen kies je de naam in <b>Bestand &gt; Workspaces</b>, of typ je die in het opdrachtenpalet. Ze neemt de plaats in van wat open is. Documenten met niet-opgeslagen wijzigingen en documenten zonder bestand blijven open, zodat er niets verloren gaat, maar ze horen pas bij een werkruimte als je ze in een bestand opslaat.</p>
+<p>Zolang een werkruimte open is, houdt NotepadEX haar actueel: verplaats een paneel of open een bestand, en de volgende keer is het er. Ze komt ook terug als je NotepadEX start. <b>Close This Workspace</b> laat haar zoals ze is, net als een recente map openen. Een bestand dat ontbreekt, bijvoorbeeld op een schijf die niet is aangesloten, blijft in de werkruimte en opent weer als het terug is. Om ontbrekende bestanden eruit te halen sla je de werkruimte opnieuw onder dezelfde naam op.</p>
+<p><b>Rename Workspace...</b> en <b>Delete Workspace</b> staan in hetzelfde menu. Een werkruimte verwijderen verwijdert de bestanden ervan niet. Werkruimtes worden op je computer bewaard en niet gesynchroniseerd; <a href="/docs/files/sessions-and-backup/#move">back-ups</a> bevatten ze.</p>
 
 <h2>Projectpanelen</h2>
 <p><b>Beeld &gt; Project &gt; Projectpaneel 1</b> (2 en 3 werken hetzelfde) opent een paneel dat één werkruimtebestand bevat in de indeling van Notepad++, dus werkruimten die je in Notepad++ hebt gemaakt, openen zoals ze zijn.</p>

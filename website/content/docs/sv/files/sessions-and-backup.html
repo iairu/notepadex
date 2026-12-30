@@ -13,6 +13,14 @@ description: Hur NotepadEX öppnar dina filer igen och behåller osparade ändri
 <p><b>Kom ihåg otillgängliga filer från föregående session</b> behåller en flik för en fil som saknas vid start, till exempel på en enhet som inte är ansluten, i stället för att släppa den.</p>
 <p>För att starta en gång utan den senaste sessionen kör du <code>notepadex -nosession</code>.</p>
 
+<h2 id="layout-and-views">Delad layout och dokumentvyer</h2>
+<p>Delade vyer kommer tillbaka där de var, bredvid eller ovanför varandra och så stora du lämnade dem, var och en med sina flikar. Om alla filer i en vy är borta tar grannen platsen.</p>
+<p>Varje dokument kommer också tillbaka så som du senast såg det: en logg i <a href="/docs/files/log-viewer/">loggvisaren</a> eller som text, en anteckning med <a href="/docs/notes/live-markdown/">Markdown-redigering i realtid</a> på eller av, en fil i hex och en teckning, tavla, bild eller PDF som sig själv eller som text.</p>
+
+<h2 id="panels">Varje arbetsytas paneler</h2>
+<p>NotepadEX kommer ihåg vilka paneler som är öppna för varje <a href="/docs/files/workspace-and-projects/">arbetsyta</a>, inklusive terminalen, agentpanelen, skriptkonsolen, Debugger och sökresultaten, med plats och storlek. De kommer tillbaka när du startar NotepadEX och när du öppnar mappen igen. Arbete utan mapp räknas som en egen arbetsyta. En mapp du öppnar för första gången behåller panelerna du har öppna just då. Vill du ha mer än en layout, även utan mapp, <a href="/docs/files/workspace-and-projects/#saved-workspaces">sparar du en arbetsyta</a>.</p>
+<p>Detta sparas bara på din dator och synkroniseras inte. I flerinstansläge och med <code>-nosession</code> kommer bara panelerna förbockade under <b>Inställningar &gt; Flera instanser och datum &gt; Panel State</b> tillbaka vid start. Notepad++-insticksprograms paneler är desamma i alla arbetsytor.</p>
+
 <h2 id="snapshot">Ögonblicksbild av sessionen och regelbunden säkerhetskopiering</h2>
 <p>Med <b>Ta ögonblicksbilder av sessioner och säkerhetskopiera regelbundet</b> påslaget (standard) behåller NotepadEX också dina osparade ändringar, och dokument som aldrig har sparats alls, med några sekunders mellanrum (7 som standard, inställt bredvid kryssrutan). När du avslutar frågar programmet då inte om du vill spara: allt kommer tillbaka som det var, fortfarande osparat, även efter en krasch eller ett strömavbrott.</p>
 <div class="os">
@@ -22,6 +30,108 @@ description: Hur NotepadEX öppnar dina filer igen och behåller osparade ändri
 <div data-os="web" data-label="Webbapp"><p>Webbappen fungerar alltid så här: dina flikar och din osparade text sparas i webbläsarens lagring för den här webbplatsen. Om du rensar webbplatsens data i webbläsaren försvinner de.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Stänger du av ögonblicksbilden beter sig NotepadEX som en klassisk redigerare igen: den frågar om varje osparat dokument när du stänger det.</p>
+
+<h2 id="automatic-saving">Automatisk sparning</h2>
+<p>Ögonblicksbilden behåller dina ändringar, men filerna förblir som de var tills du sparar dem. Vill du att NotepadEX även sparar filerna öppnar du <b>Arkiv &gt; Automatic Saving...</b> i skrivbordsprogrammet. Det är avstängt tills du slår på det där.</p>
+<ul>
+<li><b>Save files automatically in all folders</b> slår på det för alla filer, utom i mappar som har ett eget val.</li>
+<li><b>After a pause of</b> sparar när du inte har skrivit så länge (1 sekund som standard).</li>
+<li><b>When I switch to another tab or program</b> sparar dokumentet du lämnar, eller alla när du går till ett annat program. Med något av valen sparas en flik utan fråga när den stängs.</li>
+<li><b>Folders</b> kan ha ett eget val: <b>Saves itself</b> eller <b>Saved by hand</b>. Det gäller allt i mappen, och närmaste mapp vinner.</li>
+</ul>
+<p>Att känna till om det:</p>
+<ul>
+<li>Om ett annat program har ändrat filen frågar NotepadEX innan det skriver över ändringen. Trycker du på <b>Avbryt</b> sparas filen inte av sig själv igen förrän du sparar den. En borttagen fil skapas inte på nytt.</li>
+<li>Om en fil inte kan sparas, eller tecken skulle gå förlorade i dess kodning, säger statusfältet det. Spara filen själv för att fortsätta.</li>
+<li>Filer formateras inte när de sparas av sig själva, och efter en paus behåller raden du skriver på sina avslutande blanksteg.</li>
+<li><b>Säkerhetskopiera vid sparning</b> kopierar versionen från före den första automatiska sparningen, inte varje.</li>
+<li>Filer på en server skickas när du byter bort, inte efter varje paus, om inte pausen är det enda val du har bockat för.</li>
+<li>Dokument utan fil, arbetsböcker, PDF-filer och filer för stora att läsa in sparas för hand.</li>
+</ul>
+
+<h2 id="undo-after-restart">Ångra efter en omstart</h2>
+<p>I skrivbordsprogrammet tar <kbd>Ctrl+Z</kbd> även tillbaka det du gjorde innan du stängde NotepadEX, eller innan det kraschade. Detta fungerar i dokument du inte har sparat och i sparade filer som var öppna.</p>
+<ul>
+<li>Ångrastegen innehåller text du har tagit bort, så de sparas bara krypterade. Utan nyckelring, eller i en inställningsmapp vald med <code>-settingsDir</code>, anger du ett <a href="#master-password">huvudlösenord</a> för att ha dem efter en omstart.</li>
+<li>Om ett annat program ändrade en fil medan NotepadEX var stängt öppnas den filen utan sina ångrasteg.</li>
+<li>Ett <a href="/docs/files/password-protected-files/">lösenordsskyddat dokument</a> får tillbaka sina ångrasteg när du låser upp dess osparade ändringar. Utan osparade ändringar börjar det utan dem.</li>
+<li>Dokument som andra har redigerat med dig börjar utan ångrasteg.</li>
+<li>Att stänga en flik glömmer dess ångrasteg.</li>
+</ul>
+<p>Stäng av detta genom att avmarkera <b>Inställningar &gt; Säkerhetskopiering &gt; Keep the undo history of open documents after a restart, encrypted</b>. Det som har sparats tas bort.</p>
+
+<h2 id="closed-without-saving">Dokument stängda utan att sparas</h2>
+<p>Om du stänger ett dokument och svarar <b>Nej</b> när NotepadEX frågar om det ska sparas kan du fortfarande få tillbaka texten i 7 dagar:</p>
+<ul>
+<li><b>Arkiv &gt; Återställ stängd fil</b> (<kbd>Ctrl+Shift+T</kbd>) för tillbaka det du senast stängde, med ändringarna du inte sparade.</li>
+<li><b>Arkiv &gt; Closed Without Saving</b> listar alla dessa dokument med tiden då du stängde dem. <b>Delete All</b> längst ner tar bort dem för gott.</li>
+</ul>
+<p>Texten och namnen sparas krypterade på den här datorn. Där NotepadEX inte kan kryptera dem, till exempel utan nyckelring i Linux och utan <a href="#master-password">huvudlösenord</a>, skrivs ingenting till disken och dokumenten kan bara återfås tills du stänger fönstret. I webbappen kan de återfås tills du lämnar sidan. <a href="/docs/files/password-protected-files/">Lösenordsskyddade dokument</a> och filer för stora att läsa in sparas inte.</p>
+<p>Stäng av detta genom att avmarkera <b>Inställningar &gt; Säkerhetskopiering &gt; Keep documents closed without saving for 7 days, encrypted</b>. Dokument som redan sparats finns kvar tills tiden gått ut eller du tar bort dem.</p>
+
+<h2 id="encryption">Osparad text krypteras</h2>
+<p>I skrivbordsprogrammet är texten i ögonblicksbilden krypterad. Nyckeln finns i Autentiseringshanteraren i Windows, Nyckelringen i macOS eller nyckelringen i Linux. Andra användare av datorn, säkerhetskopior och program som söker igenom dina filer ser inget läsbart. Ett program som körs under ditt eget konto kan fortfarande be om nyckeln, som NotepadEX gör.</p>
+<ul>
+<li>Det NotepadEX sparar för att <a href="/docs/search/find-in-files/#undo">ångra Ersätt i filer efter en omstart</a> krypteras på samma sätt.</li>
+<li>Text som en tidigare version har lagrat öppnas som förut och krypteras när NotepadEX lagrar den igen.</li>
+<li>Om nyckeln inte kan läsas när NotepadEX startar, till exempel för att nyckelringen är låst, säger NotepadEX det och lämnar texten där den är. Den öppnas vid nästa start då nyckeln kan läsas.</li>
+<li>Namnen på dina filer och det du själv sparar till filer krypteras inte. För det finns <a href="/docs/files/password-protected-files/">lösenordsskyddade filer</a>.</li>
+<li>Utan nyckelring (i Linux: <code>secret-tool</code> och en igång nyckelring), och i en inställningsmapp vald med <code>-settingsDir</code>, som kan flyttas mellan datorer, krypteras texten inte om du inte anger ett <a href="#master-password">huvudlösenord</a>.</li>
+</ul>
+<p>Den krypterade texten öppnas bara på datorn som lagrade den. Vill du ta med den till en ny dator, eller behålla den när du installerar om systemet, <a href="#move">gör du en säkerhetskopia</a>.</p>
+
+<h2 id="move">Flytta till en ny dator</h2>
+<p><b>Inställningar &gt; Back Up NotepadEX...</b> skriver allt NotepadEX sparar åt dig till en fil, krypterad med ett lösenord du väljer. Du väljer vad som ska med:</p>
+<ul>
+<li><b>Settings:</b> inställningar, kortkommandon, makron, teman, språk, profiler, skript, agentchattar och kanaler.</li>
+<li><b>Sessions, unsaved text and notes:</b> dina fönster och flikar, text du aldrig sparat och anteckningarna i inställningsmappen.</li>
+<li><b>Plugins and extensions</b>, med deras inställningar.</li>
+<li><b>Passwords and API keys</b> för AI-modeller, databaser, GitHub, GitLab, Jupyter och MCP-servrar.</li>
+</ul>
+<p>Installera NotepadEX på den nya datorn, välj <b>Inställningar &gt; Restore a Backup...</b> och starta om. Sessioner läggs till de som redan finns. Inställningar ersätts, och de gamla sparas i <code>before-restore</code> i inställningsmappen.</p>
+<ul>
+<li>Dina egna filer finns inte i säkerhetskopian, bara vilka som är öppna. Kopiera dem själv, till samma plats i din hemmapp, innan du startar om.</li>
+<li>Utan lösenordet kan ingen öppna säkerhetskopian.</li>
+<li>Logga in på <a href="/docs/sync/dropbox-sync/">Cloud Sync</a> igen på den nya datorn. Språkservrar och talmodeller laddas ner igen, liksom den inbyggda AI:ns modeller när du väljer Download.</li>
+<li>Återställ bara säkerhetskopior du har gjort själv: de har med sig skript och insticksprogram som körs.</li>
+</ul>
+<p>Webbappen har ingen säkerhetskopiering.</p>
+
+<h2 id="automatic-backups">Gör säkerhetskopior automatiskt</h2>
+<p><b>Inställningar &gt; Automatic Backups...</b> gör en sådan säkerhetskopia varje dag eller varje vecka, i bakgrunden:</p>
+<ol>
+<li>Välj <b>Every day</b> eller <b>Every week</b>, och en mapp. Bäst är en på en annan enhet, eller en som synkroniseras till molnet.</li>
+<li>Välj hur många säkerhetskopior som ska behållas. Äldre tas bort, men bara de som gjorts på det här sättet.</li>
+<li>Skriv ett lösenord två gånger och tryck på <b>Spara</b>. Den första säkerhetskopian görs direkt.</li>
+</ol>
+<p>Om NotepadEX inte körs när en säkerhetskopia ska göras gör det den efter nästa start. Om enheten inte är ansluten försöker det igen varje timme och talar om det. Du behöver lösenordet för att återställa en säkerhetskopia: NotepadEX lagrar det inte, och ingen kan återskapa det.</p>
+
+<h2 id="master-password">Huvudlösenord</h2>
+<p>Med ett huvudlösenord krypterar NotepadEX det det sparar åt dig på vilken dator som helst, även i Linux utan nyckelring och i en portabel inställningsmapp (<code>-settingsDir</code>) som du bär med dig på ett USB-minne. Det omfattar osparad text, dokument stängda utan att sparas, API-nycklar och de andra lösenorden sparade i inställningarna.</p>
+<ol>
+<li>Öppna <b>Inställningar &gt; Säkerhetskopiering</b> och tryck på <b>Master Password...</b></li>
+<li>Skriv ett lösenord två gånger och tryck på <b>Set Password</b>. Det som lagrats okrypterat krypteras nu.</li>
+</ol>
+<p>Från och med då frågar NotepadEX efter lösenordet när det startar. <b>Continue Without It</b> öppnar NotepadEX utan din förra session, och osparad text lagras inte förrän du anger lösenordet vid en senare start. Samma knapp i Inställningar ändrar eller tar bort lösenordet.</p>
+<p><b>Ingen kan återskapa ett glömt lösenord.</b> <b>Forgot the password?</b> låter dig börja om: dina filer påverkas inte, men osparad text och lösenord som krypterats med det kan inte öppnas längre.</p>
+<p>Webbappen har inget huvudlösenord.</p>
+
+<h2 id="lock">Lås NotepadEX när du är borta</h2>
+<p>Med ett huvudlösenord låser sig NotepadEX efter 10 minuter utan tangent eller mus, eller direkt med <b>Arkiv &gt; Lock NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). Det döljer dina filer, deras namn och alla fönster tills du anger lösenordet. Alla NotepadEX-fönster låses och låses upp tillsammans.</p>
+<p>För att ändra tiden eller stänga av det öppnar du <b>Inställningar &gt; Säkerhetskopiering &gt; Master Password...</b>. Har du inget huvudlösenord än ber <b>Lock NotepadEX</b> dig ange ett.</p>
+<p>Ingenting du har skrivit går förlorat, och arbetet fortsätter bakom låset: AI-agenter, uppgifter, synkronisering och delade dokument. Medan det är låst:</p>
+<ul>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Snabbanteckning</a> öppnas inte. Det du har skrivit i den finns kvar när du har låst upp.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Påminnelser</a> kommer fortfarande, men säger bara hur många uppgifter som förfaller.</li>
+<li><a href="/docs/files/live-preview/">Liveförhandsvisningen</a> pausar och fortsätter av sig själv. En sida som är öppen i webbläsaren ligger kvar på skärmen, och telefoner måste släppas in igen.</li>
+<li>Filer med <a href="#automatic-saving">automatisk sparning</a> sparas när det låses.</li>
+<li>AI-assistenter anslutna via <a href="/docs/integrations/claude-mcp/">MCP-servern</a> kan inte läsa dina dokument.</li>
+<li>Du kan avsluta. Om det finns osparade ändringar som inte kan sparas till nästa start förblir NotepadEX öppet och säger det.</li>
+</ul>
+<p>Låset är till för människor som går förbi din dator. Det skyddar inte filerna mot andra program, så lås även Windows, macOS eller Linux när du går.</p>
+
+<h2 id="background-save">Spara i bakgrunden</h2>
+<p>När du sparar tar NotepadEX texten som den är just då och skriver den medan du fortsätter skriva, så en stor fil eller en långsam nätverksenhet håller inte upp dig. Fliken förblir markerad som ändrad tills filen är skriven. Stänger du fliken eller fönstret under tiden stängs det när filen är sparad; misslyckas sparningen förblir det öppet och talar om varför.</p>
 
 <h2 id="session-files">Spara och läs in sessionsfiler</h2>
 <p>En sessionsfil listar en uppsättning öppna filer, så att du kan växla mellan hela projekt. <b>Arkiv &gt; Spara session...</b> skriver de öppna flikarna till en fil, och <b>Arkiv &gt; Ladda session...</b> öppnar filerna i en. Formatet är Notepad++:s, så sessioner från Notepad++ kan också läsas in.</p>
@@ -37,9 +147,9 @@ description: Hur NotepadEX öppnar dina filer igen och behåller osparade ändri
 <tr><td>Detaljerad säkerhetskopia</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> bredvid filen, en ny för varje sparning</td></tr>
 </tbody>
 </table>
-<p>Kryssa i <b>Anpassad mapp för säkerhetskopior</b> och välj en mapp för att spara kopiorna där i stället. För en historik över sparningar som du kan bläddra i och jämföra är <a href="/docs/files/local-history/">lokal historik</a> oftast smidigare.</p>
+<p>Bocka för <b>Anpassad mapp för säkerhetskopior</b> och välj en mapp för att spara kopiorna där i stället. Vill du ha en historik att bläddra i och jämföra med, ha filerna <a href="/docs/files/local-history/">i git</a>.</p>
 
 <h2 id="network-paths">Nätverkssökvägar</h2>
-<p>I Windows gör en fil som öppnas från en nätverksresurs (<code>\\server\share\...</code>) att Windows loggar in på den servern med ditt konto, vilket kan lämna ut dina inloggningsuppgifter till en server som du inte litar på. Därför frågar NotepadEX, precis som Notepad++, med en <b>Network Path Warning</b> innan det på egen hand öppnar en sådan fil: från den senaste sessionen vid start, från <b>Arkiv &gt; Ladda session</b>, från en arbetsyta i en projektpanel eller från en <code>file://</code>-länk. Filer som du själv öppnar med <b>Arkiv &gt; Öppna</b> eller på kommandoraden öppnas utan fråga.</p>
+<p>I Windows får öppnandet av en fil på en nätverksresurs (<code>\\server\share\...</code>) Windows att logga in på den servern med ditt konto, vilket kan lämna ut dina uppgifter till en server du inte litar på. Därför frågar NotepadEX, precis som Notepad++, med en <b>Network Path Warning</b> innan det öppnar en sådan fil på egen hand: från förra sessionen vid start, från <b>Arkiv &gt; Ladda session</b>, från en arbetsyta i projektpanelen eller från en <code>file://</code>-länk. Filer du själv öppnar med <b>Arkiv &gt; Början</b> eller på kommandoraden öppnas utan fråga. Bilder som ett dokument anger på en sådan server <a href="/docs/files/markdown-preview/#web-pictures">utelämnas tills du ber om dem</a>.</p>
 <figure><img src="/docs-img/network-path-warning.webp" alt="Dialogrutan Network Path Warning som frågar om en fil ska läsas in från en nätverksresurs"><figcaption>Network Path Warning.</figcaption></figure>
 <p>Dina svar, även servrar som du alltid tillåter, sparas i <code>serverWhiteList.xml</code> i inställningsmappen.</p>

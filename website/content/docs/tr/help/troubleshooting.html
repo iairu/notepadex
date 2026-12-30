@@ -15,10 +15,35 @@ description: Yaygın NotepadEX sorunlarına çözümler: ilk başlatma, açılma
 
 <h2 id="window">Pencere görünmüyor ya da yanlış görünüyor</h2>
 <ul>
-<li>NotepadEX, OpenGL ile çizer. Grafik sürücüleri düzgün çalışmayan bir bilgisayarda ya da sanal makinede önce sürücüleri güncelleyin.</li>
+<li id="graphics">NotepadEX OpenGL ile çizer. Çalışan bir OpenGL sürücüsü olmayan Windows'ta, örneğin uzak masaüstünde, sanal makinede ya da eski sürücüyle, bunun yerine gerekirse ekran kartı olmadan DirectX 12 kullanır. Hangisini kullandığını <b>? &gt; Derleme Bilgileri</b>, <b>Graphics</b> ardından gösterir.</li>
+<li>Pencere Windows'ta açılıyor ama yanlış görünüyorsa NotepadEX'i kapatıp <code>notepadex -graphics=directx</code> ile ya da daha yavaş olan, ekran kartsız çizim için <code>notepadex -graphics=software</code> ile başlatın. Linux'ta da her zaman başka bir yöntem ya da ekran kartıyla çizmek için <a href="/docs/customize/preferences/#graphics">Preferences &gt; Graphics</a> içinden seçin. NotepadEX seçiminizle çalışmazsa kendiliğinden geri döner.</li>
+<li id="rendering-mode">Harfler Windows'ta yanlış ya da çok ince görünüyorsa <b>Tercihler &gt; Çeşitli</b> içinde başka bir <b>Görselleştirme Modu</b> deneyin: GDI, DirectWrite ya da kontrast için Windows'un ClearType ayarlarına uyan, GDI DC'ye çizen DirectWrite. Hemen değişir. Kipler harfleri farklı çizer; sütunlar ve bitişik harfler aynı kalır.</li>
+<li>Bir ileti pencerenin çizilemediğini söylüyorsa ekran kartının ya da sanal makinenin sürücüsünü güncelleyin. İleti neyin denendiğini listeler.</li>
+<li>Bir ekran kartı sürücüsü NotepadEX'in başlarken kapanmasına neden oluyorsa <a href="#safe-start">güvenli başlatın</a>: Windows'ta güvenli başlatma OpenGL yerine DirectX ile çizer.</li>
 <li>Monitör değiştirdikten sonra NotepadEX ekranın dışında açılıyorsa, onu sol üste yerleştirmek için <code>notepadex -x0 -y0</code> ile başlatın.</li>
 <li>Başlık çubuğu masaüstünüze uymuyorsa <a href="/docs/customize/title-bar-and-palette/">Tercihler &gt; Title Bar</a> içinde <b>Use the system's title bar</b> kutusunu işaretleyin.</li>
 </ul>
+
+<h2 id="safe-start">NotepadEX başlar başlamaz kapanıyor ya da takılıyor</h2>
+<p>Yeniden açın. NotepadEX ilk 20 saniyesinde çöktüyse ya da siz sonlandırana kadar takıldıysa bu sefer nasıl başlayacağını sorar:</p>
+<ul>
+<li><b>Start Safely</b> eklentileri, başlangıç betiklerini, Zed uzantılarını ve son oturumu dışarıda bırakır. Hiçbir şey silinmez: oturum ve kaydedilmemiş metni sonraki normal açılışta açılır. Güvenli başlatmanın kendi oturumu yoktur; bu yüzden orada yazdıklarınızı kaydedin. <b>Safe Start</b> penceresindeki <b>Restart Normally</b> onu bitirir.</li>
+<li><b>Return to</b> önceki sürüm seçeneği, NotepadEX güncellenip yeni sürüm henüz düzgün başlamadığında görünür. Bkz. <a href="/docs/getting-started/updating/#return">Güncelleme</a>.</li>
+<li><b>Start Normally</b> her şeyle yeniden dener.</li>
+</ul>
+<p>Windows'ta düğmelerin adı <b>Evet</b>, <b>Hayır</b>, <b>Tamam</b> ve <b>İptal</b> olur; her birinin ne yaptığını metin söyler. Her zaman güvenli başlatmak için <code>notepadex -safeStart</code> komutunu çalıştırın.</p>
+
+<h2 id="slow-start">NotepadEX yavaş başlıyor</h2>
+<p><b>? &gt; Derleme Bilgileri</b>, <b>Start</b> ardından bu başlatmanın ne kadar sürdüğünü ve en uzun üç adımını gösterir. Son 20 başlatma, bu bilgisayarın ayarlar klasöründeki <code>starts.log</code> dosyasındadır; yavaş olanı sonradan arayabilirsiniz. Dosyada adımlar ve süreler vardır, dosya adlarınız yoktur. Windows'ta ilk satırı, NotepadEX'in kendi kodu başlamadan önceki süredir; bu Windows'a ve antivirüs programlarına gider.</p>
+<p><a href="{{newissue}}">Yavaş başlatmayı bildirirseniz</a> o dosyayı ekleyin.</p>
+
+<h2 id="freeze">NotepadEX takılıyor ya da bir bölümü çalışmıyor</h2>
+<p>NotepadEX'in bir bölümü çalışmadığında ya da pencere bir saniyeden uzun yanıt vermediğinde NotepadEX bilgisayarınıza bir rapor yazar. <b>? &gt; Crash Reports...</b> onları listeler:</p>
+<ul>
+<li><b>Show Report</b> birini açar. Donma raporu NotepadEX'in programın neresinde takıldığını, neyin ne kadar süredir çalıştığını söyler. Belgelerinizin adlarını ya da metnini içermez.</li>
+<li><b>Report on GitHub...</b> tarayıcınızda yeni bir sorun kaydı ve eklemeniz için raporun bulunduğu klasörü açar. NotepadEX raporu asla kendisi göndermez.</li>
+</ul>
+<p>NotepadEX'i takılıyken sonlandırmak zorunda kaldıysanız sonraki açılış raporu gösterir ve <a href="/docs/files/sessions-and-backup/#snapshot">kaydedilmemiş belgeleriniz</a> geri gelir. Web uygulaması rapor yazmaz.</p>
 
 <h2 id="reset">Temiz ayarlarla başlayın</h2>
 <p>Bir ayarın soruna yol açıp açmadığını anlamak için, kendi ayarlarınıza dokunmadan, bir kez boş bir ayar klasörüyle başlatın:</p>
@@ -28,6 +53,7 @@ description: Yaygın NotepadEX sorunlarına çözümler: ilk başlatma, açılma
 <h2 id="plugins">Bir eklenti ya da uzantı düzgün çalışmıyor</h2>
 <ul>
 <li>Notepad++ eklentileri olmadan başlatmak için <code>notepadex -noPlugin</code> ile başlatın.</li>
+<li>Bir Notepad++ eklentisi bir şeyi eksik bırakıyorsa <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">NotepadEX içinde çalışmasına</a> izin verin.</li>
 <li><b>Zed Extensions &gt; Zed Extensions Manager</b> içinde uzantıları birer birer devre dışı bırakın.</li>
 </ul>
 
@@ -37,7 +63,7 @@ description: Yaygın NotepadEX sorunlarına çözümler: ilk başlatma, açılma
 <h2 id="unsaved">NotepadEX'i kapattım ve metnim kayboldu</h2>
 <ul>
 <li><a href="/docs/files/sessions-and-backup/#snapshot">Oturum anlık görüntüsü</a> açıkken (varsayılan), kaydedilmemiş belgeler bir sonraki başlatmada geri gelir. NotepadEX'i <code>-nosession</code> olmadan, normal şekilde başlatın.</li>
-<li>Kaydedilmiş bir dosya için <a href="/docs/files/local-history/">Dosya &gt; Local History</a> önceki kayıtlarını tutar.</li>
+<li>Kayıtlı bir dosya için, klasörü <a href="/docs/files/local-history/">git'te</a> ise önceki bir commit'e dönün.</li>
 <li>Web uygulamasında metin, tarayıcının o siteye ait depolama alanındadır: aynı tarayıcı ve profil kullanılmalı, sitenin verileri de temizlenmemiş olmalıdır.</li>
 </ul>
 
@@ -46,7 +72,7 @@ description: Yaygın NotepadEX sorunlarına çözümler: ilk başlatma, açılma
 
 <h2 id="sync">Dropbox eşitleme duruyor</h2>
 <ul>
-<li><b>Ayarlar &gt; Dropbox Sync...</b> penceresini açın: varsa hatayı gösterir. <b>Sync now</b> hemen yeniden dener.</li>
+<li><b>Ayarlar &gt; Cloud Sync...</b> açın: varsa hatayı gösterir. <b>Sync now</b> hemen yeniden dener.</li>
 <li>Dropbox bağlantı kurmanıza izin vermiyorsa <a href="/docs/sync/own-dropbox-app/">kendi Dropbox uygulamanızı kullanın</a>.</li>
 <li><b>(conflicted copy)</b> adlı bir sekme, bir belgenin aynı anda iki cihazda düzenlendiği anlamına gelir; bkz. <a href="/docs/sync/dropbox-sync/#conflicts">İki cihazda yapılan düzenlemeler</a>.</li>
 </ul>

@@ -1,0 +1,24 @@
+title: NotepadEX på winget, och 87 % i jämförelsen
+summary: winget install notepadex granskas, och efter v0.6.0 har NotepadEX 87 % av de 72 jämförda funktionerna inbyggda, före VS Code och Zed.
+---
+<p>Två nyheter den här veckan: NotepadEX är på väg in i Windows Package Manager, och <a href="/compare/">funktionsjämförelsen</a> har kontrollerats på nytt efter v0.5.0 och v0.6.0.</p>
+<h2 class="heading">winget install notepadex</h2>
+<p>NotepadEX har skickats in till katalogen för Windows Package Manager som <code>iairu.notepadex</code>, och inlämningen granskas av Microsofts valideringsflöde och moderatorer. När den har godkänts är det här allt som behövs i Windows 10 och 11:</p>
+<pre><code>winget install notepadex
+winget upgrade notepadex</code></pre>
+<p>Varje ny utgåva skickas sedan in av sig själv, så <code>winget upgrade</code> håller jämna steg med <a href="/downloads/">nedladdningssidan</a>. Fram till dess finns .msi-installationsprogrammet och den portabla .zip-filen på nedladdningssidan som förut.</p>
+<h2 class="heading">87 % i jämförelsen</h2>
+<p>Jämförelsen betygsätter tio redigerare och anteckningsappar på 72 funktioner inom 8 områden och räknar bara det inbyggda. Den 17 december hade NotepadEX 53 av dem (74 %). Med v0.5.0 och v0.6.0 har det 62,5 (87 %), före VS Code (69 %) och Zed (67 %). Funktionerna som flyttades:</p>
+<ul>
+  <li><strong>Redigering.</strong> Vim-läge och tangentuppsättningar för VS Code / Sublime Text, och inbyggd stavningskontroll med Hunspell-ordlistor på 70 språk.</li>
+  <li><strong>AI.</strong> Kompletteringar medan du skriver från en lokal Ollama-modell.</li>
+  <li><strong>Notes.</strong> Markdown-redigering i realtid, CSV- och Markdown-tabeller, <code>[[wiki links]]</code> med en panel för bakåtlänkar, dagliga anteckningar och mallar samt matematik och Mermaid-diagram i Markdown-förhandsvisningen.</li>
+  <li><strong>Files.</strong> Lösenordsskyddade filer, en inbyggd utskriftsdialog och export till PDF, och filer som öppnas och sparas över SFTP/SSH.</li>
+</ul>
+<p>v0.6.0 gör även Mapp som arbetsyta till en utforskare i VS Code-stil med Open Editors, Outline och Timeline, och terminalen frågar vilket skal som ska öppnas. Det NotepadEX fortfarande saknar listas på <a href="/compare/">jämförelsesidan</a>: molnbaserade AI-modeller, SSH-projekt och containrar, samarbete i realtid samt anteckningsappars grafvy, taggar och canvasar.</p>
+<h2 class="heading">Också nytt</h2>
+<ul>
+  <li>Menyer och högerklicksmenyer som är högre än skärmen går nu att rulla.</li>
+  <li>Ikonerna i verktygsfält och flikar ritas skarpt i alla skärmskalor, och mer av gränssnittet är översatt.</li>
+  <li><a href="https://github.com/iairu/notepadex/blob/main/LICENSE">Licensen</a> innehåller nu villkoren från båda projekten NotepadEX bygger på, Notepad++ och Zed. NotepadEX som helhet är GPL-3.0-or-later.</li>
+</ul>

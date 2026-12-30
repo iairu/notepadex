@@ -2,12 +2,54 @@
 title: Afdrukken en opslaan als pdf
 nav: Afdrukken
 seo: Een document afdrukken of als pdf opslaan
-description: Druk een document af vanuit NotepadEX met syntaxiskleuren, regelnummers, marges, kop- en voettekst, of sla het op als pdf, op elk systeem en in de web-app.
+description: Druk code, het Markdown-voorbeeld, tabellen, afbeeldingen en PDF's af met voorbeeld, of sla elk bestand als PDF op, ook in de web-app.
 -->
-<p><b>Bestand &gt; Afdrukken...</b> (<kbd>Ctrl+P</kbd>) drukt het actieve document af met de syntaxiskleuren, opgemaakt volgens de instellingen in <b>Instellingen &gt; Voorkeuren &gt; Afdrukken</b>.</p>
+<p><b>Bestand &gt; Afdrukken...</b> (<kbd>Ctrl+P</kbd>) opent het venster Print, met een voorbeeld van de pagina's naast alles wat je eraan kunt kiezen. <b>Bestand &gt; Print to File (PDF)...</b> slaat dezelfde pagina's op als PDF.</p>
+
+<h2 id="print">Afdrukken</h2>
+<figure><img src="/docs-img/print-window.webp" alt="Het venster Print met een aangevinkt vakje voor het Markdown-voorbeeld, keuzes voor pagina's, papier en kleuren, en een voorbeeld van de afgedrukte pagina"><figcaption>Het venster Print met een Markdown-document.</figcaption></figure>
+<ul>
+<li><b>Pages</b>: alle, de selectie of pagina's zoals <code>1-3, 5</code>; alleen oneven of even pagina's; de laatste pagina eerst.</li>
+<li><b>Paper</b>: een formaat of een eigen, staand of liggend, tot 16 pagina's op een vel, of een <b>Booklet</b> om te vouwen.</li>
+<li><b>Look</b>: kleuren, regelnummers, grijstinten, kop- en voettekst, paginanummers, schaal, marges en een watermerk zoals „Draft”.</li>
+</ul>
+<p>Het voorbeeld volgt terwijl je kiest, en de keuzes worden bewaard voor de volgende keer. <b>Bestand &gt; Nu afdrukken</b> drukt met dezelfde keuzes af op de standaardprinter, zonder te vragen.</p>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Na <b>Afdrukken...</b> in het venster Print vraagt het afdrukvenster van Windows om de printer, de eigenschappen en het aantal exemplaren.</p></div><!-- /panel -->
+<div data-os="mac,linux" data-label="macOS en Linux"><p>Het venster Print toont de printers van het systeem, met het aantal exemplaren en dubbelzijdig afdrukken.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web-app"><p>De pagina's openen in het afdrukvenster van de browser, dat de printers van het apparaat toont. Opent er niets, sta dan pop-ups toe voor de site en druk opnieuw af.</p></div><!-- /panel -->
+</div><!-- /os -->
+
+<h2 id="paper-colours">Kleuren voor papier</h2>
+<p>Met een donker thema wordt tekst afgedrukt in de kleuren van het lichte thema, en elke kleur die nog te bleek is voor wit papier wordt donkerder gemaakt, zodat alles leesbaar is. Kies <b>As on the screen</b> of <b>Inverted</b> onder <b>Colours</b> voor de kleuren van je thema.</p>
+
+<h2 id="kinds">Markdown-voorbeeld, tabellen en andere bestanden</h2>
+<p>Bij Markdown drukt <b>Print the Markdown preview</b> koppen, lijsten, tabellen, afbeeldingen, callouts in hun kleur, <code>==highlighted==</code> tekst, wiskunde en Mermaid-diagrammen af zoals het voorbeeld ze toont. Vink het uit om de bron af te drukken. Het kan beginnen met een inhoudsopgave, een pagina beginnen bij elke hoofdkop en de adressen van koppelingen tonen.</p>
+<table>
+<thead><tr><th>Bestand</th><th>Wat wordt afgedrukt</th></tr></thead>
+<tbody>
+<tr><td>CSV en Excel</td><td>Een tabel, of de tekst van het bestand</td></tr>
+<tr><td>Notebooks</td><td>Tekst, code en resultaten, of alleen de code</td></tr>
+<tr><td>Webpagina's</td><td>De bron, of de pagina als opgemaakte tekst</td></tr>
+<tr><td>Word en EPUB</td><td>Het document als opgemaakte tekst</td></tr>
+<tr><td>Afbeeldingen, draw.io-, Excalidraw-, UMLet- en canvasbestanden</td><td>De afbeelding of tekening</td></tr>
+<tr><td>PDF</td><td>De pagina's: verkleind, het papier vullend of op ware grootte, met of zonder opmerkingen en formuliervelden</td></tr>
+<tr><td>Bestanden die geen tekst zijn</td><td>De bytes ervan, zoals in de hexweergave</td></tr>
+</tbody>
+</table>
+<p>Bestanden die te groot zijn voor de gewone editor, kunnen niet worden afgedrukt.</p>
+
+<h2 id="pdf-file">Afdrukken naar een PDF-bestand</h2>
+<p><b>Bestand &gt; Print to File (PDF)...</b> werkt voor elk bestand in de tabel hierboven. Naast de papierkeuzes heeft het:</p>
+<ul>
+<li>Bladwijzers uit de koppen en klikbare koppelingen, voor opgemaakte tekst.</li>
+<li>De versie: PDF 1.4, 1.7 of 2.0, of PDF/A-2b en PDF/A-3b voor archieven.</li>
+<li>De auteur, compressie en het openen van de PDF als hij is opgeslagen.</li>
+</ul>
+<p>Afbeeldingen, tekeningen en PDF's behouden het formaat van hun eigen pagina's, tenzij je een papierformaat kiest.</p>
 
 <h2>Afdrukinstellingen</h2>
-<p><b>Instellingen &gt; Voorkeuren &gt; Afdrukken</b> heeft dezelfde opties als in Notepad++:</p>
+<p><b>Instellingen &gt; Voorkeuren &gt; Afdrukken</b> heeft dezelfde opties als in Notepad++. Regelnummers, kleuren en marges kun je ook in het venster Print wijzigen:</p>
 <figure><img src="/docs-img/prefs-print.webp" alt="De pagina Afdrukken van Voorkeuren met regelnummers, kleuropties, marges en de delen van kop- en voettekst"><figcaption>Voorkeuren &gt; Afdrukken.</figcaption></figure>
 <ul>
 <li><b>Regelnummers afdrukken</b>: de regelnummers links van elke regel.</li>

@@ -13,7 +13,7 @@ description: Öppna en mapp som arbetsyta i NotepadEX för att bläddra, skapa, 
 <ol class="steps" data-howto="Öppna en mapp som arbetsyta i NotepadEX">
 <li>Välj <b>Arkiv &gt; Öppna mapp som arbetsyta...</b>, eller släpp en mapp på fönstret.</li>
 <li>Välj mappen. Panelen <b>Mapp som arbetsyta</b> öppnas med dess träd.</li>
-<li>Dubbelklicka på en fil för att öppna den. Öppna fler mappar på samma sätt: var och en blir ytterligare en rot i trädet.</li>
+<li>Dubbelklicka på en fil för att öppna den, eller dra den till redigeraren. En mapp som dras dit öppnar alla filer i den och dess undermappar; är det fler än 200 talar NotepadEX om hur många och frågar först. Öppna fler mappar på samma sätt: var och en blir ytterligare en rot i trädet.</li>
 </ol>
 <p>Från en terminal gör <code>notepadex -openFoldersAsWorkspace ~/src/app</code> samma sak. Högerklicka på en flik och välj <b>Öppna i &gt; Öppna objektets mapp som arbetsyta</b> för att lägga till den filens mapp.</p>
 </div><!-- /panel -->
@@ -21,18 +21,97 @@ description: Öppna en mapp som arbetsyta i NotepadEX för att bläddra, skapa, 
 <p>I Chrome, Edge och andra Chromium-webbläsare på en dator öppnar <b>Arkiv &gt; Öppna mapp som arbetsyta...</b> en mapp, och <b>Arkiv &gt; Spara</b> skriver direkt till filerna. Klicka på <b>Allow Access</b> i Utforskaren vid nästa besök för att fortsätta. Andra webbläsare öppnar en skrivskyddad kopia av mappen, och när du sparar laddas filen ned.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Om en mapp som släpps på fönstret öppnas som arbetsyta eller öppnar alla sina filer ställs in i <b>Inställningar &gt; Inställningar &gt; Standardmapp</b>.</p>
+<p>Om en mapp som släpps på fönstret öppnas som arbetsyta eller öppnar alla sina filer anges under <b>Inställningar &gt; Inställningar &gt; Standardmapp</b>. Även där frågas om fler än 200 filer.</p>
 
 <h2>Skapa, byt namn på och ta bort filer</h2>
 <p>Notepad++:s panel kan bara bläddra. I NotepadEX högerklickar du på en mapp eller fil i trädet för att få:</p>
 <ul>
 <li><b>New File...</b> och <b>New Folder...</b>, som skapas i mappen du klickade på;</li>
-<li><b>Rename...</b> och <b>Delete</b> (en fil som är öppen i en flik får nytt namn samtidigt);</li>
+<li><b>Byt namn...</b> och <b>Radera</b> (en fil som är öppen i en flik byter namn med den, och <a href="/docs/notes/linked-notes-and-graph/#rename">länkar i anteckningar</a> kan följa med);</li>
 <li><b>Copy Path</b> och <b>Copy File Name</b>;</li>
 <li><b>Open Terminal Here</b>, som öppnar <a href="/docs/code/terminal/">terminalen</a> i den mappen;</li>
 <li><b>Reveal in File Manager</b>, som visar den i Utforskaren, Finder eller din filhanterare.</li>
 </ul>
 <p>I ett git-repo färgas namnen efter sin <a href="/docs/code/git/">git-status</a>, som i Zed och VS Code. Symboliska länkar följs bara när <b>Inställningar &gt; Övrigt</b> tillåter det.</p>
+
+<h2 id="trust">Lita på en mapp</h2>
+<p>Ett projekts egna filer kan starta program: inställningarna anger en formaterare, byggfilerna körs när en språkserver läser in dem och git-inställningarna kan innehålla kommandon. NotepadEX frågar därför <b>Do you trust this folder?</b> första gången något av detta skulle starta. Du kan läsa, söka och redigera allt innan du svarar.</p>
+<p>Tills du litar på mappen:</p>
+<ul>
+<li><a href="/docs/code/formatting/">Prettier och andra formateringsprogram</a> körs inte, och sparning sparar filen som den är.</li>
+<li><a href="/docs/code/language-servers/">Språkservrar</a> varken startas eller laddas ner för den. NotepadEX:s egen komplettering och kontroller fungerar fortfarande.</li>
+<li><a href="/docs/code/git/">Git</a> visar grenen och dina ändringar men kör inga hooks, och frågar innan det stagar, committar, hämtar eller pushar. När repots inställningar kan starta ett program väntar git helt.</li>
+<li>Tester körs inte vid varje sparning, projektets Python-miljö används inte i nya terminaler och anteckningsböcker, utvecklingscontainrar startar inte och agenten gör inga kopior av projektet.</li>
+</ul>
+<p>Uppgifter, tester, felsökning, anteckningsboksceller och terminaler som du själv startar körs i <a href="#restricted-mode">begränsat läge</a>, utan dina andra filer och utan internet.</p>
+<p><b>Trust Folder</b> gäller även alla mappar inuti, och <b>Trust Everything in</b> mappen ovanför är till för platsen där du har dina egna projekt. <b>Don't Trust</b> koms också ihåg: statusfältet säger då <b>Not trusted</b>, och ett klick på det frågar igen. Stänger du frågan frågar NotepadEX igen nästa gång det startar. <b>Arkiv &gt; Trusted Folders...</b> listar dina svar och ändrar dem. De stannar på den här datorn och synkroniseras inte.</p>
+<p>En fil som du öppnar för sig, utanför en mapp, får de flesta språkservrar utan fråga, eftersom de inte ser projektet runt den.</p>
+
+<h2 id="program-access">Vad program får öppna</h2>
+<p>AI-agenter som Claude Code, MCP-servrar och språkservrar är egna program. I Linux och macOS begränsar NotepadEX dem till projektet, sina egna filer och verktygen installerade på din dator. Dina dokument, andra projekt, SSH-nycklar, sparade lösenord och webbläsare förblir stängda för dem, och för alla program de startar.</p>
+<p><b>Arkiv &gt; Program Access...</b> ändrar detta:</p>
+<ul>
+<li>Avmarkera en ruta överst för att sluta begränsa agenter, MCP-servrar eller språkservrar.</li>
+<li>Avmarkera rutan för ett program under <b>Programs</b> när det behöver alla dina filer. Program listas när de har körts.</li>
+<li><b>Allow a Folder...</b> öppnar ytterligare en mapp för alla, till exempel ett bibliotek bredvid ditt projekt. Bocka för <b>May change it</b> om de även får skriva där.</li>
+</ul>
+<p>Programmen startar om med det nya valet. Det stannar på den här datorn och synkroniseras inte.</p>
+<p>En agent kan inte använda dina SSH-nycklar, så pusha över SSH från NotepadEX eller en terminal. Om kommandon som Codex kör misslyckas släpper du ut Codex: det har en egen begränsning. Uppgifter, tester, terminaler och anteckningsböcker har <a href="#restricted-mode">egna begränsningar</a>. Program på servrar, i WSL och i utvecklingscontainrar begränsas inte. I Linux kräver detta version 5.13 eller senare.</p>
+<p>I Windows trycker du först på <b>Set Up...</b> i det fönstret. NotepadEX lägger då till en Windows-användare som programmen körs som, och Windows frågar efter en administratör en gång. Fram till dess kan de öppna alla dina filer. Därefter kan de fortfarande läsa, men inte ändra, mappar utanför din användarmapp som alla användare på datorn får läsa. Första starten i ett stort projekt tar längre tid. Program från Microsoft Store körs inte så här. <b>Ta bort...</b> tar bort användaren igen.</p>
+
+<h2 id="program-sites">Vart program får ansluta</h2>
+<p>I <b>Arkiv &gt; Program Access...</b> väljer du <b>Only these sites</b> bredvid ett program och skriver en webbplats per rad: <code>api.example.com</code>, <code>*.example.com</code> för alla underdomäner, eller <code>localhost:3000</code> för något på din dator. Listan börjar med webbplatserna programmet har använt hittills. När det ber om en annan blockerar NotepadEX den och erbjuder att tillåta den.</p>
+<p><b>Arkiv &gt; Program Connections...</b> visar vilket program som anslöt till vilken webbplats, när, hur mycket det skickade och vad som blockerades. Bara webbplatsernas namn sparas, på den här datorn. Ett program som får ansluta till vilken webbplats som helst kan också ansluta på sätt som inte listas.</p>
+<p>Ett begränsat program som inte kan använda en proxy, till exempel ett skrivet i Java, kan inte ansluta alls. I Windows måste Windows-brandväggen vara på, och om du ställde in Program Access med en tidigare version trycker du en gång på <b>Set Up Sites...</b>.</p>
+<p>I Windows har listan även dina Notepad++-insticksprogram. Se <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">vad ett begränsat insticksprogram får öppna</a>.</p>
+
+<h2 id="restricted-mode">Begränsat läge: kör ett projekts kod utan dina andra filer</h2>
+<p>I en mapp som du inte <a href="#trust">litar på</a>, eller inte har svarat om än, körs projektets uppgifter, tester, program du felsöker, terminaler och anteckningsböcker i begränsat läge. De öppnar projektet, systemet och verktygen installerade på din dator. Dina dokument, andra projekt, SSH-nycklar, sparade lösenord och webbläsare förblir stängda för dem, och de får inte nycklarna och lösenorden i dina miljövariabler, till exempel <code>GITHUB_TOKEN</code>. Terminalen visar <b>(restricted)</b> bredvid uppgiftens namn och <b>Restricted</b> ovanför en terminal.</p>
+<p>Koden ansluter inte till någon webbplats förrän du tillåter det. När den försöker namnger NotepadEX webbplatsen och erbjuder att tillåta den. Det som körs på din egen dator, till exempel en utvecklingsserver eller databas, går fortfarande att nå.</p>
+<p><b>Kör &gt; Restricted Mode...</b> ändrar detta:</p>
+<ul>
+<li>Under <b>Use Restricted Mode</b> väljer du mappar du inte litar på, alla mappar eller bara mapparna du väljer. I en betrodd mapp omfattar det även formaterare.</li>
+<li>Avmarkera <b>For terminals and notebooks too</b> för att köra dem utan begränsningar.</li>
+<li><b>Run this project's code in Restricted Mode</b> slår på eller av det för den öppna filens projekt.</li>
+<li><b>Allow a Folder...</b> öppnar ytterligare en mapp för projektets kod, till exempel ett bibliotek bredvid. Bocka för <b>May change it</b> om den även får skriva där.</li>
+<li><b>It may connect to</b> innehåller webbplatserna projektets kod får använda, en per rad, som för <a href="#program-sites">andra program</a>. <b>Any site</b> tar bort begränsningen.</li>
+</ul>
+<p>Vad det inte gör:</p>
+<ul>
+<li>Koden kan ändra själva projektet och nedladdningscacherna för verktyg som cargo och npm. Det den lämnar där kan köras senare utan begränsningar.</li>
+<li>På SSH-servrar, i WSL och i utvecklingscontainrar gäller det också, om de kör Linux 5.13 eller senare på en x64- eller ARM64-processor. På en annan server, till exempel en Mac, körs koden i mappar du inte litar på utan begränsningar. I en utvecklingscontainer kan kod som vill illa ta sig runt webbplatsbegränsningen. Språkservrar och agenter som körs där har inga begränsningar.</li>
+<li>En begränsad terminal använder inte dina egna startfiler och din historik, och <code>sudo</code> och SSH-nycklar fungerar inte i den. En terminal som redan är öppen behåller sina begränsningar: öppna en ny när du har litat på mappen.</li>
+<li>Ett program som inte kan använda en proxy, till exempel ett skrivet i Java, når ingen webbplats, inte ens en tillåten.</li>
+<li>I Windows kan en begränsad anteckningsbok startas om men inte avbrytas.</li>
+<li>I Linux behöver program med fönster Wayland, och Docker är stängt. Vissa system, till exempel senare versioner av Ubuntu, låter inte NotepadEX stänga skrivbordets tjänster, som kan starta program utan begränsningar. Fönstret säger det då.</li>
+<li>Felsökaren kan inte koppla sig till ett program som körs utanför det.</li>
+</ul>
+<p>Det kräver samma som <a href="#program-access">Program Access</a>: Linux 5.13 eller senare, macOS, eller i Windows den användare som <b>Arkiv &gt; Program Access...</b> skapar. Utan det körs kod i mappar du inte litar på utan begränsningar, och kod i projekt du har valt begränsat läge för körs inte.</p>
+
+<h2 id="new-window">Öppna en undermapp i ett nytt fönster</h2>
+<p>Högerklicka på en mapp i trädet och välj <b>Open in New Window</b>. Ett andra NotepadEX-fönster öppnas med den mappen som arbetsyta, och det första förblir som det är. Varje fönster kommer ihåg sina egna mappar. Detta kräver skrivbordsprogrammet.</p>
+
+<h2 id="parent-folder">Utöka arbetsytan till en överordnad mapp</h2>
+<p>När du har öppnat en mapp som ligger för djupt högerklickar du på dess namn överst i trädet, eller på det tomma utrymmet under, och väljer <b>Expand Workspace to Parent Folder</b>. Välj vilken som helst av mapparna ovanför: den tar mappens plats i samma fönster, och trädet förblir öppet där du var. Panelens meny <b>&#8943;</b> har samma post.</p>
+<p><b>Undo Expand Workspace</b> i samma menyer går tillbaka, ett steg i taget, tills du avslutar eller ändrar mapparna på något annat sätt.</p>
+
+<h2 id="narrow">Begränsa arbetsytan till en mapp</h2>
+<p>Högerklicka på en mapp i trädet och välj <b>Narrow Workspace to This Folder</b>. Den blir arbetsytans enda mapp i samma fönster, och dina öppna filer förblir öppna. <b>Undo Narrow Workspace</b>, i menyn för mappens namn överst i trädet, för tillbaka de tidigare mapparna.</p>
+
+<h2 id="close">Stäng arbetsytan</h2>
+<p>Högerklicka på mappens namn överst i trädet, eller på det tomma utrymmet under, och välj <b>Close This Workspace</b>, intill <b>Expand Workspace to Parent Folder</b>. Alla mappar lämnar panelen och dina öppna filer förblir öppna, med sina osparade ändringar. Panelens meny <b>&#8943;</b> har samma post. För att ta bort bara en av flera mappar högerklickar du på den och väljer <b>Remove Folder from Workspace</b>.</p>
+
+<h2 id="saved-workspaces">Spara en arbetsyta och återvänd till den</h2>
+<p><b>Arkiv &gt; Workspaces &gt; Save Workspace...</b> ger det du har öppet ett namn. Du behöver ingen mapp för det: några filer med en layout du gillar räcker. En sparad arbetsyta har:</p>
+<ul>
+<li>de öppna filerna, med flikar, markörer och bokmärken;</li>
+<li>de delade vyerna och deras storlekar;</li>
+<li>panelerna, inklusive terminalen och agentpanelen, med platser och storlekar;</li>
+<li>utforskarens mappar, om det finns några.</li>
+</ul>
+<p>Öppna en genom att välja dess namn i <b>Arkiv &gt; Workspaces</b>, eller skriva det i kommandopaletten. Den ersätter det som är öppet. Dokument med osparade ändringar och dokument utan fil förblir öppna, så ingenting går förlorat, men de hör inte till en arbetsyta förrän du sparar dem till en fil.</p>
+<p>Medan en arbetsyta är öppen håller NotepadEX den uppdaterad: flytta en panel eller öppna en fil, så finns den där nästa gång. Den kommer också tillbaka när du startar NotepadEX. <b>Close This Workspace</b> lämnar den som den är, liksom att öppna en senaste mapp. En fil som saknas, till exempel på en enhet som inte är inkopplad, stannar i arbetsytan och öppnas igen när den är tillbaka. Vill du ta bort saknade filer sparar du arbetsytan igen under samma namn.</p>
+<p><b>Rename Workspace...</b> och <b>Delete Workspace</b> finns i samma meny. Att ta bort en arbetsyta tar inte bort dess filer. Arbetsytor sparas på din dator och synkroniseras inte; <a href="/docs/files/sessions-and-backup/#move">säkerhetskopior</a> tar med dem.</p>
 
 <h2>Projektpaneler</h2>
 <p><b>Visa &gt; Projekt &gt; Projektpanel nr. 1</b> (2 och 3 fungerar likadant) öppnar en panel som rymmer en arbetsytefil i Notepad++:s format, så arbetsytor som du har skapat i Notepad++ öppnas som de är.</p>

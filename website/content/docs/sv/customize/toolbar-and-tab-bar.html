@@ -13,12 +13,24 @@ description: Välj verktygsfältets ikoner och färger, visa flikar vertikalt el
 <li><b>Färgläggning</b>: <b>Fullständig</b> eller <b>Delvis</b>, i en färg du väljer: röd, grön, blå, lila, turkos, olivgrön, gul, standard, systemets accentfärg eller en egen färg.</li>
 </ul>
 
+<h2 id="customize-toolbar">Välj verktygsfältets knappar</h2>
+<figure><img src="/docs-img/customize-toolbar.webp" alt="Fönstret Customize Toolbar med menykommandona till vänster och verktygsfältets knappar till höger"><figcaption>Inställningar &gt; Customize Toolbar.</figcaption></figure>
+<p><b>Inställningar &gt; Customize Toolbar</b> avgör vad som finns i verktygsfältet. <b>Customize Buttons</b> på sidan Verktygsfält och högerklick på verktygsfältet öppnar det också. Ändringar syns direkt.</p>
+<ul>
+<li><b>Menu commands</b> listar alla kommandon i menyerna. Bocka för ett för att lägga det i verktygsfältet och avmarkera det för att ta bort det, även NotepadEX:s standardknappar. Sökfältet hittar ett kommando efter namn.</li>
+<li><b>On the toolbar</b> listar knapparna i sin ordning. Dra dem, eller använd <b>Flytta upp</b> och <b>Flytta ned</b>. <b>Add Separator</b> lägger ett streck efter den valda knappen.</li>
+<li><b>Text on the button</b> visar en text bredvid ikonen. Ett kommando utan ikon visar sina första bokstäver tills du ger det en text.</li>
+<li><b>Show the buttons of these plugins</b> visar eller döljer alla knappar för ett insticksprogram samtidigt. Själva insticksprogrammet förblir på.</li>
+<li><b>Reset to Default</b> återställer verktygsfältet som NotepadEX startar med.</li>
+</ul>
+<p>Sparade makron, Kör-kommandon och Lua-skript kan också vara knappar. Senast öppnade filer och öppna dokument kan inte det. Knappar som inte får plats i fönstret finns i menyn <b>»</b> i slutet av verktygsfältet. Ordningen hör till din inställningsprofil.</p>
+
 <h2 id="tab-bar">Flikfält</h2>
 <figure><img src="/docs-img/prefs-tab-bar.webp" alt="Sidan Flikfält i Inställningar med alternativen under Beteende och Utseende och känsla"><figcaption>Inställningar &gt; Flikfält.</figcaption></figure>
 <p>Under <b>Beteende</b>:</p>
 <ul>
 <li><b>Vertikalt</b>: flikarna står i en kolumn till vänster om redigeraren.</li>
-<li><b>Flera rader</b>: flikar som inte får plats bryts till fler rader i stället för att rulla.</li>
+<li><b>Flera rader</b>: flikar som inte får plats radbryts till flera rader. Med det avstängt visas en liten pil i slutet av flikfältet när de inte får plats; den listar alla flikar, och fältet flyttar sig till den du väljer.</li>
 <li><b>Lås flikar (inget drag-och-släpp)</b>, <b>Dubbelklicka för att stänga dokument</b>, <b>Avsluta när sista fliken stängs</b> och <b>Max. längd på fliketiketter</b>.</li>
 </ul>
 <p>Under <b>Utseende och känsla</b>: <b>Förminska</b> (mindre flikar), <b>Alternativa ikoner</b>, <b>Gör inaktiva flikar mörkare</b>, <b>Markera aktiv flik med en färgad linje</b>, <b>Visa knapp för att stänga flik</b>, <b>Gör det möjligt att fästa flikar</b>, <b>Visa endast knapp för att fästa flikar</b> och <b>Visa knappar på inaktiva flikar</b>.</p>
@@ -33,4 +45,13 @@ description: Välj verktygsfältets ikoner och färger, visa flikar vertikalt el
 <li><b>Statusfält: Dölj</b> döljer statusfältet.</li>
 <li><b>Teckensnitt för dialogrutor</b> ställer in teckensnitt och storlek för dialogrutorna; det börjar gälla efter en omstart.</li>
 </ul>
+<p>Medan dokument synkroniseras med <a href="/docs/sync/dropbox-sync/">Dropbox, Google Drive eller OneDrive</a> visar statusfältet ett litet moln. Dess märke anger om allt är uppdaterat, håller på att skickas, väntar på krypteringslösenordet eller har misslyckats. Peka på det för detaljer och klicka för att öppna fönstret Cloud Sync.</p>
 <p>För ett fönster med bara text använder du <b>Visa &gt; Distraktionsfritt läge</b>, <b>Visa &gt; Helskärmsläge</b> (<kbd>F11</kbd>) eller <b>Visa &gt; Kantlöst fönsterläge</b> (<kbd>F12</kbd>).</p>
+
+<h2 id="right-click-menus">Högerklicksmenyer</h2>
+<p><b>Inställningar &gt; Redigera högerklicksmenyn</b> öppnar <code>contextMenu.xml</code>, som anger vad redigerarens högerklicksmeny innehåller. Den har Notepad++:s format, så en fil därifrån fungerar också.</p>
+<ul>
+<li>Posterna kan vara menykommandon, kommandon från insticksprogram, sparade makron och Kör-kommandon, under namn och i undermenyer som du väljer.</li>
+<li>En <code>tabContextMenu.xml</code> i inställningsmappen gör detsamma för flikarnas meny.</li>
+<li>Ändringar gäller så fort du sparar filen. Om den innehåller ett fel säger statusfältet det.</li>
+</ul>

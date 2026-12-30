@@ -11,8 +11,11 @@ description: Sleep een tabblad uit NotepadEX naar een nieuw of ander venster, en
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Desktop">
 <ul>
-<li>Sleep een tabblad uit de tabblad-balk en zet het neer buiten elk NotepadEX-venster: het opent in een nieuw venster op de plek waar je het neerzette.</li>
-<li>Zet je het in plaats daarvan neer op een ander NotepadEX-venster, dan verhuist het naar dat venster.</li>
+<li>Sleep een tabblad met de linkermuisknop, zonder ingedrukte toets, en laat het buiten elk NotepadEX-venster vallen: het opent in een nieuw venster waar je het neerzette.</li>
+<li>Laat het ook in het midden van de editor vallen voor een nieuw venster, wat ook werkt terwijl het venster gemaximaliseerd is. Een omtrek gemarkeerd met <b>New window</b> toont dat voordat je loslaat. Bij een rand van de editor opent het in plaats daarvan in een <a href="/docs/editing/tabs-and-views/">gesplitste weergave</a>.</li>
+<li>Laat het op een ander NotepadEX-venster vallen, en het verhuist naar dat venster: tussen twee tabbladen van de tabbalk, in een weergave of in een nieuwe weergave aan een rand. Dat venster licht op waar het tabblad komt.</li>
+<li>Om twee vensters samen te voegen sleep je de tabbladen van het ene in het andere. Het venster sluit als het laatste tabblad weg is.</li>
+<li>Druk tijdens het slepen op <kbd>Esc</kbd> om het tabblad te laten waar het is.</li>
 <li>In beide gevallen houdt het document zijn niet-opgeslagen wijzigingen: onderweg wordt niets opgeslagen of raakt niets kwijt.</li>
 <li>Klik met de rechtermuisknop op een tabblad en kies <b>Document verplaatsen &gt; Naar een nieuw venster verplaatsen</b> of <b>In een nieuw venster openen</b>, zoals in Notepad++.</li>
 <li>Voer <code>notepadex --new-window</code> (of <code>-multiInst</code>) uit om vanuit een terminal een nieuw venster te openen.</li>
@@ -20,10 +23,16 @@ description: Sleep een tabblad uit NotepadEX naar een nieuw of ander venster, en
 <p>Elk venster houdt zijn eigen tabbladen en zijn eigen sessie, en vensters kunnen <a href="/docs/sync/synced-sessions/">tussen je apparaten worden gesynchroniseerd</a>.</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="Web-app">
-<p>De web-app heeft één venster, dus een tabblad slepen verplaatst het alleen naar een andere plek in de tabblad-balk. Open de web-app in een tweede browsertabblad voor een tweede venster.</p>
+<p>De web-app heeft één venster, dus een tabblad slepen verplaatst het naar een andere plek in de tabbalk of in een gesplitste weergave. Open de web-app in een tweede browsertabblad voor een tweede venster.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>Om twee documenten in hetzelfde venster te tonen, gebruik je in plaats daarvan de tweede weergave: klik met de rechtermuisknop op een tabblad en kies <b>Document verplaatsen &gt; Naar deelvenster verplaatsen</b> of <b>Naar deelvenster kopiëren</b>. Zie <a href="/docs/editing/tabs-and-views/">Tabbladen en weergaven</a>.</p>
+
+<h2 id="sleeping-tabs">Slapende tabbladen</h2>
+<p>In de desktop-app gaat een tabblad dat 10 minuten niet zichtbaar was, slapen: de tekst wordt ingepakt in het geheugen, zodat veel grote geopende bestanden er minder van innemen. Klik op het tabblad en het is terug, met cursor, bladwijzers, ingeklapte blokken en ongedaan-maakstappen. Het bestand wordt daarvoor niet opnieuw gelezen.</p>
+<p>Tabbladen gaan eerder slapen als ze samen meer dan ongeveer 256 MB innemen: eerst dat waar je het langst geleden naar keek. Afbeeldingen, PDF's, tekeningen en logs geven hun geheugen ook vrij, en openen weer waar je was.</p>
+<p>Raakt de computer zelf door zijn geheugen heen, dan gaan tabbladen na een minuut slapen, en worden de modellen van de ingebouwde AI, dicteren en tekstherkenning uit het geheugen gehaald totdat je ze weer gebruikt. Is het geheugen bijna op, dan gaan alle tabbladen die je niet ziet meteen slapen.</p>
+<p>Een tabblad met niet-opgeslagen wijzigingen houdt zijn tekst geladen, tenzij de tekst lang is en de computer bijna geen geheugen meer heeft. Dan wordt die ook ingepakt, en gaat er niets verloren. Om de tijd of de limiet te wijzigen, of ze uit te zetten, stel je <code>sleep_tabs_after</code> en <code>tabs_memory_limit</code> in <a href="/docs/customize/settings-json/">settings.json</a> in.</p>
 
 <h2 id="panels">Panelen</h2>
 <p>De panelen van het menu Beeld (Map als werkruimte, Documentenlijst, Overzichtskaart van document, Functielijst, de projectpanelen, Klembordgeschiedenis, het paneel met ASCII-tekens) en de panelen die NotepadEX toevoegt (Git, Markdown Preview, de terminal, zoekresultaten) worden allemaal op dezelfde manier gekoppeld.</p>

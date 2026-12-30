@@ -1,8 +1,8 @@
 <!--
-title: Bestanden vergelijken
+title: Bestanden en mappen vergelijken
 nav: Vergelijken
-seo: Twee bestanden naast elkaar vergelijken
-description: Vergelijk een document met het opgeslagen bestand, een ander document, het klembord, elk bestand of de laatste git-commit, naast elkaar en per woord.
+seo: Bestanden en mappen vergelijken en samenvoegen
+description: Vergelijk bestanden en hele mappen naast elkaar in NotepadEX, kopieer wijzigingen beide kanten op en voeg drie versies samen tot één resultaat.
 -->
 <p><b>Beeld &gt; Compare</b> toont een document naast een andere tekst, met de regels uitgelijnd en de verschillen gekleurd, zoals de diff-weergaven van Zed en VS Code. Je hebt er geen plugin voor nodig.</p>
 <figure><img src="/docs-img/compare.webp" alt="Twee Rust-bestanden naast elkaar: verwijderde regels in rood links, toegevoegde regels in groen rechts, gewijzigde woorden uitgelicht en een liniaal met wijzigingen aan de rechterrand"><figcaption>Een vergelijking naast elkaar met wijzigingen per woord.</figcaption></figure>
@@ -19,37 +19,50 @@ description: Vergelijk een document met het opgeslagen bestand, een ander docume
 <tr><td>Compare with Last Commit</td><td>Het bestand zoals git het het laatst heeft vastgelegd (desktop)</td></tr>
 </tbody>
 </table>
-<p>Vanuit een terminal opent <code>notepadex --diff old.txt new.txt</code> meteen een vergelijking. Zo kun je NotepadEX ook als diff-tool van git gebruiken.</p>
+<p>Vanuit een terminal opent <code>notepadex --diff old.txt new.txt</code> meteen een vergelijking; twee mappen worden als mappen vergeleken.</p>
 
 <h2>De vergelijking lezen en gebruiken</h2>
 <ul>
 <li>De andere tekst staat links en je document rechts; <b>Swap Sides</b> draait ze om.</li>
 <li>Verwijderde regels zijn rood, toegevoegde regels groen, gewijzigde regels staan aan beide kanten met de gewijzigde woorden uitgelicht, en gearceerde gaten staan waar de ene kant geen regel heeft.</li>
+<li>Een blok dat alleen van plaats is veranderd, is aan beide kanten violet in plaats van rood en groen, met een label zoals <b>Moved to line 27</b>. Klik op het label om naar de andere plek te gaan.</li>
 <li><b>Next Change</b> (<kbd>Alt+Down</kbd>) en <b>Previous Change</b> (<kbd>Alt+Up</kbd>) lopen door de wijzigingen; de liniaal rechts toont ze allemaal.</li>
-<li>Klik op de pijl tussen de kolommen om een wijziging van de andere kant naar je document te kopiëren.</li>
+<li>Klik op een pijl tussen de kolommen om een wijziging te kopiëren naar de kant waarnaar ze wijst. Is de andere kant een bestand, dan opent het met de wijziging in een tabblad, om op te slaan of ongedaan te maken.</li>
 <li><b>Ignore Whitespace</b> en <b>Hoofdletters negeren</b> bepalen wat als wijziging telt.</li>
 <li>Druk op <kbd>Esc</kbd> of kies <b>Close Compare</b> om de vergelijking te beëindigen.</li>
 </ul>
 
 <h2>Bewerken in de vergelijking</h2>
-<p>Beide kanten zijn editors: klik erin en typ, en de verschillen lopen mee. Ongedaan maken, het klembord en <b>Save</b> werken op de kant waarin u bezig bent. Een bestand dat niet open is, opent met uw eerste wijziging in een tabblad. Het opgeslagen bestand, de laatste commit, het klembord en versies uit de lokale geschiedenis kunt u niet wijzigen, alleen selecteren en kopiëren.</p>
+<p>Beide kanten zijn editors: klik in een van beide en typ, en de verschillen volgen mee. Selecteren, het klembord, Ongedaan maken en Opnieuw werken zoals buiten de vergelijking, en met de opdrachten van het menu Edit en <b>Opslaan</b> gelden ze voor de kant waarin je staat. Een sterretje na een naam betekent dat die kant wijzigingen heeft om op te slaan.</p>
+<ul>
+<li>Is de andere kant een geopend document, dan bewerk je dat document.</li>
+<li>Is het een bestand dat niet open is, dan opent het bij je eerste wijziging in een tabblad achter de vergelijking.</li>
+<li>Het opgeslagen bestand, de laatste commit en het klembord kunnen niet worden gewijzigd. Je kunt daar wel tekst selecteren en kopiëren.</li>
+</ul>
 
 <h2>Mappen vergelijken</h2>
-<p><b>Beeld &gt; Compare &gt; Compare Folders…</b> toont twee mappen naast elkaar als één boom (desktop). Verschillende bestanden zijn blauw, bestanden die alleen links staan rood en alleen rechts groen; gelijke bestanden zijn eerst verborgen.</p>
+<p><b>Beeld &gt; Compare &gt; Compare Folders…</b> toont twee mappen als één boom, naast elkaar (desktop). Klik in de Verkenner met de rechtermuisknop op een map of bestand en kies <b>Select for Compare</b>; klik daarna met rechts op een ander en kies <b>Compare with Selected</b>.</p>
 <ul>
-<li>Dubbelklik op een bestand om de twee versies te vergelijken.</li>
-<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) en <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) kopiëren de geselecteerde bestanden en mappen na een bevestiging; vervangen bestanden blijven in de <a href="/docs/files/local-history/">lokale geschiedenis</a>.</li>
+<li>Bestanden die verschillen zijn blauw, bestanden die alleen links staan rood en bestanden die alleen rechts staan groen. Met de knoppen bovenaan toon of verberg je elke soort; identieke bestanden zijn eerst verborgen.</li>
+<li>Dubbelklik op een bestand (of druk op <kbd>Enter</kbd>) om de twee versies te vergelijken, en kopieer daar losse wijzigingen beide kanten op.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) en <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) kopiëren de geselecteerde bestanden en mappen. Er wordt eerst om bevestiging gevraagd, en de vervangen bestanden gaan naar de prullenbak. Bestanden die alleen aan de andere kant staan, blijven.</li>
+<li>Klik met de rechtermuisknop voor <b>Delete Left</b> en <b>Delete Right</b>, die bestanden naar de prullenbak verplaatsen.</li>
+<li><b>Leave out</b> noemt bestanden en mappen die worden overgeslagen, met <code>*</code> en <code>?</code>, gescheiden door <code>;</code>. <b>Ignore Line Endings</b> beschouwt teksten die alleen verschillen in Windows- en Unix-regeleinden als identiek.</li>
 </ul>
 
-<h2>Samenvoegen in drie richtingen</h2>
-<p>De samenvoegeditor toont de huidige versie, de gemeenschappelijke basis en de binnenkomende versie naast elkaar, met het resultaat eronder in de gewone editor. Open hem met <b>Beeld &gt; Compare &gt; Three-Way Merge…</b> of met <b>Merge</b> in het <a href="/docs/code/git/">Git-paneel</a>.</p>
+<h2>Drieweg samenvoegen</h2>
+<p>De samenvoegeditor toont de huidige versie, de gemeenschappelijke basis en de inkomende versie naast elkaar, en het resultaat eronder in de gewone editor. Open hem met <b>Beeld &gt; Compare &gt; Three-Way Merge…</b>, of voor een bestand met git-conflicten met <b>Merge</b> in het <a href="/docs/code/git/">Git-paneel</a>.</p>
 <ul>
-<li>Wijzigingen van slechts één kant staan al in het resultaat. Vink bij een conflict <b>Current</b>, <b>Incoming</b> of <b>Base</b> aan; met beide kanten aangevinkt blijven beide behouden.</li>
-<li>U kunt ook in het resultaat typen. <b>Complete Merge</b> slaat het op zodra er geen conflict meer is en markeert een git-bestand als opgelost.</li>
+<li>Wijzigingen die maar één kant heeft gemaakt, staan al in het resultaat; vink er een uit om die weg te laten.</li>
+<li>Vink bij een conflict <b>Current</b>, <b>Incoming</b> of <b>Base</b> aan. Vink je beide kanten aan, dan blijven beide staan, in de volgorde waarin je ze aanvinkte. <b>Combine</b> verschijnt als de twee kanten verschillende woorden van dezelfde regels hebben gewijzigd.</li>
+<li>Je kunt ook in het resultaat typen, en Ongedaan maken werkt voor alles.</li>
+<li><kbd>Alt+Down</kbd> en <kbd>Alt+Up</kbd> gaan naar het volgende en vorige conflict. <b>More</b> kiest één kant voor alle open conflicten, verbergt de basis of begint opnieuw.</li>
+<li><b>Complete Merge</b> slaat het resultaat op zodra er geen conflict meer over is, en markeert een git-bestand als opgelost.</li>
 </ul>
+<p>Vanuit een terminal: <code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>. De basis en het resultaat mag je weglaten.</p>
 
 <h2>Gebruiken vanuit git</h2>
-<p><b>Beeld &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> stelt git zo in dat <code>git mergetool</code> de samenvoegeditor opent en <code>git difftool</code> bestanden en mappen vergelijkt.</p>
+<p><b>Beeld &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> toont de instellingen die het aan je globale git-configuratie toevoegt, en stelt ze in. Daarna opent <code>git mergetool</code> elk bestand met conflicten in de samenvoegeditor, vergelijkt <code>git difftool</code> bestanden en vergelijkt <code>git difftool --dir-diff</code> mappen. Elk opent in een eigen venster; sluit je het zonder het samenvoegen te voltooien, dan krijgt git te horen dat het bestand niet is opgelost.</p>
 
 <h2>Vergelijken met een oudere versie</h2>
-<p>De <a href="/docs/files/local-history/">lokale geschiedenis</a> bewaart eerdere opslagen van elk bestand. <b>Bestand &gt; Local History &gt; Compare with Previous Version</b> vergelijkt het document met de opslag van vóór de laatste.</p>
+<p>Wil je vergelijken met eerdere versies, bewaar je bestanden dan <a href="/docs/files/local-history/">in git</a>.</p>

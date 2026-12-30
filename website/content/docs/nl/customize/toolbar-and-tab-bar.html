@@ -13,12 +13,24 @@ description: Kies pictogrammen en kleuren van de werkbalk, toon tabbladen vertic
 <li><b>Kleuren</b>: <b>Volledig</b> of <b>Gedeeltelijk</b>, in een kleur naar keuze: rood, groen, blauw, paars, cyaan, olijf, geel, de standaardkleur, de accentkleur van je systeem of een aangepaste kleur.</li>
 </ul>
 
+<h2 id="customize-toolbar">De knoppen van de werkbalk kiezen</h2>
+<figure><img src="/docs-img/customize-toolbar.webp" alt="Het venster Customize Toolbar met links de menuopdrachten en rechts de knoppen van de werkbalk"><figcaption>Settings &gt; Customize Toolbar.</figcaption></figure>
+<p><b>Instellingen &gt; Customize Toolbar</b> bepaalt wat er op de werkbalk staat. <b>Customize Buttons</b> op de pagina Toolbar en de rechtermuisknop op de werkbalk openen het ook. Wijzigingen zijn direct zichtbaar.</p>
+<ul>
+<li><b>Menu commands</b> toont elke opdracht van de menu's. Vink er een aan om die op de werkbalk te zetten, en vink hem uit om hem eraf te halen, ook de standaardknoppen van NotepadEX. Het zoekveld vindt een opdracht op naam.</li>
+<li><b>On the toolbar</b> toont de knoppen in hun volgorde. Sleep ze, of gebruik <b>Omhoog verplaatsen</b> en <b>Omlaag verplaatsen</b>. <b>Add Separator</b> zet een streep achter de gekozen knop.</li>
+<li><b>Text on the button</b> toont een tekst naast het pictogram. Een opdracht zonder pictogram toont haar eerste letters totdat je haar een tekst geeft.</li>
+<li><b>Show the buttons of these plugins</b> toont of verbergt alle knoppen van een plug-in samen. De plug-in zelf blijft aan.</li>
+<li><b>Reset to Default</b> herstelt de werkbalk waarmee NotepadEX begint.</li>
+</ul>
+<p>Opgeslagen macro's, Run-opdrachten en Lua-scripts kunnen ook knoppen zijn. Recente bestanden en geopende documenten niet. Knoppen die niet in het venster passen, staan in het menu <b>»</b> aan het eind van de werkbalk. De indeling hoort bij je instellingenprofiel.</p>
+
 <h2 id="tab-bar">Tabblad-balk</h2>
 <figure><img src="/docs-img/prefs-tab-bar.webp" alt="De pagina Tabblad-balk van Voorkeuren met de opties voor Gedrag en Gedrag en uiterlijk"><figcaption>Voorkeuren &gt; Tabblad-balk.</figcaption></figure>
 <p>Onder <b>Gedrag</b>:</p>
 <ul>
 <li><b>Verticale tabs</b>: de tabbladen staan in een kolom links van de editor.</li>
-<li><b>Tabs in meerdere rijen weergeven</b>: tabbladen die niet passen, lopen door op meer rijen in plaats van te scrollen.</li>
+<li><b>Tabs in meerdere rijen weergeven</b>: tabbladen die niet passen, lopen door op meer regels. Staat het uit, dan verschijnt aan het eind van de tabbalk een pijltje als ze niet passen; het toont alle tabbladen, en de balk schuift mee naar het gekozen tabblad.</li>
 <li><b>Vergrendelen (slepen en neerzetten uitschakelen)</b>, <b>Document sluiten door dubbelklikken</b>, <b>Afsluiten bij sluiten van laatste tab</b> en <b>Max. lengte tabbladnaam</b>.</li>
 </ul>
 <p>Onder <b>Gedrag en uiterlijk</b>: <b>Kleine tabs</b>, <b>Alternatieve pictogrammen</b>, <b>Kleur van inactieve tab wijzigen</b>, <b>Actieve tabbladen accentueren</b>, <b>Knop sluiten weergeven</b>, <b>Functie voor tab vastzetten inschakelen</b>, <b>Alleen vastgezette knop weergeven</b> en <b>Knoppen weergeven op niet-actieve tabbladen</b>.</p>
@@ -33,4 +45,13 @@ description: Kies pictogrammen en kleuren van de werkbalk, toon tabbladen vertic
 <li><b>Statusbalk: Verbergen</b> verbergt de statusbalk.</li>
 <li><b>Dialoogvenster-lettertype</b> stelt het lettertype en de grootte van de dialoogvensters in; dit werkt na een herstart.</li>
 </ul>
+<p>Terwijl documenten synchroniseren met <a href="/docs/sync/dropbox-sync/">Dropbox, Google Drive of OneDrive</a>, toont de statusbalk een wolkje. Het teken zegt of alles bijgewerkt is, wordt verstuurd, op het versleutelingswachtwoord wacht of is mislukt. Wijs het aan voor de details en klik erop om het venster Cloud Sync te openen.</p>
 <p>Voor een venster met niets dan tekst gebruik je <b>Beeld &gt; Afleidingsvrije modus</b>, <b>Beeld &gt; Volledig scherm</b> (<kbd>F11</kbd>) of <b>Beeld &gt; Interface verbergen</b> (<kbd>F12</kbd>).</p>
+
+<h2 id="right-click-menus">Snelmenu's</h2>
+<p><b>Instellingen &gt; Contextmenu wijzigen</b> opent <code>contextMenu.xml</code>, dat zegt wat het snelmenu van de editor bevat. Het heeft het formaat van Notepad++, dus een bestand daarvandaan werkt ook.</p>
+<ul>
+<li>Items kunnen menuopdrachten, opdrachten van plug-ins, opgeslagen macro's en Run-opdrachten zijn, onder namen en in submenu's naar keuze.</li>
+<li>Een <code>tabContextMenu.xml</code> in de instellingenmap doet hetzelfde voor het menu van de tabbladen.</li>
+<li>Wijzigingen gelden zodra je het bestand opslaat. Staat er een fout in, dan zegt de statusbalk dat.</li>
+</ul>

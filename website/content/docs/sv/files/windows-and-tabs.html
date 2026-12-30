@@ -11,8 +11,11 @@ description: Dra en flik ut ur NotepadEX för att öppna den i ett nytt fönster
 <div class="os">
 <div data-os="windows,mac,linux" data-label="Skrivbord">
 <ul>
-<li>Dra en flik ut ur flikfältet och släpp den utanför alla NotepadEX-fönster: den öppnas i ett nytt fönster där du släppte den.</li>
-<li>Släpp den i stället på ett annat NotepadEX-fönster, så flyttas den till det fönstret.</li>
+<li>Dra en flik med vänster musknapp, utan någon tangent nedtryckt, och släpp den utanför alla NotepadEX-fönster: den öppnas i ett nytt fönster där du släppte den.</li>
+<li>Släpp den mitt i redigeraren för att också få ett nytt fönster, vilket även fungerar medan fönstret är maximerat. En kontur märkt <b>New window</b> visar det innan du släpper. Nära en kant av redigeraren öppnas den i en <a href="/docs/editing/tabs-and-views/">delad vy</a> i stället.</li>
+<li>Släpp den på ett annat NotepadEX-fönster, så flyttas den dit: mellan två flikar i flikfältet, till en vy eller till en ny vy vid en kant. Det fönstret lyser upp där fliken hamnar.</li>
+<li>För att slå ihop två fönster drar du flikarna från det ena till det andra. Fönstret stängs när dess sista flik lämnar det.</li>
+<li>Tryck på <kbd>Esc</kbd> medan du drar för att lämna fliken där den är.</li>
 <li>Hur du än gör behåller dokumentet sina osparade ändringar: ingenting sparas eller går förlorat på vägen.</li>
 <li>Högerklicka på en flik och välj <b>Flytta dokument &gt; Flytta till ny instans</b> eller <b>Öppna i ny instans</b>, som i Notepad++.</li>
 <li>Kör <code>notepadex --new-window</code> (eller <code>-multiInst</code>) för att öppna ett nytt fönster från en terminal.</li>
@@ -20,10 +23,16 @@ description: Dra en flik ut ur NotepadEX för att öppna den i ett nytt fönster
 <p>Varje fönster har sina egna flikar och sin egen session, och fönster kan <a href="/docs/sync/synced-sessions/">synkas mellan dina enheter</a>.</p>
 </div><!-- /panel -->
 <div data-os="web" data-label="Webbapp">
-<p>Webbappen har bara ett fönster, så att dra en flik flyttar den bara till en annan plats i flikfältet. Öppna webbappen i en andra webbläsarflik för att få ett andra fönster.</p>
+<p>Webbappen har ett enda fönster, så att dra en flik flyttar den till en annan plats i flikfältet eller till en delad vy. Öppna webbappen i en andra webbläsarflik för ett andra fönster.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>För att visa två dokument i samma fönster använder du i stället den andra vyn: högerklicka på en flik och välj <b>Flytta dokument &gt; Flytta till annan vy</b> eller <b>Klona till annan vy</b>. Se <a href="/docs/editing/tabs-and-views/">Flikar och vyer</a>.</p>
+
+<h2 id="sleeping-tabs">Sovande flikar</h2>
+<p>I skrivbordsprogrammet somnar en flik som inte har synts på 10 minuter: texten packas i minnet, så att många stora öppna filer tar mindre av det. Klicka på fliken så är den tillbaka, med markör, bokmärken, vikningar och ångrasteg. Filen läses inte in igen för det.</p>
+<p>Flikar somnar tidigare när alla tillsammans tar mer än omkring 256 MB: först den du tittade på längst sedan. Bilder, PDF:er, teckningar och loggar frigör också sitt minne och öppnas igen där du var.</p>
+<p>När datorn själv har ont om minne somnar flikar efter en minut, och modellerna för den inbyggda AI:n, dikteringen och textigenkänningen laddas ur tills du använder dem igen. När minnet nästan är slut somnar alla flikar du inte ser på en gång.</p>
+<p>En flik med osparade ändringar behåller sin text inläst, om inte texten är lång och minnet nästan slut. Då packas den också, och inget av den går förlorat. Ändra tiden eller gränsen, eller stäng av dem, genom att ange <code>sleep_tabs_after</code> och <code>tabs_memory_limit</code> i <a href="/docs/customize/settings-json/">settings.json</a>.</p>
 
 <h2 id="panels">Paneler</h2>
 <p>Panelerna i menyn Visa (Mapp som arbetsyta, Dokumentlista, Dokumentkarta, Funktionslista, projektpanelerna, Urklippshistorik, panelen för att infoga ASCII-koder) och de som NotepadEX lägger till (Git, Markdown Preview, terminalen, sökresultat) dockas alla på samma sätt.</p>

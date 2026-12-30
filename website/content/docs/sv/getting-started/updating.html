@@ -6,11 +6,30 @@ description: Hur NotepadEX berättar om en ny version och hur du uppdaterar på 
 -->
 <p>En ny version av NotepadEX publiceras när tillräckligt mycket arbete har samlats, ofta flera gånger i veckan. Varje version har sin versionsinformation på <a href="/downloads/">nedladdningssidan</a>, bland <a href="/news/">nyheterna</a> och på <a href="{{repo}}/releases">GitHub releases</a>.</p>
 
-<h2>Så får du veta det</h2>
-<p>När NotepadEX startar frågar det GitHub efter den senaste versionen. Om den är nyare än din hämtas den i bakgrunden (statusfältet visar förloppet) och installeras när du har avslutat NotepadEX. <b>? &gt; Update NotepadEX</b> kontrollerar när som helst och erbjuder nedladdningen.</p>
-<p>Kontrollen vid start ställs in i <b>Inställningar &gt; Övrigt &gt; Uppdatera automatiskt</b>. Om du sitter bakom en proxy anger du den i <b>? &gt; Ange uppdateringsproxy</b>.</p>
+<h2>Uppdateringar installerar sig själva</h2>
+<p>När NotepadEX startar frågar det GitHub efter den senaste utgåvan. Är den nyare än din laddas den ner i bakgrunden medan du arbetar. Statusfältet visar hur långt nedladdningen har kommit; klicka där för att avbryta den eller läsa vad som är nytt.</p>
+<p>Om nedladdningen avbryts, för att anslutningen bryts eller du avslutar NotepadEX eller stänger av datorn, fortsätter den där den var vid nästa start. En avbruten installation provas en gång till utan att uppdateringen laddas ner igen.</p>
+<p>Uppdateringen installeras efter att du har avslutat NotepadEX, hur lång tid det än dröjer. En AppImage ersätts på plats och behåller filnamnet. Den stänger aldrig NotepadEX och väntar på det sista fönstret. Vill du ha den direkt klickar du på <b>Update ready</b> i statusfältet och väljer <b>Restart Now</b>: din session kommer tillbaka. Med Windows-installationsprogrammet och .deb-paketet ber systemet om lov innan något installeras. Nekar du provas den versionen inte igen förrän du ber om det.</p>
+<p>Varje uppdatering är signerad av utvecklaren, med en nyckel som inte förvaras på GitHub. NotepadEX kontrollerar signaturen innan något installeras och vägrar en uppdatering utan. En nyss publicerad utgåva kan dröja med att signeras; NotepadEX erbjuder den efter det.</p>
+<p>macOS-paketen för en utgåva kan komma en tid efter de andra. <a href="/downloads/">Nedladdningssidan</a> och webbappen stannar på versionen före tills de finns.</p>
+<p><b>Inställningar &gt; Övrigt &gt; Uppdatera automatiskt</b> har tre val:</p>
+<ul>
+<li><b>Enable on NotepadEX startup</b> fungerar som beskrivet ovan.</li>
+<li><b>Enable on NotepadEX exit</b> söker efter en uppdatering, laddar ner och installerar den först efter att du har avslutat. En avbruten nedladdning fortsätter nästa gång du avslutar.</li>
+<li><b>Inaktivera</b> överlåter det åt dig: <b>? &gt; Update NotepadEX</b> söker när som helst.</li>
+</ul>
+<p>Windows-installationsprogrammet frågar också om detta, med <b>Update NotepadEX automatically</b> på sista sidan. Bocken står som du hade den, och en uppdatering som NotepadEX själv installerar frågar inte igen.</p>
+<p>Bakom en proxy anger du den i <b>? &gt; Ange uppdateringsproxy</b>. En kopia från en annan pakethanterare än winget, eller i en mapp du inte kan skriva till, uppdaterar sig inte; statusfältet talar då bara om den nya versionen.</p>
 
-<h2>Installera uppdateringen</h2>
+<h2 id="winget">Installerat med winget</h2>
+<p>NotepadEX uppdaterar sig inte när winget har installerat det. Det talar bara om att det finns en ny version. Uppdatera genom att avsluta NotepadEX och köra detta i en terminal:</p>
+<pre><code>winget upgrade iairu.notepadex</code></pre>
+<p>En ny version kan dröja med att komma in i winget. Om du installerade med winget innan NotepadEX hade den här regeln uppdaterar sig den kopian fortfarande. För att lämna tillbaka den till winget avinstallerar du den och installerar med winget igen; dina inställningar blir kvar.</p>
+
+<h2 id="return">Gå tillbaka till föregående version</h2>
+<p>Om en ny version kraschar eller hänger sig inom sina första 20 sekunder öppnar du NotepadEX igen: det erbjuder att gå tillbaka till versionen du hade. Den portabla Windows-versionen, macOS-appen, AppImage och .tar.gz behåller den versionen tills den nya har startat ordentligt, så den är tillbaka direkt. Med Windows-installationsprogrammet och .deb-paketet <a href="/docs/help/troubleshooting/#safe-start">startar NotepadEX säkert</a>, laddar ner den föregående versionen och installerar den efter att du avslutat; detta fungerar från den andra versionen som har funktionen. Versionen du lämnade installeras inte av sig själv igen.</p>
+
+<h2>Installera en uppdatering för hand</h2>
 <div class="os">
 <div data-os="windows">
 <p>Ladda ner den nya <b>.msi</b>-filen och kör den. Den ersätter den installerade versionen i ett steg och behåller dina inställningar och din session. För det portabla bygget packar du upp den nya versionen ovanpå den gamla mappen.</p>
@@ -19,7 +38,7 @@ description: Hur NotepadEX berättar om en ny version och hur du uppdaterar på 
 <p>Ladda ner den nya <b>.dmg</b>-filen, dra NotepadEX till Program och välj <b>Ersätt</b>. Avsluta NotepadEX först.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>För .deb laddar du ner det nya paketet och kör <code>sudo apt install ./notepadex_*_amd64.deb</code> igen. För .tar.gz packar du upp den nya versionen ovanpå den gamla mappen.</p>
+<p>För .deb laddar du ner det nya paketet och kör <code>sudo apt install ./notepadex_*_amd64.deb</code> igen. För .tar.gz packar du upp den nya versionen över den gamla mappen. För AppImage ersätter du filen med den nya.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>Webbappen uppdaterar sig själv: läs in sidan igen, eller stäng och öppna den installerade appen. De öppna dokumenten finns kvar.</p>

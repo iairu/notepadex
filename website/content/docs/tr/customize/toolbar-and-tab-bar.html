@@ -6,19 +6,31 @@ description: NotepadEX'te araç çubuğunun simgelerini ve renklerini seçin, se
 -->
 <p>NotepadEX'in penceresi, Notepad++'ınki gibi <b>Ayarlar &gt; Tercihler</b> içindeki <b>Genel</b>, <b>Toolbar</b> ve <b>Sekme Çubuğu</b> sayfalarından ayarlanır.</p>
 
-<h2 id="toolbar">Araç çubuğu</h2>
+<h2 id="toolbar">Toolbar</h2>
 <figure><img src="/docs-img/prefs-toolbar.webp" alt="Tercihler'in Toolbar sayfası: simge takımları, Renklendirme ve renk seçenekleri"><figcaption>Tercihler &gt; Toolbar.</figcaption></figure>
 <ul>
 <li>Araç çubuğunu <b>Gizle</b>yin ya da simgelerini seçin: küçük ya da büyük <b>Fluent UI</b> veya <b>Filled Fluent UI</b> ya da Notepad++'ın <b>Standard icons</b> simgeleri.</li>
 <li><b>Renklendirme</b>: seçtiğiniz bir renkte <b>Tamamı</b> ya da <b>Kısmi</b>: kırmızı, yeşil, mavi, mor, açık mavi, zeytin yeşili, sarı, varsayılan, sisteminizin vurgu rengi ya da özel bir renk.</li>
 </ul>
 
+<h2 id="customize-toolbar">Araç çubuğu düğmelerini seçme</h2>
+<figure><img src="/docs-img/customize-toolbar.webp" alt="Solda menü komutları, sağda araç çubuğu düğmeleri olan Customize Toolbar penceresi"><figcaption>Settings &gt; Customize Toolbar.</figcaption></figure>
+<p><b>Ayarlar &gt; Customize Toolbar</b>, araç çubuğunda ne olacağına karar verir. Toolbar sayfasındaki <b>Customize Buttons</b> ve araç çubuğunun sağ fare düğmesi de onu açar. Değişiklikler hemen görünür.</p>
+<ul>
+<li><b>Menu commands</b> menülerdeki tüm komutları listeler. Araç çubuğuna koymak için birini işaretleyin, kaldırmak için işareti silin; NotepadEX'in varsayılan düğmeleri de buna dahildir. Arama alanı bir komutu adıyla bulur.</li>
+<li><b>On the toolbar</b> düğmeleri sırasıyla listeler. Onları sürükleyin ya da <b>Yukarı taşı</b> ve <b>Aşağı taşı</b> kullanın. <b>Add Separator</b> seçili düğmeden sonra bir çizgi koyar.</li>
+<li><b>Text on the button</b>, simgenin yanında bir metin gösterir. Simgesi olmayan komut, siz bir metin verene kadar ilk harflerini gösterir.</li>
+<li><b>Show the buttons of these plugins</b>, bir eklentinin tüm düğmelerini birlikte gösterir ya da gizler. Eklentinin kendisi açık kalır.</li>
+<li><b>Reset to Default</b>, NotepadEX'in başladığı araç çubuğunu geri getirir.</li>
+</ul>
+<p>Kayıtlı makrolar, Run komutları ve Lua betikleri de düğme olabilir. Son dosyalar ve açık belgeler olamaz. Pencereye sığmayan düğmeler araç çubuğunun sonundaki <b>»</b> menüsündedir. Düzen, ayar profilinize aittir.</p>
+
 <h2 id="tab-bar">Sekme çubuğu</h2>
 <figure><img src="/docs-img/prefs-tab-bar.webp" alt="Tercihler'in Sekme Çubuğu sayfası: Davranış ve Görünüm seçenekleri"><figcaption>Tercihler &gt; Sekme Çubuğu.</figcaption></figure>
 <p><b>Davranış</b> altında:</p>
 <ul>
 <li><b>Dikey</b>: sekmeler düzenleyicinin solunda bir sütunda durur.</li>
-<li><b>Çoklu satır</b>: sığmayan sekmeler kaymak yerine yeni satırlara geçer.</li>
+<li><b>Çoklu satır</b>: sığmayan sekmeler yeni satırlara kayar. Kapalıyken sığmadıklarında sekme çubuğunun sonunda küçük bir ok belirir; tüm sekmeleri listeler ve çubuk seçtiğinize doğru kayar.</li>
 <li><b>Kilitle (sürükle ve bırak devre dışı)</b>, <b>Çift tıklandığında belgeyi kapat</b>, <b>Kapatılan son sekmeden çık</b> ve <b>Max. tab label length</b>.</li>
 </ul>
 <p><b>Look &amp; feel</b> altında: <b>Küçült</b> (daha küçük sekmeler), <b>Alternatif Simgeler</b>, <b>Etkin olmayan sekme rengini değiştir</b>, <b>Draw a coloured bar on active tab</b>, <b>Kapatma tuşunu göster</b>, <b>Sekme sabitleme özelliğini etkinleştir</b>, <b>Sadece sabitlenmiş düğmeyi göster</b> ve <b>Etkin olmayan sekmelerde düğmeleri göster</b>.</p>
@@ -33,4 +45,13 @@ description: NotepadEX'te araç çubuğunun simgelerini ve renklerini seçin, se
 <li><b>Status Bar: Hide</b> durum çubuğunu gizler.</li>
 <li><b>Dialog Font</b>, iletişim kutularının yazı tipini ve boyutunu ayarlar; yeniden başlattıktan sonra etkili olur.</li>
 </ul>
+<p>Belgeler <a href="/docs/sync/dropbox-sync/">Dropbox, Google Drive ya da OneDrive</a> ile eşitlenirken durum çubuğunda küçük bir bulut görünür. İşareti, her şeyin güncel mi, gönderiliyor mu, şifreleme parolasını mı bekliyor yoksa başarısız mı olduğunu söyler. Ayrıntılar için üzerine gelin, Cloud Sync penceresini açmak için tıklayın.</p>
 <p>Yalnızca metinden oluşan bir pencere için <b>Görünüm &gt; Dikkat Dağınıklığı Önleyici Mod</b>, <b>Görünüm &gt; Tam Ekran Modunu Aç/Kapat</b> (<kbd>F11</kbd>) ya da <b>Görünüm &gt; Pencereyi Ekrana Tuttur</b> (<kbd>F12</kbd>) kullanın.</p>
+
+<h2 id="right-click-menus">Sağ tık menüleri</h2>
+<p><b>Ayarlar &gt; Açılır Bağlam Menüsünü Düzenle</b>, düzenleyicinin sağ tık menüsünün neler içerdiğini söyleyen <code>contextMenu.xml</code> dosyasını açar. Notepad++ biçimindedir; oradan bir dosya da çalışır.</p>
+<ul>
+<li>Girdiler menü komutları, eklenti komutları, kayıtlı makrolar ve Run komutları olabilir; adlarını ve alt menüleri siz seçersiniz.</li>
+<li>Ayarlar klasöründeki bir <code>tabContextMenu.xml</code>, sekmelerin menüsü için aynısını yapar.</li>
+<li>Değişiklikler dosyayı kaydeder kaydetmez uygulanır. Hata varsa durum çubuğu bunu söyler.</li>
+</ul>

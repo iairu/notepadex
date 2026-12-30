@@ -1,0 +1,24 @@
+title: NotepadEX у winget і 87% у порівнянні
+summary: winget install notepadex на перевірці, а після v0.6.0 у NotepadEX вбудовано 87% із 72 порівняних функцій, попереду VS Code і Zed.
+---
+<p>Дві новини цього тижня: NotepadEX на шляху до Windows Package Manager, а <a href="/compare/">порівняння функцій</a> перевірено знову після v0.5.0 і v0.6.0.</p>
+<h2 class="heading">winget install notepadex</h2>
+<p>NotepadEX подано в каталог Windows Package Manager як <code>iairu.notepadex</code>, і подання перевіряють конвеєр перевірки та модератори Microsoft. Після прийняття в Windows 10 і 11 досить цього:</p>
+<pre><code>winget install notepadex
+winget upgrade notepadex</code></pre>
+<p>Далі кожен новий випуск подається сам, тож <code>winget upgrade</code> встигає за <a href="/downloads/">сторінкою завантажень</a>. До того інсталятор .msi та портативний .zip, як і раніше, на сторінці завантажень.</p>
+<h2 class="heading">87% у порівнянні</h2>
+<p>Порівняння оцінює десять редакторів і програм для нотаток за 72 функціями у 8 сферах, рахуючи лише вбудоване. 17 грудня NotepadEX мав 53 з них (74%). З v0.5.0 і v0.6.0 він має 62,5 (87%), попереду VS Code (69%) і Zed (67%). Функції, що змінили стан:</p>
+<ul>
+  <li><strong>Редагування.</strong> Режим Vim і набори клавіш VS Code / Sublime Text та вбудована перевірка правопису зі словниками Hunspell 70 мовами.</li>
+  <li><strong>ШІ.</strong> Доповнення під час набору з локальної моделі Ollama.</li>
+  <li><strong>Notes.</strong> Живе редагування Markdown, таблиці CSV і Markdown, <code>[[wiki links]]</code> з панеллю Backlinks, щоденні нотатки та шаблони, формули й діаграми Mermaid у перегляді Markdown.</li>
+  <li><strong>Files.</strong> Захищені паролем файли, рідний діалог друку та Export to PDF і файли, що відкриваються й зберігаються через SFTP/SSH.</li>
+</ul>
+<p>v0.6.0 також перетворює Folder as Workspace на Explorer у стилі VS Code з Open Editors, Outline і Timeline, а термінал питає, яку оболонку відкрити. Чого NotepadEX ще бракує, перелічено на <a href="/compare/">сторінці порівняння</a>: хмарні моделі ШІ, SSH-проєкти та контейнери, співпраця в реальному часі, а також graph view, теги й canvas програм для нотаток.</p>
+<h2 class="heading">Ще нове</h2>
+<ul>
+  <li>Меню й контекстні меню, вищі за екран, тепер прокручуються.</li>
+  <li>Піктограми панелі інструментів і вкладок чіткі за будь-якого масштабу дисплея, і перекладено більше інтерфейсу.</li>
+  <li><a href="https://github.com/iairu/notepadex/blob/main/LICENSE">Ліцензія</a> тепер містить умови обох проєктів, від яких походить NotepadEX, Notepad++ і Zed. NotepadEX загалом — GPL-3.0-or-later.</li>
+</ul>

@@ -1,0 +1,30 @@
+<!--
+title: Yapay zekâ
+seo: Yapay zekâ ajanı, satır içi yardım, tamamlama
+description: NotepadEX'te yapay zekâyı kendi bilgisayarınızdaki modellerle ya da kendi API anahtarlarınızla kullanın: dosyalarda çalışan ajan, düzenleme ve tamamlama.
+-->
+<p>NotepadEX'in kendine ait bir yapay zekâ hizmeti yoktur ve siz bir tane kurana kadar hiçbir yere hiçbir şey göndermez. Modellerin nerede çalışacağını siz seçersiniz: <a href="https://ollama.com">Ollama</a> ile bilgisayarınızda, tamamlama ve arama için <a href="/docs/ai/inline-assist-and-completions/#built-in">NotepadEX'in içinde</a> ya da kendi API anahtarınızla Anthropic, OpenAI veya OpenRouter'da.</p>
+<figure><img src="/docs-img/agent-panel.webp" alt="Bir Rust dosyasının yanındaki Agent Panel: ajan dosyayı okumuş ve düzenleyip düzenleyemeyeceğini soruyor; Allow, Always Allow ve Deny düğmeleri görünüyor"><figcaption>Agent Panel bir dosyayı değiştirmeden önce sorar.</figcaption></figure>
+<div class="cards">
+<a class="card" href="/docs/ai/agent-panel/"><b>Agent Panel</b><span>Projeniz hakkında soru sorun ya da her değişikliği onaylayarak dosya oluşturtun ve düzenletin.</span></a> <a class="card" href="/docs/ai/inline-assist-and-completions/"><b>Satır içi yardım ve tamamlama</b><span>Seçili metni tarif ettiğiniz gibi yeniden yazdırın ve yazarken tamamlama önerileri görün.</span></a> <a class="card" href="/docs/search/search-by-meaning/"><b>Anlama göre arama</b><span>Bölümleri ne söylediklerine göre bulun.</span></a> <a class="card" href="/docs/integrations/claude-mcp/"><b>Connect Claude</b><span>NotepadEX dışındaki bir yapay zekâ asistanının açık belgeleri okuyup düzenlemesine izin verin.</span></a> <a class="card" href="/docs/editing/dictation/"><b>Dictation</b><span>Yazmak yerine konuşun; model bu bilgisayarda çalışır.</span></a>
+</div>
+
+<h2>Ollama'yı kurma</h2>
+<ol class="steps">
+<li>Ollama'yı <a href="https://ollama.com/download">ollama.com/download</a> adresinden yükleyin ve başlatın.</li>
+<li>Bir model indirin. Ajanda en iyi sonucu araç kullanabilen modeller verir, örneğin <code>ollama pull qwen3</code>.</li>
+<li><b>Görünüm &gt; Agent Panel</b> komutunu açın. Panel bu bilgisayardaki Ollama'yı bulur ve modellerini listeler. Başka bir bilgisayardaki Ollama için panelin ayarlarında <b>API URL</b> alanını doldurun.</li>
+</ol>
+
+<h2>API anahtarı kullanma</h2>
+<p>Agent Panel'deki <b>⚙ Settings</b> bölümünü açın, anahtarı <b>Hosted models</b> altına yapıştırın ve <b>Kaydet</b> düğmesine basın. Model seçici bundan sonra o sağlayıcının modellerini Ollama'nınkilerin yanında listeler. Kullandığınız kadarını sağlayıcı size faturalandırır.</p>
+<table>
+<thead><tr><th>Sağlayıcı</th><th>Anahtar alma</th><th>Ya da değişkeni ayarlayın</th></tr></thead>
+<tbody>
+<tr><td>Anthropic (Claude)</td><td><a href="https://platform.claude.com/settings/keys">platform.claude.com</a></td><td><code>ANTHROPIC_API_KEY</code></td></tr>
+<tr><td>OpenAI</td><td><a href="https://platform.openai.com/api-keys">platform.openai.com</a></td><td><code>OPENAI_API_KEY</code></td></tr>
+<tr><td>OpenRouter</td><td><a href="https://openrouter.ai/settings/keys">openrouter.ai</a></td><td><code>OPENROUTER_API_KEY</code></td></tr>
+</tbody>
+</table>
+<p>Anahtarlar sistemin kimlik bilgisi deposunda tutulur: Windows Kimlik Bilgisi Yöneticisi, macOS Anahtar Zinciri ya da Linux'ta Secret Service. Bunlardan biri bulunmayan bir Linux sisteminde, ayarlar klasöründe yalnızca sizin okuyabileceğiniz bir dosyaya yazılır. Web uygulaması anahtarları tarayıcıda şifreli tutar. Şifreleme için <code>https</code> gerekir ve bazı gizli pencerelerde bu yoktur. Orada bir anahtar yalnızca siz sayfayı kapatana kadar çalışır. <b>Kaldır</b> kayıtlı bir anahtarı siler.</p>
+<p>Web uygulamasında Ollama'nın sayfaya izin vermesi gerekir: onu <code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code> ile başlatın.</p>

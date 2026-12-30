@@ -1,8 +1,8 @@
 <!--
-title: Dosyaları karşılaştırma
+title: Dosya ve klasörleri karşılaştırma
 nav: Karşılaştırma
-seo: NotepadEX'te iki dosyayı yan yana karşılaştırın
-description: NotepadEX'te bir belgeyi kayıtlı dosyasıyla, başka bir belgeyle, panoyla, herhangi bir dosyayla ya da son git commit'iyle sözcük düzeyinde yan yana karşılaştırın.
+seo: Dosya ve klasör karşılaştır, üç yönlü birleştir
+description: NotepadEX'te dosyaları ve klasörleri yan yana karşılaştırın, değişiklikleri iki yöne de kopyalayın; taban, iki taraf ve sonuçla üç sürümü birleştirin.
 -->
 <p><b>Görünüm &gt; Compare</b>, bir belgeyi başka bir metnin yanında, satırları hizalanmış ve farkları renklendirilmiş olarak gösterir; tıpkı Zed'in ve VS Code'un fark görünümleri gibi. Eklenti gerekmez.</p>
 <figure><img src="/docs-img/compare.webp" alt="Yan yana iki Rust dosyası: solda kırmızıyla silinen satırlar, sağda yeşille eklenen satırlar, vurgulanmış değişen sözcükler ve sağ kenarda bir değişiklik cetveli"><figcaption>Sözcük düzeyinde değişikliklerle yan yana karşılaştırma.</figcaption></figure>
@@ -19,37 +19,50 @@ description: NotepadEX'te bir belgeyi kayıtlı dosyasıyla, başka bir belgeyle
 <tr><td>Compare with Last Commit</td><td>Dosyanın git'teki son commit edilmiş hâli (masaüstü)</td></tr>
 </tbody>
 </table>
-<p>Bir terminalden <code>notepadex --diff old.txt new.txt</code> komutu karşılaştırmayı hemen açar; bu sayede NotepadEX'i git'in fark aracı olarak da kullanabilirsiniz.</p>
+<p>Terminalden <code>notepadex --diff old.txt new.txt</code> bir karşılaştırmayı hemen açar; iki klasör klasör olarak karşılaştırılır.</p>
 
 <h2>Karşılaştırmayı okumak ve kullanmak</h2>
 <ul>
 <li>Diğer metin solda, sizin belgeniz sağdadır; <b>Swap Sides</b> tarafları değiştirir.</li>
 <li>Silinen satırlar kırmızı, eklenen satırlar yeşildir; değişen satırlar değişen sözcükleri vurgulanmış olarak iki tarafta da görünür, bir tarafta satır olmayan yerlerde taralı boşluklar durur.</li>
+<li>Yalnızca yeri değişen bir blok, kırmızı ve yeşil yerine her iki tarafta mor görünür ve <b>Moved to line 27</b> gibi bir etiket taşır. Diğer yerine gitmek için etikete tıklayın.</li>
 <li><b>Next Change</b> (<kbd>Alt+Down</kbd>) ve <b>Previous Change</b> (<kbd>Alt+Up</kbd>) değişiklikler arasında gezinir; sağdaki cetvel hepsini gösterir.</li>
-<li>Bir değişikliği diğer taraftan belgenize kopyalamak için sütunların arasındaki oka tıklayın.</li>
+<li>Bir değişikliği okun gösterdiği tarafa kopyalamak için sütunlar arasındaki oka tıklayın. Diğer taraf bir dosyaysa, kaydetmeniz ya da geri almanız için değişiklikle birlikte bir sekmede açılır.</li>
 <li><b>Ignore Whitespace</b> ve <b>B/k harfleri atla</b>, neyin değişiklik sayılacağını belirler.</li>
-<li>Karşılaştırmayı bitirmek için <kbd>Esc</kbd> tuşuna basın veya <b>Close Compare</b> komutunu seçin.</li>
+<li>Karşılaştırmayı bitirmek için <kbd>Esc</kbd> tuşuna basın ya da <b>Close Compare</b> seçin.</li>
 </ul>
 
 <h2>Karşılaştırmada düzenleme</h2>
-<p>İki taraf da düzenleyicidir: birine tıklayıp yazın, farklar buna göre güncellenir. Geri alma, pano ve <b>Save</b> bulunduğunuz tarafa uygulanır. Açık olmayan bir dosya, ilk değişikliğinizle birlikte bir sekmede açılır. Kaydedilmiş dosya, son commit, pano ve yerel geçmişteki sürümler değiştirilemez, yalnızca seçilip kopyalanabilir.</p>
+<p>İki taraf da düzenleyicidir: birine tıklayıp yazın, farklar anında güncellenir. Seçme, pano, Geri Al ve Yinele karşılaştırma dışındaki gibi çalışır; Düzen menüsü komutları ve <b>Kaydet</b> ile birlikte bulunduğunuz tarafa uygulanır. Bir adın yanındaki yıldız, o tarafta kaydedilecek değişiklik olduğunu gösterir.</p>
+<ul>
+<li>Diğer taraf açık bir belgeyse o belgeyi düzenlersiniz.</li>
+<li>Açık olmayan bir dosyaysa, ilk değişikliğinizle birlikte karşılaştırmanın arkasında bir sekmede açılır.</li>
+<li>Kaydedilmiş dosya, son commit ve pano değiştirilemez. Oradan metin seçip kopyalayabilirsiniz.</li>
+</ul>
 
 <h2>Klasörleri karşılaştırma</h2>
-<p><b>Görünüm &gt; Compare &gt; Compare Folders…</b>, iki klasörü tek bir ağaç olarak yan yana gösterir (masaüstü). Farklı dosyalar mavi, yalnızca solda olanlar kırmızı, yalnızca sağda olanlar yeşildir; aynı olan dosyalar başlangıçta gizlidir.</p>
+<p><b>Görünüm &gt; Compare &gt; Compare Folders…</b> iki klasörü yan yana tek bir ağaç olarak gösterir (masaüstü). Explorer'da bir klasör ya da dosyaya sağ tıklayıp <b>Select for Compare</b> seçin, sonra bir başkasına sağ tıklayıp <b>Compare with Selected</b> seçin.</p>
 <ul>
-<li>İki sürümünü karşılaştırmak için bir dosyaya çift tıklayın.</li>
-<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) ve <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>), onayınızdan sonra seçili dosya ve klasörleri kopyalar; değiştirilen dosyalar <a href="/docs/files/local-history/">yerel geçmişte</a> saklanır.</li>
+<li>Farklı dosyalar mavi, yalnızca solda olanlar kırmızı, yalnızca sağda olanlar yeşildir. Üstteki düğmeler her türü gösterir ya da gizler; aynı olan dosyalar başlangıçta gizlidir.</li>
+<li>İki sürümünü karşılaştırmak için bir dosyaya çift tıklayın (ya da <kbd>Enter</kbd> tuşuna basın) ve tek tek değişiklikleri orada iki yöne de kopyalayın.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) ve <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) seçili dosya ve klasörleri kopyalar. Önce size sorulur ve üzerine yazılan dosyalar Geri Dönüşüm Kutusu'na ya da çöpe gider. Yalnızca diğer tarafta olan dosyalar kalır.</li>
+<li>Sağ tıklayınca gelen <b>Delete Left</b> ve <b>Delete Right</b> dosyaları Geri Dönüşüm Kutusu'na ya da çöpe taşır.</li>
+<li><b>Leave out</b> alanına atlanacak dosya ve klasör adları <code>*</code> ve <code>?</code> kullanılarak, <code>;</code> ile ayrılarak yazılır. <b>Ignore Line Endings</b> yalnızca Windows ve Unix satır sonlarında farklı olan metinleri aynı sayar.</li>
 </ul>
 
 <h2>Üç yönlü birleştirme</h2>
-<p>Birleştirme düzenleyicisi geçerli sürümü, ortak tabanı ve gelen sürümü yan yana, sonucu ise altta normal düzenleyicide gösterir. <b>Görünüm &gt; Compare &gt; Three-Way Merge…</b> ile veya <a href="/docs/code/git/">Git panelindeki</a> <b>Merge</b> ile açın.</p>
+<p>Birleştirme düzenleyicisi mevcut sürümü, ortak tabanı ve gelen sürümü yan yana, sonucu ise altta normal düzenleyicide gösterir. <b>Görünüm &gt; Compare &gt; Three-Way Merge…</b> ile, git çakışması olan bir dosya için de <a href="/docs/code/git/">Git paneli</a> içindeki <b>Merge</b> ile açın.</p>
 <ul>
-<li>Yalnızca bir tarafın yaptığı değişiklikler zaten sonuçtadır. Çakışmada <b>Current</b>, <b>Incoming</b> veya <b>Base</b> kutusunu işaretleyin; iki tarafı da işaretlerseniz ikisi de korunur.</li>
-<li>Sonuca doğrudan da yazabilirsiniz. <b>Complete Merge</b>, çakışma kalmadığında sonucu kaydeder ve git dosyasını çözüldü olarak işaretler.</li>
+<li>Yalnızca bir tarafın yaptığı değişiklikler sonuçta zaten vardır; dışarıda bırakmak için işaretini kaldırın.</li>
+<li>Bir çakışmada <b>Current</b>, <b>Incoming</b> ya da <b>Base</b> işaretleyin. İki tarafı birden işaretlemek, işaretlediğiniz sırayla ikisini de tutar. <b>Combine</b>, iki taraf aynı satırların farklı sözcüklerini değiştirdiğinde görünür.</li>
+<li>Sonuca yazı da yazabilirsiniz; Geri Al her şey için çalışır.</li>
+<li><kbd>Alt+Down</kbd> ve <kbd>Alt+Up</kbd> sonraki ve önceki çakışmaya gider. <b>More</b> tüm açık çakışmalar için bir tarafı alır, tabanı gizler ya da baştan başlar.</li>
+<li><b>Complete Merge</b> hiç çakışma kalmadığında sonucu kaydeder ve bir git dosyasını çözüldü olarak işaretler.</li>
 </ul>
+<p>Terminalden: <code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>. Taban ve sonuç belirtilmeyebilir.</p>
 
-<h2>Git içinden kullanma</h2>
-<p><b>Görünüm &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b>, <code>git mergetool</code> birleştirme düzenleyicisini açacak ve <code>git difftool</code> dosya ve klasörleri karşılaştıracak şekilde git'i ayarlar.</p>
+<h2>git'ten kullanma</h2>
+<p><b>Görünüm &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> komutu, genel git yapılandırmanıza ekleyeceği ayarları gösterir ve uygular. Sonra <code>git mergetool</code> çakışan her dosyayı birleştirme düzenleyicisinde açar, <code>git difftool</code> dosyaları, <code>git difftool --dir-diff</code> klasörleri karşılaştırır. Her biri kendi penceresinde açılır; birleştirmeyi tamamlamadan kapatmak git'e dosyanın çözülmediğini bildirir.</p>
 
 <h2>Eski bir sürümle karşılaştırma</h2>
-<p><a href="/docs/files/local-history/">Yerel geçmiş</a>, her dosyanın önceki kayıtlarını saklar. <b>Dosya &gt; Local History &gt; Compare with Previous Version</b>, belgeyi sondan bir önceki kayıtla karşılaştırır.</p>
+<p>Eski sürümlerle karşılaştırmak için dosyalarınızı <a href="/docs/files/local-history/">git'te</a> tutun.</p>

@@ -1,0 +1,50 @@
+<!--
+title: Günlük görüntüleyici
+nav: Günlük görüntüleyici
+seo: Günlük: düzeyler, süzgeç, birleştirme
+description: NotepadEX'te günlük dosyalarını izleyin: düzeye göre renk, süzgeç, vurgulama kuralı, zamana atlama, zaman damgasıyla birleştirme, döndürülen dosya.
+-->
+<p>Günlük görüntüleyici bir günlük dosyasını düzeyleri renkli olarak gösterir ve yazıldıkça izler. Gerekmeyen satırları gizler, bir zamana gider ve birkaç günlüğü zaman damgalarına göre bir araya getirir.</p>
+<figure><img src="/docs-img/log-viewer.webp" alt="Günlük görüntüleyicide birleştirilmiş iki günlük; hatalar kırmızı, uyarılar sarı ve satırların üstünde bir zaman çizelgesi"><figcaption>Zamana göre birleştirilmiş iki günlük.</figcaption></figure>
+
+<h2>Günlük açma</h2>
+<ol class="steps" data-howto="NotepadEX günlük görüntüleyicide bir günlük açın">
+<li>Günlük dosyasını açın.</li>
+<li><b>Görünüm &gt; Log Viewer</b> seçin.</li>
+<li>Yeni satırlar yazıldıkça görünür. Yukarı kaydırın, görünüm olduğunuz yerde kalır; <kbd>Ctrl</kbd>+<kbd>End</kbd> sona döner.</li>
+<li>Seçtiğiniz satırda düzenleyiciye dönmek için <b>Open as Text</b> seçin.</li>
+</ol>
+<p>Görüntüleyici <a href="/docs/files/monitoring/">İzleme (tail -f)</a> özelliğini kullanır: <b>Follow</b> kutusu onu kapatıp açar. Her <code>.log</code> dosyasını böyle açmak için <b>Highlight...</b> altında <b>Open .log files in the log viewer</b> kutusunu işaretleyin.</p>
+
+<h2>Yalnızca önemli olanı gösterme</h2>
+<ul>
+<li><b>Düzeyler.</b> Üstteki düğmeler fatal, error, warning, info, debug ve trace girdilerini sayar. O düzeyi gizlemek için birine tıklayın ya da yalnız görmek için <kbd>Ctrl</kbd>+tıklayın.</li>
+<li><b>Text.</b> Yalnızca eşleşen satırları görmek için <b>Filter lines</b> alanına metin ya da düzenli ifade yazın. <b>Keep</b> süzgeci aşağıdaki sıraya ekler, <b>Gizle</b> eşleşen satırları dışarıda bırakır. Tutulan birkaç süzgeçte bir satır herhangi biriyle eşleştiğinde gösterilir.</li>
+<li><b>Time.</b> Yalnızca o bölümü görmek için zaman çizelgesi üzerinde sürükleyin ya da bir satıra sağ tıklayıp <b>Hide Lines Before This Time</b> veya <b>Hide Lines After This Time</b> seçin.</li>
+</ul>
+<p>Yığın izi üstündeki girdiye aittir: aynı rengi taşır ve süzgeçler ikisini birlikte gösterir ya da gizler. Ona göre süzmek, vurgulamak ya da bulmak için bir sözcüğe sağ tıklayın. <b>Show This Line without Filters</b> bir satırın çevresinde ne olduğunu gösterir.</p>
+
+<h2>Vurgulama kuralları</h2>
+<p><b>Highlight...</b>, her günlükte metni ya da tüm satırları renklendiren kuralları açar. Her birinin kendi rengi vardır ve düzenli ifade olabilir. İki kural aynı metinle eşleşirse ilki kazanır.</p>
+
+<h2>Bir zamana gitme</h2>
+<p><kbd>Ctrl</kbd>+<kbd>G</kbd> tuşlarına basıp yazın:</p>
+<table>
+<thead><tr><th>Yazın</th><th>Gitmek istediğiniz</th></tr></thead>
+<tbody>
+<tr><td><code>15:30</code></td><td>Baktığınız günde o saat</td></tr>
+<tr><td><code>2026-12-22 15:30</code></td><td>Tarih ve saat</td></tr>
+<tr><td><code>+5m</code>, <code>-1h30m</code></td><td>Seçili satırdan sonrası ya da öncesi</td></tr>
+<tr><td><code>120</code></td><td>Satır numarası</td></tr>
+</tbody>
+</table>
+<p>Zaman çizelgesine tıklamak o ana gider. <b>Hata</b> düğmeleri bir hatadan diğerine gider.</p>
+
+<h2>Birkaç günlüğü birlikte</h2>
+<p><b>Add Log</b> dosya ya da açık belge ekler. Satırları zaman damgasına göre birleştirilir, her birinin kenar boşluğunda günlüğünün adı vardır. Gizlemek, çıkarmak ya da saati yanlışsa zamanlarını kaydırmak için günlüğün adına tıklayın.</p>
+<p>Zaman damgalarının yaygın biçimleri tanınır: ISO 8601, syslog, Apache, nginx, JSON satırları ve Unix zamanı. Saat dilimi olmayan damga yerel saat sayılır.</p>
+
+<h2>Döndürülen günlükler</h2>
+<p>Bir günlük yeniden adlandırılır ya da boşaltılıp baştan başlatılırsa görüntüleyici eski dosyayı sonuna kadar okuyup yenisiyle devam eder; bir satır yeri işaretler. <code>app.log.1</code> ya da <code>app.log.2.gz</code> gibi eski dosyalardakini görmek için günlüğün adına tıklayıp <b>Load Older Files</b> seçin.</p>
+<p>Çok büyük bir günlüğün son 256 MB'ı gösterilir.</p>
+<div class="callout"><p>Web uygulaması açtığınız günlüğün kopyasını gösterir. Diskteki dosyayı izleyemez ve eski dosyalarını yükleyemez.</p></div>

@@ -14,19 +14,27 @@ description: Navigera i koden med panelen Funktionslista, sökvägsraden ovanfö
 <p>Raden ovanför varje vy visar var markören står: filens sökväg, från arbetsytans mapp om filen ligger i en, följd av objekten runt markören, till exempel <code>impl Display for Point › fn fmt</code>. Klicka på ett objekt för att gå dit, eller klicka på sökvägen för att öppna filens disposition i kommandopaletten. <b>Visa &gt; Breadcrumbs</b> visar eller döljer raden.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Sökvägsraden ovanför en Rust-fil som visar filens sökväg, impl fmt::Display for Point och metoden fmt, med ett verktygstips på ett objekt"><figcaption>Sökvägsraden ovanför redigeraren.</figcaption></figure>
 
-<h2>Fästa rader</h2>
-<p>När du rullar genom en lång funktion ligger raderna som öppnar de omgivande blocken kvar överst i redigeraren, högst fem. Klicka på en rad för att gå dit. Slå på eller av med <b>Sticky Scroll</b> i menyn Visa.</p>
+<h2>Fästa blockrubriker</h2>
+<p>När du rullar genom en lång funktion ligger raderna som öppnar blocken du är i, till exempel <code>impl</code>, funktionen och slingan, fästa överst i redigeraren, upp till fem stycken. Klicka på en fäst rad för att gå till den. Det fungerar i alla språk som kan vikas. Det är avstängt från början: <b>Visa &gt; Sticky Scroll</b> slår på eller av det, och <b>Inställningar &gt; Redigering 1 &gt; Enable sticky scroll by default for each document</b> slår på det för varje ny flik.</p>
 
-<h2>Minikarta och märken på rullningslisten</h2>
-<p>Minikartan till höger visar dokumentet i miniatyr; klicka eller dra i den för att rulla. Märkena på rullningslisten visar ändringar sedan senaste commit till vänster, sökträffar i mitten samt fel och varningar till höger. Slå på eller av med <b>Minimap</b> och <b>Scroll Bar Marks</b> i menyn Visa.</p>
+<h2>Minikarta och markeringar på rullningslisten</h2>
+<p>Minikartan till höger i redigeraren visar dokumentet i miniatyr, i textens färger. Klicka i den för att gå dit, eller dra i det skuggade området för att rulla. Den döljs i en smal redigerare och medan dokumentkartan är öppen.</p>
+<p>Markeringar längs rullningslisten och i minikartan visar var saker finns i hela dokumentet:</p>
+<ul>
+<li><b>Left:</b> rader som lagts till, ändrats eller tagits bort sedan senaste git-committen.</li>
+<li><b>Middle:</b> sökträffar: träffarna i sökdialogen medan den är öppen eller medan en av dem är markerad, de andra förekomsterna av det markerade ordet och markerad text.</li>
+<li><b>Right:</b> fel, varningar och anmärkningar från <a href="/docs/code/language-servers/">språkservern</a>.</li>
+</ul>
+<p><b>Visa &gt; Minimap</b> och <b>Visa &gt; Scroll Bar Marks</b> slår på eller av dem, och det gör även ett högerklick i minikartan.</p>
 
 <h2>Disposition i paletten</h2>
 <p>Tryck på <kbd>Ctrl+Shift+P</kbd> och skriv <code>@</code> för att lista dokumentets symboler; fortsätt skriva för att filtrera och tryck på <kbd>Enter</kbd> för att gå dit. Skriv i stället <code>#</code> för att söka bland symbolerna i hela projektet, vilket kräver en <a href="/docs/code/language-servers/">språkserver</a>.</p>
+<p><kbd>Alt+Page Down</kbd> går till nästa rubrik eller funktion i dokumentet och <kbd>Alt+Page Up</kbd> till föregående.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="Kommandopaletten efter att @ skrivits, med pub struct Point, dess fält, impl Display for Point, fn fmt, mod geometry och fn main samt deras radnummer"><figcaption><code>@</code> listar dispositionen med radnummer.</figcaption></figure>
 
 <h2>Dokumentlista och dokumentkarta</h2>
 <ul>
 <li><b>Visa &gt; Dokumentlista</b> listar de öppna dokumenten i en panel, med filändelse; klicka på ett för att byta till det.</li>
-<li><b>Visa &gt; Dokumentkarta</b> visar en miniatyr av hela dokumentet; klicka eller dra i den för att rulla.</li>
+<li><b>Visa &gt; Dokumentvy</b> visar en miniatyr av dokumentet i en panel, med samma markeringar som minikartan; klicka eller dra i den för att rulla.</li>
 </ul>
 <figure><img src="/docs-img/panel-document-list.webp" alt="Panelen Dokumentlista till vänster med tre öppna filer, och dokumentkartan till höger som visar en miniatyr av koden"><figcaption>Dokumentlistan till vänster, dokumentkartan till höger.</figcaption></figure>
