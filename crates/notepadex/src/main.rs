@@ -328,6 +328,7 @@ mod syntax_errors;
 #[cfg(not(target_arch = "wasm32"))]
 mod syntax_sections;
 mod syntax_window;
+mod system_prefs;
 mod tab_overflow;
 mod tables;
 mod tasks;
@@ -389,6 +390,10 @@ fn main() -> eframe::Result {
     foreign::begin();
     // the process that reads pictures, PDFs and Office files: shut in before anything else
     if let Some(code) = apart::run_if_asked() {
+        std::process::exit(code);
+    }
+    // the process that reads SQLite files: shut in as well
+    if let Some(code) = nex_db::run_if_asked() {
         std::process::exit(code);
     }
     // the process that decodes a video: shut in as well, on Windows
@@ -511,6 +516,7 @@ fn main() -> eframe::Result {
         resources::npp();
     });
 
+    system_prefs::start();
     let stored = config::read();
     foreign::hooks(&stored);
     // Preferences > MISC. > rendering mode

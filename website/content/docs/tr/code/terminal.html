@@ -1,7 +1,7 @@
 <!--
 title: Terminal
 seo: NotepadEX'teki yerleşik terminal
-description: NotepadEX'te düzenleyicinin altında bir kabuk açın: renkleri, tam ekran programları ve sekmeleriyle gerçek bir terminalde PowerShell, bash, zsh ya da bir WSL dağıtımı.
+description: NotepadEX'te düzenleyicinin altında gerçek terminal: PowerShell, bash, zsh ya da WSL; bölünmüş paneller, arama, tıklanabilir yollar, komut sonucu işareti.
 -->
 <p><b>Görünüm &gt; Terminal &gt; Show Terminal</b>, Zed ve VS Code'daki gibi kabuğunuzu düzenleyicinin altındaki bir panelde açar. Gerçek bir terminaldir (Windows'ta ConPTY, macOS ve Linux'ta sözde terminal); bu yüzden renkler, istemler, <code>vim</code>, <code>htop</code> ve diğer tam ekran programlar geri kaydırma ile birlikte çalışır.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Düzenleyicinin altında, bir proje klasöründe renkli çıktıyla ls çalıştıran terminal paneli; düzenleyicinin yanında Git paneli ve Markdown önizlemesi"><figcaption>Alta yerleştirilmiş terminal paneli.</figcaption></figure>
@@ -10,10 +10,17 @@ description: NotepadEX'te düzenleyicinin altında bir kabuk açın: renkleri, t
 <table>
 <thead><tr><th>Komut (Görünüm &gt; Terminal)</th><th>Ne açar</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>Paneli, çalışma alanı klasöründe bir kabukla gösterir ya da gizler</td></tr>
+<tr><td>Show Terminal</td><td>Paneli, çalışma alanı klasöründe bir kabukla gösterir. Gösteriliyorsa gizler; içindeki kabuklar çalışmaya devam eder</td></tr>
 <tr><td>New Terminal</td><td>Panelin bir sekmesinde başka bir kabuk</td></tr>
+<tr><td>New Terminal, Choose Shell...</td><td>Listeden seçtiğiniz kabukla başka bir terminal</td></tr>
+<tr><td>Choose Default Shell...</td><td>Yeni terminallerin kabuğunu ayarlar</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>Geçerli dosyanın klasöründe bir kabuk</td></tr>
 <tr><td>New WSL Terminal</td><td>Varsayılan WSL dağıtımının kabuğu (Windows); palet, kurulu her dağıtım için birini listeler</td></tr>
+<tr><td>Split Terminal Right, Split Terminal Down</td><td>Aynı klasörde, bunun yanında ya da altında aynı kabuktan bir tane daha</td></tr>
+<tr><td>Close Terminal</td><td>İçine yazdığınız terminali ve içindeki kabuğu kapatır</td></tr>
+<tr><td>Find in Terminal</td><td>Ekrandaki metni ve üstündeki son 5.000 satırı arar</td></tr>
+<tr><td>Previous Command, Next Command</td><td>Bir komuttan diğerine kaydırır</td></tr>
+<tr><td>Copy Last Command Output</td><td>Son komutun yazdığını kopyalar</td></tr>
 <tr><td>Run Selection in Terminal</td><td>Seçili metni ya da geçerli satırı kabuğa gönderir</td></tr>
 </tbody>
 </table>
@@ -32,25 +39,65 @@ description: NotepadEX'te düzenleyicinin altında bir kabuk açın: renkleri, t
 </div><!-- /panel -->
 </div><!-- /os -->
 
+<h2>Varsayılan kabuğunuz</h2>
+<p>İlk terminalinizi açtığınızda birkaç kabuk varsa NotepadEX yeni terminallerin hangisini başlatacağını sorar. Birini seçin ya da her seferinde seçmek için <b>Always ask me</b>.</p>
+<p>Sonradan değiştirmek için <b>Görünüm &gt; Terminal &gt; Choose Default Shell...</b> ya da <b>Ayarlar &gt; Tercihler &gt; Çeşitli &gt; Terminal</b> kullanın. Başka kabukla tek bir terminal için <b>Yeni</b> yanındaki ▾ işaretine tıklayın. WSL'deki ve sunuculardaki klasörler oranın kabuğunu açar.</p>
+
+<h2>Kabuk sona erdiğinde</h2>
+<p><code>exit</code> yazın; terminal kabuğuyla birlikte kapanır. Panel içindeki son terminalle kapanır. Başlayamayan kabuk, nedenini okuyabilmeniz için açık kalır; bitmiş bir <a href="/docs/code/tasks/">görev</a> de öyle.</p>
+
 <h2>Kullanım</h2>
 <ul>
-<li>Panelin başlığında <b>Copy</b> ve <b>New</b> vardır; kopyalamak için metni fareyle seçin.</li>
-<li>Terminal odaktayken tuşlar kabuğa gider; bu yüzden <kbd>Ctrl+C</kbd> oradaki bir programı durdurur. Belgeye yeniden yazmak için düzenleyiciye tıklayın.</li>
+<li>Panelin başlığında <b>Yeni</b>, <b>Split</b>, <b>Bul</b> ve <b>Kopyala</b>, birkaç sekme olduğunda da her sekme için bir düğme vardır. Gerisi için terminale sağ tıklayın.</li>
+<li>Metni fareyle seçin (sözcük ya da yol için çift tıklayın, satır için üç kez tıklayın) ve <kbd>Ctrl+C</kbd> ya da <kbd>Ctrl+Shift+C</kbd> ile kopyalayın.</li>
+<li>Odak terminaldeyken tuşlar kabuğa gider; böylece metin seçili değilken <kbd data-fixed="">Ctrl+C</kbd> oradaki bir programı durdurur (Mac'te metin seçili olsun olmasın: kopyalamayı <kbd>Cmd+C</kbd> yapar). Yeniden belgeye yazmak için düzenleyiciye tıklayın.</li>
 <li>Panel, diğer paneller gibi herhangi bir kenara yerleştirilebilir ya da yüzdürülebilir: başlığını sürükleyin ya da ▾ menüsünü kullanın.</li>
 <li><a href="/docs/code/tasks/">Görevler</a>, kabuklarınızın yanında kendilerine ait terminallerde çalışır.</li>
+<li>Bir terminalin üstündeki <b>Restricted</b>, klasöre güvenmediğiniz ya da bunu açtığınız için <a href="/docs/files/workspace-and-projects/#restricted-mode">Kısıtlı Modda</a> çalıştığı anlamına gelir. Diğer dosyalarınızı değil projeyi açar ve siz izin verene kadar hiçbir siteye bağlanmaz. Değiştirmek için üzerine tıklayın.</li>
 </ul>
 
 <h2>Terminaldeki tuşlar</h2>
-<p><kbd>Ctrl+Shift+D</kbd> ve <kbd>Ctrl+Shift+E</kbd> terminali sağa ve aşağı böler, <kbd>Alt+Arrow</kbd> yandakine geçer, <kbd>Ctrl+Shift+W</kbd> terminali kapatır. <kbd>Ctrl+Shift+F</kbd> arar, <kbd>Ctrl+Shift+Up</kbd> ve <kbd>Ctrl+Shift+Down</kbd> önceki ve sonraki komuta gider, <kbd>Shift+Page Up</kbd> ve <kbd>Shift+Page Down</kbd> kaydırır.</p>
+<table>
+<thead><tr><th>Tuş</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+D</kbd>, <kbd>Ctrl+Shift+E</kbd></td><td>Sağa böl, aşağı böl</td></tr>
+<tr><td><kbd>Alt+Arrow</kbd></td><td>Bölünmüş paneller varsa bunun yanındaki terminale yazma</td></tr>
+<tr><td><kbd>Ctrl+Shift+W</kbd></td><td>Terminali kapat</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Bul; <kbd>Enter</kbd> önceki eşleşmeye, <kbd>Shift+Enter</kbd> sonrakine gider</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Önceki komut, sonraki komut</td></tr>
+<tr><td><kbd>Shift+Page Up</kbd>, <kbd>Shift+Page Down</kbd></td><td>Kaydır</td></tr>
+<tr><td><kbd>Ctrl+=</kbd>, <kbd>Ctrl+-</kbd> ya da <kbd>Ctrl</kbd> + fare tekerleği</td><td>Terminal metnini büyütür ya da küçültür; <kbd>Ctrl+0</kbd> ya da <kbd>Ctrl+/</kbd> olağan boyutu geri getirir. Düzenleyicinin metni boyutunu korur</td></tr>
+</tbody>
+</table>
+
+<h2 id="paste">Güvenle yapıştırma</h2>
+<p>NotepadEX iki durumda metni gösterir ve yapıştırmadan önce sorar:</p>
+<ul>
+<li><b>Komutlar hemen çalışacaktır.</b> PowerShell ve Komut İstemi gibi bazı programlar yapıştırılan metni yazılandan ayırmaz; bu yüzden her satır sonu <kbd>Enter</kbd> gibi davranır. Yalnızca sonda satır sonu varsa <b>Paste Without Running</b> komutu denetlemeniz için istemde bırakır.</li>
+<li><b>Metinde gizli karakterler vardır</b>; web sayfaları bunları bir komutu gizlemek için kullanabilir. Metinde işaretlenirler ve yapıştırırken dışarıda bırakılırlar.</li>
+</ul>
+<p>bash, zsh ve fish genellikle yapıştırmadan sonra <kbd>Enter</kbd> bekler; bu yüzden birkaç satır oraya sorulmadan yapıştırılır. Hiç sorulmaması için <code>settings.json</code> içinde <code>"terminal": { "warn_before_paste": false }</code> ayarlayın.</p>
 
 <h2>Komutlar ve sonuçları</h2>
-<p>Her komutun isteminin yanında bir işaret bulunur: başarılıysa yeşil nokta, başarısızsa kırmızı çarpı. Çıkış kodunu, süreyi ve klasörü görmek için üzerine gelin; komutu ya da çıktısını kopyalamak için tıklayın. bash, zsh, fish ve PowerShell’de çalışır; Komut İstemi’nde işaretler gridir. Kapatmak için <code>settings.json</code> içinde <code>"terminal": { "shell_integration": false }</code> yazın.</p>
+<p>Her komutun istemi yanında bir işaret olur: başarılıysa yeşil nokta, başarısızsa kırmızı çarpı. Çıkış kodu, geçen süre ve klasör için işaretin üzerine gelin. Komutu ya da çıktısını kopyalamak veya komutu yeniden yazmak için tıklayın.</p>
+<p>Bu; bash, zsh, fish, PowerShell ve bir komutun başarısız olup olmadığını bildirmeyen, bu yüzden işaretleri gri olan Komut İstemi'nde çalışır. NotepadEX bu kabukları küçük bir betikle başlatır; kendi başlangıç dosyalarınız her zamanki gibi okunur. WSL'deki ve sunuculardaki kabuklar, fish 4'ün yaptığı gibi işaretleri kendiliğinden gönderirlerse gösterir. Betiği kapatmak için <code>settings.json</code> içinde <code>"terminal": { "shell_integration": false }</code> ayarlayın.</p>
 
 <h2>Dosya ve bağlantı açma</h2>
-<p><kbd>Ctrl</kbd> (macOS’te <kbd>Cmd</kbd>) tuşunu basılı tutup çıktıdaki bir web adresine veya dosya adına tıklayın. <code>src/main.rs:10:5</code> gibi bir yer o satır ve sütunda açılır.</p>
+<p><kbd data-fixed="">Ctrl</kbd> (macOS'ta <kbd>Cmd</kbd>) tuşunu basılı tutup çıktıdaki bir web adresine ya da dosya adına tıklayın. <code>src/main.rs:10:5</code> ya da <code>app.ts(12,7)</code> gibi bir yer o satır ve sütunda açılır. Dosyalar kabuğun klasöründe, sonra çalışma alanı klasörlerinde aranır.</p>
 
 <h2>Resimler</h2>
-<p>Programlar iTerm2 ve kitty protokolleriyle ya da Sixel ile resim gösterebilir, örneğin <code>chafa picture.png</code>. Windows’ta bazı ConPTY sürümleri resimleri atlar.</p>
+<p>Programlar iTerm2'nin satır içi resimleri, kitty'nin grafik protokolü ya da Sixel ile resim gösterebilir, örneğin <code>chafa picture.png</code>. Windows'ta program ile terminal arasında ConPTY bulunur ve bazı sürümleri resimleri atar ya da üstlerine metin koyar.</p>
 
-<h2>Yeniden başlattıktan sonra</h2>
-<p>Terminaller oturumla birlikte geri gelir: sekmeler ve bölmeler, her biri kendi kabuğu, klasörü ve son 500 satırıyla. Çalışan programlar yeniden başlatılmaz. Metin yalnızca bu bilgisayarda kalır. Kapatmak için <code>"terminal": { "restore": false }</code> yazın.</p>
+<h2>Komutlar ve sonuçları</h2>
+<p>Terminaller oturumla birlikte geri gelir: sekmeler ve bölünmüş paneller, her biri kabuğu, klasörü ve son 500 satırıyla. Bu arada sona ermiş programlar, örneğin bilgisayar yeniden başlatıldığı için, yeniden başlatılmaz. Metin yalnızca bu bilgisayarda, ayarlar klasörünün <code>terminal/sessions</code> dizininde tutulur. Bunu kapatmak için <code>"terminal": { "restore": false }</code> ayarlayın.</p>
+
+<h2>Çalışmaya devam eden programlar</h2>
+<p>NotepadEX güncellenirken, yeniden başlatılırken ya da çöktüğünde bir kabuk ve içindeki programlar çalışmaya devam eder. NotepadEX geri döndüğünde terminal bu arada yazdıklarını gösterir ve yazmaya devam edebilirsiniz.</p>
+<ul>
+<li>Çökmeden sonra ve bir güncelleme kurulurken 24 saate kadar beklerler.</li>
+<li>NotepadEX'ten çıktıktan sonra, onu yeniden açmazsanız bir dakika içinde sona ererler.</li>
+<li>Bir terminali kapatmak programlarını hemen sonlandırır.</li>
+<li>Görevler ve geliştirme kapsayıcılarının kabukları NotepadEX ile birlikte sona erer; bilgisayarın yeniden başlatılmasından hiçbir şey sağ çıkmaz.</li>
+<li>Kısıtlı Moddaki bir terminal önceki kadar kısıtlıdır.</li>
+</ul>
+<p>Bunun için her kabuğun kendi küçük bir süreci vardır; süreç listesinde <code>notepadex --terminal-host</code>, Windows'ta <code>notepadex-terminal</code> olarak görürsünüz. Kabukları bunun yerine NotepadEX ile sonlandırmak için <code>"terminal": { "keep_running": false }</code> ayarlayın.</p>

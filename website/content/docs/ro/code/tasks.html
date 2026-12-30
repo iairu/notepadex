@@ -13,7 +13,7 @@ description: Rulează build-uri, teste și scripturi ca sarcini, cu fișiere tas
 <li><b>Executare &gt; Rerun Last Task</b> rulează din nou ultima sarcină.</li>
 <li><b>Executare &gt; Stop Task</b> oprește sarcina care rulează.</li>
 </ul>
-<p>Ieșirea sarcinii apare în panoul <a href="/docs/code/terminal/">terminal</a>, marcată cu ▶ cât timp rulează, cu ✓ când a reușit și cu ✗ când a eșuat.</p>
+<p>Rezultatul sarcinii apare în panoul <a href="/docs/code/terminal/">terminalului</a>, marcat cu ▶ cât rulează, ✓ când a reușit și ✗ când a eșuat. <b>(restricted)</b> lângă nume înseamnă că rulează în <a href="/docs/files/workspace-and-projects/#restricted-mode">Modul restricționat</a>, ca într-un folder în care nu ai încredere.</p>
 
 <h2>Erori în editor</h2>
 <p>Când o sarcină scrie o eroare cu un fișier și o linie, NotepadEX o subliniază în acel fișier: erorile cu roșu, avertismentele cu galben. Țineți indicatorul pe ea pentru a vedea mesajul. <b>Module (Plugin-uri) &gt; Language Server &gt; Show Problems</b> le afișează pentru toate fișierele, împreună cu ce raportează serverele de limbaj, iar bara de stare le numără.</p>
@@ -78,7 +78,7 @@ description: Rulează build-uri, teste și scripturi ca sarcini, cu fișiere tas
 <p>O extensie care adaugă un limbaj poate aduce sarcini pentru el în <code>languages/&lt;name&gt;/tasks.json</code>, în formatul Zed. Ele sunt afișate pentru documentele în acel limbaj cât timp extensia este activată.</p>
 
 <h2>Sarcini în aplicația web</h2>
-<p>Aplicația web rulează JavaScript în browser, într-un worker în fundal. O comandă unică rulează ca JavaScript, iar o sarcină care rulează <code>node</code>, <code>deno</code>, <code>bun</code> pe un document deschis rulează acel document. Rezultatul apare într-o filă separată, iar <b>Executare &gt; Stop Task</b> îl oprește. Browserul nu are dosare de proiect, așa că sarcinile vin din documentele deschise numite <code>tasks.json</code>; <b>Executare &gt; Edit Project Tasks</b> creează unul.</p>
+<p>Aplicația web rulează JavaScript în browser, într-un worker de fundal. O comandă unică rulează ca JavaScript, iar o sarcină care rulează <code>node</code>, <code>deno</code> sau <code>bun</code> pe un document deschis rulează acel document. Rezultatul apare într-o filă proprie, iar <b>Executare &gt; Stop Task</b> o oprește. Sarcinile vin din documente deschise numite <code>tasks.json</code>; <b>Executare &gt; Edit Project Tasks</b> creează unul.</p>
 
 <h2>Meniul clasic Executare</h2>
 <p><b>Executare &gt; Executare</b> (<kbd>F5</kbd>) este cel din Notepad++: scrie o comandă cu variabile precum <code>$(FULL_CURRENT_PATH)</code> și rulează-o sau folosește <b>Salvare</b> ca s-o păstrezi cu un nume și o scurtătură în partea de jos a meniului Executare. Aceste comenzi pornesc un program și nu îi afișează ieșirea; sarcinile o afișează.</p>

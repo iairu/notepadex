@@ -21,6 +21,18 @@ date, arrows while something is sent or fetched, a lock while the encryption pas
 warning when syncing failed or the service ended the link. Point at it for the details and the time of
 the last sync; click it to open the Cloud Sync window.
 
+### Pausing
+
+**Pause** in the Cloud Sync window, or in the menu of the status bar's cloud (right-click), stops
+syncing on this device without unlinking it; **Resume** goes on at once. It holds for documents,
+sessions, settings and synced folders, in every window and after a restart (`sync-paused.json` of the
+configuration folder, `localStorage` in the web app). The service is asked for nothing meanwhile.
+
+The windows go on telling the engine what changes (`SyncEngine::set_paused`), so that resuming is like
+coming back online: changes are merged, a document closed here leaves the cloud unless another device
+changed it meanwhile, and one closed there closes here. End-to-end encryption cannot be changed while
+paused. Unlinking ends the pause.
+
 ## Sessions
 
 Every window is a session (see `crates/nex-session`), and with sync on, every session that has

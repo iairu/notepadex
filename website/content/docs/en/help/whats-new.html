@@ -2,10 +2,85 @@
 title: What's new in NotepadEX
 nav: What's new
 seo: What's new in NotepadEX
-description: The latest changes to NotepadEX by version: the Help Book in the app, live collaboration, a database panel, a test explorer, notebooks and much more.
+description: The latest changes to NotepadEX by version: named workspaces, PDF editing, sharper text, automatic backups, undo after a restart and much more.
 -->
 <p>NotepadEX moves fast: a new version comes out most days. The full notes of every version are on the <a href="{{repo}}/releases">Releases page</a> on GitHub, and the larger steps are on the <a href="/news/">News page</a>.</p>
 <p>NotepadEX tells you on the status bar when a new version is out; see <a href="/docs/getting-started/updating/">Updating</a>.</p>
+
+<h2 id="v0-6-19">Version 0.6.19</h2>
+<ul>
+<li><a href="/docs/files/workspace-and-projects/#saved-workspaces">Workspaces with a name</a>: <b>File &gt; Workspaces</b> saves the open files, views, panels and folders, and brings them back. No folder is needed.</li>
+<li><a href="/docs/editing/bookmarks-and-highlighting/#partial-opacity">Show committed or saved text in partial opacity</a>, so that what you changed stands out.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#menu-status">A small cloud in the status bar</a> says how cloud sync is going.</li>
+<li><a href="/docs/files/markdown-preview/">Markdown Preview</a> and printing show callouts, highlights, tags and note links as Live Markdown Editing does, and tables have lines.</li>
+<li>The <a href="/docs/code/git/">Git panel</a> shows the repository of the open folder even when the file in front is in none, and offers to make one.</li>
+<li><kbd>Ctrl+C</kbd> in the <a href="/docs/files/image-and-pdf-viewers/#images">image viewer</a> copies the picture.</li>
+<li>macOS: the title bar has the window buttons of the system. Linux: <b>Preferences &gt; MISC.</b> installs the <code>notepadex</code> and <code>nex</code> commands.</li>
+</ul>
+
+<h2 id="v0-6-18">Version 0.6.18</h2>
+<ul>
+<li>Windows: text and icons are sharp at every scale, and <a href="/docs/customize/fonts/">Smooth font</a> chooses how letters are smoothed.</li>
+<li>Tab bar: an arrow lists all tabs when they do not fit in one line.</li>
+<li>Terminal: <kbd>Ctrl</kbd> and the wheel change the size of its text.</li>
+<li>Linux: <a href="/docs/getting-started/install/">Settings &gt; Add to Applications Menu</a> adds the AppImage or the unpacked program.</li>
+<li>Cloud Sync shows a progress bar as you sign in, and no longer stops before the first sync.</li>
+<li>An update that was cut off while downloading goes on at the next start.</li>
+</ul>
+
+<h2 id="v0-6-17">Version 0.6.17</h2>
+<ul>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-edit">Edit PDFs</a>: change text, pictures and pages, and draw.</li>
+<li>Find and Replace highlight all matches as you type, and can be <a href="/docs/search/find-and-replace/#inline">a small bar over the text</a>.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/">Inline Assist</a> shows its change in the document before you accept it, and can use an external agent.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/">Center Wrapped Text</a> puts a word-wrapped document in the middle of the window.</li>
+<li><a href="/docs/notes/live-markdown/#font">A font for each Markdown document</a>, and <a href="/docs/customize/preferences/#frame-rate">a choice of frame rates</a>.</li>
+</ul>
+
+<h2 id="v0-6-16">Version 0.6.16</h2>
+<ul>
+<li>Pictures, handwriting, recordings and other files in a note <a href="/docs/sync/dropbox-sync/">are synced with it</a>, up to 50 MB each.</li>
+<li>macOS: shortcuts <a href="/docs/customize/keyboard-shortcuts/#mac">use Cmd</a>.</li>
+<li>The menu bar can hide by itself, and <a href="/docs/customize/preferences/#menu-bar">Alt can move the keyboard to it</a>.</li>
+<li>The window opens where it was and as large as it was.</li>
+</ul>
+
+<h2 id="v0-6-15">Versions 0.6.14 and 0.6.15</h2>
+<ul>
+<li><a href="/docs/customize/accessibility/#seeing">Interface Zoom</a> makes menus, tabs, panels and dialogs larger or smaller, from 50% to 300%.</li>
+<li>Videos in Markdown play, in MP4 and WebM.</li>
+<li>Power Mode Effects: sparks, fireworks and more while you type, off by default.</li>
+<li>Word wrap, cloud sync, slow disks and Notepad++ plugins no longer stop the window, and large JSON, HTML, PHP and XML files take far less memory.</li>
+</ul>
+
+<h2 id="v0-6-13">Version 0.6.13</h2>
+<ul>
+<li><a href="/docs/files/printing/">A Print window with a preview</a>, which also saves any kind of file as a PDF.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-backups">Automatic encrypted backups</a> every day or week.</li>
+<li><a href="/docs/files/password-protected-files/#hide">Hide passwords and keys</a> on the screen, and marks at invisible, reversed and look-alike characters in code.</li>
+<li><a href="/docs/sync/collaboration/#screen">Screen sharing</a>, and voice calls and shared project folders in the web app.</li>
+<li><a href="/docs/customize/preferences/#graphics">Choose the graphics card</a> and how the window is drawn.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#condition">Shortcuts that work on a condition</a>, such as in one language only.</li>
+<li><a href="/docs/code/notebooks-and-repl/#packages">Missing Python packages</a> are installed with a click.</li>
+<li>Animations and smooth scrolling are off by default.</li>
+</ul>
+
+<h2 id="v0-6-12">Version 0.6.12</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">Undo goes on after a restart</a>. The steps are stored encrypted.</li>
+<li><a href="/docs/customize/preferences/#styles">A setup on the first start</a>: the keys and the Preferences of the editor you know.</li>
+<li><a href="/docs/customize/preferences/#background-image">A picture behind the text</a> of the editor.</li>
+<li>After a hard crash, NotepadEX starts again by itself with your files, and unsaved changes to password-protected files are kept.</li>
+<li>Updates download only what changed, about 19 MB instead of 82 MB for the Windows installer.</li>
+</ul>
+
+<h2 id="v0-6-11">Version 0.6.11</h2>
+<ul>
+<li><a href="/docs/code/terminal/#programs-that-keep-running">Programs in the terminal keep running</a> while NotepadEX is updated, restarted or has crashed.</li>
+<li><a href="/docs/files/sessions-and-backup/#lock">Lock NotepadEX</a> with <kbd>Ctrl+Shift+F12</kbd>, or by itself when you are away.</li>
+<li>The Material Icon Theme is built in.</li>
+<li>Typing in files with very long lines is about three times faster, and the web app starts after 5 MB instead of 24 MB.</li>
+</ul>
 
 <h2 id="v0-6-10">Version 0.6.10</h2>
 <ul>

@@ -1,0 +1,44 @@
+<!--
+title: Google Drive나 OneDrive와 동기화
+nav: Google Drive와 OneDrive
+seo: Google Drive·OneDrive와 문서 동기화
+description: NotepadEX에서 열어 둔 문서를 Dropbox 대신 Google Drive나 OneDrive에 보관하세요. 빌드에 등록된 앱이 없으면 직접 등록한 앱을 쓸 수 있습니다.
+-->
+<p>동기화는 Dropbox, Google Drive, OneDrive 세 서비스에서 동작합니다. 어느 것을 고르든 똑같이 동작합니다. 열어 둔 문서는 NotepadEX만의 계정 폴더에 보관되고, 같은 계정에 연결된 모든 기기에서 열리며, 닫으면 클라우드와 다른 기기에서 제거됩니다. <a href="/docs/sync/synced-sessions/">동기화 세션</a>은 세 서비스 모두에서 됩니다.</p>
+<figure><img src="/docs-img/cloud-services.webp" alt="서비스 목록(Dropbox, Google Drive, OneDrive)이 열린 Cloud Sync 창"><figcaption>Cloud Sync에서 서비스를 고릅니다.</figcaption></figure>
+
+<h2 id="turn-on">Google Drive나 OneDrive 연결</h2>
+<ol class="steps" data-howto="NotepadEX를 Google Drive나 OneDrive와 동기화">
+<li><b>설정 &gt; Cloud Sync...</b> 메뉴를 선택합니다. 서비스가 연결되어 있으면 먼저 <b>Unlink</b> 버튼을 클릭하세요. 서비스는 아무것도 연결되지 않은 상태에서만 바꿀 수 있습니다.</li>
+<li><b>Service</b> 항목에서 <b>Google Drive</b>나 <b>OneDrive</b>를 고릅니다.</li>
+<li>창에 이 빌드에 해당 서비스의 앱이 없다고 나오면 아래 설명대로 직접 앱을 등록합니다.</li>
+<li><b>Link Google Drive...</b> 또는 <b>Link OneDrive...</b> 버튼을 클릭하고 브라우저에 열린 페이지에서 NotepadEX를 허용합니다.</li>
+<li>다른 기기에서도 같은 계정과 같은 앱으로 똑같이 합니다.</li>
+</ol>
+
+<h2>문서가 저장되는 곳</h2>
+<ul>
+<li><b>Google Drive</b>: Drive의 숨김 애플리케이션 데이터 폴더입니다. Drive에서는 보이지 않으며 다른 애플리케이션은 읽을 수 없습니다. NotepadEX는 Drive의 나머지가 아니라 그 폴더의 접근 권한만 요청합니다.</li>
+<li><b>OneDrive</b>: <code>Apps/NotepadEX</code>(또는 <code>Apps/&lt;your app's name&gt;</code>). Dropbox처럼 열린 문서마다 폴더 하나입니다. NotepadEX는 그 폴더의 접근 권한만 요청합니다.</li>
+</ul>
+<p>서비스를 바꿔도 문서는 옮겨지지 않습니다. 새 서비스를 연결하면 열어 둔 문서가 거기로 전송됩니다.</p>
+
+<h2 id="google">자신의 Google 앱</h2>
+<ol class="steps" data-howto="NotepadEX 동기화용 Google 앱 등록">
+<li><a href="https://console.cloud.google.com/apis/library/drive.googleapis.com" rel="noopener">Google Cloud 콘솔</a>에서 프로젝트를 만들고 <b>Google Drive API</b>를 사용 설정합니다.</li>
+<li><a href="https://console.cloud.google.com/auth/overview" rel="noopener">Google Auth Platform</a>에서 <b>External</b> 사용자용으로 설정하고, <b>Data Access</b>에서 <code>.../auth/drive.appdata</code> 범위를 추가하고, <b>Audience &gt; Test users</b> 아래에 자신의 Google 계정을 추가합니다.</li>
+<li><b>Clients</b>에서 클라이언트를 만듭니다. 데스크톱 프로그램은 <b>Desktop app</b> 유형을 고르면 Google이 별도 설정 없이 브라우저를 <code>http://127.0.0.1:48735/</code>로 돌려보냅니다. 웹 앱은 <b>Web application</b> 유형을 고르고, 승인된 JavaScript 원본에 <code>https://www.notepadex.com</code>, 승인된 리디렉션 URI에 <code>https://www.notepadex.com/app/</code>를 넣습니다.</li>
+<li><b>client ID</b>와 <b>client secret</b>을 <b>Your own Google app</b> 칸에 붙여 넣고 <b>Use this app</b> 버튼을 클릭합니다. (Google은 데스크톱 클라이언트에 “secret”을 주지만 비밀로 취급하지 않으며, NotepadEX는 이 값을 Google에만 보냅니다.)</li>
+</ol>
+
+<h2 id="onedrive">자신의 Microsoft 앱</h2>
+<ol class="steps" data-howto="NotepadEX 동기화용 Microsoft 앱 등록">
+<li>Microsoft Entra에서 <a href="https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade" rel="noopener">App registrations</a>를 열고 <b>New registration</b>을 클릭합니다. 지원 계정 유형은 <b>Accounts in any organizational directory and personal Microsoft accounts</b>를 고릅니다.</li>
+<li><b>Authentication</b>에서 플랫폼을 추가합니다. 데스크톱 프로그램은 리디렉션 URI <code>http://127.0.0.1:48735/</code>의 <b>Mobile and desktop applications</b>, 웹 앱은 <code>https://www.notepadex.com/app/</code>의 <b>Single-page application</b>입니다.</li>
+<li><b>API permissions</b>에서 Microsoft Graph 위임 권한 <code>Files.ReadWrite.AppFolder</code>, <code>offline_access</code>를 추가합니다. client secret은 필요 없습니다.</li>
+<li><b>Application (client) ID</b> 값을 <b>Your own Microsoft app</b> 칸에 붙여 넣고 <b>Use this app</b> 버튼을 클릭합니다.</li>
+</ol>
+<p>Microsoft는 브라우저에서 만든 연결을 하루 동안 쓰지 않으면 만료시킵니다. 웹 앱을 더 오래 열지 않았으면 OneDrive를 다시 연결하세요. 데스크톱 프로그램은 연결이 유지됩니다.</p>
+
+<h2>모든 기기에 같은 앱이 필요</h2>
+<p>앱마다 폴더가 따로 있으므로 문서를 공유할 모든 기기에는 같은 client ID가 필요합니다. 데스크톱에서는 변수 <code>NOTEPADEX_GOOGLE_CLIENT_ID</code>, <code>NOTEPADEX_GOOGLE_CLIENT_SECRET</code>, <code>NOTEPADEX_ONEDRIVE_CLIENT_ID</code>로도 앱을 정할 수 있으며 창의 설정보다 우선합니다.</p>

@@ -1,7 +1,7 @@
 <!--
 title: Terminal
 seo: Wbudowany terminal w NotepadEX
-description: Otwórz powłokę pod edytorem NotepadEX: PowerShell, bash, zsh lub dystrybucję WSL w prawdziwym terminalu, z kolorami, programami pełnoekranowymi i kartami.
+description: Prawdziwy terminal pod edytorem w NotepadEX: PowerShell, bash, zsh lub WSL, podzielone panele, wyszukiwanie, klikalne ścieżki i wynik poleceń.
 -->
 <p><b>Widok &gt; Terminal &gt; Show Terminal</b> otwiera Twoją powłokę w panelu pod edytorem, tak jak w Zed i VS Code. To prawdziwy terminal (ConPTY w Windows, pseudoterminal w macOS i Linuksie), więc kolory, znaki zachęty, <code>vim</code>, <code>htop</code> i inne programy pełnoekranowe działają, a historia przewijania jest dostępna.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Panel terminala pod edytorem z poleceniem ls i kolorowym wynikiem w folderze projektu oraz panelem Git i podglądem Markdown obok edytora"><figcaption>Panel terminala zadokowany na dole.</figcaption></figure>
@@ -10,10 +10,17 @@ description: Otwórz powłokę pod edytorem NotepadEX: PowerShell, bash, zsh lub
 <table>
 <thead><tr><th>Polecenie (Widok &gt; Terminal)</th><th>Co otwiera</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>Pokazuje lub ukrywa panel, z powłoką w folderze obszaru roboczego</td></tr>
+<tr><td>Show Terminal</td><td>Pokazuje panel z powłoką w folderze obszaru roboczego. Gdy jest widoczny, ukrywa go; powłoki w nim działają dalej</td></tr>
 <tr><td>New Terminal</td><td>Kolejną powłokę na karcie panelu</td></tr>
+<tr><td>New Terminal, Choose Shell...</td><td>Kolejny terminal z powłoką wybraną z listy</td></tr>
+<tr><td>Choose Default Shell...</td><td>Ustawia powłokę nowych terminali</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>Powłokę w folderze bieżącego pliku</td></tr>
 <tr><td>New WSL Terminal</td><td>Powłokę domyślnej dystrybucji WSL (Windows); paleta wyświetla po jednej pozycji dla każdej zainstalowanej dystrybucji</td></tr>
+<tr><td>Split Terminal Right, Split Terminal Down</td><td>Ta sama powłoka jeszcze raz, w tym samym folderze, obok lub pod bieżącą</td></tr>
+<tr><td>Close Terminal</td><td>Zamyka terminal, w którym piszesz, i jego powłokę</td></tr>
+<tr><td>Find in Terminal</td><td>Przeszukuje tekst na ekranie i ostatnie 5000 linii powyżej</td></tr>
+<tr><td>Previous Command, Next Command</td><td>Przewija od jednego polecenia do następnego</td></tr>
+<tr><td>Copy Last Command Output</td><td>Kopiuje to, co wypisało ostatnie polecenie</td></tr>
 <tr><td>Run Selection in Terminal</td><td>Wysyła zaznaczony tekst lub bieżącą linię do powłoki</td></tr>
 </tbody>
 </table>
@@ -32,25 +39,65 @@ description: Otwórz powłokę pod edytorem NotepadEX: PowerShell, bash, zsh lub
 </div><!-- /panel -->
 </div><!-- /os -->
 
+<h2>Twoja domyślna powłoka</h2>
+<p>Gdy otwierasz pierwszy terminal, a powłok jest kilka, NotepadEX pyta, którą mają uruchamiać nowe terminale. Wybierz jedną albo <b>Always ask me</b>, aby wybierać za każdym razem.</p>
+<p>Aby to później zmienić, użyj <b>Widok &gt; Terminal &gt; Choose Default Shell...</b> lub <b>Ustawienia &gt; Ustawienia &gt; Inne &gt; Terminal</b>. Dla jednego terminala z inną powłoką kliknij ▾ obok <b>Nowy</b>. Foldery w WSL i na serwerach otwierają powłokę tamtego miejsca.</p>
+
+<h2>Gdy powłoka się kończy</h2>
+<p>Wpisz <code>exit</code>, a terminal zamknie się razem z powłoką. Panel zamyka się z ostatnim terminalem. Powłoka, która nie zdoła się uruchomić, pozostaje otwarta, aby można było przeczytać powód, podobnie jak zakończone <a href="/docs/code/tasks/">zadanie</a>.</p>
+
 <h2>Korzystanie z terminala</h2>
 <ul>
-<li>Nagłówek panelu ma przyciski <b>Copy</b> i <b>New</b>; zaznacz tekst myszą, aby go skopiować.</li>
-<li>Gdy terminal ma fokus, klawisze trafiają do powłoki, więc <kbd>Ctrl+C</kbd> zatrzymuje w nim program. Kliknij edytor, aby znów pisać w dokumencie.</li>
+<li>Nagłówek panelu ma <b>Nowy</b>, <b>Split</b>, <b>Szukaj</b> i <b>Kopiuj</b> oraz przycisk dla każdej karty, gdy jest ich kilka. Resztę znajdziesz pod prawym przyciskiem w terminalu.</li>
+<li>Zaznaczaj tekst myszą (podwójne kliknięcie dla słowa lub ścieżki, potrójne dla linii) i kopiuj go przez <kbd>Ctrl+C</kbd> lub <kbd>Ctrl+Shift+C</kbd>.</li>
+<li>Gdy terminal ma fokus, klawisze trafiają do powłoki, więc <kbd data-fixed="">Ctrl+C</kbd> zatrzymuje tam program, gdy nie zaznaczono tekstu (na Macu zawsze: kopiuje <kbd>Cmd+C</kbd>). Kliknij edytor, aby znów pisać w dokumencie.</li>
 <li>Panel można zadokować z dowolnej strony lub zostawić jako pływający, jak inne panele: przeciągnij jego nagłówek lub użyj jego menu ▾.</li>
 <li><a href="/docs/code/tasks/">Zadania</a> działają we własnych terminalach, obok Twoich powłok.</li>
+<li><b>Restricted</b> nad terminalem oznacza, że działa w <a href="/docs/files/workspace-and-projects/#restricted-mode">trybie ograniczonym</a>, ponieważ nie ufasz folderowi lub włączyłeś ten tryb. Otwiera projekt, a nie twoje pozostałe pliki, i nie łączy się z żadną witryną, dopóki na to nie zezwolisz. Kliknij, aby to zmienić.</li>
 </ul>
 
 <h2>Klawisze w terminalu</h2>
-<p><kbd>Ctrl+Shift+D</kbd> i <kbd>Ctrl+Shift+E</kbd> dzielą terminal w prawo i w dół, <kbd>Alt+Arrow</kbd> przechodzi do sąsiedniego, a <kbd>Ctrl+Shift+W</kbd> go zamyka. <kbd>Ctrl+Shift+F</kbd> wyszukuje, <kbd>Ctrl+Shift+Up</kbd> i <kbd>Ctrl+Shift+Down</kbd> przechodzą do poprzedniego i następnego polecenia, <kbd>Shift+Page Up</kbd> i <kbd>Shift+Page Down</kbd> przewijają.</p>
+<table>
+<thead><tr><th>Klawisz</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+D</kbd>, <kbd>Ctrl+Shift+E</kbd></td><td>Podział w prawo, podział w dół</td></tr>
+<tr><td><kbd>Alt+Arrow</kbd></td><td>Pisanie w sąsiednim terminalu, gdy są podzielone panele</td></tr>
+<tr><td><kbd>Ctrl+Shift+W</kbd></td><td>Zamknięcie terminala</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Szukanie; <kbd>Enter</kbd> przechodzi do poprzedniego dopasowania, <kbd>Shift+Enter</kbd> do następnego</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Poprzednie, następne polecenie</td></tr>
+<tr><td><kbd>Shift+Page Up</kbd>, <kbd>Shift+Page Down</kbd></td><td>Przewijanie</td></tr>
+<tr><td><kbd>Ctrl+=</kbd>, <kbd>Ctrl+-</kbd> lub <kbd>Ctrl</kbd> z kółkiem myszy</td><td>Powiększanie lub zmniejszanie tekstu terminali; <kbd>Ctrl+0</kbd> lub <kbd>Ctrl+/</kbd> przywraca zwykły rozmiar. Tekst edytora zachowuje swój rozmiar</td></tr>
+</tbody>
+</table>
+
+<h2 id="paste">Bezpieczne wklejanie</h2>
+<p>NotepadEX pokazuje tekst i pyta przed wklejeniem w dwóch przypadkach:</p>
+<ul>
+<li><b>Polecenia uruchomiłyby się od razu.</b> Niektóre programy, takie jak PowerShell i Wiersz polecenia, nie odróżniają tekstu wklejonego od wpisanego, więc każdy koniec linii działa jak <kbd>Enter</kbd>. Jeśli koniec linii jest tylko na końcu, <b>Paste Without Running</b> pozostawia polecenie w wierszu do sprawdzenia.</li>
+<li><b>Tekst zawiera ukryte znaki</b>, których strony internetowe mogą używać do maskowania polecenia. Są oznaczone w tekście i pomijane przy wklejaniu.</li>
+</ul>
+<p>bash, zsh i fish zwykle czekają po wklejeniu na <kbd>Enter</kbd>, więc kilka linii wkleja się tam bez pytania. Aby nigdy nie pytać, ustaw <code>"terminal": { "warn_before_paste": false }</code> w <code>settings.json</code>.</p>
 
 <h2>Polecenia i ich wyniki</h2>
-<p>Każde polecenie ma obok znaku zachęty oznaczenie: zieloną kropkę, gdy się powiodło, i czerwony krzyżyk, gdy nie. Wskaż je, aby zobaczyć kod wyjścia, czas i folder, albo kliknij, aby skopiować polecenie lub jego wynik. Działa to w bash, zsh, fish i PowerShell; w wierszu polecenia Windows oznaczenia są szare. Aby to wyłączyć, ustaw <code>"terminal": { "shell_integration": false }</code> w <code>settings.json</code>.</p>
+<p>Każde polecenie ma znacznik obok znaku zachęty: zieloną kropkę, gdy się powiodło, czerwony krzyżyk, gdy się nie powiodło. Wskaż znacznik, aby zobaczyć kod wyjścia, czas trwania i folder. Kliknij go, aby skopiować polecenie lub jego wynik albo wpisać polecenie ponownie.</p>
+<p>Działa to w bash, zsh, fish, PowerShell i Wierszu polecenia, który nie zgłasza niepowodzenia poleceń, więc jego znaczniki są szare. NotepadEX uruchamia te powłoki z małym skryptem; twoje pliki startowe są czytane jak zwykle. Powłoki w WSL i na serwerach pokazują znaczniki tylko wtedy, gdy same je wysyłają, jak fish 4. Aby wyłączyć skrypt, ustaw <code>"terminal": { "shell_integration": false }</code> w <code>settings.json</code>.</p>
 
 <h2>Otwieranie plików i odnośników</h2>
-<p>Przytrzymaj <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> w macOS) i kliknij w wyniku adres internetowy lub nazwę pliku. Miejsce takie jak <code>src/main.rs:10:5</code> otworzy się w tym wierszu i kolumnie.</p>
+<p>Przytrzymaj <kbd data-fixed="">Ctrl</kbd> (<kbd>Cmd</kbd> w macOS) i kliknij adres internetowy lub nazwę pliku w wyniku. Miejsce takie jak <code>src/main.rs:10:5</code> lub <code>app.ts(12,7)</code> otwiera się w tej linii i kolumnie. Pliki są szukane w folderze powłoki, potem w folderach obszaru roboczego.</p>
 
 <h2>Obrazy</h2>
-<p>Programy mogą pokazywać obrazy za pomocą protokołów iTerm2 i kitty lub Sixel, na przykład <code>chafa picture.png</code>. W Windows niektóre wersje ConPTY pomijają obrazy.</p>
+<p>Programy mogą pokazywać obrazy przez wbudowane obrazy iTerm2, protokół graficzny kitty lub Sixel, na przykład <code>chafa picture.png</code>. W Windows między programem a terminalem stoi ConPTY i niektóre jego wersje gubią obrazy lub nakładają na nie tekst.</p>
 
-<h2>Po ponownym uruchomieniu</h2>
-<p>Terminale wracają wraz z sesją: karty i podziały, każdy ze swoją powłoką, folderem i ostatnimi 500 wierszami. Działające programy nie są uruchamiane ponownie. Tekst zostaje tylko na tym komputerze. Aby to wyłączyć, ustaw <code>"terminal": { "restore": false }</code>.</p>
+<h2>Polecenia i ich wyniki</h2>
+<p>Terminale wracają razem z sesją: karty i podzielone panele, każdy z powłoką, folderem i ostatnimi 500 liniami. Programy, które w międzyczasie się zakończyły, na przykład po ponownym uruchomieniu komputera, nie są uruchamiane ponownie. Tekst jest przechowywany tylko na tym komputerze, w folderze <code>terminal/sessions</code> folderu ustawień. Aby to wyłączyć, ustaw <code>"terminal": { "restore": false }</code>.</p>
+
+<h2>Programy, które działają dalej</h2>
+<p>Powłoka i programy w niej działają dalej, gdy NotepadEX jest aktualizowany, uruchamiany ponownie lub uległ awarii. Po powrocie NotepadEX terminal pokazuje, co w międzyczasie wypisały, i możesz pisać dalej.</p>
+<ul>
+<li>Po awarii i podczas instalowania aktualizacji czekają do 24 godzin.</li>
+<li>Po zamknięciu NotepadEX kończą się po minucie, chyba że otworzysz go ponownie.</li>
+<li>Zamknięcie terminala kończy jego programy od razu.</li>
+<li>Zadania i powłoki kontenerów deweloperskich kończą się razem z NotepadEX, a nic nie przetrwa ponownego uruchomienia komputera.</li>
+<li>Terminal w trybie ograniczonym pozostaje tak samo ograniczony.</li>
+</ul>
+<p>Każda powłoka ma do tego własny mały proces, widoczny na liście procesów jako <code>notepadex --terminal-host</code> lub <code>notepadex-terminal</code> w Windows. Aby zamiast tego kończyć powłoki razem z NotepadEX, ustaw <code>"terminal": { "keep_running": false }</code>.</p>

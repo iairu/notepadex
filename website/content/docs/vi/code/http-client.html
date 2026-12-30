@@ -1,0 +1,134 @@
+<!--
+title: HTTP client
+seo: HTTP client cho tệp .http
+description: Viết yêu cầu HTTP trong tệp .http, gửi từ trình soạn thảo, đọc phản hồi bên cạnh, có WebSocket, gRPC, script kiểm thử, biến và cURL.
+-->
+<p>Viết yêu cầu HTTP trong tệp <code>.http</code> hoặc <code>.rest</code>, gửi chúng từ trình soạn thảo và đọc phản hồi bên cạnh. Định dạng là định dạng của tiện ích REST Client trên VS Code và HTTP Client của các IDE JetBrains, nên phần lớn tệp của chúng dùng được ngay.</p>
+<figure><img src="/docs-img/http-client.webp" alt="Một tệp .http với ba yêu cầu, mũi tên xanh bên cạnh mỗi cái, và phản hồi JSON của một yêu cầu trong bảng HTTP Response"><figcaption>Các yêu cầu trong tệp .http, và phản hồi bên cạnh.</figcaption></figure>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>Nhấp ▶ ở lề, hoặc nhấn <kbd>Ctrl+Shift+Enter</kbd> với con trỏ trong một yêu cầu. <b>Chạy &gt; HTTP Client</b> có phần còn lại. <b>New HTTP Request</b> mở một ví dụ để bắt đầu.</p>
+
+<h2>Yêu cầu</h2>
+<ul>
+<li><code>###</code> ngăn cách các yêu cầu. Văn bản sau nó là tiêu đề.</li>
+<li>Một yêu cầu gồm phương thức và địa chỉ, rồi các header, một dòng trống và phần thân. Không ghi phương thức thì đó là <code>GET</code>.</li>
+<li><code>#</code> và <code>//</code> bắt đầu chú thích trước phần thân.</li>
+<li><code>&lt; ./file.json</code> làm một dòng của phần thân sẽ gửi tệp đó, còn <code>&lt;@ ./file.json</code> điền các biến của nó trước.</li>
+<li><code>Authorization: Basic user:password</code> được mã hóa giúp bạn.</li>
+<li><code>GRAPHQL address</code> gửi một truy vấn GraphQL: truy vấn, một dòng trống, rồi các biến dạng JSON.</li>
+<li>Một lệnh <code>curl</code> thay cho yêu cầu được gửi nguyên như vậy.</li>
+</ul>
+<table>
+<thead><tr><th>Chú thích</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>Đặt tên cho yêu cầu, để yêu cầu khác dùng phản hồi của nó</td></tr>
+<tr><td><code># @no-redirect</code></td><td>Hiển thị chuyển hướng thay vì đi theo</td></tr>
+<tr><td><code># @timeout 5</code></td><td>Số giây chờ, không ghi thì là 120</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>Không gửi và không giữ cookie</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>Mô tả một dịch vụ gRPC</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>Nơi tìm các import của tệp đó</td></tr>
+</tbody>
+</table>
+
+<h2 id="http2">HTTP/2</h2>
+<p>Máy chủ <code>https</code> có HTTP/2 được nói chuyện bằng HTTP/2, còn lại bằng HTTP/1.1. Viết <code>HTTP/1.1</code> hoặc <code>HTTP/2</code> sau địa chỉ để chọn, như trong <code>GET https://example.com/ HTTP/2</code>. Bảng cho biết đã dùng cái nào.</p>
+
+<h2 id="websocket">WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p><code>===</code> trên một dòng ngăn cách các tin nhắn, và <code>=== wait-for-server</code> chờ câu trả lời trước tin tiếp theo. Bảng hiển thị tin nhắn của cả hai phía khi chúng đến. Kết nối vẫn mở: gõ thêm tin trong ô bên dưới, gửi bằng <kbd>Ctrl+Enter</kbd>, và nhấn <b>Disconnect</b> khi xong. <b>Send All Requests in File</b> đóng kết nối sau tin nhắn cuối.</p>
+
+<h2 id="grpc">gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>Địa chỉ kết thúc bằng dịch vụ và phương thức, header là metadata, và tin nhắn là JSON. Không có <code># @proto</code> thì máy chủ được yêu cầu tự mô tả (server reflection). Viết <code>grpcs://</code> trước địa chỉ để kết nối mã hóa. Phương thức dùng stream cũng được: nhiều tin nhắn đặt giữa các <code>===</code>, và câu trả lời hiện ra khi đến.</p>
+
+<h2 id="scripts">Script kiểm tra câu trả lời</h2>
+<p>JavaScript trong <code>&gt; {% ... %}</code> sau yêu cầu nhận phản hồi của nó. Trong <code>&lt; {% ... %}</code> trước yêu cầu, nó chạy trước khi gửi. <code>&gt; ./check.js</code> chạy một tệp.</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>Trang <b>Tests</b> của bảng cho biết bài kiểm thử nào đạt, script đã ghi log gì và các biến chúng đặt. Số bài đạt cũng hiện sau dòng của yêu cầu.</p>
+<table>
+<thead><tr><th>Trong script</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>Một bài kiểm thử, thất bại khi hàm ném lỗi</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>Ném lỗi khi điều kiện sai</td></tr>
+<tr><td><code>client.log(...)</code></td><td>Ghi ra trang <b>Tests</b></td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>Đặt một biến cho mọi yêu cầu sau đó, đến khi đóng NotepadEX</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>Đặt một biến chỉ cho yêu cầu này</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>Câu trả lời; phần thân là đối tượng khi là JSON</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>Một trong các header của nó</td></tr>
+<tr><td><code>response.messages</code></td><td>Các tin nhắn của một WebSocket</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>Lệnh gọi gRPC kết thúc ra sao, chẳng hạn <code>NOT_FOUND</code></td></tr>
+</tbody>
+</table>
+<p>Script không truy cập được tệp hay mạng, và bị dừng sau 10 giây.</p>
+
+<h2>Biến</h2>
+<p>Tên trong cặp ngoặc nhọn kép được tìm trong tệp (<code>@name = value</code>), rồi trong môi trường đã chọn. Biến không có giá trị là lỗi, không phải văn bản rỗng.</p>
+<table>
+<thead><tr><th>Biến</th><th>Giá trị</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>Một UUID ngẫu nhiên</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>Một số từ 1 đến 99</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Thời gian Unix, có thể dịch chuyển nếu muốn</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>Ngày giờ theo UTC; <code>$localDatetime</code> theo giờ địa phương</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>Một biến môi trường của hệ thống, hoặc từ tệp <code>.env</code> gần nhất</td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td>Từ phản hồi của yêu cầu tên <code>login</code></td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>Một trong các header của nó</td></tr>
+</tbody>
+</table>
+
+<h2>Môi trường</h2>
+<p><code>http-client.env.json</code>, trong thư mục của tài liệu hoặc thư mục phía trên, chứa biến của từng môi trường. <code>$shared</code> dành cho tất cả. Chọn môi trường ở đầu bảng phản hồi.</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>Thông tin bí mật để trong <code>http-client.private.env.json</code>, có cùng định dạng. Giá trị của nó được ưu tiên hơn. Đừng đưa tệp đó vào git.</p></div>
+
+<h2>Phản hồi</h2>
+<p>Bảng hiển thị trạng thái, thời gian, kích thước, và phần thân có tô màu, hoặc hình ảnh. JSON và XML được thụt lề; <b>Raw</b> hiển thị đúng như khi nhận. <b>Headers</b> có cả các chuyển hướng, <b>Request</b> cho thấy những gì đã gửi, và <b>Lưu…</b> ghi phần thân ra tệp.</p>
+<p><b>History</b> có 200 yêu cầu gần nhất. Giữa các lần chạy chỉ giữ thời gian, địa chỉ, tệp và kết quả, không bao giờ giữ header, phần thân hay bí mật.</p>
+
+<h2>cURL</h2>
+<ul>
+<li><b>Copy Request as cURL</b> sao chép yêu cầu tại con trỏ cho shell, kèm giá trị các biến, kể cả bí mật.</li>
+<li><b>Paste cURL as HTTP Request</b> biến một lệnh trong bảng tạm, như <b>Copy as cURL</b> của trình duyệt cho ra, thành một yêu cầu.</li>
+</ul>
+
+<h2>Giới hạn</h2>
+<ul>
+<li>Chứng chỉ phải hợp lệ, và không có HTTP/3.</li>
+<li>Giữ tối đa 50 MB phần thân.</li>
+<li>Các dòng của JetBrains client ghi phản hồi ra tệp (<code>&gt;&gt; file</code>) được bỏ qua, và bảng cho biết điều đó.</li>
+<li>Trong ứng dụng web, trình duyệt gửi yêu cầu, nên chúng chỉ đến được máy chủ cho phép (CORS). Trình duyệt không gửi được gRPC, hoặc header kèm WebSocket.</li>
+</ul>

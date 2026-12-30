@@ -1,5 +1,5 @@
 <!--
-title: Könyvjelzők, kiemelések és intelligens kiemelés
+title: Könyvjelzők, kiemelések és megjelölés
 nav: Könyvjelzők és kiemelés
 seo: Könyvjelzők, kiemelések és intelligens kiemelés
 description: Könyvjelzők, egy keresés összes találatának kiemelése, szavak színezése öt stílussal, intelligens kiemelés, módosítási előzmények, sorok elrejtése.
@@ -9,7 +9,7 @@ description: Könyvjelzők, egy keresés összes találatának kiemelése, szava
 <h2>Könyvjelzők</h2>
 <p>A könyvjelző egy kék jelölő a margón, amelyhez ugrani lehet.</p>
 <table>
-<thead><tr><th>Feladat</th><th>Módja</th></tr></thead>
+<thead><tr><th>Mire való</th><th>Módja</th></tr></thead>
 <tbody>
 <tr><td>Könyvjelző hozzáadása vagy eltávolítása</td><td><kbd>Ctrl+F2</kbd>, vagy kattintás a könyvjelzőmargóra</td></tr>
 <tr><td>Következő / előző könyvjelző</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
@@ -39,6 +39,16 @@ description: Könyvjelzők, egy keresés összes találatának kiemelése, szava
 
 <h2>Módosítási előzmények</h2>
 <p>A margó mutatja, mely sorokat módosította a fájl megnyitása óta: narancssárgával a még nem mentett, zölddel a mentett módosításokat. A <b>Keresés &gt; Módosítási előzmények</b> a következő vagy az előző módosításra ugrik, vagy törli az előzményeket. A jelölő fajtáját a <b>Gépház &gt; Margók, keretek és élek &gt; Módosítási előzmények</b> alatt állíthatja be. A githez képesti módosításokról lásd: <a href="/docs/code/git/">Git</a>.</p>
+
+<h2 id="partial-opacity">A commitolt vagy mentett szöveg halványítása</h2>
+<p>A(z) <b>Gépház &gt; Szerkesztés &gt; Show saved or committed text in partial opacity</b> a régi szöveget halványabbá teszi, hogy az azóta írt kitűnjön:</p>
+<ul>
+<li><b>No (default)</b>: minden szöveg egyforma.</li>
+<li><b>Committed</b>: a legutóbbi Git commit szerinti szöveg halvány. Az azóta hozzáadott nem, akár mentve van, akár nem.</li>
+<li><b>Saved</b>: a mentett szöveg halvány. Az utolsó mentés óta beírt nem.</li>
+<li><b>Committed (Markdown only)</b> és <b>Saved (Markdown only)</b>: ugyanez, de csak Markdown-dokumentumokban.</li>
+</ul>
+<p>Soron belül is működik: ha egy régi mondatba beilleszt egy szót, csak az a szó tűnik ki. A szöveg a szokásos marad, ahol a NotepadEX nem tudja megállapítani: Git-tárolón kívül, még fájl nélküli dokumentumban, és <b>Saved</b> esetén az előző munkamenetből mentetlen módosításokkal visszatért dokumentumban, amíg nem menti. A(z) <code>settings.json</code> fájlban a(z) <code>editing</code> részben a(z) <code>partial_opacity_text</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> vagy <code>saved_markdown</code>.</p>
 
 <h2>Sorok elrejtése</h2>
 <p>A <b>Nézet &gt; Sorok elrejtése</b> (<kbd>Alt+H</kbd>) elrejti a kijelölt sorokat. A helyüket két nyíl jelzi a margón; kattintson rájuk, hogy a sorok ismét megjelenjenek.</p>

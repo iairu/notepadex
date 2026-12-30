@@ -1,7 +1,7 @@
 <!--
 title: Syntaxismarkering en talen
 nav: Syntaxismarkering
-seo: Syntaxismarkering voor meer dan 90 talen
+seo: Syntaxismarkering voor meer dan 120 talen
 description: Hoe NotepadEX code markeert met tree-sitter voor elke Notepad++-taal plus grammatica's uit extensies, hoe je een taal instelt en hoe je kleuren wijzigt.
 -->
 <p>NotepadEX markeert code met tree-sitter-grammatica's, dezelfde parsers die Zed gebruikt, voor bijna elke taal die Notepad++ kent, en voor nog meer talen uit Zed-extensies. Een parser begrijpt de structuur van de code, zodat een functienaam, een type en een trefwoord elk hun eigen kleur krijgen, en code binnen andere code, zoals de JavaScript en CSS van een HTML-pagina of de codeblokken van Markdown, wordt in zijn eigen taal gemarkeerd.</p>
@@ -10,7 +10,7 @@ description: Hoe NotepadEX code markeert met tree-sitter voor elke Notepad++-taa
 <h2>De taal van het document</h2>
 <p>NotepadEX kiest de taal op basis van de extensie van de bestandsnaam, of van bekende namen zoals <code>Makefile</code>, <code>CMakeLists.txt</code> en <code>Gemfile</code>. De statusbalk toont de taal links.</p>
 <ul>
-<li>Om die te wijzigen, kies je er een in het menu <b>Syntaxis</b>, gesorteerd op beginletter.</li>
+<li>Om die te wijzigen kies je er een in het menu <b>Syntaxis</b>, gesorteerd op eerste letter, of typ je de naam in het opdrachtenpalet (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Om een taal te gebruiken voor een extensie die NotepadEX niet kent, voeg je de extensie toe aan het veld <b>Aangepaste extensies</b> van die taal in <b>Instellingen &gt; Stijlconfigurator</b>.</li>
 <li><b>Voorkeuren &gt; Syntaxismarkering</b> verbergt talen die je nooit gebruikt uit het menu, kan het menu één platte lijst maken en stelt per taal de tabgrootte en tabs of spaties in.</li>
 <li>Op de opdrachtregel opent <code>-l&lt;language&gt;</code> een bestand in een bepaalde taal.</li>
@@ -25,7 +25,7 @@ description: Hoe NotepadEX code markeert met tree-sitter voor elke Notepad++-taa
 <figure><img src="/docs-img/highlight-rust.webp" alt="Rust-code in donkere modus met macro's, attributen, lifetimes, typen en strings in verschillende kleuren"><figcaption>Rust in donkere modus.</figcaption></figure>
 
 <h2>Meer talen uit extensies</h2>
-<p>Installeer via <b>Zed Extensions &gt; Zed Extensions Manager</b> een Zed-extensie die een taal meebrengt, zoals Kotlin, Zig, Elixir of Svelte. De grammatica wordt gecompileerd zodra je voor het eerst een bestand in die taal opent, en de taal verschijnt in het menu Syntaxis.</p>
+<p>Naast de talen van Notepad++ heeft NotepadEX Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL en meer ingebouwd. Installeer voor een andere taal een Zed-extensie die haar meebrengt, zoals Roc of Racket, via <b>Zed Extensions &gt; Zed Extensions Manager</b>. De grammatica wordt gecompileerd wanneer voor het eerst een bestand van die taal opent, en de taal verschijnt in het menu Language.</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="Een Kotlin-bestand gemarkeerd door de grammatica van de zedex-extensie kotlin"><figcaption>Kotlin, gemarkeerd door de grammatica van een extensie.</figcaption></figure>
 
 <h2>Je eigen taal</h2>
@@ -33,7 +33,17 @@ description: Hoe NotepadEX code markeert met tree-sitter voor elke Notepad++-taa
 
 <h2>Onjuiste syntaxis</h2>
 <p>NotepadEX zet tijdens het typen een rode golflijn onder onjuiste syntaxis, zoals een haakje dat nooit wordt gesloten, en een rode markering op de schuifbalk. Houd de muis erop om te zien wat er mis is. Het werkt zonder taalserver in de meeste talen, waaronder JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML en YAML. In C, C++, SQL, Pascal, PowerShell en de talen van extensies worden alleen haakjes en aanhalingstekens zonder wederhelft gemarkeerd, en in C en C++ ook sommige ontbrekende puntkomma’s.</p>
-<p>Zet het uit door <b>Voorkeuren &gt; Highlighting &gt; Underline incorrect syntax while typing</b> uit te vinken, of zet <code>"syntax_errors": false</code> voor één taal in <a href="/docs/customize/settings-json/">settings.json</a>. Bestanden boven 16 MB worden niet gecontroleerd.</p>
+<p>Zet het uit door <b>Voorkeuren &gt; Markeren &gt; Underline incorrect syntax while typing</b> uit te vinken, of zet <code>"syntax_errors": false</code> voor één taal in <a href="/docs/customize/settings-json/">settings.json</a>. Bestanden boven 16 MB worden niet gecontroleerd.</p>
+
+<h2>Misleidende tekens</h2>
+<p>Sommige tekens laten code lijken op iets wat ze niet is. NotepadEX markeert ze in elk document, en een balk onder in het venster zegt hoeveel het er zijn:</p>
+<ul>
+<li><b>Verborgen tekens die de volgorde van de tekst veranderen</b> krijgen een rode balk waar ze staan. NotepadEX toont de code eromheen in de volgorde waarin ze is geschreven, tenzij de regel Arabische of Hebreeuwse tekst bevat.</li>
+<li><b>Onzichtbare tekens</b> krijgen ook een rode balk. Verbergen ze een tekst, dan toont de tooltip die.</li>
+<li><b>Letters die alleen op Latijnse lijken</b>, zoals de Cyrillische „а” in een naam, krijgen een kader.</li>
+</ul>
+<p>Houd de muis op een markering om te zien wat er staat, of klik met rechts om het teken te verwijderen of door de Latijnse letter te vervangen. In de balk gaat <b>Show Next</b> van de ene naar de volgende, herstelt <b>Fix All</b> ze allemaal in één stap die <b>Ongedaan maken</b> terugdraait, en sluit <b>Not Now</b> de balk. Gewone tekst in andere talen en emoji worden niet gemarkeerd.</p>
+<p>Om het uit te zetten vink je <b>Voorkeuren &gt; Markeren &gt; Mark hidden and look-alike characters</b> uit, of stel je <code>"deceptive_characters": false</code> in voor één taal in <a href="/docs/customize/settings-json/">settings.json</a>. Bestanden boven de grootte in <b>Voorkeuren &gt; Prestaties</b> (200 MB) worden niet gecontroleerd, en in de web-app ook geen bestanden boven 4 MB.</p>
 
 <h2>Uitzetten</h2>
 <p><b>Beeld &gt; Syntax Highlighting</b> zet de markering uit en aan voor elk document. Ook grote bestanden worden gemarkeerd: boven 16 MB wordt alleen het deel rond de zichtbare regels gelezen, zodat ze snel blijven.</p>

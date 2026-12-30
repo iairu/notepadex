@@ -12,7 +12,17 @@ description: Zet Beeld > Markdown Preview aan om Markdown naast de editor weerge
 <li>Kies <b>Beeld &gt; Markdown Preview</b>, of voer <b>View: Markdown Preview</b> uit vanuit het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Het voorbeeld volgt het Markdown-document dat actief is. Kies de opdracht nogmaals om het te sluiten.</li>
 </ol>
-<p>Het voorbeeld geeft kopjes, lijsten, tabellen, takenlijsten, codeblokken, citaten en links weer. Een bestand telt als Markdown op basis van de extensie, of als je de taal ervan op Markdown zet.</p>
+<p>Het voorbeeld geeft koppen, lijsten, tabellen, takenlijsten, codeblokken, citaten en koppelingen weer. Het toont ook wat <a href="/docs/notes/live-markdown/">Live Markdown-bewerken</a> doet: callouts zoals <code>&gt; [!warning] Title</code> in hun kleur, <code>==highlighted==</code> tekst, <code>&lt;u&gt;</code>, <code>&lt;sup&gt;</code>, <code>&lt;sub&gt;</code> en <code>&lt;kbd&gt;</code>, <code>#tags</code> en <code>[[note links]]</code>, die de notitie openen als je erop klikt. Een bestand telt als Markdown door zijn extensie, of als je de taal op Markdown zet.</p>
+
+<h2 id="web-pictures">Afbeeldingen van het web en van netwerkservers</h2>
+<p>Een afbeelding op het web vertelt zijn site dat je het document hebt geopend. Een afbeelding op een netwerkserver (<code>\\server\share</code>) kan Windows ertoe brengen je aanmeldgegevens naar die server te sturen. Daarom wordt geen van beide vanzelf geladen. Een balk onder in het venster noemt in plaats daarvan de sites en servers:</p>
+<ul>
+<li><b>Show</b> laadt de webafbeeldingen van deze sites totdat je NotepadEX sluit.</li>
+<li><b>Always Show</b> laadt voortaan alle webafbeeldingen. Wil je dit terugdraaien, zet dan <b>Show web pictures without asking</b> uit in <b>Voorkeuren &gt; Online opslag</b>.</li>
+<li><b>Show...</b> voor een netwerkserver vraagt eerst met de <a href="/docs/files/sessions-and-backup/#network-paths">netwerkpadwaarschuwing</a>.</li>
+<li><b>Not Now</b> verbergt de balk voor deze sites of servers totdat je NotepadEX sluit.</li>
+</ul>
+<p>Afbeeldingen in bestanden op je computer worden zoals eerder getoond, en ook die op de server waarvandaan je het document hebt geopend. Hetzelfde geldt voor <a href="/docs/notes/live-markdown/">Live Markdown-bewerken</a>, opnames in notities, canvassen, diagrammen, pull requests en issues, en AI-antwoorden. Een export laat weg wat niet is toegestaan en somt dat op.</p>
 
 <h2>Takenlijsten afvinken in het voorbeeld</h2>
 <p>De vakjes van een takenlijst (<code>- [ ] item</code>) kun je in het voorbeeld afvinken, en het document volgt: <code>[ ]</code> wordt <code>[x]</code> in de tekst, als één stap die je ongedaan kunt maken.</p>

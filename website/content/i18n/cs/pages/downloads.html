@@ -1,13 +1,13 @@
 title: Ke stažení
 summary: Stáhněte si NotepadEX pro Windows, macOS a Linux: instalátor, přenosné balíčky a otisky SHA-256, nebo spusťte webovou aplikaci v prohlížeči.
 seotitle: Stáhnout NotepadEX pro Windows, macOS a Linux | NotepadEX
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <h1 class="title">Ke stažení</h1>
 <div class="notice">
   <p class="label">Aktuální verze: {{version}}</p>
   <p class="actions">{{buttons}}</p>
-  <p class="small">Přenosné balíčky, balíček webové aplikace a otisky SHA-256 najdete na <a href="{{latest}}">stránce vydání v{{version}}</a>. První sestavení zatím není digitálně podepsané ani notarizované, takže se Windows a macOS před jeho otevřením jednou zeptají.</p>
+  <p class="small">Přenosné balíčky, balíček webové aplikace a otisky SHA-256 jsou na <a href="{{latest}}">stránce vydání v{{version}}</a>. Balíčky zatím nejsou podepsané ani notarizované, takže se Windows a macOS před prvním otevřením jednou zeptají.</p>
 </div>
 
 <h2 class="heading">Všechna vydání</h2>
@@ -24,12 +24,18 @@ updated: 2026-12-10
     <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>Aplikace pro macOS pro Macy s Apple silicon i Intel. Přetáhněte ji do složky Aplikace.</td></tr>
     <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Balíček pro 64bitový Debian, Ubuntu a jejich odvozeniny.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Přenosný balíček pro 64bitový Linux s GTK 3.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.AppImage</code></td><td>Jeden soubor, který běží na většině 64bitových systémů Linux, bez jakékoli instalace.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>Webová aplikace jako statické soubory k hostování na vlastním serveru.</td></tr>
     <tr><td><code>*.sha256</code></td><td>Otisk SHA-256 každého z výše uvedených souborů pro kontrolu stažení.</td></tr>
+    <tr><td><code>*.sha256.minisig</code></td><td>Podpis každého otisku. Viz <a href="/code-signing-policy/#check">Kontrola stažení</a>.</td></tr>
+    <tr><td><code>*.patch</code></td><td>Co se změnilo od dřívější verze. NotepadEX si to při aktualizaci stahuje sám.</td></tr>
     <tr><td>Zdrojový kód</td><td>Zdrojový kód označené verze jako zip a tar.gz z GitHubu.</td></tr>
   </tbody>
 </table>
 </div>
+<h2 class="heading" id="code-signing-policy">Zásady podepisování kódu</h2>
+<p>NotepadEX žádá SignPath Foundation o podpis svých balíčků pro Windows: bezplatné podepisování kódu poskytuje <a href="https://signpath.io/">SignPath.io</a>, certifikát vydává <a href="https://signpath.org/">SignPath Foundation</a>. Do té doby podepsané nejsou. <a href="/code-signing-policy/">Zásady podepisování kódu</a> říkají, kdo schvaluje vydání a jak zkontrolovat stažený soubor, a <a href="/privacy/">zásady ochrany osobních údajů</a>, co NotepadEX odesílá přes internet.</p>
+
 <p class="muted small">Sestavení pro 32bitové x86 a ARM64 zatím nejsou k dispozici.</p>
 
 <h2 class="heading" id="web-app">Webová aplikace</h2>

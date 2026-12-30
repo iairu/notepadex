@@ -14,21 +14,42 @@ description: Windows에서 플러그인 관리로 Notepad++ 플러그인을 설�
 <tr><td>MIME Tools</td><td>Base64 인코딩과 디코딩(패딩 포함, 줄 단위, 엄격, URL 안전), Quoted-printable, URL 인코딩과 디코딩, SAML 디코딩</td></tr>
 <tr><td>Converter</td><td>ASCII를 HEX로, HEX를 ASCII로, 그리고 ASCII, 10진수, 16진수, 8진수, 2진수 사이를 변환하는 Conversion Panel</td></tr>
 <tr><td>NppExport</td><td>구문 색을 살려 RTF나 HTML로 내보내거나, RTF, HTML, 또는 둘 다를 클립보드로 복사</td></tr>
+<tr><td>Pixel Cats</td><td>편집기 아래쪽과 마우스 포인터를 따라 뛰어다니는 고양이 세 마리입니다. 자리가 있으면 텍스트 옆에, 텍스트가 너비를 채우면 앞에 있습니다. <b>Tiny Chasers</b> 또는 배경이 투명한 <b>Cherry Blossom Scene</b> 중에서 고릅니다. 처음에는 꺼져 있으며, <b>Let Them Run</b> 옵션을 끄면 앉아 있고 <b>Change Less Often</b> 옵션은 달리기 사이에 더 오래 쉬게 합니다</td></tr>
+<tr><td>Power Mode Effects</td><td>입력하는 동안의 효과: 화면 흔들림, 불꽃, 삭제 시 폭발, 새 줄의 충격파, 콤보 10부터 불길, 25마다 불꽃놀이, Fiesta Opening(켤 때, 켠 채 NotepadEX를 시작할 때, 콤보 100마다 캐럿에서 터지는 불꽃놀이, 색종이, 리본), 저장 시 색종이, 콤보 카운터. <b>Turn On Power Mode</b> 스위치가 전체를 켜고 끄며, 효과마다 별도 스위치가 있습니다. 처음에는 꺼져 있습니다</td></tr>
 </tbody>
 </table>
-<p>이 플러그인들은 데스크톱 프로그램과 웹 앱 모두에서, 선택 영역 또는 아무것도 선택하지 않았으면 문서 전체에 동작합니다.</p>
+<p>MIME Tools, Converter, NppExport는 데스크톱 프로그램과 웹 앱에서 선택 영역에, 선택이 없으면 전체 문서에 적용됩니다.</p>
+
+<h2 id="built-into-notepadex">더는 필요 없는 플러그인</h2>
+<p>NotepadEX는 많은 Notepad++ 플러그인이 더하는 기능을 자체로 합니다. Windows의 Plugins Admin은 <b>Available</b> 탭의 <b>종류</b> 열에 <b>Built In</b>으로 표시합니다. 하나를 고르면 목록 아래 상자에 기능의 위치가 표시되고 <b>Open Built-In</b> 버튼이 그곳으로 갑니다. 텍스트를 바꾸는 것 같은 일부는 위치만 알려 줍니다.</p>
+<table>
+<thead><tr><th>플러그인</th><th>NotepadEX에서</th></tr></thead>
+<tbody>
+<tr><td>ComparePlus</td><td><b>보기 &gt; Compare</b></td></tr>
+<tr><td>Explorer, FileFinder, NavigateTo</td><td><b>보기 &gt; 폴더를 작업 영역으로</b> 및 <b>파일 &gt; Go to File</b> 메뉴</td></tr>
+<tr><td>Markdown Panel, MarkdownReader 등 Markdown 미리 보기</td><td><b>보기 &gt; Markdown Preview</b></td></tr>
+<tr><td>JSON Viewer, XML Tree, XML Navigator</td><td><b>보기 &gt; Data Tree</b></td></tr>
+<tr><td>CSV Visual Editor, xsvViewer++</td><td><b>보기 &gt; CSV Table View</b></td></tr>
+<tr><td>GitSCM</td><td><b>보기 &gt; Git &gt; Git Panel</b></td></tr>
+<tr><td>NppVim, VSCode Keymap NPP</td><td><b>설정 &gt; 환경설정 &gt; Keymap</b></td></tr>
+<tr><td>HEX-Editor, DSpellCheck, LuaScript, Mime tools, Npp Converter, NppExport</td><td><b>플러그인</b> 메뉴</td></tr>
+</tbody>
+</table>
+<p>플러그인을 선호하면 <b>Install Anyway</b> 버튼을 클릭합니다. 이미 가진 플러그인은 계속 동작하고 업데이트를 받습니다. NotepadEX가 하지 않는 일도 하는 NppFTP, NppExec, JSON Tools, XML Tools 같은 플러그인은 이전처럼 설치됩니다.</p>
 
 <h2 id="dll">Notepad++ 플러그인 DLL</h2>
 <div class="os">
 <div data-os="windows" data-label="Windows">
 <ol class="steps" data-howto="NotepadEX에 Notepad++ 플러그인 설치하기">
-<li><b>플러그인 &gt; 플러그인 관리...</b>를 고릅니다.</li>
-<li><b>사용 가능</b> 탭에는 Notepad++ 자체 플러그인 목록에 있는 플러그인 중 내 프로세서(x64 또는 ARM64)용이 나열됩니다. 원하는 것을 체크하고 <b>설치</b>를 클릭합니다.</li>
-<li>NotepadEX를 다시 시작합니다. 플러그인이 자체 명령과 설정을 갖고 <b>플러그인</b> 메뉴에 나타납니다.</li>
+<li><b>플러그인 &gt; 플러그인 관리...</b> 메뉴를 선택합니다.</li>
+<li><b>Available</b> 탭에는 프로세서(x64 또는 ARM64)에 맞는 Notepad++ 자체 플러그인 목록이 있습니다. 원하는 것을 선택하고 <b>설치</b> 버튼을 클릭합니다. <b>Built In</b>으로 표시된 플러그인은 <a href="#built-into-notepadex">아래</a>를 참고하세요.</li>
+<li>NotepadEX를 다시 시작합니다. 플러그인은 <b>플러그인</b> 메뉴의 <b>Notepad++ Plugins</b> 아래에 고유 명령과 설정과 함께 나타납니다.</li>
 </ol>
 <p><b>업데이트</b> 탭은 새 버전을 제공하고, <b>설치됨</b> 탭은 설치된 플러그인을 보여 주며 여기서 삭제할 수 있습니다. 직접 내려받은 플러그인 DLL을 추가하려면 아래 폴더의 <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code>에 넣고 다시 시작하세요.</p>
 <p>플러그인은 Notepad++처럼 <code>notepadex.exe</code> 옆의 <code>plugins</code> 폴더와, 플러그인 관리가 설치하는 <code>%APPDATA%\NotepadEX\plugins</code>에서 불러옵니다. 플러그인 설정은 <code>%APPDATA%\NotepadEX\plugins\Config</code>에 저장됩니다.</p>
-<div class="callout"><p>NotepadEX는 Scintilla 창 없이 Notepad++ 플러그인 API(<code>NPPM_*</code> 메시지와 Scintilla <code>SCI_*</code> 메시지)에 직접 응답합니다. 대부분의 플러그인이 동작합니다. 플러그인이 이상하게 동작하면 <code>notepadex -noPlugin</code>으로 한 번 시작해 보고 <a href="{{newissue}}">이슈로 알려 주세요</a>.</p></div>
+<p>플러그인 패널은 NotepadEX의 패널처럼 도킹됩니다. 제목을 끌어 다른 쪽에, 다른 패널 위에 놓아 탭으로 자리를 나누거나, 창 밖으로 끌어 띄웁니다. 띄운 패널의 제목을 두 번 클릭하면 다시 도킹됩니다. 열려 있던 패널은 다음 시작 때 돌아옵니다.</p>
+<p>플러그인은 HexEditor의 <b>View in HEX</b>처럼 텍스트 대신 자체 화면을 보여 줄 수도 있습니다. 거기서 편집한 바이트가 저장됩니다.</p>
+<div class="callout"><p>NotepadEX는 Scintilla 편집기 없이 Notepad++ 플러그인 API(<code>NPPM_*</code> 및 Scintilla <code>SCI_*</code> 메시지)에 직접 응답합니다. 자체 창 없이 텍스트에 직접 그리는 것을 포함해 대부분의 플러그인이 동작합니다. 이상하게 동작하면 <code>notepadex -noPlugin</code> 옵션으로 한 번 시작해 보고 <a href="{{newissue}}">이슈로 알려 주세요</a>.</p></div>
 </div><!-- /panel -->
 <div data-os="mac,linux" data-label="macOS와 Linux">
 <p>Notepad++ 플러그인은 Windows DLL이라 macOS나 Linux에서는 실행할 수 없습니다. 위의 내장 플러그인은 있으며, 다른 플러그인이 하는 일은 대부분 <a href="/docs/extensions/zed-extensions/">Zed 확장</a>으로 할 수 있습니다. 이 시스템에서 플러그인 관리는 Zed 확장을 나열하고 설치합니다.</p>
@@ -38,3 +59,27 @@ description: Windows에서 플러그인 관리로 Notepad++ 플러그인을 설�
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>플러그인 관리에서 Zed 확장은 DLL과 나란히 표시됩니다. 확장 레지스트리가 <b>사용 가능</b>과 <b>업데이트</b>를 채우고, 읽을 수 없는 확장은 <b>호환되지 않음</b>에 들어갑니다. <b>설정 &gt; 가져오기 &gt; 플러그인 가져오기 (Zed)...</b>는 <code>extension.toml</code>이 있는 폴더에서 확장을 설치합니다.</p>
+
+<h2 id="separate">Notepad++ 플러그인이 충돌하면</h2>
+<p>플러그인마다 별도 프로세스에서 실행되므로 충돌해도 NotepadEX는 닫히지 않습니다. NotepadEX가 알려 주고 플러그인 없이 계속하며 다음 시작 때 다시 불러옵니다. HexEditor처럼 NotepadEX 안에 있어야 하는 플러그인은 안에서 실행됩니다. 그런 플러그인이 또 발견되면 다시 시작을 요청합니다.</p>
+<p>플러그인에 빠진 것이 있거나 큰 문서에서 느리면 <b>Installed</b> 탭에서 고르고 <b>Run Inside</b> 버튼을 클릭한 뒤 다시 시작하세요. 그러면 그 플러그인의 충돌이 NotepadEX도 닫습니다. <b>Run Separately</b> 버튼은 되돌립니다.</p>
+
+<h2 id="limits">플러그인이 열 수 있는 범위 제한</h2>
+<p>Windows에서 NotepadEX는 플러그인을 작업 공간과 플러그인 자체 폴더로 제한할 수 있습니다. 다른 문서, SSH 키, 저장한 비밀번호, 브라우저에는 접근할 수 없습니다. 이는 <a href="/docs/files/workspace-and-projects/#program-access">Program Access</a>와 같은 Windows 사용자를 씁니다. <b>파일 &gt; Program Access...</b> 메뉴를 선택하고 <b>Set Up...</b> 버튼을 한 번 누르세요.</p>
+<ul>
+<li><b>이미 가진 플러그인은 제한되지 않습니다.</b> 제한하려면 <b>파일 &gt; Program Access...</b> 창에서 확인란을 선택하고 NotepadEX를 다시 시작하세요.</li>
+<li><b>Set Up 이후 추가한 플러그인은 제한되며</b>, 처음 시작할 때 NotepadEX가 알려 줍니다. NppExec, PythonScript, Explorer, ComparePlus처럼 다른 파일이나 프로그램이 필요하다고 알려진 플러그인은 제외됩니다.</li>
+<li>제한된 플러그인에 빠진 것이 있으면 확인란을 해제하거나 <b>Allow a Folder...</b> 버튼으로 폴더 하나를 더 열고 다시 시작하세요.</li>
+<li>제한된 플러그인이 다른 곳의 파일을 열거나 저장하라고 요청하면 NotepadEX가 먼저 묻습니다.</li>
+<li>플러그인의 접속 대상을 제한하려면 옆의 <b>Only these sites</b> 옵션을 고릅니다. 빈 목록은 아무것도 허용하지 않습니다. 그 전까지는 어떤 사이트에도 접속할 수 있습니다.</li>
+</ul>
+<p>알아 둘 점:</p>
+<ul>
+<li>HexEditor처럼 NotepadEX 안에서 실행되는 플러그인은 제한할 수 없습니다.</li>
+<li>제한된 플러그인은 다른 Windows 사용자로 실행됩니다. 파일 대화 상자는 그 사용자의 폴더에서 시작하며, 내 레지스트리에 저장한 설정은 찾지 못합니다.</li>
+<li>NotepadEX가 시작할 때 작업 공간에 있던 폴더를 엽니다. 나중에 추가한 폴더는 다시 시작해야 합니다.</li>
+<li>모든 플러그인이 설정 폴더 하나를 공유하므로, 제한된 플러그인은 다른 플러그인이 저장한 것을 읽을 수 있습니다.</li>
+<li>일부 사이트로 제한되었고 프록시를 모르는 플러그인은 전혀 연결하지 못합니다.</li>
+<li>NotepadEX가 관리자 권한으로 실행 중이면 제한된 플러그인은 시작하지 않습니다.</li>
+<li>이 제한은 플러그인의 실수와 호기심에서 파일을 보호합니다. 해를 끼치려 만든 플러그인은 막지 못합니다. 열린 문서를 보고, 나처럼 NotepadEX의 메뉴와 키를 사용할 수 있습니다.</li>
+</ul>

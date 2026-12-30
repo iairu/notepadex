@@ -21,7 +21,6 @@ pub(super) enum Icon {
     Download,
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     History,
-    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     Pause,
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     Trash,

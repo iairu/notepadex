@@ -1,0 +1,41 @@
+<!--
+title: NotepadEX-plug-ins
+seo: NotepadEX-plug-ins voor elk platform
+description: Installeer de eigen plug-ins, die in een sandbox draaien op Windows, macOS, Linux en in de web-app, bepaal wat ze mogen of schrijf er een in Rust.
+-->
+<p>Een NotepadEX-plug-in is één <code>.wasm</code>-bestand dat draait op Windows, macOS, Linux en in de web-app. Het kan opdrachten, menu-items, panelen, markeringen in de editor en instellingen toevoegen. Het draait in een sandbox en kan alleen wat jij toestaat.</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="Het venster NotepadEX Plugins met de knoppen Install Plugin, Install the Sample, Reload en Write a Plugin"><figcaption>Het venster NotepadEX Plugins, vóór de eerste plug-in.</figcaption></figure>
+
+<h2>Een plug-in installeren</h2>
+<ol class="steps">
+<li>Kies <b>Plugins &gt; NotepadEX Plugins...</b> en klik op <b>Install Plugin...</b>.</li>
+<li>Kies het <code>.wasm</code>-bestand. NotepadEX toont waarom de plug-in vraagt.</li>
+<li>Vink uit wat je niet wilt geven en klik op <b>Allow and Turn On</b>. Daarvoor draait niets van de plug-in.</li>
+</ol>
+<p><b>Install the Sample</b> installeert TODO Lens, dat TODO en FIXME markeert en in een paneel toont.</p>
+
+<h2>Rechten</h2>
+<table>
+<thead><tr><th>Recht</th><th>Wat de plug-in mag doen</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>De geopende documenten lezen, maar nooit met een wachtwoord beveiligde</td></tr>
+<tr><td><code>documents:write</code></td><td>Geopende documenten wijzigen en nieuwe maken</td></tr>
+<tr><td><code>workspace:read</code></td><td>De bestanden in de mappen van de Verkenner tonen en lezen</td></tr>
+<tr><td><code>workspace:write</code></td><td>Daar bestanden aanmaken en overschrijven</td></tr>
+</tbody>
+</table>
+<p>Je kunt deze later in hetzelfde venster wijzigen. Een update die om meer vraagt, wacht weer op je antwoord. Het venster bevat ook de instellingen en het logboek van elke plug-in, en zet haar uit of verwijdert haar.</p>
+
+<h2>Een plug-in schrijven</h2>
+<p>Plug-ins worden in Rust geschreven met de bibliotheek <code>nex-plugin</code>. Een opdracht die de selectie luider maakt, is zo kort:</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p>De <a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">plug-ingids</a> loopt stap voor stap door de eerste plug-in en somt alles op wat een plug-in kan gebruiken.</p>
+
+<h2>Andere soorten uitbreidingen</h2>
+<p>NotepadEX neemt ook <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++-plug-ins</a> op Windows en <a href="/docs/extensions/zed-extensions/">Zed-extensies</a> op de desktop.</p>

@@ -6,19 +6,32 @@ description: Scegli icone e colori della barra degli strumenti, schede verticali
 -->
 <p>La finestra di NotepadEX si configura come quella di Notepad++, nelle pagine <b>Generale</b>, <b>Toolbar</b> e <b>Barra delle schede</b> di <b>Configurazione &gt; Preferenze</b>.</p>
 
-<h2 id="toolbar">Barra degli strumenti</h2>
+<h2 id="toolbar">Toolbar</h2>
 <figure><img src="/docs-img/prefs-toolbar.webp" alt="La pagina Toolbar delle Preferenze con i set di icone, Colorazione e le scelte di colore"><figcaption>Preferenze &gt; Toolbar.</figcaption></figure>
 <ul>
 <li><b>Nascondi</b> la barra degli strumenti, oppure scegline le icone: <b>Fluent UI</b> o <b>Filled Fluent UI</b>, piccole o grandi, oppure le <b>Standard icons</b> di Notepad++.</li>
+<li><b>Wrap icons onto more lines when the window is too narrow</b> mostra tutti i pulsanti su quante righe servono. All'inizio è disattivato.</li>
 <li><b>Colorazione</b>: <b>Completa</b> o <b>Parziale</b>, in un colore a tua scelta: rosso, verde, blu, viola, ciano, verde oliva, giallo, quello predefinito, il colore di accento del sistema o uno personalizzato.</li>
 </ul>
+
+<h2 id="customize-toolbar">Scegliere i pulsanti della barra degli strumenti</h2>
+<figure><img src="/docs-img/customize-toolbar.webp" alt="La finestra Customize Toolbar con i comandi dei menu a sinistra e i pulsanti della barra degli strumenti a destra"><figcaption>Settings &gt; Customize Toolbar.</figcaption></figure>
+<p><b>Configurazione &gt; Customize Toolbar</b> decide cosa sta sulla barra degli strumenti. La aprono anche <b>Customize Buttons</b> nella pagina Toolbar e il tasto destro del mouse sulla barra degli strumenti. Le modifiche si vedono subito.</p>
+<ul>
+<li><b>Menu commands</b> elenca tutti i comandi dei menu. Spuntane uno per metterlo sulla barra degli strumenti e togli la spunta per rimuoverlo, inclusi i pulsanti predefiniti di NotepadEX. Il campo di ricerca trova un comando per nome.</li>
+<li><b>On the toolbar</b> elenca i pulsanti nel loro ordine. Trascinali, o usa <b>Sposta su</b> e <b>Sposta giù</b>. <b>Add Separator</b> mette una linea dopo il pulsante scelto.</li>
+<li><b>Text on the button</b> mostra un testo accanto all'icona. Un comando senza icona mostra le prime lettere finché non gli dai un testo.</li>
+<li><b>Show the buttons of these plugins</b> mostra o nasconde insieme tutti i pulsanti di un plugin. Il plugin stesso resta attivo.</li>
+<li><b>Reset to Default</b> ripristina la barra degli strumenti con cui NotepadEX si avvia.</li>
+</ul>
+<p>Anche le macro salvate, i comandi di Esegui e gli script Lua possono essere pulsanti. I file recenti e i documenti aperti no. I pulsanti che non entrano nella finestra sono nel menu <b>»</b> alla fine della barra degli strumenti, a meno che tu non mandi le icone a capo. La disposizione appartiene al tuo profilo di impostazioni.</p>
 
 <h2 id="tab-bar">Barra delle schede</h2>
 <figure><img src="/docs-img/prefs-tab-bar.webp" alt="La pagina Barra delle schede delle Preferenze con le opzioni Comportamento e Aspetto"><figcaption>Preferenze &gt; Barra delle schede.</figcaption></figure>
 <p>In <b>Comportamento</b>:</p>
 <ul>
 <li><b>Verticale</b>: le schede si dispongono in colonna a sinistra dell'editor.</li>
-<li><b>Utilizza più righe</b>: le schede che non ci stanno vanno a capo su più righe invece di scorrere.</li>
+<li><b>Su più righe</b>: le schede che non entrano vanno su altre righe. Con l'opzione disattivata, alla fine della barra compare una piccola freccia quando non entrano; elenca tutte le schede, e la barra scorre fino a quella che scegli.</li>
 <li><b>Blocca schede (no trascinamento)</b>, <b>Il Doppio clic Chiude la scheda</b>, <b>Esci alla chiusura dell'ultima scheda</b> e <b>Max. tab label length</b>.</li>
 </ul>
 <p>In <b>Aspetto</b>: <b>Compatta</b> (schede più piccole), <b>Icone alternative</b>, <b>Cambia il colore della scheda inattiva</b>, <b>Barra colorata sulla scheda attiva</b>, <b>Visualizza pulsante di chiusura</b>, <b>Abilita il fissaggio delle schede</b>, <b>Mostra solo il pulsante di fissaggio</b> e <b>Mostra pulsante nelle schede inattive</b>.</p>
@@ -33,4 +46,13 @@ description: Scegli icone e colori della barra degli strumenti, schede verticali
 <li><b>Barra di stato: Nascondi</b> nasconde la barra di stato.</li>
 <li><b>Dialog Font</b> imposta carattere e dimensione delle finestre di dialogo; ha effetto dopo un riavvio.</li>
 </ul>
+<p>Mentre i documenti si sincronizzano con <a href="/docs/sync/dropbox-sync/">Dropbox, Google Drive o OneDrive</a>, la barra di stato mostra una piccola nuvola. Il suo segno dice se è tutto aggiornato, in invio, in attesa della password di cifratura o non riuscito. Passaci sopra il puntatore per i dettagli e fai clic per aprire la finestra Cloud Sync.</p>
 <p>Per una finestra con nient'altro che testo, usa <b>Visualizza &gt; Modalità "senza distrazioni"</b>, <b>Visualizza &gt; Visualizzazione a tutto schermo</b> (<kbd>F11</kbd>) oppure <b>Visualizza &gt; Modalità Post-it</b> (<kbd>F12</kbd>).</p>
+
+<h2 id="right-click-menus">Menu del clic destro</h2>
+<p><b>Configurazione &gt; Modifica menu contestuale</b> apre <code>contextMenu.xml</code>, che indica cosa contiene il menu del clic destro dell'editor. Ha il formato di Notepad++, quindi funziona anche un file preso da lì.</p>
+<ul>
+<li>Le voci possono essere comandi dei menu, comandi di plugin, macro salvate e comandi di Esegui, con nomi e sottomenu a tua scelta.</li>
+<li>Un file <code>tabContextMenu.xml</code> nella cartella delle impostazioni fa lo stesso per il menu delle schede.</li>
+<li>Le modifiche si applicano appena salvi il file. Se contiene un errore, la barra di stato lo segnala.</li>
+</ul>

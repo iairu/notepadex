@@ -1,7 +1,7 @@
 <!--
 title: 터미널
 seo: NotepadEX의 내장 터미널
-description: NotepadEX에서 편집기 아래에 셸을 엽니다. PowerShell, bash, zsh, WSL 배포판을 색상, 전체 화면 프로그램, 탭을 지원하는 진짜 터미널에서 씁니다.
+description: NotepadEX 편집기 아래의 진짜 터미널: PowerShell, bash, zsh, WSL, 분할 창, 검색, 클릭할 수 있는 경로, 명령별 결과 표시를 제공합니다.
 -->
 <p><b>보기 &gt; Terminal &gt; Show Terminal</b>은 Zed와 VS Code처럼 편집기 아래 패널에 셸을 엽니다. 진짜 터미널(Windows에서는 ConPTY, macOS와 Linux에서는 의사 터미널)이므로 색상, 프롬프트, <code>vim</code>, <code>htop</code> 같은 전체 화면 프로그램이 스크롤백과 함께 동작합니다.</p>
 <figure><img src="/docs-img/terminal.webp" alt="편집기 아래의 터미널 패널에서 프로젝트 폴더에 ls를 실행해 색이 입혀진 출력이 보이고, 편집기 옆에는 Git 패널과 Markdown 미리 보기가 있습니다"><figcaption>아래쪽에 도킹된 터미널 패널.</figcaption></figure>
@@ -10,10 +10,17 @@ description: NotepadEX에서 편집기 아래에 셸을 엽니다. PowerShell, b
 <table>
 <thead><tr><th>명령(보기 &gt; Terminal)</th><th>여는 것</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>작업 영역 폴더에서 시작하는 셸이 든 패널을 보이거나 숨깁니다</td></tr>
+<tr><td>Show Terminal</td><td>작업 공간 폴더의 셸이 있는 패널을 표시합니다. 표시 중이면 숨기며, 안의 셸은 계속 실행됩니다</td></tr>
 <tr><td>New Terminal</td><td>패널의 새 탭에 셸을 하나 더 엽니다</td></tr>
+<tr><td>새 터미널, 셸 선택...</td><td>목록에서 고른 셸로 터미널을 하나 더 엽니다</td></tr>
+<tr><td>기본 셸 선택...</td><td>새 터미널의 셸을 정합니다</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>현재 파일이 있는 폴더에서 셸을 엽니다</td></tr>
 <tr><td>New WSL Terminal</td><td>기본 WSL 배포판의 셸(Windows). 팔레트에는 설치된 배포판마다 하나씩 나열됩니다</td></tr>
+<tr><td>터미널을 오른쪽으로 분할, 아래로 분할</td><td>같은 폴더의 같은 셸을 옆이나 아래에 하나 더 엽니다</td></tr>
+<tr><td>터미널 닫기</td><td>입력 중인 터미널과 그 안의 셸을 닫습니다</td></tr>
+<tr><td>터미널에서 찾기</td><td>화면의 텍스트와 그 위 최근 5,000줄을 검색합니다</td></tr>
+<tr><td>이전 명령, 다음 명령</td><td>명령 단위로 스크롤합니다</td></tr>
+<tr><td>마지막 명령 출력 복사</td><td>마지막 명령이 출력한 내용을 복사합니다</td></tr>
 <tr><td>Run Selection in Terminal</td><td>선택한 텍스트나 현재 줄을 셸로 보냅니다</td></tr>
 </tbody>
 </table>
@@ -32,25 +39,65 @@ description: NotepadEX에서 편집기 아래에 셸을 엽니다. PowerShell, b
 </div><!-- /panel -->
 </div><!-- /os -->
 
+<h2>기본 셸</h2>
+<p>처음 터미널을 열 때 셸이 여러 개이면 NotepadEX가 새 터미널에 어느 것을 쓸지 묻습니다. 하나를 고르거나, 매번 고르려면 <b>Always ask me</b> 항목을 선택하세요.</p>
+<p>나중에 바꾸려면 <b>보기 &gt; Terminal &gt; Choose Default Shell...</b> 메뉴 또는 <b>설정 &gt; 환경설정 &gt; 기타 &gt; Terminal</b> 설정을 사용합니다. 터미널 하나만 다른 셸로 열려면 <b>새 파일</b> 옆의 ▾를 클릭합니다. WSL과 서버의 폴더는 그곳의 셸을 엽니다.</p>
+
+<h2>셸이 끝날 때</h2>
+<p><code>exit</code> 명령을 입력하면 터미널이 셸과 함께 닫힙니다. 마지막 터미널이 닫히면 패널도 닫힙니다. 시작에 실패한 셸은 이유를 읽을 수 있게 열려 있으며, 끝난 <a href="/docs/code/tasks/">작업</a>도 마찬가지입니다.</p>
+
 <h2>사용하기</h2>
 <ul>
-<li>패널 머리글에 <b>Copy</b>와 <b>New</b>가 있습니다. 마우스로 텍스트를 선택하면 복사됩니다.</li>
-<li>터미널에 포커스가 있는 동안에는 키 입력이 셸로 가므로 <kbd>Ctrl+C</kbd>는 그곳의 프로그램을 멈춥니다. 다시 문서에 입력하려면 편집기를 클릭하세요.</li>
+<li>패널 머리글에는 <b>새 파일</b>, <b>Split</b>, <b>찾기</b>, <b>복사</b> 버튼과, 여러 개일 때는 탭마다의 버튼이 있습니다. 나머지는 터미널을 마우스 오른쪽 버튼으로 클릭하세요.</li>
+<li>마우스로 텍스트를 선택하고(단어나 경로는 두 번 클릭, 줄은 세 번 클릭) <kbd>Ctrl+C</kbd> 또는 <kbd>Ctrl+Shift+C</kbd> 키로 복사합니다.</li>
+<li>터미널에 포커스가 있으면 키가 셸로 가므로, 선택한 텍스트가 없을 때 <kbd data-fixed="">Ctrl+C</kbd> 키는 프로그램을 중지합니다(Mac에서는 선택 여부와 무관하며 <kbd>Cmd+C</kbd> 키가 복사합니다). 문서에 다시 입력하려면 편집기를 클릭하세요.</li>
 <li>패널은 다른 패널처럼 어느 쪽에나 도킹하거나 띄울 수 있습니다. 제목을 끌거나 ▾ 메뉴를 쓰세요.</li>
 <li><a href="/docs/code/tasks/">작업</a>은 셸 옆의 전용 터미널에서 실행됩니다.</li>
+<li>터미널 위의 <b>Restricted</b> 표시는 폴더를 신뢰하지 않았거나 해당 모드를 켜서 <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>에서 실행된다는 뜻입니다. 프로젝트는 열지만 다른 파일은 열지 못하며, 허용하기 전에는 어떤 사이트에도 접속하지 않습니다. 클릭해 바꿉니다.</li>
 </ul>
 
 <h2>터미널의 키</h2>
-<p><kbd>Ctrl+Shift+D</kbd>는 오른쪽으로, <kbd>Ctrl+Shift+E</kbd>는 아래로 터미널을 나눕니다. <kbd>Alt+Arrow</kbd>는 옆 터미널로 이동하고 <kbd>Ctrl+Shift+W</kbd>는 터미널을 닫습니다. <kbd>Ctrl+Shift+F</kbd>는 찾기, <kbd>Ctrl+Shift+Up</kbd>와 <kbd>Ctrl+Shift+Down</kbd>는 이전 명령과 다음 명령으로 이동, <kbd>Shift+Page Up</kbd>와 <kbd>Shift+Page Down</kbd>는 스크롤입니다.</p>
+<table>
+<thead><tr><th>키</th><th>하는 일</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+D</kbd>, <kbd>Ctrl+Shift+E</kbd></td><td>오른쪽으로 분할, 아래로 분할</td></tr>
+<tr><td><kbd>Alt+Arrow</kbd></td><td>분할 창이 있을 때 옆 터미널에서 입력합니다</td></tr>
+<tr><td><kbd>Ctrl+Shift+W</kbd></td><td>터미널 닫기</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd></td><td>찾기. <kbd>Enter</kbd> 키는 이전 일치 항목, <kbd>Shift+Enter</kbd> 키는 다음 항목</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>이전 명령, 다음 명령</td></tr>
+<tr><td><kbd>Shift+Page Up</kbd>, <kbd>Shift+Page Down</kbd></td><td>스크롤</td></tr>
+<tr><td><kbd>Ctrl+=</kbd>, <kbd>Ctrl+-</kbd>, 또는 <kbd>Ctrl</kbd> 키와 마우스 휠</td><td>터미널 텍스트를 크거나 작게 합니다. <kbd>Ctrl+0</kbd> 또는 <kbd>Ctrl+/</kbd> 키로 원래 크기로 돌아갑니다. 편집기 텍스트 크기는 그대로입니다</td></tr>
+</tbody>
+</table>
+
+<h2 id="paste">안전하게 붙여넣기</h2>
+<p>NotepadEX는 다음 두 경우에 텍스트를 보여 주고 붙여 넣기 전에 묻습니다.</p>
+<ul>
+<li><b>명령이 바로 실행되는 경우.</b> PowerShell, 명령 프롬프트 같은 일부 프로그램은 붙여 넣은 텍스트와 입력한 텍스트를 구분하지 못해, 줄 바꿈마다 <kbd>Enter</kbd> 키처럼 동작합니다. 끝에만 줄 바꿈이 있으면 <b>Paste Without Running</b> 버튼이 확인할 수 있게 명령을 프롬프트에 남깁니다.</li>
+<li><b>텍스트에 숨은 문자가 있는 경우.</b> 웹 페이지가 명령을 위장하는 데 쓸 수 있습니다. 텍스트에 표시되며 붙여 넣을 때 제외됩니다.</li>
+</ul>
+<p>bash, zsh, fish는 보통 붙여 넣은 뒤 <kbd>Enter</kbd> 키를 기다리므로 여러 줄도 묻지 않고 붙여 넣습니다. 아예 묻지 않게 하려면 <code>settings.json</code> 파일에 <code>"terminal": { "warn_before_paste": false }</code> 값을 설정하세요.</p>
 
 <h2>명령과 그 결과</h2>
-<p>명령마다 프롬프트 옆에 표시가 붙습니다. 성공하면 초록색 점, 실패하면 빨간색 X입니다. 표시에 포인터를 올리면 종료 코드, 걸린 시간, 폴더가 보이고, 클릭하면 명령이나 출력을 복사할 수 있습니다. bash, zsh, fish, PowerShell에서 작동하며, 명령 프롬프트에서는 표시가 회색입니다. 끄려면 <code>settings.json</code>에 <code>"terminal": { "shell_integration": false }</code>를 넣으세요.</p>
+<p>각 명령의 프롬프트 옆에 표시가 생깁니다. 성공하면 초록 점, 실패하면 빨간 X입니다. 표시에 마우스를 올리면 종료 코드, 걸린 시간, 폴더가 보입니다. 클릭해 명령이나 출력을 복사하거나 명령을 다시 입력합니다.</p>
+<p>bash, zsh, fish, PowerShell, 명령 프롬프트에서 동작합니다. 명령 프롬프트는 실패 여부를 알려 주지 않으므로 표시가 회색입니다. NotepadEX는 작은 스크립트로 이 셸들을 시작하며, 사용자의 시작 파일은 평소처럼 읽습니다. WSL과 서버의 셸은 fish 4처럼 스스로 보낼 때만 표시됩니다. 스크립트를 끄려면 <code>settings.json</code> 파일에 <code>"terminal": { "shell_integration": false }</code> 값을 설정하세요.</p>
 
 <h2>파일과 링크 열기</h2>
-<p><kbd>Ctrl</kbd>(macOS에서는 <kbd>Cmd</kbd>)를 누른 채 출력에 있는 웹 주소나 파일 이름을 클릭하세요. <code>src/main.rs:10:5</code> 같은 위치는 그 줄과 열에서 열립니다.</p>
+<p><kbd data-fixed="">Ctrl</kbd> 키(macOS는 <kbd>Cmd</kbd>)를 누른 채 출력의 웹 주소나 파일 이름을 클릭합니다. <code>src/main.rs:10:5</code>, <code>app.ts(12,7)</code> 같은 위치는 해당 줄과 열에서 열립니다. 파일은 셸의 폴더, 그다음 작업 공간 폴더에서 찾습니다.</p>
 
 <h2>그림</h2>
-<p>프로그램은 iTerm2와 kitty의 프로토콜이나 Sixel로 그림을 표시할 수 있습니다. 예: <code>chafa picture.png</code>. Windows에서는 일부 ConPTY 버전이 그림을 빠뜨립니다.</p>
+<p>프로그램은 iTerm2의 인라인 이미지, kitty 그래픽 프로토콜, Sixel로 그림을 표시할 수 있습니다. 예: <code>chafa picture.png</code>. Windows에서는 ConPTY가 프로그램과 터미널 사이에 있으며, 일부 버전은 그림을 버리거나 위에 텍스트를 덮습니다.</p>
 
-<h2>다시 시작한 뒤</h2>
-<p>터미널은 세션과 함께 돌아옵니다. 탭과 분할 창이 각각의 셸, 폴더, 마지막 500줄과 함께 복원됩니다. 실행 중이던 프로그램은 다시 시작되지 않습니다. 텍스트는 이 컴퓨터에만 저장됩니다. 끄려면 <code>"terminal": { "restore": false }</code>를 넣으세요.</p>
+<h2>명령과 그 결과</h2>
+<p>터미널은 세션과 함께 돌아옵니다. 탭과 분할 창, 각 셸, 폴더, 마지막 500줄이 복원됩니다. 컴퓨터를 다시 시작해 그사이 끝난 프로그램은 다시 시작하지 않습니다. 텍스트는 이 컴퓨터의 설정 폴더 안 <code>terminal/sessions</code> 폴더에만 보관합니다. 끄려면 <code>"terminal": { "restore": false }</code> 값을 설정하세요.</p>
+
+<h2>계속 실행되는 프로그램</h2>
+<p>NotepadEX가 업데이트되거나 다시 시작되거나 충돌해도 셸과 그 안의 프로그램은 계속 실행됩니다. NotepadEX가 돌아오면 터미널에 그동안의 출력이 보이고 계속 입력할 수 있습니다.</p>
+<ul>
+<li>충돌 후와 업데이트 설치 중에는 최대 24시간 기다립니다.</li>
+<li>NotepadEX를 종료하면 1분 안에 다시 열지 않는 한 끝납니다.</li>
+<li>터미널을 닫으면 그 프로그램은 바로 끝납니다.</li>
+<li>작업과 개발 컨테이너의 셸은 NotepadEX와 함께 끝나며, 컴퓨터를 다시 시작하면 아무것도 남지 않습니다.</li>
+<li>Restricted Mode의 터미널은 여전히 같은 제한을 받습니다.</li>
+</ul>
+<p>이를 위해 셸마다 작은 프로세스가 있으며, 프로세스 목록에 <code>notepadex --terminal-host</code>, Windows에서는 <code>notepadex-terminal</code>로 보입니다. 셸이 NotepadEX와 함께 끝나게 하려면 <code>"terminal": { "keep_running": false }</code> 값을 설정하세요.</p>

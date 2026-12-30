@@ -2,7 +2,7 @@
 title: NotepadEX 설치
 nav: 설치
 seo: Windows, macOS, Linux에 NotepadEX 설치
-description: NotepadEX 다운로드와 설치 방법: Windows 설치 프로그램과 포터블 zip, macOS 디스크 이미지, Linux .deb와 .tar.gz, 그리고 웹 앱을 안내합니다.
+description: NotepadEX 다운로드와 설치 방법: Windows 설치 프로그램 또는 휴대용 zip, macOS 디스크 이미지, Linux .deb, AppImage, .tar.gz, 웹 앱.
 -->
 <p>NotepadEX는 GPL-3.0 라이선스를 따르는 무료 오픈 소스 소프트웨어입니다. 모든 릴리스에는 Windows, macOS, Linux용 빌드와 웹 앱이 포함됩니다. 최신 버전은 <a href="/downloads/">다운로드 페이지</a>나 <a href="{{repo}}/releases/latest">GitHub 릴리스</a>에서 받으세요. 각 파일 옆에는 다운로드한 파일을 검증할 수 있는 <code>.sha256</code> 파일이 있습니다.</p>
 
@@ -11,16 +11,16 @@ description: NotepadEX 다운로드와 설치 방법: Windows 설치 프로그�
 <div data-os="windows">
 <p>x64 기반 Windows 10과 Windows 11을 지원합니다. 빌드는 두 가지입니다.</p>
 <ul>
-<li><a href="/downloads/latest/windows-msi/"><b>설치 프로그램(.msi)</b></a>: <code>C:\Program Files\NotepadEX</code>에 설치되고, 시작 메뉴 항목을 추가하고, 탐색기 오른쪽 클릭 메뉴에 <b>Edit with NotepadEX</b>를 추가합니다.</li>
+<li><a href="/downloads/latest/windows-msi/"><b>설치 프로그램(.msi)</b></a>: <code>C:\Program Files\NotepadEX</code>에 설치하고, 시작 메뉴 항목과 Explorer 마우스 오른쪽 버튼 메뉴의 <b>Edit with NotepadEX</b> 항목을 추가합니다.</li>
 <li><a href="/downloads/latest/windows-zip/"><b>포터블(.zip)</b></a>: USB 드라이브 등 원하는 곳에 압축을 풀고 <code>notepadex.exe</code>를 실행하세요. 레지스트리에는 아무것도 기록하지 않습니다.</li>
 </ul>
 <ol class="steps" data-howto="Windows에 NotepadEX 설치하기">
-<li>다운로드 페이지에서 <b>NotepadEX-windows-x64.msi</b>를 받습니다.</li>
+<li>다운로드 페이지에서 <b>NotepadEX-windows-x64.msi</b>를 내려받습니다.</li>
 <li>파일을 실행합니다. 설치 프로그램에 아직 코드 서명이 없어서, 처음에는 Microsoft Defender SmartScreen이 경고할 수 있습니다. <b>추가 정보</b>를 누른 다음 <b>실행</b>을 선택하세요.</li>
 <li>마법사의 안내(시작, 라이선스, 설치 폴더, 설치 준비)를 따릅니다.</li>
-<li>마지막 페이지에서 원하는 항목을 선택합니다. <b>Launch NotepadEX</b>, <b>.md</b> 파일을 NotepadEX로 열기, <b>.txt</b> 파일을 NotepadEX로 열기 중에서 고르고 <b>Finish</b>를 누르세요. <code>notepadex</code>와 <code>nex</code> 명령은 선택 사항입니다. 설치 프로그램의 마지막 페이지에서 <b>Install the notepadex and nex commands</b>를 선택하거나, 나중에 환경 설정의 <b>MISC.</b> 페이지에서 켜고 끄세요.</li>
+<li>마지막 페이지에서 원하는 것을 선택합니다: <b>Launch NotepadEX</b>, <a href="/docs/getting-started/updating/"><b>NotepadEX 자동 업데이트</b></a>, <b>.md</b> 파일을 NotepadEX로 열기, <b>.txt</b> 파일을 NotepadEX로 열기. <b>Finish</b> 버튼을 클릭합니다. <code>notepadex</code> 및 <code>nex</code> 명령은 선택 사항입니다. 설치 프로그램 마지막 페이지에서 <b>Install the notepadex and nex commands</b> 확인란을 선택하거나 나중에 <b>기타</b> 페이지의 환경설정에서 켜고 끕니다.</li>
 </ol>
-<figure><img src="/docs-img/installer-wizard.webp" alt="Windows용 NotepadEX 설치 프로그램의 여섯 페이지: 시작, 라이선스, 설치 폴더, 설치 준비, 업그레이드 안내, 확인란 세 개가 있는 완료 페이지"><figcaption>설치 프로그램의 페이지들. 기존 버전은 같은 과정에서 교체되며, 설정은 그대로 유지됩니다.</figcaption></figure>
+<figure><img src="/docs-img/installer-wizard.webp" alt="Windows용 NotepadEX 설치 프로그램의 여섯 페이지: 시작, 라이선스, 대상 폴더, 설치 준비, 업그레이드 안내, 확인란이 있는 완료 페이지"><figcaption>설치 프로그램의 페이지들. 기존 버전은 같은 과정에서 교체되며, 설정은 그대로 유지됩니다.</figcaption></figure>
 <p>Windows는 이미 선택해 둔 기본 앱을 보호합니다. .txt나 .md 파일이 이미 다른 프로그램으로 열리도록 설정되어 있다면, 설치 프로그램이 <b>설정 &gt; 기본 앱</b>의 NotepadEX 페이지를 열어 줍니다. 그곳에서 한 번만 클릭하면 변경이 확정됩니다.</p>
 <p>NotepadEX를 제거하려면 <b>설정 &gt; 앱 &gt; 설치된 앱</b>을 사용하세요. 설정은 <code>%APPDATA%\NotepadEX</code>에 남아 있으니, 깨끗하게 제거하려면 이 폴더도 삭제하세요.</p>
 </div><!-- /panel -->
@@ -39,11 +39,14 @@ description: NotepadEX 다운로드와 설치 방법: Windows 설치 프로그�
 <ul>
 <li>Debian, Ubuntu, Linux Mint, Pop!_OS 등 Debian 계열 시스템용 <a href="/downloads/latest/linux-deb/"><b>패키지(.deb)</b></a>. NotepadEX를 애플리케이션 메뉴에 추가하고 <code>notepadex</code>를 <code>PATH</code>에 넣습니다.</li>
 <li>모든 배포판에서 쓸 수 있는 <a href="/downloads/latest/linux-tar/"><b>포터블(.tar.gz)</b></a>.</li>
+<li><a href="/downloads/latest/linux-appimage/"><b>AppImage</b></a>: 모든 배포판용 파일 하나이며 압축을 풀거나 설치할 것이 없습니다.</li>
 </ul>
 <ol class="steps" data-howto="Linux에 NotepadEX 설치하기">
-<li>다운로드 페이지에서 .deb나 .tar.gz 파일을 받습니다.</li>
+<li>다운로드 페이지에서 .deb, .tar.gz, AppImage를 내려받습니다.</li>
 <li>.deb 파일이라면, 받은 폴더에서 <code>sudo apt install ./notepadex_*_amd64.deb</code>를 실행합니다.</li>
-<li>.tar.gz 파일이라면, 압축을 풀고 <code>./notepadex</code>를 실행합니다. 아이콘과 함께 애플리케이션 메뉴에 추가하려면 압축을 푼 폴더에서 <code>packaging/linux/install.sh</code>를 실행하세요.</li>
+<li>.tar.gz는 압축을 풀고 <code>./notepadex</code>를 실행합니다.</li>
+<li>AppImage는 <code>chmod +x NotepadEX-*.AppImage</code>를 실행(또는 파일 속성에서 실행 허용)한 뒤 엽니다. FUSE가 없다고 하면 배포판의 <code>fuse3</code> 패키지를 설치하거나 <code>--appimage-extract-and-run</code> 옵션으로 시작하세요.</li>
+<li>AppImage나 압축 푼 프로그램을 아이콘과 함께 응용 프로그램 메뉴에 두려면, 파일을 둘 곳으로 옮겨 시작하고 <b>설정 &gt; Add to Applications Menu...</b> 메뉴를 선택합니다. <b>For all users</b>는 <code>/usr/share/applications/notepadex.desktop</code>를 쓰며 관리자 비밀번호를 요청하고, <b>Only for me</b>는 <code>~/.local/share/applications</code>에 쓰며 아무것도 묻지 않습니다. 같은 창으로 항목을 제거합니다.</li>
 </ol>
 <p>설정은 <code>~/.config/notepadex</code>(또는 <code>$XDG_CONFIG_HOME/notepadex</code>)에 저장됩니다.</p>
 </div><!-- /panel -->
@@ -54,7 +57,7 @@ description: NotepadEX 다운로드와 설치 방법: Windows 설치 프로그�
 </div><!-- /os -->
 
 <h2>NotepadEX가 설정을 저장하는 곳</h2>
-<p>환경설정, 단축키, 테마, 세션, 매크로, 로컬 기록은 모두 하나의 설정 폴더에 파일로 저장되며, 구성은 Notepad++와 같습니다(<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> 등).</p>
+<p>환경설정, 단축키, 테마, 세션, 매크로는 설정 폴더 하나의 파일이며 Notepad++와 같은 형태입니다(<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> 등).</p>
 <table>
 <thead><tr><th>플랫폼</th><th>설정 폴더</th></tr></thead>
 <tbody>
@@ -76,5 +79,5 @@ cargo build --release</code></pre>
 <h2>자주 묻는 질문</h2>
 <details class="faq"><summary>NotepadEX는 무료인가요?</summary><p>네. NotepadEX는 GNU 일반 공중 사용 허가서 버전 3을 따르는 자유 소프트웨어입니다. 유료 버전도, 계정도, 원격 측정(telemetry)도 없습니다.</p></details>
 <details class="faq"><summary>Windows가 설치 프로그램에 대해 경고하는 이유는 무엇인가요?</summary><p>설치 프로그램에 아직 코드 서명이 없어서 SmartScreen이 알아보지 못하기 때문입니다. 추가 정보를 누른 다음 실행을 선택하세요. 다운로드한 파일은 옆에 함께 공개된 .sha256 파일로 검증할 수 있습니다.</p></details>
-<details class="faq"><summary>설치하지 않고 NotepadEX를 실행할 수 있나요?</summary><p>네. Windows에서는 포터블 .zip을, Linux에서는 .tar.gz를 쓰거나, 브라우저에서 웹 앱을 여세요.</p></details>
+<details class="faq"><summary>설치하지 않고 NotepadEX를 실행할 수 있나요?</summary><p>네. Windows는 휴대용 .zip, Linux는 AppImage나 .tar.gz를 쓰거나, 브라우저에서 웹 앱을 여세요.</p></details>
 <details class="faq"><summary>NotepadEX와 Notepad++를 함께 설치할 수 있나요?</summary><p>네. 둘은 서로 다른 폴더와 설정을 쓰며, NotepadEX는 Notepad++의 파일을 절대 바꾸지 않습니다.</p></details>

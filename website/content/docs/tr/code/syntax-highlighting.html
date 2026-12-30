@@ -1,7 +1,7 @@
 <!--
 title: Sözdizimi vurgulama ve diller
 nav: Sözdizimi vurgulama
-seo: 90'dan fazla dil için sözdizimi vurgulama
+seo: 120'den fazla dil için sözdizimi vurgulama
 description: NotepadEX'in kodu her Notepad++ dili ve eklenti gramerleri için tree-sitter ile nasıl vurguladığı, dilin nasıl ayarlanacağı ve renklerin nasıl değiştirileceği.
 -->
 <p>NotepadEX, Notepad++'ın tanıdığı neredeyse her dil ve Zed eklentilerinden gelen başka diller için kodu tree-sitter gramerleriyle, yani Zed'in kullandığı ayrıştırıcılarla vurgular. Ayrıştırıcı kodun yapısını anlar; böylece bir fonksiyon adı, bir tür ve bir anahtar sözcük her biri kendi rengini alır ve başka bir kodun içindeki kod, örneğin bir HTML sayfasının JavaScript ve CSS'i ya da Markdown'ın kod blokları, kendi dilinde vurgulanır.</p>
@@ -10,7 +10,7 @@ description: NotepadEX'in kodu her Notepad++ dili ve eklenti gramerleri için tr
 <h2>Belgenin dili</h2>
 <p>NotepadEX dili dosya adının uzantısından ya da <code>Makefile</code>, <code>CMakeLists.txt</code> ve <code>Gemfile</code> gibi bilinen adlardan seçer. Durum çubuğu dili solda gösterir.</p>
 <ul>
-<li>Değiştirmek için ilk harfe göre sıralanmış <b>Diller</b> menüsünden birini seçin.</li>
+<li>Değiştirmek için ilk harfe göre sıralanmış <b>Diller</b> menüsünden birini seçin ya da adını komut paletine yazın (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Tanımadığı bir uzantı için bir dili kullanmak üzere, uzantıyı <b>Ayarlar &gt; Stil Yapılandırıcı</b> içinde dilin <b>User ext.</b> alanına ekleyin.</li>
 <li><b>Tercihler &gt; Dil Menüsü</b>, hiç kullanmadığınız dilleri menüden gizler, menüyü tek düz bir liste yapabilir ve her dil için sekme boyutunu ve sekme ya da boşluk kullanımını ayarlar.</li>
 <li>Komut satırında <code>-l&lt;language&gt;</code>, bir dosyayı belirli bir dilde açar.</li>
@@ -25,7 +25,7 @@ description: NotepadEX'in kodu her Notepad++ dili ve eklenti gramerleri için tr
 <figure><img src="/docs-img/highlight-rust.webp" alt="Makroları, öznitelikleri, yaşam süreleri, türleri ve dizgileri ayrı renklerde olan koyu moddaki Rust kodu"><figcaption>Koyu modda Rust.</figcaption></figure>
 
 <h2>Eklentilerden gelen başka diller</h2>
-<p>Kotlin, Zig, Elixir ya da Svelte gibi bir dil getiren bir Zed eklentisini <b>Zed Extensions &gt; Zed Extensions Manager</b> içinden kurun. Grameri, o dilde bir dosya ilk açıldığında derlenir ve dil Diller menüsünde görünür.</p>
+<p>NotepadEX'te Notepad++ dillerinin yanında Markdown, Kotlin, Zig, Elixir, Dart, Scala, Svelte, Vue, Astro, SCSS, Terraform, Dockerfile, GraphQL ve daha fazlası yerleşiktir. Başka biri için <b>Zed Extensions &gt; Zed Extensions Manager</b> üzerinden onu getiren bir Zed uzantısı (Roc ya da Racket gibi) yükleyin. Dilbilgisi, o dilde bir dosya ilk açıldığında derlenir ve dil, Diller menüsünde görünür.</p>
 <figure><img src="/docs-img/highlight-kotlin-extension.webp" alt="zedex kotlin eklentisinin grameriyle vurgulanmış bir Kotlin dosyası"><figcaption>Bir eklentinin grameriyle vurgulanmış Kotlin.</figcaption></figure>
 
 <h2>Kendi diliniz</h2>
@@ -33,7 +33,17 @@ description: NotepadEX'in kodu her Notepad++ dili ve eklenti gramerleri için tr
 
 <h2>Hatalı söz dizimi</h2>
 <p>NotepadEX siz yazarken hatalı söz diziminin, örneğin hiç kapatılmayan bir ayracın, altını kırmızı dalgalı çizgiyle çizer ve kaydırma çubuğunda kırmızıyla işaretler. Neyin yanlış olduğunu görmek için fareyi üzerinde bekletin. Çoğu dilde dil sunucusu olmadan çalışır; JavaScript, TypeScript, Python, Java, C#, PHP, Go, Rust, Ruby, HTML, CSS, JSON, XML ve YAML bunlardandır. C, C++, SQL, Pascal, PowerShell ve uzantılardan gelen dillerde yalnızca eşi olmayan ayraçlar ve tırnaklar, C ve C++ dillerinde ayrıca bazı eksik noktalı virgüller işaretlenir.</p>
-<p>Kapatmak için <b>Tercihler &gt; Highlighting &gt; Underline incorrect syntax while typing</b> işaretini kaldırın ya da <a href="/docs/customize/settings-json/">settings.json</a> içinde bir dil için <code>"syntax_errors": false</code> ayarlayın. 16 MB üzerindeki dosyalar denetlenmez.</p>
+<p>Kapatmak için <b>Tercihler &gt; Vurgulama &gt; Underline incorrect syntax while typing</b> işaretini kaldırın ya da <a href="/docs/customize/settings-json/">settings.json</a> içinde bir dil için <code>"syntax_errors": false</code> ayarlayın. 16 MB üzerindeki dosyalar denetlenmez.</p>
+
+<h2>Aldatıcı karakterler</h2>
+<p>Bazı karakterler kodu olduğundan farklı gösterir. NotepadEX onları her belgede işaretler ve pencerenin altındaki bir çubuk kaç tane olduğunu söyler:</p>
+<ul>
+<li><b>Metnin sırasını değiştiren gizli karakterler</b> bulundukları yerde kırmızı bir çubuk alır. NotepadEX, satırda Arapça ya da İbranice metin yoksa çevrelerindeki kodu yazıldığı sırayla gösterir.</li>
+<li><b>Görünmez karakterler</b> de kırmızı bir çubuk alır. Bir metni gizliyorlarsa ipucu onu gösterir.</li>
+<li>Bir addaki Kiril “а” harfi gibi <b>yalnızca Latin harflerine benzeyen harfler</b> bir kutu içine alınır.</li>
+</ul>
+<p>Orada ne olduğunu görmek için fareyi bir işaretin üzerinde bekletin ya da karakteri silmek veya Latin harfiyle değiştirmek için sağ tıklayın. Çubukta <b>Show Next</b> birinden diğerine gider, <b>Fix All</b> hepsini <b>Geri Al</b> ile geri alınan tek bir adımda düzeltir, <b>Not Now</b> ise çubuğu kapatır. Diğer dillerdeki olağan metin ve emoji işaretlenmez.</p>
+<p>Kapatmak için <b>Tercihler &gt; Vurgulama &gt; Mark hidden and look-alike characters</b> işaretini kaldırın ya da bir dil için <a href="/docs/customize/settings-json/">settings.json</a> içinde <code>"deceptive_characters": false</code> ayarlayın. <b>Tercihler &gt; Performans</b> içindeki boyutu (200 MB) aşan dosyalar, web uygulamasında ise 4 MB üzerindeki dosyalar denetlenmez.</p>
 
 <h2>Kapatma</h2>
 <p><b>Görünüm &gt; Syntax Highlighting</b>, tüm belgeler için vurgulamayı kapatıp açar. Büyük dosyalar da vurgulanır: 16 MB üzerinde, hızlı kalsınlar diye yalnızca ekrandaki satırların çevresi okunur.</p>

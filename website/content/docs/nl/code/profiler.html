@@ -1,0 +1,49 @@
+<!--
+title: Profiler
+seo: Trage code vinden met een vlamgrafiek
+description: Neem een programma of test op in NotepadEX en zie de trage regels en een vlamgrafiek, voor Python, JavaScript, Ruby, Java, Go, Rust, C en C++.
+-->
+<p><b>Uitvoeren &gt; Profiler &gt; Profile Program at Caret</b> voert het programma in het actieve bestand uit en legt vast waar de tijd naartoe gaat. Als het klaar is, toont elke trage regel in de editor hoeveel van de tijd hij kostte, en toont het paneel Profiler een vlamgrafiek. Aan de code hoeft niets te veranderen.</p>
+<figure><img src="/docs-img/profiler.webp" alt="Een Python-programma waarvan de trage regels oranje zijn getint en hun aandeel in de tijd tonen, met eronder het paneel Profiler met een vlamgrafiek"><figcaption>De trage regels naast de code, en de vlamgrafiek.</figcaption></figure>
+<table>
+<thead><tr><th>Syntaxismarkering</th><th>Opgenomen door</th><th>Nodig</th></tr></thead>
+<tbody>
+<tr><td>Python 3</td><td>Zichzelf, ongeveer elke 2 ms</td><td>Niets</td></tr>
+<tr><td>JavaScript en TypeScript (Node.js)</td><td>Zichzelf (V8), elke 1 ms</td><td>Niets</td></tr>
+<tr><td>Ruby</td><td>Zichzelf, elke 10 ms (elke 100 ms vóór Ruby 3.4)</td><td>Niets</td></tr>
+<tr><td>Java en andere talen van de JVM</td><td>Zichzelf (Flight Recorder), elke 10 ms</td><td>Een JDK 11 of nieuwer</td></tr>
+<tr><td>Tests van Go</td><td><code>go test -cpuprofile</code></td><td>Niets</td></tr>
+<tr><td>Rust, C, C++, Go en andere gecompileerde programma's</td><td>Linux: <code>perf</code>. Windows: NotepadEX zelf. macOS: <code>sample</code></td><td>Linux: <code>perf</code>, en de toestemming om het te gebruiken</td></tr>
+</tbody>
+</table>
+<p>Als er op Linux iets ontbreekt, zegt het paneel dat en heeft het een knop die de opdracht in de terminal uitvoert.</p>
+
+<h2>Wat je kunt opnemen</h2>
+<ul>
+<li><b>Profile Program at Caret</b> voert uit wat de ▶ bij de cursor zou uitvoeren, of het bestand.</li>
+<li><b>Profile Task…</b> neemt elke taak uit de lijst op, ook die uit <a href="/docs/code/tasks/"><code>tasks.json</code></a>. De taken waarvan ze afhangt, draaien eerst en worden niet opgenomen.</li>
+<li><b>Profile Last Program Again</b> is voor na een wijziging. De laatste tien opnamen blijven in het paneel, om te vergelijken.</li>
+<li><b>Uitvoeren &gt; Tests &gt; Profile Test at Caret</b>, of Profile Test in het snelmenu van de <a href="/docs/code/test-explorer/">Test Explorer</a>, neemt tests op.</li>
+<li><b>Open Profile…</b> leest wat een ander hulpmiddel heeft geschreven: een <code>.cpuprofile</code> van Node.js of Chrome, een <code>pprof</code>-bestand, de tekst van <code>perf script</code> of gevouwen stacks.</li>
+</ul>
+<p><b>Stop</b> beëindigt een programma dat blijft draaien, zoals een server, net als Ctrl+C, en toont wat tot dan is opgenomen. Een tweede klik beëindigt het meteen; dan hebben Python en Ruby mogelijk niets geschreven.</p>
+
+<h2>Het resultaat lezen</h2>
+<ul>
+<li><b>In de editor:</b> <code>38% · 1.2 s</code> is het aandeel van de tijd op de regel, inclusief de aangeroepen bibliotheken. <code>100% · 3.1 s in calls</code> is een regel die vooral op andere functies van het project wachtte. Hoe donkerder de tint, hoe trager de regel zelf. De markeringen volgen je bewerkingen, een regel die je wijzigt verliest zijn markering, en <b>Show Slow Lines in Editor</b> verbergt ze.</li>
+<li><b>Vlamgrafiek:</b> elke balk is een functie, onder degene die haar aanriep, en zo breed als haar tijd. Oranje balken zijn jouw code, donkerder naarmate er meer tijd in de functie zelf zit; grijze zijn bibliotheken. Klik op een balk om die alle ruimte te geven, dubbelklik om naar de bron te gaan en zoek om de overeenkomsten te omkaderen. <b>My code</b> laat weg wat een runtime of testrunner doet voordat je code wordt bereikt.</li>
+<li><b>Slow Lines</b> en <b>Slow Functions</b> tonen dezelfde tijden. Klik op de kop van een kolom om erop te sorteren, en op een rij om ernaartoe te gaan.</li>
+</ul>
+<p>De tijden zijn schattingen op basis van vele momentopnamen van het programma, dus wat maar een paar milliseconden draaide, kan ontbreken. Bij Python en Ruby tellen ze wachten mee, op een schijf, een netwerk of <code>sleep</code>; bij alle andere telt alleen rekentijd. Het paneel zegt welke het is.</p>
+<p>Rust, C en C++ zijn zonder optimalisatie veel trager, en dan kunnen andere regels de trage zijn: neem <code>cargo run --release</code> op voor wat je gebruikers krijgen. NotepadEX laat Cargo de regelnummers in releasebuilds behouden. Voeg voor je eigen C- en C++-builds <code>-g</code> toe.</p>
+
+<h2>Beperkingen</h2>
+<ul>
+<li>Programma's van .NET en PHP kunnen niet worden opgenomen.</li>
+<li>Programma's en tests op servers, in containers en in WSL kunnen nog niet worden opgenomen.</li>
+<li>Python laat de profiler alleen op bepaalde punten kijken, dus de tijd van een lus kan op een van haar regels staan in plaats van op elke. De tijden van functies kloppen.</li>
+<li>Wat in de <b>Restricted Mode</b> draait, zoals code in mappen die je niet hebt vertrouwd, kan niet worden opgenomen. Vertrouw je het project, sta het dan toe in <b>Uitvoeren &gt; Restricted Mode</b>.</li>
+<li>Bij JavaScript heeft een regel alleen zijn eigen tijd, omdat V8 niet zegt op welke regel een aanroep is gedaan.</li>
+<li>Gradle draait zonder daemon tijdens het opnemen, waardoor het langer duurt om te starten.</li>
+<li>De web-app heeft geen profiler, omdat ze geen programma's kan starten.</li>
+</ul>

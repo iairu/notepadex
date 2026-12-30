@@ -302,7 +302,7 @@ fn show_unlock_kept(app: &mut App, ctx: &egui::Context, mut locked: Locked, kept
     let name = locked.path.file_name().unwrap_or(locked.path.as_os_str());
     let name = name.to_string_lossy().into_owned();
     let mut choice = None;
-    egui::Modal::new(egui::Id::unique("nex_unlock_unsaved")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("nex_unlock_unsaved"), |ui| {
         ui.set_min_width(crate::narrow::width(ui.ctx(), 400.0));
         ui.set_max_width(crate::narrow::width(ui.ctx(), 400.0));
         let escape = ui.input(|i| i.key_pressed(egui::Key::Escape));
@@ -414,7 +414,7 @@ fn show_unlock(app: &mut App, ctx: &egui::Context) {
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| locked.path.display().to_string());
     let (mut ok, mut cancel) = (false, false);
-    egui::Modal::new(egui::Id::unique("nex_unlock_file")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("nex_unlock_file"), |ui| {
         ui.set_min_width(crate::narrow::width(ui.ctx(), 340.0));
         ui.heading("Password Protected File");
         ui.add_space(8.0);
@@ -466,7 +466,7 @@ fn show_choose(app: &mut App, ctx: &egui::Context) {
         .is_encrypted();
     let name = app.tabs[index].name();
     let (mut ok, mut cancel) = (false, false);
-    egui::Modal::new(egui::Id::unique("nex_set_password")).show(ctx, |ui| {
+    crate::a11y::modal(ctx, egui::Id::unique("nex_set_password"), |ui| {
         ui.set_min_width(crate::narrow::width(ui.ctx(), 380.0));
         ui.heading(if protected {
             "Change Password"

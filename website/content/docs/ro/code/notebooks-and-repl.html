@@ -1,0 +1,89 @@
+<!--
+title: Notebookuri și REPL
+seo: Notebookuri Jupyter și rulare de cod în celule
+description: Deschide notebookuri Jupyter în NotepadEX și rulează cod celulă cu celulă într-un kernel Jupyter, Python sau Node.js, cu rezultate și grafice sub cod.
+-->
+<p>Rulează o bucată de cod și vezi rezultatul sub ea, în editor. Codul rulează într-un kernel care rămâne activ între rulări, deci celulele următoare văd variabilele celor anterioare.</p>
+<figure><img src="/docs-img/notebook.webp" alt="Un notebook cu o celulă de text și trei celule de cod, cu rezultatul tipărit al uneia și o diagramă cu bare sub alta"><figcaption>Un notebook Jupyter, cu rezultatul sub fiecare celulă.</figcaption></figure>
+
+<h2>Rulează cod</h2>
+<p><b>Executare &gt; Run Cell or Selection</b> (<kbd>Ctrl+Shift+Enter</kbd>) rulează:</p>
+<ul>
+<li>selecția, dacă există,</li>
+<li>altfel celula de la cursor, când scriptul e împărțit în celule prin linii care încep cu <code># %%</code>,</li>
+<li>altfel linia cursorului.</li>
+</ul>
+<p>Cursorul trece apoi la celula sau linia următoare, deci poți apăsa din nou tasta ca să continui. <b>Run All Cells</b> rulează tot documentul.</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>Celulele unui notebook</h2>
+<p>Într-un notebook (<code>.ipynb</code>), fiecare celulă este un câmp cu propriul buton de rulare. Rămâne totuși un singur document: scrie oriunde, iar căutarea, anularea și selecția merg peste celule.</p>
+<ul>
+<li>Clic pe <b>&#9654;</b> de lângă o celulă ca să o rulezi. Cât rulează, același buton întrerupe kernelul.</li>
+<li>Apasă <kbd>Enter</kbd> ca să adaugi linii: câmpul crește odată cu textul.</li>
+<li>Indică o celulă și dă clic pe <b>+ Code</b> sau <b>+ Text</b> deasupra câmpului ca să adaugi o celulă sub ea. Celulele de text sunt Markdown.</li>
+<li>Ca să împarți o celulă, scrie <code># %%</code> singur pe o linie. Ca să unești sau să ștergi celule, mergi cu săgețile pe linia de deasupra unui câmp: acolo apare <code># %%</code> și îl poți edita sau șterge.</li>
+</ul>
+<p>O linie sub cod într-un notebook înseamnă o problemă reală, cum ar fi un nume care nu există sau un <a href="#packages">pachet neinstalat</a>. Ce e normal într-o celulă nu are: comenzi precum <code>%matplotlib inline</code> și <code>!pip install</code>, valoarea de pe ultima linie și ordinea importurilor. Ortografia se verifică în celulele de text și în comentarii.</p>
+
+<h2>Kerneluri</h2>
+<p>NotepadEX folosește un kernel Jupyter al limbajului documentului când e instalat unul: ipykernel, IJulia, IRkernel, evcxr și altele. Fără Jupyter, Python și Node.js merg totuși cu un REPL integrat. <b>Executare &gt; Select Kernel…</b> alege altul, iar fiecare document are propriul kernel.</p>
+<p>Kernelul unui fișier de pe un server SSH, dintr-un container de dezvoltare sau din WSL rulează acolo; vezi <a href="#servers">Servere și containere</a>.</p>
+<p><b>Interrupt Kernel</b> oprește codul care durează prea mult, <b>Restart Kernel</b> începe cu variabile goale, iar <b>Shut Down Kernel</b> îl închide.</p>
+<p>Într-un folder în care nu ai încredere, kernelul rulează în <a href="/docs/files/workspace-and-projects/#restricted-mode">Modul restricționat</a>: fără celelalte fișiere ale tale și fără internet până nu permiți un site.</p>
+
+<h2 id="python-environment">Mediul Python al proiectului</h2>
+<p>Notebookurile și celulele Python rulează în mediul afișat în bara de stare: folderul <code>.venv</code> sau <code>venv</code> al proiectului când există, ori <a href="/docs/code/language-servers/#python">altul pe care îl alegi sau îl legi</a>. Cu ipykernel instalat în el, acesta e un kernel Jupyter. Fără, e REPL-ul integrat cu pachetele mediului, care afișează și grafice și tabele. Pentru widgeturi și pentru comenzi magice precum <code>%timeit</code>, instalează ipykernel cu <a href="#packages">Run &gt; Python Packages…</a> și repornește kernelul.</p>
+<p>Alegerea altui mediu oprește kernelul, iar următoarea celulă rulată pornește unul în noul mediu. Un notebook care numește un kernel propriu, altul decât <code>python3</code>, îl primește pe acela când e instalat. <b>Executare &gt; Select Kernel…</b> le listează pe toate.</p>
+
+<h2 id="packages">Instalează pachetele de care are nevoie un notebook</h2>
+<p>Un import al cărui pachet nu e instalat este subliniat în notebookuri și fișiere Python, chiar și fără un server de limbaj. Clic pe el ca să instalezi pachetul:</p>
+<ul>
+<li><b>Install to .venv</b> îl instalează în mediul proiectului, cu pip, <code>uv add</code>, <code>uv pip</code> sau <code>poetry add</code>, după cum a fost creat mediul. Caseta arată mai întâi comanda, iar ea rulează în terminal.</li>
+<li><b>Install All</b> instalează și celelalte pachete lipsă ale fișierului pe care NotepadEX le cunoaște.</li>
+<li>Fără un mediu, <b>Install to a New Environment</b> creează mai întâi un folder <code>.venv</code> în proiect, cu uv dacă îl ai, altfel cu venv-ul propriu al Python.</li>
+<li>Poți instala și în alt mediu, pe care proiectul îl folosește apoi.</li>
+<li><b>Never Underline This</b> este pentru modulele care vin dintr-un loc unde NotepadEX nu caută.</li>
+</ul>
+<p>Un pachet poate avea alt nume decât modulul: <code>cv2</code> vine din <code>opencv-python</code>. NotepadEX cunoaște numele a câteva sute de pachete populare. Pentru oricare altul spune că numele e o presupunere; deschide pagina lui pe PyPI ca să verifici, pentru că oricine poate publica un pachet sub un nume liber.</p>
+<h3>Începe de la un șablon</h3>
+<p><b>Executare &gt; Python Packages…</b> creează un mediu cu pachetele pentru un tip de lucru: notebookuri, analiză de date, grafice, statistică și știință, învățare automată, învățare profundă sau date de pe web. Poate lua și ce importă fișierul deschis sau <code>requirements.txt</code> al proiectului. Schimbă lista de pachete cum vrei și apasă <b>Create</b>. Ca să adaugi pachete într-un mediu existent, alege-l la <b>Install to</b>.</p>
+<p>Nu se instalează nimic într-un folder în care nu ai <a href="/docs/files/workspace-and-projects/#trust">încredere</a> și nici în Python-ul sistemului. Funcționează pentru fișiere de pe acest calculator, nu pe servere, în containere sau în WSL.</p>
+
+<h2>Rezultat</h2>
+<ul>
+<li>Graficele din <a href="https://matplotlib.org/">Matplotlib</a>, seaborn și pandas și alte imagini apar sub celulă, cu sau fără <code>plt.show()</code>. Doar biblioteca trebuie <a href="#packages">instalată</a>. <b>Executare &gt; Open Pictures of Cell</b> le deschide în vizualizatorul de imagini.</li>
+<li>Tabelele, precum un DataFrame pandas, apar ca tabele. Clic pe numele unei coloane pentru sortare și <b>Open as CSV</b> ca să lucrezi cu tabelul într-o filă proprie.</li>
+<li>Markdown, text HTML și formule LaTeX apar formatate.</li>
+<li>Paginile web interactive, precum graficele Plotly și Bokeh, au un buton care le deschide în browser. Astfel rulează scripturile din ele, așa că folosește-l doar pentru notebookuri în care ai încredere.</li>
+<li>Un rezultat lung arată primele rânduri. Clic pe rândul care spune câte mai sunt ca să vezi tot. Dintr-o celulă care tipărește la nesfârșit se păstrează primii 20 MB.</li>
+<li><b>Clear Outputs</b> elimină rezultatele.</li>
+</ul>
+
+<h2 id="input">Cod care cere date</h2>
+<p>Când codul apelează <code>input()</code> sau <code>getpass()</code>, apare un câmp sub celulă. Scrie răspunsul și apasă <kbd>Enter</kbd>; codul continuă. Funcționează în kernelurile Jupyter și în REPL-ul Python integrat.</p>
+
+<h2 id="widgets">Widgeturi interactive</h2>
+<p>Widgeturile din <a href="https://ipywidgets.readthedocs.io/">ipywidgets</a> funcționează sub celulă: glisoare, câmpuri de text, liste, butoane, selectoare de dată și culoare, încărcări de fișiere, bare de progres (și tqdm), file și casete și <code>interact</code>.</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>Widgeturile au nevoie de un kernel Jupyter cu ipywidgets instalat. Salvarea notebookului păstrează cum arată; rulează din nou celula lor ca să le folosești. Widgeturile cu JavaScript propriu, cum ar fi ipympl și anywidget, cer Jupyter într-un browser.</p>
+
+<h2 id="servers">Servere și containere</h2>
+<p>Deschide un fișier sau folder pe un <a href="/docs/files/sftp/">server SSH</a>, într-un <a href="/docs/code/dev-containers/">container de dezvoltare</a> sau în <a href="/docs/code/wsl/">WSL</a>, iar codul lui rulează acolo, în folderul fișierului. Un mediu virtual al proiectului are prioritate, apoi kernelurile Jupyter de acolo. Serverul are nevoie de Python 3.</p>
+<p>Ca să folosești un server Jupyter deja pornit (JupyterLab, Notebook sau JupyterHub):</p>
+<ol>
+<li>Alege <b>Executare &gt; Select Kernel…</b>.</li>
+<li>La <b>Use a running Jupyter server</b>, lipește adresa afișată de Jupyter, cu tokenul, și apasă <b>Connect</b>.</li>
+<li>Alege unul dintre kernelurile lui.</li>
+</ol>
+<p>Codul rulează atunci pe acel server, în folderul lui, nu al documentului. NotepadEX ține minte adresa și păstrează tokenul în depozitul de acreditări al sistemului. Serverele care cer parolă și nu au token nu sunt suportate.</p>
+
+<h2>Notebookuri Jupyter</h2>
+<p>Un notebook (<code>.ipynb</code>) se deschide ca un script de celule cu rezultatele sub ele. Salvarea scrie din nou un notebook, cu rezultatele celulelor rulate. Aplicația web deschide notebookurile cu rezultatele lor, dar nu rulează kerneluri.</p>

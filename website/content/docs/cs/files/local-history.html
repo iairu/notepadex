@@ -1,0 +1,31 @@
+<!--
+title: Historie souborů s gitem
+seo: Historie souborů s gitem
+description: NotepadEX přenechává historii souborů gitu. Udělejte ze složky repozitář jedním příkazem, commitujte svou práci a vracejte se ke starším verzím.
+-->
+<p>NotepadEX si sám kopie vašich uložení neuchovává: <a href="/docs/code/git/">git</a> to dělá lépe. <b>Initialize Git Repository</b> k tomu složku připraví.</p>
+
+<h2>Proč git</h2>
+<ul>
+<li>Commit je verze celé složky, včetně smazaných souborů, ne jednoho souboru.</li>
+<li>Sami určujete, co je verze, a zapíšete, co se změnilo.</li>
+<li>Verze nevyprší a NotepadEX jim nedává žádný limit velikosti.</li>
+<li>Historii můžete zkopírovat na server, například GitHub, a čtou ji i jiné programy.</li>
+</ul>
+
+<h2>Založení historie</h2>
+<ol class="steps">
+<li>Nainstalujte <a href="https://git-scm.com/downloads">git</a>, pokud ho nemáte.</li>
+<li>Otevřete soubor ze složky, nebo složku samotnou přes <b>Soubor &gt; Otevřít složku jako pracovní plochu</b>.</li>
+<li>Zvolte <b>Soubor &gt; Initialize Git Repository...</b>. Tlačítko je také v panelu Git a pod <b>Timeline</b> v Průzkumníkovi.</li>
+<li>Zkontrolujte složku v okně a klikněte na <b>Initialize</b>. Tím se přidá skrytá složka <code>.git</code> a žádný z vašich souborů se nezmění.</li>
+<li>V panelu Git napište zprávu a klikněte na <b>Commit All</b>. To je vaše první verze.</li>
+</ol>
+<p>Dokud necommitnete, nic se neuchová, commitujte tedy, kdykoli se chcete moci vrátit.</p>
+
+<h2>Zobrazení starších verzí</h2>
+<p><b>Zobrazit &gt; Git &gt; History of Current File</b> vypíše commity, které soubor změnily, a <b>Diff of Current File</b> ukáže, co jste změnili od posledního. Ostatní popisuje <a href="/docs/code/git/">Git</a>.</p>
+
+<h2>Verze uchované staršími NotepadEX</h2>
+<p>Do verze 0.6.7 NotepadEX uchovával kopii každého uložení pod názvem Local History. Tyto kopie se nemažou: jsou to obyčejné soubory ve složce <code>history</code> ve složce nastavení. V každé tamní složce jmenuje <code>entries.json</code> soubor, jehož jsou kopiemi. Až je nebudete potřebovat, <code>history</code> smažte.</p>
+<div class="callout"><p>Git je program na vašem počítači, takže toto je v desktopovém programu, ne ve webové aplikaci.</p></div>

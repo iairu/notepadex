@@ -27,14 +27,22 @@ description: 使用 NotepadEX 的搜尋結果面板：用 F4 在相符項目間�
 <tr><td>開啟選取的檔案</td><td>開啟所選結果的檔案</td></tr>
 <tr><td>自動換行</td><td>讓較長的結果行自動換行</td></tr>
 <tr><td>每次搜尋前清除舊結果</td><td>每次新的搜尋都會取代舊的結果，而不是加在後面</td></tr>
+<tr><td>編輯搜尋結果（<kbd>Ctrl+E</kbd>）</td><td>將搜尋轉成檔案的可編輯摘錄；見下文</td></tr>
 </tbody>
 </table>
 
-<h2>就地編輯結果</h2>
-<p><b>Edit search results</b>（在面板中按 <kbd>Ctrl+E</kbd>）把所選行的搜尋顯示為各檔案的片段：每個符合項目帶上下各兩行。在任一片段中輸入，然後按 <b>Save all</b> 或 <kbd>Ctrl+S</kbd>：已開啟的檔案以一步復原接收修改並儲存；未開啟的檔案直接在磁碟上修改，保留其編碼與換行字元。<b>Discard edits</b> 還原片段，<b>Back to results</b> 回到清單。</p>
+<h2>原地編輯結果</h2>
+<p><b>Edit search results</b>（面板中的 <kbd>Ctrl+E</kbd>）將所選行的搜尋以檔案摘錄顯示：每個相符處連同上下兩行，列在其檔案路徑下。在任一摘錄輸入即可修改那些行，檔案數不限，然後按 <b>Save all</b> 或 <kbd>Ctrl+S</kbd>：</p>
+<ul>
+<li>在頁籤中開啟的檔案以一個復原步驟套用編輯並儲存。</li>
+<li>未開啟的檔案在磁碟上變更，保留編碼和換行格式。</li>
+<li>若搜尋後摘錄上方有行增減，編輯仍會落在正確的行。若摘錄本身的行已變更，該檔案保持不動，其編輯留在面板中。</li>
+</ul>
+<p>按一下檔案路徑在第一個相符處開啟它。<b>Discard edits</b> 還原摘錄，<b>Back to results</b> 回到清單。</p>
 
 <h2>語言伺服器也會使用它</h2>
-<p><a href="/docs/code/language-servers/">語言伺服器</a>的 <b>Find All References</b>、<b>Go to Implementation</b> 和 <b>Show Problems</b> 等命令也會在同一個面板中列出結果，所以相同的按鍵和選單也適用於它們。</p>
+<p><a href="/docs/code/language-servers/">語言伺服器</a>的 <b>Find All References</b>、<b>Go to Implementation</b> 和 <b>Show Problems</b> 等命令在同一面板列出結果，因此同樣的按鍵和選單也適用。</p>
+<p><b>Find All References</b> 和 <b>Show Problems</b> 直接以可編輯摘錄開啟，如同 Zed：每處附前後兩行，可像上述一樣編輯和儲存。每個問題的行號採用其色彩，範圍加底線，訊息顯示在摘錄下；按一下訊息即前往。<b>Back to results</b> 顯示一般清單。若其他結果正在編輯且有未儲存變更，它們保持在前，新清單僅加入面板。</p>
 
 <h2>設定與停駐</h2>
 <p><b>偏好設定 &gt; 尋找</b> 可設定即使一行中有多個相符項目，也只顯示一筆。和其他面板一樣，搜尋結果面板可以拖到視窗的另一側或浮動顯示；請參閱<a href="/docs/files/workspace-and-projects/">工作區與專案</a>。</p>

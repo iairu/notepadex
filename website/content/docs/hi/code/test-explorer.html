@@ -1,0 +1,51 @@
+<!--
+title: Test Explorer
+seo: टेस्ट चलाएँ, डीबग करें और मापें
+description: NotepadEX में Rust, Python, JavaScript, Go, Java, C#, C++, PHP या Ruby के प्रोजेक्ट टेस्ट सूचीबद्ध करें, चलाएँ, डीबग करें, हर सेव पर भी।
+-->
+<p><b>चलाये &gt; Tests &gt; Test Explorer</b> खुले प्रोजेक्ट के टेस्ट सूचीबद्ध करता है और उन्हें प्रोजेक्ट के अपने टूल से चलाता है। कुछ सेट अप नहीं करना पड़ता।</p>
+<figure><img src="/docs-img/test-explorer.webp" alt="बाईं ओर Test Explorer, एक Rust प्रोजेक्ट के तीन टेस्ट के साथ, सभी पास, और कोड में टेस्ट के पास हरे चेक निशान"><figcaption>Test Explorer, और कोड के पास नतीजे।</figcaption></figure>
+<table>
+<thead><tr><th>टूल</th><th>किसके ज़रिए मिलते हैं</th><th>कवरेज के लिए चाहिए</th><th>डीबग के लिए चाहिए</th></tr></thead>
+<tbody>
+<tr><td><code>cargo test</code></td><td><code>Cargo.toml</code></td><td><code>cargo install cargo-llvm-cov</code></td><td>कुछ नहीं: CodeLLDB पहली बार इस्तेमाल पर डाउनलोड होता है</td></tr>
+<tr><td>pytest</td><td><code>test_*.py</code> और <code>*_test.py</code></td><td><code>pip install coverage</code></td><td><code>pip install debugpy</code></td></tr>
+<tr><td>Jest</td><td><code>package.json</code> में <code>jest</code></td><td>कुछ नहीं</td><td>कुछ नहीं: js-debug पहली बार इस्तेमाल पर डाउनलोड होता है</td></tr>
+<tr><td>Vitest</td><td><code>package.json</code> में <code>vitest</code></td><td><code>npm install -D @vitest/coverage-v8</code></td><td>वही जो Jest का</td></tr>
+<tr><td><code>go test</code></td><td><code>go.mod</code></td><td>कुछ नहीं</td><td>Delve (<code>dlv</code>)</td></tr>
+<tr><td>Maven</td><td><code>pom.xml</code></td><td>कुछ नहीं: JaCoCo को Maven चलाता है</td><td>उपलब्ध नहीं</td></tr>
+<tr><td>Gradle</td><td><code>build.gradle</code> या <code>build.gradle.kts</code></td><td>कुछ नहीं: JaCoCo को Gradle चलाता है</td><td>उपलब्ध नहीं</td></tr>
+<tr><td><code>dotnet test</code> (xUnit, NUnit, MSTest)</td><td>टेस्ट प्रोजेक्ट की <code>.csproj</code></td><td><code>dotnet add package coverlet.collector</code>, जो नए टेस्ट प्रोजेक्ट में होता है</td><td>कुछ नहीं: netcoredbg पहली बार इस्तेमाल पर डाउनलोड होता है। macOS पर इसे build करके <code>PATH</code> पर रखें</td></tr>
+<tr><td>GoogleTest, Catch2 और doctest</td><td><code>CMakeLists.txt</code></td><td><code>pip install gcovr</code>, और GCC या Clang</td><td>कुछ नहीं: CodeLLDB पहली बार इस्तेमाल पर डाउनलोड होता है</td></tr>
+<tr><td>PHPUnit और Pest</td><td><code>composer.json</code> या <code>phpunit.xml</code></td><td>PHP एक्सटेंशन PCOV या Xdebug</td><td>Xdebug: उसका debug adapter पहली बार इस्तेमाल पर, आपकी सहमति के बाद, डाउनलोड होता है और उसे Node.js चाहिए</td></tr>
+<tr><td>RSpec और Minitest</td><td><code>*_spec.rb</code>, <code>*_test.rb</code> और <code>test_*.rb</code></td><td>कुछ नहीं</td><td><code>gem install debug</code></td></tr>
+</tbody>
+</table>
+<p>कुछ गायब हो तो पैनल बताता है और उसमें टर्मिनल में कमांड चलाने का बटन होता है। Python के लिए प्रोजेक्ट का <code>.venv</code> होने पर वही इस्तेमाल होता है।</p>
+<p>Java, C# और C++ पहले compile होते हैं; <b>Log</b> टैब दिखाता है कि compiler क्या कहता है। C++ प्रोजेक्ट उसके आखिरी build वाले फ़ोल्डर में, या <code>build</code> में, और कवरेज के लिए उसके अंदर <code>notepadex-coverage</code> में build होता है। अगर उस build में debug जानकारी न हो, तो डीबग करने पर <code>notepadex-debug</code> में एक बनता है। जो टेस्ट सिर्फ़ CTest जानता है, वे पहली बार चलने के बाद CTest के नीचे सूचीबद्ध होते हैं।</p>
+
+<h2>टेस्ट चलाएँ</h2>
+<ul>
+<li><b>Run All</b> सब कुछ चलाता है, <b>Failed</b> सिर्फ़ विफल हुए टेस्ट, और ▶ एक टेस्ट, समूह या फ़ाइल।</li>
+<li>एडिटर में टेस्ट के पास वाला ▶ भी यही करता है, और उसके नतीजे में बदल जाता है: ✓, ✖ या छोड़े गए के लिए –।</li>
+<li>किसी टेस्ट का संदेश, आउटपुट और विफल पंक्ति का लिंक देखने के लिए उसे चुनें। वह पंक्ति एडिटर में भी संदेश दिखाती है।</li>
+<li>चलते समय बनने वाले टेस्ट, जैसे parameter set, <code>test.each</code>, data set और Go subtest, पहली बार चलने के बाद अपने टेस्ट के नीचे दिखते हैं।</li>
+</ul>
+<p>जिस फ़ोल्डर पर आपने भरोसा नहीं किया, उसमें टेस्ट <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a> में चलते हैं। जिस टेस्ट को कहीं और की फ़ाइल या वेबसाइट चाहिए, वह तब तक विफल होता है जब तक आप अनुमति न दें।</p>
+
+<h2 id="on-save">हर सेव पर टेस्ट</h2>
+<p><b>चलाये &gt; Tests &gt; Run Affected Tests on Save</b>, या Test Explorer का <b>On Save</b> बटन चालू करें। हर बार फ़ाइल सेव करने पर उसके टेस्ट चलते हैं, और उन फ़ाइलों के भी जो उसे सीधे या दूसरी फ़ाइलों के ज़रिए इस्तेमाल करती हैं। नतीजे मार्जिन और पैनल में दिखते हैं। संदेश तभी आता है जब टेस्ट विफल होने लगें या फिर पास होने लगें।</p>
+<p>कोई फ़ाइल क्या इस्तेमाल करता है, यह कोड से पढ़ा जाता है: Rust, Python, Go, JavaScript और TypeScript में import, C++ में <code>#include</code>, और Java, C#, PHP और Ruby में class के नाम। जो टेस्ट किसी और तरह से फ़ाइल तक पहुँचता है, जैसे उसे पढ़कर या string में उसके नाम से, वह नहीं मिलता: उनके लिए <b>Run All</b> इस्तेमाल करें। टेस्ट चलते समय दोबारा सेव करने से वे नए कोड के साथ फिर शुरू होते हैं। आपके खुद शुरू किए टेस्ट पहले पूरे होते हैं।</p>
+
+<h2>टेस्ट डीबग करें</h2>
+<p>बग बटन, या कॉन्टेक्स्ट मेनू में <b>Debug Test</b>, टेस्ट को आपके ब्रेकपॉइंट के साथ <a href="/docs/code/debugger/">डीबगर</a> में शुरू करता है। NotepadEX में Java का डीबगर अभी नहीं है। CodeLLDB, GoogleTest की कुछ class पर crash होता है; जब LLVM का <code>lldb-dap</code>, <code>PATH</code> पर हो, तो उसकी जगह वह इस्तेमाल होता है।</p>
+
+<h2>कवरेज</h2>
+<p><b>Coverage</b> बटन टेस्ट चलाता है और एडिटर मार्जिन में पट्टी बनाता है: हरी पंक्तियाँ चलीं, लाल नहीं चलीं, और पीली में कोई branch छूटी। <b>Coverage</b> टैब फ़ाइलें सूचीबद्ध करता है। <b>चलाये &gt; Tests &gt; Show Coverage in Margin</b> पट्टी छिपाता है।</p>
+
+<h2 id="profile">पता करें कि टेस्ट धीमा क्यों है</h2>
+<p>कॉन्टेक्स्ट मेनू में <b>Profile Test</b>, या <b>चलाये &gt; Tests &gt; Profile Test at Caret</b>, रिकॉर्ड करता है कि टेस्ट अपना समय कहाँ लगाता है, और एडिटर में धीमी पंक्तियाँ दिखाता है। <a href="/docs/code/profiler/">प्रोफ़ाइलर</a> देखें।</p>
+
+<h2>रिमोट फ़ोल्डर, कंटेनर और WSL</h2>
+<p>SSH से खोले फ़ोल्डर, <a href="/docs/code/dev-containers/">डेव कंटेनर</a> और <a href="/docs/code/wsl/">WSL</a> के फ़ोल्डर में टेस्ट वहीं, वहाँ इंस्टॉल टूल से चलते हैं, और <a href="/docs/code/debugger/#elsewhere">वहीं डीबग</a> भी हो सकते हैं। CodeLLDB, js-debug, netcoredbg और PHP का adapter पहली बार इस्तेमाल पर सर्वर पर कॉपी होते हैं; debugpy, Delve, Xdebug और Ruby का debug gem उस पर इंस्टॉल होने चाहिए।</p>
+<p>वेब ऐप में Test Explorer नहीं है क्योंकि वह प्रोग्राम शुरू नहीं कर सकता।</p>

@@ -1,0 +1,67 @@
+<!--
+title: UMLet の図
+seo: UMLet の図: UML の作成と .uxf ファイル
+description: NotepadEX でクラス図、シーケンス図、状態図などを描き、要素をプレーンテキストで記述し、UMLet の .uxf ファイルを開いて保存し、SVG、PDF、PNG に書き出せます。
+-->
+<p>NotepadEX は、<a href="https://www.umlet.com">UMLet</a> の <code>.uxf</code> ファイルを図として開き、UMLet で再び開ける形式で保存します。<b>ファイル &gt; New UMLet Diagram</b> で作成します。Java は不要です。</p>
+<p>UMLet の手早さもそのままです。パレットから要素を取り、ダイアログを使わずにプレーンテキストで記述します。</p>
+<figure><img src="/docs-img/umlet-diagram.webp" alt="要素のパレットと、選択したクラスのテキストが横にある、NotepadEX のクラス図" width="1400" height="860" loading="lazy"><figcaption>図、要素のパレット、選択したクラスのテキスト。</figcaption></figure>
+
+<h2>図を描く</h2>
+<table>
+<thead><tr><th>操作</th><th>動作</th></tr></thead>
+<tbody>
+<tr><td>パレットの要素をダブルクリックするか、ドラッグする</td><td>図に追加する</td></tr>
+<tr><td>要素をドラッグする</td><td>グリッド上で移動する。接続された関係線は追従するが、<kbd>Shift</kbd> を押すと残る</td></tr>
+<tr><td>選択した要素の辺や角をドラッグする</td><td>サイズを変更する</td></tr>
+<tr><td>関係線の端を要素の境界にドラッグする</td><td>そこに接続する</td></tr>
+<tr><td>関係線の線をドラッグする</td><td>曲げる。曲がりを直線に引くと消える</td></tr>
+<tr><td>関係線の中央の四角をドラッグする</td><td>全体を移動する</td></tr>
+<tr><td>図の要素をダブルクリック、<kbd>Ctrl+D</kbd></td><td>複製する</td></tr>
+<tr><td><kbd>Ctrl</kbd>+クリック、背景を <kbd>Ctrl</kbd>+ドラッグ</td><td>追加で選択、または矩形で選択</td></tr>
+<tr><td><kbd>G</kbd>, <kbd>U</kbd></td><td>選択をグループ化・解除</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>選択した要素のテキストに移動</td></tr>
+<tr><td>矢印キー、<kbd>Delete</kbd></td><td>選択を少し移動、または削除</td></tr>
+<tr><td>背景をドラッグ、<kbd>Ctrl</kbd> とホイール</td><td>画面の移動、ズーム</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>図内のテキストを検索</td></tr>
+</tbody>
+</table>
+<p>右クリックには、色、整列、レイヤー、クリップボードがあります。切り取り、コピー、貼り付け、元に戻す、やり直しはエディターと同じです。</p>
+
+<h2>要素をテキストで記述する</h2>
+<p>右下の欄には、選択した要素のテキストが入ります。各行は要素内に表示され、一部の行には意味があります。</p>
+<table>
+<thead><tr><th>行</th><th>働き</th></tr></thead>
+<tbody>
+<tr><td><code>--</code></td><td>クラスの名前、属性、操作の間の横線</td></tr>
+<tr><td><code>*bold*</code>, <code>/italic/</code>, <code>_underlined_</code></td><td>テキストのスタイル</td></tr>
+<tr><td><code>bg=yellow</code>, <code>fg=#3355ff</code></td><td>色。名前か <code>#RRGGBB</code> の形式</td></tr>
+<tr><td><code>lt=&lt;&lt;-</code></td><td>関係線とその端: <code>&lt;-</code> は矢印、<code>&lt;&lt;-</code> は継承、<code>&lt;&lt;&lt;&lt;-</code> は集約、<code>&lt;&lt;&lt;&lt;&lt;-</code> はコンポジション、<code>&lt;.</code> は破線</td></tr>
+<tr><td><code>m1=0..n</code>, <code>r1=owner</code></td><td>関係の始点の多重度とロール。終点は <code>m2</code> と <code>r2</code></td></tr>
+<tr><td><code>lw=2</code>, <code>fontsize=18</code>, <code>halign=left</code></td><td>線幅、テキストサイズ、配置</td></tr>
+<tr><td><code>style=autoresize</code></td><td>要素はテキストの大きさになる</td></tr>
+<tr><td><code>layer=2</code></td><td>上のレイヤーの要素が手前になる</td></tr>
+</tbody>
+</table>
+<p><b>+ Property</b> は、選択した要素で使えるすべてを一覧表示し、<kbd>Ctrl+Space</kbd> は入力中のものを補完します。何も選択していない場合、欄には図のメモが入り、そこでの <code>fontsize=</code> は図全体のテキストを変えます。</p>
+
+<h2>パレット</h2>
+<p>パレット上の一覧には、クラス、ユースケース、アクティビティ、シーケンス、状態、パッケージ、配置、フローチャート、プロットなど 18 種類があります。図の要素を選択し、右クリックメニューの <b>Add to My Palette</b> で、他の図用に保存します。デスクトップ版では、NotepadEX の設定フォルダー内の <code>umlet-palettes</code> フォルダーの <code>.uxf</code> ファイルもパレットとして表示されます。</p>
+
+<h2>書き出しと印刷</h2>
+<p>図の上の <b>エクスポート</b> で、SVG、PDF、PNG、JPEG、GIF、BMP、EPS として保存し、<b>Copy as Picture</b> でクリップボードにコピーします。<b>ファイル &gt; 印刷</b> はページに合わせて図を印刷します。Windows では印刷用の PDF として開きます。</p>
+<p>コマンドラインは、UMLet と同じスイッチで、ウィンドウを開かずにファイルを変換します。</p>
+<pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
+notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
+
+<h2 id="convert">別の形式に変換する</h2>
+<p>図の上の <b>Convert</b> は、Excalidraw の図、draw.io の図、キャンバスを新しいタブに作ります。それらの同じボタンで UMLet の図を作れます。<a href="/docs/files/excalidraw-and-drawio/#convert">引き継がれる内容</a>を参照してください。</p>
+
+<h2>知っておくと便利なこと</h2>
+<ul>
+<li>図は、<code>bg=yellow</code> のように要素に色がある場合も含め、テーマの色で表示されます。ファイル自体の色は保たれます。図の上の <b>White</b> は、書き出し時と同じく白背景で表示します。</li>
+<li><b>Open as Text</b> はファイルの XML を表示します。元に戻すと保存は他のファイルと同じです。</li>
+<li>UMLet は別のフォントで測定するため、テキストの幅が少し異なることがあります。</li>
+<li>独自の Java コードを持つ要素は、そのコードが UMLet の描画コマンドに限られる場合に描画されます。</li>
+</ul>
+<p>このエディターは UMLet に着想を得ています。コードは NotepadEX 独自のものです。クレジットは <b>? &gt; About UMLet</b> にあります。</p>

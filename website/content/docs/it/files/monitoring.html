@@ -24,6 +24,20 @@ description: Come NotepadEX nota i file modificati da altri programmi, li ricari
 <figure><img src="/docs-img/prefs-misc.webp" alt="La pagina Varie delle Preferenze con Rilevamento Stato File e le sue opzioni tra le altre impostazioni"><figcaption>Preferenze &gt; Varie.</figcaption></figure>
 <p>Un documento con modifiche non salvate non viene mai ricaricato senza chiedere, perché il ricaricamento cancellerebbe le tue modifiche.</p>
 
+<h2>Quando salvi sopra un file modificato</h2>
+<p>Subito prima di salvare, l'app desktop guarda il file ancora una volta, anche con il rilevamento automatico dello stato dei file disattivato. Se un altro programma ha modificato il file da quando l'hai aperto o salvato per l'ultima volta, non viene scritto nulla finché non scegli:</p>
+<table>
+<thead><tr><th>Pulsante</th><th>Cosa fa</th></tr></thead>
+<tbody>
+<tr><td>Confronto</td><td>Non salva ancora e mostra il tuo testo accanto al file sul disco</td></tr>
+<tr><td>Merge...</td><td>Apre l'editor di merge con entrambe le serie di modifiche. Restano da decidere solo le righe modificate da entrambi. <b>Complete Merge</b> salva il risultato</td></tr>
+<tr><td>Overwrite</td><td>Salva il tuo testo. Le modifiche dell'altro programma vanno perse</td></tr>
+<tr><td>Save As...</td><td>Salva il tuo testo in un altro file</td></tr>
+<tr><td>Cancel</td><td>Non salva</td></tr>
+</tbody>
+</table>
+<p>Un file che è stato solo toccato, con lo stesso testo di prima, viene salvato senza chiedere. Confronto e Merge non sono offerti per cartelle di lavoro Excel, file protetti da password e file oltre 16 MB.</p>
+
 <h2>Seguire un file di log</h2>
 <figure><img src="/docs-img/monitoring.webp" alt="Un file di log in modalità monitoraggio, con l'icona di monitoraggio sulla scheda e le righe più recenti in fondo"><figcaption>Un file di log seguito con Visualizza &gt; Monitora.</figcaption></figure>
 <ol class="steps" data-howto="Seguire un file di log in NotepadEX">
@@ -32,5 +46,6 @@ description: Come NotepadEX nota i file modificati da altri programmi, li ricari
 <li>Il documento diventa di sola lettura e si ricarica da solo ogni volta che il file cresce, restando sull'ultima riga.</li>
 <li>Scegli di nuovo il comando per fermarti.</li>
 </ol>
+<p>Per vederne i livelli a colori, filtrarne le righe o unirlo con altri log, usa il <a href="/docs/files/log-viewer/">visualizzatore di log</a>.</p>
 <p>Il monitoraggio richiede un documento salvato in un file. Per partire con un file già monitorato, esegui <code>notepadex -monitor app.log</code>.</p>
-<div class="callout"><p>L'app web vede solo la copia del file che hai aperto, non il file su disco, quindi non si accorge delle modifiche né monitora i file.</p></div>
+<div class="callout"><p>In Chrome, Edge e altri browser Chromium, l'app web si accorge entro pochi secondi quando un file che hai aperto cambia sul disco. Negli altri browser ha solo la copia che hai aperto.</p></div>

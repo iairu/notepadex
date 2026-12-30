@@ -1,17 +1,18 @@
 <!--
-title: Automatikus kiegészítés és paraméter-javaslatok
+title: Automatikus kiegészítés és paraméterjavaslatok
 nav: Automatikus kiegészítés
 seo: Automatikus kiegészítés és paraméter-javaslatok
 description: Szó- és függvénykiegészítés, paraméter-javaslatok, elérési utak kiegészítése, zárójelek és idézőjelek automatikus lezárása, nyelvi szerverek.
 -->
-<p>A NotepadEX kétféle kiegészítést kínál. A klasszikus a dokumentum szavait és a nyelv API-fájljának függvényeit egészíti ki, ahogy a Notepad++. Ha a fájlhoz <a href="/docs/code/language-servers/">nyelvi szerver</a> fut, annak kiegészítései is bekerülnek a listába, típusokkal és dokumentációval.</p>
+<p>A NotepadEX kétféle kiegészítést kínál. A klasszikus a dokumentum szavait és a nyelv API-fájljában lévő függvényeket egészíti ki, mint a Notepad++-ban. Ha a fájlhoz fut egy <a href="/docs/code/language-servers/">nyelvi szerver</a>, annak a típusokkal és dokumentációval ellátott javaslatai is bekerülnek a listába. A szerver nélküli nyelvek, például a Batch és az AutoIt, a NotepadEX beépített motorjától kapják a sajátjaikat.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="Egy Go-fájl a fmt.Pr után megnyílt kiegészítési listával, amely a Print, Printf, Println és más függvényeket sorolja fel az aláírásukkal, felette egy diagnosztikai aláhúzással"><figcaption>Kiegészítés a Go nyelvi szervertől, minden függvény aláírásával.</figcaption></figure>
 
 <figure><img src="/docs-img/prefs-auto-completion.webp" alt="A Gépház Automatikus kiegészítés oldala a minden bevitelhez tartozó kiegészítéssel, a függvény- és szókiegészítéssel, a kezdő karakterrel, a kiválasztás beillesztésének billentyűivel és az automatikus beszúrás párjaival"><figcaption>Gépház &gt; Automatikus kiegészítés.</figcaption></figure>
 
 <h2>Kiegészítés gépelés közben</h2>
 <p>A <b>Gépház &gt; Automatikus kiegészítés</b> oldalon jelölje be az <b>Automatikus kiegészítés minden bevitelhez</b> lehetőséget, válassza a <b>Függvénykiegészítés</b>, a <b>Szókiegészítés</b> vagy a <b>Függvény- és szókiegészítés</b> lehetőséget, és adja meg, hányadik karaktertől jelenjen meg a lista. A <b>Számok: ne legyen kieg.</b> kihagyja a számokat a szólistából.</p>
-<p>A listában az <kbd>Enter</kbd> vagy a <kbd>Tab</kbd> beszúrja a kijelölt elemet (az oldalon állítható, melyik billentyű), az <kbd>Esc</kbd> pedig bezárja.</p>
+<p>A <b>függvénykiegészítés</b> a nyelv függvényeit és kulcsszavait kínálja a Notepad++ által 34 nyelvhez szállított listákból, köztük C, C++, C#, Java, PHP, Python, Lua, Perl, SQL és PowerShell. Saját nyelvhez tegyen egy Notepad++ formátumú listát a beállítások mappájának <code>autoCompletion</code> mappájába, a nyelvről elnevezve (<code>My language.xml</code>); a szállítottal azonos nevű fájl (<code>python.xml</code>) lecseréli azt. A NotepadEX egyszer olvassa be őket, ezért módosítás után indítsa újra.</p>
+<p>A listában az <kbd>Enter</kbd> vagy a(z) <kbd>Tab</kbd> beszúrja a kijelölt elemet (az oldal állítja be, mely billentyűk), az <kbd>Esc</kbd> bezárja. A <a href="/docs/editing/snippets/">kódrészletek</a> is a listában vannak.</p>
 
 <h2>Kiegészítés kérésre</h2>
 <table>
@@ -24,6 +25,7 @@ description: Szó- és függvénykiegészítés, paraméter-javaslatok, elérés
 <tr><td>Elérésiútvonal-kiegészítés</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
 </tbody>
 </table>
+<p>A paraméterjavaslat megmutatja, hogyan kell meghívni egy függvényt: a nyelv listájában paraméterekkel szereplő és a dokumentumban definiált függvényeknél. Megjelöli a paramétert, amelyben a kurzor van, a(z) <code>,</code> beírásakor tovább lép, és ha kilép egy beágyazott hívásból, a körülötte lévő függvényt mutatja.</p>
 <p>Nyelvi szerverrel a <kbd>Ctrl+Space</kbd> a szerver kiegészítéseit mutatja, a paraméter-javaslat pedig magától megnyílik, amikor <code>(</code> vagy <code>,</code> karaktert gépel, az aktuális paramétert félkövéren kiemelve.</p>
 
 <h2>Párok és címkék</h2>

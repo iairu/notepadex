@@ -1,0 +1,55 @@
+<!--
+title: 语音听写和音频转写
+seo: 离线语音听写和音频转写
+description: 在 NotepadEX 中于光标处听写文本，将录音转成文档或字幕，使用在你电脑上运行的 Whisper 语音模型。不发送任何声音或文本，下载模型后无需联网。
+-->
+<p>NotepadEX 在光标处写下你说的话，并将音频文件转成文档或字幕。工作由<b>你电脑上</b>的 Whisper 语音模型完成：不会向任何地方发送声音和文本，模型下载后无需联网即可使用。听写是桌面版应用的功能，网页版没有。</p>
+<figure><img src="/docs-img/dictation.webp" alt="在 NotepadEX 中向文档听写，窗口底部是听写栏"><figcaption>底部的栏表示麦克风已开启。</figcaption></figure>
+
+<h2 id="set-up">设置听写</h2>
+<ol class="steps" data-howto="在 NotepadEX 中设置听写">
+<li>选择 <b>编辑 &gt; Dictation &gt; Dictation Settings</b>。</li>
+<li>点击语音模型旁的 <b>Download</b>。<b>Base</b> 是不错的起点。</li>
+<li>选择你说的 <b>语言</b>。NotepadEX 能自行识别，但指定语言更快更准。</li>
+</ol>
+<figure><img src="/docs-img/dictation-settings.webp" alt="NotepadEX 的 Dictation Settings 窗口，有四个语音模型"><figcaption>在你点击 Download 之前不会下载任何内容。</figcaption></figure>
+<table>
+<thead><tr><th>模型</th><th>下载大小</th><th>适用于</th></tr></thead>
+<tbody>
+<tr><td>Tiny</td><td>43 MB</td><td>较慢的电脑，主要用于英语。</td></tr>
+<tr><td>Base</td><td>79 MB</td><td>英语和其他广泛使用的语言。</td></tr>
+<tr><td>Small</td><td>252 MB</td><td>大多数语言。约比 Base 慢三倍。</td></tr>
+<tr><td>Large v3 Turbo</td><td>1.1 GB</td><td>所有语言中准确度最高，适用于音频文件。速度慢，需要 2 GB 内存。</td></tr>
+</tbody>
+</table>
+<p>这些模型掌握约 100 种语言。对于使用较少的语言（如斯洛伐克语或捷克语），请使用 Small 或 Large v3 Turbo。</p>
+
+<h2 id="dictate">听写</h2>
+<p>将光标放在文本应出现的位置并按 <kbd>Ctrl+F9</kbd>，或选择 <b>编辑 &gt; Dictation &gt; Dictate at the Caret</b>。说话后稍作停顿：每次停顿后写出文本。再次按 <kbd>Ctrl+F9</kbd> 停止。静默一分钟后听写也会自动停止，时间可在设置中更改。</p>
+<p>模型会自行添加标点。你也可以在 19 种语言中口述标点：</p>
+<table>
+<thead><tr><th>说</th><th>得到</th></tr></thead>
+<tbody>
+<tr><td>comma、period、question mark、colon</td><td><code>,</code> <code>.</code> <code>?</code> <code>:</code></td></tr>
+<tr><td>open quote、close quote、open parenthesis、close parenthesis</td><td><code>“</code> <code>”</code> <code>(</code> <code>)</code></td></tr>
+<tr><td>new line、new paragraph</td><td>换行、空行</td></tr>
+<tr><td>literal comma</td><td>单词“comma”（英语中）</td></tr>
+<tr><td>undo that</td><td>撤回最后写出的内容</td></tr>
+<tr><td>stop dictation</td><td>结束听写</td></tr>
+</tbody>
+</table>
+<p>单独说出 <b>undo that</b> 和 <b>stop dictation</b>，前后稍作停顿。设置中的 <b>What you can say</b> 列出你所用语言的指令词。在 <b>Punctuation</b> 下可以选择只获得你说出的符号，或只获得模型写的符号。</p>
+<p>将姓名和生僻词添加到 <b>Names and words</b>，使模型拼写正确。</p>
+
+<h2 id="audio-files">将音频文件转成文本</h2>
+<ol class="steps" data-howto="在 NotepadEX 中转写音频文件">
+<li>选择 <b>编辑 &gt; Dictation &gt; Transcribe Audio File</b>，然后选取录音或视频。</li>
+<li>选择语言以及要写出什么：纯文本、带时间的文本或字幕（SRT 或 WebVTT）。</li>
+<li>点击 <b>Transcribe</b>。文本在写出的同时显示在新文档中。</li>
+</ol>
+<p>NotepadEX 读取 MP3、M4A、WAV、FLAC、Ogg、Opus、AIFF 和 CAF 文件，以及 MP4、MOV、MKV 和 WebM 视频的声音。<b>Translate into English</b> 无论说的是什么语言都写出英语，除 Large v3 Turbo 外的所有模型均支持。</p>
+
+<p>要在笔记中保存录音及可点击回听某处的文字稿，请参见<a href="/docs/notes/handwriting-and-recordings/">手写和录音</a>。</p>
+
+<h2 id="problems">如果它听不到你</h2>
+<p>在 Windows 上，在 <b>设置 &gt; Privacy &amp; security &gt; Microphone</b> 中允许桌面应用使用麦克风。在 macOS 上，在 <b>System Settings &gt; Privacy &amp; Security &gt; Microphone</b> 中允许 NotepadEX。在 Linux 上，NotepadEX 用 <code>parec</code>、<code>pw-record</code> 或 <code>arecord</code> 录音，需安装其中之一。如果有多个麦克风，请在听写设置中选择正确的一个。</p>

@@ -1,0 +1,106 @@
+<!--
+title: Cơ sở dữ liệu
+nav: Cơ sở dữ liệu
+seo: Duyệt và truy vấn CSDL SQL trong NotepadEX
+description: Duyệt và thiết kế CSDL SQLite, PostgreSQL, MySQL, SQL Server trong NotepadEX: sửa hàng và bảng, xem sơ đồ, chạy SQL, đọc kế hoạch truy vấn.
+-->
+<p><b>Xem &gt; Database</b> mở một bảng cho tệp SQLite và cho PostgreSQL, MySQL, MariaDB và Microsoft SQL Server. Nó liệt kê các bảng dữ liệu, hiển thị hàng và chạy SQL bạn viết trong một tài liệu. Bạn cũng có thể <a href="#design">tạo và sửa bảng mà không cần SQL</a> và xem <a href="#diagram">chúng liên kết với nhau thế nào</a>. Tính năng này có trong chương trình trên máy tính; trình duyệt không thể kết nối đến cơ sở dữ liệu.</p>
+<figure><img src="/docs-img/database-grid.webp" alt="Bảng Database với các bảng của một tệp SQLite ở bên trái và các hàng của bảng customers trong một lưới, một ô đã đổi và một hàng được đánh dấu để xóa"><figcaption>Một bảng trong tệp SQLite, với hai thay đổi chưa commit.</figcaption></figure>
+
+<h2>Mở một cơ sở dữ liệu</h2>
+<ul>
+<li><b>Tệp SQLite:</b> mở như mọi tệp khác, hoặc chọn <b>Mới &gt; Open SQLite File</b> trong bảng. <b>New SQLite File</b> tạo một tệp trống.</li>
+<li><b>Máy chủ:</b> chọn <b>Mới &gt; New Connection</b>, chọn PostgreSQL, MySQL hoặc SQL Server, rồi điền máy chủ, người dùng, mật khẩu và tên cơ sở dữ liệu.</li>
+</ul>
+<p><b>Encryption</b> là tự động: kết nối đến máy khác được mã hóa và chứng chỉ máy chủ được kiểm tra, còn kết nối đến chính máy này không mã hóa. Với máy chủ dùng chứng chỉ của một tổ chức cấp riêng, chọn tệp PEM của tổ chức đó ở <b>CA certificate</b>. Khi bật <b>Read-only</b>, các câu lệnh thay đổi dữ liệu sẽ thất bại.</p>
+
+<h2 id="sql-server">Kết nối đến SQL Server</h2>
+<ul>
+<li>Viết tên máy chủ vào <b>Host</b>. Với phiên bản có tên, viết <code>server\instance</code>; NotepadEX hỏi SQL Server Browser của máy chủ để lấy cổng.</li>
+<li>Nhập người dùng và mật khẩu của một tài khoản SQL Server. Trên Windows, để trống <b>User</b> để đăng nhập bằng tài khoản Windows.</li>
+<li>Trong một tài liệu, <code>GO</code> đứng riêng một dòng kết thúc một lô lệnh, như trong công cụ của Microsoft.</li>
+</ul>
+
+<h2 id="ssh">Kết nối qua SSH</h2>
+<p>Với cơ sở dữ liệu chỉ máy chủ khác truy cập được, ghi máy chủ đó vào <b>Through SSH</b> trong cửa sổ kết nối: <code>user@server</code>, <code>user@server:port</code> hoặc một tên từ <code>~/.ssh/config</code>. Khi đó <b>Host</b> là địa chỉ cơ sở dữ liệu theo cách máy chủ SSH nhìn thấy; để trống nếu cơ sở dữ liệu chạy trên chính máy chủ đó.</p>
+<ul>
+<li>NotepadEX dùng chương trình <code>ssh</code> của hệ thống, nên khóa, SSH agent và danh sách máy đã biết của bạn hoạt động như trong terminal.</li>
+<li>Nếu máy chủ từ chối đăng nhập, NotepadEX hỏi mật khẩu hoặc cụm mật khẩu của khóa. Nó được giữ trong bộ nhớ cho đến khi bạn đóng NotepadEX.</li>
+<li>Không thể kiểm tra chứng chỉ của máy chủ MySQL trên máy khác qua SSH. Đặt <b>Encryption</b> thành <b>On, accept any certificate</b> hoặc <b>Off</b>; đường đến máy chủ SSH đằng nào cũng được mã hóa.</li>
+</ul>
+
+<h2>Mật khẩu</h2>
+<p>Mật khẩu được hỏi một lần trong mỗi lần chạy và giữ trong bộ nhớ. Đánh dấu <b>Save it in the system's credential store</b> để giữ nó trong Windows Credential Manager, macOS Keychain hoặc keyring của Linux. NotepadEX không bao giờ ghi nó vào tệp, và ở nơi không có kho thông tin đăng nhập thì không lưu được.</p>
+
+<h2>Duyệt bảng dữ liệu</h2>
+<ul>
+<li>Nhấp mũi tên của một bảng để xem các cột, chỉ mục và khóa ngoại.</li>
+<li>Nhấp đúp vào một bảng để xem hàng, mỗi lần 200 hàng. Nhấp tên cột để sắp xếp, và gõ điều kiện sau <b>WHERE</b> để lọc.</li>
+<li>Nhấp chuột phải vào một giá trị để sao chép nó hoặc cả hàng, hoặc xem toàn bộ bằng <b>Show Value</b>.</li>
+<li>Nhấp chuột phải vào bảng để có <b>Show Definition</b>, mở câu lệnh <code>CREATE</code> của nó thành một tài liệu.</li>
+</ul>
+
+<h2>Sửa hàng</h2>
+<ol>
+<li>Nhấp đúp vào một ô của bảng rồi gõ. <kbd>Enter</kbd> nhận giá trị mới, <kbd>Tab</kbd> sang ô tiếp theo, và <kbd>Esc</kbd> để ô như cũ. Giá trị dài hoặc nhiều dòng mở trong một cửa sổ.</li>
+<li>Nhấp chuột phải vào ô để có <b>Set to NULL</b>, <b>Set to Empty Text</b>, <b>Undo Change</b> và <b>Delete Row</b>. <b>Add Row</b> tạo hàng mới; những ô bạn không đụng đến nhận giá trị mặc định của cột.</li>
+<li>Chọn <b>Commit Changes</b> để xem SQL, rồi <b>Commit</b> để chạy.</li>
+</ol>
+<figure><img src="/docs-img/database-review.webp" alt="Cửa sổ Commit Changes với một câu lệnh DELETE và một câu UPDATE và các nút Commit, Copy, Open as Document, Cancel"><figcaption>Bạn thấy SQL trước khi nó chạy.</figcaption></figure>
+<p>Không có gì được ghi trước khi bạn commit. Hoặc mọi thay đổi được thực hiện, hoặc không thay đổi nào: nếu một câu lệnh thất bại, hoặc hàng của nó đã mất, các câu khác được hoàn tác và thay đổi của bạn vẫn nằm trong lưới. Khi đang có giao dịch mở, các thay đổi trở thành một phần của giao dịch. Thay đổi chưa commit sẽ mất khi bạn đóng NotepadEX.</p>
+<p>Hàng được tìm theo khóa chính, nên với bảng không có khóa chính, bạn chỉ có thể thêm hàng. Không thể thay đổi view, cột được tính tự động và kết nối chỉ đọc.</p>
+
+<h2 id="design">Tạo và sửa bảng mà không cần SQL</h2>
+<ol>
+<li>Chọn <b>Design &gt; New Table</b> trong bảng, hoặc nhấp chuột phải vào một bảng dữ liệu để chọn <b>Design Table</b>.</li>
+<li>Điền các cột: tên, kiểu, có thuộc khóa chính không, có bắt buộc không, có tự tăng không, và giá trị mặc định. Bên dưới, thêm khóa ngoại và chỉ mục.</li>
+<li>Chọn <b>Review SQL</b> để xem các câu lệnh, rồi chạy chúng.</li>
+</ol>
+<figure><img src="/docs-img/database-design.webp" alt="Cửa sổ Design Table của bảng orders với các cột, một khóa ngoại đến customers và các nút thêm cột, khóa ngoại, chỉ mục"><figcaption>Các cột, khóa ngoại và chỉ mục của một bảng.</figcaption></figure>
+<p>Không có gì thay đổi trước khi bạn chạy các câu lệnh. Nếu một câu thất bại, tất cả được hoàn tác, và cửa sổ vẫn mở kèm lỗi. MySQL không hoàn tác được các thay đổi như vậy: thông báo khi đó cho biết bao nhiêu câu lệnh đã được thực hiện.</p>
+<p>SQLite chỉ đổi tại chỗ được vài thứ. Với những thay đổi khác, NotepadEX tạo lại bảng và chép các hàng sang. Nó từ chối nếu bảng có thứ cửa sổ không hiển thị và sẽ bị mất, chẳng hạn quy tắc <code>CHECK</code>.</p>
+<p><b>Drop Table</b> trong menu chuột phải xóa bảng cùng các hàng, sau khi đã cho bạn xem SQL. Trên kết nối chỉ đọc, không thể thay đổi bảng.</p>
+
+<h2 id="diagram">Xem các bảng liên kết thế nào</h2>
+<p><b>Design &gt; Show Diagram</b> vẽ các bảng cùng cột, và một đường cho mỗi khóa ngoại. Chấm đặc đánh dấu khóa chính. Đầu đường có ba nhánh là phía có thể có nhiều hàng, còn một vạch ngang là phía có một hàng.</p>
+<figure><img src="/docs-img/database-diagram.webp" alt="Sơ đồ bảy bảng của một cửa hàng, với các đường từ customers đến orders và addresses, từ orders đến order items, và từ suppliers đến products"><figcaption>Các bảng của một cửa hàng.</figcaption></figure>
+<ul>
+<li>Kéo một bảng để di chuyển. Vị trí của nó được ghi nhớ; <b>Arrange</b> sắp xếp lại tất cả.</li>
+<li>Kéo nền hoặc cuộn để di chuyển xung quanh, và giữ <kbd>Ctrl</kbd> trong khi cuộn để thu phóng. <b>Show All</b> thu vừa mọi thứ vào cửa sổ.</li>
+<li>Trỏ vào một bảng để tô sáng các liên kết của nó, hoặc vào một đường để xem các cột của nó và điều gì xảy ra khi xóa.</li>
+<li>Kéo từ chấm của một cột đến cột của bảng khác để liên kết chúng. Cửa sổ của bảng mở ra với khóa ngoại mới.</li>
+<li>Nhấp đúp vào một bảng để sửa, hoặc nhấp chuột phải để xem hàng hay xóa bảng.</li>
+<li><b>Export SVG</b> lưu sơ đồ thành hình ảnh cho tài liệu và trang web.</li>
+</ul>
+
+<h2>Chạy SQL từ một tài liệu</h2>
+<p>Chọn kết nối ở đầu bảng. Trong tài liệu SQL, <kbd>Ctrl+Shift+Enter</kbd> chạy vùng chọn, hoặc câu lệnh tại con trỏ. <b>Chạy &gt; SQL &gt; Run All Statements</b> chạy cả tài liệu và dừng ở lỗi đầu tiên.</p>
+<p>Mỗi câu lệnh trả về hàng có một thẻ riêng. <b>Messages</b> liệt kê mọi câu lệnh cùng thời gian và số hàng đã đổi; nhấp vào lỗi để đến chỗ liên quan. <b>Stop</b> dừng một câu lệnh chạy quá lâu. Khi đang có giao dịch mở, bảng hiển thị <b>Commit</b> và <b>Rollback</b>.</p>
+
+<h2 id="dangerous">NotepadEX hỏi trước SQL có thể xóa nhiều dữ liệu</h2>
+<p>Trước khi chạy SQL của một tài liệu, NotepadEX hiển thị những câu lệnh dễ khiến bạn hối tiếc và chờ bạn nhấn <b>Chạy</b>:</p>
+<ul>
+<li><code>DROP</code>, và <code>ALTER TABLE</code> làm mất một cột hoặc phân vùng.</li>
+<li><code>TRUNCATE</code>.</li>
+<li><code>DELETE</code> và <code>UPDATE</code> không có <code>WHERE</code>.</li>
+</ul>
+<p>Một script chỉ được hỏi một lần, trước khi câu lệnh đầu tiên chạy. Nếu bạn chọn <b>Huỷ</b>, không câu nào chạy.</p>
+<p>Đánh dấu <b>Production</b> trong cửa sổ kết nối khi sai sót ở đó phải trả giá đắt. NotepadEX khi đó đánh dấu kết nối trong bảng và hỏi trước mọi câu lệnh có thay đổi, chẳng hạn <code>INSERT</code> hoặc <code>CREATE</code>.</p>
+<p>NotepadEX dựa vào các từ trong câu lệnh. Nó không thấy được thủ tục lưu trữ hay hàm làm gì khi bạn gọi, hoặc SQL mà script ghép lại trong lúc chạy. Để loại trừ mọi thay đổi, hãy đánh dấu <b>Read-only</b>.</p>
+
+<h2 id="names">Tên bảng và cột khi bạn gõ</h2>
+<p>Trong tài liệu SQL, danh sách tự động hoàn thành đưa ra tên trong cơ sở dữ liệu bạn đang kết nối, phía trên các từ khóa:</p>
+<ul>
+<li>Sau <code>FROM</code>, <code>JOIN</code>, <code>UPDATE</code> hoặc <code>INTO</code>: các bảng và view của nó.</li>
+<li>Ở các phần khác của câu lệnh: các cột của những bảng mà câu lệnh dùng. Cột có ở hai bảng được viết kèm tên bảng.</li>
+<li>Sau <code>o.</code>: các cột của bảng được gọi là <code>o</code> trong câu lệnh. Truy vấn con và truy vấn <code>WITH</code> cũng được.</li>
+</ul>
+<p>Tên cần đặt trong dấu ngoặc kép sẽ được thêm dấu. Danh sách mở khi bạn gõ, hoặc bằng <kbd>Ctrl+Space</kbd>. Nó theo kết nối được chọn ở đầu bảng, và chỉ khi kết nối đó đang mở. Dùng <b>Refresh</b> trong menu chuột phải của kết nối sau khi người khác đã đổi các bảng.</p>
+
+<h2 id="plans">Xem vì sao truy vấn chậm</h2>
+<p><b>Explain &gt; Show Plan</b> trong bảng, hoặc <b>Chạy &gt; SQL &gt; Explain Statement</b>, hiển thị các bước cơ sở dữ liệu thực hiện cho câu lệnh tại con trỏ, mà không chạy nó. Bước đọc toàn bộ bảng được đánh dấu: có thể một chỉ mục sẽ giúp ích ở đó.</p>
+<p><b>Explain &gt; Run and Measure</b> chạy truy vấn và cho biết thời gian cùng số hàng của từng bước. Hàng được tô sáng ở nơi cơ sở dữ liệu dự đoán một con số khác xa. Câu lệnh có thay đổi dữ liệu bị từ chối, và SQLite không đo được các bước. MySQL làm được từ phiên bản 8.0.18.</p>
+<p>Mỗi kế hoạch nằm trong một thẻ riêng, để bạn so sánh với kế hoạch tiếp theo. <b>Open as Document</b> cho kế hoạch đúng như cơ sở dữ liệu viết ra.</p>
+
+<h2>Xuất kết quả</h2>
+<p><b>Xuất</b> ghi các hàng dưới dạng CSV, TSV, JSON, bảng Markdown hoặc câu lệnh SQL <code>INSERT</code>, ra tệp, bảng tạm hoặc tài liệu mới. Với một bảng, <b>All Rows to File</b> xuất mọi hàng khớp bộ lọc, không chỉ trang đang hiển thị.</p>

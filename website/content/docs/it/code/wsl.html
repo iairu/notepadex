@@ -19,6 +19,9 @@ description: Usa NotepadEX su Windows con i file dentro WSL: aprili da una shell
 <h2>Language server</h2>
 <p>Un file dentro una distro usa i language server installati <i>in quella distro</i>, avviati lì con il <code>PATH</code> della tua shell di login, quindi <code>~/.cargo/bin</code>, <code>~/go/bin</code> e il Node di nvm vengono trovati. I percorsi dei file vengono convertiti in entrambe le direzioni. Quando manca un server, la barra di stato dice cosa installare nella distro; i download di NotepadEX sono programmi Windows, quindi lì non vengono usati.</p>
 
+<h2>Debug e test</h2>
+<p>Per un progetto all'interno di una distro, il <a href="/docs/code/debugger/#elsewhere">debugger</a> e il tuo programma vengono eseguiti nella distro, e il <a href="/docs/code/test-explorer/">Test Explorer</a> esegue e fa il debug dei test del progetto con gli strumenti installati lì.</p>
+
 <h2>Terminale</h2>
 <ul>
 <li><b>Visualizza &gt; Terminal &gt; New WSL Terminal</b> apre la shell della distro predefinita nella cartella corrente; la palette dei comandi ha <b>New WSL Terminal (&lt;distro&gt;)</b> per ogni distro installata.</li>

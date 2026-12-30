@@ -1,0 +1,89 @@
+<!--
+title: Notebooks en de REPL
+seo: Jupyter-notebooks en code in cellen uitvoeren
+description: Open Jupyter-notebooks in NotepadEX en voer code cel voor cel uit in een Jupyter-kernel, Python of Node.js, met uitvoer en grafieken eronder.
+-->
+<p>Voer een stukje code uit en zie de uitvoer eronder, in de editor. Code draait in een kernel die tussen uitvoeringen blijft bestaan, dus latere cellen zien de variabelen van eerdere.</p>
+<figure><img src="/docs-img/notebook.webp" alt="Een notebook met een tekstcel en drie codecellen, het afgedrukte resultaat van de ene en een staafdiagram onder een andere"><figcaption>Een Jupyter-notebook, met de uitvoer onder elke cel.</figcaption></figure>
+
+<h2>Code uitvoeren</h2>
+<p><b>Uitvoeren &gt; Run Cell or Selection</b> (<kbd>Ctrl+Shift+Enter</kbd>) voert uit:</p>
+<ul>
+<li>de selectie, als die er is,</li>
+<li>anders de cel bij de cursor, als het script in cellen is verdeeld door regels die beginnen met <code># %%</code>,</li>
+<li>anders de regel met de cursor.</li>
+</ul>
+<p>De cursor gaat dan naar de volgende cel of regel, zodat je nogmaals op de toets kunt drukken om door te gaan. <b>Run All Cells</b> voert het hele document uit.</p>
+<pre><code># %% Load
+import math
+values = [math.sin(x / 10) for x in range(100)]
+
+# %% Look
+max(values)</code></pre>
+
+<h2 id="cells" data-en>Cellen van een notebook</h2>
+<p>In een notebook (<code>.ipynb</code>) is elke cel een veld met een eigen uitvoerknop. Het blijft één document: typ waar je wilt, en zoek, maak ongedaan en selecteer over cellen heen.</p>
+<ul>
+<li>Klik op de <b>&#9654;</b> naast een cel om haar uit te voeren. Terwijl ze draait, onderbreekt dezelfde knop de kernel.</li>
+<li>Druk op <kbd>Enter</kbd> om regels toe te voegen: het veld groeit met de tekst mee.</li>
+<li>Wijs een cel aan en klik op <b>+ Code</b> of <b>+ Text</b> boven het veld om er een cel onder te voegen. Tekstcellen zijn Markdown.</li>
+<li>Om een cel te splitsen typ je <code># %%</code> op een eigen regel. Om cellen samen te voegen of te verwijderen ga je met de pijltoetsen naar de regel boven een veld: daar verschijnt de <code># %%</code>, die je kunt bewerken of verwijderen.</li>
+</ul>
+<p>Een streep onder code in een notebook betekent een echt probleem, zoals een naam die niet bestaat of een <a href="#packages">pakket dat niet is geïnstalleerd</a>. Wat in een cel normaal is, krijgt er geen: opdrachten zoals <code>%matplotlib inline</code> en <code>!pip install</code>, de waarde op de laatste regel en de volgorde van de imports. Spelling wordt gecontroleerd in tekstcellen en commentaar.</p>
+
+<h2>Kernels</h2>
+<p>NotepadEX gebruikt een Jupyter-kernel voor de taal van het document als er een is geïnstalleerd: ipykernel, IJulia, IRkernel, evcxr en andere. Zonder Jupyter werken Python en Node.js nog met een ingebouwde REPL. <b>Uitvoeren &gt; Select Kernel…</b> kiest een andere, en elk document heeft een eigen kernel.</p>
+<p>De kernel van een bestand op een SSH-server, in een devcontainer of in WSL draait daar; zie <a href="#servers">Servers en containers</a>.</p>
+<p><b>Interrupt Kernel</b> stopt code die te lang duurt, <b>Restart Kernel</b> begint met lege variabelen en <b>Shut Down Kernel</b> beëindigt hem.</p>
+<p>In een map die je niet hebt vertrouwd, draait de kernel in de <a href="/docs/files/workspace-and-projects/#restricted-mode">Beperkte modus</a>: zonder je andere bestanden, en zonder internet totdat je een site toestaat.</p>
+
+<h2 id="python-environment">De Python-omgeving van het project</h2>
+<p>Notebooks en Python-cellen draaien in de omgeving die de statusbalk toont: de map <code>.venv</code> of <code>venv</code> van het project als die er is, of <a href="/docs/code/language-servers/#python">een andere die je kiest of koppelt</a>. Is ipykernel daarin geïnstalleerd, dan is dat een Jupyter-kernel. Zonder is het de ingebouwde REPL met de pakketten van de omgeving, die ook grafieken en tabellen toont. Voor widgets en voor magics zoals <code>%timeit</code> installeer je ipykernel met <a href="#packages">Run &gt; Python Packages…</a> en herstart je de kernel.</p>
+<p>Een andere omgeving kiezen stopt de kernel, en de volgende cel die je uitvoert, start er een in de nieuwe omgeving. Een notebook dat een eigen kernel noemt, anders dan <code>python3</code>, krijgt die als die is geïnstalleerd. <b>Uitvoeren &gt; Select Kernel…</b> toont ze allemaal.</p>
+
+<h2 id="packages">De pakketten installeren die een notebook nodig heeft</h2>
+<p>Een import waarvan het pakket niet is geïnstalleerd, wordt onderstreept in notebooks en Python-bestanden, ook zonder taalserver. Klik erop om het pakket te installeren:</p>
+<ul>
+<li><b>Install to .venv</b> installeert het in de omgeving van het project, met pip, <code>uv add</code>, <code>uv pip</code> of <code>poetry add</code>, afhankelijk van hoe de omgeving is gemaakt. Het kader toont eerst de opdracht, en die draait in de terminal.</li>
+<li><b>Install All</b> installeert ook de andere ontbrekende pakketten van het bestand die NotepadEX kent.</li>
+<li>Zonder omgeving maakt <b>Install to a New Environment</b> eerst een map <code>.venv</code> in het project, met uv als je dat hebt, anders met de eigen venv van Python.</li>
+<li>Je kunt ook in een andere omgeving installeren, die het project daarna gebruikt.</li>
+<li><b>Never Underline This</b> is voor modules die van een plek komen waar NotepadEX niet kijkt.</li>
+</ul>
+<p>Een pakket kan een andere naam hebben dan zijn module: <code>cv2</code> komt uit <code>opencv-python</code>. NotepadEX kent de namen van enkele honderden populaire pakketten. Voor elk ander zegt het dat de naam een gok is; open de pagina op PyPI om het te controleren, want iedereen kan een pakket onder een vrije naam publiceren.</p>
+<h3>Beginnen met een sjabloon</h3>
+<p><b>Uitvoeren &gt; Python Packages…</b> maakt een omgeving met de pakketten voor een soort werk: notebooks, data-analyse, grafieken, statistiek en wetenschap, machine learning, deep learning of gegevens van het web. Het kan ook overnemen wat het geopende bestand importeert, of de <code>requirements.txt</code> van het project. Wijzig de lijst met pakketten naar wens en druk op <b>Create</b>. Om pakketten aan een bestaande omgeving toe te voegen, kies je die onder <b>Install to</b>.</p>
+<p>Er wordt niets geïnstalleerd in een map die je niet hebt <a href="/docs/files/workspace-and-projects/#trust">vertrouwd</a>, of in de eigen Python van het systeem. Dit werkt voor bestanden op deze computer, niet op servers, in containers of in WSL.</p>
+
+<h2>Uitvoer</h2>
+<ul>
+<li>Grafieken van <a href="https://matplotlib.org/">Matplotlib</a>, seaborn en pandas, en andere afbeeldingen, verschijnen onder de cel, met of zonder <code>plt.show()</code>. Alleen de bibliotheek moet <a href="#packages">geïnstalleerd</a> zijn. <b>Uitvoeren &gt; Open Pictures of Cell</b> opent ze in de afbeeldingsweergave.</li>
+<li>Tabellen, zoals een pandas DataFrame, verschijnen als tabellen. Klik op de naam van een kolom om erop te sorteren, en op <b>Open as CSV</b> om met de tabel in een eigen tabblad te werken.</li>
+<li>Markdown, HTML-tekst en LaTeX-formules worden opgemaakt weergegeven.</li>
+<li>Interactieve webpagina's, zoals grafieken van Plotly en Bokeh, hebben een knop die ze in je browser opent. Dat voert de scripts erin uit, dus gebruik die alleen voor notebooks die je vertrouwt.</li>
+<li>Een lange uitvoer toont de eerste rijen. Klik op de rij die zegt hoeveel er nog zijn om alles te zien. Van een cel die eindeloos afdrukt, worden de eerste 20 MB bewaard.</li>
+<li><b>Clear Outputs</b> haalt de uitvoer weg.</li>
+</ul>
+
+<h2 id="input">Code die om invoer vraagt</h2>
+<p>Als code <code>input()</code> of <code>getpass()</code> aanroept, verschijnt onder de cel een veld. Typ het antwoord en druk op <kbd>Enter</kbd>; dan gaat de code door. Dit werkt in Jupyter-kernels en in de ingebouwde Python-REPL.</p>
+
+<h2 id="widgets">Interactieve widgets</h2>
+<p>De widgets van <a href="https://ipywidgets.readthedocs.io/">ipywidgets</a> werken onder de cel: schuifregelaars, tekstvelden, lijsten, knoppen, datum- en kleurkiezers, bestandsuploads, voortgangsbalken (ook tqdm), tabbladen en kaders, en <code>interact</code>.</p>
+<pre><code># %%
+from ipywidgets import interact
+interact(lambda x: x * x, x=(0, 20))</code></pre>
+<p>Widgets vereisen een Jupyter-kernel met ipywidgets. Het opslaan van het notebook bewaart hun uiterlijk; voer hun cel opnieuw uit om ze te gebruiken. Widgets die hun eigen JavaScript meebrengen, zoals ipympl en anywidget, vereisen Jupyter in een browser.</p>
+
+<h2 id="servers">Servers en containers</h2>
+<p>Open een bestand of map op een <a href="/docs/files/sftp/">SSH-server</a>, in een <a href="/docs/code/dev-containers/">devcontainer</a> of in <a href="/docs/code/wsl/">WSL</a>, en de code draait daar, in de map van het bestand. Een virtuele omgeving van het project komt eerst, dan de kernels die Jupyter daar heeft. De server heeft Python 3 nodig.</p>
+<p>Om een al draaiende Jupyter-server te gebruiken (JupyterLab, Notebook of JupyterHub):</p>
+<ol>
+<li>Kies <b>Uitvoeren &gt; Select Kernel…</b>.</li>
+<li>Plak onder <b>Use a running Jupyter server</b> het adres dat Jupyter afdrukte, met het token, en druk op <b>Connect</b>.</li>
+<li>Kies een van de kernels.</li>
+</ol>
+<p>De code draait dan op die server, in de map daarvan en niet die van het document. NotepadEX onthoudt het adres en bewaart het token in de referentieopslag van het systeem. Servers die om een wachtwoord vragen en geen token hebben, worden niet ondersteund.</p>
+
+<h2>Jupyter-notebooks</h2>
+<p>Een notebook (<code>.ipynb</code>) opent als een script van cellen met hun uitvoer eronder. Opslaan schrijft weer een notebook, met de uitvoer van de cellen die je hebt uitgevoerd. De web-app opent notebooks met hun uitvoer, maar draait geen kernels.</p>
