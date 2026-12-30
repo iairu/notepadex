@@ -106,6 +106,8 @@ The language servers of the web app are web workers in `dist/app/lsp/`. Their co
 
 What runs the code of Zed extensions in the web app is in `dist/app/ext/`, built in the same way from `crates/nex-ext-host/web`.
 
+Each NotepadEX plugin runs in a worker of its own, `static/app/plugin-worker.js`. With Chrome on the build machine, `plugins-check.mjs` checks at the end that a plugin with an endless loop is ended and doesn't hold up the page.
+
 The script stamps the page and the service worker with a hash of the build. A new build therefore replaces the copy that browsers and home screen apps keep for use without a connection.
 
 ### Which scripts may run
