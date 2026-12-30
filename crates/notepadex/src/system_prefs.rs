@@ -135,7 +135,7 @@ pub fn look(ctx: &Context) {
 
 /// Waits a moment for the first answer, so that the first window has the
 /// right size. A desktop that takes longer has its answer followed later.
-#[cfg(not(target_arch = "wasm32"))]
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub fn first() {
     #[cfg(all(any(windows, target_os = "linux"), not(test)))]
     answered::wait();

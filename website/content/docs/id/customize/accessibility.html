@@ -15,18 +15,42 @@ description: NotepadEX bekerja dengan pembaca layar (Narrator, NVDA, JAWS, Voice
 </div><!-- /os -->
 <p>Tombol, kotak centang, kolom isian, dan menu mendeskripsikan dirinya sendiri. NotepadEX juga mendeskripsikan apa yang digambarnya sendiri: teks dan kursor editor, tab, tombol jendela, dan teks di dialog. Deskripsi itu baru dibuat saat pembaca layar memintanya, jadi tidak membebani apa pun bila tidak ada pembaca layar yang berjalan.</p>
 
+<h2 id="reading">Membaca dokumen</h2>
+<p>Pembaca layar mendapat seluruh dokumen, bukan hanya yang ada di layar: ia terus membaca berkas, serta per karakter, kata, baris, atau paragraf dengan tombolnya sendiri.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> menuju judul atau fungsi berikutnya dan <kbd>Alt+Page Up</kbd> ke yang sebelumnya, lalu nama dan barisnya dibacakan. Ini berfungsi di setiap dokumen yang punya <a href="/docs/code/outline-and-breadcrumbs/">kerangka</a>, dengan atau tanpa pembaca layar.</li>
+<li>Di aplikasi web, judul dan fungsi juga menjadi judul halaman, untuk tombol judul milik pembaca layar. Mengaktifkan sebuah baris menaruh karet di sana.</li>
+<li>Dari dokumen yang sangat panjang (200.000 baris; 50.000 di aplikasi web), pembaca layar mendapat bagian di sekitar karet, yang bergerak bersamanya.</li>
+</ul>
+
 <h2 id="keyboard">Keyboard</h2>
 <ul>
 <li>Setiap perintah menu, setiap pengaturan Preferensi, dan setiap dokumen yang terbuka bisa dijangkau dari <a href="/docs/customize/title-bar-and-palette/">palet perintah</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
-<li><kbd>Alt</kbd> atau <kbd>F10</kbd> membuka bilah menu, dan huruf yang bergaris bawah berfungsi seperti di Notepad++.</li>
+<li><kbd>F10</kbd>, atau <kbd>Alt</kbd> dengan huruf sebuah menu, memindahkan keyboard ke bilah menu. Setiap menu bisa dipakai dengan tombol panah dan huruf bergaris bawah; lihat <a href="/docs/customize/preferences/#menu-bar">Bilah menu dan keyboard</a>.</li>
+<li><kbd>F6</kbd> berpindah dari teks ke panel-panel satu demi satu, dan garis oranye menunjukkan panel mana yang memegang keyboard. Panel bisa ditambatkan, diubah ukurannya, dan ditutup tanpa mouse; lihat <a href="/docs/files/windows-and-tabs/#panels-by-keyboard">Panel dengan keyboard</a>.</li>
 <li>Pintasan apa pun bisa diubah di <a href="/docs/customize/keyboard-shortcuts/">Peta Pintasan</a>.</li>
 </ul>
 
 <h2 id="seeing">Melihat teks</h2>
 <ul>
 <li>Perbesar teks dengan <kbd>Ctrl</kbd> dan roda mouse, atau <b>Tampilan &gt; Pembesaran</b>; <b>Pulihkan Pembesaran Baku</b> mengembalikannya.</li>
+<li>Perbesar menu, tab, panel, dan dialog dengan <b>Tampilan &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), sampai 300%.</li>
+<li>NotepadEX mengikuti ukuran teks dan pengaturan pengurangan gerak sistem Anda, lihat <a href="#system">di bawah</a>.</li>
 <li>Atur fon yang lebih besar di <b>Pengaturan &gt; Konfigurator Gaya</b> (Global Styles, Global override), dan fon dialog yang lebih besar di halaman <b>Umum</b> pada Preferensi.</li>
 <li>Perlebar kursor dan ubah kecepatan kedipnya di <b>Preferensi &gt; Pengeditan</b>, dan sorot baris saat ini dengan latar atau bingkai.</li>
 <li>Pilih mode terang atau gelap, atau warna kontras tinggi buatan Anda sendiri, di <a href="/docs/customize/dark-mode-and-styles/">Mode Gelap</a>.</li>
 </ul>
+
+<h2 id="system">Pengaturan sistem Anda</h2>
+<p>NotepadEX mengambil alih dua pengaturan sistem Anda, juga bila Anda mengubahnya saat program berjalan. Untuk mengaturnya khusus untuk NotepadEX, hapus centangnya di halaman <b>Lain-lain</b> pada Preferensi.</p>
+<ul>
+<li><b>Follow the system's text size</b>: menu, panel, dialog, dan teks dokumen Anda menjadi lebih besar sebanyak yang ditentukan sistem. <b>Tampilan &gt; Pembesaran</b> dan <b>Tampilan &gt; Interface Zoom</b> ditambahkan di atasnya. Jika Anda sudah memperbesar tampilan sebelum NotepadEX mengikuti sistem, opsi ini tidak dicentang, agar tidak ada yang diperbesar dua kali.</li>
+<li><b>Follow the system's reduced motion setting</b>: bila sistem meminta gerak lebih sedikit, tidak ada yang bergerak sendiri di NotepadEX, meskipun <a href="/docs/customize/preferences/#animations">Disable all animations</a> tidak dicentang. Power Mode Effects dan Pixel Cats tetap bergerak jika Anda menyalakannya.</li>
+</ul>
+<div class="os">
+<div data-os="windows" data-label="Windows"><p>Ukuran teks ada di <b>Pengaturan &gt; Accessibility &gt; Text size</b>, dan gerak diatur dengan <b>Animation effects</b> di <b>Accessibility &gt; Visual effects</b>.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Gerak diatur dengan <b>Reduce motion</b> di pengaturan Aksesibilitas. macOS tidak memberi tahu program lain ukuran teksnya, jadi gunakan <b>Tampilan &gt; Interface Zoom</b> dan <b>Tampilan &gt; Pembesaran</b> sebagai gantinya.</p></div><!-- /panel -->
+<div data-os="linux" data-label="Linux"><p>Pengaturan gerak diikuti di GNOME, di KDE Plasma, dan di desktop lain yang portal pengaturannya menyediakannya. Ukuran teks adalah penskalaan teks GNOME (<b>Large Text</b>).</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplikasi web"><p>Gerak adalah apa yang diteruskan browser Anda dari sistem. Ukuran teks adalah ukuran font di pengaturan browser, dan di iPhone serta iPad ukuran teks sistem.</p></div><!-- /panel -->
+</div><!-- /os -->
 <p>Ada yang tidak bisa Anda jangkau atau dengar? <a href="{{newissue}}">Buka issue</a>: masalah aksesibilitas adalah bug.</p>

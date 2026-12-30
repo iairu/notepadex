@@ -1,0 +1,134 @@
+<!--
+title: HTTP 用戶端
+seo: 支援 .http 檔案的 HTTP 用戶端
+description: 在 .http 檔案中撰寫 HTTP 要求，從編輯器傳送並在旁邊閱讀回應，支援 WebSocket、gRPC、測試指令碼、變數和 cURL。
+-->
+<p>在 <code>.http</code> 或 <code>.rest</code> 檔案中撰寫 HTTP 要求，從編輯器傳送並在旁邊閱讀回應。格式與 VS Code 的 REST Client 擴充功能和 JetBrains IDE 的 HTTP Client 相同，因此它們大多數檔案可以直接使用。</p>
+<figure><img src="/docs-img/http-client.webp" alt="一個含三個要求的 .http 檔案，每個旁邊有綠色箭頭，其中一個的 JSON 回應顯示在 HTTP Response 面板中"><figcaption>.http 檔案中的要求，以及旁邊的回應。</figcaption></figure>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>按邊界中的 ▶，或在游標位於要求中時按 <kbd>Ctrl+Shift+Enter</kbd>。其餘功能在 <b>執行 &gt; HTTP Client</b> 中。<b>New HTTP Request</b> 開啟一個可作起點的範例。</p>
+
+<h2>要求</h2>
+<ul>
+<li><code>###</code> 用於分隔要求。其後的文字是標題。</li>
+<li>要求由方法和位址組成，接著是標頭、空行和主體。沒有方法時為 <code>GET</code>。</li>
+<li><code>#</code> 和 <code>//</code> 用於開始主體之前的註解。</li>
+<li>主體中一行 <code>&lt; ./file.json</code> 會傳送該檔案，<code>&lt;@ ./file.json</code> 會先填入其中的變數。</li>
+<li><code>Authorization: Basic user:password</code> 會自動幫你編碼。</li>
+<li><code>GRAPHQL address</code> 傳送 GraphQL 查詢：查詢內容、空行，以及 JSON 形式的變數。</li>
+<li>以 <code>curl</code> 命令取代要求時，會原樣傳送。</li>
+</ul>
+<table>
+<thead><tr><th>註解</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>為要求命名，讓其他要求可使用它的回應</td></tr>
+<tr><td><code># @no-redirect</code></td><td>顯示重新導向而不跟隨</td></tr>
+<tr><td><code># @timeout 5</code></td><td>等待秒數，未指定時為 120</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>不傳送也不保留 cookie</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>描述 gRPC 服務</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>查找該檔案匯入項目的位置</td></tr>
+</tbody>
+</table>
+
+<h2 id="http2">HTTP/2</h2>
+<p>支援 HTTP/2 的 <code>https</code> 伺服器以 HTTP/2 通訊，其他則用 HTTP/1.1。在位址後寫 <code>HTTP/1.1</code> 或 <code>HTTP/2</code> 可指定，例如 <code>GET https://example.com/ HTTP/2</code>。面板會顯示使用了哪一個。</p>
+
+<h2 id="websocket">WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p>單獨一行 <code>===</code> 用於分隔訊息，<code>=== wait-for-server</code> 會在下一則訊息前等待回覆。面板在訊息到達時顯示雙方的訊息。連線保持開啟：在下方方塊輸入更多訊息，按 <kbd>Ctrl+Enter</kbd> 傳送，完成後按 <b>Disconnect</b>。<b>Send All Requests in File</b> 會在最後一則訊息後關閉連線。</p>
+
+<h2 id="grpc">gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>位址以服務和方法結尾，標頭是中繼資料，訊息是 JSON。沒有 <code># @proto</code> 時會要求伺服器自我描述（server reflection）。在位址前寫 <code>grpcs://</code> 表示加密連線。串流方法也可使用：多則訊息放在 <code>===</code> 之間，回應到達時即顯示。</p>
+
+<h2 id="scripts">檢查回應的指令碼</h2>
+<p>要求之後的 <code>&gt; {% ... %}</code> 中的 JavaScript 可取得其回應。要求之前的 <code>&lt; {% ... %}</code> 中的指令碼會在傳送前執行。<code>&gt; ./check.js</code> 執行一個檔案。</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>面板的 <b>Tests</b> 頁面顯示哪些測試通過、指令碼記錄了什麼，以及它們設定的變數。通過數量也會顯示在要求那一行的後面。</p>
+<table>
+<thead><tr><th>在指令碼中</th><th>作用</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>一項測試，當函式擲出例外時失敗</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>條件為 false 時擲出例外</td></tr>
+<tr><td><code>client.log(...)</code></td><td>寫到 <b>Tests</b> 頁面</td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>為之後所有要求設定變數，直到 NotepadEX 關閉</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>只為此要求設定變數</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>回應；主體為 JSON 時是物件</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>其中一個標頭</td></tr>
+<tr><td><code>response.messages</code></td><td>WebSocket 的訊息</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>gRPC 呼叫的結束方式，例如 <code>NOT_FOUND</code></td></tr>
+</tbody>
+</table>
+<p>指令碼無法存取任何檔案和網路，10 秒後會被停止。</p>
+
+<h2>變數</h2>
+<p>雙大括號中的名稱先在檔案中查找（<code>@name = value</code>），再到所選的環境中查找。沒有值的變數是錯誤，而不是空字串。</p>
+<table>
+<thead><tr><th>變數</th><th>值</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>隨機 UUID</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>1 到 99 之間的數字</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Unix 時間，可任意位移</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>UTC 日期；<code>$localDatetime</code> 為本地時間</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>系統的環境變數，或取自最近的 <code>.env</code> 檔案</td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td>取自名為 <code>login</code> 之要求的回應</td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>其中一個標頭</td></tr>
+</tbody>
+</table>
+
+<h2>環境</h2>
+<p>文件所在資料夾或其上層資料夾中的 <code>http-client.env.json</code> 保存各環境的變數。<code>$shared</code> 適用於所有環境。在回應面板頂端選擇環境。</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>機密放在格式相同的 <code>http-client.private.env.json</code> 中。它的值優先於其他值。請勿將該檔案納入 git。</p></div>
+
+<h2>回應</h2>
+<p>面板顯示狀態、時間和大小，以及帶色彩的主體或圖片。JSON 和 XML 會縮排；<b>Raw</b> 依原樣顯示。<b>Headers</b> 也包含重新導向，<b>Request</b> 顯示實際傳送的內容，<b>儲存…</b> 將主體寫入檔案。</p>
+<p><b>History</b> 保存最近 200 個要求。在各次執行之間只保留時間、位址、檔案和結果，絕不保留標頭、主體或機密。</p>
+
+<h2>cURL</h2>
+<ul>
+<li><b>Copy Request as cURL</b> 將游標處的要求複製給殼層使用，含變數的值，包括機密。</li>
+<li><b>Paste cURL as HTTP Request</b> 將剪貼簿中的命令（例如瀏覽器的 <b>Copy as cURL</b> 所產生者）轉為要求。</li>
+</ul>
+
+<h2>限制</h2>
+<ul>
+<li>憑證必須有效，且不支援 HTTP/3。</li>
+<li>主體最多保留 50 MB。</li>
+<li>JetBrains 用戶端中將回應寫入檔案的行（<code>&gt;&gt; file</code>）會略過，面板會告訴你。</li>
+<li>網頁版中由瀏覽器傳送要求，因此只能連到允許它的伺服器（CORS）。瀏覽器無法傳送 gRPC，也無法在 WebSocket 中加入標頭。</li>
+</ul>

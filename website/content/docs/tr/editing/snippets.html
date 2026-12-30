@@ -1,0 +1,55 @@
+<!--
+title: Kod parçacıkları
+seo: Parçalar: kısa bir sözcükten metin blokları
+description: Kısa bir sözcük yazıp Tab'a basın; doldurulacak yerleri olan bir metin bloğu gelsin. Tüm dosyalar ya da tek dil için parça yapın, Zed'inkini kullanın.
+-->
+<p>Parça, kısa bir sözcüğün ardındaki metin bloğudur: bir fonksiyon, bir e-posta yanıtı, bir tablo. Sözcüğü yazıp <kbd>Tab</kbd> tuşuna basın, blok yerini alır. Sonra <kbd>Tab</kbd> doldurulacak bir yerden diğerine geçer.</p>
+<figure><img src="/docs-img/snippets.webp" alt="Solda parça listesi, sağda birinin kısa sözcüğü, adı, dili ve metni olan Snippets penceresi"><figcaption>Settings &gt; Snippets.</figcaption></figure>
+
+<h2>Parça oluşturma</h2>
+<ol>
+<li><b>Ayarlar &gt; Snippets...</b> açın ve <b>Yeni</b> düğmesine basın. Belgede metin seçiliyse parça onunla başlar.</li>
+<li>Bir <b>Short word</b> ya da virgülle ayrılmış birkaç tane yazın.</li>
+<li>Bir <b>Diller</b> ya da <b>All languages</b> seçin. Yeni bir parça belgenin dili içindir.</li>
+<li><b>Yazı</b> alanını yazın. Bir bölümünü seçip doldurulacak yer yapmak için <b>Add Place</b>, imlecin biteceği yer için <b>Add End</b> düğmesine basın.</li>
+</ol>
+<p>Değişiklikler siz yaptıkça kaydedilir. <b>İçe Aktar...</b> bir VS Code ya da Zed parça dosyasındaki parçaları ekler; web uygulamasında yoktur.</p>
+
+<h2>Ekleme</h2>
+<table>
+<thead><tr><th>Tuş</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td>Kısa bir sözcükten sonra <kbd>Tab</kbd></td><td>Parçayı bulunduğu satır kadar girintiyle ekler</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>Sonraki yere, en sonunda da sona gider</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>Önceki yere döner</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Parçadan çıkar; imleci yerlerinin dışına taşımak da aynısını yapar</td></tr>
+</tbody>
+</table>
+<p>Tek bir <b>Geri Al</b> bloğun tamamını geri alır. Parçalar <a href="/docs/editing/auto-completion/">tamamlama listesinde</a> ve komut paletinde <b>Snippet: name</b> olarak da bulunur; palet onu seçili metnin çevresine koyabilir.</p>
+<p>Diğer her yerde <kbd>Tab</kbd> eskisi gibi davranır. Tamamlama listesi açıkken <kbd>Tab</kbd> ok tuşlarıyla gittiğiniz girdiyi alır. Gitmediyseniz tam yazılmış bir kısa sözcük parçasına dönüşür. İmleçte gösterilen AI tamamlaması önce gelir.</p>
+<p>Birkaç parçanın sözcüğü aynıysa sizinki uzantınınkinden, dile özel olan da hepsine ait olandan önce gelir.</p>
+
+<h2 id="text">Metinde neler olabilir</h2>
+<table>
+<thead><tr><th>Write</th><th>Elde edilen</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>Bu sırayla doldurulacak yerler</td></tr>
+<tr><td><code>${1:name}</code></td><td>Korunacak ya da üzerine yazılacak metni olan bir yer</td></tr>
+<tr><td>Yeniden <code>$1</code></td><td>İlkine yazdığınız, yazdıkça yinelenir</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>Aralarından seçilecek bir listesi olan yer</td></tr>
+<tr><td><code>$0</code></td><td>İmlecin biteceği yer; yoksa sona gider</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>Belgenin dosya adı (uzantılı ve uzantısız), klasörü ve yolu</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>Seçili olan ya da panodaki metin</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>Satır, imleçteki sözcük ve satır numarası (1'den ya da 0'dan)</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>Rakamla tarih ve saat; ayrıca <code>$CURRENT_MONTH_NAME</code>, <code>$CURRENT_DAY_NAME</code>, bunların <code>_SHORT</code> biçimleri, <code>$CURRENT_YEAR_SHORT</code> ve <code>$CURRENT_SECONDS_UNIX</code></td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>Yeni bir tanımlayıcı, altı rastgele rakam, altı rastgele onaltılık rakam</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>Olduğu gibi dolar işareti, süslü ayraç ya da ters eğik çizgi</td></tr>
+</tbody>
+</table>
+<p>Dolar işaretinden sonraki başka adlar, örneğin <code>$this</code>, olduğu gibi kalır. VS Code'daki <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> gibi değer dönüşümleri atlanır: değerin kendisi eklenir.</p>
+
+<h2>Uzantı parçaları</h2>
+<p><a href="/docs/extensions/zed-extensions/">Zed uzantıları</a> parça getirebilir; uzantı yüklenir yüklenmez aynı şekilde çalışırlar. Pencere onları uzantının adı altında listeler. <b>Copy to My Snippets</b> değiştirebileceğiniz kendi parçanızı oluşturur.</p>
+
+<h2>Nerede tutulurlar</h2>
+<p>Ayarlar klasöründeki <code>snippets.json</code> dosyasında, VS Code'un <code>.code-snippets</code> dosyalarının biçiminde. <a href="/docs/sync/settings-sync/">Ayar Eşitleme</a> onları klavye kısayollarıyla birlikte taşır; yedekte de bulunurlar. Tüm profiller onları paylaşır.</p>

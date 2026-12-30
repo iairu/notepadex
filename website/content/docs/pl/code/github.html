@@ -1,0 +1,58 @@
+<!--
+title: Pull requesty GitHub i GitLab
+seo: Pull requesty GitHub i GitLab w edytorze
+nav: Pull requesty
+description: Przeglądaj, recenzuj, twórz, scalaj, zamykaj i etykietuj pull requesty GitHub i merge requesty GitLab oraz pracuj ze zgłoszeniami w NotepadEX.
+-->
+<p>Panel Pull Requests pokazuje obok kodu pull requesty i zgłoszenia repozytorium, w którym pracujesz. Możesz przeczytać pull request, komentować jego linie, wysłać recenzję, wypisać go, scalić i otworzyć nowy bez przechodzenia do przeglądarki. W GitLab pokazuje zamiast nich merge requesty.</p>
+<p>Otwórz go przez <b>Widok &gt; Git &gt; Pull Requests and Issues</b>. Działa w programie na komputer, dla repozytoriów ze zdalnym repozytorium na github.com lub gitlab.com albo na własnym serwerze, którego adres zawiera „github” lub „gitlab”.</p>
+<figure><img src="/docs-img/github-panel.webp" alt="Panel GitHub po prawej z kartą Files pull requestu: zmienione linie pliku na zielono, komentarz recenzenta pod linią i nowy komentarz w trakcie pisania"><figcaption>Komentarz do linii pull requestu.</figcaption></figure>
+
+<h2 id="sign-in">Logowanie</h2>
+<p>Publiczne repozytoria można czytać bez konta, do limitu zapytań narzuconego przez serwis. GitLab pokazuje komentarze i etykiety tylko po zalogowaniu. Aby komentować, recenzować, tworzyć, scalać lub widzieć prywatne repozytoria, kliknij <b>Sign In…</b> i wybierz jeden sposób:</p>
+<ul>
+<li><b>Use the GitHub CLI's Sign-In</b> (lub logowanie GitLab CLI), gdy <code>gh</code> lub <code>glab</code> jest zainstalowane i zalogowane. NotepadEX za każdym razem prosi je o token i go nie kopiuje.</li>
+<li><b>Osobisty token dostępu</b>. <b>Create Token…</b> otwiera właściwą stronę. W GitHub token klasyczny wymaga zakresu <code>repo</code>, a token szczegółowy (fine-grained) uprawnień Pull requests, Issues i Contents (odczyt i zapis) oraz Checks i Commit statuses (odczyt). Contents może zostać na odczycie, jeśli nie scalasz z NotepadEX. W GitLab token wymaga zakresu <code>api</code>.</li>
+</ul>
+<p>Token jest przechowywany w Menedżerze poświadczeń Windows, pęku kluczy macOS lub w Secret Service w Linuksie. W systemie Linux bez takiej usługi trafia do pliku w folderze ustawień, który możesz odczytać tylko ty. Jest wysyłany tylko do serwera, na którym się zalogowałeś. Aby się wylogować, kliknij swoją nazwę u góry panelu.</p>
+
+<h2>Wyszukiwanie pull requestu lub zgłoszenia</h2>
+<ul>
+<li>Przełączaj między <b>Pull Requests</b> i <b>Issues</b>, między otwartymi, zamkniętymi, scalonymi i wszystkimi oraz między pozycjami wszystkich, twoimi, przypisanymi do ciebie i czekającymi na twoją recenzję.</li>
+<li>Wpisz tekst w polu wyszukiwania i naciśnij Enter. Działają też wyrażenia GitHub, takie jak <code>label:bug</code> czy <code>author:ada</code>. W GitLab działają <code>label:</code>, <code>author:</code>, <code>assignee:</code>, <code>reviewer:</code> i <code>milestone:</code>.</li>
+<li>Przy kilku zdalnych repozytoriach lub w forku wybierz repozytorium u góry. Zdalne o nazwie <code>upstream</code> jest pierwsze.</li>
+<li><b>Widok &gt; Git &gt; Pull Request of This Branch</b> przechodzi do pull requestu wypisanej gałęzi.</li>
+</ul>
+
+<h2>Czytanie i wypisywanie</h2>
+<ul>
+<li><b>Conversation</b> zawiera opis, komentarze i recenzje oraz pole do dodania komentarza.</li>
+<li><b>Files</b> zawiera zmiany w każdym pliku. Zaznacz pole pliku, gdy go przejrzysz. Shift i kółko myszy przewijają długie linie na boki. Kliknij dwukrotnie linię, aby otworzyć ją w edytorze, a <b>Open Diff in a Tab</b> pokazuje wszystko jako jeden dokument.</li>
+<li><b>Checks</b> pokazuje stan każdego sprawdzenia, najpierw te nieudane, i śledzi te, które nadal trwają. Kliknij jedno, aby otworzyć je w przeglądarce.</li>
+<li><b>Check Out</b> pobiera zmiany i przełącza się na nie. Gałąź z samego repozytorium jest wypisywana pod swoją nazwą, więc możesz do niej wypychać. Pull request z forka staje się gałęzią <code>pr/123</code> (w GitLab <code>mr/123</code>), którą <b>Pull</b> w panelu Git utrzymuje aktualną. Jeśli masz zmiany, które zostałyby nadpisane, git odmawia, a panel podaje dlaczego.</li>
+</ul>
+
+<h2>Recenzja</h2>
+<ol>
+<li>W <b>Files</b> kliknij <b>+</b> przed linią. Kliknij z Shift <b>+</b> innej linii, aby skomentować wszystkie linie pomiędzy.</li>
+<li>Napisz komentarz i kliknij <b>Add to Review</b>. Nikt go jeszcze nie widzi. <b>Comment Now</b> publikuje go od razu, osobno.</li>
+<li>Otwórz u góry <b>Review</b>, napisz, co sądzisz o całości, i kliknij <b>Komentarz blokowy</b>, <b>Approve</b> lub <b>Request Changes</b>.</li>
+</ol>
+<p>Niewysłana recenzja zostaje zachowana po zamknięciu NotepadEX. Jeśli pull request zmieni się pod jednym z twoich komentarzy, panel poinformuje o tym przed wysłaniem. GitHub nie pozwala zatwierdzić własnego pull requestu.</p>
+<p>W GitLab przed wersją 19.7 wysłanie recenzji publikuje też komentarze, które czekają na publikację na stronie GitLab dla tego samego merge requestu. Jeśli GitLab nie zapisze, że poprosiłeś o zmiany, panel o tym poinformuje.</p>
+<p>Komentarze innych są pokazane pod ich liniami, z <b>Reply</b>. Te do linii, które się od tamtej pory zmieniły, są na końcu pliku.</p>
+
+<h2>Tworzenie</h2>
+<p><b>New Pull Request</b> (także w <b>Widok &gt; Git</b>) wypełnia tytuł i treść na podstawie commitów gałęzi lub szablonu pull requestu z repozytorium. Wybierz gałąź docelową, zaznacz <b>Draft</b>, jeśli praca nie jest gotowa, i kliknij <b>Push and Create Pull Request</b>: gałąź jest najpierw wypychana, jeśli nie ma jej jeszcze na serwerze, nigdy przez force. <b>New Issue</b> znajdziesz obok listy zgłoszeń.</p>
+
+<h2>Scalanie, zamykanie i etykiety</h2>
+<p>Otwórz pull request lub zgłoszenie po zalogowaniu. Przyciski pod tytułem to te, z których może korzystać twoje konto.</p>
+<ul>
+<li><b>Merge…</b> najpierw pyta o sposób: <b>Merge</b>, <b>Squash and Merge</b> lub <b>Rebase and Merge</b>, o ile repozytorium na to pozwala. Wpisz opis commita albo zostaw puste pole, aby użyć zwykłego. W GitHub pierwsza linia opisu jest tytułem commita. Zaznacz <b>Delete branch</b>, aby potem usunąć gałąź. Nic nie jest scalane, dopóki nie klikniesz przycisku z nazwą gałęzi bazowej.</li>
+<li>Scalane są tylko commity, które widzisz. Jeśli ktoś wypchnął od tamtej pory nowe, scalanie zostaje przerwane i możesz je najpierw przejrzeć.</li>
+<li>Linia pod tytułem informuje, co stoi na przeszkodzie, na przykład konflikty, brakujące zatwierdzenie lub nieudane sprawdzenie. W razie konfliktów wypisz pull request i rozwiąż je w <a href="/docs/code/git/">panelu Git</a>.</li>
+<li><b>Ready for Review</b> służy do wersji roboczych, których wcześniej nie można scalić.</li>
+<li><b>Close Pull Request</b> i <b>Close Issue</b> zamykają pozycję, a <b>Reopen</b> to cofa. W GitHub <b>Close as Not Planned</b> zamyka zgłoszenie, które nie zostanie zrealizowane.</li>
+<li><b>Labels…</b> wyświetla etykiety repozytorium. Zaznacz te, które ma mieć, i kliknij <b>Save Labels</b>.</li>
+</ul>
+<p>W GitLab ustawienia projektu decydują, czy <b>Merge</b> dodaje commit scalający. Rozwiązywanie wątków, przypisywanie osób i wybór recenzentów odbywa się na stronie: prowadzi tam <b>Open on GitHub</b> lub <b>Open on GitLab</b>.</p>

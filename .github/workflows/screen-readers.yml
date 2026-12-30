@@ -1,0 +1,99 @@
+name: Screen readers
+
+# Optional: runs only when someone starts it (Actions > Screen readers > Run
+# workflow), before a release for example. It uses NotepadEX with the keyboard
+# alone while a real screen reader runs, NVDA on Windows and Orca on Linux,
+# and compares what the reader says with what it is to say
+# (installer/test/screen_readers.py). The page of the run has the table of all
+# that was said. VoiceOver is done by hand: docs/SCREEN-READER-TESTS.md.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'The release to try, for example 0.6.19 (empty: build this branch)'
+        required: false
+        default: ''
+
+concurrency:
+  group: screen-readers-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  # as in build-caches.json, to use what is cached
+  CARGO_PROFILE_DEV_DEBUG: 0
+  CARGO_NET_RETRY: 5
+
+jobs:
+  speak:
+    name: ${{ matrix.reader }} (${{ matrix.system }}${{ inputs.version && format(', {0}', inputs.version) }})
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { reader: NVDA, system: windows-latest, cache: windows-test, exe: target/debug/notepadex.exe }
+          - { reader: Orca, system: ubuntu-24.04, cache: linux-test, exe: target/debug/notepadex }
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Orca and the build libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y orca at-spi2-core dbus-x11 xvfb openbox xdotool imagemagick libxkbcommon-x11-0 \
+            libgtk-3-dev libxkbcommon-dev libwayland-dev libxcb-render0-dev libxcb-shape0-dev libxcb-xfixes0-dev libssl-dev
+      # (the hash is of the file that nvaccess.org had when it was added here)
+      - name: Download NVDA
+        if: runner.os == 'Windows'
+        env:
+          NVDA: 2026.3.3
+          HASH: 30825468ff67afa161c7be0ba28560faa5a93a16a99f7e374a0f966612aeeb8e
+        run: |
+          mkdir -p target/nvda
+          curl -fsSL --retry 5 -o target/nvda/nvda.exe "https://download.nvaccess.org/releases/$NVDA/nvda_$NVDA.exe"
+          echo "$HASH *target/nvda/nvda.exe" | sha256sum -c
+      - name: Download the release
+        if: env.VERSION != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENDING: ${{ runner.os == 'Windows' && '-windows-x64.msi' || '-linux-x64.tar.gz' }}
+        run: gh release download "v${VERSION#v}" --repo "$GITHUB_REPOSITORY" --pattern "*$ENDING" --dir target/new
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # v1
+        if: env.VERSION == ''
+        with:
+          toolchain: stable
+      - uses: ./.github/actions/cargo-cache
+        if: env.VERSION == ''
+        with:
+          name: ${{ matrix.cache }}
+      - name: Build NotepadEX
+        if: env.VERSION == ''
+        run: cargo build -p notepadex --locked
+      - name: Listen to what is said
+        timeout-minutes: 12
+        run: |
+          if [ "$RUNNER_OS" = Windows ]; then
+            python=python; nvda='--nvda target/nvda/nvda.exe'
+          else
+            # the one that has Orca's modules
+            python=/usr/bin/python3; nvda=
+          fi
+          if [ -n "$VERSION" ]; then what=(--new target/new/*); else what=(--exe "${{ matrix.exe }}"); fi
+          "$python" installer/test/screen_readers.py "${what[@]}" $nvda
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: screen-readers-${{ matrix.reader }}
+          if-no-files-found: ignore
+          path: dist/screen-readers

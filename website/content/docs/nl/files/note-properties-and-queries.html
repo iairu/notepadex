@@ -1,0 +1,64 @@
+<!--
+title: Notitie-eigenschappen en query's
+seo: Notitie-eigenschappen, Dataview-query's, Bases
+description: Bewerk de front matter van Markdown-notities als velden en toon live tabellen, lijsten en kaarten met Dataview-query's of Obsidian Bases.
+-->
+<p>Notities kunnen <b>eigenschappen</b> hebben: een status, een einddatum, tags, een beoordeling. NotepadEX bewerkt ze als velden, en een <b>query</b> in een notitie toont een live tabel, lijst of kaarten van de notities waarvan de eigenschappen, tags, koppelingen of map overeenkomen. De bestanden blijven gewone Markdown, en query's die voor Dataview en Bases van Obsidian zijn geschreven, werken meestal zoals ze zijn.</p>
+<figure><img src="/docs-img/note-queries.webp" alt="Een notitie met een leeslijst in de editor, en het voorbeeld ervan met een tabel met boeken gegroepeerd op status"><figcaption>Een query in een notitie, en de tabel die ze toont in het Markdown-voorbeeld.</figcaption></figure>
+
+<h2 id="properties">Eigenschappen als velden bewerken</h2>
+<p>Kies <b>Beeld &gt; Properties</b>. Het paneel toont de front matter van de huidige notitie, het blok tussen twee <code>---</code>-regels bovenaan:</p>
+<pre><code>---
+status: reading
+due: 2026-12-28
+tags: [book, classic]
+author: "[[Jane Austen]]"
+---</code></pre>
+<ul>
+<li>Typ een naam onder <b>Add property</b>, of kies er een die andere notities gebruiken. Een notitie zonder front matter krijgt er een.</li>
+<li>De knop vóór een eigenschap wijzigt haar soort (tekst, lijst, getal, selectievakje, datum, datum en tijd), verplaatst haar of verwijdert haar.</li>
+<li>De pijl naast een veld biedt de waarden die andere notities hebben, of een kalender voor een datum.</li>
+<li>Elke wijziging is één stap die je ongedaan kunt maken, en alleen de regels van die eigenschap veranderen. Geneste YAML wordt getoond maar alleen in de tekst bewerkt.</li>
+</ul>
+
+<h2 id="queries">Notities tonen met een query</h2>
+<p>Zet een <code>dataview</code>-blok in een Markdown-notitie, of voer <b>Notes: Insert Query</b> uit vanuit het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a>, en open <b>Beeld &gt; Markdown Preview</b>:</p>
+<pre><code>```dataview
+TABLE author, pages, due AS "Due"
+FROM #book AND "Books"
+WHERE status != "done" AND due &lt; date(today) + dur(1 month)
+SORT due
+GROUP BY status
+```</code></pre>
+<ul>
+<li><code>TABLE</code>, <code>LIST</code> of <code>CARDS</code> komt eerst, met de te tonen eigenschappen. <code>WITHOUT ID</code> laat de kolom met de notitie weg.</li>
+<li><code>FROM</code> neemt een <code>#tag</code>, een <code>"folder"</code> of een <code>[[note]]</code> voor de notities die ernaar linken, gecombineerd met <code>AND</code> en <code>OR</code>; een <code>-</code> ervoor laat notities weg.</li>
+<li><code>WHERE</code>, <code>SORT</code>, <code>GROUP BY</code>, <code>FLATTEN</code> en <code>LIMIT</code> werken zoals in Dataview. Gegroepeerd op een lijst, zoals <code>file.tags</code>, staat een notitie onder elk item.</li>
+<li>Elke notitie heeft ook <code>file.name</code>, <code>file.folder</code>, <code>file.path</code>, <code>file.tags</code>, <code>file.size</code>, <code>file.mtime</code>, <code>file.ctime</code>, <code>file.outlinks</code> en <code>file.inlinks</code>.</li>
+</ul>
+<p>Een <code>query</code>-blok accepteert ook een zoekopdracht zoals het paneel Tags, zoals <code>#book status:reading</code>, en toont een lijst.</p>
+<p>De notities zijn die uit de mappen die in de <a href="/docs/files/workspace-and-projects/">Verkenner</a> openstaan en de geopende documenten. Het resultaat volgt terwijl je typt, en pikt wijzigingen op schijf binnen ongeveer tien seconden op. De web-app leest ook de daarin geopende mappen.</p>
+
+<h2 id="edit">Werken in het resultaat</h2>
+<ul>
+<li>Klik op een notitie om haar te openen, en op een tag om ernaar te zoeken.</li>
+<li>Klik op de naam van een kolom om erop te sorteren; nogmaals om de volgorde om te keren, en nog eens voor de eigen volgorde van de query.</li>
+<li>Dubbelklik op een eigenschap om haar te bewerken, of vink haar vakje aan. De notitie wordt in haar tabblad gewijzigd als ze open is; anders <b>wordt het bestand meteen opgeslagen</b>.</li>
+<li>De knop <b>…</b> kopieert het resultaat als Markdown-tabel of CSV.</li>
+</ul>
+
+<h2 id="bases">Obsidian Bases</h2>
+<p>Een <code>.base</code>-bestand, of een <code>base</code>-blok in een notitie, toont zijn weergaven in het Markdown-voorbeeld: tabellen, lijsten en kaarten met afbeeldingen, met hun filters, formules, sortering en groepen.</p>
+<pre><code>filters:
+  and:
+    - file.hasTag("book")
+formulas:
+  left: due - today()
+views:
+  - type: cards
+    name: Shelf
+    image: note.cover
+    order: [file.name, author, formula.left]</code></pre>
+
+<h2 id="limits">Wat er nog niet is</h2>
+<p>De <code>TASK</code>- en <code>CALENDAR</code>-query's van Dataview, inline <code>key:: value</code>-velden, JavaScript-query's en functies die een functie aannemen, zoals <code>filter</code> en <code>map</code>, worden niet ondersteund. Samenvattingen van Bases worden weggelaten, en de kaartweergaven ervan verschijnen als tabellen.</p>

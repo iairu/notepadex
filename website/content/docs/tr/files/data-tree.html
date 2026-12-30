@@ -1,0 +1,56 @@
+<!--
+title: JSON, YAML, TOML ve XML için Data Tree
+nav: Data Tree
+seo: JSON, YAML, TOML, XML'i ağaç olarak düzenleyin
+description: JSON, YAML, TOML ve XML'i metnin yanında ağaç olarak düzenleyin: JSONPath, XPath, biçimlendirme, küçültme, sıralama, dönüştürme, şema denetimi.
+-->
+<p>Data Tree, bir JSON, YAML, TOML ya da XML belgesini metninin yanında ağaç olarak gösterir. İkisi birlikte kalır: ağaçta bir değere tıklayın, imleç ona gider; imleci taşıyın, ağaç izler; birini değiştirin, diğeri değişir.</p>
+<figure><img src="/docs-img/data-tree.webp" alt="Sağında Data Tree olan bir JSON dosyası ve altında bir JSONPath sorgusunun sonuçları"><figcaption>Bir JSON dosyası, ağacı ve bir sorgunun sonuçları.</figcaption></figure>
+
+<h2>Ağacı açma</h2>
+<ol class="steps" data-howto="NotepadEX'te Data Tree'yi açın">
+<li>Bir JSON, YAML, TOML ya da XML dosyası açın.</li>
+<li><b>Görünüm &gt; Data Tree</b> seçin.</li>
+<li>Dosyanın uzantısı farklıysa biçimini panelin sol üstünden seçin.</li>
+</ol>
+
+<h2>Ağaçta düzenleme</h2>
+<table>
+<thead><tr><th>Amaç</th><th>Şunu yapın</th></tr></thead>
+<tbody>
+<tr><td>Bir değeri değiştirme</td><td>Çift tıklayın ya da <kbd>Enter</kbd> tuşuna basın</td></tr>
+<tr><td>Anahtarı yeniden adlandırma</td><td>Çift tıklayın ya da <kbd>F2</kbd> tuşuna basın</td></tr>
+<tr><td>Silme</td><td><kbd>Delete</kbd></td></tr>
+<tr><td>Yukarı ya da aşağı taşıma</td><td><kbd>Alt</kbd>+<kbd>↑</kbd> ya da <kbd>Alt</kbd>+<kbd>↓</kbd></td></tr>
+<tr><td>Geri alma</td><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td></tr>
+<tr><td>Ekleme, çoğaltma, tür değiştirme, sıralama, yolu kopyalama</td><td>Sağ tıklayın</td></tr>
+</tbody>
+</table>
+<p>Bir düzenleme metinde yalnızca kendi yerini değiştirir. Yorumlar, boşluklar ve diğer her şeyin sırası olduğu gibi kalır. Alışılmadık çapalar içeren bir YAML dosyasında olduğu gibi düzenleme güvenle yapılamadığında panel bunu söyler ve metne dokunmaz.</p>
+
+<h2>Sorguyla değer bulma</h2>
+<p>Ağacın üstündeki alana bir sorgu yazın: JSON, YAML ve TOML için JSONPath, XML için XPath 1.0. Sonuçlar altta listelenir ve ağaçta işaretlenir. <kbd>Enter</kbd> ilkine gider, <b>Kopyala</b> değerleri kopyalar.</p>
+<table>
+<thead><tr><th>Sorgu</th><th>Bulduğu</th></tr></thead>
+<tbody>
+<tr><td><code>$.books[0].title</code></td><td>İlk kitabın başlığı</td></tr>
+<tr><td><code>$..price</code></td><td>Herhangi bir derinlikteki her fiyat</td></tr>
+<tr><td><code>$.books[?@.price &lt; 10].title</code></td><td>10'un altındaki kitapların başlıkları</td></tr>
+<tr><td><code>//book[@id='1']/title</code></td><td>XML'de o kimliğe sahip kitabın başlığı</td></tr>
+<tr><td><code>count(//book)</code></td><td>XML'de kaç kitap olduğu</td></tr>
+</tbody>
+</table>
+
+<h2>Biçimlendirme, küçültme, sıralama ve dönüştürme</h2>
+<p>Bunlar panelin düğmeleridir; <b>Düzen &gt; Structured Data</b> menüsündeki komutlar panel olmadan da çalışır. Herhangi bir belgede JSON ya da XML seçiliyken (örneğin bir günlük satırı) menüdeki komutlar seçim üzerinde çalışır.</p>
+<ul>
+<li><b>Biçim</b> belgeyi dilinin girintisiyle düzenler. Yorumlar kalır.</li>
+<li><b>Minify</b> belgeyi olabildiğince küçültür ve yorumları atar.</li>
+<li><b>Sırala</b> tüm anahtarları sıraya koyar. Bir listeyi bir değere ya da alanlarından birine göre sıralamak için listeye sağ tıklayın.</li>
+<li><b>Convert</b> belgeyi yeni bir sekmede JSON, YAML, TOML ya da XML olarak açar. Bir ileti diğer biçimde karşılığı olmayanları söyler, örneğin TOML'da null.</li>
+</ul>
+
+<h2>Şemaya göre denetleme</h2>
+<p><b>Schema</b> JSON, YAML ve TOML'u bir JSON Schema'ya göre denetler: belgenin adını verdiği, bir dosya ya da açık bir belge. Sorunlar ağacın altında listelenir ve siz düzenledikçe denetim yeniden çalışır.</p>
+<p>Belge için çalışan bir <a href="/docs/code/language-servers/">dil sunucusu</a> zaten belgenin adını verdiği şemayı denetler ve sorunları metinde işaretler. XML için XSD ve DTD bilen XML dil sunucusunu kullanın.</p>
+<div class="callout"><p>Web uygulamasında şema başka bir sekmede açık olmalı ya da sitesi buna izin veren bir web adresinde bulunmalıdır.</p></div>

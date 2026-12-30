@@ -9,16 +9,21 @@ description: A NotepadEX indítása terminálból: fájlok megnyitása adott sor
 <h2>A notepadex parancs</h2>
 <div class="os">
 <div data-os="windows">
-<p>A <code>notepadex</code> és a <code>nex</code> parancs választható: jelölje be a telepítő utolsó oldalán az <b>Install the notepadex and nex commands</b> lehetőséget, vagy kapcsolja be és ki később a Beállítások <b>MISC.</b> oldalán. Ez a <code>C:\Program Files\NotepadEX\bin</code> mappát hozzáadja az Ön <code>PATH</code> változójához, így a <code>notepadex</code> működik a Parancssorban, a PowerShellben és a Windows Terminalban (telepítés után nyisson új terminált). WSL-héjakban is működik, ahol a Linux-elérési utakat a program Windows-elérési utakká alakítja; lásd: <a href="/docs/code/wsl/">WSL</a>.</p>
-<p>A hordozható .zip esetén adja hozzá saját maga a <code>bin</code> mappáját a <code>PATH</code> változóhoz, vagy futtassa a <code>notepadex.exe</code> fájlt a teljes elérési útjával.</p>
+<p>A(z) <code>notepadex</code> és a(z) <code>nex</code> parancs választható: jelölje be a(z) <b>Install the notepadex and nex commands</b> lehetőséget a telepítő utolsó oldalán, vagy később a Gépházban a(z) <b>Egyéb</b> oldalon kapcsolja be vagy ki. Ez hozzáadja a(z) <code>C:\Program Files\NotepadEX\bin</code> mappát a(z) <code>PATH</code> változóhoz, így a(z) <code>notepadex</code>, röviden <code>nex</code>, működik a Parancssorban, a PowerShellben és a Windows Terminálban (telepítés után nyisson új terminált). WSL-shellekben is működnek, ahol a linuxos útvonalakat windowsos útvonalakká alakítja; lásd: <a href="/docs/code/wsl/">WSL</a>.</p>
+<p>A hordozható .zip esetén kapcsolja be a parancsokat a Gépház <b>Egyéb</b> oldalán, vagy futtassa a(z) <code>notepadex.exe</code> programot a teljes útvonalával.</p>
 </div><!-- /panel -->
 <div data-os="mac">
-<p>A kapcsolókat az alkalmazáscsomagon belüli program fogadja. Adjon hozzá egy rövid nevet a héjprofiljához:</p>
-<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'</code></pre>
+<p>Helyezze a NotepadEX-et az Alkalmazások mappába, majd kapcsolja be a Gépház <b>Egyéb</b> oldalán a(z) <b>Install the notepadex and nex commands</b> beállítást. Ez a(z) <code>notepadex</code>, röviden <code>nex</code>, parancsot a(z) <code>/usr/local/bin</code> mappába teszi, ahol a Terminál megtalálja; a macOS rendszergazdai jelszót kérhet. Ugyanez a beállítás el is távolítja.</p>
+<p>A 0.6.14-es és korábbi verziókban a beállítás Macen szürke. Ott helyette adjon rövid nevet a shellprofiljához:</p>
+<pre><code>alias notepadex='/Applications/NotepadEX.app/Contents/MacOS/notepadex'
+alias nex=notepadex</code></pre>
 <p>Vagy nyissa meg a fájlokat a szokásos módon az alkalmazással: <code>open -a NotepadEX file.txt</code>.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>A .deb a <code>/usr/bin/notepadex</code> fájlt telepíti. A .tar.gz esetén futtassa a <code>./notepadex</code> parancsot a mappájából, vagy linkelje be egy, a <code>PATH</code> változóban szereplő mappába, például: <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p>A .deb a(z) <code>/usr/bin/notepadex</code> programot telepíti, és röviden a(z) <code>nex</code> nevet, hacsak egy másik program (az nvi-nek van ilyen) nem használja azt a nevet.</p>
+<p>AppImage vagy .tar.gz esetén kapcsolja be a Gépház <b>Egyéb</b> oldalán a(z) <b>Install the notepadex and nex commands</b> beállítást. Ez mindkét parancsot a(z) <code>~/.local/bin</code> mappába teszi, ha a(z) <code>PATH</code> változóban szerepel ez a mappa, különben a(z) <code>/usr/local/bin</code> mappába, amihez rendszergazdai jelszó kell. Ugyanez a beállítás el is távolítja őket. A fájl áthelyezése vagy átnevezése után kapcsolja be újra.</p>
+<p>Azokban a verziókban, ahol a beállítás szürke, helyette linkelje a fájlt a(z) <code>PATH</code> egy mappájába, például így: <code>ln -s "$PWD/notepadex" ~/.local/bin/notepadex</code>.</p>
+<p>A terminálban a(z) <kbd data-fixed="">Ctrl+C</kbd> bezárja az onnan indított NotepadEX-et. A terminált azonnal újra használhatja: a NotepadEX a munkamenetét a háttérben tárolja, és az ablaka rákérdez a mentetlen dokumentumokra, ha nincsenek benne a munkamenetben. Ugyanígy záródik be, ha bezárja a terminált.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>A webalkalmazásnak nincs parancssora. Telepítés után a számítógépe <b>Társítás</b> (Open with) menüjéből nyithat meg vele fájlokat; lásd: <a href="/docs/getting-started/web-app/">A webalkalmazás</a>.</p>
@@ -31,7 +36,7 @@ description: A NotepadEX indítása terminálból: fájlok megnyitása adott sor
 <tbody>
 <tr><td><code>notepadex notes.txt todo.md</code></td><td>Megnyitja a fájlokat, a futó NotepadEX-ben, ha van ilyen</td></tr>
 <tr><td><code>nex .</code></td><td>Megnyitja az aktuális mappát projektként. A <code>nex</code> a <code>notepadex</code> rövid alakja</td></tr>
-<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>Megnyitja a mappát a Mappa munkaterületként panelen</td></tr>
+<tr><td><code>notepadex -openFoldersAsWorkspace src</code></td><td>A mappát hozzáadja a Folder as Workspace panelen lévőkhöz</td></tr>
 <tr><td><code>notepadex -n120 -c5 main.rs</code></td><td>Megnyitja a <code>main.rs</code> fájlt a 120. sor 5. oszlopánál</td></tr>
 <tr><td><code>notepadex --diff old.json new.json</code></td><td>Egymás mellett összehasonlítja a két fájlt (vagy <code>-compare</code>)</td></tr>
 <tr><td><code>notepadex -lpython script</code></td><td>Python-kiemeléssel nyit meg egy fájlt</td></tr>
@@ -56,6 +61,7 @@ description: A NotepadEX indítása terminálból: fájlok megnyitása adott sor
 <tr><td><code>-x&lt;left&gt;</code>, <code>-y&lt;top&gt;</code></td><td>Elhelyezi az ablakot a képernyőn</td></tr>
 <tr><td><code>-monitor</code></td><td>Bekapcsolt fájlfelügyelettel (tail -f) nyitja meg a fájlokat</td></tr>
 <tr><td><code>-nosession</code></td><td>Sem nem olvassa, sem nem írja a munkamenetet</td></tr>
+<tr><td><code>-safeStart</code></td><td><a href="/docs/help/troubleshooting/#safe-start">Bővítmények, kiegészítők és munkamenet nélkül</a> indul</td></tr>
 <tr><td><code>-notabbar</code></td><td>Elrejti a fülsávot</td></tr>
 <tr><td><code>-ro</code></td><td>Csak olvashatóként nyitja meg a fájlokat</td></tr>
 <tr><td><code>-fullReadOnly</code>, <code>-fullReadOnlySavingForbidden</code></td><td>Minden fájlt csak olvashatóként nyit meg; a második a mentést is tiltja</td></tr>
@@ -67,14 +73,18 @@ description: A NotepadEX indítása terminálból: fájlok megnyitása adott sor
 <tr><td><code>-qn="name"</code>, <code>-qt="text"</code>, <code>-qf="file"</code>, <code>-qSpeed1|2|3</code></td><td>Szellemgépelés: begépel egy húsvéti tojást, egy szöveget vagy egy fájl tartalmát</td></tr>
 <tr><td><code>-quickPrint</code></td><td>Kinyomtatja a fájlt, és kilép</td></tr>
 <tr><td><code>-settingsDir="folder"</code></td><td>Ennek a futásnak minden beállításfájlját abban a mappában tartja</td></tr>
-<tr><td><code>-openFoldersAsWorkspace</code></td><td>A Mappa munkaterületként panelen nyitja meg a mappákat</td></tr>
+<tr><td><code>-openFoldersAsWorkspace</code></td><td>Mappákat ad a Folder as Workspace panelhez; nélküle a mappa a meglévők helyére lép</td></tr>
 <tr><td><code>-titleAdd="text"</code></td><td>Szöveget ad a címsorhoz</td></tr>
 <tr><td><code>-pluginMessage="text"</code></td><td>Átadja a szöveget a plugineknek</td></tr>
 <tr><td><code>-z</code></td><td>Figyelmen kívül hagyja a következő argumentumot (a Windows Jegyzettömb helyettesítéséhez)</td></tr>
 <tr><td><code>-notepadStyleCmdline</code></td><td>A sor többi részét egyetlen fájlnévként olvassa, ahogy a Jegyzettömb</td></tr>
-<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>Megnyitja a <code>new</code> fájlt az <code>old</code> fájllal összehasonlítva (NotepadEX)</td></tr>
+<tr><td><code>--diff old new</code>, <code>-compare old new</code></td><td>A(z) <code>new</code> fájlt a(z) <code>old</code> fájllal összehasonlítva nyitja meg, két fájlt vagy két mappát (NotepadEX)</td></tr>
+<tr><td><code>--merge current incoming base result</code></td><td>A hármas egyesítő szerkesztőt nyitja meg; a(z) <code>base</code> és a(z) <code>result</code> elhagyható (NotepadEX)</td></tr>
+<tr><td><code>--wait</code></td><td>Saját ablakban fut, amíg be nem zárják, az arra váró programokhoz, például a githez (NotepadEX)</td></tr>
 <tr><td><code>--session id</code></td><td>Megnyitja az ilyen azonosítójú tárolt munkamenetet (NotepadEX)</td></tr>
 <tr><td><code>--new-window</code></td><td>Üres ablakot nyit saját munkamenettel (NotepadEX)</td></tr>
+<tr><td><code>-graphics=opengl|directx|software</code></td><td>Az ablakot OpenGL-lel, DirectX-szel vagy videokártya nélkül rajzolja, és ha ez nem sikerül, a következőt próbálja; a(z) <code>directx</code> és a(z) <code>software</code> Windowshoz való (NotepadEX)</td></tr>
+<tr><td><code>-action=convert -format=pdf -filename=file.uxf</code></td><td><a href="/docs/files/umlet-diagrams/">UMLet-diagramot</a> alakít SVG, PDF, PNG, JPG, GIF, BMP vagy EPS formátumra ablak megnyitása nélkül; a(z) <code>-output=</code> megnevezi az eredményt, a(z) <code>-action=convertoverwrite</code> lecseréli (NotepadEX)</td></tr>
 <tr><td><code>--mcp-stdio</code></td><td>MCP-hídként fut az MI-asszisztensek számára (NotepadEX)</td></tr>
 </tbody>
 </table>

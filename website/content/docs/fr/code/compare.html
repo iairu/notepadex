@@ -1,8 +1,8 @@
 <!--
-title: Comparer des fichiers
+title: Comparer des fichiers et des dossiers
 nav: Comparer
-seo: Comparer deux fichiers côte à côte
-description: Comparez un document avec son fichier enregistré, un autre document, le presse-papiers, un fichier ou son dernier commit git, côte à côte, mot par mot.
+seo: Comparer fichiers et dossiers, fusion à trois
+description: Comparez fichiers et dossiers côte à côte dans NotepadEX, copiez des changements dans les deux sens et fusionnez trois versions avec base et résultat.
 -->
 <p><b>Affichage &gt; Compare</b> affiche un document à côté d’un autre texte, avec les lignes alignées et les différences en couleur, comme le font les vues de différences de Zed et de VS Code. Aucun module d’extension n’est nécessaire.</p>
 <figure><img src="/docs-img/compare.webp" alt="Deux fichiers Rust côte à côte : lignes supprimées en rouge à gauche, lignes ajoutées en vert à droite, mots modifiés mis en évidence et règle des modifications sur le bord droit"><figcaption>Une comparaison côte à côte avec les modifications mot par mot.</figcaption></figure>
@@ -19,37 +19,60 @@ description: Comparez un document avec son fichier enregistré, un autre documen
 <tr><td>Compare with Last Commit</td><td>Le fichier tel que git l’a enregistré dans le dernier commit (bureau)</td></tr>
 </tbody>
 </table>
-<p>Depuis un terminal, <code>notepadex --diff old.txt new.txt</code> ouvre directement une comparaison, ce qui permet aussi d’utiliser NotepadEX comme outil de différences de git.</p>
+<p>Depuis un terminal, <code>notepadex --diff old.txt new.txt</code> ouvre directement une comparaison ; deux dossiers sont comparés en tant que dossiers.</p>
 
 <h2>Lire et utiliser la comparaison</h2>
 <ul>
 <li>L’autre texte est à gauche et votre document à droite ; <b>Swap Sides</b> les inverse.</li>
-<li>Les lignes supprimées sont en rouge, les lignes ajoutées en vert, les lignes modifiées apparaissent des deux côtés avec les mots changés mis en évidence, et des zones hachurées marquent l’endroit où un côté n’a pas de ligne.</li>
+<li>Les lignes supprimées sont en rouge, les lignes ajoutées en vert, les lignes modifiées figurent des deux côtés avec les mots changés mis en évidence, et des blancs apparaissent là où un côté n’a pas de ligne.</li>
+<li>Un bloc qui n’a fait que changer de place est violet des deux côtés au lieu de rouge et vert, avec une étiquette comme <b>Moved to line 27</b>. Cliquez sur l’étiquette pour aller à son autre emplacement.</li>
 <li><b>Next Change</b> (<kbd>Alt+Down</kbd>) et <b>Previous Change</b> (<kbd>Alt+Up</kbd>) parcourent les modifications ; la règle à droite les montre toutes.</li>
-<li>Cliquez sur la flèche entre les colonnes pour copier une modification de l’autre côté dans votre document.</li>
+<li>Cliquez sur une flèche entre les colonnes pour copier un changement vers le côté qu’elle désigne. Quand l’autre côté est un fichier, il s’ouvre dans un onglet avec le changement, à enregistrer ou annuler.</li>
 <li><b>Ignore Whitespace</b> et <b>Ignore Case</b> changent ce qui compte comme une modification.</li>
 <li>Appuyez sur <kbd>Esc</kbd> ou choisissez <b>Close Compare</b> pour terminer la comparaison.</li>
 </ul>
 
+<h2>Classique ou moderne</h2>
+<p>À la fin de <b>Affichage &gt; Compare</b>, et avec les boutons en haut à droite d’une comparaison, vous choisissez son apparence. NotepadEX la retient.</p>
+<ul>
+<li><b>Modern Look</b> a des couleurs plus douces, une barre le long des lignes modifiées et les modifications reliées entre les colonnes. Les mots changés ne sont mis en évidence que là où la ligne est restée en grande partie identique.</li>
+<li><b>Classic Look</b> a des couleurs plus vives, des blancs hachurés et met en évidence chaque mot changé.</li>
+<li><b>Unified View</b> (Modern Look) affiche une seule colonne : les lignes disparues sont au-dessus de celles qui sont apparues, avec − et + dans la marge. <b>Revert</b> annule une modification. Pour modifier l’autre texte ou y copier, revenez à deux colonnes.</li>
+<li><b>Hide Unchanged Lines</b> (Modern Look) ne laisse que les modifications et trois lignes autour de chacune. Cliquez sur une bande comme <b>40 unchanged lines</b> pour les afficher.</li>
+</ul>
+<p>Si vous utilisez le plugin ComparePlus, <b>Modern Look</b> et <b>Classic Look</b> s’appliquent aussi à ses couleurs et à ses icônes de marge.</p>
+
 <h2>Modifier dans la comparaison</h2>
-<p>Les deux côtés sont des éditeurs : cliquez dans l’un et écrivez, les différences suivent. Annuler, le presse-papiers et <b>Save</b> agissent sur le côté où vous êtes. Un fichier qui n’est pas ouvert s’ouvre dans un onglet avec votre première modification. Le fichier enregistré, le dernier commit, le presse-papiers et les versions de l’historique local ne peuvent pas être modifiés, seulement sélectionnés et copiés.</p>
+<p>Les deux côtés sont des éditeurs : cliquez dans l’un et tapez, et les différences suivent. La sélection, le presse-papiers, Undo et Redo fonctionnent comme en dehors de la comparaison, et, avec les commandes du menu Édition et <b>Enregistrer</b>, s’appliquent au côté où vous êtes. Une étoile après un nom signale que ce côté a des changements à enregistrer.</p>
+<ul>
+<li>Quand l’autre côté est un document ouvert, vous modifiez ce document.</li>
+<li>Quand c’est un fichier non ouvert, il s’ouvre dans un onglet derrière la comparaison à votre premier changement.</li>
+<li>Le fichier enregistré, le dernier commit et le presse-papiers ne peuvent pas être modifiés. Vous pouvez y sélectionner et copier du texte.</li>
+</ul>
 
 <h2>Comparer des dossiers</h2>
-<p><b>Affichage &gt; Compare &gt; Compare Folders…</b> affiche deux dossiers côte à côte dans une seule arborescence (version de bureau). Les fichiers différents sont en bleu, ceux présents seulement à gauche en rouge et seulement à droite en vert ; les fichiers identiques sont d'abord masqués.</p>
+<p><b>Affichage &gt; Compare &gt; Compare Folders…</b> montre deux dossiers en une seule arborescence, côte à côte (bureau). Dans l’Explorer, faites un clic droit sur un dossier ou un fichier et choisissez <b>Select for Compare</b>, puis faites un clic droit sur un autre et choisissez <b>Compare with Selected</b>.</p>
 <ul>
-<li>Double-cliquez sur un fichier pour comparer ses deux versions.</li>
-<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) et <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) copient les fichiers et dossiers sélectionnés après confirmation ; les fichiers remplacés restent dans l'<a href="/docs/files/local-history/">historique local</a>.</li>
+<li>Les fichiers différents sont en bleu, ceux présents seulement à gauche en rouge, et seulement à droite en vert. Les boutons en haut montrent ou masquent chaque type ; les fichiers identiques sont d’abord masqués.</li>
+<li>Double-cliquez sur un fichier (ou appuyez sur <kbd>Enter</kbd>) pour comparer ses deux versions, et copiez-y des changements un par un dans les deux sens.</li>
+<li><b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) et <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) copient les fichiers et dossiers sélectionnés. Une confirmation est d’abord demandée, et les fichiers remplacés vont à la Corbeille. Les fichiers présents seulement de l’autre côté restent.</li>
+<li>Un clic droit donne <b>Delete Left</b> et <b>Delete Right</b>, qui déplacent les fichiers vers la Corbeille.</li>
+<li><b>Leave out</b> nomme les fichiers et dossiers à ignorer, avec <code>*</code> et <code>?</code>, séparés par <code>;</code>. <b>Ignore Line Endings</b> traite comme identiques des textes qui ne diffèrent que par les fins de ligne Windows et Unix.</li>
 </ul>
 
-<h2>Fusionner à trois voies</h2>
-<p>L'éditeur de fusion affiche côte à côte la version actuelle, la base commune et la version entrante, et en dessous le résultat dans l'éditeur normal. Ouvrez-le avec <b>Affichage &gt; Compare &gt; Three-Way Merge…</b> ou avec <b>Merge</b> dans le <a href="/docs/code/git/">panneau Git</a>.</p>
+<h2>Fusion à trois</h2>
+<p>L’éditeur de fusion montre côte à côte la version actuelle, la base commune et la version entrante, et dessous le résultat dans l’éditeur normal. Ouvrez-le avec <b>Affichage &gt; Compare &gt; Three-Way Merge…</b>, ou, pour un fichier avec des conflits git, avec <b>Merge</b> dans le <a href="/docs/code/git/">panneau Git</a>.</p>
 <ul>
-<li>Les modifications faites d'un seul côté sont déjà dans le résultat. Pour un conflit, cochez <b>Current</b>, <b>Incoming</b> ou <b>Base</b> ; cochez les deux côtés pour garder les deux.</li>
-<li>Vous pouvez aussi écrire dans le résultat. <b>Complete Merge</b> l'enregistre quand il ne reste aucun conflit et marque un fichier git comme résolu.</li>
+<li>Les changements faits d’un seul côté sont déjà dans le résultat ; décochez-en un pour l’écarter.</li>
+<li>Lors d’un conflit, cochez <b>Current</b>, <b>Incoming</b> ou <b>Base</b>. Cocher les deux côtés les garde tous deux, dans l’ordre où vous les avez cochés. <b>Combine</b> apparaît quand les deux côtés ont changé des mots différents des mêmes lignes.</li>
+<li>Vous pouvez aussi taper dans le résultat, et Undo fonctionne pour tout.</li>
+<li><kbd>Alt+Down</kbd> et <kbd>Alt+Up</kbd> vont au conflit suivant et précédent. <b>More</b> prend un côté pour tous les conflits ouverts, masque la base ou recommence.</li>
+<li><b>Complete Merge</b> enregistre le résultat une fois qu’il ne reste aucun conflit, et marque un fichier git comme résolu.</li>
 </ul>
+<p>Depuis un terminal : <code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>. La base et le résultat peuvent être omis.</p>
 
-<h2>L'utiliser depuis git</h2>
-<p><b>Affichage &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> configure git pour que <code>git mergetool</code> ouvre l'éditeur de fusion et que <code>git difftool</code> compare des fichiers et des dossiers.</p>
+<h2>L’utiliser depuis git</h2>
+<p><b>Affichage &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> montre les réglages qu’il ajoute à votre configuration git globale et les applique. Ensuite, <code>git mergetool</code> ouvre chaque fichier en conflit dans l’éditeur de fusion, <code>git difftool</code> compare des fichiers et <code>git difftool --dir-diff</code> compare des dossiers. Chacun s’ouvre dans sa propre fenêtre ; la fermer sans terminer la fusion indique à git que le fichier n’est pas résolu.</p>
 
 <h2>Comparer avec une version antérieure</h2>
-<p>L’<a href="/docs/files/local-history/">historique local</a> conserve les enregistrements précédents de chaque fichier. <b>Fichier &gt; Local History &gt; Compare with Previous Version</b> compare le document avec l’avant-dernier enregistrement.</p>
+<p>Pour comparer avec des versions antérieures, gardez vos fichiers <a href="/docs/files/local-history/">dans git</a>.</p>

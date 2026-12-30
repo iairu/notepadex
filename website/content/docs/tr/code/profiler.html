@@ -1,0 +1,49 @@
+<!--
+title: Profil oluşturucu
+seo: Alev grafiğiyle yavaş kodu bulun
+description: NotepadEX'te program ya da test kaydedin; yavaş satırları düzenleyicide ve alev grafiğinde görün: Python, JavaScript, Ruby, Java, Go, Rust, C, C++.
+-->
+<p><b>Çalıştır &gt; Profiler &gt; Profile Program at Caret</b> etkin dosyadaki programı çalıştırır ve zamanının nereye gittiğini kaydeder. Bittiğinde düzenleyicideki her yavaş satır ne kadar zaman aldığını, Profiler paneli de bir alev grafiği gösterir. Kodda hiçbir şeyin değiştirilmesi gerekmez.</p>
+<figure><img src="/docs-img/profiler.webp" alt="Yavaş satırları turuncu renkle belirtilmiş ve zaman paylarını gösteren bir Python programı, altında da alev grafikli Profiler paneli"><figcaption>Kodun yanında yavaş satırlar ve alev grafiği.</figcaption></figure>
+<table>
+<thead><tr><th>Dil Menüsü</th><th>Kaydeden</th><th>Gereken</th></tr></thead>
+<tbody>
+<tr><td>Python 3</td><td>Kendisi, yaklaşık her 2 ms'de</td><td>Hiçbir şey</td></tr>
+<tr><td>JavaScript ve TypeScript (Node.js)</td><td>Kendisi (V8), her 1 ms'de</td><td>Hiçbir şey</td></tr>
+<tr><td>Ruby</td><td>Kendisi, her 10 ms'de (Ruby 3.4 öncesinde her 100 ms'de)</td><td>Hiçbir şey</td></tr>
+<tr><td>Java ve JVM'in diğer dilleri</td><td>Kendisi (Flight Recorder), her 10 ms'de</td><td>JDK 11 ya da daha yenisi</td></tr>
+<tr><td>Go testleri</td><td><code>go test -cpuprofile</code></td><td>Hiçbir şey</td></tr>
+<tr><td>Rust, C, C++, Go ve diğer derlenen programlar</td><td>Linux: <code>perf</code>. Windows: NotepadEX'in kendisi. macOS: <code>sample</code></td><td>Linux: <code>perf</code> ve onu kullanma izni</td></tr>
+</tbody>
+</table>
+<p>Linux'ta bir şey eksik olduğunda panel bunu söyler ve komutu terminalde çalıştıran bir düğmesi vardır.</p>
+
+<h2>Neyi kaydedeceğiniz</h2>
+<ul>
+<li><b>Profile Program at Caret</b>, imlecin bulunduğu ▶ işaretinin çalıştıracağını ya da dosyayı çalıştırır.</li>
+<li><b>Profile Task…</b>, <a href="/docs/code/tasks/"><code>tasks.json</code></a> içindekiler dahil listedeki herhangi bir görevi kaydeder. Bağlı olduğu görevler önce çalışır ve kaydedilmez.</li>
+<li><b>Profile Last Program Again</b> bir değişiklikten sonrası içindir. Son on kayıt karşılaştırmak için panelde kalır.</li>
+<li><b>Çalıştır &gt; Tests &gt; Profile Test at Caret</b> ya da <a href="/docs/code/test-explorer/">Test Explorer</a> bağlam menüsündeki Profile Test, testleri kaydeder.</li>
+<li><b>Open Profile…</b> başka bir aracın yazdığını okur: Node.js ya da Chrome'un <code>.cpuprofile</code> dosyası, bir <code>pprof</code> dosyası, <code>perf script</code> metni ya da katlanmış yığınlar.</li>
+</ul>
+<p><b>Stop</b>, sunucu gibi çalışmaya devam eden bir programı Ctrl+C gibi bitirir ve o ana kadar kaydedileni gösterir. İkinci tıklama programı hemen sonlandırır; o zaman Python ve Ruby hiçbir şey yazmamış olabilir.</p>
+
+<h2>Sonucu okuma</h2>
+<ul>
+<li><b>Düzenleyicide:</b> <code>38% · 1.2 s</code>, satırda (çağırdığı kitaplıklarla birlikte) harcanan zamanın payıdır. <code>100% · 3.1 s in calls</code>, çoğunlukla projenin başka fonksiyonlarını bekleyen bir satırdır. Renk ne kadar koyuysa satırın kendisi o kadar yavaştır. İşaretler düzenlemelerinizi izler, değiştirdiğiniz satır işaretini kaybeder ve <b>Show Slow Lines in Editor</b> onları gizler.</li>
+<li><b>Alev grafiği:</b> her çubuk bir fonksiyondur, onu çağıranın altındadır ve süresi kadar geniştir. Turuncu çubuklar sizin kodunuzdur; renk ne kadar koyuysa fonksiyonun kendisinde o kadar zaman geçmiştir. Gri olanlar kitaplıklardır. Tüm yeri vermek için bir çubuğa tıklayın, kaynağa gitmek için çift tıklayın ve eşleşenleri çerçevelemek için arayın. <b>My code</b>, bir çalışma zamanının ya da test çalıştırıcının kodunuza ulaşmadan yaptıklarını dışarıda bırakır.</li>
+<li><b>Slow Lines</b> ve <b>Slow Functions</b> aynı süreleri listeler. Sıralamak için sütun başlığına, oraya gitmek için satıra tıklayın.</li>
+</ul>
+<p>Süreler programa birçok kez bakılarak yapılan tahminlerdir; bu yüzden yalnızca birkaç milisaniye çalışanlar görünmeyebilir. Python ve Ruby'de disk, ağ ya da <code>sleep</code> beklemesi de sayılır; diğerlerinde yalnızca hesaplama sayılır. Panel hangisinin geçerli olduğunu söyler.</p>
+<p>Rust, C ve C++ eniyileme olmadan çok daha yavaştır ve yavaş satırlar farklı olabilir: kullanıcılarınızın alacağı sonuç için <code>cargo run --release</code> kaydedin. NotepadEX, release derlemelerinde Cargo'nun satır numaralarını korumasını sağlar. Kendi C ve C++ derlemeleriniz için <code>-g</code> ekleyin.</p>
+
+<h2>Sınırlar</h2>
+<ul>
+<li>.NET ve PHP programları kaydedilemez.</li>
+<li>Sunuculardaki, kapsayıcılardaki ve WSL'deki programlar ve testler henüz kaydedilemez.</li>
+<li>Python, profil oluşturucunun yalnızca belirli noktalarda bakmasına izin verir; bu yüzden bir döngünün süresi her satır yerine satırlarından birinde gösterilebilir. Fonksiyon süreleri doğrudur.</li>
+<li>Güvenmediğiniz klasörlerin kodu gibi <b>Restricted Mode</b> içinde çalışanlar kaydedilemez. Projeye güveniyorsanız <b>Çalıştır &gt; Restricted Mode</b> içinden izin verin.</li>
+<li>JavaScript'te bir satırın yalnızca kendi süresi vardır, çünkü V8 bir çağrının hangi satırda yapıldığını söylemez.</li>
+<li>Gradle kaydedilirken daemon'u olmadan çalışır; bu yüzden başlaması daha uzun sürer.</li>
+<li>Web uygulamasında profil oluşturucu yoktur, çünkü program başlatamaz.</li>
+</ul>

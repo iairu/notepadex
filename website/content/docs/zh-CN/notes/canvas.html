@@ -1,0 +1,28 @@
+<!--
+title: Canvas
+seo: 卡片、笔记和箭头组成的画布
+description: 在 NotepadEX 的自由画布上排列卡片、笔记、链接和箭头，以 Obsidian 使用的开放 JSON Canvas 格式保存为 .canvas 文件，并可转换为其他图表。
+-->
+<p>画布是一块没有边界的板，放置文本卡片、笔记、网页链接和分组，用箭头连接。<b>文件 &gt; New Canvas</b> 新建一个。它以开放的 JSON Canvas 格式保存为 <code>.canvas</code> 文件，因此 Obsidian 的画布可在此打开，反之亦然。</p>
+<figure><img src="/docs-img/canvas-board.webp" alt="一个画布：含两张卡片的绿色分组、更多其他颜色的卡片、笔记、一个网页链接，以及它们之间的箭头"><figcaption>带卡片、笔记、链接和分组的画布。</figcaption></figure>
+
+<h2>在画布上操作</h2>
+<table>
+<thead><tr><th>操作方法</th><th>用途</th></tr></thead>
+<tbody>
+<tr><td>双击背景</td><td>添加卡片</td></tr>
+<tr><td>双击卡片、分组标签或箭头</td><td>编辑其文本；按 <kbd>Esc</kbd> 或点击别处完成</td></tr>
+<tr><td>双击笔记或链接</td><td>打开文件，或在浏览器中打开网页</td></tr>
+<tr><td>拖动卡片</td><td>移动它；分组会带着其中的内容一起移动</td></tr>
+<tr><td>拖动所选卡片的角</td><td>调整大小</td></tr>
+<tr><td>将卡片侧边的圆点拖到另一张卡片</td><td>用箭头连接两者；放在背景上则创建新卡片</td></tr>
+<tr><td>拖动背景、<kbd>Ctrl</kbd> 加滚轮</td><td>平移、缩放</td></tr>
+<tr><td>按住 <kbd>Shift</kbd> 拖动</td><td>框选</td></tr>
+<tr><td><kbd>Ctrl+D</kbd>、<kbd>Delete</kbd>、方向键</td><td>复制、删除、微移所选内容</td></tr>
+</tbody>
+</table>
+<p>复制、剪切、粘贴、撤消和重做与编辑器中相同。粘贴的文本成为卡片，粘贴的网址成为链接。画布上方的按钮可添加卡片、笔记、链接和分组，并设置颜色。</p>
+<p><b>Open as Text</b> 显示文件的 JSON。撤消和保存与其他文件相同。</p>
+
+<h2 id="convert">转换为图</h2>
+<p>画布上方的 <b>Convert</b> 可在新标签页中将其转为 Excalidraw 绘图、draw.io 图或 UMLet 图，那些图中的同一按钮可生成画布。参见<a href="/docs/files/excalidraw-and-drawio/#convert">哪些内容会保留</a>。</p>

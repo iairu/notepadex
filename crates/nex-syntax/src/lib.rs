@@ -28,6 +28,7 @@ pub mod outline;
 mod outlined;
 #[cfg(not(target_arch = "wasm32"))]
 mod packed;
+mod parser;
 pub mod registry;
 pub mod runnables;
 pub mod sections;
@@ -39,11 +40,12 @@ pub use errors::{ErrorKind, SyntaxError, Trust};
 pub use npp_style::{Style, StyleSheet};
 pub use outline::{symbols_containing, OutlineConfig, OutlineItem};
 pub use outlined::Outlined;
+pub use parser::Parser;
 pub use registry::{ExtensionLanguage, HighlightConfig, Loading, Registry};
 pub use runnables::{Runnable, RunnablesConfig};
 pub use syntax::{drop_behind, DocSyntax, Items, Span, LONG};
 #[cfg(not(target_arch = "wasm32"))]
-pub use syntax::{Highlights, Missing, SHORT};
+pub use syntax::{Highlights, SHORT};
 pub use tree_sitter::{InputEdit, Point};
 
 #[cfg(test)]

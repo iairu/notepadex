@@ -9,7 +9,7 @@ description: 在 NotepadEX 中為行加上書籤、標記搜尋的所有相符�
 <h2>書籤</h2>
 <p>書籤是邊界中一個藍色的標記，你可以直接跳到該處。</p>
 <table>
-<thead><tr><th>若要</th><th>使用</th></tr></thead>
+<thead><tr><th>用途</th><th>使用</th></tr></thead>
 <tbody>
 <tr><td>設定或移除書籤</td><td><kbd>Ctrl+F2</kbd>，或按一下書籤邊界</td></tr>
 <tr><td>下一個／上一個書籤</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
@@ -39,6 +39,16 @@ description: 在 NotepadEX 中為行加上書籤、標記搜尋的所有相符�
 
 <h2>文件修改紀錄</h2>
 <p>邊界會顯示自從開啟檔案以來你修改過哪些行：橘色代表尚未儲存的變更，綠色代表已儲存的變更。<b>搜尋 &gt; 文件修改紀錄</b> 可以跳到下一處或上一處變更，或清除紀錄。標記的樣式可在 <b>偏好設定 &gt; 邊距／邊框／垂直參考線 &gt; 文件修改紀錄</b> 中設定。若要查看相對於 git 的變更，請參閱 <a href="/docs/code/git/">Git</a>。</p>
+
+<h2 id="partial-opacity">淡化已提交或已儲存的內容</h2>
+<p><b>偏好設定 &gt; 編輯一 &gt; Show saved or committed text in partial opacity</b> 讓舊文字變淡，使你之後寫的內容凸顯：</p>
+<ul>
+<li><b>No (default)</b>：所有文字看起來相同。</li>
+<li><b>Committed</b>：與上一次 Git 提交相同的文字變淡。之後新增的不論是否儲存都不變淡。</li>
+<li><b>Saved</b>：已儲存的文字變淡。上次儲存後輸入的不變淡。</li>
+<li><b>Committed (Markdown only)</b> 和 <b>Saved (Markdown only)</b>：同上，但僅限 Markdown 文件。</li>
+</ul>
+<p>它在行內也有效：在舊句子中加一個詞，只有那個詞會凸顯。NotepadEX 無法判斷時文字保持原樣：Git 存放庫之外、尚無檔案的文件，以及使用 <b>Saved</b> 時從上次工作階段帶著未儲存變更回來的文件（直到你儲存為止）。在 <code>settings.json</code> 中是 <code>editing</code> 中的 <code>partial_opacity_text</code>：<code>no</code>、<code>committed</code>、<code>saved</code>、<code>committed_markdown</code> 或 <code>saved_markdown</code>。</p>
 
 <h2>隱藏行</h2>
 <p><b>檢視 &gt; 隱藏選取行</b>（<kbd>Alt+H</kbd>）會隱藏選取的各行。邊界中會有兩個箭頭標示位置；按一下它們即可再次顯示這些行。</p>

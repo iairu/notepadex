@@ -14,19 +14,27 @@ description: 함수 목록 패널, 편집기 위의 이동 경로, 명령 팔레
 <p>각 보기 위의 막대는 캐럿이 어디에 있는지 보여 줍니다. 파일 경로(작업 영역 폴더 안에 있으면 그 폴더부터)와 그 뒤로 <code>impl Display for Point › fn fmt</code>처럼 캐럿을 둘러싼 항목들이 이어집니다. 항목을 클릭하면 그곳으로 이동하고, 경로를 클릭하면 명령 팔레트에서 파일의 개요가 열립니다. <b>보기 &gt; Breadcrumbs</b>로 막대를 보이거나 숨깁니다.</p>
 <figure><img src="/docs-img/breadcrumbs.webp" alt="Rust 파일 위의 이동 경로 막대. 파일 경로, impl fmt::Display for Point, 메서드 fmt가 보이고 한 항목에 도구 설명이 떠 있습니다"><figcaption>편집기 위의 이동 경로.</figcaption></figure>
 
-<h2>고정된 줄</h2>
-<p>긴 함수를 스크롤할 때 주변 블록을 여는 줄이 편집기 위쪽에 최대 다섯 줄까지 고정됩니다. 줄을 클릭하면 그곳으로 이동합니다. 보기 메뉴의 <b>Sticky Scroll</b>로 켜고 끕니다.</p>
+<h2>고정 스크롤</h2>
+<p>긴 함수를 스크롤하면 <code>impl</code>, 함수, 루프처럼 현재 블록을 여는 줄이 편집기 위쪽에 최대 다섯 줄까지 고정됩니다. 고정된 줄을 클릭하면 그곳으로 이동합니다. 접기가 되는 모든 언어에서 동작합니다. 처음에는 꺼져 있으며 <b>보기 &gt; Sticky Scroll</b> 메뉴로 켜고 끄고, <b>환경설정 &gt; 편집 1 &gt; Enable sticky scroll by default for each document</b> 설정은 새 탭마다 켭니다.</p>
 
 <h2>미니맵과 스크롤 막대 표시</h2>
-<p>오른쪽의 미니맵은 문서를 축소해 보여 줍니다. 클릭하거나 끌어서 스크롤하세요. 스크롤 막대의 표시는 왼쪽이 마지막 커밋 이후의 변경, 가운데가 검색 결과, 오른쪽이 오류와 경고입니다. 보기 메뉴의 <b>Minimap</b>과 <b>Scroll Bar Marks</b>로 켜고 끕니다.</p>
+<p>편집기 오른쪽의 미니맵은 텍스트 색 그대로 문서를 축소해 보여 줍니다. 클릭하면 이동하고, 음영 부분을 끌면 스크롤합니다. 편집기가 좁거나 문서 구조가 열려 있으면 숨겨집니다.</p>
+<p>스크롤 막대와 미니맵의 표시는 문서 전체에서 위치를 보여 줍니다.</p>
+<ul>
+<li><b>왼쪽:</b> 마지막 git 커밋 이후 추가, 수정, 삭제된 줄.</li>
+<li><b>가운데:</b> 검색 결과: 찾기 대화 상자가 열려 있거나 결과가 선택된 동안의 일치 항목, 선택한 단어의 다른 위치, 표시한 텍스트.</li>
+<li><b>오른쪽:</b> <a href="/docs/code/language-servers/">언어 서버</a>의 오류, 경고, 참고.</li>
+</ul>
+<p><b>보기 &gt; Minimap</b> 메뉴와 <b>보기 &gt; Scroll Bar Marks</b> 메뉴로 켜고 끄며, 미니맵을 마우스 오른쪽 버튼으로 클릭해도 됩니다.</p>
 
 <h2>팔레트에서 개요 보기</h2>
 <p><kbd>Ctrl+Shift+P</kbd>를 누르고 <code>@</code>를 입력하면 문서의 기호가 나열됩니다. 계속 입력하면 걸러지고, <kbd>Enter</kbd>를 누르면 그곳으로 이동합니다. 대신 <code>#</code>를 입력하면 프로젝트 전체의 기호를 검색하는데, 이 기능에는 <a href="/docs/code/language-servers/">언어 서버</a>가 필요합니다.</p>
+<p><kbd>Alt+Page Down</kbd> 키는 문서의 다음 제목이나 함수로, <kbd>Alt+Page Up</kbd> 키는 이전으로 이동합니다.</p>
 <figure><img src="/docs-img/outline-palette.webp" alt="@를 입력한 뒤의 명령 팔레트. pub struct Point, 그 필드, impl Display for Point, fn fmt, mod geometry, fn main이 줄 번호와 함께 나열되어 있습니다"><figcaption><code>@</code>는 개요를 줄 번호와 함께 나열합니다.</figcaption></figure>
 
 <h2>문서 목록과 문서 구조</h2>
 <ul>
 <li><b>보기 &gt; 문서 목록</b>은 열린 문서를 확장자와 함께 패널에 나열합니다. 하나를 클릭하면 그 문서로 전환합니다.</li>
-<li><b>보기 &gt; 문서 구조</b>는 문서 전체의 축소판을 보여 줍니다. 그 안을 클릭하거나 끌어서 스크롤합니다.</li>
+<li><b>보기 &gt; 문서 구조</b> 메뉴는 패널에 문서의 축소판을 보여 주며 미니맵과 같은 표시가 있습니다. 클릭하거나 끌어 스크롤합니다.</li>
 </ul>
 <figure><img src="/docs-img/panel-document-list.webp" alt="왼쪽에는 열린 파일 세 개를 나열한 문서 목록 패널, 오른쪽에는 코드 축소판을 보여 주는 문서 구조"><figcaption>왼쪽은 문서 목록, 오른쪽은 문서 구조.</figcaption></figure>

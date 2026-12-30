@@ -1778,7 +1778,9 @@ fn show_message(app: &mut App, ctx: &egui::Context) {
         });
         close |= !open || shown.escape;
     } else {
-        egui::Modal::new(egui::Id::unique("message_box")).show(ctx, |ui| body(ui, &mut close));
+        crate::a11y::modal(ctx, egui::Id::unique("message_box"), |ui| {
+            body(ui, &mut close)
+        });
         close |= ctx.input(|i| i.key_pressed(egui::Key::Escape));
     }
     if close {

@@ -13,7 +13,7 @@ description: Jalankan build, tes, dan skrip sebagai tugas di NotepadEX, dengan t
 <li><b>Jalankan &gt; Rerun Last Task</b> menjalankan tugas terakhir sekali lagi.</li>
 <li><b>Jalankan &gt; Stop Task</b> menghentikan tugas yang sedang berjalan.</li>
 </ul>
-<p>Keluaran tugas muncul di panel <a href="/docs/code/terminal/">terminal</a>, ditandai ▶ selama berjalan, ✓ bila berhasil, dan ✗ bila gagal.</p>
+<p>Keluaran tugas muncul di panel <a href="/docs/code/terminal/">terminal</a>, ditandai ▶ saat berjalan, ✓ bila berhasil, dan ✗ bila gagal. <b>(restricted)</b> di samping namanya berarti ia berjalan dalam <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>, seperti di folder yang belum Anda percayai.</p>
 
 <h2>Kesalahan di editor</h2>
 <p>Saat tugas menulis kesalahan dengan berkas dan baris, NotepadEX menggarisbawahinya di berkas itu: merah untuk kesalahan, kuning untuk peringatan. Arahkan penunjuk ke sana untuk melihat pesannya. <b>Plugin &gt; Language Server &gt; Show Problems</b> menampilkannya untuk semua berkas bersama laporan server bahasa, dan bilah status menghitungnya.</p>
@@ -78,7 +78,7 @@ description: Jalankan build, tes, dan skrip sebagai tugas di NotepadEX, dengan t
 <p>Ekstensi yang menambahkan bahasa dapat membawa tugas untuk bahasa itu di <code>languages/&lt;name&gt;/tasks.json</code>, dalam format Zed. Tugas tersebut ditampilkan untuk dokumen dalam bahasa itu selama ekstensi diaktifkan.</p>
 
 <h2>Tugas di aplikasi web</h2>
-<p>Aplikasi web menjalankan JavaScript di peramban, dalam worker di latar belakang. Perintah sekali jalan dijalankan sebagai JavaScript, dan tugas yang menjalankan <code>node</code>, <code>deno</code>, <code>bun</code> pada dokumen yang terbuka menjalankan dokumen itu. Keluarannya muncul di tab tersendiri, dan <b>Jalankan &gt; Stop Task</b> menghentikannya. Peramban tidak punya folder proyek, jadi tugas berasal dari dokumen terbuka bernama <code>tasks.json</code>; <b>Jalankan &gt; Edit Project Tasks</b> membuatnya.</p>
+<p>Aplikasi web menjalankan JavaScript di browser, di worker latar belakang. Perintah sekali jalan dijalankan sebagai JavaScript, dan tugas yang menjalankan <code>node</code>, <code>deno</code>, <code>bun</code> pada dokumen terbuka menjalankan dokumen itu. Keluarannya muncul di tab tersendiri, dan <b>Jalankan &gt; Stop Task</b> menghentikannya. Tugas berasal dari dokumen terbuka bernama <code>tasks.json</code>; <b>Jalankan &gt; Edit Project Tasks</b> membuatnya.</p>
 
 <h2>Menu Jalankan klasik</h2>
 <p><b>Jalankan &gt; Jalankan</b> (<kbd>F5</kbd>) adalah milik Notepad++: ketik perintah dengan variabel seperti <code>$(FULL_CURRENT_PATH)</code> lalu jalankan, atau <b>Simpan</b> dengan nama dan pintasan di bagian bawah menu Jalankan. Perintah-perintah ini menjalankan program dan tidak menampilkan keluarannya; tugas menampilkannya.</p>

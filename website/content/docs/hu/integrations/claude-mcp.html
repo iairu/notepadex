@@ -13,18 +13,25 @@ description: Kapcsolja be a NotepadEX beépített MCP-szerverét, hogy a Claude 
 <li>Jelölje be az <b>Enable the MCP server for Claude and other AI assistants</b> lehetőséget. Az oldal mutatja a címet, amelyen figyel, alapértelmezés szerint <code>http://127.0.0.1:39217/mcp</code>.</li>
 <li>Vegye ki a pipát az <b>Allow changes to documents (edit, save, run commands)</b> elől, ha az asszisztens csak olvashat, kereshet és megnyithat dokumentumokat.</li>
 </ol>
-<p>A szerver alapértelmezés szerint ki van kapcsolva, és amíg be nem kapcsolja, semmi sem figyel. Csak a saját számítógépén (127.0.0.1) figyel, és elutasítja a nem onnan érkező kéréseket, így más gépek és weboldalak nem érhetik el. Ha a 39217-es port foglalt, módosítsa a <b>Port</b> értékét. Ha több NotepadEX-ablak is nyitva van, az első válaszol.</p>
+<p>A szerver alapból ki van kapcsolva, és semmi nem figyel, amíg be nem kapcsolja. Csak a saját gépén figyel (127.0.0.1), és elutasítja a nem onnan jövő kéréseket, így más gépek és weboldalak nem érik el. A gépén lévő többi programnak a szerver <a href="#key">kulcsára</a> van szüksége. Módosítsa a(z) <b>Port</b> értéket, ha a 39217 foglalt. Több nyitott NotepadEX-ablaknál az első válaszol.</p>
+
+<p>A NotepadEX által egy dokumentumban talált jelszavak és kulcsok helyőrzőként jutnak el az asszisztenshez, és újra titokká válnak, amikor az a NotepadEX-en keresztül szerkeszti a dokumentumot. <a href="/docs/ai/agent-panel/#hidden-secrets">Egy beállítás</a> ezt kikapcsolja.</p>
+
+<h2 id="key">A kulcs</h2>
+<p>Csak az a program jut be, amelyik elküldi a szerver kulcsát. A NotepadEX maga készíti a kulcsot, és a Gépházból másolt beállításokban benne van, így nem kell semmit beírni. A NotepadEX a Windows Hitelesítőadat-kezelőben, a macOS Kulcskarikában vagy a linuxos kulcstartóban őrzi; kulcstartó nélkül egy csak Ön által olvasható fájlban.</p>
+<p>Ha 0.6.7-es vagy korábbi verzióval csatlakoztatott asszisztenst, másolja be újra a beállítását, és cserélje le a régit: a NotepadEX elutasítja, amíg nincs meg a kulcsa.</p>
+<p>Az asszisztens a saját beállításfájljában tartja a kulcsot, ezért ne ossza meg azt a fájlt, és ne tegye projekt tárolójába. Az MCP Server oldal <b>New Key</b> gombja másik kulcsot készít, és kizár mindent, aminek a régi van meg. Ezután másolja be újra a beállítást az asszisztenseibe.</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p>Kattintson a <b>Copy Claude Code Command</b> gombra, és futtassa egy terminálban, vagy gépelje be saját maga:</p>
-<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
-<p>Adja hozzá a <code>--scope user</code> kapcsolót, hogy a NotepadEX minden projektben elérhető legyen. A Claude Code-ban a <code>/mcp</code> mutatja, hogy csatlakozik-e.</p>
+<p>Kattintson a(z) <b>Copy Claude Code Command</b> gombra, és futtassa terminálban. Így néz ki, a(z) <code>&lt;key&gt;</code> helyén az Ön kulcsával:</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp --header "Authorization: Bearer &lt;key&gt;"</code></pre>
+<p>Ha a NotepadEX már be van ott állítva, előbb futtassa: <code>claude mcp remove notepadex</code>. A(z) <code>--scope user</code> hozzáadásával a NotepadEX minden projektben elérhető. Claude Code-ban a(z) <code>/mcp</code> mutatja, hogy csatlakozik-e.</p>
 
 <h2 id="claude-desktop">Claude Desktop</h2>
 <p>A Claude Desktop programként indítja a helyi szervereit, és a <code>notepadex --mcp-stdio</code> az a program: továbbítja a Claude üzeneteit a futó NotepadEX-nek, és elindítja a NotepadEX-et, ha nem fut.</p>
 <ol class="steps" data-howto="A Claude Desktop csatlakoztatása a NotepadEX-hez">
-<li>Kattintson a <b>Copy Claude Desktop Config</b> gombra. Kimásolja az alábbi bejegyzést a NotepadEX elérési útjával.</li>
-<li>A Claude Desktopban válassza a <b>Settings &gt; Developer &gt; Edit Config</b> parancsot a <code>claude_desktop_config.json</code> megnyitásához.</li>
+<li>Kattintson a(z) <b>Copy Claude Desktop Config</b> gombra. Az alábbi bejegyzést másolja az Ön NotepadEX-ének útvonalával és a kulccsal.</li>
+<li>A Claude Desktopban válassza a <b>Beállítások &gt; Developer &gt; Edit Config</b> parancsot a <code>claude_desktop_config.json</code> megnyitásához.</li>
 <li>Adja hozzá a bejegyzést az <code>mcpServers</code> alá, mentse, és indítsa újra a Claude Desktopot.</li>
 </ol>
 <div class="os">
@@ -33,7 +40,8 @@ description: Kapcsolja be a NotepadEX beépített MCP-szerverét, hogy a Claude 
   "mcpServers": {
     "notepadex": {
       "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -43,7 +51,8 @@ description: Kapcsolja be a NotepadEX beépített MCP-szerverét, hogy a Claude 
   "mcpServers": {
     "notepadex": {
       "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -53,7 +62,8 @@ description: Kapcsolja be a NotepadEX beépített MCP-szerverét, hogy a Claude 
   "mcpServers": {
     "notepadex": {
       "command": "/usr/bin/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -89,6 +99,7 @@ description: Kapcsolja be a NotepadEX beépített MCP-szerverét, hogy a Claude 
 <h2 id="troubleshooting">Ha nem csatlakozik</h2>
 <ul>
 <li>Ellenőrizze, hogy az oldal szerint be van-e kapcsolva a szerver. A <b>Cannot listen on port</b> azt jelenti, hogy egy másik program vagy egy másik NotepadEX foglalja a portot: válasszon másikat, és frissítse a címet a kliensében.</li>
+<li>Ha a NotepadEX azt írja, hogy egy kulcs nélküli programot elutasított, másolja be újra az asszisztens beállítását. Lásd: <a href="#key">a kulcs</a>.</li>
 <li>A Claude Code-nak ugyanazon a számítógépen kell futnia, mint a NotepadEX-nek.</li>
 <li>A Claude Desktopnál ellenőrizze, hogy a konfigurációban lévő elérési út oda mutat-e, ahová a NotepadEX telepítve van, és a szerkesztés után indítsa újra a Claude Desktopot.</li>
 </ul>

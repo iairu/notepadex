@@ -1,15 +1,15 @@
 title: Resurser
-summary: Resurser för NotepadEX: licensen GPL-3.0, källkoden, verifiering av versioner, varumärkesboken och läget för insticksprogram, översättningar och UDL-filer.
+summary: NotepadEX resurser: GPL-3.0-licensen, källkoden, verifiering av utgåvor, varumärkesboken och var du hittar insticksprogram, översättningar och UDL-filer.
 seotitle: NotepadEX resurser: licens, källkod, insticksprogram
-updated: 2026-12-08
+updated: 2026-12-30
 ---
 <h1 class="title">Resurser</h1>
 
 <h2 class="heading sub">Tillstånd att använda NotepadEX</h2>
-<p>Du behöver inget tillstånd för att använda NotepadEX. Installera det på så många datorer du vill, hemma eller på jobbet, även för kommersiellt bruk. NotepadEX är fri programvara under <a href="{{repo}}/blob/main/LICENSE">GNU General Public License, version 3</a>, samma licens som Notepad++, som det härstammar från.</p>
+<p>Du behöver inget tillstånd för att använda NotepadEX. Installera det på så många datorer du vill, hemma eller på jobbet, även för kommersiellt bruk. NotepadEX är fri programvara under <a href="{{repo}}/blob/main/LICENSE">GNU General Public License, version 3 eller senare</a>. Det härstammar från, och använder kod från, Notepad++ (GPL version 3) och Zed via förgreningen zedex (GPL version 3 eller senare, med några biblioteks-crates under Apache License 2.0, som är förenliga med GPL). Licensfilen innehåller villkoren från båda projekten. <a href="/terms/">Användarvillkoren</a> förklarar med enkla ord vad det innebär för dig och för det du bidrar med.</p>
 
 <h2 class="heading sub">Åtkomst till källkodsrepot</h2>
-<p>Källkoden finns på GitHub: <a href="{{repo}}">iairu/notepadex</a>. Pull requests kontrolleras automatiskt: formatering, Clippy med varningar som fel, testerna och ett release-bygge för Windows. <a href="{{repo}}#contributing">README</a> beskriver hur du kör samma kontroller innan du skickar en ändring.</p>
+<p>Källkoden finns på GitHub: <a href="{{repo}}">iairu/notepadex</a>. Alla kan skicka en ändring: <a href="{{repo}}/blob/develop/CONTRIBUTING.md">CONTRIBUTING.md</a> säger hur, och vilka kontroller som ska köras först.</p>
 
 <h2 class="heading sub">Äldre versioner</h2>
 <p>Den aktuella versionen är <a href="{{latest}}">{{version}}</a>. Alla versioner finns kvar på <a href="{{repo}}/releases">GitHubs sida för releaser</a> och i <a href="/downloads/">listan med nedladdningar</a>.</p>
@@ -17,19 +17,19 @@ updated: 2026-12-08
 <h2 class="heading sub">Verifiering av versioner</h2>
 <p>Varje versionsfil, installationsprogrammet och zip-filen, har en <code>.sha256</code>-fil bredvid sig. När du har laddat ner båda jämför du kontrollsumman i PowerShell:</p>
 <pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
-<p>Utdata måste stämma med innehållet i <code>.sha256</code>-filen. Versionerna är inte kodsignerade än, och det finns ingen GPG-nyckel för versioner än.</p>
+<p>Utdata måste stämma med innehållet i <code>.sha256</code>-filen. Den filen är också signerad: <a href="/code-signing-policy/#check">policyn för kodsignering</a> säger hur du kontrollerar den. Själva paketen är inte kodsignerade än.</p>
 
 <h2 class="heading sub">Binära översättningar</h2>
-<p>Inte porterade än. NotepadEX kommer att läsa det klassiska filformatet för översättningar, så att en befintlig översättning fortsätter att fungera.</p>
+<p>Menyerna, dialogrutorna och meddelandena finns på omkring 90 språk, från översättningarna av Notepad++. <a href="/docs/customize/interface-language/">Interface language</a> säger hur du byter språk.</p>
 
 <h2 class="heading sub">Insticksprogram</h2>
-<p>Insticksprogram har inte porterats än. Stöd för insticksprogram ingår i porteringen. Separat installerar menyn Zed Extensions tillägg från Zeds tilläggsregister: teman, språk och kodsnuttar.</p>
+<p>NotepadEX kör <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++-insticksprogram</a> i Windows, <a href="/docs/extensions/zed-extensions/">Zed-tillägg</a> på alla system och <a href="/docs/extensions/notepadex-plugins/">egna insticksprogram</a>, som hålls borta från dina filer. Små uppgifter kan vara <a href="/docs/extensions/lua-scripts/">Lua-skript</a>.</p>
 
 <h2 class="heading sub">Filer för användardefinierade språk</h2>
-<p>Inte porterade än. NotepadEX kommer att läsa befintliga filer för användardefinierade språk som de är. Se <a href="/online-help/">Onlinehjälp</a> för dokumentationen.</p>
+<p>NotepadEX läser befintliga <a href="/docs/code/user-defined-languages/">filer för användardefinierade språk</a> som de är, och sparar sina egna i samma format.</p>
 
 <h2 class="heading sub">Ersätta Anteckningar</h2>
-<p>Inte tillgängligt än. Installationsprogrammet kan låta NotepadEX öppna .md- och .txt-filer. Hur du ersätter själva Anteckningar i Windows kommer att dokumenteras med den första versionen.</p>
+<p>Installationsprogrammet kan låta NotepadEX öppna .md- och .txt-filer, och <strong>Inställningar &gt; Filassociering</strong> lägger till fler typer. Det ersätter inte själva Windows Anteckningar.</p>
 
 <h2 class="heading sub">Varumärkesbok och logotyp</h2>
 <p>Logotypen, NotepadEX-paletten och reglerna för hur de används finns i <a href="/brand/">varumärkesboken</a>. Ladda ner logotypen som SVG, PNG och ICO från sidan med <a href="/brand/downloads/">logotypfiler</a>. Använd den kombinerade logotypen överallt där projektet nämns vid namn.</p>

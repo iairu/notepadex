@@ -1,0 +1,41 @@
+<!--
+title: Chuyển Markdown sang và từ Word, EPUB và HTML
+nav: Word, EPUB và HTML
+seo: Chuyển Markdown sang và từ Word, EPUB
+description: Xuất Markdown từ NotepadEX ra Word, EPUB hay trang web, có hình, bảng, công thức, và nhập các tệp đó thành Markdown. Không cần Pandoc.
+-->
+<p>NotepadEX xuất tài liệu Markdown thành tài liệu Word, sách EPUB hoặc trang web, và biến tài liệu Word, sách EPUB, trang web thành Markdown. Bộ chuyển đổi là một phần của chương trình: không cần cài gì, và chạy ngoại tuyến trên máy tính và trong ứng dụng web.</p>
+
+<h2>Xuất Markdown</h2>
+<p>Khi tài liệu Markdown đang ở phía trước, chọn <b>Tệp &gt; Export Markdown</b> và một trong:</p>
+<ul>
+<li><b>Word Document (.docx)</b>: với tiêu đề, danh sách, bảng, chú thích cuối trang và ô đánh dấu của Word. Công thức thành phương trình sửa được trong Word.</li>
+<li><b>EPUB Book (.epub)</b>: sách EPUB 3 có chương và mục lục, cho máy đọc sách.</li>
+<li><b>Web Page (.html)</b>: một tệp chứa luôn hình ảnh. Mở được trong mọi trình duyệt không cần kết nối, màu sáng hoặc tối.</li>
+</ul>
+<figure><img src="/docs-img/export-markdown.webp" alt="Menu Export Markdown của NotepadEX mở trên một tài liệu Markdown, với Word Document, EPUB Book và Web Page"><figcaption>File &gt; Export Markdown.</figcaption></figure>
+<p>Cho PDF, dùng <a href="/docs/files/printing/#pdf-file">Print to File (PDF)</a>.</p>
+<h3>Được xuất những gì</h3>
+<p>Tiêu đề, danh sách và danh sách việc, bảng, trích dẫn và cảnh báo, mã, liên kết, chú thích cuối trang, danh sách định nghĩa, <code>$math$</code>, sơ đồ Mermaid, và hình từ tệp, địa chỉ web và địa chỉ <code>data:</code>. Nếu không tìm thấy hình hoặc không vẽ được sơ đồ, tệp vẫn được ghi, và thông báo liệt kê những gì thiếu.</p>
+<p>Tiêu đề, tác giả, ngày và ngôn ngữ lấy từ YAML ở đầu tài liệu. Sách EPUB cũng lấy bìa từ đó:</p>
+<pre><code>---
+title: Field report
+author: [Ada Lovelace, Grace Hopper]
+date: 2026-12-22
+lang: en
+cover: cover.jpg
+---</code></pre>
+
+<h2>Nhập thành Markdown</h2>
+<p>Chọn <b>Tệp &gt; Import as Markdown...</b> rồi chọn tài liệu Word (<code>.docx</code>), sách EPUB hoặc trang web. NotepadEX hỏi lưu Markdown ở đâu, đặt hình vào thư mục bên cạnh (<code>report-media</code> cho <code>report.md</code>) rồi mở. Trong ứng dụng web, Markdown mở trong thẻ mới với hình bên trong.</p>
+<ul>
+<li>Phương trình của Word và MathML thành <code>$math$</code>.</li>
+<li>Chú thích cuối trang, bảng, danh sách lồng và ô đánh dấu giữ nguyên bản chất.</li>
+<li>Thay đổi được theo dõi được đọc như đã chấp nhận. Bình luận, đầu trang, chân trang và mục lục bị bỏ.</li>
+</ul>
+
+<p>Ứng dụng máy tính đọc các tệp này trong <a href="/docs/files/image-and-pdf-viewers/#protection">tiến trình bị khóa chặt</a>, nên tệp độc hại không chạm được đến tệp khác của bạn.</p>
+
+<h2>Những gì không còn</h2>
+<p>Markdown không có phông, màu, bố cục trang hay ô gộp, nên chúng bị bỏ khi nhập. Tệp <code>.doc</code> cũ phải lưu lại thành <code>.docx</code> trước, và sách điện tử có chống sao chép không đọc được.</p>
+<p>Để làm trang web từ cả thư mục ghi chú, xem <a href="/docs/notes/publish-as-website/">Xuất bản ghi chú thành trang web</a>.</p>

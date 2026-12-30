@@ -1,0 +1,46 @@
+<!--
+title: 将笔记发布为网站
+nav: 发布为网站
+seo: 将笔记文件夹变成网站
+description: 在 NotepadEX 中用你的 Markdown 笔记制作网站，带有效链接、搜索、关系图谱和图表，是任何网站主机都能使用的纯文件。无需账号，也可直接从磁盘打开使用。
+-->
+<p>NotepadEX 将笔记文件夹变成网站：每篇笔记成为一个页面，包含其链接、图片、公式、代码和图表。网站带搜索、笔记树和关系图谱。它是一个纯文件的文件夹，任何网站主机都能托管，也可从你的磁盘直接使用。</p>
+<figure><img src="/docs-img/published-notes.webp" alt="由笔记生成的网站：左侧是笔记树、Garden 笔记，以及 compost 的搜索结果"><figcaption>一篇已发布的笔记，正在搜索“compost”。</figcaption></figure>
+
+<h2>制作网站</h2>
+<ol>
+<li>选择 <b>文件 &gt; Publish Notes as Website...</b></li>
+<li>检查笔记文件夹和网站文件夹。如不更改，<code>Field notes</code> 的网站会放到它旁边的 <code>Field notes website</code>。</li>
+<li>点击 <b>Publish</b>，然后点击 <b>Open Website</b> 查看。</li>
+</ol>
+<figure><img src="/docs-img/publish-notes.webp" alt="“将笔记发布为网站”窗口，含笔记文件夹、网站文件夹、标题、首页和 Publish 按钮"><figcaption>文件 &gt; Publish Notes as Website。</figcaption></figure>
+<p>不会向任何地方发送任何内容。要将网站上线，请把该文件夹上传到网站主机，例如 GitHub Pages、Netlify 或你自己的服务器。</p>
+<p>更改笔记后，重新发布到同一文件夹。NotepadEX 更新页面并删除对应笔记已不存在的页面。它绝不更改或删除不是自己生成的文件。</p>
+<p>在网页版中，<b>Download</b> 将网站保存为 zip 压缩包。</p>
+
+<h2 id="choose">选择发布内容</h2>
+<p>文件夹中的所有笔记都会发布，带以下<a href="/docs/files/note-properties-and-queries/">属性</a>的除外：</p>
+<pre><code>---
+publish: false
+---</code></pre>
+<p>要只发布部分笔记，请开启 <b>Only notes with the property publish: true</b> 并给这些笔记添加该属性。</p>
+<p>以下内容留在你手中：</p>
+<ul>
+<li>图片和其他文件，除非已发布的笔记链接到它们</li>
+<li><code>%%</code> 与 <code>%%</code> 之间的文本</li>
+<li>笔记的属性（标题、日期、描述、作者和标签除外）</li>
+<li>隐藏的文件和文件夹。</li>
+</ul>
+<p>指向未发布笔记的链接会变成纯文本，因此仍能读到其名称或链接文字。</p>
+
+<h2 id="contents">网站包含什么</h2>
+<ul>
+<li><b>链接</b>：<code>[[wiki links]]</code>、指向标题的链接和嵌入笔记都有效，每个页面列出链接到它的笔记。</li>
+<li>在所有笔记文本中边输入边<b>搜索</b>。</li>
+<li><b>Graph</b>：所有笔记及其链接。点击笔记即可打开。</li>
+<li><b>Tags</b>，以及所有笔记的列表。</li>
+<li><b>图表</b>：笔记中的 Mermaid，以及 <a href="/docs/files/excalidraw-and-drawio/">Excalidraw、draw.io</a> 和 <a href="/docs/files/umlet-diagrams/">UMLet</a> 文件。<a href="/docs/notes/canvas/">画布</a>变成链接可用的页面。</li>
+</ul>
+<figure><img src="/docs-img/published-graph.webp" alt="网站的关系图谱页面：彩色点代表笔记，连线代表它们的链接"><figcaption>网站的关系图谱。</figcaption></figure>
+<p>页面的浅色或深色跟随读者系统，并适配手机。除你的笔记本身显示的网络图片外，网站不从其他地方加载任何内容。</p>
+<p>首页是你在 <b>Front page</b> 下选择的笔记。<b>Automatic</b> 采用名为 <code>index</code>、<code>Home</code> 或 <code>README</code> 的笔记，否则显示所有笔记的列表。</p>

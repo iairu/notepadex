@@ -1,7 +1,7 @@
 <!--
 title: Afbeeldings- en pdf-viewer
 seo: Afbeeldingen en pdf-bestanden bekijken
-description: NotepadEX toont afbeeldingen en pdf's in hun tabblad in plaats van als bytes: zoomen, passend maken, pdf-tekst zoeken en kopiëren, of als tekst openen.
+description: NotepadEX toont afbeeldingen en PDF’s in hun tabblad in plaats van als bytes: zoom, snijd bij, kopieer tekst eruit of open ze als tekst, als in Notepad++.
 -->
 <p>Open je een afbeelding of een pdf in Notepad++, dan krijg je een scherm vol binaire tekens. NotepadEX toont het bestand zoals het bedoeld is, zoals Zed dat doet, en laat je de bytes toch als tekst openen als je dat wilt.</p>
 
@@ -11,11 +11,25 @@ description: NotepadEX toont afbeeldingen en pdf's in hun tabblad in plaats van 
 <ul>
 <li>Zoom met <kbd>Ctrl</kbd> en het muiswiel, <kbd>Ctrl+Plus</kbd> en <kbd>Ctrl+Minus</kbd>, of de knoppen. <b>Fit</b> past de afbeelding in het tabblad en <b>100%</b> toont haar op ware grootte.</li>
 <li>Sleep de afbeelding om haar te verplaatsen als ze groter is dan het tabblad.</li>
+<li><kbd>Ctrl+C</kbd> of <b>Bewerken &gt; Kopiëren</b> kopieert de hele afbeelding als afbeelding, op eigen grootte, om in een ander programma te plakken.</li>
+<li><b>Crop</b> zet een kader over de afbeelding, zie <a href="#crop-images">Een afbeelding bijsnijden</a>.</li>
 <li><b>Open as Text</b>, of <b>Beeld &gt; Show Image as Text</b>, toont de bytes van het bestand in de editor.</li>
+<li><b>Copy Text</b> leest de tekst in de afbeelding en kopieert die naar het klembord. Klik er met rechts op voor <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<h3 id="crop-images">Een afbeelding bijsnijden</h3>
+<ol>
+<li>Klik in de kopbalk op <b>Crop</b> en sleep over het deel dat je wilt behouden. Sleep het kader om het te verplaatsen, of de zijden en hoeken om de grootte te wijzigen. De pijltoetsen verplaatsen het één pixel, met <kbd>Shift</kbd> tien.</li>
+<li><b>Shape</b> houdt het kader in verhouding, zoals 1:1 of 16:9. De twee getallen zijn de breedte en hoogte in pixels: versleep ze, of klik er een aan om het te typen. <b>Fit to Content</b> laat randen met één kleur weg.</li>
+<li>Druk op <kbd>Enter</kbd> of <b>Apply Crop</b>. <kbd>Esc</kbd> laat de afbeelding zoals ze is.</li>
+</ol>
+<p><kbd>Ctrl+Z</kbd> maakt het ongedaan, en het bestand verandert pas als je het opslaat met <kbd>Ctrl+S</kbd>. De afbeelding behoudt haar indeling, haar kleurprofiel en de datum en plaats in een foto. Geanimeerde GIF’s behouden al hun frames. Zolang het kader openstaat, kopieert <kbd>Ctrl+C</kbd> alleen wat erin staat.</p>
+<p>JPEG-afbeeldingen worden opnieuw gecomprimeerd, in hoge kwaliteit. WebP-afbeeldingen worden zonder verlies weggeschreven, waardoor het bestand groter kan worden. Geanimeerde PNG- en WebP-afbeeldingen, TIFF-bestanden met meerdere pagina’s, cursors en pictogrammen met meerdere formaten kunnen niet worden bijgesneden.</p>
+
+<h3 id="text-in-pictures">Tekst in afbeeldingen</h3>
+<p>Afbeeldingen van tekst worden ook in documenten tekst. Plak een schermafbeelding met <kbd>Ctrl+V</kbd> in een document en de tekst ervan wordt bij de cursor geplakt, of gebruik <b>Bewerken &gt; Paste Text from Picture (OCR)</b>. De tekst wordt op je computer gelezen door een ingebouwde OCR-engine die het Latijnse alfabet leest. De modellen (12 MB) worden bij het eerste gebruik gedownload.</p>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="Desktop"><p>Alle bovenstaande indelingen openen in de viewer.</p></div><!-- /panel -->
-<div data-os="web" data-label="Web-app"><p>De web-app toont PNG-, BMP- en ICO-bestanden in de viewer; andere afbeeldingen openen als tekst.</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="Desktop"><p>Alle bovenstaande formaten openen in de weergave, en de tekst van afbeeldingen kan worden gekopieerd.</p></div><!-- /panel -->
+<div data-os="web" data-label="Web-app"><p>De web-app toont PNG-, BMP- en ICO-bestanden in de weergave; andere afbeeldingen openen als tekst. De tekst van afbeeldingen lezen kan alleen in de desktop-app.</p></div><!-- /panel -->
 </div><!-- /os -->
 
 <h2 id="pdf">Pdf-bestanden</h2>
@@ -25,20 +39,45 @@ description: NotepadEX toont afbeeldingen en pdf's in hun tabblad in plaats van 
 <li><b>Page</b>: de pagina waarop je bent. Typ een nummer om naar die pagina te gaan.</li>
 <li><b>Zoom</b>: <b>Automatic</b>, <b>Fit Width</b> of <b>Fit Page</b>, of de knoppen &minus; en +. <kbd>Ctrl</kbd> met het muiswiel, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> en <kbd>Ctrl+0</kbd> werken ook.</li>
 <li><b>Search</b>: druk op <kbd>Ctrl+F</kbd>, typ, en gebruik dan <kbd>Enter</kbd> en <kbd>Shift+Enter</kbd> voor de volgende en vorige overeenkomst.</li>
+<li><b>Beeld</b>: de ene pagina na de andere, twee pagina's naast elkaar, of twee met een omslagpagina. Het papier kan het origineel, sepia of donker zijn. Afbeeldingen behouden hun kleuren op donker papier. NotepadEX onthoudt beide keuzes.</li>
 <li>Sleep over de tekst om die te selecteren. <kbd>Ctrl+C</kbd> kopieert hem en <kbd>Ctrl+A</kbd> selecteert alles.</li>
 </ul>
+<p>Een met een wachtwoord beveiligde PDF vraagt erom als je hem opent.</p>
 <figure><img src="/docs-img/pdf-search.webp" alt="Een woord gevonden in een pdf, met de overeenkomsten gemarkeerd op de pagina"><figcaption>Een pdf doorzoeken met Ctrl+F.</figcaption></figure>
 <figure><img src="/docs-img/pdf-selection.webp" alt="Een alinea van een pdf met de muis geselecteerd, klaar om te kopiëren"><figcaption>Tekst selecteren om te kopiëren.</figcaption></figure>
 
-<h3 id="pdf-review">PDF's becommentariëren en invullen</h3>
+<figure><img src="/docs-img/pdf-thumbnails.webp" alt="Een PDF met links een paneel met kleine afbeeldingen van de pagina's, de huidige pagina gemarkeerd"><figcaption>Miniaturen van de pagina's.</figcaption></figure>
+
+<h3 id="pdf-review">PDF's beoordelen en invullen</h3>
+<figure><img src="/docs-img/pdf-review.webp" alt="Een PDF met gemarkeerde tekst, links de lijst met opmerkingen en een opmerking die wordt geschreven"><figcaption>Markeringen en opmerkingen.</figcaption></figure>
 <ul>
-<li><b>Contents</b>: de inhoudsopgave van de PDF in een paneel links, met ernaast <b>Comments</b>, de lijst van alle opmerkingen. Klik op een item om ernaartoe te gaan.</li>
-<li><b>Koppelingen</b>: Een klik brengt u naar de pagina of opent het webadres. ⏴ in de kop brengt u terug.</li>
-<li><b>Highlight</b>: selecteer tekst en klik op <b>Highlight</b>, of klik er eerst op en sleep over de tekst. De stip ernaast bevat de kleuren, <b>Underline</b> (onderstrepen) en <b>Strikethrough</b> (doorhalen).</li>
-<li><b>Comment</b>: plaatst een opmerking bij de geselecteerde tekst, of op de plek waar u daarna klikt. Klik op een opmerking of markering om die te wijzigen, te beantwoorden of te verwijderen.</li>
+<li><b>Contents</b>: opent links een paneel met de inhoudsopgave van de PDF, <b>Comments</b>, de lijst met alle opmerkingen, en <b>Thumbnails</b>, kleine afbeeldingen van de pagina's. Klik op een item of afbeelding om ernaartoe te gaan. Sleep de rand van het paneel om meer of minder miniaturen naast elkaar te passen. NotepadEX onthoudt welke van de drie je het laatst hebt gebruikt.</li>
+<li><b>Koppelingen</b>: klik op een koppeling om naar haar pagina te gaan of haar webadres te openen. ⏴ in de koptekst brengt je terug.</li>
+<li><b>Highlight</b>: selecteer tekst en druk op <b>Highlight</b>, of druk er eerst op en sleep over de tekst. De stip ernaast bevat de kleuren, <b>Onderstrepen</b> en <b>Strikethrough</b>.</li>
+<li><b>Commentaar</b>: plaats een opmerking bij de geselecteerde tekst, of op de plek waarop je daarna klikt. Klik op een opmerking of markering om ze te wijzigen, te beantwoorden of te verwijderen.</li>
 <li><b>Formulieren</b>: klik op een veld om te typen, aan te vinken of te kiezen. <kbd>Tab</kbd> gaat naar het volgende veld.</li>
 </ul>
-<p>Wijzigingen worden deel van de PDF, dus andere PDF-programma's tonen ze ook. <kbd>Ctrl+S</kbd> slaat ze op en <kbd>Ctrl+Z</kbd> maakt ze ongedaan. Versleutelde PDF's kunt u lezen maar niet wijzigen, en scripts in formulieren worden niet uitgevoerd.</p>
+<p>Wijzigingen worden deel van de PDF, dus andere PDF-programma's tonen ze ook. <kbd>Ctrl+S</kbd> slaat ze op en <kbd>Ctrl+Z</kbd> maakt ze ongedaan. Versleutelde PDF's kunnen worden gelezen maar niet gewijzigd, en scripts in formulieren draaien niet.</p>
+
+<h3 id="pdf-edit">PDF's bewerken</h3>
+<p>Druk op <b>Edit PDF</b> in de koptekst. Er verschijnt een balk met de gereedschappen, en de tekstregels en afbeeldingen van de pagina krijgen een kader als je ze aanwijst.</p>
+<ul>
+<li><b>Tekst</b>: klik op een regel en typ eroverheen. <kbd>Enter</kbd> behoudt de wijziging en <kbd>Esc</kbd> laat haar vallen. Sleep een regel, of druk op de pijltoetsen, om hem te verplaatsen (met <kbd>Shift</kbd> in grotere stappen). De balk bevat grootte en kleur, en <kbd>Del</kbd> verwijdert hem. Elke regel staat op zichzelf: de regels eronder verschuiven niet.</li>
+<li><b>Pictures</b>: sleep een afbeelding om haar te verplaatsen, of haar hoeken om de grootte te wijzigen. <b>Picture&hellip;</b> zet er een van jezelf op de pagina.</li>
+<li><b>Tekstvakken en tekeningen</b>: <b>Text Box</b>, <b>Pen</b>, lijnen, pijlen, rechthoeken en ellipsen, met kleur, vulling, lijndikte en dekking. Houd <kbd>Shift</kbd> ingedrukt voor een rechte lijn, een vierkant of een cirkel.</li>
+<li><b>Pages</b>: het menu <b>Page</b> draait, snijdt bij, dupliceert, verwijdert en haalt pagina’s uit het document, en voegt lege pagina’s of pagina’s uit een andere PDF in. Selecteer onder <b>Thumbnails</b> meerdere pagina’s met <kbd>Ctrl</kbd> of <kbd>Shift</kbd>, sleep ze in een nieuwe volgorde of klik er met de rechtermuisknop op.</li>
+</ul>
+<h3 id="pdf-crop">Pagina’s bijsnijden</h3>
+<p>Klik in de kopbalk op <b>Crop</b> en sleep over het deel van de pagina dat zichtbaar moet zijn. <b>Fit to Content</b> laat de lege randen weg. Kies <b>This Page</b>, of <b>All Pages</b> om van elke pagina evenveel af te snijden, en druk op <kbd>Enter</kbd> of <b>Apply Crop</b>. Wil je een aantal pagina’s bijsnijden, selecteer ze dan onder <b>Thumbnails</b>, klik er met de rechtermuisknop op en kies <b>Crop Pages&hellip;</b></p>
+<p>Bijsnijden verbergt wat buiten het kader valt, het verwijdert het niet: <b>Remove Crop</b> in het menu <b>Page</b> toont het weer, en dat kan iedereen die het bestand heeft, ook bij een opgeschoonde kopie.</p>
+
+<h3 id="pdf-edits">Wat een bewerking in het bestand achterlaat</h3>
+<p>Een bewerking wordt aan het eind van de PDF toegevoegd, zodat dat snel gaat en andere programma's dezelfde pagina's tonen. Het bestand bevat dus nog wat je hebt verwijderd. Wil je een PDF weggeven zonder dat, kies dan <b>Page &gt; Save Clean Copy&hellip;</b>, dat een nieuw bestand schrijft met alleen wat de pagina's nu tonen.</p>
+
+<h2 id="protection">Bescherming tegen schadelijke bestanden</h2>
+<p>Een afbeelding of PDF van een vreemde kan zo zijn gemaakt dat ze het programma dat haar opent aanvalt. In de desktop-app leest NotepadEX afbeeldingen en PDF's daarom in een apart, afgeschermd proces, dat je bestanden niet kan openen, het internet niet kan gebruiken en geen andere programma's kan starten. Laat een schadelijk bestand het crashen, dan blijft alleen dat bestand dicht: NotepadEX en je documenten gaan door.</p>
+<p>Word-, EPUB- en Excel-bestanden en webpagina's die je importeert, worden ook zo gelezen, elk in een eigen proces.</p>
+<p>Laat je systeem NotepadEX het afgeschermde proces niet starten, dan zegt NotepadEX dat en leest het bestand niet. <b>Open Without Protection</b>, of <b>Continue Without Protection</b> voor Office-bestanden, leest bestanden zonder bescherming totdat je NotepadEX sluit. Gebruik dit alleen voor bestanden die je vertrouwt.</p>
 
 <h2 id="turn-off">De viewers uitzetten</h2>
 <p>Om afbeeldingen of pdf-bestanden telkens als tekst te openen, zoals Notepad++ doet, vink je <b>Beeld &gt; Image Viewer</b> of <b>Beeld &gt; PDF Viewer</b> uit. <b>Open as Text</b> in de kop van de viewer doet dat voor één bestand.</p>

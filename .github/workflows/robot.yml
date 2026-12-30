@@ -1,8 +1,9 @@
 name: Test robot
 
-# Optional: runs only when someone starts it (Actions > Test robot > Run
-# workflow). No push, pull request or release starts it or waits for it,
-# because it takes many Actions minutes.
+# Runs every night on develop, and when someone starts it (Actions > Test
+# robot > Run workflow). No push, pull request or release starts it or waits
+# for it, because it takes long. A night that fails opens an issue
+# (report-failure.yml).
 #
 # It uses NotepadEX at random, kills it in the middle of things, starts it
 # again and looks whether any text was lost (docs/ROBOT.md). The tests of
@@ -10,6 +11,9 @@ name: Test robot
 # an artifact, with the steps to repeat them.
 
 on:
+  schedule:
+    # in UTC
+    - cron: '43 0 * * *'
   workflow_dispatch:
     inputs:
       minutes:
@@ -34,7 +38,7 @@ env:
   # as in build-caches.json, to use what is cached
   CARGO_PROFILE_DEV_DEBUG: 0
   CARGO_NET_RETRY: 5
-  NEX_ROBOT_MINUTES: ${{ inputs.minutes }}
+  NEX_ROBOT_MINUTES: ${{ inputs.minutes || '60' }}
   NEX_ROBOT_SEED: ${{ inputs.seed || format('{0}00000', github.run_number) }}
   NEX_ROBOT_KEEP: ${{ github.workspace }}/target/robot
 
@@ -43,6 +47,10 @@ jobs:
     name: Test robot (Linux)
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    defaults:
+      run:
+        # (with pipefail, so that tee does not hide a failure)
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install the build libraries
@@ -56,7 +64,9 @@ jobs:
         with:
           name: linux-test
       - name: Use, kill and start NotepadEX
-        run: cargo test -p notepadex --locked robot::no_text_is_lost -- --nocapture
+        run: |
+          mkdir -p target/logs
+          cargo test -p notepadex --locked robot::no_text_is_lost -- --nocapture 2>&1 | tee target/logs/robot.log
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -64,3 +74,28 @@ jobs:
           if-no-files-found: ignore
           path: target/robot
           include-hidden-files: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: log-robot
+          if-no-files-found: ignore
+          path: target/logs
+
+  report:
+    name: Say that it failed
+    needs: robot
+    # (also when GitHub stopped it for taking too long; not for a try on a
+    # branch, or with a seed that somebody repeats)
+    if: ${{ !cancelled() && needs.robot.result != 'success' && github.ref == 'refs/heads/develop' && !inputs.seed }}
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/report-failure.yml
+    with:
+      name: Test robot
+      seed: ${{ inputs.seed || format('{0}00000', github.run_number) }}
+      repeat: >-
+        The number behind run- is the seed of that run. Its steps are in the artifact
+        robot of the workflow's run, for 90 days, and docs/ROBOT.md says how to
+        repeat them. To repeat all, start the workflow Test robot with the seed
+        above.

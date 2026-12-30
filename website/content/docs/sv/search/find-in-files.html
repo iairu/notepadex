@@ -15,11 +15,40 @@ description: Sök och ersätt i en mapp och dess undermappar med Sök i filer: f
 <li>Kryssa i <b>I alla undermappar</b> för att söka under den, och <b>I dolda mappar</b> för att ta med mappar som <code>.git</code>.</li>
 <li>Klicka på <b>Sök alla</b>.</li>
 </ol>
+<p>Träffar visas i panelen efter hand som de hittas, medan sökningen fortsätter. En rad ovanför räknar de genomsökta filerna. Vill du avsluta tidigt klickar du på <b>Stop</b> där eller i dialogen, där den tar <b>Sök alla</b>:s plats: träffarna som hittats hittills blir kvar.</p>
 <p>Matcha skiftläge, hela ord och sökläget, även <a href="/docs/search/regular-expressions/">reguljära uttryck</a>, fungerar som i ett enskilt dokument.</p>
 
 <h2>Ersätt i filer</h2>
-<p>Fyll i <b>Ersätt med</b> och klicka på <b>Ersätt i filer</b>. NotepadEX ber om bekräftelse och ändrar och sparar sedan varje matchande fil, även filer som inte är öppna.</p>
-<div class="callout warn"><p><b>Ersätt i filer kan inte ångras</b> för filer som inte var öppna, eftersom de sparas direkt. Använd <b>Sök alla</b> först för att kontrollera träffarna, och arbeta i en mapp under git, där <a href="/docs/code/git/">Git</a> visar och återställer ändringar.</p></div>
+<p>Fyll i <b>Ersätt med:</b> och klicka på <b>Ersätt i filer</b>. NotepadEX söker i bakgrunden och listar först varje ändring, med raden före och efter. Ingenting är ändrat än.</p>
+<ol class="steps">
+<li>Avmarkera ändringarna du inte vill ha, eller en hel fil. Klicka på en rad för att se den i redigeraren.</li>
+<li>Klicka på <b>Replace … matches in … files</b>. <b>Stop</b> avslutar tidigt, och det som ändrats hittills kan ångras.</li>
+<li>Ångra genom att klicka på <b>Ångra</b>, eller välj <b>Sök &gt; Undo Replace in Files</b> senare. Det återställer alla filer på en gång. Välj det igen för ersättningen före.</li>
+</ol>
+<p>Dokument som är öppna ändras i redigeraren och sparas inte. Övriga filer sparas direkt.</p>
+<p>En fil utelämnas, och fönstret säger varför, när den har ändrats efter sökningen, när den är skrivskyddad eller när dess kodning inte rymmer den nya texten.</p>
+
+<p>I en <a href="/docs/files/sftp/">fjärrmapp</a> ändras filerna på servern, enligt samma regler. All ny text skickas innan den första filen ändras, så en förlorad anslutning lämnar ingen fil halvskriven.</p>
+
+<h2 id="undo">Ångra en ersättning efter en omstart</h2>
+<p>Du kan ångra en ersättning i 30 dagar, även efter att du har stängt NotepadEX eller det har kraschat. För en från före en omstart säger NotepadEX först vad som ersattes, i hur många filer och när, och ångrar det när du klickar på <b>Ångra</b>. Om NotepadEX stängdes mitt i en ersättning talar det om det vid nästa start.</p>
+<ul>
+<li>De 20 senaste ersättningarna sparas. Filer som du har ändrat efter ersättningen utelämnas.</li>
+<li>Det som behövs för att ångra innehåller texten som ersattes. Den är <a href="/docs/files/sessions-and-backup/#encryption">krypterad som osparad text</a>.</li>
+<li>Ändringar i öppna <a href="/docs/files/password-protected-files/">lösenordsskyddade dokument</a> kan bara ångras tills du stänger NotepadEX.</li>
+<li>I webbappen fungerar Ångra tills du stänger sidan.</li>
+</ul>
+
+<h2 id="big-projects">Stora projekt</h2>
+<p>NotepadEX har ett index över mapparna i <a href="/docs/files/workspace-and-projects/">utforskaren</a>, så att en sökning bara öppnar de filer som kan innehålla en träff. Inget behöver ställas in: indexet byggs i bakgrunden när du öppnar en mapp, och andra mappar får ett när du har sökt i dem två gånger i samma session.</p>
+<ul>
+<li>Resultaten är desamma som utan index. Varje sökning kontrollerar storlek och tider för alla filer och läser dem som har ändrats.</li>
+<li>Ovanliga ord vinner mest. Sökningar på ett eller två tecken, eller på något de flesta filer innehåller, läser fortfarande filerna.</li>
+<li>En sökning som hittar miljontals träffar listar alla, och panelen rullar ändå mjukt, även med <b>Radbryt långa rader</b>. Av en mycket lång rad, som i en minifierad fil, visar panelen de första 2 048 tecknen, som Notepad++. Kopiering ger hela raden.</li>
+<li>Indexet finns i <code>search-index</code> i den här datorns inställningsmapp och synkroniseras inte. Det innehåller filernas namn och vilka grupper om tre tecken som förekommer i dem, inte deras text. Du kan ta bort det när som helst.</li>
+<li>Filer som OneDrive eller iCloud Drive bara håller online laddas inte ner för indexet.</li>
+<li>Fjärrmappar söks på sin server, utan index. Webbappen har inte heller något.</li>
+</ul>
 
 <h2>Sök i projekt</h2>
 <p>Fliken <b>Sök i projekt</b> söker i filerna i <a href="/docs/files/workspace-and-projects/">projektpanelerna</a> i stället för i en mapp. Kryssa i projektpanel 1, 2 eller 3 och välj sedan <b>Sök alla</b> eller <b>Ersätt i projekt</b>.</p>

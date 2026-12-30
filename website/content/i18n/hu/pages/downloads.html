@@ -1,13 +1,13 @@
 title: Letöltések
 summary: A NotepadEX letöltése Windowsra, macOS-re és Linuxra: telepítő, hordozható csomagok és SHA-256 kivonatok, vagy futtassa a webalkalmazást a böngészőben.
 seotitle: NotepadEX letöltése Windowsra, macOS-re és Linuxra | NotepadEX
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <h1 class="title">Letöltések</h1>
 <div class="notice">
   <p class="label">Jelenlegi verzió: {{version}}</p>
   <p class="actions">{{buttons}}</p>
-  <p class="small">A hordozható csomagok, a webalkalmazás csomagja és a SHA-256 kivonatok a <a href="{{latest}}">v{{version}} kiadási oldalán</a> találhatók. Az első változat még nincs digitálisan aláírva vagy hitelesítve, ezért a Windows és a macOS megnyitás előtt egyszer rákérdez.</p>
+  <p class="small">A hordozható csomagok, a webalkalmazás csomagja és az SHA-256 ellenőrző összegek a <a href="{{latest}}">v{{version}} kiadás oldalán</a> vannak. A csomagok még nincsenek kódaláírva és notarizálva, ezért a Windows és a macOS megnyitás előtt egyszer rákérdez.</p>
 </div>
 
 <h2 class="heading">Minden kiadás</h2>
@@ -24,12 +24,18 @@ updated: 2026-12-10
     <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>A macOS-alkalmazás Apple chipes és Intel-alapú Macekhez. Húzza az Alkalmazások mappába.</td></tr>
     <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>Csomag 64 bites Debianhoz, Ubuntuhoz és származékaikhoz.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>Hordozható csomag 64 bites, GTK 3-mal rendelkező Linuxhoz.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.AppImage</code></td><td>Egyetlen fájl, amely a legtöbb 64 bites Linux-rendszeren fut, telepítés nélkül.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>A webalkalmazás statikus fájlokként, saját szerveren való üzemeltetéshez.</td></tr>
     <tr><td><code>*.sha256</code></td><td>A fenti fájlok SHA-256 kivonata a letöltés ellenőrzéséhez.</td></tr>
+    <tr><td><code>*.sha256.minisig</code></td><td>Az egyes ellenőrző összegek aláírása. Lásd: <a href="/code-signing-policy/#check">Letöltés ellenőrzése</a>.</td></tr>
+    <tr><td><code>*.patch</code></td><td>Ami egy korábbi verzió óta változott. A NotepadEX a frissítéshez magától letölti.</td></tr>
     <tr><td>Forráskód</td><td>A címkézett forráskód zip és tar.gz formátumban a GitHubról.</td></tr>
   </tbody>
 </table>
 </div>
+<h2 class="heading" id="code-signing-policy">Kódaláírási irányelvek</h2>
+<p>A NotepadEX a SignPath Foundationnél jelentkezik a Windows-csomagjai aláírásáért: az ingyenes kódaláírást a <a href="https://signpath.io/">SignPath.io</a> biztosítja, a tanúsítványt a <a href="https://signpath.org/">SignPath Foundation</a>. Addig nincsenek aláírva. A <a href="/code-signing-policy/">kódaláírási irányelvek</a> leírják, ki hagyja jóvá a kiadásokat és hogyan ellenőrizhet egy letöltést, az <a href="/privacy/">adatvédelmi irányelvek</a> pedig azt, mit küld a NotepadEX az interneten.</p>
+
 <p class="muted small">32 bites x86 és ARM64 változatok még nem érhetők el.</p>
 
 <h2 class="heading" id="web-app">Webalkalmazás</h2>

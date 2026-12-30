@@ -1,0 +1,67 @@
+<!--
+title: Diagramas UMLet
+seo: UMLet: dibuja UML y abre archivos .uxf
+description: Dibuja diagramas de clases, secuencia, estados y más en NotepadEX con texto plano, abre y guarda los .uxf de UMLet y exporta a SVG, PDF o PNG.
+-->
+<p>NotepadEX abre como diagramas los archivos <code>.uxf</code> de <a href="https://www.umlet.com">UMLet</a> y los guarda de modo que UMLet los vuelva a abrir. <b>Archivo &gt; New UMLet Diagram</b> empieza uno. No se necesita Java.</p>
+<p>Lo que hace rápido a UMLet también está aquí: tomas elementos de una paleta y los describes con texto plano, sin cuadros de diálogo.</p>
+<figure><img src="/docs-img/umlet-diagram.webp" alt="Un diagrama de clases en NotepadEX con una paleta de elementos y el texto de la clase seleccionada al lado" width="1400" height="860" loading="lazy"><figcaption>Un diagrama, la paleta de elementos y el texto de la clase seleccionada.</figcaption></figure>
+
+<h2>Dibujar un diagrama</h2>
+<table>
+<thead><tr><th>Haz esto</th><th>Para</th></tr></thead>
+<tbody>
+<tr><td>Haz doble clic en un elemento de la paleta, o arrástralo</td><td>Añadirlo al diagrama</td></tr>
+<tr><td>Arrastra un elemento</td><td>Moverlo sobre una cuadrícula; las relaciones que tiene lo siguen, o se quedan si mantienes <kbd>Shift</kbd></td></tr>
+<tr><td>Arrastra un borde o una esquina del elemento seleccionado</td><td>Cambiar su tamaño</td></tr>
+<tr><td>Arrastra un extremo de una relación hasta el borde de un elemento</td><td>Unirlo ahí</td></tr>
+<tr><td>Arrastra la línea de una relación</td><td>Doblarla; tira del pliegue hasta dejarlo recto para quitarlo</td></tr>
+<tr><td>Arrastra el cuadrado del centro de una relación</td><td>Moverla entera</td></tr>
+<tr><td>Doble clic en un elemento del diagrama, <kbd>Ctrl+D</kbd></td><td>Duplicarlo</td></tr>
+<tr><td><kbd>Ctrl</kbd> y clic, <kbd>Ctrl</kbd> y arrastrar sobre el fondo</td><td>Seleccionar más, o seleccionar con un rectángulo</td></tr>
+<tr><td><kbd>G</kbd>, <kbd>U</kbd></td><td>Agrupar y desagrupar la selección</td></tr>
+<tr><td><kbd>Enter</kbd></td><td>Ir al texto del elemento seleccionado</td></tr>
+<tr><td>Teclas de flecha, <kbd>Delete</kbd></td><td>Desplazar un poco o borrar la selección</td></tr>
+<tr><td>Arrastra el fondo, <kbd>Ctrl</kbd> y la rueda</td><td>Moverte, hacer zoom</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Buscar texto en el diagrama</td></tr>
+</tbody>
+</table>
+<p>El clic derecho tiene colores, alineación, capas y el portapapeles. Cortar, copiar, pegar, deshacer y rehacer funcionan como en el editor.</p>
+
+<h2>Describir elementos con texto</h2>
+<p>El campo de abajo a la derecha contiene el texto del elemento seleccionado. Cada línea se muestra en él, y algunas tienen un significado:</p>
+<table>
+<thead><tr><th>Línea</th><th>Hace</th></tr></thead>
+<tbody>
+<tr><td><code>--</code></td><td>Una línea que cruza una clase, entre su nombre, atributos y operaciones</td></tr>
+<tr><td><code>*bold*</code>, <code>/italic/</code>, <code>_underlined_</code></td><td>El estilo del texto</td></tr>
+<tr><td><code>bg=yellow</code>, <code>fg=#3355ff</code></td><td>Colores, por nombre o como <code>#RRGGBB</code></td></tr>
+<tr><td><code>lt=&lt;&lt;-</code></td><td>La línea de una relación y sus extremos: <code>&lt;-</code> una flecha, <code>&lt;&lt;-</code> herencia, <code>&lt;&lt;&lt;&lt;-</code> una agregación, <code>&lt;&lt;&lt;&lt;&lt;-</code> una composición, <code>&lt;.</code> discontinua</td></tr>
+<tr><td><code>m1=0..n</code>, <code>r1=owner</code></td><td>Multiplicidad y rol al inicio de una relación; <code>m2</code> y <code>r2</code> en su final</td></tr>
+<tr><td><code>lw=2</code>, <code>fontsize=18</code>, <code>halign=left</code></td><td>Grosor de línea, tamaño del texto, alineación</td></tr>
+<tr><td><code>style=autoresize</code></td><td>El elemento es tan grande como su texto</td></tr>
+<tr><td><code>layer=2</code></td><td>Los elementos de capas superiores quedan encima</td></tr>
+</tbody>
+</table>
+<p><b>+ Property</b> las enumera todas para el elemento seleccionado, y <kbd>Ctrl+Space</kbd> completa la que estás escribiendo. Sin nada seleccionado, el campo contiene las notas del diagrama; <code>fontsize=</code> ahí cambia todo su texto.</p>
+
+<h2>Paletas</h2>
+<p>La lista sobre la paleta tiene 18: clases, casos de uso, actividades, secuencias, estados, paquetes, despliegues, diagramas de flujo, gráficas y más. Selecciona elementos de un diagrama y elige <b>Add to My Palette</b> en el menú del clic derecho para guardarlos para otros diagramas. En el escritorio, los archivos <code>.uxf</code> de la carpeta <code>umlet-palettes</code> de la carpeta de ajustes de NotepadEX también aparecen como paletas.</p>
+
+<h2>Exportar e imprimir</h2>
+<p><b>Exportar</b> encima del diagrama lo guarda como SVG, PDF, PNG, JPEG, GIF, BMP o EPS, y <b>Copy as Picture</b> lo pone en el portapapeles. <b>Archivo &gt; Imprimir</b> imprime el diagrama, ajustado a la página. En Windows se abre como PDF desde el que imprimir.</p>
+<p>La línea de comandos convierte archivos sin abrir ninguna ventana, con los modificadores que tiene UMLet:</p>
+<pre><code>notepadex -action=convert -format=pdf -filename="*.uxf"
+notepadex -action=convertoverwrite -format=svg -filename=shop.uxf -output=docs/shop.svg</code></pre>
+
+<h2 id="convert">Convertir a otro formato</h2>
+<p><b>Convert</b> encima del diagrama crea a partir de él un dibujo de Excalidraw, un diagrama de draw.io o un canvas en una pestaña nueva. El mismo botón en esos crea un diagrama UMLet. Consulta <a href="/docs/files/excalidraw-and-drawio/#convert">qué se conserva</a>.</p>
+
+<h2>Conviene saber</h2>
+<ul>
+<li>El diagrama se muestra con los colores de tu tema, también donde un elemento tiene un color como <code>bg=yellow</code>. El archivo conserva el suyo. <b>White</b> encima del diagrama los muestra sobre blanco, tal como se exporta.</li>
+<li><b>Open as Text</b> muestra el XML del archivo. Deshacer y guardar funcionan como en cualquier otro archivo.</li>
+<li>El texto puede ser un poco más estrecho o más ancho que en UMLet, que lo mide con otras fuentes.</li>
+<li>Los elementos con código Java propio se dibujan cuando el código se ciñe a los comandos de dibujo de UMLet.</li>
+</ul>
+<p>UMLet es la inspiración de este editor. El código es propio de NotepadEX; <b>? &gt; About UMLet</b> contiene los créditos.</p>

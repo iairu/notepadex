@@ -7,7 +7,7 @@ description: Usa la paleta de comandos (Ctrl+Shift+P) para ejecutar comandos, ab
 <figure><img src="/docs-img/title-bar.webp" alt="La barra de título de NotepadEX con el logotipo a la izquierda, un cuadro de búsqueda con el nombre del archivo en el centro y los botones de la ventana a la derecha"><figcaption>La barra de título de NotepadEX.</figcaption></figure>
 
 <h2 id="palette">La paleta de comandos</h2>
-<p>Pulsa <kbd>Ctrl+Shift+P</kbd> (<kbd>Cmd+Shift+P</kbd> en un Mac) o haz clic en el cuadro de búsqueda de la barra de título. El primer carácter que escribes decide qué hace la paleta:</p>
+<p>Pulsa <kbd data-fixed="">Ctrl+Shift+P</kbd> (<kbd>Cmd+Shift+P</kbd> en un Mac), o haz clic en el cuadro de búsqueda de la barra de título. El primer carácter que escribes decide lo que hace la paleta:</p>
 <table>
 <thead><tr><th>Escribe</th><th>Para</th></tr></thead>
 <tbody>
@@ -22,6 +22,7 @@ description: Usa la paleta de comandos (Ctrl+Shift+P) para ejecutar comandos, ab
 </tbody>
 </table>
 <p><kbd>Ctrl+Shift+P</kbd> la abre con <code>&gt;</code> ya escrito. Los comandos aparecen con su ruta de menú, así que <code>&gt;view wrap</code> encuentra <b>View: Word wrap</b>.</p>
+<p>Todas las listas de la paleta se ordenan igual: lo que más cuenta es lo bien que un resultado coincide con lo que has escrito, luego lo que has usado antes, lo más reciente y frecuente primero, y luego su importancia. Los comandos habituales como <b>File: Save</b> van antes que los raros, y los ajustes y entradas de menú contextual van al final. Antes de escribir nada, <code>&gt;</code> lista tus comandos usados recientemente y luego los habituales. NotepadEX los recuerda entre arranques, pero en la aplicación web solo hasta que se cierre la página.</p>
 <figure><img src="/docs-img/system-title-bar.webp" alt="La paleta de comandos con syn escrito, que muestra Syntax Highlighting: Toggle, View: Synchronize Vertical Scrolling y otros comandos que coinciden"><figcaption>Comandos que coinciden con <code>syn</code>.</figcaption></figure>
 <figure><img src="/docs-img/help-about-palette.webp" alt="La paleta de comandos con help: about escrito, que muestra About NotepadEX, About Notepad++ y About Zed"><figcaption>Están todas las entradas de menú, hasta los cuadros Acerca de.</figcaption></figure>
 <p>Los ajustes aparecen como <b>Preferences: Página: ajuste</b>; al elegir uno, Preferencias se abre en ese control. Consulta <a href="/docs/customize/preferences/#find">Encontrar un ajuste</a>.</p>
@@ -31,5 +32,6 @@ description: Usa la paleta de comandos (Ctrl+Shift+P) para ejecutar comandos, ab
 <ul>
 <li><b>Use the system's title bar</b>: Windows, macOS o tu escritorio de Linux dibujan el título, el marco y los botones en lugar de NotepadEX. La paleta sigue estando en <kbd>Ctrl+Shift+P</kbd>.</li>
 <li><b>Command Palette: Disable</b>: <kbd>Ctrl+Shift+P</kbd> y el cuadro de búsqueda de la barra de título dejan de abrir la paleta, y <kbd>Ctrl+Shift+P</kbd> vuelve a ser <b>Macro &gt; Reproducir</b>, como en Notepad++. Ir a un símbolo y los comandos de barra conservan sus listas, y todos los comandos siguen en los menús.</li>
+<li><b>Command Palette: Move to an icon in the title bar</b>: una lupa a la izquierda de los botones de ventana abre la paleta en lugar del cuadro de búsqueda, y el centro de la barra de título muestra solo el título.</li>
 </ul>
-<p>Arrastra la barra de título de NotepadEX para mover la ventana y haz doble clic en ella para maximizarla; los bordes y las esquinas de la ventana la redimensionan. En la aplicación web, la pestaña y la barra de direcciones del navegador ocupan el lugar de la barra de título, y la paleta funciona igual.</p>
+<p>Arrastra la barra de título de NotepadEX para mover la ventana y haz doble clic en ella para maximizarla; los bordes y esquinas de la ventana la redimensionan. En un Mac, la barra de título tiene los botones de ventana propios del sistema a la izquierda y el logotipo junto al cuadro de búsqueda, y el doble clic hace lo que indique Ajustes del Sistema. En la aplicación web, la pestaña y la barra de direcciones del navegador hacen de barra de título, y la paleta funciona igual.</p>

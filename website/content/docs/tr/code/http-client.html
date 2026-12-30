@@ -1,0 +1,134 @@
+<!--
+title: HTTP istemcisi
+seo: .http dosyaları için HTTP istemcisi
+description: .http dosyasına HTTP istekleri yazın, düzenleyiciden gönderin ve yanıtı yanında okuyun; WebSocket, gRPC, test betikleri, değişkenler ve cURL ile.
+-->
+<p>Bir <code>.http</code> ya da <code>.rest</code> dosyasına HTTP istekleri yazın, düzenleyiciden gönderin ve yanıtları yanlarında okuyun. Biçim, VS Code'un REST Client uzantısıyla JetBrains IDE'lerinin HTTP Client'ınınkidir; bu yüzden onların dosyalarının çoğu olduğu gibi çalışır.</p>
+<figure><img src="/docs-img/http-client.webp" alt="Üç istek içeren bir .http dosyası, her birinin yanında yeşil ok ve HTTP Response panelinde birinin JSON yanıtı"><figcaption>Bir .http dosyasında istekler ve yanlarında yanıt.</figcaption></figure>
+<pre><code>@page = 2
+
+### Log in
+# @name login
+POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me", "password": "{{password}}"}
+
+### The items, with the token of the response above
+GET {{host}}/items?page={{page}}
+Authorization: Bearer {{login.response.body.$.token}}</code></pre>
+<p>Kenar boşluğundaki ▶ işaretine tıklayın ya da imleç bir isteğin içindeyken <kbd>Ctrl+Shift+Enter</kbd> tuşlarına basın. Gerisi <b>Çalıştır &gt; HTTP Client</b> menüsündedir. <b>New HTTP Request</b> başlangıç için bir örnek açar.</p>
+
+<h2>İstekler</h2>
+<ul>
+<li><code>###</code> istekleri ayırır. Ardından gelen metin bir başlıktır.</li>
+<li>Bir istek; yöntem ve adres, ardından başlıklar, boş bir satır ve gövdedir. Yöntem verilmezse <code>GET</code> isteğidir.</li>
+<li><code>#</code> ve <code>//</code> gövdeden önce yorum başlatır.</li>
+<li>Gövdede bir satır olarak <code>&lt; ./file.json</code> o dosyayı gönderir; <code>&lt;@ ./file.json</code> ise önce değişkenlerini doldurur.</li>
+<li><code>Authorization: Basic user:password</code> sizin için kodlanır.</li>
+<li><code>GRAPHQL address</code> bir GraphQL sorgusu gönderir: sorgu, boş satır ve JSON olarak değişkenler.</li>
+<li>İstek yerine yazılan bir <code>curl</code> komutu olduğu gibi gönderilir.</li>
+</ul>
+<table>
+<thead><tr><th>Yorum</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td><code># @name login</code></td><td>İsteğe ad verir; diğerleri yanıtını kullanabilir</td></tr>
+<tr><td><code># @no-redirect</code></td><td>Yönlendirmeyi izlemek yerine gösterir</td></tr>
+<tr><td><code># @timeout 5</code></td><td>Beklenecek saniye; belirtilmezse 120</td></tr>
+<tr><td><code># @no-cookie-jar</code></td><td>Çerez göndermez ve saklamaz</td></tr>
+<tr><td><code># @proto ./api.proto</code></td><td>Bir gRPC hizmetini tanımlar</td></tr>
+<tr><td><code># @import-path ./protos</code></td><td>O dosyanın içe aktardıklarının arandığı yer</td></tr>
+</tbody>
+</table>
+
+<h2 id="http2">HTTP/2</h2>
+<p>HTTP/2 destekleyen bir <code>https</code> sunucusuyla HTTP/2, diğerleriyle HTTP/1.1 konuşulur. Seçmek için adresten sonra <code>HTTP/1.1</code> ya da <code>HTTP/2</code> yazın, örneğin <code>GET https://example.com/ HTTP/2</code>. Panel hangisinin kullanıldığını gösterir.</p>
+
+<h2 id="websocket">WebSocket</h2>
+<pre><code>### Chat
+WEBSOCKET ws://localhost:3000/chat
+
+{"join": "room"}
+=== wait-for-server
+{"say": "Hello"}</code></pre>
+<p>Bir satırdaki <code>===</code> iletileri ayırır; <code>=== wait-for-server</code> sonrakinden önce yanıt bekler. Panel iki tarafın iletilerini geldikçe gösterir. Bağlantı açık kalır: aşağıdaki kutuya başka iletiler yazın, <kbd>Ctrl+Enter</kbd> ile gönderin ve bitince <b>Disconnect</b> düğmesine basın. <b>Send All Requests in File</b> son iletiden sonra bağlantıyı kapatır.</p>
+
+<h2 id="grpc">gRPC</h2>
+<pre><code>### One item
+# @proto ./shop.proto
+GRPC localhost:50051/shop.Items/Get
+
+{"id": 7}</code></pre>
+<p>Adres hizmet ve yöntemle biter, başlıklar meta veridir ve ileti JSON'dır. <code># @proto</code> yoksa sunucudan kendini tanımlaması istenir (sunucu yansıtma). Şifreli bağlantı için adresin önüne <code>grpcs://</code> yazın. Akışlı yöntemler de çalışır: <code>===</code> arasında birkaç ileti bulunur ve yanıtlar geldikçe görünür.</p>
+
+<h2 id="scripts">Yanıtları denetleyen betikler</h2>
+<p>Bir isteğin ardından <code>&gt; {% ... %}</code> içindeki JavaScript, isteğin yanıtını alır. İstekten önceki <code>&lt; {% ... %}</code> içinde ise istek gönderilmeden çalışır. <code>&gt; ./check.js</code> bir dosyayı çalıştırır.</p>
+<pre><code>POST {{host}}/login
+Content-Type: application/json
+
+{"user": "me"}
+
+&gt; {%
+  client.test("Logged in", () =&gt; {
+    client.assert(response.status === 200, "The status is " + response.status);
+  });
+  client.global.set("token", response.body.token);
+%}</code></pre>
+<p>Panelin <b>Tests</b> sayfası hangi testlerin geçtiğini, betiklerin neleri günlüğe yazdığını ve ayarladıkları değişkenleri gösterir. Kaç testin geçtiği isteğin satırının ardında da yazar.</p>
+<table>
+<thead><tr><th>Betikte</th><th>Ne yapar</th></tr></thead>
+<tbody>
+<tr><td><code>client.test(name, function)</code></td><td>Fonksiyon hata fırlatırsa başarısız olan bir test</td></tr>
+<tr><td><code>client.assert(condition, message)</code></td><td>Koşul yanlışsa hata fırlatır</td></tr>
+<tr><td><code>client.log(...)</code></td><td><b>Tests</b> sayfasına yazar</td></tr>
+<tr><td><code>client.global.set(name, value)</code></td><td>NotepadEX kapatılana kadar sonraki tüm istekler için değişken ayarlar</td></tr>
+<tr><td><code>request.variables.set(name, value)</code></td><td>Yalnızca bu istek için değişken ayarlar</td></tr>
+<tr><td><code>response.status</code>, <code>response.body</code></td><td>Yanıt; gövde JSON ise bir nesnedir</td></tr>
+<tr><td><code>response.headers.valueOf(name)</code></td><td>Başlıklarından biri</td></tr>
+<tr><td><code>response.messages</code></td><td>Bir WebSocket'in iletileri</td></tr>
+<tr><td><code>response.grpc.status</code></td><td>Bir gRPC çağrısının nasıl bittiği, örneğin <code>NOT_FOUND</code></td></tr>
+</tbody>
+</table>
+<p>Betikler dosyalara ve ağa erişemez ve 10 saniye sonra durdurulur.</p>
+
+<h2>Değişkenler</h2>
+<p>Çift süslü ayraç içindeki ad önce dosyada (<code>@name = value</code>), sonra seçili ortamda aranır. Değeri olmayan bir değişken boş metin değil, hatadır.</p>
+<table>
+<thead><tr><th>Değişken</th><th>Değer</th></tr></thead>
+<tbody>
+<tr><td><code>$uuid</code></td><td>Rastgele bir UUID</td></tr>
+<tr><td><code>$randomInt 1 100</code></td><td>1 ile 99 arasında bir sayı</td></tr>
+<tr><td><code>$timestamp</code>, <code>$timestamp -1 d</code></td><td>Unix zamanı, isterseniz kaydırılmış</td></tr>
+<tr><td><code>$isoTimestamp</code>, <code>$datetime "YYYY-MM-DD"</code></td><td>UTC tarihi; <code>$localDatetime</code> yerel saat olarak</td></tr>
+<tr><td><code>$processEnv NAME</code>, <code>$dotenv NAME</code></td><td>Sistemin ya da en yakın <code>.env</code> dosyasındaki bir ortam değişkeni</td></tr>
+<tr><td><code>login.response.body.$.items[0].id</code></td><td><code>login</code> adlı isteğin yanıtından</td></tr>
+<tr><td><code>login.response.headers.Location</code></td><td>Başlıklarından biri</td></tr>
+</tbody>
+</table>
+
+<h2>Ortamlar</h2>
+<p>Belgenin klasöründe ya da üst klasörde bulunan <code>http-client.env.json</code>, her ortamın değişkenlerini tutar. <code>$shared</code> hepsi içindir. Ortamı yanıt panelinin üstünden seçin.</p>
+<pre><code>{
+  "$shared": { "version": "v1" },
+  "dev": { "host": "http://localhost:3000" },
+  "production": { "host": "https://api.example.com" }
+}</code></pre>
+<div class="callout"><p>Gizli bilgiler aynı biçimdeki <code>http-client.private.env.json</code> dosyasına yazılır. Değerleri diğerlerinden önceliklidir. Bu dosyayı git'in dışında tutun.</p></div>
+
+<h2>Yanıt</h2>
+<p>Panel durumu, süreyi ve boyutu, gövdeyi renkleriyle ya da resmi gösterir. JSON ve XML girintilenir; <b>Raw</b> onları geldikleri gibi gösterir. <b>Headers</b> yönlendirmeleri de içerir, <b>Request</b> neyin gönderildiğini gösterir, <b>Kaydet…</b> gövdeyi bir dosyaya yazar.</p>
+<p><b>History</b> son 200 isteği tutar. Çalıştırmalar arasında yalnızca zaman, adres, dosya ve sonuç saklanır; başlıklar, gövdeler ve gizli bilgiler asla saklanmaz.</p>
+
+<h2>cURL</h2>
+<ul>
+<li><b>Copy Request as cURL</b> imlecin bulunduğu isteği, gizli bilgiler dahil değişken değerleriyle bir kabuk için kopyalar.</li>
+<li><b>Paste cURL as HTTP Request</b> panodaki bir komutu, örneğin tarayıcının <b>Copy as cURL</b> çıktısını, bir isteğe dönüştürür.</li>
+</ul>
+
+<h2>Sınırlar</h2>
+<ul>
+<li>Sertifikalar geçerli olmalıdır ve HTTP/3 yoktur.</li>
+<li>Bir gövdenin en fazla 50 MB'ı tutulur.</li>
+<li>JetBrains istemcisinin yanıtı bir dosyaya yazan satırları (<code>&gt;&gt; file</code>) atlanır ve panel bunu söyler.</li>
+<li>Web uygulamasında istekleri tarayıcı gönderir; bu yüzden yalnızca buna izin veren sunuculara ulaşır (CORS). Tarayıcı gRPC gönderemez ve WebSocket ile başlık gönderemez.</li>
+</ul>

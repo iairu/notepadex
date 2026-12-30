@@ -1,7 +1,7 @@
 title: Resources
-summary: NotepadEX resources: the GPL-3.0 licence, the source code, release verification, the brand book, and the state of plugins, translations and UDL files.
+summary: NotepadEX resources: the GPL-3.0 licence, the source code, release verification, the brand book, and where to find plugins, translations and UDL files.
 seotitle: NotepadEX resources: licence, source code, plugins
-updated: 2026-12-25
+updated: 2026-12-30
 ---
 <h1 class="title">Resources</h1>
 
@@ -17,19 +17,19 @@ updated: 2026-12-25
 <h2 class="heading sub">Release verification</h2>
 <p>Each release file, the installer and the zip, has a <code>.sha256</code> file beside it. After you download both, compare the digest in PowerShell:</p>
 <pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
-<p>The output must match the content of the <code>.sha256</code> file. Releases are not code-signed yet, and there is no GPG release key yet.</p>
+<p>The output must match the content of the <code>.sha256</code> file. That file is signed too: the <a href="/code-signing-policy/#check">code signing policy</a> says how to check it. The packages themselves are not code-signed yet.</p>
 
 <h2 class="heading sub">Binary translations</h2>
-<p>Not ported yet. NotepadEX will read the classic localisation file format, so an existing translation keeps working.</p>
+<p>The menus, dialogs and messages come in about 90 languages, from the translations of Notepad++. <a href="/docs/customize/interface-language/">Interface language</a> says how to change it.</p>
 
 <h2 class="heading sub">Plugins</h2>
-<p>Plugins are not ported yet. Plugin support is part of the port. Separately, the Zed Extensions menu installs extensions from the Zed extension registry: themes, languages and snippets.</p>
+<p>NotepadEX runs <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ plugins</a> on Windows, <a href="/docs/extensions/zed-extensions/">Zed extensions</a> on every system, and <a href="/docs/extensions/notepadex-plugins/">plugins of its own</a>, which are kept away from your files. Small tasks can be <a href="/docs/extensions/lua-scripts/">Lua scripts</a>.</p>
 
 <h2 class="heading sub">User Defined Language files</h2>
-<p>Not ported yet. NotepadEX will read existing User Defined Language files as they are. See <a href="/online-help/">Online Help</a> for the documentation.</p>
+<p>NotepadEX reads existing <a href="/docs/code/user-defined-languages/">User Defined Language files</a> as they are, and saves its own in the same format.</p>
 
 <h2 class="heading sub">Notepad replacement</h2>
-<p>Not available yet. The installer can make NotepadEX open .md and .txt files. Replacing the Windows Notepad itself will be documented with the first release.</p>
+<p>The installer can make NotepadEX open .md and .txt files, and <strong>Preferences &gt; File Association</strong> adds more types. It does not replace the Windows Notepad itself.</p>
 
 <h2 class="heading sub">Brand book and logo</h2>
 <p>The logo, the NotepadEX palette and the rules for using them are in the <a href="/brand/">brand book</a>. Download the logo as SVG, PNG and ICO from the <a href="/brand/downloads/">logo files</a> page. Use the lockup wherever the project appears by name.</p>

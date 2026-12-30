@@ -5,6 +5,7 @@ seo: Code als GitHub Gist oder an Slack teilen
 description: Teilen Sie Auswahl oder Dokument als GitHub Gist oder senden Sie es an Slack, Discord, Mattermost, Google Chat oder einen JSON-Webhook.
 -->
 <p>Zwei Integrationen senden Text in einem Schritt aus NotepadEX hinaus: <b>Share as GitHub Gist</b> und <b>Send to Chat Webhook</b>, beide unter <b>Werkzeuge &gt; Integrations</b> und in der Befehlspalette. Beide senden die Auswahl oder, wenn nichts ausgewählt ist, das ganze Dokument.</p>
+<p>Scheint der Text ein Passwort oder einen Schlüssel zu enthalten, fragt NotepadEX zuerst: <b>Hide and Share</b> setzt <code>********</code> an seine Stelle, <b>Share Anyway</b> sendet den Text unverändert.</p>
 <figure><img src="/docs-img/prefs-integrations.webp" alt="Die Seite Integrations der Optionen mit eingetragenem GitHub-Token und einer Slack-Webhook-URL"><figcaption>Die Abschnitte GitHub Gist und Chat Webhook unter Optionen &gt; Integrations.</figcaption></figure>
 
 <h2 id="gist">Als GitHub Gist teilen</h2>
@@ -24,5 +25,5 @@ description: Teilen Sie Auswahl oder Dokument als GitHub Gist oder senden Sie es
 <li>Wählen Sie Text aus, oder nichts für das ganze Dokument, und wählen Sie <b>Werkzeuge &gt; Integrations &gt; Send to Chat Webhook</b>.</li>
 </ol>
 <p>Slack, Discord, Mattermost und Google Chat erhalten den Text als Codeblock unter dem Namen des Dokuments, gekürzt auf das, was eine Nachricht fassen darf. <b>Other (JSON)</b> sendet <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> an eine beliebige URL, für Ihre eigene Automatisierung.</p>
-<div class="callout warn"><p>Token und Webhook-URL werden in Ihrem Einstellungsordner gespeichert. Wer sie hat, kann in Ihrem Namen Gists anlegen oder in Ihrem Kanal posten; behandeln Sie sie daher wie Passwörter.</p></div>
+<div class="callout warn"><p>Die Tokens und die Webhook-URL werden auf diesem Computer verschlüsselt gespeichert, mit einem Schlüssel im Anmeldeinformationsspeicher des Systems, und Settings Sync sendet sie nicht an Ihre anderen Geräte. Auf einem System ohne Anmeldeinformationsspeicher liegen sie in einer Datei, die nur Sie lesen können. Wer sie hat, kann in Ihrem Namen Gists erstellen oder in Ihren Kanal posten, behandeln Sie sie also wie Passwörter.</p></div>
 <div class="callout"><p>Beides gibt es nur im Desktop-Programm: Browser erlauben einer Webseite nicht, an Webhooks zu senden oder ein GitHub-Token für die API zu speichern.</p></div>

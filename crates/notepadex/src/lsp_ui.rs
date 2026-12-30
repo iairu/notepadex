@@ -614,15 +614,7 @@ const DETAIL_GAP: f32 = 12.0;
 const ROW_END: f32 = 6.0;
 
 /// The completion list under the caret. Returns the entry clicked.
-/// `owner` is the editor: a screen reader reads the selected entry as the
-/// editor's focused row.
-pub fn completion_popup(
-    ui: &Ui,
-    list: &CompletionList,
-    at: Pos2,
-    font: &FontId,
-    owner: egui::Id,
-) -> Option<usize> {
+pub fn completion_popup(ui: &Ui, list: &CompletionList, at: Pos2, font: &FontId) -> Option<usize> {
     if list.entries.is_empty() {
         return None;
     }
@@ -688,7 +680,8 @@ pub fn completion_popup(
                         let selected = i == list.selected;
                         crate::a11y::item(&resp, &e.label, selected);
                         if selected {
-                            crate::a11y::active_item(ui.ctx(), owner, resp.id);
+                            let all = list.entries.len();
+                            crate::a11y::suggestion(ui.ctx(), &e.label, i + 1, all);
                         }
                         if selected {
                             ui.painter()

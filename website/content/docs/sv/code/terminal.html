@@ -1,7 +1,7 @@
 <!--
 title: Terminal
 seo: Den inbyggda terminalen i NotepadEX
-description: Öppna ett skal under redigeraren i NotepadEX: PowerShell, bash, zsh eller en WSL-distribution i en riktig terminal, med färger, helskärmsprogram och flikar.
+description: En riktig terminal under redigeraren i NotepadEX: PowerShell, bash, zsh eller WSL, delade rutor, sökning, klickbara sökvägar och en markör per kommando.
 -->
 <p><b>Visa &gt; Terminal &gt; Show Terminal</b> öppnar ditt skal i en panel under redigeraren, som i Zed och VS Code. Det är en riktig terminal (ConPTY i Windows, en pseudoterminal i macOS och Linux), så färger, prompter, <code>vim</code>, <code>htop</code> och andra helskärmsprogram fungerar, med rullningshistorik.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Terminalpanelen under redigeraren som kör ls med färgad utdata i en projektmapp, med Git-panelen och Markdown-förhandsvisningen bredvid redigeraren"><figcaption>Terminalpanelen, dockad längst ner.</figcaption></figure>
@@ -10,10 +10,17 @@ description: Öppna ett skal under redigeraren i NotepadEX: PowerShell, bash, zs
 <table>
 <thead><tr><th>Kommando (Visa &gt; Terminal)</th><th>Vad det öppnar</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>Visar eller döljer panelen, med ett skal i arbetsytans mapp</td></tr>
+<tr><td>Show Terminal</td><td>Visar panelen, med ett skal i arbetsytans mapp. Döljer den när den visas; skalen i den fortsätter</td></tr>
 <tr><td>New Terminal</td><td>Ytterligare ett skal, i en flik i panelen</td></tr>
+<tr><td>New Terminal, Choose Shell...</td><td>Ytterligare en terminal, med skalet du väljer i en lista</td></tr>
+<tr><td>Choose Default Shell...</td><td>Anger skalet för nya terminaler</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>Ett skal i den aktuella filens mapp</td></tr>
 <tr><td>New WSL Terminal</td><td>Skalet i standarddistributionen för WSL (Windows); paletten listar ett för varje installerad distribution</td></tr>
+<tr><td>Split Terminal Right, Split Terminal Down</td><td>Samma skal en gång till, i samma mapp, bredvid eller under det här</td></tr>
+<tr><td>Close Terminal</td><td>Stänger terminalen du skriver i, och skalet i den</td></tr>
+<tr><td>Find in Terminal</td><td>Söker i texten på skärmen och de senaste 5 000 raderna ovanför</td></tr>
+<tr><td>Previous Command, Next Command</td><td>Rullar från ett kommando till nästa</td></tr>
+<tr><td>Copy Last Command Output</td><td>Kopierar det som senaste kommandot skrev ut</td></tr>
 <tr><td>Run Selection in Terminal</td><td>Skickar den markerade texten, eller den aktuella raden, till skalet</td></tr>
 </tbody>
 </table>
@@ -32,25 +39,65 @@ description: Öppna ett skal under redigeraren i NotepadEX: PowerShell, bash, zs
 </div><!-- /panel -->
 </div><!-- /os -->
 
+<h2>Ditt standardskal</h2>
+<p>När du öppnar din första terminal och det finns flera skal frågar NotepadEX vilket nya terminaler ska starta. Välj ett, eller <b>Always ask me</b> för att välja varje gång.</p>
+<p>För att ändra det senare använder du <b>Visa &gt; Terminal &gt; Choose Default Shell...</b> eller <b>Inställningar &gt; Inställningar &gt; Övrigt &gt; Terminal</b>. För en terminal med ett annat skal klickar du på ▾ bredvid <b>Nytt</b>. Mappar i WSL och på servrar öppnar den platsens skal.</p>
+
+<h2>När ett skal avslutas</h2>
+<p>Skriv <code>exit</code>, så stängs terminalen tillsammans med skalet. Panelen stängs med den sista terminalen i den. Ett skal som inte kan starta förblir öppet så att du kan läsa varför, liksom en avslutad <a href="/docs/code/tasks/">uppgift</a>.</p>
+
 <h2>Använda den</h2>
 <ul>
-<li>Panelens rubrikrad har <b>Copy</b> och <b>New</b>; markera text med musen för att kopiera den.</li>
-<li>Tangenttryckningar går till skalet medan terminalen har fokus, så <kbd>Ctrl+C</kbd> stoppar ett program där. Klicka i redigeraren för att skriva i dokumentet igen.</li>
+<li>Panelens rubrik har <b>Nytt</b>, <b>Split</b>, <b>Sök</b> och <b>Kopiera</b>, och en knapp för varje flik när det finns flera. Högerklicka i terminalen för resten.</li>
+<li>Markera text med musen (dubbelklicka för ett ord eller en sökväg, trippelklicka för en rad) och kopiera den med <kbd>Ctrl+C</kbd> eller <kbd>Ctrl+Shift+C</kbd>.</li>
+<li>Tangenterna går till skalet medan terminalen har fokus, så <kbd data-fixed="">Ctrl+C</kbd> stoppar ett program där när ingen text är markerad (på Mac oavsett om text är markerad: <kbd>Cmd+C</kbd> kopierar). Klicka i redigeraren för att skriva i dokumentet igen.</li>
 <li>Panelen kan dockas vid valfri sida eller flyta fritt, som andra paneler: dra i dess rubrik, eller använd dess ▾-meny.</li>
 <li><a href="/docs/code/tasks/">Uppgifter</a> körs i egna terminaler, bredvid dina skal.</li>
+<li><b>Restricted</b> ovanför en terminal betyder att den körs i <a href="/docs/files/workspace-and-projects/#restricted-mode">begränsat läge</a>, eftersom du inte har litat på mappen eller har slagit på det. Den öppnar projektet, inte dina andra filer, och ansluter inte till någon webbplats förrän du tillåter den. Klicka på den för att ändra det.</li>
 </ul>
 
 <h2>Tangenter i terminalen</h2>
-<p><kbd>Ctrl+Shift+D</kbd> och <kbd>Ctrl+Shift+E</kbd> delar terminalen åt höger och nedåt, <kbd>Alt+Arrow</kbd> går till den bredvid och <kbd>Ctrl+Shift+W</kbd> stänger den. <kbd>Ctrl+Shift+F</kbd> söker, <kbd>Ctrl+Shift+Up</kbd> och <kbd>Ctrl+Shift+Down</kbd> går till föregående och nästa kommando, <kbd>Shift+Page Up</kbd> och <kbd>Shift+Page Down</kbd> rullar.</p>
+<table>
+<thead><tr><th>Tangent</th><th>Vad det gör</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+D</kbd>, <kbd>Ctrl+Shift+E</kbd></td><td>Dela åt höger, dela nedåt</td></tr>
+<tr><td><kbd>Alt+Arrow</kbd></td><td>Skriv i terminalen bredvid den här, när det finns delade rutor</td></tr>
+<tr><td><kbd>Ctrl+Shift+W</kbd></td><td>Stäng terminalen</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Sök; <kbd>Enter</kbd> går till träffen före, <kbd>Shift+Enter</kbd> till den efter</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Föregående kommando, nästa kommando</td></tr>
+<tr><td><kbd>Shift+Page Up</kbd>, <kbd>Shift+Page Down</kbd></td><td>Rulla</td></tr>
+<tr><td><kbd>Ctrl+=</kbd>, <kbd>Ctrl+-</kbd> eller <kbd>Ctrl</kbd> med mushjulet</td><td>Gör terminalernas text större eller mindre; <kbd>Ctrl+0</kbd> eller <kbd>Ctrl+/</kbd> återställer den vanliga storleken. Redigerarens text behåller sin storlek</td></tr>
+</tbody>
+</table>
+
+<h2 id="paste">Klistra in säkert</h2>
+<p>NotepadEX visar texten och frågar innan den klistras in i två fall:</p>
+<ul>
+<li><b>Kommandon skulle köras direkt.</b> Vissa program, till exempel PowerShell och Kommandotolken, skiljer inte inklistrad text från skriven, så varje radbrytning fungerar som <kbd>Enter</kbd>. Om bara slutet har en radbrytning lämnar <b>Paste Without Running</b> kommandot vid prompten så att du kan kontrollera det.</li>
+<li><b>Texten har dolda tecken</b>, som webbsidor kan använda för att kamouflera ett kommando. De markeras i texten och utelämnas när du klistrar in.</li>
+</ul>
+<p>bash, zsh och fish väntar vanligen på <kbd>Enter</kbd> efter en inklistring, så där klistras flera rader in utan fråga. Vill du aldrig bli tillfrågad anger du <code>"terminal": { "warn_before_paste": false }</code> i <code>settings.json</code>.</p>
 
 <h2>Kommandon och deras resultat</h2>
-<p>Varje kommando får ett märke bredvid prompten: en grön prick om det lyckades, ett rött kryss om det misslyckades. Peka på märket för att se slutkod, tid och mapp, eller klicka för att kopiera kommandot eller dess utdata. Det fungerar i bash, zsh, fish och PowerShell; i Kommandotolken är märkena grå. Stäng av det med <code>"terminal": { "shell_integration": false }</code> i <code>settings.json</code>.</p>
+<p>Varje kommando får en markör bredvid sin prompt: en grön punkt när det lyckades, ett rött kryss när det misslyckades. Peka på markören för avslutningskod, tidsåtgång och mapp. Klicka på den för att kopiera kommandot eller dess utdata, eller skriva kommandot igen.</p>
+<p>Detta fungerar i bash, zsh, fish, PowerShell och Kommandotolken, som inte rapporterar om ett kommando misslyckades, så dess markörer är grå. NotepadEX startar dessa skal med ett litet skript; dina egna startfiler läses som vanligt. Skal i WSL och på servrar visar markörer bara om de skickar dem själva, som fish 4 gör. Stäng av skriptet genom att ange <code>"terminal": { "shell_integration": false }</code> i <code>settings.json</code>.</p>
 
 <h2>Öppna filer och länkar</h2>
-<p>Håll ned <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> på macOS) och klicka på en webbadress eller ett filnamn i utdata. En plats som <code>src/main.rs:10:5</code> öppnas på den raden och kolumnen.</p>
+<p>Håll ner <kbd data-fixed="">Ctrl</kbd> (<kbd>Cmd</kbd> i macOS) och klicka på en webbadress eller ett filnamn i utdata. En plats som <code>src/main.rs:10:5</code> eller <code>app.ts(12,7)</code> öppnas på den raden och kolumnen. Filer söks i skalets mapp och sedan i arbetsytans mappar.</p>
 
 <h2>Bilder</h2>
-<p>Program kan visa bilder med protokollen från iTerm2 och kitty eller med Sixel, till exempel <code>chafa picture.png</code>. På Windows utelämnar vissa versioner av ConPTY bilder.</p>
+<p>Program kan visa bilder med iTerm2:s inline-bilder, kittys grafikprotokoll eller Sixel, till exempel <code>chafa picture.png</code>. I Windows står ConPTY mellan programmet och terminalen, och vissa versioner av det tappar bilder eller lägger text över dem.</p>
 
-<h2>Efter en omstart</h2>
-<p>Terminalerna kommer tillbaka med sessionen: flikar och delningar, var och en med sitt skal, sin mapp och sina senaste 500 rader. Program som kördes startas inte igen. Texten sparas bara på den här datorn. Stäng av det med <code>"terminal": { "restore": false }</code>.</p>
+<h2>Kommandon och deras resultat</h2>
+<p>Terminalerna kommer tillbaka med sessionen: flikarna och de delade rutorna, var och en med sitt skal, sin mapp och sina senaste 500 rader. Program som har avslutats under tiden, till exempel för att datorn startats om, startas inte igen. Texten sparas bara på den här datorn, i mappen <code>terminal/sessions</code> i inställningsmappen. Stäng av detta genom att ange <code>"terminal": { "restore": false }</code>.</p>
+
+<h2>Program som fortsätter köra</h2>
+<p>Ett skal och programmen i det fortsätter medan NotepadEX uppdateras, startas om eller har kraschat. När NotepadEX är tillbaka visar terminalen vad de skrev under tiden, och du kan skriva vidare.</p>
+<ul>
+<li>Efter en krasch, och medan en uppdatering installeras, väntar de i upp till 24 timmar.</li>
+<li>Efter att du har avslutat NotepadEX avslutas de efter en minut om du inte öppnar det igen.</li>
+<li>Stänger du en terminal avslutas dess program direkt.</li>
+<li>Uppgifter och utvecklingscontainrarnas skal avslutas med NotepadEX, och ingenting överlever en omstart av datorn.</li>
+<li>En terminal i begränsat läge är lika begränsad som förut.</li>
+</ul>
+<p>Varje skal har en egen liten process för detta, som syns i processlistan som <code>notepadex --terminal-host</code>, eller <code>notepadex-terminal</code> i Windows. Vill du i stället avsluta skalen tillsammans med NotepadEX anger du <code>"terminal": { "keep_running": false }</code>.</p>

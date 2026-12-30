@@ -15,11 +15,40 @@ description: Busca y sustituye en una carpeta y sus subcarpetas con Buscar en ar
 <li>Marca <b>En todas las subcarpetas</b> para buscar también por debajo, y <b>En carpetas ocultas</b> para incluir carpetas como <code>.git</code>.</li>
 <li>Haz clic en <b>Buscar todo</b>.</li>
 </ol>
+<p>Las coincidencias aparecen en el panel a medida que se encuentran, mientras la búsqueda continúa. Una línea encima cuenta los archivos revisados. Para terminar antes una búsqueda, haz clic en <b>Stop</b> ahí o en el cuadro de diálogo, donde ocupa el lugar de <b>Buscar todo</b>: las coincidencias encontradas hasta entonces se quedan.</p>
 <p>Coincidir mayúsculas y minúsculas, las palabras completas y el modo de búsqueda, incluidas las <a href="/docs/search/regular-expressions/">expresiones regulares</a>, funcionan como en un solo documento.</p>
 
 <h2>Sustituir en archivos</h2>
-<p>Rellena <b>Sustituir con</b> y haz clic en <b>Sustituir en archivos</b>. NotepadEX pide confirmación y, después, cambia y guarda cada archivo que coincide, incluidos los que no están abiertos.</p>
-<div class="callout warn"><p><b>Sustituir en archivos no se puede deshacer</b> en los archivos que no estaban abiertos, porque se guardan en el acto. Usa antes <b>Buscar todo</b> para revisar las coincidencias, y trabaja en una carpeta bajo git, donde <a href="/docs/code/git/">Git</a> muestra y revierte los cambios.</p></div>
+<p>Rellena <b>Sustituir con</b> y haz clic en <b>Sustituir en archivos</b>. NotepadEX busca en segundo plano y primero lista cada cambio, con la línea antes y después. Todavía no se cambia nada.</p>
+<ol class="steps">
+<li>Desmarca los cambios que no quieras, o un archivo entero. Haz clic en una línea para verla en el editor.</li>
+<li>Haz clic en <b>Replace … matches in … files</b>. <b>Stop</b> lo termina antes, y lo cambiado hasta entonces se puede deshacer.</li>
+<li>Para revertirlo, haz clic en <b>Deshacer</b>, o elige <b>Buscar &gt; Undo Replace in Files</b> más tarde. Restaura todos los archivos a la vez. Elígelo otra vez para la sustitución anterior.</li>
+</ol>
+<p>Los documentos abiertos se cambian en el editor y no se guardan. Los demás archivos se guardan al momento.</p>
+<p>Un archivo se omite, y la ventana dice por qué, cuando se cambió después de la búsqueda, cuando está protegido contra escritura o cuando su codificación no admite el texto nuevo.</p>
+
+<p>En una <a href="/docs/files/sftp/">carpeta remota</a>, los archivos se cambian en el servidor, con las mismas reglas. Todo el texto nuevo se envía antes de cambiar el primer archivo, así que una conexión perdida no deja ningún archivo a medio escribir.</p>
+
+<h2 id="undo">Deshacer una sustitución tras un reinicio</h2>
+<p>Puedes deshacer una sustitución durante 30 días, también después de cerrar NotepadEX o de que falle. Para una anterior a un reinicio, NotepadEX dice primero qué se sustituyó, en cuántos archivos y cuándo, y la deshace cuando haces clic en <b>Deshacer</b>. Si NotepadEX se cerró en mitad de una sustitución, te lo dice en el siguiente arranque.</p>
+<ul>
+<li>Se conservan las últimas 20 sustituciones. Los archivos que hayas cambiado después de la sustitución se omiten.</li>
+<li>Lo que se necesita para deshacer incluye el texto que se sustituyó. Está <a href="/docs/files/sessions-and-backup/#encryption">cifrado como el texto sin guardar</a>.</li>
+<li>Los cambios en <a href="/docs/files/password-protected-files/">documentos protegidos con contraseña</a> abiertos solo se pueden deshacer hasta que cierres NotepadEX.</li>
+<li>En la aplicación web, Deshacer funciona hasta que cierres la página.</li>
+</ul>
+
+<h2 id="big-projects">Proyectos grandes</h2>
+<p>NotepadEX mantiene un índice de las carpetas del <a href="/docs/files/workspace-and-projects/">Explorer</a>, para que una búsqueda abra solo los archivos que pueden contener una coincidencia. No hay que configurar nada: el índice se crea en segundo plano al abrir una carpeta, y cualquier otra carpeta recibe uno cuando has buscado en ella dos veces en la misma sesión.</p>
+<ul>
+<li>Los resultados son los mismos que sin índice. Cada búsqueda comprueba el tamaño y las fechas de todos los archivos y lee los que han cambiado.</li>
+<li>Las palabras poco comunes son las que más ganan. Las búsquedas de uno o dos caracteres, o de algo que contienen la mayoría de los archivos, siguen leyendo los archivos.</li>
+<li>Una búsqueda que encuentra millones de coincidencias las lista todas, y el panel sigue desplazándose con fluidez, también con <b>Ajustar longitud del texto</b>. De una línea muy larga, como en un archivo minificado, el panel muestra los primeros 2048 caracteres, como hace Notepad++. Al copiar se obtiene la línea entera.</li>
+<li>El índice está en <code>search-index</code> en la carpeta de ajustes de este equipo y no se sincroniza. Contiene los nombres de los archivos y qué grupos de tres caracteres aparecen en ellos, no su texto. Puedes borrarlo en cualquier momento.</li>
+<li>Los archivos que OneDrive o iCloud Drive conservan solo en línea no se descargan para el índice.</li>
+<li>Las carpetas remotas se buscan en su servidor, sin índice. La aplicación web tampoco tiene.</li>
+</ul>
 
 <h2>Buscar en proyectos</h2>
 <p>La pestaña <b>Buscar en proyectos</b> busca en los archivos de los <a href="/docs/files/workspace-and-projects/">Paneles de proyectos</a> en lugar de en una carpeta. Marca Panel de proyecto 1, 2 o 3 y, después, <b>Buscar todo</b> o <b>Sustituir en proyectos</b>.</p>

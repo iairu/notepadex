@@ -15,10 +15,36 @@ description: Soluții pentru problemele uzuale din NotepadEX: prima pornire, o f
 
 <h2 id="window">Fereastra nu apare sau arată greșit</h2>
 <ul>
-<li>NotepadEX desenează cu OpenGL. Pe un calculator sau o mașină virtuală fără drivere grafice funcționale, actualizează întâi driverele.</li>
+<li id="graphics">NotepadEX desenează cu OpenGL. Pe Windows fără un driver OpenGL funcțional, de exemplu pe un desktop la distanță, într-o mașină virtuală sau cu un driver vechi, folosește în schimb DirectX 12, la nevoie fără placă grafică. <b>? &gt; Informații de depanare</b> arată pe care îl folosește, după <b>Graphics</b>.</li>
+<li>Dacă fereastra se deschide pe Windows, dar arată greșit, închide NotepadEX și pornește-l cu <code>notepadex -graphics=directx</code> sau cu <code>notepadex -graphics=software</code> ca să desenezi fără placa grafică, ceea ce e mai lent. Ca să desenezi mereu cu altă metodă sau placă grafică, și pe Linux, alege-o în <a href="/docs/customize/preferences/#graphics">Preferințe &gt; Graphics</a>. Dacă NotepadEX nu funcționează cu alegerea ta, revine singur.</li>
+<li id="rendering-mode">Dacă literele arată greșit sau prea subțiri pe Windows, încearcă alt <b>mod de redare</b> în <b>Preferințe &gt; MISC.</b>: GDI, DirectWrite sau DirectWrite desenând într-un GDI DC, care urmează setările ClearType ale Windows pentru contrast. Se schimbă imediat. Modurile desenează literele diferit; coloanele și ligaturile rămân aceleași.</li>
+<li>Dacă un mesaj spune că fereastra nu poate fi desenată, actualizează driverul plăcii grafice sau al mașinii virtuale. Mesajul listează ce s-a încercat.</li>
+<li>Dacă un driver grafic face NotepadEX să se închidă la pornire, <a href="#safe-start">pornește-l în siguranță</a>: pe Windows, o pornire în siguranță desenează cu DirectX în loc de OpenGL.</li>
 <li>Dacă NotepadEX se deschide în afara ecranului după ce ai schimbat monitoarele, pornește-l cu <code>notepadex -x0 -y0</code> ca să-l așezi în stânga sus.</li>
 <li>Dacă bara de titlu nu se potrivește cu mediul tău desktop, bifează <b>Use the system's title bar</b> în <a href="/docs/customize/title-bar-and-palette/">Preferințe &gt; Title Bar</a>.</li>
 </ul>
+
+<h2 id="safe-start">NotepadEX se închide sau îngheață imediat după pornire</h2>
+<p>Deschide-l din nou. Dacă NotepadEX s-a blocat sau a înghețat până l-ai oprit, în primele 20 de secunde, întreabă cum să pornească de data aceasta:</p>
+<ul>
+<li><b>Start Safely</b> lasă deoparte pluginurile, scripturile de pornire, extensiile Zed și ultima sesiune. Nu se șterge nimic: sesiunea și textul nesalvat se deschid la următoarea pornire normală. O pornire în siguranță nu are sesiune proprie, deci salvează ce scrii acolo. <b>Restart Normally</b> din fereastra <b>Safe Start</b> o încheie.</li>
+<li><b>Return to</b> versiunea anterioară apare când NotepadEX a fost actualizat și versiunea nouă nu a pornit încă bine. Vezi <a href="/docs/getting-started/updating/#return">Actualizare</a>.</li>
+<li><b>Start Normally</b> încearcă din nou cu tot.</li>
+</ul>
+<p>Pe Windows butoanele se numesc <b>Yes</b>, <b>No</b>, <b>OK</b> și <b>Revocare</b>, iar textul spune ce face fiecare. Ca să pornești în siguranță oricând, rulează <code>notepadex -safeStart</code>.</p>
+
+<h2 id="slow-start">NotepadEX pornește încet</h2>
+<p><b>? &gt; Informații de depanare</b> arată cât a durat această pornire și cei mai lungi trei pași ai ei, după <b>Start</b>. Ultimele 20 de porniri sunt în <code>starts.log</code> din folderul de setări al acestui calculator, ca să poți căuta mai târziu una lentă. Fișierul conține pași și timpi, nu numele fișierelor tale. Pe Windows, prima linie e timpul dinainte să înceapă codul NotepadEX, care merge la Windows și la antivirus.</p>
+<p>Dacă <a href="{{newissue}}">raportezi o pornire lentă</a>, atașează acel fișier.</p>
+
+<h2 id="freeze">NotepadEX se blochează sau o parte din el eșuează</h2>
+<p>Când o parte a NotepadEX eșuează sau fereastra nu răspunde mai mult de o secundă, NotepadEX scrie un raport pe calculatorul tău. <b>? &gt; Crash Reports...</b> le listează:</p>
+<ul>
+<li><b>Show Report</b> deschide unul. Un raport de îngheț spune unde în program a înghețat NotepadEX, ce rula și de cât timp. Nu are nume sau text din documentele tale.</li>
+<li><b>Report on GitHub...</b> deschide un issue nou în browser și folderul cu raportul, ca să îl atașezi. NotepadEX nu trimite niciodată singur un raport.</li>
+<li><b>Count This Crash</b> îi spune dezvoltatorului că s-a întâmplat. O apăsare trimite la notepadex.com versiunea, sistemul și funcția care a eșuat, și nimic altceva; fereastra arată linia aceea înainte.</li>
+</ul>
+<p>Dacă a trebuit să oprești NotepadEX cât era înghețat, următoarea pornire arată raportul, iar <a href="/docs/files/sessions-and-backup/#snapshot">documentele nesalvate</a> revin. Aplicația web nu scrie rapoarte.</p>
 
 <h2 id="reset">Pornește cu setări curate</h2>
 <p>Ca să afli dacă o setare cauzează o problemă, pornește o dată cu un folder de setări gol, fără să le atingi pe ale tale:</p>
@@ -28,6 +54,7 @@ description: Soluții pentru problemele uzuale din NotepadEX: prima pornire, o f
 <h2 id="plugins">Un modul sau o extensie se comportă ciudat</h2>
 <ul>
 <li>Pornește cu <code>notepadex -noPlugin</code> ca să pornești fără modulele Notepad++.</li>
+<li>Dacă unui plugin Notepad++ îi lipsește ceva, lasă-l <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">să ruleze în NotepadEX</a>.</li>
 <li>Dezactivează extensiile una câte una în <b>Zed Extensions &gt; Zed Extensions Manager</b>.</li>
 </ul>
 
@@ -37,7 +64,7 @@ description: Soluții pentru problemele uzuale din NotepadEX: prima pornire, o f
 <h2 id="unsaved">Am închis NotepadEX și textul a dispărut</h2>
 <ul>
 <li>Cu <a href="/docs/files/sessions-and-backup/#snapshot">instantaneul sesiunii</a> activ (implicit), documentele nesalvate revin la următoarea pornire. Pornește NotepadEX normal, fără <code>-nosession</code>.</li>
-<li>Pentru un fișier salvat, <a href="/docs/files/local-history/">Fișier &gt; Local History</a> îi păstrează salvările anterioare.</li>
+<li>Pentru un fișier salvat, revino la un commit anterior dacă folderul lui e <a href="/docs/files/local-history/">în git</a>.</li>
 <li>În aplicația web, textul se află în spațiul de stocare al browserului pentru site: trebuie folosite același browser și același profil, iar datele site-ului nu trebuie să fi fost șterse.</li>
 </ul>
 
@@ -46,7 +73,7 @@ description: Soluții pentru problemele uzuale din NotepadEX: prima pornire, o f
 
 <h2 id="sync">Sincronizarea Dropbox se oprește</h2>
 <ul>
-<li>Deschide <b>Setări &gt; Dropbox Sync...</b>: afișează eventualele erori. <b>Sync now</b> încearcă din nou imediat.</li>
+<li>Deschide <b>Setări &gt; Cloud Sync...</b>: arată orice eroare. <b>Sync now</b> încearcă din nou imediat.</li>
 <li>Dacă Dropbox nu te lasă să conectezi contul, <a href="/docs/sync/own-dropbox-app/">folosește propria aplicație Dropbox</a>.</li>
 <li>O filă numită <b>(conflicted copy)</b> înseamnă că un document a fost editat pe două dispozitive în același timp; vezi <a href="/docs/sync/dropbox-sync/#conflicts">Editări pe două dispozitive</a>.</li>
 </ul>

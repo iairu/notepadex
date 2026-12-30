@@ -1,0 +1,26 @@
+<!--
+title: Web Clipper
+seo: Web Clipper: pagine web come note Markdown
+description: Salva una pagina web, o la parte selezionata, da Chrome, Edge o Firefox come nota Markdown in una cartella sul computer con il Web Clipper.
+-->
+<p>Il Web Clipper di NotepadEX è un'estensione del browser per Chrome, Edge, Firefox e altri browser Chromium. Salva una pagina web, o la parte che hai selezionato, come nota Markdown in una cartella sul tuo computer.</p>
+<figure><img src="/docs-img/web-clipper.webp" alt="Le impostazioni del Web Clipper con la porta, la cartella per i ritagli e la chiave di abbinamento"><figcaption>Le impostazioni del Web Clipper in NotepadEX.</figcaption></figure>
+
+<h2>Configurarlo</h2>
+<ol class="steps">
+<li>In NotepadEX, apri <b>Strumenti &gt; Integrations &gt; Web Clipper...</b> e spunta <b>Receive clips from the browser extension</b>.</li>
+<li>Scegli una cartella se non vuoi <code>Documents/NotepadEX/Clippings</code>. Copia la chiave di abbinamento e fai clic su <b>Salva</b>.</li>
+<li>Procurati la <a href="{{repo}}/tree/main/clipper">cartella <code>clipper</code></a> del progetto. In Chrome o Edge, apri <code>chrome://extensions</code>, attiva <b>Developer mode</b>, fai clic su <b>Load unpacked</b> e scegli quella cartella. In Firefox, apri <code>about:debugging#/runtime/this-firefox</code>, fai clic su <b>Load Temporary Add-on...</b> e scegli il suo <code>manifest.json</code>.</li>
+<li>Apri le opzioni dell'estensione, incolla la chiave di abbinamento e fai clic su <b>Test Connection</b>.</li>
+</ol>
+
+<h2>Ritagliare una pagina</h2>
+<ul>
+<li>Il pulsante sulla barra (<kbd>Alt+Shift+K</kbd>) apre un popup in cui puoi modificare il titolo, scegliere <b>Article</b>, <b>Whole page</b> o <b>Selection</b>, e aggiungere tag.</li>
+<li>Fai clic destro su una pagina o una selezione per le stesse scelte.</li>
+<li><kbd>Alt+Shift+J</kbd> ritaglia subito: la selezione se c'è, altrimenti l'articolo. Il pulsante mostra ✓ quando la nota è stata salvata.</li>
+</ul>
+<p><b>Article</b> mantiene il testo principale e tralascia menu, barre laterali e piè di pagina. Ogni ritaglio è un nuovo file con il nome del titolo, con in cima l'indirizzo, la data e i tag. Nessuna nota viene mai sovrascritta.</p>
+
+<h2>È sicuro?</h2>
+<p>Il ricevitore gira solo mentre la casella è spuntata, e solo sul tuo computer: gli altri in rete non possono raggiungerlo, e le pagine web vengono rifiutate. L'estensione deve inviare la chiave di abbinamento, e <b>New Key</b> la sostituisce. Le note vengono scritte solo nella cartella che hai scelto.</p>

@@ -1,17 +1,18 @@
 <!--
-title: Autocomplétion et aide sur les paramètres
+title: Autocomplétion et indications de paramètres
 nav: Autocomplétion
 seo: Autocomplétion et aide sur les paramètres
 description: Complétion de mots et de fonctions, aide sur les paramètres, chemins, fermeture des parenthèses et guillemets, serveurs de langage.
 -->
-<p>NotepadEX propose deux sortes de complétion. La complétion classique complète les mots du document et les fonctions du fichier d’API du langage, comme dans Notepad++. Quand un <a href="/docs/code/language-servers/">serveur de langage</a> tourne pour le fichier, ses complétions, avec types et documentation, rejoignent la liste.</p>
+<p>NotepadEX propose deux sortes de complétion. La classique complète les mots du document et les fonctions du fichier API du langage, comme dans Notepad++. Quand un <a href="/docs/code/language-servers/">serveur de langage</a> tourne pour le fichier, ses complétions, avec types et documentation, rejoignent la liste. Les langages sans serveur, comme Batch et AutoIt, obtiennent les leurs d’un moteur intégré à NotepadEX.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="Un fichier Go avec la liste de complétion ouverte après fmt.Pr, listant Print, Printf, Println et d’autres avec leurs signatures, et un soulignement de diagnostic au-dessus"><figcaption>Complétion fournie par le serveur de langage Go, avec la signature de chaque fonction.</figcaption></figure>
 
 <figure><img src="/docs-img/prefs-auto-completion.webp" alt="La page Autocomplétion des Préférences avec la complétion automatique à chaque saisie, la complétion de fonction et de mot, le caractère à partir duquel elle démarre, les touches d’insertion de la sélection et les paires à insérer automatiquement"><figcaption>Préférences &gt; Autocomplétion.</figcaption></figure>
 
 <h2>Compléter pendant la saisie</h2>
 <p>Dans <b>Préférences &gt; Autocomplétion</b>, cochez <b>Activer la complétion automatique</b> et choisissez <b>Complétion de fonction</b>, <b>Complétion de mot</b> ou <b>Complétion de fonction et de mot</b>, ainsi que le caractère à partir duquel la liste apparaît. <b>Ignorer les nombres</b> exclut les nombres de la liste des mots.</p>
-<p>Dans la liste, <kbd>Enter</kbd> ou <kbd>Tab</kbd> insère l’élément sélectionné (la page règle quelles touches le font), et <kbd>Esc</kbd> la ferme.</p>
+<p>La <b>complétion de fonction</b> propose les fonctions et mots-clés du langage, d’après les listes que Notepad++ fournit pour 34 langages, dont C, C++, C#, Java, PHP, Python, Lua, Perl, SQL et PowerShell. Pour un langage à vous, placez une liste au format de Notepad++ dans le dossier <code>autoCompletion</code> du dossier des paramètres, nommée d’après le langage (<code>My language.xml</code>) ; un fichier nommé comme un fichier fourni (<code>python.xml</code>) le remplace. NotepadEX les lit une fois : redémarrez-le après un changement.</p>
+<p>Dans la liste, <kbd>Enter</kbd> ou <kbd>Tab</kbd> insère l’élément sélectionné (la page règle quelles touches le font), et <kbd>Esc</kbd> la ferme. Les <a href="/docs/editing/snippets/">extraits de code</a> sont aussi dans la liste.</p>
 
 <h2>Compléter à la demande</h2>
 <table>
@@ -24,6 +25,7 @@ description: Complétion de mots et de fonctions, aide sur les paramètres, chem
 <tr><td>Complétion de chemin d’accès du fichier</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
 </tbody>
 </table>
+<p>L’indication de paramètres montre comment une fonction s’appelle, pour les fonctions de la liste du langage qui y ont des paramètres et pour celles définies dans le document. Elle marque le paramètre où se trouve le curseur, avance quand vous tapez <code>,</code>, et montre la fonction englobante quand vous quittez un appel imbriqué.</p>
 <p>Avec un serveur de langage, <kbd>Ctrl+Space</kbd> affiche les complétions du serveur, et l’aide sur les paramètres s’ouvre d’elle-même quand vous tapez <code>(</code> ou <code>,</code>, avec le paramètre en cours en gras.</p>
 
 <h2>Paires et balises</h2>

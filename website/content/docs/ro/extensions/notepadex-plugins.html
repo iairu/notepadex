@@ -1,0 +1,41 @@
+<!--
+title: Pluginuri NotepadEX
+seo: Pluginuri NotepadEX pe orice platformă
+description: Instalează pluginurile NotepadEX, care rulează într-un sandbox pe Windows, macOS, Linux și în web, alege ce pot face sau scrie unul în Rust.
+-->
+<p>Un plugin NotepadEX este un fișier <code>.wasm</code> care rulează pe Windows, macOS, Linux și în aplicația web. Poate adăuga comenzi, intrări de meniu, panouri, marcaje în editor și setări. Rulează într-un sandbox și poate face doar ce permiți.</p>
+<figure><img src="/docs-img/notepadex-plugins.webp" alt="Fereastra NotepadEX Plugins cu butoanele Install Plugin, Install the Sample, Reload și Write a Plugin"><figcaption>Fereastra NotepadEX Plugins, înainte de primul plugin.</figcaption></figure>
+
+<h2>Instalează un plugin</h2>
+<ol class="steps">
+<li>Alege <b>Module (Plugin-uri) &gt; NotepadEX Plugins...</b> și dă clic pe <b>Install Plugin...</b>.</li>
+<li>Alege fișierul <code>.wasm</code>. NotepadEX arată ce cere pluginul.</li>
+<li>Debifează ce nu vrei să acorzi și dă clic pe <b>Allow and Turn On</b>. Nimic din plugin nu rulează înainte.</li>
+</ol>
+<p><b>Install the Sample</b> instalează TODO Lens, care evidențiază TODO și FIXME și le listează într-un panou.</p>
+
+<h2>Permisiuni</h2>
+<table>
+<thead><tr><th>Permisiune</th><th>Ce poate face pluginul</th></tr></thead>
+<tbody>
+<tr><td><code>documents:read</code></td><td>Citește documentele deschise, dar niciodată pe cele protejate cu parolă</td></tr>
+<tr><td><code>documents:write</code></td><td>Modifică documentele deschise și creează altele noi</td></tr>
+<tr><td><code>workspace:read</code></td><td>Listează și citește fișierele din folderele Explorer</td></tr>
+<tr><td><code>workspace:write</code></td><td>Creează și suprascrie fișiere acolo</td></tr>
+</tbody>
+</table>
+<p>Le poți schimba mai târziu în aceeași fereastră. O actualizare care cere mai mult așteaptă din nou răspunsul tău. Fereastra are și setările și jurnalul fiecărui plugin și îl dezactivează sau îl elimină.</p>
+
+<h2>Scrie un plugin</h2>
+<p>Pluginurile se scriu în Rust cu biblioteca <code>nex-plugin</code>. O comandă care face selecția mai tare e atât de scurtă:</p>
+<pre><code>impl Plugin for Shout {
+    fn command(&amp;mut self, _id: &amp;str) -&gt; Result&lt;()&gt; {
+        let doc = Document::active()?;
+        let text = doc.selected_text()?;
+        doc.replace_selection(&amp;format!("{}!", text.to_uppercase()))
+    }
+}</code></pre>
+<p><a href="{{repo}}/blob/main/docs/PLUGIN_SDK.md">Ghidul pentru pluginuri</a> parcurge primul plugin pas cu pas și listează tot ce poate folosi un plugin.</p>
+
+<h2>Alte tipuri de suplimente</h2>
+<p>NotepadEX primește și <a href="/docs/extensions/notepad-plus-plus-plugins/">pluginuri Notepad++</a> pe Windows și <a href="/docs/extensions/zed-extensions/">extensii Zed</a> pe desktop.</p>

@@ -14,21 +14,42 @@ description: Instale plugins do Notepad++ no Windows com o Gerenciador de plugin
 <tr><td>MIME Tools</td><td>Codificar e decodificar Base64 (com preenchimento, por linha, estrito, seguro para URL), Quoted-printable, codificar e decodificar URLs, decodificar SAML</td></tr>
 <tr><td>Converter</td><td>ASCII para HEX, HEX para ASCII e o Conversion Panel entre ASCII, decimal, hexadecimal, octal e binário</td></tr>
 <tr><td>NppExport</td><td>Exportar para RTF ou HTML, ou copiar RTF, HTML ou ambos para a área de transferência, com as cores da sintaxe</td></tr>
+<tr><td>Pixel Cats</td><td>Três gatos que correm na parte de baixo do editor e atrás do ponteiro do mouse, ao lado do texto onde há espaço e na frente dele onde o texto ocupa a largura: <b>Tiny Chasers</b>, ou a <b>Cherry Blossom Scene</b> com um fundo transparente. Começa desativado; <b>Let Them Run</b> desligado os mantém sentados, e <b>Change Less Often</b> os faz descansar mais tempo entre duas corridas</td></tr>
+<tr><td>Power Mode Effects</td><td>Efeitos enquanto você digita: Screen Shake, Sparks, Explosions on Delete, Shockwaves on New Line, Flames a partir de um combo de 10, Fireworks a cada 25, Fiesta Opening (fogos, confetes e serpentinas saindo do cursor de texto quando é ativado, quando o NotepadEX inicia com ele ativado e a cada combo de 100), Confetti on Save e um Combo Counter. <b>Turn On Power Mode</b> é a chave geral, e cada efeito tem a sua. Começa desativado</td></tr>
 </tbody>
 </table>
-<p>Eles agem sobre a seleção, ou sobre o documento inteiro quando nada está selecionado, no programa para desktop e no aplicativo web.</p>
+<p>MIME Tools, Converter e NppExport trabalham na seleção, ou no documento inteiro quando nada está selecionado, no programa para desktop e no aplicativo web.</p>
+
+<h2 id="built-into-notepadex">Plugins de que você não precisa mais</h2>
+<p>O NotepadEX faz sozinho o que muitos plugins do Notepad++ acrescentam. O Plugins Admin no Windows os mostra como <b>Built In</b> na coluna <b>Tipo</b> da aba <b>Available</b>. Escolha um, e a caixa abaixo da lista diz onde o recurso está; <b>Open Built-In</b> vai até lá. Alguns, como os que alteram o texto, só dizem onde estão.</p>
+<table>
+<thead><tr><th>Plugin</th><th>No NotepadEX</th></tr></thead>
+<tbody>
+<tr><td>ComparePlus</td><td><b>Visualizar &gt; Compare</b></td></tr>
+<tr><td>Explorer, FileFinder, NavigateTo</td><td><b>Visualizar &gt; Pasta como espaço de trabalho</b> e <b>Arquivo &gt; Go to File</b></td></tr>
+<tr><td>Markdown Panel, MarkdownReader e outras prévias de Markdown</td><td><b>Visualizar &gt; Markdown Preview</b></td></tr>
+<tr><td>JSON Viewer, XML Tree, XML Navigator</td><td><b>Visualizar &gt; Data Tree</b></td></tr>
+<tr><td>CSV Visual Editor, xsvViewer++</td><td><b>Visualizar &gt; CSV Table View</b></td></tr>
+<tr><td>GitSCM</td><td><b>Visualizar &gt; Git &gt; Git Panel</b></td></tr>
+<tr><td>NppVim, VSCode Keymap NPP</td><td><b>Configurações &gt; Preferências &gt; Keymap</b></td></tr>
+<tr><td>HEX-Editor, DSpellCheck, LuaScript, Mime tools, Npp Converter, NppExport</td><td>O menu <b>Plugins</b></td></tr>
+</tbody>
+</table>
+<p>Se você preferir o plugin, clique em <b>Install Anyway</b>. Os plugins que você já tem continuam funcionando e recebendo atualizações. Plugins que também fazem algo que o NotepadEX não faz, como NppFTP, NppExec, JSON Tools e XML Tools, são instalados como antes.</p>
 
 <h2 id="dll">DLLs de plugins do Notepad++</h2>
 <div class="os">
 <div data-os="windows" data-label="Windows">
 <ol class="steps" data-howto="Instalar um plugin do Notepad++ no NotepadEX">
 <li>Escolha <b>Plugins &gt; Gerenciador de plugins...</b>.</li>
-<li>A aba <b>Available</b> lista os plugins da própria lista de plugins do Notepad++, para o seu processador (x64 ou ARM64). Marque os que você quer e clique em <b>Instalar</b>.</li>
-<li>Reinicie o NotepadEX. Os plugins aparecem no menu <b>Plugins</b>, com seus próprios comandos e configurações.</li>
+<li>A aba <b>Available</b> lista os plugins da lista oficial do Notepad++, para o seu processador (x64 ou ARM64). Marque os que quiser e clique em <b>Instalar</b>. Para um plugin marcado como <b>Built In</b>, veja <a href="#built-into-notepadex">abaixo</a>.</li>
+<li>Reinicie o NotepadEX. Os plugins aparecem no menu <b>Plugins</b> em <b>Notepad++ Plugins</b>, com os próprios comandos e configurações.</li>
 </ol>
 <p>A aba <b>Updates</b> oferece versões mais novas, e <b>Installed</b> lista o que você tem, pronto para remover. Para adicionar uma DLL de plugin que você mesmo baixou, coloque-a em <code>plugins\&lt;Name&gt;\&lt;Name&gt;.dll</code> da pasta abaixo e reinicie.</p>
 <p>Os plugins são carregados da pasta <code>plugins</code> ao lado do <code>notepadex.exe</code>, como faz o Notepad++, e de <code>%APPDATA%\NotepadEX\plugins</code>, onde o Gerenciador de plugins os instala. As configurações deles vão para <code>%APPDATA%\NotepadEX\plugins\Config</code>.</p>
-<div class="callout"><p>O NotepadEX responde ele mesmo à API de plugins do Notepad++ (as mensagens <code>NPPM_*</code> e as <code>SCI_*</code> do Scintilla), sem uma janela Scintilla. A maioria dos plugins funciona. Se um deles se comportar mal, inicie uma vez com <code>notepadex -noPlugin</code> e <a href="{{newissue}}">conte para nós em uma issue</a>.</p></div>
+<p>Os painéis de plugins se encaixam como os do próprio NotepadEX: arraste um pela legenda para outro lado, sobre outro painel para dividir o lugar como aba, ou para fora da janela para deixá-lo flutuando. Um clique duplo na legenda de um flutuante o encaixa de novo. Os painéis que estavam abertos voltam na próxima inicialização.</p>
+<p>Um plugin também pode mostrar algo próprio no lugar do texto, como o HexEditor com o <b>View in HEX</b>. Os bytes que você edita ali são os bytes salvos.</p>
+<div class="callout"><p>O NotepadEX responde sozinho à API de plugins do Notepad++ (as mensagens <code>NPPM_*</code> e <code>SCI_*</code> do Scintilla), sem o editor Scintilla. A maioria dos plugins funciona, inclusive os que desenham direto sobre o texto, sem janela própria. Se algum se comportar mal, inicie uma vez com <code>notepadex -noPlugin</code> e <a href="{{newissue}}">avise-nos em uma issue</a>.</p></div>
 </div><!-- /panel -->
 <div data-os="mac,linux" data-label="macOS e Linux">
 <p>Os plugins do Notepad++ são DLLs do Windows, então não rodam no macOS nem no Linux. Os plugins embutidos acima estão lá, e as <a href="/docs/extensions/zed-extensions/">extensões do Zed</a> fazem a maior parte do que os outros plugins fazem. Nesses sistemas, o Gerenciador de plugins lista e instala extensões do Zed.</p>
@@ -38,3 +59,27 @@ description: Instale plugins do Notepad++ no Windows com o Gerenciador de plugin
 </div><!-- /panel -->
 </div><!-- /os -->
 <p>No Gerenciador de plugins, as extensões do Zed ficam ao lado das DLLs: o registro de extensões preenche <b>Available</b> e <b>Updates</b>, e as extensões que não podem ser lidas ficam em <b>Incompatible</b>. <b>Configurações &gt; Importar &gt; Importar plugin(s) (Zed)...</b> instala uma extensão a partir de uma pasta com um <code>extension.toml</code>.</p>
+
+<h2 id="separate">Quando um plugin do Notepad++ trava</h2>
+<p>Cada plugin roda em um processo próprio, então uma falha dele não fecha o NotepadEX. O NotepadEX avisa, continua sem o plugin e o carrega de novo na próxima inicialização. Um plugin que precisa estar dentro do NotepadEX, como o HexEditor, roda ali. Quando o NotepadEX encontra outro assim, pede para reiniciar.</p>
+<p>Se falta algo a um plugin ou ele está lento com documentos grandes, escolha-o na aba <b>Installed</b>, clique em <b>Run Inside</b> e reinicie. Uma falha desse plugin então também fecha o NotepadEX. <b>Run Separately</b> desfaz isso.</p>
+
+<h2 id="limits">Limitar o que um plugin pode abrir</h2>
+<p>No Windows, o NotepadEX pode restringir um plugin ao seu espaço de trabalho e às pastas dos próprios plugins. Seus outros documentos, chaves SSH, senhas salvas e navegadores ficam fechados para ele. Isso usa o mesmo usuário do Windows do <a href="/docs/files/workspace-and-projects/#program-access">Program Access</a>: escolha <b>Arquivo &gt; Program Access...</b> e pressione <b>Set Up...</b> uma vez.</p>
+<ul>
+<li><b>Os plugins que você já tem não são limitados.</b> Para limitar um, marque a caixa dele em <b>Arquivo &gt; Program Access...</b> e reinicie o NotepadEX.</li>
+<li><b>Os plugins que você adiciona depois do Set Up são limitados</b>, e o NotepadEX avisa quando um inicia pela primeira vez. Os plugins que sabidamente precisam dos seus outros arquivos ou programas, como NppExec, PythonScript, Explorer e ComparePlus, ficam de fora.</li>
+<li>Se falta algo a um plugin limitado, desmarque a caixa dele, ou abra mais uma pasta para ele com <b>Allow a Folder...</b>, e reinicie.</li>
+<li>Quando um plugin limitado pede ao NotepadEX para abrir ou salvar um arquivo em outro lugar, o NotepadEX pergunta antes.</li>
+<li>Para limitar onde um plugin se conecta, escolha <b>Only these sites</b> ao lado dele. Uma lista vazia não permite nenhum. Até lá, ele pode se conectar a qualquer site.</li>
+</ul>
+<p>O que saber:</p>
+<ul>
+<li>Um plugin que roda dentro do NotepadEX, como o HexEditor, não pode ser limitado.</li>
+<li>Um plugin limitado roda como outro usuário do Windows. As caixas de diálogo de arquivos dele começam nas pastas desse usuário, e ele não encontra configurações que guardava na sua parte do registro.</li>
+<li>Ele abre as pastas que estavam no seu espaço de trabalho quando o NotepadEX iniciou. Para uma pasta que você adicionar depois, reinicie.</li>
+<li>Todos os plugins compartilham uma pasta de configurações, então um plugin limitado pode ler o que outro salvou ali.</li>
+<li>Um plugin limitado a alguns sites e que não conhece proxies não consegue se conectar de jeito nenhum.</li>
+<li>Plugins limitados não iniciam enquanto o NotepadEX roda como administrador.</li>
+<li>Os limites protegem seus arquivos dos erros e da curiosidade de um plugin. Eles não impedem um plugin feito para causar dano: ele vê os documentos que você tem abertos e pode usar os menus e as teclas do NotepadEX como você.</li>
+</ul>

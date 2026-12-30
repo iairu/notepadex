@@ -15,11 +15,40 @@ description: Caută și înlocuiește într-un folder și subfolderele lui cu G�
 <li>Bifează <b>În toate subfolderele</b> ca să cauți și sub el și <b>În folderele ascunse</b> ca să incluzi foldere precum <code>.git</code>.</li>
 <li>Dă clic pe <b>Căutare totală</b>.</li>
 </ol>
+<p>Potrivirile apar în panou pe măsură ce sunt găsite, cât continuă căutarea. O linie deasupra lor numără fișierele căutate. Ca să închei mai devreme, dă clic pe <b>Stop</b> acolo sau în dialog, unde ia locul lui <b>Căutare totală</b>: potrivirile găsite rămân.</p>
 <p>Potrivirea literelor, cuvintele întregi și modul de căutare, inclusiv <a href="/docs/search/regular-expressions/">expresiile regulate</a>, funcționează ca într-un singur document.</p>
 
 <h2>Înlocuire în fișiere</h2>
-<p>Completează <b>Înlocuire cu:</b> și dă clic pe <b>Înlocuire în fișiere</b>. NotepadEX îți cere confirmarea, apoi modifică și salvează toate fișierele care se potrivesc, inclusiv cele care nu sunt deschise.</p>
-<div class="callout warn"><p><b>Înlocuire în fișiere nu poate fi anulată</b> pentru fișierele care nu erau deschise, pentru că sunt salvate imediat. Folosește întâi <b>Căutare totală</b> ca să verifici potrivirile și lucrează într-un folder aflat sub git, unde <a href="/docs/code/git/">Git</a> îți arată și anulează modificările.</p></div>
+<p>Completează <b>Înlocuire cu</b> și dă clic pe <b>Înlocuire în fișiere</b>. NotepadEX caută în fundal și listează mai întâi fiecare modificare, cu linia dinainte și de după. Nimic nu e modificat încă.</p>
+<ol class="steps">
+<li>Debifează modificările pe care nu le vrei sau un fișier întreg. Clic pe o linie ca să o vezi în editor.</li>
+<li>Clic pe <b>Replace … matches in … files</b>. <b>Stop</b> îl încheie mai devreme, iar ce s-a modificat până atunci poate fi anulat.</li>
+<li>Ca să îl retragi, dă clic pe <b>Anulare</b> sau alege mai târziu <b>Căutare &gt; Undo Replace in Files</b>. Restaurează toate fișierele deodată. Alege din nou pentru înlocuirea dinaintea ei.</li>
+</ol>
+<p>Documentele deschise sunt modificate în editor și nesalvate. Celelalte fișiere sunt salvate imediat.</p>
+<p>Un fișier este omis, iar fereastra spune de ce, când a fost modificat după căutare, când e protejat la scriere sau când codificarea lui nu poate păstra textul nou.</p>
+
+<p>Într-un <a href="/docs/files/sftp/">folder la distanță</a>, fișierele sunt modificate pe server, după aceleași reguli. Tot textul nou este trimis înainte să se modifice primul fișier, deci o conexiune pierdută nu lasă fișiere scrise pe jumătate.</p>
+
+<h2 id="undo">Anulează o înlocuire după repornire</h2>
+<p>Poți anula o înlocuire 30 de zile, și după ce ai închis NotepadEX sau s-a blocat. Pentru una dinaintea repornirii, NotepadEX spune mai întâi ce s-a înlocuit, în câte fișiere și când, și o anulează când dai clic pe <b>Anulare</b>. Dacă NotepadEX a fost închis în mijlocul unei înlocuiri, te anunță la următoarea pornire.</p>
+<ul>
+<li>Se păstrează ultimele 20 de înlocuiri. Fișierele pe care le-ai modificat după înlocuire sunt omise.</li>
+<li>Ce trebuie pentru anulare include textul înlocuit. Este <a href="/docs/files/sessions-and-backup/#encryption">criptat ca textul nesalvat</a>.</li>
+<li>Modificările în <a href="/docs/files/password-protected-files/">documente protejate cu parolă</a> deschise pot fi anulate doar până închizi NotepadEX.</li>
+<li>În aplicația web, Undo funcționează până închizi pagina.</li>
+</ul>
+
+<h2 id="big-projects">Proiecte mari</h2>
+<p>NotepadEX ține un index al folderelor din <a href="/docs/files/workspace-and-projects/">Explorer</a>, ca o căutare să deschidă doar fișierele care pot conține o potrivire. Nu e nimic de configurat: indexul se face în fundal când deschizi un folder, iar oricare alt folder primește unul după ce l-ai căutat de două ori în aceeași sesiune.</p>
+<ul>
+<li>Rezultatele sunt aceleași ca fără index. Fiecare căutare verifică mărimea și orele fiecărui fișier și le citește pe cele modificate.</li>
+<li>Cuvintele rare câștigă cel mai mult. Căutările de un caracter sau două, ori de ceva ce conțin majoritatea fișierelor, tot citesc fișierele.</li>
+<li>O căutare care găsește milioane de potriviri le listează pe toate, iar panoul tot se derulează lin, și cu <b>Word wrap long lines</b>. Dintr-o linie foarte lungă, ca într-un fișier minificat, panoul arată primele 2.048 de caractere, ca Notepad++. Copierea dă linia întreagă.</li>
+<li>Indexul este în <code>search-index</code> din folderul de setări al acestui calculator și nu se sincronizează. Conține numele fișierelor și ce grupuri de trei caractere apar în ele, nu textul lor. Îl poți șterge oricând.</li>
+<li>Fișierele pe care OneDrive sau iCloud Drive le țin doar online nu sunt descărcate pentru index.</li>
+<li>Folderele la distanță sunt căutate pe serverul lor, fără index. Nici aplicația web nu are unul.</li>
+</ul>
 
 <h2>Găsire în proiecte</h2>
 <p>Fila <b>Găsire în proiecte</b> caută în fișierele din <a href="/docs/files/workspace-and-projects/">panourile de proiecte</a> în loc de un folder. Bifează Panoul de proiecte 1, 2 sau 3, apoi <b>Căutare totală</b> sau <b>Înlocuire în proiecte</b>.</p>

@@ -1,0 +1,50 @@
+<!--
+title: Edycja Markdown na żywo
+seo: Wizualna edycja Markdown w NotepadEX
+description: Edytuj w NotepadEX Markdown renderowany w miejscu: pasek formatowania, skróty, tabele, wzory, diagramy Mermaid, objaśnienia i same listy.
+-->
+<p><b>Widok &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>) pokazuje dokument Markdown wyrenderowany w samym edytorze, tak jak Obsidian i Typora. Linia z kursorem pokazuje swój Markdown, a każda inna to, co oznacza. Plik pozostaje zwykłym Markdown.</p>
+<figure><img src="/docs-img/live-markdown.webp" alt="Notatka w NotepadEX z nagłówkami, listą zadań, objaśnieniem, tabelą i wzorem wyrenderowanymi w edytorze oraz paskiem formatowania nad nią"><figcaption>Notatka edytowana tak, jak wygląda.</figcaption></figure>
+<p>To nadal edytor: każda linia zachowuje numer, a wyszukiwanie, wiele kursorów i pozostałe polecenia działają jak zwykle. Wybierz polecenie ponownie, aby zobaczyć czyste źródło. Każdy dokument pamięta, czy jest włączone, także po ponownym uruchomieniu, a następny otwierany dokument zaczyna od twojego ostatniego wyboru.</p>
+
+<h2>Co jest pokazywane</h2>
+<ul>
+<li>Nagłówki w swoim rozmiarze, także podczas edycji, oraz pogrubienie, kursywa, przekreślenie, <code>==highlighted==</code>, kod, odnośniki, <code>[[note links]]</code> i <code>#tags</code>.</li>
+<li>Tabele z wyrównanymi kolumnami. Tekst zbyt długi na kolumnę zawija się w komórce.</li>
+<li>Wzory między <code>$</code> lub <code>$$</code>, diagramy <code>mermaid</code> i obrazy. Także rysunki <a href="/docs/notes/handwriting-and-recordings/">odręczne</a> i nagrania. Gdy kursor jest we wzorze lub diagramie, nad rysunkiem widać jego źródło, a rysunek nadąża za pisaniem. Diagram rysujący się dłużej niż 20 sekund jest przerywany; aplikacja webowa rysuje diagramy do 100 strzałek (diagramy sekwencji dowolnej wielkości).</li>
+<li>Objaśnienia takie jak <code>&gt; [!tip]</code>, <code>&gt; [!warning]</code> i <code>&gt; [!question]</code> w swoim kolorze.</li>
+<li>Bloki kodu z kolorami i przyciskiem <b>Kopiuj</b> pod wskaźnikiem.</li>
+</ul>
+<p>Kliknij pole zadania, aby je odhaczyć. <kbd>Ctrl</kbd>+kliknięcie otwiera odnośnik lub notatkę.</p>
+<p>Linie zawijają się na krawędzi okna, według widocznego tekstu. <b>Widok &gt; Wrap Lines in Live Markdown</b> to wyłącza.</p>
+
+<h2>Formatowanie tekstu</h2>
+<p>Pasek nad dokumentem ma poziom nagłówka, pogrubienie, kursywę, listy, odnośniki, tabele i bloki. Przycisk świeci się, gdy kursor jest w tym, co on tworzy, a użyty ponownie usuwa formatowanie. <b>Widok &gt; Markdown Formatting Bar</b> go ukrywa.</p>
+
+<h2 id="font">Czcionka dokumentu</h2>
+<p>Lista czcionek na pasku formatowania, obok poziomu nagłówka, nadaje całemu dokumentowi własną czcionkę, na przykład szeryfową dla długiego tekstu. To lista z <a href="/docs/customize/fonts/">Ustawienia &gt; Fonts</a>, z wyszukiwaniem, filtrami i podglądem, a ostatnio wybrane czcionki są na górze. Kod zostaje w czcionce o stałej szerokości: w czcionce edytora, jeśli taka jest.</p>
+<p>NotepadEX pamięta czcionkę każdego pliku. Sam plik się nie zmienia, a inne dokumenty zachowują swoje. Wybierz <b>(editor font)</b>, aby wrócić. Aplikacja webowa nie ma tej listy, bo przeglądarki nie pozwalają jej czytać twoich czcionek.</p>
+
+<p>Każde polecenie jest też w <b>Edycja &gt; Markdown</b>, w menu kontekstowym i w <a href="/docs/customize/title-bar-and-palette/">palecie poleceń</a>: wpisz <code>Markdown:</code>. Tam możesz też wstawić przypis, objaśnienie lub spis treści oraz ponumerować listę na nowo.</p>
+<p>Gdy edycja Markdown na żywo jest włączona, te klawisze działają w dokumencie Markdown. W innych robią to, co w Notepad++, a klawisz przypisany w oknie skrótów do innego polecenia pozostaje przy tym poleceniu.</p>
+<table>
+<thead><tr><th>Klawisz</th><th>Co robi</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+B</kbd></td><td>Pogrubienie</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Kursywa</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Kod w linii</td></tr>
+<tr><td><kbd>Ctrl+K</kbd></td><td>Odnośnik</td></tr>
+<tr><td>od <kbd>Ctrl+1</kbd> do <kbd>Ctrl+6</kbd></td><td>Nagłówki od 1 do 6</td></tr>
+</tbody>
+</table>
+
+<h2>Listy, cytaty i tabele</h2>
+<ul>
+<li><kbd>Enter</kbd> kontynuuje listę, listę zadań lub cytat. Na pustym elemencie kończy listę. <kbd>Shift+Enter</kbd> zaczyna nową linię w tym samym elemencie.</li>
+<li><kbd>Tab</kbd> i <kbd>Shift+Tab</kbd> wcinają i cofają element razem z elementami pod nim. Listy numerowane przeliczają się od nowa.</li>
+<li>W tabeli <kbd>Tab</kbd> przechodzi do następnej komórki, a <kbd>Enter</kbd> do komórki poniżej. Po ostatnim wierszu dodaje nowy.</li>
+<li>Wklej adres na zaznaczony tekst, aby zrobić z niego odnośnik.</li>
+<li>Przy zaznaczonym tekście wpisz <code>*</code>, <code>_</code>, <code>~</code>, <code>=</code>, <code>$</code> lub <code>`</code>, aby go nimi otoczyć.</li>
+</ul>
+<p>Wszystkie poza ostatnim i <kbd>Enter</kbd> w tabeli działają też przy wyłączonej edycji Markdown na żywo.</p>
+<p>Aby widzieć wyrenderowany dokument obok tekstu, użyj <a href="/docs/files/markdown-preview/">podglądu Markdown</a>. O poleceniach tabel czytaj w <a href="/docs/files/csv-tables/#markdown-tables">Tabelach Markdown</a>.</p>

@@ -6,6 +6,8 @@ description: A NotepadEX Gépház ablaka: a Notepad++ minden oldala, valamint a 
 <p>A <b>Beállítások &gt; Gépház...</b> ugyanazokat az oldalakat és beállításokat tartalmazza, mint a Notepad++, ugyanabban a sorrendben, kiegészítve a NotepadEX újdonságainak oldalaival. Egy keresőmező név szerint megtalál egy beállítást, a parancspaletta pedig közvetlenül oda is ugorhat.</p>
 <figure><img src="/docs-img/prefs-general.webp" alt="A Gépház ablak: bal oldalon a Search settings mező és az oldalak listája, jobb oldalon az Általános oldal a Nyelv, az Állapotsor, a Menüsor és a Párbeszédablak-betűtípus beállításokkal"><figcaption>A Gépház ablak.</figcaption></figure>
 
+<p>A beállításoknak lehetnek készletei. A(z) <b>Beállítások &gt; Profiles</b> pontban egy profilnak saját beállításai, billentyűparancsai, témája, bővítményei és panelelrendezése van, vagy bármelyiket megoszthatja a Default profillal. Válthat a menüből, az állapotsorról vagy a parancspalettáról, egy profilt mappához köthet, egy fájlba exportálhat, vagy a(z) <b>Importálás</b> paranccsal a VS Code vagy egy telepített Notepad++ beállításaiból készíthet egyet.</p>
+
 <h2 id="find">Beállítás megkeresése</h2>
 <ul>
 <li>Gépeljen a bal felső <b>Search settings</b> (<kbd>Ctrl+F</kbd>) mezőbe. A lista csak azokat az oldalakat tartja meg, amelyeken van olyan beállítás, amelynek a felirata tartalmazza a szöveget.</li>
@@ -15,11 +17,21 @@ description: A NotepadEX Gépház ablaka: a Notepad++ minden oldala, valamint a 
 <p>Ha ott kiválaszt egy beállítást, a Gépház az oldalán nyílik meg, a vezérlőt megjelölve:</p>
 <figure><img src="/docs-img/palette-setting-jump.webp" alt="A Gépház Szerkesztés oldala a villogási sebesség pirossal bekeretezett csúszkájával"><figcaption>A kiválasztott beállítás bekeretezve.</figcaption></figure>
 
+<h2 id="styles">Billentyűk és Gépház úgy, mint egy másik szerkesztőben</h2>
+<p>Az első indításkor a NotepadEX megkérdezi, melyik szerkesztő billentyűit szeretné, melyik szerkesztő beállításaira hasonlítson a Gépház, <a href="#graphics">mivel rajzoljon a NotepadEX</a>, és <a href="#frame-rate">milyen gyakran</a>. Amíg mást nem választ, a Notepad++ van kiválasztva. Ugyanezt az ablakot később itt nyithatja meg: <b>Beállítások &gt; Setup...</b>.</p>
+<ul>
+<li><b>Hotkeys</b> Notepad++, Zed, VS Code, Sublime Text, JetBrains, Emacs vagy Vim. Az új választás lecseréli a saját maga által parancsokhoz rendelt billentyűket.</li>
+<li>A(z) <b>Vim</b> bekapcsolja a szerkesztőben a <a href="/docs/editing/vim-and-helix/">Vim módot</a>, a menükben pedig a Notepad++ billentyűi vannak. Másik választás ismét kikapcsolja.</li>
+<li><b>Gépház a Zed stílusában</b>: bal oldalon az oldalak és szakaszok, jobb oldalon minden beállítás leírással és vezérlővel. A módosított beállítás melletti nyíl visszaállítja az alapértéket.</li>
+<li><b>Gépház a VS Code stílusában</b>: az összes beállítás egyetlen listában, azonosító szerint rendezve. A módosítottaknak kék sávjuk van, a keresőben a(z) <code>@modified</code> felsorolja őket, a beállítás melletti fogaskerék pedig visszaállítja vagy JSON-ként másolja.</li>
+</ul>
+<p>Maguk a beállítások mindhárom stílusban ugyanazok, az adott szerkesztőből ismert nevekkel, sorrenddel és leírásokkal. A Zed és VS Code stílusban a(z) <b>Beállítások</b> menü többi eleme is megvan gombként, például a stílusbeállítások, a profilok és a felhőszinkronizálás.</p>
+
 <h2 id="pages">Az oldalak</h2>
 <table>
 <thead><tr><th>Oldal</th><th>Mit állít be</th></tr></thead>
 <tbody>
-<tr><td>Általános</td><td>A kezelőfelület nyelve, a menüsor, az állapotsor és a párbeszédablakok betűtípusa</td></tr>
+<tr><td>Általános</td><td>A kezelőfelület nyelve, a <a href="#menu-bar">menüsor</a>, a billentyűzet fókusza, az állapotsor és a párbeszédablakok betűtípusa</td></tr>
 <tr><td>Eszköztár</td><td>Elrejtés vagy megjelenítés, ikonkészlet és méret, szín</td></tr>
 <tr><td>Dokumentumfülek</td><td>Függőleges vagy többsoros fülek, bezárás- és kitűzés gombok, viselkedés</td></tr>
 <tr><td>Title Bar</td><td>A NotepadEX saját címsora vagy a rendszeré, és a parancspaletta (NotepadEX)</td></tr>
@@ -32,31 +44,103 @@ description: A NotepadEX Gépház ablaka: a Notepad++ minden oldala, valamint a 
 <tr><td>Fájltársítások</td><td>Mely fájltípusok nyíljanak meg a NotepadEX-szel (Windows)</td></tr>
 <tr><td>Nyelv</td><td>A Nyelv menü, nyelvenkénti tabulátorbeállítások</td></tr>
 <tr><td>Behúzások</td><td>Tabulátorméret, tabulátor vagy szóköz, automatikus behúzás, nyelvenként</td></tr>
-<tr><td>Kiemelések</td><td>Intelligens kiemelés és összetartozó címkék</td></tr>
+<tr><td>Kiemelések</td><td>Intelligens kiemelés, összetartozó címkék és hibás szintaxis</td></tr>
 <tr><td>Nyomtatás</td><td>Sorszámok, színek, margók, élőfej és élőláb (lásd: <a href="/docs/files/printing/">Nyomtatás</a>)</td></tr>
 <tr><td>Keresés</td><td>A Keresés párbeszédablak viselkedése és a keresési eredmények</td></tr>
 <tr><td>Biztonsági mentések</td><td>Munkamenet, pillanatfelvétel és biztonsági mentések (lásd: <a href="/docs/files/sessions-and-backup/">Munkamenetek és biztonsági mentés</a>)</td></tr>
 <tr><td>Automatikus kiegészítés</td><td>Szó- és függvénykiegészítés, zárójelek és idézőjelek automatikus beszúrása</td></tr>
 <tr><td>Példányszámok és dátumok</td><td>Egy vagy több ablak, és az egyéni dátumformátum</td></tr>
 <tr><td>Határolójelek</td><td>Szókarakterek és határolójelek a kijelöléshez</td></tr>
-<tr><td>Teljesítmény</td><td>Korlátozások nagy fájloknál</td></tr>
-<tr><td>Felhő és hivatkozások</td><td>Beállítások a felhőben, és kattintható hivatkozások</td></tr>
+<tr><td>Teljesítmény</td><td>Korlátozások nagy fájloknál, és hogy mennyi memóriát foglalhat egy dokumentum visszavonási előzménye (NotepadEX)</td></tr>
+<tr><td>Felhő és hivatkozások</td><td>Beállítások a felhőben, kattintható hivatkozások és webes képek</td></tr>
 <tr><td>Keresőmotor</td><td>Melyik keresőt használja a <b>Keresés az interneten</b></td></tr>
 <tr><td>MCP Server</td><td>A szerver a Claude és más MI-asszisztensek számára (NotepadEX; lásd: <a href="/docs/integrations/claude-mcp/">Claude</a>)</td></tr>
 <tr><td>Integrations</td><td>MI-asszisztensek, GitHub Gist, csevegési webhookok és Dropbox egy helyen (NotepadEX; lásd: <a href="/docs/integrations/">Integrációk</a>)</td></tr>
-<tr><td>Egyéb</td><td>Fájlmódosítás-felismerés, Dokumentumváltó, Dokumentumtérkép és egyebek</td></tr>
+<tr><td>Keymap</td><td>Vim és Helix módok, valamint más szerkesztők billentyűparancsai (NotepadEX; lásd: <a href="/docs/editing/vim-and-helix/">Vim és Helix módok</a>)</td></tr>
+<tr><td>Betűtípusok</td><td>A szerkesztő betűtípusa, ligatúrák, OpenType-funkciók, tartalék betűtípusok és emoji (NotepadEX; lásd: <a href="/docs/customize/fonts/">betűtípusok</a>)</td></tr>
+<tr><td>Egyéb</td><td>Fájlváltozás-észlelés, dokumentumváltó, Dokumentumtérkép, hangok, frissítések, <a href="#animations">animációk</a>, <a href="#scrolling">görgetés</a>, <a href="#foreign-code">más programok kódja</a> és egyebek</td></tr>
 </tbody>
 </table>
-<p>A legtöbb beállítás azonnal életbe lép, amint módosítja.</p>
+<p>A legtöbb beállítás a módosításkor azonnal érvénybe lép. A <a href="/docs/reference/settings/">referencia</a> minden oldal minden beállítását felsorolja.</p>
 <figure><img src="/docs-img/prefs-editing-1.webp" alt="A Gépház Szerkesztés oldala az aktuális sor jelzőjével, a kurzorbeállításokkal, a sortördeléssel és a szerkesztő beállításaival"><figcaption>Gépház &gt; Szerkesztés.</figcaption></figure>
 
+<h2 id="background-image">Kép a szöveg mögött</h2>
+<p>A(z) <b>Gépház &gt; Background Image</b> képet jelenít meg a szerkesztő szövege mögött, például átlátszó hátterű PNG-t a jobb alsó sarokban. A(z) <b>Browse...</b> kiválasztja, a(z) <b>Szétválasztás</b> eltávolítja.</p>
+<ul>
+<li>A(z) <b>Opacity</b> a kép láthatóságának mértéke: alapból 15%.</li>
+<li>A(z) <b>Position</b> a szövegterület négy sarkának egyike vagy a közepe. A kép görgetés közben ott marad.</li>
+<li>A(z) <b>Méret</b> a kép saját méretének százaléka. Soha nem nagyobb a szövegterületnél.</li>
+</ul>
+<p>A(z) <b>Behind the Text of the Terminal</b> egy második kép ugyanezekkel a beállításokkal, a terminálpanelhez. A színes hátterű szöveg eltakarja.</p>
+<p>PNG, SVG, WebP, JPEG, GIF (az első képkockája), BMP és ICO fájlok működnek. A kép választása ezen a gépen marad: a beállításszinkronizálás nem küldi el.</p>
+
+<h2 id="graphics">A videokártya és a megjelenítés kiválasztása</h2>
+<p>A(z) <b>Gépház &gt; Graphics</b> felsorolja, hogyan tudja a NotepadEX a gépén kirajzolni az ablakát. Az első indítás beállítójában ugyanez a lista van. A(z) <b>Automatic</b> a legtöbb gépen megfelelő.</p>
+<ul>
+<li><b>Windows:</b> OpenGL, DirectX 12 az egyes videokártyáival, és DirectX 12 videokártya nélkül. OpenGL esetén a Windows választja a kártyát. A betűket rajzoló GDI vagy DirectWrite a lista alatt választható.</li>
+<li><b>Linux:</b> OpenGL az egyes videokártyáival, vagy nélkülük.</li>
+<li><b>macOS:</b> OpenGL, a macOS által választott videokártyán. Nincs más választás.</li>
+</ul>
+<p>Mindegyik mutatja, hány ezredmásodperc alatt rajzolta ki a tesztben ugyanazt a szöveggel teli ablakot, így összehasonlíthatja őket. A használatban lévőnél azt is látja, mennyi ideig tart <b>most</b> a NotepadEX egy képkockája, a képernyőre várakozás nélkül, és hány képkocka van egy másodpercben.</p>
+<p>Nem működőt nem választhat:</p>
+<ul>
+<li>Mindegyiket előbb a háttérben teszteli: a NotepadEX egy senki által nem látott képet rajzol vele, és összeveti a helyessel. Amelyik összeomlik, lefagy, rosszul rajzol vagy másik kártyát használ, az szürkén jelenik meg. Vigye rá a mutatót, hogy megtudja, miért.</li>
+<li>A(z) <b>Restart and Try It</b> újraindítja a NotepadEX-et, és megkérdezi, megtartja-e. Ha 15 másodpercen belül senki sem válaszol, a NotepadEX visszaáll Automatikusra.</li>
+<li>Ha a NotepadEX összeomlik vagy lefagy vele, a következő indítás ismét Automatikus, és az a lehetőség szürke marad, amíg a meghajtó vagy a NotepadEX nem frissül. A korábban megtartottnak csak újra át kell mennie a teszten.</li>
+<li>A videokártya-meghajtó frissítése után a választását az ablak megnyitása előtt újra teszteli.</li>
+</ul>
+<p>A választás ezen a gépen marad. Nincs benne a(z) <code>settings.json</code> fájlban, és a beállításszinkronizálás nem küldi el.</p>
+
+<h2 id="frame-rate">A képkockasebesség beállítása</h2>
+<p>A(z) <b>Gépház &gt; Graphics &gt; Frame Rate</b> megszabja, milyen gyakran rajzolódik az ablak, amíg a NotepadEX elöl van:</p>
+<ul>
+<li>A(z) <b>Always variable (Power Saving)</b>, az alapértelmezés, csak akkor rajzol, ha valami változik, ami a legkevesebb energiát fogyasztja.</li>
+<li>Az <b>Automatic</b> is akkor rajzol, ha valami változik. De amíg a(z) <b>Power Mode Effects</b> vagy a(z) <b>Pixel Cats</b> be van kapcsolva, másodpercenként 60-szor rajzol, hogy egyenletesen mozogjanak. Öt perc billentyűzet- és egérhasználat nélkül visszaáll a csak a változások rajzolására.</li>
+<li>A(z) <b>Always constant 60 (Performance)</b> másodpercenként 60-szor rajzol.</li>
+<li>A(z) <b>Always constant Unlimited (Power Drain)</b> olyan gyakran rajzol, ahogy a gép bírja.</li>
+<li>A(z) <b>Always constant (Customizable)</b> a(z) <b>Customizable rate</b> csúszka szerinti gyakorisággal rajzol, másodpercenként 5 és 300 között, vagy korlátlanul.</li>
+</ul>
+<p>Az első indítás beállítója a változó, az állandó 60 és a testreszabható sebességet kínálja, ugyanazzal a két csúszkával.</p>
+<p>Amit gépel, nem vár a következő képkockára: minden billentyű azonnal megjelenik. Amikor először kapcsolja be a Power Mode Effects vagy Pixel Cats funkciót, a NotepadEX jelzi, hogy több energiát fogyaszthatnak.</p>
+<p>A(z) <b>In the background</b> a NotepadEX legnagyobb rajzolási sebessége, amíg másik program van elöl, például ha egy benne lévő terminál sokat ír ki. A(z) <b>Show FPS counter on editor</b> a szöveg jobb felső sarkában mutatja, hány képkocka volt az utolsó másodpercben.</p>
+
 <h2 id="animations">Animációk kikapcsolása</h2>
-<p>Jelölje be a <b>Disable all animations</b> beállítást az <b>Egyéb</b> oldalon, és a NotepadEX-ben többé semmi sem mozog magától: az egérgörgő azonnal görget, a menük és párbeszédablakok áttűnés nélkül jelennek meg és tűnnek el, a kurzor nem villog (a <b>Blink rate</b> értékétől függetlenül), várakozáskor pedig forgó gyűrű helyett három mozdulatlan pont látszik.</p>
+<p>A(z) <b>Egyéb</b> oldalon a(z) <b>Disable all animations</b> alapból be van jelölve. Amíg így van, a NotepadEX-ben semmi nem mozog magától: a görgő azonnal görget, a menük és párbeszédablakok áttűnés nélkül jelennek meg és tűnnek el, a kurzor nem villog (bármi is a(z) <b>Villogás</b>), a várakozást pedig forgó gyűrű helyett három álló pont jelzi.</p>
 <p>Windowson a rendszer effektusait is kikapcsolja a NotepadEX ablakainak, valamint a megnyitás és mentés párbeszédablakainak megnyitásakor, bezárásakor, kis és teljes méretre váltásakor. macOS-en és Linuxon ezek a rendszer beállításaihoz tartoznak.</p>
+<p>Ha nincs bejelölve, a NotepadEX akkor is mozdulatlan marad, amikor a rendszer kevesebb mozgást kér. Ha mégis szeretne animációkat, törölje alatta a <b>Follow the system's reduced motion setting</b> jelölését. Lásd: <a href="/docs/customize/accessibility/#system">mit vesz át a NotepadEX a rendszerből</a>, ahol a szövegméretről is olvashat.</p>
+
+<h2 id="menu-bar">A menüsor és a billentyűzet</h2>
+<p>Ezek az <b>Általános</b> oldalon vannak:</p>
+<ul>
+<li><b>Auto-hide</b>: a menüsor akkor jelenik meg, amikor az egérmutató a NotepadEX címsorán, vagy ha a rendszer rajzolja a címsort, az ablak felső szélén van, és eltűnik, amikor a mutató elhagyja. Az eszköztár fölött fekszik, így a szöveg nem mozdul el. Az <kbd>Alt</kbd> vagy az <kbd>F10</kbd> is megjeleníti.</li>
+<li><b>Elrejtés</b>: a menüsor csak a(z) <kbd>Alt</kbd> vagy <kbd>F10</kbd> megnyomása után látszik.</li>
+<li><b>Focus on Alt press</b>: nyomja meg és engedje fel az <kbd>Alt</kbd> billentyűt, hogy a billentyűzet a menüsorra kerüljön. A <kbd>←</kbd> és a <kbd>→</kbd> menüről menüre lép, a <kbd>↓</kbd>, az <kbd>Enter</kbd> vagy egy aláhúzott betű megnyit egyet, a <kbd>Esc</kbd> vagy a <kbd>Alt</kbd> pedig visszavisz oda, ahol volt.</li>
+<li>Az alapból bejelölt <b>Return to the editor when nothing is focused</b>: az állapotsorra vagy egy gombra kattintás után is a dokumentumba kerül, amit gépel.</li>
+</ul>
+<h3 id="menu-keys">Menük billentyűzetről</h3>
+<p>Ezek a fenti jelölőktől függetlenül működnek:</p>
+<ul>
+<li>Az <kbd>F10</kbd> a menüsorra viszi a billentyűzetet, a <kbd>Alt</kbd> egy menü betűjével pedig megnyitja azt a menüt, például a <kbd data-fixed="">Alt+F</kbd> a File menüt. Az azonos billentyűkből álló parancs elsőbbséget élvez. A terminálban mindkettő a shellé, macOS-en pedig az <kbd>Option</kbd> egy betűvel karaktert ír be.</li>
+<li>Megnyitott menüben az aláhúzott betű kiválasztja a bejegyzését, vagy megnyitja annak almenüjét. A NotepadEX által hozzáadott bejegyzéseknek, a legutóbbi fájloknak és a bővítményeknek is van betűjük, amíg van szabad. Ha két bejegyzésnek azonos a betűje, minden lenyomás a következőre lép, az <kbd>Enter</kbd> pedig kiválasztja.</li>
+<li>A <kbd>Shift</kbd> és egy betű a következő olyan bejegyzésre lép, amelynek a neve ezzel kezdődik.</li>
+<li>Az <kbd>↑</kbd> és a <kbd>↓</kbd> végiglépked a bejegyzéseken, a <kbd>Home</kbd> és az <kbd>End</kbd> az elsőre és az utolsóra ugrik. A <kbd>→</kbd> megnyit egy almenüt, a <kbd>←</kbd> vagy az <kbd>Esc</kbd> kilép belőle.</li>
+<li>Mindez az egérrel megnyitott menüben is működik.</li>
+</ul>
 
 <h2 id="scrolling">Görgetés</h2>
 <p>Ha a középső gombbal a szövegbe, egy listába vagy egy panelre kattint, ott egy jel jelenik meg: mozgassa el tőle az egeret, és a nézet abba az irányba görög, minél messzebb, annál gyorsabban. Újabb kattintás, a görgő vagy az <kbd>Esc</kbd> leállítja. A gombot lenyomva is tarthatja, ekkor az elengedése állítja le. A fülre kattintva a középső gomb továbbra is bezárja azt. A kikapcsoláshoz törölje a <b>Middle-click scrolling</b> jelölését az <b>Egyéb</b> oldalon.</p>
-<p>Jelölje be a <b>Disable smooth-scrolling</b> beállítást a <b>Disable all animations</b> mellett, és a görgő utánfutás nélkül, azonnal görget, a többi animáció pedig megmarad. Alapértelmezés szerint mindkét beállítás be van jelölve. Ha animációkat és finom görgetést szeretne, törölje a jelölésüket.</p>
+<p>A szerkesztő mindig egész sorokkal görget, így felül soha nem vág le sort. Hogy az egérgörgő egy kattanása meddig visz, azt Ön dönti el: adja meg a(z) <b>Rows per wheel notch</b> és a(z) <b>Columns per notch sideways</b> értéket (a(z) <kbd>Shift</kbd> billentyűvel vagy billenthető görgővel) a(z) <b>Egyéb</b> oldal <b>Scrolling</b> részében. <b>0</b> esetén a NotepadEX a Windows beállítását veszi át, más rendszereken 3-at. A nagyobb szám az érintőpad görgetését is gyorsítja.</p>
+<p>Ötször akkora görgetéshez tartsa lenyomva a Windows billentyűt (Linuxon <kbd>Super</kbd>), macOS-en a(z) <kbd>Control</kbd> billentyűt, és forgassa a görgőt. A(z) <kbd>Shift</kbd> billentyűvel együtt oldalra halad. Ez a szövegben, listákban és panelekben működik. Egyes linuxos asztali környezetek a(z) <kbd>Super</kbd> és a görgő kombinációt maguknak tartják fenn: a GNOME munkaterületet vált vele. A(z) <kbd>Ctrl</kbd> és a görgő, macOS-en a(z) <kbd>Cmd</kbd> és a görgő a szöveg méretét változtatja.</p>
+<p>Ugyanezen az oldalon a(z) <b>Disable smooth-scrolling</b> alapból be van jelölve, akárcsak a(z) <b>Disable all animations</b>. Ettől a görgő siklás helyett azonnal görget, akkor is, ha a többi animáció be van kapcsolva. A sima görgetéshez vegye ki mindkettő jelölését.</p>
+<p>Bármelyikkel a <kbd>Page Up</kbd>, a <kbd>Page Down</kbd> és a többi messzire ugró billentyű azonnal odaugrik. Ezt akkor is teszik, ha a rendszer kevesebb mozgást kér.</p>
+
+<h2 id="foreign-code">Más programok kódja</h2>
+<p>Windowson egyes programok saját könyvtárat töltenek be minden megnyitott ablakba. A NotepadEX ezeket elutasítja. Ha egy más ablakokban működő program, például ablakkezelő, makrórögzítő vagy szótár, semmit sem csinál a NotepadEX-ben, vegye ki a(z) <b>Egyéb</b> oldalon a(z) <b>Block code of other programs</b> jelölését, és indítsa újra a NotepadEX-et. A(z) <b>? &gt; Hibakeresési adatok</b> a <b>Foreign Code</b> után mutatja az állapotot.</p>
+<ul>
+<li>Maguktól beengedi őket, amíg képernyőolvasó fut, vagy ha valamelyik billentyűzete régi típusú beviteli módszer, mert ezeknek szükségük lehet rá.</li>
+<li>Bármit választ, a NotepadEX nem vesz át a saját mappájából, a dokumentum mappájából vagy a(z) <code>PATH</code> útvonalról könyvtárakat a Windowséi helyett.</li>
+<li>A <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ bővítmények</a> a magukkal hozott könyvtárakkal együtt továbbra is működnek. A videokártya-meghajtókat, az Explorer által a Megnyitás és Mentés párbeszédablakokhoz adottakat és a víruskeresőket nem tiltja le.</li>
+</ul>
 
 <h2 id="settings-folder">Hol tárolódnak a beállítások</h2>
 <p>A beállítások a Notepad++ fájljaiban (<code>config.xml</code>, <code>shortcuts.xml</code>, <code>stylers.xml</code> és a többi) tárolódnak a beállításmappában:</p>

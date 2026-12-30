@@ -1,0 +1,46 @@
+<!--
+title: Publicar notas como sitio web
+nav: Publicar como sitio web
+seo: Convertir una carpeta de notas en sitio web
+description: Crea un sitio web con tus notas Markdown en NotepadEX, con enlaces, búsqueda, grafo y diagramas, como archivos para cualquier alojamiento. Sin cuenta.
+-->
+<p>NotepadEX convierte una carpeta de notas en un sitio web: cada nota pasa a ser una página, con sus enlaces, imágenes, fórmulas, código y diagramas. El sitio web tiene búsqueda, un árbol de las notas y un grafo. Es una carpeta de archivos sin más, así que cualquier alojamiento web puede alojarlo, y también funciona desde tu disco.</p>
+<figure><img src="/docs-img/published-notes.webp" alt="Un sitio web hecho de notas: el árbol de notas a la izquierda, la nota Garden y los resultados de búsqueda de compost"><figcaption>Una nota publicada, con una búsqueda de «compost».</figcaption></figure>
+
+<h2>Crear el sitio web</h2>
+<ol>
+<li>Elige <b>Archivo &gt; Publish Notes as Website...</b></li>
+<li>Comprueba la carpeta de notas y la carpeta del sitio web. Sin cambios, el sitio web de <code>Field notes</code> va a <code>Field notes website</code> junto a ella.</li>
+<li>Haz clic en <b>Publish</b> y luego en <b>Open Website</b> para verlo.</li>
+</ol>
+<figure><img src="/docs-img/publish-notes.webp" alt="La ventana Publish Notes as Website con la carpeta de notas, la carpeta del sitio web, el título, la portada y el botón Publish"><figcaption>File &gt; Publish Notes as Website.</figcaption></figure>
+<p>No se envía nada a ninguna parte. Para poner el sitio web en línea, sube la carpeta a un alojamiento web, por ejemplo GitHub Pages, Netlify o tu propio servidor.</p>
+<p>Después de cambiar notas, publica otra vez en la misma carpeta. NotepadEX actualiza las páginas y quita aquellas cuyas notas han desaparecido. Nunca cambia ni quita archivos que no haya creado.</p>
+<p>En la aplicación web, <b>Download</b> guarda el sitio web como archivo zip.</p>
+
+<h2 id="choose">Elegir qué se publica</h2>
+<p>Se publican todas las notas de la carpeta, excepto las que tengan esta <a href="/docs/files/note-properties-and-queries/">propiedad</a>:</p>
+<pre><code>---
+publish: false
+---</code></pre>
+<p>Para publicar solo algunas notas, activa <b>Only notes with the property publish: true</b> y añade esa propiedad a ellas.</p>
+<p>Estos se quedan contigo:</p>
+<ul>
+<li>las imágenes y otros archivos, salvo que una nota publicada enlace con ellos</li>
+<li>el texto entre <code>%%</code> y <code>%%</code></li>
+<li>las propiedades de las notas, excepto título, fecha, descripción, autores y etiquetas</li>
+<li>los archivos y carpetas ocultos.</li>
+</ul>
+<p>Un enlace a una nota que no se publica pasa a ser texto normal, así que su nombre o las palabras del enlace todavía se pueden leer.</p>
+
+<h2 id="contents">Qué tiene el sitio web</h2>
+<ul>
+<li><b>Enlaces</b>: funcionan los <code>[[wiki links]]</code>, los enlaces a encabezados y las notas incrustadas, y cada página lista las notas que enlazan con ella.</li>
+<li><b>Buscar</b> en el texto de todas las notas, mientras escribes.</li>
+<li><b>Graph</b>: todas las notas y sus enlaces. Haz clic en una nota para abrirla.</li>
+<li><b>Tags</b>, y una lista de todas las notas.</li>
+<li><b>Diagramas</b>: Mermaid en las notas, y archivos <a href="/docs/files/excalidraw-and-drawio/">Excalidraw, draw.io</a> y <a href="/docs/files/umlet-diagrams/">UMLet</a>. <a href="/docs/notes/canvas/">Los tableros canvas</a> pasan a ser páginas cuyos enlaces funcionan.</li>
+</ul>
+<figure><img src="/docs-img/published-graph.webp" alt="La página Graph del sitio web: puntos de colores para las notas, unidos por líneas para sus enlaces"><figcaption>El grafo del sitio web.</figcaption></figure>
+<p>Las páginas son claras u oscuras según el sistema del lector y se adaptan a los móviles. El sitio web no carga nada de otros sitios, aparte de las imágenes web que muestren tus propias notas.</p>
+<p>La portada es la nota que elijas en <b>Front page</b>. <b>Automatic</b> toma una nota llamada <code>index</code>, <code>Home</code> o <code>README</code>, o si no muestra la lista de todas las notas.</p>

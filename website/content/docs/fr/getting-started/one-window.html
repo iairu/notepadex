@@ -1,0 +1,69 @@
+<!--
+title: Tout dans une fenêtre
+seo: Diagrammes, notes et journaux réunis
+description: Ouvrez chaque partie de la capture : Explorer, draw.io, Excalidraw, Markdown en direct, journaux et Graph View, par menu ou palette de commandes.
+-->
+<p>Voici une fenêtre NotepadEX avec un diagramme, un dessin, une note et un journal ouverts côte à côte, l’Explorer à gauche et le graphe des notes à droite. Rien n’y nécessite de plugin. Cette page montre comment ouvrir chaque partie, depuis les menus et depuis la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a>.</p>
+<figure><img src="/docs-img/workspace.webp" alt="NotepadEX en mode sombre : l’Explorer à gauche, un diagramme draw.io au-dessus d’un dessin Excalidraw, une note Markdown et un fichier journal en vues divisées, et le Graph View à droite"><figcaption>Six parties de NotepadEX dans une fenêtre.</figcaption></figure>
+
+<h2>Chaque partie et sa commande</h2>
+<p>Appuyez sur <kbd>Ctrl+Shift+P</kbd>, tapez quelques lettres du nom de la dernière colonne et appuyez sur <kbd>Enter</kbd>.</p>
+<table>
+<thead><tr><th>Dans la capture</th><th>Dans les menus</th><th>Dans la palette de commandes</th></tr></thead>
+<tbody>
+<tr><td><a href="#explorer">Explorer</a>, à gauche</td><td><b>Affichage &gt; Explorer (Folder as Workspace)</b></td><td><code>View: Explorer (Folder as Workspace)</code></td></tr>
+<tr><td><a href="#drawio">Diagramme draw.io</a>, en haut</td><td><b>Fichier &gt; New draw.io Diagram</b></td><td><code>File: New draw.io Diagram</code></td></tr>
+<tr><td><a href="#excalidraw">Dessin Excalidraw</a>, en bas à gauche</td><td><b>Fichier &gt; New Excalidraw Drawing</b></td><td><code>File: New Excalidraw Drawing</code></td></tr>
+<tr><td><a href="#markdown">Markdown en direct</a>, en bas à droite</td><td><b>Affichage &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>)</td><td><code>View: Live Markdown Editing</code></td></tr>
+<tr><td><a href="#log">Visionneuse de journaux</a>, sous la note</td><td><b>Affichage &gt; Log Viewer</b></td><td><code>View: Log Viewer</code></td></tr>
+<tr><td><a href="#graph">Graph View</a>, à droite</td><td><b>Affichage &gt; Graph View</b></td><td><code>View: Graph View</code></td></tr>
+<tr><td><a href="#split">Vues divisées</a></td><td><b>Affichage &gt; Déplacer/cloner le document actuel &gt; Déplacer vers l’autre vue</b></td><td><code>View: Move/Clone Current Document: Move to Other View</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="explorer">Explorer</h2>
+<p>Choisissez <b>Fichier &gt; Ouvrir le dossier en tant qu’espace de travail...</b> (<code>File: Open Folder as Workspace...</code>) et prenez un dossier. L’Explorer s’ouvre avec ses fichiers. <b>Affichage &gt; Explorer (Folder as Workspace)</b> l’affiche et le masque ensuite.</p>
+<ul>
+<li><b>Open Editors</b> liste les documents ouverts. Le badge compte ceux non enregistrés, qui ont un point.</li>
+<li>L’arborescence porte le nom de votre dossier. Cliquez sur un fichier pour l’ouvrir.</li>
+<li><b>Outline</b> et <b>Timeline</b>, en bas, sont repliés au départ. Cliquez sur l’un pour voir les symboles du fichier actuel ou ses versions antérieures.</li>
+</ul>
+<p>Plus dans <a href="/docs/files/workspace-and-projects/">Espace de travail et projets</a>.</p>
+
+<h2 id="drawio">Diagramme draw.io</h2>
+<p>Ouvrez un fichier <code>.drawio</code> comme tout autre, ou créez-en un avec <b>Fichier &gt; New draw.io Diagram</b>. Les formes sont à gauche, les pages sous le diagramme, et les couleurs, lignes et <b>Layers</b> à droite. Le bouton <b>Panels</b> (<code>Diagram: Show / Hide Panels</code>) masque les deux côtés. Le diagramme a les couleurs de votre thème ; <b>Original</b> (<code>Diagram: Original Colours On / Off</code>) montre celles du fichier, et <b>Open as Text</b> (<code>Diagram: Show as Text / as Diagram</code>) affiche le XML.</p>
+
+<h2 id="excalidraw">Dessin Excalidraw</h2>
+<p>Ouvrez un fichier <code>.excalidraw</code>, ou choisissez <b>Fichier &gt; New Excalidraw Drawing</b>. Appuyez sur <kbd>P</kbd> pour le stylo utilisé dans la capture, <kbd>A</kbd> pour une flèche et <kbd>T</kbd> pour du texte. Le panneau de droite règle le trait, le remplissage, l’irrégularité, les bords et le type de flèche de la prochaine forme, ou de celle sélectionnée.</p>
+<p>Plus sur les deux dans <a href="/docs/files/excalidraw-and-drawio/">Excalidraw et draw.io</a>.</p>
+
+<h2 id="markdown">Édition Markdown en direct</h2>
+<p>Ouvrez un fichier <code>.md</code> et appuyez sur <kbd>Ctrl+Shift+M</kbd>, ou choisissez <b>Affichage &gt; Live Markdown Editing</b>. Les titres, listes et tableaux s’affichent tels qu’ils seront, et la ligne du curseur montre son Markdown. <b>Affichage &gt; Markdown Formatting Bar</b> (<code>View: Markdown Formatting Bar</code>) affiche et masque la barre au-dessus de la note.</p>
+<p>Les couleurs dans la marge sont l’historique de modification : orange pour les lignes non enregistrées, vert pour les enregistrées. Plus dans <a href="/docs/notes/live-markdown/">Édition Markdown en direct</a>.</p>
+
+<h2 id="log">Visionneuse de journaux</h2>
+<p>Ouvrez le journal et choisissez <b>Affichage &gt; Log Viewer</b>. Les boutons en haut comptent les lignes de chaque niveau, et un clic masque ce niveau : dans la capture, <b>Info</b> est désactivé, il reste donc les erreurs et avertissements. Ces commandes y fonctionnent :</p>
+<table>
+<thead><tr><th>Pour</th><th>Dans la visionneuse</th><th>Dans la palette de commandes</th></tr></thead>
+<tbody>
+<tr><td>Fusionner un autre journal par heure</td><td><b>Add Log</b></td><td><code>Log Viewer: Add Logs</code></td></tr>
+<tr><td>Aller à une heure</td><td>Le champ <b>Atteindre</b> (<kbd>Ctrl+G</kbd>)</td><td><code>Log Viewer: Go to Time</code></td></tr>
+<tr><td>Aller à l’erreur suivante ou précédente</td><td>Les deux boutons <b>Erreur</b></td><td><code>Log Viewer: Next Error</code>, <code>Log Viewer: Previous Error</code></td></tr>
+<tr><td>Colorer des mots ou des lignes</td><td><b>Highlight...</b></td><td><code>Log Viewer: Highlight Rules</code></td></tr>
+<tr><td>Réafficher toutes les lignes</td><td></td><td><code>Log Viewer: Clear Filters</code></td></tr>
+</tbody>
+</table>
+<p>Plus dans <a href="/docs/files/log-viewer/">Visionneuse de journaux</a>.</p>
+
+<h2 id="graph">Graph View</h2>
+<p>Ouvrez le dossier de vos notes, puis choisissez <b>Affichage &gt; Graph View</b>. Chaque point est une note et chaque trait un lien ; cliquez sur un point pour ouvrir sa note. Le bouton <b>Local</b>, ou <b>Affichage &gt; Local Graph</b> (<code>View: Local Graph</code>), ne montre que les notes proches de l’actuelle. Le bouton à deux flèches (<code>Graph: Large Graph</code>) agrandit le graphe par-dessus la fenêtre.</p>
+<p>Plus dans <a href="/docs/notes/linked-notes-and-graph/">Liens, tags et le graphe</a>.</p>
+
+<h2 id="split">Les mettre côte à côte</h2>
+<ol class="steps" data-howto="Disposer des documents côte à côte">
+<li>Ouvrez les documents. Chacun reçoit un onglet.</li>
+<li>Faites glisser un onglet vers le bord gauche, droit, haut ou bas d’une vue. Un surlignage montre où il ira.</li>
+<li>Lâchez, et faites glisser les barres entre les vues pour les dimensionner.</li>
+<li>Faites glisser un panneau, comme l’Explorer ou le Graph View, par son titre vers un autre côté de la fenêtre.</li>
+</ol>
+<p>Au clavier, <code>View: Move/Clone Current Document: Move to Other View</code> déplace le document et <kbd>F8</kbd> (<code>View: Focus on Another View</code>) passe à la vue suivante. Plus dans <a href="/docs/editing/tabs-and-views/">Onglets et vues divisées</a>.</p>

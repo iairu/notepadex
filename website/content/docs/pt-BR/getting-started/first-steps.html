@@ -12,7 +12,7 @@ description: Um passeio pela janela do NotepadEX: menus, barra de ferramentas, a
 <tbody>
 <tr><td>Barra de título</td><td>O nome e o caminho do arquivo, os botões da janela e, no meio, a caixa de pesquisa da <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>).</td></tr>
 <tr><td>Barra de menus</td><td>Arquivo, Editar, Localizar, Visualizar, Codificação, Linguagem, Configurações, Ferramentas, Macro, Executar, Plugins, Zed Extensions, Janela e <b>?</b> (ajuda). Pressione <kbd>Alt</kbd> ou <kbd>F10</kbd> para chegar a ela pelo teclado.</td></tr>
-<tr><td>Barra de ferramentas</td><td>Os comandos mais comuns como ícones. O tamanho, o conjunto de ícones e a cor ficam em <b>Preferências &gt; Ferramentas</b>.</td></tr>
+<tr><td>Ferramentas</td><td>Os comandos mais comuns como ícones. O tamanho, o conjunto de ícones e a cor ficam em <b>Preferências &gt; Ferramentas</b>.</td></tr>
 <tr><td>Barra de abas</td><td>Uma aba por documento aberto. Um ícone de disco vermelho indica alterações não salvas. Clique com o botão direito em uma aba para abrir o <a href="/docs/files/windows-and-tabs/">menu da aba</a>.</td></tr>
 <tr><td>Editor</td><td>O texto, com margens para números de linha, marcadores, alterações do git, pontos de interrupção e dobramento.</td></tr>
 <tr><td>Painéis</td><td>Pasta como espaço de trabalho, Lista de documentos, Lista de funções, Mapa do documento, Git, Terminal, resultados da pesquisa e outros. Eles se encaixam em qualquer lado ou flutuam. Veja <a href="/docs/files/workspace-and-projects/">Espaço de trabalho e projetos</a>.</td></tr>
@@ -27,9 +27,9 @@ description: Um passeio pela janela do NotepadEX: menus, barra de ferramentas, a
 <tr><td>Começar um novo documento</td><td><b>Arquivo &gt; Novo</b>, <kbd>Ctrl+N</kbd> ou clique duas vezes na parte vazia da barra de abas</td></tr>
 <tr><td>Abrir arquivos</td><td><b>Arquivo &gt; Abrir</b>, <kbd>Ctrl+O</kbd> ou solte os arquivos na janela</td></tr>
 <tr><td>Abrir uma pasta</td><td><b>Arquivo &gt; Abrir pasta como espaço de trabalho</b> ou solte uma pasta na janela</td></tr>
-<tr><td>Salvar</td><td><b>Arquivo &gt; Salvar</b>, <kbd>Ctrl+S</kbd>; <b>Salvar como</b> <kbd>Ctrl+Alt+S</kbd>; <b>Salvar todos</b> <kbd>Ctrl+Shift+S</kbd></td></tr>
+<tr><td>Salvar</td><td><b>Arquivo &gt; Salvar</b>, <kbd>Ctrl+S</kbd>; <b>Salvar como</b> <kbd>Ctrl+Alt+S</kbd>; <b>Salvar todos</b> <kbd>Ctrl+Shift+S</kbd>. <b>Salvar como</b> oferece a extensão adequada à linguagem ou ao editor, como <code>.rs</code> ou <code>.csv</code></td></tr>
 <tr><td>Fechar</td><td><b>Arquivo &gt; Fechar</b>, <kbd>Ctrl+W</kbd> ou o × na aba; <b>Fechar todos</b> <kbd>Ctrl+Shift+W</kbd></td></tr>
-<tr><td>Reabrir a última aba fechada</td><td><kbd>Ctrl+Shift+T</kbd></td></tr>
+<tr><td>Reabrir a última aba fechada</td><td><kbd>Ctrl+Shift+T</kbd>, também quando você <a href="/docs/files/sessions-and-backup/#closed-without-saving">o fechou sem salvar</a></td></tr>
 <tr><td>Recarregar do disco</td><td><b>Arquivo &gt; Recarregar do disco</b>, <kbd>Ctrl+R</kbd></td></tr>
 <tr><td>Abrir um arquivo recente</td><td>A lista no fim do menu Arquivo (<b>Preferências &gt; Histórico de arquivos recentes</b> define quantos)</td></tr>
 </tbody>
@@ -51,10 +51,11 @@ description: Um passeio pela janela do NotepadEX: menus, barra de ferramentas, a
 <figure><img src="/docs-img/command-palette.webp" alt="A paleta de comandos na barra de título filtrando comandos enquanto se digita conv up, com Edit: Convert Case to UPPERCASE selecionado"><figcaption>A paleta executa qualquer comando de menu pelo nome e mostra o atalho dele.</figcaption></figure>
 
 <h2>Atalhos no Mac</h2>
-<p>No Mac, os atalhos usam <kbd>Cmd</kbd> no lugar de <kbd>Ctrl</kbd>, e os menus e o Mapeador de atalhos os mostram assim: <kbd>Cmd+S</kbd> salva, e <kbd>Cmd+C</kbd>, <kbd>Cmd+X</kbd> e <kbd>Cmd+V</kbd> copiam, recortam e colam. Altere qualquer atalho em <a href="/docs/customize/keyboard-shortcuts/">Configurações &gt; Mapeador de atalhos</a>.</p>
+<p>No Mac, os atalhos usam <kbd>Cmd</kbd> no lugar de <kbd data-fixed="">Ctrl</kbd>, e os menus e o Mapeador de atalhos os mostram assim: <kbd>Cmd+S</kbd> salva, e <kbd>Cmd+C</kbd>, <kbd>Cmd+X</kbd> e <kbd>Cmd+V</kbd> copiam, recortam e colam. Altere qualquer atalho em <a href="/docs/customize/keyboard-shortcuts/">Configurações &gt; Mapeador de atalhos</a>.</p>
 
 <h2>Próximos passos</h2>
 <ul>
+<li>Abra diagramas, notas e logs lado a lado, como em <a href="/docs/getting-started/one-window/">Tudo em uma janela</a>.</li>
 <li>Escolha uma aparência em <a href="/docs/customize/dark-mode-and-styles/">Modo escuro e estilos</a>.</li>
 <li>Aprenda a usar <a href="/docs/editing/multiple-cursors/">vários cursores</a> e <a href="/docs/search/find-and-replace/">localizar e substituir</a>.</li>
 <li>Abra uma pasta de projeto e ative os <a href="/docs/code/language-servers/">servidores de linguagem</a>.</li>
