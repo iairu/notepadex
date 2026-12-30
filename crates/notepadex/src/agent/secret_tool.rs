@@ -27,7 +27,7 @@ enum Failure {
     Silent,
 }
 
-struct Tool {
+struct Keyring {
     program: &'static str,
     limit: Duration,
     silent: AtomicBool,
@@ -35,11 +35,11 @@ struct Tool {
     turn: Mutex<()>,
 }
 
-static TOOL: Tool = Tool::new("secret-tool", LIMIT);
+static KEYRING: Keyring = Keyring::new("secret-tool", LIMIT);
 
-impl Tool {
-    const fn new(program: &'static str, limit: Duration) -> Tool {
-        Tool {
+impl Keyring {
+    const fn new(program: &'static str, limit: Duration) -> Keyring {
+        Keyring {
             program,
             limit,
             silent: AtomicBool::new(false),
@@ -106,7 +106,7 @@ impl Tool {
 static HAS: OnceLock<bool> = OnceLock::new();
 
 fn has_store() -> bool {
-    *HAS.get_or_init(|| TOOL.has_store())
+    *HAS.get_or_init(|| KEYRING.has_store())
 }
 
 pub fn file_only() -> bool {
@@ -118,7 +118,7 @@ pub fn file_only_known() -> bool {
 }
 
 pub fn silent() -> bool {
-    TOOL.silent.load(Ordering::Acquire)
+    KEYRING.silent.load(Ordering::Acquire)
 }
 
 pub fn read(account: &str) -> Option<String> {
@@ -126,7 +126,7 @@ pub fn read(account: &str) -> Option<String> {
         return file::read(account);
     }
     let args = ["lookup", "service", SERVICE, "account", account];
-    match TOOL.run(&args, "") {
+    match KEYRING.run(&args, "") {
         Ok((Some(0), out)) => Some(out.trim().to_string()),
         _ => None,
     }
@@ -138,7 +138,7 @@ pub fn write(account: &str, key: &str, label: &str) -> Result<(), String> {
     }
     let label = format!("--label={label}");
     let args = ["store", &label, "service", SERVICE, "account", account];
-    match TOOL.run(&args, key) {
+    match KEYRING.run(&args, key) {
         Ok((Some(0), _)) => Ok(()),
         Err(Failure::Silent) => Err(SILENT.into()),
         _ => Err("The key could not be saved in the Secret Service.".into()),
@@ -152,7 +152,7 @@ pub fn delete(account: &str) -> Result<(), String> {
     if !has_store() {
         return file::delete(account);
     }
-    match TOOL.run(&["clear", "service", SERVICE, "account", account], "") {
+    match KEYRING.run(&["clear", "service", SERVICE, "account", account], "") {
         Err(Failure::Silent) => Err(SILENT.into()),
         _ => Ok(()),
     }
@@ -164,11 +164,11 @@ mod tests {
 
     #[test]
     fn what_the_program_says_is_read() {
-        let sh = Tool::new("sh", Duration::from_secs(20));
+        let sh = Keyring::new("sh", Duration::from_secs(20));
         let out = sh.run(&["-c", "read -r x; echo \"got $x\"; exit 3"], "it\n");
         assert_eq!(out, Ok((Some(3), "got it\n".into())));
         assert!(!sh.silent.load(Ordering::Acquire));
-        let none = Tool::new("notepadex-no-such-program", LIMIT);
+        let none = Keyring::new("notepadex-no-such-program", LIMIT);
         assert_eq!(none.run(&[], ""), Err(Failure::Missing));
         assert!(!none.has_store());
     }
@@ -176,11 +176,11 @@ mod tests {
     #[test]
     fn a_keyring_that_never_answers_is_given_up() {
         let started = Instant::now();
-        let sh = Tool::new("sh", Duration::from_millis(300));
+        let sh = Keyring::new("sh", Duration::from_millis(300));
         let hang = ["-c", "exec sleep 60"];
         assert_eq!(sh.run(&hang, ""), Err(Failure::Silent));
         // also one that closed its output
-        let closed = Tool::new("sh", Duration::from_millis(300));
+        let closed = Keyring::new("sh", Duration::from_millis(300));
         let quiet = ["-c", "exec sleep 60 >&-"];
         assert_eq!(closed.run(&quiet, ""), Err(Failure::Silent));
         assert!(started.elapsed() < Duration::from_secs(20));

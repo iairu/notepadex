@@ -19,6 +19,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Survives a graphics driver reset:** when the driver is updated or crashes while NotepadEX runs, it draws the window anew and you go on typing. If the driver does not come back, NotepadEX restarts with the same documents. See [docs/RECOVERY.md](RECOVERY.md#when-the-graphics-driver-is-reset).
 - **Choice of the graphics card:** **Preferences > Graphics** and the first-start setup pick the graphics card and OpenGL or DirectX 12, with live milliseconds and frames per second. Only what passed a test on this computer can be picked, and a choice that fails or is not kept is undone by itself.
 - **Helper programs:** what each language server, agent and MCP server uses, and a limit that stops one before it slows down the computer.
+- **Updates in stages:** a new release reaches one computer in ten first and all after two days, so a fault is found before everybody has it. Each computer draws its place itself and sends nothing. **? > Update NotepadEX** has the newest at once.
 - **Restarts after a crash:** once, with the same documents, and names the likely cause, such as a graphics driver. See [docs/RECOVERY.md](RECOVERY.md#when-notepadex-crashes).
 - **Freeze and crash reports:** they say where NotepadEX hung or failed, and stay on your computer until you attach one to an issue. See [docs/RECOVERY.md](RECOVERY.md#when-the-window-hangs).
 - **Extension permissions:** a Zed extension asks before it downloads, sends data or starts a program, and is stopped when it uses too much time or memory.
@@ -27,6 +28,7 @@ NotepadEX covers nearly everything Notepad++ and Sublime Text do. This page list
 - **Interface zoom:** menus, toolbar, tabs, panels and dialogs from 50% to 300% (**View > Interface Zoom**), while the text keeps its own zoom, and the terminals theirs (**Ctrl** with the mouse wheel).
 - **The system's text size and reduced motion** are followed while NotepadEX runs, unless **Preferences > MISC.** says otherwise. macOS tells no other program its text size.
 - **Writing:** Zen Mode fills the screen with the text alone, and Typewriter Mode keeps the line you type in the middle of the window; each works alone or with the other.
+- **Keyboard:** every menu works with the arrow keys and its underlined letters (Alt+F, F10), and F6 goes round the panels, which Ctrl+F6 docks, resizes and floats; an orange line shows where the keyboard is.
 - **Settings profiles:** named sets of preferences, shortcuts, theme, extensions and panels, switched at once, tied to folders, exported and synced, and imported from VS Code or an installed Notepad++. See [docs/PROFILES.md](PROFILES.md).
 - **Automatic saving:** files save themselves after a pause in the typing and when you switch to another tab or program. Off by default, for all files or folder by folder (**File > Automatic Saving**). If another program changed the file, you are asked before it is overwritten.
 - **Names with an extension:** **Save As** offers a new document under its name with the extension of its language or editor (`new 1.rs`, `new 2.canvas`, `new 3.csv`), and adds it to a name typed without one.

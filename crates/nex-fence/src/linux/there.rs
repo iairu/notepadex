@@ -12,8 +12,8 @@
 //! to the script. They hold nothing up when the connection to NotepadEX is
 //! gone: the script goes on with the sites it has.
 
-use crate::there::{hash, Request, Support, FOLDER, FREE};
-use crate::{places, Setup};
+use crate::there::{hash, Helper, Request, Support, What, FOLDER, FREE};
+use crate::{places, Limits, Settings, Setup};
 use serde_json::Value;
 use std::collections::HashMap;
 use std::io::{BufRead, Read, Seek, SeekFrom, Write};
@@ -30,10 +30,14 @@ const OLD: Duration = Duration::from_secs(3 * 24 * 3600);
 /// And the programs of other versions of NotepadEX after this.
 const OLD_PROGRAM: Duration = Duration::from_secs(90 * 24 * 3600);
 
+/// The folder for the fence's own files, in the home folder.
+const DATA: &str = ".cache/notepadex-fence";
+
 /// What a shell says of a program that cannot be started.
 const CANNOT: i32 = 126;
 
 pub fn main() {
+    crate::there::HERE.store(true, Ordering::Relaxed);
     let args: Vec<String> = std::env::args().skip(1).collect();
     let args: Vec<&str> = args.iter().map(String::as_str).collect();
     let code = match args[..] {
@@ -102,7 +106,109 @@ fn free(script: &str, why: &str) -> i32 {
 }
 
 fn run(r: &Request) -> i32 {
-    let mut limits = r.limits.clone();
+    match &r.what {
+        What::Code(l) => run_code(r, l.clone()),
+        What::Helper(h) => run_helper(r, h),
+    }
+}
+
+/// Where `program` is: one given by its name is looked for on the `PATH`.
+fn find(program: &Path) -> PathBuf {
+    if program.components().count() > 1 {
+        return program.to_path_buf();
+    }
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    std::env::split_paths(&path)
+        .map(|d| d.join(program))
+        .find(|p| p.is_file())
+        .unwrap_or_else(|| program.to_path_buf())
+}
+
+fn settings(h: &Helper, sites: Option<Vec<String>>) -> Settings {
+    Settings {
+        fenced: [h.kind].into(),
+        folders: h.folders.clone(),
+        sites: (sites.into_iter()).map(|s| (h.key(), s)).collect(),
+        // (only what is limited needs this process to stay)
+        log: false,
+        ..Default::default()
+    }
+}
+
+/// A language server or an agent: fenced in as on the user's computer.
+fn run_helper(r: &Request, h: &Helper) -> i32 {
+    let limited = h.sites.is_some();
+    let cannot = |why: &str| {
+        match limited {
+        true => fail(&format!(
+            "{} is limited to some sites, which cannot be kept up here: {why} See File > Program Access.",
+            h.name
+        )),
+        false => free(&r.script, why),
+    }
+    };
+    let (Some(home), Some(dir)) = (places::home(), folder()) else {
+        return cannot("the user has no home folder here.");
+    };
+    if !plain(&r.own) {
+        return fail("the request is not understood");
+    }
+    crate::configure(Setup {
+        data: home.join(DATA),
+        read: Vec::new(),
+        log: Some(log_of(&dir, &r.own)),
+    });
+    crate::set(settings(h, h.sites.clone()));
+    if let Err(e) = crate::support() {
+        return cannot(&e);
+    }
+    if limited {
+        if let Err(e) = crate::sites_support() {
+            return cannot(&e);
+        }
+    }
+    let program = find(&h.program);
+    // what lies beside a file, but not all of Downloads or Documents
+    let mut needs = h.needs.clone();
+    let real = |p: &Path| crate::rules::real(p).unwrap_or_else(|| p.to_path_buf());
+    let home = real(&home);
+    (needs.read).retain(|d| !home.starts_with(real(d)) && real(d).parent() != Some(home.as_path()));
+    let shell = Path::new("/bin/sh");
+    let cmd = crate::command_by(h.kind, &h.id, &h.name, &program, shell, &needs);
+    let mut cmd = match cmd {
+        Ok(c) => c,
+        Err(e) => return fail(&e),
+    };
+    cmd.args(["-c", &r.script]);
+    if !limited {
+        let e = cmd.exec();
+        return fail(&format!("the program did not start: {e}"));
+    }
+    let own = h.clone();
+    // (`None`: any site, through the proxy)
+    watch(sites_of(&dir, &r.own, &h.key()), move |list| {
+        crate::set(settings(&own, list));
+    });
+    stay(cmd)
+}
+
+/// Calls `then` with the sites in `file` each time it changes. (What was
+/// said before this start is in the request.)
+fn watch(file: PathBuf, then: impl Fn(Option<Vec<String>>) + Send + 'static) {
+    let mut seen = modified(&file);
+    std::thread::spawn(move || loop {
+        std::thread::sleep(RECHECK);
+        let now = modified(&file);
+        if now != seen {
+            seen = now;
+            if let Some(list) = std::fs::read_to_string(&file).ok().and_then(|t| list(&t)) {
+                then(list);
+            }
+        }
+    });
+}
+
+fn run_code(r: &Request, mut limits: Limits) -> i32 {
     let on = limits.server.take().unwrap_or_default();
     let (Some(home), Some(dir)) = (places::home(), folder()) else {
         return fail("the user has no home folder here, which Restricted Mode needs");
@@ -121,7 +227,7 @@ fn run(r: &Request) -> i32 {
         }
     }
     crate::configure(Setup {
-        data: home.join(".cache/notepadex-fence"),
+        data: home.join(DATA),
         read: Vec::new(),
         log: Some(log_of(&dir, &r.own)),
     });
@@ -172,18 +278,9 @@ fn run(r: &Request) -> i32 {
         let e = cmd.exec();
         return fail(&format!("the program did not start: {e}"));
     };
-    let (id, file) = (sites.id.clone(), sites_of(&dir, &r.own, &sites.id));
-    // (what was said before this start is in the request)
-    let mut seen = modified(&file);
-    std::thread::spawn(move || loop {
-        std::thread::sleep(RECHECK);
-        let now = modified(&file);
-        if now != seen {
-            seen = now;
-            if let Some(list) = std::fs::read_to_string(&file).ok().and_then(|t| list(&t)) {
-                crate::set_code_sites(&id, list);
-            }
-        }
+    let id = sites.id.clone();
+    watch(sites_of(&dir, &r.own, &sites.id), move |list| {
+        crate::set_code_sites(&id, list);
     });
     stay(cmd)
 }

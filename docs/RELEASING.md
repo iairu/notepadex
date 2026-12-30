@@ -61,6 +61,26 @@ The package made on the computer is not compressed, because the program changes 
 
 To try a change to this with a release that is out, start small-updates.yml by hand. It publishes nothing.
 
+### Updates go out in stages
+
+The auto-updater does not take a new release on every computer at once, so that a fault is noticed before everybody has it:
+
+| After the package was signed | Computers that take it |
+|---|---|
+| at once | 10% |
+| 24 hours | 50% |
+| 48 hours | all |
+
+Each computer draws its place itself, a new one for every release, from a random number that is never sent ([`stages.rs`](../crates/notepadex/src/update/stages.rs)). Until its turn comes, a computer takes the newest release before that one whose turn has come, so releases that follow each other quickly do not hold anybody back. **? > Update NotepadEX** gives the newest release to everybody who asks. Versions from before this take every release at once, as they always did.
+
+To change it for a release, start the [Update stages workflow](../.github/workflows/update-stages.yml) by hand:
+
+- **Nobody else for now (paused)** when a release has a fault. Computers that have not taken it yet get the release before, and **? > Update NotepadEX** still offers it. One that has downloaded it already installs it when NotepadEX is quit.
+- **Everybody at once** when a release repairs such a fault or closes a security hole. Pause the faulty release too: a computer that waits for the repaired one could still take it.
+- **By turns, as usual** undoes either.
+
+It adds a small file to the release, `updates-paused.txt` or `updates-everybody.txt`, or removes it. An open NotepadEX looks every six hours, so a change takes that long to arrive.
+
 ### Replace the key
 
 Add the new public key to `keys.txt` and leave the old one there. Sign that release with the old key, and the ones after it with the new one. Somebody who skipped that release does not know the new key and has to update by hand, so keep signing with the old key for as long as you can. If the old key was stolen, remove it in the same release.
