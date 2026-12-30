@@ -523,6 +523,8 @@ pub struct App {
     pub collab: crate::collab::Collab,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
+    /// What was said of the line the caret is on (crate::line_notes).
+    pub line_said: crate::line_notes::Said,
     /// Go Back / Go Forward and Add Cursor Above / Below
     /// (crate::navigation).
     pub nav: crate::navigation::History,
@@ -1643,6 +1645,7 @@ impl App {
             palette,
             collab: Default::default(),
             breadcrumbs: Default::default(),
+            line_said: Default::default(),
             nav: Default::default(),
             vim: crate::vim::Vim::new(),
             vim_tab: None,
@@ -4984,6 +4987,7 @@ impl App {
         crate::conceal::frame(self);
         // screen readers: the window's name and what the status bar says
         crate::a11y::window(&ctx, &self.title, false, false);
+        crate::line_notes::speak(self, &ctx);
         crate::a11y::live_region(&ctx);
         // dialogs in windows of their own: a modal one keeps the keys
         crate::os_window::begin_frame(&ctx, frame);

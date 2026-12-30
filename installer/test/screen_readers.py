@@ -35,6 +35,7 @@ from real_app import APART, WINDOWS, App, Failed, Linux, Portable, Windows, chec
 NOTES = "first line of notes\nsecond line has apples\n\nfourth line, the end\n"
 OTHER = "other file text\nand more of it\n"
 HEADINGS = "# Top heading\n\nintroduction\n\n## Sub heading\n\nlast words\n"
+CODE = "let one = 1;\nlet two = ;\nlet three = 3;\nlet four = 4;\n"
 
 
 # ----- the screen readers ----------------------------------------------------
@@ -350,7 +351,7 @@ def use(t: Test, files: dict[str, Path]) -> None:
     t.press("Delete a character", "backspace", "space", never=("window|frame",))
     t.type("Type a space", " ")
     t.press("Read the changed line", "up", "first line")
-    t.press("Read the changed line", "down", "pears second line has apples")
+    t.press("Read the changed line", "down", "pears second line has apples", "changed line")
 
     # finding
     t.press("Open Find", "ctrl+f", r"\bFind\b.*dialog", r"Find what")
@@ -386,6 +387,14 @@ def use(t: Test, files: dict[str, Path]) -> None:
     t.press("Next heading", "alt+pagedown", "Sub heading")
     t.press("To the start", "ctrl+home", "Top heading")
     t.step("Read on to the end", t.reader.say_all, "introduction", "Sub heading", "last words", rest=1.5)
+
+    # what is only drawn on a line: a wavy line, a mark in the margin
+    t.step("Open a program", lambda: app.launch(files["code"]), name("code.js"), "let one")
+    t.press("A line with an error", "down", "let two", "syntax error")
+    t.press("A line without one", "down", "let three", never=("error",))
+    t.press("Set a bookmark", "ctrl+f2")
+    t.press("Next line", "down", "let four", never=("bookmark",))
+    t.press("The line with the bookmark", "up", "let three", "bookmark")
     check(app.answers(), "NotepadEX still answers")
 
 
@@ -442,9 +451,9 @@ def main() -> None:
         app = App(system, args.out)
         app.write_settings()
         real_app.give_up_after(args.limit, app)
-        files = {"notes": "notes.txt", "other": "other.txt", "headings": "headings.md"}
+        files = {"notes": "notes.txt", "other": "other.txt", "headings": "headings.md", "code": "code.js"}
         files = {k: tmp / v for k, v in files.items()}
-        for file, text in zip(files.values(), (NOTES, OTHER, HEADINGS)):
+        for file, text in zip(files.values(), (NOTES, OTHER, HEADINGS, CODE)):
             file.write_text(text, encoding="utf-8", newline="\n")
 
         reader = test = None
