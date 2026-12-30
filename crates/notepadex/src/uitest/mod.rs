@@ -58,6 +58,7 @@
 //! - `notes_media` writes by hand and records audio in a note.
 //! - `next_edit` takes the edits predicted by a stand-in for Ollama.
 //! - `note_links` renames notes, and their links follow.
+//! - `panel_keys` goes round the panels and moves them with the keyboard.
 //! - `offline` looks that no built-in AI model is downloaded unasked, and
 //!   completes and searches with the real ones.
 //! - `panes` scrolls two views together, and to a line and the caret at once.
@@ -142,6 +143,7 @@ mod conceal;
 mod connections;
 mod context_menu;
 mod copilot;
+mod crash_count;
 mod cropping;
 mod csv_table;
 mod database;
@@ -191,6 +193,7 @@ mod mac_keys;
 mod macros;
 mod many;
 mod master_password;
+mod mcp;
 mod menu_bar;
 mod menus;
 mod motion;
@@ -198,6 +201,7 @@ mod next_edit;
 mod note_links;
 mod notes_media;
 mod offline;
+mod panel_keys;
 mod panes;
 mod pdf;
 mod phone;

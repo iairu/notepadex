@@ -245,6 +245,7 @@ pub fn bindings(p: Preset) -> Vec<(To, &'static str)> {
             (lsp(crate::lsp::CMD_LSP_IMPLEMENTATION), "Ctrl+Alt+B"),
             (lsp(crate::lsp::CMD_LSP_TYPE_DEFINITION), "Ctrl+Shift+B"),
             (lsp(crate::lsp::CMD_LSP_REFERENCES), "Alt+F7"),
+            (Id(crate::panel_keys::CMD_PREVIOUS), ""),
             (lsp(crate::lsp::CMD_LSP_RENAME), "Shift+F6"),
             (lsp(crate::lsp::CMD_LSP_FORMAT), "Ctrl+Alt+L"),
             (lsp(crate::lsp::CMD_LSP_ORGANIZE_IMPORTS), "Ctrl+Alt+O"),

@@ -54,11 +54,44 @@ NEX_DAMAGED_SECONDS=30 cargo test --release -p notepadex damaged::
 
 `NEX_DAMAGED_SECONDS` is the time for each reader. `NEX_DAMAGED_SEED=2` damages the files in other ways, and `NEX_DAMAGED_ONLY=pdf` tests only the readers with that in their name. Files that crash a reader are kept in the folder that the failure names. To repeat one, add `NEX_DAMAGED_FILE=<path>` to `NEX_DAMAGED_ONLY`.
 
-The [Damaged files workflow](../.github/workflows/damaged-files.yml) does the same on GitHub. It is optional and runs only when started by hand. A new reader of files belongs in [`crates/nex-damaged/tests/readers.rs`](../crates/nex-damaged/tests/readers.rs), or in [`crates/notepadex/src/damaged.rs`](../crates/notepadex/src/damaged.rs) when it is part of the program itself.
+The [Damaged files workflow](../.github/workflows/damaged-files.yml) does the same on GitHub [every night](#every-night). A new reader of files belongs in [`crates/nex-damaged/tests/readers.rs`](../crates/nex-damaged/tests/readers.rs), or in [`crates/notepadex/src/damaged.rs`](../crates/notepadex/src/damaged.rs) when it is part of the program itself.
+
+### With a fuzzer
+
+The damage above is random. A fuzzer (LLVM's libFuzzer) also sees which code a file makes a reader run, and goes on from the files that got somewhere new. It takes the same readers, so a new one needs nothing more:
+
+```sh
+python3 tools/fuzz.py                       # every reader, a minute each
+python3 tools/fuzz.py --library             # only those of the library crates, which compile much faster
+python3 tools/fuzz.py --seconds 600 pdf     # ten minutes for the readers with pdf in their name
+```
+
+It needs Linux or macOS and a C++ compiler, but no other Rust. `target/fuzz/corpus` has the files that got somewhere new, for the next run to go on with, and `target/fuzz/found` those that crash a reader. To repeat one:
+
+```sh
+python3 tools/fuzz.py png --file target/fuzz/found/png-fuzz-1
+```
+
+This build also panics where a number overflows, which a release does not.
+
+The [Fuzzing workflow](../.github/workflows/fuzz.yml) does this on GitHub every night, and goes on with the files of the night before.
 
 ## The test robot
 
 `cargo test` also lets a robot use the program at random, kill it and look for lost text, for some seconds. [ROBOT.md](ROBOT.md) says how to let it run for hours and how to repeat what it finds.
+
+## Every night
+
+These run every night on `develop`, and can be started by hand under Actions:
+
+| Workflow | What it does |
+| --- | --- |
+| [Damaged files](../.github/workflows/damaged-files.yml) | 30 seconds of damaged files for each reader |
+| [Fuzzing](../.github/workflows/fuzz.yml) | 2 minutes of the fuzzer for each reader |
+| [Test robot](../.github/workflows/robot.yml) | An hour of the robot |
+| [Editing speed](../.github/workflows/speed.yml) | [The benchmark](../bench/README.md) with its limits, on Linux and Windows |
+
+Each night has another seed. When one fails, it opens an issue "Nightly test failed: ..." with what was wrong, the seed and how to repeat it. While that is open, it gets a comment only for a failure that is not in it yet. Close it when the failures are repaired. Nothing waits for these workflows: neither a pull request nor a release.
 
 ## The real app
 

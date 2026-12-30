@@ -276,6 +276,17 @@ pub const VIEW: &[Setting] = &[
             }
         },
     },
+    // whether the zooms were chosen with the system's text size counted in
+    // (crate::interface_zoom::stored_follow)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: crate::interface_zoom::KNOWS,
+        get: |a| {
+            let larger = a.interface_zoom > crate::interface_zoom::DEFAULT || a.zoom > 0.0;
+            yes_no(larger).into()
+        },
+        set: |_, _| {},
+    },
     // NotepadEX's own: View > Synchronize Vertical / Horizontal Scrolling
     Setting {
         gui_config: "NotepadEXView",
@@ -511,6 +522,25 @@ pub const VIEW: &[Setting] = &[
         attribute: "scrollBarMarks",
         get: |a| yes_no(a.settings.scroll_marks).into(),
         set: |a, v| a.settings.scroll_marks = is_true(v),
+    },
+    // View > Compare: how it looks (crate::compare)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "compareModern",
+        get: |a| yes_no(a.compare_look.modern).into(),
+        set: |a, v| a.compare_look.modern = is_true(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "compareUnified",
+        get: |a| yes_no(a.compare_look.unified).into(),
+        set: |a, v| a.compare_look.unified = is_true(v),
+    },
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: "compareHideUnchanged",
+        get: |a| yes_no(a.compare_look.hide_same).into(),
+        set: |a, v| a.compare_look.hide_same = is_true(v),
     },
     // View > Hide Passwords and Keys (crate::conceal)
     Setting {
@@ -1068,6 +1098,10 @@ impl Config {
         let mut defaults = dialog_defaults;
         defaults.extend(view_values(app));
         apply_view(app, stored);
+        if !crate::interface_zoom::stored_follow(stored) {
+            let page = app.dialogs.preference_page_mut("MISC.");
+            page.set_checked(crate::interface_zoom::FOLLOW, false);
+        }
         app.config = Config {
             saved: without_defaults(snapshot(app), &defaults),
             defaults,

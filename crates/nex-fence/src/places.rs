@@ -4,6 +4,7 @@
 use crate::{Access, Folder, Kind, Needs, Rules, Setup};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 
 use Access::{Read, Write};
 
@@ -392,6 +393,22 @@ fn own_files(kind: Kind, id: &str, program: &Path) -> Vec<String> {
     if stem.is_empty() || stem.starts_with('.') || RUNNERS.contains(&&*stem.to_lowercase()) {
         return out;
     }
+    // (an agent of the user's own that is one of the known ones, such as
+    // claude-agent-acp)
+    let lower = stem.to_lowercase();
+    if kind == Kind::Agent && known.is_empty() {
+        let one = |id: &str| own_files(kind, id, Path::new("npx"));
+        for (part, id) in [
+            ("claude", "claude-code"),
+            ("gemini", "gemini"),
+            ("codex", "codex"),
+            ("opencode", "opencode"),
+        ] {
+            if lower.contains(part) {
+                out.extend(one(id));
+            }
+        }
+    }
     for place in [
         ".",
         ".config/",
@@ -652,6 +669,12 @@ pub(crate) fn rules(
             r.only_read(&h.join(p));
         }
     }
+    if kind != Kind::Code && crate::there::HERE.load(Ordering::Relaxed) {
+        // debug adapters, which run there without the fence
+        if let Some(h) = home {
+            r.only_read(&h.join(".cache/notepadex"));
+        }
+    }
     for f in folders {
         r.insist(&f.path, if f.write { Write } else { Read });
     }
@@ -718,6 +741,7 @@ mod tests {
         // made before its first start
         assert!(of("opencode", "opencode").contains(&".local/share/opencode/".to_string()));
         assert_eq!(of("custom:x", "npx"), Vec::<String>::new());
+        assert!(of("custom:x", "claude-agent-acp").contains(&".claude/".to_string()));
         assert!(!of("custom:x", "gh").contains(&".config/gh".to_string()));
         // a plugin's program is NotepadEX, whose settings are not its own
         let plugin = own_files(Kind::Plugin, "Some", Path::new("notepadex"));

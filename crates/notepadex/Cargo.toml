@@ -106,7 +106,7 @@ krilla = { version = "0.8", default-features = false, features = ["simple-text",
 subsetter = "0.2"
 # Printing a PDF: its pages, several on a sheet or in grey, put into a new
 # one as they are (the version that hayro's reader of PDF files goes with).
-hayro-write = "0.10"
+hayro-write = "0.11"
 # The script of a character (the system font that prints it) and font
 # metrics; the same version krilla shapes text with.
 rustybuzz = "0.20"
@@ -240,8 +240,8 @@ zbus = { version = "5", default-features = false, features = ["async-io", "block
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
 objc2 = "0.6"
-objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-foundation", "NSButton", "NSControl", "NSEvent", "NSResponder", "NSView", "NSWindow"] }
-objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSGeometry", "NSString", "NSUserDefaults"] }
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "block2", "objc2-core-foundation", "NSAccessibility", "NSButton", "NSControl", "NSEvent", "NSResponder", "NSView", "NSWindow", "NSWorkspace"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "block2", "NSGeometry", "NSNotification", "NSOperation", "NSString", "NSUserDefaults"] }
 raw-window-handle = "0.6"
 
 [target.'cfg(windows)'.dependencies]
@@ -254,8 +254,9 @@ eframe = { version = "0.38", default-features = false, features = ["wgpu_no_defa
 wgpu = { version = "30", default-features = false, features = ["std", "dx12", "wgsl"] }
 # The installed fonts: DirectWrite looks for new ones (src/installed_fonts.rs).
 # "UI_Notifications": the notifications of reminders (src/notices.rs).
+# "UI_ViewManagement": the size of text (src/system_prefs.rs).
 # "Dxgi": which graphics cards there are (src/gpu/cards.rs).
-windows = { version = "0.101", features = ["Win32_Graphics_DirectWrite", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Data_Xml_Dom", "Foundation", "UI_Notifications"] }
+windows = { version = "0.101", features = ["Win32_Graphics_DirectWrite", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Data_Xml_Dom", "Foundation", "UI_Notifications", "UI_ViewManagement"] }
 windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Globalization",

@@ -18,6 +18,8 @@ mod installer;
 mod signature;
 #[cfg(not(target_arch = "wasm32"))]
 mod small;
+#[cfg(not(target_arch = "wasm32"))]
+mod stages;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 pub mod testing;
 #[cfg(all(test, not(target_arch = "wasm32")))]
@@ -58,6 +60,12 @@ fn proxy() -> String {
     {
         String::new()
     }
+}
+
+/// For requests to NotepadEX's own servers, through the updater's proxy.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn agent() -> Result<ureq::Agent, String> {
+    desktop::agent(&proxy())
 }
 
 /// ? > Update NotepadEX.

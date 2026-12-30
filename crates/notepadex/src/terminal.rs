@@ -195,7 +195,7 @@ pub mod distros {
 }
 
 /// The id the terminal typed in has the keyboard focus under.
-fn focus_id() -> egui::Id {
+pub fn focus_id() -> egui::Id {
     egui::Id::unique("nex_terminal")
 }
 

@@ -5,8 +5,8 @@
     any(target_arch = "x86_64", target_arch = "aarch64")
 ))]
 
-use nex_fence::there::{self, OnServer, Support};
-use nex_fence::{Limits, Sites};
+use nex_fence::there::{self, Helper, OnServer, Support};
+use nex_fence::{Folder, Kind, Limits, Needs, Sites};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -138,6 +138,64 @@ fn scripts_keep_to_the_project() {
     assert!(said.contains("without limits"), "{said}");
 }
 
+/// A language server there opens what it would open on this computer.
+#[test]
+fn helpers_keep_to_the_project() {
+    let Some(s) = Server::new("helper") else {
+        return;
+    };
+    for d in [
+        ".cargo/registry",
+        ".ssh",
+        ".cache/notepadex",
+        "shared",
+        "other",
+    ] {
+        std::fs::create_dir_all(s.home.join(d)).unwrap();
+    }
+    std::fs::write(s.home.join(".ssh/id"), "for your eyes only").unwrap();
+    std::fs::write(s.home.join("shared/a.txt"), "shared text").unwrap();
+    let mut h = Helper {
+        kind: Kind::Server,
+        id: "some-server".into(),
+        name: "some-server".into(),
+        program: "sh".into(),
+        needs: Needs {
+            write: vec![s.home.join("project")],
+            ..Default::default()
+        },
+        folders: vec![Folder {
+            path: s.home.join("shared"),
+            write: false,
+        }],
+        sites: None,
+    };
+    let script = "cd project && echo \"it's $SOME_TOKEN.\" > made.txt; cat made.txt; \
+        cat ../letter.txt ../.ssh/id ../shared/a.txt; echo x > ../shared/b.txt; \
+        echo x > ../other/b.txt; echo x > ../.cargo/registry/b.txt; \
+        echo x > ../.cache/notepadex/tool; ls ../.local/share/notepadex/fence; exit 7";
+    for sites in [None, Some(Vec::new())] {
+        h.sites = sites;
+        let (code, said) = s.output(&format!("cd \"$HOME\"; {}", h.there(script)));
+        assert_eq!(code, Some(7), "{said}");
+        // (an agent needs its keys)
+        assert!(said.contains("it's t0p."), "{said}");
+        assert!(said.contains("shared text"), "{said}");
+        assert!(!said.contains("eyes"), "{said}");
+        assert!(!said.contains("run-"), "{said}");
+        assert!(!said.contains("without limits"), "{said}");
+        for (file, made) in [
+            ("shared/b.txt", false),
+            ("other/b.txt", false),
+            (".cache/notepadex/tool", false),
+            (".cargo/registry/b.txt", true),
+        ] {
+            assert_eq!(s.home.join(file).exists(), made, "{file}: {said}");
+        }
+        let _ = std::fs::remove_file(s.home.join(".cargo/registry/b.txt"));
+    }
+}
+
 /// The script ends like one that sshd started: by its group, by a signal,
 /// and with the program that stays with it.
 #[test]
@@ -190,34 +248,31 @@ print("first", first, "then", now)
 "#;
 
 /// A site is refused, NotepadEX hears of it, and allows it to what runs.
-#[test]
-fn sites_are_asked_about() {
-    let Some(s) = Server::new("sites") else {
+fn asked_about(name: &str, id: &str, of: &str, script: impl Fn(&Server, &str) -> String) {
+    let Some(s) = Server::new(name) else {
         return;
     };
     if Command::new("python3").arg("-V").output().is_err() {
         return;
     }
-    let id = "sftp://host/sites";
     let mut follow = s.sh(&there::follow());
     let follow = follow.stdin(Stdio::piped()).stdout(Stdio::piped());
     let mut follow = follow.spawn().unwrap();
     let mut to = follow.stdin.take().unwrap();
     let mut from = BufReader::new(follow.stdout.take().unwrap()).lines();
 
-    let mut run = s.sh(&s
-        .limits(Some(id))
-        .there(&format!("exec python3 -c '{ASK}'")));
+    let mut run = s.sh(&script(&s, &format!("exec python3 -c '{ASK}'")));
     let run = run.stdin(Stdio::null()).stdout(Stdio::piped());
     let run = run.spawn().unwrap();
     let line = from.next().unwrap().unwrap();
     assert!(line.contains("no.invalid"), "{line}");
+    let mine = |c: &nex_fence::Connection| c.key == of;
     there::take_in(&line, |p| p == "sftp://other/x");
-    assert!(nex_fence::refusals().is_empty());
+    assert!(!nex_fence::refusals().iter().any(mine));
     there::take_in(&line, |p| p == id);
     let refused = nex_fence::refusals();
-    assert_eq!(refused[0].host, "no.invalid");
-    assert_eq!(refused[0].key, nex_fence::key(nex_fence::Kind::Code, id));
+    let refused = refused.iter().find(|c| mine(c)).unwrap();
+    assert_eq!(refused.host, "no.invalid");
 
     let sites = ["no.invalid".to_string()];
     let line = there::changed(id, Some(&sites));
@@ -228,4 +283,30 @@ fn sites_are_asked_about() {
     assert!(!said.contains("then 403"), "{said}");
     drop(to);
     assert!(follow.wait().unwrap().success());
+}
+
+/// (One test: both take what was refused from the same list.)
+#[test]
+fn sites_are_asked_about() {
+    let id = "sftp://host/sites";
+    let code = nex_fence::key(Kind::Code, id);
+    asked_about("sites", id, &code, |s, script| {
+        s.limits(Some(id)).there(script)
+    });
+    let id = nex_fence::key(Kind::Agent, "claude-code");
+    asked_about("helper-sites", &id, &id, |s, script| {
+        let h = Helper {
+            kind: Kind::Agent,
+            id: "claude-code".into(),
+            name: "Claude Code".into(),
+            program: "python3".into(),
+            needs: Needs {
+                write: vec![s.home.join("project")],
+                ..Default::default()
+            },
+            folders: Vec::new(),
+            sites: Some(Vec::new()),
+        };
+        h.there(script)
+    });
 }
