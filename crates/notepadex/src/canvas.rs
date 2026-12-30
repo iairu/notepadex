@@ -1831,7 +1831,7 @@ fn draw(app: &mut App, ui: &mut Ui, index: usize, view: &mut View, after: &mut V
         painter.text(
             area.center(),
             egui::Align2::CENTER_CENTER,
-            said!("This canvas could not be read: {e}\nUse Open as Text to fix its JSON."),
+            crate::said!("This canvas could not be read: {e}\nUse Open as Text to fix its JSON."),
             FontId::proportional(14.0),
             t.dim_text,
         );

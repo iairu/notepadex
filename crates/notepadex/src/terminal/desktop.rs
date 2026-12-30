@@ -1443,7 +1443,7 @@ fn picker_ui(app: &mut App, ui: &mut Ui, body: Rect) {
             false => s.detail(),
         };
         if s.default {
-            detail = said!("default · {detail}");
+            detail = crate::said!("default · {detail}");
         }
         painter.text(
             pos2(x + 22.0 + name_w + 24.0, y),
@@ -1576,7 +1576,7 @@ pub fn ui(app: &mut App, ui: &mut Ui) {
     let mut dock = std::mem::take(&mut app.panels.dock);
     dock.show(ui, DOCK_KEY, place, 220.0, t.bg, |ui, dock| {
         // caption: title, the buttons, and the dock's own
-        let caption = dock.caption(ui, DOCK_KEY, &said!("Terminal - {title}"), place, &t);
+        let caption = dock.caption(ui, DOCK_KEY, &crate::said!("Terminal - {title}"), place, &t);
         hide = caption.close;
         let bar = caption.bar;
         let mut x = bar.right() - 2.0;

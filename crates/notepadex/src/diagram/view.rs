@@ -1243,7 +1243,7 @@ fn draw(
         painter.text(
             area.center(),
             egui::Align2::CENTER_CENTER,
-            said!("This diagram could not be read: {e}\nUse Open as Text to look at the file."),
+            crate::said!("This diagram could not be read: {e}\nUse Open as Text to look at the file."),
             egui::FontId::proportional(14.0),
             tint.color([0x80, 0x80, 0x80, 255]),
         );

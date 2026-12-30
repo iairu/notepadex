@@ -1403,13 +1403,13 @@ pub fn graph_ui(app: &mut App, ui: &mut Ui) {
     };
     let count = |f: &dyn Fn(&Node) -> bool| g.nodes.iter().filter(|n| n.shown && f(n)).count();
     let tags = count(&|n| matches!(n.kind, NodeKind::Tag(_)));
-    status.push_str(&said!("{} notes, ", shown - tags));
+    status.push_str(&crate::said!("{} notes, ", shown - tags));
     if tags > 0 {
-        status.push_str(&said!("{tags} tags, "));
+        status.push_str(&crate::said!("{tags} tags, "));
     }
-    status.push_str(&said!("{links} links"));
+    status.push_str(&crate::said!("{links} links"));
     if g.left_out > 0 {
-        status.push_str(&said!(" ({} least linked left out)", g.left_out));
+        status.push_str(&crate::said!(" ({} least linked left out)", g.left_out));
     }
     ui.painter().text(
         pos2(rect.left() + 6.0, rect.bottom() + 3.0),

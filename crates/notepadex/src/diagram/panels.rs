@@ -430,7 +430,7 @@ pub fn properties(
                 ui.strong(match n {
                     0 => crate::native_lang::ui("Next shape").into_owned(),
                     1 => crate::native_lang::ui("Selected shape").into_owned(),
-                    n => said!("{n} shapes selected"),
+                    n => crate::said!("{n} shapes selected"),
                 });
                 if n > 0 {
                     arrange(ui, n, after);

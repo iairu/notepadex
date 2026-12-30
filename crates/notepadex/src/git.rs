@@ -2692,7 +2692,7 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
             (
                 PanelView::Changes,
                 if changes > 0 {
-                    said!("Changes ({changes})")
+                    crate::said!("Changes ({changes})")
                 } else {
                     crate::native_lang::ui("Changes").into_owned()
                 },
@@ -2701,7 +2701,7 @@ pub fn panel_ui(app: &mut App, ui: &mut egui::Ui) {
             (
                 PanelView::Stashes,
                 if stashes > 0 {
-                    said!("Stashes ({stashes})")
+                    crate::said!("Stashes ({stashes})")
                 } else {
                     crate::native_lang::ui("Stashes").into_owned()
                 },

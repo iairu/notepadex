@@ -171,7 +171,7 @@ fn row(
     // the same picture for each, so that they can be compared
     let tested = match status {
         None => String::new(),
-        Some(Status::Good(ms)) => said!("{} when tested", meter::ms(*ms)),
+        Some(Status::Good(ms)) => crate::said!("{} when tested", meter::ms(*ms)),
         Some(Status::Testing) => crate::native_lang::ui("testing...").into_owned(),
         Some(Status::Waiting) => crate::native_lang::ui("not tested yet").into_owned(),
         // (it draws this window)

@@ -33,12 +33,22 @@ fn on_screen(ui: &Ui) -> BTreeSet<String> {
     out
 }
 
+/// Names of files, and what is in the documents that are opened: English in
+/// every language.
+const NAMES: &[&str] = &[
+    "Actor", "Class", "Daily note", "Daily notes", "Done", "In progress", "Interface", "Note",
+    "Package", "To do", "Trim Trailing Space and Save",
+];
+
 /// Looks at the screen in German.
 fn check(ui: &mut Ui, what: &str, problems: &mut Problems, unknown: &mut BTreeSet<String>) {
     crate::native_lang::set(Some("german.xml"));
     ui.settle();
     for t in on_screen(ui) {
         let translation = crate::native_lang::texts::exact(&t);
+        if NAMES.contains(&t.as_str()) || t.ends_with(".md") {
+            continue;
+        }
         match translation {
             Some(german) => problems.check(*german == *t || german.contains(&t), || {
                 format!("{what}: {t:?} is not {german:?}")

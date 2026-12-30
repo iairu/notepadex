@@ -26,7 +26,7 @@
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
-use std::sync::{Arc, Mutex, RwLock};
+use std::sync::{Arc, Mutex};
 
 use crate::resources::OWN_TEXTS;
 
@@ -236,6 +236,8 @@ struct Own {
     begin: HashMap<[u8; 3], Vec<usize>>,
     end: HashMap<[u8; 3], Vec<usize>>,
     others: Vec<usize>,
+    /// What was found for the texts made while running, drawn again each frame.
+    known: Mutex<HashMap<String, Option<Arc<str>>>>,
 }
 
 fn first3(t: &str) -> Option<[u8; 3]> {
@@ -336,12 +338,10 @@ impl Own {
     }
 }
 
-static OWN: RwLock<Option<Arc<Own>>> = RwLock::new(None);
+static OWN: super::InUse<Own> = super::InUse::new();
 /// Whether there is anything to look up: English asks nothing.
 static ON: AtomicBool = AtomicBool::new(false);
-/// What was found for the texts made while running, drawn again each frame.
-static MADE: Mutex<Option<HashMap<String, Option<Arc<str>>>>> = Mutex::new(None);
-/// More of them are forgotten at once.
+/// More texts made while running than that are forgotten at once.
 const MADE_MOST: usize = 4096;
 
 /// Uses the translations for a nativeLang file; none for one without.
@@ -352,14 +352,12 @@ pub fn set(file: &str) {
 
 fn use_own(own: Option<Arc<Own>>) {
     let on = own.is_some();
-    if let Ok(mut o) = OWN.write() {
-        *o = own;
+    OWN.set(own);
+    // (another test may use another language)
+    if on || !cfg!(test) {
+        ON.store(on, Relaxed);
+        egui::translate::set_translator(on.then_some(shown));
     }
-    if let Ok(mut m) = MADE.lock() {
-        *m = None;
-    }
-    ON.store(on, Relaxed);
-    egui::translate::set_translator(on.then_some(shown));
 }
 
 /// The translations of a language: the English texts are packed once, for
@@ -388,7 +386,7 @@ fn own() -> Option<Arc<Own>> {
     if !ON.load(Relaxed) {
         return None;
     }
-    OWN.read().ok()?.clone()
+    OWN.get()
 }
 
 /// The translation of exactly this text.
@@ -419,16 +417,13 @@ pub fn shown(text: &str) -> Option<Arc<str>> {
         Some(t) => Some(t),
         None if text.len() < 3 => None,
         None => {
-            let known = MADE
-                .lock()
-                .ok()
-                .and_then(|m| m.as_ref()?.get(text).cloned());
+            let known = own.known.lock().ok();
+            let known = known.and_then(|m| m.get(text).cloned());
             match known {
                 Some(k) => k,
                 None => {
                     let made = own.made(text).map(Arc::from);
-                    if let Ok(mut m) = MADE.lock() {
-                        let m = m.get_or_insert_with(HashMap::new);
+                    if let Ok(mut m) = own.known.lock() {
                         if m.len() >= MADE_MOST {
                             m.clear();
                         }

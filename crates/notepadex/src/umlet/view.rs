@@ -175,7 +175,7 @@ fn draw(
         painter.text(
             area.center(),
             egui::Align2::CENTER_CENTER,
-            said!("This diagram could not be read: {e}\nUse Open as Text to fix its XML."),
+            crate::said!("This diagram could not be read: {e}\nUse Open as Text to fix its XML."),
             FontId::proportional(14.0),
             t.dim_text,
         );

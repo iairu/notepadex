@@ -1,4 +1,6 @@
-//! How long ago something was, or how long it takes until it is.
+//! Texts about a number that are used in several places.
+
+use crate::said;
 
 /// "3 days ago"; `unit` is one of "minute" to "year".
 pub fn ago(n: i64, unit: &str) -> String {
@@ -24,4 +26,9 @@ pub fn ahead(n: i64, unit: &str) -> String {
         "month" => said!("in {n} month{s}"),
         _ => said!("in {n} year{s}"),
     }
+}
+
+/// "3 extension(s) installed".
+pub fn ui_extensions_installed(count: usize) -> String {
+    said!("{} extension(s) installed", count)
 }

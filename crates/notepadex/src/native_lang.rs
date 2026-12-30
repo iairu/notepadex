@@ -20,9 +20,9 @@
 //!
 //! What Notepad++ does not have, or has not translated, is in [`texts`].
 
-mod time;
+mod counted;
 pub mod texts;
-pub use time::{ago, ahead};
+pub use counted::{ago, ahead, ui_extensions_installed};
 
 use crate::resources::rebrand_text;
 use std::borrow::Cow;
@@ -618,11 +618,38 @@ fn english() -> &'static English {
     })
 }
 
-static CURRENT: RwLock<Option<Arc<NativeLang>>> = RwLock::new(None);
+static CURRENT: InUse<NativeLang> = InUse::new();
+
+/// What the whole program uses; a test changes it for its own thread only, as
+/// others run beside it.
+struct InUse<T>(RwLock<Vec<(Option<std::thread::ThreadId>, Arc<T>)>>);
+
+impl<T> InUse<T> {
+    const fn new() -> Self {
+        InUse(RwLock::new(Vec::new()))
+    }
+
+    fn whose() -> Option<std::thread::ThreadId> {
+        cfg!(test).then(|| std::thread::current().id())
+    }
+
+    fn get(&self) -> Option<Arc<T>> {
+        let (all, whose) = (self.0.read().ok()?, Self::whose());
+        all.iter().find(|(w, _)| *w == whose).map(|(_, t)| t.clone())
+    }
+
+    fn set(&self, now: Option<Arc<T>>) {
+        if let Ok(mut all) = self.0.write() {
+            let whose = Self::whose();
+            all.retain(|(w, _)| *w != whose);
+            all.extend(now.map(|t| (whose, t)));
+        }
+    }
+}
 
 /// The translation in use; None for English.
 pub fn current() -> Option<Arc<NativeLang>> {
-    CURRENT.read().ok()?.clone()
+    CURRENT.get()
 }
 
 /// The file of the language in use (`english.xml` for English).
@@ -651,9 +678,7 @@ pub fn set(file: Option<&str>) -> bool {
 /// Uses a translation read from elsewhere: a `nativeLang.xml` of the
 /// settings folder, as Notepad++ reads it.
 pub fn set_lang(lang: Option<Arc<NativeLang>>) {
-    if let Ok(mut c) = CURRENT.write() {
-        *c = lang;
-    }
+    CURRENT.set(lang);
     texts::set(&current_file());
     fonts::request(&current_file());
 }
@@ -887,12 +912,6 @@ pub fn ui(text: &str) -> Cow<'_, str> {
         },
         t => keys(text, t),
     }
-}
-
-/// Formatted version of `"{n} extension(s) installed"` in the active language.
-pub fn ui_extensions_installed(count: usize) -> String {
-    let template = ui("{} extension(s) installed");
-    template.replacen("{}", &count.to_string(), 1)
 }
 
 /// Fonts for the scripts that egui's own fonts do not cover: a system
