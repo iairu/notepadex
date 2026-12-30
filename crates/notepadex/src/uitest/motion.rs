@@ -1,7 +1,7 @@
 //! Preferences > MISC. > Disable all animations, Disable smooth-scrolling.
 
 use super::driver::Ui;
-use crate::motion::{NO_SMOOTH, PRETEND_SYSTEM_OFF, SETTING};
+use crate::motion::{FOLLOW, NO_SMOOTH, SETTING};
 use egui::{pos2, vec2, Event, Modifiers, MouseWheelUnit, PointerButton, Pos2, Rect};
 
 fn open(off: bool) -> Ui {
@@ -243,9 +243,9 @@ fn keys_jump_without_animations() {
             ("no setting", false, false, false),
             (SETTING, true, false, false),
             (NO_SMOOTH, false, true, false),
-            ("Windows", false, false, true),
+            ("the system", false, false, true),
         ] {
-            PRETEND_SYSTEM_OFF.store(system, std::sync::atomic::Ordering::Relaxed);
+            crate::system_prefs::pretend(system, 1.0);
             let mut ui = open(all);
             let page = ui.app().dialogs.preference_page_mut("MISC.");
             page.set_checked(NO_SMOOTH, scrolling);
@@ -259,22 +259,54 @@ fn keys_jump_without_animations() {
     });
 }
 
-/// Windows' setting is taken over while NotepadEX runs, both ways.
+/// The system's setting is taken over while NotepadEX runs, both ways.
 #[test]
-fn the_setting_of_windows_changes() {
-    super::isolated("motion::the_setting_of_windows_changes", || {
+fn the_setting_of_the_system_changes() {
+    super::isolated("motion::the_setting_of_the_system_changes", || {
         let mut ui = open(false);
         ui.click_at(pos2(500.0, 140.0));
         for off in [true, false] {
-            PRETEND_SYSTEM_OFF.store(off, std::sync::atomic::Ordering::Relaxed);
-            // longer than it goes without looking
+            crate::system_prefs::pretend(off, 1.0);
             frames(&mut ui, 70);
+            assert_eq!(crate::motion::off(), off);
             for (key, jumped) in keys_jump(&mut ui) {
                 assert_eq!(jumped, off, "{key}");
             }
             ui.key(Modifiers::CTRL, egui::Key::Home);
             frames(&mut ui, 60);
         }
+    });
+}
+
+/// Preferences > MISC. > Follow the system's reduced motion setting.
+#[test]
+fn preferences_override_the_system() {
+    super::isolated("motion::preferences_override_the_system", || {
+        crate::system_prefs::pretend(true, 1.0);
+        let mut ui = open(false);
+        assert!(crate::motion::off());
+        ui.app()
+            .dialogs
+            .set_preferences("open=MISC.;search=reduced motion");
+        ui.settle();
+        let find = |ui: &Ui, label: &str| {
+            let role = egui::accesskit::Role::CheckBox;
+            let mut all = ui.seen().into_iter();
+            all.find(|s| s.role == role && s.label.contains(label))
+                .expect("the check box")
+        };
+        let follow = "reduced motion setting";
+        ui.shot("reduced-motion-setting");
+        let at = find(&ui, follow).rect.left_center() + vec2(6.0, 0.0);
+        ui.click_at(at);
+        assert!(!crate::motion::off(), "the system has its way");
+        assert!(!ui.app().dialogs.preference_page("MISC.").checked(FOLLOW));
+        ui.click_at(at);
+        assert!(crate::motion::off());
+        // all animations: this one is part of it
+        let all = find(&ui, "Disable all animations").rect;
+        ui.click_at(all.left_center() + vec2(6.0, 0.0));
+        assert!(!find(&ui, follow).enabled);
     });
 }
 

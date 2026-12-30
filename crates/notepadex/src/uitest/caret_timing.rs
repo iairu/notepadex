@@ -5,10 +5,9 @@
 use super::driver::Ui;
 use super::Problems;
 use crate::editing_prefs::EDITING1;
-use crate::motion::{PRETEND_SYSTEM_OFF, SETTING};
+use crate::motion::SETTING;
 use crate::pixel_cats::Look;
 use egui::{pos2, vec2, Event, Key, Modifiers, Pos2, Shape};
-use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 const STEP: f32 = 1.0 / 60.0;
@@ -160,9 +159,22 @@ fn as_without_them() {
         wrong.check((30..=90).contains(&off), || format!("off for {off} of 120"));
 
         for system_off in [false, true] {
-            PRETEND_SYSTEM_OFF.store(system_off, Ordering::Relaxed);
+            // less motion: the caret stays on, with them as without
+            let still;
+            let plain = if system_off {
+                crate::system_prefs::pretend(true, 1.0);
+                drop(ui);
+                ui = open(true);
+                switch(&mut ui, "", false, Look::Off);
+                still = play(&mut ui);
+                let on = still.iter().all(|(_, s)| s.caret.is_some());
+                wrong.check(on, || "the caret goes off with less motion".into());
+                &still
+            } else {
+                &plain
+            };
             for (name, power, cats) in WITH {
-                let name = format!("{name}, Windows' animations off: {system_off}");
+                let name = format!("{name}, less motion: {system_off}");
                 drop(ui);
                 ui = open(true);
                 switch(&mut ui, &name, power, cats);

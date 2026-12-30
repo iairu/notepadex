@@ -104,8 +104,11 @@ Principles:
   compactly, and the oldest are forgotten past the limit (64 MB; 0 for no limit).
 - Preferences > MISC. > Disable all animations: scrolling, menus, dialogs, the caret, the
   signs of waiting and, on Windows, the system's window effects. Disable smooth-scrolling
-  next to it does only the scrolling. Both are checked by default. Page Up, Page Down and other jumps also follow
-  Windows' Animation effects.
+  next to it does only the scrolling. Both are checked by default. Where the system asks for
+  less motion they are off too, unless Follow the system's reduced motion setting is unchecked.
+- Preferences > MISC. > Follow the system's text size: the interface and the text of the
+  documents, on Windows, GNOME (Wayland) and in the web app
+  (`crates/notepadex/src/system_prefs.rs`).
 - The editor scrolls by whole rows, whichever way it is scrolled. Preferences > MISC. >
   Scrolling sets how many rows and columns a notch of the mouse wheel moves; 0, the default,
   takes the setting of Windows (3 on other systems). With the Windows key (Super) held, or

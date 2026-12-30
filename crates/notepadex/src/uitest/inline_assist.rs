@@ -259,7 +259,7 @@ fn a_change_is_rejected_and_inserted() {
 fn ask_here(ui: &mut Ui, prompt: &str) {
     let ctx = ui.h.ctx.clone();
     agent::run(ui.app(), &ctx, agent::CMD_INLINE_ASSIST);
-    ui.settle();
+    until(ui, "the model", |ui| shows(ui, "stand-in"));
     ui.type_text(prompt);
     ui.settle();
     press(ui, "Generate");
