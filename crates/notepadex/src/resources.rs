@@ -324,6 +324,13 @@ const NOTEPADEX_IDS: &str = concat!(
     // MISC. > Terminal (see terminal/desktop.rs)
     "#define IDC_COMBO_TERMINALSHELL 27320\n",
     "#define IDC_TERMINALSHELL_STATIC 27321\n",
+    // MISC. > Line Under the Caret (see line_notes.rs)
+    "#define IDC_LINENOTES_STATIC 27940\n",
+    "#define IDC_CHECK_SAYERRORS 27941\n",
+    "#define IDC_CHECK_SAYSPELLING 27942\n",
+    "#define IDC_CHECK_SAYCHANGES 27943\n",
+    "#define IDC_CHECK_SAYBREAKPOINTS 27944\n",
+    "#define IDC_CHECK_LINESOUNDS 27945\n",
     // Cloud & Link > Pictures in Documents (see doc_sources.rs)
     "#define IDC_WEBPICTURES_GB_STATIC 27313\n",
     "#define IDC_CHECK_WEBPICTURES 27314\n",
@@ -735,6 +742,12 @@ BEGIN
     LTEXT           "",IDC_COMMANDLINETOOLS_STATIC,49,197,200,8
     LTEXT           "Default shell:",IDC_TERMINALSHELL_STATIC,270,115,50,8
     COMBOBOX        IDC_COMBO_TERMINALSHELL,322,113,110,80,CBS_DROPDOWNLIST | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "A screen reader says these when the caret comes to a line that has them.",IDC_LINENOTES_STATIC,37,206,300,8
+    CONTROL         "Errors and warnings",IDC_CHECK_SAYERRORS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,216,100,10
+    CONTROL         "Spelling and grammar",IDC_CHECK_SAYSPELLING,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,140,216,100,10
+    CONTROL         "Changed lines",IDC_CHECK_SAYCHANGES,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,243,216,80,10
+    CONTROL         "Breakpoints and bookmarks",IDC_CHECK_SAYBREAKPOINTS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,326,216,120,10
+    CONTROL         "Play a sound for them, also without a screen reader",IDC_CHECK_LINESOUNDS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,37,228,300,10
 END
 "#;
 

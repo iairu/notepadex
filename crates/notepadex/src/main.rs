@@ -172,6 +172,7 @@ mod lang_prefs;
 mod leaks;
 #[cfg(not(target_arch = "wasm32"))]
 mod leaving;
+mod line_notes;
 mod links;
 mod live_blocks;
 mod live_images;

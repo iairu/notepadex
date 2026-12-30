@@ -133,7 +133,8 @@ fn rename(app: &mut App, ctx: &egui::Context) {
                     }
                     let moved = std::fs::rename(&old, &new).or_else(|_| {
                         // another drive: copy, then remove the old file
-                        std::fs::copy(&old, &new).and_then(|_| std::fs::remove_file(&old))
+                        nex_core::safe_write::copy(&old, &new)
+                            .and_then(|()| std::fs::remove_file(&old))
                     });
                     match moved {
                         Ok(()) => {

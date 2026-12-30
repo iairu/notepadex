@@ -4154,6 +4154,10 @@ fn show_editor(
             }
         }
         let focused = ui.memory(|m| m.has_focus(id));
+        let marks = crate::a11y::enabled(ui.ctx()).then(|| {
+            let (a, b) = view.visible_lines;
+            crate::line_notes::marks(view, doc, a..b)
+        });
         crate::a11y::editor(
             ui,
             &resp,
@@ -4166,6 +4170,7 @@ fn show_editor(
                 col_w: char_w,
                 tab,
                 advances,
+                marks: marks.as_ref(),
             },
             view.headings.as_deref(),
             view.read_only,
