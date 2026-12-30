@@ -1044,7 +1044,7 @@ impl Config {
     /// Puts the window in the state of the stored settings, as at a launch:
     /// after another profile was picked. The Explorer's folders are the
     /// window's, not the profile's, and stay.
-    pub fn reapply(app: &mut App) {
+    pub fn reapply(app: &mut App, ctx: &egui::Context) {
         let mut all = app.config.defaults.clone();
         all.extend(read());
         all.remove(EXPLORER_FOLDERS);
@@ -1073,7 +1073,10 @@ impl Config {
         }
         app.config.saved = without_defaults(snapshot(app), &app.config.defaults);
         app.config.pending_since = None;
-        app.config.take_json(crate::settings_json::root());
+        // the windows that hold what it sets for them
+        let (old, new) = (app.config.json.clone(), crate::settings_json::root());
+        app.config.take_json(new.clone());
+        crate::settings_json::stores::changed(app, ctx, &old, &new);
     }
 
     /// Finishes reading `config.xml` once the window is built: its View

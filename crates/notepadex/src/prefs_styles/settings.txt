@@ -348,6 +348,7 @@ general.refocus_editor|Window & Layout/Title Bar|Refocus Editor|Window|window.re
 !title_bar.disable_command_palette|Window & Layout/Title Bar|Command Palette|Window|window.commandCenter|Whether there is a command palette, with Ctrl+Shift+P and in the title bar.
 title_bar.command_palette_icon|Window & Layout/Title Bar|Command Palette As Icon|Window|window.commandCenterIcon|Whether the title bar has an icon for the command palette instead of the search box.
 !toolbar.hide|Window & Layout/Toolbar|Show Toolbar|Workbench/Appearance|workbench.toolbar.visible|Whether to show the toolbar.
+toolbar.wrap|Window & Layout/Toolbar|Wrap Icons|Workbench/Appearance|workbench.toolbar.wrap|Whether icons that do not fit in the window go onto more lines.
 toolbar.icons|Window & Layout/Toolbar|Icons|Workbench/Appearance|workbench.iconTheme|Which icons the toolbar has.
 toolbar.colorization|Window & Layout/Toolbar|Icon Colorization|Workbench/Appearance|workbench.toolbar.colorization|Whether the color fills the whole icon or parts of it.
 toolbar.color|Window & Layout/Toolbar|Icon Color|Workbench/Appearance|workbench.toolbar.color|The color of the toolbar's icons.
@@ -410,6 +411,7 @@ agent.custom_url|AI/General|Custom Provider Address|Chat/Models|chat.customUrl|T
 agent.external_agent|AI/General|External Agent|Chat/Models|chat.externalAgent|The external agent used in place of a model. Empty for none.|=""
 agent.external_agents|AI/General|External Agents|Chat/Models|chat.externalAgents|Your own external agents.|=[]
 agent.external_agent_models|AI/General|External Agent Models|Chat/Models|chat.externalAgentModels|The model picked for each external agent.|={}
+agent.keep_agent_minutes|AI/General|Keep External Agents Running (minutes)|Chat/Models|chat.keepAgentMinutes|How long an external agent goes on running after Inline Assist or a thread used it last. 0 ends it at once.|=30
 agent.context_servers|AI/General|MCP Servers|Chat/Tools|chat.mcp.servers|The MCP servers whose tools the agent has.|=[]
 >AI Agent|AI/General|API Keys|Chat/Models|chat.apiKeys|The page with the keys of the providers and the state of the connection.
 agent.profile|AI/Agent Configuration|Default Profile|Chat/Tools|chat.profile|The set of tools the agent has.|="Write"

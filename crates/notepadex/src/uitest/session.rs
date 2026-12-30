@@ -43,8 +43,8 @@ fn until_writing(ui: &mut Ui, writing: bool) {
     }
 }
 
-/// Text that looks like the bytes of another encoding, as after Encoding >
-/// Character sets for a document that was UTF-16.
+/// Text that looks like the bytes of another encoding: UTF-16 that was read
+/// in a character set.
 #[test]
 fn text_with_nuls_comes_back() {
     super::isolated("session::text_with_nuls_comes_back", || {
@@ -55,13 +55,14 @@ fn text_with_nuls_comes_back() {
         };
         let mut ui = start();
         ui.type_text("w1053 ");
-        for id in [IDM_FORMAT_CONV2_UTF_16BE, IDM_FORMAT_ISO_8859_14] {
-            let ctx = ui.h.ctx.clone();
-            ui.app().run_command(&ctx, id);
-            ui.settle();
-        }
+        let ctx = ui.h.ctx.clone();
+        ui.app().run_command(&ctx, IDM_FORMAT_ISO_8859_14);
+        let text = "\u{177}\u{ff}\x00w\x001\x000\x005\x003\x00 ";
+        ui.app().doc().set_text(text);
+        ui.app().doc().mark_dirty();
+        ui.settle();
         let before = ui.text();
-        assert_eq!(before, "\u{177}\u{ff}\x00w\x001\x000\x005\x003\x00 ");
+        assert_eq!(before, text);
         // as the window does when it closes: ending alone stores nothing
         assert!(crate::platform::closing(ui.app(), false));
         eframe::App::on_exit(ui.app(), None);

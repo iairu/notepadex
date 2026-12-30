@@ -110,6 +110,7 @@ const PREFS: &[(&str, &str, &[Row])] = &[
         "Toolbar",
         &[
             ("hide", "IDC_CHECK_HIDE", Bool),
+            ("wrap", crate::window_prefs::WRAP_TOOLBAR, Bool),
             (
                 "icons",
                 "IDC_RADIO_SMALLICON",

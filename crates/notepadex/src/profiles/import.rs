@@ -451,10 +451,22 @@ fn import(app: &mut App, ctx: &egui::Context, s: &State) -> std::io::Result<()> 
     let Some(Ok(i)) = &s.result else {
         return Ok(());
     };
-    let p = i.bundle.install(&s.name, &s.parts)?;
-    if install_languages(&i.bundle.languages)? > 0 {
+    let mut bundle = i.bundle.clone();
+    // first: the language of new documents may be one of them
+    if install_languages(&bundle.languages)? > 0 {
         app.udl.reload();
+        crate::file_prefs::fill_default_languages(app);
     }
+    if let Some(name) = &bundle.new_language {
+        let names = crate::file_prefs::default_languages();
+        if let Some(at) = names.iter().position(|n| n == name) {
+            bundle.config.insert(
+                "Preferences/New Document/Select/IDC_COMBO_DEFAULTLANG".into(),
+                at.to_string(),
+            );
+        }
+    }
+    let p = bundle.install(&s.name, &s.parts)?;
     super::switch(app, ctx, &p.id);
     if let Some(keys) = i.bundle.keys.as_ref().filter(|_| p.owns(Part::Shortcuts)) {
         crate::keymap::apply(app, crate::keymap::Preset::VsCode);

@@ -5467,7 +5467,7 @@ impl App {
             egui::Panel::top("tool_bar")
                 .frame(panel.inner_margin(egui::Margin::symmetric(0, 2)))
                 .show(ui, |ui| {
-                    commands.extend(crate::toolbar::show(self, ui, toolbar.set.size() as f32));
+                    commands.extend(crate::toolbar::show(self, ui, &toolbar));
                 });
         }
         if !general.hide_status {
