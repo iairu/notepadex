@@ -375,7 +375,7 @@ impl Docking {
         if self.focus.is(key) {
             let line = Rect::from_min_size(bar.min, vec2(bar.width(), crate::panel_keys::LINE));
             ui.painter()
-                .rect_filled(line, 0.0, crate::panel_keys::ORANGE);
+                .rect_filled(line, 0.0, crate::roles::roles().focus);
         }
         let button = |ui: &mut Ui, x: f32, salt: &str, tip: &str| {
             let r = Rect::from_center_size(pos2(x, bar.center().y), vec2(16.0, 16.0));

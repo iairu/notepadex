@@ -6,6 +6,7 @@
 //! The dark colours are those of `NppDarkMode.cpp`; the editor's are the
 //! global styles of `stylers.model.xml` and `DarkModeDefault.xml`.
 
+use crate::contrast::{ratio as contrast, HIGH, USUAL};
 use egui::{Color32, Stroke};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -89,6 +90,8 @@ pub struct Theme {
     /// The colours come from an extension theme (see
     /// [`Theme::from_extension`]); `mode` then only says light or dark.
     pub extension: bool,
+    /// It is one of the two for high contrast (crate::contrast).
+    pub high_contrast: bool,
     /// Window, panel and title bar background.
     pub bg: Color32,
     /// Buttons and inactive tabs.
@@ -161,6 +164,7 @@ impl Theme {
             Mode::Light => Theme {
                 mode,
                 extension: false,
+                high_contrast: false,
                 bg: rgb(0xF0F0F0),
                 soft_bg: rgb(0xE1E1E1),
                 hot_bg: rgb(0xE5F1FB),
@@ -225,6 +229,7 @@ impl Theme {
                 Theme {
                     mode,
                     extension: false,
+                    high_contrast: false,
                     bg: rgb(0x202020 + o),
                     soft_bg: rgb(0x383838 + o),
                     hot_bg: rgb(0x454545 + o),
@@ -272,6 +277,7 @@ impl Theme {
     /// the editor background.
     pub fn from_extension(def: &nex_ext::ThemeDef) -> Theme {
         use nex_ext::{Appearance, Rgba};
+        let high_contrast = nex_ext::builtin::is_high_contrast(def);
         let dark = def.appearance == Appearance::Dark;
         let base = Theme::new(if dark {
             Mode::Dark(Tone::Black)
@@ -312,13 +318,14 @@ impl Theme {
             .selection
             .map(|c| from(c.over(ground)))
             .unwrap_or(base.editor.selection);
-        Theme {
+        let mut t = Theme {
             mode: if dark {
                 Mode::Dark(Tone::Black)
             } else {
                 Mode::Light
             },
             extension: true,
+            high_contrast,
             bg,
             soft_bg: over_bg(&["element.background", "surface.background"], base.soft_bg),
             hot_bg: over_bg(&["element.hover", "ghost_element.hover"], base.hot_bg),
@@ -328,11 +335,7 @@ impl Theme {
             text,
             dim_text: pick(&["text.muted"], base.dim_text),
             disabled_text: pick(&["text.disabled", "text.placeholder"], base.disabled_text),
-            link: legible(
-                pick(&["link_text.hover", "text.accent"], base.link),
-                bg,
-                text,
-            ),
+            link: pick(&["link_text.hover", "text.accent"], base.link),
             edge: over_bg(&["border"], base.edge),
             hot_edge: over_bg(&["border.focused", "border.selected"], base.hot_edge),
             line: over_bg(&["border.variant", "border"], base.line),
@@ -368,7 +371,28 @@ impl Theme {
                 eol_custom: pick(&["editor.invisible"], base.editor.eol_custom),
                 npc_custom: pick(&["editor.invisible"], base.editor.npc_custom),
             },
-        }
+        };
+        // many themes have fainter ones, or some for their editor only
+        t.dim_text = t.legible(t.dim_text);
+        t.error = t.legible(t.error);
+        t.link = t.legible(t.link);
+        t
+    }
+
+    /// A colour of text, moved towards that of all text as far as it takes to
+    /// read it wherever the interface has text (the editor is the theme's).
+    fn legible(&self, color: Color32) -> Color32 {
+        let least = if self.high_contrast { HIGH } else { USUAL };
+        let grounds = [self.bg, self.ctrl_bg, self.soft_bg, self.hot_bg];
+        (0..=10)
+            .map(|step| color.lerp_to_gamma(self.text, step as f32 / 10.0))
+            .find(|c| grounds.iter().all(|g| contrast(*c, *g) >= least))
+            .unwrap_or(self.text)
+    }
+
+    /// Hints, shortcuts and what else is second to the rest.
+    pub fn weak_text(&self) -> Color32 {
+        self.legible(self.bg.lerp_to_gamma(self.text, 0.6))
     }
 
     /// Behind the selected text of input fields (and the chosen row of
@@ -376,6 +400,9 @@ impl Theme {
     /// easy to read. [`Theme::selection`] is close to the fields' own colour
     /// in many dark themes.
     pub fn text_selection(&self) -> Color32 {
+        if self.high_contrast {
+            return self.selection;
+        }
         let accent = match self.mode {
             // black's accent is the brand's yellow: Windows' blue instead
             Mode::Dark(_) if !self.extension => rgb(0x0078D7),
@@ -385,6 +412,7 @@ impl Theme {
         (5..=12)
             .rev()
             .map(|step| self.ctrl_bg.lerp_to_gamma(accent, step as f32 / 20.0))
+            // (with 4.5:1 it would not stand out in the default light theme)
             .find(|c| contrast(self.text, *c) >= 4.0)
             .unwrap_or_else(|| self.ctrl_bg.lerp_to_gamma(accent, 0.25))
     }
@@ -394,6 +422,9 @@ impl Theme {
     /// than the toolbar, since the icons are light: on the colours of
     /// other buttons and of selected text they are hard to make out.
     pub fn tool_fill(&self, hot: bool) -> Color32 {
+        if self.high_contrast {
+            return if hot { self.selection } else { self.hot_bg };
+        }
         let step = if hot { 0.12 } else { 0.07 };
         self.bg.lerp_to_gamma(self.text, step)
     }
@@ -419,6 +450,7 @@ impl Theme {
     /// Makes egui's widgets (menus, buttons, fields, windows) use the theme.
     pub fn apply(&self, ctx: &egui::Context) {
         let t = *self;
+        crate::roles::choose(t.is_dark(), t.high_contrast);
         ctx.set_theme(if t.is_dark() {
             egui::Theme::Dark
         } else {
@@ -441,6 +473,7 @@ impl Theme {
             v.window_corner_radius = 4.into();
             v.menu_corner_radius = 2.into();
             v.override_text_color = Some(t.text);
+            v.weak_text_color = Some(t.weak_text());
             v.selection.bg_fill = t.text_selection();
             v.selection.stroke = Stroke::new(1.0, t.text);
             v.text_cursor.stroke.color = t.text;
@@ -461,7 +494,12 @@ impl Theme {
             }
             w.noninteractive.corner_radius = 2.into();
             w.noninteractive.fg_stroke.color = t.text;
-            if !t.is_dark() {
+            if t.high_contrast {
+                // text beside a menu or a window stays as it is
+                v.popup_shadow = egui::Shadow::NONE;
+                v.window_shadow = egui::Shadow::NONE;
+            }
+            if !t.is_dark() && !t.high_contrast {
                 // the pressed blue of Windows buttons
                 w.active.weak_bg_fill = rgb(0xCCE4F7);
                 w.active.bg_fill = rgb(0xCCE4F7);
@@ -470,22 +508,13 @@ impl Theme {
     }
 }
 
-/// WCAG's contrast ratio of two colours, 1 to 21.
-fn contrast(a: Color32, b: Color32) -> f32 {
-    let luminance = |c: Color32| {
-        let c = egui::Rgba::from(c);
-        0.2126 * c.r() + 0.7152 * c.g() + 0.0722 * c.b() + 0.05
-    };
-    let (a, b) = (luminance(a), luminance(b));
-    a.max(b) / a.min(b)
-}
-
 /// `color`, moved towards `text` as far as it takes to read it on `bg`:
 /// the links of some light themes are sky blue, for their editor only.
 pub fn legible(color: Color32, bg: Color32, text: Color32) -> Color32 {
+    let least = if crate::roles::high() { HIGH } else { 3.0 };
     (0..=10)
         .map(|step| color.lerp_to_gamma(text, step as f32 / 10.0))
-        .find(|c| contrast(*c, bg) >= 3.0)
+        .find(|c| contrast(*c, bg) >= least)
         .unwrap_or(text)
 }
 

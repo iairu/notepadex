@@ -308,6 +308,11 @@ const NOTEPADEX_IDS: &str = concat!(
     // system's text size (see system_prefs.rs)
     "#define IDC_CHECK_FOLLOWMOTION 27336\n",
     "#define IDC_CHECK_FOLLOWTEXTSIZE 27337\n",
+    // Dark Mode > High Contrast (see contrast.rs)
+    "#define IDC_CONTRAST_GB_STATIC 27338\n",
+    "#define IDC_RADIO_CONTRAST_SYSTEM 27339\n",
+    "#define IDC_RADIO_CONTRAST_ON 27340\n",
+    "#define IDC_RADIO_CONTRAST_OFF 27341\n",
     // MISC. > Disable smooth-scrolling, Middle-click scrolling (see
     // motion.rs, autoscroll.rs)
     "#define IDC_CHECK_NOSMOOTHSCROLL 27309\n",
@@ -712,6 +717,16 @@ BEGIN
     CONTROL         "Keep the undo history of open documents after a restart, encrypted",IDC_CHECK_KEEPUNDO,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,85,101,270,10
     PUSHBUTTON      "Master Password...",IDC_MASTERPASSWORD_BUTTON,85,186,90,14
     LTEXT           "Encrypts unsaved text and saved passwords, also without a system keyring.",IDC_MASTERPASSWORD_STATIC,181,189,200,8
+END
+
+IDD_PREFERENCE_SUB_DARKMODE DIALOGEX 115, 10, 460, 205
+STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
+FONT 8, "MS Shell Dlg", 0, 0, 0x1
+BEGIN
+    GROUPBOX        "High Contrast",IDC_CONTRAST_GB_STATIC,37,165,380,32,BS_CENTER
+    CONTROL         "Follow the system",IDC_RADIO_CONTRAST_SYSTEM,"Button",BS_AUTORADIOBUTTON | WS_GROUP,45,178,100,10
+    CONTROL         "On",IDC_RADIO_CONTRAST_ON,"Button",BS_AUTORADIOBUTTON,150,178,60,10
+    CONTROL         "Off",IDC_RADIO_CONTRAST_OFF,"Button",BS_AUTORADIOBUTTON,215,178,60,10
 END
 
 IDD_PREFERENCE_SUB_CLOUD_LINK DIALOGEX 115, 10, 460, 205

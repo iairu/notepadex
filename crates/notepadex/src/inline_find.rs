@@ -588,11 +588,7 @@ pub fn overlay(app: &mut App, ui: &mut Ui, index: usize) {
     let count_w = if wide { COUNT } else { 62.0 };
     x -= count_w;
     let place = Rect::from_min_size(pos2(x + 6.0, first - ROW / 2.0), vec2(count_w - 8.0, ROW));
-    let red = if t.is_dark() {
-        Color32::from_rgb(0xF4, 0x87, 0x71)
-    } else {
-        Color32::from_rgb(0xC4, 0x2B, 0x1C)
-    };
+    let red = crate::roles::roles().bad;
     ui.painter().with_clip_rect(place).text(
         place.left_center(),
         Align2::LEFT_CENTER,

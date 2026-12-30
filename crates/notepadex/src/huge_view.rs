@@ -2570,7 +2570,7 @@ fn draw(v: &mut View, ui: &Ui, colors: &crate::theme::EditorColors, look: &Look)
         None => shown.matches = None,
     }
     let matches = shown.matches.as_ref().map_or(&[][..], |(_, m)| m);
-    let match_color = Color32::from_rgba_unmultiplied(255, 200, 0, 90);
+    let match_color = crate::roles::roles().match_tint;
     let sel = d.sel.range();
     let caret = d.sel.caret;
     let margin = ui.painter_at(look.margin);

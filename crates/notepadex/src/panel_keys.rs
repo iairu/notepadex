@@ -18,7 +18,8 @@ use crate::app::App;
 use crate::dock::{Docking, Place};
 use crate::native_lang::ui as tr;
 use crate::panels::Panel;
-use egui::{vec2, Align2, Color32, Context, Event, FocusDirection, FontId, Id, Key};
+use crate::roles::roles;
+use egui::{vec2, Align2, Context, Event, FocusDirection, FontId, Id, Key};
 use egui::{KeyboardShortcut, LayerId, Modifiers, Popup, Rect, Stroke, StrokeKind};
 use std::collections::HashMap;
 
@@ -53,9 +54,8 @@ pub const MENU: [(i32, &str); 13] = [
     (CMD_CLOSE, "Close Panel"),
 ];
 
-/// The line of the active tab, and of the panel that has the keyboard.
-pub const ORANGE: Color32 = Color32::from_rgb(0xFA, 0xAA, 0x3C);
-/// How high it is.
+/// How high the line of the active tab, and of the panel that has the
+/// keyboard, is.
 pub const LINE: f32 = 3.0;
 
 /// How far a key moves or resizes a panel.
@@ -494,7 +494,7 @@ fn paint(app: &App, ctx: &Context) {
     let top = LayerId::new(egui::Order::Tooltip, Id::unique("panel_keys_hint"));
     let painter = ctx.layer_painter(top);
     if let Some(p) = state.pane(&moving.key) {
-        let line = Stroke::new(2.0, ORANGE);
+        let line = Stroke::new(2.0, roles().focus);
         painter.rect_stroke(p.rect, 0.0, line, StrokeKind::Inside);
     }
     let lines = [

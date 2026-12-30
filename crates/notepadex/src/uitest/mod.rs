@@ -24,6 +24,8 @@
 //! - `copilot` signs in to a stand-in for GitHub Copilot and takes completions.
 //! - `collab` shares a folder between two of them.
 //! - `compare` types in both sides of a comparison.
+//! - `contrast` lists every text that is hard to read, in the window, its
+//!   panels, menus and dialogs, and turns high contrast on and off.
 //! - `deceptive` opens files with hidden and look-alike characters.
 //! - `diagram` draws in Excalidraw and draw.io files.
 //! - `dialogs` opens every dialog and every page of Preferences, in light
@@ -145,6 +147,7 @@ mod conceal;
 #[cfg(target_os = "linux")]
 mod connections;
 mod context_menu;
+mod contrast;
 mod copilot;
 mod crash_count;
 mod cropping;
@@ -242,6 +245,7 @@ mod scrolling;
 mod search;
 mod session;
 mod settings_json;
+mod shared;
 mod shortcut_keys;
 mod sleep;
 mod slow_files;

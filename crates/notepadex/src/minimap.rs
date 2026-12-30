@@ -12,6 +12,7 @@ use crate::app::App;
 use crate::editor::ViewState;
 use crate::find::Query;
 use crate::git::LineMark;
+use crate::roles::roles;
 use crate::syntax::Run;
 use crate::theme::EditorColors;
 use crate::wrap::Layout;
@@ -476,9 +477,9 @@ pub struct Mark {
 
 pub fn git_colour(mark: LineMark) -> Color32 {
     match mark {
-        LineMark::Added => Color32::from_rgb(0x2E, 0xA0, 0x43),
-        LineMark::Modified => Color32::from_rgb(0x3B, 0x82, 0xD6),
-        LineMark::Deleted => Color32::from_rgb(0xD0, 0x40, 0x40),
+        LineMark::Added => roles().line_added,
+        LineMark::Modified => roles().line_changed,
+        LineMark::Deleted => roles().line_removed,
     }
 }
 
@@ -512,7 +513,7 @@ fn diagnostic_marks<'a>(
         let mut out: Vec<Mark> = Vec::new();
         // the most severe on top; hints are too many to help
         for severity in (1..=3).rev() {
-            let color = crate::lsp_ui::severity_color(severity);
+            let color = crate::lsp_ui::severity_line(severity);
             let hidden = deceptive
                 .iter()
                 .filter(|m| crate::deceptive::colour(m.kind) == color)
@@ -836,9 +837,7 @@ pub fn prepare(
                 }
                 let sel = (doc.sel.start(), doc.sel.end());
                 if find_open || s.ranges.binary_search(&sel).is_ok() {
-                    state
-                        .hits
-                        .push((s.lines, Color32::from_rgb(0xF0, 0x80, 0x10)));
+                    state.hits.push((s.lines, roles().hit));
                 }
             }
         }

@@ -3,8 +3,9 @@
 
 use super::{Punctuation, Settings};
 use crate::app::App;
+use crate::roles::roles;
 use crate::theme::Theme;
-use egui::{vec2, Color32, RichText, Sense, Ui};
+use egui::{vec2, RichText, Sense, Ui};
 use nex_speech::models::{self, ModelInfo, MODELS};
 use nex_speech::write::Format;
 use nex_speech::{languages, spoken};
@@ -136,11 +137,7 @@ pub fn meter(ui: &mut Ui, t: &Theme, open: bool, level: f32) {
         egui::WidgetInfo::labeled(egui::Role::Label, true, text)
     });
     let p = ui.painter();
-    let dot = if open {
-        Color32::from_rgb(0xE0, 0x3C, 0x31)
-    } else {
-        t.disabled_text
-    };
+    let dot = if open { roles().bad } else { t.disabled_text };
     p.circle_filled(rect.left_center() + vec2(6.0, 0.0), 5.0, dot);
     let lit = if open {
         (level * BARS as f32).round() as usize
