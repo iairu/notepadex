@@ -1254,12 +1254,14 @@ mod tests {
         }
         wanted.extend(
             crate::context_menu::editor_menu()
+                .fixed()
                 .iter()
                 .map(|e| e.id)
                 .filter(|id| *id != 0),
         );
         wanted.extend(
             crate::context_menu::tab_menu()
+                .fixed()
                 .iter()
                 .map(|e| e.id)
                 .filter(|id| *id != 0),

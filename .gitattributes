@@ -9,5 +9,7 @@ website/content/** linguist-documentation
 # Built into the program as text: the same on Windows as everywhere else.
 crates/nex-grammar/vendor/harper-core/** text eol=lf linguist-vendored
 
+crates/notepadex/src/context_menu.xml text eol=lf
+
 # eframe with changes (its NOTEPADEX.md).
 crates/notepadex/vendor/** linguist-vendored

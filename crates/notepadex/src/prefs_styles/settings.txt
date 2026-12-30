@@ -372,7 +372,7 @@ misc.document_switcher|Window & Layout/Tab Switcher|Tab Switcher|Workbench/Edito
 misc.switcher_most_recent_first|Window & Layout/Tab Switcher|Most Recent First|Workbench/Editor Management|workbench.editor.openInMRU|Whether Ctrl+Tab goes to the document used last, not to the next tab.
 misc.peek_on_tab|Window & Layout/Tab Switcher|Preview On Hover|Workbench/Editor Management|workbench.hover.previewTab|Whether resting on a tab shows a small picture of its document.
 misc.peek_on_document_map|Window & Layout/Tab Switcher|Preview On The Document Map|Workbench/Editor Management|workbench.hover.previewDocumentMap|Whether that picture shows on the Document Map.
-menu:context_menu|Window & Layout/Context Menu|Edit Context Menu|Workbench/Appearance|workbench.contextMenu|Opens contextMenu.xml, which says what is in the menu of the right mouse button in the editor. A change shows after a restart.
+menu:context_menu|Window & Layout/Context Menu|Edit Context Menu|Workbench/Appearance|workbench.contextMenu|Opens contextMenu.xml, which says what is in the menu of the right mouse button in the editor. A change shows as soon as the file is saved.
 margins.distraction_free|Window & Layout/Layout|Centered Layout Padding|Workbench/Zen Mode|zenMode.centerLayoutWidth|How narrow the text is in Distraction Free Mode, from 3 for the narrowest to 9.
 margins.border_width|Window & Layout/Pane Modifiers|Border Size|Workbench/Appearance|workbench.editor.borderWidth|The gap around the editor, in pixels.
 !margins.no_edge|Window & Layout/Pane Modifiers|Edge Around The Editor|Workbench/Appearance|workbench.editor.border|Whether there is a line around the editor.

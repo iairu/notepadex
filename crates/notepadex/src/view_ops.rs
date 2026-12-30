@@ -240,20 +240,7 @@ pub fn run(app: &mut App, ctx: &egui::Context, id: i32) -> bool {
         ),
         IDM_SETTING_EDITCONTEXTMENU => {
             #[cfg(not(target_arch = "wasm32"))]
-            {
-                let path = crate::context_menu::user_file();
-                if !path.exists() {
-                    if let Some(dir) = path.parent() {
-                        let _ = std::fs::create_dir_all(dir);
-                    }
-                    let _ = nex_core::safe_write::write(&path, crate::context_menu::default_xml());
-                }
-                app.dialogs.message(
-                    "Editing contextMenu",
-                    "Editing contextMenu.xml allows you to modify your NotepadEX popup context menu on edit zone.\nYou have to restart your NotepadEX to take effect after modifying contextMenu.xml.",
-                );
-                app.open_path(&path);
-            }
+            crate::context_menu::edit(app);
             #[cfg(target_arch = "wasm32")]
             app.notify(ctx, "The web app keeps the default context menu");
         }
