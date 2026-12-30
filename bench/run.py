@@ -413,6 +413,10 @@ SLOWER = 1.3
 # much slower and stay below those milliseconds. Equal programs differ by up to
 # an eighth.
 SLOWER_ALL = 1.25
+# The slow frames of a step count from this on: a screen shows one each 16.7 ms.
+# With 20 frames that number is the second slowest, which is 4 ms in one run
+# and 18 in the next.
+FRAME_MS = 16.7
 SLOWER_MS = {"startup_ms": 150.0, "_done_ms": 100.0, "_p95_ms": 4.0, "_ms": 1.5}
 
 
@@ -437,7 +441,7 @@ def clearly_slower(old: list[dict[str, float]], new: list[dict[str, float]]) -> 
                 shares.append(of(b) / of(a))
         if all(
             of(b) > of(a) * SLOWER and of(b) > of(a) + least for of in (min, statistics.median)
-        ):
+        ) and not (name.endswith("_p95_ms") and statistics.median(b) < FRAME_MS):
             found.append(f"{name}: {statistics.median(a):.1f} -> {statistics.median(b):.1f}")
     if longer[min]:
         whole = [statistics.geometric_mean(shares) for shares in longer.values()]

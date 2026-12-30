@@ -68,7 +68,7 @@ Run workflow). When it fails, make the slow part faster, or move it off the fram
 Do not raise a limit to get it to pass.
 
 `python3 bench/run.py --against OLD` runs the program `OLD` and `--exe` by
-turns, and fails when `--exe` is clearly slower (`SLOWER`, `SLOWER_MS` and
+turns, and fails when `--exe` is clearly slower (`SLOWER`, `SLOWER_MS`, `FRAME_MS` and
 `SLOWER_ALL`) in one of the cases `AGAINST`. What looks slower is measured again before it
 counts. It takes about 20 minutes, and 50 on GitHub's Windows, where a release
 splits it over two computers with `--part`. Every release is compared with the
