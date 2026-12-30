@@ -1,5 +1,5 @@
 <!--
-title: Folder ca spațiu de lucru și panourile de proiecte
+title: Folder ca spațiu de lucru și panouri de proiecte
 nav: Spațiu de lucru și proiecte
 seo: Folder ca spațiu de lucru și panouri de proiecte
 description: Deschide un folder ca spațiu de lucru ca să răsfoiești, creezi, redenumești și ștergi fișiere sau grupează fișiere de oriunde într-un panou de proiecte.
@@ -13,7 +13,7 @@ description: Deschide un folder ca spațiu de lucru ca să răsfoiești, creezi,
 <ol class="steps" data-howto="Deschide un folder ca spațiu de lucru în NotepadEX">
 <li>Alege <b>Fișier &gt; Deschide un folder ca spațiu de lucru...</b> sau trage un folder pe fereastră.</li>
 <li>Alege folderul. Panoul <b>Folder ca spațiu de lucru</b> se deschide cu arborele lui.</li>
-<li>Dă dublu clic pe un fișier ca să-l deschizi. Deschide alte foldere la fel: fiecare devine o nouă rădăcină a arborelui.</li>
+<li>Dublu clic pe un fișier ca să îl deschizi sau trage-l peste editor. Un folder tras acolo deschide toate fișierele din el și din subfoldere; dacă sunt peste 200, NotepadEX spune câte și întreabă mai întâi. Deschide mai multe foldere la fel: fiecare devine altă rădăcină a arborelui.</li>
 </ol>
 <p>Dintr-un terminal, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> face același lucru. Dă clic dreapta pe o filă și alege <b>Deschide în &gt; Deschide folderul gazdă ca spațiu de lucru</b> ca să adaugi folderul acelui fișier.</p>
 </div><!-- /panel -->
@@ -21,18 +21,97 @@ description: Deschide un folder ca spațiu de lucru ca să răsfoiești, creezi,
 <p>În Chrome, Edge și alte browsere Chromium pe calculator, <b>Fișier &gt; Deschide un folder ca spațiu de lucru...</b> deschide un dosar, iar <b>Fișier &gt; Salvare</b> scrie direct în fișiere. La următoarea vizită, faceți clic pe <b>Allow Access</b> în Explorator pentru a continua. Celelalte browsere deschid o copie a dosarului doar pentru citire, iar salvarea descarcă fișierul.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Dacă un folder tras pe fereastră se deschide ca spațiu de lucru sau își deschide toate fișierele se setează în <b>Setări &gt; Preferințe &gt; Folder implicit</b>.</p>
+<p>Dacă un folder tras pe fereastră se deschide ca spațiu de lucru sau deschide toate fișierele se stabilește în <b>Setări &gt; Preferințe &gt; Default Directory</b>. Și acolo se întreabă pentru peste 200 de fișiere.</p>
 
 <h2>Creează, redenumește și șterge fișiere</h2>
 <p>Panoul din Notepad++ doar răsfoiește. În NotepadEX, dă clic dreapta pe un folder sau un fișier din arbore pentru:</p>
 <ul>
 <li><b>New File...</b> și <b>New Folder...</b>, create în folderul pe care ai dat clic;</li>
-<li><b>Rename...</b> și <b>Delete</b> (un fișier deschis într-o filă este redenumit odată cu ea);</li>
+<li><b>Redenumește-l...</b> și <b>Ștergere</b> (un fișier deschis într-o filă e redenumit odată cu el, iar <a href="/docs/notes/linked-notes-and-graph/#rename">linkurile din notițe</a> pot urma);</li>
 <li><b>Copy Path</b> și <b>Copy File Name</b>;</li>
 <li><b>Open Terminal Here</b>, care deschide <a href="/docs/code/terminal/">terminalul</a> în acel folder;</li>
 <li><b>Reveal in File Manager</b>, care îl arată în Explorer, Finder sau managerul tău de fișiere.</li>
 </ul>
 <p>Într-un depozit git, numele sunt colorate după <a href="/docs/code/git/">starea lor în git</a>, ca în Zed și VS Code. Legăturile simbolice sunt urmate doar când <b>Preferințe &gt; DIVERSE</b> permite asta.</p>
+
+<h2 id="trust">Ai încredere într-un folder</h2>
+<p>Fișierele unui proiect pot porni programe: setările lui numesc un formator, fișierele de build rulează când un server de limbaj le încarcă, iar setările git pot conține comenzi. De aceea NotepadEX întreabă <b>Do you trust this folder?</b> prima dată când ar porni unul. Poți citi, căuta și edita totul înainte să răspunzi.</p>
+<p>Până nu ai încredere în folder:</p>
+<ul>
+<li><a href="/docs/code/formatting/">Prettier și alte programe de formatare</a> nu rulează, iar salvarea salvează fișierul cum e.</li>
+<li><a href="/docs/code/language-servers/">Serverele de limbaj</a> nu sunt nici pornite, nici descărcate pentru el. Completarea și verificările proprii ale NotepadEX funcționează în continuare.</li>
+<li><a href="/docs/code/git/">Git</a> arată ramura și modificările, dar nu rulează hook-uri și întreabă înainte de stage, commit, pull sau push. Când setările depozitului pot porni un program, git așteaptă cu totul.</li>
+<li>Testele nu rulează la fiecare salvare, mediul Python al proiectului nu e folosit în terminale și notebookuri noi, containerele de dezvoltare nu pornesc, iar agentul nu face copii ale proiectului.</li>
+</ul>
+<p>Sarcinile, testele, depanarea, celulele de notebook și terminalele pornite de tine rulează în <a href="#restricted-mode">Modul restricționat</a>, fără celelalte fișiere și fără internet.</p>
+<p><b>Trust Folder</b> contează și pentru toate folderele din interior, iar <b>Trust Everything in</b> folderul de deasupra e pentru locul unde îți ții proiectele. <b>Don't Trust</b> e ținut minte și el: bara de stare spune atunci <b>Not trusted</b>, iar un clic întreabă din nou. Dacă închizi întrebarea, NotepadEX întreabă din nou la următoarea pornire. <b>Fișier &gt; Trusted Folders...</b> listează răspunsurile și le schimbă. Rămân pe acest calculator și nu se sincronizează.</p>
+<p>Un fișier deschis singur, în afara unui folder, primește majoritatea serverelor de limbaj fără întrebare, pentru că ele nu văd proiectul din jur.</p>
+
+<h2 id="program-access">Ce pot deschide programele</h2>
+<p>Agenții AI precum Claude Code, serverele MCP și serverele de limbaj sunt programe de sine stătătoare. Pe Linux și macOS, NotepadEX le limitează la proiect, la fișierele lor și la uneltele instalate pe calculator. Documentele, alte proiecte, cheile SSH, parolele salvate și browserele rămân închise pentru ele și pentru orice program pornit de ele.</p>
+<p><b>Fișier &gt; Program Access...</b> schimbă asta:</p>
+<ul>
+<li>Debifează o casetă de sus ca să nu mai limitezi agenții, serverele MCP sau serverele de limbaj.</li>
+<li>Debifează caseta unui program la <b>Programs</b> când are nevoie de toate fișierele. Programele sunt listate după ce au rulat.</li>
+<li><b>Allow a Folder...</b> deschide alt folder pentru toate, cum ar fi o bibliotecă de lângă proiect. Bifează <b>May change it</b> dacă pot și scrie acolo.</li>
+</ul>
+<p>Programele pornesc din nou cu alegerea nouă. Rămâne pe acest calculator și nu se sincronizează.</p>
+<p>Un agent nu poate folosi cheile SSH, deci fă push prin SSH din NotepadEX sau dintr-un terminal. Dacă eșuează comenzile pe care le rulează Codex, lasă-l liber: are propria limită. Sarcinile, testele, terminalele și notebookurile au <a href="#restricted-mode">limite proprii</a>. Programele de pe servere, din WSL și din containerele de dezvoltare nu sunt limitate. Pe Linux e nevoie de versiunea 5.13 sau mai nouă.</p>
+<p>Pe Windows, apasă mai întâi <b>Set Up...</b> în acea fereastră. NotepadEX adaugă atunci un utilizator Windows sub care rulează aceste programe, iar Windows cere o dată un administrator. Până atunci pot deschide toate fișierele tale. După aceea pot citi, dar nu modifica, folderele din afara folderului tău de utilizator pe care orice utilizator le poate citi. Prima pornire într-un proiect mare durează mai mult. Programele din Microsoft Store nu rulează astfel. <b>Remove...</b> șterge utilizatorul.</p>
+
+<h2 id="program-sites">Unde se pot conecta programele</h2>
+<p>În <b>Fișier &gt; Program Access...</b>, alege <b>Only these sites</b> lângă un program și scrie câte un site pe linie: <code>api.example.com</code>, <code>*.example.com</code> pentru toate subdomeniile sau <code>localhost:3000</code> pentru ceva de pe calculator. Lista începe cu site-urile folosite până acum. Când cere altul, NotepadEX îl blochează și oferă să îl permită.</p>
+<p><b>Fișier &gt; Program Connections...</b> arată ce program s-a conectat la ce site, când, cât a trimis și ce a fost blocat. Se păstrează doar numele site-urilor, pe acest calculator. Un program care se poate conecta la orice site se poate conecta și pe căi care nu sunt listate.</p>
+<p>Un program limitat care nu poate folosi un proxy, cum ar fi unul scris în Java, nu se poate conecta deloc. Pe Windows trebuie să fie activat Windows Firewall, iar dacă ai configurat Program Access cu o versiune anterioară, apasă o dată <b>Set Up Sites...</b>.</p>
+<p>Pe Windows, lista are și pluginurile Notepad++. Vezi <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">ce poate deschide un plugin limitat</a>.</p>
+
+<h2 id="restricted-mode">Modul restricționat: rulează codul unui proiect fără celelalte fișiere</h2>
+<p>Într-un folder în care nu ai <a href="#trust">încredere</a> sau despre care nu ai răspuns încă, sarcinile, testele, programele depanate, terminalele și notebookurile proiectului rulează în Modul restricționat. Deschid proiectul, sistemul și uneltele instalate. Documentele, alte proiecte, cheile SSH, parolele salvate și browserele rămân închise pentru ele și nu primesc cheile și parolele din variabilele de mediu, precum <code>GITHUB_TOKEN</code>. Terminalul spune <b>(restricted)</b> lângă numele sarcinii și <b>Restricted</b> deasupra unui terminal.</p>
+<p>Codul nu se conectează la niciun site până nu permiți. Când încearcă, NotepadEX numește site-ul și oferă să îl permită. Ce rulează pe calculatorul tău, cum ar fi un server de dezvoltare sau o bază de date, rămâne accesibil.</p>
+<p><b>Executare &gt; Restricted Mode...</b> schimbă asta:</p>
+<ul>
+<li>La <b>Use Restricted Mode</b>, alege folderele în care nu ai încredere, toate folderele sau doar folderele alese de tine. Într-un folder de încredere acoperă și formatoarele.</li>
+<li>Debifează <b>For terminals and notebooks too</b> ca să le rulezi fără limite.</li>
+<li><b>Run this project's code in Restricted Mode</b> îl activează sau dezactivează pentru proiectul fișierului deschis.</li>
+<li><b>Allow a Folder...</b> deschide alt folder pentru codul acestui proiect, cum ar fi o bibliotecă de alături. Bifează <b>May change it</b> dacă poate și scrie acolo.</li>
+<li><b>It may connect to</b> are site-urile pe care le poate folosi codul proiectului, unul pe linie, ca pentru <a href="#program-sites">alte programe</a>. <b>Any site</b> ridică limita.</li>
+</ul>
+<p>Ce nu face:</p>
+<ul>
+<li>Codul poate modifica proiectul însuși și cache-urile de descărcare ale uneltelor precum cargo și npm. Ce lasă acolo poate rula mai târziu fără limite.</li>
+<li>Pe servere SSH, în WSL și în containere de dezvoltare se aplică și el, dacă rulează Linux 5.13 sau mai nou pe un procesor x64 sau ARM64. Pe alt server, cum ar fi un Mac, codul din folderele fără încredere rulează fără limite. Într-un container de dezvoltare, codul cu intenții rele poate ocoli limita de site-uri. Serverele de limbaj și agenții care rulează acolo nu au limite.</li>
+<li>Un terminal restricționat nu folosește fișierele tale de pornire și istoricul, iar <code>sudo</code> și cheile SSH nu funcționează în el. Un terminal deja deschis își păstrează limitele: deschide unul nou după ce ai încredere în folder.</li>
+<li>Un program care nu poate folosi un proxy, cum ar fi unul scris în Java, nu ajunge la niciun site, nici la unul permis.</li>
+<li>Pe Windows, un notebook restricționat poate fi repornit, dar nu întrerupt.</li>
+<li>Pe Linux, programele cu ferestre au nevoie de Wayland, iar Docker este închis. Unele sisteme, cum ar fi versiunile recente de Ubuntu, nu lasă NotepadEX să închidă serviciile desktopului, care pot porni programe fără limite. Fereastra spune atunci acest lucru.</li>
+<li>Depanatorul nu se poate atașa la un program care rulează în afara lui.</li>
+</ul>
+<p>Are nevoie de aceleași lucruri ca <a href="#program-access">Program Access</a>: Linux 5.13 sau mai nou, macOS sau, pe Windows, utilizatorul configurat de <b>Fișier &gt; Program Access...</b>. Fără asta, codul din folderele fără încredere rulează fără limite, iar codul proiectelor pentru care ai ales Modul restricționat nu rulează.</p>
+
+<h2 id="new-window">Deschide un subfolder într-o fereastră nouă</h2>
+<p>Clic dreapta pe un folder din arbore și alege <b>Open in New Window</b>. Se deschide o a doua fereastră NotepadEX cu acel folder ca spațiu de lucru, iar prima rămâne cum e. Fiecare fereastră își ține minte folderele. Este nevoie de aplicația de desktop.</p>
+
+<h2 id="parent-folder">Extinde spațiul de lucru la un folder părinte</h2>
+<p>Când ai deschis un folder prea adânc, dă clic dreapta pe numele lui în partea de sus a arborelui sau pe spațiul gol de sub el și alege <b>Expand Workspace to Parent Folder</b>. Alege oricare folder de deasupra: ia locul folderului în aceeași fereastră, iar arborele rămâne deschis unde erai. Meniul <b>&#8943;</b> al panoului are aceeași intrare.</p>
+<p><b>Undo Expand Workspace</b> din aceleași meniuri revine, câte un pas, până închizi programul sau schimbi folderele altfel.</p>
+
+<h2 id="narrow">Restrânge spațiul de lucru la un folder</h2>
+<p>Clic dreapta pe un folder din arbore și alege <b>Narrow Workspace to This Folder</b>. Devine singurul folder al spațiului de lucru în aceeași fereastră, iar fișierele deschise rămân deschise. <b>Undo Narrow Workspace</b> din meniul numelui folderului, în partea de sus a arborelui, readuce folderele anterioare.</p>
+
+<h2 id="close">Închide spațiul de lucru</h2>
+<p>Clic dreapta pe numele folderului în partea de sus a arborelui sau pe spațiul gol de sub el și alege <b>Close This Workspace</b>, lângă <b>Expand Workspace to Parent Folder</b>. Toate folderele părăsesc panoul, iar fișierele deschise rămân deschise, cu modificările nesalvate. Meniul <b>&#8943;</b> al panoului are aceeași intrare. Ca să scoți doar unul din mai multe foldere, dă clic dreapta pe el și alege <b>Remove Folder from Workspace</b>.</p>
+
+<h2 id="saved-workspaces">Salvează un spațiu de lucru și revino la el</h2>
+<p><b>Fișier &gt; Workspaces &gt; Save Workspace...</b> dă un nume la ce ai deschis. Nu ai nevoie de un folder: ajung câteva fișiere cu un aranjament care îți place. Un spațiu de lucru salvat are:</p>
+<ul>
+<li>fișierele deschise, cu filele, cursoarele și semnele de carte;</li>
+<li>vederile divizate și mărimile lor;</li>
+<li>panourile, inclusiv terminalul și panoul agentului, cu locurile și mărimile lor;</li>
+<li>folderele din Explorer, dacă există.</li>
+</ul>
+<p>Ca să deschizi unul, alege-i numele din <b>Fișier &gt; Workspaces</b> sau scrie-l în paleta de comenzi. Ia locul a ce e deschis. Documentele cu modificări nesalvate și cele fără fișier rămân deschise, deci nu se pierde nimic, dar nu fac parte dintr-un spațiu de lucru până nu le salvezi într-un fișier.</p>
+<p>Cât e deschis un spațiu de lucru, NotepadEX îl ține la zi: muți un panou sau deschizi un fișier și data viitoare e acolo. Revine și când pornești NotepadEX. <b>Close This Workspace</b> îl lasă cum e, la fel și deschiderea unui folder recent. Un fișier lipsă, de exemplu pe un disc neconectat, rămâne în spațiul de lucru și se deschide din nou când revine. Ca să scoți fișierele lipsă, salvează din nou spațiul de lucru cu același nume.</p>
+<p><b>Rename Workspace...</b> și <b>Delete Workspace</b> sunt în același meniu. Ștergerea unui spațiu de lucru nu îi șterge fișierele. Spațiile de lucru sunt păstrate pe calculatorul tău și nu se sincronizează; <a href="/docs/files/sessions-and-backup/#move">backupurile</a> le includ.</p>
 
 <h2>Panourile de proiecte</h2>
 <p><b>Afișare &gt; Proiect &gt; Panoul proiectului 1</b> (2 și 3 funcționează la fel) deschide un panou care conține un fișier de spațiu de lucru în formatul Notepad++, așa că spațiile de lucru create în Notepad++ se deschid ca atare.</p>

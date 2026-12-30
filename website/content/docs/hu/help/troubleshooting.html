@@ -15,10 +15,35 @@ description: Megoldások gyakori NotepadEX-problémákra: első indítás, meg n
 
 <h2 id="window">Az ablak nem jelenik meg, vagy hibásan néz ki</h2>
 <ul>
-<li>A NotepadEX OpenGL-lel rajzol. Ha egy számítógépen vagy virtuális gépen nincsenek működő grafikus illesztőprogramok, előbb frissítse azokat.</li>
+<li id="graphics">A NotepadEX OpenGL-lel rajzol. Működő OpenGL-meghajtó nélküli Windowson, például távoli asztalon, virtuális gépen vagy régi meghajtóval, DirectX 12-t használ helyette, ha kell, videokártya nélkül. A(z) <b>? &gt; Hibakeresési adatok</b> a(z) <b>Graphics</b> után mutatja, melyiket használja.</li>
+<li>Ha az ablak Windowson megnyílik, de rosszul néz ki, zárja be a NotepadEX-et, és indítsa a(z) <code>notepadex -graphics=directx</code> kapcsolóval, vagy a(z) <code>notepadex -graphics=software</code> kapcsolóval, hogy videokártya nélkül rajzoljon, ami lassabb. Ha mindig más módszerrel vagy videokártyával szeretne rajzolni, Linuxon is, válassza ki a <a href="/docs/customize/preferences/#graphics">Gépház &gt; Graphics</a> pontban. Ha a NotepadEX nem működik a választásával, magától visszaáll.</li>
+<li id="rendering-mode">Ha a betűk Windowson rosszul néznek ki vagy túl vékonyak, próbáljon másik <b>megjelenítési módot</b> itt: <b>Gépház &gt; Egyéb</b>: GDI, DirectWrite, vagy GDI DC-re rajzoló DirectWrite, amely a kontraszthoz a Windows ClearType beállításait követi. Azonnal vált. A módok másképp rajzolják a betűket; az oszlopok és ligatúrák változatlanok.</li>
+<li>Ha egy üzenet szerint az ablak nem rajzolható ki, frissítse a videokártya vagy a virtuális gép meghajtóját. Az üzenet felsorolja, mit próbált.</li>
+<li>Ha a videokártya-meghajtó miatt a NotepadEX indulás közben bezárul, <a href="#safe-start">indítsa biztonságosan</a>: Windowson a biztonságos indítás OpenGL helyett DirectX-szel rajzol.</li>
 <li>Ha a NotepadEX monitorcsere után a képernyőn kívül nyílik meg, indítsa a <code>notepadex -x0 -y0</code> paranccsal, hogy a bal felső sarokba kerüljön.</li>
 <li>Ha a címsor nem illik az asztali környezetéhez, jelölje be a <b>Use the system's title bar</b> lehetőséget a <a href="/docs/customize/title-bar-and-palette/">Gépház &gt; Title Bar</a> oldalon.</li>
 </ul>
+
+<h2 id="safe-start">A NotepadEX indulás után azonnal bezárul vagy lefagy</h2>
+<p>Nyissa meg újra. Ha a NotepadEX az első 20 másodpercében összeomlott, vagy lefagyott, amíg le nem állította, megkérdezi, hogyan induljon ezúttal:</p>
+<ul>
+<li>A(z) <b>Start Safely</b> kihagyja a bővítményeket, indítószkripteket, Zed-bővítményeket és az előző munkamenetet. Semmi nem törlődik: a munkamenet és a mentetlen szövege a következő normál indításkor nyílik meg. A biztonságos indításnak nincs saját munkamenete, ezért mentse el, amit ott ír. A(z) <b>Safe Start</b> ablak <b>Restart Normally</b> gombja véget vet neki.</li>
+<li>A <b>Return to</b> (vissza az előző verzióra) akkor jelenik meg, ha a NotepadEX frissült, és az új verzió még nem indult el rendesen. Lásd: <a href="/docs/getting-started/updating/#return">frissítés</a>.</li>
+<li>A(z) <b>Start Normally</b> mindennel újra próbálja.</li>
+</ul>
+<p>Windowson a gombok neve <b>Igen</b>, <b>Nem</b>, <b>OK</b> és <b>Mégse</b>, a szöveg pedig megmondja, mit csinálnak. Bármikor biztonságosan indíthat a(z) <code>notepadex -safeStart</code> futtatásával.</p>
+
+<h2 id="slow-start">A NotepadEX lassan indul</h2>
+<p>A(z) <b>? &gt; Hibakeresési adatok</b> a(z) <b>Start</b> után mutatja, mennyi ideig tartott ez az indítás és a három leghosszabb lépése. Az utolsó 20 indítás a gép beállításmappájának <code>starts.log</code> fájljában van, így egy lassút később is megnézhet. A fájl lépéseket és időket tartalmaz, a fájljai nevét nem. Windowson az első sora a NotepadEX saját kódjának indulása előtti idő, amely a Windowsé és a víruskeresőké.</p>
+<p>Ha <a href="{{newissue}}">lassú indítást jelent be</a>, csatolja ezt a fájlt.</p>
+
+<h2 id="freeze">A NotepadEX lefagy, vagy egy része meghibásodik</h2>
+<p>Ha a NotepadEX egy része meghibásodik, vagy az ablak egy másodpercnél tovább nem válaszol, a NotepadEX jelentést ír a gépén. A(z) <b>? &gt; Crash Reports...</b> felsorolja őket:</p>
+<ul>
+<li>A(z) <b>Show Report</b> megnyit egyet. A lefagyási jelentés megmondja, hol akadt el a NotepadEX a programban, mi futott és mennyi ideig. A dokumentumai neve vagy szövege nincs benne.</li>
+<li>A(z) <b>Report on GitHub...</b> új issue-t nyit a böngészőben, és megnyitja a jelentést tartalmazó mappát, hogy csatolhassa. A NotepadEX soha nem küld maga jelentést.</li>
+</ul>
+<p>Ha a lefagyott NotepadEX-et le kellett állítania, a következő indítás megmutatja a jelentést, és a <a href="/docs/files/sessions-and-backup/#snapshot">mentetlen dokumentumai</a> visszatérnek. A webalkalmazás nem ír jelentést.</p>
 
 <h2 id="reset">Indítás tiszta beállításokkal</h2>
 <p>Ha ki szeretné deríteni, hogy egy beállítás okoz-e problémát, indítsa el egyszer egy üres beállításmappával, a sajátjához nem nyúlva:</p>
@@ -28,6 +53,7 @@ description: Megoldások gyakori NotepadEX-problémákra: első indítás, meg n
 <h2 id="plugins">Egy plugin vagy bővítmény rendellenesen viselkedik</h2>
 <ul>
 <li>Indítsa a <code>notepadex -noPlugin</code> paranccsal, hogy Notepad++-pluginek nélkül induljon.</li>
+<li>Ha egy Notepad++ bővítményből hiányzik valami, hagyja <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">a NotepadEX-en belül futni</a>.</li>
 <li>Kapcsolja ki egyenként a bővítményeket az <b>Zed Extensions &gt; Zed Extensions Manager</b> ablakban.</li>
 </ul>
 
@@ -37,7 +63,7 @@ description: Megoldások gyakori NotepadEX-problémákra: első indítás, meg n
 <h2 id="unsaved">Bezártam a NotepadEX-et, és eltűnt a szövegem</h2>
 <ul>
 <li>Bekapcsolt <a href="/docs/files/sessions-and-backup/#snapshot">munkamenet-pillanatfelvétellel</a> (ez az alapértelmezés) a mentetlen dokumentumok a következő indításkor visszatérnek. Indítsa a NotepadEX-et a szokásos módon, a <code>-nosession</code> kapcsoló nélkül.</li>
-<li>Mentett fájlnál a <a href="/docs/files/local-history/">Fájl &gt; Local History</a> megőrzi a korábbi mentéseit.</li>
+<li>Mentett fájlnál térjen vissza egy korábbi commitra, ha a mappája <a href="/docs/files/local-history/">gitben</a> van.</li>
 <li>A webalkalmazásban a szöveg a böngésző tárhelyén van a webhelyhez: ugyanazt a böngészőt és profilt kell használni, és a webhely adatait nem szabad törölni.</li>
 </ul>
 
@@ -46,7 +72,7 @@ description: Megoldások gyakori NotepadEX-problémákra: első indítás, meg n
 
 <h2 id="sync">Leáll a Dropbox-szinkronizálás</h2>
 <ul>
-<li>Nyissa meg a <b>Beállítások &gt; Dropbox Sync...</b> ablakot: megmutatja az esetleges hibát. A <b>Sync now</b> azonnal újrapróbálja.</li>
+<li>Nyissa meg a(z) <b>Beállítások &gt; Cloud Sync...</b> pontot: megmutatja a hibákat. A(z) <b>Sync now</b> azonnal újrapróbálja.</li>
 <li>Ha a Dropbox nem engedi az összekapcsolást, <a href="/docs/sync/own-dropbox-app/">használjon saját Dropbox-alkalmazást</a>.</li>
 <li>Egy <b>(conflicted copy)</b> nevű fül azt jelenti, hogy egy dokumentumot egyszerre két eszközön szerkesztettek; lásd: <a href="/docs/sync/dropbox-sync/#conflicts">Szerkesztés két eszközön</a>.</li>
 </ul>

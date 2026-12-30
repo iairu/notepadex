@@ -34,11 +34,43 @@ description: O NotepadEX tem os atalhos do Notepad++. Mude qualquer um em Config
 </tbody>
 </table>
 
+<p>A <a href="/docs/reference/shortcuts/">referência</a> lista todos eles.</p>
+
 <h2 id="mapper">Mudar um atalho</h2>
 <ol class="steps" data-howto="Mudar um atalho de teclado no NotepadEX">
 <li>Escolha <b>Configurações &gt; Mapa de atalhos...</b>.</li>
 <li>Escolha a aba: <b>Menu principal</b>, <b>Macros</b>, <b>Executar comandos</b>, <b>Comandos de plugin</b> ou <b>Comandos Scintilla</b> (as teclas do próprio editor). Digite em <b>Filtrar</b> para encontrar um comando.</li>
-<li>Clique duas vezes nele, ou selecione-o e clique em <b>Modificar</b>. Marque <b>Ctrl</b>, <b>Alt</b> e <b>Shift</b> conforme necessário, escolha a tecla e clique em <b>OK</b>.</li>
+<li>Dê um clique duplo nele, ou selecione-o e clique em <b>Modificar</b>. Pressione juntas as teclas do atalho e depois <kbd>Enter</kbd> ou clique em <b>OK</b>.</li>
 </ol>
-<p>Um atalho já usado por outro comando é indicado como conflito na parte de baixo da janela. <b>Limpar</b> remove um atalho, e <b>Excluir</b> remove uma macro ou um comando Executar.</p>
+<p>Um atalho já usado por outro comando é informado como conflito na parte de baixo da janela, com o nome desse comando. <b>Limpar</b> remove um atalho, e <b>Apagar</b> remove uma macro ou um comando Executar.</p>
+
+<h2 id="press">Pressione as teclas</h2>
+<p>O campo com o atalho começa a escutar assim que a janela do passo 3 abre. Segure <kbd>Ctrl</kbd>, <kbd>Alt</kbd> ou <kbd>Shift</kbd> e pressione a tecla: o campo mostra o que você pressionou, e nada mais no NotepadEX reage. Pressione outras teclas para mudar, ou clique no × do campo para ficar sem atalho.</p>
+<p><kbd>Tab</kbd>, <kbd>Enter</kbd> e <kbd>Esc</kbd> sozinhas operam a janela. Para usar uma delas como atalho, ou teclas que o seu sistema ou navegador reserva para si, marque as caixas e escolha a tecla na lista abaixo do campo.</p>
+
+<h2 id="place">Um atalho para um só lugar</h2>
+<p>Uma tecla pode fazer uma coisa no terminal e outra em todo o resto. Na janela do passo 3, escolha o lugar em <b>Works in</b>: <b>Editor</b>, <b>Terminal</b>, <b>Explorer</b>, <b>Resultados de pesquisa</b> ou <b>Agent Panel</b>. A tecla só executa o comando enquanto o teclado está ali, e tem prioridade sobre o que o lugar faz com ela. Por exemplo, dê a <b>Arquivo &gt; Novo</b> a tecla <kbd>Ctrl+T</kbd> no terminal: o shell não a recebe mais, e no editor <kbd>Ctrl+T</kbd> faz o que fazia.</p>
+<p>Um comando pode ter uma tecla em todo lugar e outra em cada lugar. A mesma tecla em dois lugares não é conflito.</p>
+
+<h2 id="condition">Um atalho para uma linguagem</h2>
+<p>Uma tecla também pode funcionar sob uma condição: em uma linguagem, enquanto há texto selecionado, em um modo do Vim. Na mesma janela, escolha <b>On a condition...</b> em <b>Works in</b> e digite a <b>Condition</b>, ou escolha o que ela pergunta em <b>Adicionar</b>. O documento em primeiro plano vem primeiro nessa lista.</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="A janela de atalho com Ctrl+Alt+U, Works in definido como On a condition e a condição Editor com linguagem Python"><figcaption>Um atalho para arquivos Python.</figcaption></figure>
+<p>As condições são escritas como no <code>context</code> do <code>keymap.json</code> do Zed:</p>
+<table>
+<thead><tr><th>Condição</th><th>A tecla funciona</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>em documentos Python. Coloque entre aspas um nome com espaço: <code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>em arquivos que terminam em .md</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>enquanto há texto selecionado ou há vários cursores</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>em um documento somente leitura, enquanto a lista de sugestões está aberta, enquanto você preenche um snippet</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>em um modo do Vim ou do Helix: <code>normal</code>, <code>insert</code>, <code>replace</code>, <code>visual</code>, <code>helix_normal</code>, <code>helix_select</code>, <code>waiting</code> (um comando foi digitado pela metade) ou <code>command</code> (a linha de comando)</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>enquanto o teclado está ali</td></tr>
+<tr><td><code>debugger_running</code></td><td>enquanto um programa é depurado</td></tr>
+<tr><td><code>os == windows</code></td><td>em um sistema: <code>windows</code>, <code>macos</code>, <code>linux</code> ou <code>web</code></td></tr>
+</tbody>
+</table>
+<p>Una-as com <code>&amp;&amp;</code> (e), <code>||</code> (ou), <code>!</code> (não), <code>!=</code> e parênteses: <code>language == Python &amp;&amp; !selection</code>. O que pergunta sobre o documento só vale enquanto o teclado está no texto dele. Quando vários atalhos têm a mesma tecla, vem primeiro a condição que exige mais, depois o lugar, depois a tecla que funciona em todo lugar.</p>
+<p>Um perfil importado do VS Code traz essas condições, como <code>editorLangId == python</code>.</p>
+
+<h2 id="file">O arquivo de atalhos</h2>
 <p>Os atalhos ficam no <code>shortcuts.xml</code> da pasta de configurações, no formato do Notepad++, então você pode copiar os seus do Notepad++. <b>Executar &gt; Validar shortcuts.xml</b> verifica o arquivo depois que você o edita manualmente.</p>

@@ -6,11 +6,30 @@ description: Hogyan értesít a NotepadEX az új verzióról, és hogyan frissí
 -->
 <p>Új NotepadEX-kiadás akkor jelenik meg, amikor elég munka gyűlt össze, gyakran hetente többször is. Mindegyik kiadási megjegyzései megtalálhatók a <a href="/downloads/">letöltési oldalon</a>, a <a href="/news/">hírek</a> között és a <a href="{{repo}}/releases">GitHub-kiadásoknál</a>.</p>
 
-<h2>Honnan tudja meg</h2>
-<p>Induláskor a NotepadEX lekérdezi a GitHubtól a legújabb kiadást. Ha az újabb, mint az Öné, a háttérben letöltődik (az állapotsor mutatja a folyamatot), és a NotepadEX bezárása után települ. A <b>? &gt; A NotepadEX frissítése</b> bármikor ellenőrzi, és felajánlja a letöltést.</p>
-<p>Az indításkori ellenőrzést a <b>Gépház &gt; Egyéb &gt; Automatikus frissítés</b> állítja be. Proxy mögött adja meg a proxyt a <b>? &gt; A frissítés proxybeállításai</b> menüpontban.</p>
+<h2>A frissítések maguktól települnek</h2>
+<p>Indításkor a NotepadEX lekéri a GitHubról a legújabb kiadást. Ha újabb az Önénél, a háttérben letölti, amíg dolgozik. Az állapotsor mutatja, hol tart a letöltés; ott kattintva megszakíthatja, vagy elolvashatja az újdonságokat.</p>
+<p>Ha a letöltés megszakad a kapcsolat hibája, a NotepadEX-ből való kilépés vagy a gép leállítása miatt, a következő indításkor onnan folytatja. A megszakadt telepítést még egyszer megpróbálja, a frissítés újbóli letöltése nélkül.</p>
+<p>A frissítés a NotepadEX-ből való kilépés után települ, bármilyen hosszú is az. Az AppImage a helyén cserélődik le, és megtartja a fájlnevét. Soha nem zárja be a NotepadEX-et, és megvárja az utolsó ablakot. Ha azonnal szeretné, kattintson az állapotsoron a(z) <b>Update ready</b> feliratra, és válassza a(z) <b>Restart Now</b> parancsot: a munkamenete visszatér. A windowsos telepítőnél és a .deb csomagnál a rendszer engedélyt kér, mielőtt bármit telepít. Ha elutasítja, az a verzió nem próbálkozik újra, amíg nem kéri.</p>
+<p>Minden frissítést a fejlesztő ír alá olyan kulccsal, amely nincs a GitHubon. A NotepadEX telepítés előtt ellenőrzi az aláírást, és az aláírás nélküli frissítést elutasítja. A frissen közzétett kiadás aláírása eltarthat egy ideig; a NotepadEX ezután kínálja fel.</p>
+<p>Egy kiadás macOS-csomagjai a többinél később is érkezhetnek. A <a href="/downloads/">letöltési oldal</a> és a webalkalmazás az előző verzión marad, amíg meg nem érkeznek.</p>
+<p>A(z) <b>Gépház &gt; Egyéb &gt; Automatikus frissítés</b> három lehetőséget kínál:</p>
+<ul>
+<li>A(z) <b>Enable on NotepadEX startup</b> a fent leírtak szerint működik.</li>
+<li>A(z) <b>Enable on NotepadEX exit</b> csak a kilépés után keresi, tölti le és telepíti a frissítést. A megszakadt letöltés a következő kilépéskor folytatódik.</li>
+<li>A(z) <b>Kikapcsolás</b> Önre bízza: a(z) <b>? &gt; Update NotepadEX</b> bármikor ellenőriz.</li>
+</ul>
+<p>A windowsos telepítő is rákérdez az utolsó oldalán a <b>Update NotepadEX automatically</b> jelölőnégyzettel. A pipa a korábbi beállításának megfelelően indul, és a NotepadEX által telepített frissítés nem kérdez újra.</p>
+<p>Proxy mögött adja meg itt: <b>? &gt; A frissítés proxybeállításai</b>. A nem winget csomagkezelőtől származó vagy nem írható mappában lévő példány nem frissíti magát; az állapotsor ekkor csak az új verzióról szól.</p>
 
-<h2>A frissítés telepítése</h2>
+<h2 id="winget">Wingettel telepítve</h2>
+<p>A NotepadEX nem frissíti magát, ha a winget telepítette. Csak az új verzióról szól. A frissítéshez lépjen ki a NotepadEX-ből, és futtassa ezt terminálban:</p>
+<pre><code>winget upgrade iairu.notepadex</code></pre>
+<p>Eltarthat egy ideig, mire egy új verzió bekerül a wingetbe. Ha azelőtt telepítette wingettel, hogy a NotepadEX-ben bevezették ezt a szabályt, az a példány még frissíti magát. Hogy visszaadja a wingetnek, távolítsa el, és telepítse újra wingettel; a beállításai megmaradnak.</p>
+
+<h2 id="return">Visszaállás az előző verzióra</h2>
+<p>Ha egy új verzió az első 20 másodpercében összeomlik vagy lefagy, nyissa meg újra a NotepadEX-et: felajánlja a visszaállást a korábbi verzióra. A hordozható windowsos build, a macOS-alkalmazás, az AppImage és a .tar.gz megtartja azt a verziót, amíg az új rendesen el nem indult, így azonnal visszatér. A windowsos telepítőnél és a .deb csomagnál a NotepadEX <a href="/docs/help/troubleshooting/#safe-start">biztonságosan indul</a>, letölti az előző verziót, és a kilépés után telepíti; ez az ezt a funkciót tartalmazó második verziótól működik. Az elhagyott verzió magától nem települ újra.</p>
+
+<h2>Frissítés telepítése kézzel</h2>
 <div class="os">
 <div data-os="windows">
 <p>Töltse le az új <b>.msi</b> fájlt, és futtassa. Egy lépésben lecseréli a telepített verziót, és megtartja a beállításait és a munkamenetét. A hordozható változatnál csomagolja ki az új verziót a régi mappára.</p>
@@ -19,7 +38,7 @@ description: Hogyan értesít a NotepadEX az új verzióról, és hogyan frissí
 <p>Töltse le az új <b>.dmg</b> fájlt, húzza a NotepadEX-et az Alkalmazások mappába, és válassza a <b>Csere</b> lehetőséget. Előtte lépjen ki a NotepadEX-ből.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>A .deb esetén töltse le az új csomagot, és futtassa újra a <code>sudo apt install ./notepadex_*_amd64.deb</code> parancsot. A .tar.gz esetén csomagolja ki az új verziót a régi mappára.</p>
+<p>A .deb esetén töltse le az új csomagot, és futtassa újra: <code>sudo apt install ./notepadex_*_amd64.deb</code>. A .tar.gz esetén csomagolja ki az új verziót a régi mappa fölé. Az AppImage esetén cserélje le a fájlt az újra.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>A webalkalmazás magától frissül: töltse újra az oldalt, vagy zárja be és nyissa meg újra a telepített alkalmazást. A megnyitott dokumentumok megmaradnak.</p>

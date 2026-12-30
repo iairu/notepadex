@@ -15,6 +15,14 @@ description: NotepadEX współpracuje z czytnikami ekranu (Narrator, NVDA, JAWS,
 </div><!-- /os -->
 <p>Przyciski, pola wyboru, pola edycji i menu opisują się same. NotepadEX opisuje też to, co rysuje sam: tekst edytora i kursor, karty, przyciski okna i teksty okien dialogowych. Opis jest tworzony dopiero wtedy, gdy poprosi o niego czytnik ekranu, więc nic nie kosztuje, gdy żaden nie działa.</p>
 
+<h2 id="reading">Czytanie dokumentu</h2>
+<p>Czytnik ekranu dostaje cały dokument, a nie tylko to, co na ekranie: czyta dalej przez cały plik oraz po znakach, słowach, liniach lub akapitach własnymi klawiszami.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> przechodzi do następnego nagłówka lub funkcji, a <kbd>Alt+Page Up</kbd> do poprzedniego, i odczytywane są ich nazwa i linia. Działa to w każdym dokumencie z <a href="/docs/code/outline-and-breadcrumbs/">konspektem</a>, z czytnikiem ekranu lub bez.</li>
+<li>W aplikacji webowej nagłówki i funkcje są też nagłówkami strony, dla własnych klawiszy nagłówków czytnika ekranu. Aktywowanie linii ustawia tam kursor.</li>
+<li>Z bardzo długiego dokumentu (200 000 linii; 50 000 w aplikacji webowej) czytnik ekranu dostaje fragment wokół kursora, który przesuwa się razem z nim.</li>
+</ul>
+
 <h2 id="keyboard">Klawiatura</h2>
 <ul>
 <li>Każde polecenie menu, każde ustawienie i każdy otwarty dokument są dostępne z <a href="/docs/customize/title-bar-and-palette/">palety poleceń</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
@@ -25,6 +33,7 @@ description: NotepadEX współpracuje z czytnikami ekranu (Narrator, NVDA, JAWS,
 <h2 id="seeing">Lepsza widoczność tekstu</h2>
 <ul>
 <li>Powiększaj tekst klawiszem <kbd>Ctrl</kbd> z kółkiem myszy lub przez <b>Widok &gt; Powiększenie</b>; <b>Przywróć domyślne</b> przywraca rozmiar.</li>
+<li>Powiększysz menu, karty, panele i okna dialogowe przez <b>Widok &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), do 300%.</li>
 <li>Ustaw większą czcionkę w <b>Ustawienia &gt; Konfigurator stylów</b> (Global Styles, Global override) i większą czcionkę okien dialogowych na stronie <b>Ogólne</b> w ustawieniach.</li>
 <li>Poszerz kursor i zmień częstotliwość jego mrugania w <b>Ustawienia &gt; Edycja 1</b> oraz wyróżnij bieżącą linię tłem lub ramką.</li>
 <li>Wybierz tryb jasny lub ciemny albo własne kolory o wysokim kontraście na stronie <a href="/docs/customize/dark-mode-and-styles/">Tryb ciemny</a>.</li>

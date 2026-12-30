@@ -1,5 +1,5 @@
 <!--
-title: Pasta como espaço de trabalho e Painéis de Projeto
+title: Espaço de trabalho e Painéis de Projeto
 nav: Espaço de trabalho e projetos
 seo: Espaço de trabalho e Painéis de Projeto
 description: Abra uma pasta como espaço de trabalho para navegar, criar, renomear e excluir arquivos, ou agrupe arquivos em um Painel de Projeto.
@@ -13,7 +13,7 @@ description: Abra uma pasta como espaço de trabalho para navegar, criar, renome
 <ol class="steps" data-howto="Abrir uma pasta como espaço de trabalho no NotepadEX">
 <li>Escolha <b>Arquivo &gt; Abrir pasta como espaço de trabalho...</b>, ou solte uma pasta na janela.</li>
 <li>Escolha a pasta. O painel <b>Pasta como espaço de trabalho</b> abre com a árvore dela.</li>
-<li>Clique duas vezes em um arquivo para abri-lo. Abra mais pastas do mesmo jeito: cada uma vira outra raiz da árvore.</li>
+<li>Dê um clique duplo em um arquivo para abri-lo, ou arraste-o para o editor. Uma pasta arrastada para lá abre todos os arquivos dela e das subpastas; se houver mais de 200, o NotepadEX diz quantos são e pergunta antes. Abra mais pastas do mesmo jeito: cada uma vira outra raiz da árvore.</li>
 </ol>
 <p>Em um terminal, <code>notepadex -openFoldersAsWorkspace ~/src/app</code> faz o mesmo. Clique com o botão direito em uma aba e escolha <b>Abrir em &gt; Abrir o caminho como espaço de trabalho</b> para adicionar a pasta desse arquivo.</p>
 </div><!-- /panel -->
@@ -21,18 +21,97 @@ description: Abra uma pasta como espaço de trabalho para navegar, criar, renome
 <p>No Chrome, no Edge e em outros navegadores Chromium no computador, <b>Arquivo &gt; Abrir pasta como espaço de trabalho...</b> abre uma pasta e <b>Arquivo &gt; Salvar</b> grava nos próprios arquivos. Na próxima visita, clique em <b>Allow Access</b> no Explorador para continuar. Os outros navegadores abrem uma cópia da pasta somente para leitura, e salvar baixa o arquivo.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Se uma pasta solta na janela abre como espaço de trabalho ou abre todos os seus arquivos é definido em <b>Configurações &gt; Preferências &gt; Diretório padrão</b>.</p>
+<p>Se uma pasta solta na janela abre como espaço de trabalho ou abre todos os arquivos dela é definido em <b>Configurações &gt; Preferências &gt; Diretório padrão</b>. Lá também se pergunta sobre mais de 200 arquivos.</p>
 
 <h2>Criar, renomear e excluir arquivos</h2>
 <p>O painel do Notepad++ só navega. No NotepadEX, clique com o botão direito em uma pasta ou em um arquivo da árvore para ter:</p>
 <ul>
 <li><b>New File...</b> e <b>New Folder...</b>, criados dentro da pasta em que você clicou;</li>
-<li><b>Renomear...</b> e <b>Excluir</b> (um arquivo aberto em uma aba é renomeado junto);</li>
+<li><b>Renomear...</b> e <b>Apagar</b> (um arquivo aberto em uma aba é renomeado junto, e os <a href="/docs/notes/linked-notes-and-graph/#rename">links em notas</a> podem acompanhar);</li>
 <li><b>Copiar caminho</b> e <b>Copiar nome do arquivo</b>;</li>
 <li><b>Open Terminal Here</b>, que abre o <a href="/docs/code/terminal/">terminal</a> nessa pasta;</li>
 <li><b>Reveal in File Manager</b>, que o mostra no Explorer, no Finder ou no seu gerenciador de arquivos.</li>
 </ul>
 <p>Em um repositório git, os nomes são coloridos conforme o <a href="/docs/code/git/">status no git</a>, como no Zed e no VS Code. Links simbólicos só são seguidos quando <b>Preferências &gt; Diversos</b> permite.</p>
+
+<h2 id="trust">Confiar em uma pasta</h2>
+<p>Os arquivos do próprio projeto podem iniciar programas: as configurações indicam um formatador, os arquivos de build são executados quando um servidor de linguagem os carrega e as configurações do git podem conter comandos. Por isso, o NotepadEX pergunta <b>Do you trust this folder?</b> na primeira vez que um deles seria iniciado. Você pode ler, pesquisar e editar tudo antes de responder.</p>
+<p>Até você confiar na pasta:</p>
+<ul>
+<li>O <a href="/docs/code/formatting/">Prettier e outros programas formatadores</a> não rodam, e salvar grava o arquivo como está.</li>
+<li><a href="/docs/code/language-servers/">Servidores de linguagem</a> não são iniciados nem baixados para ela. O autocompletar e as verificações do próprio NotepadEX continuam funcionando.</li>
+<li>O <a href="/docs/code/git/">Git</a> mostra o branch e suas alterações, mas não executa hooks e pergunta antes de fazer stage, commit, pull ou push. Quando as configurações do repositório podem iniciar um programa, o git espera por completo.</li>
+<li>Os testes não rodam a cada salvamento, o ambiente Python do projeto não é usado em novos terminais e notebooks, os dev containers não iniciam, e o agente não faz cópias do projeto.</li>
+</ul>
+<p>Tarefas, testes, depuração, células de notebook e terminais que você mesmo inicia rodam no <a href="#restricted-mode">Modo Restrito</a>, sem os seus outros arquivos e sem internet.</p>
+<p><b>Trust Folder</b> vale também para todas as pastas internas, e <b>Trust Everything in</b> a pasta acima serve para o lugar onde você guarda os próprios projetos. <b>Don't Trust</b> também é lembrado: a barra de status passa a mostrar <b>Not trusted</b>, e um clique pergunta de novo. Se você fechar a pergunta, o NotepadEX pergunta de novo na próxima vez que for iniciado. <b>Arquivo &gt; Trusted Folders...</b> lista suas respostas e permite mudá-las. Elas ficam neste computador e não são sincronizadas.</p>
+<p>Um arquivo que você abre sozinho, fora de uma pasta, recebe a maioria dos servidores de linguagem sem pergunta, pois eles não veem o projeto ao redor.</p>
+
+<h2 id="program-access">O que os programas podem abrir</h2>
+<p>Agentes de IA como o Claude Code, servidores MCP e servidores de linguagem são programas próprios. No Linux e no macOS, o NotepadEX os limita ao projeto, aos próprios arquivos e às ferramentas instaladas no computador. Seus documentos, outros projetos, chaves SSH, senhas salvas e navegadores ficam fechados para eles e para todo programa que eles iniciam.</p>
+<p><b>Arquivo &gt; Program Access...</b> muda isso:</p>
+<ul>
+<li>Desmarque uma caixa no topo para parar de limitar agentes, servidores MCP ou servidores de linguagem.</li>
+<li>Desmarque a caixa de um programa em <b>Programs</b> quando ele precisa de todos os seus arquivos. Os programas aparecem na lista depois de terem rodado.</li>
+<li><b>Allow a Folder...</b> abre outra pasta para todos eles, como uma biblioteca ao lado do seu projeto. Marque <b>May change it</b> se eles também puderem gravar ali.</li>
+</ul>
+<p>Os programas reiniciam com a nova escolha. Ela fica neste computador e não é sincronizada.</p>
+<p>Um agente não pode usar suas chaves SSH, então faça push por SSH pelo NotepadEX ou por um terminal. Se os comandos que o Codex executa falharem, libere o Codex: ele tem um limite próprio. Tarefas, testes, terminais e notebooks têm <a href="#restricted-mode">limites próprios</a>. Programas em servidores, no WSL e em dev containers não são limitados. No Linux, isso precisa da versão 5.13 ou posterior.</p>
+<p>No Windows, pressione <b>Set Up...</b> nessa janela primeiro. O NotepadEX então adiciona um usuário do Windows com o qual esses programas rodam, e o Windows pede um administrador uma vez. Até lá, eles podem abrir todos os seus arquivos. Depois, ainda podem ler, mas não alterar, pastas fora da sua pasta de usuário que todo usuário do computador pode ler. A primeira inicialização em um projeto grande demora mais. Programas da Microsoft Store não rodam dessa forma. <b>Remover...</b> exclui o usuário novamente.</p>
+
+<h2 id="program-sites">Onde os programas podem se conectar</h2>
+<p>Em <b>Arquivo &gt; Program Access...</b>, escolha <b>Only these sites</b> ao lado de um programa e escreva um site por linha: <code>api.example.com</code>, <code>*.example.com</code> para todos os subdomínios, ou <code>localhost:3000</code> para algo no seu computador. A lista começa com os sites que o programa usou até agora. Quando ele pede outro, o NotepadEX bloqueia e oferece permitir.</p>
+<p><b>Arquivo &gt; Program Connections...</b> mostra qual programa se conectou a qual site, quando, quanto enviou e o que foi bloqueado. Só os nomes dos sites são guardados, neste computador. Um programa que pode se conectar a qualquer site também pode se conectar de formas que não são listadas.</p>
+<p>Um programa limitado que não consegue usar um proxy, como um escrito em Java, não consegue se conectar de jeito nenhum. No Windows, o Firewall do Windows precisa estar ativado, e, se você configurou o Program Access com uma versão anterior, pressione <b>Set Up Sites...</b> uma vez.</p>
+<p>No Windows, a lista também tem seus plugins do Notepad++. Veja <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">o que um plugin limitado pode abrir</a>.</p>
+
+<h2 id="restricted-mode">Modo Restrito: rode o código sem outros arquivos</h2>
+<p>Em uma pasta em que você não <a href="#trust">confia</a>, ou sobre a qual ainda não respondeu, as tarefas, os testes, os programas que você depura, terminais e notebooks do projeto rodam no Modo Restrito. Eles abrem o projeto, o sistema e as ferramentas instaladas no computador. Seus documentos, outros projetos, chaves SSH, senhas salvas e navegadores ficam fechados para eles, e eles não recebem as chaves e senhas das suas variáveis de ambiente, como <code>GITHUB_TOKEN</code>. O terminal mostra <b>(restricted)</b> ao lado do nome da tarefa e <b>Restricted</b> acima de um terminal.</p>
+<p>O código não se conecta a nenhum site até você permitir. Quando ele tenta, o NotepadEX indica o site e oferece permitir. O que roda no seu próprio computador, como um servidor de desenvolvimento ou um banco de dados, continua acessível.</p>
+<p><b>Executar &gt; Restricted Mode...</b> muda isso:</p>
+<ul>
+<li>Em <b>Use Restricted Mode</b>, escolha pastas em que você não confia, todas as pastas ou só as que você escolher. Em uma pasta confiável, ele cobre os formatadores também.</li>
+<li>Desmarque <b>For terminals and notebooks too</b> para rodá-los sem limites.</li>
+<li><b>Run this project's code in Restricted Mode</b> o liga ou desliga para o projeto do arquivo aberto.</li>
+<li><b>Allow a Folder...</b> abre outra pasta ao código deste projeto, como uma biblioteca ao lado. Marque <b>May change it</b> se ele também puder gravar ali.</li>
+<li><b>It may connect to</b> tem os sites que o código deste projeto pode usar, um por linha, como para <a href="#program-sites">outros programas</a>. <b>Any site</b> remove o limite.</li>
+</ul>
+<p>O que ele não faz:</p>
+<ul>
+<li>O código pode alterar o próprio projeto e os caches de download de ferramentas como cargo e npm. O que ele deixa ali pode rodar depois sem limites.</li>
+<li>Em servidores SSH, no WSL e em dev containers, também vale, se rodarem Linux 5.13 ou posterior em um processador x64 ou ARM64. Em outro servidor, como um Mac, o código de pastas em que você não confia roda sem limites. Em um dev container, um código mal-intencionado pode contornar o limite de sites. Servidores de linguagem e agentes que rodam ali não têm limites.</li>
+<li>Um terminal restrito não usa seus arquivos de inicialização nem seu histórico, e <code>sudo</code> e chaves SSH não funcionam nele. Um terminal já aberto mantém os limites: abra um novo depois de confiar na pasta.</li>
+<li>Um programa que não consegue usar um proxy, como um escrito em Java, não alcança nenhum site, nem um permitido.</li>
+<li>No Windows, um notebook restrito pode ser reiniciado, mas não interrompido.</li>
+<li>No Linux, programas com janelas precisam de Wayland, e o Docker fica fechado. Alguns sistemas, como versões recentes do Ubuntu, não deixam o NotepadEX fechar os serviços do desktop, que podem iniciar programas sem limites. A janela avisa nesse caso.</li>
+<li>O depurador não consegue se anexar a um programa que roda fora dele.</li>
+</ul>
+<p>Precisa do mesmo que o <a href="#program-access">Program Access</a>: Linux 5.13 ou posterior, macOS ou, no Windows, o usuário que <b>Arquivo &gt; Program Access...</b> configura. Sem isso, o código de pastas em que você não confia roda sem limites, e o código de projetos para os quais você escolheu o Modo Restrito não roda.</p>
+
+<h2 id="new-window">Abrir uma subpasta em uma nova janela</h2>
+<p>Clique com o botão direito em uma pasta na árvore e escolha <b>Open in New Window</b>. Uma segunda janela do NotepadEX abre com essa pasta como espaço de trabalho, e a primeira continua como está. Cada janela lembra as próprias pastas. Precisa do aplicativo para desktop.</p>
+
+<h2 id="parent-folder">Expandir o espaço de trabalho para uma pasta pai</h2>
+<p>Quando você abriu uma pasta funda demais, clique com o botão direito no nome dela no topo da árvore, ou no espaço vazio abaixo, e escolha <b>Expand Workspace to Parent Folder</b>. Selecione qualquer pasta acima dela: ela toma o lugar da pasta na mesma janela, e a árvore continua aberta onde você estava. O menu <b>&#8943;</b> do painel tem a mesma entrada.</p>
+<p><b>Undo Expand Workspace</b> nos mesmos menus volta atrás, um passo por vez, até você sair ou mudar as pastas de outra forma.</p>
+
+<h2 id="narrow">Restringir o espaço de trabalho a uma pasta</h2>
+<p>Clique com o botão direito em uma pasta na árvore e escolha <b>Narrow Workspace to This Folder</b>. Ela passa a ser a única pasta do espaço de trabalho na mesma janela, e seus arquivos abertos continuam abertos. <b>Undo Narrow Workspace</b>, no menu do nome da pasta no topo da árvore, traz de volta as pastas anteriores.</p>
+
+<h2 id="close">Fechar o espaço de trabalho</h2>
+<p>Clique com o botão direito no nome da pasta no topo da árvore, ou no espaço vazio abaixo, e escolha <b>Close This Workspace</b>, ao lado de <b>Expand Workspace to Parent Folder</b>. Todas as pastas saem do painel, e seus arquivos abertos continuam abertos, com as alterações não salvas. O menu <b>&#8943;</b> do painel tem a mesma entrada. Para tirar só uma de várias pastas, clique com o botão direito nela e escolha <b>Remove Folder from Workspace</b>.</p>
+
+<h2 id="saved-workspaces">Salvar um espaço de trabalho e voltar a ele</h2>
+<p><b>Arquivo &gt; Workspaces &gt; Save Workspace...</b> dá um nome ao que você tem aberto. Não é preciso uma pasta: alguns arquivos com um layout de que você gosta bastam. Um espaço de trabalho salvo tem:</p>
+<ul>
+<li>os arquivos abertos, com as abas, os cursores e os marcadores;</li>
+<li>as visões divididas e os tamanhos delas;</li>
+<li>os painéis, incluindo o terminal e o Agent Panel, com os lugares e tamanhos;</li>
+<li>as pastas do Explorador, se houver.</li>
+</ul>
+<p>Para abrir um, escolha o nome em <b>Arquivo &gt; Workspaces</b> ou digite-o na paleta de comandos. Ele toma o lugar do que está aberto. Documentos com alterações não salvas e documentos sem arquivo continuam abertos, então nada se perde, mas eles não fazem parte de um espaço de trabalho até você salvá-los em um arquivo.</p>
+<p>Enquanto um espaço de trabalho está aberto, o NotepadEX o mantém atualizado: mova um painel ou abra um arquivo, e ele estará lá na próxima vez. Ele também volta quando você inicia o NotepadEX. <b>Close This Workspace</b> o deixa como está, assim como abrir uma pasta recente. Um arquivo ausente, por exemplo em uma unidade não conectada, continua no espaço de trabalho e abre de novo quando voltar. Para tirar arquivos ausentes, salve o espaço de trabalho de novo com o mesmo nome.</p>
+<p><b>Rename Workspace...</b> e <b>Delete Workspace</b> estão no mesmo menu. Excluir um espaço de trabalho não exclui os arquivos dele. Os espaços de trabalho ficam no seu computador e não são sincronizados; os <a href="/docs/files/sessions-and-backup/#move">backups</a> os incluem.</p>
 
 <h2>Painéis de Projeto</h2>
 <p><b>Visualizar &gt; Projeto &gt; Painel de Projeto 1</b> (o 2 e o 3 funcionam igual) abre um painel que guarda um arquivo de espaço de trabalho no formato do Notepad++, então os espaços de trabalho que você criou no Notepad++ abrem como estão.</p>

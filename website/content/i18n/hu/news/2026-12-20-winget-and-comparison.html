@@ -1,0 +1,24 @@
+title: NotepadEX a wingetben, és 87% az összehasonlításban
+summary: A winget install notepadex ellenőrzés alatt áll, és a v0.6.0 után a NotepadEX-ben a 72 összehasonlított funkció 87%-a be van építve, a VS Code és Zed előtt.
+---
+<p>A hét két híre: a NotepadEX úton van a Windows Package Managerbe, a <a href="/compare/">funkció-összehasonlítást</a> pedig a v0.5.0 és v0.6.0 után újra ellenőriztük.</p>
+<h2 class="heading">winget install notepadex</h2>
+<p>A NotepadEX-et <code>iairu.notepadex</code> néven beküldtük a Windows Package Manager katalógusába, és a beküldést a Microsoft ellenőrző folyamata és moderátorai vizsgálják. Ha elfogadják, Windows 10-en és 11-en csak ennyi kell:</p>
+<pre><code>winget install notepadex
+winget upgrade notepadex</code></pre>
+<p>Ezután minden új kiadás külön kerül beküldésre, így a(z) <code>winget upgrade</code> követi a <a href="/downloads/">letöltések oldalát</a>. Addig az .msi telepítő és a hordozható .zip a letöltések oldalán van, mint eddig.</p>
+<h2 class="heading">87% az összehasonlításban</h2>
+<p>Az összehasonlítás tíz szerkesztőt és jegyzetalkalmazást pontoz 72 funkció alapján 8 területen, csak a beépítetteket számolva. December 17-én a NotepadEX-ben 53 volt meg (74%). A v0.5.0 és v0.6.0 verziókkal 62,5 van meg (87%), a VS Code (69%) és a Zed (67%) előtt. A megváltozott funkciók:</p>
+<ul>
+  <li><strong>Szerkesztés.</strong> Vim mód, VS Code / Sublime Text billentyűkiosztások, és beépített helyesírás-ellenőrzés Hunspell-szótárakkal 70 nyelven.</li>
+  <li><strong>MI.</strong> Gépelés közbeni kiegészítés helyi Ollama-modellből.</li>
+  <li><strong>Notes.</strong> Élő Markdown-szerkesztés, CSV- és Markdown-táblázatok, <code>[[wiki links]]</code> Backlinks panellel, napi jegyzetek és sablonok, valamint képletek és Mermaid diagramok a Markdown-előnézetben.</li>
+  <li><strong>Files.</strong> Jelszóval védett fájlok, natív nyomtatási ablak és PDF-exportálás, valamint fájlok megnyitása és mentése SFTP/SSH-n át.</li>
+</ul>
+<p>A v0.6.0 a Folder as Workspace funkciót is VS Code-stílusú Explorerré alakítja Open Editors, Outline és Timeline résszel, a terminál pedig megkérdezi, melyik parancsértelmezőt nyissa meg. Ami a NotepadEX-ből még hiányzik, az az <a href="/compare/">összehasonlító oldalon</a> szerepel: távolban futtatott MI-modellek, SSH-projektek és konténerek, valós idejű együttműködés, valamint a jegyzetalkalmazások gráfnézete, címkéi és vásznai.</p>
+<h2 class="heading">További újdonságok</h2>
+<ul>
+  <li>A képernyőnél magasabb menük és helyi menük már görgethetők.</li>
+  <li>Az eszköztár és a lapok ikonjai minden kijelzőnagyításnál élesen jelennek meg, és a felület nagyobb része van lefordítva.</li>
+  <li>A <a href="https://github.com/iairu/notepadex/blob/main/LICENSE">licenc</a> mostantól mindkét projekt feltételeit tartalmazza, amelyekből a NotepadEX származik: a Notepad++-ét és a Zedét. A NotepadEX egésze GPL-3.0-or-later licencű.</li>
+</ul>

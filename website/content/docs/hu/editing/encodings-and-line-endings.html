@@ -16,6 +16,14 @@ description: Hogyan olvas és ír a NotepadEX UTF-8, BOM-os UTF-8, UTF-16 és r�
 <p>Az új dokumentumok a <b>Gépház &gt; Új dokumentum</b> oldalon beállított kódolást használják, alapértelmezés szerint UTF-8-at. Ugyanezen az oldalon az <b>ANSI-fájlokat megnyitva is</b> beállítás a különleges karaktereket nem tartalmazó fájlokat UTF-8-ként kezeli.</p>
 <div class="callout"><p>A NotepadEX megbízhatóan felismeri az UTF-8-at, az UTF-16-ot és a bájtsorrendjelölővel (BOM) ellátott fájlokat. Azt kitalálni, hogy egy régi fájl melyik régi kódlapot használja, nehezebb; ha a karakterek hibásnak tűnnek, válassza ki a megfelelőt a <b>Kódolás &gt; Karakterkódolás</b> menüben.</p></div>
 
+<h2 id="lost-characters">Karakterek, amelyeket egy kódolás nem tud tárolni</h2>
+<p>Az ANSI és a karakterkészletek csak bizonyos karaktereket tárolnak: a Windows-1252-ben nincs <code>ł</code>, <code>→</code> vagy <code>日</code>. Ha egy dokumentumban a kódolása által nem tárolható karakterek vannak, a NotepadEX mentés előtt rákérdez:</p>
+<ul>
+<li>A(z) <b>Save as UTF-8</b> UTF-8-ra állítja a dokumentumot, amely minden karaktert megőriz.</li>
+<li>A(z) <b>Save Anyway</b> megtartja a kódolást, és ezek a karakterek a fájlban <code>?</code> jellé válnak. Amíg a dokumentum nyitva van, ugyanezekre a karakterekre a NotepadEX nem kérdez újra.</li>
+<li>A(z) <b>Show First</b> nem ment, hanem kijelöli az első ilyen karaktert.</li>
+</ul>
+
 <h2>Sorvégződések</h2>
 <table>
 <thead><tr><th>Név</th><th>Karakterek</th><th>Ki használja</th></tr></thead>
@@ -32,4 +40,13 @@ description: Hogyan olvas és ír a NotepadEX UTF-8, BOM-os UTF-8, UTF-16 és r�
 <p>Egy fájlban többféle sorvégződés is lehet, például ha szöveget másoltak különböző rendszerek között. A <b>Szerkesztés &gt; Sorvégződés-átalakítás</b> mindet egyformává teszi. Megkereséséhez keressen a <code>\r\n</code> vagy a <code>\n</code> kifejezésre <b>kiterjesztett mód</b>ban.</p>
 
 <h2>Nagy fájlok</h2>
-<p>A <b>Gépház &gt; Teljesítmény</b> oldalon megadhatja azt a méretet, amely fölött egy fájl nagy fájlnak számít: ekkor a NotepadEX kikapcsolja a nagy fájloknál időigényes funkciókat, például az intelligens kiemelést, a zárójelpárok kiemelését és a sortördelést, hogy egy több száz megabájtos napló is gyorsan megnyíljon és görgethető legyen.</p>
+<p>A(z) <b>Gépház &gt; Teljesítmény</b> megad egy méretet, amely felett a fájl nagy fájlnak számít: a NotepadEX ekkor kikapcsolja a nagy fájloknál időigényes funkciókat, például az intelligens kiemelést, a zárójelpárosítást és a sortörést, így a több száz megabájtos napló is gyorsan megnyílik és görgethető.</p>
+<p>Az 512 MB-os vagy nagyobb, akár sok gigabájtos fájl igény szerint nyílik meg: a NotepadEX a megtekintett részt olvassa a lemezről, a teljes fájl memóriába töltése helyett. Egy 5 GB-os napló azonnal a képernyőn van, miközben a sorait a háttérben számolja. A szöveg fölötti sáv a fájl méretét és sorainak számát mutatja.</p>
+<ul>
+<li><b>Go to:</b> nyomja meg a(z) <kbd>Ctrl+G</kbd> billentyűket, és írjon be egy sort, a(z) <code>+100</code> vagy <code>-100</code> értéket az aktuális sortól való mozgáshoz, vagy egy helyet, például <code>50%</code>.</li>
+<li><b>Keresés és csere:</b> a(z) <kbd>Ctrl+F</kbd> és a(z) <kbd>Ctrl+H</kbd> keresősávot nyit, amely a teljes fájlban keres, kis- és nagybetű-egyezéssel, egész szavakkal és reguláris kifejezésekkel. A hosszú keresés mutatja az előrehaladást, és megszakítható. A reguláris kifejezés legfeljebb 64 KB-os találatokat talál.</li>
+<li><b>Szerkesztés és mentés:</b> a szokásos módon gépelhet, illeszthet be, vonhat vissza és ismételhet. Csak a módosításai vannak a memóriában. A mentés a régi mellé új fájlt ír, majd átveszi a helyét, ezért a lemezen mindkettőnek hely kell.</li>
+<li><b>Figyelés:</b> a(z) <b>Nézet &gt; Fájlfelügyelet (tail -f)</b> csak a fájlhoz hozzáadottat olvassa.</li>
+</ul>
+<p>A fájl nyelve kiemelve jelenik meg, egy blokk a sorszám melletti jelölésre kattintva összecsukható (legfeljebb 16 MB-ig), makrók rögzíthetők és lejátszhatók. A teljes szöveget igénylő funkciók, mint az összes összecsukása, a sorrendezés, a több kurzor és az összehasonlítás, ebben a nézetben ki vannak kapcsolva. A(z) <b>Open in Editor</b> a legfeljebb 2 GB-os fájlt teljesen betölti, minden funkcióval. Kisebb fájl igény szerinti megnyitásához válassza a parancspalettán a(z) <b>Huge File: Open on Demand / in Editor</b> parancsot.</p>
+<div class="callout"><p>A webalkalmazás minden fájlt teljesen betölt.</p></div>

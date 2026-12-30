@@ -1,0 +1,86 @@
+<!--
+title: Asistent în linie și completări
+seo: Asistent în linie și completări AI în timp real
+description: Rescrie textul selectat descriind modificarea, primește completări AI în gri la cursor în timp ce scrii și predicția următoarei editări în NotepadEX.
+-->
+<h2>Asistent în linie</h2>
+<p>Asistentul în linie modifică textul selectat sau scrie text nou la cursor. Folosește modelul sau agentul ales în <a href="/docs/ai/agent-panel/">panoul agentului</a>, și poți alege altul chiar în casetă.</p>
+<figure><img src="/docs-img/inline-assist.webp" alt="O funcție în editor, cu liniile care ar dispărea pe fond roșu și cele noi pe verde dedesubt, iar sub ea caseta asistentului în linie: instrucțiunea, modelul și butoanele Accept, Reject și Regenerate"><figcaption>Asistentul în linie arată modificarea în document înainte să o accepți.</figcaption></figure>
+<ol class="steps">
+<li>Selectează textul sau pune cursorul unde trebuie să ajungă textul nou.</li>
+<li>Apasă <kbd>Ctrl+Shift+I</kbd> sau alege <b>Editare &gt; Inline Assist...</b>.</li>
+<li>Scrie ce vrei și apasă <kbd>Enter</kbd>. Modificarea apare chiar în document: liniile care ar dispărea sunt pe roșu, cele noi pe verde.</li>
+<li><b>Accept</b> (<kbd>Ctrl+Enter</kbd>) o aplică ca un singur pas de anulare, <b>Reject</b> (<kbd>Esc</kbd>) lasă textul cum e, iar <b>Regenerate</b> întreabă din nou.</li>
+</ol>
+<p>Documentul nu se schimbă până nu accepți. Caseta rămâne vizibilă când modificarea e mai lungă decât fereastra, iar <b>&#9650;</b> și <b>&#9660;</b> merg la locul modificat anterior și la următorul.</p>
+<h3 id="inline-agents">Alege modelul sau agentul</h3>
+<p>Lista de lângă instrucțiune are toate modelele din panoul agentului și, pe desktop, <b>External Agents</b> precum Claude Code, Gemini CLI și Codex. Pentru un agent, a doua listă are modelele pe care le oferă. Ce alegi aici este ales și în panoul agentului.</p>
+<p>Un agent răspunde cu un diff, ca un model. Poate citi alte fișiere din proiect. NotepadEX îi refuză tot ce cere permisiune, cum ar fi modificarea unui fișier, așa că astfel de lucrări dă-le panoului agentului.</p>
+
+<h2>Completări în timp ce scrii</h2>
+<p><b>Editare &gt; AI Completion &gt; Completions as You Type</b> arată în gri la cursor ce crede modelul că urmează, la scurt timp după ce te oprești din tastat.</p>
+<figure><img src="/docs-img/ai-completion-settings.webp" alt="Setările AI Completion: o bifă pentru afișarea completărilor în timp ce scrii, serverul Ollama, modelul, pauza dinaintea cererii și numărul maxim de linii"><figcaption>Setările pentru AI Completion.</figcaption></figure>
+<table>
+<thead><tr><th>Tastă</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Preia toată completarea</td></tr>
+<tr><td><kbd>Ctrl+Right</kbd></td><td>Preia următorul cuvânt</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Renunță la ea</td></tr>
+<tr><td><kbd>Alt+\</kbd></td><td>Cere una acum, chiar și cu setarea dezactivată</td></tr>
+</tbody>
+</table>
+<p><b>AI Completion Settings...</b> alege serverul, modelul, pauza și numărul maxim de linii al unei completări. Cel mai rapid răspund modelele mici făcute pentru completarea codului, de exemplu:</p>
+<pre><code>ollama pull qwen2.5-coder:1.5b</code></pre>
+
+<h2 id="built-in">Completări fără Ollama</h2>
+<p>Pe desktop, NotepadEX poate rula singur un model mic. Nu se descarcă nimic până nu ceri, iar restul funcționează și fără el.</p>
+<ol class="steps">
+<li>Alege <b>Editare &gt; AI Completion &gt; AI Completion Settings...</b> și selectează <b>Built in, offline</b>.</li>
+<li>Apasă <b>Download</b> lângă un model. <b>Qwen2.5-Coder 0.5B</b> (874 MB) e rapid și bun pentru terminarea unei linii. <b>Qwen2.5-Coder 1.5B</b> (1,9 GB) scrie cod mai bun și e de două-trei ori mai lent.</li>
+<li>Activează <b>Show completions as you type</b>.</li>
+</ol>
+<p>De atunci funcționează fără internet, iar textul tău rămâne pe calculatorul tău. Modelul are nevoie de 1 până la 2,2 GB de memorie cât e folosit. Nu prezice următoarea editare. <b>Ștergere</b> îl elimină.</p>
+
+<h2 id="next-edit">Următoarea editare</h2>
+<p>O editare lasă adesea ceva de schimbat în altă parte: o variabilă redenumită e încă folosită cu numele vechi, un câmp sau argument nou lipsește unde e nevoie de el. <b>Editare &gt; AI Completion &gt; Predict the Next Edit</b> oferă acea modificare la locul ei, cu textul vechi pe roșu și linia nouă într-o casetă verde. Este activă când sunt active completările în timp ce scrii.</p>
+<table>
+<thead><tr><th>Tastă</th><th>Ce face</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd></td><td>Merge la editare. Când cursorul e pe linia ei, o aplică, ca un singur pas de anulare, și o oferă pe următoarea</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Renunță la ea. La fel fac tastarea și mutarea cursorului</td></tr>
+<tr><td><kbd>Alt+F9</kbd></td><td>Cere una acum, chiar și cu <b>Predict the Next Edit</b> dezactivată. Completările în timp ce scrii trebuie să fie active, pentru că ele păstrează editările recente</td></tr>
+</tbody>
+</table>
+<p>Dacă editarea nu se vede, o etichetă la marginea textului spune în ce linie este. O editare într-un fișier duce și la altele: treci la un fișier care folosește ce ai schimbat și modificarea îți este oferită acolo.</p>
+<p>Merge orice model de chat sau de cod; cele care doar completează mijlocul nu merg. Un model de circa 3 miliarde de parametri găsește clar mai mult decât unul mai mic, iar <b>Model for edits</b> din fereastra de setări poate fi altul decât cel pentru completări:</p>
+<pre><code>ollama pull qwen2.5-coder:3b</code></pre>
+
+<h3 id="other-files">Ce se trimite din alte fișiere</h3>
+<p>Modelul primește editările tale recente ca diff-uri și părți din alte fișiere care au nume comune cu textul din jurul cursorului: din documentele deschise și din fișierele din același folder numite în text, cum ar fi un import. Fișierele care după nume conțin secrete (<code>.env</code>, chei, parole) și documentele criptate sunt omise, iar <a href="/docs/ai/agent-panel/#hidden-secrets">parolele și cheile din alte fișiere sunt ascunse</a>. <b>Send related parts of other files</b> din fereastra de setări dezactivează asta. Modelele găzduite nu primesc nimic din alte fișiere până nu bifezi și <b>Also to hosted models</b>.</p>
+
+<h3 id="copilot">GitHub Copilot</h3>
+<p>Pe desktop, GitHub Copilot poate da completările în locul unui model. Ai nevoie de un cont GitHub cu un plan Copilot; există și unul gratuit.</p>
+<ol class="steps">
+<li>Alege <b>Editare &gt; AI Completion &gt; AI Completion Settings...</b> și selectează <b>GitHub Copilot</b>.</li>
+<li>Apasă <b>Install and Sign In</b>. Prima dată se descarcă serverul de limbaj Copilot al GitHub, circa 150 MB.</li>
+<li>Apasă <b>Copy Code and Open GitHub</b>, lipește codul în pagina care se deschide și permite accesul.</li>
+<li>Activează <b>Show completions as you type</b>.</li>
+</ol>
+<p>Tastele sunt aceleași, iar <b>Predict the Next Edit</b> funcționează și el. Pentru Copilot pe un server GitHub Enterprise, introdu adresa la <b>GitHub address</b>.</p>
+<p>Documentele în care completezi sunt trimise la GitHub, cu excepția fișierelor care după nume conțin secrete, a documentelor în care NotepadEX găsește o parolă sau o cheie și a documentelor criptate. Copilot află de celelalte fișiere deschise și de folderele proiectului doar când bifezi <b>Let Copilot use other open files and the project's folders</b>.</p>
+
+<h3 id="zeta">Zeta de la Zed</h3>
+<p>Zeta 2.1 este modelul de predicție a editărilor al editorului Zed. Zed îl publică sub licența Apache 2.0, iar NotepadEX îl poate folosi pe Ollama-ul tău. Dă completări și următoarele editări, și în mijlocul unei linii. Nu se trimite nimic la Zed și nu ai nevoie de un cont Zed. Modelul nu vine cu NotepadEX.</p>
+<ol class="steps">
+<li>Instalează <a href="https://ollama.com/download">Ollama</a> și pornește-l.</li>
+<li>Alege <b>Editare &gt; AI Completion &gt; AI Completion Settings...</b> și selectează <b>Zed's Zeta</b>.</li>
+<li>Apasă <b>Download</b>. Ollama descarcă modelul o singură dată, 5,1 GB de pe huggingface.co. <b>Ștergere</b> îl elimină.</li>
+<li>Activează <b>Show completions as you type</b>.</li>
+</ol>
+<p>Are nevoie de circa 6 GB de memorie și e lent fără placă grafică. Descărcarea este o <a href="https://huggingface.co/mradermacher/zeta-2.1-GGUF">conversie pentru Ollama</a> care nu e făcută de Zed; NotepadEX o compară cu o sumă de control cunoscută și șterge un fișier care diferă.</p>
+<p>Dacă ai deja Zeta 2 sau 2.1 în Ollama, chiar și în altă mărime, selectează <b>An AI model</b> și alege-l acolo. Merge și în aplicația web.</p>
+
+<h3>În aplicația web</h3>
+<p>Pagina comunică cu Ollama din browserul tău, deci Ollama trebuie să permită pagina. Fereastra de setări arată comanda exactă, care arată așa:</p>
+<pre><code>OLLAMA_ORIGINS=https://www.notepadex.com ollama serve</code></pre>
+<p>Safari nu lasă paginile web să ajungă la un server de pe calculatorul tău. Folosește Chrome, Edge sau Firefox.</p>

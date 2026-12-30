@@ -6,11 +6,30 @@ description: Jak NotepadEX informuje o nowej wersji i jak go zaktualizować w Wi
 -->
 <p>Nowe wydanie NotepadEX ukazuje się, gdy zbierze się wystarczająco dużo zmian, często kilka razy w tygodniu. Informacje o każdym z nich znajdziesz na <a href="/downloads/">stronie pobierania</a>, w <a href="/news/">aktualnościach</a> i w <a href="{{repo}}/releases">wydaniach na GitHubie</a>.</p>
 
-<h2>Skąd się dowiesz</h2>
-<p>Przy uruchomieniu NotepadEX pyta GitHub o najnowsze wydanie. Jeśli jest nowsze niż Twoje, zostaje pobrane w tle (postęp pokazuje pasek stanu) i zainstalowane po zamknięciu NotepadEX. Polecenie <b>? &gt; Update NotepadEX</b> sprawdza to w dowolnej chwili i proponuje pobranie.</p>
-<p>Sprawdzanie przy uruchomieniu ustawisz w <b>Ustawienia &gt; Inne &gt; Auto aktualizacja</b>. Jeśli korzystasz z serwera proxy, wpisz go w <b>? &gt; Ustaw proxy do aktualizacji</b>.</p>
+<h2>Aktualizacje instalują się same</h2>
+<p>Przy starcie NotepadEX pyta GitHub o najnowsze wydanie. Jeśli jest nowsze od twojego, pobiera je w tle, gdy pracujesz. Pasek stanu pokazuje postęp; kliknij tam, aby anulować lub przeczytać, co nowego.</p>
+<p>Jeśli pobieranie zostanie przerwane, bo zawiedzie połączenie, zamkniesz NotepadEX lub wyłączysz komputer, przy następnym uruchomieniu jest wznawiane od tego miejsca. Przerwana instalacja jest ponawiana raz bez ponownego pobierania.</p>
+<p>Aktualizacja jest instalowana po zamknięciu NotepadEX, niezależnie od tego, jak długo to potrwa. AppImage jest podmieniany w miejscu i zachowuje nazwę pliku. Nigdy nie zamyka NotepadEX i czeka na ostatnie okno. Aby mieć ją od razu, kliknij <b>Update ready</b> na pasku stanu i wybierz <b>Restart Now</b>: twoja sesja wraca. Przy instalatorze Windows i pakiecie .deb system prosi o zgodę, zanim cokolwiek zainstaluje. Jeśli odmówisz, ta wersja nie jest próbowana ponownie, dopóki o to nie poprosisz.</p>
+<p>Każda aktualizacja jest podpisana przez programistę kluczem, który nie jest przechowywany na GitHub. NotepadEX sprawdza podpis przed instalacją czegokolwiek i odrzuca aktualizację bez niego. Świeżo opublikowane wydanie może przez chwilę czekać na podpis; NotepadEX proponuje je potem.</p>
+<p>Pakiety macOS wydania mogą pojawić się jakiś czas po pozostałych. <a href="/downloads/">Strona pobierania</a> i aplikacja webowa zostają przy poprzedniej wersji, dopóki ich nie ma.</p>
+<p><b>Ustawienia &gt; Inne &gt; Auto aktualizacja</b> ma trzy opcje:</p>
+<ul>
+<li><b>Enable on NotepadEX startup</b> działa jak opisano powyżej.</li>
+<li><b>Enable on NotepadEX exit</b> szuka aktualizacji, pobiera ją i instaluje dopiero po zamknięciu programu. Przerwane pobieranie jest wznawiane przy następnym zamknięciu.</li>
+<li><b>Wyłącz</b> zostawia to tobie: <b>? &gt; Update NotepadEX</b> sprawdza w dowolnej chwili.</li>
+</ul>
+<p>Instalator Windows też o to pyta, polem <b>Update NotepadEX automatically</b> na ostatniej stronie. Zaznaczenie zaczyna się tak, jak było, a aktualizacja instalowana przez sam NotepadEX nie pyta ponownie.</p>
+<p>Za serwerem proxy wpisz go w <b>? &gt; Ustaw proxy do aktualizacji</b>. Kopia z innego menedżera pakietów niż winget lub w folderze, w którym nie możesz zapisywać, nie aktualizuje się sama; pasek stanu tylko informuje o nowej wersji.</p>
 
-<h2>Instalacja aktualizacji</h2>
+<h2 id="winget">Zainstalowany przez winget</h2>
+<p>NotepadEX nie aktualizuje się sam, gdy zainstalował go winget. Tylko informuje o nowej wersji. Aby zaktualizować, zamknij NotepadEX i uruchom w terminalu:</p>
+<pre><code>winget upgrade iairu.notepadex</code></pre>
+<p>Nowa wersja może trafić do winget po pewnym czasie. Jeśli zainstalowano przez winget, zanim NotepadEX miał tę regułę, ta kopia nadal aktualizuje się sama. Aby oddać ją z powrotem winget, odinstaluj ją i zainstaluj ponownie przez winget; ustawienia zostają.</p>
+
+<h2 id="return">Powrót do poprzedniej wersji</h2>
+<p>Jeśli nowa wersja ulegnie awarii lub zawiesi się w ciągu pierwszych 20 sekund, otwórz NotepadEX ponownie: proponuje powrót do poprzedniej wersji. Przenośny program dla Windows, aplikacja macOS, AppImage i .tar.gz trzymają tę wersję, dopóki nowa dobrze się nie uruchomi, więc wraca od razu. Przy instalatorze Windows i pakiecie .deb NotepadEX <a href="/docs/help/troubleshooting/#safe-start">uruchamia się w trybie bezpiecznym</a>, pobiera poprzednią wersję i instaluje ją po zamknięciu; działa to od drugiej wersji z tą funkcją. Porzucona wersja nie instaluje się ponownie sama.</p>
+
+<h2>Ręczna instalacja aktualizacji</h2>
 <div class="os">
 <div data-os="windows">
 <p>Pobierz nowy plik <b>.msi</b> i uruchom go. Zastępuje zainstalowaną wersję w jednym kroku i zachowuje ustawienia oraz sesję. W przypadku wersji przenośnej rozpakuj nową wersję do starego folderu, nadpisując pliki.</p>
@@ -19,7 +38,7 @@ description: Jak NotepadEX informuje o nowej wersji i jak go zaktualizować w Wi
 <p>Pobierz nowy plik <b>.dmg</b>, przeciągnij NotepadEX do folderu Aplikacje i wybierz <b>Zastąp</b>. Najpierw zamknij NotepadEX.</p>
 </div><!-- /panel -->
 <div data-os="linux">
-<p>W przypadku pakietu .deb pobierz nowy pakiet i ponownie uruchom <code>sudo apt install ./notepadex_*_amd64.deb</code>. W przypadku archiwum .tar.gz rozpakuj nową wersję do starego folderu, nadpisując pliki.</p>
+<p>Dla .deb pobierz nowy pakiet i ponownie uruchom <code>sudo apt install ./notepadex_*_amd64.deb</code>. Dla .tar.gz rozpakuj nową wersję na stary folder. Dla AppImage zastąp plik nowym.</p>
 </div><!-- /panel -->
 <div data-os="web">
 <p>Aplikacja webowa aktualizuje się sama: odśwież stronę albo zamknij i ponownie otwórz zainstalowaną aplikację. Otwarte dokumenty zostają.</p>

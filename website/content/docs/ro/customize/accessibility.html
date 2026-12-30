@@ -15,6 +15,14 @@ description: NotepadEX funcționează cu cititoare de ecran (Narrator, NVDA, JAW
 </div><!-- /os -->
 <p>Butoanele, casetele de bifare, câmpurile de editare și meniurile se descriu singure. NotepadEX descrie și ce desenează el însuși: textul și cursorul editorului, filele, butoanele ferestrei și textele dialogurilor. Descrierea este construită doar când o cere un cititor de ecran, așa că nu costă nimic când nu rulează niciunul.</p>
 
+<h2 id="reading">Citirea unui document</h2>
+<p>Un cititor de ecran primește tot documentul, nu doar ce e pe ecran: citește mai departe prin fișier, și pe caracter, cuvânt, linie sau paragraf, cu tastele lui.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> merge la următorul titlu sau funcție, iar <kbd>Alt+Page Up</kbd> la anteriorul, iar numele și linia sunt rostite. Funcționează în orice document care are o <a href="/docs/code/outline-and-breadcrumbs/">structură</a>, cu sau fără cititor de ecran.</li>
+<li>În aplicația web, titlurile și funcțiile sunt și titluri ale paginii, pentru tastele de titluri ale cititorului de ecran. Activarea unei linii pune cursorul acolo.</li>
+<li>Dintr-un document foarte lung (200.000 de linii; 50.000 în aplicația web), cititorul de ecran primește partea din jurul cursorului, care se mută odată cu el.</li>
+</ul>
+
 <h2 id="keyboard">Tastatura</h2>
 <ul>
 <li>Orice comandă de meniu, orice setare din Preferințe și orice document deschis pot fi accesate din <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
@@ -25,6 +33,7 @@ description: NotepadEX funcționează cu cititoare de ecran (Narrator, NVDA, JAW
 <h2 id="seeing">Vizibilitatea textului</h2>
 <ul>
 <li>Mărește textul cu <kbd>Ctrl</kbd> și rotița mouse-ului sau din <b>Afișare &gt; Dimensiune</b>; <b>Restabilește scalarea implicită</b> revine la normal.</li>
+<li>Mărește meniurile, filele, panourile și dialogurile cu <b>Afișare &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), până la 300%.</li>
 <li>Setează un font mai mare în <b>Setări &gt; Configuratorul de stiluri</b> (Global Styles, Global override) și un font mai mare pentru dialoguri pe pagina <b>General</b> din Preferințe.</li>
 <li>Fă cursorul mai lat și schimbă-i viteza de clipire în <b>Preferințe &gt; Editare 1</b> și evidențiază linia curentă cu un fundal sau un cadru.</li>
 <li>Alege modul luminos sau întunecat ori propriile culori cu contrast ridicat în <a href="/docs/customize/dark-mode-and-styles/">Modul întunecat</a>.</li>

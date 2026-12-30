@@ -1,5 +1,5 @@
 <!--
-title: Billentyűparancsok és a Billentyűparancs-összerendelések
+title: Billentyűparancsok és összerendelésük
 nav: Billentyűparancsok
 seo: Billentyűparancsok és összerendelésük
 description: A NotepadEX a Notepad++ billentyűparancsait használja. Bármelyiket módosíthatja a Billentyűparancs-összerendelésekben, a makrókét is.
@@ -34,11 +34,43 @@ description: A NotepadEX a Notepad++ billentyűparancsait használja. Bármelyik
 </tbody>
 </table>
 
+<p>A <a href="/docs/reference/shortcuts/">referencia</a> mindet felsorolja.</p>
+
 <h2 id="mapper">Billentyűparancs módosítása</h2>
 <ol class="steps" data-howto="Billentyűparancs módosítása a NotepadEX-ben">
 <li>Válassza a <b>Beállítások &gt; Billentyűparancs-összerendelések...</b> parancsot.</li>
 <li>Válassza ki a fület: <b>Főmenü</b>, <b>Makrók</b>, <b>Parancsok futtatása</b>, <b>Bővítményparancsok</b> vagy <b>Scintilla-parancsok</b> (a szerkesztő saját billentyűi). A <b>Szűrő</b> mezőbe gépelve megkereshet egy parancsot.</li>
-<li>Kattintson rá duplán, vagy jelölje ki, és kattintson a <b>Módosítás</b> gombra. Jelölje be szükség szerint a <b>Ctrl</b>, az <b>Alt</b> és a <b>Shift</b> négyzetet, válassza ki a billentyűt, és kattintson az <b>OK</b> gombra.</li>
+<li>Kattintson rá duplán, vagy jelölje ki, és kattintson a(z) <b>Módosítás</b> gombra. Nyomja le együtt a billentyűparancs billentyűit, majd nyomja meg az <kbd>Enter</kbd> billentyűt, vagy kattintson a(z) <b>OK</b> gombra.</li>
 </ol>
-<p>Ha egy billentyűparancsot már egy másik parancs használ, az ablak alján ütközésként jelenik meg. A <b>Szétválasztás</b> eltávolít egy billentyűparancsot, a <b>Törlés</b> pedig egy makrót vagy futtatási parancsot töröl.</p>
+<p>Ha egy billentyűparancsot már egy másik parancs használ, az ablak alján ütközés jelenik meg a másik parancs nevével. A(z) <b>Szétválasztás</b> eltávolítja a billentyűparancsot, a(z) <b>Törlés</b> pedig egy makrót vagy Futtatás-parancsot töröl.</p>
+
+<h2 id="press">Nyomja meg a billentyűket</h2>
+<p>A billentyűparancs mezője a 3. lépés ablakának megnyitásától figyel. Tartsa lenyomva a(z) <kbd>Ctrl</kbd>, <kbd>Alt</kbd> vagy <kbd>Shift</kbd> billentyűt, és nyomja meg a billentyűt: a mező mutatja, mit nyomott meg, és a NotepadEX-ben semmi más nem reagál rá. Módosításhoz nyomjon más billentyűket, vagy kattintson a mezőben a × jelre, hogy ne legyen billentyűparancs.</p>
+<p>Az <kbd>Tab</kbd>, <kbd>Enter</kbd> és <kbd>Esc</kbd> magában az ablakot vezérli. Ha valamelyiket, vagy a rendszere vagy böngészője által lefoglalt billentyűket szeretné billentyűparancsnak, jelölje be a jelölőnégyzeteket, és válassza ki a billentyűt a mező alatti listából.</p>
+
+<h2 id="place">Billentyűparancs egy helyre</h2>
+<p>Egy billentyű mást tehet a terminálban és mást máshol. A 3. lépés ablakában válassza ki a helyet a(z) <b>Works in</b> mezőben: <b>Editor</b>, <b>Terminal</b>, <b>Megnyitás Fájlkezelőben</b>, <b>Keresési eredmények</b> vagy <b>Agent Panel</b>. A billentyű ekkor csak akkor futtatja a parancsot, amikor a billentyűzet ott van, és megelőzi, amit az adott hely tenne vele. Például adja a(z) <b>Fájl &gt; Új</b> parancsnak a(z) <kbd>Ctrl+T</kbd> billentyűt a terminálban: a shell többé nem kapja meg, a szerkesztőben pedig a(z) <kbd>Ctrl+T</kbd> ugyanazt teszi, mint eddig.</p>
+<p>Egy parancsnak lehet egy mindenütt érvényes billentyűje, és minden helyen egy másik. Ugyanaz a billentyű két helyen nem ütközés.</p>
+
+<h2 id="condition">Billentyűparancs egy nyelvhez</h2>
+<p>Egy billentyű feltételhez is köthető: egy nyelven, kijelölt szöveg esetén, a Vim egyik módjában. Ugyanabban az ablakban válassza a(z) <b>Works in</b> mezőben a(z) <b>On a condition...</b> lehetőséget, és írja be a(z) <b>Condition</b> mezőt, vagy válassza ki, mit kérdez, itt: <b>Hozzáadás</b>. Az elöl lévő dokumentum az első a listában.</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="A Shortcut ablak Ctrl+Alt+U billentyűkkel, a Works in mező On a condition értékre állítva, a feltétel pedig: a szerkesztő, és a nyelv Python"><figcaption>Billentyűparancs Python-fájlokhoz.</figcaption></figure>
+<p>A feltételeket a Zed <code>keymap.json</code> fájljának <code>context</code> mezőjéhez hasonlóan kell írni:</p>
+<table>
+<thead><tr><th>Feltétel</th><th>A billentyű működik</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>Python-dokumentumokban. A szóközt tartalmazó nevet tegye idézőjelbe: <code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>a .md végű fájlokban</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>ha van kijelölt szöveg, vagy több kurzor</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>írásvédett dokumentumban, amíg a kiegészítési lista nyitva van, amíg kódrészletet tölt ki</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>a Vim vagy Helix egyik módjában: <code>normal</code>, <code>insert</code>, <code>replace</code>, <code>visual</code>, <code>helix_normal</code>, <code>helix_select</code>, <code>waiting</code> (félig beírt parancs) vagy <code>command</code> (a parancssor)</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>amíg a billentyűzet ott van</td></tr>
+<tr><td><code>debugger_running</code></td><td>amíg hibakeresés alatt áll egy program</td></tr>
+<tr><td><code>os == windows</code></td><td>egy rendszeren: <code>windows</code>, <code>macos</code>, <code>linux</code> vagy <code>web</code></td></tr>
+</tbody>
+</table>
+<p>Összekapcsolhatja őket: <code>&amp;&amp;</code> (és), <code>||</code> (vagy), <code>!</code> (nem), <code>!=</code> és zárójelekkel: <code>language == Python &amp;&amp; !selection</code>. A dokumentumra kérdező feltétel csak akkor teljesül, ha a billentyűzet a szövegében van. Ha több billentyűparancsnak ugyanaz a billentyűje, először a többet kérdező feltétel érvényesül, utána a hely, végül a mindenütt működő billentyű.</p>
+<p>A VS Code-ból importált profil magával hozza ezeket a feltételeket, például: <code>editorLangId == python</code>.</p>
+
+<h2 id="file">A billentyűparancs-fájl</h2>
 <p>A billentyűparancsok a beállításmappa <code>shortcuts.xml</code> fájljában vannak, a Notepad++ formátumában, így a sajátjait átmásolhatja a Notepad++-ból. A <b>Futtatás &gt; A shortcuts.xml érvényesítése</b> ellenőrzi a fájlt, miután kézzel szerkesztette.</p>

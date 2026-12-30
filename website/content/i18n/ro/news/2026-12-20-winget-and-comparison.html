@@ -1,0 +1,24 @@
+title: NotepadEX pe winget și 87% în comparație
+summary: winget install notepadex e în verificare, iar după v0.6.0 NotepadEX are integrate 87% din cele 72 de funcții comparate, înaintea VS Code și Zed.
+---
+<p>Două vești săptămâna aceasta: NotepadEX e pe drum spre Windows Package Manager, iar <a href="/compare/">comparația de funcții</a> a fost verificată din nou după v0.5.0 și v0.6.0.</p>
+<h2 class="heading">winget install notepadex</h2>
+<p>NotepadEX a fost trimis în catalogul Windows Package Manager ca <code>iairu.notepadex</code>, iar trimiterea este verificată de fluxul de validare și de moderatorii Microsoft. După ce e acceptată, atât e nevoie pe Windows 10 și 11:</p>
+<pre><code>winget install notepadex
+winget upgrade notepadex</code></pre>
+<p>Fiecare versiune nouă e apoi trimisă automat, așa că <code>winget upgrade</code> ține pasul cu <a href="/downloads/">pagina de descărcări</a>. Până atunci, programul de instalare .msi și arhiva portabilă .zip sunt pe pagina de descărcări, ca înainte.</p>
+<h2 class="heading">87% în comparație</h2>
+<p>Comparația punctează zece editoare și aplicații de notițe la 72 de funcții din 8 domenii și numără doar ce e integrat. Pe 17 decembrie NotepadEX avea 53 dintre ele (74%). Cu v0.5.0 și v0.6.0 are 62,5 (87%), înaintea VS Code (69%) și Zed (67%). Funcțiile care s-au schimbat:</p>
+<ul>
+  <li><strong>Editare.</strong> Modul Vim și combinațiile de taste VS Code / Sublime Text, plus verificare ortografică integrată cu dicționare Hunspell în 70 de limbi.</li>
+  <li><strong>AI.</strong> Completări în timp ce tastezi, de la un model Ollama local.</li>
+  <li><strong>Notes.</strong> Editare Markdown live, tabele CSV și Markdown, <code>[[wiki links]]</code> cu un panou de legături inverse, notițe zilnice și șabloane, plus formule și diagrame Mermaid în previzualizarea Markdown.</li>
+  <li><strong>Files.</strong> Fișiere protejate cu parolă, un dialog de tipărire nativ și export în PDF, plus fișiere deschise și salvate prin SFTP/SSH.</li>
+</ul>
+<p>v0.6.0 transformă și Folder as Workspace într-un Explorer în stil VS Code, cu Open Editors, Outline și Timeline, iar terminalul întreabă ce shell să deschidă. Ce îi lipsește încă lui NotepadEX e listat pe <a href="/compare/">pagina de comparație</a>: modele AI găzduite, proiecte SSH și containere, colaborare în timp real, plus vizualizarea de graf, etichetele și planșele aplicațiilor de notițe.</p>
+<h2 class="heading">Tot nou</h2>
+<ul>
+  <li>Meniurile și meniurile contextuale mai înalte decât ecranul pot fi acum derulate.</li>
+  <li>Pictogramele de pe bara de unelte și de pe file sunt desenate clar la orice scalare a ecranului, iar o parte mai mare din interfață este tradusă.</li>
+  <li><a href="https://github.com/iairu/notepadex/blob/main/LICENSE">Licența</a> cuprinde acum termenii ambelor proiecte din care derivă NotepadEX, Notepad++ și Zed. NotepadEX în ansamblu este sub GPL-3.0-or-later.</li>
+</ul>

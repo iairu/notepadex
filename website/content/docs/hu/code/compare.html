@@ -1,8 +1,8 @@
 <!--
-title: Fájlok összehasonlítása
+title: Fájlok és mappák összehasonlítása
 nav: Összehasonlítás
-seo: Két fájl összehasonlítása egymás mellett
-description: Dokumentum összevetése a mentett fájljával, másik dokumentummal, a vágólappal, bármely fájllal vagy az utolsó committal, szószintű eltérésekkel.
+seo: Fájlok, mappák összevetése, hármas egyesítés
+description: Hasonlítson össze fájlokat és egész mappákat a NotepadEX-ben, másoljon módosításokat bármely irányba, és egyesítsen három verziót: alap, két oldal.
 -->
 <p>A <b>Nézet &gt; Compare</b> egy dokumentumot egy másik szöveg mellett mutat, összeigazított sorokkal és színezett eltérésekkel, ahogy a Zed és a VS Code diffnézetei. Nincs szükség pluginre.</p>
 <figure><img src="/docs-img/compare.webp" alt="Két Rust-fájl egymás mellett: bal oldalon pirossal a törölt sorok, jobb oldalon zölddel a hozzáadott sorok, kiemelve a módosult szavak, a jobb szélen pedig a módosítások vonalzója"><figcaption>Egymás melletti összehasonlítás szószintű eltérésekkel.</figcaption></figure>
@@ -19,37 +19,50 @@ description: Dokumentum összevetése a mentett fájljával, másik dokumentumma
 <tr><td>Compare with Last Commit</td><td>A fájl, ahogy a git utoljára commitolta (asztali program)</td></tr>
 </tbody>
 </table>
-<p>Terminálból a <code>notepadex --diff old.txt new.txt</code> azonnal megnyit egy összehasonlítást, így a NotepadEX a git diffeszközeként is használható.</p>
+<p>Terminálból a(z) <code>notepadex --diff old.txt new.txt</code> azonnal megnyitja az összehasonlítást; két mappát mappaként hasonlít össze.</p>
 
 <h2>Az összehasonlítás olvasása és használata</h2>
 <ul>
 <li>A másik szöveg bal oldalon, az Ön dokumentuma jobb oldalon van; a <b>Swap Sides</b> felcseréli őket.</li>
 <li>A törölt sorok pirosak, a hozzáadottak zöldek, a módosult sorok mindkét oldalon megjelennek a módosult szavak kiemelésével, a sraffozott hézagok pedig ott állnak, ahol az egyik oldalon nincs sor.</li>
+<li>A csak helyet cserélt blokk mindkét oldalon lila a piros és zöld helyett, például <b>Moved to line 27</b> címkével. Kattintson a címkére, hogy a másik helyére ugorjon.</li>
 <li>A <b>Next Change</b> (<kbd>Alt+Down</kbd>) és a <b>Previous Change</b> (<kbd>Alt+Up</kbd>) végiglépked a módosításokon; a jobb oldali vonalzó mindet mutatja.</li>
-<li>Kattintson az oszlopok közötti nyílra, hogy egy módosítást a másik oldalról átmásoljon a dokumentumába.</li>
+<li>Kattintson az oszlopok közötti nyílra, hogy a módosítást arra az oldalra másolja, amelyre mutat. Ha a másik oldal fájl, az a módosítással egy lapon nyílik meg, menthetően vagy visszavonhatóan.</li>
 <li>Az <b>Ignore Whitespace</b> és az <b>Ignore Case</b> megváltoztatja, mi számít módosításnak.</li>
-<li>Az összehasonlítás befejezéséhez nyomja meg az <kbd>Esc</kbd> billentyűt, vagy válassza a <b>Close Compare</b> parancsot.</li>
+<li>Nyomja meg az <kbd>Esc</kbd> billentyűt, vagy válassza a(z) <b>Close Compare</b> parancsot az összehasonlítás befejezéséhez.</li>
 </ul>
 
 <h2>Szerkesztés az összehasonlításban</h2>
-<p>Mindkét oldal szerkesztő: kattintson az egyikbe és írjon, a különbségek követik. A visszavonás, a vágólap és a <b>Save</b> arra az oldalra hat, amelyikben éppen van. A meg nem nyitott fájl az első módosítással egy lapon nyílik meg. A mentett fájl, az utolsó commit, a vágólap és a helyi előzmények verziói nem módosíthatók, csak kijelölhetők és másolhatók.</p>
+<p>Mindkét oldal szerkesztő: kattintson az egyikbe, gépeljen, és a különbségek követik. A kijelölés, a vágólap, a visszavonás és az ismétlés ugyanúgy működik, mint máskor, a Szerkesztés menü parancsaival és a(z) <b>Mentés</b> paranccsal pedig arra az oldalra hatnak, amelyikben éppen van. A név utáni csillag azt jelzi, hogy azon az oldalon mentendő módosítás van.</p>
+<ul>
+<li>Ha a másik oldal egy megnyitott dokumentum, azt a dokumentumot szerkeszti.</li>
+<li>Ha egy meg nem nyitott fájl, az első módosításával egy lapon nyílik meg az összehasonlítás mögött.</li>
+<li>A mentett fájl, az utolsó commit és a vágólap nem módosítható. Szöveget kijelölhet és másolhat belőlük.</li>
+</ul>
 
 <h2>Mappák összehasonlítása</h2>
-<p>A <b>Nézet &gt; Compare &gt; Compare Folders…</b> két mappát mutat egymás mellett, egyetlen fában (asztali változat). Az eltérő fájlok kékek, a csak bal oldaliak pirosak, a csak jobb oldaliak zöldek; az azonos fájlok kezdetben rejtve vannak.</p>
+<p>A(z) <b>Nézet &gt; Compare &gt; Compare Folders…</b> két mappát egyetlen faként, egymás mellett mutat (asztali program). Az Explorerben kattintson jobb gombbal egy mappára vagy fájlra, válassza a(z) <b>Select for Compare</b> parancsot, majd kattintson jobb gombbal egy másikra, és válassza a(z) <b>Compare with Selected</b> parancsot.</p>
 <ul>
-<li>Kattintson duplán egy fájlra a két változatának összehasonlításához.</li>
-<li>A <b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) és a <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) megerősítés után átmásolja a kijelölt fájlokat és mappákat; a lecserélt fájlok megmaradnak a <a href="/docs/files/local-history/">helyi előzményekben</a>.</li>
+<li>Az eltérő fájlok kékek, a csak bal oldalon lévők pirosak, a csak jobb oldalon lévők zöldek. A felső gombok megjelenítik vagy elrejtik az egyes fajtákat; az azonos fájlok eleinte rejtve vannak.</li>
+<li>Kattintson duplán egy fájlra (vagy nyomja meg az <kbd>Enter</kbd> billentyűt) a két verzió összehasonlításához, és ott bármely irányba másolhat egyes módosításokat.</li>
+<li>A(z) <b>Copy to Left</b> (<kbd>Ctrl+Left</kbd>) és a(z) <b>Copy to Right</b> (<kbd>Ctrl+Right</kbd>) átmásolja a kijelölt fájlokat és mappákat. Előbb rákérdez, a lecserélt fájlok a Lomtárba kerülnek. A csak a másik oldalon lévő fájlok megmaradnak.</li>
+<li>Jobb kattintásra elérhető a(z) <b>Delete Left</b> és a(z) <b>Delete Right</b>, amelyek a fájlokat a Lomtárba helyezik.</li>
+<li>A(z) <b>Leave out</b> mezőben nevezheti meg a kihagyandó fájlokat és mappákat a(z) <code>*</code> és <code>?</code> jellel, <code>;</code> jellel elválasztva. A(z) <b>Ignore Line Endings</b> azonosnak tekinti a csak windowsos és unixos sorvégződésben eltérő szövegeket.</li>
 </ul>
 
-<h2>Háromutas egyesítés</h2>
-<p>Az egyesítő szerkesztő egymás mellett mutatja a jelenlegi változatot, a közös alapot és a bejövő változatot, alattuk pedig az eredményt a szokásos szerkesztőben. Megnyitása: <b>Nézet &gt; Compare &gt; Three-Way Merge…</b>, vagy a <b>Merge</b> gomb a <a href="/docs/code/git/">Git panelen</a>.</p>
+<h2>Hármas egyesítés</h2>
+<p>Az egyesítő szerkesztő egymás mellett mutatja az aktuális verziót, a közös alapot és a bejövő verziót, alattuk pedig az eredményt a normál szerkesztőben. Megnyithatja a(z) <b>Nézet &gt; Compare &gt; Three-Way Merge…</b> paranccsal, vagy git-ütközést tartalmazó fájlnál a <a href="/docs/code/git/">Git panel</a> <b>Merge</b> parancsával.</p>
 <ul>
-<li>A csak egyik oldalon végzett módosítások már benne vannak az eredményben. Ütközésnél jelölje be: <b>Current</b>, <b>Incoming</b> vagy <b>Base</b>; ha mindkét oldalt bejelöli, mindkettő megmarad.</li>
-<li>Az eredménybe írhat is. A <b>Complete Merge</b> elmenti, ha nem maradt ütközés, és a git-fájlt megoldottnak jelöli.</li>
+<li>A csak az egyik oldalon történt módosítások már benne vannak az eredményben; vegye ki a pipát, ha ki szeretne hagyni egyet.</li>
+<li>Ütközésnél jelölje be a(z) <b>Current</b>, <b>Incoming</b> vagy <b>Base</b> lehetőséget. Ha mindkét oldalt bejelöli, mindkettő megmarad, a bejelölés sorrendjében. A(z) <b>Combine</b> akkor jelenik meg, ha a két oldal ugyanazon sorok különböző szavait módosította.</li>
+<li>Az eredménybe gépelhet is, és a visszavonás mindenre működik.</li>
+<li>A(z) <kbd>Alt+Down</kbd> és a(z) <kbd>Alt+Up</kbd> a következő és az előző ütközésre ugrik. A(z) <b>More</b> egy oldalt alkalmaz minden nyitott ütközésre, elrejti az alapot, vagy újrakezdi.</li>
+<li>A(z) <b>Complete Merge</b> menti az eredményt, ha nem maradt ütközés, és a git-fájlt megoldottnak jelöli.</li>
 </ul>
+<p>Terminálból: <code>notepadex --merge current.txt incoming.txt base.txt result.txt</code>. Az alap és az eredmény elhagyható.</p>
 
 <h2>Használat a gitből</h2>
-<p>A <b>Nézet &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> úgy állítja be a gitet, hogy a <code>git mergetool</code> az egyesítő szerkesztőt nyissa meg, a <code>git difftool</code> pedig fájlokat és mappákat hasonlítson össze.</p>
+<p>A(z) <b>Nézet &gt; Git &gt; Use NotepadEX as Git's Merge Tool…</b> megmutatja, milyen beállításokat ad a globális git-konfigurációhoz, majd elvégzi a beállítást. Ezután a(z) <code>git mergetool</code> az ütköző fájlokat az egyesítő szerkesztőben nyitja meg, a(z) <code>git difftool</code> fájlokat, a(z) <code>git difftool --dir-diff</code> mappákat hasonlít össze. Mindegyik saját ablakban nyílik meg; ha úgy zárja be, hogy az egyesítés nincs befejezve, a git úgy értesül, hogy a fájl nincs megoldva.</p>
 
 <h2>Összehasonlítás egy régebbi verzióval</h2>
-<p>A <a href="/docs/files/local-history/">helyi előzmények</a> minden fájl korábbi mentéseit megőrzik. A <b>Fájl &gt; Local History &gt; Compare with Previous Version</b> a dokumentumot az utolsó előtti mentéssel hasonlítja össze.</p>
+<p>Korábbi verziókkal való összehasonlításhoz tartsa a fájljait <a href="/docs/files/local-history/">gitben</a>.</p>

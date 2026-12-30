@@ -15,11 +15,40 @@ description: Szukaj i zamieniaj w folderze i jego podfolderach za pomocą Szukaj
 <li>Zaznacz <b>W podfolderach</b>, aby szukać także głębiej, oraz <b>W ukrytych folderach</b>, aby uwzględnić foldery takie jak <code>.git</code>.</li>
 <li>Kliknij <b>Znajdź wszystko</b>.</li>
 </ol>
+<p>Dopasowania pojawiają się w panelu w miarę ich znajdowania, gdy wyszukiwanie trwa. Linia nad nimi liczy przeszukane pliki. Aby zakończyć wcześniej, kliknij <b>Stop</b> tam lub w oknie, gdzie zastępuje <b>Znajdź wszystko</b>: znalezione dotąd dopasowania zostają.</p>
 <p>Uwzględnianie wielkości liter, całe wyrazy i tryb szukania, w tym <a href="/docs/search/regular-expressions/">wyrażenia regularne</a>, działają tak samo jak w pojedynczym dokumencie.</p>
 
 <h2>Zamiana w plikach</h2>
-<p>Wypełnij pole <b>Zamień na</b> i kliknij <b>Zamień w plikach</b>. NotepadEX prosi o potwierdzenie, a potem zmienia i zapisuje każdy pasujący plik, także pliki, które nie są otwarte.</p>
-<div class="callout warn"><p><b>Zamiany w plikach nie można cofnąć</b> w plikach, które nie były otwarte, ponieważ są one od razu zapisywane. Najpierw użyj <b>Znajdź wszystko</b>, aby sprawdzić wystąpienia, i pracuj w folderze pod kontrolą gita, gdzie panel <a href="/docs/code/git/">Git</a> pokazuje i wycofuje zmiany.</p></div>
+<p>Wypełnij <b>Zamień na</b> i kliknij <b>Zamień w plikach</b>. NotepadEX szuka w tle i najpierw wyświetla każdą zmianę, z linią przed i po. Nic jeszcze się nie zmienia.</p>
+<ol class="steps">
+<li>Odznacz zmiany, których nie chcesz, lub cały plik. Kliknij linię, aby ją zobaczyć w edytorze.</li>
+<li>Kliknij <b>Replace … matches in … files</b>. <b>Stop</b> kończy wcześniej, a to, co dotąd zmieniono, można cofnąć.</li>
+<li>Aby to cofnąć, kliknij <b>Cofnij</b> lub później wybierz <b>Szukaj &gt; Undo Replace in Files</b>. Przywraca wszystkie pliki naraz. Wybierz ponownie, aby cofnąć poprzednią zamianę.</li>
+</ol>
+<p>Otwarte dokumenty są zmieniane w edytorze i niezapisywane. Pozostałe pliki są zapisywane od razu.</p>
+<p>Plik jest pomijany, a okno mówi dlaczego, gdy zmieniono go po wyszukiwaniu, gdy jest chroniony przed zapisem lub gdy jego kodowanie nie pomieści nowego tekstu.</p>
+
+<p>W <a href="/docs/files/sftp/">folderze zdalnym</a> pliki są zmieniane na serwerze, na tych samych zasadach. Cały nowy tekst jest wysyłany przed zmianą pierwszego pliku, więc utracone połączenie nie zostawia żadnego pliku zapisanego do połowy.</p>
+
+<h2 id="undo">Cofanie zamiany po ponownym uruchomieniu</h2>
+<p>Zamianę można cofnąć przez 30 dni, także po zamknięciu lub awarii NotepadEX. Dla zamiany sprzed uruchomienia NotepadEX najpierw mówi, co zamieniono, w ilu plikach i kiedy, a cofa po kliknięciu <b>Cofnij</b>. Jeśli NotepadEX zamknięto w trakcie zamiany, informuje o tym przy następnym uruchomieniu.</p>
+<ul>
+<li>Przechowywanych jest 20 ostatnich zamian. Pliki zmienione po zamianie są pomijane.</li>
+<li>Do cofnięcia potrzebny jest też zamieniony tekst. Jest <a href="/docs/files/sessions-and-backup/#encryption">zaszyfrowany jak niezapisany tekst</a>.</li>
+<li>Zmiany w otwartych <a href="/docs/files/password-protected-files/">dokumentach chronionych hasłem</a> można cofnąć tylko do zamknięcia NotepadEX.</li>
+<li>W aplikacji webowej cofanie działa do zamknięcia strony.</li>
+</ul>
+
+<h2 id="big-projects">Duże projekty</h2>
+<p>NotepadEX prowadzi indeks folderów w <a href="/docs/files/workspace-and-projects/">Eksploratorze</a>, więc wyszukiwanie otwiera tylko pliki mogące zawierać dopasowanie. Nic nie trzeba konfigurować: indeks powstaje w tle po otwarciu folderu, a każdy inny folder dostaje go po dwukrotnym przeszukaniu w tej samej sesji.</p>
+<ul>
+<li>Wyniki są takie same jak bez indeksu. Każde wyszukiwanie sprawdza rozmiar i czas każdego pliku i czyta te, które się zmieniły.</li>
+<li>Najwięcej zyskują rzadkie słowa. Wyszukiwanie jednego lub dwóch znaków albo czegoś zawartego w większości plików nadal czyta pliki.</li>
+<li>Wyszukiwanie znajdujące miliony dopasowań wyświetla je wszystkie, a panel nadal przewija się płynnie, także z <b>Zawijaj długie wiersze</b>. Z bardzo długiej linii, jak w zminifikowanym pliku, panel pokazuje pierwsze 2048 znaków, jak Notepad++. Kopiowanie daje całą linię.</li>
+<li>Indeks jest w <code>search-index</code> w folderze ustawień tego komputera i nie jest synchronizowany. Zawiera nazwy plików i to, które trójki znaków w nich występują, a nie ich tekst. Możesz go usunąć w dowolnej chwili.</li>
+<li>Pliki, które OneDrive lub iCloud Drive trzyma tylko online, nie są pobierane do indeksu.</li>
+<li>Foldery zdalne są przeszukiwane na serwerze, bez indeksu. Aplikacja webowa też go nie ma.</li>
+</ul>
 
 <h2>Szukaj w projektach</h2>
 <p>Karta <b>Szukaj w projektach</b> przeszukuje pliki z <a href="/docs/files/workspace-and-projects/">paneli projektów</a> zamiast folderu. Zaznacz panel 1., 2. lub 3. projektu, a potem kliknij <b>Znajdź wszystko</b> lub <b>Zamień w projektach</b>.</p>

@@ -1,7 +1,7 @@
 <!--
 title: Visualizzatori di immagini e PDF
 seo: Visualizza immagini e file PDF in NotepadEX
-description: NotepadEX mostra immagini e PDF nella loro scheda: ingrandisci, adatta, cerca e copia il testo dei PDF, oppure aprili come testo come Notepad++.
+description: NotepadEX mostra immagini e PDF nella scheda invece che come byte: zoom, adatta, copia il testo da immagini e PDF, o aprili come testo.
 -->
 <p>Apri un'immagine o un PDF in Notepad++ e ottieni una schermata di caratteri binari. NotepadEX li mostra come devono essere visti, come fa Zed, e ti permette comunque di aprire i byte come testo quando è ciò che vuoi.</p>
 
@@ -11,11 +11,14 @@ description: NotepadEX mostra immagini e PDF nella loro scheda: ingrandisci, ada
 <ul>
 <li>Ingrandisci con <kbd>Ctrl</kbd> e la rotellina del mouse, <kbd>Ctrl+Plus</kbd> e <kbd>Ctrl+Minus</kbd>, oppure con i pulsanti. <b>Fit</b> adatta l'immagine alla scheda e <b>100%</b> la mostra alla sua dimensione reale.</li>
 <li>Trascina l'immagine per spostarla quando è più grande della scheda.</li>
+<li><kbd>Ctrl+C</kbd> o <b>Modifica &gt; Copia</b> copia l'intera immagine, nella sua dimensione, per incollarla in un altro programma.</li>
 <li><b>Open as Text</b>, oppure <b>Visualizza &gt; Show Image as Text</b>, mostra i byte del file nell'editor.</li>
+<li><b>Copy Text</b> legge il testo nell'immagine e lo copia negli appunti. Fai clic destro su di esso per <b>Open Text from Picture in New Tab</b>.</li>
 </ul>
+<p>Anche nei documenti le immagini di testo diventano testo. Incolla uno screenshot con <kbd>Ctrl+V</kbd> in un documento e il suo testo viene incollato al cursore, oppure usa <b>Modifica &gt; Paste Text from Picture (OCR)</b>. Il testo viene letto sul tuo computer da un motore OCR integrato che legge l'alfabeto latino. I suoi modelli (12 MB) vengono scaricati al primo utilizzo.</p>
 <div class="os">
-<div data-os="windows,mac,linux" data-label="Desktop"><p>Tutti i formati elencati sopra si aprono nel visualizzatore.</p></div><!-- /panel -->
-<div data-os="web" data-label="App web"><p>L'app web mostra nel visualizzatore i file PNG, BMP e ICO; le altre immagini si aprono come testo.</p></div><!-- /panel -->
+<div data-os="windows,mac,linux" data-label="Desktop"><p>Tutti i formati sopra si aprono nel visualizzatore, e il testo delle immagini si può copiare.</p></div><!-- /panel -->
+<div data-os="web" data-label="App web"><p>L'app web mostra i file PNG, BMP e ICO nel visualizzatore; le altre immagini si aprono come testo. La lettura del testo delle immagini è solo nell'app desktop.</p></div><!-- /panel -->
 </div><!-- /os -->
 
 <h2 id="pdf">File PDF</h2>
@@ -25,20 +28,40 @@ description: NotepadEX mostra immagini e PDF nella loro scheda: ingrandisci, ada
 <li><b>Page</b>: la pagina in cui ti trovi. Scrivi un numero per andare a quella pagina.</li>
 <li><b>Zoom</b>: <b>Automatic</b>, <b>Fit Width</b> o <b>Fit Page</b>, oppure i pulsanti &minus; e +. Funzionano anche <kbd>Ctrl</kbd> con la rotellina del mouse, <kbd>Ctrl+Plus</kbd>, <kbd>Ctrl+Minus</kbd> e <kbd>Ctrl+0</kbd>.</li>
 <li><b>Search</b>: premi <kbd>Ctrl+F</kbd>, scrivi, poi <kbd>Enter</kbd> e <kbd>Shift+Enter</kbd> per il risultato successivo e precedente.</li>
+<li><b>Visualizza</b>: una pagina dopo l'altra, due pagine affiancate, o due con una copertina. La carta può essere originale, seppia o scura. Le immagini mantengono i loro colori sulla carta scura. NotepadEX ricorda entrambe le scelte.</li>
 <li>Trascina sul testo per selezionarlo. <kbd>Ctrl+C</kbd> lo copia e <kbd>Ctrl+A</kbd> lo seleziona tutto.</li>
 </ul>
+<p>Un PDF protetto da password la chiede quando lo apri.</p>
 <figure><img src="/docs-img/pdf-search.webp" alt="Una parola trovata in un PDF, con i risultati evidenziati sulla pagina"><figcaption>Ricerca in un PDF con Ctrl+F.</figcaption></figure>
 <figure><img src="/docs-img/pdf-selection.webp" alt="Un paragrafo di un PDF selezionato con il mouse, pronto da copiare"><figcaption>Selezione del testo da copiare.</figcaption></figure>
 
-<h3 id="pdf-review">Commentare e compilare i PDF</h3>
+<figure><img src="/docs-img/pdf-thumbnails.webp" alt="Un PDF con piccole immagini delle sue pagine in un pannello a sinistra, con la pagina corrente segnata"><figcaption>Miniature delle pagine.</figcaption></figure>
+
+<h3 id="pdf-review">Rivedere e compilare PDF</h3>
+<figure><img src="/docs-img/pdf-review.webp" alt="Un PDF con testo evidenziato, l'elenco dei commenti a sinistra e un commento in fase di scrittura"><figcaption>Evidenziazioni e commenti.</figcaption></figure>
 <ul>
-<li><b>Contents</b>: il sommario del PDF in un pannello a sinistra e, accanto, <b>Comments</b>, l'elenco di tutti i commenti. Fai clic su una voce per raggiungerla.</li>
-<li><b>Collegamenti</b>: Un clic porta alla pagina o apre l'indirizzo web. ⏴ nell'intestazione riporta indietro.</li>
-<li><b>Highlight</b>: seleziona il testo e premi <b>Highlight</b>, oppure premilo prima e trascina sul testo. Il punto accanto contiene i colori, <b>Underline</b> (sottolineato) e <b>Strikethrough</b> (barrato).</li>
-<li><b>Comment</b>: commenta il testo selezionato o il punto su cui fai clic subito dopo. Fai clic su un commento o un'evidenziazione per modificarlo, rispondere o eliminarlo.</li>
-<li><b>Moduli</b>: fai clic su un campo per scrivere, spuntare o scegliere. <kbd>Tab</kbd> passa al campo successivo.</li>
+<li><b>Contents</b>: apre un pannello a sinistra con l'indice del PDF, <b>Comments</b>, l'elenco di tutti i commenti, e <b>Thumbnails</b>, piccole immagini delle pagine. Fai clic su una voce o un'immagine per andarci. Trascina il bordo del pannello per affiancare più o meno miniature. NotepadEX ricorda quale dei tre hai usato per ultimo.</li>
+<li><b>Indirizzo internet</b>: fai clic su uno per andare alla sua pagina o aprire il suo indirizzo web. ⏴ nell'intestazione ti riporta indietro.</li>
+<li><b>Highlight</b>: seleziona il testo e premi <b>Highlight</b>, oppure premilo prima e trascina sul testo. Il punto accanto contiene i colori, <b>Sottolineato</b> e <b>Strikethrough</b>.</li>
+<li><b>Commento</b>: commenta il testo selezionato, o il punto su cui fai clic dopo. Fai clic su un commento o un'evidenziazione per modificarlo, rispondere o eliminarlo.</li>
+<li><b>Moduli</b>: fai clic su un campo per digitare, spuntare o scegliere. <kbd>Tab</kbd> passa al campo successivo.</li>
 </ul>
-<p>Le modifiche diventano parte del PDF, quindi le mostrano anche gli altri programmi PDF. <kbd>Ctrl+S</kbd> le salva e <kbd>Ctrl+Z</kbd> le annulla. I PDF cifrati si possono leggere ma non modificare, e gli script nei moduli non vengono eseguiti.</p>
+<p>Le modifiche diventano parte del PDF, quindi le mostrano anche altri programmi PDF. <kbd>Ctrl+S</kbd> le salva e <kbd>Ctrl+Z</kbd> le annulla. I PDF cifrati si possono leggere ma non modificare, e gli script nei moduli non vengono eseguiti.</p>
+
+<h3 id="pdf-edit">Modificare PDF</h3>
+<p>Premi <b>Edit PDF</b> nell'intestazione. Compare una barra con gli strumenti, e le righe di testo e le immagini della pagina ricevono una cornice quando vi passi sopra il puntatore.</p>
+<ul>
+<li><b>Testo</b>: fai clic su una riga e sovrascrivila. <kbd>Enter</kbd> conserva la modifica ed <kbd>Esc</kbd> la scarta. Trascina una riga, o premi i tasti freccia, per spostarla (con <kbd>Shift</kbd> a passi più grandi). La barra contiene dimensione e colore, e <kbd>Del</kbd> la elimina. Ogni riga è a sé: le righe sottostanti non si spostano.</li>
+<li><b>Pictures</b>: trascina un'immagine per spostarla, o i suoi angoli per ridimensionarla. <b>Picture&hellip;</b> ne mette una tua sulla pagina.</li>
+<li><b>Caselle di testo e disegni</b>: <b>Text Box</b>, <b>Pen</b>, linee, frecce, rettangoli ed ellissi, con colore, riempimento, spessore della linea e opacità. Tieni premuto <kbd>Shift</kbd> per una linea orizzontale, un quadrato o un cerchio.</li>
+<li><b>Pages</b>: il menu <b>Page</b> ruota, duplica, elimina ed estrae pagine, e inserisce pagine vuote o di un altro PDF. Sotto <b>Thumbnails</b>, seleziona più pagine con <kbd>Ctrl</kbd> o <kbd>Shift</kbd>, trascinale in un nuovo ordine o fai clic destro su di esse.</li>
+</ul>
+<p>Una modifica viene aggiunta alla fine del PDF, così è rapida e gli altri programmi mostrano le stesse pagine. Il file contiene quindi ancora ciò che hai eliminato. Per dare un PDF senza di esso, scegli <b>Page &gt; Save Clean Copy&hellip;</b>, che scrive un nuovo file con solo ciò che le pagine mostrano ora.</p>
+
+<h2 id="protection">Protezione da file dannosi</h2>
+<p>Un'immagine o un PDF di uno sconosciuto può essere creato per attaccare il programma che lo apre. Nell'app desktop, NotepadEX legge quindi immagini e PDF in un processo separato e isolato, che non può aprire i tuoi file, usare internet né avviare altri programmi. Se un file dannoso lo manda in crash, solo quel file resta chiuso: NotepadEX e i tuoi documenti continuano.</p>
+<p>Anche i file Word, EPUB ed Excel e le pagine web che importi vengono letti così, ciascuno in un processo proprio.</p>
+<p>Se il tuo sistema non permette a NotepadEX di avviare il processo isolato, NotepadEX lo dice e non legge il file. <b>Open Without Protection</b>, o <b>Continue Without Protection</b> per i file Office, legge i file senza di esso finché non chiudi NotepadEX. Usalo solo per file di cui ti fidi.</p>
 
 <h2 id="turn-off">Disattivare i visualizzatori</h2>
 <p>Per aprire sempre immagini o file PDF come testo, come fa Notepad++, togli la spunta a <b>Visualizza &gt; Image Viewer</b> o <b>Visualizza &gt; PDF Viewer</b>. <b>Open as Text</b> nell'intestazione del visualizzatore lo fa per un solo file.</p>

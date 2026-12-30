@@ -15,6 +15,14 @@ description: NotepadEX funziona con gli screen reader (Narrator, NVDA, JAWS, Voi
 </div><!-- /os -->
 <p>Pulsanti, caselle di controllo, campi di testo e menu si descrivono da soli. NotepadEX descrive anche ciò che disegna da sé: il testo e il cursore dell'editor, le schede, i pulsanti della finestra e i testi delle finestre di dialogo. La descrizione viene costruita solo quando uno screen reader la richiede, quindi non costa nulla se non ce n'è uno in esecuzione.</p>
 
+<h2 id="reading">Leggere un documento</h2>
+<p>Uno screen reader riceve l'intero documento, non solo ciò che è sullo schermo: continua a leggere nel file, e per carattere, parola, riga o paragrafo con i propri tasti.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> va al titolo o alla funzione successiva e <kbd>Alt+Page Up</kbd> a quella precedente, e ne vengono annunciati nome e riga. Funzionano in ogni documento che ha una <a href="/docs/code/outline-and-breadcrumbs/">struttura</a>, con o senza screen reader.</li>
+<li>Nell'app web, titoli e funzioni sono anche titoli della pagina, per i tasti di navigazione tra titoli dello screen reader. Attivando una riga vi si porta il cursore.</li>
+<li>Di un documento molto lungo (200.000 righe; 50.000 nell'app web) lo screen reader riceve la parte attorno al cursore, che si sposta con esso.</li>
+</ul>
+
 <h2 id="keyboard">Tastiera</h2>
 <ul>
 <li>Ogni comando dei menu, ogni impostazione delle Preferenze e ogni documento aperto si possono raggiungere dalla <a href="/docs/customize/title-bar-and-palette/">palette dei comandi</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
@@ -25,6 +33,7 @@ description: NotepadEX funziona con gli screen reader (Narrator, NVDA, JAWS, Voi
 <h2 id="seeing">Vedere il testo</h2>
 <ul>
 <li>Ingrandisci il testo con <kbd>Ctrl</kbd> e la rotellina del mouse, oppure con <b>Visualizza &gt; Ingrandimento</b>; <b>Ripristina l'ingrandimento predefinito</b> torna indietro.</li>
+<li>Ingrandisci menu, schede, pannelli e finestre di dialogo con <b>Visualizza &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), fino al 300%.</li>
 <li>Imposta un carattere più grande in <b>Configurazione &gt; Configuratore di stili</b> (Global Styles, Global override), e un carattere più grande per le finestre di dialogo nella pagina <b>Generale</b> delle Preferenze.</li>
 <li>Rendi il cursore più largo e cambiane la velocità di lampeggio in <b>Preferenze &gt; Modifica 1</b>, ed evidenzia la riga corrente con uno sfondo o una cornice.</li>
 <li>Scegli la modalità chiara o scura, o colori tuoi ad alto contrasto, in <a href="/docs/customize/dark-mode-and-styles/">Modalità scura</a>.</li>

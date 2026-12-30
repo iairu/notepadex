@@ -15,10 +15,35 @@ description: Soluzioni ai problemi comuni di NotepadEX: il primo avvio, una fine
 
 <h2 id="window">La finestra non compare o ha un aspetto strano</h2>
 <ul>
-<li>NotepadEX disegna con OpenGL. Su un computer o una macchina virtuale senza driver grafici funzionanti, aggiorna prima i driver.</li>
+<li id="graphics">NotepadEX disegna con OpenGL. Su Windows senza un driver OpenGL funzionante, per esempio su un desktop remoto, in una macchina virtuale o con un driver vecchio, usa invece DirectX 12, se necessario senza scheda grafica. <b>? &gt; Informazioni di debug</b> mostra quale usa, dopo <b>Graphics</b>.</li>
+<li>Se su Windows la finestra si apre ma appare in modo errato, chiudi NotepadEX e avvialo con <code>notepadex -graphics=directx</code>, o con <code>notepadex -graphics=software</code> per disegnare senza la scheda grafica, cosa più lenta. Per disegnare sempre con un altro metodo o un'altra scheda grafica, anche su Linux, sceglili in <a href="/docs/customize/preferences/#graphics">Preferenze &gt; Graphics</a>. Se NotepadEX non funziona con la tua scelta, torna indietro da solo.</li>
+<li id="rendering-mode">Se su Windows le lettere appaiono sbagliate o troppo sottili, prova un'altra <b>modalità di rendering</b> in <b>Preferenze &gt; Varie</b>: GDI, DirectWrite o DirectWrite su un DC GDI, che segue le impostazioni ClearType di Windows per il contrasto. Cambia subito. Le modalità disegnano le lettere in modo diverso; colonne e legature restano le stesse.</li>
+<li>Se un messaggio dice che la finestra non può essere disegnata, aggiorna il driver della scheda grafica o della macchina virtuale. Il messaggio elenca ciò che è stato provato.</li>
+<li>Se un driver grafico fa chiudere NotepadEX durante l'avvio, <a href="#safe-start">avvialo in sicurezza</a>: su Windows, un avvio sicuro disegna con DirectX invece che con OpenGL.</li>
 <li>Se NotepadEX si apre fuori dallo schermo dopo che hai cambiato monitor, avvialo con <code>notepadex -x0 -y0</code> per posizionarlo in alto a sinistra.</li>
 <li>Se la barra del titolo non si adatta al tuo desktop, spunta <b>Use the system's title bar</b> in <a href="/docs/customize/title-bar-and-palette/">Preferenze &gt; Title Bar</a>.</li>
 </ul>
+
+<h2 id="safe-start">NotepadEX si chiude o si blocca subito dopo l'avvio</h2>
+<p>Aprilo di nuovo. Se NotepadEX è andato in crash, o si è bloccato finché non l'hai terminato, entro i primi 20 secondi, chiede come avviarsi stavolta:</p>
+<ul>
+<li><b>Start Safely</b> esclude plugin, script di avvio, estensioni di Zed e l'ultima sessione. Non viene eliminato nulla: la sessione e il testo non salvato si aprono al successivo avvio normale. Un avvio sicuro non ha una sessione propria, quindi salva ciò che scrivi lì. <b>Restart Normally</b> nella sua finestra <b>Safe Start</b> lo termina.</li>
+<li><b>Return to</b> la versione precedente compare quando NotepadEX è stato aggiornato e la nuova versione non si è ancora avviata bene. Vedi <a href="/docs/getting-started/updating/#return">Aggiornamento</a>.</li>
+<li><b>Start Normally</b> riprova con tutto.</li>
+</ul>
+<p>Su Windows i pulsanti si chiamano <b>Sì</b>, <b>No</b>, <b>Conferma</b> e <b>Annulla</b>, e il testo dice cosa fa ciascuno. Per avviare in sicurezza in qualsiasi momento, esegui <code>notepadex -safeStart</code>.</p>
+
+<h2 id="slow-start">NotepadEX si avvia lentamente</h2>
+<p><b>? &gt; Informazioni di debug</b> mostra quanto è durato questo avvio e i suoi tre passaggi più lunghi, dopo <b>Start</b>. Gli ultimi 20 avvii sono in <code>starts.log</code> nella cartella delle impostazioni di questo computer, così puoi controllare in seguito uno lento. Il file contiene passaggi e tempi, nessun nome dei tuoi file. Su Windows la sua prima riga è il tempo prima che iniziasse il codice di NotepadEX, che va a Windows e ai programmi antivirus.</p>
+<p>Se <a href="{{newissue}}">segnali un avvio lento</a>, allega quel file.</p>
+
+<h2 id="freeze">NotepadEX si blocca o una sua parte non funziona</h2>
+<p>Quando una parte di NotepadEX non funziona, o la finestra non risponde per più di un secondo, NotepadEX scrive un rapporto sul tuo computer. <b>? &gt; Crash Reports...</b> li elenca:</p>
+<ul>
+<li><b>Show Report</b> ne apre uno. Un rapporto di blocco dice in che punto del programma NotepadEX si è bloccato, cosa era in esecuzione e per quanto. Non contiene nomi né testo dei tuoi documenti.</li>
+<li><b>Report on GitHub...</b> apre una nuova issue nel browser, e la cartella con il rapporto da allegare. NotepadEX non invia mai un rapporto da sé.</li>
+</ul>
+<p>Se hai dovuto terminare NotepadEX mentre era bloccato, l'avvio successivo mostra il rapporto, e i tuoi <a href="/docs/files/sessions-and-backup/#snapshot">documenti non salvati</a> tornano. L'app web non scrive rapporti.</p>
 
 <h2 id="reset">Partire con impostazioni pulite</h2>
 <p>Per capire se un problema è causato da un'impostazione, avvia una volta con una cartella delle impostazioni vuota, senza toccare la tua:</p>
@@ -28,6 +53,7 @@ description: Soluzioni ai problemi comuni di NotepadEX: il primo avvio, una fine
 <h2 id="plugins">Un plugin o un'estensione si comporta male</h2>
 <ul>
 <li>Avvia con <code>notepadex -noPlugin</code> per partire senza i plugin di Notepad++.</li>
+<li>Se a un plugin di Notepad++ manca qualcosa, fallo <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">girare dentro NotepadEX</a>.</li>
 <li>Disattiva le estensioni una alla volta in <b>Zed Extensions &gt; Zed Extensions Manager</b>.</li>
 </ul>
 
@@ -37,7 +63,7 @@ description: Soluzioni ai problemi comuni di NotepadEX: il primo avvio, una fine
 <h2 id="unsaved">Ho chiuso NotepadEX e il mio testo è sparito</h2>
 <ul>
 <li>Con lo <a href="/docs/files/sessions-and-backup/#snapshot">snapshot di sessione</a> attivo (il default), i documenti non salvati tornano al successivo avvio. Avvia NotepadEX normalmente, senza <code>-nosession</code>.</li>
-<li>Per un file salvato, <a href="/docs/files/local-history/">File &gt; Local History</a> conserva i salvataggi precedenti.</li>
+<li>Per un file salvato, torna a un commit precedente se la sua cartella è <a href="/docs/files/local-history/">in git</a>.</li>
 <li>Nell'app web, il testo è nello spazio di archiviazione del browser per il sito: bisogna usare lo stesso browser e lo stesso profilo, e i dati del sito non devono essere stati cancellati.</li>
 </ul>
 
@@ -46,7 +72,7 @@ description: Soluzioni ai problemi comuni di NotepadEX: il primo avvio, una fine
 
 <h2 id="sync">La sincronizzazione con Dropbox si ferma</h2>
 <ul>
-<li>Apri <b>Configurazione &gt; Dropbox Sync...</b>: mostra eventuali errori. <b>Sync now</b> riprova subito.</li>
+<li>Apri <b>Configurazione &gt; Cloud Sync...</b>: mostra eventuali errori. <b>Sync now</b> riprova subito.</li>
 <li>Se Dropbox non ti permette di collegarti, <a href="/docs/sync/own-dropbox-app/">usa una tua app Dropbox</a>.</li>
 <li>Una scheda chiamata <b>(conflicted copy)</b> significa che un documento è stato modificato su due dispositivi contemporaneamente; vedi <a href="/docs/sync/dropbox-sync/#conflicts">Modifiche su due dispositivi</a>.</li>
 </ul>

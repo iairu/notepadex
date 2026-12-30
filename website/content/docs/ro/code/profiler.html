@@ -1,0 +1,49 @@
+<!--
+title: Profiler
+seo: Găsește codul lent cu un flame graph
+description: Înregistrează un program sau un test în NotepadEX și vezi liniile lente în editor și un flame graph, pentru Python, JavaScript, Go, Rust, C și C++.
+-->
+<p><b>Executare &gt; Profiler &gt; Profile Program at Caret</b> rulează programul din fișierul activ și înregistrează unde se duce timpul. La final, fiecare linie lentă din editor arată cât din timp a ocupat, iar panoul Profiler arată un flame graph. Nu trebuie schimbat nimic în cod.</p>
+<figure><img src="/docs-img/profiler.webp" alt="Un program Python cu liniile lente colorate în portocaliu și cu ponderea lor din timp, iar dedesubt panoul Profiler cu un flame graph"><figcaption>Liniile lente lângă cod și flame graph-ul.</figcaption></figure>
+<table>
+<thead><tr><th>Limbaje</th><th>Înregistrat de</th><th>Cerințe</th></tr></thead>
+<tbody>
+<tr><td>Python 3</td><td>El însuși, cam la 2 ms</td><td>Nimic</td></tr>
+<tr><td>JavaScript și TypeScript (Node.js)</td><td>El însuși (V8), la 1 ms</td><td>Nimic</td></tr>
+<tr><td>Ruby</td><td>El însuși, la 10 ms (la 100 ms înainte de Ruby 3.4)</td><td>Nimic</td></tr>
+<tr><td>Java și alte limbaje ale JVM</td><td>El însuși (Flight Recorder), la 10 ms</td><td>Un JDK 11 sau mai nou</td></tr>
+<tr><td>Teste Go</td><td><code>go test -cpuprofile</code></td><td>Nimic</td></tr>
+<tr><td>Rust, C, C++, Go și alte programe compilate</td><td>Linux: <code>perf</code>. Windows: NotepadEX însuși. macOS: <code>sample</code></td><td>Linux: <code>perf</code> și permisiunea de a-l folosi</td></tr>
+</tbody>
+</table>
+<p>Când lipsește ceva pe Linux, panoul spune asta și are un buton care rulează comanda în terminal.</p>
+
+<h2>Ce se poate înregistra</h2>
+<ul>
+<li><b>Profile Program at Caret</b> rulează ce ar rula ▶ de la cursor sau fișierul.</li>
+<li><b>Profile Task…</b> înregistrează orice sarcină din listă, inclusiv pe cele din <a href="/docs/code/tasks/"><code>tasks.json</code></a>. Sarcinile de care depinde rulează mai întâi și nu sunt înregistrate.</li>
+<li><b>Profile Last Program Again</b> este pentru după o modificare. Ultimele zece înregistrări rămân în panou, pentru comparare.</li>
+<li><b>Executare &gt; Tests &gt; Profile Test at Caret</b> sau Profile Test din meniul contextual al <a href="/docs/code/test-explorer/">Test Explorer</a> înregistrează teste.</li>
+<li><b>Open Profile…</b> citește ce a scris altă unealtă: un <code>.cpuprofile</code> de Node.js sau Chrome, un fișier <code>pprof</code>, textul lui <code>perf script</code> sau stive pliate.</li>
+</ul>
+<p><b>Stop</b> încheie un program care continuă să ruleze, cum ar fi un server, ca Ctrl+C, și arată ce s-a înregistrat până atunci. Un al doilea clic îl încheie imediat; atunci e posibil ca Python și Ruby să nu fi scris nimic.</p>
+
+<h2>Citește rezultatul</h2>
+<ul>
+<li><b>În editor:</b> <code>38% · 1.2 s</code> este ponderea din timp petrecută pe linie, inclusiv bibliotecile apelate. <code>100% · 3.1 s in calls</code> este o linie care a așteptat mai ales alte funcții din proiect. Cu cât nuanța e mai intensă, cu atât linia însăși e mai lentă. Marcajele urmează editările, o linie pe care o modifici își pierde marcajul, iar <b>Show Slow Lines in Editor</b> le ascunde.</li>
+<li><b>Flame Graph:</b> fiecare bară este o funcție, sub cea care a apelat-o, și lată cât timpul ei. Barele portocalii sunt codul tău, mai intense cu cât e mai mult timp în funcția însăși; cele gri sunt biblioteci. Clic pe o bară ca să îi dai tot spațiul, dublu clic ca să mergi la sursă și caută ca să încadrezi ce se potrivește. <b>My code</b> omite ce face un runtime sau un rulator de teste înainte să se ajungă la codul tău.</li>
+<li><b>Slow Lines</b> și <b>Slow Functions</b> listează aceiași timpi. Clic pe capul unei coloane pentru sortare și pe un rând ca să mergi acolo.</li>
+</ul>
+<p>Timpii sunt estimări din multe observări ale programului, deci ce a rulat doar câteva milisecunde poate lipsi. La Python și Ruby includ așteptarea, pentru disc, rețea sau <code>sleep</code>; la toate celelalte contează doar calculul. Panoul spune care e cazul.</p>
+<p>Rust, C și C++ sunt mult mai lente fără optimizare și alte linii pot fi cele lente: înregistrează <code>cargo run --release</code> pentru ce primesc utilizatorii. NotepadEX îi cere lui Cargo să păstreze numerele liniilor în build-urile release. La build-urile tale C și C++, adaugă <code>-g</code>.</p>
+
+<h2>Limite</h2>
+<ul>
+<li>Programele .NET și PHP nu pot fi înregistrate.</li>
+<li>Programele și testele de pe servere, din containere și din WSL nu pot fi înregistrate încă.</li>
+<li>Python lasă profilerul să se uite doar în anumite puncte, așa că timpul unei bucle poate apărea pe una dintre liniile ei, nu pe fiecare. Timpii funcțiilor sunt corecți.</li>
+<li>Ce rulează în <b>Restricted Mode</b>, cum face codul din folderele în care nu ai încredere, nu poate fi înregistrat. Dacă ai încredere în proiect, permite-l în <b>Executare &gt; Restricted Mode</b>.</li>
+<li>La JavaScript, o linie are doar timpul ei propriu, pentru că V8 nu spune pe ce linie s-a făcut un apel.</li>
+<li>Gradle rulează fără daemon cât e înregistrat, ceea ce pornește mai greu.</li>
+<li>Aplicația web nu are profiler, pentru că nu poate porni programe.</li>
+</ul>

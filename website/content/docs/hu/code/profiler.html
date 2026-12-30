@@ -1,0 +1,49 @@
+<!--
+title: Profilozó
+seo: Lassú kód keresése lángdiagrammal
+description: Rögzítsen programot vagy tesztet a NotepadEX-ben, lássa a lassú sorokat és a lángdiagramot: Python, JavaScript, Ruby, Java, Go, Rust, C és C++.
+-->
+<p>A(z) <b>Futtatás &gt; Profiler &gt; Profile Program at Caret</b> futtatja az aktív fájlban lévő programot, és rögzíti, mire megy el az ideje. A végén a szerkesztőben minden lassú sor mutatja, mennyi időt vett igénybe, a Profiler panel pedig lángdiagramot jelenít meg. A kódban semmit nem kell módosítani.</p>
+<figure><img src="/docs-img/profiler.webp" alt="Python-program, amelynek lassú sorai narancssárga árnyalatúak, és mutatják az idő rájuk eső részét, alattuk a Profiler panel egy lángdiagrammal"><figcaption>A lassú sorok a kód mellett, és a lángdiagram.</figcaption></figure>
+<table>
+<thead><tr><th>Nyelv</th><th>Ki rögzíti</th><th>Szükséges</th></tr></thead>
+<tbody>
+<tr><td>Python 3</td><td>Maga, körülbelül 2 ms-onként</td><td>Semmi</td></tr>
+<tr><td>JavaScript és TypeScript (Node.js)</td><td>Maga (V8), 1 ms-onként</td><td>Semmi</td></tr>
+<tr><td>Ruby</td><td>Maga, 10 ms-onként (Ruby 3.4 előtt 100 ms-onként)</td><td>Semmi</td></tr>
+<tr><td>Java és a JVM más nyelvei</td><td>Maga (Flight Recorder), 10 ms-onként</td><td>JDK 11 vagy újabb</td></tr>
+<tr><td>Go-tesztek</td><td><code>go test -cpuprofile</code></td><td>Semmi</td></tr>
+<tr><td>Rust, C, C++, Go és más fordított programok</td><td>Linux: <code>perf</code>. Windows: maga a NotepadEX. macOS: <code>sample</code></td><td>Linux: <code>perf</code>, és a használatához szükséges jogosultság</td></tr>
+</tbody>
+</table>
+<p>Ha Linuxon valami hiányzik, a panel jelzi, és egy gombbal lefuttathatja a parancsot a terminálban.</p>
+
+<h2>Mit rögzítsen</h2>
+<ul>
+<li>A(z) <b>Profile Program at Caret</b> azt futtatja, amit a kurzornál lévő ▶ futtatna, vagy a fájlt.</li>
+<li>A <b>Profile Task…</b> a lista bármely feladatát rögzíti, a(z) <a href="/docs/code/tasks/"><code>tasks.json</code></a> fájlban lévőket is. A feladat, amelytől függ, előbb fut le, és nem kerül rögzítésre.</li>
+<li>A(z) <b>Profile Last Program Again</b> módosítás utánra való. Az utolsó tíz felvétel a panelen marad, összehasonlításhoz.</li>
+<li>A(z) <b>Futtatás &gt; Tests &gt; Profile Test at Caret</b> vagy a <a href="/docs/code/test-explorer/">Test Explorer</a> helyi menüjének Profile Test parancsa teszteket rögzít.</li>
+<li>Az <b>Open Profile…</b> más eszköz által írt fájlt olvas: a Node.js vagy a Chrome <code>.cpuprofile</code> fájlját, <code>pprof</code> fájlt, a(z) <code>perf script</code> szövegkimenetét vagy összevont vermeket.</li>
+</ul>
+<p>A(z) <b>Stop</b> leállítja a tovább futó programot, például egy szervert, mint a Ctrl+C, és megmutatja az addig rögzítetteket. A második kattintás azonnal leállítja; ekkor a Python és a Ruby esetleg semmit sem írt ki.</p>
+
+<h2>Az eredmény olvasása</h2>
+<ul>
+<li><b>A szerkesztőben:</b> a(z) <code>38% · 1.2 s</code> a soron, a meghívott könyvtárakkal együtt töltött idő aránya. A(z) <code>100% · 3.1 s in calls</code> olyan sor, amely főleg a projekt más függvényeire várt. Minél sötétebb az árnyalat, annál lassabb maga a sor. A jelölések követik a szerkesztéseit, a módosított sor elveszti a jelölését, a(z) <b>Show Slow Lines in Editor</b> pedig elrejti őket.</li>
+<li><b>Flame Graph:</b> minden sáv egy függvény, a hívója alatt, az idejével arányos szélességgel. A narancssárga sávok a saját kódja, minél sötétebb, annál több idő telik magában a függvényben; a szürkék könyvtárak. Kattintson egy sávra, hogy kitöltse a teret, duplán a forráshoz ugráshoz, a kereséssel pedig bekeretezheti az egyezéseket. A(z) <b>My code</b> elhagyja, amit a futtatókörnyezet vagy a tesztfuttató a kódja elérése előtt tesz.</li>
+<li>A(z) <b>Slow Lines</b> és a(z) <b>Slow Functions</b> ugyanazokat az időket sorolja fel. Az oszlop fejlécére kattintva rendezhet, egy sorra kattintva odaugorhat.</li>
+</ul>
+<p>Az idők a program sok pillanatképéből származó becslések, ezért a csak néhány ezredmásodpercig futó dolgok hiányozhatnak. Pythonnál és Rubynál beleszámít a várakozás is (lemezre, hálózatra vagy <code>sleep</code> hívásra); a többinél csak a számítás. A panel jelzi, melyik az.</p>
+<p>A Rust, C és C++ optimalizálás nélkül sokkal lassabb, és más sorok lehetnek a lassúak: azt rögzítse, amit a felhasználói kapnak: <code>cargo run --release</code>. A NotepadEX a Cargóval a release buildekben is megtartatja a sorszámokat. Saját C és C++ buildekhez adja hozzá a(z) <code>-g</code> kapcsolót.</p>
+
+<h2>Korlátok</h2>
+<ul>
+<li>A .NET- és PHP-programok nem rögzíthetők.</li>
+<li>A szervereken, konténerekben és WSL-ben futó programok és tesztek még nem rögzíthetők.</li>
+<li>A Python csak bizonyos pontokon engedi a profilozónak megnézni, ezért egy ciklus ideje minden sora helyett az egyiken jelenhet meg. A függvények ideje helyes.</li>
+<li>Ami <b>Restricted Mode</b> alatt fut, ahogy a nem megbízhatónak jelölt mappák kódja is, nem rögzíthető. Ha megbízik a projektben, engedélyezze itt: <b>Futtatás &gt; Restricted Mode</b>.</li>
+<li>JavaScriptnél egy sornak csak a saját ideje van, mert a V8 nem mondja meg, melyik soron történt egy hívás.</li>
+<li>A Gradle a rögzítés alatt démon nélkül fut, ami tovább indul.</li>
+<li>A webalkalmazásban nincs profilozó, mert nem tud programokat indítani.</li>
+</ul>

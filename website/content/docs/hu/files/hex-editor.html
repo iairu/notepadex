@@ -1,0 +1,30 @@
+<!--
+title: Hexaszerkesztő
+seo: Fájlok szerkesztése hexa bájtokként
+description: Nézze és módosítsa egy fájl bájtjait hexában vagy binárisan a NotepadEX-ben, keressen bájtokat, hasonlítson össze két fájlt, töltsön ki mintával.
+-->
+<p>A NotepadEX beépítve tartalmazza a Notepad++ HEX-Editor bővítményét. A(z) <b>Bővítmények &gt; HEX-Editor &gt; View in HEX</b> (<kbd>Ctrl+Alt+Shift+H</kbd>) a dokumentum szövege helyett a bájtjait mutatja, ugyanaz a parancs pedig visszavisz.</p>
+<figure><img src="/docs-img/hex-editor.webp" alt="PNG-fájl a hexaszerkesztőben: bal oldalon az eltolások, középen a bájtok, jobb oldalon a karakterek"><figcaption>Egy PNG-fájl bájtjai.</figcaption></figure>
+<p>Minden sorban a cím, a bájtok hexában és a bájtok karakterként.</p>
+
+<h2>Bájtok szerkesztése</h2>
+<ul>
+<li>Írjon hexa számjegyeket a hexa ablaktáblába, vagy karaktereket a szöveg ablaktáblába. A(z) <kbd>Tab</kbd> vált a kettő között.</li>
+<li>A gépelés felülír. Az <kbd>Insert</kbd> átvált beszúrásra.</li>
+<li>A kivágás, másolás, beillesztés, törlés, az összes kijelölése, a visszavonás és ismétlés úgy működik, mint a szerkesztőben, és minden módosítás a dokumentum módosítása.</li>
+</ul>
+<p>A bájtok azok, ahogy a dokumentum mentődik, a saját kódolásában. Ha egy módosítás olyan bájtokat hagy, amelyeket ez a kódolás nem tud tárolni, a dokumentum ANSI lesz, amely minden bájtot tárol.</p>
+
+<h2>Keresés és ugrás</h2>
+<p>A(z) <kbd>Ctrl+F</kbd> bájtokat keres, például <code>4D 5A</code>, vagy szöveget. A(z) <kbd>F3</kbd> és a(z) <kbd>Shift+F3</kbd> folytatja. A(z) <b>Go to Offset...</b> számot fogad, például <code>26</code>, <code>0x1A</code> vagy <code>1Ah</code>.</p>
+
+<h2>További parancsok</h2>
+<table>
+<thead><tr><th>Parancs</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><b>Compare HEX</b></td><td>Megjelöli a másik nézetben lévő fájltól eltérő bájtokat</td></tr>
+<tr><td><b>Insert Columns...</b></td><td>Bájtmintát szúr be a kurzornál, ismételve</td></tr>
+<tr><td><b>Pattern Replace</b></td><td>A kijelölt bájtokat ismétlődő mintával tölti ki</td></tr>
+<tr><td><b>Options</b></td><td>Az oszlopok, 8–64 bites csoportok, bináris, little vagy big endian, nagybetűk, és a hexában megnyíló fájltípusok</td></tr>
+</tbody>
+</table>

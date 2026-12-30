@@ -13,6 +13,14 @@ description: Jak NotepadEX ponownie otwiera pliki i zachowuje niezapisane zmiany
 <p><b>Zapamiętaj niedostępne pliki z poprzedniej sesji</b> zachowuje kartę pliku, którego brakuje przy uruchomieniu, na przykład na niepodłączonym dysku, zamiast ją porzucać.</p>
 <p>Aby jednorazowo uruchomić program bez ostatniej sesji, użyj <code>notepadex -nosession</code>.</p>
 
+<h2 id="layout-and-views">Układ podzielony i widoki dokumentów</h2>
+<p>Widoki podzielone wracają tam, gdzie były, obok siebie lub jeden nad drugim i tak duże, jak je zostawiono, każdy z własnymi kartami. Jeśli wszystkie pliki widoku zniknęły, jego miejsce zajmuje sąsiad.</p>
+<p>Każdy dokument wraca też tak, jak go ostatnio widziano: log w <a href="/docs/files/log-viewer/">przeglądarce logów</a> lub jako tekst, notatka z włączoną lub wyłączoną <a href="/docs/notes/live-markdown/">edycją Markdown na żywo</a>, plik w hex, a rysunek, tablica, obraz lub PDF jako on sam lub jako tekst.</p>
+
+<h2 id="panels">Panele każdego obszaru roboczego</h2>
+<p>NotepadEX pamięta, które panele są otwarte dla każdego <a href="/docs/files/workspace-and-projects/">obszaru roboczego</a>, w tym terminal, panel agenta, konsolę skryptów, Debugger i wyniki wyszukiwania, wraz z położeniem i rozmiarem. Wracają przy starcie NotepadEX i przy ponownym otwarciu folderu. Praca bez folderu liczy się jako osobny obszar roboczy. Folder otwierany po raz pierwszy zachowuje panele otwarte w tej chwili. Aby mieć więcej niż jeden układ, także bez folderu, <a href="/docs/files/workspace-and-projects/#saved-workspaces">zapisz obszar roboczy</a>.</p>
+<p>Jest to przechowywane tylko na twoim komputerze i nie jest synchronizowane. W trybie wielu instancji i z <code>-nosession</code> przy starcie wracają tylko panele zaznaczone w <b>Ustawienia &gt; Wiele instancji i data &gt; Panel State</b>. Panele wtyczek Notepad++ są takie same w każdym obszarze roboczym.</p>
+
 <h2 id="snapshot">Migawka sesji i cykliczna kopia zapasowa</h2>
 <p>Gdy włączona jest opcja <b>Włącz zapamiętywanie sesji i cykliczne kopie zapasowe</b> (domyślnie), NotepadEX co kilka sekund (domyślnie co 7, ustawiane obok pola wyboru) zachowuje także niezapisane zmiany oraz dokumenty, które nigdy nie zostały zapisane. Zamknięcie programu nie wywołuje wtedy pytania o zapis: wszystko wraca takie, jakie było, nadal niezapisane, nawet po awarii lub zaniku zasilania.</p>
 <div class="os">
@@ -22,6 +30,108 @@ description: Jak NotepadEX ponownie otwiera pliki i zachowuje niezapisane zmiany
 <div data-os="web" data-label="Aplikacja webowa"><p>Aplikacja webowa zawsze działa w ten sposób: karty i niezapisany tekst są przechowywane w pamięci przeglądarki dla tej witryny. Wyczyszczenie danych witryny w przeglądarce je usuwa.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Po wyłączeniu migawki NotepadEX znów zachowuje się jak klasyczny edytor: przy zamykaniu pyta o każdy niezapisany dokument.</p>
+
+<h2 id="automatic-saving">Automatyczne zapisywanie</h2>
+<p>Migawka przechowuje zmiany, ale pliki pozostają bez zmian, dopóki ich nie zapiszesz. Jeśli chcesz, aby NotepadEX zapisywał także pliki, otwórz <b>Plik &gt; Automatic Saving...</b> w programie na komputer. Funkcja jest wyłączona, dopóki jej tam nie włączysz.</p>
+<ul>
+<li><b>Save files automatically in all folders</b> włącza ją dla każdego pliku, z wyjątkiem folderów mających własne ustawienie.</li>
+<li><b>After a pause of</b> zapisuje, gdy przez tyle czasu nie piszesz (domyślnie 1 sekunda).</li>
+<li><b>When I switch to another tab or program</b> zapisuje opuszczany dokument albo wszystkie, gdy przechodzisz do innego programu. Przy obu opcjach zamknięcie karty zapisuje ją bez pytania.</li>
+<li><b>Folders</b> mogą mieć własne ustawienie: <b>Saves itself</b> lub <b>Saved by hand</b>. Obowiązuje dla wszystkiego w folderze, a wygrywa najbliższy folder.</li>
+</ul>
+<p>Warto wiedzieć:</p>
+<ul>
+<li>Jeśli inny program zmienił plik, NotepadEX pyta, zanim nadpisze tę zmianę. Jeśli naciśniesz <b>Anuluj</b>, plik nie zapisuje się sam, dopóki go nie zapiszesz. Usunięty plik nie jest tworzony na nowo.</li>
+<li>Jeśli pliku nie można zapisać lub znaki zginęłyby w jego kodowaniu, informuje o tym pasek stanu. Zapisz plik samodzielnie, aby kontynuować.</li>
+<li>Pliki zapisujące się same nie są formatowane, a po pauzie linia, w której piszesz, zachowuje końcowe spacje.</li>
+<li><b>Kopia przy zapisywaniu</b> kopiuje wersję sprzed pierwszego automatycznego zapisu, a nie przy każdym.</li>
+<li>Pliki na serwerze są wysyłane przy przełączeniu, a nie po każdej pauzie, chyba że pauza to jedyna zaznaczona opcja.</li>
+<li>Dokumenty bez pliku, skoroszyty, pliki PDF i pliki zbyt duże do wczytania zapisuje się ręcznie.</li>
+</ul>
+
+<h2 id="undo-after-restart">Cofanie po ponownym uruchomieniu</h2>
+<p>W programie na komputer <kbd>Ctrl+Z</kbd> cofa też to, co zrobiono przed zamknięciem NotepadEX lub przed jego awarią. Działa w dokumentach niezapisanych i w zapisanych plikach, które były otwarte.</p>
+<ul>
+<li>Kroki cofania zawierają usunięty tekst, więc są przechowywane tylko zaszyfrowane. Bez pęku kluczy lub w folderze ustawień wybranym przez <code>-settingsDir</code> ustaw <a href="#master-password">hasło główne</a>, aby mieć je po ponownym uruchomieniu.</li>
+<li>Jeśli inny program zmienił plik przy zamkniętym NotepadEX, plik otwiera się bez kroków cofania.</li>
+<li><a href="/docs/files/password-protected-files/">Dokument chroniony hasłem</a> odzyskuje kroki cofania po odblokowaniu niezapisanych zmian. Bez niezapisanych zmian zaczyna bez nich.</li>
+<li>Dokumenty, które edytowali z tobą inni, zaczynają bez kroków cofania.</li>
+<li>Zamknięcie karty zapomina jej kroki cofania.</li>
+</ul>
+<p>Aby to wyłączyć, odznacz <b>Ustawienia &gt; Kopia zapasowa &gt; Keep the undo history of open documents after a restart, encrypted</b>. To, co przechowano, jest usuwane.</p>
+
+<h2 id="closed-without-saving">Dokumenty zamknięte bez zapisu</h2>
+<p>Jeśli zamkniesz dokument i odpowiesz <b>Nie</b>, gdy NotepadEX pyta, czy go zapisać, możesz odzyskać tekst jeszcze przez 7 dni:</p>
+<ul>
+<li><b>Plik &gt; Przywróć ostatnio zamknięty plik</b> (<kbd>Ctrl+Shift+T</kbd>) przywraca ostatnio zamknięty dokument, z niezapisanymi zmianami.</li>
+<li><b>Plik &gt; Closed Without Saving</b> wyświetla wszystkie takie dokumenty z czasem zamknięcia. <b>Delete All</b> na końcu listy usuwa je na dobre.</li>
+</ul>
+<p>Tekst i nazwy są przechowywane zaszyfrowane na tym komputerze. Gdy NotepadEX nie może ich zaszyfrować, na przykład bez pęku kluczy w Linuksie i bez <a href="#master-password">hasła głównego</a>, nic nie jest zapisywane na dysku, a dokumenty można odzyskać tylko do zamknięcia okna. W aplikacji webowej można je odzyskać do opuszczenia strony. <a href="/docs/files/password-protected-files/">Dokumenty chronione hasłem</a> i pliki zbyt duże do wczytania nie są zachowywane.</p>
+<p>Aby to wyłączyć, odznacz <b>Ustawienia &gt; Kopia zapasowa &gt; Keep documents closed without saving for 7 days, encrypted</b>. Dokumenty zachowane wcześniej pozostają do upływu czasu lub do ich usunięcia.</p>
+
+<h2 id="encryption">Niezapisany tekst jest szyfrowany</h2>
+<p>W programie na komputer tekst w migawce jest zaszyfrowany. Klucz znajduje się w Menedżerze poświadczeń Windows, pęku kluczy macOS lub pęku kluczy Linuksa. Inni użytkownicy komputera, kopie zapasowe i programy przeglądające twoje pliki nie widzą nic czytelnego. Program działający na twoim koncie nadal może poprosić o klucz, tak jak NotepadEX.</p>
+<ul>
+<li>To, co NotepadEX przechowuje, aby <a href="/docs/search/find-in-files/#undo">cofnąć zamianę w plikach po ponownym uruchomieniu</a>, jest szyfrowane w ten sam sposób.</li>
+<li>Tekst zapisany przez wcześniejszą wersję otwiera się jak dotąd i jest szyfrowany, gdy NotepadEX zapisuje go ponownie.</li>
+<li>Jeśli przy starcie nie można odczytać klucza, na przykład dlatego, że pęk kluczy jest zablokowany, NotepadEX o tym informuje i zostawia tekst na miejscu. Otworzy się przy następnym uruchomieniu, gdy klucz będzie dostępny.</li>
+<li>Nazwy plików i to, co sam zapisujesz do plików, nie są szyfrowane. Do tego służą <a href="/docs/files/password-protected-files/">pliki chronione hasłem</a>.</li>
+<li>Bez pęku kluczy (w Linuksie: <code>secret-tool</code> i działający pęk kluczy) oraz w folderze ustawień wybranym przez <code>-settingsDir</code>, który może wędrować między komputerami, tekst nie jest szyfrowany, chyba że ustawisz <a href="#master-password">hasło główne</a>.</li>
+</ul>
+<p>Zaszyfrowany tekst otwiera się tylko na komputerze, który go zapisał. Aby przenieść go na nowy komputer lub zachować przy reinstalacji systemu, <a href="#move">zrób kopię zapasową</a>.</p>
+
+<h2 id="move">Przeprowadzka na nowy komputer</h2>
+<p><b>Ustawienia &gt; Back Up NotepadEX...</b> zapisuje wszystko, co NotepadEX przechowuje dla ciebie, do jednego pliku, zaszyfrowanego wybranym hasłem. Sam wybierasz, co do niego trafia:</p>
+<ul>
+<li><b>Settings:</b> preferencje, skróty, makra, motywy, języki, profile, skrypty, czaty z agentem i kanały.</li>
+<li><b>Sessions, unsaved text and notes:</b> twoje okna i karty, nigdy niezapisany tekst i notatki w folderze ustawień.</li>
+<li><b>Plugins and extensions</b>, z ich ustawieniami.</li>
+<li><b>Passwords and API keys</b> modeli AI, baz danych, GitHub, GitLab, Jupyter i serwerów MCP.</li>
+</ul>
+<p>Na nowym komputerze zainstaluj NotepadEX, wybierz <b>Ustawienia &gt; Restore a Backup...</b> i uruchom ponownie. Sesje są dodawane do już istniejących. Ustawienia są zastępowane, a stare zostają w <code>before-restore</code> w folderze ustawień.</p>
+<ul>
+<li>Twoich własnych plików nie ma w kopii, tylko informacja, które są otwarte. Skopiuj je samodzielnie w to samo miejsce w katalogu domowym przed ponownym uruchomieniem.</li>
+<li>Bez hasła nikt nie otworzy kopii.</li>
+<li>Na nowym komputerze zaloguj się ponownie do <a href="/docs/sync/dropbox-sync/">synchronizacji w chmurze</a>. Serwery języków i modele mowy są pobierane od nowa, tak samo modele wbudowanego AI po wybraniu Download.</li>
+<li>Przywracaj tylko kopie zrobione przez siebie: wnoszą skrypty i wtyczki, które się uruchamiają.</li>
+</ul>
+<p>Aplikacja webowa nie ma kopii zapasowych.</p>
+
+<h2 id="automatic-backups">Automatyczne kopie zapasowe</h2>
+<p><b>Ustawienia &gt; Automatic Backups...</b> robi taką kopię codziennie lub co tydzień, w tle:</p>
+<ol>
+<li>Wybierz <b>Every day</b> lub <b>Every week</b> i folder. Najlepiej na innym dysku albo synchronizowany z chmurą.</li>
+<li>Wybierz, ile kopii przechowywać. Starsze są usuwane, ale tylko te utworzone w ten sposób.</li>
+<li>Wpisz hasło dwa razy i naciśnij <b>Zapisz</b>. Pierwsza kopia powstaje od razu.</li>
+</ol>
+<p>Jeśli NotepadEX nie działa, gdy przypada kopia, robi ją po następnym uruchomieniu. Jeśli dysk nie jest podłączony, próbuje co godzinę i cię informuje. Do przywrócenia kopii potrzebne jest hasło: NotepadEX go nie przechowuje i nikt nie może go odzyskać.</p>
+
+<h2 id="master-password">Hasło główne</h2>
+<p>Z hasłem głównym NotepadEX szyfruje to, co dla ciebie przechowuje, na każdym komputerze, także w Linuksie bez pęku kluczy i w przenośnym folderze ustawień (<code>-settingsDir</code>) noszonym na pendrive. Obejmuje niezapisany tekst, dokumenty zamknięte bez zapisu, klucze API i inne hasła zapisane w ustawieniach.</p>
+<ol>
+<li>Otwórz <b>Ustawienia &gt; Kopia zapasowa</b> i naciśnij <b>Master Password...</b></li>
+<li>Wpisz hasło dwa razy i naciśnij <b>Set Password</b>. To, co przechowywano niezaszyfrowane, jest teraz szyfrowane.</li>
+</ol>
+<p>Od tej pory NotepadEX pyta o hasło przy starcie. <b>Continue Without It</b> otwiera NotepadEX bez ostatniej sesji, a niezapisany tekst nie jest przechowywany, dopóki nie wpiszesz hasła przy późniejszym uruchomieniu. Ten sam przycisk w ustawieniach zmienia lub usuwa hasło.</p>
+<p><b>Zapomnianego hasła nikt nie odzyska.</b> <b>Forgot the password?</b> pozwala zacząć od nowa: twoje pliki pozostają nietknięte, ale niezapisanego tekstu i haseł zaszyfrowanych tym hasłem nie da się już otworzyć.</p>
+<p>Aplikacja webowa nie ma hasła głównego.</p>
+
+<h2 id="lock">Blokowanie NotepadEX pod nieobecność</h2>
+<p>Z hasłem głównym NotepadEX blokuje się po 10 minutach bez klawiatury i myszy lub od razu przez <b>Plik &gt; Lock NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). Ukrywa pliki, ich nazwy i wszystkie okna do wpisania hasła. Wszystkie okna NotepadEX blokują się i odblokowują razem.</p>
+<p>Aby zmienić czas lub wyłączyć blokadę, otwórz <b>Ustawienia &gt; Kopia zapasowa &gt; Master Password...</b>. Jeśli nie masz jeszcze hasła głównego, <b>Lock NotepadEX</b> prosi o jego ustawienie.</p>
+<p>Nic z tego, co wpisano, nie ginie, a praca trwa pod blokadą: agenci AI, zadania, synchronizacja i dokumenty współdzielone. Gdy program jest zablokowany:</p>
+<ul>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Szybka notatka</a> się nie otwiera. To, co w niej wpisano, będzie tam po odblokowaniu.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Przypomnienia</a> nadal przychodzą, ale podają tylko, ile zadań ma termin.</li>
+<li><a href="/docs/files/live-preview/">Podgląd na żywo</a> wstrzymuje się i sam działa dalej. Strona otwarta w przeglądarce zostaje na ekranie, a telefony trzeba wpuścić ponownie.</li>
+<li>Pliki z <a href="#automatic-saving">automatycznym zapisywaniem</a> są zapisywane przy blokadzie.</li>
+<li>Asystenci AI połączeni przez <a href="/docs/integrations/claude-mcp/">serwer MCP</a> nie mogą czytać twoich dokumentów.</li>
+<li>Możesz zamknąć program. Jeśli są niezapisane zmiany, których nie da się zachować na następne uruchomienie, NotepadEX pozostaje otwarty i o tym informuje.</li>
+</ul>
+<p>Blokada jest na osoby przechodzące obok komputera. Nie chroni plików przed innymi programami, więc wychodząc, zablokuj też Windows, macOS lub Linux.</p>
+
+<h2 id="background-save">Zapisywanie w tle</h2>
+<p>Przy zapisie NotepadEX bierze tekst w danej chwili i zapisuje go, gdy piszesz dalej, więc duży plik lub wolny dysk sieciowy cię nie wstrzymuje. Karta pozostaje oznaczona jako zmieniona, dopóki plik nie zostanie zapisany. Jeśli w tym czasie zamkniesz kartę lub okno, zamknie się po zapisaniu pliku; jeśli zapis się nie powiedzie, pozostaje otwarte i podaje powód.</p>
 
 <h2 id="session-files">Zapisywanie i wczytywanie plików sesji</h2>
 <p>Plik sesji zawiera listę otwartych plików, dzięki czemu można przełączać się między całymi projektami. <b>Plik &gt; Zapisz sesję...</b> zapisuje otwarte karty do pliku, a <b>Plik &gt; Załaduj sesję...</b> otwiera pliki z sesji. Format jest taki jak w Notepad++, więc sesje z Notepad++ też się wczytują.</p>
@@ -37,9 +147,9 @@ description: Jak NotepadEX ponownie otwiera pliki i zachowuje niezapisane zmiany
 <tr><td>Drobiazgowa</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> obok pliku, nowa przy każdym zapisie</td></tr>
 </tbody>
 </table>
-<p>Zaznacz <b>Własny folder kopii</b> i wybierz folder, aby przechowywać kopie w nim. Do historii zapisów, którą można przeglądać i porównywać, zwykle wygodniejsza jest <a href="/docs/files/local-history/">historia lokalna</a>.</p>
+<p>Zaznacz <b>Własny folder kopii</b> i wybierz folder, aby trzymać kopie tam. Aby mieć historię, którą można przeglądać i porównywać, trzymaj pliki <a href="/docs/files/local-history/">w git</a>.</p>
 
 <h2 id="network-paths">Ścieżki sieciowe</h2>
-<p>W Windows otwarcie pliku z udziału sieciowego (<code>\\server\share\...</code>) powoduje, że Windows loguje się do tego serwera Twoim kontem, co mogłoby ujawnić Twoje dane logowania serwerowi, któremu nie ufasz. Dlatego, podobnie jak Notepad++, NotepadEX pyta oknem <b>Network Path Warning</b>, zanim sam otworzy taki plik: z ostatniej sesji przy uruchomieniu, z <b>Plik &gt; Załaduj sesję</b>, z obszaru roboczego panelu projektu lub z odnośnika <code>file://</code>. Pliki otwierane samodzielnie przez <b>Plik &gt; Otwórz</b> lub z wiersza poleceń otwierają się bez pytania.</p>
+<p>W Windows otwarcie pliku z udziału sieciowego (<code>\\server\share\...</code>) sprawia, że Windows loguje się na ten serwer twoim kontem, co mogłoby oddać twoje poświadczenia serwerowi, któremu nie ufasz. Dlatego, podobnie jak Notepad++, NotepadEX pokazuje <b>Network Path Warning</b>, zanim sam otworzy taki plik: z ostatniej sesji przy starcie, z <b>Plik &gt; Załaduj sesję</b>, z obszaru roboczego panelu projektu lub z odnośnika <code>file://</code>. Pliki, które otwierasz sam przez <b>Plik &gt; Otwarcie</b> lub z wiersza poleceń, otwierają się bez pytania. Obrazy, które dokument wskazuje na takim serwerze, <a href="/docs/files/markdown-preview/#web-pictures">są pomijane, dopóki o nie nie poprosisz</a>.</p>
 <figure><img src="/docs-img/network-path-warning.webp" alt="Okno Network Path Warning z pytaniem, czy wczytać plik z udziału sieciowego"><figcaption>Ostrzeżenie o ścieżce sieciowej.</figcaption></figure>
 <p>Twoje odpowiedzi, w tym serwery, na które zawsze zezwalasz, są przechowywane w pliku <code>serverWhiteList.xml</code> w folderze ustawień.</p>

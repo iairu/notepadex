@@ -1,5 +1,5 @@
 <!--
-title: Sesiuni, instantanee și copii de rezervă
+title: Sesiuni, instantanee și backupuri
 nav: Sesiuni și copii de rezervă
 seo: Sesiuni, instantanee și copii de rezervă
 description: Cum redeschide NotepadEX fișierele și păstrează modificările nesalvate între porniri, cum salvează sesiuni și face copii .bak înainte de suprascriere.
@@ -13,6 +13,14 @@ description: Cum redeschide NotepadEX fișierele și păstrează modificările n
 <p><b>Memorează fișierele inaccesibile din sesiunea anterioară</b> păstrează o filă pentru un fișier care lipsește la pornire, de exemplu pe o unitate care nu este conectată, în loc s-o elimine.</p>
 <p>Ca să pornești o dată fără ultima sesiune, rulează <code>notepadex -nosession</code>.</p>
 
+<h2 id="layout-and-views">Aranjament divizat și vederi de documente</h2>
+<p>Vederile divizate revin unde erau, alăturat sau una deasupra alteia, la mărimea lăsată, fiecare cu filele ei. Dacă toate fișierele unei vederi au dispărut, vecina îi ia spațiul.</p>
+<p>Fiecare document revine și el cum l-ai văzut ultima dată: un jurnal în <a href="/docs/files/log-viewer/">vizualizatorul de jurnale</a> sau ca text, o notiță cu <a href="/docs/notes/live-markdown/">editarea Markdown live</a> pornită sau oprită, un fișier în hex și un desen, o tablă, o imagine sau un PDF ca atare sau ca text.</p>
+
+<h2 id="panels">Panourile fiecărui spațiu de lucru</h2>
+<p>NotepadEX ține minte ce panouri sunt deschise pentru fiecare <a href="/docs/files/workspace-and-projects/">spațiu de lucru</a>, inclusiv terminalul, panoul agentului, consola de scripturi, depanatorul și rezultatele căutării, cu locul și mărimea lor. Revin când pornești NotepadEX și când deschizi din nou acel folder. Lucrul fără folder contează ca un spațiu de lucru separat. Un folder deschis prima dată păstrează panourile deschise în acel moment. Ca să ai mai multe aranjamente, și fără folder, <a href="/docs/files/workspace-and-projects/#saved-workspaces">salvează un spațiu de lucru</a>.</p>
+<p>Acest lucru este păstrat doar pe calculatorul tău și nu se sincronizează. În modul cu mai multe instanțe și cu <code>-nosession</code>, la pornire revin doar panourile bifate la <b>Preferințe &gt; Multi-Instance &amp; Date &gt; Panel State</b>. Panourile pluginurilor Notepad++ sunt aceleași în fiecare spațiu de lucru.</p>
+
 <h2 id="snapshot">Instantanee ale sesiunii și copii de rezervă periodice</h2>
 <p>Cu <b>Activează instantaneele sesiunii și copiile de rezervă (backup-urile) periodice</b> pornit (implicit), NotepadEX păstrează și modificările nesalvate, precum și documentele care n-au fost salvate niciodată, la fiecare câteva secunde (7 implicit, setabil lângă casetă). La ieșire nu te mai întreabă dacă vrei să salvezi: totul revine cum era, tot nesalvat, chiar și după o cădere a programului sau o pană de curent.</p>
 <div class="os">
@@ -22,6 +30,108 @@ description: Cum redeschide NotepadEX fișierele și păstrează modificările n
 <div data-os="web" data-label="Aplicația web"><p>Aplicația web funcționează mereu așa: filele și textul nesalvat sunt păstrate în spațiul de stocare al browserului pentru acest site. Ștergerea datelor site-ului din browser le elimină.</p></div><!-- /panel -->
 </div><!-- /os -->
 <p>Dezactivează instantaneul și NotepadEX se comportă din nou ca un editor clasic: te întreabă despre fiecare document nesalvat când îl închizi.</p>
+
+<h2 id="automatic-saving">Salvare automată</h2>
+<p>Instantaneul păstrează modificările, dar fișierele tale rămân cum erau până le salvezi. Dacă vrei ca NotepadEX să salveze și fișierele, deschide <b>Fișier &gt; Automatic Saving...</b> pe desktop. Este dezactivată până o activezi acolo.</p>
+<ul>
+<li><b>Save files automatically in all folders</b> o activează pentru fiecare fișier, cu excepția folderelor cu o alegere proprie.</li>
+<li><b>After a pause of</b> salvează după ce nu ai mai tastat atât (implicit 1 secundă).</li>
+<li><b>When I switch to another tab or program</b> salvează documentul pe care îl părăsești sau toate când treci la alt program. Cu oricare alegere, închiderea unei file îl salvează fără să întrebe.</li>
+<li><b>Folders</b> pot avea o alegere proprie: <b>Saves itself</b> sau <b>Saved by hand</b>. Contează pentru tot din folder, iar cel mai apropiat folder câștigă.</li>
+</ul>
+<p>Ce să știi despre ea:</p>
+<ul>
+<li>Dacă alt program a modificat fișierul, NotepadEX întreabă înainte să suprascrie modificarea. Dacă apeși <b>Revocare</b>, fișierul nu se mai salvează singur până îl salvezi tu. Un fișier șters nu este creat din nou.</li>
+<li>Dacă un fișier nu poate fi salvat sau s-ar pierde caractere în codificarea lui, bara de stare spune. Salvează tu fișierul ca să continui.</li>
+<li>Fișierele nu sunt formatate când se salvează singure, iar după o pauză linia în care scrii își păstrează spațiile de la final.</li>
+<li><b>Backup on save</b> copiază versiunea dinaintea primei salvări automate, nu a fiecăreia.</li>
+<li>Fișierele de pe un server sunt trimise când treci în altă parte, nu după fiecare pauză, dacă pauza nu e singura alegere bifată.</li>
+<li>Documentele fără fișier, registrele, fișierele PDF și cele prea mari ca să fie încărcate se salvează manual.</li>
+</ul>
+
+<h2 id="undo-after-restart">Anulare după repornire</h2>
+<p>Pe desktop, <kbd>Ctrl+Z</kbd> retrage și ce ai făcut înainte să închizi NotepadEX sau înainte să se blocheze. Funcționează în documentele nesalvate și în fișierele salvate care erau deschise.</p>
+<ul>
+<li>Pașii de anulare conțin text șters de tine, deci sunt păstrați doar criptați. Fără un inel de chei sau într-un folder de setări ales cu <code>-settingsDir</code>, setează o <a href="#master-password">parolă principală</a> ca să îi ai după repornire.</li>
+<li>Dacă alt program a modificat un fișier cât NotepadEX era închis, fișierul se deschide fără pașii de anulare.</li>
+<li>Un <a href="/docs/files/password-protected-files/">document protejat cu parolă</a> își recapătă pașii de anulare când deblochezi modificările nesalvate. Fără modificări nesalvate pornește fără ei.</li>
+<li>Documentele editate de alții împreună cu tine pornesc fără pași de anulare.</li>
+<li>Închiderea unei file îi uită pașii de anulare.</li>
+</ul>
+<p>Ca să dezactivezi, debifează <b>Preferințe &gt; Backup &gt; Keep the undo history of open documents after a restart, encrypted</b>. Ce a fost păstrat se șterge.</p>
+
+<h2 id="closed-without-saving">Documente închise fără salvare</h2>
+<p>Dacă închizi un document și răspunzi <b>No</b> când NotepadEX întreabă dacă să îl salveze, poți recupera textul încă 7 zile:</p>
+<ul>
+<li><b>Fișier &gt; Restaurează fișierele închise recent</b> (<kbd>Ctrl+Shift+T</kbd>) readuce ce ai închis ultima dată, cu modificările nesalvate.</li>
+<li><b>Fișier &gt; Closed Without Saving</b> listează toate aceste documente cu ora la care le-ai închis. <b>Delete All</b> de la final le șterge definitiv.</li>
+</ul>
+<p>Textul și numele sunt păstrate criptate pe acest calculator. Unde NotepadEX nu le poate cripta, de exemplu fără inel de chei pe Linux și fără <a href="#master-password">parolă principală</a>, nu se scrie nimic pe disc, iar documentele pot reveni doar până închizi fereastra. În aplicația web pot reveni până părăsești pagina. <a href="/docs/files/password-protected-files/">Documentele protejate cu parolă</a> și fișierele prea mari ca să fie încărcate nu sunt păstrate.</p>
+<p>Ca să dezactivezi, debifează <b>Preferințe &gt; Backup &gt; Keep documents closed without saving for 7 days, encrypted</b>. Documentele păstrate înainte rămân până le expiră timpul sau le ștergi.</p>
+
+<h2 id="encryption">Textul nesalvat este criptat</h2>
+<p>Pe desktop, textul din instantaneu este criptat. Cheia este în Windows Credential Manager, macOS Keychain sau inelul de chei Linux. Alți utilizatori ai calculatorului, backupurile și programele care caută prin fișierele tale nu văd nimic lizibil. Un program care rulează sub contul tău poate cere totuși cheia, cum face NotepadEX.</p>
+<ul>
+<li>Ce păstrează NotepadEX ca să <a href="/docs/search/find-in-files/#undo">anuleze Replace in Files după o repornire</a> este criptat la fel.</li>
+<li>Textul stocat de o versiune anterioară se deschide ca înainte și este criptat când NotepadEX îl stochează din nou.</li>
+<li>Dacă cheia nu poate fi citită când pornește NotepadEX, de exemplu pentru că inelul de chei e blocat, NotepadEX spune asta și lasă textul unde e. Se deschide la următoarea pornire la care cheia poate fi citită.</li>
+<li>Numele fișierelor și ce salvezi tu în fișiere nu sunt criptate. Pentru asta există <a href="/docs/files/password-protected-files/">fișierele protejate cu parolă</a>.</li>
+<li>Fără un inel de chei (pe Linux: <code>secret-tool</code> și un inel de chei pornit) și într-un folder de setări ales cu <code>-settingsDir</code>, care se poate muta între calculatoare, textul nu este criptat decât dacă setezi o <a href="#master-password">parolă principală</a>.</li>
+</ul>
+<p>Textul criptat se deschide doar pe calculatorul care l-a stocat. Ca să îl duci pe un calculator nou sau să îl păstrezi la reinstalarea sistemului, <a href="#move">fă un backup</a>.</p>
+
+<h2 id="move">Mutarea pe un calculator nou</h2>
+<p><b>Setări &gt; Back Up NotepadEX...</b> scrie tot ce păstrează NotepadEX pentru tine într-un singur fișier, criptat cu o parolă aleasă de tine. Alegi ce intră:</p>
+<ul>
+<li><b>Settings:</b> preferințe, scurtături, macrouri, teme, limbaje, profiluri, scripturi, conversații cu agenți și canale.</li>
+<li><b>Sessions, unsaved text and notes:</b> ferestrele și filele tale, textul nesalvat vreodată și notițele din folderul de setări.</li>
+<li><b>Plugins and extensions</b>, cu setările lor.</li>
+<li><b>Passwords and API keys</b> ale modelelor AI, bazelor de date, GitHub, GitLab, Jupyter și serverelor MCP.</li>
+</ul>
+<p>Pe calculatorul nou, instalează NotepadEX, alege <b>Setări &gt; Restore a Backup...</b> și repornește. Sesiunile se adaugă celor existente. Setările sunt înlocuite, iar cele vechi sunt păstrate în <code>before-restore</code> din folderul de setări.</p>
+<ul>
+<li>Propriile fișiere nu sunt în backup, doar care erau deschise. Copiază-le tu, în același loc din folderul personal, înainte să repornești.</li>
+<li>Fără parolă nimeni nu poate deschide backupul.</li>
+<li>Autentifică-te din nou în <a href="/docs/sync/dropbox-sync/">Cloud Sync</a> pe calculatorul nou. Serverele de limbaj și modelele de vorbire se descarcă din nou, la fel și modelele AI integrate când alegi Download.</li>
+<li>Restaurează doar backupuri făcute de tine: aduc scripturi și pluginuri care rulează.</li>
+</ul>
+<p>Aplicația web nu are backup.</p>
+
+<h2 id="automatic-backups">Fă backupuri automat</h2>
+<p><b>Setări &gt; Automatic Backups...</b> face un astfel de backup în fiecare zi sau săptămână, în fundal:</p>
+<ol>
+<li>Alege <b>Every day</b> sau <b>Every week</b> și un folder. Cel mai bine pe alt disc sau unul sincronizat în cloud.</li>
+<li>Alege câte backupuri să păstrezi. Cele mai vechi se șterg, dar numai cele făcute așa.</li>
+<li>Scrie o parolă de două ori și apasă <b>Salvare</b>. Primul backup se face imediat.</li>
+</ol>
+<p>Dacă NotepadEX nu rulează când e timpul unui backup, îl face după următoarea pornire. Dacă discul nu e conectat, încearcă din nou la fiecare oră și te anunță. Îți trebuie parola ca să restaurezi: NotepadEX nu o păstrează și nimeni nu o poate recupera.</p>
+
+<h2 id="master-password">Parolă principală</h2>
+<p>Cu o parolă principală, NotepadEX criptează ce păstrează pentru tine pe orice calculator, și pe Linux fără inel de chei și într-un folder de setări portabil (<code>-settingsDir</code>) pe care îl porți pe un stick USB. Acoperă textul nesalvat, documentele închise fără salvare, cheile API și celelalte parole salvate în setări.</p>
+<ol>
+<li>Deschide <b>Preferințe &gt; Backup</b> și apasă <b>Master Password...</b></li>
+<li>Scrie o parolă de două ori și apasă <b>Set Password</b>. Ce era stocat necriptat este criptat acum.</li>
+</ol>
+<p>De atunci, NotepadEX cere parola la pornire. <b>Continue Without It</b> deschide NotepadEX fără ultima sesiune, iar textul nesalvat nu se stochează până nu introduci parola la o pornire ulterioară. Același buton din Preferințe schimbă sau elimină parola.</p>
+<p><b>Nimeni nu poate recupera o parolă uitată.</b> <b>Forgot the password?</b> te lasă să o iei de la capăt: fișierele nu sunt afectate, dar textul nesalvat și parolele criptate cu ea nu mai pot fi deschise.</p>
+<p>Aplicația web nu are parolă principală.</p>
+
+<h2 id="lock">Blochează NotepadEX când ești plecat</h2>
+<p>Cu o parolă principală, NotepadEX se blochează după 10 minute fără tastă sau mouse sau imediat cu <b>Fișier &gt; Lock NotepadEX</b> (<kbd>Ctrl+Shift+F12</kbd>). Ascunde fișierele, numele lor și toate ferestrele până introduci parola. Toate ferestrele NotepadEX se blochează și se deblochează împreună.</p>
+<p>Ca să schimbi timpul sau să dezactivezi, deschide <b>Preferințe &gt; Backup &gt; Master Password...</b>. Dacă nu ai încă o parolă principală, <b>Lock NotepadEX</b> îți cere să setezi una.</p>
+<p>Nimic din ce ai scris nu se pierde, iar lucrul continuă în spatele blocării: agenți AI, sarcini, sincronizare și documente partajate. Cât e blocat:</p>
+<ul>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Quick Note</a> nu se deschide. Ce ai scris în ea e acolo după deblocare.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Mementourile</a> tot vin, dar spun doar câte sarcini sunt scadente.</li>
+<li><a href="/docs/files/live-preview/">Previzualizarea live</a> intră în pauză și continuă singură. O pagină deschisă în browser rămâne pe ecran, iar telefoanele trebuie lăsate din nou.</li>
+<li>Fișierele cu <a href="#automatic-saving">salvare automată</a> se salvează la blocare.</li>
+<li>Asistenții AI conectați prin <a href="/docs/integrations/claude-mcp/">serverul MCP</a> nu îți pot citi documentele.</li>
+<li>Poți închide programul. Dacă există modificări nesalvate care nu pot fi păstrate pentru următoarea pornire, NotepadEX rămâne deschis și spune asta.</li>
+</ul>
+<p>Blocarea e pentru cei care trec pe lângă calculator. Nu îți protejează fișierele de alte programe, deci blochează și Windows, macOS sau Linux când pleci.</p>
+
+<h2 id="background-save">Salvare în fundal</h2>
+<p>Când salvezi, NotepadEX ia textul cum e în acel moment și îl scrie cât tastezi mai departe, ca un fișier mare sau un disc de rețea lent să nu te țină în loc. Fila rămâne marcată ca modificată până e scris fișierul. Dacă închizi între timp fila sau fereastra, se închide după salvare; dacă salvarea eșuează, rămâne deschisă și spune de ce.</p>
 
 <h2 id="session-files">Salvează și încarcă fișiere de sesiune</h2>
 <p>Un fișier de sesiune listează un set de fișiere deschise, ca să poți comuta între proiecte întregi. <b>Fișier &gt; Salvează sesiunea...</b> scrie filele deschise într-un fișier, iar <b>Fișier &gt; Încarcă sesiunea...</b> deschide fișierele dintr-unul. Formatul este cel din Notepad++, așa că se încarcă și sesiunile din Notepad++.</p>
@@ -37,9 +147,9 @@ description: Cum redeschide NotepadEX fișierele și păstrează modificările n
 <tr><td>Copie de rezervă cu detalii</td><td><code>nppBackup/name.YYYY-MM-DD_HHMMSS.bak</code> lângă fișier, una nouă la fiecare salvare</td></tr>
 </tbody>
 </table>
-<p>Bifează <b>Folder personal pentru copiile de rezervă (backup-uri)</b> și alege un folder ca să păstrezi copiile acolo. Pentru un istoric al salvărilor pe care îl poți răsfoi și compara, <a href="/docs/files/local-history/">istoricul local</a> este de obicei mai comod.</p>
+<p>Bifează <b>Custom Backup Directory</b> și alege un folder ca să păstrezi copiile acolo. Pentru un istoric pe care îl poți răsfoi și compara, ține fișierele <a href="/docs/files/local-history/">în git</a>.</p>
 
 <h2 id="network-paths">Căi de rețea</h2>
-<p>Pe Windows, deschiderea unui fișier dintr-un folder partajat în rețea (<code>\\server\share\...</code>) face ca Windows să se autentifice la acel server cu contul tău, ceea ce ți-ar putea dezvălui credențialele unui server în care nu ai încredere. De aceea, ca Notepad++, NotepadEX te întreabă printr-un <b>Network Path Warning</b> înainte să deschidă singur un astfel de fișier: din ultima sesiune la pornire, din <b>Fișier &gt; Încarcă sesiunea</b>, dintr-un spațiu de lucru din panoul de proiecte sau dintr-o legătură <code>file://</code>. Fișierele pe care le deschizi tu cu <b>Fișier &gt; Deschidere</b> sau din linia de comandă se deschid fără întrebare.</p>
+<p>Pe Windows, deschiderea unui fișier de pe un partaj de rețea (<code>\\server\share\...</code>) face Windows să se autentifice la acel server cu contul tău, ceea ce ar putea da acreditările unui server în care nu ai încredere. De aceea, ca Notepad++, NotepadEX întreabă cu un <b>Network Path Warning</b> înainte să deschidă singur un astfel de fișier: din ultima sesiune la pornire, din <b>Fișier &gt; Încarcă sesiunea</b>, dintr-un spațiu de lucru Project Panel sau dintr-un link <code>file://</code>. Fișierele deschise de tine cu <b>Fișier &gt; Deschidere</b> sau din linia de comandă se deschid fără întrebare. Imaginile numite de un document pe un astfel de server <a href="/docs/files/markdown-preview/#web-pictures">sunt omise până le ceri</a>.</p>
 <figure><img src="/docs-img/network-path-warning.webp" alt="Dialogul Network Path Warning, care întreabă dacă să încarce un fișier dintr-un folder partajat în rețea"><figcaption>Avertismentul Network Path Warning.</figcaption></figure>
 <p>Răspunsurile tale, inclusiv serverele pe care le permiți mereu, sunt păstrate în <code>serverWhiteList.xml</code> din folderul de setări.</p>

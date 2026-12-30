@@ -1,0 +1,76 @@
+<!--
+title: Kontenery deweloperskie (Docker i Podman)
+nav: Kontenery deweloperskie
+seo: Otwórz projekt w kontenerze deweloperskim
+description: Otwórz folder w kontenerze Docker lub Podman opisanym w devcontainer.json, z plikami, terminalem, zadaniami, gitem i serwerami języków w środku.
+-->
+<p>Kontener deweloperski to kontener Docker lub Podman ze wszystkim, czego potrzeba do pracy nad projektem: kompilatorem, narzędziami i wersjami. Projekt opisuje go w pliku <code>devcontainer.json</code>, w formacie używanym przez VS Code i GitHub Codespaces. NotepadEX działa na twoim komputerze i otwiera folder <i>w</i> kontenerze: terminal, zadania, git i serwery języków działają właśnie tam.</p>
+
+<figure><img src="/docs-img/dev-container.webp" alt="Plik Python otwarty z kontenera deweloperskiego: Eksplorator podaje nazwę kontenera, błąd typu jest podkreślony, a terminal poniżej uruchamia plik wewnątrz kontenera"><figcaption>Folder otwarty w swoim kontenerze deweloperskim. Serwer języka i terminal działają w jego wnętrzu.</figcaption></figure>
+
+<h2>Zanim zaczniesz</h2>
+<p>Zainstaluj Docker (Docker Desktop w Windows i macOS) lub Podman i uruchom go. NotepadEX używa Dockera, gdy oba są dostępne i działają. Nie potrzebuje żadnego innego programu: ani VS Code, ani polecenia <code>devcontainer</code>.</p>
+
+<h2>Otwieranie folderu w kontenerze</h2>
+<ol>
+<li>Wybierz <b>Plik &gt; Dev Containers &gt; Open Folder in Dev Container</b>. Folder twojego obszaru roboczego jest już wpisany; <b>Browse</b> pozwala wskazać inny.</li>
+<li>Okno pokazuje znalezioną konfigurację: <code>.devcontainer/devcontainer.json</code>, <code>.devcontainer.json</code> lub <code>.devcontainer/&lt;name&gt;/devcontainer.json</code>. Jeśli jest ich kilka, wybierz jedną. Folder bez konfiguracji może ją dostać z listy gotowych obrazów dla Python, Node.js, Rust, Go i innych.</li>
+<li>Przeczytaj, o co prosi konfiguracja: wymienione są polecenia uruchamiane na twoim komputerze, montowane foldery i specjalne uprawnienia. Otwieraj tylko projekty, którym ufasz.</li>
+<li>Kliknij <b>Open in Container</b>. Za pierwszym razem obraz jest pobierany lub budowany, co może potrwać kilka minut; dziennik pokazuje postęp. Później wystarczy tylko uruchomić kontener.</li>
+</ol>
+<p>Folder w Eksploratorze ma wtedy opis <b>[Dev Container: name]</b>, a otwarte pliki tego folderu przenoszą się razem z nim. Kontener utworzony dla folderu przez VS Code lub polecenie <code>devcontainer</code> jest używany bez zmian.</p>
+
+<h2>Praca w kontenerze</h2>
+<ul>
+<li><b>Files:</b> Eksplorator, Przejdź do pliku i Szukaj w plikach pokazują folder tak, jak widzi go kontener. Gdy polecenie w kontenerze zmieni otwarty plik projektu, NotepadEX to zauważy, tak jak w przypadku plików na twoim komputerze.</li>
+<li><b>Terminal:</b> nowy terminal to powłoka kontenera, w folderze projektu.</li>
+<li><b>Tasks</b> z <code>.zed/tasks.json</code> i <code>.vscode/tasks.json</code> uruchamiają się w kontenerze.</li>
+<li><b>Git</b> to <code>git</code> z kontenera. Gdy obraz go nie ma, znaczniki zmian i panel Git pozostają puste.</li>
+<li><b>Serwery języków</b> to te zainstalowane w kontenerze. Gdy któregoś brakuje, pasek stanu podaje którego; dodaj go do <code>postCreateCommand</code> lub do funkcji (features), aby był tam także po przebudowaniu.</li>
+<li><b>Porty</b> z <code>forwardPorts</code> są dostępne pod <code>localhost</code> na twoim komputerze. <b>Show Log and Ports</b> wyświetla je jako odnośniki. Jeśli numer jest tu zajęty, używany jest następny wolny.</li>
+</ul>
+
+<h2>Debugowanie i testy w kontenerze</h2>
+<p><a href="/docs/code/debugger/#elsewhere">Debuger</a> i <a href="/docs/code/test-explorer/">Eksplorator testów</a> uruchamiają twój program i jego testy w kontenerze. Dodaj to, czego potrzebują, na przykład <code>debugpy</code> do testów w Python, do <code>postCreateCommand</code>.</p>
+
+<h2 id="ssh">Otwieranie folderu z serwera w kontenerze</h2>
+<p>Gdy projekt jest na serwerze SSH, jego kontener też może tam działać. Serwer potrzebuje Dockera lub Podmana, z którego twój użytkownik tam może korzystać; twój komputer nie potrzebuje żadnego z nich.</p>
+<ol>
+<li>Otwórz folder przez <b>Plik &gt; Open Remote Folder (SSH)</b>. Gdy ma on kontener deweloperski, informuje o tym pasek stanu.</li>
+<li>Wybierz <b>Plik &gt; Dev Containers &gt; Open Folder in Dev Container</b>. Folder jest wpisany jako <code>sftp://user@server/folder</code>; możesz też sam wpisać taki adres i nacisnąć <kbd>Enter</kbd>.</li>
+<li>Kliknij <b>Open in Container</b>. Obraz jest budowany, a kontener działa na serwerze.</li>
+</ol>
+<p>Eksplorator ma wtedy opis <b>[Dev Container: name on user@server]</b>, a wszystko z tej strony działa tak samo, z serwerem w miejsce twojego komputera:</p>
+<ul>
+<li><code>initializeCommand</code>, <code>mounts</code>, <code>${localWorkspaceFolder}</code> i <code>${localEnv:NAME}</code> dotyczą serwera.</li>
+<li>Porty z <code>forwardPorts</code> są nadal dostępne pod <code>localhost</code> na twoim komputerze. Porty z <code>appPort</code> otwierają się na serwerze.</li>
+<li><b>Reopen Folder Locally</b> otwiera folder na serwerze ponownie, poza kontenerem.</li>
+<li>Każde polecenie łączy się z serwerem od nowa, więc użyj klucza lub agenta SSH. Hasło działa po wpisaniu go w <b>Open Remote Folder (SSH)</b>, do zamknięcia NotepadEX.</li>
+<li>Gdy polecenie w kontenerze zmieni otwarty przez ciebie plik, zamknij go i otwórz ponownie, aby zobaczyć zmianę.</li>
+</ul>
+<p>Serwer musi działać pod Linux lub macOS; serwer z Windows nie zadziała.</p>
+
+<h2>Zatrzymywanie, uruchamianie i przebudowa</h2>
+<ul>
+<li><b>Reopen Folder Locally</b> ponownie otwiera folder z twojego komputera i zatrzymuje kontener.</li>
+<li><b>Rebuild Dev Container</b> tworzy kontener od nowa. Zrób to po zmianie <code>devcontainer.json</code>; NotepadEX informuje, gdy kontener przestaje być z nim zgodny. To, co zainstalowano ręcznie w starym kontenerze, przepada, a folder projektu pozostaje nietknięty.</li>
+<li><b>Stop</b> i <b>Start Dev Container</b> robią właśnie to.</li>
+<li>Kontenery uruchomione przez NotepadEX są zatrzymywane po jego zamknięciu, chyba że ustawiono <code>"shutdownAction": "none"</code>. Przy następnym starcie uruchamiany jest kontener folderu, który jest nadal otwarty.</li>
+</ul>
+
+<h2>Co z devcontainer.json jest używane</h2>
+<ul>
+<li><b>Skąd pochodzi:</b> <code>image</code>, <code>build</code> (plik Dockerfile z jego argumentami, celem i opcjami) oraz <code>dockerComposeFile</code> z <code>service</code> i <code>runServices</code>.</li>
+<li><b>Features:</b> z publicznych rejestrów, takich jak <code>ghcr.io</code>, z adresu internetowego lub z folderu projektu.</li>
+<li><b>Commands:</b> <code>initializeCommand</code> na twoim komputerze; <code>onCreateCommand</code>, <code>updateContentCommand</code>, <code>postCreateCommand</code>, <code>postStartCommand</code> i <code>postAttachCommand</code> w kontenerze.</li>
+<li><b>Settings:</b> użytkownicy, zmienne środowiskowe, <code>mounts</code>, <code>workspaceMount</code>, <code>runArgs</code>, <code>appPort</code>, <code>forwardPorts</code> oraz zmienne takie jak <code>${localWorkspaceFolder}</code>.</li>
+</ul>
+<p>Sekcja <code>customizations</code> innych edytorów, na przykład rozszerzenia VS Code, jest pomijana.</p>
+
+<h2>Co nie działa</h2>
+<ul>
+<li>Twoje poświadczenia git i klucze SSH nie są przekazywane do kontenera. Aby za ich pomocą pobierać i wypychać zmiany, zaloguj się wewnątrz kontenera albo zrób to z folderem otwartym lokalnie.</li>
+<li>Obraz potrzebuje powłoki (<code>/bin/sh</code>); obrazów zawierających tylko program nie da się otworzyć.</li>
+<li>Funkcje i obrazy z prywatnych rejestrów: obrazy działają po <code>docker login</code>, funkcje nie.</li>
+<li>Aplikacja webowa nie może uruchamiać kontenerów.</li>
+</ul>

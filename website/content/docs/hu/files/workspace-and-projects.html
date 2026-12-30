@@ -13,7 +13,7 @@ description: Mappa megnyitása munkaterületként fájlok böngészéséhez, lé
 <ol class="steps" data-howto="Mappa megnyitása munkaterületként a NotepadEX-ben">
 <li>Válassza a <b>Fájl &gt; Mappa megnyitása munkaterületként...</b> parancsot, vagy húzzon egy mappát az ablakra.</li>
 <li>Válassza ki a mappát. Megnyílik a <b>Mappa munkaterületként</b> panel a mappa fájával.</li>
-<li>Kattintson duplán egy fájlra a megnyitásához. További mappákat ugyanígy nyithat meg: mindegyik a fa egy újabb gyökere lesz.</li>
+<li>Kattintson duplán egy fájlra a megnyitásához, vagy húzza a szerkesztőre. Az oda húzott mappa minden fájlját megnyitja, az almappákkal együtt; ha 200-nál több van, a NotepadEX közli, mennyi, és előbb megkérdezi. További mappákat ugyanígy nyithat meg: mindegyik a fa újabb gyökere lesz.</li>
 </ol>
 <p>Terminálból a <code>notepadex -openFoldersAsWorkspace ~/src/app</code> ugyanezt teszi. Kattintson jobb gombbal egy fülre, és válassza a <b>Megnyitás máshol &gt; Tartalmazó mappa megnyitása munkaterületként</b> parancsot, hogy a fájl mappáját hozzáadja.</p>
 </div><!-- /panel -->
@@ -21,18 +21,97 @@ description: Mappa megnyitása munkaterületként fájlok böngészéséhez, lé
 <p>A Chrome, az Edge és más Chromium-böngészők számítógépen a <b>Fájl &gt; Mappa megnyitása munkaterületként...</b> paranccsal mappát nyitnak meg, a <b>Fájl &gt; Mentés</b> pedig közvetlenül a fájlokba ír. A következő látogatáskor a folytatáshoz kattintson az Intézőben az <b>Allow Access</b> gombra. Más böngészők a mappa csak olvasható másolatát nyitják meg, és mentéskor a fájl letöltődik.</p>
 </div><!-- /panel -->
 </div><!-- /os -->
-<p>Azt, hogy az ablakra húzott mappa munkaterületként nyíljon-e meg, vagy az összes fájlja megnyíljon, a <b>Beállítások &gt; Gépház &gt; Alapértelmezett mappa</b> oldalon állíthatja be.</p>
+<p>Hogy az ablakra ejtett mappa munkaterületként nyíljon meg, vagy az összes fájlját nyissa meg, a(z) <b>Beállítások &gt; Gépház &gt; Alapértelmezett mappa</b> pontban állítható be. 200-nál több fájlról ott is kérdez.</p>
 
 <h2>Fájlok létrehozása, átnevezése és törlése</h2>
 <p>A Notepad++ panelje csak böngészésre való. A NotepadEX-ben kattintson jobb gombbal egy mappára vagy fájlra a fában, és ezeket találja:</p>
 <ul>
 <li><b>New File...</b> és <b>New Folder...</b>: a kattintott mappán belül jön létre;</li>
-<li><b>Átnevezés...</b> és <b>Törlés</b> (a fülön megnyitott fájl vele együtt átnevezésre kerül);</li>
+<li><b>Átnevezés...</b> és <b>Törlés</b> (a lapon nyitva lévő fájl átneveződik vele, és a <a href="/docs/notes/linked-notes-and-graph/#rename">jegyzetek hivatkozásai</a> követhetik);</li>
 <li><b>Teljes elérési út másolása</b> és <b>Fájlnév másolása</b>;</li>
 <li><b>Open Terminal Here</b>: abban a mappában nyitja meg a <a href="/docs/code/terminal/">terminált</a>;</li>
 <li><b>Reveal in File Manager</b>: megmutatja az Intézőben, a Finderben vagy a fájlkezelőjében.</li>
 </ul>
 <p>Git-tárolóban a nevek színe a <a href="/docs/code/git/">git-állapotukat</a> jelzi, ahogy a Zedben és a VS Code-ban. A szimbolikus linkeket csak akkor követi, ha a <b>Gépház &gt; Egyéb</b> oldalon ez engedélyezve van.</p>
+
+<h2 id="trust">Mappa megbízhatónak jelölése</h2>
+<p>Egy projekt saját fájljai programokat indíthatnak: a beállításai formázót neveznek meg, a build-fájljai lefutnak, amikor egy nyelvi szerver betölti őket, a git-beállításai pedig parancsokat tartalmazhatnak. Ezért a NotepadEX megkérdezi (<b>Do you trust this folder?</b>), amikor először indulna egy ilyen. Válasz előtt mindent elolvashat, kereshet és szerkeszthet.</p>
+<p>Amíg nem jelöli megbízhatónak a mappát:</p>
+<ul>
+<li>A <a href="/docs/code/formatting/">Prettier és más formázóprogramok</a> nem futnak, a mentés pedig a fájlt változatlanul menti.</li>
+<li><a href="/docs/code/language-servers/">Nyelvi szervereket</a> sem indít, sem tölt le hozzá. A NotepadEX saját kiegészítése és ellenőrzései továbbra is működnek.</li>
+<li>A <a href="/docs/code/git/">git</a> mutatja az ágat és a módosításait, de nem futtat hookokat, és stage-elés, commit, pull és push előtt kérdez. Ha a tároló beállításai programot indíthatnak, a git teljesen vár.</li>
+<li>A tesztek nem futnak minden mentéskor, a projekt Python-környezetét az új terminálok és notebookok nem használják, a fejlesztői konténerek nem indulnak, és az ügynök nem készít másolatot a projektről.</li>
+</ul>
+<p>A saját maga indított feladatok, tesztek, hibakeresés, notebookcellák és terminálok <a href="#restricted-mode">korlátozott módban</a> futnak, a többi fájlja és internet nélkül.</p>
+<p>A(z) <b>Trust Folder</b> a benne lévő összes mappára érvényes, a fölötte lévő mappára vonatkozó <b>Trust Everything in</b> pedig arra a helyre való, ahol a saját projektjeit tartja. A(z) <b>Don't Trust</b> is megjegyzésre kerül: az állapotsor ekkor <b>Not trusted</b> jelzést mutat, és rá kattintva újra kérdez. Ha bezárja a kérdést, a NotepadEX a következő indításkor újra megkérdezi. A(z) <b>Fájl &gt; Trusted Folders...</b> felsorolja és módosítja a válaszait. Ezen a gépen maradnak, és nem szinkronizálódnak.</p>
+<p>Az önmagában, mappán kívül megnyitott fájl kérdés nélkül kapja a legtöbb nyelvi szervert, mert azok nem látják a körülötte lévő projektet.</p>
+
+<h2 id="program-access">Mit nyithatnak meg a programok</h2>
+<p>Az MI-ügynökök, például a Claude Code, az MCP-szerverek és a nyelvi szerverek önálló programok. Linuxon és macOS-en a NotepadEX a projektre, a saját fájljaikra és a gépre telepített eszközökre korlátozza őket. A dokumentumai, más projektjei, SSH-kulcsai, mentett jelszavai és böngészői zárva maradnak előttük és az általuk indított programok előtt.</p>
+<p>A(z) <b>Fájl &gt; Program Access...</b> ezen módosít:</p>
+<ul>
+<li>Törölje egy felső négyzet jelölését, hogy az ügynököket, MCP-szervereket vagy nyelvi szervereket ne korlátozza.</li>
+<li>Törölje egy program négyzetét a(z) <b>Programs</b> alatt, ha minden fájljára szüksége van. A programok a futásuk után szerepelnek.</li>
+<li>A(z) <b>Allow a Folder...</b> egy másik mappát nyit meg mindegyiknek, például egy könyvtárat a projekt mellett. Jelölje be a(z) <b>May change it</b> lehetőséget, ha oda írhatnak is.</li>
+</ul>
+<p>A programok az új választással indulnak újra. Ez ezen a gépen marad, és nem szinkronizálódik.</p>
+<p>Egy ügynök nem használhatja az SSH-kulcsait, ezért SSH-n a NotepadEX-ből vagy terminálból pusholjon. Ha a Codex által futtatott parancsok sikertelenek, engedje ki a Codexet: saját korlátja van. A feladatoknak, teszteknek, termináloknak és notebookoknak <a href="#restricted-mode">saját korlátaik</a> vannak. A szervereken, WSL-ben és fejlesztői konténerekben lévő programok nincsenek korlátozva. Linuxon ehhez 5.13 vagy újabb verzió kell.</p>
+<p>Windowson előbb nyomja meg abban az ablakban a(z) <b>Set Up...</b> gombot. A NotepadEX ekkor hozzáad egy Windows-felhasználót, amelyként ezek a programok futnak, a Windows pedig egyszer rendszergazdát kér. Addig minden fájlját megnyithatják. Utána a felhasználói mappáján kívüli, a gép minden felhasználója által olvasható mappákat továbbra is olvashatják, de nem módosíthatják. Nagy projektben az első indítás tovább tart. A Microsoft Store-ból származó programok nem futnak így. A(z) <b>Eltávolítás...</b> újra törli a felhasználót.</p>
+
+<h2 id="program-sites">Hová csatlakozhatnak a programok</h2>
+<p>A(z) <b>Fájl &gt; Program Access...</b> ablakban válassza egy program mellett a(z) <b>Only these sites</b> lehetőséget, és írjon soronként egy webhelyet: <code>api.example.com</code>, <code>*.example.com</code> az összes aldomainhez, vagy <code>localhost:3000</code> a gépén lévő dologhoz. A lista a program eddig használt webhelyeivel kezdődik. Ha mást kér, a NotepadEX letiltja, és felajánlja, hogy engedélyezi.</p>
+<p>A(z) <b>Fájl &gt; Program Connections...</b> megmutatja, melyik program melyik webhelyhez csatlakozott, mikor, mennyit küldött, és mit tiltott le. Csak a webhelyek nevei maradnak meg, ezen a gépen. Az a program, amely bármely webhelyhez csatlakozhat, fel nem sorolt módokon is csatlakozhat.</p>
+<p>Az a korlátozott program, amely nem tud proxyt használni, például egy Java-ban írt, egyáltalán nem tud csatlakozni. Windowson a Windows tűzfalnak bekapcsolva kell lennie, és ha a programhozzáférést korábbi verzióval állította be, egyszer nyomja meg a(z) <b>Set Up Sites...</b> gombot.</p>
+<p>Windowson a lista a Notepad++ bővítményeit is tartalmazza. Lásd: <a href="/docs/extensions/notepad-plus-plus-plugins/#limits">mit nyithat meg egy korlátozott bővítmény</a>.</p>
+
+<h2 id="restricted-mode">Korlátozott mód: egy projekt kódjának futtatása a többi fájlja nélkül</h2>
+<p>Olyan mappában, amelyet nem <a href="#trust">jelölt megbízhatónak</a>, vagy amelyről még nem válaszolt, a projekt feladatai, tesztjei, a hibakeresett programok, terminálok és notebookok korlátozott módban futnak. Megnyitják a projektet, a rendszert és a gépre telepített eszközöket. A dokumentumai, más projektjei, SSH-kulcsai, mentett jelszavai és böngészői zárva maradnak előttük, és nem kapják meg a környezeti változóiban lévő kulcsokat és jelszavakat, például a(z) <code>GITHUB_TOKEN</code> értékét. A terminál a feladat neve mellett <b>(restricted)</b>, a terminál fölött <b>Restricted</b> jelzést mutat.</p>
+<p>A kód semmilyen webhelyhez nem csatlakozik, amíg nem engedélyezi. Ha megpróbálja, a NotepadEX megnevezi a webhelyet, és felajánlja, hogy engedélyezi. Ami a saját gépén fut, például egy fejlesztői szerver vagy adatbázis, elérhető marad.</p>
+<p>A(z) <b>Futtatás &gt; Restricted Mode...</b> ezen módosít:</p>
+<ul>
+<li>A(z) <b>Use Restricted Mode</b> alatt válassza a nem megbízható mappákat, minden mappát, vagy csak az Ön által választottakat. Megbízható mappában a formázókra is kiterjed.</li>
+<li>Törölje a(z) <b>For terminals and notebooks too</b> jelölését, hogy azok korlát nélkül fussanak.</li>
+<li>A(z) <b>Run this project's code in Restricted Mode</b> a megnyitott fájl projektjére kapcsolja be vagy ki.</li>
+<li>A(z) <b>Allow a Folder...</b> egy másik mappát nyit meg a projekt kódjának, például egy mellette lévő könyvtárat. Jelölje be a(z) <b>May change it</b> lehetőséget, ha oda írhat is.</li>
+<li>A(z) <b>It may connect to</b> tartalmazza a projekt kódja által használható webhelyeket, soronként egyet, mint <a href="#program-sites">más programoknál</a>. A(z) <b>Any site</b> feloldja a korlátot.</li>
+</ul>
+<p>Amit nem tesz:</p>
+<ul>
+<li>A kód módosíthatja magát a projektet és az eszközök, például a cargo és az npm letöltési gyorsítótárait. Amit ott hagy, később korlát nélkül futhat.</li>
+<li>SSH-szervereken, WSL-ben és fejlesztői konténerekben is érvényes, ha azok 5.13 vagy újabb Linuxot futtatnak x64 vagy ARM64 processzoron. Más szerveren, például Macen, a nem megbízható mappák kódja korlát nélkül fut. Fejlesztői konténerben a kárt okozni szándékozó kód kijátszhatja a webhelyekre vonatkozó korlátot. Az ott futó nyelvi szervereknek és ügynököknek nincs korlátjuk.</li>
+<li>A korlátozott terminál nem használja a saját indítófájljait és előzményeit, és a(z) <code>sudo</code> és az SSH-kulcsok nem működnek benne. A már nyitott terminál megtartja a korlátait: a mappa megbízhatónak jelölése után nyisson újat.</li>
+<li>A proxyt használni nem tudó program, például egy Java-ban írt, egyetlen webhelyet sem ér el, engedélyezettet sem.</li>
+<li>Windowson a korlátozott notebook újraindítható, de nem szakítható meg.</li>
+<li>Linuxon az ablakos programokhoz Wayland kell, a Docker pedig zárva van. Egyes rendszerek, például az Ubuntu újabb verziói, nem engedik, hogy a NotepadEX lezárja az asztali környezet szolgáltatásait, amelyek korlát nélkül indíthatnak programokat. Ezt az ablak ekkor jelzi.</li>
+<li>A hibakereső nem tud kívül futó programhoz csatlakozni.</li>
+</ul>
+<p>Ugyanaz kell hozzá, mint a <a href="#program-access">programhozzáféréshez</a>: Linux 5.13 vagy újabb, macOS, vagy Windowson az a felhasználó, amelyet a(z) <b>Fájl &gt; Program Access...</b> állít be. Enélkül a nem megbízható mappák kódja korlát nélkül fut, a korlátozott módra kiválasztott projektek kódja pedig nem fut.</p>
+
+<h2 id="new-window">Almappa megnyitása új ablakban</h2>
+<p>Kattintson jobb gombbal egy mappára a fában, és válassza a(z) <b>Open in New Window</b> parancsot. Egy második NotepadEX-ablak nyílik meg azzal a mappával mint munkaterülettel, az első ablak pedig változatlan marad. Minden ablak megjegyzi a saját mappáit. Ehhez az asztali alkalmazás kell.</p>
+
+<h2 id="parent-folder">A munkaterület kiterjesztése szülőmappára</h2>
+<p>Ha túl mélyen lévő mappát nyitott meg, kattintson jobb gombbal a nevére a fa tetején vagy az alatta lévő üres helyre, és válassza a(z) <b>Expand Workspace to Parent Folder</b> parancsot. Válassza ki bármelyik fölötte lévő mappát: ugyanabban az ablakban a mappa helyére lép, és a fa ott marad nyitva, ahol volt. A panel <b>&#8943;</b> menüjében ugyanez a bejegyzés megtalálható.</p>
+<p>Ugyanezekben a menükben a(z) <b>Undo Expand Workspace</b> lépésenként visszalép, amíg ki nem lép, vagy más módon meg nem változtatja a mappákat.</p>
+
+<h2 id="narrow">A munkaterület szűkítése egy mappára</h2>
+<p>Kattintson jobb gombbal egy mappára a fában, és válassza a(z) <b>Narrow Workspace to This Folder</b> parancsot. Ugyanabban az ablakban ez lesz a munkaterület egyetlen mappája, a megnyitott fájlok pedig nyitva maradnak. A fa tetején lévő mappanév menüjének <b>Undo Narrow Workspace</b> parancsa visszahozza a korábbi mappákat.</p>
+
+<h2 id="close">A munkaterület bezárása</h2>
+<p>Kattintson jobb gombbal a mappa nevére a fa tetején vagy az alatta lévő üres helyre, és válassza a(z) <b>Close This Workspace</b> parancsot, a(z) <b>Expand Workspace to Parent Folder</b> mellett. Minden mappa eltűnik a panelről, a megnyitott fájlok pedig nyitva maradnak a mentetlen módosításaikkal. A panel <b>&#8943;</b> menüjében ugyanez a bejegyzés megtalálható. Ha több mappából csak egyet szeretne eltávolítani, kattintson rá jobb gombbal, és válassza a(z) <b>Remove Folder from Workspace</b> parancsot.</p>
+
+<h2 id="saved-workspaces">Munkaterület mentése és visszatérés hozzá</h2>
+<p>A(z) <b>Fájl &gt; Workspaces &gt; Save Workspace...</b> nevet ad annak, ami nyitva van. Ehhez nem kell mappa: elég néhány fájl egy kedvelt elrendezéssel. A mentett munkaterület tartalmazza:</p>
+<ul>
+<li>a megnyitott fájlokat a lapjaikkal, kurzorokkal és könyvjelzőkkel;</li>
+<li>az osztott nézeteket és méretüket;</li>
+<li>a paneleket, köztük a terminált és az Agent Panelt, a helyükkel és méretükkel;</li>
+<li>az Explorer mappáit, ha vannak.</li>
+</ul>
+<p>Megnyitásához válassza ki a nevét a(z) <b>Fájl &gt; Workspaces</b> menüben, vagy írja be a parancspalettán. A nyitottak helyére lép. A mentetlen módosítású és a fájl nélküli dokumentumok nyitva maradnak, így semmi nem vész el, de nem részei a munkaterületnek, amíg fájlba nem menti őket.</p>
+<p>Amíg egy munkaterület nyitva van, a NotepadEX naprakészen tartja: ha elmozdít egy panelt vagy megnyit egy fájlt, legközelebb ott lesz. A NotepadEX indításakor is visszatér. A(z) <b>Close This Workspace</b> változatlanul hagyja, ahogy egy legutóbbi mappa megnyitása is. A hiányzó fájl, például egy nem csatlakoztatott meghajtón, a munkaterületben marad, és újra megnyílik, amikor visszakerül. A hiányzó fájlok kivételéhez mentse újra a munkaterületet ugyanazon a néven.</p>
+<p>A(z) <b>Rename Workspace...</b> és a(z) <b>Delete Workspace</b> ugyanabban a menüben van. A munkaterület törlése nem törli a fájljait. A munkaterületek a gépén tárolódnak, és nem szinkronizálódnak; a <a href="/docs/files/sessions-and-backup/#move">biztonsági mentések</a> tartalmazzák őket.</p>
 
 <h2>Projektpanelek</h2>
 <p>A <b>Nézet &gt; Projekt &gt; 1. projektpanel</b> (a 2. és a 3. ugyanígy működik) egy panelt nyit meg, amely egy munkaterület-fájlt tartalmaz a Notepad++ formátumában, így a Notepad++-ban készült munkaterületek változatlanul megnyílnak.</p>

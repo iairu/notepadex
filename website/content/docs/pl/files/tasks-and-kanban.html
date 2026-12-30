@@ -1,0 +1,55 @@
+<!--
+title: Zadania i tablice Kanban
+seo: Lista zadań i tablice Kanban w Markdown
+description: Trzymaj zadania jako zwykły Markdown w NotepadEX: tablice Kanban z przeciąganiem kart oraz panel To-Do z terminami, przypomnieniami i kalendarzem.
+-->
+<p>Zadania w NotepadEX to linie zwykłego Markdown. <b>Tablica Kanban</b> pokazuje plik Markdown jako kolumny kart, a panel <b>To-Do</b> zbiera zadania ze wszystkich notatek i komentarze <code>TODO</code> z projektu w jedną listę lub kalendarz. Pliki pozostają czytelne w każdym innym edytorze i używają tych samych znaczników co wtyczki Kanban i Tasks z Obsidian.</p>
+<figure><img src="/docs-img/kanban-board.webp" alt="Tablica Kanban w NotepadEX z kolumnami Backlog, In progress, Review i Done"><figcaption>Plik Markdown pokazany jako tablica Kanban.</figcaption></figure>
+
+<h2 id="kanban">Tworzenie tablicy Kanban</h2>
+<ol class="steps" data-howto="Utwórz tablicę Kanban w NotepadEX">
+<li>Wybierz <b>Plik &gt; New Kanban Board</b>.</li>
+<li>Kliknij <b>Add a card</b> pod kolumną i pisz. <kbd>Enter</kbd> dodaje kartę i zaczyna następną.</li>
+<li>Przeciągaj karty między kolumnami, a kolumnę przenoś, przeciągając jej tytuł.</li>
+<li>Zapisz tablicę jako plik <code>.md</code>. Od tej pory otwiera się jako tablica.</li>
+</ol>
+<p>Menu <b>⋮</b> kolumny zmienia jej nazwę, ustawia limit kart, sortuje karty i oznacza kolumnę jako ukończoną, tak że upuszczona tam karta jest odhaczana. Kliknij kartę prawym przyciskiem, aby zmienić priorytet, termin lub status albo ją zarchiwizować. <b>Archive Done</b> przenosi wszystkie ukończone karty do archiwum na końcu pliku.</p>
+<p>Każda zmiana to edycja dokumentu, więc można ją cofnąć. <b>Open as Text</b> pokazuje Markdown stojący za tablicą: każda kolumna to nagłówek <code>##</code>, a każda karta to linia <code>- [ ]</code>.</p>
+
+<h2 id="to-do">Wszystkie twoje zadania</h2>
+<p><b>Widok &gt; To-Do</b> otwiera panel z zadaniami z folderu notatek, otwartego obszaru roboczego i otwartych plików. Znajduje też komentarze takie jak <code>TODO</code> i <code>FIXME</code> w kodzie źródłowym. Odhacz zadanie w panelu, a jego plik zostanie zmieniony, otwarty czy nie. Kliknij zadanie, aby przejść do jego linii.</p>
+<figure><img src="/docs-img/todo-calendar.webp" alt="Panel To-Do w NotepadEX pokazujący zadania na kalendarzu miesięcznym"><figcaption>Kalendarz panelu To-Do.</figcaption></figure>
+<p><b>Calendar</b> pokazuje zadania według terminu. Przeciągnij zadanie na dzień, aby je przenieść. Puste kółka to przyszłe daty zadań powtarzających się.</p>
+<p>Wpisz tekst w polu u góry, aby dodać zadanie. NotepadEX odczytuje z słów datę, priorytet i powtarzanie: <code>Send invoices friday !high every month #money</code> albo <code>Call Mia tomorrow 15:00</code>. Nowe zadania trafiają do <code>Documents/NotepadEX/Tasks.md</code>, chyba że wybierzesz inny plik w ustawieniach panelu (menu <b>☰</b>).</p>
+
+<h2 id="reminders">Przypomnienia</h2>
+<p>Zadanie z godziną i datą dostaje w terminie powiadomienie systemowe. <b>Done</b> na powiadomieniu odhacza zadanie, <b>Snooze</b> przywraca je po 10 minutach, a kliknięcie powiadomienia przechodzi do zadania. Jeśli przegapisz powiadomienie lub system żadnego nie pokazuje, przypomnienie czeka w małym oknie wewnątrz NotepadEX.</p>
+<p>Przy starcie NotepadEX i na początku nowego dnia wyświetla to, co ma termin dziś, oraz zwinięte zaległości. Odhacz tam zadanie, kliknij, aby do niego przejść, lub odłóż na później. <b>Hide Until Tomorrow</b> chowa listę na resztę dnia. <b>Due Today</b> w <a href="/docs/customize/title-bar-and-palette/">palecie poleceń</a> pokazuje ją w dowolnej chwili.</p>
+<p>NotepadEX musi działać, aby przypominać. Aby działał po zamknięciu okna, wybierz <b>Ustawienia &gt; Ustawienia &gt; Inne &gt; zasobnika systemowego</b>. Przypomnienie, które miało termin przy zamkniętym NotepadEX, przychodzi przy następnym uruchomieniu. Menu <b>☰</b> panelu To-Do, w sekcji <b>Ustawienia</b>, wyłącza listę i powiadomienia oraz zmienia czas oczekiwania Snooze.</p>
+
+<h2 id="marks">Daty, priorytety i powtarzanie</h2>
+<p>Kliknij zadanie prawym przyciskiem albo ustaw na nim kursor i uruchom <b>Edit Task at Caret</b> z <a href="/docs/customize/title-bar-and-palette/">palety poleceń</a>, aby ustawić je w oknie. <kbd>Ctrl+Alt+X</kbd> odhacza zadanie przy kursorze lub robi z linii zadanie.</p>
+<table>
+<thead><tr><th>Znacznik</th><th>Znaczenie</th></tr></thead>
+<tbody>
+<tr><td><code>📅 2026-12-24</code></td><td>Termin. Odczytywane są też <code>due:2026-12-24</code>, <code>[due:: 2026-12-24]</code> i <code>@{2026-12-24}</code>.</td></tr>
+<tr><td><code>⏰ 15:00</code></td><td>Godzina w dniu terminu, o której dostajesz przypomnienie. Odczytywane są też <code>time:15:00</code>, <code>[time:: 15:00]</code>, <code>@@{15:00}</code> i godzina zaraz po terminie. <code>⏰ 2026-12-23 15:00</code> przypomina w inny dzień niż termin.</td></tr>
+<tr><td><code>⏳ 2026-12-24</code>, <code>🛫 2026-12-24</code></td><td>Data zaplanowana i data rozpoczęcia.</td></tr>
+<tr><td><code>🔺 ⏫ 🔼 🔽 ⏬</code></td><td>Priorytet, od najwyższego do najniższego.</td></tr>
+<tr><td><code>🔁 every week on Friday</code></td><td>Powtarzanie. Odhaczenie zadania dodaje następne z nową datą.</td></tr>
+<tr><td><code>✅ 2026-12-24</code></td><td>Dzień wykonania, dodawany przy odhaczeniu.</td></tr>
+</tbody>
+</table>
+
+<h2 id="filter">Filtrowanie listy</h2>
+<p>Filtr przyjmuje słowa i te wyrażenia. <code>-</code> przed wyrażeniem wyklucza to, co znajduje, a <code>OR</code> między wyrażeniami znajduje którekolwiek.</p>
+<table>
+<thead><tr><th>Wyrażenie</th><th>Znajduje</th></tr></thead>
+<tbody>
+<tr><td><code>#home</code></td><td>Zadania z tagiem lub zagnieżdżonym w nim.</td></tr>
+<tr><td><code>due:today</code>, <code>due:week</code>, <code>due:month</code>, <code>due:overdue</code>, <code>due:none</code></td><td>Zadania według terminu.</td></tr>
+<tr><td><code>p:high</code></td><td>Zadania o danym priorytecie.</td></tr>
+<tr><td><code>is:task</code>, <code>is:repeating</code>, <code>is:todo</code>, <code>is:fixme</code></td><td>Zadania lub komentarze danego rodzaju.</td></tr>
+<tr><td><code>path:src</code>, <code>in:heading</code></td><td>Zadania w pliku lub pod nagłówkiem.</td></tr>
+</tbody>
+</table>

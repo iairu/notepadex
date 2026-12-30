@@ -1,0 +1,60 @@
+<!--
+title: Vim és Helix módok
+seo: Vim mód, Helix mód és billentyűkiosztások
+description: Szerkesszen Vim- vagy Helix-billentyűkkel a NotepadEX-ben, lássa az előtag utáni billentyűket, vagy használja a VS Code, Zed vagy Emacs kiosztását.
+-->
+<p>A NotepadEX a Notepad++ billentyűivel indul. A(z) <b>Beállítások &gt; Gépház &gt; Keymap</b> tartalmazza a többit: a Vim- vagy Helix-féle módalapú szerkesztést és más szerkesztők billentyűparancsait. Ugyanúgy működnek Windowson, macOS-en, Linuxon és a webalkalmazásban.</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="Vim mód a g billentyű után: az állapotsoron NORMAL áll, az alsó mező pedig felsorolja a következő billentyűket"><figcaption>Vim mód. Egy billentyű, például a g után egy mező felsorolja, mi következhet.</figcaption></figure>
+
+<h2>Vim mód</h2>
+<p>Kapcsolja be a(z) <b>Gépház &gt; Keymap</b> pontban, vagy a <a href="/docs/customize/title-bar-and-palette/">parancspaletta</a> Vim parancsával. Az állapotsor mutatja a módot, a(z) <kbd>Esc</kbd> vagy <kbd>Ctrl+[</kbd> pedig visszavisz Normal módba. Tartalma:</p>
+<ul>
+<li>Normal, Insert, Replace, Visual, Visual Line és Visual Block mód, darabszámokkal (<code>3dd</code>), valamint a(z) <code>.</code> az utolsó módosítás megismétléséhez.</li>
+<li>Műveletek mozgásokkal és szövegobjektumokkal: <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> és <code>&gt;</code>.</li>
+<li>Regiszterek (<code>"a</code>–<code>"z</code>, <code>"0</code>, a vágólaphoz <code>"+</code>, <code>"_</code>), jelölők (<code>ma</code>, <code>'a</code>) és makrók (<code>qa</code>, <code>@a</code>, <code>@@</code>).</li>
+<li><code>/</code> és <code>?</code> a kereséshez, <code>*</code> és <code>#</code> a kurzornál lévő szóhoz, valamint összecsukás a(z) <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code> és <code>zM</code> parancsokkal.</li>
+</ul>
+<p>A Vim által nem használt billentyűk, például <kbd>Ctrl+S</kbd>, <kbd>F3</kbd> és a betűvel kombinált <kbd>Alt</kbd>, továbbra is azt teszik, amit a NotepadEX-ben.</p>
+
+<h3>A parancssor</h3>
+<table>
+<thead><tr><th>Parancs</th><th>Mit csinál</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>Menti a dokumentumot, az összes dokumentumot, vagy más néven</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>Bezárja a lapot, menti és bezárja, vagy kilép</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>Fájlt vagy új dokumentumot nyit meg</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>A dokumentumot egy második nézetben is megmutatja</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>A következő és az előző lap</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>Csere a sorban vagy a dokumentumban</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>Parancsot futtat az egyező vagy a nem egyező sorokon</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Normal módú billentyűket futtat, rendez, töröl, mozgat, másol és sorokat egyesít</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>Sortörés, szimbólumok, kis- és nagybetű figyelmen kívül hagyása és intelligens eset; a név előtti <code>no</code> kikapcsolja</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>Eltávolítja a keresési jelöléseket, felsorolja a regisztereket</td></tr>
+</tbody>
+</table>
+
+<h2>Helix mód</h2>
+<p>Jelölje be az <b>Enable Helix mode</b> lehetőséget. A Helixben előbb kijelöl, aztán cselekszik: a(z) <code>w</code> a következő szót, a(z) <code>x</code> a sort jelöli ki, majd a(z) <code>d</code> töröl, a(z) <code>c</code> módosít, a(z) <code>y</code> másol, a(z) <code>p</code> beilleszt. Több kijelölés több kurzor: a(z) <code>C</code> az alatta lévő sorban ad hozzá egyet, a(z) <code>s</code> pedig a kijelöléseken belül a mintára illeszkedőt jelöli ki.</p>
+<p>Négy billentyű nyit további billentyűk menüjét:</p>
+<table>
+<thead><tr><th>Billentyű</th><th>Menü</th><th>Példák</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>A szerkesztő parancsai</td><td><code>f</code> ugrás fájlra, <code>b</code> nyitott lapok, <code>s</code> szimbólumok, <code>r</code> átnevezés, <code>a</code> kódműveletek, <code>/</code> keresés fájlokban, <code>g</code> Git, <code>t</code> terminál, <code>?</code> parancspaletta</td></tr>
+<tr><td><kbd>g</kbd></td><td>Ugrás adott helyre</td><td><code>g</code> első sor, <code>e</code> utolsó sor, <code>d</code> definíció, <code>r</code> hivatkozások, <code>n</code> és <code>p</code> következő és előző lap</td></tr>
+<tr><td><kbd>m</kbd></td><td>Match</td><td><code>m</code> párzárójel, <code>i</code> és <code>a</code> belül és körül, <code>s</code>, <code>r</code> és <code>d</code> a körülvevő pár hozzáadása, cseréje és törlése</td></tr>
+<tr><td><kbd>z</kbd></td><td>View</td><td><code>z</code> középre igazítja a sort, <code>t</code> és <code>b</code> felülre vagy alulra teszi</td></tr>
+</tbody>
+</table>
+
+<h2>Az előtag után következő billentyűk</h2>
+<p>A <b>Show the keys that can follow a prefix</b> bejelölésével a jobb alsó sarokban egy mező felsorolja, mi jöhet, ha egy billentyű egy másikra vár: a Vim <code>g</code>, <code>z</code> és <code>d</code> billentyűje, a Helix menüi vagy az Emacs-kiosztás <kbd>Ctrl+X</kbd> kombinációja.</p>
+
+<h2>További beállítások</h2>
+<ul>
+<li>A(z) <b>Let Vim and Helix use Ctrl keys</b> nekik adja a(z) <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> és a többi kombinációt. Nélküle ezek megtartják a NotepadEX-beli jelentésüket.</li>
+<li>A(z) <b>Yank and put use the system clipboard</b> hatására a(z) <code>y</code> és a(z) <code>p</code> megosztja a vágólapot más programokkal.</li>
+</ul>
+
+<h2>Billentyűkiosztások</h2>
+<p>A(z) <b>Keymap Preset</b> alatt válassza a(z) <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> vagy <b>Emacs</b> lehetőséget, hogy a parancsok az ismert billentyűket kapják. A(z) <b>Notepad++ (default)</b> visszaállítja annak billentyűit. A makrói és Futtatás-parancsai megtartják a billentyűiket. Minden billentyű továbbra is egyenként módosítható a <a href="/docs/customize/keyboard-shortcuts/">billentyűparancs-összerendelésekben</a>.</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="A Gépház Keymap oldala a Vim és Helix mód beállításaival és a billentyűkiosztások listájával"><figcaption>Beállítások &gt; Gépház &gt; Keymap.</figcaption></figure>

@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git: alterações, stage, commit, push, blame
-description: Use o git no NotepadEX: linhas alteradas na margem, o branch na barra de status, o painel Git para stage, commit, pull e push, além de diff e blame.
+seo: Git: blame, grafo de commits, rebase e worktrees
+description: Git no NotepadEX: blame inline, stage de trechos, branches, grafo de commits, rebase interativo, tags, worktrees, desfazer, stashes e conflitos.
 -->
 <p>Quando um arquivo está dentro de um repositório git, o NotepadEX mostra o que mudou e permite fazer commit sem sair do editor. Ele executa o programa <code>git</code> instalado no seu computador, em segundo plano, para que o editor nunca fique esperando por ele.</p>
 <figure><img src="/docs-img/git-panel.webp" alt="O painel Git à esquerda com o branch main, os botões Pull, Push e Fetch, uma caixa de mensagem de commit e listas de arquivos preparados e alterados, e marcadores de alteração na margem do editor"><figcaption>O painel Git e os marcadores de alteração na margem.</figcaption></figure>
@@ -11,7 +11,7 @@ description: Use o git no NotepadEX: linhas alteradas na margem, o branch na bar
 <li>Linhas adicionadas desde o último commit são marcadas em verde na margem, linhas alteradas em azul, e uma marca vermelha mostra onde linhas foram excluídas.</li>
 <li><b>Git &gt; Next Change</b> e <b>Previous Change</b> pulam entre elas.</li>
 <li>A barra de status mostra o branch.</li>
-<li><b>Blame em linha</b>: depois do fim da linha do cursor, em cor fraca, quem a alterou por último, há quanto tempo e o resumo do commit (“Ada, 3 days ago • Fix the parser”). Passe o mouse para ver o id do commit, o e-mail do autor e a data. Linhas que você alterou e não fez commit dizem “You, uncommitted changes”. Desligue em <b>Visualizar &gt; Git &gt; Inline Blame</b>.</li>
+<li><b>Blame inline</b>: depois do fim da linha do cursor, em cor esmaecida, quem a alterou por último, há quanto tempo e o resumo do commit (“Ada, 3 days ago • Fix the parser”). Passe o mouse para ver o id do commit, o e-mail do autor e a data. As linhas que você alterou e ainda não fez commit dizem “You, uncommitted changes”. Desative em <b>Visualizar &gt; Git &gt; Inline Blame</b> ou em <b>Show who last changed the current line (Git blame)</b> em <b>Preferências &gt; Edição 1</b>.</li>
 <li>No painel Pasta como espaço de trabalho, os arquivos são coloridos conforme o status no git.</li>
 </ul>
 
@@ -24,27 +24,60 @@ description: Use o git no NotepadEX: linhas alteradas na margem, o branch na bar
 <li>Clique na seta antes de um arquivo para ver as alterações uma a uma (hunks). <b>+ Stage</b> faz stage só daquela alteração, e em Staged Changes <b>− Unstage</b> a tira de volta, então um commit pode ter só parte das alterações de um arquivo. Clique nos números de linha de uma alteração para ir até ela.</li>
 <li>Digite uma mensagem e clique em <b>Commit</b> para fazer o commit das alterações preparadas, ou em <b>Commit All</b> para preparar todas as alterações, inclusive arquivos novos, e fazer o commit.</li>
 </ul>
+<p>Abaixo dos botões, <b>Changes</b>, <b>History</b>, <b>Stashes</b>, <b>Tags</b> e <b>Worktrees</b> mudam o que o painel mostra.</p>
+<p>O painel mostra o repositório do arquivo ativo. Se o arquivo não está em nenhum, uma pequena nota no topo avisa e o painel mostra o repositório da pasta aberta no Explorador. Se nenhum dos dois está em um repositório, o painel oferece inicializar um para a pasta. Para um arquivo fora dessa pasta, ele avisa você e oferece também a pasta do próprio arquivo.</p>
 
 <h2>Histórico, stashes e permalinks</h2>
-<p><b>History</b> no painel Git (<b>Visualizar &gt; Git &gt; Commit Graph</b>) mostra os commits de todos os branches como um grafo, com nomes de branches e tags; clique num commit para abri-lo, ou clique com o botão direito para copiar o hash ou o link, fazer checkout, cherry-pick ou revert. <b>Stashes</b> guarda as alterações com uma mensagem (inclusive arquivos novos, ou só as preparadas) e oferece <b>Apply</b>, <b>Pop</b> e excluir. <b>Copy Permalink to Line</b> copia um link para a linha do cursor ou as linhas selecionadas no GitHub, GitLab ou Bitbucket no commit atual; <b>Open Line on Remote</b> o abre no navegador.</p>
+<p><b>History.</b> <b>History</b> no painel Git, ou <b>Visualizar &gt; Git &gt; Commit Graph</b>, lista os commits de todos os branches, do mais novo para o mais antigo, com um grafo de como eles se ramificam e se mesclam. Branches e tags aparecem como rótulos antes do resumo do commit, o commit em uso tem um ponto com anel e um commit de merge tem um ponto vazado. Marque <b>Current branch only</b> para deixar os outros branches de fora.</p>
+<ul>
+<li>Clique em um commit para abri-lo, com seus arquivos e alterações, em uma nova aba. Passe o mouse para ver o id completo, o autor e a data.</li>
+<li>Clique com o botão direito em um commit para <b>Copy Commit Hash</b>, <b>Copy Commit Permalink</b>, <b>Check Out (Detached)</b>, <b>Cherry-Pick</b> e <b>Revert</b>, e para os comandos de rebase, reset, branch, tag e worktree abaixo.</li>
+<li>Use Ctrl+clique em commits, ou Shift+clique em um intervalo, para fazer cherry-pick ou revert de vários de uma vez. Os cherry-picks vão do mais antigo primeiro, os reverts do mais novo primeiro.</li>
+</ul>
+
+<p><b>Stashes.</b> <b>Stashes</b> no painel Git, ou <b>Visualizar &gt; Git &gt; Stashes</b>, guarda as alterações de lado para você trabalhar em outra coisa e as traz de volta depois.</p>
+<ul>
+<li>Digite uma mensagem se quiser e clique em <b>Stash</b>: as alterações são guardadas e os arquivos voltam ao último commit. <b>New files too</b> também guarda arquivos que o git ainda não rastreia. <b>Stash Staged</b> guarda apenas as alterações em stage.</li>
+<li>Cada stash mostra a mensagem, o branch em que foi criado e há quanto tempo. Clique nele para ver as alterações em uma nova aba.</li>
+<li><b>Aplicar</b> traz as alterações de volta e mantém o stash, <b>Pop</b> as traz de volta e o exclui, e <b>🗑</b>, clicado duas vezes, o exclui.</li>
+<li><b>Visualizar &gt; Git &gt; Stash Changes</b> e <b>Pop Latest Stash</b> fazem o mesmo sem o painel.</li>
+</ul>
+
+<p><b>Permalinks.</b> <b>Visualizar &gt; Git &gt; Copy Permalink to Line</b> copia um link para a linha do cursor, ou para as linhas selecionadas, no GitHub, GitLab ou Bitbucket, no commit atual, para que o link continue apontando para o mesmo texto depois que o arquivo mudar. <b>Open Line on Remote</b> a abre no navegador. O link usa o remoto que o branch acompanha; caso contrário, <code>origin</code>. Servidores GitHub Enterprise, GitLab e Bitbucket próprios funcionam quando o endereço os nomeia (por exemplo, <code>gitlab.example.com</code>). O NotepadEX avisa quando o commit ainda não foi enviado com push ou quando o arquivo tem alterações sem commit, porque as linhas no remoto podem então ser diferentes.</p>
+<p>Os dois comandos estão na paleta como <b>Git: …</b> e podem receber atalhos ou ser adicionados ao menu de contexto do editor.</p>
 
 <h2>Branches</h2>
 <p>Clique no nome do branch no topo do painel Git, ou use <b>Visualizar &gt; Git &gt; Switch Branch…</b>, para abrir o seletor de branches. Ele lista os branches locais, os alterados mais recentemente primeiro, e depois os remotos. Digite para filtrar e clique em um branch (ou pressione Enter) para mudar para ele; um branch remoto vira um branch local que o acompanha. Para criar um branch, digite o nome e clique em <b>Create branch</b>: ele parte do commit atual e fica ativo. Se a troca sobrescrevesse suas alterações, o git recusa e o painel mostra por quê.</p>
 
 <h2>Reescrever o histórico</h2>
-<p>Clique com o botão direito em um commit em <b>History</b> e escolha <b>Interactive Rebase from Here…</b>. Arraste os commits para reordená-los, ou mova-os com <b>Alt+Up</b>/<b>Alt+Down</b>, e escolha para cada um <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: manter, mudar a mensagem, parar nele, juntar ao anterior (com ou sem a mensagem) ou retirar.</p>
-<p><b>Reset … to Here…</b> move o branch para um commit: <b>Soft</b> deixa as alterações em stage, <b>Mixed</b> as deixa nos arquivos e <b>Hard</b> as descarta. A janela diz antes o que será perdido.</p>
-<p><b>Undo…</b> no painel Git desfaz a última ação feita no NotepadEX, como um commit, rebase ou reset. As alterações sem commit são mantidas. <b>Force Push…</b> substitui o branch no remoto depois da reescrita.</p>
+<p><b>Rebase interativo.</b> Clique com o botão direito em um commit em <b>History</b> e escolha <b>Interactive Rebase from Here…</b> para alterar esse commit e os posteriores. <b>Visualizar &gt; Git &gt; Interactive Rebase…</b> pega os commits que você ainda não enviou, ou os dez últimos. Os commits são listados do mais antigo para o mais novo. Arraste um pelo <b>☰</b> para movê-lo, ou pressione <b>Alt+Up</b> e <b>Alt+Down</b>, e escolha o que acontece com cada um:</p>
+<table>
+<thead><tr><th>Opção</th><th>Tecla</th><th>O que faz</th></tr></thead>
+<tbody>
+<tr><td>Pick</td><td>P</td><td>Mantém o commit</td></tr>
+<tr><td>Reword</td><td>R</td><td>Mantém com uma nova mensagem, digitada abaixo da lista</td></tr>
+<tr><td>Edit</td><td>E</td><td>Para depois dele. Coloque as alterações em stage para acrescentá-las a ele e clique em <b>Continue</b></td></tr>
+<tr><td>Squash</td><td>S</td><td>Junta-o ao commit de cima e junta as mensagens, que você pode editar</td></tr>
+<tr><td>Fixup</td><td>F</td><td>Junta-o ao commit de cima e mantém só a mensagem daquele</td></tr>
+<tr><td>Drop</td><td>D</td><td>Deixa o commit de fora</td></tr>
+</tbody>
+</table>
+<p>Alterações sem commit podem ser guardadas enquanto o rebase roda. A janela avisa quando alguns commits já foram enviados com push, quando commits são descartados e quando commits de merge ficarão de fora. <b>Rebase … onto This…</b> no menu de um commit coloca os commits próprios do branch atual sobre esse commit.</p>
+<p><b>Reset.</b> <b>Reset … to Here…</b> move o branch para um commit. <b>Soft</b> mantém as alterações em stage, <b>Mixed</b> as mantém nos arquivos e <b>Hard</b> as descarta. A janela diz quantos commits saem do branch e quantos arquivos perdem alterações sem commit.</p>
+<p><b>Undo.</b> <b>Desfazer…</b> no topo do painel Git, ou <b>Visualizar &gt; Git &gt; Undo Last Git Action…</b>, desfaz a última ação feita no NotepadEX: um commit, rebase, cherry-pick, revert, reset, pull ou troca de branch, uma tag nova ou excluída, um branch novo, um stash ou um worktree. Primeiro ele diz o que vai fazer. Clique de novo para a ação anterior a essa. Alterações sem commit são mantidas, e as alterações descartadas por um reset hard voltam. Ele se recusa quando o repositório foi alterado depois por outro programa. A lista começa vazia sempre que o NotepadEX é iniciado, e um push não pode ser desfeito.</p>
+<p><b>Force Push…</b> em <b>Visualizar &gt; Git</b> substitui o branch no remoto depois que o histórico dele mudou. O git se recusa se outra pessoa enviou commits que você ainda não baixou com fetch.</p>
 
 <h2>Tags e worktrees</h2>
-<p><b>Tags</b> lista as tags, que você pode criar, enviar ou excluir. <b>Worktrees</b> lista as pastas em que o repositório está extraído. <b>New Worktree…</b> abre um branch em uma pasta própria, e <b>Remove…</b> exclui a pasta e mantém o branch.</p>
+<p><b>Tags</b> lista as tags, da mais nova para a mais antiga. Clique em uma para vê-la, <b>Push</b> para enviá-la ao remoto ou exclua-a aqui com <b>🗑</b>. <b>New Tag…</b> marca o commit em uso, e <b>New Tag Here…</b> no menu de um commit marca aquele. Com uma mensagem, é uma tag anotada.</p>
+<p><b>Worktrees</b> lista as pastas em que o repositório está em checkout, para você trabalhar em dois branches ao mesmo tempo. <b>New Worktree…</b> faz checkout de um novo branch, de um existente ou de um único commit em uma pasta ao lado do repositório e a abre em Pasta como espaço de trabalho. <b>Remover…</b> exclui a pasta e mantém o branch; antes, avisa se há arquivos sem commit nela. <b>Lock</b> impede que um worktree seja removido, e <b>Prune</b> esquece aqueles cujas pastas não existem mais.</p>
 
 <h2>Conflitos de merge</h2>
-<p>Quando um merge, rebase, cherry-pick ou revert para por conflitos, o painel Git avisa, lista os arquivos em <b>Merge Conflicts</b> e oferece <b>Continue</b> e <b>Abort</b>. Abra um arquivo para resolvê-lo:</p>
+<p>Quando um merge, rebase, cherry-pick ou revert para por causa de conflitos, o painel Git avisa, lista os arquivos em <b>Merge Conflicts</b> e oferece <b>Continue</b>, <b>Ignorar…</b> (deixar este commit de fora) e <b>Abort…</b>. Abra um arquivo para resolvê-lo:</p>
 <ul>
 <li>Cada conflito tem cor: sua alteração atual em verde, a que chega em azul e a base comum (com o estilo de conflito diff3) em cinza.</li>
 <li>Depois da linha <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, clique em <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> ou <b>Accept Neither</b>. Desfazer devolve o conflito.</li>
 <li><b>Visualizar &gt; Git</b> também tem <b>Next Conflict</b>, <b>Previous Conflict</b> e os três comandos Accept para o conflito no cursor, aos quais você pode dar atalhos.</li>
+<li>Para uma visão com a base comum e os dois lados, clique em <b>Merge</b> ao lado do arquivo no painel ou use <b>Open in Merge Editor</b>; veja <a href="/docs/code/compare/#merge-three-ways">Mesclar três vias</a>.</li>
 <li>Salve o arquivo e clique em <b>✓</b> ao lado dele no painel (ou em <b>Mark File as Resolved</b>) para fazer stage. Sem conflitos restantes, <b>Continue</b> conclui o merge.</li>
 </ul>
 
@@ -64,6 +97,7 @@ description: Use o git no NotepadEX: linhas alteradas na margem, o branch na bar
 <p>Para ver as alterações lado a lado, use <b>Visualizar &gt; Compare &gt; Compare with Last Commit</b>; veja <a href="/docs/code/compare/">Comparar</a>.</p>
 
 <h2>O que você precisa</h2>
+<p>Em uma pasta na qual você não <a href="/docs/files/workspace-and-projects/#trust">confiou</a>, o git apenas lê: os hooks e as configurações do repositório podem iniciar programas.</p>
 <div class="os">
 <div data-os="windows">
 <p>Instale o <a href="https://git-scm.com/download/win">Git for Windows</a>. Para repositórios dentro de uma distribuição WSL, o NotepadEX usa o git da própria distribuição; veja <a href="/docs/code/wsl/">WSL</a>.</p>

@@ -4,14 +4,15 @@ nav: Autouzupełnianie
 seo: Autouzupełnianie i podpowiedzi parametrów
 description: Włącz uzupełnianie słów i funkcji w NotepadEX, korzystaj z podpowiedzi parametrów, uzupełniaj ścieżki, automatycznie zamykaj nawiasy i cudzysłowy.
 -->
-<p>NotepadEX oferuje dwa rodzaje uzupełniania. Klasyczne uzupełnia słowa z dokumentu i funkcje z pliku API języka, tak jak w Notepad++. Gdy dla pliku działa <a href="/docs/code/language-servers/">serwer języka</a>, do listy dołączają jego podpowiedzi, z typami i dokumentacją.</p>
+<p>NotepadEX oferuje dwa rodzaje uzupełniania. Klasyczne uzupełnia słowa z dokumentu i funkcje z pliku API języka, jak w Notepad++. Gdy dla pliku działa <a href="/docs/code/language-servers/">serwer języka</a>, do listy dołączają jego uzupełnienia z typami i dokumentacją. Języki bez serwera, takie jak Batch i AutoIt, dostają je z silnika wbudowanego w NotepadEX.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="Plik Go z listą uzupełniania otwartą po wpisaniu fmt.Pr, zawierającą Print, Printf, Println i inne wraz z sygnaturami, oraz podkreśleniem diagnostycznym powyżej"><figcaption>Uzupełnianie z serwera języka Go, z sygnaturą każdej funkcji.</figcaption></figure>
 
 <figure><img src="/docs-img/prefs-auto-completion.webp" alt="Strona Autouzupełnianie w ustawieniach z autouzupełnianiem przy każdym wpisaniu, uzupełnianiem funkcji i słów, znakiem, od którego się zaczyna, klawiszami wstawiania zaznaczenia i parami autowstawiania"><figcaption>Ustawienia &gt; Autouzupełnianie.</figcaption></figure>
 
 <h2>Uzupełnianie podczas pisania</h2>
 <p>Na stronie <b>Ustawienia &gt; Autouzupełnianie</b> zaznacz <b>Włącz dla wszystkich</b> i wybierz <b>Funkcji</b>, <b>Słów</b> lub <b>Funkcji i słów</b> oraz od którego znaku ma się pojawiać lista. <b>Ignoruj numery</b> wyklucza liczby z listy słów.</p>
-<p>Na liście <kbd>Enter</kbd> lub <kbd>Tab</kbd> wstawia zaznaczoną pozycję (ta strona określa, które klawisze to robią), a <kbd>Esc</kbd> zamyka listę.</p>
+<p><b>Uzupełnianie funkcji</b> proponuje funkcje i słowa kluczowe języka z list, które Notepad++ dostarcza dla 34 języków, między innymi C, C++, C#, Java, PHP, Python, Lua, Perl, SQL i PowerShell. Dla własnego języka umieść listę w formacie Notepad++ w folderze <code>autoCompletion</code> w folderze ustawień, pod nazwą języka (<code>My language.xml</code>); plik o nazwie takiej jak dostarczony (<code>python.xml</code>) go zastępuje. NotepadEX czyta je raz, więc po zmianie uruchom go ponownie.</p>
+<p>Na liście <kbd>Enter</kbd> lub <kbd>Tab</kbd> wstawia wybraną pozycję (strona ustawień określa, które klawisze to robią), a <kbd>Esc</kbd> ją zamyka. Na liście są też <a href="/docs/editing/snippets/">fragmenty kodu</a>.</p>
 
 <h2>Uzupełnianie na żądanie</h2>
 <table>
@@ -24,6 +25,7 @@ description: Włącz uzupełnianie słów i funkcji w NotepadEX, korzystaj z pod
 <tr><td>Uzupełnianie ścieżek</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
 </tbody>
 </table>
+<p>Podpowiedź parametrów pokazuje, jak wywołuje się funkcję, dla funkcji z listy języka, które mają tam parametry, i dla zdefiniowanych w dokumencie. Zaznacza parametr, w którym jest kursor, przesuwa się, gdy wpisujesz <code>,</code>, i pokazuje funkcję otaczającą, gdy wychodzisz z zagnieżdżonego wywołania.</p>
 <p>Gdy działa serwer języka, <kbd>Ctrl+Space</kbd> pokazuje podpowiedzi serwera, a podpowiedź parametrów otwiera się sama po wpisaniu <code>(</code> lub <code>,</code>, z bieżącym parametrem pogrubionym.</p>
 
 <h2>Pary i znaczniki</h2>

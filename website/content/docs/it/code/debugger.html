@@ -19,20 +19,54 @@ description: Esegui il debug in NotepadEX con i debug adapter delle estensioni Z
 
 <h2>Cosa mostra il pannello</h2>
 <ul>
+<li><b>Threads</b>: ogni thread del programma e se è in pausa. Fai clic su uno per vederne lo stack delle chiamate e le variabili; i pulsanti di avanzamento muovono allora quel thread.</li>
 <li><b>Call Stack</b>: le funzioni che hanno portato a questa riga; fai clic su una per andarci.</li>
 <li><b>Variables</b>: le variabili locali e i loro valori, espandibili in campi ed elementi.</li>
-<li><b>Breakpoints</b>: tutti i breakpoint, per raggiungerli o rimuoverli.</li>
+<li><b>Breakpoints</b>: tutti i breakpoint, per raggiungerli, disattivarli, modificarli o rimuoverli.</li>
+<li><b>Stop on Exceptions</b>: i tipi di eccezioni che mettono in pausa il programma.</li>
 <li><b>Output</b>: ciò che stampano il programma e l'adapter, con un campo per valutare un'espressione nel programma in pausa.</li>
 </ul>
 
 <h2>Fermarsi sulle eccezioni</h2>
-<p>In <b>Stop on Exceptions</b>, spunta i tipi di eccezioni su cui il programma deve fermarsi; ogni adattatore offre i propri. L’elenco compare dopo il primo avvio dell’adattatore e la tua scelta resta per le sessioni successive.</p>
+<p>Sotto <b>Stop on Exceptions</b>, spunta i tipi di eccezioni su cui fermarsi. Ogni adattatore di debug ha i suoi: debugpy offre eccezioni sollevate, non gestite e non gestite dal codice utente, gdb offre le eccezioni C++ quando vengono lanciate, rilanciate o catturate. Alcune accettano una condizione. L'elenco compare dopo il primo avvio dell'adattatore, e la tua scelta viene conservata per le sessioni successive.</p>
+<p>Quando il programma si ferma, il pannello mostra sopra i thread il tipo e il messaggio dell'eccezione, se l'adattatore li fornisce.</p>
 
-<h2>Cambiare un valore</h2>
-<p>Con il programma in pausa, fai doppio clic su un valore in <b>Variables</b> o nel pannello Watch, scrivi quello nuovo e premi <kbd>Enter</kbd>; <kbd>Esc</kbd> annulla.</p>
+<h2>Modificare un valore</h2>
+<p>Mentre il programma è in pausa, fai doppio clic su un valore in <b>Variables</b> o nel pannello <b>Watch</b>, oppure fai clic sulla sua matita. Digita il nuovo valore come lo scriveresti nel linguaggio del programma, poi premi <kbd>Enter</kbd>, o <kbd>Esc</kbd> per lasciarlo com'è. Il programma prosegue con il nuovo valore. Se l'adattatore lo rifiuta, il pannello dice perché.</p>
 
 <h2>Condizioni, logpoint ed espressioni osservate</h2>
 <p><b>Edit Breakpoint</b> assegna a un punto di interruzione una condizione, un numero di passaggi o un messaggio da scrivere invece di fermarsi. <b>Zed Extensions &gt; Debug &gt; Watch</b> apre un pannello di espressioni valutate a ogni arresto.</p>
+
+<h2 id="value-changes">Fermarsi quando un valore cambia</h2>
+<p>Per scoprire che cosa modifica un valore, fattelo dire dal programma. Mentre è in pausa, apri il menu <b>…</b> di una variabile o di un'espressione nel pannello <b>Watch</b> e scegli <b>Pause When It Changes</b>. <b>Continue</b>, e il programma si ferma al momento della modifica, con il valore vecchio e quello nuovo sopra lo stack delle chiamate. Il menu può anche metterlo in pausa quando il valore viene letto.</p>
+<p>Nell'editor, seleziona un'espressione e usa <b>Zed Extensions &gt; Debug &gt; Pause When Selection Changes</b>. Questi breakpoint si trovano nell'elenco <b>Breakpoints</b>, dove puoi rimuoverli, e terminano con la sessione.</p>
+<p>L'adattatore di debug deve supportarlo: CodeLLDB e GDB lo fanno, debugpy no. I processori sorvegliano solo pochi punti alla volta, spesso quattro. Rimuovi il breakpoint su una variabile locale una volta che la sua funzione è terminata, perché altri valori ne prendono il posto in memoria.</p>
+
+<h2 id="memory">Vedere la memoria</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Memory</b> mostra i byte del programma in pausa. Digita un indirizzo o un'espressione, come <code>0x7ffe10</code>, <code>&amp;count</code> o <code>$sp</code>, oppure scegli <b>View Memory</b> nel menu <b>…</b> di una variabile. Un puntatore mostra ciò a cui punta.</p>
+<ul>
+<li>Spostati con la rotella del mouse, i pulsanti freccia o la tastiera.</li>
+<li>Fai clic su un byte per leggerlo come numero intero e in virgola mobile. Digita due cifre esadecimali per modificarlo, se l'adattatore può scrivere in memoria.</li>
+<li>Dopo un passo, i byte cambiati sono rossi. Un'espressione viene ricalcolata a ogni arresto.</li>
+<li><code>??</code> è memoria che non può essere letta.</li>
+</ul>
+
+<h2 id="disassembly">Vedere il codice macchina</h2>
+<p><b>Zed Extensions &gt; Debug &gt; Disassembly</b> mostra le istruzioni macchina attorno al punto in cui il programma è in pausa, con le righe sorgente da cui derivano. Segue il programma e il frame che selezioni nello stack delle chiamate. Digita un indirizzo o il nome di una funzione per guardare altrove.</p>
+<ul>
+<li>Fai clic su un'istruzione per impostare o rimuovere un breakpoint su di essa.</li>
+<li><b>Step Over Instruction</b> e <b>Step Into Instruction</b> avanzano di un'istruzione invece che di una riga.</li>
+<li>I registri si trovano sotto <b>Variables</b>.</li>
+</ul>
+<p>Memoria e codice macchina richiedono un adattatore per programmi nativi, come CodeLLDB o GDB.</p>
+
+<h2 id="elsewhere">Debug su un server, in un contenitore o in WSL</h2>
+<p>Quando il progetto è una cartella aperta tramite SSH, in un <a href="/docs/code/dev-containers/">dev container</a> o in <a href="/docs/code/wsl/">WSL</a>, il debugger funziona allo stesso modo, e l'adattatore di debug e il tuo programma girano lì. Breakpoint, stack delle chiamate e output sono quelli dei file che vedi nell'editor.</p>
+<ul>
+<li>Gli scenari vengono letti da <code>.zed/debug.json</code> e <code>.vscode/launch.json</code> della cartella che si trova lì, e le relative attività di build girano lì.</li>
+<li>Un adattatore scaricato da NotepadEX viene copiato la prima volta in <code>~/.cache/notepadex</code> sul server. Ciò che serve all'adattatore, come Python o Node.js, deve essere installato lì.</li>
+<li>Non occorre aprire nulla nel firewall: tutto passa attraverso la connessione SSH.</li>
+</ul>
 
 <p>I comandi sono anche nella palette come <b>Debug: …</b> e puoi assegnare loro dei tasti in Tasti di scelta rapida, come <kbd>F9</kbd> per i breakpoint e <kbd>F10</kbd> e <kbd>F11</kbd> per procedere passo passo.</p>
 <div class="callout"><p>Il debugger richiede il programma desktop. Ciò che un adattatore non sa fare, come cambiare un valore, non viene proposto.</p></div>

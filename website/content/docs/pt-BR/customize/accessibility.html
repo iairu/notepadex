@@ -15,6 +15,14 @@ description: O NotepadEX funciona com leitores de tela (Narrador, NVDA, JAWS, Vo
 </div><!-- /os -->
 <p>Botões, caixas de seleção, campos de edição e menus se descrevem sozinhos. O NotepadEX também descreve o que ele mesmo desenha: o texto e o cursor do editor, as abas, os botões da janela e os textos das caixas de diálogo. A descrição só é montada quando um leitor de tela a pede, então não custa nada quando nenhum está em execução.</p>
 
+<h2 id="reading">Ler um documento</h2>
+<p>Um leitor de tela recebe o documento inteiro, não só o que está na tela: ele continua a leitura pelo arquivo, e por caractere, palavra, linha ou parágrafo com as próprias teclas.</p>
+<ul>
+<li><kbd>Alt+Page Down</kbd> vai para o próximo título ou função e <kbd>Alt+Page Up</kbd> para o anterior, e o nome e a linha são falados. Funcionam em todo documento que tem uma <a href="/docs/code/outline-and-breadcrumbs/">estrutura</a>, com ou sem leitor de tela.</li>
+<li>No aplicativo web, títulos e funções também são títulos da página, para as teclas de títulos do próprio leitor de tela. Ativar uma linha coloca o cursor nela.</li>
+<li>De um documento muito longo (200.000 linhas; 50.000 no aplicativo web), o leitor de tela recebe a parte ao redor do cursor, que se desloca junto com ele.</li>
+</ul>
+
 <h2 id="keyboard">Teclado</h2>
 <ul>
 <li>Todos os comandos de menu, todas as configurações das Preferências e todos os documentos abertos podem ser acessados pela <a href="/docs/customize/title-bar-and-palette/">paleta de comandos</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
@@ -25,6 +33,7 @@ description: O NotepadEX funciona com leitores de tela (Narrador, NVDA, JAWS, Vo
 <h2 id="seeing">Enxergar o texto</h2>
 <ul>
 <li>Aumente o zoom do texto com <kbd>Ctrl</kbd> e a roda do mouse, ou com <b>Visualizar &gt; Zoom</b>; <b>Restaurar o zoom padrão</b> volta ao normal.</li>
+<li>Aumente os menus, as abas, os painéis e as caixas de diálogo com <b>Visualizar &gt; Interface Zoom</b> (<kbd>Ctrl+Alt+PageUp</kbd>), até 300%.</li>
 <li>Defina uma fonte maior em <b>Configurações &gt; Configurador de estilos</b> (Global Styles, Global override), e uma fonte de diálogo maior na página <b>Geral</b> das Preferências.</li>
 <li>Deixe o cursor mais largo e mude a velocidade de piscada em <b>Preferências &gt; Edição 1</b>, e destaque a linha atual com um fundo ou uma moldura.</li>
 <li>Escolha o modo claro ou escuro, ou suas próprias cores de alto contraste, em <a href="/docs/customize/dark-mode-and-styles/">Modo Escuro</a>.</li>

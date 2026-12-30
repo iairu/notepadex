@@ -5,6 +5,7 @@ seo: Udostępnij kod jako GitHub Gist lub na Slacka
 description: Udostępniaj zaznaczenie lub dokument jako gist GitHub albo wysyłaj je na Slacka, Discorda, Mattermost, Google Chat lub dowolny webhook JSON z NotepadEX.
 -->
 <p>Dwie integracje wysyłają tekst z NotepadEX w jednym kroku: <b>Share as GitHub Gist</b> i <b>Send to Chat Webhook</b>, obie w menu <b>Narzędzia &gt; Integrations</b> i w palecie poleceń. Każda wysyła zaznaczenie lub cały dokument, gdy nic nie jest zaznaczone.</p>
+<p>Jeśli tekst wygląda na zawierający hasło lub klucz, NotepadEX najpierw pyta: <b>Hide and Share</b> wstawia w jego miejsce <code>********</code>, a <b>Share Anyway</b> wysyła tekst bez zmian.</p>
 <figure><img src="/docs-img/prefs-integrations.webp" alt="Strona Integrations w ustawieniach z wpisanym tokenem GitHub i adresem URL webhooka Slacka"><figcaption>Sekcje GitHub Gist i Chat Webhook na stronie Ustawienia &gt; Integrations.</figcaption></figure>
 
 <h2 id="gist">Udostępnianie jako GitHub Gist</h2>
@@ -24,5 +25,5 @@ description: Udostępniaj zaznaczenie lub dokument jako gist GitHub albo wysyła
 <li>Zaznacz tekst lub nic, aby wysłać cały dokument, i wybierz <b>Narzędzia &gt; Integrations &gt; Send to Chat Webhook</b>.</li>
 </ol>
 <p>Slack, Discord, Mattermost i Google Chat dostają tekst jako blok kodu pod nazwą dokumentu, przycięty do tego, co mieści jedna wiadomość. <b>Other (JSON)</b> wysyła <code>{"source": "NotepadEX", "name": ..., "text": ...}</code> na dowolny adres URL, na potrzeby własnej automatyzacji.</p>
-<div class="callout warn"><p>Token i adres URL webhooka są przechowywane w folderze ustawień. Każdy, kto je ma, może tworzyć gisty w Twoim imieniu lub publikować na Twoim kanale, więc traktuj je jak hasła.</p></div>
+<div class="callout warn"><p>Tokeny i adres URL webhooka są przechowywane zaszyfrowane na tym komputerze, z kluczem w systemowym magazynie poświadczeń, a Settings Sync nie wysyła ich na inne urządzenia. W systemie bez magazynu poświadczeń są w pliku, który możesz odczytać tylko ty. Kto je ma, może tworzyć gisty w twoim imieniu lub publikować na twoim kanale, więc traktuj je jak hasła.</p></div>
 <div class="callout"><p>Obie funkcje są dostępne tylko w programie na komputer: przeglądarki nie pozwalają stronie internetowej wysyłać danych na webhooki ani przechowywać tokenu GitHub dla API.</p></div>
