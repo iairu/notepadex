@@ -3,12 +3,13 @@
 
 use crate::errors::SyntaxError;
 use crate::registry::{HighlightConfig, Registry};
+use crate::Parser;
 use std::collections::HashMap;
 use std::ops::{ControlFlow, Range};
 use std::sync::Arc;
 use streaming_iterator::StreamingIterator;
 use tree_sitter::{
-    InputEdit, Node, Parser, Point, QueryCursor, QueryCursorOptions, QueryCursorState, Tree,
+    InputEdit, Node, Point, QueryCursor, QueryCursorOptions, QueryCursorState, Tree,
 };
 
 /// Injections nest this deep at most (Markdown > HTML > JavaScript >
@@ -146,7 +147,6 @@ type Inject<'a> = dyn FnMut(&Place, &str) -> Option<Injected> + 'a;
 /// One document's tree.
 pub struct DocSyntax {
     config: Arc<HighlightConfig>,
-    parser: Parser,
     /// While a parse is [`pending`](Self::pending) this is the tree from
     /// before the edits, moved along with the text.
     tree: Option<Tree>,
@@ -184,26 +184,11 @@ pub struct Highlights {
     pub spans: Vec<Span>,
     /// Trees of injections that were made for it.
     injected: Vec<(Place, Option<Injected>)>,
-    /// The languages injected that were not loaded, or that only
-    /// [`DocSyntax::highlights`] can parse: the spans lack them.
+    /// The languages injected that were not loaded: the spans lack them.
     missing: std::collections::HashSet<String>,
     /// They took so short that [`DocSyntax::highlights_in_time`] should
     /// make some too.
     pub quick: bool,
-}
-
-/// What is to be done about what [`Highlights`] lack: see
-/// [`DocSyntax::load_missing`].
-#[cfg(not(target_arch = "wasm32"))]
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Missing {
-    /// Nothing, or nothing until a grammar has loaded
-    /// ([`Registry::loaded`]).
-    Nothing,
-    /// They can be made in the background again, with all there is now.
-    Again,
-    /// Only [`DocSyntax::highlights`] makes them.
-    Here,
 }
 
 /// A parse in the background.
@@ -219,8 +204,8 @@ struct Job {
 enum Made {
     /// The tree from before, moved along with the edits the job was given.
     Moved(Tree),
-    /// The new tree, or none. The parser comes back with it.
-    Parsed(Parser, Option<Tree>),
+    /// The new tree, or none.
+    Parsed(Option<Tree>),
 }
 
 /// An injection that is parsed in the background.
@@ -233,11 +218,10 @@ struct Injecting {
 
 impl DocSyntax {
     pub fn new(registry: &mut Registry, config: Arc<HighlightConfig>) -> DocSyntax {
-        let mut parser = registry.parser(&config);
-        let _ = parser.set_language(&config.language);
+        #[cfg(target_arch = "wasm32")]
+        let _ = registry;
         DocSyntax {
             config,
-            parser,
             tree: None,
             text: Arc::default(),
             injected: HashMap::new(),
@@ -321,7 +305,7 @@ impl DocSyntax {
                 self.trees += 1;
             }
             let Some(job) = &self.job else { return };
-            let (parser, tree) = loop {
+            let tree = loop {
                 match job.done.try_recv() {
                     Ok(Made::Moved(mut tree)) => {
                         let few = job.edits.len() <= MANY;
@@ -332,17 +316,14 @@ impl DocSyntax {
                             drop_behind(tree);
                         }
                     }
-                    Ok(Made::Parsed(parser, tree)) => break (Some(parser), tree),
+                    Ok(Made::Parsed(tree)) => break tree,
                     Err(TryRecvError::Empty) => return,
                     // it panicked: the tree there is will do until the next
                     // edit
-                    Err(TryRecvError::Disconnected) => break (None, None),
+                    Err(TryRecvError::Disconnected) => break None,
                 }
             };
             let edits = self.job.take().map(|j| j.edits).unwrap_or_default();
-            if let Some(parser) = parser {
-                self.parser = parser;
-            }
             if let Some(mut tree) = tree {
                 if edits.iter().any(|e| self.is_wide(e)) {
                     drop_behind((tree, self.tree.take()));
@@ -697,8 +678,9 @@ impl DocSyntax {
 
     /// Parses the text, however long it takes.
     fn parse_now(&mut self) {
-        let _ = self.parser.set_language(&self.config.language);
-        self.tree = self.parser.parse(&*self.text, self.tree.as_ref());
+        let mut parser = Parser::new();
+        let _ = parser.set_language(&self.config.language);
+        self.tree = parser.parse(&*self.text, self.tree.as_ref());
         self.trees += 1;
     }
 
@@ -707,9 +689,7 @@ impl DocSyntax {
     #[cfg(not(target_arch = "wasm32"))]
     fn parse_behind(&mut self, mut tree: Option<Tree>, edits: Vec<InputEdit>) {
         let (send, done) = std::sync::mpsc::channel();
-        let mut parser = std::mem::replace(&mut self.parser, Parser::new());
-        // an injection may have been parsed with it
-        let _ = parser.set_language(&self.config.language);
+        let language = self.config.language.clone();
         let text = self.text.clone();
         let wake = self.wake.clone();
         std::thread::spawn(move || {
@@ -717,10 +697,14 @@ impl DocSyntax {
                 edits.iter().for_each(|e| tree.edit(e));
                 let _ = send.send(Made::Moved(tree.clone()));
             }
+            let mut parser = Parser::new();
+            let _ = parser.set_language(&language);
             let tree = parser.parse(&*text, tree.as_ref());
+            // for the next one
+            drop(parser);
             // before the text is handed back: an edit then need not copy it
             drop(text);
-            let _ = send.send(Made::Parsed(parser, tree));
+            let _ = send.send(Made::Parsed(tree));
             if let Some(wake) = wake {
                 wake();
             }
@@ -807,7 +791,7 @@ impl DocSyntax {
                     whole = false;
                     return None;
                 }
-                let parsed = config.and_then(|c| self.parse_injection(registry, c, text));
+                let parsed = config.and_then(|c| parse_injection(c, text));
                 self.injected.insert(place.clone(), parsed);
             }
             self.injected.get(place).cloned().flatten()
@@ -840,7 +824,7 @@ impl DocSyntax {
 
     /// Has a long injection parsed in the background (it goes to `later`),
     /// unless it is already. False when it is to be parsed at once: it is
-    /// short, or its language is none or one of an extension. `parsed_now`
+    /// short, or its language is none. `parsed_now`
     /// are the bytes of the injections asked for so far, with this one.
     #[allow(unused_variables, clippy::ptr_arg)]
     fn inject_behind(
@@ -858,7 +842,7 @@ impl DocSyntax {
             if self.injecting.iter().any(|i| i.place == *place) {
                 return true;
             }
-            let Some(config) = config.clone().filter(|c| !c.wasm) else {
+            let Some(config) = config.clone() else {
                 return false;
             };
             let (send, done) = std::sync::mpsc::channel();
@@ -909,19 +893,14 @@ impl DocSyntax {
                     return None;
                 }
                 let config = match languages.get(&place.0) {
-                    Some(Some(c)) if !c.wasm => c.clone(),
+                    Some(Some(c)) => c.clone(),
                     Some(None) => return None,
                     _ => {
                         missing.insert(place.0.clone());
                         return None;
                     }
                 };
-                let mut parser = Parser::new();
-                let tree = parser
-                    .set_language(&config.language)
-                    .ok()
-                    .and_then(|_| parser.parse(text, None));
-                let found = tree.map(|t| (config, t));
+                let found = parse_injection(config, text);
                 made.insert(place.clone(), found.clone());
                 found
             };
@@ -952,23 +931,21 @@ impl DocSyntax {
         done
     }
 
-    /// Loads the languages that `h` lacks.
+    /// Loads the languages that `h` lacks. Whether there is one now, so that
+    /// it can be made in the background again, with all there is. (For the
+    /// others there is nothing to do until a grammar has loaded, see
+    /// [`Registry::loaded`].)
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn load_missing(&mut self, registry: &mut Registry, h: &Highlights) -> Missing {
-        let mut out = Missing::Nothing;
+    pub fn load_missing(&mut self, registry: &mut Registry, h: &Highlights) -> bool {
+        let mut loaded = false;
         for name in &h.missing {
             // `Err` while its grammar is being loaded
-            let Ok(config) = registry.injected(name, false) else {
-                continue;
-            };
-            if config.as_ref().is_some_and(|c| c.wasm) {
-                out = Missing::Here;
-            } else if out == Missing::Nothing {
-                out = Missing::Again;
+            if let Ok(config) = registry.injected(name, false) {
+                self.languages.insert(name.clone(), config);
+                loaded = true;
             }
-            self.languages.insert(name.clone(), config);
         }
-        out
+        loaded
     }
 
     /// Keeps the trees made along with `h`, when the text is `current`: still
@@ -988,27 +965,13 @@ impl DocSyntax {
             drop_behind(gone);
         }
     }
+}
 
-    fn parse_injection(
-        &mut self,
-        registry: &mut Registry,
-        config: Arc<HighlightConfig>,
-        text: &str,
-    ) -> Option<Injected> {
-        let mut parser = if config.wasm {
-            registry.parser(&config)
-        } else {
-            std::mem::replace(&mut self.parser, Parser::new())
-        };
-        let tree = parser
-            .set_language(&config.language)
-            .ok()
-            .and_then(|_| parser.parse(text, None));
-        if !config.wasm {
-            self.parser = parser;
-        }
-        Some((config, tree?))
-    }
+fn parse_injection(config: Arc<HighlightConfig>, text: &str) -> Option<Injected> {
+    let mut parser = Parser::new();
+    parser.set_language(&config.language).ok()?;
+    let tree = parser.parse(text, None)?;
+    Some((config, tree))
 }
 
 /// How long highlights may take, and whether that was too short.

@@ -11,7 +11,7 @@ Pure Rust and cross-platform from the start (Windows, Linux, macOS).
 | --- | --- | --- |
 | `nex-rc` | Parser for Windows resource scripts: `#define` headers, `MENU`, `DIALOGEX` | the resource compiler |
 | `nex-core` | Document model on the zedex editing core: text buffer, encodings, line endings, undo, search. No UI dependency | Scintilla document, `Buffer`, `Utf8_16` |
-| `nex-syntax` | Syntax highlighting with tree-sitter: zedex's grammars and queries, built-in grammars and lexers for the Notepad++ languages, grammars of extensions, Style Configurator colours | Lexilla, `ScintillaEditView` styling |
+| `nex-syntax` | Syntax highlighting with tree-sitter, whose grammars run as WebAssembly: zedex's grammars and queries, built-in grammars and lexers for the Notepad++ languages, grammars of extensions, Style Configurator colours | Lexilla, `ScintillaEditView` styling |
 | `nex-session` | Sessions of every window, kept between runs, and the hand-over of files to the running instance | `session.xml`, `-multiInst` |
 | `nex-sync` | Dropbox sync of the open documents: OAuth, API client, reconciliation; hosts for desktop and browser | none: beyond Notepad++ |
 | `nex-collab` | Real-time collaboration: shared documents (CRDT), the hub, encrypted connections, channels | none: beyond Notepad++ |

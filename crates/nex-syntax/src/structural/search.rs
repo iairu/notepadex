@@ -2,8 +2,9 @@
 
 use super::pattern::{gap_text, PNode, Pattern};
 use super::remembered;
+use crate::Parser;
 use std::ops::Range;
-use tree_sitter::{Node, Parser};
+use tree_sitter::Node;
 
 /// Steps spent on trying one place: several `$$$` among thousands of
 /// siblings could otherwise take minutes.

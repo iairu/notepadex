@@ -116,7 +116,7 @@ const SIGNED: &str = "e0ce1a7f3f76d7bfda0ffdae6e0226aa63b3009c4c4a770c321876aeca
 fn checks_signatures() {
     const NAME: &str = "NotepadEX-9.1.0-windows-x64.msi";
     let check = |key: &str, name: &str, sums: &str| {
-        signature::checked_with([key].into_iter(), name, sums, SIGNATURE)
+        signature::checked(&[key.to_string()], name, sums, SIGNATURE)
     };
     assert_eq!(check(KEY, NAME, SUMS).unwrap(), SIGNED);
     let other = "RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3";
@@ -126,12 +126,13 @@ fn checks_signatures() {
     // an old package as a new version
     let newer = "NotepadEX-9.2.0-windows-x64.msi";
     assert!(check(KEY, newer, SUMS).is_err());
-    assert!(signature::checked_with([KEY].into_iter(), NAME, SUMS, "").is_err());
+    assert!(signature::checked(&[KEY.to_string()], NAME, SUMS, "").is_err());
 }
 
 #[test]
 fn offers_only_what_is_signed() {
     let release = |names: &[&str]| Release {
+        unsure: false,
         version: "9.1.0".into(),
         page: String::new(),
         packages: names
@@ -156,7 +157,7 @@ fn offers_only_what_is_signed() {
         .to_string())
     };
     let check = |name: &str, sums: &str, signature: &str| {
-        signature::checked_with([KEY].into_iter(), name, sums, signature)
+        signature::checked(&[KEY.to_string()], name, sums, signature)
     };
     let sums = format!("{MSI}.sha256");
     let signature = format!("{sums}.minisig");
@@ -390,6 +391,7 @@ fn keeps_only_parts_that_can_go_on() {
     });
     let mut s = Stored {
         latest: Some(Release {
+            unsure: false,
             version: "99.0.0".into(),
             page: String::new(),
             packages: vec![p],
@@ -494,6 +496,7 @@ fn small_release(name: &str) -> SmallRelease {
     let name = small::list_name(Kind::WindowsZip, "9.1.0").unwrap();
     let sums = format!("{} *{name}\n", make::sum(&list).sha256);
     let release = Release {
+        unsure: false,
         version: "9.1.0".into(),
         page: String::new(),
         packages: vec![

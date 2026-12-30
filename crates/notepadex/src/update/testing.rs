@@ -77,6 +77,7 @@ pub fn offer(app: &mut App) -> Server {
                 small: None,
             })
             .collect(),
+        unsure: false,
     };
     desktop::offer(app, release);
     Server(current)
@@ -88,6 +89,7 @@ pub fn offer_to_winget(app: &mut App) {
         version: VERSION.into(),
         page: crate::view_ops::RELEASES.into(),
         packages: Vec::new(),
+        unsure: false,
     };
     desktop::offer_for(app, release, Err(super::install::WINGET.into()));
 }
