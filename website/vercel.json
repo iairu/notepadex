@@ -8,7 +8,7 @@
     }
   },
   "framework": null,
-  "installCommand": "",
+  "installCommand": "npm ci --omit=dev --ignore-scripts --no-audit --no-fund",
   "buildCommand": "node build.mjs && bash build-app.sh",
   "outputDirectory": "dist",
   "cleanUrls": true,

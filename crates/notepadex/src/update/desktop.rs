@@ -12,6 +12,8 @@
 //!   package.
 //! - Once NotepadEX has a key ([`signature`]), a release is only offered
 //!   when it is signed with it.
+//! - On its own it takes a release when it is the turn of this computer
+//!   ([`stages`]): a few computers are first, and all have it after two days.
 //!
 //! Preferences > MISC. > Auto-updater: "Enable on NotepadEX startup" does
 //! this while NotepadEX runs; with "Enable on NotepadEX exit" the helper
@@ -22,6 +24,7 @@
 use super::install::{self, Kind, WINGET, WINGET_COMMAND};
 use super::signature;
 use super::small::{self, Small};
+use super::stages;
 use crate::app::App;
 use crate::status_popup;
 use egui::RichText;
@@ -35,6 +38,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 const LATEST: &str = "https://api.github.com/repos/iairu/notepadex/releases/latest";
+/// The newest releases, for a computer whose turn for the last has not come.
+const NEWEST: &str = "https://api.github.com/repos/iairu/notepadex/releases?per_page=10";
 /// A release by its tag, which follows.
 const BY_TAG: &str = "https://api.github.com/repos/iairu/notepadex/releases/tags/";
 /// Where the packages of a release are. Nothing else is installed.
@@ -224,6 +229,9 @@ pub struct Stored {
     /// The version whose installation was cut off once. It is tried once
     /// more with the same file.
     pub interrupted: Option<String>,
+    /// The random number that decides when it is the turn of this computer
+    /// ([`stages`]). It is never sent.
+    pub seed: Option<String>,
 }
 
 /// A download to go on with at the next start.
@@ -292,6 +300,12 @@ impl Stored {
             let mut sums = std::iter::once(&p.sha256).chain(small);
             sums.any(|sha256| part_name(&p.name, sha256) == name)
         })
+    }
+
+    /// The version whose download the user started and that has not ended.
+    fn asked(&self) -> Option<&str> {
+        let unfinished = self.unfinished.as_ref().filter(|u| !u.automatic);
+        unfinished.map(|u| u.version.as_str())
     }
 
     /// Takes note that the installation of `version` ended without a word:
@@ -404,12 +418,13 @@ pub struct Update {
 }
 
 /// The release, or why the check failed.
-type Answer = Arc<Mutex<Option<Result<Release, String>>>>;
+type Answer<T = Release> = Arc<Mutex<Option<Result<T, String>>>>;
 
 #[derive(Default)]
 pub struct State {
-    /// A check that is going on, and whether nobody asked for it.
-    pending: Option<(Answer, bool)>,
+    /// A check that is going on, and whether nobody asked for it. It can end
+    /// without a release then: the turn of this computer has not come.
+    pending: Option<(Answer<Option<Release>>, bool)>,
     pub update: Option<Update>,
     /// The window of ? > Update NotepadEX is open. While it is not, the
     /// status bar shows the update.
@@ -442,7 +457,7 @@ impl State {
     }
 }
 
-fn agent(proxy: &str) -> Result<ureq::Agent, String> {
+pub fn agent(proxy: &str) -> Result<ureq::Agent, String> {
     let mut builder = ureq::AgentBuilder::new()
         .timeout_connect(Duration::from_secs(20))
         // of one read: a download may take as long as it needs
@@ -468,6 +483,40 @@ fn fetch_latest(proxy: &str, exe: &Path) -> Result<Release, String> {
         trusted(release, proxy, exe)
     } else {
         Ok(release)
+    }
+}
+
+/// The newest release that this computer gets without being asked for it, as
+/// [`fetch_latest`] has it. None when there is nothing new, or its turn has
+/// not come.
+fn fetch_automatic(proxy: &str, exe: &Path) -> Result<Option<Release>, String> {
+    let (latest, now) = fetch_json(proxy, LATEST)?;
+    if !newer(&Release::parse(&latest)?.version, CURRENT) {
+        return Ok(None);
+    }
+    Stored::edit(|s| s.seed = s.seed.take().or_else(stages::new_seed));
+    let stored = Stored::read();
+    // it could not be stored: another number each time would mean that its
+    // turn comes too early
+    let Some(seed) = &stored.seed else {
+        return Err("the updater's folder cannot be written to".into());
+    };
+    let turn = stages::Turn {
+        seed,
+        now,
+        signed: signature::required(),
+        asked: stored.asked(),
+    };
+    let kind = Kind::of(exe).ok();
+    let package = |version: &str| kind.map(|k| k.file_name(version));
+    let version = Release::parse(&latest)?.version;
+    if turn.has_come(&latest, package(&version).as_deref()) {
+        return trusted(Release::parse(&latest)?, proxy, exe).map(Some);
+    }
+    let (list, _) = fetch_json(proxy, NEWEST)?;
+    match turn.newest(&list, CURRENT, package) {
+        Some(release) => trusted(Release::parse(release)?, proxy, exe).map(Some),
+        None => Ok(None),
     }
 }
 
@@ -499,19 +548,28 @@ fn trusted(mut release: Release, proxy: &str, exe: &Path) -> Result<Release, Str
 /// The release that GitHub describes at `url`. Its signature is not checked
 /// yet ([`trusted`]).
 fn fetch_release(proxy: &str, url: &str) -> Result<Release, String> {
+    Release::parse(&fetch_json(proxy, url)?.0)
+}
+
+/// GitHub's answer, and the time there in seconds since 1970.
+fn fetch_json(proxy: &str, url: &str) -> Result<(serde_json::Value, i64), String> {
     if crate::outside::kept_in("look up a version", "") {
         return Err("not in a test".into());
     }
-    let text = agent(proxy)?
+    let answer = agent(proxy)?
         .get(url)
         .set("Accept", "application/vnd.github+json")
         .timeout(Duration::from_secs(20))
         .call()
-        .map_err(|e| e.to_string())?
-        .into_string()
         .map_err(|e| e.to_string())?;
+    let now = answer.header("Date").and_then(stages::header_seconds);
+    let now = now.unwrap_or_else(|| {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+        now.map_or(0, |d| d.as_secs() as i64)
+    });
+    let text = answer.into_string().map_err(|e| e.to_string())?;
     let body = serde_json::from_str(&text).map_err(|e| e.to_string())?;
-    Release::parse(&body)
+    Ok((body, now))
 }
 
 /// Downloads a checksum, a signature or a list, up to `most` bytes of it.
@@ -831,12 +889,16 @@ fn mode(app: &App) -> usize {
 }
 
 fn look(app: &mut App, ctx: &egui::Context, quiet: bool) {
-    let slot: Answer = Arc::default();
+    let slot: Answer<Option<Release>> = Arc::default();
     app.updater.desktop.pending = Some((slot.clone(), quiet));
     let proxy = super::proxy();
     let ctx = ctx.clone();
     std::thread::spawn(move || {
-        let r = fetch_latest(&proxy, &exe());
+        let r = if quiet {
+            fetch_automatic(&proxy, &exe())
+        } else {
+            fetch_latest(&proxy, &exe()).map(Some)
+        };
         *slot.lock().unwrap() = Some(r);
         ctx.request_repaint();
     });
@@ -852,9 +914,9 @@ pub fn check(app: &mut App, ctx: &egui::Context) {
         ctx.send_viewport_cmd_to(id, egui::ViewportCommand::Focus);
         return;
     }
-    match &mut s.pending {
-        Some((_, quiet)) => *quiet = false,
-        None => look(app, ctx, false),
+    // the answer of a check that nobody asked for can be an older release
+    if s.pending.as_ref().is_none_or(|(_, quiet)| *quiet) {
+        look(app, ctx, false);
     }
     app.notify(ctx, "Looking for a newer version of NotepadEX...");
 }
@@ -1030,9 +1092,10 @@ fn start(app: &mut App, ctx: &egui::Context) {
 
 /// The answer of a check. `quiet`: nobody asked for it, so a newer version
 /// is downloaded without a word.
-fn found(app: &mut App, ctx: &egui::Context, result: Result<Release, String>, quiet: bool) {
+fn found(app: &mut App, ctx: &egui::Context, result: Result<Option<Release>, String>, quiet: bool) {
     let release = match result {
-        Ok(r) => r,
+        Ok(Some(r)) => r,
+        Ok(None) => return,
         Err(_) if quiet => {
             let s = &mut app.updater.desktop;
             if s.unfinished.is_some() {
@@ -1605,7 +1668,9 @@ fn finish(exe: &Path, look: bool) -> Result<(), String> {
 /// was quit.
 fn look_now(exe: &Path) -> Result<(), String> {
     let proxy = super::proxy();
-    let release = fetch_latest(&proxy, exe)?;
+    let Some(release) = fetch_automatic(&proxy, exe)? else {
+        return Ok(());
+    };
     let stored = Stored::read();
     let version = Some(release.version.clone());
     if !newer(&release.version, CURRENT) || [&stored.skipped, &stored.failed].contains(&&version) {

@@ -4,6 +4,7 @@
 import { transform } from "sucrase";
 import { init as lexerReady, parse } from "es-module-lexer";
 import { normal } from "../disk.mjs";
+import { functionOf } from "../evaluate.mjs";
 
 const parentOf = (path) => path.slice(0, path.lastIndexOf("/")) || "/";
 const urlOf = (path) => new URL(encodeURI(path).replace(/[?#]/g, encodeURIComponent), "file:///").href;
@@ -379,7 +380,7 @@ export class Loader {
     const strict = names === ESM ? '"use strict";' : "";
     const all = [...names, "__later", "__meta"].join(",");
     const code = `return (${isAsync ? "async " : ""}function (${all}) {${strict}${text}\n})\n//# sourceURL=${path}`;
-    return new Function(...this.globals.names, code)(...this.globals.values);
+    return functionOf(this.globals.names, code)(...this.globals.values);
   }
 
   /** Runs the program at `path`. */

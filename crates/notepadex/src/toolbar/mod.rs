@@ -778,13 +778,13 @@ mod tests {
     fn lines_of_a_toolbar_that_wraps() {
         let (b, s) = ((false, 20.0), (true, 8.0));
         let bar = [b, b, s, b, b, s, b];
-        assert_eq!(lines(&bar, 200.0), [0..7]);
+        assert_eq!(lines(&bar, 200.0), std::slice::from_ref(&(0..7)));
         // the separator is where the line ends: on neither
         assert_eq!(lines(&bar, 50.0), [0..2, 3..5, 6..7]);
         assert_eq!(lines(&bar, 70.0), [0..4, 4..7]);
         // however narrow, a button on each
         assert_eq!(lines(&bar, 5.0).len(), 5);
-        assert_eq!(lines(&[s, b, s], 200.0), [1..2]);
+        assert_eq!(lines(&[s, b, s], 200.0), std::slice::from_ref(&(1..2)));
         assert!(lines(&[], 200.0).is_empty());
     }
 

@@ -45,6 +45,23 @@ mod uri;
 #[cfg(target_arch = "wasm32")]
 pub mod web;
 
+/// Has a language server that runs on another computer keep to the limits
+/// the user chose: given that computer, the kind, the server's id and
+/// name, its program, what it needs and the script that starts it, the script to run
+/// instead; `None` when it has no limits there. The application sets it.
+#[cfg(not(target_arch = "wasm32"))]
+pub static FENCE_THERE: std::sync::OnceLock<FenceThere> = std::sync::OnceLock::new();
+#[cfg(not(target_arch = "wasm32"))]
+pub type FenceThere = fn(
+    &nex_core::ssh::Server,
+    nex_fence::Kind,
+    &str,
+    &str,
+    &str,
+    nex_fence::Needs,
+    &str,
+) -> Result<Option<String>, String>;
+
 pub use config::Config;
 pub use features::{Answer, HierarchyItem, Query, Triggers, Way, WorkspaceEdit};
 pub use manager::expand_snippet;

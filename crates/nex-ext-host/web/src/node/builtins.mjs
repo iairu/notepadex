@@ -12,6 +12,7 @@ import { stream, web, Readable, Writable } from "./stream.mjs";
 import { makeFs } from "./fs.mjs";
 import { timers } from "./process.mjs";
 import { makeHttp } from "./http.mjs";
+import { functionOf } from "../evaluate.mjs";
 
 const problem = (code, text) => Object.assign(new Error(text), { code, errno: -1 });
 const cannot = (what) => () => {
@@ -473,9 +474,9 @@ export function makeBuiltins({ disk, process, fetch, loader }) {
     const names = Object.keys(context ?? {}).filter((n) => /^[\w$]+$/.test(n));
     let work;
     try {
-      work = new Function(...names, `return (${code}\n)`);
+      work = functionOf(names, `return (${code}\n)`);
     } catch {
-      work = new Function(...names, code);
+      work = functionOf(names, code);
     }
     void options;
     return work(...names.map((n) => context[n]));
@@ -483,7 +484,7 @@ export function makeBuiltins({ disk, process, fetch, loader }) {
   class Script {
     constructor(code) {
       this.code = code;
-      new Function(code);
+      functionOf([], code);
     }
     runInThisContext() {
       return (0, eval)(this.code);
@@ -602,7 +603,7 @@ export function makeBuiltins({ disk, process, fetch, loader }) {
     vm: () => ({
       Script, createContext: (c = {}) => c, isContext: () => true, runInThisContext: (code) => (0, eval)(code),
       runInContext: inContext, runInNewContext: inContext,
-      compileFunction: (code, params = []) => new Function(...params, code),
+      compileFunction: (code, params = []) => functionOf(params, code),
     }),
     v8: () => ({
       setFlagsFromString() {}, getHeapStatistics: () => ({ heap_size_limit: 2 ** 31, total_heap_size: 1e8, used_heap_size: 5e7 }),

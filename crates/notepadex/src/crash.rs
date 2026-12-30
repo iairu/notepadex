@@ -10,9 +10,9 @@
 //! * Every failure leaves a report in `<config dir>/crashes`: version,
 //!   system, the part and the call stack. Never the text of a document,
 //!   and names of files only as far as a library puts them in its message
-//!   (quoted text is taken out). Nothing is ever sent. The Crash Reports
-//!   window shows them, and opens a GitHub issue for the user to attach
-//!   one to, when the user asks for it.
+//!   (quoted text is taken out). Nothing is ever sent by itself. The Crash
+//!   Reports window shows them, and when the user asks for it, opens a GitHub
+//!   issue to attach one to or has one counted ([`count`]).
 //! * A fault that is no panic ends the program at once. Another process then
 //!   starts it again ([`crate::relaunch`]).
 //! * A window that hangs leaves a report there too ([`crate::freeze`]).
@@ -29,6 +29,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 use web_time::Instant;
+
+#[cfg(not(target_arch = "wasm32"))]
+mod count;
 
 pub const CMD_REPORTS: i32 = 901_990;
 pub const TITLE: &str = "Crash Reports";
@@ -205,10 +208,17 @@ pub struct State {
     plugins: Vec<(PathBuf, crate::npp::guard::Why, bool)>,
     reports: Vec<report::Entry>,
     selected: Option<PathBuf>,
+    /// The report that is being counted, and what came of it.
+    #[cfg(not(target_arch = "wasm32"))]
+    counting: Option<(PathBuf, Counting)>,
     /// Frames of the window that failed, one after the other.
     bad_frames: u32,
     told: bool,
 }
+
+/// Set by the thread that sends it.
+#[cfg(not(target_arch = "wasm32"))]
+type Counting = std::sync::Arc<Mutex<Option<Result<(), String>>>>;
 
 /// After each frame. `whole`: the frame ran to its end. `viewport`: the
 /// window egui drew when it began.
@@ -436,9 +446,11 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
     enum Do {
         Show,
         Issue,
+        Count,
         Delete,
         Recovered,
     }
+    counted(app, ctx);
     let recovered = std::fs::read_dir(recovered_dir()).is_ok_and(|mut d| d.next().is_some());
     let mut open = true;
     let mut action = None;
@@ -508,7 +520,7 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         if s.reports.is_empty() {
             ui.label("There are no crash reports.");
         } else {
-            ui.label("Reports are kept on this computer. Nothing is sent.");
+            ui.label("Reports are kept on this computer. Nothing is sent by itself.");
             egui::ScrollArea::vertical()
                 .max_height(160.0)
                 .auto_shrink([false, true])
@@ -525,9 +537,36 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
                     }
                 });
         }
+        let selected = s
+            .reports
+            .iter()
+            .find(|r| Some(&r.path) == s.selected.as_ref());
+        let crash = selected.and_then(|r| r.crash.as_ref());
+        let was_counted = selected.is_some_and(|r| r.counted);
+        if let Some(crash) = crash {
+            ui.add_space(6.0);
+            ui.label(if was_counted {
+                "This one was counted. Thank you.".to_owned()
+            } else {
+                format!(
+                    "Count This Crash tells the developer only this: {}",
+                    crash.text()
+                )
+            });
+        }
         ui.add_space(8.0);
         crate::narrow::row(ui, |ui| {
             let any = s.selected.is_some();
+            let can_count = crash.is_some() && !was_counted && s.counting.is_none();
+            if ui
+                .add_enabled(can_count, egui::Button::new("Count This Crash"))
+                .on_hover_text(
+                    "Sends the line above to notepadex.com, once: which version fails, and where. No text, no names of files and nothing about you.",
+                )
+                .clicked()
+            {
+                action = Some(Do::Count);
+            }
             if ui
                 .add_enabled(any, egui::Button::new("Show Report"))
                 .clicked()
@@ -569,6 +608,20 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
             }
             open_window(app);
         }
+        (Some(Do::Count), Some(path)) => {
+            let reports = &app.crash.reports;
+            let crash = reports.iter().find(|r| r.path == path);
+            if let Some(crash) = crash.and_then(|r| r.crash.clone()) {
+                let slot = Counting::default();
+                app.crash.counting = Some((path, slot.clone()));
+                let ctx = ctx.clone();
+                std::thread::spawn(move || {
+                    let r = crash.send();
+                    *slot.lock().unwrap_or_else(|e| e.into_inner()) = Some(r);
+                    ctx.request_repaint();
+                });
+            }
+        }
         (Some(Do::Delete), Some(path)) => {
             let _ = std::fs::remove_file(path);
             open_window(app);
@@ -584,6 +637,30 @@ pub fn show(app: &mut App, ctx: &egui::Context) {
         app.crash.after_crash = false;
         app.crash.plugins.clear();
         app.crash.failed_now = false;
+    }
+}
+
+/// Takes the answer of the counter.
+#[cfg(not(target_arch = "wasm32"))]
+fn counted(app: &mut App, ctx: &egui::Context) {
+    let s = &mut app.crash;
+    let answer = s.counting.as_ref().and_then(|(path, slot)| {
+        let answer = slot.lock().unwrap_or_else(|e| e.into_inner()).take();
+        answer.map(|a| (path.clone(), a))
+    });
+    let Some((path, answer)) = answer else { return };
+    s.counting = None;
+    match answer {
+        Ok(()) => {
+            count::mark(&path);
+            if let Some(r) = s.reports.iter_mut().find(|r| r.path == path) {
+                r.counted = true;
+            }
+            app.notify(ctx, "The crash was counted. Thank you.");
+        }
+        Err(e) => app
+            .dialogs
+            .message(TITLE, format!("The crash was not counted:\n{e}")),
     }
 }
 
@@ -633,6 +710,11 @@ pub mod report {
         /// What most likely ended the program, when that was found out
         /// ([`crate::relaunch`]).
         pub cause: String,
+        /// What "Count This Crash" sends, and whether it did.
+        #[cfg(not(target_arch = "wasm32"))]
+        pub crash: Option<count::Crash>,
+        #[cfg(not(target_arch = "wasm32"))]
+        pub counted: bool,
     }
 
     /// Begins the line with the cause.
@@ -942,6 +1024,10 @@ pub mod report {
                     label: format!("{}   {}", field("Time:"), field("Error:")),
                     closed: path.to_string_lossy().ends_with(CLOSED),
                     cause: field(CAUSE),
+                    #[cfg(not(target_arch = "wasm32"))]
+                    crash: count::Crash::of(&text),
+                    #[cfg(not(target_arch = "wasm32"))]
+                    counted: count::is_counted(&text),
                     path,
                 }
             })

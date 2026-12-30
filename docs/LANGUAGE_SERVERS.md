@@ -32,7 +32,7 @@ The servers are the ones zedex uses (its built-in adapters and its language exte
 
 In a folder that is not trusted (File > Trusted Folders) no server is started or installed: NotepadEX asks about the folder first, and its own engine serves the file meanwhile. A file that is in no opened folder gets its servers, which run in an empty folder.
 
-On Linux and macOS, and on Windows after **Set Up** in File > Program Access, a server on this computer opens the project, its own files and installed tools, and not the rest of your home folder; for a file by itself, also the folder the file is in, unless that is the home folder or directly in it, such as Downloads. File > Program Access opens more folders, such as a library beside the project, or lets a server out: see [What programs may open](AGENT.md#what-programs-may-open). It also limits a server to some sites: see [Where programs may connect](AGENT.md#where-programs-may-connect).
+A server opens the project, its own files and installed tools, and not the rest of your home folder; for a file by itself, also the folder the file is in, unless that is the home folder or directly in it, such as Downloads. File > Program Access opens more folders, such as a library beside the project, or lets a server out. On Windows this holds for the servers known to work with it, and for all of them after **Set Up** in File > Program Access; on servers, in WSL and in dev containers it needs Linux 5.13 or later. See [What programs may open](AGENT.md#what-programs-may-open). It also limits a server to some sites: see [Where programs may connect](AGENT.md#where-programs-may-connect).
 
 When a file needs a server that is not installed, NotepadEX asks before it installs it: the status bar shows, for example, **Install taplo?**, and a click on it opens the question. (When the status bar is hidden or has no room, the question is a window.) It names the server, its version and where it comes from: **Install** installs it and starts it when it is ready, **Not Now** asks again after the next start of NotepadEX, and **Don't Ask Again** leaves that server out until you install it with "Language Server: Install for This Language". How a server is installed:
 
@@ -65,6 +65,17 @@ A server that crashes is started again, up to three times in three minutes; "Lan
 A server also stops when nobody has used it for 30 minutes: none of its files was on screen, or nobody touched the keyboard or the mouse in NotepadEX. The status bar says "resting" then, and the errors it found stay underlined and listed. It starts again by itself as soon as one of its files is on screen and you do something, and when it has something to do for a file out of sight: formatting it on save, or updating imports after a file was renamed. It then has to read the project again, as after opening the file. `"rest_after"` in `lsp.json` changes the minutes; `0` keeps servers running. NotepadEX's own engine, the servers of the web app and programs NotepadEX only connects to (Godot) do not rest.
 
 Language servers that enabled zedex extensions declare are started too, by running a program of the server's name.
+
+### Several windows
+
+Windows that have the same project open use the same servers: rust-analyzer loads a project once, however many windows show it. The servers run in a background process that all windows share (another `notepadex`, started with `--shared-host`), which also keeps the index of Find in Files and watches the folders. It starts when a window first needs it and ends a moment after the last one.
+
+- When a file has different unsaved text in two windows, the server works with the text of the window you type or ask in. The other window keeps the diagnostics of its own text until you go on there. A rename or quick fix that would change a file with unsaved changes in another window is refused: save it there first.
+- Restarting a server, or stopping it in Helper Programs, does so for all windows.
+- When a server crashes, all its windows get a new one. When the shared process crashes, the windows start another one, and after three crashes in five minutes each window runs its servers itself.
+- A window uses a server of its own when its settings for that server differ, or its `PATH` and other variables for tools, as when it was started from a terminal. Servers in WSL, on other computers and in containers, and rust-analyzer for files outside of any folder, are not shared.
+
+`"share_between_windows": false` in `settings.json` turns this off from the next start on.
 
 ### Memory
 
