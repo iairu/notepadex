@@ -1,7 +1,7 @@
 <!--
 title: Git
-seo: Git: thay đổi, stage, commit, push, blame
-description: Dùng git trong NotepadEX: dòng thay đổi ở lề, nhánh trên thanh trạng thái, bảng Git để stage, commit, pull và push, cùng diff và blame.
+seo: Git: blame, đồ thị commit, rebase, worktree
+description: Git trong NotepadEX: blame tại dòng, stage từng hunk, nhánh, đồ thị commit, rebase tương tác, tag, worktree, hoàn tác, stash và xung đột merge.
 -->
 <p>Khi một tệp nằm trong kho git, NotepadEX hiển thị những gì đã thay đổi và cho phép bạn commit mà không cần rời trình soạn thảo. Nó chạy chương trình <code>git</code> được cài trên máy tính của bạn ở chế độ nền, nên trình soạn thảo không bao giờ phải chờ.</p>
 <figure><img src="/docs-img/git-panel.webp" alt="Bảng Git ở bên trái với nhánh main, các nút Pull, Push và Fetch, ô nhập thông điệp commit và danh sách các tệp đã stage và đã thay đổi, cùng các dấu thay đổi ở lề trình soạn thảo"><figcaption>Bảng Git và các dấu thay đổi ở lề.</figcaption></figure>
@@ -11,7 +11,7 @@ description: Dùng git trong NotepadEX: dòng thay đổi ở lề, nhánh trên
 <li>Các dòng được thêm kể từ commit gần nhất được đánh dấu màu xanh lá ở lề, dòng thay đổi màu xanh lam, và một dấu đỏ cho biết chỗ có dòng bị xóa.</li>
 <li><b>Git &gt; Next Change</b> và <b>Previous Change</b> nhảy giữa các thay đổi.</li>
 <li>Thanh trạng thái hiển thị nhánh hiện tại.</li>
-<li><b>Blame ngay trên dòng</b>: sau cuối dòng có con trỏ, bằng màu nhạt, ai đã sửa dòng đó gần nhất, cách đây bao lâu và tóm tắt commit (“Ada, 3 days ago • Fix the parser”). Rê chuột lên để xem id commit, email tác giả và ngày. Dòng bạn đã sửa mà chưa commit ghi “You, uncommitted changes”. Tắt bằng <b>Xem &gt; Git &gt; Inline Blame</b>.</li>
+<li><b>Blame tại dòng</b>: sau cuối dòng có con trỏ, bằng màu nhạt, ai sửa dòng đó lần cuối, cách đây bao lâu và tóm tắt commit (“Ada, 3 days ago • Fix the parser”). Rê chuột lên để xem mã commit, email tác giả và ngày. Dòng bạn đã sửa mà chưa commit ghi “You, uncommitted changes”. Tắt bằng <b>Xem &gt; Git &gt; Inline Blame</b>, hoặc bằng <b>Show who last changed the current line (Git blame)</b> trong <b>Sở thích &gt; Chỉnh sửa 1</b>.</li>
 <li>Trong bảng Thư mục như là không gian làm việc, các tệp được tô màu theo trạng thái git của chúng.</li>
 </ul>
 
@@ -24,27 +24,60 @@ description: Dùng git trong NotepadEX: dòng thay đổi ở lề, nhánh trên
 <li>Bấm mũi tên trước một tệp để xem từng thay đổi (hunk). <b>+ Stage</b> chỉ stage thay đổi đó, và trong Staged Changes <b>− Unstage</b> rút nó ra, nên một commit có thể chỉ chứa một phần thay đổi của tệp. Bấm số dòng của thay đổi để đến đó.</li>
 <li>Gõ thông điệp và nhấp <b>Commit</b> để commit các thay đổi đã stage, hoặc <b>Commit All</b> để stage mọi thay đổi, kể cả tệp mới, rồi commit.</li>
 </ul>
+<p>Dưới các nút, <b>Changes</b>, <b>History</b>, <b>Stashes</b>, <b>Tags</b> và <b>Worktrees</b> chuyển đổi nội dung bảng hiển thị.</p>
+<p>Bảng hiển thị kho của tệp đang mở. Nếu tệp đó không thuộc kho nào, một ghi chú nhỏ ở đầu cho biết và bảng hiển thị kho của thư mục đang mở trong Explorer. Nếu cả hai đều không thuộc kho, bảng đề nghị khởi tạo một kho cho thư mục. Với tệp nằm ngoài thư mục đó, nó cảnh báo bạn và cũng đề xuất thư mục của chính tệp.</p>
 
-<h2>Lịch sử, stash và liên kết cố định</h2>
-<p><b>History</b> trong bảng Git (<b>Xem &gt; Git &gt; Commit Graph</b>) hiển thị commit của mọi nhánh dưới dạng đồ thị, kèm tên nhánh và tag; nhấp vào commit để mở, hoặc nhấp phải để sao chép hash hay liên kết, checkout, cherry-pick hoặc revert. <b>Stashes</b> cất tạm thay đổi kèm thông điệp (cả tệp mới, hoặc chỉ thay đổi đã stage) và có <b>Apply</b>, <b>Pop</b> và xóa. <b>Copy Permalink to Line</b> sao chép liên kết tới dòng có con trỏ hoặc các dòng đã chọn trên GitHub, GitLab hay Bitbucket tại commit hiện tại; <b>Open Line on Remote</b> mở nó trong trình duyệt.</p>
+<h2>Lịch sử, stash và permalink</h2>
+<p><b>Lịch sử.</b> <b>History</b> trong bảng Git, hoặc <b>Xem &gt; Git &gt; Commit Graph</b>, liệt kê commit của mọi nhánh, mới nhất trước, kèm đồ thị cách chúng rẽ nhánh và gộp. Nhánh và tag hiện thành nhãn trước tóm tắt commit, commit đang được check out có chấm có vòng, còn commit merge có chấm rỗng. Đánh dấu <b>Current branch only</b> để bỏ qua các nhánh khác.</p>
+<ul>
+<li>Nhấp một commit để mở nó, cùng tệp và thay đổi, trong thẻ mới. Rê chuột lên để xem mã đầy đủ, tác giả và ngày.</li>
+<li>Nhấp chuột phải vào một commit để có <b>Copy Commit Hash</b>, <b>Copy Commit Permalink</b>, <b>Check Out (Detached)</b>, <b>Cherry-Pick</b> và <b>Revert</b>, cùng các lệnh rebase, reset, nhánh, tag và worktree bên dưới.</li>
+<li>Ctrl+nhấp các commit, hoặc Shift+nhấp một dải, để cherry-pick hoặc revert nhiều commit cùng lúc. Cherry-pick làm từ cũ đến mới, revert từ mới đến cũ.</li>
+</ul>
+
+<p><b>Stashes.</b> <b>Stashes</b> trong bảng Git, hoặc <b>Xem &gt; Git &gt; Stashes</b>, cất các thay đổi sang một bên để bạn làm việc khác, rồi lấy lại sau.</p>
+<ul>
+<li>Gõ thông điệp nếu muốn rồi nhấp <b>Stash</b>: các thay đổi được cất đi và tệp trở về commit gần nhất. <b>New files too</b> cũng stash cả tệp git chưa theo dõi. <b>Stash Staged</b> chỉ cất các thay đổi đã stage.</li>
+<li>Mỗi stash hiển thị thông điệp, nhánh tạo ra nó và cách đây bao lâu. Nhấp vào để xem thay đổi trong thẻ mới.</li>
+<li><b>Áp dụng</b> đưa thay đổi trở lại và giữ stash, <b>Pop</b> đưa trở lại rồi xóa stash, và <b>🗑</b>, nhấp hai lần, xóa stash.</li>
+<li><b>Xem &gt; Git &gt; Stash Changes</b> và <b>Pop Latest Stash</b> làm tương tự mà không cần bảng.</li>
+</ul>
+
+<p><b>Permalink.</b> <b>Xem &gt; Git &gt; Copy Permalink to Line</b> sao chép liên kết đến dòng có con trỏ, hoặc các dòng đã chọn, trên GitHub, GitLab hay Bitbucket, ở commit hiện tại, nên liên kết vẫn trỏ đến đúng văn bản đó sau khi tệp thay đổi. <b>Open Line on Remote</b> mở nó trong trình duyệt thay vì sao chép. Liên kết dùng remote mà nhánh theo dõi, nếu không thì <code>origin</code>. Máy chủ GitHub Enterprise, GitLab và Bitbucket tự triển khai dùng được khi địa chỉ có tên chúng (ví dụ <code>gitlab.example.com</code>). NotepadEX báo cho bạn khi commit chưa được push, hoặc khi tệp có thay đổi chưa commit, vì các dòng trên remote khi đó có thể khác.</p>
+<p>Cả hai lệnh có trong bảng lệnh dưới dạng <b>Git: …</b>, và có thể gán phím tắt hoặc thêm vào menu ngữ cảnh của trình soạn thảo.</p>
 
 <h2>Nhánh</h2>
 <p>Bấm tên nhánh ở đầu bảng Git, hoặc dùng <b>Xem &gt; Git &gt; Switch Branch…</b>, để mở bộ chọn nhánh. Nó liệt kê các nhánh cục bộ, nhánh vừa thay đổi gần nhất trước, rồi đến các nhánh từ xa. Gõ để lọc danh sách và bấm một nhánh (hoặc nhấn Enter) để chuyển sang; nhánh từ xa được tạo thành nhánh cục bộ theo dõi nó. Để tạo nhánh, gõ tên và bấm <b>Create branch</b>: nhánh bắt đầu từ commit hiện tại và được chuyển sang ngay. Nếu việc chuyển sẽ ghi đè thay đổi của bạn, git từ chối và bảng cho biết lý do.</p>
 
 <h2>Viết lại lịch sử</h2>
-<p>Nhấp chuột phải vào một commit trong <b>History</b> và chọn <b>Interactive Rebase from Here…</b>. Kéo các commit để sắp xếp lại, hoặc di chuyển bằng <b>Alt+Up</b>/<b>Alt+Down</b>, rồi chọn cho từng commit <b>Pick</b>, <b>Reword</b>, <b>Edit</b>, <b>Squash</b>, <b>Fixup</b>, <b>Drop</b>: giữ, đổi thông điệp, dừng tại đó, gộp với commit trước (có hoặc không kèm thông điệp) hoặc bỏ đi.</p>
-<p><b>Reset … to Here…</b> chuyển nhánh đến một commit: <b>Soft</b> giữ các thay đổi ở trạng thái đã stage, <b>Mixed</b> giữ chúng trong tệp, còn <b>Hard</b> bỏ chúng đi. Cửa sổ cho biết trước những gì sẽ mất.</p>
-<p><b>Undo…</b> trong bảng Git hoàn tác thao tác cuối cùng thực hiện trong NotepadEX, chẳng hạn commit, rebase hoặc reset. Các thay đổi chưa commit được giữ lại. <b>Force Push…</b> thay thế nhánh trên máy chủ từ xa sau khi viết lại lịch sử.</p>
+<p><b>Rebase tương tác.</b> Nhấp chuột phải vào một commit trong <b>History</b> và chọn <b>Interactive Rebase from Here…</b> để sửa commit đó và các commit sau nó. <b>Xem &gt; Git &gt; Interactive Rebase…</b> lấy những commit bạn chưa push, hoặc mười commit gần nhất. Các commit được liệt kê cũ nhất trước. Kéo một commit bằng <b>☰</b> để di chuyển, hoặc nhấn <b>Alt+Up</b> và <b>Alt+Down</b>, rồi chọn số phận của từng commit:</p>
+<table>
+<thead><tr><th>Lựa chọn</th><th>Phím</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td>Pick</td><td>P</td><td>Giữ commit</td></tr>
+<tr><td>Reword</td><td>R</td><td>Giữ commit với thông điệp mới, gõ bên dưới danh sách</td></tr>
+<tr><td>Edit</td><td>E</td><td>Dừng sau commit đó. Stage các thay đổi muốn thêm vào, rồi nhấp <b>Continue</b></td></tr>
+<tr><td>Squash</td><td>S</td><td>Gộp với commit phía trên và nối các thông điệp, bạn có thể sửa</td></tr>
+<tr><td>Fixup</td><td>F</td><td>Gộp với commit phía trên và chỉ giữ thông điệp của commit đó</td></tr>
+<tr><td>Drop</td><td>D</td><td>Bỏ commit ra ngoài</td></tr>
+</tbody>
+</table>
+<p>Thay đổi chưa commit có thể được cất đi trong lúc rebase chạy. Cửa sổ cảnh báo bạn khi một số commit đã được push, khi có commit bị bỏ, và khi các commit merge sẽ bị loại. <b>Rebase … onto This…</b> trong menu của một commit đặt các commit riêng của nhánh hiện tại lên commit đó.</p>
+<p><b>Reset.</b> <b>Reset … to Here…</b> đưa nhánh về một commit. <b>Soft</b> giữ thay đổi ở trạng thái đã stage, <b>Mixed</b> giữ chúng trong tệp, còn <b>Hard</b> bỏ chúng. Cửa sổ cho biết bao nhiêu commit rời khỏi nhánh và bao nhiêu tệp mất thay đổi chưa commit.</p>
+<p><b>Hoàn tác.</b> <b>Hoàn tác…</b> ở đầu bảng Git, hoặc <b>Xem &gt; Git &gt; Undo Last Git Action…</b>, thu lại hành động gần nhất thực hiện trong NotepadEX: commit, rebase, cherry-pick, revert, reset, pull hoặc chuyển nhánh, tạo hay xóa tag, tạo nhánh, stash, hoặc worktree. Nó nói trước sẽ làm gì. Nhấp lần nữa cho hành động trước đó. Thay đổi chưa commit được giữ lại, và thay đổi bị bỏ bởi reset kiểu hard được lấy lại. Nó từ chối khi kho đã bị chương trình khác thay đổi từ lúc đó. Danh sách bắt đầu trống mỗi khi NotepadEX khởi động, và không thể hoàn tác push.</p>
+<p><b>Force Push…</b> trong <b>Xem &gt; Git</b> thay nhánh trên remote sau khi lịch sử của nó đổi. Git từ chối nếu người khác đã push commit mà bạn chưa fetch.</p>
 
 <h2>Tag và worktree</h2>
-<p><b>Tags</b> liệt kê các tag, bạn có thể tạo, push hoặc xóa. <b>Worktrees</b> liệt kê các thư mục mà kho được checkout. <b>New Worktree…</b> mở một nhánh trong thư mục riêng, còn <b>Remove…</b> xóa thư mục và giữ lại nhánh.</p>
+<p><b>Tags</b> liệt kê các tag, mới nhất trước. Nhấp vào một tag để xem, <b>Push</b> nó lên remote, hoặc xóa nó ở đây bằng <b>🗑</b>. <b>New Tag…</b> gắn tag cho commit đang check out, còn <b>New Tag Here…</b> trong menu của commit gắn tag cho commit đó. Nếu có thông điệp thì đó là annotated tag.</p>
+<p><b>Worktrees</b> liệt kê các thư mục nơi kho được check out, để bạn làm trên hai nhánh cùng lúc. <b>New Worktree…</b> check out một nhánh mới, nhánh sẵn có hoặc một commit đơn lẻ vào thư mục bên cạnh kho, và mở nó trong Folder as Workspace. <b>Loại bỏ…</b> xóa thư mục và giữ nhánh; nó cảnh báo trước nếu có tệp chưa commit. <b>Lock</b> giữ worktree khỏi bị xóa, và <b>Prune</b> quên những worktree mà thư mục đã mất.</p>
 
 <h2>Xung đột merge</h2>
-<p>Khi merge, rebase, cherry-pick hoặc revert dừng vì xung đột, bảng Git báo điều đó, liệt kê các tệp dưới <b>Merge Conflicts</b> và có <b>Continue</b> cùng <b>Abort</b>. Mở tệp để giải quyết:</p>
+<p>Khi merge, rebase, cherry-pick hoặc revert dừng vì xung đột, bảng Git cho biết, liệt kê tệp dưới <b>Merge Conflicts</b>, và đưa ra <b>Continue</b>, <b>Skip…</b> (bỏ commit này) và <b>Abort…</b>. Mở một tệp để giải quyết:</p>
 <ul>
 <li>Mỗi xung đột được tô màu: thay đổi hiện tại của bạn màu xanh lá, thay đổi đến màu xanh dương và phần gốc chung (với kiểu xung đột diff3) màu xám.</li>
 <li>Sau dòng <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code>, bấm <b>Accept Current</b>, <b>Accept Incoming</b>, <b>Accept Both</b> hoặc <b>Accept Neither</b>. Hoàn tác sẽ đưa xung đột trở lại.</li>
 <li><b>Xem &gt; Git</b> cũng có <b>Next Conflict</b>, <b>Previous Conflict</b> và ba lệnh Accept cho xung đột tại con trỏ, bạn có thể gán phím tắt cho chúng.</li>
+<li>Để xem cả bản gốc chung và hai phía, nhấp <b>Merge</b> bên cạnh tệp trong bảng, hoặc dùng <b>Open in Merge Editor</b>; xem <a href="/docs/code/compare/#merge-three-ways">Gộp ba chiều</a>.</li>
 <li>Lưu tệp rồi bấm <b>✓</b> bên cạnh nó trong bảng (hoặc <b>Mark File as Resolved</b>) để stage. Khi không còn xung đột, <b>Continue</b> hoàn tất merge.</li>
 </ul>
 
@@ -64,6 +97,7 @@ description: Dùng git trong NotepadEX: dòng thay đổi ở lề, nhánh trên
 <p>Để xem các thay đổi đặt cạnh nhau, hãy dùng <b>Xem &gt; Compare &gt; Compare with Last Commit</b>; xem <a href="/docs/code/compare/">So sánh</a>.</p>
 
 <h2>Bạn cần gì</h2>
+<p>Trong thư mục bạn chưa <a href="/docs/files/workspace-and-projects/#trust">tin cậy</a>, Git chỉ đọc: hook và thiết đặt của kho có thể khởi chạy chương trình.</p>
 <div class="os">
 <div data-os="windows">
 <p>Cài <a href="https://git-scm.com/download/win">Git for Windows</a>. Với các kho nằm trong một bản phân phối WSL, NotepadEX dùng git riêng của bản phân phối đó; xem <a href="/docs/code/wsl/">WSL</a>.</p>

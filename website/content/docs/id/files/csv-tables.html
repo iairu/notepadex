@@ -1,0 +1,87 @@
+<!--
+title: Tabel CSV dan Markdown
+seo: Sunting CSV sebagai lembar kerja, serta Markdown
+description: Sunting CSV, TSV, dan Excel sebagai lembar kerja, dengan rumus, saringan, grafik, dan pivot table, serta format dan urutkan tabel Markdown.
+-->
+<h2>Berkas CSV sebagai tabel</h2>
+<p><b>Tampilan &gt; CSV Table View</b> menampilkan berkas CSV atau TSV aktif sebagai lembar kerja, di tab berkas itu sendiri. Setiap tab mempertahankan pilihannya, juga setelah dimulai ulang. <b>Open as Text</b>, atau perintah yang sama sekali lagi, kembali ke teks, dengan karet di sel yang tadinya dipilih. Sebuah perubahan di tabel adalah satu langkah urungkan dokumen. Hanya kolom data yang Anda ubah yang ditulis; sisa berkas tetap apa adanya.</p>
+<figure><img src="/docs-img/csv-table.webp" alt="CSV Table View dengan daftar perjalanan di tab berkas, satu blok sel dipilih, serta jumlah dan rata-ratanya di bawah"><figcaption>Berkas CSV sebagai lembar kerja, di tabnya sendiri.</figcaption></figure>
+<ul>
+<li>Tombol panah di samping huruf kolom mengurutkan menurut kolom itu: naik, turun, dan kembali seperti di berkas. Berkas mempertahankan urutannya sampai Anda mengklik <b>Apply Sort to File</b>.</li>
+<li><b>Filter</b> hanya menampilkan baris yang berisi teks yang Anda ketik. Untuk menyaring <a href="#filters">satu kolom</a>, pakai corong di samping hurufnya.</li>
+<li><b>Pembatas</b> dikenali sendiri. Pilih koma, titik koma, tab, atau pipa bila tebakannya salah, dan centang <b>First row is header</b> bila memang begitu: judul lalu tetap terlihat.</li>
+<li>Seret tepi huruf kolom untuk mengubah lebarnya, atau klik ganda untuk menyesuaikan dengan teks.</li>
+<li>Seret bilah gulir di kanan dan bawah untuk menuju baris dan kolom mana pun. Huruf kolom, judul, dan nomor baris tetap terlihat.</li>
+<li><b>Cari &gt; Temukan</b> mencari di berkas, dan memilih sel tempat temuannya.</li>
+<li>Untuk melihat teks dan tabel berdampingan, klik kanan tab lalu pilih <b>Gandakan ke Tampilan Lain</b>: salah satu bisa menampilkan tabel, yang lain teks.</li>
+</ul>
+
+<h3 id="cells">Memilih dan mengetik</h3>
+<ul>
+<li>Seret di atas sel, atau tahan <kbd>Shift</kbd> sambil klik atau tombol panah, untuk memilih blok. Nomor baris dan huruf kolom memilih semuanya.</li>
+<li>Ketik untuk mengganti sel. <kbd>F2</kbd> atau klik ganda menyunting teksnya, begitu pula kolom di atas tabel. <kbd>Enter</kbd> turun, <kbd>Tab</kbd> ke kanan, dan <kbd>Esc</kbd> membiarkan sel seperti semula.</li>
+<li><kbd>Ctrl</kbd> dengan tombol panah melompat ke ujung sel terisi. <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Page Up</kbd>, dan <kbd>Page Down</kbd> bekerja seperti di lembar kerja lain, serta <kbd>Ctrl+Space</kbd> dan <kbd>Shift+Space</kbd> memilih kolom dan baris.</li>
+<li>Baris dan kolom bertanda <b>+</b> kosong: ketik di sana untuk menambah satu.</li>
+</ul>
+
+<h3 id="blocks">Menyalin, menempel, dan mengisi</h3>
+<ul>
+<li>Potong, salin, dan tempel blok sel, juga dari dan ke Excel, LibreOffice, dan Google Sheets. Tabel membesar bila sebuah blok perlu ruang lebih.</li>
+<li>Tempel satu nilai ke pilihan yang lebih besar untuk mengisi semuanya. <kbd>Ctrl+D</kbd> mengulang baris terpilih pertama di baris bawahnya, dan <kbd>Del</kbd> mengosongkan sel.</li>
+</ul>
+
+<h3 id="rows-and-columns">Baris dan kolom</h3>
+<p>Tombol <b>Sisipkan</b> dan <b>Hapus</b>, serta menu klik kanan, menambah dan menghapus baris atau kolom sebanyak yang dipilih. Rumus mengikuti sel yang dirujuknya.</p>
+
+<h3 id="formulas">Jumlah dan rumus</h3>
+<p>Baris di bawah tabel menampilkan jumlah, rata-rata, terkecil, terbesar, dan hitungan sel terpilih. <b>Σ Sum</b> menulis jumlah semacam itu di bawah sel terpilih, atau di bawah seluruh kolom bila satu sel dipilih.</p>
+<p>Sel yang diawali <code>=</code> adalah rumus: <code>=B2*C2</code>, <code>=SUM(D2:D20)</code>, <code>=IF(C2&gt;10,"many","few")</code>. Berkas menyimpan rumusnya, yang juga dihitung Excel dan LibreOffice saat membukanya, dan tabel menampilkan hasilnya. Saat mengetik rumus, klik atau seret di atas sel untuk memasukkannya. <code>$</code> menjaga referensi tetap saat rumus disalin, seperti pada <code>$B$1</code>.</p>
+<ul>
+<li>Angka: <code>SUM</code>, <code>AVERAGE</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>PRODUCT</code>, <code>COUNT</code>, <code>COUNTA</code>, <code>COUNTBLANK</code>, <code>SUMIF</code>, <code>COUNTIF</code>, <code>AVERAGEIF</code>, <code>ROUND</code>, <code>ROUNDUP</code>, <code>ROUNDDOWN</code>, <code>TRUNC</code>, <code>INT</code>, <code>ABS</code>, <code>SQRT</code>, <code>POWER</code>, <code>MOD</code></li>
+<li>Kondisi: <code>IF</code>, <code>IFERROR</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code></li>
+<li>Teks: <code>CONCAT</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>MID</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code>, dan <code>&amp;</code> untuk menggabungkan teks</li>
+</ul>
+<p>Di berkas yang angkanya memakai koma desimal, seperti <code>2,5</code>, rumus juga memakainya, dengan titik koma di antara argumen: <code>=ROUND(A2*1,2;1)</code>.</p>
+<p>Untuk program yang tidak bisa membaca rumus, pilih selnya lalu pilih <b>Replace Formulas with Results</b> dari menu klik kanan.</p>
+
+<h2 id="filters">Menyaring per kolom</h2>
+<p>Corong di samping huruf kolom membuka saringan kolom itu. Pilih kondisi, seperti <b>Contains</b>, <b>Is more than</b>, atau <b>Is between</b>, atau hapus centang nilai yang tidak ingin Anda lihat. Pencarian menemukan nilai di daftar panjang, dan angka di samping tiap nilai menyebut berapa baris yang memilikinya.</p>
+<figure><img src="/docs-img/csv-filter.webp" alt="Saringan kolom Region, dengan nilai East tidak dicentang dan tiga wilayah lain dicentang"><figcaption>Baris wilayah East disembunyikan.</figcaption></figure>
+<p>Baris tampil bila lolos saringan semua kolom. Corong berwarna berarti saringan aktif, dan <b>Clear Filters</b> menghapus semuanya. Saringan hanya menyembunyikan baris di tabel: berkas menyimpan semua baris.</p>
+
+<h2 id="pivot-tables">Pivot table</h2>
+<p><b>Pivot Table</b>, di atas tabel, mengelompokkan baris menurut nilai sebuah kolom dan menjumlahkan kolom lain. Pilih apa yang menjadi <b>Rows</b>, apa yang menjadi <b>Columns</b> bila perlu, dan apa yang dihitung di <b>Values</b>: jumlah, hitungan, rata-rata, terkecil, terbesar, atau banyaknya nilai berbeda. Tanggal seperti <code>2026-12-24</code> bisa dikelompokkan per bulan, kuartal, atau tahun.</p>
+<figure><img src="/docs-img/csv-pivot.webp" alt="Pivot table dengan unit terjual di tiap wilayah, satu kolom per produk, dan total"><figcaption>Unit terjual, menurut wilayah dan produk.</figcaption></figure>
+<p>Ia hanya menghitung baris yang lolos saringan, dan mengikuti setiap perubahan tabel. <b>Salin</b> menaruhnya di papan klip, <b>Open as CSV</b> membukanya di tab baru, dan <b>Chart It</b> menggambarnya.</p>
+
+<h2 id="charts">Grafik</h2>
+<p><b>Chart</b> menggambar baris yang tampil sebagai grafik kolom, batang, garis, area, lingkaran, atau sebar. Pilih kolom yang menamai kelompok dan satu atau beberapa kolom berisi nilai. Bila beberapa baris bernama sama, <b>Same name</b> menjumlahkan, menghitung, atau mengambil rata-ratanya. Arahkan penunjuk ke bagian grafik untuk membaca angkanya.</p>
+<figure><img src="/docs-img/csv-chart.webp" alt="Grafik dengan kolom bertumpuk untuk tiap wilayah, warna untuk tiap produk, dan angka satu wilayah di samping penunjuk"><figcaption>Grafik dari pivot table.</figcaption></figure>
+<p><b>Copy Picture</b>, <b>Save as PNG</b>, dan <b>Save as SVG</b> memberi Anda grafik berlatar putih, untuk dokumen atau slide. NotepadEX mengingat grafik dan pivot table tiap berkas.</p>
+
+<h2 id="excel">Berkas Excel</h2>
+<p>Buka workbook <code>.xlsx</code> atau <code>.xlsm</code> seperti berkas lain. Tabnya menampilkan salah satu sheet sebagai tabel, dan <b>Sheet</b> menuju yang lain. Ubah sel, baris, dan kolom seperti di berkas CSV, lalu simpan dengan <kbd>Ctrl+S</kbd>. Hanya sel yang Anda ubah yang ditulis ke workbook: format, grafik, makro, dan sheet lainnya tetap.</p>
+<figure><img src="/docs-img/excel.webp" alt="Workbook berisi anggaran: sheet sebagai tabel dengan tanggal, jumlah uang, dan persentase"><figcaption>Sebuah sheet dari workbook Excel.</figcaption></figure>
+<ul>
+<li><b>Open as Text</b> menampilkan sheet sebagai CSV, dengan rumus seperti di Excel.</li>
+<li>Hasil berwarna abu-abu berasal dari Excel: NotepadEX tidak bisa menghitung rumus itu, dan menampilkan apa yang dimiliki Excel saat menyimpan berkas. Excel menghitung ulang semua rumus saat membuka workbook.</li>
+<li><b>Save as Excel</b> menyimpan salinan berkas CSV sebagai workbook, dan <b>Save as CSV</b> menyimpan yang ditampilkan sheet. <b>Berkas &gt; Simpan Sebagai</b> dengan ekstensi <code>.xlsx</code> atau <code>.csv</code> melakukan hal yang sama dan lanjut dengan berkas baru.</li>
+</ul>
+<p>Beberapa hal yang perlu diketahui sebelum mengubah workbook:</p>
+<ul>
+<li>Menyisipkan atau menghapus baris dan kolom memindahkan sel tetapi tidak formatnya, dan rumus di sheet lain tidak mengikuti.</li>
+<li>Grafik dan pivot table yang Anda buat di sini tidak ditulis ke workbook.</li>
+<li>Berkas <code>.xls</code> lama dan workbook berkata sandi tidak bisa dibuka.</li>
+<li>Di aplikasi web, simpan sebelum pindah ke sheet lain.</li>
+</ul>
+<p>Aplikasi desktop membaca dan mengubah workbook dalam <a href="/docs/files/image-and-pdf-viewers/#protection">proses yang dikunci ketat</a>, sehingga workbook berbahaya tidak bisa menjangkau berkas lain Anda.</p>
+
+<h2>Tabel Markdown</h2>
+<p>Dengan karet di tabel Markdown, <b>Edit &gt; Markdown Table</b> memiliki perintah untuk mengerjakannya:</p>
+<ul>
+<li><b>Format Table</b> meratakan kolom.</li>
+<li>Menyisipkan dan menghapus baris dan kolom, serta memindahkan kolom ke kiri atau kanan.</li>
+<li>Meratakan kolom ke kiri, tengah, atau kanan.</li>
+<li>Mengurutkan baris menurut kolom karet, naik atau turun.</li>
+</ul>
+<p><kbd>Tab</kbd> dan <kbd>Shift+Tab</kbd> berpindah antarsel. <b>Insert Table</b> memulai yang baru, dan <b>Convert CSV/TSV Selection to Table</b> membuat satu dari baris terpilih.</p>

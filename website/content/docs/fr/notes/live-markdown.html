@@ -1,0 +1,50 @@
+<!--
+title: Édition Markdown en direct
+seo: Édition Markdown visuelle dans NotepadEX
+description: Modifiez le Markdown rendu sur place dans NotepadEX. Barre de mise en forme, raccourcis, tableaux, formules, Mermaid, encadrés et listes continues.
+-->
+<p><b>Affichage &gt; Live Markdown Editing</b> (<kbd>Ctrl+Shift+M</kbd>) affiche un document Markdown rendu dans l’éditeur même, comme le font Obsidian et Typora. La ligne du curseur montre son Markdown, chaque autre ligne montre ce qu’il signifie. Le fichier reste du Markdown ordinaire.</p>
+<figure><img src="/docs-img/live-markdown.webp" alt="Une note dans NotepadEX avec des titres, une liste de tâches, un encadré, un tableau et une formule rendus dans l’éditeur, et la barre de mise en forme au-dessus"><figcaption>Une note, modifiée telle qu’elle s’affiche.</figcaption></figure>
+<p>C’est toujours l’éditeur : chaque ligne garde son numéro, et la recherche, les curseurs multiples et toutes les autres commandes fonctionnent comme d’habitude. Rechoisissez la commande pour voir la source brute. Chaque document retient si elle est active, même après un redémarrage, et un document ouvert ensuite commence avec votre dernier choix.</p>
+
+<h2>Ce qui est affiché</h2>
+<ul>
+<li>Les titres à leur taille, même pendant que vous les modifiez, et gras, italique, barré, <code>==highlighted==</code>, code, liens, <code>[[note links]]</code> et <code>#tags</code>.</li>
+<li>Les tableaux avec des colonnes alignées. Un texte trop long pour une colonne passe à la ligne dans sa cellule.</li>
+<li>Les formules entre <code>$</code> ou <code>$$</code>, les diagrammes <code>mermaid</code> et les images. Les dessins <a href="/docs/notes/handwriting-and-recordings/">faits à la main</a> et les enregistrements aussi. Avec le curseur dans une formule ou un diagramme, sa source est affichée au-dessus du dessin, qui suit pendant la saisie. Un diagramme qui met plus de 20 secondes à se dessiner est arrêté ; l’application web dessine les diagrammes jusqu’à 100 flèches (les diagrammes de séquence de toute taille).</li>
+<li>Les encadrés comme <code>&gt; [!tip]</code>, <code>&gt; [!warning]</code> et <code>&gt; [!question]</code> dans leur couleur.</li>
+<li>Les blocs de code avec leurs couleurs, et un bouton <b>Copier</b> sous le pointeur.</li>
+</ul>
+<p>Cliquez sur la case d’une tâche pour la cocher. <kbd>Ctrl</kbd>+clic ouvre un lien ou une note.</p>
+<p>Les lignes reviennent au bord de la fenêtre, selon le texte que vous voyez. <b>Affichage &gt; Wrap Lines in Live Markdown</b> le désactive.</p>
+
+<h2>Mettre le texte en forme</h2>
+<p>La barre au-dessus du document a le niveau de titre, gras, italique, listes, liens, tableaux et blocs. Un bouton est allumé quand le curseur est dans ce qu’il crée, et réutilisé, il retire la mise en forme. <b>Affichage &gt; Markdown Formatting Bar</b> la masque.</p>
+
+<h2 id="font">La police du document</h2>
+<p>La liste des polices dans la barre de mise en forme, à côté du niveau de titre, donne à tout le document sa propre police, par exemple une police à empattements pour un long texte. C’est la liste de <a href="/docs/customize/fonts/">Preferences &gt; Fonts</a>, avec recherche, filtres et aperçu, et les polices choisies récemment sont en haut. Le code reste en police à chasse fixe : celle de l’éditeur, quand elle en est une.</p>
+<p>NotepadEX retient la police de chaque fichier. Le fichier lui-même n’est pas modifié, et les autres documents gardent la leur. Choisissez <b>(editor font)</b> pour revenir. L’application web n’a pas la liste, car les navigateurs ne la laissent pas lire vos polices.</p>
+
+<p>Toutes les commandes sont aussi dans <b>Édition &gt; Markdown</b>, dans le menu contextuel et dans la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a> : tapez <code>Markdown:</code>. Vous pouvez y créer aussi une note de bas de page, un encadré ou une table des matières, et renuméroter une liste.</p>
+<p>Tant que Live Markdown Editing est actif, ces touches fonctionnent dans un document Markdown. Dans les autres documents, elles font ce qu’elles font dans Notepad++, et une touche que vous avez donnée à une autre commande dans le Shortcut Mapper reste à cette commande.</p>
+<table>
+<thead><tr><th>Touche</th><th>Ce qu’elle fait</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+B</kbd></td><td>Gras</td></tr>
+<tr><td><kbd>Ctrl+I</kbd></td><td>Italique</td></tr>
+<tr><td><kbd>Ctrl+E</kbd></td><td>Code en ligne</td></tr>
+<tr><td><kbd>Ctrl+K</kbd></td><td>Lien</td></tr>
+<tr><td><kbd>Ctrl+1</kbd> à <kbd>Ctrl+6</kbd></td><td>Titres 1 à 6</td></tr>
+</tbody>
+</table>
+
+<h2>Listes, citations et tableaux</h2>
+<ul>
+<li><kbd>Enter</kbd> continue une liste, une liste de tâches ou une citation. Sur un élément vide, elle met fin à la liste. <kbd>Shift+Enter</kbd> commence une nouvelle ligne dans le même élément.</li>
+<li><kbd>Tab</kbd> et <kbd>Shift+Tab</kbd> augmentent et diminuent le retrait d’un élément, avec ceux qu’il contient. Les listes numérotées se renumérotent.</li>
+<li>Dans un tableau, <kbd>Tab</kbd> passe à la cellule suivante, et <kbd>Enter</kbd> à la cellule du dessous. Après la dernière ligne, elle en ajoute une.</li>
+<li>Collez une adresse sur du texte sélectionné pour en faire un lien.</li>
+<li>Avec du texte sélectionné, tapez <code>*</code>, <code>_</code>, <code>~</code>, <code>=</code>, <code>$</code> ou <code>`</code> pour l’encadrer.</li>
+</ul>
+<p>Tout sauf la dernière, ainsi que le <kbd>Enter</kbd> des tableaux, fonctionne aussi quand Live Markdown Editing est désactivé.</p>
+<p>Pour voir plutôt le document rendu à côté de son texte, utilisez l’<a href="/docs/files/markdown-preview/">aperçu Markdown</a>. Pour les commandes de tableau, voir <a href="/docs/files/csv-tables/#markdown-tables">Tableaux Markdown</a>.</p>

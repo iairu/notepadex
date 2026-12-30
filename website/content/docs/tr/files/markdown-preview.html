@@ -12,7 +12,17 @@ description: Markdown'ı yazarken düzenleyicinin yanında işlenmiş olarak gö
 <li><b>Görünüm &gt; Markdown Preview</b> öğesini seçin ya da <a href="/docs/customize/title-bar-and-palette/">komut paletinden</a> (<kbd>Ctrl+Shift+P</kbd>) <b>View: Markdown Preview</b> komutunu çalıştırın.</li>
 <li>Önizleme, hangi Markdown belgesi etkinse onu izler. Kapatmak için komutu yeniden seçin.</li>
 </ol>
-<p>Önizleme başlıkları, listeleri, tabloları, görev listelerini, kod bloklarını, alıntıları ve bağlantıları işler. Bir dosya uzantısına göre ya da dilini Markdown olarak ayarladığınızda Markdown sayılır.</p>
+<p>Önizleme başlıkları, listeleri, tabloları, görev listelerini, kod bloklarını, alıntıları ve bağlantıları çizer. <a href="/docs/notes/live-markdown/">Canlı Markdown Düzenleme</a>'nin yaptıklarını da gösterir: renkli <code>&gt; [!warning] Title</code> gibi açıklama kutuları, <code>==highlighted==</code> metin, <code>&lt;u&gt;</code>, <code>&lt;sup&gt;</code>, <code>&lt;sub&gt;</code> ve <code>&lt;kbd&gt;</code>, <code>#tags</code> ve tıklayınca notu açan <code>[[note links]]</code>. Bir dosya uzantısıyla ya da dilini Markdown yaptığınızda Markdown sayılır.</p>
+
+<h2 id="web-pictures">Web'den ve ağ sunucularından resimler</h2>
+<p>Web'deki bir resim, sitesine belgeyi açtığınızı bildirir. Ağ sunucusundaki (<code>\\server\share</code>) bir resim ise Windows'un o sunucuya oturum açma bilgilerinizi göndermesine yol açabilir. Bu yüzden ikisi de kendiliğinden yüklenmez. Bunun yerine pencerenin altındaki bir çubuk siteleri ve sunucuları adlandırır:</p>
+<ul>
+<li><b>Show</b> bu sitelerin web resimlerini NotepadEX'i kapatana kadar yükler.</li>
+<li><b>Always Show</b> bundan sonra tüm web resimlerini yükler. Geri almak için <b>Tercihler &gt; Bulut &amp; Linki</b> içinde <b>Show web pictures without asking</b> seçeneğini kapatın.</li>
+<li>Ağ sunucusu için <b>Show...</b> önce <a href="/docs/files/sessions-and-backup/#network-paths">Ağ Yolu Uyarısı</a> ile sorar.</li>
+<li><b>Not Now</b> çubuğu, NotepadEX'i kapatana kadar bu siteler ya da sunucular için gizler.</li>
+</ul>
+<p>Bilgisayarınızdaki dosyaların resimleri eskisi gibi görünür; belgeyi açtığınız sunucudakiler de öyle. <a href="/docs/notes/live-markdown/">Canlı Markdown Düzenleme</a>, notlardaki kayıtlar, canvas'lar, şemalar, pull request ve issue'lar ile AI yanıtları için de aynısı geçerlidir. Dışa aktarma izin verilmeyenleri atlar ve listeler.</p>
 
 <h2>Önizlemede görev listelerini işaretleme</h2>
 <p>Bir görev listesinin kutuları (<code>- [ ] item</code>) önizlemede işaretlenebilir ve belge de buna uyar: metinde <code>[ ]</code>, geri alabileceğiniz tek bir adım olarak <code>[x]</code> olur.</p>

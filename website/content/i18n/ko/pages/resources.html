@@ -1,15 +1,15 @@
 title: 자료
-summary: NotepadEX 자료: GPL-3.0 라이선스, 소스 코드, 릴리스 검증, 브랜드 북, 그리고 플러그인, 번역, UDL 파일의 지원 현황을 정리했습니다.
+summary: NotepadEX 자료: GPL-3.0 라이선스, 소스 코드, 릴리스 검증, 브랜드 북, 그리고 플러그인·번역·UDL 파일을 찾는 곳을 한 페이지에 모았습니다.
 seotitle: NotepadEX 자료: 라이선스, 소스 코드, 플러그인
-updated: 2026-12-08
+updated: 2026-12-30
 ---
 <h1 class="title">자료</h1>
 
 <h2 class="heading sub">NotepadEX 사용 허가</h2>
-<p>NotepadEX를 쓰는 데에는 허가가 필요 없습니다. 집에서든 회사에서든, 상업적 용도를 포함해 원하는 만큼 많은 컴퓨터에 설치하세요. NotepadEX는 <a href="{{repo}}/blob/main/LICENSE">GNU General Public License 버전 3</a>에 따른 자유 소프트웨어로, 그 바탕이 된 Notepad++와 같은 라이선스입니다.</p>
+<p>NotepadEX를 사용하는 데 허락은 필요 없습니다. 상업적 용도를 포함해 집이나 직장의 컴퓨터에 원하는 만큼 설치하세요. NotepadEX는 <a href="{{repo}}/blob/main/LICENSE">GNU 일반 공중 사용 허가서 버전 3 이상</a>의 자유 소프트웨어입니다. Notepad++(GPL 버전 3)와 zedex 포크를 통한 Zed(GPL 버전 3 이상, GPL과 호환되는 Apache License 2.0 라이브러리 크레이트 일부 포함)에서 파생했으며 그 코드를 사용합니다. 라이선스 파일에는 두 프로젝트의 조건이 담겨 있습니다. 이것이 사용자와 기여에 어떤 의미인지는 <a href="/terms/">서비스 약관</a>에 쉬운 말로 설명되어 있습니다.</p>
 
 <h2 class="heading sub">소스 코드 저장소</h2>
-<p>소스 코드는 GitHub의 <a href="{{repo}}">iairu/notepadex</a>에 있습니다. 풀 리퀘스트는 자동으로 검사됩니다. 코드 서식, 경고를 오류로 다루는 Clippy, 테스트, Windows 릴리스 빌드가 그것입니다. 변경을 보내기 전에 같은 검사를 실행하는 방법은 <a href="{{repo}}#contributing">README</a>에 있습니다.</p>
+<p>소스 코드는 GitHub의 <a href="{{repo}}">iairu/notepadex</a>에 있습니다. 누구나 변경을 보낼 수 있습니다. 방법과 먼저 실행할 검사는 <a href="{{repo}}/blob/develop/CONTRIBUTING.md">CONTRIBUTING.md</a>에 있습니다.</p>
 
 <h2 class="heading sub">이전 릴리스</h2>
 <p>현재 버전은 <a href="{{latest}}">{{version}}</a>입니다. 모든 릴리스는 <a href="{{repo}}/releases">GitHub 릴리스 페이지</a>와 <a href="/downloads/">다운로드 목록</a>에서 계속 받을 수 있습니다.</p>
@@ -17,19 +17,19 @@ updated: 2026-12-08
 <h2 class="heading sub">릴리스 검증</h2>
 <p>설치 프로그램과 zip 등 각 릴리스 파일 옆에는 <code>.sha256</code> 파일이 있습니다. 둘 다 내려받은 뒤 PowerShell에서 다이제스트를 비교하세요.</p>
 <pre><code>Get-FileHash .\NotepadEX-&lt;version&gt;-windows-x64.zip -Algorithm SHA256</code></pre>
-<p>출력이 <code>.sha256</code> 파일의 내용과 같아야 합니다. 릴리스는 아직 코드 서명이 되어 있지 않으며, GPG 릴리스 키도 아직 없습니다.</p>
+<p>출력은 <code>.sha256</code> 파일의 내용과 일치해야 합니다. 그 파일도 서명되어 있으며, 확인 방법은 <a href="/code-signing-policy/#check">코드 서명 정책</a>에 있습니다. 패키지 자체는 아직 코드 서명이 없습니다.</p>
 
 <h2 class="heading sub">바이너리 번역</h2>
-<p>아직 이식되지 않았습니다. NotepadEX는 기존 지역화 파일 형식을 읽게 될 예정이므로, 기존 번역은 그대로 쓸 수 있습니다.</p>
+<p>메뉴, 대화 상자, 메시지는 Notepad++의 번역을 바탕으로 약 90개 언어로 제공됩니다. 바꾸는 방법은 <a href="/docs/customize/interface-language/">인터페이스 언어</a>에 있습니다.</p>
 
 <h2 class="heading sub">플러그인</h2>
-<p>플러그인은 아직 이식되지 않았습니다. 플러그인 지원은 이식 작업의 일부입니다. 이와 별개로, Zed Extensions 메뉴에서는 Zed 확장 레지스트리의 확장(테마, 언어, 스니펫)을 설치할 수 있습니다.</p>
+<p>NotepadEX는 Windows의 <a href="/docs/extensions/notepad-plus-plus-plugins/">Notepad++ 플러그인</a>, 모든 시스템의 <a href="/docs/extensions/zed-extensions/">Zed 확장</a>, 파일에 접근하지 못하게 격리한 <a href="/docs/extensions/notepadex-plugins/">자체 플러그인</a>을 실행합니다. 작은 작업은 <a href="/docs/extensions/lua-scripts/">Lua 스크립트</a>로 할 수 있습니다.</p>
 
 <h2 class="heading sub">사용자 정의 언어 파일</h2>
-<p>아직 이식되지 않았습니다. NotepadEX는 기존 사용자 정의 언어 파일을 그대로 읽게 될 예정입니다. 문서는 <a href="/online-help/">온라인 도움말</a>을 참고하세요.</p>
+<p>NotepadEX는 기존 <a href="/docs/code/user-defined-languages/">사용자 정의 언어 파일</a>을 그대로 읽고, 자신의 파일도 같은 형식으로 저장합니다.</p>
 
 <h2 class="heading sub">메모장 대체</h2>
-<p>아직 지원하지 않습니다. 설치 프로그램은 NotepadEX가 .md와 .txt 파일을 열도록 설정할 수 있습니다. Windows 메모장 자체를 대체하는 방법은 첫 릴리스와 함께 문서로 안내합니다.</p>
+<p>설치 프로그램은 NotepadEX가 .md와 .txt 파일을 열도록 설정할 수 있으며, <strong>환경설정 &gt; 파일 연결</strong>에서 형식을 더 추가합니다. Windows 메모장 자체를 대체하지는 않습니다.</p>
 
 <h2 class="heading sub">브랜드 북과 로고</h2>
 <p>로고, NotepadEX 팔레트, 사용 규칙은 <a href="/brand/">브랜드 북</a>에 있습니다. 로고는 <a href="/brand/downloads/">로고 파일</a> 페이지에서 SVG, PNG, ICO로 내려받을 수 있습니다. 프로젝트 이름이 나오는 곳에는 로크업을 사용하세요.</p>

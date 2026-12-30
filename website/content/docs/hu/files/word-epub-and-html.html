@@ -1,0 +1,41 @@
+<!--
+title: Markdown átalakítása Word, EPUB és HTML formátumba és vissza
+nav: Word, EPUB és HTML
+seo: Markdown átalakítása Word és EPUB formátumra
+description: Exportáljon Markdownt Word, EPUB vagy weboldal formátumba képekkel, táblákkal és matematikával, és importálja vissza. Nem kell Pandoc.
+-->
+<p>A NotepadEX a Markdown-dokumentumot Word-dokumentumként, EPUB-könyvként vagy weboldalként exportálja, és Word-dokumentumokat, EPUB-könyveket és weboldalakat Markdownná alakít. Az átalakító a program része: nem kell semmit telepíteni, és offline működik asztali gépen és a webalkalmazásban is.</p>
+
+<h2>Markdown exportálása</h2>
+<p>Ha Markdown-dokumentum van elöl, válassza a(z) <b>Fájl &gt; Export Markdown</b> menüt, majd az egyiket:</p>
+<ul>
+<li><b>Word Document (.docx)</b>: a Word saját címsoraival, listáival, tábláival, lábjegyzeteivel és jelölőnégyzeteivel. A képletekből Wordben szerkeszthető egyenletek lesznek.</li>
+<li><b>EPUB Book (.epub)</b>: EPUB 3 könyv fejezetekkel és tartalomjegyzékkel e-könyv-olvasókhoz.</li>
+<li><b>Web Page (.html)</b>: egy fájl a benne lévő képekkel. Bármely böngészőben megnyílik kapcsolat nélkül, világos vagy sötét színekkel.</li>
+</ul>
+<figure><img src="/docs-img/export-markdown.webp" alt="A NotepadEX Export Markdown menüje nyitva egy Markdown-dokumentum fölött a Word Document, EPUB Book és Web Page elemekkel"><figcaption>Fájl &gt; Export Markdown.</figcaption></figure>
+<p>PDF-hez használja a <a href="/docs/files/printing/#pdf-file">Nyomtatás PDF-fájlba</a> lehetőséget.</p>
+<h3>Mi kerül exportálásra</h3>
+<p>Címsorok, listák és feladatlisták, táblázatok, idézetek és figyelmeztetések, kód, hivatkozások, lábjegyzetek, definíciós listák, <code>$math$</code>, Mermaid-diagramok, valamint fájlokból, webcímekről és <code>data:</code> címekről származó képek. Ha egy kép nem található, vagy egy diagram nem rajzolható ki, a fájl akkor is elkészül, és egy üzenet felsorolja, mi hiányzik.</p>
+<p>A cím, a szerzők, a dátum és a nyelv a dokumentum tetején lévő YAML-ből származik. Az EPUB-könyv a borítóját is onnan veszi:</p>
+<pre><code>---
+title: Field report
+author: [Ada Lovelace, Grace Hopper]
+date: 2026-12-22
+lang: en
+cover: cover.jpg
+---</code></pre>
+
+<h2>Importálás Markdownként</h2>
+<p>Válassza a(z) <b>Fájl &gt; Import as Markdown...</b> parancsot, és jelöljön ki egy Word-dokumentumot (<code>.docx</code>), EPUB-könyvet vagy weboldalt. A NotepadEX megkérdezi, hová mentse a Markdownt, a képeket egy mellette lévő mappába teszi (<code>report-media</code> a(z) <code>report.md</code> fájlhoz), és megnyitja. A webalkalmazásban a Markdown új lapon nyílik meg a benne lévő képekkel.</p>
+<ul>
+<li>A Word egyenleteiből és a MathML-ből <code>$math$</code> lesz.</li>
+<li>A lábjegyzetek, táblázatok, beágyazott listák és jelölőnégyzetek megmaradnak.</li>
+<li>A követett módosításokat elfogadottként olvassa. A megjegyzések, élőfejek, élőlábak és a tartalomjegyzék kimaradnak.</li>
+</ul>
+
+<p>Az asztali alkalmazás ezeket a fájlokat <a href="/docs/files/image-and-pdf-viewers/#protection">zárolt folyamatban</a> olvassa, így egy ártalmas fájl nem éri el a többi fájlját.</p>
+
+<h2>Ami elvész</h2>
+<p>A Markdownban nincsenek betűtípusok, színek, oldalelrendezés és egyesített cellák, ezért ezek importáláskor eltűnnek. A régi <code>.doc</code> fájlokat előbb <code>.docx</code> formátumban kell menteni, a másolásvédett e-könyvek pedig nem olvashatók.</p>
+<p>Ha egy teljes jegyzetmappából weboldalt szeretne, lásd: <a href="/docs/notes/publish-as-website/">Jegyzetek közzététele weboldalként</a>.</p>

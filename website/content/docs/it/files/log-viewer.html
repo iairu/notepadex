@@ -1,0 +1,50 @@
+<!--
+title: Visualizzatore di log
+nav: Visualizzatore di log
+seo: Visualizzatore di log: livelli, filtri, unione
+description: Segui i log in NotepadEX: righe colorate per livello, filtri, regole di evidenziazione, salto a un orario, unione per data e file ruotati.
+-->
+<p>Il visualizzatore di log mostra un file di log con i livelli a colori e lo segue mentre viene scritto. Nasconde le righe che non ti servono, va a un orario e unisce diversi log nell'ordine delle loro marche temporali.</p>
+<figure><img src="/docs-img/log-viewer.webp" alt="Due log uniti nel visualizzatore di log, con gli errori in rosso, gli avvisi in giallo e una linea temporale sopra le righe"><figcaption>Due log uniti in base all'orario.</figcaption></figure>
+
+<h2>Aprire un log</h2>
+<ol class="steps" data-howto="Aprire un log nel visualizzatore di log di NotepadEX">
+<li>Apri il file di log.</li>
+<li>Scegli <b>Visualizza &gt; Log Viewer</b>.</li>
+<li>Le nuove righe compaiono man mano che vengono scritte. Scorri in su e la vista resta dove sei; <kbd>Ctrl</kbd>+<kbd>End</kbd> torna alla fine.</li>
+<li>Scegli <b>Open as Text</b> per tornare all'editor, alla riga che avevi selezionato.</li>
+</ol>
+<p>Il visualizzatore usa il <a href="/docs/files/monitoring/">Monitoraggio (tail -f)</a>: la casella <b>Follow</b> lo disattiva e riattiva. Per aprire così ogni file <code>.log</code>, spunta <b>Open .log files in the log viewer</b> sotto <b>Highlight...</b>.</p>
+
+<h2>Mostrare solo ciò che conta</h2>
+<ul>
+<li><b>Livelli.</b> I pulsanti in alto contano le voci fatali, errore, avviso, info, debug e trace. Fai clic su uno per nascondere quel livello, o <kbd>Ctrl</kbd>+clic per vedere solo quello.</li>
+<li><b>Testo.</b> Digita in <b>Filter lines</b> per vedere solo le righe che corrispondono, come testo o espressione regolare. <b>Keep</b> aggiunge il filtro alla riga sottostante, e <b>Nascondi</b> esclude le righe che corrispondono. Con più filtri mantenuti, una riga è mostrata quando corrisponde a uno qualsiasi.</li>
+<li><b>Ora.</b> Trascina sulla linea temporale per vedere solo quella parte, oppure fai clic destro su una riga e scegli <b>Hide Lines Before This Time</b> o <b>Hide Lines After This Time</b>.</li>
+</ul>
+<p>Una traccia dello stack appartiene alla voce sopra di essa: ha lo stesso colore, e i filtri le mostrano o nascondono insieme. Fai clic destro su una parola per filtrare in base a essa, evidenziarla o cercarla. <b>Show This Line without Filters</b> mostra cosa è successo attorno a una riga.</p>
+
+<h2>Regole di evidenziazione</h2>
+<p><b>Highlight...</b> apre le regole che colorano del testo, o intere righe, in ogni log. Ciascuna ha un proprio colore e può essere un'espressione regolare. Quando due regole corrispondono allo stesso testo, vince la prima.</p>
+
+<h2>Andare a un orario</h2>
+<p>Premi <kbd>Ctrl</kbd>+<kbd>G</kbd> e digita:</p>
+<table>
+<thead><tr><th>Digita</th><th>Per andare a</th></tr></thead>
+<tbody>
+<tr><td><code>15:30</code></td><td>Quell'ora del giorno che stai guardando</td></tr>
+<tr><td><code>2026-12-22 15:30</code></td><td>Una data e un'ora</td></tr>
+<tr><td><code>+5m</code>, <code>-1h30m</code></td><td>Più tardi o più presto della riga selezionata</td></tr>
+<tr><td><code>120</code></td><td>Un numero di riga</td></tr>
+</tbody>
+</table>
+<p>Un clic sulla linea temporale va a quel momento. I pulsanti <b>Errore</b> passano da un errore al successivo.</p>
+
+<h2>Più log insieme</h2>
+<p><b>Add Log</b> aggiunge file o documenti aperti. Le loro righe vengono unite in base alla marca temporale, ciascuna con il nome del suo log nel margine. Fai clic sul nome di un log per nasconderlo, rimuoverlo o spostarne gli orari quando il suo orologio è sbagliato.</p>
+<p>Vengono riconosciute le forme comuni di marca temporale, tra cui ISO 8601, syslog, Apache, nginx, righe JSON e ora Unix. Una marca senza fuso orario è considerata ora locale.</p>
+
+<h2>Log ruotati</h2>
+<p>Quando un log viene rinominato o svuotato e ricominciato, il visualizzatore legge il vecchio file fino alla fine e prosegue con il nuovo; una riga segna il punto. Per vedere cosa c'è nei file più vecchi come <code>app.log.1</code> o <code>app.log.2.gz</code>, fai clic sul nome del log e scegli <b>Load Older Files</b>.</p>
+<p>Di un log molto grande vengono mostrati gli ultimi 256 MB.</p>
+<div class="callout"><p>L'app web mostra la copia di un log che hai aperto. Non può seguire il file su disco né caricare i file più vecchi.</p></div>

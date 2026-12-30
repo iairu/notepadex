@@ -1,0 +1,45 @@
+<!--
+title: Pratinjau langsung halaman web
+nav: Pratinjau langsung halaman web
+seo: Pratinjau langsung HTML di browser
+description: Lihat halaman HTML di browser berubah saat Anda mengetik di NotepadEX, dengan CSS dan JavaScript, sebelum disimpan. Bisa juga dibuka di ponsel.
+-->
+<p><b>Tampilan &gt; Live Preview in Browser</b> membuka halaman HTML yang sedang Anda sunting di browser dan memperbaruinya saat Anda mengetik, sebelum disimpan. Perubahan pada style sheet, skrip, dan gambarnya juga tampil, termasuk bila dibuat program lain.</p>
+
+<h2 id="start">Menampilkan halaman</h2>
+<ol class="steps" data-howto="Pratinjau halaman HTML secara langsung di browser">
+<li>Buka berkas HTML tersimpan (<code>.html</code> atau <code>.htm</code>).</li>
+<li>Pilih <b>Tampilan &gt; Live Preview in Browser</b>, atau jalankan dari <a href="/docs/customize/title-bar-and-palette/">palet perintah</a> (<kbd>Ctrl+Shift+P</kbd>). Halaman terbuka di browser baku Anda.</li>
+<li>Sunting halaman, atau style sheet atau skrip yang dipakainya, dan amati browser.</li>
+</ol>
+<p>Jendela kecil berisi alamat, tautan untuk disalin ke browser lain, dan <b>Stop Preview</b>. Pratinjau tetap berjalan saat Anda menutup jendela itu, sampai Anda menghentikannya atau menutup NotepadEX.</p>
+<p>Cara halaman diperbarui bergantung pada yang Anda ubah:</p>
+<ul>
+<li><b>Style sheet</b> langsung ditukar. Halaman mempertahankan posisinya dan yang Anda ketik di dalamnya.</li>
+<li><b>Halaman tanpa skrip</b> juga berubah di tempat.</li>
+<li><b>Skrip, gambar, dan halaman berskrip</b> memuat ulang halaman setelah jeda singkat dalam ketikan Anda.</li>
+</ul>
+<p><b>Tampilan &gt; Lihat Berkas Ini di</b> bekerja seperti di Notepad++: membuka berkas tersimpan itu sendiri, tanpa pembaruan. Bila NotepadEX tidak menemukan Chrome Anda, pilih programnya di <b>Pengaturan &gt; Preferensi &gt; Integrations</b>.</p>
+
+<h2 id="folder">Berkas di folder atasnya</h2>
+<p>Browser mendapat berkas di folder halaman itu sendiri dan folder di dalamnya. Bila halaman memakai sesuatu dari folder di atasnya, seperti <code>../style.css</code>, jendela mendaftarnya di bawah <b>Not in this folder</b>. Klik <b>...</b> di samping <b>Folder</b> lalu pilih folder yang memuat semuanya.</p>
+
+<h2 id="phone">Membukanya di ponsel</h2>
+<ol>
+<li>Hubungkan ponsel ke jaringan yang sama dengan komputer Anda.</li>
+<li>Di jendela pratinjau, nyalakan <b>Let phones and other devices on my network open it</b>.</li>
+<li>Pindai kodenya dengan kamera ponsel. Bila Windows bertanya soal firewall, izinkan NotepadEX di jaringan privat.</li>
+</ol>
+<p>Bila ponsel tidak menemukan apa pun dan jendela menawarkan beberapa alamat, pilih yang lain. Sebagian jaringan tamu memisahkan perangkat; di sana tidak berfungsi.</p>
+<p>Ini awalnya mati, dan mati lagi pada tiap pratinjau baru. Selama menyala, siapa pun yang punya tautan bisa membuka berkas di folder itu. Koneksinya tidak dienkripsi, jadi pakai di jaringan yang Anda percayai.</p>
+
+<h2 id="safety">Apa yang bisa dijangkau orang lain</h2>
+<ul>
+<li>Hanya browser di komputer ini yang bisa terhubung, kecuali Anda mengizinkan perangkat lain.</li>
+<li>Halaman hanya terbuka dengan tautan dari NotepadEX. Program lain, pengguna komputer lain, dan situs web lain ditolak.</li>
+<li>Berkas tersembunyi seperti <code>.env</code> dan <code>.git</code> tidak pernah dikirim, begitu pula berkas di luar folder atau daftar berkas.</li>
+<li>Skrip halaman itu sendiri bisa membaca berkas lain di folder bila tahu namanya. Pratinjau hanya halaman yang Anda percayai, dan jangan dari folder penuh berkas pribadi, seperti Downloads.</li>
+</ul>
+
+<h2 id="limits">Yang tidak dilakukannya</h2>
+<p>Pratinjau menampilkan berkas. Ia tidak menjalankan PHP atau program server lain, dan formulir yang mengirim sesuatu tidak mendapat jawaban. Halaman di server yang dibuka lewat SFTP, dan berkas berkata sandi, tidak bisa dipratinjau. Aplikasi web tidak punya pratinjau langsung, karena halaman browser tidak bisa menjadi server.</p>

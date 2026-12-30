@@ -1,13 +1,13 @@
 title: İndirmeler
 summary: NotepadEX'i Windows, macOS ve Linux için indirin: kurucu, taşınabilir paketler ve SHA-256 özetleri ya da tarayıcıda web uygulaması.
 seotitle: NotepadEX'i Windows, macOS ve Linux için indirin | NotepadEX
-updated: 2026-12-10
+updated: 2026-12-30
 ---
 <h1 class="title">İndirmeler</h1>
 <div class="notice">
   <p class="label">Güncel sürüm: {{version}}</p>
   <p class="actions">{{buttons}}</p>
-  <p class="small">Taşınabilir paketler, web uygulaması paketi ve SHA-256 özetleri <a href="{{latest}}">v{{version}} sürüm sayfasındadır</a>. İlk derleme henüz kod imzalı ya da noter onaylı değildir; bu yüzden Windows ve macOS onu açmadan önce bir kez sorar.</p>
+  <p class="small">Taşınabilir paketler, web uygulaması paketi ve SHA-256 özetleri <a href="{{latest}}">v{{version}} sürüm sayfasındadır</a>. Paketler henüz kod imzalı ya da noter onaylı değil; bu yüzden Windows ve macOS açmadan önce bir kez sorar.</p>
 </div>
 
 <h2 class="heading">Tüm sürümler</h2>
@@ -24,18 +24,24 @@ updated: 2026-12-10
     <tr><td><code>NotepadEX-&lt;version&gt;-macos-universal.dmg</code>, <code>.zip</code></td><td>Apple silicon ve Intel Mac'ler için macOS uygulaması. Uygulamalar klasörüne sürükleyin.</td></tr>
     <tr><td><code>notepadex_&lt;version&gt;_amd64.deb</code></td><td>64 bit Debian, Ubuntu ve bunlardan türeyen dağıtımlar için paket.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.tar.gz</code></td><td>GTK 3 içeren 64 bit Linux için taşınabilir paket.</td></tr>
+    <tr><td><code>NotepadEX-&lt;version&gt;-linux-x64.AppImage</code></td><td>Çoğu 64 bit Linux sisteminde çalışan, kurulum gerektirmeyen tek dosya.</td></tr>
     <tr><td><code>NotepadEX-&lt;version&gt;-web.zip</code></td><td>Kendi sunucunuzda barındırmak için statik dosyalar hâlinde web uygulaması.</td></tr>
     <tr><td><code>*.sha256</code></td><td>İndirmeyi denetlemek için yukarıdaki her dosyanın SHA-256 özeti.</td></tr>
+    <tr><td><code>*.sha256.minisig</code></td><td>Her özetin imzası. <a href="/code-signing-policy/#check">İndirmeyi denetleme</a> bölümüne bakın.</td></tr>
+    <tr><td><code>*.patch</code></td><td>Önceki bir sürümden beri değişenler. NotepadEX güncellemek için onu kendiliğinden indirir.</td></tr>
     <tr><td>Kaynak kodu</td><td>GitHub'dan zip ve tar.gz olarak etiketlenmiş kaynak.</td></tr>
   </tbody>
 </table>
 </div>
+<h2 class="heading" id="code-signing-policy">Kod imzalama politikası</h2>
+<p>NotepadEX, Windows paketlerini imzalatmak için SignPath Foundation'a başvuruyor: ücretsiz kod imzalama <a href="https://signpath.io/">SignPath.io</a> tarafından sağlanır, sertifika <a href="https://signpath.org/">SignPath Foundation</a> tarafındandır. O zamana kadar imzalı değiller. <a href="/code-signing-policy/">Kod imzalama politikası</a> sürümleri kimin onayladığını ve bir indirmenin nasıl denetleneceğini, <a href="/privacy/">gizlilik politikası</a> ise NotepadEX'in internet üzerinden ne gönderdiğini anlatır.</p>
+
 <p class="muted small">32 bit x86 ve ARM64 derlemeleri henüz mevcut değildir.</p>
 
 <h2 class="heading" id="web-app">Web uygulaması</h2>
 <p><a href="/app/">NotepadEX web uygulaması</a> aynı programı, hiçbir şey kurmadan tarayıcınızda çalıştırır. Telefon ya da tablette, bir uygulama gibi açmak için onu ana ekrana ekleyin.</p>
 
-<h2 class="heading" id="build-from-source">Kaynaktan derleyin</h2>
+<h2 class="heading" id="build-from-source">Kaynak koddan derleyin</h2>
 <p>Kararlı <a href="https://rustup.rs/">Rust</a> araç zincirine ihtiyacınız var. Windows'ta ayrıca <code>rustup</code>'ın kurmayı önerdiği MSVC derleme araçları gerekir.</p>
 <pre><code>git clone https://github.com/iairu/notepadex
 cd notepadex

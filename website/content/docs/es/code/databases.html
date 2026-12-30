@@ -1,0 +1,106 @@
+<!--
+title: Bases de datos
+nav: Bases de datos
+seo: Consultar bases de datos SQL en NotepadEX
+description: Explora y diseña bases de datos SQLite, PostgreSQL, MySQL y SQL Server en NotepadEX: cambia filas y tablas, ve diagramas, ejecuta SQL y planes.
+-->
+<p><b>Vista &gt; Database</b> abre un panel para archivos SQLite y para PostgreSQL, MySQL, MariaDB y Microsoft SQL Server. Lista sus tablas, muestra sus filas y ejecuta el SQL que escribas en un documento. También puedes <a href="#design">crear y cambiar tablas sin SQL</a> y ver <a href="#diagram">cómo se relacionan</a>. Está en el programa de escritorio; un navegador no puede conectarse a bases de datos.</p>
+<figure><img src="/docs-img/database-grid.webp" alt="El panel Database con las tablas de un archivo SQLite a la izquierda y las filas de la tabla customers en una cuadrícula, con una celda cambiada y una fila marcada para borrar"><figcaption>Una tabla de un archivo SQLite, con dos cambios que aún no se han confirmado.</figcaption></figure>
+
+<h2>Abrir una base de datos</h2>
+<ul>
+<li><b>Un archivo SQLite:</b> ábrelo como cualquier otro archivo, o elige <b>Nuevo &gt; Open SQLite File</b> en el panel. <b>New SQLite File</b> crea uno vacío.</li>
+<li><b>Un servidor:</b> elige <b>Nuevo &gt; New Connection</b>, selecciona PostgreSQL, MySQL o SQL Server y rellena el host, el usuario, la contraseña y el nombre de la base de datos.</li>
+</ul>
+<p><b>Encryption</b> es automático: las conexiones con otro equipo se cifran y se comprueba el certificado del servidor, y las conexiones con este equipo no se cifran. Para un servidor con un certificado de una autoridad privada, elige el archivo PEM de la autoridad en <b>CA certificate</b>. Con <b>Read-only</b> activado, las instrucciones que cambian algo fallan.</p>
+
+<h2 id="sql-server">Conectar con SQL Server</h2>
+<ul>
+<li>Escribe el nombre del servidor en <b>Host</b>. Para una instancia con nombre, escribe <code>server\instance</code>; NotepadEX pide su puerto al SQL Server Browser del servidor.</li>
+<li>Introduce el usuario y la contraseña de un inicio de sesión de SQL Server. En Windows, deja <b>User</b> vacío para entrar con tu cuenta de Windows.</li>
+<li>En un documento, <code>GO</code> en una línea propia termina un lote, como en las herramientas de Microsoft.</li>
+</ul>
+
+<h2 id="ssh">Conectar mediante SSH</h2>
+<p>Para una base de datos a la que solo llega otro servidor, escribe ese servidor en <b>Through SSH</b> en la ventana de la conexión: <code>user@server</code>, <code>user@server:port</code> o un nombre de tu <code>~/.ssh/config</code>. <b>Host</b> es entonces la dirección de la base de datos tal como la ve el servidor SSH; déjalo vacío cuando la base de datos se ejecute en ese servidor.</p>
+<ul>
+<li>NotepadEX usa el programa <code>ssh</code> de tu sistema, así que tus claves, tu agente SSH y tus hosts conocidos funcionan como en un terminal.</li>
+<li>Si el servidor rechaza el inicio de sesión, NotepadEX pide una contraseña o la frase de paso de tu clave. Se conserva en memoria hasta que cierres NotepadEX.</li>
+<li>El certificado de un servidor MySQL en otro host no se puede comprobar a través de SSH. Pon <b>Encryption</b> en <b>On, accept any certificate</b> o en <b>Off</b>; el tramo hasta el servidor SSH va cifrado en cualquier caso.</li>
+</ul>
+
+<h2>Contraseñas</h2>
+<p>La contraseña se pide una vez en cada ejecución y se conserva en memoria. Marca <b>Save it in the system's credential store</b> para guardarla en el Administrador de credenciales de Windows, el Llavero de macOS o el anillo de claves de Linux. NotepadEX nunca la escribe en un archivo, y donde no hay almacén de credenciales no se puede guardar.</p>
+
+<h2>Explorar tablas</h2>
+<ul>
+<li>Haz clic en la flecha de una tabla para ver sus columnas, índices y claves foráneas.</li>
+<li>Haz doble clic en una tabla para ver sus filas, de 200 en 200. Haz clic en el nombre de una columna para ordenar, y escribe una condición tras <b>WHERE</b> para filtrar.</li>
+<li>Haz clic derecho en un valor para copiarlo o copiar su fila, o para verlo entero con <b>Show Value</b>.</li>
+<li>Haz clic derecho en una tabla para usar <b>Show Definition</b>, que abre su instrucción <code>CREATE</code> como documento.</li>
+</ul>
+
+<h2>Cambiar filas</h2>
+<ol>
+<li>Haz doble clic en una celda de una tabla y escribe. <kbd>Enter</kbd> toma el nuevo valor, <kbd>Tab</kbd> pasa a la celda siguiente y <kbd>Esc</kbd> deja la celda como estaba. Un valor largo o de varias líneas se abre en una ventana.</li>
+<li>Con el clic derecho en una celda tienes <b>Set to NULL</b>, <b>Set to Empty Text</b>, <b>Undo Change</b> y <b>Delete Row</b>. <b>Add Row</b> crea una fila nueva; las celdas que no toques reciben el valor predeterminado de la columna.</li>
+<li>Elige <b>Commit Changes</b> para ver el SQL y luego <b>Commit</b> para ejecutarlo.</li>
+</ol>
+<figure><img src="/docs-img/database-review.webp" alt="La ventana Commit Changes con una instrucción DELETE y otra UPDATE y los botones Commit, Copy, Open as Document y Cancel"><figcaption>Ves el SQL antes de que se ejecute.</figcaption></figure>
+<p>No se escribe nada antes de que confirmes. Se hacen todos los cambios o ninguno: si una instrucción falla, o su fila ya no existe, los demás se deshacen y tus cambios se quedan en la cuadrícula. Mientras haya una transacción abierta, los cambios pasan a formar parte de ella. Los cambios sin confirmar se pierden al cerrar NotepadEX.</p>
+<p>Las filas se localizan por su clave primaria, así que en una tabla sin ella solo puedes añadir filas. Las vistas, las columnas generadas y las conexiones de solo lectura no se pueden cambiar.</p>
+
+<h2 id="design">Crear y cambiar tablas sin SQL</h2>
+<ol>
+<li>Elige <b>Design &gt; New Table</b> en el panel, o haz clic derecho en una tabla y elige <b>Design Table</b>.</li>
+<li>Rellena las columnas: nombre, tipo, si forma parte de la clave primaria, si es obligatoria, si se numera sola y su valor predeterminado. Debajo, añade claves foráneas e índices.</li>
+<li>Elige <b>Review SQL</b> para ver las instrucciones y luego ejecútalas.</li>
+</ol>
+<figure><img src="/docs-img/database-design.webp" alt="La ventana Design Table de la tabla orders con sus columnas, una clave foránea a customers y botones para añadir columnas, claves foráneas e índices"><figcaption>Las columnas, claves foráneas e índices de una tabla.</figcaption></figure>
+<p>Nada cambia hasta que ejecutas las instrucciones. Si una falla, se deshacen todas y la ventana sigue abierta con el error. MySQL no puede deshacer estos cambios: el mensaje indica entonces cuántas instrucciones ya se habían ejecutado.</p>
+<p>SQLite solo puede cambiar unas pocas cosas sobre la propia tabla. Para las demás, NotepadEX vuelve a crear la tabla y copia sus filas. Se niega cuando la tabla tiene algo que la ventana no muestra y que se perdería, como una regla <code>CHECK</code>.</p>
+<p><b>Drop Table</b> en el menú contextual borra una tabla con sus filas, después de mostrarte el SQL. En conexiones de solo lectura no se pueden cambiar las tablas.</p>
+
+<h2 id="diagram">Ver cómo se relacionan las tablas</h2>
+<p><b>Design &gt; Show Diagram</b> dibuja las tablas con sus columnas y una línea por cada clave foránea. Un punto relleno marca una clave primaria. El extremo de la línea con tres patas es el lado que puede tener muchas filas, y una barra es el lado con una.</p>
+<figure><img src="/docs-img/database-diagram.webp" alt="Un diagrama de siete tablas de una tienda, con líneas de clientes a pedidos y direcciones, de pedidos a líneas de pedido y de proveedores a productos"><figcaption>Las tablas de una tienda.</figcaption></figure>
+<ul>
+<li>Arrastra una tabla para moverla. Se recuerda su posición; <b>Arrange</b> las vuelve a colocar todas.</li>
+<li>Arrastra el fondo o desplázate para moverte, y mantén pulsado <kbd>Ctrl</kbd> mientras te desplazas para hacer zoom. <b>Show All</b> ajusta todo a la ventana.</li>
+<li>Señala una tabla para resaltar sus relaciones, o una línea para ver sus columnas y qué ocurre al borrar.</li>
+<li>Arrastra desde el punto de una columna hasta una columna de otra tabla para relacionarlas. Se abre la ventana de la tabla con la nueva clave foránea.</li>
+<li>Haz doble clic en una tabla para cambiarla, o clic derecho para ver sus filas o eliminarla.</li>
+<li><b>Export SVG</b> guarda el diagrama como imagen para documentos y sitios web.</li>
+</ul>
+
+<h2>Ejecutar SQL desde un documento</h2>
+<p>Elige la conexión en la parte superior del panel. En un documento SQL, <kbd>Ctrl+Shift+Enter</kbd> ejecuta la selección o la instrucción en el cursor. <b>Ejecutar &gt; SQL &gt; Run All Statements</b> ejecuta el documento entero y se detiene en el primer error.</p>
+<p>Cada instrucción que devuelve filas tiene su propia pestaña. <b>Messages</b> lista cada instrucción con su duración y las filas que ha cambiado; haz clic en un error para ir al lugar al que se refiere. <b>Stop</b> detiene una instrucción que tarda demasiado. Mientras hay una transacción abierta, el panel muestra <b>Commit</b> y <b>Rollback</b>.</p>
+
+<h2 id="dangerous">NotepadEX pregunta antes del SQL que puede borrar mucho</h2>
+<p>Antes de ejecutar el SQL de un documento, NotepadEX muestra las instrucciones de las que es fácil arrepentirse y espera a que pulses <b>Ejecutar</b>:</p>
+<ul>
+<li><code>DROP</code>, y <code>ALTER TABLE</code> cuando elimina una columna o una partición.</li>
+<li><code>TRUNCATE</code>.</li>
+<li><code>DELETE</code> y <code>UPDATE</code> sin <code>WHERE</code>.</li>
+</ul>
+<p>Por un script se pregunta una sola vez, antes de que se ejecute su primera instrucción. Si eliges <b>Cancelar</b>, no se ejecuta nada.</p>
+<p>Marca <b>Production</b> en la ventana de una conexión cuando los errores ahí salgan caros. NotepadEX marca entonces la conexión en el panel y pregunta antes de cada instrucción que cambia algo, como un <code>INSERT</code> o un <code>CREATE</code>.</p>
+<p>NotepadEX se guía por las palabras de una instrucción. No ve lo que hace un procedimiento almacenado o una función cuando los llamas, ni el SQL que un script compone mientras se ejecuta. Para descartar cambios, marca mejor <b>Read-only</b>.</p>
+
+<h2 id="names">Nombres de tablas y columnas mientras escribes</h2>
+<p>En un documento SQL, la lista de autocompletado ofrece los nombres de la base de datos a la que estás conectado, por encima de las palabras clave:</p>
+<ul>
+<li>Tras <code>FROM</code>, <code>JOIN</code>, <code>UPDATE</code> o <code>INTO</code>: sus tablas y vistas.</li>
+<li>En las demás partes de una instrucción: las columnas de las tablas que usa la instrucción. Una columna que está en dos de las tablas se escribe con su tabla.</li>
+<li>Tras <code>o.</code>: las columnas de la tabla que en la instrucción se llama <code>o</code>. También funciona con subconsultas y consultas <code>WITH</code>.</li>
+</ul>
+<p>Los nombres que necesitan comillas las reciben. La lista se abre mientras escribes, o con <kbd>Ctrl+Space</kbd>. Sigue a la conexión elegida en la parte superior del panel, y solo mientras esté conectada. Usa <b>Refresh</b> en el menú contextual de una conexión si otra persona ha cambiado las tablas.</p>
+
+<h2 id="plans">Ver por qué una consulta es lenta</h2>
+<p><b>Explain &gt; Show Plan</b> en el panel, o <b>Ejecutar &gt; SQL &gt; Explain Statement</b>, muestra los pasos que sigue la base de datos para la instrucción en el cursor, sin ejecutarla. Los pasos que leen una tabla entera aparecen marcados: ahí puede ayudar un índice.</p>
+<p><b>Explain &gt; Run and Measure</b> ejecuta la consulta y muestra el tiempo y las filas de cada paso. Se resaltan las filas donde la base de datos esperaba un número muy distinto. Una instrucción que cambia algo se rechaza, y SQLite no puede medir sus pasos. MySQL puede a partir de la versión 8.0.18.</p>
+<p>Cada plan se queda en su propia pestaña, para compararlo con el siguiente. <b>Open as Document</b> muestra el plan tal como lo escribió la base de datos.</p>
+
+<h2>Exportar resultados</h2>
+<p><b>Exportar</b> escribe las filas como CSV, TSV, JSON, una tabla Markdown o instrucciones <code>INSERT</code> de SQL, en un archivo, el portapapeles o un documento nuevo. En una tabla, <b>All Rows to File</b> exporta todas las filas que cumplen el filtro, no solo la página mostrada.</p>

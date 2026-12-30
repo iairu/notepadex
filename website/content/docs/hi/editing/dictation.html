@@ -1,0 +1,55 @@
+<!--
+title: डिक्टेशन और ऑडियो ट्रांसक्रिप्शन
+seo: ऑफ़लाइन आवाज़ डिक्टेशन और ऑडियो ट्रांसक्रिप्शन
+description: अपने कंप्यूटर पर चलने वाले Whisper speech मॉडल से कर्सर पर बोलकर टेक्स्ट लिखें और रिकॉर्डिंग को दस्तावेज़ या सबटाइटल बनाएँ।
+-->
+<p>NotepadEX आपकी कही बात कर्सर पर लिखता है, और ऑडियो फ़ाइलों को दस्तावेज़ या सबटाइटल में बदलता है। यह काम एक Whisper speech मॉडल <b>आपके अपने कंप्यूटर पर</b> करता है: कोई आवाज़ या टेक्स्ट कहीं नहीं भेजा जाता, और मॉडल डाउनलोड होने के बाद यह इंटरनेट के बिना काम करता है। डिक्टेशन डेस्कटॉप ऐप का हिस्सा है। वेब ऐप में यह नहीं है।</p>
+<figure><img src="/docs-img/dictation.webp" alt="NotepadEX के दस्तावेज़ में बोलकर लिखना, विंडो के नीचे डिक्टेशन पट्टी के साथ"><figcaption>नीचे की पट्टी दिखाती है कि माइक्रोफ़ोन चालू है।</figcaption></figure>
+
+<h2 id="set-up">डिक्टेशन सेट अप करें</h2>
+<ol class="steps" data-howto="NotepadEX में डिक्टेशन सेट अप करें">
+<li><b>एडिट &gt; Dictation &gt; Dictation Settings</b> चुनें।</li>
+<li>किसी speech मॉडल के पास <b>Download</b> पर क्लिक करें। <b>Base</b> अच्छी शुरुआत है।</li>
+<li>अपनी बोली की <b>भाषा</b> चुनें। NotepadEX खुद भी पहचान सकता है, पर चुनना ज़्यादा तेज़ और सटीक है।</li>
+</ol>
+<figure><img src="/docs-img/dictation-settings.webp" alt="NotepadEX की Dictation Settings विंडो, चार speech मॉडल के साथ"><figcaption>जब तक आप Download पर क्लिक न करें, कुछ डाउनलोड नहीं होता।</figcaption></figure>
+<table>
+<thead><tr><th>मॉडल</th><th>डाउनलोड</th><th>किसके लिए अच्छा</th></tr></thead>
+<tbody>
+<tr><td>Tiny</td><td>43 MB</td><td>धीमे कंप्यूटर, ज़्यादातर अंग्रेज़ी में।</td></tr>
+<tr><td>Base</td><td>79 MB</td><td>अंग्रेज़ी और दूसरी व्यापक रूप से बोली जाने वाली भाषाएँ।</td></tr>
+<tr><td>Small</td><td>252 MB</td><td>ज़्यादातर भाषाएँ। Base से लगभग तीन गुना धीमा।</td></tr>
+<tr><td>Large v3 Turbo</td><td>1.1 GB</td><td>ऑडियो फ़ाइलों के लिए हर भाषा में सबसे अच्छी सटीकता। धीमा है, और 2 GB मेमोरी चाहिए।</td></tr>
+</tbody>
+</table>
+<p>मॉडल लगभग 100 भाषाएँ जानते हैं। Slovak या Czech जैसी छोटी भाषाओं के लिए Small या Large v3 Turbo इस्तेमाल करें।</p>
+
+<h2 id="dictate">बोलकर लिखें</h2>
+<p>कर्सर वहाँ रखें जहाँ टेक्स्ट चाहिए और <kbd>Ctrl+F9</kbd> दबाएँ, या <b>एडिट &gt; Dictation &gt; Dictate at the Caret</b> चुनें। बोलें, और थोड़ा रुकें: हर विराम के बाद टेक्स्ट लिखा जाता है। रोकने के लिए फिर <kbd>Ctrl+F9</kbd> दबाएँ। एक मिनट की चुप्पी के बाद डिक्टेशन अपने-आप भी रुक जाता है, जिसे आप सेटिंग में बदल सकते हैं।</p>
+<p>मॉडल विराम चिह्न खुद लगाता है। आप उन्हें 19 भाषाओं में बोल भी सकते हैं:</p>
+<table>
+<thead><tr><th>बोलें</th><th>मिलता है</th></tr></thead>
+<tbody>
+<tr><td>comma, period, question mark, colon</td><td><code>,</code> <code>.</code> <code>?</code> <code>:</code></td></tr>
+<tr><td>open quote, close quote, open parenthesis, close parenthesis</td><td><code>“</code> <code>”</code> <code>(</code> <code>)</code></td></tr>
+<tr><td>new line, new paragraph</td><td>पंक्ति विराम, खाली पंक्ति</td></tr>
+<tr><td>literal comma</td><td>“comma” शब्द (अंग्रेज़ी में)</td></tr>
+<tr><td>undo that</td><td>आखिरी लिखा हुआ वापस लेता है</td></tr>
+<tr><td>stop dictation</td><td>डिक्टेशन खत्म करता है</td></tr>
+</tbody>
+</table>
+<p><b>undo that</b> और <b>stop dictation</b> अकेले बोलें, पहले और बाद में विराम के साथ। सेटिंग में <b>What you can say</b> आपकी भाषा के शब्द सूचीबद्ध करता है। <b>Punctuation</b> के नीचे आप चुन सकते हैं कि सिर्फ़ आपके बोले चिह्न मिलें, या सिर्फ़ मॉडल के लिखे।</p>
+<p>नाम और कम आम शब्द <b>Names and words</b> में जोड़ें, ताकि मॉडल उन्हें सही लिखे।</p>
+
+<h2 id="audio-files">ऑडियो फ़ाइल को टेक्स्ट में बदलें</h2>
+<ol class="steps" data-howto="NotepadEX में ऑडियो फ़ाइल ट्रांसक्राइब करें">
+<li><b>एडिट &gt; Dictation &gt; Transcribe Audio File</b> चुनें और कोई रिकॉर्डिंग या वीडियो चुनें।</li>
+<li>भाषा, और क्या लिखना है, चुनें: टेक्स्ट, समय वाला टेक्स्ट, या सबटाइटल (SRT या WebVTT)।</li>
+<li><b>Transcribe</b> पर क्लिक करें। टेक्स्ट लिखे जाने के साथ-साथ नए दस्तावेज़ में दिखता है।</li>
+</ol>
+<p>NotepadEX MP3, M4A, WAV, FLAC, Ogg, Opus, AIFF और CAF फ़ाइलें, और MP4, MOV, MKV व WebM वीडियो की आवाज़ पढ़ता है। <b>Translate into English</b> बोली जो भी हो, अंग्रेज़ी लिखता है, Large v3 Turbo को छोड़कर हर मॉडल के साथ।</p>
+
+<p>किसी रिकॉर्डिंग को नोट में ऐसे ट्रांसक्रिप्ट के साथ रखने के लिए जिस पर क्लिक करके वह जगह फिर सुनी जा सके, <a href="/docs/notes/handwriting-and-recordings/">हस्तलेखन और रिकॉर्डिंग</a> देखें।</p>
+
+<h2 id="problems">अगर यह आपको न सुन पाए</h2>
+<p>Windows पर <b>सेटिंग &gt; Privacy &amp; security &gt; Microphone</b> में डेस्कटॉप ऐप को माइक्रोफ़ोन इस्तेमाल करने दें। macOS पर <b>System Settings &gt; Privacy &amp; Security &gt; Microphone</b> में NotepadEX को अनुमति दें। Linux पर NotepadEX <code>parec</code>, <code>pw-record</code> या <code>arecord</code> से रिकॉर्ड करता है, और इनमें से एक इंस्टॉल होना चाहिए। एक से ज़्यादा माइक्रोफ़ोन हों तो डिक्टेशन सेटिंग में सही वाला चुनें।</p>

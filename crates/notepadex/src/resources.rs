@@ -304,6 +304,10 @@ const NOTEPADEX_IDS: &str = concat!(
     "#define IDC_CHECK_AUTOC_LANGPAIRS 27302\n",
     // MISC. > Disable all animations (see motion.rs)
     "#define IDC_CHECK_NOANIMATIONS 27303\n",
+    // MISC. > Follow the system's reduced motion setting, Follow the
+    // system's text size (see system_prefs.rs)
+    "#define IDC_CHECK_FOLLOWMOTION 27336\n",
+    "#define IDC_CHECK_FOLLOWTEXTSIZE 27337\n",
     // MISC. > Disable smooth-scrolling, Middle-click scrolling (see
     // motion.rs, autoscroll.rs)
     "#define IDC_CHECK_NOSMOOTHSCROLL 27309\n",
@@ -717,6 +721,8 @@ FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     CONTROL         "Disable all animations",IDC_CHECK_NOANIMATIONS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,160,144,10
     CONTROL         "Disable smooth-scrolling",IDC_CHECK_NOSMOOTHSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,173,144,10
+    CONTROL         "Follow the system's reduced motion setting",IDC_CHECK_FOLLOWMOTION,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,140,188,10
+    CONTROL         "Follow the system's text size",IDC_CHECK_FOLLOWTEXTSIZE,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,150,188,10
     CONTROL         "Middle-click scrolling",IDC_CHECK_MIDDLECLICKSCROLL,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,270,186,144,10
     LTEXT           "Rows per wheel notch:",IDC_SCROLLROWS_STATIC,37,160,90,8
     EDITTEXT        IDC_SCROLLROWS_EDIT,130,158,24,12,ES_RIGHT | ES_NUMBER

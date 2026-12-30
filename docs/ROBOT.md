@@ -31,7 +31,7 @@ In PowerShell, set the variables first: `$env:NEX_ROBOT_MINUTES = 120`.
 | `NEX_ROBOT_POWER` | `1`: every kill is a [power cut](#power-cuts). `0`: none is. Without it, half of them are. |
 | `NEX_ROBOT_KEEP` | The folder for the runs that failed. Without it, one in the folder for temporary files. |
 
-The [Test robot workflow](../.github/workflows/robot.yml) does the same on GitHub. It runs only when started by hand, and keeps the runs that failed as an artifact.
+The [Test robot workflow](../.github/workflows/robot.yml) does the same on GitHub for an hour every night, or for longer when started by hand. It keeps the runs that failed as an artifact, and a night that fails [opens an issue](BUILDING.md#every-night).
 
 ## What it checks
 

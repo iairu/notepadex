@@ -1,7 +1,7 @@
 <!--
 title: Terminal
 seo: Terminal tích hợp trong NotepadEX
-description: Mở shell ngay dưới trình soạn thảo NotepadEX: PowerShell, bash, zsh hoặc bản phân phối WSL trong terminal thật, có màu, chương trình toàn màn hình và thẻ.
+description: Terminal thật trong NotepadEX: PowerShell, bash, zsh hay WSL, có chia khung, tìm kiếm, đường dẫn nhấp được và dấu kết quả cho mỗi lệnh.
 -->
 <p><b>Xem &gt; Terminal &gt; Show Terminal</b> mở shell của bạn trong một bảng bên dưới trình soạn thảo, giống như trong Zed và VS Code. Đây là một terminal thật (ConPTY trên Windows, pseudo-terminal trên macOS và Linux), nên màu sắc, dấu nhắc, <code>vim</code>, <code>htop</code> và các chương trình toàn màn hình khác đều hoạt động, có cả lịch sử cuộn.</p>
 <figure><img src="/docs-img/terminal.webp" alt="Bảng terminal bên dưới trình soạn thảo đang chạy ls với đầu ra có màu trong một thư mục dự án, cùng bảng Git và bản xem trước Markdown bên cạnh trình soạn thảo"><figcaption>Bảng terminal, neo ở dưới cùng.</figcaption></figure>
@@ -10,10 +10,17 @@ description: Mở shell ngay dưới trình soạn thảo NotepadEX: PowerShell,
 <table>
 <thead><tr><th>Lệnh (Xem &gt; Terminal)</th><th>Mở ra gì</th></tr></thead>
 <tbody>
-<tr><td>Show Terminal</td><td>Hiện hoặc ẩn bảng, với một shell trong thư mục không gian làm việc</td></tr>
+<tr><td>Show Terminal</td><td>Hiện bảng, với một shell trong thư mục workspace. Ẩn nó khi đang hiện; các shell trong đó vẫn chạy</td></tr>
 <tr><td>New Terminal</td><td>Thêm một shell, trong một thẻ của bảng</td></tr>
+<tr><td>New Terminal, Choose Shell...</td><td>Một terminal khác, với shell bạn chọn từ danh sách</td></tr>
+<tr><td>Choose Default Shell...</td><td>Đặt shell cho terminal mới</td></tr>
 <tr><td>Terminal in Document's Folder</td><td>Một shell trong thư mục của tệp hiện tại</td></tr>
 <tr><td>New WSL Terminal</td><td>Shell của bản phân phối WSL mặc định (Windows); bảng lệnh liệt kê một mục cho mỗi bản phân phối đã cài</td></tr>
+<tr><td>Split Terminal Right, Split Terminal Down</td><td>Cùng shell đó thêm một lần, cùng thư mục, bên cạnh hoặc bên dưới cái này</td></tr>
+<tr><td>Close Terminal</td><td>Đóng terminal bạn đang gõ, và shell trong đó</td></tr>
+<tr><td>Find in Terminal</td><td>Tìm trong văn bản trên màn hình và 5.000 dòng cuối phía trên</td></tr>
+<tr><td>Previous Command, Next Command</td><td>Cuộn từ lệnh này sang lệnh khác</td></tr>
+<tr><td>Copy Last Command Output</td><td>Sao chép những gì lệnh cuối đã ghi ra</td></tr>
 <tr><td>Run Selection in Terminal</td><td>Gửi văn bản đang chọn, hoặc dòng hiện tại, tới shell</td></tr>
 </tbody>
 </table>
@@ -32,25 +39,65 @@ description: Mở shell ngay dưới trình soạn thảo NotepadEX: PowerShell,
 </div><!-- /panel -->
 </div><!-- /os -->
 
+<h2>Shell mặc định của bạn</h2>
+<p>Khi bạn mở terminal đầu tiên và có nhiều shell, NotepadEX hỏi terminal mới nên khởi động shell nào. Chọn một, hoặc <b>Always ask me</b> để chọn mỗi lần.</p>
+<p>Để đổi sau này, dùng <b>Xem &gt; Terminal &gt; Choose Default Shell...</b>, hoặc <b>Thiết đặt &gt; Sở thích &gt; KHÁC &gt; Terminal</b>. Để mở một terminal với shell khác, nhấp ▾ bên cạnh <b>Mới</b>. Thư mục trong WSL và trên máy chủ mở shell của nơi đó.</p>
+
+<h2>Khi một shell kết thúc</h2>
+<p>Gõ <code>exit</code>, terminal đóng cùng shell. Bảng đóng cùng terminal cuối trong đó. Shell khởi động thất bại vẫn mở, để bạn đọc lý do, <a href="/docs/code/tasks/">tác vụ</a> đã xong cũng vậy.</p>
+
 <h2>Sử dụng</h2>
 <ul>
-<li>Phần đầu của bảng có <b>Copy</b> và <b>New</b>; chọn văn bản bằng chuột để sao chép.</li>
-<li>Phím bấm được gửi tới shell khi terminal đang có tiêu điểm, nên <kbd>Ctrl+C</kbd> sẽ dừng chương trình ở đó. Nhấp vào trình soạn thảo để gõ lại vào tài liệu.</li>
+<li>Tiêu đề bảng có <b>Mới</b>, <b>Split</b>, <b>Tìm</b> và <b>Sao chép</b>, cùng một nút cho mỗi thẻ khi có nhiều thẻ. Nhấp chuột phải vào terminal để có phần còn lại.</li>
+<li>Chọn văn bản bằng chuột (nhấp đúp cho một từ hoặc đường dẫn, nhấp ba lần cho một dòng) và sao chép bằng <kbd>Ctrl+C</kbd> hoặc <kbd>Ctrl+Shift+C</kbd>.</li>
+<li>Phím đi vào shell khi terminal đang được focus, nên <kbd data-fixed="">Ctrl+C</kbd> dừng chương trình ở đó khi không có văn bản nào được chọn (trên Mac, dù có chọn hay không: <kbd>Cmd+C</kbd> sao chép). Nhấp vào trình soạn thảo để gõ lại vào tài liệu.</li>
 <li>Bảng có thể neo ở bất kỳ cạnh nào hoặc nổi tự do, như các bảng khác: kéo thanh tiêu đề của nó, hoặc dùng menu ▾ của nó.</li>
 <li><a href="/docs/code/tasks/">Tác vụ</a> chạy trong terminal riêng, bên cạnh các shell của bạn.</li>
+<li><b>Restricted</b> phía trên terminal nghĩa là nó chạy ở <a href="/docs/files/workspace-and-projects/#restricted-mode">chế độ hạn chế</a>, vì bạn chưa tin cậy thư mục hoặc đã bật chế độ đó. Nó mở được dự án, không mở được các tệp khác, và không kết nối đến trang nào cho đến khi bạn cho phép. Nhấp vào để đổi.</li>
 </ul>
 
 <h2>Phím trong terminal</h2>
-<p><kbd>Ctrl+Shift+D</kbd> và <kbd>Ctrl+Shift+E</kbd> chia terminal sang phải và xuống dưới, <kbd>Alt+Arrow</kbd> chuyển sang terminal bên cạnh, <kbd>Ctrl+Shift+W</kbd> đóng terminal. <kbd>Ctrl+Shift+F</kbd> để tìm, <kbd>Ctrl+Shift+Up</kbd> và <kbd>Ctrl+Shift+Down</kbd> đến lệnh trước và lệnh sau, <kbd>Shift+Page Up</kbd> và <kbd>Shift+Page Down</kbd> để cuộn.</p>
+<table>
+<thead><tr><th>Phím</th><th>Chức năng</th></tr></thead>
+<tbody>
+<tr><td><kbd>Ctrl+Shift+D</kbd>, <kbd>Ctrl+Shift+E</kbd></td><td>Chia sang phải, chia xuống</td></tr>
+<tr><td><kbd>Alt+Arrow</kbd></td><td>Gõ vào terminal bên cạnh, khi có các khung chia</td></tr>
+<tr><td><kbd>Ctrl+Shift+W</kbd></td><td>Đóng terminal</td></tr>
+<tr><td><kbd>Ctrl+Shift+F</kbd></td><td>Tìm; <kbd>Enter</kbd> đến chỗ khớp trước đó, <kbd>Shift+Enter</kbd> đến chỗ sau</td></tr>
+<tr><td><kbd>Ctrl+Shift+Up</kbd>, <kbd>Ctrl+Shift+Down</kbd></td><td>Lệnh trước, lệnh sau</td></tr>
+<tr><td><kbd>Shift+Page Up</kbd>, <kbd>Shift+Page Down</kbd></td><td>Cuộn</td></tr>
+<tr><td><kbd>Ctrl+=</kbd>, <kbd>Ctrl+-</kbd>, hoặc <kbd>Ctrl</kbd> cùng con lăn chuột</td><td>Làm chữ trong terminal to hoặc nhỏ hơn; <kbd>Ctrl+0</kbd> hoặc <kbd>Ctrl+/</kbd> đưa về cỡ thường. Văn bản trong trình soạn thảo giữ nguyên cỡ</td></tr>
+</tbody>
+</table>
+
+<h2 id="paste">Dán an toàn</h2>
+<p>NotepadEX hiển thị văn bản và hỏi trước khi dán trong hai trường hợp:</p>
+<ul>
+<li><b>Lệnh sẽ chạy ngay.</b> Một số chương trình, như PowerShell và Command Prompt, không phân biệt văn bản dán với văn bản gõ, nên mỗi lần xuống dòng có tác dụng như <kbd>Enter</kbd>. Nếu chỉ cuối có xuống dòng, <b>Paste Without Running</b> để lệnh ở dấu nhắc cho bạn kiểm tra.</li>
+<li><b>Văn bản có ký tự ẩn</b>, mà trang web có thể dùng để ngụy trang lệnh. Chúng được đánh dấu trong văn bản, và bị bỏ khi bạn dán.</li>
+</ul>
+<p>bash, zsh và fish thường chờ <kbd>Enter</kbd> sau khi dán, nên nhiều dòng được dán ở đó mà không hỏi. Để không bao giờ bị hỏi, đặt <code>"terminal": { "warn_before_paste": false }</code> trong <code>settings.json</code>.</p>
 
 <h2>Lệnh và kết quả</h2>
-<p>Mỗi lệnh có một dấu bên cạnh dấu nhắc: chấm xanh khi thành công, dấu chéo đỏ khi thất bại. Trỏ vào dấu để xem mã thoát, thời gian và thư mục, hoặc nhấp để sao chép lệnh hay kết quả của nó. Tính năng này hoạt động trong bash, zsh, fish và PowerShell; trong Command Prompt các dấu có màu xám. Để tắt, đặt <code>"terminal": { "shell_integration": false }</code> trong <code>settings.json</code>.</p>
+<p>Mỗi lệnh có một dấu bên cạnh dấu nhắc: chấm xanh lá khi thành công, dấu chéo đỏ khi thất bại. Trỏ vào dấu để xem mã thoát, thời gian chạy và thư mục. Nhấp vào để sao chép lệnh hoặc kết quả của nó, hoặc gõ lại lệnh.</p>
+<p>Tính năng này dùng được trong bash, zsh, fish, PowerShell và Command Prompt, vốn không báo lệnh có thất bại hay không, nên dấu của nó màu xám. NotepadEX khởi động các shell này với một script nhỏ; tệp khởi động của bạn vẫn được đọc như thường. Shell trong WSL và trên máy chủ chỉ hiện dấu nếu tự gửi, như fish 4. Để tắt script, đặt <code>"terminal": { "shell_integration": false }</code> trong <code>settings.json</code>.</p>
 
 <h2>Mở tệp và liên kết</h2>
-<p>Giữ <kbd>Ctrl</kbd> (<kbd>Cmd</kbd> trên macOS) rồi nhấp vào địa chỉ web hoặc tên tệp trong kết quả. Một vị trí như <code>src/main.rs:10:5</code> sẽ mở đúng dòng và cột đó.</p>
+<p>Giữ <kbd data-fixed="">Ctrl</kbd> (<kbd>Cmd</kbd> trên macOS) và nhấp một địa chỉ web hoặc tên tệp trong kết quả. Vị trí như <code>src/main.rs:10:5</code> hoặc <code>app.ts(12,7)</code> mở đúng dòng và cột đó. Tệp được tìm trong thư mục của shell, rồi trong các thư mục workspace.</p>
 
 <h2>Hình ảnh</h2>
-<p>Chương trình có thể hiển thị hình ảnh bằng giao thức của iTerm2 và kitty hoặc bằng Sixel, ví dụ <code>chafa picture.png</code>. Trên Windows, một số phiên bản ConPTY bỏ qua hình ảnh.</p>
+<p>Chương trình có thể hiển thị hình bằng inline image của iTerm2, giao thức đồ họa của kitty hoặc Sixel, ví dụ <code>chafa picture.png</code>. Trên Windows, ConPTY đứng giữa chương trình và terminal, và một số phiên bản làm mất hình hoặc đè văn bản lên.</p>
 
-<h2>Sau khi khởi động lại</h2>
-<p>Các terminal trở lại cùng phiên làm việc: các tab và phần chia, mỗi phần có shell, thư mục và 500 dòng cuối của nó. Các chương trình đang chạy không được khởi động lại. Văn bản chỉ được lưu trên máy tính này. Để tắt, đặt <code>"terminal": { "restore": false }</code>.</p>
+<h2>Lệnh và kết quả</h2>
+<p>Các terminal trở lại cùng phiên: các thẻ và khung chia, mỗi cái với shell, thư mục và 500 dòng cuối. Chương trình đã kết thúc trong lúc đó, ví dụ do khởi động lại máy, không được chạy lại. Văn bản chỉ được giữ trên máy này, trong thư mục <code>terminal/sessions</code> của thư mục thiết đặt. Để tắt, đặt <code>"terminal": { "restore": false }</code>.</p>
+
+<h2>Chương trình tiếp tục chạy</h2>
+<p>Shell và chương trình trong đó vẫn chạy khi NotepadEX được cập nhật, khởi động lại hoặc bị treo sập. Khi NotepadEX trở lại, terminal hiển thị những gì chúng đã ghi ra, và bạn gõ tiếp được.</p>
+<ul>
+<li>Sau khi sập, và trong lúc cài bản cập nhật, chúng chờ tối đa 24 giờ.</li>
+<li>Sau khi bạn thoát NotepadEX, chúng kết thúc sau một phút trừ khi bạn mở lại.</li>
+<li>Đóng terminal sẽ kết thúc chương trình của nó ngay.</li>
+<li>Tác vụ và shell của dev container kết thúc cùng NotepadEX, và không gì tồn tại sau khi khởi động lại máy.</li>
+<li>Terminal ở chế độ hạn chế vẫn bị giới hạn như trước.</li>
+</ul>
+<p>Mỗi shell có một tiến trình nhỏ riêng cho việc này, thấy trong danh sách tiến trình là <code>notepadex --terminal-host</code>, hoặc <code>notepadex-terminal</code> trên Windows. Để shell kết thúc cùng NotepadEX, đặt <code>"terminal": { "keep_running": false }</code>.</p>

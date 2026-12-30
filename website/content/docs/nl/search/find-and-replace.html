@@ -9,7 +9,7 @@ description: Zoeken en vervangen in NotepadEX: het zoekvenster en de opties, de 
 <ol class="steps" data-howto="Tekst zoeken in NotepadEX">
 <li>Druk op <kbd>Ctrl+F</kbd>.</li>
 <li>Typ wat je zoekt in <b>Zoeken naar</b>. Eerdere zoekopdrachten staan in de lijst ervan.</li>
-<li>Klik op <b>Volgende zoeken</b> of druk op <kbd>Enter</kbd>. Elke keer ga je naar de volgende overeenkomst.</li>
+<li>Klik op <b>Volgende zoeken</b> of druk op <kbd>Enter</kbd>. Elke druk gaat naar de volgende overeenkomst, en <kbd>Ctrl+Enter</kbd> gaat naar de vorige.</li>
 <li>Sluit het venster met <kbd>Esc</kbd> en ga daarna verder met <kbd>F3</kbd> (volgende) en <kbd>Shift+F3</kbd> (vorige).</li>
 </ol>
 <p>Andere knoppen op het tabblad Zoeken:</p>
@@ -27,6 +27,7 @@ description: Zoeken en vervangen in NotepadEX: het zoekvenster en de opties, de 
 <tr><td>Hoofdlettergevoelig</td><td>Maakt onderscheid tussen hoofdletters en kleine letters</td></tr>
 <tr><td>Documenteinde negeren</td><td>Gaat verder vanaf het andere einde van het document</td></tr>
 <tr><td>In selectie</td><td>Zoekt en vervangt alleen binnen de selectie</td></tr>
+<tr><td>Alle overeenkomsten markeren</td><td>Markeert elke overeenkomst in de tekst terwijl je typt, zolang het tabblad Find of Replace open is. Standaard aan</td></tr>
 <tr><td>Transparantie</td><td>Maakt het venster doorzichtig, altijd of als het de focus verliest</td></tr>
 </tbody>
 </table>
@@ -47,6 +48,21 @@ description: Zoeken en vervangen in NotepadEX: het zoekvenster en de opties, de 
 <p><b>In alle geopende bestanden vervangen</b> doet hetzelfde in elk tabblad. Elke Alles vervangen is één ongedaan-maakstap: <kbd>Ctrl+Z</kbd> draait alles terug.</p>
 <figure><img src="/docs-img/replace-dialog.webp" alt="Het venster Vervangen dat Hello zoekt en vervangt, met de knoppen Vervangen, Alles vervangen en In alle geopende bestanden vervangen" loading="lazy"><figcaption>Vervangen, met de opties en de zoekmodi onderaan.</figcaption></figure>
 
+<h2 id="inline">Zoeken en vervangen in de tekst</h2>
+<p>Vink <b>Voorkeuren &gt; Zoeken &gt; Find and Replace inline</b> aan om in plaats van het venster een balkje rechtsboven over de tekst te krijgen, zoals in VS Code. <kbd>Ctrl+F</kbd> opent het om te zoeken, <kbd>Ctrl+H</kbd> om te vervangen, en de pijl links ervan toont of verbergt het vervangveld. Het gaat naar de eerste overeenkomst terwijl je typt en zegt bij welke je bent, zoals <b>2 of 17</b>. De tekst schuift onder de balk vandaan als een overeenkomst erachter zou liggen.</p>
+<table>
+<thead><tr><th>Toetsen in de balk</th><th>Wat ze doen</th></tr></thead>
+<tbody>
+<tr><td><kbd>Enter</kbd> / <kbd>Ctrl+Enter</kbd> of <kbd>Shift+Enter</kbd></td><td>Volgende / vorige overeenkomst. In het vervangveld vervangt <kbd>Enter</kbd> de overeenkomst en gaat naar de volgende</td></tr>
+<tr><td><kbd>Ctrl+Alt+Enter</kbd></td><td>Replace All</td></tr>
+<tr><td><kbd>Alt+Enter</kbd></td><td>Selecteert alle overeenkomsten, om ze samen te bewerken</td></tr>
+<tr><td><kbd>Alt+C</kbd>, <kbd>Alt+W</kbd>, <kbd>Alt+R</kbd>, <kbd>Alt+X</kbd></td><td>Hoofdlettergevoelig, heel woord, reguliere expressie, Extended-modus</td></tr>
+<tr><td><kbd>Alt+L</kbd></td><td>Zoekt en vervangt alleen binnen de nu geselecteerde tekst, totdat je er nogmaals op drukt</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Sluit de balk</td></tr>
+</tbody>
+</table>
+<p>De knop <b>…</b> opent het zoekvenster, voor Count, Find All en de andere knoppen. Zoeken in bestanden en Mark gebruiken altijd het venster.</p>
+
 <h2>Snel zoeken zonder het venster</h2>
 <table>
 <thead><tr><th>Opdracht (menu Zoeken)</th><th>Toetsen</th><th>Wat het doet</th></tr></thead>
@@ -62,4 +78,4 @@ description: Zoeken en vervangen in NotepadEX: het zoekvenster en de opties, de 
 <p>In het <a href="/docs/customize/title-bar-and-palette/">opdrachtenpalet</a> gaat <code>:</code> gevolgd door een getal ook naar die regel.</p>
 
 <h2>Zoekinstellingen</h2>
-<p><b>Voorkeuren &gt; Zoeken</b> bepaalt hoe het venster zich gedraagt: of het <b>Zoeken naar</b> vult vanuit de selectie en tot hoeveel tekens, of een grote selectie vanzelf <b>In selectie</b> aanvinkt, of het open blijft na Volgende zoeken, of Vervangen stopt na de laatste overeenkomst, en hoe het venster met zoekresultaten overeenkomsten toont.</p>
+<p><b>Voorkeuren &gt; Zoeken</b> stelt in hoe het venster zich gedraagt: of het <b>Zoeken naar</b> uit de selectie vult en tot hoeveel tekens, of een grote selectie vanzelf <b>In selectie</b> aanvinkt, of alle overeenkomsten worden gemarkeerd, of Zoeken en vervangen <a href="#inline">in de tekst</a> opent, of het na Find Next open blijft, of Replace na de laatste overeenkomst stopt, en hoe het venster Zoekresultaten overeenkomsten toont.</p>

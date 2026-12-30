@@ -1,0 +1,60 @@
+<!--
+title: Modes Vim et Helix
+seo: Mode Vim, mode Helix, jeux de raccourcis
+description: Éditez avec les touches Vim ou Helix, voyez les touches qui suivent un préfixe, ou utilisez les raccourcis de VS Code, Zed, Sublime, JetBrains, Emacs.
+-->
+<p>NotepadEX démarre avec les touches de Notepad++. <b>Paramètres &gt; Préférences &gt; Keymap</b> propose les autres : l’édition modale comme dans Vim ou Helix, et les raccourcis d’autres éditeurs. Ils fonctionnent de même sous Windows, macOS, Linux et dans l’application web.</p>
+<figure><img src="/docs-img/vim-mode.webp" alt="Le mode Vim après la touche g : la barre d’état indique NORMAL, et une boîte en bas liste les touches qui peuvent suivre"><figcaption>Le mode Vim. Après une touche comme g, une boîte liste ce qui peut suivre.</figcaption></figure>
+
+<h2>Mode Vim</h2>
+<p>Activez-le dans <b>Préférences &gt; Keymap</b>, ou avec la commande Vim de la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a>. La barre d’état montre le mode, et <kbd>Esc</kbd> ou <kbd>Ctrl+[</kbd> revient au mode Normal. Il dispose de :</p>
+<ul>
+<li>Les modes Normal, Insert, Replace, Visual, Visual Line et Visual Block, avec des compteurs (<code>3dd</code>) et <code>.</code> pour répéter le dernier changement.</li>
+<li>Les opérateurs avec déplacements et objets de texte : <code>dw</code>, <code>ci"</code>, <code>yap</code>, <code>gUiw</code>, <code>=</code>, <code>&lt;</code> et <code>&gt;</code>.</li>
+<li>Les registres (<code>"a</code> à <code>"z</code>, <code>"0</code>, <code>"+</code> pour le presse-papiers, <code>"_</code>), les marques (<code>ma</code>, <code>'a</code>) et les macros (<code>qa</code>, <code>@a</code>, <code>@@</code>).</li>
+<li><code>/</code> et <code>?</code> pour chercher, <code>*</code> et <code>#</code> pour le mot au curseur, et les replis avec <code>zo</code>, <code>zc</code>, <code>za</code>, <code>zR</code> et <code>zM</code>.</li>
+</ul>
+<p>Les touches que Vim n’utilise pas, comme <kbd>Ctrl+S</kbd>, <kbd>F3</kbd> et <kbd>Alt</kbd> avec une lettre, gardent leur effet dans NotepadEX.</p>
+
+<h3>La ligne de commande</h3>
+<table>
+<thead><tr><th>Commande</th><th>Ce qu’elle fait</th></tr></thead>
+<tbody>
+<tr><td><code>:w</code>, <code>:wa</code>, <code>:sav</code></td><td>Enregistre le document, tous les documents, ou sous un autre nom</td></tr>
+<tr><td><code>:q</code>, <code>:wq</code>, <code>:x</code>, <code>:qa</code></td><td>Ferme l’onglet, l’enregistre et le ferme, ou quitte</td></tr>
+<tr><td><code>:e file</code>, <code>:enew</code></td><td>Ouvre un fichier, ou un nouveau document</td></tr>
+<tr><td><code>:sp</code>, <code>:vs</code></td><td>Affiche aussi le document dans une seconde vue</td></tr>
+<tr><td><code>:bn</code>, <code>:bp</code></td><td>L’onglet suivant et le précédent</td></tr>
+<tr><td><code>:s/old/new/g</code>, <code>:%s/old/new/g</code></td><td>Remplace dans la ligne ou dans le document</td></tr>
+<tr><td><code>:g/text/d</code>, <code>:v/text/d</code></td><td>Exécute une commande sur les lignes qui correspondent, ou non</td></tr>
+<tr><td><code>:norm</code>, <code>:sort</code>, <code>:d</code>, <code>:m</code>, <code>:t</code>, <code>:j</code></td><td>Exécute des touches du mode Normal, trie, supprime, déplace, copie et joint des lignes</td></tr>
+<tr><td><code>:set wrap</code>, <code>:set list</code>, <code>:set ic</code>, <code>:set scs</code></td><td>Retour à la ligne, symboles, ignorer la casse et casse intelligente ; avec <code>no</code> avant le nom pour en désactiver un</td></tr>
+<tr><td><code>:noh</code>, <code>:reg</code></td><td>Retire les repères de recherche, liste les registres</td></tr>
+</tbody>
+</table>
+
+<h2>Mode Helix</h2>
+<p>Cochez <b>Enable Helix mode</b>. Dans Helix, on sélectionne d’abord et on agit ensuite : <code>w</code> sélectionne le mot suivant et <code>x</code> la ligne, puis <code>d</code> supprime, <code>c</code> change, <code>y</code> copie et <code>p</code> colle. Plusieurs sélections sont plusieurs curseurs : <code>C</code> en ajoute un sur la ligne du dessous, et <code>s</code> sélectionne ce qui correspond à un motif dans les sélections.</p>
+<p>Quatre touches ouvrent un menu d’autres touches :</p>
+<table>
+<thead><tr><th>Touche</th><th>Menu</th><th>Exemples</th></tr></thead>
+<tbody>
+<tr><td><kbd>Space</kbd></td><td>Commandes de l’éditeur</td><td><code>f</code> aller au fichier, <code>b</code> onglets ouverts, <code>s</code> symboles, <code>r</code> renommer, <code>a</code> actions de code, <code>/</code> rechercher dans les fichiers, <code>g</code> Git, <code>t</code> terminal, <code>?</code> palette de commandes</td></tr>
+<tr><td><kbd>g</kbd></td><td>Aller à</td><td><code>g</code> première ligne, <code>e</code> dernière ligne, <code>d</code> définition, <code>r</code> références, <code>n</code> et <code>p</code> onglet suivant et précédent</td></tr>
+<tr><td><kbd>m</kbd></td><td>Correspondance</td><td><code>m</code> parenthèse correspondante, <code>i</code> et <code>a</code> à l’intérieur et autour, <code>s</code>, <code>r</code> et <code>d</code> ajouter, remplacer et supprimer la paire environnante</td></tr>
+<tr><td><kbd>z</kbd></td><td>Vue</td><td><code>z</code> centre la ligne, <code>t</code> et <code>b</code> la placent en haut ou en bas</td></tr>
+</tbody>
+</table>
+
+<h2>Les touches qui suivent un préfixe</h2>
+<p>Avec <b>Show the keys that can follow a prefix</b> coché, une boîte en bas à droite liste ce qui peut venir ensuite quand une touche en attend une autre : <code>g</code>, <code>z</code> et <code>d</code> de Vim, les menus de Helix, ou <kbd>Ctrl+X</kbd> de la disposition Emacs.</p>
+
+<h2>Autres réglages</h2>
+<ul>
+<li><b>Let Vim and Helix use Ctrl keys</b> leur donne <kbd>Ctrl+D</kbd>, <kbd>Ctrl+U</kbd>, <kbd>Ctrl+F</kbd>, <kbd>Ctrl+B</kbd> et les autres. Sans cela, ces touches gardent leur sens dans NotepadEX.</li>
+<li><b>Yank and put use the system clipboard</b> fait que <code>y</code> et <code>p</code> partagent le presse-papiers avec les autres programmes.</li>
+</ul>
+
+<h2>Jeux de raccourcis</h2>
+<p>Sous <b>Keymap Preset</b>, choisissez <b>VS Code</b>, <b>Zed</b>, <b>Sublime Text</b>, <b>JetBrains</b> ou <b>Emacs</b> pour donner aux commandes les touches que vous connaissez. <b>Notepad++ (default)</b> remet les siennes. Vos macros et commandes Exécution gardent leurs touches. Chaque touche peut toujours être changée une à une dans le <a href="/docs/customize/keyboard-shortcuts/">gestionnaire de raccourcis clavier</a>.</p>
+<figure><img src="/docs-img/prefs-keymap.webp" alt="La page Keymap des Préférences, avec les options du mode Vim et Helix et la liste des jeux de raccourcis"><figcaption>Paramètres &gt; Préférences &gt; Keymap.</figcaption></figure>

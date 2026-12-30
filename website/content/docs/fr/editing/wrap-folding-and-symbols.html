@@ -2,7 +2,7 @@
 title: Retour à la ligne, repliement et affichage
 nav: Retour à la ligne et symboles
 seo: Retour à la ligne, repliement et symboles
-description: Retour à la ligne, repliement des blocs, espaces, tabulations et fins de ligne visibles, zoom, plein écran, post-it et mode sans distraction.
+description: Coupez les longues lignes, repliez les blocs de code, affichez espaces, tabulations et fins de ligne, zoomez, plein écran, post-it, zen, machine à écrire.
 -->
 <p>Ces réglages changent la façon dont un document est affiché, pas son texte : couper les longues lignes, replier des blocs pour les cacher, afficher les caractères invisibles et adapter la fenêtre au travail.</p>
 
@@ -12,6 +12,7 @@ description: Retour à la ligne, repliement des blocs, espaces, tabulations et f
 <li><b>Préférences &gt; Zones d’édition 1 &gt; Ligne pliée</b> règle où commencent les rangées coupées : au bord gauche (<b>Défaut</b>), sous le début du texte (<b>Alignée</b>), ou un niveau d’indentation plus loin (<b>Indentée</b>).</li>
 <li><b>Affichage &gt; Symboles spéciaux &gt; Afficher les marques de coupures de ligne</b> signale les rangées qui prolongent une ligne.</li>
 <li><b>Préférences &gt; Zones d’édition 1 &gt; Enable word wrap by default for each document</b> l’active pour chaque nouvel onglet.</li>
+<li><b>Affichage &gt; Word Wrap Column</b> coupe les lignes à une colonne de votre choix au lieu du bord de la fenêtre. <b>Center Wrapped Text</b> y place le texte au milieu de la fenêtre : les lignes gardent leur longueur, et les numéros de ligne restent à gauche.</li>
 </ul>
 <p>Pour couper les lignes dans le fichier lui-même, sélectionnez-les et utilisez <b>Édition &gt; Ligne &gt; Séparer en plusieurs lignes</b> (<kbd>Ctrl+I</kbd>).</p>
 <figure><img src="/docs-img/word-wrap.webp" alt="Un document dont le long paragraphe et le long appel de fonction sont coupés au bord de la fenêtre, avec les rangées coupées indentées"><figcaption>Retour automatique à la ligne avec le réglage Indentée.</figcaption></figure>
@@ -39,22 +40,29 @@ description: Retour à la ligne, repliement des blocs, espaces, tabulations et f
 <tr><td>Déplier le niveau 1 à 8</td><td><kbd>Alt+Shift+1</kbd> à <kbd>Alt+Shift+8</kbd></td></tr>
 </tbody>
 </table>
-<p>Les blocs repliables viennent des accolades dans les langages de type C, des balises en HTML et XML, des mots de repliement d’un <a href="/docs/code/user-defined-languages/">langage utilisateur</a>, de l’indentation en Python et YAML, et du serveur de langage quand il y en a un. <b>Préférences &gt; Marges et bordure &gt; Contrôle de repli de bloc</b> choisit l’apparence des cases : simple, flèche, arbre à cercles ou arbre à cases.</p>
+<p>Chaque langage se plie selon ses propres blocs : les accolades dans les langages de type C et JSON ; <code>begin</code>/<code>end</code> et leurs semblables en Pascal, Ruby, Lua, SQL, Ada, VHDL, Verilog, MATLAB, scripts shell et CMake ; <code>Sub</code>/<code>End Sub</code>, <code>If</code>/<code>End If</code> et autres en Visual Basic, AutoIt et les autres BASIC ainsi qu’en Fortran ; les balises en HTML et XML (avec les accolades de leurs scripts et styles) ; les sections des fichiers INI, TOML, de registre et des diffs ; l’indentation en Python, YAML et Nim ; et les mots-clés de repli d’un <a href="/docs/code/user-defined-languages/">langage utilisateur</a>. Les plages de repli d’un serveur de langage prennent le relais tant qu’il tourne.</p>
+<p>Dans tous les langages, les commentaires sur plusieurs lignes se plient, comme les suites de deux lignes de commentaire ou plus, les blocs de préprocesseur (<code>#if</code> ... <code>#endif</code>) et les régions marquées dans les commentaires : <code>#region</code> ... <code>#endregion</code>, <code>// region</code> ... <code>// endregion</code>, <code>{$REGION}</code> ... <code>{$ENDREGION}</code> ou <code>&lt;!-- #region --&gt;</code> ... <code>&lt;!-- #endregion --&gt;</code>.</p>
+<p><b>Préférences &gt; Marges et bordure &gt; Contrôle de repli de bloc</b> choisit l’aspect de la marge : simple, flèche, arbre de cercles ou arbre de cases. Les styles en arbre tracent une ligne le long de chaque bloc ouvert, avec un coin à sa fin. Les repères du bloc où se trouve le curseur prennent la couleur <b>Fold active</b> du Configurateur de coloration syntaxique, les autres les couleurs <b>Fold</b>.</p>
 
 <h2>Zoom</h2>
-<p><kbd>Ctrl</kbd> avec la molette de la souris, <kbd>Ctrl+Plus</kbd> et <kbd>Ctrl+Minus</kbd> agrandissent et réduisent le texte ; <kbd>Ctrl+0</kbd> (<b>Affichage &gt; Zoom &gt; Restaurer zoom</b>) revient à la taille d’origine. <b>Synchroniser entre les vues</b> zoome les deux vues ensemble. La taille de base du texte est la taille de police du <b>Style par défaut</b> dans le <a href="/docs/customize/dark-mode-and-styles/">Configurateur de coloration syntaxique</a>.</p>
+<p><kbd>Ctrl</kbd> avec la molette, <kbd>Ctrl+Plus</kbd> et <kbd>Ctrl+Minus</kbd> agrandissent et réduisent le texte ; <kbd>Ctrl+0</kbd> (<b>Affichage &gt; Zoom &gt; Restaurer zoom</b>) revient à la taille normale. Sous macOS, c’est <kbd>Cmd</kbd> avec chacun d’eux. <b>Synchroniser entre les vues</b> zoome les deux vues ensemble. La taille de base du texte est la taille de police de <b>Default Style</b> dans le <a href="/docs/customize/dark-mode-and-styles/">Configurateur de coloration syntaxique</a>.</p>
+<p><b>Affichage &gt; Interface Zoom</b> agrandit ou réduit tout le reste : menus, barre d’outils, onglets, panneaux, boîtes de dialogue et barre d’état, de 50 % à 300 %. Le texte garde sa taille. Les touches sont <kbd>Ctrl+Alt+PageUp</kbd>, <kbd>Ctrl+Alt+PageDown</kbd> et, pour revenir à 100 %, <kbd>Ctrl+Alt+Home</kbd>. Les deux zooms sont mémorisés.</p>
 
-<h2>Modes de fenêtre</h2>
+<h2 id="window-modes">Modes de fenêtre</h2>
 <table>
-<thead><tr><th>Mode</th><th>Touches</th><th>Ce qu’il fait</th></tr></thead>
+<thead><tr><th>Mode</th><th>Touches</th><th>Ce qu’elle fait</th></tr></thead>
 <tbody>
 <tr><td>Activer/désactiver le mode plein écran</td><td><kbd>F11</kbd></td><td>Occupe tout l’écran et masque la barre de titre</td></tr>
 <tr><td>Mode post-it</td><td><kbd>F12</kbd></td><td>Masque la barre de titre, le menu, la barre d’outils, la barre d’onglets et la barre d’état : il ne reste que le texte, comme sur un pense-bête</td></tr>
 <tr><td>Mode sans distraction</td><td></td><td>Plein écran avec le texte en colonne au milieu ; la largeur se règle dans <b>Préférences &gt; Marges et bordure &gt; Remplissage</b></td></tr>
+<tr><td>Mode zen</td><td><kbd>Shift+F11</kbd></td><td>Le plein écran avec rien que le texte, dans la même colonne : ni barres, ni panneaux, ni numéros de ligne, ni autres marges, ni barre de défilement</td></tr>
+<tr><td>Mode machine à écrire</td><td><kbd>Ctrl+Shift+F11</kbd></td><td>Garde la ligne que vous tapez au milieu de la fenêtre, et déplace le texte à la place</td></tr>
 <tr><td>Toujours devant</td><td></td><td>Garde NotepadEX au-dessus des autres fenêtres</td></tr>
 </tbody>
 </table>
-<p>Appuyez sur la même touche, ou sur <kbd>Esc</kbd> en mode sans distraction, pour revenir.</p>
+<p>Appuyez sur la même touche pour revenir. <kbd>Esc</kbd> pressé deux fois quitte aussi le mode zen, sauf avec les touches Vim ou Helix, qui l’utilisent elles-mêmes.</p>
+<figure><img src="/docs-img/zen-mode.webp" alt="Une nouvelle dans une colonne au milieu d’une fenêtre par ailleurs vide, sans barres, numéros de ligne ni panneaux"><figcaption>Mode zen et mode machine à écrire ensemble.</figcaption></figure>
+<p>Les modes zen et machine à écrire fonctionnent seuls ou ensemble. Les panneaux ouverts reviennent quand vous quittez le mode zen, et la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a> (<kbd>Ctrl+Shift+P</kbd>) exécute toutes les commandes pendant que les menus sont masqués. En mode machine à écrire, la ligne sur laquelle vous cliquez va aussitôt au milieu. La molette s’en éloigne, et la touche ou le clic suivant la ramène.</p>
 
 <h2>Plan du document et Résumé</h2>
 <p><b>Affichage &gt; Plan du document</b> affiche tout le document en miniature à côté du texte, avec la partie visible encadrée ; cliquez ou faites glisser dedans pour défiler. <b>Affichage &gt; Résumé</b> compte les caractères, mots, lignes et octets du document et de la sélection.</p>

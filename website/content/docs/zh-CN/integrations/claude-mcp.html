@@ -13,18 +13,25 @@ description: 开启 NotepadEX 内置的 MCP 服务器，让 Claude Code 和 Clau
 <li>勾选 <b>Enable the MCP server for Claude and other AI assistants</b>。页面上会显示它监听的地址，默认为 <code>http://127.0.0.1:39217/mcp</code>。</li>
 <li>如果助手只应读取、搜索和打开文档，请取消勾选 <b>Allow changes to documents (edit, save, run commands)</b>。</li>
 </ol>
-<p>服务器默认关闭，在你开启之前不会监听任何端口。它只在你自己的电脑上（127.0.0.1）监听，并拒绝不是来自本机的请求，因此其他机器和网页都无法访问它。如果 39217 已被占用，请修改 <b>Port</b>。打开多个 NotepadEX 窗口时，由第一个窗口响应。</p>
+<p>该服务器默认关闭，在你开启之前没有任何东西监听。它只监听你自己的电脑（127.0.0.1），并拒绝非本机发来的请求，因此其他机器和网页无法访问它。电脑上的其他程序需要服务器的<a href="#key">密钥</a>。如果 39217 已被占用，请更改 <b>Port</b>。打开多个 NotepadEX 窗口时，由第一个窗口应答。</p>
+
+<p>NotepadEX 在文档中发现的密码和密钥以占位符形式传给助手，当它通过 NotepadEX 编辑文档时再还原为原值。<a href="/docs/ai/agent-panel/#hidden-secrets">一项设置</a>可关闭此功能。</p>
+
+<h2 id="key">密钥</h2>
+<p>只有发送服务器密钥的程序才能接入。NotepadEX 自行生成密钥，你从首选项复制的设置中已包含它，因此无需输入任何内容。NotepadEX 将其保存在 Windows 凭据管理器、macOS 钥匙串或 Linux 密钥环中；没有密钥环时，保存在只有你能读取的文件中。</p>
+<p>如果你是用 0.6.7 或更早版本连接的助手，请重新复制其设置并替换旧的：在它拿到密钥之前，NotepadEX 会拒绝它。</p>
+<p>助手将密钥保存在自己的设置文件中，因此不要分享该文件，也不要放进项目仓库。MCP Server 页面上的 <b>New Key</b> 生成另一个密钥，持有旧密钥的一切都会被拒之门外。之后请重新向你的助手复制设置。</p>
 
 <h2 id="claude-code">Claude Code</h2>
-<p>点击 <b>Copy Claude Code Command</b>，然后在终端中运行，或者自己输入：</p>
-<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp</code></pre>
-<p>加上 <code>--scope user</code> 可以让每个项目都能使用 NotepadEX。在 Claude Code 中，<code>/mcp</code> 会显示它是否已连接。</p>
+<p>点击 <b>Copy Claude Code Command</b> 并在终端中运行。命令如下所示，<code>&lt;key&gt;</code> 处为你的密钥：</p>
+<pre><code>claude mcp add --transport http notepadex http://127.0.0.1:39217/mcp --header "Authorization: Bearer &lt;key&gt;"</code></pre>
+<p>如果那里已经设置过 NotepadEX，请先运行 <code>claude mcp remove notepadex</code>。添加 <code>--scope user</code> 可在所有项目中使用 NotepadEX。在 Claude Code 中，<code>/mcp</code> 显示是否已连接。</p>
 
 <h2 id="claude-desktop">Claude Desktop</h2>
 <p>Claude Desktop 以程序的方式启动本地服务器，而 <code>notepadex --mcp-stdio</code> 就是这样一个程序：它把 Claude 的消息转发给正在运行的 NotepadEX，如果 NotepadEX 没有运行，则会启动它。</p>
 <ol class="steps" data-howto="将 Claude Desktop 连接到 NotepadEX">
-<li>点击 <b>Copy Claude Desktop Config</b>。它会复制下面的配置项，并填好你的 NotepadEX 路径。</li>
-<li>在 Claude Desktop 中，选择 <b>Settings &gt; Developer &gt; Edit Config</b>，打开 <code>claude_desktop_config.json</code>。</li>
+<li>点击 <b>Copy Claude Desktop Config</b>。它会复制下面的条目，其中含你的 NotepadEX 路径和密钥。</li>
+<li>在 Claude Desktop 中，选择 <b>设置 &gt; Developer &gt; Edit Config</b>，打开 <code>claude_desktop_config.json</code>。</li>
 <li>把这一项添加到 <code>mcpServers</code> 下，保存，然后重启 Claude Desktop。</li>
 </ol>
 <div class="os">
@@ -33,7 +40,8 @@ description: 开启 NotepadEX 内置的 MCP 服务器，让 Claude Code 和 Clau
   "mcpServers": {
     "notepadex": {
       "command": "C:\\Program Files\\NotepadEX\\notepadex.exe",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -43,7 +51,8 @@ description: 开启 NotepadEX 内置的 MCP 服务器，让 Claude Code 和 Clau
   "mcpServers": {
     "notepadex": {
       "command": "/Applications/NotepadEX.app/Contents/MacOS/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -53,7 +62,8 @@ description: 开启 NotepadEX 内置的 MCP 服务器，让 Claude Code 和 Clau
   "mcpServers": {
     "notepadex": {
       "command": "/usr/bin/notepadex",
-      "args": ["--mcp-stdio"]
+      "args": ["--mcp-stdio"],
+      "env": { "NOTEPADEX_MCP_KEY": "&lt;key&gt;" }
     }
   }
 }</code></pre>
@@ -89,6 +99,7 @@ description: 开启 NotepadEX 内置的 MCP 服务器，让 Claude Code 和 Clau
 <h2 id="troubleshooting">如果无法连接</h2>
 <ul>
 <li>检查页面上是否显示服务器已开启。<b>Cannot listen on port</b> 表示另一个程序或另一个 NotepadEX 占用了该端口：请换一个端口，并在客户端中更新地址。</li>
+<li>如果 NotepadEX 提示拒绝了一个没有密钥的程序，请重新复制助手的设置。参见<a href="#key">密钥</a>。</li>
 <li>Claude Code 必须与 NotepadEX 运行在同一台电脑上。</li>
 <li>对于 Claude Desktop，请检查配置中的路径是否就是 NotepadEX 的安装位置，并在编辑配置后重启 Claude Desktop。</li>
 </ul>

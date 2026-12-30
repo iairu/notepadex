@@ -12,7 +12,17 @@ description: Activează Afișare > Markdown Preview în NotepadEX ca să vezi Ma
 <li>Alege <b>Afișare &gt; Markdown Preview</b> sau rulează <b>View: Markdown Preview</b> din <a href="/docs/customize/title-bar-and-palette/">paleta de comenzi</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Previzualizarea urmează documentul Markdown activ. Alege din nou comanda ca s-o închizi.</li>
 </ol>
-<p>Previzualizarea randează titluri, liste, tabele, liste de sarcini, blocuri de cod, citate și legături. Un fișier este considerat Markdown după extensie sau când îi setezi limbajul la Markdown.</p>
+<p>Previzualizarea redă titluri, liste, tabele, liste de sarcini, blocuri de cod, citate și linkuri. Arată și ce face <a href="/docs/notes/live-markdown/">editarea Markdown live</a>: casete precum <code>&gt; [!warning] Title</code> în culoarea lor, text <code>==highlighted==</code>, <code>&lt;u&gt;</code>, <code>&lt;sup&gt;</code>, <code>&lt;sub&gt;</code> și <code>&lt;kbd&gt;</code>, <code>#tags</code> și <code>[[note links]]</code>, care deschid notița când dai clic pe ele. Un fișier este Markdown după extensie sau când îi setezi limbajul la Markdown.</p>
+
+<h2 id="web-pictures">Imagini de pe web și de pe servere de rețea</h2>
+<p>O imagine de pe web îi spune site-ului ei că ai deschis documentul. Una de pe un server de rețea (<code>\\server\share</code>) poate face Windows să trimită acelui server datele tale de autentificare. De aceea niciuna nu se încarcă singură. O bară din partea de jos a ferestrei numește site-urile și serverele:</p>
+<ul>
+<li><b>Show</b> încarcă imaginile web ale acestor site-uri până închizi NotepadEX.</li>
+<li><b>Always Show</b> încarcă de acum toate imaginile web. Ca să revii, dezactivează <b>Show web pictures without asking</b> în <b>Preferințe &gt; Cloud &amp; Link</b>.</li>
+<li><b>Show...</b> pentru un server de rețea întreabă mai întâi cu <a href="/docs/files/sessions-and-backup/#network-paths">avertismentul pentru căi de rețea</a>.</li>
+<li><b>Not Now</b> ascunde bara pentru aceste site-uri sau servere până închizi NotepadEX.</li>
+</ul>
+<p>Imaginile din fișiere de pe calculatorul tău apar ca înainte, la fel și cele de pe serverul de unde ai deschis documentul. La fel pentru <a href="/docs/notes/live-markdown/">editarea Markdown live</a>, înregistrările din notițe, canvasuri, diagrame, pull request-uri și issues și răspunsurile AI. Un export omite ce nu a fost permis și îl listează.</p>
 
 <h2>Bifează listele de sarcini în previzualizare</h2>
 <p>Casetele unei liste de sarcini (<code>- [ ] item</code>) pot fi bifate în previzualizare, iar documentul se actualizează: <code>[ ]</code> devine <code>[x]</code> în text, ca un singur pas pe care îl poți anula.</p>

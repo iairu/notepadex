@@ -1,0 +1,50 @@
+<!--
+title: Súbory na serveri (SFTP/SSH)
+nav: SFTP / SSH
+seo: Úpravy serverových súborov cez SFTP a SSH
+description: Prechádzajte server cez SSH, otvárajte jeho súbory a ukladajte ich späť na miesto s vašimi ssh kľúčmi, agentom a ~/.ssh/config.
+-->
+<p>NotepadEX otvára a ukladá súbory na každom serveri, na ktorý sa dostanete cez SSH, ako NppFTP pre Notepad++. Funguje na Windowse, macOS a Linuxe.</p>
+<figure><img src="/docs-img/sftp-open.webp" alt="Dialóg Open from Server (SFTP) s poľami pre server a heslo"><figcaption>Open from Server (SFTP).</figcaption></figure>
+
+<h2>Otvorenie súboru</h2>
+<ol>
+<li>Zvoľte <b>Súbor &gt; Open from Server (SFTP)...</b> (alebo <b>File: Open from Server</b> v palete príkazov).</li>
+<li>Napíšte server: <code>user@host</code>, <code>user@host:port</code> alebo názov <code>Host</code> z vášho <code>~/.ssh/config</code>. Kliknite na <b>Connect</b>.</li>
+<li>Prechádzajte priečinky (dvojitým kliknutím vstúpite, ⬆ ide hore, alebo napíšte cestu) a dvojitým kliknutím súbor otvorte.</li>
+</ol>
+<p>Príkazový riadok prijíma aj URL: <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>. <code>sftp://host/~/notes.txt</code> je súbor v domovskom priečinku.</p>
+<p>Záhlavie karty ukazuje adresu <code>sftp://</code> súboru. Použité servery a posledný priečinok každého sú vypísané pod <b>Recent</b>.</p>
+
+<h2>Uložiť</h2>
+<ul>
+<li><b>Uložiť</b> (Ctrl+S) zapíše súbor späť na server. Súbor si zachová vlastníka a oprávnenia.</li>
+<li>Keď niekto súbor na serveri zmenil od jeho otvorenia, NotepadEX sa pred prepísaním jeho verzie opýta.</li>
+<li>Keď sa k serveru nedá pripojiť, dostanete správu a dokument ostane zmenený: uložte znova a skúste to.</li>
+<li><b>Súbor &gt; Save to Server (SFTP)...</b> uloží aktuálny dokument (aj nový) do priečinka na serveri.</li>
+</ul>
+
+<h2>Prihlásenie</h2>
+<p>NotepadEX používa program <code>ssh</code> vášho systému (OpenSSH, ktorý je súčasťou Windowsu 10 a novších, macOS a Linuxu), takže vaše kľúče, SSH agent, <code>~/.ssh/config</code> (aliasy hostiteľov, používatelia, porty, jump hosty) a <code>known_hosts</code> fungujú ako v termináli.</p>
+<ul>
+<li><b>Kľúče a agent</b> sa skúšajú prvé. Ak potrebujete heslo alebo frázu kľúča, ktorý nie je v agentovi, napíšte ho do poľa <b>Password</b> a pripojte sa znova. Drží sa v pamäti do ukončenia NotepadEX, nikdy na disku. Heslá potrebujú OpenSSH 8.4 alebo novší (Windows 11, aktuálny macOS a Linux); so starším použite kľúč.</li>
+<li id="host-key"><b>NotepadEX sa pred dôverou k novému serveru pýta.</b> Pri prvom pripojení ukáže odtlačok hostiteľského kľúča servera. Porovnajte ho s odtlačkom od poskytovateľa alebo správcu a kliknite na <b>Trust and Connect</b>, čo pridá kľúč do <code>known_hosts</code>, alebo na <b>Don't Connect</b>. Heslo sa neodošle, kým neodpoviete. Vzdialené priečinky, git, vývojové kontajnery a databázy cez SSH sa pýtajú rovnako a terminál sa pýta v termináli.</li>
+<li>Ak sa kľúč servera neskôr zmení, NotepadEX sa odmietne pripojiť, rovnako ako <code>ssh</code>.</li>
+<li>Otázka potrebuje OpenSSH 8.4 alebo novší. So starším sa raz pripojte cez <code>ssh</code> v termináli a kľúč prijmite.</li>
+<li>Na Windowse, ak sa nenájde <code>ssh</code>, nainštalujte ho v Nastavenia &gt; Systém &gt; Voliteľné súčasti &gt; Klient OpenSSH.</li>
+</ul>
+
+<h2>Ako to funguje</h2>
+<p>Otvorený súbor je kópia na vašom počítači v priečinku vyrovnávacej pamäte NotepadEX (<code>%LOCALAPPDATA%\NotepadEX\sftp</code> na Windowse, <code>~/Library/Caches/NotepadEX/sftp</code> na macOS, <code>~/.cache/notepadex/sftp</code> na Linuxe). Funguje na ňom všetko ako na súboroch: relácie, posledné súbory, zvýrazňovanie syntaxe. Uloženie zapíše kópiu a potom ju pošle na server. Ak sa vyrovnávacia pamäť vyprázdnila, súbor z poslednej relácie sa znova stiahne zo servera. Otvoriť sa dajú súbory akejkoľvek veľkosti: kým veľký prichádza, ukazuje sa priebeh s tlačidlom Cancel a znova sa nesťahuje, kým sa na serveri nezmení.</p>
+
+<h2 id="shared-connection">Práca v priečinku na serveri</h2>
+<p>Git a súborové príkazy priečinka otvoreného cez <b>Súbor &gt; Open Remote Folder (SSH)</b> zdieľajú jedno spojenie, takže sa k serveru neprihlasujú zakaždým. Čím je server vzdialenejší, tým viac času sa tým ušetrí.</p>
+<ul>
+<li><b>Zmeny na serveri sa ukazujú samy.</b> Keď iný program tam vytvára, mení alebo maže súbory, Explorer a panel Git ich o pár sekúnd dobehnú. Vo veľmi veľkých priečinkoch to trvá dlhšie. Zmeny vnútri <code>node_modules</code>, na iných diskoch pripojených do priečinka a vo vývojových kontajneroch sa ukazujú pomalšie.</li>
+<li><b>Stratené spojenie sa obnoví</b>, napríklad po uspaní notebooku. Ak sa prerušilo, kým sa na serveri niečo menilo, napríklad commit, NotepadEX vás upozorní a neopakuje ho: overte si, či sa vykonal.</li>
+<li><b>Na server sa nič neinštaluje.</b> NotepadEX cez spojenie pošle malý shellový skript. Skript drží svoje súbory vo vlastnom priečinku v <code>/tmp</code>, ktorý po skončení spojenia odstráni. Na serveri, kde skript nemôže bežať, sa každý príkaz prihlasuje sám.</li>
+</ul>
+<p>Terminály, jazykové servery a prenos súborov majú vlastné spojenia.</p>
+
+<h2>Vo webovej aplikácii</h2>
+<p>Prehliadač nevie otvárať SSH spojenia, takže webová aplikácia tieto príkazy ukazuje, ale k serverom sa nedostane: na súbory na serveri použite desktopovú aplikáciu.</p>

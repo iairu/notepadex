@@ -276,6 +276,17 @@ pub const VIEW: &[Setting] = &[
             }
         },
     },
+    // whether the zooms were chosen with the system's text size counted in
+    // (crate::interface_zoom::stored_follow)
+    Setting {
+        gui_config: "NotepadEXView",
+        attribute: crate::interface_zoom::KNOWS,
+        get: |a| {
+            let larger = a.interface_zoom > crate::interface_zoom::DEFAULT || a.zoom > 0.0;
+            yes_no(larger).into()
+        },
+        set: |_, _| {},
+    },
     // NotepadEX's own: View > Synchronize Vertical / Horizontal Scrolling
     Setting {
         gui_config: "NotepadEXView",
@@ -1087,6 +1098,10 @@ impl Config {
         let mut defaults = dialog_defaults;
         defaults.extend(view_values(app));
         apply_view(app, stored);
+        if !crate::interface_zoom::stored_follow(stored) {
+            let page = app.dialogs.preference_page_mut("MISC.");
+            page.set_checked(crate::interface_zoom::FOLLOW, false);
+        }
         app.config = Config {
             saved: without_defaults(snapshot(app), &defaults),
             defaults,

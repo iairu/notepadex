@@ -2,10 +2,254 @@
 title: Újdonságok a NotepadEX-ben
 nav: Újdonságok
 seo: Újdonságok a NotepadEX-ben
-description: A NotepadEX legutóbbi változásai: a v0.2.9 ezt a dokumentációt, az Integrations oldalt és a Submit Feedbacket hozza; a v0.2.8 feladatokat, formázókat és PDF-et.
+description: A NotepadEX legújabb változásai verziónként: elnevezett munkaterületek, PDF-szerkesztés, élesebb szöveg, automatikus mentés, visszavonás és több.
 -->
 <p>A NotepadEX gyorsan fejlődik: szinte minden nap jelenik meg új verzió. Az összes verzió teljes kiadási jegyzete a GitHub <a href="{{repo}}/releases">Releases oldalán</a> található, a nagyobb lépések pedig a <a href="/news/">Hírek oldalon</a>.</p>
 <p>A NotepadEX az állapotsoron jelzi, ha új verzió érhető el; lásd: <a href="/docs/getting-started/updating/">Frissítés</a>.</p>
+
+<h2 id="v0-6-19">0.6.19-es verzió</h2>
+<ul>
+<li><a href="/docs/files/workspace-and-projects/#saved-workspaces">Elnevezett munkaterületek</a>: a(z) <b>Fájl &gt; Workspaces</b> menti és visszahozza a megnyitott fájlokat, nézeteket, paneleket és mappákat. Mappa sem kell.</li>
+<li><a href="/docs/editing/bookmarks-and-highlighting/#partial-opacity">A commitolt vagy mentett szöveg halványítása</a>, hogy a módosításai kitűnjenek.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#menu-status">Kis felhő az állapotsoron</a> mutatja, hogyan halad a felhőszinkronizálás.</li>
+<li>A <a href="/docs/files/markdown-preview/">Markdown-előnézet</a> és a nyomtatás a kiemelő blokkokat, kiemeléseket, címkéket és jegyzethivatkozásokat úgy mutatja, mint az élő Markdown-szerkesztés, és a táblázatoknak vonalai vannak.</li>
+<li>A <a href="/docs/code/git/">Git panel</a> akkor is a megnyitott mappa tárolóját mutatja, ha az elöl lévő fájl egyikben sincs benne, és felajánlja, hogy készít egyet.</li>
+<li>A(z) <kbd>Ctrl+C</kbd> a <a href="/docs/files/image-and-pdf-viewers/#images">képnézőben</a> a képet másolja.</li>
+<li>macOS: a címsorban a rendszer ablakgombjai vannak. Linux: a(z) <b>Gépház &gt; Egyéb</b> telepíti a(z) <code>notepadex</code> és <code>nex</code> parancsot.</li>
+</ul>
+
+<h2 id="v0-6-18">0.6.18-as verzió</h2>
+<ul>
+<li>Windows: a szöveg és az ikonok minden méretezésnél élesek, a <a href="/docs/customize/fonts/">Smooth font</a> pedig a betűk simítását állítja.</li>
+<li>Fülsáv: egy nyíl felsorolja az összes fület, ha nem férnek el egy sorban.</li>
+<li>Terminál: a(z) <kbd>Ctrl</kbd> és a görgő a szöveg méretét változtatja.</li>
+<li>Linux: a <a href="/docs/getting-started/install/">Beállítások &gt; Add to Applications Menu</a> felveszi az AppImage-et vagy a kicsomagolt programot.</li>
+<li>A Cloud Sync bejelentkezéskor folyamatjelzőt mutat, és az első szinkronizálás előtt már nem áll le.</li>
+<li>A letöltés közben megszakadt frissítés a következő indításkor folytatódik.</li>
+</ul>
+
+<h2 id="v0-6-17">0.6.17-es verzió</h2>
+<ul>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-edit">PDF-ek szerkesztése</a>: szöveg, képek és oldalak módosítása, valamint rajzolás.</li>
+<li>A keresés és csere gépelés közben kiemeli az összes találatot, és lehet <a href="/docs/search/find-and-replace/#inline">egy kis sáv a szöveg fölött</a>.</li>
+<li>Az <a href="/docs/ai/inline-assist-and-completions/">Inline Assist</a> elfogadás előtt a dokumentumban mutatja a módosítást, és külső ügynököt is használhat.</li>
+<li>A <a href="/docs/editing/wrap-folding-and-symbols/">Center Wrapped Text</a> a sortöréses dokumentumot az ablak közepére teszi.</li>
+<li><a href="/docs/notes/live-markdown/#font">Minden Markdown-dokumentumhoz külön betűtípus</a>, és <a href="/docs/customize/preferences/#frame-rate">választható képkockasebesség</a>.</li>
+</ul>
+
+<h2 id="v0-6-16">0.6.16-os verzió</h2>
+<ul>
+<li>A jegyzet képei, kézírása, felvételei és más fájljai <a href="/docs/sync/dropbox-sync/">vele együtt szinkronizálódnak</a>, egyenként legfeljebb 50 MB-ig.</li>
+<li>macOS: a billentyűparancsok <a href="/docs/customize/keyboard-shortcuts/#mac">a Cmd billentyűt használják</a>.</li>
+<li>A menüsor magától elrejtőzhet, és <a href="/docs/customize/preferences/#menu-bar">az Alt ráviheti a billentyűzetet</a>.</li>
+<li>Az ablak ott és akkora méretben nyílik meg, ahol és amekkora volt.</li>
+</ul>
+
+<h2 id="v0-6-15">0.6.14-es és 0.6.15-ös verzió</h2>
+<ul>
+<li>Az <a href="/docs/customize/accessibility/#seeing">Interface Zoom</a> a menüket, füleket, paneleket és párbeszédablakokat nagyítja vagy kicsinyíti, 50% és 300% között.</li>
+<li>A Markdown videói lejátszhatók, MP4 és WebM formátumban.</li>
+<li>Power Mode Effects: szikrák, tűzijáték és egyebek gépelés közben, alapból kikapcsolva.</li>
+<li>A sortörés, a felhőszinkronizálás, a lassú lemezek és a Notepad++ bővítmények már nem akasztják meg az ablakot, a nagy JSON-, HTML-, PHP- és XML-fájlok pedig jóval kevesebb memóriát foglalnak.</li>
+</ul>
+
+<h2 id="v0-6-13">0.6.13-as verzió</h2>
+<ul>
+<li><a href="/docs/files/printing/">Nyomtatás ablak előnézettel</a>, amely bármilyen fájlt PDF-ként is ment.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-backups">Automatikus titkosított biztonsági mentések</a> naponta vagy hetente.</li>
+<li><a href="/docs/files/password-protected-files/#hide">Jelszavak és kulcsok elrejtése</a> a képernyőn, valamint jelölések a láthatatlan, fordított és hasonmás karaktereknél a kódban.</li>
+<li><a href="/docs/sync/collaboration/#screen">Képernyőmegosztás</a>, valamint hanghívások és megosztott projektmappák a webalkalmazásban.</li>
+<li><a href="/docs/customize/preferences/#graphics">Videokártya kiválasztása</a> és az ablak rajzolásának módja.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#condition">Feltételhez kötött billentyűparancsok</a>, például csak egy nyelvben.</li>
+<li>A <a href="/docs/code/notebooks-and-repl/#packages">hiányzó Python-csomagok</a> egy kattintással telepíthetők.</li>
+<li>Az animációk és a sima görgetés alapból ki van kapcsolva.</li>
+</ul>
+
+<h2 id="v0-6-12">0.6.12-es verzió</h2>
+<ul>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">A visszavonás újraindítás után is folytatódik</a>. A lépések titkosítva tárolódnak.</li>
+<li><a href="/docs/customize/preferences/#styles">Beállító az első indításkor</a>: a megszokott szerkesztő billentyűi és Gépháza.</li>
+<li><a href="/docs/customize/preferences/#background-image">Kép a szöveg mögött</a> a szerkesztőben.</li>
+<li>Súlyos összeomlás után a NotepadEX magától újraindul a fájljaival, és a jelszóval védett fájlok mentetlen módosításai megmaradnak.</li>
+<li>A frissítések csak a változott részeket töltik le, a windowsos telepítőnél 82 MB helyett körülbelül 19 MB-ot.</li>
+</ul>
+
+<h2 id="v0-6-11">0.6.11-es verzió</h2>
+<ul>
+<li><a href="/docs/code/terminal/#programs-that-keep-running">A terminálban futó programok tovább futnak</a> a NotepadEX frissítése, újraindítása vagy összeomlása alatt.</li>
+<li><a href="/docs/files/sessions-and-backup/#lock">A NotepadEX zárolása</a> a(z) <kbd>Ctrl+Shift+F12</kbd> billentyűkkel, vagy magától, ha nincs ott.</li>
+<li>A Material Icon Theme beépített.</li>
+<li>A nagyon hosszú sorokat tartalmazó fájlokban a gépelés körülbelül háromszor gyorsabb, a webalkalmazás pedig 24 MB helyett 5 MB után indul.</li>
+</ul>
+
+<h2 id="v0-6-10">0.6.10-es verzió</h2>
+<ul>
+<li><a href="/docs/editing/snippets/">Saját kódrészletek</a>: írjon be egy rövid szót, és nyomja meg a(z) <kbd>Tab</kbd> billentyűt, hogy kitöltendő helyekkel ellátott szövegblokkot szúrjon be. A VS Code és a Zed kódrészletei importálhatók, a Zed-bővítményekéi is működnek.</li>
+<li><a href="/docs/files/sessions-and-backup/#automatic-saving">Automatikus mentés</a>: a fájlok szünet után és elváltáskor magukat mentik, minden mappában vagy csak a kiválasztottakban. Ki van kapcsolva, amíg be nem kapcsolja, és más program módosításának felülírása előtt kérdez.</li>
+<li><a href="/docs/files/live-preview/">Élő előnézet weboldalakhoz</a>: a böngészőben lévő HTML-oldal gépelés közben frissül a CSS-ével és JavaScriptjével, és ha engedi, telefonon is megnyílik.</li>
+<li><a href="/docs/files/tasks-and-kanban/#reminders">Emlékeztetők feladatokhoz</a>: adjon időpontot egy feladatnak, és kap értesítést <b>Done</b> és <b>Snooze</b> gombbal. A NotepadEX indításakor felsorolja a mai esedékeseket.</li>
+<li><a href="/docs/notes/daily-notes-and-templates/#quick-note">Gyorsjegyzet</a>: bármely programban a(z) <kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> egy kis ablakot nyit, és amit gépel, a mai napi jegyzetbe, a jegyzettömbbe vagy a feladatai közé kerül.</li>
+<li><a href="/docs/editing/wrap-folding-and-symbols/#window-modes">Zen Mode és Typewriter Mode</a>: töltse ki a képernyőt csak a szöveggel, és tartsa a gépelt sort az ablak közepén.</li>
+<li><a href="/docs/customize/fonts/">Betűtípus választása a kinézete alapján</a>: minden betűtípus a saját betűivel szerepel, kereséssel, szűrőkkel és előnézettel. A szerkesztő betűtípusa most itt van: <b>Gépház &gt; Fonts</b>.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/">A diagramok a téma színeit veszik fel</a> a draw.io-, Excalidraw- és <a href="/docs/files/umlet-diagrams/">UMLet</a>-fájlokban. A fájlok megtartják a saját színeiket.</li>
+<li>A <a href="/docs/extensions/themes-and-icon-themes/">Zed ikontémák</a> minden ikont színeznek: az eszköztárat, a füleket, az Explorert és a Függvénylistát. Az a téma, amely sok fájltípusnál üres lapot mutatott, most megjeleníti az ikonjait.</li>
+<li><a href="/docs/files/csv-tables/">A CSV Table View a fájl saját lapján nyílik meg</a> a szöveg helyén, mindig látható görgetősávokkal. Az Excel-munkafüzetek ugyanígy nyílnak meg.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#pdf-review">Oldalbélyegképek a PDF-nézőben</a>: az oldalak kis képei a bal oldali panelen, a Contents és a Comments mellett.</li>
+<li>A <a href="/docs/files/workspace-and-projects/#restricted-mode">korlátozott mód</a> a terminálokra és notebookokra is kiterjed, és a projekt kódja semmilyen webhelyhez nem csatlakozik, amíg nem engedélyezi.</li>
+<li><a href="/docs/extensions/notepad-plus-plus-plugins/#limits">Korlátozza, mit nyithat meg egy Notepad++ bővítmény</a>, és mely webhelyekhez csatlakozhat.</li>
+<li><a href="/docs/extensions/zed-extensions/#updates">Nézze meg, mit változtat egy Zed-bővítmény frissítése</a> a telepítés előtt, és térjen vissza az előző verzióra.</li>
+<li>A <a href="/docs/files/image-and-pdf-viewers/#protection">Word-, EPUB-, HTML- és Excel-fájlok</a> a képeket és PDF-eket már olvasó zárolt folyamatban nyílnak meg.</li>
+<li>A <a href="/docs/search/find-in-files/#big-projects">Keresés fájlokban</a> körülbelül ötször gyorsabb a legtöbb fájlban előforduló szavaknál, a millió találatos listák pedig simán görgethetők.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">A sok nyitott lap kevesebb memóriát foglal</a>: minden lap egy közös korláton osztozik, és a legrégebben látottak adnak először helyet.</li>
+<li>Nagy dokumentumoknál a mentés, összehasonlítás, visszavonás és a lapváltás már nem akasztja meg az ablakot egy pillanatra sem.</li>
+<li>A <a href="/docs/code/language-servers/">nyelvi szervereket és a Prettiert</a> az állapotsor ajánlja fel, nem a dokumentum fölötti ablak.</li>
+<li>Az ablak azonnal megnyílik, akkor is, ha egy hosszú dokumentum még olvasás alatt van, és bezáráskor azonnal eltűnik. A hátralévő tennivaló, például az utolsó felhőszinkronizálás, a háttérben folytatódik, és közben újra megnyithatja a NotepadEX-et.</li>
+<li>A <a href="/docs/help/troubleshooting/#freeze">lefagyási jelentések</a> megmondják, hol akadt el a NotepadEX. A gépén maradnak.</li>
+<li>A mentés utáni vagy a fájlokban cserélés közbeni áramszünet már nem okoz szövegvesztést.</li>
+<li>Javítva: a Zed-téma stílusbeállításokban végzett módosításai mentődnek, az almenük már nem takarják el a menüjüket, és az élő Markdown-szerkesztésben a sor a helyén marad, amikor a kurzor odaér.</li>
+</ul>
+
+<h2 id="v0-6-9">0.6.9-es verzió</h2>
+<ul>
+<li><a href="/docs/ai/inline-assist-and-completions/#built-in">MI-kiegészítés</a> és <a href="/docs/search/search-by-meaning/">keresés jelentés alapján</a> Ollama nélkül: egy kis modell fut a NotepadEX-ben, és offline működik. Csak akkor töltődik le, ha kéri.</li>
+<li><a href="/docs/search/find-in-files/#big-projects">Gyorsabb keresés nagy projektekben</a>: a Keresés fájlokban csak a találatot esetleg tartalmazó fájlokat nyitja meg, az Ugrás fájlra pedig akár 500 000 fájlt sorol fel.</li>
+<li><a href="/docs/files/workspace-and-projects/#restricted-mode">Korlátozott mód</a>: a nem megbízható mappában futó feladatok, tesztek és hibakeresés nem férnek hozzá a többi fájljához. A(z) <b>Futtatás &gt; Restricted Mode</b> bármely projektnél bekapcsolja.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-access">A programok a projektre korlátozódnak</a>: az MI-ügynökök, MCP- és nyelvi szerverek már nem nyitják meg a többi fájlját. A Fájl &gt; Program Access többet enged. Windowson előbb ott állítsa be.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/#protection">Az ártalmas képek és PDF-ek be vannak zárva</a>: az asztali alkalmazás külön folyamatban olvassa őket, amely nem tudja megnyitni a fájljait és használni az internetet.</li>
+<li><a href="/docs/files/workspace-and-projects/#program-sites">Válassza meg, hová csatlakoznak az MI-ügynökök</a>: korlátozza az ügynököt, MCP- vagy nyelvi szervert a felsorolt webhelyekre, és nézze meg a kapcsolatait itt: <b>Fájl &gt; Program Connections</b>.</li>
+<li><a href="/docs/code/language-servers/#memory">Egy nyelvi szerver már nem tudja felemészteni a memóriát</a>: a túlzásba vivő leáll, a(z) <b>Fájl &gt; Helper Programs</b> pedig megmutatja, mennyit használ mindegyik.</li>
+<li>A közönséges fájlokban lévő jelszavak és kulcsok Önnél maradnak: az MI-modellek <a href="/docs/ai/agent-panel/#hidden-secrets">helyőrzőket kapnak</a>, és a NotepadEX kérdez, mielőtt egy <a href="/docs/integrations/gist-and-webhooks/">gistbe, csevegésbe</a> vagy <a href="/docs/sync/collaboration/#secrets">megosztott munkamenetbe</a> kerülne.</li>
+<li><a href="/docs/editing/encodings-and-line-endings/#lost-characters">A NotepadEX kérdez, mielőtt a mentés karaktereket veszítene</a>: a régebbi kódolásban, például ANSI-ban nem tárolható szöveg már nem mentődik szó nélkül <code>?</code> jelként, és egy kattintás UTF-8-ként menti a fájlt.</li>
+<li><a href="/docs/code/terminal/#paste">Biztonságosabb beillesztés a terminálba</a>: a NotepadEX megmutatja a szöveget, és előbb kérdez, ha azonnal lefutna, vagy rejtett karakterei vannak.</li>
+<li><a href="/docs/code/databases/#dangerous">A NotepadEX kérdez a veszélyes SQL előtt</a>: <code>DROP</code>, <code>TRUNCATE</code>, valamint <code>DELETE</code> vagy <code>UPDATE</code> a(z) <code>WHERE</code> feltétel nélkül. Az élesnek jelölt kapcsolaton minden módosítás előtt kérdez.</li>
+<li><a href="/docs/files/workspace-and-projects/#trust">A NotepadEX kérdez, mielőtt megbízna egy mappában</a>: amíg igent nem mond, a letöltött projekt nem indíthat formázót, nyelvi szervert vagy a git-beállításaiban lévő programot.</li>
+<li><a href="/docs/help/troubleshooting/#window">Jó grafika nélkül is működik</a>: windowsos távoli asztalon, virtuális gépen és OpenGL nélküli régi meghajtón a NotepadEX DirectX-szel rajzol, ahelyett hogy üzenet nélkül bezárulna.</li>
+<li><a href="/docs/extensions/zed-extensions/#permissions">A Zed-bővítmények előbb kérdeznek</a>: mielőtt egy letöltene valamit, adatot küldene vagy programot indítana, a NotepadEX megmutatja, mi az, és megvárja a válaszát.</li>
+<li><a href="/docs/code/profiler/">Profilozó</a>: futtasson programot vagy tesztet, és lássa a lassú sorokat a szerkesztőben, lángdiagrammal arról, mire megy el az idő.</li>
+<li>Biztonságosabb webalkalmazás: az MI-kulcsok és a Cloud Sync bejelentkezése <a href="/docs/ai/">a böngészőben titkosítva</a> vannak, a sérült beállítások másolatból visszaállnak, és az oldal csak a saját szkriptjeit futtatja.</li>
+<li>Biztonságosabb jegyzetek: a <a href="/docs/files/markdown-preview/#web-pictures">webről és hálózati szerverekről származó képek</a> csak akkor töltődnek be, ha engedi. Korábban a dokumentum egy képe elárulhatta egy webhelynek, hogy megnyitotta, vagy rávehette a Windowst, hogy elküldje egy szervernek a bejelentkezési adatait.</li>
+<li><a href="/docs/notes/publish-as-website/">Jegyzetek közzététele weboldalként</a>: egy jegyzetmappa működő hivatkozásokkal, kereséssel, gráffal és diagramokkal ellátott weboldal lesz, bármely tárhelyre feltehető sima fájlokként.</li>
+<li><a href="/docs/sync/collaboration/#let-in">Megkérdezi, mielőtt bárki csatlakozik a munkamenetéhez</a> vagy <a href="/docs/sync/collaboration/#channels">csatornájához</a>, és a meghívók lejárnak.</li>
+<li><a href="/docs/sync/encryption/">Végpontok közötti titkosítás</a> mindenre, amit a Cloud Sync tárol, csak Ön által ismert jelszóval. Ki van kapcsolva, amíg be nem kapcsolja. A NotepadEX <a href="/docs/sync/encryption/#old-files">figyelmezteti, ha a felhő régi fájlokat ad vissza</a>, vagy kihagy néhányat.</li>
+<li>Az MI-asszisztenseknek <a href="/docs/integrations/claude-mcp/#key">kulcs</a> kell a NotepadEX MCP-szerveréhez való csatlakozáshoz, így más programok nem tudják rajta keresztül olvasni a dokumentumait. Ha egy asszisztens már csatlakozik, másolja be újra a beállítását.</li>
+<li><a href="/docs/files/sftp/#shared-connection">Gyorsabb munka szervereken</a>: a távoli mappa git- és fájlparancsai egy kapcsolaton osztoznak, amely magától helyreáll, és a más programok által ott módosított fájlok maguktól megjelennek.</li>
+<li><a href="/docs/files/sessions-and-backup/#closed-without-saving">A mentés nélkül bezárt dokumentumok</a> 7 napig visszahozhatók a(z) <kbd>Ctrl+Shift+T</kbd> billentyűkkel vagy a Fájl menüből.</li>
+<li><a href="/docs/files/sessions-and-backup/#undo-after-restart">A visszavonás újraindítás</a> vagy összeomlás után is folytatódik, mentetlen dokumentumokban és mentett fájlokban.</li>
+<li><a href="/docs/files/sessions-and-backup/#encryption">A mentetlen szöveg titkosított</a> a lemezen, a <a href="/docs/sync/collaboration/#channels">csatornái</a> kulcsai is.</li>
+<li><a href="/docs/files/sessions-and-backup/#master-password">Mesterjelszó</a>: a mentetlen szöveget és a mentett jelszavakat kulcstartó nélküli gépeken és hordozható beállításmappákban is titkosítja.</li>
+<li>A <a href="/docs/search/structural-search/">strukturális csere</a> visszavonható, minden fájljában egyszerre, a meg nem nyitottakban is.</li>
+<li><a href="/docs/search/find-in-files/#undo">A fájlokban cserélés újraindítás</a> vagy összeomlás után is visszavonható, 30 napig.</li>
+<li><a href="/docs/files/sessions-and-backup/#move">Mentsen mindent</a> egyetlen jelszavas fájlba, és állítsa vissza egy másik gépen: beállítások, munkamenetek, mentetlen szöveg, bővítmények, kiegészítők és jelszavak.</li>
+<li><a href="/docs/help/troubleshooting/#safe-start">Biztonságos indítás egy sikertelen indítás után</a>, vagy visszaállás az előző verzióra.</li>
+</ul>
+
+<h2 id="v0-6-8">0.6.8-as verzió</h2>
+<ul>
+<li>A Local History megszűnt: a fájlok korábbi verziói a git dolga. A Fájl menü <a href="/docs/files/local-history/">Initialize Git Repository</a> parancsa előkészít egy mappát, és megmondja, miért.</li>
+<li><a href="/docs/code/github/">Pull requestek egyesítése, lezárása és címkézése</a> a szerkesztő elhagyása nélkül, és munka a GitLab merge requestjeivel és issue-ival ugyanazon a panelen.</li>
+<li><a href="/docs/code/language-servers/#toolchains">Válassza ki a Node.js, Rust, Go vagy Java verzióját</a> projektenként az állapotsoron.</li>
+<li>A <a href="/docs/code/notebooks-and-repl/">notebookok</a> táblázatokat mutatnak, <a href="/docs/code/notebooks-and-repl/#widgets">interaktív widgeteket</a> futtatnak, engedik, hogy a kód <a href="/docs/code/notebooks-and-repl/#input">bemenetet kérjen</a>, és <a href="/docs/code/notebooks-and-repl/#servers">szervereken, konténerekben és Jupyter-szerveren</a> is futnak.</li>
+<li><a href="/docs/code/debugger/#elsewhere">Hibakeresés szervereken, fejlesztői konténerekben és WSL-ben</a>, egyes tesztekkel együtt. A <a href="/docs/code/test-explorer/">Test Explorer</a> WSL-ben is működik.</li>
+<li>Alacsony szintű hibakeresés: <a href="/docs/code/debugger/#value-changes">megállás, ha egy érték változik</a>, valamint a <a href="/docs/code/debugger/#memory">memória</a> és a <a href="/docs/code/debugger/#disassembly">gépi kód</a> megtekintése és módosítása.</li>
+<li><a href="/docs/code/dev-containers/#ssh">Fejlesztői konténerek SSH-szervereken</a>: nyisson meg egy szerver mappáját a konténerében, amely ott épül meg és fut.</li>
+<li><a href="/docs/notes/handwriting-and-recordings/">Kézírás és felvételek a jegyzetekben</a>: írjon tollal egy Markdown-jegyzetbe, rögzítsen gépelés közben, és kattintson az átiratra egy rész visszahallgatásához.</li>
+<li>A <a href="/docs/code/http-client/">HTTP-kliens</a> beszél <a href="/docs/code/http-client/#http2">HTTP/2-t</a>, <a href="/docs/code/http-client/#websocket">WebSocketet</a> és <a href="/docs/code/http-client/#grpc">gRPC-t</a>, és <a href="/docs/code/http-client/#scripts">szkriptek ellenőrzik a válaszokat</a>.</li>
+<li>Az <a href="/docs/code/databases/">adatbázispanel</a> az SQL-dokumentumokban kiegészíti a <a href="/docs/code/databases/#names">tábla- és oszlopneveket</a>, <a href="/docs/code/databases/#plans">lekérdezési terveket</a> mutat, és <a href="/docs/code/databases/#ssh">SSH-n keresztül</a> is csatlakozik.</li>
+<li><a href="/docs/code/databases/#design">Adatbázisok tervezése</a> SQL nélkül: készítsen és módosítson táblákat egy ablakban, nézze meg <a href="/docs/code/databases/#diagram">a kapcsolataik diagramját</a>, és csatlakozzon <a href="/docs/code/databases/#sql-server">SQL Serverhez</a>.</li>
+<li><a href="/docs/sync/collaboration/#project-folder">Projektmappa megosztása</a>: a munkatársai böngészik, megnyitják, keresik és mentik a fájljait, és létrehozhatják, átnevezhetik és törölhetik őket.</li>
+<li><a href="/docs/sync/collaboration/#terminal">Terminál megosztása</a>: mások nézik, vagy ha engedi, gépelnek is bele.</li>
+<li><a href="/docs/sync/collaboration/#web">Dokumentumok megosztása a webalkalmazásból</a> saját átjátszón keresztül.</li>
+<li><a href="/docs/sync/voice-calls/">Hanghívások</a> azokkal, akikkel megoszt, és <a href="/docs/sync/collaboration/#channels">csatornák</a>: helyek, ahol ugyanazok az emberek újra találkoznak beszélni és jegyzetelni, szerver nélkül.</li>
+<li><a href="/docs/ai/inline-assist-and-completions/#next-edit">Megjósolja a következő szerkesztését</a>: egy változtatás után a modell felajánlja, mi kell még máshol a fájlban, a(z) <kbd>Tab</kbd> pedig odaugrik és elvégzi. A kiegészítések más fájlok kapcsolódó részeit is olvassák.</li>
+<li><a href="/docs/sync/synced-folders/">Szinkronizált mappák</a>: tartson teljes mappákat azonosan minden gépen, akár nyitva vannak, akár nem, egyesítéssel és régebbi verziókkal.</li>
+<li>A <a href="/docs/files/csv-tables/">CSV Table View</a> táblázatkezelő: jelöljön ki és illesszen be cellablokkokat, adjon hozzá és töröljön sorokat és oszlopokat, mozogjon billentyűzettel, és használjon összegeket és képleteket. Van <a href="/docs/files/csv-tables/#filters">oszloponkénti szűrője</a>, <a href="/docs/files/csv-tables/#charts">diagramja</a> és <a href="/docs/files/csv-tables/#pivot-tables">kimutatása</a>.</li>
+<li><a href="/docs/files/csv-tables/#excel">Az Excel-fájlok táblázatként nyílnak meg</a>: módosítsa bármely munkalap celláit, mentsen, és a munkafüzet megtartja a formázását, diagramjait és makróit.</li>
+<li><a href="/docs/notes/linked-notes-and-graph/#rename">A hivatkozások követik az átnevezett vagy áthelyezett jegyzetet</a>: nézze meg, mely hivatkozások változnak az összes jegyzetben, és vonja vissza az átnevezéssel együtt.</li>
+<li><a href="/docs/customize/accessibility/#reading">A képernyőolvasók a teljes dokumentumot megkapják</a>, a webalkalmazásban is, a(z) <kbd>Alt+Page Down</kbd> és a(z) <kbd>Alt+Page Up</kbd> pedig címsorról címsorra és függvényről függvényre lép.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Görgetés középső kattintással</a>, mint a webböngészőkben, kikapcsolható beállítással.</li>
+<li><a href="/docs/editing/spell-check/#grammar">Nyelvtan- és stílusellenőrzés</a> angol szövegekhez, a helyesírás-ellenőrző mellett. Offline működik, és amit ír, sehova nem kerül elküldésre.</li>
+<li><a href="/docs/customize/settings-json/#all">Minden beállítás a(z) <code>settings.json</code> fájlban</a>: a Gépház, a Nézet menü és olyan ablakok, mint a helyesírás-ellenőrzés, a teljes listával.</li>
+<li><a href="/docs/customize/keyboard-shortcuts/#place">Billentyűparancsok egy helyre</a>, például csak a terminálban működő billentyű.</li>
+<li><a href="/docs/customize/preferences/#scrolling">Sima görgetés kikapcsolása</a> a Gépházban, a(z) <b>Disable all animations</b> beállítástól függetlenül.</li>
+<li>A(z) <code>notepadex</code> és <code>nex</code> parancs <a href="/docs/getting-started/command-line/">választható</a>: egy pipa a windowsos telepítőben, vagy beállítás a Gépházban. Ha megvannak, a frissítések megtartják.</li>
+<li>A PDF-néző <a href="/docs/files/image-and-pdf-viewers/#pdf-review">jól használható átnézéshez</a>: tartalomjegyzék, hivatkozások, kiemelések, megjegyzések és űrlapok, magába a PDF-be mentve.</li>
+<li>A gépelés hamarabb látszik: a NotepadEX csak az ablak megváltozott részét rajzolja. Videokártya nélküli gépen egy betű megjelenése kevesebb mint fele annyi ideig tart.</li>
+<li>A Plugins Admin a <a href="/docs/extensions/notepad-plus-plus-plugins/#built-into-notepadex">NotepadEX által helyettesített Notepad++ bővítményeket</a> <b>Built In</b> jelöléssel mutatja, és telepítés helyett a funkciót nyitja meg.</li>
+<li>A <a href="/docs/code/test-explorer/">Test Explorer</a> a Java, C#, C++, PHP és Ruby tesztjeit is futtatja, és <a href="/docs/code/test-explorer/#on-save">minden mentéskor lefuttathatja az érintett teszteket</a>.</li>
+<li>A notebookok és a(z) <code># %%</code> cellák a <a href="/docs/code/notebooks-and-repl/#python-environment">projekt Python-környezetében</a> futnak: alapból a(z) <code>venv</code> mappában, vagy bármely összekapcsolt környezetben vagy értelmezőben.</li>
+<li>A Jupyter-kernelek a NotepadEX-szel együtt érnek véget, a(z) <strong>Interrupt Kernel</strong> Windowson is működik, és a vég nélkül író cella már nem tölti meg a memóriát.</li>
+<li>Az automatikus kiegészítés már nem némul el, miután megnézte az oldalát a <a href="/docs/customize/preferences/">Gépházban</a>. A bezárt dokumentumok minden memóriát visszaadnak.</li>
+</ul>
+
+<h2 id="v0-6-7">0.6.7-es verzió</h2>
+<ul>
+<li><a href="/docs/files/excalidraw-and-drawio/">Excalidraw-rajzok és draw.io-diagramok</a>: készítsen, nyisson meg és szerkesszen <code>.excalidraw</code> és <code>.drawio</code> fájlokat egy lapon, és exportálja SVG, PNG vagy PDF formátumba. A draw.io-diagramoknak oldalai, <a href="/docs/files/excalidraw-and-drawio/#layers">rétegei</a> és <a href="/docs/files/excalidraw-and-drawio/#line-jumps">vonalugrásai</a> vannak.</li>
+<li><a href="/docs/files/umlet-diagrams/">UMLet-diagramok</a>: rajzoljon UML-t palettákról és sima szövegből, nyisson meg és mentsen <code>.uxf</code> fájlokat, és exportálja SVG, PDF vagy PNG formátumba.</li>
+<li><a href="/docs/files/excalidraw-and-drawio/#convert">Átalakítás</a> Excalidraw-rajzok, draw.io-diagramok, UMLet-diagramok és vásznak között, a fölöttük lévő gombbal.</li>
+<li>A <a href="/docs/help/help-book/">Súgókönyv</a>: ez a dokumentáció a NotepadEX-ben (<kbd>Shift+F1</kbd>), ablakban, panelen vagy lapon.</li>
+<li>Az <a href="/docs/notes/live-markdown/">élő Markdown-szerkesztés</a> a helyükön mutatja a táblázatokat, képleteket és diagramokat, és van formázósávja.</li>
+<li>A <a href="/docs/notes/linked-notes-and-graph/">hivatkozott jegyzetek gráfja</a> csoportokat, címkéket, nyilakat, időzített lejátszást és SVG-exportot kínál.</li>
+<li><a href="/docs/sync/collaboration/">Együttműködés bárhonnan</a> titkosított átjátszón keresztül, és csatlakozás a webalkalmazásból.</li>
+<li>A <a href="/docs/code/syntax-highlighting/">hibás szintaxisú</a> fájlok gépelés közben alá vannak húzva.</li>
+<li>A <a href="/docs/search/find-in-files/">Keresés fájlokban</a> minden processzormagon keres, az eredményeket érkezés szerint mutatja, és leállítható. A fájlokban cserélésnek előnézete és visszavonása van, és távoli mappákban is működik.</li>
+<li>A <a href="/docs/code/debugger/">hibakereső</a> megáll kivételeknél, módosít értékeket és felsorolja a szálakat.</li>
+<li>Az <a href="/docs/code/databases/">adatbázispanel</a> a rácsban módosítja a sorokat, és commit előtt megmutatja az SQL-t.</li>
+<li>A <a href="/docs/code/notebooks-and-repl/">notebookok</a> a celláik alatt mutatják az ábrákat.</li>
+<li><a href="/docs/code/compare/">Összehasonlítás</a>: gépeljen mindkét oldalon, az áthelyezett blokkok pedig áthelyezettként jelennek meg.</li>
+<li><a href="/docs/editing/auto-completion/">Függvénykiegészítés</a> paraméterjavaslatokkal a Notepad++ listáiból, 34 nyelvhez.</li>
+<li>A <a href="/docs/editing/macros/">makrók</a> rögzítik a keresést és cserét.</li>
+<li>A <a href="/docs/sync/dropbox-sync/">felhőszinkronizálás</a> egyesíti két eszköz szerkesztéseit, és azonnal észreveszi a változásokat.</li>
+<li>A(z) <code>nex</code> és a(z) <code>notepadex</code> a parancssorból <a href="/docs/getting-started/command-line/">projektként nyit meg egy mappát</a>.</li>
+<li>A Folder as Workspace bármely <a href="/docs/files/workspace-and-projects/#new-window">almappát új ablakban</a> nyit meg, <a href="/docs/files/workspace-and-projects/#parent-folder">szülőmappára terjeszthető ki</a> vagy <a href="/docs/files/workspace-and-projects/#narrow">egy mappára szűkíthető</a>, mindkettő visszavonható. A <a href="/docs/files/workspace-and-projects/#close">Close This Workspace</a> minden mappát eltávolít, a megnyitott fájlok pedig nyitva maradnak.</li>
+<li>A nagy fájlok szerkesztése gyors marad, és megmaradnak a kódfunkcióik.</li>
+<li><a href="/docs/files/windows-and-tabs/#sleeping-tabs">A nem használt lapok elalszanak</a>, és felszabadítják a memóriájuk nagy részét.</li>
+<li>A lassú vagy hálózati meghajtókon lévő fájlok már nem fagyasztják le az ablakot: a megnyitás, mentés és összehasonlítás a háttérben történik.</li>
+<li>A Replace All és a keresés gyorsabb nagy fájlokban.</li>
+<li>Windows: a Notepad++ bővítmények <a href="/docs/extensions/notepad-plus-plus-plugins/#separate">saját folyamatokban futnak</a>, így egyikük összeomlása nem zárja be a NotepadEX-et. A belül futtatandó néhány az összeomlás utáni következő indításkor kimarad.</li>
+<li>A visszavonás már nem foglal egyre több memóriát, és a korlátja <a href="/docs/customize/preferences/">a Gépházban</a> van.</li>
+<li><a href="/docs/customize/toolbar-and-tab-bar/#customize-toolbar">Customize Toolbar</a>: tegyen bármely menüparancsot az eszköztárra, vegyen le bármely gombot, és mutassa vagy rejtse el az egyes bővítmények gombjait.</li>
+<li><a href="/docs/customize/preferences/#animations">Minden animáció kikapcsolása</a> a Gépházban.</li>
+</ul>
+
+<h2 id="v0-6-6">0.6.6-os verzió</h2>
+<ul>
+<li><a href="/docs/sync/collaboration/">Együttműködés</a>: ossza meg a dokumentumokat, és szerkessze őket közösen.</li>
+<li>Új panelek: <a href="/docs/code/test-explorer/">Test Explorer</a>, <a href="/docs/code/github/">GitHub</a>, <a href="/docs/code/databases/">adatbázisok</a>, a <a href="/docs/files/data-tree/">Data Tree</a> JSON, YAML, TOML és XML fájlokhoz, valamint <a href="/docs/files/tasks-and-kanban/">teendőlisták és Kanban-táblák</a>.</li>
+<li>A <a href="/docs/search/structural-search/">strukturális keresés</a> a szintaxisa alapján találja meg a kódot, a <a href="/docs/search/search-by-meaning/">keresés jelentés alapján</a> pedig egy kérdésből.</li>
+<li>A <a href="/docs/code/http-client/">HTTP-kliens</a> a(z) <code>.http</code> fájlok kéréseit küldi el.</li>
+<li>A sok gigabájtos <a href="/docs/files/huge-files/">óriási fájlok</a> azonnal megnyílnak, a <a href="/docs/files/log-viewer/">naplónéző</a> pedig színezi, szűri és egyesíti a naplókat.</li>
+<li><a href="/docs/code/git/">Git</a>: interaktív rebase, reset, címkék, worktree-k és az utolsó művelet visszavonása.</li>
+<li><a href="/docs/code/compare/">Mappák összehasonlítása</a>, és egy fájl három verziójának egyesítése.</li>
+<li>A <a href="/docs/code/terminal/">terminálnak</a> osztott ablaktáblái, keresése és kattintható útvonalai vannak.</li>
+<li>Docker- és Podman-<a href="/docs/code/dev-containers/">fejlesztői konténerek</a>.</li>
+<li><a href="/docs/editing/dictation/">Diktálás</a> internetkapcsolat nélkül, és szöveg hangfájlokból.</li>
+<li><a href="/docs/files/word-epub-and-html/">Word, EPUB és HTML</a>: exportáljon Markdownt ezekbe, és importálja őket.</li>
+<li><a href="/docs/files/note-properties-and-queries/">Jegyzettulajdonságok</a> mezőkként, és jegyzetek élő táblái.</li>
+<li><a href="/docs/extensions/notepadex-plugins/">NotepadEX bővítmények</a> homokozóban minden platformon, és a szerkesztővel dolgozó <a href="/docs/extensions/lua-scripts/">Lua-szkriptek</a>.</li>
+<li><a href="/docs/customize/settings-profiles/">Beállításprofilok</a> VS Code-ból és Notepad++-ból való importálással, valamint <a href="/docs/customize/fonts/">betűtípusok</a> ligatúrákkal és tartalékokkal.</li>
+<li><a href="/docs/code/outline-and-breadcrumbs/">Ragadós görgetés és minitérkép</a>.</li>
+<li>A <a href="/docs/getting-started/web-app/">webalkalmazás</a> mappákat nyit meg, helyben menti a fájlokat és nyelvi szervereket futtat.</li>
+<li>A fájlok és a mentetlen szöveg biztonságban maradnak összeomlás, áramszünet vagy megtelt lemez után.</li>
+<li>A frissítések a háttérben töltődnek le, és a kilépés után települnek, a Linuxnak pedig van AppImage-e.</li>
+</ul>
+
+<h2 id="v0-6-1">0.6.1–0.6.5-ös verziók</h2>
+<ul>
+<li><a href="/docs/files/sftp/">Távoli mappák</a> SSH-n, a terminállal, gittel és nyelvi szerverekkel a szerveren.</li>
+<li><a href="/docs/code/notebooks-and-repl/">Notebookok és REPL</a> Jupyter-kernelekben, és a <a href="/docs/code/language-servers/#python">Python-környezet</a> megválasztása.</li>
+<li>Az <a href="/docs/ai/agent-panel/">Agent Panel</a> Claude, OpenAI és OpenRouter modellekkel, valamint olyan ügynökökkel működik, mint a Claude Code, a Gemini CLI és a Codex.</li>
+<li><a href="/docs/notes/canvas/">Vászontáblák</a>, a jegyzetek gráfja és Címkék panel.</li>
+<li>A <a href="/docs/integrations/web-clipper/">Web Clipper</a> Chrome-hoz és Firefoxhoz.</li>
+<li><a href="/docs/editing/vim-and-helix/">Helix mód</a>, valamint a JetBrains IDE-k és az Emacs billentyűparancsai.</li>
+<li><a href="/docs/files/hex-editor/">Hexaszerkesztő</a> bármely dokumentumhoz.</li>
+<li>Szinkronizálás <a href="/docs/sync/google-drive-onedrive/">Google Drive-val és OneDrive-val</a>, valamint <a href="/docs/sync/settings-sync/">beállításszinkronizálás</a>.</li>
+<li>A <a href="/docs/search/search-results/">keresési eredmények</a> helyben szerkeszthetők.</li>
+<li><a href="/docs/files/image-and-pdf-viewers/">Szöveg képekből</a>, beillesztett képernyőképekből is.</li>
+<li>A <a href="/docs/code/debugger/">hibakeresőnek</a> feltételei, naplópontjai, figyelőlistája és több munkamenete van.</li>
+<li>A <a href="/docs/customize/preferences/">Gépháznak</a> keresése van, a <a href="/docs/customize/settings-json/">settings.json</a> pedig bármely beállítást nyelvenként állít.</li>
+<li>A Catppuccin az alapértelmezett <a href="/docs/customize/dark-mode-and-styles/">téma</a>, sötét és világos változatban.</li>
+<li><a href="/docs/customize/accessibility/">Képernyőolvasók</a>: NVDA, Narrator és VoiceOver.</li>
+</ul>
 
 <h2 id="v0-6-0">0.6.0-s verzió</h2>
 <ul>
@@ -19,12 +263,12 @@ description: A NotepadEX legutóbbi változásai: a v0.2.9 ezt a dokumentációt
 <li><a href="/docs/files/sftp/">Fájlok megnyitása és mentése szerveren</a> SFTP/SSH-n keresztül.</li>
 <li>Beépített helyesírás-ellenőrzés a <b>Bővítmények &gt; DSpellCheck</b> alatt, mint a Notepad++-ban.</li>
 <li>Vim mód, valamint a VS Code és a Sublime Text billentyűkiosztása a <a href="/docs/customize/keyboard-shortcuts/">Shortcut Mapperben</a>.</li>
-<li>Jegyzetek: <code>[[wiki links]]</code> a fájlok között és Backlinks panel, napi jegyzetek, piszkozatfüzet és <b>File &gt; New from Template</b>.</li>
-<li>A <b>View &gt; Live Markdown Editing</b> gépelés közben helyben jeleníti meg a Markdownt, a <a href="/docs/files/markdown-preview/">Markdown-előnézet</a> pedig képeket, képleteket és Mermaid-diagramokat mutat.</li>
-<li><b>View &gt; CSV Table View</b> és Markdown-táblázateszközök az Edit menüben.</li>
+<li>Jegyzetek: <code>[[wiki links]]</code> a fájlok között és Backlinks panel, napi jegyzetek, piszkozatfüzet és <b>Fájl &gt; New from Template</b>.</li>
+<li>A(z) <b>Nézet &gt; Live Markdown Editing</b> gépelés közben <a href="/docs/notes/live-markdown/">helyben jeleníti meg a Markdownt</a> formázósávval, a <a href="/docs/files/markdown-preview/">Markdown-előnézet</a> pedig képeket, matematikát és Mermaid-diagramokat mutat.</li>
+<li><b>Nézet &gt; CSV Table View</b> és Markdown-táblázateszközök az Edit menüben.</li>
 <li><a href="/docs/files/printing/">Nyomtatás</a> a rendszer nyomtatási ablakával, Print Now és Export to PDF.</li>
 <li>Jelszóval védett fájlok, <code>age</code> titkosítással.</li>
-<li>A <b>View &gt; Word Wrap Column</b> a 72., 80., 100., 120. vagy bármely oszlopnál tördel, ott vonalzóval, és követi a <code>.editorconfig</code> <code>max_line_length</code> beállítását.</li>
+<li>A <b>Nézet &gt; Word Wrap Column</b> a 72., 80., 100., 120. vagy bármely oszlopnál tördel, ott vonalzóval, és követi a <code>.editorconfig</code> <code>max_line_length</code> beállítását.</li>
 <li>Szivárványos zárójelek és minden nyelv saját automatikus párjai.</li>
 <li>Az arab, héber és indiai szöveg helyes alakban és olvasási sorrendben jelenik meg.</li>
 <li>A régi karakterkészletek megnyitáskor felismerhetők, a vezérlőkarakterek pedig saját szélességet kapnak.</li>
@@ -35,7 +279,7 @@ description: A NotepadEX legutóbbi változásai: a v0.2.9 ezt a dokumentációt
 <li>Tetszőleges alakú <a href="/docs/editing/tabs-and-views/">osztott nézetek</a>: húzzon egy lapot bármelyik nézet szélére, és ott osztja ketté, egymás mellett vagy egymás alatt.</li>
 <li>Minden párbeszédablak saját ablakban nyílik, modálisan vagy nem modálisan, ahogy a Notepad++-ban.</li>
 <li>A munkamenetek megőrzik a könyvjelzőket, összecsukásokat, a nyelvet, a kijelöléseket, a görgetést, a nézeteket és a klónokat, a Load Session / Save Session pedig olvassa és írja a Notepad++ <code>session.xml</code> fájlját.</li>
-<li>Go to File (<b>Ctrl+P</b>) a munkaterület fájljain, és a legutóbbi mappák.</li>
+<li>Ugrás fájlra (<b>Ctrl+P</b>) a munkaterület fájljai között, és <b>Fájl &gt; Recent Folders</b>.</li>
 <li><a href="/docs/code/git/">Git</a>: sorközi blame, ágválasztó, egyes hunkok stage-elése és összevonási ütközések feloldása.</li>
 <li>A munkaterület mappa követi más programok módosításait, a fájlok pedig húzással áthelyezhetők vagy másolhatók.</li>
 <li>A <code>.editorconfig</code> fájlok érvényesülnek az általuk lefedett fájlokra.</li>
@@ -60,7 +304,6 @@ description: A NotepadEX legutóbbi változásai: a v0.2.9 ezt a dokumentációt
 <li><a href="/docs/sync/synced-sessions/">Synced Sessions</a>: munkamenet-kezelő, dokkolható panelként is, és méretkorlát szinkronizált fájlonként.</li>
 <li><a href="/docs/code/formatting/">Formázók</a>: Prettier, saját formázóparancsok és formázás mentéskor.</li>
 <li>A Notepad++ összes <a href="/docs/getting-started/command-line/">parancssori kapcsolója</a>, és a Boost csereformátumai.</li>
-<li>Minden mentés <a href="/docs/files/local-history/">helyi előzményei</a>.</li>
 <li><a href="/docs/sync/own-dropbox-app/">Saját Dropbox-alkalmazás</a> a szinkronizáláshoz.</li>
 <li>A <a href="/docs/files/image-and-pdf-viewers/#pdf">PDF-nézegető</a>.</li>
 </ul>

@@ -1,0 +1,55 @@
+<!--
+title: 聽寫與音訊轉錄
+seo: 離線語音聽寫與音訊轉錄
+description: 在 NotepadEX 中用語音在游標處聽寫文字，並將錄音轉成文件或字幕，使用在你自己電腦上執行的 Whisper 語音模型，不需傳送任何聲音。
+-->
+<p>NotepadEX 把你說的話寫到游標處，也能將音訊檔案轉成文件或字幕。Whisper 語音模型在<b>你自己的電腦上</b>完成工作：不會傳送任何聲音或文字，模型下載後不需網路即可運作。聽寫是桌面版應用程式的功能，網頁版沒有。</p>
+<figure><img src="/docs-img/dictation.webp" alt="在 NotepadEX 的文件中聽寫，視窗底部有聽寫列"><figcaption>底部的列表示麥克風已開啟。</figcaption></figure>
+
+<h2 id="set-up">設定聽寫</h2>
+<ol class="steps" data-howto="在 NotepadEX 中設定聽寫">
+<li>選擇 <b>編輯 &gt; Dictation &gt; Dictation Settings</b>。</li>
+<li>按語音模型旁的 <b>Download</b>。<b>Base</b> 是不錯的起點。</li>
+<li>選擇你說的 <b>語言</b>。NotepadEX 可以自行判斷，但指定語言更快更準。</li>
+</ol>
+<figure><img src="/docs-img/dictation-settings.webp" alt="NotepadEX 的 Dictation Settings 視窗，列有四個語音模型"><figcaption>按 Download 之前不會下載任何東西。</figcaption></figure>
+<table>
+<thead><tr><th>模型</th><th>下載大小</th><th>適用情況</th></tr></thead>
+<tbody>
+<tr><td>Tiny</td><td>43 MB</td><td>速度慢的電腦，多數用於英語。</td></tr>
+<tr><td>Base</td><td>79 MB</td><td>英語及其他使用廣泛的語言。</td></tr>
+<tr><td>Small</td><td>252 MB</td><td>大多數語言。速度約比 Base 慢三倍。</td></tr>
+<tr><td>Large v3 Turbo</td><td>1.1 GB</td><td>各語言中準確度最高，適合音訊檔案。速度慢，需要 2 GB 記憶體。</td></tr>
+</tbody>
+</table>
+<p>模型認得約 100 種語言。對斯洛伐克語或捷克語等使用較少的語言，請用 Small 或 Large v3 Turbo。</p>
+
+<h2 id="dictate">聽寫</h2>
+<p>將游標放在要插入文字處，按 <kbd>Ctrl+F9</kbd>，或選擇 <b>編輯 &gt; Dictation &gt; Dictate at the Caret</b>。開口說話並稍作停頓：每次停頓後寫出文字。再按一次 <kbd>Ctrl+F9</kbd> 停止。一分鐘沒有聲音時聽寫也會自行停止，此時間可在設定中變更。</p>
+<p>模型會自行加標點。你也可以用說的，支援 19 種語言：</p>
+<table>
+<thead><tr><th>說出</th><th>得到</th></tr></thead>
+<tbody>
+<tr><td>comma、period、question mark、colon</td><td><code>,</code> <code>.</code> <code>?</code> <code>:</code></td></tr>
+<tr><td>open quote、close quote、open parenthesis、close parenthesis</td><td><code>“</code> <code>”</code> <code>(</code> <code>)</code></td></tr>
+<tr><td>new line、new paragraph</td><td>換行、空一行</td></tr>
+<tr><td>literal comma</td><td>「comma」這個詞（英文）</td></tr>
+<tr><td>undo that</td><td>撤銷最後寫出的內容</td></tr>
+<tr><td>stop dictation</td><td>結束聽寫</td></tr>
+</tbody>
+</table>
+<p><b>undo that</b> 和 <b>stop dictation</b> 要單獨說出，前後各停頓一下。設定中的 <b>What you can say</b> 列出你所用語言的詞。在 <b>Punctuation</b> 底下可選擇只取得你說出的符號，或只取得模型寫出的符號。</p>
+<p>將人名和罕見詞彙加到 <b>Names and words</b>，讓模型拼寫正確。</p>
+
+<h2 id="audio-files">將音訊檔案轉成文字</h2>
+<ol class="steps" data-howto="在 NotepadEX 中轉錄音訊檔案">
+<li>選擇 <b>編輯 &gt; Dictation &gt; Transcribe Audio File</b>，挑選錄音或影片。</li>
+<li>選擇語言，以及要寫出什麼：純文字、附時間的文字，或字幕（SRT 或 WebVTT）。</li>
+<li>按 <b>Transcribe</b>。文字會隨寫出出現在新文件中。</li>
+</ol>
+<p>NotepadEX 可讀取 MP3、M4A、WAV、FLAC、Ogg、Opus、AIFF 和 CAF 檔案，以及 MP4、MOV、MKV 和 WebM 影片的聲音。<b>Translate into English</b> 不論說什麼語言都寫成英文，Large v3 Turbo 以外的模型都支援。</p>
+
+<p>若要在筆記中保留錄音，並附上可按一下重聽某處的逐字稿，請參見<a href="/docs/notes/handwriting-and-recordings/">手寫與錄音</a>。</p>
+
+<h2 id="problems">如果聽不到你的聲音</h2>
+<p>在 Windows 上，請在 <b>設定 &gt; Privacy &amp; security &gt; Microphone</b> 中允許桌面應用程式使用麥克風。在 macOS 上，請在 <b>System Settings &gt; Privacy &amp; Security &gt; Microphone</b> 中允許 NotepadEX。在 Linux 上，NotepadEX 以 <code>parec</code>、<code>pw-record</code> 或 <code>arecord</code> 錄音，需安裝其中一個。若有多個麥克風，請在聽寫設定中選擇正確的那個。</p>

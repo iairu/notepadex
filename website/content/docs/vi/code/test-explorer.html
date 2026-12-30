@@ -1,0 +1,51 @@
+<!--
+title: Test Explorer
+seo: Chạy, gỡ lỗi và đo kiểm thử
+description: Liệt kê, chạy, gỡ lỗi bài kiểm thử của dự án trong NotepadEX bằng Rust, Python, JavaScript, Go, Java, C#, C++, PHP, Ruby, cả khi lưu.
+-->
+<p><b>Chạy &gt; Tests &gt; Test Explorer</b> liệt kê các bài kiểm thử của dự án đang mở và chạy chúng bằng công cụ của chính dự án. Không cần thiết lập gì.</p>
+<figure><img src="/docs-img/test-explorer.webp" alt="Test Explorer bên trái với ba bài kiểm thử của một dự án Rust, tất cả đều đạt, và dấu tích xanh bên cạnh các bài kiểm thử trong mã"><figcaption>Test Explorer, và kết quả bên cạnh mã.</figcaption></figure>
+<table>
+<thead><tr><th>Công cụ</th><th>Được tìm bởi</th><th>Đo độ phủ cần</th><th>Gỡ lỗi cần</th></tr></thead>
+<tbody>
+<tr><td><code>cargo test</code></td><td><code>Cargo.toml</code></td><td><code>cargo install cargo-llvm-cov</code></td><td>Không cần gì: CodeLLDB được tải về ở lần dùng đầu</td></tr>
+<tr><td>pytest</td><td><code>test_*.py</code> và <code>*_test.py</code></td><td><code>pip install coverage</code></td><td><code>pip install debugpy</code></td></tr>
+<tr><td>Jest</td><td><code>jest</code> trong <code>package.json</code></td><td>Không cần gì</td><td>Không cần gì: js-debug được tải về ở lần dùng đầu</td></tr>
+<tr><td>Vitest</td><td><code>vitest</code> trong <code>package.json</code></td><td><code>npm install -D @vitest/coverage-v8</code></td><td>Giống Jest</td></tr>
+<tr><td><code>go test</code></td><td><code>go.mod</code></td><td>Không cần gì</td><td>Delve (<code>dlv</code>)</td></tr>
+<tr><td>Maven</td><td><code>pom.xml</code></td><td>Không cần gì: JaCoCo do Maven chạy</td><td>Không có</td></tr>
+<tr><td>Gradle</td><td><code>build.gradle</code> hoặc <code>build.gradle.kts</code></td><td>Không cần gì: JaCoCo do Gradle chạy</td><td>Không có</td></tr>
+<tr><td><code>dotnet test</code> (xUnit, NUnit, MSTest)</td><td>Tệp <code>.csproj</code> của một dự án kiểm thử</td><td><code>dotnet add package coverlet.collector</code>, mà dự án kiểm thử mới đã có</td><td>Không cần gì: netcoredbg được tải về ở lần dùng đầu. Trên macOS, hãy build nó và đặt vào <code>PATH</code></td></tr>
+<tr><td>GoogleTest, Catch2 và doctest</td><td><code>CMakeLists.txt</code></td><td><code>pip install gcovr</code>, và GCC hoặc Clang</td><td>Không cần gì: CodeLLDB được tải về ở lần dùng đầu</td></tr>
+<tr><td>PHPUnit và Pest</td><td><code>composer.json</code> hoặc <code>phpunit.xml</code></td><td>Tiện ích PHP PCOV hoặc Xdebug</td><td>Xdebug: bộ chuyển gỡ lỗi của nó được tải về ở lần dùng đầu, sau khi bạn đồng ý, và cần Node.js</td></tr>
+<tr><td>RSpec và Minitest</td><td><code>*_spec.rb</code>, <code>*_test.rb</code> và <code>test_*.rb</code></td><td>Không cần gì</td><td><code>gem install debug</code></td></tr>
+</tbody>
+</table>
+<p>Khi thiếu thứ gì, bảng cho biết và có nút chạy lệnh trong terminal. Với Python, <code>.venv</code> của dự án được dùng nếu có.</p>
+<p>Java, C# và C++ được biên dịch trước; thẻ <b>Log</b> cho thấy trình biên dịch nói gì. Dự án C++ được build trong thư mục của lần build gần nhất, hoặc trong <code>build</code>, còn để đo độ phủ thì trong <code>notepadex-coverage</code> bên trong đó. Khi bản build đó không có thông tin gỡ lỗi, việc gỡ lỗi tạo một bản trong <code>notepadex-debug</code>. Các bài kiểm thử chỉ CTest biết được liệt kê dưới CTest sau lần chạy đầu.</p>
+
+<h2>Chạy kiểm thử</h2>
+<ul>
+<li><b>Run All</b> chạy tất cả, <b>Failed</b> chỉ chạy các bài thất bại, và ▶ chạy một bài, một nhóm hoặc một tệp.</li>
+<li>▶ bên cạnh một bài trong trình soạn thảo làm tương tự, rồi biến thành kết quả: ✓, ✖ hoặc – nếu bị bỏ qua.</li>
+<li>Chọn một bài kiểm thử để xem thông báo, đầu ra và liên kết đến dòng thất bại. Dòng đó cũng hiển thị thông báo trong trình soạn thảo.</li>
+<li>Bài kiểm thử được tạo lúc chạy, như bộ tham số, <code>test.each</code>, bộ dữ liệu và subtest của Go, xuất hiện dưới bài của chúng sau lần chạy đầu.</li>
+</ul>
+<p>Trong thư mục bạn chưa tin cậy, kiểm thử chạy ở <a href="/docs/files/workspace-and-projects/#restricted-mode">chế độ hạn chế</a>. Bài cần tệp ở nơi khác hoặc một trang web sẽ thất bại ở đó cho đến khi bạn cho phép.</p>
+
+<h2 id="on-save">Kiểm thử mỗi lần lưu</h2>
+<p>Bật <b>Chạy &gt; Tests &gt; Run Affected Tests on Save</b>, hoặc nút <b>On Save</b> của Test Explorer. Mỗi lần bạn lưu tệp, các bài trong đó chạy, cùng các bài trong những tệp dùng nó, trực tiếp hoặc qua tệp khác. Kết quả hiện ở lề và trong bảng. Thông báo chỉ hiện khi bài kiểm thử bắt đầu thất bại hoặc đạt trở lại.</p>
+<p>Cái gì dùng một tệp được đọc từ mã: import trong Rust, Python, Go, JavaScript và TypeScript, <code>#include</code> trong C++, và tên lớp trong Java, C#, PHP và Ruby. Bài kiểm thử chạm đến tệp theo cách khác, như đọc tệp hoặc nêu tên nó trong chuỗi, sẽ không được tìm thấy: hãy dùng <b>Run All</b> cho chúng. Lưu lần nữa khi đang chạy sẽ khởi động lại với mã mới. Bài bạn tự khởi chạy được làm xong trước.</p>
+
+<h2>Gỡ lỗi một bài kiểm thử</h2>
+<p>Nút con bọ, hoặc <b>Debug Test</b> trong menu ngữ cảnh, khởi chạy bài kiểm thử trong <a href="/docs/code/debugger/">trình gỡ lỗi</a> với các điểm dừng của bạn. Java chưa có trình gỡ lỗi trong NotepadEX. CodeLLDB bị sập ở một số lớp của GoogleTest; khi <code>lldb-dap</code> của LLVM có trên <code>PATH</code>, nó được dùng thay.</p>
+
+<h2>Độ phủ</h2>
+<p>Nút <b>Coverage</b> chạy các bài kiểm thử và vẽ một dải ở lề trình soạn thảo: dòng xanh lá đã chạy, dòng đỏ chưa, dòng vàng bỏ sót một nhánh. Thẻ <b>Coverage</b> liệt kê các tệp. <b>Chạy &gt; Tests &gt; Show Coverage in Margin</b> ẩn dải này.</p>
+
+<h2 id="profile">Tìm vì sao bài kiểm thử chậm</h2>
+<p><b>Profile Test</b> trong menu ngữ cảnh, hoặc <b>Chạy &gt; Tests &gt; Profile Test at Caret</b>, ghi lại bài kiểm thử tiêu thời gian ở đâu, và hiển thị các dòng chậm trong trình soạn thảo. Xem <a href="/docs/code/profiler/">Trình phân tích hiệu năng</a>.</p>
+
+<h2>Thư mục từ xa, container và WSL</h2>
+<p>Trong thư mục mở qua SSH, trong <a href="/docs/code/dev-containers/">dev container</a> và trong thư mục của <a href="/docs/code/wsl/">WSL</a>, kiểm thử chạy ở đó, bằng công cụ cài ở đó, và cũng <a href="/docs/code/debugger/#elsewhere">gỡ lỗi được ở đó</a>. CodeLLDB, js-debug, netcoredbg và bộ chuyển cho PHP được chép lên máy chủ ở lần dùng đầu; debugpy, Delve, Xdebug và gem debug của Ruby phải được cài trên đó.</p>
+<p>Ứng dụng web không có Test Explorer vì không khởi chạy được chương trình.</p>

@@ -1,0 +1,55 @@
+<!--
+title: Úryvky
+seo: Úryvky: bloky textu z krátkého slova
+description: Napište krátké slovo, stiskněte Tab a získejte blok textu s místy k vyplnění. Úryvky pro všechny soubory, jeden jazyk, nebo z rozšíření Zed.
+-->
+<p>Úryvek je blok textu za krátkým slovem: funkce, odpověď na e-mail, tabulka. Napište slovo, stiskněte <kbd>Tab</kbd> a blok zaujme jeho místo. <kbd>Tab</kbd> pak přechází z jednoho místa k vyplnění na další.</p>
+<figure><img src="/docs-img/snippets.webp" alt="Okno Snippets se seznamem úryvků vlevo a krátkým slovem, názvem, jazykem a textem jednoho z nich vpravo"><figcaption>Nastavení &gt; Snippets.</figcaption></figure>
+
+<h2>Vytvoření úryvku</h2>
+<ol>
+<li>Otevřete <b>Nastavení &gt; Snippets...</b> a stiskněte <b>Nový</b>. Je-li v dokumentu vybraný text, úryvek začíná jím.</li>
+<li>Napište <b>Short word</b>, případně několik oddělených čárkami.</li>
+<li>Zvolte <b>Syntaxe</b> nebo <b>All languages</b>. Nový úryvek je pro jazyk dokumentu.</li>
+<li>Napište <b>Text</b>. Vyberte jeho část a stiskněte <b>Add Place</b>, aby se stala místem k vyplnění, a stiskněte <b>Add End</b> tam, kde má kurzor skončit.</li>
+</ol>
+<p>Změny se ukládají průběžně. <b>Import...</b> přidá úryvky ze souboru úryvků VS Code nebo Zed; ve webové aplikaci není.</p>
+
+<h2>Vložení</h2>
+<table>
+<thead><tr><th>Klávesa</th><th>Co dělá</th></tr></thead>
+<tbody>
+<tr><td><kbd>Tab</kbd> po krátkém slově</td><td>Vloží úryvek, odsazený jako řádek, na kterém je</td></tr>
+<tr><td><kbd>Tab</kbd></td><td>Přejde na další místo a nakonec na konec</td></tr>
+<tr><td><kbd>Shift+Tab</kbd></td><td>Vrátí se na předchozí místo</td></tr>
+<tr><td><kbd>Esc</kbd></td><td>Opustí úryvek; totéž udělá přesun kurzoru mimo jeho místa</td></tr>
+</tbody>
+</table>
+<p>Jedno <b>Zpět</b> vrátí celý blok. Úryvky jsou také v <a href="/docs/editing/auto-completion/">seznamu dokončování</a> a jako <b>Snippet: name</b> v paletě příkazů, která umí úryvkem obklopit vybraný text.</p>
+<p>Všude jinde dělá <kbd>Tab</kbd> to, co předtím. Je-li otevřený seznam dokončování, <kbd>Tab</kbd> přijme položku, na kterou jste přešli šipkami. Pokud jste nepřešli, z celého krátkého slova se stane jeho úryvek. Dokončení od AI zobrazené u kurzoru má přednost.</p>
+<p>Má-li několik úryvků stejné slovo, váš má přednost před úryvkem z rozšíření a úryvek pro jazyk před úryvkem pro všechny.</p>
+
+<h2 id="text">Co může text obsahovat</h2>
+<table>
+<thead><tr><th>Write</th><th>Dostanete</th></tr></thead>
+<tbody>
+<tr><td><code>$1</code>, <code>$2</code></td><td>Místa k vyplnění v tomto pořadí</td></tr>
+<tr><td><code>${1:name}</code></td><td>Místo s textem, který lze ponechat nebo přepsat</td></tr>
+<tr><td><code>$1</code> znovu</td><td>To, co napíšete do prvního, se při psaní opakuje</td></tr>
+<tr><td><code>${1|one,two|}</code></td><td>Místo se seznamem na výběr</td></tr>
+<tr><td><code>$0</code></td><td>Kde skončí kurzor; bez toho na konci</td></tr>
+<tr><td><code>$TM_FILENAME</code>, <code>$TM_FILENAME_BASE</code>, <code>$TM_DIRECTORY</code>, <code>$TM_FILEPATH</code></td><td>Název souboru dokumentu s příponou i bez ní, jeho složka a cesta</td></tr>
+<tr><td><code>$TM_SELECTED_TEXT</code>, <code>$CLIPBOARD</code></td><td>Text, který byl vybraný nebo je ve schránce</td></tr>
+<tr><td><code>$TM_CURRENT_LINE</code>, <code>$TM_CURRENT_WORD</code>, <code>$TM_LINE_NUMBER</code>, <code>$TM_LINE_INDEX</code></td><td>Řádek, slovo pod kurzorem a číslo řádku od 1 nebo od 0</td></tr>
+<tr><td><code>$CURRENT_YEAR</code>, <code>$CURRENT_MONTH</code>, <code>$CURRENT_DATE</code>, <code>$CURRENT_HOUR</code>, <code>$CURRENT_MINUTE</code>, <code>$CURRENT_SECOND</code></td><td>Datum a čas v číslicích; také <code>$CURRENT_MONTH_NAME</code>, <code>$CURRENT_DAY_NAME</code>, jejich tvary <code>_SHORT</code>, <code>$CURRENT_YEAR_SHORT</code> a <code>$CURRENT_SECONDS_UNIX</code></td></tr>
+<tr><td><code>$UUID</code>, <code>$RANDOM</code>, <code>$RANDOM_HEX</code></td><td>Nový identifikátor, šest náhodných číslic, šest náhodných hexadecimálních číslic</td></tr>
+<tr><td><code>\$</code>, <code>\}</code>, <code>\\</code></td><td>Znak dolaru, složená závorka nebo zpětné lomítko tak, jak jsou</td></tr>
+</tbody>
+</table>
+<p>Ostatní názvy po znaku dolaru, například <code>$this</code>, zůstávají beze změny. Úpravy hodnoty, například <code>${TM_FILENAME/(.*)/${1:/upcase}/}</code> ve VS Code, se vynechávají: vloží se samotná hodnota.</p>
+
+<h2>Úryvky z rozšíření</h2>
+<p><a href="/docs/extensions/zed-extensions/">Rozšíření Zed</a> mohou přinést úryvky, které fungují stejně, jakmile je rozšíření nainstalované. Okno je vypisuje pod názvem rozšíření. <b>Copy to My Snippets</b> z nich udělá vlastní, který můžete měnit.</p>
+
+<h2>Kde se uchovávají</h2>
+<p>V <code>snippets.json</code> ve složce nastavení, ve formátu souborů <code>.code-snippets</code> z VS Code. Přenáší je <a href="/docs/sync/settings-sync/">Settings Sync</a> spolu s klávesovými zkratkami a jsou i v záloze. Sdílejí je všechny profily.</p>

@@ -1,0 +1,126 @@
+<!--
+title: Skrip Lua
+seo: Otomatiskan NotepadEX dengan skrip Lua
+description: Tulis skrip Lua yang menyunting dokumen, menjalankan perintah menu, dan bereaksi pada peristiwa di NotepadEX, coba di konsol, dan beri pintasan.
+-->
+<p>NotepadEX memiliki bahasa skrip Lua 5.4 bawaan, untuk suntingan yang terlalu berat bagi <a href="/docs/editing/macros/">makro</a> atau cari dan ganti. Skrip membaca dan mengubah dokumen, menjalankan perintah menu apa pun, menanyai Anda, dan bisa bereaksi saat berkas dibuka, diubah, atau disimpan. Ia melakukan apa yang dilakukan plugin PythonScript dan LuaScript untuk Notepad++, di Windows, macOS, dan Linux, tanpa perlu memasang apa pun.</p>
+<figure><img src="/docs-img/lua-scripts.webp" alt="Skrip Lua yang mengurutkan baris menurut panjang terbuka di editor, di atas Script Console dengan keluaran, baris yang diketik, dan sebuah kesalahan"><figcaption>Sebuah skrip dan Script Console.</figcaption></figure>
+<div class="callout"><p>Skrip memerlukan program desktop. Skrip berjalan dengan hak Anda dan bisa membaca serta mengubah berkas Anda, seperti program apa pun: jalankan hanya skrip yang Anda percayai.</p></div>
+
+<h2>Menulis dan menjalankan skrip</h2>
+<ol class="steps" data-howto="Menulis skrip Lua di NotepadEX">
+<li>Pilih <b>Plugin &gt; Lua Scripts &gt; New Script...</b> lalu beri nama. Skrip terbuka dengan contoh kecil yang mengubah teks terpilih menjadi huruf kapital.</li>
+<li>Ubah, lalu pilih <b>Run Current Document as Script</b> di menu yang sama untuk mencobanya. Dokumen terbuka apa pun bisa dijalankan begini, sudah disimpan atau belum.</li>
+<li>Simpan. Sekarang ia terdaftar di <b>Plugin &gt; Lua Scripts</b> dan di <a href="/docs/customize/title-bar-and-palette/">palet perintah</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
+</ol>
+<p>Semua yang diubah skrip dalam dokumen menjadi satu langkah: <kbd>Ctrl+Z</kbd> membatalkan semuanya. <b>Add Example Scripts</b> menaruh beberapa skrip contoh di menu.</p>
+<p>Skrip adalah berkas <code>.lua</code> di folder <code>scripts</code> dalam folder pengaturan; <b>Open Scripts Folder</b> membukanya. Folder di dalamnya menjadi submenu. Berkas di <code>scripts/lib</code> tidak didaftar: itu modul yang dimuat skrip dengan <code>require</code>.</p>
+
+<h2>Memberi skrip pintasan</h2>
+<p>Pilih <b>Plugin &gt; Lua Scripts &gt; Modify Shortcut...</b>, atau tab <b>Perintah plugin</b> di <b>Pengaturan &gt; Peta Pintasan</b>, lalu klik ganda skripnya. Baca lebih lanjut di <a href="/docs/customize/keyboard-shortcuts/">Pintasan keyboard</a>.</p>
+
+<h2>Konsol skrip</h2>
+<p><b>Plugin &gt; Lua Scripts &gt; Show Script Console</b> menampilkan apa yang di-<code>print</code> skrip, dan kesalahannya: klik kesalahan untuk menuju barisnya. Ketik Lua di baris paling bawah lalu tekan <kbd>Enter</kbd> untuk menjalankannya; nilai ekspresi dicetak, dan <kbd>Up</kbd> mengembalikan baris yang Anda ketik sebelumnya. <b>Stop</b> mengakhiri skrip yang terlalu lama.</p>
+
+<h2>Mengubah makro menjadi skrip</h2>
+<p><b>Makro &gt; Convert Macro to Script</b> mendaftar makro yang direkam dan yang disimpan, dan membuka yang Anda pilih sebagai skrip. Langkahnya menjadi baris seperti ini, untuk diubah sesuka Anda:</p>
+<pre><code>local function macro()
+  editor:type("- ")
+  editor:key("Down")
+  editor:key("Home")
+end
+
+npp.until_end(macro)</code></pre>
+
+<h2>Bereaksi pada peristiwa</h2>
+<p>Skrip <code>startup.lua</code> berjalan saat NotepadEX dimulai: pilih <b>Edit Startup Script</b> untuk membuatnya. Itu tempat untuk fungsi yang berjalan saat sesuatu terjadi. Contoh ini menghapus spasi di akhir baris setiap kali berkas Python disimpan:</p>
+<pre><code>npp.on("beforesave", function(doc)
+  if doc:name():match("%.py$") then
+    doc:replace("[ \\t]+$", "", { regex = true })
+  end
+end)</code></pre>
+<p>Fungsi tetap terdaftar setelah skrip selesai. Menjalankan skrip lagi menggantikannya, <b>Remove Event Handlers and Timers</b> menghapus semuanya, dan yang gagal dihapus lalu kesalahannya ditampilkan di konsol. Menjalankan NotepadEX dengan <code>-noPlugin</code> melewati <code>startup.lua</code>.</p>
+<table>
+<thead><tr><th>Peristiwa</th><th>Kapan</th><th>Fungsi menerima</th></tr></thead>
+<tbody>
+<tr><td><code>open</code>, <code>new</code></td><td>Berkas dibuka, dokumen baru dibuat</td><td>dokumennya</td></tr>
+<tr><td><code>close</code></td><td>Dokumen ditutup</td><td>namanya</td></tr>
+<tr><td><code>activate</code></td><td>Tab lain pindah ke depan</td><td>dokumennya</td></tr>
+<tr><td><code>change</code></td><td>Anda mengubah dokumen aktif</td><td>dokumennya</td></tr>
+<tr><td><code>select</code></td><td>Karet atau pilihan berpindah</td><td>dokumen, awal, akhir</td></tr>
+<tr><td><code>char</code></td><td>Sebuah karakter diketik</td><td>dokumen, karakternya</td></tr>
+<tr><td><code>beforesave</code></td><td>Tepat sebelum dokumen disimpan. Perubahannya ikut disimpan; tidak bisa menampilkan dialog</td><td>dokumennya</td></tr>
+<tr><td><code>save</code></td><td>Dokumen disimpan</td><td>dokumennya</td></tr>
+<tr><td><code>shutdown</code></td><td>NotepadEX ditutup</td><td>tidak ada</td></tr>
+</tbody>
+</table>
+
+<h2>Referensi: <code>npp</code></h2>
+<p><code>npp</code> adalah NotepadEX. Fungsinya dipanggil dengan titik.</p>
+<table>
+<thead><tr><th>Fungsi</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td><code>npp.command(name)</code></td><td>Menjalankan perintah menu, lewat jalurnya (<code>"Edit &gt; Convert Case to &gt; UPPERCASE"</code>), nama Notepad++-nya (<code>"IDM_EDIT_UPPERCASE"</code>), atau nomornya. <code>false</code> bila sedang tidak tersedia</td></tr>
+<tr><td><code>npp.search(button, options)</code></td><td>Menekan tombol dialog Temukan, misalnya <code>npp.search("replace_all", { find = "a", replace = "b", case = true })</code>, dan membiarkan dialog apa adanya. <code>false</code> bila <code>find</code> atau <code>replace</code> tidak menemukan apa pun</td></tr>
+<tr><td><code>npp.commands(filter)</code></td><td>Jalur perintah yang mengandung suatu teks</td></tr>
+<tr><td><code>npp.current()</code>, <code>npp.documents()</code></td><td>Dokumen aktif; daftar semua dokumen</td></tr>
+<tr><td><code>npp.open(path)</code>, <code>npp.new(text)</code></td><td>Membuka berkas atau dokumen baru, dan mengembalikannya</td></tr>
+<tr><td><code>npp.save_all()</code></td><td>Menyimpan semua dokumen</td></tr>
+<tr><td><code>npp.message(text, title)</code></td><td>Menampilkan pesan</td></tr>
+<tr><td><code>npp.confirm(question, title)</code></td><td>Bertanya ya atau tidak: <code>true</code> atau <code>false</code></td></tr>
+<tr><td><code>npp.prompt(question, value, title)</code></td><td>Meminta teks; <code>nil</code> bila dibatalkan</td></tr>
+<tr><td><code>npp.choose(list, title)</code></td><td>Membiarkan Anda memilih dari daftar: nomornya, atau <code>nil</code></td></tr>
+<tr><td><code>npp.status(text)</code></td><td>Menampilkan teks di bilah status</td></tr>
+<tr><td><code>npp.clipboard()</code>, <code>npp.set_clipboard(text)</code></td><td>Teks di papan klip</td></tr>
+<tr><td><code>npp.run(command_line)</code></td><td>Menjalankan program, seperti <b>Jalankan &gt; Jalankan</b></td></tr>
+<tr><td><code>npp.until_end(f)</code></td><td>Menjalankan fungsi sampai karet di akhir dokumen</td></tr>
+<tr><td><code>npp.sleep(ms)</code></td><td>Menunggu; NotepadEX tetap bisa dipakai</td></tr>
+<tr><td><code>npp.on(event, f)</code></td><td>Menjalankan fungsi pada sebuah peristiwa</td></tr>
+<tr><td><code>npp.after(ms, f)</code>, <code>npp.every(ms, f)</code></td><td>Menjalankan fungsi sekali nanti, atau berulang-ulang</td></tr>
+<tr><td><code>npp.off(handler)</code></td><td>Menghapus apa yang dikembalikan <code>on</code>, <code>after</code>, atau <code>every</code></td></tr>
+<tr><td><code>npp.languages()</code>, <code>npp.workspace_folders()</code>, <code>npp.config_dir()</code></td><td>Nama-nama bahasa, folder dari Folder sebagai Ruang Kerja, folder pengaturan</td></tr>
+<tr><td><code>npp.version</code>, <code>npp.scripts_dir</code></td><td>Versi dan folder skrip, sebagai teks</td></tr>
+</tbody>
+</table>
+
+<h2>Referensi: dokumen</h2>
+<p><code>editor</code> adalah dokumen aktif, yang mana pun saat itu. <code>npp.current()</code>, <code>npp.open()</code>, dan peristiwa memberi Anda dokumen tertentu. Fungsinya dipanggil dengan titik dua, dan sama untuk keduanya.</p>
+<p>Posisi menghitung karakter dari 0, jadi <code>editor:slice(0, 3)</code> adalah tiga karakter pertama. Baris dan kolom dihitung dari 1, seperti di bilah status. Tulis <code>\n</code> untuk baris baru: ia menjadi akhir baris milik dokumen.</p>
+<table>
+<thead><tr><th>Fungsi</th><th>Fungsinya</th></tr></thead>
+<tbody>
+<tr><td><code>text()</code>, <code>set_text(text)</code></td><td>Seluruh teks</td></tr>
+<tr><td><code>length()</code>, <code>line_count()</code></td><td>Jumlah karakter dan baris</td></tr>
+<tr><td><code>line(n)</code>, <code>set_line(n, text)</code>, <code>delete_line(n)</code></td><td>Satu baris, tanpa akhir barisnya</td></tr>
+<tr><td><code>lines(first, last)</code>, <code>set_lines(first, last, list)</code></td><td>Baris sebagai daftar; semuanya bila tanpa nomor</td></tr>
+<tr><td><code>map_lines(f)</code></td><td>Memanggil <code>f(text, number)</code> untuk tiap baris terpilih, atau tiap baris bila tidak ada pilihan. Ia mengembalikan teks baru, <code>false</code> untuk menghapus baris, atau <code>nil</code> untuk membiarkannya</td></tr>
+<tr><td><code>change_lines(f)</code></td><td>Memberi <code>f</code> daftar baris tersebut untuk diurutkan, disaring, atau diganti</td></tr>
+<tr><td><code>map_selections(f)</code></td><td>Memanggil <code>f(text)</code> untuk tiap pilihan, atau seluruh teks bila tidak ada pilihan, dan menaruh hasilnya di sana</td></tr>
+<tr><td><code>line_range()</code></td><td>Baris terpilih pertama dan terakhir</td></tr>
+<tr><td><code>slice(start, stop)</code></td><td>Teks di antara dua posisi</td></tr>
+<tr><td><code>insert(text)</code>, <code>append(text)</code>, <code>insert_at(pos, text)</code></td><td>Menyisipkan di setiap karet (menggantikan pilihan), di akhir, atau di suatu posisi</td></tr>
+<tr><td><code>replace_range(start, stop, text)</code>, <code>delete_range(start, stop)</code></td><td>Mengubah sebagian teks</td></tr>
+<tr><td><code>type(text)</code>, <code>key("Ctrl+Right")</code></td><td>Mengetik teks atau menekan tombol, seperti Anda</td></tr>
+<tr><td><code>cut()</code>, <code>copy()</code></td><td>Memotong atau menyalin pilihan</td></tr>
+<tr><td><code>caret()</code>, <code>goto_pos(pos)</code>, <code>goto_line(line, column)</code></td><td>Letak karet, dan memindahkannya</td></tr>
+<tr><td><code>selected_text()</code>, <code>selection()</code>, <code>select(start, stop)</code>, <code>select_all()</code></td><td>Pilihan: teksnya, awal dan akhirnya</td></tr>
+<tr><td><code>selections()</code>, <code>set_selections(list)</code></td><td>Semua pilihan, sebagai daftar <code>{start, stop}</code></td></tr>
+<tr><td><code>line_of(pos)</code>, <code>column_of(pos)</code>, <code>line_start(n)</code>, <code>line_end(n)</code></td><td>Mengubah posisi menjadi baris dan sebaliknya</td></tr>
+<tr><td><code>word_at(pos)</code></td><td>Awal dan akhir kata di sana</td></tr>
+<tr><td><code>find(what, options)</code></td><td>Awal dan akhir temuan pertama, lalu grupnya; <code>nil</code> bila tidak ada</td></tr>
+<tr><td><code>matches(what, options)</code></td><td>Semua temuan: <code>for start, stop, group in editor:matches(...) do</code></td></tr>
+<tr><td><code>replace(what, with, options)</code></td><td>Mengganti semua temuan dan mengembalikan jumlahnya. <code>with</code> berupa teks (<code>$1</code> adalah grup pertama) atau fungsi yang menerima temuan dan grupnya</td></tr>
+<tr><td><code>bookmarks()</code>, <code>set_bookmark(line, on)</code>, <code>clear_bookmarks()</code></td><td>Baris yang dimarkahi</td></tr>
+<tr><td><code>undo()</code>, <code>redo()</code></td><td>Satu langkah mundur atau maju</td></tr>
+<tr><td><code>name()</code>, <code>path()</code>, <code>is_dirty()</code></td><td>Nama tab, berkasnya (<code>nil</code> bila tidak ada), dan apakah ada perubahan belum disimpan</td></tr>
+<tr><td><code>language()</code>, <code>eol()</code>, <code>encoding()</code>, <code>is_read_only()</code></td><td>Apa yang ditampilkan bilah status; <code>set_language</code>, <code>set_eol("crlf")</code>, <code>set_encoding("utf-8")</code>, dan <code>set_read_only(true)</code> mengubahnya</td></tr>
+<tr><td><code>activate()</code>, <code>save()</code>, <code>save_as(path)</code>, <code>close(discard)</code></td><td>Membawa tab ke depan, menyimpannya, menutupnya. <code>close()</code> bertanya soal perubahan yang belum disimpan, <code>close(true)</code> membuangnya</td></tr>
+</tbody>
+</table>
+<p>Tombol <code>npp.search</code> adalah <code>find</code>, <code>count</code>, <code>find_all</code>, <code>find_all_open</code>, <code>replace</code>, <code>replace_all</code>, <code>replace_all_open</code>, <code>find_in_files</code>, <code>replace_in_files</code>, <code>find_in_projects</code>, <code>replace_in_projects</code>, <code>mark_all</code>, dan <code>clear_marks</code>. Opsinya berupa teks <code>find</code>, <code>replace</code>, <code>folder</code>, dan <code>filters</code>, serta, bila diatur ke <code>true</code>, <code>regex</code>, <code>extended</code>, <code>case</code>, <code>word</code>, <code>dotall</code>, <code>wrap</code>, <code>up</code>, <code>selection</code>, <code>purge</code>, <code>bookmark</code>, <code>subfolders</code>, <code>hidden</code>, dan <code>project1</code> sampai <code>project3</code>, untuk tombol yang memilikinya. Mengganti di berkas mendaftar perubahannya dulu, dan mengganti di semua dokumen terbuka bertanya, seperti dialognya.</p>
+<p>Opsi <code>find</code>, <code>matches</code>, dan <code>replace</code> berupa tabel: <code>regex</code>, <code>case</code> (cocokkan huruf besar-kecil), <code>word</code> (kata utuh), <code>dotall</code> (<code>.</code> cocok dengan ganti baris), serta <code>from</code> dan <code>to</code>, posisi rentang pencarian.</p>
+<pre><code>-- prices with a tenth more
+editor:replace([[\$(\d+)]], function(all, price)
+  return "$" .. math.floor(price * 1.1 + 0.5)
+end, { regex = true })</code></pre>
+<p>Pustaka milik Lua sendiri (<code>string</code>, <code>table</code>, <code>math</code>, <code>io</code>, <code>os</code>, <code>utf8</code>) juga tersedia. Penjelasannya ada di <a href="https://www.lua.org/manual/5.4/">manual Lua</a>.</p>

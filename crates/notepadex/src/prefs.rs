@@ -124,6 +124,8 @@ pub fn defaults(title: &str, d: &mut DialogState) {
             // nothing moves by itself until the user wants it to
             d.set_checked(crate::motion::SETTING, true);
             d.set_checked(crate::motion::NO_SMOOTH, true);
+            d.set_checked(crate::motion::FOLLOW, true);
+            d.set_checked(crate::interface_zoom::FOLLOW, true);
             d.set_checked("IDC_CHECK_SAVEALLCONFIRM", true);
         }
         _ => {}
@@ -328,6 +330,7 @@ pub fn sync_page(title: &str, d: &mut DialogState) {
             // part of it
             let still = d.checked(crate::motion::SETTING);
             grey(d, crate::motion::NO_SMOOTH, still);
+            grey(d, crate::motion::FOLLOW, still);
             crate::rendering::sync_page(d);
             // the web app has no system tray and updates itself
             grey(

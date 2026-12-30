@@ -1,0 +1,85 @@
+<!--
+title: Excalidraw dan draw.io
+seo: Sunting berkas Excalidraw dan draw.io
+description: Buat, buka, dan sunting gambar .excalidraw dan diagram .drawio di tab NotepadEX, dengan pustaka bentuk, dan ekspor ke SVG, PNG, atau PDF.
+-->
+<p>NotepadEX membuka berkas <a href="https://excalidraw.com">Excalidraw</a> dan <a href="https://www.drawio.com">draw.io</a> sebagai gambar di tab, dan menyimpannya agar program itu bisa membukanya lagi. Editornya bagian dari NotepadEX: tidak perlu browser atau akun, dan berfungsi secara offline.</p>
+<p><b>New Excalidraw Drawing</b> dan <b>New draw.io Diagram</b> di menu <b>Berkas</b> memulai satu. Kedua format punya editor terpisah, yang bekerja dengan alat dan tombol yang sama.</p>
+<figure><img src="/docs-img/excalidraw-drawing.webp" alt="Diagram bergaya gambar tangan di editor Excalidraw NotepadEX, dengan properti bentuk terpilih di kanan" width="1400" height="860" loading="lazy"><figcaption>Gambar Excalidraw dengan sebuah bentuk dipilih.</figcaption></figure>
+
+<h2>Berkas</h2>
+<table>
+<thead><tr><th>Format</th><th>Berkas</th></tr></thead>
+<tbody>
+<tr><td>Excalidraw</td><td><code>.excalidraw</code>, <code>.excalidraw.json</code></td></tr>
+<tr><td>draw.io</td><td><code>.drawio</code>, <code>.dio</code>, <code>.drawio.xml</code>, juga dengan halaman terkompresi</td></tr>
+</tbody>
+</table>
+<p>Sebuah perubahan hanya menulis bagian berkas yang bersangkutan, sehingga diagram di Git menunjukkan selisih kecil. <b>Open as Text</b> di atas diagram menampilkan JSON atau XML-nya, dan urungkan serta simpan bekerja seperti pada berkas lain.</p>
+
+<h2>Menggambar</h2>
+<table>
+<thead><tr><th>Tombol</th><th>Tool</th></tr></thead>
+<tbody>
+<tr><td><kbd>V</kbd> atau <kbd>1</kbd></td><td>Memilih dan memindahkan</td></tr>
+<tr><td><kbd>R</kbd>, <kbd>D</kbd>, <kbd>O</kbd> atau <kbd>2</kbd>, <kbd>3</kbd>, <kbd>4</kbd></td><td>Persegi panjang, belah ketupat, elips</td></tr>
+<tr><td><kbd>A</kbd>, <kbd>L</kbd> atau <kbd>5</kbd>, <kbd>6</kbd></td><td>Panah dan garis: seret, atau klik titik demi titik dan akhiri dengan <kbd>Escape</kbd></td></tr>
+<tr><td><kbd>P</kbd> atau <kbd>7</kbd></td><td>Menggambar dengan pena</td></tr>
+<tr><td><kbd>T</kbd> atau <kbd>8</kbd></td><td>Teks</td></tr>
+<tr><td><kbd>E</kbd> atau <kbd>0</kbd></td><td>Penghapus</td></tr>
+<tr><td><kbd>F</kbd></td><td>Bingkai, atau container di draw.io</td></tr>
+<tr><td><kbd>H</kbd>, atau <kbd>Space</kbd> ditahan</td><td>Bergeser</td></tr>
+<tr><td><kbd>Q</kbd></td><td>Mempertahankan alat setelah menggambar</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th>Lakukan ini</th><th>Untuk</th></tr></thead>
+<tbody>
+<tr><td>Klik ganda bentuk atau garis, atau pilih lalu tekan <kbd>Enter</kbd></td><td>Ketik teksnya; <kbd>Escape</kbd> mengakhirinya</td></tr>
+<tr><td>Seret ujung panah ke sebuah bentuk</td><td>Menempelkannya: panah mengikuti saat bentuk bergerak</td></tr>
+<tr><td>Seret bagian tengah panah siku</td><td>Memindahkan bagian itu, yang tetap di sana saat bentuk bergerak; klik ganda padanya mengembalikan panah ke jalurnya sendiri di berkas Excalidraw</td></tr>
+<tr><td>Klik panah di samping bentuk terpilih, atau seret ke bentuk lain</td><td>Menambah salinan yang tersambung, atau menyambungkan keduanya</td></tr>
+<tr><td><kbd>Ctrl+G</kbd>, <kbd>Ctrl+Shift+G</kbd></td><td>Mengelompokkan dan memisahkan</td></tr>
+<tr><td><kbd>Ctrl+D</kbd></td><td>Menduplikat</td></tr>
+<tr><td><kbd>Ctrl+]</kbd>, <kbd>Ctrl+[</kbd></td><td>Majukan, mundurkan; dengan <kbd>Shift</kbd> ke paling depan atau belakang</td></tr>
+<tr><td>Tombol panah</td><td>Menggeser pilihan sedikit</td></tr>
+<tr><td><kbd>Ctrl</kbd> dan roda, <kbd>Ctrl+0</kbd>, <kbd>Ctrl+1</kbd></td><td>Perbesar, paskan diagram, ukuran asli</td></tr>
+<tr><td><kbd>Ctrl+F</kbd></td><td>Mencari teks di diagram</td></tr>
+</tbody>
+</table>
+<p>Panel di kanan memuat warna, garis, isian, font, ukuran, dan tautan dari yang dipilih, serta tombol untuk mengurutkan dan meratakannya. Klik kanan punya lebih banyak, seperti mengunci. Tempel gambar untuk menambahkannya, atau pilih <b>Sisipkan &gt; Picture</b>.</p>
+
+<h2>Pustaka bentuk</h2>
+<p>Panel di kiri memuat bentuk untuk diklik atau diseret ke diagram, dengan kolom untuk mencarinya. Untuk draw.io ada bentuk dan penghubung umum, flowchart, UML, BPMN, dan panah. Untuk Excalidraw panel muncul setelah Anda membuka pustaka atau menyimpan pilihan sendiri.</p>
+<p><b>Sisipkan &gt; Shape Library</b> membuka berkas <code>.excalidrawlib</code> dari <a href="https://libraries.excalidraw.com">pustaka Excalidraw</a> dan berkas pustaka draw.io. Semuanya tetap di panel; aplikasi web menyimpannya di browser Anda. <b>Add to My Library</b> di menu klik kanan menyimpan pilihan untuk diagram lain berformat sama.</p>
+
+<h2>Halaman berkas draw.io</h2>
+<p>Tab di bawah diagram draw.io adalah halamannya. <b>+</b> menambah satu, dan klik kanan padanya menyalin halaman yang tampil. Klik kanan pada halaman mengganti nama, memindahkan, atau menghapusnya.</p>
+<h2 id="layers">Layer berkas draw.io</h2>
+<p><b>Layers</b>, di bawah panel kanan, mendaftar layer halaman, yang teratas di atas. Bentuk baru masuk ke layer yang Anda klik. Ikon mata menyembunyikan layer dan gembok menguncinya; <b>+</b> menambah satu, dan klik ganda mengganti namanya. Klik kanan menaikkan atau menurunkannya, memindahkan pilihan ke sana, atau menghapusnya beserta bentuknya. <b>Move to Layer</b> di menu klik kanan sebuah bentuk melakukan hal yang sama dari diagram.</p>
+
+<h2 id="line-jumps">Lompatan garis di berkas draw.io</h2>
+<p>Penghubung draw.io bisa melompati penghubung yang dilintasinya. Pilih lalu ambil <b>Arc</b>, <b>Gap</b>, <b>Sharp</b>, atau <b>Baris</b> di bawah <b>Line jumps</b> di kanan; <b>Jump size</b> menentukan lebar lompatan. Dari dua yang bersilangan, yang di depan melompat.</p>
+<figure><img src="/docs-img/drawio-diagram.webp" alt="Flowchart di editor draw.io NotepadEX, dengan bentuk di kiri, properti di kanan, dan halaman di bawah" width="1400" height="860" loading="lazy"><figcaption>Diagram draw.io dalam tema gelap.</figcaption></figure>
+
+<h2>Ekspor dan cetak</h2>
+<p><b>Ekspor</b> di atas diagram menyimpannya sebagai SVG, PNG, atau PDF, dan menyalinnya sebagai gambar atau SVG. <b>Berkas &gt; Cetak</b> mencetaknya.</p>
+
+<h2 id="convert">Mengonversi ke format lain</h2>
+<p><b>Convert</b> di atas diagram membuat darinya gambar Excalidraw, diagram draw.io, <a href="/docs/files/umlet-diagrams/">diagram UMLet</a>, atau <a href="/docs/notes/canvas/">canvas</a>, dan bisa dari tiap format ke format lainnya. Hasilnya terbuka di tab baru yang belum disimpan, dan berkas asal tetap apa adanya.</p>
+<p>Bentuk, teks, warna, grup, dan panah beserta labelnya ikut terbawa, dan panah tetap menempel. Format-format itu tidak menampung hal yang sama, jadi sebagian berubah:</p>
+<ul>
+<li>Bentuk yang tidak dimiliki format lain menjadi bentuk yang mirip, atau garis yang menyerupainya.</li>
+<li>Canvas hanya punya kartu, grup, dan panah di antaranya. Setiap bentuk berteks menjadi kartu, dan garis yang tidak menghubungkan dua bentuk tidak disertakan.</li>
+<li>UMLet punya satu warna untuk garis dan teks sebuah elemen, tanpa gambar dan tautan, serta hanya mengisi kotak, elips, dan bentuknya sendiri.</li>
+<li>Dari berkas draw.io, halaman yang tampil yang dikonversi.</li>
+</ul>
+<p>Bilah status menyebut apa yang tidak disertakan.</p>
+
+<h2>Perlu diketahui</h2>
+<ul>
+<li>Diagram ditampilkan dengan warna tema Anda, di atas latar berkas lain Anda, dan berubah bersamanya. Berkas mempertahankan warnanya sendiri: tampilannya tetap sama di program lain, saat diekspor dan dicetak. <b>Original</b> di atas diagram menampilkannya.</li>
+<li>Pustaka ikon draw.io, seperti milik penyedia awan dan jaringan, tidak disertakan. Ikonnya tampil sebagai kotak berisi nama ikon, dan tetap seperti semula di berkas.</li>
+<li>Gambar yang ditautkan berkas draw.io dari web diunduh saat diagram ditampilkan, dan menjadi bagian dari yang Anda ekspor. Berkas mempertahankan tautannya. Sebuah pengganti tampil bila tidak ada koneksi, atau bila situs web tidak mengizinkan aplikasi web membaca gambarnya.</li>
+</ul>
+<p>NotepadEX tidak berafiliasi dengan Excalidraw maupun draw.io. <b>? &gt; About Excalidraw and draw.io</b> memuat kreditnya.</p>

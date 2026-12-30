@@ -24,6 +24,8 @@ mod stages;
 pub mod testing;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests;
+#[cfg(not(target_arch = "wasm32"))]
+mod trust;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use desktop::{download_previous, go_back, helper, on_exit, previous, status, Previous};

@@ -1,0 +1,50 @@
+<!--
+title: Sunucudaki dosyalar (SFTP/SSH)
+nav: SFTP / SSH
+seo: SFTP ve SSH ile sunucu dosyaları
+description: SSH ile sunucuya göz atın, dosyalarını açıp yerine kaydedin; ssh anahtarlarınız, aracınız ve ~/.ssh/config ile.
+-->
+<p>NotepadEX, NppFTP'nin Notepad++ için yaptığı gibi SSH ile erişebildiğiniz her sunucuda dosya açar ve kaydeder. Windows, macOS ve Linux'ta çalışır.</p>
+<figure><img src="/docs-img/sftp-open.webp" alt="Sunucu ve parola alanları olan Open from Server (SFTP) iletişim kutusu"><figcaption>Open from Server (SFTP).</figcaption></figure>
+
+<h2>Dosya açma</h2>
+<ol>
+<li><b>Dosya &gt; Open from Server (SFTP)...</b> seçin (ya da komut paletinde <b>File: Open from Server</b>).</li>
+<li>Sunucuyu yazın: <code>user@host</code>, <code>user@host:port</code> ya da <code>~/.ssh/config</code> dosyanızdaki bir <code>Host</code> adı. <b>Connect</b> düğmesine tıklayın.</li>
+<li>Klasörlere göz atın (girmek için çift tıklayın, yukarı çıkmak için ⬆ ya da bir yol yazın) ve açmak için dosyaya çift tıklayın.</li>
+</ol>
+<p>Komut satırı URL de alır: <code>notepadex sftp://me@example.com/etc/nginx/nginx.conf</code>. <code>sftp://host/~/notes.txt</code> ana klasörünüzdeki bir dosyadır.</p>
+<p>Sekmenin başlık çubuğu dosyanın <code>sftp://</code> adresini gösterir. Kullandığınız sunucular ve her birinin son klasörü <b>Recent</b> altında listelenir.</p>
+
+<h2>Kaydetmek</h2>
+<ul>
+<li><b>Kaydet</b> (Ctrl+S) dosyayı sunucuya geri yazar. Dosya sahibini ve izinlerini korur.</li>
+<li>Siz açtıktan sonra biri sunucudaki dosyayı değiştirmişse NotepadEX onun sürümünün üzerine yazmadan önce sorar.</li>
+<li>Sunucuya ulaşılamadığında bir ileti alırsınız ve belge değiştirilmiş kalır: yeniden denemek için tekrar kaydedin.</li>
+<li><b>Dosya &gt; Save to Server (SFTP)...</b> geçerli belgeyi (yeni olanı da) sunucunun bir klasörüne kaydeder.</li>
+</ul>
+
+<h2>Oturum açma</h2>
+<p>NotepadEX sisteminizin <code>ssh</code> programını (Windows 10 ve sonrası, macOS ve Linux ile gelen OpenSSH) kullanır; bu yüzden anahtarlarınız, SSH aracı, <code>~/.ssh/config</code> (ana makine takma adları, kullanıcılar, bağlantı noktaları, atlama makineleri) ve <code>known_hosts</code> terminaldeki gibi çalışır.</p>
+<ul>
+<li>Önce <b>anahtarlar ve araç</b> denenir. Parola ya da araçta olmayan bir anahtarın parola ifadesi gerekirse <b>Password</b> kutusuna yazıp yeniden bağlanın. NotepadEX kapanana kadar bellekte tutulur, asla diskte değil. Parolalar OpenSSH 8.4 ya da sonrasını gerektirir (Windows 11, güncel macOS ve Linux); eskisiyle anahtar kullanın.</li>
+<li id="host-key"><b>NotepadEX yeni bir sunucuya güvenmeden önce sorar.</b> İlk bağlantıda sunucunun ana makine anahtarının parmak izini gösterir. Sağlayıcınızdan ya da yöneticinizden gelenle karşılaştırın, sonra anahtarı <code>known_hosts</code> dosyasına ekleyen <b>Trust and Connect</b> ya da <b>Don't Connect</b> düğmesine tıklayın. Siz yanıt vermeden parolanız gönderilmez. SSH ile ulaşılan uzak klasörler, git, geliştirme kapsayıcıları ve veritabanları aynı şekilde sorar, terminal de terminalde sorar.</li>
+<li>Sunucunun anahtarı sonradan değişirse NotepadEX, <code>ssh</code> gibi bağlanmayı reddeder.</li>
+<li>Soru OpenSSH 8.4 ya da sonrasını gerektirir. Eskisiyle anahtarı kabul etmek için terminalde bir kez <code>ssh</code> ile bağlanın.</li>
+<li>Windows'ta <code>ssh</code> bulunamazsa Settings &gt; System &gt; Optional features &gt; OpenSSH Client içinden yükleyin.</li>
+</ul>
+
+<h2>Nasıl çalışır</h2>
+<p>Açılan dosya bilgisayarınızda, NotepadEX'in önbellek klasöründeki (Windows'ta <code>%LOCALAPPDATA%\NotepadEX\sftp</code>, macOS'ta <code>~/Library/Caches/NotepadEX/sftp</code>, Linux'ta <code>~/.cache/notepadex/sftp</code>) bir kopyadır. Dosyalarda çalışan her şey onda çalışır: oturumlar, son dosyalar, sözdizimi vurgulama. Kaydetme kopyayı yazar, sonra sunucuya gönderir. Önbellek temizlenmişse son oturumunuzun bir dosyası sunucudan yeniden alınır. Her boyutta dosya açılabilir: büyük bir tanesi gelirken ilerlemesi Cancel düğmesiyle gösterilir ve sunucuda değişene kadar yeniden alınmaz.</p>
+
+<h2 id="shared-connection">Sunucudaki klasörde çalışma</h2>
+<p><b>Dosya &gt; Open Remote Folder (SSH)</b> ile açılan klasörün Git ve dosya komutları tek bağlantıyı paylaşır; böylece her seferinde sunucuda oturum açmazlar. Sunucu ne kadar uzaksa o kadar çok zaman kazanılır.</p>
+<ul>
+<li><b>Sunucudaki değişiklikler kendiliğinden görünür.</b> Başka bir program orada dosya oluşturur, değiştirir ya da silerse Explorer ve Git Panel birkaç saniye sonra izler. Çok büyük klasörlerde daha uzun sürer. <code>node_modules</code> içindeki, klasöre bağlı diğer disklerdeki ve geliştirme kapsayıcılarındaki değişiklikler daha yavaş görünür.</li>
+<li><b>Kopan bağlantı yeniden kurulur</b>, örneğin dizüstü uyuduktan sonra. Sunucuda bir şey değiştirilirken (commit gibi) koparsa NotepadEX bunu söyler ve yinelemez: yapılıp yapılmadığına bakın.</li>
+<li><b>Sunucuya hiçbir şey kurulmaz.</b> NotepadEX bağlantı üzerinden küçük bir kabuk betiği gönderir. Betik dosyalarını <code>/tmp</code> içindeki kendi klasöründe tutar ve bağlantı bitince onu kaldırır. Betiğin çalışamadığı sunucuda her komut kendisi oturum açar.</li>
+</ul>
+<p>Terminallerin, dil sunucularının ve dosya aktarımının kendi bağlantıları vardır.</p>
+
+<h2>Web uygulamasında</h2>
+<p>Tarayıcı SSH bağlantısı açamaz; bu yüzden web uygulaması bu komutları gösterir ama sunuculara erişemez: sunucudaki dosyalar için masaüstü uygulamasını kullanın.</p>

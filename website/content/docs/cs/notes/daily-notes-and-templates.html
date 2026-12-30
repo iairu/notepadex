@@ -1,0 +1,33 @@
+<!--
+title: Denní poznámky a šablony
+seo: Denní poznámky, zápisník a šablony
+description: Veďte v NotepadEX poznámku na každý den, pište do samočinně ukládaného zápisníku a zakládejte dokumenty ze šablon s datem a názvem.
+-->
+<h2>Denní poznámky</h2>
+<p><b>Soubor &gt; Daily Notes &gt; Today's Daily Note</b> (<kbd>Ctrl+Alt+D</kbd>) otevře poznámku pojmenovanou podle dnešního data. Poprvé v daný den se vytvoří ze šablony denní poznámky. Menu obsahuje i včerejší a zítřejší poznámku.</p>
+<figure><img src="/docs-img/daily-notes-settings.webp" alt="Nastavení Daily Notes se složkou, názvem souboru yyyy-MM-dd, šablonou a cestou k dnešní poznámce"><figcaption>Nastavení Daily Notes.</figcaption></figure>
+<p><b>Daily Notes Settings...</b> volí složku, zpočátku <code>Documents/NotepadEX/Daily notes</code>, šablonu a název souboru jako datum, například <code>yyyy-MM-dd</code>. <code>/</code> v názvu vytváří složky, například jednu pro každý měsíc.</p>
+
+<h2>Zápisník (Scratchpad)</h2>
+<p><b>Soubor &gt; Scratchpad</b> otevře jeden dokument pro rychlé poznámky. Každá změna se za chvíli uloží, takže není co ukládat ani pojmenovávat.</p>
+
+<h2 id="quick-note">Rychlá poznámka odkudkoli</h2>
+<p><kbd data-fixed="">Ctrl+Alt+Shift+M</kbd> funguje v každém programu: otevře malé okno před tím, co děláte. Napište, stiskněte <kbd>Enter</kbd> a poznámka se uchová. Okno zmizí a jste zpět, kde jste byli.</p>
+<p>Poznámka jde do dnešní denní poznámky, do zápisníku nebo do úkolů. Klikněte na požadované místo nebo stiskněte <kbd>Ctrl+1</kbd>, <kbd>Ctrl+2</kbd> nebo <kbd>Ctrl+3</kbd>. Poslední volba zůstává. Úkol přijímá slova jako <code>Call Mia tomorrow 15:00</code>, stejně jako v panelu To-Do, a v tu dobu se vám připomene. <kbd>Shift+Enter</kbd> začne nový řádek a <kbd>Esc</kbd> okno zavře a ponechá napsané na příště.</p>
+<p>NotepadEX musí běžet. Jeho okno může být minimalizované nebo v oznamovací oblasti a malé okno otevře i menu ikony v oznamovací oblasti a <b>Soubor &gt; Quick Note</b>. <b>Soubor &gt; Quick Note Settings...</b> mění nebo vypíná zkratku a umí ponechat NotepadEX v oznamovací oblasti po zavření okna. Dokud zkratku drží NotepadEX, žádný jiný program ji nedostane.</p>
+<p>V Linuxu zkratka vyžaduje desktop X11. Wayland takové zkratky nemá. Webová aplikace Rychlou poznámku nemá.</p>
+
+<h2>Šablony</h2>
+<p><b>Soubor &gt; New from Template</b> vytvoří nový dokument ze souboru ve složce šablon. Na začátek jsou tři příklady. <b>Save as Template...</b> uchová aktuální dokument jako šablonu a <b>Manage Templates...</b> je upravuje.</p>
+<p>Doplňují se tyto, každý ve dvojitých složených závorkách:</p>
+<table>
+<thead><tr><th>Název</th><th>Změní se na</th></tr></thead>
+<tbody>
+<tr><td><code>date</code>, <code>time</code>, <code>datetime</code></td><td>Teď</td></tr>
+<tr><td><code>date:dddd d MMMM yyyy</code></td><td>Datum tak, jak ho píšete, například pátek 18. prosince 2026</td></tr>
+<tr><td><code>yesterday</code>, <code>tomorrow</code></td><td>Dny okolo něj</td></tr>
+<tr><td><code>title</code>, <code>filename</code></td><td>Název dokumentu</td></tr>
+<tr><td><code>cursor</code></td><td>Kam přijde kurzor</td></tr>
+</tbody>
+</table>
+<p>Webová aplikace uchovává denní poznámky, šablony a zápisník v prohlížeči.</p>

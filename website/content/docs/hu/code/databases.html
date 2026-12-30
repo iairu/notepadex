@@ -1,0 +1,106 @@
+<!--
+title: Adatbázisok
+nav: Adatbázisok
+seo: SQL-adatbázisok böngészése és lekérdezése
+description: Böngésszen és tervezzen SQLite, PostgreSQL, MySQL és SQL Server adatbázisokat a NotepadEX-ben: sorok, táblák, diagram, SQL és lekérdezési tervek.
+-->
+<p>A(z) <b>Nézet &gt; Database</b> egy panelt nyit meg SQLite-fájlokhoz, valamint PostgreSQL, MySQL, MariaDB és Microsoft SQL Server adatbázisokhoz. Felsorolja a tábláikat, megmutatja a soraikat, és lefuttatja a dokumentumba írt SQL-t. <a href="#design">SQL nélkül is készíthet és módosíthat táblákat</a>, és megnézheti, <a href="#diagram">hogyan kapcsolódnak</a>. Az asztali programban érhető el; a böngésző nem tud adatbázisokhoz csatlakozni.</p>
+<figure><img src="/docs-img/database-grid.webp" alt="A Database panel: bal oldalon egy SQLite-fájl táblái, jobb oldalon a customers tábla sorai rácsban, egy cella módosítva, egy sor törlésre jelölve"><figcaption>Egy SQLite-fájl táblája, két még nem commitolt módosítással.</figcaption></figure>
+
+<h2>Adatbázis megnyitása</h2>
+<ul>
+<li><b>SQLite-fájl:</b> nyissa meg mint bármely más fájlt, vagy válassza a panelen a(z) <b>Új &gt; Open SQLite File</b> parancsot. A(z) <b>New SQLite File</b> üres fájlt hoz létre.</li>
+<li><b>Szerver:</b> válassza a(z) <b>Új &gt; New Connection</b> parancsot, válasszon PostgreSQL, MySQL vagy SQL Server típust, és adja meg a kiszolgálót, a felhasználót, a jelszót és az adatbázis nevét.</li>
+</ul>
+<p>A(z) <b>Encryption</b> automatikus: a más gépre irányuló kapcsolatok titkosítottak, és a szerver tanúsítványát ellenőrzi, az ehhez a géphez kapcsolódók nem titkosítottak. Magánhitelesítő tanúsítványát használó szerverhez válassza ki a hitelesítő PEM-fájlját itt: <b>CA certificate</b>. A(z) <b>Read-only</b> bekapcsolásakor a módosító utasítások meghiúsulnak.</p>
+
+<h2 id="sql-server">Csatlakozás SQL Serverhez</h2>
+<ul>
+<li>A szerver nevét ide írja: <b>Host</b>. Megnevezett példánynál ezt írja: <code>server\instance</code>; a NotepadEX a szerver SQL Server Browser szolgáltatásától kéri le a portot.</li>
+<li>Adja meg egy SQL Server-bejelentkezés felhasználónevét és jelszavát. Windowson hagyja üresen a(z) <b>User</b> mezőt, ha a Windows-fiókjával szeretne bejelentkezni.</li>
+<li>Dokumentumban a külön sorban álló <code>GO</code> lezár egy köteget, mint a Microsoft eszközeiben.</li>
+</ul>
+
+<h2 id="ssh">Csatlakozás SSH-n keresztül</h2>
+<p>Ha az adatbázist csak egy másik szerver éri el, adja meg azt a szervert a kapcsolat ablakában a(z) <b>Through SSH</b> mezőben: <code>user@server</code>, <code>user@server:port</code> vagy egy név a(z) <code>~/.ssh/config</code> fájlból. A(z) <b>Host</b> ekkor az adatbázis címe az SSH-szerver szemszögéből; hagyja üresen, ha az adatbázis azon a szerveren fut.</p>
+<ul>
+<li>A NotepadEX a rendszer <code>ssh</code> programját használja, így a kulcsai, az SSH-ügynök és az ismert gazdagépek ugyanúgy működnek, mint terminálban.</li>
+<li>Ha a szerver elutasítja a bejelentkezést, a NotepadEX jelszót vagy a kulcs jelmondatát kéri. A NotepadEX bezárásáig a memóriában marad.</li>
+<li>Más gépen lévő MySQL-szerver tanúsítványa SSH-n keresztül nem ellenőrizhető. Állítsa a(z) <b>Encryption</b> beállítást <b>On, accept any certificate</b> vagy <b>Off</b> értékre; az SSH-szerverig vezető út mindkét esetben titkosított.</li>
+</ul>
+
+<h2>Jelszavak</h2>
+<p>A jelszót futásonként egyszer kéri, és a memóriában tartja. Jelölje be a(z) <b>Save it in the system's credential store</b> lehetőséget, hogy a Windows Hitelesítőadat-kezelőben, a macOS Kulcskarikában vagy a linuxos kulcstartóban maradjon. A NotepadEX soha nem írja fájlba, és ahol nincs hitelesítőadat-tár, nem menthető.</p>
+
+<h2>Táblák böngészése</h2>
+<ul>
+<li>Kattintson egy tábla nyilára az oszlopai, indexei és idegen kulcsai megtekintéséhez.</li>
+<li>Kattintson duplán egy táblára a sorai megtekintéséhez, egyszerre 200-at. Rendezéshez kattintson az oszlop nevére, szűréshez írjon feltételt a(z) <b>WHERE</b> után.</li>
+<li>Kattintson jobb gombbal egy értékre, hogy kimásolja azt vagy a sorát, vagy a(z) <b>Show Value</b> paranccsal a teljes értéket lássa.</li>
+<li>Kattintson jobb gombbal egy táblára, és válassza a(z) <b>Show Definition</b> parancsot, amely a(z) <code>CREATE</code> utasítását dokumentumként nyitja meg.</li>
+</ul>
+
+<h2>Sorok módosítása</h2>
+<ol>
+<li>Kattintson duplán egy tábla cellájára, és gépeljen. Az <kbd>Enter</kbd> elfogadja az új értéket, a(z) <kbd>Tab</kbd> a következő cellára lép, az <kbd>Esc</kbd> változatlanul hagyja a cellát. A hosszú vagy többsoros érték ablakban nyílik meg.</li>
+<li>Kattintson jobb gombbal egy cellára: <b>Set to NULL</b>, <b>Set to Empty Text</b>, <b>Undo Change</b> és <b>Delete Row</b>. A(z) <b>Add Row</b> új sort hoz létre; az érintetlenül hagyott cellák az oszlop alapértékét kapják.</li>
+<li>Válassza a(z) <b>Commit Changes</b> parancsot az SQL megtekintéséhez, majd a(z) <b>Commit</b> parancsot a futtatásához.</li>
+</ol>
+<figure><img src="/docs-img/database-review.webp" alt="A Commit Changes ablak egy DELETE és egy UPDATE utasítással, valamint a Commit, Copy, Open as Document és Cancel gombokkal"><figcaption>Futtatás előtt látja az SQL-t.</figcaption></figure>
+<p>Commit előtt semmi nem íródik ki. Vagy minden módosítás megtörténik, vagy egyik sem: ha egy utasítás meghiúsul, vagy a sora eltűnt, a többi visszavonódik, a módosításai pedig a rácsban maradnak. Ha tranzakció van nyitva, a módosítások annak részévé válnak. A nem commitolt módosítások elvesznek a NotepadEX bezárásakor.</p>
+<p>A sorokat az elsődleges kulcsuk alapján találja meg, ezért kulcs nélküli táblában csak sorokat adhat hozzá. A nézetek, a generált oszlopok és az írásvédett kapcsolatok nem módosíthatók.</p>
+
+<h2 id="design">Táblák készítése és módosítása SQL nélkül</h2>
+<ol>
+<li>Válassza a panelen a(z) <b>Design &gt; New Table</b> parancsot, vagy kattintson jobb gombbal egy táblára a(z) <b>Design Table</b> paranccsal.</li>
+<li>Töltse ki az oszlopokat: név, típus, része-e az elsődleges kulcsnak, kötelező-e, magától számlál-e, és mi az alapértéke. Alattuk adhat hozzá idegen kulcsokat és indexeket.</li>
+<li>Válassza a(z) <b>Review SQL</b> parancsot az utasítások megtekintéséhez, majd futtassa őket.</li>
+</ol>
+<figure><img src="/docs-img/database-design.webp" alt="A Design Table ablak az orders táblához: oszlopok, a customers táblára mutató idegen kulcs, valamint gombok oszlopok, idegen kulcsok és indexek hozzáadásához"><figcaption>Egy tábla oszlopai, idegen kulcsai és indexei.</figcaption></figure>
+<p>Semmi nem változik, amíg nem futtatja az utasításokat. Ha az egyik meghiúsul, mind visszavonódik, és az ablak a hibával nyitva marad. A MySQL nem tudja visszavonni az ilyen módosításokat: az üzenet ekkor megmondja, hány utasítás történt már meg.</p>
+<p>Az SQLite csak kevés dolgot tud helyben módosítani. A többinél a NotepadEX újra létrehozza a táblát, és átmásolja a sorait. Megtagadja, ha a táblán van valami, amit az ablak nem mutat, és elveszne, például egy <code>CHECK</code> szabály.</p>
+<p>A jobb gombos menü <b>Drop Table</b> parancsa törli a táblát a soraival együtt, miután megmutatta az SQL-t. Írásvédett kapcsolaton a táblák nem módosíthatók.</p>
+
+<h2 id="diagram">A táblák kapcsolatainak megtekintése</h2>
+<p>A(z) <b>Design &gt; Show Diagram</b> kirajzolja a táblákat az oszlopaikkal, és minden idegen kulcshoz egy vonalat. A kitöltött pont az elsődleges kulcsot jelöli. A vonal háromágú vége az az oldal, amelyen sok sor lehet, a vonás pedig az egysoros oldal.</p>
+<figure><img src="/docs-img/database-diagram.webp" alt="Egy bolt hét táblájának diagramja: vonalak a customers táblától az orders és az addresses, az orders táblától az order items, valamint a suppliers táblától a products felé"><figcaption>Egy bolt táblái.</figcaption></figure>
+<ul>
+<li>Húzza a táblát az áthelyezéséhez. A helyét megjegyzi; a(z) <b>Arrange</b> mindet újra elrendezi.</li>
+<li>A mozgáshoz húzza a hátteret vagy görgessen, a nagyításhoz görgetés közben tartsa lenyomva a(z) <kbd>Ctrl</kbd> billentyűt. A(z) <b>Show All</b> mindent beilleszt az ablakba.</li>
+<li>Vigye a mutatót egy táblára a kapcsolatai kiemeléséhez, vagy egy vonalra, hogy lássa az oszlopait és azt, mi történik törléskor.</li>
+<li>Húzzon egy oszlop pontjából egy másik tábla oszlopához, hogy összekapcsolja őket. A tábla ablaka az új idegen kulccsal nyílik meg.</li>
+<li>Kattintson duplán egy táblára a módosításához, vagy jobb gombbal a sorai megtekintéséhez vagy a törléséhez.</li>
+<li>A(z) <b>Export SVG</b> képként menti a diagramot dokumentumokhoz és weboldalakhoz.</li>
+</ul>
+
+<h2>SQL futtatása dokumentumból</h2>
+<p>Válassza ki a kapcsolatot a panel tetején. SQL-dokumentumban a(z) <kbd>Ctrl+Shift+Enter</kbd> a kijelölést vagy a kurzornál lévő utasítást futtatja. A(z) <b>Futtatás &gt; SQL &gt; Run All Statements</b> a teljes dokumentumot futtatja, és az első hibánál megáll.</p>
+<p>Minden sorokat adó utasításnak külön lapja van. A(z) <b>Messages</b> lap minden utasítást felsorol az idejével és a módosított sorok számával; kattintson egy hibára, hogy a kapcsolódó helyre ugorjon. A(z) <b>Stop</b> leállítja a túl sokáig futó utasítást. Nyitott tranzakció esetén a panelen a(z) <b>Commit</b> és a(z) <b>Rollback</b> látható.</p>
+
+<h2 id="dangerous">A NotepadEX kérdez a sokat törlő SQL előtt</h2>
+<p>Egy dokumentum SQL-jének futtatása előtt a NotepadEX megmutatja a könnyen megbánható utasításokat, és a(z) <b>Futtatás</b> gombra vár:</p>
+<ul>
+<li><code>DROP</code>, valamint oszlopot vagy partíciót törlő <code>ALTER TABLE</code>.</li>
+<li><code>TRUNCATE</code>.</li>
+<li><code>DELETE</code> és <code>UPDATE</code> a(z) <code>WHERE</code> feltétel nélkül.</li>
+</ul>
+<p>Szkriptnél egyszer kérdez, az első utasítás futása előtt. Ha a(z) <b>Mégse</b> lehetőséget választja, semmi nem fut le.</p>
+<p>Jelölje be a(z) <b>Production</b> lehetőséget a kapcsolat ablakában, ha ott drágák a hibák. A NotepadEX ekkor megjelöli a kapcsolatot a panelen, és minden módosító utasítás előtt kérdez, például egy <code>INSERT</code> vagy egy <code>CREATE</code> előtt.</p>
+<p>A NotepadEX az utasítás szavai alapján dönt. Nem látja, mit tesz egy tárolt eljárás vagy függvény a meghíváskor, sem a szkript által futás közben összerakott SQL-t. A módosítások kizárásához inkább jelölje be a(z) <b>Read-only</b> lehetőséget.</p>
+
+<h2 id="names">Tábla- és oszlopnevek gépelés közben</h2>
+<p>SQL-dokumentumban az automatikus kiegészítés listája a kulcsszavak fölött a csatlakoztatott adatbázis neveit kínálja:</p>
+<ul>
+<li><code>FROM</code>, <code>JOIN</code>, <code>UPDATE</code> vagy <code>INTO</code> után: a tábláit és nézeteit.</li>
+<li>Az utasítás többi részében: az utasításban használt táblák oszlopait. A két táblában is meglévő oszlopot a táblájával együtt írja.</li>
+<li><code>o.</code> után: annak a táblának az oszlopait, amelyet az utasítás <code>o</code> néven hív. Az allekérdezések és a(z) <code>WITH</code> lekérdezések is működnek.</li>
+</ul>
+<p>Az idézőjelet igénylő nevek megkapják azt. A lista gépelés közben vagy a(z) <kbd>Ctrl+Space</kbd> billentyűkkel nyílik meg. A panel tetején kiválasztott kapcsolatot követi, és csak amíg az csatlakoztatva van. Ha valaki más módosította a táblákat, használja a(z) <b>Refresh</b> parancsot a kapcsolat jobb gombos menüjében.</p>
+
+<h2 id="plans">Miért lassú egy lekérdezés</h2>
+<p>A panel <b>Explain &gt; Show Plan</b> vagy a(z) <b>Futtatás &gt; SQL &gt; Explain Statement</b> parancsa futtatás nélkül megmutatja, milyen lépéseket tesz az adatbázis a kurzornál lévő utasításhoz. A teljes táblát olvasó lépések meg vannak jelölve: ott segíthet egy index.</p>
+<p>A(z) <b>Explain &gt; Run and Measure</b> futtatja a lekérdezést, és megmutatja minden lépés idejét és sorait. A sorokat kiemeli, ahol az adatbázis egészen más számra számított. A módosító utasítást elutasítja, az SQLite pedig nem tudja mérni a lépéseit. A MySQL a 8.0.18-as verziótól tudja.</p>
+<p>Minden terv külön lapon marad, így összevetheti a következővel. A(z) <b>Open as Document</b> a tervet úgy adja, ahogy az adatbázis kiírta.</p>
+
+<h2>Eredmények exportálása</h2>
+<p>A(z) <b>Exportálás</b> CSV, TSV, JSON, Markdown-tábla vagy SQL <code>INSERT</code> utasítások formájában írja ki a sorokat fájlba, a vágólapra vagy új dokumentumba. Táblánál a(z) <b>All Rows to File</b> a szűrőnek megfelelő összes sort exportálja, nem csak a látható oldalt.</p>

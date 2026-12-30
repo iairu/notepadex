@@ -12,7 +12,17 @@ description: Activez Affichage > Markdown Preview pour voir le Markdown rendu à
 <li>Choisissez <b>Affichage &gt; Markdown Preview</b>, ou lancez <b>View: Markdown Preview</b> depuis la <a href="/docs/customize/title-bar-and-palette/">palette de commandes</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>L’aperçu suit le document Markdown actif, quel qu’il soit. Choisissez à nouveau la commande pour le fermer.</li>
 </ol>
-<p>L’aperçu affiche les titres, listes, tableaux, listes de tâches, blocs de code, citations et liens. Un fichier est considéré comme du Markdown d’après son extension, ou quand vous réglez son langage sur Markdown.</p>
+<p>L’aperçu rend les titres, listes, tableaux, listes de tâches, blocs de code, citations et liens. Il montre aussi ce que fait <a href="/docs/notes/live-markdown/">Live Markdown Editing</a> : les encadrés comme <code>&gt; [!warning] Title</code> avec leur couleur, le texte <code>==highlighted==</code>, <code>&lt;u&gt;</code>, <code>&lt;sup&gt;</code>, <code>&lt;sub&gt;</code> et <code>&lt;kbd&gt;</code>, les <code>#tags</code>, et les <code>[[note links]]</code>, qui ouvrent la note quand vous cliquez dessus. Un fichier compte comme Markdown par son extension, ou quand vous choisissez Markdown comme langage.</p>
+
+<h2 id="web-pictures">Images du web et de serveurs réseau</h2>
+<p>Une image sur le web indique à son site que vous avez ouvert le document. Une image sur un serveur réseau (<code>\\server\share</code>) peut amener Windows à envoyer vos identifiants à ce serveur. Aucune des deux n’est donc chargée d’office. Une barre en bas de la fenêtre nomme les sites et serveurs à la place :</p>
+<ul>
+<li><b>Show</b> charge les images web de ces sites jusqu’à la fermeture de NotepadEX.</li>
+<li><b>Always Show</b> charge désormais toutes les images web. Pour revenir en arrière, désactivez <b>Show web pictures without asking</b> dans <b>Préférences &gt; Cloud &amp; Lien</b>.</li>
+<li><b>Show...</b> pour un serveur réseau demande d’abord avec <a href="/docs/files/sessions-and-backup/#network-paths">Network Path Warning</a>.</li>
+<li><b>Not Now</b> masque la barre pour ces sites ou serveurs jusqu’à la fermeture de NotepadEX.</li>
+</ul>
+<p>Les images dans des fichiers de votre ordinateur s’affichent comme avant, de même que celles du serveur depuis lequel vous avez ouvert le document. Cela vaut aussi pour <a href="/docs/notes/live-markdown/">Live Markdown Editing</a>, les enregistrements dans les notes, les canevas, les diagrammes, les pull requests et issues, et les réponses de l’IA. Un export omet ce qui n’a pas été autorisé et le liste.</p>
 
 <h2>Cocher les listes de tâches dans l’aperçu</h2>
 <p>Les cases d’une liste de tâches (<code>- [ ] item</code>) peuvent être cochées dans l’aperçu, et le document suit : <code>[ ]</code> devient <code>[x]</code> dans le texte, en une étape que vous pouvez annuler.</p>

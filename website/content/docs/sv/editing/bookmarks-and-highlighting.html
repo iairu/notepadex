@@ -40,6 +40,16 @@ description: Bokmärk rader i NotepadEX, markera alla sökträffar, färga ord m
 <h2>Förändringshistorik</h2>
 <p>Marginalen visar vilka rader du har ändrat sedan filen öppnades: orange för ändringar som inte sparats än, grönt för sparade ändringar. <b>Sök &gt; Förändringshistorik</b> hoppar till nästa eller föregående ändring, eller rensar historiken. Typ av markering ställs in i <b>Inställningar &gt; Marginaler/kantlinjer &gt; Förändringshistorik</b>. För ändringar jämfört med git, se <a href="/docs/code/git/">Git</a>.</p>
 
+<h2 id="partial-opacity">Tona ner det som är committat eller sparat</h2>
+<p><b>Inställningar &gt; Redigering 1 &gt; Show saved or committed text in partial opacity</b> gör gammal text blekare, så att det du har skrivit sedan dess framträder:</p>
+<ul>
+<li><b>No (default)</b> all text ser likadan ut.</li>
+<li><b>Committed</b> text som är som i senaste git-committen är blek. Det du har lagt till sedan dess är inte det, sparat eller osparat.</li>
+<li><b>Saved</b> sparad text är blek. Det du har skrivit sedan senaste sparningen är inte det.</li>
+<li><b>Committed (Markdown only)</b> och <b>Saved (Markdown only)</b>: detsamma, men bara i Markdown-dokument.</li>
+</ul>
+<p>Det fungerar även inom en rad: lägg in ett ord i en gammal mening, så framträder bara det ordet. Text ser ut som vanligt där NotepadEX inte kan veta: utanför ett git-repo, i ett dokument som ännu inte har någon fil, och med <b>Saved</b> i ett dokument som kom tillbaka med osparade ändringar från förra sessionen, tills du sparar det. I <code>settings.json</code> är det <code>partial_opacity_text</code> under <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> eller <code>saved_markdown</code>.</p>
+
 <h2>Dölj rader</h2>
 <p><b>Visa &gt; Dölj rader</b> (<kbd>Alt+H</kbd>) döljer de markerade raderna. Två pilar i marginalen markerar platsen; klicka på dem för att visa raderna igen.</p>
 

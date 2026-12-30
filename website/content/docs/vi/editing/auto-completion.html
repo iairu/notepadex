@@ -4,14 +4,15 @@ nav: Tự động hoàn thành
 seo: Tự động hoàn thành và gợi ý tham số
 description: Bật hoàn thành từ và hàm trong NotepadEX, xem gợi ý tham số, hoàn thành đường dẫn, tự đóng ngoặc và dấu nháy, và dùng máy chủ ngôn ngữ.
 -->
-<p>NotepadEX cung cấp hai kiểu hoàn thành. Kiểu cổ điển hoàn thành các từ trong tài liệu và các hàm trong tệp API của ngôn ngữ, như trong Notepad++. Khi có một <a href="/docs/code/language-servers/">máy chủ ngôn ngữ</a> chạy cho tệp, các gợi ý của nó, kèm kiểu và tài liệu, sẽ được thêm vào danh sách.</p>
+<p>NotepadEX có hai kiểu hoàn thành. Kiểu cổ điển hoàn thành các từ của tài liệu và các hàm trong tệp API của ngôn ngữ, như Notepad++. Khi có <a href="/docs/code/language-servers/">máy chủ ngôn ngữ</a> chạy cho tệp, gợi ý của nó, kèm kiểu và tài liệu, nhập vào danh sách. Ngôn ngữ không có máy chủ, như Batch và AutoIt, lấy gợi ý từ bộ máy tích hợp trong NotepadEX.</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="Một tệp Go với danh sách hoàn thành mở sau fmt.Pr, liệt kê Print, Printf, Println và các hàm khác cùng chữ ký, và một gạch chân chẩn đoán phía trên"><figcaption>Gợi ý hoàn thành từ máy chủ ngôn ngữ Go, kèm chữ ký của từng hàm.</figcaption></figure>
 
 <figure><img src="/docs-img/prefs-auto-completion.webp" alt="Trang Tự động hoàn thành của Sở thích với tự động hoàn thành mỗi khi nhập, hoàn thành hàm và từ, ký tự bắt đầu, phím Chèn phần được chọn và các cặp Tự động chèn"><figcaption>Sở thích &gt; Tự động hoàn thành.</figcaption></figure>
 
 <h2>Hoàn thành khi gõ</h2>
 <p>Trong <b>Sở thích &gt; Tự động hoàn thành</b>, đánh dấu <b>Bật tự động hoàn thành mỗi khi nhập</b> và chọn <b>Hoàn thành hàm</b>, <b>Hoàn thành từ</b> hoặc <b>Hoàn thành từ và hàm</b>, cùng với số ký tự gõ vào trước khi danh sách xuất hiện. <b>Mặc kệ số</b> loại các con số ra khỏi danh sách từ.</p>
-<p>Trong danh sách, <kbd>Enter</kbd> hoặc <kbd>Tab</kbd> chèn mục đang chọn (trang thiết đặt quy định phím nào được dùng), và <kbd>Esc</kbd> đóng danh sách.</p>
+<p><b>Hoàn thành hàm</b> đưa ra các hàm và từ khóa của ngôn ngữ, từ danh sách Notepad++ cung cấp cho 34 ngôn ngữ, trong đó có C, C++, C#, Java, PHP, Python, Lua, Perl, SQL và PowerShell. Với ngôn ngữ của riêng bạn, đặt một danh sách theo định dạng Notepad++ vào thư mục <code>autoCompletion</code> của thư mục thiết đặt, đặt tên theo ngôn ngữ (<code>My language.xml</code>); tệp trùng tên với tệp có sẵn (<code>python.xml</code>) thay thế nó. NotepadEX đọc chúng một lần, nên hãy khởi động lại sau khi đổi.</p>
+<p>Trong danh sách, <kbd>Enter</kbd> hoặc <kbd>Tab</kbd> chèn mục đang chọn (trang thiết đặt quyết định phím nào), còn <kbd>Esc</kbd> đóng danh sách. <a href="/docs/editing/snippets/">Snippet</a> cũng có trong danh sách.</p>
 
 <h2>Hoàn thành theo yêu cầu</h2>
 <table>
@@ -24,6 +25,7 @@ description: Bật hoàn thành từ và hàm trong NotepadEX, xem gợi ý tham
 <tr><td>Hoàn thành đường dẫn</td><td><kbd>Ctrl+Alt+Space</kbd></td></tr>
 </tbody>
 </table>
+<p>Gợi ý tham số cho thấy cách gọi hàm, với các hàm trong danh sách của ngôn ngữ có ghi tham số và các hàm định nghĩa trong tài liệu. Nó đánh dấu tham số đang chứa con trỏ, tiến lên khi bạn gõ <code>,</code>, và hiện hàm bao ngoài khi bạn rời một lời gọi lồng.</p>
 <p>Khi có máy chủ ngôn ngữ, <kbd>Ctrl+Space</kbd> hiển thị gợi ý của máy chủ, và gợi ý tham số tự mở khi bạn gõ <code>(</code> hoặc <code>,</code>, với tham số hiện tại được in đậm.</p>
 
 <h2>Cặp ký tự và thẻ</h2>

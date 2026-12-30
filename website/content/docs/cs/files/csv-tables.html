@@ -1,0 +1,87 @@
+<!--
+title: Tabulky CSV a Markdown
+seo: CSV jako tabulkový procesor a tabulky Markdown
+description: Upravujte soubory CSV, TSV a Excel jako v tabulkovém procesoru, se vzorci, filtry, grafy a kontingenčními tabulkami, a tabulky Markdown při psaní.
+-->
+<h2>Soubory CSV jako tabulka</h2>
+<p><b>Zobrazit &gt; CSV Table View</b> zobrazí aktivní soubor CSV nebo TSV jako tabulkový list v jeho vlastní kartě. Každá karta si volbu pamatuje, i po restartu. <b>Open as Text</b>, nebo tentýž příkaz znovu, se vrátí k textu s kurzorem v buňce, kterou jste měli vybranou. Změna v tabulce je jeden krok zpět dokumentu. Zapisují se jen pole, která změníte; zbytek souboru zůstane, jak je.</p>
+<figure><img src="/docs-img/csv-table.webp" alt="CSV Table View se seznamem cest v kartě souboru, vybraný blok buněk a pod ním jejich součet a průměr"><figcaption>Soubor CSV jako tabulkový list ve vlastní kartě.</figcaption></figure>
+<ul>
+<li>Tlačítka se šipkami vedle písmene sloupce podle něj řadí: vzestupně, sestupně a zpět jako v souboru. Soubor si své pořadí ponechá, dokud nekliknete na <b>Apply Sort to File</b>.</li>
+<li><b>Filter</b> zobrazí jen řádky s textem, který napíšete. Chcete-li filtrovat <a href="#filters">jeden sloupec</a>, použijte trychtýř vedle jeho písmene.</li>
+<li><b>Ohraničení</b> se najde sám. Při špatném odhadu zvolte čárku, středník, tabulátor nebo svislítko a zaškrtněte <b>First row is header</b>, pokud jím první řádek je: záhlaví pak zůstane na očích.</li>
+<li>Tažením okraje písmene sloupce změníte jeho šířku, dvojklikem ji přizpůsobíte textu.</li>
+<li>Tažením posuvníků vpravo a dole se dostanete na libovolný řádek a sloupec. Písmena sloupců, záhlaví a čísla řádků zůstávají na očích.</li>
+<li><b>Najít &gt; Najít</b> prohledá soubor a vybere buňku s nálezem.</li>
+<li>Chcete-li vidět text i tabulku vedle sebe, klikněte pravým tlačítkem na kartu a zvolte <b>Vytvořit kopii v druhém pohledu</b>: jedno zobrazení může ukazovat tabulku a druhé text.</li>
+</ul>
+
+<h3 id="cells">Výběr a psaní</h3>
+<ul>
+<li>Tažením přes buňky, nebo podržením <kbd>Shift</kbd> při kliknutí či šipce, vyberete blok. Číslo řádku a písmeno sloupce ho vyberou celý.</li>
+<li>Psaním nahradíte buňku. <kbd>F2</kbd> nebo dvojklik upraví její text, stejně jako pole nad tabulkou. <kbd>Enter</kbd> jde dolů, <kbd>Tab</kbd> doprava a <kbd>Esc</kbd> ponechá buňku, jak byla.</li>
+<li><kbd>Ctrl</kbd> se šipkou skočí na konec vyplněných buněk. <kbd>Home</kbd>, <kbd>End</kbd>, <kbd>Page Up</kbd> a <kbd>Page Down</kbd> fungují jako v jiných tabulkových procesorech a <kbd>Ctrl+Space</kbd> a <kbd>Shift+Space</kbd> vybírají sloupce a řádky.</li>
+<li>Řádek a sloupec označené <b>+</b> jsou prázdné: napsáním do nich přidáte nový.</li>
+</ul>
+
+<h3 id="blocks">Kopírování, vkládání a vyplňování</h3>
+<ul>
+<li>Bloky buněk vyjímejte, kopírujte a vkládejte, i z a do Excelu, LibreOffice a Google Sheets. Tabulka se zvětší, když blok potřebuje víc místa.</li>
+<li>Vložením jedné hodnoty do většího výběru ho vyplníte celý. <kbd>Ctrl+D</kbd> zopakuje první vybraný řádek v těch pod ním a <kbd>Del</kbd> buňky vyprázdní.</li>
+</ul>
+
+<h3 id="rows-and-columns">Řádky a sloupce</h3>
+<p>Tlačítka <b>Vložení</b> a <b>Odstranit</b> a nabídka po kliknutí pravým tlačítkem přidávají a mažou tolik řádků nebo sloupců, kolik je vybráno. Vzorce sledují buňky, na které odkazují.</p>
+
+<h3 id="formulas">Součty a vzorce</h3>
+<p>Řádek pod tabulkou ukazuje součet, průměr, nejmenší, největší a počet vybraných buněk. <b>Σ Sum</b> zapíše takový součet pod vybrané buňky, nebo pod celý sloupec, když je vybraná jedna buňka.</p>
+<p>Buňka začínající <code>=</code> je vzorec: <code>=B2*C2</code>, <code>=SUM(D2:D20)</code>, <code>=IF(C2&gt;10,"many","few")</code>. V souboru zůstává vzorec, který při otevření vypočítají i Excel a LibreOffice, a tabulka ukazuje výsledek. Při psaní vzorce klikněte nebo táhněte přes buňky, čímž je do něj vložíte. <code>$</code> drží odkaz na místě při kopírování vzorce, jako v <code>$B$1</code>.</p>
+<ul>
+<li>Čísla: <code>SUM</code>, <code>AVERAGE</code>, <code>MIN</code>, <code>MAX</code>, <code>MEDIAN</code>, <code>PRODUCT</code>, <code>COUNT</code>, <code>COUNTA</code>, <code>COUNTBLANK</code>, <code>SUMIF</code>, <code>COUNTIF</code>, <code>AVERAGEIF</code>, <code>ROUND</code>, <code>ROUNDUP</code>, <code>ROUNDDOWN</code>, <code>TRUNC</code>, <code>INT</code>, <code>ABS</code>, <code>SQRT</code>, <code>POWER</code>, <code>MOD</code></li>
+<li>Podmínky: <code>IF</code>, <code>IFERROR</code>, <code>AND</code>, <code>OR</code>, <code>NOT</code></li>
+<li>Text: <code>CONCAT</code>, <code>LEFT</code>, <code>RIGHT</code>, <code>MID</code>, <code>LEN</code>, <code>UPPER</code>, <code>LOWER</code>, <code>TRIM</code> a <code>&amp;</code> pro spojování textů</li>
+</ul>
+<p>V souboru, jehož čísla mají desetinnou čárku, například <code>2,5</code>, ji používají i vzorce, se středníky mezi argumenty: <code>=ROUND(A2*1,2;1)</code>.</p>
+<p>Pro program, který vzorce neumí číst, vyberte buňky a z nabídky po kliknutí pravým tlačítkem zvolte <b>Replace Formulas with Results</b>.</p>
+
+<h2 id="filters">Filtrování podle sloupce</h2>
+<p>Trychtýř vedle písmene sloupce otevře filtr daného sloupce. Zvolte podmínku, například <b>Contains</b>, <b>Is more than</b> nebo <b>Is between</b>, nebo zrušte zaškrtnutí hodnot, které nechcete vidět. Hledání najde hodnotu v dlouhém seznamu a číslo vedle každé říká, kolik řádků ji má.</p>
+<figure><img src="/docs-img/csv-filter.webp" alt="Filtr sloupce Region s nezaškrtnutou hodnotou East a zaškrtnutými ostatními třemi regiony"><figcaption>Řádky regionu East jsou skryté.</figcaption></figure>
+<p>Řádek se zobrazí, když projde filtry všech sloupců. Barevný trychtýř je zapnutý filtr a <b>Clear Filters</b> je všechny zruší. Filtry skrývají řádky jen v tabulce: v souboru zůstávají všechny.</p>
+
+<h2 id="pivot-tables">Kontingenční tabulky</h2>
+<p><b>Pivot Table</b> nahoře v tabulce seskupí řádky podle hodnot sloupce a sečte jiný. Zvolte, co tvoří <b>Rows</b>, co tvoří <b>Columns</b>, pokud nějaké chcete, a co vypočítat v <b>Values</b>: součet, počet, průměr, nejmenší, největší nebo počet různých hodnot. Data jako <code>2026-12-24</code> lze seskupit po měsících, čtvrtletích nebo letech.</p>
+<figure><img src="/docs-img/csv-pivot.webp" alt="Kontingenční tabulka s prodanými kusy v každém regionu, jedním sloupcem pro každý produkt a součty"><figcaption>Prodané kusy podle regionu a produktu.</figcaption></figure>
+<p>Počítá jen řádky, které filtry propustí, a sleduje každou změnu tabulky. <b>Kopírovat</b> ji zkopíruje do schránky, <b>Open as CSV</b> ji otevře v nové kartě a <b>Chart It</b> ji vykreslí.</p>
+
+<h2 id="charts">Grafy</h2>
+<p><b>Chart</b> vykreslí zobrazené řádky jako sloupcový, pruhový, spojnicový, plošný, koláčový nebo bodový graf. Zvolte sloupec s názvy skupin a jeden či více sloupců s hodnotami. Má-li několik řádků stejný název, <b>Same name</b> je sečte, spočítá nebo vezme jejich průměr. Ukázáním na část grafu si přečtete její čísla.</p>
+<figure><img src="/docs-img/csv-chart.webp" alt="Graf se skládaným sloupcem pro každý region, barvou pro každý produkt a čísly jednoho regionu u ukazatele"><figcaption>Graf kontingenční tabulky.</figcaption></figure>
+<p><b>Copy Picture</b>, <b>Save as PNG</b> a <b>Save as SVG</b> vám dají graf na bílém pozadí pro dokument nebo snímek prezentace. NotepadEX si graf i kontingenční tabulku každého souboru pamatuje.</p>
+
+<h2 id="excel">Soubory Excel</h2>
+<p>Sešit <code>.xlsx</code> nebo <code>.xlsm</code> otevřete jako jiný soubor. Jeho karta ukazuje jeden z listů jako tabulku a <b>Sheet</b> přechází na ostatní. Buňky, řádky a sloupce měňte jako v souboru CSV a uložte klávesami <kbd>Ctrl+S</kbd>. Do sešitu se zapíší jen změněné buňky: formátování, grafy, makra a ostatní listy zůstanou.</p>
+<figure><img src="/docs-img/excel.webp" alt="Sešit s rozpočtem: list jako tabulka s daty, částkami a procenty"><figcaption>List sešitu Excel.</figcaption></figure>
+<ul>
+<li><b>Open as Text</b> ukáže list jako CSV se vzorci tak, jak jsou v Excelu.</li>
+<li>Šedý výsledek pochází z Excelu: NotepadEX daný vzorec neumí vypočítat a ukazuje to, co měl Excel při uložení souboru. Excel po otevření sešitu všechny vzorce znovu přepočítá.</li>
+<li><b>Save as Excel</b> uloží kopii souboru CSV jako sešit a <b>Save as CSV</b> uloží to, co ukazuje list. <b>Soubor &gt; Uložit jako</b> s příponou <code>.xlsx</code> nebo <code>.csv</code> udělá totéž a pokračuje s novým souborem.</li>
+</ul>
+<p>Než sešit změníte, je dobré vědět:</p>
+<ul>
+<li>Vkládání a mazání řádků a sloupců posouvá buňky, ale ne jejich formátování, a vzorce na jiných listech se nepřizpůsobí.</li>
+<li>Grafy a kontingenční tabulky, které tu vytvoříte, se do sešitu nezapisují.</li>
+<li>Staré soubory <code>.xls</code> a sešity s heslem otevřít nelze.</li>
+<li>Ve webové aplikaci uložte, než přejdete na jiný list.</li>
+</ul>
+<p>Desktopová aplikace čte a mění sešity v <a href="/docs/files/image-and-pdf-viewers/#protection">uzamčeném procesu</a>, takže škodlivý se k vašim ostatním souborům nedostane.</p>
+
+<h2>Tabulky Markdown</h2>
+<p>S kurzorem v tabulce Markdown nabízí <b>Úpravy &gt; Markdown Table</b> příkazy pro práci s ní:</p>
+<ul>
+<li><b>Format Table</b> zarovná sloupce.</li>
+<li>Vkládání a mazání řádků a sloupců a posun sloupce doleva nebo doprava.</li>
+<li>Zarovnání sloupce vlevo, na střed nebo vpravo.</li>
+<li>Řazení řádků podle sloupce s kurzorem, vzestupně nebo sestupně.</li>
+</ul>
+<p><kbd>Tab</kbd> a <kbd>Shift+Tab</kbd> přecházejí mezi buňkami. <b>Insert Table</b> začne novou a <b>Convert CSV/TSV Selection to Table</b> vytvoří tabulku z vybraných řádků.</p>

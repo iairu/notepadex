@@ -12,7 +12,17 @@ description: Slå på Visa > Markdown Preview i NotepadEX och se Markdown render
 <li>Välj <b>Visa &gt; Markdown Preview</b>, eller kör <b>View: Markdown Preview</b> från <a href="/docs/customize/title-bar-and-palette/">kommandopaletten</a> (<kbd>Ctrl+Shift+P</kbd>).</li>
 <li>Förhandsvisningen följer det Markdown-dokument som är aktivt. Välj kommandot igen för att stänga den.</li>
 </ol>
-<p>Förhandsvisningen renderar rubriker, listor, tabeller, uppgiftslistor, kodblock, citat och länkar. En fil räknas som Markdown utifrån sin filändelse, eller när du ställer in dess språk till Markdown.</p>
+<p>Förhandsvisningen återger rubriker, listor, tabeller, uppgiftslistor, kodblock, citat och länkar. Den visar även det som <a href="/docs/notes/live-markdown/">Markdown-redigering i realtid</a> gör: informationsrutor som <code>&gt; [!warning] Title</code> i sin färg, <code>==highlighted==</code>-text, <code>&lt;u&gt;</code>, <code>&lt;sup&gt;</code>, <code>&lt;sub&gt;</code> och <code>&lt;kbd&gt;</code>, <code>#tags</code> och <code>[[note links]]</code>, som öppnar anteckningen när du klickar på dem. En fil räknas som Markdown efter filändelsen, eller när du ställer in dess språk på Markdown.</p>
+
+<h2 id="web-pictures">Bilder från webben och nätverksservrar</h2>
+<p>En bild på webben talar om för sin webbplats att du har öppnat dokumentet. En på en nätverksserver (<code>\\server\share</code>) kan få Windows att skicka dina inloggningsuppgifter till den servern. Därför läses ingen av dem in av sig själv. Ett fält längst ner i fönstret namnger i stället webbplatserna och servrarna:</p>
+<ul>
+<li><b>Show</b> läser in de webbplatsernas bilder tills du stänger NotepadEX.</li>
+<li><b>Always Show</b> läser in alla webbilder från och med nu. Ändra tillbaka genom att stänga av <b>Show web pictures without asking</b> under <b>Inställningar &gt; Moln och länkar</b>.</li>
+<li><b>Show...</b> för en nätverksserver frågar först med <a href="/docs/files/sessions-and-backup/#network-paths">nätverkssökvägsvarningen</a>.</li>
+<li><b>Not Now</b> döljer fältet för de webbplatserna eller servrarna tills du stänger NotepadEX.</li>
+</ul>
+<p>Bilder i filer på din dator visas som förut, liksom de på servern du öppnade dokumentet från. Detsamma gäller <a href="/docs/notes/live-markdown/">Markdown-redigering i realtid</a>, inspelningar i anteckningar, canvasar, diagram, pull requests och ärenden och AI-svar. En export utelämnar det som inte har tillåtits och listar det.</p>
 
 <h2>Kryssa i uppgiftslistor i förhandsvisningen</h2>
 <p>Rutorna i en uppgiftslista (<code>- [ ] item</code>) kan kryssas i i förhandsvisningen, och dokumentet följer med: <code>[ ]</code> blir <code>[x]</code> i texten, som ett steg du kan ångra.</p>

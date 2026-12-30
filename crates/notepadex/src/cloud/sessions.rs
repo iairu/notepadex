@@ -584,6 +584,13 @@ fn body(
             ),
         );
     }
+    if cloud.pause.on {
+        ui.add_space(4.0);
+        let warn = ui.visuals().warn_fg_color;
+        let text = "Cloud sync is paused: this list is of before, and what you do here happens \
+                    in the cloud once you resume it.";
+        super::icons::line(ui, super::Icon::Pause, warn, text);
+    }
     ui.add_space(6.0);
     ui.horizontal_wrapped(|ui| {
         ui.label(format!(
@@ -903,6 +910,7 @@ fn apply(app: &mut App, ctx: &egui::Context, intent: Intent) {
                 .unwrap_or_default();
             let missing: Vec<DocId> = docs
                 .into_iter()
+                .filter(|_| !cloud.pause.on)
                 .filter(|d| {
                     !manager.previews.contains_key(d) && manager.requested.insert(d.clone())
                 })

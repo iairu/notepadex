@@ -1,0 +1,37 @@
+<!--
+title: Synkroniserade mappar
+seo: Synkronisera hela mappar mellan datorer
+description: Håll hela mappar lika på alla datorer via Dropbox, Google Drive eller OneDrive, med ändringar ihopslagna och äldre versioner sparade.
+-->
+<p>Cloud Sync håller dokumenten du har <i>öppna</i> på alla enheter, och stänger du ett tas det bort från molnet. <b>Synkroniserade mappar</b> är för filerna du vill ha överallt hela tiden: en mapp med anteckningar, en uppsättning skript. De synkroniseras oavsett om de är öppna eller inte. Detta fungerar i skrivbordsprogrammet, inte i webbappen.</p>
+<figure><img src="/docs-img/synced-folders.webp" alt="Fönstret Cloud Sync med två synkroniserade mappar: Notes, som är uppdaterad på den här enheten, och Shapes, som en annan dator delar och den här kan hämta med Sync Here"><figcaption>Två synkroniserade mappar i fönstret Cloud Sync.</figcaption></figure>
+
+<h2 id="add">Synkronisera en mapp</h2>
+<ol class="steps" data-howto="Synkronisera en mapp mellan datorer med NotepadEX">
+<li>Länka en tjänst i <b>Inställningar &gt; Cloud Sync...</b>, enligt <a href="/docs/sync/dropbox-sync/">Dropbox-synkronisering</a> eller <a href="/docs/sync/google-drive-onedrive/">Google Drive och OneDrive</a>.</li>
+<li>Under <b>Synced Folders</b> klickar du på <b>Lägg till mapp...</b> och väljer mappen.</li>
+<li>På dina andra datorer, länkade till samma konto, listas mappen i samma fönster. Klicka på <b>Sync Here...</b> och välj var den ska hamna. Har den platsen andra filer i sig får mappen en egen ny mapp där.</li>
+</ol>
+<p>Filerna synkroniseras medan NotepadEX körs. En stor mapp tar en stund första gången; fönstret anger hur många filer som återstår.</p>
+
+<h2 id="both">Ändringar på två datorer</h2>
+<p>Ändringar på olika rader i en text slås ihop. När båda datorerna har ändrat samma rader går ingenting förlorat: en version behåller namnet och den andra ligger bredvid som <code>name (conflicted copy, computer)</code>. En fil som ändrats på en dator och tagits bort på en annan finns kvar.</p>
+<p>Om filen är öppen tar dess flik den nya texten utan att fråga och slår ihop den med det du inte har sparat än.</p>
+
+<h2 id="versions">Äldre versioner</h2>
+<p><b>Older Versions...</b> listar mappens filer, även borttagna. Välj en för att öppna en äldre version, jämföra den med filen eller återställa den. Versioner sparas på varje dator i 30 dagar, upp till 50 för varje fil. Filer över 4 MB och filer som inte är text sparas bara innan de ersätts eller tas bort.</p>
+
+<h2 id="left-out">Vad som hålls utanför</h2>
+<ul>
+<li>Mapparna <code>.git</code>, <code>.hg</code>, <code>.svn</code>, <code>.jj</code> och <code>node_modules</code>, och allt som mappens <code>.gitignore</code> anger.</li>
+<li>Filer över storleksgränsen angiven i fönstret, och namn som inte alla system tillåter, till exempel <code>a:b.txt</code>. Fönstret listar dem under <b>Not synced</b>.</li>
+<li>Tomma mappar och länkar.</li>
+</ul>
+
+<h2 id="stop">Sluta synkronisera</h2>
+<ul>
+<li><b>Stop Syncing</b> avslutar det på den här datorn. Filerna blir kvar här och i molnet.</li>
+<li><b>Ta bort...</b> tar bort mappen från molnet. Varje dator behåller sina filer och slutar synkronisera dem.</li>
+<li><b>Unlink</b> stoppar alla synkroniserade mappar på den här datorn.</li>
+</ul>
+<p>Om en enhet inte är ansluten tas ingenting bort. Om alla filer i en mapp plötsligt är borta frågar NotepadEX om de ska återställas eller tas bort överallt.</p>

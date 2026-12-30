@@ -1,0 +1,46 @@
+<!--
+title: ノートを Web サイトとして公開する
+nav: Web サイトとして公開
+seo: ノートのフォルダーを Web サイトに
+description: NotepadEX で Markdown ノートから、動作するリンク、検索、グラフ、図を備えた Web サイトを作れます。どの Web ホストでも使える普通のファイルで、アカウントは不要です。
+-->
+<p>NotepadEX はノートのフォルダーを Web サイトにします。各ノートが、リンク、画像、数式、コード、図を含むページになります。サイトには検索、ノートのツリー、グラフがあります。普通のファイルのフォルダーなので、どの Web ホストにも置け、ディスクからも使えます。</p>
+<figure><img src="/docs-img/published-notes.webp" alt="ノートから作った Web サイト。左にノートのツリー、ノート Garden、compost の検索結果があります"><figcaption>公開されたノートと「compost」の検索。</figcaption></figure>
+
+<h2>Web サイトを作る</h2>
+<ol>
+<li><b>ファイル &gt; Publish Notes as Website...</b> を選びます</li>
+<li>ノートのフォルダーと Web サイトのフォルダーを確認します。変更しなければ、<code>Field notes</code> のサイトは横の <code>Field notes website</code> に作られます。</li>
+<li><b>Publish</b> をクリックし、<b>Open Website</b> で確認します。</li>
+</ol>
+<figure><img src="/docs-img/publish-notes.webp" alt="ノートのフォルダー、サイトのフォルダー、タイトル、フロントページ、Publish ボタンがある Publish Notes as Website ウィンドウ"><figcaption>ファイル &gt; Publish Notes as Website。</figcaption></figure>
+<p>何もどこにも送信されません。サイトを公開するには、フォルダーを GitHub Pages、Netlify、自分のサーバーなどの Web ホストにアップロードします。</p>
+<p>ノートを変更したら、同じフォルダーに再度公開します。NotepadEX はページを更新し、ノートがなくなったページを削除します。自分で作っていないファイルは変更も削除もしません。</p>
+<p>Web アプリでは、<b>Download</b> でサイトを zip アーカイブとして保存します。</p>
+
+<h2 id="choose">公開する内容を選ぶ</h2>
+<p>フォルダーのすべてのノートが公開されます。ただし、次の<a href="/docs/files/note-properties-and-queries/">プロパティ</a>を持つものは除きます。</p>
+<pre><code>---
+publish: false
+---</code></pre>
+<p>一部のノートだけを公開するには、<b>Only notes with the property publish: true</b> をオンにして、そのノートにプロパティを追加します。</p>
+<p>次のものは公開されません。</p>
+<ul>
+<li>公開するノートがリンクしていない画像などのファイル</li>
+<li><code>%%</code> と <code>%%</code> の間のテキスト</li>
+<li>タイトル、日付、説明、作者、タグ以外の、ノートのプロパティ</li>
+<li>隠しファイルとフォルダー。</li>
+</ul>
+<p>公開されないノートへのリンクはプレーンテキストになるため、その名前やリンクの文言は読めます。</p>
+
+<h2 id="contents">Web サイトに含まれるもの</h2>
+<ul>
+<li><b>リンク</b>: <code>[[wiki links]]</code>、見出しへのリンク、埋め込みノートが機能し、各ページにそのページへのリンク元が一覧表示されます。</li>
+<li>入力に合わせて全ノートのテキストを検索する <b>検索</b>。</li>
+<li><b>Graph</b>: すべてのノートとリンク。クリックするとノートが開きます。</li>
+<li><b>Tags</b> と、全ノートの一覧。</li>
+<li><b>図</b>: ノート内の Mermaid、<a href="/docs/files/excalidraw-and-drawio/">Excalidraw、draw.io</a>、<a href="/docs/files/umlet-diagrams/">UMLet</a> のファイル。<a href="/docs/notes/canvas/">キャンバスのボード</a>は、リンクが動作するページになります。</li>
+</ul>
+<figure><img src="/docs-img/published-graph.webp" alt="Web サイトの Graph ページ: ノートは色付きの点で、リンクの線で結ばれています"><figcaption>Web サイトのグラフ。</figcaption></figure>
+<p>ページは閲覧者のシステムに合わせてライトかダークになり、スマートフォンの画面にも収まります。ノート自体が表示する Web 画像を除き、サイトは他の場所から何も読み込みません。</p>
+<p>フロントページは、<b>Front page</b> で選んだノートです。<b>Automatic</b> は <code>index</code>、<code>Home</code>、<code>README</code> という名前のノートを使い、なければ全ノートの一覧を表示します。</p>

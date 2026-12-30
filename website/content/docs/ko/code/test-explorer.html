@@ -1,0 +1,51 @@
+<!--
+title: Test Explorer
+seo: 테스트 실행, 디버깅, 커버리지 측정
+description: NotepadEX에서 Rust, Python, JavaScript, Go, Java, C#, C++, PHP, Ruby 프로젝트의 테스트를 나열, 실행, 디버깅하고 저장할 때마다 실행하세요.
+-->
+<p><b>실행 &gt; Tests &gt; Test Explorer</b> 메뉴는 열린 프로젝트의 테스트를 나열하고 프로젝트 자체 도구로 실행합니다. 설정할 것이 없습니다.</p>
+<figure><img src="/docs-img/test-explorer.webp" alt="왼쪽의 Test Explorer에 Rust 프로젝트의 테스트 세 개가 모두 통과했고, 코드의 테스트 옆에 초록색 체크 표시가 있습니다"><figcaption>Test Explorer와 코드 옆의 결과.</figcaption></figure>
+<table>
+<thead><tr><th>도구</th><th>찾는 대상</th><th>커버리지에 필요한 것</th><th>디버깅에 필요한 것</th></tr></thead>
+<tbody>
+<tr><td><code>cargo test</code></td><td><code>Cargo.toml</code></td><td><code>cargo install cargo-llvm-cov</code></td><td>없음: CodeLLDB는 처음 사용할 때 내려받습니다</td></tr>
+<tr><td>pytest</td><td><code>test_*.py</code> 및 <code>*_test.py</code></td><td><code>pip install coverage</code></td><td><code>pip install debugpy</code></td></tr>
+<tr><td>Jest</td><td><code>package.json</code> 파일의 <code>jest</code></td><td>없음</td><td>없음: js-debug는 처음 사용할 때 내려받습니다</td></tr>
+<tr><td>Vitest</td><td><code>package.json</code> 파일의 <code>vitest</code></td><td><code>npm install -D @vitest/coverage-v8</code></td><td>Jest와 같음</td></tr>
+<tr><td><code>go test</code></td><td><code>go.mod</code></td><td>없음</td><td>Delve(<code>dlv</code>)</td></tr>
+<tr><td>Maven</td><td><code>pom.xml</code></td><td>없음: JaCoCo는 Maven이 실행합니다</td><td>지원하지 않음</td></tr>
+<tr><td>Gradle</td><td><code>build.gradle</code> 또는 <code>build.gradle.kts</code></td><td>없음: JaCoCo는 Gradle이 실행합니다</td><td>지원하지 않음</td></tr>
+<tr><td><code>dotnet test</code>(xUnit, NUnit, MSTest)</td><td>테스트 프로젝트의 <code>.csproj</code></td><td><code>dotnet add package coverlet.collector</code>. 새 테스트 프로젝트에는 포함되어 있습니다</td><td>없음: netcoredbg는 처음 사용할 때 내려받습니다. macOS에서는 빌드해서 <code>PATH</code>에 둡니다</td></tr>
+<tr><td>GoogleTest, Catch2, doctest</td><td><code>CMakeLists.txt</code></td><td><code>pip install gcovr</code> 명령, 그리고 GCC 또는 Clang</td><td>없음: CodeLLDB는 처음 사용할 때 내려받습니다</td></tr>
+<tr><td>PHPUnit 및 Pest</td><td><code>composer.json</code> 또는 <code>phpunit.xml</code></td><td>PHP 확장 PCOV 또는 Xdebug</td><td>Xdebug: 디버그 어댑터는 처음 사용할 때 동의 후 내려받으며 Node.js가 필요합니다</td></tr>
+<tr><td>RSpec 및 Minitest</td><td><code>*_spec.rb</code>, <code>*_test.rb</code>, <code>test_*.rb</code></td><td>없음</td><td><code>gem install debug</code></td></tr>
+</tbody>
+</table>
+<p>빠진 것이 있으면 패널이 알려 주고 터미널에서 명령을 실행하는 버튼을 제공합니다. Python은 프로젝트의 <code>.venv</code> 환경이 있으면 사용합니다.</p>
+<p>Java, C#, C++는 먼저 컴파일합니다. <b>Log</b> 탭에 컴파일러 메시지가 표시됩니다. C++ 프로젝트는 마지막으로 빌드한 폴더 또는 <code>build</code> 폴더에서 빌드하고, 커버리지는 그 안의 <code>notepadex-coverage</code>에서 빌드합니다. 그 빌드에 디버그 정보가 없으면 디버깅용으로 <code>notepadex-debug</code> 폴더에 만듭니다. CTest만 아는 테스트는 첫 실행 후 CTest 아래에 나열됩니다.</p>
+
+<h2>테스트 실행</h2>
+<ul>
+<li><b>Run All</b> 버튼은 전부, <b>Failed</b> 버튼은 실패한 테스트만 실행하며, ▶ 버튼은 테스트 하나, 그룹, 파일을 실행합니다.</li>
+<li>편집기의 테스트 옆 ▶ 버튼도 같은 일을 하며, 결과 표시(✓, ✖, 건너뜀은 –)로 바뀝니다.</li>
+<li>테스트를 선택하면 메시지, 출력, 실패한 줄로 가는 링크가 보입니다. 편집기의 그 줄에도 메시지가 표시됩니다.</li>
+<li>매개변수 집합, <code>test.each</code>, 데이터 집합, Go 하위 테스트처럼 실행 중에 생기는 테스트는 첫 실행 후 해당 테스트 아래에 나타납니다.</li>
+</ul>
+<p>신뢰하지 않은 폴더에서는 테스트가 <a href="/docs/files/workspace-and-projects/#restricted-mode">Restricted Mode</a>로 실행됩니다. 다른 곳의 파일이나 웹 사이트가 필요한 테스트는 허용하기 전까지 실패합니다.</p>
+
+<h2 id="on-save">저장할 때마다 테스트</h2>
+<p><b>실행 &gt; Tests &gt; Run Affected Tests on Save</b> 메뉴 또는 Test Explorer의 <b>On Save</b> 버튼을 켭니다. 파일을 저장할 때마다 그 파일의 테스트와, 직접 또는 다른 파일을 거쳐 그 파일을 사용하는 파일의 테스트가 실행됩니다. 결과는 여백과 패널에 표시됩니다. 메시지는 테스트가 실패하기 시작하거나 다시 통과할 때만 뜹니다.</p>
+<p>파일 사용 관계는 코드에서 읽습니다. Rust, Python, Go, JavaScript, TypeScript의 import, C++의 <code>#include</code>, Java, C#, PHP, Ruby의 클래스 이름입니다. 파일을 읽거나 문자열의 이름으로 접근하는 등 다른 방식으로 파일에 닿는 테스트는 찾지 못하므로 <b>Run All</b> 버튼을 사용하세요. 실행 중에 다시 저장하면 새 코드로 다시 시작합니다. 직접 시작한 테스트는 먼저 끝냅니다.</p>
+
+<h2>테스트 디버깅</h2>
+<p>벌레 모양 버튼 또는 컨텍스트 메뉴의 <b>Debug Test</b> 항목은 중단점과 함께 <a href="/docs/code/debugger/">디버거</a>에서 테스트를 시작합니다. NotepadEX에는 아직 Java 디버거가 없습니다. CodeLLDB는 일부 GoogleTest 클래스에서 충돌하며, <code>PATH</code>에 LLVM의 <code>lldb-dap</code> 도구가 있으면 그것을 대신 씁니다.</p>
+
+<h2>커버리지</h2>
+<p><b>Coverage</b> 버튼은 테스트를 실행하고 편집기 여백에 띠를 그립니다. 초록색 줄은 실행됨, 빨간색은 실행 안 됨, 노란색은 분기 하나가 빠짐입니다. <b>Coverage</b> 탭에는 파일이 나열됩니다. <b>실행 &gt; Tests &gt; Show Coverage in Margin</b> 메뉴로 띠를 숨깁니다.</p>
+
+<h2 id="profile">테스트가 느린 이유 알아보기</h2>
+<p>컨텍스트 메뉴의 <b>Profile Test</b> 항목 또는 <b>실행 &gt; Tests &gt; Profile Test at Caret</b> 메뉴는 테스트가 시간을 어디에 쓰는지 기록하고 편집기에 느린 줄을 표시합니다. <a href="/docs/code/profiler/">프로파일러</a>를 참고하세요.</p>
+
+<h2>원격 폴더, 컨테이너, WSL</h2>
+<p>SSH로 연 폴더, <a href="/docs/code/dev-containers/">개발 컨테이너</a>, <a href="/docs/code/wsl/">WSL</a> 폴더에서는 테스트가 그곳의 도구로 실행되며 <a href="/docs/code/debugger/#elsewhere">그곳에서 디버깅</a>도 할 수 있습니다. CodeLLDB, js-debug, netcoredbg, PHP용 어댑터는 처음 사용할 때 서버에 복사됩니다. debugpy, Delve, Xdebug, Ruby의 debug gem은 서버에 설치되어 있어야 합니다.</p>
+<p>웹 앱은 프로그램을 시작할 수 없으므로 Test Explorer가 없습니다.</p>

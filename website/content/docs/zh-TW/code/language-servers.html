@@ -3,52 +3,65 @@ title: 語言伺服器
 seo: 語言伺服器（LSP）：自動完成與重新命名
 description: NotepadEX 會執行語言伺服器，提供自動完成、懸停資訊、定義、參考、重新命名、程式碼動作、內嵌提示和診斷，並會自動安裝它們。
 -->
-<p>語言伺服器是一個深入理解某種語言的程式：它知道函式定義在哪裡、變數是什麼型別，以及哪些行有錯誤。NotepadEX 會像 Zed 和 VS Code 一樣，為目前頁籤中的檔案啟動合適的語言伺服器，並在第一次使用時幫你安裝。它認得約 70 種伺服器，從 rust-analyzer 和 clangd，到 Pyright、gopls 以及 TypeScript 伺服器。</p>
+<p>語言伺服器是一種深入理解某種語言的程式：它知道函式在哪裡定義、變數是什麼型別，以及哪些行有錯誤。NotepadEX 會像 Zed 和 VS Code 一樣，為目前頁籤中的檔案啟動合適的語言伺服器，並在第一次時提議為你安裝。它認得約 70 種伺服器，從 rust-analyzer 和 clangd 到 Pyright、gopls 和 TypeScript 伺服器。</p>
 <figure><img src="/docs-img/lsp-completion.webp" alt="一個 Go 檔案，有一處錯誤加上了底線，工具提示中顯示錯誤訊息，gopls 的自動完成清單已開啟"><figcaption>Go 檔案中的 gopls：一則診斷、它的工具提示和自動完成。</figcaption></figure>
 
 <h2>什麼都不用做就能得到的功能</h2>
 <ul>
 <li><b>診斷：</b>錯誤和警告會加上波浪底線；把滑鼠停在上面即可閱讀。狀態列會顯示它們的數量。</li>
 <li><b>懸停資訊：</b>把滑鼠停在名稱上，即可查看它的型別和說明文件。</li>
-<li>邊輸入邊<b>自動完成</b>，或按 <kbd>Ctrl+Space</kbd>，以及在 <code>(</code> 和 <code>,</code> 之後顯示<b>參數提示</b>。</li>
+<li><b>自動完成</b>可邊輸入邊出現，或按 <kbd>Ctrl+Space</kbd> 叫出；<b>參數提示</b>在 <code>(</code> 和 <code>,</code> 之後出現。選取項目的說明顯示在清單旁，來自其他檔案或模組的項目還會一併加入匯入陳述式。</li>
+<li><b>連動標籤：</b>變更 HTML 或 JSX 標籤的名稱，結束標籤會跟著變更。</li>
+<li>文字中的<b>色彩</b>會以該色彩加底線，未使用的程式碼淡化，已淘汰的名稱加上刪除線。</li>
+<li><b>匯入隨檔案更新：</b>在檔案總管中重新命名或移動檔案時，匯入它的檔案會一併更新。這些檔案保持未儲存狀態，讓你檢閱變更。</li>
 <li><b>跳至定義：</b>按住 <kbd>Ctrl</kbd> 並按一下名稱。</li>
 <li>游標所在符號的其他出現位置會以醒目提示顯示。</li>
 <li><a href="/docs/code/outline-and-breadcrumbs/">函式清單、導覽路徑</a>和摺疊會使用伺服器對檔案的理解。</li>
 </ul>
+<p>有 38 種語言沒有可安裝的伺服器，其中包括 Batch、AutoIt、Visual Basic、Tcl、NSIS、Inno Setup、SAS、PostScript、INI 和登錄檔。對於這些語言，NotepadEX 有自己的引擎，狀態列顯示為 <b>built-in</b>。它能自動完成並說明語言中的名稱、尋找定義與用法、重新命名，並標示沒有結尾的區塊、未關閉的字串和跳到不存在標籤的跳轉。它也會檢查 HEX 檔案的總和檢查碼、修補檔的行數和 cron 表的時間。它不認識型別。若要關閉，請在 <code>lsp.json</code> 的 <code>servers</code> 底下設定 <code>"built-in": { "enabled": false }</code>。</p>
 
 <h2>命令</h2>
-<p>其餘功能放在 <b>外掛 &gt; Language Server</b>（Notepad++ 放置外掛新增項目的地方），以及命令選擇區中的 <b>Language Server: …</b>。</p>
+<p>其他功能在 <b>外掛 &gt; Language Server</b>（Notepad++ 存放外掛程式所加功能的位置），以及命令選擇區中的 <b>Language Server: …</b>。</p>
 <table>
 <thead><tr><th>命令</th><th>作用</th></tr></thead>
 <tbody>
 <tr><td>Go to Definition、Declaration、Type Definition、Implementation</td><td>跳至該處；若有多個位置，會列在搜尋結果面板中</td></tr>
-<tr><td>Find All References</td><td>在搜尋結果面板中依檔案分組列出每一處使用位置</td></tr>
+<tr><td>Find All References</td><td>將每一處用法以可編輯的摘錄開啟在搜尋結果面板中，依檔案分組</td></tr>
 <tr><td>Go to Symbol in Document / in Project</td><td>開啟命令選擇區並輸入 <code>@</code>（本檔案的大綱）或 <code>#</code>（整個專案的符號）</td></tr>
-<tr><td>Show Calls To / From、Show Supertypes / Subtypes</td><td>呼叫階層與型別階層</td></tr>
+<tr><td>Show Calls To / From、Show Supertypes / Subtypes</td><td>呼叫階層與型別階層，以樹狀結構顯示在 Hierarchy 面板中。展開分支可繼續追蹤呼叫，按 <kbd>Enter</kbd> 或按兩下可前往該處</td></tr>
+<tr><td>Edit Color at Caret</td><td>色彩選擇器，提供伺服器能寫出該色彩的各種寫法</td></tr>
 <tr><td>Rename Symbol</td><td>在整個專案中重新命名；尚未開啟的檔案會以未儲存狀態開啟，讓你檢查變更並可還原</td></tr>
 <tr><td>Code Actions</td><td>快速修正、重構，以及該行的 code lens</td></tr>
-<tr><td>Organize Imports、Format Document、Format Selection</td><td>作為一個還原步驟套用</td></tr>
+<tr><td>Organize Imports</td><td>作為一個還原步驟套用</td></tr>
+<tr><td>Format Document、Format Selection、Format on Save</td><td>與 <b>編輯 &gt; 格式</b> 相同：參見<a href="/docs/code/formatting/">格式化</a></td></tr>
 <tr><td>Show Parameter Info</td><td>函式簽章，目前的參數以粗體顯示</td></tr>
 <tr><td>Expand Selection、Shrink Selection</td><td>把選取範圍擴大到外圍的運算式、陳述式、區塊……</td></tr>
 <tr><td>Open Link at Caret</td><td>開啟伺服器在文件中找到的連結</td></tr>
-<tr><td>Show Problems</td><td>在搜尋結果面板中列出專案中的每一個錯誤和警告</td></tr>
-<tr><td>Inlay Hints、Semantic Highlighting、Code Lenses、Format on Save</td><td>開關選項；提示和 lens 會顯示在所屬行的結尾之後</td></tr>
+<tr><td>Show Problems</td><td>專案中的所有錯誤和警告以可編輯摘錄顯示在搜尋結果面板中，每則訊息列在其程式碼行下方</td></tr>
+<tr><td>Inlay Hints、Semantic Highlighting、Code Lenses、Linked Editing、Document Colors</td><td>開關選項；提示和 lens 會顯示在所屬行的結尾之後</td></tr>
 </tbody>
 </table>
 <figure><img src="/docs-img/lsp-symbols-inlay.webp" alt="Rust 函式呼叫後面顯示參數型別的內嵌提示，以及輸入 @ 後列出檔案符號的命令選擇區"><figcaption>內嵌提示，以及在命令選擇區中用 <code>@</code> 列出檔案的符號。</figcaption></figure>
 
 <h2>伺服器如何安裝</h2>
-<p>當你開啟的檔案所需的伺服器不在你的電腦上時，NotepadEX 會在背景安裝一次，並在準備好後啟動它。狀態列會顯示進度。</p>
+<p>當你開啟的檔案所需伺服器不在電腦上時，NotepadEX 會先詢問再安裝。例如狀態列會顯示 <b>Install taplo?</b>，按一下可查看伺服器、版本和來源，然後選擇：</p>
+<ul>
+<li><b>安裝</b> 在背景安裝，就緒後啟動。狀態列顯示進度。</li>
+<li><b>Not Now</b> 在你重新啟動 NotepadEX 後再詢問。</li>
+<li><b>Don't Ask Again</b> 不再使用此伺服器，直到你在命令選擇區選擇 <b>Language Server: Install for This Language</b>。</li>
+</ul>
 <table>
 <thead><tr><th>類型</th><th>方式</th><th>範例</th></tr></thead>
 <tbody>
-<tr><td>下載</td><td>從伺服器的 GitHub releases 下載適用於你系統的最新版本</td><td>rust-analyzer、clangd、lua-language-server、texlab、Eclipse JDT LS</td></tr>
+<tr><td>下載</td><td>來自伺服器 GitHub releases 的、適用於你系統的版本</td><td>rust-analyzer、clangd、lua-language-server、texlab、Eclipse JDT LS</td></tr>
 <tr><td>npm</td><td>用 npm 安裝。如果電腦上沒有 Node.js，NotepadEX 會先下載一份自己的 Node.js LTS</td><td>Pyright、TypeScript、HTML、CSS 和 JSON 伺服器、bash-language-server、ESLint、Tailwind CSS</td></tr>
 <tr><td>go、cargo、pip、gem、dotnet</td><td>如果你的電腦上有該工具鏈，就由它來安裝</td><td>gopls、ruby-lsp、cmake-language-server、OmniSharp</td></tr>
 <tr><td>手動</td><td>狀態列會告訴你要安裝什麼</td><td>Haskell（ghcup）、OCaml（opam）、Swift（隨工具鏈提供）</td></tr>
 </tbody>
 </table>
-<p>伺服器會存放在設定資料夾的 <code>lsp-servers</code> 中。已經在你 <code>PATH</code> 中的伺服器一律優先於下載的伺服器，所以會使用你自行安裝的版本。若要改為需要時才安裝，請設定 <code>"auto_install": false</code>（見下文），並在命令選擇區中使用 <b>Language Server: Install for This Language</b>。</p>
+<p>在專案資料夾中，NotepadEX 會先詢問你是否<a href="/docs/files/workspace-and-projects/#trust">信任該資料夾</a>，因為伺服器會執行專案檔案指示的內容。在 Linux 和 macOS 上，伺服器只能開啟<a href="/docs/files/workspace-and-projects/#program-access">專案和它自己的檔案</a>，無法開啟家目錄的其他部分。</p>
+<p>伺服器保存在設定資料夾的 <code>lsp-servers</code> 中。<code>PATH</code> 上已有的伺服器一律優先於下載的版本，因此會使用你自己安裝的版本。若要不經詢問安裝伺服器，請在 <code>lsp.json</code>（下文）中設定 <code>"auto_install": true</code>。設為 <code>false</code> 時則永遠不會詢問，命令選擇區中的 <b>Language Server: Install for This Language</b> 可安裝。</p>
+<p>每個版本的 NotepadEX 安裝固定版本的伺服器，而不是當天最新的版本。對於下載檔、npm 與 Python 套件、Node.js 和 Java，它還會檢查檔案是否與預期完全一致，被變更的檔案不會執行。較新的伺服器版本隨較新的 NotepadEX 提供。有兩個工具沒有固定版本：GitHub Copilot 的語言伺服器（GitHub 要求必須是近期版本），以及 Zed 擴充功能下載的內容。</p>
 <p>有些伺服器會與主要伺服器一起執行：ESLint、Tailwind CSS 和 Biome 與 TypeScript 伺服器一起執行，Ruff 則與 Pyright 一起執行。ESLint、Tailwind CSS 和 Biome 只會在具有其設定檔的專案中啟動。</p>
 
 <h2>設定：lsp.json</h2>
@@ -58,7 +71,10 @@ description: NotepadEX 會執行語言伺服器，提供自動完成、懸停資
   "inlay_hints": true,
   "semantic_tokens": false,
   "code_lens": false,
-  "auto_install": true,
+  "linked_edits": true,
+  "document_colors": true,
+  "update_imports_on_rename": true,
+  "auto_install": false,
   "servers": {
     "pyright": { "enabled": false },
     "rust-analyzer": { "settings": { "rust-analyzer": { "checkOnSave": true } } },
@@ -74,6 +90,36 @@ description: NotepadEX 會執行語言伺服器，提供自動完成、懸停資
 </ul>
 <p>Zed 擴充功能也可以提供語言伺服器；請參閱 <a href="/docs/extensions/zed-extensions/">Zed 擴充功能</a>。</p>
 
+<h2 id="python">選擇 Python 環境</h2>
+<p>對於 Python 檔案，狀態列顯示其專案使用的環境，例如 <b>Python 3.12 (.venv)</b>。按一下可改選其他環境。清單中有為專案找到的 venv、uv 和 Poetry 虛擬環境與 conda 環境，以及 <b>System Python (PATH)</b>。每個專案的選擇會分別保存。</p>
+<p>在你挑選之前為 <b>Automatic</b>：專案中的虛擬環境優先，<code>.venv</code> 和 <code>venv</code> 排在其他之前。它會在檔案所在資料夾或其上層資料夾中尋找，直到開啟的資料夾或存放庫為止（若檔案不在兩者中，則最多往上三層），專案開啟期間建立的環境也能找到。</p>
+<p>若環境在其他位置，請選擇 <b>Link Environment Folder...</b>，或針對 Python 程式選擇 <b>Link Interpreter...</b>。之後它會出現在每個專案的清單中，直到你按 <b>Unlink</b>。<b>New Environment or Packages...</b> 可<a href="/docs/code/notebooks-and-repl/#packages">從範本</a>建立環境。</p>
+<p>語言伺服器、工作、測試、偵錯工具、新終端機和<a href="/docs/code/notebooks-and-repl/#python-environment">筆記本</a>都使用該環境。</p>
+<p>Pyright、basedpyright、pylsp 和 Ruff 以該環境啟動，<a href="/docs/code/tasks/">工作</a>和新<a href="/docs/code/terminal/">終端機</a>執行時會啟用它。此功能僅限桌面版應用程式。</p>
+
+<h2 id="toolchains">選擇 Node.js、Rust、Go 或 Java 的版本</h2>
+<p>對於 JavaScript、TypeScript、Rust、Go、Java、Kotlin、Groovy 或 Scala 檔案，狀態列顯示其專案使用的版本，例如 <b>Node.js 22.13</b>。按一下可從電腦上安裝的其他版本中挑選。每個專案的選擇分別保存；同一工作區的各套件共用。</p>
+<table>
+<thead><tr><th>程式語言</th><th>它能找到的版本</th><th>要求特定版本的檔案</th></tr></thead>
+<tbody>
+<tr><td>Node.js</td><td>nvm、fnm、Volta、nodenv、n、asdf、mise、Homebrew 以及 <code>PATH</code> 上的版本</td><td><code>.nvmrc</code>、<code>.node-version</code>，以及 <code>package.json</code> 中 Volta 的設定</td></tr>
+<tr><td>Rust</td><td>rustup 的工具鏈</td><td><code>rust-toolchain.toml</code>，由 rustup 自行讀取</td></tr>
+<tr><td>Go</td><td><code>go install golang.org/dl/...</code>、go 命令下載的版本、goenv、gvm、asdf、mise、Homebrew 和系統的版本</td><td><code>.go-version</code> 和 <code>go.mod</code>，後者由 go 命令自行讀取</td></tr>
+<tr><td>Java</td><td>SDKMAN!、IntelliJ IDEA、Gradle、asdf、mise、Homebrew、系統資料夾和 <code>JAVA_HOME</code> 的 JDK</td><td><code>.java-version</code>, <code>.sdkmanrc</code></td></tr>
+</tbody>
+</table>
+<p>使用 <b>Automatic</b> 時，專案採用這類檔案（包括 <code>.tool-versions</code> 或 <code>mise.toml</code>）要求的版本，否則使用系統版本。若該版本未安裝，清單會說明；NotepadEX 不會安裝版本。安裝版本或變更這類檔案後，請在清單中選擇 <b>Refresh Versions</b>。</p>
+<p>專案的<a href="/docs/code/tasks/">工作</a>、<a href="/docs/code/test-explorer/">測試</a>、<a href="/docs/code/debugger/">偵錯工具</a>、格式化工具和新<a href="/docs/code/terminal/">終端機</a>使用該版本。rust-analyzer 和 gopls 也一樣，Eclipse JDT LS 會以該 JDK 檢查你的程式碼。JavaScript 和 TypeScript 伺服器仍使用它們自己的 Node.js。已開啟的終端機保持原版本，你的殼層啟動檔仍可能改變它。</p>
+<p>此功能適用於桌面版應用程式中本機上的檔案。在 WSL、SSH 和開發容器中，使用那裡安裝的版本。</p>
+
+<h2 id="resting">不使用的伺服器會休眠</h2>
+<p>30 分鐘沒有使用的語言伺服器會停止，不再佔用記憶體。這是指它的任何檔案都沒有出現在畫面上，或你在 NotepadEX 中沒有任何操作。狀態列會顯示它為 <b>resting</b>，它發現的錯誤仍保留在原處。</p>
+<p>當你回到它的某個檔案時，它會自動重新啟動，並像第一次開啟檔案時那樣重新讀取專案。若要變更時間，請在 <code>lsp.json</code> 中將 <code>"rest_after"</code> 設為其他分鐘數，或設為 <code>0</code> 讓伺服器持續執行。</p>
+
+<h2 id="memory">當伺服器使用過多記憶體時</h2>
+<p>當某個伺服器使用超過電腦記憶體一半時，NotepadEX 會在它拖慢其他一切之前停止它，並告訴你。該伺服器會自動重新啟動一次。若一小時內再度發生，它會保持停止，直到你選擇 <b>Language Server: Restart</b>。</p>
+<p><b>檔案 &gt; Helper Programs</b> 顯示每個語言伺服器、代理和 MCP 伺服器使用多少記憶體和處理器時間。你可以在那裡停止或重新啟動它們，並選擇其他上限或不設上限。代理可能因為執行建置而使用超過上限，但當電腦記憶體幾乎用盡，且<a href="/docs/files/windows-and-tabs/#sleeping-tabs">NotepadEX 自行釋放的部分</a>不足時，佔用最大的程式（包括代理）會被停止。位於其他電腦、容器或 WSL 中的伺服器不會量測。</p>
+
 <h2>平台說明</h2>
 <div class="os">
 <div data-os="windows">
@@ -83,8 +129,9 @@ description: NotepadEX 會執行語言伺服器，提供自動完成、懸停資
 <p>會優先使用你 <code>PATH</code> 中的伺服器。從 Dock 或應用程式選單啟動的 App，取得的 <code>PATH</code> 可能比你的終端機短；如果找不到你安裝在 <code>~/.cargo/bin</code>、<code>~/go/bin</code> 或用 nvm 安裝的伺服器，請在 <code>lsp.json</code> 中以完整路徑作為 <code>command</code>，或從終端機啟動 NotepadEX。</p>
 </div><!-- /panel -->
 <div data-os="web">
-<p>網頁版為 <b>JSON</b>、<b>CSS</b>（SCSS、Less）、<b>HTML</b>、<b>JavaScript</b> 和 <b>TypeScript</b>、<b>TOML</b> 以及 <b>YAML</b> 提供語言伺服器。它們是應用程式的一部分，在瀏覽器中執行，因此不需要安裝任何東西，您的文字也不會傳送到任何地方。第一次開啟某種語言的檔案時會下載對應的伺服器，之後可離線使用。對於 <code>package.json</code> 和 <code>Cargo.toml</code> 等檔案，伺服器還會從 <code>schemastore.org</code> 下載檔案的結構描述。</p>
-<p>將專案資料夾作為工作區開啟後，伺服器也會查看其中的其他檔案：定義、參考和重新命名可以跨檔案使用，TypeScript 會讀取 <code>node_modules</code> 中套件的型別。單獨開啟的檔案只會單獨處理。Python、Shell 指令碼、Vue、Svelte、Astro、Markdown、XML、GraphQL、Dockerfile、Prisma 和 Elm 也有伺服器。C、C++、C#、Java、Go、Rust 等約 50 種語言依名稱查找，不分析型別：它們自己的伺服器需要桌面程式，因為瀏覽器無法啟動程式。</p>
+<p>網頁版具備適用於 <b>JSON</b>、<b>CSS</b>（含 SCSS 和 Less）、<b>HTML</b>、<b>JavaScript</b> 和 <b>TypeScript</b>、<b>TOML</b> 和 <b>YAML</b>、<b>Python</b>（basedpyright 和 Ruff）、<b>shell 指令碼</b>、<b>Vue</b>、<b>Svelte</b> 和 <b>Astro</b>、<b>Markdown</b>、<b>XML</b>、<b>GraphQL</b>、<b>Dockerfile</b>、<b>Prisma</b> 和 <b>Elm</b> 的語言伺服器。Batch、AutoIt 及其他沒有伺服器之語言的內建引擎在那裡也能使用。它們全都是應用程式的一部分，在瀏覽器內執行，因此不需安裝任何東西，你的文字也不會傳送到任何地方。伺服器在你第一次開啟該語言的檔案時取得，之後可離線運作。對於 <code>package.json</code> 和 <code>Cargo.toml</code> 等檔案，伺服器還會從 <code>schemastore.org</code> 下載該檔案的結構描述，以便補完索引鍵並檢查值。對於 Elm，它會從 GitHub 下載 <code>elm.json</code> 中列出的套件。</p>
+<p>以 <b>檔案 &gt; 開啟資料夾工作區</b> 開啟專案後，伺服器也會查看其他檔案：定義、參照和重新命名可跨檔案，HTML 中的類別可連到樣式表，TypeScript 也會讀取 <code>node_modules</code> 中套件的型別。單獨開啟的檔案則只看它自己。<code>lsp.json</code> 也有效，並保存在瀏覽器中。</p>
+<p><b>C</b>、<b>C++</b>、<b>C#</b>、<b>Java</b>、<b>前往</b>、<b>Rust</b>、<b>PHP</b>、<b>Ruby</b>、<b>Kotlin</b>、<b>Swift</b> 和另外約 50 種語言共用一個伺服器，它讀取各處定義了什麼。它提供大綱、專案符號、定義、參照、停駐提示、參數提示和自動完成。它依名稱判斷，不認識型別，因此當兩個東西同名時你會看到兩者，且只有單一函式內部的名稱可以重新命名。PHP、Ruby、Lua 和 Go 也會顯示語法中最早的錯誤，Go 程式碼可以格式化。<a href="/docs/extensions/zed-extensions/">Zed 擴充功能</a>可以帶來為某語言打造的伺服器（如 PHP 擴充功能那樣），前提是它只需要 Node.js；此時它會取代共用的伺服器。屬於程式的伺服器（如 clangd 或 rust-analyzer）需要桌面版程式，因為瀏覽器無法啟動程式。</p>
 </div><!-- /panel -->
 </div><!-- /os -->
 

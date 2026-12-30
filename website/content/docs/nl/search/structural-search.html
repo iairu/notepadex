@@ -1,0 +1,51 @@
+<!--
+title: Structureel zoeken en vervangen
+seo: Code structureel zoeken en vervangen
+description: Zoek en vervang code op syntaxis in NotepadEX: patronen met metavariabelen, een voorbeeld van elke wijziging, in een document of een hele map.
+-->
+<p>Structureel zoeken vindt code op haar syntaxis in plaats van haar tekst. Schrijf een stukje code, zet <code>$NAME</code> waar alles mag staan, en NotepadEX vindt elke plek die zo is opgebouwd, hoe ze ook is gespatieerd of over regels verdeeld, en nooit in een commentaar of string. Kies <b>Zoeken &gt; Structural Search and Replace</b>. Het <a href="/docs/search/find-and-replace/">zoekvenster</a> blijft zoals het is.</p>
+<figure><img src="/docs-img/structural-search.webp" alt="Het venster Structural Search and Replace met het patroon console.log en drie punten voor argumenten, een vervanging en een lijst met wijzigingen in drie bestanden, de oude regels rood en de nieuwe groen, elk met een aankruisvakje"><figcaption>Elke wijziging wordt getoond voordat ze wordt gedaan.</figcaption></figure>
+
+<h2>Code zoeken</h2>
+<ol class="steps" data-howto="Code op syntaxis zoeken in NotepadEX">
+<li>Kies <b>Zoeken &gt; Structural Search and Replace</b>. Geselecteerde code wordt het patroon.</li>
+<li>Schrijf bij <b>Find code like</b> de te zoeken code, met metavariabelen voor de delen die variëren: <code>console.log($$$ARGS)</code>.</li>
+<li>Kies bij <b>Search in</b> het huidige document, de selectie, alle geopende documenten of een map.</li>
+<li>De overeenkomsten worden getoond terwijl je typt. Voor een map klik je op <b>Alles zoeken</b> of druk je op <kbd>Ctrl+Enter</kbd>.</li>
+<li>Klik op een overeenkomst om ernaartoe te gaan, of klik op <b>Show in Search Results</b> om ze met <kbd>F4</kbd> door te lopen in het paneel <a href="/docs/search/search-results/">Zoekresultaten</a>.</li>
+</ol>
+
+<h2>Patronen</h2>
+<p>Een patroon is code in de taal van het document, zoals in <a href="https://ast-grep.github.io/">ast-grep</a>. De namen van metavariabelen zijn hoofdletters.</p>
+<table>
+<thead><tr><th>Write</th><th>Het staat voor</th></tr></thead>
+<tbody>
+<tr><td><code>$NAME</code></td><td>Eén willekeurige expressie, naam of instructie</td></tr>
+<tr><td><code>$$$NAME</code></td><td>Een willekeurig aantal ervan, of geen: de argumenten van een aanroep, de instructies van een blok</td></tr>
+<tr><td><code>$$NAME</code></td><td>Een willekeurige, ook operatoren: <code>$A $$OP $B</code></td></tr>
+<tr><td><code>$_</code></td><td>Een willekeurige, elke keer een andere</td></tr>
+<tr><td><code>\$NAME</code></td><td>De tekst <code>$NAME</code> zelf</td></tr>
+</tbody>
+</table>
+<p>Een twee keer gebruikte naam moet beide keren dezelfde code zijn: <code>$A == $A</code> vindt vergelijkingen van iets met zichzelf. Meerdere instructies achter elkaar werken ook.</p>
+
+<h2>Code vervangen</h2>
+<ol class="steps" data-howto="Code op syntaxis vervangen in NotepadEX">
+<li>Vink <b>Vervangen door</b> aan en schrijf de nieuwe code met dezelfde metavariabelen: <code>log.debug($$$ARGS)</code>. Laat het leeg om de code te verwijderen.</li>
+<li>Bekijk de wijzigingen. De oude regels zijn rood en de nieuwe groen. Vink een wijziging, of een heel bestand, uit om die weg te laten.</li>
+<li>Klik op <b>Vervangen</b>.</li>
+<li>Om het terug te draaien klik je op <b>Ongedaan maken</b>, of kies je later <b>Zoeken &gt; Undo Structural Replace</b>. Het herstelt alle bestanden tegelijk.</li>
+</ol>
+<p>Geopende documenten worden in de editor gewijzigd en zijn nog niet opgeslagen; <kbd>Ctrl+Z</kbd> draait het in een ervan terug. Niet-geopende bestanden worden meteen opgeslagen. Ongedaan maken werkt 30 dagen, <a href="/docs/search/find-in-files/#undo">ook na een herstart</a>. Een bestand wordt weggelaten als het na de zoekopdracht is gewijzigd, schrijfbeveiligd is of de nieuwe tekst niet in zijn tekenset kan bevatten, en ongedaan maken slaat een bestand over dat je na de vervanging hebt gewijzigd.</p>
+
+<h2>De overeenkomsten beperken</h2>
+<p>Open <b>Only where</b> en schrijf op elke regel één voorwaarde:</p>
+<ul>
+<li><code>$A ~ ^get</code>: de code komt overeen met een <a href="/docs/search/regular-expressions/">reguliere expressie</a>.</li>
+<li><code>$A !~ ^get</code>: niet.</li>
+<li><code>$A is identifier</code>: het is dit soort knoop in de grammatica van de taal.</li>
+</ul>
+
+<h2>Talen en mappen</h2>
+<p>Het werkt in elke taal met een <a href="/docs/code/syntax-highlighting/">tree-sitter-grammatica</a>. Het patroon wordt gelezen in de taal van het huidige document, tenzij je een andere kiest. In een map worden alleen bestanden van die taal doorzocht, en een JavaScript-patroon kijkt ook in TypeScript- en TSX-bestanden, een C-patroon in C++. <b>Files</b> accepteert de filters van <a href="/docs/search/find-in-files/">Zoeken in bestanden</a>. Verborgen mappen en mappen zoals <code>node_modules</code> en <code>target</code> worden weggelaten. Mappen op een server worden niet doorzocht, alleen de daaruit geopende documenten. In de web-app kun je de geopende documenten doorzoeken.</p>
+<p>Wat de grammatica niet als code leest, wordt niet gevonden: een aanroep in de argumenten van een Rust-macro zoals <code>assert!</code> is voor haar alleen een rij tokens.</p>

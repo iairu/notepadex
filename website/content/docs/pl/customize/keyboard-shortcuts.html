@@ -1,5 +1,5 @@
 <!--
-title: Skróty klawiszowe i okno skrótów
+title: Skróty klawiszowe i okno Skróty klawiszowe
 nav: Skróty klawiszowe
 seo: Skróty klawiszowe i okno Skróty klawiszowe
 description: NotepadEX ma skróty klawiszowe Notepad++. Zmień dowolny z nich w Ustawienia > Skróty klawiszowe, także dla makr, poleceń uruchamiania i klawiszy Scintilli.
@@ -9,7 +9,7 @@ description: NotepadEX ma skróty klawiszowe Notepad++. Zmień dowolny z nich w 
 
 <h2 id="mac">W macOS</h2>
 <div class="os">
-<div data-os="mac" data-label="macOS"><p>Skróty używają klawisza <kbd>Cmd</kbd> zamiast <kbd>Ctrl</kbd> i tak pokazuje je menu: <kbd>Cmd+S</kbd> zapisuje. Tam, gdzie na tych stronach jest <kbd>Ctrl</kbd>, naciśnij <kbd>Cmd</kbd>. Kilka z tych klawiszy macOS zachowuje dla siebie i tam skrót pozostaje przy klawiszu Control: <kbd>Ctrl+H</kbd> (Zamień), <kbd>Ctrl+M</kbd> (Zaznacz), <kbd>Ctrl+Q</kbd> (komentarz), <kbd>Ctrl+Tab</kbd> (następny dokument) i <kbd>Ctrl+Space</kbd> (uzupełnianie słowa). Control działa też z pozostałymi skrótami, oprócz terminala, gdzie należy do powłoki.</p></div><!-- /panel -->
+<div data-os="mac" data-label="macOS"><p>Skróty używają klawisza <kbd>Cmd</kbd> zamiast <kbd data-fixed="">Ctrl</kbd> i tak pokazuje je menu: <kbd>Cmd+S</kbd> zapisuje. Tam, gdzie na tych stronach jest <kbd data-fixed="">Ctrl</kbd>, naciśnij <kbd>Cmd</kbd>. Kilka z tych klawiszy macOS zachowuje dla siebie i tam skrót pozostaje przy klawiszu Control: <kbd>Ctrl+H</kbd> (Zamień), <kbd>Ctrl+M</kbd> (Zaznacz), <kbd>Ctrl+Q</kbd> (komentarz), <kbd>Ctrl+Tab</kbd> (następny dokument) i <kbd>Ctrl+Space</kbd> (uzupełnianie słowa). Control działa też z pozostałymi skrótami, oprócz terminala, gdzie należy do powłoki.</p></div><!-- /panel -->
 <div data-os="windows,linux,web" data-label="Windows, Linux i przeglądarka"><p>Skróty są takie jak w Notepad++. W aplikacji webowej przeglądarka zachowuje kilka klawiszy dla siebie, na przykład w niektórych przeglądarkach <kbd>Ctrl+N</kbd>, <kbd>Ctrl+T</kbd> i <kbd>Ctrl+W</kbd>; do tych poleceń używaj menu lub palety poleceń.</p></div><!-- /panel -->
 </div><!-- /os -->
 
@@ -34,11 +34,43 @@ description: NotepadEX ma skróty klawiszowe Notepad++. Zmień dowolny z nich w 
 </tbody>
 </table>
 
+<p><a href="/docs/reference/shortcuts/">Dokumentacja referencyjna</a> wymienia je wszystkie.</p>
+
 <h2 id="mapper">Zmiana skrótu</h2>
 <ol class="steps" data-howto="Zmiana skrótu klawiszowego w NotepadEX">
 <li>Wybierz <b>Ustawienia &gt; Skróty klawiszowe...</b>.</li>
 <li>Wybierz kartę: <b>Menu główne</b>, <b>Makra</b>, <b>Polecenia uruchamiania</b>, <b>Polecenia wtyczek</b> lub <b>Polecenia Scintilli</b> (własne klawisze edytora). Pisz w polu <b>Filtruj</b>, aby znaleźć polecenie.</li>
-<li>Kliknij je dwukrotnie lub zaznacz je i kliknij <b>Zmień</b>. Zaznacz w razie potrzeby <b>Ctrl</b>, <b>Alt</b> i <b>Shift</b>, wybierz klawisz i kliknij <b>OK</b>.</li>
+<li>Kliknij je dwukrotnie albo zaznacz i kliknij <b>Zmień</b>. Naciśnij razem klawisze skrótu, a potem <kbd>Enter</kbd> lub kliknij <b>OK</b>.</li>
 </ol>
-<p>Skrót używany już przez inne polecenie jest zgłaszany jako konflikt na dole okna. <b>Wyczyść</b> usuwa skrót, a <b>Usuń</b> usuwa makro lub polecenie uruchamiania.</p>
+<p>Skrót używany już przez inne polecenie jest zgłaszany jako konflikt u dołu okna, z nazwą tego polecenia. <b>Wyczyść</b> usuwa skrót, a <b>Wyczyść</b> usuwa makro lub polecenie Uruchom.</p>
+
+<h2 id="press">Naciśnij klawisze</h2>
+<p>Pole ze skrótem nasłuchuje, gdy tylko otworzy się okno z kroku 3. Przytrzymaj <kbd>Ctrl</kbd>, <kbd>Alt</kbd> lub <kbd>Shift</kbd> i naciśnij klawisz: pole pokazuje, co naciśnięto, i nic innego w NotepadEX na to nie reaguje. Naciśnij inne klawisze, aby to zmienić, lub kliknij × w polu, aby nie było skrótu.</p>
+<p>Same <kbd>Tab</kbd>, <kbd>Enter</kbd> i <kbd>Esc</kbd> obsługują okno. Aby użyć któregoś z nich jako skrótu albo klawiszy, które system lub przeglądarka przechwytuje dla siebie, zaznacz pola i wybierz klawisz z listy pod polem.</p>
+
+<h2 id="place">Skrót dla jednego miejsca</h2>
+<p>Klawisz może robić jedno w terminalu, a co innego wszędzie indziej. W oknie z kroku 3 wybierz miejsce w polu <b>Works in</b>: <b>Editor</b>, <b>Terminal</b>, <b>W eksploratorze plików</b>, <b>Wyniki wyszukiwania</b> lub <b>Agent Panel</b>. Klawisz uruchamia wtedy polecenie tylko, gdy klawiatura jest w tym miejscu, i ma pierwszeństwo przed tym, co to miejsce z nim robi. Na przykład nadaj poleceniu <b>Plik &gt; Nowy</b> klawisz <kbd>Ctrl+T</kbd> w terminalu: powłoka przestanie go dostawać, a w edytorze <kbd>Ctrl+T</kbd> będzie działać jak dotąd.</p>
+<p>Polecenie może mieć jeden klawisz wszędzie i inny w każdym miejscu. Ten sam klawisz w dwóch miejscach nie jest konfliktem.</p>
+
+<h2 id="condition">Skrót dla jednego języka</h2>
+<p>Klawisz może też działać pod warunkiem: w jednym języku, gdy tekst jest zaznaczony, w jednym trybie Vim. W tym samym oknie wybierz <b>On a condition...</b> w polu <b>Works in</b> i wpisz <b>Condition</b> albo wybierz, o co pyta, w <b>Dodaj</b>. Dokument na wierzchu jest na tej liście pierwszy.</p>
+<figure><img src="/docs-img/shortcut-condition.webp" alt="Okno skrótu z Ctrl+Alt+U, polem Works in ustawionym na On a condition i warunkiem Editor and language is Python"><figcaption>Skrót dla plików Python.</figcaption></figure>
+<p>Warunki pisze się tak jak w polu <code>context</code> pliku <code>keymap.json</code> edytora Zed:</p>
+<table>
+<thead><tr><th>Warunek</th><th>Klawisz działa</th></tr></thead>
+<tbody>
+<tr><td><code>language == Python</code></td><td>w dokumentach Python. Nazwę ze spacją ujmij w cudzysłów: <code>language == "Shell Script"</code></td></tr>
+<tr><td><code>extension == md</code></td><td>w plikach kończących się na .md</td></tr>
+<tr><td><code>selection</code>, <code>multiple_selections</code></td><td>gdy tekst jest zaznaczony lub jest kilka kursorów</td></tr>
+<tr><td><code>read_only</code>, <code>showing_completions</code>, <code>in_snippet</code></td><td>w dokumencie tylko do odczytu, gdy otwarta jest lista uzupełnień, gdy wypełniasz fragment kodu</td></tr>
+<tr><td><code>vim_mode == normal</code></td><td>w trybie Vim lub Helix: <code>normal</code>, <code>insert</code>, <code>replace</code>, <code>visual</code>, <code>helix_normal</code>, <code>helix_select</code>, <code>waiting</code> (polecenie wpisane do połowy) lub <code>command</code> (wiersz poleceń)</td></tr>
+<tr><td><code>Editor</code>, <code>Terminal</code>, <code>Explorer</code>, <code>SearchResults</code>, <code>AgentPanel</code></td><td>gdy klawiatura jest w tym miejscu</td></tr>
+<tr><td><code>debugger_running</code></td><td>podczas debugowania programu</td></tr>
+<tr><td><code>os == windows</code></td><td>w jednym systemie: <code>windows</code>, <code>macos</code>, <code>linux</code> lub <code>web</code></td></tr>
+</tbody>
+</table>
+<p>Łącz je przez <code>&amp;&amp;</code> (i), <code>||</code> (lub), <code>!</code> (nie), <code>!=</code> i nawiasy: <code>language == Python &amp;&amp; !selection</code>. To, co pyta o dokument, obowiązuje tylko, gdy klawiatura jest w jego tekście. Gdy kilka skrótów ma ten sam klawisz, najpierw działa warunek pytający o więcej, potem miejsce, a potem klawisz działający wszędzie.</p>
+<p>Profil zaimportowany z VS Code przenosi te warunki, takie jak <code>editorLangId == python</code>.</p>
+
+<h2 id="file">Plik skrótów</h2>
 <p>Skróty są przechowywane w pliku <code>shortcuts.xml</code> w folderze ustawień, w formacie Notepad++, więc możesz skopiować swoje z Notepad++. <b>Uruchom &gt; Validate shortcuts.xml</b> sprawdza plik po ręcznej edycji.</p>

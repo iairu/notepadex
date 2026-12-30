@@ -12,7 +12,18 @@ description: Duyệt và cài tiện ích Zed trong NotepadEX bằng Zed Extensi
 <li>Mở thẻ <b>Browse</b>, gõ tên vào <b>Search Zed extensions</b> và nhấn <kbd>Enter</kbd>. Danh sách thả xuống bên cạnh (<b>Everything</b>) thu hẹp danh sách theo những gì tiện ích cung cấp, như chủ đề hoặc máy chủ ngôn ngữ.</li>
 <li>Nhấp <b>Install</b>. Dòng trạng thái cho biết khi nào tiện ích đã được cài.</li>
 </ol>
-<p>Thẻ <b>Installed</b> liệt kê các tiện ích của bạn, cùng những gì mỗi tiện ích mang lại. <b>Update</b> xuất hiện khi có phiên bản mới hơn, còn <b>Disable</b>, <b>Enable</b> và <b>Uninstall</b> làm đúng như tên gọi. Quản trị trình cắm trong menu Trình cắm quản lý cùng các tiện ích đó trong hộp thoại của Notepad++.</p>
+<p>Thẻ <b>Installed</b> liệt kê các tiện ích của bạn, cùng những gì mỗi cái mang đến. <b>Cập nhật</b> xuất hiện dưới Browse khi có bản mới hơn, còn <b>Tắt</b>, <b>Bật</b> và <b>Uninstall</b> làm đúng như tên gọi. Plugins Admin của menu Plugins quản lý cùng các tiện ích đó trong hộp thoại của Notepad++, ghi <b>Zed Extension</b> ở cột <b>Loại</b>.</p>
+
+<h2 id="updates">Xem bản cập nhật, và quay lại</h2>
+<p><b>Cập nhật</b> tải phiên bản mới và trước hết cho xem nó thay đổi gì. Không có gì bị thay cho đến khi bạn nhấp <b>Cập nhật</b> lần nữa trong cửa sổ đó. Nó liệt kê:</p>
+<ul>
+<li>những gì đáng xem kỹ: tác giả hoặc kho khác, mã chương trình ở nơi trước đó không có, khai báo chạy thêm chương trình, và các tệp đã cài bị sửa từ lúc đó;</li>
+<li>máy chủ ngôn ngữ, lệnh, ngôn ngữ và chủ đề được thêm hoặc bỏ;</li>
+<li>mọi tệp thay đổi. Nhấp một tệp văn bản để xem các dòng của nó.</li>
+</ul>
+<p>Phiên bản bạn đang có được giữ lại. <b>Go Back...</b> ở thẻ <b>Installed</b> quay về bản đó, sau khi cho xem nó thay đổi gì, và bản mới hơn được giữ thay chỗ. Mỗi tiện ích giữ một phiên bản trước, cho đến khi bạn gỡ cài đặt.</p>
+<p><b>Details</b> cho biết tiện ích được cài khi nào, từ đâu, đưa mã kiểm tra SHA-256 của bản tải, và kiểm tra các tệp còn đúng như lúc cài không.</p>
+<p>Registry của Zed không công bố mã kiểm tra, nên phiên bản mới với máy bạn không đối chiếu được. NotepadEX nhớ mã kiểm tra của mỗi phiên bản nó cài. Nếu sau này registry gửi tệp khác dưới cùng số phiên bản, nó cảnh báo trước khi cài.</p>
 
 <h2 id="provides">Một tiện ích có thể mang lại gì</h2>
 <table>
@@ -26,7 +37,7 @@ description: Duyệt và cài tiện ích Zed trong NotepadEX bằng Zed Extensi
 <tr><td>Lệnh gạch chéo</td><td>Chạy từ bảng lệnh; xem <a href="/docs/extensions/slash-commands/">Lệnh gạch chéo</a></td></tr>
 <tr><td>Máy chủ ngữ cảnh</td><td>Máy chủ MCP được khởi động từ <a href="/docs/integrations/context-servers/">Zed Extensions &gt; Context Servers</a></td></tr>
 <tr><td>Debug adapter</td><td>Được <a href="/docs/code/debugger/">trình gỡ lỗi</a> sử dụng</td></tr>
-<tr><td>Snippet</td><td>Được đọc và liệt kê trong Zed Extensions Manager, chưa được sử dụng</td></tr>
+<tr><td>Snippet</td><td>Chèn bằng một từ ngắn và <kbd>Tab</kbd>; xem <a href="/docs/editing/snippets/">Snippet</a></td></tr>
 </tbody>
 </table>
 
@@ -36,12 +47,26 @@ description: Duyệt và cài tiện ích Zed trong NotepadEX bằng Zed Extensi
 <li><b>Install Dev Extension...</b>: cài tiện ích từ một thư mục có <code>extension.toml</code>, để thử một tiện ích bạn đang viết.</li>
 <li><b>Open Extensions Folder</b> và <b>Reload Extensions</b>.</li>
 <li><b>Extension Settings</b>: mở <code>extension-settings.json</code>, nơi máy chủ ngôn ngữ và máy chủ ngữ cảnh của tiện ích nhận thiết đặt, theo định dạng của Zed.</li>
+<li><b>Extension Permissions...</b>: tiện ích <a href="#permissions">được tải, gửi và chạy gì</a>.</li>
 <li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> và menu con <b>Debug</b>.</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>Tiện ích được cài trong <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
 <div data-os="mac" data-label="macOS"><p>Tiện ích được cài trong <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
 <div data-os="linux" data-label="Linux"><p>Tiện ích được cài trong <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
-<div data-os="web" data-label="Ứng dụng web"><p>Chủ đề, chủ đề biểu tượng và ngôn ngữ của tiện ích hoạt động trong trình duyệt, và trình duyệt giữ chúng cho lần truy cập sau. Lệnh gạch chéo cũng hoạt động, cũng như máy chủ ngôn ngữ và máy chủ ngữ cảnh chỉ cần Node.js. Bạn không phải cài đặt Node.js vì chúng chạy ngay trong trình duyệt. Các máy chủ khác và trình gỡ lỗi cần chương trình máy tính.</p></div><!-- /panel -->
+<div data-os="web" data-label="Ứng dụng web"><p>Chủ đề, chủ đề biểu tượng và ngôn ngữ của tiện ích hoạt động trong trình duyệt, trình duyệt giữ chúng cho lần sau. Lệnh gạch chéo cũng vậy, cùng máy chủ ngôn ngữ và máy chủ ngữ cảnh chỉ cần Node.js, thứ bạn không phải cài: chúng chạy trong trình duyệt. Máy chủ khác, trình gỡ lỗi, và ngữ pháp tô màu cho ngôn ngữ của tiện ích cần chương trình máy tính.</p></div><!-- /panel -->
 </div><!-- /os -->
+
+<h2 id="permissions">Tiện ích được làm gì</h2>
+<p>NotepadEX, kể cả ứng dụng web, hỏi <b>Allow this Zed extension?</b> ở góc cửa sổ trước khi một tiện ích:</p>
+<ul>
+<li><b>tải về</b> thứ gì đó. Câu hỏi nêu tên trang, kho trên GitHub, GitLab hay Codeberg, hoặc gói npm;</li>
+<li><b>gửi dữ liệu</b> đến một trang;</li>
+<li><b>chạy một chương trình</b>, kể cả máy chủ ngôn ngữ, máy chủ ngữ cảnh và trình gỡ lỗi. Câu hỏi hiển thị toàn bộ dòng lệnh.</li>
+</ul>
+<p><b>Allow</b> và <b>Don't Allow</b> được nhớ cho đúng những gì câu hỏi nêu: trang, gói hay chương trình đó. Với shell, câu trả lời chỉ áp dụng cho lệnh đó. <b>Allow Everything</b> tắt câu hỏi cho tiện ích đó. Nếu bạn đóng câu hỏi, câu trả lời là không cho đến khi NotepadEX khởi động lại.</p>
+<p><b>Zed Extensions &gt; Extension Permissions...</b> liệt kê các câu trả lời của bạn và cho đổi. Chúng ở lại trên máy này, với ứng dụng web là trong trình duyệt này, không được đồng bộ, và mất khi bạn gỡ tiện ích.</p>
+<p>NotepadEX tra số bản phát hành và phiên bản trên GitHub và npm giúp tiện ích mà không hỏi. Máy chủ ngữ cảnh bạn tự thêm vào <code>extension-settings.json</code> khởi động mà không hỏi.</p>
+<p>Tiện ích tính toán hơn 10 giây liền, hoặc cần hơn 512 MB bộ nhớ, sẽ bị dừng. Sau ba lần, nó ở trạng thái tắt cho đến khi bạn chọn <b>Zed Extensions &gt; Reload Extensions</b>. Chương trình nó khởi chạy không có giới hạn này. Trong ứng dụng web, tiện ích không trả lời trong 30 giây bị dừng, và khởi động lại khi cần tiếp.</p>
 <div class="callout warn"><p>Mã của tiện ích chạy trong hộp cát WebAssembly, nhưng các máy chủ ngôn ngữ, máy chủ ngữ cảnh và trình gỡ lỗi mà nó khởi động là những chương trình bình thường trên máy tính của bạn. Hãy cài tiện ích từ những tác giả bạn tin tưởng, như khi dùng Zed.</p></div>
+<p>Trong ứng dụng web, cả hai chạy trong sandbox của trình duyệt. Chúng không truy cập được phần còn lại của ứng dụng, những gì trình duyệt giữ, hay mạng, ngoài qua các câu hỏi này. Chúng đọc được tệp văn bản của thư mục bạn mở, và không thay đổi được.</p>

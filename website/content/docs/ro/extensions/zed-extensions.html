@@ -12,7 +12,18 @@ description: Răsfoiește și instalează extensii Zed în NotepadEX cu Zed Exte
 <li>Deschide fila <b>Browse</b>, scrie un nume în <b>Search Zed extensions</b> și apasă <kbd>Enter</kbd>. Lista derulantă de alături (<b>Everything</b>) restrânge lista la ce oferă o extensie, cum ar fi teme sau servere de limbaj.</li>
 <li>Dă clic pe <b>Install</b>. Linia de stare îți spune când este instalată.</li>
 </ol>
-<p>Fila <b>Installed</b> listează extensiile tale și ce aduce fiecare. <b>Update</b> apare când există o versiune mai nouă, iar <b>Disable</b>, <b>Enable</b> și <b>Uninstall</b> fac ce spun. Administratorul de module din meniul Module (Plugin-uri) gestionează aceleași extensii în dialogul Notepad++.</p>
+<p>Fila <b>Installed</b> listează extensiile tale, cu ce aduce fiecare. <b>Update</b> apare la Browse când apare o versiune nouă, iar <b>Disable</b>, <b>Enable</b> și <b>Uninstall</b> fac ce spun. Plugins Admin din meniul Plugins gestionează aceleași extensii în dialogul Notepad++, marcate <b>Zed Extension</b> în coloana <b>Type</b>.</p>
+
+<h2 id="updates">Uită-te la o actualizare și revino</h2>
+<p><b>Update</b> descarcă versiunea nouă și arată mai întâi ce schimbă. Nimic nu e înlocuit până nu dai din nou clic pe <b>Update</b> în acea fereastră. Listează:</p>
+<ul>
+<li>ce merită o a doua privire: alt autor sau depozit, cod de program unde nu era, mai multe programe pe care declară că le rulează și fișiere instalate modificate între timp;</li>
+<li>servere de limbaj, comenzi, limbaje și teme care apar sau dispar;</li>
+<li>fiecare fișier care se schimbă. Clic pe un fișier text ca să-i vezi liniile.</li>
+</ul>
+<p>Versiunea pe care o aveai este păstrată. <b>Go Back...</b> din fila <b>Installed</b> revine la ea, după ce arată ce schimbă, iar cea nouă e păstrată atunci în locul ei. Pentru fiecare extensie se păstrează o versiune anterioară, până o dezinstalezi.</p>
+<p><b>Details</b> spune când și de unde a fost instalată o extensie, dă suma de control SHA-256 a descărcării și verifică dacă fișierele sunt încă cele instalate.</p>
+<p>Registrul Zed nu publică sume de control, deci o versiune nouă pe calculatorul tău nu poate fi comparată cu una. NotepadEX ține minte suma fiecărei versiuni instalate. Dacă registrul trimite mai târziu alt fișier sub același număr de versiune, te avertizează înainte să îl instaleze.</p>
 
 <h2 id="provides">Ce poate aduce o extensie</h2>
 <table>
@@ -26,7 +37,7 @@ description: Răsfoiește și instalează extensii Zed în NotepadEX cu Zed Exte
 <tr><td>Comenzi slash</td><td>Rulate din paleta de comenzi; vezi <a href="/docs/extensions/slash-commands/">Comenzi slash</a></td></tr>
 <tr><td>Servere de context</td><td>Servere MCP pornite din <a href="/docs/integrations/context-servers/">Zed Extensions &gt; Context Servers</a></td></tr>
 <tr><td>Adaptoare de depanare</td><td>Folosite de <a href="/docs/code/debugger/">depanator</a></td></tr>
-<tr><td>Fragmente de cod (snippets)</td><td>Citite și listate în Zed Extensions Manager, dar încă nefolosite</td></tr>
+<tr><td>Fragmente de cod (snippets)</td><td>Se inserează cu un cuvânt scurt și <kbd>Tab</kbd>; vezi <a href="/docs/editing/snippets/">Fragmente</a></td></tr>
 </tbody>
 </table>
 
@@ -36,12 +47,26 @@ description: Răsfoiește și instalează extensii Zed în NotepadEX cu Zed Exte
 <li><b>Install Dev Extension...</b>: instalează o extensie dintr-un folder cu un <code>extension.toml</code>, ca să încerci una pe care o scrii.</li>
 <li><b>Open Extensions Folder</b> și <b>Reload Extensions</b>.</li>
 <li><b>Extension Settings</b>: deschide <code>extension-settings.json</code>, unde serverele de limbaj și serverele de context ale extensiilor își primesc setările, în forma din Zed.</li>
+<li><b>Extension Permissions...</b>: ce pot <a href="#permissions">descărca, trimite și rula</a> extensiile.</li>
 <li><b>Slash Commands...</b>, <b>Context Servers...</b>, <b>Theme</b>, <b>Icon Theme</b> și submeniul <b>Debug</b>.</li>
 </ul>
 <div class="os">
 <div data-os="windows" data-label="Windows"><p>Extensiile sunt instalate în <code>%APPDATA%\NotepadEX\extensions</code>.</p></div><!-- /panel -->
 <div data-os="mac" data-label="macOS"><p>Extensiile sunt instalate în <code>~/Library/Application Support/NotepadEX/extensions</code>.</p></div><!-- /panel -->
 <div data-os="linux" data-label="Linux"><p>Extensiile sunt instalate în <code>~/.config/notepadex/extensions</code>.</p></div><!-- /panel -->
-<div data-os="web" data-label="Aplicația web"><p>Temele, temele de pictograme și limbajele extensiilor funcționează în browser, care le păstrează pentru vizita următoare. Funcționează și comenzile slash, precum și serverele de limbaj și de context care au nevoie doar de Node.js, pe care nu trebuie să îl instalați: rulează în browser. Celelalte servere și depanatoarele au nevoie de programul desktop.</p></div><!-- /panel -->
+<div data-os="web" data-label="Aplicația web"><p>Temele, temele de pictograme și limbajele extensiilor funcționează în browser, care le păstrează pentru următoarea vizită. Funcționează și comenzile cu bară, și serverele de limbaj și de context care au nevoie doar de Node.js, pe care nu trebuie să îl instalezi: rulează în browser. Alte servere, depanatoarele și gramaticile care colorează limbajele unei extensii au nevoie de programul de desktop.</p></div><!-- /panel -->
 </div><!-- /os -->
+
+<h2 id="permissions">Ce poate face o extensie</h2>
+<p>NotepadEX, inclusiv aplicația web, întreabă <b>Allow this Zed extension?</b> în colțul ferestrei înainte ca o extensie să:</p>
+<ul>
+<li><b>descarce</b> ceva. Întrebarea numește site-ul, depozitul de pe GitHub, GitLab sau Codeberg ori pachetul npm;</li>
+<li><b>trimită date</b> către un site;</li>
+<li><b>ruleze un program</b>, inclusiv servere de limbaj, servere de context și depanatoare. Întrebarea arată toată linia de comandă.</li>
+</ul>
+<p><b>Allow</b> și <b>Don't Allow</b> sunt ținute minte pentru ce numește întrebarea: acel site, pachet sau program. Pentru un shell, răspunsul acoperă doar acea comandă. <b>Allow Everything</b> oprește întrebările pentru acea extensie. Dacă închizi întrebarea, răspunsul e nu până repornește NotepadEX.</p>
+<p><b>Zed Extensions &gt; Extension Permissions...</b> listează răspunsurile tale și le schimbă. Rămân pe acest calculator, în aplicația web în acest browser, nu se sincronizează și dispar când dezinstalezi extensia.</p>
+<p>NotepadEX caută numerele de releasuri și versiuni pe GitHub și npm pentru o extensie fără să întrebe. Serverele de context pe care le adaugi tu în <code>extension-settings.json</code> pornesc fără întrebare.</p>
+<p>O extensie care calculează mai mult de 10 secunde o dată sau are nevoie de peste 512 MB de memorie este oprită. După trei ori rămâne oprită până alegi <b>Zed Extensions &gt; Reload Extensions</b>. Programele pe care le pornește nu au astfel de limite. În aplicația web, o extensie care nu răspunde 30 de secunde este oprită și pornește din nou când e nevoie.</p>
 <div class="callout warn"><p>Codul unei extensii rulează într-un sandbox WebAssembly, dar serverele de limbaj, serverele de context și depanatoarele pe care le pornește sunt programe obișnuite pe calculatorul tău. Instalează extensii de la autori în care ai încredere, așa cum ai face în Zed.</p></div>
+<p>În aplicația web, ambele rulează într-un sandbox al browserului. Nu au acces la restul aplicației, la ce păstrează browserul sau la rețea, decât prin aceste întrebări. Pot citi fișierele text din folderul deschis, dar nu le pot modifica.</p>

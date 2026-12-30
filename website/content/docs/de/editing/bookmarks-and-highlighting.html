@@ -9,7 +9,7 @@ description: Lesezeichen setzen, jeden Suchtreffer markieren, Wörter in fünf S
 <h2>Lesezeichen</h2>
 <p>Ein Lesezeichen ist eine blaue Markierung im Rand, die Sie anspringen können.</p>
 <table>
-<thead><tr><th>Ziel</th><th>So geht's</th></tr></thead>
+<thead><tr><th>Zweck</th><th>So geht's</th></tr></thead>
 <tbody>
 <tr><td>Lesezeichen setzen oder entfernen</td><td><kbd>Ctrl+F2</kbd> oder Klick in den Lesezeichenrand</td></tr>
 <tr><td>Nächstes / vorheriges Lesezeichen</td><td><kbd>F2</kbd> / <kbd>Shift+F2</kbd></td></tr>
@@ -39,6 +39,16 @@ description: Lesezeichen setzen, jeden Suchtreffer markieren, Wörter in fünf S
 
 <h2>Änderungshistorie</h2>
 <p>Der Rand zeigt, welche Zeilen Sie seit dem Öffnen der Datei geändert haben: orange für noch nicht gespeicherte Änderungen, grün für gespeicherte. <b>Suchen &gt; Änderungshistorie</b> springt zur nächsten oder vorherigen Änderung oder löscht die Historie. Die Art der Markierung legen Sie unter <b>Optionen &gt; Ränder/Rahmen/Umrandung &gt; Änderungshistorie</b> fest. Für Änderungen gegenüber Git siehe <a href="/docs/code/git/">Git</a>.</p>
+
+<h2 id="partial-opacity">Committetes oder Gespeichertes abblenden</h2>
+<p><b>Optionen &gt; Bearbeiten 1 &gt; Show saved or committed text in partial opacity</b> macht alten Text blasser, sodass hervortritt, was Sie seitdem geschrieben haben:</p>
+<ul>
+<li><b>No (default)</b>: Aller Text sieht gleich aus.</li>
+<li><b>Committed</b>: Text, der dem letzten Git-Commit entspricht, ist blass. Was Sie seitdem hinzugefügt haben, ob gespeichert oder nicht, ist es nicht.</li>
+<li><b>Saved</b>: Gespeicherter Text ist blass. Was Sie seit dem letzten Speichern getippt haben, nicht.</li>
+<li><b>Committed (Markdown only)</b> und <b>Saved (Markdown only)</b>: dasselbe, aber nur in Markdown-Dokumenten.</li>
+</ul>
+<p>Es funktioniert auch innerhalb einer Zeile: Setzen Sie ein Wort in einen alten Satz, und nur dieses Wort tritt hervor. Wo NotepadEX es nicht wissen kann, bleibt der Text wie gewohnt: außerhalb eines Git-Repositorys, in einem Dokument ohne Datei und bei <b>Saved</b> in einem Dokument, das mit ungespeicherten Änderungen aus der letzten Sitzung zurückkam, bis Sie es speichern. In <code>settings.json</code> heißt es <code>partial_opacity_text</code> in <code>editing</code>: <code>no</code>, <code>committed</code>, <code>saved</code>, <code>committed_markdown</code> oder <code>saved_markdown</code>.</p>
 
 <h2>Zeilen ausblenden</h2>
 <p><b>Ansicht &gt; Zeilen ausblenden</b> (<kbd>Alt+H</kbd>) blendet die ausgewählten Zeilen aus. Zwei Pfeile im Rand markieren die Stelle; klicken Sie darauf, um die Zeilen wieder einzublenden.</p>
