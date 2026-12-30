@@ -31,6 +31,8 @@ Parts stay below 8 MB because Chrome compiles no more than that while a page wai
 
 ## Without a connection
 
+The workers for long texts (`static/app/work.js`) run the same program. The page hands them the start and the parts it has compiled, and a worker starts a part when it needs it.
+
 The service worker stores the app when all parts have been loaded. After that it works offline, with every tool.
 
 ## Keep the start small

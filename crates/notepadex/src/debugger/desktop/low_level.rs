@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::hex_view::Options;
+use crate::roles::roles;
 use crate::theme::Theme;
 use egui::{pos2, vec2, Align2, Rect, Role, Sense, Ui, WidgetInfo};
 use nex_ext_host::dap::{Access, DataTarget, Instruction, Memory};
@@ -318,7 +319,7 @@ pub(super) fn breakpoints_ui(ui: &mut Ui, run: &Run, acts: &mut Vec<Act>) {
     for b in &run.data {
         ui.horizontal(|ui| {
             let dot = if b.verified { "●" } else { "○" };
-            ui.colored_label(BREAKPOINT, dot);
+            ui.colored_label(roles().breakpoint, dot);
             ui.label(RichText::new(&b.name).monospace());
             let what = match b.access {
                 Access::Write => "when it changes",
@@ -327,7 +328,7 @@ pub(super) fn breakpoints_ui(ui: &mut Ui, run: &Run, acts: &mut Vec<Act>) {
             };
             ui.label(RichText::new(what).small().weak());
             if let Some(m) = &b.message {
-                ui.label(RichText::new(m).small().color(RED));
+                ui.label(RichText::new(m).small().color(roles().bad));
             }
             let button = ui.add_enabled(run.stopped, egui::Button::new("✖").small());
             if button.on_hover_text("Remove").clicked() {
@@ -338,7 +339,7 @@ pub(super) fn breakpoints_ui(ui: &mut Ui, run: &Run, acts: &mut Vec<Act>) {
     for (a, ok) in &run.code.breakpoints {
         ui.horizontal(|ui| {
             let dot = if *ok == Some(false) { "○" } else { "●" };
-            ui.colored_label(BREAKPOINT, dot);
+            ui.colored_label(roles().breakpoint, dot);
             if ui.link(format!("{a:#x}")).clicked() {
                 acts.push(Act::ShowCode(format!("{a:#x}")));
             }
@@ -460,7 +461,7 @@ pub(super) fn memory_ui(app: &mut App, ui: &mut Ui) {
         return;
     };
     if let Some(e) = &run.not_set {
-        ui.colored_label(RED, e);
+        ui.colored_label(roles().bad, e);
     }
     if run.memory.at.is_empty() && !panes.memory_at.is_empty() {
         run.memory.go(panes.memory_at.clone());
@@ -470,7 +471,7 @@ pub(super) fn memory_ui(app: &mut App, ui: &mut Ui) {
         return;
     }
     if let Some(e) = &run.memory.error {
-        ui.colored_label(RED, e);
+        ui.colored_label(roles().bad, e);
     }
     let writes = run.caps.is_some_and(|c| c.write_memory);
     bytes_ui(ui, run, panes.group, writes, &theme);
@@ -626,7 +627,7 @@ fn bytes_ui(ui: &mut Ui, run: &mut Run, group: usize, writes: bool, theme: &Them
                     None => ' ',
                 };
                 let colour = match b {
-                    _ if changed => RED,
+                    _ if changed => roles().bad,
                     None => theme.disabled_text,
                     Some(0) => theme.dim_text,
                     _ => theme.text,
@@ -635,7 +636,11 @@ fn bytes_ui(ui: &mut Ui, run: &mut Run, group: usize, writes: bool, theme: &Them
                 said.push_str(&digits);
                 chars.push(c);
                 put(x, digits, colour);
-                put(tx, c.to_string(), if changed { RED } else { theme.text });
+                put(
+                    tx,
+                    c.to_string(),
+                    if changed { roles().bad } else { theme.text },
+                );
             }
             let line = Rect::from_min_size(pos2(rect.left(), y), vec2(rect.width(), rh));
             ui.interact(line, id.with(row), Sense::hover())
@@ -803,7 +808,7 @@ pub(super) fn code_ui(app: &mut App, ui: &mut Ui, acts: &mut Vec<Act>) {
         }
     }
     if let Some(e) = &code.error {
-        ui.colored_label(RED, e);
+        ui.colored_label(roles().bad, e);
     } else if here.is_none() && code.list.is_empty() {
         ui.weak("The debug adapter does not say which instruction this is. Type an address above.");
     }
@@ -897,18 +902,18 @@ fn list_ui(
                 }
                 Row::Code(i) => {
                     if here == Some(i.address) {
-                        painter.rect_filled(rect, 0.0, STOPPED_BG);
+                        painter.rect_filled(rect, 0.0, roles().stopped);
                         put(cw * 1.5, "▸", theme.text);
                     }
                     let set = code.breakpoints.get(&i.address);
                     let centre = pos2(rect.left() + cw * 0.7, rect.center().y);
                     match set {
                         Some(Some(false)) => {
-                            let line = egui::Stroke::new(1.0, BREAKPOINT);
+                            let line = egui::Stroke::new(1.0, roles().bad);
                             painter.circle_stroke(centre, 4.0, line);
                         }
                         Some(_) => {
-                            painter.circle_filled(centre, 4.5, BREAKPOINT);
+                            painter.circle_filled(centre, 4.5, roles().breakpoint);
                         }
                         None => {}
                     }

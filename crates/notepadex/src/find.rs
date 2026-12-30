@@ -9,7 +9,7 @@ use crate::dialog::DialogState;
 use fancy_regex::{Captures, Regex};
 use std::ops::Range;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum Mode {
     #[default]
     Normal,
@@ -17,7 +17,7 @@ pub enum Mode {
     Regex,
 }
 
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Query {
     pub text: String,
     pub mode: Mode,

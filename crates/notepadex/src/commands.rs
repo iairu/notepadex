@@ -532,6 +532,11 @@ impl App {
             crate::compare::run(self, ctx, id);
             return;
         }
+        // Next and Previous Heading go from item to item there
+        if crate::a11y_board::handles(self, id) {
+            crate::a11y_board::run(self, ctx, id);
+            return;
+        }
         if crate::navigation::handles(id) {
             crate::navigation::run(self, ctx, id);
             return;

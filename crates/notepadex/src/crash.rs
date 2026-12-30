@@ -117,7 +117,11 @@ fn guarded<R>(name: &str, f: impl FnOnce() -> R) -> Option<R> {
         f()
     }));
     faults(|x| x.running.truncate(depth - 1));
-    if result.is_err() {
+    if let Err(why) = &result {
+        // (NotepadEX is locked: it goes on when it is unlocked)
+        if why.is::<nex_core::TextIsSealed>() {
+            return None;
+        }
         faults(|x| x.failed(name, Instant::now()));
         report::survived();
     }

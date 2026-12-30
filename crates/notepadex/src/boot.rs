@@ -37,6 +37,7 @@ pub fn look(system: Option<egui::Theme>, stored: &crate::config::Values) -> (The
     let mode = dialogs.theme_mode(system != Some(egui::Theme::Light));
     let mut store = crate::extensions::Extensions::new().store;
     store.dark = mode != crate::theme::Mode::Light;
+    store.high_contrast = dialogs.high_contrast();
     let npp_theme = crate::syntax::load_choice();
     if npp_theme.is_some() && store.is_default_theme() {
         store.state.built_in = true;

@@ -1203,9 +1203,15 @@ impl Snapshot {
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no file name"))?;
         let mut temp_name = std::ffi::OsString::from(".");
         temp_name.push(name);
-        temp_name.push(format!(".{}.nex-save", std::process::id()));
-        let temp = path.with_file_name(temp_name);
-        let written = self.write_file(&temp, progress).and_then(|()| {
+        temp_name.push(format!(".{}", std::process::id()));
+        // (one that is not whole has another name: what a crash leaves of it
+        // is removed, see `safe_write::clean_up`)
+        let mut part = temp_name.clone();
+        part.push(crate::safe_write::PART);
+        temp_name.push(".nex-save");
+        let (part, temp) = (path.with_file_name(part), path.with_file_name(temp_name));
+        let written = self.write_file(&part, progress).and_then(|()| {
+            std::fs::rename(&part, &temp)?;
             if let Ok(meta) = std::fs::metadata(&path) {
                 std::fs::set_permissions(&temp, meta.permissions())?;
                 #[cfg(unix)]
@@ -1218,6 +1224,7 @@ impl Snapshot {
             Ok(())
         });
         if let Err(e) = written {
+            let _ = std::fs::remove_file(&part);
             let _ = std::fs::remove_file(&temp);
             return Err(e);
         }
@@ -1226,7 +1233,8 @@ impl Snapshot {
         }
         match crate::safe_write::rename(&temp, &path) {
             Ok(()) => Ok(Saved::Done),
-            Err(e) if path.exists() => {
+            // (it has its name when only flushing that failed)
+            Err(e) if temp.exists() && path.exists() => {
                 log_rename(&e);
                 Ok(Saved::Waiting(temp))
             }
@@ -2001,6 +2009,10 @@ impl HugeDoc {
         // a search that is being cancelled may hold the file for a moment
         let mut tries = 0;
         while let Err(e) = crate::safe_write::rename(temp, path) {
+            // it has its name, and a drive that failed could not flush that
+            if !temp.exists() {
+                return Err(e);
+            }
             tries += 1;
             if tries == 20 {
                 return Err(io::Error::new(

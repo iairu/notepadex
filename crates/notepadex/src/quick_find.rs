@@ -3,12 +3,16 @@
 //! the first match it needs. Regular expressions get the whole text, for
 //! they may look anywhere.
 //!
-//! A search of a large document runs in the background ([`Job`]). `find_ops`
-//! starts them and does what they are for.
+//! A search of a large document runs in the background ([`Job`]): on another
+//! thread, or in a worker in the web app. `find_ops` starts them and does
+//! what they are for.
 
 use crate::find::{Mode, Query};
+use crate::hits::Hits;
 use fancy_regex::Regex;
 use nex_core::SearchText;
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
 
 /// Bytes of the text searched at once.
@@ -275,19 +279,222 @@ fn is_word(c: char) -> bool {
 // ----- in the background ------------------------------------------------------
 
 /// Documents up to this many bytes are searched at once.
-#[cfg(not(target_arch = "wasm32"))]
-const LARGE: usize = 1 << 20;
+const LARGE: usize = if cfg!(target_arch = "wasm32") {
+    128 << 10
+} else {
+    1 << 20
+};
 
 /// How long the window waits for a search before it goes on without it:
 /// most are over by then, and what they found shows in the same frame.
 #[cfg(not(target_arch = "wasm32"))]
 const PATIENCE: std::time::Duration = std::time::Duration::from_millis(12);
 
+/// A search that can be done elsewhere: on another thread, or in the web app
+/// in a worker, which has a memory of its own and gets copies of it and of
+/// the text ([`serve`]).
+pub trait Work: Serialize + DeserializeOwned + Send + 'static {
+    /// Its number in [`serve`].
+    const KIND: u8;
+    type Answer: Serialize + DeserializeOwned + Send + 'static;
+
+    fn run(&self, text: &SearchText, stop: &Stop) -> Self::Answer;
+}
+
+/// Where Find Next and the like go.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum Goal {
+    /// From the selection `at`, in the bytes `within`.
+    Next {
+        at: Found,
+        within: Found,
+        backward: bool,
+        wrap: bool,
+    },
+    /// The first match from `start` on that is not empty, in the bytes
+    /// `within`: what is typed in the inline bar.
+    Typed { start: usize, within: Found },
+    /// Incremental Search, from `start` on or back.
+    Step { start: usize, back: bool },
+}
+
+/// The match gone to, in chars, and whether the search went past an end of
+/// the document.
+pub type Went = Option<((usize, usize), bool)>;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Go {
+    pub query: Query,
+    pub goal: Goal,
+}
+
+impl Work for Go {
+    const KIND: u8 = 0;
+    type Answer = Went;
+
+    fn run(&self, text: &SearchText, stop: &Stop) -> Went {
+        let finder = Finder::new(&self.query).ok()?;
+        let (found, wrapped) = match self.goal {
+            Goal::Next {
+                at: (a, b),
+                within: (lo, hi),
+                backward,
+                wrap,
+            } => {
+                let not = Some((a, b));
+                let inside = |m: &Found| m.0 >= lo && m.1 <= hi;
+                let (first, again) = if backward {
+                    let end = a.min(hi);
+                    let first = finder.previous(text, end, end.max(1), not, stop);
+                    let first = first.filter(inside);
+                    let again = || finder.previous(text, hi, usize::MAX, None, stop);
+                    (first, (wrap && first.is_none()).then(again))
+                } else {
+                    let first = finder.next(text, b.max(lo), hi, not, stop);
+                    let first = first.filter(inside);
+                    let again = || finder.next(text, lo, b.min(hi), None, stop);
+                    (first, (wrap && first.is_none()).then(again))
+                };
+                let again = again.flatten().filter(inside);
+                first.map(|m| (m, false)).or(again.map(|m| (m, true)))
+            }
+            Goal::Typed {
+                start,
+                within: (lo, hi),
+            } => {
+                let inside = |m: &Found| m.1 <= hi && m.1 > m.0;
+                let first = finder.next(text, start, hi, None, stop).filter(inside);
+                let again = || finder.next(text, lo, start, None, stop).filter(inside);
+                first.or_else(again).map(|m| (m, false))
+            }
+            Goal::Step { start, back: true } => finder
+                .previous(text, start, usize::MAX, None, stop)
+                .or_else(|| finder.previous(text, text.len(), usize::MAX, None, stop))
+                .map(|m| (m, false)),
+            Goal::Step { start, back: false } => finder
+                .next(text, start, text.len(), None, stop)
+                .or_else(|| finder.next(text, 0, start, None, stop))
+                .map(|m| (m, false)),
+        }?;
+        let rope = text.rope();
+        let chars = (rope.offset_to_char(found.0), rope.offset_to_char(found.1));
+        Some((chars, wrapped))
+    }
+}
+
+/// How many matches are in the bytes `within`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Count {
+    pub query: Query,
+    pub within: Found,
+}
+
+impl Work for Count {
+    const KIND: u8 = 1;
+    type Answer = usize;
+
+    fn run(&self, text: &SearchText, stop: &Stop) -> usize {
+        let mut n = 0;
+        if let Ok(finder) = Finder::new(&self.query) {
+            finder.each(text, self.within.0, self.within.1, stop, |_| n += 1);
+        }
+        n
+    }
+}
+
+/// Every match in the bytes `within`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Each {
+    pub query: Query,
+    pub within: Found,
+}
+
+impl Work for Each {
+    const KIND: u8 = 2;
+    type Answer = Vec<Found>;
+
+    fn run(&self, text: &SearchText, stop: &Stop) -> Vec<Found> {
+        let mut found = Vec::new();
+        if let Ok(finder) = Finder::new(&self.query) {
+            finder.each(text, self.within.0, self.within.1, stop, |m| found.push(m));
+        }
+        found
+    }
+}
+
+/// What Replace All replaces in the bytes `within`, or everywhere.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Replace {
+    pub query: Query,
+    pub with: String,
+    pub within: Option<Found>,
+}
+
+impl Work for Replace {
+    const KIND: u8 = 3;
+    type Answer = Result<Replacements, String>;
+
+    fn run(&self, text: &SearchText, stop: &Stop) -> Self::Answer {
+        let finder = Finder::new(&self.query)?;
+        let (lo, hi) = self.within.unwrap_or((0, text.len()));
+        finder.replacements(&self.query, &self.with, text, lo, hi, stop)
+    }
+}
+
+/// Find All: the hits in the bytes `within`, or everywhere.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct List {
+    pub query: Query,
+    pub within: Option<Found>,
+    pub one_per_line: bool,
+}
+
+impl Work for List {
+    const KIND: u8 = 4;
+    type Answer = Hits;
+
+    fn run(&self, text: &SearchText, _stop: &Stop) -> Hits {
+        let Ok(matcher) = crate::file_search::Matcher::new(&self.query) else {
+            return Hits::default();
+        };
+        let text = text.slice(0..text.len());
+        let (lo, hi) = self.within.unwrap_or((0, text.len()));
+        crate::hits::hits_at(&text, &matcher.find(&text, lo, hi), self.one_per_line)
+    }
+}
+
+/// Every match that is not empty, in chars, and the lines they begin on, for
+/// the marks along the scroll bar.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Places {
+    pub query: Query,
+}
+
+impl Work for Places {
+    const KIND: u8 = 5;
+    type Answer = (Vec<(usize, usize)>, Vec<usize>);
+
+    fn run(&self, text: &SearchText, _stop: &Stop) -> Self::Answer {
+        let all = text.slice(0..text.len());
+        let ranges = crate::find::find_chars(&self.query, &all, 0, usize::MAX);
+        // an empty match (`^`, `x*`) marks nothing
+        let mut ranges = ranges.unwrap_or_default();
+        ranges.retain(|(a, b)| b > a);
+        let rope = text.rope();
+        let line_of = |at| rope.offset_to_point(rope.char_to_offset(at)).row as usize;
+        let mut lines: Vec<usize> = ranges.iter().map(|r| line_of(r.0)).collect();
+        lines.dedup();
+        (ranges, lines)
+    }
+}
+
 /// A search in the background. Dropped, it stops.
 #[derive(Debug)]
 pub struct Job<T> {
     stop: std::sync::Arc<Stop>,
     answer: std::sync::mpsc::Receiver<T>,
+    #[cfg(target_arch = "wasm32")]
+    _ticket: crate::platform::web_work::Ticket,
 }
 
 impl<T> Drop for Job<T> {
@@ -299,40 +506,131 @@ impl<T> Drop for Job<T> {
 /// What [`run`] came to.
 pub enum Outcome<T> {
     Done(T),
-    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     Later(Job<T>),
 }
 
-/// Does `work` on a text: right away when `now`, the text is short or there
-/// are no threads (the web app).
-pub fn run<T: Send + 'static>(
+/// Does `work` on a text and makes of what it found what `then` gives: right
+/// away when `now`, or when the text is short.
+pub fn run<W: Work, T: Send + 'static>(
     ctx: &egui::Context,
     text: SearchText,
     now: bool,
-    work: impl FnOnce(&SearchText, &Stop) -> T + Send + 'static,
+    work: W,
+    then: impl FnOnce(&SearchText, W::Answer) -> T + Send + 'static,
 ) -> Outcome<T> {
-    #[cfg(not(target_arch = "wasm32"))]
-    if !now && text.len() > LARGE {
-        let stop = std::sync::Arc::new(Stop::default());
-        let (send, answer) = std::sync::mpsc::channel();
-        let job = Job {
-            stop: stop.clone(),
-            answer,
-        };
-        let ctx = ctx.clone();
-        std::thread::spawn(move || {
-            let found = work(&text, &stop);
-            if send.send(found).is_ok() {
-                ctx.request_repaint();
-            }
-        });
-        return match job.answer.recv_timeout(PATIENCE) {
-            Ok(found) => Outcome::Done(found),
-            Err(_) => Outcome::Later(job),
-        };
+    if now || text.len() <= LARGE || !can_wait() {
+        let found = work.run(&text, &Stop::default());
+        return Outcome::Done(then(&text, found));
     }
-    let _ = (ctx, now);
-    Outcome::Done(work(&text, &Stop::default()))
+    let job = later(ctx, text, work, then);
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Ok(found) = job.answer.recv_timeout(PATIENCE) {
+        return Outcome::Done(found);
+    }
+    Outcome::Later(job)
+}
+
+/// Whether there is something to search in the background with: not in a
+/// browser without workers.
+pub fn can_wait() -> bool {
+    #[cfg(target_arch = "wasm32")]
+    return crate::platform::web_work::can();
+    #[cfg(not(target_arch = "wasm32"))]
+    true
+}
+
+/// [`run`] in the background, whatever the length of the text.
+#[cfg(not(target_arch = "wasm32"))]
+fn later<W: Work, T: Send + 'static>(
+    ctx: &egui::Context,
+    text: SearchText,
+    work: W,
+    then: impl FnOnce(&SearchText, W::Answer) -> T + Send + 'static,
+) -> Job<T> {
+    let stop = std::sync::Arc::new(Stop::default());
+    let (send, answer) = std::sync::mpsc::channel();
+    let job = Job {
+        stop: stop.clone(),
+        answer,
+    };
+    let ctx = ctx.clone();
+    std::thread::spawn(move || {
+        let found = then(&text, work.run(&text, &stop));
+        if send.send(found).is_ok() {
+            ctx.request_repaint();
+        }
+    });
+    job
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn later<W: Work, T: Send + 'static>(
+    ctx: &egui::Context,
+    text: SearchText,
+    work: W,
+    then: impl FnOnce(&SearchText, W::Answer) -> T + Send + 'static,
+) -> Job<T> {
+    use crate::platform::web_work::{behind, Text, FIND};
+    let what = postcard::to_stdvec(&work).unwrap_or_default();
+    let head = (W::KIND, text.cr_breaks(), what);
+    let (copy, here, ctx) = (text.clone(), text.clone(), ctx.clone());
+    let named = Text {
+        name: text.name(),
+        bytes: Box::new(move || copy.to_copy()),
+    };
+    let (ticket, answer) = behind(
+        FIND,
+        &head,
+        Some(named),
+        move || work.run(&here, &Stop::default()),
+        move |found| then(&text, found),
+        move || ctx.request_repaint(),
+    );
+    Job {
+        stop: Default::default(),
+        answer,
+        _ticket: ticket,
+    }
+}
+
+/// In a worker of the web app: does a [`Work`] on the text, which comes along
+/// unless it is the one from the time before.
+#[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
+pub fn serve(head: &[u8], text: Option<Vec<u8>>) -> Vec<u8> {
+    thread_local! {
+        static LAST: std::cell::RefCell<Option<SearchText>> = const { std::cell::RefCell::new(None) };
+    }
+    fn answer<W: Work>(work: &[u8], text: &SearchText) -> Vec<u8> {
+        let work = postcard::from_bytes::<W>(work).ok();
+        let found = work.map(|w| w.run(text, &Stop::default()));
+        found
+            .and_then(|f| postcard::to_stdvec(&f).ok())
+            .unwrap_or_default()
+    }
+    let Ok((kind, cr_breaks, work)) = postcard::from_bytes::<(u8, bool, Vec<u8>)>(head) else {
+        return Vec::new();
+    };
+    LAST.with(|last| {
+        let mut last = last.borrow_mut();
+        if let Some(text) = text {
+            // (the old one goes first: they are large)
+            *last = None;
+            let text = String::from_utf8(text).unwrap_or_default();
+            *last = Some(SearchText::copied(&text, cr_breaks));
+        }
+        let Some(text) = &*last else {
+            return Vec::new();
+        };
+        match kind {
+            Go::KIND => answer::<Go>(&work, text),
+            Count::KIND => answer::<Count>(&work, text),
+            Each::KIND => answer::<Each>(&work, text),
+            Replace::KIND => answer::<Replace>(&work, text),
+            List::KIND => answer::<List>(&work, text),
+            Places::KIND => answer::<Places>(&work, text),
+            _ => Vec::new(),
+        }
+    })
 }
 
 impl<T> Job<T> {
@@ -488,6 +786,60 @@ mod tests {
                     Some(at[0])
                 );
                 assert_eq!(f.previous(&t, at[0].0, usize::MAX, None, &stop), None);
+            }
+        }
+    }
+
+    /// A worker of the web app finds what the page would, also in the text it
+    /// got the time before.
+    #[test]
+    fn a_worker_finds_the_same() {
+        fn both<W: Work>(work: &W, t: &SearchText, send: bool) {
+            let what = postcard::to_stdvec(work).unwrap();
+            let head = postcard::to_stdvec(&(W::KIND, t.cr_breaks(), what)).unwrap();
+            let got = serve(&head, send.then(|| t.to_copy()));
+            let want = postcard::to_stdvec(&work.run(t, &Stop::default())).unwrap();
+            assert_eq!(got, want, "{}", W::KIND);
+            assert!(postcard::from_bytes::<W::Answer>(&got).is_ok());
+        }
+        for text in [TEXT, "a ab\rAB\rab", ""] {
+            let doc = Document::from_bytes(text.as_bytes());
+            let t = SearchText::new(&doc);
+            let within = (0, t.len());
+            for (i, query) in queries().into_iter().enumerate() {
+                let goals = [
+                    Goal::Next {
+                        at: (0, 0),
+                        within,
+                        backward: i % 2 == 0,
+                        wrap: true,
+                    },
+                    Goal::Typed { start: 0, within },
+                    Goal::Step {
+                        start: 0,
+                        back: true,
+                    },
+                ];
+                for goal in goals {
+                    let query = query.clone();
+                    both(&Go { query, goal }, &t, i == 0);
+                }
+                let q = || query.clone();
+                both(&Count { query: q(), within }, &t, false);
+                both(&Each { query: q(), within }, &t, false);
+                let replace = Replace {
+                    query: q(),
+                    with: "$0é".into(),
+                    within: None,
+                };
+                both(&replace, &t, false);
+                let list = List {
+                    query: q(),
+                    within: None,
+                    one_per_line: i % 2 == 0,
+                };
+                both(&list, &t, false);
+                both(&Places { query: q() }, &t, false);
             }
         }
     }

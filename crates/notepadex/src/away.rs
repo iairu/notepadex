@@ -17,19 +17,34 @@
 //!   Saving are saved as it locks.
 //! * Quitting is possible when the session keeps all unsaved text, which is
 //!   encrypted. Else the window stays and says so.
-//! * All windows of NotepadEX lock and unlock together. One that asks others
-//!   to unlock proves that it has the keys ([`crate::vault::Check::word`]).
+//! * All windows of NotepadEX lock and unlock together. The one that has the
+//!   keys again hands them to the others, encrypted so that only a window that
+//!   had them before can read them ([`crate::vault::hand`]).
 //!
-//! The text stays in the memory of the program: this is for people who come
-//! by, not against programs of the same user. Desktop only.
+//! Neither the keys nor the documents can be read in the memory of a locked
+//! NotepadEX, nor in what the system writes of it to the swap file:
+//!
+//! * the keys are dropped ([`crate::vault::go_away`]). What is stored
+//!   meanwhile has a key of its own, and agents, sync and shared documents go
+//!   on with keys that open nothing else;
+//! * documents are encrypted, unless something works on them ([`texts`]);
+//! * all memory that is freed while it is locked is overwritten
+//!   ([`crate::wiping`]).
+//!
+//! What is left: documents in use, the panels (search results, terminals, the
+//! chat with an agent), language servers, and what NotepadEX freed before it
+//! was locked. Desktop only.
 
+use crate::agent::providers::Provider;
 use crate::app::App;
 use crate::crash::part;
-use crate::vault;
+use crate::vault::{self, Ring};
 use egui::{Context, Event, Key, KeyboardShortcut, Modifiers, RichText, ViewportCommand};
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, TryRecvError};
 use std::time::Duration;
+
+mod texts;
 
 pub const CMD_LOCK: i32 = 905_520;
 pub const TITLE: &str = "Lock NotepadEX";
@@ -120,7 +135,13 @@ struct Lock {
     password: String,
     error: Option<String>,
     /// Scrypt takes a second or more.
-    work: Option<Receiver<Result<(), String>>>,
+    work: Option<Receiver<Result<Ring, String>>>,
+    /// What encrypts the documents; None while it does.
+    texts: Option<texts::Texts>,
+    /// The providers whose keys the agents still need.
+    providers: Option<Vec<Provider>>,
+    /// The password field, which remembers what was typed.
+    field: Option<egui::Id>,
     forgot: bool,
     /// The window was to close, and there is text that would be lost.
     unsaved: bool,
@@ -310,9 +331,9 @@ pub fn lock(app: &mut App, ctx: &Context) -> bool {
     if app.away.locked() {
         return true;
     }
-    let Some(check) = vault::check() else {
+    if vault::master() != vault::Master::Open {
         return false;
-    };
+    }
     app.away.wanted = false;
     // what saves itself does not wait for the user to come back
     crate::autosave::before_exit(app);
@@ -322,6 +343,17 @@ pub fn lock(app: &mut App, ctx: &Context) -> bool {
     if app.palette.open {
         app.palette.close();
     }
+    wipe_what_is_freed(true);
+    crate::integrations::lock_changed(app, ctx, true);
+    let Some((check, keys)) = vault::go_away() else {
+        // (another window removed the master password just now)
+        wipe_what_is_freed(false);
+        crate::integrations::lock_changed(app, ctx, false);
+        return false;
+    };
+    crate::collab::channels::lock_changed(app, true);
+    // (documents are encrypted once their session is stored)
+    crate::session::hurry(app);
     let backstage = Context::default();
     backstage.set_fonts(app.font_definitions());
     backstage.set_global_style(ctx.global_style());
@@ -335,6 +367,9 @@ pub fn lock(app: &mut App, ctx: &Context) -> bool {
         password: String::new(),
         error: None,
         work: None,
+        texts: Some(texts::Texts::new(keys)),
+        providers: None,
+        field: None,
         forgot: false,
         unsaved: false,
         focus: true,
@@ -357,8 +392,33 @@ pub fn lock(app: &mut App, ctx: &Context) -> bool {
     true
 }
 
-fn unlock(app: &mut App, ctx: &Context) {
-    app.away.lock = None;
+fn wipe_what_is_freed(on: bool) {
+    nex_core::wipe_dropped_texts(on);
+    crate::wiping::wipe_freed(on);
+}
+
+/// False when the documents cannot be opened: it stays locked.
+fn unlock(app: &mut App, ctx: &Context, ring: Ring) -> bool {
+    let Some(lock) = &app.away.lock else {
+        return true;
+    };
+    let keys = lock.check.texts(&ring);
+    if !keys.is_some_and(|keys| texts::open(app, keys)) {
+        if let Some(lock) = &mut app.away.lock {
+            lock.error = Some(NOT_OPENED.into());
+        }
+        return false;
+    }
+    if let Some(field) = app.away.lock.take().and_then(|l| l.field) {
+        // (Undo in the field would bring the password back)
+        ctx.data_mut(|d| d.remove::<egui::text_edit::TextEditState>(field));
+    }
+    vault::come_back(ring);
+    crate::agent::secrets::lock_changed(None);
+    crate::collab::channels::lock_changed(app, false);
+    crate::integrations::lock_changed(app, ctx, false);
+    app.clipper.reload_settings();
+    wipe_what_is_freed(false);
     USED.store(now_ms(), Relaxed);
     crate::os_window::forget_open();
     crate::os_window::show_covered();
@@ -368,32 +428,39 @@ fn unlock(app: &mut App, ctx: &Context) {
         app.tab().view.focus = true;
     }
     ctx.request_repaint();
+    true
 }
+
+const NOT_OPENED: &str = "The documents in memory are damaged and could not be opened. Quit and \
+                          start NotepadEX again: your files and the stored session have them.";
 
 /// Another window was locked.
 pub fn lock_asked(app: &mut App, ctx: &Context) {
     lock(app, ctx);
 }
 
-/// Another window was unlocked, and says `word` to prove it. `token` is the
+/// Another window was unlocked, and hands over the `keys`. `token` is the
 /// secret of this window.
-pub fn unlock_asked(app: &mut App, ctx: &Context, word: &str, token: &str) {
-    let right = app.away.lock.as_ref().map(|l| l.check.word(token));
-    if right.is_some_and(|right| right == word) {
-        unlock(app, ctx);
+pub fn unlock_asked(app: &mut App, ctx: &Context, keys: &str, token: &str) {
+    let lock = app.away.lock.as_ref();
+    if let Some(ring) = lock.and_then(|l| l.check.handed(token, keys)) {
+        unlock(app, ctx, ring);
     }
 }
 
 /// The right password was entered in this window.
-fn unlock_all(app: &mut App, ctx: &Context) {
-    if let Some(lock) = &app.away.lock {
-        let check = lock.check.clone();
-        crate::multiwindow::tell_others(
-            app,
-            move |token| serde_json::json!({ "kind": "unlock", "word": check.word(token) }),
-        );
+fn unlock_all(app: &mut App, ctx: &Context, ring: Ring) {
+    let others = ring.clone();
+    if unlock(app, ctx, ring) {
+        crate::multiwindow::tell_others(app, move |token| {
+            // `word` is for windows of an earlier version
+            serde_json::json!({
+                "kind": "unlock",
+                "word": vault::word(&others, token),
+                "keys": vault::hand(&others, token),
+            })
+        });
     }
-    unlock(app, ctx);
 }
 
 // ----- the frame of a locked window --------------------------------------------------
@@ -409,8 +476,9 @@ pub fn frame(app: &mut App, ui: &mut egui::Ui, close_requested: bool) -> bool {
     crate::os_window::cover_others();
     backstage(app, &ctx);
     crate::config::Config::autosave(app, &ctx, close_requested);
-    if finished(app) {
-        unlock_all(app, &ctx);
+    encrypt(app, &ctx);
+    if let Some(ring) = finished(app) {
+        unlock_all(app, &ctx, ring);
     }
     app.lock_bar(ui);
     if let Some(lock) = &mut app.away.lock {
@@ -427,6 +495,34 @@ pub fn frame(app: &mut App, ui: &mut egui::Ui, close_requested: bool) -> bool {
     }
     app.update_title(&ctx);
     true
+}
+
+/// Keeps in memory only what the parts that go on still need.
+fn encrypt(app: &mut App, ctx: &Context) {
+    let used = providers(app);
+    let Some(lock) = &mut app.away.lock else {
+        return;
+    };
+    if lock.providers.as_ref() != Some(&used) {
+        crate::agent::secrets::lock_changed(Some(&used));
+        lock.providers = Some(used);
+    }
+    if let Some(mut texts) = lock.texts.take() {
+        texts.frame(app, ctx);
+        if let Some(lock) = &mut app.away.lock {
+            lock.texts = Some(texts);
+        }
+    }
+}
+
+/// The providers that agents and Search by Meaning ask while it is locked.
+fn providers(app: &mut App) -> Vec<Provider> {
+    let agent = app.agent.at_work().then_some(app.agent.settings.provider);
+    let search = match app.semantic.in_use().is_empty() {
+        true => None,
+        false => app.semantic.settings().host.provider(),
+    };
+    agent.into_iter().chain(search).collect()
 }
 
 /// Gives the parts that work without the user their frame. What they draw is
@@ -496,21 +592,27 @@ fn work(app: &mut App, ctx: &Context) {
     part("debugger", || crate::debugger::frame(app, ctx));
 }
 
-/// Whether the password was the right one.
-fn finished(app: &mut App) -> bool {
-    let Some(lock) = &mut app.away.lock else {
-        return false;
-    };
-    let Some(work) = &lock.work else { return false };
+/// The keys, once the right password was entered.
+fn finished(app: &mut App) -> Option<Ring> {
+    let lock = app.away.lock.as_mut()?;
+    let work = lock.work.as_ref()?;
     let result = match work.try_recv() {
         Ok(result) => result,
-        Err(TryRecvError::Empty) => return false,
+        Err(TryRecvError::Empty) => return None,
         Err(TryRecvError::Disconnected) => Err("It did not work.".into()),
     };
     lock.work = None;
     lock.focus = true;
-    lock.error = result.err();
-    lock.error.is_none()
+    match result {
+        Ok(ring) => {
+            lock.error = None;
+            Some(ring)
+        }
+        Err(e) => {
+            lock.error = Some(e);
+            None
+        }
+    }
 }
 
 impl Lock {
@@ -597,6 +699,7 @@ impl Lock {
                     .desired_width(ui.available_width() - 80.0);
                 let field = ui.add(field);
                 crate::a11y::rename(&field, "Password");
+                self.field = Some(field.id);
                 go = field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter));
                 // who comes back only has to type
                 if field.has_focus() {

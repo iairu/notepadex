@@ -11,10 +11,13 @@ use text::{Anchor, Bias, BufferSnapshot, Point, Rope};
 /// [`Document::rope`].
 #[derive(Clone)]
 pub struct SearchText {
-    snapshot: BufferSnapshot,
+    rope: Rope,
+    /// None for a copy ([`SearchText::copied`]), which makes no marks.
+    snapshot: Option<BufferSnapshot>,
     cr_breaks: bool,
     lineage: u64,
     epoch: u32,
+    revision: u64,
 }
 
 /// Ranges found in a [`SearchText`], for [`Document::put_marks`].
@@ -37,16 +40,63 @@ impl FoundMarks {
 
 impl SearchText {
     pub fn new(doc: &Document) -> SearchText {
+        let snapshot = doc.buffer().snapshot().clone();
         SearchText {
-            snapshot: doc.buffer().snapshot().clone(),
+            rope: snapshot.as_rope().clone(),
+            snapshot: Some(snapshot),
             cr_breaks: doc.cr_breaks(),
             lineage: doc.lineage(),
             epoch: doc.epoch(),
+            revision: doc.revision(),
         }
     }
 
+    /// The text again, from the bytes of its [`rope`](Self::rope): in a
+    /// worker of the web app, which has a memory of its own.
+    pub fn copied(text: &str, cr_breaks: bool) -> SearchText {
+        SearchText {
+            rope: Rope::from(text),
+            snapshot: None,
+            cr_breaks,
+            lineage: 0,
+            epoch: 0,
+            revision: 0,
+        }
+    }
+
+    /// The text of a file that is no document.
+    pub fn file(text: &str) -> SearchText {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static FILES: AtomicU64 = AtomicU64::new(1);
+        SearchText {
+            // (documents begin at 1)
+            lineage: 0,
+            revision: FILES.fetch_add(1, Ordering::Relaxed),
+            ..SearchText::copied(text, false)
+        }
+    }
+
+    /// The bytes for [`copied`](Self::copied).
+    pub fn to_copy(&self) -> Vec<u8> {
+        let mut out = Vec::with_capacity(self.len());
+        for chunk in self.rope.chunks() {
+            out.extend_from_slice(chunk.as_bytes());
+        }
+        out
+    }
+
+    /// What no other text is called.
+    pub fn name(&self) -> String {
+        format!("{}.{}.{}", self.lineage, self.epoch, self.revision)
+    }
+
+    /// See [`Document::cr_breaks`].
+    pub fn cr_breaks(&self) -> bool {
+        self.cr_breaks
+    }
+
     pub fn rope(&self) -> &Rope {
-        self.snapshot.as_rope()
+        &self.rope
     }
 
     /// See [`Document::lineage`].
@@ -84,7 +134,14 @@ impl SearchText {
     /// Marks for `ranges`, which are in order and apart; with `lines` also
     /// the bookmarks of their lines. Empty ranges only count for these.
     pub fn marks(&self, ranges: &[(usize, usize)], lines: bool) -> FoundMarks {
-        let s = &self.snapshot;
+        let Some(s) = &self.snapshot else {
+            return FoundMarks {
+                lineage: self.lineage,
+                epoch: self.epoch,
+                ranges: Arc::default(),
+                lines: Vec::new(),
+            };
+        };
         let mut starts = Vec::new();
         if lines {
             let mut last = None;

@@ -152,10 +152,13 @@ impl Server {
              \x20 (echo \"sftp $$\" > '{calls}')\n\
              \x20 exec sleep 100000\n\
              fi\n\
+             export GIT_CEILING_DIRECTORIES='{root}'\n\
              cd '{home}' && HOME='{home}' exec setsid -w /bin/sh -c \"$a\"\n",
             down = is_down(dir).display(),
             calls = calls(dir).display(),
             home = home(dir).display(),
+            // (the run may be in a repository, which is not the server's)
+            root = root(dir).display(),
         );
         // (told by a shell of its own: this one's output stays the pipe)
         std::fs::write(script(dir), text).unwrap();

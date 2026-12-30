@@ -219,6 +219,13 @@ impl State {
         self.menus.iter().map(of).collect()
     }
 
+    /// Whether a menu of the bar can be seen, which takes what is typed.
+    #[cfg(test)]
+    pub fn shows_menu(&self, ctx: &Context) -> bool {
+        let seen = |m: &Menu| ctx.memory(|mem| mem.areas().visible_last_frame(&m.layer));
+        self.open().is_some() && self.menus.iter().any(seen)
+    }
+
     /// The letters of the menus in the bar.
     #[cfg(test)]
     pub fn bar_letters(&self) -> Vec<Option<char>> {
@@ -751,6 +758,17 @@ pub fn show(app: &mut App, ui: &mut Ui, top: Rect, panel: egui::Frame, commands:
         }
     }
     commands.extend(picked);
+}
+
+/// The window has no bars now (Distraction Free Mode). The menu that this was
+/// chosen from is not open any more, or it would take what is typed.
+pub fn gone(app: &mut App) {
+    let s = &mut app.menu_bar_state;
+    s.stop();
+    s.back = None;
+    s.peek = false;
+    s.entries.clear();
+    s.menus.clear();
 }
 
 fn draw(app: &mut App, ui: &mut Ui, right_shortcuts: bool) -> Option<i32> {

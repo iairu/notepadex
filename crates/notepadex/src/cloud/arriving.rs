@@ -29,6 +29,28 @@ impl Incoming {
     }
 }
 
+/// Whether the action is for a document that is encrypted, because NotepadEX
+/// is locked, or follows one that was put off for that.
+pub(super) fn is_sealed(app: &App, cloud: &Cloud, action: &Action) -> bool {
+    let (Action::Open { id, .. }
+    | Action::Update { id, .. }
+    | Action::Rename { id, .. }
+    | Action::Close { id }) = action
+    else {
+        return false;
+    };
+    let link = cloud.links.iter().find(|l| l.doc == *id);
+    let path = link
+        .and_then(|l| l.path.as_deref())
+        .map(std::path::Path::new);
+    let is_it = |t: &crate::app::Tab| {
+        cloud.tab_of(id) == Some(t.id)
+            || cloud.restored.get(&t.id) == Some(id)
+            || path.is_some() && t.doc.path.as_deref() == path
+    };
+    app.tabs.iter().any(|t| t.doc.is_sealed() && is_it(t))
+}
+
 /// A text and the encoding it came in.
 type Decoded = (String, Encoding);
 

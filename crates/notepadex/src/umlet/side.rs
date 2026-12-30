@@ -233,7 +233,7 @@ pub fn show(ui: &mut Ui, side: &mut Side, view: &mut View, rect: Rect, look: &Lo
         (bar, egui::CursorIcon::ResizeVertical, "split"),
     ] {
         let resp = ui
-            .interact(r, ui.scope_id().with(("umlet_grip", name)), Sense::drag())
+            .interact(r, ui.scope_id().with(("umlet_grip", name)), Sense::DRAG)
             .on_hover_cursor(icon);
         if let Some(p) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {
             if name == "width" {

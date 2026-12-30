@@ -110,16 +110,7 @@ pub struct Pane {
 
 /// The 16 ANSI colours, as VS Code's terminal has them.
 fn ansi(i: u8, dark: bool) -> Color32 {
-    const DARK: [u32; 16] = [
-        0x000000, 0xCD3131, 0x0DBC79, 0xE5E510, 0x2472C8, 0xBC3FBC, 0x11A8CD, 0xE5E5E5, 0x666666,
-        0xF14C4C, 0x23D18B, 0xF5F543, 0x3B8EEA, 0xD670D6, 0x29B8DB, 0xFFFFFF,
-    ];
-    const LIGHT: [u32; 16] = [
-        0x000000, 0xCD3131, 0x00BC00, 0x949800, 0x0451A5, 0xBC05BC, 0x0598BC, 0x555555, 0x666666,
-        0xCD3131, 0x14CE14, 0xB5BA00, 0x0451A5, 0xBC05BC, 0x0598BC, 0xA5A5A5,
-    ];
-    let c = if dark { DARK } else { LIGHT }[i as usize & 15];
-    Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, c as u8)
+    crate::roles::roles_on(dark).ansi[i as usize & 15]
 }
 
 /// An xterm 256-colour index.
@@ -455,7 +446,7 @@ impl Pane {
             vec2(w, 28.0),
         );
         // it keeps the clicks from the text under it
-        let back = ui.interact(bar, find_id().with("bar"), Sense::click_and_drag());
+        let back = ui.interact(bar, find_id().with("bar"), Sense::CLICK | Sense::DRAG);
         crate::a11y::hidden(&back);
         ui.painter().rect_filled(bar, 3.0, t.dialog_bg);
         ui.painter()
@@ -1051,9 +1042,10 @@ impl Pane {
                         f = ansi(i + 8, dark);
                     }
                 }
-                if cell.dim() {
+                if cell.dim() && !crate::roles::high() {
                     f = f.gamma_multiply(0.6);
                 }
+                f = crate::roles::readable(f, b);
                 if b != bg {
                     let width = if cell.is_wide() { 2 } else { 1 };
                     painter.rect_filled(cells(r, c, c + width), 0.0, b);
@@ -1090,13 +1082,21 @@ impl Pane {
                     }
                     if let Some((a, b)) = span(abs, h.start, h.end, scols) {
                         let r = cells(r, a, b);
-                        painter.rect_filled(r, 0.0, HIT.gamma_multiply(0.35));
+                        painter.rect_filled(
+                            r,
+                            0.0,
+                            crate::roles::wash(hit(), 0.35, crate::roles::roles().match_tint),
+                        );
                         if i == current {
-                            painter.rect_filled(r, 0.0, HIT.gamma_multiply(0.35));
+                            painter.rect_filled(
+                                r,
+                                0.0,
+                                crate::roles::wash(hit(), 0.35, crate::roles::roles().match_tint),
+                            );
                             painter.rect_stroke(
                                 r,
                                 0.0,
-                                Stroke::new(1.0, HIT),
+                                Stroke::new(1.0, hit()),
                                 egui::StrokeKind::Inside,
                             );
                         }
@@ -1168,7 +1168,7 @@ impl Pane {
                 for h in hits.iter().filter(|h| h.start.0 >= first) {
                     let at = y(h.start.0);
                     if at - last >= 1.0 {
-                        painter.hline(track.x_range(), at, Stroke::new(1.5, HIT));
+                        painter.hline(track.x_range(), at, Stroke::new(1.5, hit()));
                         last = at;
                     }
                 }
@@ -1392,7 +1392,9 @@ impl Pane {
 }
 
 /// The colour of matches.
-const HIT: Color32 = Color32::from_rgb(0xE8, 0x9A, 0x1C);
+fn hit() -> Color32 {
+    crate::roles::roles().unsaved
+}
 
 /// Scrolls to a match, unless it is in sight.
 fn show_hit(s: &mut Screen, h: Hit) {

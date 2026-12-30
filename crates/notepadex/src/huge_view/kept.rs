@@ -103,8 +103,8 @@ impl Open {
         edits: &[Edit],
         old: Option<Open>,
     ) -> io::Result<Open> {
-        let key: Key = vault::random().ok_or_else(|| io::Error::other("no random numbers"))?;
-        let sealed = vault::seal_or_refuse(&key)?;
+        let key: Key = Key::random().ok_or_else(|| io::Error::other("no random numbers"))?;
+        let sealed = vault::seal_or_refuse(&*key)?;
         let tmp = path.with_extension("edits.tmp");
         let mut options = OpenOptions::new();
         options.write(true).create(true).truncate(true);
@@ -113,7 +113,7 @@ impl Open {
         let written = (|| {
             let mut file = folder.with(|| options.open(&tmp))?;
             file.write_all(MAGIC)?;
-            let first = put_frame(&mut file, sealed.as_deref().unwrap_or(&key))?;
+            let first = put_frame(&mut file, sealed.as_deref().unwrap_or(&*key))?;
             let mut open = Open {
                 file,
                 key,
@@ -182,7 +182,7 @@ fn read(path: &Path) -> io::Result<Content> {
         Some((_, Opened::Locked)) => return Ok(Content::Locked),
         Some((n, Opened::Content(key))) => {
             end += 4 + n;
-            Key::try_from(key).ok()
+            Key::from_slice(&nex_core::secret::Wiped(key))
         }
         _ => None,
     };

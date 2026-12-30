@@ -673,7 +673,7 @@ pub fn show<R>(
         crate::a11y::window(&ctx, &title, true, modal);
         crate::a11y::live_region(&ctx);
         if !placed && ctx.memory(|m| m.focused().is_none()) {
-            ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::Next));
+            crate::tab_order::first(&ctx, None);
         }
         if let Some(frames) = hidden {
             if ready(frames, settled, size, ctx.content_rect().size()) {
@@ -798,9 +798,11 @@ fn embedded<R>(
             // keyboard as it opens
             crate::a11y::dialog(ui, &title, spec.modal);
             let r = crate::crash::area(ui, spec.key, body);
+            if frames == 2 && !spec.embedded {
+                crate::tab_order::take(ui.ctx(), ui.layer_id());
+            }
             if frames <= 3 && !ui.is_sizing_pass() && ui.ctx().memory(|m| m.focused().is_none()) {
-                ui.ctx()
-                    .memory_mut(|m| m.move_focus(egui::FocusDirection::Next));
+                crate::tab_order::first(ui.ctx(), Some(ui.layer_id()));
             }
             r
         })

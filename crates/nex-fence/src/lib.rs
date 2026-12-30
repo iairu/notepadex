@@ -76,7 +76,7 @@ use std::time::Duration;
 use web_time::Instant;
 
 /// What a program is to NotepadEX.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Kind {
     /// An external agent (Agent Client Protocol).
     Agent,
@@ -125,7 +125,7 @@ pub struct Folder {
 }
 
 /// The user's choices.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
     /// The kinds that are fenced.
     pub fenced: BTreeSet<Kind>,
@@ -198,7 +198,7 @@ pub struct Setup {
 }
 
 /// What one program needs besides what every one gets.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Needs {
     /// The project.
     pub write: Vec<PathBuf>,

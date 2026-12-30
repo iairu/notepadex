@@ -476,7 +476,7 @@ impl ReplaceFiles {
     }
 
     /// Whether something is under way or about to be.
-    #[cfg(test)]
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     pub fn busy(&self) -> bool {
         self.work.is_some() || !self.moves.is_empty()
     }
@@ -2518,13 +2518,13 @@ fn list(ui: &mut Ui, s: &mut ReplaceFiles, look: &Look, act: &mut Option<Act>) {
     let gutter = 26.0 + char_width * (digits + 1) as f32;
     // the line, and what changes in it
     let tint = |after: bool, strong: bool| {
-        let (r, g, b, a) = match (after, look.dark) {
-            (false, true) => (0xE0, 0x50, 0x50, 0x30),
-            (false, false) => (0xE0, 0x30, 0x30, 0x1C),
-            (true, true) => (0x40, 0xC0, 0x60, 0x28),
-            (true, false) => (0x20, 0xA0, 0x40, 0x1A),
-        };
-        Color32::from_rgba_unmultiplied(r, g, b, if strong { a * 2 } else { a })
+        let r = crate::roles::roles_on(look.dark);
+        match (after, strong) {
+            (false, false) => r.removed,
+            (false, true) => r.removed_word,
+            (true, false) => r.added,
+            (true, true) => r.added_word,
+        }
     };
     let links = s.links().is_some();
     let count = if links { links_text } else { matches_text };

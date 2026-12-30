@@ -121,6 +121,14 @@ pub fn defaults(title: &str, d: &mut DialogState) {
             d.set_text(crate::scrolling::ROWS, "0");
             d.set_text(crate::scrolling::COLUMNS, "0");
             d.set_checked(crate::conceal::SETTING, true);
+            for say in [
+                crate::line_notes::ERRORS,
+                crate::line_notes::SPELLING,
+                crate::line_notes::CHANGES,
+                crate::line_notes::BREAKPOINTS,
+            ] {
+                d.set_checked(say, true);
+            }
             // nothing moves by itself until the user wants it to
             d.set_checked(crate::motion::SETTING, true);
             d.set_checked(crate::motion::NO_SMOOTH, true);

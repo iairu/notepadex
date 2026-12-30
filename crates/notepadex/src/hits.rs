@@ -3,6 +3,7 @@
 
 use crate::find::Found;
 use memchr::{memchr, memchr_iter, memrchr};
+use serde::{Deserialize, Serialize};
 use std::ops::Deref;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -86,10 +87,73 @@ impl Hit {
 
 /// The hits of a file. How many matches they stand for is known without
 /// going through them.
-#[derive(Debug, Clone, Default, PartialEq)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(into = "Sent", from = "Sent")]
 pub struct Hits {
     list: Vec<Hit>,
     count: usize,
+}
+
+/// [`Hits`] on their way from a worker of the web app: the pieces of memory
+/// their lines are in, each once.
+#[derive(Serialize, Deserialize)]
+struct Sent {
+    lines: Vec<String>,
+    list: Vec<SentHit>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct SentHit {
+    line: usize,
+    cols: (usize, usize),
+    /// Which of the lines, and what part of it.
+    text: (usize, u32, u32),
+    more: Vec<(usize, usize)>,
+}
+
+impl From<Hits> for Sent {
+    fn from(hits: Hits) -> Sent {
+        let mut lines: Vec<Arc<str>> = Vec::new();
+        let mut list = Vec::with_capacity(hits.list.len());
+        for hit in hits.list {
+            let LineText {
+                lines: of,
+                from,
+                to,
+            } = hit.text;
+            // (hits that are near each other share theirs)
+            if !lines.last().is_some_and(|last| Arc::ptr_eq(last, &of)) {
+                lines.push(of);
+            }
+            list.push(SentHit {
+                line: hit.line,
+                cols: hit.cols,
+                text: (lines.len() - 1, from, to),
+                more: hit.more,
+            });
+        }
+        Sent {
+            lines: lines.iter().map(|l| l.to_string()).collect(),
+            list,
+        }
+    }
+}
+
+impl From<Sent> for Hits {
+    fn from(sent: Sent) -> Hits {
+        let lines: Vec<Arc<str>> = sent.lines.into_iter().map(Arc::from).collect();
+        let hit = |h: SentHit| {
+            let (lines, from, to) = (lines.get(h.text.0)?.clone(), h.text.1, h.text.2);
+            lines.get(from as usize..to as usize)?;
+            Some(Hit {
+                line: h.line,
+                cols: h.cols,
+                text: LineText { lines, from, to },
+                more: h.more,
+            })
+        };
+        sent.list.into_iter().filter_map(hit).collect()
+    }
 }
 
 impl Hits {

@@ -17,7 +17,7 @@ const NONCE: usize = 24;
 pub const HEAD: usize = MAGIC.len() + 8;
 
 pub type KeyId = [u8; 8];
-pub type Key = [u8; 32];
+pub use crate::secret::Key;
 
 /// Seals `content`; none when the system has no random numbers.
 pub fn seal(id: &KeyId, key: &Key, content: &[u8]) -> Option<Vec<u8>> {
@@ -26,7 +26,7 @@ pub fn seal(id: &KeyId, key: &Key, content: &[u8]) -> Option<Vec<u8>> {
     let mut out = Vec::with_capacity(HEAD + NONCE + content.len() + 16);
     out.extend(MAGIC);
     out.extend(id);
-    let sealed = XChaCha20Poly1305::new_from_slice(key)
+    let sealed = XChaCha20Poly1305::new_from_slice(&**key)
         .ok()?
         .encrypt(
             &nonce.into(),
@@ -53,7 +53,7 @@ pub fn open(key: &Key, sealed: &[u8]) -> Option<Vec<u8>> {
     let (head, rest) = sealed.split_at_checked(HEAD)?;
     let (nonce, content) = rest.split_at_checked(NONCE)?;
     let nonce: [u8; NONCE] = nonce.try_into().ok()?;
-    XChaCha20Poly1305::new_from_slice(key)
+    XChaCha20Poly1305::new_from_slice(&**key)
         .ok()?
         .decrypt(
             &nonce.into(),
@@ -69,18 +69,22 @@ pub fn open(key: &Key, sealed: &[u8]) -> Option<Vec<u8>> {
 mod tests {
     use super::*;
 
+    fn key(byte: u8) -> Key {
+        Key::take(&mut [byte; 32])
+    }
+
     #[test]
     fn opens_with_its_key_only() {
-        let sealed = seal(&[1; 8], &[2; 32], b"unsaved").unwrap();
+        let sealed = seal(&[1; 8], &key(2), b"unsaved").unwrap();
         assert!(!sealed.windows(7).any(|w| w == b"unsaved"));
         assert_eq!(key_id(&sealed[..HEAD]), Some([1; 8]));
-        assert_eq!(open(&[2; 32], &sealed).as_deref(), Some(&b"unsaved"[..]));
-        assert_eq!(open(&[3; 32], &sealed), None);
+        assert_eq!(open(&key(2), &sealed).as_deref(), Some(&b"unsaved"[..]));
+        assert_eq!(open(&key(3), &sealed), None);
         for i in 0..sealed.len() {
             let mut damaged = sealed.clone();
             damaged[i] ^= 1;
-            assert_eq!(open(&[2; 32], &damaged), None, "{i}");
-            assert_eq!(open(&[2; 32], &sealed[..i]), None, "{i}");
+            assert_eq!(open(&key(2), &damaged), None, "{i}");
+            assert_eq!(open(&key(2), &sealed[..i]), None, "{i}");
         }
         assert_eq!(key_id(b"plain text"), None);
     }

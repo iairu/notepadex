@@ -459,6 +459,8 @@ fn typing(ui: &mut Ui) -> Option<(u64, String, String)> {
         && crate::shown_as::of(app, i).is_empty()
         && !crate::vim::enabled(app)
         && !crate::helix::enabled(app)
+        // (its letters choose entries; one that cannot be seen takes none)
+        && !app.menu_bar_state.shows_menu(&ctx)
         && ctx.memory(|m| m.has_focus(id));
     if !plain {
         return None;

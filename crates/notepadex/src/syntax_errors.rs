@@ -29,7 +29,6 @@ const REST: f64 = 0.5;
 const NEAR: usize = 80;
 
 /// Longer documents (bytes) are looked through in the background.
-#[cfg(not(target_arch = "wasm32"))]
 const QUICK: usize = 32 << 10;
 
 /// Whether the mistakes in a document of language `lang`, whose grammar is
@@ -64,7 +63,6 @@ pub struct Errors {
     found: Vec<SyntaxError>,
     /// `found` for the editor.
     marks: Arc<Vec<Squiggle>>,
-    #[cfg(not(target_arch = "wasm32"))]
     making: Option<(TextState, std::sync::mpsc::Receiver<Vec<SyntaxError>>)>,
     /// What had [arrived](crate::syntax_sections::Sections::arrived) when
     /// `found` was made from sections.
@@ -81,7 +79,6 @@ impl Errors {
         doc: &Document,
         now: f64,
     ) -> (Arc<Vec<Squiggle>>, Option<f64>) {
-        #[cfg(not(target_arch = "wasm32"))]
         self.receive(doc);
         self.update_with(doc, now, |errors| {
             syntax.poll();
@@ -154,9 +151,8 @@ impl Errors {
         (self.marks.clone(), None)
     }
 
-    fn look(&mut self, syntax: &DocSyntax, doc: &Document) {
-        #[cfg(not(target_arch = "wasm32"))]
-        if doc.len_bytes() >= QUICK {
+    fn look(&mut self, syntax: &mut DocSyntax, doc: &Document) {
+        if doc.len_bytes() >= QUICK && syntax.has_background() {
             if self.making.is_none() {
                 self.making = Some((doc.text_state(), syntax.errors_behind()));
             }
@@ -166,7 +162,6 @@ impl Errors {
     }
 
     /// Takes what was found in the background.
-    #[cfg(not(target_arch = "wasm32"))]
     fn receive(&mut self, doc: &Document) {
         use std::sync::mpsc::TryRecvError;
         let Some((of, done)) = &self.making else {
