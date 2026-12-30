@@ -197,6 +197,57 @@ fn a_save_that_never_ends() {
     });
 }
 
+/// NotepadEX starts, and the drive with the files of the last session, the
+/// recent files and the workspace is gone.
+#[test]
+fn started() {
+    isolated("dead_drive::started", || {
+        let args = |more: &[&std::path::Path]| -> Vec<std::ffi::OsString> {
+            let files = more.iter().map(|p| p.into());
+            std::iter::once("-multiInst".into()).chain(files).collect()
+        };
+        let dir = drive();
+        let open = ["src/main.rs", "note.md"].map(|f| dir.join(f));
+        let recent = ["other.txt", "tool.py"].map(|f| dir.join(f));
+        let mut ui = Ui::launched(false, args(&[&open[0], &open[1]]), TALL, 0.25);
+        crate::file_finder::add_folder(ui.app(), dir.clone());
+        for f in &recent {
+            crate::file_prefs::closed(ui.app(), f);
+        }
+        ui.settle();
+        assert!(crate::platform::closing(ui.app(), false));
+        eframe::App::on_exit(ui.app(), None);
+        drop(ui);
+        std::fs::remove_file(&recent[0]).unwrap();
+
+        set_slow(Some(dir.clone()));
+        touch::take();
+        touch::watch(true);
+        let began = Instant::now();
+        let more = dir.join("Cargo.toml");
+        let mut ui = Ui::launched(false, args(&[&more]), TALL, 0.25);
+        ui.settle();
+        let took = began.elapsed();
+        none_touched("the start");
+        assert!(took < Duration::from_secs(20), "{took:?}");
+        // all are listed as long as nobody knows
+        assert_eq!(crate::session::late(ui.app()).len(), 2);
+        assert_eq!(ui.app().panels.folders, [dir]);
+        let listed = |ui: &mut Ui| ui.app().file_prefs.recent.clone();
+        assert_eq!(listed(&mut ui), [recent[1].clone(), recent[0].clone()]);
+
+        // it answers again: what is gone leaves the list
+        touch::watch(false);
+        set_slow(None);
+        let began = Instant::now();
+        while listed(&mut ui) != [recent[1].clone()] || ui.app().tabs.len() < 3 {
+            assert!(began.elapsed() < Duration::from_secs(20));
+            std::thread::sleep(Duration::from_millis(20));
+            ui.frame();
+        }
+    });
+}
+
 /// Clicks every entry of the menu `title`, each in a fresh NotepadEX.
 fn try_menu(title: &str) {
     let (mut ui, _) = stopped("other.txt");
