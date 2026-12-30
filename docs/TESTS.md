@@ -70,7 +70,7 @@ The same limits hold where the code runs elsewhere. NotepadEX copies a small Lin
 - Docker and Podman do not let NotepadEX close every way around the limit on sites, and the window says so. A dev container only starts in a folder you trust, so its code is limited only if you choose that for the folder or for every folder.
 - A terminal or notebook of the home folder itself is not limited, as on your computer.
 - Tasks in a folder of a WSL distro run on Windows, with the limits there. A PowerShell or Command Prompt opened in such a folder is not limited.
-- Language servers and agents on servers are not limited.
+- Language servers and agents on servers have limits of their own: see [On servers](AGENT.md#on-servers).
 
 ### What it does not cover
 

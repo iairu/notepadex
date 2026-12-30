@@ -13,6 +13,7 @@ import { Disk, Keeper, normal, unpack } from "./disk.mjs";
 import { failure, wasi } from "./wasi.mjs";
 import { extract } from "./archive.mjs";
 import { install } from "./npm.mjs";
+import { functionOf } from "./evaluate.mjs";
 
 /** The most memory of an extension (limits.rs). */
 const MEMORY = 512 * 1024 * 1024;
@@ -72,7 +73,7 @@ export class Extension {
     const source = new TextDecoder().decode(files["ext.js"]);
     // the module has no imports, and one export that matters
     const code = source.replace(/^export (?=(async )?function |const |let |class )/gm, "").replace(/^export \{[^}]*\};?$/gm, "");
-    this.start = new Function(`${code}\nreturn instantiate;`)();
+    this.start = functionOf([], `${code}\nreturn instantiate;`)();
     this.module = (name) => modules.get(name);
   }
 
