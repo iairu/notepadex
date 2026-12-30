@@ -58,6 +58,8 @@ impl Ui {
         std::env::set_var("NOTEPADEX_THEME", if dark { "black" } else { "light" });
         let textures = Textures::default();
         let launch = crate::platform::Launch::parse(args);
+        #[cfg(all(target_os = "linux", target_env = "gnu"))]
+        super::waits::begin();
         let h = Harness::builder()
             .with_size(size)
             .with_max_steps(8)
@@ -141,6 +143,7 @@ impl Ui {
     fn step(&mut self) {
         // (what other threads look up on the disk, however slow it is now)
         crate::drives::all_answered();
+        crate::later::finish(std::time::Duration::from_secs(1));
         self.h.step();
         if let Some(look) = self.on_frame {
             look(self.app());

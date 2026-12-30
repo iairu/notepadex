@@ -486,7 +486,7 @@ impl Settings {
     fn save(&self) {
         providers::set_custom_url(&self.custom_url);
         let text = serde_json::to_string_pretty(&self.to_json()).unwrap_or_default();
-        let _ = crate::settings_json::stores::write(FILE, &text);
+        crate::settings_json::stores::store(FILE, &text);
     }
 
     /// The address to use: the setting, `OLLAMA_HOST`, or the default.

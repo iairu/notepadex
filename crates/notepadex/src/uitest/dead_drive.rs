@@ -248,6 +248,60 @@ fn started() {
     });
 }
 
+/// The settings folder chosen in Preferences > Cloud & Link is on a drive that
+/// is gone: NotepadEX starts with the settings of this computer, says so, and
+/// takes the others when the drive is back.
+#[test]
+fn started_without_its_settings() {
+    isolated("dead_drive::started_without_its_settings", || {
+        let cloud = drive().join("settings");
+        std::fs::create_dir_all(&cloud).unwrap();
+        let local = crate::app::local_config_dir();
+        let choice = local.join("cloud/choice");
+        std::fs::create_dir_all(choice.parent().unwrap()).unwrap();
+        std::fs::write(&choice, cloud.to_str().unwrap()).unwrap();
+        let page = "Preferences/Cloud & Link/Text";
+        let stored = crate::config::Values::from([
+            (
+                format!("{page}/radio:IDC_NOCLOUD_RADIO"),
+                "IDC_WITHCLOUD_RADIO".to_owned(),
+            ),
+            (
+                format!("{page}/IDC_CLOUDPATH_EDIT"),
+                cloud.display().to_string(),
+            ),
+        ]);
+        std::fs::write(local.join("config.xml"), crate::config::to_xml(&stored)).unwrap();
+
+        set_slow(Some(cloud.clone()));
+        touch::take();
+        touch::watch(true);
+        let began = Instant::now();
+        let mut ui = Ui::launched(false, vec!["-multiInst".into()], TALL, 0.25);
+        ui.settle();
+        let took = began.elapsed();
+        none_touched("the start");
+        assert!(took < Duration::from_secs(30), "{took:?}");
+        assert_eq!(crate::app::config_dir(), local);
+        let says = |s: super::driver::Seen| (s.label + &s.value).contains("does not answer");
+        assert!(ui.seen().into_iter().any(says));
+        menus::close_dialogs(&mut ui);
+        none_touched("the message");
+        // it stays chosen, away or not
+        let chosen = || std::fs::read_to_string(&choice).unwrap_or_default();
+        assert_eq!(chosen(), cloud.to_str().unwrap());
+        touch::watch(false);
+        set_slow(None);
+        let ctx = ui.h.ctx.clone();
+        let preferences = crate::resources::cmd::IDM_SETTING_PREFERENCE;
+        ui.app().run_command(&ctx, preferences);
+        ui.settle();
+        std::fs::remove_dir_all(&cloud).unwrap();
+        ui.settle();
+        assert_eq!(chosen(), cloud.to_str().unwrap());
+    });
+}
+
 /// Clicks every entry of the menu `title`, each in a fresh NotepadEX.
 fn try_menu(title: &str) {
     let (mut ui, _) = stopped("other.txt");

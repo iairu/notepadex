@@ -74,7 +74,7 @@ pub fn load() -> Settings {
 pub fn update(change: impl FnOnce(&mut Settings)) -> (Settings, Result<(), String>) {
     let text = crate::app::read_config(FILE).unwrap_or_default();
     if !text.trim().is_empty() && serde_json::from_str::<Value>(&text).is_err() {
-        let _ = crate::app::write_config(&format!("{FILE}.bad"), &text);
+        crate::app::store_config(&format!("{FILE}.bad"), &text);
     }
     let mut s = parse(&text);
     change(&mut s);

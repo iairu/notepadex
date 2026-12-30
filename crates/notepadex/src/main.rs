@@ -169,6 +169,7 @@ mod interrupt;
 mod kanban;
 mod keymap;
 mod lang_prefs;
+mod later;
 mod leaks;
 #[cfg(not(target_arch = "wasm32"))]
 mod leaving;
@@ -464,8 +465,13 @@ fn main() -> eframe::Result {
     if let Some(dir) = &launch.cmdline.settings_dir {
         // (.NET plugins cannot read a \\?\C:\x)
         let dir = nex_core::fs::plain(nex_session::instance::absolute(dir));
-        let _ = std::fs::create_dir_all(&dir);
-        std::env::set_var("NOTEPADEX_CONFIG_DIR", dir);
+        // (on a drive that does not answer: this computer's settings)
+        if prefs::answers_at_start(&dir, |d| {
+            let _ = std::fs::create_dir_all(d);
+            true
+        }) {
+            std::env::set_var("NOTEPADEX_CONFIG_DIR", dir);
+        }
     }
     crash::install();
     vault::install();
@@ -629,6 +635,7 @@ fn main() -> eframe::Result {
         }),
     );
     freeze::over();
+    later::finish(later::AT_THE_END);
     if result.is_ok() {
         safe_start::over();
         gpu::choice::over();

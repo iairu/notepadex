@@ -91,7 +91,7 @@ fn remember(choice: &Choice) {
     all.truncate(REMEMBERED);
     if let Ok(text) = serde_json::to_string_pretty(&all) {
         // (the website is made all the same)
-        let _ = crate::app::write_config(SETTINGS_FILE, &text);
+        crate::app::store_config(SETTINGS_FILE, &text);
     }
 }
 

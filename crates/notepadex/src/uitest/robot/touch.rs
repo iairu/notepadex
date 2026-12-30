@@ -150,6 +150,7 @@ unsafe extern "C" fn statx(
     if refused("stat", dir, path) {
         return -1;
     }
+    let _wait = crate::uitest::waits::on_path("stat", path);
     libc::syscall(libc::SYS_statx, dir, path, flags, mask, out) as c_int
 }
 
@@ -158,6 +159,7 @@ unsafe extern "C" fn readlink(path: *const c_char, out: *mut c_char, n: size_t) 
     if refused("readlink", AT_FDCWD, path) {
         return -1;
     }
+    let _wait = crate::uitest::waits::on_path("readlink", path);
     libc::syscall(libc::SYS_readlinkat, AT_FDCWD, path, out, n) as ssize_t
 }
 
@@ -168,6 +170,7 @@ unsafe extern "C" fn realpath(path: *const c_char, out: *mut c_char) -> *mut c_c
     }
     let own: unsafe extern "C" fn(*const c_char, *mut c_char) -> *mut c_char =
         std::mem::transmute(own(c"realpath"));
+    let _wait = crate::uitest::waits::on_path("realpath", path);
     own(path, out)
 }
 
@@ -178,6 +181,7 @@ unsafe extern "C" fn opendir(path: *const c_char) -> *mut c_void {
     }
     let own: unsafe extern "C" fn(*const c_char) -> *mut c_void =
         std::mem::transmute(own(c"opendir"));
+    let _wait = crate::uitest::waits::on_path("opendir", path);
     own(path)
 }
 
@@ -186,5 +190,6 @@ unsafe extern "C" fn chmod(path: *const c_char, mode: libc::mode_t) -> c_int {
     if refused("chmod", AT_FDCWD, path) {
         return -1;
     }
+    let _wait = crate::uitest::waits::on_path("chmod", path);
     libc::syscall(libc::SYS_fchmodat, AT_FDCWD, path, mode) as c_int
 }

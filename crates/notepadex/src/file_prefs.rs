@@ -851,10 +851,7 @@ fn there(path: &Path) -> bool {
 
 pub fn store(app: &App) {
     if let Some(file) = history_file() {
-        if let Some(dir) = file.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let _ = nex_core::safe_write::write_quick(file, history_text(&app.file_prefs));
+        crate::later::write(&file, history_text(&app.file_prefs));
     }
 }
 

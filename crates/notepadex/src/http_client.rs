@@ -395,7 +395,7 @@ impl HttpClient {
             .collect();
         let v = json!({ "environment": self.env, "history": history });
         if let Ok(text) = serde_json::to_string_pretty(&v) {
-            let _ = crate::app::write_config(CONFIG, &text);
+            crate::app::store_config(CONFIG, &text);
         }
     }
 

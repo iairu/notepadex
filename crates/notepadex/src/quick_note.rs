@@ -442,7 +442,7 @@ impl QuickNote {
 
     fn store(&mut self) {
         let text = self.settings().to_text();
-        let _ = crate::settings_json::stores::write(SETTINGS_FILE, &text);
+        crate::settings_json::stores::store(SETTINGS_FILE, &text);
     }
 
     /// The shortcut, while it works.
@@ -468,7 +468,7 @@ pub fn open(app: &mut App, ctx: &egui::Context) {
     let state = app.quick_note.state.get_or_insert_with(|| {
         let draft = crate::app::read_config(DRAFT_FILE).unwrap_or_default();
         if !draft.is_empty() {
-            let _ = crate::app::write_config(DRAFT_FILE, "");
+            crate::app::store_config(DRAFT_FILE, "");
         }
         Arc::new(Mutex::new(State {
             open: false,
@@ -577,7 +577,7 @@ pub fn on_exit(app: &mut App) {
     if let Some(state) = &app.quick_note.state {
         let s = lock(state);
         if !s.text.trim().is_empty() {
-            let _ = crate::app::write_config(DRAFT_FILE, &s.text);
+            crate::app::store_config(DRAFT_FILE, &s.text);
         }
     }
 }

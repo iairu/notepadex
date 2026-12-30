@@ -700,7 +700,8 @@ pub fn read_config(name: &str) -> Option<String> {
 pub fn read_raw(name: &str) -> Option<String> {
     #[cfg(not(target_arch = "wasm32"))]
     {
-        std::fs::read_to_string(config_dir().join(name)).ok()
+        let path = config_dir().join(name);
+        (crate::later::waiting(&path)).or_else(|| std::fs::read_to_string(path).ok())
     }
     #[cfg(target_arch = "wasm32")]
     {
@@ -711,6 +712,21 @@ pub fn read_raw(name: &str) -> Option<String> {
 /// Writes a settings file (see [`read_config`]).
 pub fn write_config(name: &str, text: &str) -> std::io::Result<()> {
     write_raw(&crate::profiles::resolve(name), text)
+}
+
+/// The same without the window waiting for the disk ([`crate::later`]), for
+/// what may fail without a word.
+pub fn store_config(name: &str, text: &str) {
+    let name = crate::profiles::resolve(name);
+    #[cfg(not(target_arch = "wasm32"))]
+    if !crate::good_copies::has_copies(&name) {
+        let path = config_dir().join(&name);
+        crate::later::put(&path, text.to_owned(), move |text| {
+            let _ = write_raw(&name, text);
+        });
+        return;
+    }
+    let _ = write_raw(&name, text);
 }
 
 /// Writes a file of the settings folder by its real name. One of
@@ -724,6 +740,10 @@ fn put_raw(name: &str, text: &str) -> std::io::Result<()> {
     #[cfg(not(target_arch = "wasm32"))]
     {
         let path = config_dir().join(name);
+        // (an older text must not come after this one)
+        if crate::later::waiting(&path).is_some() {
+            crate::later::finish(crate::later::COMMAND);
+        }
         // `themes/` and `profiles/<id>/` too
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
@@ -747,7 +767,7 @@ pub fn config_dir() -> PathBuf {
         // there holds the settings from the next launch on
         static DIR: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
         DIR.get_or_init(|| {
-            crate::prefs::cloud_dir(&local_config_dir()).unwrap_or_else(local_config_dir)
+            crate::prefs::cloud_at_start(&local_config_dir()).unwrap_or_else(local_config_dir)
         })
         .clone()
     }
@@ -1869,6 +1889,8 @@ impl App {
         }
         #[cfg(not(target_arch = "wasm32"))]
         crate::crash::startup(&mut app);
+        #[cfg(not(target_arch = "wasm32"))]
+        crate::prefs::tell_silent(&mut app);
         #[cfg(not(target_arch = "wasm32"))]
         crate::safe_start::startup(&mut app, ctx);
         #[cfg(not(target_arch = "wasm32"))]
@@ -4951,6 +4973,7 @@ impl eframe::App for App {
         // Agent Panel: the threads are there again at the next launch
         crate::agent::on_exit(self);
         let last_sync = crate::cloud::send_last(self);
+        crate::later::finish(crate::later::AT_THE_END);
         crate::leaving::stored(self);
 
         // From here on another NotepadEX may have the session and the

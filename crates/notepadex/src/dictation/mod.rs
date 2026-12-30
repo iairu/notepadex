@@ -255,7 +255,7 @@ impl Dictation {
 
     fn save(&self) {
         let text = serde_json::to_string_pretty(&self.settings.to_json()).unwrap_or_default();
-        let _ = crate::settings_json::stores::write(FILE, &(text + "\n"));
+        crate::settings_json::stores::store(FILE, &(text + "\n"));
     }
 
     /// The model chosen, when it is there.

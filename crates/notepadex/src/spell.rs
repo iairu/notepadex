@@ -260,7 +260,7 @@ impl State {
             "codeCommentsOnly": self.code_comments_only,
             "suggestions": self.suggestions,
         });
-        let _ = crate::settings_json::stores::write(
+        crate::settings_json::stores::store(
             SETTINGS_FILE,
             &serde_json::to_string_pretty(&v).unwrap_or_default(),
         );
@@ -269,7 +269,7 @@ impl State {
     fn save_user_words(&self) {
         let mut text = self.speller.user_words().join("\n");
         text.push('\n');
-        let _ = crate::app::write_config(USER_FILE, &text);
+        crate::app::store_config(USER_FILE, &text);
     }
 
     /// Something changed what counts as misspelt: the views work it out

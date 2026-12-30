@@ -1022,36 +1022,19 @@ fn windows_utc_offset_secs() -> i64 {
     -i64::from(bias) * 60
 }
 
-/// `date +%z` ("+0100"), asked again at most once a minute.
 #[cfg(not(windows))]
 fn unix_utc_offset_secs() -> i64 {
-    use std::sync::Mutex;
-    static CACHE: Mutex<Option<(std::time::Instant, i64)>> = Mutex::new(None);
-    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some((at, offset)) = *cache {
-        if at.elapsed() < std::time::Duration::from_secs(60) {
-            return offset;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
+    let now = now.map_or(0, |d| d.as_secs()) as libc::time_t;
+    // SAFETY: `tm` is plain data, which the function fills in; it says so
+    // with a pointer to it.
+    unsafe {
+        let mut there: libc::tm = std::mem::zeroed();
+        if libc::localtime_r(&now, &mut there).is_null() {
+            return 0;
         }
+        there.tm_gmtoff as i64
     }
-    let offset = std::process::Command::new("date")
-        .arg("+%z")
-        .output()
-        .ok()
-        .and_then(|o| parse_utc_offset(&String::from_utf8_lossy(&o.stdout)))
-        .unwrap_or(0);
-    *cache = Some((std::time::Instant::now(), offset));
-    offset
-}
-
-/// "+0100" / "-0530" in seconds.
-#[cfg_attr(windows, allow(dead_code))]
-fn parse_utc_offset(s: &str) -> Option<i64> {
-    let s = s.trim();
-    let sign = if s.starts_with('-') { -1 } else { 1 };
-    let digits = s.trim_start_matches(['+', '-']);
-    let h: i64 = digits.get(0..2)?.parse().ok()?;
-    let m: i64 = digits.get(2..4)?.parse().ok()?;
-    Some(sign * (h * 3600 + m * 60))
 }
 
 thread_local! {
@@ -1662,12 +1645,14 @@ mod tests {
 
     use super::*;
 
+    #[cfg(unix)]
     #[test]
-    fn utc_offsets_parse() {
-        assert_eq!(parse_utc_offset("+0100\n"), Some(3600));
-        assert_eq!(parse_utc_offset("-0530"), Some(-(5 * 3600 + 30 * 60)));
-        assert_eq!(parse_utc_offset("+0000"), Some(0));
-        assert_eq!(parse_utc_offset(""), None);
+    fn the_utc_offset_is_that_of_the_system() {
+        let date = std::process::Command::new("date").arg("+%z").output();
+        let said = String::from_utf8(date.unwrap().stdout).unwrap();
+        let minutes = unix_utc_offset_secs() / 60;
+        let (sign, m) = (if minutes < 0 { '-' } else { '+' }, minutes.abs());
+        assert_eq!(said.trim(), format!("{sign}{:02}{:02}", m / 60, m % 60));
     }
 
     #[test]
