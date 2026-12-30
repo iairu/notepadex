@@ -297,6 +297,9 @@ pub struct Settings {
     pub condense_at: u64,
     /// Placeholders stand for the secrets in what models get.
     pub hide_secrets: bool,
+    /// How many minutes an external agent goes on running after it was
+    /// used last, by Inline Assist for example.
+    pub keep_minutes: u64,
 }
 
 /// The settings file, in the settings folder.
@@ -330,6 +333,7 @@ impl Default for Settings {
             auto_condense: true,
             condense_at: 75,
             hide_secrets: true,
+            keep_minutes: 30,
         }
     }
 }
@@ -409,6 +413,10 @@ impl Settings {
                 .unwrap_or(d.condense_at)
                 .clamp(30, 95),
             hide_secrets: v["hideSecrets"].as_bool().unwrap_or(d.hide_secrets),
+            keep_minutes: v["keepAgentMinutes"]
+                .as_u64()
+                .unwrap_or(d.keep_minutes)
+                .min(prefs_page::MOST_MINUTES),
         }
     }
 
@@ -439,6 +447,7 @@ impl Settings {
             "autoCondense": self.auto_condense,
             "condenseAt": self.condense_at,
             "hideSecrets": self.hide_secrets,
+            "keepAgentMinutes": self.keep_minutes,
         })
     }
 
@@ -4577,6 +4586,7 @@ mod tests {
             max_rounds: 40,
             keep_threads: false,
             hide_secrets: false,
+            keep_minutes: 5,
             own_copy: true,
             custom_url: "http://box:1234/v1".into(),
             always_deny: vec!["delete_path".into()],

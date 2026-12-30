@@ -112,6 +112,7 @@ pub const STORES: &[Store] = &[
             ("auto_condense", "autoCondense", Bool, "Condense a conversation before the context window is full"),
             ("condense_at", "condenseAt", Number(30, 95), "At how much of the window, in percent"),
             ("hide_secrets", "hideSecrets", Bool, "Hide passwords and keys in the text that AI models get"),
+            ("keep_agent_minutes", "keepAgentMinutes", Number(0, 1440), "Minutes an external agent goes on running after Inline Assist or a thread used it last"),
         ],
         reload: |a, ctx| a.agent.reload_settings(ctx),
         private: true,

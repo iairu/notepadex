@@ -34,10 +34,11 @@ const COMPACT: &str = "IDC_AGENT_COMPACT_CHECK";
 const COMPACT_AT: &str = "IDC_AGENT_COMPACT_PCT_EDIT";
 const RULES: &str = "IDC_AGENT_RULES_CHECK";
 const EDIT_RULES: &str = "IDC_AGENT_EDIT_RULES_BUTTON";
+const KEEP: &str = "IDC_AGENT_KEEP_EDIT";
 const UNSAFE: &str = "IDC_AGENT_UNSAFE_BUTTON";
 
 /// The page's controls. They are in `agent.json`, not in `config.xml`.
-pub const CONTROLS: [&str; 17] = [
+pub const CONTROLS: [&str; 18] = [
     PROVIDER,
     PROFILE,
     THINKING,
@@ -54,11 +55,15 @@ pub const CONTROLS: [&str; 17] = [
     COMPACT,
     COMPACT_AT,
     RULES,
+    KEEP,
     "IDC_AGENT_CTX_UNIT_STATIC",
 ];
 
 /// The font sizes the panel can have.
 pub(super) const FONT_SIZES: std::ops::RangeInclusive<u64> = 9..=28;
+
+/// The longest an unused external agent can be kept: a day.
+pub(super) const MOST_MINUTES: u64 = 24 * 60;
 
 /// The page before the agent's settings are read.
 pub fn defaults(title: &str, d: &mut DialogState) {
@@ -100,6 +105,7 @@ fn fill(d: &mut DialogState, s: &Settings) {
     d.set_checked(COMPACT, s.auto_condense);
     d.set_text(COMPACT_AT, s.condense_at.to_string());
     d.set_checked(RULES, s.rules);
+    d.set_text(KEEP, s.keep_minutes.to_string());
 }
 
 /// The lists, with what is chosen in them, and what is greyed out.
@@ -151,6 +157,9 @@ fn lists(d: &mut DialogState, s: &Settings, models: &[&str]) {
                 CLI_NAME,
                 "IDC_AGENT_CLI_NAME_STATIC",
                 CLI_ADD,
+                KEEP,
+                "IDC_AGENT_KEEP_STATIC",
+                "IDC_AGENT_KEEP_UNIT_STATIC",
             ],
             !web,
         ),
@@ -289,6 +298,11 @@ fn read(d: &DialogState, id: &str, s: &mut Settings) {
             }
         }
         RULES => s.rules = d.checked(RULES),
+        KEEP => {
+            if let Some(n) = number(KEEP) {
+                s.keep_minutes = n.min(MOST_MINUTES);
+            }
+        }
         _ => {}
     }
 }
@@ -429,6 +443,7 @@ mod tests {
             auto_condense: false,
             condense_at: 60,
             rules: false,
+            keep_minutes: 5,
             ..Settings::default()
         };
         let mut d = DialogState::default();
