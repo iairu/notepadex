@@ -11,7 +11,6 @@
 //! window to wait for. So [`Parser`]s hand theirs back for the next one, but
 //! only for the same grammar: what a file did to one stays there.
 
-use std::sync::Mutex;
 use tree_sitter::{Language, Tree};
 
 /// Parsers that are kept for later, of all grammars together and of one.
@@ -21,30 +20,41 @@ const KEPT_OF_ONE: usize = 3;
 type Ready = (Language, tree_sitter::Parser);
 
 /// Those nobody uses, the one used last at the end.
-static IDLE: Mutex<Vec<Ready>> = Mutex::new(Vec::new());
+#[cfg(not(target_arch = "wasm32"))]
+fn idle<R>(f: impl FnOnce(&mut Vec<Ready>) -> R) -> R {
+    static IDLE: std::sync::Mutex<Vec<Ready>> = std::sync::Mutex::new(Vec::new());
+    f(&mut IDLE.lock().unwrap_or_else(|e| e.into_inner()))
+}
 
-fn idle() -> std::sync::MutexGuard<'static, Vec<Ready>> {
-    IDLE.lock().unwrap_or_else(|e| e.into_inner())
+/// In a browser a parser stays on the thread it was made on.
+#[cfg(target_arch = "wasm32")]
+fn idle<R>(f: impl FnOnce(&mut Vec<Ready>) -> R) -> R {
+    thread_local! {
+        static IDLE: std::cell::RefCell<Vec<Ready>> = const { std::cell::RefCell::new(Vec::new()) };
+    }
+    IDLE.with(|idle| f(&mut idle.borrow_mut()))
 }
 
 fn take(language: &Language) -> Option<Ready> {
-    let mut idle = idle();
-    let at = idle.iter().rposition(|(l, _)| l == language)?;
-    Some(idle.remove(at))
+    idle(|idle| {
+        let at = idle.iter().rposition(|(l, _)| l == language)?;
+        Some(idle.remove(at))
+    })
 }
 
 fn keep(ready: Ready) {
-    let mut idle = idle();
-    let same = idle.iter().filter(|(l, _)| *l == ready.0).count();
-    let gone = if same >= KEPT_OF_ONE {
-        idle.iter().position(|(l, _)| *l == ready.0)
-    } else {
-        (idle.len() >= KEPT).then_some(0)
-    };
-    let gone = gone.map(|i| idle.remove(i));
-    idle.push(ready);
-    drop(idle);
-    // (freeing its memory takes a moment)
+    let gone = idle(|idle| {
+        let same = idle.iter().filter(|(l, _)| *l == ready.0).count();
+        let gone = if same >= KEPT_OF_ONE {
+            idle.iter().position(|(l, _)| *l == ready.0)
+        } else {
+            (idle.len() >= KEPT).then_some(0)
+        };
+        let gone = gone.map(|i| idle.remove(i));
+        idle.push(ready);
+        gone
+    });
+    // (freeing its memory takes a moment, and nobody has to wait for it)
     drop(gone);
 }
 
