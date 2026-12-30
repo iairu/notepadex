@@ -2925,7 +2925,12 @@ fn send_button(ui: &mut Ui, a: &Agent, label: String, actions: &mut Vec<Action>)
     let stop = a.busy();
     let enabled = stop || !a.input.trim().is_empty() && a.thread.waiting() == 0;
     let button = egui::Button::new(label);
-    if ui.add_enabled(enabled, button).clicked() {
+    // Its own id: what is above it can go while the mouse is down (the list
+    // of jobs, when one ends), and the click must not be lost. Another one for
+    // Stop, so that a press on it sends nothing when the answer has just ended.
+    let id = egui::UiBuilder::new().scope_id(egui::Id::new(("agent_send", stop)));
+    let r = ui.scope_builder(id, |ui| ui.add_enabled(enabled, button));
+    if r.inner.clicked() {
         actions.push(if stop { Action::Stop } else { Action::Send });
     }
 }
