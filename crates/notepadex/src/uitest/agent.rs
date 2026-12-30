@@ -1514,6 +1514,65 @@ done
     });
 }
 
+/// Send works also when another thread's job ends while the mouse is down on
+/// it, which takes the list of jobs away.
+#[test]
+fn a_job_that_ends_does_not_take_the_click() {
+    use egui::{Event, Modifiers, PointerButton};
+    super::isolated("agent::a_job_that_ends_does_not_take_the_click", || {
+        let (url, released, _) = many_at_once();
+        std::fs::create_dir_all(crate::app::config_dir()).unwrap();
+        std::fs::write(
+            crate::app::config_dir().join("agent.json"),
+            json!({ "ollamaUrl": url }).to_string(),
+        )
+        .unwrap();
+        let mut ui = Ui::sized(false, &[], egui::vec2(1200.0, 900.0));
+        open_panel(&mut ui);
+        wait(&mut ui, "stand-in");
+        say(&mut ui, "Slow job");
+        press_soon(&mut ui, "✚ New Thread");
+        assert!(shows(&ui, "Working"));
+        ui.type_text("What now?");
+        let send = |ui: &Ui| {
+            let mut all = ui.seen().into_iter();
+            all.find(|s| s.role == Role::Button && s.label == "Send")
+                .expect("Send")
+                .rect
+                .center()
+        };
+        let pos = send(&ui);
+        ui.hover(pos);
+        let button = |pressed| Event::PointerButton {
+            pos,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        };
+        // (however many frames the answer takes, it is still a click)
+        let ctx = ui.h.ctx.clone();
+        ctx.options_mut(|o| o.input_options.max_click_duration = 1e9);
+        ui.h.event(button(true));
+        ui.frame();
+        released.store(true, std::sync::atomic::Ordering::Relaxed);
+        let started = Instant::now();
+        while shows(&ui, "Working") {
+            assert!(started.elapsed() < Duration::from_secs(60), "still working");
+            std::thread::sleep(Duration::from_millis(5));
+            ui.frame();
+        }
+        assert_eq!(send(&ui), pos, "the button moved");
+        ui.h.event(button(false));
+        ui.settle();
+        // sent: it is the title of the thread now, and the field is empty
+        assert!(!ui
+            .seen()
+            .iter()
+            .any(|s| s.role == Role::MultilineTextInput && s.value == "What now?"));
+        wait(&mut ui, "What?");
+    });
+}
+
 /// Up shows the messages sent before, and Down goes through the lines of
 /// one and on to the next, in the panel and in Inline Assist.
 #[test]

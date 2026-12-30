@@ -16,6 +16,7 @@ use crate::quick_find::{
     self, Finder as TextFinder, Found, Goal, Job, Outcome, Replacements, Went,
 };
 use crate::resources::cmd::*;
+use crate::roles::roles;
 use crate::scroll_menu::ResponseExt as _;
 use crate::search_ops::FIND_MARK_STYLE;
 use egui::{Color32, FontId, Sense, Stroke, Ui};
@@ -848,6 +849,13 @@ fn arrive(app: &mut App, ctx: &egui::Context, why: &Why, went: Went) -> bool {
                     "Find: Found the 1st occurrence from the top. The end of the document has been reached."
                 };
                 app.notify(ctx, text);
+            } else if ctx.text_edit_focused() {
+                // The keyboard stays in "Find what", so a screen reader does
+                // not see that the caret of the editor moved.
+                let doc = app.doc();
+                let line = doc.line_of(doc.sel.start());
+                let text = crate::a11y::shortened(&doc.line_text(line));
+                crate::a11y::announce(ctx, format!("Line {}: {text}", line + 1));
             }
             true
         }
@@ -2600,7 +2608,7 @@ fn multibuffer_ui(
         ui.label(
             egui::RichText::new(&mb.title)
                 .monospace()
-                .color(Color32::from_rgb(0x00, 0x80, 0xFF)),
+                .color(roles().changed),
         );
         let any = !edited.is_empty();
         if ui
@@ -2653,7 +2661,7 @@ fn multibuffer_ui(
                             egui::Label::new(
                                 egui::RichText::new(format!("{}{dirty}", files[e.file].name))
                                     .font(font.clone())
-                                    .color(Color32::from_rgb(0x00, 0xA0, 0x00)),
+                                    .color(roles().good),
                             )
                             .sense(Sense::click()),
                         )
@@ -2779,13 +2787,10 @@ fn excerpt_job(
         ranges.sort_unstable();
         let mark = match note_severity(notes, first + j) {
             Some(s) => egui::TextFormat {
-                underline: egui::Stroke::new(1.5, crate::lsp_ui::severity_color(s)),
+                underline: egui::Stroke::new(1.5, crate::lsp_ui::severity_line(s)),
                 ..fmt(t.text, Color32::TRANSPARENT)
             },
-            None => fmt(
-                Color32::from_rgb(0xFF, 0x00, 0x00),
-                Color32::from_rgb(0xFF, 0xFF, 0xBF),
-            ),
+            None => fmt(roles().on_found, roles().found),
         };
         let chars: Vec<char> = line.chars().collect();
         let mut at = 0;
@@ -3009,7 +3014,7 @@ pub fn frame(app: &mut App, ctx: &egui::Context) {
     receive(app, ctx);
     if let Some(confirm) = app.find_results.confirm.front().cloned() {
         let mut answer = None;
-        egui::Modal::new(egui::Id::unique("replace_confirm")).show(ctx, |ui| {
+        crate::a11y::modal(ctx, egui::Id::unique("replace_confirm"), |ui| {
             ui.set_max_width(crate::narrow::width(ui.ctx(), 360.0));
             let text = match &confirm {
                 Confirm::Macro(_, _, text) => text.clone(),
@@ -3214,10 +3219,8 @@ impl App {
                         let search = &finder.searches[s];
                         let bg = if in_sel(row) {
                             sel_bg
-                        } else if t.is_dark() {
-                            Color32::from_rgb(0x30, 0x30, 0x48)
                         } else {
-                            Color32::from_rgb(0xBB, 0xBB, 0xFF)
+                            roles().search_row
                         };
                         egui::WidgetText::from(
                             egui::RichText::new(format!(
@@ -3226,7 +3229,7 @@ impl App {
                                 search.header()
                             ))
                             .font(font.clone())
-                            .color(Color32::from_rgb(0x00, 0x80, 0xFF))
+                            .color(roles().changed)
                             .background_color(bg),
                         )
                     }
@@ -3241,7 +3244,7 @@ impl App {
                             if n == 1 { "" } else { "s" }
                         ))
                         .font(font.clone())
-                        .color(Color32::from_rgb(0x00, 0xA0, 0x00));
+                        .color(roles().good);
                         if in_sel(row) {
                             text = text.background_color(sel_bg);
                         }
@@ -3418,7 +3421,7 @@ impl App {
             ui.label("Find :");
             let mut edit = egui::TextEdit::singleline(&mut inc.text).desired_width(220.0);
             if inc.not_found {
-                edit = edit.background_color(Color32::from_rgb(0xFF, 0x66, 0x66));
+                edit = edit.background_color(roles().not_found);
             }
             let resp = ui.add(edit);
             if inc.focus {
@@ -3761,10 +3764,7 @@ fn hit_job(
         job.append(
             &chars[a..b].iter().collect::<String>(),
             0.0,
-            fmt(
-                Color32::from_rgb(0xFF, 0x00, 0x00),
-                Color32::from_rgb(0xFF, 0xFF, 0xBF),
-            ),
+            fmt(roles().on_found, roles().found),
         );
         at = b;
     }

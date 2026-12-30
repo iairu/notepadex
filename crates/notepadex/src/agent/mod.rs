@@ -63,6 +63,7 @@ mod wsl;
 use crate::app::App;
 use crate::motion::UiExt as _;
 use crate::panels::Panel;
+use crate::roles::roles;
 use crate::scroll_menu::UiExt as _;
 use egui::{Color32, RichText, Ui};
 use nex_core::fs;
@@ -2424,15 +2425,7 @@ pub fn diff_ui(
     lines: &[DiffLine],
     max_height: f32,
 ) {
-    let dark = ui.visuals().dark_mode;
-    let (red, green) = if dark {
-        (Color32::from_rgb(90, 30, 30), Color32::from_rgb(28, 70, 36))
-    } else {
-        (
-            Color32::from_rgb(255, 220, 220),
-            Color32::from_rgb(214, 245, 214),
-        )
-    };
+    let (red, green) = (roles().removed_line, roles().added_line);
     egui::Frame::new()
         .fill(ui.visuals().extreme_bg_color)
         .corner_radius(3.0)
@@ -2932,7 +2925,12 @@ fn send_button(ui: &mut Ui, a: &Agent, label: String, actions: &mut Vec<Action>)
     let stop = a.busy();
     let enabled = stop || !a.input.trim().is_empty() && a.thread.waiting() == 0;
     let button = egui::Button::new(label);
-    if ui.add_enabled(enabled, button).clicked() {
+    // Its own id: what is above it can go while the mouse is down (the list
+    // of jobs, when one ends), and the click must not be lost. Another one for
+    // Stop, so that a press on it sends nothing when the answer has just ended.
+    let id = egui::UiBuilder::new().scope_id(egui::Id::new(("agent_send", stop)));
+    let r = ui.scope_builder(id, |ui| ui.add_enabled(enabled, button));
+    if r.inner.clicked() {
         actions.push(if stop { Action::Stop } else { Action::Send });
     }
 }

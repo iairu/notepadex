@@ -39,6 +39,7 @@
 
 use crate::app::App;
 use crate::editor::ViewState;
+use crate::roles::roles;
 use crate::wrap_bar::Bar;
 use egui::{pos2, vec2, Color32, FontId, Rect, Sense, Stroke, Ui, Vec2};
 use nex_core::{Change, Document, FrozenText, TextState};
@@ -760,9 +761,6 @@ fn summary(d: &Diff, current: Option<usize>, o: Options) -> String {
     }
     out
 }
-
-/// The colour of moved blocks in the ruler.
-const MOVED: Color32 = Color32::from_rgb(0x8A, 0x63, 0xD2);
 
 // ---- a comparison ---------------------------------------------------------
 
@@ -1615,6 +1613,15 @@ pub enum Tint {
 impl Tint {
     /// The full colour, of a bar in the Modern Look.
     fn bar(self, dark: bool) -> Color32 {
+        let r = roles();
+        if crate::roles::high() {
+            return match self {
+                Tint::Removed => r.bad,
+                Tint::Added => r.good,
+                Tint::Moved => r.special,
+                Tint::Changed => r.warn,
+            };
+        }
         let c = Color32::from_rgb;
         match (self, dark) {
             (Tint::Removed, true) => c(0xF8, 0x51, 0x49),
@@ -1864,7 +1871,7 @@ impl Decor {
     /// The colours of a line and of its changed words.
     pub fn colours(&self, tint: Tint) -> (Color32, Color32) {
         let c = Color32::from_rgba_unmultiplied;
-        if self.modern {
+        if self.modern && !crate::roles::high() {
             let bar = tint.bar(self.dark);
             let of = |alpha| c(bar.r(), bar.g(), bar.b(), alpha);
             return match self.dark {
@@ -1872,15 +1879,12 @@ impl Decor {
                 false => (of(0x1C), of(0x48)),
             };
         }
-        match (tint, self.dark) {
-            (Tint::Removed, true) => (c(0xE0, 0x50, 0x50, 0x38), c(0xF0, 0x60, 0x60, 0x80)),
-            (Tint::Removed, false) => (c(0xE0, 0x30, 0x30, 0x26), c(0xE0, 0x30, 0x30, 0x60)),
-            (Tint::Added, true) => (c(0x40, 0xC0, 0x60, 0x30), c(0x50, 0xD0, 0x70, 0x70)),
-            (Tint::Added, false) => (c(0x20, 0xA0, 0x40, 0x22), c(0x20, 0xA0, 0x40, 0x55)),
-            (Tint::Moved, true) => (c(0x9A, 0x7C, 0xF0, 0x38), c(0x9A, 0x7C, 0xF0, 0x80)),
-            (Tint::Moved, false) => (c(0x7A, 0x50, 0xD8, 0x24), c(0x7A, 0x50, 0xD8, 0x60)),
-            (Tint::Changed, true) => (c(0xD2, 0x99, 0x22, 0x38), c(0xD2, 0x99, 0x22, 0x80)),
-            (Tint::Changed, false) => (c(0xB0, 0x78, 0x00, 0x26), c(0xB0, 0x78, 0x00, 0x60)),
+        let r = crate::roles::roles_on(self.dark);
+        match tint {
+            Tint::Removed => (r.removed, r.removed_word),
+            Tint::Added => (r.added, r.added_word),
+            Tint::Moved => (r.moved, r.moved_word),
+            Tint::Changed => (r.edited, r.edited_word),
         }
     }
 
@@ -2708,7 +2712,11 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         let id = ui.scope_id().with(("compare_moved", tab_id, ri));
         let resp = ui.interact(r.intersect(col), id, Sense::click());
         crate::a11y::button(&resp, &text);
-        let edge = if resp.hovered() { t.accent } else { MOVED };
+        let edge = if resp.hovered() {
+            t.accent
+        } else {
+            roles().special
+        };
         clip.rect(
             r,
             3.0,
@@ -2882,13 +2890,13 @@ pub fn show(app: &mut App, ui: &mut Ui, index: usize, commands: &mut Vec<i32>) {
         let rows = &d.rows[h.rows.clone()];
         let moved = rows.iter().filter(|r| r.moved.is_some()).count();
         let colour = if moved * 2 > rows.len() {
-            MOVED
+            roles().special
         } else if rows.iter().all(|r| r.kind == Kind::Removed) {
-            Color32::from_rgb(0xD0, 0x40, 0x40)
+            roles().bad
         } else if rows.iter().all(|r| r.kind == Kind::Added) {
-            Color32::from_rgb(0x2E, 0xA0, 0x43)
+            roles().good
         } else {
-            Color32::from_rgb(0x3B, 0x82, 0xD6)
+            roles().changed
         };
         painter.rect_filled(
             Rect::from_min_max(pos2(ruler.left() + 2.0, a), pos2(ruler.right() - 2.0, b)),

@@ -19,9 +19,14 @@
 //! NotepadEX to free its own: some time before a helper is stopped for it.
 //! Until somebody [asks for that](watch_memory) the thread sleeps while
 //! there is no helper.
+//!
+//! A helper may run in the process that all windows share (crate nex-share).
+//! It is measured and ended there, and each window that uses it lists it
+//! ([`Helper::elsewhere`]).
 
 mod system;
 
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fmt;
 use std::path::PathBuf;
@@ -70,7 +75,7 @@ impl Kind {
 }
 
 /// How much memory one helper may use.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub enum Limit {
     /// Half of the computer's memory.
     #[default]
@@ -162,7 +167,7 @@ fn worthwhile(total: u64) -> u64 {
 }
 
 /// Why a helper was ended from here.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub enum Ending {
     TooMuch {
         used: u64,
@@ -241,8 +246,18 @@ pub enum What {
     Busy,
 }
 
+/// A helper that another process of NotepadEX runs.
+pub trait Elsewhere: Send + Sync {
+    /// Somebody looks at the numbers: that process is to say them
+    /// ([`Helper::measured`]).
+    fn look(&self);
+    fn stop(&self, restart: bool);
+}
+
 struct Watched {
     usage: Usage,
+    /// It is neither measured nor judged here then.
+    elsewhere: Option<Arc<dyn Elsewhere>>,
     pid: u32,
     ending: Arc<Mutex<Option<Ending>>>,
     /// Its processes as last seen, by number and when each started. One
@@ -302,20 +317,42 @@ impl Helper {
     /// Watches the process `pid`, a child of this one that nobody has
     /// waited for.
     pub fn watch(kind: Kind, name: impl Into<String>, folder: Option<PathBuf>, pid: u32) -> Helper {
+        Helper::new(kind, name.into(), folder, pid, None)
+    }
+
+    /// Lists a helper of another process.
+    pub fn elsewhere(
+        kind: Kind,
+        name: impl Into<String>,
+        folder: Option<PathBuf>,
+        there: Arc<dyn Elsewhere>,
+    ) -> Helper {
+        Helper::new(kind, name.into(), folder, 0, Some(there))
+    }
+
+    fn new(
+        kind: Kind,
+        name: String,
+        folder: Option<PathBuf>,
+        pid: u32,
+        elsewhere: Option<Arc<dyn Elsewhere>>,
+    ) -> Helper {
         let ending: Arc<Mutex<Option<Ending>>> = Arc::default();
         let mut s = state();
         s.next += 1;
         let id = s.next;
+        let near = elsewhere.is_none();
         s.helpers.push(Watched {
             usage: Usage {
                 id,
                 kind,
-                name: name.into(),
+                name,
                 folder,
                 memory: None,
                 cores: 0.0,
                 processes: 1,
             },
+            elsewhere,
             pid,
             ending: ending.clone(),
             processes: HashMap::new(),
@@ -324,9 +361,45 @@ impl Helper {
             busy: None,
             busy_said: false,
         });
-        s.start();
-        CHANGED.notify_all();
+        if near {
+            s.start();
+            CHANGED.notify_all();
+        }
         Helper { id, ending }
+    }
+
+    /// What it uses now, as last measured. Asking keeps the numbers fresh.
+    pub fn usage(&self) -> Option<Usage> {
+        usage().into_iter().find(|u| u.id == self.id)
+    }
+
+    /// Takes in what a helper [elsewhere](Helper::elsewhere) uses.
+    pub fn measured(&self, memory: Option<u64>, cores: f32, processes: usize) {
+        let mut s = state();
+        if let Some(h) = s.helpers.iter_mut().find(|h| h.usage.id == self.id) {
+            h.usage.memory = memory;
+            h.usage.cores = cores;
+            h.usage.processes = processes;
+        }
+    }
+
+    /// Something to tell the user about a helper elsewhere.
+    pub fn note(&self, what: What) {
+        let mut s = state();
+        let Some(h) = s.helpers.iter().find(|h| h.usage.id == self.id) else {
+            return;
+        };
+        let notice = h.notice(what);
+        s.notices.push(notice);
+        if let Some(wake) = s.wake.clone() {
+            drop(s);
+            wake();
+        }
+    }
+
+    /// Ends it for the user, as [`stop`].
+    pub fn stop(&self, restart: bool) {
+        stop(self.id, restart);
     }
 
     pub fn ending(&self) -> EndingOf {
@@ -347,19 +420,38 @@ pub fn usage() -> Vec<Usage> {
     if looked.is_none_or(|t| t.elapsed() > LOOKED_AT) {
         CHANGED.notify_all();
     }
-    s.helpers.iter().map(|h| h.usage.clone()).collect()
+    let all = s.helpers.iter().map(|h| h.usage.clone()).collect();
+    if looked.is_none_or(|t| t.elapsed() > WATCHED) {
+        let others: Vec<_> = s
+            .helpers
+            .iter()
+            .filter_map(|h| h.elsewhere.clone())
+            .collect();
+        drop(s);
+        others.iter().for_each(|o| o.look());
+    }
+    all
 }
 
 /// Ends helper `id` for the user; with `restart` its owner starts it again.
 pub fn stop(id: u64, restart: bool) {
     let mut s = state();
     if let Some(h) = s.helpers.iter_mut().find(|h| h.usage.id == id) {
+        if let Some(there) = h.elsewhere.clone() {
+            drop(s);
+            there.stop(restart);
+            return;
+        }
         h.end(if restart {
             Ending::Restart
         } else {
             Ending::Stopped
         });
     }
+}
+
+pub fn limit() -> Limit {
+    state().limit
 }
 
 pub fn set_limit(limit: Limit) {
@@ -497,14 +589,13 @@ fn members(
 fn run() {
     let mut s = state();
     loop {
-        if s.helpers.is_empty() && !s.watches_memory {
+        if s.near().next().is_none() && !s.watches_memory {
             s = CHANGED.wait(s).unwrap_or_else(|e| e.into_inner());
             continue;
         }
         // measured without the lock: others only wait for the numbers
         let who: Vec<_> = s
-            .helpers
-            .iter()
+            .near()
             .map(|h| (h.usage.id, h.pid, h.processes.clone()))
             .collect();
         drop(s);
@@ -544,6 +635,11 @@ fn run() {
 }
 
 impl State {
+    /// The helpers this process runs itself.
+    fn near(&self) -> impl Iterator<Item = &Watched> {
+        self.helpers.iter().filter(|h| h.elsewhere.is_none())
+    }
+
     fn start(&mut self) {
         if !self.running {
             self.running = std::thread::Builder::new()
@@ -572,7 +668,8 @@ impl State {
             &mut self.scarce,
             memory.is_some_and(|m| m.free < scarce(m.total)),
         );
-        for h in &mut self.helpers {
+        let near = |h: &&mut Watched| h.elsewhere.is_none();
+        for h in self.helpers.iter_mut().filter(near) {
             // an agent may be building something
             let watched = h.usage.kind != Kind::Agent;
             if watched && !h.busy_said && h.busy.is_some_and(|b| at - b >= BUSY_FOR) {
@@ -584,7 +681,7 @@ impl State {
             return out;
         };
         let mut stopped = false;
-        for h in &mut self.helpers {
+        for h in self.helpers.iter_mut().filter(near) {
             if h.usage.kind != Kind::Agent && !h.ended() && h.too_much(limit, at) {
                 let used = h.usage.memory.unwrap_or(0);
                 let why = Ending::TooMuch { used, limit };
@@ -598,6 +695,7 @@ impl State {
             let largest = self
                 .helpers
                 .iter_mut()
+                .filter(near)
                 .filter(|h| !h.ended() && h.usage.memory.unwrap_or(0) >= worthwhile(m.total))
                 .max_by_key(|h| h.usage.memory);
             if let Some(h) = largest {
@@ -613,15 +711,14 @@ impl State {
 
     fn pause(&self) -> Duration {
         let large = self.limit.bytes().is_some_and(|limit| {
-            self.helpers
-                .iter()
+            self.near()
                 .any(|h| h.usage.memory.is_none_or(|m| m > limit / 2))
         });
         if self.looked.is_some_and(|t| t.elapsed() < LOOKED_AT) {
             WATCHED
         } else if large || self.scarce || self.watches_memory && short() != Shortage::None {
             ALERT
-        } else if self.helpers.is_empty() && self.roomy {
+        } else if self.near().next().is_none() && self.roomy {
             ROOMY
         } else {
             CALM
@@ -655,6 +752,7 @@ mod tests {
                 cores: 0.0,
                 processes: 1,
             },
+            elsewhere: None,
             // no process has this number
             pid: u32::MAX - 1,
             ending: Arc::default(),
@@ -769,6 +867,31 @@ mod tests {
         let own = system::look(std::process::id()).unwrap();
         assert!(own.memory > 0, "{own:?}");
         assert!(system::list().iter().any(|e| e.pid == std::process::id()));
+    }
+
+    #[test]
+    fn a_helper_elsewhere_is_only_listed() {
+        #[derive(Default)]
+        struct There(Mutex<Vec<&'static str>>);
+        impl Elsewhere for There {
+            fn look(&self) {
+                self.0.lock().unwrap().push("look");
+            }
+            fn stop(&self, restart: bool) {
+                let what = if restart { "restart" } else { "stop" };
+                self.0.lock().unwrap().push(what);
+            }
+        }
+        let there = Arc::new(There::default());
+        let h = Helper::elsewhere(Kind::LanguageServer, "far", None, there.clone());
+        h.measured(Some(99 * GIB), 1.0, 3);
+        std::thread::sleep(Duration::from_millis(1100));
+        let u = h.usage().unwrap();
+        assert_eq!((u.memory, u.processes), (Some(99 * GIB), 3));
+        h.stop(true);
+        // (another test may look too)
+        assert!(there.0.lock().unwrap().ends_with(&["look", "restart"]));
+        assert_eq!(h.ending().get(), None);
     }
 
     #[cfg(unix)]

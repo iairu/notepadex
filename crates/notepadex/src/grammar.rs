@@ -16,6 +16,7 @@
 //! some 150 MB of memory.
 
 use crate::app::App;
+use crate::roles::roles;
 use nex_core::{Document, Language, TextState};
 use nex_grammar::{Block, English, Format, Issue, Line, Options, Rule};
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
@@ -25,10 +26,6 @@ pub const ID_AUTO: i32 = 22050;
 pub const ID_NEXT: i32 = 22051;
 pub const ID_PREV: i32 = 22052;
 pub const ID_SETTINGS: i32 = 22053;
-
-/// The colours of the underlines: a mistake, and a matter of style.
-const MISTAKE: egui::Color32 = egui::Color32::from_rgb(0x3B, 0x82, 0xF6);
-const STYLE: egui::Color32 = egui::Color32::from_rgb(0x9B, 0x6B, 0xDF);
 
 const SETTINGS_FILE: &str = "grammar.json";
 /// Seconds without a change after which a text is looked through again.
@@ -750,7 +747,7 @@ pub fn prepare(
 
 /// Underlines the remarks of a view.
 pub fn colours() -> [(bool, egui::Color32); 2] {
-    [(true, STYLE), (false, MISTAKE)]
+    [(true, roles().special), (false, roles().line_changed)]
 }
 
 // ---- commands ------------------------------------------------------------------

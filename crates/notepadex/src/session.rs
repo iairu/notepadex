@@ -432,6 +432,26 @@ fn wait_for_password(app: &mut App, t: &TabState) {
     crate::encryption::queue_kept(app, t.clone());
 }
 
+/// The text of `t` cannot be read in this run. The session keeps it as a
+/// document of its own, beside its file, for the next start.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn wait_for_text(app: &mut App, t: TabState) {
+    let untitled = match &t.name {
+        Some(name) => name.rsplit(['/', '\\']).next().unwrap_or(name).to_owned(),
+        None => t.untitled.clone(),
+    };
+    app.session.waiting.push(TabState {
+        name: None,
+        untitled,
+        clone_of: None,
+        sync: None,
+        disk: None,
+        dirty: true,
+        ..t
+    });
+    app.session.stored = None;
+}
+
 /// The user gives up the unsaved text of `t`.
 pub fn forget_sealed(app: &mut App, t: &TabState) {
     app.session.waiting.retain(|w| w != t);

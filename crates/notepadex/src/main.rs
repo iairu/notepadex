@@ -3,6 +3,8 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod a11y;
+mod a11y_board;
+mod a11y_items;
 mod a11y_text;
 #[cfg(any(test, target_arch = "wasm32"))]
 mod a11y_web;
@@ -50,6 +52,7 @@ mod compare;
 mod conceal;
 mod config;
 mod context_menu;
+mod contrast;
 mod convert_ui;
 mod crash;
 mod crop;
@@ -172,6 +175,7 @@ mod lang_prefs;
 mod leaks;
 #[cfg(not(target_arch = "wasm32"))]
 mod leaving;
+mod line_notes;
 mod links;
 mod live_blocks;
 mod live_images;
@@ -280,6 +284,7 @@ mod repl;
 mod replace_files;
 mod resources;
 mod restricted;
+mod roles;
 #[cfg(not(target_arch = "wasm32"))]
 mod safe_start;
 mod save_box;
@@ -299,6 +304,8 @@ mod session;
 mod settings_json;
 mod setup;
 mod sftp;
+#[cfg(not(target_arch = "wasm32"))]
+mod shared;
 #[cfg(any(windows, test))]
 #[cfg_attr(not(windows), allow(dead_code))]
 mod sharpness;
@@ -327,6 +334,7 @@ mod syntax_errors;
 mod syntax_sections;
 mod syntax_window;
 mod system_prefs;
+mod tab_order;
 mod tab_overflow;
 mod tables;
 mod tasks;
@@ -403,6 +411,10 @@ fn main() -> eframe::Result {
     // the process that holds a terminal: it outlives this NotepadEX (on
     // Windows that is a program of its own)
     if let Some(code) = nex_terminal::host::run_if_asked() {
+        std::process::exit(code);
+    }
+    // the process that does for all windows what each would do again
+    if let Some(code) = shared::run_if_asked() {
         std::process::exit(code);
     }
     // a Notepad++ plugin in a process of its own
@@ -501,6 +513,7 @@ fn main() -> eframe::Result {
     #[cfg(unix)]
     login_path::start();
     fence::start();
+    shared::start();
     #[cfg(windows)]
     shell_menu::ensure_registered();
     // The Notepad++ resources (menus, dialogs, strings) are parsed while

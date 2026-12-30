@@ -13,12 +13,17 @@
 //! follows the mouse or draws a frame around what it reads. The others have
 //! no place, which is how a text off the screen is told apart.
 //!
+//! What is underlined on the lines on screen, an error or a misspelt word, is
+//! a run of its own that says so ([`Cut`]): a screen reader that tells how a
+//! text looks finds it there. In the web app the line says it as a whole.
+//!
 //! The runs hang in blocks of some hundred lines, so that a line more or
 //! less is one short list that changes and not one as long as the document.
 //!
 //! Of a document past [`MAX_LINES`] or [`MAX_CHARS`] a screen reader gets
 //! the part around the caret, which moves along with it.
 
+use crate::line_notes::{Mark, Marks, What};
 use crate::wrap::Layout;
 use egui::accesskit::{self, Node, NodeId, Role, TextPosition};
 use egui::{Context, Id, Pos2, ViewportId};
@@ -94,6 +99,8 @@ pub struct Place<'a> {
     pub tab: usize,
     /// The widths of the characters, in a font that is not monospaced.
     pub advances: Option<&'static crate::proportional::Advances>,
+    /// What is underlined on them.
+    pub marks: Option<&'a Marks>,
 }
 
 /// The headings and functions of a document: their lines and levels (1 is
@@ -128,7 +135,21 @@ impl Headings {
 }
 
 /// What a line's place depends on.
-type Spot = [u32; 7];
+pub type Spot = [u32; 7];
+
+/// Where the lines of a text are on screen: in rows of the editor, or
+/// anywhere on the pages of a PDF.
+pub trait Places {
+    /// Whether the line is drawn at all.
+    fn shows(&self, line: usize) -> bool;
+    /// Another value when the line is at another place.
+    fn spot(&self, line: usize) -> Spot;
+    fn place(&self, line: usize, text: &str) -> Placed;
+    /// What is underlined on the lines.
+    fn marks(&self) -> Option<&Marks> {
+        None
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Line {
@@ -142,6 +163,82 @@ struct Line {
 struct Block {
     key: u32,
     lines: Vec<Line>,
+}
+
+/// A line on which something is underlined.
+#[derive(Debug)]
+struct Cut {
+    marks: Vec<Mark>,
+    /// Where its runs start, in characters: also where a mark starts or ends.
+    starts: Vec<usize>,
+    /// The marks are said by the line and not each by its own runs.
+    whole: bool,
+}
+
+impl Cut {
+    fn new(marks: &[Mark], given: usize, split: bool) -> Cut {
+        let mut edges: Vec<usize> = vec![0];
+        if split {
+            let ends = marks.iter().flat_map(|m| [m.range.start, m.range.end]);
+            edges.extend(ends.filter(|e| *e < given));
+            edges.sort_unstable();
+            edges.dedup();
+        }
+        let ends = edges.iter().skip(1).copied().chain([given]);
+        let starts = edges
+            .iter()
+            .zip(ends)
+            .flat_map(|(a, b)| (*a..b.max(a + 1)).step_by(RUN))
+            .collect();
+        Cut {
+            marks: marks.to_vec(),
+            starts,
+            whole: !split,
+        }
+    }
+
+    /// Says on `node`, run `run` of the line, what is underlined there. The
+    /// marks are in the order of their importance.
+    fn tell(&self, node: &mut Node, run: usize) {
+        let here = |m: &&Mark| match self.whole {
+            true => run == 0,
+            false => m.range.contains(&self.starts[run]),
+        };
+        let mut texts: Vec<&str> = Vec::new();
+        for mark in self.marks.iter().filter(here) {
+            match mark.what {
+                What::Spelling => node.set_is_spelling_error(),
+                What::Grammar => node.set_is_grammar_error(),
+                What::Error => node.set_invalid(accesskit::Invalid::True),
+                _ => {}
+            }
+            if !texts.contains(&mark.text.as_str()) {
+                texts.push(&mark.text);
+            }
+        }
+        let Some(first) = self.marks.iter().find(here) else {
+            return;
+        };
+        node.set_description(texts.join(". "));
+        let [red, green, blue, _] = first.what.colour().to_array();
+        node.set_underline(accesskit::TextDecoration {
+            style: accesskit::TextDecorationStyle::Wavy,
+            color: accesskit::Color {
+                red,
+                green,
+                blue,
+                alpha: 255,
+            },
+        });
+    }
+}
+
+/// Where run `run` of a line starts.
+fn run_start(cut: Option<&Cut>, run: usize) -> usize {
+    match cut {
+        Some(c) => c.starts[run.min(c.starts.len() - 1)],
+        None => run * RUN,
+    }
 }
 
 /// The most of a document that is given.
@@ -173,6 +270,8 @@ struct Model {
     next_key: u32,
     /// The lines that say where they are.
     placed: HashMap<u32, Spot>,
+    /// Those of them on which something is underlined.
+    cuts: HashMap<u32, Cut>,
     headings: Option<Found>,
     /// What a screen reader does not have yet: at first everything.
     pending: HashMap<NodeId, Node>,
@@ -256,14 +355,22 @@ fn runs_of(given: usize) -> u16 {
 }
 
 /// The left edge and width of each character of a line, and its top and
-/// bottom, in points.
-struct Placed {
-    x: Vec<(f32, f32)>,
-    top: f32,
-    bottom: f32,
+/// bottom, in points. The line's break is one of the characters.
+pub struct Placed {
+    pub x: Vec<(f32, f32)>,
+    pub top: f32,
+    pub bottom: f32,
 }
 
-impl Place<'_> {
+impl Places for Place<'_> {
+    fn marks(&self) -> Option<&Marks> {
+        self.marks
+    }
+
+    fn shows(&self, line: usize) -> bool {
+        self.lay.row_count(line) > 0
+    }
+
     fn spot(&self, line: usize) -> Spot {
         let rows = self.lay.row_count(line);
         // where the second row starts tells one way to wrap from another
@@ -331,6 +438,7 @@ fn runs(
     text: &str,
     breaks: bool,
     placed: Option<&Placed>,
+    cut: Option<&Cut>,
 ) -> Vec<(NodeId, Node)> {
     let count = u64::from(line.runs);
     let mut chars = text.chars().take(MAX_LINE).chain(breaks.then_some('\n'));
@@ -351,7 +459,12 @@ fn runs(
             let mut value = String::new();
             let mut lengths = Vec::new();
             let mut words = Vec::new();
-            for (i, c) in chars.by_ref().take(RUN).enumerate() {
+            let from = run_start(cut, run as usize);
+            let most = match cut {
+                Some(c) => c.starts.get(run as usize + 1).map_or(RUN, |n| n - from),
+                None => RUN,
+            };
+            for (i, c) in chars.by_ref().take(most).enumerate() {
                 // the first word of a line needs no telling
                 let word = c.is_alphanumeric() || c == '_';
                 if word && after_word {
@@ -361,7 +474,6 @@ fn runs(
                 value.push(c);
                 lengths.push(c.len_utf8() as u8);
             }
-            let from = run as usize * RUN;
             let cells = placed.and_then(|p| Some((p, p.x.get(from..from + lengths.len())?)));
             if let Some((p, cells)) = cells {
                 let left = cells.iter().map(|c| c.0).fold(f32::MAX, f32::min);
@@ -379,6 +491,9 @@ fn runs(
             node.set_value(value);
             node.set_character_lengths(lengths);
             node.set_word_starts(words);
+            if let Some(cut) = cut {
+                cut.tell(&mut node, run as usize);
+            }
             (node_id(editor, line.key, run), node)
         })
         .collect()
@@ -427,8 +542,9 @@ impl Model {
 
     /// Gives `line`, which is line `number` of `doc`.
     fn give(&mut self, line: Line, text: &str, breaks: bool, placed: Option<&Placed>) {
+        let cut = self.cuts.get(&line.key);
         self.pending
-            .extend(runs(self.number, line, text, breaks, placed));
+            .extend(runs(self.number, line, text, breaks, placed, cut));
     }
 
     /// Takes back the runs of `line` from number `from` on, if they were
@@ -439,6 +555,37 @@ impl Model {
                 .remove(&node_id(self.number, line.key, run.into()));
         }
         self.placed.remove(&line.key);
+        self.cuts.remove(&line.key);
+    }
+
+    /// Takes over what is underlined on line `number`: true when that is
+    /// something else than before, and the line is to be given again.
+    fn mark(&mut self, number: usize, given: usize, marks: Option<(&[Mark], bool)>) -> bool {
+        let Some((block, i)) = number.checked_sub(self.first).and_then(|at| self.find(at)) else {
+            return false;
+        };
+        let line = self.blocks[block].lines[i];
+        let known = self.cuts.get(&line.key).map(|c| c.marks.as_slice());
+        if known == marks.map(|m| m.0) {
+            return false;
+        }
+        let cut = marks.map(|(marks, split)| Cut::new(marks, given, split));
+        let runs = cut
+            .as_ref()
+            .map_or_else(|| runs_of(given), |c| c.starts.len() as u16);
+        match cut {
+            Some(cut) => self.cuts.insert(line.key, cut),
+            None => self.cuts.remove(&line.key),
+        };
+        if runs != line.runs {
+            for run in runs..line.runs {
+                self.pending
+                    .remove(&node_id(self.number, line.key, run.into()));
+            }
+            self.blocks[block].lines[i].runs = runs;
+            self.give_block(block);
+        }
+        true
     }
 
     /// Gives the list of the runs of block `i`.
@@ -623,7 +770,7 @@ impl Model {
         &mut self,
         doc: &Document,
         visible: (usize, usize),
-        place: &Place,
+        place: &dyn Places,
         headings: Option<&Headings>,
     ) {
         let caret = doc.line_of(doc.sel.caret);
@@ -665,7 +812,10 @@ impl Model {
             }
         }
         for (number, line) in changed {
-            self.placed.remove(&line.key);
+            // (it stays known as one on screen, to be told where it is)
+            if let Some(spot) = self.placed.get_mut(&line.key) {
+                *spot = [u32::MAX; 7];
+            }
             let breaks = number + 1 < doc.len_lines();
             self.give(line, &doc.line_text(number), breaks, None);
         }
@@ -673,18 +823,24 @@ impl Model {
 
     /// Says where the lines on screen are, and of those that were that they
     /// are not.
-    fn place(&mut self, doc: &Document, visible: (usize, usize), place: &Place) {
+    fn place(&mut self, doc: &Document, visible: (usize, usize), place: &dyn Places) {
         let breaks = |line: usize| line + 1 < doc.len_lines();
         let mut before = std::mem::take(&mut self.placed);
         let mut now = HashMap::new();
         let (a, b) = (visible.0.max(self.first), visible.1.min(doc.len_lines()));
-        for number in (a..b).filter(|l| place.lay.row_count(*l) > 0) {
+        for number in (a..b).filter(|l| place.shows(*l)) {
             if now.len() == MAX_VISIBLE {
                 break;
             }
+            let marks = place
+                .marks()
+                .and_then(|m| Some((m.lines.get(&number)?.as_slice(), m.split)));
+            let len = || doc.line_end(number) - doc.line_start(number);
+            let given = || len().min(MAX_LINE) + usize::from(breaks(number));
+            let marked = self.mark(number, given(), marks);
             let Some(line) = self.line(number) else { break };
             let spot = place.spot(number);
-            if before.remove(&line.key) != Some(spot) {
+            if before.remove(&line.key) != Some(spot) || marked {
                 let text = doc.line_text(number);
                 let at = place.place(number, &text);
                 self.give(line, &text, breaks(number), Some(&at));
@@ -698,8 +854,11 @@ impl Model {
                 .filter(|(_, l)| before.contains_key(&l.key))
                 .map(|(i, l)| (self.first + i, *l))
                 .collect();
-            for (number, line) in gone {
-                self.give(line, &doc.line_text(number), breaks(number), None);
+            for (number, _) in gone {
+                let text = doc.line_text(number);
+                self.mark(number, given(&text, breaks(number)), None);
+                let Some(line) = self.line(number) else { break };
+                self.give(line, &text, breaks(number), None);
             }
         }
         self.placed = now;
@@ -721,10 +880,14 @@ impl Model {
         let len = doc.line_end(line) - doc.line_start(line);
         let col = col.min(len).min(MAX_LINE);
         // at the end of a full run, not at the start of the next one
-        let run = col.saturating_sub(1) / RUN;
+        let cut = self.cuts.get(&l.key);
+        let run = match cut {
+            Some(c) => c.starts.partition_point(|s| *s < col).max(1) - 1,
+            None => col.saturating_sub(1) / RUN,
+        };
         Some(TextPosition {
             node: node_id(self.number, l.key, run as u64),
-            character_index: col - run * RUN,
+            character_index: col - run_start(cut, run),
         })
     }
 
@@ -735,7 +898,7 @@ impl Model {
             return None;
         }
         let i = self.lines().position(|l| l.key == key)?;
-        Some((self.first + i, run as usize * RUN))
+        Some((self.first + i, run_start(self.cuts.get(&key), run as usize)))
     }
 
     fn block_ids(&self) -> impl Iterator<Item = NodeId> + '_ {
@@ -752,7 +915,7 @@ pub fn describe(
     id: Id,
     doc: &Document,
     visible: (usize, usize),
-    place: &Place,
+    place: &dyn Places,
     headings: Option<&Headings>,
 ) {
     // a screen reader gets the main window only (docs/ACCESSIBILITY.md)

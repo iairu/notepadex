@@ -17,7 +17,9 @@
 //! it.
 
 use crate::a11y_text::is_line;
-use egui::accesskit::{Action, Node, NodeId, Role, TextPosition, Toggled, TreeUpdate};
+use egui::accesskit::{
+    Action, Node, NodeId, Role, SortDirection, TextPosition, Toggled, TreeUpdate,
+};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 
@@ -78,6 +80,12 @@ fn aria_role(role: Role) -> &'static str {
         Role::Link => "link",
         Role::Tab => "tab",
         Role::ListItem | Role::ListBoxOption => "listitem",
+        Role::List => "list",
+        Role::Grid => "grid",
+        Role::Row => "row",
+        Role::GridCell => "gridcell",
+        Role::ColumnHeader => "columnheader",
+        Role::RowHeader => "rowheader",
         Role::MenuItem => "menuitem",
         Role::Image => "img",
         Role::Dialog | Role::AlertDialog => "dialog",
@@ -118,7 +126,20 @@ fn looks_the_same(was: &Node, now: &Node) -> bool {
             && now.role() == Role::TextRun
             && was.value() == now.value()
             && was.level() == now.level()
+            && was.description() == now.description()
+            && invalid(was) == invalid(now)
             && was.previous_on_line() == now.previous_on_line())
+}
+
+/// What `aria-invalid` says of a line, for what is underlined on it: the
+/// worst of it.
+fn invalid(run: &Node) -> Option<&'static str> {
+    match () {
+        _ if run.invalid().is_some() => Some("true"),
+        _ if run.is_spelling_error() => Some("spelling"),
+        _ if run.is_grammar_error() => Some("grammar"),
+        _ => None,
+    }
 }
 
 /// A character as it is said alone: a live region leaves out the ones that
@@ -293,6 +314,7 @@ impl Mirror {
             None if node.label().is_some() => out.extend(node.value().map(str::to_string)),
             None => {}
         }
+        out.extend(node.description().map(str::to_string));
         out.retain(|s| !s.is_empty());
         out
     }
@@ -431,6 +453,12 @@ fn element(id: NodeId, node: &Node) -> Value {
             if let Some(level) = node.level() {
                 set("level", level.into());
             }
+            if let Some(d) = node.description() {
+                set("description", d.into());
+            }
+            if let Some(i) = invalid(node) {
+                set("invalid", i.into());
+            }
         }
         return e;
     }
@@ -481,6 +509,21 @@ fn element(id: NodeId, node: &Node) -> Value {
     }
     if let Some(s) = node.is_selected() {
         set("selected", s.into());
+    }
+    for (key, n) in [
+        ("rows", node.row_count()),
+        ("columns", node.column_count()),
+        ("row", node.row_index().map(|i| i + 1)),
+        ("column", node.column_index().map(|i| i + 1)),
+        ("position", node.position_in_set().map(|i| i + 1)),
+    ] {
+        if let Some(n) = n {
+            set(key, n.into());
+        }
+    }
+    if let Some(d) = node.sort_direction() {
+        let up = d == SortDirection::Ascending;
+        set("sort", if up { "ascending" } else { "descending" }.into());
     }
     if let Some(x) = node.is_expanded() {
         set("expanded", x.into());

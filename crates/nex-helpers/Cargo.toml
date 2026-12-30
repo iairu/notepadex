@@ -5,6 +5,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[dependencies]
+# What the process that windows share says about its helpers (nex-share).
+serde = { version = "1", features = ["derive"] }
+
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 

@@ -8,18 +8,24 @@
 //! differ are drawn again, and the picture is copied to the window.
 //!
 //! [`Repaint`] hands eframe one shape in place of all the others, a callback
-//! that does this. Other windows (dialogs, torn-off tabs) and frames with
-//! callbacks of their own are drawn by eframe as usual, and so is everything
-//! where OpenGL is too old to copy a framebuffer.
+//! that does this. Dialogs and torn-off tabs have a picture of their own.
+//! Frames with callbacks of their own are drawn by eframe as usual, and so is
+//! everything where OpenGL is too old to copy a framebuffer.
+//!
+//! With DirectX the same is done in `directx`, where eframe asks for it.
 
 use eframe::egui_glow;
 use eframe::glow::{self, HasContext as _};
 use egui::epaint::{ClippedShape, PaintCallback, Primitive};
 use egui::{pos2, Rect, Shape, TextureId, ViewportId};
 use std::cell::RefCell;
+use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+
+#[cfg(windows)]
+mod directx;
 
 /// Shapes looked ahead to find where two frames are the same again.
 const AHEAD: usize = 48;
@@ -51,6 +57,15 @@ impl Px {
         right: 0,
         bottom: 0,
     };
+
+    fn all(size: [u32; 2]) -> Px {
+        let [right, bottom] = size.map(|n| n as i32);
+        Px {
+            right,
+            bottom,
+            ..Px::NONE
+        }
+    }
 
     fn is_empty(self) -> bool {
         self.left >= self.right || self.top >= self.bottom
@@ -314,12 +329,138 @@ fn draws_itself(s: &Shape) -> bool {
 
 static CHECK: AtomicBool = AtomicBool::new(false);
 
-/// The textures that changed since the last picture.
+/// The textures that changed since the last picture of a window.
 #[derive(Default)]
 struct Changed {
-    /// The font's letters are in other places.
+    /// The font's letters are in other places, or there is no picture yet.
     all: bool,
     ids: HashSet<TextureId>,
+}
+
+/// What changed for each window: they share the textures.
+#[derive(Default)]
+struct Changes(HashMap<ViewportId, Changed>);
+
+impl Changes {
+    fn add(&mut self, textures: &egui::TexturesDelta) {
+        for (id, deltas) in &textures.set {
+            // new letters are only added, unless the texture grows
+            let letters = *id == TextureId::default();
+            let grown = letters && deltas.iter().any(|d| d.pos.is_none());
+            for changed in self.0.values_mut() {
+                changed.all |= grown;
+                if !letters {
+                    changed.ids.insert(*id);
+                }
+            }
+        }
+    }
+
+    /// For the picture of `window` that is drawn now.
+    fn take(&mut self, window: ViewportId) -> Changed {
+        self.0
+            .insert(window, Changed::default())
+            .unwrap_or(Changed {
+                all: true,
+                ids: HashSet::new(),
+            })
+    }
+
+    /// Windows that are gone have nothing more to draw.
+    fn keep(&mut self, open: impl Fn(&ViewportId) -> bool) {
+        self.0.retain(|id, _| open(id));
+    }
+}
+
+/// What a picture shows.
+#[derive(Default)]
+struct Shown {
+    size: [u32; 2],
+    scale: f32,
+    /// What is in it, and where.
+    shapes: Vec<(ClippedShape, Px)>,
+}
+
+impl Shown {
+    /// Where the picture is not what `new` looks like, and it is of
+    /// `new` from now on. `whole`: nothing of it can be kept.
+    fn compare(
+        &mut self,
+        new: Vec<ClippedShape>,
+        scale: f32,
+        changed: &Changed,
+        whole: bool,
+    ) -> Vec<Px> {
+        let all = Px::all(self.size);
+        let old = std::mem::take(&mut self.shapes);
+        let whole = whole || changed.all || old.is_empty() || self.scale != scale;
+        self.scale = scale;
+        let pairs = if whole {
+            vec![None; new.len()]
+        } else {
+            pair(&old, &new, |(a, _), b| {
+                same(a, b) && !changed.ids.contains(&b.shape.texture_id())
+            })
+        };
+        let mut kept = vec![false; old.len()];
+        for i in pairs.iter().flatten() {
+            kept[*i] = true;
+        }
+        let mut damage = Vec::new();
+        // the one of `old` that would be next
+        let mut next = 0;
+        let new: Vec<_> = new
+            .into_iter()
+            .zip(pairs)
+            .map(|(s, with)| {
+                if let Some(i) = with {
+                    next = i + 1;
+                    return (s, old[i].1);
+                }
+                let place = bounds(&s, scale).and(all);
+                let part = (old.get(next))
+                    .filter(|_| {
+                        !whole && !kept[next] && !changed.ids.contains(&s.shape.texture_id())
+                    })
+                    .and_then(|(o, _)| mesh_change(o, &s, scale));
+                if let Some(part) = part {
+                    kept[next] = true;
+                    next += 1;
+                    damage.extend(part.into_iter().map(|r| r.and(all)));
+                } else {
+                    damage.push(place);
+                }
+                (s, place)
+            })
+            .collect();
+        self.shapes = new;
+        if whole {
+            return vec![all];
+        }
+        damage.extend(old.iter().zip(kept).filter(|(_, k)| !k).map(|(o, _)| o.1));
+        // very many: most of the window changed
+        if damage.len() > 200 {
+            let one = damage.iter().filter(|r| !r.is_empty()).copied();
+            damage = one.reduce(Px::join).into_iter().collect();
+        }
+        joined(damage)
+    }
+
+    /// The part `place` of it, for a painter.
+    fn cut(&self, ctx: &egui::Context, place: Px) -> Vec<egui::ClippedPrimitive> {
+        let shapes = self
+            .shapes
+            .iter()
+            .filter(|(_, at)| !at.and(place).is_empty())
+            .map(|(s, _)| ClippedShape {
+                clip_rect: Px::of_clip(s.clip_rect, self.scale)
+                    .and(place)
+                    .points(self.scale),
+                ..s.clone()
+            })
+            .collect();
+        ctx.tessellate(shapes, self.scale)
+    }
 }
 
 /// Where the picture of the window is.
@@ -336,40 +477,87 @@ enum Kept {
     Nowhere,
 }
 
-/// The picture of the window.
+/// The picture of a window.
 struct Picture {
-    painter: egui_glow::Painter,
     frame: glow::Framebuffer,
     texture: glow::Texture,
-    size: [u32; 2],
-    scale: f32,
     kept: Kept,
-    /// What is in it, and where.
-    shapes: Vec<(ClippedShape, Px)>,
+    shown: Shown,
+    /// Behind everything, where a window can be seen through.
+    background: [f32; 4],
+}
+
+/// What draws into the pictures.
+struct Brush {
+    painter: egui_glow::Painter,
     /// `painter`'s names of eframe's textures.
     textures: HashMap<glow::Texture, TextureId>,
 }
 
+struct Pictures {
+    brush: Brush,
+    of: HashMap<ViewportId, Picture>,
+}
+
 thread_local! {
     // never dropped by hand: it ends with the OpenGL context
-    static PICTURE: RefCell<Option<std::mem::ManuallyDrop<Picture>>> = const { RefCell::new(None) };
+    static PICTURES: RefCell<Option<std::mem::ManuallyDrop<Pictures>>> = const { RefCell::new(None) };
+}
+
+impl Pictures {
+    fn new(gl: &Arc<glow::Context>) -> Result<Pictures, String> {
+        let painter =
+            egui_glow::Painter::new(gl.clone(), "", None, DITHERING).map_err(|e| e.to_string())?;
+        Ok(Pictures {
+            brush: Brush {
+                painter,
+                textures: HashMap::new(),
+            },
+            of: HashMap::new(),
+        })
+    }
+
+    /// Lets go of the pictures of windows that are closed.
+    fn keep(&mut self, gl: &glow::Context, open: &HashSet<ViewportId>) {
+        self.of.retain(|id, p| {
+            let keep = open.contains(id);
+            if !keep {
+                // SAFETY: names of this context, which is current
+                unsafe {
+                    gl.delete_framebuffer(p.frame);
+                    gl.delete_texture(p.texture);
+                }
+            }
+            keep
+        });
+    }
+
+    /// The main window's own framebuffer can be drawn to again. What was in
+    /// it is lost when OpenGL goes to another window.
+    fn release_window(&mut self, gl: &glow::Context) -> bool {
+        let Some(p) = self.of.get_mut(&ViewportId::ROOT) else {
+            return false;
+        };
+        if p.kept != Kept::Window {
+            return false;
+        }
+        // SAFETY: the context is current while a frame is painted
+        unsafe { gl.draw_buffer(glow::BACK) };
+        p.shown.shapes.clear();
+        true
+    }
 }
 
 impl Picture {
-    fn new(gl: &Arc<glow::Context>, kept: Kept) -> Result<Picture, String> {
-        let painter =
-            egui_glow::Painter::new(gl.clone(), "", None, DITHERING).map_err(|e| e.to_string())?;
+    fn new(gl: &glow::Context, kept: Kept, background: [f32; 4]) -> Result<Picture, String> {
         // SAFETY: the context is current while a frame is painted
         let (frame, texture) = unsafe { (gl.create_framebuffer()?, gl.create_texture()?) };
         Ok(Picture {
-            painter,
             frame,
             texture,
-            size: [0, 0],
-            scale: 0.0,
             kept,
-            shapes: Vec::new(),
-            textures: HashMap::new(),
+            shown: Shown::default(),
+            background,
         })
     }
 
@@ -379,13 +567,12 @@ impl Picture {
             // SAFETY: the context is current while a frame is painted
             unsafe { gl.draw_buffer(glow::BACK) };
             self.kept = kept;
-            self.shapes.clear();
-            self.size = [0, 0];
+            self.shown = Shown::default();
         }
-        let resized = self.size != size;
+        let resized = self.shown.size != size;
         if resized {
-            self.size = size;
-            self.shapes.clear();
+            self.shown.size = size;
+            self.shown.shapes.clear();
         }
         if self.kept == Kept::Window {
             // SAFETY: the context is current while a frame is painted
@@ -445,7 +632,7 @@ impl Picture {
             Kept::Window => return unsafe { gl.draw_buffer(glow::NONE) },
             Kept::Nowhere => return,
         }
-        let [w, h] = self.size.map(|n| n as i32);
+        let [w, h] = self.shown.size.map(|n| n as i32);
         // SAFETY: as above
         unsafe {
             gl.disable(glow::SCISSOR_TEST);
@@ -467,78 +654,10 @@ impl Picture {
         }
     }
 
-    /// Where the picture is not what `new` looks like, and `new` with the
-    /// place of each.
-    fn compare(
-        &mut self,
-        new: Vec<ClippedShape>,
-        scale: f32,
-        changed: &Changed,
-    ) -> (Vec<Px>, Vec<(ClippedShape, Px)>) {
-        let all = Px {
-            left: 0,
-            top: 0,
-            right: self.size[0] as i32,
-            bottom: self.size[1] as i32,
-        };
-        let old = std::mem::take(&mut self.shapes);
-        let whole =
-            changed.all || self.kept == Kept::Nowhere || old.is_empty() || self.scale != scale;
-        self.scale = scale;
-        let pairs = if whole {
-            vec![None; new.len()]
-        } else {
-            pair(&old, &new, |(a, _), b| {
-                same(a, b) && !changed.ids.contains(&b.shape.texture_id())
-            })
-        };
-        let mut kept = vec![false; old.len()];
-        for i in pairs.iter().flatten() {
-            kept[*i] = true;
-        }
-        let mut damage = Vec::new();
-        // the one of `old` that would be next
-        let mut next = 0;
-        let new: Vec<_> = new
-            .into_iter()
-            .zip(pairs)
-            .map(|(s, with)| {
-                if let Some(i) = with {
-                    next = i + 1;
-                    return (s, old[i].1);
-                }
-                let place = bounds(&s, scale).and(all);
-                let part = (old.get(next))
-                    .filter(|_| {
-                        !whole && !kept[next] && !changed.ids.contains(&s.shape.texture_id())
-                    })
-                    .and_then(|(o, _)| mesh_change(o, &s, scale));
-                if let Some(part) = part {
-                    kept[next] = true;
-                    next += 1;
-                    damage.extend(part.into_iter().map(|r| r.and(all)));
-                } else {
-                    damage.push(place);
-                }
-                (s, place)
-            })
-            .collect();
-        if whole {
-            return (vec![all], new);
-        }
-        damage.extend(old.iter().zip(kept).filter(|(_, k)| !k).map(|(o, _)| o.1));
-        // very many: most of the window changed
-        if damage.len() > 200 {
-            let one = damage.iter().filter(|r| !r.is_empty()).copied();
-            damage = one.reduce(Px::join).into_iter().collect();
-        }
-        (joined(damage), new)
-    }
-
     /// Draws the part `place` of the window.
-    fn draw(&mut self, ctx: &egui::Context, eframe: &egui_glow::Painter, place: Px) {
+    fn draw(&self, ctx: &egui::Context, brush: &mut Brush, eframe: &egui_glow::Painter, place: Px) {
         let gl = eframe.gl();
-        let h = self.size[1] as i32;
+        let h = self.shown.size[1] as i32;
         // SAFETY: as above
         unsafe {
             gl.enable(glow::SCISSOR_TEST);
@@ -548,55 +667,51 @@ impl Picture {
                 place.right - place.left,
                 place.bottom - place.top,
             );
-            let [r, g, b, a] = clear_color();
+            let [r, g, b, a] = self.background;
             gl.clear_color(r, g, b, a);
             gl.clear(glow::COLOR_BUFFER_BIT);
         }
-        let shapes = self
-            .shapes
-            .iter()
-            .filter(|(_, at)| !at.and(place).is_empty())
-            .map(|(s, _)| ClippedShape {
-                clip_rect: Px::of_clip(s.clip_rect, self.scale)
-                    .and(place)
-                    .points(self.scale),
-                ..s.clone()
-            })
-            .collect();
-        let mut primitives = ctx.tessellate(shapes, self.scale);
+        let mut primitives = self.shown.cut(ctx, place);
         for p in &mut primitives {
             if let Primitive::Mesh(mesh) = &mut p.primitive {
                 let Some(native) = eframe.texture(mesh.texture_id) else {
                     continue;
                 };
-                let painter = &mut self.painter;
-                mesh.texture_id = *self
+                let painter = &mut brush.painter;
+                mesh.texture_id = *brush
                     .textures
                     .entry(native)
                     .or_insert_with(|| painter.register_native_texture(native));
             }
         }
-        self.painter
-            .paint_primitives(self.size, self.scale, &primitives);
+        brush
+            .painter
+            .paint_primitives(self.shown.size, self.shown.scale, &primitives);
     }
 }
 
 /// `NOTEPADEX_REPAINT=check`: draws all of it too, and tells where that is
 /// not the same as what `damage` made of the last picture.
-fn check(p: &mut Picture, ctx: &egui::Context, eframe: &egui_glow::Painter, damage: &[Px]) {
-    let [w, h] = p.size;
-    let all = Px {
-        left: 0,
-        top: 0,
-        right: w as i32,
-        bottom: h as i32,
-    };
+fn check(
+    p: &Picture,
+    ctx: &egui::Context,
+    brush: &mut Brush,
+    eframe: &egui_glow::Painter,
+    damage: &[Px],
+) {
+    let [w, h] = p.shown.size;
     let is = eframe.read_screen_rgba([w, h]);
-    p.draw(ctx, eframe, all);
+    p.draw(ctx, brush, eframe, Px::all([w, h]));
     let should = eframe.read_screen_rgba([w, h]);
+    tell(&is, &should, damage);
+}
+
+/// Where the picture is not what it should be.
+fn tell(is: &egui::ColorImage, should: &egui::ColorImage, damage: &[Px]) {
+    let w = is.width();
     let wrong = (is.pixels().iter().zip(should.pixels()).enumerate())
         .filter(|(_, (a, b))| a != b)
-        .map(|(i, _)| ((i % w as usize) as i32, (i / w as usize) as i32))
+        .map(|(i, _)| ((i % w) as i32, (i / w) as i32))
         .map(|(x, y)| Px {
             left: x,
             top: y,
@@ -617,65 +732,94 @@ fn clear_color() -> [f32; 4] {
     egui::Color32::from_rgba_unmultiplied(12, 12, 12, 180).to_normalized_gamma_f32()
 }
 
+/// What eframe clears a window with.
+fn background(window: ViewportId) -> [f32; 4] {
+    if window == ViewportId::ROOT {
+        clear_color()
+    } else {
+        [0.0; 4]
+    }
+}
+
 /// Whether colours are dithered: they are not. Nothing in the window is a
 /// long gradient, and it takes a computer without a graphics card longer.
 pub const DITHERING: bool = false;
 
-/// The graphics device was lost, and the picture with it (crate::textures).
-/// It is made again as a whole.
+/// The graphics device was lost, and the pictures with it (crate::textures).
+/// They are made again as a whole.
 pub fn forget() {
-    // (its painter stays as it is: OpenGL has thrown away what it had)
-    PICTURE.with_borrow_mut(|picture| *picture = None);
+    // (their painter stays as it is: OpenGL has thrown away what it had)
+    PICTURES.with_borrow_mut(|pictures| *pictures = None);
 }
 
 /// Before eframe draws a frame by itself, over `background`: it draws to the
 /// window, which it could not clear.
 fn by_itself(gl: &glow::Context, background: [f32; 4]) {
-    PICTURE.with_borrow_mut(|picture| {
-        let Some(p) = picture else { return };
-        if p.kept == Kept::Window {
+    PICTURES.with_borrow_mut(|pictures| {
+        let Some(all) = pictures else { return };
+        if all.release_window(gl) {
             // SAFETY: the context is current while a frame is painted
             unsafe {
-                gl.draw_buffer(glow::BACK);
                 gl.disable(glow::SCISSOR_TEST);
                 let [r, g, b, a] = background;
                 gl.clear_color(r, g, b, a);
                 gl.clear(glow::COLOR_BUFFER_BIT);
             }
-            // drawn over, or lost as OpenGL went to another window
-            p.shapes.clear();
         }
     });
 }
 
-fn paint(
-    ctx: &egui::Context,
+/// A frame of one window.
+struct Frame {
+    window: ViewportId,
     kept: Kept,
     shapes: Vec<ClippedShape>,
-    changed: &Changed,
+    changed: Changed,
+    /// The windows there are now.
+    open: HashSet<ViewportId>,
+}
+
+fn paint(
+    ctx: &egui::Context,
+    f: Frame,
     info: &egui::PaintCallbackInfo,
     eframe: &egui_glow::Painter,
 ) {
     let gl = eframe.gl();
-    PICTURE.with_borrow_mut(|picture| {
-        if picture.is_none() {
-            match Picture::new(gl, kept) {
-                Ok(p) => *picture = Some(std::mem::ManuallyDrop::new(p)),
+    PICTURES.with_borrow_mut(|pictures| {
+        if pictures.is_none() {
+            match Pictures::new(gl) {
+                Ok(p) => *pictures = Some(std::mem::ManuallyDrop::new(p)),
                 Err(e) => {
                     eprintln!("NotepadEX: the window can't be drawn: {e}");
                     return;
                 }
             }
         }
-        let Some(p) = picture else { return };
-        p.begin(gl, kept, info.screen_size_px);
-        let (damage, shapes) = p.compare(shapes, info.pixels_per_point, changed);
-        p.shapes = shapes;
+        let Some(all) = pictures else { return };
+        all.keep(gl, &f.open);
+        if f.window != ViewportId::ROOT {
+            all.release_window(gl);
+        }
+        let Pictures { brush, of } = &mut **all;
+        let p = match of.entry(f.window) {
+            Entry::Occupied(p) => p.into_mut(),
+            Entry::Vacant(free) => match Picture::new(gl, f.kept, background(f.window)) {
+                Ok(p) => free.insert(p),
+                Err(e) => {
+                    eprintln!("NotepadEX: the window can't be drawn: {e}");
+                    return;
+                }
+            },
+        };
+        p.begin(gl, f.kept, info.screen_size_px);
+        let whole = p.kept == Kept::Nowhere;
+        let damage = (p.shown).compare(f.shapes, info.pixels_per_point, &f.changed, whole);
         for place in &damage {
-            p.draw(ctx, eframe, *place);
+            p.draw(ctx, brush, eframe, *place);
         }
         if CHECK.load(Ordering::Relaxed) {
-            check(p, ctx, eframe, &damage);
+            check(p, ctx, brush, eframe, &damage);
         }
         p.end(gl);
     });
@@ -684,20 +828,31 @@ fn paint(
 pub struct Repaint {
     kept: Kept,
     viewport: ViewportId,
-    changed: Arc<Mutex<Changed>>,
+    changes: Arc<Mutex<Changes>>,
 }
 
-/// The plugin that does it, where OpenGL can.
-pub fn prepare(cc: &eframe::CreationContext<'_>) -> Option<Repaint> {
-    let gl = cc.gl.as_ref()?;
+/// What `NOTEPADEX_REPAINT` says, or nothing if all is drawn each time.
+fn way() -> Option<String> {
     // Development hook: NOTEPADEX_REPAINT=all is the usual way of eframe, to
     // compare with, =copy the way with a graphics card, and =check looks
     // whether each picture is right
     let way = std::env::var("NOTEPADEX_REPAINT").unwrap_or_default();
-    if gl.version().major < 3 || way == "all" {
+    CHECK.store(way == "check", Ordering::Relaxed);
+    (way != "all").then_some(way)
+}
+
+/// The plugin that does it, where OpenGL can. (DirectX needs none.)
+pub fn prepare(cc: &eframe::CreationContext<'_>) -> Option<Repaint> {
+    #[cfg(windows)]
+    if cc.wgpu_render_state.is_some() {
+        directx::prepare();
         return None;
     }
-    CHECK.store(way == "check", Ordering::Relaxed);
+    let gl = cc.gl.as_ref()?;
+    let way = way()?;
+    if gl.version().major < 3 {
+        return None;
+    }
     let kept = if way != "copy" && window_keeps(cc, gl) {
         Kept::Window
     } else {
@@ -706,7 +861,7 @@ pub fn prepare(cc: &eframe::CreationContext<'_>) -> Option<Repaint> {
     Some(Repaint {
         kept,
         viewport: ViewportId::ROOT,
-        changed: Arc::default(),
+        changes: Arc::default(),
     })
 }
 
@@ -755,29 +910,24 @@ impl egui::Plugin for Repaint {
     }
 
     fn output_hook(&mut self, ctx: &egui::Context, output: &mut egui::FullOutput) {
-        // textures are shared by all windows; the frame may never be painted
-        if let Ok(mut changed) = self.changed.lock() {
-            for (id, deltas) in &output.textures_delta.set {
-                if *id != TextureId::default() {
-                    changed.ids.insert(*id);
-                } else if deltas.iter().any(|d| d.pos.is_none()) {
-                    // new letters are only added, unless the texture grows
-                    changed.all = true;
-                }
-            }
+        let window = self.viewport;
+        let open: HashSet<ViewportId> = output.viewport_output.keys().copied().collect();
+        // the frame may never be painted
+        if let Ok(mut changes) = self.changes.lock() {
+            changes.keep(|id| open.contains(id));
+            changes.add(&output.textures_delta);
         }
-        let root = self.viewport == ViewportId::ROOT;
-        if !root || output.shapes.iter().any(|s| draws_itself(&s.shape)) {
+        if output.shapes.iter().any(|s| draws_itself(&s.shape)) {
             if self.kept == Kept::Window {
-                let background = if root { clear_color() } else { [0.0; 4] };
+                let background = background(window);
                 let first = callback(move |_, painter| by_itself(painter.gl(), background));
                 output.shapes.insert(0, first);
             }
             return;
         }
         let shapes = Mutex::new(Some(flat(std::mem::take(&mut output.shapes))));
-        let changed = self.changed.clone();
-        let kept = if output.viewport_output.len() > 1 {
+        let changes = self.changes.clone();
+        let kept = if window != ViewportId::ROOT || open.len() > 1 {
             Kept::Copy
         } else {
             self.kept
@@ -785,9 +935,16 @@ impl egui::Plugin for Repaint {
         let ctx = ctx.clone();
         output.shapes.push(callback(move |info, painter| {
             let shapes = shapes.lock().ok().and_then(|mut s| s.take());
-            let changed = changed.lock().map(|mut c| std::mem::take(&mut *c));
+            let changed = changes.lock().map(|mut c| c.take(window));
             if let (Some(shapes), Ok(changed)) = (shapes, changed) {
-                paint(&ctx, kept, shapes, &changed, &info, painter);
+                let frame = Frame {
+                    window,
+                    kept,
+                    shapes,
+                    changed,
+                    open: open.clone(),
+                };
+                paint(&ctx, frame, &info, painter);
             }
         }));
     }
@@ -822,6 +979,41 @@ mod tests {
             .iter()
             .map(|p| p.map_or('-', |i| old[i]))
             .collect()
+    }
+
+    #[test]
+    fn every_window_hears_of_a_changed_texture() {
+        let (main, dialog) = (ViewportId::ROOT, ViewportId::from_hash_of("a dialog"));
+        let image = |at| egui::epaint::ImageDelta {
+            image: egui::ColorImage::filled([1, 1], Color32::RED).into(),
+            options: egui::TextureOptions::default(),
+            pos: at,
+        };
+        let mut changes = Changes::default();
+        assert!(changes.take(main).all, "there is no picture yet");
+        assert!(changes.take(dialog).all);
+        let mut new = egui::TexturesDelta::default();
+        new.set
+            .entry(TextureId::User(1))
+            .or_default()
+            .push(image(None));
+        let letters = new.set.entry(TextureId::default()).or_default();
+        letters.push(image(Some([0, 0])));
+        changes.add(&new);
+        for window in [main, dialog] {
+            let changed = changes.take(window);
+            assert!(!changed.all && changed.ids.contains(&TextureId::User(1)));
+            assert!(changes.take(window).ids.is_empty(), "it is told once");
+        }
+        // the letters moved
+        let letters = new.set.entry(TextureId::default()).or_default();
+        letters.push(image(None));
+        changes.add(&new);
+        new.clear();
+        assert!(changes.take(main).all);
+        changes.keep(|id| *id == main);
+        assert!(!changes.take(main).all);
+        assert!(changes.take(dialog).all, "it was closed");
     }
 
     #[test]

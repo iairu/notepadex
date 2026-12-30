@@ -3,6 +3,7 @@
 use crate::dialogs::Dialogs;
 use crate::editor::{self, EditorSettings, ViewState};
 use crate::resources::{self, cmd};
+use crate::roles::roles;
 use crate::scroll_menu::{ResponseExt as _, UiExt as _};
 use crate::shortcuts::shown;
 use crate::tables;
@@ -427,6 +428,8 @@ pub struct App {
     pub logs: crate::log_viewer::Logs,
     /// Canvas boards, `.canvas` files (crate::canvas).
     pub canvas: crate::canvas::Boards,
+    /// What a screen reader is told of the boards and diagrams.
+    pub board_items: crate::a11y_board::Boards,
     /// UMLet diagrams, `.uxf` files (crate::umlet).
     pub umlet: crate::umlet::Boards,
     /// Excalidraw drawings and draw.io diagrams (crate::diagram).
@@ -522,6 +525,8 @@ pub struct App {
     pub collab: crate::collab::Collab,
     /// View > Breadcrumbs (crate::breadcrumbs).
     pub breadcrumbs: crate::breadcrumbs::Breadcrumbs,
+    /// What was said of the line the caret is on (crate::line_notes).
+    pub line_said: crate::line_notes::Said,
     /// Go Back / Go Forward and Add Cursor Above / Below
     /// (crate::navigation).
     pub nav: crate::navigation::History,
@@ -1418,6 +1423,15 @@ fn collect_titles(items: &[MenuItem], out: &mut HashMap<i32, String>) {
     }
 }
 
+/// A button that is painted only at times: the pointer finds it always, Tab
+/// only while it can be seen.
+fn shown_sense(shown: bool) -> Sense {
+    match shown {
+        true => Sense::click(),
+        false => Sense::CLICK,
+    }
+}
+
 impl App {
     pub fn new(ctx: &egui::Context, launch: crate::platform::Launch) -> Self {
         #[cfg(not(target_arch = "wasm32"))]
@@ -1427,6 +1441,7 @@ impl App {
         ctx.add_plugin(crate::shortcuts::mac::Characters::default());
         #[cfg(target_arch = "wasm32")]
         crate::a11y_web::start(ctx);
+        ctx.add_plugin(crate::tab_order::TabOrder::default());
         ctx.add_plugin(crate::conceal::Conceal);
         // (in this order: each hands the wheel on to the next)
         ctx.add_plugin(crate::scrolling::Faster);
@@ -1642,6 +1657,7 @@ impl App {
             palette,
             collab: Default::default(),
             breadcrumbs: Default::default(),
+            line_said: Default::default(),
             nav: Default::default(),
             vim: crate::vim::Vim::new(),
             vim_tab: None,
@@ -1665,6 +1681,7 @@ impl App {
             open_many: Default::default(),
             logs: Default::default(),
             canvas: Default::default(),
+            board_items: Default::default(),
             umlet: Default::default(),
             diagram: Default::default(),
             help: Default::default(),
@@ -2550,33 +2567,18 @@ impl App {
                 None => {
                     let name = self.tabs[i].full_name();
                     let mut answer = None;
-                    egui::Modal::new(egui::Id::unique("save_or_not")).show(ctx, |ui| {
+                    let modal = crate::a11y::modal(ctx, egui::Id::unique("save_or_not"), |ui| {
                         ui.set_min_width(crate::narrow::width(ui.ctx(), 300.0));
                         ui.heading("Save");
                         ui.add_space(8.0);
                         ui.label(format!("Save file \"{name}\" ?"));
                         ui.add_space(12.0);
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            if ui
-                                .add_sized([75.0, 22.0], egui::Button::new("Cancel"))
-                                .clicked()
-                            {
-                                answer = Some(SaveOrNot::Cancel);
-                            }
-                            if ui
-                                .add_sized([75.0, 22.0], egui::Button::new("No"))
-                                .clicked()
-                            {
-                                answer = Some(SaveOrNot::No);
-                            }
-                            if ui
-                                .add_sized([75.0, 22.0], egui::Button::new("Yes"))
-                                .clicked()
-                            {
-                                answer = Some(SaveOrNot::Yes);
-                            }
-                        });
+                        answer = crate::a11y::answers(ui, &["Yes", "No", "Cancel"])
+                            .map(|i| [SaveOrNot::Yes, SaveOrNot::No, SaveOrNot::Cancel][i]);
                     });
+                    if modal.should_close() {
+                        answer = answer.or(Some(SaveOrNot::Cancel));
+                    }
                     answer
                 }
             };
@@ -4202,7 +4204,9 @@ impl App {
                 let hovered = resp.hovered();
                 // Change inactive tab color: inactive tabs darker than the
                 // active one; off, all alike
-                let inactive_fill = if !tb.inactive_colour {
+                let inactive_fill = if t.high_contrast {
+                    t.soft_bg
+                } else if !tb.inactive_colour {
                     t.ctrl_bg
                 } else if dark {
                     t.bg
@@ -4212,23 +4216,12 @@ impl App {
                 let mut fill = if active { t.ctrl_bg } else { inactive_fill };
                 // View > Tab > Apply Color (stylers.model.xml: Tab color 1-5)
                 if let Some(c) = tab.colour {
-                    const LIGHT: [(u8, u8, u8); 5] = [
-                        (0xF3, 0xF0, 0xCB),
-                        (0xDB, 0xF3, 0xCB),
-                        (0xCB, 0xDB, 0xF3),
-                        (0xF3, 0xDB, 0xCB),
-                        (0xF3, 0xCB, 0xEE),
-                    ];
-                    const DARK: [(u8, u8, u8); 5] = [
-                        (0x80, 0x78, 0x48),
-                        (0x56, 0x80, 0x48),
-                        (0x50, 0x70, 0x94),
-                        (0x80, 0x48, 0x49),
-                        (0x75, 0x48, 0x80),
-                    ];
-                    let (r, g, b) = if dark { DARK } else { LIGHT }[c as usize % 5];
-                    let c = Color32::from_rgb(r, g, b);
-                    fill = if active { c } else { c.gamma_multiply(0.75) };
+                    let c = roles().tabs[c as usize % 5];
+                    fill = if active {
+                        c
+                    } else {
+                        crate::roles::wash(c, 0.75, c)
+                    };
                 } else if hovered && !active && fill != t.ctrl_bg && dragged.is_none() {
                     // hover on a darker inactive tab makes it lighter
                     fill = fill.lerp_to_gamma(t.ctrl_bg, 0.35);
@@ -4239,7 +4232,7 @@ impl App {
                     0.0,
                     Stroke::new(
                         1.0,
-                        if dark {
+                        if dark || t.high_contrast {
                             t.edge
                         } else {
                             Color32::from_gray(0xB8)
@@ -4256,7 +4249,7 @@ impl App {
                     };
                     // pale, as Notepad++'s of the other view, while a panel
                     // or the other view has the keyboard
-                    let orange = crate::panel_keys::ORANGE;
+                    let orange = roles().focus;
                     let line = if has_keys {
                         orange
                     } else {
@@ -4313,12 +4306,12 @@ impl App {
                     let x_resp = ui.interact(
                         x_rect,
                         ui.scope_id().with(("tab_close", tab.id)),
-                        Sense::click(),
+                        shown_sense(buttons_shown),
                     );
                     crate::a11y::button(&x_resp, &format!("Close {}", tab.name()));
                     if buttons_shown || x_resp.hovered() {
                         let x_color = if x_resp.hovered() {
-                            Color32::from_rgb(0xD0, 0x30, 0x30)
+                            roles().bad
                         } else {
                             t.dim_text
                         };
@@ -4337,7 +4330,7 @@ impl App {
                     let pin_resp = ui.interact(
                         pin_rect,
                         ui.scope_id().with(("tab_pin", tab.id)),
-                        Sense::click(),
+                        shown_sense(tab.pinned || !tb.only_pinned_button && buttons_shown),
                     );
                     crate::a11y::button(
                         &pin_resp,
@@ -4354,7 +4347,7 @@ impl App {
                         || (!tb.only_pinned_button && (buttons_shown || pin_resp.hovered()));
                     if show {
                         let colour = if tab.pinned {
-                            Color32::from_rgb(0xD0, 0x60, 0x30)
+                            roles().unsaved
                         } else if pin_resp.hovered() {
                             t.text
                         } else {
@@ -5007,6 +5000,7 @@ impl App {
         crate::conceal::frame(self);
         // screen readers: the window's name and what the status bar says
         crate::a11y::window(&ctx, &self.title, false, false);
+        crate::line_notes::speak(self, &ctx);
         crate::a11y::live_region(&ctx);
         // dialogs in windows of their own: a modal one keeps the keys
         crate::os_window::begin_frame(&ctx, frame);
@@ -5244,6 +5238,7 @@ impl App {
         // Post-It, Distraction Free and Zen Mode: the text alone
         let bare = self.modes.bare();
         let bar = if bare {
+            crate::menu_bar::gone(self);
             Rect::NOTHING
         } else {
             self.window_bars(ui, &mut commands, panel)
@@ -5320,7 +5315,7 @@ impl App {
         // on a phone
         crate::narrow::fit(&ctx);
         // a modal dialog's window covers the main window
-        if crate::os_window::end_frame(&ctx) {
+        if crate::os_window::end_frame(&ctx) | crate::tab_order::closed(&ctx) {
             // a dialog in the main window closed: back to the editor
             self.tab().view.focus = true;
         }
@@ -5587,7 +5582,7 @@ impl App {
                     let resp = ui.interact(
                         s.rect,
                         ui.scope_id().with(("views_splitter", &s.path)),
-                        Sense::drag(),
+                        Sense::DRAG,
                     );
                     if resp.hovered() || resp.dragged() {
                         ui.ctx().set_cursor_icon(if s.stacked {
@@ -5794,16 +5789,19 @@ impl App {
         // a .canvas file: the board
         if crate::canvas::shows(self, shown_doc) {
             crate::canvas::show(self, ui, shown_doc);
+            crate::a11y_board::describe(self, ui.ctx(), shown_doc);
             return;
         }
         // a .uxf file: the UMLet diagram
         if crate::umlet::shows(self, shown_doc) {
             crate::umlet::show(self, ui, shown_doc);
+            crate::a11y_board::describe(self, ui.ctx(), shown_doc);
             return;
         }
         // an Excalidraw drawing or a draw.io diagram
         if crate::diagram::shows(self, shown_doc) {
             crate::diagram::show(self, ui, shown_doc);
+            crate::a11y_board::describe(self, ui.ctx(), shown_doc);
             return;
         }
         // a Markdown file that is a Kanban board: its columns
